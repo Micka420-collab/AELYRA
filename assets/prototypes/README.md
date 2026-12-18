@@ -1,0 +1,2 @@
+# Proxies géométriques originaux
+Six fichiers OBJ texte, unités en mètres, Z vertical. Créés pour tester l'échelle et le pipeline, sans textures, UV, rig, animations, collisions dédiées ni validation Unreal. Formes simples et parfois pièces disjointes; ne pas les utiliser comme modèles finaux. Importer dans Blender puis exporter selon le pipeline validé. Pour UE, contrôler la conversion mètres/centimètres. La forme du Sceau est une exploration et ne remplace pas le concept final. Catalogue: ../catalogue-v02.json.
