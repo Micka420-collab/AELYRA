@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "records": [
+    {
+      "id": "ab_sword_1",
+      "weapon_item": "iron_suture",
+      "name": "Entaille de Suture",
+      "min_level": 1,
+      "range_m": 2.4,
+      "cast_s": 0,
+      "resource_cost": 12,
+      "cooldown_s": 1,
+      "power_pct": 100,
+      "effect": "damage",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed"
+    },
+    {
+      "id": "ab_sword_2",
+      "weapon_item": "iron_suture",
+      "name": "Riposte des Plis",
+      "min_level": 2,
+      "range_m": 2.2,
+      "cast_s": 0.2,
+      "resource_cost": 10,
+      "cooldown_s": 6,
+      "power_pct": 125,
+      "effect": "conditional_counter",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed"
+    },
+    {
+      "id": "ab_sword_3",
+      "weapon_item": "iron_suture",
+      "name": "Garde de Nervure",
+      "min_level": 3,
+      "range_m": 0,
+      "cast_s": 0,
+      "resource_cost": 15,
+      "cooldown_s": 8,
+      "power_pct": 0,
+      "effect": "guard",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed"
+    },
+    {
+      "id": "ab_bow_1",
+      "weapon_item": "rib_bow",
+      "name": "Trait des Courants",
+      "min_level": 1,
+      "range_m": 18,
+      "cast_s": 0.5,
+      "resource_cost": 8,
+      "cooldown_s": 1,
+      "power_pct": 90,
+      "effect": "damage",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed"
+    },
+    {
+      "id": "ab_bow_2",
+      "weapon_item": "rib_bow",
+      "name": "Fil de Sève",
+      "min_level": 2,
+      "range_m": 14,
+      "cast_s": 0.6,
+      "resource_cost": 14,
+      "cooldown_s": 7,
+      "power_pct": 70,
+      "effect": "slow",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed"
+    },
+    {
+      "id": "ab_bow_3",
+      "weapon_item": "rib_bow",
+      "name": "Volée des Plis",
+      "min_level": 3,
+      "range_m": 12,
+      "cast_s": 0.8,
+      "resource_cost": 20,
+      "cooldown_s": 12,
+      "power_pct": 130,
+      "effect": "area_damage",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed"
+    },
+    {
+      "id": "ab_staff_1",
+      "weapon_item": "echo_staff",
+      "name": "Pulsation d’Écho",
+      "min_level": 1,
+      "range_m": 12,
+      "cast_s": 0.4,
+      "resource_cost": 8,
+      "cooldown_s": 1,
+      "power_pct": 85,
+      "effect": "damage",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed"
+    },
+    {
+      "id": "ab_staff_2",
+      "weapon_item": "echo_staff",
+      "name": "Suture lumineuse",
+      "min_level": 2,
+      "range_m": 10,
+      "cast_s": 0.7,
+      "resource_cost": 15,
+      "cooldown_s": 8,
+      "power_pct": 100,
+      "effect": "heal",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed"
+    },
+    {
+      "id": "ab_staff_3",
+      "weapon_item": "echo_staff",
+      "name": "Voile de Mémoire",
+      "min_level": 3,
+      "range_m": 8,
+      "cast_s": 0.8,
+      "resource_cost": 20,
+      "cooldown_s": 12,
+      "power_pct": 0,
+      "effect": "shield",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed"
+    }
+  ]
+}

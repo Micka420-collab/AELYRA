@@ -1,0 +1,39 @@
+# AELYRA — Contrat de données v0.3
+
+## Objectif
+Passer d'un GDD narratif à un référentiel exploitable par des agents et des développeurs. Les données de ce lot sont des hypothèses de design, ni des assets finaux ni du gameplay implémenté. Le GDD et les décisions humaines priment. Les identifiants de catalogue v0.2 sont conservés. Une valeur null signifie « à produire/arbitrer », jamais « déjà disponible ».
+
+## Référentiels
+| Fichier | Lignes métier | Propriétaire proposé |
+|---|---:|---|
+| items.json | 32 | économie/inventaire |
+| zones.json | 10 | world/level design |
+| creatures.json | 13 | faune/IA |
+| npcs.json | 10 | narration |
+| quests.json | 19 | narration/quest engine |
+| recipes.json | 15 | économie/artisanat |
+| events.json | 12 | world engine |
+| abilities.json | 9 | combat |
+| economy.json | 1 | backend/économie |
+
+Les modèles 3D référencés ne sont pas déclarés intégrés à Unreal. Les assets sans identifiant nécessitent une fiche art. Les dialogues, textes localisés, tables de probabilités et contenus complets des arcs II–IV restent à produire. Aucun taux de drop définitif ni capacité de serveur n'est fixé.
+
+## Règles d'intégration
+- IDs ASCII stables, noms affichés traduisibles; ne jamais réutiliser un ID supprimé. Versions de schéma explicites; migrer les sauvegardes avant changement incompatible.
+- Importer JSON dans des DataTables/DataAssets ou générer les artefacts UE par un outil versionné. Le serveur lit une version immuable signée/contrôlée au démarrage; les clients n'arbitrent ni combat ni inventaire.
+- Valider les références, cycles de quêtes, quantités, types et zones avant publication. Les valeurs économiques et statistiques passent ensuite par playtests; ne pas transformer ces seeds en équilibrage définitif.
+- Les objets de quête réémissibles ne permettent pas de dupliquer des récompenses; le Cœur utilise une transaction unique par monde, non une récompense standard. La quête raid reste optionnelle dans l'histoire.
+- Les événements de calendrier ne sont pas une simulation complète: leur activation dépend des arcs; si l'arc est retardé, archiver l'événement après activation. Aucun service essentiel fermé. Le calendrier fixe 365 jours, mais l'achèvement des histoires nécessite une vraie machine d'états.
+- Pour chaque modification: issue, branche, PR, validation automatique et humaine, relevé de performance si applicable.
+
+## Prototype proposé
+Zone refuge + sentiers + pli + galerie. Deux joueurs, trois familles d'armes, coffre, inventaire, risque explicite, trois créatures et premières quêtes. Pas de raid, marché global, année complète ni IA générative en runtime dans le premier build.
+
+## Économie et performance
+Simuler acquisition et destruction d'or, acheter/vendre simultanément, tenter une double récompense, crash et reconnexion; vérifier conservation du ledger. Cibles héritées: 900p/30 FPS GTX 1050 Ti, 1080p/60 FPS GTX 1660, tick serveur 20 Hz. Mesures uniquement sur builds réels. Budgets de maillages indicatifs; mémoire/LOD/animation à contrôler. Profil faible sans Lumen/Nanite imposés.
+
+## Répartition agents
+Data steward: IDs, intégrité, migrations; gameplay: abilities; world: zones/events; narrative: NPC/quests; economy: items/recipes; art: catalogue et modèles; QA indépendant: validation et scénarios. Ne pas modifier le même fichier binaire simultanément; verrouiller via workflow Git LFS/Anchorpoint vérifié. Code Mode/CLI local et catalogue JSON suffisent au prototype; MCP optionnel si bénéfice démontré.
+
+## Vérification
+`python tools/validate_data_v03.py` contrôle les référentiels. Le workflow dédié exécute ce script en PR et push. Une validation structurelle réussie ne valide pas les mécaniques, les performances, les assets ni la sécurité du serveur.

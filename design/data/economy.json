@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "status": "simulation_seed_not_balanced",
+  "currency": "gold_integer",
+  "starting_gold": 40,
+  "initial_housing_price_gold": 300,
+  "market_fee_bps": 300,
+  "market_listing_fee_gold": 1,
+  "repair_fee_min_gold": 1,
+  "hard_rules": {
+    "nonnegative_balance": true,
+    "atomic_trade": true,
+    "unique_item_location": true,
+    "ledger_append_only": true,
+    "npc_mythic_sales": false
+  },
+  "supply": {
+    "quest_rewards": "once_per_character",
+    "npc_buyback_max_fraction": 0.25,
+    "rare_npc_supply": false
+  },
+  "metrics": [
+    "gold_created",
+    "gold_removed",
+    "median_basket_price",
+    "trade_volume",
+    "wealth_concentration",
+    "time_to_first_house",
+    "rare_item_ownership"
+  ],
+  "simulation_profiles": [
+    0,
+    1,
+    20,
+    100
+  ],
+  "test_cases": [
+    "concurrent_purchase",
+    "duplicate_claim",
+    "crash_before_commit",
+    "crash_after_commit",
+    "negative_amount",
+    "cancel_after_sale",
+    "rare_duplicate",
+    "new_player_recovery"
+  ],
+  "notes": "Prix PNJ indicatifs, pas un prix de marché. Le Cœur ne s'obtient que via une transaction unique; Sceau à rééquilibrer. Pas de revenu en monnaie réelle."
+}
