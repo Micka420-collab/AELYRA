@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "records": [
+    {
+      "id": "maelys",
+      "name": "Maëlys",
+      "zone_id": "orea_refuge",
+      "role": "archiviste",
+      "motive": "Retrouver les noms effacés sans condamner les habitants.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "orven",
+      "name": "Orven",
+      "zone_id": "orea_refuge",
+      "role": "chancelier",
+      "motive": "Préserver la vallée, même au prix d'un secret.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "idran",
+      "name": "Idran",
+      "zone_id": "memory_gallery",
+      "role": "veilleur",
+      "motive": "Empêcher la rupture des sept serments.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "nyra",
+      "name": "Nyra",
+      "zone_id": "amber_paths",
+      "role": "cartographe",
+      "motive": "Cartographier les passages qui changent.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "draven",
+      "name": "Draven",
+      "zone_id": "seed_fold",
+      "role": "artisan",
+      "motive": "Comprendre les matériaux qui se souviennent.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "elyon",
+      "name": "Elyon",
+      "zone_id": "orea_refuge",
+      "role": "chercheur",
+      "motive": "Relier les indices sans exploiter les Titans.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "sela",
+      "name": "Séla",
+      "zone_id": "orea_refuge",
+      "role": "alchimiste",
+      "motive": "Rendre les soins fictifs accessibles à tous.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "tovan",
+      "name": "Tovan",
+      "zone_id": "orea_refuge",
+      "role": "intendant",
+      "motive": "Garantir la sécurité des maisons et des échanges.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "veyra",
+      "name": "Veyra",
+      "zone_id": "silent_city",
+      "role": "gardienne",
+      "motive": "Restituer les archives oubliées.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "nacre",
+      "name": "Nacre",
+      "zone_id": "star_ridge",
+      "role": "observatrice",
+      "motive": "Déchiffrer les signaux des astres.",
+      "asset_status": "brief"
+    }
+  ]
+}

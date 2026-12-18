@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "records": [
+    {
+      "id": "orea_refuge",
+      "name": "Refuge des Nervures",
+      "risk": "safe",
+      "min_level": 1,
+      "max_level": 3,
+      "asset_ids": [
+        "ENV-001",
+        "ENV-004"
+      ],
+      "description": "Accueil, coffre, marché et atelier; aucune perte PvP.",
+      "prototype": true,
+      "entry_warning": false,
+      "pvp_consent": false
+    },
+    {
+      "id": "amber_paths",
+      "name": "Sentiers d’Ambre",
+      "risk": "safe",
+      "min_level": 1,
+      "max_level": 4,
+      "asset_ids": [
+        "ENV-002",
+        "ENV-003"
+      ],
+      "description": "Route de départ sans PvP; faune passive.",
+      "prototype": true,
+      "entry_warning": false,
+      "pvp_consent": false
+    },
+    {
+      "id": "seed_fold",
+      "name": "Pli des Semences",
+      "risk": "frontier_pve",
+      "min_level": 2,
+      "max_level": 6,
+      "asset_ids": [],
+      "description": "Récolte, faune et migration; perte annoncée.",
+      "prototype": true,
+      "entry_warning": true,
+      "pvp_consent": false
+    },
+    {
+      "id": "ash_ravine",
+      "name": "Ravin des Cendres",
+      "risk": "frontier_pve",
+      "min_level": 4,
+      "max_level": 10,
+      "asset_ids": [],
+      "description": "Minéraux, prédateurs et abris contre tempête.",
+      "prototype": false,
+      "entry_warning": true,
+      "pvp_consent": false
+    },
+    {
+      "id": "memory_gallery",
+      "name": "Galerie des Murmures",
+      "risk": "frontier_pve",
+      "min_level": 5,
+      "max_level": 12,
+      "asset_ids": [],
+      "description": "Donjon instancié, accès solo et duo; sortie sûre.",
+      "prototype": true,
+      "entry_warning": true,
+      "pvp_consent": false
+    },
+    {
+      "id": "suture_border",
+      "name": "Frontière des Sutures",
+      "risk": "opt_in_pvp",
+      "min_level": 8,
+      "max_level": 15,
+      "asset_ids": [
+        "ENV-002"
+      ],
+      "description": "Consentement à l'entrée, objectifs et points de sortie.",
+      "prototype": false,
+      "entry_warning": true,
+      "pvp_consent": true
+    },
+    {
+      "id": "echo_arena",
+      "name": "Cercle des Échos",
+      "risk": "arena",
+      "min_level": 1,
+      "max_level": 15,
+      "asset_ids": [],
+      "description": "PvP consenti, sans perte d'équipement.",
+      "prototype": false,
+      "entry_warning": false,
+      "pvp_consent": true
+    },
+    {
+      "id": "orea_observatory",
+      "name": "Observatoire d’Oréa",
+      "risk": "safe",
+      "min_level": 1,
+      "max_level": 60,
+      "asset_ids": [],
+      "description": "Domaine de prestige, visites contrôlées; accès lié à la relique à arbitrer.",
+      "prototype": false,
+      "entry_warning": false,
+      "pvp_consent": false
+    },
+    {
+      "id": "silent_city",
+      "name": "Cité sans Mémoire",
+      "risk": "frontier_pve",
+      "min_level": 10,
+      "max_level": 20,
+      "asset_ids": [],
+      "description": "Arc II; exploration et archives.",
+      "prototype": false,
+      "entry_warning": true,
+      "pvp_consent": false
+    },
+    {
+      "id": "star_ridge",
+      "name": "Crête des Astres",
+      "risk": "frontier_pve",
+      "min_level": 15,
+      "max_level": 30,
+      "asset_ids": [],
+      "description": "Arc IV; vents, traversées et observations.",
+      "prototype": false,
+      "entry_warning": true,
+      "pvp_consent": false
+    }
+  ]
+}
