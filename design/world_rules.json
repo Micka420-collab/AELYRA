@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "status": "proposed_not_implemented",
+  "year_days": 365,
+  "arcs": [
+    {"id":"last_step", "title":"Le Dernier Pas", "earliest_day":1,"fallback_day":90,"requires":[]},
+    {"id":"memory_city", "title":"La Cité sans Mémoire", "earliest_day":91,"fallback_day":181,"requires":["last_step"]},
+    {"id":"ash_fever", "title":"La Fièvre des Cendres", "earliest_day":182,"fallback_day":273,"requires":["memory_city"]},
+    {"id":"dead_stars", "title":"Le Chant des Étoiles Mortes", "earliest_day":274,"fallback_day":365,"requires":["ash_fever"]}
+  ],
+  "death": {"retain":["character","level","skills","house","stored_items","bank_gold"],"risk":["equipped_items","carried_inventory"],"protection_item":"rebirth_seal","consumable":true,"corpse_recovery":"undecided"},
+  "zones":[{"id":"safe","pvp":false,"full_loot":false},{"id":"frontier_pve","pvp":false,"full_loot":true},{"id":"opt_in_pvp","pvp":true,"full_loot":true},{"id":"arena","pvp":true,"full_loot":false}],
+  "mythic":{"id":"heart_orea","tradable":true,"initial_world_supply":1,"estate":"orea_observatory","status":"proposal"},
+  "performance":{"low":{"fps":30,"frame_ms":33.3,"ram_gb":8,"vram_gb":4},"medium":{"fps":60,"frame_ms":16.7,"ram_gb":16,"vram_gb":6},"server_tick_hz":20}
+}
