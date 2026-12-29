@@ -167,6 +167,19 @@ class Cycle(unittest.TestCase):
         self.assertIsNone(c.report()['fog'])
         self.assertEqual(c.report()['profile'],'Origine')
         self.assertTrue(c.report()['errors'])
+    def test_cloture_apres_destruction_du_monde(self):
+        class ComposantDetruit:
+            def __bool__(self):raise AssertionError('Référence expirée')
+            def stop(self):raise AssertionError('Monde détruit')
+        c=Ciel(Session())
+        c.update(2.,{'T','G'})
+        c.sound=ComposantDetruit()
+        changes=c.changes
+        c.close(world_ended=True)
+        c.close()
+        self.assertEqual(changes,c.changes)
+        self.assertIsNone(c.sound)
+        self.assertFalse(c.setters)
     def test_mesures(self):
         c=Cadence()
         self.assertEqual(c.report()['frames'],0)

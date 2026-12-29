@@ -42,7 +42,7 @@ class Atelier:
         self.key=None
         self.preview_mat=None
         self._hide(self.ghost)
-        hearth=u.load_asset('/Game/Orea/Mat/M_BraiseVivante')
+        hearth=u.load_asset('/Game/Orea/Mat/M_BraiseNanite')
         for key in ROOM:
             house=self.pool.get('Maison_'+key)
             if house and hearth:

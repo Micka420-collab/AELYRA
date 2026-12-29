@@ -604,14 +604,14 @@ class Session:
         if self.now>=self.refresh or pressed:
             self.refresh=self.now+.144
             self.display(self.focus(x,y,z),x,y)
-def release():
+def release(world_ended=False):
     global _session
     s,_session=_session,None
     if s:
         s.game.close()
         try:
             u.log('OREA cadence '+str(s.ciel.report()))
-            s.ciel.close()
+            s.ciel.close(world_ended=world_ended)
         except Exception as e:
             u.log_warning('OREA ciel '+str(e))
     if s and s.ui:
@@ -624,7 +624,7 @@ def tick(dt):
     level=u.get_editor_subsystem(u.LevelEditorSubsystem)
     if not level.is_in_play_in_editor():
         if _session:
-            release()
+            release(world_ended=True)
         _failed=None
         return
     if _failed:

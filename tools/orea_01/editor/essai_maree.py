@@ -69,6 +69,14 @@ def run():
                 require(s.game.path is None and data['sac']['or']==35 and not data['prises'],'Session neuve en mémoire')
                 require(s.ui and len(s.guet.pnj)==4 and len(s.guet.rythmes)==4,'Interface et quatre postes actifs')
                 require(len(s.ciel.paving)==4,'Trois pierres et surface de l’eau')
+                for key in ('MaisonBraise','MaisonSauge','MaisonBrume'):
+                    comp=s.objects['Maison_'+key].static_mesh_component
+                    slots=comp.static_mesh.get_editor_property('static_materials')
+                    fire=[comp.get_material(i) for i,slot in enumerate(slots)
+                          if str(slot.get_editor_property('material_slot_name')).removeprefix('M_') in ('flame','ember')]
+                    require(fire and all(m and m.get_name()=='M_BraiseNanite' and
+                            m.get_editor_property('blend_mode')==u.BlendMode.BLEND_MASKED for m in fire),
+                            'Foyer masqué • '+key)
             elif op=='tonneau':
                 require(s.current==('indice','Cerclage') and data['sac']['or']==145,'Indice prioritaire devant le fût')
                 v=s.objects['Indice_Cerclage'].get_actor_location()

@@ -377,11 +377,17 @@ class Ciel:
                     profile=self.grade, channels=sorted(self.setters), changes=self.changes, wet=round(self.wet,2),
                     errors=list(self.errors),sun=self.last.get('sun'),sky=self.last.get('sky'),
                     fog=self.last.get('fog'),cloud=self.last.get('cloud'),volume=round(self.sound_gain,3))
-    def close(self):
+    def close(self,world_ended=False):
         if self.closed:
             return
         self.closed=True
-        if self.sound:
+        if world_ended:
+            # La destruction du monde PIE a déjà libéré ses composants.
+            self.sound=None
+            self.profile=None
+            self.setters.clear()
+            return
+        if self.sound is not None:
             try:self.sound.stop()
             except RuntimeError:pass  # le monde PIE peut déjà être détruit
             self.sound=None
