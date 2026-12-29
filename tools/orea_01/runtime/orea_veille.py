@@ -1,0 +1,146 @@
+"""Guet de la rade. Les personnages sont ancrés par leurs tags et non par leur apparence."""
+import math
+from collections import deque
+from orea_rules import DROPS
+from orea_rythmes import Rythme
+
+
+NOMS={'Guet':'Soren, veilleur des écluses','Phare':'Alva, gardienne du feu',
+      'Sylve':'Sylve des Hauts-Fonds','Sondeur':'Brisequille, sondeur de la rade'}
+CAPS=('Devant','À droite','Derrière','À gauche')
+
+
+def cap_joueur(x,y,yaw,dest):
+    dx,dy=dest[0]-x,y-dest[1]
+    distance=math.hypot(dx,dy)
+    if distance<1.6:return 'Ici'
+    angle=math.degrees(math.atan2(dy,dx))-yaw
+    return CAPS[int((angle+45.)%360.//90)]+'   ·   '+str(round(distance))+' m'
+
+
+def repliques(role,prises,heure):
+    nuit=heure>=18 or heure<6
+    if role=='Sylve':
+        if 'brume' in prises:
+            return ('Ce cuivre sent la sève amère. Alva saura le déchiffrer.',
+                    'Quand le Titan plongera, garde le sceau au sec.')
+        return ('Écoute les racines. Elles chuchotent sous les dalles.' if nuit else
+                'Vois ces feuilles rouges ? Elles poussent là où le Titan s’est blessé.',
+                'Sous la dernière arche, le cuivre du guet étouffe mes racines.',
+                'Rapporte le sceau à Alva. Le phare retrouvera sa voix.')
+    if role=='Sondeur':
+        if 'brume' in prises:
+            return ('Treize coups, treize noms. Tu en as sauvé un.',
+                    'Au levant, méfie-toi du casque rouge. On le nomme Estran.')
+        return ('Ma sonde a touché le fond. Le Titan marche dans son sommeil.' if nuit else
+                'À marée basse, je mesure le pas du Titan avec cette chaîne.',
+                'À la treizième cloche, mon ancre a remonté un ruban du guet.',
+                'La chaîne file vers les érables. Va voir sous la dernière arche.')
+    if role=='Guet':
+        if 'brume' not in prises:
+            return ('La cloche a sonné treize coups. Le guet a oublié son nom.',
+                    'Cherche le sceau sous la dernière arche, côté maisons.',
+                    'Montre ta trouvaille à Alva, au pied du phare.')
+        return ('Tu as retrouvé le sceau. Alva pourra lire ses marques.',
+                'Les gardes de cendre t’attendent sur le chemin du levant.')
+    if 'brume' not in prises:
+        return ('Le phare s’éteint chaque fois que la cité oublie un nom.',
+                'Cherche le sceau du guet sous les érables.')
+    return ('Ce nom gravé dans le cuivre… C’est le mien. Merci.',
+            'À la nuit, les feux de la rade guident les égarés.' if heure>=18 or heure<6
+            else 'Depuis l’aube, les gardes de cendre ont repris la route.',
+            'Suis le chemin du levant pour les affronter.')
+
+
+class Guet:
+    def __init__(self,session):
+        self.s=session
+        self.pnj={}
+        self.rythmes={k:Rythme(k) for k in NOMS}
+        self.piste=False
+        self.dernier=None
+        self.index=0
+        self.memoire=deque(maxlen=3)
+        self.etape=None
+        self.alva_remerciee=False
+        self.parole=''
+        self.fin=0.
+        self.tour=0.
+        self.trace_fin=0.
+        for k in NOMS:
+            a=session.objects.get('Veille_'+k)
+            if a:
+                v=a.get_actor_location()
+                self.pnj[k]=(a,v.x*.01,-v.y*.01,a.get_actor_rotation().yaw)
+
+    def approche(self,x,y,dt):
+        # La pose d'attente tourne à vitesse bornée vers le joueur le plus proche.
+        self.tour+=dt
+        if self.tour<.05:return
+        import unreal as u
+        dt=self.tour
+        self.tour=0.
+        ciel=self.s.ciel
+        phase,brume=ciel.clock.phase,ciel.clock.mist()
+        for k,(a,cx,cy,origine) in self.pnj.items():
+            if not u.SystemLibrary.is_valid(a):continue
+            dx,dy=x-cx,cy-y
+            rythme=self.rythmes[k]
+            dialogue=k==self.dernier and self.s.now<self.fin
+            vitesse=rythme.avance(phase,ciel.wet,brume,math.hypot(dx,dy),dialogue,dt)
+            if vitesse is not None:a.skeletal_mesh_component.set_play_rate(vitesse)
+            yaw=rythme.cap(origine,a.get_actor_rotation().yaw,dx,dy,dt)
+            if yaw is not None:
+                a.set_actor_rotation(u.Rotator(yaw=yaw,pitch=0,roll=0),False)
+
+    def parle(self,k):
+        prises,heure=self.s.game.data['prises'],self.s.ciel.clock.hour
+        phrases=repliques(k,prises,heure)+(self.rythmes[k].service.phrase,)
+        etape=('brume' in prises,heure>=18 or heure<6)
+        if k!=self.dernier or self.s.now>self.fin or etape!=self.etape:self.index=0
+        self.etape=etape
+        if k=='Phare' and etape[0]:self.alva_remerciee=True
+        self.dernier=k
+        self.parole=phrases[self.index%len(phrases)]
+        self.memoire.append((k,self.parole))
+        self.index+=1
+        self.fin=self.s.now+6.
+
+    def examiner(self):
+        self.trace_fin=self.s.now+6.
+        self.piste=True
+
+    def trace(self):
+        titre='Le dernier fût de la treizième marée'
+        if self.s.now>=self.trace_fin:
+            return titre,'E   Examiner le cerclage      F   '+('Retirer le repère' if self.piste else 'Suivre la piste')
+        if 'brume' not in self.s.game.data['prises']:
+            texte='Des traces de cuivre mènent à la dernière arche.'
+        elif not self.alva_remerciee:
+            texte='Sur le sceau et sur le fût, le même phare.'
+        else:
+            texte='Alva a reconnu la marque des gardes de cendre.'
+        return titre,texte
+
+    def cible(self):
+        if 'brume' not in self.s.game.data['prises']:
+            return 'Sceau du guet',DROPS['brume'][1:3]
+        if not self.alva_remerciee and 'Phare' in self.pnj:
+            return 'Alva',self.pnj['Phare'][1:3]
+        return 'Gardes de cendre',(-112.4,-12.5)
+
+    def suivre(self,k):
+        self.piste=not self.piste
+        self.s.tell('Repère activé' if self.piste else 'Repère retiré',1.25)
+
+    def ligne(self,x,y):
+        if not self.piste:return ''
+        nom,point=self.cible()
+        return nom+'    •    '+cap_joueur(x,y,self.s.pc.get_control_rotation().yaw,point)
+
+    def options(self,k):
+        titre=NOMS[k]
+        if self.dernier==k and self.s.now<self.fin:
+            return titre+'    ·    E   Suite',self.parole
+        titre=titre.partition(',')[0]+'    ·    '+self.rythmes[k].service.tache
+        return titre,'E   Parler      F   '+('Retirer le repère' if self.piste else 'Suivre la piste')
