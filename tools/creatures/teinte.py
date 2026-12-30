@@ -7,8 +7,11 @@ et la corne. Changer de livrée déplace chaque pixel de la paire de base vers l
     BC' = BC + masque * (mélange(T0, T1, v) - mélange(B0, B1, v))
 
 L'usure, la rouille et les coulures restent donc à leur place, et la livrée de base redonne la peinture au bit près.
-Toutes les couleurs sont linéaires, pas en sRGB. `HLSL` est le texte de la matière d'Unreal ; un essai le rejoue en Python
-et compare les deux.
+Toutes les couleurs sont linéaires, pas en sRGB. `hlsl` et les textes `HLSL_…` donnent le texte de la matière d'Unreal ; un
+essai le rejoue en Python et compare les deux.
+
+Une apparence rare, nacre ou mousse, se pose ensuite par-dessus : une petite image qui se répète, là où l'alpha du masque
+et le relief de cette image passent un seuil. La mousse prend donc d'abord les creux que la peinture a prévus.
 """
 from __future__ import annotations
 
@@ -67,3 +70,34 @@ def hlsl() -> str:
 
 
 ENTREES = tuple(f"{z.capitalize()}_{k}" for z in ZONES for k in ("B0", "B1", "T0", "T1"))
+
+
+# ---- apparences rares --------------------------------------------------------------------------------------------------------
+FONDU = 0.12                                             # largeur du passage de la peau à la surcouche, dans l'échelle du masque
+RELIEF = 0.5                                             # part du relief de la surcouche dans son bord : il n'est jamais lisse
+
+
+def poids_surcouche(place, relief, seuil, force=1.0, fondu=FONDU):
+    """Part de surcouche en chaque point. `place` : alpha du masque de la bête ; `relief` : alpha de la petite image."""
+    return force * np.clip((np.asarray(place, float) + RELIEF * (np.asarray(relief, float) - 0.5) - seuil) / fondu, 0, 1)
+
+
+def irise(couleur, relief, bord, force):
+    """La nacre change de couleur quand on tourne autour. `bord` : 0 de face, 1 en rasant."""
+    x = 1.15 * np.asarray(bord, float) + 0.35 * np.asarray(relief, float)
+    c = 1 + np.cos(2 * np.pi * (x[..., None] + np.array([0.0, 0.33, 0.67])))
+    return np.asarray(couleur, float) * (1 + (c - 1) * force)
+
+
+def ajoute_normale(base, detail, force=1.0):
+    """Pose un relief fin sur un autre sans l'aplatir : on tourne le second dans le repère du premier."""
+    base, detail = np.asarray(base, float), np.asarray(detail, float)
+    t = base + [0, 0, 1]
+    u = detail * [-force, -force, 1]
+    r = t * (t * u).sum(-1, keepdims=True) - u * t[..., 2:]
+    return r / np.linalg.norm(r, axis=-1, keepdims=True)
+
+
+HLSL_POIDS = f"return F * saturate((A + {RELIEF} * (H - 0.5) - S) / W);"
+HLSL_IRISE = "float3 c = 1 + cos(6.283185307 * (1.15 * E + 0.35 * H + float3(0.0, 0.33, 0.67)));\nreturn C * (1 + (c - 1) * I);"
+HLSL_NORMALE = "float3 t = N + float3(0, 0, 1);\nfloat3 u = D * float3(-F, -F, 1);\nreturn normalize(t * dot(t, u) - u * t.z);"

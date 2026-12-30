@@ -23,7 +23,9 @@ from creatures import betes as B  # noqa: E402
 from creatures import montage, reserve  # noqa: E402
 from creatures import mouvement as Mv  # noqa: E402
 from creatures import produire as U  # noqa: E402
+from creatures import regles as R  # noqa: E402
 from creatures import teinte as T  # noqa: E402
+from creatures import trames as Tr  # noqa: E402
 from personnages.empreintes import empreinte  # noqa: E402
 from personnages.maillage import Maillage  # noqa: E402
 
@@ -251,6 +253,49 @@ class Reflet:
         self.nom, self.source = nom, source
 
 
+class Trames(unittest.TestCase):
+    """Les petites images répétées : aucune couture, et rien qui tire la peau d'un côté."""
+
+    def test_aucune_couture(self):
+        for nom, f in Tr.FABRIQUES.items():
+            x = f(256)
+            for g in {"N", "BC", "ORM"} & set(x):
+                for axe in (0, 1):
+                    saut = np.abs(np.diff(np.concatenate([x[g], np.take(x[g], [0], axe)], axe), axis=axe)).mean(1 - axe).max(-1)
+                    self.assertLess(saut[-1], 1.6 * np.percentile(saut, 95) + 1e-3, f"{nom} {g}, axe {axe}")
+
+    def test_relief_droit_et_valeurs_lisibles(self):
+        for nom, f in Tr.FABRIQUES.items():
+            x = f(256)
+            np.testing.assert_allclose(x["N"].mean((0, 1))[:2], 0, atol=0.02, err_msg=nom)
+            self.assertGreater(x["N"][..., 2].min(), 0.1, nom)
+            if "BC" in x:
+                self.assertTrue(0.4 < x["BC"][..., 3].mean() < 0.6, "le seuil d'une surcouche compte sur un relief centré")
+                self.assertTrue((x["BC"] >= 0).all() and (x["BC"] <= 1).all() and (x["ORM"] >= 0).all() and (x["ORM"] <= 1).all(), nom)
+
+    def test_une_bosse_est_eclairee_par_le_haut(self):
+        """Convention DirectX : la pente qui descend vers le bas de l'image est verte."""
+        y, x = np.mgrid[0:64, 0:64] - 32
+        n = Tr.normale(3.0 * np.exp(-(x ** 2 + y ** 2) / 60.0), 64.0)
+        self.assertGreater(n[40, 32, 1], 0.1)
+        self.assertLess(n[24, 32, 1], -0.1)
+        self.assertGreater(n[32, 40, 0], 0.1)
+
+    def test_livraison(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = Tr.ecrit(Path(d) / "a", 128)
+            self.assertEqual(r["sha256"], Tr.ecrit(Path(d) / "b", 128)["sha256"], "deux fabrications donnent les mêmes images")
+            self.assertEqual({n: empreinte(Path(d) / "a" / n) for n in r["sha256"]}, r["sha256"])
+            self.assertEqual(set(r["sha256"]), {"T_Trame_Grain_N.png", *(f"T_Trame_{t}_{g}.png" for t in ("Nacre", "Mousse") for g in ("BC", "N", "ORM"))})
+
+    def test_chaque_apparence_rare_a_sa_trame_et_sa_regle(self):
+        for i in B.noms():
+            b, c = B.bete(i), R.lit(i)
+            for k, s in b.surcouches.items():
+                self.assertIn(s.trame, Tr.FABRIQUES)
+                self.assertIn(k, c.variantes, f"{i} : l'apparence {k} n'est pas dans les règles")
+
+
 class Teintes(unittest.TestCase):
     BASE = goutte.LIVREE
     AUTRE = T.Livree("Garance", ((0.10, 0.01, 0.01), (0.55, 0.08, 0.05)), ((0.20, 0.18, 0.15), (0.80, 0.75, 0.62)), ((0.02, 0.02, 0.03), (0.20, 0.20, 0.25)))
@@ -290,6 +335,37 @@ class Teintes(unittest.TestCase):
             l = re.sub(r"\bM\.([rgb])\b", lambda x: f"M[:, {'rgb'.index(x[1])}, None]", re.sub(r"^(float3?) (?=\w+ =)", "", l.rstrip(";")))
             exec(re.sub(r"^return ", "sortie = ", l), {"__builtins__": {}}, v)
         np.testing.assert_allclose(v["sortie"], T.teinte(bc, m, self.BASE, self.AUTRE), atol=1e-12)
+
+    def rejoue(self, texte, **v):
+        """Exécute un texte de matière, avec des tableaux à la place des pixels."""
+        v = dict(v, float3=lambda *x: np.stack(np.broadcast_arrays(*x), -1).astype(float).squeeze() if np.ndim(x[0]) else np.array(x, float), dot=lambda a, b: (a * b).sum(-1, keepdims=True),
+                 saturate=lambda x: np.clip(x, 0, 1), cos=np.cos, normalize=lambda x: x / np.linalg.norm(x, axis=-1, keepdims=True))
+        for l in texte.splitlines():
+            l = re.sub(r"\bt\.z\b", "t[..., 2:]", re.sub(r"^(float3?) (?=\w+ =)", "", l.rstrip(";")))
+            exec(re.sub(r"^return ", "sortie = ", l), {"__builtins__": {}}, v)
+        return v["sortie"]
+
+    def test_les_apparences_rares_aussi(self):
+        a = np.random.default_rng(6)
+        n = 3000
+        c, h, e, p = a.random((n, 3)), a.random((n, 1)), a.random((n, 1)), a.random((n, 1))
+        np.testing.assert_allclose(self.rejoue(T.HLSL_POIDS, A=p, H=h, S=0.45, W=T.FONDU, F=0.9), T.poids_surcouche(p, h, 0.45, 0.9), atol=1e-12)
+        np.testing.assert_allclose(self.rejoue(T.HLSL_IRISE, C=c, H=h, E=e, I=0.35), T.irise(c, h[:, 0], e[:, 0], 0.35), atol=1e-9)
+        dirs = lambda: (lambda x: x / np.linalg.norm(x, axis=1, keepdims=True))(np.column_stack([a.normal(0, 0.4, (n, 2)), np.ones(n)]))
+        m, d = dirs(), dirs()
+        np.testing.assert_allclose(self.rejoue(T.HLSL_NORMALE, N=m, D=d, F=0.6), T.ajoute_normale(m, d, 0.6), atol=1e-12)
+
+    def test_une_surcouche_couvre_ce_que_le_masque_permet(self):
+        self.assertEqual(float(T.poids_surcouche(0.0, 1.0, 0.45)), 0.0)
+        self.assertEqual(float(T.poids_surcouche(1.0, 0.0, 0.45)), 1.0)
+        np.testing.assert_allclose(T.irise([0.5, 0.4, 0.3], 0.2, 0.7, 0.0), [0.5, 0.4, 0.3])
+
+    def test_ajouter_un_relief_plat_ne_change_rien(self):
+        n = np.array([[0.3, -0.2, 0.93]])
+        n /= np.linalg.norm(n)
+        np.testing.assert_allclose(T.ajoute_normale(n, [[0, 0, 1.0]]), n, atol=1e-12)
+        np.testing.assert_allclose(T.ajoute_normale([[0, 0, 1.0]], n), n, atol=1e-12)
+        np.testing.assert_allclose(T.ajoute_normale(n, [[0.4, 0.1, 0.9]], 0.0), n, atol=1e-12)
 
     def test_livree_illisible(self):
         ok = dict(nom="x", flanc=self.BASE.flanc, dessous=self.BASE.dessous, corne=self.BASE.corne)

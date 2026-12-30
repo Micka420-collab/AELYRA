@@ -106,4 +106,4 @@ def bete(**kw):
     return B.Bete(**{**dict(
         id=ID, fichier="Goutte", prefixe="goutte", ages={"adult": B.Age("adult", "Goutte", 1.0, 1000)}, ossature=ossature, recettes=recettes, monte=monte, peintres=peintres,
         gestes=gestes, prises=prises, bouts=lambda age: {"patte_g": PIED, "patte_d": PIED}, libres=("racine", "corps", "patte_g", "patte_d"), parts=(0.45, 0.25, 0.12),
-        livrees=lambda age: {"base": LIVREE}, surcouches={"pearl": B.Surcouche("nacré", "pearl", 24.0, 0.45)}), **kw})
+        livrees=lambda age: {"base": LIVREE}, surcouches={"pearl": B.Surcouche("nacré", "Nacre", 0.45, irise=0.35)}), **kw})

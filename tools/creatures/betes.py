@@ -31,10 +31,10 @@ class Age:
 class Surcouche:
     """Une apparence rare posée par-dessus la peau, là où le masque le permet : petites images qui se répètent."""
     nom: str
-    variante: str                                        # identifiant dans creature_combat.json
-    echelle: float                                       # centimètres couverts par une image
+    trame: str                                           # petite image de `trames.py`, qui porte aussi son échelle
     seuil: float                                         # 0 : partout ; 1 : nulle part
     force: float = 1.0
+    irise: float = 0.0                                   # change de couleur quand on tourne autour
 
 
 @dataclass(frozen=True)
@@ -56,7 +56,7 @@ class Bete:
     sans: tuple = ((), (), ())                           # pièces qu'on ne voit plus à chaque niveau, débuts de noms
     soin: dict = field(default_factory=dict)             # début de nom de pièce : part de l'erreur permise, pour ce que l'oeil cherche d'abord
     livrees: Callable = lambda age: {}                   # (âge) -> identifiant : teinte.Livree ; « base » est celle de la peinture
-    surcouches: dict = field(default_factory=dict)       # identifiant : Surcouche
+    surcouches: dict = field(default_factory=dict)       # variante dans creature_combat.json : Surcouche
     lueur: float = 5.0                                   # éclat d'une texture dont l'alpha vaut 1
 
     def __post_init__(self):
@@ -163,7 +163,7 @@ def _crabe():
         bouts=_crabe_bouts, libres=G.LIBRES, livrees=_crabe_livrees,
         # les balanes restent jusqu'au deuxième niveau : ces points blancs se voient de loin ; au troisième, ils font moins d'un pixel
         sans=((), (), ("balane", "bernique", "goemon", "mandibule", "feuillard")), soin={"tete": 0.7, "oeil": 0.5},
-        surcouches={"pearl": Surcouche("nacré", "pearl", 24.0, 0.45), "moss": Surcouche("moussu", "moss", 18.0, 0.40)})
+        surcouches={"pearl": Surcouche("nacré", "Nacre", 0.45, irise=0.35), "moss": Surcouche("moussu", "Mousse", 0.40)})
 
 
 _FABRIQUES: dict[str, Callable[[], Bete]] = {"keel_crab": _crabe}

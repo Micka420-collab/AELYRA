@@ -2,10 +2,11 @@
 
     python -m creatures.produire --bete keel_crab --age adult --sortie DOSSIER
 
-À lancer depuis `tools/`. Chaque âge reçoit son dossier, prêt pour `creatures/unreal/importe_creature.py`. Trois étapes,
-ensemble ou séparément (`--etapes`) : « peindre » cuit les textures, « exporter » écrit les maillages, « animer » écrit les
-gestes. Chaque fichier est relu et comparé avant d'être accepté ; un geste qui ne suit plus les règles du serveur n'est pas
-livré. `rapport.json` dit tout : contrôles, budgets, empreintes des fichiers et des sources, et ce qui manque encore.
+À lancer depuis `tools/`. Chaque âge reçoit son dossier, prêt pour `creatures/unreal/importe_creature.py`, à côté des
+trames communes à toutes les bêtes. Trois étapes, ensemble ou séparément (`--etapes`) : « peindre » cuit les textures,
+« exporter » écrit les maillages, « animer » écrit les gestes. Chaque fichier est relu et comparé avant d'être accepté ;
+un geste qui ne suit plus les règles du serveur n'est pas livré. `rapport.json` dit tout : contrôles, budgets, empreintes
+des fichiers et des sources, et ce qui manque encore.
 """
 from __future__ import annotations
 
@@ -27,11 +28,14 @@ from . import betes as B
 from . import prises as P
 from . import regles as R
 from . import reserve
+from . import teinte as T
+from . import trames
 
 ETAPES = ("peindre", "exporter", "animer")
 GENRES = {"BC": True, "N": False, "ORM": False, "M": False}      # genre d'image : vrai pour une couleur, faux pour des valeurs
 ECRANS = (1.0, 0.40, 0.18, 0.06)                         # part de la hauteur d'écran où chaque niveau commence, au plus tôt
 LIGNES = 1440                                            # à cette hauteur d'écran, l'erreur d'un niveau reste sous un pixel
+COMMUNS = "Communs"                                      # dossier des trames, à côté de ceux des âges
 OUTILS = Path(__file__).resolve().parents[1]
 
 
@@ -260,7 +264,10 @@ def produit(b: B.Bete, age: str, sortie: Path, etapes=ETAPES, taille=2048, sur=2
     if livrees and "base" not in livrees:
         raise ValueError("les livrées ne disent pas laquelle est celle de la peinture (« base »)")
     r["livrees"] = livrees
-    r["surcouches"] = {k: dict(nom=s.nom, variante=s.variante, echelle_cm=s.echelle, seuil=s.seuil, force=s.force) for k, s in b.surcouches.items()}
+    inconnues = set(b.surcouches) - set(regle.variantes)
+    if inconnues:
+        raise ValueError(f"apparences absentes des règles : {sorted(inconnues)}")
+    r["surcouches"] = {k: dict(nom=s.nom, trame=s.trame, seuil=s.seuil, fondu=T.FONDU, force=s.force, irise=s.irise) for k, s in b.surcouches.items()}
     r["manque"] = ce_qui_manque(r)
     r["complet"] = not r["manque"]
     r["sources"] = sources()
@@ -288,6 +295,7 @@ def main(argv=None):
     if set(ages) - set(b.ages):
         p.error(f"âges inconnus : {sorted(set(ages) - set(b.ages))} ; {args.bete} a : {', '.join(b.ages)}")
     t0 = time.time()
+    trames.ecrit(args.sortie / COMMUNS)
     r = [produit(b, x, args.sortie, tuple(args.etapes.split(",")), args.taille, args.sur, args.rayons, args.processus, dire=lambda m: print(f"{time.time() - t0:6.1f} s  {m}", flush=True)) for x in ages]
     return 0 if all(x["complet"] for x in r) else 3
 
