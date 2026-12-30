@@ -88,8 +88,10 @@ void UAelyraRealmSubsystem::Open(UWorld& InWorld)
 
 	// Sans ce contrôle, un client modifié qui accélère son horloge marche plus vite que permis. Il est éteint par défaut dans Unreal,
 	// et se règle dans le DefaultGame.ini du projet, que ce plugin ne remplace pas.
-	if (InWorld.GetNetMode() != NM_Standalone && !GetDefault<AGameNetworkManager>()->bMovementTimeDiscrepancyDetection)
-		UE_LOG(LogAelyra, Warning, TEXT("bMovementTimeDiscrepancyDetection est éteint : un client peut accélérer son horloge (voir docs/production/JEU_UNREAL.md)"));
+	// Détecter ne suffit pas : sans le second réglage, Unreal se contente de l'écrire dans son journal.
+	const AGameNetworkManager* Clocks = GetDefault<AGameNetworkManager>();
+	if (InWorld.GetNetMode() != NM_Standalone && !(Clocks->bMovementTimeDiscrepancyDetection && Clocks->bMovementTimeDiscrepancyResolution))
+		UE_LOG(LogAelyra, Warning, TEXT("bMovementTimeDiscrepancyDetection et bMovementTimeDiscrepancyResolution doivent être allumés tous les deux : un client peut accélérer son horloge (voir docs/production/JEU_UNREAL.md)"));
 
 	const UAelyraSettings* Settings = GetDefault<UAelyraSettings>();
 	if (!Settings->Place.IsNone())
