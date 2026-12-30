@@ -72,9 +72,9 @@ def account():
     keep = [panel(C - 4, TOP + 2, W + 8, 546), title("Frais de garde", x, TOP + 24, w=INNER),
             text("Banniere", name="Garde_Du", shadow=True).at(x, 262, INNER, 48), text("Petit", name="Garde_Quand", wrap=INNER).at(x, 312, INNER, 54),
             image("UI/Filet").at(x, 370, INNER, 11), *[step(i) for i in range(STEPS)],
-            text("Petit", "Ton or, envois compris").at(x, 531, 230, 22), text("Ligne", name="Garde_Total", justify="right").at(x + INNER - 130, 528, 130, 26),
+            text("Petit", name="Garde_Quoi").at(x, 531, 236, 22), text("Ligne", name="Garde_Total", justify="right").at(x + INNER - 130, 528, 130, 26),
             *gauge("Garde_Barre", x, 558, INNER), text("Petit", name="Garde_Suite").at(x, 577, INNER, 22), image("UI/Filet").at(x, 608, INNER, 11),
-            text("Corps", "Chaque taux ne touche que l’or au-dessus de son seuil. Une semaine au plus est comptée\u00A0: t’absenter ne coûte rien.", wrap=INNER).at(x, 628, INNER, 100)]
+            text("Corps", name="Garde_Regle", wrap=INNER).at(x, 628, INNER, 100)]
     return [*money, *book, *keep]
 
 
@@ -97,14 +97,17 @@ def send():
              text("Petit", name="Reste_Note", wrap=W).at(B, 727, W, 52)]
 
     def going(n):
-        return [text("Ligne", name=f"{n}_Nom", overflow="ellipsis").at(4, 1, 160, 30), text("Ligne", name=f"{n}_Or", justify="right").at(164, 1, 108, 30),
+        send = [text("Ligne", name=f"{n}_Nom", overflow="ellipsis").at(4, 1, 160, 30), text("Ligne", name=f"{n}_Or", justify="right").at(164, 1, 108, 30),
                 text("Petit", name=f"{n}_Motif", overflow="ellipsis").at(4, 27, 118, 26), text("Petit", name=f"{n}_Reste", justify="right").at(122, 27, 150, 26),
                 image("UI/BoutonJade", name=f"{n}_Reprise").at(282, 7, 114, 40).states(Normal=dict(image="UI/BoutonJade"), Vif=dict(image="UI/BoutonJadeVif")),
                 text("Petit", "Reprendre", justify="center", shadow=True, color=IVOIRE).at(282, 15, 114, 24)]
+        sale = [text("Ligne", name=f"{n}_VenteNom", overflow="ellipsis").at(4, 1, 250, 30), text("Ligne", name=f"{n}_VenteOr", justify="right", color="#8FE0A8").at(256, 1, 134, 30),
+                text("Petit", name=f"{n}_VenteQuand", overflow="ellipsis").at(4, 27, 386, 26)]
+        return [canvas(f"{n}_Envoi", *send).at(0, 0, ROW, 56), canvas(f"{n}_Vente", *sale).at(0, 0, ROW, 56).hidden()]
 
     def came(n):
         return [text("Ligne", name=f"{n}_Nom", overflow="ellipsis").at(4, -1, 240, 29), text("Petit", name=f"{n}_Quand", overflow="ellipsis").at(4, 22, 240, 26), text("Ligne", name=f"{n}_Or", justify="right", color="#8FE0A8").at(250, 10, 140, 26)]
-    lists = [title("En route", C, TOP), text("Petit", name="Route_Compte", justify="right").at(C + 240, TOP + 7, 152, 22), *rows("Route", ROUTES, C, 246, 56, going, "RailRoute"),
+    lists = [title("En route", C, TOP), text("Petit", name="Route_Compte", justify="right").at(C + 180, TOP + 7, 212, 22), *rows("Route", ROUTES, C, 246, 56, going, "RailRoute"),
              text("Corps", "Aucun envoi en route. Un envoi se reprend en entier tant qu’il n’est pas arrivé.", name="Route_Vide", wrap=320, justify="center").at(C + 38, 316, 320, 76).hidden(),
              title("Reçus", C, 482), *rows("Recu", ARRIVALS, C, 516, 48, came, "RailRecu"),
              text("Corps", name="Recu_Vide", wrap=320, justify="center").at(C + 38, 610, 320, 60).hidden()]
@@ -131,10 +134,10 @@ def coffers():
                      *items("Contenu", B, "Coffre", "Prendre_00")).at(0, 0, 1536, 864)]
     empty = text("Corps", "Tu n’as encore aucun coffre. Ouvre le tien\u00A0: tu le retrouveras dans toutes les villes.", name="Tiroir_Vide", wrap=300, justify="center").at(B + 46, 380, 300, 80).hidden()
     x = PAD + 4
-    new = canvas("Nouveau", panel(0, 0, W + 8, 486), title("Nouveau coffre", x, 22, w=INNER), choice("Pour_00", x, 62, 178), choice("Pour_01", x + 186, 62, 178),
+    new = canvas("Nouveau", panel(0, 0, W + 8, 546), title("Nouveau coffre", x, 22, w=INNER), choice("Pour_00", x, 62, 178), choice("Pour_01", x + 186, 62, 178),
                  text("Petit", "Son nom").at(x, 118, 200, 22), entry("Nom_00", "NomCoffre", "Nom du coffre", x, 142, INNER, limit=24),
-                 column(None, *[fact("Nouveau", i) for i in range(4)], text("Corps", name="Nouveau_Note", wrap=INNER).pad(0, 8, 0, 0)).at(x, 202, INNER, 202),
-                 button("Creer_00").at(x, 408, INNER, 58)).at(B - 4, TOP + 2, W + 8, 486).hidden()
+                 column(None, *[fact("Nouveau", i) for i in range(5)], text("Corps", name="Nouveau_Note", wrap=INNER).pad(0, 8, 0, 0)).at(x, 202, INNER, 262),
+                 button("Creer_00").at(x, 468, INNER, 58)).at(B - 4, TOP + 2, W + 8, 546).hidden()
 
     bag = canvas("VoletSac", *search("Chercher", "Chercher dans le sac et le coffre", C, 252, ROW), *items("Sac", C, "Sac", "Deposer_00")).at(0, 0, 1536, 864)
 
@@ -149,7 +152,7 @@ def coffers():
         def right(k):
             b = f"Droit_{i * 3 + k:02}"
             return canvas(b, image("UI/ChoixSurvol", name=f"{b}_Fond").at(0, 0, 64, 38).states(
-                              Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1)), image("UI/Case", name=f"{b}_Case").at(20, 7, 24, 24)).at(176 + k * 78, y, 64, 38).hit()
+                              Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1)), image("UI/Case", name=f"{b}_Case").at(20, 7, 24, 24).states(Normale=dict(opacity=1), Eteinte=dict(opacity=0.35))).at(176 + k * 78, y, 64, 38).hit()
         return [canvas(n, text("Corps", name=f"{n}_Nom", overflow="ellipsis").at(4, 5, 166, 30).states(Avec=dict(color=IVOIRE), Sans=dict(color="#9FB2B5"))).at(0, y, 172, 38), *[right(k) for k in range(3)]]
     heads = canvas("Partage_Tetes", *[text("Petit", label, justify="center").at(170 + k * 78, 0, 76, 26) for k, label in enumerate(("Voir", "Déposer", "Prendre"))]).at(0, 0, W, 24)
     sharing = canvas("VoletPartage", heads, canvas("Droit").at(-8, 26, ROW + 16, PEOPLE * 42 + 8).hit(), *[w for i in range(PEOPLE) for w in person(i)], *rail("RailDroit", ROW + 4, 30, PEOPLE * 42),
@@ -168,13 +171,13 @@ def safety():
             button("Verrou_00").at(x, 656, INNER, 62)]
 
     def effect(i):
-        n, y = f"Effet_{i:02}", 250 + i * 42
-        return [image("UI/ICO_Coche", name=f"{n}_Icone").at(B + 4, y + 5, 26, 26), text("Corps", name=f"{n}_Nom").at(B + 42, y + 6, 260, 24),
-                text("Corps", name=f"{n}_Etat", justify="right").at(B + 292, y + 6, 120, 24).states(Libre=dict(color="#8FE0A8"), Bloque=dict(color="#FFC9A3")), image(color=LINE).at(B, y + 39, W, 1)]
-    always = ("Déposer de l’or ou un objet", "Recevoir un envoi", "Reprendre un envoi en route")
-    middle = [title("Ce que le verrou arrête", B, TOP), *[w for i in range(3) for w in effect(i)],
-              title("Toujours possible", B, 396), *[w for i, line in enumerate(always) for w in (image("UI/ICO_Coche").at(B + 4, 440 + i * 36, 24, 24), text("Corps", line).at(B + 42, 440 + i * 36, 360, 24))],
-              panel(B - 4, 560, W + 8, 194), title("Un compte volé\u00A0?", B + PAD, 580, w=INNER),
+        n, y = f"Effet_{i:02}", 244 + i * 37
+        return [image("UI/ICO_Coche", name=f"{n}_Icone").at(B + 4, y + 5, 24, 24), text("Corps", name=f"{n}_Nom").at(B + 42, y + 5, 280, 24),
+                text("Corps", name=f"{n}_Etat", justify="right").at(B + 322, y + 5, 90, 24).states(Libre=dict(color="#8FE0A8"), Bloque=dict(color="#FFC9A3")), image(color=LINE).at(B, y + 36, W, 1)]
+    always = ("Déposer de l’or ou un objet", "Recevoir un envoi", "Reprendre un envoi en route", "Retirer à quelqu’un son accès")
+    middle = [title("Ce que le verrou arrête", B, TOP), *[w for i in range(4) for w in effect(i)],
+              title("Toujours possible", B, 400), *[w for i, line in enumerate(always) for w in (image("UI/ICO_Coche").at(B + 4, 437 + i * 32, 24, 24), text("Corps", line).at(B + 42, 437 + i * 32, 360, 24))],
+              panel(B - 4, 566, W + 8, 188), title("Un compte volé\u00A0?", B + PAD, 582, w=INNER),
               text("Corps", "Verrouille d’abord, puis reprends tes envois en route\u00A0: tout te revient.", wrap=INNER).at(B + PAD, 614, INNER, 60),
               canvas("Secours", button("Secours_00", style="Corps").at(0, 0, INNER, 48)).at(B + PAD, 682, INNER, 48).hidden()]
 
@@ -183,7 +186,7 @@ def safety():
                 text("Corps", name=f"{n}_Droit", justify="right").at(290, 12, 100, 24)]
     right = [title("Qui a accès à tes coffres", C, TOP), *rows("Acces", ACCESS, C, 250, 50, access, "RailAcces"),
              text("Corps", "Personne d’autre que toi. Un coffre se partage depuis l’onglet Coffres.", name="Acces_Vide", wrap=320, justify="center").at(C + 38, 420, 320, 60).hidden(),
-             text("Petit", "Le verrou ne retire pas ces droits\u00A0: décoche-les dans le partage du coffre.", wrap=ROW).at(C, 706, ROW, 54)]
+             text("Petit", "Le verrou ne retire pas ces droits\u00A0: décoche «\u00A0Voir\u00A0» dans le partage du coffre.", wrap=ROW).at(C, 706, ROW, 54)]
     return [*lock, *middle, *right]
 
 
