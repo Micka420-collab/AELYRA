@@ -1,6 +1,7 @@
 #include "../bank.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "kit.h"
 
@@ -20,6 +21,7 @@ void asked(Bank& v, const std::string& verb, const Args& args, const std::string
 }
 void nothing(Bank& v, const std::string& what) { check(v.requests().empty(), what + " : aucune demande"); }
 bool has(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
+std::string image(Screen& s, const std::string& widget) { const Change* c = s.view().find(widget, Prop::Image); return c ? c->text : ""; }
 
 Coffer box(const std::string& id, Coffer::Owner owner, Right right, int stacks, std::map<std::string, long long> content = {}) {
     Coffer c;
@@ -27,6 +29,8 @@ Coffer box(const std::string& id, Coffer::Owner owner, Right right, int stacks, 
     if (owner == Coffer::Owner::Other) c.from = "Taro";
     return c;
 }
+
+std::string helped(Bank& v) { std::string out; for (int i = 0; i < kHints; ++i) if (on(v, "Aide_" + two(i))) out += text(v, "Aide_" + two(i) + "_Texte") + " / "; return out; }
 
 // Tous les groupes non vides de cet onglet s'atteignent aux flèches depuis le choix de départ.
 void reach(Bank& v, const Sheet& sheet, const std::string& when, const std::function<void()>& restore = nullptr) {
@@ -47,6 +51,168 @@ void reach(Bank& v, const Sheet& sheet, const std::string& when, const std::func
     verify(v, sheet, when);
 }
 
+// Fonds allumés pour de bon, parmi les groupes visibles : là où Entrée agit. Une coche (Motif, Pour) laisse son champ éteint.
+std::vector<std::string> bright(Bank& v) {
+    static const struct { const char *tab, *view; std::set<std::string> zones; } places[] = {
+        {"VueCompte", "VueCompte", {"Caisse", "Releve"}}, {"VueEnvoi", "VueEnvoi", {"Qui", "Carnet", "Montant", "Motif", "Envoi", "Route", "Recu"}}, {"VueCoffres", "VueCoffres", {"Coffre", "Ouvrir"}},
+        {"VueCoffres", "Tiroir", {"Regler", "Contenu", "Prendre"}}, {"VueCoffres", "Nouveau", {"Pour", "Nom", "Creer"}}, {"VueCoffres", "VoletSac", {"Sac", "Deposer"}}, {"VueCoffres", "VoletJournal", {"Trace"}},
+        {"VueCoffres", "VoletPartage", {"Droit", "Invite"}}, {"VueSecurite", "VueSecurite", {"Verrou", "Secours", "Acces"}}};
+    std::vector<std::string> out;
+    for (auto& [key, c] : v.view().all()) {
+        std::string zone; int slot = 0;
+        if (key.second != Prop::Style || !Focus::parse(key.first, zone, slot) || key.first != Focus::name(zone, slot) + "_Fond" || !on(v, Focus::name(zone, slot))) continue;
+        const bool full = c.text == "Vif" || c.text == "Vive" || c.text == "EteintVif" || c.text == "Choisie" || (c.text == "Choisi" && zone != "Motif" && zone != "Pour");
+        for (auto& p : places) if (full && p.zones.count(zone) && on(v, p.tab) && on(v, p.view)) out.push_back(key.first);
+    }
+    return out;
+}
+
+// On sait toujours où l'on est : la sélection est seule allumée, et ce qui est choisi ailleurs reste visible sans briller.
+void aim(const Case& c) {
+    Bank v(c.catalog);
+    v.feed("regles", c.data["regles"]); v.feed("etat", c.data["etat"]); v.clock(whole(c.data["heure"]));
+    v.show(Bank::kStore); v.refresh();
+    check(style(v, "Coffre_00_Fond") == "Choisi" && style(v, "Contenu_00_Fond") == "ChoisieLoin" && style(v, "Sac_00_Fond") == "ChoisieLoin", "sur la liste, les deux grilles pâlissent");
+    v.act(Act::Accept); check(v.focus().on("Contenu") && style(v, "Coffre_00_Fond") == "ChoisiLoin" && style(v, "Contenu_00_Fond") == "Choisie" && style(v, "Sac_00_Fond") == "ChoisieLoin", "dans le coffre : Entrée prend");
+    while (!v.focus().on("Sac") && v.act(Act::Right)) {}
+    check(v.focus().on("Sac") && style(v, "Contenu_01_Fond") == "ChoisieLoin", "dans le sac : Entrée dépose");
+    while (!v.focus().on("Volet") && v.act(Act::Up)) {}
+    check(on(v, "Volet_00_Ici") && !on(v, "Volet_01_Ici") && bright(v).empty(), "sur le volet, plus rien d'autre n'est allumé"); verify(v, c.sheet, "volet choisi");
+    v.act(Act::Right); check(!on(v, "Volet_00_Ici") && on(v, "Volet_01_Ici"), "la sélection suit d'un volet à l'autre");
+    v.device(Device::Touch); check(!on(v, "Volet_01_Ici") && style(v, "Coffre_00_Fond") == "Choisi" && style(v, "Contenu_01_Fond") == "Choisie", "au doigt, rien n'est ailleurs"); verify(v, c.sheet, "au doigt");
+    v.device(Device::Gamepad);
+
+    std::mt19937 dice(7);
+    for (int tab = 0; tab < Bank::kTabs; ++tab) {
+        v.show(Bank::Tab(tab)); v.refresh();
+        v.type("Destinataire", "Basile"); v.type("Somme", "60");
+        for (int i = 0; i < 400; ++i) {
+            v.act(Act(dice() % 4));
+            if (i % 40 == 39 && tab == Bank::kStore) v.act(i % 80 == 79 ? Act::Alt3 : Act::Home);
+            if (i % 100 == 99 && tab == Bank::kStore) { v.mouse(Mouse::Click, "Ouvrir_00"); v.mouse(Mouse::Leave, "Ouvrir_00"); }
+            const std::string now = v.focus().current();
+            const auto lit = bright(v);
+            check(now == "Volet" ? lit.empty() && on(v, Focus::name(now, v.focus().zone(now).at) + "_Ici") : lit.size() == 1 && lit[0].compare(0, now.size() + 1, now + "_") == 0,
+                  "une seule sélection, sur " + now + " : " + std::to_string(lit.size()) + (lit.empty() ? "" : " " + lit[0]));
+        }
+    }
+}
+
+// Partage : tant que la liste est à l'écran, personne ne change de ligne. Le geste suivant vise la même personne.
+void sharing(const Case& c) {
+    Bank v(c.catalog);
+    Json state = c.data["etat"];
+    v.feed("regles", c.data["regles"]); v.feed("etat", state); v.clock(whole(c.data["heure"]));
+    Coffer mine = box("m", Coffer::Owner::Me, Right::Own, 40);
+    mine.shared = {{"c:Zoé", Right::Put}};
+    auto give = [&](const Args& args) { if (args[2].empty()) mine.shared.erase(args[1]); else mine.shared[args[1]] = args[2] == "look" ? Right::Look : args[2] == "put" ? Right::Put : Right::Take; v.coffers({mine}); v.answer("coffer.share", true, ""); };
+    auto names = [&] { std::string out; for (int i = 0; i < Bank::kPeople; ++i) if (on(v, Focus::name("Personne", i))) out += text(v, Focus::name("Personne", i) + "_Nom") + " "; return out; };
+    v.coffers({mine}); v.show_coffer("m", Bank::kShare);
+    const std::string before = names(), third = "c:" + text(v, "Personne_02_Nom");
+    check(before.compare(0, 5, "Zoé ") == 0, "qui a un droit vient en tête : " + before);
+    v.act(Act::Down); v.act(Act::Down); v.act(Act::Accept);
+    asked(v, "coffer.share", {"m", third, "look"}, "voir, pour la troisième personne"); give({"m", third, "look"});
+    check(names() == before, "un droit donné ne change pas l'ordre : " + names());
+    v.act(Act::Right); v.act(Act::Accept);
+    asked(v, "coffer.share", {"m", third, "put"}, "déposer, pour la même personne"); give({"m", third, "put"});
+    v.mouse(Mouse::Click, "Droit_06"); asked(v, "coffer.share", {"m", third, ""}, "à la souris aussi"); give({"m", third, ""});
+    // Zoé n'est ni de la guilde ni du carnet : sans droit, elle garde sa ligne au lieu de glisser la suivante sous le pointeur.
+    v.mouse(Mouse::Click, "Droit_00"); asked(v, "coffer.share", {"m", "c:Zoé", ""}, "tout retirer à la première"); give({"m", "c:Zoé", ""});
+    check(names() == before, "personne ne prend sa ligne : " + names());
+    v.mouse(Mouse::Click, "Droit_00"); asked(v, "coffer.share", {"m", "c:Zoé", "look"}, "un second clic lui rend son droit");
+    mine.shared = {{third, Right::Look}}; v.coffers({mine}); v.show_coffer("m", Bank::kShare);
+    check(text(v, "Personne_00_Nom") == third.substr(2) && !has(names(), "Zoé"), "à la prochaine ouverture, qui a un droit revient en tête : " + names());
+
+    // Douze invités au plus : l'écran le dit avant le serveur, sans poser de question inutile.
+    const int most = int(whole(c.data["regles"]["coffres"]["personnes"]));
+    mine.shared.clear();
+    for (int i = 0; i < most; ++i) mine.shared["c:Invité " + two(i)] = Right::Look;
+    v.coffers({mine}); v.show_coffer("m", Bank::kShare); v.type("Invite", "Personne de plus");
+    for (int k = 0; k < 3; ++k) { v.mouse(Mouse::Click, Focus::name("Droit", k)); check(has(text(v, "Avis"), std::to_string(most) + " invités") && !v.dialog().open, "un invité de trop est refusé : " + text(v, "Avis")); nothing(v, "un invité de trop"); }
+    v.type("Invite", "Invité 03"); v.mouse(Mouse::Click, "Droit_01"); asked(v, "coffer.share", {"m", "c:Invité 03", "put"}, "changer le droit d'un invité reste possible");
+    Coffer guild = box("g", Coffer::Owner::Guild, Right::Own, 40);
+    for (int i = 0; i < most; ++i) guild.shared["rang " + std::to_string(i)] = Right::Look;
+    v.coffers({guild}); v.show_coffer("g", Bank::kShare); v.mouse(Mouse::Click, "Droit_00"); check(v.requests().size() == 1, "un coffre de guilde se partage par rang, sans cette limite");
+}
+
+// Ce que la main tient reste ce qu'elle a pris, même si la liste défile ou change sous elle.
+void carry(const Case& c) {
+    const std::string ore = "ore_fragment", first = "eight_centuries";
+    std::vector<std::string> many;
+    for (auto& [id, item] : c.catalog.items) if (item.tradable && item.stack == 1 && id != first && many.size() < 40) many.push_back(id);
+    check(many.size() == 40 && c.catalog.items.count(first) == 1, "assez d'objets pour défiler");
+    std::map<std::string, long long> bag;
+    for (auto& id : many) bag[id] = 1;
+    Bank v(c.catalog);
+    v.feed("regles", c.data["regles"]); v.feed("etat", c.data["etat"]); v.clock(whole(c.data["heure"]));
+    auto open = [&] { v.coffers({box("a", Coffer::Owner::Me, Right::Own, 80), box("b", Coffer::Owner::Me, Right::Own, 80, {{many[0], 1}, {many[1], 1}, {ore, 1}})}); v.bag(bag); v.show_coffer("a"); };
+    open();
+    const std::string held = v.grab("Sac_02"), item = held.substr(held.find('/') + 1);
+    check(!held.empty() && v.mouse(Mouse::WheelDown, "Sac") && v.grab("Sac_30").empty(), "le sac défile");
+    v.grab("Sac_02"); const std::string other = v.grab("Sac_02"); check(other != held, "une autre ligne est passée sous la main");
+    open(); v.mouse(Mouse::WheelUp, "Sac"); v.grab("Sac_02"); v.mouse(Mouse::WheelDown, "Sac");
+    check(v.drop("Sac_02", "Contenu_00"), "lâcher après avoir défilé"); asked(v, "coffer.put", {"a", item, "1"}, "l'objet pris, pas celui de la case");
+    v.answer("coffer.put", false, ""); v.mouse(Mouse::WheelUp, "Sac"); v.grab("Sac_02"); bag[first] = 1; v.bag(bag); v.refresh();
+    check(v.drop("Sac_02", "Contenu_00"), "lâcher après un butin"); asked(v, "coffer.put", {"a", item, "1"}, "l'objet pris, pas celui qui a pris sa place");
+    v.answer("coffer.put", false, ""); v.mouse(Mouse::WheelUp, "Sac"); v.refresh();
+    const std::string gone = v.grab("Sac_03"); bag.erase(gone.substr(gone.find('/') + 1)); v.bag(bag); v.refresh();
+    v.drop("Sac_03", "Contenu_00"); check(text(v, "Avis") == "Cet objet n’est plus là", "l'objet a quitté le sac : " + text(v, "Avis")); nothing(v, "objet parti");
+    // Le coffre d'où l'on prend a disparu pendant le geste : on ne prend pas dans un autre.
+    v.show_coffer("b"); v.grab("Contenu_00"); v.coffers({box("a", Coffer::Owner::Me, Right::Own, 80, {{many[0], 1}, {many[1], 1}, {ore, 1}})}); v.refresh();
+    v.drop("Contenu_00", "Sac_00"); check(text(v, "Avis") == "Cet objet n’est plus là", "le coffre a disparu : " + text(v, "Avis")); nothing(v, "coffre disparu");
+}
+
+// Le prix montré est celui qui part : s'il a changé pendant la question, rien n'est demandé.
+void prices(const Case& c) {
+    Bank v(c.catalog);
+    const Json &rules = c.data["regles"]["coffres"], &state = c.data["etat"];
+    v.feed("regles", c.data["regles"]); v.feed("etat", state); v.purse(9000, 0); v.clock(whole(c.data["heure"]));
+    const long long small = whole(rules["places"]), next = whole(rules["tailles"].items[0].items[0]), second = whole(rules["tailles"].items[1].items[1]);
+    auto grow = [&](long long stacks) { v.coffers({box("a", Coffer::Owner::Me, Right::Own, int(stacks))}); v.refresh(); };
+    grow(small); v.show_coffer("a"); v.mouse(Mouse::Click, "Regler_00");
+    check(v.dialog().open && has(v.dialog().text, number(whole(rules["tailles"].items[0].items[1])) + " or"), "prix de l'agrandissement");
+    grow(next); v.act(Act::Accept);
+    check(!v.dialog().open && has(text(v, "Avis"), "Le prix a changé") && has(text(v, "Avis"), number(second)), "agrandi entre-temps : " + text(v, "Avis")); nothing(v, "agrandir à un autre prix");
+    v.mouse(Mouse::Click, "Regler_00"); check(has(v.dialog().text, number(second) + " or"), "la question suivante dit le nouveau prix"); v.act(Act::Accept); asked(v, "coffer.grow", {"a"}, "agrandir au prix montré");
+    v.answer("coffer.grow", false, ""); v.mouse(Mouse::Click, "Regler_00"); v.coffers({}); v.refresh(); v.act(Act::Accept);
+    check(has(text(v, "Avis"), "changé"), "coffre fermé entre-temps"); nothing(v, "agrandir un coffre fermé");
+
+    // Coffres de guilde : le prix suit tous ceux de la guilde, même ceux que ce rang ne voit pas.
+    Json hidden = state;
+    Json none; none.kind = Json::Array; hidden.set("coffres", none);
+    auto guild = [&](int count, bool builds = true) { GuildPurse g; g.name = "Les Veilleurs"; g.rank = "officer"; g.gold = 9000; g.builds = builds; g.any = true; g.coffers = count; v.guild(g); v.refresh(); };
+    const auto& costs = rules["guilde"].items;
+    check(v.feed("etat", hidden), "aucun coffre visible");
+    v.show(Bank::kStore); v.refresh(); v.mouse(Mouse::Click, "Ouvrir_00"); v.mouse(Mouse::Click, "Pour_01");
+    check(whole(state["guilde"]["coffres"]) > 0 && text(v, "NouveauLigne_00_Valeur") == number(whole(state["guilde"]["coffres"])) + " sur " + number(static_cast<long long>(costs.size())), "coffres cachés comptés : " + text(v, "NouveauLigne_00_Valeur"));
+    guild(2); v.mouse(Mouse::Click, "Creer_00");
+    check(v.dialog().open && has(v.dialog().text, number(whole(costs[2])) + " or"), "un prix caché se confirme : " + v.dialog().text);
+    guild(3); v.act(Act::Accept);
+    check(has(text(v, "Avis"), "Le prix a changé") && has(text(v, "Avis"), number(whole(costs[3]))), "un autre officier a ouvert un coffre entre-temps : " + text(v, "Avis")); nothing(v, "ouvrir à un autre prix");
+    v.mouse(Mouse::Click, "Creer_00"); v.act(Act::Accept); check(v.requests().size() == 1, "au prix montré, la demande part");
+    guild(int(costs.size())); v.mouse(Mouse::Click, "Creer_00"); check(has(text(v, "Avis"), "tous ses coffres"), "plus aucun coffre à ouvrir"); nothing(v, "tous les coffres ouverts");
+    Json bad = state; bad.find("guilde")->set("coffres", Json()); check(!v.feed("etat", bad), "une guilde sans compte de coffres est refusée");
+}
+
+// La somme se tape comme on veut ; elle ne se récrit que lorsqu'elle dépasse ou que l'on quitte le champ.
+void typing(const Case& c) {
+    Bank v(c.catalog);
+    v.feed("regles", c.data["regles"]); v.feed("etat", c.data["etat"]); v.clock(whole(c.data["heure"]));
+    v.show(Bank::kSend); v.type("Destinataire", "Basile");
+    const long long most = whole(c.data["regles"]["maximum"]);
+    auto write = [&](const std::string& what) { v.view().take(); v.type("Somme", what); for (auto& x : v.view().take()) if (x.widget == "Somme" && x.text != what) return x.text; return std::string("tel quel"); };
+    for (const char* what : {"1", "12", "125", "1250", "1 250", "1 250", "", "0", "05"}) check(write(what) == "tel quel", std::string("rien ne se récrit sous les doigts : ") + what);
+    write("1250"); check(text(v, "Somme") == "1250" && has(text(v, "Envoi_00_Texte"), number(1250)), "la somme compte dès qu'elle est écrite");
+    v.refresh(); check(text(v, "Somme") == "1250", "un dessin de plus ne la touche pas");
+    v.act(Act::Down); check(text(v, "Somme") == number(1250), "une fois sorti du champ, le nombre se lit par milliers");
+    check(write("12a") == "12", "une lettre ne reste pas"); check(write("abc").empty(), "un mot ne reste pas");
+    const std::string over = std::to_string(most) + "9";
+    check(write(over) == number(most), "au-delà du maximum, le champ montre le maximum"); check(write(over + "9") == number(most), "même deux fois de suite");
+    write(std::to_string(most)); check(text(v, "Somme") == std::to_string(most), "le maximum lui-même est permis");
+    v.type("Somme", "125"); v.slide("Regle", 1); check(text(v, "Somme") == number(v.most()), "la réglette remplace ce qui était écrit");
+    v.type("Somme", "125"); v.opened(); check(text(v, "Somme") == "125", "la somme reste à la réouverture");
+}
+
 }  // namespace
 
 void bank(const Case& c) {
@@ -64,6 +230,7 @@ void bank(const Case& c) {
     check(!v.feed("etat", Json()) && !v.feed("regles", Json()) && !v.feed("regles", c.data["etat"]), "données illisibles refusées");
     const Json& state = c.data["etat"];
     check(v.feed("regles", c.data["regles"]) && v.feed("etat", state), "règles et état lisibles");
+    aim(c); sharing(c); carry(c); prices(c); typing(c);
     const long long now = whole(c.data["heure"]), gold = whole(state["or"]), account = whole(state["compte"]);
     v.clock(now);
     verify(v, sheet, "banque ouverte");
@@ -76,6 +243,11 @@ void bank(const Case& c) {
         check(!v.feed("etat", bad), std::string("état sans ") + key + " refusé");
         v.refresh();
         check(v.view().take().empty(), std::string("état sans ") + key + " : rien n'a changé");
+    }
+    for (double odd : {1e300, -1e300, 1e17, -1.0, std::nan("")}) for (const char* key : {"or", "compte", "niveau"}) {
+        Json bad = state;
+        bad.find(key)->number = odd;
+        check(!v.feed("etat", bad), std::string(key) + " démesuré refusé");
     }
     { Json bad = state; Json odd; odd.kind = Json::Object; Json one; one.kind = Json::Number; one.number = 1; odd.set("objet_inconnu", one); bad.set("sac", odd); check(!v.feed("etat", bad), "objet inconnu refusé"); }
 
@@ -126,7 +298,7 @@ void bank(const Case& c) {
     v.answer("bank.guard", true, "");
     Guard opens; opens.opens = now + 86400;
     v.guard(opens); v.refresh();
-    check(on(v, "Verrou_Attente") && text(v, "Verrou_Reste") == "Encore 1\u00A0j" && text(v, "Verrou_00_Texte") == "Refermer le verrou", "ouverture en cours : " + text(v, "Verrou_Reste"));
+    check(on(v, "Verrou_Attente") && text(v, "Verrou_Reste") == "Encore 1\u00A0j" && text(v, "Verrou_00_Texte") == "Refermer le verrou" && has(helped(v), "Refermer le verrou"), "ouverture en cours : " + text(v, "Verrou_Reste"));
     v.clock(now + 80000); check(text(v, "Verrou_Reste") == "Encore 1\u00A0h 46", "compte à rebours sans autre rafraîchissement : " + text(v, "Verrou_Reste")); verify(v, sheet, "verrou qui attend");
     v.act(Act::Accept); check(has(v.dialog().title, "Verrouiller"), "refermer pendant l'attente"); v.act(Act::Accept); asked(v, "bank.guard", {"true"}, "refermer");
     v.clock(now + 86400); check(text(v, "Verrou_Titre") == "Compte ouvert" && text(v, "Effet_00_Etat") == "permis", "le verrou s'ouvre à l'heure"); verify(v, sheet, "verrou ouvert");
@@ -148,8 +320,8 @@ void bank(const Case& c) {
     v.type("Destinataire", "  Personne d’ici ");
     check(!on(v, "Avis"), "un nom hors du carnet n'est pas jugé par l'écran");
     v.mouse(Mouse::Click, "Envoi_00"); check(text(v, "Avis") == "Choisis une somme", "il faut une somme");
-    v.type("Somme", "100"); check(text(v, "EnvoiLigne_03_Valeur") == "3\u00A0or" && text(v, "EnvoiLigne_04_Valeur") == "103\u00A0or", "frais et total : " + text(v, "EnvoiLigne_04_Valeur"));
-    check(has(text(v, "EnvoiLigne_06_Valeur"), "demain"), "un nom nouveau attend un jour");
+    v.type("Somme", "100"); check(text(v, "EnvoiLigne_02_Valeur") == "3\u00A0or" && text(v, "EnvoiLigne_03_Valeur") == "103\u00A0or", "frais et total : " + text(v, "EnvoiLigne_03_Valeur"));
+    check(has(text(v, "EnvoiLigne_05_Valeur"), "demain"), "un nom nouveau attend un jour");
     v.mouse(Mouse::Click, "Envoi_00");
     check(v.dialog().open && has(v.dialog().title, "100") && has(v.dialog().text, "Personne d’ici") && has(v.dialog().text, "103") && has(v.dialog().text, "premier envoi"), "la confirmation montre tout : " + v.dialog().text);
     verify(v, sheet, "question de l'envoi");
@@ -161,9 +333,11 @@ void bank(const Case& c) {
 
     const std::string friendly = state["connus"].items[0].str();
     v.type("Destinataire", friendly); v.type("Somme", "60");
-    check(has(text(v, "EnvoiLigne_06_Valeur"), "aujourd’hui"), "une personne déjà servie attend une heure");
+    check(has(text(v, "EnvoiLigne_05_Valeur"), "aujourd’hui"), "une personne déjà servie attend une heure");
     v.act(Act::Down); v.act(Act::Accept); check(v.focus().on("Motif"), "du montant au motif");
-    v.act(Act::Right); v.act(Act::Accept); check(text(v, "EnvoiLigne_01_Valeur") == "Dette", "motif choisi");
+    check(style(v, "Motif_00_Fond") == "Vif" && image(v, "Motif_00_Case") == "UI/CaseCochee", "on voit que l'on est sur le motif déjà coché");
+    v.act(Act::Right); check(style(v, "Motif_00_Fond") == "Choisi" && style(v, "Motif_01_Fond") == "Vif" && image(v, "Motif_01_Case") == "UI/Case", "la coche reste quand la sélection s'en va");
+    v.act(Act::Accept); check(image(v, "Motif_01_Case") == "UI/CaseCochee" && image(v, "Motif_00_Case") == "UI/Case", "motif choisi");
     v.mouse(Mouse::Click, "Envoi_00"); v.act(Act::Accept); asked(v, "bank.send", {"c:" + friendly, "60", "2", "debt"}, "envoyer à une personne connue");
 
     // Limites : jour, semaine, compte, envois en route, niveau. Aucune ne laisse partir une demande perdue d'avance.
@@ -177,7 +351,7 @@ void bank(const Case& c) {
         const long long top = v.most();
         check(top + v.fee(top) <= pot && (top == left || top + 1 + v.fee(top + 1) > pot), "plus grosse somme pour " + std::to_string(pot));
     }
-    v.purse(gold, 50); v.type("Somme", "49"); check(text(v, "EnvoiLigne_05_Valeur") == "or insuffisant", "compte trop léger annoncé"); v.mouse(Mouse::Click, "Envoi_00"); nothing(v, "compte trop léger");
+    v.purse(gold, 50); v.type("Somme", "49"); check(text(v, "EnvoiLigne_04_Valeur") == "or insuffisant", "compte trop léger annoncé"); v.mouse(Mouse::Click, "Envoi_00"); nothing(v, "compte trop léger");
     v.feed("etat", state);
     v.slide("Regle", 1); check(text(v, "Somme") == number(v.most()), "réglette à fond"); v.slide("Regle", 0); check(text(v, "Somme").empty(), "réglette à zéro");
     v.act(Act::Right); check(!text(v, "Somme").empty() && v.focus().on("Montant"), "la somme se règle aux flèches"); v.act(Act::End); check(text(v, "Somme") == number(v.most()), "tout ce que l'on peut envoyer");
