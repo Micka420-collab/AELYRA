@@ -2,6 +2,21 @@
 
 Branche `astra/orea-animations-effets-audio` issue de `dev/orea-quai-des-marees`, base `1a5025e9a175da2e5167c26aae3031d689a4851d02a450d6006b9c98abcff768`. PR 4 ouverte, PR 3 de correction CI ouverte au contrôle. Aucun changement de règles, aucun coût, aucun profil joueur enregistré.
 
+## Reprise du 30 décembre à 18 h 46
+
+Base locale après intégration de `origin/main` (`f5813d5`) dans la branche Astra, commit `1b22ea9`. Les notes plus bas décrivent l’état antérieur. Les PR 3 et 4 ont depuis rejoint main. La PR de cette mission vise main.
+
+- Conserver les protections de la PR 10 (profil et squelette, identification du lecteur, reprise d’une paire). Recontrôler l’étiquette après redémarrage. Vérifier les attentes de confirmation de la PR 21 sur le quai asynchrone de la PR 19.
+- Déplacer les séquences de locomotion dans le graphe. Réserver le haut du corps à `UpperBody` depuis `spine_02` et le corps entier à `DefaultSlot`. Le jeu d’origine fournit les gestes. Les gestes, effets et sons d’attaque sont sous la responsabilité d’un autre agent.
+- Prévoir le portage des variables de locomotion vers `UAelyraAnimInstance` (vitesse, direction, chute et état d’action). Ne pas toucher à `UAelyraPresentation`, au projet C++ ni aux squelettes.
+- Limiter le son aux appuis, au port et au pas du Primordial. La pluie reste pilotée par le ciel. Aucun son ajouté avant validation du mouvement.
+
+### Référence de la copie
+
+148 tests Python réussis sur `1b22ea9` en 9,267 s, sans éditeur. Les 13 scripts du projet copié correspondent à la révision `1a5025e`. Le parcours plus récent de main s’arrête au deuxième contrôle car il attend une galerie et des gardes différents. L’essai intact de `1a5025e` passe les **39 contrôles** dans Unreal 5.9 sur la carte initiale de la copie, avant raccord. Aucun test retiré. Le Voyageur y conserve le Blueprint de la capsule et reste à vérifier avec le corps de la nouvelle galerie.
+
+`save_map` a créé la carte Astra sans la sélectionner. L’ouverture explicite a réussi et la carte source garde la même empreinte. La première mesure a rencontré une erreur de compilation de `KwangPlayerCharacter` (référence XRBase manquante dans ce Blueprint tiers). Ne pas installer de plugin ni modifier le pack. Aucune valeur issue de cette tentative n’est retenue.
+
 ## Travail repris
 
 Les identifiants courts ci-dessous désignent uniquement l’archive locale. Les observations antérieures ne remplacent pas la campagne de cette branche. Les composants observés dans la tranche jouable restent en développement tant que leur périmètre complet n’a pas été vérifié.
