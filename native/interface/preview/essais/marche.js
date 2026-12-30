@@ -1,5 +1,6 @@
 // Essai du marché : tools/estate/market.py, cities.py et workshop.py rejoués ici, mêmes calculs et mêmes raisons de refus.
 // tests/interface/test_marche.py compare chaque réponse à celle du serveur de référence.
+import { compterEnvoi, resteAEnvoyer } from "../serveur.js";
 const JOUR = 86400, SEMAINE = 7 * JOUR, MAX = 1e9;
 const entier = (v, bas = 1, haut = MAX) => Number.isInteger(v) && v >= bas && v <= haut;
 
@@ -17,8 +18,40 @@ export default {
     this.valeur = new Map(jeu.catalogue.items.map(i => [i.id, i]));
     jeu.feed("regles", d.regles); jeu.feed("ventes", d.ventes); this.revenir(jeu);
   },
-  revenir(jeu) { this.heure = Math.floor(jeu.heure() / 3600); jeu.feed("etat", this.etat(jeu)); this.dire?.(); },
-  temps(jeu) { if (Math.floor(jeu.heure() / 3600) !== this.heure) this.revenir(jeu); },          // la bourse du port change avec le jour
+  revenir(jeu) {
+    this.heure = Math.floor(jeu.heure() / 3600);
+    for (const v of this.ventes.values()) { const retenu = this.retenu(jeu, v, v.a_moi ? null : jeu.monde.nom); if (retenu !== v.retenu) { v.retenu = retenu; jeu.feed("vente", v); } }
+    jeu.feed("etat", this.etat(jeu)); this.dire?.();
+  },
+  temps(jeu) {
+    const dues = jeu.monde.ventes.filter(v => v.arrivee <= jeu.heure()).sort((a, b) => a.arrivee - b.arrivee || (a.id < b.id ? -1 : 1));   // Bank.deliver : l'or d'une vente très chère
+    for (const v of dues) { jeu.monde.compte += v.or; (jeu.monde.lignes ||= []).push({ heure: jeu.heure(), or: v.or, motif: "market_sale" }); }
+    if (dues.length) jeu.monde.ventes = jeu.monde.ventes.filter(v => !dues.includes(v));
+    if (dues.length || Math.floor(jeu.heure() / 3600) !== this.heure) this.revenir(jeu);          // la bourse du port change avec le jour
+  },
+
+  // -- ce qui se vend très au-dessus de sa valeur : usual, between, over et held de Market
+  habituel(v) {
+    const h = this.r.habituel, i = v.objet && this.valeur.get(v.objet);
+    return i ? v.nombre * (i.price ? i.price * h.fois : h.rarete[i.rarity]) : Math.min(h.animal_max, h.animal + h.generation * (v.animal.generation - 1));
+  },
+  echanges(jeu, paire) { return (this.s.echanges[paire] || []).filter(([a]) => a > jeu.heure() - this.r.habituel.jours * JOUR); },
+  paire(v, acheteur) { return `c:${acheteur}|${this.s.personnes[v.id]}`; },
+  surplus(v, avant) {
+    const quoi = v.objet || v.animal.id, cote = v.objet && this.valeur.get(v.objet).price;
+    return !cote && !avant.some(([, x]) => x === quoi) ? 0 : Math.max(0, v.prix - Math.floor(this.habituel(v) / this.r.habituel.fois));
+  },
+  retenu(jeu, v, acheteur) {
+    const plus = Math.max(0, v.prix - this.habituel(v)); if (!acheteur) return plus;
+    const avant = this.echanges(jeu, this.paire(v, acheteur)), ici = this.surplus(v, avant);
+    return Math.max(plus, Math.min(ici, avant.reduce((n, [, , or]) => n + or, 0) + ici - this.r.habituel.libre));
+  },
+  conclure(jeu, v, acheteur) {                              // note la vente entre ces deux personnes, et rend ce qui suit les règles d'un envoi
+    const retenu = this.retenu(jeu, v, acheteur), paire = this.paire(v, acheteur), avant = this.echanges(jeu, paire);
+    this.s.echanges[paire] = [...avant, [jeu.heure(), v.objet || v.animal.id, this.surplus(v, avant)]];
+    if (retenu) this.s.serie++;                             // l'envoi prend un numéro
+    return retenu;
+  },
 
   // -- ce que le serveur sait
   ici(jeu) { return this.r.villes.find(v => v.id === jeu.monde.ville); },
@@ -42,11 +75,12 @@ export default {
   coursier(jeu, v) { return v.ville === jeu.monde.ville || this.croisements[v.ville] > jeu.heure() ? 0 : v.animal ? this.r.coursier.animal : this.r.coursier.objet; },
   etat(jeu) {
     return { or: jeu.monde.or, niveau: jeu.monde.niveau, sac: jeu.monde.sac, ville: jeu.monde.ville, croisements: this.croisements, conclues: this.conclues(jeu), bourse: this.bourse(jeu),
-      ecurie: this.libre(), etal: this.etalage(jeu), metiers: this.metiers, animaux: this.animaux };
+      ecurie: this.libre(), etal: this.etalage(jeu), metiers: this.metiers, animaux: this.animaux, envoi: resteAEnvoyer(jeu, this.r.envoi), relais: this.d.etat.relais };
   },
   releve(jeu) {
     return { or: jeu.monde.or, sac: jeu.monde.sac, ville: jeu.monde.ville, conclues: this.conclues(jeu), bourse: this.bourse(jeu), ecurie: this.libre(), etal: this.etalage(jeu), metiers: this.metiers, animaux: this.animaux.map(a => a.id).sort(),
-      ventes: [...this.ventes.values()].map(v => [v.id, v.objet || v.animal.id, v.nombre || 1, v.prix, v.vendeur, v.ville, this.coursier_ou(jeu, v)]) };
+      envoi: resteAEnvoyer(jeu, this.r.envoi), attendues: jeu.monde.ventes,
+      ventes: [...this.ventes.values()].map(v => [v.id, v.objet || v.animal.id, v.nombre || 1, v.prix, v.vendeur, v.ville, this.coursier_ou(jeu, v), v.retenu]) };
   },
   coursier_ou(jeu, v) { return jeu.monde.ville ? this.coursier(jeu, v) : null; },
 
@@ -57,8 +91,9 @@ export default {
       const ici = jeu.monde.ville, [autre, heures] = args, fin = jeu.heure() + heures * 3600;
       this.rencontres = [...(this.rencontres || []).filter(([a, b]) => !(a === ici && b === autre) && !(a === autre && b === ici)), [ici, autre, fin]]; this.croisements[autre] = fin;
     } else if (quoi === "acheteur") {                       // quelqu'un achète une de mes ventes
-      const v = this.ventes.get(args[0]), part = Math.ceil(v.prix * this.part(jeu) / 10000);
-      this.s.conclues = [Math.floor(jeu.heure() / SEMAINE), this.conclues(jeu) + 1]; jeu.monde.or += v.prix - part; this.ventes.delete(v.id); jeu.feed("finie", { id: v.id });
+      const v = this.ventes.get(args[0]), part = Math.ceil(v.prix * this.part(jeu) / 10000), retenu = this.conclure(jeu, v, "Vadim");
+      if (retenu) jeu.monde.ventes = [...jeu.monde.ventes, { id: `t${this.s.serie}`, de: "Vadim", or: v.prix - part, arrivee: jeu.heure() + this.r.habituel.delai }];
+      this.s.conclues = [Math.floor(jeu.heure() / SEMAINE), this.conclues(jeu) + 1]; if (!retenu) jeu.monde.or += v.prix - part; this.ventes.delete(v.id); jeu.feed("finie", { id: v.id });
     } else if (quoi === "service") this.s.service = jeu.heure();
     else return undefined;
     this.revenir(jeu);
@@ -74,12 +109,16 @@ export default {
       if (!v) return "Cette vente est terminée";
       if (v.a_moi) return "C’est ta propre vente";
       if (v.prix !== n(1)) return "Le prix a changé";
+      if (v.animal && this.d.etat.relais) return "Un animal t’attend au relais : accueille-le d’abord";
       if (!monde.ville) return "Il faut être dans une ville";
-      const trajet = this.coursier(jeu, v);
-      if (trajet > n(2)) return `Un coursier demande ${trajet} pièces d’or depuis cette ville`;
+      const trajet = this.coursier(jeu, v), retenu = this.retenu(jeu, v, monde.nom);
+      if (trajet > (n(2) || 0)) return `Un coursier demande ${trajet} pièces d’or depuis cette ville`;
+      if (monde.or < trajet) return "Or insuffisant";
+      if (retenu && monde.niveau < r.envoi.niveau) return `Un prix aussi haut s’ouvre au niveau ${r.envoi.niveau}, comme les envois`;
+      if (retenu > resteAEnvoyer(jeu, r.envoi)) return "Ce qui dépasse la valeur habituelle passe ta limite d’envoi";
       if (monde.or < trajet + v.prix) return "Or insuffisant";
       if (v.animal && this.libre() < v.animal.places) return "Ton écurie est pleine";
-      monde.or -= trajet + v.prix;
+      monde.or -= trajet + v.prix; if (this.conclure(jeu, v, monde.nom)) compterEnvoi(jeu, retenu);
       if (v.animal) this.animaux.push({ ...v.animal, enclos: false, attend: false, porte: false, lie: false }); else donner(v.objet, v.nombre);
       this.fermer(jeu, v);
     } else if (verbe === "market.sell_item") {
@@ -148,6 +187,7 @@ export default {
   ouvrir(jeu, quoi) {
     jeu.monde.or -= this.r.depot;
     const v = { id: `s${++this.s.serie}`, ville: jeu.monde.ville, depuis: jeu.heure(), vendeur: jeu.monde.nom, a_moi: true, reprise: true, ...quoi };
+    this.s.personnes[v.id] = `c:${jeu.monde.nom}`; v.retenu = this.retenu(jeu, v, null);
     this.ventes.set(v.id, v); jeu.feed("vente", v);
   },
   fermer(jeu, v) { this.ventes.delete(v.id); jeu.feed("finie", { id: v.id }); },

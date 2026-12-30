@@ -1,5 +1,5 @@
 // Essai des montures : soins, harnais, mues, enclos et naissances selon tools/estate/herd.py, tirages au sort compris.
-import { lire, malNomme } from "../formes.js";
+import { lire, refusDeNom } from "../serveur.js";
 
 class Refus extends Error {}
 const exige = (vrai, raison) => { if (!vrai) throw new Refus(raison); };
@@ -159,7 +159,7 @@ export default {
 
   gestes: {
     "animal.name"(jeu, [id, nom]) {
-      const net = nom.normalize("NFC"), tort = malNomme(net, this.r.fixe.name_low, this.r.fixe.name_high);
+      const net = nom.normalize("NFC"), tort = refusDeNom(net, this.r.fixe.name_low, this.r.fixe.name_high);
       exige(!tort, tort);
       this.mien(id).name = net;
     },
@@ -292,8 +292,7 @@ export default {
   repondre(jeu, verbe, args) {
     const geste = this.gestes[verbe];
     if (!geste) return undefined;
-    const lus = lire(this.srv.formes[verbe], args, this.r.fixe.stud_max);
-    if (!lus) return "Demande mal formée";
+    const lus = lire(jeu.monde.formes[verbe], args, jeu.monde.maximum);          // la forme est déjà vérifiée par « demander »
     this.temps(jeu);
     const avant = structuredClone({ etat: this.etat, srv: this.srv, or: jeu.monde.or, sac: jeu.monde.sac });
     try { geste.call(this, jeu, lus); } catch (e) {

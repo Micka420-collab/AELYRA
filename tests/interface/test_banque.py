@@ -57,7 +57,7 @@ def draw(p, dice):
     if kind == "cancel":
         return ["bank.cancel", dice.choice([*b.routes.get(ME, ()), *b.pending, "t1"])]
     if kind == "open":
-        return ["coffer.open", dice.choice(("me", "me", "guild", "autre")), dice.choice(("Cale sèche", "L’Écrin d’Yin", "ab", " Cale", "Deux  mots", "Prix$", "1234", "Un nom beaucoup trop long pour lui"))]
+        return ["coffer.open", dice.choice(("me", "me", "guild", "autre")), dice.choice(("Cale sèche", "L’Écrin d’Yin", "ab", " Cale", "Deux  mots", "Prix$", "1234", "Un nom beaucoup trop long pour lui", "Cаle")), *dice.choice(((), (), ("",), ("100",), ("0",)))]
     if kind == "put":
         return ["coffer.put", vid, item(), str(dice.choice((0, 1, 5, 60, 400, w.items[(ME, item())])))]
     if kind == "take":
@@ -137,6 +137,59 @@ class Banque(unittest.TestCase):
         for text in ("Ce coffre est plein", "Ce coffre a déjà sa plus grande taille", "Trop de personnes ont accès à ce coffre", "Tu as assez pris dans ce coffre aujourd’hui"):
             self.assertIn(text, answers)
         self.assertEqual(parite.compare(self, "banque", [*fill, *guests, *takes], banque.state, setup=rich, facts=FACTS), sum(map(bool, answers)))
+
+    def test_dear_sales_on_their_way(self):
+        """Vendeuse, l'or d'une vente très chère arrive le lendemain ; acheteuse, elle ne se reprend pas. Tout compte dans les frais de garde."""
+        n, seen = partie.build().game.world._serial, set()
+
+        def sales(p):
+            for who in ("Yin", "Vadim"):
+                p.give(who, 90000, [("ore_fragment", 5)])
+            for seller, buyer in (("Yin", "Vadim"), ("Vadim", "Yin")):
+                lid = p.do(seller, "market.sell_item", "ore_fragment", 1, 600)
+                p.do(buyer, "market.buy", lid, 600)
+        steps = [["bank.cancel", f"t{n + 4}"], ["bank.cancel", f"t{n + 2}"], ["temps", 86399], ["bank.cancel", f"t{n + 4}"], ["temps", 1], ["bank.cancel", f"t{n + 4}"], ["temps", 604800], ["garder"]]
+        parite.compare(self, "banque", steps, banque.state, setup=sales, facts=FACTS, seen=seen)
+        self.assertEqual(seen, {"Cet achat est conclu", "Cet envoi est déjà arrivé"})
+
+    def test_prices_seen_and_locks(self):
+        """Prix lu à l'écran, verrou d'une autre personne, limite du trésor, et trésor d'une guilde presque vide."""
+        mine, taro, seen = coffer("Réserve du quai"), coffer("Cale de Taro"), set()
+
+        def setup(p):
+            p.give("Yin", 9000)
+            p.do("Taro", "bank.guard", True)
+            p.game.world.grant(p.game.guilds.guild_of(ME).holder, 5000)
+        rows = partie.shared().game.world.rules.economy["bank"]["coffers"]
+        size = rows["growth"][0]["price_gold"]
+        steps = [["coffer.take", taro, "ore_fragment", "1"], ["coffer.grow", mine, str(size - 1)], ["coffer.grow", mine, str(size)], ["coffer.grow", mine, ""], ["coffer.open", "me", "Cale", "1"],
+                 *[["coffer.open", "guild", name] for name in ("Cale haute", "Cale basse", "Soute", "Grand pont")], ["bank.guard", "true"], ["coffer.grow", mine], ["coffer.close", mine],
+                 ["coffer.share", mine, "c:Basile", "look"], ["coffer.share", mine, "c:Taro", ""], ["coffer.open", "me", "Cаle"]]
+        parite.compare(self, "banque", steps, banque.state, setup=setup, facts=FACTS, seen=seen)
+        self.assertLessEqual({"Le compte de son propriétaire est verrouillé", "Le prix a changé", "Limite de retrait du jour atteinte", "Ton compte est verrouillé", "Nom invalide : un seul alphabet par nom"}, seen)
+
+        def alone(p):                                          # Yin dirige une guilde de deux personnes : son trésor compte avec son or
+            p.give("Yin", 60000)
+            p.game.world.apply(p.game.guilds._remove, p.game.guilds.guild_of(ME), ME)
+            p.do("Yin", "guild.create", "Les Voiles")
+            p.do("Yin", "guild.deposit_gold", 40000)
+        p = partie.build()
+        alone(p)
+        self.assertGreater(banque.state(p)["garde"]["fortune"], 60000)
+        self.assertEqual(parite.compare(self, "banque", [["temps", 604800], ["garder"], ["bank.withdraw", "5"], ["temps", 604800], ["garder"]], banque.state, setup=alone, facts=FACTS), 0)
+
+    def test_a_hidden_coffer_still_counts(self):
+        """Le prix d'un coffre de guilde suit tous ceux de la guilde, même ceux que ce rang ne voit pas."""
+        def hide(p):
+            founder = next(who for who, rank in p.game.guilds.guild_of(ME).ranks.items() if rank == "founder")
+            p.do(founder[2:], "coffer.share", coffer("Coffre commun"), "officer", None)
+        p = partie.build()
+        hide(p)
+        seen = banque.state(p)
+        self.assertEqual((seen["guilde"]["coffres"], [c for c in seen["coffres"] if c["qui"] == "guilde"]), (1, []))
+        opening, seen = [["coffer.open", "guild", "Cale haute", "0"], ["coffer.open", "guild", "Cale haute", "300"], ["coffer.open", "guild", "Soute", "900"]], set()
+        self.assertEqual(parite.compare(self, "banque", opening, banque.state, setup=hide, seen=seen), 2, "le deuxième coffre coûte 300, pas rien")
+        self.assertEqual(seen, {"Le prix a changé", "Limite de retrait du jour atteinte"})
 
     def test_nothing_of_the_server_reaches_the_screen(self):
         """Un blocage ou un envoi que l'on ne doit pas voir n'est jamais dans ce que lit l'écran."""

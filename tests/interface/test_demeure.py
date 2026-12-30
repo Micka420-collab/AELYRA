@@ -11,14 +11,13 @@ def state(p):
     g, w = p.game, p.game.world
     bag = lambda who: {i: n for (h, i), n in sorted(w.items.items()) if h == who and n}
     return {"or": w.gold[partie.ME], "sac": bag(partie.ME), "demeures": {
-        e.id: {"caisse": w.gold[e.owner], "sac": bag(e.owner) if e.owner.startswith("g:") else None,
+        e.id: {"caisse": w.gold[e.owner], "depense": spent(g, e), "sac": bag(e.owner) if e.owner.startswith("g:") else None,
                "salles": {r["id"]: [b["walls"], b["floors"], [list(row) for row in b["layout"]]] for r in w.rules.offers[e.offer]["rooms"] if (b := e.rooms.get(r["id"]))}}
         for e in demeure.homes(p)}}
 
 
-def typed(verb, args):
-    """Le client envoie la disposition en texte ; le serveur la lit avant Game.do."""
-    return [*args[:2], json.loads(args[2])] if verb == "estate.furnish" else args
+def spent(g, e):
+    return g.guilds.guilds[e.owner[2:]].withdrawn.get(partie.ME) if e.owner.startswith("g:") else None
 
 
 class Demeure(unittest.TestCase):
@@ -55,16 +54,42 @@ class Demeure(unittest.TestCase):
             if dice.random() < .06:
                 layout.append(dice.choice((["fauteuil_roi", 0, 0, 0], ["astral_chair", None, 0, 0], ["astral_chair", 0, 0], ["astral_chair", 1000.5, 0, 0], ["astral_chair", True, 0, 0])))
             operations.append(["estate.furnish", home, name, json.dumps(layout)])
-        refused = parite.compare(self, "demeure", operations, state, typed=typed)
+            if dice.random() < .08:                                  # une rangée d'un mur à l'autre
+                n = int(room["width_m"] / 1.05)
+                operations.append(["estate.furnish", home, name, json.dumps([["salt_bookcase", (i - (n - 1) / 2) * 1.05, -room["depth_m"] / 2 + 1.25, 0] for i in range(n)])])
+        operations.append(["estate.furnish", homes[0].id, "main", '[["fauteuil_roi",0,0,0]]'])
+        seen = set()
+        refused = parite.compare(self, "demeure", operations, state, seen=seen)
+        self.assertFalse({"On ne pourrait plus entrer dans la pièce", "Demande mal formée", "Ce n’est pas un meuble"} - seen)
         self.assertGreater(refused, 60)
         self.assertGreater(len(operations) - refused, 40, "trop peu de demandes acceptées pour juger les effets")
+
+    def test_a_guild_room_takes_from_the_treasury(self):
+        """Bâtir chez la guilde demande le droit de retrait et entame la limite du jour, comme un retrait."""
+        def build(rank, gold):
+            def setup(p):
+                g = p.game.guilds.guild_of(partie.ME)
+                next(e for e in p.game.estates.owned.values() if e.owner == g.holder and e.rooms).offer = "hq_bastion"     # deux salles à bâtir
+                g.ranks[partie.ME] = rank
+                p.game.world.gold[g.holder] = gold
+            p, seen, rooms = partie.build(), set(), ["council", "forge"]
+            e = next(e for e in demeure.homes(p) if e.owner.startswith("g:"))
+            parite.compare(self, "demeure", [["estate.room", e.id, r] for r in rooms * 2] + [["temps", 86400]] + [["estate.room", e.id, r] for r in rooms], state, setup=setup, seen=seen)
+            return seen
+        self.assertIn("Tu n’as pas ce droit ici", build("recruit", 10 ** 6))
+        ranks = {r["id"]: r for r in partie.shared().game.world.rules.estate["guild"]["ranks"]}
+        limited = [i for i, r in ranks.items() if "build" in r["permissions"] and "withdraw" in r["permissions"] and r["withdraw_per_day"] is not None]
+        for rank in limited:
+            self.assertIn("Limite de retrait du jour atteinte", build(rank, 10 ** 6), rank)
+        self.assertIn("Or insuffisant", build("founder", 10))
+        self.assertEqual(build("founder", 10 ** 6), {"Cette pièce existe déjà"})
 
     def test_every_judged_layout_keeps_its_answer(self):
         """Les dispositions données aux essais natifs couvrent chaque refus de check_layout."""
         rows = demeure.trials(partie.shared())
         self.assertGreaterEqual(len(rows), 300)
         said = " | ".join(r.get("raison", "") for r in rows)
-        for words in ("Trop de meubles", "illisible", "dépasse du mur", "touche un autre meuble", "bloque la porte"):
+        for words in ("Trop de meubles", "illisible", "dépasse du mur", "touche un autre meuble", "bloque la porte", "On ne pourrait plus entrer dans la pièce"):
             self.assertIn(words, said)
         self.assertGreater(sum("range" in r for r in rows), 150)
 

@@ -1,5 +1,6 @@
 import json
 import random
+import re
 import unittest
 
 from tests.interface import parite
@@ -7,12 +8,13 @@ from tools.estate.world import Refused
 from tools.interface import donnees, partie
 from tools.interface.ecrans import domaines as fiche
 from tools.interface.essais import domaines
+from tools.interface.fiche import walk
 
 
 def state(p):
     g = p.game
     side = domaines.side(g, partie.ME)
-    return {"or": g.world.gold[partie.ME], "tresor": side and side["or"], "sac": partie.purse(p)["sac"], "ville": g.cities.of(partie.ME), "domaines": domaines.holdings(g, partie.ME)}
+    return {"or": g.world.gold[partie.ME], "tresor": side and [side["or"], side["depense"]], "sac": partie.purse(p)["sac"], "ville": g.cities.of(partie.ME), "domaines": domaines.holdings(g, partie.ME)}
 
 
 def fact(p, what, value=None):
@@ -29,6 +31,8 @@ def fact(p, what, value=None):
     elif what == "animaux":
         for a in g.herd.animals.values():
             if a.owner == partie.ME:
+                if a.pen:
+                    w.apply(g.herd.settle_pen, a.pen)       # le temps passé a usé les objets, comme avec « animal.move »
                 a.pen = None
 
 
@@ -57,11 +61,13 @@ class Domaines(unittest.TestCase):
         plots, start = [*rules.plots, "plot_nulle_part"], partie.shared().game.world._serial
         ids = ["e2", "e4", "e5", "e6", "e999", *(f"e{start + n}" for n in range(1, 9))]
         rooms = sorted({r["id"] for o in rules.offers.values() for r in o.get("rooms", ())}) + ["toit"]
+        prices = sorted({o["price_gold"] for o in rules.offers.values()})
         towns = [c["zone_ids"][0] for c in rules.estate["cities"]]
         for seed in range(6):
             dice = random.Random(seed)
             pick = dice.choice
-            making = [lambda: ["estate.buy", pick(plots)]] * 7 + [lambda: ["estate.room", pick(ids), pick(rooms)]] * 5 + [lambda: ["estate.upgrade", pick(ids)]] * 3 + [
+            seen = lambda: pick([(), (), (), ("",), ("0",), (str(pick(prices)),), ("1e3",)])          # le prix lu à l'écran, facultatif
+            making = [lambda: ["estate.buy", pick(plots), *seen()]] * 7 + [lambda: ["estate.room", pick(ids), pick(rooms)]] * 5 + [lambda: ["estate.upgrade", pick(ids), *seen()]] * 3 + [
                 lambda: ["estate.sell", pick(ids)], lambda: ["estate.access", pick(ids), pick([*rules.estate["access"], "voisins"])],
                 lambda: ["estate.friend", pick(ids), pick(["c:Taro", "c:Mirène", "c:Zoé", "c:Séléné", "Taro", "c:" + "a" * 79]), pick(["true", "false"])],
                 lambda: ["fait", "aller", pick([*towns, ""])], lambda: ["fait", "aller", pick(towns)], lambda: ["fait", "or", pick([10, 400, 3000])], lambda: ["fait", "tresor", 900],
@@ -78,7 +84,7 @@ class Domaines(unittest.TestCase):
         operations = [
             ["estate.buy", "plot_nulle_part"], ["estate.buy", shore], ["estate.buy", "plot_orea_quay_house_02"], ["estate.buy", "plot_orea_refuge_house_01"],
             ["estate.buy", "plot_orea_heights_guild_hq_01"], ["fait", "rang", "member"], ["estate.buy", "plot_orea_refuge_guild_house_01"], ["estate.upgrade", "e2"], ["estate.access", "e2", "public"],
-            ["fait", "rang", "officer"], ["estate.sell", "e2"], ["estate.buy", "plot_orea_refuge_guild_house_01"], ["estate.sell", "e4"], ["estate.sell", "e6"], ["fait", "animaux"], ["estate.sell", "e6"],
+            ["fait", "rang", "officer"], ["estate.sell", "e2"], ["fait", "tresor", 900], ["estate.buy", "plot_orea_refuge_guild_house_01", "1"], ["estate.buy", "plot_orea_refuge_guild_house_01"], ["estate.sell", "e4"], ["estate.sell", "e6"], ["fait", "animaux"], ["estate.sell", "e6"],
             ["estate.room", "e5", "loft"], ["estate.room", "e5", "loft"], ["estate.room", "e5", "garden"], ["estate.upgrade", "e5"], ["estate.upgrade", "e999"], ["estate.access", "e5", "voisins"],
             ["estate.friend", "e5", "Taro", "true"], ["fait", "aller", "ostrelle"], ["estate.buy", shore], ["estate.buy", "plot_ostrelle_house_02"], ["fait", "aller", "cindre"], ["estate.buy", "plot_cindre_house_02"],
             *(["estate.friend", "e5", f"c:Ami{n:03}", "true"] for n in range(100)), ["fait", "rang", "founder"], ["estate.sell", "e2"], ["estate.sell", "e5"], ["estate.upgrade", f"e{start + 1}"]]
@@ -86,7 +92,52 @@ class Domaines(unittest.TestCase):
         self.assertLessEqual({
             "Terrain inconnu", "Rends-toi d’abord dans cette ville", "Tu as déjà une maison dans cette ville", "Tu possèdes déjà ce type de domaine", "Ton rang ne le permet pas", "Tu n’as pas ce droit ici",
             "L’alcôve est à toi pour toujours", "Déplace d’abord les animaux", "Cette pièce existe déjà", "Pièce inconnue", "Ce domaine a déjà sa plus grande taille", "Domaine inconnu", "Choix inconnu",
-            "Personnage inconnu", "Or insuffisant", "Ta liste est pleine"}, reasons)
+            "Personnage inconnu", "Or insuffisant", "Ta liste est pleine", "Le prix a changé", "Limite de retrait du jour atteinte"}, reasons)
+
+    def test_only_visible_discounts_are_announced(self):
+        """Une spécialité que l'arrondi laisse au prix ordinaire n'est pas montrée comme moins chère ; toutes les autres le sont."""
+        rules = partie.shared().game.world.rules
+        shown = {v["id"]: v["specialites"] for v in domaines.registry(rules)["villes"]}
+        for city in rules.estate["cities"]:
+            for item in city["specialties"]:
+                p = partie.build()
+                p.give("Yin", 5000)
+                p.game.truces.enter(partie.ME, city["zone_ids"][0])
+                price = p.do("Yin", "market.shop", item, 1)
+                self.assertEqual(item in shown[city["id"]], price < rules.items[item]["npc_reference_gold"], item)
+        self.assertNotIn("rib_bread", shown["city_vesperine"])
+
+    def test_worn_objects_leave_their_place(self):
+        """Un objet d'enclos usé ne compte plus, comme pour le serveur qui le retire à la pose suivante. Lire ne change rien."""
+        p, pen = partie.build(), "e6"
+        herd, count = p.game.herd, lambda: next(d["objets"] for d in domaines.holdings(p.game, partie.ME) if d["id"] == pen)
+        most = p.game.world.rules.offers[p.game.estates.owned[pen].offer]["objects_max"]
+        herd.pens[pen].objects = {}
+        p.give("Yin", 0, [("pen_trough", most + 1)])
+        for _ in range(most):
+            p.do("Yin", "pen.object", pen, "pen_trough")
+        self.assertEqual(count(), most)
+        with self.assertRaises(Refused):
+            p.do("Yin", "pen.object", pen, "pen_trough")
+        life = p.game.world.rules.objects["pen_trough"]["life_h"]
+        p.game.world.advance(life - 1)
+        self.assertEqual(count(), most)
+        p.game.world.advance(2)
+        before = dict(herd.pens[pen].objects)
+        self.assertEqual(count(), 0)
+        self.assertEqual(herd.pens[pen].objects, before)
+        p.do("Yin", "pen.object", pen, "pen_trough")
+        self.assertEqual((count(), len(herd.pens[pen].objects)), (1, 1))
+        fact(p, "animaux")                                      # un enclos vide ne les use pas
+        p.game.world.advance(life + 1)
+        self.assertEqual(count(), 1)
+
+    def test_rails_reach_the_end(self):
+        """La course des curseurs, écrite dans le C++, est celle de la fiche : hauteur du rail moins celle du curseur."""
+        source = (parite.HERE.parents[1] / "native" / "interface" / "estates.h").read_text("utf-8")
+        runs = {k: int(v) for k, v in re.findall(r"(k\w+Run) = (\d+)", source)}
+        rails = {w["name"]: w["slot"]["h"] for w, _ in walk(fiche.build()["root"]) if w.get("name") in ("Rail", "RailAmis")}
+        self.assertEqual(runs, {"kRailRun": rails["Rail"] - 60, "kPeopleRun": rails["RailAmis"] - 60})
 
     def test_the_book_fits_the_screen(self):
         """Le registre réel tient dans les cases de la fiche : aucune pièce ni aucune ville n'est cachée sans défilement."""

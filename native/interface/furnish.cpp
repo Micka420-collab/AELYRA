@@ -16,6 +16,8 @@ bool inside(const Room& room, const Box& box) {
 }
 double hold(double v, double limit) { return std::max(-limit, std::min(limit, v)); }
 bool sane(double v) { return std::isfinite(v) && std::fabs(v) <= kFar; }
+constexpr double kWalker = .25, kGrid = .2;                                 // WALKER et GRID de housing.py, en mètres
+int steps(double half) { const double n = (half - kWalker) * 2 / kGrid; return n >= 0 && n < 2000 ? int(n) + 1 : 0; }
 }  // namespace
 
 std::string decimal(double v) {
@@ -68,8 +70,57 @@ double turned(double yaw) {
     return r;
 }
 
+Floor::Floor(const HomeRules& rules, const Room& room, const Layout& layout)
+    : half_w_(room.w / 2), half_d_(room.d / 2), door_w_(rules.door_w), door_clear_(rules.door_clear), nx_(steps(half_w_)), nz_(steps(half_d_)) {
+    if (!nx_ || !nz_) { nx_ = nz_ = 0; return; }
+    free_.assign(size_t(nx_) * size_t(nz_), 1);
+    for (auto& p : layout) {
+        const auto found = rules.furniture.find(p.item);
+        if (found != rules.furniture.end() && !found->second.rug) stand(free_, corners(p.x, p.z, found->second.w, found->second.d, p.yaw));
+    }
+}
+
+void Floor::stand(std::vector<char>& free, const Box& piece) const {
+    const Point &a = piece.at[0], &b = piece.at[1], &d = piece.at[3];
+    const double w = std::hypot(b.x - a.x, b.z - a.z), h = std::hypot(d.x - a.x, d.z - a.z);
+    if (!(w > 0 && h > 0)) return;
+    const double ux = (b.x - a.x) / w, uz = (b.z - a.z) / w, vx = (d.x - a.x) / h, vz = (d.z - a.z) / h;
+    const double cx = a.x + (b.x - a.x + d.x - a.x) / 2, cz = a.z + (b.z - a.z + d.z - a.z) / 2, r = std::hypot(w, h) / 2 + 2 * kWalker;
+    auto first = [&](double c, double half) { return std::max(0, int((c - r + half - kWalker) / kGrid)); };
+    auto last = [&](double c, double half, int n) { return std::min(n, int((c + r + half - kWalker) / kGrid) + 2); };
+    for (int i = first(cx, half_w_), to_i = last(cx, half_w_, nx_); i < to_i; ++i)
+        for (int k = first(cz, half_d_), to_k = last(cz, half_d_, nz_); k < to_k; ++k) {
+            const double x = kWalker - half_w_ + i * kGrid - a.x, z = kWalker - half_d_ + k * kGrid - a.z, u = x * ux + z * uz, v = x * vx + z * vz;
+            if (-kWalker < u && u < w + kWalker && -kWalker < v && v < h + kWalker) free[size_t(i) * size_t(nz_) + size_t(k)] = 0;
+        }
+}
+
+bool Floor::open(const Box* more) const {
+    if (free_.empty()) return true;
+    std::vector<char> free = free_;
+    if (more) stand(free, *more);
+    const size_t nz = size_t(nz_);
+    size_t left = 0, seen = 0;
+    for (char f : free) left += size_t(f);
+    std::vector<size_t> todo;
+    auto visit = [&](size_t cell) { if (free[cell]) { free[cell] = 0; ++seen; todo.push_back(cell); } };
+    for (int i = 0; i < nx_; ++i)
+        for (int k = 0; k < nz_; ++k)
+            if (std::fabs(kWalker - half_w_ + i * kGrid) <= door_w_ / 2 && kWalker - half_d_ + k * kGrid <= door_clear_ - half_d_) visit(size_t(i) * nz + size_t(k));
+    while (!todo.empty()) {
+        const size_t cell = todo.back(), k = cell % nz;
+        todo.pop_back();
+        if (cell + nz < free.size()) visit(cell + nz);
+        if (cell >= nz) visit(cell - nz);
+        if (k + 1 < nz) visit(cell + 1);
+        if (k > 0) visit(cell - 1);
+    }
+    return seen * 2 >= left;
+}
+
 Verdict check_layout(const HomeRules& rules, const Catalog& catalog, const Room& room, const Layout& layout) {
     Verdict v;
+    Layout exact;                                                           // au cap demandé : c'est lui que le serveur mesure
     auto refuse = [&](int row, const std::string& why) { v.reason = why; v.row = row; v.layout.clear(); return v; };
     if (int(layout.size()) > std::min(rules.most, room.most)) return refuse(-1, "Trop de meubles pour cette pièce");
     const Box door = doorway(rules, room);
@@ -88,8 +139,10 @@ Verdict check_layout(const HomeRules& rules, const Catalog& catalog, const Room&
         for (auto& other : layer) if (overlap(box, other)) return refuse(row, name + " touche un autre meuble");
         if (!piece.rug && overlap(box, door)) return refuse(row, name + " bloque la porte");
         layer.push_back(box);
+        exact.push_back(p);
         v.layout.push_back({p.item, p.x, p.z, turned(p.yaw)});
     }
+    if (!Floor(rules, room, exact).open()) return refuse(-1, "On ne pourrait plus entrer dans la pièce");
     return v;
 }
 

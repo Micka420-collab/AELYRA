@@ -22,6 +22,8 @@ struct HomeState {
     std::vector<HomeRoom> rooms;
     std::map<std::string, long long> stock;                       // sac de la personne, ou coffre de guilde si la demeure est à elle
     long long gold = 0, chest = 0;                                // or de la personne ; or du propriétaire, qui paie les salles
+    bool may_spend = true;                                        // chez une guilde : bâtir prend dans le trésor
+    long long spare = -1;                                         // ce que son rang peut encore dépenser aujourd'hui ; −1 : sans limite
 };
 struct Sight {                                                    // un meuble tel qu'il faut le montrer
     Placed at;

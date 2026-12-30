@@ -1045,7 +1045,7 @@ void Mounts::draw_couple(const Beast& a) {
     const Offer o = mating(m, d);
     const std::string reason = why(o), whose = m && m->guild ? "à la guilde" : "à toi";         // ils ont le maître de leur mère
     draw_button(view_, "Couple_00", o.name, reason.empty(), lit("Couple", 0));
-    view_.text("Couple_Texte", !reason.empty() ? reason + "." : waits ? "Les petits restent auprès de leur mère, " + whose + "." : "Chacun y laisse " + toll() + " et une de ses portées. Les petits sont " + whose + ".");
+    view_.text("Couple_Texte", !reason.empty() ? reason + "." : waits ? "Les petits restent auprès de leur mère et sont " + whose + "." : "Chacun y laisse " + toll() + " et une de ses portées. Les petits sont " + whose + ".");
 }
 
 void Mounts::draw_chances(const Beast& m, const Beast& d) {

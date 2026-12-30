@@ -54,6 +54,11 @@ def signs(w, own, who):
     return None if since is None else sec(max(0, since + w.rules.economy["bank"]["guild_two_keys"]["rank_age_h"]))
 
 
+def way(g, own):
+    """Or d'une vente conclue, encore en route vers le trésor."""
+    return sum(g.bank.pending[s]["gold"] for s in g.bank.routes.get(own.holder, ()))
+
+
 def guild(g, who):
     w, own = g.world, g.guilds.guild_of(who)
     if own is None:
@@ -65,7 +70,7 @@ def guild(g, who):
         "id": own.id, "nom": own.name, "or": w.gold[own.holder], "places": g.guilds.capacity(own),
         "membres": [{"id": m, "rang": r, "niveau": w.levels.get(m, 1), "depuis": sec(own.joined[m]), "signe": signs(w, own, m)} for m, r in own.ranks.items()],
         "invites": [{"id": m, "fin": sec(t)} for m, t in own.invites.items() if t >= w.now],
-        "retire": {"jour": day, "or": taken, "bati": built}, "veille": sec(own.watched), "en_route": bool(g.bank.routes.get(own.holder)), "verrou": g.bank.guarded.get(who, 0) > w.now,
+        "retire": {"jour": day, "or": taken, "bati": built}, "veille": sec(own.watched), "en_route": way(g, own), "verrou": g.bank.guarded.get(who, 0) > w.now,
         "demandes": [{"id": rid, "qui": r["by"], "or": r["gold"], "fin": sec(r["until"])} for rid, r in own.asked.items() if r["until"] >= w.now],
         "coffre": {i: n for (h, i), n in sorted(w.items.items()) if h == own.holder and n},
         "journal": journal(w, own.holder), "garde": g.bank.custody_due(own.holder),
@@ -126,7 +131,7 @@ def server(p):
         hq = g.estates.owned.get(own.hq)
         guilds[own.id] = {
             "id": own.id, "nom": own.name, "rangs": dict(own.ranks), "depuis": {m: sec(h) for m, h in own.joined.items()}, "invites": {m: sec(h) for m, h in own.invites.items()},
-            "retire": {m: list(r) for m, r in own.withdrawn.items()}, "pris": {m: list(r) for m, r in own.taken.items()}, "signe": {m: signs(w, own, m) for m in own.since}, "veille": sec(own.watched), "en_route": bool(g.bank.routes.get(own.holder)), "demandes": {i: {"qui": r["by"], "or": r["gold"], "fin": sec(r["until"])} for i, r in own.asked.items()},
+            "retire": {m: list(r) for m, r in own.withdrawn.items()}, "pris": {m: list(r) for m, r in own.taken.items()}, "signe": {m: signs(w, own, m) for m in own.since}, "veille": sec(own.watched), "en_route": way(g, own), "demandes": {i: {"qui": r["by"], "or": r["gold"], "fin": sec(r["until"])} for i, r in own.asked.items()},
             "quartier": {"nom": offers[hq.offer]["name"], "socles": offers[hq.offer]["plinths"], "places": offers[hq.offer]["members_max"]} if hq else None,
             "exposes": list(own.display), **{k: x for k, x in _counted(g, own).items()},
         }

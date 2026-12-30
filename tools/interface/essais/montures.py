@@ -6,13 +6,11 @@ natifs y comparent ce que le C++ prévoit : raisons de refus, jauges plus tard, 
 from copy import copy
 from itertools import product
 
-from tools.estate.game import COMMANDS
 from tools.estate.world import MAX_AMOUNT, Refused
 from tools.interface import partie
 
 ECRAN = "Montures"
 ME = partie.ME
-ANSWERED = {"pen.object", *(v for v in COMMANDS if v.startswith("animal."))} - {"animal.tame"}                 # apprivoiser se fait dans le monde, pas ici
 FIXED = {"fed_max": 95, "stable_rest": .5, "name_low": 2, "name_high": 20, "stud_max": MAX_AMOUNT}      # écrits en dur dans tools/estate
 
 
@@ -204,5 +202,5 @@ def build(where, voie):
     unborn = {a.id: [{**y, "coat": list(y["coat"]), "genes": {k: list(v) for k, v in y["genes"].items()}, "parents": list(y["parents"])} for y in a.pregnancy[1]] for a in mine if a.pregnancy}
     return {"regles": rules(w), "etat": {"or": common["or"], "sac": common["sac"], "betes": [row(g, a) for a in mine], "saillies": [row(g, a) for a in males], "lieux": places(g), "lignees": kin(g, mine + males)},
             # Ce que seul le serveur sait : la page d'essai en a besoin pour jouer son rôle, l'écran ne le reçoit jamais.
-            "serveur": {"maintenant": w.now, "tirage": w.rng.state, "tirages": draws(w, 3000), "formes": {verb: form for verb, (_, _, form) in COMMANDS.items() if verb in ANSWERED}, "serie": w._serial, "rang": len(g.herd.pedigree), "a_naitre": unborn},
+            "serveur": {"maintenant": w.now, "tirage": w.rng.state, "tirages": draws(w, 3000), "serie": w._serial, "rang": len(g.herd.pedigree), "a_naitre": unborn},
             "epreuves": trials(g), "heure": common["heure"]}

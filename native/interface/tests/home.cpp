@@ -40,6 +40,29 @@ void trials(const Case& c, const HomeRules& rules) {
     check(near(turned(-90), 270) && near(turned(720), 0) && near(turned(359.5), 359.5), "cap ramené entre 0 et 360");
 }
 
+// Une rangée d'un mur à l'autre ferme la salle ; une place assez large pour une personne la rouvre.
+const std::string kShut = "On ne pourrait plus entrer dans la pièce";
+void way_in(const Case& c) {
+    HomeRules rules;
+    const std::string item = c.catalog.items.begin()->first;
+    rules.furniture[item] = {1, .4, false};
+    rules.door_w = 1.2; rules.door_clear = 1; rules.most = 100;
+    const Room room{"", "", 6, 5, 40, 0};
+    auto row = [&](double gap, double yaw) { Layout l; for (double x = -2.5; x <= 2.5; x += 1) l.push_back({item, x < 0 ? x - gap / 2 : x + gap / 2, -.6, yaw}); return l; };
+    check(check_layout(rules, c.catalog, room, {}).ok(), "salle vide ouverte");
+    check(check_layout(rules, c.catalog, room, row(0, 0)).reason == kShut && check_layout(rules, c.catalog, room, row(0, 180)).reason == kShut, "rangée fermée");
+    Layout five = row(0, 0);
+    five.pop_back();
+    check(check_layout(rules, c.catalog, room, five).ok(), "un passage d'un mètre suffit");
+    rules.furniture[item].rug = true;
+    check(check_layout(rules, c.catalog, room, row(0, 0)).ok(), "un tapis ne ferme rien");
+    rules.furniture[item].rug = false;
+    const Floor floor(rules, room, five);
+    const Box last = corners(2.5, -.6, 1, .4, 0), corner = corners(2.4, 2.2, 1, .4, 0);
+    check(floor.open() && !floor.open(&last) && floor.open(&corner) && floor.open(), "essayer un meuble ne change pas le sol");
+    check(Floor(rules, {"", "", 1e9, 1e9, 1, 0}, {}).open() && Floor(rules, {"", "", .1, .1, 1, 0}, {}).open(), "salle démesurée ou minuscule : le serveur juge");
+}
+
 void arrows(Home& v, Act a, int times) { for (int i = 0; i < times; ++i) v.act(a); }
 
 }  // namespace
@@ -51,6 +74,7 @@ void home(const Case& c) {
           "demeure : mêmes nombres de cases dans la fiche et le C++");
     const HomeRules rules = rules_of(rules_data);
     trials(c, rules);
+    way_in(c);
 
     Home v(c.catalog);
     v.refresh();
@@ -355,7 +379,8 @@ void home(const Case& c) {
     auto roll = [&](double m) { return (double(dice() % 2001) / 1000 - 1) * m; };
     shake(v, c, dice, 3000, "demeure au hasard", {"", "bannière", "tapis", "zzz", "é"}, [&] {
         const Room& now = v.room()->plan;
-        check(check_layout(rules, c.catalog, now, v.draft()).ok(), "le brouillon reste toujours permis");
+        const std::string why = check_layout(rules, c.catalog, now, v.draft()).reason;
+        check(why.empty() || why == kShut, "le brouillon reste toujours permis, sauf un sol rendu derrière des meubles : " + why);
         for (auto& id : owned) check(v.left(id) >= 0, "jamais plus de meubles que possédés : " + id);
         check(v.look().walls.size() && v.sights().size() <= size_t(now.most) + 1, "monde cohérent");
         const unsigned k = unsigned(dice() % 24);

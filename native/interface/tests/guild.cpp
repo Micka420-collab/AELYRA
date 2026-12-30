@@ -42,6 +42,13 @@ struct Bench {
         for (auto& w : words) check((v.dialog().title + " " + v.dialog().text + " " + text(v, "Dialogue_Note")).find(w) != std::string::npos, when + " : la question dit « " + w + " »");
         verify(v, c.sheet, when + ", question");
     }
+    void help(const std::string& touch, const std::string& does, const std::string& when) {   // le rappel des touches nomme le geste
+        for (int i = 0; i < kHints; ++i) {
+            const std::string w = "Aide_" + two(i);
+            if (on(v, w) && text(v, w + "_Touche") == touch) { check(text(v, w + "_Texte") == spaced(does), when + " : " + touch + " dit « " + text(v, w + "_Texte") + " »"); return; }
+        }
+        check(does.empty(), when + " : " + touch + " n'est pas annoncé");
+    }
     void yes() { if (v.dialog().at == 1) v.act(Act::Right); v.act(Act::Accept); }
     bool walk(const std::string& zone, int index = 0) {           // au clavier seul, sans jamais nommer le groupe
         std::vector<std::pair<std::string, int>> seen;
@@ -111,6 +118,27 @@ void guild(const Case& c) {
     }
     for (int i = 0; i < Guild::kTabs; ++i) { v.show(i); v.refresh(); v.act(Act::NextTab); check(v.tab() == (i + 1) % Guild::kTabs, "onglet suivant"); v.act(Act::PrevTab); check(v.tab() == i, "onglet précédent"); }
 
+    // ---------------------------------------------------------------- Le choix se voit et l'aide nomme le geste, sur chaque groupe
+    struct Spot { int tab; std::string zone; int index; std::string mark, state, does; };
+    for (auto& s : std::vector<Spot>{
+             {Guild::Team, "Proche", 1, "Proche_01_Fond", "Choisi", "Régler sa voix"}, {Guild::Team, "Treve", 1, "Treve_01_Fond", "Survol", "Changer"},
+             {Guild::Members, "Ligne", 1, "Ligne_01_Fond", "Choisi", "Ses gestes"}, {Guild::Members, "Nommer", 0, "Nommer_00_Fond", "Vif", "Inviter"}, {Guild::Members, "Partir", 0, "Partir_00_Fond", "Vif", "Quitter"},
+             {Guild::Members, "Action", 1, "Action_01_Fond", "EteintVif", "Rétrograder"}, {Guild::Members, "Action", 3, "Action_03_Fond", "EteintVif", "Transmettre"},
+             {Guild::Treasury, "Caisse", 0, "Caisse_00_Fond", "Vif", "Déposer"}, {Guild::Treasury, "Caisse", 2, "Caisse_02_Fond", "Vif", "Demander"}, {Guild::Treasury, "Demande", 1, "Demande_01_Fond", "Choisi", "Ses gestes"},
+             {Guild::Treasury, "Rayon", 0, "Rayon_00_Halo", "Vif", "Choisir"}, {Guild::Treasury, "Rayon", 1, "Rayon_01_Halo", "Vif", "Choisir"}, {Guild::Treasury, "Case", 1, "Case_01_Fond", "Choisie", "Prendre"},
+             {Guild::Treasury, "Objet", 0, "Objet_00_Fond", "Vif", "Prendre"}, {Guild::Treasury, "Banque", 0, "Banque_00_Fond", "Vif", "Ouvrir la banque"}, {Guild::Treasury, "Ecrit", 2, "Ecrit_02_Fond", "Survol", ""},
+             {Guild::Trophies, "Ligne", 1, "Ligne_01_Fond", "Choisi", "Ses gestes"}, {Guild::Trophies, "Action", 0, "Action_00_Fond", "Vif", "Ranger"}, {Guild::Trophies, "Action", 1, "Action_01_Fond", "EteintVif", "Avancer"},
+             {Guild::Voices, "Reglage", 1, "Reglage_01_Fond", "Survol", "Changer"}, {Guild::Voices, "Mode", 0, "Mode_00_Fond", "Survol", "Choisir"}, {Guild::Voices, "Mode", 1, "Mode_01_Fond", "Choisi", "Choisir"},
+             {Guild::Voices, "Nommer", 0, "Nommer_00_Fond", "Vif", "Trouver"}, {Guild::Voices, "Action", 1, "Action_01_Fond", "Vif", "Bloquer"}}) {
+        b.reset(); v.show(s.tab); v.refresh(); b.walk(s.zone, s.index);
+        const std::string when = "onglet " + std::to_string(s.tab) + ", " + s.zone + " " + std::to_string(s.index);
+        check(style(v, s.mark) == s.state, when + " : le choix se voit (" + style(v, s.mark) + ")");
+        b.help("Entrée", s.does, when);
+    }
+    b.reset(); v.show(Guild::Treasury); b.settle("coffre de loin");
+    check(style(v, "Case_00_Fond") == "ChoisieLoin", "l'objet choisi reste marqué, mais le choix est ailleurs");
+    v.device(Device::Touch); check(style(v, "Case_00_Fond") == "Choisie", "au doigt, l'objet touché garde sa pleine marque"); v.device(Device::Keyboard);
+
     // ---------------------------------------------------------------- Équipe : l'état réel de chaque protection
     b.reset(); v.show(Guild::Team); b.settle("équipe");
     check(text(v, "Proche_00_Nom") == data["heros"]["nom"].str() && text(v, "Proche_00_Etat") == "Toi" && text(v, "Proche_01_Etat") == "Trêve", "mon équipe, moi d'abord");
@@ -150,15 +178,20 @@ void guild(const Case& c) {
     v.type("Nom", " Aliénor des Digues "); v.mouse(Mouse::Click, "Nommer_00"); b.sent("guild.invite", {"c:Aliénor des Digues"}, "inviter par nom");
     v.answer("guild.invite", false, "Invitation impossible"); b.settle("invitation refusée"); check(text(v, "Avis") == "Invitation impossible" && text(v, "Nom") == " Aliénor des Digues ", "le nom reste pour corriger");
     v.mouse(Mouse::Click, "Nommer_00"); b.sent("guild.invite", {"c:Aliénor des Digues"}, "inviter après correction"); v.answer("guild.invite", true, ""); b.settle("invitation partie"); check(text(v, "Nom").empty() && text(v, "Avis") == "L’invitation est partie.", "le champ se vide");
+    v.type("Nom", "Taro"); v.mouse(Mouse::Click, "Nommer_00"); b.sent("guild.invite", {"c:Taro"}, "inviter Taro"); v.type("Nom", "Basi"); v.answer("guild.invite", true, "");
+    check(text(v, "Nom") == "Basi" && text(v, "Avis") == "L’invitation est partie.", "le nom suivant, déjà commencé, reste"); v.type("Nom", "");
     v.mouse(Mouse::Click, "Nommer_00"); check(v.editing() == "Nom" && v.requests().empty(), "sans nom, le bouton ouvre le champ");
     b.walk("Partir", 0); v.act(Act::Accept); b.asked({"Quitter " + real.name}, "quitter"); check(v.dialog().danger, "quitter part de Annuler"); b.yes(); b.sent("guild.leave", {}, "quitter");
 
     GuildState g = real;
     rank_me(g, "founder"); v.guild(g); v.show(Guild::Members); b.settle("fondateur");
+    for (auto& [who, can] : std::vector<std::pair<std::string, std::string>>{{"c:Halcyon", "Peut retirer 300\u00A0or par jour et tout faire, sauf changer les rangs."}, {"c:Taro", "Peut décorer, soigner les animaux, déposer et entrer dans les domaines."}})
+        check(v.show_person(who) && text(v, "Carte_Texte") == can, who + " : « " + text(v, "Carte_Texte") + " »");
+    v.show(Guild::Members); b.walk("Ligne", 0); check(text(v, "Carte_Texte") == "Tu peux tout faire et retirer l’or sans limite.", "mes droits : « " + text(v, "Carte_Texte") + " »");
     struct Step { std::string who; int button; Args words, args; };
-    for (auto& s : std::vector<Step>{{"c:Taro", 0, {"Taro passe Officier", "300\u00A0or par jour"}, {"guild.promote", "c:Taro", "officer"}}, {"c:Taro", 1, {"Taro redescend Recrue"}, {"guild.promote", "c:Taro", "recruit"}},
+    for (auto& s : std::vector<Step>{{"c:Taro", 0, {"Taro passe Officier", "exclure", "300\u00A0or par jour"}, {"guild.promote", "c:Taro", "officer"}}, {"c:Taro", 1, {"Taro redescend Recrue"}, {"guild.promote", "c:Taro", "recruit"}},
                                      {"c:Basile", 0, {"Basile passe Membre"}, {"guild.promote", "c:Basile", "member"}}, {"c:Halcyon", 1, {"Halcyon redescend Membre"}, {"guild.promote", "c:Halcyon", "member"}},
-                                     {"c:Halcyon", 2, {"Exclure Halcyon"}, {"guild.kick", "c:Halcyon"}}, {"c:Taro", 3, {"Transmettre la guilde à Taro", "tu passeras Officier"}, {"guild.promote", "c:Taro", "founder"}}}) {
+                                     {"c:Halcyon", 2, {"Exclure Halcyon"}, {"guild.kick", "c:Halcyon"}}, {"c:Taro", 3, {"Transmettre la guilde à Taro", "tu passeras Officier", "Tu ne pourras pas revenir en arrière sans son accord"}, {"guild.promote", "c:Taro", "founder"}}}) {
         v.show_person(s.who); v.act(Act::Accept);
         for (int i = 0; i < s.button; ++i) v.act(Act::Down);
         v.act(Act::Accept); b.asked(s.words, s.args[0] + " " + s.who);
@@ -217,8 +250,8 @@ void guild(const Case& c) {
     b.walk("Rayon", 0); v.act(Act::Accept); b.walk("Banque", 0); v.act(Act::Accept); b.sent("ouvrir_ecran", {"Banque"}, "ouvrir la banque");
     for (const char* rank : {"member", "recruit"}) {
         g = real; rank_me(g, rank); v.guild(g); v.show(Guild::Treasury); b.settle(std::string("trésor, ") + rank);
-        v.act(Act::Down); v.act(Act::Accept); b.refused("Il faut être Fondateur ou Officier", "retirer sans le droit");
-        check(text(v, "Objet_00_Texte") == "Prendre" && text(v, "Objet_00_Note") == "Il faut être Fondateur ou Officier", "prendre au coffre dit le rang");
+        v.act(Act::Down); v.act(Act::Accept); b.refused("Il faut être Officier", "retirer sans le droit");
+        check(text(v, "Objet_00_Texte") == "Prendre" && text(v, "Objet_00_Note") == "Il faut être Officier", "prendre au coffre dit le rang");
     }
 
     // ---------------------------------------------------------------- Trophées
@@ -227,12 +260,38 @@ void guild(const Case& c) {
     check(text(v, "Ligne_00_C") == "Jour\u00A0" + number(real.victories[0].first / 86400 + 1), "date de la première fois");
     v.act(Act::Alt1); b.sent("guild.exhibit", {real.shown.begin() + 1, real.shown.end()}, "ranger la première"); v.answer("guild.exhibit", false, "");
     b.walk("Ligne", 1); v.act(Act::Right); v.act(Act::Down); v.act(Act::Accept); b.sent("guild.exhibit", {real.shown[1], real.shown[0]}, "avancer d'un socle"); v.answer("guild.exhibit", false, "");
-    b.walk("Ligne", 2); { Args all = real.shown; all.push_back(v.chosen()); v.act(Act::Accept); b.sent("guild.exhibit", all, "exposer une de plus"); }
+    b.walk("Ligne", 2); { Args all = real.shown; all.push_back(v.chosen()); v.act(Act::Accept); check(v.focus().on("Action", 0) && v.requests().empty(), "Entrée mène aux gestes et ne range rien");
+                          v.act(Act::Accept); b.sent("guild.exhibit", all, "exposer une de plus"); v.answer("guild.exhibit", false, ""); }
     g = real; g.plinths = int(g.shown.size()); v.guild(g); b.settle("socles pris"); v.act(Act::Accept); b.refused("Tous les socles sont pris", "exposer sans place");
     g.plinths = 0; g.quarters.clear(); g.shown.clear(); v.guild(g); b.settle("sans quartier"); v.act(Act::Accept); b.refused("Il faut un quartier général", "exposer sans quartier général");
-    rank_me(g, "member"); v.guild(g); b.settle("membre"); v.act(Act::Accept); b.refused("Il faut être Fondateur ou Officier", "exposer sans le droit");
-    g.shown = {real.shown[0]}; v.guild(g); b.walk("Ligne", 0); v.act(Act::Alt1); b.refused("Il faut être Fondateur ou Officier", "ranger sans le droit");
+    rank_me(g, "member"); v.guild(g); b.settle("membre"); v.act(Act::Accept); b.refused("Il faut être Officier", "exposer sans le droit");
+    g.shown = {real.shown[0]}; v.guild(g); b.walk("Ligne", 0); v.act(Act::Alt1); b.refused("Il faut être Officier", "ranger sans le droit");
     g.shown.clear(); g.victories.clear(); v.guild(g); b.settle("aucune victoire"); check(on(v, "Table_Vide") && !on(v, "Ligne_00"), "aucune victoire : l'écran le dit");
+
+    // Des gestes plus rapides que le serveur s'ajoutent ; répéter celui qui attend ne le défait pas.
+    b.reset(); v.show(Guild::Trophies); b.settle("gestes rapides");
+    const Args &two_up = real.shown, none;
+    check(two_up.size() == 2 && real.victories.size() >= 4 && real.plinths > 2, "deux victoires exposées, deux autres à exposer");
+    b.help("F", "Ranger", "trophée exposé");
+    v.act(Act::Alt1); b.sent("guild.exhibit", {two_up[1]}, "ranger la première");
+    v.act(Act::Alt1); b.refused(kWait, "ranger la même avant la réponse");
+    v.guild(real); b.settle("un état arrive pour une autre raison");
+    v.act(Act::Down); v.act(Act::Alt1); b.sent("guild.exhibit", none, "ranger la seconde avant la réponse");
+    v.answer("guild.exhibit", true, ""); v.answer("guild.exhibit", true, ""); b.settle("deux réponses, pas encore d'état");
+    v.act(Act::Alt1); b.refused(kWait, "ranger la seconde avant l'état");
+    v.act(Act::Down); b.help("F", "Exposer", "trophée à exposer"); const std::string third = v.chosen(); v.act(Act::Alt1); b.sent("guild.exhibit", {third}, "les deux rangées ne reviennent pas");
+    v.answer("guild.exhibit", false, "Non"); g = real; g.shown.clear(); v.guild(g); b.settle("socles vides");
+    v.show_person("c:Taro"); v.show(Guild::Trophies); v.act(Act::Alt1); { const Args one{v.chosen()}; b.sent("guild.exhibit", one, "après un refus, l'état du serveur fait foi"); }
+    v.act(Act::Alt1); b.refused(kWait, "exposer deux fois la même");
+    v.clock(b.now + 15); v.act(Act::Alt1); { const Args one{v.chosen()}; b.sent("guild.exhibit", one, "une réponse perdue ne bloque pas pour toujours"); }
+    v.answer("guild.exhibit", false, ""); v.answer("guild.exhibit", false, "");
+    b.reset(); g = real; g.plinths = 2; v.guild(g); v.show(Guild::Trophies); v.act(Act::Alt1); b.sent("guild.exhibit", {two_up[1]}, "libérer un socle");
+    b.walk("Ligne", 2); { const Args after{two_up[1], v.chosen()}; v.act(Act::Alt1); b.sent("guild.exhibit", after, "le socle libéré se reprend aussitôt"); }
+    b.walk("Ligne", 3); v.act(Act::Alt1); b.refused("Tous les socles sont pris", "le socle demandé compte déjà");
+    v.answer("guild.exhibit", false, ""); v.answer("guild.exhibit", false, "");
+    g.plinths = 3; g.shown.push_back(third); v.guild(g); b.settle("trois exposées"); b.walk("Ligne", 2); v.act(Act::Accept); v.act(Act::Down);
+    v.act(Act::Accept); b.sent("guild.exhibit", {two_up[0], third, two_up[1]}, "avancer"); v.act(Act::Accept); b.sent("guild.exhibit", {third, two_up[0], two_up[1]}, "avancer encore");
+    v.act(Act::Accept); b.refused(kWait, "déjà demandée sur le premier socle");
 
     // ---------------------------------------------------------------- Voix
     b.reset(); v.show(Guild::Voices); b.settle("voix");
@@ -251,7 +310,8 @@ void guild(const Case& c) {
     b.refused("Voix pas entendue depuis 2\u00A0min", "signaler sans avoir entendu");
     v.type("Nom", "Yin"); v.mouse(Mouse::Click, "Nommer_00"); b.refused("C’est ton propre nom", "se chercher soi-même");
     b.reset(); v.show(Guild::Voices); b.walk("Reglage", 0); v.act(Act::Accept); b.sent("voice.set", {"false", "false"}, "couper la voix");
-    v.act(Act::Down); v.act(Act::Accept); b.sent("voice.set", {"true", "true"}, "entendre les adversaires");
+    v.act(Act::Down); v.act(Act::Accept); b.refused(kWait, "la voix qu'on vient de couper ne se rouvre pas"); v.answer("voice.set", false, "");
+    v.act(Act::Accept); b.sent("voice.set", {"true", "true"}, "entendre les adversaires");
     b.walk("Mode", 0); v.act(Act::Accept); b.sent("choisir_voix", {"whisper"}, "choisir le murmure"); check(text(v, "Voix_Etat").find("Murmure, jusqu’à 3\u00A0m") != std::string::npos, "portée dite : " + text(v, "Voix_Etat"));
     b.walk("Mode", 2); v.act(Act::Accept); b.refused("On ne crie pas ici", "crier en ville");
     v.show(Guild::Team); v.show(Guild::Voices); VoiceState off; v.voice(off); b.settle("voix coupée"); check(on(v, "Gens_Vide") && style(v, "Reglage_00_Etat") == "Non", "voix coupée : personne autour");
@@ -260,6 +320,22 @@ void guild(const Case& c) {
     off.on = true; off.silenced_until = b.now + 3600; v.voice(off); b.settle("voix sanctionnée"); check(text(v, "Voix_Etat").find("coupée encore 1\u00A0h") != std::string::npos, "voix sanctionnée : " + text(v, "Voix_Etat"));
     b.reset(); v.show(Guild::Voices); v.clock(b.now + 121); verify(v, c.sheet, "deux minutes plus tard"); b.walk("Action", 2); v.act(Act::Accept);
     check(v.dialog().open == (text(v, "Action_02_Note") == "Prévient l’équipe du jeu"), "la fenêtre de signalement se ferme à l'heure"); if (v.dialog().open) v.act(Act::Back);
+
+    // La fiche ouverte reste à la même personne : un geste ne passe jamais à la voix suivante de la liste.
+    b.reset(); VoiceState talk; talk.on = true; talk.modes = {{"speech", "Voix normale", 12, true}};
+    talk.speakers = {{"c:Ondine", "speech", 22, .9, b.now}, {"c:Taro", "speech", 18, .4, b.now}};
+    VoiceState gone = talk; gone.speakers.erase(gone.speakers.begin());
+    for (const bool keyboard : {true, false}) {
+        v.show(Guild::Team); v.voice(talk); v.show(Guild::Voices); b.settle("deux voix"); check(v.chosen() == "c:Ondine", "la plus forte d'abord");
+        if (keyboard) b.walk("Action", 1);
+        v.voice(gone); b.settle("elle s'éloigne"); check(v.chosen() == "c:Ondine" && text(v, "Carte_Nom") == "Ondine" && text(v, "Proche_01_Note") == "Pas entendue récemment", "la fiche ouverte reste la sienne : " + v.chosen());
+        if (keyboard) v.act(Act::Accept); else v.mouse(Mouse::Click, "Action_01");
+        b.sent("voice.block", {"c:Ondine", "true"}, "bloquer celle qui s'éloigne"); v.answer("voice.block", false, "");
+    }
+    v.show(Guild::Team); v.voice(talk); v.show(Guild::Voices); b.walk("Action", 0); v.voice({}); b.settle("la voix se coupe pendant le choix"); check(v.chosen() == "c:Ondine", "même voix coupée, le geste garde sa cible");
+    v.show(Guild::Voices); v.voice(gone); b.settle("retour des voix"); v.mouse(Mouse::Click, "Proche_00"); v.voice(gone); b.settle("une autre choisie");
+    check(v.chosen() == "c:Taro" && !on(v, "Proche_01"), "une autre choisie, la première quitte la liste");
+    v.show(Guild::Team); b.walk("Proche", 3); v.show(Guild::Voices); b.settle("de l'équipe aux voix"); check(v.chosen() == "c:Taro" && !on(v, "Proche_01"), "un équipier choisi n'entre pas dans les voix");
 
     // ---------------------------------------------------------------- Sans guilde
     b.reset(); v.purse(1000, {});

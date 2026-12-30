@@ -44,6 +44,17 @@ std::string decimal(double v);                                              // t
 double round3(double v);                                                    // round(v, 3) de Python
 double turned(double yaw);                                                  // ramené entre 0 et 360
 Point reach(const HomeRules& rules, const Room& room, const Placed& p);     // plus grands |x| et |z| permis à ce cap, au contact des murs
+// Où une personne peut se tenir, sur le même quadrillage que way_in du serveur. Les meubles restent ; on en essaie un de plus à la fois.
+class Floor {
+public:
+    Floor(const HomeRules& rules, const Room& room, const Layout& layout);
+    bool open(const Box* more = nullptr) const;                             // passée la porte, on atteint au moins la moitié du sol libre
+private:
+    void stand(std::vector<char>& free, const Box& piece) const;            // ôte le sol que prend ce meuble, élargi d'une demi-personne
+    double half_w_, half_d_, door_w_, door_clear_;
+    int nx_ = 0, nz_ = 0;                                                   // zéro : salle démesurée, le serveur jugera seul
+    std::vector<char> free_;
+};
 std::string blocker(const HomeRules& rules, const Room& room, const Layout& others, const Placed& p, std::vector<int>* touched = nullptr);
                                                                             // « mur », « meuble », « porte », vide si la place est libre
 }  // namespace aelyra::ui

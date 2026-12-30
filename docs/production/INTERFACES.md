@@ -26,7 +26,7 @@ Règles qui tiennent les performances et la sécurité :
 1. **Fiche** : `tools/interface/ecrans/<ecran>.py`, fonction `build()`, avec les pièces de `tools/interface/pieces.py` (`frame`, `grid`, `tabs`, `button`, `detail`, `search`, `purse`, `rail`, `slider`, `toggle`). Puis `python -m tools.interface.fiche`.
 2. **Logique** : `native/interface/<ecran>.h/.cpp`, une classe dérivée de `Board` (`pieces.h`), une ligne dans `screens.cpp`. `draw()` récrit tout l'écran sans changer l'état ; `press`, `second`, `key`, `click`, `moved`, `wrote`, `confirmed` reçoivent les gestes. Les données entrent par des fonctions typées, que le jeu appelle ; `feed(quoi, json)` les remplit pour les essais et le navigateur, et refuse sans rien changer ce qu'elle ne comprend pas.
 3. **Données d'essai** : `tools/interface/essais/<ecran>.py`, `ECRAN` et `build(lieux, voie)`, tirées de la partie commune `tools/interface/partie.py`, jouée par le serveur de référence.
-4. **Page d'essai** : `native/interface/preview/essais/<ecran>.js`. `repondre(jeu, verbe, args)` y joue le serveur, avec les mêmes raisons de refus que `tools/estate`.
+4. **Page d'essai** : `native/interface/preview/essais/<ecran>.js`. `repondre(jeu, verbe, args)` y joue le serveur, avec les mêmes raisons de refus que `tools/estate`. Ce que plusieurs serveurs partagent (forme des demandes, noms, limite du trésor, limite d'envoi) est dans `preview/serveur.js`. `tests/interface` rejoue les mêmes demandes des deux côtés : une règle changée dans `tools/estate` doit donc changer ici dans la même pull request.
 5. **Essais** : `native/interface/tests/<ecran>.cpp`, une ligne dans `tests/main.cpp`, et `tests/interface/test_<ecran>.py`.
 
 ### Noms

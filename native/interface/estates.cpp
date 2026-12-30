@@ -67,6 +67,9 @@ std::string capacity(const EstateOffer& o) {
     if (o.kind == EstateKind::Headquarters) return plural(o.members, "membre", "membres") + " · " + plural(o.plinths, "socle", "socles");
     return plural(int(o.rooms.size()), "pièce", "pièces") + " · " + plural(furniture(o), "meuble", "meubles");
 }
+std::string measure(const EstateOffer& o) {                       // la mesure qui compte, seule : une ligne de la liste tient à toutes les tailles de texte
+    return o.kind == EstateKind::Pen ? plural(o.places, "place", "places") : o.kind == EstateKind::Headquarters ? plural(o.members, "membre", "membres") : plural(furniture(o), "meuble", "meubles");
+}
 const char* kind_name(const EstateOffer& o) {
     switch (o.kind) {
         case EstateKind::Pen: return "Enclos";
@@ -447,10 +450,13 @@ bool Estates::show(const std::string& place) {
 }
 
 void Estates::gather() {
-    people_.clear();
     const Holding* h = held();
-    if (!h || panel_ != 1) return;
-    const std::string name = trimmed(typed_), words = fold(name);
+    const std::string name = trimmed(typed_), words = fold(name), scope = h && panel_ == 1 ? h->id + " " + words : "";
+    std::map<std::string, size_t> before;                         // même lieu, même filtre : personne ne change de place sous un second appui
+    if (scope == scope_) for (auto& p : people_) before.emplace(p.name, before.size());
+    scope_ = scope;
+    people_.clear();
+    if (scope.empty()) return;
     std::vector<std::string> friends = h->friends, others;
     for (auto& k : known_) if (k != name_ && std::find(friends.begin(), friends.end(), k) == friends.end()) others.push_back(k);
     auto alphabet = [](const std::string& a, const std::string& b) { const std::string f = fold(a), g = fold(b); return f != g ? f < g : a < b; };
@@ -461,6 +467,13 @@ void Estates::gather() {
     if (!exact) people_.push_back({name, Tie::Typed});            // en tête : Entrée ajoute le nom écrit, jamais un autre
     for (auto& n : friends) if (contains(fold(n), words)) people_.push_back({n, Tie::Friend});
     for (auto& n : others) if (contains(fold(n), words)) people_.push_back({n, Tie::Known});
+    auto place = [&](const Person& p) { const auto it = before.find(p.name); return it == before.end() ? before.size() : it->second; };
+    std::stable_sort(people_.begin(), people_.end(), [&](const Person& a, const Person& b) { return place(a) < place(b); });
+}
+
+int Estates::seat(const std::string& name) const {
+    for (int i = 0; i < int(people_.size()); ++i) if (people_[size_t(i)].name == name) return i;
+    return -1;
 }
 
 // ---------------------------------------------------------------- Gestes
@@ -512,9 +525,8 @@ bool Estates::propose_lot(int index) {
     q.tag = grow ? "agrandir" : "piece";
     q.title = grow ? "Agrandir ce lieu ?" : "Ajouter cette pièce ?";
     q.yes = grow ? "Agrandir" : "Ajouter";
-    q.text = grow ? o.name + " devient " + l.name + " pour " + gold(l.deal.price) + " : " + spoken(l.detail) + ", au lieu de " + spoken(capacity(o)) + ". Tout ce qui s’y trouve reste en place."
+    q.text = grow ? o.name + " devient " + l.name + " pour " + gold(l.deal.price) + " : " + spoken(l.detail) + ", au lieu de " + spoken(capacity(o)) + ". Tout reste en place."
                   : l.name + " pour " + gold(l.deal.price) + " : " + spoken(l.detail) + " au plus, dans " + o.name + ".";
-    if (h->guild) q.text += " Le trésor de la guilde paie.";
     asked_ = l.deal;
     offered_ = l.name + (grow ? " : c’est plus grand" : " : la pièce est prête");
     confirm(q);
@@ -530,11 +542,13 @@ bool Estates::propose_sell() {
     const EstateOffer& o = *offer(h->offer);
     Dialog q;
     q.tag = "vendre"; q.title = "Vendre ce lieu ?"; q.yes = "Vendre"; q.no = "Garder"; q.danger = true;
-    q.text = o.name + " (" + where(*p) + ") " + (h->guild ? "rend " + gold(d.price) + " à la guilde" : "te rend " + gold(d.price)) + ", soit " +
+    const bool hq = o.kind == EstateKind::Headquarters;           // la guilde n'en a qu'un : la question a déjà assez à dire
+    q.text = o.name + (hq ? "" : " (" + where(*p) + ")") + (h->guild ? " rend " + gold(d.price) + " à la guilde" : " te rend " + gold(d.price)) + ", soit " +
              number(std::llround(book_.rules.refund * 100)) + "\u00A0% des " + gold(h->paid) + " payés.";
-    if (h->furniture) q.text += (h->furniture > 1 ? " Les " + number(h->furniture) + " meubles posés retournent" : std::string(" Le meuble posé retourne")) + (h->guild ? " au coffre de la guilde." : " dans ton sac.");
+    if (hq) q.text += " Sans lui, la guilde ne recrute plus au-delà de " + number(book_.rules.members) + "\u00A0membres.";
+    if (h->furniture) q.text += (h->furniture > 1 ? " Les " + number(h->furniture) + " meubles posés vont" : std::string(" Le meuble posé va")) + (h->guild ? " au coffre de la guilde." : " dans ton sac.");
+    if (hq && guild_.shown) q.text += guild_.shown > 1 ? " Les " + number(guild_.shown) + " victoires exposées quittent leurs socles, mais restent inscrites." : " La victoire exposée quitte son socle, mais reste inscrite.";
     if (h->objects) q.text += h->objects > 1 ? " Les " + number(h->objects) + " objets de l’enclos sont perdus." : " L’objet de l’enclos est perdu.";
-    if (o.kind == EstateKind::Headquarters) q.text += " Sans quartier général, la guilde n’accueille plus personne au-delà de " + number(book_.rules.members) + "\u00A0membres.";
     asked_ = d;
     offered_ = o.name + " : vendu, " + gold(d.price) + (h->guild ? " rendus à la guilde" : " rendus");
     confirm(q);
@@ -559,10 +573,12 @@ bool Estates::person(int index) {
     const Person who = people_[size_t(index)];
     const std::string why = barred(h->guild, false);
     if (!why.empty()) return refuse(why);
+    if (who.tie != Tie::Friend && int(h->friends.size()) >= book_.rules.friends) return refuse("Ta liste est pleine");
     asked_ = {"estate.friend", {h->id, "c:" + who.name, who.tie == Tie::Friend ? "false" : "true"}, "", 0, h->guild};
+    written_[who.name] = typed_;
     if (who.tie != Tie::Friend) {
-        if (int(h->friends.size()) >= book_.rules.friends) return refuse("Ta liste est pleine");
-        return send(asked_);
+        if (ask_once(asked_.verb, asked_.args)) cue("Valider");
+        return true;
     }
     Dialog q;
     q.tag = "retirer"; q.title = "Retirer de la liste ?"; q.yes = "Retirer"; q.no = "Garder";
@@ -574,7 +590,7 @@ bool Estates::person(int index) {
 // Ce qui est montré est ce qui part : si le prix a changé pendant la question, rien n'est demandé.
 void Estates::confirmed(const std::string& tag, long long) {
     const Deal seen = asked_;
-    if (tag == "retirer") { ask(seen.verb, seen.args); return; }
+    if (tag == "retirer") { ask_once(seen.verb, seen.args); return; }
     Deal now;
     if (tag == "acheter") { if (const EstatePlot* p = plot(seen.args[0])) now = buy(*p); }
     else if (const Holding* h = holding(seen.args[0])) {
@@ -589,15 +605,50 @@ void Estates::confirmed(const std::string& tag, long long) {
 
 std::string Estates::dialog_note(const std::string& tag, long long) {
     if (tag == "retirer" || !asked_.price) return "";
+    const Holding* h = tag == "vendre" ? holding(asked_.args[0]) : nullptr;
+    if (h && offer(h->offer)->kind == EstateKind::Headquarters) return "";   // ses conséquences prennent déjà toute la question
     if (tag == "vendre") return asked_.guild ? "Trésor de la guilde ensuite : " + gold(guild_.gold + asked_.price) + "." : "Tu auras alors " + gold(gold_ + asked_.price) + ".";
     const long long left = purse(asked_.guild) - asked_.price;
     return left < 0 ? "" : asked_.guild ? "Il restera " + gold(left) + " à la guilde." : "Il te restera " + gold(left) + ".";
 }
 
+// Le serveur a accepté : la liste le montre sans attendre l'état suivant.
+void Estates::befriend(const std::string& place, const std::string& name, bool on) {
+    for (auto& h : held_) if (h.id == place) {
+        h.friends.erase(std::remove(h.friends.begin(), h.friends.end(), name), h.friends.end());
+        if (on) h.friends.push_back(name);
+    }
+}
+
+// Le champ se vide, la liste revient entière : la personne reste sur la même case, où un second appui la vise encore.
+void Estates::unfilter(const std::string& name) {
+    Zone& z = focus_.zone("Ami");
+    const int slot = std::max(0, seat(name) - z.top);
+    typed_.clear();
+    settle();
+    const int now = seat(name), last = int(people_.size()) - 1;
+    if (now < 0) return;
+    z.top = std::max(0, std::min(now - slot, last + 1 - z.rows));
+    z.at = std::min(z.top + slot, last);
+    const Person who = people_[size_t(now)];
+    people_.erase(people_.begin() + now);
+    people_.insert(people_.begin() + z.at, who);
+}
+
 void Estates::answered(const Demand& sent, bool ok, const std::string& reason) {
-    if (ok && sent.verb == "estate.friend" && sent.args.size() > 1 && sent.args[1] == "c:" + trimmed(typed_)) typed_.clear();   // jamais un nom commencé depuis
+    if (sent.verb == "estate.friend" && sent.args.size() == 3) {
+        const std::string name = sent.args[1].substr(2), then = written_[name];   // ce que montrait le champ : le nom, ou un filtre
+        written_.erase(name);
+        if (ok) befriend(sent.args[0], name, sent.args[2] == "true");
+        if (ok && !typed_.empty() && typed_ == then) unfilter(name);
+    }
     Board::answered(sent, ok, reason);
     if (ok && !sent.done.empty()) cue("Pieces");
+}
+
+void Estates::rest() {
+    Board::rest();
+    typed_.clear(); written_.clear(); people_.clear();
 }
 
 bool Estates::press(const std::string& zone, int index) {
@@ -690,12 +741,23 @@ void Estates::settle() {
     focus_.resize("Action", h ? 2 : 0);
 }
 
+// Fond d'une ligne sans choix durable : là où est la sélection, ou sous le pointeur.
+const char* Estates::mark(const std::string& zone, int slot) const {
+    return !lit(zone, slot) ? "Vide" : focus_.on(zone, focus_.zone(zone).index(slot)) ? "Choisi" : "Survol";
+}
+
+void Estates::draw_choice(const std::string& zone, int slot, const char* name, const char* icon, bool chosen) {
+    const std::string w = Focus::name(zone, slot);
+    draw_tab(view_, w, name, icon, chosen, lit(zone, slot));
+    view_.shown(w + "_Lueur", lit(zone, slot) && focus_.on(zone, slot));   // un onglet ouvert ne dit pas, seul, que la sélection est sur lui
+}
+
 void Estates::draw_towns() {
     const Zone& z = focus_.zone("Ville");
     for (int i = 0; i < kTowns; ++i) {
         const std::string w = Focus::name("Ville", i);
         view_.shown(w, z.holds(i));
-        if (!z.holds(i)) continue;
+        if (!z.holds(i)) { view_.style(w + "_Fond", "Vide"); continue; }
         const int index = z.index(i);
         const EstateTown* t = index ? &book_.towns[size_t(index - 1)] : nullptr;
         int mine = 0;
@@ -722,7 +784,7 @@ void Estates::draw_town() {
     view_.text("Cite_Trait", t->open ? "Herbages et cultures près du refuge. On y a son enclos, seul ou en guilde." : t->trade);
     const bool sells = !t->specialties.empty();
     view_.shown("Cite_Marche", sells);
-    if (sells) view_.text("Cite_Marche", "Au marché, " + number(std::llround(book_.rules.discount * 100)) + "\u00A0% moins cher :");
+    if (sells) view_.text("Cite_Marche", "Au marché, environ " + number(std::llround(book_.rules.discount * 100)) + "\u00A0% moins cher :");
     for (int i = 0; i < kSpecialties; ++i) {
         const std::string w = Focus::name("Specialite", i);
         const bool on = i < int(t->specialties.size());
@@ -746,7 +808,7 @@ void Estates::draw_rows() {
     for (int i = 0; i < kRows; ++i) {
         const std::string w = Focus::name("Terrain", i);
         view_.shown(w, z.holds(i));
-        if (!z.holds(i)) continue;
+        if (!z.holds(i)) { view_.style(w + "_Fond", "Vide"); continue; }
         const int index = z.index(i);
         const EstatePlot& p = book_.plots[size_t(lines_[size_t(index)].plot)];
         const Holding* h = lines_[size_t(index)].held >= 0 ? &held_[size_t(lines_[size_t(index)].held)] : nullptr;
@@ -755,10 +817,10 @@ void Estates::draw_rows() {
         view_.style(w + "_Fond", z.at == index ? (on ? "Choisi" : "ChoisiLoin") : on ? "Survol" : "Vide");
         view_.image(w + "_Icone", kind_icon(o));
         view_.text(w + "_Nom", o.name);
-        std::string line = std::string(kind_name(o)) + " · " + capacity(o);
+        std::string line = std::string(kind_name(o)) + " · " + measure(o);
         if (h && !town_) line = where(p);
-        else if (h) line = o.kind == EstateKind::Pen ? plural(o.places - h->places, "place libre", "places libres") + " sur " + number(o.places) + (h->animals ? " · " + plural(h->animals, "animal", "animaux") : "")
-                         : plural(int(h->rooms.size()), "pièce", "pièces") + " sur " + number(int(o.rooms.size())) + " · " + plural(h->furniture, "meuble posé", "meubles posés");
+        else if (h) line = o.kind == EstateKind::Pen ? plural(o.places - h->places, "place libre", "places libres") + " sur " + number(o.places)
+                         : plural(int(h->rooms.size()), "pièce", "pièces") + " sur " + number(int(o.rooms.size())) + " · " + plural(h->furniture, "meuble", "meubles");
         view_.text(w + "_Genre", line);
         if (h) {
             view_.text(w + "_Prix", h->guild ? "À la guilde" : "À toi");
@@ -808,13 +870,15 @@ void Estates::draw_place() {
     const Deal d = h ? sell(*h) : buy(*p);
     view_.image("Lieu_Icone", kind_icon(o));
     view_.text("Lieu_Nom", o.name);
-    view_.text("Lieu_Genre", std::string(kind_name(o)) + " · " + where(*p));
+    const std::string zone = catalog_.zone(p->zone);              // la ville est nommée à gauche
+    view_.text("Lieu_Genre", std::string(kind_name(o)) + " · " + (zone.empty() ? where(*p) : zone));
     view_.shown("Lieu_Phrase", !h);
-    if (!h) view_.text("Lieu_Phrase", o.guild ? "Libre : chaque guilde a le sien. Il attend, sans loyer ni saisie." : "Libre : chacun a le sien. Il t’attend, sans loyer ni saisie.");
+    if (!h) view_.text("Lieu_Phrase", o.guild ? "Chaque guilde a le sien, sans loyer ni saisie." : "Chacun a le sien, sans loyer ni saisie.");
     for (int i = 0; i < 2; ++i) {
         const std::string w = Focus::name("Volet", i);
         view_.shown(w, h != nullptr);
-        if (h) draw_tab(view_, w, i ? "Qui entre" : "Le lieu", i ? "UI/ICO_Groupe" : "UI/ICO_Maison", i == panel_, lit("Volet", i));
+        if (h) draw_choice("Volet", i, i ? "Qui entre" : "Le lieu", i ? "UI/ICO_Groupe" : "UI/ICO_Maison", i == panel_);
+        else view_.shown(w + "_Lueur", false);
     }
     const bool visits = h && panel_ == 1;
     view_.shown("PageLieu", !visits);
@@ -841,8 +905,7 @@ void Estates::draw_place() {
             fact("Meubles", h ? of(h->furniture, room) : all > room ? number(room) + " à " + number(all) + ", selon les pièces" : number(room) + " au plus");
         }
         if (h) {
-            if (h->paid) fact("Payé", gold(h->paid));
-            if (h->paid) fact("Rendu à la vente", gold(d.price));
+            if (h->paid) fact("Rendu à la vente", gold(d.price) + " sur " + number(h->paid) + " payés");
         } else {
             const std::string kind = kind_of(o);
             const auto most = book_.rules.most.find(kind);
@@ -859,16 +922,16 @@ void Estates::draw_place() {
             const int index = z.top + i;
             const bool on = index < int(all.size());
             view_.shown(w, on);
+            view_.style(w + "_Fond", z.holds(i) ? mark("Piece", i) : "Vide");
             if (!on) continue;
             const Lot& l = all[size_t(index)];
             const bool sold = !l.deal.verb.empty();
-            view_.style(w + "_Fond", z.holds(i) && lit("Piece", i) ? "Survol" : "Vide");
             view_.text(w + "_Nom", l.name);
             view_.text(w + "_Detail", l.detail);
             view_.shown(button, sold);
             view_.shown(w + "_Prix", !sold);
             if (sold && lit("Piece", i)) warning = l.deal.why;
-            if (sold) draw_button(view_, button, (l.deal.verb == "estate.upgrade" ? "Agrandir, " : "Ajouter, ") + gold(l.deal.price), l.deal.why.empty(), lit("Piece", i));
+            if (sold) draw_button(view_, button, gold(l.deal.price), l.deal.why.empty(), lit("Piece", i));
             else view_.text(w + "_Prix", l.state);
         }
         if (h && warning.empty() && !d.why.empty()) warning = "Vente impossible : " + lower(d.why);
@@ -891,7 +954,7 @@ void Estates::draw_place() {
 }
 
 void Estates::draw_visits(const Holding& h) {
-    for (int i = 0; i < kAccess; ++i) draw_tab(view_, Focus::name("Acces", i), kDoors[i].name, kDoors[i].icon, h.access == kDoors[i].id, lit("Acces", i));
+    for (int i = 0; i < kAccess; ++i) draw_choice("Acces", i, kDoors[i].name, kDoors[i].icon, h.access == kDoors[i].id);
     std::string who = h.guild ? "Les membres de la guilde entrent toujours." : "Personne d’autre que toi.";
     if (h.access == "public") who = "Tout le monde peut entrer.";
     else if (h.access == "friends") who = h.guild ? "Les membres de la guilde, et les amis de cette liste." : h.friends.empty() ? "Tes amis, mais ta liste est encore vide." : "Toi et les amis de cette liste.";
@@ -904,13 +967,13 @@ void Estates::draw_visits(const Holding& h) {
     for (int i = 0; i < kPeople; ++i) {
         const std::string w = Focus::name("Ami", i);
         view_.shown(w, z.holds(i));
+        view_.style(w + "_Fond", z.holds(i) ? mark("Ami", i) : "Vide");
         if (!z.holds(i)) continue;
         const Person& who_is = people_[size_t(z.index(i))];
         const bool on = lit("Ami", i), mine = who_is.tie == Tie::Friend;
-        view_.style(w + "_Fond", on ? "Survol" : "Vide");
         view_.image(w + "_Icone", mine ? "UI/ICO_Coche" : who_is.tie == Tie::Typed ? "UI/ICO_Plume" : "UI/ICO_Cercle");
         view_.text(w + "_Nom", who_is.name);
-        view_.style(w + "_Nom", mine ? "Ami" : "Autre");
+        view_.style(w + "_Nom", on ? "Vif" : mine ? "Ami" : "Autre");
         view_.text(w + "_Geste", mine ? "Retirer" : "Ajouter");
         view_.style(w + "_Geste", on ? "Vif" : "Normal");
     }

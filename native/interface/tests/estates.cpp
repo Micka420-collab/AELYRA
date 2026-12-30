@@ -8,10 +8,23 @@ namespace aelyra::ui::test {
 namespace {
 
 bool has(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
+long letters(const std::string& s) { return std::count_if(s.begin(), s.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; }); }
 long long whole(const Json& j) { return static_cast<long long>(j.num()); }
 const Json* find(const Json& rows, const char* key, const std::string& id) {
     for (auto& r : rows.items) if (r[key].str() == id) return &r;
     return nullptr;
+}
+// Au clavier et à la manette, ce qui est choisi se voit : ligne pleine, bouton vif même grisé, lueur derrière un onglet.
+bool seen(Estates& v) {
+    const std::string id = v.focus().current();
+    const Zone& z = v.focus().zone(id);
+    const int slot = z.at - z.top * z.cols;
+    if (!z.holds(slot)) return false;
+    const std::string w = Focus::name(id, slot);
+    if (!on(v, w)) return false;
+    if (id == "Volet" || id == "Acces") return on(v, w + "_Lueur");
+    const std::string look = style(v, w + "_Fond");
+    return id == "Achat" || id == "Action" ? look == "Vif" || look == "EteintVif" : look == "Choisi";
 }
 Json value(const std::string& text) { Json j; check(JsonReader::parse(text, j), "valeur d'essai lisible"); return j; }
 
@@ -68,22 +81,24 @@ void estates(const Case& c) {
     check(text(v, "Bourse_Or") == number(whole(start["or"])) && text(v, "Limite_Tresor") == number(whole(start["guilde"]["or"])) + "\u00A0or", "deux bourses affichées");
 
     // Au clavier seul : chaque ville, chaque terrain, avec son prix, sa taille et sa raison éventuelle.
-    std::set<std::string> seen;
+    std::set<std::string> sites;
     for (size_t t = 1; t <= book["villes"].items.size(); ++t) {
         v.act(Act::NextTab);
         const Json& town = book["villes"].items[t - 1];
         verify(v, sheet, "ville " + town["nom"].str());
         check(text(v, "Cite_Nom") == town["nom"].str() && (town["libre"].truthy() || text(v, "Cite_Trait") == town["trait"].str()), "le caractère de la ville se lit : " + town["nom"].str());
         check(on(v, "Specialite_00") == !town["specialites"].items.empty(), "spécialités de " + town["nom"].str());
+        if (on(v, "Cite_Marche")) check(has(text(v, "Cite_Marche"), "environ"), "le comptoir arrondit la remise : l'écran ne la promet pas au centième");
         v.act(Act::Home);
         for (int i = 0; i < v.listed(); ++i) {
             check(v.focus().on("Terrain", i) && v.plot() && v.plot()->town == town["id"].str(), "terrain suivant, dans sa ville");
             const Json* p = find(book["terrains"], "id", v.plot()->id);
             const Json* o = find(book["offres"], "id", v.held() ? v.held()->offer : (*p)["offre"].str());
             verify(v, sheet, "fiche de " + v.plot()->id);
-            seen.insert(v.plot()->id);
+            sites.insert(v.plot()->id);
             const std::string row = Focus::name("Terrain", i - v.focus().zone("Terrain").top);
             check(text(v, row + "_Nom") == (*o)["nom"].str() && text(v, "Lieu_Nom") == (*o)["nom"].str(), "nom du lieu " + v.plot()->id);
+            check(letters(text(v, row + "_Genre") + text(v, row + "_Etat")) <= 40 && letters(text(v, "Lieu_Genre")) <= 38, "les genres tiennent sur une ligne à 130 % : " + v.plot()->id);
             if (v.held()) { check(on(v, "Action_00") && !on(v, "Achat_00") && on(v, "Volet_00"), "un lieu à soi s'ouvre et se règle"); }
             else {
                 check(on(v, "Achat_00") && text(v, row + "_Etat") == "libre", "un terrain sans maître est libre");
@@ -101,7 +116,7 @@ void estates(const Case& c) {
             v.act(Act::Down);
         }
     }
-    check(seen.size() == book["terrains"].items.size(), "les 37 terrains s'atteignent au clavier : " + std::to_string(seen.size()));
+    check(sites.size() == book["terrains"].items.size(), "les 37 terrains s'atteignent au clavier : " + std::to_string(sites.size()));
     v.act(Act::NextTab);
     check(size_t(v.listed()) == mine, "retour à « Mes lieux »");
 
@@ -181,6 +196,21 @@ void estates(const Case& c) {
     check(r.size() == 1 && r[0].verb == "estate.sell" && r[0].args[0] == house, "vendre après confirmation");
     for (auto& id : {pen, nook}) { v.show(id); v.act(Act::Alt3); check(!v.dialog().open && v.requests().empty() && on(v, "Avis") && on(v, "Lieu_Alerte"), "vente refusée d'avance : " + text(v, "Avis")); }
 
+    // Vendre le quartier général : les victoires quittent leurs socles, et la fiche dit ce que rend la vente.
+    const std::string left = (*find(start["domaines"], "terrain", hall))["id"].str();
+    auto showing = [&](int n) { if (v.dialog().open) v.act(Act::Back); Json s = start, g = s["guilde"]; g.set("rang", value("\"founder\"")); g.set("exposees", value(std::to_string(n))); s.set("guilde", g); v.feed("etat", s); v.show(left); v.act(Act::Alt3); };
+    showing(2);
+    check(v.dialog().open && has(v.dialog().text, "Les 2 victoires exposées quittent") && has(v.dialog().text, number(whole(rules["membres_sans_qg"])) + "\u00A0membres"), "victoires et limite annoncées : " + v.dialog().text);
+    verify(v, sheet, "vente du quartier général");
+    showing(1);
+    check(has(v.dialog().text, "La victoire exposée quitte"), "une seule victoire : " + v.dialog().text);
+    showing(0);
+    check(v.dialog().open && !has(v.dialog().text, "victoire"), "aucune victoire exposée, aucune phrase");
+    v.act(Act::Back);
+    bool refund = false;
+    for (int i = 0; i < Estates::kLines; ++i) refund = refund || (on(v, Focus::name("LieuLigne", i)) && text(v, Focus::name("LieuLigne", i) + "_Nom") == "Rendu à la vente");
+    check(refund, "la fiche du quartier général dit ce que rend sa vente");
+
     // Entrer : la demeure pour une maison, les montures pour un enclos.
     v.show(house); v.act(Act::Accept); r = v.requests();
     check(r.size() == 1 && r[0].verb == "ouvrir_ecran" && r[0].args == std::vector<std::string>({"Demeure", house}), "entrer chez soi");
@@ -199,7 +229,8 @@ void estates(const Case& c) {
             v.act(Act::Home); while (v.focus().zone("Piece").at < i) v.act(Act::Down);
             verify(v, sheet, "pièce ou taille de " + id);
             v.act(Act::Accept);
-            check(v.dialog().open && has(text(v, w + "_Bouton_Texte"), "or") && has(v.dialog().text, text(v, w + "_Bouton_Texte").substr(text(v, w + "_Bouton_Texte").find(", ") + 2)), "le prix de la question est celui du bouton : " + v.dialog().text);
+            const std::string price = text(v, w + "_Bouton_Texte");
+            check(v.dialog().open && has(price, "\u00A0or") && has(v.dialog().text, " pour " + price), "le prix de la question est celui du bouton : " + v.dialog().text);
             v.act(Act::Accept);
             const auto asked = v.requests();
             check(asked.size() == 1 && asked[0].verb == verb && asked[0].args.size() == args && asked[0].args[0] == id, "demande " + verb);
@@ -207,9 +238,30 @@ void estates(const Case& c) {
         }
         return found;
     };
+    {
+        Json rows = away["domaines"];                            // l'enclos part de sa plus petite taille, quelle que soit celle de la partie d'essai
+        for (auto& h : rows.items) if (h["id"].str() == pen) h.set("offre", value("\"pen_small\""));
+        away.set("domaines", rows);
+    }
     v.feed("etat", away);
     check(buy_lot(house, "estate.room", 2) == 2, "les deux pièces à ajouter de la maison");
     check(buy_lot(pen, "estate.upgrade", 1) == 1, "seule la taille suivante de l'enclos s'achète");
+    // Agrandir : la même demande ne part pas deux fois, et le prix est relu avant de partir.
+    v.act(Act::Accept); v.act(Act::Accept);
+    check(v.requests().empty() && text(v, "Avis") == spaced(kWait), "agrandir deux fois de suite : " + text(v, "Avis"));
+    v.answer("estate.upgrade", false, "");
+    v.act(Act::Accept);
+    check(v.dialog().open && v.dialog().tag == "agrandir", "la question d'agrandissement");
+    {
+        Json grown = away, rows = grown["domaines"];
+        for (auto& h : rows.items) if (h["id"].str() == pen) h.set("offre", value("\"pen_medium\""));
+        grown.set("domaines", rows);
+        check(v.feed("etat", grown), "l'enclos a grandi pendant la question");
+        v.act(Act::Accept);
+        const Json& next = *find(book["offres"], "id", "pen_large");
+        check(v.requests().empty() && has(text(v, "Avis"), "Le prix a changé") && has(text(v, "Avis"), number(whole(next["prix"])) + "\u00A0or"), "agrandir à un autre prix ne part pas : " + text(v, "Avis"));
+        v.feed("etat", away);
+    }
     as("founder", away);
     std::string camp;
     for (auto& h : start["domaines"].items) if (h["terrain"].str() == hall) camp = h["id"].str();
@@ -268,6 +320,76 @@ void estates(const Case& c) {
         verify(v, sheet, "liste pleine");
     }
 
+    // Une seule personne par appui : la liste garde son ordre, un second appui vise encore la même et pose une question.
+    auto friends = [&](const std::vector<std::string>& names) {
+        Json s = start, rows = s["domaines"], list = value("[]");
+        for (auto& n : names) list.items.push_back(value("\"" + n + "\""));
+        for (auto& h : rows.items) if (h["id"].str() == house) h.set("amis", list);
+        s.set("domaines", rows);
+        check(v.feed("etat", s), "amis changés");
+    };
+    auto visit = [&] { friends({"Séléné"}); v.show(house); if (!on(v, "PageVisites")) v.act(Act::Alt1); v.type("Nom", ""); v.requests(); };
+    auto wanted = [&] { const auto q = v.requests(); return q.size() == 1 && q[0].args.size() == 3 ? q[0].args[1].substr(2) + (q[0].args[2] == "true" ? "+" : "-") : std::to_string(q.size()) + " demandes"; };
+    visit();
+    v.act(Act::Down); v.act(Act::Down);
+    const std::string third = text(v, "Ami_02_Nom");
+    v.act(Act::Accept);
+    check(wanted() == third + "+", "la troisième personne est demandée");
+    v.act(Act::Accept);
+    check(v.requests().empty() && text(v, "Avis") == spaced(kWait), "avant la réponse, rien ne repart");
+    friends({"Séléné", third});                                   // l'état arrive avant la réponse
+    check(text(v, "Ami_02_Nom") == third && text(v, "Ami_02_Geste") == "Retirer", "elle garde sa place, amie à présent");
+    v.answer("estate.friend", true, "");
+    v.act(Act::Accept);
+    check(v.dialog().open && has(v.dialog().text, third) && v.requests().empty(), "un second appui la vise encore : " + v.dialog().text);
+    verify(v, sheet, "liste gardée");
+    v.act(Act::Back);
+    visit();
+    const std::string fourth = text(v, "Ami_03_Nom");
+    v.mouse(Mouse::Click, "Ami_03");
+    check(wanted() == fourth + "+", "un clic ajoute");
+    v.answer("estate.friend", true, "");                          // la réponse arrive avant l'état
+    v.mouse(Mouse::Click, "Ami_03");
+    check(v.requests().empty() && v.dialog().open && has(v.dialog().text, fourth), "un second clic aussi vise la même personne");
+    v.act(Act::Back);
+    friends({"Séléné", fourth});
+    check(text(v, "Ami_03_Nom") == fourth, "l'état confirme sans rien déplacer");
+    v.act(Act::Alt1); v.act(Act::Alt1);
+    check(text(v, "Ami_00_Nom") == fourth || text(v, "Ami_01_Nom") == fourth, "le volet rouvert remet les amis en tête");
+
+    // Le champ : vidé après la réponse, filtre compris, mais jamais quand on y a écrit autre chose entre-temps.
+    visit();
+    v.type("Nom", "tar"); v.act(Act::Down); v.act(Act::Accept);
+    check(wanted() == "Taro+", "un début de nom suffit pour ajouter une connaissance");
+    v.type("Nom", "bas");
+    v.answer("estate.friend", true, "");
+    check(text(v, "Nom") == "bas", "le nom commencé depuis reste écrit : " + text(v, "Nom"));
+    v.act(Act::Down); v.act(Act::Accept);
+    check(wanted() == "Basile+", "ajouter Basile par le filtre");
+    v.answer("estate.friend", true, "");
+    check(text(v, "Nom").empty() && text(v, "Ami_01_Nom") == "Basile" && v.focus().on("Ami", 1), "le filtre s'efface et Basile reste sous la main");
+    v.type("Nom", "Zoé"); v.act(Act::Accept);
+    check(wanted() == "Zoé+", "un nom inconnu s'ajoute");
+    v.answer("estate.friend", true, "");
+    check(text(v, "Nom").empty() && text(v, "Ami_00_Nom") == "Zoé" && text(v, "Ami_00_Geste") == "Retirer", "le nouveau nom prend la case où il était écrit : " + text(v, "Ami_00_Nom"));
+    v.type("Nom", "Rose"); v.act(Act::Accept); v.requests();
+    v.answer("estate.friend", false, "Personnage inconnu");
+    check(text(v, "Nom") == "Rose", "après un refus, le nom reste à corriger");
+    v.away(); v.opened();
+    check(text(v, "Nom").empty(), "un écran rouvert n'a plus de nom commencé");
+
+    // La sélection se voit partout : chaque groupe, au clavier seul, sur un lieu à soi puis sur un terrain qu'on ne peut pas acheter.
+    std::set<std::string> lit;
+    auto walk = [&](std::initializer_list<Act> path) { for (Act a : path) { v.act(a); if (!v.dialog().open) { check(seen(v), "sélection visible sur " + v.focus().current()); lit.insert(v.focus().current()); } } };
+    v.feed("etat", start);
+    v.show(house);
+    if (on(v, "PageVisites")) v.act(Act::Alt1);
+    v.show(house);
+    walk({Act::Left, Act::Right, Act::Right, Act::Right, Act::Up, Act::Up, Act::Up, Act::Up, Act::Right, Act::Down, Act::Right, Act::Right, Act::Right, Act::Down, Act::Down, Act::Down});
+    v.show("plot_ostrelle_house_01");
+    walk({Act::Right});
+    check(style(v, "Achat_00_Fond") == "EteintVif" && lit.size() == 8, "les huit groupes ont été vus : " + std::to_string(lit.size()));
+
     // Après un achat accepté, le même terrain reste choisi et l'écran dit ce qui a changé.
     for (int i = 0; i < 32; ++i) v.answer("estate.buy", false, "");   // les achats demandés plus haut ont eu leur réponse
     v.feed("etat", away);
@@ -306,6 +428,7 @@ void estates(const Case& c) {
     std::mt19937 dice(c.seed);
     v.feed("etat", start);
     const std::vector<Json> states = {start, away, poor, after};
+    v.device(Device::Keyboard);
     shake(v, c, dice, 1800, "domaines au hasard", {"", "Taro", "Zoé", "é", "  ", "zz zz zz zz zz zz zz zz zz zz zz zz zz zz zz zz zz"}, [&] {
         check(on(v, "Liste_Vide") == (v.listed() == 0), "une liste vide le dit");
         check(!v.plot() || on(v, v.held() ? "Action_00" : "Achat_00"), "un lieu choisi a toujours un geste");

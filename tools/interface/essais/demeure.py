@@ -26,7 +26,13 @@ def home(p, e, bag=None):
         built = e.rooms.get(r["id"])
         rooms.append({"id": r["id"], "nom": r["name"], "largeur": r["width_m"], "profondeur": r["depth_m"], "maximum": r["furniture_max"], "prix": r["price_gold"], "batie": built is not None,
                       "murs": built["walls"] if built else "", "sols": built["floors"] if built else "", "disposition": [list(row) for row in built["layout"]] if built else []})
-    return {"id": e.id, "nom": offer["name"], "guilde": guild, "decorer": g.estates.may(partie.ME, e, "decorate"), "batir": g.estates.may(partie.ME, e, "build"),
+    treasury = {}
+    if guild:                                                   # bâtir prend dans le trésor, sous la limite du jour de cette personne (Guilds.spend)
+        team, day = g.guilds.guilds[e.owner[2:]], int(w.now // 24)
+        limit, spent = g.guilds.rank(partie.ME)["withdraw_per_day"], team.withdrawn.get(partie.ME)
+        treasury = {"retire": g.guilds.allowed(partie.ME, "withdraw", team.id), "par_jour": limit, "depense": spent and list(spent),
+                    "reste": None if limit is None else max(0, limit - (sum(spent[1:]) if spent and spent[0] == day else 0))}
+    return {"id": e.id, "nom": offer["name"], **treasury, "guilde": guild, "decorer": g.estates.may(partie.ME, e, "decorate"), "batir": g.estates.may(partie.ME, e, "build"),
             "or": w.gold[partie.ME], "caisse": w.gold[e.owner], "sac": stock, "salles": rooms}
 
 
@@ -54,6 +60,15 @@ def trials(p, count=TRIALS):
         if dice.random() < .25 and yaw in (0, 180):            # au contact d'un mur, à un millimètre ou moins
             z = dice.choice((-1, 1)) * (room["depth_m"] / 2 - piece["d"] / 2 + dice.choice((0, .0004, -.0004, .001, 5e-7)))
         return [kind, x, z, yaw]
+    def across(room):
+        kind = dice.choice([i for i in kinds if not rules_.furniture[i]["rug"]])
+        piece, gap = rules_.furniture[kind], dice.choice((.01, .05, .3, .52, .7))
+        n = int(room["width_m"] / (piece["w"] + gap))
+        z = -room["depth_m"] / 2 + estates.r["door"]["clear_m"] + piece["d"] / 2 + dice.choice((.01, .3, 1, 2))
+        row = [[kind, round((i - (n - 1) / 2) * (piece["w"] + gap), 6), round(z, 6), dice.choice((0, 180))] for i in range(n)]
+        if row and dice.random() < .3:
+            row.pop(dice.randrange(len(row)))
+        return row
     while len(out) < count:
         offer, room = dice.choice(plans)
         full = room["furniture_max"] if room["furniture_max"] <= 13 or dice.random() < .08 else 5
@@ -76,6 +91,8 @@ def trials(p, count=TRIALS):
             layout.insert(dice.randint(0, len(layout)), row(room, 1.1))
         elif fault < .38:
             layout.append([dice.choice(kinds), round(dice.uniform(-1, 1), 6), round(-room["depth_m"] / 2 + dice.uniform(.3, 1.4), 6), dice.choice((0, 30, 90))])
+        if dice.random() < .12:                                  # une rangée d'un mur à l'autre, serrée ou avec un passage
+            layout = across(room)
         if dice.random() < .06 and layout:
             dice.choice(layout)[dice.randint(0, 3)] = dice.choice((None, True, 1001, "nulle part", -2000.5))
         try:

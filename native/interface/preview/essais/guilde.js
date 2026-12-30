@@ -1,11 +1,8 @@
 // Essai de la guilde : la page rejoue tools/estate/guild.py, truce.py et voice.py, avec les mêmes raisons de refus.
 // `faire` accepte n'importe quel personnage : le panneau d'essai fait agir les autres par les mêmes règles.
-import { lire, malNomme } from "../formes.js";
+import { depense, lire, plie, refusDeNom } from "../serveur.js";
 class Refus extends Error {}
 const faut = (ok, texte) => { if (!ok) throw new Refus(texte); };
-// Deux noms de guilde se comparent sans leurs lettres jumelles (folded de tools/estate/guild.py).
-const JUMELLES = Object.fromEntries([..."авекмнорстухіїѕјһԁԛԝѵьгαβεζηικμνορτυχγωl1ı0"].map((c, i) => [c, [..."abekmhopctyxiisjhdqwvbrabezhikmnoptyxywiiio"][i]]));
-const plie = nom => nom.normalize("NFKD").toLowerCase().replaceAll("ß", "ss").replaceAll("ς", "σ").replace(/[^\p{L}\p{N}]/gu, "").replace(/./gu, c => JUMELLES[c] ?? c);
 const tri = liste => [...liste].sort((a, b) => { const x = [...a], y = [...b]; for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i].codePointAt(0) - y[i].codePointAt(0); return x.length - y.length; });
 
 export default {
@@ -17,7 +14,14 @@ export default {
   demarrer(jeu, donnees) {
     this.jeu = jeu; this.moi = donnees.heros.id; this.m = structuredClone(donnees.monde); this.r = donnees.regles; this.b = donnees.bareme;
     jeu.feed("regles", this.r); jeu.feed("heros", donnees.heros); jeu.feed("portee", donnees.portee); this.mode = donnees.portee.mode;
+    if (globalThis.document) this.telephone(jeu);
     this.revenir(jeu); jeu.feed("montrer", { onglet: 0 });
+  },
+  telephone(jeu) {                                                                                // téléphone droit : les onglets suivent la page, l'en-tête leur laisse la place
+    for (let i = 0; i < 5; i++) { const o = jeu.widget(`Onglet_0${i}`); o.classList.add("suit"); o.style.setProperty("--n", i); }
+    const droit = n => `clamp(0px, (100vh - 100vw) * 999, ${n}px)`;                               // n points si l'écran est plus haut que large, 0 sinon
+    jeu.widget("Entete_Nom").style.translate = `calc(-1 * ${droit(834)}) calc(-1 * ${droit(38)})`;   // au-dessus des onglets, sur la première page
+    jeu.widget("Entete_Ligne").style.maxHeight = "clamp(0px, (100vw - 100vh) * 999, 26px)";
   },
   revenir(jeu) { for (const [quoi, valeur] of Object.entries(this.vue(jeu))) jeu.feed(quoi, valeur); },
   temps(jeu) { for (const quoi of ["equipe", "voix"]) jeu.feed(quoi, this.vue(jeu)[quoi]); },   // une trêve qui s'ouvre, une voix qui s'éloigne
@@ -32,21 +36,17 @@ export default {
   or(jeu, qui) { return qui === this.moi ? jeu.monde.or : this.m.or[qui] || 0; },
   verser(jeu, qui, n) { if (qui === this.moi) jeu.monde.or += n; else this.m.or[qui] = (this.m.or[qui] || 0) + n; },
   risque(qui) { const zone = this.m.entre[qui]; return zone ? this.b.zones[zone].risque : "safe"; },
-  libre(qui) { faut(!((this.m.verrous[qui] || 0) > this.jeu.heure()), "Ton compte est verrouillé"); },
+  libre(qui) { const { verrou } = this.jeu.monde; faut(!(qui === this.moi ? verrou.ferme || verrou.ouverture > this.jeu.heure() : (this.m.verrous[qui] || 0) > this.jeu.heure()), "Ton compte est verrouillé"); },
   garde(g) {
+    if (Object.keys(g.rangs).length < this.b.petite) return 0;                                    // comptée avec l'or de qui la dirige
     const libre = this.b.libre * Object.keys(g.rangs).length, bords = [...this.b.garde.map(p => p.above_gold + libre), Infinity];
-    return Math.trunc(this.b.garde.reduce((s, p, i) => s + Math.max(0, Math.min(g.or, bords[i + 1]) - bords[i]) * p.bps / 10000, 0));
+    return Math.trunc(this.b.garde.reduce((s, p, i) => s + Math.max(0, Math.min(g.or + g.en_route, bords[i + 1]) - bords[i]) * p.bps / 10000, 0));
   },
   ancien(g, qui) { return (g.signe[qui] ?? Infinity) <= this.jeu.heure(); },                      // un rang signe après trois jours
   nommer(g, qui, rang) {                                                                          // Guilds._rank : prendre ou perdre une signature laisse une trace
     const signe = !!rang && this.r.rangs.find(r => r.id === rang).droits.includes("withdraw"), h = this.jeu.heure();
     if (qui in g.signe && !signe) { if (this.ancien(g, qui)) g.veille = Math.max(g.veille, h + this.b.anciennete); delete g.signe[qui]; } else if (signe && !(qui in g.signe)) g.signe[qui] = h + this.b.anciennete;
     if (rang) g.rangs[qui] = rang; else delete g.rangs[qui];
-  },
-  depense(g, qui, or, dehors) {                                                                   // Guilds.spend : retirer et bâtir entament la même limite du jour
-    const limite = this.rang(g, qui).par_jour, jour = Math.floor(this.jeu.heure() / 86400), [avant, pris, bati] = g.retire[qui] || [jour, 0, 0], [p, b] = avant === jour ? [pris, bati] : [0, 0];
-    faut(limite === null || p + b + or <= limite, "Limite de retrait du jour atteinte");
-    return [jour, p + (dehors ? or : 0), b + (dehors ? 0 : or)];
   },
   signataires(g, qui) {
     const lignes = Object.keys(g.rangs).filter(x => this.rang(g, x).droits.includes("withdraw") && (x === qui || this.ancien(g, x))), libre = x => this.rang(g, x).par_jour === null;
@@ -88,7 +88,7 @@ export default {
       bourse: { or: jeu.monde.or, sac: jeu.monde.sac },
       guilde: g ? {
         id: g.id, nom: g.nom, or: g.or, places: this.places(g), membres: Object.entries(g.rangs).map(([x, rang]) => ({ id: x, rang, niveau: niveau(x), depuis: g.depuis[x], signe: g.signe[x] ?? null })),
-        invites: Object.entries(g.invites).filter(([, fin]) => fin >= h).map(([id, fin]) => ({ id, fin })), retire: { jour: g.retire[moi]?.[0] ?? 0, or: g.retire[moi]?.[1] ?? 0, bati: g.retire[moi]?.[2] ?? 0 }, veille: g.veille, en_route: g.en_route, verrou: (m.verrous[moi] || 0) > h,
+        invites: Object.entries(g.invites).filter(([, fin]) => fin >= h).map(([id, fin]) => ({ id, fin })), retire: { jour: g.retire[moi]?.[0] ?? 0, or: g.retire[moi]?.[1] ?? 0, bati: g.retire[moi]?.[2] ?? 0 }, veille: g.veille, en_route: g.en_route, verrou: jeu.monde.verrou.ferme || jeu.monde.verrou.ouverture > h,
         demandes: Object.entries(g.demandes).filter(([, d]) => d.fin >= h).map(([id, d]) => ({ id, qui: d.qui, or: d.or, fin: d.fin })), coffre: g.coffre, journal: g.journal.slice(0, 50), garde: this.garde(g),
         quartier: g.quartier && { nom: g.quartier.nom, socles: g.quartier.socles }, victoires: g.victoires, exposes: g.exposes, domaines: g.domaines, animaux: g.animaux, coffres: g.coffres,
       } : {},
@@ -150,14 +150,14 @@ export default {
 
   "guild.create"(jeu, qui, nom) {
     nom = nom.normalize("NFC");
-    const { min, max, prix } = this.r.fonder, tort = malNomme(nom, min, max);
-    faut(!tort, tort);
+    const { min, max, prix } = this.r.fonder, refus = refusDeNom(nom, min, max);
+    faut(!refus, refus);
     faut(!this.m.de[qui], "Tu as déjà une guilde");
     faut(!Object.values(this.m.guildes).some(g => plie(g.nom) === plie(nom)), "Ce nom est déjà pris");
     faut(this.or(jeu, qui) >= prix, "Or insuffisant");
     this.verser(jeu, qui, -prix);
     const id = `guild${++this.m.serie}`;
-    this.m.guildes[id] = { id, nom, rangs: { [qui]: "founder" }, depuis: { [qui]: jeu.heure() }, invites: {}, retire: {}, pris: {}, signe: { [qui]: 0 }, veille: 0, en_route: false, demandes: {}, quartier: null, exposes: [], or: 0, coffre: {}, journal: [], victoires: [], domaines: 0, animaux: 0, coffres: 0 };
+    this.m.guildes[id] = { id, nom, rangs: { [qui]: "founder" }, depuis: { [qui]: jeu.heure() }, invites: {}, retire: {}, pris: {}, signe: { [qui]: 0 }, veille: 0, en_route: 0, demandes: {}, quartier: null, exposes: [], or: 0, coffre: {}, journal: [], victoires: [], domaines: 0, animaux: 0, coffres: 0 };
     this.m.de[qui] = id;
   },
   "guild.invite"(jeu, qui, cible) {
@@ -211,7 +211,7 @@ export default {
     this.deplacer(jeu, g, qui, id, -n, "guild_take"); if (compte) g.pris[qui] = [jour, piles];
   },
   "guild.withdraw"(jeu, qui, or) {
-    const g = this.exige(qui, "withdraw"); this.libre(qui); const compte = this.depense(g, qui, this.entier(or), true);
+    const g = this.exige(qui, "withdraw"); this.libre(qui); const compte = depense(this.rang(g, qui).par_jour, g.retire[qui], Math.floor(jeu.heure() / 86400), this.entier(or), true); faut(compte, "Limite de retrait du jour atteinte");
     if (compte[1] > this.r.au_dela) {
       faut(!this.signataires(g, qui).length, "Demande l’accord d’une deuxième personne");
       faut(jeu.heure() >= g.veille, "Une personne qui signait vient de partir : au-delà de cette somme, attends trois jours");

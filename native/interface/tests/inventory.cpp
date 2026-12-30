@@ -12,6 +12,25 @@ void inventory(const Case& c) {
     check(on(v, "Sac_Vide"), "sac vide annoncé");
     check(v.feed("heros", c.data["heros"]) && v.feed("etat", c.data["etat"]), "état lisible");
     check(!v.feed("etat", Json()) && !v.feed("heros", Json()), "état illisible refusé");
+    const std::string speed = text(v, "StatLigne_03_Valeur");
+    auto spoiled = [&](const char* where, const char* key, double n) {   // un seul nombre abîmé suffit à tout refuser
+        Json state = c.data["etat"], bad;
+        bad.kind = Json::Number; bad.number = n;
+        Json* in = *where ? state.find(where) : &state;
+        if (*where && in->kind != Json::Object) { in->kind = Json::Object; in->fields.clear(); }
+        in->set(key, bad);
+        return !v.feed("etat", state);
+    };
+    for (double n : {-1.0, 9.3e17, 1e300, std::nan("")}) {
+        for (const char* key : {"hp", "power", "armor", "speed"}) check(spoiled("chiffres", key, n), std::string("chiffre impossible refusé : ") + key);
+        check(spoiled("", "or", n) && spoiled("usure", "prix", n) && spoiled("repas", "fin", n), "or, prix ou heure impossible refusé");
+    }
+    Json titan = c.data["heros"], huge = c.data["etat"];
+    titan.find("niveau")->number = 1e10;
+    check(!v.feed("heros", titan), "niveau impossible refusé");
+    huge.find("apports")->fields[0].second.find("hp")->number = -1e300;
+    check(!v.feed("etat", huge), "apport impossible refusé");
+    v.refresh(); check(text(v, "StatLigne_03_Valeur") == speed && speed != "0,0\u00A0m/s", "un refus ne change rien");
     v.clock(static_cast<long long>(c.data["heure"].num()));
     verify(v, sheet, "inventaire ouvert");
     const size_t all = c.data["etat"]["sac"].fields.size();
@@ -85,6 +104,50 @@ void inventory(const Case& c) {
     v.mouse(Mouse::Click, "Tenue_00"); v.mouse(Mouse::Click, "Tenue_00");
     check(v.requests().empty() && text(v, "Avis") == "Une arme de classe est nécessaire", "l'arme ne se retire pas");
 
+    // L'objet déposé est celui que la main tient, même si la liste a bougé dessous.
+    std::map<std::string, long long> held, fuller;
+    for (auto& [id, n] : c.data["etat"]["sac"].fields) held[id] = static_cast<long long>(n.num());
+    fuller = held;
+    for (auto& [id, item] : c.catalog.items) if (item.slot == "weapon") fuller.insert({id, 1});
+    auto carried = [&] { const auto r = v.requests(); return r.size() == 1 && r[0].verb == "equip" ? r[0].args[0] : std::string(); };
+    v.show(chest);
+    const std::string from = Focus::name("Case", v.focus().zone("Case").at - v.focus().zone("Case").top * Inventory::kCols);
+    check(!v.grab(from).empty() && v.mouse(Mouse::WheelDown, "Case"), "le sac défile pendant le geste");
+    check(v.drop(from, "Tenue_01") && carried() == chest, "molette pendant le geste : c'est le torse qui s'équipe");
+    v.show(bag[0]); v.show(chest);
+    v.grab(cell); v.bag(fuller); v.refresh();
+    check(v.drop(cell, "Tenue_01") && carried() == chest, "butin reçu pendant le geste : c'est le torse qui s'équipe");
+    v.bag(held); v.show(bag[0]); v.show(chest); v.grab(cell);
+    fuller = held; fuller.erase(chest); v.bag(fuller); v.refresh();
+    check(v.drop(cell, "Tenue_01") && v.requests().empty() && text(v, "Avis") == "Cet objet n’est plus dans ton sac", "objet parti pendant le geste : rien n'est demandé");
+    v.bag(held); v.show("woven_boots"); v.grab("Tenue_03");
+    v.worn({{"weapon", c.data["etat"]["tenue"]["weapon"].str()}}); v.refresh();
+    check(v.drop("Tenue_03", "Case_00") && v.requests().empty() && on(v, "Avis"), "pièce retirée pendant le geste : rien n'est demandé");
+
+    // Un second exemplaire de la pièce portée : le serveur refuserait, l'écran le dit d'avance.
+    v.feed("etat", c.data["etat"]);
+    const std::string mine_chest = c.data["etat"]["tenue"]["chest"].str();
+    held[mine_chest] = 1; v.bag(held); v.type("Recherche", c.catalog.item(mine_chest).name);
+    check(v.chosen() == mine_chest && on(v, "Case_00_Marque") && !on(v, "Case_01_Contenu"), "le second exemplaire est dans le sac, et marqué");
+    check(text(v, "Fiche_Alerte") == "Cette pièce est déjà portée" && !on(v, "Fiche_Texte"), "la fiche dit pourquoi, sans « Remplace »");
+    v.act(Act::Accept);
+    check(v.requests().empty() && text(v, "Avis") == "Cette pièce est déjà portée", "aucune demande pour une pièce déjà portée");
+    v.type("Recherche", ""); v.feed("etat", c.data["etat"]);
+
+    // La case choisie se voit encore quand la sélection passe au bouton ; au doigt, il n'y a pas de sélection à suivre.
+    v.show(chest);
+    const std::string frame = Focus::name("Case", v.focus().zone("Case").at - v.focus().zone("Case").top * Inventory::kCols) + "_Fond";
+    check(style(v, frame) == "Choisie", "case choisie");
+    while (v.focus().on("Case")) v.act(Act::Right);
+    check(v.focus().on("Action") && v.chosen() != "" && style(v, Focus::name("Case", v.focus().zone("Case").at - v.focus().zone("Case").top * Inventory::kCols) + "_Fond") == "ChoisieLoin", "le choix est au bouton");
+    v.device(Device::Touch);
+    check(style(v, Focus::name("Case", v.focus().zone("Case").at - v.focus().zone("Case").top * Inventory::kCols) + "_Fond") == "Choisie", "au doigt, la case reste pleinement choisie");
+    v.device(Device::Keyboard);
+    v.show(c.data["etat"]["tenue"]["weapon"].str());
+    check(style(v, "Tenue_00_Fond") == "Choisie", "pièce portée choisie");
+    v.mouse(Mouse::Click, "Reparer_00"); v.act(Act::Back);
+    check(v.focus().on("Reparer") && style(v, "Tenue_00_Fond") == "ChoisieLoin", "le choix est au bouton de réparation");
+
     // Repas : le second demande confirmation, et le temps passe.
     v.show("rib_bread"); v.act(Act::Accept);
     check(v.requests().size() == 1, "manger sans repas actif ne demande rien");
@@ -107,6 +170,10 @@ void inventory(const Case& c) {
     v.act(Act::Back); check(v.requests().empty(), "annuler ne demande rien");
     v.gold(10); v.act(Act::Alt3); check(v.dialog().text.find("en partie") != std::string::npos, "réparation partielle annoncée"); v.act(Act::Accept);
     check(v.requests().size() == 1, "réparation demandée");
+    v.act(Act::Alt3); v.act(Act::Accept);
+    check(v.requests().empty() && text(v, "Avis") == kWait, "la même réparation ne se paie pas deux fois");
+    v.answer("gear.repair", true, ""); v.act(Act::Alt3); v.act(Act::Accept);
+    check(v.requests().size() == 1, "après la réponse, on peut réparer encore");
     v.gold(0); v.act(Act::Alt3); check(!v.dialog().open && !text(v, "Avis").empty(), "bourse vide : refus expliqué");
 
     // Un serveur qui ne connaît ni repas ni réparation : rien d'inventé à l'écran, et aucune demande perdue.

@@ -22,7 +22,8 @@ struct QuestRow {
     std::vector<QuestReward> rewards;
     long long gold = 0;
     int level = 1, group = 1, order = 0;     // order : rang dans l'histoire, puis ordre d'achèvement
-    bool risk = false;                       // l'étape courante mène là où le sac est en jeu
+    bool risk = false;                       // l'étape courante se passe ou mène là où le sac et l'équipement porté sont en jeu
+    bool unsure = false;                     // finie : une récompense dépendait de la voie d'alors, l'état ne dit plus laquelle
     bool located = false;
     double x = 0, y = 0;                     // but de l'étape courante, en mètres
 };
@@ -62,6 +63,7 @@ private:
     double hero_x_ = 0, hero_y_ = 0, hero_yaw_ = 0;
     std::vector<std::pair<double, double>> trail_;
 
+    void rest() override { Screen::rest(); hover_.clear(); }
     const QuestRow* find(const std::string& id) const;
     const QuestRow* chosen_row() const { return find(chosen_); }
     void search(const std::string& text);
