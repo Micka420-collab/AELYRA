@@ -1,0 +1,232 @@
+// Vérifie que le portage C++ rejoue les traces de la référence Python.
+//   trace_test <design/data> <tests/combat/traces.json>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+
+#include "combat.h"
+
+using namespace aelyra;
+
+static std::string slurp(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+static int failures = 0;
+static void expect(bool ok, const std::string& what) {
+    if (!ok && ++failures <= 20) std::printf("ECHEC %s\n", what.c_str());
+}
+
+static Build read_build(const Json& j) {
+    Build b;
+    b.class_id = j["class_id"].str();
+    b.voie = j["voie"].str();
+    b.level = int(j["level"].num());
+    for (auto& g : j["gear"].fields) b.gear[g.first] = g.second.str();
+    for (auto& r : j["ranks"].fields) b.ranks[r.first] = int(r.second.num());
+    for (auto& m : j["mutations"].fields) b.mutations[m.first] = m.second.str();
+    return b;
+}
+
+static void replay(const Reference& ref, const Json& trace, double tolerance) {
+    const std::string id = trace["id"].str();
+    std::string error;
+    Combat fight(ref, uint32_t(trace["seed"].num()), trace["arena"].num());
+    if (trace["versus"].str() == "all") fight.versus = [](int, int) { return true; };
+    int i = 0;
+    for (auto& b : trace["builds"].items) {
+        Stats s;
+        if (!ref.character(read_build(b), s, error)) return expect(false, id + " " + error);
+        fight.add_player(s, -6, 2 * i++);
+    }
+    i = 0;
+    for (auto& row : trace["spawn"].items) {
+        for (int k = 0; k < int(row.items[1].num()); ++k) {
+            Stats s;
+            if (!ref.creature(row.items[0].str(), "base", 0, 1, 1, s, error)) return expect(false, id + " " + error);
+            fight.add_creature(s, 3, 2 * i++);
+        }
+    }
+    const auto& log = trace["intents"].items;
+    const auto& states = trace["states"].items;
+    size_t at = 0;
+    double worst = 0;
+    int before = failures;
+    for (int n = 0; n < int(trace["seconds"].num()) * ref.rules.tick_hz && failures == before; ++n) {
+        for (; at < log.size() && int(log[at].items[0].num()) == fight.tick; ++at) {
+            const std::string& op = log[at].items[1].str();
+            const auto& a = log[at].items[2].items;
+            int uid = int(a[0].num());
+            if (op == "move") fight.move(uid, a[1].num(), a[2].num());
+            else if (op == "dodge") fight.dodge(uid, a[1].num(), a[2].num());
+            else if (op == "potion") fight.potion(uid);
+            else {
+                std::pair<double, double> p;
+                bool has = a.size() > 3 && a[3].kind == Json::Array;
+                if (has) p = {a[3].items[0].num(), a[3].items[1].num()};
+                fight.cast(uid, a[1].str(), a.size() > 2 ? int(a[2].num()) : 0, has ? &p : nullptr);
+            }
+        }
+        fight.step();
+        fight.events.clear();
+        if (fight.tick % 20) continue;
+        const auto& want = states[size_t(fight.tick / 20 - 1)].items;
+        std::string when = id + " à " + std::to_string(fight.tick / 20) + " s";
+        expect(want.size() == fight.units.size() + 1, when + " : nombre d'unités");
+        if (want.size() != fight.units.size() + 1) break;
+        for (size_t k = 0; k < fight.units.size(); ++k) {
+            const Unit& u = *fight.units[k];
+            const auto& w = want[k].items;
+            double gap = std::max(std::max(std::fabs(u.x - w[2].num()), std::fabs(u.y - w[3].num())), std::fabs(u.hp - w[4].num()));
+            worst = std::max(worst, gap);
+            expect(u.alive == w[1].truthy() && gap <= tolerance && u.gauge == int(w[5].num()), when + " : unité " + std::to_string(u.uid));
+        }
+        expect(fight.rng.state == uint32_t(want.back().num()), when + " : suite aléatoire");
+    }
+    if (failures == before) std::printf("OK %s, %zu intentions, écart maximal %.5f\n", id.c_str(), log.size(), worst);
+}
+
+static void refusals(const Reference& ref) {
+    Stats s;
+    std::string error;
+    auto refuse = [&](const char* what, Build b) { expect(!ref.character(b, s, error), std::string("construction acceptée : ") + what); };
+    refuse("classe", {"paladin", "", 1, {}, {}, {}});
+    refuse("voie", {"blade", "Administrateur", 1, {}, {}, {}});
+    refuse("niveau", {"blade", "", 61, {}, {}, {}});
+    refuse("arme d'une autre classe", {"blade", "", 9, {{"weapon", "strata_axe"}}, {}, {}});
+    refuse("arme trop haute", {"blade", "", 5, {{"weapon", "thirteenth_stitch"}}, {}, {}});
+    refuse("points", {"blade", "", 2, {}, {}, {{"ab_sword_1", 5}}});
+    refuse("mutation", {"blade", "", 9, {}, {{"ab_sword_1", "ab_sword_2_a"}}, {{"ab_sword_1", 3}}});
+    refuse("technique future", {"blade", "", 5, {}, {}, {{"ab_sword_8", 2}}});
+
+    expect(ref.character({"blade", "kwang", 5, {}, {}, {}}, s, error), error);
+    Combat f(ref, 1);
+    int p = f.add_player(s, 0, 0).uid;
+    Stats m;
+    expect(ref.creature("keel_crab", "pearl", 0, 1, 1, m, error), error);
+    int c = f.add_creature(m, 2, 0).uid;
+    double nan = std::nan(""), inf = HUGE_VAL;
+    expect(!f.move(p, nan, 0).ok && !f.move(p, 0, inf).ok && !f.dodge(p, 1e300, 0).ok, "nombre invalide accepté");
+    f.step();
+    std::pair<double, double> bad(nan, 0);
+    expect(!f.cast(p, "ab_sword_1", 0, &bad).ok, "visée invalide acceptée");
+    expect(!f.cast(c, "ca_crab_pinch", p).ok && !f.move(99, 1, 0).ok && !f.move(-1, 1, 0).ok, "unité étrangère pilotée");
+    expect(!f.cast(p, "ab_axe_1", c).ok && !f.cast(p, "ab_sword_5", 99).ok, "technique ou cible invalide acceptée");
+    f.step();
+    int accepted = 0;
+    for (int i = 0; i < 50; ++i) accepted += f.move(p, 1, 0).ok;
+    expect(accepted == 8, "avalanche d'intentions");
+
+    Json j;
+    for (const char* text : {"{", "[1,", "{\"a\":}", "\"abc", "[1]x", "{\"a\" 1}", "nul", ""}) expect(!JsonReader::parse(text, j = Json()), std::string("JSON accepté : ") + text);
+    expect(!JsonReader::parse(std::string(5000, '['), j = Json()), "profondeur JSON");
+    if (!failures) std::printf("OK refus\n");
+}
+
+// Places rendues et murs : sans effet sur les traces, qui n'utilisent ni l'un ni l'autre.
+static void hooks(const Reference& ref) {
+    int before = failures;
+    Stats hero, crab;
+    std::string error;
+    expect(ref.character({"axe", "", 10, {}, {}, {}}, hero, error), error);
+    expect(ref.creature("keel_crab", "base", 0, 1, 1, crab, error), error);
+    Combat f(ref, 5);
+    int p = f.add_player(hero, 0, 0).uid;
+    expect(!f.release(p) && !f.release(0) && !f.release(9), "place vivante ou inconnue rendue");
+    size_t most = 0;
+    std::set<int> seen;
+    for (int n = 0; n < 40; ++n) {
+        int c = f.add_creature(crab, 1.5, 0).uid;
+        seen.insert(c);
+        for (int i = 0; i < 4000 && f.find(c)->alive; ++i) {
+            f.find(p)->hp = f.find(p)->hp_max;
+            f.cast(p, "ab_axe_1", c);
+            f.step();
+            f.events.clear();
+        }
+        expect(!f.find(c)->alive, "crabe toujours debout");
+        for (int i = 0; i < 600 && !f.release(c); ++i) f.step();
+        expect(!f.release(c), "place rendue deux fois");
+        expect(f.find(p)->threat.empty() && f.find(c)->uid == c, "trace d'une unité rendue");
+        most = std::max(most, f.units.size());
+    }
+    expect(most == 2 && seen.size() == 1, "les places ne sont pas réutilisées");
+    Unit& fresh = f.add_creature(crab, 1.5, 0);
+    expect(fresh.alive && fresh.hp == fresh.hp_max && fresh.threat.empty() && fresh.statuses.empty(), "unité recyclée pas neuve");
+
+    // Le même coup en cône, avec puis sans mur.
+    for (bool wall : {true, false}) {
+        Combat g(ref, 6);
+        int a = g.add_player(hero, 0, 0).uid, c = g.add_creature(crab, 1.5, 0).uid, asked = 0;
+        g.reaches = [&](double x, double y, const Unit& s, const Unit& t) { asked += s.uid == a && t.uid == c && x == s.x && y == s.y; return !wall || s.uid != a; };
+        for (int i = 0; i < 40; ++i) { g.cast(a, "ab_axe_1", c); g.step(); }
+        expect(asked > 0 && (g.find(c)->hp == g.find(c)->hp_max) == wall, wall ? "un cône traverse le mur" : "un cône s'arrête sans mur");
+    }
+    // Position tenue par l'hôte : reculer en gardant ne retourne pas, l'élan finit à l'heure, personne ne pousse.
+    {
+        Combat g(ref, 7);
+        Unit& a = g.add_player(hero, 0, 0);
+        Unit& near = g.add_creature(crab, 5, 5);
+        Unit& twin = g.add_creature(crab, 5, 5);
+        a.driven = near.driven = twin.driven = true;
+        g.step();
+        expect(g.move(a.uid, -1, 0).ok, "marche refusée");
+        for (int i = 0; i < 5; ++i) g.step();
+        expect(a.x == 0 && a.y == 0 && a.fx == 1 && a.fy == 0, "une unité tenue par l'hôte bouge ou tourne");
+        expect(near.x == 5 && twin.x == 5 && near.y == 5 && twin.y == 5, "une unité tenue par l'hôte est poussée");
+        expect(g.dodge(a.uid, 0, 1).ok && a.dashing && a.dash_y > 0, "esquive refusée");
+        double end = a.dash_until;
+        while (a.dashing && g.now() < end + 1) g.step();
+        expect(!a.dashing && std::fabs(g.now() - end) <= .051 && a.y == 0, "l'élan ne finit pas à l'heure");
+    }
+    // Sortir sans mourir : aucun événement de mort, aucune menace laissée, invocations parties, place réutilisable.
+    {
+        Stats bell;
+        expect(ref.character({"necromancer", "", 10, {}, {}, {}}, bell, error), error);
+        Combat g(ref, 8);
+        int a = g.add_player(bell, 0, 0).uid, c = g.add_creature(crab, 6, 0).uid;
+        size_t deaths = 0;
+        for (int i = 0; i < 200; ++i) {
+            g.find(a)->hp = g.find(a)->hp_max;
+            g.find(c)->hp = g.find(c)->hp_max;
+            g.cast(a, i % 2 ? "ab_bell_3" : "ab_bell_1", c);
+            g.step();
+        }
+        int echoes = 0;
+        for (auto& u : g.units) echoes += u->alive && u->owner == a;
+        expect(echoes > 0 && !g.find(c)->threat.empty(), "aucun écho invoqué");
+        int seen_by = g.find(c)->focus;
+        expect(seen_by && g.find(seen_by) && g.find(seen_by)->team != g.find(c)->team, "le monstre ne dit pas qui il vise");
+        for (auto& u : g.units) if (u->alive && u->owner == a) expect(u->focus == c || u->focus == a, "l'écho ne dit pas qui il vise");
+        g.events.clear();
+        g.withdraw(a);
+        g.withdraw(a);
+        for (auto& e : g.events) deaths += e.kind == "death";
+        bool left = false;
+        for (auto& u : g.units) left |= u->alive && u->uid != c;
+        expect(g.find(c)->focus == 0, "le monstre vise encore une unité sortie");
+        expect(!left && !deaths && g.find(c)->threat.empty() && g.find(c)->alive, "une sortie laisse des traces");
+        bool back = false;
+        for (int i = 0; i < 1200 && !(back = g.release(a)); ++i) g.step();
+        expect(back && g.add_player(bell, 0, 0).uid == a, "la place d'une unité sortie ne revient pas");
+    }
+    if (failures == before) std::printf("OK places rendues, murs, positions de l'hôte et sorties\n");
+}
+
+int main(int argc, char** argv) {
+    if (argc != 3) { std::printf("usage : trace_test <design/data> <traces.json>\n"); return 2; }
+    std::map<std::string, std::string> tables;
+    for (const char* n : {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "combat"}) tables[n] = slurp(std::string(argv[1]) + "/" + n + ".json");
+    Reference ref;
+    std::string error;
+    if (!ref.load(tables, error)) { std::printf("ECHEC %s\n", error.c_str()); return 1; }
+    Json traces;
+    if (!JsonReader::parse(slurp(argv[2]), traces) || traces["traces"].items.empty()) { std::printf("ECHEC lecture des traces\n"); return 1; }
+    for (auto& t : traces["traces"].items) replay(ref, t, traces["tolerance"].num());
+    refusals(ref);
+    hooks(ref);
+    if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
+    return 0;
+}

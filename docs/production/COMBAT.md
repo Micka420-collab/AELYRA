@@ -1,0 +1,175 @@
+# Classes et combat, lot 1
+
+Ce lot contient les règles, les données et deux moteurs qui donnent le même résultat : une référence en Python et un portage C++17. **Rien n'est branché ni testé dans Unreal.** Les valeurs sont des départs d'équilibrage, mesurés avec des joueurs artificiels.
+
+## Les cinq classes
+
+Une classe est une école d'arme. Elle se change hors combat et reste indépendante de la voie (Kwang, Yin, Voyageur) et de la faction.
+
+| Classe | Arme | Rôle | Jauge |
+|---|---|---|---|
+| Bretteur des Plis | Épée | Protection, dégâts | Cadence |
+| Brise-Strate | Hache | Dégâts, protection | Faille |
+| Tisse-Écho | Bâton | Soin, soutien | Résonance |
+| Nécromancien des Noms | Cloche | Dégâts, invocations | Noms |
+| Archer des Courants | Arc | Dégâts à distance | Souffle |
+
+Chaque classe a huit techniques, apprises du niveau 1 au niveau 10. Les techniques X et L de la voie s'y ajoutent, avec les délais, portées et recharges du prototype du quai.
+
+## Le combat
+
+- **Cible et mouvement.** On vise une cible, on se déplace librement. Incanter ralentit sans immobiliser.
+- **Attaques annoncées.** Chaque attaque ennemie dessine sa zone avant de frapper. On esquive (0,35 s d'invulnérabilité), on sort de la zone, ou on interrompt quand c'est possible.
+- **Garde parfaite.** Parer au dernier instant annule le coup, ébranle l'attaquant et ouvre la Riposte des Plis.
+- **Posture.** Les coups lourds et les interruptions remplissent une barre. Pleine, l'ennemi est ouvert quelques secondes.
+- **Accords.** Certaines techniques réagissent à l'état posé par un autre joueur. Jouer à plusieurs apporte plus que l'addition des dégâts.
+- **Boss.** Phases, renforts et emballement. Un boss résiste aux contrôles, qui abîment sa posture à la place.
+- **Entre joueurs.** Interdit par défaut. Le serveur décide à chaque coup, selon la zone et l'accord des coéquipiers : voir [les règles](ELEVAGE_ET_DOMAINES.md#dégâts-entre-coéquipiers).
+
+## Améliorer ses techniques
+
+Deux points par niveau, cinq rangs par technique, 6 % de puissance par rang. Au rang 3, on choisit une mutation parmi deux, qui change la façon de jouer la technique. Il y a 80 mutations. Les pièces légendaires modifient aussi une technique.
+
+## Donjon : entrer seul, finir seul si l'on est très fort
+
+Onze donjons s'ouvrent d'un à quatre joueurs et ne sont jamais adoucis pour un joueur seul. Le douzième est un raid de quatre à huit, refusé en dessous de quatre.
+
+Taux de réussite au premier essai, 20 parties par case. « Seul, niveau conseillé » : équipement ordinaire du niveau. « Seul, très fort » : environ deux niveaux de plus, équipement légendaire, 95 % d'adresse.
+
+| Donjon | Niveau | Boss | Seul, niveau conseillé | Seul, très fort | À deux | Trio débutant |
+|---|---:|---|---:|---:|---:|---:|
+| Les Maillons d'Oréa | 4 | Le Casque rouge | 5 % | 100 % | 65 % | 60 % |
+| Galerie des Murmures | 8 | Le Veilleur d'Oubli | 0 % | 90 % | 85 % | 5 % |
+| Sous les Vannes-Basses | 10 | quatre boss, selon la ville | 0 % | 20 à 55 % | 95 à 100 % | 70 à 100 % |
+| La Maison de l'hôte | 11 | L'hôte sans visage | 0 % | 75 % | 100 % | 95 % |
+| Le Greffe des Serments | 13 | Le Greffier | 0 % | 10 % | 85 % | 85 % |
+| L'Ancre rouillée | 15 | Le Nœud de rouille | 10 % | 20 % | 100 % | 100 % |
+| Le Haut-Fourneau muet | 16 | Contremaître Grièche | 0 % | 10 % | 100 % | 80 % |
+| Le Couloir des veilles | 18 | La Dernière Veilleuse | 0 % | 10 % | 100 % | 95 % |
+| Le Pont qui crie | 18 | Le Gardien du pont | 0 % | 20 % | 85 % | 60 % |
+| Le Phare mort | 18 | L'Écho de la balise | 0 % | 20 % | 95 % | 10 % |
+| Le Couloir d'en face | 20 | Le Premier Coup | 35 % | 60 % | 100 % | 40 % |
+
+### Groupes : avant et après
+
+Les anciens joueurs artificiels se coordonnaient sans jamais se tromper. Ils hésitent maintenant, tardent à réagir, et leur adresse varie d'une partie à l'autre. Moyenne des donjons, premier essai :
+
+| Groupe | Avant | Après |
+|---|---:|---:|
+| Seul, niveau conseillé | 8 % | 4 % |
+| Seul, très fort | 59 % | 39 % |
+| Duo | 100 % | 94 % |
+| Trio débutant (50 % d'adresse) | 100 % | 70 % |
+| Trio (75 %) | 100 % | 96 % |
+| Trio expert (95 %) | 100 % | 100 % |
+| Trio sans soigneur | 96 % | 32 % |
+| Quatuor | 100 % | 94 % |
+| Quatuor débutant | non mesuré | 59 % |
+| Raid à quatre, six, huit | 70, 100, 100 % | 0, 45, 30 % |
+| Raid, six débutants, six experts | 65, 100 % | 0, 90 % |
+
+La table `group_scaling` renforce les ennemis avec la taille du groupe, sans rien changer pour une personne seule. Un groupe qui échoue reprend au dernier point de passage : avec trois essais, un trio débutant dépassait déjà 80 %.
+
+Ces joueurs ne sont pas des personnes. Les chiffres comparent des réglages ; ils ne prédisent pas une réussite réelle.
+
+**Mode récit.** Après deux défaites dans un donjon, une personne seule peut le finir avec un personnage de l'histoire et des ennemis à 30 %. Elle reçoit l'histoire et la récompense de quête, jamais le butin rare.
+
+**Butin limité.** Un donjon paie une fois toutes les 20 heures, le raid une fois par semaine. Rejouer reste possible.
+
+**Deux boss qui ne se battent pas à la force.** L'Écho de la balise rend 35 % des dégâts de toute technique répétée : il faut varier. Le Premier Coup ne perd aucun point de vie quand on le frappe, et gagne en puissance. On l'apaise en interrompant son appel, dix fois. C'est le seul boss où l'attention compte plus que l'équipement, d'où sa réussite plus haute au niveau conseillé.
+
+**La Première Garde** (niveau 20) est un combat d'histoire hors donjon, pensé pour quatre. Sur 20 essais : à quatre 100 % en cinq minutes, à trois 100 % en six minutes et demie ; à deux ou seul, personne ne finit en huit minutes.
+
+**Tomber ou céder.** Un boss qui compte dans l'histoire cède au lieu de mourir (`boss_outcome`).
+
+**Des boss qui changent la façon de jouer.** Le Gardien de la chaîne est protégé par huit maillons ; chaque interruption en fait tomber un. Les coups du Chœur noyé reviennent deux fois, comme un écho : il faut bouger encore. Si toute l'équipe cesse de frapper deux secondes et demie, le chant se tait et le chœur s'ouvre.
+
+**Un donjon, quatre versions.** Sous les Vannes-Basses, les salles et le boss suivent l'issue du choix `storm_of_oaths`, la même pour tout le serveur. Avant le vote, la porte reste fermée. Niveau et chances de butin ne changent pas.
+
+## Duels : avant et après
+
+Taux de victoire moyen contre les quatre autres classes, 60 duels par paire, 75 % d'adresse.
+
+| Classe | Avant, niveau 10 / 20 | Après, niveau 10 / 20 |
+|---|---:|---:|
+| Épée | 92 / 91 % | 50 / 46 % |
+| Hache | 63 / 64 % | 50 / 49 % |
+| Bâton | 43 / 41 % | 48 / 55 % |
+| Cloche | 28 / 29 % | 50 / 51 % |
+| Arc | 24 / 24 % | 53 / 49 % |
+
+Un duel dure environ une minute, et presque tous finissent. Trois changements : les robots savent garder leurs distances, chaque classe a son réglage entre joueurs (`versus.classes`), et les soins faiblissent dans un combat trop long (`versus.recovery`). Un soin au sol ne soigne plus l'adversaire.
+
+**Ce qui reste.** Les moyennes sont égales, pas les paires : la hache bat l'épée neuf fois sur dix, et l'épée bat le bâton neuf fois sur dix. Avec des débutants, l'épée gagne encore 71 à 76 % de ses duels. À revoir avec de vraies personnes.
+
+## Butin
+
+Tirage personnel, côté serveur, une seule réclamation par ennemi vaincu. Sur 20 000 victoires simulées, le Veilleur d'Oubli donne une pièce rare dans 45 % des cas, épique dans 13 % et légendaire dans 1 %. Une garantie limite les longues séries sans pièce épique.
+
+## Vérifier
+
+```sh
+python -m tools.combat.check        # données et références
+python -m tools.combat.traces       # la référence n'a pas changé
+python -m unittest discover -s tests/combat -t .
+python -m tools.combat.simulate --runs 40
+python -m tools.combat.balance duels --runs 60
+python -m tools.combat.balance donjons --runs 20
+
+g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.cpp -o trace_test
+./trace_test design/data tests/combat/traces.json
+```
+
+`tests/combat/traces.json` enregistre dix combats complets, dont un duel entre coéquipiers et six boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
+
+## L'arène dans le navigateur
+
+`python native/arena/build.py arene.html` compile le C++ en WebAssembly et produit une page autonome (demande `pip install ziglang==0.17.1`). Elle sert à essayer les classes, les améliorations, onze donjons et leurs boss, dont les quatre versions des Vannes-Basses, jusqu'au niveau 20. Le raid n'y est pas. Les dessins sont provisoires et les compagnons sont artificiels.
+
+## Où changer chaque réglage
+
+| Pour changer | Fichier | Clé |
+|---|---|---|
+| Force d'une classe entre joueurs | `combat.json` | `versus.classes` : dégâts donnés et reçus |
+| Dégâts et contrôles entre joueurs | `combat.json` | `versus.damage`, `versus.control` |
+| Soins dans un long duel | `combat.json` | `versus.recovery` |
+| Difficulté selon la taille du groupe | `combat.json` | `group_scaling` |
+| Un boss précis | `creature_combat.json` | `hp`, `power`, `enrage`, `trait` |
+| Une technique | `abilities.json` | `power_pct`, `cooldown_s`, `mutations` |
+
+Après un changement : `python -m tools.combat.check`, puis `python -m tools.combat.balance`, puis les traces. `python -m tools.combat.balance ajuster` propose des valeurs pour `versus.classes`. Aucun code n'est à toucher.
+
+## Points d'accroche pour l'hôte (C++)
+
+| Nom | Rôle |
+|---|---|
+| `line_of_sight`, `reaches` | Murs, pour les cibles et pour les zones |
+| `versus`, `friends` | Qui peut blesser, qui peut soigner |
+| `Unit::driven` | L'hôte déplace l'unité ; le moteur garde les règles |
+| `Unit::focus` | Cible retenue, pour l'affichage et la recherche de chemin |
+| `withdraw(uid)` | Sortie sans mort ni butin |
+| `release(uid)` | Rend la place d'une unité morte, sans quoi la mémoire grandit |
+
+Vides par défaut, ils ne changent rien aux traces.
+
+## Passage dans Unreal
+
+`native/combat` est une bibliothèque sans dépendance à Unreal, pas un module. Le prototype C++ local d'Astra (`engine/AelyraPrototype`) a été lu : une seule attaque, ni technique ni classe, donc aucune règle en double. Son schéma d'autorité serveur peut servir de point de départ. Ce qui reste à faire :
+
+1. Un composant serveur qui possède un `Combat` par instance, vérifie que la connexion possède l'unité, puis transmet les intentions.
+2. La collision et la navigation : ici le sol est plat. `line_of_sight` et `reaches` sont les points d'entrée prévus pour les murs.
+3. La réplication des positions, des incantations et des événements vers les clients, qui jouent animations et effets.
+4. Une mesure de performance dans une vraie construction serveur.
+
+Ne sont pas faits : sauvegarde des joueurs (exclue par décision du projet), animations et effets.
+
+## Contradictions à trancher
+
+| Sujet | D'un côté | De l'autre | Choix provisoire |
+|---|---|---|---|
+| Classes | GDD : classes ou builds libres, question ouverte | Micka : classes par arme | Classe liée à l'arme, changeable hors combat |
+| Points de vie | Prototype du quai : 10 | Données : 100 | Échelle × 10, mêmes proportions |
+| Taille du groupe | `zones.json` et `creatures.json` : Galerie solo et duo | Micka : à plusieurs, sauf joueur très fort | Donjon pensé pour trois, ouvert de un à quatre |
+| Hache de départ | `strata_axe` est rare, niveau 5 | Il faut une hache au niveau 1 | Nouvelle `tide_axe` |
+| Affinités | Prototype : vent et eau | GDD : ni vent ni eau | Yin utilise l'orage, le Voyageur le givre |
+| Fouet et dague | Yin porte un fouet, `sap_dagger` existe | Aucune classe ne les utilise | Reportés à un prochain lot |

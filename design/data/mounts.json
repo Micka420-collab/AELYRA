@@ -1,0 +1,1936 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "rules": {
+    "level_max": 50,
+    "xp_square": 4,
+    "xp": {
+      "care": 10,
+      "ride_h": 60,
+      "deed": 25,
+      "feast": 15
+    },
+    "breed_min_level": 5,
+    "evolution": {
+      "levels": [
+        15,
+        35
+      ],
+      "trust": 80,
+      "items": [
+        "molt_shard_{element}",
+        "molt_heart_{element}"
+      ],
+      "revert_item": "first_skin",
+      "ancestral_level_cut": 5,
+      "adult_only": true,
+      "text": "À la Mue, l’animal choisit une voie parmi deux, puis l’achève. La Première peau le ramène à sa forme de naissance sans perdre son niveau."
+    },
+    "strains": {
+      "per_family": 6,
+      "awakenings": [
+        {
+          "strain": 5,
+          "needs": [
+            1,
+            3
+          ],
+          "chance": 0.1
+        },
+        {
+          "strain": 6,
+          "needs": [
+            4,
+            5
+          ],
+          "chance": 0.05
+        }
+      ],
+      "pollen_item": "lineage_pollen",
+      "pollen_mult": 2,
+      "text": "Un animal porte deux souches. Deux fois la même : robe pure. Deux différentes : robe mêlée, nommée d’après les deux. Les souches cinq et six n’existent pas dans la nature."
+    },
+    "gear": {
+      "slots": [
+        "saddle",
+        "bags",
+        "charm"
+      ],
+      "swap": "anywhere_out_of_combat"
+    },
+    "bonus_cap": 0.35
+  },
+  "gear": [
+    {
+      "id": "saddle_woven",
+      "slot": "saddle",
+      "effects": {
+        "pace": 0.02
+      }
+    },
+    {
+      "id": "saddle_keel",
+      "slot": "saddle",
+      "effects": {
+        "pace": 0.04
+      }
+    },
+    {
+      "id": "saddle_wind",
+      "slot": "saddle",
+      "effects": {
+        "pace": 0.06,
+        "breath": 0.03
+      }
+    },
+    {
+      "id": "bags_fiber",
+      "slot": "bags",
+      "effects": {
+        "burden": 0.05
+      }
+    },
+    {
+      "id": "bags_caravan",
+      "slot": "bags",
+      "effects": {
+        "burden": 0.1
+      }
+    },
+    {
+      "id": "bags_archive",
+      "slot": "bags",
+      "effects": {
+        "burden": 0.15
+      }
+    },
+    {
+      "id": "charm_calm",
+      "slot": "charm",
+      "effects": {
+        "calm": 0.05
+      }
+    },
+    {
+      "id": "charm_storm",
+      "slot": "charm",
+      "effects": {
+        "calm": 0.05,
+        "breath": 0.04
+      }
+    },
+    {
+      "id": "charm_lineage",
+      "slot": "charm",
+      "effects": {
+        "breath": 0.06,
+        "calm": 0.06
+      }
+    }
+  ],
+  "records": [
+    {
+      "id": "caravan_beast",
+      "creature_id": "caravan_beast",
+      "name": "Bête de caravane",
+      "role": "mount",
+      "places": 2,
+      "growth_h": 96,
+      "gestation_h": 48,
+      "litters_max": 5,
+      "diet": [
+        "amber_mash",
+        "lichen_bale"
+      ],
+      "product": {
+        "item_id": "caravan_hide_tuft",
+        "every_h": 24,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.55,
+        "min_level": 1
+      },
+      "ride": {
+        "speed_mult": 1.35,
+        "breath_s": 20,
+        "cargo_slots": 12
+      },
+      "perk": "Porte plus de bagages que toute autre monture.",
+      "pattern": "longues franges nouées",
+      "strains": [
+        {
+          "id": "caravan_beast_s1",
+          "name": "Sable",
+          "color": "#c9a56b",
+          "wild_weight": 50
+        },
+        {
+          "id": "caravan_beast_s2",
+          "name": "Brique",
+          "color": "#a8553a",
+          "wild_weight": 34
+        },
+        {
+          "id": "caravan_beast_s3",
+          "name": "Cendre",
+          "color": "#8b8680",
+          "wild_weight": 12
+        },
+        {
+          "id": "caravan_beast_s4",
+          "name": "Safran",
+          "color": "#e0a526",
+          "wild_weight": 4
+        },
+        {
+          "id": "caravan_beast_s5",
+          "name": "Ivoire",
+          "color": "#efe6d2",
+          "wild_weight": 0
+        },
+        {
+          "id": "caravan_beast_s6",
+          "name": "Pourpre",
+          "color": "#6b2d4f",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "caravan_beast_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "stone",
+          "name": "Bête de halage",
+          "look": "Bosse dédoublée, sabots larges",
+          "aptitude": "burden",
+          "bonus": 0.05,
+          "perk": "Porte un étal ouvert à l’arrêt."
+        },
+        {
+          "id": "caravan_beast_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "stone",
+          "name": "Tour-de-Caravane",
+          "look": "Plateforme d’os plate entre les bosses",
+          "aptitude": "burden",
+          "bonus": 0.1,
+          "perk": "Porte un étal ouvert à l’arrêt."
+        },
+        {
+          "id": "caravan_beast_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "sap",
+          "name": "Bête des haltes",
+          "look": "Crinière tressée de feuilles",
+          "aptitude": "breath",
+          "bonus": 0.05,
+          "perk": "Ses haltes reposent aussi le groupe."
+        },
+        {
+          "id": "caravan_beast_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "sap",
+          "name": "Mère-des-Haltes",
+          "look": "Jardin suspendu aux flancs",
+          "aptitude": "breath",
+          "bonus": 0.1,
+          "perk": "Ses haltes reposent aussi le groupe."
+        }
+      ]
+    },
+    {
+      "id": "sylvarque",
+      "creature_id": "sylvarque",
+      "name": "Sylvarque",
+      "role": "mount",
+      "places": 2,
+      "growth_h": 120,
+      "gestation_h": 60,
+      "litters_max": 5,
+      "diet": [
+        "amber_mash",
+        "current_grain"
+      ],
+      "product": {
+        "item_id": "amber_sap",
+        "every_h": 24,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.35,
+        "min_level": 3
+      },
+      "ride": {
+        "speed_mult": 1.55,
+        "breath_s": 16,
+        "cargo_slots": 4
+      },
+      "perk": "Ne ralentit pas en forêt.",
+      "pattern": "écorce fendue et bourgeons",
+      "strains": [
+        {
+          "id": "sylvarque_s1",
+          "name": "Aulne",
+          "color": "#7a5a3c",
+          "wild_weight": 50
+        },
+        {
+          "id": "sylvarque_s2",
+          "name": "Fougère",
+          "color": "#5f7f45",
+          "wild_weight": 34
+        },
+        {
+          "id": "sylvarque_s3",
+          "name": "Bouleau",
+          "color": "#d9d3c0",
+          "wild_weight": 12
+        },
+        {
+          "id": "sylvarque_s4",
+          "name": "Érable",
+          "color": "#b4482c",
+          "wild_weight": 4
+        },
+        {
+          "id": "sylvarque_s5",
+          "name": "Fleur blanche",
+          "color": "#f1dfe4",
+          "wild_weight": 0
+        },
+        {
+          "id": "sylvarque_s6",
+          "name": "Bois noir",
+          "color": "#2e2a2f",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "sylvarque_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "sap",
+          "name": "Sylvarque fleuri",
+          "look": "Bois couverts de fleurs",
+          "aptitude": "calm",
+          "bonus": 0.05,
+          "perk": "Apaise les animaux passifs autour de lui."
+        },
+        {
+          "id": "sylvarque_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "sap",
+          "name": "Sylvarque des Clairières",
+          "look": "Couronne ouverte où nichent des graines",
+          "aptitude": "calm",
+          "bonus": 0.1,
+          "perk": "Apaise les animaux passifs autour de lui."
+        },
+        {
+          "id": "sylvarque_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "fire",
+          "name": "Sylvarque brûlé",
+          "look": "Écorce noircie, braises aux jointures",
+          "aptitude": "pace",
+          "bonus": 0.05,
+          "perk": "Traverse les broussailles en feu."
+        },
+        {
+          "id": "sylvarque_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "fire",
+          "name": "Sylvarque des Repousses",
+          "look": "Jeunes pousses rouges sur le bois brûlé",
+          "aptitude": "pace",
+          "bonus": 0.1,
+          "perk": "Traverse les broussailles en feu."
+        }
+      ]
+    },
+    {
+      "id": "cliff_mounter",
+      "creature_id": "cliff_mounter",
+      "name": "Grimpe-Roche",
+      "role": "mount",
+      "places": 2,
+      "growth_h": 120,
+      "gestation_h": 60,
+      "litters_max": 5,
+      "diet": [
+        "lichen_bale"
+      ],
+      "product": {
+        "item_id": "molt_plate",
+        "every_h": 36,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.35,
+        "min_level": 4
+      },
+      "ride": {
+        "speed_mult": 1.45,
+        "breath_s": 18,
+        "cargo_slots": 6
+      },
+      "perk": "Grimpe les parois marquées.",
+      "pattern": "plaques imbriquées",
+      "strains": [
+        {
+          "id": "cliff_mounter_s1",
+          "name": "Granit",
+          "color": "#8d8a86",
+          "wild_weight": 50
+        },
+        {
+          "id": "cliff_mounter_s2",
+          "name": "Ocre",
+          "color": "#b98242",
+          "wild_weight": 34
+        },
+        {
+          "id": "cliff_mounter_s3",
+          "name": "Lichen",
+          "color": "#8a9a5b",
+          "wild_weight": 12
+        },
+        {
+          "id": "cliff_mounter_s4",
+          "name": "Cuivre",
+          "color": "#a4623a",
+          "wild_weight": 4
+        },
+        {
+          "id": "cliff_mounter_s5",
+          "name": "Quartz",
+          "color": "#e3dfe8",
+          "wild_weight": 0
+        },
+        {
+          "id": "cliff_mounter_s6",
+          "name": "Obsidienne",
+          "color": "#26262e",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "cliff_mounter_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "stone",
+          "name": "Porte-Falaise",
+          "look": "Plaques dorsales en escalier",
+          "aptitude": "burden",
+          "bonus": 0.05,
+          "perk": "Offre un abri contre la tempête."
+        },
+        {
+          "id": "cliff_mounter_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "stone",
+          "name": "Muraille vivante",
+          "look": "Rempart de plaques jusqu’à la queue",
+          "aptitude": "burden",
+          "bonus": 0.1,
+          "perk": "Offre un abri contre la tempête."
+        },
+        {
+          "id": "cliff_mounter_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "frost",
+          "name": "Grimpe-Glace",
+          "look": "Griffes claires et givre aux joints",
+          "aptitude": "breath",
+          "bonus": 0.05,
+          "perk": "Grimpe aussi les parois gelées."
+        },
+        {
+          "id": "cliff_mounter_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "frost",
+          "name": "Seigneur des Corniches",
+          "look": "Crête de glace qui ne fond pas",
+          "aptitude": "breath",
+          "bonus": 0.1,
+          "perk": "Grimpe aussi les parois gelées."
+        }
+      ]
+    },
+    {
+      "id": "amber_skater",
+      "creature_id": "amber_skater",
+      "name": "Patineur d’Ambre",
+      "role": "mount",
+      "places": 1,
+      "growth_h": 96,
+      "gestation_h": 48,
+      "litters_max": 6,
+      "diet": [
+        "lichen_bale",
+        "amber_mash"
+      ],
+      "product": {
+        "item_id": "living_fiber",
+        "every_h": 24,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.45,
+        "min_level": 2
+      },
+      "ride": {
+        "speed_mult": 1.6,
+        "breath_s": 10,
+        "cargo_slots": 1
+      },
+      "perk": "Glisse sur l’ambre et l’eau calme.",
+      "pattern": "reflets de résine",
+      "strains": [
+        {
+          "id": "amber_skater_s1",
+          "name": "Miel",
+          "color": "#e2a63b",
+          "wild_weight": 50
+        },
+        {
+          "id": "amber_skater_s2",
+          "name": "Thé",
+          "color": "#9a6334",
+          "wild_weight": 34
+        },
+        {
+          "id": "amber_skater_s3",
+          "name": "Olive",
+          "color": "#7c7d3c",
+          "wild_weight": 12
+        },
+        {
+          "id": "amber_skater_s4",
+          "name": "Grenat",
+          "color": "#8f2736",
+          "wild_weight": 4
+        },
+        {
+          "id": "amber_skater_s5",
+          "name": "Opale",
+          "color": "#d5ece6",
+          "wild_weight": 0
+        },
+        {
+          "id": "amber_skater_s6",
+          "name": "Nuit",
+          "color": "#1f2a44",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "amber_skater_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "frost",
+          "name": "Patineur de givre",
+          "look": "Pattes affilées et claires",
+          "aptitude": "pace",
+          "bonus": 0.05,
+          "perk": "Laisse une piste que l’équipe peut suivre."
+        },
+        {
+          "id": "amber_skater_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "frost",
+          "name": "Lame-des-Lacs",
+          "look": "Longues lames de glace sous les pattes",
+          "aptitude": "pace",
+          "bonus": 0.1,
+          "perk": "Laisse une piste que l’équipe peut suivre."
+        },
+        {
+          "id": "amber_skater_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "echo",
+          "name": "Patineur chantant",
+          "look": "Ailes fines qui résonnent",
+          "aptitude": "calm",
+          "bonus": 0.05,
+          "perk": "Révèle les objets immergés."
+        },
+        {
+          "id": "amber_skater_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "echo",
+          "name": "Miroir des Eaux",
+          "look": "Corps poli où passent des reflets anciens",
+          "aptitude": "calm",
+          "bonus": 0.1,
+          "perk": "Révèle les objets immergés."
+        }
+      ]
+    },
+    {
+      "id": "current_glider",
+      "creature_id": "current_glider",
+      "name": "Griffon des courants",
+      "role": "mount",
+      "places": 2,
+      "growth_h": 168,
+      "gestation_h": 96,
+      "litters_max": 4,
+      "diet": [
+        "current_grain"
+      ],
+      "product": {
+        "item_id": "glider_down",
+        "every_h": 36,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.15,
+        "min_level": 12
+      },
+      "ride": {
+        "speed_mult": 1.55,
+        "breath_s": 12,
+        "cargo_slots": 2
+      },
+      "perk": "Plane depuis un point haut, sans vol libre.",
+      "pattern": "bandes de plumes et membrane",
+      "strains": [
+        {
+          "id": "current_glider_s1",
+          "name": "Faucon",
+          "color": "#8a6a48",
+          "wild_weight": 50
+        },
+        {
+          "id": "current_glider_s2",
+          "name": "Brume",
+          "color": "#aab7bd",
+          "wild_weight": 34
+        },
+        {
+          "id": "current_glider_s3",
+          "name": "Goudron",
+          "color": "#3a3a40",
+          "wild_weight": 12
+        },
+        {
+          "id": "current_glider_s4",
+          "name": "Cannelle",
+          "color": "#b8713f",
+          "wild_weight": 4
+        },
+        {
+          "id": "current_glider_s5",
+          "name": "Aube",
+          "color": "#f0b8a0",
+          "wild_weight": 0
+        },
+        {
+          "id": "current_glider_s6",
+          "name": "Zénith",
+          "color": "#2d5fa8",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "current_glider_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "storm",
+          "name": "Griffon de bourrasque",
+          "look": "Rémiges dentelées",
+          "aptitude": "pace",
+          "bonus": 0.05,
+          "perk": "Garde sa hauteur par vent de face."
+        },
+        {
+          "id": "current_glider_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "storm",
+          "name": "Griffon du Mur d’Orage",
+          "look": "Crête d’éclairs entre les ailes",
+          "aptitude": "pace",
+          "bonus": 0.1,
+          "perk": "Garde sa hauteur par vent de face."
+        },
+        {
+          "id": "current_glider_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "echo",
+          "name": "Griffon des échos",
+          "look": "Masque pâle sur le bec",
+          "aptitude": "breath",
+          "bonus": 0.05,
+          "perk": "Plane plus longtemps au-dessus des ruines."
+        },
+        {
+          "id": "current_glider_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "echo",
+          "name": "Griffon des Cités perdues",
+          "look": "Plumes gravées de lettres effacées",
+          "aptitude": "breath",
+          "bonus": 0.1,
+          "perk": "Plane plus longtemps au-dessus des ruines."
+        }
+      ]
+    },
+    {
+      "id": "tide_strider",
+      "creature_id": "tide_strider",
+      "name": "Échassier des marées",
+      "role": "mount",
+      "places": 2,
+      "growth_h": 108,
+      "gestation_h": 54,
+      "litters_max": 5,
+      "diet": [
+        "current_grain",
+        "lichen_bale"
+      ],
+      "product": {
+        "item_id": "glider_down",
+        "every_h": 48,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.4,
+        "min_level": 2
+      },
+      "ride": {
+        "speed_mult": 1.6,
+        "breath_s": 14,
+        "cargo_slots": 2
+      },
+      "perk": "Court dans l’eau peu profonde sans ralentir.",
+      "pattern": "liserés d’écume",
+      "strains": [
+        {
+          "id": "tide_strider_s1",
+          "name": "Écume",
+          "color": "#e6ece8",
+          "wild_weight": 50
+        },
+        {
+          "id": "tide_strider_s2",
+          "name": "Vase",
+          "color": "#7b7355",
+          "wild_weight": 34
+        },
+        {
+          "id": "tide_strider_s3",
+          "name": "Corail",
+          "color": "#e2725b",
+          "wild_weight": 12
+        },
+        {
+          "id": "tide_strider_s4",
+          "name": "Jade",
+          "color": "#3f8f73",
+          "wild_weight": 4
+        },
+        {
+          "id": "tide_strider_s5",
+          "name": "Nacre",
+          "color": "#e9d9e6",
+          "wild_weight": 0
+        },
+        {
+          "id": "tide_strider_s6",
+          "name": "Abysse",
+          "color": "#123a5a",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "tide_strider_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "frost",
+          "name": "Échassier des embruns",
+          "look": "Huppe de cristaux de sel",
+          "aptitude": "breath",
+          "bonus": 0.05,
+          "perk": "Traverse les courants forts."
+        },
+        {
+          "id": "tide_strider_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "frost",
+          "name": "Gardien des Hauts-Fonds",
+          "look": "Cape de plumes givrées",
+          "aptitude": "breath",
+          "bonus": 0.1,
+          "perk": "Traverse les courants forts."
+        },
+        {
+          "id": "tide_strider_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "storm",
+          "name": "Échassier des grains",
+          "look": "Pattes cerclées de cuivre",
+          "aptitude": "pace",
+          "bonus": 0.05,
+          "perk": "Prévient avant une averse."
+        },
+        {
+          "id": "tide_strider_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "storm",
+          "name": "Éclair-des-Vannes",
+          "look": "Huppe dressée où court la foudre",
+          "aptitude": "pace",
+          "bonus": 0.1,
+          "perk": "Prévient avant une averse."
+        }
+      ]
+    },
+    {
+      "id": "silt_otter",
+      "creature_id": "silt_otter",
+      "name": "Grande Loutre de limon",
+      "role": "mount",
+      "places": 2,
+      "growth_h": 96,
+      "gestation_h": 48,
+      "litters_max": 6,
+      "diet": [
+        "amber_mash",
+        "lichen_bale"
+      ],
+      "product": {
+        "item_id": "keel_plate",
+        "every_h": 36,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.4,
+        "min_level": 3
+      },
+      "ride": {
+        "speed_mult": 1.45,
+        "breath_s": 22,
+        "cargo_slots": 3
+      },
+      "perk": "Nage vite et tient longtemps sous l’eau.",
+      "pattern": "ventre clair et vagues sombres",
+      "strains": [
+        {
+          "id": "silt_otter_s1",
+          "name": "Limon",
+          "color": "#6d5a45",
+          "wild_weight": 50
+        },
+        {
+          "id": "silt_otter_s2",
+          "name": "Galet",
+          "color": "#93989a",
+          "wild_weight": 34
+        },
+        {
+          "id": "silt_otter_s3",
+          "name": "Tourbe",
+          "color": "#40332c",
+          "wild_weight": 12
+        },
+        {
+          "id": "silt_otter_s4",
+          "name": "Rouille",
+          "color": "#a5532a",
+          "wild_weight": 4
+        },
+        {
+          "id": "silt_otter_s5",
+          "name": "Perle",
+          "color": "#ece7e4",
+          "wild_weight": 0
+        },
+        {
+          "id": "silt_otter_s6",
+          "name": "Lagon",
+          "color": "#1f8a8c",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "silt_otter_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "sap",
+          "name": "Loutre des mangroves",
+          "look": "Algues tressées au cou",
+          "aptitude": "breath",
+          "bonus": 0.05,
+          "perk": "Porte un second joueur sur l’eau."
+        },
+        {
+          "id": "silt_otter_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "sap",
+          "name": "Loutre-Radeau",
+          "look": "Dos large couvert de roseaux",
+          "aptitude": "breath",
+          "bonus": 0.1,
+          "perk": "Porte un second joueur sur l’eau."
+        },
+        {
+          "id": "silt_otter_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "stone",
+          "name": "Loutre des épaves",
+          "look": "Coquillages collés aux épaules",
+          "aptitude": "burden",
+          "bonus": 0.05,
+          "perk": "Remonte les charges trouvées au fond."
+        },
+        {
+          "id": "silt_otter_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "stone",
+          "name": "Pilleuse d’Épaves",
+          "look": "Armure de quille et d’ancres",
+          "aptitude": "burden",
+          "bonus": 0.1,
+          "perk": "Remonte les charges trouvées au fond."
+        }
+      ]
+    },
+    {
+      "id": "garden_tortoise",
+      "creature_id": "garden_tortoise",
+      "name": "Tortue-Jardin",
+      "role": "mount",
+      "places": 2,
+      "growth_h": 168,
+      "gestation_h": 84,
+      "litters_max": 4,
+      "diet": [
+        "lichen_bale",
+        "amber_mash"
+      ],
+      "product": {
+        "item_id": "amber_sap",
+        "every_h": 24,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.45,
+        "min_level": 2
+      },
+      "ride": {
+        "speed_mult": 1.25,
+        "breath_s": 30,
+        "cargo_slots": 10
+      },
+      "perk": "Son jardin garde les récoltes fraîches.",
+      "pattern": "carapace en terrasses",
+      "strains": [
+        {
+          "id": "garden_tortoise_s1",
+          "name": "Mousse",
+          "color": "#6e8b3d",
+          "wild_weight": 50
+        },
+        {
+          "id": "garden_tortoise_s2",
+          "name": "Terre",
+          "color": "#7d5638",
+          "wild_weight": 34
+        },
+        {
+          "id": "garden_tortoise_s3",
+          "name": "Ardoise",
+          "color": "#5c6670",
+          "wild_weight": 12
+        },
+        {
+          "id": "garden_tortoise_s4",
+          "name": "Mousseron",
+          "color": "#c9b18a",
+          "wild_weight": 4
+        },
+        {
+          "id": "garden_tortoise_s5",
+          "name": "Cerisier",
+          "color": "#e8a5b8",
+          "wild_weight": 0
+        },
+        {
+          "id": "garden_tortoise_s6",
+          "name": "Volcan",
+          "color": "#5a1f1c",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "garden_tortoise_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "sap",
+          "name": "Tortue-Verger",
+          "look": "Petits arbres fruitiers sur le dos",
+          "aptitude": "calm",
+          "bonus": 0.05,
+          "perk": "Double la durée d’un repas partagé près d’elle."
+        },
+        {
+          "id": "garden_tortoise_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "sap",
+          "name": "Île fleurie",
+          "look": "Verger entier et nichoirs",
+          "aptitude": "calm",
+          "bonus": 0.1,
+          "perk": "Double la durée d’un repas partagé près d’elle."
+        },
+        {
+          "id": "garden_tortoise_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "fire",
+          "name": "Tortue-Forge",
+          "look": "Cheminée de pierre sur la carapace",
+          "aptitude": "burden",
+          "bonus": 0.05,
+          "perk": "Permet de réparer l’équipement en route."
+        },
+        {
+          "id": "garden_tortoise_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "fire",
+          "name": "Montagne ambulante",
+          "look": "Foyer vivant entre les plaques",
+          "aptitude": "burden",
+          "bonus": 0.1,
+          "perk": "Permet de réparer l’équipement en route."
+        }
+      ]
+    },
+    {
+      "id": "fold_hare",
+      "creature_id": "fold_hare",
+      "name": "Grand Lièvre des Plis",
+      "role": "mount",
+      "places": 1,
+      "growth_h": 84,
+      "gestation_h": 42,
+      "litters_max": 7,
+      "diet": [
+        "lichen_bale",
+        "amber_mash"
+      ],
+      "product": {
+        "item_id": "living_fiber",
+        "every_h": 24,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.4,
+        "min_level": 3
+      },
+      "ride": {
+        "speed_mult": 1.7,
+        "breath_s": 8,
+        "cargo_slots": 1
+      },
+      "perk": "Saute deux fois plus haut que les autres.",
+      "pattern": "oreilles pliées comme du papier",
+      "strains": [
+        {
+          "id": "fold_hare_s1",
+          "name": "Blé",
+          "color": "#d8b36a",
+          "wild_weight": 50
+        },
+        {
+          "id": "fold_hare_s2",
+          "name": "Noisette",
+          "color": "#8d5f3a",
+          "wild_weight": 34
+        },
+        {
+          "id": "fold_hare_s3",
+          "name": "Craie",
+          "color": "#ece8dd",
+          "wild_weight": 12
+        },
+        {
+          "id": "fold_hare_s4",
+          "name": "Prune",
+          "color": "#6d3c5c",
+          "wild_weight": 4
+        },
+        {
+          "id": "fold_hare_s5",
+          "name": "Menthe",
+          "color": "#a9d6bd",
+          "wild_weight": 0
+        },
+        {
+          "id": "fold_hare_s6",
+          "name": "Encre",
+          "color": "#23243a",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "fold_hare_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "storm",
+          "name": "Lièvre-Fulgure",
+          "look": "Zébrures claires aux pattes",
+          "aptitude": "pace",
+          "bonus": 0.05,
+          "perk": "Le premier saut après une course porte plus loin."
+        },
+        {
+          "id": "fold_hare_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "storm",
+          "name": "Pli-de-Foudre",
+          "look": "Oreilles en éclair, traînée brève",
+          "aptitude": "pace",
+          "bonus": 0.1,
+          "perk": "Le premier saut après une course porte plus loin."
+        },
+        {
+          "id": "fold_hare_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "echo",
+          "name": "Lièvre des veilles",
+          "look": "Oreilles couvertes de signes",
+          "aptitude": "calm",
+          "bonus": 0.05,
+          "perk": "Entend les trésors cachés proches."
+        },
+        {
+          "id": "fold_hare_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "echo",
+          "name": "Lièvre aux Mille Plis",
+          "look": "Quatre oreilles qui se plient et se déplient",
+          "aptitude": "calm",
+          "bonus": 0.1,
+          "perk": "Entend les trésors cachés proches."
+        }
+      ]
+    },
+    {
+      "id": "cinder_ram",
+      "creature_id": "cinder_ram",
+      "name": "Bélier des Cendres",
+      "role": "mount",
+      "places": 2,
+      "growth_h": 120,
+      "gestation_h": 60,
+      "litters_max": 5,
+      "diet": [
+        "lichen_bale"
+      ],
+      "product": {
+        "item_id": "ash_salt",
+        "every_h": 36,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.3,
+        "min_level": 6
+      },
+      "ride": {
+        "speed_mult": 1.5,
+        "breath_s": 14,
+        "cargo_slots": 5
+      },
+      "perk": "Ne craint ni la cendre ni la chaleur.",
+      "pattern": "laine grise et cornes enroulées",
+      "strains": [
+        {
+          "id": "cinder_ram_s1",
+          "name": "Suie",
+          "color": "#4a4644",
+          "wild_weight": 50
+        },
+        {
+          "id": "cinder_ram_s2",
+          "name": "Argile",
+          "color": "#a96f50",
+          "wild_weight": 34
+        },
+        {
+          "id": "cinder_ram_s3",
+          "name": "Fer",
+          "color": "#6f7680",
+          "wild_weight": 12
+        },
+        {
+          "id": "cinder_ram_s4",
+          "name": "Soufre",
+          "color": "#d9c33a",
+          "wild_weight": 4
+        },
+        {
+          "id": "cinder_ram_s5",
+          "name": "Neige grise",
+          "color": "#d7d9dc",
+          "wild_weight": 0
+        },
+        {
+          "id": "cinder_ram_s6",
+          "name": "Magma",
+          "color": "#d9431e",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "cinder_ram_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "fire",
+          "name": "Bélier-Braise",
+          "look": "Cornes rougeoyantes",
+          "aptitude": "pace",
+          "bonus": 0.05,
+          "perk": "Sa charge écarte les débris."
+        },
+        {
+          "id": "cinder_ram_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "fire",
+          "name": "Couronne de Magma",
+          "look": "Laine de fumée et cornes ouvertes",
+          "aptitude": "pace",
+          "bonus": 0.1,
+          "perk": "Sa charge écarte les débris."
+        },
+        {
+          "id": "cinder_ram_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "stone",
+          "name": "Bélier d’enclume",
+          "look": "Front plat et plaqué",
+          "aptitude": "calm",
+          "bonus": 0.05,
+          "perk": "Ne peut pas être désarçonné de face."
+        },
+        {
+          "id": "cinder_ram_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "stone",
+          "name": "Heurtoir des Cimes",
+          "look": "Cornes jointes en bouclier",
+          "aptitude": "calm",
+          "bonus": 0.1,
+          "perk": "Ne peut pas être désarçonné de face."
+        }
+      ]
+    },
+    {
+      "id": "bell_stag",
+      "creature_id": "bell_stag",
+      "name": "Cerf-Carillon",
+      "role": "mount",
+      "places": 2,
+      "growth_h": 144,
+      "gestation_h": 72,
+      "litters_max": 4,
+      "diet": [
+        "current_grain",
+        "amber_mash"
+      ],
+      "product": {
+        "item_id": "bell_bronze",
+        "every_h": 48,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.2,
+        "min_level": 12
+      },
+      "ride": {
+        "speed_mult": 1.6,
+        "breath_s": 16,
+        "cargo_slots": 3
+      },
+      "perk": "Ses bois tintent près d’un passage secret.",
+      "pattern": "clochettes et bois ajourés",
+      "strains": [
+        {
+          "id": "bell_stag_s1",
+          "name": "Bronze",
+          "color": "#a07a3c",
+          "wild_weight": 50
+        },
+        {
+          "id": "bell_stag_s2",
+          "name": "Vert-de-gris",
+          "color": "#5f9c8c",
+          "wild_weight": 34
+        },
+        {
+          "id": "bell_stag_s3",
+          "name": "Tilleul",
+          "color": "#c8c07a",
+          "wild_weight": 12
+        },
+        {
+          "id": "bell_stag_s4",
+          "name": "Étain",
+          "color": "#a3a9ad",
+          "wild_weight": 4
+        },
+        {
+          "id": "bell_stag_s5",
+          "name": "Argent",
+          "color": "#e4e8ec",
+          "wild_weight": 0
+        },
+        {
+          "id": "bell_stag_s6",
+          "name": "Minuit",
+          "color": "#2a2350",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "bell_stag_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "echo",
+          "name": "Cerf du souvenir",
+          "look": "Cloches gravées aux bois",
+          "aptitude": "calm",
+          "bonus": 0.05,
+          "perk": "Dévoile les scènes anciennes d’un lieu."
+        },
+        {
+          "id": "bell_stag_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "echo",
+          "name": "Carillon des Oubliés",
+          "look": "Bois en arche où sonnent treize cloches",
+          "aptitude": "calm",
+          "bonus": 0.1,
+          "perk": "Dévoile les scènes anciennes d’un lieu."
+        },
+        {
+          "id": "bell_stag_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "frost",
+          "name": "Cerf des gelées",
+          "look": "Bois de glace claire",
+          "aptitude": "breath",
+          "bonus": 0.05,
+          "perk": "Ne laisse aucune trace dans la neige."
+        },
+        {
+          "id": "bell_stag_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "frost",
+          "name": "Cerf-Cathédrale",
+          "look": "Vitraux de givre entre les bois",
+          "aptitude": "breath",
+          "bonus": 0.1,
+          "perk": "Ne laisse aucune trace dans la neige."
+        }
+      ]
+    },
+    {
+      "id": "star_lynx",
+      "creature_id": "star_lynx",
+      "name": "Lynx des Astres",
+      "role": "mount",
+      "places": 2,
+      "growth_h": 168,
+      "gestation_h": 84,
+      "litters_max": 4,
+      "diet": [
+        "current_grain"
+      ],
+      "product": {
+        "item_id": "glider_down",
+        "every_h": 48,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.12,
+        "min_level": 15
+      },
+      "ride": {
+        "speed_mult": 1.65,
+        "breath_s": 12,
+        "cargo_slots": 2
+      },
+      "perk": "Voit dans l’obscurité et marche sans bruit.",
+      "pattern": "constellations sur le dos",
+      "strains": [
+        {
+          "id": "star_lynx_s1",
+          "name": "Dune",
+          "color": "#c2a27a",
+          "wild_weight": 50
+        },
+        {
+          "id": "star_lynx_s2",
+          "name": "Fumée",
+          "color": "#7f848c",
+          "wild_weight": 34
+        },
+        {
+          "id": "star_lynx_s3",
+          "name": "Tempête",
+          "color": "#4d5a6e",
+          "wild_weight": 12
+        },
+        {
+          "id": "star_lynx_s4",
+          "name": "Rubis",
+          "color": "#a02a3e",
+          "wild_weight": 4
+        },
+        {
+          "id": "star_lynx_s5",
+          "name": "Comète",
+          "color": "#bfe3f0",
+          "wild_weight": 0
+        },
+        {
+          "id": "star_lynx_s6",
+          "name": "Vide",
+          "color": "#15131f",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "star_lynx_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "storm",
+          "name": "Lynx des traînées",
+          "look": "Queue longue et lumineuse",
+          "aptitude": "pace",
+          "bonus": 0.05,
+          "perk": "Bondit d’une corniche à l’autre."
+        },
+        {
+          "id": "star_lynx_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "storm",
+          "name": "Comète de chasse",
+          "look": "Pelage strié comme une pluie d’étoiles",
+          "aptitude": "pace",
+          "bonus": 0.1,
+          "perk": "Bondit d’une corniche à l’autre."
+        },
+        {
+          "id": "star_lynx_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "echo",
+          "name": "Lynx des constellations",
+          "look": "Points brillants qui dessinent une carte",
+          "aptitude": "breath",
+          "bonus": 0.05,
+          "perk": "Son dos indique le nord et le camp."
+        },
+        {
+          "id": "star_lynx_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "echo",
+          "name": "Lynx de la Huitième Étoile",
+          "look": "Constellation mobile qui montre le chemin",
+          "aptitude": "breath",
+          "bonus": 0.1,
+          "perk": "Son dos indique le nord et le camp."
+        }
+      ]
+    },
+    {
+      "id": "seed_carrier",
+      "creature_id": "seed_carrier",
+      "name": "Porte-Graines d’Oréa",
+      "role": "companion",
+      "places": 1,
+      "growth_h": 72,
+      "gestation_h": 36,
+      "litters_max": 6,
+      "diet": [
+        "current_grain",
+        "amber_mash"
+      ],
+      "product": {
+        "item_id": "wind_seed",
+        "every_h": 48,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.5,
+        "min_level": 2
+      },
+      "ride": null,
+      "perk": "Signale les plantes rares autour de toi.",
+      "pattern": "aigrettes de graines",
+      "strains": [
+        {
+          "id": "seed_carrier_s1",
+          "name": "Paille",
+          "color": "#d9c27a",
+          "wild_weight": 50
+        },
+        {
+          "id": "seed_carrier_s2",
+          "name": "Feuille",
+          "color": "#7fa04d",
+          "wild_weight": 34
+        },
+        {
+          "id": "seed_carrier_s3",
+          "name": "Écorce",
+          "color": "#7a5b41",
+          "wild_weight": 12
+        },
+        {
+          "id": "seed_carrier_s4",
+          "name": "Pavot",
+          "color": "#cf3f35",
+          "wild_weight": 4
+        },
+        {
+          "id": "seed_carrier_s5",
+          "name": "Coton",
+          "color": "#f3efe6",
+          "wild_weight": 0
+        },
+        {
+          "id": "seed_carrier_s6",
+          "name": "Pensée",
+          "color": "#5a3f8c",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "seed_carrier_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "sap",
+          "name": "Porte-Bourgeons",
+          "look": "Bourgeons sur la tête",
+          "aptitude": "calm",
+          "bonus": 0.05,
+          "perk": "Replante une ressource commune par jour."
+        },
+        {
+          "id": "seed_carrier_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "sap",
+          "name": "Semeur de Clairières",
+          "look": "Petite prairie sur le dos",
+          "aptitude": "calm",
+          "bonus": 0.1,
+          "perk": "Replante une ressource commune par jour."
+        },
+        {
+          "id": "seed_carrier_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "storm",
+          "name": "Porte-Voiles",
+          "look": "Aigrettes en voile",
+          "aptitude": "pace",
+          "bonus": 0.05,
+          "perk": "Retrouve son maître où qu’il soit."
+        },
+        {
+          "id": "seed_carrier_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "storm",
+          "name": "Graine-des-Vents",
+          "look": "Aile de graines tournoyantes",
+          "aptitude": "pace",
+          "bonus": 0.1,
+          "perk": "Retrouve son maître où qu’il soit."
+        }
+      ]
+    },
+    {
+      "id": "lichen_veil",
+      "creature_id": "lichen_veil",
+      "name": "Lichen-Voile",
+      "role": "companion",
+      "places": 1,
+      "growth_h": 72,
+      "gestation_h": 36,
+      "litters_max": 6,
+      "diet": [
+        "lichen_bale"
+      ],
+      "product": {
+        "item_id": "living_fiber",
+        "every_h": 24,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.6,
+        "min_level": 1
+      },
+      "ride": null,
+      "perk": "Éclaire doucement les galeries.",
+      "pattern": "bords ourlés de spores",
+      "strains": [
+        {
+          "id": "lichen_veil_s1",
+          "name": "Vert pâle",
+          "color": "#b4cf9a",
+          "wild_weight": 50
+        },
+        {
+          "id": "lichen_veil_s2",
+          "name": "Gris",
+          "color": "#a2a7a3",
+          "wild_weight": 34
+        },
+        {
+          "id": "lichen_veil_s3",
+          "name": "Jaune",
+          "color": "#dfcf57",
+          "wild_weight": 12
+        },
+        {
+          "id": "lichen_veil_s4",
+          "name": "Bleu",
+          "color": "#5b8fc4",
+          "wild_weight": 4
+        },
+        {
+          "id": "lichen_veil_s5",
+          "name": "Rosé",
+          "color": "#efb9c4",
+          "wild_weight": 0
+        },
+        {
+          "id": "lichen_veil_s6",
+          "name": "Noir",
+          "color": "#24282b",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "lichen_veil_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "echo",
+          "name": "Voile-Lueur",
+          "look": "Halo doux",
+          "aptitude": "calm",
+          "bonus": 0.05,
+          "perk": "Rend lisibles les textes effacés."
+        },
+        {
+          "id": "lichen_veil_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "echo",
+          "name": "Lanterne des Morts",
+          "look": "Lumière qui montre les inscriptions",
+          "aptitude": "calm",
+          "bonus": 0.1,
+          "perk": "Rend lisibles les textes effacés."
+        },
+        {
+          "id": "lichen_veil_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "frost",
+          "name": "Voile-Givre",
+          "look": "Bords de cristal",
+          "aptitude": "breath",
+          "bonus": 0.05,
+          "perk": "Éclaire plus loin la nuit."
+        },
+        {
+          "id": "lichen_veil_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "frost",
+          "name": "Aurore pliée",
+          "look": "Rideau de lumière froide",
+          "aptitude": "breath",
+          "bonus": 0.1,
+          "perk": "Éclaire plus loin la nuit."
+        }
+      ]
+    },
+    {
+      "id": "mist_gull",
+      "creature_id": "mist_gull",
+      "name": "Goéland de brume",
+      "role": "companion",
+      "places": 1,
+      "growth_h": 72,
+      "gestation_h": 36,
+      "litters_max": 6,
+      "diet": [
+        "lichen_bale",
+        "current_grain"
+      ],
+      "product": {
+        "item_id": "glider_down",
+        "every_h": 72,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.5,
+        "min_level": 1
+      },
+      "ride": null,
+      "perk": "Annonce la marée et les arrivées au port.",
+      "pattern": "bout des ailes estompé",
+      "strains": [
+        {
+          "id": "mist_gull_s1",
+          "name": "Sel",
+          "color": "#eef0ee",
+          "wild_weight": 50
+        },
+        {
+          "id": "mist_gull_s2",
+          "name": "Ponton",
+          "color": "#9b8a72",
+          "wild_weight": 34
+        },
+        {
+          "id": "mist_gull_s3",
+          "name": "Ardoise",
+          "color": "#66727a",
+          "wild_weight": 12
+        },
+        {
+          "id": "mist_gull_s4",
+          "name": "Filet",
+          "color": "#4f7a66",
+          "wild_weight": 4
+        },
+        {
+          "id": "mist_gull_s5",
+          "name": "Soleil levant",
+          "color": "#f5c9a0",
+          "wild_weight": 0
+        },
+        {
+          "id": "mist_gull_s6",
+          "name": "Grand large",
+          "color": "#1d4e79",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "mist_gull_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "storm",
+          "name": "Goéland des grains",
+          "look": "Ailes effilées",
+          "aptitude": "pace",
+          "bonus": 0.05,
+          "perk": "Porte une lettre à un ami."
+        },
+        {
+          "id": "mist_gull_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "storm",
+          "name": "Messager d’Orage",
+          "look": "Plumes parcourues d’éclairs",
+          "aptitude": "pace",
+          "bonus": 0.1,
+          "perk": "Porte une lettre à un ami."
+        },
+        {
+          "id": "mist_gull_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "frost",
+          "name": "Goéland d’embrun",
+          "look": "Plumes salées",
+          "aptitude": "breath",
+          "bonus": 0.05,
+          "perk": "Repère les bancs de poissons."
+        },
+        {
+          "id": "mist_gull_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "frost",
+          "name": "Aile-d’Hiver",
+          "look": "Longues plumes de givre",
+          "aptitude": "breath",
+          "bonus": 0.1,
+          "perk": "Repère les bancs de poissons."
+        }
+      ]
+    },
+    {
+      "id": "sap_moth",
+      "creature_id": "sap_moth",
+      "name": "Phalène de sève",
+      "role": "companion",
+      "places": 1,
+      "growth_h": 72,
+      "gestation_h": 36,
+      "litters_max": 6,
+      "diet": [
+        "amber_mash"
+      ],
+      "product": {
+        "item_id": "amber_sap",
+        "every_h": 48,
+        "store_max": 3
+      },
+      "tame": {
+        "base": 0.5,
+        "min_level": 2
+      },
+      "ride": null,
+      "perk": "Tourne autour des sources de sève.",
+      "pattern": "ocelles aux ailes",
+      "strains": [
+        {
+          "id": "sap_moth_s1",
+          "name": "Résine",
+          "color": "#d99a3a",
+          "wild_weight": 50
+        },
+        {
+          "id": "sap_moth_s2",
+          "name": "Terre d’ombre",
+          "color": "#6f4e37",
+          "wild_weight": 34
+        },
+        {
+          "id": "sap_moth_s3",
+          "name": "Jeune pousse",
+          "color": "#a7c957",
+          "wild_weight": 12
+        },
+        {
+          "id": "sap_moth_s4",
+          "name": "Brasier",
+          "color": "#e4572e",
+          "wild_weight": 4
+        },
+        {
+          "id": "sap_moth_s5",
+          "name": "Lune",
+          "color": "#e8e6f5",
+          "wild_weight": 0
+        },
+        {
+          "id": "sap_moth_s6",
+          "name": "Velours",
+          "color": "#3b1f4a",
+          "wild_weight": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "sap_moth_a1",
+          "branch": "a",
+          "tier": 1,
+          "element": "fire",
+          "name": "Phalène de braise",
+          "look": "Ailes bordées de rouge",
+          "aptitude": "pace",
+          "bonus": 0.05,
+          "perk": "Allume les lampes éteintes."
+        },
+        {
+          "id": "sap_moth_a2",
+          "branch": "a",
+          "tier": 2,
+          "element": "fire",
+          "name": "Danseuse des Foyers",
+          "look": "Traînée d’étincelles froides",
+          "aptitude": "pace",
+          "bonus": 0.1,
+          "perk": "Allume les lampes éteintes."
+        },
+        {
+          "id": "sap_moth_b1",
+          "branch": "b",
+          "tier": 1,
+          "element": "sap",
+          "name": "Phalène-Fleur",
+          "look": "Ailes en pétales",
+          "aptitude": "calm",
+          "bonus": 0.05,
+          "perk": "Attire les autres phalènes."
+        },
+        {
+          "id": "sap_moth_b2",
+          "branch": "b",
+          "tier": 2,
+          "element": "sap",
+          "name": "Reine des Nectars",
+          "look": "Quatre paires d’ailes fleuries",
+          "aptitude": "calm",
+          "bonus": 0.1,
+          "perk": "Attire les autres phalènes."
+        }
+      ]
+    }
+  ],
+  "notes": "Bonus réservés au voyage : aucune monture ne rend plus fort en combat. Aucune ne se vend en argent réel."
+}

@@ -1,0 +1,237 @@
+"""Contrôle des données de combat, d'équipement, de butin et de donjon.
+
+    python -m tools.combat.check
+"""
+from .engine import ALLY_SHAPES
+from .reference import Reference, RuleError, apply_mods
+
+EFFECTS = {
+    "status": {"status", "value", "duration_s", "on"}, "shield": {"pct", "duration_s", "on"}, "heal": {"pct"},
+    "heal_max_hp": {"ratio"}, "group_heal": {"pct", "radius_m"}, "drain": {"ratio"}, "revive": {"hp_ratio"},
+    "dash": {"distance_m"}, "leap": set(), "interrupt": set(), "knockback": {"distance_m"},
+    "zone": {"radius_m", "duration_s", "tick_s", "damage_pct", "heal_pct", "at"},
+    "summon": {"creature_id", "max", "duration_s", "corpse_range_m", "corpse_bonus"}, "detonate": {"pct", "radius_m"},
+}
+SHAPES = {"target": set(), "self": set(), "ally": set(), "everyone": set(), "cone": {"angle_deg"}, "line": {"width_m"},
+          "circle": {"radius_m"}, "around": {"radius_m"}, "allies_around": {"radius_m"}, "circle_each": {"radius_m"}}
+MODS = {"path", "op", "value"}
+
+
+class Report(list):
+    def need(self, ok, text):
+        if not ok:
+            self.append(text)
+
+
+def check_ability(ref, out, ab, label):
+    shape = ab["shape"]
+    out.need(shape["type"] in SHAPES and SHAPES[shape["type"]] <= set(shape), label + " : forme")
+    out.need(ab["cooldown_s"] > 0 and min(ab["range_m"], ab["cast_s"], ab["power_pct"], ab["resource_cost"], ab["recover_s"], ab["poise"]) >= 0, label + " : bornes")
+    out.need(ab.get("affinity") is None or ab["affinity"] in ref.combat["affinities"], label + " : affinité")
+    for e in ab["effects"]:
+        kind = e["type"]
+        if kind not in EFFECTS or not EFFECTS[kind] <= set(e):
+            out.append(label + " : effet " + str(kind))
+            continue
+        if kind == "status" or "status" in e:
+            out.need(e["status"] in ref.combat["statuses"], label + " : état " + str(e["status"]))
+        if kind == "status":
+            out.need(e["on"] in ("hit", "self", "ally") and e["duration_s"] > 0 and e["value"] > 0, label + " : état mal défini")
+            out.need(e["on"] != "hit" or shape["type"] not in ALLY_SHAPES, label + " : état ennemi sur une forme alliée")
+        if kind == "zone":
+            out.need(e["at"] in ("self", "target", "follow") and e["tick_s"] >= .25, label + " : zone")
+        if kind == "summon":
+            out.need(e["creature_id"] in ref.creature_combat, label + " : invocation")
+
+
+def check(ref):
+    out, need = Report(), None
+    need = out.need
+    caps, rules = ref.combat["caps"], ref.combat["ranks"]
+    need(ref.combat["tick_hz"] == 20, "cadence différente de world_rules")
+    need(len(rules["point_cost"]) == len(rules["gold_cost"]) == rules["max"], "coût des rangs")
+
+    duel = ref.combat["versus"]
+    need(set(duel["classes"]) == set(ref.classes), "duels : un réglage par classe")
+    need(all(.5 <= row[k] <= 1.5 for row in duel["classes"].values() for k in ("dealt", "taken")), "duels : réglage hors de 0,5 à 1,5")
+
+    wear = duel["recovery"]
+    need(0 < wear["min"] <= 1 and wear["loss_per_s"] >= 0 and wear["after_s"] >= 0 and wear["forget_s"] > 0, "duels : usure des soins")
+
+    for name, rows in ref.combat["group_scaling"].items():
+        steps = [(r["size"], r["hp"], r["power"]) for r in rows]
+        need(all(a[0] < b[0] and a[1] <= b[1] and a[2] <= b[2] for a, b in zip(steps, steps[1:])), name + " : un groupe plus grand ne doit jamais être plus facile")
+        need(steps[0][1:] == (1, 1), name + " : le plus petit groupe garde les créatures d'origine")
+
+    owned = set()
+    for cls in ref.classes.values():
+        cid = cls["id"]
+        need(len(cls["abilities"]) == 8, cid + " : huit techniques attendues")
+        need(ref.equipment.get(cls["starter_weapon"], {}).get("class_id") == cid, cid + " : arme de départ")
+        need(ref.items[cls["starter_weapon"]]["min_level"] == 1, cid + " : arme de départ trop haute")
+        owned.update(cls["abilities"])
+        for slot, aid in enumerate(cls["abilities"], 1):
+            ab = ref.abilities.get(aid)
+            if ab is None:
+                out.append(cid + " : technique absente " + aid)
+                continue
+            need(ab["class_id"] == cid and ab["slot"] == slot, aid + " : classe ou emplacement")
+            need(ref.equipment.get(ab["weapon_item"], {}).get("class_id") == cid, aid + " : arme d'une autre classe")
+            need(ab["gauge_cost"] <= cls["gauge"]["max"], aid + " : jauge inatteignable")
+            check_ability(ref, out, ab, aid)
+            need(len(ab["mutations"]) == 2, aid + " : deux mutations attendues")
+            for m in ab["mutations"]:
+                for rank in (3, rules["max"]):
+                    try:
+                        check_ability(ref, out, ref.ability(aid, rank, m["id"]), m["id"])
+                    except (RuleError, KeyError, TypeError) as exc:
+                        out.append(f"{m['id']} : {exc}")
+            if "combo" in ab:
+                need(set(ab["combo"]["after"]) <= set(cls["abilities"]) and aid not in ab["combo"]["after"], aid + " : enchaînement")
+                need(ab["combo"]["window_s"] > 0, aid + " : fenêtre d'enchaînement")
+                try:
+                    check_ability(ref, out, apply_mods(ab, ab["combo"]["mods"]), aid + " (enchaînement)")
+                except (RuleError, KeyError) as exc:
+                    out.append(f"{aid} : {exc}")
+    need(owned == set(ref.abilities), "techniques sans classe : " + str(sorted(set(ref.abilities) - owned)))
+    for v in ref.voies.values():
+        for key in ("x", "l"):
+            check_ability(ref, out, v[key], v[key]["id"])
+
+    waiting = {"sap_dagger"}  # la classe à dagues n'existe pas encore
+    for item in ref.items.values():
+        if item["category"] in ("weapon", "armor"):
+            need(item["id"] in ref.equipment or item["id"] in waiting, item["id"] + " : équipement sans statistiques")
+    ladder = {}
+    for e in ref.equipment.values():
+        item = ref.items.get(e["id"])
+        if item is None:
+            out.append(e["id"] + " : objet inconnu")
+            continue
+        need((e["slot"] == "weapon") == (item["category"] == "weapon"), e["id"] + " : emplacement")
+        need(item["rarity"] != "mythic", e["id"] + " : un mythique ne donne pas de puissance")
+        need(1 <= e["item_level"] <= item["min_level"] + 1, e["id"] + " : niveau d'objet au-dessus de son niveau requis")
+        ladder.setdefault((e["class_id"], e["slot"]), []).append((item["min_level"], ref.curve(e["item_level"]) * ref.raw["equipment"]["rarity_mult"][item["rarity"]]))
+        if "legendary_effect" in e:
+            fx = e["legendary_effect"]
+            need(item["rarity"] == "legendary", e["id"] + " : effet légendaire")
+            need(ref.abilities[fx["ability_id"]]["class_id"] == e["class_id"], e["id"] + " : effet d'une autre classe")
+            for m in [None] + [m["id"] for m in ref.abilities[fx["ability_id"]]["mutations"]]:
+                try:
+                    check_ability(ref, out, ref.ability(fx["ability_id"], 3, m, fx["mods"]), e["id"])
+                except (RuleError, KeyError) as exc:
+                    out.append(f"{e['id']} avec {m} : {exc}")
+    for key, rows in ladder.items():
+        rows.sort()
+        need(all(a[1] <= b[1] for a, b in zip(rows, rows[1:])), f"{key} : puissance qui baisse quand le niveau monte")
+
+    for cid, row in ref.creature_combat.items():
+        if cid not in ref.creatures:
+            out.append(cid + " : créature inconnue")
+            continue
+        need(ref.creatures[cid]["disposition"] != "passive", cid + " : une créature passive ne se combat pas")
+        need(row["attacks"] and any(a["priority"] == 1 for a in row["attacks"]), cid + " : attaque de base")
+        need(row["hp"] > 0 and row["power"] > 0 and row["poise_max"] > 0, cid + " : statistiques")
+        for a in row["attacks"]:
+            check_ability(ref, out, a, a["id"])
+            need(bool(a["telegraph"]), a["id"] + " : annonce absente")
+            need(a["cast_s"] >= .4, a["id"] + " : annonce trop brève")
+            need(a["power_pct"] < 150 or a["cast_s"] >= .9, a["id"] + " : coup lourd annoncé trop tard")
+            need(a["shape"]["type"] != "everyone" or (a["interruptible"] and a["cast_s"] >= 2), a["id"] + " : inévitable sans parade")
+        trait = row.get("trait")
+        if trait:
+            need(row["boss"] and trait["type"] in ("echo", "door", "links", "canon"), cid + " : trait inconnu")
+            if trait["type"] == "echo":
+                need(0 < trait["ratio"] <= 1 and 0 < trait["same_cast_s"] < 1, cid + " : écho hors bornes")
+            elif trait["type"] == "links":
+                need(type(trait["links"]) is int and 1 <= trait["links"] <= 12 and 0 < trait["guard"] * trait["links"] <= .6, cid + " : chaîne hors bornes")
+                need(any(a["interruptible"] for a in row["attacks"]), cid + " : aucun maillon ne peut tomber")
+            elif trait["type"] == "canon":
+                need(0 < trait["repeat"] <= .5 and .5 <= trait["delay_s"] <= 3 and 1.5 <= trait["silence_s"] <= 5 and trait["every_s"] >= 15, cid + " : canon hors bornes")
+            else:
+                need(3 <= trait["answers"] <= 12 and 1 < trait["anger_per_hit"] < 1.1 and 1 < trait["anger_max"] <= 3 and 0 <= trait["answer_heal"] <= .4, cid + " : colère hors bornes")
+                need(sum(a["interruptible"] for a in row["attacks"]) >= 2, cid + " : il faut de quoi répondre")
+        last = 1
+        for ph in row["phases"]:
+            need(0 < ph["hp_below"] < last, cid + " : ordre des phases")
+            last = ph["hp_below"]
+            need(all(s["creature_id"] in ref.creature_combat for s in ph["summon"]), cid + " : renfort inconnu")
+        if row["variants"]:
+            need(row["variants"][0]["id"] == "base" and all(v["weight"] > 0 for v in row["variants"]), cid + " : variantes")
+        for v in row["variants"]:
+            need(max(v["hp_mult"], v["power_mult"]) <= 2, cid + " : variante hors bornes")
+    for c in ref.creatures.values():
+        if c["disposition"] in ("hostile", "boss"):
+            need(c["id"] in ref.creature_combat, c["id"] + " : fiche de combat absente")
+
+    forbidden = ref.raw["loot_tables"]["rules"]["forbidden_rarities"]
+    for t in ref.loot_tables.values():
+        need(t["creature_id"] in ref.creature_combat, t["id"] + " : créature")
+        need(0 <= t["gold_min"] <= t["gold_max"], t["id"] + " : or")
+        seen = set()
+        for roll in t["rolls"]:
+            need(0 < roll["chance"] <= 1 and roll["entries"], t["id"] + " : tirage " + roll["id"])
+            for e in roll["entries"]:
+                item = ref.items.get(e["item_id"])
+                if item is None:
+                    out.append(t["id"] + " : objet inconnu " + e["item_id"])
+                    continue
+                seen.add(e["item_id"])
+                need(item["rarity"] not in forbidden, t["id"] + " : mythique dans un butin ordinaire")
+                need(e["weight"] > 0 and 1 <= e["min_qty"] <= e["max_qty"] <= item["stack_limit"], t["id"] + " : quantité")
+        if "pity" in t:
+            need(t["pity"]["roll_id"] in {r["id"] for r in t["rolls"]} and t["pity"]["after_failures"] > 0, t["id"] + " : garantie")
+        need(set(ref.creatures[t["creature_id"]]["loot_ids"]) <= seen, t["id"] + " : loot_ids absent de la table")
+
+    for d in ref.dungeons.values():
+        need(1 <= d["group_min"] <= d["group_target"] <= d["group_max"], d["id"] + " : taille du groupe")
+        raid = d["group_min"] > 1
+        need(d["scaling"] == {"table": "raid" if raid else "dungeon", "below_target": "none"}, d["id"] + " : réglage de groupe")
+        need(d["solo_policy"] == ("refused_raid" if raid else "allowed_unscaled"), d["id"] + " : entrée seul")
+        need(d["loot_lock_h"] >= (160 if raid else 20), d["id"] + " : butin trop fréquent")
+        need(d["entrance_zone_ids"] and d["entrance_zone_ids"][0] == d["zone_id"], d["id"] + " : entrée")
+        story = d["story_mode"]
+        need(story is None or (story["reward"] == "quest_only" and 0 < story["hp_mult"] < 1 and 0 < story["power_mult"] < 1
+                               and story["after_failures"] >= 1 and story["max_players"] == 1 and not raid), d["id"] + " : version récit")
+        ways, paid = ref.versions(d["id"]), []
+        need(len(ways) == len(d.get("versions", {}).get("others", {})) + 1, d["id"] + " : version en double")
+        need(len({e["id"] for v in ways.values() for e in v["encounters"]}) == sum(len(v["encounters"]) for v in ways.values()), d["id"] + " : rencontres en double")
+        for v in ways.values():
+            last = v["encounters"][-1]["spawn"][0]["creature_id"]
+            need(ref.creature_combat[last]["boss"], d["id"] + " : le dernier combat n'est pas un boss")
+            need(v["boss_outcome"] in ("falls", "yields") and (v["boss_outcome"] == "falls" or bool(v["boss_outcome_text"])), d["id"] + " : fin du boss")
+            for e in v["encounters"]:
+                for s in e["spawn"]:
+                    need(s["count"] > 0 and s["creature_id"] in ref.creature_combat, e["id"] + " : apparition")
+                    need(ref.creatures[s["creature_id"]]["zone_id"] == d["zone_id"], e["id"] + " : créature d'une autre zone")
+            table = next(t for t in ref.loot_tables.values() if t["creature_id"] == last)
+            paid.append((table["gold_min"], table["gold_max"], sorted((r["id"], r["chance"]) for r in table["rolls"]), ref.creatures[last]["level"]))
+        need(all(p == paid[0] for p in paid), d["id"] + " : le vote de la ville changerait le butin")
+
+    import json
+    from pathlib import Path
+    eco = json.loads((Path(__file__).resolve().parents[2] / "design/data/economy.json").read_text(encoding="utf-8"))
+    for r in ref.recipes.values():
+        price = ref.items[r["output_item"]]["npc_reference_gold"]
+        inputs = [(ref.items[i["item_id"]]["npc_reference_gold"], i["qty"]) for i in r["inputs"]]
+        if price is not None and all(p is not None for p, _ in inputs):
+            gain = price * r["output_qty"] * eco["supply"]["npc_buyback_max_fraction"]
+            need(gain <= sum(p * q for p, q in inputs) + r["fee_gold"], r["id"] + " : or infini par rachat")
+    need(caps["damage_reduction"] < 1 and caps["slow"] < 1, "plafonds")
+    return out
+
+
+def main():
+    ref = Reference.load()
+    problems = check(ref)
+    for p in problems:
+        print("ERREUR", p)
+    if problems:
+        raise SystemExit(1)
+    print("OK : %d classes, %d techniques, %d mutations, %d équipements, %d fiches de combat, %d tables de butin, %d donjons."
+          % (len(ref.classes), len(ref.abilities), sum(len(a["mutations"]) for a in ref.abilities.values()),
+             len(ref.equipment), len(ref.creature_combat), len(ref.loot_tables), len(ref.dungeons)))
+
+
+if __name__ == "__main__":
+    main()
