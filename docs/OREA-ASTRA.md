@@ -36,6 +36,68 @@ python -B -m unittest discover -s tools/orea_01/tests4
 
 71 tests réussis en 1,749 s sur la base. Le rapport antérieur de 39 contrôles ne constitue pas un nouveau passage. La machine possède une RTX 3070 Ti. Les trois mesures de temps de trame et la vérification des pieds exigent l’éditeur dédié.
 
+## Résultat
+
+Aucune modification visible ou audible n’est revendiquée sur la carte d’origine. La copie de test attend la libération de l’éditeur. Les scripts de mesure et de préparation de l’animation restent à valider en PIE.
+
+## Sauvegarde des sources
+
+Branche [astra/sauvegarde-orea](https://github.com/Micka420-collab/AELYRA/tree/astra/sauvegarde-orea), commit 15bb364945a0, confirmé sur le dépôt distant. Un commit neuf au-dessus de la base, 95 fichiers texte. Les 43 sources de création sous assets/blender/orea_01/Source, 24 fichiers C++ et règles de construction sous engine/AelyraPrototype/Source, 26 scripts de travail et deux notes de conception ont été conservés. Les scripts historiques n’ont pas été exécutés. Ne pas les lancer contre le projet d’origine. Aucun envoi de l’ancienne branche locale. Aucune PR de sauvegarde. Les scripts ponctuels de session, doublons, données à vérifier ou chemins personnels restent locaux.
+
+## Lots
+
+| Lot | État | Preuve |
+|---|---|---|
+| 0 · référence | partiel | registre des packs et vérification de la base, aucun nouveau parcours Unreal |
+| 1 · déplacement | partiel, non testé dans Unreal | logique Python, générateur de graphes, lecture de montages, relevé de contact, raccord vérifié sur la base |
+| 2 · combat et techniques | non commencé | aucun changement des dégâts, délais, techniques ou coûts |
+| 3 · son et ambiance | non commencé | pistes de recherche seulement |
+| 4 · habitants | non commencé | gestes actuels conservés |
+
+## Tests réellement exécutés
+
+30 décembre 2026, Windows, commit de code `dadc5831f4f7`. La commande de référence ci-dessus réussit 82 tests en 1,373 s, dont les 71 historiques. `git apply --check tools/orea_01/raccords/astra.patch` et le contrôle de diff Git réussissent. Les tests de logique utilisent des données synthétiques pour la cadence, l’orientation, l’appui, les transitions et le calcul des centiles. Deux contrôles portent sur le rejet de mesures invalides et le refus du projet original ou du mauvais port. La compilation des nouveaux AnimBlueprint, les contacts de pieds réels, la continuité d’animation, la vérification des journaux, les cinq minutes par voie et le nettoyage en fin de jeu sont non testés.
+
+## Performances
+
+| Vue | Avant, moyenne et p95 | Après | Écart | Conditions prévues |
+|---|---|---|---|---|
+| Quai clair | non mesuré | non mesuré | inconnu | −14423, −218, 7919 cm, orientation 180° |
+| Quai sous la pluie | non mesuré | non mesuré | inconnu | même repère, pluie stabilisée |
+| Duel | non mesuré | non mesuré | inconnu | −11575, 1250, 7916 cm, orientation 0° |
+
+Le script relève la taille du viewport, le GPU du journal, la position effective, le profil et l’heure. Il utilise un rappel Slate pendant huit secondes par vue et exclut le temps des captures. Les résultats décrivent la cadence observée par l’éditeur. Aucune estimation du temps GPU. La comparaison refuse les conditions différentes. Le seuil de 5 % et l’objectif de 3 cm par appui restent à éprouver.
+
+## Ressources externes
+
+| Nom | Auteur | Conditions à la source | Usage |
+|---|---|---|---|
+| [Kwang](https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3) | Epic Games | conditions du pack fourni, Unreal Engine | références de 19 clips locaux |
+| [Yin](https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51) | Epic Games | conditions du pack fourni, Unreal Engine | références de 19 clips locaux |
+| [Petites vagues](https://bigsoundbank.com/small-waves-and-beach-1-s1446.html) et [orage](https://bigsoundbank.com/rain-and-storm-s0124.html) | Joseph Sardin | CC0 indiquée sur les fiches, [conditions](https://bigsoundbank.com/licenses.html) | recherche uniquement, aucune nouvelle boucle de pluie |
+| [Animations 1](https://quaternius.com/packs/universalanimationlibrary.html) et [2](https://quaternius.com/packs/universalanimationlibrary2.html) | Quaternius | édition gratuite CC0 | recherche uniquement |
+
+Le fichier [sources.json](../assets/library/orea/astra/sources.json) consigne les empreintes des 38 fichiers déjà installés. Aucun binaire de ces packs dans Git. Aucun nouvel actif téléchargé. Les droits du compte restent à contrôler avant une diffusion commerciale.
+
+## Fichiers et assets
+
+- `tools/orea_01/runtime/orea_mouvement.py` pilote les transitions et propose une cadence fondée sur le recul du pied porteur pendant chaque cycle. Les axes et la géométrie des pieds demandent une vérification sur chacun des deux squelettes.
+- `tools/orea_01/editor/astra_animation.py` vise deux AnimBlueprint locaux et deux fichiers de calibration, avec un slot de montage et deux chaînes IK. Le graphe généré doit être compilé dans la copie avant utilisation.
+- `tools/orea_01/editor/astra_releve.py` contient les gardes de projet, la duplication de carte et le relevé latéral des appuis. `astra_mesures.py` instrumente les trois vues.
+- `tools/orea_01/tests4/test_orea_mouvement.py` couvre la logique indépendante du moteur.
+- `tools/orea_01/raccords/astra.patch` ajoute dans la seule copie de orea_choix.py un import facultatif, la remise à zéro par voie et un appel avant le lecteur existant. Ce dernier reste le repli en cas d’échec. Aucune modification nécessaire dans orea_play.py. Le Voyageur conserve son Blueprint.
+- Aucun asset créé dans /Game/Orea/Astra/ à cette étape. Aucune capture de cette campagne. Ajouter chemins, tailles, empreintes et captures après création et validation.
+
+## Problèmes connus, décisions et reprise
+
+L’éditeur du projet original, relancé par une autre session, est resté ouvert durant la préparation. Aucun second éditeur lancé. Le rapport et les scripts sont sur la branche de mission. Aucune PR de mission avant la fin validée du lot 1. La PR 3 de correction de CI reste distincte. Ne pas fusionner.
+
+1. Quand l’éditeur sera fermé, vérifier l’espace disponible et l’absence de modifications depuis la sauvegarde. Copier le projet vers la copie sœur AelyraOrea-Astra sans Saved, Intermediate ni DerivedDataCache. Garder le projet initial intact.
+2. Démarrer uniquement la copie sur le port local 8001 avec -ModelContextProtocolPort=8001. Confirmer le chemin du projet, ouvrir L_Quai et lancer le parcours de référence essai_maree.py sans enregistrer cette carte. Vérifier les 39 contrôles.
+3. Depuis le répertoire editor dans le chemin Python, lancer astra_releve.dupliquer(). Confirmer L_Astra_L_Quai puis astra_mesures.mesurer('avant'). Vérifier les captures et mesures avant d’activer le raccord.
+4. Mettre le module de mouvement dans Content/Python de la copie. Construire via astra_animation.construire(). Vérifier les graphes, les valeurs par cycle et les noms des os. Appliquer le raccord à la seule copie, avec git apply --check puis git apply depuis la copie du projet, options -p4 --directory=Content/Python. Recharger à froid. Refaire le parcours sur L_Quai sans l’enregistrer puis rouvrir L_Astra_L_Quai pour les essais.
+5. Mesurer les appuis de Kwang puis de Yin avec astra_releve.appuis(voie), comparer les mesures après raccord via astra_mesures.mesurer('apres'), inspecter les captures et effectuer le parcours continu. Corriger puis refaire les contrôles avant la PR.
+
 ## Index local des binaires
 
 875 fichiers de production et de travail. Comparaison SHA-256 avec les copies du 30 décembre. Les chemins sont relatifs au dépôt archivé pour assets, au projet original pour Content. Origine technique uniquement. Aucun transfert des binaires. Les packs indépendants Fab et Paragon, caches, captures de test et fichiers de secours sont hors de cet index. Tout droit incertain reste traité comme tiers.
