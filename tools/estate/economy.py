@@ -242,9 +242,8 @@ class Year:
         if p.robot or p.kind == "économe":         # l'économe répare et garde tout
             return
         for item_id in ("heal_draught", "field_ration"):
-            lack = ceil(p.hours) - self.w.count(me, item_id)
-            if lack > 0 and gold[me] > 60:
-                self.do(p, "market.shop", item_id, lack)
+            if gold[me] > 60:
+                self.provide(p, item_id, ceil(p.hours), 1)
         for _ in range(ceil(p.hours)):             # consommés pendant les combats
             if self.w.count(me, "heal_draught"):
                 self.w.apply(self.w.move, me, None, "heal_draught", 1, "drink")
@@ -285,7 +284,7 @@ class Year:
         self.makers.day(p)
         if p.trade == "breed":
             for item_id in ("lichen_bale", "amber_mash"):
-                self.do(p, "market.shop", item_id, 2)
+                self.provide(p, item_id, 2, 1)
                 if self.w.count(me, item_id) >= 2:
                     self.w.apply(self.w.move, me, None, item_id, 2, "feed")
         feast = self.g.feast                       # la barque, puis les lanternes, pour qui a de quoi
@@ -351,12 +350,21 @@ class Year:
             if self.makers.work(p, r, 1) is None:  # l'établi ordinaire quand les mains sont fatiguées
                 self.do(p, "craft.make", r["id"], 1)
 
-    def gather_for(self, p, recipe):
-        """Achète aux autres ce qui manque pour une fournée."""
+    def gather_for(self, p, recipe, count=1):
+        """Réunit ce qui manque pour quelques fournées."""
         for i in recipe["inputs"]:
-            lack = i["qty"] - self.w.count(p.id, i["item_id"])
-            if lack > 0:
-                self.shop(p, i["item_id"], lack, self.price(i["item_id"]) * 1.25)
+            self.provide(p, i["item_id"], i["qty"] * count, 1.25)
+
+    def provide(self, p, item_id, qty, patience):
+        """Complète jusqu'à `qty` : aux autres d'abord, puis au marchand du port s'il en vend."""
+        row, port = self.rules.items[item_id], self.rules.economy["shop"]
+        sold = row["npc_reference_gold"] and row["rarity"] in port["rarities"] and row["category"] in port["categories"]
+        lack = qty - self.w.count(p.id, item_id)
+        if lack > 0:
+            self.shop(p, item_id, lack, row["npc_reference_gold"] if sold else self.price(item_id) * patience)
+            lack = qty - self.w.count(p.id, item_id)
+        if lack > 0 and sold:
+            self.do(p, "market.shop", item_id, lack)
 
     # -- marées ----------------------------------------------------------------------
     def tides(self):
