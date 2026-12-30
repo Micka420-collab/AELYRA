@@ -51,17 +51,17 @@ void reach(Bank& v, const Sheet& sheet, const std::string& when, const std::func
     verify(v, sheet, when);
 }
 
-// Fonds allumés pour de bon, parmi les groupes visibles : là où Entrée agit. Une coche (Motif, Pour) laisse son champ éteint.
+// Fonds allumés pour de bon, parmi les groupes visibles : là où Entrée agit. Une coche (Motif, Pour) ou un volet ouvert laisse son champ éteint.
 std::vector<std::string> bright(Bank& v) {
     static const struct { const char *tab, *view; std::set<std::string> zones; } places[] = {
-        {"VueCompte", "VueCompte", {"Caisse", "Releve"}}, {"VueEnvoi", "VueEnvoi", {"Qui", "Carnet", "Montant", "Motif", "Envoi", "Route", "Recu"}}, {"VueCoffres", "VueCoffres", {"Coffre", "Ouvrir"}},
+        {"VueCompte", "VueCompte", {"Caisse", "Releve"}}, {"VueEnvoi", "VueEnvoi", {"Qui", "Carnet", "Montant", "Motif", "Envoi", "Route", "Recu"}}, {"VueCoffres", "VueCoffres", {"Coffre", "Ouvrir", "Volet"}},
         {"VueCoffres", "Tiroir", {"Regler", "Contenu", "Prendre"}}, {"VueCoffres", "Nouveau", {"Pour", "Nom", "Creer"}}, {"VueCoffres", "VoletSac", {"Sac", "Deposer"}}, {"VueCoffres", "VoletJournal", {"Trace"}},
         {"VueCoffres", "VoletPartage", {"Droit", "Invite"}}, {"VueSecurite", "VueSecurite", {"Verrou", "Secours", "Acces"}}};
     std::vector<std::string> out;
     for (auto& [key, c] : v.view().all()) {
         std::string zone; int slot = 0;
         if (key.second != Prop::Style || !Focus::parse(key.first, zone, slot) || key.first != Focus::name(zone, slot) + "_Fond" || !on(v, Focus::name(zone, slot))) continue;
-        const bool full = c.text == "Vif" || c.text == "Vive" || c.text == "EteintVif" || c.text == "Choisie" || (c.text == "Choisi" && zone != "Motif" && zone != "Pour");
+        const bool full = c.text == "Vif" || c.text == "Vive" || c.text == "EteintVif" || c.text == "ChoisiVif" || c.text == "Choisie" || (c.text == "Choisi" && zone != "Motif" && zone != "Pour" && zone != "Volet");
         for (auto& p : places) if (full && p.zones.count(zone) && on(v, p.tab) && on(v, p.view)) out.push_back(key.first);
     }
     return out;
@@ -77,9 +77,9 @@ void aim(const Case& c) {
     while (!v.focus().on("Sac") && v.act(Act::Right)) {}
     check(v.focus().on("Sac") && style(v, "Contenu_01_Fond") == "ChoisieLoin", "dans le sac : Entrée dépose");
     while (!v.focus().on("Volet") && v.act(Act::Up)) {}
-    check(on(v, "Volet_00_Ici") && !on(v, "Volet_01_Ici") && bright(v).empty(), "sur le volet, plus rien d'autre n'est allumé"); verify(v, c.sheet, "volet choisi");
-    v.act(Act::Right); check(!on(v, "Volet_00_Ici") && on(v, "Volet_01_Ici"), "la sélection suit d'un volet à l'autre");
-    v.device(Device::Touch); check(!on(v, "Volet_01_Ici") && style(v, "Coffre_00_Fond") == "Choisi" && style(v, "Contenu_01_Fond") == "Choisie", "au doigt, rien n'est ailleurs"); verify(v, c.sheet, "au doigt");
+    check(style(v, "Volet_00_Fond") == "ChoisiVif" && bright(v).size() == 1, "sur le volet, plus rien d'autre n'est allumé"); verify(v, c.sheet, "volet choisi");
+    v.act(Act::Right); check(style(v, "Volet_00_Fond") == "Choisi" && style(v, "Volet_01_Fond") == "Vif", "la sélection suit d'un volet à l'autre");
+    v.device(Device::Touch); check(style(v, "Volet_01_Fond") == "Normal" && style(v, "Coffre_00_Fond") == "Choisi" && style(v, "Contenu_01_Fond") == "Choisie", "au doigt, rien n'est ailleurs"); verify(v, c.sheet, "au doigt");
     v.device(Device::Gamepad);
 
     std::mt19937 dice(7);
@@ -92,8 +92,8 @@ void aim(const Case& c) {
             if (i % 100 == 99 && tab == Bank::kStore) { v.mouse(Mouse::Click, "Ouvrir_00"); v.mouse(Mouse::Leave, "Ouvrir_00"); }
             const std::string now = v.focus().current();
             const auto lit = bright(v);
-            check(now == "Volet" ? lit.empty() && on(v, Focus::name(now, v.focus().zone(now).at) + "_Ici") : lit.size() == 1 && lit[0].compare(0, now.size() + 1, now + "_") == 0,
-                  "une seule sélection, sur " + now + " : " + std::to_string(lit.size()) + (lit.empty() ? "" : " " + lit[0]));
+            check(lit.size() == 1 && lit[0].compare(0, now.size() + 1, now + "_") == 0,
+                  "une seule sélection, sur " + now + " : " + std::to_string(lit.size()) + (lit.empty() ? "" : " " + lit[0] + " " + lit.back()));
         }
     }
 }

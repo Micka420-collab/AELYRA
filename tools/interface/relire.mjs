@@ -53,6 +53,8 @@ const relire = () => p.evaluate(() => {
     const a = vus[i], b = vus[j], dx = (Math.min(a.r, b.r) - Math.max(a.l, b.l)) / k, dy = (Math.min(a.b, b.b) - Math.max(a.t, b.t)) / k;
     if (dx > 2 && dy > 7) defauts.push(`chevauchement : ${a.nom} et ${b.nom}`);
   }
+  window.coupes ??= new Set();                                    // un nom coupé dans une liste se lit en entier dans sa fiche : dit, pas compté
+  for (const v of vus) if (v.e?.classList.contains('coupe') && v.e.scrollWidth > v.e.clientWidth + 1) window.coupes.add(`${v.nom} : « ${v.e.textContent} »`);
   return defauts;
 });
 if (option.texte) { await p.evaluate(t => document.documentElement.style.setProperty("--texte", t), option.texte); await p.waitForTimeout(150); }
@@ -64,6 +66,7 @@ for (let i = 0; i < +(option.gestes || 0); i++) {
   for (const d of await relire()) defauts.add(d);
 }
 const manque = await p.evaluate(() => [...window.essai.ecran.missing]);
+for (const c of await p.evaluate(() => [...window.coupes])) console.log(`coupé : ${c}`);
 const widgets = manque.filter(m => !m.includes("/")), images = manque.filter(m => m.includes("/"));
 for (const d of [...erreurs, ...defauts, ...widgets.map(m => `widget ou style inconnu : ${m}`)]) console.log(d);
 console.log(`${option.ecran || "premier écran"} en ${w} × ${h}${option.texte ? `, texte × ${option.texte}` : ""} : ${erreurs.length + defauts.size + widgets.length} défaut(s), ${images.length} image(s) absente(s)${images.length ? " : " + images.filter(i => !i.startsWith("Icones/")).join(", ") : ""}`);

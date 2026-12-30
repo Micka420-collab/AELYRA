@@ -322,17 +322,15 @@
         ]}
        ]},
        {"type": "TextBlock", "name": "Lieu_Phrase", "text": "", "font": "Corps", "wrap": 392, "slot": {"x": 0, "y": 94, "w": 392, "h": 32}},
-       {"type": "Image", "name": "Volet_00_Lueur", "image": "UI/Choix", "slot": {"x": -7, "y": 78, "w": 208, "h": 52}, "shown": false},
-       {"type": "Image", "name": "Volet_01_Lueur", "image": "UI/Choix", "slot": {"x": 191, "y": 78, "w": 208, "h": 52}, "shown": false},
        {"type": "Overlay", "name": "Volet_00", "slot": {"x": 0, "y": 84, "w": 194, "h": 40}, "hit": true, "children": [
-        {"type": "Image", "name": "Volet_00_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Vif": {"image": "UI/Onglet", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}}},
+        {"type": "Image", "name": "Volet_00_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Vif": {"image": "UI/OngletVif", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}, "ChoisiVif": {"image": "UI/OngletActifVif", "opacity": 1}}},
         {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
          {"type": "Image", "name": "Volet_00_Icone", "image": "UI/ICO_Sac", "w": 28, "h": 28, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 9, 0]}},
          {"type": "TextBlock", "name": "Volet_00_Nom", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 2]}}
         ]}
        ]},
        {"type": "Overlay", "name": "Volet_01", "slot": {"x": 198, "y": 84, "w": 194, "h": 40}, "hit": true, "children": [
-        {"type": "Image", "name": "Volet_01_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Vif": {"image": "UI/Onglet", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}}},
+        {"type": "Image", "name": "Volet_01_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Vif": {"image": "UI/OngletVif", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}, "ChoisiVif": {"image": "UI/OngletActifVif", "opacity": 1}}},
         {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
          {"type": "Image", "name": "Volet_01_Icone", "image": "UI/ICO_Sac", "w": 28, "h": 28, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 9, 0]}},
          {"type": "TextBlock", "name": "Volet_01_Nom", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 2]}}
@@ -465,27 +463,23 @@
        ]}
       ]},
       {"type": "CanvasPanel", "name": "PageVisites", "slot": {"x": 1004, "y": 291, "w": 392, "h": 394}, "shown": false, "children": [
-       {"type": "Image", "name": "Acces_00_Lueur", "image": "UI/Choix", "slot": {"x": -7, "y": -2, "w": 109, "h": 70}, "shown": false},
        {"type": "Overlay", "name": "Acces_00", "slot": {"x": 0, "y": 4, "w": 95, "h": 58}, "hit": true, "children": [
-        {"type": "Image", "name": "Acces_00_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Vif": {"image": "UI/Onglet", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}}},
+        {"type": "Image", "name": "Acces_00_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Vif": {"image": "UI/OngletVif", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}, "ChoisiVif": {"image": "UI/OngletActifVif", "opacity": 1}}},
         {"type": "Image", "name": "Acces_00_Icone", "image": "UI/ICO_Cadenas", "w": 26, "h": 26, "slot": {"halign": "center", "valign": "top", "pad": [0, 5, 0, 0]}},
         {"type": "TextBlock", "name": "Acces_00_Nom", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "bottom", "pad": [0, 0, 0, 2]}}
        ]},
-       {"type": "Image", "name": "Acces_01_Lueur", "image": "UI/Choix", "slot": {"x": 92, "y": -2, "w": 109, "h": 70}, "shown": false},
        {"type": "Overlay", "name": "Acces_01", "slot": {"x": 99, "y": 4, "w": 95, "h": 58}, "hit": true, "children": [
-        {"type": "Image", "name": "Acces_01_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Vif": {"image": "UI/Onglet", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}}},
+        {"type": "Image", "name": "Acces_01_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Vif": {"image": "UI/OngletVif", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}, "ChoisiVif": {"image": "UI/OngletActifVif", "opacity": 1}}},
         {"type": "Image", "name": "Acces_01_Icone", "image": "UI/ICO_Cadenas", "w": 26, "h": 26, "slot": {"halign": "center", "valign": "top", "pad": [0, 5, 0, 0]}},
         {"type": "TextBlock", "name": "Acces_01_Nom", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "bottom", "pad": [0, 0, 0, 2]}}
        ]},
-       {"type": "Image", "name": "Acces_02_Lueur", "image": "UI/Choix", "slot": {"x": 191, "y": -2, "w": 109, "h": 70}, "shown": false},
        {"type": "Overlay", "name": "Acces_02", "slot": {"x": 198, "y": 4, "w": 95, "h": 58}, "hit": true, "children": [
-        {"type": "Image", "name": "Acces_02_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Vif": {"image": "UI/Onglet", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}}},
+        {"type": "Image", "name": "Acces_02_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Vif": {"image": "UI/OngletVif", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}, "ChoisiVif": {"image": "UI/OngletActifVif", "opacity": 1}}},
         {"type": "Image", "name": "Acces_02_Icone", "image": "UI/ICO_Cadenas", "w": 26, "h": 26, "slot": {"halign": "center", "valign": "top", "pad": [0, 5, 0, 0]}},
         {"type": "TextBlock", "name": "Acces_02_Nom", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "bottom", "pad": [0, 0, 0, 2]}}
        ]},
-       {"type": "Image", "name": "Acces_03_Lueur", "image": "UI/Choix", "slot": {"x": 290, "y": -2, "w": 109, "h": 70}, "shown": false},
        {"type": "Overlay", "name": "Acces_03", "slot": {"x": 297, "y": 4, "w": 95, "h": 58}, "hit": true, "children": [
-        {"type": "Image", "name": "Acces_03_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Vif": {"image": "UI/Onglet", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}}},
+        {"type": "Image", "name": "Acces_03_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Vif": {"image": "UI/OngletVif", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}, "ChoisiVif": {"image": "UI/OngletActifVif", "opacity": 1}}},
         {"type": "Image", "name": "Acces_03_Icone", "image": "UI/ICO_Cadenas", "w": 26, "h": 26, "slot": {"halign": "center", "valign": "top", "pad": [0, 5, 0, 0]}},
         {"type": "TextBlock", "name": "Acces_03_Nom", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "bottom", "pad": [0, 0, 0, 2]}}
        ]},
@@ -593,9 +587,10 @@
       ]},
       {"type": "CanvasPanel", "name": "Dialogue", "slot": {"x": 0, "y": 0, "w": 1536, "h": 864, "z": 50}, "hit": true, "shown": false, "children": [
        {"type": "Image", "color": "#02060ACC", "slot": {"x": -2000, "y": -2000, "w": 5536, "h": 4864}},
-       {"type": "CanvasPanel", "slot": {"x": 488.0, "y": 267.0, "w": 560, "h": 330}, "children": [
-        {"type": "Image", "image": "UI/Fenetre", "slot": {"x": 0, "y": 0, "w": 560, "h": 330}},
-        {"type": "VerticalBox", "slot": {"x": 40, "y": 34, "w": 480, "h": 220}, "children": [
+       {"type": "Overlay", "name": "Dialogue_Boite", "slot": {"x": 768, "y": 432, "pivot": [0.5, 0.5]}, "children": [
+        {"type": "Image", "image": "UI/Fenetre", "slot": {"halign": "fill", "valign": "fill"}},
+        {"type": "Image", "w": 560, "h": 330, "opacity": 0, "slot": {"halign": "left", "valign": "top"}},
+        {"type": "VerticalBox", "slot": {"halign": "fill", "valign": "top", "pad": [40, 34, 40, 104]}, "children": [
          {"type": "TextBlock", "name": "Dialogue_Titre", "text": "", "font": "Titre", "wrap": 480, "justify": "center", "slot": {"halign": "center", "valign": "top"}},
          {"type": "Image", "image": "UI/Filet", "w": 352, "h": 11, "slot": {"halign": "center", "valign": "top", "pad": [0, 4, 0, 6]}},
          {"type": "TextBlock", "name": "Dialogue_Texte", "text": "", "font": "Corps", "wrap": 470, "justify": "center", "slot": {"halign": "center", "valign": "top"}},
@@ -617,16 +612,22 @@
          ]},
          {"type": "TextBlock", "name": "Dialogue_Note", "text": "", "font": "Corps", "wrap": 470, "justify": "center", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "top", "pad": [0, 10, 0, 0]}}
         ]},
-        {"type": "Overlay", "name": "Dialogue_Non", "hit": true, "slot": {"x": 38, "y": 246, "w": 236, "h": 52}, "children": [
-         {"type": "Image", "name": "Dialogue_Non_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
-         {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
-          {"type": "TextBlock", "name": "Dialogue_Non_Texte", "text": "Annuler", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
-         ]}
-        ]},
-        {"type": "Overlay", "name": "Dialogue_Oui", "hit": true, "slot": {"x": 286, "y": 246, "w": 236, "h": 52}, "children": [
-         {"type": "Image", "name": "Dialogue_Oui_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
-         {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
-          {"type": "TextBlock", "name": "Dialogue_Oui_Texte", "text": "Confirmer", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
+        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "bottom", "pad": [0, 0, 0, 32]}, "children": [
+         {"type": "SizeBox", "w": 236, "h": 52, "slot": {"pad": [0, 0, 12, 0]}, "children": [
+          {"type": "Overlay", "name": "Dialogue_Non", "hit": true, "children": [
+           {"type": "Image", "name": "Dialogue_Non_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
+           {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
+            {"type": "TextBlock", "name": "Dialogue_Non_Texte", "text": "Annuler", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
+           ]}
+          ]}
+         ]},
+         {"type": "SizeBox", "w": 236, "h": 52, "children": [
+          {"type": "Overlay", "name": "Dialogue_Oui", "hit": true, "children": [
+           {"type": "Image", "name": "Dialogue_Oui_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
+           {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
+            {"type": "TextBlock", "name": "Dialogue_Oui_Texte", "text": "Confirmer", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
+           ]}
+          ]}
          ]}
         ]}
        ]}

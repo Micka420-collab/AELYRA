@@ -3,7 +3,7 @@
 À 130 %, une ligne de Titre fait 47 points de haut, Section 38, Ligne 31, Corps 30, Petit 27 et Vignette 25 : les hauteurs viennent de là.
 """
 from ..fiche import IVOIRE, JADE, OR, canvas, column, image, overlay, row, size, text
-from ..pieces import button, frame, panel, purse, rail, search, tabs
+from ..pieces import TAB, button, frame, panel, purse, rail, search, tabs
 
 TOWNS, ROWS, LOTS, ACCESS, PEOPLE, LINES, LIMITS, SPECIALTIES = 7, 9, 4, 4, 4, 5, 6, 3
 LEFT, LEFT_W, MID, MID_W, RIGHT, RIGHT_W, TOP = 124, 368, 518, 408, 1004, 392, 146
@@ -18,11 +18,6 @@ def choices(prefix, count, x, y, w, h):
     return [image("UI/Choix", name=f"{prefix}_{i:02}_Fond").at(x, y + i * h, w, h + 2).states(
                 Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1), ChoisiLoin=dict(image="UI/Choix", opacity=0.6))
             for i in range(count)]
-
-
-def glow(name, x, y, w, h):
-    """Lueur derrière un onglet : la sélection du clavier est ici, que l'onglet soit déjà ouvert ou non."""
-    return image("UI/Choix", name=f"{name}_Lueur").at(x - 7, y - 6, w + 14, h + 12).hidden()
 
 
 def line(name, i, w):
@@ -103,11 +98,9 @@ def lot(i, y):
 def access(i, w):
     """Un des quatre choix, écrit par draw_tab : l'icône au-dessus du mot, pour que les quatre tiennent à toutes les tailles."""
     n, x = f"Acces_{i:02}", i * (w + 4)
-    return [glow(n, x, 4, w, 58),
-            overlay(n, image("UI/Onglet", name=f"{n}_Fond").align("fill", "fill").states(
-                        Normal=dict(image="UI/Onglet", opacity=0.85), Vif=dict(image="UI/Onglet", opacity=1), Choisi=dict(image="UI/OngletActif", opacity=1)),
-                    image("UI/ICO_Cadenas", name=f"{n}_Icone", w=26, h=26).align("center", "top").pad(0, 5, 0, 0),
-                    text("Ligne", name=f"{n}_Nom", shadow=True).align("center", "bottom").pad(0, 0, 0, 2)).at(x, 4, w, 58).hit()]
+    return overlay(n, image("UI/Onglet", name=f"{n}_Fond").align("fill", "fill").states(**TAB),
+                   image("UI/ICO_Cadenas", name=f"{n}_Icone", w=26, h=26).align("center", "top").pad(0, 5, 0, 0),
+                   text("Ligne", name=f"{n}_Nom", shadow=True).align("center", "bottom").pad(0, 0, 0, 2)).at(x, 4, w, 58).hit()
 
 
 def person(i, y):
@@ -129,7 +122,7 @@ def right():
                ).at(0, 0, w)).at(RIGHT, PLACE_Y + PAGE, w, 394)
     visits = canvas(
         "PageVisites",
-        *[part for i in range(ACCESS) for part in access(i, quarter)],
+        *[access(i, quarter) for i in range(ACCESS)],
         text("Corps", name="Acces_Texte", wrap=w).at(0, 68, w, 58),
         text("Section", "Liste d’amis").at(0, 124, 220, 36), text("Petit", name="Amis_Compte", justify="right").at(w - 160, 131, 160, 27),
         *search("Nom", "Écrire un nom…", 0, 160, w),
@@ -143,7 +136,7 @@ def right():
                image("UI/Alveole").at(0, 9, 64, 64), image("UI/ICO_Maison", name="Lieu_Icone").at(10, 19, 44, 44),
                overlay(None, column(None, text("Section", name="Lieu_Nom", overflow="ellipsis"), text("Petit", name="Lieu_Genre", wrap=w - 76)).align("fill", "center")).at(76, -4, w - 76, 90),
                text("Corps", name="Lieu_Phrase", wrap=w).at(0, 94, w, 32),
-               *[glow(f"Volet_{i:02}", i * (half + 4), 84, half, 40) for i in range(2)], *tabs("Volet", 2, 0, 84, half, 40),
+               *tabs("Volet", 2, 0, 84, half, 40),
                overlay(None, text("Petit", name="Lieu_Alerte", wrap=w, justify="center", color="#FFB39E").align("center", "bottom").hidden()).at(0, 473, w, 54),
                button("Achat_00").at(0, 530, w, 52).hidden(),
                button("Action_00").at(0, 530, 244, 52).hidden(), button("Action_01", style="Corps").at(254, 534, w - 254, 44).hidden()).at(RIGHT, PLACE_Y, w, 586).hidden(),

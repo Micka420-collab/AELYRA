@@ -141,7 +141,7 @@ protected:
     void ask(const std::string& verb, const std::vector<std::string>& args = {}, const std::string& done = "");
     // Pour ce qui se paie : refuse la même demande tant que la première attend. Rend faux si rien n'est parti.
     bool ask_once(const std::string& verb, const std::vector<std::string>& args = {}, const std::string& done = "");
-    const Demand* waiting(const std::string& verb) const;               // la plus récente demande de ce verbe sans réponse
+    const Demand* waiting(const std::string& verb) const;               // la plus récente demande de ce verbe qui peut encore recevoir sa réponse
     virtual void answered(const Demand& sent, bool ok, const std::string& reason);
     virtual void rest() { notice_.clear(); }                          // l'écran s'ouvre ou se cache : rien ne reste en suspens
     void cue(const std::string& name) { cues_.push_back(name); }     // son ou animation nommés dans la fiche

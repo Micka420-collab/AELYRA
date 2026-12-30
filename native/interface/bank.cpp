@@ -1099,11 +1099,7 @@ void Bank::draw_content(const Coffer* c) {
 }
 
 void Bank::draw_pane(const Coffer* c) {
-    for (int i = 0; i < kPanes; ++i) {
-        const std::string w = Focus::name("Volet", i);
-        draw_tab(view_, w, kPaneNames[i].name, kPaneNames[i].icon, i == pane_, lit("Volet", i));
-        view_.shown(w + "_Ici", device_ != Device::Touch && focus_.on("Volet", i));
-    }
+    for (int i = 0; i < kPanes; ++i) draw_tab(view_, Focus::name("Volet", i), kPaneNames[i].name, kPaneNames[i].icon, i == pane_, lit("Volet", i));
     view_.shown("VoletSac", pane_ == kBag);
     view_.shown("VoletJournal", pane_ == kLedger);
     view_.shown("VoletPartage", pane_ == kShare);

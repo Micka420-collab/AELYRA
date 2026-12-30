@@ -156,8 +156,7 @@ def coffers():
                      canvas("Partage_Invite", entry("Invite_00", "Invite", "Ajouter quelqu’un par son nom", 0, 0, ROW)).at(0, 376, ROW, 42).hidden(),
                      text("Petit", name="Partage_Note", wrap=ROW).at(0, 428, ROW, 80),
                      text("Corps", name="Partage_Vide", wrap=300, justify="center").at(46, 184, 300, 80).hidden()).at(C, 254, W, 512).hidden()
-    here = [image("UI/Choix", name=f"Volet_{i:02}_Ici").at(C + i * 138 - 5, TOP - 4, 146, 48).hidden() for i in range(3)]      # halo derrière l'onglet où l'on est
-    return [*left, *middle, empty, new, *here, *tabs("Volet", 3, C, TOP, 136, 40, gap=2), bag, journal, sharing]
+    return [*left, *middle, empty, new, *tabs("Volet", 3, C, TOP, 136, 40, gap=2), bag, journal, sharing]
 
 
 def safety():

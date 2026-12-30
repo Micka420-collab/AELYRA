@@ -747,9 +747,7 @@ const char* Estates::mark(const std::string& zone, int slot) const {
 }
 
 void Estates::draw_choice(const std::string& zone, int slot, const char* name, const char* icon, bool chosen) {
-    const std::string w = Focus::name(zone, slot);
-    draw_tab(view_, w, name, icon, chosen, lit(zone, slot));
-    view_.shown(w + "_Lueur", lit(zone, slot) && focus_.on(zone, slot));   // un onglet ouvert ne dit pas, seul, que la sélection est sur lui
+    draw_tab(view_, Focus::name(zone, slot), name, icon, chosen, lit(zone, slot));
 }
 
 void Estates::draw_towns() {
@@ -878,7 +876,6 @@ void Estates::draw_place() {
         const std::string w = Focus::name("Volet", i);
         view_.shown(w, h != nullptr);
         if (h) draw_choice("Volet", i, i ? "Qui entre" : "Le lieu", i ? "UI/ICO_Groupe" : "UI/ICO_Maison", i == panel_);
-        else view_.shown(w + "_Lueur", false);
     }
     const bool visits = h && panel_ == 1;
     view_.shown("PageLieu", !visits);

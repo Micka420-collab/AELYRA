@@ -14,7 +14,7 @@ const Json* find(const Json& rows, const char* key, const std::string& id) {
     for (auto& r : rows.items) if (r[key].str() == id) return &r;
     return nullptr;
 }
-// Au clavier et à la manette, ce qui est choisi se voit : ligne pleine, bouton vif même grisé, lueur derrière un onglet.
+// Au clavier et à la manette, ce qui est choisi se voit : ligne pleine, bouton vif même grisé, bord allumé d'un onglet.
 bool seen(Estates& v) {
     const std::string id = v.focus().current();
     const Zone& z = v.focus().zone(id);
@@ -22,8 +22,8 @@ bool seen(Estates& v) {
     if (!z.holds(slot)) return false;
     const std::string w = Focus::name(id, slot);
     if (!on(v, w)) return false;
-    if (id == "Volet" || id == "Acces") return on(v, w + "_Lueur");
     const std::string look = style(v, w + "_Fond");
+    if (id == "Volet" || id == "Acces") return look == "Vif" || look == "ChoisiVif";
     return id == "Achat" || id == "Action" ? look == "Vif" || look == "EteintVif" : look == "Choisi";
 }
 Json value(const std::string& text) { Json j; check(JsonReader::parse(text, j), "valeur d'essai lisible"); return j; }

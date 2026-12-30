@@ -30,6 +30,7 @@ void refused(Market& m, const std::string& reason, const std::string& when) {
 // Case où est le choix d'un groupe.
 std::string spot(const Market& m, const std::string& zone) { const Zone& z = m.focus().zone(zone); return Focus::name(zone, z.at - z.top * z.cols); }
 // La sélection se voit toujours, et à un seul endroit : là où Entrée agira. Une page cachée garde ses styles, mais ses groupes sont vides.
+// L'anneau d'une case suit son fond : tests/pieces.cpp le garde.
 void marked(Market& m, const std::string& when) {
     static const std::set<std::string> bright = {"Choisi", "Choisie", "Vive", "Vif", "EteintVif"};
     const std::string here = spot(m, m.focus().current()) + "_";
@@ -38,7 +39,7 @@ void marked(Market& m, const std::string& when) {
     for (auto& [key, c] : m.view().all()) {
         std::string id;
         int slot = 0;
-        if (key.second != Prop::Style || !bright.count(c.text) || !Focus::parse(key.first, id, slot) || id == "Onglet" || !m.focus().zone(id).holds(slot)) continue;
+        if (key.second != Prop::Style || !bright.count(c.text) || key.first.find("_Choix") != std::string::npos || !Focus::parse(key.first, id, slot) || id == "Onglet" || !m.focus().zone(id).holds(slot)) continue;
         ++count;
         seen += key.first + " ";
     }
