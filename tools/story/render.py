@@ -11,13 +11,18 @@ from .dungeons import PHASES
 from .explore import closing_weeks, week_of
 from .missions import KINDS, Board
 from .ruins import last_days
+from .titans import AFTER_VISIT
 
 FOLDER = ROOT / "docs" / "narration"
 SECTIONS = (("main", "Quêtes principales"), ("side", "Quêtes secondaires"), ("exploration", "Exploration"))
 LEAN = {"none": "sans camp", "oathkeepers": "proche des Gardiens", "abyss_heirs": "proche des Héritiers",
         "unbound": "proche des Affranchis"}
-PLACES = {"city": "en ville", "harbour": "au port", "road": "sur les routes", "wild": "en terre sauvage", "below": "sous terre",
+PLACES = {"city": "en ville", "walking": "sur un Titan en marche", "harbour": "au port", "road": "sur les routes", "wild": "en terre sauvage", "below": "sous terre",
           "deep": "à Halmyre"}
+KNOWN = {"far": "De loin", "gait": "Sa démarche", "people": "Ses habitants", "custom": "Sa coutume", "market": "Son marché", "home": "Y habiter",
+         "ferry": "Pour la rejoindre"}
+MEETS = {"mole": "s'arrête au bout de la jetée d'Oréa", "hand": "s'arrêtent face à face et ouvrent une passerelle",
+         "trace": "suivent la même piste à deux heures d'écart et ne se voient jamais"}
 NOTICE = ("Ce livret est produit par `python -m tools.story.render` depuis `design/data`. Corriger les données, puis "
           "relancer la commande. Les textes sont écrits, la mise en jeu dans Unreal reste à faire.")
 
@@ -28,7 +33,8 @@ class Reader:
     def __init__(self, data):
         self.data = data
         self.tokens = data["lexicon"]["tokens"]
-        self.outcomes = {o["id"]: o["name"] for c in data["choices"].values() for o in c["outcomes"]}
+        self.outcomes = {o["id"]: self.say(o["name"]) for c in data["choices"].values() for o in c["outcomes"]}
+        self.votes = {frozenset(o["id"] for o in c["outcomes"]): c["title"] for c in data["choices"].values()}
         self.marks = {}
         for script in data["scripts"].values():
             title = data["quests"][script["id"]]["title"]
@@ -48,8 +54,11 @@ class Reader:
             return ""
         parts = [" ou ".join(cond["voie"])] if "voie" in cond else []
         parts += [" ou ".join(LEAN[x] for x in cond["lean"])] if "lean" in cond else []
-        parts += [" ou ".join(f"si « {self.outcomes[x]} »" for x in cond["outcome"])] if "outcome" in cond else []
-        parts += [f'tant que « {self.data["choices"][x]["title"]} » n’est pas tranché' for x in cond.get("undecided", ())]
+        if vote := self.votes.get(frozenset(cond.get("outcome", ()))):
+            parts.append(f"une fois le vote « {vote} » tranché")
+        elif "outcome" in cond:
+            parts.append(" ou ".join(f"si « {self.outcomes[x]} »" for x in cond["outcome"]))
+        parts += [f'tant que le vote « {self.data["choices"][x]["title"]} » n’est pas tranché' for x in cond.get("undecided", ())]
         parts += [" ou ".join(self.marks.get(f, f) for f in cond["flag"])] if "flag" in cond else []
         parts += ["sauf " + " ou ".join(self.marks.get(f, f) for f in cond["not_flag"])] if "not_flag" in cond else []
         return ", ".join(parts)
@@ -247,6 +256,64 @@ def ruin_booklet(reader):
     return "\n".join(out) + "\n"
 
 
+def titan(reader, row):
+    data, rules = reader.data, reader.data["titan_rules"]
+
+    def after(quest_id):
+        return f'Après « {data["quests"][quest_id]["title"]} »'
+
+    def known(keys):
+        return [f"  - {KNOWN[k]} : {reader.say(row[k])}" for k in keys if row[k]]
+    place = data["zones"][row["zone_id"]]["name"] if row["zone_id"] else "au large, hors de la carte"
+    crew = ", ".join(reader.npc(i, True) for i in dict.fromkeys([row["npc_id"], *row["crew"]]))
+    out = [f'### {row["order"]}. {row["name"]}', "", f'- **Lieu** : {place} `{row["id"]}`', f'- **Ses voix** : {crew}']
+    for w in row["walk"]:
+        first, last = w["weeks"]
+        cond = reader.when(w["when"]) or (f"semaines {first} à {last}" if [first, last] != [1, WEEKS] else "")
+        out.append(f'- **Où elle est**{f" *({cond})*" if cond else ""} : {reader.say(w["text"])}')
+    out += [f'- **{after(row["seen"]) if row["seen"] else "Dès le premier jour"}**', *known(("far", "gait"))]
+    out += [f'- **{after(row["visit"])}**', *known(AFTER_VISIT)]
+    return [*out, f'- **{after(rules["word_quest"])}**, son mot : « {reader.say(row["word"])} »',
+            f'- **{after(row["unveil"])}**, son secret : {reader.say(row["secret"])}', ""]
+
+
+def titan_booklet(reader):
+    data, rules = reader.data, reader.data["titan_rules"]
+    titans, crossings = data["titans"], data["crossings"]
+    pair = {i: " et ".join(titans[t]["name"] for t in c["titans"]) for i, c in crossings.items()}
+    outcomes = [o["name"] for c in data["choices"].values() for o in c["outcomes"]
+                if any(w["kind"] != "ring" and o["id"] in (w["when"] or {}).get("outcome", ()) for t in titans.values() if t["ferry"] for w in t["walk"])]
+    out = ["# Les Titans, leurs villes et ce qui s'y dit", "", NOTICE, "",
+           f'Huit cités, huit Titans, dont {rules["walkers"]} marchent sur la carte, avec sur leur dos une ville sûre, ouverte dès le premier niveau, où '
+           f'l\'on commerce et où l\'on achète sa maison. {titans[rules["still"]]["name"]} reste arrêtée : c\'est le début de l\'histoire. Une seule issue '
+           f'fait coucher une marcheuse : « {" », « ".join(outcomes)} ». Les horaires, les haltes et les barques sont dans la Ronde, avec la carte.', "",
+           "Ce livret dévoile tout. En jeu, la fiche d'un Titan se remplit : ce que l'on voit de loin, puis la ville après une visite, puis le mot et le "
+           "secret quand l'histoire les rend. Une fiche dont personne n'a encore parlé ne s'affiche pas.", "",
+           "Les mots des habitants : " + ", ".join(f"« {reader.say(x)} »" for x in dict.fromkeys(rules["terms"].values())) + ".", "",
+           "## Les huit cités", ""]
+    for row in sorted(titans.values(), key=lambda t: t["order"]):
+        out += titan(reader, row)
+    out += ["## Quand deux villes se rencontrent", "",
+            f'{len(crossings)} paires, et au moins une scène nouvelle par semaine dès la semaine {rules["first_week"]}, quelles que soient les décisions du '
+            "serveur. Le jeu joue, dans l'ordre, la première scène qu'une personne présente n'a pas encore entendue. Quand il n'en reste pas, on se "
+            "tait : un silence vaut mieux qu'une redite. Qui suit une paire jusqu'à sa dernière scène reçoit un titre, même en ayant commencé tard.", "",
+            "| Semaine | Une scène nouvelle entre |", "|---|---|"]
+    for week in range(rules["first_week"], WEEKS + 1):
+        out.append(f'| {week} | {"; ".join(pair[i] for i, c in crossings.items() if any(s["weeks"][0] == week for s in c["scenes"]))} |')
+    for i, c in crossings.items():
+        stop = f', à l\'arrêt « {rules["terms"][c["stop"]]} »' if c["stop"] else ""
+        who = titans[c["titans"][1]]["name"] if c["meet"] == "mole" else pair[i]
+        out += ["", f"### {pair[i]}", "", f'- **Rencontre** : {who} {MEETS[c["meet"]]}{stop} `{i}`', f'- **Annonce** : {reader.say(c["call"])}',
+                f'- **Titre** : {c["honor"]}', ""]
+        for s in c["scenes"]:
+            first, last = s["weeks"]
+            where = [f'sur le pas de {titans[s["at"]]["name"]}'] if s["at"] else []
+            where += [reader.when(s["when"])] if s["when"] else []
+            out += [f'**Semaines {first} à {last}**' + (f' *({", ".join(where)})*' if where else ""), "", *map(reader.line, s["dialogue"]), ""]
+        out.pop()
+    return "\n".join(out).rstrip() + "\n"
+
+
 def calendar(reader):
     data = reader.data
     exclusive = {q for ids in branches(data["scripts"]).values() for q in ids}
@@ -271,7 +338,7 @@ def pages(data):
     reader = Reader(data)
     out = {f'CHAPITRE_{c["number"]:02d}.md': booklet(reader, c) for c in data["chapters"].values()}
     generated = {"CALENDRIER.md": calendar(reader), "DONJONS.md": dungeon_booklet(reader),
-                 "MISSIONS.md": mission_booklet(reader), "RUINES.md": ruin_booklet(reader)}
+                 "MISSIONS.md": mission_booklet(reader), "RUINES.md": ruin_booklet(reader), "TITANS.md": titan_booklet(reader)}
     return out | {name: text.replace("'", "’") for name, text in generated.items()}
 
 

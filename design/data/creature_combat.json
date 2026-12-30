@@ -1606,9 +1606,9 @@
         "after_s": 380,
         "every_s": 12,
         "power_mult": 1.12,
-        "text": "Il compte de plus en plus vite."
+        "text": "Il récite le règlement de plus en plus vite."
       },
-      "id": "link_counter",
+      "id": "red_helm",
       "hp": 2300,
       "power": 13,
       "armor": 22,
@@ -1704,7 +1704,7 @@
         },
         {
           "id": "ca_counter_miss",
-          "name": "Le maillon manquant",
+          "name": "Relève ?",
           "range_m": 16,
           "cast_s": 2.6,
           "cooldown_s": 24,
@@ -1712,7 +1712,7 @@
           "shape": {
             "type": "everyone"
           },
-          "telegraph": "recompte à voix haute",
+          "telegraph": "attend une réponse, l’arme levée",
           "poise": 10,
           "effects": [],
           "priority": 5,
@@ -2589,14 +2589,14 @@
     },
     {
       "enrage": {
-        "after_s": 490,
+        "after_s": 560,
         "every_s": 12,
         "power_mult": 1.12,
         "text": "Toute la ville tremble."
       },
       "id": "rust_knot",
-      "hp": 7000,
-      "power": 17.9,
+      "hp": 6200,
+      "power": 16.9,
       "armor": 34,
       "poise_max": 680,
       "speed_mps": 1.8,
@@ -2697,7 +2697,7 @@
           "effects": [
             {
               "type": "heal_max_hp",
-              "ratio": 0.05
+              "ratio": 0.02
             }
           ],
           "priority": 5,
@@ -2718,7 +2718,7 @@
           "summon": [
             {
               "creature_id": "rust_filer",
-              "count": 2
+              "count": 1
             }
           ],
           "power_mult": 1.08,
@@ -2731,7 +2731,7 @@
           "summon": [
             {
               "creature_id": "scab_crawler",
-              "count": 2
+              "count": 1
             }
           ],
           "power_mult": 1.15,

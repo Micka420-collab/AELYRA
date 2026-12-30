@@ -6,38 +6,40 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 ## Référentiels
 | Fichier | Lignes métier | Propriétaire proposé |
 |---|---:|---|
-| items.json | 210 | économie/inventaire |
-| zones.json | 28 | world/level design |
-| creatures.json | 70 | faune/IA |
-| npcs.json | 56 | narration |
-| quests.json | 153 | narration/quest engine |
+| items.json | 216 | économie/inventaire |
+| zones.json | 30 | world/level design |
+| creatures.json | 79 | faune/IA |
+| npcs.json | 62 | narration |
+| quests.json | 160 | narration/quest engine |
 | recipes.json | 84 | économie/artisanat |
 | events.json | 16 | world engine |
 | abilities.json | 40 | combat |
 | economy.json | 1 | backend/économie |
-| quest_scripts/ (un fichier par chapitre) | 153 | narration/quest engine |
+| quest_scripts/ (un fichier par chapitre) | 160 | narration/quest engine |
 | chapters.json | 8 | narration |
 | names.json | 13 | narration |
 | factions.json | 3 | narration |
 | server_choices.json | 4 | world engine |
 | world_state.json | 15 | world engine |
 | dungeon_stories.json | 12 | narration (combat, difficulté et butin dans dungeons.json) |
-| missions.json | 85 | narration (tableau de la semaine, règles en tête du fichier) |
-| meetings.json | 45 | narration (rencontres qui remplacent l'imprévu d'une mission déjà faite) |
+| missions.json | 93 | narration (tableau de la semaine, règles en tête du fichier) |
+| meetings.json | 50 | narration (rencontres qui remplacent l'imprévu d'une mission déjà faite) |
 | ruins.json | 36 | narration (stèles, cœurs et indices ; les lieux sont dans la carte) |
+| titans.json | 8 | narration (fiches des huit cités ; trajets et horaires sont dans la Ronde) |
+| crossings.json | 10 | narration (scènes quand deux villes se croisent) |
 | story_requests.json | 34 | narration vers combat, montures et apparences |
 | lexicon.json | 1 | narration/localisation |
 | classes.json | 5 (et 3 voies) | combat |
 | combat.json | 1 | combat |
 | equipment.json | 58 | combat/économie |
-| creature_combat.json | 52 | combat/IA |
-| loot_tables.json | 51 | économie/butin |
-| dungeons.json | 11 | combat/level design |
+| creature_combat.json | 61 | combat/IA |
+| loot_tables.json | 60 | économie/butin |
+| dungeons.json | 12 | combat/level design |
 | mounts.json | 16 espèces | élevage |
 | breeding.json | 1 | élevage |
 | food.json | 1 | élevage/artisanat |
 | estate.json | 1 | logement/guildes |
-| estate_plots.json | 13 | logement/level design |
+| estate_plots.json | 37 | logement/level design |
 | rarities.json | 25 | élevage/événements |
 | voice.json | 1 | social/réseau |
 

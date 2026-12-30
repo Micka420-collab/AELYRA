@@ -132,6 +132,7 @@ const char* aw_state() {
         field("poise", u.poise); field("poise_max", u.stats.poise_max); field("stagger", std::max(0.0, u.staggered_until - now));
         field("potions", u.potions); field("potion_cd", std::max(0.0, u.potion_ready - now)); field("owner", u.owner);
         field("dealt", u.dealt); field("healed", u.healed); field("taken", u.taken); field("dash", u.dashing);
+        field("links", u.links); field("sings", u.stats.trait == "canon" && u.sung_at >= 0 && now >= u.hush_ready);
         key("st"); out += '[';
         for (auto& s : u.statuses) { sep('['); out += '['; str(kStatus[int(s.kind)]); out += ','; num(s.until - now); out += ']'; }
         out += ']';

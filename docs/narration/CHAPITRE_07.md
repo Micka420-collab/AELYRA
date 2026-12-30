@@ -20,10 +20,14 @@ Il reste une promesse à tenir, la plus vieille de toutes. La tempête a laissé
 
 **1. Préparer le départ avec Maëlys**
 
-- **Maëlys** *(si « Le {titan} debout »)* : Cindre est debout. Elle marche où elle veut, et ce matin, elle a voulu marcher à côté de nous. Personne ne le lui avait demandé.
+- **Maëlys** *(si « Le Titan debout »)* : Cindre est debout, sans Ancre. Plus rien ne l’oblige à s’arrêter chez nous. Ce matin, elle s’est arrêtée quand même. Personne ne le lui avait demandé.
 - **Maëlys** *(si « Mille mains »)* : Cindre a presque ses mille volontaires. Grièche a donné son premier jour à la forge. On le lui raconte le soir. Il dit qu’on exagère.
 - **Maëlys** *(si « La marée chaude »)* : Cindre a des bains chauds. Les forgerons y trempent depuis trois jours. On ne les reconnaît pas. Propres, ils sont tout petits.
 - **Maëlys** *(si « La cité couchée »)* : Cindre s’est couchée. Cinq mille personnes à Ostrelle, et pas une de perdue. Elles demandent des nouvelles du Titan avant de demander un lit.
+- **Barnabé** *(si « Le Titan debout », après « À Cindre, où l’on n’a jamais froid »)* : Cindre marche si léger que je ne l’entends plus venir. J’ai cherché ton adresse trois jours. Elle était derrière moi.
+- **Barnabé** *(si « Mille mains », après « À Cindre, où l’on n’a jamais froid »)* : Trois lettres dans ta boîte, à Cindre. Toutes du registre des mille. Ils demandent si tu aurais un petit souvenir dont tu ne te sers pas.
+- **Barnabé** *(si « La marée chaude », après « À Cindre, où l’on n’a jamais froid »)* : Ta rue, à Cindre, a une source chaude, maintenant. J’ai livré ton courrier en peignoir. Ne le répète pas.
+- **Barnabé** *(si « La cité couchée », après « À Cindre, où l’on n’a jamais froid »)* : Ta maison de Cindre penche, mais elle est toujours à toi. La clé tourne. On entre par la fenêtre du haut, et l’on glisse jusqu’à son lit.
 - **Maëlys** : À nous, maintenant. « Nous descendrons. » On l’a dit il y a huit cents ans. J’ai noté la date d’aujourd’hui, et je l’ai soulignée.
 - **Maëlys** *(après « Mettre une grande table sur le quai, et répondre aux questions »)* : Les questions de la grande table sont dans mon sac. Une seule est restée sans réponse : « Et si c’est trop tard ? »
 - **Maëlys** *(après « Ouvrir une liste de volontaires, avec une date »)* : Tu avais voulu une liste, avec une date. La date, c’est aujourd’hui. J’espérais presque qu’on se soit trompés de jour.
@@ -106,6 +110,8 @@ Halmyre attend sous ses lampes depuis huit cents ans. Les rues sont lavées, les
 - *Récit* : Tout est propre. Les seuils, les vitres, les enfants. On range chaque soir depuis huit cents ans, au cas où ce serait demain.
 - *Récit* : Les beaux habits ont le col usé et les genoux neufs. On les met une fois par semaine, pour attendre debout.
 - *Récit* : Une petite te suit à reculons, pour mieux voir. Elle finit par toucher ta manche. « Maman, dit-elle. C’est sec. »
+- *Récit* *(après « Te pencher au-dessus de l’eau »)* : Un enfant te regarde de tout près. « C’est toi, le doigt ! Un matin, là-haut, quelqu’un a montré ma lampe. J’ai eu peur. J’ai soufflé dessus. »
+- *Récit* *(après « Rallumer la lampe du quai »)* : Une horloge arrêtée à six heures vingt-cinq. « C’est l’heure où une lampe s’est allumée, là-haut, t’explique-t-on. Personne n’a voulu la remonter. »
 - *Récit* *(après « Un bocal de pluie »)* : Tu ouvres ton bocal de pluie. On fait la queue pour en recevoir une goutte sur la main. Un vieil homme la garde jusqu’au soir.
 - *Récit* *(après « La liste des volontaires »)* : Tu tends la liste des volontaires. On la lit sous chaque lampe, à voix haute. Après chaque nom, toute la rue répète, pour le retenir.
 - *Récit* *(après « Une chaise »)* : Tu portes toujours ta chaise. Personne ne rit. Un vieil homme te montre le couloir de la porte : « C’est pour elle ? Il était temps. »
@@ -232,6 +238,8 @@ Cette nuit, pour la première fois, des gens d’en haut tiendront la porte et d
 - *Récit* : Une femme s’arrête au milieu de l’escalier et compte sur ses doigts. « C’est la première fois que je tourne le dos à la porte. »
 - *Récit* : En haut, il pleut. Personne ne court s’abriter. Quarante parapluies s’ouvrent d’un coup. Ils attendaient ça depuis huit cents ans.
 - *Récit* : Le premier matelas est pris d’assaut. On y dort en travers, tout habillé, la bouche ouverte. Séla passe avec des couvertures.
+- **Olympe** *(après « Le garder, et reprendre ta place »)* : Numéro un. C’est à moi. J’avais dit que je crierais : on m’a entendue jusqu’à la gare d’Ostrelle. Les quatre mille autres arrivent. En ordre.
+- **Olympe** *(après « Lui demander ce qu’il y a en bas de l’échelle »)* : Vous m’aviez demandé ce qu’il y avait en bas de l’échelle. Je suis descendue voir. C’était ça. C’était mon tour.
 - **La Dernière Veilleuse** *(après « Pardon du retard. »)* : « Pardon du retard. » Je me le redis le soir, avant de dormir. Ça tient plus chaud que leurs couvertures.
 - **La Dernière Veilleuse** *(après « Relève prise. Vous pouvez vous asseoir. »)* : Je m’entraîne à m’asseoir. J’en suis à sept chaises. J’ai déjà mes préférées.
 - **La Dernière Veilleuse** *(après « Lui prendre la lampe des mains, sans un mot »)* : Rends-moi ma lampe. … Non, garde-la. Je voulais juste savoir si j’allais la reprendre.
@@ -254,10 +262,10 @@ Cette nuit, pour la première fois, des gens d’en haut tiendront la porte et d
 
 ### Trois cents pas pour un seul
 
-Cindre marche où elle veut. Dans la ronde, sa place est vide, et la Fracture le sent. Brune a eu une idée si simple que personne n’ose la trouver bête : y aller à pied.
+Cindre marche léger, et c’est beau à voir. Mais dans la ronde, il manque un coup de talon, et la Fracture le sent. Brune a eu une idée si simple que personne n’ose la trouver bête : le donner à pied.
 
 - **Donnée par** : Brune Fauvel, Cindre, dès la semaine 35
-- **Réservée** : si « Le {titan} debout »
+- **Réservée** : si « Le Titan debout »
 - **Conditions** : niveau 17, quête précédente : Chacun son tour
 - **Récompenses** : 46 or, Fragment de Strate, Sel des Cendres
 - **Secours** : La ligne marche toutes les nuits. On la rejoint quand on peut.
@@ -265,17 +273,17 @@ Cindre marche où elle veut. Dans la ronde, sa place est vide, et la Fracture le
 
 **1. Écouter l’idée de Brune**
 
-- **Brune** : Il manque un pas dans la ronde. Un pas de Titan, c’est trois cents personnes qui tapent du pied ensemble. J’ai fait le calcul sur ma nappe.
-- **Brune** *(après « Le câble noir : arracher l’Ancre »)* : Tu avais pris le câble noir, comme moi. Elle est partie sans se retourner. J’ai fait la fière, et j’ai pleuré jusqu’au souper.
+- **Brune** : Elle marche sur la pointe des pieds, comme si on dormait. Un coup de talon de Titan, c’est trois cents personnes qui tapent ensemble. J’ai fait le calcul sur ma nappe.
+- **Brune** *(après « Le câble noir : arracher l’Ancre »)* : Tu avais pris le câble noir, comme moi. Elle s’est levée d’un coup. Toute ma vaisselle y est passée. J’ai fait la fière, et j’ai pleuré jusqu’au souper.
 - **Brune** *(après « Le câble de cuivre : la refaire, avec des volontaires »)* : Tu voulais qu’on refasse l’Ancre. Tu avais raison sur un point : il faut bien que quelqu’un tienne. Alors ce sera nous, et sans clou.
-- **Brune** *(après « Le câble bleu : laver la plaie avec la marée »)* : Tu voulais laver sa plaie. On l’a fait quand même, après. Un soir, elle est revenue exprès, et elle a tendu la patte.
-- **Brune** *(après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Cette nuit-là, tu lui tenais compagnie. Elle repasse parfois, et elle cherche quelqu’un des yeux. Je crois que c’est toi.
+- **Brune** *(après « Le câble bleu : laver la plaie avec la marée »)* : Tu voulais laver sa plaie. On l’a fait quand même, après. Un soir, elle s’est arrêtée devant l’eau, toute seule, et elle a tendu la patte.
+- **Brune** *(après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Cette nuit-là, tu lui tenais compagnie. Depuis, à chaque halte, elle cherche quelqu’un des yeux. Je crois que c’est toi.
 
 **2. Faire marcher trois cents personnes du même pas** (× 3)
 
 - *Récit* : Premier essai. Trois cents personnes, six cents pieds, aucun ensemble. On dirait une averse.
 - *Récit* : Deuxième essai. Quelqu’un se met à chanter. Les pieds écoutent. Sous la cendre, le sol répond.
-- *Récit* : Troisième essai. Un seul coup, énorme et très doux. Au loin, le Titan tourne la tête, comme on entend son prénom.
+- *Récit* : Troisième essai. Un seul coup, énorme et très doux. Sous la ville, le Titan ralentit, et tourne la tête, comme on entend son prénom.
 
 **3. Tenir la ligne toute une nuit** (Nuit)
 

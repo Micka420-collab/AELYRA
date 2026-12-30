@@ -17,6 +17,7 @@ DATA = Path(__file__).resolve().parents[2] / "design" / "data"
 TABLES = ("items", "zones", "creatures", "recipes")
 FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions")
 MAX_AMOUNT = 10 ** 9
+MAX_REQUESTS = 5000                        # demandes réussies par personnage et par jour : borne la mémoire qu'un client peut occuper
 
 
 class Refused(ValueError):
@@ -74,10 +75,12 @@ class World:
         self.items = defaultdict(int)          # (porteur, objet) -> quantité
         self.minted = self.burned = 0
         self.made = defaultdict(int)           # objet -> créés moins détruits, pour prouver qu'aucun n'est doublé
+        self.born = defaultdict(int)           # objet -> créés depuis toujours
         self.seals = [(0, "")]                 # empreintes en chaîne du journal : (lignes couvertes, empreinte)
         self.log = []                          # journal, ajout seul
         self.levels = {}                       # personnage -> niveau, tenu par le serveur
-        self.done = {}                         # clé de demande -> (empreinte, résultat)
+        self.done = {}                         # jour de la clé -> personnage -> clé -> (empreinte, résultat)
+        self.oldest_day = 0                    # les clés datées d'avant ce jour sont oubliées, donc refusées
         self._undo = None
         self._serial = 0
 
@@ -95,18 +98,39 @@ class World:
         """Exécute `action(actor, *args)` une seule fois pour cette clé.
 
         La clé vient du client ; elle est rangée par acteur pour que personne ne
-        puisse deviner ou occuper celle d'un autre.
+        puisse deviner ou occuper celle d'un autre. Sous la forme « jour:suite »,
+        où « jour » est le jour du serveur, elle pourra être oubliée sans risque.
+        Un client passe par `Game.do`, qui n'accepte que cette forme.
         """
         need(type(key) is str and 0 < len(key) <= 80, "Clé de demande invalide")
         need(type(actor) is str and actor.startswith("c:"), "Acteur invalide")
-        print_ = (getattr(action, "__qualname__", ""), repr(args))
-        seen = self.done.get((actor, key))
+        print_ = sha256(repr((getattr(action, "__qualname__", ""), args)).encode()).digest()      # taille fixe, quelle que soit la demande
+        day = self.day_of(key)
+        mine = self.done.get(day, {}).get(actor, {})
+        seen = mine.get(key)
         if seen:
             need(seen[0] == print_, "Clé déjà utilisée pour une autre demande")
             return seen[1]
+        if day is not None:
+            need(self.oldest_day <= day, "Demande trop ancienne")
+            need(day <= self.now // 24 + 1, "Demande datée du futur")
+            need(len(mine) < MAX_REQUESTS, "Trop de demandes aujourd'hui")
         result = self.apply(action, actor, *args)
-        self.done[(actor, key)] = (print_, result)
+        self.done.setdefault(day, {}).setdefault(actor, {})[key] = (print_, result)
         return result
+
+    @staticmethod
+    def day_of(key):
+        head, dated, _ = key.partition(":")
+        return int(head) if dated and head.isascii() and head.isdigit() else None
+
+    def forget(self, days=3):
+        """Oublie les demandes datées de plus de `days` jours, à lancer une fois par jour. Les rejouer est alors refusé, jamais exécuté.
+
+        Une clé sans date n'est jamais oubliée : l'oublier permettrait de la rejouer."""
+        whole(days)
+        self.oldest_day = max(self.oldest_day, int(self.now // 24) - days)
+        return sum(len(keys) for d in [d for d in self.done if d is not None and d < self.oldest_day] for keys in self.done.pop(d).values())
 
     def apply(self, action, *args):
         """Même garantie d'atomicité, pour les faits que le serveur constate lui-même."""
@@ -188,6 +212,9 @@ class World:
         if source is None or target is None:
             self.made[item_id] += (delta := qty if source is None else -qty)
             self.undo(lambda: self.made.__setitem__(item_id, self.made[item_id] - delta))
+        if source is None:
+            self.born[item_id] += qty
+            self.undo(lambda: self.born.__setitem__(item_id, self.born[item_id] - qty))
         self.log.append((self.now, "item", source, target, item_id, qty, why))
 
     def count(self, holder, item_id):
@@ -223,9 +250,34 @@ class World:
             self.seals.append((len(self.log), self._chain(at, len(self.log), last)))
         return self.seals[-1][1]
 
+    def archive(self, days=30):
+        """Retire du journal les lignes scellées de plus de `days` jours et les rend, à ranger ailleurs.
+
+        L'archive porte l'empreinte d'avant et celle d'après : `verify` prouve plus tard que rien n'y a changé."""
+        self.seal()
+        limit = self.now - 24 * whole(days)
+        cut = 0
+        while cut + 1 < len(self.seals) and self.log[self.seals[cut + 1][0] - 1][0] < limit:
+            cut += 1
+        at = self.seals[cut][0]
+        out = {"seals": self.seals[:cut + 1], "rows": self.log[:at]}
+        self.log = self.log[at:]
+        self.seals = [(end - at, mark) for end, mark in self.seals[cut:]]
+        return out
+
+    @classmethod
+    def verify(cls, archive, last=""):
+        """Vrai si l'archive est intacte et suit bien celle qui finit par l'empreinte `last`."""
+        seals, rows = archive["seals"], archive["rows"]
+        return seals[0] == (0, last) and seals[-1][0] == len(rows) and all(cls._hash(rows[a:b], x) == y for (a, x), (b, y) in zip(seals, seals[1:]))
+
     def _chain(self, start, end, last):
+        return self._hash(self.log[start:end], last)
+
+    @staticmethod
+    def _hash(rows, last):
         h = sha256(last.encode())
-        for row in self.log[start:end]:
+        for row in rows:
             h.update(repr(row).encode())
         return h.hexdigest()
 

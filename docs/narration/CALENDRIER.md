@@ -7,12 +7,12 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | Semaine | Nouvelles quêtes | Événements |
 |---|---|---|
 | 1 | Premiers pas sur Oréa ★; La voile d’Oréa ★; Un thé pour le capitaine; Les hauteurs d’Oréa; Échos des lanternes; Les plis du chemin; Celle qui ne voulait pas repartir | Le souffle du Refuge; La fête des marées |
-| 2 | Les murmures du quai ★; Le Treizième Coup ★; Le collectionneur de cartes; Un toit avant la pluie; La première suture; L’atelier des Plis; L’autre moitié |  |
-| 3 | L’enfant de la treizième marée ★; La caravane qui cherchait Oréa; Treize noms; Le Sylvarque blessé; Un lieu à soi; Le serment du refuge |  |
-| 4 | Trois mensonges ★; Sous Oréa ★; La Nuit immobile ★; Ce qu’on dira aux enfants |  |
-| 5 | Les Noms Oubliés ★; Garder la place de droite | Les graines en voyage |
-| 6 | Les Portes Oubliées ★; Le premier qui rit a perdu; La tournée est déjà payée | Les graines en voyage |
-| 7 | Le Prix de l’Immobilité ★; Les Cendres respirent; une au choix : La question avant le serment / Frapper trois fois / Le premier collier / Le cahier à trois colonnes |  |
+| 2 | Les murmures du quai ★; Le Treizième Coup ★; Le collectionneur de cartes; Un toit avant la pluie; La première suture; L’atelier des Plis; L’autre moitié; La main tendue |  |
+| 3 | L’enfant de la treizième marée ★; La caravane qui cherchait Oréa; Treize noms; Le Sylvarque blessé; Un lieu à soi; Le serment du refuge; Le six heures douze |  |
+| 4 | Trois mensonges ★; Sous Oréa ★; La Nuit immobile ★; Ce qu’on dira aux enfants; La file |  |
+| 5 | Les Noms Oubliés ★; Garder la place de droite; La rue des visiteurs | Les graines en voyage |
+| 6 | Les Portes Oubliées ★; Le premier qui rit a perdu; La tournée est déjà payée; Une adresse qui marche | Les graines en voyage |
+| 7 | Le Prix de l’Immobilité ★; Les Cendres respirent; Sur la pointe des pieds; une au choix : La question avant le serment / Frapper trois fois / Le premier collier / Le cahier à trois colonnes |  |
 | 8 | Un mariage sous l’ombre ★; La deuxième chambre; Un enclos sans porte |  |
 | 9 | L’audience du quai ★; La nacre qui hésite | Le Treizième Coup |
 | 10 | Les Sept Serments ★; Article trois; La note que personne ne chante | Le Treizième Coup |
@@ -51,7 +51,7 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | 43 | Tout va bien, merci; une au choix : À ouvrir avant / La chanson entière / Ici, quelqu’un |  |
 | 44 | Huit chaises ★; Une seule part de dessert | Le vent des serments |
 | 45 | une au choix : Sept clés par terre / Le mot qui manque / Le dernier maillon / La dernière page | Le vent des serments |
-| 46 | Huit dans le ciel, neuf dans l’eau ★ |  |
+| 46 | Huit dans le ciel, neuf dans l’eau ★; Deux heures d’écart |  |
 | 47 | La Trace sans Nom; Le deuxième clou |  |
 | 48 | Que garde-t-on ? ★ | La dernière chronique |
 | 49 | La dernière treizième marée; Ce que l’année a laissé; Le sac derrière la porte | La dernière chronique; vote du serveur : Ce dont AELYRA se souviendra |

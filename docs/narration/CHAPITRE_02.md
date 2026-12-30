@@ -660,3 +660,114 @@ Garance loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le sien
   - **Garance** : Sobre. Elle ne sait pas lire, de toute façon.
 - ➤ **Écrire « Ouvert aux amis »**
   - **Garance** : Alors prévois une deuxième brosse. Et une troisième. Les amis, ça vient toujours sans brosse.
+
+## Exploration
+
+### La rue des visiteurs
+
+À Vesperine, les visiteurs ont une rue rien que pour eux. Elle est repeinte chaque semaine, elle sent la brioche, et personne ne s’y plaint de rien. C’est cela qui te gêne.
+
+- **Donnée par** : Rosalie, Vesperine, dès la semaine 5
+- **Conditions** : niveau 1, quête précédente : La main tendue
+- **Récompenses** : 20 or, Chat peint de Rosalie
+- **Secours** : La visite recommence toutes les heures, avec le même sourire.
+- **En cas d’échec** : Aucun échec possible. Il est seulement interdit de toucher aux murs.
+
+**1. Suivre la guide**
+
+- **Rosalie** : Bienvenue à Vesperine. Tout va bien. À gauche, une fontaine. À droite, un mur. Le mur n’est pas au programme.
+- **Rosalie** : Nous marchons les derniers. C’est un honneur. Il faut bien que quelqu’un ferme la porte derrière les autres.
+
+**2. Regarder de plus près une rue parfaite** (× 3)
+
+- *Récit* : Une fenêtre, un rideau, un chat qui dort. Tout est peint. Le chat est très réussi. Quelqu’un lui a quand même mis une soucoupe de lait.
+- *Récit* : La boulangère s’appuie des deux bras sur son comptoir. Elle te rend la monnaie d’une main. Le plafond descend d’un doigt. Elle remet la main.
+- *Récit* : Le Titan fait un pas léger, puis un pas lourd. Au pas lourd, toute la rue serre les dents, sans perdre le sourire.
+
+**3. Décider quoi faire de ce que tu as vu**
+
+- *Récit* : Rosalie sourit. Sa main gauche est à plat contre le mur. Elle y est depuis le début de la visite.
+- **Rosalie** : La visite est finie. Vous avez des questions ? … Dites non, s’il vous plaît.
+- ➤ **T’appuyer contre le mur, comme par hasard**
+  - *Récit* : C’est lourd. À côté de toi, la main de Rosalie se décolle. Elle la regarde comme si on venait de la lui rendre.
+  - **Rosalie** : La visite dure cinq minutes de plus. C’est exceptionnel.
+- ➤ **La féliciter pour le chat**
+  - **Rosalie** : C’est moi qui l’ai peint. D’une main. … Merci. D’habitude, on me demande pourquoi.
+
+### Une adresse qui marche
+
+Barnabé a du courrier pour toi, et nulle part où le porter. Quatre villes te prêtent une chambre pour une nuit. C’est comme cela qu’on choisit une maison : en y dormant mal.
+
+- **Donnée par** : Barnabé, Quai des Marées, dès la semaine 6
+- **Conditions** : niveau 2, quête précédente : La main tendue
+- **Récompenses** : 20 or, Plaque de porte à ton nom
+- **Secours** : Les quatre chambres restent prêtes, et la clé reste sur la porte.
+- **En cas d’échec** : Aucun échec possible. Une adresse se change. Barnabé soupire, mais il la change.
+
+**1. Écouter la demande du facteur**
+
+- **Barnabé** : J’ai une lettre pour toi, et pas d’adresse. C’est une facture, je crois. Ça ne fait rien. Tout le monde a le droit de recevoir une facture.
+- **Barnabé** : Va dormir chez les quatre. Une nuit chacune. On ne connaît pas une ville tant qu’on n’y a pas mal dormi.
+
+**2. Dormir à Ostrelle** (Nuit)
+
+- *Récit* : À Ostrelle, un seul réveil sonne pour toute la rue. Par la fenêtre, une vallée qui n’était pas là hier. « Elle est en retard », dit le voisin.
+
+**3. Dormir à Cindre** (Nuit)
+
+- *Récit* : À Cindre, les murs sont tièdes, et l’on dort sans couverture. Au matin, quelqu’un a balayé la cendre devant ta porte. Personne n’avouera.
+
+**4. Dormir à Vesperine** (Nuit)
+
+- *Récit* : À Vesperine, le lit est vissé au sol, et il y a une poignée au mur, à hauteur de main endormie. Tu te réveilles en la tenant.
+
+**5. Dormir à Aumelin** (Nuit)
+
+- *Récit* : À Aumelin, ta chambre partage un mur avec une autre. Tu éternues, en pleine nuit. De l’autre côté, une voix endormie répond : « À tes souhaits. »
+
+**6. Dire à Barnabé où tu poserais ta lampe**
+
+- **Barnabé** : Alors ? La première adresse, on s’en souvient toute sa vie. J’ai le crayon. J’ai aussi la gomme, ne t’inquiète pas.
+- ➤ **À Ostrelle, où tout arrive à l’heure**
+  - **Barnabé** : Ostrelle. Tu auras ton courrier à huit heures deux. Pas à huit heures. Huit heures deux.
+- ➤ **À Cindre, où l’on n’a jamais froid**
+  - **Barnabé** : Cindre. Je te mettrai une boîte en fer. J’ai appris. À mes dépens, et à ceux d’une demande en mariage.
+- ➤ **À Vesperine, où quelqu’un tient les murs**
+  - **Barnabé** : Vesperine. Là-bas, les boîtes aux lettres sont vissées. Les facteurs, ça dépend du vent.
+- ➤ **À Aumelin, où l’on répond à travers les murs**
+  - **Barnabé** : Aumelin. Alors ce sera deux boîtes. Ne discute pas. Là-bas, c’est toujours deux boîtes.
+- ➤ **Sur Oréa, qui ne marche plus**
+  - **Barnabé** : Oréa. Une adresse qui ne bouge pas. … Tu ne peux pas savoir. Je vais pouvoir marcher.
+
+### Sur la pointe des pieds
+
+Un départ sans destination, une file sans guichet, un mur que tout le monde tient, une tasse de trop. Nyra n’aime pas les coïncidences. Elle les mesure.
+
+- **Donnée par** : Nyra, Hauteurs d’Oréa, dès la semaine 7
+- **Conditions** : niveau 3, quête précédente : Le six heures douze, La file, La rue des visiteurs
+- **Récompenses** : 22 or, Graine des Courants
+- **Secours** : Les quatre villes repassent chaque nuit. Nyra ne s’en lasse pas.
+- **En cas d’échec** : Aucun échec possible. Une nuit de brume se rejoue le lendemain.
+- **Le journal se réécrit ensuite** (une fois le vote « La tempête des serments » tranché) : Devant le quai, les quatre Titans marchaient sur la pointe des pieds. Ils passaient au-dessus de la huitième. Depuis huit cents ans, ils faisaient attention.
+- **Le journal se réécrit ensuite** (après « Quand on a peur de réveiller quelqu’un. ») : Devant le quai, les quatre Titans marchent sur la pointe des pieds. Comme quand on a peur de réveiller quelqu’un.
+- **Le journal se réécrit ensuite** (après « Quand on a peur de marcher sur quelqu’un. ») : Devant le quai, les quatre Titans marchent sur la pointe des pieds. Comme quand on a peur de marcher sur quelqu’un.
+
+**1. Raconter ton tour à Nyra**
+
+- **Nyra** : Attends, j’écris. Un départ vide. Une file qui regarde la mer. Un mur que tout le monde tient. Une tasse pour personne. … Et personne ne demande pourquoi ?
+- **Nyra** : J’ai leurs horaires. Toutes les quatre ralentissent au même endroit. Là, juste devant nous. Je croyais que c’était de la politesse.
+
+**2. Regarder passer les quatre villes** (× 4, Nuit)
+
+- *Récit* : Ostrelle passe, réglée comme une horloge. Devant le quai, il manque un bruit de pas. Un seul.
+- *Récit* : Cindre passe en toussant. Devant le quai, elle retient sa toux.
+- *Récit* : Vesperine boite depuis huit cents ans. Devant le quai, pendant trois pas, elle ne boite plus.
+- *Récit* : Aumelin s’arrête tout à fait, les pieds joints. Un long moment. Puis elle repart, et ne se retourne pas.
+
+**3. Dire à Nyra ce que tu en penses**
+
+- **Nyra** : Huit cents ans qu’ils font ça, et ce n’est écrit nulle part. On marche comme ça quand… Quand quoi, à ton avis ?
+- ➤ **« Quand on a peur de réveiller quelqu’un. »**
+  - **Nyra** : Il n’y a que de l’eau. On ne réveille pas de l’eau. … Je mets un point d’interrogation. Un grand.
+- ➤ **« Quand on a peur de marcher sur quelqu’un. »**
+  - **Nyra** : … Je préférais quand c’était de la politesse.

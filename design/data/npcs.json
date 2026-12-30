@@ -449,6 +449,54 @@
       "role": "capitaine du pont de Vesperine",
       "motive": "Tenir. C’est tout ce que Vesperine a promis.",
       "asset_status": "brief"
+    },
+    {
+      "id": "barnabe",
+      "name": "Barnabé",
+      "zone_id": "orea_quay",
+      "role": "facteur du Sillon, pour quatre villes qui marchent",
+      "motive": "Arriver une fois avant l’adresse.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "suzon",
+      "name": "Suzon",
+      "zone_id": "aumelin",
+      "role": "tient la poignée de gauche à la porte d’Aumelin",
+      "motive": "Savoir pour qui l’on pose une tasse de trop.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "basile",
+      "name": "Basile",
+      "zone_id": "aumelin",
+      "role": "tient la poignée de droite à la porte d’Aumelin",
+      "motive": "Que personne n’entre sans quelqu’un.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "anatole",
+      "name": "Anatole",
+      "zone_id": "ostrelle",
+      "role": "conducteur du six heures douze",
+      "motive": "Avoir quelqu’un à bord avant la retraite.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "olympe",
+      "name": "Olympe",
+      "zone_id": "cindre",
+      "role": "première de la file de Cindre",
+      "motive": "Être debout quand on appellera son numéro.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "rosalie",
+      "name": "Rosalie",
+      "zone_id": "vesperine",
+      "role": "guide de la rue des visiteurs",
+      "motive": "Montrer toute la ville, sauf le mur.",
+      "asset_status": "brief"
     }
   ]
 }

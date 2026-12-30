@@ -29,7 +29,7 @@ class Base(unittest.TestCase):
 
     def do(self, who, command, *args):
         self.n += 1
-        return self.g.do("k%d" % self.n, who, command, *args)
+        return self.g.do("%d:k%d" % (self.w.now // 24, self.n), who, command, *args)
 
     def no(self, who, command, *args, text=None):
         """La demande est refusée et ne laisse aucune trace."""
@@ -45,10 +45,10 @@ class Base(unittest.TestCase):
             return {k: copy.deepcopy(v) for k, v in o.__dict__.items()}
         return (dict((k, v) for k, v in self.w.gold.items() if v), dict((k, v) for k, v in self.w.items.items() if v), self.w.minted, self.w.burned, len(self.w.log),
                 self.w.rng.state, {k: deep(a) for k, a in self.h.animals.items()}, {k: deep(p) for k, p in self.h.pens.items()},
-                {k: deep(e) for k, e in self.g.estates.owned.items()}, {k: deep(x) for k, x in self.g.guilds.guilds.items()}, dict(self.g.guilds.of), copy.deepcopy(self.g.market.open), dict(self.w.made),
+                {k: deep(e) for k, e in self.g.estates.owned.items()}, {k: deep(x) for k, x in self.g.guilds.guilds.items()}, dict(self.g.guilds.of), copy.deepcopy(self.g.market.open), dict(self.w.made), dict(self.w.born),
                 {k: deep(c) for k, c in self.g.bank.coffers.items()}, *(repr(sorted(getattr(part, name).items(), key=repr)) for part, names in (
-                    (self.g.bank, "pending sent known arrivals guarded kept"), (self.g.feast, "boats lanterns"), (self.g.missions, "paid"), (self.g.cities, "met"),
-                    (self.g.market, "concluded bought_back"), (self.g.hunt, "today worn"), (self.g.expeditions, "outcomes")) for name in names.split()))
+                    (self.g.bank, "pending routes sent known arrivals guarded kept"), (self.g.feast, "boats lanterns"), (self.g.missions, "paid"), (self.g.cities, "met"),
+                    (self.g.market, "concluded bought_back listed"), (self.g.hunt, "today worn"), (self.g.expeditions, "outcomes")) for name in names.split()))
 
     def give(self, who, *items):
         self.w.grant(who, 0, [(i, 1) if type(i) is str else i for i in items])
@@ -120,14 +120,14 @@ class LedgerTest(Base):
         self.give(A, ("amber_mash", 5))
         a = self.animal(ready=False)
         for _ in range(3):
-            self.g.do("double", A, "animal.feed", a.id, "amber_mash")
+            self.g.do("0:double", A, "animal.feed", a.id, "amber_mash")
         self.assertEqual(self.w.count(A, "amber_mash"), 4)
         with self.assertRaises(Refused):
-            self.g.do("double", A, "animal.care", a.id)
+            self.g.do("0:double", A, "animal.care", a.id)
 
     def test_key_belongs_to_its_actor(self):
-        self.g.do("k", A, "guild.create", "Les Marées")
-        self.g.do("k", B, "guild.create", "Les Vents")
+        self.g.do("0:k", A, "guild.create", "Les Marées")
+        self.g.do("0:k", B, "guild.create", "Les Vents")
         self.assertEqual(len(self.g.guilds.guilds), 2)
 
     def test_hostile_shapes_are_refused(self):
@@ -145,7 +145,7 @@ class LedgerTest(Base):
             self.no(A, command)
         for who in ("g:guild1", "s:s1", "", None, 4):
             with self.assertRaises(Refused):
-                self.g.do("z", who, "guild.leave")
+                self.g.do("0:z", who, "guild.leave")
 
     def test_random_play_never_creates_wealth(self):
         """Des milliers d'actions au hasard : or et objets restent exacts, aucune erreur interne."""
@@ -456,9 +456,9 @@ class BreedingTest(Base):
     def test_replayed_request_gives_the_same_young(self):
         """Redemander la même portée ne permet pas de retirer au sort."""
         _, f, m = self.couple()
-        first = self.g.do("litter", A, "animal.breed", f.id, m.id)
+        first = self.g.do("0:litter", A, "animal.breed", f.id, m.id)
         young = f.pregnancy
-        self.assertEqual(self.g.do("litter", A, "animal.breed", f.id, m.id), first)
+        self.assertEqual(self.g.do("0:litter", A, "animal.breed", f.id, m.id), first)
         self.assertIs(f.pregnancy, young)
 
     def test_stud_contract(self):

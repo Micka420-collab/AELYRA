@@ -94,7 +94,10 @@ class Game:
         self.bank.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
 
     def do(self, key, actor, command, *args):
-        """Demande d'un client : forme vérifiée, puis exécution atomique et unique."""
+        """Demande d'un client : forme vérifiée, puis exécution atomique et unique.
+
+        La clé s'écrit « jour:suite ». Sans date, elle resterait en mémoire pour toujours."""
+        need(type(key) is str and World.day_of(key) is not None, "Clé de demande sans date")
         need(type(command) is str and command in COMMANDS, "Action inconnue")
         part, method, form = COMMANDS[command]
         required = form.partition("/")[0]

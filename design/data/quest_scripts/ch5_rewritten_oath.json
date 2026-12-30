@@ -120,7 +120,9 @@
           "objective": "Arriver à l’heure à Ostrelle",
           "dialogue": [
             {"id": "l01", "speaker": "zelie", "text": "Bienvenue à Ostrelle. Tu as quatre minutes de retard. Ici, on descend de la passerelle quand la cloche le dit."},
-            {"id": "l02", "speaker": "zelie", "text": "Mon nom de cité veut dire « nous descendrons », et je l’apprends par un gosse. Huit cents ans qu’on est à l’heure pour tout, sauf pour ça."}
+            {"id": "l02", "speaker": "zelie", "text": "Anatole m’a tout raconté. Un point clair, au bout du quai huit. Je l’ai ajouté au tableau, avec un point d’interrogation. Ça ne s’était jamais fait.", "when": {"flag": ["six_looked"]}},
+            {"id": "l03", "speaker": "zelie", "text": "La lampe du quai huit, c’était toi ? Anatole la remplit tous les matins. Il a demandé deux minutes de plus. Je les lui ai données. Moi.", "when": {"flag": ["six_lamp"]}},
+            {"id": "l04", "speaker": "zelie", "text": "Mon nom de cité veut dire « nous descendrons », et je l’apprends par un gosse. Huit cents ans qu’on est à l’heure pour tout, sauf pour ça."}
           ]
         },
         {
@@ -1225,19 +1227,19 @@
       "journal": "main",
       "chapter": "ch5_rewritten_oath",
       "opens_week": 26,
-      "summary": "La nuit, Oréa ralentit. Une montagne arrive à sa hauteur, couverte de forges et de fumée. C’est Cindre. Son {titan} respire mal, et toute la ville a appris à ne plus l’entendre.",
+      "summary": "Cindre s’arrête au Môle depuis toujours, sans rien demander. Cette nuit, elle s’est appuyée contre notre jetée. Son {titan} respire mal, et toute la ville a appris à ne plus l’entendre.",
       "fallback": "L’expédition attend tout le monde. Les retardataires partent avec Cassien.",
-      "failure": "Une chute entre les deux Titans ramène à la passerelle.",
+      "failure": "Une chute ramène au bout de la jetée, avec tout son bagage.",
       "steps": [
         {
           "id": "two",
           "kind": "observe",
           "zone_id": "orea_quay",
-          "objective": "Regarder deux {titans} marcher côte à côte",
+          "objective": "Regarder deux {titans} face à face",
           "scene_moment": "Aube",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Deux villes qui se frôlent. Sur les balcons d’en face, des gens en tablier de cuir. Quelqu’un fait signe. Toute la rue répond."},
-            {"id": "l02", "speaker": "narrator", "text": "Le {titan} de Cindre tousse. Une cendre fine tombe sur le linge d’Oréa. Oréa se rapproche encore, jusqu’à le toucher de l’épaule."}
+            {"id": "l01", "speaker": "narrator", "text": "Deux villes qui se regardent. Sur les balcons d’en face, des gens en tablier de cuir. Quelqu’un fait signe. Toute la rue répond."},
+            {"id": "l02", "speaker": "narrator", "text": "Le {titan} de Cindre tousse. Une cendre fine tombe sur le linge d’Oréa. Sous tes pieds, Oréa se met à respirer plus lentement, exprès, pour qu’on puisse la suivre."}
           ]
         },
         {
@@ -1258,7 +1260,7 @@
           "objective": "Tendre une passerelle entre les deux villes",
           "count": 2,
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "La première corde casse. La deuxième aussi. À la troisième, un vieux de Cindre crie le nom d’un nœud que seul Brisequille connaît encore."},
+            {"id": "l01", "speaker": "narrator", "text": "Cindre n’a jamais tendu la main la première. Sa corde casse. Une autre aussi. À la troisième, un vieux crie le nom d’un nœud que seul Brisequille connaît encore."},
             {"id": "l02", "speaker": "narrator", "text": "La passerelle tient. Elle monte et descend au rythme de deux respirations. L’une est calme. L’autre siffle."}
           ]
         },

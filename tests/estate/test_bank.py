@@ -1,7 +1,9 @@
 """Comptoir des Marées et villes des titans : droits, envois, frais, coffres, coursiers et tentatives de triche."""
 from collections import Counter
 from random import Random
+from unittest.mock import patch
 
+from tools.estate import world
 from tools.estate.world import Refused
 from tests.estate.test_rarity import A, B, C, REF, RULES, Rare
 
@@ -51,10 +53,10 @@ class AccountTest(City):
 
     def test_replayed_request_pays_once(self):
         for _ in range(3):
-            self.g.do("clé", A, "bank.deposit", 100)
+            self.g.do("0:clé", A, "bank.deposit", 100)
         self.assertEqual(self.w.gold[self.b.account(A)], 100)
         with self.assertRaises(Refused):
-            self.g.do("clé", A, "bank.deposit", 200)
+            self.g.do("0:clé", A, "bank.deposit", 200)
 
     def test_guard_shuts_now_and_opens_tomorrow(self):
         self.do(A, "bank.deposit", 1000)
@@ -325,6 +327,60 @@ class GuildBankTest(City):
 
 
 class LedgerTest(City):
+    def test_old_requests_are_forgotten_but_never_replayed(self):
+        gold = self.w.gold[A]
+        self.assertIsNone(self.g.do("0:a", A, "bank.deposit", 100))
+        self.w.run("sans-date", A, self.b.deposit, 10)
+        for early in ("2:x", "999999999:x"):
+            with self.assertRaises(Refused):
+                self.g.do(early, A, "bank.deposit", 1)
+        self.w.advance(24 * 10)
+        self.assertEqual(self.w.forget(3), 1)
+        with self.assertRaises(Refused):
+            self.g.do("0:a", A, "bank.deposit", 100)
+        self.w.run("sans-date", A, self.b.deposit, 10)     # entrée interne : connue pour toujours, rejouée sans effet
+        self.assertIsNone(self.g.do("10:a", A, "bank.deposit", 1))
+        self.assertEqual(self.w.gold[A], gold - 111)
+
+    def test_a_client_must_date_its_requests(self):
+        gold = self.w.gold[A]
+        for key in ("sans-date", "", ":a", "hier:a", "-1:a", "1.5:a", "²:a", "٣:a", " 0:a", None, 7, b"0:a"):
+            with self.subTest(key=key), self.assertRaisesRegex(Refused, "sans date"):
+                self.g.do(key, A, "bank.deposit", 1)
+        self.assertEqual((self.w.gold[A], self.w.done), (gold, {}))
+
+    def test_a_client_cannot_fill_the_memory(self):
+        with patch.object(world, "MAX_REQUESTS", 20):
+            for i in range(20):
+                self.g.do("0:%d" % i, A, "bank.deposit", 1)
+            with self.assertRaisesRegex(Refused, "Trop de demandes"):
+                self.g.do("0:20", A, "bank.deposit", 1)
+            self.g.do("0:3", A, "bank.deposit", 1)          # rejouer reste permis, et sans effet
+            self.g.do("0:20", B, "bank.deposit", 1)         # la limite d'une personne ne gêne pas les autres
+            self.assertEqual(self.w.gold[self.b.account(A)], 20)
+            for day in range(1, 40):
+                self.w.advance(24)
+                self.w.forget()
+                for i in range(20):
+                    self.g.do("%d:%d" % (day, i), A, "bank.deposit", 1)
+                self.assertLessEqual(sum(len(k) for who in self.w.done.values() for k in who.values()), 81)
+        self.assertEqual({len(p) for who in self.w.done.values() for k in who.values() for p, _ in k.values()}, {32})
+        self.assertEqual(self.w.audit(), [])
+
+    def test_the_journal_moves_to_an_archive(self):
+        self.do(A, "bank.deposit", 100)
+        self.w.seal()
+        self.w.advance(24 * 40)
+        self.do(A, "bank.withdraw", 50)
+        paper = self.w.archive(30)
+        self.assertTrue(paper["rows"] and self.w.verify(paper))
+        self.assertEqual([row["gold"] for row in self.b.statement(A)], [-50])
+        self.assertEqual(self.w.audit(), [])
+        self.assertFalse(self.w.verify(paper, "autre"))
+        paper["rows"][0] = (0.0, "gold", None, A, 1, "grant")
+        self.assertFalse(self.w.verify(paper))
+        self.assertEqual(self.w.archive(30)["rows"], [])
+
     def test_a_rewritten_past_is_seen(self):
         self.do(A, "bank.deposit", 100)
         first = self.w.seal()
@@ -351,6 +407,7 @@ class LedgerTest(City):
             self.give(who, (ORE, 400), ("living_fiber", 200))
         gold, items = sum(self.w.gold.values()) + self.w.burned, sum(self.w.items.values())
         done, tried, last = Counter(), set(), None
+        papers = []
         for i in range(6000):
             who, vaults = rng.choice(people), list(self.b.coffers) or ["v0"]
             n = rng.choice((1, 3, 40, 500, 5000, 0, -7, True, 10 ** 12))
@@ -360,7 +417,7 @@ class LedgerTest(City):
                       ("coffer.share", vid, rng.choice((other, "recruit", "member")), rng.choice(("look", "put", "take", None))), ("coffer.grow", vid), ("coffer.close", vid),
                       ("guild.deposit_gold", n), ("guild.withdraw", n), ("guild.ask", n), ("guild.deposit_item", item, n), ("guild.take", item, n),
                       ("market.sell_item", item, n, 5), ("market.cancel", rng.choice(list(self.g.market.open) or ["s0"]))]
-            key, order = ("r%d" % i, (who, *rng.choice(orders)))
+            key, order = ("%d:r%d" % (self.w.now // 24, i), (who, *rng.choice(orders)))
             if last and rng.random() < .1:
                 key, order = last
             tried.add(order[1])
@@ -375,8 +432,19 @@ class LedgerTest(City):
                 self.w.apply(self.b.deliver)
                 self.w.apply(self.b.keep, who)
                 self.w.seal()
+                self.w.forget()
             if i % 500 == 0:
                 self.assertEqual(self.w.audit(), [])
+                papers.append(self.w.archive(10))
+        last = ""
+        for paper in papers:                       # les archives se suivent, et le journal reprend à la dernière
+            self.assertTrue(self.w.verify(paper, last))
+            last = paper["seals"][-1][1]
+        self.assertEqual(self.w.seals[0], (0, last))
+        self.assertGreater(sum(len(p["rows"]) for p in papers), 100)
+        for owner in [*people, *("g:" + gid for gid in self.g.guilds.guilds)]:
+            self.assertEqual(self.g.market.listed.get(owner, 0), sum(row["owner"] == owner for row in self.g.market.open.values()))
+            self.assertEqual(set(self.b.routes.get(owner, ())), {sid for sid, row in self.b.pending.items() if row["from"] == owner})
         self.assertEqual(tried, set(done), "chaque sorte de demande doit aussi réussir, sinon l’essai ne prouve rien")
         self.assertEqual(sum(self.w.gold.values()) + self.w.burned, gold)
         self.assertEqual(sum(self.w.items.values()), items)
@@ -533,8 +601,7 @@ class RulesOfTheYearTest(City):
                 self.assertEqual(order, sorted(order), did)
                 self.assertEqual(order[-1], len(rooms) - 1, did + " : le boss attend au fond")
                 bosses = [b["id"] for b in story["bosses"] if outcome is None or b["when"].get("outcome") == [outcome]]
-                if did != "dg_underways":                              # l'histoire y met une ronde de cendre, pas le Compteur
-                    self.assertEqual(bosses, [version["encounters"][-1]["spawn"][0]["creature_id"]], did)
+                self.assertEqual(bosses, [version["encounters"][-1]["spawn"][0]["creature_id"]], did)
 
 
 if __name__ == "__main__":
