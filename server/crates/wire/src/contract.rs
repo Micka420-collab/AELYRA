@@ -3,13 +3,13 @@ use crate::*;
 
 pub const VERSION: u32 = 1;
 /// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.
-pub const CONTRACT: u64 = 0xe8e267ab93ff0a5c;
+pub const CONTRACT: u64 = 0x6603a8abf6b05c08;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Role { Zone, Ledger }
+pub enum Role { Zone, Ledger, Voice }
 impl Role {
-    pub const ALL: [Self; 2] = [Self::Zone, Self::Ledger];
-    pub fn name(self) -> &'static str { ["zone", "ledger"][self as usize] }
+    pub const ALL: [Self; 3] = [Self::Zone, Self::Ledger, Self::Voice];
+    pub fn name(self) -> &'static str { ["zone", "ledger", "voice"][self as usize] }
 }
 impl Wire for Role {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
@@ -104,6 +104,50 @@ impl Wire for Blame {
     fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum VoiceChannel { Near, Party, Guild }
+impl VoiceChannel {
+    pub const ALL: [Self; 3] = [Self::Near, Self::Party, Self::Guild];
+    pub fn name(self) -> &'static str { ["near", "party", "guild"][self as usize] }
+}
+impl Wire for VoiceChannel {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum VoiceMode { Whisper, Speech, Shout }
+impl VoiceMode {
+    pub const ALL: [Self; 3] = [Self::Whisper, Self::Speech, Self::Shout];
+    pub fn name(self) -> &'static str { ["whisper", "speech", "shout"][self as usize] }
+}
+impl Wire for VoiceMode {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum VoiceOff { Closed, Off, Away }
+impl VoiceOff {
+    pub const ALL: [Self; 3] = [Self::Closed, Self::Off, Self::Away];
+    pub fn name(self) -> &'static str { ["closed", "off", "away"][self as usize] }
+}
+impl Wire for VoiceOff {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum VoiceHeld { Free, Silenced, Breath, Place, Nowhere, Alone, Closed }
+impl VoiceHeld {
+    pub const ALL: [Self; 7] = [Self::Free, Self::Silenced, Self::Breath, Self::Place, Self::Nowhere, Self::Alone, Self::Closed];
+    pub fn name(self) -> &'static str { ["free", "silenced", "breath", "place", "nowhere", "alone", "closed"][self as usize] }
+}
+impl Wire for VoiceHeld {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Member { pub who: String, pub name: String, pub online: bool, pub region: String, pub layer: u16 }
 impl Wire for Member {
@@ -127,7 +171,7 @@ impl Wire for Member {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Bonds { pub party: u64, pub leads: bool, pub guild: String, pub party_open_ms: u64, pub guild_open_ms: u64 }
+pub struct Bonds { pub party: u64, pub leads: bool, pub guild: String, pub party_open_ms: u64, pub guild_open_ms: u64, pub voice: bool }
 impl Wire for Bonds {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
         self.party.put(o)?;
@@ -135,6 +179,7 @@ impl Wire for Bonds {
         put_str(o, &self.guild, 24)?;
         self.party_open_ms.put(o)?;
         self.guild_open_ms.put(o)?;
+        self.voice.put(o)?;
         Ok(())
     }
     fn get(r: &mut Reader) -> Result<Self, Bad> {
@@ -144,6 +189,7 @@ impl Wire for Bonds {
             guild: r.str(24)?,
             party_open_ms: u64::get(r)?,
             guild_open_ms: u64::get(r)?,
+            voice: bool::get(r)?,
         })
     }
 }
@@ -224,13 +270,132 @@ impl Wire for Pace {
     }
 }
 
-/// Poignée de main d'un service, dans les deux sens, avant tout autre message. `passport` ne voyage pas seul : c'est ce que contient le champ du même nom, signé par le service des comptes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VoiceOpen { pub near: bool, pub party: bool, pub guild: bool }
+impl Wire for VoiceOpen {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        self.near.put(o)?;
+        self.party.put(o)?;
+        self.guild.put(o)?;
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(Self {
+            near: bool::get(r)?,
+            party: bool::get(r)?,
+            guild: bool::get(r)?,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VoiceClip { pub voice: u8, pub gain: u8, pub at: u16, pub end: bool, pub opus: Vec<u8> }
+impl Wire for VoiceClip {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        self.voice.put(o)?;
+        self.gain.put(o)?;
+        self.at.put(o)?;
+        self.end.put(o)?;
+        put_bytes(o, &self.opus, 200)?;
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(Self {
+            voice: u8::get(r)?,
+            gain: u8::get(r)?,
+            at: u16::get(r)?,
+            end: bool::get(r)?,
+            opus: r.bytes(200)?,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VoiceName { pub voice: u8, pub who: String, pub channel: VoiceChannel, pub mode: VoiceMode, pub at_ms: u64, pub proof: [u8; 16] }
+impl Wire for VoiceName {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        self.voice.put(o)?;
+        put_str(o, &self.who, 24)?;
+        self.channel.put(o)?;
+        self.mode.put(o)?;
+        self.at_ms.put(o)?;
+        o.extend_from_slice(&self.proof);
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(Self {
+            voice: u8::get(r)?,
+            who: r.str(24)?,
+            channel: VoiceChannel::get(r)?,
+            mode: VoiceMode::get(r)?,
+            at_ms: u64::get(r)?,
+            proof: r.raw()?,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct VoiceSpot { pub epoch: u64, pub x: f32, pub y: f32, pub z: f32 }
+impl Wire for VoiceSpot {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        self.epoch.put(o)?;
+        self.x.put(o)?;
+        self.y.put(o)?;
+        self.z.put(o)?;
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(Self {
+            epoch: u64::get(r)?,
+            x: f32::get(r)?,
+            y: f32::get(r)?,
+            z: f32::get(r)?,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VoicePair { pub a: u64, pub b: u64 }
+impl Wire for VoicePair {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        self.a.put(o)?;
+        self.b.put(o)?;
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(Self {
+            a: u64::get(r)?,
+            b: u64::get(r)?,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VoiceWall { pub a: u64, pub b: u64, pub walls: u8 }
+impl Wire for VoiceWall {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        self.a.put(o)?;
+        self.b.put(o)?;
+        self.walls.put(o)?;
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(Self {
+            a: u64::get(r)?,
+            b: u64::get(r)?,
+            walls: u8::get(r)?,
+        })
+    }
+}
+
+/// Poignée de main d'un service, dans les deux sens, avant tout autre message. `passport` ne voyage pas seul : c'est ce que contient le champ du même nom, signé par le service des comptes. `permit`, de même : les canaux de voix ouverts à un compte, sans dire pourquoi. Aucun âge n'y figure.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Gate {
     Challenge { nonce: [u8; 32] },
     Proof { role: Role, id: String, nonce: [u8; 32], mac: [u8; 32] },
     Accept { mac: [u8; 32] },
     Passport { account: String, who: String, name: String, expires_ms: u64, signature: [u8; 64] },
+    Permit { account: String, open: VoiceOpen, expires_ms: u64, signature: [u8; 64] },
 }
 impl Gate {
     pub fn name(&self) -> &'static str {
@@ -239,6 +404,7 @@ impl Gate {
             Self::Proof { .. } => "proof",
             Self::Accept { .. } => "accept",
             Self::Passport { .. } => "passport",
+            Self::Permit { .. } => "permit",
         }
     }
 }
@@ -268,6 +434,13 @@ impl Wire for Gate {
                 expires_ms.put(o)?;
                 o.extend_from_slice(signature);
             }
+            Self::Permit { account, open, expires_ms, signature } => {
+                o.push(4);
+                put_str(o, account, 64)?;
+                open.put(o)?;
+                expires_ms.put(o)?;
+                o.extend_from_slice(signature);
+            }
         }
         Ok(())
     }
@@ -277,6 +450,7 @@ impl Wire for Gate {
             1 => Self::Proof { role: Role::get(r)?, id: r.str(24)?, nonce: r.raw()?, mac: r.raw()? },
             2 => Self::Accept { mac: r.raw()? },
             3 => Self::Passport { account: r.str(64)?, who: r.str(24)?, name: r.str(40)?, expires_ms: u64::get(r)?, signature: r.raw()? },
+            4 => Self::Permit { account: r.str(64)?, open: VoiceOpen::get(r)?, expires_ms: u64::get(r)?, signature: r.raw()? },
             _ => return Err(Bad::Choice),
         })
     }
@@ -295,6 +469,7 @@ pub enum ClientUp {
     Party { act: PartyAct, who: String },
     Report { who: String, blame: Blame, text: String },
     Ping { t: u32 },
+    Voice { permit: Vec<u8> },
 }
 impl ClientUp {
     pub fn name(&self) -> &'static str {
@@ -309,6 +484,7 @@ impl ClientUp {
             Self::Party { .. } => "party",
             Self::Report { .. } => "report",
             Self::Ping { .. } => "ping",
+            Self::Voice { .. } => "voice",
         }
     }
 }
@@ -356,6 +532,10 @@ impl Wire for ClientUp {
                 o.push(9);
                 t.put(o)?;
             }
+            Self::Voice { permit } => {
+                o.push(10);
+                put_bytes(o, permit, 256)?;
+            }
         }
         Ok(())
     }
@@ -371,12 +551,13 @@ impl Wire for ClientUp {
             7 => Self::Party { act: PartyAct::get(r)?, who: r.str(40)? },
             8 => Self::Report { who: r.str(24)?, blame: Blame::get(r)?, text: r.str(400)? },
             9 => Self::Ping { t: u32::get(r)? },
+            10 => Self::Voice { permit: r.bytes(256)? },
             _ => return Err(Bad::Choice),
         })
     }
 }
 
-/// Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse.
+/// Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse. `voice` : place chez le relais vocal, une clé neuve à chaque fois ; `voiceless` : pourquoi il n'y en a pas.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ClientDown {
     Welcome { server_ms: u64, opened_ms: u64, who: String, name: String },
@@ -393,6 +574,8 @@ pub enum ClientDown {
     Refused { what: String, why: String },
     Pong { t: u32, server_ms: u64 },
     Closed { why: End, text: String },
+    Voice { seat: u32, key: [u8; 32], address: String, port: u16 },
+    Voiceless { why: VoiceOff },
 }
 impl ClientDown {
     pub fn name(&self) -> &'static str {
@@ -411,6 +594,8 @@ impl ClientDown {
             Self::Refused { .. } => "refused",
             Self::Pong { .. } => "pong",
             Self::Closed { .. } => "closed",
+            Self::Voice { .. } => "voice",
+            Self::Voiceless { .. } => "voiceless",
         }
     }
 }
@@ -502,6 +687,17 @@ impl Wire for ClientDown {
                 why.put(o)?;
                 put_str(o, text, 240)?;
             }
+            Self::Voice { seat, key, address, port } => {
+                o.push(14);
+                seat.put(o)?;
+                o.extend_from_slice(key);
+                put_str(o, address, 64)?;
+                port.put(o)?;
+            }
+            Self::Voiceless { why } => {
+                o.push(15);
+                why.put(o)?;
+            }
         }
         Ok(())
     }
@@ -521,6 +717,8 @@ impl Wire for ClientDown {
             11 => Self::Refused { what: r.str(24)?, why: r.str(240)? },
             12 => Self::Pong { t: u32::get(r)?, server_ms: u64::get(r)? },
             13 => Self::Closed { why: End::get(r)?, text: r.str(240)? },
+            14 => Self::Voice { seat: u32::get(r)?, key: r.raw()?, address: r.str(64)?, port: u16::get(r)? },
+            15 => Self::Voiceless { why: VoiceOff::get(r)? },
             _ => return Err(Bad::Choice),
         })
     }
@@ -669,7 +867,7 @@ impl Wire for ZoneUp {
     }
 }
 
-/// Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun.
+/// Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun. `voice` : où dire les positions de ceux dont `ties.voice` est vrai, et d'eux seuls ; une autre place efface la précédente.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ZoneDown {
     Hello { contract: u64, server_ms: u64, opened_ms: u64, pace: Pace },
@@ -686,6 +884,8 @@ pub enum ZoneDown {
     Listen { n: u32, who: String },
     World { topic: String, value: Value },
     Beat { n: u32, server_ms: u64 },
+    Voice { seat: u32, key: [u8; 32], address: String, port: u16 },
+    Voiceless,
 }
 impl ZoneDown {
     pub fn name(&self) -> &'static str {
@@ -704,6 +904,8 @@ impl ZoneDown {
             Self::Listen { .. } => "listen",
             Self::World { .. } => "world",
             Self::Beat { .. } => "beat",
+            Self::Voice { .. } => "voice",
+            Self::Voiceless => "voiceless",
         }
     }
 }
@@ -798,6 +1000,14 @@ impl Wire for ZoneDown {
                 n.put(o)?;
                 server_ms.put(o)?;
             }
+            Self::Voice { seat, key, address, port } => {
+                o.push(14);
+                seat.put(o)?;
+                o.extend_from_slice(key);
+                put_str(o, address, 64)?;
+                port.put(o)?;
+            }
+            Self::Voiceless => o.push(15),
         }
         Ok(())
     }
@@ -817,18 +1027,20 @@ impl Wire for ZoneDown {
             11 => Self::Listen { n: u32::get(r)?, who: r.str(24)? },
             12 => Self::World { topic: r.str(24)?, value: Value::get(r)? },
             13 => Self::Beat { n: u32::get(r)?, server_ms: u64::get(r)? },
+            14 => Self::Voice { seat: u32::get(r)?, key: r.raw()?, address: r.str(64)?, port: u16::get(r)? },
+            15 => Self::Voiceless,
             _ => return Err(Bad::Choice),
         })
     }
 }
 
-/// Du grand livre vers le Royaume.
+/// Du grand livre vers le Royaume. `shut` : qui cette personne n'entend plus, et ses réglages de voix ; `silent_ms`, heure où sa voix revient après des signalements.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LedgerUp {
     Here { contract: u64, boot: u64 },
     Did { n: u64, ok: bool, result: Value, why: String },
     Ties { who: String, guild: String, party_open_ms: u64, guild_open_ms: u64 },
-    Shut { who: String, muted: Vec<String>, blocked: Vec<String> },
+    Shut { who: String, muted: Vec<String>, blocked: Vec<String>, voice: bool, foes: bool, silent_ms: u64 },
     Run { run: String, dungeon: String, members: Vec<String>, fresh: bool },
     Over { run: String },
     World { topic: String, value: Value },
@@ -870,11 +1082,14 @@ impl Wire for LedgerUp {
                 party_open_ms.put(o)?;
                 guild_open_ms.put(o)?;
             }
-            Self::Shut { who, muted, blocked } => {
+            Self::Shut { who, muted, blocked, voice, foes, silent_ms } => {
                 o.push(3);
                 put_str(o, who, 24)?;
                 put_len(o, muted.len(), 500)?; for x in muted { put_str(o, x, 24)?; }
                 put_len(o, blocked.len(), 500)?; for x in blocked { put_str(o, x, 24)?; }
+                voice.put(o)?;
+                foes.put(o)?;
+                silent_ms.put(o)?;
             }
             Self::Run { run, dungeon, members, fresh } => {
                 o.push(4);
@@ -904,7 +1119,7 @@ impl Wire for LedgerUp {
             0 => Self::Here { contract: u64::get(r)?, boot: u64::get(r)? },
             1 => Self::Did { n: u64::get(r)?, ok: bool::get(r)?, result: Value::get(r)?, why: r.str(240)? },
             2 => Self::Ties { who: r.str(24)?, guild: r.str(24)?, party_open_ms: u64::get(r)?, guild_open_ms: u64::get(r)? },
-            3 => Self::Shut { who: r.str(24)?, muted: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, blocked: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v } },
+            3 => Self::Shut { who: r.str(24)?, muted: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, blocked: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, voice: bool::get(r)?, foes: bool::get(r)?, silent_ms: u64::get(r)? },
             4 => Self::Run { run: r.str(24)?, dungeon: r.str(32)?, members: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, fresh: bool::get(r)? },
             5 => Self::Over { run: r.str(24)? },
             6 => Self::World { topic: r.str(24)?, value: Value::get(r)? },
@@ -1014,6 +1229,300 @@ impl Wire for LedgerDown {
             6 => Self::Online { who: r.str(24)?, name: r.str(40)?, account: r.str(64)? },
             7 => Self::Place { who: r.str(24)?, region: r.str(24)?, run: r.str(24)? },
             8 => Self::Clock { server_ms: u64::get(r)? },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}
+
+/// Du relais vocal vers le Royaume.
+#[derive(Clone, Debug, PartialEq)]
+pub enum VoiceUp {
+    Here { contract: u64, boot: u64, address: String, port: u16 },
+    Beat { n: u32 },
+}
+impl VoiceUp {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Here { .. } => "here",
+            Self::Beat { .. } => "beat",
+        }
+    }
+}
+impl Wire for VoiceUp {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Here { contract, boot, address, port } => {
+                o.push(0);
+                contract.put(o)?;
+                boot.put(o)?;
+                put_str(o, address, 64)?;
+                port.put(o)?;
+            }
+            Self::Beat { n } => {
+                o.push(1);
+                n.put(o)?;
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Here { contract: u64::get(r)?, boot: u64::get(r)?, address: r.str(64)?, port: u16::get(r)? },
+            1 => Self::Beat { n: u32::get(r)? },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}
+
+/// Du Royaume vers le relais vocal. `person` porte tout ce que le relais doit savoir d'une personne : chaque changement la redit en entier, et rien d'autre ne l'efface que `leave`. `post`, une place de serveur de zone ; `person.post`, celle qui tient cette personne, zéro si elle n'est nulle part ; ses positions ne comptent que sous `epoch`. `proof` : la clé des reçus, que le Royaume vérifie quand quelqu'un signale une voix.
+#[derive(Clone, Debug, PartialEq)]
+pub enum VoiceDown {
+    Hello { contract: u64, server_ms: u64, proof: [u8; 32] },
+    Away { why: String },
+    Beat { n: u32, server_ms: u64 },
+    Person { seat: u32, key: [u8; 32], who: String, open: VoiceOpen, ties: Bonds, foes: bool, silent_ms: u64, post: u32, epoch: u64, scene: u64, zone: String, muted: Vec<String>, blocked: Vec<String> },
+    Post { seat: u32, key: [u8; 32] },
+    Leave { seat: u32 },
+}
+impl VoiceDown {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Hello { .. } => "hello",
+            Self::Away { .. } => "away",
+            Self::Beat { .. } => "beat",
+            Self::Person { .. } => "person",
+            Self::Post { .. } => "post",
+            Self::Leave { .. } => "leave",
+        }
+    }
+}
+impl Wire for VoiceDown {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Hello { contract, server_ms, proof } => {
+                o.push(0);
+                contract.put(o)?;
+                server_ms.put(o)?;
+                o.extend_from_slice(proof);
+            }
+            Self::Away { why } => {
+                o.push(1);
+                put_str(o, why, 240)?;
+            }
+            Self::Beat { n, server_ms } => {
+                o.push(2);
+                n.put(o)?;
+                server_ms.put(o)?;
+            }
+            Self::Person { seat, key, who, open, ties, foes, silent_ms, post, epoch, scene, zone, muted, blocked } => {
+                o.push(3);
+                seat.put(o)?;
+                o.extend_from_slice(key);
+                put_str(o, who, 24)?;
+                open.put(o)?;
+                ties.put(o)?;
+                foes.put(o)?;
+                silent_ms.put(o)?;
+                post.put(o)?;
+                epoch.put(o)?;
+                scene.put(o)?;
+                put_str(o, zone, 32)?;
+                put_len(o, muted.len(), 500)?; for x in muted { put_str(o, x, 24)?; }
+                put_len(o, blocked.len(), 500)?; for x in blocked { put_str(o, x, 24)?; }
+            }
+            Self::Post { seat, key } => {
+                o.push(4);
+                seat.put(o)?;
+                o.extend_from_slice(key);
+            }
+            Self::Leave { seat } => {
+                o.push(5);
+                seat.put(o)?;
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Hello { contract: u64::get(r)?, server_ms: u64::get(r)?, proof: r.raw()? },
+            1 => Self::Away { why: r.str(240)? },
+            2 => Self::Beat { n: u32::get(r)?, server_ms: u64::get(r)? },
+            3 => Self::Person { seat: u32::get(r)?, key: r.raw()?, who: r.str(24)?, open: VoiceOpen::get(r)?, ties: Bonds::get(r)?, foes: bool::get(r)?, silent_ms: u64::get(r)?, post: u32::get(r)?, epoch: u64::get(r)?, scene: u64::get(r)?, zone: r.str(32)?, muted: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, blocked: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v } },
+            4 => Self::Post { seat: u32::get(r)?, key: r.raw()? },
+            5 => Self::Leave { seat: u32::get(r)? },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}
+
+/// Du jeu vers le relais vocal, un datagramme scellé par message. `pulse` : je suis là, toutes les cinq secondes, chaque seconde en parlant ; `token` rend celui de `check`, zéro sinon ; `ears`, les canaux que je veux entendre (1 autour, 2 groupe, 4 guilde). `sound` : vingt millisecondes d'Opus ; `at` compte ces tranches, `before` répète la précédente, vide s'il n'y en a pas, et `end` ferme la phrase.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TalkUp {
+    Pulse { t: u16, token: u64, ears: u8 },
+    Sound { at: u16, channel: VoiceChannel, mode: VoiceMode, end: bool, opus: Vec<u8>, before: Vec<u8> },
+}
+impl TalkUp {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Pulse { .. } => "pulse",
+            Self::Sound { .. } => "sound",
+        }
+    }
+}
+impl Wire for TalkUp {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Pulse { t, token, ears } => {
+                o.push(0);
+                t.put(o)?;
+                token.put(o)?;
+                ears.put(o)?;
+            }
+            Self::Sound { at, channel, mode, end, opus, before } => {
+                o.push(1);
+                at.put(o)?;
+                channel.put(o)?;
+                mode.put(o)?;
+                end.put(o)?;
+                put_bytes(o, opus, 200)?;
+                put_bytes(o, before, 200)?;
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Pulse { t: u16::get(r)?, token: u64::get(r)?, ears: u8::get(r)? },
+            1 => Self::Sound { at: u16::get(r)?, channel: VoiceChannel::get(r)?, mode: VoiceMode::get(r)?, end: bool::get(r)?, opus: r.bytes(200)?, before: r.bytes(200)? },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}
+
+/// Du relais vocal vers le jeu. `check` : renvoie ce nombre depuis cette adresse, et les voix y viendront. `pulse` répond au pouls : `lost`, part de tes paquets perdus en route, sur 255 ; `held`, ce qui retient ta voix. `mix` : des tranches de voix, chacune sous un numéro propre à cette personne ; `gain`, racine du volume sur 255 ; `names` dit qui porte un numéro et donne le reçu à montrer pour le signaler.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TalkDown {
+    Check { token: u64 },
+    Pulse { t: u16, lost: u8, held: VoiceHeld },
+    Mix { clips: Vec<VoiceClip>, names: Vec<VoiceName> },
+}
+impl TalkDown {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Check { .. } => "check",
+            Self::Pulse { .. } => "pulse",
+            Self::Mix { .. } => "mix",
+        }
+    }
+}
+impl Wire for TalkDown {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Check { token } => {
+                o.push(0);
+                token.put(o)?;
+            }
+            Self::Pulse { t, lost, held } => {
+                o.push(1);
+                t.put(o)?;
+                lost.put(o)?;
+                held.put(o)?;
+            }
+            Self::Mix { clips, names } => {
+                o.push(2);
+                put_len(o, clips.len(), 12)?; for x in clips { x.put(o)?; }
+                put_len(o, names.len(), 12)?; for x in names { x.put(o)?; }
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Check { token: u64::get(r)? },
+            1 => Self::Pulse { t: u16::get(r)?, lost: u8::get(r)?, held: VoiceHeld::get(r)? },
+            2 => Self::Mix { clips: { let n = r.len(12)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(VoiceClip::get(r)?); } v }, names: { let n = r.len(12)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(VoiceName::get(r)?); } v } },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}
+
+/// D'un serveur de zone vers le relais vocal, un datagramme scellé par message. Une personne n'y est désignée que par son époque. `sees` : cette zone sait compter les murs.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PostUp {
+    Pulse { token: u64 },
+    Spots { sees: bool, rows: Vec<VoiceSpot> },
+    Walls { rows: Vec<VoiceWall> },
+}
+impl PostUp {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Pulse { .. } => "pulse",
+            Self::Spots { .. } => "spots",
+            Self::Walls { .. } => "walls",
+        }
+    }
+}
+impl Wire for PostUp {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Pulse { token } => {
+                o.push(0);
+                token.put(o)?;
+            }
+            Self::Spots { sees, rows } => {
+                o.push(1);
+                sees.put(o)?;
+                put_len(o, rows.len(), 56)?; for x in rows { x.put(o)?; }
+            }
+            Self::Walls { rows } => {
+                o.push(2);
+                put_len(o, rows.len(), 64)?; for x in rows { x.put(o)?; }
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Pulse { token: u64::get(r)? },
+            1 => Self::Spots { sees: bool::get(r)?, rows: { let n = r.len(56)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(VoiceSpot::get(r)?); } v } },
+            2 => Self::Walls { rows: { let n = r.len(64)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(VoiceWall::get(r)?); } v } },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}
+
+/// Du relais vocal vers un serveur de zone. `look` : combien de murs entre ces deux personnes ?
+#[derive(Clone, Debug, PartialEq)]
+pub enum PostDown {
+    Check { token: u64 },
+    Look { pairs: Vec<VoicePair> },
+}
+impl PostDown {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Check { .. } => "check",
+            Self::Look { .. } => "look",
+        }
+    }
+}
+impl Wire for PostDown {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Check { token } => {
+                o.push(0);
+                token.put(o)?;
+            }
+            Self::Look { pairs } => {
+                o.push(1);
+                put_len(o, pairs.len(), 64)?; for x in pairs { x.put(o)?; }
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Check { token: u64::get(r)? },
+            1 => Self::Look { pairs: { let n = r.len(64)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(VoicePair::get(r)?); } v } },
             _ => return Err(Bad::Choice),
         })
     }

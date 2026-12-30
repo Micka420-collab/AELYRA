@@ -60,6 +60,9 @@ struct Body {
     std::array<uint8_t, 32> key = {};
 };
 
+// Notre place chez le relais vocal, pour y dire où sont ceux dont `ties.voice` est vrai. `seat` nul : il n'y en a pas.
+struct VoicePost { uint32_t seat = 0; std::array<uint8_t, 32> key = {}; std::string address; uint16_t port = 0; };
+
 struct Scene { std::string region, map, run; uint16_t layer = 0; uint64_t seed = 0; bool open = false; };
 
 // Ce que l'hôte apprend quand un ticket est bon. `fresh` faux : le corps est déjà là, seule la connexion change.
@@ -109,6 +112,7 @@ public:
     const Body* find(const std::string& who) const;
     const std::map<std::string, Body>& people() const { return people_; }
     const std::map<uint64_t, Scene>& scenes() const { return scenes_; }
+    const VoicePost& voice() const { return voice_; }   // à relire après chaque `receive` ; elle survit à une coupure du lien
     size_t owed() const;                                // faits pas encore enregistrés
     bool up() const { return phase_ == Up; }
     uint64_t server_now(uint64_t now) const { return uint64_t(int64_t(now) + clock_); }
@@ -126,6 +130,7 @@ private:
     Pace pace_{60000, 15000, 10000, 30000, 600000, 10000};  // jusqu'au premier salut du Royaume, qui dicte les siennes
     std::map<std::string, Body> people_;
     std::map<uint64_t, Scene> scenes_;
+    VoicePost voice_;
     std::map<std::string, std::deque<Owed>> owed_;      // par personne : un seul fait en route à la fois, pour garder l'ordre
     std::map<uint64_t, std::string> sent_;              // fait en route -> personne
     std::deque<std::pair<uint32_t, uint64_t>> beats_;   // battements sans réponse, avec l'heure de leur envoi
@@ -164,6 +169,8 @@ private:
     void on(uint64_t now, const zone_down::Listen& m);
     void on(uint64_t now, const zone_down::World& m);
     void on(uint64_t now, const zone_down::Beat& m);
+    void on(uint64_t now, const zone_down::Voice& m);
+    void on(uint64_t now, const zone_down::Voiceless& m);
 };
 
 }  // namespace aelyra::net

@@ -673,4 +673,7 @@ void ZoneLink::on(uint64_t, const zone_down::World& m) {
     o.value = m.value;
 }
 
+void ZoneLink::on(uint64_t, const zone_down::Voice& m) { voice_ = {m.seat, m.key, m.address, m.port}; }
+void ZoneLink::on(uint64_t, const zone_down::Voiceless&) { voice_ = {}; }
+
 }  // namespace aelyra::net

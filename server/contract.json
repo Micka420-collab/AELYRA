@@ -2,7 +2,7 @@
  "version": 1,
  "notes": "Contrat unique des messages. `python -m server.contract` produit le code Rust et C++ ; Python le lit directement. Types : u8 u16 u32 u64 i64 f32 f64 bool, str:N et bytes:N (N octets au plus), raw:N (N octets exactement), list:N:T, opt:T, value (valeur libre bornée), ou le nom d'une énumération ou d'une structure.",
  "enums": {
-  "Role": ["zone", "ledger"],
+  "Role": ["zone", "ledger", "voice"],
   "Channel": ["near", "zone", "party", "guild", "trade", "whisper"],
   "PartyAct": ["invite", "accept", "decline", "leave", "kick", "lead"],
   "Delay": ["waking", "full", "opening", "outside"],
@@ -10,23 +10,34 @@
   "Stage": ["expected", "held", "parked"],
   "Exit": ["asked", "lost", "quit"],
   "Tone": ["info", "travel", "party", "event", "warning"],
-  "Blame": ["insult", "spam", "cheat", "name", "other"]
+  "Blame": ["insult", "spam", "cheat", "name", "other"],
+  "VoiceChannel": ["near", "party", "guild"],
+  "VoiceMode": ["whisper", "speech", "shout"],
+  "VoiceOff": ["closed", "off", "away"],
+  "VoiceHeld": ["free", "silenced", "breath", "place", "nowhere", "alone", "closed"]
  },
  "structs": {
   "Member": [["who", "str:24"], ["name", "str:40"], ["online", "bool"], ["region", "str:24"], ["layer", "u16"]],
-  "Bonds": [["party", "u64"], ["leads", "bool"], ["guild", "str:24"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"]],
+  "Bonds": [["party", "u64"], ["leads", "bool"], ["guild", "str:24"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"], ["voice", "bool"]],
   "SceneRow": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["map", "str:32"], ["run", "str:24"], ["open", "bool"]],
   "PersonRow": [["who", "str:24"], ["name", "str:40"], ["epoch", "u64"], ["scene", "u64"], ["stage", "Stage"], ["zone", "str:32"], ["ties", "Bonds"], ["state", "bytes:16384"]],
-  "Pace": [["lease", "u32"], ["silence", "u32"], ["linger", "u32"], ["linger_fight", "u32"], ["parked", "u32"], ["leave", "u32"]]
+  "Pace": [["lease", "u32"], ["silence", "u32"], ["linger", "u32"], ["linger_fight", "u32"], ["parked", "u32"], ["leave", "u32"]],
+  "VoiceOpen": [["near", "bool"], ["party", "bool"], ["guild", "bool"]],
+  "VoiceClip": [["voice", "u8"], ["gain", "u8"], ["at", "u16"], ["end", "bool"], ["opus", "bytes:200"]],
+  "VoiceName": [["voice", "u8"], ["who", "str:24"], ["channel", "VoiceChannel"], ["mode", "VoiceMode"], ["at_ms", "u64"], ["proof", "raw:16"]],
+  "VoiceSpot": [["epoch", "u64"], ["x", "f32"], ["y", "f32"], ["z", "f32"]],
+  "VoicePair": [["a", "u64"], ["b", "u64"]],
+  "VoiceWall": [["a", "u64"], ["b", "u64"], ["walls", "u8"]]
  },
  "groups": {
   "gate": {
-   "notes": "Poignée de main d'un service, dans les deux sens, avant tout autre message. `passport` ne voyage pas seul : c'est ce que contient le champ du même nom, signé par le service des comptes.",
+   "notes": "Poignée de main d'un service, dans les deux sens, avant tout autre message. `passport` ne voyage pas seul : c'est ce que contient le champ du même nom, signé par le service des comptes. `permit`, de même : les canaux de voix ouverts à un compte, sans dire pourquoi. Aucun âge n'y figure.",
    "messages": {
     "challenge": [["nonce", "raw:32"]],
     "proof": [["role", "Role"], ["id", "str:24"], ["nonce", "raw:32"], ["mac", "raw:32"]],
     "accept": [["mac", "raw:32"]],
-    "passport": [["account", "str:64"], ["who", "str:24"], ["name", "str:40"], ["expires_ms", "u64"], ["signature", "raw:64"]]
+    "passport": [["account", "str:64"], ["who", "str:24"], ["name", "str:40"], ["expires_ms", "u64"], ["signature", "raw:64"]],
+    "permit": [["account", "str:64"], ["open", "VoiceOpen"], ["expires_ms", "u64"], ["signature", "raw:64"]]
    }
   },
   "client_up": {
@@ -41,11 +52,12 @@
     "say": [["channel", "Channel"], ["to", "str:40"], ["text", "str:960"]],
     "party": [["act", "PartyAct"], ["who", "str:40"]],
     "report": [["who", "str:24"], ["blame", "Blame"], ["text", "str:400"]],
-    "ping": [["t", "u32"]]
+    "ping": [["t", "u32"]],
+    "voice": [["permit", "bytes:256"]]
    }
   },
   "client_down": {
-   "notes": "Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse.",
+   "notes": "Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse. `voice` : place chez le relais vocal, une clé neuve à chaque fois ; `voiceless` : pourquoi il n'y en a pas.",
    "messages": {
     "welcome": [["server_ms", "u64"], ["opened_ms", "u64"], ["who", "str:24"], ["name", "str:40"]],
     "seat": [["region", "str:24"], ["layer", "u16"], ["address", "str:64"], ["port", "u16"], ["ticket", "raw:16"], ["key", "raw:32"], ["lives_ms", "u32"]],
@@ -60,7 +72,9 @@
     "notice": [["kind", "Tone"], ["text", "str:400"]],
     "refused": [["what", "str:24"], ["why", "str:240"]],
     "pong": [["t", "u32"], ["server_ms", "u64"]],
-    "closed": [["why", "End"], ["text", "str:240"]]
+    "closed": [["why", "End"], ["text", "str:240"]],
+    "voice": [["seat", "u32"], ["key", "raw:32"], ["address", "str:64"], ["port", "u16"]],
+    "voiceless": [["why", "VoiceOff"]]
    }
   },
   "zone_up": {
@@ -82,7 +96,7 @@
    }
   },
   "zone_down": {
-   "notes": "Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun.",
+   "notes": "Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun. `voice` : où dire les positions de ceux dont `ties.voice` est vrai, et d'eux seuls ; une autre place efface la précédente.",
    "messages": {
     "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"], ["pace", "Pace"]],
     "open": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["seed", "u64"], ["map", "str:32"], ["run", "str:24"]],
@@ -97,16 +111,18 @@
     "later": [["n", "u64"]],
     "listen": [["n", "u32"], ["who", "str:24"]],
     "world": [["topic", "str:24"], ["value", "value"]],
-    "beat": [["n", "u32"], ["server_ms", "u64"]]
+    "beat": [["n", "u32"], ["server_ms", "u64"]],
+    "voice": [["seat", "u32"], ["key", "raw:32"], ["address", "str:64"], ["port", "u16"]],
+    "voiceless": []
    }
   },
   "ledger_up": {
-   "notes": "Du grand livre vers le Royaume.",
+   "notes": "Du grand livre vers le Royaume. `shut` : qui cette personne n'entend plus, et ses réglages de voix ; `silent_ms`, heure où sa voix revient après des signalements.",
    "messages": {
     "here": [["contract", "u64"], ["boot", "u64"]],
     "did": [["n", "u64"], ["ok", "bool"], ["result", "value"], ["why", "str:240"]],
     "ties": [["who", "str:24"], ["guild", "str:24"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"]],
-    "shut": [["who", "str:24"], ["muted", "list:500:str:24"], ["blocked", "list:500:str:24"]],
+    "shut": [["who", "str:24"], ["muted", "list:500:str:24"], ["blocked", "list:500:str:24"], ["voice", "bool"], ["foes", "bool"], ["silent_ms", "u64"]],
     "run": [["run", "str:24"], ["dungeon", "str:32"], ["members", "list:8:str:24"], ["fresh", "bool"]],
     "over": [["run", "str:24"]],
     "world": [["topic", "str:24"], ["value", "value"]],
@@ -125,6 +141,54 @@
     "online": [["who", "str:24"], ["name", "str:40"], ["account", "str:64"]],
     "place": [["who", "str:24"], ["region", "str:24"], ["run", "str:24"]],
     "clock": [["server_ms", "u64"]]
+   }
+  },
+  "voice_up": {
+   "notes": "Du relais vocal vers le Royaume.",
+   "messages": {
+    "here": [["contract", "u64"], ["boot", "u64"], ["address", "str:64"], ["port", "u16"]],
+    "beat": [["n", "u32"]]
+   }
+  },
+  "voice_down": {
+   "notes": "Du Royaume vers le relais vocal. `person` porte tout ce que le relais doit savoir d'une personne : chaque changement la redit en entier, et rien d'autre ne l'efface que `leave`. `post`, une place de serveur de zone ; `person.post`, celle qui tient cette personne, zéro si elle n'est nulle part ; ses positions ne comptent que sous `epoch`. `proof` : la clé des reçus, que le Royaume vérifie quand quelqu'un signale une voix.",
+   "messages": {
+    "hello": [["contract", "u64"], ["server_ms", "u64"], ["proof", "raw:32"]],
+    "away": [["why", "str:240"]],
+    "beat": [["n", "u32"], ["server_ms", "u64"]],
+    "person": [["seat", "u32"], ["key", "raw:32"], ["who", "str:24"], ["open", "VoiceOpen"], ["ties", "Bonds"], ["foes", "bool"], ["silent_ms", "u64"], ["post", "u32"], ["epoch", "u64"], ["scene", "u64"], ["zone", "str:32"], ["muted", "list:500:str:24"], ["blocked", "list:500:str:24"]],
+    "post": [["seat", "u32"], ["key", "raw:32"]],
+    "leave": [["seat", "u32"]]
+   }
+  },
+  "talk_up": {
+   "notes": "Du jeu vers le relais vocal, un datagramme scellé par message. `pulse` : je suis là, toutes les cinq secondes, chaque seconde en parlant ; `token` rend celui de `check`, zéro sinon ; `ears`, les canaux que je veux entendre (1 autour, 2 groupe, 4 guilde). `sound` : vingt millisecondes d'Opus ; `at` compte ces tranches, `before` répète la précédente, vide s'il n'y en a pas, et `end` ferme la phrase.",
+   "messages": {
+    "pulse": [["t", "u16"], ["token", "u64"], ["ears", "u8"]],
+    "sound": [["at", "u16"], ["channel", "VoiceChannel"], ["mode", "VoiceMode"], ["end", "bool"], ["opus", "bytes:200"], ["before", "bytes:200"]]
+   }
+  },
+  "talk_down": {
+   "notes": "Du relais vocal vers le jeu. `check` : renvoie ce nombre depuis cette adresse, et les voix y viendront. `pulse` répond au pouls : `lost`, part de tes paquets perdus en route, sur 255 ; `held`, ce qui retient ta voix. `mix` : des tranches de voix, chacune sous un numéro propre à cette personne ; `gain`, racine du volume sur 255 ; `names` dit qui porte un numéro et donne le reçu à montrer pour le signaler.",
+   "messages": {
+    "check": [["token", "u64"]],
+    "pulse": [["t", "u16"], ["lost", "u8"], ["held", "VoiceHeld"]],
+    "mix": [["clips", "list:12:VoiceClip"], ["names", "list:12:VoiceName"]]
+   }
+  },
+  "post_up": {
+   "notes": "D'un serveur de zone vers le relais vocal, un datagramme scellé par message. Une personne n'y est désignée que par son époque. `sees` : cette zone sait compter les murs.",
+   "messages": {
+    "pulse": [["token", "u64"]],
+    "spots": [["sees", "bool"], ["rows", "list:56:VoiceSpot"]],
+    "walls": [["rows", "list:64:VoiceWall"]]
+   }
+  },
+  "post_down": {
+   "notes": "Du relais vocal vers un serveur de zone. `look` : combien de murs entre ces deux personnes ?",
+   "messages": {
+    "check": [["token", "u64"]],
+    "look": [["pairs", "list:64:VoicePair"]]
    }
   }
  }
