@@ -20,7 +20,7 @@ DEPART = (-14300., -218., 7919.)
 # Un geste du haut du corps laisse aux jambes au moins cette part de leur course.
 JAMBES = .75
 OS = ('foot_l', 'foot_r', 'hand_r', 'head')
-RECUL = (-540., 200., 25.)       # place de la caméra autour du héros, en cm
+RECUL = (-500., -80., 20.)       # place de la caméra autour du héros, en cm
 
 
 def etendue(points):
