@@ -410,6 +410,36 @@ class TallyTest(FallBase):
         self.assertEqual([f.units[u].hp_max for u in self.run_.uids], [7])
 
 
+class BrokenTest(FallBase):
+    """Un serveur de zone s'arrête en plein combat : personne ne perd rien, et personne n'y gagne."""
+    def setUp(self):
+        super().setUp()
+        self.go(WILD)
+        self.w.grant(A, 0, [("thaw_drops", 1)])
+        self.do(A, "belt.pick", "remedy", "thaw_drops")
+        self.rid = self.do(A, "dungeon.enter", HOUSE, False)
+        self.run_ = self.x.runs[self.rid]
+
+    def test_the_belt_comes_back_and_the_room_is_played_again(self):
+        for outside in (True, False):
+            before = (self.run_.index, self.run_.defeats, dict(self.x.failures), dict(self.w.gold))
+            got = self.w.apply(self.x.begin, self.rid, outside)
+            self.assertEqual(self.w.count(A, "thaw_drops"), 0)
+            lost = got["fight"] if outside else None
+            if outside:
+                with self.assertRaises(Refused):
+                    self.w.apply(self.x.broken, self.rid, "f:other")
+            self.w.apply(self.x.broken, self.rid, lost)
+            self.assertEqual(self.w.count(A, "thaw_drops"), 1)
+            self.assertEqual((self.run_.index, self.run_.defeats, dict(self.x.failures), dict(self.w.gold)), before)
+            self.assertIsNone(self.run_.fallen)                   # ce qui s'y est passé, personne ne le sait
+            for call, args in ((self.x.broken, (self.rid, lost)), (self.x.settle, (self.rid, lost, True, 60, {}))):       # une seule fois, et le serveur qui revient n'a plus la parole
+                with self.assertRaises(Refused):
+                    self.w.apply(call, *args)
+        self.assertEqual(self.w.audit(), [])
+        self.do(A, "dungeon.leave")                               # on peut repartir
+
+
 class OathTest(FallBase):
     """Un serment ne lie que ceux qui ont dit oui à celui-là."""
     def setUp(self):

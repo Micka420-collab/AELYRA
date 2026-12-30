@@ -230,6 +230,17 @@ class Expeditions:
         run.fight = fight
         return fight
 
+    def broken(self, rid, fight=None):
+        """Le combat s'est arrêté sans issue : serveur de zone perdu, moteur refermé. Appelé par le serveur, jamais par un client.
+        Chacun retrouve sa ceinture, sans usure ni défaite, et la même rencontre se rejoue. Ce qui s'y est passé reste inconnu."""
+        run = self.runs[rid]
+        need(run.fight is not None and (type(run.fight) is not str or run.fight == fight), "Aucun combat en cours")
+        self.w.touch(run)
+        for p, items in sorted(run.belts.items()):
+            self.belt.unpack(self.holder(run), p, items, ())
+        run.fight, run.uids, run.belts = None, {}, {}
+        run.fallen = run.drunk = None
+
     def settle(self, rid, fight=None, won=None, seconds=None, drunk=None, tally=None):
         """Lit l'issue dans le moteur, puis avance, recule ou récompense.
 
@@ -246,6 +257,7 @@ class Expeditions:
             drunk = {} if drunk is None else drunk
             need(tally is None or type(tally) is dict and set(tally) == run.present and all(type(row) in (list, tuple) and len(row) == 2 and all(type(n) is int and 0 <= n < 10000 for n in row) for row in tally.values()), "Issue invalide")
             need(type(drunk) is dict and all(type(items) in (list, tuple) and p in run.belts and set(items) <= set(run.belts[p].values()) for p, items in drunk.items()), "Issue invalide")
+            need(tally is None or all(tally[p][1] >= len(items) for p, items in drunk.items() if p in tally), "Issue invalide")
         else:
             need(fight is won is seconds is drunk is tally is None and run.fight.outcome() is not None, "Le combat n’est pas fini")
             won, seconds = run.fight.outcome() == "victory", run.fight.now
@@ -253,7 +265,6 @@ class Expeditions:
             tally = {who: (run.fight.units[uid].falls, run.fight.units[uid].drinks) for uid, who in run.uids.items()}
             drunk = {who: [i for i, left in ((u.flask, u.potions), (u.remedy, u.remedies)) if left < 1] for who, u in units.items()}
         d = self.ref.dungeons[run.dungeon]
-        need(tally is None or all(tally.get(p, (0, 0))[1] >= len(items) for p, items in drunk.items()), "Issue invalide")
         self.w.touch(run)
         if tally is None:
             run.fallen = run.drunk = None

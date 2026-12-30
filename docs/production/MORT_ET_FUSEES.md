@@ -110,6 +110,7 @@ Perdre son équipement ne vide pas les bourses. Il rend rares les plus beaux obj
 | Distance | poser `falls.near = f(personne, endroit, mètres)`. Sans elle, personne n'est jamais assez près |
 | Donjon fini, créature vaincue | poser `expeditions.ended(expédition)` et `hunt.beaten(personne, créature)` : une fois chacun, dans la même opération que la récompense |
 | Chutes et fioles d'un donjon | `run.fallen` et `run.drunk`, par personne, depuis l'entrée. Un serveur de zone les donne à `settle` dans `tally` ; s'il l'oublie une seule fois, les deux valent `None` |
+| Serveur de zone perdu en plein combat | `Expeditions.broken(expédition, combat)` : chacun retrouve sa ceinture, sans usure ni défaite, et la rencontre se rejoue |
 | Se battre avec d'autres statistiques | poser `expeditions.temper(expédition, statistiques)` ; un serveur de zone l'appelle lui-même avant de créer le combat |
 | Jurer un serment à la porte | poser `expeditions.oaths(donjon)`, qui rend ceux qu'on peut jurer. Chacun nomme le sien dans `dungeon.ready`, la personne qui entre dans `dungeon.enter`, et tous doivent dire le même ; `omen` montre qui a juré quoi, et `run.oath` le garde |
 | Tenues gagnées | poser `falls.outfits` : `worn`, `fall`, `recover`, `lose` |
