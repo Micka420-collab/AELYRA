@@ -62,4 +62,4 @@ Résultats du 30 décembre 2026 sur le poste : 11 textures conformes, 122 mailla
 - Les textures du lot et la collision pleine du coffre et du panier sont à juger dans le jeu.
 - Les niveaux les plus éloignés de l'herbe et des pousses sont grossiers de près.
 - Le relief conseillé des textures est une estimation.
-- Il manque encore les rameaux d'arbre, les lianes, l'enduit, le moellon, les cordages, les filets, les bornes d'amarrage et les décalcomanies.
+- Il manque encore les cordages, les filets, les bornes d'amarrage et les décalcomanies. Rameaux, lianes, enduit et moellon : [LOT-FEUILLAGES-01.md](LOT-FEUILLAGES-01.md).

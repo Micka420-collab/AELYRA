@@ -286,8 +286,10 @@ def rameau(nom, longueur, r, graine, mat, niveau):
         ecart = 0 if fin else cote * h.uniform(0.65, 1.15)
         sens = avant * math.cos(ecart) + Vector((0, 1, 0)) * math.sin(ecart) + Vector((0, 0, h.uniform(-0.12, 0.38)))
         face = Vector((h.uniform(-0.35, 0.35), h.uniform(-0.55, 0.55), 1))
-        carte(tas, axe(t), sens, face, taille0 * h.uniform(0.72, 1.0) * (1.08 - 0.25 * t), h.randrange(4),
-              *((1, 3), (1, 1), (1, 1))[niveau], h.uniform(0.05, 0.22), normale)
+        # La carte du bout est croisée : seule, elle se verrait par la tranche.
+        for f in (face, Vector((0.1, 1, 0.35))) if fin else (face,):
+            carte(tas, axe(t), sens, f, taille0 * h.uniform(0.72, 1.0) * (1.08 - 0.25 * t), h.randrange(4),
+                  *((1, 3), (1, 1), (1, 1))[niveau], h.uniform(0.05, 0.22), normale)
     return tas.objet(nom, mat)
 
 

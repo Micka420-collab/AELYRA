@@ -402,6 +402,165 @@
   "tests": []
  },
  {
+  "id": "leafset024",
+  "name": "Leaf Set 024",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "ambientCG",
+  "provider": "ambientCG",
+  "source": "https://ambientcg.com/a/LeafSet024",
+  "download": "https://ambientcg.com/get?file=LeafSet024_2K-PNG.zip",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://ambientcg.com/license",
+   "attribution": "ambientCG · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "PNG : couleur, opacité, normale, rugosité",
+  "resolution": "2K retenu",
+  "bytes": 48645223,
+  "triangles": null,
+  "materials": [
+   "Couleur + opacité",
+   "Normale (DX)",
+   "ORM",
+   "Translucidité"
+  ],
+  "engine": "UE5 : couleur en sRGB, normale DirectX et masque ORM en linéaire.",
+  "deps": [],
+  "use": "Feuilles des grands arbres",
+  "notes": "Neuf feuilles de hêtre.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot de feuillages 01. Non essayé dans Unreal."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-FEUILLAGES-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
+ },
+ {
+  "id": "leafset027",
+  "name": "Leaf Set 027",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "ambientCG",
+  "provider": "ambientCG",
+  "source": "https://ambientcg.com/a/LeafSet027",
+  "download": "https://ambientcg.com/get?file=LeafSet027_2K-PNG.zip",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://ambientcg.com/license",
+   "attribution": "ambientCG · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "PNG : couleur, opacité, normale, rugosité",
+  "resolution": "2K retenu",
+  "bytes": 35349680,
+  "triangles": null,
+  "materials": [
+   "Couleur + opacité",
+   "Normale (DX)",
+   "ORM",
+   "Translucidité"
+  ],
+  "engine": "UE5 : couleur en sRGB, normale DirectX et masque ORM en linéaire.",
+  "deps": [],
+  "use": "Érables rouges du quai",
+  "notes": "Neuf feuilles d'érable d'automne, reteintées en rouge.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot de feuillages 01. Non essayé dans Unreal."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-FEUILLAGES-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
+ },
+ {
+  "id": "leafset029",
+  "name": "Leaf Set 029",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "ambientCG",
+  "provider": "ambientCG",
+  "source": "https://ambientcg.com/a/LeafSet029",
+  "download": "https://ambientcg.com/get?file=LeafSet029_2K-PNG.zip",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://ambientcg.com/license",
+   "attribution": "ambientCG · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "PNG : couleur, opacité, normale, rugosité",
+  "resolution": "2K retenu",
+  "bytes": 33141693,
+  "triangles": null,
+  "materials": [
+   "Couleur + opacité",
+   "Normale (DX)",
+   "ORM",
+   "Translucidité"
+  ],
+  "engine": "UE5 : couleur en sRGB, normale DirectX et masque ORM en linéaire.",
+  "deps": [],
+  "use": "Lianes des murs et des arches",
+  "notes": "Neuf feuilles de lierre.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot de feuillages 01. Non essayé dans Unreal."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-FEUILLAGES-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
+ },
+ {
   "id": "periwinkle_plant",
   "name": "Periwinkle Plant",
   "category": "Nature & Vegetation",
