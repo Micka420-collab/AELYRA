@@ -150,6 +150,15 @@ def ovale(phi, cote, dos, n=2.0):
     return (np.abs(np.cos(phi) / cote) ** n + np.abs(np.sin(phi) / dos) ** n) ** (-1.0 / n)
 
 
+def section(x, y, a, b, n=2.0):
+    """Distance à une section ovale ou carrée de demi-axes a et b. Reste juste pour une lame très plate, au contraire d'`ovale`."""
+    u, w = np.abs(x) / a, np.abs(y) / b
+    m = np.maximum(np.maximum(u, w), 1e-9)
+    g = np.maximum(m * ((u / m) ** n + (w / m) ** n) ** (1.0 / n), 1e-9)
+    k = np.hypot((u / g) ** (n - 1) / a, (w / g) ** (n - 1) / b)
+    return np.maximum((g - 1.0) / np.maximum(k, 1e-9), -np.minimum(a, b))
+
+
 def membre(p, axe: Axe, rayon):
     """Volume enroulé autour d'une ligne. `rayon(a, phi)` : centimètres, à l'abscisse a et à l'angle phi."""
     a, c, d, _, r = axe.situe(p)
@@ -305,6 +314,8 @@ def extrait(f, bas, haut, pas=0.3, pente_max=1.8, recale=2, detend=1) -> Maillag
     for i in range(0, len(blocs), 700):
         k = (blocs[i:i + 700, None] + o).reshape(-1, 3)
         g[k[:, 0], k[:, 1], k[:, 2]] = _par_lots(f, bas + k * pas)
+    if not np.isfinite(g).all():
+        raise ValueError("la forme rend des valeurs qui ne sont pas des nombres")
     g[g == 0] = 1e-6
     if (g[0] < 0).any() or (g[-1] < 0).any() or (g[:, 0] < 0).any() or (g[:, -1] < 0).any() or (g[:, :, 0] < 0).any() or (g[:, :, -1] < 0).any():
         raise ValueError("la forme touche le bord de la boîte")
@@ -334,6 +345,38 @@ def ramene(f, v, tours=3, pas=0.3):
         l = np.linalg.norm(e, axis=1, keepdims=True)
         v = v + e * np.minimum(1, 0.5 * pas / np.maximum(l, 1e-12))
     return v
+
+
+def touche(f, o, d, portee=60.0, tours=80):
+    """Avance chaque rayon (origine o, direction d) jusqu'à la forme. Renvoie (points, trouvé)."""
+    o, d = np.atleast_2d(np.asarray(o, float)), unitaire(np.atleast_2d(np.asarray(d, float)))
+    t = np.zeros(len(o))
+    for _ in range(tours):
+        x = np.asarray(f(o + t[:, None] * d), float)
+        t = t + np.clip(x, -0.5, 4.0) * 0.6
+    p = o + t[:, None] * d
+    return p, (np.abs(f(p)) < 0.02) & (t >= 0) & (t <= portee)
+
+
+def affine(f, detail=None, borne=0.35, tours=3):
+    """Relief au pixel d'une pièce sculptée : la forme exacte d'abord, retrouvée le long de la normale, puis son détail fin.
+
+    `detail(P, N, att)` renvoie (hauteur en centimètres, masques), comme tout relief d'une pièce organique.
+    """
+    def relief(P, N, att):
+        h = np.zeros(len(P))
+        e = 0.004
+        for _ in range(tours):
+            a = _par_lots(f, np.concatenate([P + (h - e)[:, None] * N, P + (h + e)[:, None] * N]))
+            a, b = a[:len(P)], a[len(P):]
+            pente_ = (b - a) / (2 * e)
+            ok = pente_ > 0.15                                      # de biais, on garde la surface déjà trouvée
+            h = np.clip(np.where(ok, h - 0.5 * (a + b) / np.where(ok, pente_, 1), h), -borne, borne)
+        if detail is None:
+            return h, {}
+        x, masques = detail(P + h[:, None] * N, N, att)
+        return h + x, masques
+    return relief
 
 
 def _detend(v, q, force=0.5):

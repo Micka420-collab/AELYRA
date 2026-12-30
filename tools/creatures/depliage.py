@@ -72,7 +72,7 @@ def _voisins(t):
 def regularise(t, region, tours=8):
     """Un triangle entouré d'une autre région la rejoint : les coutures perdent leurs dents de scie."""
     _, a, b = _voisins(t)
-    r = np.unique(region, return_inverse=True)[1]
+    r = np.asarray(region).copy()
     k = r.max() + 1
     for _ in range(tours):
         vote = np.zeros((len(t), k))
@@ -102,8 +102,8 @@ def _boucles(aretes):
     return [u[c == k] for k in range(n)]
 
 
-def _chemin(v, voisins, departs, arrivees):
-    """Plus court chemin le long des arêtes, d'un ensemble de sommets à un autre."""
+def _chemin(v, voisins, departs, arrivees, cout):
+    """Plus court chemin le long des arêtes, d'un ensemble de sommets à un autre ; `cout` renchérit les endroits vus."""
     d = {int(s): 0.0 for s in departs}
     pred, tas, but = {}, [(0.0, int(s)) for s in departs], {int(x) for x in arrivees}
     heapq.heapify(tas)
@@ -118,15 +118,38 @@ def _chemin(v, voisins, departs, arrivees):
                 s = pred[s]
             return r
         for x in voisins[s]:
-            e = c + float(np.linalg.norm(v[x] - v[s]))
+            e = c + float(np.linalg.norm(v[x] - v[s])) * float(cout[x] + cout[s])
             if e < d.get(x, 1e18):
                 d[x], pred[x] = e, s
                 heapq.heappush(tas, (e, x))
     raise RuntimeError("région sans chemin entre ses deux bords")
 
 
-def coutures(v, t, region):
-    """Arêtes à couper pour que chaque région s'ouvre à plat : ses bords, plus une fente entre deux bords d'un même anneau."""
+def _plus_loin(v, voisins, departs):
+    """Sommet le plus éloigné du bord, en suivant les arêtes."""
+    d = {int(s): 0.0 for s in departs}
+    tas = [(0.0, int(s)) for s in departs]
+    heapq.heapify(tas)
+    dernier = int(departs[0])
+    while tas:
+        c, s = heapq.heappop(tas)
+        if c > d[s]:
+            continue
+        dernier = s
+        for x in voisins[s]:
+            e = c + float(np.linalg.norm(v[x] - v[s]))
+            if e < d.get(x, 1e18):
+                d[x] = e
+                heapq.heappush(tas, (e, x))
+    return dernier
+
+
+def coutures(v, t, region, cout=None, creuse=2.2):
+    """Arêtes à couper pour que chaque région s'ouvre à plat : ses bords, plus une fente entre deux bords d'un même anneau.
+
+    Une région en doigt de gant, dont l'aire dépasse `creuse` fois celle du disque de même bord, est fendue jusqu'au bout.
+    """
+    cout = np.ones(len(v)) if cout is None else np.asarray(cout, float)
     e, a, b = _voisins(t)
     diff = region[a] != region[b]
     coupe = [e[diff]]
@@ -140,24 +163,28 @@ def coutures(v, t, region):
         if len(bord) == 0:
             raise ValueError("une région est fermée sur elle-même : il lui faut une couture")
         bs = _boucles(bord)
-        if len(bs) == 1:
+        tour = np.linalg.norm(v[bord[:, 0]] - v[bord[:, 1]], axis=1).sum()
+        aire = np.linalg.norm(np.cross(v[q[:, 1]] - v[q[:, 0]], v[q[:, 2]] - v[q[:, 0]]), axis=1).sum() / 2
+        if len(bs) == 1 and aire < creuse * tour ** 2 / (4 * np.pi):
             continue
         vois = {}
         for x, y in u:
             vois.setdefault(int(x), []).append(int(y))
             vois.setdefault(int(y), []).append(int(x))
         pris = bs[0]
+        if len(bs) == 1:
+            bs = bs + [np.array([_plus_loin(v, vois, pris)])]
         for x in bs[1:]:
-            ch = np.array(_chemin(v, vois, pris, x))
+            ch = np.array(_chemin(v, vois, pris, x, cout))
             coupe.append(np.sort(ch, 1))
             pris = np.concatenate([pris, x, ch.ravel()])
     return np.unique(np.concatenate(coupe), axis=0)
 
 
-def deplie(v, t, region, methode="MINIMUM_STRETCH"):
+def deplie(v, t, region, methode="MINIMUM_STRETCH", cout=None):
     """UV par coin de triangle, un îlot par région, chacun à l'échelle du modèle (centimètres)."""
     import bpy
-    s = coutures(v, t, region)
+    s = coutures(v, t, region, cout)
     o = vers_blender("tmp_uv", v, t)
     me = o.data
     ne = len(me.edges)
@@ -215,9 +242,20 @@ def etirement_uv(v, t, uv):
 
 
 # ---- pièce prête à peindre -----------------------------------------------------------------------------------------
-def sculpte(nom, matiere, haute: Maillage, triangles, region, relief3d=None, recale=True, **kw) -> Organique:
-    """Pièce de l'atelier tirée d'une sculpture. `region(centres, normales)` numérote les morceaux à déplier à part."""
+def sculpte(nom, matiere, haute: Maillage, triangles, region, relief3d=None, recale=True, cache_fente=None, finesses=None, **kw) -> Organique:
+    """Pièce de l'atelier tirée d'une sculpture. `region(centres, normales)` numérote les morceaux à déplier à part.
+
+    `cache_fente(sommets)` : coût des endroits où passer une couture ; petit là où on ne la verra pas.
+    `finesses` : part de définition d'une région, par numéro ; une face cachée peut se contenter de la moitié.
+    """
     v, t = allege(haute, triangles, recale)
     fn = unitaire(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]))
-    r = regularise(t, np.asarray(region(v[t].mean(1), fn)))
-    return Organique(nom, matiere, haute, v, t, deplie(v, t, r), relief3d, **kw)
+    r0 = np.asarray(region(v[t].mean(1), fn))
+    noms, r0 = np.unique(r0, return_inverse=True)
+    r = regularise(t, r0)
+    uv = deplie(v, t, r, cout=None if cache_fente is None else cache_fente(v))
+    for k, x in (finesses or {}).items():
+        uv[noms[r] == k] *= x
+    p = Organique(nom, matiere, haute, v, t, uv, relief3d, **kw)
+    p.region = noms[r]
+    return p
