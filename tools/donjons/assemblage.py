@@ -59,6 +59,7 @@ class Lumiere:
     ombre: bool = False
     appoint: bool = False                  # débouche les ombres : ni reflet ni ombre portée
     reflet: float = 1.0                    # 0 pour un projecteur de scène : on voit ce qu'il éclaire, jamais lui dans une flaque
+    role: str = ""                         # mobile dont elle suit l'état : une lampe éteinte n'éclaire pas
 
 
 @dataclass
@@ -68,7 +69,7 @@ class Mobile:
     genre: str                             # battants, herse, rideau, plaque, bras, couvercle, chaine
     lieu: str
     lien: int | None
-    condition: str                         # cle:0, levier:1, combat:2, secret, usage, treize_mesures
+    condition: str                         # cle:0, levier:1, combat:2, secret, usage, treize_mesures, personne_presente, poste_tenu, lampe_posee, danger, toujours
     course: dict = field(default_factory=dict)
 
 
@@ -368,7 +369,7 @@ def _scene_objets(D, p, lieu, pris, trou):
     if p.scene == "round":
         _corps_de_garde(D, p, lieu, pris, r)
     if p.scene == "refectory":
-        _refectoire(D, p, lieu, r)
+        _refectoire(D, p, lieu, pris, r)
     if p.scene == "shaft":
         _puits(D, p, lieu, trou)
     if p.genre == "lore":
@@ -440,20 +441,32 @@ def _corps_de_garde(D, p, lieu, pris, r):
     D.repere("ronde", "Ils vont par quatre", (x, y, z), 0, lieu, gardes=4)
 
 
-def _refectoire(D, p, lieu, r):
+def _refectoire(D, p, lieu, pris, r):
+    """Trente places, vingt-neuf capes. La seule lumière vive est sur la table et dans l'âtre ; le reste de la salle attend dans l'ombre."""
     plan, z = D.plan, p.z
     x, y, _ = plan.centre_piece(p.id)
-    y -= 2.0                                                 # la table est au sud, le passage au nord
+    y -= 2.0                                                 # la table est au sud, le passage au nord ; deux clefs pendantes tombent juste au-dessus
     D.met(D.module("table", R.table), pose(x, y, z), lieu)
     D.met(D.module("mot_si", R.mot_si), pose(x - 3.05, y - 0.12, z + 0.56), lieu)
     D.repere("texte", "Si", (x - 3.05, y - 1.0, z + 0.55), 90, lieu, scene="refectory", cache=True)
     D.repere("texte", "Trente places", (x, y + 1.9, z + 1.4), 270, lieu, scene="refectory", ligne=0)
-    D.repere("objet", "Lampe à poser sur la table", (x + 0.4, y, z + 0.84), 0, lieu, modele="lanterne", role="calme_les_gardes")
-    D.lampe("POINT", (x + 0.4, y, z + 1.22), 210, lieu=lieu, priorite=0, ombre=True, portee=9)
-    for k in range(3):                                       # trois lampes au-dessus de la table
-        g = pose(x - 3.2 + 3.2 * k, y, z + 3.55)
-        D.met(D.module("suspension", K.lampe_seve), g @ pose(0, 0, 0), lieu)
-        D.lampe("POINT", (g @ [0, 0, -0.62, 1])[:3], 60, lieu=lieu, priorite=1 if k == 1 else 2, portee=8)
+    D.repere("objet", "Lampe à poser sur la table", (x + 0.4, y, z + 0.84), 0, lieu, modele="lampe_table", role="calme_les_gardes")
+    D.met(D.module("lampe_table", R.lampe_table), pose(x + 0.4, y, z + 0.838, 20), lieu, role="lampe_table", patine=0.15, seve=1.0)
+    D.mobiles.append(Mobile("lampe_table", "pose", lieu, None, "lampe_posee", dict(secondes=0.4)))
+    D.lampe("POINT", (x + 0.4, y, z + 1.02), 130, (1.0, 0.60, 0.26), 0.09, lieu, priorite=0, ombre=True, portee=8, role="lampe_table")
+    libres = [b for d in ((1, 0), (-1, 0), (0, -1)) for b in _face(plan, p, pris, d)]
+    if libres:                                               # l'âtre, à un bout de la table
+        b = libres[0]
+        g = bord(plan, *b, z)
+        D.met(D.module("atre", R.atre), g, lieu, patine=0.22, humide=0.05, cendre=0.22)
+        D.lampe("POINT", (g @ [0, -0.72, 0.86, 1])[:3], 300, (1.0, 0.32, 0.06), 0.28, lieu, priorite=0, ombre=True, portee=9, role="feu")
+        D.mobiles.append(Mobile("feu", "vacille", lieu, None, "toujours", dict(ampleur=0.22, periode_s=0.9)))
+        D.repere("son", "feu_de_bois", (g @ [0, -0.7, 0.5, 1])[:3], 0, lieu)
+        pris[b] = "atre"
+    murs = [b for b in _libres(plan, p, pris)][:6]
+    for k, b in enumerate(murs):                             # trente patères, une seule vide
+        D.met(D.module(f"capes_{k}" if k == len(murs) - 1 else f"capes_{k % 3}", R.capes, k if k == len(murs) - 1 else k % 3, 3 if k == len(murs) - 1 else None), bord(plan, *b, z), lieu, patine=0.2, humide=0.12, cendre=0.12)
+        pris[b] = "capes"
 
 
 def _puits(D, p, lieu, trou):

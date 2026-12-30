@@ -46,7 +46,7 @@ MAILLONS = Ambiance(
     paliers=((0.0, 0.22, 0.40, 0.04), (-7.0, 0.32, 0.42, 0.10), (-13.0, 0.42, 0.34, 0.26), (-20.0, 0.46, 0.44, 0.14), (-25.0, 0.56, 0.72, 0.04), (-33.0, 0.60, 0.80, 0.10)),
     lieux={
         "ladder": dict(clef_w=110.0, applique_w=90.0, appoint_piece_w=20.0),
-        "refectory": dict(vie=dict(patine=0.24, humide=0.14, cendre=0.10), clef_w=130.0, applique_w=80.0),
+        "refectory": dict(vie=dict(patine=0.24, humide=0.14, cendre=0.10), clef_w=78.0, applique_w=26.0, appoint_piece_w=11.0, appoint=(0.16, 0.62, 0.78)),
         "round": dict(vie=dict(cendre=0.42), clef_w=170.0, applique_w=110.0),
         "shaft": dict(vie=dict(patine=0.62, humide=0.80, cendre=0.0), appoint_piece_w=44.0, appoint=(0.14, 0.74, 0.80)),
         # la salle du gardien : peu de lampes, pour que chaque quartier ait la couleur de son repère

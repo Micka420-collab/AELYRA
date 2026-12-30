@@ -104,6 +104,21 @@ def triangule(anneaux):
     return V, np.array(T, int).reshape(-1, 3), P
 
 
+def quadrille(anneaux, pas):
+    """La même forme, coupée par une grille de côté `pas` : posée sur une toile, elle en suit les plis. Rend sommets et triangles tournés vers le haut."""
+    import shapely
+    g = forme(anneaux)
+    x0, y0, x1, y1 = g.bounds
+    X, Y = (a.ravel() for a in np.meshgrid(np.arange(x0, x1, pas), np.arange(y0, y1, pas)))
+    q = [np.array(t.exterior.coords)[:3] for m in shapely.intersection(g, shapely.box(X, Y, X + pas, Y + pas)) for f in shapely.get_parts(m) if f.geom_type == "Polygon" and f.area > 1e-9 for t in shapely.get_parts(shapely.constrained_delaunay_triangles(f))]
+    V, i = np.unique(np.round(np.concatenate(q), 6), axis=0, return_inverse=True)
+    T = i.reshape(-1, 3)
+    a, b, c = (V[T[:, k]] for k in range(3))
+    sens = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])
+    T[sens < 0] = T[sens < 0][:, ::-1]
+    return V, T[np.abs(sens) > 1e-10]
+
+
 def largeur(phrase, police=TITRE, haut=0.3, espace=0.0):
     return haut * sum(glyphe(police, c, 1)[1] + espace for c in phrase) - haut * espace if phrase else 0.0
 

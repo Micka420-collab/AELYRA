@@ -167,7 +167,7 @@ def plaque_secrete():
 
 
 # ---- arènes ----------------------------------------------------------------------------------------------------------------------------
-def sol_arene(cases, v=0):
+def sol_arene(cases, v=0, portees=()):
     a = np.radians(np.linspace(0, A.SECTEUR, 4))
     rm = (A.rayon_mur(cases) + 0.12) / np.cos(np.radians(A.SECTEUR / 6))
     return [prisme(np.concatenate([[(0.0, 0.0)], np.column_stack([rm * np.cos(a), rm * np.sin(a)])]), -0.5, 0.0)]
@@ -284,6 +284,12 @@ def gong():
     return [tranche_y(np.column_stack([1.12 * np.cos(a), 1.12 * np.sin(a)]), -0.24, 0.0)]
 
 
+def atre():
+    return [pave(-1.36, 1.36, -1.06, 0.0, -0.02, 0.22), pave(-1.24, -0.80, -0.80, 0.0, 0.2, 1.62), pave(0.80, 1.24, -0.80, 0.0, 0.2, 1.62), pave(-0.82, 0.82, -0.72, 0.0, 0.2, 1.08),
+            pave(-1.31, 1.31, -0.84, 0.0, 1.59, 2.10), pave(-1.48, 1.48, -1.09, -0.8, 1.60, 1.88), np.concatenate([np.array([(u, v, 2.05) for u in (-1.2, 1.2) for v in (-0.75, 0.0)]), np.array([(u, v, 4.05) for u in (-0.3, 0.3) for v in (-0.28, 0.0)])]),
+            fut(0.15, -0.05, 1.0, x=-1.40, y=-0.84, n=6), fut(0.15, -0.05, 1.0, x=1.40, y=-0.84, n=6)]
+
+
 # ---- la salle du gardien ----------------------------------------------------------------------------------------------------------------------
 def tube(points, rayons, n=6):
     """Volumes convexes bout à bout le long d'un chemin : une côte, un bras d'ancre, un maillon."""
@@ -358,12 +364,12 @@ TABLE = {K.sol: sol, K.volee: volee, K.tournant: tournant, K.mur: mur, K.cote: c
          A.sol_arene: sol_arene, A.mur_arene: mur_arene, A.cote_arene: cote_arene, A.embrasure: embrasure, A.baie: baie,
          R.voute_percee: voute_percee, R.puits_echelle: puits_echelle, R.table: table, R.mur_craie: mur_craie, R.margelle: margelle, R.paroi_puits: paroi_puits, R.colonne: colonne,
          R.grande_chaine: grande_chaine, R.foyer: foyer, R.socle: socle, R.levier_socle: levier_socle, R.cabine: cabine, R.plaque_secrete: plaque_secrete, R.coffre: coffre,
-         R.pieu_casque: pieu_casque, R.tableau_releve: tableau_releve, R.gong: gong, E.ancre_murale: ancre_murale,
+         R.pieu_casque: pieu_casque, R.tableau_releve: tableau_releve, R.gong: gong, R.atre: atre, E.ancre_murale: ancre_murale,
          Z.socle: socle_seuil, Z.cotes: cotes_seuil, Z.stele: stele_seuil, Z.vantail: vantail_seuil, Z.veilleuse: veilleuse, Z.pieu: pieu_seuil, Z.maillon_echoue: maillon_echoue}
 # dit en toutes lettres : rien n'est oublié, ces modules-là ne retiennent personne
 SANS = {K.clef: "au-dessus des têtes", K.nervure: "au-dessus des têtes", K.applique: "au-dessus des têtes", K.lampe_seve: "au-dessus des têtes",
         A.medaillon: "à fleur de sol, porté par le sol de l'arène", A.fuseau: "dôme, hors d'atteinte", A.oculus: "dôme, hors d'atteinte", A.gouffre: "décor lointain, derrière une barrière",
-        A.banniere: "toile", R.tenture: "toile", R.eau_puits: "eau, sous une barrière", R.levier_bras: "pièce mobile fine", R.mot_si: "papier", R.chaines_pendantes: "au-dessus des têtes",
+        A.banniere: "toile", R.tenture: "toile", R.capes: "toile", R.lampe_table: "petit objet mobile", A.chaine_gouffre: "décor lointain, derrière une barrière", R.eau_puits: "eau, sous une barrière", R.levier_bras: "pièce mobile fine", R.mot_si: "papier", R.chaines_pendantes: "au-dessus des têtes",
         E.cadran: "à fleur de sol, porté par le sol de l'arène", E.poste: "à fleur de sol, porté par le sol de l'arène", E.poste_lueur: "à fleur de sol, porté par le sol de l'arène",
         E.lanterne_geante: "au-dessus des têtes", E.enseigne_casque: "au-dessus des têtes", Z.gardien_enseigne: "au-dessus des têtes", Z.veilleuse_lampe: "au-dessus des têtes",
         Z.releve: "gravure", Z.stele_fond: "porté par la stèle", Z.stele_lieu: "gravure", Z.stele_noms: "gravure, pour les images seulement",

@@ -162,22 +162,23 @@ def moulure(m, poly, carte, profil, matiere, c=(0.5, 0, 0.3, 0), uv=1.0):
     """Suite de bandes le long d'un contour : `profil` donne (retrait, hauteur), du dehors vers le dedans."""
     k = len(poly)
     j = np.arange(k)
-    s = np.roll(j, -1)
     lg = np.concatenate([[0], np.cumsum(np.linalg.norm(np.roll(poly, -1, 0) - poly, axis=1))])
     v = 0.0
+    ici = np.append(j, 0)                                  # la dernière colonne répète la première : la texture se raccorde sans se tasser
     for (r0, h0), (r1, h1) in zip(profil, profil[1:]):
         a, b = retrait(poly, r0), retrait(poly, r1)
-        P = np.concatenate([carte(np.column_stack([a, np.full(k, h0)])), carte(np.column_stack([b, np.full(k, h1)]))])
+        P = np.concatenate([carte(np.column_stack([a, np.full(k, h0)]))[ici], carte(np.column_stack([b, np.full(k, h1)]))[ici]])
         w = float(np.hypot(r1 - r0, h1 - h0))
         dehors = carte(np.column_stack([poly, 0 * j])) - carte(np.column_stack([retrait(poly, 1e-2), 0 * j]))
         dehors /= np.linalg.norm(dehors, axis=1, keepdims=True).clip(1e-12)
         nz = _normale_carte(carte, poly, 0.0)
         N = (nz * (r1 - r0) + dehors * (h1 - h0)) / max(w, 1e-9) if r1 >= r0 else nz
         N = np.where((N * nz).sum(1, keepdims=True) < -1e-6, -N, N) if r1 > r0 + 1e-9 else np.sign(h1 - h0 or 1) * -dehors if h1 < h0 else dehors
-        T = np.concatenate([np.stack([j, s, k + s], 1), np.stack([j, k + s, k + j], 1)])
-        U = np.column_stack([np.tile(lg[:-1], 2), np.concatenate([np.full(k, v), np.full(k, v + w)])]) / uv
+        T = np.concatenate([np.stack([j, j + 1, k + j + 2], 1), np.stack([j, k + j + 2, k + j + 1], 1)])
+        U = np.column_stack([np.tile(lg * max(1, round(lg[-1] / uv)) * uv / lg[-1], 2), np.concatenate([np.full(k + 1, v), np.full(k + 1, v + w)])]) / uv
         creux = 0.55 if h1 < 0 or h0 < 0 else 0.0
-        m.ajoute(P, accorde(P, T, np.tile(N, (2, 1))), U, matiere, n=np.tile(N, (2, 1)), c=np.tile((c[0], max(c[1], creux), c[2], c[3]), (2 * k, 1)))
+        N = np.tile(N[ici], (2, 1))
+        m.ajoute(P, accorde(P, T, N), U, matiere, n=N, c=np.tile((c[0], max(c[1], creux), c[2], c[3]), (2 * k + 2, 1)))
         v += w
     return m
 
@@ -213,9 +214,9 @@ LIGNES = (
     ("sous_titre", 0.36, 0.150, L.ITALIQUE, 3.6),
     ("entete", -0.05, 0.125, L.TITRE, 3.4),
     ("equipe", -0.345, 0.165, L.TITRE, 3.7),
-    ("date", -1.330, 0.088, L.TEXTE, 2.9),
-    ("seul", -1.500, 0.088, L.TEXTE, 2.6),
-    ("suite", -1.660, 0.078, L.ITALIQUE, 2.2),
+    ("date", -1.365, 0.088, L.TEXTE, 2.9),
+    ("seul", -1.525, 0.088, L.TEXTE, 2.6),
+    ("suite", -1.680, 0.078, L.ITALIQUE, 2.2),
 )
 PAS_EQUIPE = 0.272                         # quatre rangs au plus ; au-delà de quatre personnes, deux colonnes
 

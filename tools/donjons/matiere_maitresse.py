@@ -16,7 +16,7 @@ VIEILLIR = dict(
 )
 # couleur et force des matières lumineuses
 SEVE = dict(couleur=(1.0, 0.44, 0.085), sombre=(0.030, 0.014, 0.005), force=6.5)
-BRAISE = dict(couleur=(1.0, 0.19, 0.030), force=4.2)     # la couleur de sommet A dit où elle couve
+BRAISE = dict(couleur=(1.0, 0.17, 0.022), force=1.6)     # la couleur de sommet A dit où elle couve ; plus fort, l'image la blanchit
 LAMPE = dict(bord=(1.0, 0.17, 0.012), coeur=(1.0, 0.56, 0.17), force=1.15, veines_m=1.3)     # une goutte de sève : rousse au bord, dorée au coeur, traversée de veines
 EAU = dict(couleur=(0.010, 0.070, 0.068), lueur=(0.02, 0.42, 0.38), rugosite=0.04)
 CASCADE = dict(profond=(0.010, 0.330, 0.330), ecume=(0.50, 0.95, 0.91), fil=(0.42, 0.98), lueur=0.62, rugosite=0.12, opacite=(0.42, 0.97), chute_ms=6.5)

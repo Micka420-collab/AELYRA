@@ -10,7 +10,7 @@ from functools import lru_cache
 import numpy as np
 
 from .bruits import lisse, volume
-from .formes import SOL, Maille, alea, appareil, balayage, bloc, boite, centre, courbe, ecaille, grille, os_long, pavage, plan, pose, tournage
+from .formes import SOL, Maille, alea, appareil, au_dessus, balayage, bloc, boite, centre, courbe, ecaille, grille, os_long, pavage, plan, pose, tournage
 from .kit import CASE, COULOIR, GABARIT, RIVE, arche, berniques, carapace, collier, corde, gravats, lampe_seve, pierres, rivet, sabot
 from .kit_portes import anneau_rompu, chaine, maillon
 from .regles import CORPS
@@ -312,8 +312,8 @@ def banniere(v=0, d=0, l=1.9, h=4.6, matiere="Toile", signe=None):
         m.ajoute(p2, t2, p2[:, (0, 2)] / 1.4, "Os", c=np.tile((0.75, 0.15, 0.2, 0), (2 * k2, 1)))
     if signe:
         from .kit_equipe import signe as contours
-        from .lettres import triangule
-        V, T, _ = triangule([q * 0.70 for q in contours(signe, (22, 12, 6, 5)[d])])
+        from .lettres import quadrille
+        V, T = quadrille([q * 0.70 for q in contours(signe, (22, 12, 6, 5)[d])], (l / (n - 1) * 1.5, l / (n - 1) * 1.5, 0.35, 2.0)[d])
         q = V * (1, -1) + (0, 1.62)                          # le signe suit les plis : la toile descend quand il monte
         p2 = surface(q[:, 0], q[:, 1] / h, 0.014)
         m.ajoute(p2, T, V / 1.4, "Os", n=np.tile((0, -1.0, 0), (len(V), 1)), c=np.tile((0.95, 0.10, 0.2, 0), (len(V), 1)))
@@ -449,8 +449,9 @@ def baie(cases, d=0, v=0):
         os_long(m, q, 0.13, 0.10, r, d, cotes=9, haut=(0, -1, 0))
         collier(m, (g * l * 0.36, 0.24, 1.42), 0.13, d, h=0.07)
     bas = zn - 0.85                                         # la carapace reprend en feston au-dessus du vide
-    fond = lambda q: np.column_stack([q[:, 0], 0.26 - q[:, 2], np.maximum(q[:, 1], bas + 0.75 * arche(q[:, 0] / l * 4))])
-    carapace(m, [p + (0, bas) for p in pavage(l, zn + 0.35 - bas, 6, 95 + v)], fond, r, d, h=0.05, lueur=0.8)
+    feston = lambda x: bas + 0.75 * arche(x / l * 4)
+    fond = lambda q: np.column_stack([q[:, 0], 0.26 - q[:, 2], np.maximum(q[:, 1], feston(q[:, 0]))])
+    carapace(m, list(au_dessus([p + (0, bas) for p in pavage(l, zn + 0.35 - bas, 6, 95 + v)], feston)), fond, r, d, h=0.05, lueur=0.8)
     return m
 
 

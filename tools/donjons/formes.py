@@ -16,6 +16,7 @@ from .bruits import lisse, volume
 from .matieres import TUILE_M
 
 EMISSIFS = ("Seve", "Braise", "Eau")                       # matières sans texture : lumière ou eau, écrites par la matière maîtresse
+FIGEES = ("Ecaille", "Ecrits", "Craie")                    # textures dessinées pour une pièce : leurs UV ne suivent pas l'échelle
 
 
 class Maille:
@@ -51,10 +52,13 @@ class Maille:
         m = np.asarray(m, float)
         a, b = m[:3, :3], m[:3, 3]
         inv = np.linalg.inv(a).T
-        retourne = np.linalg.det(a) < 0
+        det = np.linalg.det(a)
+        retourne, e = det < 0, abs(det) ** (1 / 3)
         r = Maille()
         for p, n, uv, c, t, mat in self.lots:
             q = n @ inv.T
+            if abs(e - 1) > 0.02 and mat not in FIGEES:     # une pièce agrandie garde le grain de sa matière
+                uv = uv * e
             r.lots.append((p @ a.T + b, q / np.linalg.norm(q, axis=1, keepdims=True).clip(1e-12), uv, c, t[:, ::-1] if retourne else t, mat))
         return r
 
@@ -142,6 +146,19 @@ def coupe_convexe(poly, a, b, c):
         if s[i] * s[j] < 0:
             r.append(poly[i] + (poly[j] - poly[i]) * s[i] / (s[i] - s[j]))
     return np.array(r)
+
+
+def au_dessus(polys, bord):
+    """Coupe des plaques par la corde d'une courbe : on garde le dessus. La lentille qui reste sous la courbe, quelques centimètres, se replie ensuite sans se retourner."""
+    for p in polys:
+        x0, x1 = p[:, 0].min(), p[:, 0].max()
+        z0, z1 = np.asarray(bord(np.array([x0, x1])), float)
+        k = (z1 - z0) / (x1 - x0)
+        q = coupe_convexe(p, k, -1.0, k * x0 - z0)
+        if len(q) >= 3:
+            q = sans_petits_cotes(q, 0.06)
+            if np.ptp(q[:, 0]) > 0.12 and np.ptp(q[:, 1]) > 0.12:
+                yield q
 
 
 def pavage(l, h, nombre, graine=0, relax=2, etire=1.0):
@@ -233,10 +250,52 @@ def retrait(poly, k):
     return p + s * np.broadcast_to(np.asarray(k, float), (len(p),))[:, None]
 
 
+def sans_petits_cotes(p, mini):
+    """Ôte les sommets trop proches du précédent : un côté plus court que le joint se retourne quand on rentre le contour."""
+    p = np.asarray(p, float)
+    while len(p) > 3:
+        l = np.linalg.norm(p - np.roll(p, 1, 0), axis=1)
+        if l.min() >= mini:
+            break
+        i = int(l.argmin())
+        p = np.delete(p, i, 0)
+    return p
+
+
+def decoupe(q, n):
+    """Triangles d'une face vue le long de n, dans le sens de son contour. L'éventail suffit à une pierre convexe ; un bord en arc qui rentre demande les oreilles,
+    sinon des éclats retournés couvrent la pierre voisine et dessinent des croissants noirs."""
+    q, n = np.asarray(q, float), np.asarray(n, float).reshape(-1, 3).mean(0)
+    k = len(q)
+    a = np.cross(q[1:-1] - q[0], q[2:] - q[0]) @ n
+    s = 1.0 if a.sum() >= 0 else -1.0
+    if (a * s > -1e-10).all():
+        return [(0, i, i + 1) for i in range(1, k - 1)]
+    e = np.cross(n, np.eye(3)[np.abs(n).argmin()])
+    f = np.cross(n, e)
+    x, y = q @ e * s, q @ f / np.linalg.norm(n)
+    aire = lambda i, j, l: (x[j] - x[i]) * (y[l] - y[i]) - (x[l] - x[i]) * (y[j] - y[i])
+    reste, t = list(range(k)), []
+    while len(reste) > 3:
+        choix = (-1.0, 0)
+        for u in range(len(reste)):
+            i, j, l = reste[u - 1], reste[u], reste[(u + 1) % len(reste)]
+            s2 = aire(i, j, l)
+            if s2 <= 1e-12 or any(aire(i, j, o) > -1e-12 and aire(j, l, o) > -1e-12 and aire(l, i, o) > -1e-12 for o in reste if o not in (i, j, l)):
+                continue
+            forme = s2 / max((x[a] - x[b]) ** 2 + (y[a] - y[b]) ** 2 for a, b in ((i, j), (j, l), (l, i)))
+            choix = max(choix, (forme, u))
+        u = choix[1]
+        t.append((reste[u - 1], reste[u], reste[(u + 1) % len(reste)]))
+        del reste[u]
+    return t + [tuple(reste)]
+
+
 # ---- blocs ------------------------------------------------------------------------------------------------------------
 def bloc(m, poly, carte, h, matiere, r, joint=0.011, biseau=0.022, fond=-0.03, d=0, tuile=None, ton=None, tourne=None, haut=None, penche=0.0, creux=0.0):
     """Une pierre taillée : le polygone, rentré du joint, monte de `fond` à `h` avec une arête cassée irrégulière."""
     tuile = tuile or TUILE_M[matiere]
+    poly = sans_petits_cotes(poly, 4 * joint)
     p = retrait(poly, joint + (r.uniform(-0.4, 1.5, len(poly)) * joint if d == 0 else 0))
     k = len(p)
     ton = r.uniform(0.25, 0.75) if ton is None else ton
@@ -247,7 +306,7 @@ def bloc(m, poly, carte, h, matiere, r, joint=0.011, biseau=0.022, fond=-0.03, d
     hz = lambda q, z: z + (q - p.mean(0)) @ pente
     if d >= 2:
         q, n = carte(np.column_stack([p, hz(p, h)])), _normale_carte(carte, p, h)
-        return m.ajoute(q, accorde(q, [(0, i, i + 1) for i in range(1, k - 1)], n), uv(p), matiere, n=n, c=np.tile((ton, 0.10, 0.10, 0), (k, 1)))
+        return m.ajoute(q, accorde(q, decoupe(q, n), n), uv(p), matiere, n=n, c=np.tile((ton, 0.10, 0.10, 0), (k, 1)))
     b = biseau * r.uniform(0.55, 1.7, k)
     casse = r.uniform(size=k) < 0.13                        # un coin sur huit a sauté
     b = np.minimum(np.where(casse, b * 2.8, b), 0.30 * np.linalg.norm(p - np.roll(p, 1, 0), axis=1).min())
@@ -255,17 +314,17 @@ def bloc(m, poly, carte, h, matiere, r, joint=0.011, biseau=0.022, fond=-0.03, d
     h1 = np.maximum(h - biseau * r.uniform(0.6, 1.5, k) - np.where(casse, 0.02, 0), fond + 0.004)
     nh = _normale_carte(carte, i2, h)
     dehors = _dehors(p, carte, h)
-    lots_p = [np.column_stack([p, hz(p, h1)]), np.column_stack([i2, hz(i2, h)])]
+    lots_p = [np.column_stack([p, np.maximum(hz(p, h1), fond + 0.004)]), np.column_stack([i2, hz(i2, h)])]
     lots_n = [_unite(dehors * 0.75 + _normale_carte(carte, p, h) * 0.6), nh]
     lots_uv = [uv(p), uv(i2)]
     lots_c = [np.tile((ton, 0.55 + creux, 0.55, 0), (k, 1)), np.tile((ton, creux, 0.30, 0), (k, 1))]
-    t, j = [(k, k + i, k + i + 1) for i in range(1, k - 1)], np.arange(k)
+    t, j = [tuple(k + i for i in x) for x in decoupe(carte(lots_p[1]), nh)], np.arange(k)
     s = np.roll(j, -1)
     t += [x for i in range(k) for x in ((j[i], s[i], k + s[i]), (j[i], k + s[i], k + j[i]))]
     if d == 0:                                             # les flancs, dans l'épaisseur du joint
         lots_p.append(np.column_stack([p, np.full(k, fond)]))
         lots_n.append(dehors)
-        lots_uv.append(uv(p, 0.05))
+        lots_uv.append(uv(retrait(p, fond - h1)))           # le flanc se déplie vers l'extérieur : le grain ne s'étire pas dans le joint
         lots_c.append(np.tile((ton, 1.0, 0, 0), (k, 1)))
         t += [x for i in range(k) for x in ((2 * k + j[i], 2 * k + s[i], s[i]), (2 * k + j[i], s[i], j[i]))]
     P, n = carte(np.concatenate(lots_p)), np.concatenate(lots_n)
@@ -290,8 +349,9 @@ def _normale_carte(carte, p, h):
 
 
 def _dehors(p, carte, h):
-    a, b = np.roll(p, 1, 0), np.roll(p, -1, 0)
-    t = _unite(b - a)
+    """Vers l'extérieur du contour, à chaque sommet : la bissectrice de ses deux côtés."""
+    t = _unite(p - np.roll(p, 1, 0))
+    t = _unite(t + np.roll(t, -1, 0))
     o = np.stack([t[:, 1], -t[:, 0]], 1)
     q = np.column_stack([p, np.full(len(p), h)])
     e = 1e-3
@@ -318,7 +378,7 @@ def ecaille(m, poly, carte, h, r, joint=0.02, bombe=0.035, d=0, creux=0.0, ton=N
     boucles = {0: (1.0, 0.94, 0.62, 0.28), 1: (1.0, 0.92, 0.45), 2: (1.0, 0.6), 3: (1.0,)}[d]
     P, U, C = [], [], []
     if d == 0:
-        P.append(np.column_stack([p, np.full(k, -0.02)])); U.append(quart + cercle); C.append(np.tile((ton, 1.0, 0, 0.0), (k, 1)))
+        P.append(np.column_stack([p, np.full(k, -0.02)])); U.append(quart + cercle * 0.90); C.append(np.tile((ton, 1.0, 0, 0.0), (k, 1)))      # le flanc reprend le bord de la rosette, en miroir
     for i, s in enumerate(boucles):
         q = c0 + (p - c0) * s
         z = h * (0.55 if i == 0 and d < 2 else 1.0) + bombe * (1 - s ** 2)
@@ -335,12 +395,17 @@ def ecaille(m, poly, carte, h, r, joint=0.02, bombe=0.035, d=0, creux=0.0, ton=N
 
 
 def oriente(carte, q, t):
-    """Retourne les triangles si la carte est à l'envers : la hauteur doit sortir de la surface."""
+    """Retourne les triangles si la carte est à l'envers : la hauteur doit sortir de la surface. Un triangle replié par la carte se retourne seul."""
     t = np.asarray(t, int)
     q = np.asarray(q, float)
     p, e = carte(q), carte(q + (0, 0, 1e-3))
     f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
-    return t[:, ::-1] if (f * (e - p)[t[:, 0]]).sum() < 0 else t
+    h = (e - p)[t].sum(1)
+    s = (f * h).sum(1)
+    if s.sum() < 0:
+        t, s = t[:, ::-1], -s
+    plis = s < -0.3 * np.linalg.norm(f, axis=1) * np.linalg.norm(h, axis=1)
+    return np.where(plis[:, None], t[:, ::-1], t)
 
 
 def grille(m, carte, u, v, matiere, h=0.0, tuile=None, c=(0.5, 0, 0, 0), decal=(0, 0)):
@@ -442,6 +507,16 @@ def courbe(points, n):
     return np.stack([np.interp(np.linspace(0, q[-1], n), q, fin[:, k]) for k in range(3)], 1)
 
 
+def _tour(an, tour, tuile):
+    """Abscisse de texture autour d'une pièce ronde, sans couture : un nombre entier de tuiles, ou un aller-retour quand le tour est plus court qu'une tuile."""
+    if an[-1] - an[0] < 2 * np.pi - 1e-6:
+        return (an - an[0]) / (2 * np.pi) * tour / tuile
+    if tour >= 0.7 * tuile:
+        return an / (2 * np.pi) * max(1, round(tour / tuile))
+    dos = an[len(an) // 2]                                  # le demi-tour tombe sur un sommet : aucune facette sans grain
+    return np.where(an <= dos, an / dos, (2 * np.pi - an) / (2 * np.pi - dos)) * tour / 2 / tuile
+
+
 def balayage(m, chemin, rayons, matiere, cotes=10, haut=None, section=None, tors=0.0, bouts=True, ferme=False, relief=None, tuile=None, c=(0.5, 0, 0, 0), dec=(0, 0)):
     """Tube le long d'un chemin. `rayons` : un nombre, (n,) ou (n, 2) pour une ellipse. `section(a)` module le rayon selon l'angle."""
     q = np.asarray(chemin, float)
@@ -472,8 +547,7 @@ def balayage(m, chemin, rayons, matiere, cotes=10, haut=None, section=None, tors
     P = q[:, None] + (np.cos(an)[None, :, None] * a1[:, None] * ray[:, None, :1] + np.sin(an)[None, :, None] * a2[:, None] * ray[:, None, 1:2]) * k[..., None]
     tour = 2 * np.pi * ray.mean()
     tuile = tuile or TUILE_M.get(matiere, 1.0)
-    tours = max(1, round(tour / tuile))                    # un nombre entier de tours : pas de couture visible
-    U = np.stack([np.broadcast_to(an / (2 * np.pi) * tours, (n, cotes + 1)), np.broadcast_to(long[:, None] / tuile, (n, cotes + 1))], -1) + dec
+    U = np.stack([np.broadcast_to(_tour(an, tour, tuile), (n, cotes + 1)), np.broadcast_to(long[:, None] / tuile, (n, cotes + 1))], -1) + dec
     i = (np.arange(n - 1)[:, None] * (cotes + 1) + np.arange(cotes)).ravel()
     t = np.concatenate([np.stack([i, i + 1, i + cotes + 2], 1), np.stack([i, i + cotes + 2, i + cotes + 1], 1)])
     P2 = P.reshape(-1, 3)
@@ -503,7 +577,7 @@ def tournage(m, profil, matiere, cotes=16, o=(0, 0, 0), section=None, tuile=None
     ang = np.arctan2(dir_[:, 1], dir_[:, 0])
     vives = [i + 1 for i in range(len(ang) - 1) if abs(np.angle(np.exp(1j * (ang[i + 1] - ang[i])))) > vif]
     tuile = tuile or TUILE_M.get(matiere, 1.0)
-    tours = max(1, round(2 * np.pi * p[:, 0].max() / tuile))
+    u = _tour(an, 2 * np.pi * p[:, 0].max(), tuile)
     long = np.concatenate([[0], np.cumsum(np.linalg.norm(dir_, axis=1))])
     for a, b in zip([0, *vives], [*vives, len(p) - 1]):
         s, l = p[a:b + 1], long[a:b + 1]
@@ -520,7 +594,7 @@ def tournage(m, profil, matiere, cotes=16, o=(0, 0, 0), section=None, tuile=None
         for j in range(len(s)):                             # à l'axe, tous les sommets partagent la même normale
             if s[j, 0] < 1e-6:
                 nn[j] = _unite(nn[j].sum(0)[None])[0]
-        U = np.stack([np.broadcast_to(an / (2 * np.pi) * tours, (len(s), cotes + 1)), np.broadcast_to(l[:, None] / tuile, (len(s), cotes + 1))], -1)
+        U = np.stack([np.broadcast_to(u, (len(s), cotes + 1)), np.broadcast_to(l[:, None] / tuile, (len(s), cotes + 1))], -1)
         m.ajoute(P2 + np.asarray(o, float), t, U.reshape(-1, 2), matiere, n=nn.reshape(-1, 3), c=np.tile(c, (len(P2), 1)))
     return m
 

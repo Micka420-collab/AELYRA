@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from .bruits import lisse, volume
-from .formes import Maille, SOL, alea, appareil, balayage, bloc, boite, courbe, ecaille, grille, oriente, os_long, pavage, plan, pose, rectangle, tournage
+from .formes import Maille, SOL, accorde, alea, appareil, au_dessus, balayage, bloc, boite, courbe, ecaille, grille, oriente, os_long, pavage, plan, pose, rectangle, tournage
 from .kit import CASE, GABARIT, PIECE, RIVE, arche, berniques, carapace, carte_voute, collier, corde, gravats, lampe_seve, mur, pierres, rivet, sabot, voute_z
 from .kit_portes import DEMI, EPAIS, FLECHE, NAISSANCE, anneau_rompu, chaine, hauteur_porte, maillon
 
@@ -139,6 +139,144 @@ def mur_craie(d=0):
     return m
 
 
+def cape(m, o, r, d=0, l=1.36):
+    """Une cape du guet pendue par le col : une seule nappe refermée sur elle-même, sept plis qui s'ouvrent en descendant, l'ourlet mangé de cendre."""
+    n, k = ((34, 17), (20, 10), (11, 6), (6, 3))[d]
+    f0, f1 = r.uniform(0, 2 * np.pi, 2)
+    ton = r.uniform(0.30, 0.72)
+
+    def nappe(l, large, fond, plis, avance, centre_y, bas):
+        s, a = np.linspace(0, 1, k), np.linspace(0, 2 * np.pi, n, endpoint=False)
+        S, A = np.meshgrid(s, a, indexing="ij")
+        w = np.interp(S, *zip(*large))
+        t = np.interp(S, *zip(*fond))
+        pli = avance * lisse(S, 0.05, 0.75) * (0.75 * np.cos(plis * A + f0 + 0.9 * S) + 0.25 * np.cos((2 * plis - 3) * A + f1))
+        x = (w + pli) * np.cos(A)
+        y = np.minimum(centre_y - (t + pli) * np.sin(A), -0.02 - o[1])
+        z = -l * S - bas * S ** 3 * np.cos(3 * A + f1)
+        P = np.stack([x, y, z], -1).reshape(-1, 3) + o
+        i = np.arange((k - 1) * n)
+        j = (i // n) * n + (i + 1) % n
+        f = np.concatenate([np.stack([i, j, j + n], 1), np.stack([i, j + n, i + n], 1)])
+        from .formes import normales
+        nn = normales(P, f)
+        dehors = np.stack([np.cos(A), -np.sin(A), 0 * A], -1).reshape(-1, 3)
+        if (nn * dehors).sum() < 0:
+            f, nn = f[:, ::-1], -nn
+        u = np.column_stack([(A * 0.24).ravel(), P[:, 2]]) / 0.6
+        c = np.stack([np.full_like(S, ton), 0.10 + 0.50 * S ** 5 + 0.22 * (pli < -0.4 * avance), 0.25 * (pli > 0.5 * avance), 0 * S], -1).reshape(-1, 4)
+        m.ajoute(P, f, u, "Toile", n=nn, c=c)
+        b = np.arange(n) + (k - 1) * n                       # le dessous, fermé et sombre
+        q, vers = np.vstack([P[b], P[b].mean(0) + (0, 0, 0.12)]), np.tile((0, 0, -1.0), (n + 1, 1))
+        m.ajoute(q, accorde(q, [(i, n, (i + 1) % n) for i in range(n)], vers), np.zeros((n + 1, 2)), "Toile", n=vers, c=np.tile((0.1, 1.0, 0, 0), (n + 1, 1)))
+    nappe(l, ((0, 0.040), (0.08, 0.150), (0.25, 0.205), (1.0, 0.235)), ((0, 0.030), (0.12, 0.075), (1.0, 0.100)), 7, 0.042, 0.0, 0.035)
+    if d < 3:                                               # le capuchon retombe devant
+        nappe(0.40, ((0, 0.045), (0.25, 0.120), (0.65, 0.125), (1.0, 0.030)), ((0, 0.030), (0.4, 0.060), (1.0, 0.025)), 3, 0.014, -0.085, 0.0)
+    if d < 2:                                               # l'agrafe
+        m.joint(anneau_rompu(0.040, d + 1), pose(o[0], o[1] - 0.115, o[2] - 0.46))
+
+
+def capes(v=0, vide=None, d=0):
+    """Cinq patères, cinq capes. `vide` : celle que personne n'a reprise. Contre un mur, 3,20 m le long de X."""
+    m, r = Maille(), alea("capes", v, vide or 0)
+    z = 2.02
+    for k in range(2):
+        boite(m, (3.2 + r.uniform(-0.04, 0.04), 0.042, 0.125), "Bois", o=(0, -0.115, z - 0.065 + 0.13 * k), biseau=0.010, d=d, r=r, fil=0, ton=r.uniform(0.35, 0.65))
+    for i in range(5):
+        x = (i - 2) * 0.62 + r.uniform(-0.025, 0.025)
+        balayage(m, courbe([(x, -0.13, z - 0.03), (x, -0.22, z - 0.055), (x, -0.275, z - 0.02), (x, -0.27, z + 0.05)], (9, 6, 4, 3)[d]), 0.013, "Cuivre", cotes=(7, 5, 4, 3)[d], c=(0.65, 0.05, 0.8, 0))
+        if d < 2:
+            tournage(m, [(0.0, -0.006), (0.034, -0.004), (0.038, 0.004), (0.0, 0.012)], "Cuivre", cotes=10 if d == 0 else 6, o=(x, -0.27, z + 0.05), c=(0.8, 0, 0.9, 0))
+        if i != vide:
+            cape(m, (x, -0.265, z - 0.02), r, d, l=r.uniform(1.26, 1.42))
+    return m
+
+
+def atre(d=0):
+    """L'âtre du réfectoire : deux côtes liées, une hotte de cuivre rivée, une marmite. Origine au sol sur le nu du mur, la salle est vers -Y. 2,90 m de large."""
+    m, r = Maille(), alea("atre")
+    # le foyer : une dalle, deux joues de pierre, une plaque de fonte
+    boite(m, (2.7, 1.05, 0.24), "Calcaire", o=(0, -0.55, 0.10), biseau=0.03, d=d, r=r, fil=0)
+    for s in (-1, 1):
+        for k, (z0, z1) in enumerate(((0.22, 0.66), (0.66, 1.08), (1.08, 1.60))):
+            boite(m, (0.40 + r.uniform(-0.03, 0.03), 0.72 + r.uniform(-0.03, 0.03), z1 - z0 - 0.012), "Calcaire", o=(s * 1.02, -0.42, (z0 + z1) / 2), biseau=0.028, d=d, r=r, fil=1, creux=0.25)
+    boite(m, (1.70, 0.05, 1.44), "Fer", o=(0, -0.13, 0.94), biseau=0.012, d=d, r=r, creux=0.75)
+    if d < 2:
+        m.joint(anneau_rompu(0.30, d, "Fer"), pose(0, -0.17, 1.12))
+    # les côtes, croisées au-dessus : la même arche qu'à l'entrée
+    for s, h in ((-1, 1.0), (1, 0.97)):
+        os_long(m, [(s * 1.36, -0.80, -0.10), (s * 1.40, -0.84, 0.75), (s * 1.16, -0.88, 1.52), (s * 0.60, -0.90, 2.02 * h), (-s * 0.16, -0.90, 2.34 * h), (-s * 0.62, -0.88, 2.70 * h)], 0.135, 0.045, r, d, cotes=11, haut=(0, -1, 0), pas=0.20, tete=0.8)
+        for z in (0.30, 0.42, 0.98):
+            collier(m, (s * (1.385 if z < 0.9 else 1.36), -0.83, z), 0.118, d, h=0.034)
+    if d < 2:
+        a = np.linspace(0, 2 * np.pi * 4, 48 if d == 0 else 24)
+        for g in (-1, 1):
+            q = np.array([0.0, -0.90, 2.24]) + np.outer(np.linspace(-0.07, 0.07, len(a)), (np.cos(0.8 * g), 0, np.sin(0.8 * g))) + np.outer(0.15 * np.cos(a), (-np.sin(0.8 * g), 0, np.cos(0.8 * g))) + np.outer(0.16 * np.sin(a), (0, 1.0, 0))
+            corde(m, q, 0.016, d)
+    # le linteau, et la règle de la maison
+    boite(m, (2.62, 0.30, 0.22), "Bois", o=(0, -0.68, 1.70), biseau=0.026, d=d, r=r, fil=0, ton=0.42)
+    boite(m, (2.96, 0.085, 0.27), "Bois", o=(0, -1.04, 1.735), biseau=0.020, d=d, r=r, fil=0, ton=0.55)      # l'écriteau passe devant les côtes : on le lit de la porte
+    for s in (-1, 1):
+        boite(m, (0.07, 0.34, 0.045), "Cuivre", o=(s * 1.10, -0.90, 1.625), biseau=0.008, d=d, r=r, fil=1)
+        if d < 2:
+            rivet(m, (s * 1.40, -1.083, 1.735), (0, -1, 0), 0.028)
+    from . import lettres as L
+    L.texte(m, "PAS DE SOUVENIRS À TABLE", plan((0, -1.083, 1.675), (1, 0, 0), (0, 0, 1), (0, -1, 0)), 0.122, L.TITRE, 0.010, "Os", (0.95, 0.0, 0.5, 0), d, espace=0.06)
+    # la hotte : un demi-cône de cuivre, quatre viroles rivées, un tuyau qui file dans la voûte
+    un = Maille()
+    k = (22, 14, 9, 6)[d]
+    niveaux = [(1.28, 1.90), (1.20, 2.02), (0.98, 2.45), (0.74, 2.92), (0.52, 3.40), (0.34, 3.78), (0.30, 4.05), (0.30, 4.75)]
+    tournage(un, niveaux if d < 3 else niveaux[::3] + niveaux[-1:], "Cuivre", cotes=k, arc=(-np.pi, 0), vif=0.35, c=(0.45, 0.18, 0.4, 0))
+    if d < 3:
+        for (r0, z0) in (niveaux[0], niveaux[2], niveaux[4], niveaux[6]):
+            t = np.linspace(-np.pi, 0, k + 1)
+            balayage(un, np.column_stack([(r0 + 0.012) * np.cos(t), (r0 + 0.012) * np.sin(t), 0 * t + z0]), 0.024, "Cuivre", cotes=(6, 5, 4)[d], haut=(0, 0, 1), c=(0.7, 0.05, 0.9, 0))
+            if d == 0:
+                for t in np.linspace(-np.pi, 0, int(r0 * 14) + 2)[1:-1]:
+                    rivet(un, ((r0 - 0.005) * np.cos(t), (r0 - 0.005) * np.sin(t), z0 + 0.065), (np.cos(t), np.sin(t), 0), 0.017)
+    m.joint(un, pose(0, -0.10, 0, e=(1, 0.60, 1)))
+    # le feu : un lit de braises et trois bûches noires
+    un = Maille()
+    tournage(un, [(0.66, 0.225), (0.50, 0.30), (0.28, 0.355), (0.0, 0.375)], "Braise", cotes=(22, 14, 9, 6)[d], vif=9)
+    un.deforme(lambda p: p * (1.0, 0.55, 1.0) + (0, -0.44, 0) + np.column_stack([0 * p[:, 0], 0 * p[:, 0], 0.07 * volume(p, 0.16, 2, 9)]))
+    for p, _, _, c, *_ in un.lots:
+        c[:, 3] = np.clip(1.25 - np.hypot(p[:, 0] / 0.70, (p[:, 1] + 0.44) / 0.40) - 0.75 * volume(p, 0.09, 2, 4), 0.03, 1.0)
+    m.joint(un)
+    if d < 3:
+        for x0, y0, z0, x1, y1, z1, e in ((-0.52, -0.30, 0.36, 0.34, -0.55, 0.47, 0.062), (0.50, -0.28, 0.35, -0.22, -0.56, 0.55, 0.055), (-0.30, -0.62, 0.34, 0.46, -0.42, 0.40, 0.050)):
+            os_long(m, [(x0, y0, z0), ((x0 + x1) / 2, (y0 + y1) / 2 - 0.01, (z0 + z1) / 2 + 0.012), (x1, y1, z1)], e, e * 0.85, r, min(d + 1, 3), cotes=8, pas=0.14, tete=0.0, matiere="Bois")
+    # la marmite, sa crémaillère et sa louche
+    c = np.array([0.0, -0.50, 0.0])
+    tournage(m, [(0.0, 0.64), (0.14, 0.645), (0.26, 0.70), (0.315, 0.82), (0.300, 0.95), (0.262, 1.02), (0.285, 1.045), (0.262, 1.05), (0.240, 1.02), (0.265, 0.93), (0.270, 0.84), (0.0, 0.83)], "Fer", cotes=(20, 13, 9, 6)[d], o=c, vif=0.9, c=(0.4, 0.15, 0.55, 0))
+    if d < 2:
+        t = np.linspace(0, np.pi, 13 if d == 0 else 7)
+        balayage(m, np.column_stack([0.275 * np.cos(t), 0 * t - 0.50, 1.03 + 0.30 * np.sin(t)]), 0.012, "Fer", cotes=6 if d == 0 else 4, haut=(0, 1, 0), c=(0.6, 0.05, 0.8, 0))
+        m.joint(chaine(4, 0.115, 0.010, d + 1, haut=0.0), pose(0, -0.50, 1.72))
+        balayage(m, courbe([(0.10, -0.52, 0.86), (0.19, -0.56, 1.10), (0.27, -0.60, 1.36), (0.25, -0.63, 1.42)], 9 if d == 0 else 5), 0.010, "Cuivre", cotes=5, c=(0.8, 0, 0.9, 0))
+        for x in (-0.62, -0.48, 0.52):                      # ce qu'on y pendait
+            balayage(m, courbe([(x, -0.80, 1.62), (x, -0.815, 1.40), (x + 0.01, -0.815, 1.20)], 5), 0.008, "Cuivre", cotes=4, c=(0.7, 0, 0.8, 0))
+            tournage(m, [(0.0, 0.0), (0.045, 0.012), (0.060, 0.045), (0.054, 0.045), (0.0, 0.018)], "Cuivre", cotes=10 if d == 0 else 6, o=(x + 0.01, -0.815, 1.155), c=(0.75, 0.05, 0.9, 0))
+    return m
+
+
+def lampe_table(d=0):
+    """La lampe qu'on pose sur la table : une goutte de sève debout sur trois griffes, une anse. 42 cm. Elle calme les gardes."""
+    m = Maille()
+    n = (16, 10, 7, 5)[d]
+    tournage(m, [(0.0, 0.0), (0.105, 0.0), (0.112, 0.014), (0.080, 0.034), (0.040, 0.050), (0.0, 0.054)], "Cuivre", cotes=n, vif=0.8, c=(0.6, 0.05, 0.8, 0))
+    tournage(m, [(0.0, 0.048), (0.045, 0.058), (0.086, 0.110), (0.094, 0.160), (0.078, 0.215), (0.042, 0.262), (0.0, 0.282)], "Lampe", cotes=n, vif=9)
+    k = (8, 5, 3, 3)[d]
+    for i in range(3 if d < 3 else 0):
+        un = Maille()
+        balayage(un, courbe([(0.095, 0, 0.012), (0.122, 0, 0.090), (0.112, 0, 0.200), (0.030, 0, 0.300)], k), np.linspace(0.013, 0.006, k), "Cuivre", cotes=5, c=(0.7, 0, 0.9, 0))
+        m.joint(un, pose(lacet=120 * i + 15))
+    tournage(m, [(0.0, 0.286), (0.038, 0.288), (0.030, 0.308), (0.0, 0.318)], "Cuivre", cotes=max(5, n - 4), c=(0.7, 0, 0.9, 0))
+    if d < 3:
+        t = np.linspace(np.radians(-42), np.radians(222), (15, 9, 6)[d])
+        balayage(m, np.column_stack([0.058 * np.cos(t), 0 * t, 0.362 + 0.058 * np.sin(t)]), 0.007, "Cuivre", cotes=5, haut=(0, 1, 0), c=(0.7, 0, 0.9, 0))
+    return m
+
+
 # ---- 4. le puits de la chaîne --------------------------------------------------------------------------------------------------------
 def margelle(d=0, v=0):
     """Garde-corps du puits, au bord d'une case. Le vide est vers +Y, la galerie vers -Y."""
@@ -163,7 +301,8 @@ def paroi_puits(v=0, d=0, haut=False):
     pied = (lambda x: sum(GABARIT[PIECE]) - GABARIT[PIECE][1] * (1 - arche(x)) + 0.02) if haut else (lambda x: -99.0)
     carte = lambda q: np.column_stack([-q[:, 0], q[:, 2] - 0.05 - 0.35 * lisse(np.abs(q[:, 1]), 6 if haut else 2, 9) * np.cos(q[:, 0] * np.pi / CASE) ** 2 * (0.6 + 0.4 * np.sin(q[:, 1] * 0.7 + v)), np.maximum(q[:, 1], pied(q[:, 0]))])
     n = int(CASE * (z1 - z0) / (2.4 if d < 2 else 4.5))
-    carapace(m, [p + (0, z0) for p in pavage(CASE, z1 - z0, n, r.integers(1 << 30))], carte, r, max(d, 1), h=0.08, lueur=1.0, bombe=0.10)
+    polys = [p + (0, z0) for p in pavage(CASE, z1 - z0, n, r.integers(1 << 30))]
+    carapace(m, list(au_dessus(polys, pied)) if haut else polys, carte, r, max(d, 1), h=0.08, lueur=1.0, bombe=0.10)
     return m
 
 
