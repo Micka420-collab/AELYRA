@@ -6,9 +6,9 @@ Cette branche contient le code, les contrôles du lot et les références des re
 
 ## Parcours en jeu
 
-Sous les arches, appuyer sur E pour ramasser le Cœur du quai, puis avancer avec Z jusqu’aux caisses. Sur le fût à leur pied, un cachet de cuivre figure un phare entre deux vagues. Appuyer sur E pour examiner le cerclage et sur F pour changer le suivi de piste. Ramasser le sceau sous la dernière arche et le montrer à Alva, qui répond depuis la fenêtre du phare. La cible devient alors les gardes de cendre. V change de vue. P commande une éclaircie ou une averse. T fait évoluer le moment de la journée.
+Sous les arches, appuyer sur E pour ramasser le Cœur du quai, puis avancer avec Z jusqu’aux caisses. Sur le fût à leur pied, un cachet de cuivre figure un phare entre deux vagues. Appuyer sur E pour examiner le cerclage et sur F pour changer le suivi de piste. Ramasser le sceau sous la dernière arche et le montrer à Lampyrelle, qui répond depuis la fenêtre du phare. La cible devient alors les gardes de cendre. V change de vue. P commande une éclaircie ou une averse. T fait évoluer le moment de la journée.
 
-Kaël et Néria gardent la banque. Chacun a six occupations selon l’heure et la météo, comme Alva, Soren, Sylve et Brisequille, dont les modèles provisoires ont quitté la carte (voir [Distribution](#distribution)). Les routines ajustent le regard, la vitesse de lecture du geste, le titre et une réplique. Le passage par les quatre moments du jour et sous la pluie a été observé en jeu. La brume dense a été contrôlée par test unitaire. Les déplacements autonomes restent à réaliser.
+Seuillan et Perluise gardent la banque. Chacun a six occupations selon l’heure et la météo, comme Lampyrelle, Digueval, Racinore et Toisefond, dont les modèles provisoires ont quitté la carte (voir [Distribution](#distribution)). Les routines ajustent le regard, la vitesse de lecture du geste, le titre et une réplique. Le passage par les quatre moments du jour et sous la pluie a été observé en jeu. La brume dense a été contrôlée par test unitaire. Les déplacements autonomes restent à réaliser.
 
 Les parties ordinaires commencent avec 35 pièces et se déroulent en mémoire. Les anciens profils de développement sont préservés. Seuls les essais avec un chemin explicite utilisent la lecture et l’écriture sur disque.
 
@@ -18,13 +18,13 @@ Le 30 décembre 2026, dix personnages et quatre animaux au modèle provisoire so
 
 | Sur le quai | Apparence |
 |---|---|
-| Kwang, Yin et le Voyageur | Les trois voies, d’après l’écran de référence. Le Voyageur porte l’armure d’acier et le bandeau violet, et tient l’arme choisie dans son arsenal |
-| Kaël et Néria | Gardes de la banque, dans une tenue à eux |
-| Alva | Une voix à la fenêtre du phare, pour garder la piste du sceau |
+| Toumandre, Voltebrise et Arpemonde | Les trois voies, d’après l’écran de référence. Arpemonde porte l’armure d’acier et le bandeau violet, et tient l’arme choisie dans son arsenal |
+| Seuillan et Perluise | Gardes de la banque, dans une tenue à eux |
+| Lampyrelle | Une voix à la fenêtre du phare, pour garder la piste du sceau |
 | Trois gardes de cendre | Rivaux du quai, à remplacer par un modèle terminé |
 | Goéland | Seul animal conservé |
 
-En réserve : Alva, Soren, Sylve, Brisequille, Maëlys, une sentinelle, un veilleur, l’intendante, l’herboriste, le boulanger, le cerf, le renard, le loup et le papillon. Leurs réglages sont dans `tools/orea_01/editor/reserve/Quai-personnages.t3d`, un fichier texte sans maillage ni texture. La banque et les étals gardent leurs fonctions.
+En réserve : Lampyrelle, Digueval, Racinore, Toisefond, Relisène, une sentinelle, un veilleur, l’intendante, l’herboriste, le boulanger, le cerf, le renard, le loup et le papillon. Leurs réglages sont dans `tools/orea_01/editor/reserve/Quai-personnages.t3d`, un fichier texte sans maillage ni texture. La banque et les étals gardent leurs fonctions.
 
 Dans Unreal, carte ouverte et hors jeu, `personnages.distribuer()` applique la distribution et `personnages.remettre()` repose les acteurs de la réserve. L’aller et le retour ont été essayés sur la carte : 21 acteurs sur 21 retrouvent la même place, les mêmes matières et les mêmes réglages. Le chemin de la réserve ne doit pas contenir d’espace. Pour rendre son corps à un rôle, remplacer d’abord le maillage dans `guetteurs.py`, puis reposer le poste avec `affecter()` : le jeu reconnaît le corps et la voix seule s’efface.
 

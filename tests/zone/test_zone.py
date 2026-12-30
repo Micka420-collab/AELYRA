@@ -105,7 +105,7 @@ class Quai(unittest.TestCase):
         for name, voie in VOIES.items():
             with self.subTest(name):
                 v, x, strike = ours[name], ours[name]["x"], ours[name]["l"]
-                self.assertEqual((v["name"], v["speed_mult"], x["name"], x["cooldown_s"]), (voie.classe, voie.vitesse, voie.technique, voie.delai))
+                self.assertEqual((v["hero_name"], v["name"], v["speed_mult"], x["name"], x["cooldown_s"]), (voie.nom, voie.classe, voie.vitesse, voie.technique, voie.delai))
                 self.assertEqual((strike["name"], strike["cooldown_s"], strike["range_m"], strike["power_pct"]),
                                  (voie.frappe, voie.recharge, voie.portee, voie.degats * 100))
 
