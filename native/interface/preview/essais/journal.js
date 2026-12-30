@@ -7,8 +7,8 @@ export default {
   aide: "Les quêtes sont les vraies ; l’avancée est calculée d’avance.",
 
   demarrer(jeu, partie) {
-    this.partie = partie; this.moment = 0;
-    jeu.feed("heros", partie.heros); jeu.feed("chemin", partie.chemin);
+    this.partie = partie; this.moment = 0; this.buts = new Map(); this.suivie = partie.suivie;
+    jeu.feed("heros", partie.heros);
     this.aller(jeu, partie.debut); jeu.feed("suivie", partie.suivie); jeu.feed("montrer", partie.suivie);
     jeu.widget("Repere").classList.add("bat");
   },
@@ -25,14 +25,22 @@ export default {
   aller(jeu, vers) {
     const { moments, depart } = this.partie, retour = vers < this.moment || !this.moment;
     vers = Math.max(0, Math.min(moments.length, vers));
-    if (retour) { jeu.feed("quetes", depart); this.moment = 0; }
+    if (retour) { jeu.feed("quetes", depart); this.moment = 0; for (const q of depart) this.buts.set(q.id, q); }
     const lot = new Map();                                 // seul le dernier état de chaque quête compte
     while (this.moment < vers) for (const q of moments[this.moment++].quetes) lot.set(q.id, q);
     if (lot.size) jeu.feed("changement", [...lot.values()]);
+    for (const [id, q] of lot) this.buts.set(id, q);
+    this.chemin(jeu);
     if (vers) jeu.feed("montrer", moments[vers - 1].quetes[0].id);
     this.dire?.();
   },
+  chemin(jeu) {                                            // dans le jeu, la navigation d'Unreal le donne
+    const q = this.buts.get(this.suivie), { heros, chemins } = this.partie;
+    jeu.feed("chemin", q?.at && q.zone === heros.zone && chemins[q.at.join()] || []);
+  },
   repondre(jeu, verbe, args) {
-    if (verbe === "suivre_quete") return null;             // préférence d'affichage : le serveur n'en sait rien
+    if (verbe !== "suivre_quete") return;
+    this.suivie = args[0] || ""; this.chemin(jeu);         // préférence d'affichage : le serveur n'en sait rien
+    return null;
   },
 };

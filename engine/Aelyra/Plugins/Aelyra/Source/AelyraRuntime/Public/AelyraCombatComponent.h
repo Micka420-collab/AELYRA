@@ -1,0 +1,93 @@
+// État de combat d'un corps, recopié du moteur de zone, et porte d'entrée des techniques de son joueur.
+//
+// Le serveur écrit, tout le monde lit la vie, les états et le geste en cours ; seul le propriétaire reçoit son endurance,
+// ses recharges et sa vitesse permise. Un client ne fait que demander.
+#pragma once
+#include "Components/ActorComponent.h"
+#include "AelyraTypes.h"
+#include "AelyraCombatComponent.generated.h"
+
+class UAelyraRealmSubsystem;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAelyraCueSignature, const FAelyraCue&, Cue);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FAelyraRefusedSignature, FName, What, const FString&, Why);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAelyraVitalsSignature);
+
+UCLASS(ClassGroup = "Aelyra", meta = (BlueprintSpawnableComponent))
+class AELYRARUNTIME_API UAelyraCombatComponent : public UActorComponent
+{
+	GENERATED_BODY()
+public:
+	UAelyraCombatComponent();
+
+	// -- visible de tous
+	UPROPERTY(ReplicatedUsing = OnRep_Vitals, BlueprintReadOnly, Category = "Aelyra") float Health = 1;
+	UPROPERTY(ReplicatedUsing = OnRep_Vitals, BlueprintReadOnly, Category = "Aelyra") float HealthMax = 1;
+	UPROPERTY(ReplicatedUsing = OnRep_Vitals, BlueprintReadOnly, Category = "Aelyra") float Shield = 0;
+	UPROPERTY(ReplicatedUsing = OnRep_Vitals, BlueprintReadOnly, Category = "Aelyra") bool bAlive = true;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") bool bFighting = false;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Kind;     // classe ou créature
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Variant;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Level = 1;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraStatusRow> Statuses;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FAelyraCast Casting;
+	UPROPERTY(ReplicatedUsing = OnRep_Grounds, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraGround> Grounds;  // sols posés par ce corps
+	UPROPERTY(Replicated) uint32 Id = 0;                                           // jamais réutilisé tant que la zone vit
+
+	// -- propriétaire seul
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") float Endurance = 0;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") float EnduranceMax = 0;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Gauge = 0;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 GaugeMax = 0;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Potions = 0;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") float PotionReady = 0;  // heure du serveur
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FName> Abilities;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraCooldown> Cooldowns;
+	UPROPERTY(Replicated) float WalkSpeed = 0;                                     // cm/s, calculée par les règles
+	UPROPERTY(Replicated) float SprintRate = 1;
+
+	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraCueSignature OnCue;
+	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraRefusedSignature OnRefused;
+	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraVitalsSignature OnVitals;
+	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraVitalsSignature OnGrounds;
+
+	// -- demandes du joueur local. Refusées d'emblée si l'état connu suffit à le savoir.
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") bool UseAbility(FName Ability, AActor* Target);
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") bool UseAbilityAt(FName Ability, FVector Point);
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") void DrinkPotion();
+	// Direction voulue, nulle pour reculer. Prédite : le geste part sans attendre le serveur.
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") bool Dodge(FVector Direction);
+
+	// -- lecture pour les écrans
+	UFUNCTION(BlueprintPure, Category = "Aelyra") float ServerTime() const;
+	UFUNCTION(BlueprintPure, Category = "Aelyra") float CooldownLeft(FName Ability) const;
+	UFUNCTION(BlueprintPure, Category = "Aelyra") bool HasStatus(EAelyraStatus Status) const;
+	bool CanDodge() const;
+	bool IsCasting() const { return !Casting.Ability.IsNone(); }
+
+	// -- appelé par le moteur de zone, sur le serveur
+	void SetId(uint32 Fresh);
+	void Mirror(const UAelyraRealmSubsystem& Zone);
+	void Lay(TArray<FAelyraGround>&& Now);
+	void Refit() { bRefit = true; }                                                // classe, techniques ou niveau à relire
+	void Queue(const FAelyraCue& Cue) { Cues.Add(Cue); }
+	void Flush();
+	void Refuse(FName What, const FString& Why);
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+private:
+	TArray<FAelyraCue> Cues;
+	bool bRefit = true;
+	double AskReady = 0;                                                           // une demande à la fois tant que la réponse voyage
+	double DodgeReady = 0;                                                         // prédiction locale, en temps du monde
+
+	bool Ask(FName Ability, AActor* Target, bool bPoint, const FVector& Point);
+	// `Slot` : place dans `Abilities`. Un octet, et aucun nom venu d'un client n'entre dans la table des noms du serveur.
+	UFUNCTION(Server, Reliable, WithValidation) void ServerCast(uint8 Slot, AActor* Target, bool bPoint, FVector_NetQuantize10 Point);
+	UFUNCTION(Server, Reliable) void ServerPotion();
+	UFUNCTION(Client, Unreliable) void ClientRefused(FName What, const FString& Why);
+	UFUNCTION(NetMulticast, Unreliable) void MulticastCues(const TArray<FAelyraCue>& Batch);
+	UFUNCTION() void OnRep_Vitals();
+	UFUNCTION() void OnRep_Grounds();
+};

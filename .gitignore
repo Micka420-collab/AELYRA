@@ -8,3 +8,6 @@ Intermediate/
 Saved/
 .vs/
 .idea/
+# Copies faites à la construction du plugin
+engine/**/Plugins/Aelyra/Data/
+engine/**/Plugins/Aelyra/Shared/

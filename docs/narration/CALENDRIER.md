@@ -51,7 +51,7 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | 43 | Tout va bien, merci; une au choix : À ouvrir avant / La chanson entière / Ici, quelqu’un |  |
 | 44 | Huit chaises ★; Une seule part de dessert | Le vent des serments |
 | 45 | une au choix : Sept clés par terre / Le mot qui manque / Le dernier maillon / La dernière page | Le vent des serments |
-| 46 | Huit dans le ciel, neuf dans l’eau ★ |  |
+| 46 | Huit dans le ciel, neuf dans l’eau ★; Deux heures d’écart |  |
 | 47 | La Trace sans Nom; Le deuxième clou |  |
 | 48 | Que garde-t-on ? ★ | La dernière chronique |
 | 49 | La dernière treizième marée; Ce que l’année a laissé; Le sac derrière la porte | La dernière chronique; vote du serveur : Ce dont AELYRA se souviendra |

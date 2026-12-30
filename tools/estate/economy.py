@@ -69,7 +69,7 @@ class Year:
         """Demande de client ; un refus est une réponse normale, pas une panne."""
         self.n += 1
         try:
-            return self.g.do("k%d" % self.n, p.id, command, *args)
+            return self.g.do("%d:k%d" % (self.w.now // 24, self.n), p.id, command, *args)
         except Refused:
             return None
 
@@ -228,7 +228,7 @@ class Year:
         """Une vente de trois jours sans acheteur est retirée et fait baisser le prix."""
         for lid, row in list(self.g.market.open.items()):
             if self.w.now - row["since"] >= 72:
-                self.g.do("x" + lid, row["owner"], "market.cancel", lid)
+                self.g.do("%d:x%s" % (self.w.now // 24, lid), row["owner"], "market.cancel", lid)
                 floor = (self.rules.items[row["item"]]["npc_reference_gold"] or 8) * .25
                 self.ask[row["item"]] = max(floor, self.price(row["item"]) * .97)
 
@@ -418,7 +418,7 @@ class Year:
             if day % 7 == 6:
                 self.together(day)
             self.w.seal()
-            self.g.world.done.clear()              # une simulation ne rejoue aucune demande
+            self.g.world.forget(1)                 # comme le serveur, une fois par jour
             if (day + 1) % 30 == 0:
                 self.months.append(self.photo(day + 1))
         return self.report(days)

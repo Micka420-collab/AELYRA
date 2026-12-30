@@ -247,7 +247,7 @@
       ],
       "source": {
         "kind": "boss",
-        "creature_id": "link_counter"
+        "creature_id": "red_helm"
       },
       "look": {
         "base": "#5c5a58",

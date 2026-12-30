@@ -1,0 +1,16 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1",
+	"FriendlyName": "AELYRA",
+	"Description": "Mouvements, combats, quêtes et interactions d'AELYRA, décidés par le serveur.",
+	"Category": "AELYRA",
+	"CreatedBy": "AELYRA",
+	"EnabledByDefault": false,
+	"CanContainContent": true,
+	"Modules": [{ "Name": "AelyraRuntime", "Type": "Runtime", "LoadingPhase": "Default" }],
+	"Plugins": [
+		{ "Name": "EnhancedInput", "Enabled": true },
+		{ "Name": "Niagara", "Enabled": true }
+	]
+}

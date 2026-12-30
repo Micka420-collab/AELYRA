@@ -11,6 +11,7 @@
 
 #include "../pieces.h"
 #include "../screens.h"
+#include "../layout.h"
 #include "kit.h"
 
 namespace aelyra::ui::test {
@@ -73,6 +74,53 @@ void helpers() {
     check(f.zone("Grille").at == 1 && f.zone("Grille").top == 0, "une grille réduite garde un choix valable");
     f.zone("Inconnue").count = 9;
     check(f.zone("Inconnue").count == 0, "un groupe inconnu reste vide");
+}
+
+// L'arbre que construit Unreal est celui de la fiche : mêmes noms, mêmes états, parents avant enfants.
+void built(const std::string& id, const Json& page, const Sheet& named) {
+    Layout tree;
+    std::string error;
+    const bool ok = tree.load(page, error);
+    check(ok, "fiche constructible : " + error);
+    if (!ok) return;
+    check(tree.screen == id && tree.width == 1536 && tree.height == 864 && tree.named.size() == named.size(), id + " : tous les noms sont dans l'arbre");
+    size_t hits = 0;
+    for (auto& [name, n] : named) {
+        auto it = tree.named.find(name);
+        check(it != tree.named.end() && tree.nodes[size_t(it->second)].looks.size() == n.styles.size() && tree.nodes[size_t(it->second)].hit == n.hit, id + " : " + name);
+        hits += n.hit;
+    }
+    check(tree.hits.size() == hits, id + " : toutes les zones sensibles");
+    for (size_t i = 0; i < tree.nodes.size(); ++i) check(tree.nodes[i].parent < int(i) && (i == 0) == (tree.nodes[i].parent < 0), id + " : parent avant enfant");
+}
+
+void layouts() {
+    auto load = [](const std::string& root, std::string& error, Layout& out) {
+        Json page;
+        return JsonReader::parse("{\"schema_version\":1,\"screen\":\"Essai\",\"size\":[100,50],\"pools\":{},\"texts\":{\"T\":{\"size\":17,\"weight\":\"Bold\",\"color\":\"#F5DCAE80\"}},\"root\":" + root + "}", page) && out.load(page, error);
+    };
+    Layout t;
+    std::string error;
+    check(load(R"({"type":"CanvasPanel","children":[{"type":"Image","name":"Haut","hit":true,"slot":{"x":1,"y":2,"w":3,"z":2}},{"type":"Overlay","hit":true,"name":"Bas","children":[{"type":"Image","hit":true,"name":"Dedans"}]}]})", error, t), error);
+    check(t.hits.size() == 3 && t.nodes[size_t(t.hits[0])].name == "Bas" && t.nodes[size_t(t.hits[1])].name == "Dedans" && t.nodes[size_t(t.hits[2])].name == "Haut", "le dessus passe avant le dessous");
+    check(t.nodes[1].slot.sized_w && !t.nodes[1].slot.sized_h && t.fonts["T"].bold && t.fonts["T"].color.a > .5f && t.fonts["T"].color.a < .51f, "taille et police lues");
+    for (const char* bad : {R"({"type":"Bouton"})", R"({"type":"TextBlock","font":"X"})", R"({"type":"SizeBox"})", R"({"type":"Image","hit":true})", R"({"type":"Image","color":"rouge"})",
+                            R"({"type":"Image","children":[{"type":"Image"}]})", R"({"type":"Overlay","children":[{"type":"Image","name":"A"},{"type":"Image","name":"A"}]})", R"({"type":"Image","slot":{"pad":[1,2]}})"})
+        check(!load(bad, error, t) && !error.empty(), std::string("fiche refusée : ") + bad);
+    check(t.nodes.size() == 4, "une fiche refusée laisse la précédente en place");
+    std::map<std::string, Picture> pictures;
+    Json data;
+    check(JsonReader::parse(R"({"images":{"UI/Cadre":{"size":[64,32],"slices":[0.25,0.1,0.25,0.1],"uv":[0.25,0,0.5,1],"bleed":[8,4,8,4]},"UI/Fond":{"size":[8,8]}}})", data) && load_pictures(data, pictures, error), error);
+    check(pictures["UI/Cadre"].sliced && !pictures["UI/Fond"].sliced && pictures["UI/Cadre"].uv[0] == .25f && pictures["UI/Fond"].uv[2] == 1, "images lues");
+    // La partie visible remplit la case ; l'ombre déborde ; les bords rapetissent ensemble sans se croiser.
+    const Picture& cadre = pictures["UI/Cadre"];                        // 64 × 32, partie visible 48 × 24
+    const Frame wide = frame(cadre, 200, 24), small = frame(cadre, 12, 12), whole = frame(pictures["UI/Fond"], 30, 10);
+    check(wide.x[0] == -8 && wide.x[3] == 208 && wide.x[1] == 8 && wide.x[2] == 192 && wide.y[0] == -4 && wide.y[3] == 28, "cadre étiré en largeur");
+    check(small.x[0] == -2 && small.x[3] == 14 && small.x[1] == 2 && small.x[2] == 10 && small.y[1] < small.y[2], "petit cadre : un seul facteur");
+    check(whole.cells == 1 && whole.x[0] == 0 && whole.x[3] == 30 && whole.y[3] == 10 && whole.u[3] == 1, "image d'un seul tenant");
+    check(wide.u[0] == .25f && wide.u[3] == .5f && wide.u[1] == .25f + .25f * .25f, "part du fichier");
+    Json flat;
+    check(JsonReader::parse(R"({"images":{"X":{"size":[0,8]}}})", flat) && !load_pictures(flat, pictures, error) && pictures.size() == 2, "image sans taille refusée");
 }
 
 }  // namespace
@@ -140,6 +188,7 @@ int main(int argc, char** argv) {
     check(catalog.load(source, error), "catalogue : " + error);
     check(!broken.load(Json(), error), "un catalogue vide est refusé");
     helpers();
+    layouts();
     check(!make_screen("Inconnu", catalog), "un écran inconnu n'existe pas");
     check(screen_ids().size() == sizeof(kCases) / sizeof(*kCases), "un essai par écran");
     for (auto& e : kCases) {
@@ -151,6 +200,7 @@ int main(int argc, char** argv) {
         }
         Sheet sheet;
         walk(page["root"], sheet);
+        built(e.id, page, sheet);
         check(int(page["pools"]["Aide"].num()) == kHints, std::string(e.id) + " : rappel des touches");
         auto screen = make_screen(e.id, catalog);
         check(screen && std::string(screen->id()) == e.id, std::string("écran enregistré : ") + e.id);

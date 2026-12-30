@@ -171,11 +171,11 @@
         },
         {
           "id": "enc_under_counter",
-          "name": "Le Compteur de maillons",
+          "name": "Le Casque rouge",
           "room": "shaft",
           "spawn": [
             {
-              "creature_id": "link_counter",
+              "creature_id": "red_helm",
               "count": 1
             }
           ],

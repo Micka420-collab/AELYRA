@@ -25,6 +25,8 @@
 | 12 | Conséquences durables | GDD : aucun contenu rendu inaccessible | Récit : une cité peut tomber, un quartier être noyé | Conséquences visibles et réparables, scènes passées rejouables en chronique. Cindre peut se coucher, sans victime |
 | 24 | Silhouette dans les étoiles | GDD : le titan inconnu regarde une silhouette dans les étoiles | Les étoiles mortes sont les balises des huit cités | Halmyre fixe un endroit vide entre deux étoiles. Au chapitre huit, on y rallume la balise d'Oréa, éteinte exprès |
 | 25 | Contenu exclusif | GDD : les choix ne rendent aucun contenu inaccessible | 48 quêtes dépendent d'une voie, d'une conviction ou d'un vote, et un personnage en joue treize | Aucune n'est principale, et toutes paient pareil. Les autres se rejouent en chronique, à prévoir dans le moteur |
+| 26 | Quatre Titans, ou huit | Demande de Micka : quatre Titans énormes se promènent sur la carte, avec une ville sûre sur le dos | GDD et récit : sept cités connues, et Halmyre | Tranché par Micka le 30 décembre 2026 : quatre marchent, en plus d'Oréa. Ce sont Ostrelle, Cindre, Vesperine et Aumelin. Tessane est couchée, Halmyre sous l'eau, Iléane au large. Aucune cité n'est retirée de l'histoire |
+| 27 | Oréa, après l'année un | Oréa reste arrêtée toute l'année, à un pas près | À la seconde fête des marées, elle lève le pied, hésite, puis le pose | Question laissée ouverte pour l'année deux : repart-elle ? Aucune donnée n'en dépend |
 
 ## Systèmes
 

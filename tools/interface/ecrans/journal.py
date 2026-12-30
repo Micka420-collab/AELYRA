@@ -25,7 +25,7 @@ def line(i):
         image("UI/ICO_Cercle", name=f"{n}_Etat").at(258, 6, 22, 22)).at(0, 0, LIST_W, ROW_H)
     return canvas(
         n,
-        image("UI/Choix", name=f"{n}_Fond").at(-12, -6, LIST_W + 24, ROW_H + 12).states(
+        image("UI/Choix", name=f"{n}_Fond").at(-4, -2, LIST_W + 6, ROW_H + 4).states(
             Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1),
             ChoisiLoin=dict(image="UI/Choix", opacity=0.6)),
         section, quest).at(LEFT, TOP + i * ROW_H, LIST_W, ROW_H).hit()
@@ -75,8 +75,8 @@ def page():
     return [
         scroll("Page",
                column(None,
-                      text("EncreTitre", name="Page_Titre", wrap=w - 14, justify="left"),
-                      image("UI/FiletEncre", h=16, w=300).align("left", "top").pad(0, 2, 0, 2),
+                      text("EncreTitre", name="Page_Titre", wrap=w - 14, justify="center").align("center", "top"),
+                      image("UI/FiletTitre", h=16, w=300).align("center", "top").pad(0, 2, 14, 4),
                       row(None, text("EncrePetit", name="Page_Lieu", overflow="ellipsis").grow().align("left", "center"),
                           text("EncrePetit", name="Page_Niveau").align("right", "center")).pad(0, 0, 14, 8),
                       text("Encre", name="Page_Texte", wrap=w - 14).pad(0, 0, 0, 8),
@@ -85,13 +85,13 @@ def page():
                       column("Etapes", heading("Etapes_Nom", w - 14).pad(0, 0, 0, 7), *[step(i) for i in range(STEPS)]).pad(0, 4, 0, 0)), stick=True)
         .at(x, 184, w, 356),
         column("Butins", heading("Butins_Nom", w - 6).pad(0, 0, 0, 5),
-               row(None, *[tile(i) for i in range(TILES)]).align("center", "top")).at(x, 540, w, 140),
+               row(None, *[tile(i) for i in range(TILES)]).align("center", "top")).at(x, 536, w, 144),
         overlay("Suivre", image("UI/BoutonJade", name="Suivre_Fond").align("fill", "fill").states(
                     Normal=dict(image="UI/BoutonJade"), Actif=dict(image="UI/BoutonJade"), Vif=dict(image="UI/BoutonJadeVif"),
                     Eteint=dict(image="UI/BoutonJadeEteint")),
                 row(None, image("UI/ICO_Souffle", w=30, h=30).align("center", "center").pad(0, 0, 12, 0),
                     text("Bouton", name="Suivre_Texte", shadow=True).align("center", "center").pad(0, 0, 0, 3)).align("center", "center"))
-        .at(761 - 170, 682, 340, 66).hit(),
+        .at(761 - 160, 690, 320, 56).hit(),
         text("EncreSection", name="Page_Vide", wrap=300, justify="center").at(612, 380, 300, 80).hidden(),
         text("EncreNote", name="Avis", wrap=360, justify="center").at(581, 750, 360, 24).hidden(),
     ]
@@ -100,9 +100,9 @@ def page():
 def chart():
     mx, my, mw, mh = 1005, 200, 400, 432
     compass = canvas(None,
-                     image("UI/Boussole").at(0, 0, 150, 150), image("UI/ICO_Rose").at(33, 33, 84, 84),
-                     *[text("Cardinal", c, justify="center").at(x, y, 24, 20) for c, x, y in
-                       (("N", 63, 5), ("E", 123, 65), ("S", 63, 125), ("O", 3, 65))]).at(1282, 584, 150, 150)
+                     image("UI/BoussoleCarte").at(0, 0, 148, 148),
+                     *[text("Cardinal", c, justify="center").at(x - 12, y - 11, 24, 20) for c, x, y in
+                       (("N", 74, 15), ("E", 133, 74), ("S", 74, 133), ("O", 15, 74))]).at(1284, 586, 148, 148)
     ruler = canvas("Echelle",
                    bar("Echelle_Trait", None, 150, 2, color=ENCRE).at(0, 20, 150, 2),
                    image(color=ENCRE).at(-1, 14, 2, 14),
@@ -118,7 +118,7 @@ def chart():
     return [
         image("Cartes/orea_quay", name="Carte").at(mx, my, mw, mh).hit(),
         text("EncreSection", name="Carte_Vide", wrap=300, justify="center").at(mx + 50, my + 180, 300, 80).hidden(),
-        image("UI/CadreCarte", name="CadreCarte").at(mx - 14, my - 14, mw + 28, mh + 28).states(
+        image("UI/CadreCarte", name="CadreCarte").at(mx - 7, my - 7, mw + 14, mh + 14).states(
             Normal=dict(tint="#FFFFFF"), Vif=dict(tint="#D8FFF4")),
         marks,
         overlay("Cartouche", image("UI/Cartouche").align("fill", "fill"),
@@ -131,7 +131,7 @@ def chart():
 
 def build():
     title = canvas(None,
-                   image("UI/JournalTitre").at(0, 0, 600, 150),
+                   image("UI/JournalTitre").at(5, 11, 590, 128),
                    text("Banniere", "Journal de voyage", justify="center", shadow=True).at(128, 52, 318, 50)).at(384, 40, 600, 150)
     model = canvas("Maquette",
                    image("UI/Livre", name="Livre").at(64, 88, 1408, 704),
