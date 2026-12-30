@@ -282,6 +282,206 @@
   "tests": []
  },
  {
+  "id": "fab_afox_fantasy_weapons",
+  "name": "Free Fantasy Weapon Sample Pack",
+  "category": "Weapons & Armor",
+  "origin": "tierce",
+  "author": "AFox1",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/d5be0dc9-1a41-4be2-a63a-5ed436f3445d",
+  "download": "https://www.fab.com/listings/d5be0dc9-1a41-4be2-a63a-5ed436f3445d",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/d5be0dc9-1a41-4be2-a63a-5ed436f3445d",
+   "attribution": "AFox1 · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.15 à 5.8 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "12 armes, états propre et usé, textures 4096",
+  "notes": "Gratuit au palier Personnel ; payant au palier Professionnel.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_ibs_viking_weapons",
+  "name": "Viking Weapons Pack",
+  "category": "Weapons & Armor",
+  "origin": "tierce",
+  "author": "InvertedButtonStudios",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/7f08a441-a1e4-490a-af8c-4b175370e038",
+  "download": "https://www.fab.com/listings/7f08a441-a1e4-490a-af8c-4b175370e038",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/7f08a441-a1e4-490a-af8c-4b175370e038",
+   "attribution": "InvertedButtonStudios · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.4 à 5.9 annoncés",
+  "deps": [],
+  "use": "Épée, dague, hache, bouclier, lance et corne à boire réalistes",
+  "notes": "Gratuit au palier Personnel ; payant au palier Professionnel.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_megascans_bow_01",
+  "name": "Historic Medieval Weapon Bow Wood 01",
+  "category": "Weapons & Armor",
+  "origin": "tierce",
+  "author": "Quixel Megascans",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/b2efd0bc-48c9-4b3f-bb22-6f52373d6151",
+  "download": "https://www.fab.com/listings/b2efd0bc-48c9-4b3f-bb22-6f52373d6151",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/b2efd0bc-48c9-4b3f-bb22-6f52373d6151",
+   "attribution": "Quixel Megascans · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "FBX, glTF",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import FBX ou glTF",
+  "deps": [],
+  "use": "Arc réaliste pour la classe archer",
+  "notes": "Modèle statique : corde à rigger.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_megascans_bow_02",
+  "name": "Historic Medieval Weapon Bow Wood 02",
+  "category": "Weapons & Armor",
+  "origin": "tierce",
+  "author": "Quixel Megascans",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/aa6895c8-bcf8-4b8d-9a09-8f7f7b8a0471",
+  "download": "https://www.fab.com/listings/aa6895c8-bcf8-4b8d-9a09-8f7f7b8a0471",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/aa6895c8-bcf8-4b8d-9a09-8f7f7b8a0471",
+   "attribution": "Quixel Megascans · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "FBX, glTF",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import FBX ou glTF",
+  "deps": [],
+  "use": "Arc réaliste de 1,43 m pour la classe archer",
+  "notes": "Modèle statique : corde à rigger.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_tesseract_melee",
+  "name": "Free Melee Weapon Pack (PBR and Stylized)",
+  "category": "Weapons & Armor",
+  "origin": "tierce",
+  "author": "Tesseract Assets",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/da6e582c-c12b-4768-b67f-8e248339c071",
+  "download": "https://www.fab.com/listings/da6e582c-c12b-4768-b67f-8e248339c071",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/da6e582c-c12b-4768-b67f-8e248339c071",
+   "attribution": "Tesseract Assets · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "Unreal, FBX, Blend",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.0 à 5.8 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "Épées, haches, dague, lance et arc riggé avec corde animée, à l’échelle du mannequin UE5",
+  "notes": "Gratuit au palier Personnel ; payant au palier Professionnel. 500 à 2 000 triangles selon la fiche.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "isthmus_medieval_armoury",
   "name": "Medieval Armoury · Weapons Pack",
   "category": "Weapons & Armor",
@@ -400,6 +600,46 @@
   "validation": {
    "status": "licence_verifiee",
    "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_medieval_weapons",
+  "name": "Medieval Weapons Pack",
+  "category": "Weapons & Armor",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "Quaternius",
+  "source": "https://quaternius.com/packs/medievalweapons.html",
+  "download": "https://quaternius.com/packs/medievalweapons.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://quaternius.com/packs/medievalweapons.html",
+   "attribution": "Quaternius · Quaternius"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, OBJ, Blend",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "24 armes : épées, dagues, arcs, boucliers, marteaux",
+  "notes": "Style low-poly.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
   },
   "integration": {
    "status": "non_integre",

@@ -311,18 +311,27 @@ def _coherence(depot, vus):
 
 
 def rendre_credits(licences, fiches):
-    texte = ['# Crédits et licences', '',
-             'Fichier produit par `tools/asset_library/aelyra_assets.py credits`. Ne pas le modifier à la main.', '',
-             '## Ressources présentes dans le jeu et outils utilisés', '',
-             '| Ressource | Crédit | Licence | Source |', '|---|---|---|---|']
+    """Crédits du jeu, plus ceux des ressources encore hors du jeu dont la licence impose un crédit dès le partage."""
     propre = lambda v: str(v).replace('|', '\\|')
+
+    def tableau(titre, choix):
+        lignes = ['', f'## {titre}', '', '| Ressource | Crédit | Licence | Source |', '|---|---|---|---|']
+        for f in sorted(choix, key=lambda f: (f['name'].lower(), f['id'])):
+            l = licences[f['license']['id']]
+            lignes.append(f'| {propre(f["name"])} | {propre(f["license"]["attribution"])} | [{l["name"]}]({l["url"]}) '
+                          f'| [fiche]({f["source"]}) |')
+        return lignes
+
     actives = [f for f in fiches if f['integration']['status'] != 'non_integre']
-    for f in sorted(actives, key=lambda f: (f['name'].lower(), f['id'])):
-        l = licences[f['license']['id']]
-        texte.append(f'| {propre(f["name"])} | {propre(f["license"]["attribution"])} | [{l["name"]}]({l["url"]}) '
-                     f'| [fiche]({f["source"]}) |')
+    dues = [f for f in fiches if f['integration']['status'] == 'non_integre'
+            and licences[f['license']['id']]['attribution_required']]
+    texte = ['# Crédits et licences', '',
+             'Fichier produit par `tools/asset_library/aelyra_assets.py credits`. Ne pas le modifier à la main.',
+             *tableau('Ressources présentes dans le jeu et outils utilisés', actives)]
+    if dues:
+        texte += tableau('Pas encore dans le jeu, crédit obligatoire dès le partage', dues)
     texte += ['', '## Conditions à respecter', '']
-    for cle in sorted({f['license']['id'] for f in actives}):
+    for cle in sorted({f['license']['id'] for f in actives + dues}):
         l = licences[cle]
         texte += [f'### {l["name"]}', '', *(f'- {c}' for c in l['conditions']), '']
     return '\n'.join(texte)

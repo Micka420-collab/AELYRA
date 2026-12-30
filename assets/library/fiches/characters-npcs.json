@@ -140,6 +140,46 @@
   ]
  },
  {
+  "id": "kaykit_adventurers",
+  "name": "KayKit Adventurers",
+  "category": "Characters & NPCs",
+  "origin": "tierce",
+  "author": "Kay Lousberg",
+  "provider": "itch.io",
+  "source": "https://kaylousberg.itch.io/kaykit-adventurers",
+  "download": "https://kaylousberg.itch.io/kaykit-adventurers",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kaylousberg.itch.io/kaykit-adventurers",
+   "attribution": "Kay Lousberg · itch.io"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, glTF",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "5 aventuriers riggés avec accessoires pour prototyper les classes",
+  "notes": "Style low-poly.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "quaternius_base_characters",
   "name": "Universal Base Characters · Standard",
   "category": "Characters & NPCs",

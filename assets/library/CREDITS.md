@@ -21,11 +21,31 @@ Fichier produit par `tools/asset_library/aelyra_assets.py credits`. Ne pas le mo
 | Wine Barrel 01 | James Ray Cock · Poly Haven · CC0 1.0 | [Creative Commons Zero 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [fiche](https://polyhaven.com/a/wine_barrel_01) |
 | Wooden Bucket 02 | James Ray Cock · Poly Haven · CC0 1.0 | [Creative Commons Zero 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [fiche](https://polyhaven.com/a/wooden_bucket_02) |
 
+## Pas encore dans le jeu, crédit obligatoire dès le partage
+
+| Ressource | Crédit | Licence | Source |
+|---|---|---|---|
+| Fantasy Music Collection FREE | Wiktoria Zac · Fantasy Music Collection FREE · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://www.fab.com/listings/8c34c78c-8177-4673-86ef-361b3a62d796) |
+| Fantasy Music Starter Pack v 2.0 | Cinematsic · Fantasy Music Starter Pack · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://www.fab.com/listings/09bdff8c-c268-41af-b55b-c1879faf9f21) |
+| Free City & Nature Sounds | Gregor Quendel · Free City & Nature Sounds · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://www.fab.com/listings/15f8225f-057b-4536-af62-7a43ec328632) |
+| Free Fantasy Music Pack | Donát Baracsi · Free Fantasy Music Pack · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://www.fab.com/listings/2423c639-983b-4378-903c-d4b1428924e8) |
+| InventoryPluginUE5 | Copyright (c) 2025 Alessandro Belli. Conserver intégralement la notice et le texte de la licence MIT avec le code redistribué. | [Licence MIT](https://opensource.org/license/mit) | [fiche](https://github.com/alessandrobelli/InventoryPluginUE5) |
+| KHS - Billemotdonggul Lava Tube Pack | Korea Heritage Service · Billemotdonggul Lava Tube Pack · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://www.fab.com/listings/dd5161df-b9b5-424c-85c3-af7527ce301c) |
+| meshoptimizer · gltfpack | Copyright (c) 2016-2026 Arseny Kapoulkine. Conserver la notice et le texte MIT en cas de redistribution du code. | [Licence MIT](https://opensource.org/license/mit) | [fiche](https://github.com/zeux/meshoptimizer) |
+
 ## Conditions à respecter
 
 ### Licence Apache 2.0
 
 - Livrer la licence et le fichier NOTICE éventuel, signaler les modifications.
+
+### Creative Commons Attribution 4.0
+
+- Créditer l’auteur et l’œuvre, avec le lien vers la source et vers la licence, partout où la ressource est partagée.
+- Conserver les mentions de droits et l’avis d’absence de garantie fournis par l’auteur.
+- Signaler toute modification.
+- N’ajouter ni condition ni mesure technique qui retire ces droits à qui reçoit la ressource : à examiner avant tout chiffrement des fichiers du jeu.
+- Un manquement met fin aux droits ; ils reviennent s’il est corrigé dans les 30 jours après sa découverte.
 
 ### Creative Commons Zero 1.0
 
@@ -40,3 +60,7 @@ Fichier produit par `tools/asset_library/aelyra_assets.py credits`. Ne pas le mo
 - Ne pas combiner avec un contenu GPL, LGPL lié statiquement ou CC BY-SA.
 - Contenu marqué NoAI interdit en entrée d’entraînement ou en données d’une IA générative.
 - Un collaborateur supprime le contenu quand il n’en a plus besoin.
+
+### Licence MIT
+
+- Conserver l’avis de copyright et le texte de licence.

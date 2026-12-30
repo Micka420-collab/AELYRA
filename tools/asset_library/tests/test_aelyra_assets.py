@@ -119,6 +119,36 @@ class Catalogue(Base):
         (self.depot / 'assets/library/CREDITS.md').write_text('x')
         self.refuse('CREDITS.md périmé')
 
+    def test_credit_obligatoire_avant_integration(self):
+        """Une ressource CC BY peut être stockée et partagée avant d'entrer dans le jeu : son crédit doit déjà suivre."""
+        licences, fiches = a.charger()
+        texte = a.rendre_credits(licences, fiches)
+        jeu, dues = texte.split('## Pas encore dans le jeu')
+        dues, conditions = dues.split('## Conditions à respecter')
+        attendues = [f for f in fiches if f['license']['id'] == 'CC-BY-4.0']
+        self.assertTrue(attendues)
+        for f in attendues:
+            self.assertEqual(f['integration']['status'], 'non_integre')
+            ligne = next(l for l in dues.splitlines() if f['source'] in l)
+            self.assertIn(f['license']['attribution'], ligne)
+            self.assertIn(licences['CC-BY-4.0']['url'], ligne)
+            self.assertNotIn(f['source'], jeu)
+        self.assertIn(licences['CC-BY-4.0']['name'], conditions)
+        libre = next(f for f in fiches if f['id'] == 'kenney_ui_audio')
+        self.assertNotIn(libre['source'], texte)
+
+    def test_credit_apres_integration(self):
+        licences, fiches = a.charger()
+        f = next(f for f in fiches if f['license']['id'] == 'CC-BY-4.0')
+        f['integration']['status'] = 'integre'
+        texte = a.rendre_credits(licences, fiches)
+        self.assertEqual(texte.count(f['source']), 1)
+        self.assertIn(f['source'], texte.split('## Pas encore dans le jeu')[0])
+
+    def test_sonniss_hors_du_stockage(self):
+        licences, fiches = a.charger()
+        self.assertFalse(a.publiable(next(f for f in fiches if f['id'] == 'sonniss_gdc_2026'), licences))
+
     def test_recherche(self):
         _, fiches = a.charger()
         ids = lambda *t, **k: {f['id'] for f in a.rechercher(fiches, *t, **k)}

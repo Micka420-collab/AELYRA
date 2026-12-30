@@ -43,6 +43,86 @@
   "tests": []
  },
  {
+  "id": "fab_epic_project_titan",
+  "name": "Project Titan",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/c05aac82-4c1a-4e42-96b3-be668dc40fca",
+  "download": "https://www.fab.com/listings/c05aac82-4c1a-4e42-96b3-be668dc40fca",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/c05aac82-4c1a-4e42-96b3-be668dc40fca",
+   "attribution": "Epic Games · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.5 à 5.9 annoncés",
+  "deps": [],
+  "use": "Monde ouvert de 8 × 8 km : référence technique pour la grande carte, puis source d’éléments choisis",
+  "notes": "Très lourd : ne pas migrer en bloc.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "kenney_fantasy_ui_borders",
+  "name": "Fantasy UI Borders",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Kenney",
+  "provider": "itch.io",
+  "source": "https://kenney-assets.itch.io/fantasy-ui-borders",
+  "download": "https://kenney-assets.itch.io/fantasy-ui-borders",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kenney-assets.itch.io/fantasy-ui-borders",
+   "attribution": "Kenney · itch.io"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Images",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Plus de 130 cadres d’interface fantastiques",
+  "notes": "Aucune catégorie « Interface » dans le catalogue : rangé par défaut dans Plugins & Tools.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "khronos_blender_gltf_io",
   "name": "glTF-Blender-IO",
   "category": "Plugins & Tools",

@@ -84,6 +84,86 @@
   "tests": []
  },
  {
+  "id": "fab_ezbiomes_forest_strip",
+  "name": "Forest Strip - PCG Biome Generator",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "EzBiomes",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/473b11b3-12c7-463e-8627-c37c8b4a68aa",
+  "download": "https://www.fab.com/listings/473b11b3-12c7-463e-8627-c37c8b4a68aa",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/473b11b3-12c7-463e-8627-c37c8b4a68aa",
+   "attribution": "EzBiomes · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.6 à 5.8 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "Lisières et bandes de forêt réalistes placées par PCG le long d’une courbe",
+  "notes": "Remise de 100 % jusqu’au 2027-01-12 14:59 UTC, puis payant.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_khs_lava_tube",
+  "name": "KHS - Billemotdonggul Lava Tube Pack",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Korea Heritage Service",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/dd5161df-b9b5-424c-85c3-af7527ce301c",
+  "download": "https://www.fab.com/listings/dd5161df-b9b5-424c-85c3-af7527ce301c",
+  "license": {
+   "id": "CC-BY-4.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/dd5161df-b9b5-424c-85c3-af7527ce301c",
+   "attribution": "Korea Heritage Service · Billemotdonggul Lava Tube Pack · CC BY 4.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.6 et 5.7 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "Grotte réelle numérisée pour donjon naturel",
+  "notes": "Mention de la source demandée par la fiche.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "fern_02",
   "name": "Fern 02",
   "category": "Nature & Vegetation",
@@ -286,6 +366,46 @@
   "validation": {
    "status": "licence_verifiee",
    "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_stylized_nature",
+  "name": "Stylized Nature MegaKit",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "Quaternius",
+  "source": "https://quaternius.com/packs/stylizednaturemegakit.html",
+  "download": "https://quaternius.com/packs/stylizednaturemegakit.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://quaternius.com/packs/stylizednaturemegakit.html",
+   "attribution": "Quaternius · Quaternius"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, OBJ, glTF",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Arbres, plantes et rochers pour prototyper les biomes",
+  "notes": "116 modèles au total ; seule une partie est gratuite.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
   },
   "integration": {
    "status": "non_integre",

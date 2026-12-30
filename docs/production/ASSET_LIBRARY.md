@@ -34,6 +34,8 @@ Un catalogue unique, des licences lues à la source et des fichiers vérifiés p
 
 - **CC0** : publication dans la bibliothèque autorisée. Le crédit reste affiché par choix.
 - **Fab, licence standard** : le partage est permis aux collaborateurs du projet, y compris dans un dépôt privé. Il est interdit dans ce dépôt public ou seul. L'outil refuse de stocker ces fichiers : chacun les ajoute depuis sa propre bibliothèque Fab. Un contenu marqué NoAI, comme Game Animation Sample, ne doit pas alimenter une IA générative.
+- **CC BY 4.0** : crédit obligatoire dès le partage, y compris dans la bibliothèque publiée et avant l'arrivée dans le jeu. `credits` tient cette liste à part.
+- **Sonniss GDC** : usage permis dans le jeu, partage limité à l'équipe. L'outil refuse de stocker ces sons.
 - **Sortie d'IA générative** : jamais intégrée sans revue humaine et examen de la chaîne de génération.
 - **Licence inconnue** : aucun téléchargement.
 

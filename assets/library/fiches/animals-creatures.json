@@ -360,6 +360,370 @@
   "tests": []
  },
  {
+  "id": "fab_dungeonmason_dragon",
+  "name": "Dragon for Boss Monster : Handpainted",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "Dungeon Mason",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/d156922e-0e05-4251-baa7-ad0deb74fe12",
+  "download": "https://www.fab.com/listings/d156922e-0e05-4251-baa7-ad0deb74fe12",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/d156922e-0e05-4251-baa7-ad0deb74fe12",
+   "attribution": "Dungeon Mason · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": [
+   4686,
+   4382,
+   3864
+  ],
+  "materials": [],
+  "engine": "UE 4.17 à 5.8 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "Quatre dragons, jusqu’à 18 animations : prototype de boss",
+  "notes": "Textures peintes à la main, style éloigné du réalisme visé.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_ithappy_animals_100",
+  "name": "Animals - Low Poly Animated Pack",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "ithappy",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/1be6641a-a71c-45eb-af56-98679efd50e3",
+  "download": "https://www.fab.com/listings/1be6641a-a71c-45eb-af56-98679efd50e3",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/1be6641a-a71c-45eb-af56-98679efd50e3",
+   "attribution": "ithappy · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "Unreal, Unity, FBX, GLB, OBJ, Blend",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.20 à 5.8 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "100 animaux animés dont cheval, âne, chameau, élan : maquettes de montures, d’élevage et de biomes",
+  "notes": "Remise de 100 % jusqu’au 2027-01-12 14:59 UTC, puis payant. Style low-poly, environ 1 750 triangles par animal.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_paragon_grux",
+  "name": "Paragon: Grux",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/8c4bac2c-f7f7-4632-a644-47f4e104f5d8",
+  "download": "https://www.fab.com/listings/8c4bac2c-f7f7-4632-a644-47f4e104f5d8",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/8c4bac2c-f7f7-4632-a644-47f4e104f5d8",
+   "attribution": "Epic Games · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.19 à 5.9 annoncés",
+  "deps": [],
+  "use": "Gardien ou boss de donjon avec animations, variantes et effets",
+  "notes": "La marque PARAGON ne peut ni nommer ni promouvoir le jeu.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_paragon_iggy_scorch",
+  "name": "Paragon: Iggy & Scorch",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/67570f6d-3290-4482-819d-b18853bd8307",
+  "download": "https://www.fab.com/listings/67570f6d-3290-4482-819d-b18853bd8307",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/67570f6d-3290-4482-819d-b18853bd8307",
+   "attribution": "Epic Games · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.19 à 5.9 annoncés",
+  "deps": [],
+  "use": "Cavalier sur sa bête : référence de rig pour les montures, ou ennemi monté",
+  "notes": "La marque PARAGON ne peut ni nommer ni promouvoir le jeu.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_paragon_minions",
+  "name": "Paragon: Minions",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/039ea035-9360-4e76-ad06-5d3a92da6f65",
+  "download": "https://www.fab.com/listings/039ea035-9360-4e76-ad06-5d3a92da6f65",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/039ea035-9360-4e76-ad06-5d3a92da6f65",
+   "attribution": "Epic Games · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.19 à 5.9 annoncés",
+  "deps": [],
+  "use": "Ennemis courants avec modèles, animations et effets",
+  "notes": "La marque PARAGON ne peut ni nommer ni promouvoir le jeu.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_peakforge_mushroom",
+  "name": "Mushroom Creature Rigged Animated",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "PeakForge Studio",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/49e75b09-50ff-480f-a802-4a70064546bf",
+  "download": "https://www.fab.com/listings/49e75b09-50ff-480f-a802-4a70064546bf",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/49e75b09-50ff-480f-a802-4a70064546bf",
+   "attribution": "PeakForge Studio · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "FBX, Blend",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import FBX",
+  "deps": [],
+  "use": "Créature de forêt : attaque, marche, course, deux morts",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_protofactor_animal_variety",
+  "name": "Animal Variety Pack",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "PROTOFACTOR INC",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/2dd7964c-a601-4264-a53d-465dcae1644c",
+  "download": "https://www.fab.com/listings/2dd7964c-a601-4264-a53d-465dcae1644c",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/2dd7964c-a601-4264-a53d-465dcae1644c",
+   "attribution": "PROTOFACTOR INC · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.15 à 5.5 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "Faune réaliste : corbeau, renard, cerf, biche, cochon, loup, 17 à 26 animations chacun",
+  "notes": "Environ 2 000 à 11 000 triangles par animal selon la fiche.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "kaykit_skeletons",
+  "name": "KayKit Skeletons",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "Kay Lousberg",
+  "provider": "itch.io",
+  "source": "https://kaylousberg.itch.io/kaykit-skeletons",
+  "download": "https://kaylousberg.itch.io/kaykit-skeletons",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kaylousberg.itch.io/kaykit-skeletons",
+   "attribution": "Kay Lousberg · itch.io"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, glTF",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "4 squelettes riggés : invocations du nécromancien, ennemis de donjon",
+  "notes": "Style low-poly. Golem et nécromancien payants.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "oga_cethiel_dragon",
+  "name": "Cethiel’s Dragon 3D",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "drummyfish, d’après Cethiel",
+  "provider": "OpenGameArt",
+  "source": "https://opengameart.org/content/cethiels-dragon-3d",
+  "download": "https://opengameart.org/content/cethiels-dragon-3d",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://opengameart.org/content/cethiels-dragon-3d",
+   "attribution": "drummyfish, d’après Cethiel · OpenGameArt"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "À vérifier",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Dragon riggé et animé pour prototype",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "quaternius_animated_animals",
   "name": "Ultimate Animated Animal Pack",
   "category": "Animals & Creatures",
@@ -434,6 +798,86 @@
   "validation": {
    "status": "licence_verifiee",
    "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_farm_animals",
+  "name": "Farm Animal Pack",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "Quaternius",
+  "source": "https://quaternius.com/packs/farmanimal.html",
+  "download": "https://quaternius.com/packs/farmanimal.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://quaternius.com/packs/farmanimal.html",
+   "attribution": "Quaternius · Quaternius"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, OBJ, Blend",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "7 animaux de ferme animés pour prototyper l’élevage",
+  "notes": "Style low-poly.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_ultimate_monsters",
+  "name": "Ultimate Monsters",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "Quaternius",
+  "source": "https://quaternius.com/packs/ultimatemonsters.html",
+  "download": "https://quaternius.com/packs/ultimatemonsters.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://quaternius.com/packs/ultimatemonsters.html",
+   "attribution": "Quaternius · Quaternius"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, OBJ, glTF, Blend",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "50 monstres animés pour prototyper le bestiaire",
+  "notes": "Style low-poly.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
   },
   "integration": {
    "status": "non_integre",

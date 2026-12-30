@@ -202,6 +202,46 @@
   "tests": []
  },
  {
+  "id": "fab_ancraite_desert_ruins",
+  "name": "Free Sample - Fantasy Desert Ruins",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Ancraite",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/e1224238-fca3-42fd-b6e8-8b88ec47bcaa",
+  "download": "https://www.fab.com/listings/e1224238-fca3-42fd-b6e8-8b88ec47bcaa",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Ancraite · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.4 à 5.8 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "Échantillon de temple du désert",
+  "notes": "La fiche parle d’un échantillon « for preview purposes » : usage en jeu à confirmer auprès du vendeur.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "Licence standard affichée, mais la description évoque un simple aperçu. Droits à confirmer."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "fab_forest_forge",
   "name": "Forest Forge · Medieval Blacksmith Scene",
   "category": "Buildings & Architecture",
@@ -295,6 +335,126 @@
   "tests": []
  },
  {
+  "id": "fab_megascans_dark_ruins",
+  "name": "Dark Ruins Megascans Sample",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Quixel Megascans",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+  "download": "https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "attribution": "Quixel Megascans · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.5 à 5.9 annoncés",
+  "deps": [],
+  "use": "Ruines photoréalistes pour zones dangereuses et entrées de donjon",
+  "notes": "Projet complet et lourd : n’en migrer que les éléments utiles.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_megascans_goddess_temple",
+  "name": "Goddess Temple Megascans Sample",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Quixel Megascans",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/471eaad7-3c05-45bd-ac37-02dddb17780f",
+  "download": "https://www.fab.com/listings/471eaad7-3c05-45bd-ac37-02dddb17780f",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/471eaad7-3c05-45bd-ac37-02dddb17780f",
+   "attribution": "Quixel Megascans · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.25 à 5.9 annoncés",
+  "deps": [],
+  "use": "Temple photoréaliste pour sanctuaire ou lieu de quête",
+  "notes": "La scène fournie demande une carte RTX selon la fiche.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_packdev_dungeon",
+  "name": "Dungeon Environment / 135+ Assets",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "PackDev",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/bb39bae4-7f7a-4127-b07e-151cf52db0f6",
+  "download": "https://www.fab.com/listings/bb39bae4-7f7a-4127-b07e-151cf52db0f6",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/bb39bae4-7f7a-4127-b07e-151cf52db0f6",
+   "attribution": "PackDev · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal, Unity",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.26 à 5.4 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "Plus de 135 éléments PBR de donjon",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "fab_village_house_garden_well",
   "name": "Village House with Garden and Stone Well",
   "category": "Buildings & Architecture",
@@ -341,6 +501,126 @@
     "note": "Rapporté par docs/OREA-VOIES.md (39 contrôles Unreal), non rejoué lors de l’unification."
    }
   ]
+ },
+ {
+  "id": "fab_whale_dock_kit",
+  "name": "Free Modular Dock Kit",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Whale Development Studios",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/ca028968-bc45-4893-bf3f-f4f4e89e22d0",
+  "download": "https://www.fab.com/listings/ca028968-bc45-4893-bf3f-f4f4e89e22d0",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/ca028968-bc45-4893-bf3f-f4f4e89e22d0",
+   "attribution": "Whale Development Studios · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.8 annoncé ; 5.9 à essayer",
+  "deps": [],
+  "use": "Huit éléments modulaires de ponton pour le quai d’Oréa",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_whale_fishing_harbor",
+  "name": "Free Fishing Harbor Essentials",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Whale Development Studios",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/9d59365c-c397-4ba8-9b21-fafa742f7681",
+  "download": "https://www.fab.com/listings/9d59365c-c397-4ba8-9b21-fafa742f7681",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/9d59365c-c397-4ba8-9b21-fafa742f7681",
+   "attribution": "Whale Development Studios · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.8 annoncé ; 5.9 à essayer",
+  "deps": [],
+  "use": "Douze accessoires de pêche pour le port : casiers, bouées, amarrage",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "kaykit_dungeon_remastered",
+  "name": "KayKit Dungeon Remastered",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Kay Lousberg",
+  "provider": "itch.io",
+  "source": "https://kaylousberg.itch.io/kaykit-dungeon-remastered",
+  "download": "https://kaylousberg.itch.io/kaykit-dungeon-remastered",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kaylousberg.itch.io/kaykit-dungeon-remastered",
+   "attribution": "Kay Lousberg · itch.io"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, glTF, OBJ",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "200 modèles pour tester la génération procédurale de donjons",
+  "notes": "Style low-poly. Suppléments payants à ignorer.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
  },
  {
   "id": "large_castle_door",
@@ -501,6 +781,46 @@
   "validation": {
    "status": "licence_verifiee",
    "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_modular_ruins",
+  "name": "Ultimate Modular Ruins",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "Quaternius",
+  "source": "https://quaternius.com/packs/ultimatemodularruins.html",
+  "download": "https://quaternius.com/packs/ultimatemodularruins.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://quaternius.com/packs/ultimatemodularruins.html",
+   "attribution": "Quaternius · Quaternius"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, OBJ, Blend",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "90 éléments pour tester la génération procédurale de ruines",
+  "notes": "Style low-poly.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
   },
   "integration": {
    "status": "non_integre",

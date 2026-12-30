@@ -108,5 +108,38 @@
   ],
   "checked_at": null,
   "basis": "Contradiction relevée dans le dépôt."
+ },
+ {
+  "id": "CC-BY-4.0",
+  "name": "Creative Commons Attribution 4.0",
+  "url": "https://creativecommons.org/licenses/by/4.0/",
+  "commercial_use": true,
+  "attribution_required": true,
+  "redistribution": "libre",
+  "conditions": [
+   "Créditer l’auteur et l’œuvre, avec le lien vers la source et vers la licence, partout où la ressource est partagée.",
+   "Conserver les mentions de droits et l’avis d’absence de garantie fournis par l’auteur.",
+   "Signaler toute modification.",
+   "N’ajouter ni condition ni mesure technique qui retire ces droits à qui reçoit la ressource : à examiner avant tout chiffrement des fichiers du jeu.",
+   "Un manquement met fin aux droits ; ils reviennent s’il est corrigé dans les 30 jours après sa découverte."
+  ],
+  "checked_at": "2026-12-30",
+  "basis": "Résumé officiel et sections 2, 3 et 6 du texte juridique consultés ; avis d’un juriste conseillé avant la sortie du jeu."
+ },
+ {
+  "id": "LicenseRef-Sonniss-GDC",
+  "name": "Sonniss, licence des packs GDC",
+  "url": "https://sonniss.com/gdc-bundle-license/",
+  "commercial_use": true,
+  "attribution_required": false,
+  "redistribution": "collaborateurs",
+  "conditions": [
+   "Sons jamais distribués seuls ni dans un pack : jamais dans un dépôt public.",
+   "Partage limité à l’équipe qui travaille sur le projet.",
+   "Entraînement d’IA interdit.",
+   "Ne pas revendiquer l’enregistrement d’origine."
+  ],
+  "checked_at": "2026-12-30",
+  "basis": "Page du pack et page de licence lues."
  }
 ]

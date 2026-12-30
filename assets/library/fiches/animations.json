@@ -87,6 +87,46 @@
   "tests": []
  },
  {
+  "id": "fab_gemgames_sword_10",
+  "name": "Free Sword Combat Animations - 10 Motions",
+  "category": "Animations",
+  "origin": "tierce",
+  "author": "Gem Games",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/eb03a41e-a385-4639-8cc6-74a3d2d7392b",
+  "download": "https://www.fab.com/listings/eb03a41e-a385-4639-8cc6-74a3d2d7392b",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/eb03a41e-a385-4639-8cc6-74a3d2d7392b",
+   "attribution": "Gem Games · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.1 à 5.8 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "Trois frappes, trois réactions, deux dégainés, deux inspections sur SK_Mannequin",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "quaternius_ual2_standard",
   "name": "Universal Animation Library 2 · Standard",
   "category": "Animations",
