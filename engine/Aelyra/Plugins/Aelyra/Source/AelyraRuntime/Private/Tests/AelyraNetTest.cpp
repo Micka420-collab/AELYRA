@@ -11,6 +11,7 @@
 #include "AelyraPlayerController.h"
 #include "AelyraProfileComponent.h"
 #include "AelyraRealmSubsystem.h"
+#include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameSession.h"
@@ -44,12 +45,36 @@ namespace
 		++GFrameCounter;
 	}
 
-	// Une image où chaque paquet met plusieurs images à arriver, dans les deux sens.
+	// Une image où chaque paquet met plusieurs images à arriver, dans les deux sens. Appeler Loosen une fois avant.
 	void TickLate(UE::Net::FTestWorlds& Worlds, uint32 Frames)
 	{
 		Worlds.TickServerAndDelay(Frames);
 		Worlds.TickClientsAndDelay(Frames);
 		++GFrameCounter;
+	}
+
+	// Unreal ne décompte que le premier paquet de la file : il n'en passerait qu'un toutes les N images, et le retard grandirait sans
+	// fin. Un passage par la gigue, même d'une milliseconde, lève ce blocage pour toute la connexion : chacun décompte le sien.
+	void Loosen(UE::Net::FTestWorlds& Worlds)
+	{
+		TArray<UNetDriver*> Drivers{Worlds.Server.GetNetDriver()};
+		for (const UE::Net::FTestWorldInstance& Client : Worlds.Clients) Drivers.Add(Client.GetNetDriver());
+		for (const int32 Jitter : {1, 0})
+		{
+			for (UNetDriver* Driver : Drivers)
+			{
+				Driver->PacketSimulationSettings.PktJitter = Jitter;
+				Driver->OnPacketSimulationSettingsChanged();
+			}
+			Worlds.TickAll(10);
+		}
+	}
+
+	// Fin du retard : chaque image attend une image de moins que la précédente, et tout arrive ensemble, dans l'ordre. Sans cela, les
+	// paquets neufs doubleraient les anciens, qu'Unreal jetterait.
+	void CatchUp(UE::Net::FTestWorlds& Worlds, uint32 Frames)
+	{
+		while (--Frames > 0) TickLate(Worlds, Frames);
 	}
 
 	// Le corps d'un joueur tel que le voit un autre.
@@ -351,6 +376,7 @@ bool FAelyraOrderTest::RunTest(const FString&)
 	// Six images de retard dans chaque sens, 200 ms aller-retour. Le joueur court en rond pendant que les règles le ralentissent,
 	// le figent et le projettent.
 	One.Server->TeleportTo(FVector(-1500, 0, 100), FRotator::ZeroRotator);  // loin des murs
+	Loosen(Worlds);
 	Worlds.TickAll(60);
 	const int32 Before = Move->GetCorrections();
 	const double Pace = Realm->pace(Id) * AelyraNative::Meter;
@@ -374,6 +400,13 @@ bool FAelyraOrderTest::RunTest(const FString&)
 	TestTrue(*FString::Printf(TEXT("ralenti (%d), projeté (%d) et figé pour de bon (%.0f cm/s au plus lent)"), int32(bSlowed), int32(bThrown), Slowest), bSlowed && bThrown && Slowest < 1);
 	TestTrue(*FString::Printf(TEXT("aucun recul malgré 200 ms de retard (%d corrections)"), Pulled), Pulled == 0);
 	Move->Sprint(false);
+	for (int32 Tick = 0; Tick < 60; ++Tick) TickLate(Worlds, 6);
+	int32 Late = 0;
+	One.Client->Jump();
+	for (; Late < 60 && !One.Server->GetMovement()->IsFalling(); ++Late) TickLate(Worlds, 6);
+	One.Client->StopJumping();
+	TestTrue(*FString::Printf(TEXT("le retard simulé est resté le même (%d images)"), Late), Late >= 5 && Late <= 10);
+	CatchUp(Worlds, 6);
 	Worlds.TickAll(90);
 	TestTrue(*FString::Printf(TEXT("même arrivée (écart %.1f cm)"), Gap()), Gap() < 3);
 
@@ -390,6 +423,7 @@ bool FAelyraOrderTest::RunTest(const FString&)
 			TickLate(Worlds, 3);
 		}
 	}
+	CatchUp(Worlds, 3);
 	Worlds.TickAll(60);
 	TestTrue(*FString::Printf(TEXT("sauts pressés pendant qu'un ordre arrive, sans recul (%d corrections, écart %.1f cm)"), Move->GetCorrections() - Leapt, Gap()), Move->GetCorrections() == Leapt && Gap() < 3);
 
@@ -440,6 +474,7 @@ bool FAelyraOrderTest::RunTest(const FString&)
 		Move->Sprint(true);
 		TestTrue(TEXT("esquive demandée"), One.Client->GetCombat()->Dodge(FVector(Wait % 2 ? 1 : -1, 0, 0)));
 		for (int32 Tick = 0; Tick < 45; ++Tick) TickLate(Worlds, 3);  // sans retard, il n'y aurait aucun pas à rejouer
+		CatchUp(Worlds, 3);
 		Worlds.TickAll(10);
 		Move->Sprint(false);
 		TestTrue(TEXT("la correction a bien eu lieu"), Move->GetCorrections() > Count);
