@@ -13,6 +13,8 @@ LEVELS = {"Yin": 14, "Ondine": 22, "Taro": 17, "Séléné": 12, "Basile": 9, "Mi
           "Perle-Rousse": 13, "Vadim": 21, "Écume": 10, "Tamaris": 15, "Jorne": 7, "Aliénor des Digues": 18}
 GUILD = ("Yin", "Ondine", "Taro", "Séléné", "Basile", "Mirène", "Corentin", "Halcyon", "Lulune", "Osmane", "Perle-Rousse")
 PARTY = ("Yin", "Ondine", "Taro", "Séléné")
+GIFTS = {"Séléné": 35, "Mirène": 120, "Halcyon": 400, "Osmane": 60}          # or déposé au trésor en arrivant dans la guilde
+AROUND = {"Yin": (0, 0), "Ondine": (1.2, 1), "Taro": (-5, 4), "Écume": (-2, -8), "Vadim": (7, -3), "Aliénor des Digues": (6, 5), "Jorne": (7, 8)}   # sur le quai, en mètres
 BAG = (("tide_axe", 1), ("ore_fragment", 64), ("living_fiber", 112), ("amber_sap", 37), ("jade_shard", 9), ("echo_shard", 4), ("heal_draught", 14), ("clean_water", 20),
        ("rib_bread", 6), ("quay_stew", 3), ("storm_tea", 2), ("repair_kit", 3), ("ash_antidote", 5), ("calm_lure", 4), ("song_lure", 1), ("amber_mash", 18), ("current_grain", 7),
        ("lichen_bale", 9), ("hearth_feast", 2), ("saddle_keel", 1), ("bags_caravan", 1), ("charm_calm", 1), ("wind_charm", 1), ("thirteenth_tide_pearl", 1), ("keel_plate", 21),
@@ -58,6 +60,8 @@ def build(seed=7):
     g.truces.enter(ME, "orea_quay")
     w.advance(5.5)
     w.apply(g.bank.deliver)
+    voices(p)
+    p.do("Ondine", "guild.ask", 1200)                          # en dernier : aucun autre identifiant ne change
     if bad := w.audit():
         raise RuntimeError("Partie d'essai incohérente : " + ", ".join(bad))
     return p
@@ -68,11 +72,17 @@ def guild(p):
     gid = p.do("Ondine", "guild.create", "Les Lanternes du Quai")
     p.give("Ondine", 9000)
     p.do("Ondine", "guild.deposit_gold", 8200)
-    for name in GUILD:
+    bosses = [r["id"] for r in w.rules.creatures.values() if r["disposition"] in ("boss", "raid")][:5]
+    for n, name in enumerate(GUILD):
         if name != "Ondine":
             w.advance(7)
             p.do("Ondine", "guild.invite", f"c:{name}")
             p.do(name, "guild.accept", gid)
+        if name in GIFTS:
+            p.do(name, "guild.deposit_gold", GIFTS[name])
+        k = n - 3                                              # une victoire dès que ses quatre personnes sont là
+        for again in range(1 + k % 3 if 0 <= k < len(bosses) else 0):
+            w.apply(g.guilds.record_victory, f"essai-{bosses[k]}-{again}", bosses[k], [f"c:{m}" for m in GUILD[k:k + 4]], 412.0 - 21 * again + 37 * k)
     p.do("Ondine", "estate.buy", "plot_orea_refuge_guild_hq_01")
     for name, rank in (("Yin", "officer"), ("Halcyon", "officer"), ("Taro", "member"), ("Mirène", "member"), ("Séléné", "member"), ("Osmane", "member"), ("Corentin", "member")):
         p.do("Ondine", "guild.promote", f"c:{name}", rank)
@@ -80,13 +90,30 @@ def guild(p):
     p.do("Taro", "guild.deposit_item", "ore_fragment", 40)
     p.do("Mirène", "guild.deposit_item", "jade_shard", 4)
     p.do("Halcyon", "guild.ask", 900)
-    bosses = [r["id"] for r in w.rules.creatures.values() if r["disposition"] in ("boss", "raid")][:5]
-    for k, boss in enumerate(bosses):
-        for again in range(1 + k % 3):
-            w.apply(g.guilds.record_victory, f"essai-{boss}-{again}", boss, [f"c:{n}" for n in GUILD[k:k + 4]], 412.0 - 21 * again + 37 * k)
+    p.do("Halcyon", "guild.take", "ore_fragment", 12)
     p.do("Ondine", "guild.exhibit", bosses[:2])
     for name in PARTY:
         g.truces.set_party(f"c:{name}", "p1")
+
+
+def voices(p):
+    """Le soir sur le quai. Trois voix se sont tues, trois autres parlent. Positions et écoute sont tenues par le serveur vocal."""
+    g, w = p.game, p.game.world
+    for name, (x, y) in AROUND.items():
+        g.truces.enter(f"c:{name}", "orea_quay")
+        p.do(name, "voice.set", True, False)
+        g.voice.place[f"c:{name}"] = ("quai", x, y)
+    before = ("Vadim", "Aliénor des Digues", "Jorne")
+    for name in before:
+        p.do(name, "voice.talk", "speech")
+    g.voice.mix(ME)
+    w.advance(40 / 3600)
+    for name in before:
+        p.do(name, "voice.hush")
+    for name, mode in (("Ondine", "whisper"), ("Taro", "speech"), ("Écume", "speech")):
+        p.do(name, "voice.talk", mode)
+    g.voice.mix(ME)
+    p.do("Yin", "voice.mute", "c:Vadim", True)
 
 
 def homes(p):
