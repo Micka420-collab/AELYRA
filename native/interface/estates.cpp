@@ -18,6 +18,8 @@ struct Badge { const char *town, *icon; };
 constexpr Badge kBadges[] = {{"city_orea", "UI/ICO_Ancre"}, {"city_ostrelle", "UI/ICO_Selle"}, {"city_cindre", "UI/ICO_Enclume"},
                              {"city_vesperine", "UI/ICO_Blason"}, {"city_aumelin", "UI/ICO_Coupe"}, {"flank_pastures", "UI/ICO_Patte"}};
 constexpr size_t kNameMax = 40;                                   // lettres d'un nom écrit, comme le champ de la fiche
+constexpr long long kDay = 86400;
+constexpr const char* kRepriced = "Le prix a changé";             // les mots du serveur, quand le prix lu n'est plus le bon
 
 int door(const std::string& id) {
     for (int i = 0; i < Estates::kAccess; ++i) if (id == kDoors[i].id) return i;
@@ -52,6 +54,7 @@ std::string spoken(std::string s) {                               // « 8 places
     const size_t at = s.find(dot);
     return at == std::string::npos ? s : s.replace(at, dot.size(), " et ");
 }
+std::string led(const std::string& lead, const std::string& rest) { return rest.empty() ? "" : lead + rest; }
 std::string lower(std::string s) {                                // suite d'une phrase : les raisons commencent par une lettre sans accent
     if (!s.empty() && s[0] >= 'A' && s[0] <= 'Z') s[0] = char(s[0] + 32);
     return s;
@@ -90,6 +93,8 @@ int rank(const EstateOffer& o) {                                  // d'abord pou
     if (!o.guild) return o.kind == EstateKind::House ? 0 : 1;
     return o.kind == EstateKind::GuildHouse ? 2 : o.kind == EstateKind::Headquarters ? 3 : 4;
 }
+// Peut bâtir pour la guilde à ce prix, à lui seul et en un jour. 0 : un geste qui ne coûte rien.
+bool pays(const EstateRank& r, long long price) { return r.build && (!price || (r.draw && (r.per_day < 0 || price <= r.per_day))); }
 template <class T> const T* by_id(const std::vector<T>& rows, const std::string& id) {
     for (auto& r : rows) if (r.id == id) return &r;
     return nullptr;
@@ -150,7 +155,9 @@ bool read(const Json& data, const Catalog& catalog, EstateRegistry& out) {
     for (auto& a : r["acces"].items) if (door(a.str()) < 0) return false;
     for (auto& k : r["rangs"].items) {
         if (k["id"].str().empty() || k["nom"].str().empty()) return false;
-        rules.ranks.push_back({k["id"].str(), k["nom"].str(), k["batir"].truthy(), k["vendre"].truthy()});
+        EstateRank rank{k["id"].str(), k["nom"].str(), k["batir"].truthy(), k["vendre"].truthy(), k["retire"].kind == Json::Null || k["retire"].truthy(), -1};
+        if (k["par_jour"].kind != Json::Null && !amount(k["par_jour"], kGold, rank.per_day)) return false;
+        rules.ranks.push_back(rank);
     }
     rules.refund = r["remise"].num(-1); rules.discount = r["rabais"].num(-1);
     return amount(r["amis"], kSmall, rules.friends) && amount(r["membres_sans_qg"], kSmall, rules.members) && rules.refund >= 0 && rules.refund <= 1 &&
@@ -166,6 +173,7 @@ bool read(const Json& data, const EstateRegistry& book, std::vector<Holding>& ou
         if (h.id.empty() || by_id(out, h.id) || !o || !by_id(book.plots, h.plot) || door(h.access) < 0) return false;
         if (!amount(j["paye"], kGold, h.paid) || !amount(j["meubles"], kSmall, h.furniture) || !amount(j["animaux"], kSmall, h.animals) ||
             !amount(j["places"], kSmall, h.places) || !amount(j["objets"], kSmall, h.objects)) return false;
+        if ((j["neufs"].kind != Json::Null && !amount(j["neufs"], h.objects, h.fresh)) || (j["finitions"].kind != Json::Null && !amount(j["finitions"], kSmall, h.finishes))) return false;
         for (auto& f : j["amis"].items) { if (f.str().empty()) return false; h.friends.push_back(f.str()); }
         for (auto& r : j["pieces"].items) { if (!by_id(o->rooms, r.str())) return false; h.rooms.insert(r.str()); }
         out.push_back(h);
@@ -188,11 +196,16 @@ Estates::Estates(const Catalog& catalog) : Board(catalog) {
 
 // ---------------------------------------------------------------- Données
 
+// Un registre plus récent change les prix, pas ce que la personne regarde.
 void Estates::registry(EstateRegistry registry) {
+    const std::string there = town_ ? book_.towns[size_t(town_ - 1)].id : "";
     book_ = std::move(registry);
-    held_.clear();
+    held_.erase(std::remove_if(held_.begin(), held_.end(), [&](const Holding& h) { return !offer(h.offer) || !plot(h.plot); }), held_.end());
     town_ = 0;
+    for (int i = 0; i < int(book_.towns.size()); ++i) if (book_.towns[size_t(i)].id == there) town_ = i + 1;
     focus_.resize("Ville", int(book_.towns.size()) + 1);
+    focus_.zone("Ville").at = town_;
+    focus_.reveal("Ville");
     list();
 }
 
@@ -224,12 +237,15 @@ bool Estates::feed(const std::string& what, const Json& data) {
         std::vector<Holding> rows;
         EstateGuild g;
         long long mine = 0;
-        const Json& k = data["guilde"];
+        const Json &k = data["guilde"], &out = k["depense"];     // [jour, or retiré, or dépensé en travaux]
         const std::string town_id = data["ville"].str();
         if (data["nom"].str().empty() || !amount(data["or"], kGold, mine) || !read(data["domaines"], book_, rows) || (!town_id.empty() && !town(town_id))) return false;
         if (k.kind == Json::Object) {
             g.name = k["nom"].str(); g.rank = k["rang"].str();
             if (g.name.empty() || !by_id(book_.rules.ranks, g.rank) || !amount(k["or"], kGold, g.gold) || !amount(k["membres"], kSmall, g.members) || !amount(k["exposees"], kSmall, g.shown)) return false;
+            long long built = 0;
+            if (out.kind != Json::Null && (out.items.size() != 3 || !amount(out.items[0], kSmall, g.day) || !amount(out.items[1], kGold, g.spent) || !amount(out.items[2], kGold, built))) return false;
+            g.spent += built;
         }
         hero(data["nom"].str(), mine, town_id);
         guild(g);
@@ -289,35 +305,50 @@ std::string Estates::where(const EstatePlot& p) const {
     return zone.empty() || zone == name ? name : name.empty() ? zone : zone + ", " + name;
 }
 
-std::string Estates::lacks(long long price, bool guild) const {
-    const long long gap = price - purse(guild);
-    return gap <= 0 ? "" : guild ? "Il manque " + gold(gap) + " au trésor de la guilde" : "Il te manque " + gold(gap);
-}
+const EstateRank* Estates::own_rank() const { return by_id(book_.rules.ranks, guild_.rank); }
 
-std::string Estates::ranks(bool sell) const {
+long long Estates::left_today(const EstateRank& r) const { return std::max(0LL, r.per_day - (guild_.day == now_ / kDay ? guild_.spent : 0)); }
+
+std::string Estates::ranks(bool sell, long long price) const {
     std::vector<std::string> names;
-    for (auto& r : book_.rules.ranks) if (sell ? r.sell : r.build) names.push_back(r.name);
+    for (auto& r : book_.rules.ranks) if (sell ? r.sell : pays(r, price)) names.push_back(r.name);
     std::string out;
     for (size_t i = 0; i < names.size(); ++i) out += (i == 0 ? "" : i + 1 == names.size() ? " ou " : ", ") + names[i];
     return out;
 }
 
-std::string Estates::barred(bool guild, bool sell) const {
+std::string Estates::barred(bool guild, bool sell, long long price) const {
     if (!guild) return "";
     if (guild_.name.empty()) return "Tu n’as pas de guilde";
-    const EstateRank* r = by_id(book_.rules.ranks, guild_.rank);
+    const EstateRank* r = own_rank();
     if (r && (sell ? r->sell : r->build)) return "";
-    return std::string("Ton rang ne le permet pas. Il faut être ") + ranks(sell);
+    return "Ton rang ne le permet pas" + led(". Il faut être ", ranks(sell, price));
 }
 
-// Les raisons sont cherchées dans l'ordre du serveur.
+// Bâtir pour la guilde entame la même limite du jour qu'un retrait (Guilds.spend). Il faut ensuite que l'or soit là.
+std::string Estates::unpaid(long long price, bool guild) const {
+    if (const EstateRank* r = guild ? own_rank() : nullptr) {
+        if (!r->draw) return "Ton rang ne permet pas de dépenser le trésor" + led(". Il faut être ", ranks(false, price));
+        if (r->per_day >= 0 && price > r->per_day) return "Ta limite du jour est de " + gold(r->per_day) + led(". Pour payer, il faut être ", ranks(false, price));
+        if (r->per_day >= 0 && price > left_today(*r)) return "Limite de retrait du jour atteinte : il te reste " + gold(left_today(*r)) + " jusqu’à demain";
+    }
+    const long long gap = price - purse(guild);
+    return gap <= 0 ? "" : guild ? "Il manque " + gold(gap) + " au trésor de la guilde" : "Il te manque " + gold(gap);
+}
+
+// Les raisons sont cherchées dans l'ordre du serveur. Le voyage seul passe après celles qui le rendraient inutile.
 Estates::Deal Estates::buy(const EstatePlot& p, bool anywhere) const {
     const EstateOffer& o = *offer(p.offer);
     const std::string kind = kind_of(o);
     const EstateTown* t = town(p.town);
     Deal d{"estate.buy", {p.id}, "", o.price * base(o), o.guild};
-    if (!anywhere && t && !t->open && t->id != here_) { d.why = "Rends-toi d’abord à " + t->name; return d; }
-    d.why = barred(o.guild, false);
+    if (!anywhere && t && !t->open && t->id != here_) {
+        d = buy(p, true);
+        if (!d.never) d.why = "Rends-toi d’abord à " + t->name;
+        return d;
+    }
+    d.why = barred(o.guild, false, d.price);
+    d.never = true;
     if (!d.why.empty()) return d;
     if (kind == "house")
         for (auto& h : held_) {
@@ -333,7 +364,8 @@ Estates::Deal Estates::buy(const EstatePlot& p, bool anywhere) const {
               : kind == "house" ? "Tu as déjà tes " + n + " maisons" : "Tu l’as déjà";
         return d;
     }
-    d.why = lacks(d.price, o.guild);
+    d.why = unpaid(d.price, o.guild);
+    d.never = o.guild && !pays(*own_rank(), d.price);
     return d;
 }
 
@@ -355,8 +387,8 @@ std::vector<Estates::Lot> Estates::lots(const EstatePlot& p, const Holding* h) c
     std::vector<Lot> out;
     const EstateOffer& o = *offer(h ? h->offer : p.offer);
     auto deal = [&](const char* verb, std::vector<std::string> args, long long price) {
-        Deal d{verb, std::move(args), barred(h->guild, false), price, h->guild};
-        if (d.why.empty()) d.why = lacks(price, h->guild);
+        Deal d{verb, std::move(args), barred(h->guild, false, price), price, h->guild};
+        if (d.why.empty()) d.why = unpaid(price, h->guild);
         return d;
     };
     if (o.kind == EstateKind::Pen) out.push_back({o.name, capacity(o), h ? "Taille actuelle" : "Compris", {}});
@@ -379,6 +411,15 @@ std::vector<Estates::Lot> Estates::lots(const EstatePlot& p, const Holding* h) c
         from = next->id;
     }
     return out;
+}
+
+Estates::Deal Estates::today(const std::string& verb, const std::vector<std::string>& args) const {
+    if (args.empty()) return {};
+    if (verb == "estate.buy") { const EstatePlot* p = plot(args[0]); return p ? buy(*p) : Deal(); }
+    const Holding* h = holding(args[0]);
+    if (h && verb == "estate.sell") return sell(*h);
+    if (h) for (auto& l : lots(*plot(h->plot), h)) if (l.deal.verb == verb && (verb == "estate.upgrade" || l.deal.args == args)) return l.deal;
+    return {};
 }
 
 long long Estates::price() const { const EstatePlot* p = plot(); return p ? buy(*p).price : 0; }
@@ -489,7 +530,12 @@ bool Estates::send(const Deal& d) {
 }
 
 // Demande qui se paie ou qui rend de l'or : la phrase part avec elle, une question posée entre-temps n'y touche pas.
-void Estates::pay(const Deal& d) { ask_once(d.verb, d.args, offered_); }
+// Le prix lu part aussi : le serveur ne prend jamais davantage que ce que la question a montré.
+void Estates::pay(const Deal& d) {
+    std::vector<std::string> args = d.args;
+    if (d.verb == "estate.buy" || d.verb == "estate.upgrade") args.push_back(std::to_string(d.price));
+    ask_once(d.verb, args, offered_);
+}
 
 bool Estates::propose_buy() {
     const EstatePlot* p = plot();
@@ -533,24 +579,43 @@ bool Estates::propose_lot(int index) {
     return true;
 }
 
+std::string Estates::sale(const Holding& h) const {
+    const EstateOffer& o = *offer(h.offer);
+    const std::string back = gold(sell(h).price);
+    if (o.kind == EstateKind::Headquarters) {                     // la guilde n'en a qu'un, et sa vente a beaucoup de suites : la part rendue se lit sur la fiche
+        std::string out = o.name + " rend " + back + " à la guilde. Sans lui, elle ne recrute plus au-delà de " + number(book_.rules.members) + "\u00A0membres.";
+        if (h.furniture) out += h.furniture > 1 ? " Les " + number(h.furniture) + " meubles vont à son coffre." : " Le meuble va à son coffre.";
+        if (guild_.shown) out += guild_.shown > 1 ? " Les " + number(guild_.shown) + " victoires exposées quittent leurs socles, mais restent inscrites." : " La victoire exposée quitte son socle, mais reste inscrite.";
+        return out + led(" ", lost(h));
+    }
+    const std::string bag = h.guild ? " au coffre de la guilde." : " dans ton sac.";
+    std::string out = o.name + " (" + where(*plot(h.plot)) + ")" + (h.guild ? " rend " + back + " à la guilde" : " te rend " + back) + ", soit " +
+                      number(std::llround(book_.rules.refund * 100)) + "\u00A0% des " + gold(h.paid) + " payés.";
+    if (h.furniture) out += (h.furniture > 1 ? " Les " + number(h.furniture) + " meubles posés vont" : std::string(" Le meuble posé va")) + bag;
+    if (h.fresh > 0) out += " " + number(h.fresh) + (h.fresh > 1 ? "\u00A0objets d’enclos encore neufs vont" : "\u00A0objet d’enclos encore neuf va") + bag;
+    return out;
+}
+
+// Un objet d'enclos n'est rendu que s'il n'a jamais servi (Herd.unused) ; un mur ou un sol payé à part ne l'est jamais.
+std::string Estates::lost(const Holding& h) const {
+    const int worn = h.objects - std::max(0, h.fresh);
+    if (worn && h.fresh < 0) return "Les objets d’enclos qui ont déjà servi sont perdus.";
+    if (worn) return number(worn) + (worn > 1 ? "\u00A0objets d’enclos déjà utilisés sont perdus." : "\u00A0objet d’enclos déjà utilisé est perdu.");
+    if (h.finishes < 0) return h.rooms.empty() ? "" : "Les finitions de murs et de sols sont perdues.";
+    return h.finishes ? number(h.finishes) + (h.finishes > 1 ? "\u00A0finitions de murs et de sols sont perdues." : "\u00A0finition de mur ou de sol est perdue.") : "";
+}
+
 bool Estates::propose_sell() {
     const Holding* h = held();
-    const EstatePlot* p = plot();
-    if (!h || !p) return false;
+    if (!h) return false;
     const Deal d = sell(*h);
     if (!d.why.empty()) return refuse(d.why);
-    const EstateOffer& o = *offer(h->offer);
     Dialog q;
     q.tag = "vendre"; q.title = "Vendre ce lieu ?"; q.yes = "Vendre"; q.no = "Garder"; q.danger = true;
-    const bool hq = o.kind == EstateKind::Headquarters;           // la guilde n'en a qu'un : la question a déjà assez à dire
-    q.text = o.name + (hq ? "" : " (" + where(*p) + ")") + (h->guild ? " rend " + gold(d.price) + " à la guilde" : " te rend " + gold(d.price)) + ", soit " +
-             number(std::llround(book_.rules.refund * 100)) + "\u00A0% des " + gold(h->paid) + " payés.";
-    if (hq) q.text += " Sans lui, la guilde ne recrute plus au-delà de " + number(book_.rules.members) + "\u00A0membres.";
-    if (h->furniture) q.text += (h->furniture > 1 ? " Les " + number(h->furniture) + " meubles posés vont" : std::string(" Le meuble posé va")) + (h->guild ? " au coffre de la guilde." : " dans ton sac.");
-    if (hq && guild_.shown) q.text += guild_.shown > 1 ? " Les " + number(guild_.shown) + " victoires exposées quittent leurs socles, mais restent inscrites." : " La victoire exposée quitte son socle, mais reste inscrite.";
-    if (h->objects) q.text += h->objects > 1 ? " Les " + number(h->objects) + " objets de l’enclos sont perdus." : " L’objet de l’enclos est perdu.";
+    q.text = sale(*h);
+    told_ = q.text + lost(*h);
     asked_ = d;
-    offered_ = o.name + " : vendu, " + gold(d.price) + (h->guild ? " rendus à la guilde" : " rendus");
+    offered_ = offer(h->offer)->name + " : vendu, " + gold(d.price) + (h->guild ? " rendus à la guilde" : " rendus");
     confirm(q);
     return true;
 }
@@ -587,29 +652,31 @@ bool Estates::person(int index) {
     return true;
 }
 
-// Ce qui est montré est ce qui part : si le prix a changé pendant la question, rien n'est demandé.
+// Ce qui est montré est ce qui part : si le prix ou ce qu'une vente perd a changé pendant la question, rien n'est demandé.
 void Estates::confirmed(const std::string& tag, long long) {
     const Deal seen = asked_;
     if (tag == "retirer") { ask_once(seen.verb, seen.args); return; }
-    Deal now;
-    if (tag == "acheter") { if (const EstatePlot* p = plot(seen.args[0])) now = buy(*p); }
-    else if (const Holding* h = holding(seen.args[0])) {
-        if (tag == "vendre") now = sell(*h);
-        else if (const EstatePlot* p = plot(h->plot)) for (auto& l : lots(*p, h)) if (l.deal.verb == seen.verb && l.deal.args == seen.args) now = l.deal;
-    }
-    if (now.verb.empty()) refuse("Ce lieu a changé. Regarde-le avant de confirmer.");
-    else if (!now.why.empty()) refuse(now.why);
-    else if (now.price != seen.price) refuse("Le prix a changé : " + gold(now.price) + ". Rien n’a été demandé.");
+    const Deal now = today(seen.verb, seen.args);
+    const bool other = now.verb.empty() || (tag == "vendre" && sale(*holding(seen.args[0])) + lost(*holding(seen.args[0])) != told_);
+    if (!now.why.empty()) refuse(now.why);
+    else if (!now.verb.empty() && now.price != seen.price) refuse(std::string(kRepriced) + " : " + gold(now.price) + ". Rien n’a été demandé.");
+    else if (other) refuse("Ce lieu a changé. Regarde-le avant de confirmer.");
     else pay(now);
 }
 
 std::string Estates::dialog_note(const std::string& tag, long long) {
-    if (tag == "retirer" || !asked_.price) return "";
+    if (tag == "retirer") return "";
     const Holding* h = tag == "vendre" ? holding(asked_.args[0]) : nullptr;
     if (h && offer(h->offer)->kind == EstateKind::Headquarters) return "";   // ses conséquences prennent déjà toute la question
+    if (h && !lost(*h).empty()) return lost(*h);
+    if (!asked_.price) return "";
     if (tag == "vendre") return asked_.guild ? "Trésor de la guilde ensuite : " + gold(guild_.gold + asked_.price) + "." : "Tu auras alors " + gold(gold_ + asked_.price) + ".";
     const long long left = purse(asked_.guild) - asked_.price;
-    return left < 0 ? "" : asked_.guild ? "Il restera " + gold(left) + " à la guilde." : "Il te restera " + gold(left) + ".";
+    if (left < 0) return "";
+    if (!asked_.guild) return "Il te restera " + gold(left) + ".";
+    const EstateRank* r = own_rank();
+    if (!r || r->per_day < 0 || guild_.day < 0) return "Il restera " + gold(left) + " à la guilde.";
+    return "Il restera " + gold(std::max(0LL, left_today(*r) - asked_.price)) + " de ta limite du jour, " + number(left) + " au trésor.";
 }
 
 // Le serveur a accepté : la liste le montre sans attendre l'état suivant.
@@ -642,7 +709,12 @@ void Estates::answered(const Demand& sent, bool ok, const std::string& reason) {
         if (ok) befriend(sent.args[0], name, sent.args[2] == "true");
         if (ok && !typed_.empty() && typed_ == then) unfilter(name);
     }
-    Board::answered(sent, ok, reason);
+    std::string said = reason;
+    if (!ok && reason == kRepriced && sent.args.size() == 2) {     // la personne reste sur la fiche, au nouveau prix s'il est déjà connu
+        const long long now = today(sent.verb, sent.args).price;
+        said += (now && std::to_string(now) != sent.args[1] ? " : " + gold(now) + " à présent" : "") + std::string(". Rien n’a été payé.");
+    }
+    Board::answered(sent, ok, said);
     if (ok && !sent.done.empty()) cue("Pieces");
 }
 
@@ -723,6 +795,12 @@ void Estates::wrote(const std::string& field, const std::string& text) {
 }
 
 // ---------------------------------------------------------------- Dessin
+
+void Estates::tick() {
+    if (now_ / kDay == day_) return;
+    day_ = now_ / kDay;
+    refresh();
+}
 
 void Estates::settle() {
     const EstatePlot* p = plot();
@@ -937,7 +1015,7 @@ void Estates::draw_place() {
         if (h && warning.empty() && !d.why.empty()) warning = "Vente impossible : " + lower(d.why);
         if (!h) {
             warning = d.why;
-            const std::string then = buy(*p, true).why;           // le voyage ne servirait à rien : autant le dire tout de suite
+            const std::string then = buy(*p, true).why;           // ce qui manquerait encore une fois sur place
             if (!then.empty() && then != warning) warning += ". " + then;
         }
     }
