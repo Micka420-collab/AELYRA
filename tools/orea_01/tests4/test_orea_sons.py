@@ -480,7 +480,9 @@ class Matieres(Scene):
             self.sons.pas.poser(u.Vector(),.8,'Yin',mouille=mouille)
             eau=[s.volume for s in u.BREFS if 'Mouille' in s.nom]
             self.assertEqual(len(eau),attendu)
-            if eau:self.assertAlmostEqual(eau[0],.8*(.6 if sol=='Prairie' else 1.))
+            # À puissance égale : le pas mouillé remplace le pas sec, il ne s'y ajoute pas.
+            self.assertAlmostEqual(math.hypot(*(s.volume for s in u.BREFS)),.8)
+            if eau:self.assertAlmostEqual(eau[0],.8*math.sin(o.EAU['Terre' if sol=='Prairie' else 'Pierre']*math.pi/2))
 
     def test_profil_faible_sans_armure(self):
         self.sons.pas.poser(u.Vector(),.8,'Kwang',armure=False)

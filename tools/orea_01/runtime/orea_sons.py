@@ -58,6 +58,10 @@ def surface(materiau,maillage=''):
     return 'Pierre'
 
 
+# Part que l'eau prend sur chaque sol détrempé : le bois et la terre gardent davantage leur propre voix.
+EAU={'Pierre':.85,'Bois':.5,'Terre':.55}
+
+
 # Les pieds ---------------------------------------------------------------------------------------
 class Appui:
     """Un pied. Son contact est annoncé une fois, quand il redescend après s'être vraiment levé.
@@ -374,8 +378,11 @@ class Pas:
         sol=self.sol(lieu)
         def jeu(nom,f):
             self.sortie.bref(nom,self.tirage.tirer(nom,BANQUE[nom]),lieu,f,hauteur*self.tirage.hasard.uniform(.96,1.04))
-        jeu(('Reception_' if reception else 'Pas_')+sol,force)
-        if mouille>.05:jeu('Pas_Mouille',force*(.35+.65*mouille)*(.6 if sol=='Terre' else 1.))
+        # Un pas sur sol mouillé est un pas entier, enregistré dans l'eau : il prend peu à peu la place du pas
+        # sec, à puissance égale. Joués ensemble à plein, les deux talons s'entendraient l'un après l'autre.
+        eau=EAU[sol]*mouille*math.pi/2 if mouille>.05 else 0.
+        jeu(('Reception_' if reception else 'Pas_')+sol,force*math.cos(eau))
+        if eau:jeu('Pas_Mouille',force*math.sin(eau))
         if armure and plaques:jeu('Pas_Armure',force*plaques)
         self.total+=1
         if self.echo:self.echo(lieu,sol,force,mouille)

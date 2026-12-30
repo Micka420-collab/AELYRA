@@ -80,10 +80,10 @@ class TestsRecus(unittest.TestCase):
         self.addCleanup(t.cleanup)
         self.d=Path(t.name)
 
-    def lot(self,k,**champs):
+    def lot(self,k,debut='lanterne',**champs):
         sons=[]
         for i in range(k):
-            f=f'lanterne_{i+1:02d}.wav'
+            f=f'{debut}_{i+1:02d}.wav'
             sons.append({'fichier':f,'sha256_son':bip(self.d/f),'licence':'CC0-1.0','ia_generative':False,**champs})
         (self.d/'catalogue.json').write_text(json.dumps({'sons':sons}))
         return synthese.choisir_recus('Lanterne',self.d,synthese.fiches_recues(self.d))
@@ -91,6 +91,12 @@ class TestsRecus(unittest.TestCase):
     def test_assez(self):
         self.assertEqual(len(self.lot(4)),4)
         self.assertEqual(self.lot(3),[])
+
+    def test_noms_du_jeu(self):
+        """Les prises livrées sous leur nom d'asset passent avant les anciens noms de famille."""
+        bons=self.lot(5,'S_Astra_Lanterne')
+        self.assertEqual((len(bons),bons[0]),(5,'S_Astra_Lanterne_01.wav'))
+        self.assertEqual(self.lot(3,'S_Astra_Lanterne'),[])
 
     def test_licence(self):
         self.assertEqual(self.lot(8,licence='CC-BY-NC-4.0'),[])

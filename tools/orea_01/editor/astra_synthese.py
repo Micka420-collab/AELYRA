@@ -34,7 +34,7 @@ FONDU=4.                 # secondes de recouvrement au point de boucle
 CRETE=-1.                # dBTP
 # Sonie du fichier seul. Sons brefs : passage le plus fort sur 400 ms. Boucles : sonie intégrée.
 # Les écarts entre matières sont voulus : la terre est plus sourde que la pierre, à pas égal.
-CIBLES={'Pas_Pierre':-30.,'Pas_Bois':-29.5,'Pas_Terre':-31.5,'Pas_Mouille':-32.,'Pas_Armure':-32.,
+CIBLES={'Pas_Pierre':-30.,'Pas_Bois':-29.5,'Pas_Terre':-31.5,'Pas_Mouille':-30.5,'Pas_Armure':-32.,
         'Reception_Pierre':-25.,'Reception_Bois':-24.5,'Reception_Terre':-26.,
         'Ressac_Ponton':-30.,'Ressac_Quai':-30.,'Foyer':-31.,'Greement':-33.,
         'Bois_Corde':-30.,'Amarre':-29.,'Lanterne':-33.,'Goutte':-33.,'Cloche':-24.,
@@ -590,13 +590,14 @@ def fiches_recues(dossier):
 
 def choisir_recus(nom,dossier,fiches):
     """Fichiers reçus pour ce son, ou liste vide s'il en manque trop pour faire toutes les variantes."""
-    debut=RECUS.get(nom)
-    if not debut:return []
-    k=BANQUE[nom]
-    noms=[debut+'.wav'] if k==1 else [f'{debut}_{i+1:02d}.wav' for i in range(k)]
-    bons=[n for n in noms if n in fiches and (Path(dossier)/n).is_file()
-          and empreinte(Path(dossier)/n)==fiches[n].get('sha256_son')]
-    return bons if len(bons)>=math.ceil(k/2) else []
+    k,debut=BANQUE[nom],RECUS.get(nom)
+    series=[[asset(nom,i)+'.wav' for i in range(k)]]
+    if debut:series.append([debut+'.wav'] if k==1 else [f'{debut}_{i+1:02d}.wav' for i in range(k)])
+    for noms in series:
+        bons=[n for n in noms if n in fiches and (Path(dossier)/n).is_file()
+              and empreinte(Path(dossier)/n)==fiches[n].get('sha256_son')]
+        if len(bons)>=math.ceil(k/2):return bons
+    return []
 
 
 def recu(nom,i,dossier,bons):
