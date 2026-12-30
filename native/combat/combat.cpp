@@ -99,9 +99,16 @@ std::vector<Unit*> Combat::foes(const Unit& u) {
     for (auto& o : units) if (o->alive && hurts(u, *o)) out.push_back(o.get());
     return out;
 }
+// Vrai si `a` peut soigner `b`. Un adversaire n'est jamais soigné, même s'il est joueur comme `a`.
+bool Combat::friendly(const Unit& a, const Unit& b) {
+    if (a.team != b.team) return false;
+    int ra = 0, rb = 0;
+    if (players(a, b, ra, rb) && (ra == rb || (friends && friends(ra, rb)))) return true;
+    return !hurts(a, b);
+}
 std::vector<Unit*> Combat::allies(const Unit& u) {
     std::vector<Unit*> out;
-    for (auto& o : units) if (o->alive && o->team == u.team) out.push_back(o.get());
+    for (auto& o : units) if (o->alive && friendly(u, *o)) out.push_back(o.get());
     return out;
 }
 
@@ -189,7 +196,7 @@ Result Combat::begin(Unit& u, const std::string& id, int target_uid, const Vec* 
         if (!target) target = &u;
         bool revives = false;
         for (auto& e : ab->effects) revives |= e.type == Fx::Revive;
-        if (target->team != u.team || !(target->alive || (revives && target->role == Role::Player))) return {false, "cible invalide"};
+        if (!friendly(u, *target) || !(target->alive || (revives && target->role == Role::Player))) return {false, "cible invalide"};
     } else if (ab->shape == Shape::Target) {
         if (!target || !target->alive || !hurts(u, *target)) return {false, "cible invalide"};
     } else if (target && !target->alive) {
@@ -338,7 +345,7 @@ void Combat::effect(Unit& u, const Action& a, const Effect& e, const std::vector
         case Fx::Shield: {
             std::vector<Unit*> who = hostile ? std::vector<Unit*>{&u} : targets;
             for (Unit* t : who) {
-                t->shield = std::max(t->shield_until > now() ? t->shield : 0, u.power * e.pct / 100);
+                t->shield = std::max(t->shield_until > now() ? t->shield : 0, u.power * e.pct / 100 * recovery(*t));
                 t->shield_until = now() + e.duration;
             }
             break;
@@ -550,7 +557,14 @@ double Combat::damage(Unit& u, Unit& t, double raw, const std::string& affinity,
     if (now() < t.staggered_until) amount *= 1 + c_.stagger_damage;
     if (!affinity.empty()) amount *= lookup(t.stats.affinity_taken, affinity, 1);
     int ra = 0, rb = 0;
-    if (players(u, t, ra, rb)) amount *= c_.versus_damage;
+    if (players(u, t, ra, rb)) {
+        amount *= c_.versus_damage * find(ra)->stats.versus_dealt * find(rb)->stats.versus_taken;
+        for (int uid : {ra, rb}) {
+            Unit& p = *find(uid);
+            if (now() - p.duel_last > c_.duel_forget) p.duel_since = now();
+            p.duel_last = now();
+        }
+    }
     double absorbed = 0;
     if (t.shield > 0 && t.shield_until > now()) {
         absorbed = std::min(t.shield, amount);
@@ -573,8 +587,15 @@ double Combat::damage(Unit& u, Unit& t, double raw, const std::string& affinity,
     return lost + absorbed;
 }
 
+// Part des soins et boucliers reçus : elle baisse quand un affrontement entre joueurs dure. Toujours 1 contre les créatures.
+double Combat::recovery(const Unit& t) const {
+    if (now() - t.duel_last > c_.duel_forget) return 1;
+    return std::max(c_.duel_recovery_min, 1 - c_.duel_recovery_loss * std::max(0.0, now() - t.duel_since - c_.duel_recovery_after));
+}
+
 void Combat::heal(Unit& u, Unit& t, double amount) {
     if (!t.alive) return;
+    amount *= recovery(t);
     double gain = std::min(t.hp_max - t.hp, amount);
     t.hp += gain;
     u.healed += gain;
@@ -832,7 +853,7 @@ void Combat::tick_zones() {
             for (auto& o : units) {
                 Unit& u = *o;
                 if (!u.alive || distance(u.x, u.y, z.x, z.y) - u.stats.radius > e.radius) continue;
-                if (u.team == source.team && (e.heal_pct != 0 || !hurts(source, u))) {
+                if (friendly(source, u) && (e.heal_pct != 0 || !hurts(source, u))) {
                     // Un sol qui soigne les siens ne les blesse jamais, même dégâts alliés activés.
                     if (e.heal_pct != 0 && u.role == Role::Player) heal(source, u, source.power * e.heal_pct / 100);
                 } else if (hurts(source, u) && !u.has(St::Invulnerable)) {

@@ -61,6 +61,7 @@ struct Stats {
     std::string trait;                     // « echo » rend ce qu'on répète, « door » ne cède qu'aux réponses
     double echo_ratio = 0, echo_window = 0, anger_step = 1, anger_max = 1, answer_heal = 0;
     int answers = 1;
+    double versus_dealt = 1, versus_taken = 1;  // entre joueurs seulement
     bool boss = false, neutral = false, protection = false;
     std::map<std::string, double> affinity_taken;
     std::vector<Ability> abilities;  // créatures : triées par priorité puis identifiant
@@ -90,6 +91,7 @@ struct Rules {
     double threat_damage, threat_heal, threat_protection;
     double potion_ratio, potion_cooldown;
     double versus_damage, versus_control;
+    double duel_forget = 10, duel_recovery_after = 0, duel_recovery_loss = 0, duel_recovery_min = 1;
     double cap_reduction, cap_vulnerable, cap_weaken, cap_haste, cap_slow;
     int rank_max, points_per_level, mutation_rank;
     double power_per_rank;
@@ -144,7 +146,7 @@ struct Unit {
     Stats stats;
     double x = 0, y = 0, hx = 0, hy = 0, fx = 1, fy = 0, wx = 0, wy = 0;
     double hp = 0, hp_max = 0, power = 0, endurance = 100, spent_at = -99, busy_until = 0;
-    double shield = 0, shield_until = 0, guarded_at = -99, potion_ready = 0;
+    double shield = 0, shield_until = 0, guarded_at = -99, duel_since = -99, duel_last = -99, potion_ready = 0;
     double poise = 0, poise_hit = -99, staggered_until = 0, haste = 0, engaged = -1, expires = -1;
     double dash_x = 0, dash_y = 0, dash_until = -1;
     double dealt = 0, healed = 0, taken = 0;
@@ -204,7 +206,10 @@ public:
     std::function<bool(const Unit&, const Unit&)> line_of_sight;
     // Qui peut blesser qui entre joueurs. Vide : deux équipes s'affrontent, jamais deux coéquipiers.
     std::function<bool(int, int)> versus;
+    // Liés par une équipe ou une guilde, même avec les dégâts alliés activés. Vide : personne.
+    std::function<bool(int, int)> friends;
     bool hurts(const Unit& a, const Unit& b);
+    bool friendly(const Unit& a, const Unit& b);
 
 private:
     struct Corpse { double x, y, when; };
@@ -233,6 +238,7 @@ private:
     void accord(Unit& u, Unit& t, const Ability& ab);
     double damage(Unit& u, Unit& t, double raw, const std::string& affinity, bool dot, const std::string& via);
     void heal(Unit& u, Unit& t, double amount);
+    double recovery(const Unit& t) const;
     void add_poise(Unit& t, double amount);
     void react(Unit& u, Unit& t, const Ability& ab, double amount);
     bool answer(Unit& u, Unit& t);

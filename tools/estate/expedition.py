@@ -80,13 +80,10 @@ class Expeditions:
         run = self.runs[rid]
         need(run.over is None and run.fight is None and run.present, "Cette expédition ne peut pas continuer")
         d = self.ref.dungeons[run.dungeon]
-        hp = power = 1.0
         if run.story:
             hp, power = d["story_mode"]["hp_mult"], d["story_mode"]["power_mult"]
         else:
-            extra = max(0, len(run.members) - d["group_target"])    # compté à l'entrée : partir n'allège rien
-            hp += d["scaling"]["above_target_hp"] * extra
-            power += d["scaling"]["above_target_power"] * extra
+            hp, power = self.ref.group_scaling(run.dungeon, len(run.members))    # compté à l'entrée : partir n'allège rien
         fight = Combat(self.ref, 1 + int(self.w.rng.next() * 2 ** 31), arena=d["arena_radius_m"])
         self.w.touch(run)
         run.uids = {}
@@ -138,6 +135,7 @@ class Expeditions:
                 table = self.recited if run.story else self.cleared
                 self.w.assign(table, p, table.get(p, frozenset()) | {run.dungeon})
                 self.w.assign(self.inside, p, None)
+                self.hunt.served(p)
         elif d["encounters"][run.index]["checkpoint"]:
             run.checkpoint = run.index
         # Le premier butin pose le verrou : sortir avant le boss ne le contourne pas.

@@ -191,9 +191,9 @@ function wave(n){
   const bots=[];
   if(mates>0)bots.push(mate('staff',-10,2.5));
   if(mates>1)bots.push(mate(S.cls==='blade'?'axe':'blade',-8,-2.5));
-  const size=1+mates,d=P.dungeon,extra=d?Math.max(0,size-d.group_target):0;let i=0;
+  const size=1+mates,d=P.dungeon,grow=d?D.combat.group_scaling[d.scaling.table].findLast(r=>r.size<=size):{hp:1,power:1};let i=0;
   for(const [id,count,variant] of P.waves[n])for(let k=0;k<count;k++){i++;
-    E.creature({id,variant:variant||'base',level:0,hp_mult:1+(d?d.scaling.above_target_hp*extra:0),power_mult:1+(d?d.scaling.above_target_power*extra:0)},3+i%2,(i>>1)*(i%2?3:-3))}
+    E.creature({id,variant:variant||'base',level:0,hp_mult:grow.hp,power_mult:grow.power},3+i%2,(i>>1)*(i%2?3:-3))}
   G={me,bots,n,P,paused:false,done:false,start:performance.now()};
   prev=cur=E.state();floats=[];bursts=[];queue=null;target=0;acc=0;
   hudInit();retarget(true);$('menu').hidden=true;$('over').hidden=true;$('hud').hidden=false;document.activeElement?.blur();

@@ -12,6 +12,7 @@ import math
 
 DOTS = ("bleed", "rot", "burn")
 HARD_CONTROL = ("stun", "root")
+NEUTRAL = {"dealt": 1, "taken": 1}
 MAX_INTENTS_PER_TICK = 8
 ALLY_SHAPES = ("ally", "allies_around", "self")
 
@@ -74,6 +75,7 @@ class Unit:
         self.dash = None
         self.history = {}
         self.guarded_at = -99.0
+        self.duel_since = self.duel_last = -99.0  # dernier affrontement entre joueurs
         self.potions, self.potion_ready = 0, 0.0
         self.poise, self.poise_hit = 0.0, -99.0
         self.staggered_until = 0.0
@@ -115,6 +117,8 @@ class Combat:
         # versus(uid, uid) -> bool : qui peut blesser qui entre joueurs (tools/estate/truce.py).
         # None : deux équipes s'affrontent, jamais deux coéquipiers.
         self.versus = None
+        # friends(uid, uid) -> bool : liés par une équipe ou une guilde, même avec les dégâts alliés activés.
+        self.friends = None
         self._uid = 0
         self._combos = {}
 
@@ -162,7 +166,15 @@ class Combat:
         return [u for u in self.units.values() if u.alive and self.hurts(unit, u)]
 
     def allies(self, unit):
-        return [u for u in self.units.values() if u.alive and u.team == unit.team]
+        return [u for u in self.units.values() if u.alive and self.friendly(unit, u)]
+
+    def friendly(self, a, b):
+        """Vrai si `a` peut soigner `b`. Un adversaire n'est jamais soigné, même s'il est joueur comme `a`."""
+        if a.team != b.team:
+            return False
+        pair = self._players(a, b)
+        linked = pair and (pair[0] is pair[1] or (self.friends is not None and self.friends(pair[0].uid, pair[1].uid)))
+        return bool(linked) or not self.hurts(a, b)
 
     # -- intentions ---------------------------------------------------------
     def _accept(self, uid):
@@ -274,7 +286,7 @@ class Combat:
         if shape == "ally":
             target = target or unit
             revives = any(e["type"] == "revive" for e in ab["effects"])
-            if target.team != unit.team or not (target.alive or (revives and target.kind == "player")):
+            if not self.friendly(unit, target) or not (target.alive or (revives and target.kind == "player")):
                 return False, "cible invalide"
         elif shape == "target":
             if target is None or not target.alive or not self.hurts(unit, target):
@@ -412,7 +424,7 @@ class Combat:
                     self._status(unit, t, e["status"], e["value"], e["duration_s"])
         elif kind == "shield":
             for t in (targets if not hostile else [unit]):
-                t.shield = max(t.shield if t.shield_until > self.now else 0, unit.power * e["pct"] / 100)
+                t.shield = max(t.shield if t.shield_until > self.now else 0, unit.power * e["pct"] / 100 * self._recovery(t))
                 t.shield_until = self.now + e["duration_s"]
         elif kind == "heal":
             for t in targets:
@@ -596,8 +608,14 @@ class Combat:
             amount *= 1 + self.c["stagger"]["damage_taken"]
         if affinity:
             amount *= t.stats.get("affinity_taken", {}).get(affinity, 1)
-        if self._players(unit, t):
-            amount *= self.c["versus"]["damage"]
+        pair = self._players(unit, t)
+        if pair:  # réglage propre à chaque classe, sans effet contre les créatures
+            classes = self.c["versus"].get("classes", {})
+            amount *= self.c["versus"]["damage"] * classes.get(pair[0].stats.get("class_id"), NEUTRAL)["dealt"] * classes.get(pair[1].stats.get("class_id"), NEUTRAL)["taken"]
+            for u in pair:
+                if self.now - u.duel_last > self.c["versus"]["recovery"]["forget_s"]:
+                    u.duel_since = self.now
+                u.duel_last = self.now
         absorbed = 0.0
         if t.shield > 0 and t.shield_until > self.now:
             absorbed = min(t.shield, amount)
@@ -618,9 +636,17 @@ class Combat:
             self._die(t, unit)
         return lost + absorbed
 
+    def _recovery(self, t):
+        """Part des soins et boucliers reçus : elle baisse quand un affrontement entre joueurs dure. Toujours 1 contre les créatures."""
+        rule = self.c["versus"]["recovery"]
+        if self.now - t.duel_last > rule["forget_s"]:
+            return 1.0
+        return max(rule["min"], 1 - rule["loss_per_s"] * max(0, self.now - t.duel_since - rule["after_s"]))
+
     def _heal(self, unit, t, amount):
         if not t.alive:
             return
+        amount *= self._recovery(t)
         gain = min(t.hp_max - t.hp, amount)
         t.hp += gain
         unit.healed += gain
@@ -850,7 +876,7 @@ class Combat:
                 for u in list(self.units.values()):
                     if not u.alive or math.sqrt((u.x - z["x"]) ** 2 + (u.y - z["y"]) ** 2) - u.radius > z["r"]:
                         continue
-                    if u.team == source.team and (e["heal_pct"] or not self.hurts(source, u)):
+                    if self.friendly(source, u) and (e["heal_pct"] or not self.hurts(source, u)):
                         # Un sol qui soigne les siens ne les blesse jamais, même dégâts alliés activés.
                         if e["heal_pct"] and u.kind == "player":
                             self._heal(source, u, source.power * e["heal_pct"] / 100)

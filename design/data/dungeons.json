@@ -12,8 +12,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -111,8 +110,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -188,8 +186,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -276,8 +273,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -364,8 +360,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -448,8 +443,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -532,8 +526,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -616,8 +609,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -700,8 +692,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -780,8 +771,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -864,8 +854,7 @@
       "group_max": 8,
       "solo_policy": "refused_raid",
       "scaling": {
-        "above_target_hp": 0.15,
-        "above_target_power": 0.03,
+        "table": "raid",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",

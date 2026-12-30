@@ -12,7 +12,9 @@ class Market:
     def __init__(self, world, guilds, herd):
         self.w, self.guilds, self.herd, self.r = world, guilds, herd, world.rules.economy
         self.open = {}
-        self.bought_back = {}                      # personnage -> (jour, or reçu du marchand)
+        self.concluded = {}                        # vendeur -> (semaine, ventes conclues)
+        self.bought_back = {}                      # personnage -> (jour, or reçu, semaine, or reçu dans la semaine)
+        self.welcome = lambda who: 1               # part de la bourse ouverte, voir hunt.py
 
     def _list(self, owner, payer, row):
         need(sum(x["owner"] == owner for x in self.open.values()) < LISTINGS_MAX, "Tu as trop de ventes en cours")
@@ -58,12 +60,24 @@ class Market:
         need(row["owner"] == actor or (row["owner"].startswith("g:") and self.guilds.allowed(actor, "promote", row["owner"][2:])), "Cette vente n’est pas à toi")
         self._deliver(lid, row, row["owner"])
 
+    def sales(self, owner):
+        """Ventes conclues cette semaine par ce vendeur."""
+        week, n = self.concluded.get(owner, (None, 0))
+        return n if week == int(self.w.now // 168) else 0
+
+    def fee_bps(self, owner):
+        """Part prise sur la prochaine vente, à montrer au vendeur : elle monte avec le nombre de ventes, jamais avec le prix."""
+        r = self.r["market_fatigue"]
+        return self.r["market_fee_bps"] if self.sales(owner) < r["sales_per_week"] else r["after_fee_bps"]
+
     def buy(self, actor, lid, price):
         """Achète au prix que le joueur a vu ; s'il a changé, rien ne se passe."""
         row = self._row(lid)
         need(row["owner"] != actor, "C’est ta propre vente")
         need(row["price"] == price, "Le prix a changé")
-        fee = (price * self.r["market_fee_bps"] + 9999) // 10000
+        week, sales = int(self.w.now // 168), self.sales(row["owner"])
+        fee = (price * self.fee_bps(row["owner"]) + 9999) // 10000
+        self.w.assign(self.concluded, row["owner"], (week, sales + 1))
         self.w.pay(actor, row["owner"], price - fee, "market_sale")
         self.w.pay(actor, None, fee, "market_fee")
         self._deliver(lid, row, actor)
@@ -80,7 +94,14 @@ class Market:
     def daily_purse(self, who):
         """Or qu'un marchand accepte de verser à une personne en un jour."""
         r = self.r["supply"]
-        return int(r["npc_buyback_daily_base_gold"] + r["npc_buyback_daily_per_level_gold"] * self.w.levels.get(who, 1))
+        return int((r["npc_buyback_daily_base_gold"] + r["npc_buyback_daily_per_level_gold"] * self.w.levels.get(who, 1)) * self.welcome(who))
+
+    def purse_left(self, who):
+        """Ce qu'il lui reste à recevoir aujourd'hui, dans la limite de la semaine."""
+        day, week = int(self.w.now // 24), int(self.w.now // 168)
+        d, spent, k, total = self.bought_back.get(who, (day, 0, week, 0))
+        full = self.daily_purse(who)
+        return max(0, min(full - (spent if d == day else 0), full * self.r["supply"]["npc_buyback_days_per_week"] - (total if k == week else 0)))
 
     def buyback(self, actor, item_id, qty):
         """Vente à un marchand du port, à prix bas : un filet, pas un métier."""
@@ -88,11 +109,10 @@ class Market:
         need(item is not None and item["tradable"] and item["npc_reference_gold"], "Le marchand n’en veut pas")
         total = int(item["npc_reference_gold"] * whole(qty) * self.r["supply"]["npc_buyback_max_fraction"])
         need(total >= 1, "Il en faut davantage pour une pièce d’or")
-        today = int(self.w.now // 24)
-        day, spent = self.bought_back.get(actor, (today, 0))
-        spent = (spent if day == today else 0) + total
-        need(spent <= self.daily_purse(actor), "Le marchand n’a plus d’or pour toi aujourd’hui")
-        self.w.assign(self.bought_back, actor, (today, spent))
+        need(total <= self.purse_left(actor), "Le marchand n’a plus d’or pour toi aujourd’hui")
+        today, now = int(self.w.now // 24), int(self.w.now // 168)
+        day, spent, week, got = self.bought_back.get(actor, (today, 0, now, 0))
+        self.w.assign(self.bought_back, actor, (today, (spent if day == today else 0) + total, now, (got if week == now else 0) + total))
         self.w.move(actor, None, item_id, qty, "npc_buyback")
         self.w.pay(None, actor, total, "npc_buyback")
         return total

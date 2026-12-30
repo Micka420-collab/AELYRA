@@ -117,6 +117,12 @@ class Reference:
         return apply_mods(out, extra)
 
     # -- personnage --------------------------------------------------------
+    def group_scaling(self, dungeon_id, size):
+        """Vie et puissance des créatures selon la taille du groupe à l'entrée : dernière ligne atteinte."""
+        rows = self.combat["group_scaling"][self.dungeons[dungeon_id]["scaling"]["table"]]
+        row = next((r for r in reversed(rows) if r["size"] <= size), rows[0])
+        return row["hp"], row["power"]
+
     def starter_gear(self, class_id):
         return {"weapon": self.classes[class_id]["starter_weapon"], "chest": "travel_cloak", "feet": "woven_boots"}
 

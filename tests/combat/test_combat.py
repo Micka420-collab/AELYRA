@@ -512,7 +512,7 @@ class VersusTest(unittest.TestCase):
 
     def test_players_hurt_each_other_less_than_creatures(self):
         ref = copy.deepcopy(REF)
-        ref.combat["versus"] = {"damage": 1, "control": 1}
+        ref.combat["versus"].update(damage=1, classes={})
         def dealt(r):
             f = Combat(r, 3)
             a, b = f.add_player(r.character("blade", level=10), 0, 0), f.add_player(r.character("blade", level=10), 1.5, 0)
@@ -520,7 +520,8 @@ class VersusTest(unittest.TestCase):
             f.cast(a.uid, next(iter(a.stats["abilities"])), b.uid)
             run(f, 2)
             return b.hp_max - b.hp
-        self.assertAlmostEqual(dealt(REF) / dealt(ref), REF.combat["versus"]["damage"], places=3)
+        rule = REF.combat["versus"]
+        self.assertAlmostEqual(dealt(REF) / dealt(ref), rule["damage"] * rule["classes"]["blade"]["dealt"] * rule["classes"]["blade"]["taken"], places=3)
 
 
 class BalanceTest(unittest.TestCase):

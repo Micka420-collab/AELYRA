@@ -23,14 +23,14 @@ def ref():
     return REF
 
 
-def fight(party, spawns, seed, arena=16, hp_mult=1.0, power_mult=1.0, limit=LIMIT_S):
+def fight(party, spawns, seed, arena=16, hp_mult=1.0, power_mult=1.0, limit=LIMIT_S, human=0.0):
     """party : liste de (classe, niveau, rareté, adresse)."""
     r = ref()
     f = Combat(r, seed, arena=arena)
     bots = []
     for i, (cls, level, rarity, skill) in enumerate(party):
         u = f.add_player(make(r, cls, level, rarity), -9, (i - (len(party) - 1) / 2) * 2)
-        bots.append(Bot(f, u, skill, seed + i))
+        bots.append(Bot(f, u, skill, seed + i, human=human))
     n = 0
     for creature_id, count in spawns:
         for _ in range(count):
@@ -45,13 +45,13 @@ def fight(party, spawns, seed, arena=16, hp_mult=1.0, power_mult=1.0, limit=LIMI
 
 
 def dungeon_run(args):
-    party, dungeon_id, seed = args
+    party, dungeon_id, seed, human = args if len(args) == 4 else (*args, 0.0)
     d = ref().dungeons[dungeon_id]
-    extra, scaling = max(0, len(party) - d["group_target"]), d["scaling"]
+    hp, power = ref().group_scaling(dungeon_id, len(party))
     total, cleared = 0.0, 0
     for i, enc in enumerate(d["encounters"]):
         out = fight(party, [(s["creature_id"], s["count"]) for s in enc["spawn"]], seed * 101 + i, d["arena_radius_m"],
-                    1 + scaling["above_target_hp"] * extra, 1 + scaling["above_target_power"] * extra)
+                    hp, power, human=human)
         total += out["time"]
         if not out["win"]:
             return {"clear": False, "stopped_at": enc["id"], "cleared": cleared, "time": total}

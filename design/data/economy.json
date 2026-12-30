@@ -19,7 +19,8 @@
     "npc_buyback_max_fraction": 0.25,
     "rare_npc_supply": false,
     "npc_buyback_daily_base_gold": 10,
-    "npc_buyback_daily_per_level_gold": 0.5
+    "npc_buyback_daily_per_level_gold": 0.5,
+    "npc_buyback_days_per_week": 5
   },
   "metrics": [
     "gold_created",
@@ -51,6 +52,7 @@
     "purse_base_gold": 8,
     "purse_per_level_gold": 1,
     "after_purse_mult": 0,
+    "purse_days_per_week": 5,
     "materials_full_kills": 400,
     "after_kills_mult": 0.25,
     "text": "Chasser remplit une bourse d’or par jour, puis seulement des matières. Rester vingt heures connecté ne rend pas riche."
@@ -59,7 +61,39 @@
     "gold_per_level_hour": 0.9,
     "defeat_hours": 0.25,
     "blocked_after_hours": 10,
-    "text": "L’équipement s’use en combattant et en tombant. Trop usé, il ferme les donjons, jamais le reste du jeu."
+    "worn_max_hours": 12,
+    "worn_out_gold_mult": 0,
+    "worn_out_materials_mult": 0.25,
+    "text": "L’équipement s’use en combattant et en tombant. Trop usé, il ferme les donjons et la chasse ne paie plus, jamais les quêtes. On peut réparer en partie, selon sa bourse."
+  },
+  "neighbour": {
+    "days": 14,
+    "below_level": 8,
+    "stranger_mult": 0.2,
+    "text": "Le port paie bien les gens qu’il connaît. Une quête ou un donjon terminé tous les quinze jours suffit. Sans cela, bourse de chasse et marchand se ferment presque."
+  },
+  "gather": {
+    "full_per_day": 240,
+    "after_mult": 0.1,
+    "text": "Après quatre heures de cueillette, les mains fatiguent et le panier se remplit dix fois moins vite."
+  },
+  "market_fatigue": {
+    "sales_per_week": 30,
+    "after_fee_bps": 2000,
+    "text": "Trente ventes conclues par semaine au tarif normal. Au-delà, le port prend un cinquième. Le prix d’une seule belle vente ne compte pas."
+  },
+  "feast": {
+    "opens_day": 270,
+    "lantern_gold": 30,
+    "lanterns_per_week": 10,
+    "text": "À l’approche de la seconde fête, chacun grée sa barque. Elle ne donne aucun avantage. Elle se voit de loin.",
+    "parts": [
+      {"id": "boat_hull", "name": "Une coque d’occasion", "price_gold": 80, "look": "Elle flotte. Le vendeur a dit : « presque toujours »."},
+      {"id": "boat_sail", "name": "La voile rapiécée", "price_gold": 200, "look": "Treize morceaux de tissu, treize voisins différents."},
+      {"id": "boat_lamps", "name": "La guirlande de quai", "price_gold": 450, "look": "Des lampes sur tout le mât. Une clignote, elle a son caractère."},
+      {"id": "boat_figure", "name": "La figure de proue", "price_gold": 900, "look": "Taillée d’après ton animal. Il est flatté, ou vexé."},
+      {"id": "boat_name", "name": "Le nom peint à l’or", "price_gold": 1800, "look": "Le nom que tu veux, lisible depuis les hauteurs."}
+    ]
   },
   "shop": {
     "rarities": [
@@ -149,6 +183,7 @@
       {
         "id": "work_lens",
         "month": 10,
+    "goal_mult": 1.25,
         "zone_id": "orea_heights",
         "name": "Une lentille pour le phare",
         "unlocks": "Le phare éclaire deux fois plus loin."
@@ -156,6 +191,7 @@
       {
         "id": "work_names",
         "month": 11,
+    "goal_mult": 1.6,
         "zone_id": "silent_city",
         "name": "Le mur des noms rendus",
         "unlocks": "Chaque nom retrouvé pendant l’année y est gravé."
@@ -163,6 +199,7 @@
       {
         "id": "work_boats",
         "month": 12,
+    "goal_mult": 2,
         "zone_id": "orea_quay",
         "name": "La flotte de la seconde fête",
         "unlocks": "Douze barques peintes, amarrées pour la fête."

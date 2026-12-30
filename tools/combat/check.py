@@ -51,6 +51,18 @@ def check(ref):
     need(ref.combat["tick_hz"] == 20, "cadence différente de world_rules")
     need(len(rules["point_cost"]) == len(rules["gold_cost"]) == rules["max"], "coût des rangs")
 
+    duel = ref.combat["versus"]
+    need(set(duel["classes"]) == set(ref.classes), "duels : un réglage par classe")
+    need(all(.5 <= row[k] <= 1.5 for row in duel["classes"].values() for k in ("dealt", "taken")), "duels : réglage hors de 0,5 à 1,5")
+
+    wear = duel["recovery"]
+    need(0 < wear["min"] <= 1 and wear["loss_per_s"] >= 0 and wear["after_s"] >= 0 and wear["forget_s"] > 0, "duels : usure des soins")
+
+    for name, rows in ref.combat["group_scaling"].items():
+        steps = [(r["size"], r["hp"], r["power"]) for r in rows]
+        need(all(a[0] < b[0] and a[1] <= b[1] and a[2] <= b[2] for a, b in zip(steps, steps[1:])), name + " : un groupe plus grand ne doit jamais être plus facile")
+        need(steps[0][1:] == (1, 1), name + " : le plus petit groupe garde les créatures d'origine")
+
     owned = set()
     for cls in ref.classes.values():
         cid = cls["id"]
@@ -169,6 +181,7 @@ def check(ref):
     for d in ref.dungeons.values():
         need(1 <= d["group_min"] <= d["group_target"] <= d["group_max"], d["id"] + " : taille du groupe")
         raid = d["group_min"] > 1
+        need(d["scaling"] == {"table": "raid" if raid else "dungeon", "below_target": "none"}, d["id"] + " : réglage de groupe")
         need(d["solo_policy"] == ("refused_raid" if raid else "allowed_unscaled"), d["id"] + " : entrée seul")
         need(d["loot_lock_h"] >= (160 if raid else 20), d["id"] + " : butin trop fréquent")
         need(d["entrance_zone_ids"] and d["entrance_zone_ids"][0] == d["zone_id"], d["id"] + " : entrée")

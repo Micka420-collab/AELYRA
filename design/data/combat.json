@@ -69,7 +69,29 @@
   },
   "versus": {
     "damage": 0.55,
-    "control": 0.5
+    "control": 0.5,
+    "recovery": {"after_s": 30, "loss_per_s": 0.01, "min": 0.5, "forget_s": 10},
+    "classes": {
+      "blade": {"dealt": 0.7, "taken": 1.17},
+      "axe": {"dealt": 0.89, "taken": 1.06},
+      "staff": {"dealt": 1.09, "taken": 0.96},
+      "necromancer": {"dealt": 1.31, "taken": 0.85},
+      "bow": {"dealt": 1.06, "taken": 0.98}
+    }
+  },
+  "group_scaling": {
+    "dungeon": [
+      {"size": 1, "hp": 1, "power": 1},
+      {"size": 2, "hp": 1.1, "power": 1.05},
+      {"size": 3, "hp": 1.2, "power": 1.2},
+      {"size": 4, "hp": 1.5, "power": 1.3}
+    ],
+    "raid": [
+      {"size": 4, "hp": 1, "power": 1},
+      {"size": 6, "hp": 1, "power": 1},
+      {"size": 7, "hp": 1.15, "power": 1.03},
+      {"size": 8, "hp": 1.3, "power": 1.06}
+    ]
   },
   "caps": {
     "damage_reduction": 0.75,

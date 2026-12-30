@@ -4,6 +4,12 @@ Ils ne passent que par les intentions du moteur, comme un client. `skill` va de 
 à 1 : part des attaques annoncées qu'ils lisent à temps, et rapidité de leurs
 choix. Ce ne sont pas des joueurs réels : leurs résultats comparent des réglages,
 ils ne prédisent pas un taux de réussite en jeu.
+
+`human` va de 0 à 1. À 0, les robots se coordonnent sans jamais se gêner. À 1,
+ils hésitent entre deux gestes, voient les blessures avec retard, lisent moins
+bien une mêlée confuse, coupent la même attaque à deux ou comptent l'un sur
+l'autre. En duel, les tireurs gardent aussi leurs distances. Les valeurs
+ci-dessous sont des hypothèses, à recaler sur de vraies parties.
 """
 from .engine import Rng, gap, unit_vector
 
@@ -16,15 +22,23 @@ ROTATION = {
     "necromancer": ("ab_bell_3", "ab_bell_8", "ab_bell_2", "ab_voie_yin_l", "ab_bell_7", "ab_bell_6", "ab_bell_1"),
     "bow": ("ab_bow_8", "ab_bow_6", "ab_voie_yin_l", "ab_bow_7", "ab_bow_2", "ab_bow_3", "ab_bow_1"),
 }
+ESCAPE = {"staff": ("ab_staff_4",), "necromancer": ("ab_bell_5", "ab_bell_4"), "bow": ("ab_bow_4",)}
+PAUSE_S, PAUSE_UNSKILLED_S = .08, .5            # pause au plus entre deux gestes
+SIGHT_S, SIGHT_UNSKILLED_S = .3, .8             # retard avec lequel une blessure est vue
+CLUTTER, CLUTTER_MAX = .035, .35                # lecture perdue par combattant de plus à l'écran
+TRUST = .8                                      # part des maladroits qui comptent sur un autre pour couper
+EARLY = .5                                      # part des maladroits qui esquivent trop tôt
 VOIE = {"blade": "kwang", "axe": "kwang", "staff": "voyageur", "necromancer": "yin", "bow": "yin"}
 
 
 class Bot:
-    def __init__(self, fight, unit, skill, seed, duel=False):
-        self.f, self.u, self.skill, self.duel = fight, unit, skill, duel
+    def __init__(self, fight, unit, skill, seed, duel=False, human=0.0):
+        self.f, self.u, self.skill, self.duel, self.human = fight, unit, skill, duel, human
         self.cls = unit.stats["class_id"]
         self.rng = Rng(seed * 7919 + unit.uid * 104729 + 1)
         self.seen, self.next_think = {}, 0.0
+        self.done = 0
+        self.plans, self.sight, self.looked = {}, {}, -99.0
 
     def can(self, ability_id):
         return self.f.ready(self.u, ability_id) is None
@@ -36,7 +50,8 @@ class Bot:
         """Décide une fois par geste adverse si ce joueur l'a lu."""
         key = (foe.uid, foe.action["id"], foe.action["start"])
         if key not in self.seen:
-            self.seen[key] = self.rng.next() < self.skill
+            crowd = sum(x.alive and x.kind != "summon" for x in self.f.units.values()) - 2 if self.human else 0
+            self.seen[key] = self.rng.next() < self.skill * (1 - self.human * min(CLUTTER_MAX, CLUTTER * max(0, crowd)))
         return self.seen[key]
 
     def defend(self, foes):
@@ -46,11 +61,14 @@ class Bot:
             if not act or not self.reads(foe):
                 continue
             left = act["end"] - f.now
-            if act["ability"].get("interruptible") and f.now - act["start"] >= .35:
+            if act["ability"].get("interruptible") and f.now - act["start"] >= (.35 if not self.human else .2):
                 stop = INTERRUPT[self.cls]
-                if stop in u.stats["abilities"] and self.use(stop, foe):
-                    return True
-            if act["ability"]["shape"]["type"] in ("everyone", "ally") or left > .3:
+                if stop in u.stats["abilities"]:
+                    if self.human:
+                        self.plan(foe, act, stop)
+                    elif self.use(stop, foe):
+                        return True
+            if act["ability"]["shape"]["type"] in ("everyone", "ally") or left > (self.early(foe, act) if self.human else .3):
                 continue
             if u not in f._reach(foe, act):
                 continue
@@ -62,9 +80,56 @@ class Bot:
                 return True
         return False
 
+    def plan(self, foe, act, stop):
+        """Décide une fois quand couper, sans savoir ce que feront les autres : deux coupures peuvent tomber ensemble, ou aucune."""
+        key = (foe.uid, act["id"], act["start"])
+        if key in self.plans:
+            return
+        others = sum(x.alive and x.kind == "player" and x.team == self.u.team for x in self.f.units.values()) - 1
+        clumsy = self.human * (1 - self.skill)
+        skip = others > 0 and self.rng.next() < clumsy * TRUST
+        self.plans[key] = None if skip else (self.f.now + .15 + self.rng.next() * (.25 + 1.2 * clumsy), stop, foe.uid)
+
+    def act_on_plans(self):
+        for key, row in self.plans.items():
+            if row and self.f.now >= row[0]:
+                self.plans[key] = None
+                foe = self.f.units.get(row[2])
+                # Le geste part même si quelqu'un vient de couper : c'est la coupure gâchée.
+                if foe and foe.alive and self.f.now - row[0] < .5 and self.use(row[1], foe):
+                    return True
+        return False
+
+    def early(self, foe, act):
+        key = ("early", foe.uid, act["id"], act["start"])
+        if key not in self.seen:
+            self.seen[key] = .75 if self.rng.next() < self.human * (1 - self.skill) * EARLY else .3
+        return self.seen[key]
+
+    def ratio(self, x):
+        """Part de vie de `x`, telle que ce joueur l'a vue la dernière fois."""
+        return self.sight.get(x.uid, 1.0) if self.human and x is not self.u else x.hp / x.hp_max
+
+    def look(self, friends):
+        if self.human and self.f.now - self.looked >= self.human * (SIGHT_S + SIGHT_UNSKILLED_S * (1 - self.skill)):
+            self.looked = self.f.now
+            self.sight = {x.uid: x.hp / x.hp_max for x in friends}
+
+    def escape(self, foes):
+        """Tireur serré de près : s'échappe, puis reprend ses distances."""
+        chaser = min(foes, key=lambda x: gap(self.u, x))
+        if gap(self.u, chaser) > 4:
+            return False
+        away = unit_vector(self.u.x - chaser.x, self.u.y - chaser.y)
+        for ability_id in ESCAPE.get(self.cls, ()):
+            aimed = ability_id in ("ab_bell_5", "ab_bow_4")
+            if ability_id in self.u.stats["abilities"] and self.use(ability_id, chaser if aimed else None, None if aimed else (self.u.x + away[0] * 6, self.u.y + away[1] * 6)):
+                return True
+        return False
+
     def support(self, friends, fallen, foes):
         u = self.u
-        low = min(friends, key=lambda a: a.hp / a.hp_max)
+        low = min(friends, key=self.ratio)
         if u.hp < .4 * u.hp_max:
             if self.f.potion(u.uid)[0]:
                 return True
@@ -82,8 +147,11 @@ class Bot:
             return False
         if fallen and self.use("ab_staff_8", fallen[0]):
             return True
-        ratio = low.hp / low.hp_max
-        hurt = sum(a.hp < .75 * a.hp_max for a in friends)
+        ratio = self.ratio(low)
+        hurt = sum(self.ratio(a) < .75 for a in friends)
+        if self.human and self.duel:            # seul face à un joueur : attaquer d'abord, se soigner quand ça compte
+            return (ratio < .6 and self.use("ab_staff_7")) or (ratio < .5 and self.use("ab_staff_2", low)) or \
+                   (ratio < .8 and low.shield <= 0 and self.use("ab_staff_3", low))
         return (hurt >= 2 and self.use("ab_staff_7")) or (ratio < .7 and self.use("ab_staff_2", low)) or \
                (ratio < .85 and low.shield <= 0 and self.use("ab_staff_3", low)) or \
                (ratio < .5 and u.gauge >= 5 and self.use("ab_staff_8", low))
@@ -93,18 +161,28 @@ class Bot:
         if not u.alive or f.now < self.next_think:
             return
         self.next_think = f.now + .1 + .15 * (1 - self.skill)
+        if self.human and u.action is None and u.intents != self.done:
+            self.done = u.intents                          # un geste vient de partir : petite pause
+            self.next_think += self.human * self.rng.next() * (PAUSE_S + PAUSE_UNSKILLED_S * (1 - self.skill))
         foes = sorted((x for x in f.foes(u) if self.duel or x.team != u.team), key=lambda x: (x.hp, x.uid))
         if not foes:
             return
+        if self.human and self.act_on_plans():
+            return
         if self.defend(foes):
+            return
+        if self.human and self.duel and self.cls not in MELEE and self.escape(foes):
             return
         everyone = [x for x in f.units.values() if x.kind == "player" and x.team == u.team]
         friends, fallen = [x for x in everyone if x.alive], [x for x in everyone if not x.alive]
+        self.look(friends)
         if self.support(friends, fallen, foes):
             return
         # Les renforts d'abord, sauf hors de portée de mêlée.
         small = [x for x in foes if not x.boss]
         target = min(small, key=lambda x: (x.hp + 25 * gap(u, x), x.uid)) if small else foes[0]
+        if self.human and self.duel:            # en duel, on vise la personne plutôt que ses échos
+            target = min((x for x in foes if x.kind == "player"), key=lambda x: gap(u, x), default=target)
         dist = gap(u, target)
         self.walk(target, dist, foes)
         if (target.stats.get("trait") or {}).get("type") == "door":
@@ -126,6 +204,8 @@ class Bot:
             reach = ab["shape"].get("radius_m", 0) if shape == "around" else ab["range_m"]
             if shape != "self" and dist - target.radius > reach:
                 continue
+            if self.human and self.duel and ability_id in ("ab_sword_4", "ab_axe_4") and dist < 3.5:
+                continue                    # on garde son bond pour rattraper un tireur
             if self.use(ability_id, None if shape == "self" else target):
                 return
 
@@ -136,7 +216,7 @@ class Bot:
             f.move(u.uid, *(to if dist > u.radius + target.radius + .9 else (0, 0)))
             return
         chaser = min(foes, key=lambda x: gap(u, x))
-        if gap(u, chaser) < 4 and not u.action:
+        if gap(u, chaser) < (7 if self.human and self.duel else 4) and not u.action:
             # Recule en longeant le bord, sans rester coincé contre lui.
             away = unit_vector(u.x - chaser.x, u.y - chaser.y)
             edge = f.arena and (u.x ** 2 + u.y ** 2) ** .5 > f.arena - 2

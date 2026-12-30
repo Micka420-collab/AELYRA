@@ -17,7 +17,7 @@ from .game import Game
 from .world import DATA, Refused, Rules
 
 # part de la population, heures par jour, chances quotidiennes : jouer, donjon, vendre, embellir
-PEOPLE = {"flâneuse": (.45, .7, .55, .10), "régulière": (.38, 1.5, .8, .3), "passionnée": (.15, 3.2, .97, .7), "machine": (.02, 20, 1.0, .0)}
+PEOPLE = {"flâneuse": (.45, .7, .55, .10), "régulière": (.37, 1.5, .8, .3), "passionnée": (.15, 3.2, .97, .7), "économe": (.01, 1.5, .8, .3), "machine": (.01, 20, 1.0, .0), "machine rusée": (.01, 20, 1.0, .0), "machine déguisée": (.01, 20, 1.0, .0)}
 CLASSES = ("blade", "axe", "staff", "necromancer", "bow")
 KILLS_H, GATHER_H = 45, 60
 GATHERED = (("ore_fragment", 6), ("living_fiber", 6), ("amber_sap", 5), ("clean_water", 4), ("ash_salt", 2), ("wind_seed", 2))
@@ -32,7 +32,7 @@ def gini(values):
 
 class Person:
     def __init__(self, i, kind, rng):
-        self.id, self.kind = "c:%s%03d" % (kind[0], i), kind
+        self.id, self.kind, self.robot = "c:%s%03d" % (kind[0], i), kind, kind.startswith("machine")
         _, self.hours, self.play, self.delve = PEOPLE[kind]
         self.cls, self.played, self.trade = rng.choice(CLASSES), 0.0, rng.choice(("craft", "gather", "breed", "fight"))
         self.ranks, self.house, self.pen, self.house_day, self.looks = 0, None, None, None, 0
@@ -94,10 +94,12 @@ class Year:
         gold, items = self.loot(p, self.rng.choice(near), kills)
         full = self.rules.economy["wild"]["materials_full_kills"]
         keep = min(1.0, (full + max(0, kills - full) * self.rules.economy["wild"]["after_kills_mult"]) / kills)
+        if not h.fit(p.id):
+            keep *= self.rules.economy["repair"]["worn_out_materials_mult"]
 
         def pay():
             day, earned, seen = h._day(p.id)
-            got = h._pay(p.id, gold, earned)
+            got = h._pay(p.id, gold)
             self.w.assign(h.today, p.id, (day, earned + got, seen + kills))
             for item_id, qty in items.items():
                 if int(qty * keep):
@@ -121,6 +123,7 @@ class Year:
                     for item_id, qty in items.items():
                         self.w.move(None, p.id, item_id, qty, "dungeon")
             self.g.hunt.wear(p.id, .3, 1)
+            self.g.hunt.served(p.id)
         self.w.apply(pay)
 
     def quest(self, p, day):
@@ -143,7 +146,8 @@ class Year:
     def gather(self, p, hours):
         names, weights = zip(*GATHERED)
         found = Counter(self.rng.choices(names, weights, k=int(hours * GATHER_H)))
-        self.w.grant(p.id, 0, sorted(found.items()))
+        for item_id, qty in sorted(found.items()):
+            self.w.apply(self.g.hunt.gather, p.id, item_id, qty)
 
     # -- marché -------------------------------------------------------------------
     def price(self, item_id):
@@ -165,7 +169,7 @@ class Year:
         for item_id, qty in have:
             value = self.rules.items[item_id]["npc_reference_gold"]
             if value and qty > 150:
-                left = self.g.market.daily_purse(p.id) - self.g.market.bought_back.get(p.id, (0, 0))[1] * (self.g.market.bought_back.get(p.id, (0, 0))[0] == int(self.w.now // 24))
+                left = self.g.market.purse_left(p.id)
                 n = min(qty - 100, int(left / (value * .25)))
                 if n > 0:
                     self.do(p, "market.buyback", item_id, n)
@@ -198,7 +202,7 @@ class Year:
     def spend(self, p, day):
         gold, me = self.w.gold, p.id
         self.do(p, "gear.repair")
-        if p.kind == "machine":
+        if p.robot or p.kind == "économe":         # l'économe répare et garde tout
             return
         for item_id in ("heal_draught", "field_ration"):
             lack = ceil(p.hours) - self.w.count(me, item_id)
@@ -231,6 +235,14 @@ class Year:
                 self.do(p, "market.shop", item_id, 2)
                 if self.w.count(me, item_id) >= 2:
                     self.w.apply(self.w.move, me, None, item_id, 2, "feed")
+        feast = self.g.feast                       # la barque, puis les lanternes, pour qui a de quoi
+        part = feast.next_part(me) if day >= feast.r["opens_day"] else None
+        if part and gold[me] > part["price_gold"] * 1.3 + 100 and self.rng.random() < .3:
+            self.do(p, "feast.fit", part["id"])
+        elif feast.boats.get(me) and gold[me] > 400 and self.rng.random() < .3:
+            n = min(feast.left(me), int((gold[me] - 300) * .1 / feast.r["lantern_gold"]))
+            if n > 0:
+                self.do(p, "feast.light", n)
         # Envies : équipement, apparences, nacre.
         if gold[me] > 250 and self.rng.random() < .25:
             wish = [r for r in self.g.market.open.values() if "item" in r and self.rules.items[r["item"]]["category"] in ("weapon", "armor", "mount_skin", "mount_evolution", "housing", "resource") and self.rules.items[r["item"]]["rarity"] in ("rare", "epic", "legendary") and r["owner"] != me and self.rules.items[r["item"]]["min_level"] <= lv]
@@ -242,9 +254,9 @@ class Year:
         """Une fois par semaine : la guilde met de côté, puis bâtit ; chacun peut donner à la ville."""
         works = self.g.works
         if works.current() and works.current()["id"] not in works.goal:
-            self.w.apply(works.open, sum(p.kind != "machine" for p in self.people))
+            self.w.apply(works.open, sum(not p.robot for p in self.people))
         for crew in self.crews:
-            crew = [p for p in crew if p.kind != "machine"]
+            crew = [p for p in crew if not p.robot and p.kind != "économe"]
             if not crew:
                 continue
             boss = crew[0]
@@ -267,7 +279,7 @@ class Year:
                     if r["price_gold"]:
                         self.do(boss, "estate.room", self.guild[boss.id], r["id"])
         for p in self.people:
-            if p.kind != "machine" and self.w.gold[p.id] > 300 and works.current():
+            if not p.robot and p.kind != "économe" and self.w.gold[p.id] > 300 and works.current():
                 self.do(p, "works.give", works.current()["id"], int((self.w.gold[p.id] - 250) * self.rng.uniform(.02, .15)) or 1)
 
     def craft(self, p):
@@ -322,13 +334,19 @@ class Year:
             for p in self.rng.sample(self.people, len(self.people)):
                 if self.rng.random() >= p.play:
                     continue
-                hours = p.hours * self.rng.uniform(.6, 1.4) if p.kind != "machine" else p.hours
+                hours = p.hours * self.rng.uniform(.6, 1.4) if not p.robot else p.hours
                 p.played += min(hours, 5)
                 self.w.levels[p.id] = self.level(p)
-                share = {"craft": .3, "gather": .6, "breed": .3, "fight": .1}[p.trade] if p.kind != "machine" else 0
-                self.gather(p, hours * share)
-                self.hunt(p, hours * (1 - share) * .7)
-                if p.kind != "machine":
+                if p.kind == "machine déguisée" and day % 14 == 0:   # imite une personne : une petite mission par quinzaine
+                    self.w.apply(self.g.hunt.served, p.id)
+                if p.kind in ("machine rusée", "machine déguisée"):       # une heure de chasse pour la bourse, puis la cueillette
+                    self.gather(p, hours - 1.5)
+                    self.hunt(p, 1.5)
+                share = {"craft": .3, "gather": .6, "breed": .3, "fight": .1}[p.trade] if not p.robot else 0
+                if p.kind not in ("machine rusée", "machine déguisée"):
+                    self.gather(p, hours * share)
+                    self.hunt(p, hours * (1 - share) * .7)
+                if not p.robot:
                     self.quest(p, day)
                 if self.rng.random() < p.delve:
                     self.delve(p)
@@ -354,7 +372,7 @@ class Year:
         return made, gone
 
     def photo(self, day):
-        wealth = [self.w.gold[p.id] for p in self.people if p.kind != "machine"]
+        wealth = [self.w.gold[p.id] for p in self.people if not p.robot]
         basket = 0
         for item_id, qty in BASKET.items():
             rows = self.sold[item_id][-60:]
@@ -364,7 +382,7 @@ class Year:
 
     def report(self, days):
         made, gone = self.flows()
-        humans = [p for p in self.people if p.kind != "machine"]
+        humans = [p for p in self.people if not p.robot]
         rows = sorted((self.w.gold[p.id] for p in humans), reverse=True)
         by_kind = {k: round(median([self.w.gold[p.id] for p in self.people if p.kind == k] or [0])) for k in PEOPLE}
         wild = Counter()
@@ -377,7 +395,8 @@ class Year:
         return {"people": len(self.people), "days": days, "gold_created": dict(made.most_common()), "gold_removed": dict(gone.most_common()), "minted": self.w.minted, "burned": self.w.burned,
                 "sink_ratio": round(self.w.burned / max(1, self.w.minted), 3), "median_basket_price": [m["basket"] for m in self.months], "trade_volume": dict(self.volume),
                 "wealth_concentration": {"gini": round(gini(rows), 3), "top_10_percent": round(sum(rows[:max(1, len(rows) // 10)]) / max(1, sum(rows)), 3)},
-                "median_gold_by_kind": by_kind, "wild_and_merchant_gold_per_day": per_day, "time_to_first_house": median(first) if first else None, "houses": len(first),
+                "median_gold_by_kind": by_kind, "wild_and_merchant_gold_per_day": per_day, "robot_against_richest": round(max([self.w.gold[p.id] for p in self.people if p.robot] or [0]) / max(1, rows[0] if rows else 1), 2),
+                "boats": sum(n == len(self.g.feast.steps) for n in self.g.feast.boats.values()), "lanterns": self.g.feast.harbour()["lanterns"], "time_to_first_house": median(first) if first else None, "houses": len(first),
                 "rare_item_ownership": dict(rare.most_common()), "pearls_found": self.g.tides.found, "pearls_planned": sum(self.g.tides.opened.values()), "works_finished": sum(map(self.g.works.finished, self.g.works.goal)), "guild_halls": sum(e is not None for e in self.guild.values()), "months": self.months,
                 "audit": self.w.audit() + self.g.tides.audit()}
 
@@ -393,7 +412,7 @@ def main():
         with open(args.json, "w", encoding="utf-8") as h:
             json.dump(out, h, ensure_ascii=False, indent=2)
     for key in ("gold_created", "gold_removed", "minted", "burned", "sink_ratio", "median_basket_price", "trade_volume", "wealth_concentration", "median_gold_by_kind",
-                "wild_and_merchant_gold_per_day", "time_to_first_house", "houses", "rare_item_ownership", "pearls_found", "pearls_planned", "works_finished", "guild_halls", "audit"):
+                "wild_and_merchant_gold_per_day", "robot_against_richest", "boats", "lanterns", "time_to_first_house", "houses", "rare_item_ownership", "pearls_found", "pearls_planned", "works_finished", "guild_halls", "audit"):
         print("%-32s %s" % (key, out[key]))
     for m in out["months"]:
         print(m)

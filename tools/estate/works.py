@@ -17,7 +17,7 @@ class Works:
         """Le serveur fixe l'objectif une fois, d'après les personnes actives."""
         p = self.current()
         need(p is not None and p["id"] not in self.goal and type(active) is int and active >= 0, "Chantier déjà ouvert")
-        self.w.assign(self.goal, p["id"], self.r["goal_per_active_gold"] * max(self.r["active_min"], active))
+        self.w.assign(self.goal, p["id"], int(self.r["goal_per_active_gold"] * p.get("goal_mult", 1) * max(self.r["active_min"], active)))
         return p["id"]
 
     def give(self, actor, work_id, gold):
