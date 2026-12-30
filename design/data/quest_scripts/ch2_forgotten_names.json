@@ -1381,6 +1381,262 @@
           ]
         }
       ]
+    },
+    {
+      "id": "q_visitor_street",
+      "journal": "exploration",
+      "chapter": "ch2_forgotten_names",
+      "opens_week": 5,
+      "summary": "À Vesperine, les visiteurs ont une rue rien que pour eux. Elle est repeinte chaque semaine, elle sent la brioche, et personne ne s’y plaint de rien. C’est cela qui te gêne.",
+      "fallback": "La visite recommence toutes les heures, avec le même sourire.",
+      "failure": "Aucun échec possible. Il est seulement interdit de toucher aux murs.",
+      "steps": [
+        {
+          "id": "rosalie",
+          "kind": "talk",
+          "zone_id": "vesperine",
+          "npc_id": "rosalie",
+          "objective": "Suivre la guide",
+          "dialogue": [
+            {"id": "l01", "speaker": "rosalie", "text": "Bienvenue à Vesperine. Tout va bien. À gauche, une fontaine. À droite, un mur. Le mur n’est pas au programme."},
+            {"id": "l02", "speaker": "rosalie", "text": "Nous marchons les derniers. C’est un honneur. Il faut bien que quelqu’un ferme la porte derrière les autres."}
+          ]
+        },
+        {
+          "id": "street",
+          "kind": "observe",
+          "zone_id": "vesperine",
+          "objective": "Regarder de plus près une rue parfaite",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Une fenêtre, un rideau, un chat qui dort. Tout est peint. Le chat est très réussi. Quelqu’un lui a quand même mis une soucoupe de lait."},
+            {"id": "l02", "speaker": "narrator", "text": "La boulangère s’appuie des deux bras sur son comptoir. Elle te rend la monnaie d’une main. Le plafond descend d’un doigt. Elle remet la main."},
+            {"id": "l03", "speaker": "narrator", "text": "Le {titan} fait un pas léger, puis un pas lourd. Au pas lourd, toute la rue serre les dents, sans perdre le sourire."}
+          ]
+        },
+        {
+          "id": "lean",
+          "kind": "choice",
+          "zone_id": "vesperine",
+          "npc_id": "rosalie",
+          "objective": "Décider quoi faire de ce que tu as vu",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Rosalie sourit. Sa main gauche est à plat contre le mur. Elle y est depuis le début de la visite."},
+            {"id": "l02", "speaker": "rosalie", "text": "La visite est finie. Vous avez des questions ? … Dites non, s’il vous plaît."}
+          ],
+          "options": [
+            {
+              "id": "lean_wall",
+              "label": "T’appuyer contre le mur, comme par hasard",
+              "sets": ["wall_leaned"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "C’est lourd. À côté de toi, la main de Rosalie se décolle. Elle la regarde comme si on venait de la lui rendre."},
+                {"id": "r02", "speaker": "rosalie", "text": "La visite dure cinq minutes de plus. C’est exceptionnel."}
+              ]
+            },
+            {
+              "id": "praise_cat",
+              "label": "La féliciter pour le chat",
+              "sets": ["wall_polite"],
+              "reply": [
+                {"id": "r01", "speaker": "rosalie", "text": "C’est moi qui l’ai peint. D’une main. … Merci. D’habitude, on me demande pourquoi."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_walking_address",
+      "journal": "exploration",
+      "chapter": "ch2_forgotten_names",
+      "opens_week": 6,
+      "summary": "Barnabé a du courrier pour toi, et nulle part où le porter. Quatre villes te prêtent une chambre pour une nuit. C’est comme cela qu’on choisit une maison : en y dormant mal.",
+      "fallback": "Les quatre chambres restent prêtes, et la clé reste sur la porte.",
+      "failure": "Aucun échec possible. Une adresse se change. Barnabé soupire, mais il la change.",
+      "steps": [
+        {
+          "id": "barnabe",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "barnabe",
+          "objective": "Écouter la demande du facteur",
+          "dialogue": [
+            {"id": "l01", "speaker": "barnabe", "text": "J’ai une lettre pour toi, et pas d’adresse. C’est une facture, je crois. Ça ne fait rien. Tout le monde a le droit de recevoir une facture."},
+            {"id": "l02", "speaker": "barnabe", "text": "Va dormir chez les quatre. Une nuit chacune. On ne connaît pas une ville tant qu’on n’y a pas mal dormi."}
+          ]
+        },
+        {
+          "id": "night_ostrelle",
+          "kind": "interact",
+          "zone_id": "ostrelle",
+          "objective": "Dormir à Ostrelle",
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "À Ostrelle, un seul réveil sonne pour toute la rue. Par la fenêtre, une vallée qui n’était pas là hier. « Elle est en retard », dit le voisin."}
+          ]
+        },
+        {
+          "id": "night_cindre",
+          "kind": "interact",
+          "zone_id": "cindre",
+          "objective": "Dormir à Cindre",
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "À Cindre, les murs sont tièdes, et l’on dort sans couverture. Au matin, quelqu’un a balayé la cendre devant ta porte. Personne n’avouera."}
+          ]
+        },
+        {
+          "id": "night_vesperine",
+          "kind": "interact",
+          "zone_id": "vesperine",
+          "objective": "Dormir à Vesperine",
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "À Vesperine, le lit est vissé au sol, et il y a une poignée au mur, à hauteur de main endormie. Tu te réveilles en la tenant."}
+          ]
+        },
+        {
+          "id": "night_aumelin",
+          "kind": "interact",
+          "zone_id": "aumelin",
+          "objective": "Dormir à Aumelin",
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "À Aumelin, ta chambre partage un mur avec une autre. Tu éternues, en pleine nuit. De l’autre côté, une voix endormie répond : « À tes souhaits. »"}
+          ]
+        },
+        {
+          "id": "choose",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "barnabe",
+          "objective": "Dire à Barnabé où tu poserais ta lampe",
+          "dialogue": [
+            {"id": "l01", "speaker": "barnabe", "text": "Alors ? La première adresse, on s’en souvient toute sa vie. J’ai le crayon. J’ai aussi la gomme, ne t’inquiète pas."}
+          ],
+          "options": [
+            {
+              "id": "lamp_ostrelle",
+              "label": "À Ostrelle, où tout arrive à l’heure",
+              "sets": ["home_ostrelle"],
+              "reply": [
+                {"id": "r01", "speaker": "barnabe", "text": "Ostrelle. Tu auras ton courrier à huit heures deux. Pas à huit heures. Huit heures deux."}
+              ]
+            },
+            {
+              "id": "lamp_cindre",
+              "label": "À Cindre, où l’on n’a jamais froid",
+              "sets": ["home_cindre"],
+              "reply": [
+                {"id": "r01", "speaker": "barnabe", "text": "Cindre. Je te mettrai une boîte en fer. J’ai appris. À mes dépens, et à ceux d’une demande en mariage."}
+              ]
+            },
+            {
+              "id": "lamp_vesperine",
+              "label": "À Vesperine, où quelqu’un tient les murs",
+              "sets": ["home_vesperine"],
+              "reply": [
+                {"id": "r01", "speaker": "barnabe", "text": "Vesperine. Là-bas, les boîtes aux lettres sont vissées. Les facteurs, ça dépend du vent."}
+              ]
+            },
+            {
+              "id": "lamp_aumelin",
+              "label": "À Aumelin, où l’on répond à travers les murs",
+              "sets": ["home_aumelin"],
+              "reply": [
+                {"id": "r01", "speaker": "barnabe", "text": "Aumelin. Alors ce sera deux boîtes. Ne discute pas. Là-bas, c’est toujours deux boîtes."}
+              ]
+            },
+            {
+              "id": "lamp_orea",
+              "label": "Sur Oréa, qui ne marche plus",
+              "sets": ["home_orea"],
+              "reply": [
+                {"id": "r01", "speaker": "barnabe", "text": "Oréa. Une adresse qui ne bouge pas. … Tu ne peux pas savoir. Je vais pouvoir marcher."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_same_step",
+      "journal": "exploration",
+      "chapter": "ch2_forgotten_names",
+      "opens_week": 7,
+      "summary": "Un départ sans destination, une file sans guichet, un mur que tout le monde tient, une tasse de trop. Nyra n’aime pas les coïncidences. Elle les mesure.",
+      "summary_after": [
+        {
+          "text": "Devant le quai, les quatre {titans} marchaient sur la pointe des pieds. Ils passaient au-dessus de la huitième. Depuis huit cents ans, ils faisaient attention.",
+          "when": {"outcome": ["district_saved", "district_moved", "district_deep_port", "district_flooded"]}
+        },
+        {
+          "text": "Devant le quai, les quatre {titans} marchent sur la pointe des pieds. Comme quand on a peur de réveiller quelqu’un.",
+          "when": {"flag": ["tiptoe_wake"]}
+        },
+        {
+          "text": "Devant le quai, les quatre {titans} marchent sur la pointe des pieds. Comme quand on a peur de marcher sur quelqu’un.",
+          "when": {"flag": ["tiptoe_tread"]}
+        }
+      ],
+      "fallback": "Les quatre villes repassent chaque nuit. Nyra ne s’en lasse pas.",
+      "failure": "Aucun échec possible. Une nuit de brume se rejoue le lendemain.",
+      "steps": [
+        {
+          "id": "nyra",
+          "kind": "talk",
+          "zone_id": "orea_heights",
+          "npc_id": "nyra",
+          "objective": "Raconter ton tour à Nyra",
+          "dialogue": [
+            {"id": "l01", "speaker": "nyra", "text": "Attends, j’écris. Un départ vide. Une file qui regarde la mer. Un mur que tout le monde tient. Une tasse pour personne. … Et personne ne demande pourquoi ?"},
+            {"id": "l02", "speaker": "nyra", "text": "J’ai leurs horaires. Toutes les quatre ralentissent au même endroit. Là, juste devant nous. Je croyais que c’était de la politesse."}
+          ]
+        },
+        {
+          "id": "watch",
+          "kind": "observe",
+          "zone_id": "orea_heights",
+          "objective": "Regarder passer les quatre villes",
+          "count": 4,
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Ostrelle passe, réglée comme une horloge. Devant le quai, il manque un bruit de pas. Un seul."},
+            {"id": "l02", "speaker": "narrator", "text": "Cindre passe en toussant. Devant le quai, elle retient sa toux."},
+            {"id": "l03", "speaker": "narrator", "text": "Vesperine boite depuis huit cents ans. Devant le quai, pendant trois pas, elle ne boite plus."},
+            {"id": "l04", "speaker": "narrator", "text": "Aumelin s’arrête tout à fait, les pieds joints. Un long moment. Puis elle repart, et ne se retourne pas."}
+          ]
+        },
+        {
+          "id": "guess",
+          "kind": "choice",
+          "zone_id": "orea_heights",
+          "npc_id": "nyra",
+          "objective": "Dire à Nyra ce que tu en penses",
+          "dialogue": [
+            {"id": "l01", "speaker": "nyra", "text": "Huit cents ans qu’ils font ça, et ce n’est écrit nulle part. On marche comme ça quand… Quand quoi, à ton avis ?"}
+          ],
+          "options": [
+            {
+              "id": "wake",
+              "label": "« Quand on a peur de réveiller quelqu’un. »",
+              "sets": ["tiptoe_wake"],
+              "reply": [
+                {"id": "r01", "speaker": "nyra", "text": "Il n’y a que de l’eau. On ne réveille pas de l’eau. … Je mets un point d’interrogation. Un grand."}
+              ]
+            },
+            {
+              "id": "tread",
+              "label": "« Quand on a peur de marcher sur quelqu’un. »",
+              "sets": ["tiptoe_tread"],
+              "reply": [
+                {"id": "r01", "speaker": "nyra", "text": "… Je préférais quand c’était de la politesse."}
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

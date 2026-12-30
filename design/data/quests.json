@@ -944,6 +944,90 @@
       "status": "written_not_implemented"
     },
     {
+      "id": "q_first_ride",
+      "title": "La main tendue",
+      "zone_id": "orea_quay",
+      "npc_id": "barnabe",
+      "requires": [
+        "q_veil_orea"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Monter sur un Titan qui passe, et livrer une lettre à Aumelin.",
+      "reward_items": [
+        "spare_cup"
+      ],
+      "reward_gold": 15,
+      "choices": [
+        "drink",
+        "leave"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_first_ride:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_six_twelve",
+      "title": "Le six heures douze",
+      "zone_id": "ostrelle",
+      "npc_id": "anatole",
+      "requires": [
+        "q_first_ride"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Prendre, à Ostrelle, un départ dont on a effacé la destination.",
+      "reward_items": [
+        "blank_timetable"
+      ],
+      "reward_gold": 18,
+      "choices": [
+        "look_down",
+        "light_lamp"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_six_twelve:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_the_line",
+      "title": "La file",
+      "zone_id": "cindre",
+      "npc_id": "olympe",
+      "requires": [
+        "q_first_ride"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Remonter la file de Cindre jusqu’à la première personne.",
+      "reward_items": [
+        "queue_ticket"
+      ],
+      "reward_gold": 18,
+      "choices": [
+        "keep_place",
+        "ask_why"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_the_line:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
       "id": "q_kael_partner",
       "title": "Garder la place de droite",
       "zone_id": "orea_quay",
@@ -1285,6 +1369,95 @@
       "mandatory": false,
       "repeatable": false,
       "reward_key": "q_first_pen:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_visitor_street",
+      "title": "La rue des visiteurs",
+      "zone_id": "vesperine",
+      "npc_id": "rosalie",
+      "requires": [
+        "q_first_ride"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Visiter Vesperine avec sa guide, et regarder derrière la peinture.",
+      "reward_items": [
+        "painted_cat"
+      ],
+      "reward_gold": 20,
+      "choices": [
+        "lean_wall",
+        "praise_cat"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_visitor_street:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_walking_address",
+      "title": "Une adresse qui marche",
+      "zone_id": "orea_quay",
+      "npc_id": "barnabe",
+      "requires": [
+        "q_first_ride"
+      ],
+      "min_level": 2,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Dormir une nuit dans chacune des quatre villes, puis donner ton adresse à Barnabé.",
+      "reward_items": [
+        "door_plate"
+      ],
+      "reward_gold": 20,
+      "choices": [
+        "lamp_ostrelle",
+        "lamp_cindre",
+        "lamp_vesperine",
+        "lamp_aumelin",
+        "lamp_orea"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_walking_address:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_same_step",
+      "title": "Sur la pointe des pieds",
+      "zone_id": "orea_heights",
+      "npc_id": "nyra",
+      "requires": [
+        "q_six_twelve",
+        "q_the_line",
+        "q_visitor_street"
+      ],
+      "min_level": 3,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Trouver ce que les quatre villes font toutes, sans se l’être dit.",
+      "reward_items": [
+        "wind_seed"
+      ],
+      "reward_gold": 22,
+      "choices": [
+        "wake",
+        "tread"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_same_step:character:v1",
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
@@ -3163,7 +3336,7 @@
       "min_level": 17,
       "group_min": 1,
       "kind": "side",
-      "objective": "Remplacer, à pied, le pas d’un Titan qui a choisi de partir.",
+      "objective": "Frapper du pied à trois cents, à la place d’un Titan qui marche enfin léger.",
       "reward_items": [
         "ore_fragment",
         "ash_salt"

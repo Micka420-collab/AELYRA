@@ -909,3 +909,132 @@ Derrière le refuge se dresse la moitié d’une plaque de mue, haute comme une 
   - **Nyra** : Je note : « tenir la main ». Ce n’est pas une unité de mesure. Tant pis, j’invente la colonne.
 - ➤ **« Comme si quelqu’un manquait. »**
   - **Nyra** : C’est drôle. Tous ceux qui sont passés me disent une chose ou l’autre. Jamais les deux.
+
+### La main tendue
+
+Quatre villes marchent autour d’Oréa. Deux par deux, à heure fixe, elles s’arrêtent au bout de la Longue Jetée. Barnabé, le facteur, a une lettre pour là-haut, et un point de côté.
+
+- **Donnée par** : Barnabé, Quai des Marées, dès la semaine 2
+- **Conditions** : niveau 1, quête précédente : La voile d’Oréa
+- **Récompenses** : 15 or, Tasse de trop d’Aumelin
+- **Secours** : Une ville manquée repasse. Barnabé aussi.
+- **En cas d’échec** : Aucun échec possible. Une nacelle remontée redescend au tour suivant.
+- **Le journal se réécrit ensuite** (« La deuxième clé » terminée) : À la porte d’Aumelin, Suzon avait demandé : « Vous êtes deux ? » Tu sais quoi répondre, maintenant.
+- **Le journal se réécrit ensuite** (après « La laisser pleine, pour quelqu’un ») : À Aumelin, on pose toujours une tasse de trop. Tu as laissé la tienne pleine, pour quelqu’un. Il paraît qu’on la refait tous les matins.
+- **Le journal se réécrit ensuite** (après « La boire, avant qu’elle ne refroidisse ») : À Aumelin, on pose toujours une tasse de trop, pour qui arrive. Tu l’as bue. Depuis, il paraît qu’on en pose deux.
+
+**1. Rejoindre le facteur au bout de la Longue Jetée**
+
+- **Barnabé** : Une lettre pour Aumelin, troisième maison. L’adresse était là ce matin. Elle a continué sans moi. C’est ça, le métier : l’adresse marche, et moi, je cours.
+- **Barnabé** : Oréa s’est arrêtée. Les autres, non. Il y a bien les barques à lanternes, les reviens-vite. J’ai le vertige. Alors j’attends ici, avec tout le monde.
+
+**2. Attendre qu’une ville passe**
+
+- *Récit* : Une montagne arrive, avec des balcons. Elle ne fait pas plus de bruit qu’une charrette. Les mouettes s’écartent, et se plaignent.
+- *Récit* : En face, une seconde montagne s’arrête, plus basse, plus lourde. Un pont se pose entre les deux. Toute la jetée crie, sans y penser : « La main est tendue ! »
+- **Barnabé** : Vesperine, et Aumelin. La nôtre, c’est celle qui a ralenti la première. Elle n’aime pas faire attendre. Elle préfère attendre.
+
+**3. Monter pendant que le Titan reprend son souffle**
+
+- *Récit* : Le Titan expire, la nacelle descend. Il inspire, elle remonte. On monte sur le souffle. Barnabé hésite, et fait les deux.
+- *Récit* : À bord, rien ne bouge. C’est le reste du monde qui s’en va. Oréa recule, toute petite, avec son phare et ses lessives.
+- *Récit* *(Kwang)* : On t’a appris à marcher devant un Titan, derrière, et à côté. Personne ne t’avait dit qu’on voyait si loin, d’en haut.
+- *Récit* *(Yin)* : Ici, le vent fredonne un ton plus bas. C’est la même chanson qu’à Oréa, avec le même trou au milieu.
+- *Récit* *(Voyageur)* : Vue d’ici, la côte a une forme que tu connais. Elle est sur la carte de ta famille, sous un nom rayé.
+
+**4. Ouvrir la porte aux deux poignées**
+
+- *Récit* : La porte de la ville a deux poignées, trop loin l’une de l’autre pour une seule personne. Elles tournent ensemble, ou pas du tout.
+- **Suzon** : Vous êtes deux ?
+- **Basile** : Non, Suzon. Compte mieux.
+- **Suzon** : Pourtant, regarde. Ça marche en laissant de la place à côté. On ne marche pas comme ça quand il n’y a jamais eu personne.
+- **Basile** : Je prends l’autre poignée, c’est mon métier. À Aumelin, on n’entre jamais sans quelqu’un. Alors il y a toujours quelqu’un.
+
+**5. T’asseoir à la table de Suzon et Basile**
+
+- *Récit* : Un banc à deux places, une table, une tasse chacun. Et une tasse de plus, pleine, devant personne.
+- **Suzon** : On en pose toujours une de trop. Pour qui arrive. Ma mère le faisait. La sienne aussi. Elle refroidit, on la vide, on recommence.
+- **Basile** : On ne sait pas qui on attend. Et personne n’a jamais osé dire qu’on pouvait arrêter. Qu’est-ce que tu en fais, toi ?
+- ➤ **La boire, avant qu’elle ne refroidisse**
+  - **Suzon** : Voilà. Trente ans que je la pose. C’est la première fois que quelqu’un arrive.
+- ➤ **La laisser pleine, pour quelqu’un**
+  - **Basile** : Personne ne te l’a expliqué, et tu l’as fait quand même. Tu es d’ici, un petit peu.
+
+**6. Redescendre au tour suivant**
+
+- **Barnabé** : Livrée ? Vraiment livrée ? L’adresse n’a pas bougé pendant que tu lisais le numéro ? … Si. Elle a bougé. Elle bouge toujours. C’est beau.
+- *Récit* : Derrière toi, la nacelle remonte. Sur Aumelin, deux mains te saluent. Quelqu’un repose déjà la tasse de trop.
+
+### Le six heures douze
+
+À Ostrelle, tout part à l’heure, même ce qui ne va nulle part. Chaque matin, au quai huit, un attelage s’en va, vide. On a effacé sa destination. Personne n’a osé effacer le départ.
+
+- **Donnée par** : Anatole, Ostrelle, dès la semaine 3
+- **Conditions** : niveau 1, quête précédente : La main tendue
+- **Récompenses** : 18 or, Horaire sans destination
+- **Secours** : Le six heures douze part tous les jours. Anatole aussi.
+- **En cas d’échec** : Aucun échec possible. Il y a un départ demain.
+
+**1. Lire le grand tableau des départs**
+
+- *Récit* : Quatre cents départs, tous à l’heure. On traverse la gare sans lever les yeux. On ne les lève que pour un retard. C’est arrivé deux fois.
+- *Récit* : Tout en bas, une ligne usée : « 6 h 12, quai 8 ». Ensuite, plus rien. Juste la trace d’un grattoir, très ancienne, très appliquée.
+
+**2. Rejoindre le conducteur du quai huit**
+
+- **Anatole** : Vingt-deux ans de service. Aucun retard. Aucun passager. … Vous avez un billet ?
+- **Anatole** : Non, bien sûr. On n’en vend pas. Montez. Et ne faites pas attention à mes yeux, c’est la poussière.
+
+**3. Aller jusqu’au bout de la ligne**
+
+- *Récit* : L’attelage descend. Les rues se vident, puis les escaliers. À Ostrelle, tous les escaliers ont une marche de trop, en bas. Elle est usée, elle aussi.
+- *Récit* : Terminus. Une barrière, une lampe éteinte, et la mer, très près. Les bêtes s’arrêtent toutes seules. Elles regardent l’eau.
+- **Anatole** : On attend quatre minutes. C’est écrit. Je ne sais pas qui on attend, ni si c’est pour monter ou pour descendre.
+
+**4. Choisir quoi faire des quatre minutes**
+
+- **Anatole** : C’est la première fois que je les passe avec quelqu’un. D’habitude, je compte les vagues. À vous l’honneur.
+- ➤ **Te pencher au-dessus de l’eau**
+  - *Récit* : De l’eau noire. Puis, très loin dessous, un point clair. Il s’éteint quand tu le montres du doigt.
+- ➤ **Rallumer la lampe du quai**
+  - *Récit* : La mèche prend au premier essai. Sa lumière descend dans l’eau, beaucoup plus bas qu’une lumière ne devrait.
+
+**5. Rentrer à l’heure**
+
+- **Anatole** : Six heures quarante. Pile. J’écris : une personne à bord. … Excusez-moi. C’est la plume. Elle tremble, des fois.
+
+### La file
+
+À Cindre, une file d’attente traverse toute la ville. Elle passe devant les forges, contourne l’école et descend vers la mer. Chacun y a sa place. Personne ne sait ce qu’on y attend.
+
+- **Donnée par** : Olympe, Cindre, dès la semaine 4
+- **Conditions** : niveau 1, quête précédente : La main tendue
+- **Récompenses** : 18 or, Ticket quatre mille six
+- **Secours** : La file ne bouge pas. C’est même à cela qu’on la reconnaît.
+- **En cas d’échec** : Aucun échec possible. On te garde ta place.
+
+**1. Prendre un ticket, comme tout le monde**
+
+- *Récit* : Un monsieur te tend un ticket : quatre mille six. « Beau numéro, dit-il. Mon grand-père avait le même. »
+- *Récit* : On garde la place des malades, des cuisiniers et des amoureux. À midi, une louche de soupe remonte la file, de main en main.
+- *Récit* : Le sol tousse. Toute la file se tourne vers toi, et quelqu’un te demande, très poliment, de mettre la main devant ta bouche.
+
+**2. Interroger trois personnes en remontant** (× 3)
+
+- *Récit* : Numéro trois mille : « C’est pour le pain, je crois. » Il le dit la bouche pleine de pain.
+- *Récit* : Numéro mille : « Pour une signature. Je ne sais plus si c’est nous qui signons. »
+- *Récit* : Numéro deux : « Moi, je suis avec la dame. »
+
+**3. Rencontrer la première de la file**
+
+- **Olympe** : Bonjour. Ensuite, c’est à moi. À moi de quoi, on ne me l’a pas dit.
+- **Olympe** : Ma mère était première avant moi. Elle m’a laissé sa place et son tabouret. Je ne m’assois pas. Si on m’appelait, ça ferait mauvais effet.
+- *Récit* : Devant elle, il n’y a pas de guichet. Il y a une grille, une échelle, et la mer.
+
+**4. Décider quoi faire de ton numéro**
+
+- **Olympe** : Vous avez un numéro. C’est sérieux, un numéro. Qu’est-ce que vous en faites ?
+- ➤ **Le garder, et reprendre ta place**
+  - **Olympe** : Bien. Le jour où ça avance, je crierai. Ça porte loin, un cri, dans une file.
+- ➤ **Lui demander ce qu’il y a en bas de l’échelle**
+  - **Olympe** : … Trente ans que je suis devant. Et je ne m’étais jamais penchée.
