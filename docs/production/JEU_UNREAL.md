@@ -25,7 +25,7 @@ Le serveur décide de tout. Un joueur n'envoie que des intentions : ses pas, « 
 | Navigation et évitement | Retenus | Les créatures choisissent leur proie dans les règles, Unreal trouve le chemin |
 | StateTree | Plus tard | Utile pour la journée des habitants. La tactique des créatures est déjà dans les règles |
 | Motion Matching | Côté animation | Ne change rien aux règles. `UAelyraAnimInstance` donne les valeurs dont il a besoin |
-| Enhanced Input | Retenu | Touches réglables, sans fichier de contenu à créer |
+| Enhanced Input | Retenu | Les touches se déclarent en C++, sans fichier de contenu à créer, et chaque action garde son nom le jour où un écran permettra de les changer |
 
 ## Déplacement prédit
 
@@ -51,7 +51,7 @@ Le serveur place lui-même la caméra de chaque joueur : un client ne peut pas s
 
 ## Touches
 
-ZQSD pour marcher, Espace pour sauter, Maj pour courir, A pour esquiver, E pour agir, Tab pour changer de cible, clic gauche et 1 à 8 pour les techniques, X et L pour celles de la voie, W pour la potion.
+ZQSD pour marcher, Espace pour sauter, Maj pour courir, A pour esquiver, E pour agir, Tab pour changer de cible, clic gauche et 1 à 8 pour les techniques, X et L pour celles de la voie, W pour la potion. J ouvre le journal et I l'inventaire. La rangée des chiffres répond sur un clavier français comme sur un clavier anglais.
 
 X et L répondent dès le niveau 1. Une technique d'aide ne vise jamais une créature : elle va au joueur choisi ou, à défaut, à celui que l'on regarde ; sans personne, ou si un mur ou un étage les sépare, elle est pour soi. Un joueur à terre ne compte que pour la technique qui relève, et il passe alors avant les autres. À l'inverse, choisir un joueur pour le soigner n'empêche pas de frapper : le coup va à la créature devant soi.
 
@@ -64,17 +64,18 @@ python -m unittest discover -s tests/zone -t .
 python -m unittest discover -s tests/story -t .
 ```
 
-`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées) et la mesure de charge, avec g++, Clang et les détecteurs d'erreurs de mémoire.
+`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai) et la mesure de charge, avec g++, Clang et les détecteurs d'erreurs de mémoire.
 
-Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, une personne, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard et des paquets perdus.
+Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, une personne, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent.
 
-Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` copie le plugin avec ses règles et ses données. L'outil refuse d'écraser une copie modifiée sur place.
+Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` copie le plugin avec ses règles et ses données. L'outil refuse d'écraser une copie modifiée sur place. Si la copie est coupée en route, par un disque plein ou un fichier que tient Unreal, la même commande la reprend.
 
 ## Limites
 
 - **Rien n'est enregistré sur disque.** Arrêter le serveur efface les personnages, comme décidé tant que le jeu n'est pas plus complet.
 - Aucune animation, aucun effet, aucun son : seulement les points où les brancher. Aucun contenu Fab, Paragon ou Epic n'est dans le dépôt.
 - Les données ne disent pas combien d'expérience rapporte un combat ou une quête. Le niveau ne monte donc pas tout seul.
+- Les touches sont écrites dans le code : aucun écran ne permet encore de les changer. La manette ne sert que dans les menus ; on ne peut ni marcher ni se battre avec elle.
 - Pas encore de groupes, de duels, de montures, d'usure ni de ramassage dans la zone. La fatigue de chasse et la bourse y sont.
 - Un joueur qui quitte en plein combat disparaît aussitôt.
 - Une même personne n'a qu'un corps : sa dernière connexion remplace la précédente. Cela suppose un service en ligne qui vérifie les identités ; sans lui, un client modifié peut se faire passer pour un autre. Celui qui tient la partie sur sa propre machine garde son personnage : une seconde connexion avec son identité est refusée.
