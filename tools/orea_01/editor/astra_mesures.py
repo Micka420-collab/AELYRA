@@ -16,6 +16,8 @@ CARTE = '/Game/Orea/Astra/L_Astra_L_Quai'
 LECTEURS = {'avant': 'base', 'apres': 'astra'}
 # Temps laissé au service du quai pour répondre à une technique, en secondes.
 REPONSE = .5
+# La première vue charge encore ses textures et ses ombres : sans attente, elle paraît plus lente qu'elle n'est.
+CHAUFFE = 12.
 
 
 def bilan(intervalles):
@@ -132,7 +134,7 @@ def mesurer(phase):
             s.ciel.front = 0.
             s.zoom = 344.
             tenus = tenir_rivaux(u, s) if nom == 'duel' else 0
-            yield from attendre(4.)
+            yield from attendre(4. if rapport['vues'] else CHAUFFE)
             if s.ciel.wet != float(pluie):
                 raise RuntimeError('État météo incorrect')
             vue = s.pc.get_viewport_size()

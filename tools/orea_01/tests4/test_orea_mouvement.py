@@ -1,9 +1,10 @@
 import importlib.util
 import math
 from pathlib import Path
+import random
 import unittest
 
-from orea_mouvement import (AXES, Pilote, cadence, derive, direction,
+from orea_mouvement import (AXES, Ancre, Pilote, cadence, derive, direction,
                             mesurer_cycle, poids_ik, sequences)
 
 
@@ -13,6 +14,104 @@ def editeur(nom):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def foulee(allure=510., duree=.72, porte=.3, n=432):
+    """Un pied de course : pose freinée, appui irrégulier, talon qui se lève, retour en l'air."""
+    piste, x = [], 0.
+    for i in range(n+1):
+        f = i/n
+        if f <= porte:
+            g = f/porte
+            piste.append((x, 12.9+(0. if g < .75 else 3.*((g-.75)/.25)**2)))
+            x -= allure*(1.+.1*math.sin(2*math.pi*g))*duree/n
+            fin = x
+        else:
+            g = (f-porte)/(1.-porte)
+            piste.append((fin*(.5+.5*math.cos(math.pi*g)), 12.9+3.*(1.-g)**2+34.*math.sin(math.pi*g)))
+    return piste
+
+
+class TestsAncre(unittest.TestCase):
+    """La boucle du jeu rejouée : images irrégulières, cible posée après l'évaluation de la pose."""
+    def courir(self, piste, duree, vitesse, distance, tenir, attache, graine=1):
+        def lire(phase):
+            f = phase % 1*(len(piste)-1)
+            i = min(int(f), len(piste)-2)
+            return [piste[i][k]*(1-f+i)+piste[i+1][k]*(f-i) for k in (0, 1)]
+        hasard, base, temps = random.Random(graine), 0., 0.
+        phases, poids, cibles = [0., .5], [0., 0.], [None, None]
+        ancres = [Ancre(attache), Ancre(attache)]
+        vus = [[], []]
+        while temps < 6.:
+            dt = .0195*hasard.uniform(.75, 1.25)
+            temps += dt
+            arrivee = base+vitesse*dt
+            for i in (0, 1):
+                phases[i] += cadence(distance, duree, vitesse)*dt/duree
+                x, z = lire(phases[i])
+                pose = x
+                if cibles[i] is not None:
+                    pose += poids[i]*(cibles[i]-(arrivee if attache else base)-x)
+                hauteur = z-12.9
+                vus[i].append((temps, arrivee+pose, hauteur))
+                cible = ancres[i].avancer(dt, (arrivee+x, 0.), hauteur, (arrivee, 0.), tenir)[0]
+                facteur = max(0., min(1., (13.-hauteur)/8.))
+                cibles[i] = cible if facteur else cibles[i]
+                poids[i] = 0. if not facteur else poids[i]+(facteur-poids[i])*(1.-math.exp(-32.*dt))
+            base = arrivee
+        glisses, suite = [], []
+        for vu in vus:
+            for (t, x, _), (s, y, h) in zip(vu, vu[1:]):
+                if h < 2.5 and abs(y-x)/(s-t) < vitesse/3:
+                    suite.append(y)
+                    continue
+                if len(suite) >= 3:
+                    glisses.append(max(suite)-min(suite))
+                suite = []
+        return glisses
+
+    def test_allure_retrouvee(self):
+        p = foulee()
+        q = p[len(p)//2:]+p[1:len(p)//2+1]
+        self.assertAlmostEqual(mesurer_cycle(.72, [p, q])/.72, 510., delta=8.)
+
+    def test_pied_pose_immobile(self):
+        """Même avec une cadence fausse de 8 % et des images irrégulières, l'appui bouge de moins de 3 cm."""
+        p = foulee()
+        for graine, vitesse in enumerate((400., 460., 620.)):
+            for erreur in (.92, 1., 1.08):
+                with self.subTest(vitesse=vitesse, erreur=erreur):
+                    tenus = self.courir(p, .72, vitesse, 510*.72*erreur, True, True, graine)
+                    self.assertGreater(len(tenus), 8)
+                    self.assertLess(max(tenus), 3.)
+                    self.assertLess(sum(tenus)/len(tenus), .6)
+
+    def test_sans_ancrage_le_pied_glisse(self):
+        """Le contrôle voit bien le défaut quand rien ne tient le pied."""
+        libres = self.courir(foulee(), .72, 400., 510*.72*.92, False, True)
+        self.assertGreater(sum(libres)/len(libres), 4.)
+
+    def test_teleportation(self):
+        a = Ancre(True)
+        for n in range(5):
+            a.avancer(.02, (n*.1, 0.), 0., (n*8., 0.), True)
+        self.assertIsNotNone(a.point)
+        self.assertEqual(a.avancer(.02, (5000., 9.), 0., (5000., 0.), True), (5000., 9.))
+        self.assertIsNone(a.point)
+
+    def test_demi_tour_libere(self):
+        """Un pied trop loin de l'animation est rendu avant que la jambe ne s'étire."""
+        a, sorties = Ancre(True), []
+        for n in range(30):
+            pied = (.6*n, 0.)
+            sorties.append(a.avancer(.02, pied, 0., (4.*n, 0.), True)[0]-pied[0])
+        self.assertLess(max(map(abs, sorties)), Ancre.ECART+1.)
+
+    def test_longue_pause(self):
+        a = Ancre(True)
+        a.avancer(.02, (0., 0.), 0., (0., 0.), True)
+        self.assertEqual(a.avancer(.5, (3., 0.), 0., (2., 0.), True), (3., 0.))
 
 
 class TestsPas(unittest.TestCase):

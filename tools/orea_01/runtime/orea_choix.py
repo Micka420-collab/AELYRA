@@ -198,6 +198,7 @@ class Galerie:
 
     def open(self):
         s=self.s
+        if getattr(self,'_astra',None):self._astra.detacher(self.actor)
         u.WidgetLibrary.set_focus_to_game_viewport()
         self.layout()
         self.click=None
@@ -354,7 +355,8 @@ class Galerie:
             if self.active=='Voyageur':self.armer(not hidden)
         elif self.active=='Voyageur' and not hidden and self.main!=s.collection.worn:self.armer(True)
         v=p.get_actor_location()
-        v.z-=p.capsule_component.get_scaled_capsule_half_height()
+        # Le déplacement d'Unreal garde la capsule 2,15 cm au-dessus du sol : sans cela, les semelles flottent.
+        v.z-=p.capsule_component.get_scaled_capsule_half_height()+2.15
         a.set_actor_location_and_rotation(v,u.Rotator(yaw=p.get_actor_rotation().yaw-90.,pitch=0,roll=0),False,True)
         if hidden:return
         vel=p.get_velocity()

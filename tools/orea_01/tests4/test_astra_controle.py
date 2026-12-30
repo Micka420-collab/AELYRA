@@ -52,6 +52,13 @@ class Corps:
     def get_anim_instance(self):
         return MagicMock()
 
+    def add_tick_prerequisite_component(self, composant):
+        self.avant = composant
+
+    def remove_tick_prerequisite_component(self, composant):
+        assert self.avant is composant
+        self.avant = None
+
 
 def moteur(contenu):
     u = MagicMock()
@@ -133,7 +140,7 @@ class TestsEmplacements(Heros):
                         self.assertTrue(mouvement.suivre(g, 7 if i == 2 else 5, Bloc(x=x, y=y, z=z), air))
                         self.assertIs(g._astra, animation)
                         self.assertEqual(animation.derniere_pose, attendu)
-                        self.assertEqual(animation.sol.call_args.args[-1], air or slot == 'DefaultSlot')
+                        self.assertEqual(animation.sol.call_args.args[2:], (air or slot == 'DefaultSlot', attendu.startswith('Jog_')))
                         inst.set_editor_property.assert_any_call('AstraIndice', animation.indices[attendu])
                     inst.is_slot_active.side_effect = lambda _: False
                     self.assertTrue(self.image(5))
@@ -161,6 +168,74 @@ class TestsEmplacements(Heros):
         self.assertFalse(self.image(1))
         self.assertTrue(g._astra_echec)
         self.assertEqual('séquence', g.actor.skeletal_mesh_component.mode)
+
+
+class TestsAncrage(Heros):
+    """Le corps suit la capsule dans la même image, et redevient libre au menu."""
+    def test_attache_puis_detache(self):
+        g = self.choisir('Kwang')
+        g.actor.get_attach_parent_actor.return_value = g.s.pawn
+        self.assertTrue(self.image())
+        g.actor.attach_to_component.assert_called_once()
+        self.assertIs(g.actor.attach_to_component.call_args.args[0], g.s.pawn.capsule_component)
+        corps = g.actor.skeletal_mesh_component
+        self.assertIs(corps.avant, g.s.pawn.character_movement)
+        self.assertTrue(all(a.attache for a in g._astra.ancres))
+        g._astra.detacher(g.actor)
+        g.actor.detach_from_actor.assert_called_once()
+        self.assertIsNone(corps.avant)
+
+    def test_attache_refusee(self):
+        """Sans attache, le mouvement continue et la cible compense l'image de retard."""
+        g = self.choisir('Kwang')
+        g.actor.get_attach_parent_actor.return_value = None
+        self.assertTrue(self.image())
+        self.assertFalse(any(a.attache for a in g._astra.ancres))
+
+    def test_joueur_remplace(self):
+        g = self.choisir('Kwang')
+        self.assertTrue(self.image())
+        premier, g.s.pawn = g._astra, MagicMock()
+        g.s.pawn.get_actor_rotation.return_value.yaw = 0.
+        self.assertTrue(self.image())
+        self.assertIsNot(g._astra, premier)
+        self.assertIs(g._astra.porteur, g.s.pawn)
+
+    def test_pied_tenu_pendant_la_course(self):
+        """La boucle entière de sol() : le pied posé garde le même point quand le corps avance."""
+        g = self.choisir('Kwang')
+        g.actor.get_attach_parent_actor.return_value = g.s.pawn
+        self.assertTrue(self.image())
+        a, u = g._astra, self.u
+        u.Vector = Vecteur
+        lieu, pied = Vecteur(), Vecteur(0., 0., 12.)
+        g.actor.get_actor_location.side_effect = lambda: lieu+Vecteur()
+        g.actor.skeletal_mesh_component.get_socket_location = lambda _: pied+Vecteur()
+        camera = u.GameplayStatics.get_player_camera_manager.return_value
+        camera.get_camera_location.return_value = MagicMock()
+        camera.get_camera_location.return_value.__sub__.return_value.length.return_value = 400.
+        u.SystemLibrary.line_trace_single_by_profile.side_effect = lambda *_: Bloc(
+            to_tuple=lambda: [None]*4+[Vecteur()])
+        a.attente = 0.
+        a.pieds = [dict(os='foot_l', sonde='ik_foot_l', hauteur=12.)]
+        cibles = []
+        for n in range(12):
+            lieu.x += 8.
+            pied.x += .6    # l'animation laisse filer le pied de 0,6 cm par image
+            a.sol(g, .02, False, True)
+            cibles.append(a.cibles[0])
+        self.assertEqual({round(c.x, 6) for c in cibles[1:]}, {1.2})
+        self.assertEqual({c.z for c in cibles}, {12.})
+        # À l'arrêt, rien n'est tenu : le pied rejoint l'animation sans à-coup.
+        ecarts = []
+        for n in range(20):
+            a.sol(g, .02, False, False)
+            ecarts.append(pied.x-a.cibles[0].x)
+        self.assertLess(max(abs(q-p) for p, q in zip(ecarts, ecarts[1:])), 2.)
+        self.assertLess(abs(ecarts[-1]), .05)
+        # En l'air, le point est oublié.
+        a.sol(g, .02, True, True)
+        self.assertEqual((a.poids[0], a.ancres[0].point, a.ancres[0].pied), (0., None, None))
 
 
 class TestsProfils(Heros):
@@ -452,12 +527,16 @@ class TestsAppuis(Heros):
             s.hidden, g.opened = False, False
             vues.append(s.pawn)
         def pied(os):
+            if not allure.x:
+                return lieu+Vecteur(z=3.)
             phase = (temps[0]+(.3 if os == 'foot_r' else 0.)) % .6
             if phase > .25:
                 poses.pop(os, None)
                 return lieu+Vecteur(z=20.)
             debut, x = poses.setdefault(os, (temps[0], lieu.x))
             return Vecteur(x+glisse*(temps[0]-debut)/.25, lieu.y, lieu.z+3.)
+        u.SystemLibrary.line_trace_single_by_profile.side_effect = lambda *_: Bloc(
+            to_tuple=lambda: [None]*4+[lieu+Vecteur()])
         g.commit = lambda: demandes.append(retard)
         for profil in ('Kwang', 'Yin'):
             fiche = self.anim/('Foulees_'+profil+'.json')

@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import json
+import math
 import re
 import time
 import traceback
@@ -72,17 +73,22 @@ def entrer(g, voie, delai=5.):
         yield
 
 
-def appuis(voie):
-    """Séquence latérale à vitesse stabilisée, un fichier JSON par passage, aucune sauvegarde de joueur."""
+def appuis(voie, lecteur='astra'):
+    """Séquence latérale à vitesse stabilisée, un fichier JSON par passage, aucune sauvegarde de joueur.
+
+    Un pied porte quand sa semelle est à moins de 2,5 cm de sa hauteur au repos, mesurée sur le sol qu'elle
+    touche, et qu'il s'est arrêté : moins du tiers de l'allure du héros. La glisse est l'écart maximal, à
+    plat, entre deux images d'un même appui. `lecteur='base'` mesure l'animation d'origine, pour comparer.
+    """
     import unreal as u
     import orea_play as jeu
     import orea_mouvement as mouvement
     rep, ed, lev = garde(u, COPIE)
-    if voie not in mouvement.PROFILS:
-        raise ValueError(voie)
-    sortie = rep/'Saved/Automation'/('Appuis-'+voie+'-'+time.strftime('%Y%m%d-%H%M%S'))
+    if voie not in mouvement.PROFILS or lecteur not in ('astra', 'base'):
+        raise ValueError((voie, lecteur))
+    sortie = rep/'Saved/Automation'/('Appuis-'+voie+('-base-' if lecteur == 'base' else '-')+time.strftime('%Y%m%d-%H%M%S'))
     sortie.mkdir(parents=True, exist_ok=False)
-    rapport = dict(voie=voie, statut='en cours', appuis=[], images=0)
+    rapport = dict(voie=voie, lecteur=lecteur, statut='en cours', appuis=[], images=0, trace=[])
     debut = time.perf_counter()
     reglages = u.get_default_object(u.load_class(None, '/Script/UnrealEd.EditorPerformanceSettings'))
     option = 'bThrottleCPUWhenNotForeground'
@@ -120,7 +126,29 @@ def appuis(voie):
             raise RuntimeError('Le lecteur de base est actif')
         pieds = g._astra.pieds
         c = g.actor.skeletal_mesh_component
-        traces = [[], []]
+        if lecteur == 'base':
+            g.astra_interdit = True
+            fin_attente = time.perf_counter()+1.
+            while time.perf_counter() < fin_attente:
+                lateral()
+                yield
+
+        def conduit():
+            return bool(getattr(g, '_astra_actif', False)) == (lecteur == 'astra')
+
+        def semelle(f):
+            """Le repère du pied et sa hauteur sur le sol qu'il survole."""
+            pied = c.get_socket_location(f['os'])
+            hit = u.SystemLibrary.line_trace_single_by_profile(
+                s.world, u.Vector(pied.x, pied.y, pied.z+60.), u.Vector(pied.x, pied.y, pied.z-90.),
+                'Pawn', False, [p, g.actor], u.DrawDebugTrace.NONE, True)
+            if not hit:
+                raise RuntimeError('Aucun sol sous ' + f['os'])
+            return pied, pied.z-hit.to_tuple()[4].z
+        # Au repos, les deux semelles sont posées : leur repère dit où est le zéro.
+        zeros = [semelle(f)[1] for f in pieds]
+        rapport['repos_cm'] = [round(z, 2) for z in zeros]
+        traces, avant = [[], []], [None, None]
         def terminer(i):
             trace = traces[i]
             if len(trace) >= 3 and trace[-1][0]-trace[0][0] >= .055:
@@ -134,7 +162,7 @@ def appuis(voie):
             t0, image = time.perf_counter(), 0
             while depart.x-p.get_actor_location().x < 1000:
                 t = time.perf_counter()-t0
-                if t > (12. if photos else 6.) or s.pawn != p or not g._astra_actif:
+                if t > (12. if photos else 6.) or s.pawn != p or not conduit():
                     raise RuntimeError('Parcours interrompu ou obstacle sur le quai')
                 lateral()
                 p.add_movement_input(u.Vector(-1, 0, 0), 1., False)
@@ -148,12 +176,21 @@ def appuis(voie):
                         u.SystemLibrary.execute_console_command(s.world, 'Shot filename="'+fichier+'"', s.pc)
                         image += 1
                 else:
+                    ligne = [round(t, 4), round(pos.x, 2)]
                     for i, f in enumerate(pieds):
-                        pied = c.get_socket_location(f['os'])
-                        if stable and abs(pied.z-pos.z-f['hauteur']) < 4.:
+                        pied, hauteur = semelle(f)
+                        hauteur -= zeros[i]
+                        ligne += [round(pied.x, 2), round(pied.y, 2), round(hauteur, 2)]
+                        ancien, avant[i] = avant[i], (t, pied.x, pied.y, hauteur)
+                        arrete = (ancien is not None and t > ancien[0]
+                                  and math.hypot(pied.x-ancien[1], pied.y-ancien[2])/(t-ancien[0]) < s.base_speed/3)
+                        if stable and arrete and hauteur < 2.5:
+                            if not traces[i] and ancien[3] < 2.5:
+                                traces[i].append(list(ancien[:3]))
                             traces[i].append([t, pied.x, pied.y])
                         else:
                             terminer(i)
+                    rapport['trace'].append(ligne)
                     rapport['images'] += 1
                 yield
         depart = p.get_actor_location()
@@ -161,9 +198,11 @@ def appuis(voie):
         for i in range(2):
             terminer(i)
         rapport['vitesse_cm_s'] = s.base_speed
+        rapport['portee'] = round(sum(a['points'][-1][0]-a['points'][0][0] for a in rapport['appuis']), 3)
         if len(rapport['appuis']) < 4 or len({a['os'] for a in rapport['appuis']}) < 2:
             raise RuntimeError('Nombre insuffisant d’appuis mesurables')
         rapport['maximum_cm'] = max(a['derive_cm'] for a in rapport['appuis'])
+        rapport['moyenne_cm'] = sum(a['derive_cm'] for a in rapport['appuis'])/len(rapport['appuis'])
         rapport['objectif'] = rapport['maximum_cm'] <= 3.
         yield from passage(True)
         if len(list(sortie.glob('Profil*.png'))) < 5:

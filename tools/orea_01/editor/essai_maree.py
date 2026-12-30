@@ -152,7 +152,10 @@ def run():
                 c=a.skeletal_mesh_component
                 require(anime(c) and c.get_num_lo_ds()>=4,'Animation et niveaux de détail • '+role)
             elif op=='rire':
-                require(s.guet.retour>s.now and s.guet.rire is not None,'Geste et composant sonore du garde')
+                h=s.guet.habitants
+                # Le rire passe par la boucle du lecteur de base, ou par un montage du Blueprint de déplacement.
+                rit=s.guet.retour>s.now or bool(h and 'Lame' in h.corps and h.corps['Lame'].instance.is_slot_active('DefaultSlot'))
+                require(rit and s.guet.rire is not None,'Geste et composant sonore du garde')
                 require(data['sac']['or']==105,'Solde inchangé après les dialogues')
             elif op=='banque':
                 require(not s.atelier.enabled and data['banque']['or']==105 and data['sac']['or']==0 and data['banque']['Sceau']==1,'Dépôt à la banque')

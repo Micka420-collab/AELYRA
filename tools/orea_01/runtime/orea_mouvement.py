@@ -30,10 +30,28 @@ def direction(vx, vy, yaw, precedent):
     return candidat
 
 
+def plages(piste, hz, allure, marge=3.):
+    """Suites d'instants où le pied porte : près de son point bas et presque arrêté sur le sol."""
+    bas = min(z for _, z in piste)
+    suite, trouvees = [], []
+    for i in range(1, len(piste)):
+        recul = (piste[i-1][0]-piste[i][0])*hz
+        if max(piste[i-1][1], piste[i][1]) <= bas+marge and abs(recul-allure) < .45*allure:
+            suite = suite or [i-1]
+            suite.append(i)
+        else:
+            trouvees.append(suite)
+            suite = []
+    trouvees.append(suite)
+    return [s for s in trouvees if len(s) >= 3 and (s[-1]-s[0])/hz >= .05]
+
+
 def mesurer_cycle(duree, pistes):
     """Pistes gauche/droite échantillonnées uniformément, dernier instant inclus.
     Par pied, couples (projection sur le cap relative à la racine, hauteur).
     Le pied porteur recule par rapport au bassin. Les phases de retour sont exclues.
+    La médiane des reculs donne un premier ordre de grandeur : la pose et l'envol du pied, plus lents,
+    la tirent vers le bas. L'allure retenue est celle qui laisse les pieds porteurs le plus immobiles.
     """
     if not isfinite(duree) or duree <= 0 or len(pistes) != 2:
         raise ValueError('Cycle manquant')
@@ -48,10 +66,77 @@ def mesurer_cycle(duree, pistes):
         if len(appuis) < 3:
             raise ValueError('Appui insuffisant')
         vitesses.append(median(appuis))
-    allure = median(vitesses)
-    if not 60 < allure < 1300 or abs(vitesses[0]-vitesses[1]) > .45*allure:
+    depart = median(vitesses)
+    if not 60 < depart < 1300 or abs(vitesses[0]-vitesses[1]) > .45*depart:
         raise ValueError('Foulée incohérente')
+
+    def glisse(allure, appuis):
+        total = 0.
+        for piste, hz, suite in appuis:
+            au_sol = [piste[i][0]+allure*i/hz for i in suite]
+            total += max(au_sol)-min(au_sol)
+        return total/len(appuis)
+
+    allure = depart
+    for _ in range(3):
+        appuis = [(piste, (len(piste)-1)/duree, suite) for piste in pistes
+                  for suite in plages(piste, (len(piste)-1)/duree, allure)]
+        if not appuis:
+            return depart*duree
+        # Recherche bornée à un quart autour du premier ordre de grandeur, au demi-pour-cent.
+        essais = [depart*(1+k/200) for k in range(-50, 51)]
+        suivante = min(essais, key=lambda v: (round(glisse(v, appuis), 6), abs(v-depart)))
+        if suivante == allure:
+            break
+        allure = suivante
     return allure*duree
+
+
+class Ancre:
+    """Tient un pied porteur là où il s'est posé, et le relâche sans à-coup.
+
+    Tout est en monde et à plat, en centimètres. Un corps attaché à la capsule avance avant que le graphe
+    n'évalue sa pose : la cible est alors le point voulu. Un corps replacé après coup par le script a une
+    image de retard : la cible retire ce déplacement, sinon le pied file d'une image de course vers l'avant.
+    """
+    PRISE, LACHE = 3., 6.
+    ECART = 9.
+    RETOUR = .07
+
+    def __init__(self, attache=False):
+        self.attache = attache
+        self.oublier()
+
+    def oublier(self):
+        self.pied = self.base = self.point = None
+        self.reste = (0., 0.)
+
+    def avancer(self, dt, pied, hauteur, base, tenir):
+        ancien, avant = self.pied, self.base
+        self.pied, self.base = pied, base
+        if ancien is None or not 0. < dt < .12 or hypot(base[0]-avant[0], base[1]-avant[1]) > 150.:
+            # Première image, longue pause ou téléportation : aucune vitesse connue.
+            self.point, self.reste = None, (0., 0.)
+            return pied
+        pas = (base[0]-avant[0], base[1]-avant[1])
+        elan = (pied[0]-ancien[0], pied[1]-ancien[1])
+        course = hypot(*pas)/dt
+        arrete = hypot(*elan)/dt < 60.+.4*course
+        if self.point is not None:
+            ecart = (self.point[0]-pied[0], self.point[1]-pied[1])
+            if tenir and hauteur < self.LACHE and hypot(*ecart) <= self.ECART:
+                self.reste = ecart
+            else:
+                self.point = None
+        elif tenir and hauteur < self.PRISE and arrete:
+            self.point = (pied[0]+self.reste[0], pied[1]+self.reste[1])
+        if self.attache:
+            pas = (0., 0.)
+        if self.point is not None:
+            return self.point[0]-pas[0], self.point[1]-pas[1]
+        fonte = exp(-dt/self.RETOUR)
+        self.reste = (self.reste[0]*fonte, self.reste[1]*fonte)
+        return tuple(pied[k]+elan[k]-pas[k]+self.reste[k] for k in (0, 1))
 
 
 def cadence(distance, duree, vitesse):
@@ -176,8 +261,24 @@ class Animation:
         self.instance = self.corps.get_anim_instance()
         if not self.instance:
             raise RuntimeError('Instance absente')
+        self.porteur = g.s.pawn
+        attache = self.attacher(g.actor)
+        self.ancres = [Ancre(attache), Ancre(attache)]
 
-    def sol(self, g, dt, air):
+    def attacher(self, acteur):
+        """Le corps avance avec la capsule, avant l'évaluation de la pose : un point tenu au sol le reste."""
+        garder = self.u.AttachmentRule.KEEP_WORLD
+        acteur.attach_to_component(self.porteur.capsule_component, '', garder, garder, garder, False)
+        self.corps.add_tick_prerequisite_component(self.porteur.character_movement)
+        return acteur.get_attach_parent_actor() == self.porteur
+
+    def detacher(self, acteur):
+        """Au menu, le héros quitte le joueur et reprend sa place sur le quai."""
+        garder = self.u.DetachmentRule.KEEP_WORLD
+        self.corps.remove_tick_prerequisite_component(self.porteur.character_movement)
+        acteur.detach_from_actor(garder, garder, garder)
+
+    def sol(self, g, dt, air, tenir=False):
         u, s = self.u, g.s
         base = g.actor.get_actor_location()
         distance = (u.GameplayStatics.get_player_camera_manager(s.world, 0).get_camera_location()-base).length()
@@ -186,22 +287,30 @@ class Animation:
         if poids and self.attente > 0.:
             return
         self.attente = .05 if distance > 900 else 0.
+        # De loin les pieds ne sont relevés que vingt fois par seconde : rien n'y est tenu.
+        proche = poids and distance <= 900
         for i, pied in enumerate(self.pieds):
-            facteur = 0.
+            facteur, sol = 0., False
             cible = self.cibles[i]
             if poids:
                 pos = self.corps.get_socket_location(pied['sonde'])
-                haut = u.Vector(pos.x, pos.y, base.z+39.)
-                bas = u.Vector(pos.x, pos.y, base.z-38.)
+                hauteur = pos.z-base.z-pied['hauteur']
+                x, y = pos.x, pos.y
+                if proche:
+                    x, y = self.ancres[i].avancer(dt, (x, y), hauteur, (base.x, base.y), tenir)
+                haut = u.Vector(x, y, base.z+39.)
+                bas = u.Vector(x, y, base.z-38.)
                 hit = u.SystemLibrary.line_trace_single_by_profile(
                     s.world, haut, bas, 'Pawn', False, [s.pawn, g.actor], u.DrawDebugTrace.NONE, True)
                 if hit:
                     point = hit.to_tuple()[4]
                     delta = point.z-base.z
-                    if abs(delta) <= 32.:
-                        hauteur = pos.z-base.z-pied['hauteur']
+                    sol = abs(delta) <= 32.
+                    if sol:
                         facteur = poids*max(0., min(1., (13.-hauteur)/8.))
-                        cible = u.Vector(pos.x, pos.y, point.z+pied['hauteur']+max(0., hauteur))
+                        cible = u.Vector(x, y, point.z+pied['hauteur']+max(0., hauteur))
+            if not proche or not sol:
+                self.ancres[i].oublier()
             if cible is not None and facteur:
                 self.cibles[i] = cible
                 self.instance.set_editor_property('AstraPied'+str(i), cible)
@@ -239,7 +348,7 @@ class Animation:
         self.geste = geste
         # L'IK se trouve en amont des deux emplacements. Même pendant le fondu
         # de sortie, elle ne peut donc pas corriger les pieds d'un montage.
-        self.sol(g, dt, air or corps)
+        self.sol(g, dt, air or corps, lecture.nom.startswith('Jog_'))
         g.last = index
 
 
@@ -255,7 +364,8 @@ def suivre(g, i, vitesse, air):
         return False
     try:
         if (getattr(g, '_astra', None) is None or g._astra.voie != g.active
-                or g._astra.corps != g.actor.skeletal_mesh_component):
+                or g._astra.corps != g.actor.skeletal_mesh_component
+                or g._astra.porteur != g.s.pawn):
             g._astra = Animation(g)
         g._astra.suivre(g, i, vitesse, air)
         g._astra_actif = True
