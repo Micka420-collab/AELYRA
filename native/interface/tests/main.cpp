@@ -17,6 +17,7 @@ namespace aelyra::ui::test {
 
 void inventory(const Case& c);
 void journal(const Case& c);
+void settings(const Case& c);
 
 namespace {
 
@@ -26,6 +27,7 @@ struct Entry { const char* id; void (*run)(const Case&); };
 constexpr Entry kCases[] = {
     {"Inventaire", inventory},
     {"Journal", journal},
+    {"Reglages", settings},
 };
 
 std::string read(const std::string& path) {

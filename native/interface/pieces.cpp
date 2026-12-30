@@ -191,7 +191,7 @@ void Board::answer_dialog(bool yes) {
     const Dialog d = dialog_;
     dismiss();                                        // avant la réponse, qui peut poser une autre question
     if (yes) { cue("Valider"); confirmed(d.tag, d.value); }
-    else cue("Annuler");
+    else { cue("Annuler"); declined(d.tag); }
 }
 
 bool Board::ask_dialog(Act action) {
@@ -202,8 +202,8 @@ bool Board::ask_dialog(Act action) {
         case Act::Accept:                                             // Entrée sur la quantité valide, sauf si le geste est lourd
             if (d.at == 2 && d.danger) { d.at = 1; cue("Survol"); } else answer_dialog(d.at != 1);
             return true;
-        case Act::Left: if (d.at == 2) return step(-1); d.at = 0; cue("Survol"); return true;
-        case Act::Right: if (d.at == 2) return step(1); d.at = 1; cue("Survol"); return true;
+        case Act::Left: if (d.at == 2) return step(-1); d.at = 1; cue("Survol"); return true;
+        case Act::Right: if (d.at == 2) return step(1); d.at = 0; cue("Survol"); return true;
         case Act::Up: if (!d.counts()) return false; d.at = 2; cue("Survol"); return true;
         case Act::Down: if (d.at != 2) return false; d.at = d.danger ? 1 : 0; cue("Survol"); return true;
         case Act::PageUp: return d.counts() && step(10);

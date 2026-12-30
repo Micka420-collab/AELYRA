@@ -57,6 +57,7 @@ protected:
     virtual void moved(const std::string&, int) {}                              // le choix vient de changer
     virtual void wrote(const std::string&, const std::string&) {}               // champ de saisie
     virtual void confirmed(const std::string&, long long) {}                    // réponse oui : étiquette et quantité
+    virtual void declined(const std::string&) {}                                // réponse non
     virtual std::string dialog_note(const std::string&, long long) { return ""; }   // ligne qui suit la quantité : total, frais…
 
     void confirm(Dialog dialog);

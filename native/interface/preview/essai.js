@@ -9,13 +9,14 @@ import { essais } from "./essais.js";
 
 const $ = id => document.getElementById(id), vue = $("vue");
 const json = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url} : ${r.status}`); return r.json(); };
-const calme = matchMedia("(prefers-reduced-motion: reduce)");
+const calme = { get matches() { return matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("calme"); } };
 let moteur, fiches, art, ecran, essai, ouvert = false;
 const debut = performance.now();
 const montes = new Map();                                   // écrans déjà construits
 
 // Ce que voit un module d'essai.
 const jeu = {
+  volume: 1,                                                // des sons de la page, réglé par l'écran des réglages
   monde: {},                                                // partagé entre les écrans : or, compte, sac, niveau (tools/interface/partie.py)
   feed: (quoi, donnee) => moteur.feed(quoi, donnee),
   montrer: () => montrer(),
@@ -192,10 +193,10 @@ addEventListener("gamepadconnected", () => { if (!tourne) tourne = requestAnimat
 let audio = null, sonne = true;
 function signal(nom) {
   if (nom === "Page" && !calme.matches) { const p = ecran.root.querySelector("[data-manche]"); if (p) { p.classList.remove("tourne"); void p.offsetWidth; p.classList.add("tourne"); p.scrollTop = 0; } }
-  if (!sonne || !navigator.userActivation?.hasBeenActive) return;
+  if (!sonne || !jeu.volume || !navigator.userActivation?.hasBeenActive) return;
   audio ||= new AudioContext(); const t = audio.currentTime;
-  const note = (f, d, v, q = 0) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t + q); g.gain.linearRampToValueAtTime(v, t + q + 0.006); g.gain.exponentialRampToValueAtTime(1e-4, t + q + d); o.connect(g).connect(audio.destination); o.start(t + q); o.stop(t + q + d); };
-  const souffle = (d, f, v) => { const n = Math.ceil(audio.sampleRate * d), b = audio.createBuffer(1, n, audio.sampleRate), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n) ** 2; const s = audio.createBufferSource(), k = audio.createBiquadFilter(), g = audio.createGain(); k.type = "bandpass"; k.frequency.value = f; k.Q.value = 0.8; g.gain.value = v; s.buffer = b; s.connect(k).connect(g).connect(audio.destination); s.start(t); };
+  const note = (f, d, v, q = 0) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t + q); g.gain.linearRampToValueAtTime(v * jeu.volume, t + q + 0.006); g.gain.exponentialRampToValueAtTime(1e-4, t + q + d); o.connect(g).connect(audio.destination); o.start(t + q); o.stop(t + q + d); };
+  const souffle = (d, f, v) => { const n = Math.ceil(audio.sampleRate * d), b = audio.createBuffer(1, n, audio.sampleRate), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n) ** 2; const s = audio.createBufferSource(), k = audio.createBiquadFilter(), g = audio.createGain(); k.type = "bandpass"; k.frequency.value = f; k.Q.value = 0.8; g.gain.value = v * jeu.volume; s.buffer = b; s.connect(k).connect(g).connect(audio.destination); s.start(t); };
   if (nom === "Page") souffle(0.16, 2600, 0.10);
   else if (nom === "Survol") note(1180, 0.05, 0.012);
   else if (nom === "Plier") souffle(0.09, 1400, 0.09);
