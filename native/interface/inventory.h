@@ -47,6 +47,7 @@ protected:
     void moved(const std::string& zone, int index) override;
     void wrote(const std::string& field, const std::string& text) override;
     void confirmed(const std::string& tag, long long value) override;
+    void rest() override { Board::rest(); held_ = {}; }
     void tick() override;
 
 private:
@@ -60,13 +61,14 @@ private:
     bool other_class(const std::string& item) const;
     bool send(const Offer& offer);
     void ask_repair();
+    std::string at(const std::string& zone, int slot) const;      // objet montré par cette case, vide sinon
     void draw_hero();
     void draw_stats(const std::string& item, int slot);
     void draw_meal();
     void draw_item(const std::string& item, int slot);
     static int slot_of(const std::string& name);
     std::string chosen_in_bag() const;
-    static constexpr double kRailRun = 462;                       // course du curseur, comme dans la fiche
+    static constexpr double kRailRun = 443;                       // course du curseur, comme dans la fiche
 
     std::string name_, path_, class_;
     int level_ = 1, tab_ = 0;
@@ -81,6 +83,7 @@ private:
     Wear wear_;
     std::string meal_, search_;
     std::vector<std::string> shown_;
+    std::pair<std::string, std::string> held_;                    // case prise à la souris, et l'objet qu'elle montrait alors
 };
 
 }  // namespace aelyra::ui

@@ -40,6 +40,7 @@ std::string tenth(double v) {
     const long long n = std::llround(v * 10);
     return number(n / 10) + "," + std::to_string(std::llabs(n) % 10);
 }
+bool sane(double v) { return v >= 0 && v <= 1e12; }               // faux aussi pour ce qui n'est pas un nombre
 std::string change(long long by) { return (by > 0 ? "+" : "") + number(by); }
 
 }  // namespace
@@ -89,7 +90,7 @@ bool Inventory::feed(const std::string& what, const Json& data) {
     if (data.kind != Json::Object) return false;
     auto text = [&](const char* key) { return data[key].str(); };
     if (what == "heros") {
-        if (text("nom").empty() || data["niveau"].num(0) < 1) return false;
+        if (text("nom").empty() || !(data["niveau"].num(0) >= 1 && data["niveau"].num(0) <= 1e6)) return false;
         hero(text("nom"), text("voie"), text("classe"), int(data["niveau"].num(1)));
     } else if (what == "etat") {
         std::map<std::string, long long> items;
@@ -103,9 +104,12 @@ bool Inventory::feed(const std::string& what, const Json& data) {
             gear[slot] = item.str();
         }
         std::map<std::string, Boost> boosts;
-        for (auto& [id, b] : data["apports"].fields) boosts[id] = {b["hp"].num(0), b["power"].num(0)};
+        for (auto& [id, b] : data["apports"].fields) {
+            boosts[id] = {b["hp"].num(0), b["power"].num(0)};
+            if (!sane(std::fabs(boosts[id].hp)) || !sane(std::fabs(boosts[id].power))) return false;
+        }
         const Json &f = data["chiffres"], &w = data["usure"], &m = data["repas"];
-        if (!std::isfinite(f["hp"].num(0) + f["power"].num(0) + f["armor"].num(0) + f["speed"].num(0))) return false;
+        for (double n : {f["hp"].num(0), f["power"].num(0), f["armor"].num(0), f["speed"].num(0), data["or"].num(0), w["prix"].num(0), m["fin"].num(0)}) if (!sane(n)) return false;
         worn(gear);
         bag(items);
         gold(static_cast<long long>(data["or"].num(0)));
@@ -192,7 +196,7 @@ Inventory::Offer Inventory::offer(const std::string& id, int slot) const {
     const ItemInfo& item = catalog_.item(id);
     if (slot >= 0) return {"Retirer", "unequip", {kGear[slot].id}, slot == 0 ? "Une arme de classe est nécessaire" : ""};
     if (!item.slot.empty() && slot_of(item.slot) >= 0) {
-        Offer o{"Équiper", "equip", {id}, ""};
+        Offer o{"Équiper", "equip", {id}, worn_[size_t(slot_of(item.slot))] == id ? "Cette pièce est déjà portée" : ""};
         if (other_class(id)) {
             if (item.slot == "weapon") o.text = "Changer de classe";    // l'arme fait la classe
             else o.why = "Réservé à la classe " + catalog_.class_name(item.class_id);
@@ -225,7 +229,7 @@ bool Inventory::send(const Offer& o) {
         confirm(d);
         return true;
     }
-    ask(o.verb, o.args);
+    if (o.verb == "meal.eat") ask_once(o.verb, o.args); else ask(o.verb, o.args);
     cue("Valider");
     return true;
 }
@@ -293,18 +297,24 @@ void Inventory::ask_repair() {
 }
 
 void Inventory::confirmed(const std::string& tag, long long) {
-    if (tag == "reparer") ask("gear.repair");
-    else if (tag.compare(0, 7, "manger ") == 0) ask("meal.eat", {tag.substr(7)});
+    if (tag == "reparer") ask_once("gear.repair");
+    else if (tag.compare(0, 7, "manger ") == 0) ask_once("meal.eat", {tag.substr(7)});
     else if (tag.compare(0, 7, "classe ") == 0) ask("equip", {tag.substr(7)});
+}
+
+std::string Inventory::at(const std::string& zone, int slot) const {
+    if (zone == "Tenue") return slot < kSlots ? worn_[size_t(slot)] : "";
+    return zone == "Case" && focus_.zone(zone).holds(slot) ? shown_[size_t(focus_.zone(zone).index(slot))] : "";
 }
 
 std::string Inventory::grab(const std::string& widget) {
     std::string zone; int slot = 0;
+    held_ = {};
     if (dialog().open || !Focus::parse(widget, zone, slot)) return "";
-    if (zone == "Tenue" && slot < kSlots && !worn_[size_t(slot)].empty()) return icon(worn_[size_t(slot)]);
-    if (zone != "Case" || !focus_.zone(zone).holds(slot)) return "";
-    const std::string& id = shown_[size_t(focus_.zone(zone).index(slot))];
-    return offer(id, -1).verb == "equip" ? icon(id) : "";
+    const std::string id = at(zone, slot);
+    if (id.empty() || (zone == "Case" && offer(id, -1).verb != "equip")) return "";
+    held_ = {widget, id};
+    return icon(id);
 }
 
 bool Inventory::drop(const std::string& from, const std::string& to) {
@@ -312,13 +322,15 @@ bool Inventory::drop(const std::string& from, const std::string& to) {
     if (dialog().open || !Focus::parse(from, a, i)) return false;
     const bool pooled = Focus::parse(to, b, j);
     if (!pooled) b = to;
+    if (!(a == "Case" && b == "Tenue") && !(a == "Tenue" && b == "Case")) return false;
+    const std::string id = held_.first == from ? held_.second : at(a, i);   // la liste a pu défiler ou changer pendant le geste
+    if (id.empty()) return false;
+    auto refuse = [&](const char* why) { notice_ = why; cue("Refuser"); return true; };
+    const Offer o = offer(id, a == "Tenue" ? i : -1);
     bool used = false;
-    if (a == "Case" && b == "Tenue" && focus_.zone(a).holds(i)) {
-        const std::string id = shown_[size_t(focus_.zone(a).index(i))];
-        const Offer o = offer(id, -1);
-        if (o.verb == "equip" && j != slot_of(catalog_.item(id).slot)) { notice_ = "Cette pièce ne va pas là"; cue("Refuser"); used = true; }
-        else used = send(o);
-    } else if (a == "Tenue" && b == "Case" && i < kSlots && !worn_[size_t(i)].empty()) used = send(offer(worn_[size_t(i)], i));
+    if (a == "Tenue") used = worn_[size_t(i)] == id ? send(o) : refuse("Tu ne portes plus cette pièce");
+    else if (!bag_.count(id)) used = refuse("Cet objet n’est plus dans ton sac");
+    else used = o.verb == "equip" && j != slot_of(catalog_.item(id).slot) ? refuse("Cette pièce ne va pas là") : send(o);
     if (used) refresh();
     return used;
 }
@@ -327,15 +339,16 @@ bool Inventory::drop(const std::string& from, const std::string& to) {
 
 void Inventory::draw_hero() {
     view_.text("Heros_Nom", name_);
-    std::string line = catalog_.class_name(class_);
-    if (!path_.empty()) line = path_ + (line.empty() ? "" : " · " + line);
-    view_.text("Heros_Ligne", line + (line.empty() ? "" : " · ") + "niveau\u00A0" + number(level_));
+    const std::string trade = catalog_.class_name(class_);
+    view_.text("Heros_Ligne", path_ + (path_.empty() || trade.empty() ? "" : "\n") + trade);
+    view_.text("Heros_Niveau", "Niveau\u00A0" + number(level_));
     view_.text("Bourse_Or", number(gold_));
     for (int i = 0; i < kSlots; ++i) {
         Tile t;
         t.item = worn_[size_t(i)];
         if (t.item.empty()) { t.image = kGear[i].icon; t.dim = true; }
         t.chosen = from_gear_ && focus_.zone("Tenue").at == i;
+        t.far = device_ != Device::Touch && !focus_.on("Tenue");
         t.lit = lit("Tenue", i);
         draw_tile(view_, Focus::name("Tenue", i), catalog_, t);
         view_.text(Focus::name("Place", i), kGear[i].name);
@@ -395,7 +408,6 @@ void Inventory::draw_item(const std::string& id, int slot) {
         const int into = slot_of(item.slot);
         if (into >= 0) {
             d.kind = catalog_.rarity(item.rarity) + " · " + catalog_.category(item.category);
-            if (!item.class_id.empty()) d.kind += " · " + catalog_.class_name(item.class_id);
             auto it = boosts_.find(id);
             if (it != boosts_.end()) {
                 const std::string& old = worn_[size_t(into)];
@@ -409,9 +421,10 @@ void Inventory::draw_item(const std::string& id, int slot) {
                 fact("Vie", b.hp, a.hp);
                 fact("Puissance", b.power, a.power);
             }
+            if (!item.class_id.empty()) d.facts.push_back({"Classe", catalog_.class_name(item.class_id), 0});
             d.facts.push_back({"Emplacement", kGear[into].name, 0});
             if (item.item_level) d.facts.push_back({"Niveau de l’objet", number(item.item_level), 0});
-            if (slot < 0 && !worn_[size_t(into)].empty()) d.text = "Remplace " + catalog_.item(worn_[size_t(into)]).name + ".";
+            if (slot < 0 && !worn_[size_t(into)].empty() && worn_[size_t(into)] != id) d.text = "Remplace " + catalog_.item(worn_[size_t(into)]).name + ".";
         }
         if (slot < 0) d.facts.push_back({"Dans le sac", number(bag_.count(id) ? bag_.at(id) : 0), 0});
         if (item.price > 0) d.facts.push_back({"Valeur", number(item.price) + "\u00A0or", 0});
@@ -444,7 +457,9 @@ void Inventory::draw() {
             t.item = shown_[size_t(index)];
             t.count = bag_.at(t.item);
             t.chosen = !from_gear_ && grid.at == index;
+            t.far = device_ != Device::Touch && !focus_.on("Case");
             if (fresh_.count(t.item)) t.mark = "UI/ICO_Losange";
+            else if (std::find(worn_.begin(), worn_.end(), t.item) != worn_.end()) t.mark = "UI/ICO_Coche";
             else if (!catalog_.item(t.item).slot.empty() && !offer(t.item, -1).why.empty()) t.mark = "UI/ICO_Cadenas";
         }
         t.lit = grid.holds(i) && lit("Case", i);
