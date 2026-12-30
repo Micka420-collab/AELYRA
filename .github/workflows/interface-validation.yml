@@ -73,5 +73,5 @@ jobs:
       - run: python -m tools.interface.hote "$RUNNER_TEMP/cas.json"
       - run: |
           g++ $FLAGS -fno-rtti -O1 native/combat/{combat,reference}.cpp native/story/story.cpp native/zone/{ledger,library,loot}.cpp \
-            native/interface/{catalog,pieces,ui,journal,inventory}.cpp native/interface/host/{host,host_test}.cpp -o "$RUNNER_TEMP/host_test"
+            native/interface/{catalog,pieces,ui,journal,inventory}.cpp native/interface/host/{host,preferences,host_test}.cpp -o "$RUNNER_TEMP/host_test"
           "$RUNNER_TEMP/host_test" design/data "$RUNNER_TEMP/cas.json"

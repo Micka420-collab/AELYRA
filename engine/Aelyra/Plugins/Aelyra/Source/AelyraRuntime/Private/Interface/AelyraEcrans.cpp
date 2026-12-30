@@ -5,6 +5,7 @@
 #include "AelyraNative.h"
 #include "AelyraProfileComponent.h"
 #include "AelyraSettings.h"
+#include "AelyraTouches.h"
 #include "AelyraTypes.h"
 #include "Engine/AssetManager.h"
 #include "Engine/LocalPlayer.h"
@@ -22,6 +23,7 @@
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "Interface/AelyraEcran.h"
+#include "Interface/AelyraReglages.h"
 #include "Interfaces/IPluginManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
@@ -35,6 +37,7 @@ THIRD_PARTY_INCLUDES_START
 #include "interface/host/host.h"
 #include "interface/layout.h"
 #include "interface/screens.h"
+#include "interface/settings.h"
 THIRD_PARTY_INCLUDES_END
 
 namespace ui = aelyra::ui;
@@ -43,7 +46,7 @@ using AelyraNative::ToString;
 
 namespace
 {
-	const FName JournalId(TEXT("Journal")), InventoryId(TEXT("Inventaire"));
+	const FName JournalId(TEXT("Journal")), InventoryId(TEXT("Inventaire")), SettingsId(TEXT("Reglages"));
 
 	// Dans l'éditeur, le dossier du dépôt ; ailleurs, la copie faite à la construction.
 	FString Folder()
@@ -55,17 +58,17 @@ namespace
 		const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("Aelyra"));
 		return Plugin.IsValid() ? Plugin->GetBaseDir() / TEXT("Interface") : FString();
 	}
+}
 
-	bool Read(const FString& File, aelyra::Json& Out, std::string& Why)
-	{
-		TArray<uint8> Bytes;
-		const FString Path = Folder() / File;
-		if (!FFileHelper::LoadFileToArray(Bytes, *Path, FILEREAD_Silent)) { Why = "fichier illisible : " + ToStd(Path); return false; }
-		aelyra::Json Fresh;
-		if (!aelyra::JsonReader::parse(std::string(reinterpret_cast<const char*>(Bytes.GetData()), size_t(Bytes.Num())), Fresh)) { Why = "JSON incorrect : " + ToStd(File); return false; }
-		Out = MoveTemp(Fresh);
-		return true;
-	}
+bool UAelyraEcrans::ReadJson(const FString& File, aelyra::Json& Out, std::string& Why)
+{
+	TArray<uint8> Bytes;
+	const FString Path = Folder() / File;
+	if (!FFileHelper::LoadFileToArray(Bytes, *Path, FILEREAD_Silent)) { Why = "fichier illisible : " + ToStd(Path); return false; }
+	aelyra::Json Fresh;
+	if (!aelyra::JsonReader::parse(std::string(reinterpret_cast<const char*>(Bytes.GetData()), size_t(Bytes.Num())), Fresh)) { Why = "JSON incorrect : " + ToStd(File); return false; }
+	Out = MoveTemp(Fresh);
+	return true;
 }
 
 struct FAelyraEcransBody
@@ -82,7 +85,9 @@ struct FAelyraEcransBody
 
 UAelyraEcranSettings::UAelyraEcranSettings()
 {
-	Keys = {{EKeys::J, JournalId}, {EKeys::I, InventoryId}, {EKeys::Gamepad_Special_Left, JournalId}};
+	// Échap arrête l'essai dans l'éditeur : P y ouvre les réglages, comme dans la page d'essai.
+	Keys = {{EKeys::J, JournalId}, {EKeys::I, InventoryId}, {EKeys::Gamepad_Special_Left, JournalId},
+		{EKeys::Escape, SettingsId}, {EKeys::P, SettingsId}, {EKeys::Gamepad_Special_Right, SettingsId}};
 }
 
 // ---------------------------------------------------------------- Vie du sous-système
@@ -90,12 +95,14 @@ UAelyraEcranSettings::UAelyraEcranSettings()
 void UAelyraEcrans::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
+	Reglages = Collection.InitializeDependency<UAelyraReglages>();
+	if (Reglages) Reglages->OnApplied.AddUniqueDynamic(this, &UAelyraEcrans::Restyle);
 	Body = MakePimpl<FAelyraEcransBody>();
 	std::string Why;
 	aelyra::Json Data;
-	if (!Read(TEXT("catalogue.json"), Data, Why) || !Body->Catalog.load(Data, Why)) UE_LOG(LogAelyra, Error, TEXT("Écrans sans catalogue : %s"), *ToString(Why));
+	if (!ReadJson(TEXT("catalogue.json"), Data, Why) || !Body->Catalog.load(Data, Why)) UE_LOG(LogAelyra, Error, TEXT("Écrans sans catalogue : %s"), *ToString(Why));
 	aelyra::Json Images;
-	if (!Read(TEXT("images.json"), Images, Why) || !ui::load_pictures(Images, Body->Pictures, Why)) UE_LOG(LogAelyra, Error, TEXT("Écrans sans images : %s"), *ToString(Why));
+	if (!ReadJson(TEXT("images.json"), Images, Why) || !ui::load_pictures(Images, Body->Pictures, Why)) UE_LOG(LogAelyra, Error, TEXT("Écrans sans images : %s"), *ToString(Why));
 	for (const auto& [Key, Row] : Images["images"].fields) Body->Assets[Key] = ToString(Row["asset"].str());
 
 	const TCHAR* Files[] = {TEXT("Alegreya-Medium.ttf"), TEXT("Alegreya-Bold.ttf"), TEXT("Alegreya-Italic.ttf"), TEXT("Alegreya-BoldItalic.ttf")};
@@ -118,12 +125,13 @@ void UAelyraEcrans::Deinitialize()
 void UAelyraEcrans::PlayerControllerChanged(APlayerController* Fresh)
 {
 	Super::PlayerControllerChanged(Fresh);
-	const bool bWasOpen = !Current.IsNone();
+	bOwed = bOwed || !Current.IsNone();
 	Unbind();
 	Made.Empty();                                                // un widget appartient à son contrôleur
 	Player = Fresh;
-	if (bWasOpen && Fresh)
+	if (bOwed && Fresh)
 	{
+		bOwed = false;
 		// L'ancien contrôleur n'existe plus pour rendre la main au jeu, et la fenêtre garde le réglage d'une carte à l'autre.
 		Fresh->SetInputMode(FInputModeGameOnly());
 		Fresh->SetShowMouseCursor(false);
@@ -140,26 +148,42 @@ bool UAelyraEcrans::Bind()
 	UEnhancedInputLocalPlayerSubsystem* Mapper = Local ? Local->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
 	if (!Now || !Mapper || !Now->PlayerInput || !Now->InputComponent) return false;
 	UAelyraProfileComponent* Found = Now->FindComponentByClass<UAelyraProfileComponent>();
-	if (!Found) return false;
-	Profile = Found;
-	Found->OnChanged.AddUniqueDynamic(this, &UAelyraEcrans::Changed);
-	Found->OnReply.AddUniqueDynamic(this, &UAelyraEcrans::Replied);
+	if (Found && !Profile.IsValid())
+	{
+		Profile = Found;
+		Found->OnChanged.AddUniqueDynamic(this, &UAelyraEcrans::Changed);
+		Found->OnReply.AddUniqueDynamic(this, &UAelyraEcrans::Replied);
+	}
+	if (Input) return Found != nullptr;                          // les réglages s'ouvrent sans attendre le profil
 
 	Input = NewObject<UEnhancedInputComponent>(Now, TEXT("AelyraEcransInput"));
 	Input->bBlockInput = false;
 	Input->RegisterComponent();
 	Keys = NewObject<UInputMappingContext>(this);
+	TMap<FName, UInputAction*> Actions;
 	for (const auto& [Key, Screen] : GetDefault<UAelyraEcranSettings>()->Keys)
 	{
 		if (!Key.IsValid() || Screen.IsNone()) continue;
-		UInputAction* Action = NewObject<UInputAction>(Keys);
-		Action->ValueType = EInputActionValueType::Boolean;
+		UInputAction* Action = Actions.FindRef(Screen);
+		if (!Action)
+		{
+			Action = NewObject<UInputAction>(Keys, Screen);
+			Action->ValueType = EInputActionValueType::Boolean;
+			Action->bConsumeInput = false;                       // lu avant le jeu : sans cela, « croix gauche » lui cacherait « LT + croix gauche »
+			Input->BindActionValueLambda(Action, ETriggerEvent::Started, [this, Wanted = Screen](const FInputActionValue&) { Toggle(Wanted); });
+			Actions.Add(Screen, Action);
+		}
 		Keys->MapKey(Action, Key);
-		Input->BindActionValueLambda(Action, ETriggerEvent::Started, [this, Wanted = Screen](const FInputActionValue&) { Toggle(Wanted); });
 	}
 	Now->PushInputComponent(Input);
 	Mapper->AddMappingContext(Keys, 1);
-	return true;
+	if (Reglages)
+	{
+		// Le contexte du contrôleur s'appelle Keys : voir AAelyraPlayerController::SetupInputComponent.
+		if (UInputMappingContext* Game = FindObject<UInputMappingContext>(Now, TEXT("Keys"))) Reglages->Adopt(*Now, *Game);
+		Reglages->Adopt(*Now, *Keys);
+	}
+	return Found != nullptr;
 }
 
 void UAelyraEcrans::Unbind()
@@ -180,6 +204,7 @@ void UAelyraEcrans::Unbind()
 	}
 	if (const ULocalPlayer* Local = GetLocalPlayer(); Local && Keys)
 		if (UEnhancedInputLocalPlayerSubsystem* Mapper = Local->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>()) Mapper->RemoveMappingContext(Keys);
+	if (Reglages && Keys) Reglages->Forget(*Keys);
 	Keys = nullptr;
 	Waiting.Empty();
 }
@@ -189,20 +214,22 @@ void UAelyraEcrans::Unbind()
 bool UAelyraEcrans::Open(FName Screen)
 {
 	APlayerController* Now = Player.Get();
-	if (!Now || !Profile.IsValid()) return false;
+	if (!Now) return false;
 	if (Screen == Current) return true;
-	if (Screen != JournalId && Screen != InventoryId)
+	const bool bOwn = Screen == SettingsId;                      // des préférences de l'appareil : le serveur n'y est pour rien
+	if (!bOwn && Screen != JournalId && Screen != InventoryId)
 	{
 		UE_LOG(LogAelyra, Warning, TEXT("Écran %s : le jeu ne lui fournit pas encore de données"), *Screen.ToString());
 		return false;
 	}
-	if (Profile->Revision == 0 || !FAelyraData::Get()) return false;          // rien reçu du serveur : l'écran en cours reste ouvert
+	if (bOwn ? !Reglages || !Reglages->IsReady() : !Profile.IsValid() || Profile->Revision == 0 || !FAelyraData::Get()) return false;   // rien à montrer : l'écran en cours reste ouvert
 	UAelyraEcran* Widget = Made.FindRef(Screen);
 	if (!Widget)
 	{
 		Widget = CreateWidget<UAelyraEcran>(Now);
 		if (!Widget || !Widget->Setup(Screen, *this)) return false;
-		std::vector<std::string> Known = {"suivre_quete", "ouvrir_ecran"};    // traitées ici même, dans Ask
+		if (bOwn && !Reglages->Prepare(static_cast<ui::Settings&>(Widget->GetScreen()))) return false;
+		std::vector<std::string> Known = {"suivre_quete", "ouvrir_ecran", "regler", "essayer", "capturer"};    // traitées ici même, dans Ask
 		for (const aelyra::Realm::Verb& Verb : aelyra::Realm::verbs()) Known.push_back(Verb.name);
 		Widget->GetScreen().verbs(Known);
 		Made.Add(Screen, Widget);
@@ -211,6 +238,7 @@ bool UAelyraEcrans::Open(FName Screen)
 	if (!Current.IsNone()) return false;                         // quelqu'un a ouvert un autre écran en apprenant cette fermeture
 	Current = Screen;
 	Body->bWalked = false;
+	if (bOwn) Reglages->Enter();
 	if (!Fill())
 	{
 		Current = NAME_None;
@@ -239,16 +267,25 @@ void UAelyraEcrans::Close()
 	if (Current.IsNone()) return;
 	FTSTicker::RemoveTicker(Clock);
 	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
+	const bool bOwn = Current == SettingsId;
 	Current = NAME_None;
 	++Era;
 	Coming = 0;
 	if (Widget) { Widget->Conceal(); Widget->RemoveFromParent(); }
+	if (bOwn && Widget)
+	{
+		// Fermé de force au milieu d'un essai ou d'une capture : l'écran repartira de neuf, et l'ancien affichage revient.
+		const ui::Settings& Page = static_cast<const ui::Settings&>(Widget->GetScreen());
+		if (Page.trying() || Page.capturing()) Made.Remove(SettingsId);
+		if (Reglages) Reglages->Leave();
+	}
 	Textures.Empty();
 	if (APlayerController* Now = Player.Get())
 	{
 		Now->SetInputMode(FInputModeGameOnly());
 		Now->SetShowMouseCursor(false);
 	}
+	else bOwed = true;
 	OnOpened.Broadcast(NAME_None);
 }
 
@@ -258,15 +295,13 @@ void UAelyraEcrans::Toggle(FName Screen)
 	else Open(Screen);
 }
 
-bool UAelyraEcrans::IsScreenKey(const FKey& Key) const
+FName UAelyraEcrans::ScreenOf(const FKey& Key) const
 {
-	const FName* Screen = GetDefault<UAelyraEcranSettings>()->Keys.Find(Key);
-	return Screen && !Screen->IsNone();
-}
-
-void UAelyraEcrans::KeyPressed(const FKey& Key)
-{
-	if (IsScreenKey(Key)) Toggle(GetDefault<UAelyraEcranSettings>()->Keys.FindRef(Key));
+	auto Held = [](const UInputTrigger* Trigger) { const UAelyraTenue* With = Cast<UAelyraTenue>(Trigger); return With && With->With.IsValid(); };
+	if (Keys)
+		for (const FEnhancedActionKeyMapping& Row : Keys->GetMappings())
+			if (Row.Key == Key && Row.Action && !Row.Triggers.ContainsByPredicate(Held)) return Row.Action->GetFName();   // « LT + X » : X seul n'ouvre rien
+	return NAME_None;
 }
 
 void UAelyraEcrans::Track(FName Quest)
@@ -281,6 +316,13 @@ void UAelyraEcrans::Track(FName Quest)
 
 bool UAelyraEcrans::Fill()
 {
+	if (Current == SettingsId)
+	{
+		const TObjectPtr<UAelyraEcran> Own = Made.FindRef(Current);
+		if (!Own || !Reglages) return false;
+		Reglages->Show(static_cast<ui::Settings&>(Own->GetScreen()));
+		return true;
+	}
 	const aelyra::Library* Rules = FAelyraData::Get();
 	const UAelyraProfileComponent* Mine = Profile.Get();
 	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
@@ -328,10 +370,14 @@ void UAelyraEcrans::Beat()
 {
 	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
 	const UWorld* World = Player.IsValid() ? Player->GetWorld() : nullptr;
-	if (!Widget || !World) return;
-	// Retiré de la fenêtre par quelqu'un d'autre, ou touche jamais relâchée : le jeu doit reprendre la main.
-	if (!Widget->IsInViewport() || Widget->IsStuck()) { Close(); return; }
-	if (const AGameStateBase* Game = World->GetGameState()) Widget->GetScreen().clock(static_cast<long long>(Game->GetServerWorldTimeSeconds()));
+	// Contrôleur disparu, écran retiré par quelqu'un d'autre, ou touche jamais relâchée : le jeu reprend la main, un essai revient.
+	if (!Widget || !World || !Widget->IsInViewport() || Widget->IsStuck()) { Close(); return; }
+	if (Current == SettingsId)                                   // l'heure de l'appareil : un essai d'affichage finit même sans serveur
+	{
+		if (Reglages && Reglages->PadChanged() && Fill()) Widget->GetScreen().refresh();
+		Widget->GetScreen().clock(static_cast<long long>(FPlatformTime::Seconds()));
+	}
+	else if (const AGameStateBase* Game = World->GetGameState()) Widget->GetScreen().clock(static_cast<long long>(Game->GetServerWorldTimeSeconds()));
 	if (Current == JournalId) Locate();
 	Widget->Flush();
 }
@@ -386,7 +432,7 @@ void UAelyraEcrans::Changed()
 {
 	Forget();
 	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
-	if (!Widget || !Fill()) return;
+	if (!Widget || Current == SettingsId || !Fill()) return;
 	if (Current == InventoryId) Widget->GetScreen().refresh();   // le journal se redessine déjà en recevant ses quêtes
 	Widget->Flush();
 }
@@ -395,6 +441,16 @@ void UAelyraEcrans::Changed()
 
 void UAelyraEcrans::Ask(UAelyraEcran& From, const FString& Verb, const TArray<FString>& Args)
 {
+	if (From.GetId() == SettingsId)
+	{
+		if (Verb == TEXT("capturer")) { From.Listen(Args.Num() == 1 ? Args[0] : FString()); return; }
+		if (!Reglages || Args.Num() != 2) return;
+		const std::string Why = Reglages->Request(ToStd(Verb), ToStd(Args[0]), ToStd(Args[1]));
+		Reglages->Show(static_cast<ui::Settings&>(From.GetScreen()));
+		if (Why.empty()) From.GetScreen().refresh();             // la nouvelle valeur affichée suffit
+		else From.GetScreen().answer(ToStd(Verb), false, Why);
+		return;
+	}
 	if (Verb == TEXT("suivre_quete"))
 	{
 		Tracked = Args.IsEmpty() ? NAME_None : FName(*Args[0]);
@@ -406,7 +462,7 @@ void UAelyraEcrans::Ask(UAelyraEcran& From, const FString& Verb, const TArray<FS
 	{
 		// Après l'affichage en cours : l'écran qui demande se ferme.
 		const FName Next = Args.IsEmpty() ? NAME_None : FName(*Args[0]);
-		if (Next == JournalId || Next == InventoryId)
+		if (Next == JournalId || Next == InventoryId || Next == SettingsId)
 			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, Next](float) { Open(Next); return false; }));
 		else From.GetScreen().answer(ToStd(Verb), false, "Cet écran n’est pas encore relié au jeu");
 		return;
@@ -428,6 +484,28 @@ void UAelyraEcrans::Replied(const FString& Verb, bool bOk, const FString& Why, F
 	Widget->Flush();
 }
 
+// ---------------------------------------------------------------- Réglages de l'appareil
+
+bool UAelyraEcrans::IsCalm() const { return GetDefault<UAelyraEcranSettings>()->bCalm || (Reglages && Reglages->IsOn(TEXT("mouvements"))); }
+bool UAelyraEcrans::IsContrasted() const { return Reglages && Reglages->IsOn(TEXT("contraste")); }
+bool UAelyraEcrans::IsHelpful() const { return !Reglages || !Reglages->IsReady() || Reglages->IsOn(TEXT("aide_touches")); }
+bool UAelyraEcrans::IsLead(const FKey& Key) const { return Reglages && Reglages->Leads(Key); }
+
+void UAelyraEcrans::Heard(UAelyraEcran& From, const FKey& Held, const FKey& Key, uint32 Code)
+{
+	if (Reglages && From.GetId() == SettingsId) static_cast<ui::Settings&>(From.GetScreen()).caught(Reglages->Heard(Held, Key, Code));
+}
+
+// Les titres grandissent moins que le texte courant : la même règle que la page d'essai.
+float UAelyraEcrans::Grown(float Size) const { return Size + FMath::Min(Size, 16.0f) * ((Reglages ? Reglages->GetTextScale() : 1) - 1); }
+int32 UAelyraEcrans::GetStyle() const { return FMath::RoundToInt((Reglages ? Reglages->GetTextScale() : 1) * 100) * 4 + (IsContrasted() ? 2 : 0) + (IsHelpful() ? 1 : 0); }
+
+// Les écrans fermés suivront à leur prochaine ouverture : voir UAelyraEcran::Reveal.
+void UAelyraEcrans::Restyle()
+{
+	if (const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current)) Widget->Restyle();
+}
+
 // ---------------------------------------------------------------- Images, polices, sons
 
 const ui::Catalog& UAelyraEcrans::Catalog() const { return Body->Catalog; }
@@ -435,13 +513,13 @@ const ui::Catalog& UAelyraEcrans::Catalog() const { return Body->Catalog; }
 bool UAelyraEcrans::ReadSheet(const std::string& Screen, ui::Layout& Out, std::string& Why) const
 {
 	aelyra::Json Data;
-	return Read(ToString(Screen) + TEXT(".json"), Data, Why) && Out.load(Data, Why);
+	return ReadJson(ToString(Screen) + TEXT(".json"), Data, Why) && Out.load(Data, Why);
 }
 
 FSlateFontInfo UAelyraEcrans::Font(const ui::Font& Wanted) const
 {
 	const TSharedPtr<const FCompositeFont>& Face = Body->Faces[(Wanted.bold ? 1 : 0) + (Wanted.italic ? 2 : 0)];
-	const float Points = Wanted.size * 0.75f;                    // 96 points par pouce dans la fiche, 72 pour Slate
+	const float Points = Grown(Wanted.size) * 0.75f;             // 96 points par pouce dans la fiche, 72 pour Slate
 	return Face.IsValid() ? FSlateFontInfo(Face, Points) : FCoreStyle::GetDefaultFontStyle(Wanted.bold ? TEXT("Bold") : TEXT("Regular"), Points);
 }
 

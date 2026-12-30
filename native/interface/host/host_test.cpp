@@ -8,6 +8,7 @@
 #include <iterator>
 
 #include "host.h"
+#include "preferences.h"
 
 using namespace aelyra;
 using namespace aelyra::ui;
@@ -40,6 +41,57 @@ static void same(const QuestRow& got, const Json& row, const std::string& when) 
     bool rewards = got.rewards.size() == want.rewards.size();
     for (size_t i = 0; rewards && i < got.rewards.size(); ++i) rewards = got.rewards[i].item == want.rewards[i].item && got.rewards[i].count == want.rewards[i].count;
     expect(rewards, at + " : récompenses");
+}
+
+static Preferences::Values pairs(const Json& data) {
+    Preferences::Values out;
+    for (auto& [key, v] : data.fields) out[key] = v.str();
+    return out;
+}
+
+static void preferences(const Json& data) {
+    Preferences p;
+    expect(!p.load(Json()) && p.live().empty() && p.request("regler", "ombres", "1") != "", "sans table, rien ne se règle");
+    for (auto& c : data["cases"].items) {
+        Machine m;
+        m.native = c["machine"]["native"].str();
+        for (auto& s : c["machine"]["resolutions"].items) m.screens.push_back(s.str());
+        for (auto& [key, list] : c["machine"]["impossible"].fields) for (auto& [v, why] : list.fields) m.impossible[key][v] = why.str();
+        expect(p.load(data["table"]), "table lisible");
+        p.machine(m);
+        p.restore(pairs(c["saved"]));
+        expect(p.live() == pairs(c["start"]) && p.kept() == p.live(), "un fichier abîmé laisse les valeurs de départ");
+        size_t step = 0;
+        for (auto& s : c["steps"].items) {
+            const std::string got = p.request(s.items[0].str(), s.items[1].str(), s.items[2].str());
+            expect(got == s.items[3].str(), "demande " + std::to_string(step++) + " " + s.items[1].str() + " = " + s.items[2].str() + " : « " + got + " », attendu « " + s.items[3].str() + " »");
+        }
+        expect(p.live() == pairs(c["live"]) && p.kept() == pairs(c["kept"]), "ce qui est en vigueur et ce qui est gardé");
+        expect(p.live() != p.kept() && p.abandon() && p.live() == p.kept() && !p.abandon(), "un essai abandonné rend tout ce qui était gardé");
+    }
+    // Un réglage fermé retrouve le choix de la personne quand le jeu le rouvre ; un essai en cours survit à une manette qu'on branche.
+    Machine m = p.machine();
+    m.impossible.clear();
+    p.machine(m);
+    p.restore({{"touche.carte", "K"}, {"son_musique", "40"}});
+    m.impossible["touche.carte"][""] = m.impossible["son_musique"][""] = "Fermé.";
+    p.request("essayer", "fenetre", "plein");
+    p.machine(m);
+    expect(p.closed("touche.carte") && p.value("touche.carte") == "N" && p.value("son_musique") == "100" && p.request("regler", "son_musique", "50") == "Fermé.", "un réglage fermé garde sa valeur de départ");
+    expect(p.value("fenetre") == "plein" && p.kept().at("fenetre") == "sans_bord", "l'essai continue quand la machine change");
+    expect(!p.taken("N") && p.taken("J") && p.taken("One") && p.taken("Ampersand") && !p.taken("Escape") && !p.taken(""), "une touche fermée est libre");
+    m.impossible.clear();
+    p.machine(m);
+    expect(p.value("touche.carte") == "K" && p.value("son_musique") == "40", "rouvert, il retrouve le choix de la personne");
+    // Touches : les deux dispositions, la combinaison.
+    for (auto& [key, id] : data["owners"].fields) expect(p.owner(key) == id.str(), "action de départ de « " + key + " » : " + p.owner(key));
+    const Preferences::Keys one = p.keys("One"), pair = p.keys("Gamepad_LeftTrigger+Gamepad_DPad_Up"), none = p.keys(""), z = p.keys("Z");
+    expect(one.held.empty() && one.any == std::vector<std::string>({"One", "Ampersand"}) && z.any == std::vector<std::string>({"Z"}) && none.any.empty(), "un chiffre s'écoute sur les deux claviers");
+    expect(pair.held == "Gamepad_LeftTrigger" && pair.any == std::vector<std::string>({"Gamepad_DPad_Up"}), "une combinaison se sépare");
+    expect(p.read("E_AccentAigu") == "Two" && p.read("Two") == "Two" && p.leads("Gamepad_RightTrigger") && !p.leads("Gamepad_DPad_Up"), "noms des touches");
+    expect(p.label("LeftShift") == "Maj" && p.label("LeftMouseButton") == "Clic gauche" && p.label("Gamepad_LeftTrigger+Gamepad_FaceButton_Left") == "LT + X" && p.label("").empty(), "ce que la personne lit sur ses touches");
+    expect(p.names().size() == 87 + 13 + 2 + 10 + 2, "toutes les touches nommées");
+    expect(p.settings().size() + 2 * p.actions().size() == p.live().size(), "chaque clé une fois");
 }
 
 int main(int argc, char** argv) {
@@ -104,6 +156,7 @@ int main(int argc, char** argv) {
         for (auto& [id, b] : c["boosts"].fields)
             expect(boosts.count(id) && near(boosts[id].hp, b["hp"].num()) && near(boosts[id].power, b["power"].num()), when + " : apport de " + id);
     }
+    preferences(cases["preferences"]);
     Build wrong;
     wrong.class_id = "inconnue";
     Figures now;

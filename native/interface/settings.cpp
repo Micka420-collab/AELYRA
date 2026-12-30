@@ -166,7 +166,8 @@ bool Settings::feed(const std::string& what, const Json& data) {
         for (auto& s : m.screens) if (!is_screen(s)) return false;
         if (!is_screen(m.native)) return false;
         for (auto& [key, list] : data["impossible"].fields) {
-            if (!find(key)) return false;
+            int column = 0;
+            if (!find(key) && binding(actions_, key, column) < 0) return false;
             for (auto& [v, why] : list.fields) { if (why.str().empty()) return false; m.impossible[key][v] = why.str(); }
         }
         machine(m);
@@ -201,6 +202,7 @@ std::string Settings::refused(const std::string& key, const std::string& v) cons
 }
 
 std::string Settings::level(const std::string& profile, const std::string& key) const {
+    if (!closed(key).empty()) return value(key);
     std::string best, any;
     for (auto& l : levels_) {
         if (!refused(key, l.id).empty()) continue;
@@ -231,6 +233,7 @@ bool Settings::adjusted(const std::string& profile) const {
 
 std::string Settings::blocked(const Setting& s) const {
     if (value(s.key).empty() || (s.screen && machine_.screens.empty())) return "Le jeu n’a pas encore lu ce réglage sur ta machine.";
+    if (const std::string why = closed(s.key); !why.empty()) return why;
     if (!s.only.empty()) return s.only;
     if (s.needs.empty() || !s.needs_lock) return "";
     return has(s.needs_values, value(s.needs)) == s.needs_except ? s.needs_text : "";
@@ -280,10 +283,10 @@ std::string Settings::named(const std::string& key) const {
 std::string Settings::clash(const std::string& key, const std::string& v) const {
     int column = 0;
     const int mine = binding(actions_, key, column);
-    if (mine < 0 || v.empty()) return "";
+    if (mine < 0 || v.empty() || !closed(key).empty()) return "";
     for (size_t i = 0; i < actions_.size(); ++i) {
         const std::string other = key.substr(0, 7) + actions_[i].id;
-        if (int(i) != mine && value(other) == v) return other;
+        if (int(i) != mine && value(other) == v && closed(other).empty()) return other;   // une action fermée ne gêne personne
     }
     return "";
 }
@@ -383,8 +386,7 @@ void Settings::refuse(const std::string& why) { notice_ = why; cue("Refuser"); }
 
 void Settings::change(const std::string& key, const std::string& v) {
     if (value(key) == v) return;
-    const std::string why = refused(key, v);
-    if (!why.empty()) { refuse(why); return; }
+    for (const std::string& why : {closed(key), refused(key, v)}) if (!why.empty()) { refuse(why); return; }
     const Setting* s = find(key);
     if (s && s->risky) { attempt({{key, v}}); return; }
     ask("regler", {key, v});
@@ -532,9 +534,11 @@ void Settings::listen(int slot) {
     const GameAction* a = action(zone_, slot);
     if (!a) return;
     const int column = slot % 2;
+    const std::string key = (column ? "bouton." : "touche.") + a->id;
+    if (const std::string why = closed(key); !why.empty()) { refuse(why); return; }
     if (column && !a->stick.empty()) { refuse(a->stick + " : cette commande ne se change pas."); return; }
     if (column && !machine_.pad) { refuse("Branche une manette pour choisir un bouton."); return; }
-    if (!now_values_.count((column ? "bouton." : "touche.") + a->id)) { refuse("Le jeu n’a pas encore lu tes commandes."); return; }
+    if (!now_values_.count(key)) { refuse("Le jeu n’a pas encore lu tes commandes."); return; }
     capture_ = list(zone_)[size_t(slot / 2)] * 2 + column;
     deaf_.clear();
     ask("capturer", {column ? "manette" : "clavier"});
@@ -660,10 +664,11 @@ bool Settings::slide(const std::string& widget, double part) {
     zone.resize(zone.size() - 5);
     const Setting* s = setting(zone, slot);
     if (!s || s->kind != Setting::Kind::Range || !(part >= 0 && part <= 1)) return false;
+    const std::string why = blocked(*s);
+    if (!why.empty() && notice_ == why && focus_.on(zone, slot)) return true;    // la souris glisse encore : le refus est déjà dit
     notice_.clear();
     focus_.go(zone, slot);
     moved(zone, slot);
-    const std::string why = blocked(*s);
     const int to = s->low + int(std::lround(part * (s->high - s->low) / s->step)) * s->step;
     if (!why.empty()) refuse(why); else change(s->key, std::to_string(std::min(s->high, to)));
     refresh();
@@ -762,10 +767,11 @@ void Settings::draw_acts(const std::string& zone) {
         for (int column = 0; column < 2; ++column) {
             const std::string w = Focus::name(zone, i * 2 + column), key = (column ? "bouton." : "touche.") + a.id;
             const bool fixed = column && !a.stick.empty(), empty = value(key).empty(), twice = !fixed && !clash(key, value(key)).empty();
-            const std::string look = fixed ? "Fixe" : twice ? "Conflit" : empty ? "Vide" : "Normal";
+            const bool shut = !closed(key).empty();
+            const std::string look = fixed || shut ? "Fixe" : twice ? "Conflit" : empty ? "Vide" : "Normal";
             view_.text(w + "_Texte", fixed ? a.stick : (twice ? "! " : "") + label(key, value(key)));
             view_.style(w + "_Texte", look);
-            view_.style(w + "_Fond", fixed || empty ? "Vide" : "Normal");
+            view_.style(w + "_Fond", fixed || shut || empty ? "Vide" : "Normal");
             view_.shown(w + "_Lueur", lit(zone, i * 2 + column));
         }
     }
@@ -806,7 +812,8 @@ void Settings::draw_panel() {
         d.facts.push_back({"Manette", act.stick.empty() ? label(pad, value(pad)) : act.stick, 0});
         if (value(key) != first(key)) d.facts.push_back({"Au départ", label(key, first(key)), 0});
         d.text = act.help;
-        if (!other.empty()) d.warning = "Aussi donné à « " + named(other) + " » : les deux partiraient ensemble.";
+        if (!closed(key).empty()) d.warning = closed(key);
+        else if (!other.empty()) d.warning = "Aussi donné à « " + named(other) + " » : les deux partiraient ensemble.";
         else if (value(key).empty() && act.stick.empty()) d.warning = column ? "Aucun bouton : cette action ne répond pas à la manette." : "Aucune touche : cette action ne répond pas au clavier.";
         else if (column && !act.stick.empty()) d.warning = "Le stick ne se change pas.";
     } else if (s) {
@@ -901,7 +908,7 @@ void Settings::draw() {
     std::vector<std::pair<Act, std::string>> help;
     const std::string zone = focus_.current();
     const Setting* s = setting(zone, focus_.zone(zone).at);
-    if (capture_ >= 0) help.push_back({Act::Back, "Annuler"});
+    if (capture_ >= 0) { if (capture_ % 2 == 0) help.push_back({Act::Back, "Annuler"}); }     // B peut être le nouveau bouton
     else {
         if (s && s->kind == Setting::Kind::Toggle) help.push_back({Act::Accept, value(s->key) == "oui" ? "Couper" : "Activer"});
         else if (s) { help.push_back({Act::Left, s->kind == Setting::Kind::Range ? "Moins" : "Précédent"}); help.push_back({Act::Right, s->kind == Setting::Kind::Range ? "Plus" : "Suivant"}); }

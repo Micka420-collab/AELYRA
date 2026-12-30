@@ -1,11 +1,12 @@
 """Ce que la couche Unreal des écrans attend du dépôt. Rien n'est compilé contre Unreal ici."""
+import configparser
 import json
 import re
 import struct
 import unittest
 from pathlib import Path
 
-from tools.interface import fiche, images
+from tools.interface import fiche, images, reglages
 
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE = ROOT / "native" / "interface"
@@ -15,7 +16,7 @@ SHEETS = ROOT / "design" / "interface"
 
 class Unreal(unittest.TestCase):
     def test_every_native_file_is_compiled_in_the_module(self):
-        wanted = {f"interface/{p.name}" for p in NATIVE.glob("*.cpp") if p.name != "web_api.cpp"} | {"interface/host/host.cpp"}
+        wanted = {f"interface/{p.name}" for p in NATIVE.glob("*.cpp") if p.name != "web_api.cpp"} | {"interface/host/host.cpp", "interface/host/preferences.cpp"}
         found = set()
         for path in (MODULE / "Private" / "Native").glob("Interface_*.cpp"):
             found |= set(re.findall(r'#include "(interface/[\w/]+\.cpp)"', path.read_text("utf-8")))
@@ -67,6 +68,65 @@ class Unreal(unittest.TestCase):
         source = (MODULE / "Private/Interface/AelyraEcran.cpp").read_text("utf-8")
         inside = source[source.index("bool UAelyraEcran::Setup"):]
         self.assertEqual(re.findall(rf"^.*(?:[\w>&*] |\*|&)(?:{members})(?: =|\(|,|\)|;).*$", re.sub(r"(->|\.|::)(\w+)", "", inside), re.M), [])
+
+    def test_every_setting_is_applied_or_says_why_not(self):
+        """Un réglage de la table que le jeu n'applique pas doit donner sa raison, et rien ne doit être promis deux fois."""
+        code, table = (MODULE / "Private/Interface/AelyraReglages.cpp").read_text("utf-8"), reglages.load()
+        applied, later = (set(re.findall(r'\{"(\w+)", ', code[code.index(start):code.index("};", code.index(start))])) for start in ("Applied = {", "Later = {"))
+        self.assertEqual(applied & later, set())
+        self.assertEqual(applied | later, {r["cle"] for r in [*table["reglages"], table["profil"]]})
+
+    def test_settings_are_written_only_when_the_screen_closes(self):
+        """Une réglette qui glisse demande dix valeurs par seconde : aucune ne doit écrire un fichier."""
+        code = (MODULE / "Private/Interface/AelyraReglages.cpp").read_text("utf-8")
+        bodies = {m[1]: m[2] for m in re.finditer(r"^\S[^\n]*UAelyraReglages::(\w+)\([^\n]*\n\{\n(.*?)^\}", code, re.M | re.S)}
+        self.assertEqual({n for n, b in bodies.items() if re.search(r"SetString\(|ResetKeyInSection\(|SaveSettings\(|->Flush\(", b)}, {"Write"})
+        self.assertEqual({n for n, b in bodies.items() if "Write();" in b}, {"Leave"})
+        self.assertEqual({n for n, b in bodies.items() if "Leave();" in b}, {"Deinitialize"})
+
+    def test_the_settings_know_every_key_of_the_game(self):
+        """Un geste est reconnu à sa touche de départ : une touche du contrôleur absente de la table ne se changerait pas."""
+        code, table = (MODULE / "Private/AelyraPlayerController.cpp").read_text("utf-8"), reglages.load()
+        self.assertIn('NewObject<UInputMappingContext>(this, TEXT("Keys"))', code)      # le nom cherché par UAelyraEcrans::Bind
+        body = code[code.index("::SetupInputComponent"):]
+        keys = set(re.findall(r"EKeys::(\w+)", body[:body.index("\n}\n")])) - {"Mouse2D"}      # la caméra n'est pas une action de la table
+        self.assertGreater(len(keys), 25)
+        self.assertEqual({k for k in keys if not reglages.owner(table, k)}, set())
+        for sign, digit in table["touches"]["azerty"].items():
+            self.assertEqual(reglages.owner(table, sign), reglages.owner(table, digit), sign)
+
+    def test_the_settings_can_always_be_opened(self):
+        """Échap et Menu ne se donnent à aucune action : quoi que la personne choisisse, elle peut revenir en arrière."""
+        code, table = (MODULE / "Private/Interface/AelyraEcrans.cpp").read_text("utf-8"), reglages.load()
+        opening = set(re.findall(r"\{EKeys::(\w+), SettingsId\}", code))
+        self.assertLessEqual({"Escape", "Gamepad_Special_Right"}, opening & set(table["touches"]["annuler"]))
+        for name in reglages.keys(table, "touche") | reglages.keys(table, "bouton"):
+            self.assertNotIn(name.split("+")[-1], table["touches"]["annuler"])
+
+    def test_screens_do_not_swallow_the_buttons_of_the_game(self):
+        """Le contexte des écrans passe avant celui du jeu : s'il avalait la croix gauche, « LT + croix gauche » n'y arriverait plus."""
+        code = (MODULE / "Private/Interface/AelyraEcrans.cpp").read_text("utf-8")
+        self.assertEqual(code.count("NewObject<UInputAction>"), code.count("->bConsumeInput = false;"))
+
+    def test_the_hud_names_the_chosen_keys(self):
+        """L'affichage de jeu lit les touches de la personne : écrites en dur, elles seraient fausses au premier changement."""
+        code = (MODULE / "Private/AelyraHUD.cpp").read_text("utf-8")
+        self.assertEqual(re.findall(r'TEXT\("(?:[^"]*\. )?\w(?: : [^"]*)?"\)', code), [])
+        named = set(re.findall(r'TEXT\("(technique_\d|voie_\w|interagir)"\)', code))
+        self.assertEqual(len(named), 11)
+        self.assertLessEqual(named, {a["id"] for a in reglages.load()["actions"]})
+
+    def test_the_quality_levels_keep_the_promises_of_the_screen(self):
+        """« Clairsemée, jamais supprimée », « une seule ombre simple »… : les niveaux d'Epic feraient autre chose."""
+        levels = configparser.ConfigParser(comment_prefixes=";")
+        levels.read(MODULE.parents[3] / "Config" / "DefaultScalability.ini", "utf-8")
+        told = {r["cle"]: r.get("precisions", {}) for r in reglages.load()["reglages"]}
+        self.assertTrue(told["ombres"]["0"] and told["vegetation"]["0"] and told["textures"]["0"] and told["distance"]["4"])
+        self.assertGreater(levels.getint("ShadowQuality@0", "r.ShadowQuality"), 0)
+        for density in ("foliage.DensityScale", "grass.DensityScale"):
+            self.assertTrue(0 < levels.getfloat("FoliageQuality@0", density) < 0.4, density)      # 0,4 : le niveau suivant, chez Epic
+        self.assertLessEqual(levels.getfloat("TextureQuality@0", "r.Streaming.MipBias"), 1)
+        self.assertEqual(levels.getfloat("ViewDistanceQuality@Cine", "r.ViewDistanceScale"), 2)
 
     def test_written_text_is_compared_with_its_case(self):
         """« == » et « != » entre deux FString ignorent la casse : un champ ne verrait pas « b » devenir « B »."""
