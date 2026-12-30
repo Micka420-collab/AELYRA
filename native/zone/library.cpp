@@ -1,0 +1,251 @@
+#include "zone/library.h"
+
+#include <cmath>
+
+namespace aelyra {
+namespace {
+
+bool finite(double v) { return std::isfinite(v) && std::fabs(v) < 1e6; }
+
+bool index(const Json& table, const char* name, std::map<std::string, const Json*>& out, std::string& error) {
+    for (auto& row : table["records"].items) {
+        const std::string& id = row["id"].str();
+        if (id.empty() || !out.emplace(id, &row).second) { error = std::string(name) + " : identifiant vide ou en double"; return false; }
+    }
+    if (out.empty()) { error = std::string(name) + " : table vide"; return false; }
+    return true;
+}
+
+// Rayon de placement et position sont ceux de la carte ; le reste vient des règles.
+Fixture read_fixture(const Json& j) {
+    Fixture f;
+    f.key = j["key"].str();
+    f.kind = j["kind"].str();
+    f.npc = j["npc_id"].str();
+    f.zone = j["zone_id"].str();
+    for (auto& s : j["steps"].items) f.steps.push_back(s.str());
+    for (auto& i : j["items"].items) f.items.emplace_back(i["item_id"].str(), int64_t(i["qty"].num(1)));
+    f.gold = int64_t(j["gold"].num());
+    f.x = j["x"].num(); f.y = j["y"].num(); f.z = j["z"].num();
+    f.yaw = j["yaw_deg"].num();
+    f.radius = j["radius_m"].num();
+    return f;
+}
+
+Camp read_camp(const Json& j) {
+    Camp c;
+    c.key = j["key"].str();
+    c.creature = j["creature_id"].str();
+    c.zone = j["zone_id"].str();
+    c.x = j["x"].num(); c.y = j["y"].num(); c.z = j["z"].num();
+    c.radius = j["radius_m"].num();
+    c.respawn = j["respawn_s"].num();
+    c.count = int(j["count"].num(1));
+    c.level = int(j["level"].num());
+    return c;
+}
+
+}  // namespace
+
+double RealmRules::sprint_of(const std::string& class_id) const {
+    auto it = sprint.find(class_id);
+    if (it == sprint.end()) it = sprint.find("default");
+    return it == sprint.end() ? 1 : it->second;
+}
+
+const std::vector<const char*>& Library::files() {
+    static const std::vector<const char*> names = {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "combat", "loot_tables",
+                                                   "quests", "lexicon", "npcs", "zones", "economy", "realm", "places"};
+    return names;
+}
+
+const Place* Library::place(const std::string& id) const {
+    for (auto& p : places) if (p.id == id) return &p;
+    return nullptr;
+}
+
+double Library::radius(const Fixture& f) const {
+    if (f.radius > 0) return f.radius;
+    auto it = rules.kinds.find(f.kind);
+    return it == rules.kinds.end() ? 0 : it->second.radius;
+}
+
+bool Library::valid(const Fixture& f, std::string& error) const {
+    auto fail = [&](const std::string& why) { error = "Objet « " + f.key + " » : " + why; return false; };
+    if (f.key.empty() || f.key.size() > size_t(rules.arg_bytes_max)) return fail("nom absent ou trop long");
+    if (!rules.kinds.count(f.kind) || f.kind == "remains") return fail("genre inconnu : " + f.kind);
+    if (f.kind == "npc" ? !folk.count(f.npc) : !f.npc.empty() && !folk.count(f.npc)) return fail("personnage inconnu : " + f.npc);
+    if (!zones.count(f.zone)) return fail("zone inconnue : " + f.zone);
+    if (!finite(f.x) || !finite(f.y) || !finite(f.z) || !finite(f.yaw) || !finite(f.radius) || f.radius < 0) return fail("position invalide");
+    if (f.gold < 0 || f.gold > Ledger::kMaxAmount) return fail("or invalide");
+    if (f.kind != "loot" && (f.gold || !f.items.empty())) return fail("seul un butin contient quelque chose");
+    for (auto& i : f.items) if (!items.count(i.first) || i.second < 1 || i.second > Ledger::kMaxAmount) return fail("contenu invalide : " + i.first);
+    for (auto& s : f.steps) {
+        size_t dot = s.find('.');
+        const StoryQuest* q = dot == std::string::npos ? nullptr : story.quest(s.substr(0, dot));
+        const StoryStep* found = nullptr;
+        if (q) for (auto& step : q->steps) if (step.id == s.substr(dot + 1)) found = &step;
+        if (!found) return fail("étape inconnue : " + s);
+        if (found->zone != f.zone) return fail("étape d'une autre zone : " + s);
+    }
+    return true;
+}
+
+bool Library::valid(const Camp& c, std::string& error) const {
+    auto fail = [&](const std::string& why) { error = "Camp « " + c.key + " » : " + why; return false; };
+    if (c.key.empty()) return fail("nom absent");
+    auto beast = creatures.find(c.creature);
+    if (beast == creatures.end()) return fail("créature inconnue : " + c.creature);
+    if (!zones.count(c.zone)) return fail("zone inconnue : " + c.zone);
+    if (!finite(c.x) || !finite(c.y) || !finite(c.z) || !finite(c.radius) || c.radius < 0 || !finite(c.respawn) || c.respawn < 0) return fail("position ou délai invalide");
+    if (c.count < 1 || c.count > 50 || c.level < 0 || c.level > reference.rules.level_max) return fail("nombre ou niveau invalide");
+    Stats probe;
+    if (!reference.creature(c.creature, "base", c.level, 1, 1, probe, error)) return fail(std::string(error));
+    return true;
+}
+
+bool Library::load(const std::map<std::string, std::string>& tables, std::string& error) {
+    std::map<std::string, Json> data;
+    for (const char* name : files()) {
+        auto it = tables.find(name);
+        if (it == tables.end()) { error = std::string("Table absente : ") + name; return false; }
+        if (!JsonReader::parse(it->second, data[name])) { error = std::string("JSON invalide : ") + name; return false; }
+    }
+    if (!reference.load(tables, error) || !story.load(tables, error) || !loot.load(data, error)) return false;
+
+    std::map<std::string, const Json*> rows;
+    if (!index(data["items"], "items", rows, error)) return false;
+    items.clear();
+    for (auto& r : rows) {
+        const Json& j = *r.second;
+        Item i;
+        i.id = r.first;
+        i.name = j["name"].str();
+        i.category = j["category"].str();
+        i.rarity = j["rarity"].str();
+        i.min_level = int(j["min_level"].num(1));
+        i.stack = int64_t(j["stack_limit"].num(1));
+        i.tradable = j["tradable"].truthy();
+        if (i.stack < 1) { error = "items : pile invalide, " + i.id; return false; }
+        items.emplace(i.id, i);
+    }
+    rows.clear();
+    if (!index(data["npcs"], "npcs", rows, error)) return false;
+    folk.clear();
+    for (auto& r : rows) folk[r.first] = {r.first, (*r.second)["name"].str(), (*r.second)["zone_id"].str(), (*r.second)["role"].str()};
+    rows.clear();
+    if (!index(data["zones"], "zones", rows, error)) return false;
+    zones.clear();
+    for (auto& r : rows) zones[r.first] = {r.first, (*r.second)["name"].str(), (*r.second)["risk"].str()};
+    rows.clear();
+    if (!index(data["creatures"], "creatures", rows, error)) return false;
+    creatures.clear();
+    for (auto& r : rows) creatures[r.first] = {r.first, (*r.second)["name"].str(), (*r.second)["zone_id"].str(), (*r.second)["disposition"].str(), int((*r.second)["level"].num(1))};
+    rows.clear();
+    if (!index(data["equipment"], "equipment", rows, error)) return false;
+    slots.clear();
+    wearer.clear();
+    for (auto& r : rows) {
+        slots[r.first] = (*r.second)["slot"].str();
+        wearer[r.first] = (*r.second)["class_id"].str();
+    }
+    starters.clear();
+    for (auto& r : data["classes"]["records"].items) {
+        auto& kit = starters[r["id"].str()];
+        kit["weapon"] = r["starter_weapon"].str();
+        // Reference::character habille de ces deux pièces un personnage sans équipement.
+        kit["chest"] = "travel_cloak";
+        kit["feet"] = "woven_boots";
+        for (auto& piece : kit) if (!slots.count(piece.second) || slots[piece.second] != piece.first || !items.count(piece.second)) { error = "Équipement de départ invalide : " + piece.second; return false; }
+    }
+    voies.clear();
+    for (auto& v : data["classes"]["voies"].items) voies[v["quai_key"].str()] = v["id"].str();
+    potion = data["combat"]["potion"]["item_id"].str();
+    if (!items.count(potion)) { error = "combat : potion inconnue"; return false; }
+    starting_gold = int64_t(data["economy"]["starting_gold"].num());
+    const Json& ranks = data["combat"]["ranks"];
+    respec_gold = int64_t(ranks["respec"]["gold_per_level"].num());
+    rank_gold.clear();
+    for (auto& g : ranks["gold_cost"].items) rank_gold.push_back(int64_t(g.num()));
+    if (int(rank_gold.size()) < reference.rules.rank_max) { error = "combat : prix des rangs incomplet"; return false; }
+
+    // Un nombre absent vaudrait zéro sans rien dire : chaque réglage est exigé.
+    const Json& r = data["realm"];
+    bool sound = r["schema_version"].num() == 1;
+    std::string missing;
+    auto need = [&](const Json& at, const char* key) {
+        const Json* v = at.find(key);
+        if (!v || v->kind != Json::Number || !std::isfinite(v->number)) { sound = false; missing += std::string(" ") + key; return 0.0; }
+        return v->number;
+    };
+    rules = RealmRules();
+    for (auto& k : r["interact"]["kinds"].items) {
+        Kind kind;
+        kind.radius = need(k, "radius_m");
+        kind.priority = int(need(k, "priority"));
+        kind.prompt = k["prompt"].str();
+        rules.kinds[k["id"].str()] = kind;
+    }
+    rules.height = need(r["interact"], "height_m");
+    rules.slack = need(r["interact"], "slack_m");
+    rules.reach_height = need(r["reach"], "height_m");
+    rules.door_angle = need(r["door"], "angle_deg");
+    rules.door_swing = need(r["door"], "swing_s");
+    rules.door_hinge = need(r["door"], "hinge_m");
+    rules.chest_open = need(r["chest"], "open_s");
+    rules.chest_stacks = int64_t(need(r["chest"], "stacks"));
+    rules.talk = need(r["npc"], "talk_s");
+    rules.npc_turn = need(r["npc"], "turn_deg_per_s");
+    const Json& move = r["move"];
+    for (auto& s : move["sprint"].fields) rules.sprint[s.first] = s.second.num(1);
+    rules.sprint_combat = need(move, "sprint_in_combat");
+    rules.combat = need(move, "combat_s");
+    rules.jump = need(move, "jump_mps");
+    rules.return_mult = need(move, "return_mult");
+    rules.return_timeout = need(move, "return_timeout_s");
+    rules.rest_after = need(r["rest"], "after_s");
+    rules.rest_ratio = need(r["rest"], "hp_ratio_per_s");
+    rules.rise_wait = need(r["rise"], "wait_s");
+    rules.rise_auto = need(r["rise"], "auto_s");
+    rules.rise_ratio = need(r["rise"], "hp_ratio");
+    rules.corpse = need(r["remains"], "corpse_s");
+    rules.remains_hold = need(r["remains"], "hold_s");
+    rules.share = need(r["remains"], "share_m");
+    rules.respawn = need(r["camp"], "respawn_s");
+    rules.wake = need(r["camp"], "wake_m");
+    rules.sleep = need(r["camp"], "sleep_m");
+    rules.scan = need(r["camp"], "scan_s");
+    rules.requests_per_s = need(r["requests"], "per_s");
+    rules.requests_burst = need(r["requests"], "burst");
+    rules.args_max = int(need(r["requests"], "args_max"));
+    rules.arg_bytes_max = int(need(r["requests"], "arg_bytes_max"));
+    if (!sound) { error = "realm : réglage absent ou invalide :" + missing; return false; }
+    for (const char* kind : {"loot", "remains", "door", "chest", "npc", "clue", "area"}) if (!rules.kinds.count(kind)) { error = std::string("realm : genre absent, ") + kind; return false; }
+    if (rules.sleep <= rules.wake || rules.scan <= 0 || rules.requests_per_s <= 0 || rules.requests_burst < 1 || rules.rise_ratio <= 0 || rules.rise_ratio > 1) { error = "realm : réglage incohérent"; return false; }
+
+    places.clear();
+    for (auto& p : data["places"]["records"].items) {
+        Place out;
+        out.id = p["id"].str();
+        out.name = p["name"].str();
+        const Json& spawn = p["spawn"];
+        out.x = spawn["x"].num(); out.y = spawn["y"].num(); out.z = spawn["z"].num(); out.yaw = spawn["yaw_deg"].num();
+        std::map<std::string, bool> seen;
+        for (auto& j : p["fixtures"].items) out.fixtures.push_back(read_fixture(j));
+        for (auto& j : p["camps"].items) out.camps.push_back(read_camp(j));
+        for (auto& f : out.fixtures) if (!valid(f, error)) return false; else if (seen[f.key]) { error = "places : clé en double, " + f.key; return false; } else seen[f.key] = true;
+        for (auto& c : out.camps) if (!valid(c, error)) return false; else if (seen[c.key]) { error = "places : clé en double, " + c.key; return false; } else seen[c.key] = true;
+        if (out.id.empty() || place(out.id)) { error = "places : identifiant vide ou en double"; return false; }
+        places.push_back(out);
+    }
+    // Une récompense de quête inconnue ferait perdre une étape au moment de la rendre.
+    for (auto& q : story.quests()) {
+        std::vector<std::string> given = q.reward_items;
+        for (auto& v : q.reward_variants) given.insert(given.end(), v.items.begin(), v.items.end());
+        for (auto& i : given) if (!items.count(i)) { error = q.id + " : récompense inconnue, " + i; return false; }
+        if (q.reward_gold < 0 || q.reward_gold > Ledger::kMaxAmount) { error = q.id + " : or invalide"; return false; }
+    }
+    return true;
+}
+
+}  // namespace aelyra

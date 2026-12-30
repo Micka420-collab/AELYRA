@@ -1,0 +1,46 @@
+// Corps d'une créature. La tactique vient du moteur de zone ; Unreal trouve le chemin et tient les pieds au sol.
+#pragma once
+#include "AIController.h"
+#include "AelyraBody.h"
+#include "AelyraCreature.generated.h"
+
+class UAelyraRealmSubsystem;
+
+UCLASS()
+class AELYRARUNTIME_API AAelyraCreature : public AAelyraBody
+{
+	GENERATED_BODY()
+public:
+	explicit AAelyraCreature(const FObjectInitializer& Init);
+
+	// Rayon venu des règles, en centimètres. Avant FinishSpawning.
+	void SetBuild(float Radius);
+	// Serveur, après chaque pas de zone.
+	void Drive(const UAelyraRealmSubsystem& Zone);
+
+	virtual FText Title() const override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+
+private:
+	UPROPERTY(ReplicatedUsing = OnRep_Build) float Build = 0;
+	UFUNCTION() void OnRep_Build();
+};
+
+// Mène une créature là où les règles la veulent : par le navmesh s'il existe, tout droit sinon.
+UCLASS()
+class AELYRARUNTIME_API AAelyraCreatureController : public AAIController
+{
+	GENERATED_BODY()
+public:
+	explicit AAelyraCreatureController(const FObjectInitializer& Init);
+
+	void Go(AActor* Goal, const FVector& Point, const FVector& Way);
+	void Halt();
+	virtual void Tick(float DeltaSeconds) override;
+
+private:
+	TWeakObjectPtr<AActor> Heading;
+	FVector Straight = FVector::ZeroVector;
+	double NextPath = 0;
+	bool bPath = false;
+};

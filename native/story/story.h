@@ -1,0 +1,148 @@
+// Quêtes, dialogues et choix du serveur d'AELYRA, sans dépendance à Unreal.
+//
+// Portage C++17 de tools/story/engine.py et de la lecture stricte de
+// tools/story/data.py. Les deux versions lisent les mêmes données et doivent
+// rendre les mêmes réponses : native/story/story_test.cpp rejoue
+// tests/story/traces.json. Sans exception, sans RTTI et sans état global. Un
+// StoryBook chargé ne change plus : plusieurs fils peuvent le lire ensemble.
+#pragma once
+#include <cstdint>
+#include <map>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "combat/json.h"  // racine d'inclusion : native/
+
+namespace aelyra {
+
+// Toutes les clés doivent passer. Dans une clé, une seule valeur suffit, sauf
+// `not_flag` (aucun marqueur présent) et `undecided` (aucun choix encore tranché).
+struct StoryWhen {
+    bool any = false;  // faux : aucune condition, toujours vrai
+    std::map<std::string, std::vector<std::string>> keys;
+};
+
+struct StoryWorld {
+    int week = 52;
+    std::map<std::string, std::string> outcomes;  // choix du serveur vers issue
+};
+
+struct StoryProgress { std::string step; int count = 0; };
+
+struct StoryState {
+    std::string voie, lean = "none";
+    int level = 1;
+    std::set<std::string> flags, done;
+    std::map<std::string, StoryProgress> active;
+    std::map<std::string, int64_t> contributions;
+    std::vector<std::string> items;  // récompenses reçues, dans l'ordre
+    int64_t gold = 0;
+};
+
+// `text`, `label` et `objective` gardent leurs jetons : passer par fill_tokens avant de les afficher.
+// Les lignes de journal(), elles, sont déjà prêtes.
+struct StoryLine { std::string id, speaker, text; StoryWhen when; };
+
+struct StoryOption {
+    std::string id, label, lean;  // lean vide : la conviction ne change pas
+    StoryWhen when;
+    std::vector<std::string> sets;
+    std::map<std::string, int64_t> world;
+    std::vector<StoryLine> reply;
+};
+
+struct StoryStep {
+    std::string id, kind, zone, npc, foe, dungeon, objective, scene_moment;  // vide : rien
+    int count = 1;
+    bool journal_hidden = false, risk_notice = false;
+    StoryWhen when;
+    std::vector<StoryLine> dialogue;
+    std::vector<StoryOption> options;
+};
+
+struct StoryVariant { StoryWhen when; std::vector<std::string> items; };
+struct StoryNote { std::string text; StoryWhen when; };
+
+struct StoryQuest {
+    // design/data/quests.json
+    std::string id, title, zone, npc, kind, objective, special_reward;
+    std::vector<std::string> needs;  // « requires » dans le JSON, mot réservé en C++20
+    int min_level = 1, group_min = 1;
+    std::vector<std::string> reward_items;
+    int64_t reward_gold = 0;
+    bool mandatory = false, repeatable = false;
+    // design/data/quest_scripts
+    std::string journal, chapter, summary, fallback, failure;  // journal : main, side ou exploration
+    int opens_week = 1, group_target = 1, spawn_budget = 0;
+    std::vector<StoryNote> summary_after;
+    StoryWhen when;
+    std::vector<std::string> requires_choice, sets;
+    std::map<std::string, int64_t> world;
+    std::vector<StoryVariant> reward_variants;
+    std::vector<StoryStep> steps;
+};
+
+enum class StoryStatus { Done, Active, Open, Paused, Refused };
+
+// Une quête telle que l'écran peut la montrer. Aucun champ ne révèle une étape à venir.
+struct StoryRow {
+    std::string quest_id, title, chapter, journal;
+    StoryStatus status = StoryStatus::Refused;
+    std::string reason;               // Refused et Paused : pourquoi
+    std::string text;                 // texte du journal
+    std::vector<std::string> passed;  // objectifs des étapes franchies
+    std::string step, objective;      // étape courante, vide si la quête n'est pas en cours
+    int count = 0, total = 0;
+    std::string zone, npc;            // ceux de l'étape courante, sinon ceux de la quête
+    bool risk_notice = false;
+    std::vector<std::string> reward_items, bonus_items;  // bonus : variantes qui s'appliqueraient maintenant
+    int64_t reward_gold = 0;
+};
+
+class StoryBook {
+public:
+    // `tables` : nom de fichier sans extension vers contenu JSON. Il faut « quests »,
+    // « lexicon » et chaque « quest_scripts/<chapitre> ». Les autres tables sont ignorées.
+    // En cas d'erreur, le contenu précédent reste en place.
+    bool load(const std::map<std::string, std::string>& tables, std::string& error);
+
+    static bool matches(const StoryWhen& when, const StoryState& state, const StoryWorld& world);
+    const StoryQuest* quest(const std::string& id) const;
+    const std::vector<StoryQuest>& quests() const { return quests_; }
+    const char* refusal(const StoryState& state, const std::string& quest, const StoryWorld& world) const;  // nullptr si la quête peut commencer
+    const StoryStep* step(const StoryState& state, const std::string& quest) const;  // nullptr si non commencée ou inconnue des données
+    std::vector<const StoryLine*> lines(const StoryState& state, const std::string& quest, const StoryWorld& world) const;
+    std::vector<const StoryOption*> options(const StoryState& state, const std::string& quest, const StoryWorld& world) const;
+    std::string summary(const StoryState& state, const std::string& quest, const StoryWorld& world) const;
+
+    // Commandes : l'état reste intact en cas de refus.
+    bool start(StoryState& state, const std::string& quest, const StoryWorld& world, std::string& error) const;
+    // L'appelant nomme l'étape attendue : un message rejoué ou en retard se fait refuser. `option` vide : aucun choix.
+    bool report(StoryState& state, const std::string& quest, const std::string& step, const std::string& option, const StoryWorld& world, std::string& error) const;
+    bool change_voie(StoryState& state, const std::string& voie, const StoryWorld& world, std::string& error) const;
+
+    std::vector<StoryRow> journal(const StoryState& state, const StoryWorld& world) const;
+    std::string fill_tokens(const std::string& text) const;  // {titan} et {titans} ; un jeton inconnu reste tel quel
+
+private:
+    std::vector<StoryQuest> quests_;
+    std::map<std::string, size_t> index_;
+    std::map<std::string, std::string> tokens_;
+
+    void go_to(StoryState& state, const StoryQuest& quest, size_t at, const StoryWorld& world) const;
+    StoryRow row(const StoryQuest& quest, const StoryState& state, const StoryWorld& world) const;
+};
+
+struct Ballot { std::string who, option; bool voted = false; int64_t points = 0; };  // voted faux : abstention
+struct Verdict {
+    std::string outcome, reason;  // reason : empty, unready, tie ou majority
+    std::map<std::string, int64_t> votes;
+    int64_t prepared = 0, target = 0, participants = 0;
+};
+
+// Tranche un choix de server_choices.json. Mêmes bulletins, même résultat, quel que soit leur ordre.
+bool resolve_choice(const Json& choice, const std::vector<Ballot>& ballots, Verdict& out, std::string& error);
+
+}  // namespace aelyra

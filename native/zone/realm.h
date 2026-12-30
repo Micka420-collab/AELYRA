@@ -1,0 +1,239 @@
+// Une zone de jeu tenue par le serveur : personnages, créatures, objets, sacs et quêtes. Sans dépendance à Unreal.
+//
+// Partage des rôles. L'hôte (Unreal, ou un essai) sait où sont les corps et ce qui les sépare. Le Realm décide de tout
+// le reste : qui touche qui, ce que l'on ramasse, quelle étape avance. Un client n'envoie que des intentions ; il n'a
+// aucun moyen d'affirmer un résultat. Un seul fil appelle un Realm.
+//
+// Un corps porte un Id jamais réutilisé tant que la zone vit. Sa place dans Combat, elle, est recyclée : ne jamais la
+// montrer à un client.
+#pragma once
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "zone/library.h"
+
+namespace aelyra {
+
+using Id = uint32_t;
+
+struct Spot { double x = 0, y = 0, z = 0; };
+
+// Réponse à une demande. `why` peut être montré au joueur ; `what` dit ce qui s'est ouvert ou ce qui a changé.
+struct Reply { bool ok = false; std::string why, what; };
+
+// Fait à montrer : coups, morts, élans, portes, butin. Les genres de Combat::events passent tels quels, avec des Id.
+struct Note {
+    std::string kind;
+    double t = 0;
+    Id who = 0, by = 0;
+    std::string what;
+    double amount = 0, absorbed = 0;
+    bool flag = false;
+    Spot at;
+};
+
+enum class Kin { Hero, Beast, Summon };
+
+struct Body {
+    Id id = 0;
+    int uid = 0;                    // place dans Combat, 0 hors du combat
+    Kin kin = Kin::Hero;
+    bool driven = false;            // l'hôte le déplace ; sinon le Realm s'en charge, sur un sol plat
+    bool shown = false;
+    Spot at;
+    double fx = 1, fy = 0, vx = 0, vy = 0;
+    double lunge = -1;              // fin du dernier élan annoncé
+};
+
+enum class Life { Up, Returning, Down };
+
+struct Beast {
+    Id id = 0;
+    int camp = -1;                  // -1 : renfort appelé par une autre créature, sans butin ni retour
+    std::string creature, variant, zone;
+    Spot home;
+    Life life = Life::Up;
+    double until = 0, loot_mult = 1;
+    std::set<std::string> helpers;  // personnages qui l'ont blessée
+};
+
+struct Remains { Spot at; double until = 0; std::map<std::string, Loot> shares; };  // part de chacun, par personnage
+
+// Ce que le serveur garde d'un personnage tant qu'il tourne. Rien n'est écrit sur disque.
+struct Record {
+    std::string key, name, class_id;
+    int level = 1;
+    std::map<std::string, std::map<std::string, int>> ranks;               // classe -> technique -> rang
+    std::map<std::string, std::map<std::string, std::string>> mutations;
+    StoryState story;
+    std::map<std::string, std::set<std::string>> touched;                  // « quête.étape » -> lieux déjà faits
+    std::set<std::string> taken;                                           // butins uniques déjà ramassés
+    uint32_t revision = 1;                                                 // change à chaque modification
+    // État de combat au départ : quitter puis revenir ne soigne pas et ne vide aucune recharge.
+    double health = 1, endurance = -1, potion_ready = 0;
+    std::map<std::string, double> cooldowns;
+    Id online = 0;
+
+    std::string bag() const { return "c:" + key; }
+    std::string worn() const { return "w:" + key; }
+    std::string vault() const { return "v:" + key; }
+    std::string account() const { return "b:c:" + key; }
+};
+
+struct Hero {
+    Id id = 0;
+    Record* record = nullptr;
+    std::string with;               // objet ouvert ou personne à qui l'on parle
+    double fought = -99, fell = -1, tokens = 0, refilled = 0;
+};
+
+struct Sheet { std::string key, name, class_id, voie; int level = 1; };
+
+// De quoi l'on peut parler avec quelqu'un. `step` vide : une quête à proposer.
+struct Subject { std::string quest, step; bool completes = false; };
+
+struct Host {
+    bool drives = false;                                       // l'hôte déplace les créatures
+    std::function<bool(const Spot& from, const Spot& to)> clear;  // rien de solide entre deux points
+    std::function<bool(const Spot& from, const Fixture& to)> sees;  // même question vers un objet, qui ne se cache pas lui-même ; vide : `clear`
+    std::function<Spot(const Spot&)> ground;                   // point du sol le plus proche où se tenir
+};
+
+class Realm {
+public:
+    Realm(const Library& library, uint32_t seed, Host host = {});
+
+    // -- objets et camps. Une carte pose les siens, ou un lieu de places.json les pose d'un coup.
+    bool settle(const std::string& place, std::string& error);
+    bool add(const Fixture& fixture, std::string& error);
+    bool add(const Camp& camp, std::string& error);
+    void remove(const std::string& fixture);
+    Spot shrine;                                               // où l'on se relève
+    StoryWorld world;                                          // semaine et choix tranchés, tenus par le serveur
+
+    // -- personnages. Rend 0 en cas de refus.
+    Id join(const Sheet& sheet, const Spot& at, bool driven, std::string& error);
+    void leave(Id hero);
+
+    // -- déplacement. L'hôte rapporte ce que SA simulation a accepté, jamais ce qu'un client prétend.
+    void steer(Id body, const Spot& at, double fx, double fy, double vx, double vy);
+    void walk(Id hero, double dx, double dy);                  // corps non piloté par l'hôte
+    double pace(Id body, bool sprint = false) const;           // vitesse permise à cet instant, en m/s
+
+    // -- intentions de combat
+    Reply cast(Id hero, const std::string& ability, Id target = 0, const Spot* point = nullptr);
+    Reply dodge(Id hero, double dx, double dy);
+    Reply potion(Id hero);
+
+    // -- demandes nommées : « use chest_refuge », « answer q_first origin guard »... Voir la table de realm.cpp.
+    Reply request(Id hero, const std::string& verb, const std::vector<std::string>& args);
+    // Fait constaté par un autre système du serveur (donjon terminé, escorte arrivée). Jamais relié à un client.
+    Reply witness(Id hero, const std::string& quest, const std::string& step);
+
+    void step();                                               // un pas, 20 par seconde
+    double now() const { return fight_.now(); }
+    std::vector<Note> notes;                                   // vidée par l'hôte
+
+    // -- lecture
+    const Body* body(Id id) const;
+    const Unit* unit(Id id) const;                             // nul hors du combat
+    const Hero* hero(Id id) const;
+    const Beast* beast(Id id) const;
+    const Record* record(const std::string& key) const;
+    const std::map<Id, Body>& bodies() const { return bodies_; }
+    const std::map<std::string, Fixture>& fixtures() const { return fixtures_; }
+    const std::map<Id, Remains>& remains() const { return remains_; }
+    Id id_of(int uid) const { return uid > 0 && size_t(uid) < ids_.size() ? ids_[size_t(uid)] : 0; }
+    bool fighting(Id hero) const;
+    bool open(const std::string& door) const;
+    bool reachable(Id hero, const std::string& target, std::string* why = nullptr) const;
+    std::vector<Subject> subjects(Id hero, const std::string& fixture) const;
+    Ledger ledger;
+    const Library& library;
+
+    struct Verb { const char* name; int low, high; Reply (Realm::*run)(Hero&, const std::vector<std::string>&); };
+    static const std::vector<Verb>& verbs();
+
+private:
+    struct Den { Id beast = 0; double ready = 0; };
+    struct Lair { Camp camp; bool awake = false; std::vector<Den> dens; };
+    struct Door { bool open = false; double until = 0; };
+
+    const RealmRules& rules_;
+    Host host_;
+    Combat fight_;
+    Rng rng_;
+    LootLedger loot_;
+    double dt_, next_scan_ = 0;
+    Id last_ = 0;
+    std::vector<Id> ids_;                                      // uid -> Id
+    std::map<Id, Body> bodies_;
+    std::map<Id, Hero> heroes_;
+    std::map<Id, Beast> beasts_;
+    std::map<Id, Remains> remains_;
+    std::map<std::string, Record> records_;
+    std::map<std::string, Fixture> fixtures_;
+    std::map<std::string, Door> doors_;
+    std::set<std::string> placed_;                             // étapes qui ont un lieu à elles
+    std::vector<Lair> lairs_;
+    std::vector<int> leaving_;                                 // places à rendre dès que Combat l'accepte
+    struct Ground { double z, seen; };
+    std::map<std::pair<int, std::pair<double, double>>, Ground> grounds_;  // hauteur des points visés et des sols posés
+
+    Note& note(const char* kind, const Body& body);
+    Body& embody(Id id, Kin kin, Unit& unit, const Spot& at, bool driven);
+    void drop(Id id);
+    void retire(int uid);
+    void push(Body& body);
+    void lunge(Body& body, const char* what);
+    Unit* fighter(const Body& body) { return body.uid ? fight_.find(body.uid) : nullptr; }
+    const Unit* fighter(const Body& body) const { return body.uid ? const_cast<Combat&>(fight_).find(body.uid) : nullptr; }
+    bool across(const Spot& from, const Spot& to) const { return !host_.clear || host_.clear(from, to); }
+    double height(double x, double y, const Unit& source);
+    void mark(int uid, double x, double y, double z) { grounds_[{uid, {x, y}}] = {z, now()}; }
+    bool level(const Spot& a, const Spot& b) const;            // une pente se franchit, un étage non
+
+    bool spawn(size_t lair, Den& den);
+    bool enlist(Beast& beast, Body& body);
+    void go_home(Beast& beast, Body& body);
+    void adopt(int uid);
+    void fallen(int uid);
+    void translate();
+    void scan();
+    void lives();
+    void rise(Hero& hero);
+    bool deliver(Record& record, const Loot& loot, const char* why, std::string& error);
+
+    Build build(const Record& record) const;                   // ce que la personne porte et sait faire
+    Reply refit(Hero& hero, const Build& next, const std::vector<Transfer>& moves, const char* what);
+    void pockets(Hero& hero);
+    bool progress(Record& record, const std::string& quest, const std::string& step, const std::string& option, std::string& error);
+    bool advance(Hero& hero, const Fixture& fixture);
+    bool at_person(const std::string& quest, const StoryStep& step) const;
+    bool within(const Body& body, const Spot& at, double radius) const;
+    void close(Hero& hero);
+
+    Reply use(Hero&, const std::vector<std::string>&);
+    Reply accept(Hero&, const std::vector<std::string>&);
+    Reply answer(Hero&, const std::vector<std::string>&);
+    Reply deposit(Hero&, const std::vector<std::string>&);
+    Reply withdraw(Hero&, const std::vector<std::string>&);
+    Reply equip(Hero&, const std::vector<std::string>&);
+    Reply unequip(Hero&, const std::vector<std::string>&);
+    Reply voie(Hero&, const std::vector<std::string>&);
+    Reply rank(Hero&, const std::vector<std::string>&);
+    Reply mutate(Hero&, const std::vector<std::string>&);
+    Reply respec(Hero&, const std::vector<std::string>&);
+    Reply rise(Hero&, const std::vector<std::string>&);
+    Reply close(Hero&, const std::vector<std::string>&);
+    Reply transfer(Hero&, const std::vector<std::string>&, bool in);
+    Reply idle(Hero&) const;                                   // refus si l'on se bat ou si l'on est à terre
+};
+
+}  // namespace aelyra
