@@ -88,8 +88,8 @@ class Year:
             self.g.truces.enter(p.id, city["zone_ids"][-1])
 
     def titans(self, day):
-        """Chaque jour, deux titans se croisent, et leurs marchés se touchent. À la semaine de la tempête, la ville tranche."""
-        self.w.apply(self.g.cities.meet, *self.rng.sample(sorted(self.g.cities.r), 2), self.w.now + 24)
+        """Les croisements de la ronde, un par jour : assez pour qui attend un peu. À la semaine de la tempête, la ville tranche."""
+        self.w.apply(self.g.cities.meet, self.rng.choice(("city_ostrelle", "city_vesperine")), self.rng.choice(("city_aumelin", "city_cindre")), self.w.now + 24)
         if day == 90:
             by = self.g.expeditions.ref.versions("dg_low_sluices")
             self.w.apply(self.g.expeditions.decide, "storm_of_oaths", self.rng.choice(sorted(by)))

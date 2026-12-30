@@ -20,6 +20,12 @@ class Works:
         self.w.assign(self.goal, p["id"], int(self.r["goal_per_active_gold"] * p.get("goal_mult", 1) * max(self.r["active_min"], active)))
         return p["id"]
 
+    def share(self, work_id):
+        """Don le plus grand permis à une personne. Plus haut sur un petit serveur, où il y a moins de mains."""
+        goal = self.goal[work_id]
+        small = goal <= self.r["goal_per_active_gold"] * self.projects[work_id].get("goal_mult", 1) * self.r["small_below_active"]
+        return int(goal * self.r["small_max_share" if small else "max_share"])
+
     def give(self, actor, work_id, gold):
         """Donne au chantier du mois. Une personne seule ne peut pas acheter la ville."""
         p = self.current()
@@ -27,7 +33,7 @@ class Works:
         done, goal, mine = self.raised.get(work_id, 0), self.goal[work_id], self.gifts.get((work_id, actor), 0)
         need(done < goal, "Ce chantier est terminé")
         gold = min(whole(gold), goal - done)               # on ne prend jamais plus que nécessaire
-        need(mine + gold <= int(goal * self.r["max_share"]), "Laisse aussi les autres y contribuer")
+        need(mine + gold <= self.share(work_id), "Laisse aussi les autres y contribuer")
         self.w.pay(actor, None, gold, "works")
         self.w.assign(self.raised, work_id, done + gold)
         self.w.assign(self.gifts, (work_id, actor), mine + gold)

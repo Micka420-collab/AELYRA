@@ -154,7 +154,9 @@ def rare_problems(rules, ok):
     ok([p["month"] for p in works["projects"]] == list(range(1, 13)) and len({p["id"] for p in works["projects"]}) == 12, "il faut un chantier par mois")
     for p in works["projects"]:
         ok(p["zone_id"] in rules.zones, p["id"] + " : lieu inconnu")
-    ok(0 < works["max_share"] <= .2 and works["goal_per_active_gold"] > 0 and works["active_min"] > 0, "une personne seule ne doit pas payer un chantier")
+        least = works["goal_per_active_gold"] * p.get("goal_mult", 1) * works["active_min"]
+        ok(least * works["small_max_share"] >= works["name_from_gold"], p["id"] + " : sur un petit serveur, personne ne pourrait y graver son nom")
+    ok(0 < works["max_share"] <= works["small_max_share"] <= .2 and works["goal_per_active_gold"] > 0 and works["active_min"] > 0, "une personne seule ne doit pas payer un chantier")
     ok(wild["after_purse_mult"] == 0 and 0 < wild["after_kills_mult"] < 1, "chasser sans fin ne doit pas payer")
     ok(shop["rarities"] == ["common"] and shop["price_mult"] > e["supply"]["npc_buyback_max_fraction"], "le marchand ne vend que l’ordinaire, plus cher qu’il ne rachète")
 

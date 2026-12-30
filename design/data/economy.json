@@ -144,10 +144,12 @@
     "text": "Le port vend l’ordinaire au prix de référence. Le rare ne s’achète qu’à une autre personne."
   },
   "works": {
-    "goal_per_active_gold": 150,
+    "goal_per_active_gold": 100,
     "active_min": 20,
     "name_from_gold": 25,
     "max_share": 0.1,
+    "small_below_active": 30,
+    "small_max_share": 0.2,
     "text": "Chaque mois, la ville ouvre un chantier. On y donne de l’or, jamais contre un avantage : seulement pour que la ville change, et pour que ton nom reste au mur.",
     "projects": [
       {
@@ -155,68 +157,77 @@
         "month": 1,
         "zone_id": "orea_quay",
         "name": "Rallumer les quais",
-        "unlocks": "Des lampes sur toute la jetée."
+        "unlocks": "Des lampes sur toute la jetée.",
+        "goal_mult": 0.15
       },
       {
         "id": "work_fountain",
         "month": 2,
         "zone_id": "orea_refuge",
         "name": "La fontaine des Nervures",
-        "unlocks": "L’eau coule de nouveau au milieu du refuge."
+        "unlocks": "L’eau coule de nouveau au milieu du refuge.",
+        "goal_mult": 0.15
       },
       {
         "id": "work_bell",
         "month": 3,
         "zone_id": "orea_quay",
         "name": "Refondre la cloche fêlée",
-        "unlocks": "La cloche sonne juste. Le treizième coup reste."
+        "unlocks": "La cloche sonne juste. Le treizième coup reste.",
+        "goal_mult": 0.3
       },
       {
         "id": "work_library",
         "month": 4,
         "zone_id": "orea_refuge",
         "name": "Une salle pour les livres sauvés",
-        "unlocks": "Les livrets lus par les joueurs y sont exposés."
+        "unlocks": "Les livrets lus par les joueurs y sont exposés.",
+        "goal_mult": 0.4
       },
       {
         "id": "work_steps",
         "month": 5,
         "zone_id": "orea_heights",
         "name": "L’escalier des hauteurs",
-        "unlocks": "Un chemin plus doux, et trois bancs pour la vue."
+        "unlocks": "Un chemin plus doux, et trois bancs pour la vue.",
+        "goal_mult": 0.4
       },
       {
         "id": "work_gardens",
         "month": 6,
         "zone_id": "flank_pastures",
         "name": "Les jardins du Flanc",
-        "unlocks": "Des fleurs entre les enclos."
+        "unlocks": "Des fleurs entre les enclos.",
+        "goal_mult": 0.5
       },
       {
         "id": "work_roofs",
         "month": 7,
         "zone_id": "low_sluices",
         "name": "Des toits aux Vannes-Basses",
-        "unlocks": "Le quartier passe la saison au sec."
+        "unlocks": "Le quartier passe la saison au sec.",
+        "goal_mult": 0.8
       },
       {
         "id": "work_chimneys",
         "month": 8,
         "zone_id": "cindre",
         "name": "Dix cheminées propres",
-        "unlocks": "Le ciel de Cindre s’éclaircit."
+        "unlocks": "Le ciel de Cindre s’éclaircit.",
+        "goal_mult": 0.9
       },
       {
         "id": "work_kitchen",
         "month": 9,
         "zone_id": "ostrelle",
         "name": "La cuisine de gare",
-        "unlocks": "Une grande table chaude sur les quais d’Ostrelle."
+        "unlocks": "Une grande table chaude sur les quais d’Ostrelle.",
+        "goal_mult": 1.1
       },
       {
         "id": "work_lens",
         "month": 10,
-        "goal_mult": 1.25,
+        "goal_mult": 0.9,
         "zone_id": "orea_heights",
         "name": "Une lentille pour le phare",
         "unlocks": "Le phare éclaire deux fois plus loin."
@@ -224,7 +235,7 @@
       {
         "id": "work_names",
         "month": 11,
-        "goal_mult": 1.6,
+        "goal_mult": 1.2,
         "zone_id": "silent_city",
         "name": "Le mur des noms rendus",
         "unlocks": "Chaque nom retrouvé pendant l’année y est gravé."
@@ -232,7 +243,7 @@
       {
         "id": "work_boats",
         "month": 12,
-        "goal_mult": 2,
+        "goal_mult": 1.9,
         "zone_id": "orea_quay",
         "name": "La flotte de la seconde fête",
         "unlocks": "Douze barques peintes, amarrées pour la fête."
