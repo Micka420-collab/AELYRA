@@ -8,7 +8,7 @@ from itertools import product
 from math import prod
 
 from .data import LEANS, VOIES, WEEKS, StoryError
-from .engine import State, World, matches
+from .engine import CONDITIONS, State, World, matches
 
 MAX_LEVEL = 60
 MAX_SITUATIONS = 100_000
@@ -21,6 +21,16 @@ def check(ok, message):
 
 def week_of(day):
     return (day - 1) // 7 + 1
+
+
+def closing_weeks(choices, events):
+    """Semaine où chaque choix du serveur est tranché."""
+    return {c: week_of(events[row["event_id"]]["end_day"]) for c, row in choices.items()}
+
+
+def world_at(results, closing, week):
+    """Ce que le serveur sait une semaine donnée : une issue n'est connue qu'une fois son événement fini."""
+    return World(week=week, outcomes=tuple(sorted((c, results[c]) for c, end in closing.items() if c in results and end < week)))
 
 
 def structural(script):
@@ -83,6 +93,7 @@ class Graph:
         axes = set()
         for when in whens:
             for key, values in (when or {}).items():
+                check(key != "undecided", f"{quest_id} : une quête ne parle pas d'un choix encore ouvert")
                 if key in ("voie", "lean"):
                     axes.add(key)
                 elif key == "outcome":
@@ -207,6 +218,52 @@ def check_lines(graph, quest_id, where, lines, reached, shape):
             raise StoryError(f"{where} : aucune réplique pour {state.voie}, {state.lean}, {sorted(state.flags)}, {world.outcomes}")
 
 
+def revisits(graph, closing, where, opens_week, sure, whens):
+    """Situations d'un contenu que l'on rejoue : tout ce qui a pu se décider depuis, ou pas encore.
+
+    Une quête se joue une fois, à son heure. Un donjon ou une mission revient toute l'année : chaque
+    axe garde donc la valeur « pas encore », sauf s'il est tranché avant l'ouverture. `sure` liste
+    les quêtes forcément finies avant d'entrer.
+    """
+    axes = {}
+    for key, value in {(k, v) for when in whens for k, found in (when or {}).items() for v in found}:
+        check(key in CONDITIONS, f"{where} : condition mal formée, {key}")
+        if key in ("voie", "lean"):
+            axes[key] = VOIES if key == "voie" else LEANS
+            check(value in axes[key], f"{where} : {key} inconnue, {value}")
+        elif key in ("outcome", "undecided"):
+            choice = graph.choice_of.get(value) if key == "outcome" else value
+            check(choice in graph.choices, f"{where} : choix ou issue inconnue, {value}")
+            late = closing[choice] >= opens_week
+            check(key == "outcome" or late, f"{where} : {value} est toujours tranché à cette date")
+            axes[choice] = tuple(o["id"] for o in graph.choices[choice]["outcomes"]) + (None,) * late
+        else:
+            check(value in graph.axis_of, f"{where} : marqueur jamais posé, {value}")
+            axis = graph.axis_of[value]
+            known = graph.decisions[axis]
+            axes[axis] = known if axis[0] in sure else tuple(dict.fromkeys((frozenset(), *known)))
+    names = sorted(axes, key=str)
+    check(prod(len(axes[n]) for n in names) <= MAX_SITUATIONS, f"{where} : trop de situations à vérifier")
+    for values in product(*(axes[n] for n in names)):
+        now = dict(zip(names, values))
+        yield (State(voie=now.get("voie", VOIES[0]), lean=now.get("lean", "none"), level=MAX_LEVEL,
+                     flags=frozenset().union(*(v for k, v in now.items() if isinstance(k, tuple)))),
+               World(outcomes=tuple((c, now[c]) for c in graph.choices if now.get(c))))
+
+
+def check_replayed(places, where, when, lines):
+    """Comme `check_lines`, pour un contenu rejouable. `places` rend les situations d'une liste de conditions."""
+    check(lines, f"{where} : aucun texte")
+    waiting = {x["id"] for x in lines}
+    check(len(waiting) == len(lines), f"{where} : réplique en double")
+    for state, world in places([when, *(x["when"] for x in lines)]):
+        if matches(when, state, world):
+            said = {x["id"] for x in lines if matches(x["when"], state, world)}
+            check(said, f"{where} : aucune réplique pour {state.voie}, {state.lean}, {sorted(state.flags)}, {world.outcomes}")
+            waiting -= said
+    check(not waiting, f"{where} : réplique inatteignable, {sorted(waiting)}")
+
+
 def play_quest(story, state, quest_id, world, pick):
     """Joue une quête d'une traite. `pick` choisit parmi les options offertes."""
     state = story.start(state, quest_id, world)
@@ -223,16 +280,14 @@ def play_year(graph, events, voie, pick, results, optional=True):
     Rend l'état final et la liste des quêtes jouées chaque semaine.
     """
     story = graph.story
-    closing = {c: week_of(events[row["event_id"]]["end_day"]) for c, row in graph.choices.items()}
+    closing = closing_weeks(graph.choices, events)
+    waiting = [q for q in story.scripts if optional or story.quests[q]["mandatory"]]
     state, diary = State(voie=voie, level=MAX_LEVEL), []
     for week in range(1, WEEKS + 1):
-        known = tuple(sorted((c, results[c]) for c, end in closing.items() if end < week))
-        world, played = World(week=week, outcomes=known), []
-        while True:
-            ready = [q for q in story.available(state, world) if optional or story.quests[q]["mandatory"]]
-            if not ready:
-                break
-            state = play_quest(story, state, ready[0], world, pick)
-            played.append(ready[0])
+        world, played = world_at(results, closing, week), []
+        while quest_id := next((q for q in waiting if story.refusal(state, q, world) is None), None):
+            state = play_quest(story, state, quest_id, world, pick)
+            waiting.remove(quest_id)
+            played.append(quest_id)
         diary.append(played)
     return state, diary

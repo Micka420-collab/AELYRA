@@ -1,6 +1,6 @@
 # Contradictions à trancher
 
-`AGENTS.md` demande une décision humaine pour toute contradiction avec le GDD. Le choix provisoire est celui qu'utilisent les textes de ce lot. Aucun document existant n'a été modifié pour le faire passer, sauf le tableau de `DATA_V03.md` qui compte les lignes.
+`AGENTS.md` demande une décision humaine pour toute contradiction avec le GDD. Le choix provisoire est celui qu'utilisent les textes de l'année entière. Aucun document existant n'a été modifié pour le faire passer, sauf le tableau de `DATA_V03.md` qui compte les lignes.
 
 ## À décider en premier
 
@@ -9,7 +9,7 @@
 | 1 | Nom des créatures | GDD, données et prototype : Titans | Récit de Micka : Primordiaux | « Titan » dans la bouche des habitants, « Primordial » dans les vieux textes | Deux valeurs dans `lexicon.json` pour les dialogues |
 | 2 | Récompense des Murmures du quai | Image du journal : 500 or | Départ à 35 ou 40 or, quêtes de 10 à 80 or, maisons de 135 à 300 or | 50 or, avec les deux éclats et le plan de l'image. À 500 or, une seule quête paie n'importe quelle maison | `reward_gold` dans `quests.json` |
 | 3 | Kwang et Yin | Le prototype reprend les noms et les modèles des packs Paragon | `ORIGINALITE.md` demande des personnages propres à AELYRA | Noms gardés, histoire et ordre entièrement écrits pour AELYRA | Choisir de garder ou de renommer. Les identifiants de voie restent stables dans les deux cas |
-| 4 | Première année | GDD : quatre livres (Dernier Pas, Cité sans Mémoire, Fièvre, Étoiles Mortes) | Récit : une année sur Oréa et la mémoire | Les quatre livres restent, avec Halmyre et la mémoire comme fil commun | `ARC_ANNEE_1.md` |
+| 4 | Première année | GDD : quatre livres (Dernier Pas, Cité sans Mémoire, Fièvre, Étoiles Mortes) | Récit : une année sur Oréa et la mémoire | Les quatre livres restent, avec Halmyre et la mémoire comme fil commun. Les livres III et IV, que le GDD laissait à écrire, le sont | `ARC_ANNEE_1.md`, puis les chapitres |
 
 ## Récit
 
@@ -20,9 +20,11 @@
 | 7 | Âge de la Fracture | Récit : des millénaires | Récit : huit cents ans de marche. GDD : des millénaires de marche | Huit cents ans est la version officielle. Une date plus ancienne reste possible pour la Fracture |
 | 8 | Géographie | GDD : les Titans parcourent un continent | Récit et prototype : océans, port et marées sur le dos d'un Titan | Oréa longe la côte et entre dans l'eau |
 | 9 | Disparus | GDD : leurs proches les oublient | Récit : ils disparaissent, un enfant revient | Les deux. Mirel revient, sa mère ne le reconnaît pas |
-| 10 | Nombre de Titans | GDD et bible : sept | Le récit évoque une civilisation enfermée | Sept connus, un huitième caché. Il devient le titan inconnu de la fin du Livre I |
+| 10 | Nombre de Titans | GDD et bible : sept | Le récit évoque une civilisation enfermée | Sept connus, un huitième caché. Il sort de l'eau à la fin du Livre I et regarde le ciel : c'est le titan inconnu du GDD |
 | 11 | Oréa repart | GDD : migration à la fin du Livre I | Le choix du serveur peut renforcer l'ancrage | Oréa repart dans toutes les branches, de quatre façons différentes |
-| 12 | Conséquences durables | GDD : aucun contenu rendu inaccessible | Récit : une cité peut tomber, un quartier être noyé | Conséquences visibles et réparables, scènes passées rejouables en chronique |
+| 12 | Conséquences durables | GDD : aucun contenu rendu inaccessible | Récit : une cité peut tomber, un quartier être noyé | Conséquences visibles et réparables, scènes passées rejouables en chronique. Cindre peut se coucher, sans victime |
+| 24 | Silhouette dans les étoiles | GDD : le titan inconnu regarde une silhouette dans les étoiles | Les étoiles mortes sont les balises des huit cités | Halmyre fixe un endroit vide entre deux étoiles. Au chapitre huit, on y rallume la balise d'Oréa, éteinte exprès |
+| 25 | Contenu exclusif | GDD : les choix ne rendent aucun contenu inaccessible | 48 quêtes dépendent d'une voie, d'une conviction ou d'un vote, et un personnage en joue treize | Aucune n'est principale, et toutes paient pareil. Les autres se rejouent en chronique, à prévoir dans le moteur |
 
 ## Systèmes
 

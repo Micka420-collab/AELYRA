@@ -305,7 +305,7 @@ Sous les trappes du quai, il y a la carapace. Et dans la carapace, quelque chose
 
 - **Brisequille** : Laisse filer la corde. Quand elle vibre au lieu de cogner, c’est creux.
 
-**6. Franchir la ronde des gardes de cendre** (× 3)
+**6. Franchir la ronde des gardes de cendre** (× 3, donjon `dg_underways`)
 
 - *Récit* : Ils avancent en silence. À leur ceinture, des clés, des gamelles, des vies entières.
 - *Récit* : Le dernier s’écarte devant toi et porte la main au front. Puis il oublie pourquoi, et lève son arme.
@@ -715,6 +715,7 @@ Tovan a un logement libre. Il n’a pas trouvé de locataire, et il ne sait plus
 - *Récit* : La fenêtre donne sur le port. Quelqu’un y a posé un coussin, juste à la bonne hauteur pour s’accouder.
 - *Récit* : Sur le mur, des trous de clous dessinent un cadre absent. On devine un portrait de famille.
 - *Récit* : Deux tasses sur la table. Le thé est sec au fond. Personne n’a demandé la vaisselle.
+- **Tovan** : Et le sac, derrière la porte, est fourni avec les clés. C’est l’article un du règlement. L’article un est plus vieux que le refuge. Ne me demande pas.
 
 **3. Laver les deux tasses**
 

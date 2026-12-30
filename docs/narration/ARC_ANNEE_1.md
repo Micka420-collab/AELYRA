@@ -1,34 +1,40 @@
 # L'arc de la première année
 
-Proposition narrative du 30 décembre 2026, écrite à partir du récit de Micka, du GDD et du prototype du quai. Elle contient toutes les révélations. Le [chapitre un](CHAPITRE_01.md) est écrit jusqu'aux dialogues. Les chapitres deux à huit sont décrits ici, leurs dialogues restent à écrire. Les points qui contredisent un document existant sont dans [CONTRADICTIONS.md](CONTRADICTIONS.md).
+Ce document contient toutes les révélations. Il part du récit de Micka, du GDD et du prototype du quai, et il est à jour des textes du 30 décembre 2026 : les huit chapitres sont écrits jusqu'aux dialogues, de la semaine 1 à la semaine 52. Rien n'est encore mis en jeu dans Unreal. Les points qui contredisent un document existant sont dans [CONTRADICTIONS.md](CONTRADICTIONS.md).
+
+| À lire | Contenu |
+|---|---|
+| [CALENDRIER.md](CALENDRIER.md) | Ce qui s'ouvre chaque semaine |
+| [Chapitre 1](CHAPITRE_01.md), [2](CHAPITRE_02.md), [3](CHAPITRE_03.md), [4](CHAPITRE_04.md), [5](CHAPITRE_05.md), [6](CHAPITRE_06.md), [7](CHAPITRE_07.md), [8](CHAPITRE_08.md) | 153 quêtes, avec leurs dialogues et leurs choix |
+| [DONJONS.md](DONJONS.md) | L'histoire des douze donjons |
+| [MISSIONS.md](MISSIONS.md) | Le tableau hebdomadaire et ses rencontres |
+| [RUINES.md](RUINES.md) | Les quarante jours gravés dans les 36 ruines |
 
 ## Ce que le monde croit
 
-Il y a huit cents ans, la Grande Fracture a noyé une partie du monde. Sept Titans, que les vieux textes nomment Primordiaux, ont accepté de porter les survivants. Depuis, les cités marchent. Personne ne sait plus pourquoi les Titans suivent toujours le même chemin.
+Il y a huit cents ans, la Grande Fracture a noyé une partie du monde. Sept Titans, que les vieux textes nomment Primordiaux, ont accepté de porter les survivants. Depuis, les cités marchent en rond. Personne ne sait plus pourquoi les Titans suivent toujours le même chemin.
 
 ## Ce qui s'est passé
 
-Les cités étaient huit. La huitième s'appelait **Halmyre**.
+1. **Les cités étaient huit.** Une porte s'était ouverte au fond de la mer, et il fallait la tenir fermée. La huitième cité, **Halmyre**, est descendue avec son Titan pour la tenir. Les sept autres ont juré de prendre la relève, chacune à son tour. Les noms des huit cités, mis bout à bout, sont cette promesse : « Attends, sœur. Nous descendrons, chacune à son tour, tenir la porte avec toi. »
+2. **Oréa a attendu quarante jours.** Au moment de la première relève, son Titan s'est arrêté au-dessus de sa sœur et n'a plus voulu repartir. Il y avait deux mille personnes sur son dos, et plus de pain. Au quarantième jour, tout le monde avait signé pour descendre.
+3. **Une seule personne a dit non.** À l'aube, la capitaine, qui fondera l'Ordre de la Foudre, a planté une **Ancre** dans la chair du Titan pour le forcer à marcher et sauver les deux mille. L'Ancre se nourrit de souvenirs. Elle a commencé par celui-là. Les gens se sont réveillés avec un sac tout prêt, sans savoir pour où, et l'ont posé derrière leur porte.
+4. **Puis Oréa a menti.** Sa balise a répété aux six autres : « Relève faite. Tout va bien. Éteignez vos lampes. » Elles l'ont crue. Halmyre, dont le nom veut dire « sœur », a disparu des registres, et garde la porte depuis huit cents ans.
+5. **La porte n'enfermait pas un monstre.** De l'autre côté, d'autres gens la tiennent fermée depuis aussi longtemps, par peur de nous. La voix qui pousse est un coup frappé il y a huit cents ans, resté sans réponse, qui a grandi en rebondissant d'une porte à l'autre.
 
-Quand la Fracture s'est ouverte, il fallait la tenir fermée des deux côtés. Halmyre est descendue la tenir par en dessous. Les sept autres ont juré de marcher en cercle au-dessus, car le pas des Titans scelle la faille. Le serment prévoyait une relève au bout d'une génération.
+**Au présent.** La ronde passait par une vallée habitée. Orven, chancelier d'Oréa, a fait serrer la chaîne pour l'épargner. L'Ancre a pris treize personnes en une nuit, et leurs proches les ont oubliées. Les treize coups n'étaient pas une cloche : Halmyre frappait.
 
-La relève n'est jamais venue. Une première fois, Oréa s'est arrêtée au-dessus de Halmyre, comme pour attendre. L'Ordre de la Foudre a planté l'**Ancre** dans sa carapace, l'a remise en marche, puis a retiré la page des registres. Les danseuses du vent, qui entendaient le Titan appeler, ont reçu l'ordre de se taire. Les éclaireurs ont coupé les ponts et caché les plans.
-
-L'Ancre fonctionne avec des souvenirs. Elle prend d'abord ceux des ancriers qui la graissent, et en fait des **gardes de cendre**. Quand elle force, elle prend aussi des gens de la ville, et leurs proches les oublient.
-
-Cette année, la ronde passait par une vallée habitée. Orven, chancelier d'Oréa, a fait serrer la chaîne pour l'épargner. L'Ancre a pris treize personnes en une nuit. Privée d'un des sept pas, la faille s'est entrouverte, et les toits de Halmyre sont sortis de l'eau. Les treize coups n'étaient pas une cloche. Halmyre frappait à la porte.
-
-**Chaque camp a donc raison sur un point et se trompe sur un autre.** La Fracture est bien vivante. Un peuple a bien été trahi. Les Titans souffrent bien. Aucune solution simple ne règle les trois.
+**Chaque camp a donc raison sur un point et se trompe sur un autre.** La porte est réellement dangereuse. Un peuple a réellement été trahi. Les Titans souffrent réellement. Aucune solution simple ne règle les trois.
 
 ## Les trois voies
 
 | Voie | Ce qu'on lui a appris | Ce qu'on lui a caché | Où cela le mène |
 |---|---|---|---|
-| Kwang | Son ordre protège les Titans. | Son ordre a mis un mors à Oréa et a brûlé la page. | Il découvre au chapitre cinq que son serment personnel a été réécrit. Il choisit quels mots il garde. |
-| Yin | Le vent porte la voix des morts, il ne faut pas répondre. | C'est le Titan qui appelle. | Elle apprend au chapitre quatre à lui répondre, et doit traduire sans parler à sa place. |
-| Voyageur | Ses ancêtres ont perdu des terres. | Ils ont coupé les ponts et gardé les plans. | Il retrouve au chapitre sept le dernier pont, et le nom de l'ancêtre qui a refusé de le couper. |
+| Kwang | Son ordre protège les Titans. | Son ordre a planté l'Ancre, brûlé la page et menti à six cités. | Il lit la lettre de la fondatrice, adressée à qui la remplacera, et décide de ce que devient l'Ordre. |
+| Yin | Le vent porte la voix des morts, il ne faut pas répondre. | C'est le Titan qui appelle, et on a appris aux danseuses à se taire. | Elle danse la première réponse, puis rend aux Titans la chanson qui avait un trou. |
+| Voyageur | Ses ancêtres ont perdu des terres. | Ils ont coupé les ponts et gardé les plans. | Il suit Ysoline, qui a refusé de couper le dernier pont, jusqu'à la maison où elle a attendu. |
 
-La voie donne un regard et des étapes propres. Elle n'impose aucune faction. Deux joueurs qui incarnent Kwang peuvent finir dans des camps opposés, et le parcours automatique du chapitre un vérifie que chaque voie peut défendre chaque conviction.
+La voie donne un regard, une enquête à part au chapitre un, puis trois quêtes propres. Elle n'impose aucune faction : chaque voie peut défendre chaque conviction, et un test le vérifie.
 
 ## Les trois factions
 
@@ -36,86 +42,56 @@ La voie donne un regard et des étapes propres. Elle n'impose aucune faction. De
 |---|---|---|---|
 | Voix | Idran | Ysmée | Maro |
 | Conviction | Garder la chaîne tant qu'on ne sait pas ce qu'elle retient. | Tenir la promesse faite à Halmyre. | Détacher les Titans et vivre autrement. |
-| Vrai | La Fracture est vivante. | Halmyre s'est sacrifiée et a été effacée. | La ronde tue lentement les Titans. |
-| Faux ou tu | Ils savent que des gens sont en bas. | Ouvrir trop vite libère aussi la Fracture. | Rien ne remplace encore la ronde. |
+| Vrai | La porte est dangereuse. | Halmyre s'est sacrifiée et a été effacée. | La ronde tue lentement les Titans. |
+| Faux ou tu | Ils savent que des gens sont en bas. | Ouvrir trop vite libère aussi la voix. | Rien ne remplace encore la ronde. |
 | Prix | L'Ancre continue de prendre des souvenirs. | Les basses terres seront noyées. | Les cités perdent leur abri. |
 | Division interne | Ouvrir les archives, ou les brûler. | Sauver les vivants, ou réclamer la dette. | Suivre les Titans, ou poser les villes au sol. |
 
-Le chapitre un crée une première confiance. L'engagement s'ouvre au chapitre deux, reste modifiable, et ne ferme aucune quête principale. Chaque camp a ses propres missions, sa bannière et ses dialogues, avec des récompenses de même valeur.
+L'engagement s'ouvre au chapitre deux, reste modifiable et ne ferme aucune quête principale. Refuser tout camp est une position à part entière, avec Maëlys et sa chronique des témoins. Chaque position a six quêtes propres, de même valeur.
 
-## Livre I, le Dernier Pas (jours 1 à 90)
+## Livre I, le Dernier Pas
 
-### Chapitre un, la Nuit immobile (jours 1 à 31)
+**Chapitre un, la Nuit immobile (semaines 1 à 4). Qui a arrêté le Titan ?** Oréa s'arrête pendant la fête des marées. Un enfant trempé, Mirel, sort de la mer. Chaque voie découvre son mensonge. Sous la ville, l'Ancre est graissée de frais et porte le sceau de la chancellerie.
 
-Oréa s'arrête pendant la fête. Un enfant oublié revient de la mer. Chaque voie découvre son mensonge. Sous la ville, les joueurs trouvent l'Ancre, graissée de frais et marquée du sceau de la chancellerie. Huit quêtes principales, sept secondaires et deux d'exploration.
+**Chapitre deux, les Noms Oubliés (semaines 5 à 9). Que vaut une paix quand on ne sait pas qui l'a payée ?** L'encre quitte les bornes et les tombes. Dans la Galerie des Murmures, il y a huit sièges. Orven avoue et montre Lauze, la vallée qu'il a sauvée, où l'on prépare un mariage. La ville le juge.
 
-### Chapitre deux, les Noms Oubliés (jours 32 à 62)
+**Chapitre trois, la tempête des serments (semaines 10 à 13). Que fait-on de la chaîne ?** Les serments des sept cités répondent à un huitième qui manque. La ville se prépare, puis vote pendant la tempête. Oréa fait un pas, et pose le pied à côté du village. Derrière elle, une huitième montagne couverte de toits sort de l'eau.
 
-- **Les Noms Oubliés** (`q_tracks`). Avec Nyra, suivre les noms que l'Ancre a pris. Ils descendent tous vers le même endroit.
-- **Les Portes Oubliées** (`q_doors`). Dans la Galerie des Murmures, trois indices ouvrent la salle où l'on jurait les serments. Il y a huit sièges.
-- **Le Prix de l'Immobilité** (`q_price`). Orven avoue et montre la vallée qu'il a sauvée. Elle est belle, pleine de monde, et personne là-bas ne sait. Les joueurs révèlent l'affaire ou négocient.
-- **Annexes prévues** : *Le binôme de Kaël*, *La relève d'Estran* (il retrouve Alva), *La vallée qui ne savait pas*, *Une ligne au registre*, et l'engagement de chaque faction.
+## Livre II, la Cité sans Mémoire
 
-### Chapitre trois, la tempête des serments (jours 63 à 90)
+**Chapitre quatre, la ville qui vous connaît (semaines 14 à 18). A-t-on le droit de ramener quelqu'un qui est heureux ?** Tessane est la cité où marchent les gens que l'on a oubliés. Ils vont bien. L'un d'eux connaît le joueur par son prénom. On comprend qui est Mahé, et pourquoi il y avait deux clés.
 
-- **Les Sept Serments** (`q_oaths`). Idran récite les serments. Le septième s'interrompt, car il répondait au huitième.
-- **Préparation** (jours 63 à 77). Chacun aide où il veut, seul ou en groupe : forge, relais, évacuation, balisage, chant.
-- **La tempête** (jours 78 à 84). Le serveur choisit. Voir plus bas.
-- **La Nuit des Mille Noms** (`q_raid`, facultatif). Le Gardien des Mille Visages porte les noms que l'Ancre a pris.
-- **Le Premier Pas** (`q_first_step`). Oréa repart, dans toutes les branches, mais jamais de la même façon : bridée, consentante, reliée à un port, ou blessée.
-- **Dernière image** : un huitième Titan, au large, tourne la tête vers une silhouette dans les étoiles.
+**Chapitre cinq, le serment réécrit (semaines 19 à 26). Que fait-on d'une vérité dont personne n'est prêt à payer le prix ?** Mirel comprend que les noms des cités sont des mots. Au Greffe d'Ostrelle, un greffier recopie la phrase depuis six cents ans et en perd un mot par nuit. Pendant la nuit des lanternes, le serveur décide de ce que l'on fait de la phrase entière.
 
-## Le choix de la tempête
+## Livre III, la Fièvre des Cendres
 
-| Le serveur choisit | Les Vannes-Basses | On y gagne | On y perd | Comment réparer |
-|---|---|---|---|---|
-| Renforcer l'ancrage | Sauvées | Quartier intact, ancriers au grand jour | Un nom s'efface chaque semaine | Rendre les noms au phare |
-| Parler au Titan | Déplacées vers les hauteurs | Terrasses, premier échange avec le Titan | L'ancien marché, et la ronde se dérègle | Construire un marché suspendu |
-| Ouvrir une voie | Port des profondeurs | Liaison avec Halmyre | Trois rues noyées, et quelque chose a senti la porte | Bâtir des digues |
-| Ville mal préparée | Inondées, sans victime | Pontons, faune rare | Les logements du quartier | Rouvrir une rue toutes les deux semaines |
+**Chapitre six, la Fièvre des Cendres (semaines 27 à 34). Qui paie quand on soigne ?** Cindre tousse et dit que tout va bien. Son Ancre a rouillé dans la chair de son Titan, et ses forges brûlent sa chaleur depuis vingt ans. Séla a trois doses pour une ville entière. Le serveur décide du sort de l'Ancre de Cindre.
 
-Une personne compte pour une voix. Le travail de préparation dit seulement si la ville était prête. En cas d'égalité, le Titan décide et déplace le quartier. Sur un serveur vide, les ancriers tiennent le quartier. Les règles exactes et leurs tests sont dans [ETAT_DU_MONDE.md](ETAT_DU_MONDE.md).
+**Chapitre sept, la descente (semaines 35 à 39). Que dit-on à ceux qu'on a fait attendre ?** On descend par le chemin que la tempête a laissé. Halmyre attend, rues lavées et beaux habits boutonnés, et regarde les mains des arrivants. La Dernière Veilleuse est debout depuis soixante et un ans. Une nuit, des gens d'en haut gardent la porte, et des gens d'en bas dorment.
 
-**Réactions des factions.** Le camp choisi reçoit la charge de réparer ce que son choix a coûté. Les deux autres reçoivent une enquête sur ce que ce choix leur a appris. Personne ne « perd » la saison.
+## Livre IV, le Chant des Étoiles Mortes
 
-## Livre II, la Cité sans Mémoire (jours 91 à 181)
+**Chapitre huit, ce dont on se souvient (semaines 40 à 52). Que garde-t-on ?** Les étoiles mortes sont les balises des huit cités. En rallumant celle d'Oréa, on entend le mensonge. Les huit cités s'assoient et se partagent la garde. Un soir, il y a huit lumières dans le ciel et neuf dans l'eau. L'Ancre n'a plus faim et rend huit cents ans de souvenirs, y compris le quarantième jour. Le serveur choisit ce que devient la mémoire du monde. On répond enfin au premier coup, et l'on trouve une deuxième porte. À la seconde fête des marées, une lettre passe par le trou percé dans le bois : « Pardon du retard. »
 
-### Chapitre quatre, la ville qui vous connaît (jours 91 à 135)
+**Pour l'année deux.** Il y a des gens derrière la deuxième porte. On ne sait ni leur nom, ni celui de leur Titan, ni ce qu'on leur a raconté sur nous. L'encre de leurs mots tache encore.
 
-Oréa croise une cité dont le Titan s'est arrêté jadis. Ses habitants saluent les joueurs par leur nom. Ce sont les disparus de toutes les cités, y compris des treize d'Oréa. Ils se souviennent de tout, et personne ne se souvient d'eux. `q_archive` demande de rendre ou de préserver les archives de trois foyers.
+## Les quatre votes du serveur
 
-- **Annexes prévues** : *La seconde tasse* (Orsane retrouve Lisane), *Hédra compte juste*, *Ceux qui ne veulent pas rentrer*, *Escorte entre deux cités qui marchent*.
-- **Conséquence de la tempête** : le nombre de noms rendus au phare décide combien de disparus acceptent le voyage de retour.
+| Semaine | Question | Issues possibles | Ce qui change |
+|---|---|---|---|
+| 12 | Que fait-on de la chaîne ? | Quartier sauvé, déplacé, devenu port des profondeurs, ou noyé si la ville n'est pas prête | Les Vannes-Basses, le chemin de la descente, des missions et des dialogues jusqu'à la fin |
+| 22 et 23 | Que fait-on de la phrase entière ? | Lue à tous, gardée, envoyée à Halmyre, ou volée | L'état d'esprit de la ville, et ce que Halmyre sait quand on arrive |
+| 34 | Que fait-on de l'Ancre de Cindre ? | Titan libéré, Ancre portée par mille volontaires, plaie lavée, ou cité couchée | Cindre, ses forges et sa place dans la ronde |
+| 48 et 49 | Que devient la mémoire du monde ? | Gardée dans une maison, rendue à Halmyre, ou copiée partout | Qui raconte l'histoire l'année suivante |
 
-### Chapitre cinq, le serment réécrit (jours 136 à 181)
+Une personne compte pour une voix, et le vote ne dépend pas de la faction. La préparation dit seulement si la ville était prête. Un serveur vide et une égalité ont leur issue. Chaque perte a une réparation que l'on peut jouer. Les règles exactes sont dans [ETAT_DU_MONDE.md](ETAT_DU_MONDE.md).
 
-Veyra garde l'original des Sept Serments. Il y en a huit, et la relève y est promise. Chaque faction apprend que son fondateur a signé. Pendant la nuit des lanternes (jours 153 à 159), les joueurs décident de lire ou non le texte en public.
+## Ce qui change d'une personne à l'autre
 
-- **Annexes prévues** : *Le maître de Kwang*, *Les passages en mue*, *Traduire une promesse*, *Le parchemin des Bâtisseurs*.
-
-## Livre III, la Fièvre des Cendres (jours 182 à 273)
-
-### Chapitre six, ce que la bride a laissé (jours 182 à 243)
-
-Un deuxième Titan tombe malade. Sa propre Ancre a rouillé dans la plaie. Les gardes de cendre se multiplient, et certains redeviennent humains quand on les soigne. Séla prouve que la fièvre vient des Ancres, donc des cités.
-
-- **Annexes prévues** : *Le refuge des cendres*, *Un garde qui se réveille*, *Camp de suture*, *Le remède pour tous*.
-
-### Chapitre sept, la descente (jours 244 à 273)
-
-Une expédition atteint Halmyre par le chemin que la tempête a laissé : le puits de l'Ancre, le dos du Titan qui plonge, le port, ou les rues noyées. La ville est vivante, fière et épuisée. Elle ne demande pas pardon. Elle demande la relève. Derrière sa dernière porte, la Fracture respire.
-
-- **Annexes prévues** : *Le dernier pont*, *Mirel rentre deux fois*, *Un marché sous l'eau*, *Ce que Halmyre raconte de nous*.
-
-## Livre IV, le Chant des Étoiles Mortes (jours 274 à 365)
-
-### Chapitre huit, ce dont on se souvient (jours 274 à 365)
-
-Nacre comprend que les étoiles mortes sont des balises posées par les huit cités pour se retrouver. L'une d'elles se rallume, et ce n'est aucune des huit. Les cités se relaient enfin pour tenir la faille, chacune à sa manière. Cela tiendra une génération.
-
-Le dernier choix du serveur (jours 336 à 342) porte sur la mémoire : la confier à des gardiens, la rendre à Halmyre, ou la disperser chez tous. Il fixe la version de l'histoire que les nouveaux joueurs entendront l'année suivante, et ce qu'on enseigne dans la classe d'Hédra.
-
-**Question ouverte pour l'année deux.** Les huit cités ont toujours cru que la Fracture était une blessure. La balise inconnue répond depuis l'autre côté.
+- Un personnage joue 118 quêtes dans l'année sur les 153 écrites. Les autres suivent une voie, une conviction ou une issue différente.
+- Chaque choix de quête est rappelé plus tard par quelqu'un. Un contrôle automatique refuse un choix que rien ne rappelle.
+- Treize noms sont à rendre. Chacun dépend d'une quête, et la seconde fête des marées compte les lanternes.
+- L'or et le nombre d'objets sont les mêmes pour toutes les branches : personne ne choisit pour la récompense.
 
 ## Règles d'écriture
 
@@ -123,4 +99,5 @@ Le dernier choix du serveur (jours 336 à 342) porte sur la mémoire : la confie
 - Chaque perte a une réparation que l'on peut jouer.
 - Les gardes de cendre sont des victimes. Il existe toujours un moyen de les ramener.
 - On ne montre jamais le Titan parler avec des mots humains. Yin ressent, Sylve traduit, chacun peut se tromper.
+- Ni le personnage du joueur ni Mahé n'ont de genre imposé.
 - Une réplique tient en 180 caractères et se comprend sans avoir lu ce document.

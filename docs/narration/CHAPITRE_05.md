@@ -642,6 +642,7 @@ Chaque année, Oréa perd une peau. Sur la Grève des Mues, on lit les plus viei
 **3. Mesurer combien de temps elle a attendu**
 
 - **Elyon** : Je compte les marées, dans l’épaisseur. … Quarante jours. Avant qu’on lui plante une Ancre, elle a attendu sa sœur quarante jours. Debout.
+- **Elyon** : Et les vieilles bornes, dans les ruines ? « Jour 4 », « Jour 12 »… Dix ans que je les lis. Je croyais que c’était un régime.
 
 **4. Décider quoi faire de la plaque**
 

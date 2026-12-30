@@ -27,6 +27,27 @@ LINE = {"id": REQUIRED, "speaker": REQUIRED, "text": REQUIRED, "when": None}
 VARIANT = {"when": REQUIRED, "items": REQUIRED}
 JOURNAL_NOTE = {"text": REQUIRED, "when": None}
 
+DUNGEON = {"id": REQUIRED, "title": REQUIRED, "zone_id": REQUIRED, "opens_week": REQUIRED, "story_quests": REQUIRED,
+           "npc_id": REQUIRED, "hook": REQUIRED, "replay": REQUIRED, "solo": REQUIRED, "group": REQUIRED, "honor": REQUIRED,
+           "rooms": REQUIRED, "bosses": REQUIRED, "echoes": REQUIRED, "secrets": REQUIRED}
+ROOM = {"id": REQUIRED, "name": REQUIRED, "play": REQUIRED, "foe_id": None, "when": None, "dialogue": REQUIRED}
+BOSS = {"id": REQUIRED, "name": REQUIRED, "who": REQUIRED, "wants": REQUIRED, "tell": REQUIRED, "when": None,
+        "enter": REQUIRED, "half": REQUIRED, "end": REQUIRED}
+SECRET = {"room_id": REQUIRED, "word": REQUIRED, "text": REQUIRED, "when": None}
+
+MISSION = {"id": REQUIRED, "title": REQUIRED, "kind": REQUIRED, "zone_id": REQUIRED, "npc_id": REQUIRED, "weeks": REQUIRED,
+           "min_level": 1, "party": 1, "count": 1, "after": None, "when": None, "foe_id": None, "objective": REQUIRED,
+           "reward_items": REQUIRED, "offer": REQUIRED, "twist": REQUIRED, "answers": REQUIRED, "done": REQUIRED}
+MEETING = {"id": REQUIRED, "places": REQUIRED, "weeks": [1, WEEKS], "when": None, "twist": REQUIRED, "answers": REQUIRED}
+ANSWER = {"id": REQUIRED, "label": REQUIRED, "reply": REQUIRED, "again": []}
+RUIN = {"id": REQUIRED, "zone_id": REQUIRED, "name": REQUIRED, "day": None, "by": REQUIRED, "stele": REQUIRED, "heart": REQUIRED,
+        "told": REQUIRED, "sense": []}
+
+NESTED = {"steps": STEP, "options": OPTION, "dialogue": LINE, "reply": LINE, "reward_variants": VARIANT,
+          "summary_after": JOURNAL_NOTE, "rooms": ROOM, "bosses": BOSS, "enter": LINE, "half": LINE, "end": LINE,
+          "secrets": SECRET, "offer": LINE, "answers": ANSWER, "again": LINE, "done": LINE,
+          "told": LINE, "sense": LINE}
+
 
 class StoryError(ValueError):
     """Donnée invalide ou commande refusée. L'état du joueur n'a pas changé."""
@@ -49,58 +70,38 @@ def table(name):
 
 
 def fill(row, shape, where):
-    """Rétablit les valeurs par défaut et refuse les clés inconnues ou manquantes."""
+    """Rétablit les valeurs par défaut et refuse les clés inconnues ou manquantes, à tous les étages."""
     unknown = set(row) - set(shape)
     if unknown:
         raise StoryError(f"{where} : clé inconnue {sorted(unknown)}")
     out = {}
     for key, default in shape.items():
-        if key in row:
-            out[key] = row[key]
-        elif default is REQUIRED:
+        if key not in row and default is REQUIRED:
             raise StoryError(f"{where} : {key} manquant")
-        else:
-            out[key] = default.copy() if isinstance(default, (list, dict)) else default
+        value = row[key] if key in row else default.copy() if isinstance(default, (list, dict)) else default
+        if key in NESTED:
+            value = [fill(x, NESTED[key], f'{where}.{x.get("id", key)}') for x in value]
+        out[key] = value
     return out
 
 
 def strip(row, shape):
     """Inverse de `fill` : retire ce qui vaut la valeur par défaut."""
-    return {k: row[k] for k, d in shape.items() if k in row and (d is REQUIRED or row[k] != d)}
+    kept = {k: row[k] for k, default in shape.items() if k in row and (default is REQUIRED or row[k] != default)}
+    return {k: [strip(x, NESTED[k]) for x in v] if k in NESTED else v for k, v in kept.items()}
 
 
 def fill_script(row):
-    where = row.get("id", "script sans identifiant")
-    script = fill(row, SCRIPT, where)
-    script["reward_variants"] = [fill(v, VARIANT, where) for v in script["reward_variants"]]
-    script["summary_after"] = [fill(n, JOURNAL_NOTE, where) for n in script["summary_after"]]
-    steps = []
-    for raw in script["steps"]:
-        at = f'{where}.{raw.get("id", "?")}'
-        step = fill(raw, STEP, at)
-        step["dialogue"] = [fill(x, LINE, at) for x in step["dialogue"]]
-        step["options"] = [fill(o, OPTION, at) for o in step["options"]]
-        for option in step["options"]:
-            option["reply"] = [fill(x, LINE, at) for x in option["reply"]]
-        steps.append(step)
-    script["steps"] = steps
-    return script
+    return fill(row, SCRIPT, row.get("id", "script sans identifiant"))
 
 
 def strip_script(script):
-    out = strip(script, SCRIPT)
-    if script["summary_after"]:
-        out["summary_after"] = [strip(n, JOURNAL_NOTE) for n in script["summary_after"]]
-    out["steps"] = []
-    for step in script["steps"]:
-        slim = strip(step, STEP)
-        if slim.get("dialogue"):
-            slim["dialogue"] = [strip(x, LINE) for x in step["dialogue"]]
-        if slim.get("options"):
-            slim["options"] = [dict(strip(o, OPTION), reply=[strip(x, LINE) for x in o["reply"]])
-                               for o in step["options"]]
-        out["steps"].append(slim)
-    return out
+    return strip(script, SCRIPT)
+
+
+def load_rows(name, shape):
+    """Table dont les lignes suivent une forme : dungeon_stories, missions, meetings, ruins."""
+    return {i: fill(row, shape, i) for i, row in table(name).items()}
 
 
 def load_scripts(folder=SCRIPTS):
