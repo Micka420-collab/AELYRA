@@ -70,12 +70,12 @@ void Inventory::hero(const std::string& name, const std::string& path, const std
 void Inventory::bag(const std::map<std::string, long long>& items) {
     std::map<std::string, long long> kept;
     for (auto& [id, n] : items) if (n > 0 && catalog_.items.count(id)) kept[id] = n;
-    if (known_) {
-        for (auto& [id, n] : kept) if (!bag_.count(id) && std::find(worn_.begin(), worn_.end(), id) == worn_.end()) fresh_.insert(id);
-    }
+    if (known_) for (auto& [id, n] : kept) if (!owned_.count(id)) fresh_.insert(id);
     for (auto it = fresh_.begin(); it != fresh_.end();) it = kept.count(*it) ? std::next(it) : fresh_.erase(it);
     known_ = true;
     bag_.swap(kept);
+    owned_ = std::set<std::string>(worn_.begin(), worn_.end());
+    for (auto& [id, n] : bag_) owned_.insert(id);
     list();
 }
 
@@ -83,6 +83,7 @@ void Inventory::worn(const std::map<std::string, std::string>& gear) {
     for (int i = 0; i < kSlots; ++i) {
         auto it = gear.find(kGear[i].id);
         worn_[size_t(i)] = it != gear.end() && catalog_.items.count(it->second) ? it->second : "";
+        owned_.insert(worn_[size_t(i)]);
     }
 }
 

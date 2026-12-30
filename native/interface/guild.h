@@ -135,7 +135,7 @@ private:
     bool act_sign(int index);
     void set_rank(const std::string& who, const Rank& to);
     bool exhibit(const std::string& boss, int step);              // 0 : exposer ou ranger ; −1 : avancer d'un socle
-    void leave();
+    void depart();                                            // question avant de quitter la guilde
 
     void draw_deed(const std::string& widget, const Deed& deed, bool lit);
     void draw_table();

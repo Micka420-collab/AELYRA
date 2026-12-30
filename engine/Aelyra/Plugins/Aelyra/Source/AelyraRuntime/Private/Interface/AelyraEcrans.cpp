@@ -85,8 +85,9 @@ struct FAelyraEcransBody
 
 UAelyraEcranSettings::UAelyraEcranSettings()
 {
+	// Touches de départ de la table des réglages ; « Vue » y ouvre la carte, qui n'a pas encore d'écran branché ici.
 	// Échap arrête l'essai dans l'éditeur : P y ouvre les réglages, comme dans la page d'essai.
-	Keys = {{EKeys::J, JournalId}, {EKeys::I, InventoryId}, {EKeys::Gamepad_Special_Left, JournalId},
+	Keys = {{EKeys::J, JournalId}, {EKeys::Gamepad_DPad_Left, JournalId}, {EKeys::I, InventoryId}, {EKeys::Gamepad_DPad_Right, InventoryId},
 		{EKeys::Escape, SettingsId}, {EKeys::P, SettingsId}, {EKeys::Gamepad_Special_Right, SettingsId}};
 }
 

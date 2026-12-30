@@ -106,9 +106,10 @@ struct FAelyraEcranBody
 	ui::Layout Sheet;
 	TArray<FPart> Parts;
 	int32 Stick = INDEX_NONE;                                    // texte que le manche droit fait défiler
+	int32 Map = INDEX_NONE;                                      // carte que la main, la molette et le manche droit parcourent
 
 	int32 Over = INDEX_NONE, Pressed = INDEX_NONE;
-	bool bSliding = false, bCarrying = false, bSpent = false, bFinger = false;   // bSpent : l'appui a déjà servi, pas de clic à la fin
+	bool bSliding = false, bCarrying = false, bSpent = false, bFinger = false, bTouring = false;   // bSpent : l'appui a déjà servi, pas de clic à la fin
 	FVector2D From = FVector2D::ZeroVector;
 	std::string Load;                                            // image de ce que la pièce pressée laisse emporter
 
@@ -176,8 +177,10 @@ void UAelyraEcran::Build()
 		State.Color = N.has_color ? Linear(N.color) : Letter ? Linear(Letter->color) : FLinearColor::White;
 		State.Tint = N.has_tint ? Linear(N.tint) : FLinearColor::White;
 		if (N.stick && Body->Stick == INDEX_NONE) Body->Stick = Part;
+		if (N.explore && Body->Map == INDEX_NONE) Body->Map = Part;
 		Inner[Part] = Outer[Part] = Make(Part);
 		Attach(Part);
+		if (N.clip) Inner[Part]->SetClipping(EWidgetClipping::ClipToBounds);
 		Dress(Part);
 		if (N.opacity < 1) Inner[Part]->SetRenderOpacity(N.opacity);
 		Paint(Part);
@@ -474,6 +477,10 @@ void UAelyraEcran::Apply()
 		case ui::Prop::Place:
 			if (UCanvasPanelSlot* Seat = Cast<UCanvasPanelSlot>(Outer[Part]->Slot)) Seat->SetPosition(FVector2D(C.a, C.b));
 			break;
+		case ui::Prop::Size:
+			if (UCanvasPanelSlot* Seat = Cast<UCanvasPanelSlot>(Outer[Part]->Slot)) { Seat->SetAutoSize(false); Seat->SetSize(FVector2D(C.a, C.b)); }
+			else UE_LOG(LogAelyra, Warning, TEXT("Écran %s : « %s » change de taille hors d'un canevas"), *Id.ToString(), *ToString(C.widget));
+			break;
 		case ui::Prop::Value:
 			if (Body->Node(Part).kind == ui::Kind::Bar)
 			{
@@ -617,7 +624,10 @@ int32 UAelyraEcran::HitAt(const FVector2D& Point) const
 		if (!Inner[Part]->GetCachedGeometry().IsUnderLocation(Point)) continue;
 		bool bLive = true;
 		for (int32 At = Part; bLive && At >= 0; At = Body->Node(At).parent)
-			bLive = Body->Parts[At].bShown && Body->Parts[At].bEnabled && (Body->Node(At).kind != ui::Kind::Scroll || Inner[At]->GetCachedGeometry().IsUnderLocation(Point));
+		{
+			const ui::Node& N = Body->Node(At);                  // ce qui dépasse d'un cadre coupé ne se touche pas non plus
+			bLive = Body->Parts[At].bShown && Body->Parts[At].bEnabled && ((N.kind != ui::Kind::Scroll && !N.clip) || Inner[At]->GetCachedGeometry().IsUnderLocation(Point));
+		}
 		if (bLive) return Part;
 	}
 	return INDEX_NONE;
@@ -649,6 +659,22 @@ void UAelyraEcran::Slide(const FVector2D& Point)
 	Flush();
 }
 
+// Une carte se parcourt au point près : l'écran reçoit la place du pointeur, le glissement et l'agrandissement, en points de maquette.
+bool UAelyraEcran::Explore(const FVector2D& Point, const FVector2D& Way, double Zoom)
+{
+	const FGeometry& Box = Inner[Body->Map]->GetCachedGeometry();
+	const FVector2D Here(Box.AbsoluteToLocal(Point)), Gone = Here - FVector2D(Box.AbsoluteToLocal(Point - Way));
+	const bool bMoved = Body->Screen->explore(Body->Name(Body->Map), Here.X, Here.Y, Gone.X, Gone.Y, Zoom);
+	Flush();
+	return bMoved;
+}
+
+bool UAelyraEcran::IsOnMap(int32 Part) const
+{
+	while (Part != INDEX_NONE && Part != Body->Map) Part = Body->Node(Part).parent;
+	return Part != INDEX_NONE;
+}
+
 void UAelyraEcran::Carry(const FVector2D& Point)
 {
 	UAelyraEcranImage* Image = Cast<UAelyraEcranImage>(Ghost);
@@ -676,7 +702,7 @@ void UAelyraEcran::Let(bool bDrop, const FVector2D& Point)
 	const int32 Part = Body->Pressed;
 	const bool bCarried = Body->bCarrying, bClick = bDrop && !Body->bSpent && !Body->bSliding;
 	Body->Pressed = INDEX_NONE;
-	Body->bCarrying = Body->bSliding = Body->bSpent = false;
+	Body->bCarrying = Body->bSliding = Body->bSpent = Body->bTouring = false;
 	if (Ghost) Ghost->SetVisibility(ESlateVisibility::Collapsed);
 	if (Part == INDEX_NONE) return;
 	const int32 Under = bDrop ? HitAt(Point) : Part;            // appui interrompu : la pièce revient à sa place
@@ -685,7 +711,11 @@ void UAelyraEcran::Let(bool bDrop, const FVector2D& Point)
 		Body->Screen->drop(Body->Name(Part), Under == INDEX_NONE ? std::string() : Body->Name(Under));
 		Flush();
 	}
-	else if (bClick && Under == Part) Send(uint8(ui::Mouse::Click), Part);
+	else if (bClick && Under == Part)
+	{
+		if (IsOnMap(Part)) Explore(Point, FVector2D::ZeroVector, 1);
+		Send(uint8(ui::Mouse::Click), Part);
+	}
 }
 
 FReply UAelyraEcran::NativeOnMouseButtonDown(const FGeometry&, const FPointerEvent& Event)
@@ -702,7 +732,13 @@ FReply UAelyraEcran::NativeOnMouseButtonDown(const FGeometry&, const FPointerEve
 		if (!bAnswer || Event.GetEffectingButton() != EKeys::LeftMouseButton) { Hear(Event.GetEffectingButton(), 0); return Taken; }
 	}
 	if (Part == INDEX_NONE) { Flush(); return Taken; }
-	if (Event.GetEffectingButton() == EKeys::RightMouseButton) { Send(uint8(ui::Mouse::Second), Part); return Taken; }
+	if (Event.GetEffectingButton() == EKeys::RightMouseButton)
+	{
+		const bool bMap = IsOnMap(Part);
+		if (bMap) Explore(Point, FVector2D::ZeroVector, 1);
+		Send(uint8(ui::Mouse::Second), bMap ? Body->Map : Part);
+		return Taken;
+	}
 	if (Event.GetEffectingButton() != EKeys::LeftMouseButton && !Body->bFinger) return Taken;
 	Body->Pressed = Part;
 	Body->From = Point;
@@ -716,9 +752,15 @@ FReply UAelyraEcran::NativeOnMouseButtonDown(const FGeometry&, const FPointerEve
 		if (Body->bFinger)
 		{
 			FTSTicker::RemoveTicker(Body->Holding);
-			Body->Holding = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, Part](float)
+			Body->Holding = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, Part, Point](float)
 			{
-				if (Body.IsValid() && Body->Pressed == Part && !Body->bSpent) { Body->bSpent = true; Send(uint8(ui::Mouse::Second), Part); }
+				if (Body.IsValid() && Body->Pressed == Part && !Body->bSpent)
+				{
+					const bool bMap = IsOnMap(Part);
+					Body->bSpent = true;
+					if (bMap) Explore(Point, FVector2D::ZeroVector, 1);
+					Send(uint8(ui::Mouse::Second), bMap ? Body->Map : Part);
+				}
 				return false;
 			}), Held);
 		}
@@ -746,6 +788,14 @@ FReply UAelyraEcran::NativeOnMouseMove(const FGeometry& Geometry, const FPointer
 	if (Body->bCarrying) { Carry(Point); return FReply::Handled(); }
 	const FVector2D Way = Point - Body->From;
 	if (Way.Size() > FarEnough * Scale) FTSTicker::RemoveTicker(Body->Holding);
+	if (IsOnMap(Body->Pressed))                                  // la carte suit la main ; un petit tremblement reste un clic
+	{
+		if (!Body->bTouring && Way.Size() <= FarEnough * Scale) return FReply::Handled();
+		Body->bTouring = Body->bSpent = true;
+		Body->From = Point;
+		Explore(Point, Way, 1);
+		return FReply::Handled();
+	}
 	if (Body->bFinger)
 	{
 		// Le doigt fait défiler la liste rangée par rangée.
@@ -769,8 +819,10 @@ FReply UAelyraEcran::NativeOnMouseButtonUp(const FGeometry&, const FPointerEvent
 
 FReply UAelyraEcran::NativeOnMouseWheel(const FGeometry&, const FPointerEvent& Event)
 {
-	const int32 Part = HitAt(FVector2D(Event.GetScreenSpacePosition()));
-	if (Part != INDEX_NONE && Event.GetWheelDelta() != 0) Send(uint8(Event.GetWheelDelta() > 0 ? ui::Mouse::WheelUp : ui::Mouse::WheelDown), Part);
+	const FVector2D Point(Event.GetScreenSpacePosition());
+	const int32 Part = HitAt(Point);
+	if (IsOnMap(Part)) Explore(Point, FVector2D::ZeroVector, FMath::Exp(FMath::Clamp(double(Event.GetWheelDelta()), -2.0, 2.0) * 0.25));
+	else if (Part != INDEX_NONE && Event.GetWheelDelta() != 0) Send(uint8(Event.GetWheelDelta() > 0 ? ui::Mouse::WheelUp : ui::Mouse::WheelDown), Part);
 	return FReply::Handled();
 }
 
@@ -855,7 +907,7 @@ FReply UAelyraEcran::NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent&
 	if (const ui::Act* Act = Gestures().Find(Key))
 	{
 		if (!Event.IsRepeat()) Body->Asked = FKey();
-		else if (!Repeats(*Act) || Key == Body->Asked) return FReply::Handled();
+		else if (!Repeats(*Act) || Key == Body->Asked || Key != Body->Down) return FReply::Handled();   // celle qui a ouvert l'écran n'y agit pas
 		if (Body->bWaiting && *Act != ui::Act::Back) return FReply::Handled();
 		Body->Down = Key;
 		Body->Screen->device(Key.IsGamepadKey() ? ui::Device::Gamepad : ui::Device::Keyboard);
@@ -893,6 +945,20 @@ FNavigationReply UAelyraEcran::NativeOnNavigation(const FGeometry&, const FNavig
 
 FReply UAelyraEcran::NativeOnAnalogValueChanged(const FGeometry& Geometry, const FAnalogInputEvent& Event)
 {
+	if (Body.IsValid() && Body->Map != INDEX_NONE && !Body->IsBlind() && (Event.GetKey() == EKeys::Gamepad_RightX || Event.GetKey() == EKeys::Gamepad_RightY))
+	{
+		// Le manche droit déplace la carte, à la vitesse où on le penche ; vers le haut, sa valeur est positive.
+		const FGeometry& Box = Inner[Body->Map]->GetCachedGeometry();
+		const FVector2D Size(Box.GetAbsoluteSize());
+		const float Push = Event.GetAnalogValue(), Far = FMath::Max(0.0f, FMath::Abs(Push) - 0.2f) / 0.8f;
+		if (Far > 0)
+		{
+			const double Step = -FMath::Sign(Push) * Far * Size.X * 0.72 * FMath::Min(FApp::GetDeltaTime(), 0.1);
+			Body->Screen->device(ui::Device::Gamepad);
+			Explore(FVector2D(Box.LocalToAbsolute(Box.GetLocalSize() * 0.5)), Event.GetKey() == EKeys::Gamepad_RightX ? FVector2D(Step, 0) : FVector2D(0, -Step), 1);
+		}
+		return FReply::Handled();
+	}
 	if (Body.IsValid() && Body->Stick != INDEX_NONE && Event.GetKey() == EKeys::Gamepad_RightY)
 	{
 		if (UScrollBox* Page = Cast<UScrollBox>(Inner[Body->Stick]); Page && FMath::Abs(Event.GetAnalogValue()) > 0.2f)

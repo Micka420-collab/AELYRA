@@ -76,6 +76,7 @@ private:
     long long gold_ = 0, meal_until_ = 0;
     std::map<std::string, long long> bag_;
     std::set<std::string> fresh_;                                 // arrivés depuis la dernière fois, pas encore regardés
+    std::set<std::string> owned_;                                 // sac et tenue au dernier passage : une pièce que l'on retire n'est pas une trouvaille
     bool known_ = false, from_gear_ = false;                      // from_gear_ : la fiche montre une pièce portée
     std::array<std::string, kSlots> worn_;
     std::map<std::string, Boost> boosts_;

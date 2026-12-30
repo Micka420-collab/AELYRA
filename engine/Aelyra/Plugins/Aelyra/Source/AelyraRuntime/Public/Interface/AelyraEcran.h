@@ -65,6 +65,8 @@ private:
 	int32 HitAt(const FVector2D& Point) const;                  // widget sensible le plus haut sous ce point, ou INDEX_NONE
 	void Hover(int32 Part);
 	void Slide(const FVector2D& Point);
+	bool Explore(const FVector2D& Point, const FVector2D& Way, double Zoom);   // parcourt la carte ; Point et Way en pixels d'écran
+	bool IsOnMap(int32 Part) const;
 	void Carry(const FVector2D& Point);
 	void Let(bool bDrop, const FVector2D& Point);               // fin d'un appui, avec ou sans dépôt
 	bool Send(uint8 Gesture, int32 Part);                        // Gesture : aelyra::ui::Mouse

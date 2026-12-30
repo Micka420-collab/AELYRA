@@ -136,6 +136,21 @@ void layouts() {
     check(JsonReader::parse(R"({"images":{"X":{"size":[0,8]}}})", flat) && !load_pictures(flat, pictures, error) && pictures.size() == 2, "image sans taille refusée");
 }
 
+// La croix et Échap ferment tout écran que l'on vient d'ouvrir, sans question ni demande.
+void leaves(const std::string& id, const Catalog& catalog, const Json& data) {
+    for (bool cross : {true, false}) {
+        auto screen = make_screen(id, catalog);
+        for (auto& [kind, value] : data.fields) screen->feed(kind, value);
+        screen->opened();
+        screen->refresh();
+        screen->requests();
+        if (cross) check(screen->mouse(Mouse::Click, "Fermer"), id + " : la croix répond");
+        else screen->act(Act::Back);
+        check(screen->closing(), id + (cross ? " : la croix ferme" : " : Échap ferme"));
+        check(screen->requests().empty(), id + " : fermer ne demande rien au serveur");
+    }
+}
+
 }  // namespace
 
 void check(bool ok, const std::string& what) {
@@ -223,6 +238,7 @@ int main(int argc, char** argv) {
         screen->refresh();
         verify(*screen, sheet, std::string(e.id) + " vide");
         check(!screen->feed("inconnu", data), std::string(e.id) + " : donnée inconnue refusée");
+        leaves(e.id, catalog, data);
         e.run({catalog, data, sheet, page["pools"], argc > 3 ? unsigned(std::atoi(argv[3])) : 1u});
     }
     std::printf("%d vérifications, %d échec(s)\n", checks, failures);

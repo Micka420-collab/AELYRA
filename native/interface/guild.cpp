@@ -582,7 +582,7 @@ bool Guild::exhibit(const std::string& boss, int step) {
     return true;
 }
 
-void Guild::leave() {
+void Guild::depart() {
     if (leaving().text == "Dissoudre")
         question("Dissoudre " + guild_.name + "\u00A0?", "Le trésor et le coffre te reviennent. Le nom et les victoires de la guilde disparaissent pour toujours.", "Dissoudre", {"guild.disband"}, true);
     else question("Quitter " + guild_.name + "\u00A0?", "Tu perds ton rang et l’accès au trésor. Pour revenir, il te faudra une nouvelle invitation.", "Quitter", {"guild.leave"}, true);
@@ -643,7 +643,7 @@ bool Guild::press(const std::string& zone, int i) {
     if (zone == "Signer") return act_sign(i);
     if (zone == "Rayon") { from_bag_ = i == 1; list_all(); focus_.zone("Case").at = focus_.zone("Case").top = 0; cue("Plier"); return true; }
     if (zone == "Banque") { ask("ouvrir_ecran", {"Banque"}); return true; }
-    if (zone == "Partir") { const Deed d = leaving(); if (!d.why.empty()) return refuse(d.why); leave(); return true; }
+    if (zone == "Partir") { const Deed d = leaving(); if (!d.why.empty()) return refuse(d.why); depart(); return true; }
     if (zone == "Objet") {
         const Deed d = shelf();
         const std::string id = shelf_item();

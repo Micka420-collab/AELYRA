@@ -45,7 +45,7 @@ std::vector<std::string> strings(const Json& list) {
 }  // namespace
 
 Settings::Settings(const Catalog& catalog) : Board(catalog) {
-    focus_.add({"Profil", 1, kProfiles, "", "Detail", "", "Detail"});
+    focus_.add({"Profil", 1, kProfiles, "", "Detail", "", ""});
     focus_.add({"OptionG", 1, kCards, "", "OptionD", "", ""});
     focus_.add({"ActeG", 2, kActs, "", "Defaut", "", "ActeD"});
     focus_.add({"Detail", 1, kDetail, "Profil", "Ecran", "", ""});

@@ -124,6 +124,33 @@ void inventory(const Case& c) {
     v.worn({{"weapon", c.data["etat"]["tenue"]["weapon"].str()}}); v.refresh();
     check(v.drop("Tenue_03", "Case_00") && v.requests().empty() && on(v, "Avis"), "pièce retirée pendant le geste : rien n'est demandé");
 
+    // La marque dit « tout juste reçu ». Une pièce que l'on retire n'en porte pas, que l'hôte donne la tenue avant ou après le sac.
+    for (bool gear_first : {true, false}) {
+        Inventory w(c.catalog);
+        w.hero("Yin", "Yin", "blade", 14);
+        const auto give = [&](const std::map<std::string, std::string>& gear, const std::map<std::string, long long>& bag) {
+            if (gear_first) w.worn(gear);
+            w.bag(bag);
+            if (!gear_first) w.worn(gear);
+            w.refresh();
+        };
+        const auto marked = [&](const std::string& id) {
+            for (size_t i = 0; i < w.listed().size(); ++i) {
+                const std::string n = Focus::name("Case", int(i)) + "_Marque";
+                if (w.listed()[i] == id) return on(w, n) && w.view().find(n, Prop::Image)->text == "UI/ICO_Losange";
+            }
+            return false;
+        };
+        give({{"chest", chest}}, {{"rib_bread", 3}, {"clean_water", 1}});
+        w.show("clean_water");                                   // sinon la première case, choisie d'office, perd sa marque
+        check(!marked("rib_bread"), "à l'ouverture, rien n'est nouveau");
+        give({}, {{"rib_bread", 3}, {"clean_water", 1}, {chest, 1}});
+        check(!marked(chest), "une pièce retirée n'est pas une trouvaille");
+        give({}, {{"rib_bread", 3}, {"clean_water", 1}});
+        give({}, {{"rib_bread", 3}, {"clean_water", 1}, {chest, 1}});
+        check(marked(chest), "vendue puis reprise, elle vient d'arriver");
+    }
+
     // Un second exemplaire de la pièce portée : le serveur refuserait, l'écran le dit d'avance.
     v.feed("etat", c.data["etat"]);
     const std::string mine_chest = c.data["etat"]["tenue"]["chest"].str();
