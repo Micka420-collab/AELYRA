@@ -1073,7 +1073,7 @@ void Atlas::draw_pins() {
 }
 
 void Atlas::draw_list() {
-    view_.text("Recherche", search_);
+    view_.typed("Recherche", search_);
     view_.style("Recherche_Fond", lit("Recherche", 0) ? "Vif" : "Normal");
     for (int i = 0; i < kKinds; ++i) {
         const std::string w = Focus::name("Filtre", i);

@@ -8,7 +8,7 @@ namespace aelyra::ui {
 
 void draw_tile(View& view, const std::string& w, const Catalog& catalog, const Tile& t) {
     const bool full = !t.item.empty() || !t.image.empty();
-    view.style(w + "_Fond", t.chosen ? "Choisie" : t.lit ? "Vive" : "Normale");
+    view.style(w + "_Fond", t.chosen && t.far ? (t.lit ? "Vive" : "ChoisieLoin") : t.chosen ? "Choisie" : t.lit ? "Vive" : "Normale");
     view.shown(w + "_Contenu", full);
     if (!full) return;
     view.image(w + "_Icone", t.image.empty() ? icon(t.item) : t.image);
@@ -23,7 +23,7 @@ void draw_tile(View& view, const std::string& w, const Catalog& catalog, const T
 void draw_button(View& view, const std::string& w, const std::string& text, bool enabled, bool lit) {
     view.enabled(w, enabled);
     view.text(w + "_Texte", text);
-    view.style(w + "_Fond", !enabled ? "Eteint" : lit ? "Vif" : "Normal");
+    view.style(w + "_Fond", !enabled ? (lit ? "EteintVif" : "Eteint") : lit ? "Vif" : "Normal");
 }
 
 void draw_tab(View& view, const std::string& w, const std::string& name, const std::string& image, bool chosen, bool lit) {
@@ -172,8 +172,10 @@ void Board::type(const std::string& field, const std::string& text) {
     if (field == "Dialogue_Nombre") {
         if (!dialog_.open || !dialog_.counts()) return;
         long long v = 0;
-        dialog_.blank = true;                         // un champ vidé reste vide : le nombre suivant s'y écrit seul
-        for (char c : cut(text, 48)) if (c >= '0' && c <= '9' && v < 1000000000000LL) { v = v * 10 + (c - '0'); dialog_.blank = false; }
+        bool some = false;
+        for (char c : cut(text, 48)) if (c >= '0' && c <= '9' && v < 1000000000000LL) { v = v * 10 + (c - '0'); some = true; }
+        dialog_.blank = !some || v < dialog_.low;     // un champ vidé reste vide, et le 1 de « 12 » reste 1 quand il en faut au moins 2
+        dialog_.draft = some ? number(v) : "";
         dialog_.value = std::max(dialog_.low, std::min(dialog_.high, v));
         dialog_.at = 2;
     } else if (!dialog_.open) wrote(field, cut(text, 200));
@@ -227,7 +229,7 @@ void Board::draw_dialog() {
     view_.text("Dialogue_Texte", d.text);
     view_.shown("Dialogue_Quantite", d.counts());
     if (d.counts()) {
-        view_.text("Dialogue_Nombre", d.blank ? "" : number(d.value));
+        view_.typed("Dialogue_Nombre", d.blank ? d.draft : number(d.value));
         view_.style("Dialogue_Nombre_Fond", d.at == 2 ? "Vif" : "Normal");
     }
     const std::string note = dialog_note(d.tag, d.value);

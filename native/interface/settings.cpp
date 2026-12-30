@@ -497,9 +497,16 @@ void Settings::confirmed(const std::string& tag, long long) {
 
 void Settings::declined(const std::string& tag) { if (tag == "essai") revert(); }
 
-void Settings::answer(const std::string& verb, bool ok, const std::string& reason) {
-    if (verb == "essayer" && !ok && trying()) { dismiss(); revert(); }
-    Screen::answer(verb, ok, reason);
+void Settings::answered(const Demand& sent, bool ok, const std::string& reason) {
+    if (sent.verb == "essayer" && !ok && trying()) { dismiss(); revert(); }
+    Board::answered(sent, ok, reason);
+}
+
+// Quitter l'écran pendant un essai ou une écoute les annule : personne ne reste devant un affichage illisible.
+void Settings::rest() {
+    if (trying()) revert();
+    if (capture_ >= 0) silence();
+    Board::rest();
 }
 
 std::string Settings::dialog_note(const std::string& tag, long long) {

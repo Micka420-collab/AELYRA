@@ -432,7 +432,7 @@ void Inventory::settle() {
 void Inventory::draw() {
     draw_hero();
     for (int i = 0; i < kTabs; ++i) draw_tab(view_, Focus::name("Onglet", i), kPockets[i].name, kPockets[i].icon, search_.empty() && i == tab_, hovered(Focus::name("Onglet", i)));
-    view_.text("Recherche", search_);
+    view_.typed("Recherche", search_);
     view_.text("Trier_Texte", kSorts[int(sort_)]);
     view_.style("Trier_Fond", hovered("Trier") ? "Vif" : "Normal");
 

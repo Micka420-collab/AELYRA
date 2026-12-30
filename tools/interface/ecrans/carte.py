@@ -13,7 +13,7 @@ def chooser(name, *inside, h):
 
 
 def left():
-    out = [image("UI/Champ", name="Recherche_Fond").at(LEFT, TOP, 296, 36).states(Normal=dict(opacity=0.85, tint="#FFFFFF"), Vif=dict(opacity=1, tint="#D8FFF4")),
+    out = [image("UI/Champ", name="Recherche_Fond").at(LEFT, TOP, 296, 36).states(Normal=dict(image="UI/Champ", opacity=0.85), Vif=dict(image="UI/ChampVif", opacity=1)),
            image("UI/ICO_Loupe").at(LEFT + 9, TOP + 7, 22, 22), field("Recherche", "Petit", "Chercher un lieu…", max=40).at(LEFT + 38, TOP + 7, 250, 22)]
     for i in range(KINDS):
         n = f"Filtre_{i:02}"

@@ -30,9 +30,13 @@ struct Change {
     double a = 0, b = 0;   // Shown et Enabled : a vaut 0 ou 1. Value : a entre 0 et 1. Place : a, b en points du parent. Size : largeur et hauteur.
 };
 
+// Typographie française : espace fine insécable devant ; ! ?, insécable devant : et dans les guillemets. Le signe ne commence jamais une ligne.
+std::string spaced(const std::string& text);
+
 class View {
 public:
-    void text(const std::string& widget, const std::string& value) { put(widget, Prop::Text, value, 0, 0); }
+    void text(const std::string& widget, const std::string& value) { put(widget, Prop::Text, spaced(value), 0, 0); }
+    void typed(const std::string& field, const std::string& value) { put(field, Prop::Text, value, 0, 0); }   // champ de saisie : tel quel
     void style(const std::string& widget, const std::string& value) { put(widget, Prop::Style, value, 0, 0); }
     void image(const std::string& widget, const std::string& value) { put(widget, Prop::Image, value, 0, 0); }
     void shown(const std::string& widget, bool on) { put(widget, Prop::Shown, "", on ? 1 : 0, 0); }
@@ -51,6 +55,7 @@ private:
     void put(const std::string& widget, Prop prop, const std::string& value, double a, double b);
     std::map<std::pair<std::string, Prop>, Change> kept_;
     std::vector<std::pair<std::string, Prop>> dirty_;
+    std::pair<std::string, Prop> probe_;       // clé cherchée : réutilisée, un dessin sans changement n'alloue rien
 };
 
 // Groupe de cases qui se parcourt aux flèches : une liste (cols = 1), une grille ou une rangée de boutons.
@@ -93,6 +98,8 @@ private:
 };
 
 struct Request { std::string verb; std::vector<std::string> args; };
+// Demande partie, qui attend sa réponse. `done` : ce que l'écran dira si le serveur accepte.
+struct Demand { std::string verb; std::vector<std::string> args; std::string done; long long at = 0; };
 
 // Un écran. L'hôte appelle act, mouse, type ou answer, puis lit view().take(), requests() et cues().
 class Screen {
@@ -108,7 +115,8 @@ public:
     // Carte à explorer : point visé (x, y) depuis le coin du widget, glissement (dx, dy) et agrandissement, en points de maquette.
     // L'hôte l'appelle aussi, sans glisser ni agrandir, juste avant un clic : l'écran sait alors où l'on a cliqué.
     virtual bool explore(const std::string&, double, double, double, double, double) { return false; }
-    virtual void answer(const std::string& verb, bool ok, const std::string& reason);
+    // Réponse du serveur, dans l'ordre des demandes. L'écran reçoit la demande partie, jamais la question ouverte entre-temps.
+    void answer(const std::string& verb, bool ok, const std::string& reason);
     virtual void refresh() = 0;
     // Données au format des essais et du navigateur. Unreal appelle les fonctions typées de chaque écran.
     // Rend faux, sans rien changer, si `what` ou une valeur est inconnue.
@@ -124,11 +132,17 @@ public:
     std::vector<std::string> cues() { std::vector<std::string> r; r.swap(cues_); return r; }
     std::string editing() { std::string r; r.swap(editing_); return r; }   // champ auquel l'hôte doit donner la main
     bool closing() const { return closing_; }
-    void opened() { closing_ = false; }
+    void opened() { closing_ = false; rest(); refresh(); }
+    void left() { rest(); refresh(); }                                           // l'hôte cache l'écran : plus aucune question ni écoute en cours
 
 protected:
     bool can(const std::string& verb) const { return verbs_.empty() || verbs_.count(verb); }
-    void ask(const std::string& verb, const std::vector<std::string>& args = {});
+    void ask(const std::string& verb, const std::vector<std::string>& args = {}, const std::string& done = "");
+    // Pour ce qui se paie : refuse la même demande tant que la première attend. Rend faux si rien n'est parti.
+    bool ask_once(const std::string& verb, const std::vector<std::string>& args = {}, const std::string& done = "");
+    const Demand* waiting(const std::string& verb) const;               // la plus récente demande de ce verbe sans réponse
+    virtual void answered(const Demand& sent, bool ok, const std::string& reason);
+    virtual void rest() { notice_.clear(); }                          // l'écran s'ouvre ou se cache : rien ne reste en suspens
     void cue(const std::string& name) { cues_.push_back(name); }     // son ou animation nommés dans la fiche
     void edit(const std::string& field) { editing_ = field; cue("Saisir"); }
     void close() { closing_ = true; cue("Fermer"); }
@@ -141,12 +155,14 @@ protected:
 
 private:
     std::vector<Request> requests_;
+    std::vector<Demand> sent_;
     std::set<std::string> verbs_;
     std::vector<std::string> cues_;
     std::string editing_;
     bool closing_ = false;
 };
 
+inline constexpr const char* kWait = "Le serveur n’a pas encore répondu";
 inline constexpr const char* kLater = "Pas encore possible dans cette version du jeu";
 const char* key_label(Act action, Device device);    // « Entrée », « A »… remplacé dans Unreal par la touche réelle
 std::string fold(const std::string& text);           // minuscules sans accents, pour chercher « epee » dans « Épée »

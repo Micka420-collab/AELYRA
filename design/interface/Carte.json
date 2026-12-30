@@ -12,7 +12,7 @@
      {"type": "CanvasPanel", "name": "Maquette", "children": [
       {"type": "Image", "image": "UI/Fenetre", "slot": {"x": 96, "y": 92, "w": 1344, "h": 704}},
       {"type": "CanvasPanel", "name": "Lieu", "slot": {"x": 124, "y": 340, "w": 296, "h": 404}, "hit": true},
-      {"type": "Image", "name": "Recherche_Fond", "image": "UI/Champ", "slot": {"x": 124, "y": 140, "w": 296, "h": 36}, "styles": {"Normal": {"opacity": 0.85, "tint": "#FFFFFF"}, "Vif": {"opacity": 1, "tint": "#D8FFF4"}}},
+      {"type": "Image", "name": "Recherche_Fond", "image": "UI/Champ", "slot": {"x": 124, "y": 140, "w": 296, "h": 36}, "styles": {"Normal": {"image": "UI/Champ", "opacity": 0.85}, "Vif": {"image": "UI/ChampVif", "opacity": 1}}},
       {"type": "Image", "image": "UI/ICO_Loupe", "slot": {"x": 133, "y": 147, "w": 22, "h": 22}},
       {"type": "EditableText", "name": "Recherche", "font": "Petit", "hint": "Chercher un lieu…", "max": 40, "hit": true, "slot": {"x": 162, "y": 147, "w": 250, "h": 22}},
       {"type": "Overlay", "name": "Filtre_00", "slot": {"x": 124, "y": 186, "w": 98, "h": 36}, "hit": true, "children": [
@@ -925,13 +925,13 @@
        {"type": "Image", "name": "TrouveRail_Curseur", "image": "UI/Curseur", "slot": {"x": 0, "y": 0, "w": 12, "h": 40}, "shown": false}
       ]},
       {"type": "Overlay", "name": "Action_00", "hit": true, "slot": {"x": 1080, "y": 652, "w": 316, "h": 44}, "children": [
-       {"type": "Image", "name": "Action_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+       {"type": "Image", "name": "Action_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
         {"type": "TextBlock", "name": "Action_00_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
        ]}
       ]},
       {"type": "Overlay", "name": "Action_01", "hit": true, "slot": {"x": 1080, "y": 700, "w": 316, "h": 40}, "children": [
-       {"type": "Image", "name": "Action_01_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+       {"type": "Image", "name": "Action_01_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
         {"type": "TextBlock", "name": "Action_01_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
        ]}
@@ -948,7 +948,7 @@
       {"type": "Overlay", "name": "Avis_Bloc", "slot": {"x": 768, "y": 770, "pivot": [0.5, 0.5]}, "children": [
        {"type": "TextBlock", "name": "Avis", "text": "", "font": "Corps", "wrap": 700, "justify": "center", "shadow": true, "color": "#FFD9A8", "shown": false}
       ]},
-      {"type": "HorizontalBox", "name": "Aide", "slot": {"x": 768, "y": 832, "pivot": [0.5, 0.5]}, "children": [
+      {"type": "HorizontalBox", "name": "Aide", "slot": {"x": 768, "y": 832, "pivot": [0.5, 0.5], "z": 60}, "children": [
        {"type": "HorizontalBox", "name": "Aide_00", "slot": {"pad": [13, 0, 13, 0]}, "children": [
         {"type": "Overlay", "children": [
          {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
@@ -1006,7 +1006,7 @@
            {"type": "TextBlock", "text": "−", "font": "Croix", "slot": {"halign": "center", "valign": "center", "pad": [12, 0, 12, 4]}}
           ]},
           {"type": "Overlay", "slot": {"pad": [10, 0, 10, 0]}, "children": [
-           {"type": "Image", "name": "Dialogue_Nombre_Fond", "image": "UI/Champ", "w": 170, "h": 42, "slot": {"halign": "center", "valign": "center"}, "styles": {"Normal": {"opacity": 0.8}, "Vif": {"opacity": 1, "tint": "#D8FFF4"}}},
+           {"type": "Image", "name": "Dialogue_Nombre_Fond", "image": "UI/Champ", "w": 170, "h": 42, "slot": {"halign": "center", "valign": "center"}, "styles": {"Normal": {"image": "UI/Champ", "opacity": 0.8}, "Vif": {"image": "UI/ChampVif", "opacity": 1}}},
            {"type": "SizeBox", "w": 150, "h": 30, "slot": {"halign": "center", "valign": "center"}, "children": [
             {"type": "EditableText", "name": "Dialogue_Nombre", "font": "Section", "hint": "", "max": 14, "justify": "center", "hit": true}
            ]}
@@ -1019,13 +1019,13 @@
          {"type": "TextBlock", "name": "Dialogue_Note", "text": "", "font": "Corps", "wrap": 470, "justify": "center", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "top", "pad": [0, 10, 0, 0]}}
         ]},
         {"type": "Overlay", "name": "Dialogue_Non", "hit": true, "slot": {"x": 38, "y": 246, "w": 236, "h": 52}, "children": [
-         {"type": "Image", "name": "Dialogue_Non_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Dialogue_Non_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Dialogue_Non_Texte", "text": "Annuler", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
         ]},
         {"type": "Overlay", "name": "Dialogue_Oui", "hit": true, "slot": {"x": 286, "y": 246, "w": 236, "h": 52}, "children": [
-         {"type": "Image", "name": "Dialogue_Oui_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Dialogue_Oui_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Dialogue_Oui_Texte", "text": "Confirmer", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}

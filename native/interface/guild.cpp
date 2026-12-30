@@ -228,13 +228,11 @@ bool Guild::feed(const std::string& what, const Json& data) {
     return true;
 }
 
-void Guild::answer(const std::string& verb, bool ok, const std::string& reason) {
-    if (ok && verb == "guild.invite") typed_.clear();
-    if (ok && verb == "guild.create") found_name_.clear();
-    Screen::answer(verb, ok, reason);
-    if (!ok) return;
-    notice_ = verb == "guild.invite" ? "L’invitation est partie." : verb == "guild.ask" ? "Ta demande attend une signature." : verb == "voice.report" ? "Ton signalement est transmis." : "";
-    if (!notice_.empty()) refresh();
+void Guild::answered(const Demand& sent, bool ok, const std::string& reason) {
+    // Un champ n'est vidé que s'il porte encore le nom envoyé : la personne a pu commencer le suivant.
+    if (ok && sent.verb == "guild.invite" && !sent.args.empty() && sent.args[0] == "c:" + trimmed(typed_)) typed_.clear();
+    if (ok && sent.verb == "guild.create" && !sent.args.empty() && sent.args[0] == trimmed(found_name_)) found_name_.clear();
+    Board::answered(sent, ok, reason);
 }
 
 // ---------------------------------------------------------------- Qui et quoi
@@ -537,7 +535,8 @@ void Guild::confirmed(const std::string& tag, long long value) {
         const std::string part = tag.substr(from, to == std::string::npos ? to : to - from);
         parts.push_back(part == "#" ? std::to_string(value) : part);
     }
-    ask(parts[0], {parts.begin() + 1, parts.end()});
+    const std::string done = parts[0] == "guild.ask" ? "Ta demande attend une signature." : parts[0] == "voice.report" ? "Ton signalement est transmis." : "";
+    ask_once(parts[0], {parts.begin() + 1, parts.end()}, done);
 }
 
 std::string Guild::dialog_note(const std::string& tag, long long value) {
@@ -552,7 +551,9 @@ void Guild::set_rank(const std::string& who, const Rank& to) {
 }
 
 void Guild::exhibit(const std::string& boss, int step) {
-    std::vector<std::string> list = guild_.shown;
+    // Deux gestes de suite s'ajoutent : le second part de la liste déjà demandée, pas de celle que le serveur a confirmée.
+    const Demand* last = waiting("guild.exhibit");
+    std::vector<std::string> list = last ? last->args : guild_.shown;
     const auto it = std::find(list.begin(), list.end(), boss);
     if (step && it != list.end() && it != list.begin()) std::iter_swap(it, std::prev(it));
     else if (!step && it != list.end()) list.erase(it);
@@ -644,7 +645,7 @@ bool Guild::press(const std::string& zone, int i) {
         const Deed d = nearest();
         if (!d.why.empty()) return refuse(d.why);
         if (wanted.empty()) edit("Nom");
-        else if (tab_ == Members) { ask("guild.invite", {"c:" + wanted}); cue("Valider"); }
+        else if (tab_ == Members) { ask("guild.invite", {"c:" + wanted}, "L’invitation est partie."); cue("Valider"); }
         else if (!seek("c:" + wanted)) return refuse("C’est ton propre nom");
         return true;
     }
@@ -1132,12 +1133,12 @@ void Guild::draw() {
         view_.shown("Nom_Champ", d.why.empty());
         view_.shown("Nommer_00_Note", !d.why.empty());
         if (!d.why.empty()) view_.text("Nommer_00_Note", d.why);
-        view_.text("Nom", typed_);
+        view_.typed("Nom", typed_);
         draw_button(view_, "Nommer_00", d.text, d.why.empty(), lit("Nommer", 0));
     }
     view_.shown("VueFonder", founds);
     if (founds) {
-        view_.text("NomGuilde", found_name_);
+        view_.typed("NomGuilde", found_name_);
         view_.text("Fonder_Texte", "Une guilde partage un trésor, un coffre et ses victoires. Elle accueille " + number(rules_.seats) + " personnes, et davantage avec un quartier général.");
         view_.text("Fonder_Regle", "De " + number(rules_.name_min) + " à " + number(rules_.name_max) + " lettres. Le nom ne se change pas.");
         const Deed d = founding();

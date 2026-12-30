@@ -1,6 +1,7 @@
 #include "ui.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace aelyra::ui {
 
@@ -9,14 +10,35 @@ namespace aelyra::ui {
 void View::value(const std::string& widget, double v) { put(widget, Prop::Value, "", v < 0 || v != v ? 0 : v > 1 ? 1 : v, 0); }
 
 void View::put(const std::string& widget, Prop prop, const std::string& value, double a, double b) {
-    const auto key = std::make_pair(widget, prop);
-    auto [it, fresh] = kept_.try_emplace(key, Change{widget, prop, value, a, b});
-    if (!fresh) {
-        Change& c = it->second;
-        if (c.text == value && c.a == a && c.b == b) return;
-        c.text = value; c.a = a; c.b = b;
+    probe_.first = widget;
+    probe_.second = prop;
+    const auto it = kept_.find(probe_);
+    if (it == kept_.end()) {
+        kept_.emplace(probe_, Change{widget, prop, value, a, b});
+        dirty_.push_back(probe_);
+        return;
     }
-    if (std::find(dirty_.begin(), dirty_.end(), key) == dirty_.end()) dirty_.push_back(key);
+    Change& c = it->second;
+    if (c.a == a && c.b == b && c.text == value) return;
+    c.text = value; c.a = a; c.b = b;
+    if (std::find(dirty_.begin(), dirty_.end(), probe_) == dirty_.end()) dirty_.push_back(probe_);
+}
+
+std::string spaced(const std::string& text) {
+    static const char* const fine = "\u202F";
+    static const char* const wide = "\u00A0";
+    std::string out;
+    size_t from = 0;                                              // rien n'est copié tant que rien ne change
+    auto swap = [&](size_t space, const char* with) { out.append(text, from, space - from); out += with; from = space + 1; };
+    for (size_t i = text.find(' '); i != std::string::npos; i = text.find(' ', i + 1)) {
+        const char next = i + 1 < text.size() ? text[i + 1] : 0;
+        if (next == ';' || next == '!' || next == '?') swap(i, fine);
+        else if (next == ':' || text.compare(i + 1, 2, "»") == 0) swap(i, wide);
+        else if (i >= 2 && text.compare(i - 2, 2, "«") == 0) swap(i, wide);
+    }
+    if (!from) return text;
+    out.append(text, from, std::string::npos);
+    return out;
 }
 
 std::vector<Change> View::take() {
@@ -160,14 +182,37 @@ bool Focus::parse(const std::string& widget, std::string& id, int& slot) {
 
 // ---------------------------------------------------------------- Écran
 
-void Screen::ask(const std::string& verb, const std::vector<std::string>& args) {
-    if (can(verb)) { requests_.push_back({verb, args}); return; }
-    notice_ = kLater;
-    cue("Refuser");
+constexpr long long kPatience = 15;       // secondes : au-delà, une demande sans réponse ne retient plus la même
+constexpr size_t kAwaited = 32;
+
+void Screen::ask(const std::string& verb, const std::vector<std::string>& args, const std::string& done) {
+    if (!can(verb)) { notice_ = kLater; cue("Refuser"); return; }
+    requests_.push_back({verb, args});
+    if (sent_.size() == kAwaited) sent_.erase(sent_.begin());
+    sent_.push_back({verb, args, done, now_});
 }
 
-void Screen::answer(const std::string&, bool ok, const std::string& reason) {
-    notice_ = ok ? "" : reason;
+bool Screen::ask_once(const std::string& verb, const std::vector<std::string>& args, const std::string& done) {
+    const auto same = [&](const Demand& s) { return s.verb == verb && s.args == args && std::llabs(now_ - s.at) < kPatience; };   // l'heure du serveur peut reculer
+    if (std::any_of(sent_.begin(), sent_.end(), same)) { notice_ = kWait; cue("Refuser"); return false; }
+    ask(verb, args, done);
+    return can(verb);
+}
+
+const Demand* Screen::waiting(const std::string& verb) const {
+    for (auto it = sent_.rbegin(); it != sent_.rend(); ++it) if (it->verb == verb) return &*it;
+    return nullptr;
+}
+
+void Screen::answer(const std::string& verb, bool ok, const std::string& reason) {
+    const auto it = std::find_if(sent_.begin(), sent_.end(), [&](const Demand& s) { return s.verb == verb; });
+    Demand s{verb, {}, "", now_};
+    if (it != sent_.end()) { s = *it; sent_.erase(it); }
+    answered(s, ok, reason);
+}
+
+void Screen::answered(const Demand& sent, bool ok, const std::string& reason) {
+    notice_ = ok ? sent.done : reason;
     cue(ok ? "Accepter" : "Refuser");
     refresh();
 }

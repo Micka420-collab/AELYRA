@@ -34,7 +34,7 @@ struct BankTerms {
 struct Movement { long long at = 0, gold = 0; std::string why; };                          // ligne du relevé ; gold négatif : sortie
 struct Transfer { std::string id, to, motive; long long gold = 0, fee = 0, at = 0, due = 0; };
 struct Arrival { long long at = 0, gold = 0; std::string from; };
-struct Sent { long long day = 0, gold = 0, week = 0, total = 0; };                         // dernier jour et dernière semaine où l'on a envoyé
+struct Outgoing { long long day = 0, gold = 0, week = 0, total = 0; };                         // dernier jour et dernière semaine où l'on a envoyé
 struct Guard { bool shut = false; long long opens = 0; };                                  // shut : personne n'a demandé l'ouverture
 struct GuildPurse { std::string name, rank; long long gold = 0; bool builds = false; std::vector<std::string> members; bool any = false; };
 
@@ -65,14 +65,13 @@ public:
     std::string grab(const std::string& widget) override;
     bool drop(const std::string& from, const std::string& to) override;
     bool slide(const std::string& widget, double part) override;
-    void answer(const std::string& verb, bool ok, const std::string& reason) override;
 
     void terms(const BankTerms& terms) { terms_ = terms; motive_ = 0; stale_ = true; }
     void person(const std::string& name, int level, const std::string& city) { me_ = name; level_ = level; city_ = city; }   // city vide : hors d'une ville
     void purse(long long gold, long long account) { gold_ = gold; account_ = account; }
     void bag(const std::map<std::string, long long>& items);
     void guard(const Guard& guard) { guard_ = guard; }
-    void sent(const Sent& sent) { sent_ = sent; }
+    void sent(const Outgoing& sent) { sent_ = sent; }
     void custody(long long fortune, long long due) { fortune_ = fortune; due_ = due; }
     void statement(std::vector<Movement> rows) { statement_ = std::move(rows); }
     void transfers(std::vector<Transfer> rows) { routes_ = std::move(rows); }
@@ -94,6 +93,8 @@ public:
     int piles(const std::map<std::string, long long>& content) const;
 
 protected:
+    void rest() override;
+    void answered(const Demand& sent, bool ok, const std::string& reason) override;
     void settle() override;
     void draw() override;
     bool press(const std::string& zone, int index) override;
@@ -145,6 +146,8 @@ private:
     const BankTerms::Size* growth(const Coffer& c) const;
     const std::vector<long long>& prices() const { return for_guild_ ? terms_.open_guild : terms_.open_person; }
     int owned(Coffer::Owner owner) const;
+    long long open_price() const;                                 // du prochain coffre, −1 si l'on ne peut plus en ouvrir
+    long long grow_price(const std::string& id) const;
     std::string owner_line(const Coffer& c) const;
     std::string rulers() const;
     std::string day(long long at) const;                          // « aujourd'hui à 14 h 05 »
@@ -172,7 +175,7 @@ private:
     int level_ = 1;
     long long gold_ = 0, account_ = 0, fortune_ = 0, due_ = 0;
     Guard guard_;
-    Sent sent_;
+    Outgoing sent_;
     GuildPurse guild_;
     std::map<std::string, long long> bag_;
     std::vector<Movement> statement_;
@@ -188,6 +191,7 @@ private:
     bool entered_ = false;                                        // le dernier geste est Entrée ou A, pas la souris
     bool awaited_ = false;                                        // le prochain coffre inconnu est celui que l'on vient d'ouvrir
     Request plan_;                                                // demande qui part si l'on confirme
+    long long price_ = 0;                                         // prix montré par cette question
     std::vector<std::string> contacts_, content_, items_;         // listes affichées
     std::vector<Share> people_;
     std::vector<Access> access_;

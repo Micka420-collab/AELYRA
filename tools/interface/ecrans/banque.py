@@ -36,7 +36,7 @@ def gauge(name, x, y, w):
 
 def entry(cell, name, hint, x, y, w, h=42, icon="UI/ICO_Plume", style="Ligne", limit=40):
     """Champ de saisie qui se choisit aussi à la manette."""
-    return canvas(cell, image("UI/Champ", name=f"{cell}_Fond").at(0, 0, w, h).states(Normal=dict(opacity=0.8), Vif=dict(opacity=1, tint="#D8FFF4")),
+    return canvas(cell, image("UI/Champ", name=f"{cell}_Fond").at(0, 0, w, h).states(Normal=dict(image="UI/Champ", opacity=0.8), Vif=dict(image="UI/ChampVif", opacity=1)),
                   image(icon).at(10, (h - 24) / 2, 24, 24), field(name, style, hint, max=limit).at(42, (h - 26) / 2, w - 54, 26)).at(x, y, w, h).hit()
 
 
@@ -85,7 +85,7 @@ def send():
             *rows("Carnet", CONTACTS, A, 290, 36, contact, "RailCarnet"),
             text("Petit", name="Carnet_Vide", wrap=360).at(A + 10, 304, 360, 70).hidden(),
             title("Combien\u00A0?", A, 478),
-            canvas("Montant_00", image("UI/Champ", name="Montant_00_Fond").at(0, 0, 160, 44).states(Normal=dict(opacity=0.8), Vif=dict(opacity=1, tint="#D8FFF4")),
+            canvas("Montant_00", image("UI/Champ", name="Montant_00_Fond").at(0, 0, 160, 44).states(Normal=dict(image="UI/Champ", opacity=0.8), Vif=dict(image="UI/ChampVif", opacity=1)),
                    field("Somme", "Section", "0", max=14, justify="right").at(12, 6, 108, 32), text("Petit", "or").at(128, 12, 26, 22), slider("Regle", 230).at(178, 7, 230, 30)).at(A, 512, W, 44).hit(),
             title("Pourquoi\u00A0?", A, 566), *[choice(f"Motif_{i:02}", A + (i % 2) * 210, 600 + i // 2 * 50, 202) for i in range(MOTIVES)]]
 

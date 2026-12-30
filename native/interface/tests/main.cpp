@@ -24,6 +24,7 @@ void inventory(const Case& c);
 void journal(const Case& c);
 void market(const Case& c);
 void settings(const Case& c);
+void pieces(const Catalog& catalog);
 
 namespace {
 
@@ -199,6 +200,7 @@ int main(int argc, char** argv) {
     check(!broken.load(Json(), error), "un catalogue vide est refusé");
     helpers();
     layouts();
+    pieces(catalog);
     check(!make_screen("Inconnu", catalog), "un écran inconnu n'existe pas");
     check(screen_ids().size() == sizeof(kCases) / sizeof(*kCases), "un essai par écran");
     for (auto& e : kCases) {

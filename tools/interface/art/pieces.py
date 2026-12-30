@@ -593,6 +593,11 @@ planche('BoutonJadeVif',(0,0,384,96),(1024,256),ombre=.6,brut='BoutonJade',**_BO
 planche('BoutonJadeEteint',(0,0,384,96),(1024,256),ombre=.6,brut='BoutonJade',**_BOUTON,
         fonds=(laque(CHAMP_BOUTON,CENDRE,alpha=.96,grain=.2,chant=.3,profondeur=6.),),apres=(dorer(.5),ternir(.62,.60)))(bouton)
 
+# Éteint, mais sous la main : l'or reste gris, un liseré clair dit où l'on est.
+planche('BoutonJadeEteintVif',(0,0,384,96),(1024,256),ombre=.6,brut='BoutonJade',**_BOUTON,
+        fonds=(laque(CHAMP_BOUTON,dict(haut=(34,46,49),bas=(46,64,67),reflet=(150,178,176)),alpha=.97,grain=.18,chant=.5,profondeur=6.),),
+        apres=(dorer(.5),ternir(.55,.92),halo(OGIVE,(206,232,224),((1.6,.85),(4.6,.5)),plein=True)))(bouton)
+
 
 # ================================================================ Icônes d'or, cadre de 64 points
 def icone(nom,apres=None,**k):
@@ -1301,6 +1306,10 @@ planche('Alveole',(0,0,96,96),(512,512),ombre=.45,**_ALVEOLE,
 planche('AlveoleChoisie',(0,0,96,96),(512,512),ombre=.35,brut='Alveole',**_ALVEOLE,
         fonds=(laque(ALVEOLE,dict(haut=(7,34,38),bas=(11,58,57),reflet=(110,232,198)),alpha=.94,grain=.3,chant=.55,profondeur=8.),),
         apres=(dorer(),neon(ALVEOLE,1.7,dedans=.55),halo(ALVEOLE,couches=((1.7,.8),(4.4,.5)))))(alveole)
+# Choisie dans un groupe que l'on vient de quitter : le liseré reste, la lueur s'éteint.
+planche('AlveoleLoin',(0,0,96,96),(512,512),ombre=.42,brut='Alveole',**_ALVEOLE,
+        fonds=(laque(ALVEOLE,dict(haut=(8,28,33),bas=(12,48,51),reflet=(80,168,152)),alpha=.93,grain=.32,chant=.5,profondeur=7.),),
+        apres=(dorer(),lambda t:t.poser((128,200,178),t.trait([ALVEOLE],1.9)*.9)))(alveole)
 
 
 # Liserés de rareté : la couleur ET la silhouette du coin changent d'un rang à l'autre.
@@ -1394,6 +1403,10 @@ def champ(a):
     for f in deux_cotes(128):
         fil(a,f('M40 12.5 L 22 12.5 C 15.6 12.5 11 17 11 23.5 L 11 40.5 C 11 47 15.6 51.5 22 51.5 L 40 51.5'),((0,.4),(.3,1.6),(.7,1.6),(1.,.4)),z=.9,pas=1.)
         a.losange(*f([(11,32)])[0],2.7,4.6,a.or_pale,z=2.)
+
+planche('ChampVif',(0,0,256,64),(1024,256),ombre=.32,brut='Champ',tranches=(.18,.46,.18,.46),visible=(10,12,236,40),texte=(28,17,200,30),
+        fonds=(laque(CHAMP,dict(haut=(6,40,40),bas=(16,86,74),reflet=(150,250,214)),alpha=.95,grain=.15,chant=.7,profondeur=6.),),
+        apres=(dorer(.85,1.12),halo(CHAMP,(96,244,200),((1.8,.75),(5.,.55)),plein=True)))(champ)
 
 
 @planche('Rail',(0,0,256,16),(1024,64),ombre=.25,tranches=(.08,.46,.08,.46),visible=(6,4,244,8),marge=1.,

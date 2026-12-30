@@ -243,7 +243,7 @@ void counter(const Shop& shop, std::mt19937& dice) {
         m.act(Act::Accept);
         check(m.dialog().counts() && m.dialog().high == whole(c.data["regles"]["achat_max"]), "au plus ce que le port vend d'un coup");
         m.type("Dialogue_Nombre", "7");
-        check(text(m, "Dialogue_Note") == "Total : " + coins(price * 7), "total du port, " + id);
+        check(text(m, "Dialogue_Note") == spaced("Total : " + coins(price * 7)), "total du port, " + id);
         verify(m, c.sheet, "port " + id);
         if (first && special == 1) {                                  // ce que lit la personne et ce que garde l'écran restent d'accord
             auto rewritten = [&] { for (const Change& x : m.view().take()) if (x.widget == "Dialogue_Nombre" && x.prop == Prop::Text) return x.text; return std::string("rien"); };

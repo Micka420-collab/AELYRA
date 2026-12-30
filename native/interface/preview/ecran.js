@@ -50,6 +50,7 @@ export class Ecran {
       if (s.w !== undefined) st.width = pt(s.w);
       if (s.h !== undefined) st.height = pt(s.h);
       if (s.z) st.zIndex = s.z;
+      if (s.pivot && s.w === undefined) st.width = "max-content";              // sans cela, la boîte se limite à la place qui reste à droite
       if (s.pivot) e.pivot = `translate(${-100 * s.pivot[0]}%, ${-100 * s.pivot[1]}%)`;
       this.turn(e);
       return;

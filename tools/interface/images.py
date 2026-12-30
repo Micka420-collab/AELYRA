@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SHEET = ROOT / "design" / "interface" / "images.json"
 CATALOG = SHEET.with_name("catalogue.json")
 NATIVE = ROOT / "native" / "interface"
+TABLES = SHEET.with_name("tables")
 KEY = re.compile(r'"((?:UI|Cartes|Icones)/\w+)"')
 # Marges d'étirement des cadres du kit, données par le fil Unreal : gauche, haut, droite, bas, en fraction de l'image.
 KIT_SLICES = {"Cadre": [.25, .25, .25, .25], "Avis": [.42, 0, .42, 0], "Touche": [.4, .4, .4, .4]}
@@ -30,14 +31,14 @@ ASSETS = {"UI": "T_UI_{}", "Cartes": "T_UI_Carte_{}", "Icones": "T_UI_Icone_{}"}
 
 
 def wanted(sheets=None, catalog=None, files=None):
-    """Toutes les images qu'une fiche, le C++ ou une donnée peut demander."""
+    """Toutes les images qu'une fiche, une table, le C++ ou une donnée peut demander."""
     sheets = sheets or [fiche.load(s) for s in fiche.SCREENS]
     catalog = catalog or catalogue.build({})
     keys = {f"Icones/{i['id']}" for i in catalog["items"]} | {"Icones/or"}
     for sheet in sheets:
         for w, _ in fiche.walk(sheet["root"]):
             keys |= {w.get("image")} | {s.get("image") for s in w.get("styles", {}).values()}
-    for path in NATIVE.glob("*.cpp"):
+    for path in [*NATIVE.glob("*.cpp"), *TABLES.glob("*.json")]:       # les tables (réglages…) nomment aussi leurs images
         keys |= set(KEY.findall(path.read_text("utf-8")))
     for value in (files or {}).values():
         keys |= set(KEY.findall(json.dumps(value)))

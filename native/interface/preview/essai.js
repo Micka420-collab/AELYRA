@@ -90,7 +90,7 @@ vue.addEventListener("scroll", () => {
 
 // ---------------------------------------------------------------- Clavier
 const TOUCHES = {
-  ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", KeyW: "Up", KeyS: "Down", KeyD: "Right", Enter: "Accept", Space: "Accept",
+  ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", KeyW: "Up", KeyA: "Left", KeyS: "Down", KeyD: "Right", Enter: "Accept", Space: "Accept",
   Escape: "Back", KeyQ: "PrevTab", KeyE: "NextTab", PageUp: "PageUp", PageDown: "PageDown", KeyF: "Alt1", KeyR: "Alt2", Delete: "Alt3", Home: "Home", End: "End",
 };
 const geste = nom => { moteur.act(ACT[nom]); montrer(); };
