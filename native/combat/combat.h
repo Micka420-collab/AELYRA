@@ -157,6 +157,9 @@ struct Unit {
     // L'hôte fournit lui-même x, y, fx et fy, et reste seul juge de la vitesse permise. Le moteur ne déplace, ne tourne et ne
     // pousse plus cette unité ; il décide encore quand son élan (dash_x, dash_y, dash_until) se termine.
     bool driven = false;
+    // Cible retenue par think(), ou propriétaire que suit une invocation, sinon 0. Garde sa valeur pendant un geste ou un
+    // étourdissement. Pour l'affichage et la recherche de chemin : aucune règle ne la lit.
+    int focus = 0;
     Action action;
     std::vector<StatusRow> statuses;
     std::map<std::string, double> cooldowns, history, accords;

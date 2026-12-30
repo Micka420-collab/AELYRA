@@ -197,12 +197,16 @@ static void hooks(const Reference& ref) {
         int echoes = 0;
         for (auto& u : g.units) echoes += u->alive && u->owner == a;
         expect(echoes > 0 && !g.find(c)->threat.empty(), "aucun écho invoqué");
+        int seen_by = g.find(c)->focus;
+        expect(seen_by && g.find(seen_by) && g.find(seen_by)->team != g.find(c)->team, "le monstre ne dit pas qui il vise");
+        for (auto& u : g.units) if (u->alive && u->owner == a) expect(u->focus == c || u->focus == a, "l'écho ne dit pas qui il vise");
         g.events.clear();
         g.withdraw(a);
         g.withdraw(a);
         for (auto& e : g.events) deaths += e.kind == "death";
         bool left = false;
         for (auto& u : g.units) left |= u->alive && u->uid != c;
+        expect(g.find(c)->focus == 0, "le monstre vise encore une unité sortie");
         expect(!left && !deaths && g.find(c)->threat.empty() && g.find(c)->alive, "une sortie laisse des traces");
         bool back = false;
         for (int i = 0; i < 1200 && !(back = g.release(a)); ++i) g.step();

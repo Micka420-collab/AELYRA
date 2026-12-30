@@ -77,7 +77,7 @@
   "courier": {
     "item_gold": 4,
     "animal_gold": 25,
-    "text": "Le tableau de vente est le même dans les quatre villes. Ce qui est posé ailleurs arrive par coursier. Quand deux titans se croisent, il suffit de tendre le bras."
+    "text": "Le tableau de vente est le même dans toutes les villes. Ce qui est posé ailleurs arrive par coursier. Quand deux titans se croisent, il suffit de tendre le bras."
   },
   "gather": {
     "full_per_day": 240,

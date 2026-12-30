@@ -85,7 +85,11 @@ void Combat::withdraw(int uid) {
     gone->echoes.clear();
     gone->threat.clear();
     gone->shield = 0;
-    for (auto& o : units) o->threat.erase(uid);
+    gone->focus = 0;
+    for (auto& o : units) {
+        o->threat.erase(uid);
+        if (o->focus == uid) o->focus = 0;
+    }
     for (size_t i = 0; i < units.size(); ++i) if (units[i]->alive && units[i]->owner == uid) withdraw(units[i]->uid);
 }
 
@@ -102,6 +106,7 @@ bool Combat::release(int uid) {
     for (auto& o : units) {
         o->threat.erase(uid);
         o->last_hit.erase(uid);
+        if (o->focus == uid) o->focus = 0;
     }
     free_.insert(uid);
     return true;
@@ -806,6 +811,7 @@ void Combat::think(Unit& u) {
         u.rages = 0;
         u.threat.clear();
         u.statuses.clear();
+        u.focus = 0;
         emit("reset", u.uid);
         return;
     }
@@ -813,13 +819,16 @@ void Combat::think(Unit& u) {
     if (!target) {
         Unit* owner = find(u.owner);
         u.wx = u.wy = 0;
+        u.focus = 0;
         if (owner && gap(u, *owner) > 3) {
+            u.focus = owner->uid;
             Vec d = unit_vector(owner->x - u.x, owner->y - u.y);
             u.wx = d.first;
             u.wy = d.second;
         }
         return;
     }
+    u.focus = target->uid;
     double dist = gap(u, *target), basic = 0;
     for (auto& ab : u.stats.abilities) {
         double limit = ab.shape == Shape::Around ? ab.radius : ab.range;

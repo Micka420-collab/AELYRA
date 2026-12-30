@@ -119,24 +119,222 @@
       "width_m": 42,
       "depth_m": 34
     },
-    {"id": "plot_ostrelle_house_01", "zone_id": "ostrelle", "offer": "wagon", "instanced": true, "type": "house", "width_m": 14, "depth_m": 12},
-    {"id": "plot_ostrelle_house_02", "zone_id": "ostrelle", "offer": "depot", "instanced": true, "type": "house", "width_m": 14, "depth_m": 12},
-    {"id": "plot_ostrelle_guild_house_01", "zone_id": "ostrelle", "offer": "guild_house", "instanced": true, "type": "guild_house", "width_m": 20, "depth_m": 16},
-    {"id": "plot_ostrelle_guild_hq_01", "zone_id": "ostrelle", "offer": "hq_camp", "instanced": true, "type": "guild_hq", "width_m": 42, "depth_m": 34},
-    {"id": "plot_ostrelle_pen_01", "zone_id": "ostrelle", "offer": "pen_small", "instanced": true, "type": "pen", "width_m": 18, "depth_m": 14},
-    {"id": "plot_ostrelle_pen_02", "zone_id": "ostrelle", "offer": "pen_guild", "instanced": true, "type": "pen", "width_m": 34, "depth_m": 26},
-    {"id": "plot_cindre_house_01", "zone_id": "cindre", "offer": "chimney", "instanced": true, "type": "house", "width_m": 14, "depth_m": 12},
-    {"id": "plot_cindre_house_02", "zone_id": "cindre", "offer": "glass", "instanced": true, "type": "house", "width_m": 14, "depth_m": 12},
-    {"id": "plot_cindre_guild_house_01", "zone_id": "cindre", "offer": "guild_house", "instanced": true, "type": "guild_house", "width_m": 20, "depth_m": 16},
-    {"id": "plot_cindre_guild_hq_01", "zone_id": "cindre", "offer": "hq_camp", "instanced": true, "type": "guild_hq", "width_m": 42, "depth_m": 34},
-    {"id": "plot_cindre_pen_01", "zone_id": "cindre", "offer": "pen_small", "instanced": true, "type": "pen", "width_m": 18, "depth_m": 14},
-    {"id": "plot_cindre_pen_02", "zone_id": "cindre", "offer": "pen_guild", "instanced": true, "type": "pen", "width_m": 34, "depth_m": 26},
-    {"id": "plot_vesperine_house_01", "zone_id": "vesperine", "offer": "watch", "instanced": true, "type": "house", "width_m": 14, "depth_m": 12},
-    {"id": "plot_vesperine_house_02", "zone_id": "vesperine", "offer": "lamp", "instanced": true, "type": "house", "width_m": 14, "depth_m": 12},
-    {"id": "plot_vesperine_guild_house_01", "zone_id": "vesperine", "offer": "guild_house", "instanced": true, "type": "guild_house", "width_m": 20, "depth_m": 16},
-    {"id": "plot_vesperine_guild_hq_01", "zone_id": "vesperine", "offer": "hq_camp", "instanced": true, "type": "guild_hq", "width_m": 42, "depth_m": 34},
-    {"id": "plot_vesperine_pen_01", "zone_id": "vesperine", "offer": "pen_small", "instanced": true, "type": "pen", "width_m": 18, "depth_m": 14},
-    {"id": "plot_vesperine_pen_02", "zone_id": "vesperine", "offer": "pen_guild", "instanced": true, "type": "pen", "width_m": 34, "depth_m": 26}
+    {
+      "id": "plot_ostrelle_house_01",
+      "zone_id": "ostrelle",
+      "offer": "wagon",
+      "instanced": true,
+      "type": "house",
+      "width_m": 14,
+      "depth_m": 12
+    },
+    {
+      "id": "plot_ostrelle_house_02",
+      "zone_id": "ostrelle",
+      "offer": "depot",
+      "instanced": true,
+      "type": "house",
+      "width_m": 14,
+      "depth_m": 12
+    },
+    {
+      "id": "plot_ostrelle_guild_house_01",
+      "zone_id": "ostrelle",
+      "offer": "guild_house",
+      "instanced": true,
+      "type": "guild_house",
+      "width_m": 20,
+      "depth_m": 16
+    },
+    {
+      "id": "plot_ostrelle_guild_hq_01",
+      "zone_id": "ostrelle",
+      "offer": "hq_camp",
+      "instanced": true,
+      "type": "guild_hq",
+      "width_m": 42,
+      "depth_m": 34
+    },
+    {
+      "id": "plot_ostrelle_pen_01",
+      "zone_id": "ostrelle",
+      "offer": "pen_small",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 18,
+      "depth_m": 14
+    },
+    {
+      "id": "plot_ostrelle_pen_02",
+      "zone_id": "ostrelle",
+      "offer": "pen_guild",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 34,
+      "depth_m": 26
+    },
+    {
+      "id": "plot_cindre_house_01",
+      "zone_id": "cindre",
+      "offer": "chimney",
+      "instanced": true,
+      "type": "house",
+      "width_m": 14,
+      "depth_m": 12
+    },
+    {
+      "id": "plot_cindre_house_02",
+      "zone_id": "cindre",
+      "offer": "glass",
+      "instanced": true,
+      "type": "house",
+      "width_m": 14,
+      "depth_m": 12
+    },
+    {
+      "id": "plot_cindre_guild_house_01",
+      "zone_id": "cindre",
+      "offer": "guild_house",
+      "instanced": true,
+      "type": "guild_house",
+      "width_m": 20,
+      "depth_m": 16
+    },
+    {
+      "id": "plot_cindre_guild_hq_01",
+      "zone_id": "cindre",
+      "offer": "hq_camp",
+      "instanced": true,
+      "type": "guild_hq",
+      "width_m": 42,
+      "depth_m": 34
+    },
+    {
+      "id": "plot_cindre_pen_01",
+      "zone_id": "cindre",
+      "offer": "pen_small",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 18,
+      "depth_m": 14
+    },
+    {
+      "id": "plot_cindre_pen_02",
+      "zone_id": "cindre",
+      "offer": "pen_guild",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 34,
+      "depth_m": 26
+    },
+    {
+      "id": "plot_vesperine_house_01",
+      "zone_id": "vesperine",
+      "offer": "watch",
+      "instanced": true,
+      "type": "house",
+      "width_m": 14,
+      "depth_m": 12
+    },
+    {
+      "id": "plot_vesperine_house_02",
+      "zone_id": "vesperine",
+      "offer": "lamp",
+      "instanced": true,
+      "type": "house",
+      "width_m": 14,
+      "depth_m": 12
+    },
+    {
+      "id": "plot_vesperine_guild_house_01",
+      "zone_id": "vesperine",
+      "offer": "guild_house",
+      "instanced": true,
+      "type": "guild_house",
+      "width_m": 20,
+      "depth_m": 16
+    },
+    {
+      "id": "plot_vesperine_guild_hq_01",
+      "zone_id": "vesperine",
+      "offer": "hq_camp",
+      "instanced": true,
+      "type": "guild_hq",
+      "width_m": 42,
+      "depth_m": 34
+    },
+    {
+      "id": "plot_vesperine_pen_01",
+      "zone_id": "vesperine",
+      "offer": "pen_small",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 18,
+      "depth_m": 14
+    },
+    {
+      "id": "plot_vesperine_pen_02",
+      "zone_id": "vesperine",
+      "offer": "pen_guild",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 34,
+      "depth_m": 26
+    },
+    {
+      "id": "plot_aumelin_house_01",
+      "zone_id": "aumelin",
+      "offer": "pair",
+      "instanced": true,
+      "type": "house",
+      "width_m": 14,
+      "depth_m": 12
+    },
+    {
+      "id": "plot_aumelin_house_02",
+      "zone_id": "aumelin",
+      "offer": "bench",
+      "instanced": true,
+      "type": "house",
+      "width_m": 14,
+      "depth_m": 12
+    },
+    {
+      "id": "plot_aumelin_guild_house_01",
+      "zone_id": "aumelin",
+      "offer": "guild_house",
+      "instanced": true,
+      "type": "guild_house",
+      "width_m": 20,
+      "depth_m": 16
+    },
+    {
+      "id": "plot_aumelin_guild_hq_01",
+      "zone_id": "aumelin",
+      "offer": "hq_camp",
+      "instanced": true,
+      "type": "guild_hq",
+      "width_m": 42,
+      "depth_m": 34
+    },
+    {
+      "id": "plot_aumelin_pen_01",
+      "zone_id": "aumelin",
+      "offer": "pen_small",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 18,
+      "depth_m": 14
+    },
+    {
+      "id": "plot_aumelin_pen_02",
+      "zone_id": "aumelin",
+      "offer": "pen_guild",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 34,
+      "depth_m": 26
+    }
   ],
   "notes": "Les coordonnées appartiennent au lot de la carte, reliées par identifiant. La taille couvre la plus grande amélioration du terrain."
 }

@@ -97,7 +97,7 @@ def problems(rules):
             ok(all(r["width_m"] <= p["width_m"] and r["depth_m"] <= p["depth_m"] for r in o.get("rooms", ())), p["id"] + " : trop petit pour " + o["id"])
             o = next((x for x in rules.offers.values() if x.get("upgrade_from") == o["id"]), None)
     cities = e["cities"]
-    ok(len(cities) == 4 and len({c["titan_id"] for c in cities}) == 4 == len({c["id"] for c in cities}), "il faut quatre villes sur quatre titans")
+    ok(len(cities) >= 5 and len({c["titan_id"] for c in cities}) == len(cities) == len({c["id"] for c in cities}), "il faut Oréa et quatre villes sur les titans en marche")
     zones = [z for c in cities for z in c["zone_ids"]]
     ok(len(set(zones)) == len(zones) and all(rules.zones.get(z, {}).get("risk") == "safe" for z in zones), "une ville est toujours une zone sûre")
     for c in cities:
