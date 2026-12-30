@@ -16,11 +16,14 @@ import weakref
 if __name__ == '__main__':
     # Le processus isolé ignore PYTHONPATH et le répertoire courant.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+from orea_voies import choisir, technique
 from orea_rules import Lecture, Partie, check
 
 MAX_COMMAND = 8192
 MAX_REPLY = 65536
 OPERATIONS = {
+    'voie': (choisir, (str,)),
+    'technique': (technique, (str,)),
     'loot': (Partie.loot, (str,)),
     'equip': (Partie.equip, (str,)),
     'buy': (Partie.buy, (str,)),
@@ -179,6 +182,10 @@ class Autorite(Lecture):
         if len(data)>MAX_COMMAND:
             return False,'Commande trop longue'
         return self._receive(data)
+    def voie(self,key):
+        return self._request('voie',key)
+    def technique(self,slot):
+        return self._request('technique',slot)
     def loot(self,key):
         return self._request('loot',key)
     def equip(self,arme):

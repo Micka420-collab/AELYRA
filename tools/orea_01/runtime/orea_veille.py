@@ -5,7 +5,8 @@ from orea_rules import DROPS
 from orea_rythmes import Rythme
 
 
-NOMS={'Guet':'Soren, veilleur des écluses','Phare':'Alva, gardienne du feu',
+NOMS={'Lame':'Kaël, garde du seuil','Courant':'Néria, garde du registre',
+      'Guet':'Soren, veilleur des écluses','Phare':'Alva, gardienne du feu',
       'Sylve':'Sylve des Hauts-Fonds','Sondeur':'Brisequille, sondeur de la rade'}
 CAPS=('Devant','À droite','Derrière','À gauche')
 
@@ -20,6 +21,18 @@ def cap_joueur(x,y,yaw,dest):
 
 def repliques(role,prises,heure):
     nuit=heure>=18 or heure<6
+    if role=='Lame':
+        if 'brume' in prises:
+            return ('Ce sceau porte la marque d’Alva. Elle t’attend au phare.',
+                    'Garde-le sur toi jusque-là.',
+                    'Le dernier à le mettre au coffre cherchait encore la clé à marée basse.')
+        return ('Un contrebandier a gravé un phare sur un fût du marché.',
+                'Longe les arcades vers le couchant. Cherche le cuivre.')
+    if role=='Courant':
+        return ('La chambre forte reste ouverte la nuit.' if nuit else
+                'Derrière moi, la banque des Marées garde tes dépôts.',
+                'Entre. E dépose ton butin, F te le rend.',
+                'Cette escale est temporaire. Tout repart à zéro en quittant.')
     if role=='Sylve':
         if 'brume' in prises:
             return ('Ce cuivre sent la sève amère. Alva saura le déchiffrer.',
@@ -67,11 +80,30 @@ class Guet:
         self.fin=0.
         self.tour=0.
         self.trace_fin=0.
+        self.rire=None
+        self.prochain_rire=0.
+        self.retour=0.
         for k in NOMS:
             a=session.objects.get('Veille_'+k)
             if a:
                 v=a.get_actor_location()
                 self.pnj[k]=(a,v.x*.01,-v.y*.01,a.get_actor_rotation().yaw)
+
+    def salut(self):
+        if 'Lame' not in self.pnj or self.s.now<self.prochain_rire:return
+        import unreal as u
+        base='/Game/ParagonKwang/Characters/Heroes/Kwang/'
+        c=self.pnj['Lame'][0].skeletal_mesh_component
+        emote=u.load_asset(base+'Animations/Emote_Laugh')
+        if not emote or emote.get_editor_property('skeleton')!=c.skeletal_mesh_asset.get_editor_property('skeleton'):return
+        self.prochain_rire=self.s.now+30.
+        self.repos=c.get_editor_property('animation_data').get_editor_property('anim_to_play')
+        c.play_animation(emote,False)
+        c.set_play_rate(1.)
+        self.retour=self.s.now+emote.get_play_length()
+        son=u.load_asset(base+'Sounds/SoundWaves/Kwang_Effort_Laugh_01')
+        if son:
+            self.rire=u.GameplayStatics.spawn_sound_at_location(self.s.world,son,self.pnj['Lame'][0].get_actor_location(),volume_multiplier=.25)
 
     def approche(self,x,y,dt):
         # La pose d'attente tourne à vitesse bornée vers le joueur le plus proche.
@@ -88,6 +120,12 @@ class Guet:
             rythme=self.rythmes[k]
             dialogue=k==self.dernier and self.s.now<self.fin
             vitesse=rythme.avance(phase,ciel.wet,brume,math.hypot(dx,dy),dialogue,dt)
+            if k=='Lame' and self.retour:
+                if self.s.now<self.retour:continue
+                a.skeletal_mesh_component.play_animation(self.repos,True)
+                self.retour=0.
+                self.rire=None
+                vitesse=rythme.vitesse
             if vitesse is not None:a.skeletal_mesh_component.set_play_rate(vitesse)
             yaw=rythme.cap(origine,a.get_actor_rotation().yaw,dx,dy,dt)
             if yaw is not None:
@@ -105,6 +143,7 @@ class Guet:
         self.memoire.append((k,self.parole))
         self.index+=1
         self.fin=self.s.now+6.
+        if k=='Lame' and etape[0] and self.index==3:self.salut()
 
     def examiner(self):
         self.trace_fin=self.s.now+6.

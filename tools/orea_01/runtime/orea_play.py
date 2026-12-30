@@ -11,6 +11,7 @@ from orea_collection import Collection, COURSE
 from orea_ciel import Ciel
 from orea_veille import Guet
 from orea_vue import Appuis
+from orea_choix import Galerie
 
 _handle = _session = _profile = _failed = None
 MODES=('tout','objets','or')
@@ -33,8 +34,8 @@ class Interface:
         self.pc=pc
         self.vp=u.get_engine_subsystem(u.GameViewportSubsystem)
         try:
-            self.row(pc,1.,.0, -25,25,357,44,17,(1.,.784,.4,1.),False)
-            self.row(pc,1.,.0, -25,69,357,39,14,(.77,.898,1.,1.),False)
+            self.row(pc,1.,.0, -25,25,495,44,17,(1.,.784,.4,1.),False)
+            self.row(pc,1.,.0, -25,69,495,39,14,(.77,.898,1.,1.),False)
             self.row(pc,1.,1., -25,-72,582,47,18,(1.,.80,.43,1.),True)
             self.row(pc,1.,1., -25,-29,582,43,15,(.895,.94,1.,1.),True)
             self.row(pc,.5,.0, 0,28,531,41,16,(.624,1.,.834,1.),True)
@@ -148,7 +149,7 @@ class Session:
         self.appuis=Appuis()
         self.keys={k:key(k) for k in ('E','F','Tab','SpaceBar','LeftShift','I','H',
                                         'MouseScrollUp','MouseScrollDown','V','One','Two','Three',
-                                        'NumPadOne','NumPadTwo','NumPadThree',*KEYS)}
+                                        'NumPadOne','NumPadTwo','NumPadThree','LeftMouseButton',*KEYS)}
         self.arm=None
         self.zoom=197.
         self.shoulder=0.
@@ -170,7 +171,7 @@ class Session:
             for tag in a.get_editor_property('tags'):
                 tag=str(tag)
                 if tag.startswith(('Porte_','Butin_','Reserve_','Etincelle_','Vol_','Blason_',
-                                   'Meuble_','Ambiance_','Maison_','Ciel_','Collection_','Averse_','Veille_','Indice_')):
+                                   'Meuble_','Ambiance_','Maison_','Ciel_','Collection_','Averse_','Veille_','Indice_','Avatar_')):
                     self.objects[tag]=a
                     self.origins[tag]=a.get_actor_location()
         self.emblems={}
@@ -192,6 +193,7 @@ class Session:
         self.collection=Collection(self)
         self.ciel=Ciel(self)
         self.guet=Guet(self)
+        self.galerie=Galerie(self)
         self.tell('A E L Y R A     /     Allée des Nomades',3.)
         u.log('OREA session '+str(world.get_name())+' '+str(list(self.objects)))
     def tell(self,s,d=2.7):
@@ -329,6 +331,9 @@ class Session:
                 consider('indice','Cerclage',v.x*.01,-v.y*.01,1.86)
         return min(near)[1:] if near else None
     def camera(self,dt,x,y,z,pressed):
+        if not u.SystemLibrary.is_valid(self.arm):
+            self.arm=self.pawn.get_component_by_class(u.SpringArmComponent)
+            self.lens=self.pawn.get_component_by_class(u.CameraComponent)
         if not self.arm:
             return
         if self.intro and (self.now>2.8 or pressed):
@@ -498,8 +503,9 @@ class Session:
         notice=self.notice if self.now<self.until else self.guet.ligne(x,y)
         hp=float(self.pawn.get_editor_property('Current HP'))
         maxhp=max(1.,float(self.pawn.get_editor_property('Max HP')))
-        name=f"{ARMES[d['arme']]}     {max(0,hp):g} / {maxhp:g} PV"
+        name=f"{self.galerie.active if self.galerie.actor else ARMES[d['arme']]}     {max(0,hp):g} / {maxhp:g} PV"
         health=max(0.,min(1.,hp/maxhp))
+        if self.galerie.active and not self.overview:sub=self.galerie.barre()
         if self.threshold:
             namehome,_,_,cost,*_=HOUSES[self.threshold]
             title=f"{namehome}    /    {cost} or"
@@ -526,7 +532,7 @@ class Session:
         self.last_text=rows
     def update(self,p,dt):
         self.now+=dt
-        if self.pawn!=p:
+        if self.pawn!=p or not u.SystemLibrary.is_valid(self.pawn):
             self.pawn=p
             self.arm=p.get_component_by_class(u.SpringArmComponent)
             self.lens=p.get_component_by_class(u.CameraComponent)
@@ -542,6 +548,15 @@ class Session:
         held={k for k,v in self.keys.items() if self.pc.is_input_key_down(v)}
         impulsions={k for k,v in self.keys.items() if k not in held and self.pc.was_input_key_just_pressed(v)}
         pressed=self.appuis.lire(held,impulsions)
+        if self.galerie.panel_tick(pressed,held,dt):
+            self.previous=held
+            return
+        if self.galerie.active:
+            if self.galerie.voie0!=p:self.galerie.bind()
+            self.galerie.follow()
+            if not (self.atelier.enabled or self.collection.enabled or self.portrait):
+                for slot in ('X','L'):
+                    if slot in pressed:self.galerie.cast(slot)
         self.ciel.update(dt,set() if self.atelier.enabled or self.collection.enabled else pressed)
         if self.portrait or ('C' in pressed and not self.atelier.enabled and not self.collection.enabled):
             self.previous=held
@@ -616,6 +631,7 @@ def release(world_ended=False):
             u.log_warning('OREA ciel '+str(e))
     if s and s.ui:
         try:
+            s.galerie.close()
             s.ui.clear()
         except Exception:
             pass  # le viewport gère aussi la fin de vie du monde

@@ -8,7 +8,7 @@ from orea_veille import NOMS, repliques
 
 
 class RythmesTest(unittest.TestCase):
-    def test_quatre_postes_et_services_complets(self):
+    def test_six_postes_et_services_complets(self):
         self.assertEqual(set(POSTES), set(NOMS))
         lignes = set()
         for role, services in POSTES.items():
@@ -20,7 +20,13 @@ class RythmesTest(unittest.TestCase):
                 self.assertTrue(.84 <= service.allure <= 1.12)
                 self.assertNotIn(service.phrase, repliques(role, [], 12))
                 lignes.add(service.phrase)
-        self.assertEqual(len(lignes), 24)
+        self.assertEqual(len(lignes), 36)
+
+    def test_sentier_de_la_banque(self):
+        self.assertIn('fût', repliques('Lame', [], 11)[0])
+        self.assertIn('Alva', repliques('Lame', ['brume'], 3)[0])
+        self.assertNotEqual(repliques('Courant', [], 2)[0], repliques('Courant', [], 12)[0])
+        self.assertIn('temporaire',repliques('Courant', [], 12)[-1])
 
     def test_quarts_aux_frontieres_de_l_horloge(self):
         horloge = Horloge()

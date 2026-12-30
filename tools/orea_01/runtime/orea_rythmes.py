@@ -1,4 +1,4 @@
-"""Occupations des quatre postes du Quai. Temps du monde, sans accès disque ni moteur."""
+"""Occupations des six postes du Quai. Temps du monde, sans accès disque ni moteur."""
 from math import atan2, degrees
 from typing import NamedTuple
 
@@ -13,6 +13,22 @@ class Service(NamedTuple):
 # Les quatre phases viennent directement de Horloge.phase. Les deux derniers
 # services par poste prennent le relais quand le front du large arrive.
 POSTES = {
+    'Lame': {
+        'Aube': Service('Relève de la garde', 'J’ai trouvé du sel au fond du fourreau.', 6, .97),
+        'Jour': Service('Garde du seuil', 'Le poinçon du guet porte treize traits.', 9, 1.01),
+        'Crépuscule': Service('Appel de la relève', 'Qui garde le quai quand le Titan plonge ?', -6, .97),
+        'Nuit': Service('Garde de nuit', 'La lame vibre à chaque pas du Titan.', -11, .89),
+        'Pluie': Service('Garde sous la pluie', 'La pluie efface tout, sauf le poinçon.', -5, .99),
+        'Brume': Service('Appel au fanal', 'Deux feux. On voit encore la jetée.', 13, .92),
+    },
+    'Courant': {
+        'Aube': Service('Ouverture du coffre', 'Le premier dépôt vient des pêcheurs.', -7, .97),
+        'Jour': Service('Accueil des marins', 'Ton sac pèse lourd. La chambre forte est là.', 5, .98),
+        'Crépuscule': Service('Relevé des entrées', 'Il manque une ligne au registre du port.', 7, .94),
+        'Nuit': Service('Veille du registre', 'On dépose aussi des secrets, ici.', 10, .89),
+        'Pluie': Service('Tri des quittances', 'Une quittance trempée vaut toujours son or.', -10, 1.04),
+        'Brume': Service('Guet des passeurs', 'Les passeurs avancent au son de ma chaîne.', -8, .93),
+    },
     'Guet': {
         'Nuit': Service('Veille des vannes', 'Deux feux rouges, et je ferme les écluses.', -12, .91),
         'Aube': Service('Relève du guet', 'Alva me donne la relève au premier feu.', 8, 1.05),

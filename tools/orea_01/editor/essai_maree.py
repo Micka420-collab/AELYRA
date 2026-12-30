@@ -31,10 +31,12 @@ def run():
     perf=u.get_default_object(u.load_class(None,'/Script/UnrealEd.EditorPerformanceSettings'))
     option='bThrottleCPUWhenNotForeground'
     previous=perf.get_editor_property(option)
-    ops=[(-144.23,2.18,180,0),'initial','+E','-E',(-159.12,2.63,84,-35),'tonneau','+E','-E','+E','-E','indice',
+    ops=['selection','+Enter','-Enter','garde','+X','-X','soin','+K','-K','+Right','-Right',
+         '+Enter','-Enter','vent','+X','-X','delai','+K','-K','+Three','-Three','+Enter','-Enter','confirm',(-144.23,2.18,180,0),'initial','+E','-E',(-159.12,2.63,84,-35),'tonneau','+E','-E','+E','-E','indice',
          (-165.85,3.8,180,-9),'+E','-E','sceau',(-167.70,2.9,180,-3),'+E','-E','phare',
          (-153.70,10.18,-90,0),'+E','-E','+E','-E',1.25,'maison',(-153.7,12.55,-90,0),
-         '+M','-M','atelier','+M','-M',(-139.05,11,0,0),'+E','-E','banque','+F','-F','sac','fin']
+         '+M','-M','atelier','+M','-M',(-140.42,5.25,-90,0),'+E','-E','lame','+E','-E','+E','-E','rire',
+         (-137.68,5.25,-90,0),'+E','-E','courant',(-139.05,11,0,0),'+E','-E','banque','+F','-F','sac','fin']
     def tick(dt):
         now=time.monotonic()
         try:
@@ -64,10 +66,36 @@ def run():
                 state['next']=now+1.25
             elif isinstance(op,float):state['next']=now+op
             elif op[0] in ('+','-'):u.SystemLibrary.execute_console_command(s.world,'Input.'+op[0]+'key '+op[1:],pc)
+            elif op=='selection':
+                require(s.galerie.opened and len(s.galerie.roles)==3,'Trois voies ouvertes')
+                decor={a.get_actor_label():a for a in u.GameplayStatics.get_all_actors_of_class(s.world,u.StaticMeshActor)}
+                for nom in ('Table','Margelle','Brouette','Malle'):
+                    a=decor['JardinRive_'+nom]
+                    require(a.get_actor_enable_collision() and str(a.static_mesh_component.get_collision_profile_name())=='BlockAll','Collision • '+nom)
+            elif op=='garde':
+                require(s.galerie.active=='Kwang' and p.current_hp==p.max_hp and u.SystemLibrary.is_valid(s.arm),
+                        'Kwang conserve sa santé et sa caméra')
+                state['speed']=s.base_speed
+                p.apply_damage(4.,p,p.get_actor_location(),u.Vector(0,0,0))
+            elif op=='soin':
+                require(p.current_hp==9. and 'X' in s.galerie.actions,'Second souffle soigne 3 PV')
+                state['recharge']=s.galerie.actions['X']
+            elif op=='vent':
+                require(s.galerie.active=='Yin' and p.current_hp==9. and abs(s.base_speed-state['speed']*1.15)<.01,
+                        'Yin conserve les PV et gagne 15 % de vitesse')
+                require(s.galerie.actor.skeletal_mesh_component.is_playing() and not s.galerie.actor.get_editor_property('hidden'),
+                        'Animation de Yin à la sortie du menu')
+            elif op=='delai':
+                require(s.galerie.actions['X']==state['recharge'] and s.notice=='Technique en recharge',
+                        'Changer de voie conserve le délai de X')
+            elif op=='confirm':
+                require(p.current_hp==9. and abs(s.base_speed-state['speed']*1.05)<.01 and not p.mesh.get_editor_property('hidden_in_game'),
+                        'Voyageur visible sans cumul de vitesse ni soin gratuit')
+                require(s.galerie.active=='Voyageur' and not s.galerie.opened,'Entrée avec le Voyageur')
             elif op=='initial':
                 require(s.current==('loot','escale'),'Cœur du quai à portée')
                 require(s.game.path is None and data['sac']['or']==35 and not data['prises'],'Session neuve en mémoire')
-                require(s.ui and len(s.guet.pnj)==4 and len(s.guet.rythmes)==4,'Interface et quatre postes actifs')
+                require(s.ui and len(s.guet.pnj)==6 and len(s.guet.rythmes)==6,'Interface et six postes actifs')
                 require(len(s.ciel.paving)==4,'Trois pierres et surface de l’eau')
                 for key in ('MaisonBraise','MaisonSauge','MaisonBrume'):
                     comp=s.objects['Maison_'+key].static_mesh_component
@@ -95,11 +123,28 @@ def run():
                 require('MaisonBraise' in data['maisons'] and data['sac']['or']==105,'Achat à 135 pièces')
             elif op=='atelier':
                 require(s.indoor=='MaisonBraise' and s.atelier.enabled and s.atelier.camera_active,'Aménagement et caméra')
+            elif op in ('courant','lame'):
+                role=op.capitalize()
+                require(s.current==('parler',role) and s.guet.dernier==role and s.guet.parole,'Dialogue • '+role)
+                a=s.guet.pnj[role][0]
+                v=a.get_actor_location()
+                h=u.SystemLibrary.line_trace_single_by_profile(s.world,u.Vector(v.x,v.y+130,v.z+85),
+                    u.Vector(v.x,v.y,v.z+85),'Pawn',False,[p],u.DrawDebugTrace.NONE,True)
+                require(h and h.to_tuple()[9].get_actor_label()=='Emprise_'+role,'Collision • '+role)
+                c=a.skeletal_mesh_component
+                require(c.is_playing() and c.get_num_lo_ds()>=4,'Animation et niveaux de détail • '+role)
+            elif op=='rire':
+                require(s.guet.retour>s.now and s.guet.rire is not None,'Geste et composant sonore du garde')
+                require(data['sac']['or']==105,'Solde inchangé après les dialogues')
             elif op=='banque':
                 require(not s.atelier.enabled and data['banque']['or']==105 and data['sac']['or']==0 and data['banque']['Sceau']==1,'Dépôt à la banque')
             elif op=='sac':
                 require(data['banque']['or']==0 and data['sac']['or']==105 and data['sac']['Sceau']==1,'Retrait et conservation du solde')
             elif op=='fin':
+                if s.guet.retour and s.now<s.guet.retour+1.:
+                    state['step']-=1
+                    return
+                require(not s.guet.retour and s.guet.pnj['Lame'][0].skeletal_mesh_component.is_playing(),'Retour à la garde')
                 result['statut']='Réussi'
                 end()
         except Exception:
