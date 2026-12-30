@@ -544,7 +544,7 @@ bool FAelyraPadTest::RunTest(const FString&)
 	FHands Hands(Scene);
 	if (!TestTrue(TEXT("touches et réglages en place"), Hands.Ready())) return false;
 	auto Speed = [&] { return Hero->GetVelocity().Size2D(); };
-	auto Rest = [&] { Hands.Sticks.Empty(); Hands.Walk(0, 0); Hands.Pass(.6f); };
+	auto Rest = [&] { Hands.Sticks.Empty(); Hands.Walk(0, 0); Hands.Turn(0, 0); Hands.Pass(.6f); };  // un manche garde sa dernière valeur : les deux se remettent au centre
 
 	// Marcher : le manche dose l'allure, et son jeu au repos ne fait pas avancer.
 	Hero->TeleportTo(FVector(-1500, -1500, 100), FRotator::ZeroRotator);
@@ -620,10 +620,14 @@ bool FAelyraPadTest::RunTest(const FString&)
 	Hands.Pass(.2f);
 	TestTrue(TEXT("pousser le manche lève les yeux"), FRotator::NormalizeAxis(Player->GetControlRotation().Pitch) > 5);
 	Rest();
+	const FRotator Gaze = Player->GetControlRotation();
+	Hands.Pass(.3f);
+	TestTrue(TEXT("manche lâché, la caméra ne tourne plus"), Player->GetControlRotation().Equals(Gaze, .01));
 
 	// Les gestes que clavier et manette partagent.
 	auto Dodged = [&] { return Scene.Unit()->cooldowns.count("dodge") && Scene.Unit()->cooldowns.at("dodge") > Scene.Zone->GetRealm()->now(); };
 	aelyra::Unit* Me = Scene.Edit(Hero);
+	Scene.Give(Hero, FAelyraData::Get()->potion, 2);  // un personnage neuf n'a aucune fiole
 	for (const TCHAR* Column : {Board, Pad})
 	{
 		const FString By = Column == Pad ? TEXT(" (manette)") : TEXT(" (clavier)");
@@ -669,12 +673,14 @@ bool FAelyraPadTest::RunTest(const FString&)
 		Hands.Tap(Board, TEXT("interface"));
 		TestTrue(TEXT("l'interface revient"), bool(Player->GetHUD()->bShowHUD));
 	}
+	Player->SetControlRotation(FRotator(0, 90, 0));  // à plat : en levant les yeux, la caméra se rapprocherait du sol
+	Hands.Pass(.2f);
 	auto Lens = [&] { FVector Eyes; FRotator Way; Player->GetPlayerViewPoint(Eyes, Way); return FVector::Dist(Eyes, Hero->GetActorLocation()); };
 	const double Behind = Lens();
 	Hands.Tap(Board, TEXT("vue"));
-	TestTrue(TEXT("la vue passe aux yeux du personnage"), Hero->SeesFromEyes() && Lens() < 100 && Behind > 150);
+	TestTrue(*FString::Printf(TEXT("la vue passe aux yeux du personnage (de %.0f à %.0f cm)"), Behind, Lens()), Hero->SeesFromEyes() && Lens() < 100 && Behind > 150);
 	Hands.Tap(Board, TEXT("vue"));
-	TestTrue(TEXT("et revient à l'épaule"), !Hero->SeesFromEyes() && Lens() > 150);
+	TestTrue(*FString::Printf(TEXT("et revient à l'épaule (%.0f cm)"), Lens()), !Hero->SeesFromEyes() && Lens() > 150);
 
 	// Parler, suivre, répondre, puis se servir du coffre.
 	auto Reach = [&](const TCHAR* Thing)
