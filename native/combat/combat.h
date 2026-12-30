@@ -58,6 +58,9 @@ struct Stats {
     double hp = 0, power = 0, armor = 0, speed = 0, radius = .4, poise_max = 0, aggro = 0, leash = 0;
     double rage_after = -1, rage_every = 0, rage_mult = 1;
     std::string rage_text;
+    std::string trait;                     // « echo » rend ce qu'on répète, « door » ne cède qu'aux réponses
+    double echo_ratio = 0, echo_window = 0, anger_step = 1, anger_max = 1, answer_heal = 0;
+    int answers = 1;
     bool boss = false, neutral = false, protection = false;
     std::map<std::string, double> affinity_taken;
     std::vector<Ability> abilities;  // créatures : triées par priorité puis identifiant
@@ -152,6 +155,8 @@ struct Unit {
     std::map<St, std::pair<int, double>> controls;
     std::map<int, double> threat;
     std::vector<std::string> phases;
+    std::map<int, std::pair<std::string, double>> last_hit;  // écho : dernière technique reçue de chacun
+    double anger = 1;
 
     const StatusRow* status(St k) const;
     bool has(St k) const { return status(k) != nullptr; }
@@ -229,6 +234,8 @@ private:
     double damage(Unit& u, Unit& t, double raw, const std::string& affinity, bool dot, const std::string& via);
     void heal(Unit& u, Unit& t, double amount);
     void add_poise(Unit& t, double amount);
+    void react(Unit& u, Unit& t, const Ability& ab, double amount);
+    bool answer(Unit& u, Unit& t);
     void add_status(Unit& u, Unit& t, St kind, double value, double duration);
     void dash(Unit& u, double dx, double dy, double distance, double duration);
     void die(Unit& t, Unit* killer);

@@ -102,7 +102,9 @@
       "start_day": 153,
       "end_day": 159,
       "effect": "Fête artisanale et récits de joueurs.",
-      "quest_ids": [],
+      "quest_ids": [
+        "q_lantern_night"
+      ],
       "activation": "calendar_or_skip_if_arc_not_ready",
       "fallback": "archive_after_arc_activation",
       "restore": "region_baseline_on_expiry",
@@ -208,7 +210,9 @@
       "start_day": 336,
       "end_day": 342,
       "effect": "Bilan, archives rejouables, retour à l'état stable.",
-      "quest_ids": [],
+      "quest_ids": [
+        "q_memory_vote"
+      ],
       "activation": "calendar_or_skip_if_arc_not_ready",
       "fallback": "archive_after_arc_activation",
       "restore": "region_baseline_on_expiry",
@@ -264,7 +268,9 @@
       "start_day": 232,
       "end_day": 238,
       "effect": "Choix du serveur sur l’Ancre rouillée de Cindre. Les soins restent ouverts pendant tout l’événement.",
-      "quest_ids": [],
+      "quest_ids": [
+        "q_cindre_vote"
+      ],
       "activation": "calendar_or_skip_if_arc_not_ready",
       "fallback": "archive_after_arc_activation",
       "restore": "server_choice_outcome",
@@ -281,7 +287,9 @@
       "start_day": 358,
       "end_day": 364,
       "effect": "La voile remonte, avec treize lanternes nommées. Le quai porte les traces des quatre choix du serveur.",
-      "quest_ids": [],
+      "quest_ids": [
+        "q_second_veil"
+      ],
       "activation": "calendar_or_skip_if_arc_not_ready",
       "fallback": "archive_after_arc_activation",
       "restore": "region_baseline_on_expiry",

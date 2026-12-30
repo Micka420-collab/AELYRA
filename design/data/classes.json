@@ -142,8 +142,8 @@
         "name": "Souffle",
         "max": 5
       },
-      "hp_mult": 0.95,
-      "power_mult": 0.97,
+      "hp_mult": 1.0,
+      "power_mult": 1.0,
       "armor": 16,
       "speed_mps": 5.2,
       "description": "Arc. Garde la distance, marque la proie, perce la mêlée.",

@@ -13,7 +13,7 @@ from ..combat.engine import Rng
 
 DATA = Path(__file__).resolve().parents[2] / "design" / "data"
 TABLES = ("items", "zones", "creatures", "recipes")
-FILES = ("breeding", "mounts", "food", "estate", "economy")
+FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests")
 MAX_AMOUNT = 10 ** 9
 
 
@@ -40,7 +40,11 @@ class Rules:
         for name in TABLES:
             setattr(self, name, {r["id"]: r for r in raw[name]["records"]})
         self.plots = {r["id"]: r for r in raw["estate_plots"]["records"]}
-        self.breeding, self.mounts, self.food, self.estate, self.economy = (raw[f] for f in FILES)
+        self.breeding, self.mounts, self.food, self.estate, self.economy, self.rarities, self.voice = (raw[f] for f in FILES[:7])
+        self.events = {r["id"]: r for r in raw["events"]["records"]}
+        self.skins = {r["id"]: r for r in self.rarities["records"]}
+        self.uniques = {r["id"]: r for r in self.rarities["uniques"]}
+        self.story_mounts = {r["id"]: r for r in self.rarities["story_mounts"]}
         self.families = {r["id"]: r for r in self.mounts["records"]}
         self.forms = {f["id"]: {**f, "family": r["id"]} for r in self.families.values() for f in r["forms"]}
         self.gear = {r["id"]: r for r in self.mounts["gear"]}

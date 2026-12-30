@@ -188,13 +188,16 @@ class Reference:
             raise RuleError("Variante inconnue")
         v = found or {"hp_mult": 1, "power_mult": 1, "speed_mult": 1, "name": row["name"]}
         grow = self.curve(level or row["level"])
+        trait = fight.get("trait")
+        if trait and "ratio" in trait:
+            trait = {**trait, "ratio": trait["ratio"] * power_mult}      # le mode récit adoucit aussi l'écho
         return {
             "creature_id": creature_id, "variant": variant, "name": v["name"], "level": level or row["level"],
             "hp": fight["hp"] * grow * v["hp_mult"] * hp_mult,
             "power": fight["power"] * grow * v["power_mult"] * power_mult,
             "armor": fight["armor"], "speed": fight["speed_mps"] * v["speed_mult"], "radius": fight["radius_m"],
             "poise_max": fight["poise_max"], "aggro": fight["aggro_m"], "leash": fight["leash_m"],
-            "boss": fight["boss"], "enrage": fight["enrage"], "affinity_taken": fight["affinity_taken"], "phases": fight["phases"],
+            "boss": fight["boss"], "enrage": fight["enrage"], "affinity_taken": fight["affinity_taken"], "phases": fight["phases"], "trait": trait,
             "neutral": row["disposition"] == "neutral",
             "abilities": {a["id"]: copy.deepcopy(a) for a in fight["attacks"]},
         }

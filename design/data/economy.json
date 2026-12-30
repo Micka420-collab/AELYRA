@@ -17,7 +17,9 @@
   "supply": {
     "quest_rewards": "once_per_character",
     "npc_buyback_max_fraction": 0.25,
-    "rare_npc_supply": false
+    "rare_npc_supply": false,
+    "npc_buyback_daily_base_gold": 10,
+    "npc_buyback_daily_per_level_gold": 0.5
   },
   "metrics": [
     "gold_created",
@@ -44,5 +46,127 @@
     "rare_duplicate",
     "new_player_recovery"
   ],
-  "notes": "Prix PNJ indicatifs, pas un prix de marché. Le Cœur ne s'obtient que via une transaction unique; Sceau à rééquilibrer. Pas de revenu en monnaie réelle."
+  "notes": "Prix PNJ indicatifs, pas un prix de marché. Le Cœur ne s'obtient que via une transaction unique; Sceau à rééquilibrer. Pas de revenu en monnaie réelle.",
+  "wild": {
+    "purse_base_gold": 8,
+    "purse_per_level_gold": 1,
+    "after_purse_mult": 0,
+    "materials_full_kills": 400,
+    "after_kills_mult": 0.25,
+    "text": "Chasser remplit une bourse d’or par jour, puis seulement des matières. Rester vingt heures connecté ne rend pas riche."
+  },
+  "repair": {
+    "gold_per_level_hour": 0.9,
+    "defeat_hours": 0.25,
+    "blocked_after_hours": 10,
+    "text": "L’équipement s’use en combattant et en tombant. Trop usé, il ferme les donjons, jamais le reste du jeu."
+  },
+  "shop": {
+    "rarities": [
+      "common"
+    ],
+    "categories": [
+      "consumable",
+      "tool",
+      "feed",
+      "pen",
+      "housing",
+      "mount_gear"
+    ],
+    "price_mult": 1.0,
+    "text": "Le port vend l’ordinaire au prix de référence. Le rare ne s’achète qu’à une autre personne."
+  },
+  "works": {
+    "goal_per_active_gold": 150,
+    "active_min": 20,
+    "name_from_gold": 25,
+    "max_share": 0.1,
+    "text": "Chaque mois, la ville ouvre un chantier. On y donne de l’or, jamais contre un avantage : seulement pour que la ville change, et pour que ton nom reste au mur.",
+    "projects": [
+      {
+        "id": "work_lamps",
+        "month": 1,
+        "zone_id": "orea_quay",
+        "name": "Rallumer les quais",
+        "unlocks": "Des lampes sur toute la jetée."
+      },
+      {
+        "id": "work_fountain",
+        "month": 2,
+        "zone_id": "orea_refuge",
+        "name": "La fontaine des Nervures",
+        "unlocks": "L’eau coule de nouveau au milieu du refuge."
+      },
+      {
+        "id": "work_bell",
+        "month": 3,
+        "zone_id": "orea_quay",
+        "name": "Refondre la cloche fêlée",
+        "unlocks": "La cloche sonne juste. Le treizième coup reste."
+      },
+      {
+        "id": "work_library",
+        "month": 4,
+        "zone_id": "orea_refuge",
+        "name": "Une salle pour les livres sauvés",
+        "unlocks": "Les livrets lus par les joueurs y sont exposés."
+      },
+      {
+        "id": "work_steps",
+        "month": 5,
+        "zone_id": "orea_heights",
+        "name": "L’escalier des hauteurs",
+        "unlocks": "Un chemin plus doux, et trois bancs pour la vue."
+      },
+      {
+        "id": "work_gardens",
+        "month": 6,
+        "zone_id": "flank_pastures",
+        "name": "Les jardins du Flanc",
+        "unlocks": "Des fleurs entre les enclos."
+      },
+      {
+        "id": "work_roofs",
+        "month": 7,
+        "zone_id": "low_sluices",
+        "name": "Des toits aux Vannes-Basses",
+        "unlocks": "Le quartier passe la saison au sec."
+      },
+      {
+        "id": "work_chimneys",
+        "month": 8,
+        "zone_id": "cindre",
+        "name": "Dix cheminées propres",
+        "unlocks": "Le ciel de Cindre s’éclaircit."
+      },
+      {
+        "id": "work_kitchen",
+        "month": 9,
+        "zone_id": "ostrelle",
+        "name": "La cuisine de gare",
+        "unlocks": "Une grande table chaude sur les quais d’Ostrelle."
+      },
+      {
+        "id": "work_lens",
+        "month": 10,
+        "zone_id": "orea_heights",
+        "name": "Une lentille pour le phare",
+        "unlocks": "Le phare éclaire deux fois plus loin."
+      },
+      {
+        "id": "work_names",
+        "month": 11,
+        "zone_id": "silent_city",
+        "name": "Le mur des noms rendus",
+        "unlocks": "Chaque nom retrouvé pendant l’année y est gravé."
+      },
+      {
+        "id": "work_boats",
+        "month": 12,
+        "zone_id": "orea_quay",
+        "name": "La flotte de la seconde fête",
+        "unlocks": "Douze barques peintes, amarrées pour la fête."
+      }
+    ]
+  }
 }

@@ -99,10 +99,54 @@ def problems(rules):
     sold = {p["offer"] for p in rules.plots.values()}
     for o in rules.offers.values():
         ok(o["id"] in sold or "upgrade_from" in o, o["id"] + " : vendu nulle part")
+    rare_problems(rules, ok)
     t = e["truce"]
     ok({z["risk"] for z in rules.zones.values()} <= set(t["zone_rules"]), "zone sans règle de combat entre joueurs")
     ok(t["zone_rules"]["safe"] == t["zone_rules"]["frontier_pve"] == "never" and t["default"] is False, "la protection doit être le choix par défaut")
     return bad
+
+
+def rare_problems(rules, ok):
+    """Nacre, apparences, montures uniques et voix."""
+    r, tide = rules.rarities, rules.rarities["tide"]
+    recipes, animals = {x["output_item"]: x for x in rules.recipes.values()}, set(rules.families)
+    dropped = {(t["creature_id"], x["item_id"]) for t in rules.raw["loot_tables"]["records"] for roll in t["rolls"] for x in roll["entries"]}
+    ok(len(rules.skins) == len(r["records"]) and len({s["name"] for s in r["records"]}) == len(r["records"]), "apparence en double")
+    for s in rules.skins.values():
+        src, item, sid = s["source"], rules.items.get(s["id"]), s["id"]
+        ok(set(s) == {"id", "name", "families", "source", "look", "tradable"}, sid + " : une apparence ne porte aucune statistique")
+        ok(item is not None and item["category"] == "mount_skin" and item["tradable"] is s["tradable"] and item["npc_reference_gold"] is None, sid + " : objet incohérent")
+        ok(s["families"] == "all" or (s["families"] and set(s["families"]) <= animals), sid + " : espèce inconnue")
+        ok(all(re.fullmatch(r"#[0-9a-f]{6}", s["look"][k]) for k in ("base", "edge", "glow")), sid + " : couleur invalide")
+        source = {"craft": lambda: src["recipe"] in rules.recipes and recipes.get(sid, {}).get("id") == src["recipe"], "boss": lambda: (src["creature_id"], sid) in dropped,
+                  "event": lambda: src["event_id"] in rules.events and 1 <= src["days"] <= rules.events[src["event_id"]]["end_day"] - rules.events[src["event_id"]]["start_day"] + 1,
+                  "trail": lambda: rules.uniques.get(src["unique_id"], {}).get("skin_id") == sid}[src["kind"]]
+        ok(source(), sid + " : introuvable en jeu")
+        ok(src["kind"] not in ("event", "trail") or not s["tradable"], sid + " : un souvenir de participation ne se vend pas")
+    ok(all(x[1] != tide["item_id"] for x in dropped) and tide["item_id"] not in recipes, "la nacre ne vient que des marées")
+    ok(rules.items[tide["item_id"]]["npc_reference_gold"] is None, "aucun marchand ne vend de nacre")
+    last = tide["first_day"] + tide["every_days"] * (tide["tides"] - 1)
+    ok(last <= 365 < last + tide["every_days"], "la dernière marée doit clore l’année")
+    ok(rules.zones[tide["zone_id"]]["risk"] == "opt_in_pvp" and 0 < tide["boat_share"] < 1, "il faut un chemin sans combat entre joueurs")
+    ok(not rules.items[tide["story_item"]]["tradable"], "les nacres de l’histoire restent liées")
+    for u in rules.uniques.values():
+        ok(u["family"] in animals and u["skin_id"] in rules.skins and 1 <= u["open_day"] <= 351, u["id"] + " : piste invalide")
+        ok(all(z in rules.zones and rules.zones[z]["risk"] != "opt_in_pvp" for z in u["trail_zone_ids"]), u["id"] + " : une piste n’oblige pas au combat entre joueurs")
+    for m in rules.story_mounts.values():
+        ok(m["family"] in animals and set(m["coat"]) <= {s["id"] for s in rules.families[m["family"]]["strains"]}, m["id"] + " : monture invalide")
+    v = rules.voice["rules"]
+    ok(v["default_on"] is False and v["recording"] == "never" and v["opponents"] == "both_opt_in", "la voix demande un accord et ne s’enregistre pas")
+    ok(all(0 < m["full_m"] < m["range_m"] <= 40 for m in v["modes"]) and all(0 < x <= 1 for x in v["zone_mult"].values()), "portée de voix invalide")
+    ok({z["risk"] for z in rules.zones.values()} <= set(v["zone_mult"]) and "safe" not in v["shout_zones"], "zone sans règle de voix")
+
+    e = rules.economy
+    works, wild, shop = e["works"], e["wild"], e["shop"]
+    ok([p["month"] for p in works["projects"]] == list(range(1, 13)) and len({p["id"] for p in works["projects"]}) == 12, "il faut un chantier par mois")
+    for p in works["projects"]:
+        ok(p["zone_id"] in rules.zones, p["id"] + " : lieu inconnu")
+    ok(0 < works["max_share"] <= .2 and works["goal_per_active_gold"] > 0 and works["active_min"] > 0, "une personne seule ne doit pas payer un chantier")
+    ok(wild["after_purse_mult"] == 0 and 0 < wild["after_kills_mult"] < 1, "chasser sans fin ne doit pas payer")
+    ok(shop["rarities"] == ["common"] and shop["price_mult"] > e["supply"]["npc_buyback_max_fraction"], "le marchand ne vend que l’ordinaire, plus cher qu’il ne rachète")
 
 
 def main():
@@ -116,8 +160,8 @@ def main():
         return 1
     mounts = [f for f in rules.families.values() if f["role"] == "mount"]
     friends = [f for f in rules.families.values() if f["role"] == "companion"]
-    print("OK : %d montures (%d espèces), %d compagnons (%d espèces), %d évolutions, %d repas, %d meubles, %d terrains." % (
-        sum(len(varieties(f)) for f in mounts), len(mounts), sum(len(varieties(f)) for f in friends), len(friends), len(rules.forms), len(rules.meals), len(rules.furniture), len(rules.plots)))
+    print("OK : %d montures (%d espèces), %d compagnons (%d espèces), %d évolutions, %d repas, %d meubles, %d terrains, %d apparences, %d montures uniques." % (
+        sum(len(varieties(f)) for f in mounts), len(mounts), sum(len(varieties(f)) for f in friends), len(friends), len(rules.forms), len(rules.meals), len(rules.furniture), len(rules.plots), len(rules.skins), len(rules.uniques)))
     return 0
 
 

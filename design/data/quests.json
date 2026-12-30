@@ -435,7 +435,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_stars",
@@ -463,7 +463,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_heart",
@@ -487,7 +487,7 @@
       "resume": "checkpoint_server",
       "special_reward": "heart_orea_world_unique_transaction",
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_veil_orea",
@@ -910,6 +910,34 @@
       "mandatory": false,
       "repeatable": false,
       "reward_key": "q_sister_arch:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_first_friend",
+      "title": "Celle qui ne voulait pas repartir",
+      "zone_id": "orea_refuge",
+      "npc_id": "elyon",
+      "requires": [
+        "q_first"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Gagner la confiance d’une Bête de caravane sans la forcer.",
+      "reward_items": [
+        "rib_bread"
+      ],
+      "reward_gold": 15,
+      "choices": [
+        "walk_beside",
+        "climb_up"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_first_friend:character:v1",
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
@@ -2514,6 +2542,1765 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_ash_fall",
+      "title": "La ville qui tousse",
+      "zone_id": "cindre",
+      "npc_id": "brune",
+      "requires": [
+        "q_two_titans"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Découvrir Cindre et dire à Brune ce que tu y as vu.",
+      "reward_items": [
+        "ash_antidote"
+      ],
+      "reward_gold": 68,
+      "choices": [
+        "say_sick",
+        "say_pretend",
+        "say_beautiful"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_ash_fall:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_wound",
+      "title": "Idem",
+      "zone_id": "cindre_wound",
+      "npc_id": "brune",
+      "requires": [
+        "q_ash_fall"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Descendre dans la plaie de Cindre et trouver ce qui la garde ouverte.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 70,
+      "choices": [
+        "stop_work",
+        "take_turn"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_wound:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_after_public",
+      "title": "Mille volontaires, une échelle",
+      "zone_id": "orea_quay",
+      "npc_id": "kael",
+      "requires": [
+        "q_morning_oath"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Aider Kaël à préparer les premiers volontaires.",
+      "reward_items": [
+        "living_fiber",
+        "amber_sap"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "old_first",
+        "pairs_first"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_after_public:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_after_sealed",
+      "title": "Le secret le mieux gardé d’Oréa",
+      "zone_id": "orea_refuge",
+      "npc_id": "maelys",
+      "requires": [
+        "q_morning_oath"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Suivre un secret à travers la ville et choisir à qui le confier.",
+      "reward_items": [
+        "living_fiber",
+        "amber_sap"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "tell_hedra",
+        "tell_orven"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_after_sealed:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_after_sent",
+      "title": "Doit-on ranger ?",
+      "zone_id": "orea_quay",
+      "npc_id": "ysmee",
+      "requires": [
+        "q_morning_oath"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Répondre aux questions qui remontent de Halmyre, et à celles du port.",
+      "reward_items": [
+        "living_fiber",
+        "amber_sap"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "share_questions",
+        "answer_port"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_after_sent:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_after_leaked",
+      "title": "Chacun son amour",
+      "zone_id": "orea_quay",
+      "npc_id": "neria",
+      "requires": [
+        "q_morning_oath"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Retrouver les gens qui ont juré sur une fausse promesse.",
+      "reward_items": [
+        "living_fiber",
+        "amber_sap"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "keep_visit",
+        "tell_nine"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_after_leaked:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_waking_guard",
+      "title": "La fin de la journée",
+      "zone_id": "cindre_wound",
+      "npc_id": "maro",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Aider Maro à ramener Odrel, son ami devenu garde de cendre.",
+      "reward_items": [
+        "ash_salt",
+        "name_lantern"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "ring_bell",
+        "finish_work"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_waking_guard:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cinder_garden",
+      "title": "Sous la cendre, du vert",
+      "zone_id": "cindre",
+      "npc_id": "draven",
+      "requires": [
+        "q_ash_fall"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Découvrir ce qui pousse sur la terrasse que personne n’a balayée.",
+      "reward_items": [
+        "wind_seed",
+        "living_fiber"
+      ],
+      "reward_gold": 38,
+      "choices": [
+        "show_garden",
+        "keep_garden"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cinder_garden:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cure_test",
+      "title": "Trois doses",
+      "zone_id": "cindre",
+      "npc_id": "sela",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Choisir à qui donner la première dose du remède, puis veiller jusqu’au matin.",
+      "reward_items": [
+        "ash_antidote",
+        "ash_antidote"
+      ],
+      "reward_gold": 70,
+      "choices": [
+        "first_guard",
+        "first_smith",
+        "first_titan"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_cure_test:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_oath_volunteers",
+      "title": "Le prix à voix haute",
+      "zone_id": "cindre",
+      "npc_id": "idran",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Trouver avec Idran des volontaires qui savent ce qu’ils donnent.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "rule_aloud",
+        "rule_keeper"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_oath_volunteers:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_abyss_healers",
+      "title": "Beaucoup de haut",
+      "zone_id": "orea_quay",
+      "npc_id": "ysmee",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Accompagner trois guérisseuses de Halmyre jusqu’à la plaie de Cindre.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "say_stay",
+        "say_share"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_abyss_healers:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_free_smiths",
+      "title": "La plus grande pince du monde",
+      "zone_id": "cindre",
+      "npc_id": "maro",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Forger avec Maro et Brune de quoi ouvrir une Ancre.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "mark_names",
+        "mark_word"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_free_smiths:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_witness_ashes",
+      "title": "En retard, mais attendus",
+      "zone_id": "cindre",
+      "npc_id": "maelys",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Écrire avec Maëlys une ligne vraie sur chaque garde de cendre.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "title_present",
+        "title_late"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_witness_ashes:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_furnace",
+      "title": "Zéro sac",
+      "zone_id": "cindre_forges",
+      "npc_id": "brune",
+      "requires": [
+        "q_cure_test"
+      ],
+      "min_level": 16,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Découvrir avec quoi les forges de Cindre se chauffent.",
+      "reward_items": [
+        "ore_fragment",
+        "ore_fragment"
+      ],
+      "reward_gold": 72,
+      "choices": [
+        "expose_foreman",
+        "bargain_foreman"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_furnace:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_ember_ram",
+      "title": "Personne n’éteint personne",
+      "zone_id": "cindre_forges",
+      "npc_id": "brune",
+      "requires": [
+        "q_furnace"
+      ],
+      "min_level": 16,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Apprivoiser l’agneau né dans la fonte.",
+      "reward_items": [
+        "ash_salt"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "ram_forge",
+        "ram_road"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_ember_ram:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": "mount_cinder_ram_first",
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_kwang_page",
+      "title": "À qui me remplacera",
+      "zone_id": "orea_refuge",
+      "npc_id": "ondree",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 16,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Lire la lettre de la fondatrice de l’Ordre et choisir quoi lui répondre.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 44,
+      "choices": [
+        "write_relief",
+        "write_hunger"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_kwang_page:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_yin_two_voices",
+      "title": "Deux voix dans le vent",
+      "zone_id": "cindre",
+      "npc_id": "alizee",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 16,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Écouter Oréa et Cindre se parler, et choisir ce que tu en rapportes.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 44,
+      "choices": [
+        "say_tired",
+        "say_story"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_yin_two_voices:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_traveller_bridge_plan",
+      "title": "Le rideau d’Ysoline",
+      "zone_id": "cindre",
+      "npc_id": "tiberon",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 16,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Déchiffrer un plan qui sert de rideau depuis trois cents ans.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 44,
+      "choices": [
+        "share_plan",
+        "keep_plan"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_traveller_bridge_plan:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_aldine",
+      "title": "Quatre cent douze et une",
+      "zone_id": "cindre",
+      "npc_id": "sela",
+      "requires": [
+        "q_chancellor_portrait",
+        "q_audience",
+        "q_furnace"
+      ],
+      "min_level": 16,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Retrouver la fille qu’Orven a oubliée, et décider avec elle de la suite.",
+      "reward_items": [
+        "memory_thread",
+        "name_lantern"
+      ],
+      "reward_gold": 44,
+      "choices": [
+        "bring_aldine",
+        "keep_aldine_secret"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_aldine:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cindre_vote",
+      "title": "Chacun son tour",
+      "zone_id": "cindre_wound",
+      "npc_id": "brune",
+      "requires": [
+        "q_furnace"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Descendre dans la plaie avec toute la ville, puis donner ta voix.",
+      "reward_items": [
+        "turn_file"
+      ],
+      "reward_gold": 76,
+      "choices": [
+        "vote_pull",
+        "vote_swear",
+        "vote_tide",
+        "vote_rest"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_cindre_vote:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_four_ways",
+      "title": "Quatre chemins",
+      "zone_id": "orea_quay",
+      "npc_id": "maelys",
+      "requires": [
+        "q_cindre_vote"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Descendre vers Halmyre par la route que la tempête a laissée.",
+      "reward_items": [
+        "echo_shard"
+      ],
+      "reward_gold": 78,
+      "choices": [
+        "bring_rain",
+        "bring_list",
+        "bring_chair"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_four_ways:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cindre_watch",
+      "title": "Trois cents pas pour un seul",
+      "zone_id": "cindre",
+      "npc_id": "brune",
+      "requires": [
+        "q_cindre_vote"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Remplacer, à pied, le pas d’un Titan qui a choisi de partir.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "pace_children",
+        "pace_foreman"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cindre_watch:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cindre_hands",
+      "title": "Le millième",
+      "zone_id": "cindre",
+      "npc_id": "idran",
+      "requires": [
+        "q_cindre_vote"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Trouver la dernière signature du registre de Cindre.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "accept_guard",
+        "sign_self"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cindre_hands:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cindre_baths",
+      "title": "Une chose à travers laquelle on voit",
+      "zone_id": "cindre",
+      "npc_id": "brune",
+      "requires": [
+        "q_cindre_vote"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Aider les forgerons de Cindre à fondre leur première vitre.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "glass_roof",
+        "glass_lens"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cindre_baths:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cindre_ramp",
+      "title": "La ville qui penche",
+      "zone_id": "cindre",
+      "npc_id": "brune",
+      "requires": [
+        "q_cindre_vote"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Soigner, plaque après plaque, le Titan couché de Cindre.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "build_slope",
+        "wait_slope"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cindre_ramp:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_halmyre",
+      "title": "Vous êtes la relève ?",
+      "zone_id": "halmyre",
+      "npc_id": "ilevane",
+      "requires": [
+        "q_four_ways"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Entrer dans Halmyre et répondre à la première question qu’on te pose.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 80,
+      "choices": [
+        "say_yes",
+        "say_no",
+        "say_late"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_halmyre:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_mirel_home",
+      "title": "Deux toises",
+      "zone_id": "halmyre",
+      "npc_id": "hedra",
+      "requires": [
+        "q_halmyre",
+        "q_hedra_counts"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Accompagner Mirel et Hédra chez la dame qui l’a gardé tout un hiver.",
+      "reward_items": [
+        "living_fiber",
+        "amber_sap"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "live_both",
+        "all_together"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_mirel_home:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_last_vigil",
+      "title": "Celle qui ne s’assoit pas",
+      "zone_id": "halmyre_gate",
+      "npc_id": "last_watcher",
+      "requires": [
+        "q_halmyre"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Traverser le couloir des veilles et relever la Dernière Veilleuse.",
+      "reward_items": [
+        "echo_shard",
+        "memory_thread"
+      ],
+      "reward_gold": 82,
+      "choices": [
+        "beg_pardon",
+        "take_over",
+        "hold_lamp"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_last_vigil:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_undersea_market",
+      "title": "Le prix d’un parapluie",
+      "zone_id": "halmyre",
+      "npc_id": "zelie",
+      "requires": [
+        "q_halmyre"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Ouvrir le premier marché entre le fond et la surface, et choisir sa monnaie.",
+      "reward_items": [
+        "halmyre_umbrella"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "pay_watch",
+        "pay_story"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_undersea_market:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": "mount_silt_otter_first",
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_first_lamp",
+      "title": "La première lampe",
+      "zone_id": "halmyre_gate",
+      "npc_id": "lubin",
+      "requires": [
+        "q_last_vigil"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Remonter le couloir des veilles jusqu’à la plus vieille lampe.",
+      "reward_items": [
+        "seed_lamp"
+      ],
+      "reward_gold": 40,
+      "choices": [
+        "light_first",
+        "leave_first"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_first_lamp:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cut_bridge",
+      "title": "Le pont qui crie",
+      "zone_id": "cut_bridge",
+      "npc_id": "nyra",
+      "requires": [
+        "q_halmyre",
+        "q_border_rules"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Trouver qui crie dans le brouillard, entre Oréa et Ostrelle.",
+      "reward_items": [
+        "bridge_page"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "open_bridge",
+        "hide_bridge"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cut_bridge:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_oath_truth",
+      "title": "Des bottes neuves",
+      "zone_id": "halmyre",
+      "npc_id": "severin",
+      "requires": [
+        "q_last_vigil"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Conduire Séverin jusqu’à son frère.",
+      "reward_items": [
+        "echo_shard"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "share_watch",
+        "read_aloud"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_oath_truth:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_abyss_debt",
+      "title": "Reçu",
+      "zone_id": "halmyre",
+      "npc_id": "caspar",
+      "requires": [
+        "q_last_vigil"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Présenter à Halmyre la facture que Caspar a écrite pour elle.",
+      "reward_items": [
+        "echo_shard"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "hang_bill",
+        "sign_bill"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_abyss_debt:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_free_sea",
+      "title": "Il y a toujours une chaîne",
+      "zone_id": "halmyre",
+      "npc_id": "maro",
+      "requires": [
+        "q_last_vigil"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Chercher ce qui retient le Titan de Halmyre.",
+      "reward_items": [
+        "echo_shard"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "ask_sisters",
+        "bring_pillow"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_free_sea:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_witness_names",
+      "title": "La colonne vide",
+      "zone_id": "halmyre",
+      "npc_id": "maelys",
+      "requires": [
+        "q_last_vigil"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Lire avec Maëlys le registre des gardes, et remplir sa dernière colonne.",
+      "reward_items": [
+        "echo_shard"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "write_yours",
+        "write_lubin"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_witness_names:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_relay",
+      "title": "La première garde",
+      "zone_id": "halmyre",
+      "npc_id": "kael",
+      "requires": [
+        "q_last_vigil"
+      ],
+      "min_level": 19,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Organiser la première relève de Halmyre depuis huit cents ans.",
+      "reward_items": [
+        "watch_lamp"
+      ],
+      "reward_gold": 84,
+      "choices": [
+        "take_watch",
+        "send_volunteers"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_relay:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_what_they_say",
+      "title": "Les gens d’en haut",
+      "zone_id": "halmyre",
+      "npc_id": "ilevane",
+      "requires": [
+        "q_last_vigil",
+        "q_undersea_market"
+      ],
+      "min_level": 19,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Assister à la pièce que Halmyre joue chaque année sur les gens de la surface.",
+      "reward_items": [
+        "play_script"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "enter_stage",
+        "send_child"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_what_they_say:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_beacons",
+      "title": "Les étoiles qui ne bougent pas",
+      "zone_id": "orea_observatory",
+      "npc_id": "nacre",
+      "requires": [
+        "q_relay"
+      ],
+      "min_level": 19,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Découvrir ce que sont les huit étoiles mortes, et rallumer les premières.",
+      "reward_items": [
+        "echo_shard",
+        "memory_thread"
+      ],
+      "reward_gold": 86,
+      "choices": [
+        "say_here",
+        "say_who",
+        "say_night"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_beacons:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_rare_mount",
+      "title": "Neuf points sur le dos",
+      "zone_id": "star_ridge",
+      "npc_id": "garance",
+      "requires": [
+        "q_mount_brood",
+        "q_beacons"
+      ],
+      "min_level": 19,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Suivre le Lynx des Astres et compter les étoiles qu’il porte.",
+      "reward_items": [
+        "living_fiber",
+        "wind_seed"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "follow_lynx",
+        "wait_lynx"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_rare_mount:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": "mount_star_lynx_first",
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_dead_beacon",
+      "title": "Tout va bien",
+      "zone_id": "star_ridge",
+      "npc_id": "nacre",
+      "requires": [
+        "q_beacons"
+      ],
+      "min_level": 19,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Monter dans la balise d’Oréa et faire taire ce qui l’éteint.",
+      "reward_items": [
+        "echo_shard",
+        "memory_thread"
+      ],
+      "reward_gold": 88,
+      "choices": [
+        "send_truth",
+        "send_now"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_dead_beacon:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_kwang_last_oath",
+      "title": "À ouvrir avant",
+      "zone_id": "orea_refuge",
+      "npc_id": "ondree",
+      "requires": [
+        "q_dead_beacon"
+      ],
+      "min_level": 19,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Écrire la lettre que l’Ordre laissera à sa prochaine relève.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 50,
+      "choices": [
+        "write_better",
+        "write_soup"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_kwang_last_oath:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_yin_silence",
+      "title": "La chanson entière",
+      "zone_id": "orea_heights",
+      "npc_id": "alizee",
+      "requires": [
+        "q_dead_beacon"
+      ],
+      "min_level": 19,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Écouter les huit Titans chanter ensemble, et trouver le nom du silence qui vient après.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 50,
+      "choices": [
+        "name_rest",
+        "name_none"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_yin_silence:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_traveller_first_map",
+      "title": "Ici, quelqu’un",
+      "zone_id": "ostrelle",
+      "npc_id": "tiberon",
+      "requires": [
+        "q_dead_beacon",
+        "q_cut_bridge"
+      ],
+      "min_level": 19,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Retrouver la dernière maison d’Ysoline et finir sa carte.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 50,
+      "choices": [
+        "sign_ysoline",
+        "leave_corner"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_traveller_first_map:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_rearguard",
+      "title": "Tout va bien, merci",
+      "zone_id": "vesperine",
+      "npc_id": "aurele",
+      "requires": [
+        "q_dead_beacon"
+      ],
+      "min_level": 19,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Visiter Vesperine et trouver ce qu’elle refuse de demander.",
+      "reward_items": [
+        "field_ration",
+        "living_fiber"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "take_rope",
+        "first_line"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_rearguard:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_council",
+      "title": "Huit chaises",
+      "zone_id": "memory_gallery",
+      "npc_id": "idran",
+      "requires": [
+        "q_dead_beacon"
+      ],
+      "min_level": 20,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Réunir les huit cités dans la salle des serments, et décider comment se relayer.",
+      "reward_items": [
+        "council_card"
+      ],
+      "reward_gold": 90,
+      "choices": [
+        "one_city",
+        "one_each"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_council:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_orven_aldine",
+      "title": "Une seule part de dessert",
+      "zone_id": "orea_refuge",
+      "npc_id": "aldine",
+      "requires": [
+        "q_aldine",
+        "q_relay"
+      ],
+      "min_level": 20,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Passer une soirée avec Orven et Aldine, qui n’ont pas les mêmes souvenirs.",
+      "reward_items": [
+        "warm_broth",
+        "seed_lamp"
+      ],
+      "reward_gold": 50,
+      "choices": [
+        "give_journal",
+        "new_journal"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_orven_aldine:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_oath_last",
+      "title": "Sept clés par terre",
+      "zone_id": "orea_refuge",
+      "npc_id": "idran",
+      "requires": [
+        "q_council"
+      ],
+      "min_level": 20,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Décider avec Idran de ce que garderont les Gardiens du Serment.",
+      "reward_items": [
+        "seven_keys"
+      ],
+      "reward_gold": 50,
+      "choices": [
+        "keep_turn",
+        "keep_questions"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_oath_last:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_abyss_last",
+      "title": "Le mot qui manque",
+      "zone_id": "orea_quay",
+      "npc_id": "ysmee",
+      "requires": [
+        "q_council"
+      ],
+      "min_level": 20,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Aider Ysmée à découvrir ce qu’on fait d’une promesse tenue.",
+      "reward_items": [
+        "abyss_primer"
+      ],
+      "reward_gold": 50,
+      "choices": [
+        "word_sister",
+        "word_wait"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_abyss_last:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_free_last",
+      "title": "Le dernier maillon",
+      "zone_id": "orea_quay",
+      "npc_id": "maro",
+      "requires": [
+        "q_council"
+      ],
+      "min_level": 20,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Retirer à Oréa la dernière chose qui la retient.",
+      "reward_items": [
+        "last_link"
+      ],
+      "reward_gold": 50,
+      "choices": [
+        "cast_bell",
+        "cast_bench"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_free_last:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_witness_last",
+      "title": "La dernière page",
+      "zone_id": "orea_refuge",
+      "npc_id": "maelys",
+      "requires": [
+        "q_council"
+      ],
+      "min_level": 20,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Aider Maëlys à finir la chronique de l’année.",
+      "reward_items": [
+        "last_quill"
+      ],
+      "reward_gold": 50,
+      "choices": [
+        "write_page",
+        "leave_page"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_witness_last:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_ninth_light",
+      "title": "Huit dans le ciel, neuf dans l’eau",
+      "zone_id": "orea_observatory",
+      "npc_id": "nacre",
+      "requires": [
+        "q_council"
+      ],
+      "min_level": 20,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Découvrir qui répond aux huit balises.",
+      "reward_items": [
+        "echo_shard",
+        "memory_thread"
+      ],
+      "reward_gold": 92,
+      "choices": [
+        "tell_wait",
+        "tell_come",
+        "tell_sorry"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_ninth_light:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_second_nail",
+      "title": "Le deuxième clou",
+      "zone_id": "orea_refuge",
+      "npc_id": "tovan",
+      "requires": [
+        "q_guild_hall",
+        "q_first_mount"
+      ],
+      "min_level": 20,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Retrouver quelqu’un de l’ancienne guilde et choisir le deuxième souvenir de la salle.",
+      "reward_items": [
+        "trophy_plinth"
+      ],
+      "reward_gold": 50,
+      "choices": [
+        "hang_list",
+        "hang_satchel"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_second_nail:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_memory_vote",
+      "title": "Que garde-t-on ?",
+      "zone_id": "orea_refuge",
+      "npc_id": "maelys",
+      "requires": [
+        "q_ninth_light"
+      ],
+      "min_level": 21,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Trier avec Maëlys la mémoire du monde, puis donner ta dernière voix.",
+      "reward_items": [
+        "memory_thread",
+        "memory_thread"
+      ],
+      "reward_gold": 94,
+      "choices": [
+        "vote_keep",
+        "vote_return",
+        "vote_share",
+        "vote_blank"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_memory_vote:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_pearl_last",
+      "title": "La dernière treizième marée",
+      "zone_id": "orea_quay",
+      "npc_id": "orsane",
+      "requires": [
+        "q_pearl_hunt",
+        "q_ninth_light"
+      ],
+      "min_level": 21,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Embarquer avec Orsane pour la dernière récolte de nacres.",
+      "reward_items": [
+        "jade_shard",
+        "jade_shard"
+      ],
+      "reward_gold": 52,
+      "choices": [
+        "keep_pearl",
+        "throw_pearl"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_pearl_last:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_traces",
+      "title": "Ce que l’année a laissé",
+      "zone_id": "orea_refuge",
+      "npc_id": "nyra",
+      "requires": [
+        "q_first_step",
+        "q_molt_rings",
+        "q_ash_fall"
+      ],
+      "min_level": 21,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Dessiner avec Nyra trois traces que l’année a laissées sur le monde.",
+      "reward_items": [
+        "wind_seed",
+        "living_fiber"
+      ],
+      "reward_gold": 44,
+      "choices": [],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_traces:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_breach",
+      "title": "Le premier coup",
+      "zone_id": "breach",
+      "npc_id": "last_watcher",
+      "requires": [
+        "q_memory_vote"
+      ],
+      "min_level": 22,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Passer la porte avec les huit cités, et répondre à ce qui frappe.",
+      "reward_items": [
+        "echo_shard",
+        "memory_thread"
+      ],
+      "reward_gold": 98,
+      "choices": [
+        "knock_back",
+        "open_hand"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_breach:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_memory_house",
+      "title": "La main, pas la clé",
+      "zone_id": "orea_quay",
+      "npc_id": "idran",
+      "requires": [
+        "q_memory_vote"
+      ],
+      "min_level": 21,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Visiter la maison des noms et fixer sa première règle.",
+      "reward_items": [
+        "names_key"
+      ],
+      "reward_gold": 52,
+      "choices": [
+        "rule_owner",
+        "rule_seat"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_memory_house:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_memory_debt",
+      "title": "Racontée d’en bas",
+      "zone_id": "halmyre",
+      "npc_id": "ilevane",
+      "requires": [
+        "q_memory_vote"
+      ],
+      "min_level": 21,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Écouter jusqu’au bout l’histoire du monde, telle que Halmyre la raconte.",
+      "reward_items": [
+        "returned_book"
+      ],
+      "reward_gold": 52,
+      "choices": [
+        "write_margin",
+        "read_home"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_memory_debt:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_memory_notebooks",
+      "title": "La moustache",
+      "zone_id": "orea_refuge",
+      "npc_id": "hedra",
+      "requires": [
+        "q_memory_vote"
+      ],
+      "min_level": 21,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Comparer les cahiers de l’année et décider du sort de celui qui ment.",
+      "reward_items": [
+        "soup_notebook"
+      ],
+      "reward_gold": 52,
+      "choices": [
+        "shelve_tale",
+        "compare_class"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_memory_notebooks:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_star_skin",
+      "title": "L’habit de l’an un",
+      "zone_id": "orea_quay",
+      "npc_id": "celeste",
+      "requires": [
+        "q_ninth_light",
+        "q_place_by_water"
+      ],
+      "min_level": 21,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Coudre avec Céleste un habit qu’on ne refera jamais.",
+      "reward_items": [
+        "living_fiber",
+        "jade_shard"
+      ],
+      "reward_gold": 50,
+      "choices": [
+        "names_out",
+        "names_in"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_star_skin:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": "skin_year_one_coat",
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_second_veil",
+      "title": "La deuxième voile",
+      "zone_id": "orea_quay",
+      "npc_id": "alva",
+      "requires": [
+        "q_breach"
+      ],
+      "min_level": 22,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Rallumer treize lanternes, et finir la fête commencée il y a un an.",
+      "reward_items": [
+        "own_lantern"
+      ],
+      "reward_gold": 100,
+      "choices": [
+        "open_box",
+        "keep_box"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_second_veil:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
       "status": "written_not_implemented"
     }
   ]

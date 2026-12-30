@@ -29,6 +29,9 @@ class Animal:
         self.product = 0.0
         self.listed = None
         self.stud = None                             # prix demandé pour une saillie, None si refusée
+        self.skin = None                             # apparence portée, sans aucun effet
+        self.bound = False                           # lié à son maître : ni vente, ni saillie payée
+        self.unique = None                           # monture unique du serveur
 
 
 class Pen:
@@ -326,6 +329,32 @@ class Herd:
         if old:
             self.w.move(None, a.owner, old, 1, "mount_equip")   # l'équipement suit le propriétaire de l'animal
 
+    def dress(self, actor, aid, skin_id):
+        """Met une apparence. L'ancienne revient au propriétaire ; aucune statistique ne change."""
+        a, row = self.mine(actor, aid), self.w.rules.skins.get(skin_id)
+        need(row is not None and (row["families"] == "all" or a.family in row["families"]), "Cette apparence ne lui va pas")
+        need(self.adult(a), "Il est encore trop jeune")
+        # Une apparence liée ne doit pas passer à une guilde par le dos d'un animal commun.
+        need(a.owner == actor, "Seul un animal à toi peut porter une apparence")
+        self.w.move(actor, None, skin_id, 1, "skin")
+        self.undress(actor, aid)
+        a.skin = skin_id
+
+    def undress(self, actor, aid):
+        a = self.mine(actor, aid)
+        if a.skin:
+            self.w.move(None, a.owner, a.skin, 1, "skin")
+            a.skin = None
+
+    def follow(self, owner, family_id, coat, name):
+        """Monture liée, donnée par l'histoire ou par une piste. Décidé par le serveur."""
+        need(self._room(owner) >= self.w.rules.families[family_id]["places"], "Fais d’abord de la place à l’écurie")
+        mid = (1 + self.r["allele_max"]) // 2
+        a = self._new(family_id, owner, tuple(coat), {k["id"]: (mid, mid) for k in self.r["aptitudes"]})
+        a.growth, a.name, a.bound = float(self.w.rules.families[family_id]["growth_h"]), name, True
+        a.gauges["trust"] = 100.0
+        return a
+
     # -- enclos -----------------------------------------------------------------
     def _pen(self, actor, pid):
         e = self.estates.owned.get(pid)
@@ -382,6 +411,7 @@ class Herd:
         """Propose un mâle aux éleveurs du serveur, ou le retire si `price` est None."""
         a = self.mine(actor, aid, "promote")
         need(a.sex == "M", "Seul un mâle peut être proposé")
+        need(not a.bound, "Il t’a suivi dans l’histoire : ses saillies ne se vendent pas")
         a.stud = None if price is None else whole(price)
 
     def _stud(self, father_id, price):
@@ -445,7 +475,7 @@ class Herd:
             if len(marks) < self.r["marks"]["inherited_max"] and rng.next() < self.r["marks"]["inherit_chance"]:
                 marks[mark] = "ancestral"
         fm, ff = self.w.rules.forms.get(m.form), self.w.rules.forms.get(f.form)
-        return {"coat": tuple(coat), "genes": genes, "marks": marks, "parents": (m.id, f.id), "inbreeding": kin,
+        return {"coat": tuple(coat), "genes": genes, "marks": marks, "bound": m.bound or f.bound, "parents": (m.id, f.id), "inbreeding": kin,
                 "generation": 1 + max(m.generation, f.generation), "ancestral": fm["branch"] if fm and ff and fm["branch"] == ff["branch"] else None}
 
     def birth(self, actor, mother_id):
@@ -457,7 +487,7 @@ class Herd:
         out = []
         for y in m.pregnancy[1]:
             a = self._new(m.family, m.owner, y["coat"], y["genes"], y["parents"], y["marks"], y["generation"], y["inbreeding"])
-            a.ancestral, a.pen = y["ancestral"], m.pen
+            a.ancestral, a.pen, a.bound = y["ancestral"], m.pen, y["bound"]
             out.append(a.id)
         m.pregnancy = None
         return out
@@ -465,11 +495,12 @@ class Herd:
     def release(self, actor, aid):
         """Rend l'animal à la nature. Rien n'est gagné, pour que personne n'en fasse un commerce."""
         a = self.mine(actor, aid, "promote")
-        need(not a.gear and a.pregnancy is None, "Retire d’abord son équipement et attends les naissances")
+        need(a.unique is None, "Il n’y en a qu’un sur ce serveur : il reste avec toi")
+        need(not a.gear and a.skin is None and a.pregnancy is None, "Retire d’abord son équipement et attends les naissances")
         self.w.assign(self.animals, aid, None)
 
     def certificate(self, aid):
         """Tout ce qu'un acheteur doit savoir avant de payer."""
         a = self.animals[aid]
-        return {"id": aid, "family": a.family, "sex": a.sex, "robe": self.robe(a)["name"], "level": self.level(a), "adult": self.adult(a), "form": a.form, "generation": a.generation,
+        return {"id": aid, "family": a.family, "sex": a.sex, "robe": self.robe(a)["name"], "level": self.level(a), "adult": self.adult(a), "form": a.form, "skin": a.skin, "bound": a.bound, "unique": a.unique, "generation": a.generation,
                 "genes": dict(a.genes), "marks": dict(a.marks), "litters_left": self.family(a)["litters_max"] - a.litters, "parents": a.parents, "inbreeding": round(a.inbreeding, 4), "ride": self.ride_stats(a)}

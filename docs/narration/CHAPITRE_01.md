@@ -754,6 +754,44 @@ Tovan ne recrute pas des héros. Il cherche des gens qui restent devant une port
 - **Tovan** : Répète. « Je garde la porte, pas la gloire. »
 - **Tovan** : Il est court exprès. Les longs, on finit par ne plus savoir ce qu’on a promis.
 
+### Celle qui ne voulait pas repartir
+
+Une caravane est repartie du refuge avec une bête de moins. Personne ne l’a oubliée. C’est elle qui n’a pas voulu suivre. Depuis, elle barre l’entrée de la réserve.
+
+- **Donnée par** : Elyon, Refuge des Nervures, dès la semaine 1
+- **Conditions** : niveau 1, quête précédente : Premiers pas sur Oréa
+- **Récompenses** : 15 or, Pain de Nervure
+- **Secours** : Elyon reste avec toi, et la bête aussi. Personne n’est pressé.
+- **En cas d’échec** : Aucun échec possible. Une bête qui s’éloigne revient à l’heure du repas.
+
+**1. Rejoindre Elyon devant la réserve**
+
+- **Elyon** : Je l’ai poussée, tirée, suppliée. Elle a mâché mon carnet. Je crois qu’elle ne veut pas qu’on la déplace. Elle veut qu’on lui demande.
+
+**2. Trouver ce qui lui plaît** (× 3)
+
+- *Récit* : Du foin. Elle le regarde, puis te regarde. Elle a l’air de se demander si c’est une plaisanterie.
+- *Récit* : Une pomme. Elle la prend très délicatement, et elle te rend le trognon.
+- *Récit* : Du sel, dans ta paume. Ta main disparaît jusqu’au poignet. Tu la récupères propre.
+
+**3. T’asseoir à côté d’elle, sans rien faire**
+
+- *Récit* : Une minute. Deux minutes. Elle pose sa tête sur tes genoux. Elle pèse à peu près le poids d’une armoire.
+- **Elyon** : Voilà. C’est fait. Tu n’as rien dressé du tout. C’est elle qui a fini de t’examiner.
+
+**4. Lui proposer une première promenade**
+
+- **Elyon** : Elle s’est levée. Elle attend. Alors, comment on commence, vous deux ?
+- ➤ **Marcher à côté d’elle**
+  - **Elyon** : Elle ralentit pour rester à ta hauteur. Dans une caravane, c’est ce qu’elles font avec leurs petits.
+- ➤ **Lui demander si tu peux monter**
+  - **Elyon** : Elle s’agenouille. Regarde-moi ça. Trois ans que j’étudie cette espèce, et elle ne s’est jamais agenouillée pour moi.
+
+**5. Revenir devant la réserve**
+
+- *Récit* : La réserve est ouverte. Elle s’est recouchée devant ta porte.
+- **Elyon** : Si tu voyages, elle te portera. Si tu restes, elle t’encombrera. Félicitations.
+
 ## Exploration
 
 ### Les hauteurs d’Oréa

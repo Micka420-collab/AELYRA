@@ -99,7 +99,7 @@ def check(ref):
         need((e["slot"] == "weapon") == (item["category"] == "weapon"), e["id"] + " : emplacement")
         need(item["rarity"] != "mythic", e["id"] + " : un mythique ne donne pas de puissance")
         need(1 <= e["item_level"] <= item["min_level"] + 1, e["id"] + " : niveau d'objet au-dessus de son niveau requis")
-        ladder.setdefault((e["class_id"], e["slot"]), []).append((e["item_level"], ref.raw["equipment"]["rarity_mult"][item["rarity"]]))
+        ladder.setdefault((e["class_id"], e["slot"]), []).append((item["min_level"], ref.curve(e["item_level"]) * ref.raw["equipment"]["rarity_mult"][item["rarity"]]))
         if "legendary_effect" in e:
             fx = e["legendary_effect"]
             need(item["rarity"] == "legendary", e["id"] + " : effet légendaire")
@@ -126,6 +126,14 @@ def check(ref):
             need(a["cast_s"] >= .4, a["id"] + " : annonce trop brève")
             need(a["power_pct"] < 150 or a["cast_s"] >= .9, a["id"] + " : coup lourd annoncé trop tard")
             need(a["shape"]["type"] != "everyone" or (a["interruptible"] and a["cast_s"] >= 2), a["id"] + " : inévitable sans parade")
+        trait = row.get("trait")
+        if trait:
+            need(row["boss"] and trait["type"] in ("echo", "door"), cid + " : trait inconnu")
+            if trait["type"] == "echo":
+                need(0 < trait["ratio"] <= 1 and 0 < trait["same_cast_s"] < 1, cid + " : écho hors bornes")
+            else:
+                need(3 <= trait["answers"] <= 12 and 1 < trait["anger_per_hit"] < 1.1 and 1 < trait["anger_max"] <= 3 and 0 <= trait["answer_heal"] <= .4, cid + " : colère hors bornes")
+                need(sum(a["interruptible"] for a in row["attacks"]) >= 2, cid + " : il faut de quoi répondre")
         last = 1
         for ph in row["phases"]:
             need(0 < ph["hp_below"] < last, cid + " : ordre des phases")
@@ -160,7 +168,14 @@ def check(ref):
 
     for d in ref.dungeons.values():
         need(1 <= d["group_min"] <= d["group_target"] <= d["group_max"], d["id"] + " : taille du groupe")
-        need(d["solo_policy"] == "allowed_unscaled" and d["group_min"] == 1, d["id"] + " : entrée seul")
+        raid = d["group_min"] > 1
+        need(d["solo_policy"] == ("refused_raid" if raid else "allowed_unscaled"), d["id"] + " : entrée seul")
+        need(d["loot_lock_h"] >= (160 if raid else 20), d["id"] + " : butin trop fréquent")
+        need(d["entrance_zone_ids"] and d["entrance_zone_ids"][0] == d["zone_id"], d["id"] + " : entrée")
+        story = d["story_mode"]
+        need(story is None or (story["reward"] == "quest_only" and 0 < story["hp_mult"] < 1 and 0 < story["power_mult"] < 1
+                               and story["after_failures"] >= 1 and story["max_players"] == 1 and not raid), d["id"] + " : version récit")
+        need(ref.creature_combat[d["encounters"][-1]["spawn"][0]["creature_id"]]["boss"], d["id"] + " : le dernier combat n'est pas un boss")
         need(len({e["id"] for e in d["encounters"]}) == len(d["encounters"]), d["id"] + " : rencontres en double")
         for e in d["encounters"]:
             for s in e["spawn"]:
@@ -187,7 +202,7 @@ def main():
         print("ERREUR", p)
     if problems:
         raise SystemExit(1)
-    print("OK : %d classes, %d techniques, %d mutations, %d équipements, %d fiches de combat, %d tables de butin, %d donjon."
+    print("OK : %d classes, %d techniques, %d mutations, %d équipements, %d fiches de combat, %d tables de butin, %d donjons."
           % (len(ref.classes), len(ref.abilities), sum(len(a["mutations"]) for a in ref.abilities.values()),
              len(ref.equipment), len(ref.creature_combat), len(ref.loot_tables), len(ref.dungeons)))
 

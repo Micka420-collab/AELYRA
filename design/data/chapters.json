@@ -46,6 +46,33 @@
       "levels": [12, 14],
       "summary": "La comptine des enfants est un serment dont on a retiré les mots gênants. À Ostrelle, quelqu’un les efface encore.",
       "question": "Que fait-on d’une vérité dont personne n’est prêt à payer le prix ?"
+    },
+    {
+      "id": "ch6_ash_fever",
+      "number": 6,
+      "title": "La Fièvre des Cendres",
+      "weeks": [27, 34],
+      "levels": [14, 17],
+      "summary": "Le {titan} de Cindre est malade d’une promesse qu’on lui a plantée dans la chair. La ville vit de sa fièvre.",
+      "question": "Qui paie quand on soigne ?"
+    },
+    {
+      "id": "ch7_descent",
+      "number": 7,
+      "title": "La descente",
+      "weeks": [35, 39],
+      "levels": [17, 19],
+      "summary": "On descend enfin à Halmyre. On y est attendu depuis huit cents ans.",
+      "question": "Que dit-on à ceux qu’on a fait attendre ?"
+    },
+    {
+      "id": "ch8_what_we_remember",
+      "number": 8,
+      "title": "Ce dont on se souvient",
+      "weeks": [40, 52],
+      "levels": [15, 22],
+      "summary": "Huit cités, une porte, une année à raconter. La voile remonte, avec treize lanternes.",
+      "question": "Que garde-t-on ?"
     }
   ]
 }

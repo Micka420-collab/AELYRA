@@ -84,6 +84,8 @@ class Unit:
         self.engaged = None
         self.rages = 0
         self.haste = 0.0
+        self.last_hit = {}          # écho : dernière technique reçue de chacun
+        self.anger = 1.0            # coup frappé à la porte : puissance gagnée à force d'être frappé
         self.owner = None
         self.expires = None
         self.intents = 0
@@ -497,7 +499,36 @@ class Combat:
             return True, 0.0
         amount = self._damage(unit, t, unit.power * ab["power_pct"] / 100 * boost * soften, ab.get("affinity"), via=ab["id"])
         self._poise(t, ab.get("poise", 0))
+        self._trait(unit, t, ab, amount)
         return True, amount
+
+    def _trait(self, unit, t, ab, amount):
+        """Deux boss qui ne se battent pas à la force : l'un rend ce qu'on répète, l'autre grandit quand on le frappe."""
+        trait = t.stats.get("trait")
+        if not trait or unit.kind != "player":
+            return
+        if trait["type"] == "echo":
+            before, at = t.last_hit.get(unit.uid, (None, -99.0))
+            t.last_hit[unit.uid] = (ab["id"], self.now)
+            # Plusieurs coups d'un même geste ne comptent pas comme une répétition.
+            if before == ab["id"] and self.now - at > trait["same_cast_s"] and amount > 0:
+                self.emit("echo", uid=t.uid, by=unit.uid, ability=ab["id"])
+                self._damage(t, unit, amount * trait["ratio"], via="echo")
+        elif trait["type"] == "door" and t.anger < trait["anger_max"]:
+            t.anger *= trait["anger_per_hit"]
+            t.power *= trait["anger_per_hit"]
+
+    def _answer(self, unit, t):
+        """Répondre au coup, en coupant son appel : la seule chose qui l'apaise. Rend vrai si c'était la dernière."""
+        t.power /= t.anger
+        t.anger = 1.0
+        t.hp = max(0.0, t.hp - t.hp_max / t.stats["trait"]["answers"])
+        self.emit("answer", uid=t.uid, by=unit.uid)
+        self._heal(unit, unit, unit.hp_max * t.stats["trait"]["answer_heal"])      # répondre rend son souffle
+        if t.hp <= 1e-6 * t.hp_max:
+            self._die(t, unit)
+            return True
+        return False
 
     def _on_hit(self, unit, t, ab):
         if not t.alive:
@@ -510,6 +541,10 @@ class Combat:
                 if action and (t.kind == "player" or action["ability"].get("interruptible")):
                     self._cancel(t, lock=True)
                     self.emit("interrupt", uid=t.uid, by=unit.uid, ability=action["id"])
+                    if (t.stats.get("trait") or {}).get("type") == "door":
+                        if self._answer(unit, t):
+                            return
+                        continue
                     self._poise(t, 15)
             elif e["type"] == "knockback":
                 if t.boss:
@@ -544,7 +579,7 @@ class Combat:
                     self._damage(unit, f, amount, ab["affinity"])
 
     def _damage(self, unit, t, raw, affinity=None, dot=False, via=None):
-        if not t.alive or raw <= 0:
+        if not t.alive or raw <= 0 or (t.stats.get("trait") or {}).get("type") == "door":
             return 0.0
         caps, amount = self.c["caps"], raw
         crit = False
@@ -701,6 +736,8 @@ class Combat:
             unit.hp, unit.poise = unit.hp_max, 0.0
             unit.power, unit.haste = float(unit.stats["power"]), 0.0
             unit.phases.clear()
+            unit.last_hit.clear()
+            unit.anger = 1.0
             unit.engaged, unit.rages = None, 0
             unit.threat.clear()
             unit.statuses.clear()

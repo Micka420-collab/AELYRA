@@ -6,33 +6,35 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 ## Référentiels
 | Fichier | Lignes métier | Propriétaire proposé |
 |---|---:|---|
-| items.json | 141 | économie/inventaire |
+| items.json | 210 | économie/inventaire |
 | zones.json | 28 | world/level design |
-| creatures.json | 44 | faune/IA |
-| npcs.json | 54 | narration |
-| quests.json | 89 | narration/quest engine |
-| recipes.json | 72 | économie/artisanat |
+| creatures.json | 70 | faune/IA |
+| npcs.json | 56 | narration |
+| quests.json | 151 | narration/quest engine |
+| recipes.json | 84 | économie/artisanat |
 | events.json | 16 | world engine |
 | abilities.json | 40 | combat |
 | economy.json | 1 | backend/économie |
-| quest_scripts/ (un fichier par chapitre) | 86 | narration/quest engine |
-| chapters.json | 5 | narration |
-| names.json | 11 | narration |
+| quest_scripts/ (un fichier par chapitre) | 151 | narration/quest engine |
+| chapters.json | 8 | narration |
+| names.json | 13 | narration |
 | factions.json | 3 | narration |
 | server_choices.json | 4 | world engine |
 | world_state.json | 15 | world engine |
 | lexicon.json | 1 | narration/localisation |
 | classes.json | 5 (et 3 voies) | combat |
 | combat.json | 1 | combat |
-| equipment.json | 37 | combat/économie |
-| creature_combat.json | 25 | combat/IA |
-| loot_tables.json | 24 | économie/butin |
-| dungeons.json | 1 | combat/level design |
+| equipment.json | 58 | combat/économie |
+| creature_combat.json | 52 | combat/IA |
+| loot_tables.json | 51 | économie/butin |
+| dungeons.json | 11 | combat/level design |
 | mounts.json | 16 espèces | élevage |
 | breeding.json | 1 | élevage |
 | food.json | 1 | élevage/artisanat |
 | estate.json | 1 | logement/guildes |
 | estate_plots.json | 13 | logement/level design |
+| rarities.json | 25 | élevage/événements |
+| voice.json | 1 | social/réseau |
 
 Les modèles 3D référencés ne sont pas déclarés intégrés à Unreal. Les assets sans identifiant nécessitent une fiche art. Les dialogues, textes localisés, tables de probabilités et contenus complets des arcs II–IV restent à produire. Aucun taux de drop définitif ni capacité de serveur n'est fixé.
 

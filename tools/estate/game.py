@@ -3,12 +3,22 @@
 Tout le reste (récompenses, voyages, victoires, zones, groupes, niveaux) est
 constaté par le serveur et n'a pas de commande ici.
 """
+from functools import lru_cache
+from secrets import token_bytes
+
+from ..combat.reference import Reference
+from .expedition import Expeditions
 from .guild import Guilds
 from .herd import Herd
 from .housing import Estates
+from .hunt import Hunt
 from .kitchen import Kitchen
 from .market import Market
+from .rarity import Tides, Trails, Wardrobe
 from .truce import Truces
+from .voice import Voice
+from .works import Works
+from .workshop import Workshop
 from .world import Rules, World, need
 
 # Une lettre par argument : s texte, i entier, b booléen, o texte ou rien, n entier ou rien, l liste.
@@ -29,6 +39,13 @@ COMMANDS = {
     "truce.damage": ("truces", "set_damage", "sb"), "meal.eat": ("kitchen", "eat", "s"),
     "market.sell_item": ("market", "sell_item", "sii"), "market.sell_animal": ("market", "sell_animal", "si"), "market.cancel": ("market", "cancel", "s"),
     "market.buy": ("market", "buy", "si"), "market.buyback": ("market", "buyback", "si"),
+    "craft.make": ("workshop", "craft", "si"), "animal.dress": ("herd", "dress", "ss"), "animal.undress": ("herd", "undress", "s"),
+    "dungeon.enter": ("expeditions", "enter", "sb"), "dungeon.leave": ("expeditions", "leave", ""),
+    "tide.reach": ("tides", "reach", "s"), "tide.gather": ("tides", "gather", ""), "tide.row": ("tides", "row", ""), "tide.haul": ("tides", "haul", ""),
+    "works.give": ("works", "give", "si"), "gear.repair": ("hunt", "repair", ""), "market.shop": ("market", "shop", "si"),
+    "trail.claim": ("trails", "claim", "s"),
+    "voice.set": ("voice", "set_voice", "bb"), "voice.mute": ("voice", "set_mute", "sb"), "voice.block": ("voice", "set_block", "sb"),
+    "voice.talk": ("voice", "talk", "s"), "voice.hush": ("voice", "hush", ""), "voice.report": ("voice", "report", "s"),
 }
 CHECKS = {
     "s": lambda v: type(v) is str and 0 < len(v) <= 80, "i": lambda v: type(v) is int, "b": lambda v: type(v) is bool,
@@ -36,9 +53,14 @@ CHECKS = {
     "l": lambda v: type(v) in (list, tuple) and len(v) <= 200 and all(CHECKS["s"](x) or type(x) in (list, tuple) for x in v),
 }
 
+shared_reference = lru_cache(maxsize=1)(Reference.load)        # lecture seule, partagée
+
 
 class Game:
-    def __init__(self, rules=None, seed=1):
+    def __init__(self, rules=None, seed=1, secret=None, ref=None):
+        """`secret` vient du coffre du serveur. Sans lui, un secret aléatoire est tiré."""
+        secret = secret or token_bytes(32)
+        need(type(secret) is bytes and len(secret) >= 32, "Secret de serveur trop court")
         self.world = World(rules or Rules.load(), seed)
         self.guilds = Guilds(self.world)
         self.herd = Herd(self.world, self.guilds)
@@ -46,6 +68,14 @@ class Game:
         self.truces = Truces(self.world, self.guilds)
         self.kitchen = Kitchen(self.world, self.truces)
         self.market = Market(self.world, self.guilds, self.herd)
+        self.workshop = Workshop(self.world)
+        self.works = Works(self.world)
+        self.expeditions = Expeditions(self.world, self.truces, ref or shared_reference())
+        self.hunt = self.expeditions.hunt = Hunt(self.world, self.expeditions.ledger)
+        self.tides = Tides(self.world, self.truces, secret)
+        self.wardrobe = Wardrobe(self.world, self.herd)
+        self.trails = Trails(self.world, self.herd, secret)
+        self.voice = Voice(self.world, self.truces)
 
     def do(self, key, actor, command, *args):
         """Demande d'un client : forme vérifiée, puis exécution atomique et unique."""

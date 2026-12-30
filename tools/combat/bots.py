@@ -76,6 +76,8 @@ class Bot:
             return True
         if self.cls == "axe" and u.hp < .75 * u.hp_max and self.use("ab_axe_3"):
             return True
+        if self.cls == "bow" and u.shield <= 0 and u.hp < .9 * u.hp_max and self.use("ab_bow_4"):
+            return True
         if self.cls != "staff":
             return False
         if fallen and self.use("ab_staff_8", fallen[0]):
@@ -105,9 +107,12 @@ class Bot:
         target = min(small, key=lambda x: (x.hp + 25 * gap(u, x), x.uid)) if small else foes[0]
         dist = gap(u, target)
         self.walk(target, dist, foes)
+        if (target.stats.get("trait") or {}).get("type") == "door":
+            return                  # on ne le frappe pas : on attend son appel pour y répondre
+        again = target.last_hit.get(u.uid, (None,))[0] if (target.stats.get("trait") or {}).get("type") == "echo" and self.skill > .6 else None
         for ability_id in ROTATION[self.cls]:
             ab = u.stats["abilities"].get(ability_id)
-            if ab is None or not self.can(ability_id):
+            if ab is None or ability_id == again or not self.can(ability_id):
                 continue
             shape = ab["shape"]["type"]
             if ability_id == "ab_bell_7" and sum(x.owner == u.uid and x.alive for x in f.units.values()) < 2:
@@ -157,12 +162,16 @@ def spend_points(ref, class_id, level):
     return ranks, {a: ref.abilities[a]["mutations"][0]["id"] for a, r in ranks.items() if r >= 3}
 
 
-def gear_for(ref, class_id, rarity):
-    """Meilleure pièce de la rareté demandée dans chaque emplacement."""
-    gear = {}
+def gear_for(ref, class_id, rarity, level=None):
+    """Meilleure pièce de la rareté demandée dans chaque emplacement, au niveau du personnage."""
+    gear, top = {}, {}
+    level = ref.combat["base"]["level_max"] if level is None else level
     for item_id, row in ref.equipment.items():
-        if row["class_id"] in (None, class_id) and ref.items[item_id]["rarity"] == rarity and row["slot"] != "offhand":
-            gear[row["slot"]] = item_id
+        item = ref.items[item_id]
+        if row["class_id"] not in (None, class_id) or item["rarity"] != rarity or row["slot"] == "offhand" or item["min_level"] > level:
+            continue
+        if row["item_level"] >= top.get(row["slot"], 0):
+            gear[row["slot"]], top[row["slot"]] = item_id, row["item_level"]
     if class_id == "blade" and rarity != "common":
         gear["offhand"] = "molt_shield"
     return gear
@@ -170,7 +179,7 @@ def gear_for(ref, class_id, rarity):
 
 def build(ref, class_id, level, rarity):
     ranks, mutations = spend_points(ref, class_id, level)
-    return {"class_id": class_id, "voie": VOIE[class_id], "level": level, "gear": gear_for(ref, class_id, rarity),
+    return {"class_id": class_id, "voie": VOIE[class_id], "level": level, "gear": gear_for(ref, class_id, rarity, level),
             "ranks": ranks, "mutations": mutations}
 
 

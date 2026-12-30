@@ -1,0 +1,686 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "rules": {
+    "combat_power": "none",
+    "real_money": "never",
+    "skin_swap": "anywhere_out_of_combat",
+    "skin_returned": true,
+    "trail_h": 336,
+    "trail_step_min_h": 6,
+    "one_entry_per_account": true,
+    "text": "Une apparence change la robe, jamais les statistiques. Tout ce qui est rare se gagne en jeu ; rien ne s’achète en argent réel."
+  },
+  "tide": {
+    "item_id": "thirteenth_tide_pearl",
+    "zone_id": "halmyre_roofs",
+    "min_level": 12,
+    "every_days": 28,
+    "first_day": 28,
+    "tides": 13,
+    "waters_h": [
+      0,
+      6,
+      12,
+      18
+    ],
+    "water_h": 2,
+    "anchors": 96,
+    "nests_base": 12,
+    "nests_per_active": 0.1,
+    "boat_share": 0.35,
+    "per_person": 3,
+    "gather_s": 8,
+    "out_of_combat_s": 10,
+    "reveal_m": 25,
+    "boat_min": 40,
+    "story_item": "lisane_pearl",
+    "story_qty": 3,
+    "story_quest_id": "q_pearl_hunt",
+    "text": "Treize marées en un an, une tous les vingt-huit jours. Après la treizième, la porte se ferme et la nacre ne revient jamais."
+  },
+  "story_mounts": [
+    {
+      "id": "mount_cliff_mounter_first",
+      "quest_id": "q_first_mount",
+      "family": "cliff_mounter",
+      "coat": [
+        "cliff_mounter_s3",
+        "cliff_mounter_s3"
+      ],
+      "name": "Attend-Quelqu’un",
+      "look": "Une plaque du dos polie par la main de la personne qu’il attendait."
+    },
+    {
+      "id": "mount_cinder_ram_first",
+      "quest_id": "q_ember_ram",
+      "family": "cinder_ram",
+      "coat": [
+        "cinder_ram_s1",
+        "cinder_ram_s3"
+      ],
+      "name": "Braisille",
+      "look": "Une seule boucle de laine reste chaude, derrière l’oreille gauche."
+    },
+    {
+      "id": "mount_silt_otter_first",
+      "quest_id": "q_undersea_market",
+      "family": "silt_otter",
+      "coat": [
+        "silt_otter_s2",
+        "silt_otter_s3"
+      ],
+      "name": "Parapluie",
+      "look": "Porte un ruban de Halmyre noué à la patte."
+    },
+    {
+      "id": "mount_star_lynx_first",
+      "quest_id": "q_rare_mount",
+      "family": "star_lynx",
+      "coat": [
+        "star_lynx_s2",
+        "star_lynx_s2"
+      ],
+      "name": "Compte-Tours",
+      "look": "Neuf points clairs le long du dos."
+    }
+  ],
+  "uniques": [
+    {
+      "id": "unique_old_tide",
+      "name": "Vieille-Marée",
+      "family": "silt_otter",
+      "open_day": 100,
+      "look": {
+        "base": "#4b6b6a",
+        "edge": "#d9e4d2",
+        "glow": "#aef2e4",
+        "motif": "rings",
+        "text": "Une loutre si vieille que des coquillages ont fait souche sur son dos."
+      },
+      "trail_zone_ids": [
+        "orea_quay",
+        "low_sluices",
+        "orea_underways",
+        "molt_shore",
+        "halmyre_gate",
+        "orea_heights",
+        "orea_quay"
+      ],
+      "skin_id": "skin_trail_old_tide",
+      "draw": "commit_reveal_hmac_sha256"
+    },
+    {
+      "id": "unique_first_bud",
+      "name": "Premier-Bourgeon",
+      "family": "sylvarque",
+      "open_day": 190,
+      "look": {
+        "base": "#6f8f4a",
+        "edge": "#f6c9d4",
+        "glow": "#f9ffce",
+        "motif": "points",
+        "text": "Il a fleuri avant qu’il y ait des saisons, et il n’a jamais arrêté."
+      },
+      "trail_zone_ids": [
+        "amber_paths",
+        "seed_fold",
+        "lauze_valley",
+        "flank_pastures",
+        "ash_ravine",
+        "seed_fold",
+        "orea_refuge"
+      ],
+      "skin_id": "skin_trail_first_bud",
+      "draw": "commit_reveal_hmac_sha256"
+    },
+    {
+      "id": "unique_untolled",
+      "name": "Celui-qui-ne-sonne-pas",
+      "family": "bell_stag",
+      "open_day": 265,
+      "look": {
+        "base": "#2c2f3a",
+        "edge": "#b9a36a",
+        "glow": "#e6ecff",
+        "motif": "scales",
+        "text": "Un Cerf-Carillon dont toutes les cloches sont muettes. On l’entend quand même."
+      },
+      "trail_zone_ids": [
+        "silent_city",
+        "memory_gallery",
+        "oath_registry",
+        "ostrelle",
+        "silent_city",
+        "orea_heights",
+        "silent_city"
+      ],
+      "skin_id": "skin_trail_untolled",
+      "draw": "commit_reveal_hmac_sha256"
+    },
+    {
+      "id": "unique_half_turn",
+      "name": "Demi-Tour",
+      "family": "current_glider",
+      "open_day": 320,
+      "look": {
+        "base": "#c9d3da",
+        "edge": "#365a78",
+        "glow": "#ffe3a0",
+        "motif": "strokes",
+        "text": "Il est le seul à être revenu de la Lisière. Il refuse d’en parler."
+      },
+      "trail_zone_ids": [
+        "star_ridge",
+        "cut_bridge",
+        "vesperine",
+        "breach",
+        "halmyre_gate",
+        "star_ridge",
+        "breach"
+      ],
+      "skin_id": "skin_trail_half_turn",
+      "draw": "commit_reveal_hmac_sha256"
+    }
+  ],
+  "records": [
+    {
+      "id": "skin_pearl_tide",
+      "name": "Robe de la Treizième Marée",
+      "families": "all",
+      "source": {
+        "kind": "craft",
+        "recipe": "r_skin_pearl_tide"
+      },
+      "look": {
+        "base": "#efe4ee",
+        "edge": "#b9c9dc",
+        "glow": "#fff4e0",
+        "motif": "rings",
+        "text": "Nacre changeante. Bat trois coups, puis se tait."
+      },
+      "tradable": true
+    },
+    {
+      "id": "skin_pearl_roofs",
+      "name": "Toits de Halmyre",
+      "families": [
+        "silt_otter",
+        "tide_strider"
+      ],
+      "source": {
+        "kind": "craft",
+        "recipe": "r_skin_pearl_roofs"
+      },
+      "look": {
+        "base": "#2f4a5c",
+        "edge": "#d7c7e0",
+        "glow": "#ffe9a8",
+        "motif": "scales",
+        "text": "Des tuiles de nacre, et une fenêtre encore allumée sur le flanc."
+      },
+      "tradable": true
+    },
+    {
+      "id": "skin_pearl_lamp",
+      "name": "Les Lampes d’en bas",
+      "families": "all",
+      "source": {
+        "kind": "craft",
+        "recipe": "r_skin_pearl_lamp"
+      },
+      "look": {
+        "base": "#22384a",
+        "edge": "#8fb3c4",
+        "glow": "#ffd48a",
+        "motif": "points",
+        "text": "Trois lampes se balancent dans la crinière. Elles attendent quelqu’un."
+      },
+      "tradable": false
+    },
+    {
+      "id": "skin_links",
+      "name": "Maillons d’Oréa",
+      "families": [
+        "cliff_mounter",
+        "garden_tortoise"
+      ],
+      "source": {
+        "kind": "boss",
+        "creature_id": "link_counter"
+      },
+      "look": {
+        "base": "#5c5a58",
+        "edge": "#a8764a",
+        "glow": "#ffcf7a",
+        "motif": "rings",
+        "text": "Un maillon manque. Il le cherche."
+      },
+      "tradable": true
+    },
+    {
+      "id": "skin_masks",
+      "name": "Cortège des masques",
+      "families": [
+        "bell_stag",
+        "sylvarque"
+      ],
+      "source": {
+        "kind": "boss",
+        "creature_id": "forget_watcher"
+      },
+      "look": {
+        "base": "#3b3346",
+        "edge": "#e8dcc6",
+        "glow": "#b7a4ff",
+        "motif": "eyes",
+        "text": "De petits masques aux andouillers. Aucun ne se ressemble."
+      },
+      "tradable": true
+    },
+    {
+      "id": "skin_sunday",
+      "name": "Nappe du dimanche",
+      "families": [
+        "caravan_beast",
+        "fold_hare"
+      ],
+      "source": {
+        "kind": "boss",
+        "creature_id": "absent_host"
+      },
+      "look": {
+        "base": "#f4efe6",
+        "edge": "#b03a48",
+        "glow": "#ffe2c2",
+        "motif": "stitches",
+        "text": "Une nappe brodée, avec une tache que personne n’avoue."
+      },
+      "tradable": true
+    },
+    {
+      "id": "skin_struck",
+      "name": "Raturé",
+      "families": [
+        "star_lynx",
+        "fold_hare"
+      ],
+      "source": {
+        "kind": "boss",
+        "creature_id": "oath_clerk"
+      },
+      "look": {
+        "base": "#f1ecdf",
+        "edge": "#1d1c22",
+        "glow": "#8d86b8",
+        "motif": "strokes",
+        "text": "Des phrases barrées. On peut encore en lire une."
+      },
+      "tradable": true
+    },
+    {
+      "id": "skin_soft_rust",
+      "name": "Rouille douce",
+      "families": [
+        "cinder_ram",
+        "cliff_mounter"
+      ],
+      "source": {
+        "kind": "boss",
+        "creature_id": "rust_knot"
+      },
+      "look": {
+        "base": "#8a4b2f",
+        "edge": "#d98a52",
+        "glow": "#ffb27a",
+        "motif": "scales",
+        "text": "La rouille fait des fleurs, quand on la laisse tranquille."
+      },
+      "tradable": true
+    },
+    {
+      "id": "skin_live_cast",
+      "name": "Coulée vive",
+      "families": [
+        "cinder_ram",
+        "caravan_beast"
+      ],
+      "source": {
+        "kind": "boss",
+        "creature_id": "furnace_foreman"
+      },
+      "look": {
+        "base": "#2a2422",
+        "edge": "#ff8a2a",
+        "glow": "#ffd36b",
+        "motif": "cracks",
+        "text": "La fonte coule encore sous la peau. Elle ne brûle personne."
+      },
+      "tradable": true
+    },
+    {
+      "id": "skin_vigils",
+      "name": "Quatre cent six relèves",
+      "families": [
+        "tide_strider",
+        "bell_stag"
+      ],
+      "source": {
+        "kind": "boss",
+        "creature_id": "last_vigil"
+      },
+      "look": {
+        "base": "#39485a",
+        "edge": "#c9b98f",
+        "glow": "#ffe7a6",
+        "motif": "strokes",
+        "text": "Un trait par nuit de garde. Le dernier est barré."
+      },
+      "tradable": true
+    },
+    {
+      "id": "skin_hard_fog",
+      "name": "Brouillard durci",
+      "families": [
+        "amber_skater",
+        "current_glider"
+      ],
+      "source": {
+        "kind": "boss",
+        "creature_id": "bridge_keeper"
+      },
+      "look": {
+        "base": "#dfe8ee",
+        "edge": "#9fb6c6",
+        "glow": "#ffffff",
+        "motif": "cracks",
+        "text": "On voit au travers. Il ne faut pas crier à côté."
+      },
+      "tradable": true
+    },
+    {
+      "id": "skin_yesterday",
+      "name": "Lumière d’hier",
+      "families": [
+        "star_lynx",
+        "current_glider"
+      ],
+      "source": {
+        "kind": "boss",
+        "creature_id": "beacon_echo"
+      },
+      "look": {
+        "base": "#1c2440",
+        "edge": "#6f8fe0",
+        "glow": "#ffe9b0",
+        "motif": "rings",
+        "text": "Son ombre arrive un pas après lui."
+      },
+      "tradable": true
+    },
+    {
+      "id": "skin_thousand",
+      "name": "Mille Visages",
+      "families": "all",
+      "source": {
+        "kind": "boss",
+        "creature_id": "thousand_faces"
+      },
+      "look": {
+        "base": "#463a52",
+        "edge": "#f0e3cf",
+        "glow": "#ff9d8a",
+        "motif": "eyes",
+        "text": "Tout le monde y reconnaît quelqu’un."
+      },
+      "tradable": true
+    },
+    {
+      "id": "skin_first_feast",
+      "name": "Première fête des marées",
+      "families": "all",
+      "source": {
+        "kind": "event",
+        "event_id": "e_13",
+        "days": 3,
+        "first_year_only": true
+      },
+      "look": {
+        "base": "#e2725b",
+        "edge": "#2f8f8a",
+        "glow": "#ffd98a",
+        "motif": "stitches",
+        "text": "Rubans de la première fête. Il n’y en aura pas d’autre première."
+      },
+      "tradable": false
+    },
+    {
+      "id": "skin_travelling_seeds",
+      "name": "Graines en voyage",
+      "families": [
+        "seed_carrier",
+        "sylvarque",
+        "fold_hare"
+      ],
+      "source": {
+        "kind": "event",
+        "event_id": "e_02",
+        "days": 3,
+        "first_year_only": false
+      },
+      "look": {
+        "base": "#8fae5a",
+        "edge": "#f2e6c0",
+        "glow": "#e9ffb0",
+        "motif": "points",
+        "text": "Des graines accrochées au poil. Certaines ont déjà germé."
+      },
+      "tradable": false
+    },
+    {
+      "id": "skin_lantern_night",
+      "name": "Nuit des lanternes",
+      "families": "all",
+      "source": {
+        "kind": "event",
+        "event_id": "e_06",
+        "days": 3,
+        "first_year_only": false
+      },
+      "look": {
+        "base": "#2b2f55",
+        "edge": "#e98a3a",
+        "glow": "#ffdf8a",
+        "motif": "points",
+        "text": "Huit petites lanternes, une par cité."
+      },
+      "tradable": false
+    },
+    {
+      "id": "skin_ash_rise",
+      "name": "Cendres levées",
+      "families": [
+        "cinder_ram",
+        "cliff_mounter",
+        "caravan_beast"
+      ],
+      "source": {
+        "kind": "event",
+        "event_id": "e_07",
+        "days": 3,
+        "first_year_only": false
+      },
+      "look": {
+        "base": "#6b6664",
+        "edge": "#c8c2bc",
+        "glow": "#ff9a5a",
+        "motif": "cracks",
+        "text": "La cendre tombe à chaque pas et remonte derrière."
+      },
+      "tradable": false
+    },
+    {
+      "id": "skin_plate_rain",
+      "name": "Pluie des plaques",
+      "families": [
+        "garden_tortoise",
+        "cliff_mounter"
+      ],
+      "source": {
+        "kind": "event",
+        "event_id": "e_09",
+        "days": 3,
+        "first_year_only": false
+      },
+      "look": {
+        "base": "#77806f",
+        "edge": "#d0c29a",
+        "glow": "#e8f0d0",
+        "motif": "scales",
+        "text": "Des éclats de mue, posés comme des tuiles."
+      },
+      "tradable": false
+    },
+    {
+      "id": "skin_sky_signals",
+      "name": "Signaux du ciel",
+      "families": [
+        "star_lynx",
+        "current_glider",
+        "mist_gull"
+      ],
+      "source": {
+        "kind": "event",
+        "event_id": "e_10",
+        "days": 3,
+        "first_year_only": false
+      },
+      "look": {
+        "base": "#161a36",
+        "edge": "#8a7bff",
+        "glow": "#c8f4ff",
+        "motif": "points",
+        "text": "Des lumières s’allument dans un ordre précis. Personne n’est d’accord sur lequel."
+      },
+      "tradable": false
+    },
+    {
+      "id": "skin_oath_wind",
+      "name": "Vent des serments",
+      "families": [
+        "tide_strider",
+        "current_glider",
+        "bell_stag"
+      ],
+      "source": {
+        "kind": "event",
+        "event_id": "e_11",
+        "days": 3,
+        "first_year_only": false
+      },
+      "look": {
+        "base": "#d6e2dc",
+        "edge": "#3f7f8f",
+        "glow": "#f6ffe8",
+        "motif": "strokes",
+        "text": "Des mots passent dans le poil quand le vent se lève."
+      },
+      "tradable": false
+    },
+    {
+      "id": "skin_last_chronicle",
+      "name": "Dernière chronique",
+      "families": "all",
+      "source": {
+        "kind": "event",
+        "event_id": "e_12",
+        "days": 3,
+        "first_year_only": true
+      },
+      "look": {
+        "base": "#ede1c8",
+        "edge": "#7a2f3a",
+        "glow": "#ffe6a0",
+        "motif": "strokes",
+        "text": "La liste de ceux qui étaient là la première année. Ton nom y est."
+      },
+      "tradable": false
+    },
+    {
+      "id": "skin_trail_old_tide",
+      "name": "Empreinte de Vieille-Marée",
+      "families": [
+        "silt_otter"
+      ],
+      "source": {
+        "kind": "trail",
+        "unique_id": "unique_old_tide"
+      },
+      "look": {
+        "base": "#4b6b6a",
+        "edge": "#d9e4d2",
+        "glow": "#aef2e4",
+        "motif": "rings",
+        "text": "Le souvenir d’une piste suivie jusqu’au bout."
+      },
+      "tradable": false
+    },
+    {
+      "id": "skin_trail_first_bud",
+      "name": "Empreinte de Premier-Bourgeon",
+      "families": [
+        "sylvarque"
+      ],
+      "source": {
+        "kind": "trail",
+        "unique_id": "unique_first_bud"
+      },
+      "look": {
+        "base": "#6f8f4a",
+        "edge": "#f6c9d4",
+        "glow": "#f9ffce",
+        "motif": "points",
+        "text": "Le souvenir d’une piste suivie jusqu’au bout."
+      },
+      "tradable": false
+    },
+    {
+      "id": "skin_trail_untolled",
+      "name": "Empreinte de Celui-qui-ne-sonne-pas",
+      "families": [
+        "bell_stag"
+      ],
+      "source": {
+        "kind": "trail",
+        "unique_id": "unique_untolled"
+      },
+      "look": {
+        "base": "#2c2f3a",
+        "edge": "#b9a36a",
+        "glow": "#e6ecff",
+        "motif": "scales",
+        "text": "Le souvenir d’une piste suivie jusqu’au bout."
+      },
+      "tradable": false
+    },
+    {
+      "id": "skin_trail_half_turn",
+      "name": "Empreinte de Demi-Tour",
+      "families": [
+        "current_glider"
+      ],
+      "source": {
+        "kind": "trail",
+        "unique_id": "unique_half_turn"
+      },
+      "look": {
+        "base": "#c9d3da",
+        "edge": "#365a78",
+        "glow": "#ffe3a0",
+        "motif": "strokes",
+        "text": "Le souvenir d’une piste suivie jusqu’au bout."
+      },
+      "tradable": false
+    }
+  ]
+}

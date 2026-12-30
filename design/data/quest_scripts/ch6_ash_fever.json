@@ -1,0 +1,1662 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "records": [
+    {
+      "id": "q_ash_fall",
+      "journal": "main",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 27,
+      "summary": "Cindre travaille, Cindre tousse, Cindre dit que tout va bien. Quand le {titan} a une quinte, toute la ville retient sa vaisselle d’une main, sans cesser de parler.",
+      "fallback": "Brune refait la visite, en marchant plus vite.",
+      "failure": "Aucun échec possible. Une averse de braises se laisse passer sous un porche.",
+      "steps": [
+        {
+          "id": "brune",
+          "kind": "talk",
+          "zone_id": "cindre",
+          "npc_id": "brune",
+          "objective": "Visiter Cindre avec Brune Fauvel",
+          "dialogue": [
+            {"id": "l01", "speaker": "brune", "text": "Voilà les forges. Voilà l’hôpital. Voilà les forges de l’hôpital. Ici, on naît avec de la fièvre. On appelle ça la vigueur."},
+            {"id": "l02", "speaker": "brune", "text": "Vos lits sont montés. Personne n’ose s’y allonger. Ils croient que c’est réservé aux malades.", "when": {"flag": ["convoy_care"]}},
+            {"id": "l03", "speaker": "brune", "text": "Vos outils sont arrivés. Mes forgerons les ont examinés, critiqués, insultés. Puis ils les ont tous empruntés.", "when": {"flag": ["convoy_tools"]}},
+            {"id": "l04", "speaker": "brune", "text": "Vos danseuses sont montées sur les cheminées. Elles disent que ça sonne creux, en dessous. Depuis, je n’ai pas dormi.", "when": {"flag": ["convoy_songs"]}}
+          ]
+        },
+        {
+          "id": "streets",
+          "kind": "observe",
+          "zone_id": "cindre",
+          "objective": "Marcher dans les rues de Cindre",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Des enfants attrapent la cendre sur la langue et comparent les goûts. « Aujourd’hui, c’est du pain brûlé. »"},
+            {"id": "l02", "speaker": "narrator", "text": "Une noce passe. La robe est noire, d’un très beau noir. Ici, le blanc, c’est ce qu’on met pour se plaindre."},
+            {"id": "l03", "speaker": "narrator", "text": "Une quinte, sous les pavés. D’un même geste, toute la rue retient sa vaisselle. Personne n’interrompt sa phrase."}
+          ]
+        },
+        {
+          "id": "cough",
+          "kind": "defend",
+          "zone_id": "cindre",
+          "objective": "Abriter le marché pendant la quinte suivante",
+          "count": 2,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Une cheminée penche. Dix personnes la retiennent, une main chacune, et finissent leurs courses de l’autre."},
+            {"id": "l02", "speaker": "narrator", "text": "Une averse de braises. On sort les parapluies de tôle. Il y en a un de trop. On te le tend, sans rien dire."}
+          ]
+        },
+        {
+          "id": "dispensary",
+          "kind": "talk",
+          "zone_id": "cindre",
+          "npc_id": "sela",
+          "objective": "Retrouver Séla au dispensaire",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Une aide de treize ans range les flacons par ordre de mauvais goût. « Mon prénom ? Pas la peine. Les gens l’oublient. »"},
+            {"id": "l02", "speaker": "sela", "text": "Elle connaît chaque malade, son lit, son chien. Elle n’écrit rien. Elle dit qu’elle se rappelle tout. Ça n’a pas l’air de l’amuser."}
+          ]
+        },
+        {
+          "id": "verdict",
+          "kind": "choice",
+          "zone_id": "cindre",
+          "npc_id": "brune",
+          "objective": "Dire à Brune ce que tu as vu",
+          "dialogue": [
+            {"id": "l01", "speaker": "brune", "text": "Alors ? Franchement. Ici, personne n’ose. Moi non plus. Qu’est-ce que tu as vu ?"}
+          ],
+          "options": [
+            {
+              "id": "say_sick",
+              "label": "« Une ville malade. »",
+              "sets": ["cindre_sick"],
+              "reply": [
+                {"id": "r01", "speaker": "brune", "text": "Malade. Voilà. … C’est affreux, un mot exact. Ça entre comme un clou."}
+              ]
+            },
+            {
+              "id": "say_pretend",
+              "label": "« Une ville qui fait semblant. »",
+              "sets": ["cindre_pretend"],
+              "reply": [
+                {"id": "r01", "speaker": "brune", "text": "On est très forts. Trois cents ans d’entraînement. Tu verrais ma tête quand on me demande si ça va."}
+              ]
+            },
+            {
+              "id": "say_beautiful",
+              "label": "« Une ville qui retient ses cheminées à dix. »",
+              "sets": ["cindre_beautiful"],
+              "reply": [
+                {"id": "r01", "speaker": "brune", "text": "… On ne nous l’avait jamais compté comme ça. D’habitude, on compte les cheminées."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_fever",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 27,
+      "summary": "Depuis que les deux {titans} marchent côte à côte, la cendre de Cindre tombe aussi sur Oréa. Au refuge, on tousse en mesure. Séla a une recette, et pas assez de mains.",
+      "fallback": "Séla prépare les doses manquantes. Les remèdes sont gratuits, toujours.",
+      "failure": "Aucun échec possible. Une dose renversée se refait.",
+      "steps": [
+        {
+          "id": "sela",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "sela",
+          "objective": "Rejoindre Séla au-dessus de ses marmites",
+          "dialogue": [
+            {"id": "l01", "speaker": "sela", "text": "Sève d’ambre, sel de cendre, et un peu de miel pour que ça passe. Sans le miel, c’est juste. Avec le miel, c’est humain."}
+          ]
+        },
+        {
+          "id": "brew",
+          "kind": "craft",
+          "zone_id": "orea_refuge",
+          "objective": "Préparer trois marmites",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La première a un goût de clou. Tovan en redemande. On ne demandera plus son avis à Tovan."},
+            {"id": "l02", "speaker": "narrator", "text": "La deuxième mousse jusqu’au plafond. « C’est normal », dit Séla. Elle recule quand même."},
+            {"id": "l03", "speaker": "narrator", "text": "La troisième sent le pain chaud. Deux malades se lèvent rien que pour la regarder."}
+          ]
+        },
+        {
+          "id": "rounds",
+          "kind": "travel",
+          "zone_id": "orea_refuge",
+          "objective": "Porter les remèdes de porte en porte",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un vieux monsieur refuse sa dose. Il veut qu’on la donne à quelqu’un de malade. Il tousse entre chaque mot."},
+            {"id": "l02", "speaker": "narrator", "text": "Une mère en prend une pour son fils, une pour elle et une pour la poupée. La poupée va nettement mieux."},
+            {"id": "l03", "speaker": "narrator", "text": "Derrière la dernière porte, un garde de cendre est assis à table. La famille l’a fait entrer. « Il avait l’air d’avoir froid. »"}
+          ]
+        },
+        {
+          "id": "guard",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "sela",
+          "objective": "Donner la dernière dose au garde",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Il boit. Il repose le bol. Il essaie de dire quelque chose. C’est long. C’est « merci »."},
+            {"id": "l02", "speaker": "sela", "text": "Un mot. Il a dit un mot. Donc on peut les ramener. … Ne me parle pas pendant une heure, je vais réfléchir très fort."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_wound",
+      "journal": "main",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 28,
+      "summary": "Au milieu de la ville, il y a un puits de cendre que l’on contourne sans en parler. Au fond, une Ancre a rouillé dans la chair du {titan}. Elle y est depuis trois cents ans.",
+      "group_target": 2,
+      "fallback": "Brune descend avec toi si la descente échoue deux fois.",
+      "failure": "Une chute ramène au bord du puits. Le nœud ne repousse pas en une nuit.",
+      "steps": [
+        {
+          "id": "brune",
+          "kind": "talk",
+          "zone_id": "cindre_wound",
+          "npc_id": "brune",
+          "objective": "Descendre dans le puits avec Brune",
+          "risk_notice": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "brune", "text": "Chez vous, l’Ancre était un secret. Chez nous, on l’a votée. Tout le monde a levé la main. Il y a même eu un banquet."}
+          ]
+        },
+        {
+          "id": "wall",
+          "kind": "decipher",
+          "zone_id": "cindre_wound",
+          "objective": "Lire le mur des tours de garde",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un nom par jour : « Fauvel. Grièche. Aubin. » Chacun sa journée, pour graisser l’Ancre et soigner la plaie."},
+            {"id": "l02", "speaker": "narrator", "text": "Le dernier nom a deux cent quatre-vingt-dix ans. En dessous, quelqu’un a écrit « idem ». Tous les jours. Jusqu’à hier."},
+            {"id": "l03", "speaker": "brune", "text": "Hier, c’est moi. C’est moi qui l’écris, « idem ». Ma mère l’écrivait avant moi. On ne descend plus. On signe."}
+          ]
+        },
+        {
+          "id": "guards",
+          "kind": "defend",
+          "zone_id": "cindre_wound",
+          "objective": "Passer entre les gardes de cendre",
+          "count": 2,
+          "foe_id": "ash_guard",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Ils sont douze. Ils liment une rouille qui repousse derrière la lime. Ils ne t’en veulent pas. Tu es sur leur chemin."},
+            {"id": "l02", "speaker": "narrator", "text": "Sur le mur, un reçu : « Prêtés par Oréa, douze gardes de cendre, contre du charbon. À rendre. » Personne n’est venu les reprendre."}
+          ]
+        },
+        {
+          "id": "knot",
+          "kind": "dungeon",
+          "zone_id": "cindre_wound",
+          "objective": "Affronter le Nœud de rouille",
+          "foe_id": "rust_knot",
+          "dungeon_id": "dg_rusted_anchor",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La rouille a poussé autour de l’Ancre comme une croûte. Elle bouge. Elle protège ce qui la blesse."},
+            {"id": "l02", "speaker": "narrator", "text": "Chaque coup de trop fait trembler la ville. On apprend à frapper entre deux respirations du {titan}."},
+            {"id": "l03", "speaker": "narrator", "text": "Le nœud cède. Dessous, la plaie est rouge, propre, immense. Elle n’a jamais eu le temps de guérir."}
+          ]
+        },
+        {
+          "id": "shift",
+          "kind": "choice",
+          "zone_id": "cindre_wound",
+          "npc_id": "brune",
+          "objective": "Décider quoi faire des gardes qui liment encore",
+          "dialogue": [
+            {"id": "l01", "speaker": "brune", "text": "Ils continuent. Ils n’ont pas vu que c’était fini. Moi non plus, je crois. Qu’est-ce qu’on fait ?"}
+          ],
+          "options": [
+            {
+              "id": "stop_work",
+              "label": "Leur retirer les limes des mains, une par une",
+              "sets": ["wound_stop"],
+              "reply": [
+                {"id": "r01", "speaker": "brune", "text": "Doucement. … Regarde ses doigts. Il lime l’air. Quelqu’un lui a dit de limer, et personne ne lui a dit d’arrêter."}
+              ]
+            },
+            {
+              "id": "take_turn",
+              "label": "Prendre leur place, un quart d’heure chacun",
+              "sets": ["wound_turn"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "Brune prend la première lime. Avant, elle va au mur et elle barre « idem ». Elle écrit son nom en entier. Cela lui prend longtemps."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_after_public",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 28,
+      "summary": "Depuis que la phrase a été lue, on fait la queue sur le quai pour descendre à Halmyre. Mille personnes, une échelle, et personne pour dire par où commencer.",
+      "when": {"outcome": ["oath_public"]},
+      "requires_choice": ["lantern_reading"],
+      "fallback": "Kaël tient la file jour et nuit. On peut le rejoindre à toute heure.",
+      "failure": "Aucun échec possible. L’échelle est solide, on l’a essayée sur Brisequille.",
+      "steps": [
+        {
+          "id": "kael",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "kael",
+          "objective": "Remonter la file avec Kaël",
+          "dialogue": [
+            {"id": "l01", "speaker": "kael", "text": "Mille onze. J’ai compté deux fois. Il y a un cordonnier, un orchestre, et une dame de quatre-vingt-trois ans avec un piolet."},
+            {"id": "l02", "speaker": "kael", "text": "Mon métier, c’est d’empêcher les gens d’entrer. Là, ils veulent tous sortir. Par le fond. Je n’ai pas de consigne pour ça."}
+          ]
+        },
+        {
+          "id": "training",
+          "kind": "observe",
+          "zone_id": "orea_quay",
+          "objective": "Organiser un premier entraînement",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Retenir son souffle. L’orchestre gagne haut la main. Surtout la trompette."},
+            {"id": "l02", "speaker": "narrator", "text": "Descendre l’échelle dans le noir, sans parler. Au milieu, quelqu’un se met à pleurer. Une main, en dessous, lui tient la cheville."},
+            {"id": "l03", "speaker": "narrator", "text": "Attendre une heure, debout, sans nouvelles. C’est le plus dur. À la fin, plus personne ne plaisante. Tout le monde a compris."}
+          ]
+        },
+        {
+          "id": "fears",
+          "kind": "listen",
+          "zone_id": "orea_refuge",
+          "objective": "Aller voir les familles qui ne dorment plus",
+          "count": 2,
+          "scene_moment": "Crépuscule",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Trois familles campent dans la cour. Elles refusent de dormir au-dessus de gens qu’on a abandonnés. « On leur marcherait dessus. »"},
+            {"id": "l02", "speaker": "narrator", "text": "Alors on veille ensemble. Fantin sert à boire, Mahaut à manger. Vers minuit, un petit demande : « Et eux, ils mangent quoi ? »"}
+          ]
+        },
+        {
+          "id": "first",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "kael",
+          "objective": "Décider qui descendra en premier",
+          "dialogue": [
+            {"id": "l01", "speaker": "kael", "text": "Il faut un premier groupe. Vingt places. Si je tire au sort, on me jette à l’eau. Si je choisis, aussi. Aide-moi."}
+          ],
+          "options": [
+            {
+              "id": "old_first",
+              "label": "« Les plus âgés. Ils savent attendre. »",
+              "sets": ["relief_old"],
+              "reply": [
+                {"id": "r01", "speaker": "kael", "text": "La dame au piolet va me casser les côtes en m’embrassant. D’accord. Les anciens d’abord."}
+              ]
+            },
+            {
+              "id": "pairs_first",
+              "label": "« Par deux. Personne ne descend sans quelqu’un. »",
+              "sets": ["relief_pairs"],
+              "reply": [
+                {"id": "r01", "speaker": "kael", "text": "Par deux. … Évidemment, par deux. On se relaie pour avoir peur. C’est comme ça qu’on tient une garde."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_after_sealed",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 28,
+      "summary": "Dix témoins connaissent la phrase. Chacun a le droit de la confier à une personne, une seule. Maëlys a fait un schéma. C’était lundi.",
+      "when": {"outcome": ["oath_sealed"]},
+      "requires_choice": ["lantern_reading"],
+      "fallback": "Le secret court toujours. On peut le rattraper n’importe quel jour.",
+      "failure": "Aucun échec possible.",
+      "steps": [
+        {
+          "id": "maelys",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "maelys",
+          "objective": "Recevoir les consignes de Maëlys",
+          "dialogue": [
+            {"id": "l01", "speaker": "maelys", "text": "Dix témoins, dix confidents. Vingt personnes en tout. C’est une fuite contrôlée. J’ai mis des flèches de couleur."}
+          ]
+        },
+        {
+          "id": "chain",
+          "kind": "observe",
+          "zone_id": "orea_quay",
+          "objective": "Suivre le secret pendant quatre jours",
+          "count": 4,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Lundi. Tiberon l’a dit à sa sœur. Elle ne l’a répété à personne, sauf au boulanger, parce qu’il avait l’air triste."},
+            {"id": "l02", "speaker": "narrator", "text": "Mardi. Toute la rue des Voiliers parle très fort de la pluie. Il fait grand soleil."},
+            {"id": "l03", "speaker": "narrator", "text": "Mercredi. Un enfant demande pourquoi les gens pleurent en achetant du pain. On lui répond que ce sont les oignons."},
+            {"id": "l04", "speaker": "narrator", "text": "Jeudi. Néria ouvre un registre intitulé « Rien de particulier ». Il contient déjà deux cents volontaires."}
+          ]
+        },
+        {
+          "id": "confidant",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "maelys",
+          "objective": "Choisir à qui tu le confies",
+          "dialogue": [
+            {"id": "l01", "speaker": "maelys", "text": "Et toi ? Tu as droit à une personne. D’après mes flèches, il reste une seule fuite qui n’a pas fui : la tienne."}
+          ],
+          "options": [
+            {
+              "id": "tell_hedra",
+              "label": "À Hédra, qui fait sauter les enfants dessus",
+              "sets": ["told_hedra"],
+              "reply": [
+                {"id": "r01", "speaker": "hedra", "text": "Je le sais depuis mardi. Vingt-huit élèves sont venus me le confier, un par un, en me faisant jurer. J’ai juré vingt-huit fois."}
+              ]
+            },
+            {
+              "id": "tell_orven",
+              "label": "À Orven, qui a l’habitude de porter tout seul",
+              "sets": ["told_orven"],
+              "reply": [
+                {"id": "r01", "speaker": "orven", "text": "Vous me le dites parce que je sais me taire ? … Non. Parce que je ne devrais plus. Merci. Asseyez-vous donc."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "announce",
+          "kind": "return",
+          "zone_id": "orea_refuge",
+          "npc_id": "maelys",
+          "objective": "Retrouver Maëlys, qui a décidé de tout dire",
+          "scene_moment": "Crépuscule",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle monte sur un tonneau. Trois cents personnes prennent un air surpris. Personne ne joue bien."},
+            {"id": "l02", "speaker": "maelys", "text": "Vous le savez tous. … Depuis mardi ? Formidable. J’avais fait des flèches de couleur, moi."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_after_sent",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 28,
+      "summary": "Halmyre a reçu les lanternes. Depuis, elles remontent une par une, avec des questions écrites au dos. Oréa, qui a tout appris par ses pêcheurs, a aussi des questions. Moins polies.",
+      "when": {"outcome": ["oath_sent"]},
+      "requires_choice": ["lantern_reading"],
+      "fallback": "Les lanternes remontent à chaque marée. Il en reste toujours une à lire.",
+      "failure": "Aucun échec possible. Une lanterne éteinte se lit encore au toucher.",
+      "steps": [
+        {
+          "id": "ysmee",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "ysmee",
+          "objective": "Repêcher les lanternes avec Ysmée",
+          "dialogue": [
+            {"id": "l01", "speaker": "ysmee", "text": "Ils ne dorment plus, en bas. Ils écrivent. Huit cents ans de questions en retard. Et le port ne me dit plus bonjour."}
+          ]
+        },
+        {
+          "id": "backs",
+          "kind": "decipher",
+          "zone_id": "orea_quay",
+          "objective": "Lire le dos des lanternes",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "« Combien de marches ? Ma mère a de mauvais genoux, et elle veut être en haut de l’escalier quand vous arriverez. »"},
+            {"id": "l02", "speaker": "narrator", "text": "« Y a-t-il encore des chevaux ? » Une autre main a ajouté : « Ne l’écoutez pas. » Puis, plus petit : « Y en a-t-il ? »"},
+            {"id": "l03", "speaker": "narrator", "text": "« Doit-on ranger ? »"}
+          ]
+        },
+        {
+          "id": "assembly",
+          "kind": "listen",
+          "zone_id": "orea_quay",
+          "objective": "Affronter l’assemblée du port",
+          "count": 2,
+          "dialogue": [
+            {"id": "l01", "speaker": "brisequille", "text": "J’ai vu couler nos lanternes, et c’est un gars de Lauze qui m’a appris que c’était une lettre. Une lettre ! Et moi, je pêchais dedans !"},
+            {"id": "l02", "speaker": "soren", "text": "Vous avez prévenu ceux d’en bas avant ceux d’en haut. J’aurais voulu qu’on me fasse confiance. C’est tout. C’est bête, mais c’est tout."}
+          ]
+        },
+        {
+          "id": "reply",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "ysmee",
+          "objective": "Décider par quoi commencer",
+          "dialogue": [
+            {"id": "l01", "speaker": "ysmee", "text": "Trois cents questions d’en bas, autant d’en haut. J’ai deux mains, et une langue de trop. Par où on commence ?"}
+          ],
+          "options": [
+            {
+              "id": "share_questions",
+              "label": "Lire les questions d’en bas devant tout le port",
+              "sets": ["sent_shared"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "« Doit-on ranger ? » Soren enlève sa casquette. Brisequille cherche un crayon. « Pour les chevaux, je m’en occupe. »"}
+              ]
+            },
+            {
+              "id": "answer_port",
+              "label": "Répondre au port, jusqu’à la dernière question",
+              "sets": ["sent_answered"],
+              "reply": [
+                {"id": "r01", "speaker": "ysmee", "text": "À trois heures du matin, il en restait une : « Et vous, Ysmée, ça va ? » Celle-là, je ne l’avais pas préparée."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_after_leaked",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 28,
+      "summary": "Trois fausses versions de la promesse se vendent au marché. Des gens ont juré dessus, la main sur le cœur. Il faut les retrouver avant qu’ils ne tiennent parole.",
+      "when": {"outcome": ["oath_leaked"]},
+      "requires_choice": ["lantern_reading"],
+      "fallback": "Néria garde un exemplaire de chaque version, sous clé, avec une grimace.",
+      "failure": "Aucun échec possible.",
+      "steps": [
+        {
+          "id": "neria",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "neria",
+          "objective": "Étudier les trois versions avec Néria",
+          "dialogue": [
+            {"id": "l01", "speaker": "neria", "text": "Dans la première, il manque la fin. Dans la deuxième, le début. Dans la troisième, il manque tout, mais ça rime. C’est celle qui se vend."}
+          ]
+        },
+        {
+          "id": "sworn",
+          "kind": "search",
+          "zone_id": "orea_quay",
+          "objective": "Retrouver ceux qui ont juré",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "« Attends, sueur. » Douze dockers ont juré de transpirer ensemble. Ils portent des caisses d’un bout du quai à l’autre, ravis."},
+            {"id": "l02", "speaker": "narrator", "text": "« Nous descendrons, chacun son amour. » Quatre couples dans une barque, une corde, aucun plan. On les ramène. Ils se marient mercredi."},
+            {"id": "l03", "speaker": "narrator", "text": "« Tenir la morte avec toi. » Chaque soir, neuf inconnus s’assoient chez une vieille dame qui s’éteint, et lui tiennent la main."}
+          ]
+        },
+        {
+          "id": "lady",
+          "kind": "listen",
+          "zone_id": "orea_quay",
+          "objective": "Pousser la porte de la vieille dame",
+          "scene_moment": "Crépuscule",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "« Ils se sont trompés de phrase, je le sais bien. Ne leur dites pas tout de suite. C’est la première fois que j’ai du monde le jeudi. »"}
+          ]
+        },
+        {
+          "id": "version",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "neria",
+          "objective": "Décider quoi afficher",
+          "dialogue": [
+            {"id": "l01", "speaker": "neria", "text": "J’ai la bonne phrase. Recopiée, relue, tamponnée. Je l’affiche demain. Et les neuf, là-bas, je les range où ?"}
+          ],
+          "options": [
+            {
+              "id": "keep_visit",
+              "label": "Afficher la bonne, et laisser vivre la fausse",
+              "sets": ["leak_kept"],
+              "reply": [
+                {"id": "r01", "speaker": "neria", "text": "Deux colonnes. « Ce qui a été promis. » « Ce qui a été tenu. » … Elles n’ont pas besoin d’être égales. C’est nouveau, pour moi."}
+              ]
+            },
+            {
+              "id": "tell_nine",
+              "label": "Leur dire la vérité, à elle et aux neuf",
+              "sets": ["leak_told"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "Les neuf écoutent, gênés. Puis l’un d’eux se tourne vers elle : « Jeudi, alors ? » Elle regarde le plafond. « Jeudi. »"}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_waking_guard",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 29,
+      "summary": "Parmi les gardes prêtés par Oréa, l’un tient sa lime le coude levé. Maro a travaillé neuf ans à côté de ce coude.",
+      "fallback": "Maro reste au fond du puits. Il ne remontera pas sans lui.",
+      "failure": "Une chute ramène au bord du puits. Odrel reprend sa lime, et l’on recommence.",
+      "world": {"names_remembered": 1},
+      "sets": ["name_odrel"],
+      "steps": [
+        {
+          "id": "maro",
+          "kind": "talk",
+          "zone_id": "cindre_wound",
+          "npc_id": "maro",
+          "objective": "Rejoindre Maro au fond du puits",
+          "risk_notice": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "maro", "text": "Regarde son coude. Personne ne lime comme ça. Il se l’est cassé en tombant d’un érable. Je connais l’histoire par cœur. Pas le nom."}
+          ]
+        },
+        {
+          "id": "oar",
+          "kind": "search",
+          "zone_id": "orea_underways",
+          "objective": "Retourner chercher ce qu’il a laissé sous Oréa",
+          "count": 2,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un banc, deux creux dans le bois. L’un est à la taille de Maro. L’autre est plus large. Il devait prendre toute la place."},
+            {"id": "l02", "speaker": "narrator", "text": "Une vieille rame, qui servait de levier, polie par une seule main. Au bout, cinq lettres au couteau : « Odrel »."}
+          ]
+        },
+        {
+          "id": "memories",
+          "kind": "interact",
+          "zone_id": "cindre_wound",
+          "npc_id": "maro",
+          "objective": "Lui rendre un souvenir",
+          "count": 3,
+          "risk_notice": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "maro", "text": "Je lui ai dit son nom. Rien. Je lui ai raconté l’érable. Le coude a tremblé. Et puis la lime est repartie."},
+            {"id": "l02", "speaker": "maro", "text": "J’ai chanté la chanson des graisseurs, avec les paroles qu’on ne chante pas devant les chefs. Son dos s’est redressé. La lime est repartie."},
+            {"id": "l03", "speaker": "maro", "text": "Je lui ai demandé pardon. Le dernier soir, j’avais mal au dos, je l’ai laissé finir tout seul. … La lime est repartie."},
+            {"id": "l04", "speaker": "sela", "text": "Il ne dort pas, Maro. Il travaille. Il attend quelque chose pour s’arrêter. Vous, le soir, qu’est-ce qui vous arrêtait ?"}
+          ]
+        },
+        {
+          "id": "end_day",
+          "kind": "choice",
+          "zone_id": "cindre_wound",
+          "npc_id": "maro",
+          "objective": "Finir la journée d’Odrel",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Maro ouvre la bouche, la referme, et part en courant chercher une cloche."},
+            {"id": "l02", "speaker": "maro", "text": "Personne ne lui a dit que c’était l’heure. Tout ce temps. Il attend la cloche, cet idiot. Comment on fait ?"}
+          ],
+          "options": [
+            {
+              "id": "ring_bell",
+              "label": "Sonner la fin de la journée",
+              "sets": ["odrel_bell"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "Un coup. La lime s’arrête, puis tombe. Il s’essuie les mains sur un tablier qui n’existe plus. « Ah, quand même », dit-il."}
+              ]
+            },
+            {
+              "id": "finish_work",
+              "label": "Prendre une lime, finir avec lui, puis sonner",
+              "sets": ["odrel_shared"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "Vous limez à trois. À la cloche, il regarde le travail, hoche la tête et te tape sur l’épaule. Sa main est chaude."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hour",
+          "kind": "listen",
+          "zone_id": "cindre_wound",
+          "npc_id": "odrel",
+          "objective": "Écouter la première question d’Odrel",
+          "dialogue": [
+            {"id": "l01", "speaker": "odrel", "text": "Il est quelle heure ?"},
+            {"id": "l02", "speaker": "maro", "text": "Tard. … Il est tard, Odrel. Je t’ai gardé de la soupe. Elle a un peu refroidi."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_cinder_garden",
+      "journal": "exploration",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 29,
+      "summary": "Sur une terrasse de Cindre que personne n’a balayée depuis trente ans, Draven a posé le pied et senti quelque chose de mou. Il a gratté. C’était vert.",
+      "fallback": "Draven a planté un piquet. On retrouve la terrasse à toute heure.",
+      "failure": "Aucun échec possible. On avance à genoux, et tout va bien.",
+      "steps": [
+        {
+          "id": "draven",
+          "kind": "talk",
+          "zone_id": "cindre",
+          "npc_id": "draven",
+          "objective": "Rejoindre Draven sur la terrasse",
+          "dialogue": [
+            {"id": "l01", "speaker": "draven", "text": "Pose ta main là. Doucement. Tu sens ? La cendre est chaude, et en dessous, ça pousse vers toi."}
+          ]
+        },
+        {
+          "id": "dig",
+          "kind": "collect",
+          "zone_id": "cindre",
+          "objective": "Dégager la cendre à la main",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un premier brin, plié en deux sous le poids. Il se redresse en une minute, comme quelqu’un qu’on réveille."},
+            {"id": "l02", "speaker": "narrator", "text": "Un rang. Puis un autre, bien droit. Cela n’a pas poussé tout seul. Quelqu’un sème."},
+            {"id": "l03", "speaker": "narrator", "text": "Une petite cuillère, plantée au bout du rang. Le manche est usé par trente ans de matins."}
+          ]
+        },
+        {
+          "id": "sower",
+          "kind": "listen",
+          "zone_id": "cindre",
+          "objective": "Attendre la personne à la cuillère",
+          "scene_moment": "Aube",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "À l’aube, une vieille forgeronne arrive en pantoufles. Elle te voit. Elle met un doigt sur sa bouche, et te tend une graine."},
+            {"id": "l02", "speaker": "narrator", "text": "« Ils balaient tout, dit-elle. Ils croient que c’est sale. C’est la meilleure terre des huit cités. Il fallait juste la laisser tranquille. »"}
+          ]
+        },
+        {
+          "id": "garden",
+          "kind": "choice",
+          "zone_id": "cindre",
+          "npc_id": "draven",
+          "objective": "Décider du sort du jardin",
+          "dialogue": [
+            {"id": "l01", "speaker": "draven", "text": "Si on le montre, toute la ville viendra. Avec des bottes. Si on se tait, elle continuera seule, avec sa cuillère. Alors ?"}
+          ],
+          "options": [
+            {
+              "id": "show_garden",
+              "label": "Offrir une cuillère à chaque enfant de la rue",
+              "sets": ["garden_shown"],
+              "reply": [
+                {"id": "r01", "speaker": "draven", "text": "Quarante cuillères. Aucune botte. … Elle fait semblant d’être furieuse. Elle leur a déjà donné des rangs."}
+              ]
+            },
+            {
+              "id": "keep_garden",
+              "label": "Revenir semer avec elle, sans rien dire",
+              "sets": ["garden_kept"],
+              "reply": [
+                {"id": "r01", "speaker": "draven", "text": "Elle a compté tes graines, et elle a hoché la tête. Je crois que tu viens d’avoir un emploi."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_cure_test",
+      "journal": "main",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 30,
+      "summary": "Séla a un remède. Un vrai. Elle a de quoi préparer trois doses, et une ville entière qui tousse. Elle voudrait que ce ne soit pas à elle de choisir.",
+      "fallback": "Séla refait trois doses par semaine. Tout le monde finit par être soigné.",
+      "failure": "Aucun échec possible. Une dose donnée n’est jamais perdue.",
+      "steps": [
+        {
+          "id": "sela",
+          "kind": "talk",
+          "zone_id": "cindre",
+          "npc_id": "sela",
+          "objective": "Rejoindre Séla au dispensaire",
+          "dialogue": [
+            {"id": "l01", "speaker": "sela", "text": "Fil de mémoire, sel de cendre, une goutte d’eau de Halmyre. La fièvre recule. J’ai trois doses. Regarde la file, moi, je n’y arrive plus."},
+            {"id": "l02", "speaker": "sela", "text": "Ceux qui ont pris leur tour au fond toussent moins que les autres. Je ne me l’explique pas. Je l’écris quand même.", "when": {"flag": ["wound_turn"]}},
+            {"id": "l03", "speaker": "sela", "text": "Les gardes à qui tu as retiré les limes dorment. Pour la première fois. L’un d’eux ronfle. C’est un très beau bruit.", "when": {"flag": ["wound_stop"]}}
+          ]
+        },
+        {
+          "id": "beds",
+          "kind": "observe",
+          "zone_id": "cindre",
+          "objective": "Passer entre les lits",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un garde de cendre, assis très droit. Sur sa fiche, à la place du nom : « Merci de patienter. »"},
+            {"id": "l02", "speaker": "narrator", "text": "Un jeune forgeron, fiévreux depuis toujours. Il croit que tout le monde voit les murs trembler un peu."},
+            {"id": "l03", "speaker": "narrator", "text": "La paroi du fond. Quelqu’un y a étalé une couverture. C’est le flanc du {titan}, le plus grand malade de la salle."}
+          ]
+        },
+        {
+          "id": "dose",
+          "kind": "choice",
+          "zone_id": "cindre",
+          "npc_id": "sela",
+          "objective": "Donner la première dose",
+          "dialogue": [
+            {"id": "l01", "speaker": "sela", "text": "Les deux autres iront au reste de la file, je m’en charge. Mais la première, c’est celle qu’on regarde. À qui ?"}
+          ],
+          "options": [
+            {
+              "id": "first_guard",
+              "label": "Au garde de cendre",
+              "sets": ["cure_guard"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "Il cligne des yeux. Il regarde ses mains, longtemps. « J’avais une sœur », dit-il. C’est tout. C’est énorme."}
+              ]
+            },
+            {
+              "id": "first_smith",
+              "label": "Au jeune forgeron",
+              "sets": ["cure_smith"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "Il s’assied, il regarde le mur. « C’est droit », dit-il. Il regarde l’autre mur. « C’était droit, tout ce temps ? »"}
+              ]
+            },
+            {
+              "id": "first_titan",
+              "label": "Au {titan}",
+              "sets": ["cure_titan"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "Une goutte, contre la paroi. Et, pour la première fois depuis un mois, tout le dispensaire entend le silence entre deux toux."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "relapse",
+          "kind": "observe",
+          "zone_id": "cindre",
+          "npc_id": "sela",
+          "objective": "Veiller jusqu’au matin",
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Vers quatre heures, la fièvre revient. Moins haute. Mais elle revient, chez tout le monde à la fois."},
+            {"id": "l02", "speaker": "sela", "text": "Évidemment. Je soigne la brûlure, et la main est toujours sur le poêle. Il faut trouver qui tient le poêle."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_oath_volunteers",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 30,
+      "summary": "Idran veut prouver qu’une Ancre peut tenir sans voler personne. Il lui faut des volontaires. Et, cette fois, on leur dira le prix avant, à voix haute.",
+      "when": {"lean": ["oathkeepers"]},
+      "fallback": "La table d’Idran reste dressée devant le puits.",
+      "failure": "Aucun échec possible. Une signature se retire sans question.",
+      "steps": [
+        {
+          "id": "idran",
+          "kind": "talk",
+          "zone_id": "cindre",
+          "npc_id": "idran",
+          "objective": "Retrouver Idran devant une table vide",
+          "dialogue": [
+            {"id": "l01", "speaker": "idran", "text": "Une table, une plume, une affiche. Trois jours. Personne. J’ai relu mon affiche. J’avais mis le prix tout en bas, en petit."},
+            {"id": "l02", "speaker": "idran", "text": "Tu avais donné une chanson. Quelqu’un, derrière toi, l’avait retenue. Il me l’a apprise. Je te la rends quand tu veux.", "when": {"flag": ["gift_song"]}},
+            {"id": "l03", "speaker": "idran", "text": "Tu avais donné une peur. Depuis, tu descends dans les caves sans lumière. Il faudra penser à la reprendre, elle te servait.", "when": {"flag": ["gift_fear"]}},
+            {"id": "l04", "speaker": "idran", "text": "Tu avais retiré ta main, sous Oréa. Je le raconte à chaque volontaire : on a le droit. J’aurais pu l’oublier.", "when": {"flag": ["gift_nothing"]}}
+          ]
+        },
+        {
+          "id": "notice",
+          "kind": "craft",
+          "zone_id": "cindre",
+          "objective": "Réécrire l’affiche",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "En haut, en gros : « Vous perdrez un souvenir. Vous choisirez lequel. Quelqu’un vous le racontera. » En bas, en petit : « Merci. »"}
+          ]
+        },
+        {
+          "id": "recruits",
+          "kind": "listen",
+          "zone_id": "cindre",
+          "objective": "Recevoir les volontaires",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un boulanger veut donner le jour où il a raté son concours. On lui explique qu’il ne peut pas donner que les mauvais. Il réfléchit. Il reste."},
+            {"id": "l02", "speaker": "narrator", "text": "Une jeune fille veut donner un nom. Idran ferme le cahier, très doucement, et lui prépare un café."},
+            {"id": "l03", "speaker": "narrator", "text": "Un couple. Elle donne leur rencontre cette année, lui l’an prochain. « Comme ça, il y en aura toujours un pour la raconter à l’autre. »"}
+          ]
+        },
+        {
+          "id": "rule",
+          "kind": "choice",
+          "zone_id": "cindre",
+          "npc_id": "idran",
+          "objective": "Fixer la règle du registre",
+          "dialogue": [
+            {"id": "l01", "speaker": "idran", "text": "Il faut une règle, une seule, que personne ne puisse gratter la nuit. Laquelle ?"}
+          ],
+          "options": [
+            {
+              "id": "rule_aloud",
+              "label": "« Le prix se dit à voix haute, devant quelqu’un. »",
+              "sets": ["price_aloud"],
+              "reply": [
+                {"id": "r01", "speaker": "idran", "text": "Devant quelqu’un. Un secret ne survit pas à deux paires d’oreilles. Je vais la graver, et je vais la lire en gravant."}
+              ]
+            },
+            {
+              "id": "rule_keeper",
+              "label": "« Personne ne donne sans un gardien qui retient. »",
+              "sets": ["price_keeper"],
+              "reply": [
+                {"id": "r01", "speaker": "idran", "text": "L’un donne, l’autre garde. … Quelqu’un me l’a dit ce matin. C’était moi, paraît-il. On me le redit tous les jours."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_abyss_healers",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 30,
+      "summary": "Trois guérisseuses de Halmyre remontent pour aider Séla. Elles n’ont jamais vu le jour. Ysmée a prévu des chapeaux, des lunettes fumées, et une chaise, au cas où.",
+      "when": {"lean": ["abyss_heirs"]},
+      "fallback": "Les guérisseuses connaissent le chemin, maintenant. Elles t’attendent à Cindre.",
+      "failure": "Aucun échec possible. On s’assoit autant de fois qu’il faut.",
+      "steps": [
+        {
+          "id": "ysmee",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "ysmee",
+          "objective": "Attendre la cloche de plongée avec Ysmée",
+          "dialogue": [
+            {"id": "l01", "speaker": "ysmee", "text": "Ne leur parle pas du ciel. N’en fais pas une histoire. C’est juste… du haut. Beaucoup de haut."},
+            {"id": "l02", "speaker": "ysmee", "text": "Tu leur avais gravé : « Nous ne le savons pas encore. » Il paraît que c’est la première lettre honnête en huit siècles.", "when": {"flag": ["buoy_truth"]}},
+            {"id": "l03", "speaker": "ysmee", "text": "Tu m’avais envoyée compter les volontaires. On en est à quatre-vingt-douze. Et en voilà trois d’en bas.", "when": {"flag": ["buoy_later"]}}
+          ]
+        },
+        {
+          "id": "ascent",
+          "kind": "escort",
+          "zone_id": "orea_quay",
+          "objective": "Les accompagner sur le quai",
+          "count": 2,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La première regarde ses pieds. La deuxième regarde les tiens. La troisième lève la tête, et s’assoit par terre, d’un coup."},
+            {"id": "l02", "speaker": "narrator", "text": "« C’est ouvert », dit-elle. « C’est ouvert, et ça ne coule pas. »"}
+          ]
+        },
+        {
+          "id": "water",
+          "kind": "interact",
+          "zone_id": "cindre",
+          "npc_id": "sela",
+          "objective": "Soigner avec l’eau du fond",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "L’eau de Halmyre est tiède. Sur la plaie, elle ne brûle pas. Le {titan} de Cindre ferme une paupière grande comme une place."},
+            {"id": "l02", "speaker": "narrator", "text": "Un forgeron méfiant trempe un doigt. Puis la main. Puis il demande s’il y a de la place pour le dos."},
+            {"id": "l03", "speaker": "narrator", "text": "La troisième guérisseuse travaille dehors, sur le toit. Elle dit que c’est pour la lumière. Personne ne la contredit."}
+          ]
+        },
+        {
+          "id": "stay",
+          "kind": "choice",
+          "zone_id": "cindre",
+          "npc_id": "ysmee",
+          "objective": "Répondre à la troisième guérisseuse",
+          "dialogue": [
+            {"id": "l01", "speaker": "ysmee", "text": "Elle ne veut pas redescendre. Elle me l’a dit dans notre langue, tout bas, pour que personne n’entende. Elle a honte. Je lui réponds quoi ?"}
+          ],
+          "options": [
+            {
+              "id": "say_stay",
+              "label": "« Qu’elle reste. Quelqu’un descendra prendre son tour. »",
+              "sets": ["healer_stays"],
+              "reply": [
+                {"id": "r01", "speaker": "ysmee", "text": "Son tour. … Ce n’est que ça, une relève. Une dame qui regarde un nuage, et quelqu’un qui prend sa place."}
+              ]
+            },
+            {
+              "id": "say_share",
+              "label": "« Qu’elle dessine le ciel pour celles d’en bas. »",
+              "sets": ["healer_shares"],
+              "reply": [
+                {"id": "r01", "speaker": "ysmee", "text": "Elle dessine des nuages depuis une heure. Aucun n’est ressemblant, dit-elle. C’est la première personne que j’entends s’en plaindre."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_free_smiths",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 30,
+      "summary": "Pour ouvrir une Ancre, il faut une pince. Maro a dessiné la sienne sur le mur d’une forge. Elle fait quarante pas de long. Brune a regardé, et elle a demandé pourquoi il l’avait faite si petite.",
+      "when": {"lean": ["unbound"]},
+      "fallback": "La forge ne ferme pas. On reprend la pièce où on l’a laissée.",
+      "failure": "Une pièce ratée retourne à la fonte. Personne ne la regarde de travers.",
+      "steps": [
+        {
+          "id": "maro",
+          "kind": "talk",
+          "zone_id": "cindre",
+          "npc_id": "maro",
+          "objective": "Étudier le dessin de Maro",
+          "dialogue": [
+            {"id": "l01", "speaker": "maro", "text": "Une pince, ça ne tire pas. Ça demande à la chose si elle veut bien lâcher. Avec insistance."},
+            {"id": "l02", "speaker": "maro", "text": "Sous Oréa, tu avais ouvert tous les colliers d’un coup. Il n’a renversé personne. J’y pense tous les soirs avant de dormir.", "when": {"flag": ["collars_all"]}},
+            {"id": "l03", "speaker": "maro", "text": "Sous Oréa, tu avais laissé deux colliers, le temps que les gens sortent. Ici aussi, il faudra du temps. Autant le savoir d’avance.", "when": {"flag": ["collars_half"]}},
+            {"id": "l04", "speaker": "maro", "text": "Sous Oréa, tu lui avais laissé une minute pour sentir ses jambes. Celui-ci, ça fait trois cents ans qu’il attend la sienne.", "when": {"flag": ["collars_stop"]}}
+          ]
+        },
+        {
+          "id": "forge",
+          "kind": "craft",
+          "zone_id": "cindre",
+          "objective": "Forger la pince",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Premier bras. Trente forgerons, un seul rythme. Personne ne compte. On écoute le {titan} respirer, et l’on frappe entre deux souffles."},
+            {"id": "l02", "speaker": "narrator", "text": "Deuxième bras. Il manque une main de métal. La grand-mère de Brune jette sa bague dans la fonte, puis son chaudron."},
+            {"id": "l03", "speaker": "narrator", "text": "L’axe. Il doit tourner sans grincer. Maro y met sa dernière graisse, celle de l’Ancre d’Oréa. « Pour une fois, elle servira à ouvrir. »"}
+          ]
+        },
+        {
+          "id": "test",
+          "kind": "interact",
+          "zone_id": "cindre",
+          "npc_id": "brune",
+          "objective": "Essayer la pince",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Quarante pas de fer s’ouvrent, puis se referment. Le bruit est tout petit, comme une boîte à couture."},
+            {"id": "l02", "speaker": "brune", "text": "C’est ce qu’on a fait de plus beau depuis trois cents ans. Ça ne sert qu’une fois. C’est peut-être pour ça."}
+          ]
+        },
+        {
+          "id": "mark",
+          "kind": "choice",
+          "zone_id": "cindre",
+          "npc_id": "maro",
+          "objective": "Signer l’outil",
+          "dialogue": [
+            {"id": "l01", "speaker": "maro", "text": "Un outil, ça se signe. Qu’est-ce qu’on met ?"}
+          ],
+          "options": [
+            {
+              "id": "mark_names",
+              "label": "Les noms des trente forgerons",
+              "sets": ["tongs_names"],
+              "reply": [
+                {"id": "r01", "speaker": "maro", "text": "Trente noms, plus une bague, plus un chaudron. Ça fait trente-deux. On ne va quand même pas oublier le chaudron."}
+              ]
+            },
+            {
+              "id": "mark_word",
+              "label": "Un seul mot : « Doucement »",
+              "sets": ["tongs_word"],
+              "reply": [
+                {"id": "r01", "speaker": "maro", "text": "« Doucement. » Sur une pince de quarante pas. … C’est exactement ça. Je n’aurais pas osé."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_witness_ashes",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 30,
+      "summary": "Les gardes de cendre n’ont plus de nom. Maëlys refuse d’écrire « garde numéro sept ». Elle veut une ligne vraie sur chacun. Une seule suffit.",
+      "when": {"lean": ["none"]},
+      "fallback": "Le cahier reste au dispensaire. Tout le monde peut y ajouter une ligne.",
+      "failure": "Aucun échec possible.",
+      "steps": [
+        {
+          "id": "maelys",
+          "kind": "talk",
+          "zone_id": "cindre",
+          "npc_id": "maelys",
+          "objective": "Ouvrir un cahier avec Maëlys",
+          "dialogue": [
+            {"id": "l01", "speaker": "maelys", "text": "Une ligne par personne. Pas ce qu’ils ont fait. Ce qu’ils étaient."},
+            {"id": "l02", "speaker": "maelys", "text": "Dans la caisse que tu as sauvée, il y avait les registres d’embauche des ancriers. Fanal, lui, m’a pardonné. Je crois.", "when": {"flag": ["boat_archive"]}},
+            {"id": "l03", "speaker": "maelys", "text": "On avait choisi le chien plutôt que les registres. Eh bien, Fanal vient d’en reconnaître deux, à l’odeur. Aucun registre ne fait ça.", "when": {"flag": ["boat_dog"]}},
+            {"id": "l04", "speaker": "maelys", "text": "On était parties à pied, toi et moi, pour sauver la caisse et le chien. Aujourd’hui, les deux servent. J’ai encore l’ampoule.", "when": {"flag": ["boat_both"]}}
+          ]
+        },
+        {
+          "id": "clues",
+          "kind": "search",
+          "zone_id": "cindre",
+          "objective": "Chercher une ligne vraie pour chacun",
+          "count": 4,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Le premier essuie ses pieds avant d’entrer, même dans un puits. « Élevé par quelqu’un de sévère, et de gentil. »"},
+            {"id": "l02", "speaker": "narrator", "text": "La deuxième coupe son pain en deux et pose la moitié à côté d’elle. « Ne mangeait jamais seule. »"},
+            {"id": "l03", "speaker": "narrator", "text": "Le troisième a un caillou dans la poche. Il le touche quand il a peur. On n’écrit rien. On lui en donne un deuxième."},
+            {"id": "l04", "speaker": "narrator", "text": "Le quatrième fredonne. La salle se tait. Au fond, une forgeronne finit le couplet, et se lève."}
+          ]
+        },
+        {
+          "id": "title",
+          "kind": "choice",
+          "zone_id": "cindre",
+          "npc_id": "maelys",
+          "objective": "Donner un titre au cahier",
+          "dialogue": [
+            {"id": "l01", "speaker": "maelys", "text": "Trente lignes, et pas de titre. « Registre des victimes », je refuse. Aide-moi."}
+          ],
+          "options": [
+            {
+              "id": "title_present",
+              "label": "« Présents »",
+              "sets": ["ashes_present"],
+              "reply": [
+                {"id": "r01", "speaker": "maelys", "text": "Comme à l’école. On fait l’appel, et l’on répond pour ceux qui n’y arrivent pas encore. … Oui. « Présents. »"}
+              ]
+            },
+            {
+              "id": "title_late",
+              "label": "« En retard, mais attendus »",
+              "sets": ["ashes_late"],
+              "reply": [
+                {"id": "r01", "speaker": "maelys", "text": "C’est un peu long, pour une couverture. Tant pis. J’écrirai petit, et ils prendront leur temps."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_furnace",
+      "journal": "main",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 31,
+      "summary": "Cindre a les meilleures forges des huit cités, et n’achète plus un sac de charbon depuis vingt ans. Séla a refait le calcul trois fois. La chaleur vient du {titan}.",
+      "group_target": 2,
+      "fallback": "Brune garde l’entrée du Haut-Fourneau. On y revient quand on veut.",
+      "failure": "Une chute ramène à la grille. Les tuyaux fermés le restent.",
+      "steps": [
+        {
+          "id": "books",
+          "kind": "decipher",
+          "zone_id": "cindre",
+          "npc_id": "brune",
+          "objective": "Relire les comptes du charbon",
+          "dialogue": [
+            {"id": "l01", "speaker": "brune", "text": "Il y a vingt ans, mon père est rentré en disant : « On a trouvé une économie. » Ce soir-là, on a mangé de la viande."},
+            {"id": "l02", "speaker": "brune", "text": "Zéro sac. Zéro sac. Zéro sac. Et personne n’a demandé avec quoi on chauffait. Moi, j’ai signé « idem »."}
+          ]
+        },
+        {
+          "id": "descent",
+          "kind": "travel",
+          "zone_id": "cindre_forges",
+          "objective": "Entrer dans le Haut-Fourneau muet",
+          "risk_notice": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Pas un bruit. C’est pour cela qu’on l’appelle muet. De grands tuyaux s’enfoncent dans la peau du {titan}, là où elle est la plus chaude."}
+          ]
+        },
+        {
+          "id": "foreman",
+          "kind": "talk",
+          "zone_id": "cindre_forges",
+          "npc_id": "foreman",
+          "objective": "Écouter le contremaître Grièche",
+          "dialogue": [
+            {"id": "l01", "speaker": "foreman", "text": "Cinq mille familles se chauffent avec ça. Quand le feu s’éteint, vous savez qui ils viennent voir ? Pas le {titan}. Moi."},
+            {"id": "l02", "speaker": "foreman", "text": "Plus il a de fièvre, plus on travaille. Alors non, je n’ai pas hâte qu’il guérisse. Voilà. Je l’ai dit. Ça vous avance ?"}
+          ]
+        },
+        {
+          "id": "heart",
+          "kind": "dungeon",
+          "zone_id": "cindre_forges",
+          "objective": "Arrêter la machine à fièvre",
+          "foe_id": "furnace_foreman",
+          "dungeon_id": "dg_mute_furnace",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Grièche ne fuit pas. Grièche enfile l’armure de coulée et descend dans la fosse, parce que c’est son poste."},
+            {"id": "l02", "speaker": "narrator", "text": "La machine refuse de s’éteindre. En vingt ans, elle a appris à avoir faim. Elle tire sur ses tuyaux, et le {titan} crie."},
+            {"id": "l03", "speaker": "narrator", "text": "Dernier tuyau. Le feu baisse. Dans l’armure, quelqu’un tousse, tout petit, et demande si les autres sont sortis."}
+          ]
+        },
+        {
+          "id": "foreman_fate",
+          "kind": "choice",
+          "zone_id": "cindre_forges",
+          "npc_id": "brune",
+          "objective": "Décider du sort de Grièche",
+          "dialogue": [
+            {"id": "l01", "speaker": "brune", "text": "Vingt ans à soigner un feu qui rendait tout le monde malade. Ses propres enfants toussent plus fort que les miens. Qu’est-ce qu’on en fait ?"}
+          ],
+          "options": [
+            {
+              "id": "expose_foreman",
+              "label": "Tout dire sur la place, avec les comptes",
+              "sets": ["foreman_exposed"],
+              "reply": [
+                {"id": "r01", "speaker": "foreman", "text": "Je lirai moi-même. Avec les chiffres de l’hiver, si vous permettez. Qu’on sache aussi combien de nuits ils ont eu chaud."}
+              ]
+            },
+            {
+              "id": "bargain_foreman",
+              "label": "Lui confier l’extinction, cheminée par cheminée",
+              "sets": ["foreman_bargain"],
+              "reply": [
+                {"id": "r01", "speaker": "foreman", "text": "Éteindre sans que personne n’ait froid ? Il faudrait dix semaines, et quelqu’un qui connaisse chaque maison. … Ah. Je vois."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_ember_ram",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 31,
+      "summary": "Dans le Haut-Fourneau éteint, quelque chose remue encore. C’est un agneau des cendres, né dans la fonte. Il a trop chaud, il a peur, et il met le feu à tout ce qu’il aime.",
+      "fallback": "Brune garde l’agneau dans la fosse, avec de l’eau et beaucoup de patience.",
+      "failure": "L’agneau ne peut pas être perdu. Une brûlure se soigne au dispensaire.",
+      "steps": [
+        {
+          "id": "brune",
+          "kind": "talk",
+          "zone_id": "cindre_forges",
+          "npc_id": "brune",
+          "objective": "Voir ce qui remue dans la fosse",
+          "risk_notice": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "brune", "text": "On dirait un agneau. Enfin, une idée d’agneau. Il a mangé mon tablier. On m’a proposé de l’éteindre. J’ai dit : « Personne n’éteint personne. »"}
+          ]
+        },
+        {
+          "id": "cool",
+          "kind": "interact",
+          "zone_id": "cindre_forges",
+          "objective": "L’approcher sans se brûler",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un seau d’eau. Il recule dans un nuage de vapeur, vexé. On ne recommencera pas."},
+            {"id": "l02", "speaker": "narrator", "text": "Une couverture. Elle brûle. Il a l’air désolé. Du bout du nez, il pousse les cendres vers toi."},
+            {"id": "l03", "speaker": "narrator", "text": "Rien dans les mains. Tu t’assois. Il s’assoit aussi, à dix pas. Puis à neuf."}
+          ]
+        },
+        {
+          "id": "run",
+          "kind": "ride",
+          "zone_id": "cindre",
+          "objective": "Courir avec lui vers le froid",
+          "count": 2,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Il file vers les hauts de la ville, là où la cendre tombe comme de la neige. À chaque foulée, il refroidit. À chaque foulée, il rit."},
+            {"id": "l02", "speaker": "narrator", "text": "En haut, il y a du vent. Sa laine passe du blanc au rouge, puis à l’or. Il pose la tête sur ton épaule. Ton manteau fume un peu."}
+          ]
+        },
+        {
+          "id": "place",
+          "kind": "choice",
+          "zone_id": "cindre",
+          "npc_id": "brune",
+          "objective": "Choisir où il dormira",
+          "dialogue": [
+            {"id": "l01", "speaker": "brune", "text": "Il te suit partout, on ne le changera pas. Reste à savoir où il dort, et ce qu’il brûle."}
+          ],
+          "options": [
+            {
+              "id": "ram_forge",
+              "label": "À la forge, entre deux voyages",
+              "sets": ["ram_smith"],
+              "reply": [
+                {"id": "r01", "speaker": "brune", "text": "Un feu qui ne rend personne malade, et qui vient quand on l’appelle. J’en connais un que ça va faire pleurer. Il s’appelle Grièche."}
+              ]
+            },
+            {
+              "id": "ram_road",
+              "label": "À la belle étoile, près de toi",
+              "sets": ["ram_rider"],
+              "reply": [
+                {"id": "r01", "speaker": "brune", "text": "Alors emporte un seau. Pas pour lui. Pour tout le reste."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_kwang_page",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 32,
+      "summary": "Le Greffe a rendu à l’Ordre de la Foudre une lettre de huit cents ans, jamais ouverte. Sur l’enveloppe, de la main de la fondatrice : « À qui me remplacera. »",
+      "when": {"voie": ["Kwang"]},
+      "fallback": "Changer de voie met la quête en pause sans la perdre.",
+      "failure": "Aucun échec possible.",
+      "steps": [
+        {
+          "id": "ondree",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "ondree",
+          "objective": "Retrouver Ondrée et la lettre",
+          "dialogue": [
+            {"id": "l01", "speaker": "ondree", "text": "Elle est de celle qui a planté l’Ancre. J’ai son portrait au-dessus de mon lit. Je n’ai pas osé l’ouvrir. Toi, ouvre."},
+            {"id": "l02", "speaker": "ondree", "text": "Depuis qu’on lui a pris sa plume, le Greffier range. Il a trouvé ça derrière une étagère. Il s’excuse pour le retard.", "when": {"flag": ["clerk_stopped"]}},
+            {"id": "l03", "speaker": "ondree", "text": "En recopiant les noms, le Greffier est tombé sur le sien, à elle. Et sur ça, glissé dessous.", "when": {"flag": ["clerk_names"]}},
+            {"id": "l04", "speaker": "ondree", "text": "Au mur, on lit toujours « protéger ». On a commencé à le faire. Depuis, le mur a l’air moins haut.", "when": {"flag": ["vow_kept"]}},
+            {"id": "l05", "speaker": "ondree", "text": "Au mur, il y a les deux mots. Les élèves demandent pourquoi, tous les jours. Je n’ai plus de voix, et je n’ai jamais si bien enseigné.", "when": {"flag": ["vow_scraped"]}},
+            {"id": "l06", "speaker": "ondree", "text": "Le mur est couvert. Quarante serments. L’un dit : « Je ferai de mon mieux, sauf le mardi. » C’est le plus honnête.", "when": {"flag": ["vow_refused"]}}
+          ]
+        },
+        {
+          "id": "letter",
+          "kind": "decipher",
+          "zone_id": "orea_refuge",
+          "objective": "Lire la lettre",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "« Elle s’est arrêtée au-dessus de sa sœur. J’ai attendu quarante jours avec elle. J’avais deux mille personnes sur son dos, et plus de pain. »"},
+            {"id": "l02", "speaker": "narrator", "text": "« J’ai planté la chaîne de mes mains. Elle m’a regardée faire. Elle ne s’est pas défendue. Elle aurait pu. »"},
+            {"id": "l03", "speaker": "narrator", "text": "« Je n’ai pas su faire autrement. Toi qui me lis, si tu sais, retire-la. Si tu ne sais pas encore, ne mens pas. »"}
+          ]
+        },
+        {
+          "id": "answer",
+          "kind": "choice",
+          "zone_id": "orea_refuge",
+          "npc_id": "ondree",
+          "objective": "Répondre à la fondatrice",
+          "dialogue": [
+            {"id": "l01", "speaker": "ondree", "text": "Huit cents ans que l’Ordre défend ce qu’elle a fait. Et elle nous demandait de le défaire. Il reste de la place, en bas de la page."}
+          ],
+          "options": [
+            {
+              "id": "write_relief",
+              "label": "« Relève prise. »",
+              "sets": ["page_relief"],
+              "reply": [
+                {"id": "r01", "speaker": "ondree", "text": "C’est la formule, à la fin d’une garde. … Repos, madame. Je décroche votre portrait. Je le mets à la cuisine, avec nous."}
+              ]
+            },
+            {
+              "id": "write_hunger",
+              "label": "« Nous aussi, nous aurions attendu quarante jours. »",
+              "sets": ["page_forty"],
+              "reply": [
+                {"id": "r01", "speaker": "ondree", "text": "Pas de reproche, pas d’excuse. Quelqu’un qui a eu faim avec elle. Je crois que c’est tout ce qu’elle voulait."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_yin_two_voices",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 32,
+      "summary": "Oréa et Cindre marchent flanc contre flanc. La nuit, elles se parlent. Alizée n’entend qu’une rumeur. Toi, tu entends deux voix. L’une souffre. L’autre cherche ses mots.",
+      "when": {"voie": ["Yin"]},
+      "fallback": "Changer de voie met la quête en pause sans la perdre.",
+      "failure": "Une chute ramène au pied de la cheminée, sans perte.",
+      "steps": [
+        {
+          "id": "alizee",
+          "kind": "talk",
+          "zone_id": "cindre",
+          "npc_id": "alizee",
+          "objective": "Monter sur la plus haute cheminée avec Alizée",
+          "scene_moment": "Crépuscule",
+          "dialogue": [
+            {"id": "l01", "speaker": "alizee", "text": "De là, on touche les deux. J’ai soixante-seize ans, et j’ai grimpé pour ça. Ne me demande pas comment je redescends."},
+            {"id": "l02", "speaker": "alizee", "text": "Tu leur avais parlé d’une colline. Elles la dansent encore. Hier soir, Cindre a regardé. Elle a arrêté de tousser, une minute.", "when": {"flag": ["wind_image"]}},
+            {"id": "l03", "speaker": "alizee", "text": "« Fatigué, et content qu’on lui demande. » Celle-ci est fatiguée aussi. Mais personne ne lui demande rien.", "when": {"flag": ["wind_feeling"]}},
+            {"id": "l04", "speaker": "alizee", "text": "Tu leur as appris à se taire pour entendre. Ce soir, elles sont vingt sur les toits, et pas une ne parle. Écoute.", "when": {"flag": ["wind_silence"]}}
+          ]
+        },
+        {
+          "id": "voices",
+          "kind": "listen",
+          "zone_id": "cindre",
+          "objective": "Écouter les deux {titans}",
+          "count": 3,
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Cindre ne crie pas. Elle compte. Un tour, encore un tour, encore un tour. Comme on monte un escalier avec un sac sur chaque épaule."},
+            {"id": "l02", "speaker": "narrator", "text": "Oréa répond sans mots. Avec une odeur : du pain, de la pluie, un quai le matin. Elle lui raconte sa ville."},
+            {"id": "l03", "speaker": "narrator", "text": "Puis un blanc, très long. Toutes les deux écoutent dans la même direction. Vers le bas. Vers la troisième."}
+          ]
+        },
+        {
+          "id": "middle",
+          "kind": "interact",
+          "zone_id": "cindre",
+          "objective": "Danser entre les deux",
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un pied sur Oréa, un pied sur Cindre. Tu ne traduis pas. Tu passes de l’une à l’autre ce qu’on te donne."}
+          ]
+        },
+        {
+          "id": "say",
+          "kind": "choice",
+          "zone_id": "cindre",
+          "npc_id": "brune",
+          "objective": "Dire à la ville ce que tu as entendu",
+          "dialogue": [
+            {"id": "l01", "speaker": "brune", "text": "Toute la ville est aux fenêtres. On t’a vue danser. Alors ? Elle nous en veut ?"}
+          ],
+          "options": [
+            {
+              "id": "say_tired",
+              "label": "« Non. Elle est fatiguée de compter. »",
+              "sets": ["voice_tired"],
+              "reply": [
+                {"id": "r01", "speaker": "brune", "text": "Fatiguée de compter. … Moi aussi. Je ne savais pas que c’était de famille."}
+              ]
+            },
+            {
+              "id": "say_story",
+              "label": "« Non. On lui raconte une histoire pour qu’elle dorme. »",
+              "sets": ["voice_story"],
+              "reply": [
+                {"id": "r01", "speaker": "brune", "text": "Alors racontez-lui qu’ici on retient les cheminées à dix. Elle ne le sait peut-être pas."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_traveller_bridge_plan",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 32,
+      "summary": "Dans une maison de Cindre, un vieux plan sert de rideau. Tiberon l’a reconnu à l’odeur. C’est l’ordre de démolir le dernier pont entre deux {titans}. Il porte la signature de ta famille.",
+      "when": {"voie": ["Voyageur"]},
+      "fallback": "Changer de voie met la quête en pause sans la perdre.",
+      "failure": "Aucun échec possible.",
+      "steps": [
+        {
+          "id": "tiberon",
+          "kind": "talk",
+          "zone_id": "cindre",
+          "npc_id": "tiberon",
+          "objective": "Décrocher le rideau avec Tiberon",
+          "dialogue": [
+            {"id": "l01", "speaker": "tiberon", "text": "Tenez le bas. Ne respirez pas dessus. La dame de la maison nous le prête, à condition qu’on lui recouse un ourlet."},
+            {"id": "l02", "speaker": "tiberon", "text": "Vous aviez écrit : « Elle ne l’a pas coupé. » C’était de l’audace. Voici peut-être une preuve.", "when": {"flag": ["log_truth"]}},
+            {"id": "l03", "speaker": "tiberon", "text": "Vous lui aviez demandé où elle était allée. Je crois qu’elle vous répond. Avec un rideau. J’aime beaucoup cette femme.", "when": {"flag": ["log_question"]}},
+            {"id": "l04", "speaker": "tiberon", "text": "Vous aviez laissé la page blanche, pour aller voir d’abord. Réjouissez-vous : nous avons une adresse.", "when": {"flag": ["log_blank"]}}
+          ]
+        },
+        {
+          "id": "plan",
+          "kind": "decipher",
+          "zone_id": "cindre",
+          "objective": "Lire le plan à la lumière de la fenêtre",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "De face, l’ordre de démolir. À contre-jour, un autre dessin apparaît : comment faire croire qu’un pont est tombé."},
+            {"id": "l02", "speaker": "narrator", "text": "Des poutres peintes couleur brouillard. Deux sacs de farine, pour la poussière. Et une note : « Faire crier Josué, il a du coffre. »"},
+            {"id": "l03", "speaker": "narrator", "text": "Dans l’ourlet, une adresse : « Entre Oréa et Ostrelle, là où le brouillard ne se lève pas. J’y serai. » Datée du lendemain."}
+          ]
+        },
+        {
+          "id": "house",
+          "kind": "listen",
+          "zone_id": "cindre",
+          "objective": "Interroger la maîtresse de maison",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "« Une voyageuse l’a donné à mon aïeule. Elle a dit : si quelqu’un de ma famille passe, qu’on lui montre la fenêtre. On attendait. »"}
+          ]
+        },
+        {
+          "id": "plan_fate",
+          "kind": "choice",
+          "zone_id": "cindre",
+          "npc_id": "tiberon",
+          "objective": "Décider quoi faire du plan",
+          "dialogue": [
+            {"id": "l01", "speaker": "tiberon", "text": "Il vaut une fortune, une réputation, et la moitié de mon mur. Je dis cela sans insister. J’insiste un peu."}
+          ],
+          "options": [
+            {
+              "id": "share_plan",
+              "label": "En faire huit copies, une par cité",
+              "sets": ["plan_shared"],
+              "reply": [
+                {"id": "r01", "speaker": "tiberon", "text": "Huit cités sauront qu’il reste un pont. Vos ancêtres se retournent. Ysoline, elle, doit enfin s’asseoir."}
+              ]
+            },
+            {
+              "id": "keep_plan",
+              "label": "Le garder, jusqu’à ce qu’on ait vu le pont",
+              "sets": ["plan_kept"],
+              "reply": [
+                {"id": "r01", "speaker": "tiberon", "text": "Encore un secret. … Mais avec une date de fin. C’est ce qui manquait à tous les autres, une date de fin."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_aldine",
+      "journal": "side",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 33,
+      "summary": "Au dispensaire de Cindre, l’aide aux flacons n’oublie rien. Quand un malade lui demande de sourire, elle répond qu’elle a déjà refusé à sept ans, et qu’elle ne va pas commencer maintenant.",
+      "fallback": "Séla veille sur elle. La conversation peut attendre un autre soir.",
+      "failure": "Aucun échec possible.",
+      "world": {"names_remembered": 1},
+      "sets": ["name_aldine"],
+      "steps": [
+        {
+          "id": "sela",
+          "kind": "talk",
+          "zone_id": "cindre",
+          "npc_id": "sela",
+          "objective": "Écouter Séla parler de son aide",
+          "dialogue": [
+            {"id": "l01", "speaker": "sela", "text": "Elle dit que les souvenirs se rangent comme des flacons. Elle ne dort pas. Elle a treize ans, et je l’ai entendue refuser un dessert."}
+          ]
+        },
+        {
+          "id": "corner",
+          "kind": "observe",
+          "zone_id": "cindre",
+          "objective": "Regarder le coin où elle dort",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un lit au carré. Un caillou peint, pour tenir les livres. Au mur, un trait de crayon, tout seul, à la date de son arrivée."}
+          ]
+        },
+        {
+          "id": "aldine",
+          "kind": "talk",
+          "zone_id": "cindre",
+          "npc_id": "aldine",
+          "objective": "S’asseoir à côté d’elle",
+          "dialogue": [
+            {"id": "l01", "speaker": "aldine", "text": "Tu connais ma chambre. Ça se voit. Tu as regardé le caillou."},
+            {"id": "l02", "speaker": "aldine", "text": "Je lui apportais son dîner. J’étais dans l’escalier quand il a serré le premier cran. Il a levé la tête, et il m’a demandé qui j’étais."},
+            {"id": "l03", "speaker": "aldine", "text": "Gentiment. C’est ça, le pire. Il m’a donné son dessert. Et il a noté dans son registre : « Aucun effet. »"}
+          ]
+        },
+        {
+          "id": "why",
+          "kind": "listen",
+          "zone_id": "cindre",
+          "npc_id": "aldine",
+          "objective": "Lui demander pourquoi elle est venue ici",
+          "dialogue": [
+            {"id": "l01", "speaker": "aldine", "text": "À Tessane, on te donne une chaise et on t’aime tout de suite. Je ne voulais pas qu’on m’aime tout de suite. Je voulais servir à quelque chose."},
+            {"id": "l02", "speaker": "aldine", "text": "Les autres ont oublié d’où ils venaient. Pas moi. L’Ancre a dû se tromper. Je me rappelle tout le monde, et personne ne se rappelle moi."}
+          ]
+        },
+        {
+          "id": "father",
+          "kind": "choice",
+          "zone_id": "cindre",
+          "npc_id": "aldine",
+          "objective": "Décider avec elle",
+          "dialogue": [
+            {"id": "l01", "speaker": "aldine", "text": "J’ai refait son calcul. Quatre cent douze, contre une. À sa place, je crois que j’aurais serré aussi. Et je ne lui pardonne pas quand même."}
+          ],
+          "options": [
+            {
+              "id": "bring_aldine",
+              "label": "« Viens le lui dire toi-même. »",
+              "sets": ["aldine_brought"],
+              "reply": [
+                {"id": "r01", "speaker": "aldine", "text": "Et s’il me donne encore son dessert ? … D’accord. Mais sur le quai, avec du monde. Et c’est moi qui parle en premier."}
+              ]
+            },
+            {
+              "id": "keep_aldine_secret",
+              "label": "« Écris-lui, sans signer. »",
+              "sets": ["aldine_writes"],
+              "reply": [
+                {"id": "r01", "speaker": "aldine", "text": "Une lettre. Avec la faute qu’il me corrigeait toujours. S’il la corrige encore, je saurai."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "quay",
+          "kind": "return",
+          "zone_id": "orea_quay",
+          "npc_id": "orven",
+          "objective": "Attendre Orven au pied du phare",
+          "scene_moment": "Crépuscule",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle marche droit sur lui. Il la regarde longtemps. « Vous avez l’air têtue », dit-il. « Tu disais toujours ça », répond-elle.", "when": {"flag": ["aldine_brought"]}},
+            {"id": "l02", "speaker": "narrator", "text": "Il lit la lettre debout, sous la lanterne. Au milieu, il sort son crayon et corrige un accord, sans y penser. Puis il regarde son crayon.", "when": {"flag": ["aldine_writes"]}},
+            {"id": "l03", "speaker": "orven", "text": "Le portrait que vous m’aviez montré est sous ma lampe. J’ai racheté de l’encre, pour le deuxième encrier. Je ne savais pas pour qui.", "when": {"flag": ["orven_told"]}},
+            {"id": "l04", "speaker": "orven", "text": "Hier, Néria a posé un cadre sur mon bureau. « Objet trouvé », a-t-elle dit. Et elle est sortie en se mouchant.", "when": {"flag": ["orven_shielded"]}},
+            {"id": "l05", "speaker": "orven", "text": "Parmi mes clés, il y en avait une toute petite. On me l’a rendue. Elle ouvre un journal d’enfant. Je ne l’ai pas lu. J’attends la permission.", "when": {"flag": ["orven_dismissed"]}},
+            {"id": "l06", "speaker": "orven", "text": "À Lauze, on me demande si j’ai des enfants. Je réponds non, et j’ai mal aux mains. Tous les jours. Aux mains.", "when": {"flag": ["orven_lauze"]}},
+            {"id": "l07", "speaker": "orven", "text": "On me surveille nuit et jour. Personne ne m’a dit que je parlais à une porte fermée, tous les soirs, en passant.", "when": {"flag": ["orven_watched"]}},
+            {"id": "l08", "speaker": "narrator", "text": "« Aldine », dit-il enfin, comme on pose le pied sur une marche qu’on croyait absente. En haut du phare, une lanterne s’allume."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_cindre_vote",
+      "journal": "main",
+      "chapter": "ch6_ash_fever",
+      "opens_week": 34,
+      "summary": "Le Haut-Fourneau est éteint, et la fièvre monte encore. L’Ancre de Cindre doit sortir, ou être refaite, ou être lavée. Toute la ville descend dans la plaie. Cela n’était pas arrivé depuis trois cents ans.",
+      "fallback": "La nuit se rejoue ensuite en chronique, sans nouveau vote.",
+      "failure": "Une chute ramène au bord du puits. Le vote reste ouvert.",
+      "steps": [
+        {
+          "id": "brune",
+          "kind": "talk",
+          "zone_id": "cindre_wound",
+          "npc_id": "brune",
+          "objective": "Descendre avec toute la ville",
+          "risk_notice": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "brune", "text": "Tu m’avais dit : « Une ville malade. » C’est entré comme un clou. Alors j’ai fait comme avec les clous : j’ai accroché quelque chose dessus.", "when": {"flag": ["cindre_sick"]}},
+            {"id": "l02", "speaker": "brune", "text": "Tu m’avais dit qu’on faisait semblant. Regarde-les. Cinq mille personnes, et pas un sourire. C’est la plus belle chose que j’aie vue.", "when": {"flag": ["cindre_pretend"]}},
+            {"id": "l03", "speaker": "brune", "text": "Tu m’avais dit qu’on retenait les cheminées à dix. Ce soir, on est cinq mille. On va voir ce qu’on peut retenir.", "when": {"flag": ["cindre_beautiful"]}}
+          ]
+        },
+        {
+          "id": "turn",
+          "kind": "interact",
+          "zone_id": "cindre_wound",
+          "objective": "Écrire ton nom sur le mur des tours",
+          "count": 2,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Une file de cinq mille personnes, un bout de craie. Chacun écrit son nom sous le dernier « idem ». Personne ne part avant la fin."},
+            {"id": "l02", "speaker": "narrator", "text": "Grièche attend à l’écart. On lui tend la craie. C’est la voisine qui avait crié le plus fort, sur la place.", "when": {"flag": ["foreman_exposed"]}},
+            {"id": "l03", "speaker": "narrator", "text": "Grièche passe en dernier, la liste des maisons sous le bras. « Plus que trois cheminées », répète-t-il à tout le monde.", "when": {"flag": ["foreman_bargain"]}}
+          ]
+        },
+        {
+          "id": "three",
+          "kind": "listen",
+          "zone_id": "cindre_wound",
+          "objective": "Entendre les trois propositions",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "maro", "text": "On la retire. D’un coup, avec tout le monde au bout du câble. Ça lui fera mal une fois. Après, plus jamais."},
+            {"id": "l02", "speaker": "idran", "text": "On la refait. Légère, propre, avec mille volontaires qui savent. Sans rien pour tenir, la Fracture passe. Avec ça, personne n’est mangé."},
+            {"id": "l03", "speaker": "ysmee", "text": "On lave la plaie avec l’eau de Halmyre. C’est lent, et la moitié des forges sera noyée. Mais ce sera la première fois qu’en bas ils soignent quelqu’un."},
+            {"id": "l04", "speaker": "sela", "text": "Le garde que tu as soigné est là. Il a retrouvé sa sœur. Elle tient la deuxième corde.", "when": {"flag": ["cure_guard"]}},
+            {"id": "l05", "speaker": "sela", "text": "Le jeune forgeron que tu as soigné est là. Il annonce à tout le monde que les murs sont droits.", "when": {"flag": ["cure_smith"]}},
+            {"id": "l06", "speaker": "sela", "text": "Depuis ta goutte sur la paroi, le {titan} tourne la tête quand tu parles. Un tout petit peu. Regarde.", "when": {"flag": ["cure_titan"]}}
+          ]
+        },
+        {
+          "id": "vote",
+          "kind": "choice",
+          "zone_id": "cindre_wound",
+          "npc_id": "brune",
+          "objective": "Prendre un des trois câbles",
+          "dialogue": [
+            {"id": "l01", "speaker": "brune", "text": "Trois câbles. Chacun prend le sien, et l’on tire tous ensemble. Le plus lourd l’emporte. C’est comme ça qu’on vote, chez nous."}
+          ],
+          "options": [
+            {
+              "id": "vote_pull",
+              "label": "Le câble noir : arracher l’Ancre",
+              "sets": ["voted_pull"],
+              "reply": [
+                {"id": "r01", "speaker": "maro", "text": "Doucement, hein. Doucement, mais tous ensemble. … Excuse-nous, ma grande."}
+              ]
+            },
+            {
+              "id": "vote_swear",
+              "label": "Le câble de cuivre : la refaire, avec des volontaires",
+              "sets": ["voted_swear"],
+              "reply": [
+                {"id": "r01", "speaker": "idran", "text": "Mille noms, deux mille yeux ouverts. Je commence. Apportez-moi une plume, et quelqu’un qui retienne ce que je donne."}
+              ]
+            },
+            {
+              "id": "vote_tide",
+              "label": "Le câble bleu : laver la plaie avec la marée",
+              "sets": ["voted_tide"],
+              "reply": [
+                {"id": "r01", "speaker": "ysmee", "text": "Huit cents ans qu’elles gardent cette eau tiède, en bas. Elles se demandaient pour qui."}
+              ]
+            },
+            {
+              "id": "vote_rest",
+              "label": "Aucun. Rester près de sa tête, et lui tenir compagnie",
+              "sets": ["voted_rest"],
+              "reply": [
+                {"id": "r01", "speaker": "sela", "text": "On n’y pense jamais, à ça. Quelqu’un qui reste là, pendant. Je le note dans mes recettes."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "breath",
+          "kind": "observe",
+          "zone_id": "cindre_wound",
+          "objective": "Attendre avec elle",
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Cindre prend une inspiration, la plus longue de sa vie. Cinq mille personnes retiennent la leur."},
+            {"id": "l02", "speaker": "narrator", "text": "Puis elle souffle. Et, pour la première fois, la cendre qui retombe est froide."}
+          ]
+        }
+      ]
+    }
+  ]
+}

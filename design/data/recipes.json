@@ -575,6 +575,282 @@
       "transaction": "atomic_consume_create_charge"
     },
     {
+      "id": "r_flue_saber",
+      "profession": "forge",
+      "output_item": "flue_saber",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "furnace_glass",
+          "qty": 4
+        },
+        {
+          "item_id": "rust_crust",
+          "qty": 5
+        },
+        {
+          "item_id": "struck_ink",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 60,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_slag_axe",
+      "profession": "forge",
+      "output_item": "slag_axe",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "furnace_glass",
+          "qty": 4
+        },
+        {
+          "item_id": "rust_crust",
+          "qty": 5
+        },
+        {
+          "item_id": "struck_ink",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 60,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_lamp_staff",
+      "profession": "woodwork",
+      "output_item": "lamp_staff",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "furnace_glass",
+          "qty": 4
+        },
+        {
+          "item_id": "rust_crust",
+          "qty": 5
+        },
+        {
+          "item_id": "struck_ink",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 60,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_soot_bell",
+      "profession": "forge",
+      "output_item": "soot_bell",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "furnace_glass",
+          "qty": 4
+        },
+        {
+          "item_id": "rust_crust",
+          "qty": 5
+        },
+        {
+          "item_id": "struck_ink",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 60,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_flue_bow",
+      "profession": "woodwork",
+      "output_item": "flue_bow",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "furnace_glass",
+          "qty": 4
+        },
+        {
+          "item_id": "rust_crust",
+          "qty": 5
+        },
+        {
+          "item_id": "struck_ink",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 60,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_foundry_coat",
+      "profession": "woodwork",
+      "output_item": "foundry_coat",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "empty_plate",
+          "qty": 3
+        },
+        {
+          "item_id": "rust_crust",
+          "qty": 5
+        },
+        {
+          "item_id": "memory_thread",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 45,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_foundry_boots",
+      "profession": "woodwork",
+      "output_item": "foundry_boots",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "empty_plate",
+          "qty": 2
+        },
+        {
+          "item_id": "furnace_glass",
+          "qty": 3
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 12
+        }
+      ],
+      "fee_gold": 45,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_skin_pearl_tide",
+      "profession": "alchemy",
+      "output_item": "skin_pearl_tide",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "thirteenth_tide_pearl",
+          "qty": 3
+        },
+        {
+          "item_id": "memory_thread",
+          "qty": 2
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 5
+        }
+      ],
+      "fee_gold": 80,
+      "min_skill": 4,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_skin_pearl_roofs",
+      "profession": "alchemy",
+      "output_item": "skin_pearl_roofs",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "thirteenth_tide_pearl",
+          "qty": 5
+        },
+        {
+          "item_id": "keel_plate",
+          "qty": 12
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 120,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_skin_pearl_lamp",
+      "profession": "alchemy",
+      "output_item": "skin_pearl_lamp",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "lisane_pearl",
+          "qty": 3
+        },
+        {
+          "item_id": "amber_sap",
+          "qty": 6
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 3
+        }
+      ],
+      "fee_gold": 20,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_pearl_lustre",
+      "profession": "woodwork",
+      "output_item": "pearl_lustre",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "thirteenth_tide_pearl",
+          "qty": 2
+        },
+        {
+          "item_id": "bell_bronze",
+          "qty": 4
+        },
+        {
+          "item_id": "seed_lamp",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 60,
+      "min_skill": 4,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_pearl_standard",
+      "profession": "woodwork",
+      "output_item": "pearl_standard",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "thirteenth_tide_pearl",
+          "qty": 8
+        },
+        {
+          "item_id": "caravan_hide_tuft",
+          "qty": 20
+        },
+        {
+          "item_id": "memory_thread",
+          "qty": 3
+        }
+      ],
+      "fee_gold": 200,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
       "id": "r_amber_mash",
       "profession": "cooking",
       "output_item": "amber_mash",

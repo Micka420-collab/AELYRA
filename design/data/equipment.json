@@ -320,6 +320,212 @@
       "slot": "offhand",
       "class_id": "blade",
       "item_level": 3
+    },
+    {
+      "id": "flue_saber",
+      "slot": "weapon",
+      "class_id": "blade",
+      "item_level": 15
+    },
+    {
+      "id": "idem_blade",
+      "slot": "weapon",
+      "class_id": "blade",
+      "item_level": 17
+    },
+    {
+      "id": "last_turn",
+      "slot": "weapon",
+      "class_id": "blade",
+      "item_level": 19,
+      "legendary_effect": {
+        "ability_id": "ab_sword_6",
+        "text": "Ourlet tournant coûte 1 Cadence de moins et fait saigner 3 s de plus.",
+        "mods": [
+          {
+            "path": "gauge_cost",
+            "op": "add",
+            "value": -1
+          },
+          {
+            "path": "effects.bleed.duration_s",
+            "op": "add",
+            "value": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "slag_axe",
+      "slot": "weapon",
+      "class_id": "axe",
+      "item_level": 15
+    },
+    {
+      "id": "anchor_tooth",
+      "slot": "weapon",
+      "class_id": "axe",
+      "item_level": 17
+    },
+    {
+      "id": "unpaid_watch",
+      "slot": "weapon",
+      "class_id": "axe",
+      "item_level": 19,
+      "legendary_effect": {
+        "ability_id": "ab_axe_7",
+        "text": "Veine ouverte dure 3 s de plus et revient un cinquième plus vite.",
+        "mods": [
+          {
+            "path": "effects.lifesteal.duration_s",
+            "op": "add",
+            "value": 3
+          },
+          {
+            "path": "cooldown_s",
+            "op": "mul",
+            "value": 0.8
+          }
+        ]
+      }
+    },
+    {
+      "id": "lamp_staff",
+      "slot": "weapon",
+      "class_id": "staff",
+      "item_level": 15
+    },
+    {
+      "id": "struck_sentence",
+      "slot": "weapon",
+      "class_id": "staff",
+      "item_level": 17
+    },
+    {
+      "id": "ninth_hand",
+      "slot": "weapon",
+      "class_id": "staff",
+      "item_level": 19,
+      "legendary_effect": {
+        "ability_id": "ab_staff_2",
+        "text": "Suture lumineuse pose aussi un voile de 5 s.",
+        "mods": [
+          {
+            "path": "effects",
+            "op": "append",
+            "value": {
+              "type": "shield",
+              "pct": 120,
+              "duration_s": 5,
+              "on": "ally"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "soot_bell",
+      "slot": "weapon",
+      "class_id": "necromancer",
+      "item_level": 15
+    },
+    {
+      "id": "thousand_toll",
+      "slot": "weapon",
+      "class_id": "necromancer",
+      "item_level": 17
+    },
+    {
+      "id": "first_absent",
+      "slot": "weapon",
+      "class_id": "necromancer",
+      "item_level": 19,
+      "legendary_effect": {
+        "ability_id": "ab_bell_6",
+        "text": "Moisson de noms porte 4 m plus loin et revient un quart plus vite.",
+        "mods": [
+          {
+            "path": "range_m",
+            "op": "add",
+            "value": 4
+          },
+          {
+            "path": "cooldown_s",
+            "op": "mul",
+            "value": 0.75
+          }
+        ]
+      }
+    },
+    {
+      "id": "flue_bow",
+      "slot": "weapon",
+      "class_id": "bow",
+      "item_level": 15
+    },
+    {
+      "id": "beacon_bow",
+      "slot": "weapon",
+      "class_id": "bow",
+      "item_level": 17
+    },
+    {
+      "id": "last_glow",
+      "slot": "weapon",
+      "class_id": "bow",
+      "item_level": 19,
+      "legendary_effect": {
+        "ability_id": "ab_bow_6",
+        "text": "Marque du vent dure 5 s de plus et revient un quart plus vite.",
+        "mods": [
+          {
+            "path": "effects.vulnerable.duration_s",
+            "op": "add",
+            "value": 5
+          },
+          {
+            "path": "cooldown_s",
+            "op": "mul",
+            "value": 0.75
+          }
+        ]
+      }
+    },
+    {
+      "id": "foundry_coat",
+      "slot": "chest",
+      "class_id": null,
+      "item_level": 15
+    },
+    {
+      "id": "clerk_robe",
+      "slot": "chest",
+      "class_id": null,
+      "item_level": 17
+    },
+    {
+      "id": "thousand_mantle",
+      "slot": "chest",
+      "class_id": null,
+      "item_level": 19
+    },
+    {
+      "id": "foundry_boots",
+      "slot": "feet",
+      "class_id": null,
+      "item_level": 15
+    },
+    {
+      "id": "clerk_slippers",
+      "slot": "feet",
+      "class_id": null,
+      "item_level": 17
+    },
+    {
+      "id": "named_steps",
+      "slot": "feet",
+      "class_id": null,
+      "item_level": 19
     }
   ]
 }

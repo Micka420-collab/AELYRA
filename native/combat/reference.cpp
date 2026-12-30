@@ -334,6 +334,16 @@ bool Reference::creature(const std::string& id, const std::string& variant, int 
         out.rage_mult = rage["power_mult"].num(1);
         out.rage_text = rage["text"].str();
     }
+    const Json& trait = (*fight)["trait"];
+    if (trait.kind == Json::Object) {
+        out.trait = trait["type"].str();
+        out.echo_ratio = trait["ratio"].num() * power_mult;
+        out.echo_window = trait["same_cast_s"].num();
+        out.anger_step = trait["anger_per_hit"].num(1);
+        out.anger_max = trait["anger_max"].num(1);
+        out.answer_heal = trait["answer_heal"].num();
+        out.answers = std::max(1, int(trait["answers"].num(1)));
+    }
     for (auto& p : (*fight)["phases"].items) {
         Phase ph;
         ph.id = p["id"].str(); ph.text = p["text"].str();

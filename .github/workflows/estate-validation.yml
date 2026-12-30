@@ -23,3 +23,5 @@ jobs:
       - run: python -m unittest discover -s tests/estate -t .
       - name: Une année d'élevage, en réduction
         run: python -m tools.estate.simulate 1 120
+      - name: Économie d'un petit serveur, en réduction
+        run: python -m tools.estate.economy 40 120

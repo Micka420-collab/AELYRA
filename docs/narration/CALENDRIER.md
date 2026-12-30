@@ -6,7 +6,7 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 
 | Semaine | Nouvelles quêtes | Événements |
 |---|---|---|
-| 1 | Premiers pas sur Oréa ★; La voile d’Oréa ★; Un thé pour le capitaine; Les hauteurs d’Oréa; Échos des lanternes; Les plis du chemin | Le souffle du Refuge; La fête des marées |
+| 1 | Premiers pas sur Oréa ★; La voile d’Oréa ★; Un thé pour le capitaine; Les hauteurs d’Oréa; Échos des lanternes; Les plis du chemin; Celle qui ne voulait pas repartir | Le souffle du Refuge; La fête des marées |
 | 2 | Les murmures du quai ★; Le Treizième Coup ★; Le collectionneur de cartes; Un toit avant la pluie; La première suture; L’atelier des Plis; L’autre moitié |  |
 | 3 | L’enfant de la treizième marée ★; La caravane qui cherchait Oréa; Treize noms; Le Sylvarque blessé; Un lieu à soi; Le serment du refuge |  |
 | 4 | Trois mensonges ★; Sous Oréa ★; La Nuit immobile ★; Ce qu’on dira aux enfants |  |
@@ -32,31 +32,31 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | 24 | Ce que la ville en a fait ★; La treizième marée |  |
 | 25 | Huit épingles; Quarante jours |  |
 | 26 | Un Titan tousse ★; Deux nids, une clôture | Les Cendres se lèvent |
-| 27 |  | Les Cendres se lèvent |
-| 28 |  |  |
-| 29 |  |  |
-| 30 |  |  |
-| 31 |  | Camp de suture |
-| 32 |  | Camp de suture |
-| 33 |  |  |
-| 34 |  | La plaie de Cindre; vote du serveur : La plaie de Cindre |
-| 35 |  | La pluie des plaques |
-| 36 |  | La pluie des plaques |
-| 37 |  |  |
-| 38 |  |  |
-| 39 |  |  |
-| 40 |  | Les signaux du ciel |
-| 41 |  |  |
-| 42 |  |  |
-| 43 |  |  |
-| 44 |  | Le vent des serments |
-| 45 |  | Le vent des serments |
-| 46 |  |  |
-| 47 |  |  |
-| 48 |  | La dernière chronique |
-| 49 |  | La dernière chronique; vote du serveur : Ce dont AELYRA se souviendra |
-| 50 |  |  |
-| 51 |  |  |
-| 52 |  | La seconde fête des marées |
+| 27 | La ville qui tousse ★; Le Refuge des Cendres | Les Cendres se lèvent |
+| 28 | Idem ★; une au choix : Mille volontaires, une échelle / Le secret le mieux gardé d’Oréa / Doit-on ranger ? / Chacun son amour |  |
+| 29 | La fin de la journée; Sous la cendre, du vert |  |
+| 30 | Trois doses ★; une au choix : Le prix à voix haute / Beaucoup de haut / La plus grande pince du monde / En retard, mais attendus |  |
+| 31 | Zéro sac ★; Personne n’éteint personne | Camp de suture |
+| 32 | une au choix : À qui me remplacera / Deux voix dans le vent / Le rideau d’Ysoline | Camp de suture |
+| 33 | Quatre cent douze et une |  |
+| 34 | Chacun son tour ★ | La plaie de Cindre; vote du serveur : La plaie de Cindre |
+| 35 | Quatre chemins ★; une au choix : Trois cents pas pour un seul / Le millième / Une chose à travers laquelle on voit / La ville qui penche | La pluie des plaques |
+| 36 | Vous êtes la relève ? ★; Deux toises | La pluie des plaques |
+| 37 | Celle qui ne s’assoit pas ★; Le prix d’un parapluie; La première lampe |  |
+| 38 | Le pont qui crie; une au choix : Des bottes neuves / Reçu / Il y a toujours une chaîne / La colonne vide |  |
+| 39 | La première garde ★; Les gens d’en haut |  |
+| 40 | Les étoiles qui ne bougent pas ★; Le Chant des Étoiles Mortes | Les signaux du ciel |
+| 41 | Neuf points sur le dos |  |
+| 42 | Tout va bien ★ |  |
+| 43 | Tout va bien, merci; une au choix : À ouvrir avant / La chanson entière / Ici, quelqu’un |  |
+| 44 | Huit chaises ★; Une seule part de dessert | Le vent des serments |
+| 45 | une au choix : Sept clés par terre / Le mot qui manque / Le dernier maillon / La dernière page | Le vent des serments |
+| 46 | Huit dans le ciel, neuf dans l’eau ★ |  |
+| 47 | La Trace sans Nom; Le deuxième clou |  |
+| 48 | Que garde-t-on ? ★ | La dernière chronique |
+| 49 | La dernière treizième marée; Ce que l’année a laissé | La dernière chronique; vote du serveur : Ce dont AELYRA se souviendra |
+| 50 | Le premier coup ★ |  |
+| 51 | L’habit de l’an un; une au choix : La main, pas la clé / Racontée d’en bas / La moustache |  |
+| 52 | La deuxième voile ★ | La seconde fête des marées |
 
 ★ quête principale

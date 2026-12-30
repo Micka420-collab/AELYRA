@@ -122,6 +122,28 @@
       "trace": "Un perroquet qui réclame qu’on ferme la porte.",
       "quest_id": "q_whose_father",
       "flag": "name_anselme"
+    },
+    {
+      "id": "odrel",
+      "number": 12,
+      "name": "Odrel",
+      "blank_page": true,
+      "npc_id": "odrel",
+      "forgotten_by": "Maro, qui a travaillé neuf ans à côté de lui",
+      "trace": "Une rame polie par une main.",
+      "quest_id": "q_waking_guard",
+      "flag": "name_odrel"
+    },
+    {
+      "id": "aldine",
+      "number": 13,
+      "name": "Aldine",
+      "blank_page": true,
+      "npc_id": "aldine",
+      "forgotten_by": "Orven, son père",
+      "trace": "Le portrait d’une petite fille qui refuse de sourire.",
+      "quest_id": "q_aldine",
+      "flag": "name_aldine"
     }
   ]
 }
