@@ -350,6 +350,24 @@ def laque(n, graine=16):
     return Carreau(c, h, 0.0030, 0.24 + 0.10 * peau + 0.16 * ra + 0.30 * fi + 0.10 * lisse(large, 0, 0.4), np.zeros((n, n)), 1.0, 1.2)
 
 
+def cuir(n, graine=23):
+    """Cuir gras des ancriers : grain serré, plis de travail, sel dans les creux, une graisse sombre là où la main passe. Pour les sangles, les coiffes, les soufflets."""
+    tx, ty = tord(n, 0.010, 26, graine, 3)
+    d = aretes(n, semis(5200, graine + 1, 1.0), (tx, ty))
+    grain = lisse(d, 0.0002, 0.0042)                        # chaque perle du cuir, séparée par un sillon
+    large, moyen, fin = nuage(n, 3, 4, graine + 2), nuage(n, 14, 4, graine + 3, 0.6), nuage(n, 160, 2, graine + 4, 0.6)
+    dx, dy = tord(n, 0.030, 4, graine + 5)
+    pli = lisse(cretes(n, 7, 3, graine + 6, fy=15, decal=(dx, dy)), 0.925, 0.985) * lisse(nuage(n, 4, 3, graine + 7), -0.14, 0.14)
+    use = lisse(nuage(n, 4, 4, graine + 8), 0.04, 0.26)      # poli par les mains : le grain s'y efface
+    ra = raies(n, 260, graine + 9, (0.02, 0.16), 1.1)
+    h = norme(0.30 * grain * (1 - 0.6 * use) + 0.22 * moyen + 0.14 * large + 0.04 * fin - 0.55 * pli - 0.16 * ra)
+    c = teinte((0.0, "#150c07"), (0.30, "#2f1c10"), (0.60, "#4f321e"), (0.85, "#744d30"), (1.0, "#99704a"))(np.clip(0.44 + 0.10 * large + 0.10 * moyen + 0.15 * (grain - 0.7) + 0.05 * use + 0.10 * fin, 0, 1))
+    c = pose(c, 0.66 * pli, lineaire("#0d0704"))
+    c = pose(c, 0.34 * ra, lineaire("#a47c55"))
+    c = pose(c, 0.30 * lisse(0.9 - grain, 0.35, 0.80) * lisse(nuage(n, 22, 4, graine + 10, 0.62), -0.10, 0.34), lineaire("#8c8272"))      # le sel, au fond du grain seulement
+    return Carreau(c, h, 0.0060, 0.62 - 0.20 * use + 0.10 * fin + 0.14 * pli, np.zeros((n, n)), 0.5, 1.4)
+
+
 def coulures(n, graine, nombre=520):
     """Ce que l'eau laisse en descendant : chaque trace part d'un point, serpente un peu, s'élargit et s'efface. Raccordée."""
     r = np.random.default_rng(graine)
@@ -442,10 +460,10 @@ def masques(n, graine=10):
     return np.dstack([k(nuage(n, 3, 6, graine + 1)), k(d2 - d1), np.clip(0.40 + 0.10 * nuage(n, 10, 4, graine + 2, fy=3) + 0.62 * coulures(n, graine + 5), 0, 1), k(nuage(n, 32, 4, graine + 3, 0.62))])
 
 
-MATIERES = {"Calcaire": calcaire, "Dalle": dalle, "Ardoise": ardoise, "Strate": strate, "Ecaille": ecaille, "Os": os, "Cuivre": cuivre, "Fer": fer, "Bois": bois, "Mousse": mousse, "Laque": laque, "Craie": craie, "Ecrits": ecrits}
-TAILLES = {"Calcaire": 2048, "Dalle": 2048, "Ardoise": 1024, "Strate": 1024, "Ecaille": 2048, "Os": 2048, "Cuivre": 1024, "Fer": 1024, "Bois": 1024, "Mousse": 512, "Laque": 1024, "Craie": 1024, "Ecrits": 512,
+MATIERES = {"Calcaire": calcaire, "Dalle": dalle, "Ardoise": ardoise, "Strate": strate, "Ecaille": ecaille, "Os": os, "Cuivre": cuivre, "Fer": fer, "Bois": bois, "Mousse": mousse, "Laque": laque, "Cuir": cuir, "Craie": craie, "Ecrits": ecrits}
+TAILLES = {"Calcaire": 2048, "Dalle": 2048, "Ardoise": 1024, "Strate": 1024, "Ecaille": 2048, "Os": 2048, "Cuivre": 1024, "Fer": 1024, "Bois": 1024, "Mousse": 512, "Laque": 1024, "Cuir": 1024, "Craie": 1024, "Ecrits": 512,
            "Toile": 1024, "Garance": 1024, "Chanvre": 512, "Passementerie": 1024, "Broderie_dg_underways": 2048, "Broderie_guet": 1024}
-TUILE_M = {"Calcaire": 2.0, "Dalle": 2.0, "Ardoise": 1.0, "Strate": 3.0, "Ecaille": 2.0, "Os": 2.0, "Cuivre": 1.0, "Fer": 1.0, "Bois": 1.0, "Mousse": 0.5, "Laque": 1.0, "Craie": 3.4, "Ecrits": 1.0,
+TUILE_M = {"Calcaire": 2.0, "Dalle": 2.0, "Ardoise": 1.0, "Strate": 3.0, "Ecaille": 2.0, "Os": 2.0, "Cuivre": 1.0, "Fer": 1.0, "Bois": 1.0, "Mousse": 0.5, "Laque": 1.0, "Cuir": 0.5, "Craie": 3.4, "Ecrits": 1.0,
            "Toile": 0.40, "Garance": 0.40, "Chanvre": 0.25, "Passementerie": 0.40}
 ETOFFES = ("Toile", "Garance", "Passementerie", "Broderie_dg_underways", "Broderie_guet")          # la lumière rasante y accroche un duvet
 

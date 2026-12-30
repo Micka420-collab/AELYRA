@@ -9,9 +9,12 @@ Aucune de ces pièces ne connaît d'avance la forme de son support : elles la li
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from .formes import Maille, _unite, accorde, alea, balayage, boite, cotes_rond, courbe, normales, pose, tournage
+from .matieres import TUILE_M
 
 CORDAGE, TORON = (0.012, 0.488), (0.512, 0.988)            # les deux moitiés de la planche « Chanvre »
 EFFILOCHE = 0.0014
@@ -76,6 +79,118 @@ def section(m, o, axe=(0, 0, 1), portee=0.6, rayon=0.1, matieres=("Os", "Bois"),
     L = L + gaussian_filter1d(np.maximum(R - L, 0), 1.2, mode="wrap") * 1.6        # jamais sous la vraie surface
     an = (np.arange(n) + 0.5) / n * 2 * np.pi
     return o + c, u, v, w, lambda q: np.interp(np.asarray(q) % (2 * np.pi), np.concatenate([an - 2 * np.pi, an, an + 2 * np.pi]), np.tile(np.maximum(L, R), 3))
+
+
+def touche(m, o, vers, matieres=None, portee=2.0):
+    """Lance un rayon depuis `o` et rend (point, normale) du premier morceau de `m` rencontré, ou rien. Ce qui s'accroche part de là, jamais d'un plan supposé."""
+    o, w = np.asarray(o, float), np.asarray(vers, float) / np.linalg.norm(vers)
+    mieux = (portee, None, None)
+    for p, n, _, _, t, mat in m.lots:
+        if matieres is not None and mat not in matieres:
+            continue
+        a, e1, e2 = p[t[:, 0]], p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]
+        h = np.cross(w, e2)
+        det = (e1 * h).sum(1)
+        ok = np.abs(det) > 1e-14
+        inv = np.where(ok, 1 / np.where(ok, det, 1), 0)
+        s = o - a
+        u = (s * h).sum(1) * inv
+        q = np.cross(s, e1)
+        v = (q @ w) * inv
+        d = (e2 * q).sum(1) * inv
+        k = np.flatnonzero(ok & (u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) & (d > 1e-6) & (d < mieux[0]))
+        if len(k):
+            i = k[d[k].argmin()]
+            nn = n[t[i, 0]] * (1 - u[i] - v[i]) + n[t[i, 1]] * u[i] + n[t[i, 2]] * v[i]
+            mieux = (float(d[i]), o + w * d[i], nn / max(np.linalg.norm(nn), 1e-9))
+    return None if mieux[1] is None else (mieux[1], mieux[2])
+
+
+MARINES = ("Calcaire", "Dalle", "Ardoise", "Strate", "Os", "Ecaille", "Fer", "Bois", "Laque")      # jamais le cuivre : rien ne s'y accroche, on en doublait les coques pour cela
+
+
+def bernique(m, o, n, e, r, d=0, matiere="Os"):
+    """Une bernique collée en `o` sur une surface de normale `n`, large de 2 `e`. Des côtes, des stries d'âge, un sommet décentré : aucune n'est ronde."""
+    k, g, h = int(r.integers(9, 14)), r.uniform(0, 6.28, 2), r.uniform(0.62, 1.0)
+    prof = ([(1.05, -0.30), (1.0, 0.03), (0.89, 0.17), (0.865, 0.20), (0.68, 0.43), (0.65, 0.455), (0.40, 0.68), (0.15, 0.85), (0.0, 0.88)] if d == 0 else [(1.0, -0.30), (0.88, 0.18), (0.42, 0.68), (0.0, 0.88)])
+    un = Maille()
+    tournage(un, prof, matiere, cotes=(18, 8, 5, 4)[d], section=lambda a: 1 + (0.055 * np.cos(k * a + g[0]) if d == 0 else 0) + 0.10 * np.cos(2 * a + g[1]), vif=9, c=(r.uniform(0.12, 0.62), 0, 0, 0), tuile=0.5)
+    for p, _, _, c, _, _ in un.lots:                        # sale au pied, usée au sommet
+        c[:, 1] = 0.85 - 0.75 * np.clip(p[:, 2] / 0.45, 0, 1)
+        c[:, 2] = 0.75 * np.clip((p[:, 2] - 0.45) / 0.4, 0, 1)
+    M, t = np.eye(4), r.uniform(0, 6.28)
+    M[:3, :3] = base(_unite((np.asarray(n, float) + r.normal(0, 0.09, 3))[None])[0]) @ np.array([(1, 0, 0.26 * np.cos(t)), (0, 1, 0.26 * np.sin(t)), (0, 0, h)]) * e
+    M[:3, 3] = o
+    m.joint(un, M)
+    return m
+
+
+def base(n, vers=None):
+    """Matrice 3 x 3 dont la troisième colonne est `n` : ce qui est modelé debout se pose sur une surface de normale `n`."""
+    u, v, w = repere(n, vers)
+    return np.column_stack([u, v, w])
+
+
+# ---- surfaces ---------------------------------------------------------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Coup:
+    """Un coup reçu : où, de quel rayon, dans quelle direction, à quelle profondeur."""
+    centre: tuple
+    rayon: float
+    vers: tuple
+    fond: float
+
+
+def frappe(P, coups):
+    """Enfonce les coups. Rend les points, la lèvre relevée (0 à 1) et le creux (0 à 1) de chaque sommet. Aucun n'est rond : la tôle cède d'un côté."""
+    P = np.array(P, float)
+    lev, cre = np.zeros(len(P)), np.zeros(len(P))
+    for i, c in enumerate(coups):
+        u, v, w = repere(c.vers)
+        q = P - np.asarray(c.centre, float)
+        x, y, z = q @ u, q @ v, q @ w
+        an = np.arctan2(y, x)
+        f = 1.7 * i + 13.0 * c.rayon
+        t = np.hypot(x, y) / (c.rayon * (1 + 0.20 * np.sin(2 * an + f) + 0.11 * np.sin(3 * an + 2.1 * f) + 0.05 * np.sin(7 * an + f)))
+        pres = np.abs(z) < 1.3 * c.rayon
+        k = np.clip(1 - t ** 2, 0, 1) ** 1.35 * pres
+        b = np.exp(-((t - 1.03) / 0.17) ** 2) * pres
+        P += w * (c.fond * (k - 0.13 * b))[:, None]
+        cote = np.clip(0.42 + 0.62 * np.cos(an - 2.2 * f) + 0.30 * np.sin(5 * an + 3 * f), 0, 1)      # l'arme a raclé la lèvre d'un côté seulement
+        lev, cre = np.maximum(lev, np.exp(-((t - 0.97) / 0.10) ** 2) * cote * pres), np.maximum(cre, k)
+    return P, lev, cre
+
+
+def nappe(m, P, n, k, matiere, c, oeil, tuile=None, ferme=False, vers=1, dec=(0.0, 0.0)):
+    """Surface écrite point par point : `n` colonnes de `k` points. `oeil` : un point du côté opposé à la face vue (`vers` = 1), ou du même côté (-1).
+    Les UV suivent la longueur vraie, mesurée depuis le milieu : une pièce qui se resserre garde le grain de sa matière."""
+    P = np.asarray(P, float).reshape(-1, 3)
+    i = (np.arange(n - 1)[:, None] * k + np.arange(k - 1)).ravel()
+    t = np.concatenate([np.stack([i, i + k, i + k + 1], 1), np.stack([i, i + k + 1, i + 1], 1)])
+    g = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]])
+    aire = np.linalg.norm(g, axis=1)
+    if (g * (P[t].mean(1) - np.asarray(oeil, float))).sum() * vers < 0:
+        t = t[:, ::-1]
+    t = t[aire > 1e-12]
+    nn = normales(P, t).reshape(n, k, 3)
+    if ferme:
+        nn[0] = nn[-1] = _unite(nn[0] + nn[-1])
+    X = P.reshape(n, k, 3)
+    lu = np.concatenate([np.zeros((1, k)), np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=2), 0)])
+    lv = np.concatenate([np.zeros((n, 1)), np.cumsum(np.linalg.norm(np.diff(X, axis=1), axis=2), 1)], 1)
+    tuile = tuile or TUILE_M.get(matiere, 1.0)
+    if ferme:                                               # un nombre entier de tuiles : la couture ne se voit pas
+        tour = lu[-1].max()
+        lu = lu / lu[-1:].clip(1e-9) * max(1, round(tour / tuile)) * tuile
+    else:
+        lu = lu - lu[n // 2]
+    uv = np.stack([lu, np.broadcast_to(lv[n // 2], (n, k)) if not ferme else lv], -1).reshape(-1, 2) / tuile + dec
+    return m.ajoute(P, t, uv, matiere, n=nn.reshape(-1, 3), c=c)
+
+
+def ourlet(m, chemin, r, matiere="Cuivre", d=0, ferme=False, c=(0.55, 0.12, 0.80, 0), plat=1.0, haut=None, cotes=(8, 6, 4, 3)):
+    """Un bord roulé : le fil de métal qui ferme une tôle."""
+    return balayage(m, chemin, (np.tile((r, r * plat), (len(chemin), 1)) if np.ndim(r) == 0 else np.column_stack([r, np.asarray(r) * plat])), matiere, cotes=cotes[d], ferme=ferme, c=c, haut=haut)
 
 
 def _bande(m, angles, profil, place, matiere, c, tuile, vif=0.55):

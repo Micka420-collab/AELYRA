@@ -140,7 +140,7 @@ def pierre(nom, dossier):
         c = N.n("VectorMath", c, None, operation="SCALE")
         N.met(c.node.inputs["Scale"], f)
     # 2. patine : elle part des creux et des coulures, et gagne avec la valeur de l'instance
-    s = N.plus(N.plus(N.fois(grand, 0.46), N.fois(coule, 0.26)), N.plus(N.fois(creux, 0.30), N.fois(N.moins(1.0, h), 0.22)))
+    s = N.plus(N.plus(N.fois(grand, 0.46), N.fois(coule, 0.26)), N.plus(N.fois(creux, PATINES.get(nom, {}).get("creux", 0.30)), N.fois(N.moins(1.0, h), 0.22)))
     seuil = N.moins(1.05 - PATINES.get(nom, {}).get("avance", 0.0), N.fois(patine, 0.92))
     mp = N.fois(N.lisse(s, N.moins(seuil, 0.10), N.plus(seuil, 0.12)), 0.88)
     mo = N.lisse(N.plus(nz, N.fois(N.moins(grain, 0.5), 0.7)), 0.30, 0.80)            # debout : turquoise ; couché : mousse
@@ -190,14 +190,23 @@ def seve(dossier):
     return N.fin(b.outputs[0])
 
 
-def braise():
+def braise(dossier):
+    """Une braise sous sa croûte. A dit la chaleur ; les cellules de l'image de masques dessinent les fentes par où elle sort."""
+    K_ = BRAISE
     N = Noeuds("M_Donjon_Braise")
     va = N.g.nodes.new("ShaderNodeAttribute"); va.attribute_name = "Usure"
+    uv = N.n("UVMap", uv_map="UV")
+    t = N.g.nodes.new("ShaderNodeTexImage"); t.image = image(Path(dossier) / "T_Donjon_Masques.png")
+    N.met(t.inputs[0], N.n("VectorMath", uv, (1 / K_["fentes_m"],) * 3, operation="MULTIPLY"))
+    ma, grain = N.separe(t.outputs[0]), t.outputs[1]
+    fente = N.lisse(ma[1], 0.34, 0.03)
+    chaleur = N.fois(N.fois(va.outputs[3], N.objet("seve")), N.plus(N.fois(N.lisse(grain, 0.35, 0.85), 0.42), N.plus(0.10, N.fois(fente, 0.95))))
+    c = N.mix(N.lisse(chaleur, 0.62, 1.35), N.mix(N.lisse(chaleur, 0.04, 0.50), K_["froid"], K_["couleur"]), K_["chaud"])
     b = N.g.nodes.new("ShaderNodeBsdfPrincipled")
-    b.inputs["Base Color"].default_value = (0.02, 0.01, 0.005, 1)
-    b.inputs["Roughness"].default_value = 0.6
-    b.inputs["Emission Color"].default_value = (*BRAISE["couleur"], 1)
-    N.met(b.inputs["Emission Strength"], N.fois(N.fois(va.outputs[3], N.objet("seve")), BRAISE["force"]))
+    N.met(b.inputs["Base Color"], N.mix(N.fois(N.lisse(grain, 0.50, 0.85), N.moins(1.0, N.lisse(chaleur, 0.05, 0.4))), K_["croute"], K_["cendre"]))
+    b.inputs["Roughness"].default_value = 0.88
+    N.met(b.inputs["Emission Color"], c)
+    N.met(b.inputs["Emission Strength"], N.fois(N.calc("POWER", chaleur, 1.35), K_["force"]))
     return N.fin(b.outputs[0])
 
 
@@ -299,7 +308,7 @@ def matiere(nom, dossier):
     if nom == "Jour":
         return jour()
     if nom == "Braise":
-        return braise()
+        return braise(dossier)
     if nom == "Lampe":
         return lampe_de_seve(dossier)
     return pierre(nom, dossier)

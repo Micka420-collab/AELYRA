@@ -332,26 +332,11 @@ def grande_chaine(n=11, d=0, v=0):
     m = chaine(n, l, e, d, haut=n * (l - 2 * e * 1.04) / 2, etai=True, graine=11 + v, large=0.60)
     r = alea("grande_chaine", v)
     if d < 2:
-        for k in range(26 if d == 0 else 12):               # colonies de berniques sur le fer
-            z = r.uniform(-12, 8)
-            i = int((n * (l - 2 * e * 1.04) / 2 - z) / (l - 2 * e * 1.04))
-            a = r.choice((-1, 1))
-            c = np.array([a * (l * 0.30 - e + 0.02), 0, z])
-            u = np.array([a * 0.75, r.choice((-1, 1)) * 0.65, 0.0])
-            p = c + u * e
-            if i % 2:
-                p, u = np.array([-p[1], p[0], z]), np.array([-u[1], u[0], 0])
-            for _ in range(4):
-                s = r.uniform(0.04, 0.10)
-                t0 = np.cross(u, (0, 0, 1.0))
-                q = p + t0 / np.linalg.norm(t0) * r.normal(0, 0.06) + (0, 0, r.normal(0, 0.14)) - u / np.linalg.norm(u) * 0.02
-                un = Maille()
-                tournage(un, [(1.0, -0.4), (0.86, 0.20), (0.42, 0.66), (0.10, 0.80), (0, 0.76)], "Os", cotes=6, vif=9, c=(r.uniform(0.2, 0.6), 0.35, 0.5, 0), tuile=0.5)
-                w = u / np.linalg.norm(u)
-                t1 = np.cross(w, (0, 0, 1.0)); t1 /= np.linalg.norm(t1)
-                g = np.eye(4)
-                g[:3, 0], g[:3, 1], g[:3, 2], g[:3, 3] = t1 * s, np.cross(w, t1) * s, w * s, q
-                m.joint(un, g)
+        for _ in range(34 if d == 0 else 16):               # colonies de berniques sur le fer ; là où le rayon passe dans le maillon, il n'y a rien
+            a, z = r.uniform(0, 2 * np.pi), r.uniform(-12, 8)
+            w = np.array([-np.cos(a), -np.sin(a), 0.0])
+            o = -w + np.cross(w, (0, 0, 1.0)) * r.normal(0, 0.55) + (0, 0, z)
+            berniques(m, r, 1, lambda _, o=o: o, d, serre=0.13, vers=w, sur=("Fer",))
     return m
 
 

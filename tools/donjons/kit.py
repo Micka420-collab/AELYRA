@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 
 from .bruits import lisse, volume
-from .ferrures import clou, collier, corde, lampe_seve, ligature, sabot
+from .ferrures import MARINES, bernique, clou, collier, corde, lampe_seve, ligature, sabot, touche
 from .formes import (SOL, Maille, alea, appareil, balayage, bloc, boite, centre, courbe, coupe_convexe, ecaille, grille, opus, oriente, os_long, pavage,
                      plan, pose, rectangle, tournage)
 
@@ -118,19 +118,26 @@ def mur(genre, v=0, d=0):
     return m
 
 
-def berniques(m, r, n, ou, d=0, serre=0.11):
-    """Berniques accrochées à une paroi tournée vers -Y : le relief d'Oréa, et la forme du casque des gardes."""
+def berniques(m, r, n, ou, d=0, serre=0.11, vers=(0, 1, 0), sur=MARINES):
+    """`n` colonies de berniques : une grosse au milieu, les petites autour. Chacune est collée là où un rayon lancé vers la paroi touche vraiment la pierre ou l'os ;
+    là où il ne touche rien, il n'y a pas de bernique."""
+    w = np.asarray(vers, float) / np.linalg.norm(vers)
+    u = np.cross(w, (0, 0, 1) if abs(w[2]) < 0.9 else (1, 0, 0))
+    u /= np.linalg.norm(u)
+    v = np.cross(u, w)
+    cible = Maille()
+    cible.lots = list(m.lots)                               # jamais une bernique sur une bernique
+    posees = []
     for k in range(n):
         c = np.asarray(ou(k), float)
-        for _ in range(int(r.integers(2, 6))):
-            e = r.uniform(0.028, 0.075)
-            q = c + np.append(r.normal(0, serre, 1), [0, r.normal(0, serre)])
-            g = pose(*q, tangage=90 + r.uniform(-12, 12), roulis=r.uniform(-15, 15), e=e)
-            cote = r.integers(6, 9)
-            un = Maille()
-            tournage(un, [(1.0, -0.25), (0.86, 0.20), (0.42, 0.66), (0.10, 0.80), (0, 0.76)], "Os", cotes=7 if d == 0 else 5,
-                     section=lambda a, cote=cote: 1 + 0.10 * np.cos(cote * a), vif=9, c=(r.uniform(0.2, 0.6), 0.35, 0.5, 0), tuile=0.5)
-            m.joint(un, g)
+        for i in range(int(r.integers(4, 9))):
+            e = r.uniform(0.045, 0.070) if i == 0 else 0.018 + 0.034 * r.uniform() ** 1.8
+            x, y = (0, 0) if i == 0 else r.normal(0, serre, 2)
+            q = touche(cible, c + u * x + v * y - w * 0.8, w, sur, 1.7)
+            if q is None or q[1] @ w > -0.25 or any(np.linalg.norm(q[0] - a) < 0.86 * (e + b) for a, b in posees):
+                continue
+            posees.append((q[0], e))
+            bernique(m, q[0], q[1], e, r, d)
     return m
 
 

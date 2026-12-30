@@ -26,13 +26,15 @@ NU = {
     "Ardoise": dict(seuil=0.62, large=0.16, couleur=(0.180, 0.205, 0.190), rugosite=0.70, metal=0.0),
     "Os": dict(seuil=0.68, large=0.20, couleur=(0.800, 0.730, 0.590), rugosite=0.30, metal=0.0),
     "Ecaille": dict(seuil=0.70, large=0.20, couleur=(0.720, 0.650, 0.500), rugosite=0.34, metal=0.0),
+    "Cuir": dict(seuil=0.62, large=0.20, couleur=(0.330, 0.215, 0.130), rugosite=0.70, metal=0.0),
 }
-# La patine a la couleur de ce qui ronge chaque matière ; `avance` : elle y prend plus tôt. Sans ligne ici : le turquoise d'Oréa, sur la pierre et l'os.
+# La patine a la couleur de ce qui ronge chaque matière ; `avance` : elle y prend plus tôt ; `creux` : ce qu'y pèse un creux (0,30 sinon). Sans ligne ici : le turquoise d'Oréa, sur la pierre et l'os.
 PATINES = {
     "Fer": dict(sombre=(0.070, 0.020, 0.007), claire=(0.340, 0.120, 0.034), rugosite=0.92),
     "Cuivre": dict(sombre=(0.030, 0.115, 0.095), claire=(0.165, 0.375, 0.300), rugosite=0.86, avance=0.20),
     "Bois": dict(sombre=(0.018, 0.026, 0.013), claire=(0.105, 0.125, 0.062), rugosite=0.90),
-    "Laque": dict(sombre=(0.030, 0.016, 0.010), claire=(0.210, 0.095, 0.050), rugosite=0.80),
+    "Laque": dict(sombre=(0.030, 0.016, 0.010), claire=(0.210, 0.095, 0.050), rugosite=0.80, creux=0.62),
+    "Cuir": dict(sombre=(0.050, 0.046, 0.036), claire=(0.200, 0.190, 0.160), rugosite=0.92),
     "Toile": dict(sombre=(0.030, 0.036, 0.034), claire=(0.150, 0.165, 0.150), rugosite=0.96),
     "Garance": dict(sombre=(0.038, 0.022, 0.018), claire=(0.190, 0.135, 0.105), rugosite=0.96),
     "Chanvre": dict(sombre=(0.016, 0.024, 0.012), claire=(0.095, 0.118, 0.058), rugosite=0.95),
@@ -40,7 +42,8 @@ PATINES = {
 VELOURS = 1.35                            # le duvet des étoffes : elles s'éclairent quand on les voit de biais
 # couleur et force des matières lumineuses
 SEVE = dict(couleur=(1.0, 0.44, 0.085), sombre=(0.030, 0.014, 0.005), force=6.5)
-BRAISE = dict(couleur=(1.0, 0.17, 0.022), force=1.6)     # la couleur de sommet A dit où elle couve ; plus fort, l'image la blanchit
+BRAISE = dict(                            # la couleur de sommet A dit où elle couve ; la croûte est noire, la chaleur sort par ses fentes ; trop fort, l'image la blanchit
+    froid=(0.62, 0.022, 0.002), couleur=(1.0, 0.155, 0.018), chaud=(1.0, 0.50, 0.12), force=1.9, fentes_m=0.34, croute=(0.014, 0.011, 0.010), cendre=(0.120, 0.108, 0.098))
 LAMPE = dict(                             # une goutte de sève : dorée au coeur, rousse au bord, un fond trouble ; au-dessus de son niveau, un verre fumé
     fond=(0.55, 0.055, 0.004), bord=(1.0, 0.150, 0.010), coeur=(1.0, 0.600, 0.200), force=1.25, vide=(0.030, 0.011, 0.004), vide_lueur=0.10,
     veines_m=0.55, bulles_m=0.16, corps=(0.05, 0.018, 0.004), rugosite=0.12)

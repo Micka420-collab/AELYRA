@@ -11,6 +11,7 @@ import numpy as np
 
 from .formes import SOL, Maille, alea, balayage, boite, courbe, os_long, plan, pose, tournage
 from .kit import berniques, collier, corde, lampe_seve, rivet
+from .kit_casque import casque_geant
 from .kit_portes import chaine, maillon
 from .lettres import releve
 from .regles import CORPS, RAYON_POSTE
@@ -197,63 +198,6 @@ def ancre(h=6.2, d=0, v=0):
             t = np.radians(-90 + r.uniform(-46, 46))
             return np.array([R * np.cos(t), y - 0.17 * k, 2.95 * k + R * np.sin(t)])
         berniques(m, r, 7 if d == 0 else 3, sur_bras, d, serre=0.05)
-    return m
-
-
-def casque_geant(h=1.7, d=0, brise=False):
-    """Le casque du gardien, laqué rouge, écaillé, vide. Origine au sommet, à l'anneau qui le suspend ; la fente regarde -Y."""
-    m, r = Maille(), alea("casque_geant", round(h * 100))
-    n = (44, 26, 16, 10)[d]
-    H = h
-    cr = lambda a: 1 + 0.030 * np.cos(13 * a)               # treize cannelures, comme la ronde
-    L = lambda *p: [(x * H, (z - 1.0) * H) for x, z in p]
-    dome = L((0.400, 0.300), (0.405, 0.36), (0.392, 0.50), (0.352, 0.64), (0.285, 0.765), (0.195, 0.865), (0.095, 0.925), (0.045, 0.94))
-    tournage(m, dome, "Laque", cotes=n, vif=9, section=cr, c=(0.5, 0.05, 0.55, 0))
-    # le bord : large, tombant, comme une bernique
-    tournage(m, L((0.395, 0.285), (0.52, 0.245), (0.655, 0.165), (0.668, 0.178), (0.655, 0.200), (0.535, 0.278), (0.402, 0.330)), "Laque", cotes=n, vif=1.4, c=(0.45, 0.10, 0.75, 0))
-    tournage(m, L((0.645, 0.150), (0.682, 0.160), (0.684, 0.186), (0.650, 0.205)), "Cuivre", cotes=n, vif=9, c=(0.6, 0.1, 0.8, 0))
-    # le masque : fermé derrière, fendu devant
-    face, dos = (np.radians(-90 - 74), np.radians(-90 + 74)), (np.radians(-90 + 74), np.radians(270 - 74))
-    bas = lambda x: L((0.300, -0.30 + x), (0.352, -0.20), (0.372, 0.02))
-    tournage(m, L((0.300, -0.30), (0.352, -0.20), (0.375, 0.06), (0.382, 0.29)), "Laque", cotes=max(4, n // 2), arc=dos, vif=9, c=(0.42, 0.15, 0.45, 0))
-    tournage(m, L((0.300, -0.30), (0.352, -0.20), (0.372, 0.015)), "Laque", cotes=max(4, n // 2), arc=face, vif=9, c=(0.42, 0.15, 0.45, 0))
-    tournage(m, L((0.377, 0.125), (0.382, 0.29)), "Laque", cotes=max(4, n // 2), arc=face, vif=9, c=(0.42, 0.25, 0.45, 0))
-    a = np.linspace(*face, (22, 14, 8, 5)[d])
-    for z, e in ((0.020, 0.018), (0.120, 0.018)):           # l'ourlet de cuivre de la fente
-        balayage(m, np.column_stack([0.378 * H * np.cos(a), 0.378 * H * np.sin(a), 0 * a + (z - 1.0) * H]), e * H, "Cuivre", cotes=(7, 5, 4, 3)[d], c=(0.6, 0.1, 0.85, 0))
-    balayage(m, np.array([(0, -0.372, 0.03), (0, -0.386, 0.12), (0, -0.40, 0.29)]) * H - (0, 0, H), 0.020 * H, "Cuivre", cotes=(7, 5, 4, 3)[d], c=(0.6, 0.1, 0.85, 0))
-    # dedans : le noir, et une braise qui veille
-    tournage(m, L((0.0, 0.42), (0.350, 0.32), (0.352, -0.18), (0.290, -0.29)), "Strate", cotes=max(8, n // 2), vif=9, c=(0.0, 1.0, 0, 0))
-    t = np.linspace(*face, (16, 10, 6, 4)[d])
-    k, u = len(t), np.linspace(-1, 1, len(t))
-    q = np.column_stack([0.361 * H * np.cos(t), 0.361 * H * np.sin(t)])            # devant le fond noir (0,352), derrière la laque (0,372)
-    P = np.concatenate([np.column_stack([q, np.full(k, (z - 1.0) * H)]) for z in (0.005, 0.070, 0.145)])
-    vif = np.concatenate([0.25 * (1 - u ** 2), (1 - np.abs(u) ** 2.6), 0.15 * (1 - u ** 2)]).clip(0, 1)
-    j = np.arange(k - 1)
-    f = np.concatenate([np.concatenate([np.stack([j, j + 1, j + k + 1], 1), np.stack([j, j + k + 1, j + k], 1)]) + k * i for i in range(2)])
-    m.ajoute(P, f, P[:, (0, 2)], "Braise", n=np.tile(np.column_stack([np.cos(t), np.sin(t), 0 * t]), (3, 1)), c=np.column_stack([0 * vif + 0.5, 0 * vif, 0 * vif, vif]))
-    # la crête, d'avant en arrière : une nervure
-    u = np.linspace(-1, 1, (17, 11, 7, 5)[d])
-    y, z = 0.415 * np.sin(u * 1.32), 0.33 + 0.62 * np.cos(u * 1.32) ** 0.62
-    balayage(m, np.column_stack([0 * u, y * H, (z - 1.0) * H]), np.column_stack([np.full(len(u), 0.024 * H), (0.050 - 0.022 * u ** 2) * H]), "Cuivre", cotes=(8, 6, 4, 4)[d], haut=(1, 0, 0), c=(0.6, 0.1, 0.8, 0))
-    for s in (-1, 1):                                       # charnières
-        rivet(m, (s * 0.392 * H, 0.0, (0.21 - 1.0) * H), (s, 0, 0), 0.045 * H)
-    if d < 3:                                               # la jugulaire : personne ne l'a rattachée
-        for s, bout in ((-1, [(0.402, -0.03, 0.17), (0.415, -0.05, -0.06), (0.392, -0.08, -0.30), (0.360, -0.05, -0.52), (0.372, -0.02, -0.66)]),
-                        (1, [(0.402, -0.03, 0.17), (0.418, -0.06, -0.05), (0.398, -0.10, -0.24), (0.385, -0.13, -0.37)])):
-            q = courbe([(s * x * H, y * H, (z - 1.0) * H) for x, y, z in bout], (15, 9, 5)[d])
-            balayage(m, q, np.tile((0.034 * H, 0.0075 * H), (len(q), 1)), "Toile", cotes=(8, 6, 4)[d], haut=(s, 0.25, 0), c=(0.30, 0.25, 0.7, 0))
-            if s < 0:                                       # sa boucle de cuivre, au bout
-                a = np.linspace(0, 2 * np.pi, (13, 9, 7)[d])[:-1]
-                balayage(m, q[-1] + np.column_stack([0 * a, 0.045 * H * np.cos(a), -0.030 * H + 0.040 * H * np.sin(a)]), 0.008 * H, "Cuivre", cotes=(6, 5, 4)[d], ferme=True, haut=(1, 0, 0), c=(0.7, 0.05, 0.9, 0))
-    if d < 2:
-        for a, x in zip(r.uniform(0.4, 2.7, 9 if d == 0 else 4), r.uniform(0.47, 0.60, 9)):    # il est resté longtemps sous l'eau : des berniques sur le bord, derrière
-            touffe = berniques(Maille(), r, 1, lambda k: (0, 0, 0), d, serre=0.045)
-            m.joint(touffe, pose(x * H * np.cos(a), x * H * np.sin(a), (0.330 - 0.514 * (x - 0.402) - 1.0) * H, lacet=np.degrees(a) + 90, tangage=-62.8, e=H / 2.35))
-        for i in range(13):                                 # treize rivets au front
-            t = 2 * np.pi * (i + 0.5) / 13 - np.pi / 2
-            rivet(m, (0.415 * H * np.cos(t), 0.415 * H * np.sin(t), (0.345 - 1.0) * H), (np.cos(t), np.sin(t), 0.1), 0.020 * H)
-    m.joint(maillon(0.20 * H, 0.020 * H, d, matiere="Cuivre", large=0.9), pose(0, 0, -0.045 * H + 0.03))
     return m
 
 
