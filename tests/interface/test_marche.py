@@ -7,19 +7,13 @@ from tools.estate.world import Refused
 from tools.interface import partie
 from tools.interface.essais import marche
 
-WHOLE = {"market.buy": (1, 2), "market.sell_item": (1, 2), "market.sell_animal": (1,), "market.shop": (1,), "market.buyback": (1,), "craft.make": (1,)}
 ROAD = "star_ridge"
-
-
-def typed(verb, args):
-    """L'écran envoie des textes ; le serveur attend des entiers."""
-    return [int(a) if i in WHOLE.get(verb, ()) else a for i, a in enumerate(args)]
 
 
 def state(p):
     g, now = p.game, marche.state(p.game)
-    return {**{k: now[k] for k in ("or", "sac", "ville", "conclues", "bourse", "ecurie", "etal", "metiers")}, "animaux": sorted(a["id"] for a in now["animaux"]),
-            "ventes": [[lid, r.get("item") or r["animal"], r.get("qty", 1), r["price"], r["owner"][2:], r["city"], g.cities.courier(partie.ME, r) if now["ville"] else None] for lid, r in g.market.open.items()]}
+    return {**{k: now[k] for k in ("or", "sac", "ville", "conclues", "bourse", "ecurie", "etal", "metiers", "envoi")}, "attendues": partie.purse(p)["ventes"], "animaux": sorted(a["id"] for a in now["animaux"]),
+            "ventes": [[lid, r.get("item") or r["animal"], r.get("qty", 1), r["price"], r["owner"][2:], r["city"], g.cities.courier(partie.ME, r) if now["ville"] else None, g.market.held(lid) if r["owner"] == partie.ME else g.market.held(lid, partie.ME)] for lid, r in g.market.open.items()]}
 
 
 def voyage(p, zone):
@@ -79,8 +73,9 @@ def random_day(seed, count):
             return ["voyage", dice.choice([c["zone_ids"][0] for c in g.cities.r.values()] + [ROAD])]
         if roll < .95 and at:
             return ["croisement", dice.choice([c for c in cities if c != at]), dice.choice((1.5, 30.5))]
-        if roll < .97 and any("item" in sales[k] for k in mine):
-            return ["acheteur", dice.choice([k for k in mine if "item" in sales[k]])]
+        payable = [k for k in mine if "item" in sales[k] and g.market.held(k, "c:Vadim") <= g.bank.left("c:Vadim")]
+        if roll < .97 and payable:
+            return ["acheteur", dice.choice(payable)]
         return ["service"] if roll > .995 else ["temps", dice.choice((3600, 6 * 3600, 26 * 3600))]
 
     for _ in range(count):
@@ -88,11 +83,12 @@ def random_day(seed, count):
         out.append(operation)
         if verb == "temps":
             w.advance(args[0] / 3600)
+            w.apply(g.bank.deliver)
         elif verb in EVENTS:
             EVENTS[verb](p, *args)
         else:
             try:
-                p.do("Yin", verb, *typed(verb, args))
+                p.do("Yin", verb, *parite.typed(verb, args))
             except Refused:
                 pass
     return out
@@ -102,21 +98,22 @@ class Marche(unittest.TestCase):
     def test_same_rules_as_the_server(self):
         for seed in (1, 2, 3):
             with self.subTest(seed=seed):
-                self.assertGreater(parite.compare(self, "marche", random_day(seed, 260), state, typed=typed, facts=EVENTS), 60)
+                self.assertGreater(parite.compare(self, "marche", random_day(seed, 260), state, facts=EVENTS), 60)
 
     def test_every_refusal_is_met(self):
         """Les trente ventes de la semaine, les vingt ventes ouvertes et la bourse vide sont vraiment atteintes."""
         many = [["market.sell_item", "ore_fragment", "1", "9"]] * 21
         lids = [f"s{partie.shared().game.world._serial + 1 + i}" for i in range(60)]
-        week = [step for i in range(30) for step in (["market.sell_item", "living_fiber", "1", "100"], ["acheteur", lids[i]])]
+        week = [step for i in range(30) for step in (["market.sell_item", "heal_draught", "5", "100"], ["acheteur", lids[i]])]
+        stocked = lambda p: p.give("Yin", 0, [("heal_draught", 150)])
         answers = parite.replay("marche", many)
         self.assertEqual([a["raison"] for a in answers[-3:]], ["Tu as trop de ventes en cours"] * 3)
-        parite.compare(self, "marche", many, state, typed=typed, facts=EVENTS)
-        parite.compare(self, "marche", week, state, typed=typed, facts=EVENTS)
-        sold = parite.replay("marche", week)
+        parite.compare(self, "marche", many, state, facts=EVENTS)
+        parite.compare(self, "marche", week, state, setup=stocked, facts=EVENTS)
+        sold = parite.replay("marche", week, setup=stocked)
         gains = [b["etat"]["or"] - a["etat"]["or"] for a, b in zip(sold[::2], sold[1::2])]
         self.assertEqual((gains[0], gains[-1]), (97, 80), "le port prend 3 %, puis 20 % après trente ventes")
-        parite.compare(self, "marche", [["market.buyback", "ore_fragment", "6"]] * 9 + [["temps", 86400], ["market.buyback", "ore_fragment", "6"]] * 7, state, typed=typed, facts=EVENTS)
+        parite.compare(self, "marche", [["market.buyback", "ore_fragment", "6"]] * 9 + [["temps", 86400], ["market.buyback", "ore_fragment", "6"]] * 7, state, facts=EVENTS)
 
     def test_animals_that_do_not_sell_and_recipes_out_of_reach(self):
         """Un monde où Yin débute et où ses animaux attendent un petit, sont équipés ou l'ont suivie dans l'histoire."""
@@ -133,7 +130,7 @@ class Marche(unittest.TestCase):
         steps += [["craft.make", r, "1"] for r in partie.shared().game.world.rules.recipes]
         world = beginner()
         with mock.patch.object(partie, "shared", lambda: world), mock.patch.object(partie, "build", beginner):
-            parite.compare(self, "marche", steps, state, typed=typed, facts=EVENTS)
+            parite.compare(self, "marche", steps, state, facts=EVENTS)
             met = {a["raison"] for a in parite.replay("marche", steps)}
         for reason in ("Attends d’abord la naissance", "Retire d’abord son équipement et son apparence", "Il t’a suivi dans l’histoire : il ne se vend pas", "Cet animal est en vente",
                        "Cette vente est terminée", "Recette inconnue", "Niveau insuffisant pour cette recette", "Ton métier n’est pas assez avancé"):
@@ -161,8 +158,36 @@ class Marche(unittest.TestCase):
             with self.assertRaisesRegex(Refused, "Quantité invalide"):
                 p.do("Yin", verb, thing, most + 1)
         p.do("Yin", "market.sell_item", "ore_fragment", 1, r["montant_max"])
-        with self.assertRaisesRegex(Refused, "Quantité invalide"):
+        with self.assertRaisesRegex(Refused, "Demande mal formée"):
             p.do("Yin", "market.sell_item", "ore_fragment", 1, r["montant_max"] + 1)
+
+    def test_very_dear_sales(self):
+        """Ce qui dépasse la valeur habituelle suit les règles d'un envoi, et l'or arrive au compte le lendemain."""
+        def quiet(p):                                          # plus aucun envoi en route : seul l'or des ventes changera le compte
+            p.game.world.advance(72)
+            p.game.world.apply(p.game.bank.deliver)
+            for who in ("Yin", "Vadim", "Jorne", "Ondine"):
+                p.give(who, 60000, [("ore_fragment", 200)])
+            p.do("Vadim", "market.sell_item", "ore_fragment", 1, 700)
+            p.do("Vadim", "market.sell_item", "ore_fragment", 1, 800)
+            for _ in range(3):
+                p.do("Ondine", "market.sell_item", "ore_fragment", 20, 660)
+        n, seen = partie.build().game.world._serial, set()
+        play = lambda steps, setup=quiet: parite.compare(self, "marche", steps, state, setup=setup, facts=EVENTS, seen=seen)
+        way = "8"
+        self.assertEqual(play([["market.buy", f"s{n + 1}", "700", way], ["market.buy", f"s{n + 2}", "800"]]), 1, "la première entame la limite du jour, la deuxième la dépasse")
+        self.assertEqual(play([["market.buy", f"s{n + k}", "660"] for k in (3, 4, 5)]), 0)
+        sale = [["market.sell_item", "ore_fragment", "2", "700"], ["acheteur", f"s{n + 6}"], ["temps", 86399], ["temps", 1], ["temps", 7 * 86400]]
+        self.assertEqual(play(sale), 0)
+        paid = [row["compte"] for row in parite.replay("marche", sale, setup=quiet)]
+        self.assertEqual([b - a for a, b in zip(paid, paid[1:])], [0, 0, 700 - 21, 0], "le prix moins la part du port, un jour après, une seule fois")
+        self.assertIn("Ce qui dépasse la valeur habituelle passe ta limite d’envoi", seen)
+
+        def young(p):
+            quiet(p)
+            p.game.world.levels[partie.ME] = 7
+        play([["market.buy", f"s{n + 1}", "700", way]], young)
+        self.assertIn("Un prix aussi haut s’ouvre au niveau 8, comme les envois", seen)
 
     def test_next_skill_level(self):
         """Le palier annoncé est bien le nombre de recettes qui ouvre le niveau suivant."""

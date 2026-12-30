@@ -472,6 +472,20 @@ class Herd:
         pen.objects[n] = (item_id, float(self.w.rules.objects[item_id]["life_h"]))
         return n
 
+    def _left(self, pid):
+        """Objets posés et heures qu'il leur reste, sans rien changer. Un enclos vide n'use pas les siens."""
+        pen = self.pens[pid]
+        gone = self.w.now - pen.at if self.inside(pid) else 0
+        return [(item_id, life - gone) for item_id, life in pen.objects.values() if life > gone]
+
+    def objects_left(self, pid):
+        """Places prises par des objets encore utiles : ce que l'écran compte."""
+        return len(self._left(pid))
+
+    def unused(self, pid):
+        """Objets posés qui n'ont encore jamais servi."""
+        return [item_id for item_id, life in self._left(pid) if life >= self.w.rules.objects[item_id]["life_h"]]
+
     # -- reproduction -------------------------------------------------------------
     def _fertile(self, a, sex):
         b = self.r["breed"]
