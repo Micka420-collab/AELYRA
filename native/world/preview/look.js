@@ -5,7 +5,7 @@ export const shared = {
   time: { value: 0 }, wind: { value: 1 }, tide: { value: 0.2 },
   sunDir: { value: new THREE.Vector3(0.5, 0.6, 0.3).normalize() }, sunTint: { value: new THREE.Color(1, 0.9, 0.7) },
   haze: { value: new THREE.Color(0.8, 0.85, 0.85) }, hazeSun: { value: new THREE.Color(1, 0.88, 0.66) }, hazeAmount: { value: new THREE.Vector2(0.00055, 0.006) },
-  skyTop: { value: new THREE.Color(0.4, 0.6, 0.75) }, night: { value: 0 }, noise: { value: null }, season: { value: 1 }, dryness: { value: 0 }, day: { value: 1 },
+  skyTop: { value: new THREE.Color(0.4, 0.6, 0.75) }, night: { value: 0 }, noise: { value: null }, relief: { value: null }, paving: { value: null }, season: { value: 1 }, dryness: { value: 0 }, day: { value: 1 },
 };
 
 // Brume : plus dense en bas, dorée vers le soleil. Elle remplace celle de three.js dans toutes les matières.
@@ -37,7 +37,7 @@ export function dress(material, { uniforms = {}, vertexPars = "", vertex = "", n
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nuniform float time, wind;\n${vertexPars}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${vertex}`);
     if (normal) s.vertexShader = s.vertexShader.replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\n${normal}`);
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform float time, night, season, dryness, day; uniform sampler2D noise;\n${fragmentPars}`)
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform float time, night, season, dryness, day; uniform sampler2D noise, relief;\n${fragmentPars}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n${color}`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n${emissive}`);
   };
@@ -46,7 +46,7 @@ export function dress(material, { uniforms = {}, vertexPars = "", vertex = "", n
 }
 
 // Quatre bruits qui se raccordent : grain, cellules, stries, grandes taches.
-export function noiseTexture(size = 256) {
+export function noiseTextures(size = 256) {
   let seed = 7;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const lattice = n => Float32Array.from({ length: n * n }, rnd);
@@ -77,10 +77,40 @@ export function noiseTexture(size = 256) {
     }
     data[k] = Math.min(255, r / 1.09 * 255); data[k + 1] = Math.min(255, (d2 - d1) * 255); data[k + 2] = Math.min(255, b / 0.93 * 255); data[k + 3] = Math.min(255, a / 1.01 * 255);
   }
-  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  // Pentes du grain et des cellules : elles donnent du relief à la lumière, sans marches d'escalier.
+  const relief = new Uint8Array(size * size * 4), high = (i, j, c) => data[(((j + size) % size) * size + (i + size) % size) * 4 + c];
+  const plate = (i, j) => Math.min(70, high(i, j, 1)) * 1.5 + 0.35 * high(i, j, 0);
+  for (let j = 0, k = 0; j < size; j++) for (let i = 0; i < size; i++, k += 4) {
+    const put = (o, v, g) => { relief[k + o] = Math.max(0, Math.min(255, 128 + v * g)); };
+    put(0, high(i + 1, j, 0) - high(i - 1, j, 0), 3.2); put(1, high(i, j + 1, 0) - high(i, j - 1, 0), 3.2);
+    put(2, plate(i + 1, j) - plate(i - 1, j), 1.9); put(3, plate(i, j + 1) - plate(i, j - 1), 1.9);
+  }
+  return [data, relief].map(d => {
+    const t = new THREE.DataTexture(d, size, size, THREE.RGBAFormat);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+    return t;
+  });
+}
+
+// Dallage : des pierres inégales. Rouge et vert : la pente du bord ; bleu : le joint ; alpha : la teinte de chaque pierre.
+export function pavingTexture(size = 512, cells = 13) {
+  let seed = 91;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const at = Float32Array.from({ length: cells * cells * 3 }, rnd), high = new Float32Array(size * size), tone = new Float32Array(size * size), joint = new Float32Array(size * size), data = new Uint8Array(size * size * 4);
+  for (let j = 0, k = 0; j < size; j++) for (let i = 0; i < size; i++, k++) {
+    const x = i / size * cells, y = j / size * cells, cx = Math.floor(x), cy = Math.floor(y); let d1 = 9, d2 = 9, who = 0;
+    for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) {
+      const o = (((cy + q + cells) % cells) * cells + (cx + p + cells) % cells) * 3, dx = cx + p + 0.12 + 0.76 * at[o] - x, dy = cy + q + 0.12 + 0.76 * at[o + 1] - y, d = Math.max(Math.abs(dx), Math.abs(dy)) * 0.45 + Math.hypot(dx, dy) * 0.55;
+      if (d < d1) { d2 = d1; d1 = d; who = at[o + 2]; } else if (d < d2) d2 = d;
+    }
+    const e = Math.min(1, (d2 - d1) / 0.20), s = e * e * (3 - 2 * e);
+    high[k] = s; joint[k] = Math.min(1, Math.max(0, (d2 - d1 - 0.022) / 0.06)); tone[k] = who;
+  }
+  const h = (i, j) => high[((j + size) % size) * size + (i + size) % size];
+  for (let j = 0, k = 0; j < size; j++) for (let i = 0; i < size; i++, k++) { data[k * 4] = Math.max(0, Math.min(255, 128 + 420 * (h(i + 1, j) - h(i - 1, j)))); data[k * 4 + 1] = Math.max(0, Math.min(255, 128 + 420 * (h(i, j + 1) - h(i, j - 1)))); data[k * 4 + 2] = 255 * joint[k]; data[k * 4 + 3] = 255 * tone[k]; }
+  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
   return t;
 }
 
@@ -121,8 +151,8 @@ export function builtMaterial() {
       vec4 g = texture2D(noise, side * 0.21), G = texture2D(noise, side * 0.037 + 0.3);
       float tone = 0.72 + 0.5 * g.r;
       if (vMat < 0.5) { // pierre feuilletée : lits fins, joints discontinus
-        float bed = texture2D(noise, vec2(side.x * 0.05, side.y * 0.42)).b;
-        tone = mix(tone, 0.55 + 0.85 * bed, 0.55) * (0.86 + 0.26 * G.a);
+        float bed = texture2D(noise, vec2(side.x * 0.05, side.y * 0.42)).b, wall = 1.0 - smoothstep(0.55, 0.75, abs(vFace.y));
+        tone = mix(tone, 0.55 + 0.85 * bed, 0.55 * wall) * (0.86 + 0.26 * G.a) * (1.0 - 0.30 * (1.0 - wall) * (1.0 - smoothstep(0.0, 0.05, texture2D(noise, side * 0.052).g)));
         base = mix(base, base * vec3(0.72, 0.84, 0.66), smoothstep(0.52, 0.8, G.a + 0.2 * vFace.y));
       } else if (vMat < 1.5) { float r = fract(length(side * vec2(0.6, 0.9) + G.r) * 1.6); tone *= 0.86 + 0.24 * smoothstep(0.0, 0.25, r) * smoothstep(1.0, 0.6, r);
       } else if (vMat < 2.5) { base = mix(base, vec3(0.27, 0.12, 0.05), smoothstep(0.55, 0.75, g.a) * 0.55); tone = 0.75 + 0.55 * g.r;
@@ -138,6 +168,7 @@ export function builtMaterial() {
       float lit = vInk.a * (0.35 + 0.65 * night);
       totalEmissiveRadiance += pow(vInk.rgb, vec3(2.2)) * lit * (1.1 + 1.6 * night) * (0.92 + 0.08 * sin(time * 7.0 + vAt.x * 3.0));
       if (vMat > 1.5 && vMat < 2.5) { roughnessFactor = 0.55; metalnessFactor = 0.35; }
-      if (vMat > 7.5 && vMat < 8.5) { roughnessFactor = 0.12; }`,
+      if (vMat > 7.5 && vMat < 8.5) { roughnessFactor = 0.12; }
+      if (vMat < 1.5) { vec3 fw = normalize(vFace); vec4 q = texture2D(relief, side * 0.27) * 2.0 - 1.0; vec3 across = abs(fw.y) > 0.6 ? vec3(q.x, 0.0, q.y) : vec3(q.x * 0.7, q.y, q.x * 0.7); normal = normalize(normal - 0.38 * (viewMatrix * vec4(across - fw * dot(across, fw), 0.0)).xyz); }`,
   });
 }

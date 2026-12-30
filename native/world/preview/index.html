@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Carte d'Oréa</title>
+<meta name="claude:search" content="Aperçu 3D explorable de la carte d'AELYRA : l'île-Titan Oréa, ses 16 zones, ruines, donjons générés, portails, troupeaux, monstres et seuils de combat entre joueurs. Même générateur que la carte Unreal, exécuté dans le navigateur.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="stage" aria-label="Vue 3D de l'île d'Oréa"></canvas>
+<div id="hud" hidden>
+  <button id="mini" class="mini" type="button" aria-label="Ouvrir la carte"><canvas id="mini-canvas"></canvas></button>
+  <section id="where" class="where" aria-live="polite"><h1 id="where-name">Oréa</h1><p id="where-note"></p></section>
+  <nav id="tools" class="tools" aria-label="Outils">
+    <button type="button" data-open="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span>Carte</span></button>
+    <button type="button" data-open="weather"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Ciel</span></button>
+    <button type="button" data-open="dungeons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V11a8 8 0 0116 0v10M9 21v-9a3 3 0 016 0v9M2.5 21h19"/></svg><span>Donjons</span></button>
+    <button type="button" data-open="proofs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 3 6 6 6 9.5S15.3 21 12 21s-6-5-6-8.5S8 6 12 3zM9 13l2.3 2.3L15.5 11"/></svg><span>Graine</span></button>
+    <button type="button" data-open="help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 115 1c0 1.7-2.5 1.9-2.5 3.7M12 17.3v.2"/></svg><span>Aide</span></button>
+  </nav>
+  <div id="banner" class="banner" aria-live="polite"><strong></strong><em></em><span></span></div>
+  <div id="tag" class="tag" hidden></div>
+  <div id="prompt" class="prompt" hidden><p id="prompt-text"></p><button id="prompt-go" type="button"></button></div>
+  <p id="note" class="note">Aperçu de la carte générée. Ce n'est pas le jeu.</p>
+  <div id="stick" class="stick" aria-hidden="true"><i></i></div>
+  <div id="pads" class="pads"><button type="button" id="pad-fly">Voler</button><button type="button" id="pad-run" aria-pressed="false">Courir</button><button type="button" id="pad-jump">Sauter</button></div>
+</div>
+
+<section id="map" class="sheet full" hidden aria-label="Carte">
+  <canvas id="map-canvas"></canvas>
+  <header><h2>Oréa</h2><div id="map-filters" class="chips"></div><button type="button" class="close" data-close>Fermer</button></header>
+  <aside id="map-card" class="card" hidden><h3></h3><p></p><button type="button" class="main">Y aller</button></aside>
+</section>
+
+<section id="weather" class="sheet side" hidden aria-label="Ciel et saison">
+  <header><h2>Ciel et saison</h2><button type="button" class="close" data-close>Fermer</button></header>
+  <label class="slide"><span>Heure <output id="hour-out"></output></span><input id="hour" type="range" min="0" max="24" step="0.05"></label>
+  <label class="check"><input id="flow" type="checkbox"> <span>Laisser le temps passer</span></label>
+  <fieldset><legend>Saison</legend><div id="seasons" class="chips"></div></fieldset>
+  <label class="slide"><span>Marée <output id="tide-out"></output></span><input id="tide" type="range" min="-2.6" max="1.2" step="0.05"></label>
+  <p class="soft">À marée basse, trois gués mènent aux Toits de Halmyre. C'est une zone de combat entre joueurs.</p>
+  <label class="slide"><span>Nuages</span><input id="cloud" type="range" min="0" max="1" step="0.01"></label>
+</section>
+
+<section id="dungeons" class="sheet full dark" hidden aria-label="Donjons">
+  <canvas id="dungeon-canvas" aria-label="Maquette du donjon"></canvas>
+  <header><h2>Donjons</h2><select id="dungeon-pick" aria-label="Choisir un donjon"></select><button type="button" class="close" data-close>Fermer</button></header>
+  <aside class="card"><p id="dungeon-proof"></p><ul id="dungeon-key" class="keys"></ul><button type="button" id="dungeon-new" class="main">Nouveau tirage</button></aside>
+</section>
+
+<section id="proofs" class="sheet side" hidden aria-label="Graine et contrôles">
+  <header><h2>Graine et contrôles</h2><button type="button" class="close" data-close>Fermer</button></header>
+  <p class="soft">Une graine donne toujours la même île, au centimètre près. Une île qui rate un contrôle est refusée.</p>
+  <form id="seed-form" class="row"><label>Graine <input id="seed" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off"></label><button type="submit" class="main">Générer</button></form>
+  <label class="pick">Visage des Vannes-Basses <select id="face"></select></label>
+  <p id="counts" class="soft"></p>
+  <ol id="checks" class="checks"></ol>
+</section>
+
+<section id="help" class="sheet side" hidden aria-label="Aide">
+  <header><h2>Aide</h2><button type="button" class="close" data-close>Fermer</button></header>
+  <h3>Se déplacer</h3>
+  <dl class="keys-help"><dt>ZQSD, WASD ou flèches</dt><dd>marcher</dd><dt>Glisser la souris</dt><dd>regarder</dd><dt>Maj</dt><dd>courir</dd><dt>Espace</dt><dd>sauter, ou monter en vol</dd><dt>F</dt><dd>voler</dd><dt>E</dt><dd>agir</dd><dt>M</dt><dd>carte</dd></dl>
+  <h3>Règles de la carte</h3>
+  <p>Le combat entre joueurs n'existe que dans deux zones, les plus dangereuses de l'île. On y entre par six seuils, après avoir accepté.</p>
+  <p>Les Arches-sœurs vont par deux. Il faut trouver les deux moitiés à pied. Elles se ferment en combat, et pendant 120 secondes après une zone entre joueurs.</p>
+  <label class="check"><input id="tour" type="checkbox" checked> <span>Mode visite : toutes les arches sont déjà trouvées</span></label>
+  <h3>Image</h3>
+  <label class="pick">Qualité <select id="quality"></select></label>
+  <p id="stats" class="soft"></p>
+  <h3>Ce que cet aperçu ne montre pas</h3>
+  <p>Les bêtes et les monstres sont des mannequins à la bonne taille, pas les modèles du jeu. Il n'y a ni combat, ni quêtes, ni autres joueurs. Le rendu final se fera dans Unreal.</p>
+</section>
+
+<dialog id="consent" class="consent"><h2></h2><p id="consent-text"></p><div class="row"><button type="button" id="consent-no">Rester dehors</button><button type="button" id="consent-yes" class="danger">Entrer</button></div></dialog>
+
+<div id="loading"><div class="bones"></div><h1>Oréa se construit</h1><p id="stage-name">Préparation</p><div class="bar"><i id="bar"></i></div><p class="soft">L'île est sculptée ici, dans ton navigateur, par le même programme que la carte Unreal.</p></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

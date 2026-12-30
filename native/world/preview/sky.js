@@ -30,19 +30,22 @@ export class Sky {
         float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         void main() {
           vec3 d = normalize(vDir); float h = max(d.y, 0.0), s = max(dot(d, sunDir), 0.0);
-          vec3 c = mix(haze, skyTop, 1.0 - pow(1.0 - h, 2.4));
+          vec3 c = mix(haze, skyTop, 1.0 - pow(1.0 - h, 3.1));
           c = mix(c, hazeSun, pow(s, 6.0) * 0.75 * pow(1.0 - h, 2.0));
           c += sunTint * day * (pow(s, 48.0) * 0.16 + smoothstep(0.99955, 0.99985, s) * 1.3);
-          // Deux nappes de nuages : hauts et fins, bas et ronds.
-          vec2 p = d.xz / (h + 0.10);
-          float w = texture2D(noise, p * 0.021 + time * 0.00045).a * 0.65 + texture2D(noise, p * 0.083 - time * 0.0007).r * 0.35;
-          float body = smoothstep(0.585 - 0.16 * cover, 0.70 - 0.14 * cover, w) * smoothstep(0.015, 0.20, h);
-          float lit = texture2D(noise, (p + sunDir.xz * 0.55) * 0.021 + time * 0.00045).a;
-          vec3 cloud = mix(mix(haze, vec3(1.0), 0.55), haze * 0.80, smoothstep(0.35, 0.75, lit)) + hazeSun * 0.20 * pow(s, 8.0);
-          cloud = mix(cloud, haze * 0.55, night * 0.7);
+          // Nuages : une nappe ronde éclairée par le soleil, et un voile très haut.
+          vec2 p = d.xz / (h + 0.15), drift = vec2(time * 0.00042, time * 0.00018);
+          p += 1.5 * (texture2D(noise, p * 0.043 + drift).ar - 0.5);
+          float big = texture2D(noise, p * 0.019 + drift).a, mids = texture2D(noise, p * 0.071 + drift * 2.6).a, puff = texture2D(noise, p * 0.19 - drift * 3.0).r, w = big * 0.56 + mids * 0.26 + puff * 0.18;
+          float low = 0.605 - 0.17 * cover, body = smoothstep(low, low + 0.050, w) * smoothstep(0.02, 0.15, h);
+          vec2 q = p + sunDir.xz * 0.8; float sunward = texture2D(noise, q * 0.019 + drift).a * 0.56 + texture2D(noise, q * 0.071 + drift * 2.6).a * 0.26 + puff * 0.18;
+          float thick = smoothstep(low, low + 0.22, w), shade = clamp(0.42 + (sunward - w) * 5.0, 0.0, 1.0);
+          vec3 bright = mix(vec3(1.0, 0.995, 0.98), sunTint, 0.18) * (0.16 + 0.86 * day), under = mix(haze, skyTop, 0.50) * 0.90;
+          vec3 cloud = mix(bright, under, clamp(shade * 0.72 + (thick - 0.5) * 0.30, 0.0, 1.0)); cloud = mix(cloud, hazeSun, 0.35 * pow(s, 5.0));
+          cloud = mix(cloud, vec3(0.105, 0.135, 0.195), night * 0.85);
           float veil = texture2D(noise, d.xz / (h + 0.35) * vec2(0.05, 0.012) + time * 0.0002).b;
-          c = mix(c, mix(haze, vec3(1.0), 0.35), smoothstep(0.55, 0.95, veil) * 0.25 * (1.0 - night) * smoothstep(0.05, 0.4, h));
-          c = mix(c, cloud, body * 0.88);
+          c = mix(c, mix(haze, vec3(1.0), 0.55), smoothstep(0.50, 0.92, veil) * 0.34 * (1.0 - night) * smoothstep(0.08, 0.45, h));
+          c = mix(c, cloud, body * (0.62 + 0.36 * thick));
           if (night > 0.01) {
             vec3 q = floor(d * 190.0); float n = hash(q), tw = 0.7 + 0.3 * sin(time * 2.0 + n * 90.0);
             vec3 f = fract(d * 190.0) - 0.5;
@@ -67,19 +70,19 @@ export class Sky {
     shared.night.value = night; shared.day.value = day;
     const set = (c, r, g, b) => c.setRGB(r, g, b);
     // Couleurs d'affichage (déjà en sRGB) pour le ciel et la brume.
-    const fog = shared.haze.value.copy(n.fog); fog.multiplyScalar(0.10 + 0.90 * day); fog.lerp(set(this.tmp, 0.96, 0.66, 0.46), gold * 0.42); fog.lerp(set(this.tmp, 0.085, 0.115, 0.175), night * 0.86);
-    const top = shared.skyTop.value.copy(n.sky); top.multiplyScalar(0.08 + 0.92 * day); top.lerp(set(this.tmp, 0.42, 0.42, 0.60), gold * 0.35); top.lerp(set(this.tmp, 0.020, 0.032, 0.075), night * 0.9);
+    const fog = shared.haze.value.copy(n.fog); fog.multiplyScalar(0.10 + 0.90 * day); fog.lerp(set(this.tmp, 0.96, 0.66, 0.46), gold * 0.42); fog.lerp(set(this.tmp, 0.120, 0.160, 0.235), night * 0.86);
+    const top = shared.skyTop.value.copy(n.sky); top.lerp(set(this.tmp, 0.20, 0.47, 0.76), 0.55); top.multiplyScalar(0.08 + 0.92 * day); top.lerp(set(this.tmp, 0.42, 0.42, 0.60), gold * 0.35); top.lerp(set(this.tmp, 0.030, 0.048, 0.105), night * 0.9);
     shared.hazeSun.value.copy(n.light).lerp(set(this.tmp, 1.0, 0.60, 0.30), gold * 0.8).multiplyScalar(0.12 + 0.88 * day).lerp(set(this.tmp, 0.10, 0.13, 0.20), night);
     shared.sunTint.value.copy(n.light).lerp(set(this.tmp, 1.0, 0.62, 0.34), gold * 0.75);
     shared.hazeAmount.value.set((0.00010 + 0.00034 * n.haze) * (1 + 0.5 * gold), 0.0052);
     this.uniforms.cover.value = cloud;
     // Lumières de la scène, en linéaire.
     const lin = c => { c.r = Math.pow(c.r, 2.2); c.g = Math.pow(c.g, 2.2); c.b = Math.pow(c.b, 2.2); return c; };
-    if (night > 0.5) { this.sun.color.setRGB(0.42, 0.56, 0.95); this.sun.intensity = 0.75 * smooth(0.5, 1, night); }
-    else { this.sun.color.copy(lin(this.tmp.copy(shared.sunTint.value))); this.sun.intensity = 2.95 * day; }
+    if (night > 0.5) { this.sun.color.setRGB(0.42, 0.56, 0.95); this.sun.intensity = 1.55 * smooth(0.5, 0.95, night); }
+    else { this.sun.color.copy(lin(this.tmp.copy(shared.sunTint.value))); this.sun.intensity = 3.1 * day; }
     this.fill.color.copy(lin(this.tmp.copy(top).lerp(fog, 0.45))); this.fill.color.lerp(this.tmp.setRGB(1, 1, 1), 0.25);
-    this.fill.groundColor.setRGB(0.36, 0.31, 0.24).lerp(this.tmp.setRGB(0.10, 0.12, 0.17), night);
-    this.fill.intensity = 1.05 * day + 0.42 * night + 0.22;
+    this.fill.groundColor.setRGB(0.36, 0.31, 0.24).lerp(this.tmp.setRGB(0.10, 0.12, 0.17), night); this.fill.color.lerp(this.tmp.setRGB(0.20, 0.29, 0.46), night);
+    this.fill.intensity = 1.22 * day + 0.45 * gold + 1.55 * night + 0.22;
     const from = night > 0.5 ? this.tmpDir || (this.tmpDir = new THREE.Vector3()) : dir;
     if (night > 0.5) from.set(-dir.x, Math.max(0.25, -dir.y), -dir.z).normalize();
     // L'ombre suit le visiteur par pas d'un texel : elle ne tremble pas.

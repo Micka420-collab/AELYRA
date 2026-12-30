@@ -10,50 +10,53 @@ function groundMaterial(quality) {
     key: "ground" + quality.detail,
     vertexPars: "attribute vec4 matterA, matterB; attribute vec3 tintGrass, tintEarth, tintRock, tintSand; varying vec4 vA, vB; varying vec3 vGrass, vEarth, vRock, vSand, vAt, vUp;",
     vertex: "vA = matterA; vB = matterB; vGrass = tintGrass; vEarth = tintEarth; vRock = tintRock; vSand = tintSand; vAt = (modelMatrix * vec4(transformed, 1.0)).xyz; vUp = normal;",
-    fragmentPars: `varying vec4 vA, vB; varying vec3 vGrass, vEarth, vRock, vSand, vAt, vUp; float gBump = 0.0; float gEmber = 0.0;
-      vec4 tri(float s) { vec3 w = pow(abs(normalize(vUp)), vec3(5.0)); w /= w.x + w.y + w.z; vec4 c = texture2D(noise, vAt.xz * s) * w.y; if (w.x > 0.03) c += texture2D(noise, vAt.zy * s) * w.x; if (w.z > 0.03) c += texture2D(noise, vAt.xy * s) * w.z; return c; }`,
+    fragmentPars: `uniform sampler2D paving; varying vec4 vA, vB; varying vec3 vGrass, vEarth, vRock, vSand, vAt, vUp; float gEmber = 0.0; float gRough = 0.0, gPlate = 0.0;
+      vec4 tri(float s) { vec3 w = pow(abs(normalize(vUp)), vec3(5.0)); w /= w.x + w.y + w.z; vec4 c = texture2D(noise, vAt.xz * s) * w.y; if (w.x > 0.03) c += texture2D(noise, vAt.zy * s) * w.x; if (w.z > 0.03) c += texture2D(noise, vAt.xy * s) * w.z; return c; }
+      vec3 dent(vec3 n, float s, vec2 pick) { vec3 w = pow(abs(n), vec3(5.0)); w /= w.x + w.y + w.z; vec4 q = texture2D(relief, vAt.xz * s) * 2.0 - 1.0; vec2 a = q.xy * pick.x + q.zw * pick.y; vec3 g = vec3(a.x, 0.0, a.y) * w.y;
+        if (w.x > 0.05) { q = texture2D(relief, vAt.zy * s) * 2.0 - 1.0; a = q.xy * pick.x + q.zw * pick.y; g += vec3(0.0, a.y, a.x) * w.x; } if (w.z > 0.05) { q = texture2D(relief, vAt.xy * s) * 2.0 - 1.0; a = q.xy * pick.x + q.zw * pick.y; g += vec3(a.x, a.y, 0.0) * w.z; } return g; }`,
     color: `
       vec4 far = texture2D(noise, vAt.xz * 0.0043), mid = tri(0.037);
       float away = distance(vAt, cameraPosition), near = 1.0 - smoothstep(30.0, 140.0, away);
       vec4 fine = near > 0.0 ? tri(0.31) : vec4(0.5);
       vec3 cGrass = pow(vGrass, vec3(2.2)), cEarth = pow(vEarth, vec3(2.2)), cRock = pow(vRock, vec3(2.2)), cSand = pow(vSand, vec3(2.2));
-      float g1 = mix(0.5, fine.r, near), blades = mix(0.5, texture2D(noise, vAt.xz * vec2(0.9, 1.1)).b, near);
-      cGrass = mix(vec3(dot(cGrass, vec3(0.30, 0.59, 0.11))), cGrass, 0.84);
+      float g1 = mix(0.5, fine.r, near), blades = mix(0.5, 0.5 * texture2D(noise, vAt.xz * 1.37).r + 0.5 * texture2D(noise, vAt.zx * vec2(0.71, -0.71)).r, near);
+      cGrass = mix(vec3(dot(cGrass, vec3(0.30, 0.59, 0.11))), cGrass, 0.76);
       cGrass = mix(cGrass, cGrass * vec3(1.26, 1.00, 0.62), clamp(dryness * 0.9 + 0.8 * (far.a - 0.50) * 2.0, 0.0, 1.0));
-      cGrass *= 0.52 + 0.46 * mid.a + 0.34 * (blades - 0.5) + 0.22 * (g1 - 0.5) + 0.20 * far.r;
-      cEarth *= 0.66 + 0.46 * mid.r + 0.34 * (g1 - 0.5); cEarth *= 0.80 + 0.32 * smoothstep(0.02, 0.22, mix(0.3, fine.g, near));
+      cGrass *= 0.44 + 0.62 * mid.a + 0.85 * (blades - 0.5) + 0.30 * (g1 - 0.5) + 0.20 * far.r; cGrass = mix(cGrass, cGrass * vec3(0.80, 0.98, 0.72), smoothstep(0.50, 0.66, mid.r));
+      cEarth *= 0.80 + 0.46 * mid.r + 0.40 * (g1 - 0.5); cEarth *= 0.84 + 0.30 * smoothstep(0.02, 0.22, mix(0.3, fine.g, near));
       // Pierre feuilletée : des lits d'épaisseur inégale, voilés, coupés de joints et délavés par la pluie.
       float warp = (texture2D(noise, vAt.xz * 0.0031).a - 0.5) * 9.0 + (mid.a - 0.5) * 2.6, high = vAt.y + warp;
       float bed = 0.55 * texture2D(noise, vec2((vAt.x + vAt.z) * 0.0023, high * 0.021)).b + 0.45 * texture2D(noise, vec2((vAt.x - vAt.z) * 0.007, high * 0.083)).b;
-      vec4 block = tri(0.052); float crack = smoothstep(0.0, 0.09, block.g), streak = texture2D(noise, vec2((vAt.x + vAt.z) * 0.052, vAt.y * 0.0045)).r;
-      cRock *= mix(0.50, 1.22, smoothstep(0.22, 0.78, bed)) * (0.74 + 0.26 * crack) * (0.84 + 0.30 * g1) * (0.80 + 0.40 * streak);
+      // À plat, on voit le dessus des lits : des plaques craquelées. En pente, on voit leur tranche.
+      float steep = 1.0 - smoothstep(0.74, 0.93, vUp.y), thin = mix(0.5, texture2D(noise, vec2((vAt.x + vAt.z) * 0.031, high * 0.37)).b, near); bed = mix(0.56 + 0.30 * (mid.r - 0.5), bed, 0.22 + 0.78 * steep);
+      vec4 block = tri(0.052); float crack = smoothstep(0.0, 0.09, block.g) * mix(1.0, 0.55 + 0.45 * smoothstep(0.0, 0.10, tri(0.17).g), near), streak = texture2D(noise, vec2((vAt.x + vAt.z) * 0.052, vAt.y * 0.0045)).r;
+      cRock *= mix(0.50, 1.22, smoothstep(0.22, 0.78, bed)) * (1.0 - 0.42 * steep * smoothstep(0.42, 0.26, thin)) * (0.74 + 0.26 * crack) * (0.84 + 0.30 * g1) * (0.80 + 0.40 * streak);
       cRock = mix(cRock, cGrass * 0.85, 0.35 * smoothstep(0.56, 0.72, mid.a + 0.25 * vUp.y - 0.1));
-      // Carapace : de grands écussons, avec leurs cernes de croissance et leurs sutures sombres.
-      float scute = tri(0.0062).g, inner = tri(0.0190).g, rings = 0.5 + 0.5 * sin(scute * 62.0 + 3.0 * mid.a), fades = 1.0 - smoothstep(260.0, 900.0, away);
-      vec3 cShell = mix(vec3(0.150, 0.132, 0.108), vec3(0.420, 0.365, 0.270), smoothstep(0.02, 0.62, scute + 0.35 * (mid.a - 0.5)));
-      cShell *= (0.90 + 0.16 * rings * fades) * (0.45 + 0.55 * smoothstep(0.0, 0.055, scute)) * (0.80 + 0.20 * smoothstep(0.0, 0.05, inner)) * (0.78 + 0.44 * g1) * (0.82 + 0.36 * streak);
-      cShell = mix(cShell, vec3(0.22, 0.25, 0.16), 0.55 * smoothstep(0.54, 0.70, far.a * 0.5 + mid.r * 0.5) * smoothstep(0.35, 0.85, vUp.y));
+      // Carapace : de très grands écussons, cernes de croissance discrets, sutures sombres, lichen.
+      vec4 big = tri(0.0036); float scute = big.g, inner = tri(0.0135).g, rings = 0.5 + 0.5 * sin(scute * 46.0 + 5.0 * mid.a), fades = 1.0 - smoothstep(180.0, 620.0, away);
+      vec3 cShell = mix(vec3(0.190, 0.166, 0.132), vec3(0.330, 0.288, 0.216), smoothstep(0.0, 0.85, scute + 0.5 * (mid.a - 0.5)));
+      cShell *= (0.95 + 0.09 * rings * fades) * (0.62 + 0.38 * smoothstep(0.0, 0.045, scute)) * (0.88 + 0.12 * smoothstep(0.0, 0.05, inner)) * (0.78 + 0.44 * g1) * (0.80 + 0.40 * streak);
+      cShell = mix(cShell, vec3(0.20, 0.235, 0.15), 0.62 * smoothstep(0.50, 0.68, far.a * 0.5 + mid.r * 0.5) * smoothstep(0.30, 0.80, vUp.y));
       cSand *= 0.80 + 0.20 * mid.r + 0.18 * (texture2D(noise, vAt.xz * vec2(0.13, 0.045) + mid.a * 0.12).b - 0.5) + 0.12 * (g1 - 0.5);
-      vec3 cMud = cEarth * vec3(0.50, 0.52, 0.50);
+      vec3 cMud = cEarth * vec3(0.62, 0.65, 0.62);
       vec3 cAsh = mix(vec3(0.040, 0.034, 0.033), vec3(0.125, 0.108, 0.100), mid.a) * (0.72 + 0.5 * g1);
       float ember = (1.0 - smoothstep(0.0, 0.07, tri(0.047).g)) * smoothstep(0.50, 0.66, far.r + 0.35 * mid.a - 0.12);
-      float stone = mix(0.35, texture2D(noise, vAt.xz * 0.115).g, 1.0 - smoothstep(60.0, 220.0, away)), joint = smoothstep(0.02, 0.10, stone);
-      vec3 cPave = cRock * 0.45 + pow(vRock, vec3(2.2)) * (0.42 + 0.34 * mid.r) ; cPave *= 0.50 + 0.50 * joint;
+      vec4 slab = texture2D(paving, vAt.xz * 0.122); float joint = slab.b;
+      vec3 cPave = pow(vRock, vec3(2.2)) * (0.50 + 0.34 * slab.a + 0.22 * mid.r + 0.24 * (g1 - 0.5)); cPave = mix(cPave, cPave * vec3(1.10, 0.97, 0.80), smoothstep(0.55, 0.95, slab.a)); cPave = mix(cEarth * 0.55, cPave, 0.12 + 0.88 * joint);
       // Mélange par hauteur : la matière la plus haute l'emporte, les transitions restent franches.
       vec4 a = vA, b = vB;
       a *= vec4(0.75 + 0.5 * blades, 0.70 + 0.6 * g1, 0.75 + 0.5 * bed, 0.9 + 0.2 * mid.a); b *= vec4(0.8 + 0.4 * mid.r, 0.9, 0.8 + 0.4 * g1, 0.55 + 0.9 * joint * (0.5 + g1));
       a = a * a * a; b = b * b * b; float sum = dot(a, vec4(1.0)) + dot(b, vec4(1.0)) + 1e-6; a /= sum; b /= sum;
       diffuseColor.rgb = cGrass * a.x + cEarth * a.y + cRock * a.z + cShell * a.w + cSand * b.x + cMud * b.y + cAsh * b.z + cPave * b.w;
       gEmber = ember * b.z;
-      gBump = near * (0.05 * (g1 - 0.5) + 0.05 * a.z * bed + 0.05 * b.w * joint + 0.03 * a.x * blades);
+      gRough = near * (0.55 * a.x + 0.70 * a.y + 0.85 * a.z + 0.40 * a.w + 0.40 * b.x + 0.35 * b.y + 0.8 * b.z + 0.25 * b.w); gPlate = b.w;
       // Un sol mouillé est plus sombre.
-      diffuseColor.rgb *= 1.0 - 0.35 * smoothstep(1.1, 0.0, vAt.y - 1.1 - 0.5 * mid.a) * (1.0 - a.w);`,
+      diffuseColor.rgb *= 1.0 - 0.28 * smoothstep(1.1, 0.0, vAt.y - 1.1 - 0.5 * mid.a) * (1.0 - a.w);`,
     emissive: `
       totalEmissiveRadiance += vec3(1.0, 0.24, 0.05) * gEmber * (0.55 + 0.45 * sin(time * 0.9 + vAt.x * 0.21 + vAt.z * 0.17)) * (0.35 + 0.9 * night);
-      ${quality.detail > 0 ? `vec3 bx = dFdx(vAt), bz = dFdy(vAt); float hx = dFdx(gBump), hz = dFdy(gBump);
-      vec3 vn = normalize(vNormal), rx = (viewMatrix * vec4(bx, 0.0)).xyz, rz = (viewMatrix * vec4(bz, 0.0)).xyz;
-      vec3 r1 = cross(rz, vn), r2 = cross(vn, rx); float det = dot(rx, r1);
-      normal = normalize(abs(det) * vn - 9.0 * sign(det) * (hx * r1 + hz * r2) + 1e-9);` : ""}`,
+      ${quality.detail > 0 ? `vec3 wn = normalize(vUp), dip = dent(wn, 0.31, vec2(gRough, 0.0)) + dent(wn, 0.052, vec2(0.5 * gRough, 0.0));
+      if (gPlate > 0.02) { vec4 q = texture2D(paving, vAt.xz * 0.122) * 2.0 - 1.0; dip -= vec3(q.x, 0.0, q.y) * 0.9 * gPlate * (1.0 - smoothstep(20.0, 90.0, distance(vAt, cameraPosition))); }
+      normal = normalize((viewMatrix * vec4(wn - 0.62 * (dip - wn * dot(dip, wn)), 0.0)).xyz);` : ""}`,
   });
 }
 

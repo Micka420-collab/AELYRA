@@ -472,19 +472,37 @@ Mesh crossing_mesh(const Crossing& c, V3 origin, int detail) {
     // Longerons, puis garde-corps en côtes et cordage.
     b.pen = kOld;
     for (int s = -1; s <= 1; s += 2) b.tube({{0, s * w * 0.4, -0.3}, {l, s * w * 0.4, d.z - 0.3}}, {0.16, 0.16}, 4);
-    const int posts = std::max(1, int(l / (detail ? 9 : 3.4)));
-    for (int s = -1; s <= 1; s += 2) {
+    for (auto& rail : c.rails) {
+        const int s = rail.side, posts = std::max(1, int((rail.to - rail.from) / (detail ? 9 : 3.4)));
         std::vector<V3> rope;
         std::vector<double> rr;
         for (int i = 0; i <= posts; ++i) {
-            const double x = l * i / posts, y = s * (w / 2 + 0.05);
+            const double x = mix(rail.from, rail.to, double(i) / posts), y = s * (w / 2 + 0.05);
             b.pen = kPearl;
             b.tube({{x, y, deck(x) - 0.4}, {x, y + s * 0.12, deck(x) + 0.6}, {x, y + s * 0.02, deck(x) + 1.15}}, {0.1, 0.08, 0.05}, detail ? 3 : 5);
             rope.push_back({x, y + s * 0.04, deck(x) + 1.08}); rr.push_back(0.035);
-            if (!detail && i < posts) { const double xm = l * (i + 0.5) / posts; rope.push_back({xm, y + s * 0.04, deck(xm) + 0.92}); rr.push_back(0.035); }
+            if (!detail && i < posts) { const double xm = mix(rail.from, rail.to, (i + 0.5) / posts); rope.push_back({xm, y + s * 0.04, deck(xm) + 0.92}); rr.push_back(0.035); }
         }
         b.pen = ink(0xa58a5c, Mat::Cloth);
         b.tube(rope, rr, 3);
+    }
+    // Un pont de seuil se traverse dans une cage de côtes : on sait qu'on quitte le pays sûr.
+    if (l > 36) {
+        const int hoops = std::max(3, int(l / 7.5 + 0.5));
+        for (int i = 0; i <= hoops; ++i) {
+            const double x = l * i / hoops, z = deck(x), tall = 5.4 + 1.5 * dsin(kPi * i / hoops), lean = 0.35 * dsin(i * 2.3);
+            for (int s = -1; s <= 1; s += 2) {
+                b.pen = shade(kPearl, 0.92 + 0.12 * unit(key(97, uint64_t(i), s)));
+                const bool broken = !detail && i > 0 && i < hoops && unit(key(98, uint64_t(i), s)) < 0.22;  // quelques côtes ont cédé
+                std::vector<V3> rib{{x, s * (w / 2 + 0.2), z - 2.4}, {x + 0.2 * lean, s * (w / 2 + 1.1), z + 0.6}, {x + 0.6 * lean, s * (w / 2 + 0.9), z + 0.62 * tall}};
+                std::vector<double> rr{0.34, 0.30, 0.20};
+                if (!broken) { rib.push_back({x + lean, s * w * 0.20, z + tall}); rr.push_back(0.07); }
+                b.tube(rib, rr, detail ? 4 : 7, 0, 0, broken);
+            }
+            if (!detail && i % 2 == 1) { b.pen = ink(0xff6a4a, Mat::Amber, 235); b.blob({x + lean, 0, z + tall - 0.55}, {0.26, 0.17, 0.17}, {0, 0, 1}, 7, 5); b.pen = kOld; b.tube({{x + lean, -w * 0.2, z + tall - 0.05}, {x + lean, 0, z + tall - 0.3}, {x + lean, w * 0.2, z + tall - 0.05}}, {0.03, 0.03, 0.03}, 3); }
+        }
+        b.pen = kOld;  // arêtes de flanc : elles relient les côtes et portent le tablier
+        for (int s = -1; s <= 1; s += 2) b.tube({{0, s * (w / 2 + 1.05), deck(0) + 0.5}, {l, s * (w / 2 + 1.05), deck(l) + 0.5}}, {0.09, 0.09}, 4);
     }
     return m;
 }

@@ -13,9 +13,9 @@ export class Grass {
     this.cap = span * span * this.per;
     if (!this.per) return;
     const pos = [], blade = [], idx = [];
-    for (let b = 0; b < 5; b++) {
-      const a = b * 1.256 + 0.3, c = Math.cos(a), s = Math.sin(a), out = 0.05 + 0.05 * (b % 3), tall = 0.75 + 0.25 * ((b * 7) % 5) / 4, lean = 0.16 + 0.10 * (b % 2), k = pos.length / 3;
-      for (const [t, w] of [[0, 0.028], [0.55, 0.022], [1, 0]]) for (const e of t < 1 ? [-1, 1] : [0]) { pos.push(c * (out + lean * t * t) - s * w * e, tall * t, s * (out + lean * t * t) + c * w * e); blade.push(t); }
+    for (let b = 0; b < 4; b++) {
+      const a = b * 1.571 + 0.4 * (b % 2), c = Math.cos(a), s = Math.sin(a), out = 0.04 + 0.07 * (b % 2), tall = [1, 0.74, 0.88, 0.62][b], lean = 0.20 + 0.16 * (b % 3), k = pos.length / 3;
+      for (const [t, w] of [[0, 0.034], [0.5, 0.027], [1, 0]]) for (const e of t < 1 ? [-1, 1] : [0]) { pos.push(c * (out + lean * t * t) - s * w * e, tall * t, s * (out + lean * t * t) + c * w * e); blade.push(t); }
       idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4);
     }
     const g = new THREE.InstancedBufferGeometry();
@@ -24,19 +24,23 @@ export class Grass {
     g.setIndex(idx);
     this.spot = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4).setUsage(THREE.DynamicDrawUsage);
     this.tint = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute("spot", this.spot); g.setAttribute("tint", this.tint); g.instanceCount = 0;
+    this.rank = new THREE.InstancedBufferAttribute(new Float32Array(this.cap), 1).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute("spot", this.spot); g.setAttribute("tint", this.tint); g.setAttribute("rank", this.rank); g.instanceCount = 0;
+    // Au loin, il reste moins de touffes, mais plus larges : la prairie garde sa densité pour l'œil.
     const m = dress(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), {
       key: "grass", uniforms: { reach: { value: this.R }, feet: this.feet = { value: new THREE.Vector3() } },
-      vertexPars: "attribute vec4 spot, tint; attribute float blade; uniform float reach; uniform vec3 feet; varying float vBlade; varying vec3 vTint;",
-      vertex: `vBlade = blade; vTint = tint.rgb; float c = cos(tint.a), s = sin(tint.a), fade = 1.0 - smoothstep(reach * 0.62, reach, distance(spot.xz, cameraPosition.xz));
-        transformed = vec3(transformed.x * c - transformed.z * s, transformed.y, transformed.x * s + transformed.z * c) * spot.w * vec3(1.0, fade, 1.0);
+      vertexPars: "attribute vec4 spot, tint; attribute float blade, rank; uniform float reach; uniform vec3 feet; varying float vBlade; varying vec3 vTint; varying vec2 vOver;",
+      vertex: `vBlade = blade; vTint = tint.rgb; vOver = spot.xz; float c = cos(tint.a), s = sin(tint.a), far = distance(spot.xz, cameraPosition.xz) / reach, keep = 1.0 - 0.78 * smoothstep(0.18, 0.95, far), fade = smoothstep(0.0, 0.14, keep - rank) * (1.0 - smoothstep(0.82, 1.0, far));
+        transformed = vec3(transformed.x * c - transformed.z * s, transformed.y, transformed.x * s + transformed.z * c) * spot.w * vec3(1.0 / keep, fade, 1.0 / keep) * step(0.001, fade);
         float gust = 0.5 + 0.5 * sin(time * 0.8 + spot.x * 0.09 + spot.z * 0.06);
         transformed.xz += vec2(0.82, 0.57) * blade * blade * spot.w * wind * (0.10 + 0.24 * gust + 0.07 * sin(time * 3.1 + spot.x * 2.0));
         vec2 off = spot.xz - feet.xz; float near = smoothstep(0.95, 0.15, length(off)) * step(abs(spot.y - feet.y), 1.0); transformed.xz += normalize(off + 0.001) * near * blade * 0.45; transformed.y *= 1.0 - 0.55 * near;
         transformed += spot.xyz;`,
-      fragmentPars: "varying float vBlade; varying vec3 vTint; uniform vec3 sunTint;",
-      color: "vec3 tone = mix(vec3(dot(vTint, vec3(0.30, 0.59, 0.11))), vTint, 0.9); tone = mix(tone, tone * vec3(1.30, 1.02, 0.55), dryness); diffuseColor.rgb = tone * (0.34 + 0.86 * vBlade);",
-      emissive: "totalEmissiveRadiance += diffuseColor.rgb * sunTint * 0.16 * vBlade * day;",
+      fragmentPars: "varying float vBlade; varying vec3 vTint; varying vec2 vOver; uniform vec3 sunTint;",
+      color: `float patchy = texture2D(noise, vOver * 0.037).a, wide = texture2D(noise, vOver * 0.0043).a;
+        vec3 tone = mix(vec3(dot(vTint, vec3(0.30, 0.59, 0.11))), vTint, 0.80); tone = mix(tone, tone * vec3(1.28, 1.01, 0.60), clamp(dryness * 0.9 + 1.6 * (wide - 0.5), 0.0, 1.0));
+        diffuseColor.rgb = tone * (0.62 + 0.62 * patchy) * mix(vec3(0.60), vec3(1.34, 1.30, 1.06), vBlade);`,
+      emissive: "normal = normalize(vNormal); totalEmissiveRadiance += diffuseColor.rgb * sunTint * 0.14 * vBlade * day;",
     });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.receiveShadow = quality.detail > 0;
     scene.add(this.mesh);
@@ -59,14 +63,14 @@ export class Grass {
     this.settled = !todo.length && !this.busy;
     if (!this.dirty) return;
     this.dirty = false;
-    let n = 0; const S = this.spot.array, T = this.tint.array, P = this.palette;
+    let n = 0; const S = this.spot.array, T = this.tint.array, K = this.rank.array, P = this.palette;
     for (const d of this.cells.values()) if (d) for (let o = 0; o < d.length && n < this.cap; o += 6, n++) {
       const z = d[o + 5] * 12, v = 0.80 + 0.36 * ((o * 0.618) % 1);
       S[n * 4] = d[o]; S[n * 4 + 1] = d[o + 1]; S[n * 4 + 2] = d[o + 2]; S[n * 4 + 3] = d[o + 4];
       for (let c = 0; c < 3; c++) T[n * 4 + c] = Math.pow(P[z + c] / 255, 2.2) * v;
-      T[n * 4 + 3] = d[o + 3];
+      T[n * 4 + 3] = d[o + 3]; K[n] = o / d.length;
     }
-    this.mesh.geometry.instanceCount = n; this.spot.needsUpdate = true; this.tint.needsUpdate = true;
+    this.mesh.geometry.instanceCount = n; this.spot.needsUpdate = this.tint.needsUpdate = this.rank.needsUpdate = true;
   }
   dispose() { if (this.mesh) { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); } }
 }

@@ -109,7 +109,9 @@ void Flora::cell(const World& w, int cx, int cy, Layer layer, std::vector<Plant>
     for (auto& g : w.gates) { guard(g.a, 13); guard(g.b, 13); }
     for (auto& f : w.finds) guard({f.p.x, f.p.y}, 1.4 + trunk);
     for (auto& n : w.nodes) guard({n.p.x, n.p.y}, 1.5 + trunk);
-    if (layer == Layer::Tree || layer == Layer::Rock) for (auto& p : w.places) guard(p.p, p.kind == "town" ? p.r * 0.72 : p.r + 1);
+    const bool tall = layer == Layer::Tree || layer == Layer::Rock;
+    // Une place reste dégagée : ni arbre, ni fougère, ni roseau entre les dalles.
+    for (auto& p : w.places) if (tall || p.kind != "camp") guard(p.p, tall && p.kind != "town" ? p.r + 1 : p.r * (tall ? 0.72 : 0.80));
     for (auto& q : w.plots) guard(q.p, 0.52 * hypot2(q.w, q.d));
 
     for (int j = j0; j <= j1; ++j) for (int i = i0; i <= i1; ++i) {

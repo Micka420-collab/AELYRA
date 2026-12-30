@@ -21,7 +21,9 @@ export class Maquette {
     const c = plan.cell_m, s = plan.rooms[plan.start], ox = (s.at[0] + s.at[2] / 2) * c, oy = (s.at[1] + s.at[3] / 2) * c, oz = s.z;
     this.mid = plan.rooms.map(r => new THREE.Vector3((r.at[0] + r.at[2] / 2) * c - ox, r.z - oz, (r.at[1] + r.at[3] / 2) * c - oy));
     // Un tapis de couleur par pièce : on lit la structure d'un coup d'œil.
-    plan.rooms.forEach((r, i) => { const g = new THREE.PlaneGeometry(r.at[2] * c - 0.5, r.at[3] * c - 0.5); g.rotateX(-Math.PI / 2); const t = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: ROOM[r.kind][1], transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); t.position.copy(this.mid[i]); t.position.y += 0.06; this.group.add(t); });
+    plan.rooms.forEach((r, i) => {
+      // Les salles de combat ont les angles coupés : leur tapis aussi.
+      const w = r.at[2] * c - 0.5, d = r.at[3] * c - 0.5, cut = ["arena", "boss"].includes(r.kind) ? 0.29 : 0, shape = new THREE.Shape([[-0.5 + cut, -0.5], [0.5 - cut, -0.5], [0.5, -0.5 + cut], [0.5, 0.5 - cut], [0.5 - cut, 0.5], [-0.5 + cut, 0.5], [-0.5, 0.5 - cut], [-0.5, -0.5 + cut]].map(([x, y]) => new THREE.Vector2(x * w, y * d))), g = new THREE.ShapeGeometry(shape); g.rotateX(-Math.PI / 2); const t = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: ROOM[r.kind][1], transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); t.position.copy(this.mid[i]); t.position.y += 0.06; this.group.add(t); });
     this.route = this.walk(plan);
     this.lamp = new THREE.PointLight(0xffc36b, 260, 34, 1.8); this.spark = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd88a })); this.group.add(this.lamp, this.spark);
     const box = new THREE.Box3().setFromObject(mesh); box.getCenter(this.aim); this.far = Math.max(60, box.getSize(new THREE.Vector3()).length() * 0.95); this.clock = 0;

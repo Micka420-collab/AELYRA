@@ -175,6 +175,15 @@ std::vector<Solid> World::solids() const {
         out.push_back({local_to(a.b, a.yaw_b, 0, s * 4.15), 1.3, 0, 0, 0, a.zb - 1, a.zb + 4});
     }
     for (auto& g : gates) for (int s = -1; s <= 1; s += 2) out.push_back({local_to(g.sill, g.yaw, 0, s * (g.kind == "ford" ? 5.6 : 4.0)), 0.6, 0, 0, 0, g.zs - 1, g.zs + 6});
+    // Garde-corps : on ne tombe pas d'une passerelle par mégarde.
+    for (auto& c : crossings) {
+        const V2 a{c.a.x, c.a.y}, b{c.b.x, c.b.y};
+        const double yaw = datan2(b.y - a.y, b.x - a.x), l = dist(a, b);
+        for (auto& r : c.rails) {
+            const double z0 = mix(c.a.z, c.b.z, r.from / l), z1 = mix(c.a.z, c.b.z, r.to / l);
+            out.push_back({local_to(a, yaw, (r.from + r.to) / 2, r.side * (c.width / 2 + 0.1)), 0, r.to - r.from, 0.2, yaw, dmin(z0, z1) + 0.3, dmax(z0, z1) + 1.15});
+        }
+    }
     for (auto& d : doors) out.push_back({local_to(d.p, d.yaw, (kDoorIn + kDoorOut) / 2, 0), 0, kDoorOut - kDoorIn, kDoorWide, d.yaw, d.z - 1, d.z + 5});
     for (auto& p : plots) {
         const double hx = p.w / 2, hy = p.d / 2, side = (p.w - 4.4) / 2;
@@ -199,6 +208,77 @@ std::vector<Floor> World::floors() const {
     for (auto& r : ruins) for (auto& p : r.pieces) top(p);
     for (auto& t : towns) for (auto& p : t.pieces) top(p);
     return out;
+}
+
+size_t World::stumbles(std::vector<Stumble>* where) const {
+    // Rangement par carreaux de 32 m : chaque pas ne regarde que le bâti voisin.
+    constexpr int kTiles = 127;
+    const std::vector<Solid> walls = solids();
+    const std::vector<Floor> decks = floors();
+    std::vector<std::vector<int>> wall_at(size_t(kTiles) * kTiles), deck_at(size_t(kTiles) * kTiles);
+    auto file = [&](std::vector<std::vector<int>>& map, int id, V2 p, double r) {
+        const int i0 = std::max(0, int((p.x - r + 2016) / 32)), i1 = std::min(kTiles - 1, int((p.x + r + 2016) / 32));
+        const int j0 = std::max(0, int((p.y - r + 2016) / 32)), j1 = std::min(kTiles - 1, int((p.y + r + 2016) / 32));
+        for (int j = j0; j <= j1; ++j) for (int i = i0; i <= i1; ++i) map[size_t(j) * kTiles + size_t(i)].push_back(id);
+    };
+    for (size_t i = 0; i < walls.size(); ++i) file(wall_at, int(i), walls[i].p, (walls[i].w > 0 ? 0.5 * hypot2(walls[i].w, walls[i].d) : walls[i].r) + 1);
+    for (size_t i = 0; i < decks.size(); ++i) file(deck_at, int(i), decks[i].p, 0.5 * hypot2(decks[i].w, decks[i].d) + 1);
+    auto tile = [&](V2 p) { return size_t(clamp(int((p.y + 2016) / 32), 0, kTiles - 1)) * kTiles + size_t(clamp(int((p.x + 2016) / 32), 0, kTiles - 1)); };
+
+    constexpr double kBody = 0.42, kStep = 0.62, kPace = 0.5;  // rayon du corps, marche franchie, pas de mesure
+    size_t bad = 0;
+    // Le monument au centre d'un lieu se contourne : au bout d'un chemin, l'écart permis va jusqu'à 5 m.
+    constexpr double kAside[] = {0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3, -3, 4, -4, 5, -5};
+    auto walk_line = [&](const std::vector<V3>& line) {
+        if (line.size() < 2) return;
+        const V2 head{line.front().x, line.front().y}, tail{line.back().x, line.back().y};
+        double feet = line[0].z;
+        bool first = true;
+        for (size_t i = 0; i + 1 < line.size(); ++i) {
+            const V2 a{line[i].x, line[i].y}, b{line[i + 1].x, line[i + 1].y};
+            const double l = dist(a, b);
+            if (l < 1e-6) continue;
+            const V2 dir = unit_of(b - a), side{-dir.y, dir.x};
+            const int n = std::max(1, int(std::ceil(l / kPace)));
+            for (int k = 0; k < n; ++k) {
+                const V2 p = a + dir * (l * k / n);
+                double z = height(p.x, p.y);
+                for (int id : deck_at[tile(p)]) {
+                    const Floor& f = decks[size_t(id)];
+                    double s, c;
+                    sincos(f.yaw, s, c);
+                    const V2 v = p - f.p;
+                    const double u = v.x * c + v.y * s, w = v.y * c - v.x * s, top = mix(f.z0, f.z1, u / f.w + 0.5);
+                    if (dabs(u) <= f.w / 2 && dabs(w) <= f.d / 2 && top > z && (first || top < feet + kStep)) z = top;
+                }
+                // Trop haut, trop bas ou sous l'eau ; et si le milieu est pris, un pas de côté doit suffire.
+                const char* why = z < recipe.tide_low + 0.05 ? "sous l'eau" : first ? nullptr : z - feet >= kStep ? "marche trop haute" : feet - z >= 1.3 ? "chute" : nullptr;
+                bool free = false;
+                const double reach = dmin(dist(p, head), dist(p, tail)) < 7 ? 5.1 : 1.5;
+                for (double off : kAside) {
+                    if (free || dabs(off) > reach) break;
+                    const V2 q = p + side * off;
+                    bool hit = false;
+                    for (int id : wall_at[tile(q)]) { const Solid& w = walls[size_t(id)]; hit = hit || (w.z0 < z + 1.6 && w.z1 > z + 0.5 && gap_to(w, q) < kBody); }
+                    free = free || !hit;
+                }
+                if (!why && !free) why = "obstacle";
+                if (why) { ++bad; if (where) where->push_back({{p.x, p.y, z}, why}); }
+                feet = z;
+                first = false;
+            }
+        }
+    };
+    for (auto& path : paths) walk_line(path.pts);
+    for (auto& g : gates) {
+        const V2 dir{dcos(g.yaw), dsin(g.yaw)};
+        const V2 from = g.sill - dir * 5;
+        std::vector<V3> line{{from.x, from.y, height(from.x, from.y)}};
+        if (g.kind == "bridge") line.push_back({g.b.x, g.b.y, g.zb});
+        else { line.clear(); for (auto& p : g.path) line.push_back({p.x, p.y, height(p.x, p.y)}); }
+        walk_line(line);
+    }
+    return bad;
 }
 
 // ---------------------------------------------------------------------------------------------- portes de donjon

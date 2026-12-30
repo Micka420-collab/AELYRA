@@ -151,6 +151,14 @@ int main(int argc, char** argv) {
         if (!quiet || !good) for (auto& c : w->checks) if (!quiet || !c.ok) std::fprintf(good ? stdout : stderr, "%s %-20s %8.2f  %s\n", c.ok ? "ok    " : "REFUS ", c.id.c_str(), c.value, c.text.c_str());
         if (!w->error.empty()) std::fprintf(stderr, "graine %llu : %s", (unsigned long long)seed, w->error.c_str());
         if (!good) {
+            // Où un corps tombe-t-il ? Une ligne par endroit : c'est là qu'il faut corriger les règles.
+            std::vector<Stumble> where;
+            w->stumbles(&where);
+            V3 last{1e9, 0, 0};
+            for (auto& s : where) {
+                if (hypot2(s.p.x - last.x, s.p.y - last.y) > 5) std::fprintf(stderr, "       %s en %.1f %.1f %.1f, sol %.2f\n", s.why, s.p.x, s.p.y, s.p.z, w->height(s.p.x, s.p.y));
+                last = s.p;
+            }
             std::fprintf(stderr, "graine %llu refusée\n", (unsigned long long)seed);
             delete w;
             continue;

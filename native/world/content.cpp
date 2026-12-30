@@ -954,6 +954,9 @@ void World::stage_proofs() {
     add("main_roads_slope", "Les grandes routes restent sous 35 degrés", steepest < 0.70, steepest);
     add("paths_carried", "Chaque mètre de chemin est porté par le sol ou par une passerelle", bad == 0, bad);
 
+    const size_t falls = stumbles();
+    add("paths_walked", "Un corps suit chaque chemin, chaque pont et chaque gué sans tomber ni buter", falls == 0, double(falls));
+
     bad = 0;
     for (auto& d : dungeons) bad += !d.proof.ok();
     add("dungeons_finishable", "Chaque donjon se termine, sans impasse, rencontres dans l'ordre", bad == 0 && dungeons.size() == recipe.dungeons.size(), double(dungeons.size()));

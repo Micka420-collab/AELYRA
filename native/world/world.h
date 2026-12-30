@@ -51,7 +51,10 @@ struct Path {
 };
 struct River { std::vector<V3> pts; std::vector<float> width; bool lake_fed = false; };
 struct Lake { V2 p; double z = 0, area = 0; std::string id; };
-struct Crossing { V3 a, b; double width = 4; };  // passerelle : tablier de a à b, au-dessus de l'eau
+struct Rail { double from = 0, to = 0; int side = 1; };  // garde-corps : un tronçon, en mètres depuis a
+struct Crossing { V3 a, b; double width = 4; std::vector<Rail> rails; };  // passerelle : tablier de a à b, au-dessus de l'eau ou du vide
+struct Stumble { V3 p; const char* why; };       // là où un corps ne peut plus suivre un chemin
+constexpr double kGateLanding = 5.5;             // du chemin au tablier d'un pont de seuil, sur le palier plat
 
 struct Arch { std::string id, quest; int zone_a = 0, zone_b = 0; V2 a, b; double za = 0, zb = 0, yaw_a = 0, yaw_b = 0; };
 struct Plot { std::string id, type; int zone = 0; V2 p; double w = 0, d = 0, yaw = 0, z = 0; };
@@ -218,6 +221,9 @@ public:
     // Collisions du décor : les mêmes pour l'aperçu, le serveur et les tests.
     std::vector<Solid> solids() const;
     std::vector<Floor> floors() const;
+    // Fait marcher un corps sur chaque chemin, chaque pont de seuil et chaque gué, sur les vrais sols et entre les vrais
+    // murs. Rend le nombre d'endroits où il tombe, bute ou se noie : il ne doit y en avoir aucun.
+    size_t stumbles(std::vector<Stumble>* where = nullptr) const;
     uint64_t fingerprint() const;
     bool all_checks_pass() const;
 
@@ -257,6 +263,7 @@ private:
     void stage_roads();
     void stage_ground();
     void span_crossings();
+    void hang_rails();
     double shaped(double x, double y, bool with_roads) const;
     void index_pads();
 

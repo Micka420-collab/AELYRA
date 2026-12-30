@@ -75,7 +75,7 @@ export class Flora {
             fragmentPars: "varying vec3 vRoot; varying float vCard, vDeep; uniform vec3 leafA, leafB, sunTint;",
             color: `float each = fract(sin(vRoot.x * 3.17 + vRoot.z * 5.71) * 4375.85), blend = clamp(vCard * 0.8 + each * 0.7 - 0.25, 0.0, 1.0);
               vec3 tone = mix(leafA, leafB, blend) * (0.72 + 0.46 * fract(vCard * 7.31)); diffuseColor.rgb = tone * pow(diffuseColor.rgb, vec3(1.4)) * 1.25;`,
-            emissive: `vec3 look = normalize(vHaze - cameraPosition); float through = pow(max(dot(look, sunDir), 0.0), 3.0);
+            emissive: `normal = normalize(vNormal); vec3 look = normalize(vHaze - cameraPosition); float through = pow(max(dot(look, sunDir), 0.0), 3.0);
               totalEmissiveRadiance += diffuseColor.rgb * sunTint * (0.10 + 0.75 * through) * day; ${s.leaf.form === "flame" ? "totalEmissiveRadiance += diffuseColor.rgb * night * 1.4;" : ""}` });
         }
         return { s, u, bark, leaf };
@@ -85,7 +85,7 @@ export class Flora {
       const glow = s.id === "lamp_flower" || s.id === "ember_moss";
       return { s, u, blade: dress(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), { key: "blade" + glow, uniforms: u, vertexPars: "attribute float sway; varying vec3 vRoot; varying vec2 vSkin;", vertex: SWAY + " vSkin = uv;", fragmentPars: "varying vec3 vRoot; varying vec2 vSkin; uniform vec3 leafA, leafB, sunTint;",
         color: "float each = fract(sin(vRoot.x * 3.17 + vRoot.z * 5.71) * 4375.85); vec3 tone = mix(leafA, leafB, each * 0.7); diffuseColor.rgb = tone * (vSkin.y < 0.0 ? 1.0 : 0.40 + 0.75 * vSkin.y);",
-        emissive: glow ? "if (vSkin.y < 0.0) totalEmissiveRadiance += tone * (0.45 + 2.2 * night);" : "totalEmissiveRadiance += diffuseColor.rgb * sunTint * 0.12 * day * vSkin.y;" }) };
+        emissive: "normal = normalize(vNormal); " + (glow ? "if (vSkin.y < 0.0) totalEmissiveRadiance += tone * (0.45 + 2.2 * night);" : "totalEmissiveRadiance += diffuseColor.rgb * sunTint * 0.12 * day * vSkin.y;") }) };
     }));
     const forest = await this.link.ask("forest", { layer: 0 });
     this.trees = forest.data; this.treeCount = forest.n;

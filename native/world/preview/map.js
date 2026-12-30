@@ -87,7 +87,7 @@ export class Atlas {
   }
   open(x, y) { const b = this.c.getBoundingClientRect(); this.scale = Math.max(0.12, Math.min(b.width, b.height) / 3700); this.x = Math.abs(x) < HALF ? x * 0.15 : 0; this.y = Math.abs(y) < HALF ? y * 0.15 : 0; this.pick = null; this.draw(); }
   field(g, w, h, scale, x, y) {
-    g.save(); g.fillStyle = "#4a7a7d"; g.fillRect(0, 0, w, h); g.translate(w / 2, h / 2); g.scale(scale, scale); g.translate(-x, -y);
+    g.save(); g.fillStyle = "#48767e"; g.fillRect(0, 0, w, h); g.translate(w / 2, h / 2); g.scale(scale, scale); g.translate(-x, -y);
     g.imageSmoothingEnabled = true; g.drawImage(this.base, -HALF - 2, -HALF - 2, 4036, 4036); g.drawImage(this.risk, -HALF - 4, -HALF - 4, 4040, 4040);
     g.lineJoin = g.lineCap = "round";
     g.strokeStyle = "#5f9aa0"; g.lineWidth = Math.max(5, 1.4 / scale); g.stroke(this.lines.river);

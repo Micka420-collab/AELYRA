@@ -3,14 +3,21 @@
     python -m tools.world.build tables sortie.json
     python -m tools.world.build native sortie [--sanitize]
     pip install ziglang==0.17.1 && python -m tools.world.build wasm sortie.wasm
+    python -m tools.world.build preview dossier [--three three-0.180.0.tgz] [--engine moteur.wasm]
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+import io
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "design/data"
@@ -29,6 +36,13 @@ EXPORTS = (
     "aw_mesh_crossing aw_mesh_fence aw_mesh_arch aw_mesh_gate aw_mesh_door aw_mesh_find aw_mesh_node aw_mesh_beast aw_dungeon "
     "aw_mesh_dungeon aw_mesh_pos aw_mesh_nrm aw_mesh_uv aw_mesh_sway aw_mesh_rgba aw_mesh_mat aw_mesh_idx aw_mesh_idx_count aw_mesh_bark "
     "aw_closed aw_finds aw_ints aw_solids aw_floors").split()
+
+# three.js (licence MIT) n'est pas copié dans le dépôt : il vient du registre npm, et son empreinte est vérifiée.
+THREE = {
+    "url": "https://registry.npmjs.org/three/-/three-0.180.0.tgz",
+    "sha512": "a3eab2700319ae1f93b04d351aa594c5420a47500bd12f29abbcc3918390c3c1aa7d7f1bf15a022985281db8625f98feee1afc5ecb870d553afa09102502a0f7",
+    "files": {"package/build/three.module.min.js": "lib/three.module.min.js", "package/build/three.core.min.js": "lib/three.core.min.js", "package/LICENSE": "lib/three.LICENSE.txt"},
+}
 
 
 def tables() -> dict:
@@ -64,11 +78,51 @@ def wasm(target: Path) -> None:
                 [*zig, "-O2", "-s", "-mexec-model=reactor", *(f"-Wl,--export={e}" for e in EXPORTS)])
 
 
+def three_js(archive: Path | None) -> dict[str, bytes]:
+    """Les trois fichiers utiles de three.js. L'archive n'est jamais décompressée sur le disque."""
+    data = Path(archive).read_bytes() if archive else urllib.request.urlopen(THREE["url"], timeout=60).read()
+    if hashlib.sha512(data).hexdigest() != THREE["sha512"]:
+        raise SystemExit("three.js refusé : l'empreinte de l'archive n'est pas celle attendue")
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+        return {target: tar.extractfile(name).read() for name, target in THREE["files"].items()}
+
+
+def preview(target: Path, archive: Path | None = None, engine: Path | None = None) -> None:
+    """Assemble l'aperçu : une page, ses modules, le générateur et les tables. Aucun appel réseau à l'exécution."""
+    target = Path(target)
+    if target.exists() and any(target.iterdir()) and not (target / "engine.js").exists():
+        raise SystemExit(f"{target} n'est pas un ancien aperçu : je ne l'écrase pas")
+    libraries = three_js(archive)
+    with tempfile.TemporaryDirectory() as tmp:
+        if engine is None:
+            engine = Path(tmp) / "engine.wasm"
+            wasm(engine)
+        code = base64.b64encode(Path(engine).read_bytes()).decode("ascii")
+    if target.exists():
+        shutil.rmtree(target)
+    (target / "lib").mkdir(parents=True)
+    for source in sorted((SOURCE / "preview").iterdir()):
+        if source.suffix in (".html", ".css", ".js"):
+            shutil.copyfile(source, target / source.name)
+    for name, data in libraries.items():
+        (target / name).write_bytes(data)
+    text = json.dumps(tables(), ensure_ascii=False, separators=(",", ":"))
+    (target / "engine.js").write_text(f"// Produit par tools/world/build.py : générateur C++ compilé et tables du dépôt.\nexport const engine = \"{code}\";\nexport const tables = {json.dumps(text, ensure_ascii=False)};\n", "utf-8")
+
+
+def option(argv: list[str], name: str) -> Path | None:
+    return Path(argv[argv.index(name) + 1]) if name in argv else None
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) < 2 or argv[0] not in ("tables", "native", "wasm"):
+    if len(argv) < 2 or argv[0] not in ("tables", "native", "wasm", "preview"):
         print(__doc__)
         return 2
     target = Path(argv[1])
+    if argv[0] == "preview":
+        preview(target, option(argv, "--three"), option(argv, "--engine"))
+        print(f"{target} : {sum(f.stat().st_size for f in target.rglob('*') if f.is_file()) // 1024} Ko")
+        return 0
     if argv[0] == "tables":
         write_tables(target)
     elif argv[0] == "native":

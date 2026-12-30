@@ -19,7 +19,7 @@ function figure(material) {
   add(new THREE.SphereGeometry(0.125, 14, 10), [214, 178, 146], 7, [0.02, 1.60, 0]); add(new THREE.SphereGeometry(0.152, 14, 10, 0, 6.3, 0, 1.75), [40, 78, 72], 4, [-0.03, 1.625, 0]);
   const body = make(parts.slice());
   const limb = (r, l, color, mat, y) => { add(new THREE.CapsuleGeometry(r, l, 3, 8), color, mat, [0, -l / 2, 0]); const m = make(parts.slice()); const g = new THREE.Group(); g.position.y = y; g.add(m); return g; };
-  const legs = [limb(0.075, 0.62, [74, 62, 54], 4, 0.78), limb(0.075, 0.62, [74, 62, 54], 4, 0.78)], arms = [limb(0.052, 0.50, [52, 100, 92], 4, 1.38), limb(0.052, 0.50, [52, 100, 92], 4, 1.38)];
+  const legs = [limb(0.085, 0.60, [88, 70, 56], 7, 0.70), limb(0.085, 0.60, [88, 70, 56], 7, 0.70)], arms = [limb(0.062, 0.46, [70, 120, 108], 7, 1.36), limb(0.062, 0.46, [70, 120, 108], 7, 1.36)];
   const g = new THREE.Group(); g.add(body);
   legs.forEach((l, i) => { l.position.z = i ? 0.1 : -0.1; g.add(l); }); arms.forEach((a, i) => { a.position.z = i ? 0.24 : -0.24; a.rotation.x = i ? -0.14 : 0.14; g.add(a); });
   g.traverse(o => { o.castShadow = true; });
@@ -74,7 +74,19 @@ export class Visitor {
       }
     }
   }
-  put(x, y, yaw, lift = 0) { this.pos.set(x, 0, y); this.pos.y = this.floor(x, y, 1e9) + lift; this.vel.set(0, 0, 0); if (yaw !== undefined) { this.yaw = yaw; this.face = yaw; } this.air = 0; }
+  // Vrai si ce point est dans un mur, une pile ou une maison.
+  inside(x, y, z) {
+    const S = this.S;
+    for (const i of this.solids.get(Math.floor(x / 16) * 4096 + Math.floor(y / 16)) || []) {
+      if (z < S[i + 6] - 0.1 || z > S[i + 7] + 0.1 || (S[i + 3] > 0 && Math.min(S[i + 3], S[i + 4]) < 0.35)) continue;
+      const dx = x - S[i], dy = y - S[i + 1];
+      if (S[i + 3] <= 0) { if (Math.hypot(dx, dy) < S[i + 2] + 0.25) return true; continue; }
+      const c = Math.cos(S[i + 5]), s = Math.sin(S[i + 5]);
+      if (Math.abs(dx * c + dy * s) < S[i + 3] / 2 + 0.25 && Math.abs(dy * c - dx * s) < S[i + 4] / 2 + 0.25) return true;
+    }
+    return false;
+  }
+  put(x, y, yaw, lift = 0) { this.pos.set(x, 0, y); this.pos.y = this.floor(x, y, 1e9); for (let i = 0; i < 4; i++) this.push(this.pos); this.pos.y = this.floor(this.pos.x, this.pos.z, 1e9) + lift; this.vel.set(0, 0, 0); if (yaw !== undefined) { this.yaw = yaw; this.face = yaw; } this.air = 0; }
   jump() { if (!this.flying && this.air < 0.12) { this.vel.y = 6.4; this.air = 1; } }
   fly(on) { this.flying = on; this.vel.set(0, 0, 0); if (on) this.pos.y += 2; this.far = on ? 11 : 6.5; }
   listen() {
@@ -132,6 +144,7 @@ export class Visitor {
     const cp = Math.cos(this.pitch), eye = new THREE.Vector3(this.pos.x, this.pos.y + 1.62, this.pos.z), dir = new THREE.Vector3(c * cp, Math.sin(this.pitch), s * cp);
     let far = this.far;
     for (let t = 1; t <= 8; t++) { const q = this.far * t / 8, x = eye.x - dir.x * q, z = eye.z - dir.z * q, y = eye.y - dir.y * q; if (y < this.ground(x, z) + 0.35) { far = Math.max(1.2, this.far * (t - 1) / 8); break; } }
+    if (!this.flying) { const n = Math.ceil(far / 0.35); for (let t = 2; t <= n; t++) { const q = far * t / n; if (this.inside(eye.x - dir.x * q, eye.z - dir.z * q, eye.y - dir.y * q)) { far = Math.max(1.2, q - 0.5); break; } } }
     this.seen = this.seen === undefined ? far : this.seen + (far - this.seen) * Math.min(1, dt * (far < this.seen ? 16 : 4));
     camera.position.copy(eye).addScaledVector(dir, -this.seen); camera.position.y = Math.max(camera.position.y, this.ground(camera.position.x, camera.position.z) + 0.35);
     camera.lookAt(eye.addScaledVector(dir, 20));

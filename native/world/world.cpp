@@ -331,9 +331,12 @@ void World::stage_rifts() {
             const double mean = (g.za + g.zb) / 2, gap = clamp(g.zb - g.za, -3, 3);
             g.za = mean - gap / 2; g.zb = mean + gap / 2;
             gates.push_back(g);
+            // Un palier rectangulaire, prolongé jusqu'au vide : le pont s'y pose de plain-pied.
+            const V2 dir = unit_of(g.b - g.a);
             for (int side = 0; side < 2; ++side) {
                 Pad p;
-                p.p = side ? g.b : g.a; p.r = 9; p.z = side ? g.zb : g.za; p.blend = blend;
+                p.p = side ? g.b - dir * 4 : g.a + dir * 4; p.w = 28; p.d = 18; p.yaw = datan2(dir.y, dir.x);
+                p.z = side ? g.zb : g.za; p.blend = blend;
                 pads.push_back(p);
             }
         }
@@ -397,7 +400,7 @@ void World::index_pads() {
     pad_index_.assign(size_t(tiles) * tiles, {});
     for (size_t i = 0; i < pads.size(); ++i) {
         const Pad& p = pads[i];
-        const double reach = (p.w > 0 ? 0.5 * hypot2(p.w, p.d) : p.r) + p.blend + 2;
+        const double reach = (p.w > 0 ? 0.5 * hypot2(p.w, p.d) : p.r) + dmax(p.blend, 20) + 2;  // 20 : portée de l'effacement des lèvres
         auto tile = [](double v) { const int t = int(std::floor((v + 2048) / 64)); return t < 0 ? 0 : (t > 63 ? 63 : t); };
         for (int y = tile(p.p.y - reach); y <= tile(p.p.y + reach); ++y) for (int x = tile(p.p.x - reach); x <= tile(p.p.x + reach); ++x)
             pad_index_[size_t(y) * tiles + size_t(x)].push_back(uint16_t(i));
@@ -441,6 +444,7 @@ double World::shaped(double x, double y, bool with_roads) const {
             z += k * bed * 0.62 * (smooth(0.3, 0.7, t) - t);
         }
     }
+    double lip = 1;  // la lèvre d'un gouffre s'efface devant un terre-plein : on monte sur un pont de plain-pied
     if (!pad_index_.empty()) {
         const int tx = int(std::floor((x + 2048) / 64)), ty = int(std::floor((y + 2048) / 64));
         double level = -1e9;  // à l'intérieur d'un terre-plein, le talus d'un voisin ne compte pas
@@ -462,6 +466,7 @@ double World::shaped(double x, double y, bool with_roads) const {
             }
             if (d <= 0) level = p.z;
             else if (d < p.blend) z = mix(p.z, z, smooth(0, p.blend, d));
+            lip = dmin(lip, smooth(8, 20, d));
         }
         if (level > -1e8) z = level;
     }
@@ -470,7 +475,7 @@ double World::shaped(double x, double y, bool with_roads) const {
     if (r < 44) {
         const double half = kRiftHalf + 4.5 * noise(x / 38, y / 38, s32(405));
         const double floor_z = dmax(-38, z - 58 - 0.28 * dmax(0, z)) + 5 * noise(x / 17, y / 17, s32(406));
-        z += 2.4 * dexp(-sq((r - half - 6) / 5));                       // lèvre de la suture
+        z += 2.4 * lip * dexp(-sq((r - half - 6) / 5));                 // lèvre de la suture
         z = mix(floor_z, z, smooth(half - 5, half + 2.5, r));
     }
     double wet_d = 1e9, wet_z = 0, wet_w = 0;
@@ -810,15 +815,37 @@ void World::stage_ground() {
 
 // Passerelles : partout où le sol manque sous un chemin, un tablier relie les deux rives.
 // Quand le chemin tourne au-dessus du vide, la passerelle se plie en plusieurs travées droites.
+static bool share_deck(Crossing& o, const Crossing& c) {
+    const V2 a{o.a.x, o.a.y}, b{o.b.x, o.b.y}, dir = unit_of(b - a), side{-dir.y, dir.x};
+    const V2 p{c.a.x, c.a.y}, q{c.b.x, c.b.y};
+    if (dabs(dot(p - a, side)) > 1.5 || dabs(dot(q - a, side)) > 1.5) return false;
+    const double l = dist(a, b), s = dot(p - a, dir), t = dot(q - a, dir);
+    if (dmax(s, t) < 1.5 || dmin(s, t) > l - 1.5 || dabs(s - t) < 0.7 * dist(p, q)) return false;
+    const V3 low = s < t ? c.a : c.b, high = s < t ? c.b : c.a;
+    if (dmin(s, t) < -0.5) o.a = low;
+    if (dmax(s, t) > l + 0.5) o.b = high;
+    o.width = dmax(o.width, c.width);
+    return true;
+}
+
 void World::span_crossings() {
+    // Les ponts des seuils : une seule portée, d'une lèvre du gouffre à l'autre.
+    for (auto& g : gates) if (g.kind == "bridge") {
+        const V2 dir = unit_of(g.b - g.a), a = g.a + dir * kGateLanding, b = g.b - dir * kGateLanding;
+        Crossing c;
+        c.a = {a.x, a.y, g.za + 0.1}; c.b = {b.x, b.y, g.zb + 0.1}; c.width = 4.6;
+        crossings.push_back(c);
+    }
     std::vector<std::pair<size_t, size_t>> spans;
     for (auto& path : paths) for (size_t i = 1; i + 1 < path.pts.size(); ++i) {
-        const auto hole = [&](size_t k) { return path.pts[k].z - height(path.pts[k].x, path.pts[k].y) > 0.55; };
-        if (!hole(i)) continue;
-        size_t j = i;
-        while (j + 1 < path.pts.size() && hole(j)) ++j;
+        const auto gap = [&](size_t k) { return path.pts[k].z - height(path.pts[k].x, path.pts[k].y); };
+        if (gap(i) < 0.35) continue;
+        size_t j = i, h = i - 1;
+                // Le tablier va jusqu'aux points où le chemin touche vraiment le sol.
+        while (h > 0 && gap(h) > 0.15) --h;
+        while (j + 1 < path.pts.size() && gap(j) > 0.15) ++j;
         const auto flat = [&](size_t k) { return V2{path.pts[k].x, path.pts[k].y}; };
-        spans.assign(1, {i - 1, j});
+        spans.assign(1, {h, j});
         while (!spans.empty()) {
             const size_t a = spans.back().first, b = spans.back().second;
             spans.pop_back();
@@ -829,12 +856,52 @@ void World::span_crossings() {
                 if (d > worst) { worst = d; elbow = k; }
             }
             if (elbow) { spans.push_back({elbow, b}); spans.push_back({a, elbow}); continue; }
-            const Crossing c{path.pts[a], path.pts[b], path.width};
-            bool known = false;  // deux chemins confondus partagent leur passerelle
-            for (auto& o : crossings) known = known || (seg_dist(flat(a), {o.a.x, o.a.y}, {o.b.x, o.b.y}) < 1.5 && seg_dist(flat(b), {o.a.x, o.a.y}, {o.b.x, o.b.y}) < 1.5);
+            Crossing c;
+            c.a = path.pts[a]; c.b = path.pts[b]; c.width = path.width;
+            bool known = false;  // deux chemins confondus partagent leur passerelle, au besoin prolongée
+            for (auto& o : crossings) known = known || share_deck(o, c);
             if (!known) crossings.push_back(c);
         }
         i = j;
+    }
+    hang_rails();
+}
+
+// Un garde-corps s'interrompt là où une autre passerelle débouche.
+void World::hang_rails() {
+    for (size_t i = 0; i < crossings.size(); ++i) {
+        Crossing& c = crossings[i];
+        c.rails.clear();
+        const V2 a{c.a.x, c.a.y}, b{c.b.x, c.b.y}, dir = unit_of(b - a), side{-dir.y, dir.x};
+        const double l = dist(a, b);
+        const int n = std::max(1, int(l / 0.5 + 0.5));
+        std::vector<std::pair<V3, V3>> lanes;  // les chemins qui passent de biais tout près
+        for (auto& path : paths) for (size_t k = 0; k + 1 < path.pts.size(); ++k) {
+            const V2 u{path.pts[k].x, path.pts[k].y}, v{path.pts[k + 1].x, path.pts[k + 1].y};
+            if (dist(u, (a + b) * 0.5) < l / 2 + 14 && dabs(dot(unit_of(v - u), side)) > 0.4) lanes.push_back({path.pts[k], path.pts[k + 1]});
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            int first = -1;
+            for (int k = 0; k <= n; ++k) {
+                bool open = k == n;
+                const V2 p = a + dir * (l * (k + 0.5) / n) + side * (s * c.width / 2);
+                const double z = mix(c.a.z, c.b.z, (k + 0.5) / n);
+                for (size_t m = 0; m < crossings.size() && !open; ++m) {
+                    if (m == i) continue;
+                    const Crossing& o = crossings[m];
+                    const V2 u{o.a.x, o.a.y}, v{o.b.x, o.b.y}, to = unit_of(v - u);
+                    const double along = dot(p - u, to), off = dabs(dot(p - u, {-to.y, to.x})), lo = dist(u, v);
+                    open = along > -0.8 && along < lo + 0.8 && off < o.width / 2 + 0.3 && dabs(mix(o.a.z, o.b.z, along / lo) - z) < 1.6;
+                }
+                for (size_t m = 0; m < lanes.size() && !open; ++m) {
+                    double t = 0;
+                    const double off = seg_dist(p, {lanes[m].first.x, lanes[m].first.y}, {lanes[m].second.x, lanes[m].second.y}, &t);
+                    open = off < 1.5 && dabs(mix(lanes[m].first.z, lanes[m].second.z, t) - z) < 1.6;
+                }
+                if (!open && first < 0) first = k;
+                if (open && first >= 0) { if (k - first >= 3) c.rails.push_back({l * first / n, l * k / n, s}); first = -1; }
+            }
+        }
     }
 }
 
