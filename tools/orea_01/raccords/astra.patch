@@ -8,12 +8,12 @@
 +    suivre_astra = None
 +    u.log_warning('Astra • déplacement initial conservé • ' + str(exc))
  from orea_voies import VOIES,vise,cible_menu
-@@ -178,2 +183,5 @@
-         self.wash.set_field_of_view(self.fov)
+@@ -179,2 +184,5 @@
+         self.active=k
 +        self._astra = None
 +        self._astra_actif = False
 +        self._astra_echec = False
-         self.active=k
+         self.falling=False
 @@ -277,2 +285,4 @@
          else:i=0
 +        if suivre_astra and suivre_astra(self, i, vel, airborne):

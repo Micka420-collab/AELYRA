@@ -14,6 +14,8 @@ VUES = {
 CARTE = '/Game/Orea/Astra/L_Astra_L_Quai'
 # Le lecteur que chaque passage doit exercer du début à la fin.
 LECTEURS = {'avant': 'base', 'apres': 'astra'}
+# Temps laissé au service du quai pour répondre à une technique, en secondes.
+REPONSE = .5
 
 
 def bilan(intervalles):
@@ -70,6 +72,7 @@ def verifier(u):
 def mesurer(phase):
     import unreal as u
     import orea_play as jeu
+    from astra_releve import entrer
     projet, level = verifier(u)
     if phase not in ('avant', 'apres'):
         raise ValueError(phase)
@@ -106,9 +109,7 @@ def mesurer(phase):
         s.galerie.select(0)
         # La référence reste mesurable quand le raccord est déjà posé.
         s.galerie.astra_interdit = phase == 'avant'
-        s.galerie.commit()
-        if s.galerie.active != 'Kwang':
-            raise RuntimeError('Entrée de Kwang refusée')
+        yield from entrer(s.galerie, 'Kwang')
         s.ciel.clock.hold = 300.
         p = s.pawn
         for nom, (x, y, z, yaw, pluie) in VUES.items():
@@ -129,16 +130,19 @@ def mesurer(phase):
                               yaw=yaw, pluie=pluie, profil=s.ciel.grade, taille=list(vue),
                               gpu=gpu, heure=s.ciel.clock.hour)
             mesures = []
-            coups = 0
+            coups, tir = 0, None
             attendu = LECTEURS[phase]
             pas = getattr(s.galerie, '_astra_pas', 0)
             depart = precedent = time.perf_counter()
             while precedent - depart < 8.:
                 if nom == 'duel' and coups < 2 and precedent - depart >= (.2, 7.4)[coups]:
                     s.galerie.cast('L')
-                    if s.galerie.special <= s.now:
+                    coups, tir = coups+1, precedent
+                if tir is not None:
+                    if s.galerie.special > s.now:
+                        tir = None
+                    elif precedent-tir > REPONSE:
                         raise RuntimeError('Cible perdue en duel')
-                    coups += 1
                 yield
                 maintenant = time.perf_counter()
                 mesures.append(1000.*(maintenant-precedent))
@@ -147,6 +151,8 @@ def mesurer(phase):
                     raise RuntimeError('Conditions de test instables')
                 if lecteur(u, s.galerie) != attendu:
                     raise RuntimeError('Lecteur changé pendant la mesure : ' + lecteur(u, s.galerie))
+            if tir is not None:
+                raise RuntimeError('Cible perdue en duel')
             if (p.get_actor_location()-pos).length() > 5.:
                 raise RuntimeError('Le personnage a quitté le repère')
             joue = lecteur(u, s.galerie)

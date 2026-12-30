@@ -213,9 +213,22 @@ class TestsLecteur(Heros):
         with self.assertRaisesRegex(ValueError, 'duel'):
             m.comparer(rapport('avant', 'base'), apres)
 
-    def passage(self, phase, incident=None, raccord=True):
-        """Joue mesurer() en entier : horloge simulée, une image toutes les 10 ms."""
+    def passage(self, phase, incident=None, raccord=True, retard=0, muet=()):
+        """Joue mesurer() en entier : horloge simulée, une image toutes les 10 ms.
+        `retard` est le nombre d'images avant la réponse du service. `muet` nomme ce qui reste sans
+        réponse : 'technique' pour toutes, 'technique 1' pour la première seulement.
+        """
         m = editeur('astra_mesures')
+        releve = editeur('astra_releve')
+        attente, demandes = [], []
+        def demander(quoi, effet):
+            demandes.append(quoi)
+            if quoi in muet or f'{quoi} {demandes.count(quoi)}' in muet:
+                return
+            if retard:
+                attente.append([retard, effet])
+            else:
+                effet()
         essai = f'essai{next(PASSAGES)}'
         temps = [0.]
         rappels = {}
@@ -230,10 +243,13 @@ class TestsLecteur(Heros):
         s.ciel = Ciel(clock=Bloc(hold=0., hour=9), target=0., front=0., grade='haut')
         s.game.path = None
         s.galerie = g
-        g.opened, g.special, g.active = True, 0., None
+        g.opened, g.special, g.active, g.last = True, 0., None, ''
         g.select = lambda i: None
-        g.commit = lambda: self.choisir('Kwang')
-        g.cast = lambda slot: setattr(g, 'special', s.now+.7)
+        def confirmer():
+            self.choisir('Kwang')
+            g.opened = False
+        g.commit = lambda: demander('voie', confirmer)
+        g.cast = lambda slot: demander('technique', lambda: setattr(g, 'special', s.now+.7))
         jeu = ModuleType('orea_play')
         jeu._session, jeu._failed, jeu.install = s, None, lambda: None
         projet = self.contenu/'projet'
@@ -244,12 +260,18 @@ class TestsLecteur(Heros):
         u.SystemLibrary.execute_console_command.side_effect = commande
         m.verifier = lambda _: (projet, MagicMock())
         numero = 0
-        with patch.dict(sys.modules, orea_play=jeu), patch.object(m, 'time', Bloc(
-                perf_counter=lambda: temps[0], strftime=lambda _: essai)):
+        horloge = Bloc(perf_counter=lambda: temps[0], strftime=lambda _: essai)
+        with patch.dict(sys.modules, orea_play=jeu, astra_releve=releve), \
+                patch.object(m, 'time', horloge), patch.object(releve, 'time', horloge):
             m.mesurer(phase)
             while 'mesure' in rappels:
                 temps[0] += .01
                 numero += 1
+                for demande in list(attente):
+                    demande[0] -= 1
+                    if not demande[0]:
+                        attente.remove(demande)
+                        demande[1]()
                 if g.active:
                     if incident:
                         incident(g, numero)
@@ -276,6 +298,24 @@ class TestsLecteur(Heros):
         self.assertEqual(set(m.comparer(avant, apres)), set(m.VUES))
         with self.assertRaises(ValueError):
             m.comparer(avant, dict(avant, phase='apres'))
+
+    def test_service_differe(self):
+        """Le service peut répondre quelques images après la demande : le passage attend, sans rien fausser."""
+        m, avant = self.passage('avant', retard=4)
+        _, apres = self.passage('apres', retard=4)
+        for r in (avant, apres):
+            self.assertEqual(r['statut'], 'réussi', r.get('erreur'))
+            self.assertEqual(r['vues']['duel']['coups'], 2)
+        self.assertEqual(set(m.comparer(avant, apres)), set(m.VUES))
+
+    def test_service_muet(self):
+        for quoi, motif, vues in [('voie', 'Entrée refusée : Kwang', []),
+                                  ('technique 1', 'Cible perdue en duel', ['quai', 'pluie']),
+                                  ('technique 2', 'Cible perdue en duel', ['quai', 'pluie'])]:
+            _, r = self.passage('avant', muet=(quoi,))
+            self.assertEqual(r['statut'], 'échec')
+            self.assertIn(motif, r['erreur'])
+            self.assertEqual(list(r['vues']), vues)
 
     def test_passages_refuses(self):
         def tomber(g, n):
@@ -324,6 +364,9 @@ class TestsRaccord(Heros):
         s.objects, s.now, s.base_speed, s.collection.worn = {}, 1., 400., 'lame'
         s.atelier.enabled = s.collection.enabled = s.portrait = False
         s.game.voie.return_value = (True, '')
+        # Depuis la PR 19, la galerie dépose sa demande et la réponse arrive à une image suivante.
+        reponses = []
+        s.demander = lambda op, *args, suite: reponses.append(suite)
         s.pawn.get_velocity.return_value = Bloc(x=300., y=0., z=0.)
         s.pawn.character_movement.is_falling.return_value = False
         s.pawn.mesh.get_anim_instance.return_value = None
@@ -336,13 +379,19 @@ class TestsRaccord(Heros):
                 'Yin' if v == 'Yin' else 'Kwang'])
             corps.set_play_rate = lambda _: None
         g = module.Galerie(s)
-        g.wash, g.fov, g.cursor = MagicMock(), 90., False
+        g.fov, g.cursor = 90., False
         g.armer = g.visible = lambda *_: None
         lus = []
         for voie in ('Kwang', 'Voyageur', 'Yin', 'Voyageur', 'Kwang'):
             g.index = module.ROLES.index(voie)
             g.preview = g.roles[voie]
+            # Un repli subi avec la voie précédente ne condamne pas la suivante.
+            g.opened, g.wash, g._astra_echec = True, MagicMock(), True
             g.commit()
+            while reponses:
+                g.follow()
+                reponses.pop()(True, '')
+            self.assertFalse(g.opened)
             self.assertEqual(g.active, voie)
             for _ in range(5):
                 s.now += .016

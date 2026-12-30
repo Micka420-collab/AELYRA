@@ -108,6 +108,16 @@ Trois défauts signalés par une revue du code, corrigés sans ouvrir Unreal. Au
 
 À vérifier dans l'éditeur, car les essais utilisent des doublures d'Unreal : `set_metadata_tag` conservé après fermeture sur un AnimBlueprint, `get_animation_mode` pendant les deux passages, puis Kwang, le Voyageur et Yin choisis à la suite avec `astra_releve.appuis(voie)`. La documentation Python d'Unreal 5.0 indique aussi que `set_anim_instance_class` a été renommé `set_anim_class`. L'appel existant n'a pas été changé.
 
+## Accord avec les réponses différées du quai (PR 19)
+
+La PR 19 fait répondre le service du quai à une image suivante : `commit()` et `cast()` rendent la main avant que la voie ou la technique soit confirmée. Trois points de cette branche supposaient une réponse immédiate.
+
+- **Raccord.** Son deuxième bloc s'appuyait sur une ligne que la PR 19 déplace, et `git apply` le refusait. Il s'appuie maintenant sur `self.active=k` et `self.falling=False`, présents dans toutes les versions.
+- **Entrée d'un héros.** `astra_releve.entrer()` attend que le menu soit fermé et la voie active, cinq secondes au plus. `appuis()` et `mesurer()` passent par elle.
+- **Duel mesuré.** La technique dispose d'une demi-seconde pour partir. Au-delà, le passage échoue avec « Cible perdue en duel », pour la première comme pour la seconde.
+
+Vérifié sans Unreal sur quatre versions du quai : la base de cette branche, `main` au commit `f5813d5`, la PR 19 au commit `661776e`, et l'ensemble réuni avec l'interface de `claude/project-thread-f0lldt`. Aucune mesure n'a été faite dans l'éditeur.
+
 ## Index local des binaires
 
 875 fichiers de production et de travail. Comparaison SHA-256 avec les copies du 30 décembre. Les chemins sont relatifs au dépôt archivé pour assets, au projet original pour Content. Origine technique uniquement. Aucun transfert des binaires. Les packs indépendants Fab et Paragon, caches, captures de test et fichiers de secours sont hors de cet index. Tout droit incertain reste traité comme tiers.
