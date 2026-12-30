@@ -1,0 +1,192 @@
+"""Des joueurs qui font n'importe quoi : des demandes plausibles, à moitié fausses ou absurdes, et des serveurs de zone qui délirent.
+
+    python3 -m tests.server.chaos <graine> <demandes>
+"""
+from collections import Counter
+import random
+import sys
+
+from server.ledger.books import COMMANDS, FACTS
+from tests.server.desk import RULES, Desk
+
+LINKED = {RULES.rarities["tide"]["item_id"], RULES.rarities["tide"]["story_item"]}      # seule la mer en donne : le contrôle des marées le verrait
+JUNK = [None, True, 1.5, -1, 0, 2 ** 62, -2 ** 62, "", "x" * 80, "c:" + "é" * 70, "c:a b", [], [1], {"a": 1}, "rien", "me"]
+SLOTS = {                                          # commande -> de quoi remplir chaque argument
+    "animal.tame": "family lure", "animal.name": "animal name", "animal.care": "animal", "animal.feed": "animal feed", "animal.collect": "animal", "animal.move": "animal pen",
+    "animal.evolve": "animal branch", "animal.revert": "animal", "animal.equip": "animal gear", "animal.unequip": "animal slot", "animal.breed": "animal animal flag price", "animal.birth": "animal",
+    "animal.stud": "animal price", "animal.release": "animal", "animal.dress": "animal skin", "animal.undress": "animal", "pen.object": "pen object",
+    "estate.buy": "plot", "estate.upgrade": "estate", "estate.room": "estate room", "estate.sell": "estate", "estate.style": "estate room part style", "estate.furnish": "estate room layout",
+    "estate.access": "estate access", "estate.friend": "estate person flag",
+    "guild.create": "name", "guild.invite": "person", "guild.accept": "guild", "guild.leave": "", "guild.kick": "person", "guild.promote": "person rank", "guild.disband": "", "guild.deposit_gold": "gold",
+    "guild.deposit_item": "item few", "guild.withdraw": "gold", "guild.take": "item few", "guild.exhibit": "bosses", "guild.ask": "gold", "guild.sign": "asked gold", "guild.refuse": "asked",
+    "bank.deposit": "gold", "bank.withdraw": "gold", "bank.guard": "flag", "bank.send": "person gold fee motive", "bank.cancel": "sent",
+    "coffer.open": "side name", "coffer.put": "coffer item few", "coffer.take": "coffer item few", "coffer.share": "coffer person right", "coffer.grow": "coffer", "coffer.close": "coffer",
+    "truce.damage": "scope flag", "meal.eat": "meal", "market.sell_item": "item few gold", "market.sell_animal": "animal gold", "market.cancel": "listing", "market.buy": "listing price courier",
+    "market.buyback": "item few", "market.shop": "item few", "craft.make": "recipe few", "dungeon.enter": "dungeon flag", "dungeon.leave": "", "tide.reach": "nest", "tide.gather": "", "tide.row": "",
+    "tide.haul": "", "works.give": "work gold", "gear.repair": "", "feast.fit": "part_boat", "feast.light": "few", "trail.claim": "unique", "voice.set": "flag flag", "voice.mute": "person flag",
+    "voice.block": "person flag", "voice.talk": "mode", "voice.hush": "", "voice.report": "person",
+}
+assert set(SLOTS) == set(COMMANDS)
+
+
+class Chaos:
+    def __init__(self, seed, people=5):
+        self.d, self.rng = Desk(seed=seed), random.Random(seed)
+        self.people, self.ok, self.broken = ["c:p%d" % n for n in range(people)], Counter(), {}
+        self.d.join(*self.people, level=60, gold=3_000_000)
+        for who in self.people:
+            self.d.w.grant(who, 0, [(i, 400) for i in RULES.items if i not in LINKED])
+        g, r = self.d.game, self.rng
+        self.who = self.people[0]
+        for who in self.people:                    # de quoi élever tout de suite : attendre qu'un animal grandisse prendrait des semaines
+            for family in r.sample([f for f, x in RULES.families.items() if x["places"] <= 2], 2):
+                for sex in "FM":
+                    a = self.d.w.apply(g.herd.wild, family, who)
+                    a.sex, a.xp, a.gauges = sex, 200_000, dict.fromkeys(a.gauges, 100.0)
+        rooms = sorted({x["id"] for o in RULES.offers.values() for x in o.get("rooms", ())})
+        last = lambda table: list(table)[-25:] or ["rien"]
+
+        def mine(table):
+            """Le plus souvent, quelque chose qui est à la personne ou à sa guilde ; parfois à quelqu'un d'autre."""
+            holders = {self.who, "g:" + g.guilds.of.get(self.who, "?")}
+            own = [k for k, x in table.items() if (x.get("owner", x.get("from")) if type(x) is dict else x.owner) in holders]
+            return r.choice(own[-12:] if own and r.random() < .8 else last(table))
+        asks = lambda: [x for y in g.guilds.guilds.values() for x in y.asked]
+        layout = lambda: [[r.choice(list(RULES.furniture)), r.uniform(-3, 3), r.uniform(-3, 3), r.choice([0, 90, 33.3])] for _ in range(r.randrange(4))]
+        self.pools = {
+            "family": lambda: r.choice(list(RULES.families)), "lure": lambda: r.choice(list(RULES.lures)), "animal": lambda: mine(g.herd.animals), "name": lambda: r.choice(["Les Veilleurs", "Brume", "L’Éveil %d" % r.randrange(99)]),
+            "feed": lambda: r.choice(list(RULES.feeds)), "pen": lambda: None if r.random() < .2 else mine({k: g.estates.owned[k] for k in g.herd.pens}), "branch": lambda: r.choice("ab"), "gear": lambda: r.choice(list(RULES.gear)),
+            "slot": lambda: r.choice(sorted({x["slot"] for x in RULES.gear.values()})), "flag": lambda: r.random() < .5, "price": lambda: r.choice([None, 5, 50]), "skin": lambda: r.choice(list(RULES.skins)),
+            "object": lambda: r.choice(list(RULES.objects)), "plot": lambda: r.choice(list(RULES.plots)), "estate": lambda: mine(g.estates.owned), "room": lambda: r.choice(rooms),
+            "part": lambda: r.choice(["walls", "floors"]), "style": lambda: r.choice([x["id"] for k in ("walls", "floors") for x in RULES.estate["styles"][k]]), "layout": layout,
+            "access": lambda: r.choice(RULES.estate["access"]), "person": lambda: r.choice(self.people), "guild": lambda: r.choice(last(g.guilds.guilds)), "rank": lambda: r.choice(list(RULES.ranks)),
+            "gold": lambda: r.choice([1, 10, 100, 1000, 9000]), "few": lambda: r.choice([1, 2, 5, 30]), "item": lambda: r.choice(list(RULES.items)),
+            "bosses": lambda: r.sample(["plate_breaker", "red_helm", "absent_host"], r.randrange(3)), "asked": lambda: r.choice(last(asks())),
+            "fee": lambda: 0, "motive": lambda: r.choice(RULES.economy["bank"]["transfer"]["motives"]), "sent": lambda: mine(g.bank.pending), "side": lambda: r.choice(["me", "guild"]),
+            "coffer": lambda: mine(g.bank.coffers), "right": lambda: r.choice([None, "look", "put", "take"]), "scope": lambda: r.choice(["party", "guild"]), "meal": lambda: r.choice(list(RULES.meals)),
+            "listing": lambda: mine(g.market.open), "courier": lambda: 200, "recipe": lambda: r.choice(list(RULES.recipes)), "dungeon": lambda: r.choice(list(self.d.b.x.ref.dungeons)),
+            "nest": lambda: r.choice(last(g.tides.nests)), "work": lambda: (g.works.current() or {"id": "rien"})["id"], "part_boat": lambda: r.choice(g.feast.steps), "unique": lambda: r.choice(list(RULES.uniques)),
+            "mode": lambda: r.choice(list(g.voice.modes)),
+        }
+        words = [*self.people, "ore_fragment", "ash_maw", "plate_breaker", "0:z1:a:1", *list(self.d.b.town.quests)[:20], *self.d.b.town.choices, *RULES.events, *RULES.uniques, *[m["id"] for m in RULES.raw["missions"]["records"][:9]]]
+        self.values = {"s": lambda: r.choice([*words, *RULES.zones]), "w": lambda: r.choice(self.people), "i": lambda: r.choice([0, 1, 3, 40]), "b": lambda: r.random() < .5, "f": lambda: r.choice([0.0, .5, 3]),
+                       "p": lambda: r.sample(self.people, r.randrange(1, 5)), "t": lambda: r.sample(words, 1), "v": lambda: []}
+
+    def request(self):
+        g, r = self.d.game, self.rng
+        command = r.choice(list(COMMANDS))
+        args = [self.pools[s]() for s in SLOTS[command].split()]
+        room = [(e.id, x) for e in g.estates.owned.values() if e.owner == self.who for x in e.rooms]
+        if command in ("estate.style", "estate.furnish") and room:
+            args[:2] = r.choice(room)
+        elif command == "estate.style":
+            args[3] = r.choice(RULES.estate["styles"][args[2]])["id"]
+        elif command == "guild.accept":
+            args = [r.choice([x.id for x in g.guilds.guilds.values() if self.who in x.invites] or args)]
+        elif command in ("guild.promote", "guild.kick") and self.who in g.guilds.of:
+            args[0] = r.choice(list(g.guilds.guild_of(self.who).ranks))
+        if command == "market.buy" and g.market.open:
+            args[0] = r.choice(list(g.market.open))
+            args[1] = g.market.open[args[0]]["price"]
+        elif command == "animal.breed" and r.random() < .8:
+            own = [a for a in g.herd.animals.values() if a.owner == self.who]
+            pairs = [(a, b) for a in own for b in own if a.sex == "F" and b.sex == "M" and a.family == b.family and a.pen and a.pen == b.pen]
+            if pairs:
+                pair = r.choice(pairs)
+                args = [pair[0].id, pair[1].id, args[2], None]
+        elif command == "bank.send":
+            args[2] = g.bank.fee(args[1])
+        elif command == "guild.sign":
+            args[1] = next((x.asked[args[0]]["gold"] for x in g.guilds.guilds.values() if args[0] in x.asked), 1)
+        elif command == "feast.fit" and r.random() < .7:
+            args[0] = (g.feast.next_part(self.who) or {"id": "rien"})["id"]
+        return command, args
+
+    def fact(self):
+        g, r = self.d.game, self.rng
+        kind = r.choice(list(FACTS))
+        args = [self.values[c]() for c in FACTS[kind][0].replace("/", "")]
+        if kind == "do":
+            command = r.choice(sorted(self.d.b.attested))
+            inner = [self.pools[s]() for s in SLOTS[command].split()]
+            if command == "dungeon.enter":
+                self.d.fact(self.who, "zone", r.choice(self.d.b.x.ref.dungeons[inner[0]]["entrance_zone_ids"]), True)
+                inner[1] = r.random() < .1
+            elif command.startswith("tide."):
+                self.d.fact(self.who, "zone", RULES.rarities["tide"]["zone_id"], True)
+                if command in ("tide.gather", "tide.haul"):
+                    self.d.wait(seconds=700)
+            args = [command, inner, r.sample(self.people, 2)]
+        elif kind == "zone":
+            args = [r.choice(list(RULES.zones)), True]
+        elif kind == "quest" and r.random() < .7:
+            q = r.choice(list(self.d.b.town.quests))
+            args = [q, 0 if self.d.b.town.scripts.get(q, {}).get("reward_variants") else -1]
+        elif kind in ("ride", "lived"):
+            args = [r.choice(list(g.herd.animals)[-20:] or ["rien"]), *([.5] if kind == "ride" else [r.choice(sorted({m["deed"] for m in RULES.marks.values()})), 1])]
+        elif kind == "gather":
+            args = [r.choice(list(RULES.items)), r.choice([1, 3, 40])]
+            if args[0] in LINKED:
+                args[0] = "ore_fragment"
+        elif kind == "slain":
+            args = [r.choice([c for c, x in RULES.creatures.items() if x["disposition"] in ("hostile", "neutral", "boss")]), "%d:z1:a:%d" % (self.d.day(), r.randrange(10 ** 6))]
+        elif kind in ("vote", "prepare"):
+            choice = r.choice(list(self.d.b.town.choices))
+            args = [choice, *([r.choice(list(self.d.b.town.choices[choice]["ballot"]["options"]))] if kind == "vote" else [])]
+        elif kind == "trail":
+            uid = r.choice(list(RULES.uniques))
+            args = [uid, r.choice(RULES.uniques[uid]["trail_zone_ids"])]
+        elif kind == "victory":
+            args = ["rencontre%d" % r.randrange(10 ** 6), "plate_breaker", [self.who, *r.sample([p for p in self.people if p != self.who], 2)], 80.0]
+        elif kind in ("fight", "settle") and self.who in g.expeditions.inside:
+            run = g.expeditions.runs[g.expeditions.inside[self.who]]
+            args = [run.id] if kind == "fight" else [run.id, run.fight or "f1", r.random() < .7, 30.0, sorted(run.present)]
+        elif kind == "sheet":
+            args = [r.choice(list(self.d.b.x.ref.classes)), r.choice([12, 40, 60])]
+        return kind, args
+
+    def step(self, n):
+        d, r, errors = self.d, self.rng, self.d.b.count["errors"]
+        who, by_zone = r.choice(self.people), r.random() < .45
+        self.who = who
+        name, args = self.fact() if by_zone else self.request()
+        if not by_zone and r.random() < .6 and d.game.cities.of(who) is None:
+            d.fact(who, "zone", "orea_quay", True)
+        if r.random() < .12 and args:
+            args[r.randrange(len(args))] = r.choice(JUNK)
+        if r.random() < .02:
+            args = args[1:]
+        ok = (d.fact if by_zone else d.act)(who, name, *args)[0]
+        self.ok[("fait " if by_zone else "") + name] += ok
+        if d.b.count["errors"] > errors:
+            why = next(row for kind, row in reversed(d.logs) if kind in ("panne", "message impossible"))
+            self.broken.setdefault((name, why.get("error"), why.get("text", why.get("why", ""))[:120]), args)
+        if n % 20 == 0:
+            d.wait(r.random() * 5)
+            d.tell("party", who=who, party=r.randrange(3))
+            if r.random() < .2:
+                d.tell("place", who=who, region="orea", run="")
+            elif who in d.b.x.inside:
+                d.tell("place", who=who, region="dungeon", run=d.b.x.inside[who])
+        if n % 300 == 0:                           # jusqu'à la prochaine basse mer, ou au prochain vote
+            tide, day = RULES.rarities["tide"], d.w.now / 24
+            tides = [tide["first_day"] - 1 + k * tide["every_days"] + tide["waters_h"][0] / 24 + .001 for k in range(tide["tides"])]
+            votes = [RULES.events[c["event_id"]]["start_day"] - .5 for c in d.b.town.choices.values()]
+            later = [x for x in (*tides, *votes) if x > day]
+            d.wait((min(later) - day) * 24 if later else 0)
+
+
+def main(seed, count):
+    c = Chaos(seed)
+    for n in range(count):
+        c.step(n)
+    d = c.d
+    print("graine", seed, "jour", d.day(), "réussies", sum(c.ok.values()), "sur", count, "audit", d.w.audit(), d.game.tides.audit(), "arrêt", repr(d.b.stopped))
+    print("  jamais réussies :", ", ".join(k for k in [*COMMANDS, *("fait " + f for f in FACTS)] if not c.ok[k]))
+    for key, args in c.broken.items():
+        print("  PANNE", key, repr(args)[:200])
+    return not c.broken and not d.b.stopped and not d.w.audit()
+
+
+if __name__ == "__main__":
+    sys.exit(not main(int(sys.argv[1]), int(sys.argv[2])))

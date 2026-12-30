@@ -12,7 +12,7 @@
 namespace aelyra::net {
 
 constexpr uint32_t kVersion = 1;
-constexpr uint64_t kContract = 0x99ce5abd29c9eb43ull;
+constexpr uint64_t kContract = 0x95ed0491076b37c4ull;
 
 enum class Role : uint8_t { Zone, Ledger };
 inline void put(Writer& w, Role v) { w.put(uint8_t(v)); }
@@ -55,8 +55,8 @@ inline void put(Writer& w, const Member& m) { w.text(m.who, 24); w.text(m.name, 
 inline void get(Reader& r, Member& m) { r.text(m.who, 24); r.text(m.name, 40); r.get(m.online); r.text(m.region, 24); r.get(m.layer); }
 
 struct Bonds { uint64_t party = 0; bool leads = false; std::string guild; uint64_t party_open_ms = 0; uint64_t guild_open_ms = 0; };
-inline void put(Writer& w, const Bonds& m) { w.put(m.party); w.put(m.leads); w.text(m.guild, 16); w.put(m.party_open_ms); w.put(m.guild_open_ms); }
-inline void get(Reader& r, Bonds& m) { r.get(m.party); r.get(m.leads); r.text(m.guild, 16); r.get(m.party_open_ms); r.get(m.guild_open_ms); }
+inline void put(Writer& w, const Bonds& m) { w.put(m.party); w.put(m.leads); w.text(m.guild, 24); w.put(m.party_open_ms); w.put(m.guild_open_ms); }
+inline void get(Reader& r, Bonds& m) { r.get(m.party); r.get(m.leads); r.text(m.guild, 24); r.get(m.party_open_ms); r.get(m.guild_open_ms); }
 
 struct SceneRow { uint64_t scene = 0; std::string region; uint16_t layer = 0; std::string map; std::string run; bool open = false; };
 inline void put(Writer& w, const SceneRow& m) { w.put(m.scene); w.text(m.region, 24); w.put(m.layer); w.text(m.map, 32); w.text(m.run, 24); w.put(m.open); }
@@ -428,8 +428,8 @@ inline void put(Writer& w, const Did& m) { w.put(m.n); w.put(m.ok); w.put(m.resu
 inline void get(Reader& r, Did& m) { r.get(m.n); r.get(m.ok); r.get(m.result); r.text(m.why, 240); }
 
 struct Ties { static constexpr uint8_t kTag = 2; std::string who; std::string guild; uint64_t party_open_ms = 0; uint64_t guild_open_ms = 0; };
-inline void put(Writer& w, const Ties& m) { w.text(m.who, 24); w.text(m.guild, 16); w.put(m.party_open_ms); w.put(m.guild_open_ms); }
-inline void get(Reader& r, Ties& m) { r.text(m.who, 24); r.text(m.guild, 16); r.get(m.party_open_ms); r.get(m.guild_open_ms); }
+inline void put(Writer& w, const Ties& m) { w.text(m.who, 24); w.text(m.guild, 24); w.put(m.party_open_ms); w.put(m.guild_open_ms); }
+inline void get(Reader& r, Ties& m) { r.text(m.who, 24); r.text(m.guild, 24); r.get(m.party_open_ms); r.get(m.guild_open_ms); }
 
 struct Shut { static constexpr uint8_t kTag = 3; std::string who; std::vector<std::string> muted; std::vector<std::string> blocked; };
 inline void put(Writer& w, const Shut& m) { w.text(m.who, 24); w.count(m.muted.size(), 500); for (auto& x : m.muted) { w.text(x, 24); } w.count(m.blocked.size(), 500); for (auto& x : m.blocked) { w.text(x, 24); } }
@@ -494,9 +494,9 @@ struct Party { static constexpr uint8_t kTag = 4; std::string who; uint64_t part
 inline void put(Writer& w, const Party& m) { w.text(m.who, 24); w.put(m.party); }
 inline void get(Reader& r, Party& m) { r.text(m.who, 24); r.get(m.party); }
 
-struct Online { static constexpr uint8_t kTag = 5; std::string who; };
-inline void put(Writer& w, const Online& m) { w.text(m.who, 24); }
-inline void get(Reader& r, Online& m) { r.text(m.who, 24); }
+struct Online { static constexpr uint8_t kTag = 5; std::string who; std::string name; std::string account; };
+inline void put(Writer& w, const Online& m) { w.text(m.who, 24); w.text(m.name, 40); w.text(m.account, 64); }
+inline void get(Reader& r, Online& m) { r.text(m.who, 24); r.text(m.name, 40); r.text(m.account, 64); }
 
 struct Place { static constexpr uint8_t kTag = 6; std::string who; std::string region; std::string run; };
 inline void put(Writer& w, const Place& m) { w.text(m.who, 24); w.text(m.region, 24); w.text(m.run, 24); }

@@ -3,7 +3,7 @@ use crate::*;
 
 pub const VERSION: u32 = 1;
 /// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.
-pub const CONTRACT: u64 = 0x99ce5abd29c9eb43;
+pub const CONTRACT: u64 = 0x95ed0491076b37c4;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Role { Zone, Ledger }
@@ -132,7 +132,7 @@ impl Wire for Bonds {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
         self.party.put(o)?;
         self.leads.put(o)?;
-        put_str(o, &self.guild, 16)?;
+        put_str(o, &self.guild, 24)?;
         self.party_open_ms.put(o)?;
         self.guild_open_ms.put(o)?;
         Ok(())
@@ -141,7 +141,7 @@ impl Wire for Bonds {
         Ok(Self {
             party: u64::get(r)?,
             leads: bool::get(r)?,
-            guild: r.str(16)?,
+            guild: r.str(24)?,
             party_open_ms: u64::get(r)?,
             guild_open_ms: u64::get(r)?,
         })
@@ -840,7 +840,7 @@ impl Wire for LedgerUp {
             Self::Ties { who, guild, party_open_ms, guild_open_ms } => {
                 o.push(2);
                 put_str(o, who, 24)?;
-                put_str(o, guild, 16)?;
+                put_str(o, guild, 24)?;
                 party_open_ms.put(o)?;
                 guild_open_ms.put(o)?;
             }
@@ -877,7 +877,7 @@ impl Wire for LedgerUp {
         Ok(match r.u8()? {
             0 => Self::Here { contract: u64::get(r)?, boot: u64::get(r)? },
             1 => Self::Did { n: u64::get(r)?, ok: bool::get(r)?, result: Value::get(r)?, why: r.str(240)? },
-            2 => Self::Ties { who: r.str(24)?, guild: r.str(16)?, party_open_ms: u64::get(r)?, guild_open_ms: u64::get(r)? },
+            2 => Self::Ties { who: r.str(24)?, guild: r.str(24)?, party_open_ms: u64::get(r)?, guild_open_ms: u64::get(r)? },
             3 => Self::Shut { who: r.str(24)?, muted: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, blocked: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v } },
             4 => Self::Run { run: r.str(24)?, dungeon: r.str(32)?, members: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, fresh: bool::get(r)? },
             5 => Self::Over { run: r.str(24)? },
@@ -896,7 +896,7 @@ pub enum LedgerDown {
     Fact { n: u64, id: String, who: String, kind: String, args: Vec<Value> },
     Ask { n: u64, who: String, view: String, args: Vec<Value> },
     Party { who: String, party: u64 },
-    Online { who: String },
+    Online { who: String, name: String, account: String },
     Place { who: String, region: String, run: String },
     Clock { server_ms: u64 },
 }
@@ -951,9 +951,11 @@ impl Wire for LedgerDown {
                 put_str(o, who, 24)?;
                 party.put(o)?;
             }
-            Self::Online { who } => {
+            Self::Online { who, name, account } => {
                 o.push(5);
                 put_str(o, who, 24)?;
+                put_str(o, name, 40)?;
+                put_str(o, account, 64)?;
             }
             Self::Place { who, region, run } => {
                 o.push(6);
@@ -975,7 +977,7 @@ impl Wire for LedgerDown {
             2 => Self::Fact { n: u64::get(r)?, id: r.str(64)?, who: r.str(24)?, kind: r.str(24)?, args: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
             3 => Self::Ask { n: u64::get(r)?, who: r.str(24)?, view: r.str(32)?, args: { let n = r.len(4)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
             4 => Self::Party { who: r.str(24)?, party: u64::get(r)? },
-            5 => Self::Online { who: r.str(24)? },
+            5 => Self::Online { who: r.str(24)?, name: r.str(40)?, account: r.str(64)? },
             6 => Self::Place { who: r.str(24)?, region: r.str(24)?, run: r.str(24)? },
             7 => Self::Clock { server_ms: u64::get(r)? },
             _ => return Err(Bad::Choice),

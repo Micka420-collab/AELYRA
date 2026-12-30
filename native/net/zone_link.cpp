@@ -179,8 +179,7 @@ void ZoneLink::expire(uint64_t now) {
         const std::string& who = it->first;
         Body& b = it->second;
         if (b.ticketed && now >= b.ticket_until) {
-            b.ticketed = false;
-            b.key.fill(0);
+            tear(b);
             if (b.life == Body::Waiting) {
                 b.exit = Exit::Lost;
                 b.life = Body::Frozen;
@@ -215,8 +214,7 @@ void ZoneLink::lapse(uint64_t now) {
     lapsed_ = true;
     for (auto& row : people_) {
         Body& b = row.second;
-        b.ticketed = false;
-        b.key.fill(0);
+        tear(b);
         if (b.life == Body::Waiting) {
             b.exit = Exit::Lost;
             b.life = Body::Frozen;
@@ -354,11 +352,27 @@ void ZoneLink::on(uint64_t now, const zone_down::Expect& m) {
     ready.who = m.who;
     ready.epoch = m.epoch;
     send(ready);
+    if (playing && b.linked) {
+        // Déjà dans le jeu, par un ticket plus ancien ou par une connexion qui tient encore : le Royaume n'a pas à attendre celui-ci.
+        zone_up::Arrived here;
+        here.who = m.who;
+        here.epoch = m.epoch;
+        send(here);
+    }
+}
+
+void ZoneLink::tear(Body& b) {
+    b.ticketed = false;
+    b.ticket.fill(0);
+    b.key.fill(0);
 }
 
 const Body* ZoneLink::ticketed(uint64_t now, const std::array<uint8_t, 16>& ticket) const {
     const Body* hit = nullptr;
-    for (auto& row : people_) if (row.second.ticketed && now < row.second.ticket_until && same(row.second.ticket, ticket)) hit = &row.second;
+    for (auto& row : people_) {
+        const Body& b = row.second;
+        if (b.ticketed && (b.life == Body::Waiting || b.life == Body::Playing) && now < b.ticket_until && same(b.ticket, ticket)) hit = &b;
+    }
     return hit;
 }
 
@@ -375,9 +389,7 @@ bool ZoneLink::arrive(uint64_t now, const std::array<uint8_t, 16>& ticket, Arriv
         if (&row.second != hit) continue;
         Body& b = row.second;
         who = {row.first, &b, b.life == Body::Waiting};
-        b.ticketed = false;
-        b.ticket.fill(0);
-        b.key.fill(0);
+        tear(b);
         b.life = Body::Playing;
         b.linked = true;
         b.lost_at = 0;
@@ -414,7 +426,7 @@ bool ZoneLink::door(uint64_t now, const std::string& who, const std::string& doo
     auto it = people_.find(who);
     if (it == people_.end() || it->second.life != Body::Playing || !it->second.linked) { why = "Personnage absent"; return false; }
     if (phase_ != Up) { why = "Le passage est fermé un instant. Réessaie."; return false; }
-    if (it->second.leaving || it->second.ticketed) { why = "Un passage est déjà en cours."; return false; }
+    if (it->second.leaving) { why = "Un passage est déjà en cours."; return false; }
     if (now < it->second.door_at) { why = "Encore un instant."; return false; }
     it->second.door_at = now + 1000;  // un client insistant ne fait pas travailler le Royaume
     zone_up::Door m;
@@ -430,8 +442,7 @@ void ZoneLink::on(uint64_t now, const zone_down::Release& m) {
     if (it == people_.end() || it->second.epoch != m.epoch) return;
     Body& b = it->second;
     if (m.now && (b.life == Body::Waiting || b.life == Body::Playing)) {
-        b.ticketed = false;
-        b.key.fill(0);
+        tear(b);
         b.exit = Exit::Quit;
         if (b.life == Body::Waiting) b.life = Body::Frozen;
         else b.leaving = b.evicted = true;
@@ -476,6 +487,7 @@ void ZoneLink::left(uint64_t now, const std::string& who, std::string state) {
     Body& b = it->second;
     if (state.size() <= kState) write(b, std::move(state));
     else signal(who, "state", 1, "dossier trop gros, dernière copie gardée");
+    tear(b);  // un ticket resté en poche n'ouvre plus rien : le corps n'est plus ici
     b.life = Body::Frozen;
     b.ordered = false;
     settle(now, who, b);
@@ -523,9 +535,7 @@ std::map<std::string, Body>::iterator ZoneLink::drop(uint64_t now, std::map<std:
     b.epoch = b.state_epoch;
     b.parked_until = now + times_.parked;
     b.exit = Exit::Lost;
-    b.ticketed = false;
-    b.ticket.fill(0);
-    b.key.fill(0);
+    tear(b);
     return std::next(it);
 }
 
@@ -537,7 +547,7 @@ std::map<std::string, Body>::iterator ZoneLink::erase(std::map<std::string, Body
 
 // ---------------------------------------------------------------- faits
 
-uint64_t ZoneLink::fact(uint64_t now, const std::string& who, const std::string& kind, std::vector<Value> args, std::string id) {
+uint64_t ZoneLink::fact(uint64_t now, const std::string& who, const std::string& kind, std::vector<Value> args) {
     auto it = people_.find(who);
     if (it == people_.end() || it->second.life != Body::Playing) return 0;
     Owed f;
@@ -545,7 +555,7 @@ uint64_t ZoneLink::fact(uint64_t now, const std::string& who, const std::string&
     f.kind = kind;
     f.args = std::move(args);
     // Daté, donc oubliable par le grand livre ; unique, donc jamais compté deux fois.
-    f.id = !id.empty() ? std::move(id) : std::to_string(day(now)) + ":f:" + zone_ + ":" + base36(boot_) + ":" + base36(f.n);
+    f.id = std::to_string(day(now)) + ":f:" + zone_ + ":" + base36(boot_) + ":" + base36(f.n);
     owed_[who].push_back(std::move(f));
     flush(now, who);
     return facts_;

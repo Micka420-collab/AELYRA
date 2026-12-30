@@ -14,7 +14,7 @@
  },
  "structs": {
   "Member": [["who", "str:24"], ["name", "str:40"], ["online", "bool"], ["region", "str:24"], ["layer", "u16"]],
-  "Bonds": [["party", "u64"], ["leads", "bool"], ["guild", "str:16"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"]],
+  "Bonds": [["party", "u64"], ["leads", "bool"], ["guild", "str:24"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"]],
   "SceneRow": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["map", "str:32"], ["run", "str:24"], ["open", "bool"]],
   "PersonRow": [["who", "str:24"], ["name", "str:40"], ["epoch", "u64"], ["scene", "u64"], ["stage", "Stage"], ["zone", "str:32"], ["ties", "Bonds"], ["state", "bytes:16384"]]
  },
@@ -104,7 +104,7 @@
    "messages": {
     "here": [["contract", "u64"], ["boot", "u64"]],
     "did": [["n", "u64"], ["ok", "bool"], ["result", "value"], ["why", "str:240"]],
-    "ties": [["who", "str:24"], ["guild", "str:16"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"]],
+    "ties": [["who", "str:24"], ["guild", "str:24"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"]],
     "shut": [["who", "str:24"], ["muted", "list:500:str:24"], ["blocked", "list:500:str:24"]],
     "run": [["run", "str:24"], ["dungeon", "str:32"], ["members", "list:8:str:24"], ["fresh", "bool"]],
     "over": [["run", "str:24"]],
@@ -120,7 +120,7 @@
     "fact": [["n", "u64"], ["id", "str:64"], ["who", "str:24"], ["kind", "str:24"], ["args", "list:8:value"]],
     "ask": [["n", "u64"], ["who", "str:24"], ["view", "str:32"], ["args", "list:4:value"]],
     "party": [["who", "str:24"], ["party", "u64"]],
-    "online": [["who", "str:24"]],
+    "online": [["who", "str:24"], ["name", "str:40"], ["account", "str:64"]],
     "place": [["who", "str:24"], ["region", "str:24"], ["run", "str:24"]],
     "clock": [["server_ms", "u64"]]
    }

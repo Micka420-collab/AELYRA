@@ -811,7 +811,7 @@ impl Storm {
                     }
                 }
             }
-            LedgerDown::Online { who } => {
+            LedgerDown::Online { who, .. } => {
                 let guild = format!("g:{}", who.bytes().map(u32::from).sum::<u32>() % 3);
                 out.push(LedgerUp::Ties { who, guild, party_open_ms: 0, guild_open_ms: 0 });
             }

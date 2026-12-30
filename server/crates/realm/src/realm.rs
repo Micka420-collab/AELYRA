@@ -329,6 +329,8 @@ pub struct Tally {
     pub chat: u64,
     pub acts: u64,
     pub facts: u64,
+    /// Demandes et faits restés sans réponse du grand livre à temps.
+    pub late: u64,
     pub resets: u64,
     /// Scènes voulues sans qu'aucun serveur n'ait de place : il faut plus de serveurs.
     pub full: u64,
@@ -366,6 +368,8 @@ pub struct Realm {
     pub(crate) low_since: Vec<Option<Ms>>,
     pub(crate) awaited: BTreeSet<String>,
     pub(crate) ledger: Option<Link>,
+    /// Naissance du dernier grand livre écouté.
+    pub(crate) ledger_boot: u64,
     pub(crate) asks: BTreeMap<u64, Asker>,
     pub(crate) world: BTreeMap<String, Value>,
     pub(crate) ears: BTreeMap<u32, (String, Arc<str>)>,
@@ -395,6 +399,7 @@ impl Realm {
             low_since: vec![None; regions],
             awaited: birth.awaited.into_iter().collect(),
             ledger: None,
+            ledger_boot: 0,
             asks: BTreeMap::new(),
             world: BTreeMap::new(),
             ears: BTreeMap::new(),
@@ -664,7 +669,7 @@ impl Realm {
         self.arm(self.rules.times.silence, Timer::Silence { link });
         self.send(link, &ClientDown::Welcome { server_ms: now, opened_ms: self.opened, who: who.clone(), name }, false);
         if let Some(ledger) = self.ledger {
-            self.send(ledger, &LedgerDown::Online { who: who.clone() }, false);
+            self.tell_online(ledger, &who);
         }
         if let Some(scene) = self.people.get(&who).and_then(|p| p.seat.here()) {
             self.tell_placed(&who, scene);

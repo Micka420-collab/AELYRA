@@ -72,7 +72,9 @@ impl Realm {
 
     /// Pas de réponse : on ne sait pas si la demande a été faite. La même clé, renvoyée, le dira.
     pub(crate) fn ask_late(&mut self, n: u64) {
-        match self.answered(n) {
+        let from = self.answered(n);
+        self.tally.late += from.is_some() as u64;
+        match from {
             Some(Asker::Act { who, key }) => self.tell(&who, &ClientDown::Again { key }),
             Some(Asker::View { who, n }) => {
                 self.tell(&who, &ClientDown::Answer { n, ok: false, result: Value::Null, why: "Le grand livre ne répond pas. Réessaie.".into() })
@@ -112,10 +114,6 @@ impl Realm {
 
     // -- le grand livre ---------------------------------------------------------------------
     pub(crate) fn ledger_up(&mut self, link: Link) {
-        let old: Vec<Link> = self.links.iter().filter(|(_, p)| **p == Peer::Ledger).map(|(l, _)| *l).collect();
-        for old in old {
-            self.cut(old);
-        }
         self.links.insert(link, Peer::Ledger);
         self.send(link, &LedgerDown::Hello { contract: CONTRACT, server_ms: self.now, opened_ms: self.opened }, false);
     }
@@ -130,11 +128,26 @@ impl Realm {
 
     pub(crate) fn from_ledger(&mut self, link: Link, msg: LedgerUp) {
         match msg {
-            LedgerUp::Here { contract, .. } => {
+            LedgerUp::Here { contract, boot } => {
                 if contract != CONTRACT {
                     self.signal("", "contrat", "le grand livre parle une autre version");
                     self.cut(link);
                     return;
+                }
+                // Deux livres en même temps, ce serait deux banques. Le dernier démarré reste ; l'autre, même s'il revient, est renvoyé.
+                if let Some(old) = self.ledger.filter(|old| *old != link) {
+                    if boot < self.ledger_boot {
+                        self.signal("", "grand livre", "un second grand livre, plus ancien, a été renvoyé");
+                        self.cut(link);
+                        return;
+                    }
+                    self.cut(old);
+                }
+                if boot != self.ledger_boot {
+                    self.ledger_boot = boot;
+                    for run in self.runs.keys().cloned().collect::<Vec<_>>() {
+                        self.run_over(&run); // celles qu'il tient vraiment, il va les redire
+                    }
                 }
                 self.ledger = Some(link);
                 // Il a peut-être redémarré : on lui redit qui est là, avec qui et où.
@@ -143,7 +156,7 @@ impl Realm {
                         continue;
                     }
                     let party = self.bonds(&who).party;
-                    self.send(link, &LedgerDown::Online { who: who.clone() }, false);
+                    self.tell_online(link, &who);
                     self.send(link, &LedgerDown::Party { who: who.clone(), party }, false);
                     self.tell_place(&who);
                 }
@@ -175,18 +188,12 @@ impl Realm {
             LedgerUp::Run { run, dungeon, members, fresh } => {
                 let r = self.runs.entry(run.clone()).or_insert_with(|| Run { dungeon, members: Default::default(), scene: None, fetch: fresh, over: false });
                 r.members = members.into_iter().collect();
+                r.over = false;
                 if fresh {
                     self.open_run(&run);
                 }
             }
-            LedgerUp::Over { run } => {
-                if let Some(r) = self.runs.get_mut(&run) {
-                    r.over = true;
-                    if r.scene.is_none() {
-                        self.runs.remove(&run);
-                    }
-                }
-            }
+            LedgerUp::Over { run } => self.run_over(&run),
             LedgerUp::World { topic, value } => {
                 for zone in self.zones.keys().cloned().collect::<Vec<_>>() {
                     self.to_zone(&zone, &ZoneDown::World { topic: topic.clone(), value: value.clone() });
@@ -195,6 +202,22 @@ impl Realm {
             }
             LedgerUp::Alarm { text } => self.signal("", "grand livre", text),
         }
+    }
+
+    /// L'expédition est finie : sa salle se fermera quand elle sera vide.
+    fn run_over(&mut self, run: &str) {
+        if let Some(r) = self.runs.get_mut(run) {
+            r.over = true;
+            if r.scene.is_none() {
+                self.runs.remove(run);
+            }
+        }
+    }
+
+    pub(crate) fn tell_online(&mut self, ledger: Link, who: &str) {
+        let Some(p) = self.people.get(who) else { return };
+        let msg = LedgerDown::Online { who: who.to_owned(), name: p.name.clone(), account: p.account.clone() };
+        self.send(ledger, &msg, false);
     }
 
     /// Dit au grand livre où se trouve cette personne, vu du Royaume.

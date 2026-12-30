@@ -104,9 +104,9 @@ public:
 
     // -- pendant le jeu
     void keep(uint64_t now, const std::string& who, std::string state);  // copie du dossier, toutes les 30 s environ
-    // Fait constaté par le serveur. Rend son numéro, 0 si cette personne n'est pas là. `id` : à donner seulement pour ce qui
-    // ne peut arriver qu'une fois dans la vie d'un personnage, comme la récompense d'une étape.
-    uint64_t fact(uint64_t now, const std::string& who, const std::string& kind, std::vector<Value> args, std::string id = {});
+    // Fait constaté par le serveur. Rend son numéro, 0 si cette personne n'est pas là. Ce qui n'arrive qu'une fois dans une vie,
+    // comme la récompense d'une quête, est reconnu par le grand livre : un dossier revenu en arrière ne le touche pas deux fois.
+    uint64_t fact(uint64_t now, const std::string& who, const std::string& kind, std::vector<Value> args);
     void ears(uint32_t n, std::vector<std::string> near);
     void signal(const std::string& who, const std::string& kind, float score, const std::string& detail);
 
@@ -150,6 +150,7 @@ private:
     void lapse(uint64_t now);
     const Body* ticketed(uint64_t now, const std::array<uint8_t, 16>& ticket) const;
     void write(Body& body, std::string state);
+    static void tear(Body& body);
     std::map<std::string, Body>::iterator drop(uint64_t now, std::map<std::string, Body>::iterator it);
     std::map<std::string, Body>::iterator erase(std::map<std::string, Body>::iterator it);
 

@@ -138,6 +138,7 @@ impl Stats {
             ("chat_total", "Phrases entendues", t.chat),
             ("acts_total", "Demandes au grand livre", t.acts),
             ("facts_total", "Faits de jeu relayés", t.facts),
+            ("late_total", "Demandes et faits sans réponse du grand livre à temps", t.late),
             ("resets_total", "Liens repris parce qu’un serveur se taisait", t.resets),
             ("full_total", "Scènes voulues sans serveur libre", t.full),
             ("broken_total", "Messages impossibles à écrire", t.broken),
