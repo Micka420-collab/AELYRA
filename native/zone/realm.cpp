@@ -265,12 +265,12 @@ void Realm::retire(int uid) {
     if (uid && std::find(leaving_.begin(), leaving_.end(), uid) == leaving_.end()) leaving_.push_back(uid);
 }
 
-// Combat retire les invocations avec leur maître, sans événement : leurs corps doivent partir aussi.
+// Un maître qui part emmène ses invocations, un chef qui renonce ses renforts : leurs corps doivent partir aussi.
 void Realm::dismiss(int uid) {
     std::vector<Id> echoes;
     for (auto& row : bodies_) {
         const Unit* u = fighter(row.second);
-        if (uid && u && u->owner == uid) echoes.push_back(row.first);
+        if (uid && u && (u->owner == uid || u->caller == uid)) echoes.push_back(row.first);
     }
     for (Id echo : echoes) {
         drop(echo);
@@ -741,6 +741,7 @@ void Realm::translate() {
         auto found = bodies_.find(who);
         if (found == bodies_.end()) continue;
         Body& b = found->second;
+        if (e.kind == "leave") continue;  // les départs s'annoncent par « vanish » et « return », avec leur corps
         if (e.kind == "spawn") {
             if (b.shown) continue;
             b.shown = true;
@@ -964,7 +965,6 @@ void Realm::lives() {
         }
     }
     leaving_.erase(std::remove_if(leaving_.begin(), leaving_.end(), [&](int uid) {
-        fight_.withdraw(uid);  // un ami a pu relever quelqu'un qui venait de partir
         if (!fight_.release(uid)) return false;
         if (size_t(uid) < ids_.size()) ids_[size_t(uid)] = 0;
         return true;
@@ -1071,8 +1071,9 @@ bool Realm::deliver(Record& record, const Loot& loot, const char* why, std::stri
     return true;
 }
 
-// L'étape et sa récompense passent ensemble ou pas du tout.
-bool Realm::progress(Record& record, const std::string& quest, const std::string& step, const std::string& option, std::string& error) {
+// L'étape et sa récompense passent ensemble ou pas du tout. Les deux noms sont copiés : l'appelant peut les avoir lus dans la fiche
+// que cette fonction remplace.
+bool Realm::progress(Record& record, const std::string quest, const std::string step, const std::string& option, std::string& error) {
     StoryState next = record.story;
     if (!library.story.report(next, quest, step, option, world, error)) return false;
     Loot gain;
@@ -1276,8 +1277,10 @@ Reply Realm::idle(Hero& hero) const {
     return yes();
 }
 
+// Les deux appelants attendent la fin de tout geste : le dernier s'oublie ici, car il montre du doigt une technique du tableau remplacé.
 void Realm::dress(Unit& u, const Stats& stats) {
     const double ratio = u.hp / u.hp_max;
+    u.action = Action();
     u.stats = stats;
     u.hp_max = stats.hp;
     u.hp = u.alive ? std::max(1.0, stats.hp * ratio) : 0;

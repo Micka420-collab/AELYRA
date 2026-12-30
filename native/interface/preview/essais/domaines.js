@@ -1,4 +1,5 @@
 // Essai des domaines : acheter, agrandir, bâtir, vendre et ouvrir sa porte, avec les règles et les raisons de tools/estate/housing.py.
+import { depense } from "../serveur.js";
 export default {
   ecran: "Domaines", nom: "Domaines", touche: "KeyU",
   pages: [["Villes", 76], ["Terrains", 510], ["Fiche", 986]],
@@ -12,7 +13,7 @@ export default {
     if (premier) jeu.feed("montrer", { lieu: premier });
   },
   revenir(jeu) { this.etat.or = jeu.monde.or; this.etat.ville = jeu.monde.ville || ""; jeu.feed("etat", this.etat); },
-  releve(jeu) { const g = this.etat.guilde; return { or: jeu.monde.or, tresor: g && g.or, sac: jeu.monde.sac, ville: jeu.monde.ville, domaines: this.etat.domaines }; },   // comparé au serveur de référence
+  releve(jeu) { const g = this.etat.guilde; return { or: jeu.monde.or, tresor: g && [g.or, g.depense], sac: jeu.monde.sac, ville: jeu.monde.ville, domaines: this.etat.domaines }; },   // comparé au serveur de référence
 
   // Faits constatés par le serveur, sans demande : un voyage, une récompense, un rang, des animaux déplacés depuis un autre écran.
   fait(jeu, quoi, valeur) {
@@ -38,11 +39,18 @@ export default {
   repondre(jeu, verbe, args) {
     if (verbe === "fait") return this.fait(jeu, ...args);
     if (!verbe.startsWith("estate.")) return undefined;
-    if (args.some(a => !a || [...a].length > 80)) return "Demande mal formée";
     const { villes, terrains, offres, regles } = this.r, { domaines, guilde } = this.etat;
     const offre = id => offres.find(o => o.id === id), rang = () => regles.rangs.find(r => r.id === guilde?.rang);
     const lieu = domaines.find(d => d.id === args[0]), droit = (d, vendre) => !d.guilde || !!rang()?.[vendre ? "vendre" : "batir"];
-    const payer = (commun, prix) => { const bourse = commun ? guilde : jeu.monde; if (bourse.or < prix) return "Or insuffisant"; bourse.or -= prix; return ""; };
+    const payer = (commun, prix) => {                          // Estates._pay : bâtir avec le trésor entame la même limite qu'un retrait
+      const bourse = commun ? guilde : jeu.monde, r = rang(), compte = commun && r.retire && depense(r.par_jour, guilde.depense, Math.floor(jeu.heure() / 86400), prix);
+      if (commun && !r.retire) return "Ton rang ne permet pas de dépenser le trésor";
+      if (commun && !compte) return "Limite de retrait du jour atteinte";
+      if (bourse.or < prix) return "Or insuffisant";
+      bourse.or -= prix; if (commun) guilde.depense = compte;
+      return "";
+    };
+    const change = prix => args[1] !== undefined && args[1] !== "" && +args[1] !== prix;                 // le prix que l'écran montrait, s'il l'envoie
     let raison = "";
     if (verbe === "estate.buy") {
       const t = terrains.find(x => x.id === args[0]);
@@ -62,6 +70,7 @@ export default {
         }
       }
       if (memes.length >= limite) return "Tu possèdes déjà ce type de domaine";
+      if (change(prix)) return "Le prix a changé";
       if ((raison = payer(o.guilde, prix))) return raison;
       domaines.push({ id: `e${++this.numero}`, terrain: t.id, offre: o.id, guilde: o.guilde, paye: prix, acces: "private", amis: [],
                       pieces: o.pieces.filter(p => !p.prix).map(p => p.id), meubles: 0, animaux: 0, places: 0, objets: 0 });
@@ -74,6 +83,7 @@ export default {
     if (verbe === "estate.upgrade") {
       const suite = offres.find(o => o.suite_de === lieu.offre);
       if (!suite) return "Ce domaine a déjà sa plus grande taille";
+      if (change(suite.prix)) return "Le prix a changé";
       if ((raison = payer(lieu.guilde, suite.prix))) return raison;
       lieu.offre = suite.id; lieu.paye += suite.prix;
     } else if (verbe === "estate.room") {

@@ -4,7 +4,6 @@ import unittest
 from pathlib import Path
 
 from tests.interface import parite
-from tools.estate.game import COMMANDS
 from tools.interface import partie
 from tools.interface.essais import guilde
 
@@ -20,14 +19,9 @@ FACTS = {
 
 
 def typed(verb, args):
-    """La page n'envoie que du texte : chaque argument reprend le type de sa lettre dans COMMANDS."""
+    """Le même texte pour tout le monde, faits du serveur compris."""
     verb = verb.split()[-1]
-    if verb in FACTS:
-        return args
-    form = COMMANDS[verb][2]
-    if form == "l":
-        return [args]
-    return [{"i": int, "b": "true".__eq__}.get(letter, str)(a) for letter, a in zip(form, args)]
+    return args if verb in FACTS else parite.typed(verb, args)
 
 
 def others(p):
@@ -42,8 +36,8 @@ def others(p):
 
 
 class Guilde(unittest.TestCase):
-    def play(self, operations):
-        return parite.compare(self, "guilde", operations, guilde.view, typed=typed, setup=others)
+    def play(self, operations, setup=others, seen=None):
+        return parite.compare(self, "guilde", operations, guilde.view, typed=typed, setup=setup, seen=seen)
 
     def test_treasury_and_ranks(self):
         """Rangs, trésor, coffre et trophées, au hasard, Yin passant d'un rang à l'autre."""
@@ -81,6 +75,41 @@ class Guilde(unittest.TestCase):
             ["guild.ask", "80"], ["@Écume guild.sign", f"ask{n + 3}", "80"], ["@Écume guild.promote", "c:Yin", "founder"], ["guild.kick", "c:Écume"], ["guild.ask", "50"], ["guild.disband"], ["guild.disband"], ["guild.create", "Vent d’Est"],
         ])
         self.assertGreater(refused, 20)
+
+    def test_two_keys_of_the_treasury(self):
+        """Un rang neuf ne signe pas, la règle survit trois jours à qui signait, et l'or d'une vente en route retient la guilde."""
+        start, day = partie.shared().game.world._serial, 86400
+
+        def rich(p):
+            others(p)
+            for who in ("Yin", "Écume", "Jorne"):
+                p.give(who, 5000)
+        own, ask, seen = f"guild{start + 1}", lambda n: f"ask{start + n}", set()
+        self.play([
+            ["guild.leave"], *[["guild.create", name] for name in ("Lantеrnes", "Лантерны двa", "ʟanternes", "Les ①", "١٢٣", "Les Ianternes du Quai", "Les Voiles")],
+            ["guild.deposit_gold", "2400"], *[row for name in ("Écume", "Jorne") for row in (["guild.invite", f"c:{name}"], [f"@{name} guild.accept", own])],
+            ["@Écume guild.withdraw", "10"], ["guild.promote", "c:Écume", "officer"], ["guild.promote", "c:Jorne", "officer"],
+            ["@Écume guild.ask", "300"], ["@Écume guild.withdraw", "200"], ["@Écume guild.withdraw", "101"], ["guild.withdraw", "501"], ["temps", 2 * day], ["@Écume guild.ask", "300"], ["guild.ask", "501"], ["temps", day - 1], ["@Écume guild.ask", "300"], ["temps", 1],
+            ["@Écume guild.ask", "300"], ["@Jorne guild.sign", ask(2), "300"], ["guild.withdraw", "501"], ["guild.sign", ask(2), "300"], ["guild.ask", "600"], ["@Écume guild.sign", ask(3), "600"], ["guild.promote", "c:Jorne", "member"], ["guild.promote", "c:Écume", "founder"], ["guild.withdraw", "501"],
+            ["@Écume guild.promote", "c:Yin", "founder"], ["guild.kick", "c:Jorne"], ["guild.kick", "c:Écume"], ["guild.withdraw", "300"], ["guild.withdraw", "201"], ["guild.disband"], ["temps", 3 * day - 1], ["guild.withdraw", "501"], ["guild.disband"], ["temps", 1], ["guild.withdraw", "501"], ["guild.disband"],
+        ], rich, seen)
+        self.assertLessEqual({"Nom invalide : un seul alphabet par nom", "Nom invalide", "Ce nom est déjà pris", "Ton rang est trop récent pour une telle somme", "Limite de retrait du jour atteinte", "Demande l’accord d’une deuxième personne",
+                              "Une personne qui signait vient de partir : attends trois jours", "Une personne qui signait vient de partir : au-delà de cette somme, attends trois jours", "Il faut l’accord d’une autre personne, dont une sans limite de retrait"}, seen)
+
+    def test_lock_and_chest(self):
+        """Compte verrouillé : rien ne sort. Officier : un nombre de piles par jour, pas plus."""
+        def locked(p):
+            others(p)
+            p.do("Yin", "bank.guard", True)
+        seen, one = set(), [["guild.take", "ore_fragment", "1"]]
+        self.play([["guild.withdraw", "5"], ["guild.ask", "5"], *one, ["guild.sign", next(iter(self.own().asked)), "900"], ["guild.deposit_gold", "5"]], locked, seen)
+        self.assertEqual(seen, {"Ton compte est verrouillé"})
+        self.play([["guild.deposit_item", "ore_fragment", "9"], ["@Yin guild.promote", "c:Ondine", "founder"], ["@Ondine guild.promote", "c:Yin", "officer"], *one * 22, ["temps", 86400], *one], seen=seen)
+        self.assertIn("Tu as assez pris dans ce coffre aujourd’hui", seen)
+
+    @staticmethod
+    def own():
+        return next(iter(partie.shared().game.guilds.guilds.values()))
 
     def test_truce_and_voice(self):
         dice = random.Random(11)
