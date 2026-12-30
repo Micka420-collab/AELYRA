@@ -59,7 +59,7 @@ def build():
     body = [
         *tabs("Onglet", TABS, LEFT, 146, 128),
         *search("Recherche", "Chercher…", 1056, 152, 206), small_button("Trier", 1272, 149, 140, 40),
-        purse(1372, 100),
+        purse(1372, 113),
         *left(), *middle(), *right(),
     ]
     return frame("Inventaire", "Inventaire", "UI/ICO_SacOrne", body, {"Case": COLS * ROWS, "Tenue": 4, "Onglet": TABS, "StatLigne": STATS})

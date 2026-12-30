@@ -132,7 +132,7 @@ vue.addEventListener("pointermove", e => {
   if (prise?.reglette) { regler(e, prise.reglette); return; }
   if (prise && Math.hypot(e.clientX - prise.x, e.clientY - prise.y) > 8) {
     clearTimeout(tenu);
-    if (!fantome && prise.image && e.pointerType !== "touch") { fantome = document.createElement("img"); fantome.id = "fantome"; fantome.alt = ""; fantome.src = art.images[prise.image]?.url || ""; document.body.append(fantome); ignore = true; }
+    if (!fantome && prise.image && e.pointerType !== "touch") { fantome = document.createElement("div"); fantome.id = "fantome"; fantome.w = {}; ecran.image(fantome, prise.image); document.body.append(fantome); ignore = true; }
   }
   if (fantome) { glisser(e.clientX, e.clientY); survol(document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-hit]")?.dataset.hit || ""); }
   else if (e.pointerType !== "touch") { moteur.device(0); survol(cible(e) || ""); }

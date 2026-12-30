@@ -26,6 +26,7 @@ NATIVE, PAGE = ROOT / "native" / "interface", ROOT / "native" / "interface" / "p
 EXPORTS = tuple(re.findall(r"^(?:\w+\*? )+\*?((?:aw|ui)_\w+)\(", (NATIVE / "web_api.cpp").read_text("utf-8"), re.M))
 ORDER = ("journal", "inventaire", "demeure", "marche", "banque", "montures", "guilde", "carte", "reglages")   # ordre des boutons de la page
 FACES = (("Alegreya-Medium", 500, "normal"), ("Alegreya-Italic", 500, "italic"), ("Alegreya-Bold", 700, "normal"), ("Alegreya-BoldItalic", 700, "italic"))
+CELL = 144                                                 # côté d'une icône dans la planche de la page
 LETTERS = "".join(map(chr, [*range(0x20, 0x7F), *range(0xA0, 0x180)])) + "‘’“”«»–—…•·×−œŒ\u202f\u2009↑↓←→"
 
 
@@ -43,7 +44,7 @@ class Art:
     """Convertit les images du jeu en images de page : partie utile seulement, format léger."""
 
     def __init__(self, out, kit, images):
-        self.out, self.done, self.lost, self.source = Path(out) / "img", {}, [], Images(kit, images)
+        self.out, self.done, self.lost, self.cells, self.source = Path(out) / "img", {}, [], {}, Images(kit, images)
         self.out.mkdir(parents=True, exist_ok=True)
 
     def add(self, key):
@@ -59,13 +60,30 @@ class Art:
             im = file.convert("RGBA")
         x0, y0, x1, y1 = row.get("uv", (0, 0, 1, 1))
         im = im.crop((round(im.width * x0), round(im.height * y0), round(im.width * x1), round(im.height * y1)))
-        limit = 2048 if name in ("Livre", "Table") else 1024 if group == "Cartes" else 160 if group == "Icones" else 900
+        icon = group == "Icones" or name.startswith("ICO_")
+        limit = 2048 if name in ("Livre", "Table") else 1024 if group == "Cartes" else CELL if icon else 900
         if max(im.size) > limit:
             k = limit / max(im.size)
             im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        if icon and im.size == (CELL, CELL):
+            self.cells.setdefault("icones" if group == "Icones" else "symboles", {})[key] = im
+            return
         path = self.out / (key.replace("/", "-") + ".webp")
         im.save(path, "WEBP", quality=88, method=5, exact=False)
         self.done[key] = {"url": f"img/{path.name}", **{k: row[k] for k in ("size", "slices", "bleed") if k in row}}
+
+    def pack(self):
+        """Range les icônes par planches : une image à charger au lieu de centaines."""
+        from PIL import Image
+        for name, cells in self.cells.items():
+            step, wide = CELL + 4, max(1, round(len(cells) ** .5))
+            W, H = wide * step, -(-len(cells) // wide) * step
+            sheet = Image.new("RGBA", (W, H))
+            for k, key in enumerate(sorted(cells)):
+                x, y = k % wide * step + 2, k // wide * step + 2
+                sheet.paste(cells[key], (x, y))
+                self.done[key] = {"url": f"img/{name}.webp", "size": self.source.row(key)["size"], "cell": [x, y, CELL, CELL, W, H]}
+            sheet.save(self.out / f"{name}.webp", "WEBP", quality=88, method=5)
 
 
 def fonts(out, kit, images):
@@ -99,6 +117,7 @@ def build(out, kit, images):
         art = Art(out, kit, images)
         with ThreadPoolExecutor(3) as pool:                # Pillow travaille hors du verrou de Python
             list(pool.map(art.add, wanted(sheets.values(), files["catalogue"], files)))
+        art.pack()
         if compiler.wait():
             raise SystemExit("moteur : compilation en échec")
         binary = wasm.read_bytes()

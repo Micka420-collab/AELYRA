@@ -28,7 +28,7 @@ class Partie:
 
     def do(self, who, command, *args):
         self.n += 1
-        return self.game.do(f"essai-{self.n}", f"c:{who}", command, *args)
+        return self.game.do(f"{int(self.game.world.now // 24)}:essai{self.n}", f"c:{who}", command, *args)
 
     def give(self, who, gold=0, items=()):
         self.game.world.grant(f"c:{who}", gold, [i for i in items if i[0] in self.game.world.rules.items])

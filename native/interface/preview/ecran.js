@@ -88,9 +88,11 @@ export class Ecran {
       return;
     }
     e.cadre = null;
+    const [x, y, w, h, W, H] = a.cell || [0, 0, 1, 1, 1, 1];                  // les icônes partagent une planche : une seule image à charger
+    const taille = `${100 * W / w}% ${100 * H / h}%`, place = `${W > w ? 100 * x / (W - w) : 50}% ${H > h ? 100 * y / (H - h) : 50}%`;
     st.backgroundImage = `url(${a.url})`;
-    st.backgroundSize = e.w.name === "Decor" ? "cover" : "100% 100%"; st.backgroundPosition = "center"; st.backgroundRepeat = "no-repeat";
-    if (tint && tint.toUpperCase() !== "#FFFFFF") { st.backgroundColor = tint; st.backgroundBlendMode = "multiply"; st.maskImage = `url(${a.url})`; st.maskSize = "100% 100%"; }
+    st.backgroundSize = e.w.name === "Decor" ? "cover" : taille; st.backgroundPosition = place; st.backgroundRepeat = "no-repeat";
+    if (tint && tint.toUpperCase() !== "#FFFFFF") { st.backgroundColor = tint; st.backgroundBlendMode = "multiply"; st.maskImage = `url(${a.url})`; st.maskSize = taille; st.maskPosition = place; }
   }
   style(e, name) {
     const s = e.w.styles?.[name]; if (!s) { this.missing.add(`${e.w.name}:${name}`); return; }
