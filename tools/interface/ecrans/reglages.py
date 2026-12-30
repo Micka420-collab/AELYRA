@@ -38,7 +38,7 @@ def control(prefix, i, x, y, w):
             Normal=dict(opacity=0.85), Vif=dict(opacity=1), Eteint=dict(opacity=0.2))).at(ax, 0, 34, 34).hit()
     look = dict(Normal=dict(color=IVOIRE), Eteint=DIM)
     return [
-        canvas(f"{n}_Choix", image("UI/Champ").at(-6, -7, w + 12, 48), arrow("Moins", 1), arrow("Plus", w - 35),
+        canvas(f"{n}_Choix", image("UI/Champ").at(-6, -2, w + 12, 38), arrow("Moins", 1), arrow("Plus", w - 35),
                overlay(None, text("Corps", name=f"{n}_Valeur", shadow=True).align("center", "center").pad(0, 0, 0, 3).states(**look)).at(35, 0, w - 70, 34),
                bar(f"{n}_Niveau", None, w - 84, 2, color=JADE).at(42, 27, w - 84, 2).hidden()).at(x, y, w, 34),
         canvas(f"{n}_Reglette", slider(f"{prefix}Barre_{i:02}", w - 74).at(0, 2, w - 74, 30),
@@ -70,8 +70,8 @@ def card(prefix, i, x, y):
 
 def profile(i):
     n, h = f"Profil_{i:02}", 98
-    return canvas(n, image("UI/PanneauFin").at(0, -4, W, h + 8),
-                  image("UI/Choix", name=f"{n}_Lueur").at(-9, -11, W + 18, h + 22).states(
+    return canvas(n, image("UI/PanneauFin").at(0, 0, W, h),
+                  image("UI/Choix", name=f"{n}_Lueur").at(-9, -7, W + 18, h + 14).states(
                       Normal=dict(opacity=0), Vif=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=0.6), ChoisiVif=dict(image="UI/Choix", opacity=1)),
                   title("", 28, 8, 150, f"{n}_Nom"),
                   text("Petit", name=f"{n}_Etat", justify="right", shadow=True, color=IVOIRE).at(174, 16, 172, 24),
