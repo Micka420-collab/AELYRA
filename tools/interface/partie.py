@@ -1,0 +1,180 @@
+"""La partie d'essai commune aux écrans : un petit monde joué par le serveur de référence, tools/estate.
+
+Tout passe par `Game.do`, donc par les vraies règles : un écran ne peut pas montrer un état que le jeu refuserait.
+Les personnages sont inventés. La même graine donne toujours le même monde ; `build()` en rend un neuf à chaque appel,
+pour que les essais puissent le modifier.
+"""
+from functools import lru_cache
+
+from tools.estate.game import Game
+
+ME = "c:Yin"
+LEVELS = {"Yin": 14, "Ondine": 22, "Taro": 17, "Séléné": 12, "Basile": 9, "Mirène": 19, "Corentin": 11, "Halcyon": 24, "Lulune": 8, "Osmane": 16,
+          "Perle-Rousse": 13, "Vadim": 21, "Écume": 10, "Tamaris": 15, "Jorne": 7, "Aliénor des Digues": 18}
+GUILD = ("Yin", "Ondine", "Taro", "Séléné", "Basile", "Mirène", "Corentin", "Halcyon", "Lulune", "Osmane", "Perle-Rousse")
+PARTY = ("Yin", "Ondine", "Taro", "Séléné")
+BAG = (("tide_axe", 1), ("ore_fragment", 64), ("living_fiber", 112), ("amber_sap", 37), ("jade_shard", 9), ("echo_shard", 4), ("heal_draught", 14), ("clean_water", 20),
+       ("rib_bread", 6), ("quay_stew", 3), ("storm_tea", 2), ("repair_kit", 3), ("ash_antidote", 5), ("calm_lure", 4), ("song_lure", 1), ("amber_mash", 18), ("current_grain", 7),
+       ("lichen_bale", 9), ("hearth_feast", 2), ("saddle_keel", 1), ("bags_caravan", 1), ("charm_calm", 1), ("wind_charm", 1), ("thirteenth_tide_pearl", 1), ("keel_plate", 21),
+       ("quay_map", 1), ("molt_canteen", 1), ("pen_trough", 1), ("memory_thread", 6), ("cinder_core", 12))
+
+
+class Partie:
+    """Le monde, et de quoi y agir sans répéter les clés de demande."""
+
+    def __init__(self, seed=7):
+        self.game = Game(seed=seed, secret=b"partie d'essai, aucun secret ici")
+        self.n = 0
+
+    def do(self, who, command, *args):
+        self.n += 1
+        return self.game.do(f"essai-{self.n}", f"c:{who}", command, *args)
+
+    def give(self, who, gold=0, items=()):
+        self.game.world.grant(f"c:{who}", gold, [i for i in items if i[0] in self.game.world.rules.items])
+
+
+def build(seed=7):
+    p = Partie(seed)
+    g, w = p.game, p.game.world
+    w.advance(24 * 40 + 15)
+    w.levels.update({f"c:{n}": lv for n, lv in LEVELS.items()})
+    for name, lv in LEVELS.items():
+        p.give(name, 400 + 90 * lv)
+    furniture = [r["id"] for r in w.rules.estate["furniture"]]
+    wearable = [r["id"] for r in w.rules.items.values() if r["category"] in ("weapon", "armor") and r["min_level"] <= 16 and r["tradable"]]
+    p.give("Yin", 1310, [*BAG, *((i, 1 + k % 3) for k, i in enumerate(furniture)), *((i, 1) for i in wearable[::4])])
+    for k, name in enumerate(LEVELS):
+        p.give(name, 0, [(i, 1) for i in wearable[k::7]] + [("ore_fragment", 90), ("jade_shard", 6), ("amber_sap", 40), ("echo_shard", 5), ("heal_draught", 12), (furniture[k % len(furniture)], 2)])
+    if w.gold[ME] < 3000:
+        p.give("Yin", 3000 - w.gold[ME])
+
+    guild(p)
+    homes(p)
+    herd(p)
+    bank(p)
+    market(p)
+    w.apply(g.hunt.wear, ME, 9.0, 2)
+    g.truces.enter(ME, "orea_quay")
+    w.advance(5.5)
+    w.apply(g.bank.deliver)
+    if bad := w.audit():
+        raise RuntimeError("Partie d'essai incohérente : " + ", ".join(bad))
+    return p
+
+
+def guild(p):
+    g, w = p.game, p.game.world
+    gid = p.do("Ondine", "guild.create", "Les Lanternes du Quai")
+    p.give("Ondine", 9000)
+    p.do("Ondine", "guild.deposit_gold", 8200)
+    for name in GUILD:
+        if name != "Ondine":
+            w.advance(7)
+            p.do("Ondine", "guild.invite", f"c:{name}")
+            p.do(name, "guild.accept", gid)
+    p.do("Ondine", "estate.buy", "plot_orea_refuge_guild_hq_01")
+    for name, rank in (("Yin", "officer"), ("Halcyon", "officer"), ("Taro", "member"), ("Mirène", "member"), ("Séléné", "member"), ("Osmane", "member"), ("Corentin", "member")):
+        p.do("Ondine", "guild.promote", f"c:{name}", rank)
+    p.do("Yin", "guild.invite", "c:Tamaris")
+    p.do("Taro", "guild.deposit_item", "ore_fragment", 40)
+    p.do("Mirène", "guild.deposit_item", "jade_shard", 4)
+    p.do("Halcyon", "guild.ask", 900)
+    bosses = [r["id"] for r in w.rules.creatures.values() if r["disposition"] in ("boss", "raid")][:5]
+    for k, boss in enumerate(bosses):
+        for again in range(1 + k % 3):
+            w.apply(g.guilds.record_victory, f"essai-{boss}-{again}", boss, [f"c:{n}" for n in GUILD[k:k + 4]], 412.0 - 21 * again + 37 * k)
+    p.do("Ondine", "guild.exhibit", bosses[:2])
+    for name in PARTY:
+        g.truces.set_party(f"c:{name}", "p1")
+
+
+def homes(p):
+    w = p.game.world
+    p.do("Yin", "estate.buy", "plot_orea_refuge_house_01")
+    house = p.do("Yin", "estate.buy", "plot_orea_quay_house_01")
+    first = next(iter(p.game.estates.owned[house].rooms))
+    room = next(r for r in w.rules.offers["ember"]["rooms"] if r["id"] == first)
+    half_w, half_d, layout = room["width_m"] / 2, room["depth_m"] / 2, []
+    for piece in w.rules.estate["furniture"]:                  # autant de meubles que la pièce en accepte, rangés le long des murs
+        for x, z, yaw in ((-half_w + piece["d"] / 2 + .05, k * .5 - 1, 90) for k in range(5)):
+            trial = [*layout, (piece["id"], round(x if len(layout) % 2 else -x, 2), z, yaw)]
+            try:
+                p.game.estates.check_layout(room, trial)
+            except ValueError:
+                continue
+            layout = trial
+            break
+        if len(layout) >= min(7, room["furniture_max"]):
+            break
+    p.do("Yin", "estate.furnish", house, first, [list(row) for row in layout])
+    p.do("Yin", "estate.access", house, "friends")
+    p.do("Yin", "estate.friend", house, "c:Séléné", True)
+
+
+def herd(p):
+    g, w = p.game, p.game.world
+    p.do("Yin", "estate.buy", "plot_flank_pastures_pen_01")
+    pen = next(e.id for e in g.estates.owned.values() if e.owner == ME and e.offer == "pen_small")
+    names = ("Brindille", "Ressac", "Cannelle", "Vieux-Port", "Orage", "Praline", "Tison", "Mousse")
+    kinds = ("caravan_beast", "caravan_beast", "fold_hare", "sylvarque", "sylvarque", "amber_skater")
+    known = [f for f in w.rules.families if w.rules.families[f]["ride"]]
+    kinds = [k if k in known else known[i % len(known)] for i, k in enumerate(kinds)]
+    for k, family in enumerate(kinds):
+        def born():
+            a = g.herd.wild(family, ME)
+            a.sex, a.name, a.xp = "FM"[k % 2], names[k], [900, 5200, 14000, 26000, 400, 2600][k]
+            a.gauges.update(satiety=[88, 71, 34, 92, 60, 78][k], rest=[90, 82, 55, 77, 40, 85][k], trust=[95, 84, 61, 90, 33, 72][k], spark=[86, 80, 48, 81, 52, 66][k])
+            return a
+        a = w.apply(born)
+        if k < 2 and g.herd._pen_room(pen) >= g.herd.family(a)["places"]:
+            p.do("Yin", "animal.move", a.id, pen)
+
+
+def bank(p):
+    w = p.game.world
+    p.do("Yin", "bank.deposit", 1450)
+    vid = p.do("Yin", "coffer.open", "me", "Réserve du quai")
+    p.do("Yin", "coffer.put", vid, "ore_fragment", 40)
+    p.do("Yin", "coffer.put", vid, "keel_plate", 12)
+    p.do("Yin", "coffer.share", vid, "c:Séléné", "put")
+    p.do("Ondine", "coffer.open", "guild", "Coffre commun")
+    shared = next(c.id for c in p.game.bank.coffers.values() if c.owner.startswith("g:"))
+    p.do("Taro", "coffer.put", shared, "amber_sap", 25)
+    for name, gold in (("Taro", 120), ("Ondine", 640)):
+        p.do(name, "bank.deposit", 800)
+        p.do(name, "bank.send", ME, gold, p.game.bank.fee(gold), "loot_share")
+    w.advance(2)
+    w.apply(p.game.bank.deliver)
+    p.do("Yin", "bank.send", "c:Basile", 75, p.game.bank.fee(75), "gift")
+
+
+def market(p):
+    g, w = p.game, p.game.world
+    zones = {c["id"]: c["zone_ids"][0] for c in w.rules.estate["cities"]}
+    for k, name in enumerate(LEVELS):
+        if name == "Yin":
+            continue
+        g.truces.enter(f"c:{name}", list(zones.values())[k % len(zones)])
+        for j, ((holder, item_id), qty) in enumerate(sorted(w.items.items())):
+            item = w.rules.items[item_id]
+            if holder != f"c:{name}" or not item["tradable"] or qty < 1 or j % 2:
+                continue
+            count = max(1, qty // 2)
+            p.do(name, "market.sell_item", item_id, count, max(1, round((item["npc_reference_gold"] or 30) * count * (.8 + (k * 7 + j) % 9 / 10))))
+            w.advance(.3)
+    p.do("Yin", "market.sell_item", "amber_sap", 12, 40)
+    p.do("Yin", "market.sell_item", "cinder_core", 6, 66)
+
+
+@lru_cache(maxsize=1)
+def shared():
+    """Le même monde pour tous les écrans de la page. À lire seulement."""
+    return build()
+
+
+def purse(p):
+    """Ce que tous les écrans savent de la personne : or, compte, niveau, sac. Donné à la page sous le nom « Commun »."""
+    w = p.game.world
+    return {"nom": ME[2:], "niveau": w.levels[ME], "or": w.gold[ME], "compte": w.gold[p.game.bank.account(ME)], "ville": p.game.cities.of(ME), "heure": round(w.now * 3600),
+            "sac": {i: n for (who, i), n in sorted(w.items.items()) if who == ME and n}}

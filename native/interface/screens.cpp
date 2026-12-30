@@ -1,0 +1,30 @@
+#include "screens.h"
+
+#include "journal.h"
+
+namespace aelyra::ui {
+
+namespace {
+template <class T> std::unique_ptr<Screen> make(const Catalog& catalog) { return std::make_unique<T>(catalog); }
+struct Entry { const char* id; std::unique_ptr<Screen> (*make)(const Catalog&); };
+// Une ligne par écran, dans l'ordre alphabétique des noms.
+constexpr Entry kScreens[] = {
+    {"Journal", make<Journal>},
+};
+}  // namespace
+
+const std::vector<std::string>& screen_ids() {
+    static const std::vector<std::string> ids = [] {
+        std::vector<std::string> out;
+        for (auto& e : kScreens) out.push_back(e.id);
+        return out;
+    }();
+    return ids;
+}
+
+std::unique_ptr<Screen> make_screen(const std::string& id, const Catalog& catalog) {
+    for (auto& e : kScreens) if (id == e.id) return e.make(catalog);
+    return nullptr;
+}
+
+}  // namespace aelyra::ui

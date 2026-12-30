@@ -1,0 +1,162 @@
+// Essais des écrans portables, sans moteur de jeu.
+//
+//   interface_test fiches donnees [graine] [Ecran]
+//
+// `fiches` : dossier design/interface. `donnees` : dossier écrit par `python -m tools.interface.donnees`.
+// Chaque texte, image ou état écrit par le C++ doit viser un widget réel de la fiche, du bon genre et avec un style connu.
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+
+#include "../pieces.h"
+#include "../screens.h"
+#include "kit.h"
+
+namespace aelyra::ui::test {
+
+void journal(const Case& c);
+
+namespace {
+
+int failures = 0, checks = 0;
+
+struct Entry { const char* id; void (*run)(const Case&); };
+constexpr Entry kCases[] = {
+    {"Journal", journal},
+};
+
+std::string read(const std::string& path) {
+    std::ifstream f(path, std::ios::binary);
+    std::stringstream s;
+    s << f.rdbuf();
+    return s.str();
+}
+
+void walk(const Json& w, Sheet& out) {
+    if (!w["name"].str().empty()) {
+        Node n;
+        n.type = w["type"].str(); n.hit = w["hit"].truthy(); n.turns = w["turns"].truthy();
+        for (auto& s : w["styles"].fields) n.styles.insert(s.first);
+        out[w["name"].str()] = n;
+    }
+    for (auto& c : w["children"].items) walk(c, out);
+}
+
+void helpers() {
+    std::string id; int slot = -1;
+    check(Focus::parse("Ligne_03_Titre", id, slot) && id == "Ligne" && slot == 3, "parse Ligne_03_Titre");
+    check(Focus::parse("Case_120", id, slot) && slot == 120, "parse Case_120");
+    check(Focus::parse("Butin_00", id, slot) && slot == 0, "parse Butin_00");
+    for (const char* bad : {"", "_", "Ligne", "Ligne_", "Ligne_3", "Ligne_ab", "_03", "Ligne_03x"}) check(!Focus::parse(bad, id, slot), std::string("parse doit refuser ") + bad);
+    check(fold("Épée d’Oréa, ŒUVRE À ÇA") == "epee d'orea, oeuvre a ca", "fold : " + fold("Épée d’Oréa, ŒUVRE À ÇA"));
+    check(contains(fold("Les murmures du quai"), "quai mur") && !contains("quai", "quais"), "recherche par mots");
+    check(number(12500) == "12\u202F500" && number(-1000) == "−1\u202F000" && number(7) == "7" && number(999) == "999", "nombres");
+    check(plural(0, "pièce", "pièces") == "0\u00A0pièce" && plural(2, "pièce", "pièces") == "2\u00A0pièces", "pluriel français");
+
+    Focus f;
+    f.add({"Grille", 4, 3, "", "Bas", "", "Cote"}); f.add({"Bas", 1, 1, "Grille", "", "", ""}); f.add({"Cote", 1, 1, "", "", "Grille", "Loin"}); f.add({"Loin", 1, 1, "", "", "Cote", ""});
+    f.resize("Grille", 18); f.resize("Bas", 1); f.resize("Loin", 1);
+    for (int i = 0; i < 4; ++i) check(f.move(Act::Down), "descendre dans la grille");
+    check(f.zone("Grille").at == 16 && f.zone("Grille").top == 2, "la grille défile avec le choix");
+    check(f.move(Act::Right) && f.zone("Grille").at == 17, "avancer dans une rangée incomplète");
+    check(f.move(Act::Down) && f.on("Bas"), "sortir de la grille par le bas");
+    check(f.move(Act::Up) && f.on("Grille", 17), "revenir au même choix");
+    check(f.move(Act::Right) && f.on("Loin"), "traverser un groupe vide");
+    f.resize("Loin", 0);
+    check(f.on("Grille"), "un groupe vidé rend le choix à un autre");
+    f.resize("Grille", 2);
+    check(f.zone("Grille").at == 1 && f.zone("Grille").top == 0, "une grille réduite garde un choix valable");
+    f.zone("Inconnue").count = 9;
+    check(f.zone("Inconnue").count == 0, "un groupe inconnu reste vide");
+}
+
+}  // namespace
+
+void check(bool ok, const std::string& what) {
+    ++checks;
+    if (!ok && ++failures <= 40) std::printf("ÉCHEC %s\n", what.c_str());
+}
+
+void verify(Screen& screen, const Sheet& sheet, const std::string& when) {
+    for (const Change& c : screen.view().take()) {
+        auto it = sheet.find(c.widget);
+        if (it == sheet.end()) { check(false, when + " : widget absent de la fiche : " + c.widget); continue; }
+        const Node& n = it->second;
+        const std::string at = when + " : " + c.widget;
+        switch (c.prop) {
+            case Prop::Text: check(n.type == "TextBlock" || n.type == "EditableText", at + " ne porte pas de texte");
+                             check(c.text.find('{') == std::string::npos, at + " garde un jeton : " + c.text); break;
+            case Prop::Image: check(n.type == "Image" && !c.text.empty(), at + " n'est pas une image"); break;
+            case Prop::Style: check(n.styles.count(c.text) == 1, at + " n'a pas le style " + c.text); break;
+            case Prop::Value: check(n.type == "ProgressBar" || n.turns, at + " n'a pas de valeur"); check(c.a >= 0 && c.a <= 1, at + " hors de 0 à 1"); break;
+            default: checks++; break;
+        }
+    }
+    screen.refresh();
+    const auto again = screen.view().take();
+    check(again.empty(), when + " : un second rafraîchissement change " + (again.empty() ? "" : again[0].widget + " " + again[0].text));
+}
+
+bool on(Screen& s, const std::string& widget) { const Change* c = s.view().find(widget, Prop::Shown); return !c || c->a > 0; }
+std::string text(Screen& s, const std::string& widget) { const Change* c = s.view().find(widget, Prop::Text); return c ? c->text : ""; }
+std::string style(Screen& s, const std::string& widget) { const Change* c = s.view().find(widget, Prop::Style); return c ? c->text : ""; }
+
+void shake(Screen& screen, const Case& c, std::mt19937& dice, int count, const std::string& when, const std::vector<std::string>& words, const std::function<void()>& each) {
+    std::vector<std::string> names, fields;
+    for (auto& [name, n] : c.sheet) if (n.hit) (n.type == "EditableText" ? fields : names).push_back(name);
+    auto pick = [&](const std::vector<std::string>& from) { return from.empty() ? std::string() : from[dice() % from.size()]; };
+    for (int k = 0; k < count; ++k) {
+        const unsigned r = unsigned(dice() % 100);
+        if (r < 34) screen.mouse(Mouse(dice() % unsigned(Mouse::Count)), pick(names));
+        else if (r < 38) screen.type(pick(fields), pick(words));
+        else if (r < 42) { const std::string from = pick(names); if (!screen.grab(from).empty()) screen.drop(from, dice() % 4 ? pick(names) : ""); }
+        else if (r < 44) screen.slide(pick(names), double(dice() % 101) / 100);
+        else if (r < 46) screen.device(Device(dice() % 3));
+        else screen.act(Act(dice() % unsigned(Act::Count)));
+        verify(screen, c.sheet, when);
+        if (each) each();
+        if (screen.closing()) screen.opened();
+        screen.requests(); screen.cues(); screen.editing();
+    }
+}
+
+}  // namespace aelyra::ui::test
+
+int main(int argc, char** argv) {
+    using namespace aelyra;
+    using namespace aelyra::ui;
+    using namespace aelyra::ui::test;
+    if (argc < 3) { std::printf("interface_test fiches donnees [graine] [Ecran]\n"); return 2; }
+    const std::string sheets = argv[1], folder = argv[2], only = argc > 4 ? argv[4] : "";
+    Json source;
+    if (!JsonReader::parse(read(folder + "/catalogue.json"), source)) { std::printf("catalogue illisible\n"); return 2; }
+    Catalog catalog, broken;
+    std::string error;
+    check(catalog.load(source, error), "catalogue : " + error);
+    check(!broken.load(Json(), error), "un catalogue vide est refusé");
+    helpers();
+    check(!make_screen("Inconnu", catalog), "un écran inconnu n'existe pas");
+    check(screen_ids().size() == sizeof(kCases) / sizeof(*kCases), "un essai par écran");
+    for (auto& e : kCases) {
+        if (!only.empty() && only != e.id) continue;
+        Json page, data;
+        if (!JsonReader::parse(read(sheets + "/" + e.id + ".json"), page) || !JsonReader::parse(read(folder + "/" + e.id + ".json"), data)) {
+            std::printf("fiche ou données illisibles : %s\n", e.id);
+            return 2;
+        }
+        Sheet sheet;
+        walk(page["root"], sheet);
+        check(int(page["pools"]["Aide"].num()) == kHints, std::string(e.id) + " : rappel des touches");
+        auto screen = make_screen(e.id, catalog);
+        check(screen && std::string(screen->id()) == e.id, std::string("écran enregistré : ") + e.id);
+        if (!screen) continue;
+        // Un écran sans aucune donnée s'ouvre quand même, et refuse une donnée inconnue sans changer.
+        screen->refresh();
+        verify(*screen, sheet, std::string(e.id) + " vide");
+        check(!screen->feed("inconnu", data), std::string(e.id) + " : donnée inconnue refusée");
+        e.run({catalog, data, sheet, page["pools"], argc > 3 ? unsigned(std::atoi(argv[3])) : 1u});
+    }
+    std::printf("%d vérifications, %d échec(s)\n", checks, failures);
+    return failures ? 1 : 0;
+}

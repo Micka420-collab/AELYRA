@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Écrans d’AELYRA</title>
+<meta name="claude:search" content="Essai jouable des écrans du jeu AELYRA dans le navigateur : journal de voyage avec ses quêtes, sa carte et ses récompenses, à parcourir au clavier, à la manette, à la souris ou au doigt. Livre ancien ouvert sur une table de taverne, laque bleu nuit, or et jade.">
+<link rel="stylesheet" href="polices.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="vue" aria-label="Écran du jeu"></main>
+<nav id="pages" aria-label="Pages"></nav>
+<details id="essai">
+  <summary>Essai</summary>
+  <p>Aperçu dans un navigateur, pas le jeu. <span id="aide"></span></p>
+  <nav id="ecrans" aria-label="Écrans"></nav>
+  <div id="reglages"></div>
+  <div class="rang"><button id="son" aria-pressed="true">Sons</button></div>
+</details>
+<p id="etat" role="status">Ouverture…</p>
+<script type="module" src="essai.js"></script>
+</body>
+</html>
