@@ -33,6 +33,7 @@ struct FAelyraMoveData : public FCharacterNetworkMoveData
 	uint8 Order = 0;       // dernier ordre appliqué
 	uint8 Dodge = 0;       // numéro de l'esquive en cours
 	uint8 DodgeYaw = 0;
+	uint16 DodgeAge = 0;   // temps passé dans cette esquive à la fin du pas
 	virtual void ClientFillNetworkMoveData(const FSavedMove_Character& ClientMove, ENetworkMoveType MoveType) override;
 	virtual bool Serialize(UCharacterMovementComponent& CharacterMovement, FArchive& Ar, UPackageMap* PackageMap, ENetworkMoveType MoveType) override;
 };
@@ -81,9 +82,13 @@ public:
 
 	// Corrections reçues du serveur depuis le début : la mesure d'une bonne prédiction, montrée par l'écran d'essai.
 	int32 GetCorrections() const { return Corrections; }
+	// Dernier ordre du serveur appliqué dans les pas.
+	uint8 GetOrder() const { return Gait.Order; }
 
-	// Public pour qu'un essai puisse jouer un client modifié. Chez le serveur, sans effet.
+	// Publics pour qu'un essai puisse jouer un client modifié : ses ordres, et ce qu'il écrit dans ses pas. Chez le serveur, sans effet.
 	UFUNCTION(Client, Reliable) void ClientOrder(const FAelyraOrder& Order);
+	using UCharacterMovementComponent::GetNetworkMoveDataContainer;
+	using UCharacterMovementComponent::SetNetworkMoveDataContainer;
 
 	virtual void BeginPlay() override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
@@ -108,6 +113,9 @@ private:
 	uint8 bSprint : 1;
 	FAelyraGait Gait;
 	float LungeShare = 0;                // part de ce pas couverte par l'élan
+	float LeadShare = 0;                 // serveur : part de ce pas vécue avant l'esquive qui y commence
+	FVector LeadVelocity = FVector::ZeroVector;
+	float DodgeAge = 0;                  // serveur : temps que le joueur a déjà passé dans l'esquive qu'il annonce
 	TArray<TPair<double, FAelyraOrder>> Orders;  // pas encore appliqués, et l'heure où ils ont été donnés ou reçus
 	FAelyraOrder Given;                  // serveur : dernier ordre donné
 	double GivenAt = -1;                 // serveur : son heure

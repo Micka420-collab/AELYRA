@@ -32,7 +32,7 @@ class Reader:
 
     def __init__(self, data):
         self.data = data
-        self.tokens = data["lexicon"]["tokens"]
+        self.tokens, self.heroes = data["lexicon"]["tokens"], data["heroes"]
         self.outcomes = {o["id"]: self.say(o["name"]) for c in data["choices"].values() for o in c["outcomes"]}
         self.votes = {frozenset(o["id"] for o in c["outcomes"]): c["title"] for c in data["choices"].values()}
         self.marks = {}
@@ -52,7 +52,7 @@ class Reader:
     def when(self, cond):
         if not cond:
             return ""
-        parts = [" ou ".join(cond["voie"])] if "voie" in cond else []
+        parts = [" ou ".join(self.heroes[x] for x in cond["voie"])] if "voie" in cond else []
         parts += [" ou ".join(LEAN[x] for x in cond["lean"])] if "lean" in cond else []
         if vote := self.votes.get(frozenset(cond.get("outcome", ()))):
             parts.append(f"une fois le vote « {vote} » tranché")
@@ -250,15 +250,15 @@ def ruin_booklet(reader):
            f'racontent les {rules["days"]} jours où Oréa a attendu, il y a huit cents ans. Une seule pierre est vide : ses jours reviennent dans la '
            f"quête « {quest} ».", "",
            f'Aucune ruine ne prononce le mot « {rules["unsaid"]} » : les pierres qui le disaient ont été effacées. Chaque stèle est signée d\'un escargot '
-           "à demi-coquille. Deux sœurs se partagent la même marque, et la seconde moitié ne se trouve que sur les toits sortis de l'eau. Kwang, Yin et le "
-           "Voyageur remarquent chacun quatre détails que les autres ne voient pas.", "",
+           "à demi-coquille. Deux sœurs se partagent la même marque, et la seconde moitié ne se trouve que sur les toits sortis de l'eau. "
+           f'{", ".join([*reader.heroes.values()][:-1])} et {[*reader.heroes.values()][-1]} remarquent chacun quatre détails que les autres ne voient pas.', "",
            f'Titre pour qui remplit tout le carnet : « {rules["honor"]} ».', ""]
     for r in rows:
         zone = data["zones"][r["zone_id"]]
         out += [f'## {"Jour " + str(r["day"]) if r["day"] else "La pierre vide"} : {r["name"]}', "", f'- **Lieu** : {zone["name"]}, niveau {zone["min_level"]} `{r["id"]}`',
                 f'- **Stèle** : {reader.say(r["stele"])}', f'- **Au cœur** : {reader.say(r["heart"])}']
         out += [f'- **Ce qu\'en dit {reader.npc(x["speaker"], True)}** : {reader.say(x["text"])}' for x in r["told"]]
-        out += [f'- **Seulement {x["when"]["voie"][0]}** : {reader.say(x["text"])}' for x in r["sense"]] + [""]
+        out += [f'- **Seulement {reader.when(x["when"])}** : {reader.say(x["text"])}' for x in r["sense"]] + [""]
     out += [f"## Les jours rendus par « {quest} »", "", *(f"- {reader.say(x)}" for x in last_days(data))]
     return "\n".join(out) + "\n"
 
@@ -342,11 +342,35 @@ def calendar(reader):
     return "\n".join([*out, "", "★ quête principale"]) + "\n"
 
 
+def names_booklet(reader):
+    data, origins = reader.data, reader.data["origins"]
+    rules, rows = origins["rules"], origins["records"]
+
+    def table(kind, who):
+        return ["| Nom | Remplace | Qui | Ce qu'on y entend |", "|---|---|---|---|",
+                *(f'| **{r["name"]}** | {r["was"]} | {who(r)} | {r["meaning"]} |' for r in rows if r["kind"] == kind), ""]
+    titles = [data["npcs"][i]["name"] for i in rules["titles"]]
+    out = ["# Les noms", "", NOTICE, "", f"{rules['decision']} Les identifiants techniques gardent les anciens noms : ils ne s'affichent jamais.", "",
+           "Ce livret sert à la traduction, qui doit refaire chaque jeu de mots dans sa langue. Il dévoile tout.", "", "## Les trois héros", "",
+           *table("hero", lambda r: data["classes"][r["id"]]), "## Les habitants", "", *table("npc", lambda r: data["npcs"][r["id"]]["role"]),
+           "## Ceux dont on parle", "", *table("mention", lambda r: r["who"]), "## Les montures de l'histoire", "", *table("mount", lambda r: "monture"),
+           "## Les familles de noms", "", "Une finale est réservée à chaque tradition. Le contrôle refuse un nom qui la prend sans en être.", ""]
+    for family in rules["families"]:
+        out.append(f'- **-{family["ending"]}**, {family["people"]} : {" et ".join(r["name"] for r in rows if r["id"] in family["members"])}.')
+    out += ["", "Cartemond, qui n'a jamais quitté son bureau, porte un « monde » sans son « e ». Les noms des huit Titans, lus dans l'ordre, forment une phrase dans la "
+            f"langue ancienne : aucun ne change. Restent aussi les noms de fonction ou de ville : {', '.join(titles)}.", "", "## Ce qui a été cherché, et ce qui ne l'a pas été", "",
+            f"Chaque nom a été cherché entre guillemets sur le web le {rules['searched_on']}, puis relu deux fois. Ce n'est pas une recherche de marques : les registres de "
+            "l'INPI et de l'EUIPO restent à interroger avant une sortie commerciale.", "",
+            "Noms écartés parce qu'ils existent ailleurs, à ne pas reproposer :", "", *(f'- {t["name"]} : {t["where"]}' for t in origins["taken"] if t["where"] != "déjà porté ailleurs"),
+            f'- {", ".join(t["name"] for t in origins["taken"] if t["where"] == "déjà porté ailleurs")} : déjà portés ailleurs']
+    return "\n".join(out) + "\n"
+
+
 def pages(data):
     reader = Reader(data)
     out = {f'CHAPITRE_{c["number"]:02d}.md': booklet(reader, c) for c in data["chapters"].values()}
     generated = {"CALENDRIER.md": calendar(reader), "DONJONS.md": dungeon_booklet(reader),
-                 "MISSIONS.md": mission_booklet(reader), "RUINES.md": ruin_booklet(reader), "TITANS.md": titan_booklet(reader)}
+                 "MISSIONS.md": mission_booklet(reader), "RUINES.md": ruin_booklet(reader), "TITANS.md": titan_booklet(reader), "NOMS.md": names_booklet(reader)}
     return out | {name: text.replace("'", "’") for name, text in generated.items()}
 
 

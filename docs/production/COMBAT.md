@@ -4,7 +4,7 @@ Ce lot contient les règles, les données et deux moteurs qui donnent le même r
 
 ## Les cinq classes
 
-Une classe est une école d'arme. Elle se change hors combat et reste indépendante de la voie (Kwang, Yin, Voyageur) et de la faction.
+Une classe est une école d'arme. Elle se change hors combat et reste indépendante de la voie (Toumandre, Voltebrise, Arpemonde) et de la faction.
 
 | Classe | Arme | Rôle | Jauge |
 |---|---|---|---|
@@ -45,7 +45,7 @@ Taux de réussite au premier essai, 20 parties par case. « Seul, niveau conseil
 | La Maison de l'hôte | 11 | L'hôte sans visage | 0 % | 75 % | 100 % | 95 % |
 | Le Greffe des Serments | 13 | Le Greffier | 0 % | 10 % | 85 % | 85 % |
 | L'Ancre rouillée | 15 | Le Nœud de rouille | 10 % | 20 % | 100 % | 100 % |
-| Le Haut-Fourneau muet | 16 | Contremaître Grièche | 0 % | 10 % | 100 % | 80 % |
+| Le Haut-Fourneau muet | 16 | Contremaître Coulefonte | 0 % | 10 % | 100 % | 80 % |
 | Le Couloir des veilles | 18 | La Dernière Veilleuse | 0 % | 10 % | 100 % | 95 % |
 | Le Pont qui crie | 18 | Le Gardien du pont | 0 % | 20 % | 85 % | 60 % |
 | Le Phare mort | 18 | L'Écho de la balise | 0 % | 20 % | 95 % | 10 % |
@@ -177,5 +177,5 @@ Ne sont pas faits : sauvegarde des joueurs (exclue par décision du projet), ani
 | Points de vie | Prototype du quai : 10 | Données : 100 | Échelle × 10, mêmes proportions |
 | Taille du groupe | `zones.json` et `creatures.json` : Galerie solo et duo | Micka : à plusieurs, sauf joueur très fort | Donjon pensé pour trois, ouvert de un à quatre |
 | Hache de départ | `strata_axe` est rare, niveau 5 | Il faut une hache au niveau 1 | Nouvelle `tide_axe` |
-| Affinités | Prototype : vent et eau | GDD : ni vent ni eau | Yin utilise l'orage, le Voyageur le givre |
-| Fouet et dague | Yin porte un fouet, `sap_dagger` existe | Aucune classe ne les utilise | Reportés à un prochain lot |
+| Affinités | Prototype : vent et eau | GDD : ni vent ni eau | Voltebrise utilise l'orage, Arpemonde le givre |
+| Fouet et dague | Voltebrise porte un fouet, `sap_dagger` existe | Aucune classe ne les utilise | Reportés à un prochain lot |

@@ -5,7 +5,7 @@
     "class_change": "out_of_combat_only",
     "voie_locks_class": false,
     "class_locks_faction": false,
-    "notes": "La classe est une école d’arme. Elle se change hors combat, comme le GDD §04 l’autorise pour un build. La voie (Kwang, Yin, Voyageur) reste un choix séparé et garde ses deux techniques du quai."
+    "notes": "La classe est une école d’arme. Elle se change hors combat, comme le GDD §04 l’autorise pour un build. La voie (Toumandre, Voltebrise, Arpemonde) reste un choix séparé et garde ses deux techniques du quai."
   },
   "records": [
     {
@@ -164,6 +164,7 @@
     {
       "id": "kwang",
       "quai_key": "Kwang",
+      "hero_name": "Toumandre",
       "name": "Gardien de la foudre",
       "speed_mult": 1.0,
       "x": {
@@ -213,6 +214,7 @@
     {
       "id": "yin",
       "quai_key": "Yin",
+      "hero_name": "Voltebrise",
       "name": "Danseuse du vent",
       "speed_mult": 1.15,
       "x": {
@@ -262,6 +264,7 @@
     {
       "id": "voyageur",
       "quai_key": "Voyageur",
+      "hero_name": "Arpemonde",
       "name": "Éclaireur des marées",
       "speed_mult": 1.05,
       "x": {

@@ -37,7 +37,7 @@ class Tides:
         self.busy = lambda who: False              # posé par Game : est dans un donjon
         self.channel = {}                          # personnage -> (jeton, heure de fin)
         self.boats = {}                            # personnage -> (marée, basse mer, heure de fin)
-        self.told = {}                             # personnage -> nacres de Lisane reçues
+        self.told = {}                             # personnage -> nacres de Contrelise reçues
         self.found = 0
         self.near = lambda who, anchor, metres: False   # posé par le serveur de zone
 
@@ -162,7 +162,7 @@ class Tides:
     def lisane(self, who):
         """Les trois nacres de l'histoire : liées, une seule fois par personnage, l'année un seulement."""
         need(self.w.now < 365 * DAY, "La porte est fermée")
-        need(not self.told.get(who), "Lisane t’a déjà donné les tiennes")
+        need(not self.told.get(who), "Contrelise t’a déjà donné les tiennes")
         self.w.assign(self.told, who, self.r["story_qty"])
         self.w.move(None, who, self.r["story_item"], self.r["story_qty"], "story")
 

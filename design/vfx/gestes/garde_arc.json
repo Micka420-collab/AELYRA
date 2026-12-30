@@ -1,0 +1,8 @@
+{
+  "nom": "Garde du Courant",
+  "sens": "Profil tourné vers la cible, arc penché en travers, main droite posée sur la corde : le tir part d'une seule respiration.",
+  "cles": [
+    {"t": 0, "bassin": [-0.03, 0.02, 0.895], "tour": [46, 5, 0], "buste": [10, 5, 0], "tete": [4, 3, 0], "main": [5.7, -36.1, 0.373], "arme": [62, 62], "gauche": [-18.4, -23.9, 0.519], "prise": 0, "coude_d": [128, -8], "coude_g": [-110, -40], "pied_d": [-0.27, 0.17, 0, 66, 5], "pied_g": [0.31, -0.09, 0, 10, 0], "tenir": true},
+    {"t": 0.95, "bassin": [-0.035, 0.025, 0.88], "buste": [11, 7, 0], "tete": [4, 3, 0], "main": [5.7, -37.9, 0.382], "arme": [62, 60], "gauche": [-18.4, -25.4, 0.525], "tenir": true}
+  ]
+}
