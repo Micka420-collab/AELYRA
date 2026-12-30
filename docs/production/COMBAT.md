@@ -73,6 +73,33 @@ Un duel dure environ une minute, et presque tous finissent. Trois changements : 
 
 **Ce qui reste.** Les moyennes sont égales, pas les paires : la hache bat l'épée neuf fois sur dix, et l'épée bat le bâton neuf fois sur dix. Avec des débutants, l'épée gagne encore 71 à 76 % de ses duels. À revoir avec de vraies personnes.
 
+## Âges des créatures sauvages
+
+Quand un camp se remplit, chaque créature tire un âge. Il se lit de loin à sa taille, et se combine à l'apparence rare. Réglages : `creature_combat.json`, clé `ages`.
+
+| Âge | Nom affiché | Tirage | Taille | Niveau | Vie | Force | Butin | Or |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `young` | Jeune Crabe de quille | 22 % | × 0,6 | − 1 | × 0,45 | × 0,7 | × 0,5 | × 0,6 |
+| `adult` | Crabe de quille | 62 % | × 1 | | × 1 | × 1 | × 1 | × 1 |
+| `elder` | Crabe de quille de longue date | 15 % | × 1,4 | + 1 | × 1,8 | × 1,15 | × 1,6 | × 1,6 |
+| `doyen` | Crabe de quille d'avant les villes | 1 % | × 1,8 | + 2 | × 14 | × 2,6 | × 8 | × 10 |
+
+- Le rayon du corps, la largeur et le rayon des coups au sol suivent la taille. La portée aussi, jusqu'à 6 m : un tir ne va pas plus loin.
+- Les plus vieux préparent leurs coups plus lentement : on a le temps de sortir d'une marque plus grande.
+- Un boss, et toute créature placée dans un donjon, reste adulte : leur combat est mesuré ainsi.
+- Aucun doyen hostile sous le niveau 3. Une créature paisible peut en être un à tout niveau.
+
+Mesure sur les 43 créatures, joueurs artificiels de leur niveau, 20 essais chacun (`python -m tools.combat.balance ages --runs 20`) :
+
+| | Seul | À deux | Durée à deux |
+|---|---:|---:|---:|
+| Jeune | 100 % | 100 % | 2 s |
+| Adulte | 100 % | 100 % | 5 s |
+| De longue date | 100 % | 100 % | 9 s |
+| D'avant les villes | 41 % | 100 % | 73 s |
+
+Le moteur de combat et le butin C++ suivent ces règles. **Il reste à les brancher dans la zone** (`native/zone/realm.cpp` ne tire pas encore d'âge) et dans le serveur.
+
 ## Butin
 
 Tirage personnel, côté serveur, une seule réclamation par ennemi vaincu. Le tirage dépend du secret du serveur et de la rencontre : il est le même si le serveur doit recommencer un règlement, et personne ne peut le connaître d'avance. `tools.combat.check` refuse une chance ou une bourse hors norme, par exemple une faute de frappe. Sur 20 000 victoires simulées, le Veilleur d'Oubli donne une pièce rare dans 45 % des cas, épique dans 13 % et légendaire dans 1 %. Une garantie limite les longues séries sans pièce épique.

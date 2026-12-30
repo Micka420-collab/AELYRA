@@ -58,6 +58,8 @@ struct Phase {
 
 struct Stats {
     std::string key, name, variant;  // classe ou créature
+    std::string age;                 // créature : young, adult, elder ou doyen
+    double size = 1;                 // taille du corps par rapport à l'adulte
     int level = 1, gauge_max = 0;
     double hp = 0, power = 0, armor = 0, speed = 0, radius = .4, poise_max = 0, aggro = 0, leash = 0;
     double rage_after = -1, rage_every = 0, rage_mult = 1;
@@ -136,7 +138,8 @@ public:
     bool load(const std::map<std::string, std::string>& tables, std::string& error);
     // Refuse toute construction qui ne respecte pas les règles.
     bool character(const Build& build, Stats& out, std::string& error) const;
-    bool creature(const std::string& id, const std::string& variant, int level, double hp_mult, double power_mult, Stats& out, std::string& error) const;
+    bool creature(const std::string& id, const std::string& variant, int level, double hp_mult, double power_mult, Stats& out, std::string& error,
+                  const std::string& age = "adult") const;
 
     Rules rules{};
     std::vector<Accord> accords;

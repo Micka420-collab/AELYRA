@@ -38,13 +38,18 @@ size_t play_loot(const Library& lib, const Json& c) {
         auto& a = row.items;
         Loot loot;
         std::string text, error;
-        if (book.claim(a[0].str(), a[1].str(), a[2].str(), a[3].str(), a[4].num(), loot, error)) {
+        if (book.claim(a[0].str(), a[1].str(), a[2].str(), a[3].str(), a[4].num(), loot, error, a.size() > 5 ? a[5].num() : 1)) {
             text = std::to_string(loot.gold);
             for (auto& item : loot.items) text += ";" + item.first + "*" + std::to_string(item.second);
         } else text = "!" + error;
         claims.answer(text);
     }
     for (auto& creature : c["variants"].items) drawn.answer(lib.loot.pick_variant(rng, creature.str()));
+    for (auto& row : c["ages"].items) {
+        std::map<std::string, double> weights;
+        if (row.items.size() > 2) for (auto& w : row.items[2].items) weights[w.items[0].str()] = w.items[1].num();
+        drawn.answer(lib.loot.pick_age(rng, row.items[0].str(), int(row.items[1].num()), weights));
+    }
     return claims.at;
 }
 
