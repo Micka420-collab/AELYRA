@@ -1,0 +1,174 @@
+{
+ "schema_version": 1,
+ "status": "proposal_not_playtested",
+ "notes": "La Ronde : quatre Titans portent une ville et tournent autour de la Fracture, pendant qu'Oréa reste arrêtée. Leur place est une fonction de l'heure du serveur : rien à enregistrer. L'anneau est décrit tous les 15 degrés, de l'est vers le sud ; les courbes passent près des valeurs, sans angle.",
+ "clock": {
+  "lap_min": 240,
+  "crossing_min": 12,
+  "halt_at_min": 30,
+  "halt_min": 6,
+  "start_offset_min": 0,
+  "gangway_s": 45,
+  "gangway_warning_s": 60,
+  "lift_ride_s": 28,
+  "lift_wait_s": 26,
+  "cough_every_s": 300
+ },
+ "map": {"size_m": 16128, "orea_at_m": [3376, -208]},
+ "rules": {
+  "boarding_blocked_in_combat": true,
+  "boarding_blocked_after_pvp_s": 120,
+  "damage_between_city_and_ground": false,
+  "disconnected_return_aboard": true,
+  "house_moves_with_city": true,
+  "arch_links_two_titans": false,
+  "footfall_warning_s": 12,
+  "footfall_deals_damage": false,
+  "pvp_margin_m": 250,
+  "fall_rescue": "lent_sail"
+ },
+ "ring": {
+  "radius_m": [5731, 6050, 6350, 6600, 6450, 6150, 5980, 6150, 6500, 6750, 6500, 6150, 5980, 6150, 6600, 6900, 6550, 6100, 5900, 6050, 6500, 7000, 7500, 7000],
+  "half_gap_m": [290, 290, 380, 460, 440, 290, 290, 290, 430, 470, 430, 290, 290, 290, 440, 480, 440, 290, 290, 290, 430, 440, 340, 290],
+  "ground_m": [-6, -6, -2, 1.5, 1, -0.5, -0.5, -0.5, 2, 9, 16, 18, 18, 18, 24, 34, 46, 54, 54, 54, 40, 22, 6, -6]
+ },
+ "stations": [
+  {"id": "stop_mole", "name": "Le Môle", "note": "Au bout de la Longue Jetée, face au Quai des Marées."},
+  {"id": "stop_flats", "name": "Les Deux Rives", "note": "Les vasières du sud, où la mer revient deux fois par heure et demie."},
+  {"id": "stop_bank", "name": "Le Grand Banc", "note": "Une clairière où tiendraient deux villes assises."},
+  {"id": "stop_pass", "name": "Le Col des Cornes", "note": "Le point le plus haut de la Ronde, entre deux falaises."}
+ ],
+ "halts": {
+  "outer": [
+   {"id": "stop_salt", "name": "Halte du Sel"},
+   {"id": "stop_nets", "name": "Halte des Filets"},
+   {"id": "stop_pines", "name": "Halte des Pins couchés"},
+   {"id": "stop_wedding", "name": "Halte de la Noce"}
+  ],
+  "inner": [
+   {"id": "stop_scree", "name": "Halte des Éboulis"},
+   {"id": "stop_ferry", "name": "Halte du Bac"},
+   {"id": "stop_reeds", "name": "Halte des Roseaux"},
+   {"id": "stop_wells", "name": "Halte des Puits"}
+  ]
+ },
+ "walkers": [
+  {
+   "id": "titan_ostrelle",
+   "city": "city_ostrelle",
+   "zone": "ostrelle",
+   "lane": "outer",
+   "quarter": 0,
+   "gait": "Un métronome : six pattes, un pas toutes les dix secondes, toujours la même longueur.",
+   "stride_m": 236,
+   "jitter": 0,
+   "ramp_s": 50,
+   "meet_ramp_s": 50,
+   "bob_m": 0.8,
+   "roll_deg": 0.25,
+   "cough": false,
+   "tracks": [
+    {"lateral_m": -170, "radius_m": 41, "depth_m": 10, "offset": 0, "lead": 0, "stance": 0.8},
+    {"lateral_m": 170, "radius_m": 41, "depth_m": 10, "offset": 0.5, "lead": 0, "stance": 0.8}
+   ],
+   "hips": [
+    {"strides": 1.8333333333333333, "y_m": 138, "z_m": 292, "thigh_m": 152, "shank_m": 152, "ankle_m": 36, "knee": -1},
+    {"strides": 0, "y_m": 146, "z_m": 288, "thigh_m": 150, "shank_m": 150, "ankle_m": 36, "knee": 1},
+    {"strides": -1.8333333333333333, "y_m": 138, "z_m": 292, "thigh_m": 152, "shank_m": 152, "ankle_m": 36, "knee": 1}
+   ],
+   "deck_m": 410,
+   "length_m": 1560,
+   "half_width_m": 180
+  },
+  {
+   "id": "titan_vesperine",
+   "city": "city_vesperine",
+   "zone": "vesperine",
+   "lane": "outer",
+   "quarter": 2,
+   "gait": "Elle boite : un pas profond à gauche, un pas léger à droite. Elle ferme la marche.",
+   "stride_m": 320,
+   "jitter": 0,
+   "ramp_s": 50,
+   "meet_ramp_s": 50,
+   "bob_m": 1.6,
+   "roll_deg": 0.5,
+   "cough": false,
+   "tracks": [
+    {"lateral_m": -72, "radius_m": 44, "depth_m": 14, "offset": 0, "lead": 0, "stance": 0.74},
+    {"lateral_m": 72, "radius_m": 30, "depth_m": 5, "offset": 0.46, "lead": 0, "stance": 0.66}
+   ],
+   "hips": [
+    {"strides": 0.875, "y_m": 78, "z_m": 330, "thigh_m": 176, "shank_m": 178, "ankle_m": 40, "knee": -1},
+    {"strides": -0.875, "y_m": 78, "z_m": 330, "thigh_m": 176, "shank_m": 178, "ankle_m": 40, "knee": 1}
+   ],
+   "deck_m": 440,
+   "length_m": 1420,
+   "half_width_m": 170
+  },
+  {
+   "id": "titan_cindre",
+   "city": "city_cindre",
+   "zone": "cindre",
+   "lane": "inner",
+   "quarter": 0,
+   "gait": "Elle tousse et elle a le hoquet : aucun pas n'a la longueur du précédent.",
+   "stride_m": 250,
+   "jitter": 0.045,
+   "ramp_s": 50,
+   "meet_ramp_s": 50,
+   "bob_m": 1.2,
+   "roll_deg": 0.35,
+   "cough": true,
+   "tracks": [
+    {"lateral_m": -96, "radius_m": 46, "depth_m": 12, "offset": 0, "lead": 0, "stance": 0.74},
+    {"lateral_m": 96, "radius_m": 46, "depth_m": 12, "offset": 0.5, "lead": 0, "stance": 0.74}
+   ],
+   "hips": [
+    {"strides": 1.375, "y_m": 104, "z_m": 268, "thigh_m": 146, "shank_m": 144, "ankle_m": 42, "knee": -1},
+    {"strides": -1.375, "y_m": 104, "z_m": 268, "thigh_m": 146, "shank_m": 144, "ankle_m": 42, "knee": 1}
+   ],
+   "deck_m": 402,
+   "length_m": 1300,
+   "half_width_m": 200
+  },
+  {
+   "id": "titan_aumelin",
+   "city": "city_aumelin",
+   "zone": "aumelin",
+   "lane": "inner",
+   "quarter": 2,
+   "gait": "Elle pose un pied, puis l'autre juste à côté. Elle ralentit longtemps avant de croiser quelqu'un.",
+   "stride_m": 256,
+   "jitter": 0,
+   "ramp_s": 50,
+   "meet_ramp_s": 150,
+   "bob_m": 0.9,
+   "roll_deg": 0.3,
+   "cough": false,
+   "tracks": [
+    {"lateral_m": -188, "radius_m": 38, "depth_m": 8, "offset": 0.25, "lead": 0.15, "stance": 0.72},
+    {"lateral_m": 188, "radius_m": 38, "depth_m": 8, "offset": 0.25, "lead": -0.15, "stance": 0.72}
+   ],
+   "hips": [
+    {"strides": 1.25, "y_m": 158, "z_m": 272, "thigh_m": 158, "shank_m": 156, "ankle_m": 34, "knee": -1},
+    {"strides": -1.25, "y_m": 158, "z_m": 272, "thigh_m": 158, "shank_m": 156, "ankle_m": 34, "knee": 1}
+   ],
+   "deck_m": 405,
+   "length_m": 1380,
+   "half_width_m": 205
+  }
+ ],
+ "pier": {"note": "Le ponton de droite de chaque ville : les nacelles y descendent, et la main tendue part de son bout.", "reach_m": 245, "width_m": 24, "lift_offset_m": 60},
+ "ferries": {
+  "note": "Les reviens-vite : une barque volante par ville, sous une voile de lanternes, entre l'Embarcadère d'Oréa et la ville, toute la journée.",
+  "every_min": 12,
+  "wait_min": 2,
+  "flight_min": 4,
+  "height_m": 640,
+  "quay_m": [1236, 300],
+  "quay_z_m": 46,
+  "quay_step_m": 34,
+  "berth_m": [-30, -176]
+ }
+}
