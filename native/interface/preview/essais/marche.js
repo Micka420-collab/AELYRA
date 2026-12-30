@@ -145,8 +145,8 @@ export default {
       if (v.a_moi) { if (v.animal) this.animaux.push(v.animal); else donner(v.objet, v.nombre); }
       this.fermer(jeu, v);
     } else if (verbe === "market.shop") {
-      const i = this.valeur.get(args[0]);
       if (!monde.ville) return "Il faut être dans une ville";
+      const i = this.valeur.get(args[0]);
       if (!this.vendu(i)) return "Le marchand n’en a pas";
       if (!entier(n(1), 1, r.achat_max)) return "Quantité invalide";
       const total = this.etalage(jeu).find(e => e.objet === i.id).prix * n(1);
