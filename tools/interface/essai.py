@@ -24,7 +24,7 @@ from tools.interface.images import Images, wanted
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE, PAGE = ROOT / "native" / "interface", ROOT / "native" / "interface" / "preview"
 EXPORTS = tuple(re.findall(r"^(?:\w+\*? )+\*?((?:aw|ui)_\w+)\(", (NATIVE / "web_api.cpp").read_text("utf-8"), re.M))
-ORDER = ("journal", "inventaire", "demeure", "marche", "banque", "montures", "guilde", "carte", "reglages")   # ordre des boutons de la page
+ORDER = ("journal", "inventaire", "demeure", "domaines", "marche", "banque", "montures", "guilde", "carte", "reglages")   # ordre des boutons de la page
 FACES = (("Alegreya-Medium", 500, "normal"), ("Alegreya-Italic", 500, "italic"), ("Alegreya-Bold", 700, "normal"), ("Alegreya-BoldItalic", 700, "italic"))
 CELL = 144                                                 # côté d'une icône dans la planche de la page
 LETTERS = "".join(map(chr, [*range(0x20, 0x7F), *range(0xA0, 0x180)])) + "‘’“”«»–—…•·×−œŒ\u202f\u2009↑↓←→"
