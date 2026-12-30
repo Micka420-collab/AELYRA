@@ -12,6 +12,7 @@ import math
 
 DOTS = ("bleed", "rot", "burn")
 HARD_CONTROL = ("stun", "root")
+NEUTRAL = {"dealt": 1, "taken": 1}
 MAX_INTENTS_PER_TICK = 8
 ALLY_SHAPES = ("ally", "allies_around", "self")
 
@@ -74,6 +75,7 @@ class Unit:
         self.dash = None
         self.history = {}
         self.guarded_at = -99.0
+        self.duel_since = self.duel_last = -99.0  # dernier affrontement entre joueurs
         self.potions, self.potion_ready = 0, 0.0
         self.poise, self.poise_hit = 0.0, -99.0
         self.staggered_until = 0.0
@@ -86,6 +88,9 @@ class Unit:
         self.haste = 0.0
         self.last_hit = {}          # écho : dernière technique reçue de chacun
         self.anger = 1.0            # coup frappé à la porte : puissance gagnée à force d'être frappé
+        self.links = (stats.get("trait") or {}).get("links", 0)      # chaîne : maillons qui le couvrent encore
+        self.echoes = []            # canon : reprises à venir (heure, visé, force)
+        self.sung_at, self.hush_ready = -1.0, 0.0
         self.owner = None
         self.expires = None
         self.intents = 0
@@ -112,9 +117,12 @@ class Combat:
         self.units, self.zones, self.corpses, self.events = {}, [], [], []
         self.arena = arena
         self.sees = line_of_sight or (lambda a, b: True)
+        self.reaches = None                        # (x, y, source, visé) -> bool : un mur arrête-t-il une zone partie de ce point ?
         # versus(uid, uid) -> bool : qui peut blesser qui entre joueurs (tools/estate/truce.py).
         # None : deux équipes s'affrontent, jamais deux coéquipiers.
         self.versus = None
+        # friends(uid, uid) -> bool : liés par une équipe ou une guilde, même avec les dégâts alliés activés.
+        self.friends = None
         self._uid = 0
         self._combos = {}
 
@@ -162,7 +170,15 @@ class Combat:
         return [u for u in self.units.values() if u.alive and self.hurts(unit, u)]
 
     def allies(self, unit):
-        return [u for u in self.units.values() if u.alive and u.team == unit.team]
+        return [u for u in self.units.values() if u.alive and self.friendly(unit, u)]
+
+    def friendly(self, a, b):
+        """Vrai si `a` peut soigner `b`. Un adversaire n'est jamais soigné, même s'il est joueur comme `a`."""
+        if a.team != b.team:
+            return False
+        pair = self._players(a, b)
+        linked = pair and (pair[0] is pair[1] or (self.friends is not None and self.friends(pair[0].uid, pair[1].uid)))
+        return bool(linked) or not self.hurts(a, b)
 
     # -- intentions ---------------------------------------------------------
     def _accept(self, uid):
@@ -274,7 +290,7 @@ class Combat:
         if shape == "ally":
             target = target or unit
             revives = any(e["type"] == "revive" for e in ab["effects"])
-            if target.team != unit.team or not (target.alive or (revives and target.kind == "player")):
+            if not self.friendly(unit, target) or not (target.alive or (revives and target.kind == "player")):
                 return False, "cible invalide"
         elif shape == "target":
             if target is None or not target.alive or not self.hurts(unit, target):
@@ -343,18 +359,19 @@ class Combat:
         if kind == "allies_around":
             return [u for u in self.allies(unit) if gap(unit, u) <= shape["radius_m"]]
         foes = self.foes(unit)
+        clear = self._clear
         if kind == "target":
             slack = 1.0 if unit.kind != "player" else max(1.0, reach * .15)
             return [target] if target and target.alive and gap(unit, target) - target.radius <= reach + slack else []
         if kind == "everyone":
             return [f for f in foes if gap(unit, f) <= reach]
         if kind == "around":
-            return [f for f in foes if gap(unit, f) - f.radius <= shape["radius_m"]]
+            return [f for f in foes if gap(unit, f) - f.radius <= shape["radius_m"] and clear(unit.x, unit.y, unit, f)]
         if kind == "circle":
             px, py = action["point"]
-            return [f for f in foes if math.sqrt((f.x - px) ** 2 + (f.y - py) ** 2) - f.radius <= shape["radius_m"]]
+            return [f for f in foes if math.sqrt((f.x - px) ** 2 + (f.y - py) ** 2) - f.radius <= shape["radius_m"] and clear(px, py, unit, f)]
         if kind == "circle_each":
-            return [f for f in foes if any(math.sqrt((f.x - px) ** 2 + (f.y - py) ** 2) <= shape["radius_m"]
+            return [f for f in foes if any(math.sqrt((f.x - px) ** 2 + (f.y - py) ** 2) <= shape["radius_m"] and clear(px, py, unit, f)
                                            for px, py in action["marks"])]
         dx, dy = action["dir"]
         hit = []
@@ -363,12 +380,15 @@ class Combat:
             along, dist = vx * dx + vy * dy, math.sqrt(vx * vx + vy * vy)
             if kind == "cone":
                 limit = shape.setdefault("_cos", math.cos(math.radians(shape["angle_deg"] / 2)))
-                if dist - f.radius <= reach and (dist <= f.radius + unit.radius or along >= limit * dist):
+                if dist - f.radius <= reach and (dist <= f.radius + unit.radius or along >= limit * dist) and clear(unit.x, unit.y, unit, f):
                     hit.append(f)
             elif kind == "line":
-                if -f.radius <= along <= reach + f.radius and abs(vx * dy - vy * dx) <= shape["width_m"] / 2 + f.radius:
+                if -f.radius <= along <= reach + f.radius and abs(vx * dy - vy * dx) <= shape["width_m"] / 2 + f.radius and clear(unit.x, unit.y, unit, f):
                     hit.append(f)
         return hit
+
+    def _clear(self, x, y, source, target):
+        return self.reaches is None or self.reaches(x, y, source, target)
 
     def _resolve(self, unit, action):
         ab = action["ability"]
@@ -412,7 +432,7 @@ class Combat:
                     self._status(unit, t, e["status"], e["value"], e["duration_s"])
         elif kind == "shield":
             for t in (targets if not hostile else [unit]):
-                t.shield = max(t.shield if t.shield_until > self.now else 0, unit.power * e["pct"] / 100)
+                t.shield = max(t.shield if t.shield_until > self.now else 0, unit.power * e["pct"] / 100 * self._recovery(t))
                 t.shield_until = self.now + e["duration_s"]
         elif kind == "heal":
             for t in targets:
@@ -503,11 +523,15 @@ class Combat:
         return True, amount
 
     def _trait(self, unit, t, ab, amount):
-        """Deux boss qui ne se battent pas à la force : l'un rend ce qu'on répète, l'autre grandit quand on le frappe."""
-        trait = t.stats.get("trait")
+        """Boss qui ne se battent pas à la force : rendre ce qu'on répète, grandir quand on le frappe, reprendre en canon."""
+        own, trait = unit.stats.get("trait"), t.stats.get("trait")
+        if own and own["type"] == "canon" and t.kind == "player" and amount > 0:
+            unit.echoes += [(self.now + n * own["delay_s"], t.uid, amount * own["repeat"]) for n in (1, 2)]
         if not trait or unit.kind != "player":
             return
-        if trait["type"] == "echo":
+        if trait["type"] == "canon":
+            t.sung_at = self.now
+        elif trait["type"] == "echo":
             before, at = t.last_hit.get(unit.uid, (None, -99.0))
             t.last_hit[unit.uid] = (ab["id"], self.now)
             # Plusieurs coups d'un même geste ne comptent pas comme une répétition.
@@ -517,6 +541,24 @@ class Combat:
         elif trait["type"] == "door" and t.anger < trait["anger_max"]:
             t.anger *= trait["anger_per_hit"]
             t.power *= trait["anger_per_hit"]
+
+    def _canon(self, unit):
+        """Chœur : chaque coup revient deux fois. Une équipe entière qui se tait éteint les reprises, et le laisse sans voix."""
+        trait = unit.stats.get("trait")
+        if not trait or trait["type"] != "canon":
+            return
+        if unit.sung_at >= 0 and self.now - unit.sung_at >= trait["silence_s"]:
+            unit.echoes, unit.sung_at = [], -1.0            # il faut chanter de nouveau avant de pouvoir se taire
+            if self.now >= unit.hush_ready:
+                unit.hush_ready = self.now + trait["every_s"]
+                self.emit("hush", uid=unit.uid)
+                self._poise(unit, unit.stats["poise_max"])
+        due = [row for row in unit.echoes if self.now >= row[0] - 1e-9]
+        unit.echoes = [row for row in unit.echoes if self.now < row[0] - 1e-9]
+        for _, uid, amount in due:
+            t = self.units[uid]
+            if t.alive and not t.has("invulnerable"):
+                self._damage(unit, t, amount, via="canon")
 
     def _answer(self, unit, t):
         """Répondre au coup, en coupant son appel : la seule chose qui l'apaise. Rend vrai si c'était la dernière."""
@@ -545,6 +587,9 @@ class Combat:
                         if self._answer(unit, t):
                             return
                         continue
+                    if t.links > 0:                 # un prénom reconnu : la chaîne perd un maillon
+                        t.links -= 1
+                        self.emit("link", uid=t.uid, by=unit.uid, left=t.links)
                     self._poise(t, 15)
             elif e["type"] == "knockback":
                 if t.boss:
@@ -596,8 +641,16 @@ class Combat:
             amount *= 1 + self.c["stagger"]["damage_taken"]
         if affinity:
             amount *= t.stats.get("affinity_taken", {}).get(affinity, 1)
-        if self._players(unit, t):
-            amount *= self.c["versus"]["damage"]
+        if t.links:
+            amount *= 1 - t.stats["trait"]["guard"] * t.links
+        pair = self._players(unit, t)
+        if pair:  # réglage propre à chaque classe, sans effet contre les créatures
+            classes = self.c["versus"].get("classes", {})
+            amount *= self.c["versus"]["damage"] * classes.get(pair[0].stats.get("class_id"), NEUTRAL)["dealt"] * classes.get(pair[1].stats.get("class_id"), NEUTRAL)["taken"]
+            for u in pair:
+                if self.now - u.duel_last > self.c["versus"]["recovery"]["forget_s"]:
+                    u.duel_since = self.now
+                u.duel_last = self.now
         absorbed = 0.0
         if t.shield > 0 and t.shield_until > self.now:
             absorbed = min(t.shield, amount)
@@ -618,9 +671,17 @@ class Combat:
             self._die(t, unit)
         return lost + absorbed
 
+    def _recovery(self, t):
+        """Part des soins et boucliers reçus : elle baisse quand un affrontement entre joueurs dure. Toujours 1 contre les créatures."""
+        rule = self.c["versus"]["recovery"]
+        if self.now - t.duel_last > rule["forget_s"]:
+            return 1.0
+        return max(rule["min"], 1 - rule["loss_per_s"] * max(0, self.now - t.duel_since - rule["after_s"]))
+
     def _heal(self, unit, t, amount):
         if not t.alive:
             return
+        amount *= self._recovery(t)
         gain = min(t.hp_max - t.hp, amount)
         t.hp += gain
         unit.healed += gain
@@ -848,9 +909,9 @@ class Combat:
             if self.now >= z["next"] - 1e-9:
                 z["next"] += e["tick_s"]
                 for u in list(self.units.values()):
-                    if not u.alive or math.sqrt((u.x - z["x"]) ** 2 + (u.y - z["y"]) ** 2) - u.radius > z["r"]:
+                    if not u.alive or math.sqrt((u.x - z["x"]) ** 2 + (u.y - z["y"]) ** 2) - u.radius > z["r"] or not self._clear(z["x"], z["y"], source, u):
                         continue
-                    if u.team == source.team and (e["heal_pct"] or not self.hurts(source, u)):
+                    if self.friendly(source, u) and (e["heal_pct"] or not self.hurts(source, u)):
                         # Un sol qui soigne les siens ne les blesse jamais, même dégâts alliés activés.
                         if e["heal_pct"] and u.kind == "player":
                             self._heal(source, u, source.power * e["heal_pct"] / 100)
@@ -878,6 +939,8 @@ class Combat:
                 self._advance(unit)
             if unit.alive:
                 self._upkeep(unit)
+            if unit.alive:
+                self._canon(unit)
         self._separate()
         self._tick_zones()
         for unit in self.units.values():

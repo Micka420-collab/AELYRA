@@ -41,6 +41,8 @@ class HuntTest(Rare):
         self.do(A, "dungeon.enter", "dg_absent_house", False)
 
     def test_merchant_sells_the_ordinary_only(self):
+        self.assertEqual(self.do(A, "market.shop", "heal_draught", 3), 33, "spécialité d’Oréa")
+        self.g.truces.enter(A, "cindre")
         self.assertEqual(self.do(A, "market.shop", "heal_draught", 3), 36)
         for item in ("molt_heart_fire", "echo_shard", "thirteenth_tide_pearl", "skin_struck", "phoenix_saber", "nope"):
             self.no(A, "market.shop", item, 1, text="n’en a pas")
@@ -57,21 +59,28 @@ class WorksTest(Rare):
     def test_city_changes_without_selling_anything(self):
         work = self.w.apply(self.g.works.open, 5)
         goal = self.g.works.goal[work]
-        self.assertEqual(goal, 3000)
+        rule = RULES.economy["works"]
+        self.assertEqual(goal, int(rule["goal_per_active_gold"] * rule["projects"][0]["goal_mult"] * rule["active_min"]))
+        share = int(goal * rule["small_max_share"])
         self.no(A, "works.give", work, goal, text="Laisse")
-        self.assertEqual(self.do(A, "works.give", work, 300), 300)
+        self.assertEqual(self.do(A, "works.give", work, share), share)
         self.no(A, "works.give", work, 1, text="Laisse")
-        self.do(B, "works.give", work, 24)
+        self.do(B, "works.give", work, 24)                 # sous le seuil du mur
         self.assertEqual(self.g.works.wall(work), [A], "un nom, jamais un montant")
-        for i in range(9):
+        for i in range(4):
             who = "c:w%d" % i
             self.w.grant(who, 1000)
-            last = self.do(who, "works.give", work, 300)
-        self.assertEqual(last, 276, "on ne prend que ce qui manque")
+            last = self.do(who, "works.give", work, share)
+        self.assertEqual(last, share - 24, "on ne prend que ce qui manque")
         self.assertTrue(self.g.works.finished(work))
         self.no(C, "works.give", work, 10, text="terminé")
         with self.assertRaises(Refused):
             self.w.apply(self.g.works.open, 5)
+
+    def test_a_big_server_asks_for_more_hands(self):
+        work, rule = self.w.apply(self.g.works.open, 100), RULES.economy["works"]
+        self.assertEqual(self.g.works.share(work), int(self.g.works.goal[work] * rule["max_share"]))
+        self.assertLess(rule["max_share"], rule["small_max_share"])
 
     def test_wrong_month_or_amount(self):
         work = self.w.apply(self.g.works.open, 100)

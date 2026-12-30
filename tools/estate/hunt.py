@@ -2,10 +2,12 @@
 
 L'or sauvage remplit une bourse quotidienne, puis se tarit. Une machine qui
 chasse jour et nuit gagne donc le même or qu'une personne qui joue une heure.
+Elle use aussi son équipement : hors d'usage, il ne rapporte plus d'or, et la
+cueillette ralentit après quelques heures. Tout se règle dans `economy.json`.
 """
 from math import ceil
 
-from .world import need
+from .world import need, whole
 
 
 class Hunt:
@@ -14,6 +16,9 @@ class Hunt:
         self.r, self.fix = world.rules.economy["wild"], world.rules.economy["repair"]
         self.today = {}                            # personnage -> (jour, or sauvage reçu, créatures vaincues)
         self.worn = {}                             # personnage -> heures d'usure
+        self.week = {}                             # personnage -> (semaine, or sauvage reçu)
+        self.services = {}                         # personnage -> dernière quête ou dernier donjon terminé
+        self.picked = {}                           # personnage -> (jour, matières cueillies)
         self.crumbs = {}                           # fractions d'or gardées pour plus tard
 
     def _day(self, who):
@@ -22,7 +27,23 @@ class Hunt:
         return old if old[0] == day else (day, 0, 0)
 
     def purse(self, who):
-        return int(self.r["purse_base_gold"] + self.r["purse_per_level_gold"] * self.w.levels.get(who, 1))
+        return int((self.r["purse_base_gold"] + self.r["purse_per_level_gold"] * self.w.levels.get(who, 1)) * self.welcome(who))
+
+    def served(self, who):
+        """Le serveur a constaté une quête ou un donjon terminé."""
+        self.w.assign(self.services, who, self.w.now)
+
+    def welcome(self, who):
+        """Part des bourses ouverte : entière pour les nouveaux venus et pour qui a rendu service récemment."""
+        r = self.w.rules.economy["neighbour"]
+        known = self.w.levels.get(who, 1) < r["below_level"] or self.w.now - self.services.get(who, float("-inf")) <= r["days"] * 24
+        return 1 if known else r["stranger_mult"]
+
+    def left(self, who):
+        """Or que la chasse peut encore rapporter aujourd'hui, dans la limite de la semaine."""
+        week, got = self.week.get(who, (None, 0))
+        room = self.purse(who) * self.r["purse_days_per_week"] - (got if week == int(self.w.now // 168) else 0)
+        return max(0, min(self.purse(who) - self._day(who)[1], room))
 
     def slain(self, who, class_id, creature_id, instance):
         """Le moteur a constaté la victoire : une créature paie une seule fois par personne."""
@@ -33,24 +54,45 @@ class Hunt:
             return 0, ()
         gold, items = self.ledger.claim(key, who, creature_id, class_id)
         day, earned, kills = self._day(who)
-        gold = self._pay(who, gold, earned)
-        if kills >= self.r["materials_full_kills"] and self.w.rng.next() >= self.r["after_kills_mult"]:
+        gold = self._pay(who, gold)
+        if self.w.rng.next() >= self.share(who, kills):
             items = ()
         self.w.assign(self.today, who, (day, earned + gold, kills + 1))
         for item_id, qty in items:
             self.w.move(None, who, item_id, qty, "wild")
         return gold, items
 
-    def _pay(self, who, gold, earned):
-        full = min(gold, max(0, self.purse(who) - earned))
+    def share(self, who, kills):
+        """Part des matières gardées à la prochaine créature : fatigue de la journée et équipement hors d'usage."""
+        return (1 if kills < self.r["materials_full_kills"] else self.r["after_kills_mult"]) * (1 if self.fit(who) else self.fix["worn_out_materials_mult"])
+
+    def gather(self, who, item_id, qty):
+        """Le serveur a constaté une cueillette. Au-delà de quelques heures, elle rend beaucoup moins."""
+        r, today = self.w.rules.economy["gather"], int(self.w.now // 24)
+        day, before = self.picked.get(who, (today, 0))
+        before = before if day == today else 0
+        full = min(whole(qty), max(0, r["full_per_day"] - before))
+        got = full + int((qty - full) * r["after_mult"] + self.w.rng.next())
+        self.w.assign(self.picked, who, (today, before + qty))
+        if got:
+            self.w.move(None, who, item_id, got, "gather")
+        return got
+
+    def _pay(self, who, gold):
+        if not self.fit(who):
+            gold = int(gold * self.fix["worn_out_gold_mult"])
+        full = min(gold, self.left(who))
         crumb = self.crumbs.get(who, 0.0) + (gold - full) * self.r["after_purse_mult"]
         self.w.assign(self.crumbs, who, crumb - int(crumb))
+        week, got = self.week.get(who, (None, 0))
+        now = int(self.w.now // 168)
+        self.w.assign(self.week, who, (now, (got if week == now else 0) + full))
         self.w.pay(None, who, full + int(crumb), "wild")
         return full + int(crumb)
 
     # -- usure ------------------------------------------------------------------
     def wear(self, who, hours, defeats=0):
-        self.w.assign(self.worn, who, self.worn.get(who, 0.0) + hours + defeats * self.fix["defeat_hours"])
+        self.w.assign(self.worn, who, min(self.fix["worn_max_hours"], self.worn.get(who, 0.0) + hours + defeats * self.fix["defeat_hours"]))
 
     def bill(self, who):
         """Au moins une pièce dès qu'il y a quelque chose à réparer."""
@@ -63,6 +105,8 @@ class Hunt:
     def repair(self, actor):
         cost = self.bill(actor)
         need(cost > 0, "Rien à réparer")
-        self.w.pay(actor, None, cost, "repair")
-        self.w.assign(self.worn, actor, None)
-        return cost
+        paid = min(cost, self.w.gold[actor])               # une bourse trop légère répare en partie
+        need(paid > 0, "Il te faut au moins une pièce d’or")
+        self.w.pay(actor, None, paid, "repair")
+        self.w.assign(self.worn, actor, self.worn[actor] * (1 - paid / cost) if paid < cost else None)
+        return paid

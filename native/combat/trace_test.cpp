@@ -125,6 +125,96 @@ static void refusals(const Reference& ref) {
     if (!failures) std::printf("OK refus\n");
 }
 
+// Places rendues et murs : sans effet sur les traces, qui n'utilisent ni l'un ni l'autre.
+static void hooks(const Reference& ref) {
+    int before = failures;
+    Stats hero, crab;
+    std::string error;
+    expect(ref.character({"axe", "", 10, {}, {}, {}}, hero, error), error);
+    expect(ref.creature("keel_crab", "base", 0, 1, 1, crab, error), error);
+    Combat f(ref, 5);
+    int p = f.add_player(hero, 0, 0).uid;
+    expect(!f.release(p) && !f.release(0) && !f.release(9), "place vivante ou inconnue rendue");
+    size_t most = 0;
+    std::set<int> seen;
+    for (int n = 0; n < 40; ++n) {
+        int c = f.add_creature(crab, 1.5, 0).uid;
+        seen.insert(c);
+        for (int i = 0; i < 4000 && f.find(c)->alive; ++i) {
+            f.find(p)->hp = f.find(p)->hp_max;
+            f.cast(p, "ab_axe_1", c);
+            f.step();
+            f.events.clear();
+        }
+        expect(!f.find(c)->alive, "crabe toujours debout");
+        for (int i = 0; i < 600 && !f.release(c); ++i) f.step();
+        expect(!f.release(c), "place rendue deux fois");
+        expect(f.find(p)->threat.empty() && f.find(c)->uid == c, "trace d'une unité rendue");
+        most = std::max(most, f.units.size());
+    }
+    expect(most == 2 && seen.size() == 1, "les places ne sont pas réutilisées");
+    Unit& fresh = f.add_creature(crab, 1.5, 0);
+    expect(fresh.alive && fresh.hp == fresh.hp_max && fresh.threat.empty() && fresh.statuses.empty(), "unité recyclée pas neuve");
+
+    // Le même coup en cône, avec puis sans mur.
+    for (bool wall : {true, false}) {
+        Combat g(ref, 6);
+        int a = g.add_player(hero, 0, 0).uid, c = g.add_creature(crab, 1.5, 0).uid, asked = 0;
+        g.reaches = [&](double x, double y, const Unit& s, const Unit& t) { asked += s.uid == a && t.uid == c && x == s.x && y == s.y; return !wall || s.uid != a; };
+        for (int i = 0; i < 40; ++i) { g.cast(a, "ab_axe_1", c); g.step(); }
+        expect(asked > 0 && (g.find(c)->hp == g.find(c)->hp_max) == wall, wall ? "un cône traverse le mur" : "un cône s'arrête sans mur");
+    }
+    // Position tenue par l'hôte : reculer en gardant ne retourne pas, l'élan finit à l'heure, personne ne pousse.
+    {
+        Combat g(ref, 7);
+        Unit& a = g.add_player(hero, 0, 0);
+        Unit& near = g.add_creature(crab, 5, 5);
+        Unit& twin = g.add_creature(crab, 5, 5);
+        a.driven = near.driven = twin.driven = true;
+        g.step();
+        expect(g.move(a.uid, -1, 0).ok, "marche refusée");
+        for (int i = 0; i < 5; ++i) g.step();
+        expect(a.x == 0 && a.y == 0 && a.fx == 1 && a.fy == 0, "une unité tenue par l'hôte bouge ou tourne");
+        expect(near.x == 5 && twin.x == 5 && near.y == 5 && twin.y == 5, "une unité tenue par l'hôte est poussée");
+        expect(g.dodge(a.uid, 0, 1).ok && a.dashing && a.dash_y > 0, "esquive refusée");
+        double end = a.dash_until;
+        while (a.dashing && g.now() < end + 1) g.step();
+        expect(!a.dashing && std::fabs(g.now() - end) <= .051 && a.y == 0, "l'élan ne finit pas à l'heure");
+    }
+    // Sortir sans mourir : aucun événement de mort, aucune menace laissée, invocations parties, place réutilisable.
+    {
+        Stats bell;
+        expect(ref.character({"necromancer", "", 10, {}, {}, {}}, bell, error), error);
+        Combat g(ref, 8);
+        int a = g.add_player(bell, 0, 0).uid, c = g.add_creature(crab, 6, 0).uid;
+        size_t deaths = 0;
+        for (int i = 0; i < 200; ++i) {
+            g.find(a)->hp = g.find(a)->hp_max;
+            g.find(c)->hp = g.find(c)->hp_max;
+            g.cast(a, i % 2 ? "ab_bell_3" : "ab_bell_1", c);
+            g.step();
+        }
+        int echoes = 0;
+        for (auto& u : g.units) echoes += u->alive && u->owner == a;
+        expect(echoes > 0 && !g.find(c)->threat.empty(), "aucun écho invoqué");
+        int seen_by = g.find(c)->focus;
+        expect(seen_by && g.find(seen_by) && g.find(seen_by)->team != g.find(c)->team, "le monstre ne dit pas qui il vise");
+        for (auto& u : g.units) if (u->alive && u->owner == a) expect(u->focus == c || u->focus == a, "l'écho ne dit pas qui il vise");
+        g.events.clear();
+        g.withdraw(a);
+        g.withdraw(a);
+        for (auto& e : g.events) deaths += e.kind == "death";
+        bool left = false;
+        for (auto& u : g.units) left |= u->alive && u->uid != c;
+        expect(g.find(c)->focus == 0, "le monstre vise encore une unité sortie");
+        expect(!left && !deaths && g.find(c)->threat.empty() && g.find(c)->alive, "une sortie laisse des traces");
+        bool back = false;
+        for (int i = 0; i < 1200 && !(back = g.release(a)); ++i) g.step();
+        expect(back && g.add_player(bell, 0, 0).uid == a, "la place d'une unité sortie ne revient pas");
+    }
+    if (failures == before) std::printf("OK places rendues, murs, positions de l'hôte et sorties\n");
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) { std::printf("usage : trace_test <design/data> <traces.json>\n"); return 2; }
     std::map<std::string, std::string> tables;
@@ -136,6 +226,7 @@ int main(int argc, char** argv) {
     if (!JsonReader::parse(slurp(argv[2]), traces) || traces["traces"].items.empty()) { std::printf("ECHEC lecture des traces\n"); return 1; }
     for (auto& t : traces["traces"].items) replay(ref, t, traces["tolerance"].num());
     refusals(ref);
+    hooks(ref);
     if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
     return 0;
 }

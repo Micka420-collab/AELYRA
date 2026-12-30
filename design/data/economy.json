@@ -19,7 +19,8 @@
     "npc_buyback_max_fraction": 0.25,
     "rare_npc_supply": false,
     "npc_buyback_daily_base_gold": 10,
-    "npc_buyback_daily_per_level_gold": 0.5
+    "npc_buyback_daily_per_level_gold": 0.5,
+    "npc_buyback_days_per_week": 5
   },
   "metrics": [
     "gold_created",
@@ -28,7 +29,9 @@
     "trade_volume",
     "wealth_concentration",
     "time_to_first_house",
-    "rare_item_ownership"
+    "rare_item_ownership",
+    "custody_paid",
+    "transfers"
   ],
   "simulation_profiles": [
     0,
@@ -51,6 +54,7 @@
     "purse_base_gold": 8,
     "purse_per_level_gold": 1,
     "after_purse_mult": 0,
+    "purse_days_per_week": 5,
     "materials_full_kills": 400,
     "after_kills_mult": 0.25,
     "text": "Chasser remplit une bourse d’or par jour, puis seulement des matières. Rester vingt heures connecté ne rend pas riche."
@@ -59,7 +63,69 @@
     "gold_per_level_hour": 0.9,
     "defeat_hours": 0.25,
     "blocked_after_hours": 10,
-    "text": "L’équipement s’use en combattant et en tombant. Trop usé, il ferme les donjons, jamais le reste du jeu."
+    "worn_max_hours": 12,
+    "worn_out_gold_mult": 0,
+    "worn_out_materials_mult": 0.25,
+    "text": "L’équipement s’use en combattant et en tombant. Trop usé, il ferme les donjons et la chasse ne paie plus, jamais les quêtes. On peut réparer en partie, selon sa bourse."
+  },
+  "neighbour": {
+    "days": 14,
+    "below_level": 8,
+    "stranger_mult": 0.2,
+    "text": "Le port paie bien les gens qu’il connaît. Une quête ou un donjon terminé tous les quinze jours suffit. Sans cela, bourse de chasse et marchand se ferment presque."
+  },
+  "courier": {
+    "item_gold": 4,
+    "animal_gold": 25,
+    "text": "Le tableau de vente est le même dans toutes les villes. Ce qui est posé ailleurs arrive par coursier. Quand deux titans se croisent, il suffit de tendre le bras."
+  },
+  "gather": {
+    "full_per_day": 240,
+    "after_mult": 0.1,
+    "text": "Après quatre heures de cueillette, les mains fatiguent et le panier se remplit dix fois moins vite."
+  },
+  "market_fatigue": {
+    "sales_per_week": 30,
+    "after_fee_bps": 2000,
+    "text": "Trente ventes conclues par semaine au tarif normal. Au-delà, le port prend un cinquième. Le prix d’une seule belle vente ne compte pas."
+  },
+  "feast": {
+    "opens_day": 270,
+    "lantern_gold": 30,
+    "lanterns_per_week": 10,
+    "text": "À l’approche de la seconde fête, chacun grée sa barque. Elle ne donne aucun avantage. Elle se voit de loin.",
+    "parts": [
+      {
+        "id": "boat_hull",
+        "name": "Une coque d’occasion",
+        "price_gold": 80,
+        "look": "Elle flotte. Le vendeur a dit : « presque toujours »."
+      },
+      {
+        "id": "boat_sail",
+        "name": "La voile rapiécée",
+        "price_gold": 200,
+        "look": "Treize morceaux de tissu, treize voisins différents."
+      },
+      {
+        "id": "boat_lamps",
+        "name": "La guirlande de quai",
+        "price_gold": 450,
+        "look": "Des lampes sur tout le mât. Une clignote, elle a son caractère."
+      },
+      {
+        "id": "boat_figure",
+        "name": "La figure de proue",
+        "price_gold": 900,
+        "look": "Taillée d’après ton animal. Il est flatté, ou vexé."
+      },
+      {
+        "id": "boat_name",
+        "name": "Le nom peint à l’or",
+        "price_gold": 1800,
+        "look": "Le nom que tu veux, lisible depuis les hauteurs."
+      }
+    ]
   },
   "shop": {
     "rarities": [
@@ -74,13 +140,16 @@
       "mount_gear"
     ],
     "price_mult": 1.0,
+    "specialty_mult": 0.9,
     "text": "Le port vend l’ordinaire au prix de référence. Le rare ne s’achète qu’à une autre personne."
   },
   "works": {
-    "goal_per_active_gold": 150,
+    "goal_per_active_gold": 100,
     "active_min": 20,
     "name_from_gold": 25,
     "max_share": 0.1,
+    "small_below_active": 30,
+    "small_max_share": 0.2,
     "text": "Chaque mois, la ville ouvre un chantier. On y donne de l’or, jamais contre un avantage : seulement pour que la ville change, et pour que ton nom reste au mur.",
     "projects": [
       {
@@ -88,67 +157,77 @@
         "month": 1,
         "zone_id": "orea_quay",
         "name": "Rallumer les quais",
-        "unlocks": "Des lampes sur toute la jetée."
+        "unlocks": "Des lampes sur toute la jetée.",
+        "goal_mult": 0.15
       },
       {
         "id": "work_fountain",
         "month": 2,
         "zone_id": "orea_refuge",
         "name": "La fontaine des Nervures",
-        "unlocks": "L’eau coule de nouveau au milieu du refuge."
+        "unlocks": "L’eau coule de nouveau au milieu du refuge.",
+        "goal_mult": 0.15
       },
       {
         "id": "work_bell",
         "month": 3,
         "zone_id": "orea_quay",
         "name": "Refondre la cloche fêlée",
-        "unlocks": "La cloche sonne juste. Le treizième coup reste."
+        "unlocks": "La cloche sonne juste. Le treizième coup reste.",
+        "goal_mult": 0.3
       },
       {
         "id": "work_library",
         "month": 4,
         "zone_id": "orea_refuge",
         "name": "Une salle pour les livres sauvés",
-        "unlocks": "Les livrets lus par les joueurs y sont exposés."
+        "unlocks": "Les livrets lus par les joueurs y sont exposés.",
+        "goal_mult": 0.4
       },
       {
         "id": "work_steps",
         "month": 5,
         "zone_id": "orea_heights",
         "name": "L’escalier des hauteurs",
-        "unlocks": "Un chemin plus doux, et trois bancs pour la vue."
+        "unlocks": "Un chemin plus doux, et trois bancs pour la vue.",
+        "goal_mult": 0.4
       },
       {
         "id": "work_gardens",
         "month": 6,
         "zone_id": "flank_pastures",
         "name": "Les jardins du Flanc",
-        "unlocks": "Des fleurs entre les enclos."
+        "unlocks": "Des fleurs entre les enclos.",
+        "goal_mult": 0.5
       },
       {
         "id": "work_roofs",
         "month": 7,
         "zone_id": "low_sluices",
         "name": "Des toits aux Vannes-Basses",
-        "unlocks": "Le quartier passe la saison au sec."
+        "unlocks": "Le quartier passe la saison au sec.",
+        "goal_mult": 0.8
       },
       {
         "id": "work_chimneys",
         "month": 8,
         "zone_id": "cindre",
         "name": "Dix cheminées propres",
-        "unlocks": "Le ciel de Cindre s’éclaircit."
+        "unlocks": "Le ciel de Cindre s’éclaircit.",
+        "goal_mult": 0.9
       },
       {
         "id": "work_kitchen",
         "month": 9,
         "zone_id": "ostrelle",
         "name": "La cuisine de gare",
-        "unlocks": "Une grande table chaude sur les quais d’Ostrelle."
+        "unlocks": "Une grande table chaude sur les quais d’Ostrelle.",
+        "goal_mult": 1.1
       },
       {
         "id": "work_lens",
         "month": 10,
+        "goal_mult": 0.9,
         "zone_id": "orea_heights",
         "name": "Une lentille pour le phare",
         "unlocks": "Le phare éclaire deux fois plus loin."
@@ -156,6 +235,7 @@
       {
         "id": "work_names",
         "month": 11,
+        "goal_mult": 1.2,
         "zone_id": "silent_city",
         "name": "Le mur des noms rendus",
         "unlocks": "Chaque nom retrouvé pendant l’année y est gravé."
@@ -163,10 +243,116 @@
       {
         "id": "work_boats",
         "month": 12,
+        "goal_mult": 1.9,
         "zone_id": "orea_quay",
         "name": "La flotte de la seconde fête",
         "unlocks": "Douze barques peintes, amarrées pour la fête."
       }
     ]
+  },
+  "bank": {
+    "name": "Le Comptoir des Marées",
+    "text": "Un guichet dans chaque ville de titan, un seul livre de comptes. Pas d’intérêts, pas de prêt, pas de découvert, pas d’argent réel.",
+    "transfer": {
+      "min_level": 8,
+      "fee_bps": 300,
+      "daily_per_level_gold": 60,
+      "days_per_week": 4,
+      "pending_max": 10,
+      "delay_h": 1,
+      "long_delay_h": 24,
+      "long_above_gold": 500,
+      "motives": [
+        "gift",
+        "debt",
+        "loot_share",
+        "craft_order",
+        "guild_help"
+      ],
+      "text": "Un envoi part du compte et arrive une heure plus tard, ou le lendemain s’il est gros ou s’il va vers quelqu’un de nouveau. Tant qu’il n’est pas arrivé, on peut le reprendre en entier."
+    },
+    "guard": {
+      "release_h": 24,
+      "text": "Le verrou bloque tout de suite envois, retraits et sorties d’objets. Il s’ouvre un jour après la demande : assez pour récupérer un compte volé."
+    },
+    "custody": {
+      "person": [
+        {
+          "above_gold": 2000,
+          "bps": 100
+        },
+        {
+          "above_gold": 5000,
+          "bps": 200
+        },
+        {
+          "above_gold": 15000,
+          "bps": 300
+        }
+      ],
+      "guild": [
+        {
+          "above_gold": 5000,
+          "bps": 100
+        },
+        {
+          "above_gold": 20000,
+          "bps": 200
+        }
+      ],
+      "guild_free_per_member_gold": 250,
+      "text": "Garder une très grosse réserve coûte un peu chaque semaine jouée. Rien sous le premier seuil, rien pendant une absence."
+    },
+    "coffers": {
+      "stacks": 40,
+      "growth": [
+        {
+          "stacks": 80,
+          "price_gold": 60
+        },
+        {
+          "stacks": 120,
+          "price_gold": 180
+        },
+        {
+          "stacks": 160,
+          "price_gold": 450
+        },
+        {
+          "stacks": 240,
+          "price_gold": 1200
+        }
+      ],
+      "person_open_gold": [
+        0,
+        200,
+        800
+      ],
+      "guild_open_gold": [
+        0,
+        300,
+        900,
+        2400,
+        5000
+      ],
+      "shared_with_max": 12,
+      "takes_per_day": 20,
+      "text": "Des coffres à objets, ouverts dans toutes les villes. On les partage avec qui l’on veut, droit par droit."
+    },
+    "guild_two_keys": {
+      "above_gold_per_day": 500,
+      "expires_h": 72,
+      "text": "Au-delà de ce montant par jour, sortir l’or de la guilde demande l’accord d’une deuxième personne."
+    },
+    "watch": {
+      "days": 7,
+      "senders": 8,
+      "young_below_level": 12,
+      "young_gold": 1500,
+      "pass_through_h": 48,
+      "pass_through_min_gold": 1000,
+      "pass_through_ratio": 0.8,
+      "text": "Des signaux à lire par une personne. Aucun ne bloque ni ne punit tout seul."
+    }
   }
 }

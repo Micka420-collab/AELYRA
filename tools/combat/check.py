@@ -51,6 +51,18 @@ def check(ref):
     need(ref.combat["tick_hz"] == 20, "cadence différente de world_rules")
     need(len(rules["point_cost"]) == len(rules["gold_cost"]) == rules["max"], "coût des rangs")
 
+    duel = ref.combat["versus"]
+    need(set(duel["classes"]) == set(ref.classes), "duels : un réglage par classe")
+    need(all(.5 <= row[k] <= 1.5 for row in duel["classes"].values() for k in ("dealt", "taken")), "duels : réglage hors de 0,5 à 1,5")
+
+    wear = duel["recovery"]
+    need(0 < wear["min"] <= 1 and wear["loss_per_s"] >= 0 and wear["after_s"] >= 0 and wear["forget_s"] > 0, "duels : usure des soins")
+
+    for name, rows in ref.combat["group_scaling"].items():
+        steps = [(r["size"], r["hp"], r["power"]) for r in rows]
+        need(all(a[0] < b[0] and a[1] <= b[1] and a[2] <= b[2] for a, b in zip(steps, steps[1:])), name + " : un groupe plus grand ne doit jamais être plus facile")
+        need(steps[0][1:] == (1, 1), name + " : le plus petit groupe garde les créatures d'origine")
+
     owned = set()
     for cls in ref.classes.values():
         cid = cls["id"]
@@ -128,9 +140,14 @@ def check(ref):
             need(a["shape"]["type"] != "everyone" or (a["interruptible"] and a["cast_s"] >= 2), a["id"] + " : inévitable sans parade")
         trait = row.get("trait")
         if trait:
-            need(row["boss"] and trait["type"] in ("echo", "door"), cid + " : trait inconnu")
+            need(row["boss"] and trait["type"] in ("echo", "door", "links", "canon"), cid + " : trait inconnu")
             if trait["type"] == "echo":
                 need(0 < trait["ratio"] <= 1 and 0 < trait["same_cast_s"] < 1, cid + " : écho hors bornes")
+            elif trait["type"] == "links":
+                need(type(trait["links"]) is int and 1 <= trait["links"] <= 12 and 0 < trait["guard"] * trait["links"] <= .6, cid + " : chaîne hors bornes")
+                need(any(a["interruptible"] for a in row["attacks"]), cid + " : aucun maillon ne peut tomber")
+            elif trait["type"] == "canon":
+                need(0 < trait["repeat"] <= .5 and .5 <= trait["delay_s"] <= 3 and 1.5 <= trait["silence_s"] <= 5 and trait["every_s"] >= 15, cid + " : canon hors bornes")
             else:
                 need(3 <= trait["answers"] <= 12 and 1 < trait["anger_per_hit"] < 1.1 and 1 < trait["anger_max"] <= 3 and 0 <= trait["answer_heal"] <= .4, cid + " : colère hors bornes")
                 need(sum(a["interruptible"] for a in row["attacks"]) >= 2, cid + " : il faut de quoi répondre")
@@ -169,18 +186,27 @@ def check(ref):
     for d in ref.dungeons.values():
         need(1 <= d["group_min"] <= d["group_target"] <= d["group_max"], d["id"] + " : taille du groupe")
         raid = d["group_min"] > 1
+        need(d["scaling"] == {"table": "raid" if raid else "dungeon", "below_target": "none"}, d["id"] + " : réglage de groupe")
         need(d["solo_policy"] == ("refused_raid" if raid else "allowed_unscaled"), d["id"] + " : entrée seul")
         need(d["loot_lock_h"] >= (160 if raid else 20), d["id"] + " : butin trop fréquent")
         need(d["entrance_zone_ids"] and d["entrance_zone_ids"][0] == d["zone_id"], d["id"] + " : entrée")
         story = d["story_mode"]
         need(story is None or (story["reward"] == "quest_only" and 0 < story["hp_mult"] < 1 and 0 < story["power_mult"] < 1
                                and story["after_failures"] >= 1 and story["max_players"] == 1 and not raid), d["id"] + " : version récit")
-        need(ref.creature_combat[d["encounters"][-1]["spawn"][0]["creature_id"]]["boss"], d["id"] + " : le dernier combat n'est pas un boss")
-        need(len({e["id"] for e in d["encounters"]}) == len(d["encounters"]), d["id"] + " : rencontres en double")
-        for e in d["encounters"]:
-            for s in e["spawn"]:
-                need(s["count"] > 0 and s["creature_id"] in ref.creature_combat, e["id"] + " : apparition")
-                need(ref.creatures[s["creature_id"]]["zone_id"] == d["zone_id"], e["id"] + " : créature d'une autre zone")
+        ways, paid = ref.versions(d["id"]), []
+        need(len(ways) == len(d.get("versions", {}).get("others", {})) + 1, d["id"] + " : version en double")
+        need(len({e["id"] for v in ways.values() for e in v["encounters"]}) == sum(len(v["encounters"]) for v in ways.values()), d["id"] + " : rencontres en double")
+        for v in ways.values():
+            last = v["encounters"][-1]["spawn"][0]["creature_id"]
+            need(ref.creature_combat[last]["boss"], d["id"] + " : le dernier combat n'est pas un boss")
+            need(v["boss_outcome"] in ("falls", "yields") and (v["boss_outcome"] == "falls" or bool(v["boss_outcome_text"])), d["id"] + " : fin du boss")
+            for e in v["encounters"]:
+                for s in e["spawn"]:
+                    need(s["count"] > 0 and s["creature_id"] in ref.creature_combat, e["id"] + " : apparition")
+                    need(ref.creatures[s["creature_id"]]["zone_id"] == d["zone_id"], e["id"] + " : créature d'une autre zone")
+            table = next(t for t in ref.loot_tables.values() if t["creature_id"] == last)
+            paid.append((table["gold_min"], table["gold_max"], sorted((r["id"], r["chance"]) for r in table["rolls"]), ref.creatures[last]["level"]))
+        need(all(p == paid[0] for p in paid), d["id"] + " : le vote de la ville changerait le butin")
 
     import json
     from pathlib import Path
