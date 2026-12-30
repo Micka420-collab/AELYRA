@@ -663,14 +663,21 @@ def ico_pause(a):
         plaque(a,[(x-6,14),(x-3.6,11),(x+3.6,11),(x+6,14),(x+6,50),(x+3.6,53),(x-3.6,53),(x-6,50)],z=.6,ep=2.4,biseau=1.7)
         fil(a,[(x-2.6,17),(x-2.6,32),(x-2.6,47)],fuseau(.6,.2),a.or_pale,z=3.)
 
-@icone('Cadenas')
-def ico_cadenas(a):
-    fil(a,'M20 31 L 20 21 C 20 5 44 5 44 21 L 44 31',3.1,z=.8)
+def cadenas(a,anse):
+    fil(a,anse,3.1,z=.8)
     plaque(a,'M12 31 C 12 28.5 13.5 27 16 27 L 48 27 C 50.5 27 52 28.5 52 31 L 52 48 C 52 54 44 58 32 60 C 20 58 12 54 12 48 Z',z=1.4,ep=2.4,biseau=1.6)
     fil(a,'M17 33 L 17 47 C 18 51.5 24 54 32 55.4 C 40 54 46 51.5 47 47 L 47 33 Z',.55,a.or_grave,z=4.2,ferme=True)
     a.surface(cercle(32,39.5,4.3,40),a.laque,z=4.,epaisseur=1.,biseau=.2)
     plaque(a,'M30 41 L 34 41 L 35.4 50 L 28.6 50 Z',a.laque,z=4.,ep=1.,biseau=.2)
     a.anneau(32,39.5,5.2,.8,a.or_pale,z=4.4)
+
+@icone('Cadenas')
+def ico_cadenas(a):
+    cadenas(a,'M20 31 L 20 21 C 20 5 44 5 44 21 L 44 31')
+
+@icone('CadenasOuvert')
+def ico_cadenas_ouvert(a):
+    cadenas(a,'M20 31 L 20 17.5 C 20 2.5 44 2.5 44 17 L 44 20.5')
 
 
 def cristal(cx,cy,w,h,teintes,lueur=(92,244,200)):
