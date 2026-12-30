@@ -25,7 +25,7 @@ struct Zone {
     double area = 0, walkable = 0, threat = 0, retreat = 0;
 };
 // Sol aplani : disque (w = 0) ou rectangle orienté.
-struct Pad { V2 p; double r = 0, w = 0, d = 0, yaw = 0, z = 0, blend = 18; };
+struct Pad { V2 p; double r = 0, w = 0, d = 0, yaw = 0, z = 0, blend = 18, tilt = 0; };  // tilt : pente selon y local, hors d'Oréa seulement
 struct Place {
     std::string id, zone, kind, name;
     V2 p;

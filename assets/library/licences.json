@@ -1,0 +1,145 @@
+[
+ {
+  "id": "CC0-1.0",
+  "name": "Creative Commons Zero 1.0",
+  "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "commercial_use": true,
+  "attribution_required": false,
+  "redistribution": "libre",
+  "conditions": [
+   "Crédit volontaire conservé dans CREDITS.md.",
+   "La CC0 ne couvre ni les marques ni le droit à l’image."
+  ],
+  "checked_at": "2026-12-30",
+  "basis": "Pages de licence de Poly Haven, ambientCG et BigSoundBank, fiches des auteurs."
+ },
+ {
+  "id": "LicenseRef-Fab-Standard",
+  "name": "Fab, licence standard",
+  "url": "https://www.fab.com/eula",
+  "commercial_use": true,
+  "attribution_required": false,
+  "redistribution": "collaborateurs",
+  "conditions": [
+   "Fichiers partagés uniquement avec les collaborateurs du projet, jamais dans un dépôt public ni seuls.",
+   "Dans un jeu distribué, contenu incorporé et non extractible par les joueurs.",
+   "Palier Personnel réservé aux revenus de 100 000 USD au plus sur 12 mois, levées de fonds comprises, au moment de l’acquisition.",
+   "Ne pas combiner avec un contenu GPL, LGPL lié statiquement ou CC BY-SA.",
+   "Contenu marqué NoAI interdit en entrée d’entraînement ou en données d’une IA générative.",
+   "Un collaborateur supprime le contenu quand il n’en a plus besoin."
+  ],
+  "checked_at": "2026-12-30",
+  "basis": "Contrat Fab lu, sections sur les paliers, le partage, les licences incompatibles et l’IA."
+ },
+ {
+  "id": "LicenseRef-Unreal-EULA",
+  "name": "Contrat de licence Unreal Engine",
+  "url": "https://www.unrealengine.com/eula/unreal",
+  "commercial_use": null,
+  "attribution_required": null,
+  "redistribution": "inconnue",
+  "conditions": [
+   "Contrat non relu pour cette bibliothèque. Ne pas publier les outils du moteur."
+  ],
+  "checked_at": null,
+  "basis": "Reprise du catalogue d’Oréa."
+ },
+ {
+  "id": "MIT",
+  "name": "Licence MIT",
+  "url": "https://opensource.org/license/mit",
+  "commercial_use": true,
+  "attribution_required": true,
+  "redistribution": "libre",
+  "conditions": [
+   "Conserver l’avis de copyright et le texte de licence."
+  ],
+  "checked_at": "2026-12-29",
+  "basis": "Fichiers LICENSE des dépôts, relevés par le catalogue d’Oréa."
+ },
+ {
+  "id": "Apache-2.0",
+  "name": "Licence Apache 2.0",
+  "url": "https://www.apache.org/licenses/LICENSE-2.0",
+  "commercial_use": true,
+  "attribution_required": true,
+  "redistribution": "libre",
+  "conditions": [
+   "Livrer la licence et le fichier NOTICE éventuel, signaler les modifications."
+  ],
+  "checked_at": "2026-12-29",
+  "basis": "Fichier LICENSE du dépôt, relevé par le catalogue d’Oréa."
+ },
+ {
+  "id": "LicenseRef-Adobe-Mixamo",
+  "name": "Conditions Adobe Mixamo",
+  "url": "https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html",
+  "commercial_use": null,
+  "attribution_required": null,
+  "redistribution": "inconnue",
+  "conditions": [
+   "FAQ lue par le catalogue d’Oréa, conditions du compte non lues."
+  ],
+  "checked_at": null,
+  "basis": "Reprise du catalogue d’Oréa."
+ },
+ {
+  "id": "LicenseRef-Isthmus-Usage",
+  "name": "Licence d’usage Isthmus Games",
+  "url": "https://isthmusgames.itch.io/medieval-armoury",
+  "commercial_use": null,
+  "attribution_required": null,
+  "redistribution": "inconnue",
+  "conditions": [
+   "Texte présent uniquement dans l’archive de 415 Mo."
+  ],
+  "checked_at": null,
+  "basis": "Fiche itch.io lue le 2026-12-30, texte non accessible."
+ },
+ {
+  "id": "LicenseRef-AELYRA",
+  "name": "Création AELYRA",
+  "url": "https://github.com/Micka420-collab/AELYRA/blob/main/README.md",
+  "commercial_use": null,
+  "attribution_required": null,
+  "redistribution": "inconnue",
+  "conditions": [
+   "Le fichier LICENSE du dépôt annonce MIT, le README annonce qu’aucune licence open source n’est accordée. Décision de Micka attendue."
+  ],
+  "checked_at": null,
+  "basis": "Contradiction relevée dans le dépôt."
+ },
+ {
+  "id": "CC-BY-4.0",
+  "name": "Creative Commons Attribution 4.0",
+  "url": "https://creativecommons.org/licenses/by/4.0/",
+  "commercial_use": true,
+  "attribution_required": true,
+  "redistribution": "libre",
+  "conditions": [
+   "Créditer l’auteur et l’œuvre, avec le lien vers la source et vers la licence, partout où la ressource est partagée.",
+   "Conserver les mentions de droits et l’avis d’absence de garantie fournis par l’auteur.",
+   "Signaler toute modification.",
+   "N’ajouter ni condition ni mesure technique qui retire ces droits à qui reçoit la ressource : à examiner avant tout chiffrement des fichiers du jeu.",
+   "Un manquement met fin aux droits ; ils reviennent s’il est corrigé dans les 30 jours après sa découverte."
+  ],
+  "checked_at": "2026-12-30",
+  "basis": "Résumé officiel et sections 2, 3 et 6 du texte juridique consultés ; avis d’un juriste conseillé avant la sortie du jeu."
+ },
+ {
+  "id": "LicenseRef-Sonniss-GDC",
+  "name": "Sonniss, licence des packs GDC",
+  "url": "https://sonniss.com/gdc-bundle-license/",
+  "commercial_use": true,
+  "attribution_required": false,
+  "redistribution": "collaborateurs",
+  "conditions": [
+   "Sons jamais distribués seuls ni dans un pack : jamais dans un dépôt public.",
+   "Partage limité à l’équipe qui travaille sur le projet.",
+   "Entraînement d’IA interdit.",
+   "Ne pas revendiquer l’enregistrement d’origine."
+  ],
+  "checked_at": "2026-12-30",
+  "basis": "Page du pack et page de licence lues."
+ }
+]
