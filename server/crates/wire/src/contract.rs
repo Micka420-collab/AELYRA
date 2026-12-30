@@ -3,7 +3,7 @@ use crate::*;
 
 pub const VERSION: u32 = 1;
 /// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.
-pub const CONTRACT: u64 = 0x1ae45d8cc618ca17;
+pub const CONTRACT: u64 = 0x82245015b819317a;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Role { Zone, Ledger }
@@ -639,8 +639,8 @@ pub enum ZoneDown {
     Hello { contract: u64, server_ms: u64, opened_ms: u64 },
     Open { scene: u64, region: String, layer: u16, seed: u64, map: String, run: String },
     Close { scene: u64 },
-    Expect { who: String, name: String, epoch: u64, scene: u64, ticket: [u8; 16], key: [u8; 32], lives_ms: u32, door: String, ties: Bonds, state: Vec<u8> },
-    Release { who: String, epoch: u64 },
+    Expect { who: String, name: String, epoch: u64, scene: u64, ticket: [u8; 16], key: [u8; 32], lives_ms: u32, door: String, ties: Bonds, state_epoch: u64, state: Vec<u8> },
+    Release { who: String, epoch: u64, now: bool },
     Drop { who: String, epoch: u64 },
     Forget { who: String, epoch: u64 },
     Refused { who: String, epoch: u64, door: String, why: String },
@@ -693,7 +693,7 @@ impl Wire for ZoneDown {
                 o.push(2);
                 scene.put(o)?;
             }
-            Self::Expect { who, name, epoch, scene, ticket, key, lives_ms, door, ties, state } => {
+            Self::Expect { who, name, epoch, scene, ticket, key, lives_ms, door, ties, state_epoch, state } => {
                 o.push(3);
                 put_str(o, who, 24)?;
                 put_str(o, name, 40)?;
@@ -704,12 +704,14 @@ impl Wire for ZoneDown {
                 lives_ms.put(o)?;
                 put_str(o, door, 32)?;
                 ties.put(o)?;
+                state_epoch.put(o)?;
                 put_bytes(o, state, 16384)?;
             }
-            Self::Release { who, epoch } => {
+            Self::Release { who, epoch, now } => {
                 o.push(4);
                 put_str(o, who, 24)?;
                 epoch.put(o)?;
+                now.put(o)?;
             }
             Self::Drop { who, epoch } => {
                 o.push(5);
@@ -767,8 +769,8 @@ impl Wire for ZoneDown {
             0 => Self::Hello { contract: u64::get(r)?, server_ms: u64::get(r)?, opened_ms: u64::get(r)? },
             1 => Self::Open { scene: u64::get(r)?, region: r.str(24)?, layer: u16::get(r)?, seed: u64::get(r)?, map: r.str(32)?, run: r.str(24)? },
             2 => Self::Close { scene: u64::get(r)? },
-            3 => Self::Expect { who: r.str(24)?, name: r.str(40)?, epoch: u64::get(r)?, scene: u64::get(r)?, ticket: r.raw()?, key: r.raw()?, lives_ms: u32::get(r)?, door: r.str(32)?, ties: Bonds::get(r)?, state: r.bytes(16384)? },
-            4 => Self::Release { who: r.str(24)?, epoch: u64::get(r)? },
+            3 => Self::Expect { who: r.str(24)?, name: r.str(40)?, epoch: u64::get(r)?, scene: u64::get(r)?, ticket: r.raw()?, key: r.raw()?, lives_ms: u32::get(r)?, door: r.str(32)?, ties: Bonds::get(r)?, state_epoch: u64::get(r)?, state: r.bytes(16384)? },
+            4 => Self::Release { who: r.str(24)?, epoch: u64::get(r)?, now: bool::get(r)? },
             5 => Self::Drop { who: r.str(24)?, epoch: u64::get(r)? },
             6 => Self::Forget { who: r.str(24)?, epoch: u64::get(r)? },
             7 => Self::Refused { who: r.str(24)?, epoch: u64::get(r)?, door: r.str(32)?, why: r.str(240)? },

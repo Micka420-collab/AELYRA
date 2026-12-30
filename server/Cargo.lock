@@ -12,6 +12,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "aelyra-storm"
+version = "0.1.0"
+dependencies = [
+ "aelyra-realm",
+ "aelyra-wire",
+ "cc",
+]
+
+[[package]]
 name = "aelyra-wire"
 version = "0.1.0"
 

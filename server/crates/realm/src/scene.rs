@@ -8,12 +8,18 @@ use std::collections::BTreeSet;
 
 /// Personnes déplacées à chaque battement quand on vide un serveur de zone.
 const EVICT: usize = 20;
+/// Connexions sans liste au bout desquelles on n'écoute plus un serveur de zone : son bail finit, et le monde continue.
+const MUTE: u8 = 3;
 
 impl Realm {
     // -- lien ------------------------------------------------------------------------
     pub(crate) fn zone_up(&mut self, link: Link, id: String) {
         if let Some(old) = self.zones.get(&id).and_then(|z| z.link) {
             self.cut(old);
+        }
+        if self.zones.get(&id).is_some_and(|z| z.mute >= MUTE) {
+            self.out.push(Action::Close { link });
+            return;
         }
         let now = self.now;
         let zone = self.zones.entry(id.clone()).or_insert_with(|| Zone {
@@ -27,34 +33,37 @@ impl Realm {
             regions: BTreeSet::new(),
             draining: false,
             sulk_until: 0,
-            lost_at: now,
             tick_us: 0,
+            up_at: now,
             beat_at: now,
+            lease_at: now,
+            mute: 0,
         });
         zone.link = Some(link);
-        zone.beat_at = now;
+        (zone.up_at, zone.beat_at) = (now, now);
         self.links.insert(link, Peer::Zone(id));
         self.send(link, &ZoneDown::Hello { contract: CONTRACT, server_ms: now, opened_ms: self.opened }, false);
         self.arm(self.rules.times.zone_silence, Timer::Silence { link });
     }
 
     pub(crate) fn zone_down(&mut self, id: &str, link: Link) {
-        let now = self.now;
         let Some(z) = self.zones.get_mut(id).filter(|z| z.link == Some(link)) else { return };
-        (z.link, z.ready, z.lost_at) = (None, false, now);
+        (z.link, z.ready) = (None, false);
         let boot = z.boot;
         // Ses joueurs jouent peut-être encore : on ne donne leur place à personne avant la fin du bail, plus une marge.
-        self.arm(self.rules.times.lease + self.rules.times.lease_margin, Timer::Lease { zone: id.to_owned(), boot });
+        let over = z.lease_at + self.rules.times.lease + self.rules.times.lease_margin;
+        self.arm(over.saturating_sub(self.now), Timer::Lease { zone: id.to_owned(), boot });
     }
 
     pub(crate) fn lease_over(&mut self, id: &str, boot: u64) {
         let lease = self.rules.times.lease + self.rules.times.lease_margin;
-        if self.zones.get(id).is_some_and(|z| z.link.is_none() && z.boot == boot && self.now >= z.lost_at + lease) {
+        if self.zones.get(id).is_some_and(|z| z.link.is_none() && z.boot == boot && self.now >= z.lease_at + lease) {
             self.signal("", "zone", format!("{id} n’a pas repris avant la fin de son bail"));
             self.bury(id);
             self.zones.remove(id);
+            self.awaited.remove(id);
             self.tell_zones();
-            self.scale();
+            self.wake();
         }
     }
 
@@ -79,7 +88,7 @@ impl Realm {
                 *to = None; // le départ continue ; une autre couche sera choisie à l'arrivée du dossier
             }
         }
-        if let Some(r) = self.runs.get_mut(&run) {
+        if let Some(r) = self.runs.get_mut(&run).filter(|r| r.scene == Some(id)) {
             r.scene = None;
             if r.over {
                 self.runs.remove(&run);
@@ -93,8 +102,10 @@ impl Realm {
         people.into_iter().collect()
     }
 
-    fn tell_zones(&mut self) {
-        let ids = self.zones.keys().cloned().collect();
+    /// Serveurs dont il faudrait attendre des nouvelles si le Royaume tombait maintenant. Ceux que l'on attend encore en font
+    /// partie : deux redémarrages rapprochés ne doivent pas faire oublier un serveur qui tient toujours du monde.
+    pub(crate) fn tell_zones(&mut self) {
+        let ids = self.zones.keys().chain(&self.awaited).cloned().collect::<BTreeSet<_>>().into_iter().collect();
         self.out.push(Action::Zones { ids });
     }
 
@@ -133,16 +144,14 @@ impl Realm {
                 }
             }
             ZoneUp::Keep { who, epoch, state } => {
-                if self.sits_in(id, &who)
-                    && let Some(p) = self.people.get_mut(&who).filter(|p| p.epoch == epoch)
-                {
-                    p.state = state;
+                if self.sits_in(id, &who) && self.people.get(&who).is_some_and(|p| p.epoch == epoch) {
+                    self.write(&who, epoch, state);
                 }
             }
             ZoneUp::Fact { n, id: key, who, epoch, kind, args } => self.fact(id, link, n, key, who, epoch, kind, args),
             ZoneUp::Ears { n, who } => self.ears(id, n, who),
             ZoneUp::Beat { n, tick_p95_us, players: _ } => {
-                z.tick_us = tick_p95_us;
+                (z.tick_us, z.lease_at) = (tick_p95_us, now);
                 self.send(link, &ZoneDown::Beat { n, server_ms: now }, false);
             }
             ZoneUp::Signal { who, kind, score, detail } => {
@@ -161,7 +170,7 @@ impl Realm {
         let all: BTreeSet<RegionId> =
             if regions.is_empty() { (0..self.rules.regions.len()).collect() } else { regions.iter().filter_map(|r| self.rules.region(r)).collect() };
         if let Some(z) = self.zones.get_mut(id) {
-            (z.boot, z.address, z.port, z.slots, z.regions, z.ready) = (boot, address, port, slots as usize, all, true);
+            (z.boot, z.address, z.port, z.slots, z.regions, z.ready, z.mute) = (boot, address, port, slots as usize, all, true, 0);
         }
 
         // Scènes : adopter celles qu'un Royaume précédent avait ouvertes, redemander celles qui manquent.
@@ -189,8 +198,10 @@ impl Realm {
         // Personnes : chaque ligne est comparée à ce que nous savons, puis ceux qu'elle ne cite pas.
         let mut told = BTreeSet::new();
         for row in people {
-            told.insert(row.who.clone());
-            self.claim(id, row);
+            let who = row.who.clone();
+            if self.claim(id, row) {
+                told.insert(who);
+            }
         }
         for who in self.people.keys().filter(|w| !told.contains(*w) && self.sits_in(id, w)).cloned().collect::<Vec<_>>() {
             match self.people.get(&who).map(|p| (p.seat.clone(), p.client.is_some())) {
@@ -202,11 +213,17 @@ impl Realm {
             }
         }
 
+        for who in self.people.values().filter(|p| p.barred_until > self.now).map(|p| p.who.clone()).collect::<Vec<_>>() {
+            if self.sits_in(id, &who) {
+                self.release_now(&who);
+            }
+        }
+
         for (topic, value) in self.world.clone() {
             self.to_zone(id, &ZoneDown::World { topic, value });
         }
-        self.tell_zones();
         self.awaited.remove(id);
+        self.tell_zones();
         self.wake();
         // Ceux dont le jeu a perdu son serveur de zone pendant la coupure attendent encore.
         for who in self.people.values().filter(|p| p.eager && p.client.is_some() && !matches!(p.seat, Seat::Queued { .. })).map(|p| p.who.clone()).collect::<Vec<_>>() {
@@ -223,10 +240,20 @@ impl Realm {
         };
         let free = self.scenes.values().all(|s| s.region != region || s.layer != row.layer);
         let layer = if free { row.layer } else { self.free_layer(region) };
+        let mut draining = self.zones.get(zone).is_some_and(|z| z.draining);
         if !row.run.is_empty() {
             let run =
                 self.runs.entry(row.run.clone()).or_insert_with(|| Run { dungeon: row.map.clone(), members: BTreeSet::new(), scene: None, fetch: false, over: false });
-            run.scene = Some(row.scene);
+            // Une expédition rouverte ailleurs pendant une coupure a deux salles : la plus récente compte, l'autre se vide.
+            match run.scene {
+                Some(other) if other > row.scene => draining = true,
+                other => {
+                    run.scene = Some(row.scene);
+                    if let Some(old) = other.and_then(|s| self.scenes.get_mut(&s)) {
+                        old.draining = true;
+                    }
+                }
+            }
         }
         self.scenes.insert(
             row.scene,
@@ -239,7 +266,7 @@ impl Realm {
                 run: row.run,
                 seed: 0,
                 open: row.open,
-                draining: self.zones.get(zone).is_some_and(|z| z.draining),
+                draining,
                 closing: false,
                 people: BTreeSet::new(),
                 booked: BTreeSet::new(),
@@ -250,7 +277,8 @@ impl Realm {
     }
 
     /// Une zone dit tenir quelqu'un. Trois cas : elle a raison, elle est en retard, ou c'est nous qui avons tout oublié.
-    fn claim(&mut self, id: &str, row: PersonRow) {
+    /// Rend faux si la ligne était périmée : ce que nous attendions de cette zone reste alors à redire.
+    fn claim(&mut self, id: &str, row: PersonRow) -> bool {
         let PersonRow { who, name, epoch, scene, stage, zone, ties, state } = row;
         let p = self.person_or_new(&who, &name);
         let (mine, seat) = (p.epoch, p.seat.clone());
@@ -263,12 +291,9 @@ impl Realm {
             self.unseat(&who);
             let known = self.scenes.get(&scene).filter(|s| s.zone == id && !s.closing).map(|s| (s.region, s.run.clone()));
             let instance = self.rules.instance;
-            let Some(p) = self.people.get_mut(&who) else { return };
+            let Some(p) = self.people.get_mut(&who) else { return true };
             p.epoch = epoch;
             p.zone = zone;
-            if !state.is_empty() {
-                p.state = state;
-            }
             if let Some((region, run)) = &known {
                 if *region != instance {
                     p.region = *region;
@@ -276,7 +301,7 @@ impl Realm {
                 p.run = Some(run.clone()).filter(|r| !r.is_empty());
             }
             if stage == Stage::Parked {
-                p.parked = Some((id.to_owned(), epoch));
+                self.keep_parked(id, &who, epoch, state);
             } else if known.is_some() {
                 p.seat = match stage {
                     Stage::Held => Seat::Here { scene },
@@ -289,12 +314,14 @@ impl Realm {
                         run.members.insert(who.clone());
                     }
                 }
+                self.write(&who, epoch, state);
+                self.await_answer(&who, self.rules.times.ticket + self.rules.times.answer);
                 self.adopt_party(&who, &ties);
                 self.tell_place(&who);
             } else {
                 self.stale(id, &who, epoch);
             }
-            return;
+            return true;
         }
         if epoch < mine {
             match (&seat, stage) {
@@ -303,27 +330,28 @@ impl Realm {
                 // Son corps venait de partir : on reprend son dossier, puis on lui cherche une place.
                 (Seat::Coming { scene: s, again: true, .. }, Stage::Parked) if *s == scene => {
                     self.unseat(&who);
+                    self.keep_parked(id, &who, epoch, state);
                     if let Some(p) = self.people.get_mut(&who) {
-                        p.parked = Some((id.to_owned(), epoch));
                         p.eager = p.client.is_some();
-                        if !state.is_empty() {
-                            p.state = state;
-                        }
                     }
                     self.tell_place(&who);
                     self.seat_eager(&who);
                 }
-                (_, Stage::Parked) if parked.as_ref() == Some(&(id.to_owned(), epoch)) => {}
+                (_, Stage::Parked) if parked.as_ref() == Some(&(id.to_owned(), epoch)) => return false,
                 (_, Stage::Parked) => {
                     self.to_zone(id, &ZoneDown::Forget { who, epoch });
+                    return false;
                 }
-                _ => self.stale(id, &who, epoch),
+                _ => {
+                    self.stale(id, &who, epoch);
+                    return false;
+                }
             }
-            return;
+            return true;
         }
         // Même époque : un message s'est peut-être perdu avec le lien. L'état de la zone en tient lieu.
         match (&seat, stage) {
-            (Seat::Out | Seat::Queued { .. }, Stage::Parked) => {}
+            (Seat::Out | Seat::Queued { .. }, Stage::Parked) => self.keep_parked(id, &who, epoch, state),
             (Seat::Out | Seat::Queued { .. }, _) => self.stale(id, &who, epoch),
             (_, Stage::Parked) => {
                 let exit = if matches!(seat, Seat::Going { .. }) { Exit::Asked } else { Exit::Lost };
@@ -333,10 +361,11 @@ impl Realm {
             (Seat::Coming { .. }, Stage::Held) => self.arrived(id, &who, epoch),
             (Seat::Going { .. }, _) => {
                 self.await_answer(&who, self.rules.times.leave);
-                self.to_zone(id, &ZoneDown::Release { who, epoch });
+                self.to_zone(id, &ZoneDown::Release { who, epoch, now: false });
             }
             (Seat::Here { .. }, _) => {}
         }
+        true
     }
 
     // -- couches ---------------------------------------------------------------------------
@@ -439,7 +468,8 @@ impl Realm {
 
     /// Prépare une couche de plus, si une n'est pas déjà en route.
     pub(crate) fn want_layer(&mut self, region: RegionId) {
-        if !self.awake() || self.scenes.values().any(|s| s.region == region && !s.open && !s.closing) {
+        // Une salle de donjon ne s'ouvre que pour une expédition, par `open_run`.
+        if region == self.rules.instance || !self.awake() || self.scenes.values().any(|s| s.region == region && !s.open && !s.closing) {
             return;
         }
         // Rouvrir une couche qui se vidait coûte moins cher qu'en charger une neuve.
@@ -504,6 +534,12 @@ impl Realm {
                 self.low_since[region] = None;
             }
         }
+        // Une place a pu se rouvrir sans bruit, par exemple à la fin d'une mise à jour : personne n'attend pour rien.
+        for region in 0..self.queues.len() {
+            if !self.queues[region].is_empty() {
+                self.pump(region);
+            }
+        }
         self.evict();
         let old = |s: &Scene, after: Ms| s.count() == 0 && self.now >= s.empty_since + after;
         let empty: Vec<SceneId> = self
@@ -531,7 +567,8 @@ impl Realm {
         let Some(z) = self.zones.get_mut(zone) else { return };
         z.draining = on;
         for s in self.scenes.values_mut().filter(|s| s.zone == zone) {
-            s.draining = on;
+            let replaced = !s.run.is_empty() && self.runs.get(&s.run).and_then(|r| r.scene) != Some(s.id);
+            s.draining = on || replaced;
         }
         self.scale();
     }

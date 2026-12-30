@@ -216,7 +216,7 @@ impl Realm {
     }
 
     /// Ce que la zone doit savoir pour décider si un coup porte entre deux personnes.
-    pub(crate) fn bonds(&self, who: &str) -> Bonds {
+    pub fn bonds(&self, who: &str) -> Bonds {
         let p = self.people.get(who);
         let party = p.and_then(|p| p.party).and_then(|id| Some((id, self.parties.get(&id)?))).filter(|(_, p)| p.formed);
         Bonds {

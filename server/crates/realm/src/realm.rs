@@ -154,8 +154,10 @@ pub struct Person {
     /// Échéance de la réponse attendue d'une zone pour cette place.
     pub(crate) due: Ms,
     pub barred_until: Ms,
-    /// Dernière copie connue du dossier tenu par la zone. C'est ici que se branchera la sauvegarde.
+    /// Dernière copie connue du dossier tenu par la zone, et l'époque sous laquelle il a été écrit : entre deux copies, la
+    /// plus récente gagne. C'est ici que se branchera la sauvegarde.
     pub state: Vec<u8>,
+    pub state_epoch: u64,
     /// Où le dossier d'un départ attend encore, au cas où le Royaume tomberait avant l'arrivée.
     pub parked: Option<(String, u64)>,
     /// Région où reprendre, et expédition en cours.
@@ -233,9 +235,14 @@ pub struct Zone {
     pub draining: bool,
     /// N'a pas su ouvrir ou répondre : on ne lui confie rien de neuf jusque-là.
     pub sulk_until: Ms,
-    pub lost_at: Ms,
     pub tick_us: u32,
+    /// Heure de sa connexion, de son dernier message, et du dernier battement auquel nous avons répondu : c'est de là que
+    /// son bail peut courir au plus tard.
+    pub up_at: Ms,
     pub beat_at: Ms,
+    pub lease_at: Ms,
+    /// Connexions de suite sans dire ce qu'il tient.
+    pub mute: u8,
 }
 
 #[derive(Clone, Debug)]
@@ -485,7 +492,9 @@ impl Realm {
                 Timer::Silence { link } => self.silence(link),
                 Timer::Lease { zone, boot } => self.lease_over(&zone, boot),
                 Timer::Awaited { zone } => {
-                    if self.awaited.remove(&zone) {
+                    // S'il nous a parlé entre-temps, son bail a pu être renouvelé : c'est `lease_over` ou sa liste qui décidera.
+                    if !self.zones.contains_key(&zone) && self.awaited.remove(&zone) {
+                        self.tell_zones();
                         self.wake();
                     }
                 }
@@ -597,6 +606,7 @@ impl Realm {
                 due: 0,
                 barred_until: 0,
                 state: vec![],
+                state_epoch: 0,
                 parked: None,
                 region: self.rules.start,
                 run: None,
@@ -660,11 +670,11 @@ impl Realm {
         self.party_changed_for(&who);
     }
 
-    /// Le dossier du personnage reste intact, à la dernière copie près : une erreur se répare.
+    /// La personne sort tout de suite, mais son dossier et ses derniers gains sont enregistrés : une erreur se répare.
     fn expel(&mut self, who: &str, until: Ms) {
         let Some(p) = self.people.get_mut(who) else { return };
         p.barred_until = until;
-        let (client, epoch) = (p.client, p.epoch);
+        let client = p.client;
         if until <= self.now {
             return;
         }
@@ -672,10 +682,19 @@ impl Realm {
             self.send(link, &ClientDown::Closed { why: End::Expelled, text: EXPELLED.into() }, false);
             self.cut(link);
         }
-        if let Some(zone) = self.people.get(who).and_then(|p| p.seat.scene()).and_then(|s| self.scenes.get(&s)).map(|s| s.zone.clone()) {
-            self.to_zone(&zone, &ZoneDown::Drop { who: who.to_owned(), epoch });
+        self.release_now(who);
+    }
+    /// Prie la zone de rendre une personne à qui la porte est fermée, même au milieu d'un combat.
+    pub(crate) fn release_now(&mut self, who: &str) {
+        let Some(p) = self.people.get(who).filter(|p| p.barred_until > self.now) else { return };
+        let epoch = p.epoch;
+        let Some(zone) = p.seat.scene().and_then(|s| self.scenes.get(&s)).map(|s| s.zone.clone()) else { return };
+        if matches!(p.seat, Seat::Coming { sure: false, again: false, .. }) {
+            self.to_zone(&zone, &ZoneDown::Drop { who: who.to_owned(), epoch }); // aucun ticket n'est sorti : il n'y a rien à rendre
             self.unseat(who);
             self.tell_place(who);
+        } else {
+            self.to_zone(&zone, &ZoneDown::Release { who: who.to_owned(), epoch, now: true });
         }
     }
 
@@ -755,17 +774,21 @@ impl Realm {
     fn silence(&mut self, link: Link) {
         let (seen, limit) = match self.links.get(&link) {
             Some(Peer::Client(who)) => (self.people.get(who).map_or(0, |p| p.seen), self.rules.times.silence),
-            Some(Peer::Zone(id)) => (self.zones.get(id).map_or(0, |z| z.beat_at), self.rules.times.zone_silence),
+            Some(Peer::Zone(id)) => (self.zones.get(id).map_or(0, |z| if z.ready { z.beat_at } else { z.up_at }), self.rules.times.zone_silence),
             _ => return,
         };
         if self.now < seen + limit {
             self.timers.insert((seen + limit, Timer::Silence { link }));
             return;
         }
-        if matches!(self.links.get(&link), Some(Peer::Client(_))) {
-            self.send(link, &ClientDown::Closed { why: End::Silent, text: "Plus de nouvelles de ton jeu.".into() }, false);
-        } else {
-            self.tally.resets += 1;
+        match self.links.get(&link).cloned() {
+            Some(Peer::Zone(id)) => {
+                self.tally.resets += 1;
+                if let Some(z) = self.zones.get_mut(&id).filter(|z| !z.ready) {
+                    z.mute = z.mute.saturating_add(1);
+                }
+            }
+            _ => self.send(link, &ClientDown::Closed { why: End::Silent, text: "Plus de nouvelles de ton jeu.".into() }, false),
         }
         self.cut(link);
     }

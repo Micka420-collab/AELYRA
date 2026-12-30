@@ -92,6 +92,9 @@ impl Realm {
     /// La couche où envoyer cette personne : son groupe d'abord, puis la couche qu'elle vient de quitter, puis la plus
     /// remplie qui respire encore. Remplir plutôt qu'étaler : un monde paraît vivant, et les couches vides peuvent se fermer.
     pub(crate) fn choose(&self, region: RegionId, who: &str) -> Option<SceneId> {
+        if region == self.rules.instance {
+            return None; // la salle d'une autre expédition n'est jamais un choix
+        }
         let r = &self.rules.regions[region];
         let free: Vec<&Scene> = self
             .scenes
@@ -164,11 +167,11 @@ impl Realm {
         let ties = self.bonds(who);
         let Some(p) = self.people.get(who) else { return };
         let Seat::Coming { scene, ticket, key, .. } = p.seat else { return };
-        let (epoch, name, state) = (p.epoch, p.name.clone(), p.state.clone());
+        let (epoch, name, state_epoch, state) = (p.epoch, p.name.clone(), p.state_epoch, p.state.clone());
         let Some(zone) = self.scene_zone(scene).map(str::to_owned) else { return };
         let lives_ms = self.rules.times.ticket as u32;
         self.await_answer(who, self.rules.times.answer);
-        self.to_zone(&zone, &ZoneDown::Expect { who: who.to_owned(), name, epoch, scene, ticket, key, lives_ms, door: door.to_owned(), ties, state });
+        self.to_zone(&zone, &ZoneDown::Expect { who: who.to_owned(), name, epoch, scene, ticket, key, lives_ms, door: door.to_owned(), ties, state_epoch, state });
     }
 
     /// La zone est prête : la personne peut recevoir son adresse, son ticket et sa clé.
@@ -276,6 +279,11 @@ impl Realm {
             self.to_zone(zone, &ZoneDown::Forget { who: who.to_owned(), epoch });
             return;
         };
+        if p.epoch == epoch && !sits && p.seat.scene().is_none() {
+            // Personne n'a reçu d'époque depuis : ce dossier est le plus récent qui existe, même arrivé après coup.
+            self.keep_parked(zone, who, epoch, state);
+            return;
+        }
         if p.epoch != epoch || !sits {
             if p.parked.as_ref() != Some(&(zone.to_owned(), epoch)) {
                 self.tally.stale += 1;
@@ -283,25 +291,18 @@ impl Realm {
             }
             return;
         }
-        if !state.is_empty() {
-            p.state = state;
-        }
-        p.parked = Some((zone.to_owned(), epoch));
         let client = p.client.is_some();
+        self.keep_parked(zone, who, epoch, state);
         let seat = self.unseat(who);
         match seat {
-            Seat::Going { region, to, door, .. } => {
+            Seat::Going { region, to, door, .. } if client => {
                 self.tally.transfers += 1;
-                if !client {
-                    // Plus personne au bout du fil : on reprendra là où l'on était, le dossier est intact.
-                    self.tell_place(who);
-                    return;
-                }
                 if let Some(p) = self.people.get_mut(who) {
                     p.eager = true;
                 }
                 match to.filter(|to| self.can_take(*to)) {
                     Some(to) => self.expect(who, to, &door, false),
+                    None if region == self.rules.instance => self.seat_eager(who), // la salle a disparu : retour sur ses pas
                     None => self.go_in(who, region, &door),
                 }
             }
@@ -323,6 +324,19 @@ impl Realm {
                 self.tally.departures += 1;
                 self.outside(who);
             }
+        }
+    }
+
+    pub(crate) fn keep_parked(&mut self, zone: &str, who: &str, epoch: u64, state: Vec<u8>) {
+        self.write(who, epoch, state);
+        if let Some(p) = self.people.get_mut(who) {
+            p.parked = Some((zone.to_owned(), epoch));
+        }
+    }
+    /// Note un dossier venu d'une zone. Un dossier vide ne dit rien : le personnage n'a pas encore été écrit.
+    pub(crate) fn write(&mut self, who: &str, epoch: u64, state: Vec<u8>) {
+        if let Some(p) = self.people.get_mut(who).filter(|p| !state.is_empty() && epoch >= p.state_epoch) {
+            (p.state, p.state_epoch) = (state, epoch);
         }
     }
 
@@ -382,7 +396,7 @@ impl Realm {
             p.seat = Seat::Going { scene, region, to: Some(to), door: door.to_owned() };
         }
         self.await_answer(who, self.rules.times.leave);
-        self.to_zone(&zone, &ZoneDown::Release { who: who.to_owned(), epoch });
+        self.to_zone(&zone, &ZoneDown::Release { who: who.to_owned(), epoch, now: false });
         Ok(())
     }
 
@@ -503,11 +517,14 @@ impl Realm {
             if other == mine {
                 return Err("Vous êtes déjà ensemble.".to_owned());
             }
-            let (a, b) = (self.scenes.get(&mine).ok_or("Inconnu")?.region, self.scenes.get(&other).ok_or("Inconnu")?.region);
-            if a != b {
-                return Err(format!("Ton groupe est ailleurs : {}.", self.rules.regions[b].name));
+            let (a, b) = (self.scenes.get(&mine).ok_or("Inconnu")?, self.scenes.get(&other).ok_or("Inconnu")?);
+            if a.region != b.region {
+                return Err(format!("Ton groupe est ailleurs : {}.", self.rules.regions[b.region].name));
             }
-            Ok((b, other))
+            if !b.run.is_empty() && !self.run_open_to(&b.run, who) {
+                return Err("Ton groupe fait un autre donjon.".to_owned());
+            }
+            Ok((b.region, other))
         })();
         let done = done.and_then(|(region, scene)| self.travel(who, region, Some(scene), "layer"));
         if let Err(why) = done {

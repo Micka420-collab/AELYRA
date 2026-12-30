@@ -12,7 +12,7 @@
 namespace aelyra::net {
 
 constexpr uint32_t kVersion = 1;
-constexpr uint64_t kContract = 0x1ae45d8cc618ca17ull;
+constexpr uint64_t kContract = 0x82245015b819317aull;
 
 enum class Role : uint8_t { Zone, Ledger };
 inline void put(Writer& w, Role v) { w.put(uint8_t(v)); }
@@ -341,13 +341,13 @@ struct Close { static constexpr uint8_t kTag = 2; uint64_t scene = 0; };
 inline void put(Writer& w, const Close& m) { w.put(m.scene); }
 inline void get(Reader& r, Close& m) { r.get(m.scene); }
 
-struct Expect { static constexpr uint8_t kTag = 3; std::string who; std::string name; uint64_t epoch = 0; uint64_t scene = 0; std::array<uint8_t, 16> ticket = {}; std::array<uint8_t, 32> key = {}; uint32_t lives_ms = 0; std::string door; Bonds ties; std::string state; };
-inline void put(Writer& w, const Expect& m) { w.text(m.who, 24); w.text(m.name, 40); w.put(m.epoch); w.put(m.scene); w.raw(m.ticket); w.raw(m.key); w.put(m.lives_ms); w.text(m.door, 32); put(w, m.ties); w.bytes(m.state, 16384); }
-inline void get(Reader& r, Expect& m) { r.text(m.who, 24); r.text(m.name, 40); r.get(m.epoch); r.get(m.scene); r.raw(m.ticket); r.raw(m.key); r.get(m.lives_ms); r.text(m.door, 32); get(r, m.ties); r.bytes(m.state, 16384); }
+struct Expect { static constexpr uint8_t kTag = 3; std::string who; std::string name; uint64_t epoch = 0; uint64_t scene = 0; std::array<uint8_t, 16> ticket = {}; std::array<uint8_t, 32> key = {}; uint32_t lives_ms = 0; std::string door; Bonds ties; uint64_t state_epoch = 0; std::string state; };
+inline void put(Writer& w, const Expect& m) { w.text(m.who, 24); w.text(m.name, 40); w.put(m.epoch); w.put(m.scene); w.raw(m.ticket); w.raw(m.key); w.put(m.lives_ms); w.text(m.door, 32); put(w, m.ties); w.put(m.state_epoch); w.bytes(m.state, 16384); }
+inline void get(Reader& r, Expect& m) { r.text(m.who, 24); r.text(m.name, 40); r.get(m.epoch); r.get(m.scene); r.raw(m.ticket); r.raw(m.key); r.get(m.lives_ms); r.text(m.door, 32); get(r, m.ties); r.get(m.state_epoch); r.bytes(m.state, 16384); }
 
-struct Release { static constexpr uint8_t kTag = 4; std::string who; uint64_t epoch = 0; };
-inline void put(Writer& w, const Release& m) { w.text(m.who, 24); w.put(m.epoch); }
-inline void get(Reader& r, Release& m) { r.text(m.who, 24); r.get(m.epoch); }
+struct Release { static constexpr uint8_t kTag = 4; std::string who; uint64_t epoch = 0; bool now = false; };
+inline void put(Writer& w, const Release& m) { w.text(m.who, 24); w.put(m.epoch); w.put(m.now); }
+inline void get(Reader& r, Release& m) { r.text(m.who, 24); r.get(m.epoch); r.get(m.now); }
 
 struct Drop { static constexpr uint8_t kTag = 5; std::string who; uint64_t epoch = 0; };
 inline void put(Writer& w, const Drop& m) { w.text(m.who, 24); w.put(m.epoch); }
