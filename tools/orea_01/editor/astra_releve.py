@@ -48,7 +48,7 @@ def appuis(voie):
     import orea_play as jeu
     import orea_mouvement as mouvement
     rep, ed, lev = garde(u, COPIE)
-    if voie not in mouvement.REPOS:
+    if voie not in mouvement.PROFILS:
         raise ValueError(voie)
     sortie = rep/'Saved/Automation'/('Appuis-'+voie+'-'+time.strftime('%Y%m%d-%H%M%S'))
     sortie.mkdir(parents=True, exist_ok=False)

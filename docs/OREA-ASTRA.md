@@ -95,8 +95,18 @@ L’éditeur du projet original, relancé par une autre session, est resté ouve
 1. Quand l’éditeur sera fermé, vérifier l’espace disponible et l’absence de modifications depuis la sauvegarde. Copier le projet vers la copie sœur AelyraOrea-Astra sans Saved, Intermediate ni DerivedDataCache. Garder le projet initial intact.
 2. Démarrer uniquement la copie sur le port local 8001 avec -ModelContextProtocolPort=8001. Confirmer le chemin du projet, ouvrir L_Quai et lancer le parcours de référence essai_maree.py sans enregistrer cette carte. Vérifier les 39 contrôles.
 3. Depuis le répertoire editor dans le chemin Python, lancer astra_releve.dupliquer(). Confirmer L_Astra_L_Quai puis astra_mesures.mesurer('avant'). Vérifier les captures et mesures avant d’activer le raccord.
-4. Mettre le module de mouvement dans Content/Python de la copie. Construire via astra_animation.construire(). Vérifier les graphes, les valeurs par cycle et les noms des os. Appliquer le raccord à la seule copie, avec git apply --check puis git apply depuis la copie du projet, options -p4 --directory=Content/Python. Recharger à froid. Refaire le parcours sur L_Quai sans l’enregistrer puis rouvrir L_Astra_L_Quai pour les essais.
-5. Mesurer les appuis de Kwang puis de Yin avec astra_releve.appuis(voie), comparer les mesures après raccord via astra_mesures.mesurer('apres'), inspecter les captures et effectuer le parcours continu. Corriger puis refaire les contrôles avant la PR.
+4. Mettre le module de mouvement dans Content/Python de la copie. Construire via astra_animation.construire(), à relancer tel quel après une panne. Vérifier les graphes, les valeurs par cycle et les noms des os. Appliquer le raccord à la seule copie, avec git apply --check puis git apply depuis la copie du projet, options -p4 --directory=Content/Python. Recharger à froid. Refaire le parcours sur L_Quai sans l’enregistrer puis rouvrir L_Astra_L_Quai pour les essais.
+5. Mesurer les appuis de Kwang, de Yin, puis du Voyageur si la PR 9 est présente, avec astra_releve.appuis(voie), comparer les mesures après raccord via astra_mesures.mesurer('apres'), inspecter les captures et effectuer le parcours continu. Corriger puis refaire les contrôles avant la PR.
+
+## Corrections après la revue du 30 décembre
+
+Trois défauts signalés par une revue du code, corrigés sans ouvrir Unreal. Aucun Blueprint n'a été construit et aucune cadence n'a été mesurée à cette étape.
+
+- **Héros et profil d'animations.** `PROFILS` dit quel profil calibré anime chaque voie. Le Voyageur emprunte celui de Kwang, dont il partage le squelette depuis la PR 9. Le squelette est noté dans `Foulees_<profil>.json` à la construction, puis comparé à celui du corps avant toute modification. Une voie sans profil garde le lecteur de base sans lever l'échec.
+- **Lecteur mesuré.** Chaque vue enregistre le lecteur qui a réellement joué (`lecteur`) et le nombre d'images conduites par Astra (`pas_astra`). Le passage `avant` impose le lecteur de base, même quand le raccord est posé, et `apres` exige Astra du début à la fin. `comparer()` refuse deux passages joués par le même lecteur, et refuse les rapports anciens qui ne le disent pas.
+- **Reprise de construction.** `construire()` peut être relancé après une panne. Un carnet `Foulees_<profil>.encours.json` est écrit avant la création, et le Blueprint reçoit un numéro de lot une fois son graphe accepté. La relance garde les paires complètes, publie les foulées manquantes ou reconstruit ce qui n'a jamais été enregistré. Un fichier sans ce numéro est considéré comme fait à la main : la construction s'arrête sans rien créer.
+
+À vérifier dans l'éditeur, car les essais utilisent des doublures d'Unreal : `set_metadata_tag` conservé après fermeture sur un AnimBlueprint, `get_animation_mode` pendant les deux passages, puis Kwang, le Voyageur et Yin choisis à la suite avec `astra_releve.appuis(voie)`. La documentation Python d'Unreal 5.0 indique aussi que `set_anim_instance_class` a été renommé `set_anim_class`. L'appel existant n'a pas été changé.
 
 ## Index local des binaires
 

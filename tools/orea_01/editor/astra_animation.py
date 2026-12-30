@@ -1,6 +1,13 @@
-"""Construction locale des deux Blueprints Astra et calibration des cycles."""
+"""Construction locale des deux Blueprints Astra et calibration des cycles.
+
+Un profil est une paire : un Blueprint et ses foulées, liés par un même numéro de lot.
+Un carnet est posé avant toute création et retiré une fois la paire publiée. Une panne laisse
+donc de quoi reprendre, et rien de ce qui existe déjà n'est réécrit.
+"""
 import json
 import math
+import os
+import uuid
 
 from orea_mouvement import AXES, RACINE, REPOS, mesurer_cycle, sequences
 
@@ -8,6 +15,9 @@ MODELES = {
     'Kwang': '/Game/ParagonKwang/Characters/Heroes/Kwang/Meshes/KwangRosewood',
     'Yin': '/Game/ParagonYin/Characters/Heroes/Yin/Skins/WindGauntlet/Meshes/Yin_WindGauntlet',
 }
+
+# Étiquette posée sur un Blueprint une fois son graphe contrôlé, avant son enregistrement.
+MARQUE = 'AstraLot'
 
 
 def graphe(repos, pieds):
@@ -72,48 +82,130 @@ def mesurer(u, voie, modele):
                 pistes[j].append((avant*v.y-droite*v.x, v.z))
         fiche['distance'] = mesurer_cycle(duree, pistes)
         u.log(f"Astra • {voie} {nom} • {fiche['distance']:.2f} cm par cycle")
-    return dict(pieds=pieds, clips=clips)
+    return dict(squelette=squelette.get_path_name(), pieds=pieds, clips=clips)
+
+
+def ecrire(chemin, contenu):
+    """Pose un fichier entier ou rien, sans remplacer un fichier présent."""
+    if chemin.exists():
+        raise FileExistsError(chemin)
+    brouillon = chemin.with_name(chemin.name+'.tmp')
+    with brouillon.open('w', encoding='utf8') as flux:
+        json.dump(contenu, flux, ensure_ascii=False, indent=2, allow_nan=False)
+        flux.flush()
+        os.fsync(flux.fileno())
+    os.replace(brouillon, chemin)
+
+
+def fichiers(dossier, profil):
+    return (dossier/('Foulees_'+profil+'.json'), dossier/('Foulees_'+profil+'.encours.json'),
+            dossier/('ABP_Astra_'+profil+'.uasset'))
+
+
+def lire(chemin):
+    """Le contenu, None s'il manque, un dictionnaire vide s'il est illisible."""
+    if not chemin.exists():
+        return None
+    try:
+        contenu = json.loads(chemin.read_text(encoding='utf8'))
+    except (OSError, ValueError):
+        return {}
+    return contenu if isinstance(contenu, dict) else {}
+
+
+def etat(u, dossier, profil):
+    """Où en est une paire, sans rien modifier.
+
+    neuf, repris : aucun Blueprint, il reste à construire.
+    publier : notre Blueprint est contrôlé, il manque ses foulées.
+    complet : la paire est là et porte le même lot.
+    brouillon : un essai refusé reste ouvert dans l'éditeur, jamais enregistré.
+    inconnu : fait à la main ou abîmé, à regarder avant toute chose.
+    """
+    foulees, carnet, disque = fichiers(dossier, profil)
+    fiche, notes = lire(foulees), lire(carnet)
+    if u.EditorAssetLibrary.does_asset_exist(RACINE+'ABP_Astra_'+profil):
+        abp = u.load_asset(RACINE+'ABP_Astra_'+profil)
+        lot = abp and u.EditorAssetLibrary.get_metadata_tag(abp, MARQUE)
+        if (lot and fiche and fiche.get('lot') == lot and disque.exists()
+                and (notes is None or notes.get('lot') == lot)):
+            return 'complet'
+        if lot and fiche is None and notes and notes.get('lot') == lot:
+            return 'publier'
+        return 'brouillon' if abp and not lot and fiche is None and notes and not disque.exists() else 'inconnu'
+    if disque.exists() or fiche is not None:
+        return 'inconnu'
+    return 'neuf' if notes is None else 'repris'
+
+
+def fabriquer(u, profil, modele, data):
+    """Crée le Blueprint en mémoire et ne l'étiquette qu'une fois son graphe accepté."""
+    bp = u.BlueprintEditorLibrary
+    ed = u.EditorAssetLibrary
+    fab = u.AnimBlueprintFactory()
+    fab.set_editor_property('target_skeleton', modele.get_editor_property('skeleton'))
+    fab.set_editor_property('preview_skeletal_mesh', modele)
+    abp = u.AssetToolsHelpers.get_asset_tools().create_asset(
+        'ABP_Astra_'+profil, RACINE.rstrip('/'), u.AnimBlueprint, fab)
+    if not abp:
+        raise RuntimeError('Création du Blueprint refusée')
+    for i in range(2):
+        for prefixe, t in [('AstraPied', bp.get_struct_type(u.Vector.static_struct())),
+                           ('AstraPoids', bp.get_basic_type_by_name('float'))]:
+            if not bp.add_member_variable(abp, prefixe+str(i), t):
+                raise RuntimeError('Variable absente ' + prefixe)
+    if not bp.compile_blueprint(abp):
+        raise RuntimeError('Variables non compilées')
+    texte = graphe(data['clips'][REPOS[profil]]['asset'], data['pieds'])
+    dsl = u.get_default_object(u.AnimBlueprintDslToolset)
+    resultat = dsl.call_method('Write', (abp.get_path_name(), texte, 'AnimGraph'))
+    if resultat.warnings or not resultat.revision or not bp.compile_blueprint(abp):
+        raise RuntimeError('Contrôler le graphe avant enregistrement ' + str(resultat.warnings))
+    ed.set_metadata_tag(abp, MARQUE, data['lot'])
+    if ed.get_metadata_tag(abp, MARQUE) != data['lot']:
+        raise RuntimeError('Étiquette de lot refusée')
+
+
+def publier(u, dossier, profil):
+    """Enregistre le Blueprint s'il ne l'est pas encore, puis pose ses foulées à côté."""
+    foulees, carnet, disque = fichiers(dossier, profil)
+    if not disque.exists():
+        abp = u.load_asset(RACINE+'ABP_Astra_'+profil)
+        if not u.EditorAssetLibrary.save_loaded_asset(abp, False) or not disque.exists():
+            raise RuntimeError('Enregistrement impossible')
+    ecrire(foulees, lire(carnet))
 
 
 def construire():
+    """Construit ce qui manque et rend l'état trouvé pour chaque profil. Peut être relancé après une panne."""
     import unreal as u
     from astra_releve import garde, COPIE
     projet, _, _ = garde(u, COPIE)
-    outils = u.AssetToolsHelpers.get_asset_tools()
-    ed = u.EditorAssetLibrary
-    bp = u.BlueprintEditorLibrary
-    dsl = u.get_default_object(u.AnimBlueprintDslToolset)
     dossier = projet/'Content/Orea/Astra/Anim'
+    etats = {profil: etat(u, dossier, profil) for profil in MODELES}
+    for profil, vu in etats.items():
+        if vu == 'inconnu':
+            raise RuntimeError('ABP_Astra_' + profil + ' ou ses foulées ne viennent pas de cette construction. '
+                               'Rien n’a été modifié : les mettre de côté, puis relancer.')
+        if vu == 'brouillon':
+            raise RuntimeError('Un essai refusé de ABP_Astra_' + profil + ' reste ouvert. L’examiner, fermer '
+                               'l’éditeur sans l’enregistrer, puis relancer.')
+    # Toutes les mesures passent avant la première création.
     lots = {}
-    for voie, chemin in MODELES.items():
-        nom = 'ABP_Astra_'+voie
-        if ed.does_asset_exist(RACINE+nom) or (dossier/('Foulees_'+voie+'.json')).exists():
-            raise RuntimeError('Construction déjà présente, conserver ' + nom)
-        modele = u.load_asset(chemin)
-        lots[voie] = (modele, mesurer(u, voie, modele))
+    for profil, vu in etats.items():
+        if vu in ('neuf', 'repris'):
+            modele = u.load_asset(MODELES[profil])
+            lots[profil] = modele, dict(lot=uuid.uuid4().hex, profil=profil, **mesurer(u, profil, modele))
     dossier.mkdir(parents=True, exist_ok=True)
-    a_sauver = []
-    for voie, (modele, data) in lots.items():
-        fab = u.AnimBlueprintFactory()
-        fab.set_editor_property('target_skeleton', modele.get_editor_property('skeleton'))
-        fab.set_editor_property('preview_skeletal_mesh', modele)
-        abp = outils.create_asset('ABP_Astra_'+voie, RACINE.rstrip('/'), u.AnimBlueprint, fab)
-        if not abp:
-            raise RuntimeError('Création du Blueprint refusée')
-        for i in range(2):
-            for prefixe, t in [('AstraPied', bp.get_struct_type(u.Vector.static_struct())),
-                               ('AstraPoids', bp.get_basic_type_by_name('float'))]:
-                if not bp.add_member_variable(abp, prefixe+str(i), t):
-                    raise RuntimeError('Variable absente ' + prefixe)
-        if not bp.compile_blueprint(abp):
-            raise RuntimeError('Variables non compilées')
-        texte = graphe(data['clips'][REPOS[voie]]['asset'], data['pieds'])
-        resultat = dsl.call_method('Write', (abp.get_path_name(), texte, 'AnimGraph'))
-        if resultat.warnings or not resultat.revision or not bp.compile_blueprint(abp):
-            raise RuntimeError('Contrôler le graphe avant enregistrement ' + str(resultat.warnings))
-        a_sauver.append((voie, abp, data))
-    for voie, abp, data in a_sauver:
-        if not ed.save_loaded_asset(abp, False):
-            raise RuntimeError('Enregistrement impossible')
-        with (dossier/('Foulees_'+voie+'.json')).open('x', encoding='utf8') as flux:
-            json.dump(data, flux, ensure_ascii=False, indent=2)
+    for profil, vu in etats.items():
+        carnet = fichiers(dossier, profil)[1]
+        if profil in lots:
+            # Un carnet sans Blueprint ne décrit rien : ses mesures sont refaites, le script a pu changer.
+            carnet.unlink(missing_ok=True)
+            ecrire(carnet, lots[profil][1])
+            fabriquer(u, profil, *lots[profil])
+        if vu != 'complet':
+            publier(u, dossier, profil)
+        carnet.unlink(missing_ok=True)
+        u.log('Astra • ' + profil + ' • ' + vu)
+    return etats

@@ -12,6 +12,8 @@ VUES = {
     'duel': (-11575., 1250., 7916., 0., False),
 }
 CARTE = '/Game/Orea/Astra/L_Astra_L_Quai'
+# Le lecteur que chaque passage doit exercer du début à la fin.
+LECTEURS = {'avant': 'base', 'apres': 'astra'}
 
 
 def bilan(intervalles):
@@ -24,6 +26,25 @@ def bilan(intervalles):
                 maximum=max(intervalles), sup50=sum(x > 50 for x in intervalles))
 
 
+def lecteur(u, g):
+    """Le lecteur qui anime vraiment le héros : l'état annoncé doit s'accorder avec le mode du composant."""
+    if getattr(g, '_astra_echec', False):
+        return 'repli'
+    actif = bool(getattr(g, '_astra_actif', False))
+    mode = g.actor.skeletal_mesh_component.get_animation_mode()
+    if mode == (u.AnimationMode.ANIMATION_BLUEPRINT if actif else u.AnimationMode.ANIMATION_SINGLE_NODE):
+        return 'astra' if actif else 'base'
+    return 'indéterminé'
+
+
+def controler_lecteur(phase, nom, images, pas):
+    """`pas` compte les images conduites par Astra. Une image d'écart vient de l'ordre des rappels."""
+    if nom != LECTEURS[phase]:
+        raise RuntimeError(f'Passage {phase} joué par le lecteur {nom}, attendu {LECTEURS[phase]}')
+    if (pas != 0) if phase == 'avant' else abs(images-pas) > 1:
+        raise RuntimeError(f'Passage {phase} : {pas} images conduites par Astra sur {images}')
+
+
 def comparer(avant, apres):
     if any(r['statut'] != 'réussi' for r in (avant, apres)):
         raise ValueError('Passage incomplet')
@@ -34,6 +55,8 @@ def comparer(avant, apres):
         a, b = avant['vues'][nom], apres['vues'][nom]
         if a['conditions'] != b['conditions']:
             raise ValueError('Conditions différentes pour ' + nom)
+        if (a.get('lecteur'), b.get('lecteur')) != (LECTEURS['avant'], LECTEURS['apres']):
+            raise ValueError(f"{nom} : lecteurs {a.get('lecteur')} puis {b.get('lecteur')}, rien à comparer")
         resultat[nom] = {k: 100*(b[k]/a[k]-1) for k in ('moyenne', 'p95')}
     return resultat
 
@@ -81,6 +104,8 @@ def mesurer(phase):
         if not s.galerie.opened or s.game.path is not None:
             raise RuntimeError('Session temporaire et sélection requises')
         s.galerie.select(0)
+        # La référence reste mesurable quand le raccord est déjà posé.
+        s.galerie.astra_interdit = phase == 'avant'
         s.galerie.commit()
         if s.galerie.active != 'Kwang':
             raise RuntimeError('Entrée de Kwang refusée')
@@ -105,6 +130,8 @@ def mesurer(phase):
                               gpu=gpu, heure=s.ciel.clock.hour)
             mesures = []
             coups = 0
+            attendu = LECTEURS[phase]
+            pas = getattr(s.galerie, '_astra_pas', 0)
             depart = precedent = time.perf_counter()
             while precedent - depart < 8.:
                 if nom == 'duel' and coups < 2 and precedent - depart >= (.2, 7.4)[coups]:
@@ -118,11 +145,15 @@ def mesurer(phase):
                 precedent = maintenant
                 if s.pawn != p or s.pc.get_viewport_size() != vue or s.ciel.wet != float(pluie):
                     raise RuntimeError('Conditions de test instables')
+                if lecteur(u, s.galerie) != attendu:
+                    raise RuntimeError('Lecteur changé pendant la mesure : ' + lecteur(u, s.galerie))
             if (p.get_actor_location()-pos).length() > 5.:
                 raise RuntimeError('Le personnage a quitté le repère')
-            if phase == 'apres' and not getattr(s.galerie, '_astra_actif', False):
-                raise RuntimeError('Repli sur le contrôleur initial')
-            rapport['vues'][nom] = dict(conditions=conditions, coups=coups, **bilan(mesures))
+            joue = lecteur(u, s.galerie)
+            pas = getattr(s.galerie, '_astra_pas', 0)-pas
+            controler_lecteur(phase, joue, len(mesures), pas)
+            rapport['vues'][nom] = dict(conditions=conditions, coups=coups, lecteur=joue, pas_astra=pas,
+                                        **bilan(mesures))
             u.SystemLibrary.execute_console_command(s.world, 'Shot filename="' +
                                                     (dossier/(nom+'.png')).as_posix()+'"', s.pc)
             yield from attendre(1.)

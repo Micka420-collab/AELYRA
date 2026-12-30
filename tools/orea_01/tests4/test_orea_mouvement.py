@@ -96,7 +96,7 @@ class TestsPas(unittest.TestCase):
             m.bilan([1]*59)
         def rapport(phase, pluie):
             return dict(phase=phase, statut='réussi', vues={
-                k: dict(conditions=[pluie], **m.bilan([15.]*100)) for k in m.VUES})
+                k: dict(conditions=[pluie], lecteur=m.LECTEURS[phase], **m.bilan([15.]*100)) for k in m.VUES})
         avant = rapport('avant', True)
         self.assertEqual(m.comparer(avant, rapport('apres', True))['duel']['moyenne'], 0.)
         with self.assertRaises(ValueError):
