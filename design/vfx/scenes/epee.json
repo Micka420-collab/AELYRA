@@ -1,0 +1,31 @@
+{
+  "nom": "Enchaînement de l'épée",
+  "sens": "Entaille de Suture, Ourlet tournant, Treizième Point sur une cible. Durées, portées et puissances viennent de design/data/abilities.json.",
+  "duree": 5.3,
+  "acteurs": {
+    "joueur": {"mesh": "mannequin", "arme": "epee", "classe": "blade", "garde": "garde_epee", "couleurs": "joueur", "etoffe": true, "place": [0, 0, 0]},
+    "cible": {"mesh": "mannequin", "garde": "garde_neutre", "couleurs": "cible", "place": [2, 0, 0], "angle": 180}
+  },
+  "actions": [
+    {"t": 0.9, "qui": "joueur", "technique": "ab_sword_1", "cibles": ["cible"], "reaction": {"geste": "touche_leger", "decale": -0.005}},
+    {"t": 1.4, "qui": "joueur", "technique": "ab_sword_6", "cibles": ["cible"], "reaction": {"geste": "touche_lourd", "decale": 0.005}},
+    {"t": 2.1, "qui": "joueur", "technique": "ab_sword_8", "cibles": ["cible"], "reaction": "projete", "souffle": 95}
+  ],
+  "titres": [[0.88, 1.42, "Entaille de Suture"], [1.42, 2.08, "Ourlet tournant"], [2.12, 4.4, "Treizième Point"]],
+  "plans": {
+    "jeu": {
+      "note": "Caméra de jeu : à droite et au-dessus du héros. Elle suit le saut du Treizième Point, puis s'approche.",
+      "formules": {"c": "t-2.1", "b": "t-2.7", "d": "lisse(.3,5,t)", "saut": "lisse(.20,.46,c)*(1-lisse(-.06,.10,b))"},
+      "oeil": ["-2.3+.45*d", "4.55-.3*d", "2.25-.25*d-.85*saut"],
+      "cible": ["1.15+.5*lisse(.1,1.2,b)", 0, "1+.72*saut"],
+      "fov": ".78+.16*saut+si(b,.05*exp(-b*6),0)-.05*lisse(.8,2,b)"
+    },
+    "ralenti": {
+      "note": "Au ras du sol, côté cible.",
+      "formules": {"c": "t-2.1", "b": "t-2.7", "u": "rampe(2.15,4.2,t)", "saut": "lisse(.20,.46,c)*(1-lisse(-.06,.10,b))"},
+      "oeil": ["4.6-1.2*u", "3.4+.5*u", ".55+.35*u"],
+      "cible": [1.35, 0, ".95+.85*saut"],
+      "fov": 0.92
+    }
+  }
+}

@@ -505,6 +505,29 @@ class Restitution(Banc):
         self.assertIsNone(self.s)
         self.assertIsNotNone(proc.poll())
 
+    def test_fin_de_jeu_apres_le_ramassage(self):
+        """Unreal a déjà repris la mémoire des écrans quand la partie se ferme."""
+        self.touche('Enter','I')
+        for w in (*u.VUE.poses,u.HEROS,self.monde):w.valide=None
+        u.journal.clear()
+        u.EN_JEU=False
+        self.image()
+        self.assertIsNone(self.s)
+        self.assertEqual([x for x in u.journal if 'fermeture' in str(x)],[])
+
+    def test_garde_vaincu_puis_oublie_par_le_moteur(self):
+        """Le corps du garde disparaît, puis sa mémoire est reprise : la partie continue."""
+        self.entrer()
+        interface=self.s.ui
+        for etat in (False,None):
+            self.monde.garde.valide=etat
+            self.image(40)
+            self.assertIsNone(jeu._failed)
+            self.assertIs(self.s.ui,interface,'la belle interface reste en place')
+        self.aller(-143.8,.47)
+        self.touche('E')
+        self.assertEqual(self.data['prises'],['escale'])
+
     def test_ouverture_interrompue(self):
         """Une erreur au montage de la partie referme aussi ce qui était déjà ouvert."""
         jeu.uninstall()

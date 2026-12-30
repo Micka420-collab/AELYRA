@@ -18,7 +18,7 @@ ed,mp,put,part,tools,save,BASE,log=q.ed,q.mp,q.put,q.part,q.tools,q.save,q.BASE,
 GARDE={
  'Lame':('/Game/ParagonKwang/Characters/Heroes/Kwang/Meshes/Kwang_GDC',
          '/Game/ParagonKwang/Characters/Heroes/Kwang/Animations/Idle',-140.42,6.70,7805.4,-12.,1.95),
- # Yin porte la tenue de base à l'écran des voies : Néria garde la tenue masquée, blanche et rouge.
+ # Yin porte la tenue de base à l'écran des voies : Perluise garde la tenue masquée, blanche et rouge.
  'Courant':('/Game/ParagonYin/Characters/Heroes/Yin/Skins/WindGauntlet/Meshes/Yin_WindGauntlet',
          '/Game/ParagonYin/Characters/Heroes/Yin/Animations/Idle_Combat',-137.68,6.70,7805.4,12.,1.83),
 }

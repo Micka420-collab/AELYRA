@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Parties organiques du garde de cendre : visage, bras nu, mains, gambison, pantalon, bottes, écharpe."""
 from __future__ import annotations
 

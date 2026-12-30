@@ -332,8 +332,7 @@ void Realm::steer(Id id, const Spot& at, double fx, double fy, double vx, double
 void Realm::walk(Id id, double dx, double dy) {
     const Body* b = body(id);
     if (!b || b->kin != Kin::Hero || b->driven || !sane(dx) || !sane(dy)) return;
-    const double length = std::max(1.0, std::hypot(dx, dy));  // une direction, jamais une vitesse
-    fight_.move(b->uid, dx / length, dy / length);
+    fight_.move(b->uid, dx, dy);  // Combat ramène toute direction à un
 }
 
 // Même calcul que Combat::advance pour une unité que l'hôte déplace ; la course s'y ajoute hors incantation.
@@ -1100,7 +1099,7 @@ bool Realm::advance(Hero& hero, const Fixture& f) {
         const size_t dot = tag.find('.');
         const std::string quest = tag.substr(0, dot), id = tag.substr(dot + 1);
         const StoryStep* s = library.story.step(r.story, quest);
-        if (!s || s->id != id || !s->options.empty() || r.touched[tag].count(f.key)) continue;
+        if (!s || s->id != id || r.touched[tag].count(f.key)) continue;  // un choix sans réponse, l'histoire le refuse
         std::string error;
         r.touched[tag].insert(f.key);
         if (progress(r, quest, id, "", error)) any = true;
