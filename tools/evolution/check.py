@@ -21,6 +21,7 @@ WORDS = {2: "deux", 3: "trois", 4: "quatre", 5: "cinq", 6: "six", 7: "sept", 8: 
          15: "quinze", 18: "dix-huit", 20: "vingt", 30: "trente", 40: "quarante", 50: "cinquante"}
 GAINS = {"main", "side", "dungeon", "raid", "recited", "creature", "mission", "event", "crossing", "ruin", "recipe", "birth", "trail"}
 BOUGHT = {"recipe", "work", "boat"}        # ce que l'or accélère ne prouve pas que l'on était là
+SOON = 8                                   # semaine où une tenue sans date, que l'on peut commencer dès l'arrivée, s'annonce au plus tard
 
 # Champs obligatoires, puis permis, de chaque sorte de ligne. Une puissance, un prix ou une chance n'y ont pas de place : ils sont refusés.
 LINE = "id speaker text", "when"
@@ -279,7 +280,9 @@ def sources(data, ok):
     first = {"quest": lambda i: scripts[i]["opens_week"], "vote": lambda i: week_of(data["events"][data["choices"][i]["event_id"]]["start_day"]), "event": lambda i: week_of(data["events"][i]["start_day"])}
     first |= dict.fromkeys(("dungeon", "alone", "unbroken", "six", "recited", "first"), lambda i: data["dungeons"][i]["opens_week"])
     for row in (*e["feats"], *e["titles"], *e["patches"]["records"], *data["outfits"]["records"]):
-        name, source = row["id"], row["source"]
+        name, source, late = row["id"], row["source"], f'{row["id"]} : s\'annonce après avoir pu être gagnée'
+        if source["kind"] == "sewn":
+            ok(row["opens_week"] <= scripts.get(source["quest"], row)["opens_week"], late)
         if source["kind"] in ("sewn", "city"):
             continue
         ok(source["kind"] in known and type(source["count"]) is int and source["count"] >= 1, f"{name} : le serveur ne constate jamais « {source['kind']} »")
@@ -301,9 +304,9 @@ def sources(data, ok):
             ok(alone or ids == shared or row in e["titles"], f"{name} : une voie ou un camp n'y a pas droit")
             most = 1
         ok(source["count"] <= most, f"{name} : demande {source['count']}, l'année n'en offre que {most}")
-        if "opens_week" in row and source["kind"] in first and ids:
-            weeks = sorted(first[source["kind"]](i) for i in ids)
-            ok(row["opens_week"] <= weeks[0 if source["kind"] in ("quest", "event") else min(source["count"], len(weeks)) - 1], f"{name} : s'annonce après avoir pu être gagnée")
+        if "opens_week" in row and ids:
+            weeks = sorted(first[source["kind"]](i) for i in ids) if source["kind"] in first else [SOON]
+            ok(row["opens_week"] <= weeks[0 if source["kind"] in ("quest", "event") else min(source["count"], len(weeks)) - 1], late)
 
 
 # -- textes ---------------------------------------------------------------------
@@ -375,7 +378,7 @@ def numbers(data, ok):
         source, said = row["source"], " ".join(row.get(f, "") for f in ("name", "hint", "text"))
         if source["kind"] == "sewn" or source["count"] == 1:
             continue
-        whole = source["ids"] == "all" and known[source["kind"]] and source["count"] == len(known[source["kind"]]) and re.search(r"\btoutes? les|\btous les", said, re.I)
+        whole = source["ids"] == "all" and known.get(source["kind"]) and source["count"] == len(known[source["kind"]]) and re.search(r"\btoutes? les|\btous les", said, re.I)
         ok(whole or re.search(rf"\b{WORDS[source['count']] if source['count'] in WORDS else source['count']}\b", said, re.I), f'{row["id"]} : ses phrases ne disent pas « {WORDS.get(source["count"], source["count"])} »')
 
 
