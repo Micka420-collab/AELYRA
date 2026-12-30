@@ -1051,14 +1051,22 @@
   "notes": "Dimensions 38 × 30 × 12 cm.",
   "budget": null,
   "validation": {
-   "status": "licence_verifiee",
-   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
   },
   "integration": {
    "status": "non_integre",
    "location": null
   },
-  "tests": []
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
  },
  {
   "id": "wine_barrel_01",
@@ -1151,14 +1159,22 @@
   "notes": "Dimensions Lot de 4,4 × 3,3 × 1,0 m.",
   "budget": "Lot à séparer avant import.",
   "validation": {
-   "status": "licence_verifiee",
-   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
   },
   "integration": {
    "status": "non_integre",
    "location": null
   },
-  "tests": []
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
  },
  {
   "id": "wooden_bucket_02",
@@ -1251,14 +1267,22 @@
   "notes": "Dimensions 83 × 41 × 35 cm.",
   "budget": null,
   "validation": {
-   "status": "licence_verifiee",
-   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
   },
   "integration": {
    "status": "non_integre",
    "location": null
   },
-  "tests": []
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
  },
  {
   "id": "wooden_display_shelves_01",
@@ -1335,13 +1359,21 @@
   "notes": "Dimensions 22 × 24 × 53 cm.",
   "budget": null,
   "validation": {
-   "status": "licence_verifiee",
-   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
   },
   "integration": {
    "status": "non_integre",
    "location": null
   },
-  "tests": []
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
  }
 ]
