@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "rules": {
+    "active_meals_max": 1,
+    "bonus_cap": 0.08,
+    "allowed": "out_of_combat",
+    "no_hunger_penalty": true
+  },
+  "meals": [
+    {
+      "id": "rib_bread",
+      "minutes": 20,
+      "effects": {
+        "hp": 0.02
+      }
+    },
+    {
+      "id": "field_ration",
+      "minutes": 30,
+      "effects": {
+        "hp": 0.03
+      }
+    },
+    {
+      "id": "warm_broth",
+      "minutes": 30,
+      "effects": {
+        "hp": 0.03,
+        "armor": 0.03
+      }
+    },
+    {
+      "id": "quay_stew",
+      "minutes": 45,
+      "effects": {
+        "hp": 0.05
+      }
+    },
+    {
+      "id": "keel_pie",
+      "minutes": 45,
+      "effects": {
+        "armor": 0.06,
+        "hp": 0.02
+      }
+    },
+    {
+      "id": "storm_tea",
+      "minutes": 45,
+      "effects": {
+        "speed": 0.04,
+        "power": 0.02
+      }
+    },
+    {
+      "id": "vigil_feast",
+      "minutes": 60,
+      "effects": {
+        "hp": 0.05,
+        "power": 0.04
+      },
+      "shared": {
+        "radius_m": 8,
+        "portions": 4
+      }
+    }
+  ],
+  "feeds": [
+    {
+      "id": "amber_mash",
+      "satiety": 35,
+      "trust": 1
+    },
+    {
+      "id": "lichen_bale",
+      "satiety": 35,
+      "trust": 1
+    },
+    {
+      "id": "current_grain",
+      "satiety": 45,
+      "trust": 2
+    },
+    {
+      "id": "hearth_feast",
+      "satiety": 80,
+      "trust": 6,
+      "any_diet": true
+    }
+  ],
+  "notes": "Manger prépare une sortie. Ne pas manger n’enlève rien."
+}

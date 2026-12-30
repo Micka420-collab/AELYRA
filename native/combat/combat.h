@@ -86,6 +86,7 @@ struct Rules {
     std::vector<double> diminish;
     double threat_damage, threat_heal, threat_protection;
     double potion_ratio, potion_cooldown;
+    double versus_damage, versus_control;
     double cap_reduction, cap_vulnerable, cap_weaken, cap_haste, cap_slow;
     int rank_max, points_per_level, mutation_rank;
     double power_per_rank;
@@ -196,6 +197,9 @@ public:
     std::vector<Zone> zones;
     std::vector<Event> events;  // vidée au début de chaque pas par l'appelant
     std::function<bool(const Unit&, const Unit&)> line_of_sight;
+    // Qui peut blesser qui entre joueurs. Vide : deux équipes s'affrontent, jamais deux coéquipiers.
+    std::function<bool(int, int)> versus;
+    bool hurts(const Unit& a, const Unit& b);
 
 private:
     struct Corpse { double x, y, when; };
@@ -207,6 +211,7 @@ private:
     Event& emit(const char* kind, int uid);
     Unit& add(int team, Role role, const Stats& stats, double x, double y);
     Unit* accept(int uid);
+    bool players(const Unit& a, const Unit& b, int& ra, int& rb);
     std::vector<Unit*> foes(const Unit& u);
     std::vector<Unit*> allies(const Unit& u);
     Result begin(Unit& u, const std::string& ability, int target, const std::pair<double, double>* point);

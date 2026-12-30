@@ -1,0 +1,199 @@
+"""Domaines : maisons, maison commune, quartier général et enclos.
+
+Les terrains sont instanciés : aucun n'est jamais épuisé, personne ne paie de
+loyer et rien n'est saisi. Un aménagement est accepté en entier ou refusé.
+"""
+from math import cos, isfinite, radians, sin
+
+from .herd import Pen
+from .world import need
+
+LAYOUT_MAX = 100
+
+
+class Estate:
+    def __init__(self, eid, plot, offer, owner, paid):
+        self.id, self.plot, self.offer, self.owner, self.paid = eid, plot, offer, owner, paid
+        self.access = "private"
+        self.friends = frozenset()
+        self.rooms = {}             # pièce -> {"walls", "floors", "layout"}
+
+
+def corners(x, z, w, d, yaw):
+    c, s = cos(radians(yaw)), sin(radians(yaw))
+    return [(x + u * w / 2 * c - v * d / 2 * s, z + u * w / 2 * s + v * d / 2 * c) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def overlap(p, q, eps=1e-6):
+    """Axes séparateurs entre deux rectangles tournés."""
+    for shape in (p, q):
+        for i in range(2):
+            ax, az = shape[i + 1][0] - shape[i][0], shape[i + 1][1] - shape[i][1]
+            pp, qq = ([ax * x + az * z for x, z in s] for s in (p, q))
+            if max(pp) <= min(qq) + eps or max(qq) <= min(pp) + eps:
+                return False
+    return True
+
+
+class Estates:
+    def __init__(self, world, guilds, herd):
+        self.w, self.guilds, self.herd, self.r = world, guilds, herd, world.rules.estate
+        self.owned = {}
+        guilds.estates = herd.estates = self
+
+    # -- droits ---------------------------------------------------------------
+    def may(self, who, e, permission):
+        return e.owner == who or (e.owner.startswith("g:") and self.guilds.allowed(who, permission, e.owner[2:]))
+
+    def mine(self, actor, eid, permission):
+        e = self.owned.get(eid)
+        need(e is not None, "Domaine inconnu")
+        need(self.may(actor, e, permission), "Tu n’as pas ce droit ici")
+        self.w.touch(e)
+        return e
+
+    def can_enter(self, who, eid):
+        """Décidé par le serveur à la porte, selon le choix du propriétaire."""
+        e = self.owned.get(eid)
+        if e is None:
+            return False
+        if self.may(who, e, "enter") or e.access == "public":
+            return True
+        if e.access == "friends":
+            return who in e.friends
+        if e.access == "guild":
+            gid = self.guilds.of.get(who)
+            return gid is not None and gid == (e.owner[2:] if e.owner.startswith("g:") else self.guilds.of.get(e.owner))
+        return False
+
+    def set_access(self, actor, eid, access):
+        need(access in self.r["access"], "Choix inconnu")
+        self.mine(actor, eid, "build").access = access
+
+    def set_friend(self, actor, eid, who, on):
+        e = self.mine(actor, eid, "build")
+        need(who.startswith("c:"), "Personnage inconnu")
+        e.friends = e.friends | {who} if on else e.friends - {who}
+        need(len(e.friends) <= self.r["friends_max"], "Ta liste est pleine")
+
+    # -- achat --------------------------------------------------------------------
+    def buy(self, actor, plot_id):
+        plot = self.w.rules.plots.get(plot_id)
+        need(plot is not None, "Terrain inconnu")
+        offer = self.w.rules.offers[plot["offer"]]
+        kind, owner = offer["kind"], actor
+        if kind.startswith("guild") or offer.get("owner") == "guild":
+            owner = self.guilds.require(actor, "build").holder
+        same = [e for e in self.owned.values() if e.owner == owner and self.w.rules.offers[e.offer]["kind"] == kind]
+        if kind == "pen":
+            limit = self.r["pen_max_per_owner"][offer["owner"]]
+        elif kind == "house":
+            # L'alcôve gratuite ne compte pas avec la maison achetée.
+            same = [e for e in same if (e.offer == "nook") == (offer["id"] == "nook")]
+            limit = self.r["own_max"]["nook" if offer["id"] == "nook" else "house"]
+        else:
+            limit = self.r["own_max"][kind]
+        need(len(same) < limit, "Tu possèdes déjà ce type de domaine")
+        self.w.pay(owner, None, offer["price_gold"], "estate_buy")
+        e = Estate(self.w.serial("e"), plot_id, offer["id"], owner, offer["price_gold"])
+        for room in offer.get("rooms", ()):
+            if room["price_gold"] == 0:
+                e.rooms[room["id"]] = self._bare()
+        self.w.assign(self.owned, e.id, e)
+        if kind == "pen":
+            self.w.assign(self.herd.pens, e.id, Pen(e.id, self.w.now))
+        if kind == "guild_hq":
+            self.w.put(self.guilds.guilds[owner[2:]], "hq", e.id)
+        return e.id
+
+    def _bare(self):
+        return {"walls": self.r["styles"]["walls"][0]["id"], "floors": self.r["styles"]["floors"][0]["id"], "layout": ()}
+
+    def upgrade(self, actor, eid):
+        """Agrandit sur place : meubles, animaux et victoires restent là."""
+        e = self.mine(actor, eid, "build")
+        after = next((o for o in self.w.rules.offers.values() if o.get("upgrade_from") == e.offer), None)
+        need(after is not None, "Ce domaine a déjà sa plus grande taille")
+        self.w.pay(e.owner, None, after["price_gold"], "estate_upgrade")
+        e.offer, e.paid = after["id"], e.paid + after["price_gold"]
+        return e.offer
+
+    def add_room(self, actor, eid, room_id):
+        e = self.mine(actor, eid, "build")
+        room = self._room(e, room_id)
+        need(room_id not in e.rooms, "Cette pièce existe déjà")
+        self.w.pay(e.owner, None, room["price_gold"], "estate_room")
+        e.paid += room["price_gold"]
+        e.rooms[room_id] = self._bare()
+
+    def _room(self, e, room_id):
+        room = next((r for r in self.w.rules.offers[e.offer].get("rooms", ()) if r["id"] == room_id), None)
+        need(room is not None, "Pièce inconnue")
+        return room
+
+    def sell(self, actor, eid):
+        """Rend le terrain contre une part du prix. Les meubles reviennent au propriétaire."""
+        e = self.mine(actor, eid, "promote")
+        need(e.offer != "nook", "L’alcôve est à toi pour toujours")
+        need(not any(a.pen == eid for a in self.herd.animals.values()), "Déplace d’abord les animaux")
+        for room in e.rooms.values():
+            for item_id, *_ in room["layout"]:
+                self.w.move(None, e.owner, item_id, 1, "unfurnish")
+        self.w.pay(None, e.owner, int(e.paid * self.r["refund_ratio"]), "estate_sell")
+        self.w.assign(self.owned, eid, None)
+        if eid in self.herd.pens:
+            self.w.assign(self.herd.pens, eid, None)
+        if e.owner.startswith("g:"):
+            g = self.guilds.guilds[e.owner[2:]]
+            if g.hq == eid:
+                self.w.put(g, "hq", None)
+                self.w.put(g, "display", ())      # les victoires restent inscrites
+
+    # -- décoration ---------------------------------------------------------------
+    def style(self, actor, eid, room_id, part, style_id):
+        e = self.mine(actor, eid, "decorate")
+        need(room_id in e.rooms and part in ("walls", "floors"), "Pièce inconnue")
+        row = next((s for s in self.r["styles"][part] if s["id"] == style_id), None)
+        need(row is not None, "Finition inconnue")
+        if e.rooms[room_id][part] != style_id:
+            self.w.pay(actor, None, row["price_gold"], "estate_style")
+            e.rooms[room_id] = {**e.rooms[room_id], part: style_id}
+
+    def check_layout(self, room, layout):
+        """Rend l'aménagement normalisé, ou refuse en disant pourquoi."""
+        need(type(layout) in (list, tuple) and len(layout) <= min(LAYOUT_MAX, room["furniture_max"]), "Trop de meubles pour cette pièce")
+        half_w, half_d, door = room["width_m"] / 2, room["depth_m"] / 2, self.r["door"]
+        doorway = corners(0, -half_d + door["clear_m"] / 2, door["width_m"], door["clear_m"], 0)
+        out, solid, rugs = [], [], []
+        for row in layout:
+            need(type(row) in (list, tuple) and len(row) == 4 and type(row[0]) is str and
+                 all(type(v) in (int, float) and isfinite(v) and abs(v) <= 1000 for v in row[1:]), "Aménagement illisible")
+            item_id, x, z, yaw = row[0], *(round(float(v), 3) for v in row[1:])
+            piece = self.w.rules.furniture.get(item_id)
+            need(piece is not None, "Ce n’est pas un meuble")
+            name, box = self.w.rules.items[item_id]["name"], corners(x, z, piece["w"], piece["d"], yaw)
+            need(all(abs(px) <= half_w + 1e-6 and abs(pz) <= half_d + 1e-6 for px, pz in box), name + " dépasse du mur")
+            layer = rugs if piece["rug"] else solid
+            need(not any(overlap(box, other) for other in layer), name + " touche un autre meuble")
+            need(piece["rug"] or not overlap(box, doorway), name + " bloque la porte")
+            layer.append(box)
+            out.append((item_id, x, z, yaw % 360))
+        return tuple(out)
+
+    def furnish(self, actor, eid, room_id, layout):
+        """Remplace tout l'aménagement d'une pièce.
+
+        Les meubles ajoutés sortent du sac du propriétaire (ou du coffre de
+        guilde) et ceux qui sont retirés y retournent.
+        """
+        e = self.mine(actor, eid, "decorate")
+        need(room_id in e.rooms, "Cette pièce n’est pas construite")
+        new = self.check_layout(self._room(e, room_id), layout)
+        change = {}
+        for rows, sign in ((new, 1), (e.rooms[room_id]["layout"], -1)):
+            for item_id, *_ in rows:
+                change[item_id] = change.get(item_id, 0) + sign
+        for item_id, n in sorted(change.items()):
+            if n:
+                self.w.move(*((e.owner, None) if n > 0 else (None, e.owner)), item_id, abs(n), "furnish")
+        e.rooms[room_id] = {**e.rooms[room_id], "layout": new}

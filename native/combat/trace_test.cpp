@@ -34,6 +34,7 @@ static void replay(const Reference& ref, const Json& trace, double tolerance) {
     const std::string id = trace["id"].str();
     std::string error;
     Combat fight(ref, uint32_t(trace["seed"].num()), trace["arena"].num());
+    if (trace["versus"].str() == "all") fight.versus = [](int, int) { return true; };
     int i = 0;
     for (auto& b : trace["builds"].items) {
         Stats s;

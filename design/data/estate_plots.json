@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "records": [
+    {
+      "id": "plot_orea_quay_house_01",
+      "zone_id": "orea_quay",
+      "offer": "ember",
+      "instanced": true,
+      "type": "house",
+      "width_m": 14,
+      "depth_m": 12
+    },
+    {
+      "id": "plot_orea_quay_house_02",
+      "zone_id": "orea_quay",
+      "offer": "sage",
+      "instanced": true,
+      "type": "house",
+      "width_m": 14,
+      "depth_m": 12
+    },
+    {
+      "id": "plot_orea_quay_house_03",
+      "zone_id": "orea_quay",
+      "offer": "mist",
+      "instanced": true,
+      "type": "house",
+      "width_m": 14,
+      "depth_m": 12
+    },
+    {
+      "id": "plot_orea_refuge_house_01",
+      "zone_id": "orea_refuge",
+      "offer": "nook",
+      "instanced": true,
+      "type": "house",
+      "width_m": 14,
+      "depth_m": 12
+    },
+    {
+      "id": "plot_orea_refuge_guild_house_01",
+      "zone_id": "orea_refuge",
+      "offer": "guild_house",
+      "instanced": true,
+      "type": "guild_house",
+      "width_m": 20,
+      "depth_m": 16
+    },
+    {
+      "id": "plot_orea_refuge_guild_hq_01",
+      "zone_id": "orea_refuge",
+      "offer": "hq_camp",
+      "instanced": true,
+      "type": "guild_hq",
+      "width_m": 42,
+      "depth_m": 34
+    },
+    {
+      "id": "plot_orea_heights_pen_01",
+      "zone_id": "orea_heights",
+      "offer": "pen_small",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 18,
+      "depth_m": 14
+    },
+    {
+      "id": "plot_orea_heights_pen_02",
+      "zone_id": "orea_heights",
+      "offer": "pen_guild",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 34,
+      "depth_m": 26
+    },
+    {
+      "id": "plot_orea_heights_guild_hq_01",
+      "zone_id": "orea_heights",
+      "offer": "hq_camp",
+      "instanced": true,
+      "type": "guild_hq",
+      "width_m": 42,
+      "depth_m": 34
+    }
+  ],
+  "notes": "Les coordonnées appartiennent au lot de la carte, reliées par identifiant. La taille couvre la plus grande amélioration du terrain."
+}

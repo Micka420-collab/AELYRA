@@ -81,9 +81,22 @@ Unit& Combat::add_creature(const Stats& stats, double x, double y, int team) {
     return u;
 }
 
+bool Combat::players(const Unit& a, const Unit& b, int& ra, int& rb) {
+    const Unit *pa = find(a.owner), *pb = find(b.owner);
+    if (!pa) pa = &a;
+    if (!pb) pb = &b;
+    ra = pa->uid;
+    rb = pb->uid;
+    return pa->role == Role::Player && pb->role == Role::Player;
+}
+bool Combat::hurts(const Unit& a, const Unit& b) {
+    int ra = 0, rb = 0;
+    if (!versus || !players(a, b, ra, rb)) return a.team != b.team;
+    return ra != rb && versus(ra, rb);
+}
 std::vector<Unit*> Combat::foes(const Unit& u) {
     std::vector<Unit*> out;
-    for (auto& o : units) if (o->alive && o->team != u.team) out.push_back(o.get());
+    for (auto& o : units) if (o->alive && hurts(u, *o)) out.push_back(o.get());
     return out;
 }
 std::vector<Unit*> Combat::allies(const Unit& u) {
@@ -178,7 +191,7 @@ Result Combat::begin(Unit& u, const std::string& id, int target_uid, const Vec* 
         for (auto& e : ab->effects) revives |= e.type == Fx::Revive;
         if (target->team != u.team || !(target->alive || (revives && target->role == Role::Player))) return {false, "cible invalide"};
     } else if (ab->shape == Shape::Target) {
-        if (!target || !target->alive || target->team == u.team) return {false, "cible invalide"};
+        if (!target || !target->alive || !hurts(u, *target)) return {false, "cible invalide"};
     } else if (target && !target->alive) {
         return {false, "cible invalide"};
     }
@@ -502,6 +515,8 @@ double Combat::damage(Unit& u, Unit& t, double raw, const std::string& affinity,
     amount *= 1 + std::min(c_.cap_vulnerable, t.value(St::Vulnerable));
     if (now() < t.staggered_until) amount *= 1 + c_.stagger_damage;
     if (!affinity.empty()) amount *= lookup(t.stats.affinity_taken, affinity, 1);
+    int ra = 0, rb = 0;
+    if (players(u, t, ra, rb)) amount *= c_.versus_damage;
     double absorbed = 0;
     if (t.shield > 0 && t.shield_until > now()) {
         absorbed = std::min(t.shield, amount);
@@ -551,7 +566,7 @@ void Combat::add_poise(Unit& t, double amount) {
 
 void Combat::add_status(Unit& u, Unit& t, St kind, double value, double duration) {
     if (!t.alive || kind == St::None || (kind == St::Taunt && t.role != Role::Creature)) return;
-    if ((kind == St::Stun || kind == St::Root) && u.team != t.team) {
+    if ((kind == St::Stun || kind == St::Root) && hurts(u, t)) {
         if (t.stats.boss) {
             add_poise(t, c_.boss_poise);
             return;
@@ -559,6 +574,8 @@ void Combat::add_status(Unit& u, Unit& t, St kind, double value, double duration
         auto it = t.controls.find(kind);
         int count = it == t.controls.end() || now() - it->second.second > c_.diminish_window ? 0 : it->second.first;
         duration *= c_.diminish[std::min(size_t(count), c_.diminish.size() - 1)];
+        int ra = 0, rb = 0;
+        if (players(u, t, ra, rb)) duration *= c_.versus_control;
         t.controls[kind] = {count + 1, now()};
         if (duration <= 0) {
             emit("immune", t.uid);
@@ -614,7 +631,7 @@ Unit* Combat::choose_target(Unit& u) {
     if (u.stats.neutral && u.role == Role::Creature) return nullptr;
     for (Unit* f : foes(u)) {
         double d = gap(u, *f);
-        if (d <= u.stats.aggro && (!best || d < most)) { best = f; most = d; }
+        if (f->team != u.team && d <= u.stats.aggro && (!best || d < most)) { best = f; most = d; }
     }
     if (best && u.role == Role::Creature) u.threat[best->uid] = 1.0;
     return best;
@@ -779,9 +796,10 @@ void Combat::tick_zones() {
             for (auto& o : units) {
                 Unit& u = *o;
                 if (!u.alive || distance(u.x, u.y, z.x, z.y) - u.stats.radius > e.radius) continue;
-                if (u.team == source.team) {
+                if (u.team == source.team && (e.heal_pct != 0 || !hurts(source, u))) {
+                    // Un sol qui soigne les siens ne les blesse jamais, même dégâts alliés activés.
                     if (e.heal_pct != 0 && u.role == Role::Player) heal(source, u, source.power * e.heal_pct / 100);
-                } else if (!u.has(St::Invulnerable)) {
+                } else if (hurts(source, u) && !u.has(St::Invulnerable)) {
                     if (e.damage_pct != 0) damage(source, u, source.power * e.damage_pct / 100, z.affinity, false, "zone");
                     if (e.status != St::None) add_status(source, u, e.status, e.status_value, e.status_duration);
                 }

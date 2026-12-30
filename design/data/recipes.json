@@ -573,6 +573,902 @@
       "fee_gold": 14,
       "min_skill": 5,
       "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_amber_mash",
+      "profession": "cooking",
+      "output_item": "amber_mash",
+      "output_qty": 4,
+      "inputs": [
+        {
+          "item_id": "amber_sap",
+          "qty": 2
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 1,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_lichen_bale",
+      "profession": "cooking",
+      "output_item": "lichen_bale",
+      "output_qty": 4,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 4
+        }
+      ],
+      "fee_gold": 1,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_current_grain",
+      "profession": "cooking",
+      "output_item": "current_grain",
+      "output_qty": 3,
+      "inputs": [
+        {
+          "item_id": "wind_seed",
+          "qty": 1
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 2,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_hearth_feast",
+      "profession": "cooking",
+      "output_item": "hearth_feast",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "current_grain",
+          "qty": 2
+        },
+        {
+          "item_id": "amber_mash",
+          "qty": 2
+        },
+        {
+          "item_id": "ash_salt",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 4,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_calm_lure",
+      "profession": "cooking",
+      "output_item": "calm_lure",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "amber_sap",
+          "qty": 2
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 2,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_song_lure",
+      "profession": "alchemy",
+      "output_item": "song_lure",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "calm_lure",
+          "qty": 1
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        },
+        {
+          "item_id": "wind_seed",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_quay_stew",
+      "profession": "cooking",
+      "output_item": "quay_stew",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "clean_water",
+          "qty": 2
+        },
+        {
+          "item_id": "rib_bread",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 2,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_keel_pie",
+      "profession": "cooking",
+      "output_item": "keel_pie",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "rib_bread",
+          "qty": 3
+        },
+        {
+          "item_id": "amber_sap",
+          "qty": 2
+        },
+        {
+          "item_id": "ash_salt",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_storm_tea",
+      "profession": "cooking",
+      "output_item": "storm_tea",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "clean_water",
+          "qty": 2
+        },
+        {
+          "item_id": "wind_seed",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_vigil_feast",
+      "profession": "cooking",
+      "output_item": "vigil_feast",
+      "output_qty": 4,
+      "inputs": [
+        {
+          "item_id": "quay_stew",
+          "qty": 3
+        },
+        {
+          "item_id": "keel_pie",
+          "qty": 2
+        },
+        {
+          "item_id": "storm_tea",
+          "qty": 2
+        },
+        {
+          "item_id": "ash_salt",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 8,
+      "min_skill": 4,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_pen_trough",
+      "profession": "woodwork",
+      "output_item": "pen_trough",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 8
+        },
+        {
+          "item_id": "ore_fragment",
+          "qty": 3
+        }
+      ],
+      "fee_gold": 4,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_pen_shelter",
+      "profession": "woodwork",
+      "output_item": "pen_shelter",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 6
+        },
+        {
+          "item_id": "molt_plate",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 4,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_pen_course",
+      "profession": "woodwork",
+      "output_item": "pen_course",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "ore_fragment",
+          "qty": 10
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 6
+        },
+        {
+          "item_id": "molt_plate",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_pen_chimes",
+      "profession": "forge",
+      "output_item": "pen_chimes",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "bell_bronze",
+          "qty": 3
+        },
+        {
+          "item_id": "glider_down",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_molt_shard_sap",
+      "profession": "alchemy",
+      "output_item": "molt_shard_sap",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_plate",
+          "qty": 2
+        },
+        {
+          "item_id": "amber_sap",
+          "qty": 8
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_molt_shard_stone",
+      "profession": "alchemy",
+      "output_item": "molt_shard_stone",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_plate",
+          "qty": 2
+        },
+        {
+          "item_id": "ore_fragment",
+          "qty": 10
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_molt_shard_frost",
+      "profession": "alchemy",
+      "output_item": "molt_shard_frost",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_plate",
+          "qty": 2
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 10
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_molt_shard_fire",
+      "profession": "alchemy",
+      "output_item": "molt_shard_fire",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_plate",
+          "qty": 2
+        },
+        {
+          "item_id": "cinder_core",
+          "qty": 3
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_molt_shard_storm",
+      "profession": "alchemy",
+      "output_item": "molt_shard_storm",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_plate",
+          "qty": 2
+        },
+        {
+          "item_id": "wind_seed",
+          "qty": 4
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_molt_shard_echo",
+      "profession": "alchemy",
+      "output_item": "molt_shard_echo",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_plate",
+          "qty": 2
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_molt_heart_sap",
+      "profession": "alchemy",
+      "output_item": "molt_heart_sap",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_shard_sap",
+          "qty": 5
+        },
+        {
+          "item_id": "mask_fragment",
+          "qty": 4
+        },
+        {
+          "item_id": "memory_thread",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 40,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_molt_heart_stone",
+      "profession": "alchemy",
+      "output_item": "molt_heart_stone",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_shard_stone",
+          "qty": 5
+        },
+        {
+          "item_id": "mask_fragment",
+          "qty": 4
+        },
+        {
+          "item_id": "memory_thread",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 40,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_molt_heart_frost",
+      "profession": "alchemy",
+      "output_item": "molt_heart_frost",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_shard_frost",
+          "qty": 5
+        },
+        {
+          "item_id": "mask_fragment",
+          "qty": 4
+        },
+        {
+          "item_id": "memory_thread",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 40,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_molt_heart_fire",
+      "profession": "alchemy",
+      "output_item": "molt_heart_fire",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_shard_fire",
+          "qty": 5
+        },
+        {
+          "item_id": "mask_fragment",
+          "qty": 4
+        },
+        {
+          "item_id": "memory_thread",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 40,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_molt_heart_storm",
+      "profession": "alchemy",
+      "output_item": "molt_heart_storm",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_shard_storm",
+          "qty": 5
+        },
+        {
+          "item_id": "mask_fragment",
+          "qty": 4
+        },
+        {
+          "item_id": "memory_thread",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 40,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_molt_heart_echo",
+      "profession": "alchemy",
+      "output_item": "molt_heart_echo",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_shard_echo",
+          "qty": 5
+        },
+        {
+          "item_id": "mask_fragment",
+          "qty": 4
+        },
+        {
+          "item_id": "memory_thread",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 40,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_first_skin",
+      "profession": "alchemy",
+      "output_item": "first_skin",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "molt_plate",
+          "qty": 4
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 6
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 10,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_lineage_pollen",
+      "profession": "alchemy",
+      "output_item": "lineage_pollen",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "wind_seed",
+          "qty": 6
+        },
+        {
+          "item_id": "amber_sap",
+          "qty": 6
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 10,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_saddle_woven",
+      "profession": "woodwork",
+      "output_item": "saddle_woven",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 8
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_saddle_keel",
+      "profession": "woodwork",
+      "output_item": "saddle_keel",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 10
+        },
+        {
+          "item_id": "keel_plate",
+          "qty": 6
+        }
+      ],
+      "fee_gold": 8,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_saddle_wind",
+      "profession": "woodwork",
+      "output_item": "saddle_wind",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "glider_down",
+          "qty": 10
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 12
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 20,
+      "min_skill": 4,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_bags_fiber",
+      "profession": "woodwork",
+      "output_item": "bags_fiber",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 8
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_bags_caravan",
+      "profession": "woodwork",
+      "output_item": "bags_caravan",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "caravan_hide_tuft",
+          "qty": 10
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 8
+        }
+      ],
+      "fee_gold": 8,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_bags_archive",
+      "profession": "woodwork",
+      "output_item": "bags_archive",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "caravan_hide_tuft",
+          "qty": 16
+        },
+        {
+          "item_id": "mask_fragment",
+          "qty": 4
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 20,
+      "min_skill": 4,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_charm_calm",
+      "profession": "forge",
+      "output_item": "charm_calm",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "ore_fragment",
+          "qty": 4
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_charm_storm",
+      "profession": "forge",
+      "output_item": "charm_storm",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "bell_bronze",
+          "qty": 3
+        },
+        {
+          "item_id": "wind_seed",
+          "qty": 3
+        }
+      ],
+      "fee_gold": 8,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_charm_lineage",
+      "profession": "forge",
+      "output_item": "charm_lineage",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "bell_bronze",
+          "qty": 5
+        },
+        {
+          "item_id": "memory_thread",
+          "qty": 1
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 20,
+      "min_skill": 4,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_table_coral",
+      "profession": "woodwork",
+      "output_item": "table_coral",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 10
+        },
+        {
+          "item_id": "keel_plate",
+          "qty": 3
+        }
+      ],
+      "fee_gold": 5,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_astral_chair",
+      "profession": "woodwork",
+      "output_item": "astral_chair",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 8
+        },
+        {
+          "item_id": "caravan_hide_tuft",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 4,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_salt_bookcase",
+      "profession": "woodwork",
+      "output_item": "salt_bookcase",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 14
+        },
+        {
+          "item_id": "ash_salt",
+          "qty": 3
+        }
+      ],
+      "fee_gold": 8,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_sun_rug",
+      "profession": "woodwork",
+      "output_item": "sun_rug",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "caravan_hide_tuft",
+          "qty": 8
+        },
+        {
+          "item_id": "amber_sap",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 4,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_tide_harp",
+      "profession": "woodwork",
+      "output_item": "tide_harp",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 16
+        },
+        {
+          "item_id": "glider_down",
+          "qty": 6
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 14,
+      "min_skill": 4,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_hearth_oven",
+      "profession": "forge",
+      "output_item": "hearth_oven",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "ore_fragment",
+          "qty": 18
+        },
+        {
+          "item_id": "cinder_core",
+          "qty": 3
+        }
+      ],
+      "fee_gold": 10,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_craft_bench",
+      "profession": "woodwork",
+      "output_item": "craft_bench",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 16
+        },
+        {
+          "item_id": "ore_fragment",
+          "qty": 8
+        }
+      ],
+      "fee_gold": 10,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
     }
   ]
 }

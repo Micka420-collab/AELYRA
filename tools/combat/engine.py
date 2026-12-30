@@ -110,6 +110,9 @@ class Combat:
         self.units, self.zones, self.corpses, self.events = {}, [], [], []
         self.arena = arena
         self.sees = line_of_sight or (lambda a, b: True)
+        # versus(uid, uid) -> bool : qui peut blesser qui entre joueurs (tools/estate/truce.py).
+        # None : deux équipes s'affrontent, jamais deux coéquipiers.
+        self.versus = None
         self._uid = 0
         self._combos = {}
 
@@ -141,8 +144,20 @@ class Combat:
         self.emit("spawn", uid=unit.uid, creature=stats["creature_id"], variant=stats["variant"])
         return unit
 
+    def _players(self, a, b):
+        """Joueurs à qui appartiennent deux unités, ou None si une créature est en jeu."""
+        a, b = self.units.get(a.owner) or a, self.units.get(b.owner) or b
+        return (a, b) if a.kind == b.kind == "player" else None
+
+    def hurts(self, a, b):
+        """Vrai si `a` peut blesser `b`. `versus` décide entre joueurs, jamais contre soi-même."""
+        pair = self._players(a, b) if self.versus else None
+        if pair is None:
+            return a.team != b.team
+        return pair[0] is not pair[1] and bool(self.versus(pair[0].uid, pair[1].uid))
+
     def foes(self, unit):
-        return [u for u in self.units.values() if u.alive and u.team != unit.team]
+        return [u for u in self.units.values() if u.alive and self.hurts(unit, u)]
 
     def allies(self, unit):
         return [u for u in self.units.values() if u.alive and u.team == unit.team]
@@ -260,7 +275,7 @@ class Combat:
             if target.team != unit.team or not (target.alive or (revives and target.kind == "player")):
                 return False, "cible invalide"
         elif shape == "target":
-            if target is None or not target.alive or target.team == unit.team:
+            if target is None or not target.alive or not self.hurts(unit, target):
                 return False, "cible invalide"
         elif target is not None and not target.alive:
             return False, "cible invalide"
@@ -546,6 +561,8 @@ class Combat:
             amount *= 1 + self.c["stagger"]["damage_taken"]
         if affinity:
             amount *= t.stats.get("affinity_taken", {}).get(affinity, 1)
+        if self._players(unit, t):
+            amount *= self.c["versus"]["damage"]
         absorbed = 0.0
         if t.shield > 0 and t.shield_until > self.now:
             absorbed = min(t.shield, amount)
@@ -597,7 +614,7 @@ class Combat:
         rule = self.c["control"]
         if kind == "taunt" and t.kind != "creature":
             return
-        if kind in HARD_CONTROL and unit.team != t.team:
+        if kind in HARD_CONTROL and self.hurts(unit, t):
             if t.boss and kind in rule["boss_immune"]:
                 self._poise(t, rule["boss_poise_from_control"])
                 return
@@ -605,6 +622,8 @@ class Combat:
             if self.now - last > rule["diminish_window_s"]:
                 count = 0
             duration *= rule["diminish_steps"][min(count, len(rule["diminish_steps"]) - 1)]
+            if self._players(unit, t):
+                duration *= self.c["versus"]["control"]
             t.controls[kind] = (count + 1, self.now)
             if duration <= 0:
                 self.emit("immune", uid=t.uid, status=kind)
@@ -648,7 +667,7 @@ class Combat:
             return self.units[-max(known)[1]]
         if unit.stats["neutral"] and unit.kind == "creature":
             return None
-        near = sorted((f for f in self.foes(unit) if gap(unit, f) <= unit.stats["aggro"]), key=lambda f: (gap(unit, f), f.uid))
+        near = sorted((f for f in self.foes(unit) if f.team != unit.team and gap(unit, f) <= unit.stats["aggro"]), key=lambda f: (gap(unit, f), f.uid))
         if near and unit.kind == "creature":
             unit.threat[near[0].uid] = 1.0
         return near[0] if near else None
@@ -794,10 +813,11 @@ class Combat:
                 for u in list(self.units.values()):
                     if not u.alive or math.sqrt((u.x - z["x"]) ** 2 + (u.y - z["y"]) ** 2) - u.radius > z["r"]:
                         continue
-                    if u.team == source.team:
+                    if u.team == source.team and (e["heal_pct"] or not self.hurts(source, u)):
+                        # Un sol qui soigne les siens ne les blesse jamais, même dégâts alliés activés.
                         if e["heal_pct"] and u.kind == "player":
                             self._heal(source, u, source.power * e["heal_pct"] / 100)
-                    elif not u.has("invulnerable"):
+                    elif self.hurts(source, u) and not u.has("invulnerable"):
                         if e["damage_pct"]:
                             self._damage(source, u, source.power * e["damage_pct"] / 100, z["affinity"])
                         if "status" in e:

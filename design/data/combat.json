@@ -67,6 +67,10 @@
     "heal_ratio": 0.3,
     "cooldown_s": 45
   },
+  "versus": {
+    "damage": 0.55,
+    "control": 0.5
+  },
   "caps": {
     "damage_reduction": 0.75,
     "vulnerable": 0.5,

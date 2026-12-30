@@ -1,0 +1,544 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "truce": {
+    "zone_rules": {
+      "safe": "never",
+      "frontier_pve": "never",
+      "opt_in_pvp": "consent",
+      "arena": "consent"
+    },
+    "scopes": [
+      "party",
+      "guild"
+    ],
+    "default": false,
+    "enable_delay_s": 10,
+    "enable_requires": "out_of_combat",
+    "disable": "immediate",
+    "former_ally_s": 60,
+    "entry_protection_s": 15,
+    "text": "Deux coéquipiers ne se blessent que si chacun l’a activé. Couper la protection prend dix secondes hors combat, la remettre est immédiat."
+  },
+  "houses": [
+    {
+      "id": "nook",
+      "name": "Alcôve du voyageur",
+      "quai_key": null,
+      "price_gold": 0,
+      "rooms": [
+        {
+          "id": "main",
+          "name": "Pièce",
+          "width_m": 5,
+          "depth_m": 4,
+          "price_gold": 0,
+          "furniture_max": 6
+        }
+      ],
+      "one_per_character": true
+    },
+    {
+      "id": "ember",
+      "name": "Maison de la Braise",
+      "quai_key": "MaisonBraise",
+      "price_gold": 135,
+      "rooms": [
+        {
+          "id": "main",
+          "name": "Salle",
+          "width_m": 9.077,
+          "depth_m": 7.535,
+          "price_gold": 0,
+          "furniture_max": 12
+        },
+        {
+          "id": "loft",
+          "name": "Mezzanine",
+          "width_m": 6,
+          "depth_m": 5,
+          "price_gold": 180,
+          "furniture_max": 8
+        },
+        {
+          "id": "cellar",
+          "name": "Cave",
+          "width_m": 7,
+          "depth_m": 6,
+          "price_gold": 240,
+          "furniture_max": 10
+        }
+      ]
+    },
+    {
+      "id": "sage",
+      "name": "Maison de la Sauge",
+      "quai_key": "MaisonSauge",
+      "price_gold": 195,
+      "rooms": [
+        {
+          "id": "main",
+          "name": "Salle",
+          "width_m": 9.648,
+          "depth_m": 7.628,
+          "price_gold": 0,
+          "furniture_max": 12
+        },
+        {
+          "id": "loft",
+          "name": "Mezzanine",
+          "width_m": 7,
+          "depth_m": 5,
+          "price_gold": 200,
+          "furniture_max": 8
+        },
+        {
+          "id": "workshop",
+          "name": "Atelier",
+          "width_m": 7,
+          "depth_m": 6,
+          "price_gold": 280,
+          "furniture_max": 10
+        }
+      ]
+    },
+    {
+      "id": "mist",
+      "name": "Maison de la Brume",
+      "quai_key": "MaisonBrume",
+      "price_gold": 275,
+      "rooms": [
+        {
+          "id": "main",
+          "name": "Salle",
+          "width_m": 10.632,
+          "depth_m": 8.107,
+          "price_gold": 0,
+          "furniture_max": 12
+        },
+        {
+          "id": "loft",
+          "name": "Mezzanine",
+          "width_m": 8,
+          "depth_m": 6,
+          "price_gold": 240,
+          "furniture_max": 10
+        },
+        {
+          "id": "workshop",
+          "name": "Atelier",
+          "width_m": 7,
+          "depth_m": 6,
+          "price_gold": 280,
+          "furniture_max": 10
+        },
+        {
+          "id": "garden",
+          "name": "Serre",
+          "width_m": 8,
+          "depth_m": 6,
+          "price_gold": 360,
+          "furniture_max": 12
+        }
+      ]
+    }
+  ],
+  "guild_house": {
+    "id": "guild_house",
+    "name": "Maison commune",
+    "price_gold": 700,
+    "rooms": [
+      {
+        "id": "main",
+        "name": "Salle commune",
+        "width_m": 14,
+        "depth_m": 10,
+        "price_gold": 0,
+        "furniture_max": 30
+      },
+      {
+        "id": "dorm",
+        "name": "Dortoir",
+        "width_m": 12,
+        "depth_m": 8,
+        "price_gold": 400,
+        "furniture_max": 20
+      },
+      {
+        "id": "kitchen",
+        "name": "Cuisine",
+        "width_m": 9,
+        "depth_m": 7,
+        "price_gold": 450,
+        "furniture_max": 16
+      }
+    ]
+  },
+  "pens": [
+    {
+      "id": "pen_small",
+      "name": "Petit enclos",
+      "owner": "character",
+      "price_gold": 120,
+      "places": 4,
+      "objects_max": 2
+    },
+    {
+      "id": "pen_medium",
+      "name": "Enclos",
+      "owner": "character",
+      "upgrade_from": "pen_small",
+      "price_gold": 260,
+      "places": 8,
+      "objects_max": 4
+    },
+    {
+      "id": "pen_large",
+      "name": "Grand enclos",
+      "owner": "character",
+      "upgrade_from": "pen_medium",
+      "price_gold": 620,
+      "places": 14,
+      "objects_max": 6
+    },
+    {
+      "id": "pen_guild",
+      "name": "Enclos de guilde",
+      "owner": "guild",
+      "price_gold": 900,
+      "places": 16,
+      "objects_max": 8
+    },
+    {
+      "id": "pen_guild_large",
+      "name": "Haras de guilde",
+      "owner": "guild",
+      "upgrade_from": "pen_guild",
+      "price_gold": 1900,
+      "places": 32,
+      "objects_max": 12
+    }
+  ],
+  "pen_max_per_owner": {
+    "character": 2,
+    "guild": 3
+  },
+  "headquarters": [
+    {
+      "id": "hq_camp",
+      "name": "Campement de guilde",
+      "price_gold": 800,
+      "plinths": 8,
+      "members_max": 30,
+      "rooms": [
+        {
+          "id": "main",
+          "name": "Salle des victoires",
+          "width_m": 14,
+          "depth_m": 10,
+          "price_gold": 0,
+          "furniture_max": 30
+        }
+      ]
+    },
+    {
+      "id": "hq_hall",
+      "name": "Hall de guilde",
+      "upgrade_from": "hq_camp",
+      "price_gold": 2400,
+      "plinths": 24,
+      "members_max": 80,
+      "rooms": [
+        {
+          "id": "main",
+          "name": "Salle des victoires",
+          "width_m": 20,
+          "depth_m": 14,
+          "price_gold": 0,
+          "furniture_max": 60
+        },
+        {
+          "id": "council",
+          "name": "Salle du conseil",
+          "width_m": 10,
+          "depth_m": 8,
+          "price_gold": 500,
+          "furniture_max": 20
+        }
+      ]
+    },
+    {
+      "id": "hq_bastion",
+      "name": "Bastion de guilde",
+      "upgrade_from": "hq_hall",
+      "price_gold": 7000,
+      "plinths": 60,
+      "members_max": 150,
+      "rooms": [
+        {
+          "id": "main",
+          "name": "Salle des victoires",
+          "width_m": 28,
+          "depth_m": 18,
+          "price_gold": 0,
+          "furniture_max": 100
+        },
+        {
+          "id": "council",
+          "name": "Salle du conseil",
+          "width_m": 12,
+          "depth_m": 9,
+          "price_gold": 500,
+          "furniture_max": 24
+        },
+        {
+          "id": "forge",
+          "name": "Forge commune",
+          "width_m": 12,
+          "depth_m": 9,
+          "price_gold": 900,
+          "furniture_max": 20
+        }
+      ]
+    }
+  ],
+  "guild": {
+    "create_gold": 100,
+    "members_max_without_hq": 20,
+    "trophy_min_share": 0.5,
+    "invite_expires_h": 72,
+    "ranks": [
+      {
+        "id": "founder",
+        "name": "Fondateur",
+        "permissions": [
+          "invite",
+          "kick",
+          "promote",
+          "withdraw",
+          "build",
+          "decorate",
+          "trophies",
+          "pens",
+          "deposit",
+          "enter"
+        ],
+        "withdraw_per_day": null
+      },
+      {
+        "id": "officer",
+        "name": "Officier",
+        "permissions": [
+          "invite",
+          "kick",
+          "withdraw",
+          "build",
+          "decorate",
+          "trophies",
+          "pens",
+          "deposit",
+          "enter"
+        ],
+        "withdraw_per_day": 300
+      },
+      {
+        "id": "member",
+        "name": "Membre",
+        "permissions": [
+          "decorate",
+          "pens",
+          "deposit",
+          "enter"
+        ],
+        "withdraw_per_day": 0
+      },
+      {
+        "id": "recruit",
+        "name": "Recrue",
+        "permissions": [
+          "deposit",
+          "enter"
+        ],
+        "withdraw_per_day": 0
+      }
+    ]
+  },
+  "access": [
+    "private",
+    "friends",
+    "guild",
+    "public"
+  ],
+  "furniture": [
+    {
+      "id": "rib_chest",
+      "w": 0.9,
+      "d": 0.5,
+      "rug": false
+    },
+    {
+      "id": "seed_lamp",
+      "w": 0.3,
+      "d": 0.3,
+      "rug": false
+    },
+    {
+      "id": "trophy_plinth",
+      "w": 0.6,
+      "d": 0.6,
+      "rug": false
+    },
+    {
+      "id": "quay_lantern",
+      "w": 0.3,
+      "d": 0.3,
+      "rug": false
+    },
+    {
+      "id": "table_coral",
+      "w": 1.04,
+      "d": 0.62,
+      "rug": false
+    },
+    {
+      "id": "astral_chair",
+      "w": 0.7,
+      "d": 0.69,
+      "rug": false
+    },
+    {
+      "id": "salt_bookcase",
+      "w": 1.04,
+      "d": 0.4,
+      "rug": false
+    },
+    {
+      "id": "sun_rug",
+      "w": 1.55,
+      "d": 1.1,
+      "rug": true
+    },
+    {
+      "id": "tide_harp",
+      "w": 0.59,
+      "d": 0.38,
+      "rug": false
+    },
+    {
+      "id": "hearth_oven",
+      "w": 1.2,
+      "d": 0.9,
+      "rug": false
+    },
+    {
+      "id": "craft_bench",
+      "w": 1.4,
+      "d": 0.7,
+      "rug": false
+    },
+    {
+      "id": "captain_cup",
+      "w": 0.2,
+      "d": 0.2,
+      "rug": false
+    },
+    {
+      "id": "cut_page",
+      "w": 0.3,
+      "d": 0.2,
+      "rug": false
+    },
+    {
+      "id": "wind_bell",
+      "w": 0.25,
+      "d": 0.25,
+      "rug": false
+    },
+    {
+      "id": "linked_chart",
+      "w": 0.8,
+      "d": 0.1,
+      "rug": false
+    },
+    {
+      "id": "banner_oath",
+      "w": 0.8,
+      "d": 0.1,
+      "rug": false
+    },
+    {
+      "id": "banner_abyss",
+      "w": 0.8,
+      "d": 0.1,
+      "rug": false
+    },
+    {
+      "id": "banner_unbound",
+      "w": 0.8,
+      "d": 0.1,
+      "rug": false
+    },
+    {
+      "id": "banner_blank",
+      "w": 0.8,
+      "d": 0.1,
+      "rug": false
+    }
+  ],
+  "door": {
+    "width_m": 1.2,
+    "clear_m": 1.0
+  },
+  "styles": {
+    "walls": [
+      {
+        "id": "lime",
+        "name": "Chaux",
+        "price_gold": 0
+      },
+      {
+        "id": "dawn",
+        "name": "Aurore",
+        "price_gold": 20
+      },
+      {
+        "id": "dusk",
+        "name": "Crépuscule",
+        "price_gold": 20
+      },
+      {
+        "id": "nacre",
+        "name": "Nacre",
+        "price_gold": 90
+      }
+    ],
+    "floors": [
+      {
+        "id": "plank",
+        "name": "Plancher",
+        "price_gold": 0
+      },
+      {
+        "id": "slate",
+        "name": "Ardoise",
+        "price_gold": 25
+      },
+      {
+        "id": "mosaic",
+        "name": "Mosaïque des marées",
+        "price_gold": 120
+      }
+    ]
+  },
+  "upkeep_gold": 0,
+  "seizure": "never",
+  "refund_ratio": 0.5,
+  "notes": "Terrains instanciés : personne ne peut manquer de place. Aucun loyer, aucune saisie en cas d’absence.",
+  "own_max": {
+    "house": 1,
+    "nook": 1,
+    "guild_house": 1,
+    "guild_hq": 1
+  },
+  "friends_max": 100
+}

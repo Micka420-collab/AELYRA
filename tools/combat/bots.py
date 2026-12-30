@@ -20,8 +20,8 @@ VOIE = {"blade": "kwang", "axe": "kwang", "staff": "voyageur", "necromancer": "y
 
 
 class Bot:
-    def __init__(self, fight, unit, skill, seed):
-        self.f, self.u, self.skill = fight, unit, skill
+    def __init__(self, fight, unit, skill, seed, duel=False):
+        self.f, self.u, self.skill, self.duel = fight, unit, skill, duel
         self.cls = unit.stats["class_id"]
         self.rng = Rng(seed * 7919 + unit.uid * 104729 + 1)
         self.seen, self.next_think = {}, 0.0
@@ -91,7 +91,7 @@ class Bot:
         if not u.alive or f.now < self.next_think:
             return
         self.next_think = f.now + .1 + .15 * (1 - self.skill)
-        foes = sorted((x for x in f.foes(u)), key=lambda x: (x.hp, x.uid))
+        foes = sorted((x for x in f.foes(u) if self.duel or x.team != u.team), key=lambda x: (x.hp, x.uid))
         if not foes:
             return
         if self.defend(foes):

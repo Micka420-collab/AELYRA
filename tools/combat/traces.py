@@ -23,6 +23,9 @@ CASES = [
          party=[("axe", 12, "legendary"), ("necromancer", 12, "legendary")], spawn=[("forget_watcher", 1)]),
     dict(id="quay_starters", seed=5, arena=None, seconds=20, skill=.5,
          party=[(c, 1, "common") for c in ("blade", "axe", "staff", "necromancer", "bow")], spawn=[("keel_crab", 2), ("suture_mite", 3)]),
+    # Dégâts entre coéquipiers activés : chacun pour soi.
+    dict(id="allies_duel", seed=31, arena=12, seconds=40, skill=.7, versus="all",
+         party=[(c, 10, "epic") for c in ("blade", "axe", "staff", "necromancer", "bow")], spawn=[]),
 ]
 OPS = ("move", "cast", "dodge", "potion")
 
@@ -30,6 +33,8 @@ OPS = ("move", "cast", "dodge", "potion")
 def setup(ref, case):
     builds = case.get("builds") or [build(ref, *p) for p in case["party"]]
     fight = Combat(ref, case["seed"], arena=case["arena"])
+    if case.get("versus") == "all":
+        fight.versus = lambda a, b: True
     units = [fight.add_player(ref.character(**b), -6, i * 2) for i, b in enumerate(builds)]
     n = 0
     for creature_id, count in case["spawn"]:
@@ -47,7 +52,7 @@ def record(ref, case):
             log.append([fight.tick, _op, [list(a) if type(a) is tuple else a for a in args]])
             return _fn(*args)
         setattr(fight, op, wrapped)
-    bots = [Bot(fight, u, case["skill"], case["seed"] + i) for i, u in enumerate(units)]
+    bots = [Bot(fight, u, case["skill"], case["seed"] + i, duel="versus" in case) for i, u in enumerate(units)]
     states = []
     for _ in range(case["seconds"] * 20):
         for b in bots:

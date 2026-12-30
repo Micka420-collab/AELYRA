@@ -196,6 +196,7 @@ bool Reference::load(const std::map<std::string, std::string>& tables, std::stri
     if (r.diminish.empty()) { error = "Paliers de contrôle absents"; return false; }
     r.threat_damage = threat["damage"].num(); r.threat_heal = threat["heal"].num(); r.threat_protection = threat["protection_mult"].num();
     r.potion_ratio = c["potion"]["heal_ratio"].num(); r.potion_cooldown = c["potion"]["cooldown_s"].num();
+    r.versus_damage = c["versus"]["damage"].num(1); r.versus_control = c["versus"]["control"].num(1);
     r.cap_reduction = caps["damage_reduction"].num(); r.cap_vulnerable = caps["vulnerable"].num(); r.cap_weaken = caps["weaken"].num();
     r.cap_haste = caps["haste"].num(); r.cap_slow = caps["slow"].num();
     r.rank_max = int(ranks["max"].num()); r.points_per_level = int(ranks["points_per_level"].num());
