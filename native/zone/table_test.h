@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <limits>
 
 #include "zone/realm.h"
 #include "zone/tables.h"
@@ -149,3 +150,26 @@ struct Table {
 
 [[maybe_unused]] static void put(Table& t, const Fixture& f) { std::string e; check(t.realm.add(f, e), e); }
 [[maybe_unused]] static void put(Table& t, const Camp& c) { std::string e; check(t.realm.add(c, e), e); }
+
+[[maybe_unused]] static const double kNan = std::numeric_limits<double>::quiet_NaN(), kInf = std::numeric_limits<double>::infinity();
+
+[[maybe_unused]] static Hero& hero(Table& t, Id id) { return RealmProbe::heroes(t.realm).at(id); }
+[[maybe_unused]] static void give(Table& t, const char* key, const std::string& item, int64_t n) {
+    std::string e;
+    check(t.realm.ledger.apply({{"", std::string("c:") + key, item, n, "test"}}, e), e);
+}
+// Rend à un personnage de quoi agir tout de suite.
+[[maybe_unused]] static Unit& fresh(Table& t, Id id) {
+    Unit& u = raw(t, id);
+    u.cooldowns.clear();
+    u.endurance = 100;
+    u.gauge = u.stats.gauge_max;
+    u.busy_until = 0;
+    return u;
+}
+[[maybe_unused]] static Host puppets() { Host h; h.drives = true; return h; }  // les créatures restent où l'essai les pose
+[[maybe_unused]] static Id only(Table& t) {
+    for (auto& b : t.realm.bodies()) if (b.second.kin == Kin::Beast) return b.first;
+    check(false, "une créature attendue");
+    return 0;
+}

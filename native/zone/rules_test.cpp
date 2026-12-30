@@ -1,28 +1,10 @@
 // Une règle, un essai : chacun tombe si l'on retire la ligne qu'il garde. La plupart se jouent en quelques pas, sans combat entier.
 //   rules_test <design/data>
-#include <limits>
-
 #include "zone/table_test.h"
 
-static const double kNan = std::numeric_limits<double>::quiet_NaN(), kInf = std::numeric_limits<double>::infinity();
-
-static Hero& hero(Table& t, Id id) { return RealmProbe::heroes(t.realm).at(id); }
-static void give(Table& t, const char* key, const std::string& item, int64_t n) {
-    std::string e;
-    check(t.realm.ledger.apply({{"", std::string("c:") + key, item, n, "test"}}, e), e);
-}
 static void ruin(Table& t, const char* key) {
     std::string e;
     check(t.realm.ledger.apply({{std::string("c:") + key, "", "", t.gold(key), "test"}}, e), e);
-}
-// Rend à un personnage de quoi agir tout de suite.
-static Unit& fresh(Table& t, Id id) {
-    Unit& u = raw(t, id);
-    u.cooldowns.clear();
-    u.endurance = 100;
-    u.gauge = u.stats.gauge_max;
-    u.busy_until = 0;
-    return u;
 }
 // Un fait de combat que Combat annoncerait, pour essayer ce que la zone en tire.
 static void happen(Table& t, const char* kind, int uid, int by = 0, double amount = 1) {
@@ -40,12 +22,6 @@ static void fell(Table& t, Id id) {
     u.hp = 0;
     happen(t, "death", u.uid);
     t.turn();
-}
-static Host puppets() { Host h; h.drives = true; return h; }  // les créatures restent où l'essai les pose
-static Id only(Table& t) {
-    for (auto& b : t.realm.bodies()) if (b.second.kin == Kin::Beast) return b.first;
-    check(false, "une créature attendue");
-    return 0;
 }
 static void near_to(Table& t, Id who, Id goal, double gap = 1.5) {
     const Spot at = t.realm.body(goal)->at;
@@ -315,6 +291,11 @@ static void pace(const Library& lib) {
     u.staggered_until = t.realm.now() + 1;
     check(t.realm.pace(me) == 0 && t.realm.pace(me, true) == 0, "déséquilibré, on ne bouge pas");
     u.staggered_until = 0;
+    for (St held : {St::Stun, St::Root}) {
+        u.statuses = {{held, 1, t.realm.now() + 1, 0, 0, 0}};
+        check(t.realm.pace(me) == 0 && t.realm.pace(me, true) == 0, "étourdi ou retenu, on ne bouge pas");
+    }
+    u.statuses.clear();
     const Spot ground{3, 0, 0};
     fresh(t, me);
     accepted(t.realm.cast(me, "ab_staff_6", 0, &ground), "incanter");

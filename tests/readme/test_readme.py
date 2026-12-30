@@ -24,6 +24,16 @@ from tools.readme.page import CONTROLES, DOSSIER, LECTEURS, RACINE, SOMBRE, SOMB
 from tools.world.ronde import Ronde
 
 
+def page_du_jeu(donnees: faits.Donnees, retard: int = 0) -> Page:
+    """La page du dépôt remise à jour, puis en retard d'autant sur chaque nombre qui n'a pas à être exact."""
+    page = Page.lire()
+    texte = faits.corrige(page, donnees)
+    for n in faits.NOMBRES:
+        if not n.exact and (ici := re.search(n.motif, texte)):
+            texte = texte[:ici.start(1)] + n.ecrit(faits.lu(ici[1]) - retard, ici[1]) + texte[ici.end(1):]
+    return Page(texte, RACINE, page.provenance)
+
+
 class PageReelle(unittest.TestCase):
     """Le README du dépôt."""
 
@@ -47,7 +57,7 @@ class PageReelle(unittest.TestCase):
     def test_corriger(self):
         """`--corrige` rend une page à jour, et n'y touche plus ensuite."""
         donnees = faits.Donnees()
-        juste = Page(faits.corrige(self.page, donnees), RACINE, self.page.provenance)
+        juste = page_du_jeu(donnees)
         self.assertEqual([], faits.nombres(juste, donnees))
         self.assertFalse([texte for _, texte in faits.retards(juste, donnees) if "la page dit" in texte])
         self.assertEqual(juste.texte, faits.corrige(juste, donnees))
@@ -106,9 +116,10 @@ class PageAbimee(unittest.TestCase):
     def setUpClass(cls):
         cls.page = Page.lire()
 
-    def abime(self, avant: str, apres: str, fois: int = 1) -> Page:
-        self.assertIn(avant, self.page.texte, "l'essai doit abîmer quelque chose qui existe")
-        return Page(self.page.texte.replace(avant, apres, fois), RACINE, self.page.provenance)
+    def abime(self, avant: str, apres: str, page: Page | None = None) -> Page:
+        page = page or self.page
+        self.assertIn(avant, page.texte, "l'essai doit abîmer quelque chose qui existe")
+        return Page(page.texte.replace(avant, apres, 1), RACINE, page.provenance)
 
     def test_controles(self):
         cas = {
@@ -163,7 +174,7 @@ class PageAbimee(unittest.TestCase):
     def test_nombres(self):
         """Promettre plus que le jeu est refusé. En dire moins est seulement signalé, sauf pour un nombre exact."""
         donnees = faits.Donnees()
-        juste = Page(faits.corrige(self.page, donnees), RACINE, self.page.provenance)
+        juste = page_du_jeu(donnees)
         dits = len(faits.retards(juste, donnees))
         for n in faits.NOMBRES:
             ici = re.search(n.motif, juste.texte)
@@ -178,7 +189,7 @@ class PageAbimee(unittest.TestCase):
         self.assertEqual(2, sum(n.exact for n in faits.NOMBRES), "les régions où l'on peut t'attaquer, et les villes qui marchent")
         for avant, apres in (("ruines**, et une pierre", "douzaines de ruines**, et une pierre"), ("## Au fait", "**12 montures**\n\n## Au fait")):
             with self.subTest(apres):
-                self.assertEqual(1, len(faits.nombres(self.abime(avant, apres), donnees)), "un nombre se dit une fois, sous une forme qui se compte")
+                self.assertEqual(1, len(faits.nombres(self.abime(avant, apres, juste), donnees)), "un nombre se dit une fois, sous une forme qui se compte")
 
     def test_paroles(self):
         donnees, ronde = faits.Donnees(), Ronde.load()
@@ -207,11 +218,15 @@ class PageAbimee(unittest.TestCase):
 
 
 class JeuQuiGrandit(unittest.TestCase):
-    """Les autres missions ajoutent du contenu sans toucher à la page. Elle ne les bloque que si elle devient fausse."""
+    """Les autres missions ajoutent du contenu sans toucher à la page. Elle ne les bloque que si elle devient fausse.
+
+    Ces essais partent d'une page à jour, et non de celle du dépôt : le retard qu'elle a pris n'y change rien.
+    """
+    RETARD = 0
 
     def setUp(self):
-        self.page, self.donnees, self.ronde = Page.lire(), faits.Donnees(), Ronde.load()
-        self.avant = len(faits.retards(self.page, self.donnees))
+        self.donnees, self.ronde = faits.Donnees(), Ronde.load()
+        self.page = page_du_jeu(self.donnees, self.RETARD)
 
     def ajoute(self, table: str, **change) -> None:
         """Une fiche de plus dans une copie des données, faite à partir de la première."""
@@ -227,6 +242,13 @@ class JeuQuiGrandit(unittest.TestCase):
         self.assertEqual(1, len(recettes))
         self.assertIn("recettes", self.page.texte.split("\n")[recettes[0][0] - 1])
         self.assertIn(f"**{len(self.donnees.fiches('recipes'))} recettes**", faits.corrige(self.page, self.donnees))
+
+    def test_chaque_table_peut_grandir(self):
+        """Une fiche de plus dans chaque table que la page compte ou surveille."""
+        for table in ("ruins", "mounts", "zones", "estate_plots", "recipes", "dungeons", "classes", "quests", "missions", "server_choices",
+                      "npcs", "names", "titans"):
+            self.ajoute(table, id=f"{table}_essai", name="Nom d’essai")
+        self.assertEqual([], faits.controles(self.page, self.donnees))
 
     def test_une_region_dangereuse_de_plus(self):
         """Taire un endroit où l'on peut être attaqué serait un mensonge."""
@@ -247,16 +269,26 @@ class JeuQuiGrandit(unittest.TestCase):
         self.assertEqual([], faits.secrets(self.page, self.donnees, self.ronde))
 
     def test_la_commande_signale_sans_echouer(self):
-        """Dans une PR, la remarque se pose sur la ligne, et le contrôle reste vert."""
+        """Dans une PR, chaque remarque se pose sur sa ligne, et le contrôle reste vert."""
         self.ajoute("recipes", id="recipe_essai")
-        for github, debut in (("true", "::notice file=README.md,line="), ("", "~ ligne ")):
+        retards = faits.retards(self.page, self.donnees)
+        self.assertTrue(retards)
+        for github, debut in (("true", "::notice file=README.md,line={},"), ("", "~ ligne {} : ")):
             sortie = io.StringIO()
-            with self.subTest(debut), mock.patch.object(commande.faits, "Donnees", return_value=self.donnees), mock.patch("sys.argv", ["readme"]), \
+            with self.subTest(debut), mock.patch.object(commande.faits, "Donnees", return_value=self.donnees), \
+                    mock.patch.object(commande.Page, "lire", return_value=self.page), mock.patch("sys.argv", ["readme"]), \
                     mock.patch.dict(os.environ, {"GITHUB_ACTIONS": github}), contextlib.redirect_stdout(sortie):
                 self.assertEqual(0, commande.main())
-            lignes = sortie.getvalue().splitlines()
-            self.assertEqual(self.avant + 1, sum(ligne.startswith(debut) for ligne in lignes))
-            self.assertTrue(lignes[-1].startswith("Page d'accueil en ordre"))
+            *remarques, conclusion = sortie.getvalue().splitlines()
+            self.assertEqual(len(retards), len(remarques))
+            for (ligne, _), remarque in zip(retards, remarques):
+                self.assertTrue(remarque.startswith(debut.format(ligne)), remarque)
+            self.assertTrue(conclusion.startswith("Page d'accueil en ordre"))
+
+
+class JeuDejaPlusGrand(JeuQuiGrandit):
+    """Les mêmes essais quand la page a déjà du retard partout, son état normal entre deux mises à jour."""
+    RETARD = 1
 
 
 class Fichiers(unittest.TestCase):
