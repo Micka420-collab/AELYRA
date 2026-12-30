@@ -16,6 +16,7 @@ public:
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void UnPossessed() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void FellOutOfWorld(const UDamageType& Cause) override;
 	virtual FText Title() const override;
 	void Enter();
 

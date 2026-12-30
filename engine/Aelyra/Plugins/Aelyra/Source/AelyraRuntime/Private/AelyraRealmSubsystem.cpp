@@ -8,6 +8,7 @@
 #include "AelyraInteractableComponent.h"
 #include "AelyraMovementComponent.h"
 #include "AelyraNative.h"
+#include "AelyraPresentation.h"
 #include "AelyraProfileComponent.h"
 #include "AelyraSettings.h"
 #include "AelyraTestGround.h"
@@ -18,6 +19,10 @@
 #include "NavigationSystem.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "ProfilingDebugging/CsvProfiler.h"
+
+THIRD_PARTY_INCLUDES_START
+#include <random>
+THIRD_PARTY_INCLUDES_END
 
 CSV_DEFINE_CATEGORY(Aelyra, true);
 DECLARE_CYCLE_STAT(TEXT("Zone AELYRA"), STAT_AelyraRealm, STATGROUP_Game);
@@ -45,6 +50,7 @@ void UAelyraRealmSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	const TArray<TWeakObjectPtr<AAelyraCharacter>> Waiting = MoveTemp(Early);
+	if (InWorld.GetNetMode() != NM_DedicatedServer) Looks = GetDefault<UAelyraSettings>()->Presentation.LoadSynchronous();
 	if (InWorld.GetNetMode() == NM_Client) return;
 	Library = FAelyraData::Share();
 	if (Library) Open(InWorld);
@@ -71,7 +77,10 @@ void UAelyraRealmSubsystem::Open(UWorld& InWorld)
 	};
 	Host.ground = [this](const aelyra::Spot& Near) { return Ground(Near); };
 	Host.floor = [this](const aelyra::Spot& Under) { return Floor(Under); };
-	Realm = MakePimpl<aelyra::Realm>(*Library, uint32(FMath::Rand()) ^ FPlatformTime::Cycles(), MoveTemp(Host));
+	// Hasard du système : personne ne devine un coup critique ni un butin d'après ceux qu'il a déjà vus.
+	const TSharedRef<std::random_device> Dice = MakeShared<std::random_device>();
+	Host.dice = [Dice] { return uint32((*Dice)()); };
+	Realm = MakePimpl<aelyra::Realm>(*Library, uint32((*Dice)()), MoveTemp(Host));
 	Realm->epoch = double(FDateTime::UtcNow().ToUnixTimestamp());  // le jour des bourses de chasse
 	Offset = InWorld.GetTimeSeconds();
 
@@ -179,6 +188,9 @@ void UAelyraRealmSubsystem::Teleport(AAelyraBody* Body, const FVector& Feet)
 bool UAelyraRealmSubsystem::Join(AAelyraBody* Body, const FAelyraSheet& Sheet, UAelyraProfileComponent* Profile, FString& Why)
 {
 	if (!Realm) { Why = TEXT("Zone fermée : ") + FAelyraData::Error(); return false; }
+	TArray<AAelyraBody*> Stale;
+	for (const auto& Row : Profiles) if (Row.Value.IsValid() && Row.Value.Get() != Profile && Row.Value->Sheet.Key == Sheet.Key) Stale.Add(Find(Row.Key));
+	for (AAelyraBody* Old : Stale) Leave(Old);
 	if (!GetDefault<UAelyraSettings>()->Place.IsNone()) Teleport(Body, Shrine);
 	std::string Reason;
 	Realm->shrine = ToSpot(Shrine);
@@ -204,6 +216,15 @@ void UAelyraRealmSubsystem::Leave(AAelyraBody* Body)
 	Bodies.Remove(Id);
 	Profiles.Remove(Id);
 	Body->GetCombat()->SetId(0);
+	Body->GetMovement()->Forget();
+}
+
+bool UAelyraRealmSubsystem::Rescue(AAelyraBody* Body)
+{
+	if (!Body || !Body->GetCombat()->Id || Find(Body->GetCombat()->Id) != Body) return false;
+	UE_LOG(LogAelyra, Warning, TEXT("%s est tombé hors du monde en %s : ramené au refuge"), *GetNameSafe(Body), *Body->GetActorLocation().ToCompactString());
+	Teleport(Body, Shrine);
+	return true;
 }
 
 bool UAelyraRealmSubsystem::UseAbility(AAelyraBody* Body, FName Ability, AAelyraBody* Target, const FVector* Point, FString& Why)
@@ -340,7 +361,7 @@ AAelyraBody* UAelyraRealmSubsystem::Embody(uint32 Id)
 	const FTransform At(FVector(Row->fx, Row->fy, 0).Rotation(), ToVector(Row->at));
 	AAelyraCreature* Actor = GetWorldRef().SpawnActorDeferred<AAelyraCreature>(Class, At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
 	if (!Actor) return nullptr;
-	Actor->SetBuild(float(Unit->stats.radius * Meter));
+	Actor->SetBuild(float(Unit->stats.radius * Meter), Row->kin == aelyra::Kin::Summon);
 	Actor->GetCombat()->SetId(Id);
 	Bodies.Add(Id, Actor);
 	Actor->GetCombat()->Mirror(*this);
@@ -359,13 +380,22 @@ void UAelyraRealmSubsystem::Play()
 
 void UAelyraRealmSubsystem::Show(const aelyra::Note& Note)
 {
-	const FName Kind = ToName(Note.kind), What = ToName(Note.what);
+	// « r:12 » désigne des restes. Un nom par créature vaincue remplirait la table des noms du serveur, qui ne se vide jamais.
+	const FName Kind = ToName(Note.kind), What = Note.what.compare(0, 2, "r:") == 0 ? FName(TEXT("remains")) : ToName(Note.what);
 	if (Note.kind == "appear") { Embody(Note.who); return; }
 	AAelyraBody* Body = Find(Note.who);
 	if (Note.kind == "vanish")
 	{
-		if (AAelyraCreature* Creature = Cast<AAelyraCreature>(Body)) Creature->Destroy();
 		Bodies.Remove(Note.who);
+		AAelyraCreature* Creature = Cast<AAelyraCreature>(Body);
+		if (Creature && Creature->GetCombat()->Depart())
+		{
+			// Une invocation meurt et disparaît dans le même pas : sans ce délai, personne ne verrait le coup qui l'a achevée.
+			if (AAelyraCreatureController* Mind = Cast<AAelyraCreatureController>(Creature->GetController())) Mind->Halt();
+			Creature->GetMovement()->Forget();
+			Creature->SetLifeSpan(.5f);
+		}
+		else if (Creature) Creature->Destroy();
 		return;
 	}
 	if (!Body) return;
@@ -384,6 +414,7 @@ void UAelyraRealmSubsystem::Show(const aelyra::Note& Note)
 	Cue.Absorbed = float(Note.absorbed);
 	Cue.bFlag = Note.flag;
 	if (Note.kind == "aim") Cue.At = ToVector(Note.at);
+	Cue.Way = FVector(Note.dx, Note.dy, 0);
 	// Coffre, butin et quêtes ne regardent que leur personnage.
 	static const TSet<FName> Private = {TEXT("open"), TEXT("close"), TEXT("loot"), TEXT("taken"), TEXT("quest_step"), TEXT("quest_done"), TEXT("refit")};
 	if (!Private.Contains(Kind)) Body->GetCombat()->Queue(Cue);

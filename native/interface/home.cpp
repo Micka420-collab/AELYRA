@@ -289,7 +289,7 @@ void Home::tab(int index) {
 
 // ---------------------------------------------------------------- En main
 
-std::string Home::no_right() const { return home_.may_decorate ? "" : "Tu n’as pas ce droit ici"; }
+std::string Home::no_right(const char* verb) const { return !home_.may_decorate ? "Tu n’as pas ce droit ici" : can(verb) ? "" : kLater; }
 
 Layout Home::others() const {
     Layout out = draft_;
@@ -480,7 +480,7 @@ bool Home::store() {
     const Pick it = pick();
     const int row = hand_.on ? hand_.row : it.kind == Kind::Here ? it.row : -1;
     if (row < 0) { if (hand_.on) let_go(); return hand_.on || it.kind == Kind::Stock; }
-    if (!home_.may_decorate) { notice_ = no_right(); cue("Refuser"); return true; }
+    if (const std::string right = no_right(); !right.empty()) { notice_ = right; cue("Refuser"); return true; }
     const std::string item = draft_[size_t(row)].item;
     hand_ = Hand();
     judge();
@@ -515,7 +515,7 @@ void Home::travel(std::vector<Layout>& from, std::vector<Layout>& to, const char
 }
 
 std::string Home::blocked() const {
-    if (!home_.may_decorate) return no_right();
+    if (const std::string right = no_right(); !right.empty()) return right;
     if (!changes()) return "Rien à valider";
     for (auto& p : draft_) if (left(p.item) < 0) return "Il manque : " + catalog_.item(p.item).name;
     return room() ? check_layout(rules_, catalog_, room()->plan, draft_).reason : "Cette pièce n’est pas construite";
@@ -539,7 +539,7 @@ void Home::ask_style() {
     const Finish* next = find(all, it.id);
     if (!here || !next) return;
     const std::string& worn = walls ? here->walls : here->floors;
-    std::string why = no_right();
+    std::string why = no_right("estate.style");
     if (why.empty() && worn == it.id) why = walls ? "Déjà sur tes murs" : "Déjà à tes pieds";
     if (why.empty() && home_.gold < next->price) why = "Or insuffisant";
     if (!why.empty()) { notice_ = why; cue("Refuser"); return; }
@@ -567,7 +567,7 @@ void Home::ask_room(int index) {
         d.text = plural(changes(), "changement n’est pas validé", "changements ne sont pas validés") + " et " + (changes() > 1 ? "seront perdus." : "sera perdu.");
         d.yes = "Abandonner"; d.no = "Rester"; d.danger = true;
     } else {
-        std::string why = home_.may_build ? "" : "Tu n’as pas ce droit ici";
+        std::string why = !home_.may_build ? "Tu n’as pas ce droit ici" : can("estate.room") ? "" : kLater;
         if (why.empty() && home_.chest < next.plan.price) why = "Or insuffisant";
         if (!why.empty()) { notice_ = why; cue("Refuser"); return; }
         d.tag = "batir " + next.plan.id;
@@ -615,12 +615,12 @@ std::vector<Home::Option> Home::options() const {
         std::string why = right;
         if (why.empty() && !rules_.furniture.count(it.id)) why = "Ce n’est pas un meuble";
         if (why.empty() && room() && int(draft_.size()) >= std::min(rules_.most, room()->plan.most)) why = "Trop de meubles pour cette pièce";
-        return {{Deed::Place, "Poser", "UI/ICO_Main", why}, {Deed::Favorite, favorites_.count(it.id) ? "Retirer des favoris" : "Mettre en favori", "UI/ICO_Etoile", ""}};
+        return {{Deed::Place, "Poser", "UI/ICO_Main", why}, {Deed::Favorite, favorites_.count(it.id) ? "Retirer des favoris" : "Mettre en favori", "UI/ICO_Etoile", can("preferer_meuble") ? "" : kLater}};
     }
     if (it.kind == Kind::Walls || it.kind == Kind::Floors) {
         const bool walls = it.kind == Kind::Walls;
         const Finish* f = find(walls ? rules_.walls : rules_.floors, it.id);
-        std::string why = right;
+        std::string why = no_right("estate.style");
         if (why.empty() && room() && (walls ? room()->walls : room()->floors) == it.id) why = walls ? "Déjà sur tes murs" : "Déjà à tes pieds";
         if (why.empty() && f && home_.gold < f->price) why = "Or insuffisant";
         return {{Deed::Style, f && f->price > 0 ? "Choisir, " + gold(f->price) : "Choisir, gratuit", "UI/ICO_Portique", why}};
@@ -643,6 +643,7 @@ bool Home::perform(Deed deed) {
             if (verdict_.ok()) pose();                           // sinon il reste en main, et l'écran dit ce qui gêne
             return true;
         case Deed::Favorite:
+            if (!can("preferer_meuble")) { notice_ = kLater; cue("Refuser"); return true; }
             if (!favorites_.erase(it.id)) favorites_.insert(it.id);
             ask("preferer_meuble", {it.id, favorites_.count(it.id) ? "1" : "0"});
             list();

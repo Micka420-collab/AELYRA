@@ -42,9 +42,12 @@ void AAelyraHUD::DrawHUD()
 	float X = Middle - 5 * 92;
 	const TCHAR* Names[] = {TEXT("1"), TEXT("2"), TEXT("3"), TEXT("4"), TEXT("5"), TEXT("6"), TEXT("7"), TEXT("8"), TEXT("X"), TEXT("L")};
 	const TArray<FAelyraAbilityView> Views = Profile->AbilityViews();
-	for (int32 Row = 0; Row < FMath::Min(Views.Num(), int32(UE_ARRAY_COUNT(Names))); ++Row, X += 92)
+	for (int32 Row = 0; Row < int32(UE_ARRAY_COUNT(Names)); ++Row, X += 92)
 	{
-		const FAelyraAbilityView& View = Views[Row];
+		const FName Id = Combat->AbilityAt(Row);
+		const FAelyraAbilityView* Found = Id.IsNone() ? nullptr : Views.FindByPredicate([Id](const FAelyraAbilityView& V) { return V.Id == Id; });
+		if (!Found) continue;
+		const FAelyraAbilityView& View = *Found;
 		Bar(X, Bottom - 40, 88, 32, View.Cooldown > 0 ? 1 - View.Remaining / View.Cooldown : 1.f, View.bReady ? FLinearColor(.12f, .3f, .42f, .9f) : FLinearColor(.2f, .2f, .2f, .9f), Names[Row]);
 		DrawText(View.Name.ToString().Left(13), View.bReady ? FLinearColor::White : Dim, X + 6, Bottom - 24, GEngine->GetSmallFont(), .85f);
 	}

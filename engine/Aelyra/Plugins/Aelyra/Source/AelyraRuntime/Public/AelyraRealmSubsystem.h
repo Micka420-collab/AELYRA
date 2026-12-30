@@ -11,6 +11,7 @@
 class AAelyraBody;
 class AAelyraCharacter;
 class UAelyraInteractableComponent;
+class UAelyraPresentation;
 class UAelyraProfileComponent;
 namespace aelyra { class Library; class Realm; struct Note; struct Spot; }
 
@@ -36,8 +37,11 @@ public:
 	// -- serveur : joueurs
 	// Vrai si la zone n'est pas encore ouverte : elle appellera ce personnage dès qu'elle le sera.
 	bool Expect(AAelyraCharacter* Body);
+	// Un même personnage n'a qu'un corps : s'il est encore là, resté d'une connexion perdue, l'ancien sort d'abord.
 	bool Join(AAelyraBody* Body, const FAelyraSheet& Sheet, UAelyraProfileComponent* Profile, FString& Why);
 	void Leave(AAelyraBody* Body);
+	// Tombé hors du monde : ramène le corps au refuge, sans rien lui prendre. Faux s'il n'est pas dans la zone.
+	bool Rescue(AAelyraBody* Body);
 	bool UseAbility(AAelyraBody* Body, FName Ability, AAelyraBody* Target, const FVector* Point, FString& Why);
 	bool Dodge(AAelyraBody* Body, const FVector& Direction);
 	bool DrinkPotion(AAelyraBody* Body, FString& Why);
@@ -59,6 +63,10 @@ public:
 	const TMap<FName, TWeakObjectPtr<UAelyraInteractableComponent>>& GetThings() const { return Things; }
 	UAelyraInteractableComponent* FindThing(FName Key) const;
 
+	// -- là où il y a un écran : ce qui se joue pour chaque fait. Gardé en mémoire, sinon tout se rechargerait à chaque coup.
+	const UAelyraPresentation* GetLooks() const { return Looks; }
+	void Keep(UObject* Asset) { if (Asset) Loaded.Add(Asset); }
+
 	const aelyra::Realm* GetRealm() const { return Realm.Get(); }
 	AAelyraBody* Find(uint32 Id) const;
 	const TMap<uint32, TWeakObjectPtr<AAelyraBody>>& GetBodies() const { return Bodies; }
@@ -77,6 +85,8 @@ private:
 	TMap<uint32, TWeakObjectPtr<UAelyraProfileComponent>> Profiles;
 	TMap<FName, TWeakObjectPtr<UAelyraInteractableComponent>> Things;
 	double Offset = 0, Accumulator = 0;
+	UPROPERTY(Transient) TObjectPtr<UAelyraPresentation> Looks;
+	UPROPERTY(Transient) TSet<TObjectPtr<UObject>> Loaded;
 
 	void Push();
 	void Play();

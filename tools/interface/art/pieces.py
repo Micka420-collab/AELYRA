@@ -33,7 +33,7 @@ if not (KIT/'sources'/'composer.py').exists():
     sys.exit('Kit introuvable : donner --kit ou la variable AELYRA_KIT (dossier qui contient sources/).')
 sys.path.insert(0,str(KIT/'sources'))
 import composer  # noqa: E402
-from traces import arrondi,cercle,chemin,decaler,miroir,pinceau,profil,repartir,spirale  # noqa: E402
+from traces import arrondi,cercle,chemin,miroir,pinceau,repartir  # noqa: E402
 
 PIECES={}
 
@@ -47,6 +47,7 @@ def planche(nom,cadre,sortie,fonds=(),trous=(),ombre=.6,lueurs=(),tranches=None,
     apres     retouches appliquées à l'image composée (halo, étalonnage)
     peinte    pièce sans orfèvrerie : Blender n'est pas lancé
     brut      nom de la pièce dont on reprend l'orfèvrerie (états d'un même bouton)
+    marge     largeur, en points, du fondu qui mène l'alpha à zéro au bord de l'image
     transpose nom de la pièce horizontale dont celle-ci est la version verticale
     """
     def poser(f):
@@ -205,7 +206,8 @@ def dorer(force=.72,gain=1.,contraste=1.):
         l=np.clip((rgb*c3(.30,.56,.14)).sum(-1)*gain,0,1)
         l=np.clip(.46+(l-.46)*contraste,0,1)
         rampe=np.stack([np.interp(l,[p for p,_ in _OR],[c[i]/255 for _,c in _OR]) for i in range(3)],-1)
-        chaud=lisse((rgb[...,0]-rgb[...,2])/np.maximum(rgb[...,0],.02),.10,.30)*lisse(rgb[...,0]-rgb[...,1],-.03,.03)
+        # Tout le métal, reflets neutres compris ; jade, eau et nacre tirent vers le vert et sont épargnés.
+        chaud=1-lisse((rgb[...,1:].max(-1)-rgb[...,0])/np.maximum(rgb.max(-1),.02),-.03,.09)
         k=(chaud*force*(t.or_ if t.or_ is not None else 1.))[...,None]
         t.c[...,:3]=rgb+(rampe-rgb)*k
     return f
@@ -285,7 +287,7 @@ def _uniforme(c,g,d,axe):
     return np.moveaxis(pre,0,axe)
 
 
-def _faux(brut):
+def _faux():
     """Remplace Blender pendant une recomposition : l'orfèvrerie déjà rendue est relue telle quelle."""
     rendu=types.SimpleNamespace(filepath='')
     scene=types.SimpleNamespace(render=rendu)
@@ -315,7 +317,7 @@ def fabriquer(nom,sortie,qualite=96,echelle=1.,recomposer=False,fils=2):
     Toile.tranches=p['tranches']
     if sans:
         p['dessin']=lambda a:None
-        with _faux(fichier):composer.fabriquer(p,sortie,qualite)
+        with _faux():composer.fabriquer(p,sortie,qualite)
     else:
         def dessiner(a):
             s=a.s
@@ -334,7 +336,7 @@ def fabriquer(nom,sortie,qualite=96,echelle=1.,recomposer=False,fils=2):
     c=t.c
     if p['tranches']:
         g,h,d,b=p['tranches']
-        c=_uniforme(c,g,d,1)
+        if g+d<.86:c=_uniforme(c,g,d,1)
         if h+b<.86:c=_uniforme(c,h,b,0)
     # Rien ne touche le bord de l'image : pas de coupure nette d'une ombre ou d'un halo.
     if p['marge']:
@@ -363,6 +365,7 @@ def _matieres(a):
     _usure(a.pan_clair,p,(1.,.76,.42),(.46,.22,.08),4.,.2,.05)
     a.pan_sombre,p=matiere('PanSombre',Metallic=1.,Roughness=.50)
     _usure(a.pan_sombre,p,(.44,.215,.072),(.12,.045,.014),4.,.2,.05)
+    a.jade_vif=eau('JadeVif',(.05,.70,.46),.16)
     a.jade_clair=eau('JadeClair',(.22,.80,.60),.2)
     a.or_icone,p=matiere('OrIcone',Metallic=1.,Roughness=.27)
     _usure(a.or_icone,p,(1.,.64,.28),(.10,.036,.012),3.6,.12,.03,bombe=.95)
@@ -377,7 +380,24 @@ def _matieres(a):
 
 def fil(a,d,r,mat=None,z=0.,**k):
     """Fil d'or le long d'un tracé SVG ou d'une ligne de points."""
+    k.setdefault('pas',1.1)
     return a.tube(chemin(d) if isinstance(d,str) else d,r,mat,z=z,**k)
+
+
+def lame(a,bord,arete,autre,haut=2.4,z=0.):
+    """Lame à deux pans : du bord éclairé à l'arête, puis de l'arête au bord dans l'ombre."""
+    import bpy
+    k=48
+    p,q,s=(_reechantillonner(chemin(d) if isinstance(d,str) else d,k) for d in (bord,arete,autre))
+    h=[haut*math.sin(math.pi*min(1.,max(0.,.04+.92*i/(k-1))))**.6 for i in range(k)]
+    for (u,v),m in (((p,q),a.pan_clair),((q,s),a.pan_sombre)):
+        haut_u=[h[i] if u is q else 0. for i in range(k)];haut_v=[h[i] if v is q else 0. for i in range(k)]
+        pts=[(x,-y,z+c) for (x,y),c in zip(u,haut_u)]+[(x,-y,z+c) for (x,y),c in zip(v,haut_v)]
+        faces=[(i,i+1,k+i+1,k+i) for i in range(k-1)]
+        me=bpy.data.meshes.new('Lame');me.from_pydata(pts,[],faces);me.update()
+        if me.polygons[k//2].normal.z<0:me.flip_normals()
+        for f in me.polygons:f.use_smooth=True
+        a._objet('Lame',me,m)
 
 
 def fuseau(r,bout=.12,ventre=.5):return ((0.,bout),(ventre,r),(1.,bout))
@@ -457,8 +477,6 @@ def rose(a,cx,cy,R,z=0.,est=.875):
     astre(a,cx,cy,(R,R*est,R,R*est),R*.185,z=z+2.8)
 
 
-
-
 # ================================================================ Journal de voyage
 BANNIERE=('M92 46 C 112 36 142 33 190 32 L 372 32 C 404 32 428 40 450 54 L 540 56 C 560 72 576 84 594 92 '
           'C 556 104 520 112 482 113 C 440 114 400 103 350 101 C 300 99 230 102 160 108 C 130 110 110 109 94 103 Z')
@@ -481,7 +499,7 @@ def journal_titre(a):
     # Lames de fond : mèches d'eau peignées, crêtes serties d'or, déferlante qui s'enroule.
     f1,f2='M424 101 C 470 78 526 48 556 66 C 572 77 582 86 595 91','M424 101 C 470 112 552 106 595 91'
     c1='M362 102 C 412 99 432 76 456 56 C 478 38 504 27 526 34 C 546 41 551 60 538 68 C 528 74 516 67 521 58'
-    c2='M376 102 C 430 104 456 92 474 78 C 488 66 500 56 512 54 C 522 52 526 56 521 58'
+    c2='M376 102 C 430 104 456 92 474 78 C 487 67 498 56.4 510 54.4 C 517 53.4 521.4 54.6 521 58'
     c3_='M396 105 C 444 106 466 96 486 88 C 504 81 520 82 533 89 C 546 96 570 97 595 91'
     c4='M404 106 C 446 114 484 112 508 108 C 540 103 566 99 595 91'
     a.surface(chemin(f1)+chemin(f2)[::-1],a.onde[0],z=-2.6,epaisseur=.5,biseau=.3)
@@ -492,9 +510,9 @@ def journal_titre(a):
     nappe(a,c3_,c4,7,z=.9,teintes=(3,2,1,2,1,1,0))
     fil(a,c1,((0,.12),(.3,1.9),(.55,2.7),(.8,1.9),(1.,.5)),z=2.8)
     fil(a,'M400 92 C 432 80 446 60 472 43',fuseau(1.1),a.or_pale,z=2.6)
-    fil(a,c2,((0,.12),(.45,1.5),(.8,1.4),(1.,.12)),z=2.2)
+    fil(a,c2,((0,.12),(.45,1.5),(.75,1.5),(.93,1.1),(1.,.4)),z=4.2)
     fil(a,c3_,((0,.12),(.45,1.8),(.7,2.1),(1.,.12)),z=3.)
-    fil(a,'M486 107 C 496 100 502 95 512 94 C 522 94 526 101 521 104.5 C 517 107 512 104 514 101',((0,.12),(.5,1.1),(1.,.5)),a.or_pale,z=4.4)
+    fil(a,'M486 107 C 496 100 502 95 512 94 C 522 94 526 101 521 104.5 C 517 107 512 104 514 101',((0,.12),(.5,1.1),(1.,.4)),a.or_pale,z=4.4,pas=.6)
     fil(a,'M524 105 C 540 100 556 99 582 94',fuseau(.8),z=3.)
     fil(a,'M546 74 C 560 78 570 84 582 89',fuseau(.8),a.or_pale,z=1.4)
     # Anneau et rose des vents.
@@ -626,13 +644,13 @@ def ico_ancre(a):
 
 @icone('Coche')
 def ico_coche(a):
-    a.anneau(32,32,22.5,1.9,z=.6)
+    a.anneau(32,32,22.5,1.6,z=.6)
     a.anneau(32,32,19.2,.55,a.bronze,z=.4)
     plaque(a,'M19 31.5 L 23.6 27.6 L 30 35 C 36 25 43 17 52.5 10.5 L 54.5 13 C 46 21 38 32 31.4 45.5 L 28.6 45.5 Z',a.or_pale,z=2.2,ep=1.8,biseau=1.1)
 
 @icone('Cercle')
 def ico_cercle(a):
-    a.anneau(32,32,22.5,1.7,z=.6)
+    a.anneau(32,32,22.5,1.45,z=.6)
     a.anneau(32,32,19.4,.45,a.bronze,z=.4)
 
 @icone('Chevron')
@@ -645,14 +663,21 @@ def ico_pause(a):
         plaque(a,[(x-6,14),(x-3.6,11),(x+3.6,11),(x+6,14),(x+6,50),(x+3.6,53),(x-3.6,53),(x-6,50)],z=.6,ep=2.4,biseau=1.7)
         fil(a,[(x-2.6,17),(x-2.6,32),(x-2.6,47)],fuseau(.6,.2),a.or_pale,z=3.)
 
-@icone('Cadenas')
-def ico_cadenas(a):
-    fil(a,'M20 31 L 20 21 C 20 5 44 5 44 21 L 44 31',3.1,z=.8)
+def cadenas(a,anse):
+    fil(a,anse,3.1,z=.8)
     plaque(a,'M12 31 C 12 28.5 13.5 27 16 27 L 48 27 C 50.5 27 52 28.5 52 31 L 52 48 C 52 54 44 58 32 60 C 20 58 12 54 12 48 Z',z=1.4,ep=2.4,biseau=1.6)
     fil(a,'M17 33 L 17 47 C 18 51.5 24 54 32 55.4 C 40 54 46 51.5 47 47 L 47 33 Z',.55,a.or_grave,z=4.2,ferme=True)
     a.surface(cercle(32,39.5,4.3,40),a.laque,z=4.,epaisseur=1.,biseau=.2)
     plaque(a,'M30 41 L 34 41 L 35.4 50 L 28.6 50 Z',a.laque,z=4.,ep=1.,biseau=.2)
     a.anneau(32,39.5,5.2,.8,a.or_pale,z=4.4)
+
+@icone('Cadenas')
+def ico_cadenas(a):
+    cadenas(a,'M20 31 L 20 21 C 20 5 44 5 44 21 L 44 31')
+
+@icone('CadenasOuvert')
+def ico_cadenas_ouvert(a):
+    cadenas(a,'M20 31 L 20 17.5 C 20 2.5 44 2.5 44 17 L 44 20.5')
 
 
 def cristal(cx,cy,w,h,teintes,lueur=(92,244,200)):
@@ -973,7 +998,7 @@ def case(a):pass
                 dict(peintre=encrer(rect_plume(9,9,31,31,1.9)))),
          apres=(cerner(.55,.85,(16,26,20)),))
 def case_cochee(a):
-    plaque(a,'M11.6 18.4 L 15.2 15.4 L 19.8 21.4 C 23.4 14.4 28.6 8.8 35.6 4.4 L 37.4 6.6 C 31.4 12.6 26.4 19.6 21.8 29.6 L 18.8 29.6 C 17 25.4 14.8 21.8 11.6 18.4 Z',a.jade_clair,z=1.,ep=1.2,biseau=1.2)
+    plaque(a,'M11.6 18.4 L 15.2 15.4 L 19.8 21.4 C 23.4 14.4 28.6 8.8 35.6 4.4 L 37.4 6.6 C 31.4 12.6 26.4 19.6 21.4 30 L 19.2 30 C 17.2 25.4 14.8 21.8 11.6 18.4 Z',a.jade_vif,z=1.,ep=1.2,biseau=1.2)
 
 
 @planche('FiletEncre',(0,0,320,20),(1024,64),peinte=True,ombre=0.,tranches=(.56,.46,.10,.46),visible=(6,3,306,14),marge=.5,
@@ -1028,13 +1053,16 @@ def _cadre_carte(t):
     parchemin(dehors,(230,204,160),(206,170,120),bord=2.4)(sous)
     t.poser(couche[...,:3],bande)
     encrer([(dehors,1.7),(tour,1.5),(arrondi(11.4,11.4,L-11.4,L-11.4,6.5),.5)])(t)
-    traits=[]
+    traits,pleins=[],[]
     for f in quatre(L,L):
-        traits+=[(f('M16 58 C 14 40 18 26 30 22 C 40 19 46 27 41 33 C 37 37 30 34 32.4 29.6'),((0,.3),(.45,2.),(.8,1.4),(1.,.9))),
-                 (f('M58 16 C 40 14 26 18 22 30 C 19 40 27 46 33 41 C 37 37 34 30 29.6 32.4'),((0,.3),(.45,2.),(.8,1.4),(1.,.9))),
-                 (f('M14 82 C 13 72 13.6 64 15.6 54'),fuseau(1.2,.2)),(f('M82 14 C 72 13 64 13.6 54 15.6'),fuseau(1.2,.2)),
-                 (f('M20 20 C 17 17 15 15.6 13 13'),((0,1.6),(1.,.3)))]
-    encrer(traits,force=.9)(t)
+        # Deux crosses dos à dos, un bourgeon vers le coin, une feuille qui file sur chaque côté.
+        crosse='M68 15.6 C 54 13.4 38 15.6 33.4 23.4 C 30 30 35 35.4 40 33 C 44.4 30.4 42.6 24.8 38.4 25.6 C 35.6 26.4 35.8 29.8 38.4 29.6'
+        feuille='M52 17.6 C 47 18 43.6 20 42 22.8 C 46.4 23.2 50 21.4 52 17.6 Z'
+        for g in (lambda q:q,lambda q:[(y,x) for x,y in q]):
+            traits.append((f(g(chemin(crosse))),((0,.2),(.4,1.7),(.8,1.4),(1.,.9))))
+            pleins.append(f(g(chemin(feuille))))
+        pleins.append(f('M15.6 15.6 C 22 17 26.6 20.6 28.4 28.4 C 20.6 26.6 17 22 15.6 15.6 Z'))
+    encrer(traits,pleins,force=.9)(t)
 
 @planche('CadreCarte',(0,0,256,256),(1024,1024),peinte=True,ombre=.30,tranches=(.34,.34,.34,.34),visible=(8,8,240,240),
          fonds=(dict(peintre=_cadre_carte),))
@@ -1104,7 +1132,7 @@ def _coin(a,f,vif=1.):
     fil(a,f('M15 90 C 19 64 13 46 21 32 C 30 17.6 50 19 66 20.6 C 78 21.8 90 19.6 100 15'),((0,.12),(.4,1.7),(.6,1.9),(1.,.12)),z=2.4)
     fil(a,f('M12 74 C 14 58 9 44 14 30 C 19 17 33 12 46 14 C 58 16 66 13 76 11.6'),((0,.12),(.5,1.2),(1.,.12)),a.bronze,z=3.)
     fil(a,f('M21 84 C 24 66 20 50 27 38 C 34 27 48 26 60 27'),((0,.12),(.5,1.),(1.,.12)),a.or_pale,z=1.8)
-    fil(a,f('M24.6 58 C 25 45 28.6 36 36.6 33.4 C 44 31.4 47 38 42.4 40.6 C 39 42 36 39 38 36.6'),((0,.12),(.5,1.),(1.,.55)),a.or_pale,z=1.2)
+    fil(a,f('M24.6 58 C 25 45 28.6 36 36.6 33.4 C 44 31.4 47 38 42.4 40.6 C 39 42 36 39 38 36.6'),((0,.12),(.5,1.),(1.,.4)),a.or_pale,z=1.2,pas=.6)
 
 
 FENETRE=arrondi(15,15,305,305,24)
@@ -1183,7 +1211,7 @@ def barre_basse(a):
         fil(a,f('M126 23 C 112 34 104 50 78 51 C 54 52 34 50 20 64 C 6 79 4 104 8 126 C 12 146 9 164 9 180 C 9 201 20 213 44 212 L 224 211'),((0,.12),(.10,2.),(.28,2.6),(.44,2.8),(.60,1.9),(.72,1.5),(1.,1.5)),z=.6)
         fil(a,f('M112 38 C 94 66 72 64 50 69 C 28 75 20 90 21 112 C 22 130 12 148 12 172'),((0,.12),(.4,1.9),(.7,1.7),(1.,.12)),z=2.2)
         fil(a,f('M102 52 C 86 70 66 70 50 77 C 34 84 28 98 28 114 C 28 130 18 142 16 162'),((0,.12),(.5,1.2),(1.,.12)),a.or_pale,z=1.6)
-        fil(a,f('M58 74 C 42 80 34 92 38 103 C 42 112 55 109 54 100 C 53 94 46 94 46 99'),((0,.12),(.5,1.2),(1.,.7)),a.or_pale,z=1.8)
+        fil(a,f('M58 74 C 42 80 34 92 38 103 C 42 112 55 109 54 100 C 53 93.6 45.6 94 46.2 99 C 46.6 101 49 101 49.4 99.4'),((0,.12),(.5,1.2),(1.,.35)),a.or_pale,z=1.8,pas=.6)
         fil(a,f('M42 88 C 34 104 38 122 30 136 C 26 143 22 148 20 156'),fuseau(.9),a.bronze,z=1.)
         fil(a,f('M11 148 C 13 176 12 200 38 206 C 58 210 78 208 104 211'),((0,.12),(.45,2.),(1.,.12)),z=1.8)
         fil(a,f('M18 164 C 18 186 26 199 50 201 C 68 202 82 206 96 210'),((0,.12),(.45,1.),(1.,.12)),a.or_pale,z=1.4)
@@ -1231,55 +1259,54 @@ TEINTES=dict(common=(188,198,202),uncommon=(92,224,116),rare=(86,164,255),epic=(
 def _rarete(rang):
     m=lambda a:a.metaux[rang]
     def simple(a,r=1.15):fil(a,ALVEOLE,r,m(a),z=1.2,ferme=True,pas=1.)
-    def coins(a):
-        for f in quatre(96,96):yield f
     def common(a):
         # Équerres seules : le bord reste ouvert.
-        for f in coins(a):
+        for f in quatre(96,96):
             fil(a,f([(12.6,33),(12.6,18.6),(18.6,12.6),(33,12.6)]),((0,.3),(.12,1.5),(.88,1.5),(1.,.3)),m(a),z=1.4,pas=1.)
     def uncommon(a):
         # Deux feuilles couchées sur le coin.
         simple(a)
-        for f in coins(a):
+        for f in quatre(96,96):
             plaque(a,f('M11 31 C 6.6 25 7.6 18 12.4 13.6 C 16.4 19 16 26 11 31 Z'),m(a),z=1.8,ep=1.,biseau=.9)
             plaque(a,f('M31 11 C 25 6.6 18 7.6 13.6 12.4 C 19 16.4 26 16 31 11 Z'),m(a),z=1.8,ep=1.,biseau=.9)
             fil(a,f('M11.2 30 C 10 24 10.6 19 12.4 14.6'),fuseau(.55,.2),a.or_grave,z=4.);fil(a,f('M30 11.2 C 24 10 19 10.6 14.6 12.4'),fuseau(.55,.2),a.or_grave,z=4.)
     def rare(a):
         # Un losange plein.
         simple(a)
-        for f in coins(a):
+        for f in quatre(96,96):
             x,y=f([(15.2,15.2)])[0]
             plaque(a,[(x,y-7.6),(x+7.6,y),(x,y+7.6),(x-7.6,y)],m(a),z=1.8,ep=1.,biseau=1.5)
-            a.losange(x,y,3.2,3.2,a.or_pale,z=4.6)
+            a.losange(x,y,3.6,3.6,m(a),z=4.2,pente=40)
     def epic(a):
         # Fers de lance tournés vers l'extérieur, doublés d'un chevron.
         simple(a,1.25)
-        for f in coins(a):
+        for f in quatre(96,96):
             plaque(a,f('M5.4 5.4 L 21 12 L 16.6 16.6 L 12 21 Z'),m(a),z=2.2,ep=1.,biseau=1.2)
             plaque(a,f('M20 20 L 30.6 14.8 L 25.4 18.8 L 18.8 25.4 L 14.8 30.6 Z'),m(a),z=2.,ep=.8,biseau=.6)
     def legendary(a):
         # Volutes et fleuron au milieu du haut et du bas.
         simple(a,1.35);fil(a,coins_coupes(16.4,16.4,79.6,79.6,6,False),.45,a.or_pale,z=1.,ferme=True,pas=1.)
-        for f in coins(a):
-            fil(a,f('M12.4 40 C 11 30 5 24 6.6 15.6 C 8.4 7.4 19.4 7.6 19.6 15 C 19.6 20.4 12.6 20.6 13 16'),((0,.12),(.45,2.),(.8,1.6),(1.,1.)),m(a),z=2.2,pas=1.)
-            fil(a,f('M40 12.4 C 30 11 24 5 15.6 6.6 C 7.4 8.4 7.6 19.4 15 19.6 C 20.4 19.6 20.6 12.6 16 13'),((0,.12),(.45,2.),(.8,1.6),(1.,1.)),m(a),z=2.2,pas=1.)
+        for f in quatre(96,96):
+            fil(a,f('M12.4 40 C 11 30 5 24 6.6 15.6 C 8.4 7.4 19.4 7.6 19.6 15 C 19.6 19 16 20.6 13.4 19.4'),((0,.12),(.45,1.9),(.8,1.5),(1.,.8)),m(a),z=2.2,pas=.6)
+            fil(a,f('M40 12.4 C 30 11 24 5 15.6 6.6 C 7.4 8.4 7.6 19.4 15 19.6 C 19 19.6 20.6 16 19.4 13.4'),((0,.12),(.45,1.9),(.8,1.5),(1.,.8)),m(a),z=2.2,pas=.6)
+            a.gemme(*f([(13.4,13.4)])[0],3.2,a.or_pale,z=2.2)
         for y in (12.6,83.4):
             plaque(a,[(48-9,y),(48-3,y-2),(48,y-6),(48+3,y-2),(48+9,y),(48+3,y+2),(48,y+6),(48-3,y+2)],m(a),z=1.8,ep=1.,biseau=.9);a.gemme(48,y,1.7,a.or_pale,z=3.6)
     def mythic(a):
         # Étoiles à huit branches et flammes au milieu des quatre côtés.
         simple(a,1.45);fil(a,coins_coupes(16.6,16.6,79.4,79.4,6,False),.6,m(a),z=1.,ferme=True,pas=1.)
-        for f in coins(a):
+        for f in quatre(96,96):
             x,y=f([(15,15)])[0]
-            astre(a,x,y,(6.6,)*4,2.6,z=2.6,tourne=45,clair=m(a),sombre=m(a));astre(a,x,y,(12.4,)*4,3.4,z=3.4,clair=a.or_pale,sombre=m(a))
+            astre(a,x,y,(6.6,)*4,2.6,z=2.6,tourne=45,clair=m(a),sombre=m(a));astre(a,x,y,(12.4,)*4,3.4,z=3.4,clair=a.pan_clair,sombre=m(a))
             a.gemme(x,y,1.7,m(a),z=5.6)
         for t in (0,90,180,270):
-            plaque(a,pivot('M37 13.4 C 42 12.6 45.6 10 48 3.6 C 50.4 10 54 12.6 59 13.4 C 54 14.4 50.4 15.6 48 20 C 45.6 15.6 42 14.4 37 13.4 Z',48,48,t),a.or_pale,z=2.4,ep=1.,biseau=.9)
-            x,y=pivot([(48,12.6)],48,48,t)[0];a.gemme(x,y,2.1,m(a),z=4.4)
+            x,y=pivot([(48,12.6)],48,48,t)[0]
+            astre(a,x,y,(8.4,12.)*2 if t%180==0 else (12.,8.4)*2,2.8,z=2.8,clair=a.pan_clair,sombre=m(a));a.gemme(x,y,1.9,m(a),z=5.)
     return dict(common=common,uncommon=uncommon,rare=rare,epic=epic,legendary=legendary,mythic=mythic)[rang]
 
 def _voile_rare(rang):
     """Lueur de couleur qui monte du bord vers le centre, sous l'objet."""
-    force=dict(common=.10,uncommon=.30,rare=.36,epic=.42,legendary=.46,mythic=.52)[rang]
+    force=dict(common=0.,uncommon=.30,rare=.36,epic=.42,legendary=.46,mythic=.52)[rang]
     def f(t):
         m=t.masque(ALVEOLE)
         k=np.clip(1-t.flou(m,7.),0,1)*2*m
@@ -1330,9 +1357,10 @@ planche('RailV',(0,0,16,256),(64,1024),transpose='Rail',tranches=(.46,.08,.46,.0
 
 @planche('Curseur',(0,0,48,48),(256,256),ombre=.6,visible=(8,6,32,36),marge=1.,apres=(dorer(),halo([(24,10),(34,24),(24,38),(14,24),(24,10)],couches=((2.4,.42),),plein=True)))
 def curseur(a):
-    plaque(a,['M24 6 C 27 14 32 20 40 24 C 32 28 27 34 24 42 C 21 34 16 28 8 24 C 16 20 21 14 24 6 Z','M24 14.4 L 31.4 24 L 24 33.6 L 16.6 24 Z'],a.or_,z=.8,ep=2.,biseau=1.3)
-    a.losange(24,24,8.,10.4,a.jade_clair,z=1.2,pente=34)
-    fil(a,'M24 14.2 L 31.6 24 L 24 33.8 L 16.4 24 Z',.7,a.or_pale,z=2.4,ferme=True,pas=.8)
+    astre(a,24,24,(18.5,16.5,18.5,16.5),9.6,z=.6,pente=26)
+    plaque(a,'M24 12.4 L 33 24 L 24 35.6 L 15 24 Z',a.or_ombre,z=2.4,ep=1.,biseau=.6)
+    a.losange(24,24,8.,10.4,a.jade_vif,z=3.8,pente=34)
+    fil(a,'M24 13.4 L 32.2 24 L 24 34.6 L 15.8 24 Z',.8,a.or_pale,z=4.4,ferme=True,pas=.8)
 
 
 @planche('CurseurV',(0,0,16,64),(64,256),ombre=.4,tranches=(.46,.34,.46,.34),visible=(3.5,3,9,58),marge=1.,
@@ -1392,14 +1420,14 @@ def infobulle(a):
     fil(a,coins_coupes(15.6,15.6,144.4,144.4,8.6),.32,a.bronze,ferme=True,pas=1.)
     for f in quatre(160,160):
         fil(a,f('M12 46 C 10.6 34 11.6 26 13 20.4 C 18 20 20 18 20.4 13 C 26 11.6 34 10.6 46 12'),((0,.12),(.4,1.7),(.6,1.7),(1.,.12)),z=1.,pas=1.)
-        fil(a,f('M19.4 40 C 19 30 22 21.6 30 20.4 C 35.6 19.8 37 25.6 33 27 C 30.4 27.6 29 25.4 30.4 24'),((0,.12),(.5,.9),(1.,.5)),a.or_pale,z=.9,pas=1.)
+        fil(a,f('M19.4 40 C 19 30 22 21.6 30 20.4 C 35.6 19.8 37 25.6 33 27 C 30.4 27.6 29 25.4 30.4 24'),((0,.12),(.5,.9),(1.,.5)),a.or_pale,z=.9,pas=.6)
         a.losange(*f([(14.4,14.4)])[0],2.5,2.5,a.or_pale,z=1.8)
 
 
 def _halo_blanc(t):
     r=np.sqrt((t.x-64)**2+(t.y-64)**2)/62
     t.c[...,:3]=1.
-    t.c[...,3]=np.where(r<1,np.cos(np.clip(r,0,1)*math.pi/2)**2.6,0)
+    t.c[...,3]=np.where(r<1,np.clip(np.cos(np.clip(r,0,1)*math.pi/2),0,1)**2.6,0)
 
 @planche('Halo',(0,0,128,128),(256,256),peinte=True,ombre=0.,marge=0.,apres=(_halo_blanc,))
 def halo_blanc(a):pass
@@ -1407,19 +1435,23 @@ def halo_blanc(a):pass
 
 def _chevron(f):
     def g(a):
-        plaque(a,f('M44 7 C 38 18 28 27 14 32 C 28 37 38 46 44 57 C 41 46 36 38 28.6 32 C 36 26 41 18 44 7 Z'),a.or_,z=1.2,ep=1.8,biseau=1.5)
+        lame(a,f('M45 6 C 38 18 27 27 12 32'),f('M45 6 C 37 19 28 28 18 32'),f('M45 6 C 40 19 35 27 27 32'),2.6,z=1.)
+        lame(a,f('M45 58 C 38 46 27 37 12 32'),f('M45 58 C 37 45 28 36 18 32'),f('M45 58 C 40 45 35 37 27 32'),2.6,z=1.)
         fil(a,f('M52 14 C 49 22 44 28 38 32 C 44 36 49 42 52 50'),((0,.12),(.5,1.5),(1.,.12)),a.or_pale,z=.6)
         a.losange(*f([(9.4,32)])[0],2.4,3.6,a.or_pale,z=1.4)
     return g
-planche('Fleche_G',(0,0,64,64),(256,256),ombre=.6,marge=1.,visible=(7,7,46,50),apres=(dorer(.8,1.05),cerner(.7,.6)))(_chevron(lambda d:chemin(d) if isinstance(d,str) else d))
-planche('Fleche_D',(0,0,64,64),(256,256),ombre=.6,marge=1.,visible=(11,7,46,50),apres=(dorer(.8,1.05),cerner(.7,.6)))(_chevron(lambda d:miroir(chemin(d) if isinstance(d,str) else d,32)))
+planche('Fleche_G',(0,0,64,64),(256,256),ombre=.6,marge=1.,visible=(7,7,46,50),apres=(dorer(.8,1.3),cerner(.7,.6)))(_chevron(lambda d:chemin(d) if isinstance(d,str) else d))
+planche('Fleche_D',(0,0,64,64),(256,256),ombre=.6,marge=1.,visible=(11,7,46,50),apres=(dorer(.8,1.3),cerner(.7,.6)))(_chevron(lambda d:miroir(chemin(d) if isinstance(d,str) else d,32)))
 
 
 # ================================================================ Livraison
 def manifeste(noms,destination):
-    """Ajoute les pièces au manifeste, au format du kit : cadre, pixels, utile, puis tranches, texte, visible."""
+    """Écrit le manifeste au format du kit : cadre, pixels, utile, puis tranches, texte et visible.
+
+    Une livraison partielle (--seules) complète le manifeste existant.
+    """
     f=Path(destination)/'manifeste.json'
-    m={}
+    m=json.loads(f.read_text(encoding='utf-8')) if f.exists() and len(noms)<len(PIECES) else {}
     for n in noms:
         p=PIECES[n];x,y,l,h=p['cadre']
         m[n]=dict(cadre=[x,y,l,h],pixels=list(p['sortie']),utile=[l,h])

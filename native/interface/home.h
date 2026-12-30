@@ -95,7 +95,7 @@ private:
     void choose(Kind kind, const std::string& id, int row = -1);
     std::vector<Option> options() const;
     bool perform(Deed deed);
-    std::string no_right() const;
+    std::string no_right(const char* verb = "estate.furnish") const;     // ce qui manque pour le demander, ou rien
 
     bool take(int row);
     bool take_new(const std::string& item);

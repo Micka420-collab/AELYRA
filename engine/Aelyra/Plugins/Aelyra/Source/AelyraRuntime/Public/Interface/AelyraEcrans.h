@@ -8,6 +8,7 @@
 #include "Templates/PimplPtr.h"
 #include "Containers/Ticker.h"
 #include "Fonts/SlateFontInfo.h"
+#include "InputCoreTypes.h"
 #include <string>
 #include "AelyraEcrans.generated.h"
 
@@ -71,7 +72,8 @@ public:
 	bool IsCalm() const { return GetDefault<UAelyraEcranSettings>()->bCalm; }
 	void Play(FName Cue);
 	void Ask(UAelyraEcran& From, const FString& Verb, const TArray<FString>& Args);
-	bool KeyPressed(const FKey& Key);
+	bool IsScreenKey(const FKey& Key) const;
+	void KeyPressed(const FKey& Key);
 
 private:
 	TPimplPtr<FAelyraEcransBody> Body;
@@ -81,7 +83,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UInputMappingContext> Keys;
 	TWeakObjectPtr<APlayerController> Player;
 	TWeakObjectPtr<UAelyraProfileComponent> Profile;
-	TArray<FString> Waiting;                                     // demandes parties sans réponse
+	TArray<TPair<FString, FName>> Waiting;                       // demandes parties sans réponse, et l'écran qui les a faites
 	FName Current, Tracked;
 	int32 Coming = 0, Era = 0;                                   // images attendues ; Era change à chaque fermeture
 	FTSTicker::FDelegateHandle Clock, Binding;
@@ -89,7 +91,9 @@ private:
 	bool Bind();                                                 // branche touches et profil dès que le joueur est prêt
 	void Unbind();
 	bool Fill();                                                 // donne à l'écran ouvert l'état connu du joueur
-	void Trail();                                                // chemin jusqu'au but de la quête choisie
+	void Locate();                                               // place du héros, zone sûre ou non
+	void Trail();                                                // chemin jusqu'au but de la quête suivie
+	void Forget();                                               // une quête finie n'est plus suivie
 	void Beat();                                                 // une fois par seconde, écran ouvert
 	UFUNCTION() void Changed();
 	UFUNCTION() void Replied(const FString& Verb, bool bOk, const FString& Why, FName What);

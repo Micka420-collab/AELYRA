@@ -1,7 +1,10 @@
-"""Liste des images que les écrans demandent : nom de texture, taille en points, marges d'étirement, part utile du fichier.
+"""Ce que le jeu lit en plus des fiches : la liste des images et le catalogue des objets, des lieux et des personnages.
 
-    python -m tools.interface.images --kit DOSSIER_DU_KIT --images DOSSIER_DES_IMAGES      écrit design/interface/images.json
-    python -m tools.interface.images --verifier                                            compare la liste aux fiches et au C++
+    python -m tools.interface.images --kit DOSSIER_DU_KIT --images DOSSIER_DES_IMAGES      écrit images.json et catalogue.json
+    python -m tools.interface.images --verifier                                            les compare aux fiches, au C++ et aux données
+
+images.json donne, pour chaque image, sa texture, sa taille en points, ses marges d'étirement et la part utile du fichier.
+catalogue.json reprend design/data ; seules les cartes, peintes avec les images, y ajoutent leurs repères.
 
 Les PNG ne sont pas dans le dépôt : ils vivent dans le dossier partagé, puis dans le projet Unreal. Le fichier écrit est lu
 par UAelyraEcrans, par tools/interface/unreal/importer.py et par la page d'essai. Une image peut être livrée en plus haute
@@ -16,6 +19,7 @@ from tools.interface import catalogue, fiche
 
 ROOT = Path(__file__).resolve().parents[2]
 SHEET = ROOT / "design" / "interface" / "images.json"
+CATALOG = SHEET.with_name("catalogue.json")
 NATIVE = ROOT / "native" / "interface"
 KEY = re.compile(r'"((?:UI|Cartes|Icones)/\w+)"')
 # Marges d'étirement des cadres du kit, données par le fil Unreal : gauche, haut, droite, bas, en fraction de l'image.
@@ -36,9 +40,13 @@ def wanted(sheets=None, catalog=None, files=None):
         keys |= set(KEY.findall(path.read_text("utf-8")))
     for value in (files or {}).values():
         keys |= set(KEY.findall(json.dumps(value)))
-    styles = json.loads((ROOT / "design" / "data" / "estate.json").read_text("utf-8"))["styles"]      # échantillons de murs et de sols
-    keys |= {f"UI/{image}_{s['id']}" for part, image in (("walls", "Mur"), ("floors", "Sol")) for s in styles[part]}
     return sorted(k for k in keys if k)
+
+
+def finishes():
+    """Échantillons de murs et de sols : la demeure les demande par ses données. Ils entrent dans la liste dès qu'ils sont peints."""
+    styles = json.loads((ROOT / "design" / "data" / "estate.json").read_text("utf-8"))["styles"]
+    return {f"UI/{image}_{s['id']}" for part, image in (("walls", "Mur"), ("floors", "Sol")) for s in styles[part]}
 
 
 def sheet(folder):
@@ -136,7 +144,26 @@ def check(text=None):
     """Images demandées mais absentes de la liste, et images listées dont personne ne se sert."""
     listed = set(json.loads(text or SHEET.read_text("utf-8"))["images"])
     asked = set(wanted())
-    return sorted(asked - listed), sorted(k for k in listed - asked if not k.startswith("Cartes/"))
+    return sorted(asked - listed), sorted(k for k in listed - asked - finishes() if not k.startswith("Cartes/"))
+
+
+def catalog_text(maps):
+    """Une ligne par objet : une donnée changée se lit d'un coup d'œil dans l'historique."""
+    data = catalogue.build(maps)
+    parts = []
+    for key, value in data.items():
+        if isinstance(value, list):
+            body = "[\n" + ",\n".join("    " + json.dumps(v, ensure_ascii=False) for v in value) + "\n  ]"
+        else:
+            body = "{" + ("\n" + ",\n".join(f"    {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}" for k, v in value.items()) + "\n  " if value else "") + "}"
+        parts.append(f"  {json.dumps(key)}: {body}")
+    return "{\n" + ",\n".join(parts) + "\n}\n"
+
+
+def stale():
+    """Vrai si catalogue.json ne reflète plus design/data."""
+    text = CATALOG.read_text("utf-8")
+    return text != catalog_text(json.loads(text)["maps"])
 
 
 def main():
@@ -147,13 +174,15 @@ def main():
     o = p.parse_args()
     if o.verifier:
         lost, idle = check()
-        print(f"images absentes : {lost or 'aucune'}\nimages sans usage : {idle or 'aucune'}")
-        raise SystemExit(1 if lost else 0)
+        old = stale()
+        print(f"images absentes : {lost or 'aucune'}\nimages sans usage : {idle or 'aucune'}\ncatalogue : {'à refaire' if old else 'à jour'}")
+        raise SystemExit(1 if lost or old else 0)
     if not o.kit or not o.images:
         p.error("--kit et --images sont nécessaires pour écrire la liste")
     source = Images(o.kit, o.images)
-    found, lost = build(source, sorted(set(wanted()) | {f"Cartes/{z}" for z in source.maps}))
+    found, lost = build(source, sorted(set(wanted()) | finishes() | {f"Cartes/{z}" for z in source.maps}))
     SHEET.write_text(render(found), "utf-8")
+    CATALOG.write_text(catalog_text({z: m["maps"] for z, m in source.maps.items()}), "utf-8")
     print(f"{SHEET.relative_to(ROOT)} : {len(found)} images" + (f", absentes : {', '.join(lost)}" if lost else ""))
 
 

@@ -133,12 +133,11 @@ def panel(x, y, w, h, opacity=0.92):
     return image("UI/Cadre", opacity=opacity).at(x, y, w, h)
 
 
-def frame(name, title, icon, body, pools, x=96, y=92, w=1344, h=704, backdrop=None):
+def frame(name, title, icon, body, pools, x=96, y=92, w=1344, h=704, backdrop=None, avis=770):
     """Écran entier : fenêtre laquée, bannière de titre, croix, avis, confirmation, rappel des touches."""
     model = canvas("Maquette", image("UI/Fenetre").at(x, y, w, h),
                    *body,
-                   canvas(None, image("UI/FenetreTitre").at(0, 0, 460, 84),
-                          row(None, image(icon, w=38, h=38).align("center", "center").pad(0, 0, 12, 0),
-                              text("Banniere", title, shadow=True).align("center", "center").pad(0, 0, 0, 5))._slot({"x": 230, "y": 41, "pivot": [0.5, 0.5]})).at(768 - 230, y - 44, 460, 84),
-                   close(x + w - 52, y + 12), notice(), hints(), dialog())
+                   canvas(None, image("UI/FenetreTitre").at(0, 0, 460, 84), image(icon).at(86, 19, 42, 42),       # l'icône dans son médaillon
+                          text("Banniere", title, shadow=True)._slot({"x": 272, "y": 38, "pivot": [0.5, 0.5]})).at(768 - 230, y - 44, 460, 84),
+                   close(x + w - 52, y + 12), notice(avis), hints(), dialog())
     return screen(name, model, backdrop or AT_REST, {**pools, "Aide": 6})

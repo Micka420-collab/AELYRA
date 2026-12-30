@@ -14,15 +14,19 @@ public:
 	explicit AAelyraCreature(const FObjectInitializer& Init);
 
 	// Rayon venu des règles, en centimètres. Avant FinishSpawning.
-	void SetBuild(float Radius);
+	void SetBuild(float Radius, bool bFriend);
 	// Serveur, après chaque pas de zone.
 	void Drive(const UAelyraRealmSubsystem& Zone);
+
+	// Invoquée par un joueur : on ne la vise pas et elle ne nous vise pas.
+	UFUNCTION(BlueprintPure, Category = "Aelyra") bool IsAlly() const { return bAlly; }
 
 	virtual FText Title() const override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
 	UPROPERTY(ReplicatedUsing = OnRep_Build) float Build = 0;
+	UPROPERTY(Replicated) bool bAlly = false;
 	UFUNCTION() void OnRep_Build();
 };
 

@@ -30,7 +30,7 @@ await p.waitForFunction(() => document.documentElement.dataset.pret, null, { tim
 // Un texte déborde s'il sort de sa case, de son parent à taille fixe ou de l'écran. Deux textes se chevauchent si leurs lignes se touchent.
 const relire = () => p.evaluate(() => {
   const root = window.essai.ecran.root, k = root.querySelector('[data-nom="Cadrage"] > .SizeBox').getBoundingClientRect().width / 1536, vus = [], defauts = [];
-  const dialogue = root.querySelector('[data-nom="Dialogue"]:not(.absent)');
+  const dialogue = root.querySelector('[data-nom="Dialogue"]:not(.absent), [data-nom="Capture"]:not(.absent)');   // ce qui couvre tout l'écran
   for (const e of (dialogue || root).querySelectorAll(".TextBlock")) {
     if (!e.textContent.trim() || !e.getClientRects().length) continue;
     let voile = 1; for (let a = e; a && a !== root; a = a.parentElement) voile *= +getComputedStyle(a).opacity; if (voile < .05) continue;

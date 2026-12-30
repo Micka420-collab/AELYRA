@@ -1,7 +1,6 @@
 #include "AelyraEcranParts.h"
 
 #include "Engine/Texture2D.h"
-#include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/SlateBrush.h"
 #include "Widgets/Input/SEditableText.h"
@@ -104,6 +103,7 @@ TSharedRef<SWidget> UAelyraEcranField::RebuildWidget()
 		.SelectAllTextWhenFocused(true)
 		.RevertTextOnEscape(false)
 		.ClearKeyboardFocusOnCommit(false)
+		.AllowContextMenu(false)
 		.OnKeyDownHandler(FOnKeyDown::CreateWeakLambda(this, [this](const FGeometry&, const FKeyEvent& Event) { return OnTyped.IsBound() ? OnTyped.Execute(Event) : FReply::Unhandled(); }))
 		.OnTextChanged(FOnTextChanged::CreateUObject(this, &UAelyraEcranField::Changed));
 	return Box.ToSharedRef();
@@ -118,9 +118,10 @@ void UAelyraEcranField::ReleaseSlateResources(bool bReleaseChildren)
 void UAelyraEcranField::Changed(const FText& Text)
 {
 	if (bQuiet) return;
-	const FString Fresh = Text.ToString().Left(Most);
-	if (Fresh.Len() < Text.ToString().Len()) Write(Fresh);       // trop long : la fin n'entre pas
-	if (Fresh == Now && Fresh.Len() == Text.ToString().Len()) return;
+	const FString Typed = Text.ToString(), Fresh = Typed.Left(Most);
+	const bool bSame = Fresh.Equals(Now, ESearchCase::CaseSensitive);         // « == » ne voit pas la différence entre « b » et « B »
+	if (Fresh.Len() < Typed.Len()) Write(Fresh);                 // trop long : la fin n'entre pas
+	if (bSame) return;
 	Now = Fresh;
 	OnWritten.ExecuteIfBound(Now);
 }
@@ -129,7 +130,7 @@ void UAelyraEcranField::Write(const FString& Text)
 {
 	const TGuardValue<bool> Guard(bQuiet, true);
 	Now = Text;
-	if (Box.IsValid() && Box->GetText().ToString() != Text) Box->SetText(FText::AsCultureInvariant(Text));
+	if (Box.IsValid() && !Box->GetText().ToString().Equals(Text, ESearchCase::CaseSensitive)) Box->SetText(FText::AsCultureInvariant(Text));
 }
 
 void UAelyraEcranField::SetColor(const FLinearColor& Fresh)
@@ -141,7 +142,7 @@ void UAelyraEcranField::SetColor(const FLinearColor& Fresh)
 void UAelyraEcranField::Edit()
 {
 	if (!Box.IsValid()) return;
-	FSlateApplication::Get().SetKeyboardFocus(Box, EFocusCause::SetDirectly);
+	SetUserFocus(GetOwningPlayer());                             // en écran partagé, chacun garde son clavier
 	Box->SelectAllText();
 }
 

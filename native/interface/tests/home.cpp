@@ -220,7 +220,7 @@ void home(const Case& c) {
         v.act(Act::Accept);
         check(!v.closing() && v.changes() == 1, "rester garde le brouillon");
     }
-    v.act(Act::Back); v.act(Act::Left); v.act(Act::Accept);
+    v.act(Act::Back); v.act(Act::Right); v.act(Act::Accept);
     check(v.closing() && !v.changes(), "abandonner ferme et oublie le brouillon");
     v.opened(); v.act(Act::Back);
     check(v.closing(), "sans changement, l'écran se ferme sans question");
@@ -255,7 +255,7 @@ void home(const Case& c) {
     v.show("rib_chest"); v.act(Act::Accept); v.act(Act::Accept);
     v.mouse(Mouse::Click, "Salle_00");
     check(v.dialog().open && v.dialog().danger, "changer de salle avec un brouillon demande confirmation");
-    v.act(Act::Left); v.act(Act::Accept);
+    v.act(Act::Right); v.act(Act::Accept);
     check(v.room()->plan.id == plan.id && !v.changes(), "retour à la première salle");
     Json poor = first, few = first["or"]; few.number = 3; poor.set("or", few); poor.set("caisse", few);
     v.feed("demeure", poor); v.mouse(Mouse::Click, "Salle_01");
@@ -324,6 +324,18 @@ void home(const Case& c) {
     r = v.requests();
     check(r.size() == 1 && r[0].verb == "preferer_meuble" && r[0].args == std::vector<std::string>({"trophy_plinth", "1"}), "favori gardé par l'hôte");
     verify(v, sheet, "favori");
+
+    // Un serveur qui ne sait pas encore meubler ni bâtir : tout se regarde, rien ne part, et chaque bouton dit pourquoi.
+    fresh();
+    v.verbs({"equip"}); v.refresh();
+    v.act(Act::Accept);
+    check(!v.holding() && text(v, "Avis") == kLater && style(v, "Valider_00_Fond") == "Eteint", "décorer expliqué au lieu d'être demandé");
+    v.mouse(Mouse::Click, "Salle_01"); check(!v.dialog().open && text(v, "Avis") == kLater, "bâtir expliqué au lieu d'être demandé");
+    v.mouse(Mouse::Click, "Onglet_03"); arrows(v, Act::Right, 2); v.act(Act::Accept);
+    check(!v.dialog().open && text(v, "Avis") == kLater && v.requests().empty(), "finition expliquée au lieu d'être demandée");
+    v.show("trophy_plinth"); v.mouse(Mouse::Click, "Geste_01"); check(text(v, "Avis") == kLater && v.requests().empty(), "favori expliqué au lieu d'être demandé");
+    verify(v, sheet, "serveur sans demeure");
+    v.verbs({}); v.refresh();
 
     // Ce que lit le monde : un texte JSON valable, et les mêmes meubles que le brouillon.
     fresh();

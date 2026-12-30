@@ -3,6 +3,11 @@
 #include <algorithm>
 #include <cmath>
 
+// En calcul rapide, le compilateur suppose qu'une valeur n'est jamais NaN et retire les contrôles qui la cherchent.
+#if defined(__FAST_MATH__) || defined(_M_FP_FAST)
+#error "La zone se compile en calcul flottant précis : pas de -ffast-math ni de /fp:fast"
+#endif
+
 namespace aelyra {
 namespace {
 
@@ -323,7 +328,9 @@ void Realm::steer(Id id, const Spot& at, double fx, double fy, double vx, double
 
 void Realm::walk(Id id, double dx, double dy) {
     const Body* b = body(id);
-    if (b && b->kin == Kin::Hero && !b->driven) fight_.move(b->uid, dx, dy);
+    if (!b || b->kin != Kin::Hero || b->driven || !sane(dx) || !sane(dy)) return;
+    const double length = std::max(1.0, std::hypot(dx, dy));  // une direction, jamais une vitesse
+    fight_.move(b->uid, dx / length, dy / length);
 }
 
 // Même calcul que Combat::advance pour une unité que l'hôte déplace ; la course s'y ajoute hors incantation.
@@ -507,6 +514,9 @@ Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* poin
     Result r = fight_.cast(it->second.uid, ability, uid, aimed ? &aim : nullptr);
     if (!r.ok && fresh) grounds_.erase({it->second.uid, aim});
     if (!r.ok) return no(r.why);
+    // Le geste sera raconté au prochain pas ; d'ici là, l'hôte peut avoir tourné le corps.
+    heroes_.at(id).dx = u->fx;
+    heroes_.at(id).dy = u->fy;
     plant(it->second.uid);
     if (placed) {
         Note& n = note("aim", it->second);  // où tombera ce qui se pose, pour l'afficher dès l'incantation
@@ -739,6 +749,13 @@ void Realm::translate() {
         n.amount = e.amount;
         n.absorbed = e.absorbed;
         n.flag = e.flag;
+        if (e.kind == "cast" || e.kind == "ability") {
+            const Unit* u = fight_.find(e.uid);
+            auto h = heroes_.find(who);
+            const bool slow = u && u->action.ability && u->action.ability->id == e.id;
+            if (h != heroes_.end()) { n.dx = h->second.dx; n.dy = h->second.dy; }
+            else if (u) { n.dx = slow ? u->action.dx : u->fx; n.dy = slow ? u->action.dy : u->fy; }
+        }
         if (e.kind == "damage") {
             Hero *striker = behind(e.by), *struck = behind(e.uid);
             if (striker) striker->fought = now();
@@ -951,7 +968,15 @@ void Realm::lives() {
     }), leaving_.end());
 }
 
+// Un tirage tiré du précédent se devine : qui a vu assez de coups critiques saurait quand vaincre pour tomber sur le bon butin.
+void Realm::stir() {
+    if (!host_.dice) return;
+    fight_.rng = Rng(host_.dice());
+    rng_ = Rng(host_.dice());
+}
+
 void Realm::step() {
+    stir();
     for (auto& row : bodies_) push(row.second);
     if (now() >= next_scan_) {
         scan();

@@ -13,6 +13,8 @@ LEVELS = {"Yin": 14, "Ondine": 22, "Taro": 17, "Séléné": 12, "Basile": 9, "Mi
           "Perle-Rousse": 13, "Vadim": 21, "Écume": 10, "Tamaris": 15, "Jorne": 7, "Aliénor des Digues": 18}
 GUILD = ("Yin", "Ondine", "Taro", "Séléné", "Basile", "Mirène", "Corentin", "Halcyon", "Lulune", "Osmane", "Perle-Rousse")
 PARTY = ("Yin", "Ondine", "Taro", "Séléné")
+GIFTS = {"Séléné": 35, "Mirène": 120, "Halcyon": 400, "Osmane": 60}          # or déposé au trésor en arrivant dans la guilde
+AROUND = {"Yin": (0, 0), "Ondine": (1.2, 1), "Taro": (-5, 4), "Écume": (-2, -8), "Vadim": (7, -3), "Aliénor des Digues": (6, 5), "Jorne": (7, 8)}   # sur le quai, en mètres
 BAG = (("tide_axe", 1), ("ore_fragment", 64), ("living_fiber", 112), ("amber_sap", 37), ("jade_shard", 9), ("echo_shard", 4), ("heal_draught", 14), ("clean_water", 20),
        ("rib_bread", 6), ("quay_stew", 3), ("storm_tea", 2), ("repair_kit", 3), ("ash_antidote", 5), ("calm_lure", 4), ("song_lure", 1), ("amber_mash", 18), ("current_grain", 7),
        ("lichen_bale", 9), ("hearth_feast", 2), ("saddle_keel", 1), ("bags_caravan", 1), ("charm_calm", 1), ("wind_charm", 1), ("thirteenth_tide_pearl", 1), ("keel_plate", 21),
@@ -48,6 +50,7 @@ def build(seed=7):
         p.give(name, 0, [(i, 1) for i in wearable[k::7]] + [("ore_fragment", 90), ("jade_shard", 6), ("amber_sap", 40), ("echo_shard", 5), ("heal_draught", 12), (furniture[k % len(furniture)], 2)])
     if w.gold[ME] < 3000:
         p.give("Yin", 3000 - w.gold[ME])
+    w.apply(g.bank.keep, ME)                                   # première connexion de la semaine
 
     guild(p)
     homes(p)
@@ -56,8 +59,12 @@ def build(seed=7):
     market(p)
     w.apply(g.hunt.wear, ME, 2.5, 1)
     g.truces.enter(ME, "orea_quay")
+    counter(p)
     w.advance(5.5)
     w.apply(g.bank.deliver)
+    today(p)
+    voices(p)
+    p.do("Ondine", "guild.ask", 1200)                          # en dernier : aucun autre identifiant ne change
     if bad := w.audit():
         raise RuntimeError("Partie d'essai incohérente : " + ", ".join(bad))
     return p
@@ -68,11 +75,17 @@ def guild(p):
     gid = p.do("Ondine", "guild.create", "Les Lanternes du Quai")
     p.give("Ondine", 9000)
     p.do("Ondine", "guild.deposit_gold", 8200)
-    for name in GUILD:
+    bosses = [r["id"] for r in w.rules.creatures.values() if r["disposition"] in ("boss", "raid")][:5]
+    for n, name in enumerate(GUILD):
         if name != "Ondine":
             w.advance(7)
             p.do("Ondine", "guild.invite", f"c:{name}")
             p.do(name, "guild.accept", gid)
+        if name in GIFTS:
+            p.do(name, "guild.deposit_gold", GIFTS[name])
+        k = n - 3                                              # une victoire dès que ses quatre personnes sont là
+        for again in range(1 + k % 3 if 0 <= k < len(bosses) else 0):
+            w.apply(g.guilds.record_victory, f"essai-{bosses[k]}-{again}", bosses[k], [f"c:{m}" for m in GUILD[k:k + 4]], 412.0 - 21 * again + 37 * k)
     p.do("Ondine", "estate.buy", "plot_orea_refuge_guild_hq_01")
     for name, rank in (("Yin", "officer"), ("Halcyon", "officer"), ("Taro", "member"), ("Mirène", "member"), ("Séléné", "member"), ("Osmane", "member"), ("Corentin", "member")):
         p.do("Ondine", "guild.promote", f"c:{name}", rank)
@@ -80,13 +93,30 @@ def guild(p):
     p.do("Taro", "guild.deposit_item", "ore_fragment", 40)
     p.do("Mirène", "guild.deposit_item", "jade_shard", 4)
     p.do("Halcyon", "guild.ask", 900)
-    bosses = [r["id"] for r in w.rules.creatures.values() if r["disposition"] in ("boss", "raid")][:5]
-    for k, boss in enumerate(bosses):
-        for again in range(1 + k % 3):
-            w.apply(g.guilds.record_victory, f"essai-{boss}-{again}", boss, [f"c:{n}" for n in GUILD[k:k + 4]], 412.0 - 21 * again + 37 * k)
+    p.do("Halcyon", "guild.take", "ore_fragment", 12)
     p.do("Ondine", "guild.exhibit", bosses[:2])
     for name in PARTY:
         g.truces.set_party(f"c:{name}", "p1")
+
+
+def voices(p):
+    """Le soir sur le quai. Trois voix se sont tues, trois autres parlent. Positions et écoute sont tenues par le serveur vocal."""
+    g, w = p.game, p.game.world
+    for name, (x, y) in AROUND.items():
+        g.truces.enter(f"c:{name}", "orea_quay")
+        p.do(name, "voice.set", True, False)
+        g.voice.place[f"c:{name}"] = ("quai", x, y)
+    before = ("Vadim", "Aliénor des Digues", "Jorne")
+    for name in before:
+        p.do(name, "voice.talk", "speech")
+    g.voice.mix(ME)
+    w.advance(40 / 3600)
+    for name in before:
+        p.do(name, "voice.hush")
+    for name, mode in (("Ondine", "whisper"), ("Taro", "speech"), ("Écume", "speech")):
+        p.do(name, "voice.talk", mode)
+    g.voice.mix(ME)
+    p.do("Yin", "voice.mute", "c:Vadim", True)
 
 
 def homes(p):
@@ -122,6 +152,7 @@ def herd(p):
 def bank(p):
     w = p.game.world
     p.do("Yin", "bank.deposit", 1450)
+    w.apply(p.game.bank.keep, ME)                              # une semaine a passé pendant la vie de la guilde
     vid = p.do("Yin", "coffer.open", "me", "Réserve du quai")
     p.do("Yin", "coffer.put", vid, "ore_fragment", 40)
     p.do("Yin", "coffer.put", vid, "keel_plate", 12)
@@ -135,6 +166,34 @@ def bank(p):
     w.advance(2)
     w.apply(p.game.bank.deliver)
     p.do("Yin", "bank.send", "c:Basile", 75, p.game.bank.fee(75), "gift")
+
+
+def counter(p):
+    """La veille au soir : un envoi vers quelqu'un de nouveau, un autre repris, des coffres prêtés, une personne qui a bloqué Yin."""
+    b = p.game.bank
+    p.do("Vadim", "voice.block", ME, True)
+    p.do("Yin", "bank.send", "c:Mirène", 120, b.fee(120), "craft_order")
+    p.do("Yin", "bank.cancel", p.do("Yin", "bank.send", "c:Ondine", 40, b.fee(40), "debt"))
+    p.do("Halcyon", "bank.deposit", 700)
+    p.do("Halcyon", "bank.send", ME, 300, b.fee(300), "guild_help")
+    shared = next(c.id for c in b.coffers.values() if c.owner.startswith("g:"))
+    for who, item, qty in (("Osmane", "ore_fragment", 40), ("Halcyon", "heal_draught", 5), ("Ondine", "jade_shard", 3)):
+        p.do(who, "coffer.put", shared, item, qty)
+    lent = p.do("Taro", "coffer.open", "me", "Cale de Taro")
+    for item, qty in (("ore_fragment", 24), ("echo_shard", 2)):
+        p.do("Taro", "coffer.put", lent, item, qty)
+    p.do("Taro", "coffer.share", lent, ME, "take")
+    shown = p.do("Mirène", "coffer.open", "me", "Vitrine de Mirène")
+    p.do("Mirène", "coffer.put", shown, "jade_shard", 1)
+    p.do("Mirène", "coffer.share", shown, ME, "look")
+
+
+def today(p):
+    """Ce matin : un envoi vers quelqu'un de déjà servi, un retrait, un emprunt au coffre commun."""
+    b = p.game.bank
+    p.do("Yin", "bank.send", "c:Basile", 60, b.fee(60), "gift")
+    p.do("Yin", "bank.withdraw", 150)
+    p.do("Yin", "coffer.take", next(c.id for c in b.coffers.values() if c.owner.startswith("g:")), "ore_fragment", 12)
 
 
 def market(p):
@@ -153,6 +212,43 @@ def market(p):
             w.advance(.3)
     p.do("Yin", "market.sell_item", "amber_sap", 12, 40)
     p.do("Yin", "market.sell_item", "cinder_core", 6, 66)
+    animals_for_sale(p)
+    trades(p)
+
+
+def animals_for_sale(p):
+    """Cinq animaux d'éleveurs voisins, dont un qui a mué, un marqué par ses voyages et un compagnon qui ne se monte pas."""
+    g, w = p.game, p.game.world
+    for name, family, called, xp, price, mark, form in (("Halcyon", "sylvarque", "Roselin", 2100, 940, "storm_crossed", "a"), ("Vadim", "caravan_beast", "Dune", 700, 260, None, None),
+                                                        ("Mirène", "fold_hare", None, 40, 310, None, None), ("Écume", "mist_gull", "Goutte", 160, 85, "festival_days", None),
+                                                        ("Osmane", "sylvarque", "Vent-d’Est", 3600, 1180, "km_travelled", None)):
+        def born():
+            a = g.herd.wild(family, f"c:{name}")
+            a.name, a.xp = called, xp
+            a.gauges["trust"] = 90.0
+            return a
+        a = w.apply(born)
+        if mark:
+            rule = next(m for m in w.rules.marks.values() if m["deed"] == mark)
+            w.apply(g.herd.lived, a.id, mark, rule["count"])
+        if form:
+            first = next(f for f in w.rules.families[family]["forms"] if f["branch"] == form and f["tier"] == 1)
+            p.give(name, 0, [(w.rules.mounts["rules"]["evolution"]["items"][0].format(element=first["element"]), 1)])
+            p.do(name, "animal.evolve", a.id, form)
+        p.do(name, "market.sell_animal", a.id, price)
+        w.advance(.4)
+
+
+def trades(p):
+    """Trois ventes de Yin trouvent preneur, elle rend service au port et passe un peu de temps à l'établi."""
+    g, w = p.game, p.game.world
+    w.apply(g.hunt.served, ME)
+    for buyer, item, qty, price in (("Taro", "ore_fragment", 14, 36), ("Tamaris", "keel_plate", 3, 42), ("Mirène", "jade_shard", 4, 31)):
+        lid = p.do("Yin", "market.sell_item", item, qty, price)
+        p.do(buyer, "market.buy", lid, price, g.cities.courier(f"c:{buyer}", g.market.open[lid]))
+    for recipe, count in (("r_heal", 6), ("r_ration", 2)):
+        p.give("Yin", 0, [(row["item_id"], row["qty"] * count) for row in w.rules.recipes[recipe]["inputs"]])
+        p.do("Yin", "craft.make", recipe, count)
 
 
 @lru_cache(maxsize=1)

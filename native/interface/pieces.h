@@ -59,6 +59,7 @@ protected:
     virtual void moved(const std::string&, int) {}                              // le choix vient de changer
     virtual void wrote(const std::string&, const std::string&) {}               // champ de saisie
     virtual void confirmed(const std::string&, long long) {}                    // réponse oui : étiquette et quantité
+    virtual void declined(const std::string&) {}                                // réponse non
     virtual std::string dialog_note(const std::string&, long long) { return ""; }   // ligne qui suit la quantité : total, frais…
 
     void confirm(Dialog dialog);
@@ -81,6 +82,7 @@ private:
     std::vector<std::pair<Act, std::string>> help_;
 };
 
+long long stride(long long range);           // un vingtième de cette étendue, en chiffre rond : 1, 2, 5, 10, 20, 50…
 std::string duration(long long seconds);      // « 3 h 20 », « 2 j 4 h », « moins d'une minute »
 
 }  // namespace aelyra::ui

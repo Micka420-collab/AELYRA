@@ -86,7 +86,7 @@ void Board::refresh() {
     draw_dialog();
     if (dialog_.open) {
         std::vector<std::pair<Act, std::string>> list = {{Act::Accept, dialog_.at == 1 ? dialog_.no : dialog_.yes}, {Act::Back, dialog_.no}};
-        if (dialog_.counts()) { list.push_back({Act::PageUp, "Plus"}); list.push_back({Act::PageDown, "Moins"}); }
+        if (dialog_.counts()) { list.push_back({Act::PageUp, "Plus"}); list.push_back({Act::PageDown, "Moins"}); list.push_back({Act::Alt2, "Écrire"}); }
         hints(list);
     } else hints(help_);
 }
@@ -192,7 +192,7 @@ void Board::answer_dialog(bool yes) {
     const Dialog d = dialog_;
     dismiss();                                        // avant la réponse, qui peut poser une autre question
     if (yes) { cue("Valider"); confirmed(d.tag, d.value); }
-    else cue("Annuler");
+    else { cue("Annuler"); declined(d.tag); }
 }
 
 bool Board::ask_dialog(Act action) {
@@ -203,12 +203,13 @@ bool Board::ask_dialog(Act action) {
         case Act::Accept:                                             // Entrée sur la quantité valide, sauf si le geste est lourd
             if (d.at == 2 && d.danger) { d.at = 1; cue("Survol"); } else answer_dialog(d.at != 1);
             return true;
-        case Act::Left: if (d.at == 2) return step(-1); d.at = 0; cue("Survol"); return true;
-        case Act::Right: if (d.at == 2) return step(1); d.at = 1; cue("Survol"); return true;
+        case Act::Left: if (d.at == 2) return step(-1); d.at = 1; cue("Survol"); return true;
+        case Act::Right: if (d.at == 2) return step(1); d.at = 0; cue("Survol"); return true;
         case Act::Up: if (!d.counts()) return false; d.at = 2; cue("Survol"); return true;
         case Act::Down: if (d.at != 2) return false; d.at = d.danger ? 1 : 0; cue("Survol"); return true;
-        case Act::PageUp: return d.counts() && step(10);
-        case Act::PageDown: return d.counts() && step(-10);
+        case Act::PageUp: return d.counts() && step(std::max(10LL, stride(d.high - d.low)));
+        case Act::PageDown: return d.counts() && step(-std::max(10LL, stride(d.high - d.low)));
+        case Act::Alt2: if (!d.counts()) return false; d.at = 2; edit("Dialogue_Nombre"); return true;
         case Act::Home: return d.counts() && step(d.low - d.value);
         case Act::End: return d.counts() && step(d.high - d.value);
         default: return false;
@@ -231,6 +232,15 @@ void Board::draw_dialog() {
     if (!note.empty()) view_.text("Dialogue_Note", note);
     draw_button(view_, "Dialogue_Oui", d.yes, true, hover_ == "Dialogue_Oui" || (d.at != 1 && device_ != Device::Touch));
     draw_button(view_, "Dialogue_Non", d.no, true, hover_ == "Dialogue_Non" || (d.at == 1 && device_ != Device::Touch));
+}
+
+long long stride(long long range) {
+    long long s = 1;
+    for (int k = 0; ; ++k) {
+        const long long next = k % 3 == 1 ? s / 2 * 5 : s * 2;    // 1, 2, 5, 10…
+        if (next > range / 20) return s;
+        s = next;
+    }
 }
 
 std::string duration(long long s) {
