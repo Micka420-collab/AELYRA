@@ -3348,6 +3348,571 @@
     },
     {
       "enrage": null,
+      "id": "old_relief",
+      "hp": 150,
+      "power": 12,
+      "armor": 28,
+      "poise_max": 75,
+      "speed_mps": 3.4,
+      "radius_m": 0.5,
+      "aggro_m": 13,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_relief_pike",
+          "name": "Pique de veille",
+          "range_m": 4,
+          "cast_s": 0.8,
+          "cooldown_s": 2.3,
+          "power_pct": 115,
+          "shape": {
+            "type": "line",
+            "width_m": 1.2
+          },
+          "telegraph": "frappe du talon",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_relief_push",
+          "name": "« À mon tour »",
+          "range_m": 3,
+          "cast_s": 1.1,
+          "cooldown_s": 10,
+          "power_pct": 130,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 110
+          },
+          "telegraph": "lève la hampe à l’horizontale",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "knockback",
+              "distance_m": 4
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Relève d’avant",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "first",
+          "name": "Première relève",
+          "weight": 1,
+          "trait": "Son manteau est neuf depuis huit cents ans.",
+          "hp_mult": 1.5,
+          "power_mult": 1.25,
+          "speed_mult": 1,
+          "loot_mult": 6
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "kind_voice",
+      "hp": 110,
+      "power": 11,
+      "armor": 4,
+      "poise_max": 35,
+      "speed_mps": 3.0,
+      "radius_m": 0.4,
+      "aggro_m": 16,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_kind_name",
+          "name": "Ton prénom",
+          "range_m": 13,
+          "cast_s": 1.1,
+          "cooldown_s": 3,
+          "power_pct": 120,
+          "shape": {
+            "type": "line",
+            "width_m": 1.2
+          },
+          "telegraph": "chuchote",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_kind_cheer",
+          "name": "« Courage »",
+          "range_m": 13,
+          "cast_s": 2.0,
+          "cooldown_s": 12,
+          "power_pct": 0,
+          "shape": {
+            "type": "ally"
+          },
+          "telegraph": "encourage quelqu’un d’autre",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "heal",
+              "pct": 400
+            }
+          ],
+          "priority": 3,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "La belle voix",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        }
+      ]
+    },
+    {
+      "enrage": {
+        "after_s": 460,
+        "every_s": 12,
+        "power_mult": 1.12,
+        "text": "Soixante et un ans sans dormir."
+      },
+      "id": "last_vigil",
+      "hp": 6900,
+      "power": 20,
+      "armor": 30,
+      "poise_max": 720,
+      "speed_mps": 0.9,
+      "radius_m": 0.8,
+      "aggro_m": 22,
+      "leash_m": 30,
+      "boss": true,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_vigil_thrust",
+          "name": "Un pas en avant",
+          "range_m": 5,
+          "cast_s": 0.8,
+          "cooldown_s": 2.2,
+          "power_pct": 115,
+          "shape": {
+            "type": "line",
+            "width_m": 1.6
+          },
+          "telegraph": "avance le pied droit",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_vigil_line",
+          "name": "La ligne qu’on ne passe pas",
+          "range_m": 20,
+          "cast_s": 1.4,
+          "cooldown_s": 8,
+          "power_pct": 175,
+          "shape": {
+            "type": "line",
+            "width_m": 2.6
+          },
+          "telegraph": "pointe sa lance vers la mer",
+          "poise": 10,
+          "effects": [],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_vigil_back",
+          "name": "Un pas en arrière",
+          "range_m": 6,
+          "cast_s": 1.5,
+          "cooldown_s": 12,
+          "power_pct": 185,
+          "shape": {
+            "type": "around",
+            "radius_m": 5.5
+          },
+          "telegraph": "recule le pied droit",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "knockback",
+              "distance_m": 5
+            }
+          ],
+          "priority": 3,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_vigil_hour",
+          "name": "C’est l’heure",
+          "range_m": 20,
+          "cast_s": 2.6,
+          "cooldown_s": 24,
+          "power_pct": 280,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "sa lance tremble",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "weaken",
+              "value": 0.15,
+              "duration_s": 6,
+              "on": "hit"
+            }
+          ],
+          "priority": 5,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [
+        {
+          "id": "ph_vigil_relief",
+          "hp_below": 0.66,
+          "text": "Quatre cent cinq relèves répondent à l’appel.",
+          "summon": [
+            {
+              "creature_id": "old_relief",
+              "count": 2
+            }
+          ],
+          "power_mult": 1.08,
+          "haste": 0.06
+        },
+        {
+          "id": "ph_vigil_voice",
+          "hp_below": 0.33,
+          "text": "Derrière la porte, la belle voix t’encourage.",
+          "summon": [
+            {
+              "creature_id": "kind_voice",
+              "count": 1
+            }
+          ],
+          "power_mult": 1.1,
+          "haste": 0.1
+        }
+      ],
+      "variants": []
+    },
+    {
+      "enrage": null,
+      "id": "hard_fog",
+      "hp": 165,
+      "power": 12,
+      "armor": 22,
+      "poise_max": 90,
+      "speed_mps": 3.0,
+      "radius_m": 0.7,
+      "aggro_m": 12,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {
+        "fire": 1.3,
+        "frost": 0.5
+      },
+      "attacks": [
+        {
+          "id": "ca_fog_shard",
+          "name": "Éclat blanc",
+          "range_m": 9,
+          "cast_s": 1.0,
+          "cooldown_s": 2.7,
+          "power_pct": 120,
+          "shape": {
+            "type": "line",
+            "width_m": 1.4
+          },
+          "telegraph": "craque",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.25,
+              "duration_s": 2,
+              "on": "hit"
+            }
+          ],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_fog_burst",
+          "name": "Dégel",
+          "range_m": 5,
+          "cast_s": 1.4,
+          "cooldown_s": 11,
+          "power_pct": 145,
+          "shape": {
+            "type": "around",
+            "radius_m": 4
+          },
+          "telegraph": "devient transparent",
+          "poise": 10,
+          "effects": [],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Brouillard durci",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        }
+      ]
+    },
+    {
+      "enrage": {
+        "after_s": 440,
+        "every_s": 12,
+        "power_mult": 1.12,
+        "text": "Il n’y a presque plus de planches."
+      },
+      "id": "bridge_keeper",
+      "hp": 7100,
+      "power": 20,
+      "armor": 18,
+      "poise_max": 640,
+      "speed_mps": 3.6,
+      "radius_m": 0.9,
+      "aggro_m": 20,
+      "leash_m": 30,
+      "boss": true,
+      "affinity_taken": {
+        "fire": 1.1
+      },
+      "attacks": [
+        {
+          "id": "ca_keeper_hammer",
+          "name": "Coup de cale",
+          "range_m": 3.6,
+          "cast_s": 0.8,
+          "cooldown_s": 2.3,
+          "power_pct": 115,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 120
+          },
+          "telegraph": "lève sa cale",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_keeper_plank",
+          "name": "Une planche de moins",
+          "range_m": 18,
+          "cast_s": 1.4,
+          "cooldown_s": 8,
+          "power_pct": 175,
+          "shape": {
+            "type": "circle_each",
+            "radius_m": 2.4
+          },
+          "telegraph": "connaît chaque planche par son défaut",
+          "poise": 10,
+          "effects": [],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_keeper_run",
+          "name": "« Courez ! »",
+          "range_m": 16,
+          "cast_s": 1.3,
+          "cooldown_s": 13,
+          "power_pct": 180,
+          "shape": {
+            "type": "line",
+            "width_m": 3
+          },
+          "telegraph": "montre l’autre rive du doigt",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "knockback",
+              "distance_m": 5
+            }
+          ],
+          "priority": 3,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_keeper_scream",
+          "name": "Il est tombé avec tout le monde",
+          "range_m": 20,
+          "cast_s": 2.6,
+          "cooldown_s": 23,
+          "power_pct": 280,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "inspire, et le brouillard se fige",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.4,
+              "duration_s": 4,
+              "on": "hit"
+            }
+          ],
+          "priority": 5,
+          "interruptible": true,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [
+        {
+          "id": "ph_keeper_fog",
+          "hp_below": 0.7,
+          "text": "Il crie, et le brouillard durcit.",
+          "summon": [
+            {
+              "creature_id": "hard_fog",
+              "count": 2
+            }
+          ],
+          "power_mult": 1.08,
+          "haste": 0.08
+        },
+        {
+          "id": "ph_keeper_yard",
+          "hp_below": 0.35,
+          "text": "Les pontiers reviennent démonter.",
+          "summon": [
+            {
+              "creature_id": "bridge_wright",
+              "count": 1
+            }
+          ],
+          "power_mult": 1.12,
+          "haste": 0.1
+        }
+      ],
+      "variants": []
+    },
+    {
+      "enrage": null,
       "id": "wrath_mask",
       "hp": 170,
       "power": 12,

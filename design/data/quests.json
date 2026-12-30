@@ -3122,6 +3122,494 @@
       "special_reward": null,
       "quest_item_reissue": true,
       "status": "written_not_implemented"
+    },
+    {
+      "id": "q_four_ways",
+      "title": "Quatre chemins",
+      "zone_id": "orea_quay",
+      "npc_id": "maelys",
+      "requires": [
+        "q_cindre_vote"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Descendre vers Halmyre par la route que la tempête a laissée.",
+      "reward_items": [
+        "echo_shard"
+      ],
+      "reward_gold": 78,
+      "choices": [
+        "bring_rain",
+        "bring_list",
+        "bring_chair"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_four_ways:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cindre_watch",
+      "title": "Trois cents pas pour un seul",
+      "zone_id": "cindre",
+      "npc_id": "brune",
+      "requires": [
+        "q_cindre_vote"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Remplacer, à pied, le pas d’un Titan qui a choisi de partir.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "pace_children",
+        "pace_foreman"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cindre_watch:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cindre_hands",
+      "title": "Le millième",
+      "zone_id": "cindre",
+      "npc_id": "idran",
+      "requires": [
+        "q_cindre_vote"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Trouver la dernière signature du registre de Cindre.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "accept_guard",
+        "sign_self"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cindre_hands:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cindre_baths",
+      "title": "Une chose à travers laquelle on voit",
+      "zone_id": "cindre",
+      "npc_id": "brune",
+      "requires": [
+        "q_cindre_vote"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Aider les forgerons de Cindre à fondre leur première vitre.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "glass_roof",
+        "glass_lens"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cindre_baths:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cindre_ramp",
+      "title": "La ville qui penche",
+      "zone_id": "cindre",
+      "npc_id": "brune",
+      "requires": [
+        "q_cindre_vote"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Soigner, plaque après plaque, le Titan couché de Cindre.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "build_slope",
+        "wait_slope"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cindre_ramp:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_halmyre",
+      "title": "Vous êtes la relève ?",
+      "zone_id": "halmyre",
+      "npc_id": "ilevane",
+      "requires": [
+        "q_four_ways"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Entrer dans Halmyre et répondre à la première question qu’on te pose.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 80,
+      "choices": [
+        "say_yes",
+        "say_no",
+        "say_late"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_halmyre:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_mirel_home",
+      "title": "Deux toises",
+      "zone_id": "halmyre",
+      "npc_id": "hedra",
+      "requires": [
+        "q_halmyre",
+        "q_hedra_counts"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Accompagner Mirel et Hédra chez la dame qui l’a gardé tout un hiver.",
+      "reward_items": [
+        "living_fiber",
+        "amber_sap"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "live_both",
+        "all_together"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_mirel_home:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_last_vigil",
+      "title": "Celle qui ne s’assoit pas",
+      "zone_id": "halmyre_gate",
+      "npc_id": "last_watcher",
+      "requires": [
+        "q_halmyre"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Traverser le couloir des veilles et relever la Dernière Veilleuse.",
+      "reward_items": [
+        "echo_shard",
+        "memory_thread"
+      ],
+      "reward_gold": 82,
+      "choices": [
+        "beg_pardon",
+        "take_over",
+        "hold_lamp"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_last_vigil:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_undersea_market",
+      "title": "Le prix d’un parapluie",
+      "zone_id": "halmyre",
+      "npc_id": "zelie",
+      "requires": [
+        "q_halmyre"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Ouvrir le premier marché entre le fond et la surface, et choisir sa monnaie.",
+      "reward_items": [
+        "halmyre_umbrella"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "pay_watch",
+        "pay_story"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_undersea_market:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": "mount_silt_otter_first",
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_first_lamp",
+      "title": "La première lampe",
+      "zone_id": "halmyre_gate",
+      "npc_id": "lubin",
+      "requires": [
+        "q_last_vigil"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Remonter le couloir des veilles jusqu’à la plus vieille lampe.",
+      "reward_items": [
+        "seed_lamp"
+      ],
+      "reward_gold": 40,
+      "choices": [
+        "light_first",
+        "leave_first"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_first_lamp:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cut_bridge",
+      "title": "Le pont qui crie",
+      "zone_id": "cut_bridge",
+      "npc_id": "nyra",
+      "requires": [
+        "q_halmyre",
+        "q_border_rules"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Trouver qui crie dans le brouillard, entre Oréa et Ostrelle.",
+      "reward_items": [
+        "bridge_page"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "open_bridge",
+        "hide_bridge"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cut_bridge:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_oath_truth",
+      "title": "Des bottes neuves",
+      "zone_id": "halmyre",
+      "npc_id": "severin",
+      "requires": [
+        "q_last_vigil"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Conduire Séverin jusqu’à son frère.",
+      "reward_items": [
+        "echo_shard"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "share_watch",
+        "read_aloud"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_oath_truth:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_abyss_debt",
+      "title": "Reçu",
+      "zone_id": "halmyre",
+      "npc_id": "caspar",
+      "requires": [
+        "q_last_vigil"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Présenter à Halmyre la facture que Caspar a écrite pour elle.",
+      "reward_items": [
+        "echo_shard"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "hang_bill",
+        "sign_bill"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_abyss_debt:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_free_sea",
+      "title": "Il y a toujours une chaîne",
+      "zone_id": "halmyre",
+      "npc_id": "maro",
+      "requires": [
+        "q_last_vigil"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Chercher ce qui retient le Titan de Halmyre.",
+      "reward_items": [
+        "echo_shard"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "ask_sisters",
+        "bring_pillow"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_free_sea:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_witness_names",
+      "title": "La colonne vide",
+      "zone_id": "halmyre",
+      "npc_id": "maelys",
+      "requires": [
+        "q_last_vigil"
+      ],
+      "min_level": 18,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Lire avec Maëlys le registre des gardes, et remplir sa dernière colonne.",
+      "reward_items": [
+        "echo_shard"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "write_yours",
+        "write_lubin"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_witness_names:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_relay",
+      "title": "La première garde",
+      "zone_id": "halmyre",
+      "npc_id": "kael",
+      "requires": [
+        "q_last_vigil"
+      ],
+      "min_level": 19,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Organiser la première relève de Halmyre depuis huit cents ans.",
+      "reward_items": [
+        "watch_lamp"
+      ],
+      "reward_gold": 84,
+      "choices": [
+        "take_watch",
+        "send_volunteers"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_relay:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_what_they_say",
+      "title": "Les gens d’en haut",
+      "zone_id": "halmyre",
+      "npc_id": "ilevane",
+      "requires": [
+        "q_last_vigil",
+        "q_undersea_market"
+      ],
+      "min_level": 19,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Assister à la pièce que Halmyre joue chaque année sur les gens de la surface.",
+      "reward_items": [
+        "play_script"
+      ],
+      "reward_gold": 48,
+      "choices": [
+        "enter_stage",
+        "send_child"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_what_they_say:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
     }
   ]
 }

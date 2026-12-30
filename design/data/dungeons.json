@@ -97,7 +97,9 @@
           ],
           "checkpoint": true
         }
-      ]
+      ],
+      "boss_outcome": "yields",
+      "boss_outcome_text": "Il s’assoit enfin, soulagé, comme si on lui retirait une consigne."
     },
     {
       "id": "dg_underways",
@@ -172,7 +174,9 @@
           ],
           "checkpoint": true
         }
-      ]
+      ],
+      "boss_outcome": "falls",
+      "boss_outcome_text": null
     },
     {
       "id": "dg_absent_house",
@@ -258,7 +262,9 @@
           ],
           "checkpoint": true
         }
-      ]
+      ],
+      "boss_outcome": "yields",
+      "boss_outcome_text": "Il ne reste qu’un tablier et une toute petite voix."
     },
     {
       "id": "dg_oath_registry",
@@ -344,7 +350,9 @@
           ],
           "checkpoint": true
         }
-      ]
+      ],
+      "boss_outcome": "yields",
+      "boss_outcome_text": "Il s’excuse pour les taches et pose sa plume."
     },
     {
       "id": "dg_rusted_anchor",
@@ -426,7 +434,9 @@
           ],
           "checkpoint": true
         }
-      ]
+      ],
+      "boss_outcome": "falls",
+      "boss_outcome_text": null
     },
     {
       "id": "dg_mute_furnace",
@@ -508,7 +518,177 @@
           ],
           "checkpoint": true
         }
-      ]
+      ],
+      "boss_outcome": "yields",
+      "boss_outcome_text": "Dans l’armure, quelqu’un tousse et demande si les autres sont sortis."
+    },
+    {
+      "id": "dg_halmyre_gate",
+      "zone_id": "halmyre_gate",
+      "name": "Le Couloir des veilles",
+      "recommended_level": 18,
+      "group_min": 1,
+      "group_target": 3,
+      "group_max": 4,
+      "solo_policy": "allowed_unscaled",
+      "scaling": {
+        "above_target_hp": 0.3,
+        "above_target_power": 0.05,
+        "below_target": "none"
+      },
+      "defeat": "respawn_at_checkpoint",
+      "potions_per_encounter": 1,
+      "time_limit_s": null,
+      "arena_radius_m": 15,
+      "entrance_zone_ids": [
+        "halmyre_gate"
+      ],
+      "loot_lock_h": 20,
+      "story_mode": {
+        "companion_npc_id": "mahe",
+        "after_failures": 2,
+        "hp_mult": 0.3,
+        "power_mult": 0.3,
+        "reward": "quest_only",
+        "max_players": 1
+      },
+      "intent": "On peut entrer seul, sans aide ni réduction. La Veilleuse ne quitte pas sa place : c’est à toi de choisir la distance.",
+      "encounters": [
+        {
+          "id": "enc_gate_beds",
+          "name": "Les lits faits",
+          "spawn": [
+            {
+              "creature_id": "old_relief",
+              "count": 3
+            }
+          ],
+          "checkpoint": false
+        },
+        {
+          "id": "enc_gate_voices",
+          "name": "La belle voix",
+          "spawn": [
+            {
+              "creature_id": "kind_voice",
+              "count": 2
+            },
+            {
+              "creature_id": "old_relief",
+              "count": 1
+            }
+          ],
+          "checkpoint": true
+        },
+        {
+          "id": "enc_gate_corridor",
+          "name": "Le couloir des veilles",
+          "spawn": [
+            {
+              "creature_id": "old_relief",
+              "count": 4
+            }
+          ],
+          "checkpoint": true
+        },
+        {
+          "id": "enc_gate_vigil",
+          "name": "La Dernière Veilleuse",
+          "spawn": [
+            {
+              "creature_id": "last_vigil",
+              "count": 1
+            }
+          ],
+          "checkpoint": true
+        }
+      ],
+      "boss_outcome": "yields",
+      "boss_outcome_text": "Elle te voit reprendre ton souffle, et elle hésite."
+    },
+    {
+      "id": "dg_cut_bridge",
+      "zone_id": "cut_bridge",
+      "name": "Le Pont qui crie",
+      "recommended_level": 18,
+      "group_min": 1,
+      "group_target": 3,
+      "group_max": 4,
+      "solo_policy": "allowed_unscaled",
+      "scaling": {
+        "above_target_hp": 0.3,
+        "above_target_power": 0.05,
+        "below_target": "none"
+      },
+      "defeat": "respawn_at_checkpoint",
+      "potions_per_encounter": 1,
+      "time_limit_s": null,
+      "arena_radius_m": 14,
+      "entrance_zone_ids": [
+        "cut_bridge"
+      ],
+      "loot_lock_h": 20,
+      "story_mode": {
+        "companion_npc_id": "nyra",
+        "after_failures": 2,
+        "hp_mult": 0.3,
+        "power_mult": 0.3,
+        "reward": "quest_only",
+        "max_players": 1
+      },
+      "intent": "On peut entrer seul, sans aide ni réduction. Un pont large d’un mètre : avec les dégâts entre équipiers activés, on se gêne.",
+      "encounters": [
+        {
+          "id": "enc_bridge_fog",
+          "name": "Le brouillard",
+          "spawn": [
+            {
+              "creature_id": "hard_fog",
+              "count": 3
+            }
+          ],
+          "checkpoint": false
+        },
+        {
+          "id": "enc_bridge_yard",
+          "name": "Le chantier qui défait",
+          "spawn": [
+            {
+              "creature_id": "bridge_wright",
+              "count": 2
+            },
+            {
+              "creature_id": "hard_fog",
+              "count": 1
+            }
+          ],
+          "checkpoint": true
+        },
+        {
+          "id": "enc_bridge_planks",
+          "name": "Une planche sur deux",
+          "spawn": [
+            {
+              "creature_id": "hard_fog",
+              "count": 4
+            }
+          ],
+          "checkpoint": true
+        },
+        {
+          "id": "enc_bridge_keeper",
+          "name": "Le Gardien du pont",
+          "spawn": [
+            {
+              "creature_id": "bridge_keeper",
+              "count": 1
+            }
+          ],
+          "checkpoint": true
+        }
+      ],
+      "boss_outcome": "yields",
+      "boss_outcome_text": "Il regarde le pont. Il est toujours là. Lui aussi."
     },
     {
       "id": "dg_dead_beacon",
@@ -579,7 +759,9 @@
           ],
           "checkpoint": true
         }
-      ]
+      ],
+      "boss_outcome": "falls",
+      "boss_outcome_text": null
     },
     {
       "id": "dg_thousand_names",
@@ -643,7 +825,9 @@
           ],
           "checkpoint": true
         }
-      ]
+      ],
+      "boss_outcome": "yields",
+      "boss_outcome_text": "Vous lui rendez des noms, et les masques s’éteignent l’un après l’autre."
     }
   ]
 }

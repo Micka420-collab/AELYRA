@@ -304,8 +304,8 @@
           "objective": "Comparer trois copies du serment",
           "count": 3,
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "L’an sept cents : « Attends. Tenir la porte. » Quatre mots. Cela ressemble à un ordre."},
-            {"id": "l02", "speaker": "narrator", "text": "L’an trois cents : « Attends. Nous descendrons tenir la porte. » Il manque « sœur ». Il manque « à son tour ». Le papier a été gratté avec douceur."},
+            {"id": "l01", "speaker": "narrator", "text": "L’an sept cent : « Attends. Tenir la porte. » Quatre mots. Cela ressemble à un ordre."},
+            {"id": "l02", "speaker": "narrator", "text": "L’an trois cent : « Attends. Nous descendrons tenir la porte. » Il manque « sœur ». Il manque « à son tour ». Le papier a été gratté avec douceur."},
             {"id": "l03", "speaker": "narrator", "text": "L’an un. Huit écritures différentes. Et, tout en bas, une neuvième, d’enfant : « Dépêchez-vous. »"}
           ]
         },

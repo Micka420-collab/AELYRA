@@ -1065,6 +1065,114 @@
       "rights_review": "pending"
     },
     {
+      "id": "old_relief",
+      "name": "Relève d’avant",
+      "asset_id": null,
+      "zone_id": "halmyre_gate",
+      "disposition": "hostile",
+      "level": 17,
+      "niche": "croit encore que c’est son tour de garde",
+      "telegraph": "frappe le sol de son talon",
+      "loot_ids": [
+        "bell_bronze",
+        "struck_ink"
+      ],
+      "length_m": 1.8,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 1,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
+      "id": "kind_voice",
+      "name": "La belle voix",
+      "asset_id": null,
+      "zone_id": "halmyre_gate",
+      "disposition": "hostile",
+      "level": 18,
+      "niche": "encourage tout le monde, surtout ceux qui restent",
+      "telegraph": "dit ton prénom mieux que toi",
+      "loot_ids": [
+        "echo_shard"
+      ],
+      "length_m": 1.2,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 1,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
+      "id": "last_vigil",
+      "name": "La Dernière Veilleuse",
+      "asset_id": null,
+      "zone_id": "halmyre_gate",
+      "disposition": "boss",
+      "level": 19,
+      "niche": "garde la porte depuis soixante et un ans sans s’asseoir",
+      "telegraph": "avance d’un pas, recule d’un pas",
+      "loot_ids": [
+        "bell_bronze",
+        "memory_thread"
+      ],
+      "length_m": 1.8,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 3,
+      "triangle_budget": 38000,
+      "texture_max_px": 2048,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
+      "id": "hard_fog",
+      "name": "Brouillard durci",
+      "asset_id": null,
+      "zone_id": "cut_bridge",
+      "disposition": "hostile",
+      "level": 18,
+      "niche": "cri qui a pris forme entre deux planches",
+      "telegraph": "blanchit et craque",
+      "loot_ids": [
+        "struck_ink"
+      ],
+      "length_m": 1.7,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 1,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
+      "id": "bridge_keeper",
+      "name": "Le Gardien du pont",
+      "asset_id": null,
+      "zone_id": "cut_bridge",
+      "disposition": "boss",
+      "level": 19,
+      "niche": "croit que le pont est tombé avec tout le monde",
+      "telegraph": "inspire, et le brouillard se fige",
+      "loot_ids": [
+        "ore_fragment",
+        "bell_bronze"
+      ],
+      "length_m": 2.2,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 3,
+      "triangle_budget": 38000,
+      "texture_max_px": 2048,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
       "id": "wrath_mask",
       "name": "Masque en colère",
       "asset_id": null,

@@ -403,6 +403,22 @@
       "asset_status": "brief"
     },
     {
+      "id": "ovelle",
+      "name": "Ovelle",
+      "zone_id": "halmyre",
+      "role": "mère d’Ysmée et d’Ilévane, qui a gardé Mirel tout un hiver",
+      "motive": "Compter ses enfants, et tomber juste.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "lubin",
+      "name": "Lubin",
+      "zone_id": "halmyre",
+      "role": "frère de Séverin, seule relève venue en huit siècles",
+      "motive": "Pouvoir dire « ils arrivent » sans mentir.",
+      "asset_status": "brief"
+    },
+    {
       "id": "last_watcher",
       "name": "La Dernière Veilleuse",
       "zone_id": "halmyre_gate",
