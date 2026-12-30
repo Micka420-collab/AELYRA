@@ -66,6 +66,11 @@ class Collection:
         self.en_main=None
         self.vue_erreur=None
 
+    @staticmethod
+    def modele(k):
+        """Maillage de l'arme, le même au présentoir, en vue subjective et dans la main du Voyageur."""
+        return INDEX[tuple(ARMES).index(k)].asset
+
     def ranger(self):
         if self.en_main is not None:
             self.actor.set_actor_hidden_in_game(True)

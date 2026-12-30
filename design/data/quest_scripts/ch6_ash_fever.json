@@ -1210,7 +1210,7 @@
           "npc_id": "brune",
           "objective": "Choisir où il dormira",
           "dialogue": [
-            {"id": "l01", "speaker": "brune", "text": "Il te suit partout, on ne le changera pas. Reste à savoir où il dort, et ce qu’il brûle."}
+            {"id": "l01", "speaker": "brune", "text": "Je l’appelle Braisille. Il te suit partout, on ne le changera pas. Reste à savoir où il dort, et ce qu’il brûle."}
           ],
           "options": [
             {

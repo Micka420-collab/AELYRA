@@ -1,7 +1,9 @@
 #include "ronde.h"
 
+#include "fields.h"
+#include "text.h"
+
 #include <algorithm>
-#include <cstdarg>
 #include <cstdio>
 
 #include "world.h"
@@ -20,16 +22,10 @@ double ease5(double t) { t = sat(t); return t * t * t * (t * (t * 6 - 15) + 10);
 // Distance parcourue, en fraction de la durée, par un mobile qui accélère pendant `r` puis file à vitesse 1.
 double ease_in(double x, double r) { if (x >= r) return x - r / 2; const double k = x / r; return r * (k * k * k - k * k * k * k / 2); }
 
-bool read(const Json& j, const char* key, double& out, std::string& error) {
-    const Json* f = j.find(key);
-    if (!f || f->kind != Json::Number) { error = std::string("ronde.json : nombre attendu dans « ") + key + " »"; return false; }
-    out = f->number;
-    return true;
-}
-bool read(const Json& j, Loop& out, const char* key, std::string& error) {
+bool read(const Fields& f, const Json& j, const char* key, double lo, double hi, Loop& out) {
     const Json& a = j[key];
-    if (a.kind != Json::Array || a.items.size() < 8) { error = std::string("ronde.json : « ") + key + " » demande au moins huit valeurs"; return false; }
-    for (auto& v : a.items) out.c.push_back(v.num());
+    if (a.kind != Json::Array || a.items.size() < 8 || a.items.size() > 360) return f.refuse(std::string(key) + " : de 8 à 360 valeurs sont attendues");
+    for (auto& v : a.items) { double x; if (!f.value(v, key, lo, hi, x)) return false; out.c.push_back(x); }
     return true;
 }
 
@@ -113,33 +109,31 @@ double Lane::abscissa(double angle) const {
 }
 
 bool Ronde::load(const Json& j, const Json& zones) {
-    const Json &clock = j["clock"], &map = j["map"], &rules = j["rules"], &pier = j["pier"], &boats = j["ferries"];
-    double lap_min, cross_min, halt_at, halt_min, start_min;
-    if (!read(clock, "lap_min", lap_min, error) || !read(clock, "crossing_min", cross_min, error) || !read(clock, "halt_at_min", halt_at, error) ||
-        !read(clock, "halt_min", halt_min, error) || !read(clock, "start_offset_min", start_min, error) || !read(clock, "gangway_s", gangway, error) ||
-        !read(clock, "gangway_warning_s", gangway_warning, error) || !read(clock, "lift_ride_s", lift_ride, error) || !read(clock, "lift_wait_s", lift_wait, error) ||
-        !read(clock, "cough_every_s", cough_every_, error) || !read(map, "size_m", size, error) || !read(rules, "footfall_warning_s", footfall_warning, error) ||
-        !read(rules, "pvp_margin_m", pvp_margin, error) || !read(pier, "reach_m", pier_reach, error) || !read(pier, "width_m", pier_width, error) ||
-        !read(pier, "root_m", pier_root, error) || !read(pier, "lift_x_m", lift.x, error) || !read(pier, "lift_y_m", lift.y, error)) return false;
-    double every, wait, flight, quay_z;
-    if (!read(boats, "every_min", every, error) || !read(boats, "wait_min", wait, error) || !read(boats, "flight_min", flight, error) ||
-        !read(boats, "height_m", ferry_height, error) || !read(boats, "quay_z_m", quay_z, error) || !read(boats, "quay_step_m", ferry_step, error)) return false;
+    const Json &clock = j["clock"], &map = j["map"], &rules = j["rules"], &pier = j["pier"], &boats = j["ferries"], &r = j["ring"];
+    const Fields f{"ronde.json", error};
+    double lap_min, cross_min, halt_at, halt_min, start_min, every, wait, flight, quay_z;
+    V2 quay;
+    if (!f.number(clock, "lap_min", 30, 1440, lap_min) || !f.number(clock, "crossing_min", 2, 60, cross_min) || !f.number(clock, "halt_at_min", 1, 720, halt_at) ||
+        !f.number(clock, "halt_min", 1, 60, halt_min) || !f.number(clock, "start_offset_min", 0, 1440, start_min) || !f.number(clock, "gangway_s", 5, 600, gangway) ||
+        !f.number(clock, "gangway_warning_s", 0, 600, gangway_warning) || !f.number(clock, "lift_ride_s", 5, 300, lift_ride) || !f.number(clock, "lift_wait_s", 5, 300, lift_wait) ||
+        !f.number(clock, "cough_every_s", 10, 3600, cough_every_) || !f.number(map, "size_m", 4096, 16384, size) || !f.point(map["orea_at_m"], "orea_at_m", 8064, 8064, orea) ||
+        !f.number(rules, "footfall_warning_s", 0, 60, footfall_warning) || !f.number(rules, "pvp_margin_m", 0, 2000, pvp_margin) ||
+        !f.number(pier, "reach_m", 40, 248, pier_reach) || !f.number(pier, "width_m", 4, 60, pier_width) || !f.number(pier, "root_m", 20, 240, pier_root) ||
+        !f.number(pier, "lift_x_m", 2, 100, lift.x) || !f.number(pier, "lift_y_m", 20, 250, lift.y) ||
+        !f.number(boats, "every_min", 2, 120, every) || !f.number(boats, "wait_min", 0.2, 60, wait) || !f.number(boats, "flight_min", 0.5, 60, flight) ||
+        !f.number(boats, "height_m", 50, 2000, ferry_height) || !f.number(boats, "quay_z_m", -20, 500, quay_z) || !f.number(boats, "quay_step_m", 5, 200, ferry_step) ||
+        !f.point(boats["quay_m"], "quay_m", 2016, 2016, quay) || !f.point(boats["berth_m"], "berth_m", 300, 300, berth) ||
+        !read(f, r, "radius_m", 2000, 7800, ring.radius) || !read(f, r, "half_gap_m", 250, 1200, ring.half_gap) || !read(f, r, "ground_m", -50, 500, ring.ground)) return false;
     lap = lap_min * 60; offset_ = start_min * 60;
     ferry_every = every * 60; ferry_wait = wait * 60; ferry_flight = flight * 60;
-    if (dabs(2 * (ferry_wait + ferry_flight) - ferry_every) > 1e-9) { error = "ronde.json : un aller-retour des passeurs ne remplit pas « every_min »"; return false; }
-    const Json &at = map["orea_at_m"], &quay = boats["quay_m"], &dock = boats["berth_m"];
-    if (at.items.size() != 2 || quay.items.size() != 2 || dock.items.size() != 2) { error = "ronde.json : une position demande deux nombres"; return false; }
-    orea = {at.items[0].num(), at.items[1].num()};
-    ferry_quay = {orea.x + quay.items[0].num(), orea.y + quay.items[1].num(), quay_z};
-    berth = {dock.items[0].num(), dock.items[1].num()};
-    const Json& r = j["ring"];
-    if (!read(r, ring.radius, "radius_m", error) || !read(r, ring.half_gap, "half_gap_m", error) || !read(r, ring.ground, "ground_m", error)) return false;
+    if (dabs(2 * (ferry_wait + ferry_flight) - ferry_every) > 1e-9) return f.refuse("un aller-retour des barques ne remplit pas « every_min »");
+    ferry_quay = {orea.x + quay.x, orea.y + quay.y, quay_z};
     // Dehors, on tourne dans le sens des aiguilles d'une montre ; dedans, dans l'autre sens.
     lanes[0].build(ring, 1, 1);
     lanes[1].build(ring, -1, -1);
 
     const Json& stations = j["stations"];
-    if (stations.items.size() != 4) { error = "ronde.json : il faut quatre croisements"; return false; }
+    if (stations.items.size() != 4) { return f.refuse("il faut quatre croisements"); }
     for (int q = 0; q < 4; ++q) {
         Stop s;
         s.id = stations.items[size_t(q)]["id"].str(); s.name = stations.items[size_t(q)]["name"].str();
@@ -150,12 +144,12 @@ bool Ronde::load(const Json& j, const Json& zones) {
     }
     // La halte tombe là où un Titan arrive après `halt_at` minutes : même vitesse avant et après.
     const double before = halt_at - cross_min, after = lap_min / 4 - halt_at - halt_min;
-    if (!(before > 2 && after > 2 && cross_min * 60 > 2 * gangway + gangway_warning)) { error = "ronde.json : horaires impossibles"; return false; }
+    if (!(before > 2 && after > 2 && cross_min * 60 > 2 * gangway + gangway_warning)) { return f.refuse("horaires impossibles"); }
     for (int l = 0; l < 2; ++l) {
         const Json& halts = j["halts"][l ? "inner" : "outer"];
-        if (halts.items.size() != 4) { error = "ronde.json : il faut quatre haltes par piste"; return false; }
+        if (halts.items.size() != 4) { return f.refuse("il faut quatre haltes par piste"); }
         for (int q = 0; q < 4; ++q) {
-            const double a = lanes[l].length() * 0, s0 = a + lanes[l].abscissa(lanes[l].turn() * kTau * q / 4);
+            const double s0 = lanes[l].abscissa(lanes[l].turn() * kTau * q / 4);
             const double s1 = q == 3 ? lanes[l].length() : lanes[l].abscissa(lanes[l].turn() * kTau * (q + 1) / 4);
             Stop s;
             s.id = halts.items[size_t(q)]["id"].str(); s.name = halts.items[size_t(q)]["name"].str(); s.lane = l;
@@ -165,29 +159,39 @@ bool Ronde::load(const Json& j, const Json& zones) {
         }
     }
 
+    for (size_t a = 0; a < stops.size(); ++a) {
+        if (stops[a].id.empty()) return f.refuse("arrêt sans identifiant");
+        for (size_t b = 0; b < a; ++b) if (stops[a].id == stops[b].id) return f.refuse("arrêt en double : " + stops[a].id);
+    }
+
     for (auto& o : j["walkers"].items) {
         Walker w;
         w.id = o["id"].str(); w.city = o["city"].str(); w.zone = o["zone"].str(); w.gait = o["gait"].str(); w.name = w.zone;
         for (auto& z : zones["records"].items) if (z["id"].str() == w.zone) w.name = z["name"].str();
+        const Fields g{"ronde.json : " + (w.id.empty() ? std::string("Titan sans identifiant") : w.id), error};
+        if (w.id.empty() || w.city.empty() || w.zone.empty()) return g.refuse("id, city et zone sont attendus");
         const std::string& side = o["lane"].str();
-        if (side != "outer" && side != "inner") { error = w.id + " : piste inconnue"; return false; }
+        if (side != "outer" && side != "inner") return g.refuse("piste inconnue");
         w.lane = side == "inner";
-        double quarter;
-        if (!read(o, "quarter", quarter, error) || !read(o, "stride_m", w.stride, error) || !read(o, "jitter", w.jitter, error) || !read(o, "ramp_s", w.ramp, error) ||
-            !read(o, "meet_ramp_s", w.meet_ramp, error) || !read(o, "bob_m", w.bob, error) || !read(o, "roll_deg", w.roll, error) || !read(o, "deck_m", w.deck, error) ||
-            !read(o, "length_m", w.length, error) || !read(o, "half_width_m", w.half_width, error)) { error = w.id + " : " + error; return false; }
-        w.quarter = int(quarter) & 3; w.coughs = o["cough"].truthy(); w.roll *= kPi / 180;
+        if (!g.whole(o, "quarter", 0, 3, w.quarter) || !g.number(o, "stride_m", 40, 1000, w.stride) || !g.number(o, "jitter", 0, 0.1, w.jitter) || !g.number(o, "ramp_s", 5, 600, w.ramp) ||
+            !g.number(o, "meet_ramp_s", 5, 600, w.meet_ramp) || !g.number(o, "bob_m", 0, 10, w.bob) || !g.number(o, "roll_deg", 0, 5, w.roll) || !g.number(o, "deck_m", 50, 1000, w.deck) ||
+            !g.number(o, "length_m", 100, 3000, w.length) || !g.number(o, "half_width_m", 20, 400, w.half_width)) return false;
+        for (auto& v : walkers) {
+            if (v.id == w.id || v.city == w.city || v.zone == w.zone) return g.refuse("Titan, ville ou zone en double");
+            if (v.lane == w.lane && v.quarter == w.quarter) return g.refuse("deux Titans au même endroit à la même heure");
+        }
+        w.coughs = o["cough"].truthy(); w.roll *= kPi / 180;
         const Json &tracks = o["tracks"], &hips = o["hips"];
-        if (tracks.items.size() != 2 || hips.items.size() < 2) { error = w.id + " : deux files d'empreintes et deux paires de pattes au moins"; return false; }
+        if (tracks.items.size() != 2 || hips.items.size() < 2 || hips.items.size() > 8) return g.refuse("deux files d'empreintes, et de deux à huit paires de pattes, sont attendues");
         const Lane& lane = lanes[w.lane];
         const int count = int(std::floor(lane.length() / w.stride + 0.5));  // un tour est un nombre entier de pas
         w.stride = lane.length() / count;
         for (int t = 0; t < 2; ++t) {
             Track& k = w.tracks[t];
             const Json& a = tracks.items[size_t(t)];
-            if (!read(a, "lateral_m", k.lateral, error) || !read(a, "radius_m", k.radius, error) || !read(a, "depth_m", k.depth, error) || !read(a, "offset", k.offset, error) ||
-                !read(a, "lead", k.lead, error) || !read(a, "stance", k.stance, error)) { error = w.id + " : " + error; return false; }
-            if (!(k.offset >= 0 && k.offset < 1 && k.stance > 0.5 && k.stance + 2 * w.jitter < 0.95)) { error = w.id + " : allure impossible"; return false; }
+            if (!g.number(a, "lateral_m", -400, 400, k.lateral) || !g.number(a, "radius_m", 5, 120, k.radius) || !g.number(a, "depth_m", 0.5, 40, k.depth) || !g.number(a, "offset", 0, 0.999, k.offset) ||
+                !g.number(a, "lead", -0.5, 0.5, k.lead) || !g.number(a, "stance", 0.51, 0.94, k.stance)) return false;
+            if (k.stance + 2 * w.jitter >= 0.95) return g.refuse("allure impossible");
             for (int n = 0; n < count; ++n) {
                 const double wobble = 2 * unit(key(0x57E9, uint64_t(w.lane * 2 + t), w.quarter, n)) - 1;
                 w.prints[t].push_back((n + k.offset + w.jitter * wobble) * w.stride);
@@ -197,8 +201,8 @@ bool Ronde::load(const Json& j, const Json& zones) {
         for (auto& h : hips.items) {
             Hip p;
             double strides, knee;
-            if (!read(h, "strides", strides, error) || !read(h, "y_m", p.y, error) || !read(h, "z_m", p.z, error) || !read(h, "thigh_m", p.thigh, error) ||
-                !read(h, "shank_m", p.shank, error) || !read(h, "ankle_m", p.ankle, error) || !read(h, "knee", knee, error)) { error = w.id + " : " + error; return false; }
+            if (!g.number(h, "strides", -6, 6, strides) || !g.number(h, "y_m", 1, 400, p.y) || !g.number(h, "z_m", 20, 1000, p.z) || !g.number(h, "thigh_m", 5, 600, p.thigh) ||
+                !g.number(h, "shank_m", 5, 600, p.shank) || !g.number(h, "ankle_m", 1, 300, p.ankle) || !g.number(h, "knee", -1, 1, knee)) return false;
             p.x = strides * w.stride; p.knee = knee < 0 ? -1 : 1;
             base = dmax(base, dabs(p.x));
             w.hips.push_back(p);
@@ -232,7 +236,7 @@ bool Ronde::load(const Json& j, const Json& zones) {
         }
         walkers.push_back(std::move(w));
     }
-    if (walkers.empty()) { error = "ronde.json : aucun Titan"; return false; }
+    if (walkers.empty()) { return f.refuse("aucun Titan"); }
     return true;
 }
 
@@ -423,7 +427,7 @@ Meeting Ronde::next_meeting(int a, int b, double server_s) const {
 }
 
 V3 Ronde::ferry_dock(int walker) const {
-    // Les quatre passeurs s'amarrent côte à côte au ponton de l'Embarcadère.
+    // Les quatre reviens-vite s'amarrent côte à côte au ponton de l'Embarcadère.
     return {ferry_quay.x, ferry_quay.y + (walker - (double(walkers.size()) - 1) / 2) * ferry_step, ferry_quay.z};
 }
 Ferry Ronde::ferry(int walker, double server_s) const {
@@ -579,23 +583,6 @@ std::vector<Check> Ronde::prove() const {
     say("ronde_in_world", "Aucun pied ne sort de la carte", outside < size / 2 - 60, outside);
     return out;
 }
-
-namespace {
-void put(std::string& o, const char* format, ...) __attribute__((format(printf, 2, 3)));
-void put(std::string& o, const char* format, ...) {
-    char line[512];
-    va_list args;
-    va_start(args, format);
-    std::vsnprintf(line, sizeof line, format, args);
-    va_end(args);
-    o += line;
-}
-void quote(std::string& o, const std::string& s) {
-    o += '"';
-    for (char c : s) { if (c == '"' || c == '\\') o += '\\'; o += c; }
-    o += '"';
-}
-}  // namespace
 
 std::string describe(const Ronde& r) {
     std::string o = "{\n";

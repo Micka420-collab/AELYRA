@@ -264,5 +264,39 @@
         { "id": "plot_aumelin_pen_02", "p": [138, -79.7], "yaw_deg": 0 }
       ]
     }
+  ],
+  "villages": [
+    {
+      "id": "village_lauze",
+      "zone": "lauze_valley",
+      "name": "Lauze",
+      "plan": "Quatre cent douze habitants dans une vallée en fer à cheval, sous un pied qui ne s'est jamais posé. x va vers la mer et vers Oréa.",
+      "outline": { "half_m": [152, 120], "power": 2.4 },
+      "homes": { "width_m": [7, 9.5], "depth_m": [6.5, 8], "floors": [1, 2], "gap_m": 3.4, "setback_m": 1.6 },
+      "lamp_step_m": 30,
+      "trees": ["tide_maple", "sage_willow"],
+      "squares": [
+        { "id": "school_square", "name": "Place de l'École", "p": [0, 0], "r_m": 17 },
+        { "id": "wash_square", "name": "Le Lavoir", "p": [-92, 36], "r_m": 10 },
+        { "id": "hoist_square", "name": "Le Pied de la Nacelle", "p": [112, 0], "r_m": 12, "open": true }
+      ],
+      "streets": [
+        { "id": "shadow_street", "name": "Rue de l'Ombre", "width_m": 6, "points": [[-134, -10], [-80, -4], [-40, 6], [0, 0], [50, -6], [112, 0], [140, 4]] },
+        { "id": "upper_street", "name": "Rue Haute", "width_m": 5, "points": [[-40, 6], [-52, 44], [-20, 76], [30, 80], [66, 58], [50, -6]] },
+        { "id": "lower_street", "name": "Rue des Fours", "width_m": 5, "points": [[-80, -4], [-72, -50], [-30, -78], [24, -74], [60, -50], [50, -6]] },
+        { "id": "wash_street", "name": "Rue du Lavoir", "width_m": 4.5, "points": [[-80, -4], [-92, 36], [-52, 44]] }
+      ],
+      "spots": [
+        { "id": "school", "name": "L'École", "p": [9, 13], "yaw_deg": 145 },
+        { "id": "inn", "name": "L'Auberge de l'Ombre", "p": [-12, 11], "yaw_deg": 228 },
+        { "id": "market", "name": "L'Étal du mardi", "p": [-9, -13], "yaw_deg": 325 },
+        { "id": "courier", "name": "Relais des courriers", "p": [104, 10], "yaw_deg": 142 }
+      ],
+      "props": [
+        { "part": "well", "p": [0, 0], "yaw_deg": 0, "why": "Le puits de la place" },
+        { "part": "well", "p": [-92, 36], "yaw_deg": 0, "why": "Le lavoir" },
+        { "part": "bench", "p": [118, 7], "yaw_deg": -90, "why": "On s'assoit ici pour regarder la semelle, et l'herbe qui pousse dans ses fentes" }
+      ]
+    }
   ]
 }
