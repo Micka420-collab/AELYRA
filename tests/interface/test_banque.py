@@ -152,6 +152,14 @@ class Banque(unittest.TestCase):
         parite.compare(self, "banque", steps, banque.state, setup=sales, facts=FACTS, seen=seen)
         self.assertEqual(seen, {"Cet achat est conclu", "Cet envoi est déjà arrivé"})
 
+        p = partie.build()
+        before = banque.state(p)
+        sales(p)
+        state = banque.state(p)
+        self.assertEqual([(v["de"], v["arrivee"] - round(p.game.world.now * 3600)) for v in state["ventes"]], [("Vadim", 86400)])
+        self.assertEqual(state["recus"], before["recus"], "une vente encore en route n'est pas dite reçue")
+        self.assertEqual(state["garde"]["fortune"], state["or"] + state["compte"] + state["ventes"][0]["or"] + sum(r["or"] + r["frais"] for r in state["route"]))
+
     def test_prices_seen_and_locks(self):
         """Prix lu à l'écran, verrou d'une autre personne, limite du trésor, et trésor d'une guilde presque vide."""
         mine, taro, seen = coffer("Réserve du quai"), coffer("Cale de Taro"), set()
@@ -176,7 +184,15 @@ class Banque(unittest.TestCase):
         p = partie.build()
         alone(p)
         self.assertGreater(banque.state(p)["garde"]["fortune"], 60000)
+        self.assertEqual((banque.state(p)["garde"]["tresor"], banque.state(partie.build())["garde"]["tresor"]), (40000, 0))
         self.assertEqual(parite.compare(self, "banque", [["temps", 604800], ["garder"], ["bank.withdraw", "5"], ["temps", 604800], ["garder"]], banque.state, setup=alone, facts=FACTS), 0)
+
+        def selling(p):                                        # et la guilde vient de vendre très cher : cet or-là compte aussi, en route puis arrivé
+            alone(p)
+            p.game.world.apply(p.game.bank.hold, "c:Halcyon", p.game.guilds.guild_of(ME).holder, 700, 100)
+        selling(p := partie.build())
+        self.assertEqual(banque.state(p)["garde"]["tresor"], 40700)
+        self.assertEqual(parite.compare(self, "banque", [["bank.deposit", "5"], ["temps", 86401], ["bank.deposit", "5"], ["temps", 604800], ["garder"]], banque.state, setup=selling, facts=FACTS), 0)
 
     def test_a_hidden_coffer_still_counts(self):
         """Le prix d'un coffre de guilde suit tous ceux de la guilde, même ceux que ce rang ne voit pas."""
@@ -190,6 +206,28 @@ class Banque(unittest.TestCase):
         opening, seen = [["coffer.open", "guild", "Cale haute", "0"], ["coffer.open", "guild", "Cale haute", "300"], ["coffer.open", "guild", "Soute", "900"]], set()
         self.assertEqual(parite.compare(self, "banque", opening, banque.state, setup=hide, seen=seen), 2, "le deuxième coffre coûte 300, pas rien")
         self.assertEqual(seen, {"Le prix a changé", "Limite de retrait du jour atteinte"})
+
+    def test_lock_of_an_owner(self):
+        """Le verrou d'une autre personne n'est lu que par qui peut prendre dans son coffre : à lui seul le serveur le dirait."""
+        p = partie.build()
+        locks = lambda: {c["nom"]: c["verrou"] for c in banque.state(p)["coffres"]}
+        self.assertEqual(locks(), {"Réserve du quai": None, "Coffre commun": None, "Cale de Taro": {"ferme": False, "ouverture": 0}, "Vitrine de Mirène": None})
+        for name in ("Taro", "Mirène"):
+            p.do(name, "bank.guard", True)
+        self.assertEqual((locks()["Cale de Taro"], locks()["Vitrine de Mirène"]), ({"ferme": True, "ouverture": 0}, None))
+        p.do("Taro", "bank.guard", False)
+        self.assertEqual(locks()["Cale de Taro"], {"ferme": False, "ouverture": round((p.game.world.now + 24) * 3600)})
+
+    def test_witnesses_cover_the_rules(self):
+        """Les réponses que l'essai natif compare à l'écran passent par chaque refus, et par assez de demandes acceptées."""
+        seen = {kind: Counter(row[-1] for row in rows) for kind, rows in banque.witnesses().items()}
+        reasons = {"tresor": ("Ton rang ne le permet pas", "Tu as déjà tous tes coffres", "Ton rang ne permet pas de dépenser le trésor", "Limite de retrait du jour atteinte", "Or insuffisant"),
+                   "regler": ("Ton compte est verrouillé", "Ce coffre a déjà sa plus grande taille", "Or insuffisant", "Vide d’abord ce coffre"),
+                   "envoi": ("Les envois s’ouvrent au niveau 8", "Limite d’envoi atteinte", "Trop d’envois en route", "Or insuffisant")}
+        for kind, all_ in reasons.items():
+            self.assertEqual(set(seen[kind]), {"", *all_})
+            self.assertGreaterEqual(min(seen[kind].values()), 5, kind)
+            self.assertGreaterEqual(seen[kind][""], 40, kind)
 
     def test_nothing_of_the_server_reaches_the_screen(self):
         """Un blocage ou un envoi que l'on ne doit pas voir n'est jamais dans ce que lit l'écran."""
