@@ -205,7 +205,7 @@ class Croisements(unittest.TestCase):
         for cindre in ("cindre_freed", "cindre_sworn", "cindre_tided", "cindre_fallen"):
             heard = [k for c in CROSSINGS.values() for k in self.year(c, cindre)]
             self.assertEqual(len(heard), len(set(heard)))
-            self.assertEqual(len(heard), 54, cindre)
+            self.assertEqual(len(heard), 55, cindre)
 
     def test_une_scene_se_rejoue_seulement_pour_qui_ne_l_a_pas_entendue(self):
         crossing, world = CROSSINGS["cross_orea_ostrelle"], server(2)
@@ -223,11 +223,26 @@ class Croisements(unittest.TestCase):
         self.assertNotIn("cross_orea_ostrelle.late", late, "Oréa a déjà fait son pas : personne ne la dit plus en retard")
 
     def test_a_la_halte_chaque_ville_ne_joue_que_ses_coups(self):
-        crossing, world = CROSSINGS["cross_ostrelle_vesperine"], server(52)
+        crossing, world = CROSSINGS["cross_ostrelle_vesperine"], server(45)
         sides = [open_scenes(crossing, world, i) for i in crossing["titans"]]
         self.assertEqual([{s["at"] for s in rows} for rows in sides], [{i} for i in crossing["titans"]])
         self.assertEqual(sum(map(len, sides)), len(open_scenes(crossing, world)))
         self.assertEqual(scene(crossing, world, [[]], "titan_vesperine")["id"], "one_finger")
+
+    def test_ce_que_l_on_voit_ne_revient_jamais_en_arriere(self):
+        """Une personne qui arrive tard ne fait pas rejouer une scène dont l'objet a changé depuis."""
+        for name, before, after in (
+                ("cross_orea_aumelin", "right_feet", "last_shoe"), ("cross_orea_aumelin", "last_shoe", "right_guest"),
+                ("cross_orea_cindre", "sheets", "grey_sheets"), ("cross_orea_cindre", "grey_sheets", "pause"),
+                ("cross_ostrelle_vesperine", "old_game", "two_stools"), ("cross_ostrelle_vesperine", "under_board", "two_stools"),
+                ("cross_cindre_aumelin", "mittens", "one_mitten"), ("cross_cindre_aumelin", "cough_along", "one_mitten"),
+                ("cross_cindre_aumelin", "shrunk_mitten", "same_thread"), ("cross_vesperine_aumelin", "excellent_chair", "chair_label")):
+            rows = {s["id"]: s["weeks"] for s in CROSSINGS[name]["scenes"]}
+            self.assertLess(rows[before][1], rows[after][0], f"{name} : {before} après {after}")
+        # À la Halte du Sel, chaque ville garde quelque chose à dire une fois les tabourets posés.
+        for week in range(49, 53):
+            for city in CROSSINGS["cross_ostrelle_vesperine"]["titans"]:
+                self.assertTrue(open_scenes(CROSSINGS["cross_ostrelle_vesperine"], server(week), city), (week, city))
 
     def test_le_titre_vient_avec_la_derniere_scene(self):
         for crossing in CROSSINGS.values():

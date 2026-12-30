@@ -59,7 +59,7 @@ Chaque texte a une clé stable, par exemple `q_bell.clue.share_clue.r01`. La fon
 
 - Il rend, dans l'ordre, la première scène qu'au moins une personne présente n'a pas entendue. S'il n'en reste pas, il ne rend rien, et le jeu se tait.
 - Une scène est la même pour toute la passerelle. Elle ne dépend donc jamais d'une voie, d'une conviction ou d'un choix personnel.
-- Une scène dont la période est passée ne se joue plus. Qui arrive tard entend la suite, sans contradiction avec ce qui se voit.
+- Une scène se ferme dès qu'une autre a changé ce que l'on y voit : la chaussure seule disparaît quand quelqu'un l'a mise. Qui arrive tard entend la suite, et ne fait jamais revenir en arrière le reste de la passerelle.
 - Sur une même piste, les deux villes ne se rencontrent jamais : `at` dit laquelle des deux se tient à la halte.
 - La fiche d'un Titan se remplit avec les quêtes. Une fiche dont personne n'a parlé n'est pas affichée, pour ne pas révéler qu'elle existe.
 - Une marche peut réécrire une partie de la fiche tant qu'elle dure : ce que l'on voit de loin, le pas, la coutume, le marché, les maisons, la barque. La fiche ne dit donc jamais le contraire de ce que montre la carte.

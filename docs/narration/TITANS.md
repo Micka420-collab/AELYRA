@@ -235,7 +235,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 | 46 | Oréa et Cindre; Ostrelle et Cindre |
 | 47 | Ostrelle et Vesperine; Cindre et Vesperine |
 | 48 | Cindre et Aumelin; Vesperine et Aumelin |
-| 49 | Oréa et Aumelin |
+| 49 | Oréa et Aumelin; Ostrelle et Vesperine |
 | 50 | Vesperine et Aumelin |
 | 51 | Oréa et Vesperine |
 | 52 | Ostrelle et Aumelin |
@@ -262,22 +262,22 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 - *Récit* : Un enfant du quai crie : « Vous allez où ? » Un enfant d’Ostrelle regarde Le Sillon, qui fait le tour. « Ici, répond-il. Mais plus tard. »
 
-**Semaines 24 à 52** *(si « Tout le monde sait »)*
+**Semaines 24 à 43** *(si « Tout le monde sait »)*
 
 - *Récit* : Sur le grand tableau d’Ostrelle, on a effacé une matinée de départs pour écrire la phrase entière. Personne n’a protesté.
 - **Zélie** : Deux cents retards. Volontaires. Je les ai comptés, puis j’ai arrêté de compter. … J’ai repris depuis.
 
-**Semaines 24 à 52** *(si « Le tiroir fermé »)*
+**Semaines 24 à 43** *(si « Le tiroir fermé »)*
 
 - *Récit* : Au tableau d’Ostrelle, une ligne vide et un point d’interrogation. « On sait que vous savez quelque chose ! » crie une voix, très poliment.
 - **Soren** : Ils ont l’oreille fine. … Ne me regarde pas. Je garde un secret, et je le garde très mal.
 
-**Semaines 24 à 52** *(si « La réponse envoyée »)*
+**Semaines 24 à 43** *(si « La réponse envoyée »)*
 
 - *Récit* : Des lanternes passent sous Ostrelle et s’enfoncent, une par une. Toute la gare se penche. Quelqu’un leur souhaite bon voyage.
 - **Anatole** : Elles descendent droit, et bien espacées. C’est du beau travail. … Elles vont où, si on a le droit de demander ?
 
-**Semaines 24 à 52** *(si « La phrase volée »)*
+**Semaines 24 à 43** *(si « La phrase volée »)*
 
 - *Récit* : Un marchand d’Ostrelle vend la phrase volée, en trois versions. Dans la moins chère, on jure de descendre les poubelles.
 - **Zélie** : Je l’ai achetée. Je relis toujours les horaires des autres. … Il en manque la moitié, n’est-ce pas ?
@@ -298,13 +298,13 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Annonce** : Cindre est au Môle. Rentrez la lessive.
 - **Titre** : Vingt-neuf draps sur trente
 
-**Semaines 8 à 34**
+**Semaines 8 à 17**
 
 - *Récit* : Cindre approche. Sur le quai, trente personnes courent décrocher leurs draps. Vingt-neuf y arrivent.
 - **Tovan** : C’est toujours le mien. Toujours. Ils visent. Je ne vois que ça.
 - *Récit* : Un paquet atterrit aux pieds de Tovan. Du savon noir, bien emballé, sans un mot.
 
-**Semaines 18 à 34**
+**Semaines 18 à 32**
 
 - **Tovan** : J’ai acheté des draps gris. Voilà. Ils ne peuvent plus rien contre moi.
 - *Récit* : Ce jour-là, le vent est bon. Cindre passe sans une cendre. Tovan regarde ses draps gris, très déçu.
@@ -378,7 +378,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Annonce** : Aumelin est au Môle. Prenez votre temps, elle attend.
 - **Titre** : La chaussure droite
 
-**Semaines 11 à 52**
+**Semaines 11 à 25**
 
 - *Récit* : Brisequille pose une caisse dans la nacelle : des chaussures gauches. Aumelin en descend une autre : des chaussures droites. Long silence.
 - **Brisequille** : J’avais une théorie. Elle était fausse. Mais alors, complètement. Et c’est encore plus beau.
@@ -404,7 +404,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - *Récit* : Aumelin fait descendre des matelas, des soupes et quarante bottes. Par paires, forcément. Basile a déjà la liste des chambres libres.
 - **Tovan** : Personne ne dort dehors, chez moi non plus. … Combien de chambres, vous dites ? C’est pour comparer.
 
-**Semaines 26 à 52**
+**Semaines 26 à 41**
 
 - *Récit* : Toutes les paires sont faites, sauf une. Il reste une chaussure gauche, très ancienne, très usée. Personne n’a la droite.
 - **Suzon** : Pose-la là, près de la tasse de trop. Quelqu’un finira bien par avoir froid au pied.
@@ -481,12 +481,12 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Annonce** : Halte du Sel. C’est l’heure du damier. Un coup, pas plus.
 - **Titre** : Vu quoi ?
 
-**Semaines 4 à 52** *(sur le pas de Ostrelle)*
+**Semaines 4 à 45** *(sur le pas de Ostrelle)*
 
 - *Récit* : Au bord de l’eau, un damier cloué à un tonneau. Ostrelle joue un coup, et repart. Dans deux heures, Vesperine jouera le sien.
 - **Anatole** : Nous avons les blancs. Mon grand-père disait qu’on gagnait. Les noirs, on ne les a jamais vus. Ils passent deux heures après nous, depuis toujours.
 
-**Semaines 12 à 52** *(sur le pas de Vesperine)*
+**Semaines 12 à 45** *(sur le pas de Vesperine)*
 
 - *Récit* : Rosalie avance un pion, d’un doigt, sans lâcher la corde. Derrière elle, toute une ville retient ses conseils, et cela se voit.
 - **Rosalie** : Ils jouent vite, ceux d’Ostrelle. Nous, on réfléchit. On a quatre heures, c’est fait pour. … Tout va bien. On perd un peu.
@@ -495,7 +495,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 - *Récit* : Un pion a bougé tout seul. Sous le tonneau, un mot de Vesperine : « Ce n’est pas nous. » Ostrelle répond : « Nous non plus. » Le vent a très bien joué.
 
-**Semaines 30 à 52** *(sur le pas de Ostrelle)*
+**Semaines 30 à 45** *(sur le pas de Ostrelle)*
 
 - *Récit* : Ostrelle peut gagner en un coup. Toute la gare le voit. Anatole regarde les pions noirs, usés d’un seul côté, comme si on les poussait d’un seul doigt.
 - **Anatole** : Une seule main. Toujours la même. … L’autre doit porter quelque chose de lourd.
@@ -503,7 +503,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Zélie** : Vous ne l’aviez pas vu ?
 - **Anatole** : Vu quoi ?
 
-**Semaines 41 à 52** *(sur le pas de Vesperine)*
+**Semaines 41 à 45** *(sur le pas de Vesperine)*
 
 - *Récit* : Rosalie retourne le damier pour resserrer un clou. Dessous, à la règle, en lettres bien droites : « On s’ennuierait, sans vous. »
 - *Récit* : Elle cherche un crayon, et n’en demande pas. Elle prend le clou, et grave sa réponse : « Nous aussi. » Le damier ne tient plus que par habitude.
@@ -512,6 +512,11 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 - *Récit* : De chaque côté du tonneau, il y a maintenant un tabouret. L’un est réglé au millimètre. L’autre est attaché avec onze nœuds.
 - **Anatole** : Un tour sur deux, je descends, et je l’attends. Zélie a écrit au tableau : « Anatole, en retard. » Toute la gare est venue me féliciter.
+
+**Semaines 49 à 52** *(sur le pas de Vesperine)*
+
+- *Récit* : L’autre tour, c’est Rosalie qui descend. Elle a apporté du thé, une tasse dans chaque main. Elle regarde ses mains, puis les tasses, et n’en revient pas.
+- **Rosalie** : Il prend deux sucres. Vous saviez ? Toutes ces années, et personne ne m’avait dit que je jouais contre deux sucres.
 
 ### Ostrelle et Aumelin
 
@@ -600,12 +605,12 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Annonce** : Halte des Roseaux. Il y a quelque chose d’accroché au plus grand.
 - **Titre** : La paire de moufles
 
-**Semaines 9 à 34** *(sur le pas de Aumelin)*
+**Semaines 9 à 30** *(sur le pas de Aumelin)*
 
 - *Récit* : Sur un roseau, une moufle rouge. Un petit d’Aumelin la prend, et accroche la sienne à la place. Dans deux heures, quelqu’un fera pareil.
 - **Basile** : Une paire pour deux enfants qui ne se sont jamais vus. La petite est de Cindre, ça sent le charbon. On leur en a offert une autre. Il a eu l’air peiné pour nous.
 
-**Semaines 20 à 34** *(sur le pas de Cindre)*
+**Semaines 20 à 30** *(sur le pas de Cindre)*
 
 - *Récit* : Au fond de la moufle, la petite de Cindre trouve un bonbon au miel, et un mot plein de fautes : « Pour ta tou. »
 - **Olympe** : Comment l’a-t-il su ? La moufle sent la cendre. … Chez nous, personne ne relève. Il a fallu une moufle.
@@ -615,17 +620,17 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - *Récit* : Sur le roseau, le petit retrouve sa propre moufle. Personne n’est venu la prendre. Il accroche l’autre à côté, pour que ça fasse la paire.
 - **Basile** : Il est rentré les mains dans les poches. Il dit qu’il n’a pas froid. … Il a très froid. On ne l’a pas contredit.
 
-**Semaines 38 à 52** *(sur le pas de Aumelin, si « Le Titan debout »)*
+**Semaines 38 à 47** *(sur le pas de Aumelin, si « Le Titan debout »)*
 
 - *Récit* : Sur le roseau, plus de moufle, mais un dessin : une petite fille, les bras levés, sans écharpe et sans fièvre.
 - **Basile** : Les moufles, elle les a semées en route. Il les ramasse derrière elle, de halte en halte. Il en a trois. On a arrêté de chercher à comprendre.
 
-**Semaines 38 à 52** *(sur le pas de Aumelin, si « Mille mains »)*
+**Semaines 38 à 47** *(sur le pas de Aumelin, si « Mille mains »)*
 
 - *Récit* : Dans la moufle, une lettre : « J’ai donné ma première neige à l’Ancre. Tu me prêtes la tienne ? » Le petit d’Aumelin s’assoit, et en écrit deux pages.
 - **Suzon** : Il a ajouté un ours. Il n’y a jamais eu d’ours. … Elle a demandé des nouvelles de l’ours.
 
-**Semaines 38 à 52** *(sur le pas de Aumelin, si « La marée chaude »)*
+**Semaines 38 à 47** *(sur le pas de Aumelin, si « La marée chaude »)*
 
 - *Récit* : La moufle revient propre, tiède, et si petite qu’elle n’irait plus qu’à une poupée. La petite de Cindre a pris onze bains. La moufle aussi.
 - **Basile** : Il a accroché une poupée au roseau. Alors maintenant, ils sont trois à échanger.
@@ -651,7 +656,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Annonce** : La main est tendue entre Vesperine et Aumelin. Il y a une chaise pour la dernière.
 - **Titre** : Une excellente chaise
 
-**Semaines 6 à 52**
+**Semaines 6 à 49**
 
 - *Récit* : Aumelin pose une chaise au milieu de la passerelle, pour qui arrive en dernier. Vesperine arrive toujours en dernier.
 - **Suzon** : Asseyez-vous !
@@ -663,12 +668,12 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - *Récit* : Deux personnes d’Aumelin tiennent un mur de Vesperine, le temps de la passerelle. En face, deux gardes regardent leurs mains libres.
 - **Basile** : Dans les poches. C’est fait pour ça, les poches.
 
-**Semaines 25 à 52**
+**Semaines 25 à 49**
 
 - *Récit* : Un enfant de Vesperine s’assoit sur la chaise, et balance les pieds. Toute la ville retient son souffle. Rien ne tombe.
 - **Rosalie** : Dix minutes. … Recommence, pour voir.
 
-**Semaines 43 à 52**
+**Semaines 43 à 49**
 
 - *Récit* : Rosalie s’assoit. Elle serre les accoudoirs, par habitude. Au bout d’un moment, elle lâche. La chaise tient toute seule.
 - **Rosalie** : C’est une excellente chaise.
