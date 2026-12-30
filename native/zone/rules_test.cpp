@@ -305,7 +305,8 @@ static void pace(const Library& lib) {
     same(t.realm.body(me)->fx, .6, 1e-12, "regard ramené à un, x");
     same(t.realm.body(me)->fy, .8, 1e-12, "regard ramené à un, y");
     t.turn();
-    same(std::hypot(u.fx, u.fy), 1, 1e-12, "et dans le combat");
+    same(u.fx, .6, 1e-12, "et dans le combat, x");
+    same(u.fy, .8, 1e-12, "et dans le combat, y");
     const double calm = t.realm.pace(me);
     same(t.realm.pace(me, true), calm * lib.rules.sprint_of("staff"), 1e-9, "course");
     hero(t, me).fought = t.realm.now();
@@ -349,6 +350,28 @@ static void sight(const Library& lib) {
         Id me = t.join("lune", "axe", "Kwang", {2.5, 0, way == 2 ? 6. : 0.}, true);
         for (int i = 0; i < 20 * 8; ++i) { raw(t, me).hp = raw(t, me).hp_max; t.turn(); }
         check(t.count("appear") == 1 && (t.count("cast") + t.count("ability") > 0) == (way == 0), std::string(way == 0 ? "à découvert, elle frappe" : way == 1 ? "un mur l'arrête" : "un étage l'arrête") + " : " + std::to_string(t.count("cast")) + " gestes");
+    }
+
+    // Une créature retente à chaque pas : une cible cachée ne lui coûte qu'un rayon de temps en temps, pas un par essai.
+    {
+        int tries = 0;
+        Host h = puppets();
+        h.clear = [&](const Spot&, const Spot&) { ++tries; return false; };
+        Table t(lib, 5, h, nullptr);
+        put(t, Camp{"mites", "suture_mite", "seed_fold", 0, 0, 0, 0, 5, 1, 0});
+        Id me = t.join("lune", "axe", "Kwang", {2.5, 0, 0}, true);
+        t.wait(1);
+        const Id beast = only(t);
+        Combat& fight = RealmProbe::fight(t.realm);
+        const Unit &from = raw(t, beast), &to = raw(t, me);
+        t.wait(1);
+        tries = 0;
+        for (int i = 0; i < 50; ++i) check(!fight.line_of_sight(from, to), "cible cachée");
+        check(tries <= 1, "rayons pour cinquante essais dans le même pas : " + std::to_string(tries));
+        tries = 0;
+        t.wait(3);
+        for (int i = 0; i < 3; ++i) fight.line_of_sight(from, to);
+        check(tries >= 2 && tries <= 20, "puis elle regarde de nouveau : " + std::to_string(tries) + " rayons en trois secondes");
     }
 
     // Un point masqué coûte un rayon : un personnage n'en obtient qu'un par pas, même quand tout est refusé.
@@ -622,6 +645,29 @@ static void shares(const Library& lib) {
         check(raw(t, other).hp > raw(t, other).hp_max / 2, "repos ensuite");
     }
 
+    // Une créature garde en combat tous ceux qui l'ont combattue, pas seulement celui qu'elle poursuit.
+    {
+        Table c(lib, 7, puppets(), nullptr);
+        put(c, Camp{"garde", "ash_guard", "orea_underways", 0, 0, 0, 0, 5, 1, 0});
+        const Id chased = c.join("brume", "axe", "Kwang", {-1.5, 0, 0}, true, 12), aside = c.join("lune", "axe", "Kwang", {4, 0, 0}, true, 12);
+        const Id idle = c.join("spectre", "axe", "Kwang", {4, 3, 0}, true, 12);
+        c.turn();
+        beast = only(c);
+        raw(c, beast).hp = raw(c, beast).hp_max = 1e6;
+        raw(c, beast).power = 0;
+        wound(c, chased, beast);
+        wound(c, aside, beast);
+        c.realm.steer(aside, {4, 0, 0}, 1, 0, 0, 0);
+        for (int i = 0; i < 20 * (lib.rules.combat + 1); ++i) {
+            raw(c, beast).threat = {{raw(c, chased).uid, 1e6}, {raw(c, aside).uid, 1}, {raw(c, idle).uid, 1}};
+            RealmProbe::beast(c.realm, beast).stirred = c.realm.now();
+            c.turn();
+        }
+        check(raw(c, beast).focus == raw(c, chased).uid, "elle poursuit le premier");
+        check(c.realm.fighting(chased) && c.realm.fighting(aside), "celui qu'elle poursuit et celui qui l'a frappée restent en combat");
+        check(!c.realm.fighting(idle), "celui qui n'a rien fait, non");
+    }
+
     // Se soigner loin d'une créature qu'on a combattue ne prolonge pas le combat.
     Table s(lib, 7, puppets(), nullptr);
     put(s, Camp{"garde", "ash_guard", "orea_underways", 0, 0, 0, 0, 5, 1, 0});
@@ -657,9 +703,11 @@ static void downs(const Library& lib) {
     raw(t, me).statuses.push_back(StatusRow{St::Burn, 10, t.realm.now() + 600, raw(t, me).uid, 0, 1e9});
     t.wait(lib.rules.rise_auto - 1);
     check(!raw(t, me).alive, "personne ne se relève avant l'heure");
+    hero(t, me).fought = t.realm.now();  // son poison le mordait encore
     t.wait(1.1);
     check(raw(t, me).alive && t.realm.body(me)->at.x == -7 && t.count("rise") == 1, "relevé tout seul, au refuge");
     check(raw(t, me).statuses.empty(), "sans le mal qui le brûlait");
+    check(!t.realm.fighting(me), "et le combat derrière lui");
 }
 
 // ---------------------------------------------------------------- quêtes
