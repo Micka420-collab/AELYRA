@@ -31,6 +31,9 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Level = 1;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraStatusRow> Statuses;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FAelyraCast Casting;
+	// Posture d'une créature, en centièmes : à 100 elle s'ouvre, jusqu'à `OpenUntil`. Un joueur n'en a pas : toujours 0.
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") uint8 Poise = 0;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") float OpenUntil = 0;  // heure du serveur
 	UPROPERTY(ReplicatedUsing = OnRep_Grounds, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraGround> Grounds;  // sols posés par ce corps
 	UPROPERTY(Replicated) uint32 Id = 0;                                           // jamais réutilisé tant que la zone vit
 	// Course et élan, pour les animations de ceux qui regardent : lire plutôt IsSprinting et IsLunging du déplacement.
@@ -69,6 +72,7 @@ public:
 	bool CanDodge() const;
 	void ForgetDodge() { DodgeReady = 0; }                                         // l'esquive demandée n'a pas eu lieu
 	bool IsCasting() const { return !Casting.Ability.IsNone(); }
+	UFUNCTION(BlueprintPure, Category = "Aelyra") bool IsOpen() const { return OpenUntil > ServerTime(); }
 
 	// -- appelé par le moteur de zone, sur le serveur
 	void SetId(uint32 Fresh);

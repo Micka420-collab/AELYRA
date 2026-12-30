@@ -102,8 +102,7 @@ void AAelyraPlayerController::SetupInputComponent()
 	Input->BindAction(Action(TEXT("Dodge"), {EKeys::A}), ETriggerEvent::Started, this, &AAelyraPlayerController::Dodge);
 	Input->BindAction(Action(TEXT("Interact"), {EKeys::E}), ETriggerEvent::Started, this, &AAelyraPlayerController::Interact);
 	Input->BindAction(Action(TEXT("Target"), {EKeys::Tab}), ETriggerEvent::Started, this, &AAelyraPlayerController::NextTarget);
-	Input->BindAction(Action(TEXT("Potion"), {EKeys::W}), ETriggerEvent::Started, this, &AAelyraPlayerController::Drink, false);
-	Input->BindAction(Action(TEXT("Remedy"), {EKeys::R}), ETriggerEvent::Started, this, &AAelyraPlayerController::Drink, true);
+	Input->BindAction(Action(TEXT("Potion"), {EKeys::W}), ETriggerEvent::Started, this, &AAelyraPlayerController::Drink);
 	Input->BindAction(Action(TEXT("Strike"), {EKeys::LeftMouseButton}), ETriggerEvent::Triggered, this, &AAelyraPlayerController::Hold, int32(0));
 	Input->BindAction(Action(TEXT("VoieX"), {EKeys::X}), ETriggerEvent::Started, this, &AAelyraPlayerController::UseSlot, int32(8));
 	Input->BindAction(Action(TEXT("VoieL"), {EKeys::L}), ETriggerEvent::Started, this, &AAelyraPlayerController::UseSlot, int32(9));
@@ -143,10 +142,7 @@ void AAelyraPlayerController::Land() { if (AAelyraBody* Body = Hero()) Body->Sto
 void AAelyraPlayerController::Run() { if (AAelyraBody* Body = Hero()) Body->GetMovement()->Sprint(true); }
 void AAelyraPlayerController::Walk() { if (AAelyraBody* Body = Hero()) Body->GetMovement()->Sprint(false); }
 void AAelyraPlayerController::Dodge() { if (AAelyraBody* Body = Hero()) Body->GetCombat()->Dodge(Way.IsNearlyZero() ? FVector::ZeroVector : Heading(Way)); }
-void AAelyraPlayerController::Drink(bool bRemedy)
-{
-	if (AAelyraBody* Body = Hero()) bRemedy ? Body->GetCombat()->DrinkRemedy() : Body->GetCombat()->DrinkPotion();
-}
+void AAelyraPlayerController::Drink() { if (AAelyraBody* Body = Hero()) Body->GetCombat()->DrinkPotion(); }
 
 // ---------------------------------------------------------------- combat
 

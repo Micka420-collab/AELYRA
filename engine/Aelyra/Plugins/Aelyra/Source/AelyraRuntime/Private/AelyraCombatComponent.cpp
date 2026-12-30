@@ -36,6 +36,8 @@ void UAelyraCombatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Level, All);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Statuses, All);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Casting, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Poise, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, OpenUntil, All);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Grounds, All);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Id, All);
 	FDoRepLifetimeParams Others = All;
@@ -84,6 +86,8 @@ void UAelyraCombatComponent::Mirror(const UAelyraRealmSubsystem& Zone)
 		AELYRA_SET(Shield, 0.f);
 		AELYRA_SET(Statuses, TArray<FAelyraStatusRow>());
 		AELYRA_SET(Casting, FAelyraCast());
+		AELYRA_SET(Poise, uint8(0));
+		AELYRA_SET(OpenUntil, 0.f);
 		AELYRA_SET(bFighting, false);
 		if (Before != Health + HealthMax + Shield + (bAlive ? 1.f : 0.f)) OnRep_Vitals();
 		return;
@@ -92,6 +96,9 @@ void UAelyraCombatComponent::Mirror(const UAelyraRealmSubsystem& Zone)
 	AELYRA_SET(HealthMax, FMath::CeilToFloat(float(Unit->hp_max)));
 	AELYRA_SET(Shield, Unit->shield_until > Realm->now() ? FMath::CeilToFloat(float(Unit->shield)) : 0.f);
 	AELYRA_SET(bAlive, Unit->alive);
+	const double Firm = Unit->stats.poise_max;
+	AELYRA_SET(Poise, uint8(Firm > 0 ? FMath::Clamp(FMath::CeilToInt(Unit->poise / Firm * 100), 0, 100) : 0));
+	AELYRA_SET(OpenUntil, Firm > 0 && Unit->staggered_until > Realm->now() ? Zone.WorldTime(Unit->staggered_until) : 0.f);
 	if (bRefit)
 	{
 		bRefit = false;

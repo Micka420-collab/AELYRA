@@ -43,8 +43,9 @@ void AAelyraHUD::DrawHUD()
 	{
 		if (Item.IsNone()) return;
 		const float Wait = Ready - Combat->ServerTime();
-		const FString Note = Wait > 0 ? FString::Printf(TEXT("  %.0f s"), Wait) : FString();
-		DrawText(FString::Printf(TEXT("%s : %s x%d%s"), *Key(Action), *FAelyraData::ItemName(Item).ToString(), Count, *Note), bLeft && Wait <= 0 ? FLinearColor::White : Dim, Left, Bottom - 94, GEngine->GetSmallFont());
+		const FString Press = Key(Action), Lead = Press.IsEmpty() ? FString() : Press + TEXT(" : ");
+		const FString Rest = Wait > 0 ? FString::Printf(TEXT("  %.0f s"), Wait) : FString();
+		DrawText(FString::Printf(TEXT("%s%s x%d%s"), *Lead, *FAelyraData::ItemName(Item).ToString(), Count, *Rest), bLeft && Wait <= 0 ? FLinearColor::White : Dim, Left, Bottom - 94, GEngine->GetSmallFont());
 	};
 	Sip(TEXT("potion"), Belt.Flask, Belt.Flasks, Belt.bFlask, Belt.FlaskReady, 24);
 	Sip(TEXT("remede"), Belt.Remedy, Belt.Remedies, Belt.bRemedy, Belt.RemedyReady, 244);
@@ -66,10 +67,13 @@ void AAelyraHUD::DrawHUD()
 	{
 		const UAelyraCombatComponent* Theirs = Foe->GetCombat();
 		Bar(Middle - 170, 28, 340, 22, Theirs->Health / FMath::Max(1.f, Theirs->HealthMax), FLinearColor(.62f, .1f, .1f), FString::Printf(TEXT("%s  niv. %d   %.0f / %.0f"), *Foe->Title().ToString(), Theirs->Level, Theirs->Health, Theirs->HealthMax));
+		// La posture : pleine, la créature s'ouvre.
+		const bool bOpen = Theirs->IsOpen();
+		Bar(Middle - 170, 52, 340, 12, bOpen ? 1.f : Theirs->Poise / 100.f, bOpen ? FLinearColor(.95f, .8f, .35f) : FLinearColor(.3f, .42f, .5f), bOpen ? TEXT("ouverte") : FString());
 		if (Theirs->IsCasting())
 		{
 			const float Span = FMath::Max(.01f, Theirs->Casting.End - Theirs->Casting.Start);
-			Bar(Middle - 170, 52, 340, 14, (Theirs->ServerTime() - Theirs->Casting.Start) / Span, FLinearColor(.75f, .5f, .1f), TEXT("prépare un coup"));
+			Bar(Middle - 170, 66, 340, 14, (Theirs->ServerTime() - Theirs->Casting.Start) / Span, FLinearColor(.75f, .5f, .1f), TEXT("prépare un coup"));
 		}
 	}
 
