@@ -264,6 +264,7 @@ void keys(const Case& c) {
     check(h.s.capturing() && h.listening == "clavier" && on(h.s, "Capture"), "Entrée écoute la prochaine touche");
     h.hear("Gamepad_FaceButton_Bottom");
     check(h.s.capturing() && style(h.s, "Capture_Avis") == "Refus", "un bouton de manette ne va pas au clavier");
+    check(on(h.s, "Aide_00") && text(h.s, "Aide_00_Texte") == "Annuler", "au clavier, B et Échap annulent, et l'aide du bas le dit");
     h.hear("Inconnue");
     check(h.s.capturing(), "une touche sans nom est refusée, l'écoute continue");
     h.act(Act::Down);
@@ -311,6 +312,7 @@ void keys(const Case& c) {
     h.show("bouton.sauter");
     h.act(Act::Accept);
     check(h.listening == "manette", "la colonne de droite écoute la manette");
+    check(!on(h.s, "Aide_00"), "B peut être le nouveau bouton : l'aide du bas ne promet pas qu'il annule");
     h.hear("K");
     check(h.s.capturing(), "une touche du clavier ne va pas à la manette");
     h.hear("Gamepad_LeftTrigger");
@@ -365,6 +367,11 @@ void closed(const Case& c) {
     check(!h.s.slide("OptionGBarre_01", 2) && h.s.slide("OptionGBarre_01", 0.5), "la réglette répond");
     h.pump();
     stays("son_musique", "réglette");
+    h.act(Act::Up);
+    h.s.cues();
+    for (double part : {0.2, 0.3, 0.4, 0.5}) h.s.slide("OptionGBarre_01", part);
+    check(h.s.cues() == std::vector<std::string>{"Refuser"}, "une réglette fermée ne refuse qu'une fois pendant que la souris glisse");
+    stays("son_musique", "souris qui glisse");
     check(on(h.s, "Avis") && text(h.s, "OptionG_01_Mesure") == text(h.s, "OptionG_00_Mesure"), "la raison se lit et la valeur ne bouge pas");
     for (const char* k : {"touche.carte", "bouton.sauter"}) {
         h.show(k);

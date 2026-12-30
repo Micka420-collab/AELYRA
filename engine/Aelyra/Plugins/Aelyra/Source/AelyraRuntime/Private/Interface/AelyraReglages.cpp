@@ -15,9 +15,9 @@
 #include "GenericPlatform/GenericApplication.h"
 #include "HAL/PlatformMisc.h"
 #include "Interface/AelyraEcrans.h"
-#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/Optional.h"
 #include "RHIStats.h"
 #include "Rendering/RenderingCommon.h"
 #include "Scalability.h"
@@ -38,19 +38,20 @@ namespace
 {
 	const TCHAR* const Section = TEXT("Aelyra.Reglages");        // dans GameUserSettings.ini, sur la machine de la personne
 
-	enum EPart : uint8 { Image = 1, Display = 2, Sound = 4, Captions = 8, Colors = 16, Screens = 32, Keys = 64, Everything = 127 };
+	enum EPart : uint8 { Image = 1, Display = 2, Sound = 4, Colors = 8, Screens = 16, Keys = 32, Everything = 63 };
 
 	// Chaque réglage que le jeu applique, et ce qui l'applique. Un réglage de la table absent d'ici est fermé, et le dit.
 	const std::map<std::string, uint8> Applied = {
 		{"profil", Image}, {"ombres", Image}, {"vegetation", Image}, {"effets", Image}, {"textures", Image}, {"eclairage", Image}, {"distance", Image},
 		{"echelle", Image}, {"synchro", Image}, {"images_max", Image}, {"fenetre", Display}, {"resolution", Display},
-		{"son_general", Sound}, {"sous_titres", Captions}, {"couleurs", Colors},
+		{"son_general", Sound}, {"couleurs", Colors},
 		{"taille_texte", Screens}, {"contraste", Screens}, {"mouvements", Screens}, {"aide_touches", Screens},
 		{"langue", 0}};                                          // une seule langue : rien à appliquer
 	// Pourquoi les autres attendent.
 	const std::map<std::string, const char*> Later = {
 		{"son_musique", "les sons ne sont pas encore rangés par genre."}, {"son_effets", "les sons ne sont pas encore rangés par genre."},
 		{"son_personnages", "les dialogues ne sont pas encore joués."}, {"son_joueurs", "la voix de proximité n’existe pas encore."},
+		{"sous_titres", "les dialogues ne sont pas encore joués, leur texte s’affiche toujours."},
 		{"sous_titres_grands", "les sous-titres du jeu n’ont qu’une taille."}, {"effets_flashs", "les sorts n’ont qu’une version."},
 		{"effets_secousse", "la caméra ne tremble pas encore."}, {"courir", "on court en maintenant la touche."},
 		{"effets_danger", "les zones n’ont qu’un dessin."}, {"effets_allies", "les effets des alliés ne sont pas encore séparés."}};
@@ -74,6 +75,17 @@ namespace
 		const TSharedPtr<GenericApplication> Platform = FSlateApplication::Get().GetPlatformApplication();
 		return Platform.IsValid() && Platform->IsGamepadAttached();
 	}
+
+	// L'éditeur n'a qu'une qualité et qu'un filtre de couleurs, même pour deux joueurs : le premier note, le dernier rend.
+	int32 Trying = 0;
+	TOptional<Scalability::FQualityLevels> Before;
+	bool bTinted = false;
+	void Tint(EColorVisionDeficiency Type)
+	{
+		const bool bTint = Type != EColorVisionDeficiency::NormalVision;
+		if (bTint || bTinted) UWidgetBlueprintLibrary::SetColorVisionDeficiencyType(Type, bTint ? 1.0f : 0.0f, bTint, false);      // corrige, sans montrer la vue corrigée
+		bTinted = bTint;
+	}
 }
 
 struct FAelyraReglagesBody
@@ -82,9 +94,8 @@ struct FAelyraReglagesBody
 	ui::Preferences Prefs;
 	ui::Machine Machine;                                         // sans ce que le jeu ne sait pas faire : voir Limit
 	TMap<FKey, FString> Names;                                   // un FName oublie la casse dans un jeu livré : l'écriture de la table
+	std::set<std::string> Changed;                               // réglés depuis la dernière écriture
 	uint8 Waiting = 0;
-	bool bTinted = false;
-	Scalability::FQualityLevels Before;                          // qualité de l'éditeur, rendue à la fin de l'essai
 };
 
 // ---------------------------------------------------------------- Vie du sous-système
@@ -101,14 +112,9 @@ void UAelyraReglages::Initialize(FSubsystemCollectionBase& Collection)
 	}
 	bReady = true;
 	for (const std::string& Name : Body->Prefs.names()) Body->Names.Add(FKey(AelyraNative::ToName(Name)), ToString(Name));
-	if (GIsEditor) Body->Before = Scalability::GetQualityLevels();
+	if (GIsEditor && Trying++ == 0) Before = Scalability::GetQualityLevels();
 	Survey();
-
-	ui::Preferences::Values Saved;                               // une ligne abîmée laisse la valeur de départ
-	if (GConfig)
-		for (const auto& [Key, Start] : Body->Prefs.defaults())
-			if (FString Value; GConfig->GetString(Section, *ToString(Key), Value, GGameUserSettingsIni)) Saved[Key] = ToStd(Value);
-	Body->Prefs.restore(Saved);
+	Read();
 	Apply(Everything & ~Keys, true);
 	Loaded = FCoreUObjectDelegates::PostLoadMapWithWorld.AddWeakLambda(this, [this](UWorld*) { SoundAgain(); });
 }
@@ -119,12 +125,15 @@ void UAelyraReglages::Deinitialize()
 	if (bReady)
 	{
 		Leave();
-		if (GIsEditor)                                           // l'éditeur retrouve son image, ses couleurs et son volume
+		if (GIsEditor)                                           // l'éditeur retrouve son volume, son image et ses couleurs
 		{
-			if (UGameUserSettings* Engine = UGameUserSettings::GetGameUserSettings()) { Engine->ScalabilityQuality = Body->Before; Engine->ApplyNonResolutionSettings(); }
-			if (Body->bTinted) UWidgetBlueprintLibrary::SetColorVisionDeficiencyType(EColorVisionDeficiency::NormalVision, 0, false, false);
 			if (const UWorld* World = GetWorld())
 				if (FAudioDeviceHandle Device = World->GetAudioDevice()) Device->SetTransientPrimaryVolume(1);
+			if (--Trying == 0)
+			{
+				if (UGameUserSettings* Engine = UGameUserSettings::GetGameUserSettings()) { Engine->ScalabilityQuality = Before.GetValue(); Engine->ApplyNonResolutionSettings(); }
+				Tint(EColorVisionDeficiency::NormalVision);
+			}
 		}
 	}
 	FTSTicker::RemoveTicker(Applying);
@@ -136,6 +145,13 @@ void UAelyraReglages::Deinitialize()
 
 FString UAelyraReglages::GetValue(const FString& Key) const { return bReady ? ToString(Body->Prefs.value(ToStd(Key))) : FString(); }
 bool UAelyraReglages::IsOn(const FString& Key) const { return bReady && Body->Prefs.value(ToStd(Key)) == "oui"; }
+FString UAelyraReglages::GetKeyLabel(const FString& Action) const
+{
+	if (!bReady) return FString();
+	for (const char* Column : {"touche.", "bouton."})
+		if (const std::string Name = Body->Prefs.label(Body->Prefs.value(Column + ToStd(Action))); !Name.empty()) return ToString(Name);
+	return TEXT("sans touche");
+}
 int32 UAelyraReglages::Level(const char* Key) const { return std::atoi(Body->Prefs.value(Key).c_str()); }
 
 std::string UAelyraReglages::Request(const std::string& Verb, const std::string& Key, const std::string& Value)
@@ -143,9 +159,28 @@ std::string UAelyraReglages::Request(const std::string& Verb, const std::string&
 	if (!bReady) return Because("");
 	const std::string Why = Body->Prefs.request(Verb, Key, Value);
 	if (!Why.empty()) return Why;
-	bDirty = bDirty || Verb == "regler";
+	if (Verb == "regler") Body->Changed.insert(Key);
 	Soon(PartOf(Key));
 	return Why;
+}
+
+// Deux joueurs sur la même machine partagent ces lignes : chacun relit ce que l'autre a pu écrire. Une ligne abîmée laisse la
+// valeur de départ. Vrai si une valeur a changé.
+bool UAelyraReglages::Read()
+{
+	ui::Preferences::Values Saved, Was = Body->Prefs.live();
+	if (GConfig)
+		for (const auto& [Key, Start] : Body->Prefs.defaults())
+			if (FString Value; GConfig->GetString(Section, *ToString(Key), Value, GGameUserSettingsIni)) Saved[Key] = ToStd(Value);
+	Body->Prefs.restore(Saved);
+	return Body->Prefs.live() != Was;
+}
+
+void UAelyraReglages::Enter()
+{
+	if (!bReady) return;
+	Survey();
+	if (Read()) Apply(Everything);
 }
 
 void UAelyraReglages::Leave()
@@ -156,19 +191,21 @@ void UAelyraReglages::Leave()
 	Write();
 }
 
-// Une seule écriture, à la fermeture de l'écran ou du jeu : jamais pendant qu'une réglette glisse.
+// Une seule écriture, à la fermeture de l'écran ou du jeu : jamais pendant qu'une réglette glisse. Seulement ce qui vient d'être
+// réglé ici : le reste peut venir de l'autre joueur, ou être fermé aujourd'hui.
 void UAelyraReglages::Write()
 {
-	if (!bDirty || !GConfig) return;
-	bDirty = false;
+	if (Body->Changed.empty() || !GConfig) return;
 	const ui::Preferences::Values Start = Body->Prefs.defaults();
-	for (const auto& [Key, Value] : Body->Prefs.kept())
+	for (const std::string& Key : Body->Changed)
 	{
-		if (Body->Prefs.closed(Key)) continue;                   // fermé aujourd'hui : ce que la personne avait choisi reste écrit
+		if (Body->Prefs.closed(Key)) continue;
 		const FString Name = ToString(Key);
+		const std::string& Value = Body->Prefs.kept().at(Key);
 		if (Value == Start.at(Key)) GConfig->ResetKeyInSection(Section, FName(*Name), GGameUserSettingsIni);
 		else GConfig->SetString(Section, *Name, *ToString(Value), GGameUserSettingsIni);
 	}
+	Body->Changed.clear();
 	// Unreal ouvre la fenêtre avant nous : il lui faut ses propres lignes pour paraître tout de suite à la bonne taille.
 	if (UGameUserSettings* Engine = GIsEditor ? nullptr : UGameUserSettings::GetGameUserSettings())
 	{
@@ -191,14 +228,13 @@ void UAelyraReglages::Show(ui::Settings& Page) const
 
 void UAelyraReglages::Survey()
 {
-	if (!bReady) return;
 	ui::Machine& To = Body->Machine;
 	To.card = ToStd(FPlatformMisc::GetPrimaryGPUBrand());
 	FTextureMemoryStats Memory;
 	RHIGetTextureMemoryStats(Memory);
 	To.memory_gb = Memory.DedicatedVideoMemory > 0 ? int32((Memory.DedicatedVideoMemory + (int64(1) << 29)) >> 30) : 0;
 
-	const UGameUserSettings* Engine = UGameUserSettings::GetGameUserSettings();
+	UGameUserSettings* Engine = UGameUserSettings::GetGameUserSettings();
 	FIntPoint Desktop = Engine ? Engine->GetDesktopResolution() : FIntPoint(0, 0);
 	if (Desktop.X < 640 || Desktop.Y < 360) Desktop = FIntPoint(1920, 1080);    // aucun écran : essai automatique
 	TArray<FIntPoint> Sizes, More;
@@ -275,7 +311,6 @@ void UAelyraReglages::Apply(uint8 Parts, bool bFirst)
 	if (Parts & Image) ApplyImage();
 	if (Parts & Display) ApplyDisplay(bFirst);
 	if (Parts & Sound) SoundAgain();
-	if (Parts & Captions) UGameplayStatics::SetSubtitlesEnabled(Body->Prefs.value("sous_titres") == "oui");
 	if (Parts & Colors) ApplyColors();
 	if (Parts & Screens) TextScale = Level("taille_texte") / 100.0f;
 	if (Parts & Keys) ApplyKeys();
@@ -332,12 +367,8 @@ void UAelyraReglages::SoundAgain()
 void UAelyraReglages::ApplyColors()
 {
 	const std::string& Eye = Body->Prefs.value("couleurs");
-	const EColorVisionDeficiency Type = Eye == "protanopie" ? EColorVisionDeficiency::Protanope : Eye == "deuteranopie" ? EColorVisionDeficiency::Deuteranope
-		: Eye == "tritanopie" ? EColorVisionDeficiency::Tritanope : EColorVisionDeficiency::NormalVision;
-	const bool bTint = Type != EColorVisionDeficiency::NormalVision;
-	if (!bTint && !Body->bTinted) return;
-	Body->bTinted = bTint;
-	UWidgetBlueprintLibrary::SetColorVisionDeficiencyType(Type, bTint ? 1.0f : 0.0f, bTint, false);      // corrige, sans montrer la vue corrigée
+	Tint(Eye == "protanopie" ? EColorVisionDeficiency::Protanope : Eye == "deuteranopie" ? EColorVisionDeficiency::Deuteranope
+		: Eye == "tritanopie" ? EColorVisionDeficiency::Tritanope : EColorVisionDeficiency::NormalVision);
 }
 
 // ---------------------------------------------------------------- Touches
@@ -379,7 +410,7 @@ void UAelyraReglages::Adopt(APlayerController& Owner, UInputMappingContext& Cont
 		Kept.Row = Row;
 	}
 	Limit();
-	ApplyKeys();
+	Apply(Keys);
 }
 
 void UAelyraReglages::Forget(const UInputMappingContext& Context)
@@ -387,8 +418,8 @@ void UAelyraReglages::Forget(const UInputMappingContext& Context)
 	if (UAelyraTouches* Mine = Touches.Get()) Mine->Rows.RemoveAll([&Context](const FAelyraTouche& Row) { return Row.Context == &Context; });
 }
 
-// Récrit chaque contexte : mêmes gestes, mêmes modificateurs, touches de la personne. Une touche que la table ne connaît pas
-// (la souris qui tourne la caméra) reste où elle est, sauf si quelqu'un l'a prise pour autre chose.
+// Récrit chaque contexte : mêmes gestes, mêmes modificateurs, touches de la personne. Une touche qui n'est pas de départ dans la
+// table (la souris qui tourne la caméra, Vue) reste où elle est, sauf si quelqu'un l'a prise pour autre chose.
 void UAelyraReglages::ApplyKeys()
 {
 	const UAelyraTouches* Mine = Touches.Get();
@@ -399,43 +430,48 @@ void UAelyraReglages::ApplyKeys()
 	std::vector<std::string> Leading;
 	for (const std::string& Name : Prefs.names()) if (Prefs.leads(Name)) Leading.push_back(Name);
 
-	auto Put = [&](const FAelyraTouche& From, const std::string& Value)
+	struct FPlan { const FAelyraTouche* From; FKey Key, With; TArray<FKey> Against; };
+	TArray<FPlan> Plans;
+	TSet<const UInputAction*> Strict;                            // gestes dont une touche au moins regarde LT ou RT
+	auto Put = [&](const FAelyraTouche& From, const FKey& Key, const std::string& Name, const std::string& With)
 	{
-		const ui::Preferences::Keys Wanted = Prefs.keys(Value);
-		for (const std::string& Name : Wanted.any)
-		{
-			const FKey Key(AelyraNative::ToName(Name));
-			FEnhancedActionKeyMapping& To = From.Context->MapKey(From.Row.Action, Key);
-			To.Modifiers = From.Row.Modifiers;
-			To.Triggers = From.Row.Triggers;
-			TArray<FKey> Against;
-			for (const std::string& Lead : Leading) if (Lead != Wanted.held && Prefs.taken(Lead + "+" + Name)) Against.Add(FKey(AelyraNative::ToName(Lead)));
-			if (Wanted.held.empty() && Against.IsEmpty()) continue;
-			UAelyraTenue* Held = NewObject<UAelyraTenue>(From.Context);
-			if (!Wanted.held.empty()) Held->With = FKey(AelyraNative::ToName(Wanted.held));
-			Held->Against = MoveTemp(Against);
-			To.Triggers.Add(Held);
-		}
+		FPlan& To = Plans.AddDefaulted_GetRef();
+		To.From = &From;
+		To.Key = Key;
+		if (!With.empty()) To.With = FKey(AelyraNative::ToName(With));
+		for (const std::string& Lead : Leading)
+			if (!Name.empty() && Lead != With && Prefs.taken(Lead + "+" + Name)) To.Against.Add(FKey(AelyraNative::ToName(Lead)));
+		if (To.With.IsValid() || !To.Against.IsEmpty()) Strict.Add(From.Row.Action);
 	};
-	TArray<const UInputMappingContext*> Emptied;
 	std::set<std::pair<const UInputAction*, std::string>> Done;  // « & » et « 1 » sont deux lignes d'un même geste
 	for (const FAelyraTouche& Row : Mine->Rows)
 	{
 		if (!Row.Context) continue;
-		if (!Emptied.Contains(Row.Context)) { Row.Context->UnmapAll(); Emptied.Add(Row.Context); }
 		const std::string Name = Spell(Row.Row.Key), Id = Prefs.owner(Name);
-		if (!Id.empty())
+		if (Id.empty()) { if (!Prefs.taken(Name)) Put(Row, Row.Row.Key, Name, ""); continue; }
+		if (!Done.insert({Row.Row.Action, Id}).second) continue;
+		for (const char* Column : {"touche.", "bouton."})
 		{
-			if (!Done.insert({Row.Row.Action, Id}).second) continue;
-			Put(Row, Prefs.value("touche." + Id));
-			Put(Row, Prefs.value("bouton." + Id));
+			const ui::Preferences::Keys Wanted = Prefs.keys(Prefs.value(Column + Id));
+			for (const std::string& Any : Wanted.any) Put(Row, FKey(AelyraNative::ToName(Any)), Any, Wanted.held);
 		}
-		else if (!Prefs.taken(Name))
-		{
-			FEnhancedActionKeyMapping& Same = Row.Context->MapKey(Row.Row.Action, Row.Row.Key);
-			Same.Modifiers = Row.Row.Modifiers;
-			Same.Triggers = Row.Row.Triggers;
-		}
+	}
+
+	TArray<const UInputMappingContext*> Emptied;
+	for (const FAelyraTouche& Row : Mine->Rows)
+		if (Row.Context && !Emptied.Contains(Row.Context)) { Row.Context->UnmapAll(); Emptied.Add(Row.Context); }
+	for (const FPlan& Plan : Plans)
+	{
+		const FAelyraTouche& From = *Plan.From;
+		FEnhancedActionKeyMapping& To = From.Context->MapKey(From.Row.Action, Plan.Key);
+		To.Modifiers = From.Row.Modifiers;
+		To.Triggers = From.Row.Triggers;
+		// Un geste dont une ligne n'a pas de déclencheur pourrait partir malgré le refus d'une autre : elles en portent toutes un.
+		if (!Strict.Contains(From.Row.Action)) continue;
+		UAelyraTenue* Held = NewObject<UAelyraTenue>(From.Context);
+		Held->With = Plan.With;
+		Held->Against = Plan.Against;
+		To.Triggers.Add(Held);
 	}
 	FModifyContextOptions Options;
 	Mapper->RequestRebuildControlMappings(Options, EInputMappingRebuildType::RebuildWithFlush);

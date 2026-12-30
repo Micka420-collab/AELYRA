@@ -89,6 +89,7 @@ static void preferences(const Json& data) {
     expect(one.held.empty() && one.any == std::vector<std::string>({"One", "Ampersand"}) && z.any == std::vector<std::string>({"Z"}) && none.any.empty(), "un chiffre s'écoute sur les deux claviers");
     expect(pair.held == "Gamepad_LeftTrigger" && pair.any == std::vector<std::string>({"Gamepad_DPad_Up"}), "une combinaison se sépare");
     expect(p.read("E_AccentAigu") == "Two" && p.read("Two") == "Two" && p.leads("Gamepad_RightTrigger") && !p.leads("Gamepad_DPad_Up"), "noms des touches");
+    expect(p.label("LeftShift") == "Maj" && p.label("LeftMouseButton") == "Clic gauche" && p.label("Gamepad_LeftTrigger+Gamepad_FaceButton_Left") == "LT + X" && p.label("").empty(), "ce que la personne lit sur ses touches");
     expect(p.names().size() == 87 + 13 + 2 + 10 + 2, "toutes les touches nommées");
     expect(p.settings().size() + 2 * p.actions().size() == p.live().size(), "chaque clé une fois");
 }

@@ -125,12 +125,13 @@ void UAelyraEcrans::Deinitialize()
 void UAelyraEcrans::PlayerControllerChanged(APlayerController* Fresh)
 {
 	Super::PlayerControllerChanged(Fresh);
-	const bool bWasOpen = !Current.IsNone();
+	bOwed = bOwed || !Current.IsNone();
 	Unbind();
 	Made.Empty();                                                // un widget appartient à son contrôleur
 	Player = Fresh;
-	if (bWasOpen && Fresh)
+	if (bOwed && Fresh)
 	{
+		bOwed = false;
 		// L'ancien contrôleur n'existe plus pour rendre la main au jeu, et la fenêtre garde le réglage d'une carte à l'autre.
 		Fresh->SetInputMode(FInputModeGameOnly());
 		Fresh->SetShowMouseCursor(false);
@@ -168,6 +169,7 @@ bool UAelyraEcrans::Bind()
 		{
 			Action = NewObject<UInputAction>(Keys, Screen);
 			Action->ValueType = EInputActionValueType::Boolean;
+			Action->bConsumeInput = false;                       // lu avant le jeu : sans cela, « croix gauche » lui cacherait « LT + croix gauche »
 			Input->BindActionValueLambda(Action, ETriggerEvent::Started, [this, Wanted = Screen](const FInputActionValue&) { Toggle(Wanted); });
 			Actions.Add(Screen, Action);
 		}
@@ -236,7 +238,7 @@ bool UAelyraEcrans::Open(FName Screen)
 	if (!Current.IsNone()) return false;                         // quelqu'un a ouvert un autre écran en apprenant cette fermeture
 	Current = Screen;
 	Body->bWalked = false;
-	if (bOwn) Reglages->Survey();
+	if (bOwn) Reglages->Enter();
 	if (!Fill())
 	{
 		Current = NAME_None;
@@ -283,6 +285,7 @@ void UAelyraEcrans::Close()
 		Now->SetInputMode(FInputModeGameOnly());
 		Now->SetShowMouseCursor(false);
 	}
+	else bOwed = true;
 	OnOpened.Broadcast(NAME_None);
 }
 
@@ -367,9 +370,8 @@ void UAelyraEcrans::Beat()
 {
 	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
 	const UWorld* World = Player.IsValid() ? Player->GetWorld() : nullptr;
-	if (!Widget || !World) return;
-	// Retiré de la fenêtre par quelqu'un d'autre, ou touche jamais relâchée : le jeu doit reprendre la main.
-	if (!Widget->IsInViewport() || Widget->IsStuck()) { Close(); return; }
+	// Contrôleur disparu, écran retiré par quelqu'un d'autre, ou touche jamais relâchée : le jeu reprend la main, un essai revient.
+	if (!Widget || !World || !Widget->IsInViewport() || Widget->IsStuck()) { Close(); return; }
 	if (Current == SettingsId)                                   // l'heure de l'appareil : un essai d'affichage finit même sans serveur
 	{
 		if (Reglages && Reglages->PadChanged() && Fill()) Widget->GetScreen().refresh();

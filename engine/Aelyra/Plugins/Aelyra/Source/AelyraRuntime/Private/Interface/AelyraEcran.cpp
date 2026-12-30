@@ -118,12 +118,14 @@ struct FAelyraEcranBody
 	bool bLeaving = false;                                       // fermé pour le joueur ; le jeu attend que la touche se relève
 	double Since = 0;
 	FKey Down, Wish;                                             // touche tenue ; la même si elle ouvre ou ferme un écran
+	FKey Asked;                                                  // touche qui a ouvert la question affichée : tenue, elle n'y répond pas
 	FString Hearing;                                             // « clavier » ou « manette » : l'écran attend une touche
 	FKey Lead;                                                   // LT ou RT tenu pendant cette attente
 	bool bLed = false;                                           // il a déjà servi à une combinaison
 	int32 Style = 0;
 
 	bool IsBlind() const { return bWaiting || bLeaving; }
+	bool IsAsking() const { const ui::Change* Shown = Screen->view().find("Dialogue", ui::Prop::Shown); return Shown && Shown->a; }
 	~FAelyraEcranBody() { for (auto* Handle : {&Holding, &Turning, &Fading, &Writing}) FTSTicker::RemoveTicker(*Handle); }
 	const std::string& Name(int32 Part) const { return Sheet.nodes[size_t(Part)].name; }
 	const ui::Node& Node(int32 Part) const { return Sheet.nodes[size_t(Part)]; }
@@ -852,11 +854,14 @@ FReply UAelyraEcran::NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent&
 	if (!Body.IsValid() || IsTyping() || Event.IsControlDown() || Event.IsAltDown() || Event.IsCommandDown()) return Super::NativeOnKeyDown(Geometry, Event);
 	if (const ui::Act* Act = Gestures().Find(Key))
 	{
-		if (Event.IsRepeat() && !Repeats(*Act)) return FReply::Handled();
+		if (!Event.IsRepeat()) Body->Asked = FKey();
+		else if (!Repeats(*Act) || Key == Body->Asked) return FReply::Handled();
 		if (Body->bWaiting && *Act != ui::Act::Back) return FReply::Handled();
 		Body->Down = Key;
 		Body->Screen->device(Key.IsGamepadKey() ? ui::Device::Gamepad : ui::Device::Keyboard);
+		const bool bAsking = Body->IsAsking();
 		Do(uint8(*Act));
+		if (!bAsking && Body->IsAsking()) Body->Asked = Key;
 		return FReply::Handled();
 	}
 	if (Host.IsValid() && Host->IsScreenKey(Key))

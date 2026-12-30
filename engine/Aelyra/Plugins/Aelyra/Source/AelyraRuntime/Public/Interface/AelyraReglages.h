@@ -27,6 +27,8 @@ public:
 	// Valeur en vigueur d'une clé de la table : « contraste », « touche.sauter ». Vide si elle n'existe pas.
 	UFUNCTION(BlueprintPure, Category = "Aelyra") FString GetValue(const FString& Key) const;
 	UFUNCTION(BlueprintPure, Category = "Aelyra") bool IsOn(const FString& Key) const;
+	// Ce que la personne lit sur la touche d'une action de la table : « E », « Maj », ou son bouton si elle n'a pas de touche.
+	UFUNCTION(BlueprintPure, Category = "Aelyra") FString GetKeyLabel(const FString& Action) const;
 	// Un réglage vient d'être appliqué.
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraReglagesSignature OnApplied;
 
@@ -37,7 +39,7 @@ public:
 	bool IsReady() const { return bReady; }                      // la table est lue
 	float GetTextScale() const { return TextScale; }
 	bool Prepare(aelyra::ui::Settings& Page) const;              // la table, une fois par écran
-	void Survey();                                               // relit ce que l'appareil permet, à l'ouverture de l'écran
+	void Enter();                                                // écran ouvert : relit ce que l'appareil permet et ce qui est écrit
 	bool PadChanged();                                           // une manette vient d'être branchée ou débranchée
 	void Show(aelyra::ui::Settings& Page) const;                 // la machine et les valeurs en vigueur
 	std::string Request(const std::string& Verb, const std::string& Key, const std::string& Value);   // raison d'un refus, vide sinon
@@ -57,9 +59,11 @@ private:
 	FTSTicker::FDelegateHandle Applying;
 	FDelegateHandle Loaded;
 	float TextScale = 1;
-	bool bReady = false, bDirty = false;
+	bool bReady = false;
 
 	int32 Level(const char* Key) const;
+	void Survey();                                               // ce que l'appareil permet
+	bool Read();
 	void Limit();                                                // dit ce que le jeu ne sait pas encore appliquer
 	void Soon(uint8 Parts);                                      // à l'image suivante : un profil règle sept valeurs d'un coup
 	void Settle();

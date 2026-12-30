@@ -34,7 +34,8 @@ public:
 	// Dossier des textures nommées dans design/interface/images.json.
 	UPROPERTY(Config, EditAnywhere, Category = "Images") FString ArtRoot = TEXT("/Game/Aelyra/Interface");
 	// Touches qui ouvrent un écran, et le referment. Une touche de départ de la table des réglages suit le choix de la personne ;
-	// Échap et Menu n'y sont jamais données à une action : on peut toujours rouvrir les réglages.
+	// Échap et Menu n'y sont jamais données à une action : on peut toujours rouvrir les réglages. Dans l'éditeur, Échap arrête
+	// l'essai : si P sert à autre chose, il reste Menu, à la manette.
 	UPROPERTY(Config, EditAnywhere, Category = "Touches") TMap<FKey, FName> Keys;
 	// Sons nommés par les écrans : Page, Plier, Suivre, Lacher, Refuser, Question, Valider, Fermer…
 	UPROPERTY(Config, EditAnywhere, Category = "Sons") TMap<FName, TSoftObjectPtr<USoundBase>> Sounds;
@@ -97,6 +98,7 @@ private:
 	TWeakObjectPtr<UAelyraProfileComponent> Profile;
 	TArray<TPair<FString, FName>> Waiting;                       // demandes parties sans réponse, et l'écran qui les a faites
 	FName Current, Tracked;
+	bool bOwed = false;                                          // un écran s'est fermé sans contrôleur : le prochain rend la main au jeu
 	int32 Coming = 0, Era = 0;                                   // images attendues ; Era change à chaque fermeture
 	FTSTicker::FDelegateHandle Clock, Binding;
 

@@ -657,10 +657,11 @@ bool Settings::slide(const std::string& widget, double part) {
     zone.resize(zone.size() - 5);
     const Setting* s = setting(zone, slot);
     if (!s || s->kind != Setting::Kind::Range || !(part >= 0 && part <= 1)) return false;
+    const std::string why = blocked(*s);
+    if (!why.empty() && notice_ == why && focus_.on(zone, slot)) return true;    // la souris glisse encore : le refus est déjà dit
     notice_.clear();
     focus_.go(zone, slot);
     moved(zone, slot);
-    const std::string why = blocked(*s);
     const int to = s->low + int(std::lround(part * (s->high - s->low) / s->step)) * s->step;
     if (!why.empty()) refuse(why); else change(s->key, std::to_string(std::min(s->high, to)));
     refresh();
@@ -900,7 +901,7 @@ void Settings::draw() {
     std::vector<std::pair<Act, std::string>> help;
     const std::string zone = focus_.current();
     const Setting* s = setting(zone, focus_.zone(zone).at);
-    if (capture_ >= 0) help.push_back({Act::Back, "Annuler"});
+    if (capture_ >= 0) { if (capture_ % 2 == 0) help.push_back({Act::Back, "Annuler"}); }     // B peut être le nouveau bouton
     else {
         if (s && s->kind == Setting::Kind::Toggle) help.push_back({Act::Accept, value(s->key) == "oui" ? "Couper" : "Activer"});
         else if (s) { help.push_back({Act::Left, s->kind == Setting::Kind::Range ? "Moins" : "Précédent"}); help.push_back({Act::Right, s->kind == Setting::Kind::Range ? "Plus" : "Suivant"}); }

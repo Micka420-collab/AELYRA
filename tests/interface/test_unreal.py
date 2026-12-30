@@ -1,4 +1,5 @@
 """Ce que la couche Unreal des écrans attend du dépôt. Rien n'est compilé contre Unreal ici."""
+import configparser
 import json
 import re
 import struct
@@ -101,6 +102,31 @@ class Unreal(unittest.TestCase):
         self.assertLessEqual({"Escape", "Gamepad_Special_Right"}, opening & set(table["touches"]["annuler"]))
         for name in reglages.keys(table, "touche") | reglages.keys(table, "bouton"):
             self.assertNotIn(name.split("+")[-1], table["touches"]["annuler"])
+
+    def test_screens_do_not_swallow_the_buttons_of_the_game(self):
+        """Le contexte des écrans passe avant celui du jeu : s'il avalait la croix gauche, « LT + croix gauche » n'y arriverait plus."""
+        code = (MODULE / "Private/Interface/AelyraEcrans.cpp").read_text("utf-8")
+        self.assertEqual(code.count("NewObject<UInputAction>"), code.count("->bConsumeInput = false;"))
+
+    def test_the_hud_names_the_chosen_keys(self):
+        """L'affichage de jeu lit les touches de la personne : écrites en dur, elles seraient fausses au premier changement."""
+        code = (MODULE / "Private/AelyraHUD.cpp").read_text("utf-8")
+        self.assertEqual(re.findall(r'TEXT\("(?:[^"]*\. )?\w(?: : [^"]*)?"\)', code), [])
+        named = set(re.findall(r'TEXT\("(technique_\d|voie_\w|interagir)"\)', code))
+        self.assertEqual(len(named), 11)
+        self.assertLessEqual(named, {a["id"] for a in reglages.load()["actions"]})
+
+    def test_the_quality_levels_keep_the_promises_of_the_screen(self):
+        """« Clairsemée, jamais supprimée », « une seule ombre simple »… : les niveaux d'Epic feraient autre chose."""
+        levels = configparser.ConfigParser(comment_prefixes=";")
+        levels.read(MODULE.parents[3] / "Config" / "DefaultScalability.ini", "utf-8")
+        told = {r["cle"]: r.get("precisions", {}) for r in reglages.load()["reglages"]}
+        self.assertTrue(told["ombres"]["0"] and told["vegetation"]["0"] and told["textures"]["0"] and told["distance"]["4"])
+        self.assertGreater(levels.getint("ShadowQuality@0", "r.ShadowQuality"), 0)
+        for density in ("foliage.DensityScale", "grass.DensityScale"):
+            self.assertTrue(0 < levels.getfloat("FoliageQuality@0", density) < 0.4, density)      # 0,4 : le niveau suivant, chez Epic
+        self.assertLessEqual(levels.getfloat("TextureQuality@0", "r.Streaming.MipBias"), 1)
+        self.assertEqual(levels.getfloat("ViewDistanceQuality@Cine", "r.ViewDistanceScale"), 2)
 
     def test_written_text_is_compared_with_its_case(self):
         """« == » et « != » entre deux FString ignorent la casse : un champ ne verrait pas « b » devenir « B »."""

@@ -165,6 +165,14 @@ Preferences::Keys Preferences::keys(const std::string& value) const {
     return out;
 }
 
+std::string Preferences::label(const std::string& value) const {
+    const Json& k = table_["touches"];
+    const size_t plus = value.find('+');
+    if (plus != std::string::npos) return k["combinaison"][value.substr(0, plus)].str() + " + " + k["manette"][value.substr(plus + 1)].str();
+    for (const char* family : {"clavier", "souris", "manette"}) if (const Json* name = k[family].find(value)) return name->str();
+    return "";
+}
+
 std::string Preferences::owner(const std::string& key) const {
     const std::string name = read(key);
     if (!name.empty()) for (auto& a : table_["actions"].items) if (a["touche"].str() == name) return a["id"].str();

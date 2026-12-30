@@ -36,6 +36,7 @@ public:
     std::vector<std::string> names() const;                       // toutes les touches que la table nomme, pour retrouver leur écriture
     std::string read(const std::string& key) const;               // nom de la table pour une touche d'Unreal : « & » est le 1 d'un AZERTY
     Keys keys(const std::string& value) const;
+    std::string label(const std::string& value) const;            // « Maj », « LT + X » ; vide si aucune touche n'est choisie
     std::string owner(const std::string& key) const;              // action dont c'est la touche de départ, vide sinon
     bool taken(const std::string& key) const;                     // une action du jeu a choisi cette touche
     bool leads(const std::string& key) const;                     // se tient avec une autre : seule, elle ne dit rien encore
