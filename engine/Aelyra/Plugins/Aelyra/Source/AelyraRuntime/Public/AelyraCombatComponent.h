@@ -42,8 +42,7 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") float EnduranceMax = 0;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Gauge = 0;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 GaugeMax = 0;
-	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Potions = 0;
-	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") float PotionReady = 0;  // heure du serveur
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FAelyraBelt Belt;
 	// Techniques connues : celles de la voie d'abord, puis celles de la classe dans l'ordre où elles s'apprennent.
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FName> Abilities;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraCooldown> Cooldowns;
@@ -57,6 +56,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") bool UseAbility(FName Ability, AActor* Target);
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") bool UseAbilityAt(FName Ability, FVector Point);
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") void DrinkPotion();
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") void DrinkRemedy();
 	// Direction voulue, nulle pour reculer. Prédite : le geste part sans attendre le serveur.
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") bool Dodge(FVector Direction);
 
@@ -92,7 +92,7 @@ private:
 	bool Ask(FName Ability, AActor* Target, bool bPoint, const FVector& Point);
 	// `Slot` : place dans `Abilities`. Un octet, et aucun nom venu d'un client n'entre dans la table des noms du serveur.
 	UFUNCTION(Server, Reliable, WithValidation) void ServerCast(uint8 Slot, AActor* Target, bool bPoint, FVector_NetQuantize10 Point);
-	UFUNCTION(Server, Reliable) void ServerPotion();
+	UFUNCTION(Server, Reliable) void ServerDrink(bool bRemedy);
 	UFUNCTION(Client, Unreliable) void ClientRefused(FName What, const FString& Why);
 	UFUNCTION(NetMulticast, Unreliable) void MulticastCues(const TArray<FAelyraCue>& Batch);
 	UFUNCTION() void OnRep_Vitals();

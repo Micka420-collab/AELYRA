@@ -207,6 +207,28 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     }
     potion = data["combat"]["potion"]["item_id"].str();
     if (!items.count(potion)) { error = "combat : potion inconnue"; return false; }
+    const Json& flasks = data["combat"]["potion"];
+    belt = BeltRules();
+    for (auto& f : reference.rules.belt) {
+        if (!items.count(f.id) || f.effects.empty() || !belt.remedy.emplace(f.id, f.remedy).second) { error = "ceinture : fiole inconnue, vide ou en double, " + f.id; return false; }
+    }
+    if (!belt.remedy.count(potion) || belt.remedy[potion]) { error = "ceinture : la potion ordinaire n'y est pas"; return false; }
+    for (auto& o : flasks["once"].fields) {
+        const bool person = o.second["per"].str() == "person";
+        const double hours = o.second["every_h"].num();
+        if (!belt.remedy.count(o.first) || (person ? !positive(hours) : o.second["per"].str() != "run")) { error = "ceinture : fiole rare mal écrite, " + o.first; return false; }
+        if (person) belt.every[o.first] = hours * 3600;
+        else belt.dungeon.insert(o.first);
+    }
+    for (auto& w : flasks["wards"]["items"].fields) {
+        const auto& known = data["combat"]["affinities"].items;
+        const bool real = std::any_of(known.begin(), known.end(), [&](const Json& a) { return a.str() == w.second.str(); });
+        if (!items.count(w.first) || !real || belt.remedy.count(w.first)) { error = "ceinture : garde inconnue, " + w.first; return false; }
+        belt.wards[w.first] = w.second.str();
+    }
+    belt.ward_s = flasks["wards"]["minutes"].num() * 60;
+    belt.ward_taken = flasks["wards"]["taken"].num();
+    if (belt.wards.empty() || !positive(belt.ward_s) || !positive(belt.ward_taken) || belt.ward_taken > 1 || reference.rules.remedies < 0) { error = "ceinture : réglage absent ou invalide"; return false; }
     starting_gold = int64_t(data["economy"]["starting_gold"].num());
     const Json& ranks = data["combat"]["ranks"];
     respec_gold = int64_t(ranks["respec"]["gold_per_level"].num());
@@ -251,6 +273,7 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     rules.jump = need(move, "jump_mps");
     rules.return_mult = need(move, "return_mult");
     rules.return_timeout = need(move, "return_timeout_s");
+    rules.flasks = int(need(r["belt"], "flasks_per_fight"));
     rules.rest_after = need(r["rest"], "after_s");
     rules.rest_ratio = need(r["rest"], "hp_ratio_per_s");
     rules.rise_wait = need(r["rise"], "wait_s");
@@ -280,7 +303,7 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     hunt.stranger = need(near_by, "stranger_mult");
     if (!sound) { error = "realm ou economy : réglage absent ou invalide :" + missing; return false; }
     for (const char* kind : {"loot", "remains", "door", "chest", "npc", "clue", "area"}) if (!rules.kinds.count(kind)) { error = std::string("realm : genre absent, ") + kind; return false; }
-    if (rules.sleep <= rules.wake || rules.scan <= 0 || rules.requests_per_s <= 0 || rules.requests_burst < 1 || rules.args_max < 3 || rules.arg_bytes_max < 16 || rules.chest_stacks < 1 || rules.stuck <= 0 || rules.rise_ratio <= 0 || rules.rise_ratio > 1) { error = "realm : réglage incohérent"; return false; }
+    if (rules.sleep <= rules.wake || rules.scan <= 0 || rules.requests_per_s <= 0 || rules.requests_burst < 1 || rules.args_max < 3 || rules.arg_bytes_max < 16 || rules.chest_stacks < 1 || rules.flasks < 1 || rules.stuck <= 0 || rules.rise_ratio <= 0 || rules.rise_ratio > 1) { error = "realm : réglage incohérent"; return false; }
 
     places.clear();
     for (auto& p : data["places"]["records"].items) {

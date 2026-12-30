@@ -70,7 +70,7 @@ private:
 	void Land();
 	void Run();
 	void Walk();
-	void Drink();
+	void Drink(bool bRemedy);
 	void Press(int32 Digit);
 	void Hold(int32 Slot) { UseSlot(Slot); }
 	UFUNCTION() void Replied(const FString& Verb, bool bOk, const FString& Why, FName What);

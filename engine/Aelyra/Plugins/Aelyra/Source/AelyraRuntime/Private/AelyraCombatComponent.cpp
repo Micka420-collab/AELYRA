@@ -48,8 +48,7 @@ void UAelyraCombatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, EnduranceMax, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Gauge, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, GaugeMax, Mine);
-	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Potions, Mine);
-	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, PotionReady, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Belt, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Abilities, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Cooldowns, Mine);
 }
@@ -127,9 +126,20 @@ void UAelyraCombatComponent::Mirror(const UAelyraRealmSubsystem& Zone)
 		AELYRA_SET(EnduranceMax, float(Realm->library.reference.rules.endurance_max));
 		AELYRA_SET(Gauge, int32(Unit->gauge));
 		AELYRA_SET(GaugeMax, int32(Unit->stats.gauge_max));
-		AELYRA_SET(Potions, int32(Unit->potions));
-		const float Ready = Unit->potion_ready > Realm->now() ? Zone.WorldTime(Unit->potion_ready) : 0.f;
-		if (!FMath::IsNearlyEqual(PotionReady, Ready, .02f)) AELYRA_SET(PotionReady, Ready);
+		const aelyra::Belt Worn = Realm->belt(Id);
+		auto Until = [&](double Time) { return Time > Realm->now() ? Zone.WorldTime(Time) : 0.f; };
+		FAelyraBelt Shown;
+		Shown.Flask = AelyraNative::ToName(Worn.flask);
+		Shown.Remedy = AelyraNative::ToName(Worn.remedy);
+		Shown.Flasks = int32(FMath::Min<int64>(Worn.flasks, MAX_int32));
+		Shown.Remedies = int32(FMath::Min<int64>(Worn.remedies, MAX_int32));
+		Shown.bFlask = Worn.flask_left;
+		Shown.bRemedy = Worn.remedy_left;
+		Shown.FlaskReady = Until(Worn.flask_ready);
+		Shown.RemedyReady = Until(Worn.remedy_ready);
+		Shown.Ward = AelyraNative::ToName(Worn.ward);
+		Shown.WardUntil = Until(Worn.ward_until);
+		AELYRA_SET(Belt, Shown);
 		TArray<FAelyraCooldown> Waits;
 		for (const auto& Row : Unit->cooldowns) if (Row.second > Realm->now()) Waits.Add({AelyraNative::ToName(Row.first), Zone.WorldTime(Row.second)});
 		AELYRA_SET(Cooldowns, MoveTemp(Waits));
@@ -232,14 +242,19 @@ void UAelyraCombatComponent::ServerCast_Implementation(uint8 Slot, AActor* Targe
 
 void UAelyraCombatComponent::DrinkPotion()
 {
-	if (bAlive && Potions > 0) ServerPotion();
+	if (bAlive) ServerDrink(false);
 }
 
-void UAelyraCombatComponent::ServerPotion_Implementation()
+void UAelyraCombatComponent::DrinkRemedy()
+{
+	if (bAlive) ServerDrink(true);
+}
+
+void UAelyraCombatComponent::ServerDrink_Implementation(bool bRemedy)
 {
 	UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
 	FString Why;
-	if (Zone && !Zone->DrinkPotion(Cast<AAelyraBody>(GetOwner()), Why)) Refuse(TEXT("potion"), Why);
+	if (Zone && !Zone->Drink(Cast<AAelyraBody>(GetOwner()), bRemedy, Why)) Refuse(bRemedy ? TEXT("remedy") : TEXT("potion"), Why);
 }
 
 bool UAelyraCombatComponent::CanDodge() const

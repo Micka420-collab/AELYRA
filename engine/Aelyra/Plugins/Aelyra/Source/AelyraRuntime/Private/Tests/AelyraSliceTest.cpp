@@ -387,7 +387,7 @@ bool FAelyraFallTest::RunTest(const FString&)
 	TestFalse(TEXT("à terre, on ne frappe pas"), Scene.Zone->UseAbility(Scene.Hero, Combat->Abilities[0], Scene.Nearest(), nullptr, Why));
 	TestEqual(TEXT("et on sait pourquoi"), Why, FString(TEXT("Tu es à terre")));
 	TestFalse(TEXT("à terre, on n'esquive pas"), Scene.Zone->Dodge(Scene.Hero, FVector(1, 0, 0)) || Combat->Dodge(FVector(1, 0, 0)));
-	TestFalse(TEXT("à terre, on ne boit pas"), Scene.Zone->DrinkPotion(Scene.Hero, Why));
+	TestFalse(TEXT("à terre, on ne boit pas"), Scene.Zone->Drink(Scene.Hero, false, Why));
 	TestFalse(TEXT("à terre, on n'ouvre rien"), Scene.Zone->Request(Scene.Hero, TEXT("use"), {TEXT("chest_refuge")}).bOk);
 	const FVector Fell = Scene.Hero->GetActorLocation();
 	const FRotator Lying = Scene.Hero->GetActorRotation();

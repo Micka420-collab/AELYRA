@@ -52,7 +52,7 @@ static void money(const Library& lib) {
     give(t, "lune", lib.potion, 2);
     raw(t, me).hp = raw(t, me).hp_max / 2;
     accepted(t.realm.potion(me), "boire");
-    check(t.bag("lune", lib.potion.c_str()) == 1 && raw(t, me).potions == 1, "une potion bue, une potion de moins");
+    check(t.bag("lune", lib.potion.c_str()) == 1 && t.realm.belt(me).flasks == 1, "une potion bue, une potion de moins");
     refused(t.realm.potion(me), "recharge", "boire aussitôt");
     check(t.bag("lune", lib.potion.c_str()) == 1, "refus gratuit");
 

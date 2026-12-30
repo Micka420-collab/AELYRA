@@ -87,9 +87,15 @@ struct Record {
     Purse purse;
     double served = -1e18;                                                 // dernière quête terminée, heure du calendrier
     // État au départ, à l'heure de cette zone : quitter puis revenir ne soigne pas, ne vide aucune recharge et n'efface aucun délai.
-    double health = 1, endurance = -1, potion_ready = 0, fought = -99, tokens = -1, refilled = 0;
+    double health = 1, endurance = -1, potion_ready = 0, remedy_ready = 0, fought = -99, tokens = -1, refilled = 0;
     bool down = false;                                                     // parti à terre : revient au lieu où l'on se relève
     std::map<std::string, double> cooldowns;
+    // Ceinture : ce qui est choisi (vide : la potion ordinaire, et aucun remède), et ce qui est déjà bu dans le combat en cours.
+    std::string flask, remedy;
+    int sips = 0, doses = 0;
+    std::map<std::string, double> drunk;                                   // fiole rare -> dernière bue, heure du calendrier
+    std::string ward;                                                      // affinité adoucie, jusqu'à `ward_until` du calendrier
+    double ward_until = 0;
     Id online = 0;
 
     std::string bag() const { return "c:" + key; }
@@ -105,6 +111,16 @@ struct Hero {
     double fought = -99, fell = -1, tokens = 0, refilled = 0, aimed = -1;
     double dx = 1, dy = 0;          // direction de son dernier geste
     bool stale = false;             // niveau changé : valeurs à recalculer dès la fin du geste en cours
+};
+
+// Ce qu'une personne porte à la ceinture en ce moment, pour l'écran.
+struct Belt {
+    std::string flask, remedy;                  // remède vide : rien
+    int64_t flasks = 0, remedies = 0;           // combien il en reste dans le sac
+    bool flask_left = false, remedy_left = false;  // faux : déjà bu pendant ce combat, ou plus rien à boire
+    double flask_ready = 0, remedy_ready = 0;   // fin de la recharge
+    std::string ward;                           // affinité adoucie par la garde ; vide : aucune
+    double ward_until = 0;                      // heure de cette zone
 };
 
 struct Sheet { std::string key, name, class_id, voie; int level = 1; };
@@ -151,7 +167,8 @@ public:
     // -- intentions de combat
     Reply cast(Id hero, const std::string& ability, Id target = 0, const Spot* point = nullptr);
     Reply dodge(Id hero, double dx, double dy);
-    Reply potion(Id hero);
+    // Boit la fiole de la ceinture, ou le remède si on le nomme. `target` : qui relever, pour la fiole qui relève.
+    Reply potion(Id hero, const std::string& item = {}, Id target = 0);
 
     // -- demandes nommées : « use chest_refuge », « answer q_first origin guard »... Voir la table de realm.cpp.
     Reply request(Id hero, const std::string& verb, const std::vector<std::string>& args);
@@ -168,6 +185,7 @@ public:
     const Hero* hero(Id id) const;
     const Beast* beast(Id id) const;
     const Record* record(const std::string& key) const;
+    Belt belt(Id hero) const;
     const std::map<Id, Body>& bodies() const { return bodies_; }
     const std::map<std::string, Fixture>& fixtures() const { return fixtures_; }
     const std::map<Id, Remains>& remains() const { return remains_; }
@@ -249,6 +267,8 @@ private:
     Build build(const Record& record) const;                   // ce que la personne porte et sait faire
     void dress(Unit& unit, const Stats& stats);
     Reply refit(Hero& hero, const Build& next, const std::vector<Transfer>& moves, const char* what);
+    bool figure(const Record& record, const Build& build, Stats& out, std::string& error) const;  // valeurs d'une construction, garde comprise
+    const char* withheld(const Record& record, const std::string& item) const;                   // pourquoi cet objet ne se boit pas maintenant ; nul s'il se boit
     void pockets(Hero& hero);
     bool progress(Record& record, const std::string quest, const std::string step, const std::string& option, std::string& error);
     bool advance(Hero& hero, const Fixture& fixture);
@@ -268,6 +288,8 @@ private:
     Reply mutate(Hero&, const std::vector<std::string>&);
     Reply respec(Hero&, const std::vector<std::string>&);
     Reply rise(Hero&, const std::vector<std::string>&);
+    Reply belt(Hero&, const std::vector<std::string>&);
+    Reply drink(Hero&, const std::vector<std::string>&);
     Reply close(Hero&, const std::vector<std::string>&);
     Reply transfer(Hero&, const std::vector<std::string>&, bool in);
     Reply idle(Hero&) const;                                   // refus si l'on se bat ou si l'on est à terre

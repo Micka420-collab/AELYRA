@@ -37,7 +37,18 @@ void AAelyraHUD::DrawHUD()
 
 	Bar(24, Bottom - 74, 280, 20, Combat->Health / FMath::Max(1.f, Combat->HealthMax), FLinearColor(.62f, .1f, .1f), FString::Printf(TEXT("Vie %.0f / %.0f"), Combat->Health, Combat->HealthMax));
 	Bar(24, Bottom - 50, 280, 16, Combat->Endurance / FMath::Max(1.f, Combat->EnduranceMax), FLinearColor(.1f, .45f, .25f), FString::Printf(TEXT("Endurance %.0f"), Combat->Endurance));
-	Bar(24, Bottom - 30, 280, 14, float(Combat->Gauge) / FMath::Max(1, Combat->GaugeMax), FLinearColor(.55f, .42f, .1f), FString::Printf(TEXT("%s  %d / %d   potions %d"), *Profile->Voie.ToString(), Combat->Gauge, Combat->GaugeMax, Combat->Potions));
+	Bar(24, Bottom - 30, 280, 14, float(Combat->Gauge) / FMath::Max(1, Combat->GaugeMax), FLinearColor(.55f, .42f, .1f), FString::Printf(TEXT("%s  %d / %d"), *Profile->Voie.ToString(), Combat->Gauge, Combat->GaugeMax));
+	const FAelyraBelt& Belt = Combat->Belt;
+	auto Sip = [&](const TCHAR* Action, FName Item, int32 Count, bool bLeft, float Ready, float Left)
+	{
+		if (Item.IsNone()) return;
+		const float Wait = Ready - Combat->ServerTime();
+		const FString Note = Wait > 0 ? FString::Printf(TEXT("  %.0f s"), Wait) : FString();
+		DrawText(FString::Printf(TEXT("%s : %s x%d%s"), *Key(Action), *FAelyraData::ItemName(Item).ToString(), Count, *Note), bLeft && Wait <= 0 ? FLinearColor::White : Dim, Left, Bottom - 94, GEngine->GetSmallFont());
+	};
+	Sip(TEXT("potion"), Belt.Flask, Belt.Flasks, Belt.bFlask, Belt.FlaskReady, 24);
+	Sip(TEXT("remede"), Belt.Remedy, Belt.Remedies, Belt.bRemedy, Belt.RemedyReady, 244);
+	if (!Belt.Ward.IsNone()) DrawText(FString::Printf(TEXT("Garde : %s, %.0f min"), *Belt.Ward.ToString(), FMath::CeilToFloat((Belt.WardUntil - Combat->ServerTime()) / 60)), Gilt, 24, Bottom - 112, GEngine->GetSmallFont());
 
 	float X = Middle - 5 * 92;
 	const TCHAR* Names[] = {TEXT("1"), TEXT("2"), TEXT("3"), TEXT("4"), TEXT("5"), TEXT("6"), TEXT("7"), TEXT("8"), TEXT("X"), TEXT("L")};
