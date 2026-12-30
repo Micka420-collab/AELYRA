@@ -7,7 +7,7 @@ import numpy as np
 
 from . import details
 from .cuisson import Jeu
-from .maillage import fusionne
+from .maillage import fusionne, unitaire
 from .pieces import Miroir
 from .poids import limite
 
@@ -77,7 +77,7 @@ def assemble(pieces, jeux: list[Jeu], noms_os: list[str]) -> Assemblage:
         uv2, couleur = details.pose(l.plan, l.ilot, x.affines, source.matiere)
         poses = getattr(p, "poses", None) or [(np.eye(3), np.zeros(3))]
         for ipose, (rot, o) in enumerate(poses):
-            v, n = l.v @ rot.T + o, l.n @ rot.T
+            v, n = l.v @ rot.T + o, unitaire(l.n @ rot.T)
             if hasattr(p, "poids_poses"):
                 w = {a: np.full(len(v), b) for a, b in p.poids_poses[ipose].items()}
             elif p.os is not None:
@@ -102,9 +102,8 @@ def scenes_occlusion(pieces, optionnelles=(), pas=0.35):
     r = {"tout": f(corps), "arme": f(arme + main)}
     if optionnelles:
         r["option"] = f(corps + list(optionnelles))
-    # un maillon de chaîne est cuit seul, dans son propre repère
-    ch = [p for p in pieces if hasattr(p, "poses")]
-    if ch:
-        m = ch[0].haute
-        r["maillon"] = (m.v, m.t)
+    # maillon, boucle : une pièce posée plusieurs fois est cuite seule, dans son propre repère
+    for p in [*pieces, *optionnelles]:
+        if hasattr(p, "poses"):
+            r[p.scene] = (p.haute.v, p.haute.t)
     return r

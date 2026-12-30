@@ -423,42 +423,21 @@ def semelle(sq) -> Plaque:
     return Plaque("semelle_l", s, c, "cuir_botte", rel, epaisseur=1.9, arrondi=0.30, pas_bord=4.2, pas_int=30.0, tol_bord=0.16, levre=1.0, jeu="armure", densite=0.7)
 
 
-def sangles_botte(sq) -> list[Plaque]:
-    """Deux sangles à boucle, sur la cheville et le cou-de-pied."""
-    fo = FormeBotte(sq)
+def sangles_botte(sq, dense: Maillage, boucles) -> list[Plaque]:
+    """Deux sangles à boucle, sur la cheville et le cou-de-pied. `dense` : la botte gauche avec ses plis."""
+    from .attaches import Trajet, sangle
+    from .rayons import Tireur
+    fo, t = FormeBotte(sq), Tireur(dense.v, dense.t)
+    w = np.linspace(0, 2 * np.pi, 60, endpoint=False)
     r = []
-    for k, (s0, ds, large, wb) in enumerate(((0.335, 0.020, 2.5, 0.25), (0.505, -0.075, 2.3, 0.45))):
-        w = np.linspace(-np.pi / 2, 1.5 * np.pi, 97)
-        ce = fo.sec(s0 + ds * np.sin(w), w)
-        l = np.linalg.norm(np.diff(ce, axis=0), axis=1).sum()
-        vs = np.linspace(-0.9 * large, 0.9 * large, 13)
-        g = np.stack([fo.sec(s0 + ds * np.sin(w) + v / 50.0, w) for v in vs], 1)
-        nn = unitaire(np.cross(np.gradient(g, axis=0), np.gradient(g, axis=1)))
-        if (nn[0] * (g[0] - g.mean((0, 1)))).sum() < 0:
-            nn = -nn
-        g = g + 0.62 * nn
-        su = SurfaceGrille(g, 0.0, vs[0], l / 96, vs[1] - vs[0])
-        _, _, _, n = su.repere(np.array([l / 4]), np.zeros(1))
-        if n[0] @ nn[24, 6] < 0:
-            su.signe = -1.0
-        us = np.linspace(0.02, l - 0.02, 50)
-        m = large / 2
-        c = Contour(np.concatenate([np.column_stack([us, 0 * us - m]), np.column_stack([us[::-1], 0 * us + m])]))
-        ub = (wb * np.pi + np.pi / 2) / (2 * np.pi) * l
-
-        def rel(u, v, d, s_, p, ub=ub, m=m):
-            x, y = np.abs(u - ub), np.abs(v)
-            cadre = np.maximum(x / 1.75, y / (m * 1.08))
-            bo = lisse(np.abs(cadre - 0.84), 0.17, 0.11)
-            ard = lisse(y, 0.20, 0.10) * lisse(x, 1.7, 1.5)
-            bo = np.maximum(bo, ard)
-            trou = np.hypot(np.mod(u - ub, 1.5) - 0.75, v) * lisse(u - ub, 1.9, 2.1)
-            tr = lisse(trou, 0.20, 0.13) * (u - ub > 2.0) * (u - ub < 9)
-            fil = np.exp(-((d - 0.26) / 0.05) ** 2) * (np.mod(u, 0.6) < 0.38) * (1 - bo)
-            rides = cretes(p, 0.9, 4, GRAINE + 127)
-            return 0.03 * rides + 0.24 * bo - 0.14 * tr + 0.035 * fil, {"rides": rides, "clou": bo, "couture": fil, "creux": tr}
-        r.append(Plaque(f"sangle_botte_{k + 1}_l", su, c, "cuir", rel, epaisseur=0.34, arrondi=0.12, pas_bord=4.4, pas_int=30.0, tol_bord=0.12, levre=0.0,
-                        jeu="armure", densite=0.95))
+    for k, (s0, incline, large, tour) in enumerate(((0.335, 6.0, 2.2, 0.62), (0.500, -34.0, 2.1, 0.50))):
+        o = fo.sec(np.full(60, s0), w).mean(0)
+        a = math.radians(incline)
+        axe = math.cos(a) * np.array([0, 0, 1.0]) + math.sin(a) * fo.d        # la bande du cou-de-pied descend vers le talon
+        depart = tour * math.pi                                                # boucle sur le côté extérieur
+        tr = Trajet(t, o, axe, fo.d, lambda phi: 0 * phi, large, depart, depart + 2 * math.pi, queue=4.6)
+        r.append(sangle(f"sangle_botte_{k + 1}_l", tr, 4.6, graine=11 * k, jeu="armure", densite=1.0))
+        boucles.pose(tr, dict(calf_l=0.8, foot_l=0.2) if k == 0 else dict(foot_l=1.0), miroir=True)
     return r
 
 
