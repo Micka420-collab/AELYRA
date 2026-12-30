@@ -144,15 +144,22 @@ export function builtMaterial() {
       #endif
       vAt = (modelMatrix * builtAt).xyz;
       if (mat > 3.5 && mat < 4.5) transformed += normal * 0.05 * wind * sin(time * 2.1 + vAt.x * 1.7 + vAt.y * 2.3 + vAt.z);`,
-    fragmentPars: "varying vec4 vInk; varying float vMat; varying vec3 vAt, vFace;",
+    fragmentPars: `varying vec4 vInk; varying float vMat; varying vec3 vAt, vFace;
+      // Repère d'un mur : on le ramène à l'une de seize directions, sinon une tour ronde brouillerait son propre appareil.
+      vec2 wallSide() { float a = floor(atan(vFace.z, vFace.x) * 2.5464790894703255 + 0.5) * 0.39269908169872414; return vec2(cos(a) * vAt.z - sin(a) * vAt.x, vAt.y); }
+      float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`,
     color: `
       vec3 base = pow(vInk.rgb, vec3(2.2));
-      vec2 side = abs(vFace.y) > 0.6 ? vAt.xz : vec2(vAt.x + vAt.z, vAt.y);
+      vec2 side = abs(vFace.y) > 0.6 ? vAt.xz : wallSide();
       vec4 g = texture2D(noise, side * 0.21), G = texture2D(noise, side * 0.037 + 0.3);
       float tone = 0.72 + 0.5 * g.r;
-      if (vMat < 0.5) { // pierre feuilletée : lits fins, joints discontinus
+      if (vMat < 0.5) { // pierre appareillée : assises, blocs inégaux, joints creux, coulures sous les corniches
         float bed = texture2D(noise, vec2(side.x * 0.05, side.y * 0.42)).b, wall = 1.0 - smoothstep(0.55, 0.75, abs(vFace.y));
-        tone = mix(tone, 0.55 + 0.85 * bed, 0.55 * wall) * (0.86 + 0.26 * G.a) * (1.0 - 0.30 * (1.0 - wall) * (1.0 - smoothstep(0.0, 0.05, texture2D(noise, side * 0.052).g)));
+        float row = floor(side.y * 1.7), wide = 0.45 + 0.45 * dice(vec2(row, 3.0)), run = side.x * wide + 7.0 * dice(vec2(row, 9.0)), px = fwidth(side.y) + fwidth(side.x);
+        vec2 q = vec2(fract(run), fract(side.y * 1.7)), rim = min(q, 1.0 - q) / vec2(wide, 1.7);
+        float near = 1.0 - smoothstep(0.10, 0.42, px), block = mix(0.5, dice(vec2(floor(run), row)), near), joint = mix(1.0, smoothstep(0.004, 0.022 + px, min(rim.x, rim.y)), near * wall);
+        tone = mix(tone, 0.90 + 0.17 * block + 0.26 * (bed - 0.5) + 0.30 * (g.r - 0.5), wall) * (0.80 + 0.20 * joint) * (0.86 + 0.26 * G.a) * (1.0 - 0.30 * (1.0 - wall) * (1.0 - smoothstep(0.0, 0.05, texture2D(noise, side * 0.052).g)));
+        tone *= 1.0 - 0.26 * wall * smoothstep(0.50, 0.82, texture2D(noise, vec2(side.x * 0.16, side.y * 0.018)).r);
         base = mix(base, base * vec3(0.72, 0.84, 0.66), smoothstep(0.52, 0.8, G.a + 0.2 * vFace.y));
       } else if (vMat < 1.5) { float r = fract(length(side * vec2(0.6, 0.9) + G.r) * 1.6); tone *= 0.86 + 0.24 * smoothstep(0.0, 0.25, r) * smoothstep(1.0, 0.6, r);
       } else if (vMat < 2.5) { base = mix(base, vec3(0.27, 0.12, 0.05), smoothstep(0.55, 0.75, g.a) * 0.55); tone = 0.75 + 0.55 * g.r;
@@ -162,7 +169,10 @@ export function builtMaterial() {
         vec2 s = vec2(side.x * 2.6, vAt.y * 3.4); float row = floor(s.y); s.x += 0.5 * mod(row, 2.0);
         vec2 c = fract(s) - vec2(0.5, 0.0); float d = length(c * vec2(1.0, 0.75));
         tone = (0.70 + 0.34 * smoothstep(0.62, 0.42, d)) * (0.82 + 0.34 * fract(sin(dot(floor(s), vec2(12.9, 78.2))) * 43758.5));
-      } else if (vMat > 6.5 && vMat < 7.5) { tone = 0.82 + 0.24 * g.r - 0.16 * smoothstep(0.55, 0.8, G.a); }
+      } else if (vMat > 6.5 && vMat < 7.5) { tone = 0.82 + 0.24 * g.r - 0.16 * smoothstep(0.55, 0.8, G.a);
+      } else if (vMat > 12.5 && vMat < 13.5) { // mousse : touffes serrées, plaques d'or et de vert sombre
+        float tuft = texture2D(noise, side * 0.95).r, patchy = texture2D(noise, side * 0.17 + 0.6).a;
+        tone = 0.38 + 1.0 * tuft; base = mix(base * vec3(0.70, 0.86, 0.72), base * vec3(1.28, 1.10, 0.70), smoothstep(0.38, 0.72, patchy)); }
       diffuseColor.rgb = base * tone;`,
     emissive: `
       float lit = vInk.a * (0.35 + 0.65 * night);

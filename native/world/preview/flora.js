@@ -16,6 +16,19 @@ const SWAY = `
   #endif
   transformed += push;`;
 
+// Mousse pendante : un ruban (uv.x de 2 à 3) s'effiloche en six fibres de longueurs inégales. x : présence, y : nuance.
+const BEARD = `
+  vec2 beard(vec2 s) {
+    float seed = floor(s.y) + 1.0, t = fract(s.y), x = fract(s.x); vec2 best = vec2(0.0, 0.5);
+    for (int i = 0; i < 6; i++) {
+      float k = float(i), h = fract(sin(k * 12.9898 + seed * 78.233) * 43758.5453), l = 0.34 + 0.66 * h, c = (k + 0.5) / 6.0 + 0.10 * t * sin(t * 7.0 + k * 1.7 + seed * 2.1);
+      float w = (0.105 - 0.062 * t / l) * (0.75 + 0.5 * fract(h * 7.0)), hit = smoothstep(w, w * 0.45, abs(x - c)) * step(t, l);
+      if (hit > best.x) best = vec2(hit, h);
+    }
+    return best;
+  }`;
+const BEARD_TONE = "mix(vec3(0.085, 0.105, 0.030), vec3(0.34, 0.31, 0.075), b.y) * (1.12 - 0.42 * fract(vMapUv.y))";
+
 // Un bouquet de feuilles, dessiné avec le vrai contour de l'espèce.
 function leafTexture(outline, form) {
   const S = 256, c = document.createElement("canvas");
@@ -93,10 +106,11 @@ export class Flora {
           const map = leafTexture(outline, s.leaf.form);
           leaf = dress(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true }), {
             key: "leaf", uniforms: u, vertexPars: "attribute float sway, card; varying vec3 vRoot; varying float vCard, vDeep; uniform float keep;",
-            vertex: SWAY + ` vCard = fract(card + sin(root4.x * 12.9898 + root4.z * 78.233) * 43758.5453); vDeep = sway; if (vCard > keep) transformed *= 0.0;`,
-            fragmentPars: "varying vec3 vRoot; varying float vCard, vDeep; uniform vec3 leafA, leafB, sunTint;",
+            vertex: SWAY + ` vCard = fract(card + sin(root4.x * 12.9898 + root4.z * 78.233) * 43758.5453); vDeep = sway; if (vCard > keep && uv.x < 1.5) transformed *= 0.0;`,
+            fragmentPars: "varying vec3 vRoot; varying float vCard, vDeep; uniform vec3 leafA, leafB, sunTint;" + BEARD,
             color: `float each = fract(sin(vRoot.x * 3.17 + vRoot.z * 5.71) * 4375.85), blend = clamp(vCard * 0.8 + each * 0.7 - 0.25, 0.0, 1.0);
-              vec3 tone = mix(leafA, leafB, blend) * (0.72 + 0.46 * fract(vCard * 7.31)); diffuseColor.rgb = tone * pow(diffuseColor.rgb, vec3(1.4)) * 1.25;`,
+              vec3 tone = mix(leafA, leafB, blend) * (0.72 + 0.46 * fract(vCard * 7.31)); diffuseColor.rgb = tone * pow(diffuseColor.rgb, vec3(1.4)) * 1.25;
+              if (vMapUv.x > 1.5) { vec2 b = beard(vMapUv); diffuseColor = vec4(${BEARD_TONE}, b.x); }`,
             emissive: `normal = normalize(vNormal); vec3 look = normalize(vHaze - cameraPosition); float through = pow(max(dot(look, sunDir), 0.0), 3.0);
               totalEmissiveRadiance += diffuseColor.rgb * sunTint * (0.10 + 0.75 * through) * day; ${s.leaf.form === "flame" ? "totalEmissiveRadiance += diffuseColor.rgb * night * 1.4;" : ""}` });
         }
@@ -104,10 +118,10 @@ export class Flora {
       }
       if (s.layer === "rock") return { s, u, stone: dress(new THREE.MeshLambertMaterial({ color: barkColor }), { key: "stone", vertexPars: "varying vec3 vAt, vFace;", vertex: "vAt = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vFace = normal;", fragmentPars: "varying vec3 vAt, vFace;",
         color: `float bed = texture2D(noise, vec2((vAt.x + vAt.z) * 0.02, vAt.y * 0.35)).b; vec4 g = texture2D(noise, vAt.xz * 0.23 + vAt.y * 0.11); diffuseColor.rgb *= 0.55 + 0.45 * bed + 0.35 * g.r; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.20, 0.09), 0.55 * smoothstep(0.45, 0.75, g.a + 0.35 * vFace.y - 0.1));` }) };
-      const glow = s.id === "lamp_flower" || s.id === "ember_moss";
-      return { s, u, blade: dress(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), { key: "blade" + glow, uniforms: u, vertexPars: "attribute float sway; varying vec3 vRoot; varying vec2 vSkin;", vertex: SWAY + " vSkin = uv;", fragmentPars: "varying vec3 vRoot; varying vec2 vSkin; uniform vec3 leafA, leafB, sunTint;",
-        color: "float each = fract(sin(vRoot.x * 3.17 + vRoot.z * 5.71) * 4375.85); vec3 tone = mix(leafA, leafB, each * 0.7); diffuseColor.rgb = tone * (vSkin.y < 0.0 ? 1.0 : 0.40 + 0.75 * vSkin.y);",
-        emissive: "normal = normalize(vNormal); " + (glow ? "if (vSkin.y < 0.0) totalEmissiveRadiance += tone * (0.45 + 2.2 * night);" : "totalEmissiveRadiance += diffuseColor.rgb * sunTint * 0.12 * day * vSkin.y;") }) };
+      const glow = s.id === "lamp_flower" || s.id === "ember_moss", hangs = s.id === "beard_moss";
+      return { s, u, blade: dress(new THREE.MeshLambertMaterial(hangs ? { side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true } : { side: THREE.DoubleSide }), { key: "blade" + glow + hangs, uniforms: u, vertexPars: "attribute float sway; varying vec3 vRoot; varying vec2 vSkin;", vertex: SWAY + " vSkin = uv;", fragmentPars: "varying vec3 vRoot; varying vec2 vSkin; uniform vec3 leafA, leafB, sunTint;" + (hangs ? BEARD : ""),
+        color: "float each = fract(sin(vRoot.x * 3.17 + vRoot.z * 5.71) * 4375.85); vec3 tone = mix(leafA, leafB, each * 0.7); diffuseColor.rgb = tone * (vSkin.y < 0.0 ? 1.0 : 0.40 + 0.75 * vSkin.y);" + (hangs ? " vec2 b = beard(vSkin); diffuseColor = vec4(tone * (0.35 + 0.75 * b.y) * (1.12 - 0.42 * fract(vSkin.y)), b.x);" : ""),
+        emissive: "normal = normalize(vNormal); " + (glow ? "if (vSkin.y < 0.0) totalEmissiveRadiance += tone * (0.45 + 2.2 * night);" : "totalEmissiveRadiance += diffuseColor.rgb * sunTint * 0.12 * day * min(1.0, vSkin.y);") }) };
     }));
     const forest = await this.link.ask("forest", { layer: 0 });
     this.trees = forest.data; this.treeCount = forest.n;
@@ -168,8 +182,8 @@ export class Flora {
     const r = this.renderer, CELL = this.rt.width / this.cols, scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, 0, -60, 60);
     const flat = (l, leaf) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, toneMapped: false, uniforms: { map: { value: leaf ? l.leaf.map : null }, base: { value: leaf ? l.u.leafA.value : l.bark.color }, other: { value: l.u.leafB.value }, keep: l.u.keep, isLeaf: { value: leaf ? 1 : 0 }, noise: shared.noise },
       vertexShader: "attribute float card; varying vec2 vUv; varying float vCard; varying vec3 vN; void main() { vUv = uv; vCard = card; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `varying vec2 vUv; varying float vCard; varying vec3 vN; uniform sampler2D map, noise; uniform vec3 base, other; uniform float keep, isLeaf;
-        void main() { vec3 c = base * (0.6 + 0.6 * texture2D(noise, vUv * vec2(1.0, 0.1)).r); if (isLeaf > 0.5) { if (vCard > keep) discard; vec4 t = texture2D(map, vUv); if (t.a < 0.4) discard; c = mix(base, other, vCard * 0.6) * (0.72 + 0.46 * fract(vCard * 7.31)) * pow(t.r, 1.4) * 1.3; } c *= 0.74 + 0.26 * clamp(vN.y * 0.6 + 0.6, 0.0, 1.0); gl_FragColor = vec4(pow(c, vec3(1.0 / 2.2)), 1.0); }` });
+      fragmentShader: `varying vec2 vUv; varying float vCard; varying vec3 vN; uniform sampler2D map, noise; uniform vec3 base, other; uniform float keep, isLeaf; ${BEARD}
+        void main() { vec3 c = base * (0.6 + 0.6 * texture2D(noise, vUv * vec2(1.0, 0.1)).r); if (isLeaf > 0.5 && vUv.x > 1.5) { vec2 b = beard(vUv); if (b.x < 0.4) discard; vec2 vMapUv = vUv; c = ${BEARD_TONE}; } else if (isLeaf > 0.5) { if (vCard > keep) discard; vec4 t = texture2D(map, vUv); if (t.a < 0.4) discard; c = mix(base, other, vCard * 0.6) * (0.72 + 0.46 * fract(vCard * 7.31)) * pow(t.r, 1.4) * 1.3; } c *= 0.74 + 0.26 * clamp(vN.y * 0.6 + 0.6, 0.0, 1.0); gl_FragColor = vec4(pow(c, vec3(1.0 / 2.2)), 1.0); }` });
     const old = r.getRenderTarget(), auto = r.autoClear;
     const tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping;
     r.setRenderTarget(this.rt); r.setClearColor(0x4a5038, 0); r.clear(); r.autoClear = false;

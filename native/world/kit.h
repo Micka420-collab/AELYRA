@@ -8,6 +8,9 @@ namespace aelyra::world {
 // Un module, dans le repère du chantier. detail 0 : complet ; 1 : silhouette, pour les lointains.
 void build_piece(Builder& b, const Piece& p, V3 origin, int detail);
 
+bool city_piece(Builder& b, const Piece& p, Rng& r, int detail);  // les modules de la ville haute ; faux si la pièce n'en est pas une
+void stone_span(Builder& b, const Crossing& c, V3 reach, int detail);  // viaduc : `reach` va d'un bout à l'autre, dans son repère
+
 Mesh pieces_mesh(const std::vector<Piece>& pieces, V3 origin, int detail);
 Mesh crossing_mesh(const Crossing& c, V3 origin, int detail);  // passerelle sur le vide ou sur l'eau
 Mesh arch_mesh(bool second, int detail);                       // une moitié d'Arche-sœur, passage selon x
