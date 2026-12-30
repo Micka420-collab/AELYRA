@@ -144,6 +144,7 @@ struct FAelyraAbilityView
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Gauge = 0;
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bReady = false;
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bAimed = false;  // se pose au sol
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bAlly = false;   // pour soi ou pour un autre joueur, à terre s'il s'agit de relever
 };
 
 USTRUCT(BlueprintType)

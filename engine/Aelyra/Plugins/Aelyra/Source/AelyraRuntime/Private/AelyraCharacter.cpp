@@ -57,4 +57,11 @@ void AAelyraCharacter::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
+// Le moteur détruit un acteur tombé sous la carte : le joueur resterait sans corps.
+void AAelyraCharacter::FellOutOfWorld(const UDamageType& Cause)
+{
+	UAelyraRealmSubsystem* Zone = HasAuthority() ? UAelyraRealmSubsystem::Get(this) : nullptr;
+	if (!Zone || !Zone->Rescue(this)) Super::FellOutOfWorld(Cause);
+}
+
 FText AAelyraCharacter::Title() const { return GetPlayerState() ? FText::FromString(GetPlayerState()->GetPlayerName()) : Super::Title(); }

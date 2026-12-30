@@ -27,18 +27,30 @@ Le serveur décide de tout. Un joueur n'envoie que des intentions : ses pas, « 
 | Motion Matching | Côté animation | Ne change rien aux règles. `UAelyraAnimInstance` donne les valeurs dont il a besoin |
 | Enhanced Input | Retenu | Touches réglables, sans fichier de contenu à créer |
 
+## Déplacement prédit
+
+Le personnage bouge chez son joueur sans attendre, et le serveur refait chacun de ses pas. Les deux doivent utiliser la même allure au même pas, sinon le joueur est ramené en arrière.
+
+- **Ce que le joueur décide** (course, esquive) voyage dans ses pas. Tous les pas d'une esquive la portent avec son numéro : si le premier paquet se perd, le suivant la fait partir. Le serveur la juge une seule fois ; s'il refuse, il le dit et le joueur l'efface.
+- **Ce que les règles décident** (ralenti d'une incantation, entrave, projection, charge) part du serveur sous forme d'ordre numéroté. Le joueur l'applique au début d'un pas, et ce pas en porte le numéro. Le serveur l'applique donc au même pas que lui, sans recul visible malgré le retard du réseau.
+- **Contre la triche** : un joueur qui ne répond pas à un ordre a 0,35 seconde, puis le serveur l'applique seul. Une allure inventée chez le client ne change rien chez le serveur. Au-delà de 0,35 seconde d'aller-retour, un ordre peut donc provoquer un petit recul.
+
+Le serveur place lui-même la caméra de chaque joueur : un client ne peut pas se faire envoyer ce qui se passe ailleurs sur la carte.
+
 ## Où brancher les animations, les effets et les écrans
 
 - **Animations** : dériver le Blueprint d'animation de `UAelyraAnimInstance` (vitesse, course, chute, élan, garde, technique en cours).
 - **Effets et sons** : remplir un `UAelyraPresentation`, une table « fait » → montage, effet, son. `damage.fire` se cherche avant `damage`. Rien n'est joué si la table est vide.
 - **Zones de danger** : `UAelyraCombatComponent.Casting` donne la technique en préparation, son début, sa fin, sa direction et l'endroit où elle tombera ; `Grounds` donne les sols qui agissent encore, y compris à un joueur arrivé après.
 - **Créatures** : une classe par créature dans Paramètres du projet > Jeu > AELYRA.
-- **Objets d'une carte** : poser `UAelyraInteractableComponent` sur n'importe quel acteur, ou lister le lieu dans `design/data/places.json`.
+- **Objets d'une carte** : poser `UAelyraInteractableComponent` sur un acteur dont la case Replicates est cochée, ou lister le lieu dans `design/data/places.json`.
 - **Écrans** : `UAelyraProfileComponent` (sac, or, quêtes, dialogue) et `UAelyraCombatComponent` (vie, endurance, recharges). L'écran d'essai `AAelyraHUD` est fait pour être remplacé.
 
 ## Touches
 
 ZQSD pour marcher, Espace pour sauter, Maj pour courir, A pour esquiver, E pour agir, Tab pour changer de cible, clic gauche et 1 à 8 pour les techniques, X et L pour celles de la voie, W pour la potion.
+
+X et L répondent dès le niveau 1. Une technique d'aide ne vise jamais une créature : elle va au joueur choisi ou, à défaut, à celui que l'on regarde, un joueur à terre d'abord ; sans personne, elle est pour soi.
 
 ## Essayer
 
@@ -62,5 +74,6 @@ Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` 
 - Les données ne disent pas combien d'expérience rapporte un combat ou une quête. Le niveau ne monte donc pas tout seul.
 - Pas encore de groupes, de duels, de montures, d'usure ni de ramassage dans la zone. La fatigue de chasse et la bourse y sont.
 - Un joueur qui quitte en plein combat disparaît aussitôt.
+- Une même personne n'a qu'un corps : sa dernière connexion remplace la précédente. Cela suppose un service en ligne qui vérifie les identités ; sans lui, un client modifié peut se faire passer pour un autre.
 - Les installations d'Unreal venues du lanceur Epic ne savent pas construire de serveur dédié. Il faudra le moteur compilé depuis ses sources.
 - La charge est mesurée hors d'Unreal : 100 joueurs et 300 créatures demandent 0,8 ms par pas en médiane sur une machine de développement. Le coût du réseau et des corps dans Unreal reste à mesurer.

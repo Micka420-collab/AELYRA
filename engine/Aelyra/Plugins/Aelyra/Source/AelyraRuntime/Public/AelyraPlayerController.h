@@ -34,14 +34,17 @@ public:
 	// -- gestes, appelables aussi par un écran ou un essai
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Interact();
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") void NextTarget();
+	// 0 à 7 : techniques de la classe ; 8 et 9 : celles de la voie.
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") void UseSlot(int32 Slot);
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Dodge();
 	TArray<FAelyraEntry> Entries() const;
 	const FString& LastNotice() const { return Notice; }
 	double NoticeAge() const;
 
+	virtual void PostInitializeComponents() override;
+	virtual void SpawnPlayerCameraManager() override;
+
 protected:
-	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
 
 private:
@@ -55,6 +58,7 @@ private:
 
 	AAelyraBody* Hero() const;
 	TArray<AAelyraBody*> Foes() const;
+	AAelyraBody* Friend(float Range) const;
 	FVector Heading(const FVector2D& Input) const;
 	bool Aim(float Range, FVector& Out) const;
 

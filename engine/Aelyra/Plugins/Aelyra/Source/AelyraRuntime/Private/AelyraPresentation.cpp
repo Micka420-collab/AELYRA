@@ -1,5 +1,6 @@
 #include "AelyraPresentation.h"
 
+#include "AelyraRealmSubsystem.h"
 #include "AelyraTypes.h"
 #include "Animation/AnimMontage.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -30,6 +31,8 @@ void UAelyraPresentation::Play(ACharacter* Body, const FAelyraCue& Cue) const
 	{
 		ACharacter* Who = Body.Get();
 		if (!Who) return;
+		if (UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(Who))
+			for (UObject* Asset : {static_cast<UObject*>(Chosen.Montage.Get()), static_cast<UObject*>(Chosen.Effect.Get()), static_cast<UObject*>(Chosen.Sound.Get())}) Zone->Keep(Asset);
 		if (UAnimMontage* Montage = Chosen.Montage.Get()) Who->PlayAnimMontage(Montage);
 		// Un sort posé se montre là où il tombe ; tout le reste, sur le corps.
 		const bool bPlaced = !At.IsZero();

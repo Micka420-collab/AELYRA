@@ -4,6 +4,7 @@
 #include "AelyraCombatComponent.h"
 #include "AelyraCreature.h"
 #include "AelyraData.h"
+#include "AelyraGameMode.h"
 #include "AelyraInteractableComponent.h"
 #include "AelyraMovementComponent.h"
 #include "AelyraNative.h"
@@ -12,6 +13,7 @@
 #include "AelyraRealmSubsystem.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/PlayerState.h"
 #include "Misc/AutomationTest.h"
 #include "Tests/NetTestHelpers.h"
 
@@ -41,6 +43,21 @@ namespace
 		++GFrameCounter;
 	}
 
+	// Une image où chaque paquet met plusieurs images à arriver, dans les deux sens.
+	void TickLate(UE::Net::FTestWorlds& Worlds, uint32 Frames)
+	{
+		Worlds.TickServerAndDelay(Frames);
+		Worlds.TickClientsAndDelay(Frames);
+		++GFrameCounter;
+	}
+
+	// Le corps d'un joueur tel que le voit un autre.
+	AAelyraCharacter* SeenBy(const FPair& Witness, uint32 Id)
+	{
+		for (TActorIterator<AAelyraCharacter> It(Witness.Client->GetWorld()); It; ++It) if (It->GetCombat()->Id == Id) return *It;
+		return nullptr;
+	}
+
 	// Rejoint, puis attend que le corps du client existe et soit entré dans la zone.
 	bool Join(FAutomationTestBase& Test, UE::Net::FTestWorlds& Worlds, FPair& Out)
 	{
@@ -53,7 +70,7 @@ namespace
 			Out.Server = Remote ? Cast<AAelyraCharacter>(Remote->GetPawn()) : nullptr;
 			Out.Player = Mine ? Cast<AAelyraPlayerController>(Mine->GetFirstPlayerController()) : nullptr;
 			Out.Client = Out.Player ? Cast<AAelyraCharacter>(Out.Player->GetPawn()) : nullptr;
-			return Out.Server && Out.Client && Out.Client->GetCombat()->Id != 0 && Out.Client->GetCombat()->WalkSpeed > 0 && Out.Player->GetProfile()->Revision > 0;
+			return Out.Server && Out.Client && Out.Client->GetCombat()->Id != 0 && Out.Client->GetMovement()->GetWalk() > 0 && Out.Player->GetProfile()->Revision > 0;
 		}, 1.f / 60, 600);
 		return Test.TestTrue(TEXT("le personnage du client est prêt"), bReady);
 	}
@@ -111,6 +128,34 @@ bool FAelyraNetTest::RunTest(const FString&)
 	TestTrue(TEXT("étape sautée refusée"), Profile->Active.ContainsByPredicate([](const FAelyraActiveQuest& Q) { return Q.Step == TEXT("chest"); }));
 	TestEqual(TEXT("or inchangé"), int64(Zone->GetRealm()->ledger.gold("c:" + Zone->GetRealm()->hero(One.Server->GetCombat()->Id)->record->key)), Gold);
 	TestTrue(TEXT("grand livre juste"), Zone->GetRealm()->ledger.audit().empty());
+
+	// Un client ne choisit ni d'où le serveur le croit regarder, ni un nouveau nom en pleine partie, ni l'arrêt du monde.
+	APlayerController* Remote = Worlds.GetServerPlayerControllerOfClient(0);
+	AAelyraGameMode* Rules = Worlds.Server.GetWorld()->GetAuthGameMode<AAelyraGameMode>();
+	if (!TestNotNull(TEXT("partie d'essai"), Rules)) return false;
+	Remote->ServerUpdateCamera(FVector(90000, 0, 0), 0);
+	Worlds.TickAll(3);
+	FVector Eyes;
+	FRotator Turn;
+	Remote->GetPlayerViewPoint(Eyes, Turn);
+	TestTrue(*FString::Printf(TEXT("le serveur place lui-même la caméra (%s)"), *Eyes.ToCompactString()), FVector::Dist(Eyes, One.Server->GetActorLocation()) < 1000);
+	const FString Name = Remote->PlayerState->GetPlayerName();
+	Rules->ChangeName(Remote, TEXT("Tovan"), true);
+	TestEqual(TEXT("nom gardé"), Remote->PlayerState->GetPlayerName(), Name);
+	TestFalse(TEXT("un joueur n'arrête pas le monde"), Rules->SetPause(Remote));
+	Rules->ChangeName(Remote, Worlds.GetServerPlayerControllerOfClient(1)->PlayerState->GetPlayerName().ToUpper(), false);
+	TestFalse(TEXT("deux joueurs n'ont jamais le même nom, majuscules ou non"), Remote->PlayerState->GetPlayerName() == Worlds.GetServerPlayerControllerOfClient(1)->PlayerState->GetPlayerName());
+
+	// La même personne revient après une coupure : l'ancienne connexion s'efface devant la nouvelle.
+	if (const FUniqueNetIdRepl Person = Remote->PlayerState->GetUniqueId(); Person.IsValid())
+	{
+		AAelyraPlayerController* Again = Worlds.Server.GetWorld()->SpawnActor<AAelyraPlayerController>();
+		TestTrue(TEXT("de retour"), Rules->InitNewPlayer(Again, Person, FString(), FString()).IsEmpty());
+		TestTrue(TEXT("ancien corps retiré"), !IsValid(Remote) && !IsValid(One.Server));
+		TestTrue(TEXT("l'autre joueur reste"), IsValid(Two.Server) && Two.Server->GetCombat()->Id != 0);
+		Again->Destroy();
+	}
+	else AddInfo(TEXT("retour après une coupure non essayé ici : ce montage ne donne pas d'identité aux joueurs"));
 	return !HasAnyErrors();
 }
 
@@ -127,8 +172,8 @@ bool FAelyraGroundTest::RunTest(const FString&)
 	const uint32 Archer = One.Client->GetCombat()->Id;
 	auto Seen = [Archer](const FPair& By) -> const UAelyraCombatComponent*
 	{
-		for (TActorIterator<AAelyraCharacter> It(By.Client->GetWorld()); It; ++It) if (It->GetCombat()->Id == Archer) return It->GetCombat();
-		return nullptr;
+		const AAelyraCharacter* Body = SeenBy(By, Archer);
+		return Body ? Body->GetCombat() : nullptr;
 	};
 	if (!TestTrue(TEXT("l'archer est vu par l'autre joueur"), Seen(Two) != nullptr)) return false;
 	// L'essai tient le rôle du serveur : un arc dans le sac, le niveau 10, puis de quoi lancer.
@@ -216,15 +261,118 @@ bool FAelyraPredictionTest::RunTest(const FString&)
 	// Un client modifié qui se croit plus rapide ou jamais essoufflé est ramené à la vitesse des règles.
 	const double Pace = UAelyraRealmSubsystem::Get(Worlds.Server.GetWorld())->GetRealm()->pace(One.Server->GetCombat()->Id) * AelyraNative::Meter;
 	const FVector Start = One.Server->GetActorLocation();
+	auto Cheat = [&]
+	{
+		FAelyraOrder Order;  // numéro zéro : il ne reconnaît jamais avoir reçu ceux du serveur
+		Order.Walk = float(Pace * 4);
+		One.Client->GetMovement()->ClientOrder_Implementation(Order);
+	};
 	for (int32 Tick = 0; Tick < 120; ++Tick)
 	{
-		One.Client->GetCombat()->WalkSpeed = float(Pace * 4);
+		Cheat();
 		One.Client->AddMovementInput(FVector(0, 1, 0));
 		Worlds.TickAll();
 	}
 	const double Reached = FVector::Dist2D(Start, One.Server->GetActorLocation());
 	TestTrue(TEXT("le serveur l'a laissé marcher"), Reached > Pace);
 	TestTrue(*FString::Printf(TEXT("vitesse truquée refusée par le serveur : %.0f cm en 2 s pour %.0f permis"), Reached, Pace * 2), Reached < Pace * 2 * 1.1);
+	// Le même, déséquilibré par un coup, fait la sourde oreille : le serveur l'arrête quand même.
+	const aelyra::Realm* Realm = UAelyraRealmSubsystem::Get(Worlds.Server.GetWorld())->GetRealm();
+	const_cast<aelyra::Unit*>(Realm->unit(One.Server->GetCombat()->Id))->staggered_until = Realm->now() + 2;
+	FVector Stopped = One.Server->GetActorLocation();
+	for (int32 Tick = 0; Tick < 90; ++Tick)
+	{
+		Cheat();
+		One.Client->AddMovementInput(FVector(0, 1, 0));
+		Worlds.TickAll();
+		if (Tick == 35) Stopped = One.Server->GetActorLocation();
+	}
+	TestTrue(*FString::Printf(TEXT("ordre d'arrêt ignoré par le client, imposé par le serveur (%.0f cm de trop)"), FVector::Dist2D(Stopped, One.Server->GetActorLocation())), FVector::Dist2D(Stopped, One.Server->GetActorLocation()) < 5);
+	return !HasAnyErrors();
+}
+
+// Ce que le serveur impose arrive en retard chez le joueur : ni recul, ni esquive perdue.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraOrderTest, "Aelyra.Reseau.Ordres", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraOrderTest::RunTest(const FString&)
+{
+	UE::Net::FScopedTestSettings Settings;
+	UE::Net::FTestWorlds Worlds(Map, Mode);
+	Worlds.SetTickInSeconds(1.f / 60);
+	FPair One, Two;
+	if (!Join(*this, Worlds, One) || !Join(*this, Worlds, Two)) return false;
+	Worlds.TickAll(30);
+	const aelyra::Rules& Rules = FAelyraData::Get()->reference.rules;
+	const aelyra::Realm* Realm = UAelyraRealmSubsystem::Get(Worlds.Server.GetWorld())->GetRealm();
+	const uint32 Id = One.Client->GetCombat()->Id;
+	aelyra::Unit* Unit = const_cast<aelyra::Unit*>(Realm->unit(Id));
+	const AAelyraCharacter* Seen = SeenBy(Two, Id);
+	if (!TestTrue(TEXT("personnage connu des règles et vu par l'autre joueur"), Unit && Seen)) return false;
+	UAelyraMovementComponent* Move = One.Client->GetMovement();
+	const double Full = Rules.dodge_distance * AelyraNative::Meter;
+	auto Gap = [&] { return FVector::Dist2D(One.Client->GetActorLocation(), One.Server->GetActorLocation()); };
+
+	// Six images de retard dans chaque sens, 200 ms aller-retour. Le joueur court en rond pendant que les règles le ralentissent,
+	// le figent et le projettent.
+	One.Server->TeleportTo(FVector(-1500, 0, 100), FRotator::ZeroRotator);  // loin des murs
+	Worlds.TickAll(60);
+	const int32 Before = Move->GetCorrections();
+	double Slowest = 1.e9, Fastest = 0;
+	for (int32 Tick = 0; Tick < 600; ++Tick)
+	{
+		const double Turn = Tick * .015;
+		One.Client->AddMovementInput(FVector(FMath::Cos(Turn), FMath::Sin(Turn), 0));
+		Move->Sprint(Tick % 200 > 100);
+		if (Tick % 100 == 40) Unit->statuses.push_back({aelyra::St::Slow, .5, Realm->now() + .5, 0, Realm->now(), 0});
+		if (Tick % 200 == 90) Unit->staggered_until = Realm->now() + .4;
+		if (Tick % 150 == 120) One.Server->GetMovement()->Lunge(FVector(-700, 300, 0), .25f);
+		TickLate(Worlds, 6);
+		if (Tick < 60) continue;
+		Slowest = FMath::Min(Slowest, One.Client->GetVelocity().Size2D());
+		Fastest = FMath::Max(Fastest, One.Client->GetVelocity().Size2D());
+	}
+	const int32 Pulled = Move->GetCorrections() - Before;
+	TestTrue(*FString::Printf(TEXT("ralenti, figé et projeté pour de bon (de %.0f à %.0f cm/s)"), Slowest, Fastest), Slowest < 1 && Fastest > 700);
+	TestTrue(*FString::Printf(TEXT("aucun recul malgré 200 ms de retard (%d corrections)"), Pulled), Pulled == 0);
+	Move->Sprint(false);
+	Worlds.TickAll(90);
+	TestTrue(*FString::Printf(TEXT("même arrivée (écart %.1f cm)"), Gap()), Gap() < 3);
+
+	// Esquive dont le premier paquet se perd : elle a lieu quand même, entière et sans recul.
+	const FVector Left = One.Server->GetActorLocation();
+	const int32 Calm = Move->GetCorrections();
+	TestTrue(TEXT("esquive demandée"), One.Client->GetCombat()->Dodge(FVector(1, 0, 0)));
+	TickApart(Worlds, false, true);
+	bool bSeen = false;
+	for (int32 Tick = 0; Tick < 45; ++Tick) { Worlds.TickAll(); bSeen |= Seen->GetMovement()->IsLunging(); }
+	TestNearlyEqual(TEXT("esquive entière chez le serveur malgré la perte"), FVector::Dist2D(Left, One.Server->GetActorLocation()), Full, 25.0);
+	TestTrue(*FString::Printf(TEXT("sans recul (%d corrections, écart %.1f cm)"), Move->GetCorrections() - Calm, Gap()), Move->GetCorrections() == Calm && Gap() < 3);
+	TestTrue(TEXT("l'autre joueur la voit"), bSeen);
+
+	// Touche pressée au moment où une correction arrive : l'esquive n'est jamais avalée.
+	for (int32 Wait = 0; Wait < 10; ++Wait)
+	{
+		Worlds.TickAll(75);
+		const int32 Count = Move->GetCorrections();
+		One.Server->SetActorLocation(One.Server->GetActorLocation() + FVector(0, 30, 0));
+		const FVector From = One.Server->GetActorLocation();
+		Worlds.TickAll(Wait);
+		Move->Sprint(true);
+		TestTrue(TEXT("esquive demandée"), One.Client->GetCombat()->Dodge(FVector(Wait % 2 ? 1 : -1, 0, 0)));
+		Worlds.TickAll(45);
+		Move->Sprint(false);
+		TestTrue(TEXT("la correction a bien eu lieu"), Move->GetCorrections() > Count);
+		TestNearlyEqual(*FString::Printf(TEXT("esquive demandée %d images après le décalage"), Wait), FVector::Dist2D(From, One.Server->GetActorLocation()), Full, 25.0);
+		TestTrue(*FString::Printf(TEXT("même arrivée (écart %.1f cm)"), Gap()), Gap() < 3);
+	}
+
+	// La course se voit aussi de l'extérieur.
+	bSeen = false;
+	Move->Sprint(true);
+	for (int32 Tick = 0; Tick < 40; ++Tick) { One.Client->AddMovementInput(FVector(-1, 0, 0)); Worlds.TickAll(); bSeen |= Seen->GetMovement()->IsSprinting(); }
+	TestTrue(TEXT("l'autre joueur le voit courir"), bSeen);
+	Move->Sprint(false);
+	Worlds.TickAll(30);
+	TestFalse(TEXT("puis s'arrêter"), Seen->GetMovement()->IsSprinting() || Seen->GetMovement()->IsLunging());
 	return !HasAnyErrors();
 }
 #endif

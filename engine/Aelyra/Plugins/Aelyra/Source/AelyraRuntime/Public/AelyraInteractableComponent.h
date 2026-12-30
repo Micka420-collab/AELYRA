@@ -1,4 +1,4 @@
-// Rend un acteur utilisable : personne, coffre, porte, butin, indice ou lieu de quête. À poser sur n'importe quel acteur d'une carte.
+// Rend un acteur utilisable : personne, coffre, porte, butin, indice ou lieu de quête. À poser sur un acteur répliqué d'une carte.
 //
 // Le composant décrit l'objet au serveur et dit à l'acteur dans quel état il est. L'acteur, lui, ne s'occupe que de l'image :
 // lire IsOpen() quand OnState part.
