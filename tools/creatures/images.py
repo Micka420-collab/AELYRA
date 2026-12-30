@@ -80,6 +80,91 @@ def studio(cible=0.3, ampleur=1.0, nom="studio"):
     return sc
 
 
+def _rivage(N, cible):
+    """Le port derrière le quai : eau, pieux cordés, toits au loin dans la brume, soleil bas."""
+    import bpy
+    sc = bpy.context.scene
+
+    def matiere(nom):
+        m = bpy.data.materials.new(nom)
+        m.use_nodes = True
+        return m, m.node_tree, m.node_tree.nodes["Principled BSDF"]
+
+    def noeud(g, t, **k):
+        return _regle(g.nodes.new(t), **k)
+    eau = bpy.data.meshes.new("eau")
+    eau.from_pydata([(-300, 3.0, -0.75), (300, 3.0, -0.75), (300, 600, -0.75), (-300, 600, -0.75)], [], [(0, 1, 2, 3)])
+    m, g, b = matiere("eau")
+    b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = (0.012, 0.030, 0.034, 1), 0.06
+    p, k = noeud(g, "ShaderNodeNewGeometry"), noeud(g, "ShaderNodeMapping")
+    k.inputs["Scale"].default_value = (0.55, 1.5, 1)
+    g.links.new(p.outputs[0], k.inputs[0])
+    n, bo = noeud(g, "ShaderNodeTexNoise"), noeud(g, "ShaderNodeBump")
+    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 1.6, 5
+    bo.inputs["Distance"].default_value, bo.inputs["Strength"].default_value = 0.10, 0.55
+    g.links.new(k.outputs[0], n.inputs["Vector"])
+    g.links.new(n.outputs[0], bo.inputs["Height"])
+    g.links.new(bo.outputs[0], b.inputs["Normal"])
+    eau.materials.append(m)
+    sc.collection.objects.link(bpy.data.objects.new("eau", eau))
+
+    bois, g, b = matiere("pieux")
+    p, k, z = noeud(g, "ShaderNodeNewGeometry"), noeud(g, "ShaderNodeMapping"), noeud(g, "ShaderNodeSeparateXYZ")
+    k.inputs["Scale"].default_value = (9, 9, 0.7)
+    g.links.new(p.outputs[0], k.inputs[0])
+    g.links.new(p.outputs[0], z.inputs[0])
+    n = noeud(g, "ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Roughness"].default_value = 2.0, 9, 0.68
+    g.links.new(k.outputs[0], n.inputs["Vector"])
+    r = noeud(g, "ShaderNodeValToRGB")
+    r.color_ramp.elements[0].position, r.color_ramp.elements[0].color = 0.34, (0.012, 0.009, 0.007, 1)
+    r.color_ramp.elements[1].position, r.color_ramp.elements[1].color = 0.68, (0.150, 0.112, 0.078, 1)
+    g.links.new(n.outputs[0], r.inputs[0])
+    h, mx = noeud(g, "ShaderNodeMapRange"), noeud(g, "ShaderNodeMix", data_type="RGBA")
+    h.inputs["From Min"].default_value, h.inputs["From Max"].default_value = 0.55, -0.35       # marque des marées
+    g.links.new(z.outputs[2], h.inputs[0])
+    g.links.new(h.outputs[0], mx.inputs["Factor"])
+    g.links.new(r.outputs[0], mx.inputs[6])
+    mx.inputs[7].default_value = (0.018, 0.026, 0.014, 1)
+    g.links.new(mx.outputs[2], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.72
+    bo = noeud(g, "ShaderNodeBump")
+    bo.inputs["Distance"].default_value = 0.03
+    g.links.new(n.outputs[0], bo.inputs["Height"])
+    g.links.new(bo.outputs[0], b.inputs["Normal"])
+    corde, g, b = matiere("corde")
+    b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = (0.16, 0.125, 0.080, 1), 0.9
+    for x, y, r_, l in ((-3.0, 3.6, 0.17, 1.35), (-1.35, 4.9, 0.15, 0.95), (1.75, 4.2, 0.18, 1.45), (3.6, 5.6, 0.16, 1.05),
+                        (0.2, 7.2, 0.17, 1.25), (-5.4, 6.4, 0.19, 1.65), (5.8, 4.4, 0.18, 1.2), (-8.0, 9.0, 0.2, 1.8), (8.6, 8.0, 0.2, 1.6)):
+        bpy.ops.mesh.primitive_cone_add(vertices=40, radius1=r_ * 1.08, radius2=r_ * 0.94, depth=l + 2.0, location=(x, y, (l - 2.0) / 2),
+                                        rotation=(0.012 * y, 0.014 * x, x))
+        bpy.context.object.data.materials.append(bois)
+        for i in range(4):
+            bpy.ops.mesh.primitive_torus_add(major_radius=r_ * 1.03, minor_radius=0.019, major_segments=48, minor_segments=10,
+                                             location=(x, y, l - 0.36 + 0.036 * i), rotation=(0.05, 0.03, 0))
+            bpy.context.object.data.materials.append(corde)
+    loin, g, b = matiere("loin")
+    b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = (0.10, 0.085, 0.085, 1), 1.0
+    b.inputs["Emission Color"].default_value, b.inputs["Emission Strength"].default_value = (0.30, 0.21, 0.17, 1), 0.55      # brume
+    hasard = np.random.default_rng(12)
+    for i in range(34):
+        x, y, w, h_ = -62 + i * 3.8 + hasard.uniform(-1, 1), 62 + hasard.uniform(-8, 14), hasard.uniform(2.2, 4.2), hasard.uniform(3.0, 7.5)
+        h_ *= 1.0 + 1.5 * math.exp(-((x + 22) / 13) ** 2)                 # la butte de la carapace, à gauche
+        t = h_ + w * hasard.uniform(0.45, 0.8)
+        maison = bpy.data.meshes.new("maison")
+        maison.from_pydata([(x - w, y, -2), (x + w, y, -2), (x + w, y, h_), (x, y, t), (x - w, y, h_), (x + w * 1.12, y - .1, h_ - .15), (x - w * 1.12, y - .1, h_ - .15)],
+                           [], [(0, 1, 2, 3, 4), (6, 5, 3)])
+        maison.materials.append(loin)
+        sc.collection.objects.link(bpy.data.objects.new("maison", maison))
+    l = bpy.data.lights.new("soleil", "SUN")
+    l.energy, l.angle, l.color = 5.0, math.radians(2.0), (1.0, 0.72, 0.46)
+    s = bpy.data.objects.new("soleil", l)
+    s.rotation_euler = (math.radians(60), 0, math.radians(-28))
+    sc.collection.objects.link(s)
+    lampe("ciel", (3.0, -2.6, 2.2), (0, 0, cible), 3.0, 110, (0.62, 0.78, 1.0))
+    lampe("contre", (-1.2, 3.6, 2.4), (0, 0, cible), 1.2, 120, (1.0, 0.74, 0.50))
+
+
 def quai(cible=0.3, heure="soir"):
     """Un quai mouillé pour présenter une bête : dalles, flaques, pieux flous au loin. Décor de rendu, pas celui du jeu."""
     import bpy
@@ -103,7 +188,9 @@ def quai(cible=0.3, heure="soir"):
     g.nodes["Background"].inputs[1].default_value = 1.0
     # dalles : brique large, joints creux, flaques lisses par grandes taches
     sol = bpy.data.meshes.new("sol")
-    sol.from_pydata([(-40, -40, 0), (40, -40, 0), (40, 40, 0), (-40, 40, 0)], [], [(0, 1, 2, 3)])
+    fin_ = 3.0 if heure == "soir" else 40
+    sol.from_pydata([(-40, -40, 0), (40, -40, 0), (40, fin_, 0), (-40, fin_, 0), (-40, fin_ + 0.05, -0.06), (40, fin_ + 0.05, -0.06),
+                     (-40, fin_ + 0.05, -3), (40, fin_ + 0.05, -3)], [], [(0, 1, 2, 3), (3, 2, 5, 4), (4, 5, 7, 6)])
     o = bpy.data.objects.new("sol", sol)
     sc.collection.objects.link(o)
     m = bpy.data.materials.new("dalles")
@@ -165,20 +252,7 @@ def quai(cible=0.3, heure="soir"):
     g.links.new(h.outputs[0], bo.inputs["Height"])
     g.links.new(bo.outputs[0], b.inputs["Normal"])
     if heure == "soir":
-        bois = bpy.data.materials.new("pieux")
-        bois.use_nodes = True
-        p = bois.node_tree.nodes["Principled BSDF"]
-        p.inputs["Base Color"].default_value, p.inputs["Roughness"].default_value = (0.040, 0.032, 0.026, 1), 0.7
-        for x, y, r_, l in ((-3.1, 4.6, 0.17, 1.5), (-1.2, 5.6, 0.15, 1.15), (1.6, 5.2, 0.18, 1.75), (3.4, 6.4, 0.16, 1.3), (0.3, 7.4, 0.17, 1.6), (-5.2, 6.8, 0.19, 1.9), (5.6, 5.4, 0.18, 1.5)):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=r_, depth=l, location=(x, y, l / 2), rotation=(0.02 * x, 0.015 * y, 0))
-            bpy.context.object.data.materials.append(bois)
-        l = bpy.data.lights.new("soleil", "SUN")
-        l.energy, l.angle, l.color = 5.0, math.radians(2.0), (1.0, 0.72, 0.46)
-        s = bpy.data.objects.new("soleil", l)
-        s.rotation_euler = (math.radians(60), 0, math.radians(-28))
-        sc.collection.objects.link(s)
-        lampe("ciel", (3.0, -2.6, 2.2), (0, 0, cible), 3.0, 110, (0.62, 0.78, 1.0))
-        lampe("contre", (-1.2, 3.6, 2.4), (0, 0, cible), 1.2, 120, (1.0, 0.74, 0.50))
+        _rivage(N, cible)
     bpy.context.view_layer.update()
     return sc
 
