@@ -7,12 +7,22 @@ MAX_LINE = 180
 MAX_SUMMARY = 260
 TOKEN = re.compile(r"\{(\w*)\}")
 FORBIDDEN = set("{}<>\n\t'\"—–")
-# Le personnage n'a pas de genre imposé : on évite les accords qui en supposent un.
+# Ni le personnage ni Mahé n'ont de genre imposé : on évite les accords qui en supposent un.
 ACCORDS = ("arrivé|venu|revenu|parti|reparti|resté|seul|prêt|perdu|tombé|rentré|descendu|monté|remonté|sorti|entré|passé|"
            "mort|né|sûr|certain|fou|content|heureux|curieux|sérieux|premier|dernier|assis|fatigué|trempé|blessé|gelé|"
            "attendu|invité|courageux|têtu|gentil|nouveau|étranger|doué|obligé|forcé|bon|meilleur|grand|petit|vivant")
-GENDERED = re.compile(rf"\b(?:tu es|t’es|tu n’es|tu étais|tu seras|tu sembles|tu as l’air|te voilà|te voici|te revoilà)"
-                      rf" (?:(?:pas|plus|jamais|bien|déjà|enfin|encore|si|trop|très|le|la|un|une) ){{0,2}}(?:{ACCORDS})(?:e|s|es|ne|lle)?\b", re.I)
+OBJETS = ("attendu|oublié|reconnu|vu|entendu|cherché|trouvé|retrouvé|inventé|perdu|suivi|choisi|aidé|sauvé|porté|appelé|"
+          "invité|connu|aimé|envoyé|accompagné|réveillé|prévenu|remplacé|embauché|ramené|soigné|cru")
+REFLECHIS = "tu|trompé|perdu|arrêté|assis|levé|battu|caché|souvenu|endormi|réveillé|penché|retourné|tenu|jeté|mis|assoupi"
+ENTRE = r"(?:(?:pas|plus|jamais|bien|déjà|enfin|encore|toujours|même|si|trop|très|le|la|un|une) ){0,2}"
+FIN = r"(?:e|s|es|ne|lle)?\b"
+AVOIR = "ai|as|a|avons|avez|ont|avais|avait|avaient|aurais|aurait|aura|avoir"
+GENDERED = re.compile(
+    rf"\b(?:(?:tu es|t’es|tu n’es|tu étais|tu seras|tu sembles|tu as l’air|te voilà|te voici|te revoilà) {ENTRE}(?:{ACCORDS})"
+    rf"|t’(?:{AVOIR}) {ENTRE}(?:{OBJETS})|tu (?:ne )?t’(?:es|étais) {ENTRE}(?:{REFLECHIS})){FIN}", re.I)
+MAHE = re.compile(rf"\b(?:je (?:suis|étais|serai|reste|me sens|me suis|m’étais) {ENTRE}(?:{ACCORDS}|{REFLECHIS})"
+                  rf"|m’(?:{AVOIR}) {ENTRE}(?:{OBJETS})){FIN}", re.I)
+MAHE_VU = re.compile(rf"\bMahé (?:est|était|reste|semble|a l’air)? ?{ENTRE}(?:{ACCORDS}){FIN}", re.I)
 
 
 def lines(script):
@@ -63,6 +73,8 @@ def check_text(key, text, tokens, limit=MAX_LINE):
 
 def check_scripts(scripts, tokens):
     for key, text in strings(scripts).items():
+        if key.endswith((".label", ".objective")) and (hit := GENDERED.search(text) or MAHE_VU.search(text)):
+            raise StoryError(f"{key} : accord qui suppose un genre, « {hit.group(0)} »")
         check_text(key, text, tokens, MAX_SUMMARY if key.endswith(".summary") or ".journal." in key else MAX_LINE)
     heard = {}
     for script in scripts.values():
@@ -70,5 +82,7 @@ def check_scripts(scripts, tokens):
             text = line["text"]
             if (line["when"] or {}).get("voie") != ["Yin"] and (hit := GENDERED.search(text)):
                 raise StoryError(f"{key} : accord qui suppose le genre du personnage, « {hit.group(0)} »")
+            if hit := MAHE_VU.search(text) or (line["speaker"] == "mahe" and MAHE.search(text)):
+                raise StoryError(f"{key} : accord qui suppose le genre de Mahé, « {hit.group(0)} »")
             if len(text) >= 30 and heard.setdefault(text, key) != key:
                 raise StoryError(f"{key} : même réplique que {heard[text]}")

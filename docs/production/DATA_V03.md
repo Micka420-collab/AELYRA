@@ -6,18 +6,18 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 ## Référentiels
 | Fichier | Lignes métier | Propriétaire proposé |
 |---|---:|---|
-| items.json | 134 | économie/inventaire |
-| zones.json | 27 | world/level design |
-| creatures.json | 41 | faune/IA |
-| npcs.json | 53 | narration |
-| quests.json | 55 | narration/quest engine |
+| items.json | 141 | économie/inventaire |
+| zones.json | 28 | world/level design |
+| creatures.json | 44 | faune/IA |
+| npcs.json | 54 | narration |
+| quests.json | 89 | narration/quest engine |
 | recipes.json | 72 | économie/artisanat |
 | events.json | 16 | world engine |
 | abilities.json | 40 | combat |
 | economy.json | 1 | backend/économie |
-| quest_scripts/ (un fichier par chapitre) | 51 | narration/quest engine |
-| chapters.json | 3 | narration |
-| names.json | 6 | narration |
+| quest_scripts/ (un fichier par chapitre) | 86 | narration/quest engine |
+| chapters.json | 5 | narration |
+| names.json | 11 | narration |
 | factions.json | 3 | narration |
 | server_choices.json | 4 | world engine |
 | world_state.json | 15 | world engine |
@@ -25,8 +25,8 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 | classes.json | 5 (et 3 voies) | combat |
 | combat.json | 1 | combat |
 | equipment.json | 37 | combat/économie |
-| creature_combat.json | 22 | combat/IA |
-| loot_tables.json | 21 | économie/butin |
+| creature_combat.json | 25 | combat/IA |
+| loot_tables.json | 24 | économie/butin |
 | dungeons.json | 1 | combat/level design |
 | mounts.json | 16 espèces | élevage |
 | breeding.json | 1 | élevage |
@@ -54,8 +54,4 @@ Simuler acquisition et destruction d'or, acheter/vendre simultanément, tenter u
 Data steward: IDs, intégrité, migrations; gameplay: abilities; world: zones/events; narrative: NPC/quests; economy: items/recipes; art: catalogue et modèles; QA indépendant: validation et scénarios. Ne pas modifier le même fichier binaire simultanément; verrouiller via workflow Git LFS/Anchorpoint vérifié. Code Mode/CLI local et catalogue JSON suffisent au prototype; MCP optionnel si bénéfice démontré.
 
 ## Vérification
-<<<<<<< HEAD
 `python tools/validate_data_v03.py` contrôle les référentiels. `python -m tools.story.check` contrôle les scripts de quêtes et parcourt tous les choix du chapitre un ([format et état du monde](../narration/ETAT_DU_MONDE.md)). `python -m tools.combat.check` contrôle les classes, techniques, équipements et tables de butin ([combat](COMBAT.md)). Le workflow dédié exécute ce script en PR et push. Une validation structurelle réussie ne valide pas les mécaniques, les performances, les assets ni la sécurité du serveur.
-=======
-`python tools/validate_data_v03.py` contrôle les référentiels. `python -m tools.story.check` contrôle les scripts de quêtes et parcourt tous les choix, puis joue une année entière par histoire de serveur ([format et état du monde](../narration/ETAT_DU_MONDE.md)). Le workflow dédié exécute ce script en PR et push. Une validation structurelle réussie ne valide pas les mécaniques, les performances, les assets ni la sécurité du serveur.
->>>>>>> origin/claude/project-thread-wtxjiy

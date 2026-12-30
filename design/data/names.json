@@ -67,6 +67,61 @@
       "trace": "Le goût d’une herbe dans une soupe.",
       "quest_id": "q_soup",
       "flag": "name_mahaut"
+    },
+    {
+      "id": "mahe",
+      "number": 7,
+      "name": "Mahé",
+      "blank_page": false,
+      "npc_id": "mahe",
+      "forgotten_by": "toi",
+      "trace": "Une deuxième clé, une deuxième lanterne, un rire.",
+      "quest_id": "q_mahe",
+      "flag": "name_mahe"
+    },
+    {
+      "id": "lisane",
+      "number": 8,
+      "name": "Lisane",
+      "blank_page": true,
+      "npc_id": "lisane",
+      "forgotten_by": "Orsane, qui verse toujours deux tasses",
+      "trace": "Une ébréchure à gauche de la tasse.",
+      "quest_id": "q_second_cup",
+      "flag": "name_lisane"
+    },
+    {
+      "id": "mirel",
+      "number": 9,
+      "name": "Mirel",
+      "blank_page": true,
+      "npc_id": "mirel",
+      "forgotten_by": "Hédra, sa mère",
+      "trace": "Une toise sans nom et une étiquette cousue.",
+      "quest_id": "q_hedra_counts",
+      "flag": "name_mirel"
+    },
+    {
+      "id": "cassien",
+      "number": 10,
+      "name": "Cassien",
+      "blank_page": true,
+      "npc_id": "cassien",
+      "forgotten_by": "Céleste, qui lui garde une place",
+      "trace": "Une place vide près de l’eau.",
+      "quest_id": "q_place_by_water",
+      "flag": "name_cassien"
+    },
+    {
+      "id": "anselme",
+      "number": 11,
+      "name": "Anselme",
+      "blank_page": true,
+      "npc_id": "anselme",
+      "forgotten_by": "Plume, sa fille",
+      "trace": "Un perroquet qui réclame qu’on ferme la porte.",
+      "quest_id": "q_whose_father",
+      "flag": "name_anselme"
     }
   ]
 }

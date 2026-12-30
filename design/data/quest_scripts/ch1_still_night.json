@@ -44,7 +44,7 @@
               "id": "explorer",
               "label": "« Je dessinais des chemins. »",
               "reply": [
-                {"id": "r01", "speaker": "mahe", "text": "Des chemins où on s’est perdus deux fois."},
+                {"id": "r01", "speaker": "mahe", "text": "Des chemins où on a fait demi-tour deux fois."},
                 {"id": "r02", "speaker": "tovan", "text": "Alors regarde bien celui d’ici. Il change de place chaque matin."}
               ]
             },
@@ -690,7 +690,7 @@
           "objective": "Remonter au quai",
           "dialogue": [
             {"id": "l01", "speaker": "brisequille", "text": "Tu as la tête de quelqu’un qui a vu le fond. Assieds-toi. Dis-moi ton nom, pour vérifier."},
-            {"id": "l02", "speaker": "brisequille", "text": "Le casque rouge t’a suivi jusqu’à l’échelle. Il regarde le phare comme on regarde une maison.", "when": {"flag": ["estran_named"]}}
+            {"id": "l02", "speaker": "brisequille", "text": "Le casque rouge marche derrière toi jusqu’à l’échelle. Il regarde le phare comme on regarde une maison.", "when": {"flag": ["estran_named"]}}
           ]
         }
       ]
@@ -1718,6 +1718,85 @@
             {"id": "l01", "speaker": "tovan", "text": "Voilà le métier. S’ils ne s’aperçoivent de rien, c’est que tu l’as bien fait."},
             {"id": "l02", "speaker": "tovan", "text": "Répète. « Je garde la porte, pas la gloire. »"},
             {"id": "l03", "speaker": "tovan", "text": "Il est court exprès. Les longs, on finit par ne plus savoir ce qu’on a promis."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_sister_arch",
+      "journal": "exploration",
+      "chapter": "ch1_still_night",
+      "opens_week": 2,
+      "summary": "Derrière le refuge se dresse la moitié d’une plaque de mue, haute comme une porte. L’autre moitié est quelque part sur les Routes d’Ambre. L’écaille, elle, s’en souvient.",
+      "fallback": "Une arche déjà trouvée reste ouverte. Le trajet à pied reste toujours possible.",
+      "failure": "Aucun échec possible. Une arche refusée te laisse exactement où tu es.",
+      "steps": [
+        {
+          "id": "nyra",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "nyra",
+          "objective": "Rejoindre Nyra derrière le refuge",
+          "dialogue": [
+            {"id": "l01", "speaker": "nyra", "text": "Je l’ai mesurée trois fois. Une demi-porte. Et quand je passe la main dessous, ma main a froid aux doigts. Pas la mienne. L’autre."}
+          ]
+        },
+        {
+          "id": "inscription",
+          "kind": "decipher",
+          "zone_id": "orea_refuge",
+          "objective": "Lire le mot gravé dessous",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Sept lettres : « halmyre ». Partout sur Oréa, on dit que c’est la marque du fabricant."},
+            {"id": "l02", "speaker": "nyra", "text": "Un fabricant bien vaniteux. Il a signé toutes les arches de l’île. Toutes, et toujours par deux."}
+          ]
+        },
+        {
+          "id": "walk",
+          "kind": "travel",
+          "zone_id": "amber_paths",
+          "objective": "Chercher l’autre moitié à pied",
+          "count": 2,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "On la cherche avec les yeux, et on la trouve avec l’oreille. Elle fredonne quand Oréa respire."},
+            {"id": "l02", "speaker": "narrator", "text": "La cassure est la même, dent pour dent. Un caillou posé d’un côté manque de l’autre. Un oiseau, lui, ne se pose pas la question."}
+          ]
+        },
+        {
+          "id": "pass",
+          "kind": "interact",
+          "zone_id": "amber_paths",
+          "objective": "Passer sous l’arche",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un pas sur l’ambre. Le suivant fait craquer le gravier du refuge. Entre les deux, une seconde de rien, très douce."}
+          ]
+        },
+        {
+          "id": "mark",
+          "kind": "choice",
+          "zone_id": "orea_refuge",
+          "npc_id": "nyra",
+          "objective": "Dire à Nyra ce que tu as senti",
+          "dialogue": [
+            {"id": "l01", "speaker": "nyra", "text": "Alors ? Je veux tout. La température, le bruit, l’odeur. Et ne me dis pas « bizarre », c’est écrit sur toutes mes fiches."}
+          ],
+          "options": [
+            {
+              "id": "felt_held",
+              "label": "« Comme si on me tenait la main. »",
+              "sets": ["arch_held"],
+              "reply": [
+                {"id": "r01", "speaker": "nyra", "text": "Je note : « tenir la main ». Ce n’est pas une unité de mesure. Tant pis, j’invente la colonne."}
+              ]
+            },
+            {
+              "id": "felt_missed",
+              "label": "« Comme si quelqu’un manquait. »",
+              "sets": ["arch_missed"],
+              "reply": [
+                {"id": "r01", "speaker": "nyra", "text": "C’est drôle. Tous ceux qui sont passés me disent une chose ou l’autre. Jamais les deux."}
+              ]
+            }
           ]
         }
       ]

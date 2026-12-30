@@ -28,6 +28,24 @@
       "levels": [4, 6],
       "summary": "Les cités ont juré quelque chose, et la tempête réclame la réponse. Le serveur décide du sort des Vannes-Basses.",
       "question": "Que fait-on de la chaîne ?"
+    },
+    {
+      "id": "ch4_city_that_knows_you",
+      "number": 4,
+      "title": "La ville qui vous connaît",
+      "weeks": [14, 18],
+      "levels": [8, 12],
+      "summary": "À Tessane, les oubliés vivent bien. Quelqu’un t’y attend, et tu ne sais plus qui.",
+      "question": "A-t-on le droit de ramener quelqu’un qui est heureux ?"
+    },
+    {
+      "id": "ch5_rewritten_oath",
+      "number": 5,
+      "title": "Le serment réécrit",
+      "weeks": [19, 26],
+      "levels": [12, 14],
+      "summary": "La comptine des enfants est un serment dont on a retiré les mots gênants. À Ostrelle, quelqu’un les efface encore.",
+      "question": "Que fait-on d’une vérité dont personne n’est prêt à payer le prix ?"
     }
   ]
 }

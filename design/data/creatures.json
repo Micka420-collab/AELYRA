@@ -782,6 +782,71 @@
       "rights_review": "pending"
     },
     {
+      "id": "molt_hermit",
+      "name": "Ermite des Mues",
+      "asset_id": null,
+      "zone_id": "molt_shore",
+      "disposition": "neutral",
+      "level": 9,
+      "niche": "habite les plaques tombées",
+      "telegraph": "rentre dans sa plaque",
+      "loot_ids": [
+        "molt_plate"
+      ],
+      "length_m": 2.2,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 1,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
+      "id": "hollow_molt",
+      "name": "Mue creuse",
+      "asset_id": null,
+      "zone_id": "molt_shore",
+      "disposition": "hostile",
+      "level": 11,
+      "niche": "peau vide que le vent fait marcher",
+      "telegraph": "le vent siffle dedans",
+      "loot_ids": [
+        "molt_plate",
+        "mask_fragment"
+      ],
+      "length_m": 2.4,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 1,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
+      "id": "pool_lurker",
+      "name": "Guetteur des flaques",
+      "asset_id": null,
+      "zone_id": "molt_shore",
+      "disposition": "hostile",
+      "level": 13,
+      "niche": "attend dans les mares laissées par la marée",
+      "telegraph": "des bulles montent",
+      "loot_ids": [
+        "keel_plate",
+        "clean_water"
+      ],
+      "length_m": 2.8,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 1,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
       "id": "bridge_wright",
       "name": "Pontier resté",
       "asset_id": null,

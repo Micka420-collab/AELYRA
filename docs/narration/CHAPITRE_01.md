@@ -17,7 +17,7 @@ Mahé et toi arrivez à Oréa le soir de la fête des marées. Tovan vous ouvre 
 - **Récompenses** : Gourde de Mue
 - **Secours** : Tovan reste au refuge à toute heure et répète la question.
 - **En cas d’échec** : Aucun échec possible.
-- **Le journal se réécrit ensuite** (sauf name_mahe) : Tovan t’a ouvert le refuge le soir de la fête des marées. Il avait préparé deux clés. Une erreur, a-t-il dit.
+- **Le journal se réécrit ensuite** (sauf « La deuxième clé » terminée) : Tovan t’a ouvert le refuge le soir de la fête des marées. Il avait préparé deux clés. Une erreur, a-t-il dit.
 
 **1. Ouvrir ton coffre au refuge**
 
@@ -30,7 +30,7 @@ Mahé et toi arrivez à Oréa le soir de la fête des marées. Tovan vous ouvre 
 - **Tovan** : Ce soir, c’est la fête des marées. Avant la musique, une question que je pose à tous.
 - **Tovan** : Qu’est-ce que tu faisais, avant de monter sur le dos d’un Titan ?
 - ➤ **« Je dessinais des chemins. »**
-  - **Mahé** : Des chemins où on s’est perdus deux fois.
+  - **Mahé** : Des chemins où on a fait demi-tour deux fois.
   - **Tovan** : Alors regarde bien celui d’ici. Il change de place chaque matin.
 - ➤ **« Je réparais ce que les autres jettent. »**
   - **Mahé** : Ma chaise tient encore. Un miracle.
@@ -48,7 +48,7 @@ Une fois l’an, Oréa hisse une voile de lanternes pour remercier le Titan de l
 - **Récompenses** : 15 or, Lanterne de la fête
 - **Secours** : La fête se rejoue en chronique au phare pour qui arrive après la première semaine.
 - **En cas d’échec** : Aucun échec possible. Une lanterne perdue réapparaît chez son marchand.
-- **Le journal se réécrit ensuite** (sauf name_mahe) : Tu as aidé Alva à hisser la voile de lanternes. Puis Oréa s’est arrêtée. Personne ne t’accompagnait.
+- **Le journal se réécrit ensuite** (sauf « La deuxième clé » terminée) : Tu as aidé Alva à hisser la voile de lanternes. Puis Oréa s’est arrêtée. Personne ne t’accompagnait.
 
 **1. Rejoindre Alva au pied du phare**
 
@@ -335,7 +335,7 @@ Sous les trappes du quai, il y a la carapace. Et dans la carapace, quelque chose
 **10. Remonter au quai**
 
 - **Brisequille** : Tu as la tête de quelqu’un qui a vu le fond. Assieds-toi. Dis-moi ton nom, pour vérifier.
-- **Brisequille** *(après « L’appeler par son nom, gravé chez Alva »)* : Le casque rouge t’a suivi jusqu’à l’échelle. Il regarde le phare comme on regarde une maison.
+- **Brisequille** *(après « L’appeler par son nom, gravé chez Alva »)* : Le casque rouge marche derrière toi jusqu’à l’échelle. Il regarde le phare comme on regarde une maison.
 
 ### La Nuit immobile
 
@@ -834,3 +834,39 @@ Nyra dessine les Sentiers d’Ambre, qui changent de place chaque semaine. Elle 
 
 - **Nyra** : Vers le bas. Je l’avais notée, celle-là. Puis rayée. Je me croyais fatiguée.
 - **Nyra** : Prends cette ration. Et si un chemin se referme sur toi, ne cours pas. Attends. Il respire.
+
+### L’autre moitié
+
+Derrière le refuge se dresse la moitié d’une plaque de mue, haute comme une porte. L’autre moitié est quelque part sur les Routes d’Ambre. L’écaille, elle, s’en souvient.
+
+- **Donnée par** : Nyra, Refuge des Nervures, dès la semaine 2
+- **Conditions** : niveau 1, quête précédente : Les plis du chemin
+- **Récompenses** : 18 or, Graine des Courants
+- **Secours** : Une arche déjà trouvée reste ouverte. Le trajet à pied reste toujours possible.
+- **En cas d’échec** : Aucun échec possible. Une arche refusée te laisse exactement où tu es.
+
+**1. Rejoindre Nyra derrière le refuge**
+
+- **Nyra** : Je l’ai mesurée trois fois. Une demi-porte. Et quand je passe la main dessous, ma main a froid aux doigts. Pas la mienne. L’autre.
+
+**2. Lire le mot gravé dessous**
+
+- *Récit* : Sept lettres : « halmyre ». Partout sur Oréa, on dit que c’est la marque du fabricant.
+- **Nyra** : Un fabricant bien vaniteux. Il a signé toutes les arches de l’île. Toutes, et toujours par deux.
+
+**3. Chercher l’autre moitié à pied** (× 2)
+
+- *Récit* : On la cherche avec les yeux, et on la trouve avec l’oreille. Elle fredonne quand Oréa respire.
+- *Récit* : La cassure est la même, dent pour dent. Un caillou posé d’un côté manque de l’autre. Un oiseau, lui, ne se pose pas la question.
+
+**4. Passer sous l’arche**
+
+- *Récit* : Un pas sur l’ambre. Le suivant fait craquer le gravier du refuge. Entre les deux, une seconde de rien, très douce.
+
+**5. Dire à Nyra ce que tu as senti**
+
+- **Nyra** : Alors ? Je veux tout. La température, le bruit, l’odeur. Et ne me dis pas « bizarre », c’est écrit sur toutes mes fiches.
+- ➤ **« Comme si on me tenait la main. »**
+  - **Nyra** : Je note : « tenir la main ». Ce n’est pas une unité de mesure. Tant pis, j’invente la colonne.
+- ➤ **« Comme si quelqu’un manquait. »**
+  - **Nyra** : C’est drôle. Tous ceux qui sont passés me disent une chose ou l’autre. Jamais les deux.

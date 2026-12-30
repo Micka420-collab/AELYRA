@@ -311,6 +311,18 @@
       "pvp_consent": false
     },
     {
+      "id": "molt_shore",
+      "name": "Grève des Mues",
+      "risk": "frontier_pve",
+      "min_level": 8,
+      "max_level": 16,
+      "asset_ids": [],
+      "description": "Plage de la hanche arrière et de la queue. Des plaques de mue hautes comme des maisons y forment des abris.",
+      "prototype": true,
+      "entry_warning": true,
+      "pvp_consent": false
+    },
+    {
       "id": "halmyre_roofs",
       "name": "Toits de Halmyre",
       "risk": "opt_in_pvp",
