@@ -11,11 +11,13 @@ from .expedition import Expeditions
 from .guild import Guilds
 from .herd import Herd
 from .housing import Estates
+from .hunt import Hunt
 from .kitchen import Kitchen
 from .market import Market
 from .rarity import Tides, Trails, Wardrobe
 from .truce import Truces
 from .voice import Voice
+from .works import Works
 from .workshop import Workshop
 from .world import Rules, World, need
 
@@ -40,6 +42,7 @@ COMMANDS = {
     "craft.make": ("workshop", "craft", "si"), "animal.dress": ("herd", "dress", "ss"), "animal.undress": ("herd", "undress", "s"),
     "dungeon.enter": ("expeditions", "enter", "sb"), "dungeon.leave": ("expeditions", "leave", ""),
     "tide.reach": ("tides", "reach", "s"), "tide.gather": ("tides", "gather", ""), "tide.row": ("tides", "row", ""), "tide.haul": ("tides", "haul", ""),
+    "works.give": ("works", "give", "si"), "gear.repair": ("hunt", "repair", ""), "market.shop": ("market", "shop", "si"),
     "trail.claim": ("trails", "claim", "s"),
     "voice.set": ("voice", "set_voice", "bb"), "voice.mute": ("voice", "set_mute", "sb"), "voice.block": ("voice", "set_block", "sb"),
     "voice.talk": ("voice", "talk", "s"), "voice.hush": ("voice", "hush", ""), "voice.report": ("voice", "report", "s"),
@@ -66,7 +69,9 @@ class Game:
         self.kitchen = Kitchen(self.world, self.truces)
         self.market = Market(self.world, self.guilds, self.herd)
         self.workshop = Workshop(self.world)
+        self.works = Works(self.world)
         self.expeditions = Expeditions(self.world, self.truces, ref or shared_reference())
+        self.hunt = self.expeditions.hunt = Hunt(self.world, self.expeditions.ledger)
         self.tides = Tides(self.world, self.truces, secret)
         self.wardrobe = Wardrobe(self.world, self.herd)
         self.trails = Trails(self.world, self.herd, secret)

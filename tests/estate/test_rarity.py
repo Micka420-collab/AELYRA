@@ -446,7 +446,7 @@ class WorkshopTest(Rare):
         self.w.levels[A] = 10
         self.give(A, ("ore_fragment", 99999))
         purse = self.g.market.daily_purse(A)
-        self.assertEqual(purse, 60)
+        self.assertEqual(purse, 15)
         self.do(A, "market.buyback", "ore_fragment", purse * 4 // 3)
         self.no(A, "market.buyback", "ore_fragment", 4, text="aujourd’hui")
         self.w.advance(24)

@@ -68,10 +68,19 @@ class Market:
         self.w.pay(actor, None, fee, "market_fee")
         self._deliver(lid, row, actor)
 
+    def shop(self, actor, item_id, qty):
+        """Achète l'ordinaire au marchand du port. Le rare ne s'y trouve jamais."""
+        item, r = self.w.rules.items.get(item_id), self.r["shop"]
+        need(item is not None and item["npc_reference_gold"] and item["rarity"] in r["rarities"] and item["category"] in r["categories"], "Le marchand n’en a pas")
+        total = int(item["npc_reference_gold"] * r["price_mult"] + .5) * whole(qty, 1, 999)
+        self.w.pay(actor, None, total, "npc_shop")
+        self.w.move(None, actor, item_id, qty, "npc_shop")
+        return total
+
     def daily_purse(self, who):
         """Or qu'un marchand accepte de verser à une personne en un jour."""
         r = self.r["supply"]
-        return r["npc_buyback_daily_base_gold"] + r["npc_buyback_daily_per_level_gold"] * self.w.levels.get(who, 1)
+        return int(r["npc_buyback_daily_base_gold"] + r["npc_buyback_daily_per_level_gold"] * self.w.levels.get(who, 1))
 
     def buyback(self, actor, item_id, qty):
         """Vente à un marchand du port, à prix bas : un filet, pas un métier."""

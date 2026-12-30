@@ -1341,8 +1341,8 @@
     {
       "id": "lt_link_crawler",
       "creature_id": "link_crawler",
-      "gold_min": 1,
-      "gold_max": 3,
+      "gold_min": 0,
+      "gold_max": 2,
       "rolls": [
         {
           "id": "mat",
@@ -1415,8 +1415,8 @@
     {
       "id": "lt_link_counter",
       "creature_id": "link_counter",
-      "gold_min": 8,
-      "gold_max": 14,
+      "gold_min": 6,
+      "gold_max": 12,
       "rolls": [
         {
           "id": "mat",
@@ -1553,8 +1553,8 @@
     {
       "id": "lt_empty_apron",
       "creature_id": "empty_apron",
-      "gold_min": 2,
-      "gold_max": 5,
+      "gold_min": 1,
+      "gold_max": 2,
       "rolls": [
         {
           "id": "mat",
@@ -1621,8 +1621,8 @@
     {
       "id": "lt_borrowed_voice",
       "creature_id": "borrowed_voice",
-      "gold_min": 2,
-      "gold_max": 5,
+      "gold_min": 1,
+      "gold_max": 2,
       "rolls": [
         {
           "id": "mat",
@@ -1695,8 +1695,8 @@
     {
       "id": "lt_absent_host",
       "creature_id": "absent_host",
-      "gold_min": 22,
-      "gold_max": 34,
+      "gold_min": 18,
+      "gold_max": 29,
       "rolls": [
         {
           "id": "mat",
@@ -1899,8 +1899,8 @@
     {
       "id": "lt_struck_word",
       "creature_id": "struck_word",
-      "gold_min": 2,
-      "gold_max": 5,
+      "gold_min": 1,
+      "gold_max": 2,
       "rolls": [
         {
           "id": "mat",
@@ -1967,8 +1967,8 @@
     {
       "id": "lt_ink_usher",
       "creature_id": "ink_usher",
-      "gold_min": 3,
-      "gold_max": 7,
+      "gold_min": 1,
+      "gold_max": 4,
       "rolls": [
         {
           "id": "mat",
@@ -2041,8 +2041,8 @@
     {
       "id": "lt_oath_clerk",
       "creature_id": "oath_clerk",
-      "gold_min": 26,
-      "gold_max": 40,
+      "gold_min": 22,
+      "gold_max": 34,
       "rolls": [
         {
           "id": "mat",
@@ -2245,8 +2245,8 @@
     {
       "id": "lt_rust_filer",
       "creature_id": "rust_filer",
-      "gold_min": 3,
-      "gold_max": 7,
+      "gold_min": 1,
+      "gold_max": 4,
       "rolls": [
         {
           "id": "mat",
@@ -2319,8 +2319,8 @@
     {
       "id": "lt_scab_crawler",
       "creature_id": "scab_crawler",
-      "gold_min": 3,
-      "gold_max": 7,
+      "gold_min": 1,
+      "gold_max": 4,
       "rolls": [
         {
           "id": "mat",
@@ -2387,8 +2387,8 @@
     {
       "id": "lt_rust_knot",
       "creature_id": "rust_knot",
-      "gold_min": 30,
-      "gold_max": 46,
+      "gold_min": 25,
+      "gold_max": 39,
       "rolls": [
         {
           "id": "mat",
@@ -2591,8 +2591,8 @@
     {
       "id": "lt_cast_hound",
       "creature_id": "cast_hound",
-      "gold_min": 3,
-      "gold_max": 8,
+      "gold_min": 1,
+      "gold_max": 4,
       "rolls": [
         {
           "id": "mat",
@@ -2659,8 +2659,8 @@
     {
       "id": "lt_bellows_hand",
       "creature_id": "bellows_hand",
-      "gold_min": 3,
-      "gold_max": 8,
+      "gold_min": 1,
+      "gold_max": 4,
       "rolls": [
         {
           "id": "mat",
@@ -2733,8 +2733,8 @@
     {
       "id": "lt_furnace_foreman",
       "creature_id": "furnace_foreman",
-      "gold_min": 34,
-      "gold_max": 52,
+      "gold_min": 28,
+      "gold_max": 44,
       "rolls": [
         {
           "id": "mat",
@@ -2937,8 +2937,8 @@
     {
       "id": "lt_unlit_keeper",
       "creature_id": "unlit_keeper",
-      "gold_min": 5,
-      "gold_max": 11,
+      "gold_min": 2,
+      "gold_max": 6,
       "rolls": [
         {
           "id": "mat",
@@ -3011,8 +3011,8 @@
     {
       "id": "lt_dead_beacon",
       "creature_id": "dead_beacon",
-      "gold_min": 38,
-      "gold_max": 58,
+      "gold_min": 32,
+      "gold_max": 49,
       "rolls": [
         {
           "id": "mat",
@@ -3215,8 +3215,8 @@
     {
       "id": "lt_old_relief",
       "creature_id": "old_relief",
-      "gold_min": 5,
-      "gold_max": 11,
+      "gold_min": 2,
+      "gold_max": 6,
       "rolls": [
         {
           "id": "mat",
@@ -3301,8 +3301,8 @@
     {
       "id": "lt_kind_voice",
       "creature_id": "kind_voice",
-      "gold_min": 4,
-      "gold_max": 10,
+      "gold_min": 2,
+      "gold_max": 5,
       "rolls": [
         {
           "id": "mat",
@@ -3369,8 +3369,8 @@
     {
       "id": "lt_last_vigil",
       "creature_id": "last_vigil",
-      "gold_min": 38,
-      "gold_max": 58,
+      "gold_min": 32,
+      "gold_max": 49,
       "rolls": [
         {
           "id": "mat",
@@ -3573,8 +3573,8 @@
     {
       "id": "lt_hard_fog",
       "creature_id": "hard_fog",
-      "gold_min": 5,
-      "gold_max": 10,
+      "gold_min": 2,
+      "gold_max": 5,
       "rolls": [
         {
           "id": "mat",
@@ -3641,8 +3641,8 @@
     {
       "id": "lt_bridge_keeper",
       "creature_id": "bridge_keeper",
-      "gold_min": 36,
-      "gold_max": 56,
+      "gold_min": 30,
+      "gold_max": 48,
       "rolls": [
         {
           "id": "mat",
@@ -3845,8 +3845,8 @@
     {
       "id": "lt_wrath_mask",
       "creature_id": "wrath_mask",
-      "gold_min": 5,
-      "gold_max": 11,
+      "gold_min": 2,
+      "gold_max": 6,
       "rolls": [
         {
           "id": "mat",
@@ -3919,8 +3919,8 @@
     {
       "id": "lt_thousand_faces",
       "creature_id": "thousand_faces",
-      "gold_min": 60,
-      "gold_max": 90,
+      "gold_min": 51,
+      "gold_max": 76,
       "rolls": [
         {
           "id": "mat",

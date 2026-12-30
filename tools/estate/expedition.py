@@ -27,6 +27,7 @@ class Expeditions:
         self.locks, self.failures = {}, {}
         self.cleared, self.recited = {}, {}        # personnage -> donjons finis ; finis en mode récit
         self.ledger = LootLedger(ref, world.rng)
+        self.hunt = None                           # usure et réparation, posé par Game
         self.sheet = None                          # posé par le serveur : personnage -> statistiques validées par Reference.character
 
     def _party(self, who):
@@ -51,6 +52,7 @@ class Expeditions:
         else:
             members = self._party(actor)
         need(all(p not in self.inside for p in members), "Quelqu’un est déjà dans un donjon")
+        need(all(self.hunt.fit(p) for p in members), "Il faut d’abord réparer l’équipement")
         need(d["group_min"] <= len(members) <= d["group_max"], "Il faut être de %d à %d" % (d["group_min"], d["group_max"]))
         need(all(self.truces.entered.get(p, (None,))[0] == zone for p in members), "Tout le groupe doit être devant l’entrée")
         run = Run(self.w.serial("d"), dungeon_id, tuple(members), story, self.w.now)
@@ -106,6 +108,8 @@ class Expeditions:
         d, won = self.ref.dungeons[run.dungeon], run.fight.outcome() == "victory"
         self.w.touch(run)
         spawn = d["encounters"][run.index]["spawn"]
+        for p in run.present:
+            self.hunt.wear(p, run.fight.now / 3600, 0 if won else 1)
         run.fight, run.uids = None, {}
         if not won:
             run.index = run.checkpoint
