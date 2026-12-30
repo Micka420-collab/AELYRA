@@ -74,7 +74,7 @@ Refus ajoutés depuis la première version : « Ton rang est trop récent pour u
 - **Hasard du serveur.** `Game(règles, graine, secret, référence)` reçoit un secret tiré par `secrets.token_bytes(32)` au lancement. Il sert à tous les tirages, ne quitte jamais le serveur et ne s'écrit dans aucun journal.
 - **Vol de guilde.** Deux personnes pour un gros retrait : deux comptes, pas deux personnages. Une guilde ne se dissout pas avant d'avoir vidé et fermé ses coffres.
 - **Vie privée.** Une personne bloquée lit « Destinataire introuvable », comme pour un nom qui n'existe pas.
-- **Ventes répétées.** Entre deux mêmes personnes, ce qui est payé au-dessus de la valeur s'additionne sur sept jours. Au-delà de 1 500 or, la suite arrive comme un envoi : même niveau, même limite, même délai. La première vente d'un objet que le port ne cote pas, ou d'un animal, garde son prix ordinaire. Une guilde compte avec la personne qui la dirige.
+- **Ventes répétées.** Entre deux mêmes personnes, ce qui est payé au-dessus de la valeur s'additionne sur sept jours. Au-delà de 1 500 or, la suite arrive comme un envoi : même niveau, même limite, même délai. La première vente d'un objet que le port ne cote pas, ou d'un animal, garde son prix ordinaire, pour les deux premiers de la semaine. Une guilde compte avec la personne qui la dirige.
 - **La ville reste dehors.** Depuis un donjon, ni banque, ni marché, ni marchand, ni trésor de guilde, même si la porte est en ville.
 - **Vente d'or.** Cinq signaux pour l'équipe : beaucoup d'expéditeurs, or venu de jeunes personnages, or qui ne fait que passer, ventes très chères répétées à la même personne, prix qui s'additionnent entre deux personnes. Aucun ne punit seul.
 

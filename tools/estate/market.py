@@ -101,10 +101,11 @@ class Market:
     def over(self, row, before):
         """Or versé au-dessus de la valeur de ce qui est vendu, tel qu'il compte entre deux personnes.
 
-        Le port ne donne pas de prix au rare ni aux animaux : la première vente de chacun vaut ce qu'elle vaut."""
+        Le port ne donne pas de prix au rare ni aux animaux : la première vente de chacun vaut ce qu'elle vaut, pour les deux premiers de la semaine."""
         kind = row.get("item") or row["animal"]
-        priced = "item" in row and self.w.rules.items[kind]["npc_reference_gold"]
-        if not priced and all(x[1] != kind for x in before):
+        priced = lambda k: k in self.w.rules.items and self.w.rules.items[k]["npc_reference_gold"]
+        found = {x[1] for x in before if not priced(x[1])}
+        if not priced(kind) and kind not in found and len(found) < self.r["market_hold"]["pair_first_sales"]:
             return 0
         return max(0, row["price"] - self.usual(row) // self.r["market_hold"]["reference_mult"])
 
