@@ -197,6 +197,29 @@ fn changer_de_reseau_coute_un_aller_retour_et_l_ancienne_adresse_ne_recoit_plus_
 }
 
 #[test]
+fn personne_ne_fait_envoyer_des_voix_a_quelqu_un_d_autre() {
+    let mut r = Rig::new();
+    let (mut ana, mut mean) = (Game::new(11, at(1)), Game::new(12, at(2)));
+    ana.arrive(&mut r);
+    // Il apprend la réponse chez lui, puis l'envoie en écrivant l'adresse de sa cible sur le paquet.
+    let hello = mean.pulse();
+    let asked = r.packet(mean.from, &hello);
+    mean.read(&asked[0].1);
+    let target = at(200);
+    let mut to_target = 0;
+    for i in 0..100 {
+        let lie = mean.pulse();
+        let sent = r.packet(target, &lie);
+        assert!(sent.iter().all(|(to, p)| *to != target || p.len() <= lie.len()), "une question, jamais une voix");
+        let packet = ana.sound();
+        let sent = [sent, r.packet(ana.from, &packet), r.wait(20)].concat();
+        to_target += sent.iter().filter(|(to, _)| *to == target).count();
+        assert!(sent.iter().all(|(to, p)| *to != target || p.len() == LEAST), "tour {i}");
+    }
+    assert!(to_target <= 11, "cinq questions par seconde au plus : {to_target}");
+}
+
+#[test]
 fn un_paquet_vole_ne_detourne_pas_une_voix() {
     let (mut r, mut ana, mut bob) = two();
     let thief = at(66);

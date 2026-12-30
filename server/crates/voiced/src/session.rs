@@ -174,7 +174,7 @@ impl Session {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
+#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use aelyra_wire::*;
@@ -275,6 +275,38 @@ mod tests {
         assert_eq!(run(&mut relay, 100, &|t| t % 5 != 1), 25, "un cinquième perdu, adouci de moitié");
         assert_eq!(run(&mut relay, 4, &|_| true), 25, "trop peu de paquets pour en juger");
         assert!(run(&mut relay, 1000, &|_| true) < 14);
+    }
+
+    /// `tests/voice/paquets.txt` : clé 00 à 1f, place 01020304, deux messages dans chaque sens, scellés par une autre bibliothèque
+    /// (Python « cryptography »). Le jeu, en C++, lit le même fichier : s'il change, les jeux déjà installés deviennent muets.
+    #[test]
+    fn les_paquets_sont_ceux_du_fichier_temoin() {
+        let key: [u8; 32] = std::array::from_fn(|i| i as u8);
+        let hex = |t: &str| (0..t.len() / 2).map(|i| u8::from_str_radix(&t[2 * i..2 * i + 2], 16).unwrap()).collect::<Vec<u8>>();
+        let mut ends: Vec<(&str, Session, Session)> = [false, true]
+            .into_iter()
+            .flat_map(|post| {
+                let ends = || (Session::game(&key, 0x0102_0304, post).unwrap(), Session::relay(&key, 0x0102_0304, post).unwrap());
+                let ((g1, r1), (g2, r2)) = (ends(), ends());
+                [(if post { "post_up" } else { "talk_up" }, g1, r1), (if post { "post_down" } else { "talk_down" }, r2, g2)]
+            })
+            .collect();
+        let mut seen = 0;
+        for line in include_str!("../../../../tests/voice/paquets.txt").lines() {
+            let [group, _, clear, packet] = line.split(' ').collect::<Vec<_>>()[..] else { panic!("{line}") };
+            let (_, from, to) = ends.iter_mut().find(|e| e.0 == group).unwrap();
+            let clear = hex(clear);
+            let made = match group {
+                "talk_up" => sealed(from, &TalkUp::decode(&clear).unwrap()),
+                "talk_down" => sealed(from, &TalkDown::decode(&clear).unwrap()),
+                "post_up" => sealed(from, &PostUp::decode(&clear).unwrap()),
+                _ => sealed(from, &PostDown::decode(&clear).unwrap()),
+            };
+            assert_eq!(made, hex(packet), "{group}");
+            assert_eq!(to.open(&mut made.clone()).unwrap(), clear);
+            seen += 1;
+        }
+        assert_eq!(seen, 8);
     }
 
     /// Le sceau de la norme (RFC 8439, 2.8.2) : la bibliothèque fait bien ce que son nom promet.
