@@ -1,0 +1,128 @@
+{
+ "version": 1,
+ "notes": "Contrat unique des messages. `python -m server.contract` produit le code Rust et C++ ; Python le lit directement. Types : u8 u16 u32 u64 i64 f32 f64 bool, str:N et bytes:N (N octets au plus), raw:N (N octets exactement), list:N:T, opt:T, value (valeur libre bornée), ou le nom d'une énumération ou d'une structure.",
+ "enums": {
+  "Role": ["zone", "ledger"],
+  "Channel": ["near", "zone", "party", "guild", "trade", "whisper"],
+  "PartyAct": ["invite", "accept", "decline", "leave", "kick", "lead"],
+  "Delay": ["waking", "full", "opening", "outside"],
+  "End": ["contract", "passport", "elsewhere", "flood", "silent", "closing", "malformed", "bye", "expelled"],
+  "Stage": ["expected", "held", "parked"],
+  "Exit": ["asked", "lost", "quit"],
+  "Tone": ["info", "travel", "party", "event", "warning"],
+  "Blame": ["insult", "spam", "cheat", "name", "other"]
+ },
+ "structs": {
+  "Member": [["who", "str:24"], ["name", "str:40"], ["online", "bool"], ["region", "str:24"], ["layer", "u16"]],
+  "Bonds": [["party", "u64"], ["leads", "bool"], ["guild", "str:16"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"]],
+  "SceneRow": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["map", "str:32"], ["run", "str:24"], ["open", "bool"]],
+  "PersonRow": [["who", "str:24"], ["name", "str:40"], ["epoch", "u64"], ["scene", "u64"], ["stage", "Stage"], ["zone", "str:32"], ["ties", "Bonds"], ["state", "bytes:16384"]]
+ },
+ "groups": {
+  "gate": {
+   "notes": "Poignée de main d'un service, dans les deux sens, avant tout autre message.",
+   "messages": {
+    "challenge": [["nonce", "raw:32"]],
+    "proof": [["role", "Role"], ["id", "str:24"], ["nonce", "raw:32"], ["mac", "raw:32"]],
+    "accept": [["mac", "raw:32"]]
+   }
+  },
+  "client_up": {
+   "notes": "Du jeu vers le Royaume, par la WebSocket chiffrée.",
+   "messages": {
+    "hello": [["contract", "u64"], ["passport", "bytes:512"]],
+    "enter": [],
+    "join": [],
+    "leave": [],
+    "act": [["key", "str:40"], ["command", "str:32"], ["args", "list:8:value"]],
+    "ask": [["n", "u32"], ["view", "str:32"], ["args", "list:4:value"]],
+    "say": [["channel", "Channel"], ["to", "str:40"], ["text", "str:960"]],
+    "party": [["act", "PartyAct"], ["who", "str:40"]],
+    "report": [["who", "str:24"], ["blame", "Blame"], ["text", "str:400"]],
+    "ping": [["t", "u32"]]
+   }
+  },
+  "client_down": {
+   "notes": "Du Royaume vers le jeu.",
+   "messages": {
+    "welcome": [["server_ms", "u64"], ["opened_ms", "u64"], ["who", "str:24"], ["name", "str:40"]],
+    "seat": [["region", "str:24"], ["layer", "u16"], ["address", "str:64"], ["port", "u16"], ["ticket", "raw:16"], ["key", "raw:32"], ["lives_ms", "u32"]],
+    "wait": [["why", "Delay"], ["place", "u32"]],
+    "placed": [["region", "str:24"], ["layer", "u16"]],
+    "done": [["key", "str:40"], ["ok", "bool"], ["result", "value"], ["why", "str:240"]],
+    "again": [["key", "str:40"]],
+    "answer": [["n", "u32"], ["ok", "bool"], ["result", "value"], ["why", "str:240"]],
+    "heard": [["channel", "Channel"], ["who", "str:24"], ["name", "str:40"], ["to", "str:40"], ["text", "str:960"], ["at_ms", "u64"]],
+    "party": [["leader", "str:24"], ["members", "list:8:Member"]],
+    "invited": [["who", "str:24"], ["name", "str:40"]],
+    "notice": [["kind", "Tone"], ["text", "str:400"]],
+    "refused": [["what", "str:24"], ["why", "str:240"]],
+    "pong": [["t", "u32"], ["server_ms", "u64"]],
+    "closed": [["why", "End"], ["text", "str:240"]]
+   }
+  },
+  "zone_up": {
+   "notes": "D'un serveur de zone vers le Royaume.",
+   "messages": {
+    "here": [["contract", "u64"], ["boot", "u64"], ["address", "str:64"], ["port", "u16"], ["slots", "u8"], ["regions", "list:32:str:24"], ["scenes", "list:64:SceneRow"], ["people", "list:4096:PersonRow"]],
+    "opened": [["scene", "u64"]],
+    "closed": [["scene", "u64"]],
+    "ready": [["who", "str:24"], ["epoch", "u64"]],
+    "arrived": [["who", "str:24"], ["epoch", "u64"]],
+    "door": [["who", "str:24"], ["epoch", "u64"], ["door", "str:32"]],
+    "gone": [["who", "str:24"], ["epoch", "u64"], ["exit", "Exit"], ["state", "bytes:16384"]],
+    "stays": [["who", "str:24"], ["epoch", "u64"], ["why", "str:240"]],
+    "keep": [["who", "str:24"], ["epoch", "u64"], ["state", "bytes:16384"]],
+    "fact": [["n", "u64"], ["id", "str:64"], ["who", "str:24"], ["epoch", "u64"], ["kind", "str:24"], ["args", "list:8:value"]],
+    "ears": [["n", "u32"], ["who", "list:128:str:24"]],
+    "beat": [["n", "u32"], ["tick_p95_us", "u32"], ["players", "u16"]],
+    "signal": [["who", "str:24"], ["kind", "str:24"], ["score", "f32"], ["detail", "str:240"]]
+   }
+  },
+  "zone_down": {
+   "notes": "Du Royaume vers un serveur de zone.",
+   "messages": {
+    "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"]],
+    "open": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["seed", "u64"], ["map", "str:32"], ["run", "str:24"]],
+    "close": [["scene", "u64"]],
+    "expect": [["who", "str:24"], ["name", "str:40"], ["epoch", "u64"], ["scene", "u64"], ["ticket", "raw:16"], ["key", "raw:32"], ["lives_ms", "u32"], ["door", "str:32"], ["ties", "Bonds"], ["state", "bytes:16384"]],
+    "release": [["who", "str:24"], ["epoch", "u64"]],
+    "drop": [["who", "str:24"], ["epoch", "u64"]],
+    "forget": [["who", "str:24"], ["epoch", "u64"]],
+    "refused": [["who", "str:24"], ["epoch", "u64"], ["door", "str:32"], ["why", "str:240"]],
+    "ties": [["who", "str:24"], ["ties", "Bonds"]],
+    "noted": [["n", "u64"], ["ok", "bool"], ["result", "value"], ["why", "str:240"]],
+    "later": [["n", "u64"]],
+    "listen": [["n", "u32"], ["who", "str:24"]],
+    "world": [["topic", "str:24"], ["value", "value"]],
+    "beat": [["n", "u32"], ["server_ms", "u64"]]
+   }
+  },
+  "ledger_up": {
+   "notes": "Du grand livre vers le Royaume.",
+   "messages": {
+    "here": [["contract", "u64"], ["boot", "u64"]],
+    "did": [["n", "u64"], ["ok", "bool"], ["result", "value"], ["why", "str:240"]],
+    "ties": [["who", "str:24"], ["guild", "str:16"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"]],
+    "shut": [["who", "str:24"], ["muted", "list:500:str:24"], ["blocked", "list:500:str:24"]],
+    "run": [["run", "str:24"], ["dungeon", "str:32"], ["members", "list:8:str:24"], ["fresh", "bool"]],
+    "over": [["run", "str:24"]],
+    "world": [["topic", "str:24"], ["value", "value"]],
+    "alarm": [["text", "str:400"]]
+   }
+  },
+  "ledger_down": {
+   "notes": "Du Royaume vers le grand livre.",
+   "messages": {
+    "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"]],
+    "act": [["n", "u64"], ["who", "str:24"], ["key", "str:40"], ["command", "str:32"], ["args", "list:8:value"]],
+    "fact": [["n", "u64"], ["id", "str:64"], ["who", "str:24"], ["kind", "str:24"], ["args", "list:8:value"]],
+    "ask": [["n", "u64"], ["who", "str:24"], ["view", "str:32"], ["args", "list:4:value"]],
+    "party": [["who", "str:24"], ["party", "u64"]],
+    "online": [["who", "str:24"]],
+    "place": [["who", "str:24"], ["region", "str:24"], ["run", "str:24"]],
+    "clock": [["server_ms", "u64"]]
+   }
+  }
+ }
+}

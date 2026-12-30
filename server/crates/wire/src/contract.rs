@@ -1,0 +1,971 @@
+// Produit par `python -m server.contract` à partir de server/contract.json. Ne pas modifier à la main.
+use crate::*;
+
+pub const VERSION: u32 = 1;
+/// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.
+pub const CONTRACT: u64 = 0x1ae45d8cc618ca17;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Role { Zone, Ledger }
+impl Role {
+    pub const ALL: [Self; 2] = [Self::Zone, Self::Ledger];
+    pub fn name(self) -> &'static str { ["zone", "ledger"][self as usize] }
+}
+impl Wire for Role {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Channel { Near, Zone, Party, Guild, Trade, Whisper }
+impl Channel {
+    pub const ALL: [Self; 6] = [Self::Near, Self::Zone, Self::Party, Self::Guild, Self::Trade, Self::Whisper];
+    pub fn name(self) -> &'static str { ["near", "zone", "party", "guild", "trade", "whisper"][self as usize] }
+}
+impl Wire for Channel {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum PartyAct { Invite, Accept, Decline, Leave, Kick, Lead }
+impl PartyAct {
+    pub const ALL: [Self; 6] = [Self::Invite, Self::Accept, Self::Decline, Self::Leave, Self::Kick, Self::Lead];
+    pub fn name(self) -> &'static str { ["invite", "accept", "decline", "leave", "kick", "lead"][self as usize] }
+}
+impl Wire for PartyAct {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Delay { Waking, Full, Opening, Outside }
+impl Delay {
+    pub const ALL: [Self; 4] = [Self::Waking, Self::Full, Self::Opening, Self::Outside];
+    pub fn name(self) -> &'static str { ["waking", "full", "opening", "outside"][self as usize] }
+}
+impl Wire for Delay {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum End { Contract, Passport, Elsewhere, Flood, Silent, Closing, Malformed, Bye, Expelled }
+impl End {
+    pub const ALL: [Self; 9] = [Self::Contract, Self::Passport, Self::Elsewhere, Self::Flood, Self::Silent, Self::Closing, Self::Malformed, Self::Bye, Self::Expelled];
+    pub fn name(self) -> &'static str { ["contract", "passport", "elsewhere", "flood", "silent", "closing", "malformed", "bye", "expelled"][self as usize] }
+}
+impl Wire for End {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Stage { Expected, Held, Parked }
+impl Stage {
+    pub const ALL: [Self; 3] = [Self::Expected, Self::Held, Self::Parked];
+    pub fn name(self) -> &'static str { ["expected", "held", "parked"][self as usize] }
+}
+impl Wire for Stage {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Exit { Asked, Lost, Quit }
+impl Exit {
+    pub const ALL: [Self; 3] = [Self::Asked, Self::Lost, Self::Quit];
+    pub fn name(self) -> &'static str { ["asked", "lost", "quit"][self as usize] }
+}
+impl Wire for Exit {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Tone { Info, Travel, Party, Event, Warning }
+impl Tone {
+    pub const ALL: [Self; 5] = [Self::Info, Self::Travel, Self::Party, Self::Event, Self::Warning];
+    pub fn name(self) -> &'static str { ["info", "travel", "party", "event", "warning"][self as usize] }
+}
+impl Wire for Tone {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Blame { Insult, Spam, Cheat, Name, Other }
+impl Blame {
+    pub const ALL: [Self; 5] = [Self::Insult, Self::Spam, Self::Cheat, Self::Name, Self::Other];
+    pub fn name(self) -> &'static str { ["insult", "spam", "cheat", "name", "other"][self as usize] }
+}
+impl Wire for Blame {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Member { pub who: String, pub name: String, pub online: bool, pub region: String, pub layer: u16 }
+impl Wire for Member {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        put_str(o, &self.who, 24)?;
+        put_str(o, &self.name, 40)?;
+        self.online.put(o)?;
+        put_str(o, &self.region, 24)?;
+        self.layer.put(o)?;
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(Self {
+            who: r.str(24)?,
+            name: r.str(40)?,
+            online: bool::get(r)?,
+            region: r.str(24)?,
+            layer: u16::get(r)?,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Bonds { pub party: u64, pub leads: bool, pub guild: String, pub party_open_ms: u64, pub guild_open_ms: u64 }
+impl Wire for Bonds {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        self.party.put(o)?;
+        self.leads.put(o)?;
+        put_str(o, &self.guild, 16)?;
+        self.party_open_ms.put(o)?;
+        self.guild_open_ms.put(o)?;
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(Self {
+            party: u64::get(r)?,
+            leads: bool::get(r)?,
+            guild: r.str(16)?,
+            party_open_ms: u64::get(r)?,
+            guild_open_ms: u64::get(r)?,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SceneRow { pub scene: u64, pub region: String, pub layer: u16, pub map: String, pub run: String, pub open: bool }
+impl Wire for SceneRow {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        self.scene.put(o)?;
+        put_str(o, &self.region, 24)?;
+        self.layer.put(o)?;
+        put_str(o, &self.map, 32)?;
+        put_str(o, &self.run, 24)?;
+        self.open.put(o)?;
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(Self {
+            scene: u64::get(r)?,
+            region: r.str(24)?,
+            layer: u16::get(r)?,
+            map: r.str(32)?,
+            run: r.str(24)?,
+            open: bool::get(r)?,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PersonRow { pub who: String, pub name: String, pub epoch: u64, pub scene: u64, pub stage: Stage, pub zone: String, pub ties: Bonds, pub state: Vec<u8> }
+impl Wire for PersonRow {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        put_str(o, &self.who, 24)?;
+        put_str(o, &self.name, 40)?;
+        self.epoch.put(o)?;
+        self.scene.put(o)?;
+        self.stage.put(o)?;
+        put_str(o, &self.zone, 32)?;
+        self.ties.put(o)?;
+        put_bytes(o, &self.state, 16384)?;
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(Self {
+            who: r.str(24)?,
+            name: r.str(40)?,
+            epoch: u64::get(r)?,
+            scene: u64::get(r)?,
+            stage: Stage::get(r)?,
+            zone: r.str(32)?,
+            ties: Bonds::get(r)?,
+            state: r.bytes(16384)?,
+        })
+    }
+}
+
+/// Poignée de main d'un service, dans les deux sens, avant tout autre message.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Gate {
+    Challenge { nonce: [u8; 32] },
+    Proof { role: Role, id: String, nonce: [u8; 32], mac: [u8; 32] },
+    Accept { mac: [u8; 32] },
+}
+impl Gate {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Challenge { .. } => "challenge",
+            Self::Proof { .. } => "proof",
+            Self::Accept { .. } => "accept",
+        }
+    }
+}
+impl Wire for Gate {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Challenge { nonce } => {
+                o.push(0);
+                o.extend_from_slice(nonce);
+            }
+            Self::Proof { role, id, nonce, mac } => {
+                o.push(1);
+                role.put(o)?;
+                put_str(o, id, 24)?;
+                o.extend_from_slice(nonce);
+                o.extend_from_slice(mac);
+            }
+            Self::Accept { mac } => {
+                o.push(2);
+                o.extend_from_slice(mac);
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Challenge { nonce: r.raw()? },
+            1 => Self::Proof { role: Role::get(r)?, id: r.str(24)?, nonce: r.raw()?, mac: r.raw()? },
+            2 => Self::Accept { mac: r.raw()? },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}
+
+/// Du jeu vers le Royaume, par la WebSocket chiffrée.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ClientUp {
+    Hello { contract: u64, passport: Vec<u8> },
+    Enter,
+    Join,
+    Leave,
+    Act { key: String, command: String, args: Vec<Value> },
+    Ask { n: u32, view: String, args: Vec<Value> },
+    Say { channel: Channel, to: String, text: String },
+    Party { act: PartyAct, who: String },
+    Report { who: String, blame: Blame, text: String },
+    Ping { t: u32 },
+}
+impl ClientUp {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Hello { .. } => "hello",
+            Self::Enter => "enter",
+            Self::Join => "join",
+            Self::Leave => "leave",
+            Self::Act { .. } => "act",
+            Self::Ask { .. } => "ask",
+            Self::Say { .. } => "say",
+            Self::Party { .. } => "party",
+            Self::Report { .. } => "report",
+            Self::Ping { .. } => "ping",
+        }
+    }
+}
+impl Wire for ClientUp {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Hello { contract, passport } => {
+                o.push(0);
+                contract.put(o)?;
+                put_bytes(o, passport, 512)?;
+            }
+            Self::Enter => o.push(1),
+            Self::Join => o.push(2),
+            Self::Leave => o.push(3),
+            Self::Act { key, command, args } => {
+                o.push(4);
+                put_str(o, key, 40)?;
+                put_str(o, command, 32)?;
+                put_len(o, args.len(), 8)?; for x in args { x.put(o)?; }
+            }
+            Self::Ask { n, view, args } => {
+                o.push(5);
+                n.put(o)?;
+                put_str(o, view, 32)?;
+                put_len(o, args.len(), 4)?; for x in args { x.put(o)?; }
+            }
+            Self::Say { channel, to, text } => {
+                o.push(6);
+                channel.put(o)?;
+                put_str(o, to, 40)?;
+                put_str(o, text, 960)?;
+            }
+            Self::Party { act, who } => {
+                o.push(7);
+                act.put(o)?;
+                put_str(o, who, 40)?;
+            }
+            Self::Report { who, blame, text } => {
+                o.push(8);
+                put_str(o, who, 24)?;
+                blame.put(o)?;
+                put_str(o, text, 400)?;
+            }
+            Self::Ping { t } => {
+                o.push(9);
+                t.put(o)?;
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Hello { contract: u64::get(r)?, passport: r.bytes(512)? },
+            1 => Self::Enter,
+            2 => Self::Join,
+            3 => Self::Leave,
+            4 => Self::Act { key: r.str(40)?, command: r.str(32)?, args: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
+            5 => Self::Ask { n: u32::get(r)?, view: r.str(32)?, args: { let n = r.len(4)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
+            6 => Self::Say { channel: Channel::get(r)?, to: r.str(40)?, text: r.str(960)? },
+            7 => Self::Party { act: PartyAct::get(r)?, who: r.str(40)? },
+            8 => Self::Report { who: r.str(24)?, blame: Blame::get(r)?, text: r.str(400)? },
+            9 => Self::Ping { t: u32::get(r)? },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}
+
+/// Du Royaume vers le jeu.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ClientDown {
+    Welcome { server_ms: u64, opened_ms: u64, who: String, name: String },
+    Seat { region: String, layer: u16, address: String, port: u16, ticket: [u8; 16], key: [u8; 32], lives_ms: u32 },
+    Wait { why: Delay, place: u32 },
+    Placed { region: String, layer: u16 },
+    Done { key: String, ok: bool, result: Value, why: String },
+    Again { key: String },
+    Answer { n: u32, ok: bool, result: Value, why: String },
+    Heard { channel: Channel, who: String, name: String, to: String, text: String, at_ms: u64 },
+    Party { leader: String, members: Vec<Member> },
+    Invited { who: String, name: String },
+    Notice { kind: Tone, text: String },
+    Refused { what: String, why: String },
+    Pong { t: u32, server_ms: u64 },
+    Closed { why: End, text: String },
+}
+impl ClientDown {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Welcome { .. } => "welcome",
+            Self::Seat { .. } => "seat",
+            Self::Wait { .. } => "wait",
+            Self::Placed { .. } => "placed",
+            Self::Done { .. } => "done",
+            Self::Again { .. } => "again",
+            Self::Answer { .. } => "answer",
+            Self::Heard { .. } => "heard",
+            Self::Party { .. } => "party",
+            Self::Invited { .. } => "invited",
+            Self::Notice { .. } => "notice",
+            Self::Refused { .. } => "refused",
+            Self::Pong { .. } => "pong",
+            Self::Closed { .. } => "closed",
+        }
+    }
+}
+impl Wire for ClientDown {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Welcome { server_ms, opened_ms, who, name } => {
+                o.push(0);
+                server_ms.put(o)?;
+                opened_ms.put(o)?;
+                put_str(o, who, 24)?;
+                put_str(o, name, 40)?;
+            }
+            Self::Seat { region, layer, address, port, ticket, key, lives_ms } => {
+                o.push(1);
+                put_str(o, region, 24)?;
+                layer.put(o)?;
+                put_str(o, address, 64)?;
+                port.put(o)?;
+                o.extend_from_slice(ticket);
+                o.extend_from_slice(key);
+                lives_ms.put(o)?;
+            }
+            Self::Wait { why, place } => {
+                o.push(2);
+                why.put(o)?;
+                place.put(o)?;
+            }
+            Self::Placed { region, layer } => {
+                o.push(3);
+                put_str(o, region, 24)?;
+                layer.put(o)?;
+            }
+            Self::Done { key, ok, result, why } => {
+                o.push(4);
+                put_str(o, key, 40)?;
+                ok.put(o)?;
+                result.put(o)?;
+                put_str(o, why, 240)?;
+            }
+            Self::Again { key } => {
+                o.push(5);
+                put_str(o, key, 40)?;
+            }
+            Self::Answer { n, ok, result, why } => {
+                o.push(6);
+                n.put(o)?;
+                ok.put(o)?;
+                result.put(o)?;
+                put_str(o, why, 240)?;
+            }
+            Self::Heard { channel, who, name, to, text, at_ms } => {
+                o.push(7);
+                channel.put(o)?;
+                put_str(o, who, 24)?;
+                put_str(o, name, 40)?;
+                put_str(o, to, 40)?;
+                put_str(o, text, 960)?;
+                at_ms.put(o)?;
+            }
+            Self::Party { leader, members } => {
+                o.push(8);
+                put_str(o, leader, 24)?;
+                put_len(o, members.len(), 8)?; for x in members { x.put(o)?; }
+            }
+            Self::Invited { who, name } => {
+                o.push(9);
+                put_str(o, who, 24)?;
+                put_str(o, name, 40)?;
+            }
+            Self::Notice { kind, text } => {
+                o.push(10);
+                kind.put(o)?;
+                put_str(o, text, 400)?;
+            }
+            Self::Refused { what, why } => {
+                o.push(11);
+                put_str(o, what, 24)?;
+                put_str(o, why, 240)?;
+            }
+            Self::Pong { t, server_ms } => {
+                o.push(12);
+                t.put(o)?;
+                server_ms.put(o)?;
+            }
+            Self::Closed { why, text } => {
+                o.push(13);
+                why.put(o)?;
+                put_str(o, text, 240)?;
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Welcome { server_ms: u64::get(r)?, opened_ms: u64::get(r)?, who: r.str(24)?, name: r.str(40)? },
+            1 => Self::Seat { region: r.str(24)?, layer: u16::get(r)?, address: r.str(64)?, port: u16::get(r)?, ticket: r.raw()?, key: r.raw()?, lives_ms: u32::get(r)? },
+            2 => Self::Wait { why: Delay::get(r)?, place: u32::get(r)? },
+            3 => Self::Placed { region: r.str(24)?, layer: u16::get(r)? },
+            4 => Self::Done { key: r.str(40)?, ok: bool::get(r)?, result: Value::get(r)?, why: r.str(240)? },
+            5 => Self::Again { key: r.str(40)? },
+            6 => Self::Answer { n: u32::get(r)?, ok: bool::get(r)?, result: Value::get(r)?, why: r.str(240)? },
+            7 => Self::Heard { channel: Channel::get(r)?, who: r.str(24)?, name: r.str(40)?, to: r.str(40)?, text: r.str(960)?, at_ms: u64::get(r)? },
+            8 => Self::Party { leader: r.str(24)?, members: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Member::get(r)?); } v } },
+            9 => Self::Invited { who: r.str(24)?, name: r.str(40)? },
+            10 => Self::Notice { kind: Tone::get(r)?, text: r.str(400)? },
+            11 => Self::Refused { what: r.str(24)?, why: r.str(240)? },
+            12 => Self::Pong { t: u32::get(r)?, server_ms: u64::get(r)? },
+            13 => Self::Closed { why: End::get(r)?, text: r.str(240)? },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}
+
+/// D'un serveur de zone vers le Royaume.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ZoneUp {
+    Here { contract: u64, boot: u64, address: String, port: u16, slots: u8, regions: Vec<String>, scenes: Vec<SceneRow>, people: Vec<PersonRow> },
+    Opened { scene: u64 },
+    Closed { scene: u64 },
+    Ready { who: String, epoch: u64 },
+    Arrived { who: String, epoch: u64 },
+    Door { who: String, epoch: u64, door: String },
+    Gone { who: String, epoch: u64, exit: Exit, state: Vec<u8> },
+    Stays { who: String, epoch: u64, why: String },
+    Keep { who: String, epoch: u64, state: Vec<u8> },
+    Fact { n: u64, id: String, who: String, epoch: u64, kind: String, args: Vec<Value> },
+    Ears { n: u32, who: Vec<String> },
+    Beat { n: u32, tick_p95_us: u32, players: u16 },
+    Signal { who: String, kind: String, score: f32, detail: String },
+}
+impl ZoneUp {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Here { .. } => "here",
+            Self::Opened { .. } => "opened",
+            Self::Closed { .. } => "closed",
+            Self::Ready { .. } => "ready",
+            Self::Arrived { .. } => "arrived",
+            Self::Door { .. } => "door",
+            Self::Gone { .. } => "gone",
+            Self::Stays { .. } => "stays",
+            Self::Keep { .. } => "keep",
+            Self::Fact { .. } => "fact",
+            Self::Ears { .. } => "ears",
+            Self::Beat { .. } => "beat",
+            Self::Signal { .. } => "signal",
+        }
+    }
+}
+impl Wire for ZoneUp {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Here { contract, boot, address, port, slots, regions, scenes, people } => {
+                o.push(0);
+                contract.put(o)?;
+                boot.put(o)?;
+                put_str(o, address, 64)?;
+                port.put(o)?;
+                slots.put(o)?;
+                put_len(o, regions.len(), 32)?; for x in regions { put_str(o, x, 24)?; }
+                put_len(o, scenes.len(), 64)?; for x in scenes { x.put(o)?; }
+                put_len(o, people.len(), 4096)?; for x in people { x.put(o)?; }
+            }
+            Self::Opened { scene } => {
+                o.push(1);
+                scene.put(o)?;
+            }
+            Self::Closed { scene } => {
+                o.push(2);
+                scene.put(o)?;
+            }
+            Self::Ready { who, epoch } => {
+                o.push(3);
+                put_str(o, who, 24)?;
+                epoch.put(o)?;
+            }
+            Self::Arrived { who, epoch } => {
+                o.push(4);
+                put_str(o, who, 24)?;
+                epoch.put(o)?;
+            }
+            Self::Door { who, epoch, door } => {
+                o.push(5);
+                put_str(o, who, 24)?;
+                epoch.put(o)?;
+                put_str(o, door, 32)?;
+            }
+            Self::Gone { who, epoch, exit, state } => {
+                o.push(6);
+                put_str(o, who, 24)?;
+                epoch.put(o)?;
+                exit.put(o)?;
+                put_bytes(o, state, 16384)?;
+            }
+            Self::Stays { who, epoch, why } => {
+                o.push(7);
+                put_str(o, who, 24)?;
+                epoch.put(o)?;
+                put_str(o, why, 240)?;
+            }
+            Self::Keep { who, epoch, state } => {
+                o.push(8);
+                put_str(o, who, 24)?;
+                epoch.put(o)?;
+                put_bytes(o, state, 16384)?;
+            }
+            Self::Fact { n, id, who, epoch, kind, args } => {
+                o.push(9);
+                n.put(o)?;
+                put_str(o, id, 64)?;
+                put_str(o, who, 24)?;
+                epoch.put(o)?;
+                put_str(o, kind, 24)?;
+                put_len(o, args.len(), 8)?; for x in args { x.put(o)?; }
+            }
+            Self::Ears { n, who } => {
+                o.push(10);
+                n.put(o)?;
+                put_len(o, who.len(), 128)?; for x in who { put_str(o, x, 24)?; }
+            }
+            Self::Beat { n, tick_p95_us, players } => {
+                o.push(11);
+                n.put(o)?;
+                tick_p95_us.put(o)?;
+                players.put(o)?;
+            }
+            Self::Signal { who, kind, score, detail } => {
+                o.push(12);
+                put_str(o, who, 24)?;
+                put_str(o, kind, 24)?;
+                score.put(o)?;
+                put_str(o, detail, 240)?;
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Here { contract: u64::get(r)?, boot: u64::get(r)?, address: r.str(64)?, port: u16::get(r)?, slots: u8::get(r)?, regions: { let n = r.len(32)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, scenes: { let n = r.len(64)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(SceneRow::get(r)?); } v }, people: { let n = r.len(4096)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(PersonRow::get(r)?); } v } },
+            1 => Self::Opened { scene: u64::get(r)? },
+            2 => Self::Closed { scene: u64::get(r)? },
+            3 => Self::Ready { who: r.str(24)?, epoch: u64::get(r)? },
+            4 => Self::Arrived { who: r.str(24)?, epoch: u64::get(r)? },
+            5 => Self::Door { who: r.str(24)?, epoch: u64::get(r)?, door: r.str(32)? },
+            6 => Self::Gone { who: r.str(24)?, epoch: u64::get(r)?, exit: Exit::get(r)?, state: r.bytes(16384)? },
+            7 => Self::Stays { who: r.str(24)?, epoch: u64::get(r)?, why: r.str(240)? },
+            8 => Self::Keep { who: r.str(24)?, epoch: u64::get(r)?, state: r.bytes(16384)? },
+            9 => Self::Fact { n: u64::get(r)?, id: r.str(64)?, who: r.str(24)?, epoch: u64::get(r)?, kind: r.str(24)?, args: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
+            10 => Self::Ears { n: u32::get(r)?, who: { let n = r.len(128)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v } },
+            11 => Self::Beat { n: u32::get(r)?, tick_p95_us: u32::get(r)?, players: u16::get(r)? },
+            12 => Self::Signal { who: r.str(24)?, kind: r.str(24)?, score: f32::get(r)?, detail: r.str(240)? },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}
+
+/// Du Royaume vers un serveur de zone.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ZoneDown {
+    Hello { contract: u64, server_ms: u64, opened_ms: u64 },
+    Open { scene: u64, region: String, layer: u16, seed: u64, map: String, run: String },
+    Close { scene: u64 },
+    Expect { who: String, name: String, epoch: u64, scene: u64, ticket: [u8; 16], key: [u8; 32], lives_ms: u32, door: String, ties: Bonds, state: Vec<u8> },
+    Release { who: String, epoch: u64 },
+    Drop { who: String, epoch: u64 },
+    Forget { who: String, epoch: u64 },
+    Refused { who: String, epoch: u64, door: String, why: String },
+    Ties { who: String, ties: Bonds },
+    Noted { n: u64, ok: bool, result: Value, why: String },
+    Later { n: u64 },
+    Listen { n: u32, who: String },
+    World { topic: String, value: Value },
+    Beat { n: u32, server_ms: u64 },
+}
+impl ZoneDown {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Hello { .. } => "hello",
+            Self::Open { .. } => "open",
+            Self::Close { .. } => "close",
+            Self::Expect { .. } => "expect",
+            Self::Release { .. } => "release",
+            Self::Drop { .. } => "drop",
+            Self::Forget { .. } => "forget",
+            Self::Refused { .. } => "refused",
+            Self::Ties { .. } => "ties",
+            Self::Noted { .. } => "noted",
+            Self::Later { .. } => "later",
+            Self::Listen { .. } => "listen",
+            Self::World { .. } => "world",
+            Self::Beat { .. } => "beat",
+        }
+    }
+}
+impl Wire for ZoneDown {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Hello { contract, server_ms, opened_ms } => {
+                o.push(0);
+                contract.put(o)?;
+                server_ms.put(o)?;
+                opened_ms.put(o)?;
+            }
+            Self::Open { scene, region, layer, seed, map, run } => {
+                o.push(1);
+                scene.put(o)?;
+                put_str(o, region, 24)?;
+                layer.put(o)?;
+                seed.put(o)?;
+                put_str(o, map, 32)?;
+                put_str(o, run, 24)?;
+            }
+            Self::Close { scene } => {
+                o.push(2);
+                scene.put(o)?;
+            }
+            Self::Expect { who, name, epoch, scene, ticket, key, lives_ms, door, ties, state } => {
+                o.push(3);
+                put_str(o, who, 24)?;
+                put_str(o, name, 40)?;
+                epoch.put(o)?;
+                scene.put(o)?;
+                o.extend_from_slice(ticket);
+                o.extend_from_slice(key);
+                lives_ms.put(o)?;
+                put_str(o, door, 32)?;
+                ties.put(o)?;
+                put_bytes(o, state, 16384)?;
+            }
+            Self::Release { who, epoch } => {
+                o.push(4);
+                put_str(o, who, 24)?;
+                epoch.put(o)?;
+            }
+            Self::Drop { who, epoch } => {
+                o.push(5);
+                put_str(o, who, 24)?;
+                epoch.put(o)?;
+            }
+            Self::Forget { who, epoch } => {
+                o.push(6);
+                put_str(o, who, 24)?;
+                epoch.put(o)?;
+            }
+            Self::Refused { who, epoch, door, why } => {
+                o.push(7);
+                put_str(o, who, 24)?;
+                epoch.put(o)?;
+                put_str(o, door, 32)?;
+                put_str(o, why, 240)?;
+            }
+            Self::Ties { who, ties } => {
+                o.push(8);
+                put_str(o, who, 24)?;
+                ties.put(o)?;
+            }
+            Self::Noted { n, ok, result, why } => {
+                o.push(9);
+                n.put(o)?;
+                ok.put(o)?;
+                result.put(o)?;
+                put_str(o, why, 240)?;
+            }
+            Self::Later { n } => {
+                o.push(10);
+                n.put(o)?;
+            }
+            Self::Listen { n, who } => {
+                o.push(11);
+                n.put(o)?;
+                put_str(o, who, 24)?;
+            }
+            Self::World { topic, value } => {
+                o.push(12);
+                put_str(o, topic, 24)?;
+                value.put(o)?;
+            }
+            Self::Beat { n, server_ms } => {
+                o.push(13);
+                n.put(o)?;
+                server_ms.put(o)?;
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Hello { contract: u64::get(r)?, server_ms: u64::get(r)?, opened_ms: u64::get(r)? },
+            1 => Self::Open { scene: u64::get(r)?, region: r.str(24)?, layer: u16::get(r)?, seed: u64::get(r)?, map: r.str(32)?, run: r.str(24)? },
+            2 => Self::Close { scene: u64::get(r)? },
+            3 => Self::Expect { who: r.str(24)?, name: r.str(40)?, epoch: u64::get(r)?, scene: u64::get(r)?, ticket: r.raw()?, key: r.raw()?, lives_ms: u32::get(r)?, door: r.str(32)?, ties: Bonds::get(r)?, state: r.bytes(16384)? },
+            4 => Self::Release { who: r.str(24)?, epoch: u64::get(r)? },
+            5 => Self::Drop { who: r.str(24)?, epoch: u64::get(r)? },
+            6 => Self::Forget { who: r.str(24)?, epoch: u64::get(r)? },
+            7 => Self::Refused { who: r.str(24)?, epoch: u64::get(r)?, door: r.str(32)?, why: r.str(240)? },
+            8 => Self::Ties { who: r.str(24)?, ties: Bonds::get(r)? },
+            9 => Self::Noted { n: u64::get(r)?, ok: bool::get(r)?, result: Value::get(r)?, why: r.str(240)? },
+            10 => Self::Later { n: u64::get(r)? },
+            11 => Self::Listen { n: u32::get(r)?, who: r.str(24)? },
+            12 => Self::World { topic: r.str(24)?, value: Value::get(r)? },
+            13 => Self::Beat { n: u32::get(r)?, server_ms: u64::get(r)? },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}
+
+/// Du grand livre vers le Royaume.
+#[derive(Clone, Debug, PartialEq)]
+pub enum LedgerUp {
+    Here { contract: u64, boot: u64 },
+    Did { n: u64, ok: bool, result: Value, why: String },
+    Ties { who: String, guild: String, party_open_ms: u64, guild_open_ms: u64 },
+    Shut { who: String, muted: Vec<String>, blocked: Vec<String> },
+    Run { run: String, dungeon: String, members: Vec<String>, fresh: bool },
+    Over { run: String },
+    World { topic: String, value: Value },
+    Alarm { text: String },
+}
+impl LedgerUp {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Here { .. } => "here",
+            Self::Did { .. } => "did",
+            Self::Ties { .. } => "ties",
+            Self::Shut { .. } => "shut",
+            Self::Run { .. } => "run",
+            Self::Over { .. } => "over",
+            Self::World { .. } => "world",
+            Self::Alarm { .. } => "alarm",
+        }
+    }
+}
+impl Wire for LedgerUp {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Here { contract, boot } => {
+                o.push(0);
+                contract.put(o)?;
+                boot.put(o)?;
+            }
+            Self::Did { n, ok, result, why } => {
+                o.push(1);
+                n.put(o)?;
+                ok.put(o)?;
+                result.put(o)?;
+                put_str(o, why, 240)?;
+            }
+            Self::Ties { who, guild, party_open_ms, guild_open_ms } => {
+                o.push(2);
+                put_str(o, who, 24)?;
+                put_str(o, guild, 16)?;
+                party_open_ms.put(o)?;
+                guild_open_ms.put(o)?;
+            }
+            Self::Shut { who, muted, blocked } => {
+                o.push(3);
+                put_str(o, who, 24)?;
+                put_len(o, muted.len(), 500)?; for x in muted { put_str(o, x, 24)?; }
+                put_len(o, blocked.len(), 500)?; for x in blocked { put_str(o, x, 24)?; }
+            }
+            Self::Run { run, dungeon, members, fresh } => {
+                o.push(4);
+                put_str(o, run, 24)?;
+                put_str(o, dungeon, 32)?;
+                put_len(o, members.len(), 8)?; for x in members { put_str(o, x, 24)?; }
+                fresh.put(o)?;
+            }
+            Self::Over { run } => {
+                o.push(5);
+                put_str(o, run, 24)?;
+            }
+            Self::World { topic, value } => {
+                o.push(6);
+                put_str(o, topic, 24)?;
+                value.put(o)?;
+            }
+            Self::Alarm { text } => {
+                o.push(7);
+                put_str(o, text, 400)?;
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Here { contract: u64::get(r)?, boot: u64::get(r)? },
+            1 => Self::Did { n: u64::get(r)?, ok: bool::get(r)?, result: Value::get(r)?, why: r.str(240)? },
+            2 => Self::Ties { who: r.str(24)?, guild: r.str(16)?, party_open_ms: u64::get(r)?, guild_open_ms: u64::get(r)? },
+            3 => Self::Shut { who: r.str(24)?, muted: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, blocked: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v } },
+            4 => Self::Run { run: r.str(24)?, dungeon: r.str(32)?, members: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, fresh: bool::get(r)? },
+            5 => Self::Over { run: r.str(24)? },
+            6 => Self::World { topic: r.str(24)?, value: Value::get(r)? },
+            7 => Self::Alarm { text: r.str(400)? },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}
+
+/// Du Royaume vers le grand livre.
+#[derive(Clone, Debug, PartialEq)]
+pub enum LedgerDown {
+    Hello { contract: u64, server_ms: u64, opened_ms: u64 },
+    Act { n: u64, who: String, key: String, command: String, args: Vec<Value> },
+    Fact { n: u64, id: String, who: String, kind: String, args: Vec<Value> },
+    Ask { n: u64, who: String, view: String, args: Vec<Value> },
+    Party { who: String, party: u64 },
+    Online { who: String },
+    Place { who: String, region: String, run: String },
+    Clock { server_ms: u64 },
+}
+impl LedgerDown {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Hello { .. } => "hello",
+            Self::Act { .. } => "act",
+            Self::Fact { .. } => "fact",
+            Self::Ask { .. } => "ask",
+            Self::Party { .. } => "party",
+            Self::Online { .. } => "online",
+            Self::Place { .. } => "place",
+            Self::Clock { .. } => "clock",
+        }
+    }
+}
+impl Wire for LedgerDown {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        match self {
+            Self::Hello { contract, server_ms, opened_ms } => {
+                o.push(0);
+                contract.put(o)?;
+                server_ms.put(o)?;
+                opened_ms.put(o)?;
+            }
+            Self::Act { n, who, key, command, args } => {
+                o.push(1);
+                n.put(o)?;
+                put_str(o, who, 24)?;
+                put_str(o, key, 40)?;
+                put_str(o, command, 32)?;
+                put_len(o, args.len(), 8)?; for x in args { x.put(o)?; }
+            }
+            Self::Fact { n, id, who, kind, args } => {
+                o.push(2);
+                n.put(o)?;
+                put_str(o, id, 64)?;
+                put_str(o, who, 24)?;
+                put_str(o, kind, 24)?;
+                put_len(o, args.len(), 8)?; for x in args { x.put(o)?; }
+            }
+            Self::Ask { n, who, view, args } => {
+                o.push(3);
+                n.put(o)?;
+                put_str(o, who, 24)?;
+                put_str(o, view, 32)?;
+                put_len(o, args.len(), 4)?; for x in args { x.put(o)?; }
+            }
+            Self::Party { who, party } => {
+                o.push(4);
+                put_str(o, who, 24)?;
+                party.put(o)?;
+            }
+            Self::Online { who } => {
+                o.push(5);
+                put_str(o, who, 24)?;
+            }
+            Self::Place { who, region, run } => {
+                o.push(6);
+                put_str(o, who, 24)?;
+                put_str(o, region, 24)?;
+                put_str(o, run, 24)?;
+            }
+            Self::Clock { server_ms } => {
+                o.push(7);
+                server_ms.put(o)?;
+            }
+        }
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(match r.u8()? {
+            0 => Self::Hello { contract: u64::get(r)?, server_ms: u64::get(r)?, opened_ms: u64::get(r)? },
+            1 => Self::Act { n: u64::get(r)?, who: r.str(24)?, key: r.str(40)?, command: r.str(32)?, args: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
+            2 => Self::Fact { n: u64::get(r)?, id: r.str(64)?, who: r.str(24)?, kind: r.str(24)?, args: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
+            3 => Self::Ask { n: u64::get(r)?, who: r.str(24)?, view: r.str(32)?, args: { let n = r.len(4)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
+            4 => Self::Party { who: r.str(24)?, party: u64::get(r)? },
+            5 => Self::Online { who: r.str(24)? },
+            6 => Self::Place { who: r.str(24)?, region: r.str(24)?, run: r.str(24)? },
+            7 => Self::Clock { server_ms: u64::get(r)? },
+            _ => return Err(Bad::Choice),
+        })
+    }
+}

@@ -1,0 +1,554 @@
+//! Serveurs de zone, scènes et couches : qui tient quoi, quand ouvrir une copie, quand en fermer une.
+//!
+//! Après toute coupure, la zone envoie la liste complète de ce qu'elle tient ([`ZoneUp::Here`]). Le Royaume compare et
+//! règle les différences. Le même chemin sert à une coupure d'une seconde et à un redémarrage du Royaume.
+use crate::{Link, Ms, SceneId, realm::*, rules::*};
+use aelyra_wire::*;
+use std::collections::BTreeSet;
+
+/// Personnes déplacées à chaque battement quand on vide un serveur de zone.
+const EVICT: usize = 20;
+
+impl Realm {
+    // -- lien ------------------------------------------------------------------------
+    pub(crate) fn zone_up(&mut self, link: Link, id: String) {
+        if let Some(old) = self.zones.get(&id).and_then(|z| z.link) {
+            self.cut(old);
+        }
+        let now = self.now;
+        let zone = self.zones.entry(id.clone()).or_insert_with(|| Zone {
+            id: id.clone(),
+            link: None,
+            boot: 0,
+            ready: false,
+            address: String::new(),
+            port: 0,
+            slots: 0,
+            regions: BTreeSet::new(),
+            draining: false,
+            sulk_until: 0,
+            lost_at: now,
+            tick_us: 0,
+            beat_at: now,
+        });
+        zone.link = Some(link);
+        zone.beat_at = now;
+        self.links.insert(link, Peer::Zone(id));
+        self.send(link, &ZoneDown::Hello { contract: CONTRACT, server_ms: now, opened_ms: self.opened }, false);
+        self.arm(self.rules.times.zone_silence, Timer::Silence { link });
+    }
+
+    pub(crate) fn zone_down(&mut self, id: &str, link: Link) {
+        let now = self.now;
+        let Some(z) = self.zones.get_mut(id).filter(|z| z.link == Some(link)) else { return };
+        (z.link, z.ready, z.lost_at) = (None, false, now);
+        let boot = z.boot;
+        // Ses joueurs jouent peut-être encore : on ne donne leur place à personne avant la fin du bail, plus une marge.
+        self.arm(self.rules.times.lease + self.rules.times.lease_margin, Timer::Lease { zone: id.to_owned(), boot });
+    }
+
+    pub(crate) fn lease_over(&mut self, id: &str, boot: u64) {
+        let lease = self.rules.times.lease + self.rules.times.lease_margin;
+        if self.zones.get(id).is_some_and(|z| z.link.is_none() && z.boot == boot && self.now >= z.lost_at + lease) {
+            self.signal("", "zone", format!("{id} n’a pas repris avant la fin de son bail"));
+            self.bury(id);
+            self.zones.remove(id);
+            self.tell_zones();
+            self.scale();
+        }
+    }
+
+    /// Oublie tout ce qu'un serveur de zone mort tenait.
+    fn bury(&mut self, id: &str) {
+        let scenes: Vec<SceneId> = self.scenes.values().filter(|s| s.zone == id).map(|s| s.id).collect();
+        let mut people = vec![];
+        for scene in scenes {
+            people.extend(self.remove_scene(scene));
+        }
+        for who in people {
+            self.lost(&who);
+        }
+    }
+
+    /// Retire une scène. Rend les personnes qui s'y trouvaient, à replacer.
+    fn remove_scene(&mut self, id: SceneId) -> Vec<String> {
+        let Some(s) = self.scenes.get(&id) else { return vec![] };
+        let (people, booked, region, run) = (s.people.clone(), s.booked.clone(), s.region, s.run.clone());
+        for who in booked {
+            if let Some(Seat::Going { to, .. }) = self.people.get_mut(&who).map(|p| &mut p.seat) {
+                *to = None; // le départ continue ; une autre couche sera choisie à l'arrivée du dossier
+            }
+        }
+        if let Some(r) = self.runs.get_mut(&run) {
+            r.scene = None;
+            if r.over {
+                self.runs.remove(&run);
+            }
+        }
+        self.arm(0, Timer::Retry { region });
+        for who in &people {
+            self.unseat(who);
+        }
+        self.scenes.remove(&id);
+        people.into_iter().collect()
+    }
+
+    fn tell_zones(&mut self) {
+        let ids = self.zones.keys().cloned().collect();
+        self.out.push(Action::Zones { ids });
+    }
+
+    // -- messages d'une zone ------------------------------------------------------------
+    pub(crate) fn from_zone(&mut self, id: &str, link: Link, msg: ZoneUp) {
+        let now = self.now;
+        let Some(z) = self.zones.get_mut(id).filter(|z| z.link == Some(link)) else { return };
+        z.beat_at = now;
+        if !z.ready && !matches!(msg, ZoneUp::Here { .. } | ZoneUp::Beat { .. }) {
+            return; // elle n'a pas encore dit ce qu'elle tient : rien d'autre n'a de sens
+        }
+        match msg {
+            ZoneUp::Here { contract, boot, address, port, slots, regions, scenes, people } => {
+                if contract != CONTRACT {
+                    self.signal("", "contrat", format!("{id} parle une autre version"));
+                    self.cut(link);
+                    return;
+                }
+                self.zone_here(id, boot, address, port, slots, regions, scenes, people);
+            }
+            ZoneUp::Opened { scene } => self.opened(id, scene),
+            ZoneUp::Closed { scene } => {
+                if self.scenes.get(&scene).is_some_and(|s| s.zone == id) {
+                    for who in self.remove_scene(scene) {
+                        self.lost(&who);
+                    }
+                }
+            }
+            ZoneUp::Ready { who, epoch } => self.ready(id, &who, epoch),
+            ZoneUp::Arrived { who, epoch } => self.arrived(id, &who, epoch),
+            ZoneUp::Door { who, epoch, door } => self.door(id, &who, epoch, &door),
+            ZoneUp::Gone { who, epoch, exit, state } => self.gone(id, &who, epoch, exit, state),
+            ZoneUp::Stays { who, epoch, why } => {
+                if self.sits_in(id, &who) && self.people.get(&who).is_some_and(|p| p.epoch == epoch) {
+                    self.stays(&who, &why);
+                }
+            }
+            ZoneUp::Keep { who, epoch, state } => {
+                if self.sits_in(id, &who)
+                    && let Some(p) = self.people.get_mut(&who).filter(|p| p.epoch == epoch)
+                {
+                    p.state = state;
+                }
+            }
+            ZoneUp::Fact { n, id: key, who, epoch, kind, args } => self.fact(id, link, n, key, who, epoch, kind, args),
+            ZoneUp::Ears { n, who } => self.ears(id, n, who),
+            ZoneUp::Beat { n, tick_p95_us, players: _ } => {
+                z.tick_us = tick_p95_us;
+                self.send(link, &ZoneDown::Beat { n, server_ms: now }, false);
+            }
+            ZoneUp::Signal { who, kind, score, detail } => {
+                if self.sits_in(id, &who) {
+                    self.signal(&who, "zone", format!("{kind} {score:.2} {detail}"));
+                }
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn zone_here(&mut self, id: &str, boot: u64, address: String, port: u16, slots: u8, regions: Vec<String>, scenes: Vec<SceneRow>, people: Vec<PersonRow>) {
+        if self.zones.get(id).is_some_and(|z| z.boot != 0 && z.boot != boot) {
+            self.bury(id); // même nom, autre naissance : l'ancien processus est mort, inutile d'attendre son bail
+        }
+        let all: BTreeSet<RegionId> =
+            if regions.is_empty() { (0..self.rules.regions.len()).collect() } else { regions.iter().filter_map(|r| self.rules.region(r)).collect() };
+        if let Some(z) = self.zones.get_mut(id) {
+            (z.boot, z.address, z.port, z.slots, z.regions, z.ready) = (boot, address, port, slots as usize, all, true);
+        }
+
+        // Scènes : adopter celles qu'un Royaume précédent avait ouvertes, redemander celles qui manquent.
+        let told: BTreeSet<SceneId> = scenes.iter().map(|s| s.scene).collect();
+        for row in scenes {
+            match self.scenes.get(&row.scene) {
+                Some(s) if s.zone != id || s.closing => {
+                    self.to_zone(id, &ZoneDown::Close { scene: row.scene });
+                }
+                Some(s) if row.open && !s.open => self.opened(id, row.scene),
+                Some(_) => {}
+                None => self.adopt_scene(id, row),
+            }
+        }
+        for s in self.scenes.values().filter(|s| s.zone == id && !told.contains(&s.id)).cloned().collect::<Vec<_>>() {
+            if s.open || s.closing {
+                for who in self.remove_scene(s.id) {
+                    self.lost(&who);
+                }
+            } else {
+                self.send_open(s.id);
+            }
+        }
+
+        // Personnes : chaque ligne est comparée à ce que nous savons, puis ceux qu'elle ne cite pas.
+        let mut told = BTreeSet::new();
+        for row in people {
+            told.insert(row.who.clone());
+            self.claim(id, row);
+        }
+        for who in self.people.keys().filter(|w| !told.contains(*w) && self.sits_in(id, w)).cloned().collect::<Vec<_>>() {
+            match self.people.get(&who).map(|p| (p.seat.clone(), p.client.is_some())) {
+                Some((Seat::Coming { again: false, .. }, true)) => self.send_expect(&who, ""), // l'annonce s'est perdue avec le lien
+                Some((Seat::Coming { again: false, .. }, false)) => {
+                    self.unseat(&who);
+                }
+                _ => self.lost(&who),
+            }
+        }
+
+        for (topic, value) in self.world.clone() {
+            self.to_zone(id, &ZoneDown::World { topic, value });
+        }
+        self.tell_zones();
+        self.awaited.remove(id);
+        self.wake();
+        // Ceux dont le jeu a perdu son serveur de zone pendant la coupure attendent encore.
+        for who in self.people.values().filter(|p| p.eager && p.client.is_some() && !matches!(p.seat, Seat::Queued { .. })).map(|p| p.who.clone()).collect::<Vec<_>>() {
+            if self.sits_in(id, &who) {
+                self.seat_eager(&who);
+            }
+        }
+    }
+
+    fn adopt_scene(&mut self, zone: &str, row: SceneRow) {
+        let Some(region) = self.rules.region(&row.region) else {
+            self.to_zone(zone, &ZoneDown::Close { scene: row.scene });
+            return;
+        };
+        let free = self.scenes.values().all(|s| s.region != region || s.layer != row.layer);
+        let layer = if free { row.layer } else { self.free_layer(region) };
+        if !row.run.is_empty() {
+            let run =
+                self.runs.entry(row.run.clone()).or_insert_with(|| Run { dungeon: row.map.clone(), members: BTreeSet::new(), scene: None, fetch: false, over: false });
+            run.scene = Some(row.scene);
+        }
+        self.scenes.insert(
+            row.scene,
+            Scene {
+                id: row.scene,
+                zone: zone.to_owned(),
+                region,
+                layer,
+                map: row.map,
+                run: row.run,
+                seed: 0,
+                open: row.open,
+                draining: self.zones.get(zone).is_some_and(|z| z.draining),
+                closing: false,
+                people: BTreeSet::new(),
+                booked: BTreeSet::new(),
+                empty_since: self.now,
+                due: 0,
+            },
+        );
+    }
+
+    /// Une zone dit tenir quelqu'un. Trois cas : elle a raison, elle est en retard, ou c'est nous qui avons tout oublié.
+    fn claim(&mut self, id: &str, row: PersonRow) {
+        let PersonRow { who, name, epoch, scene, stage, zone, ties, state } = row;
+        let p = self.person_or_new(&who, &name);
+        let (mine, seat) = (p.epoch, p.seat.clone());
+        let parked = p.parked.clone();
+        if epoch > mine {
+            // Nous avons redémarré : la zone fait foi. Une place plus ancienne ailleurs doit être lâchée.
+            if let Some(other) = seat.scene().and_then(|s| self.scenes.get(&s)).map(|s| s.zone.clone()) {
+                self.stale(&other, &who, mine);
+            }
+            self.unseat(&who);
+            let known = self.scenes.get(&scene).filter(|s| s.zone == id && !s.closing).map(|s| (s.region, s.run.clone()));
+            let instance = self.rules.instance;
+            let Some(p) = self.people.get_mut(&who) else { return };
+            p.epoch = epoch;
+            p.zone = zone;
+            if !state.is_empty() {
+                p.state = state;
+            }
+            if let Some((region, run)) = &known {
+                if *region != instance {
+                    p.region = *region;
+                }
+                p.run = Some(run.clone()).filter(|r| !r.is_empty());
+            }
+            if stage == Stage::Parked {
+                p.parked = Some((id.to_owned(), epoch));
+            } else if known.is_some() {
+                p.seat = match stage {
+                    Stage::Held => Seat::Here { scene },
+                    // Son ticket est perdu pour nous : il servira s'il est déjà parti, sinon la personne en redemandera un.
+                    _ => Seat::Coming { scene, ticket: [0; 16], key: [0; 32], sure: true, again: false },
+                };
+                if let Some(s) = self.scenes.get_mut(&scene) {
+                    s.people.insert(who.clone());
+                    if let Some(run) = self.runs.get_mut(&s.run) {
+                        run.members.insert(who.clone());
+                    }
+                }
+                self.adopt_party(&who, &ties);
+                self.tell_place(&who);
+            } else {
+                self.stale(id, &who, epoch);
+            }
+            return;
+        }
+        if epoch < mine {
+            match (&seat, stage) {
+                // Nous avons demandé à cette même zone de rattacher ce corps, et la demande s'est perdue.
+                (Seat::Coming { scene: s, again: true, .. }, Stage::Held | Stage::Expected) if *s == scene => self.send_expect(&who, ""),
+                // Son corps venait de partir : on reprend son dossier, puis on lui cherche une place.
+                (Seat::Coming { scene: s, again: true, .. }, Stage::Parked) if *s == scene => {
+                    self.unseat(&who);
+                    if let Some(p) = self.people.get_mut(&who) {
+                        p.parked = Some((id.to_owned(), epoch));
+                        p.eager = p.client.is_some();
+                        if !state.is_empty() {
+                            p.state = state;
+                        }
+                    }
+                    self.tell_place(&who);
+                    self.seat_eager(&who);
+                }
+                (_, Stage::Parked) if parked.as_ref() == Some(&(id.to_owned(), epoch)) => {}
+                (_, Stage::Parked) => {
+                    self.to_zone(id, &ZoneDown::Forget { who, epoch });
+                }
+                _ => self.stale(id, &who, epoch),
+            }
+            return;
+        }
+        // Même époque : un message s'est peut-être perdu avec le lien. L'état de la zone en tient lieu.
+        match (&seat, stage) {
+            (Seat::Out | Seat::Queued { .. }, Stage::Parked) => {}
+            (Seat::Out | Seat::Queued { .. }, _) => self.stale(id, &who, epoch),
+            (_, Stage::Parked) => {
+                let exit = if matches!(seat, Seat::Going { .. }) { Exit::Asked } else { Exit::Lost };
+                self.gone(id, &who, epoch, exit, state);
+            }
+            (Seat::Coming { .. }, Stage::Expected) => self.ready(id, &who, epoch),
+            (Seat::Coming { .. }, Stage::Held) => self.arrived(id, &who, epoch),
+            (Seat::Going { .. }, _) => {
+                self.await_answer(&who, self.rules.times.leave);
+                self.to_zone(id, &ZoneDown::Release { who, epoch });
+            }
+            (Seat::Here { .. }, _) => {}
+        }
+    }
+
+    // -- couches ---------------------------------------------------------------------------
+    fn free_layer(&self, region: RegionId) -> u16 {
+        let taken: BTreeSet<u16> = self.scenes.values().filter(|s| s.region == region).map(|s| s.layer).collect();
+        (1..u16::MAX).find(|n| !taken.contains(n)).unwrap_or(u16::MAX)
+    }
+
+    /// Demande à un serveur de zone libre d'ouvrir une scène. Rend son numéro, ou rien si aucun n'a de place.
+    fn open_scene(&mut self, region: RegionId, map: &str, run: &str) -> Option<SceneId> {
+        let load = |z: &Zone| self.scenes.values().filter(|s| s.zone == z.id).count();
+        let zone = self
+            .zones
+            .values()
+            .filter(|z| z.ready && !z.draining && z.sulk_until <= self.now && z.regions.contains(&region) && load(z) < z.slots)
+            .min_by_key(|z| (load(z), z.tick_us, z.id.clone()))?
+            .id
+            .clone();
+        let (id, layer, seed) = (self.next(), self.free_layer(region), self.dice.number());
+        self.scenes.insert(
+            id,
+            Scene {
+                id,
+                zone,
+                region,
+                layer,
+                map: map.to_owned(),
+                run: run.to_owned(),
+                seed,
+                open: false,
+                draining: false,
+                closing: false,
+                people: BTreeSet::new(),
+                booked: BTreeSet::new(),
+                empty_since: self.now,
+                due: 0,
+            },
+        );
+        self.send_open(id);
+        Some(id)
+    }
+    fn send_open(&mut self, id: SceneId) {
+        let due = self.now + self.rules.times.open;
+        let Some(s) = self.scenes.get_mut(&id) else { return };
+        s.due = due;
+        let s = s.clone();
+        self.arm(self.rules.times.open, Timer::Open { scene: id });
+        self.to_zone(&s.zone, &ZoneDown::Open { scene: id, region: self.rules.regions[s.region].id.clone(), layer: s.layer, seed: s.seed, map: s.map, run: s.run });
+    }
+    pub(crate) fn open_failed(&mut self, id: SceneId) {
+        let Some(s) = self.scenes.get(&id).filter(|s| !s.open && !s.closing && self.now >= s.due) else { return };
+        if !self.zones.get(&s.zone).is_some_and(|z| z.ready) {
+            return; // lien coupé : la demande sera refaite à la reprise
+        }
+        let (zone, region) = (s.zone.clone(), s.region);
+        self.signal("", "zone", format!("{zone} n’a pas ouvert {}", self.rules.regions[region].id));
+        if let Some(z) = self.zones.get_mut(&zone) {
+            z.sulk_until = self.now + self.rules.times.open / 2;
+        }
+        self.to_zone(&zone, &ZoneDown::Close { scene: id });
+        self.remove_scene(id);
+        self.want_layer(region);
+    }
+
+    fn opened(&mut self, zone: &str, id: SceneId) {
+        let Some(s) = self.scenes.get_mut(&id).filter(|s| s.zone == zone && !s.closing) else {
+            self.to_zone(zone, &ZoneDown::Close { scene: id });
+            return;
+        };
+        s.open = true;
+        s.empty_since = self.now;
+        let (region, run) = (s.region, s.run.clone());
+        if run.is_empty() {
+            self.pump(region);
+            return;
+        }
+        let Some(r) = self.runs.get_mut(&run) else { return };
+        let fetch = std::mem::take(&mut r.fetch);
+        for who in r.members.clone() {
+            match self.people.get(&who).map(|p| (p.seat.here().is_some(), p.eager)) {
+                Some((true, _)) if fetch => {
+                    if let Err(why) = self.travel(&who, region, Some(id), "run") {
+                        self.notice(&who, Tone::Travel, &why);
+                    }
+                }
+                Some((false, true)) => self.seat_eager(&who),
+                _ => {}
+            }
+        }
+    }
+
+    pub(crate) fn open_run(&mut self, run: &str) {
+        let Some(r) = self.runs.get(run).filter(|r| !r.over && r.scene.is_none()) else { return };
+        let map = r.dungeon.clone();
+        let scene = self.open_scene(self.rules.instance, &map, run);
+        if let Some(r) = self.runs.get_mut(run) {
+            r.scene = scene;
+        }
+    }
+
+    /// Prépare une couche de plus, si une n'est pas déjà en route.
+    pub(crate) fn want_layer(&mut self, region: RegionId) {
+        if !self.awake() || self.scenes.values().any(|s| s.region == region && !s.open && !s.closing) {
+            return;
+        }
+        // Rouvrir une couche qui se vidait coûte moins cher qu'en charger une neuve.
+        let back =
+            self.scenes.values().find(|s| s.region == region && s.open && s.draining && !s.closing && self.zones.get(&s.zone).is_some_and(|z| z.ready && !z.draining));
+        if let Some(id) = back.map(|s| s.id) {
+            if let Some(s) = self.scenes.get_mut(&id) {
+                s.draining = false;
+            }
+            self.arm(0, Timer::Retry { region });
+            return;
+        }
+        if self.scenes.values().filter(|s| s.region == region && !s.closing).count() < self.rules.regions[region].max {
+            self.open_scene(region, "", "");
+        }
+    }
+
+    /// Personnes attendues d'ici quelques minutes parce que deux villes vont se toucher. L'heure suffit à le savoir.
+    fn expected_crowd(&self, region: RegionId) -> f64 {
+        let r = &self.rules;
+        let Some(me) = r.regions[region].walker else { return 0.0 };
+        let mut crowd = 0.0;
+        for (i, other) in r.regions.iter().enumerate() {
+            let Some(w) = other.walker.filter(|w| *w != me) else { continue };
+            if r.meeting(me, w, self.now).is_some_and(|m| m.open.saturating_sub(r.scaling.crossing_lead) <= self.now) {
+                crowd += self.scenes.values().filter(|s| s.region == i).map(Scene::count).sum::<usize>() as f64 * r.scaling.crossing_share;
+            }
+        }
+        crowd
+    }
+
+    /// Battement régulier : ouvrir avant que ce soit plein, vider ce qui ne sert plus, fermer ce qui est vide.
+    pub(crate) fn scale(&mut self) {
+        if !self.awake() {
+            return;
+        }
+        let rules = self.rules.clone();
+        for (region, r) in rules.regions.iter().enumerate() {
+            if r.kind == Kind::Instance {
+                continue;
+            }
+            let live: Vec<(SceneId, usize)> = self.scenes.values().filter(|s| s.region == region && !s.draining && !s.closing).map(|s| (s.id, s.count())).collect();
+            let total: usize = live.iter().map(|(_, n)| n).sum();
+            let room: usize = live.iter().map(|(_, n)| r.soft.saturating_sub(*n)).sum();
+            let crowd = self.expected_crowd(region);
+            let wanted = (r.soft as f64 * rules.scaling.spare_share).max(crowd) + self.queues[region].len() as f64;
+            if live.len() < r.min || (room as f64) < wanted {
+                self.low_since[region] = None;
+                self.want_layer(region);
+            } else if live.len() > r.min.max(1) && crowd == 0.0 && total as f64 <= rules.scaling.merge_share * (r.soft * (live.len() - 1)) as f64 {
+                let since = *self.low_since[region].get_or_insert(self.now);
+                if self.now >= since + rules.scaling.merge_hold {
+                    // La moins remplie n'accueille plus personne. Personne n'est déplacé de force : elle se vide d'elle-même.
+                    if let Some((id, _)) = live.iter().min_by_key(|(id, n)| (*n, std::cmp::Reverse(*id)))
+                        && let Some(s) = self.scenes.get_mut(id)
+                    {
+                        s.draining = true;
+                    }
+                    self.low_since[region] = None;
+                }
+            } else {
+                self.low_since[region] = None;
+            }
+        }
+        self.evict();
+        let old = |s: &Scene, after: Ms| s.count() == 0 && self.now >= s.empty_since + after;
+        let empty: Vec<SceneId> = self
+            .scenes
+            .values()
+            .filter(|s| s.open && !s.closing)
+            .filter(|s| if s.run.is_empty() { s.draining && old(s, rules.scaling.empty) } else { old(s, rules.scaling.empty_instance) })
+            .map(|s| s.id)
+            .collect();
+        for id in empty {
+            if let Some(s) = self.scenes.get_mut(&id) {
+                s.closing = true;
+                let zone = s.zone.clone();
+                self.to_zone(&zone, &ZoneDown::Close { scene: id });
+            }
+        }
+        let waiting: Vec<String> = self.runs.iter().filter(|(_, r)| r.scene.is_none() && r.fetch && !r.over).map(|(id, _)| id.clone()).collect();
+        for run in waiting {
+            self.open_run(&run);
+        }
+    }
+
+    // -- mise à jour sans coupure ------------------------------------------------------------
+    pub(crate) fn drain(&mut self, zone: &str, on: bool) {
+        let Some(z) = self.zones.get_mut(zone) else { return };
+        z.draining = on;
+        for s in self.scenes.values_mut().filter(|s| s.zone == zone) {
+            s.draining = on;
+        }
+        self.scale();
+    }
+    /// Mène doucement ailleurs les personnes d'un serveur qu'on vide. La zone refuse tant que quelqu'un se bat.
+    fn evict(&mut self) {
+        let leaving: Vec<(String, RegionId)> = self
+            .scenes
+            .values()
+            .filter(|s| s.run.is_empty() && self.zones.get(&s.zone).is_some_and(|z| z.draining && z.ready))
+            .flat_map(|s| s.people.iter().map(move |who| (who.clone(), s.region)))
+            .filter(|(who, _)| self.people.get(who).is_some_and(|p| matches!(p.seat, Seat::Here { .. })))
+            .take(EVICT)
+            .collect();
+        for (who, region) in leaving {
+            if self.travel(&who, region, None, "layer").is_err() {
+                break; // pas encore de place ailleurs : au prochain battement
+            }
+        }
+    }
+}
