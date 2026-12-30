@@ -14,6 +14,7 @@
 #include "InputKeyEventArgs.h"
 #include "Interface/AelyraEcrans.h"
 #include "Interface/AelyraReglages.h"
+#include "Tickable.h"
 
 using namespace AelyraTests;
 
@@ -506,6 +507,10 @@ namespace
 			for (float Left = Seconds; Left > Step / 2; Left -= Step)
 			{
 				for (const auto& [Key, Amount] : Sticks) Send(Key, IE_Axis, Amount);
+				// Ce que la boucle du moteur fait à chaque image, et que le monde d'essai ne fait pas : sans cela, Enhanced Input
+				// n'applique jamais les touches qu'on lui a données.
+				++GFrameCounter;
+				FTickableGameObject::TickObjects(nullptr, LEVELTICK_All, false, Step);
 				Scene.Wrapper.TickTestWorld(Step);
 			}
 		}
