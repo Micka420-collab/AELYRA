@@ -10,11 +10,11 @@ from orea_deco import Atelier, KEYS
 from orea_collection import Collection, COURSE
 from orea_ciel import Ciel
 from orea_veille import Guet
-from orea_vue import Appuis
+from orea_vue import Appuis, AZERTY, touches
 from orea_choix import Galerie
 from orea_interface import Vue
 
-_handle = _session = _profile = _failed = None
+_handle = _session = _profile = _failed = _vitesse = None
 MODES=('tout','objets','or')
 def key(name):
     k=u.Key()
@@ -22,6 +22,12 @@ def key(name):
     return k
 def rot(yaw):
     return u.Rotator(roll=0,pitch=0,yaw=yaw)
+def vitesse_depart(p):
+    """Vitesse du personnage avant toute voie, lue une seule fois : la relire cumulerait les bonus."""
+    global _vitesse
+    if _vitesse is None or _vitesse[0]!=p:
+        _vitesse=(p,p.character_movement.max_walk_speed)
+    return _vitesse[1]
 def show(world,msg):
     u.SystemLibrary.print_string(world,msg,True,False,u.LinearColor(1,.79,.47,1),.6,'OreaAction')
 
@@ -137,6 +143,13 @@ class Session:
     def __init__(self,world,pc,path):
         self.world=world
         self.pc=pc
+        self.atelier=self.collection=self.ciel=self.guet=self.galerie=self.ui=None
+        # Ce que la partie emprunte au joueur, et que « fermer » lui rend quoi qu'il arrive.
+        self.fige=set()
+        self.detourne=False
+        self.optique=None
+        self.vies=[]
+        self.pannes=0
         self.game=Autorite(path)
         self.pawn=None
         self.now=0
@@ -152,7 +165,7 @@ class Session:
         self.appuis=Appuis()
         self.keys={k:key(k) for k in ('E','F','Tab','SpaceBar','LeftShift','I','H',
                                         'MouseScrollUp','MouseScrollDown','V','One','Two','Three',
-                                        'NumPadOne','NumPadTwo','NumPadThree','LeftMouseButton',*KEYS)}
+                                        'NumPadOne','NumPadTwo','NumPadThree','LeftMouseButton',*AZERTY,*KEYS)}
         self.arm=None
         self.zoom=197.
         self.shoulder=0.
@@ -167,10 +180,16 @@ class Session:
         self.swing={}
         self.origins={}
         self.closing={}
-        self.ui=None
         self.contexte=(None,'')
         self.current=None
+        self.threshold=None
         self.last_text=None
+        try:self.monter()
+        except Exception:
+            self.fermer()
+            raise
+    def monter(self):
+        world=self.world
         for a in u.GameplayStatics.get_all_actors_of_class(world,u.Actor):
             for tag in a.get_editor_property('tags'):
                 tag=str(tag)
@@ -201,6 +220,82 @@ class Session:
         self.galerie=Galerie(self)
         self.tell('A E L Y R A     /     Allée des Nomades',3.)
         u.log('OREA session '+str(world.get_name())+' '+str(list(self.objects)))
+    def demander(self,op,*args,suite):
+        """Seul passage des commandes du jeu. La réponse arrive à une image suivante, dans « suite ».
+
+        Une panne du service revient ici comme un refus : la partie continue avec l'état confirmé.
+        """
+        if not self.game.demander(op,*args,suite=suite):self.tell('Un instant, la réponse arrive.',1.)
+    def relever(self):
+        try:self.game.relever()
+        except (ValueError,OSError) as exc:
+            self.tell('Action refusée')
+            u.log_warning('OREA réponse '+str(exc))
+        if self.game.pannes!=self.pannes:
+            self.pannes=self.game.pannes
+            u.log_warning('OREA service relancé, panne '+str(self.pannes)+' : '+self.game.motif)
+    def figer(self,oui):
+        """Déplacement et regard. Unreal compte ces demandes : une seule est prise, une seule est rendue."""
+        for quoi in ('move','look'):
+            if oui!=(quoi in self.fige):
+                getattr(self.pc,'set_ignore_'+quoi+'_input')(oui)
+                (self.fige.add if oui else self.fige.discard)(quoi)
+    def regarder(self,camera,fondu):
+        """Caméra d'un écran, ou None pour revenir au personnage."""
+        self.detourne=True
+        self.pc.set_view_target_with_blend(self.pawn if camera is None else camera,fondu)
+        self.detourne=camera is not None
+    def fermer(self,world_ended=False):
+        """Rend tout au joueur. Chaque étape est tentée, même si la précédente échoue."""
+        etapes=[]
+        try:etapes+=() if world_ended else self.restitution()
+        except Exception as exc:u.log_error('OREA restitution '+str(exc))
+        if self.ciel:
+            etapes+=[('cadence',lambda:u.log('OREA cadence '+str(self.ciel.report()))),
+                     ('ciel',lambda:self.ciel.close(world_ended=world_ended))]
+        if self.galerie:etapes.append(('menu des voies',self.galerie.close))
+        if self.ui:etapes.append(('interface',self.ui.clear))
+        etapes.append(('service',self.game.close))
+        for nom,etape in etapes:
+            try:etape()
+            except Exception as exc:u.log_warning('OREA fermeture, '+nom+' : '+str(exc))
+    def lire_optique(self):
+        """Réglages de la caméra du personnage avant la partie. Un réglage illisible n'arrête pas le jeu."""
+        bras,lentille=self.arm,self.lens
+        try:
+            v=bras.socket_offset
+            # Copie : Unreal rend ici une vue sur la valeur du composant, qui changera avec lui.
+            return bras,bras.target_arm_length,u.Vector(v.x,v.y,v.z),lentille,lentille.field_of_view
+        except AttributeError as exc:
+            u.log_warning('OREA caméra '+str(exc))
+            return None
+    def restitution(self):
+        p,pc,g,c=self.pawn,self.pc,self.galerie,self.collection
+        etapes=[('déplacement',lambda:'move' in self.fige and pc.set_ignore_move_input(False)),
+                ('regard',lambda:'look' in self.fige and pc.set_ignore_look_input(False))]
+        if g and g.souris:etapes+=g.rendre_souris()
+        if g and g.wash:etapes.append(('objectif du menu',lambda:g.wash.set_field_of_view(g.fov)))
+        if p is not None and u.SystemLibrary.is_valid(p):
+            if self.detourne:etapes.append(('caméra',lambda:pc.set_view_target_with_blend(p,0.)))
+            if self.optique:
+                bras,longueur,decalage,lentille,champ=self.optique
+                etapes+=[('recul',lambda:setattr(bras,'target_arm_length',longueur)),
+                         ('épaule',lambda:setattr(bras,'socket_offset',decalage)),
+                         ('champ',lambda:lentille.set_field_of_view(champ))]
+            etapes+=[('corps',lambda:p.mesh.set_hidden_in_game(False,False)),
+                     ('silhouette',lambda:p.mesh.set_visibility(True,False)),
+                     ('vitesse',lambda:setattr(p.character_movement,'max_walk_speed',vitesse_depart(p)))]
+            etapes+=[('barre de vie',lambda w=w:(w.set_visibility(True),w.set_hidden_in_game(False))) for w in self.vies]
+        # Les acteurs de la carte reprennent leur place : la partie suivante relit leur position.
+        if not u.SystemLibrary.is_valid(self.world):return etapes
+        caches=[*(g.roles.values() if g else ()),g and g.lame,c and c.actor,c and c.back,self.objects.get('Meuble_Apercu')]
+        etapes+=[('acteur caché',lambda a=a:a.set_actor_hidden_in_game(True)) for a in caches if a]
+        etapes+=[('garde',lambda a=a:a.set_actor_hidden_in_game(False)) for a in (g.gardes if g else ())]
+        if c and c.en_main is not None:etapes.append(('arme en main',c.ranger))
+        etapes+=[('maison',lambda k=k:self.fermer_maison(k)) for k in self.game.data['maisons']]
+        etapes+=[('objet animé',lambda a=self.objects[t],t=t:a.set_actor_location(self.origins[t],False,True))
+                 for t in self.objects if t.startswith(('Butin_','Vol_'))]
+        return etapes
     def secourir(self):
         self.ui=None
         try:self.ui=Interface(self.pc)
@@ -235,8 +330,16 @@ class Session:
         theta=math.radians(angle)
         p=u.Vector(v.x-37.*math.sin(theta),v.y-37.*(1.-math.cos(theta)),v.z)
         self.objects[tag].set_actor_location_and_rotation(p,rot(angle),False,True)
-    def apply_crest(self,k):
-        mesh=self.emblems.get(self.game.crest(k))
+    def fermer_maison(self,k):
+        """Porte close et blason d'origine, comme avant l'achat."""
+        self.swing.pop(k,None)
+        if 'Porte_'+k in self.objects:
+            self.door_pose(k,0.)
+            door=self.objects['Porte_'+k].static_mesh_component
+            door.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_BLOCK)
+        self.apply_crest(k,k.removeprefix('Maison'))
+    def apply_crest(self,k,nom=None):
+        mesh=self.emblems.get(nom or self.game.crest(k))
         if mesh:
             for loc in ('Pignon','Balcon','Cheminee','Bureau','Porte'):
                 a=self.objects.get('Blason_'+k+'_'+loc)
@@ -254,22 +357,21 @@ class Session:
                 w,d,*_=ROOM[k]
                 if abs(a-x)<w/2-.16 and b+.05<y<b+d-.12:return k
     def resale(self,k):
-        if self.sale!=k:
+        # Interface masquée, l'avertissement n'a pas été lu : le montrer et reprendre la confirmation.
+        if self.sale!=k or self.hidden:
+            self.hidden=False
             self.sale=k
             self.deadline=self.now+6.
             self.tell('Vente    •    Les trois plans seront effacés',5.)
             return
         self.sale=None
-        ok,msg=self.game.sell(k)
-        self.tell(msg,4.)
-        if ok:
-            self.swing.pop(k,None)
-            self.door_pose(k,0.)
-            door=self.objects['Porte_'+k].static_mesh_component
-            door.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_BLOCK)
-            self.apply_crest(k)
-            self.atelier.refresh(k)
-            self.threshold=None
+        def suite(ok,msg):
+            self.tell(msg,4.)
+            if ok:
+                self.fermer_maison(k)
+                self.atelier.refresh(k)
+                self.threshold=None
+        self.demander('sell',k,suite=suite)
     def draw_loot(self,k,animate):
         a=self.objects.get('Butin_'+k)
         if not a:
@@ -404,15 +506,13 @@ class Session:
             self.ongoing=self.pawn.mesh.is_visible()
             self.pawn.mesh.set_visibility(True,False)
             self.pawn.character_movement.stop_movement_immediately()
-            self.pc.set_ignore_move_input(True)
-            self.pc.set_ignore_look_input(True)
-            self.pc.set_view_target_with_blend(cam,.22)
+            self.figer(True)
+            self.regarder(cam,.22)
         elif 'C' in pressed or 'I' in pressed:
             self.portrait=False
             self.pawn.mesh.set_visibility(self.ongoing,False)
-            self.pc.set_view_target_with_blend(self.pawn,.22)
-            self.pc.set_ignore_move_input(False)
-            self.pc.set_ignore_look_input(False)
+            self.regarder(None,.22)
+            self.figer(False)
             self.refresh=0.
             return
         self.azimuth+=dt*72.*(('Right' in held)-('Left'in held))
@@ -445,39 +545,40 @@ class Session:
         if 'E' not in pressed and not ('F' in pressed and action in ('store','crest')):
             return
         if action=='loot':
-            ok,s=self.game.loot(k)
-            self.tell(s)
-            if ok:
-                self.draw_loot(k,True)
+            def suite(ok,s):
+                self.tell(s)
+                if ok:self.draw_loot(k,True)
+            self.demander('loot',k,suite=suite)
         elif action=='buy':
-            if self.confirm!=k:
+            if self.confirm!=k or self.hidden:
                 if self.game.data['sac']['or']<HOUSES[k][3]:
                     return self.tell(f"Il manque {HOUSES[k][3]-self.game.data['sac']['or']} or dans ton sac")
+                self.hidden=False
                 self.confirm=k
                 self.deadline=self.now+5
                 return
             self.confirm=None
-            ok,s=self.game.buy(k)
-            self.tell(s)
-            if ok:
+            def suite(ok,s):
+                if not ok:return self.tell(s)
                 self.open_door(k)
                 self.atelier.refresh(k)
                 self.tell(s+'    ·    M pour aménager',4.5)
+            self.demander('buy',k,suite=suite)
         elif action=='crest':
-            ok,s=self.game.decorate(k,1 if 'E' in pressed else -1)
-            if ok:
-                self.apply_crest(k)
-            self.tell(s)
+            def suite(ok,s):
+                if ok:self.apply_crest(k)
+                self.tell(s)
+            self.demander('decorate',k,1 if 'E' in pressed else -1,suite=suite)
         else:
-            ok,s=self.game.transfer(k,'E' in pressed,MODES[self.mode])
-            self.tell(s)
-            if ok and k!='banque' and 'Reserve_'+k in self.objects:
-                c=self.objects['Reserve_'+k].skeletal_mesh_component
-                c.set_play_rate(1.)
-                c.set_position(0.,False)
-                c.play(False)
-                self.closing[k]=self.now+2.6
-
+            def suite(ok,s):
+                self.tell(s)
+                if ok and k!='banque' and 'Reserve_'+k in self.objects:
+                    c=self.objects['Reserve_'+k].skeletal_mesh_component
+                    c.set_play_rate(1.)
+                    c.set_position(0.,False)
+                    c.play(False)
+                    self.closing[k]=self.now+2.6
+            self.demander('transfer',k,'E' in pressed,MODES[self.mode],suite=suite)
 
     def display(self,where,x,y):
         d=self.game.data
@@ -560,16 +661,20 @@ class Session:
             self.arm=p.get_component_by_class(u.SpringArmComponent)
             self.lens=p.get_component_by_class(u.CameraComponent)
             self.shoulder=0.
+            self.optique=self.lire_optique()
+            self.vies=[]
             if self.ui:
                 for widget in p.get_components_by_class(u.WidgetComponent):
                     if 'life' in widget.get_name().lower() or 'health' in widget.get_name().lower():
+                        self.vies.append(widget)
                         widget.set_visibility(False)
                         widget.set_hidden_in_game(True)
-            self.base_speed=p.character_movement.max_walk_speed
+            self.base_speed=vitesse_depart(p)
             self.running=False
             self.collection.equip(self.game.data['arme'],False)
-        held={k for k,v in self.keys.items() if self.pc.is_input_key_down(v)}
-        impulsions={k for k,v in self.keys.items() if k not in held and self.pc.was_input_key_just_pressed(v)}
+        self.relever()
+        held=touches(k for k,v in self.keys.items() if self.pc.is_input_key_down(v))
+        impulsions=touches(k for k,v in self.keys.items() if self.pc.was_input_key_just_pressed(v))-held
         pressed=self.appuis.lire(held,impulsions)
         if self.galerie.panel_tick(pressed,held,dt):
             self.previous=held
@@ -646,31 +751,23 @@ def release(world_ended=False):
     global _session
     s,_session=_session,None
     if s:
-        s.game.close()
-        try:
-            u.log('OREA cadence '+str(s.ciel.report()))
-            s.ciel.close(world_ended=world_ended)
-        except Exception as e:
-            u.log_warning('OREA ciel '+str(e))
-    if s and s.ui:
-        try:
-            s.galerie.close()
-            s.ui.clear()
-        except Exception:
-            pass  # le viewport gère aussi la fin de vie du monde
+        s.fermer(world_ended)
 def tick(dt):
-    global _session,_failed
+    global _session,_failed,_vitesse
     level=u.get_editor_subsystem(u.LevelEditorSubsystem)
     if not level.is_in_play_in_editor():
         if _session:
             release(world_ended=True)
-        _failed=None
-        return
-    if _failed:
+        _failed=_vitesse=None
         return
     try:
         w=u.get_editor_subsystem(u.UnrealEditorSubsystem).get_game_world()
         if not w or not w.get_name().endswith('L_Quai') or '/Game/Orea/' not in w.get_path_name():
+            # Le joueur a quitté le quai : la partie, son service et ses sons s'arrêtent avec lui.
+            release()
+            _failed=None
+            return
+        if _failed:
             return
         pc=u.GameplayStatics.get_player_controller(w,0)
         p=u.GameplayStatics.get_player_character(w,0)

@@ -1,4 +1,8 @@
-"""Oréa • quatre sources Poly Haven CC0. Les originaux et leurs empreintes restent hors du dépôt."""
+"""Oréa • quatre sources Poly Haven CC0. Les originaux restent hors du dépôt.
+
+Le dépôt garde l'empreinte SHA-256 de chaque fichier relu. Un fichier qui ne la respecte pas est refusé,
+même si le site annonce une empreinte MD5 cohérente avec lui.
+"""
 import hashlib
 import json
 import os
@@ -8,6 +12,7 @@ import sys
 import time
 from urllib.request import Request, urlopen
 from urllib.parse import urlparse
+from bibliotheque import ROOT, read
 
 CHOIX = {
     'wooden_bucket_02':('Seau', 'Housing & Furniture'),
@@ -20,6 +25,11 @@ RAYONS = ('Textures & Materials','Characters & NPCs','Animals & Creatures','Weap
           'Magic & VFX','Audio & Music','Plugins & Tools','Licenses & Credits')
 MAPS={'Albedo':'Diffuse','Normal':'nor_dx','ORM':'arm'}
 LABEL='AelyraOrea/1.0 (Unreal game asset preparation, Poly Haven)'
+def attendus(key):
+    """Taille et SHA-256 de chaque fichier de cette source, tels que relus et notés dans le dépôt."""
+    for recu in read(ROOT/'sources-quai.json'):
+        if recu['id']==key:return {f['name']:(f['bytes'],f['sha256']) for f in recu['files']}
+    raise ValueError('Source sans reçu dans le dépôt : '+key)
 def obtain(url,limit,api=False):
     def trusted(link):
         u=urlparse(link)
@@ -42,16 +52,19 @@ def record(path,data):
     stage=path.with_suffix(path.suffix+'.part')
     stage.write_bytes(data)
     os.replace(stage,path)
-def fichier(path,spec):
-    import PIL.Image
-    length=int(spec['size'])
+def fichier(path,spec,recu):
+    if path.name not in recu:raise ValueError('Fichier absent du reçu : '+path.name)
+    length,sha256=recu[path.name]
+    if int(spec['size'])!=length:raise ValueError('Taille différente du reçu : '+path.name)
     if length>48*1024*1024:raise ValueError('Hors budget')
     buf=path.read_bytes() if path.exists() else obtain(spec['url'],length)
     if len(buf)!=length or hashlib.md5(buf,usedforsecurity=False).hexdigest()!=spec['md5']:
         raise ValueError('Empreinte de livraison invalide : '+path.name)
+    if hashlib.sha256(buf).hexdigest()!=sha256:raise ValueError('Empreinte différente du reçu : '+path.name)
     record(path,buf)
-    entry=dict(name=path.name,url=spec['url'],bytes=length,sha256=hashlib.sha256(buf).hexdigest())
+    entry=dict(name=path.name,url=spec['url'],bytes=length,sha256=sha256)
     if path.suffix=='.jpg':
+        import PIL.Image
         with PIL.Image.open(path) as im:
             im.load()
             if im.size!=(2048,2048) or im.mode!='RGB':raise ValueError(str(im.size)+' '+im.mode)
@@ -59,6 +72,7 @@ def fichier(path,spec):
     return entry
 def prepare(root,key):
     name,cat=CHOIX[key]
+    recu=attendus(key)
     base=root/cat/key
     base.mkdir(exist_ok=True,parents=True)
     spec=base/'polyhaven.json'
@@ -69,12 +83,12 @@ def prepare(root,key):
     entries=[]
     if name in ('Seau','Fut'):
         geo=data['gltf']['2k']['gltf']
-        entries.append(fichier(base/(name+'.gltf'),geo))
+        entries.append(fichier(base/(name+'.gltf'),geo,recu))
         doc=json.loads((base/(name+'.gltf')).read_bytes())
         if len(doc['buffers'])!=1:raise ValueError('Maillage multiple')
         path=doc['buffers'][0]['uri']
         if not re.fullmatch('[a-z0-9_]+[.]bin',path):raise ValueError(path)
-        entries.append(fichier(base/path,geo['include'][path]))
+        entries.append(fichier(base/path,geo['include'][path],recu))
         # Géométrie seule pour Blender, matériaux construits ensuite dans Unreal avec normales DirectX.
         for k in ('images','textures','materials','samplers','animations','cameras'):doc.pop(k,None)
         for mesh in doc['meshes']:
@@ -83,7 +97,7 @@ def prepare(root,key):
         record(base/(name+'_geo.gltf'),json.dumps(doc,separators=(',',':')).encode())
     for label,channel in MAPS.items():
         spec=data[channel]['2k']['jpg']
-        entries.append(fichier(base/('T_Maree_'+name+'_'+label+'.jpg'),spec))
+        entries.append(fichier(base/('T_Maree_'+name+'_'+label+'.jpg'),spec,recu))
     receipt=dict(id=key,credit='Poly Haven',license='CC0-1.0',source='https://polyhaven.com/a/'+key,
                  terms='https://polyhaven.com/license',category=cat,files=entries)
     record(base/'source.json',json.dumps(receipt,indent=2).encode())
