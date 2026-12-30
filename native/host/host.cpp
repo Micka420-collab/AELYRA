@@ -49,6 +49,8 @@ std::vector<std::string> Host::present(uint64_t scene) const {
 
 void Host::receive(uint64_t now, std::string_view bytes) {
     link.receive(now, bytes);
+    if (const net::VoicePost& post = link.voice(); post.seat) voice.open(now, post.seat, post.key);
+    else voice.close();
     obey(now);
 }
 
@@ -369,6 +371,7 @@ void Host::step(uint64_t now, uint32_t tick_p95_us) {
         for (auto& p : players_) if (i++ % 30 == tick_ / 20 % 30) link.keep(now, p.first, dossier(p.second));
     }
     for (auto& f : fields_) show(f.first, f.second);
+    speak(now);
     obey(now);
 }
 
@@ -521,6 +524,33 @@ void Host::noted(uint64_t now, const net::Order& o) {
         f.stage = Field::Idle;
         f.at = now + 5000;
     }
+}
+
+// ---------------------------------------------------------------- la voix
+
+// Où sont ceux qui ont ouvert leur voix, et combien de murs les séparent. Le relais décide du reste.
+void Host::speak(uint64_t now) {
+    voice.tick(now);
+    if (!voice.due(now) && voice.asked.empty()) return;
+    std::vector<net::VoiceSpot> spots;
+    std::map<uint64_t, double> place;
+    for (auto& row : players_) {
+        const net::Body* body = link.find(row.first);
+        const Body* at = fields_.at(row.second.scene).realm->body(row.second.id);
+        if (!body || !body->ties.voice || !at) continue;
+        spots.push_back({body->epoch, float(at->at.x), float(at->at.y), 0});
+        place[body->epoch] = at->at.x;
+    }
+    if (voice.due(now)) voice.tell(now, spots, !settings_.walls.empty());
+    std::vector<net::VoiceWall> walls;
+    for (auto& pair : voice.asked) {
+        const auto a = place.find(pair.a), b = place.find(pair.b);
+        if (a == place.end() || b == place.end()) continue;
+        const auto between = [&](double wall) { return (wall < a->second) != (wall < b->second); };
+        walls.push_back({pair.a, pair.b, uint8_t(std::count_if(settings_.walls.begin(), settings_.walls.end(), between))});
+    }
+    voice.asked.clear();
+    voice.walls(walls);
 }
 
 // ---------------------------------------------------------------- ce que chacun voit

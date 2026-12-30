@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "../net/zone_link.h"
+#include "../voice/post.h"
 #include "play.h"
 #include "zone/realm.h"
 
@@ -30,6 +31,7 @@ struct Settings {
     std::vector<std::string> regions;
     int beasts = 300;  // créatures par scène
     int level = 1;     // niveau d'un personnage sans dossier
+    std::vector<double> walls;  // murs droits en travers de la carte : leur place sur x. Aucun : cette zone ne sait pas les compter
 };
 
 class Host {
@@ -38,6 +40,7 @@ public:
     Host(const Library& library, const std::map<std::string, Land>& lands, const Settings& settings, uint64_t boot, std::function<uint64_t()> dice);
 
     net::ZoneLink link;
+    voice::Post voice;  // sa place chez le relais vocal, tenue comme le fera le serveur Unreal
     std::vector<Datagram> out;
 
     void receive(uint64_t now, std::string_view bytes);                 // du Royaume
@@ -106,6 +109,7 @@ private:
     static void clear(Field& f);
     void noted(uint64_t now, const net::Order& o);
     void show(uint64_t scene, const Field& f);
+    void speak(uint64_t now);
     std::vector<std::string> present(uint64_t scene) const;
 };
 

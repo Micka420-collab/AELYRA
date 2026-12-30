@@ -1,0 +1,306 @@
+"""La voix de bout en bout : Royaume, grand livre, zone, relais, et des joueurs qui parlent et qui écoutent pour de vrai.
+
+Chaque programme est celui qui servira en ligne, sauf l'hôte de zone, qui tourne sans Unreal, et les micros, qui sont de synthèse.
+Ce qu'on vérifie est ce qu'une personne entendrait dans son casque : on y mesure le son, on ne lit pas seulement un nom affiché.
+Rien n'est construit ici : voir docs/production/VOIX.md.
+"""
+import math
+import os
+import time
+import unittest
+
+from tests.voice.rig import MISSING, Rig, now
+from tools.estate.world import Rules
+
+RULES = Rules.load().voice["rules"]
+MODES = {m["id"]: m for m in RULES["modes"]}
+FULL = .127                                       # force de la voyelle une fois codée puis décodée, sans aucune baisse
+
+
+def loud(mode, far, risk="safe", walls=0):
+    """Volume dû à la distance, écrit une seconde fois, d'après design/data/voice.json seulement."""
+    m, mult = MODES[mode], RULES["zone_mult"][risk]
+    full, reach = m["full_m"] * mult, m["range_m"] * mult
+    if far >= reach:
+        return 0
+    return (1 if far <= full else ((reach - far) / (reach - full)) ** 2) * RULES["wall_mult"] ** walls
+
+
+@unittest.skipIf(MISSING, "à construire d'abord, voir docs/production/VOIX.md : " + ", ".join(MISSING))
+class Whole(unittest.TestCase):
+    zones, change = {"z1": {}}, ()
+
+    def setUp(self):
+        self.zones = dict(self.zones)
+        self.rig = r = Rig(change=self.change)
+        self.addCleanup(r.close)
+        self.talkers = []
+        r.add_ledger()
+        r.add_voice()
+        for name, how in self.zones.items():
+            r.add_zone(name, **{"level": 20, "beasts": 0, **how})
+        r.start("realm", "livre", "voix", *self.zones)
+        r.until(lambda: r.health() == "ouvert" and r.voice_page("/sante") == "ouvert\n")
+
+    def tearDown(self):
+        for t in self.talkers:
+            self.assertEqual(t.close(), 0)
+        for name in [n for n in ("voix", *self.zones, "livre", "realm") if n in self.rig.running]:
+            self.assertEqual(self.rig.stop(name), 0, name + " ne s'arrête pas proprement : " + self.rig.log(name)[-800:])
+        for z in self.zones:
+            self.assertEqual(self.rig.rows(z, "défaut"), [])
+
+    def join(self, n, at=(0, 0), hertz=None, **how):
+        """Une personne entre dans le monde, à cet endroit, et ouvre sa voix. Son micro reste fermé."""
+        p = self.rig.player(n)
+        p.enter()
+        self.walk(p, *at)
+        t = p.talker = self.rig.talker(p, n, hertz=hertz or 100 + 23 * n, **how)
+        self.talkers.append(t)
+        return p
+
+    def walk(self, p, x, y=0):
+        p.game.walk_to(x, y, .3)
+        time.sleep(.7)                            # le temps que la zone redise sa place au relais
+        p.game.pump()
+
+    def apart(self, a, b):
+        a.game.pump(), b.game.pump()
+        return math.hypot(a.game.state["x"] - b.game.state["x"], a.game.state["y"] - b.game.state["y"])
+
+    def hears(self, listener, speaker, want, say):
+        """Le son, dans le casque, a la force attendue, et l'écran la même."""
+        s = listener.talker.fresh(.7)
+        sound = s["heard"]["%g" % speaker.talker.hertz] / FULL
+        self.assertAlmostEqual(sound, want, delta=.03 + .12 * want, msg="%s : le son" % say)
+        row = listener.talker.speaker(speaker.me["who"], s)
+        if want > .01:
+            self.assertTrue(row and row["talking"], say)
+            self.assertAlmostEqual(row["force"], want, delta=.03, msg="%s : l'affichage" % say)
+        else:
+            self.assertFalse(row and row["talking"], say)
+        return s
+
+    def quiet(self, listener, say, seconds=.5):
+        """Rien dans le casque, et rien sur le réseau : le relais n'envoie pas ce qu'on n'a pas le droit d'entendre."""
+        a = listener.talker.fresh(.6)
+        b = listener.talker.fresh(seconds)
+        self.assertEqual((b["power"] < .001, listener.talker.talking(b)), (True, set()), say)
+        self.assertLessEqual(b["got"] - a["got"], 1, say + " : des paquets arrivent quand même")   # au plus un pouls
+
+    def befriend(self, a, b):
+        a.party("invite", b.me["who"])
+        b.hear("invited", who=a.me["who"])
+        b.party("accept", a.me["who"])
+        for p in (a, b):
+            while len(p.hear("party")["members"]) < 2:
+                pass
+        time.sleep(.1)                            # le relais l'apprend du Royaume au même instant que le jeu
+
+    # -- ce qu'on entend ------------------------------------------------------------------------
+    def test_la_distance(self):
+        a, b = self.join(1), self.join(2, (2, 0), seek=[123])
+        self.quiet(b, "personne n'a appuyé")
+        self.assertLessEqual(a.talker.state["sent"], 4, "micro fermé, le jeu n'envoie que son pouls")
+        self.assertFalse(a.talker.state["open"])
+        start = now()
+        a.talker.press()
+        self.hears(b, a, 1, "à deux mètres")
+        first = next(s["at"] for s in b.talker.sounds if not s["mine"] and s["on"])
+        print("\n      de la bouche à l'oreille : %.0f ms" % (first - start))
+        self.assertLess(first - start, 150)
+        for x in (5, 7.5, 10):
+            self.walk(b, x)
+            self.hears(b, a, loud("speech", self.apart(a, b)), "à %.1f mètres" % self.apart(a, b))
+        self.walk(b, 13)
+        self.quiet(b, "à treize mètres, dans un lieu sûr, une parole ne porte plus")
+        self.walk(b, 1)
+        self.hears(b, a, 1, "et l'on revient")
+        a.talker.say("release")
+        over = now()
+        self.quiet(b, "touche levée")
+        self.assertLess(b.talker.sounds[-1]["at"] - over, 250, "la voix traîne après la touche")
+        a.talker.press(mode="whisper")
+        self.walk(b, 2)
+        self.hears(b, a, loud("whisper", self.apart(a, b), ), "un murmure")
+        a.talker.press(mode="shout")
+        a.talker.until(lambda s: s["held"] == "place" and not s["open"])
+        self.quiet(b, "on ne crie pas dans un lieu sûr")
+
+    def test_groupe_et_curieux(self):
+        """Deux amis loin l'un de l'autre, et quelqu'un juste à côté du premier."""
+        a, b, c = self.join(1), self.join(2, (40, 0), seek=[123, 169]), self.join(3, (1.5, 0), seek=[123])
+        a.talker.press("party")
+        a.talker.until(lambda s: s["held"] == "alone" and not s["open"])
+        self.befriend(a, b)
+        a.talker.press("party")
+        self.hears(b, a, 1, "un ami à quarante mètres")
+        self.assertEqual(b.talker.speaker(a.me["who"])["channel"], "party")
+        self.quiet(c, "un curieux à côté de lui")
+        a.talker.press("near")
+        self.hears(c, a, 1, "la même voix, dite autour de soi")
+        self.quiet(b, "l'ami est trop loin pour cela")
+        # Il quitte le groupe au milieu d'une phrase : elle s'arrête pour l'autre.
+        a.talker.press("party")
+        self.hears(b, a, 1, "de nouveau entre amis")
+        start = now()
+        b.party("leave", b.me["who"])
+        b.talker.until(lambda s: not b.talker.talking(s))
+        self.quiet(b, "parti du groupe")
+        self.assertLess(b.talker.sounds[-1]["at"] - start, 400)
+
+    # -- se protéger ----------------------------------------------------------------------------
+    def test_couper_bloquer(self):
+        a, b, c = self.join(1), self.join(2, (2, 0), seek=[123]), self.join(3, (0, 2), seek=[123, 146])
+        b.talker.say("seek", hertz=[123, 169])
+        for verb in ("voice.mute", "voice.block"):
+            a.talker.press()
+            self.hears(b, a, 1, "avant " + verb)
+            start = now()
+            self.assertTrue(b.act(verb, a.me["who"], True)[0])
+            b.talker.until(lambda s: not b.talker.talking(s))
+            self.quiet(b, verb)
+            print("\n      %s : silence en %.0f ms" % (verb, b.talker.sounds[-1]["at"] - start))
+            self.assertLess(b.talker.sounds[-1]["at"] - start, 400, "la phrase en cours continue")
+            self.hears(c, a, 1, "les autres l'entendent toujours")
+            a.talker.say("release")
+            # Couper ne change rien pour l'autre ; bloquer vaut dans les deux sens.
+            a.talker.say("seek", hertz=[146])
+            b.talker.press()
+            (self.hears(a, b, 1, "il m'entend encore") if verb == "voice.mute" else self.quiet(a, "il ne m'entend plus"))
+            b.talker.say("release")
+            self.assertTrue(b.act(verb, a.me["who"], False)[0])
+            time.sleep(.5)
+        a.talker.press()
+        self.hears(b, a, 1, "pardonné")
+        b.talker.say("listen", channels=0)
+        self.quiet(b, "n'entendre personne")
+
+    def test_signaler(self):
+        a, b, c = self.join(1), self.join(2, (2, 0)), self.join(3, (0, 2))
+        who, never = a.me["who"], "Tu ne l’as pas entendue récemment"
+        self.assertEqual(b.act("voice.report", who, 0, "near", "00" * 16)[2], never)
+        a.talker.press()
+        for p in (b, c):
+            p.talker.until(lambda s: p.talker.speaker(who, s))
+        a.talker.say("release")
+        time.sleep(.3)
+        mine, other = (p.talker.speaker(who) for p in (b, c))
+        proof = lambda row: (row["at_ms"], row["channel"], row["proof"])
+        self.assertEqual(b.act("voice.report", who, *proof(other))[2], never, "le reçu d'une autre personne")
+        self.assertEqual(b.act("voice.report", c.me["who"], *proof(mine))[2], never, "un reçu montré pour accuser quelqu'un d'autre")
+        self.assertEqual(b.act("voice.report", who, mine["at_ms"] + 60000, mine["channel"], mine["proof"])[2], never, "une heure retouchée")
+        self.assertEqual(b.act("voice.report", who, *proof(mine)), (True, None, ""))
+        self.assertEqual(b.act("voice.report", who, *proof(mine))[2], "Tu l’as déjà signalée")
+        self.assertEqual(c.act("voice.report", who, *proof(other)), (True, None, ""))
+
+    def test_permis(self):
+        """Avant quinze ans, sans accord d'un parent : aucune voix. Avec un accord pour les amis seulement : eux seuls."""
+        a, b = self.join(1, seek=[146]), self.join(2, (2, 0), seek=[123])
+        child = self.rig.player(3)
+        child.enter()
+        self.assertTrue(child.act("voice.set", True, False)[0])
+        child.send("voice", permit=self.rig.permit(3, "aucun"))
+        self.assertEqual(child.hear("voiceless")["why"], "closed")
+        child.send("voice", permit=self.rig.permit(1))                       # le permis de quelqu'un d'autre
+        self.assertEqual(child.hear("voiceless")["why"], "closed")
+        t = self.rig.talker(hertz=169, seek=[123])
+        self.talkers.append(t)
+        t.open(self.rig.seat(child, 3, "party"))
+        child.talker = t
+        self.walk(child, 0, 2)
+        a.talker.press()
+        self.hears(b, a, 1, "un adulte entend")
+        self.quiet(child, "la voix d'un inconnu")
+        t.press()
+        t.until(lambda s: s["held"] == "closed" and not s["open"])
+        self.befriend(child, a)
+        t.press("party")
+        a.talker.say("seek", hertz=[169])
+        self.hears(a, child, 1, "un ami du groupe")
+
+    # -- quand tout va mal ------------------------------------------------------------------------
+    def test_pannes(self):
+        a, b = self.join(1), self.join(2, (2, 0), seek=[123])
+        a.talker.press()
+        self.hears(b, a, 1, "avant la panne")
+        self.rig.kill("voix")
+        self.quiet(b, "relais mort")
+        self.rig.start("voix")
+        for p in (a, b):
+            p.talker.open(p.hear("voice"))                                   # une place neuve, avec une clé neuve
+        self.assertFalse(a.talker.fresh(.2)["open"], "le micro ne se rouvre jamais tout seul")
+        time.sleep(1)
+        a.talker.press()
+        self.hears(b, a, 1, "relais relancé")
+        # Le serveur du jeu meurt : plus personne ne peut dire qui bloque qui, donc tout se tait.
+        self.rig.kill("realm")
+        self.quiet(b, "Royaume mort")
+        self.rig.start("realm")
+        for p in (a, b):
+            p.back(self.rig)
+            p.send("voice", permit=self.rig.permit(1 if p is a else 2))
+            p.talker.open(p.hear("voice"))
+        time.sleep(1)
+        a.talker.press()
+        self.hears(b, a, 1, "Royaume relancé")
+        self.rig.kill("z1")
+        del self.zones["z1"]
+        b.talker.until(lambda s: not b.talker.talking(s))
+        self.quiet(b, "zone morte : plus personne n'est nulle part")
+
+    def test_reseau_difficile(self):
+        """Cent millisecondes d'aller-retour et deux pour cent de pertes, dans les deux sens : ce que demande le GDD."""
+        bad = {"delay": 50, "jitter": 5, "loss": .02}
+        a, b = self.join(1, network={**bad, "seed": 1}), self.join(2, (2, 0), seek=[123], network={**bad, "seed": 2})
+        start = now()
+        a.talker.press()
+        b.talker.until(lambda s: b.talker.talking(s))
+        time.sleep(12)
+        first = next(s["at"] for s in b.talker.sounds if s["on"])
+        rows = [s for s in b.talker.states.copy() if s["at"] > first + 1500]
+        end = rows[-1]
+        weak = sum(s["heard"]["123"] < FULL * .8 for s in rows) / len(rows)
+        print("\n      de la bouche à l'oreille %.0f ms ; %d tranches, %d refaites d'après la copie, %d devinées ; pertes vues %.1f %%" % (
+            first - start, end["played"], end["rescued"], end["guessed"], 100 * end["lost_down"]))
+        self.assertLess(first - start, 330)
+        self.assertLess(weak, .03)
+        self.assertLess(end["guessed"], .03 * end["played"])
+        self.assertEqual(sum(not s["mine"] and not s["on"] for s in b.talker.sounds), 0, "la voix s'est coupée")
+
+    def test_rien_ne_reste(self):
+        """Le relais n'écrit rien : ni son, ni nom, ni adresse. Il s'arrête vite, et sa mémoire ne peut pas se lire."""
+        a, b = self.join(1), self.join(2, (2, 0), seek=[123])
+        a.talker.press()
+        self.hears(b, a, 1, "une conversation")
+        pid = self.rig.running["voix"].pid
+        files = [os.readlink("/proc/%d/fd/%s" % (pid, fd)) for fd in os.listdir("/proc/%d/fd" % pid)] if os.access("/proc/%d/fd" % pid, os.R_OK) else []
+        self.assertLessEqual({f for f in files if f.startswith("/") and not f.startswith("/dev/")}, {str(self.rig.dir / "voix.log")})
+        with open("/proc/%d/limits" % pid) as f:
+            core = next(line for line in f if line.startswith("Max core file size")).split()
+        self.assertEqual(core[4:6], ["0", "0"], "une panne écrirait la mémoire sur le disque")
+        page = self.rig.voice_page("/mesures")
+        self.assertIn("aelyra_voice_talking 1", page)
+        start = time.monotonic()
+        self.assertEqual(self.rig.stop("voix"), 0)
+        self.assertLess(time.monotonic() - start, 2)
+        text = self.rig.log("voix") + page
+        for secret in ("c:p1", "c:p2", "Joueur", a.talker.speaker("c:p1") or "aucun reçu ici"):
+            self.assertNotIn(str(secret), text)
+
+
+@unittest.skipIf(MISSING, "à construire d'abord, voir docs/production/VOIX.md : " + ", ".join(MISSING))
+class Walls(Whole):
+    """La même zone, avec deux murs en travers."""
+    zones = {"z1": {"walls": [4, 6]}}
+    for name in [n for n in dir(Whole) if n.startswith("test_")]:
+        locals()[name] = None
+    del name
+
+    def test_les_murs(self):
+        a, b = self.join(1, (2, 0)), self.join(2, (3, 0), seek=[123])
+        a.talker.press()
+        self.hears(b, a, 1, "du même côté")
+        for x, walls in ((5, 1), (8, 2)):
+            self.walk(b, x)
+            self.hears(b, a, loud("speech", self.apart(a, b), walls=walls), "derrière %d mur(s)" % walls)

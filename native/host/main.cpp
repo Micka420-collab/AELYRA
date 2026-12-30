@@ -1,7 +1,8 @@
 // Hôte de zone d'essai.   zone_host réglages.json
 //
 // Réglages : {"realm": 7102, "id": "z1", "keys": "keys", "design": "design/data", "port": 7201, "slots": 4,
-//             "regions": [], "beasts": 300, "level": 1}. Les chemins partent du dossier du fichier. Tout reste sur la machine.
+//             "regions": [], "beasts": 300, "level": 1, "walls": []}. Les chemins partent du dossier du fichier.
+// Tout reste sur la machine, la voix comprise.
 #include <poll.h>
 #include <signal.h>
 #include <sys/random.h>
@@ -70,6 +71,26 @@ std::map<std::string, host::Land> read_lands(const Json& network) {
     return out;
 }
 
+// Le fil vers le relais vocal, là où le Royaume l'a dit. Ailleurs que sur cette machine : refusé.
+struct Phone {
+    int fd = -1;
+    uint16_t port = 0;
+    ~Phone() { close(); }
+    void close() { if (fd >= 0) ::close(fd); fd = -1; port = 0; }
+    bool dial(const net::VoicePost& post) {
+        if (!post.seat) { close(); return true; }
+        if (post.port == port) return true;
+        close();
+        sockaddr_in to = {};
+        to.sin_family = AF_INET;
+        to.sin_port = htons(post.port);
+        if (::inet_pton(AF_INET, post.address.c_str(), &to.sin_addr) != 1 || ntohl(to.sin_addr.s_addr) >> 24 != 127) return false;
+        fd = ::socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+        port = post.port;
+        return fd >= 0 && ::connect(fd, reinterpret_cast<sockaddr*>(&to), sizeof to) == 0;
+    }
+};
+
 int fail(const std::string& why) { std::printf("%s\n", why.c_str()); return 1; }
 
 }  // namespace
@@ -89,6 +110,7 @@ int main(int argc, char** argv) {
     s.beasts = int(raw["beasts"].num(300));
     s.level = int(raw["level"].num(1));
     for (auto& r : raw["regions"].items) s.regions.push_back(r.str());
+    for (auto& w : raw["walls"].items) s.walls.push_back(w.num());
     net::Digest key;
     if (!read_key(home / raw["keys"].str() / ("zone-" + s.zone + ".key"), key)) return fail("clé absente, illisible ou lisible par d’autres comptes");
     Library library;
@@ -112,6 +134,7 @@ int main(int argc, char** argv) {
     const auto lands = read_lands(network);
     host::Host host(library, lands, s, wall(), dice);
     host::Line line;
+    Phone phone;
     std::unique_ptr<net::Greeting> greeting;
     bool proven = false;
     const auto now = [] { return steady() / 1000; };
@@ -144,6 +167,7 @@ int main(int argc, char** argv) {
                 if (greeting->state() == net::Greeting::Refused) alive = false;
             }
             if (!host.link.broken.empty()) return fail(host.link.broken);
+            if (!phone.dial(host.link.voice())) return fail("relais vocal hors de cette machine, ou injoignable");
             if (!alive || host.link.cut) {
                 line.close();
                 if (proven) { host.link.disconnected(now()); wait = 250; }
@@ -161,6 +185,7 @@ int main(int argc, char** argv) {
             if (n < 0) break;
             host.datagram(now(), uint64_t(ntohl(from.sin_addr.s_addr)) << 16 | ntohs(from.sin_port), {buf, size_t(n)});
         }
+        for (ssize_t n; phone.fd >= 0 && (n = ::recv(phone.fd, buf, sizeof buf, 0)) >= 0;) host.voice.receive(now(), {buf, size_t(n)});
         if (steady() >= next) {
             next += 50000;
             if (steady() > next + 500000) { late += (steady() - next) / 50000; next = steady(); }  // après un long arrêt, on ne rattrape pas
@@ -174,6 +199,8 @@ int main(int argc, char** argv) {
         }
         for (auto& m : host.link.out) line.send(m);
         host.link.out.clear();
+        for (auto& p : host.voice.out) if (phone.fd >= 0 && ::send(phone.fd, p.data(), p.size(), 0) < 0) ++dropped;
+        host.voice.out.clear();
         for (auto& d : host.out) {
             sockaddr_in to = {};
             to.sin_family = AF_INET;
