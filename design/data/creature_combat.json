@@ -2589,14 +2589,14 @@
     },
     {
       "enrage": {
-        "after_s": 490,
+        "after_s": 560,
         "every_s": 12,
         "power_mult": 1.12,
         "text": "Toute la ville tremble."
       },
       "id": "rust_knot",
-      "hp": 7000,
-      "power": 17.9,
+      "hp": 6200,
+      "power": 16.9,
       "armor": 34,
       "poise_max": 680,
       "speed_mps": 1.8,
@@ -2697,7 +2697,7 @@
           "effects": [
             {
               "type": "heal_max_hp",
-              "ratio": 0.05
+              "ratio": 0.02
             }
           ],
           "priority": 5,
@@ -2718,7 +2718,7 @@
           "summon": [
             {
               "creature_id": "rust_filer",
-              "count": 2
+              "count": 1
             }
           ],
           "power_mult": 1.08,
@@ -2731,7 +2731,7 @@
           "summon": [
             {
               "creature_id": "scab_crawler",
-              "count": 2
+              "count": 1
             }
           ],
           "power_mult": 1.15,

@@ -94,8 +94,10 @@ class Expeditions:
                 need(outcome in self.ref.versions(d["id"]), "Issue inconnue")
         self.w.assign(self.outcomes, choice_id, outcome)
 
-    def begin(self, rid):
-        """Crée le combat suivant. Le serveur y joue les intentions reçues."""
+    def begin(self, rid, outside=False):
+        """Crée le combat suivant. Le serveur y joue les intentions reçues.
+
+        `outside` : le combat se joue sur un serveur de zone. Rend ce qu'il doit y créer, et `settle` attendra son issue."""
         run = self.runs[rid]
         need(run.over is None and run.fight is None and run.present, "Cette expédition ne peut pas continuer")
         d = self.ref.dungeons[run.dungeon]
@@ -103,6 +105,12 @@ class Expeditions:
             hp, power = d["story_mode"]["hp_mult"], d["story_mode"]["power_mult"]
         else:
             hp, power = self.ref.group_scaling(run.dungeon, len(run.members))    # compté à l'entrée : partir n'allège rien
+        spawn = run.rooms[run.index]["spawn"]
+        if outside:
+            self.w.touch(run)
+            run.fight, run.uids = self.w.serial("f"), {}
+            return {"fight": run.fight, "encounter": run.rooms[run.index]["id"], "arena": d["arena_radius_m"], "potions": d["potions_per_encounter"], "players": sorted(run.present),
+                    "spawn": [(row["creature_id"], row["count"]) for row in spawn], "hp_mult": hp, "power_mult": power}
         fight = Combat(self.ref, 1 + int(self.w.rng.next() * 2 ** 31), arena=d["arena_radius_m"])
         self.w.touch(run)
         run.uids = {}
@@ -110,22 +118,30 @@ class Expeditions:
             u = fight.add_player(self.sheet(who), -9, (i - (len(run.present) - 1) / 2) * 2, potions=d["potions_per_encounter"])
             run.uids[u.uid] = who
         n = 0
-        for row in run.rooms[run.index]["spawn"]:
+        for row in spawn:
             for _ in range(row["count"]):
                 n += 1
                 fight.add_creature(self.ref.creature(row["creature_id"], hp_mult=hp, power_mult=power), 3 + n % 2, (n // 2) * (3 if n % 2 else -3))
         run.fight = fight
         return fight
 
-    def settle(self, rid):
-        """Lit l'issue dans le moteur, puis avance, recule ou récompense."""
+    def settle(self, rid, fight=None, won=None, seconds=None):
+        """Lit l'issue dans le moteur, puis avance, recule ou récompense.
+
+        Pour un combat joué dehors, le serveur de zone donne l'identifiant reçu de `begin`, l'issue et la durée.
+        L'identifiant ne sert qu'une fois : un message en double ou en retard est refusé."""
         run = self.runs[rid]
-        need(run.fight is not None and run.fight.outcome() is not None, "Le combat n’est pas fini")
-        d, won = self.ref.dungeons[run.dungeon], run.fight.outcome() == "victory"
+        need(run.fight is not None, "Aucun combat en cours")
+        if type(run.fight) is str:
+            need(fight == run.fight and type(won) is bool and type(seconds) in (int, float) and 0 <= seconds < 86400, "Issue invalide")
+        else:
+            need(fight is won is seconds is None and run.fight.outcome() is not None, "Le combat n’est pas fini")
+            won, seconds = run.fight.outcome() == "victory", run.fight.now
+        d = self.ref.dungeons[run.dungeon]
         self.w.touch(run)
         spawn = run.rooms[run.index]["spawn"]
         for p in run.present:
-            self.hunt.wear(p, run.fight.now / 3600, 0 if won else 1)
+            self.hunt.wear(p, seconds / 3600, 0 if won else 1)
         run.fight, run.uids = None, {}
         if not won:
             run.index = run.checkpoint

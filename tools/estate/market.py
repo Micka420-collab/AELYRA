@@ -15,17 +15,19 @@ class Market:
     def __init__(self, world, guilds, herd, cities):
         self.w, self.guilds, self.herd, self.cities, self.r = world, guilds, herd, cities, world.rules.economy
         self.open = {}
+        self.listed = {}                            # vendeur -> nombre de ventes ouvertes
         self.concluded = {}                        # vendeur -> (semaine, ventes conclues)
         self.bought_back = {}                      # personnage -> (jour, or reçu, semaine, or reçu dans la semaine)
         self.welcome = lambda who: 1               # part de la bourse ouverte, voir hunt.py
 
     def _list(self, owner, payer, row):
         city = self.cities.here(payer)
-        need(sum(x["owner"] == owner for x in self.open.values()) < LISTINGS_MAX, "Tu as trop de ventes en cours")
+        need(self.listed.get(owner, 0) < LISTINGS_MAX, "Tu as trop de ventes en cours")
         whole(row["price"])
         self.w.pay(payer, None, self.r["market_listing_fee_gold"], "listing_fee")
         lid = self.w.serial("s")
         self.w.assign(self.open, lid, {**row, "owner": owner, "city": city, "since": self.w.now})
+        self.w.assign(self.listed, owner, self.listed.get(owner, 0) + 1)
         return lid
 
     def sell_item(self, actor, item_id, qty, price):
@@ -58,6 +60,7 @@ class Market:
             self.w.touch(a)
             a.owner, a.listed, a.at = target, None, self.w.now      # le temps s'est arrêté pendant la vente
         self.w.assign(self.open, lid, None)
+        self.w.assign(self.listed, row["owner"], self.listed[row["owner"]] - 1 or None)
 
     def cancel(self, actor, lid):
         row = self._row(lid)

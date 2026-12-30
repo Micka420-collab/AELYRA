@@ -38,33 +38,55 @@ L'or entre par les quêtes, la chasse, les donjons et le marchand. Il sort par l
 
 - **Chasse** : une bourse d'or par jour (8, plus 1 par niveau), puis seulement des matières. Après 400 ennemis, les matières se raréfient aussi.
 - **Usure** : l'équipement se répare. Trop usé, il ferme les donjons, jamais le reste du jeu.
-- **Grands Travaux** : un chantier par mois change un lieu. Une personne donne au plus un dixième. Les noms sont gravés par ordre alphabétique, sans montant ni classement.
+- **Grands Travaux** : un chantier par mois change un lieu. Une personne donne au plus un dixième, un cinquième sur un petit serveur. Les noms sont gravés par ordre alphabétique, sans montant ni classement.
 
 ### Une année simulée
 
-`python -m tools.estate.economy 100 365` joue une année avec des personnes artificielles. Toutes les opérations passent par le vrai grand livre.
+`python -m tools.estate.economy 100 365` joue une année avec des personnes artificielles. Toutes les opérations passent par le vrai grand livre. Trois graines pour 100 personnes.
 
-| | 1 personne | 20 | 100 |
-|---|---:|---:|---:|
-| Or sorti pour 1 or créé | 0,97 | 0,78 | 0,78 à 0,80 |
-| Première maison, jour médian | 27 | 22 | 22 à 23 |
-| Écart de richesse (Gini) | sans objet | 0,50 | 0,43 à 0,45 |
-| Nacre trouvée sur prévue | 0 / 156 | 124 / 167 | 208 à 211 / 217 à 219 |
-| Chantiers finis sur 12 | 0 | 3 | 5 à 6 |
-| Erreurs du grand livre | 0 | 0 | 0 |
+| 100 personnes | Avant | Après |
+|---|---:|---:|
+| Or sorti pour 1 or créé | 0,76 à 0,78 | 0,92 |
+| Épargne médiane au jour 360 | 2 860 à 3 540 | 617 à 844 |
+| Personne régulière, fin d'année | 4 926 à 5 209 | 1 434 à 1 566 |
+| Personne passionnée, fin d'année | 3 525 à 4 001 | 1 064 à 1 085 |
+| Robot le plus riche, face à la personne la plus riche | environ 5,7 fois plus | 0,75 à 0,81 fois |
+| Robots ordinaires, fin d'année | environ 34 000 | 4 |
+| Première maison, jour médian | 22 à 23 | 22 à 23 |
+| Maisons possédées par 97 personnes | une au plus par personne | 168 à 180 |
+| Chantiers finis sur 12 | 5 à 6 | 9 à 10 |
+| Nacre trouvée sur prévue | 208 à 211 / 217 à 219 | 206 à 212 / 217 à 219 |
+| Erreurs du grand livre | 0 | 0 |
 
-Trois graines pour 100 personnes, une seule pour 1 et 20. Un serveur vide tourne sans erreur.
+**D'où vient la différence.** Une fatigue de chasse et de marchand au-delà de cinq jours par semaine, une réputation qui se perd sans quête ni donjon, une usure qui coupe les gains des machines, des maisons dans les cinq villes, la barque de la seconde fête, les coffres et les [frais de garde](BANQUE.md).
 
-**Ce que la simulation a fait changer.** Au premier essai, un robot connecté vingt heures gagnait 546 or par jour et seulement la moitié de l'or ressortait. Il gagne maintenant 50 or par jour de chasse et de marchand, contre 47 pour une personne passionnée et 31 pour une personne régulière.
+**Petits serveurs.** Avec 20 personnes, 2 à 10 chantiers sur 12 aboutissent selon la graine, et 7 avec 50 personnes. Sous 30 personnes actives, chacune peut donner jusqu'à un cinquième au lieu d'un dixième. Une personne seule n'en finit aucun, et tout le reste marche.
 
-**Ce qui reste à régler.**
+**Ce qui reste à surveiller.**
 
-- L'or s'accumule encore : un cinquième de l'or créé ne ressort pas, et l'épargne médiane monte nettement après le jour 300. Il manque une dépense de fin d'année.
-- Les matières ordinaires finissent au prix plancher du marchand : l'offre dépasse la demande.
-- Un robot garde ce qu'il gagne et devient le plus riche du serveur en un an, environ huit fois l'épargne d'une personne régulière. Les plafonds ralentissent, ils ne remplacent pas une détection.
-- La moitié des chantiers seulement aboutit.
+- Une personne qui ne dépense jamais rien finit l'année avec 15 000 or. Les frais de garde la freinent sans la punir.
+- Un robot déguisé en vraie personne, qui joue, fait des quêtes et respecte les pauses, finit avec environ 12 000 or. Les plafonds ralentissent ; ils ne remplacent pas une détection.
+- Les matières ordinaires baissent encore avec l'offre.
+- Les deux premiers chantiers de l'année n'aboutissent pas : les personnes simulées gardent tout tant qu'elles ont moins de 300 or.
 
 Les heures de jeu et les envies sont inventées. Ces chiffres comparent des réglages ; ils ne prédisent pas un vrai marché.
+
+### Où changer chaque réglage
+
+Tout est dans `design/data/economy.json`, sauf indication.
+
+| Pour changer | Clé |
+|---|---|
+| Or de la chasse | `wild` |
+| Or du marchand | `supply` |
+| Coût de l'usure | `repair` |
+| Réputation au port | `neighbour` |
+| Fatigue de cueillette, de vente | `gather`, `market_fatigue` |
+| Prix du coursier | `courier` |
+| Taille des chantiers, mois par mois | `works.goal_per_active_gold`, `projects[].goal_mult` |
+| Barque de fin d'année | `feast` |
+| Comptes, envois, coffres, frais de garde | `bank` |
+| Prix et nombre de maisons | `estate.json` : `houses`, `extra_house_mult`, `own_max` |
 
 ## Fichiers et commandes
 

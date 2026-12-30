@@ -45,10 +45,10 @@ class Base(unittest.TestCase):
             return {k: copy.deepcopy(v) for k, v in o.__dict__.items()}
         return (dict((k, v) for k, v in self.w.gold.items() if v), dict((k, v) for k, v in self.w.items.items() if v), self.w.minted, self.w.burned, len(self.w.log),
                 self.w.rng.state, {k: deep(a) for k, a in self.h.animals.items()}, {k: deep(p) for k, p in self.h.pens.items()},
-                {k: deep(e) for k, e in self.g.estates.owned.items()}, {k: deep(x) for k, x in self.g.guilds.guilds.items()}, dict(self.g.guilds.of), copy.deepcopy(self.g.market.open), dict(self.w.made),
+                {k: deep(e) for k, e in self.g.estates.owned.items()}, {k: deep(x) for k, x in self.g.guilds.guilds.items()}, dict(self.g.guilds.of), copy.deepcopy(self.g.market.open), dict(self.w.made), dict(self.w.born),
                 {k: deep(c) for k, c in self.g.bank.coffers.items()}, *(repr(sorted(getattr(part, name).items(), key=repr)) for part, names in (
-                    (self.g.bank, "pending sent known arrivals guarded kept"), (self.g.feast, "boats lanterns"), (self.g.missions, "paid"), (self.g.cities, "met"),
-                    (self.g.market, "concluded bought_back"), (self.g.hunt, "today worn"), (self.g.expeditions, "outcomes")) for name in names.split()))
+                    (self.g.bank, "pending routes sent known arrivals guarded kept"), (self.g.feast, "boats lanterns"), (self.g.missions, "paid"), (self.g.cities, "met"),
+                    (self.g.market, "concluded bought_back listed"), (self.g.hunt, "today worn"), (self.g.expeditions, "outcomes")) for name in names.split()))
 
     def give(self, who, *items):
         self.w.grant(who, 0, [(i, 1) if type(i) is str else i for i in items])

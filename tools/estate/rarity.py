@@ -157,7 +157,7 @@ class Tides:
         self.w.move(None, who, self.r["story_item"], self.r["story_qty"], "story")
 
     def audit(self):
-        made = sum(1 for row in self.w.log if row[1] == "item" and row[2] is None and row[4] == self.r["item_id"])
+        made = self.w.born[self.r["item_id"]]
         bad = []
         if made != self.found or self.found > sum(self.opened.values()):
             bad.append("nacre créée hors marée")

@@ -62,6 +62,23 @@ class DungeonTest(Rare):
         self.assertEqual(fight.outcome(), "defeat")
         return self.w.apply(self.x.settle, rid)
 
+    def test_a_fight_played_by_a_zone_server(self):
+        rid = self.do(A, "dungeon.enter", "dg_absent_house", False)
+        first = self.w.apply(self.x.begin, rid, True)
+        self.assertEqual((first["players"], first["hp_mult"], bool(first["spawn"])), ([A], 1, True))
+        for bad in ((), ("autre", True, 60), (first["fight"], 1, 60), (first["fight"], True, -1), (first["fight"], None, None)):
+            with self.assertRaises(Refused):
+                self.w.apply(self.x.settle, rid, *bad)
+        self.no(A, "dungeon.leave")
+        self.assertEqual(self.w.apply(self.x.settle, rid, first["fight"], False, 30), {})
+        second = self.w.apply(self.x.begin, rid, True)
+        self.assertEqual(second["encounter"], first["encounter"])
+        with self.assertRaises(Refused):               # l'issue du premier essai arrive en retard
+            self.w.apply(self.x.settle, rid, first["fight"], True, 60)
+        self.assertIn(A, self.w.apply(self.x.settle, rid, second["fight"], True, 60))
+        with self.assertRaises(Refused):
+            self.w.apply(self.x.settle, rid, second["fight"], True, 60)
+
     def test_solo_run_pays_once_a_day(self):
         rid = self.do(A, "dungeon.enter", "dg_absent_house", False)
         before = self.w.gold[A]

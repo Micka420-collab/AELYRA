@@ -22,7 +22,7 @@ CLASSES = ("blade", "axe", "staff", "necromancer", "bow")
 # Donjon : niveau et équipement conseillés, puis « très fort ».
 LEVELS = {"dg_underways": (4, "uncommon", 6, "rare"), "dg_memory_gallery": (8, "rare", 12, "legendary"), "dg_absent_house": (11, "epic", 13, "legendary"),
           **{"dg_low_sluices/district_" + v: (10, "epic", 12, "legendary") for v in ("saved", "moved", "deep_port", "flooded")},
-          "dg_oath_registry": (13, "epic", 15, "legendary"), "dg_rusted_anchor": (15, "rare", 17, "epic"), "dg_mute_furnace": (16, "rare", 18, "legendary"),
+          "dg_oath_registry": (13, "epic", 15, "legendary"), "dg_rusted_anchor": (15, "rare", 17, "legendary"), "dg_mute_furnace": (16, "rare", 18, "legendary"),
           "dg_halmyre_gate": (18, "epic", 20, "legendary"), "dg_cut_bridge": (18, "epic", 20, "legendary"), "dg_dead_beacon": (18, "epic", 20, "legendary"),
           "dg_breach": (20, "epic", 20, "legendary"), "dg_thousand_names": (20, "epic", 22, "legendary")}
 RAID = ("blade", "axe", "staff", "staff", "bow", "necromancer")
