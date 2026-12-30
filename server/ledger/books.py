@@ -68,7 +68,8 @@ def plain(v, depth=6):
 
 
 class Books:
-    def __init__(self, contract=None, rules=None, seed=1, secret=None, folder=DATA, log=None):
+    def __init__(self, contract=None, rules=None, seed=None, secret=None, folder=DATA, log=None):
+        """`seed` rend une partie rejouable : pour les essais. Un vrai serveur donne seulement `secret`, ses 32 octets à lui."""
         self.c = contract or Contract()
         self.game = g = Game(rules, seed, secret)
         self.w, self.x = g.world, g.expeditions
@@ -90,8 +91,8 @@ class Books:
         self.told = {}                             # personnage -> derniers liens envoyés au Royaume
         self.noted = {}                            # personnage -> origine d'un fait -> (numéro, jour, réponse)
         self.turned = {}                           # personnage -> clé -> réponse, pour ses derniers refus
-        self.within, self.gone = {}, {}            # personnage -> donjon où on l'a vu ; donjon -> sortis pendant un combat
-        self.ended = set()                         # donjons dont la fin a été dite
+        self.within = {}                           # personnage -> donjon où on l'a vu
+        self.live, self.ended = set(), set()       # donjons annoncés ; ceux dont la fin a été dite
         self.board, self.follower, self.kept = Board(g.market), Follower(self.w), {}
         self.near = None                           # équipiers proches, dits par la zone pendant une commande faite sur place
         self.topics = {}                           # sujet -> dernière valeur diffusée
@@ -280,9 +281,9 @@ class Books:
             self.board.touch(args[0])
         elif what == "dungeon.enter":
             self._tell_run(self.x.runs[result], True)
-        elif what in ("dungeon.leave", "settle"):
-            for run in [r for r in self.x.runs.values() if r.over is not None and r.id not in self.ended]:
-                self._tell_run(run, False)
+        elif what in ("dungeon.leave", "settle", "zone"):      # quitter la zone de l'entrée fait aussi quitter le donjon
+            for rid in [rid for rid in self.live if self.x.runs[rid].over is not None]:
+                self._tell_run(self.x.runs[rid], False)
         elif what.startswith("tide."):
             self._topic("tide", self._nests())
         elif what in ("works.give", "quest"):
@@ -314,8 +315,10 @@ class Books:
 
     def _tell_run(self, run, fresh):
         if run.over is None or fresh:
+            self.live.add(run.id)
             self.say("run", run=run.id, dungeon=run.dungeon, members=sorted(run.present), fresh=fresh)
         elif run.id not in self.ended:
+            self.live.discard(run.id)
             self.ended.add(run.id)
             self.say("over", run=run.id)
 
@@ -345,26 +348,27 @@ class Books:
         if zone_id != self.game.tides.r["zone_id"]:
             self.game.tides.bank(who)              # quitter les toits met les nacres à l'abri
 
-    @fact("")
-    def on_struck(self, who):
-        self.game.truces.struck(who)
+    @fact("b")
+    def on_struck(self, who, gave):
+        """Un coup donné, ou reçu, met cette personne en combat. La zone le redit toutes les quelques secondes, pas à chaque coup."""
+        self.game.truces.struck(*((who, None) if gave else (None, who)))
 
-    @fact("ss")
-    def on_slain(self, who, creature_id, instance):
-        """Une créature vaincue paie une fois chaque personne qui l'a combattue. `instance` est daté, comme un fait."""
+    @fact("ss/f")
+    def on_slain(self, who, creature_id, instance, seconds=None):
+        """Une créature vaincue paie une fois chaque personne qui l'a combattue. `instance` est daté, comme un fait. `seconds` :
+        temps de combat de cette personne depuis sa dernière prise, pour l'usure."""
         need(World.day_of(instance) is not None, "Créature sans date")
-        self._claims((who,), (creature_id,))
-        gold, items = self.game.hunt.slain(who, self.x.sheet(who)["class_id"], creature_id, instance)
+        gold, items = self.game.hunt.slain(who, self.x.sheet(who)["class_id"], creature_id, instance, seconds)
         return {"gold": gold, "items": items}
 
     @fact("si")
     def on_gather(self, who, item_id, qty):
         return self.game.hunt.gather(who, item_id, qty)
 
-    @fact("f/i")
-    def on_wear(self, who, hours, defeats=0):
-        need(hours <= 24 and 0 <= defeats <= 100, "Usure impossible")
-        self.game.hunt.wear(who, hours, defeats)
+    @fact("")
+    def on_fell(self, who):
+        """À terre hors d'un donjon. Dans un donjon, `settle` compte déjà la défaite."""
+        self.game.hunt.fell(who)
 
     @fact("s/it", once=lambda self, quest_id, *_: self.town.quests[quest_id]["reward_key"] if quest_id in self.town.quests else need(False, "Quête inconnue"))
     def on_quest(self, who, quest_id, variant=-1, picks=()):
@@ -439,7 +443,6 @@ class Books:
         if run.fight is not None:
             self.w.touch(run)
             run.fight = None
-        self._let_out(rid)
         return self.x.begin(rid, True)
 
     @fact("ssbfp")
@@ -451,13 +454,11 @@ class Books:
         away, boss = run.present - here, [r["creature_id"] for r in run.rooms[run.index]["spawn"]]
         self.w.touch(run)
         run.present = here
-        self._claims(here, boss)
         found = self.x.settle(rid, fight_id, won, seconds)
         if run.over is None:
             run.present = here | away
         for p in away if run.over else ():
             self.w.assign(self.x.inside, p, None)
-        self._let_out(rid)
         for creature_id in boss if won and seconds > 0 else ():
             if self.w.rules.creatures[creature_id]["disposition"] in ("boss", "raid"):
                 self.game.guilds.record_victory("%s:%s" % (rid, fight_id), creature_id, sorted(here), seconds)
@@ -465,39 +466,10 @@ class Books:
         return {"over": run.over, "next": run.index, "loot": {p: {"gold": g, "items": i} for p, (g, i) in found.items()}}
 
     def _walk_out(self, who):
-        rid = self.x.inside.get(who)
-        run = self.x.runs.get(rid)
-        if run is None:
-            return
-        gone = self.gone.get(rid, frozenset()) | {who}
-        self.w.assign(self.gone, rid, gone)
-        if run.fight is not None:
-            if run.present - gone:
-                return                             # les autres se battent encore : on le retirera à la fin du combat
-            self.w.touch(run)
-            run.fight = None                       # plus personne : ce combat n'aura pas d'issue
-        self._let_out(rid)
-        self._tell_run(run, False)
-
-    def _let_out(self, rid):
-        for p in sorted(self.gone.get(rid, ())):
-            if self.x.inside.get(p) == rid:
-                self.x.leave(p)
-        self.w.assign(self.gone, rid, None)
-
-    def _claims(self, people, creatures):
-        """Le registre du butin s'écrit hors transaction : si la suite échoue, il doit revenir en arrière avec le reste."""
-        book, n, tables = self.x.ledger, len(self.x.ledger.claims), self.x.ref.loot_by_creature
-        old = {(p, tables[c]["id"]): book.failures.get((p, tables[c]["id"])) for p in people for c in creatures if c in tables}
-
-        def back():
-            for key in list(book.claims)[n:]:
-                del book.claims[key]
-            for key, value in old.items():
-                book.failures.pop(key, None)
-                if value is not None:
-                    book.failures[key] = value
-        self.w.undo(back)
+        run = self.x.runs.get(self.x.inside.get(who))
+        if run is not None:
+            self.x.moved(who, None)                # aucune zone : dehors, même si les autres se battent encore
+            self._tell_run(run, False)
 
     # -- horloge --------------------------------------------------------------------------------
     def _advance(self, server_ms):

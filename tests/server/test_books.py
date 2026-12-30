@@ -80,8 +80,8 @@ class Once(unittest.TestCase):
         d = self.d
         for id in ["", "x", "0:f:z1:abc", "0:f:z1:abc:!", "0:f:z1:abc:", "-1:f:z1:abc:9", "+0:f:z1:abc:9", "9:f:z1:abc:9", "0:g:z1:abc:9", "0:f:z1:abc:9:9", "٣:f:z1:abc:9"]:
             self.assertEqual(d.fact(A, "gather", "ore_fragment", 1, id=id), (False, None, "Fait sans date valable"), id)
-        for kind, *args in [("inconnu",), ("gather",), ("gather", "ore_fragment"), ("gather", "ore_fragment", "3"), ("gather", "rien", 3), ("gather", "ore_fragment", -1), ("wear", float(10 ** 5)),
-                            ("sheet", "blade", 0), ("sheet", "chef", 9), ("zone", "nulle_part", True), ("slain", "ash_maw", "sans-date"), ("slain", "rien", "0:x"), ("quest", "rien"),
+        for kind, *args in [("inconnu",), ("gather",), ("gather", "ore_fragment"), ("gather", "ore_fragment", "3"), ("gather", "rien", 3), ("gather", "ore_fragment", -1), ("struck",), ("struck", 1), ("fell", 1),
+                            ("sheet", "blade", 0), ("sheet", "chef", 9), ("zone", "nulle_part", True), ("slain", "ash_maw", "sans-date"), ("slain", "rien", "0:x"), ("slain", "ash_maw", "0:x", -1.0), ("slain", "ash_maw", "0:x", 86400.0), ("quest", "rien"),
                             ("do", "bank.deposit", [5]), ("do", "meal.eat", [5]), ("ride", "a1", 99.0), ("settle", "d1", "f1", True, 9.0, [A])]:
             ok, _, why = d.fact(A, kind, *args)
             self.assertTrue(not ok and why and "Erreur interne" not in why, (kind, args, why))
@@ -128,6 +128,22 @@ class Pay(unittest.TestCase):
         self.assertEqual(d.good(d.fact(A, "slain", "ash_maw", "0:z1:abc:77")), {"gold": 0, "items": []})
         self.assertEqual(d.good(d.fact(A, "slain", "ash_maw", "0:z1:abc:77", id="0:f:z9:zzz:1"))["gold"], 0, "même créature, dite par un autre serveur")
         self.assertEqual((d.w.gold[A], d.w.gold[B]), tuple(got))
+
+    def test_un_combat_use_et_occupe(self):
+        d, hunt = self.d, self.d.game.hunt
+        d.good(d.fact(A, "slain", "ash_maw", "0:z1:abc:1", 36.0))
+        self.assertAlmostEqual(hunt.worn[A], .01, msg="la durée dite par la zone")
+        d.good(d.fact(B, "slain", "ash_maw", "0:z1:abc:1"))
+        self.assertAlmostEqual(hunt.worn[B], hunt.fix["kill_s"] / 3600, msg="sinon la durée habituelle")
+        d.good(d.fact(B, "fell"))
+        self.assertAlmostEqual(hunt.worn[B], hunt.fix["kill_s"] / 3600 + hunt.fix["defeat_hours"])
+        d.join(C, zone="memory_gallery")
+        for gave in (True, False):
+            d.good(d.fact(C, "struck", gave))
+            self.assertEqual(d.fact(C, "do", "dungeon.enter", ["dg_memory_gallery", False])[2], "Impossible en combat")
+            self.assertEqual(d.act(C, "truce.damage", "party", True)[2], "Impossible en combat")
+            d.wait(seconds=11)
+        d.good(d.fact(C, "do", "dungeon.enter", ["dg_memory_gallery", False]))
 
     def test_recompense_de_quete_une_fois_dans_la_vie(self):
         """Un dossier revenu en arrière après une panne peut finir deux fois la même quête, pas être payé deux fois."""
@@ -217,15 +233,25 @@ class Dungeon(unittest.TestCase):
     def test_sortie_a_pied_pendant_un_combat(self):
         d, f = self.d, self.fight()["fight"]
         d.tell("place", who=C, region="orea", run="")
-        self.assertIn(C, self.run.present, "les autres se battent encore")
+        self.assertNotIn(C, self.run.present, "les autres se battent encore, sans lui")
+        self.assertGreater(d.game.hunt.worn[C], 0, "partir en plein combat s'use comme une défaite")
         got = d.good(self.settle(f, True, (A, B)))
         self.assertEqual((set(got["loot"]), self.run.present, d.b.x.inside.get(C)), ({A, B}, frozenset((A, B)), None))
         f = self.fight()["fight"]
         for who in (A, B):
             d.tell("place", who=who, region="orea", run="")
-        self.assertEqual((self.run.over, d.b.x.inside, d.b.gone), ("left", {}, {}))
+        self.assertEqual((self.run.over, d.b.x.inside, d.b.live), ("left", {}, set()))
         self.assertFalse(self.settle(f, True, (A, B))[0])
         self.assertEqual([m for name, m in d.seen if name == "over"], [{"run": self.run_}])
+
+    def test_changer_de_zone_quitte_le_donjon(self):
+        """La zone peut le dire avant le Royaume : la salle doit se refermer quand même."""
+        d = self.d
+        for who in (A, B, C):
+            self.assertFalse(any(name == "over" for name, _ in d.seen))
+            d.good(d.fact(who, "zone", "orea_quay", True))
+        self.assertEqual([m for name, m in d.seen if name == "over"], [{"run": self.run_}])
+        self.assertEqual((self.run.over, d.b.live), ("left", set()))
 
     def test_panne_du_serveur_de_zone(self):
         """La personne n'est plus nulle part, puis revient : elle est toujours de l'expédition, et le combat recommence."""

@@ -60,6 +60,8 @@ private:
         uint32_t seq = 0, asked = 0;
         double dx = 0, dy = 0;
         size_t quests = 0;
+        uint64_t busy = 0, blow = 0;              // début du combat en cours, ou dernière prise ; dernier coup
+        uint64_t gave = 0, took = 0;              // derniers rappels au grand livre : coup donné, coup reçu
         bool door = false;                        // attend une réponse du Royaume à une porte
     };
     struct Field {
@@ -99,7 +101,9 @@ private:
     std::string zone_at(const Field& f, double x) const;
     uint64_t fact(uint64_t now, const std::string& who, const char* kind, std::vector<net::Value> args);
     void notes(uint64_t now, uint64_t scene, Field& f);
+    void struck(uint64_t now, const std::string& who, Player& p, bool gave);
     void delve(uint64_t now, uint64_t scene, Field& f);
+    static void clear(Field& f);
     void noted(uint64_t now, const net::Order& o);
     void show(uint64_t scene, const Field& f);
     std::vector<std::string> present(uint64_t scene) const;

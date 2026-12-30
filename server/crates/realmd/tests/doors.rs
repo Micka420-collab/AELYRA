@@ -204,6 +204,19 @@ async fn un_message_illisible_ou_une_rafale_ferme_la_connexion_du_seul_fautif() 
         assert!(matches!(end, Some(ClientDown::Closed { why: End::Flood, .. })), "{end:?}");
     }
 
+    // Quelqu'un qui parle encore pendant qu'on le coupe entend quand même pourquoi : sa connexion n'est pas tranchée.
+    let mut loud = Dial::player(s.players, None, home.passport(5)).await.unwrap();
+    until(&mut loud, |m| matches!(m, ClientDown::Welcome { .. })).await;
+    let ping = Message::binary(ClientUp::Ping { t: 0 }.encode().unwrap());
+    for _ in 0..400 {
+        loud.ws.send(ping.clone()).await.unwrap();
+    }
+    for _ in 0..20 {
+        sleep(Duration::from_millis(50)).await;
+        loud.ws.send(ping.clone()).await.expect("coupé avant d'avoir pu entendre la raison");
+    }
+    until(&mut loud, |m| matches!(m, ClientDown::Closed { why: End::Flood, .. })).await;
+
     calm.send(&ClientUp::Ping { t: 5 }).await.unwrap();
     until(&mut calm, |m| matches!(m, ClientDown::Pong { t: 5, .. })).await;
     assert!(s.stats.malformed.get() == 1 && s.stats.flooded.get() >= 1);

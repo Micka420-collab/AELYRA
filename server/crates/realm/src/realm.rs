@@ -456,6 +456,10 @@ impl Realm {
     pub fn waiting(&self) -> usize {
         self.queues.iter().map(VecDeque::len).sum()
     }
+    /// Expéditions dont le groupe attend encore que la salle s'ouvre.
+    pub fn expecting(&self) -> usize {
+        self.runs.values().filter(|r| r.fetch && !r.over).count()
+    }
     pub fn awake(&self) -> bool {
         self.awaited.is_empty()
     }

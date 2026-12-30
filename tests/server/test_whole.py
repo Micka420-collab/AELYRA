@@ -2,20 +2,19 @@
 
 Royaume, grand livre et serveurs de zone tournent pour de vrai sur cette machine. Les joueurs sont simulés, et l'hôte de zone est
 celui du banc d'essai, sans Unreal. Les délais sont raccourcis : un bail dure six secondes au lieu d'une minute.
-Rien n'est construit ici : voir server/README.md. Il faut aussi les tables du moteur de règles (native/zone).
+Rien n'est construit ici : voir server/README.md.
 """
 import os
 import signal
 import time
 import unittest
 
-from server.ledger.books import COMMANDS
-from tests.server.rig import BIN, PLAY, RULES, ZONE, Game, Rig
+from tests.server.rig import BIN, PLAY, ZONE, Game, Rig
 from tests.server.till import GIFT
 
 SHORT = tuple(('"%s": %d' % (name, usual), '"%s": %d' % (name, here)) for name, usual, here in (
     ("lease", 60000, 6000), ("zone_silence", 15000, 3000), ("lease_margin", 5000, 500), ("linger", 10000, 1500), ("linger_fight", 30000, 3000)))
-MISSING = [str(p) for p in (BIN / "aelyra-realmd", ZONE, RULES / "realm.json") if not p.exists()]
+MISSING = [str(p) for p in (BIN / "aelyra-realmd", ZONE) if not p.exists()]
 LEFT, RIGHT = ("orea", "furrow", "lauze", "silence", "ostrelle", "vesperine"), ("halmyre", "cindre", "aumelin", "dungeon")
 
 
@@ -101,19 +100,22 @@ class Day(Whole):
         self.assertEqual(p.ask("me")[1]["bank"], 5)
 
         self.assertIsNone(p.travel("jetty"))
-        self.assertEqual((p.game.at["region"], self.sheet(p)), ("furrow", (who, kills)))
+        self.assertEqual((p.game.at["region"], self.sheet(p)[0]), ("furrow", who))
+        self.assertGreaterEqual(self.sheet(p)[1], kills, "les créatures vaincues en chemin comptent aussi")
         self.page(p, lambda page: page["city"] is None)
         self.assertEqual(p.act("bank.deposit", 5), (False, None, "Il faut être dans une ville"))
         self.assertIsNone(p.travel("jetty"))
         self.assertGreaterEqual(p.ask("me")[1]["gold"], page["gold"] - 5)
 
+        last = self.sheet(p)
         p.send("leave")
         self.assertEqual(p.hear("closed")["why"], "bye")
         p.game.close()
         time.sleep(1.2)
         self.rig.until(lambda: self.around() == 0)
         p.back(self.rig).enter(class_id="staff")     # le dossier gardé l'emporte sur ce que le client prétend
-        self.assertEqual((p.game.at["region"], self.sheet(p)), ("orea", (who, kills)))
+        self.assertEqual((p.game.at["region"], self.sheet(p)[0]), ("orea", who))
+        self.assertGreaterEqual(self.sheet(p)[1], last[1])
 
     def test_ce_qu_un_client_malhonnete_peut_tenter(self):
         r, honest, thief = self.rig, self.join(1), self.join(2)
@@ -165,6 +167,76 @@ class Day(Whole):
         self.assertTrue(p.act("bank.deposit", 1)[0])
         r.start(zone)
         r.until(lambda: len(r.rows(zone, "relié")) == 2)
+
+
+class Deep(Whole):
+    """Un donjon à quatre, de l'accord de chacun au dernier butin."""
+    zones = {"z1": {"level": 60, "beasts": 0}}
+    ROOM = "dg_underways"                            # s'ouvre aussi depuis le quai
+
+    def enter(self, p):
+        return p.game.ask("do", "dungeon.enter", [self.ROOM, False])
+
+    def test_un_donjon_a_quatre(self):
+        r, team = self.rig, {"c:p%d" % n: self.join(n, class_id=c) for n, c in ((1, "axe"), (2, "blade"), (3, "bow"), (4, "staff"))}
+        lead, *others = team.values()
+        for who in list(team)[1:]:
+            lead.party("invite", who)
+            team[who].hear("invited", who="c:p1")
+            team[who].party("accept", "c:p1")
+        for p in team.values():
+            r.until(lambda p=p: len(p.hear("party")["members"]) == 4)
+        r.until(lambda: time.sleep(.2) or self.enter(lead)[2] == "Chaque personne du groupe doit se dire prête")
+        for p in others:
+            self.assertTrue(p.act("dungeon.ready", self.ROOM)[0])
+        self.assertTrue(self.enter(lead)[0])
+        # Le Royaume va chercher tout le groupe, et chacun arrive dans la même salle.
+        self.assertEqual({(p.follow().at["region"], p.game.at["run"] != "") for p in team.values()}, {("dungeon", True)})
+        self.assertEqual(len({p.game.at["run"] for p in team.values()}), 1)
+        ends, start = [], time.monotonic()
+        while not ends or ends[-1]["over"] is None:
+            self.assertLess(time.monotonic() - start, 90, ends)
+            for p in team.values():
+                p.game.fight(.1)
+                self.assertIsNone(p.game.out)
+                p.send("ping", t=0)                  # un jeu ouvert parle aussi au Royaume, même en plein combat
+            told = lead.game.told.pop(0, None)
+            if told and told[1] and "over" in told[1]:
+                ends.append(told[1])
+        self.assertEqual((ends[-1]["over"], r.rows("z1", "défaut")), ("cleared", []))
+        for who, p in team.items():
+            won = sum(e["loot"][who]["gold"] for e in ends if who in e["loot"])
+            page = self.page(p, lambda page: page["dungeon"] is None)
+            self.assertTrue(won)
+            self.assertEqual((page["gold"], list(page["locks"])), (GIFT + won, [self.ROOM]), "payé une fois, puis verrouillé")
+            self.assertIsNone(p.travel("exit"))
+            self.assertEqual(p.game.at["region"], "orea")
+        for p in others:
+            self.assertTrue(p.act("dungeon.ready", self.ROOM)[0])
+        r.until(lambda: time.sleep(.2) or self.enter(lead)[0])
+        for p in team.values():
+            p.follow()
+            self.assertIsNone(p.travel("exit"))      # sortir à pied avant le combat : la salle se referme
+        self.page(lead, lambda page: page["dungeon"] is None)
+
+
+class Titans(Whole):
+    """Deux villes en marche se croisent : on passe de l'une à l'autre, d'un serveur à l'autre."""
+    hands_in, zones = 14, {"z1": {"regions": LEFT}, "z2": {"regions": RIGHT}}
+
+    def test_la_main_tendue(self):
+        r, p = self.rig, self.join(1)
+        opens = time.monotonic() + self.hands_in
+        who = self.sheet(p)
+        self.assertIsNone(p.travel("boat_ostrelle"))
+        self.assertEqual((p.game.at["region"], self.host(p)), ("ostrelle", "z1"))
+        no = p.travel("hand:cindre")
+        self.assertLess(time.monotonic(), opens, "essai trop lent : la main était déjà tendue")
+        self.assertEqual(no, "La main n’est pas tendue vers Cindre en ce moment.")
+        r.until(lambda: p.travel("hand:cindre") is None)
+        self.assertEqual((p.game.at["region"], self.host(p), self.sheet(p)), ("cindre", "z2", who))
+        self.assertIsNone(p.travel("hand:ostrelle"), "le passage marche dans les deux sens")
+        self.assertEqual(self.host(p), "z1")
 
 
 class Crash(Whole):

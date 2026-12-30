@@ -228,6 +228,7 @@ const OPENED: Ms = 1_800_000_000_000;
 
 impl Storm {
     pub fn new(seed: u64, cfg: Config, rules: &Rules) -> Self {
+        let cfg = Config { slots: cfg.slots - (seed % 2) as u8, ..cfg }; // une graine sur deux manque de place
         let mut rules = rules.clone();
         for r in &mut rules.regions {
             (r.soft, r.hard) = if r.kind == aelyra_realm::rules::Kind::Instance { (8, 8) } else { (cfg.soft, cfg.hard) };
@@ -1216,6 +1217,9 @@ impl Storm {
             if self.books.party.get(who).copied().unwrap_or(0) != party {
                 bad.push(format!("le grand livre a un autre groupe pour {who}"));
             }
+        }
+        if realm.expecting() > 0 {
+            bad.push(format!("{} groupes attendent encore que leur donjon s’ouvre", realm.expecting()));
         }
         for (deed, n) in &self.books.deeds {
             if *n != 1 {
