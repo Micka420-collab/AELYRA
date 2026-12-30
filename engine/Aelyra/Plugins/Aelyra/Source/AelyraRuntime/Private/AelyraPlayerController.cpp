@@ -16,10 +16,13 @@
 #include "EnhancedActionKeyMapping.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "GameFramework/HUD.h"
 #include "InputAction.h"
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include "Interface/AelyraEcrans.h"
+#include "Interface/AelyraReglages.h"
 #include <algorithm>
 
 #define LOCTEXT_NAMESPACE "Aelyra"
@@ -52,6 +55,7 @@ void AAelyraPlayerController::ServerCamera_Implementation(FName) {}
 void AAelyraPlayerController::AcknowledgePossession(APawn* Body)
 {
 	Super::AcknowledgePossession(Body);
+	bLatched = false;  // un corps neuf ne court pas
 	if (AAelyraBody* Mine = Cast<AAelyraBody>(Body)) Mine->GetCombat()->OnRefused.AddUniqueDynamic(this, &AAelyraPlayerController::Refused);
 }
 
@@ -76,6 +80,13 @@ void AAelyraPlayerController::SetupInputComponent()
 		for (const FKey& Key : Bound) Keys->MapKey(Made, Key);
 		return Made;
 	};
+	auto Stick = [this](const UInputAction* For, const FKey& Key)
+	{
+		UInputModifierDeadZone* Rest = NewObject<UInputModifierDeadZone>(Keys);
+		Rest->Type = EDeadZoneType::Radial;  // par axe, les diagonales accrocheraient
+		Rest->LowerThreshold = PadDeadZone;
+		Keys->MapKey(For, Key).Modifiers.Add(Rest);
+	};
 
 	UInputAction* Go = Action(TEXT("Move"), {}, EInputActionValueType::Axis2D);
 	Go->AccumulationBehavior = EInputActionAccumulationBehavior::Cumulative;  // deux touches opposées s'annulent
@@ -89,10 +100,14 @@ void AAelyraPlayerController::SetupInputComponent()
 	Toward(EKeys::S, true, true);
 	Toward(EKeys::Q, false, true);
 	Toward(EKeys::D, false, false);
+	Stick(Go, EKeys::Gamepad_Left2D);
 	Input->BindAction(Go, ETriggerEvent::Triggered, this, &AAelyraPlayerController::Move);
 	Input->BindAction(Go, ETriggerEvent::Completed, this, &AAelyraPlayerController::Stand);
 
 	Input->BindAction(Action(TEXT("Look"), {EKeys::Mouse2D}, EInputActionValueType::Axis2D), ETriggerEvent::Triggered, this, &AAelyraPlayerController::Look);
+	const UInputAction* Turn = Action(TEXT("Orbit"), {}, EInputActionValueType::Axis2D);  // un manche donne une vitesse, la souris une distance
+	Stick(Turn, EKeys::Gamepad_Right2D);
+	Input->BindAction(Turn, ETriggerEvent::Triggered, this, &AAelyraPlayerController::Orbit);
 	const UInputAction* Jump = Action(TEXT("Jump"), {EKeys::SpaceBar});
 	Input->BindAction(Jump, ETriggerEvent::Started, this, &AAelyraPlayerController::Leap);
 	Input->BindAction(Jump, ETriggerEvent::Completed, this, &AAelyraPlayerController::Land);
@@ -101,6 +116,9 @@ void AAelyraPlayerController::SetupInputComponent()
 	Input->BindAction(Sprint, ETriggerEvent::Completed, this, &AAelyraPlayerController::Walk);
 	Input->BindAction(Action(TEXT("Dodge"), {EKeys::A}), ETriggerEvent::Started, this, &AAelyraPlayerController::Dodge);
 	Input->BindAction(Action(TEXT("Interact"), {EKeys::E}), ETriggerEvent::Started, this, &AAelyraPlayerController::Interact);
+	Input->BindAction(Action(TEXT("Second"), {EKeys::F}), ETriggerEvent::Started, this, &AAelyraPlayerController::Second);
+	Input->BindAction(Action(TEXT("View"), {EKeys::V}), ETriggerEvent::Started, this, &AAelyraPlayerController::SwitchView);
+	Input->BindAction(Action(TEXT("Curtain"), {EKeys::H}), ETriggerEvent::Started, this, &AAelyraPlayerController::Curtain);
 	Input->BindAction(Action(TEXT("Target"), {EKeys::Tab}), ETriggerEvent::Started, this, &AAelyraPlayerController::NextTarget);
 	Input->BindAction(Action(TEXT("Potion"), {EKeys::W}), ETriggerEvent::Started, this, &AAelyraPlayerController::Drink);
 	// L'appui répond toujours ; tant que le bouton reste tenu, le coup se répète dès qu'il peut toucher.
@@ -115,6 +133,17 @@ void AAelyraPlayerController::SetupInputComponent()
 	for (int32 Digit = 0; Digit < 8; ++Digit)
 		Input->BindAction(Action(*FString::Printf(TEXT("Digit%d"), Digit + 1), {Azerty[Digit], Qwerty[Digit]}), ETriggerEvent::Started, this, &AAelyraPlayerController::Press, Digit);
 	Local->AddMappingContext(Keys, 0);
+	// Les touches ci-dessus sont celles de départ, au clavier. Les réglages les reconnaissent, posent celles que la personne a
+	// choisies et ajoutent les boutons de la manette : leur table fait loi (design/interface/tables/reglages.json).
+	if (UAelyraReglages* Choices = ULocalPlayer::GetSubsystem<UAelyraReglages>(GetLocalPlayer())) Choices->Adopt(*this, *Keys);
+}
+
+// Le dernier appareil qui a vraiment servi. Un manche au repos n'est jamais tout à fait à zéro : il ne compte pas.
+bool AAelyraPlayerController::InputKey(const FInputKeyEventArgs& Params)
+{
+	if (!Params.Key.IsAnalog()) bPad = Params.Key.IsGamepadKey();
+	else if (Params.Key.IsGamepadKey() && FMath::Abs(Params.AmountDepressed) > .5f) bPad = true;
+	return Super::InputKey(Params);
 }
 
 // ---------------------------------------------------------------- déplacement
@@ -130,7 +159,16 @@ FVector AAelyraPlayerController::Heading(const FVector2D& Input) const
 void AAelyraPlayerController::Move(const FInputActionValue& Value)
 {
 	Way = Value.Get<FVector2D>();
-	if (AAelyraBody* Body = Hero()) Body->AddMovementInput(Heading(Way));
+	// Deux touches ensemble dépassent 1, un manche à peine penché reste en dessous : on marche alors doucement.
+	if (AAelyraBody* Body = Hero()) Body->AddMovementInput(Heading(Way), float(FMath::Min(1., Way.Size())));
+}
+
+// À la manette, la course lancée d'une pression s'arrête avec le manche. Au clavier, changer de direction lâche parfois toutes les
+// touches un instant : la course basculée attend sa seconde pression.
+void AAelyraPlayerController::Stand()
+{
+	Way = FVector2D::ZeroVector;
+	if (bLatched && bPad) Halt();
 }
 
 void AAelyraPlayerController::Look(const FInputActionValue& Value)
@@ -140,10 +178,35 @@ void AAelyraPlayerController::Look(const FInputActionValue& Value)
 	AddPitchInput(float(-Turn.Y));  // l'échelle du moteur est négative : vers le haut doit lever les yeux
 }
 
+// En degrés, pour garder la même vitesse à toute cadence. Près du centre, le manche vise finement.
+void AAelyraPlayerController::Orbit(const FInputActionValue& Value)
+{
+	if (IsLookInputIgnored()) return;
+	const FVector2D Tilt = Value.Get<FVector2D>();
+	const double Rate = FMath::Pow(Tilt.Size(), double(PadCurve) - 1) * GetWorld()->GetDeltaSeconds();
+	RotationInput.Yaw += Tilt.X * PadYaw * Rate;
+	RotationInput.Pitch += Tilt.Y * PadPitch * Rate;
+}
+
 void AAelyraPlayerController::Leap() { if (AAelyraBody* Body = Hero()) Body->Jump(); }
 void AAelyraPlayerController::Land() { if (AAelyraBody* Body = Hero()) Body->StopJumping(); }
-void AAelyraPlayerController::Run() { if (AAelyraBody* Body = Hero()) Body->GetMovement()->Sprint(true); }
-void AAelyraPlayerController::Walk() { if (AAelyraBody* Body = Hero()) Body->GetMovement()->Sprint(false); }
+// Tenir enfoncé le manche que l'on pousse fait mal au pouce : à la manette, une pression suffit toujours.
+void AAelyraPlayerController::Run()
+{
+	AAelyraBody* Body = Hero();
+	if (bLatched || !Body) return Halt();
+	const UAelyraReglages* Choices = ULocalPlayer::GetSubsystem<UAelyraReglages>(GetLocalPlayer());
+	bLatched = bPad || (Choices && Choices->GetValue(TEXT("courir")) == TEXT("basculer"));
+	Body->GetMovement()->Sprint(true);
+}
+void AAelyraPlayerController::Walk() { if (!bLatched) Halt(); }
+void AAelyraPlayerController::Halt()
+{
+	bLatched = false;
+	if (AAelyraBody* Body = Hero()) Body->GetMovement()->Sprint(false);
+}
+void AAelyraPlayerController::SwitchView() { if (AAelyraCharacter* Body = Cast<AAelyraCharacter>(GetPawn())) Body->SwitchView(); }
+void AAelyraPlayerController::Curtain() { if (AHUD* Shown = GetHUD()) Shown->ShowHUD(); }  // dans Unreal, ce nom veut dire « inverser »
 void AAelyraPlayerController::Dodge() { if (AAelyraBody* Body = Hero()) Body->GetCombat()->Dodge(Way.IsNearlyZero() ? FVector::ZeroVector : Heading(Way)); }
 void AAelyraPlayerController::Drink() { if (AAelyraBody* Body = Hero()) Body->GetCombat()->DrinkPotion(); }
 
@@ -276,9 +339,36 @@ void AAelyraPlayerController::Interact()
 	else if (!Profile->With.IsNone()) Profile->Request(TEXT("close"), {});
 }
 
+void AAelyraPlayerController::Second()
+{
+	const UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
+	const UAelyraInteractableComponent* Thing = Zone ? Zone->FindThing(Profile->With) : nullptr;
+	if (Thing && Thing->Kind == EAelyraKind::Chest) return Profile->Request(TEXT("withdraw"), {TEXT("tout")});
+	UAelyraEcrans* Screens = ULocalPlayer::GetSubsystem<UAelyraEcrans>(GetLocalPlayer());
+	const FName Near = Profile->With.IsNone() ? FName(*FocusFinder->Current.Target) : Profile->With;
+	if (!Screens || Near.IsNone()) return;
+	for (const FAelyraQuestView& Quest : Profile->Journal())
+	{
+		const bool bHere = Quest.Npc == Near || (Near == Profile->With && Profile->Subjects.ContainsByPredicate([&Quest](const FAelyraSubject& Row) { return Row.Quest == Quest.Quest; }));
+		if (Quest.Status != EAelyraQuestStatus::Active || !bHere) continue;
+		const bool bLeave = Screens->GetTracked() == Quest.Quest;
+		Screens->Track(bLeave ? NAME_None : Quest.Quest);
+		return Tell(FText::Format(bLeave ? LOCTEXT("Untracked", "Tu ne suis plus : {0}") : LOCTEXT("Tracked", "Tu suis : {0}"), Quest.Title).ToString());
+	}
+}
+
 TArray<FAelyraEntry> AAelyraPlayerController::Entries() const
 {
 	TArray<FAelyraEntry> Out;
+	const UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
+	const UAelyraInteractableComponent* Thing = Zone ? Zone->FindThing(Profile->With) : nullptr;
+	if (Thing && Thing->Kind == EAelyraKind::Chest)
+	{
+		Out.Add({LOCTEXT("PutAll", "Tout déposer"), TEXT("deposit"), {TEXT("tout")}});
+		Out.Add({LOCTEXT("PutGold", "Déposer l’or"), TEXT("deposit"), {TEXT("or")}});
+		Out.Add({LOCTEXT("TakeAll", "Tout reprendre"), TEXT("withdraw"), {TEXT("tout")}});
+		Out.Add({LOCTEXT("TakeGold", "Reprendre l’or"), TEXT("withdraw"), {TEXT("or")}});
+	}
 	for (const FAelyraTopic& Topic : Profile->Talk())
 	{
 		if (Topic.Step.IsNone())
@@ -293,7 +383,7 @@ TArray<FAelyraEntry> AAelyraPlayerController::Entries() const
 	return Out;
 }
 
-// Pendant une conversation, les chiffres répondent ; le reste du temps, ils lancent une technique.
+// Pendant une conversation ou devant un coffre ouvert, les chiffres répondent ; le reste du temps, ils lancent une technique.
 void AAelyraPlayerController::Press(int32 Digit)
 {
 	const TArray<FAelyraEntry> Talk = Entries();
@@ -306,9 +396,11 @@ void AAelyraPlayerController::Replied(const FString&, bool bOk, const FString& W
 	if (!bOk) Refused(NAME_None, Why);
 }
 
-void AAelyraPlayerController::Refused(FName, const FString& Why)
+void AAelyraPlayerController::Refused(FName, const FString& Why) { Tell(Why); }
+
+void AAelyraPlayerController::Tell(const FString& Text)
 {
-	Notice = Why;
+	Notice = Text;
 	NoticeAt = GetWorld()->GetTimeSeconds();
 }
 

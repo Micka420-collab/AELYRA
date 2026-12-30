@@ -19,6 +19,9 @@ public:
 	virtual void FellOutOfWorld(const UDamageType& Cause) override;
 	virtual FText Title() const override;
 	void Enter();
+	// De l'épaule aux yeux du personnage, et retour. Chez ce joueur seulement : les autres et le serveur n'en savent rien.
+	void SwitchView();
+	bool SeesFromEyes() const { return bEyes; }
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Aelyra") TObjectPtr<USpringArmComponent> Arm;
@@ -26,4 +29,5 @@ protected:
 
 private:
 	void Quit();
+	bool bEyes = false;
 };

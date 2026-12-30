@@ -30,7 +30,7 @@ namespace AelyraTests
 		FString Refusal;
 
 		// `bFirst` : seul ou hôte, le joueur reçoit son corps avant l'ouverture de la zone, comme dans LoadMap.
-		bool Open(FAutomationTestBase& Test, FName Class = TEXT("axe"), FName Voie = TEXT("Kwang"), bool bFirst = false)
+		bool Open(FAutomationTestBase& Test, FName Class = TEXT("axe"), FName Voie = TEXT("Kwang"), bool bFirst = false, int32 Level = 1)
 		{
 			Wrapper.CreateTestWorld(EWorldType::Game);
 			World = Wrapper.GetTestWorld();
@@ -42,7 +42,7 @@ namespace AelyraTests
 				if (Player) Player->SetAsLocalPlayerController();  // sans cela, sans écran, personne ne serait au clavier
 				Hero = World->SpawnActor<AAelyraCharacter>(FVector(0, 0, 200), FRotator::ZeroRotator);
 				if (!Player || !Hero) return;
-				Player->GetProfile()->Sheet = {TEXT("essai"), TEXT("Essai"), Class, Voie, 1};
+				Player->GetProfile()->Sheet = {TEXT("essai"), TEXT("Essai"), Class, Voie, Level};
 				Player->Possess(Hero);
 				if (bFirst) Test.TestTrue(TEXT("le joueur attend l'ouverture de la zone"), Zone && !Zone->GetRealm() && Hero->GetCombat()->Id == 0);
 			};
@@ -71,6 +71,14 @@ namespace AelyraTests
 
 		// Ce que l'essai change lui-même dans les règles : vie, recharges.
 		aelyra::Unit* Edit(const AAelyraBody* Body) const { return const_cast<aelyra::Unit*>(Zone->GetRealm()->unit(Body->GetCombat()->Id)); }
+
+		// Met un objet dans le sac, comme un butin.
+		void Give(const AAelyraBody* Body, const std::string& Item, int64 Count) const
+		{
+			aelyra::Realm* Realm = const_cast<aelyra::Realm*>(Zone->GetRealm());
+			std::string Error;
+			Realm->ledger.apply({{"", Realm->hero(Body->GetCombat()->Id)->record->bag(), Item, Count, "essai"}}, Error);
+		}
 
 		void Pass(float Seconds)
 		{

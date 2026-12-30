@@ -68,7 +68,7 @@
     {"cle": "langue", "groupe": "langue", "nom": "Langue des textes", "aide": "Langue des dialogues, des quêtes et des écrans.", "genre": "choix", "valeurs": [{"id": "fr", "nom": "Français"}], "defaut": "fr", "seul": "Le jeu n’est écrit qu’en français pour le moment.", "unreal": ["UKismetInternationalizationLibrary::SetCurrentCulture"]},
     {"cle": "aide_touches", "groupe": "langue", "nom": "Aide des touches", "aide": "Rappelle les touches utiles au bas de chaque écran.", "genre": "bascule", "defaut": "oui", "unreal": []},
     {"cle": "sous_titres_grands", "groupe": "langue", "nom": "Sous-titres agrandis", "aide": "Des sous-titres plus gros, sur un fond plus sombre.", "genre": "bascule", "defaut": "non", "depend": {"cle": "sous_titres", "valeurs": ["oui"], "bloque": true, "raison": "Active d’abord les sous-titres, dans l’onglet Son."}, "unreal": []},
-    {"cle": "courir", "groupe": "action", "nom": "Courir", "aide": "Tenir la touche, ou l’enfoncer une fois pour partir et une fois pour ralentir.", "genre": "choix", "valeurs": [{"id": "maintenir", "nom": "En maintenant"}, {"id": "basculer", "nom": "En basculant"}], "defaut": "maintenir", "unreal": []},
+    {"cle": "courir", "groupe": "action", "nom": "Courir", "aide": "Au clavier : tenir la touche, ou une pression pour partir et une pour ralentir.", "genre": "choix", "valeurs": [{"id": "maintenir", "nom": "En maintenant"}, {"id": "basculer", "nom": "En basculant"}], "defaut": "maintenir", "unreal": []},
     {"cle": "effets_danger", "groupe": "action", "nom": "Zones de danger", "aide": "« Très visibles » : contour épais et hachures, à lire sans se fier à la couleur.", "genre": "choix", "valeurs": [{"id": "normal", "nom": "Normales"}, {"id": "contraste", "nom": "Très visibles"}], "defaut": "normal", "unreal": []},
     {"cle": "effets_allies", "groupe": "action", "nom": "Effets des alliés", "aide": "Allège les sorts des autres. Soins et dangers restent toujours montrés.", "genre": "choix", "valeurs": [{"id": "complets", "nom": "Complets"}, {"id": "discrets", "nom": "Discrets"}, {"id": "essentiels", "nom": "Essentiels"}], "defaut": "complets", "unreal": []}
   ],
@@ -78,7 +78,7 @@
     {"id": "gauche", "groupe": "deplacement", "nom": "Aller à gauche", "touche": "Q", "bouton": "", "bouton_fixe": "Stick gauche"},
     {"id": "droite", "groupe": "deplacement", "nom": "Aller à droite", "touche": "D", "bouton": "", "bouton_fixe": "Stick gauche"},
     {"id": "sauter", "groupe": "deplacement", "nom": "Sauter", "touche": "SpaceBar", "bouton": "Gamepad_FaceButton_Bottom"},
-    {"id": "courir", "groupe": "deplacement", "nom": "Courir", "aide": "Maintenir ou basculer : cela se choisit dans l’onglet Jeu.", "touche": "LeftShift", "bouton": "Gamepad_LeftThumbstick"},
+    {"id": "courir", "groupe": "deplacement", "nom": "Courir", "aide": "Au clavier, maintenir ou basculer : cela se choisit dans l’onglet Jeu. À la manette, une pression suffit, jusqu’à l’arrêt.", "touche": "LeftShift", "bouton": "Gamepad_LeftThumbstick"},
     {"id": "attaquer", "groupe": "combat", "nom": "Attaquer", "touche": "LeftMouseButton", "bouton": "Gamepad_FaceButton_Left"},
     {"id": "esquiver", "groupe": "combat", "nom": "Esquiver", "aide": "Un pas rapide qui passe à travers les coups.", "touche": "A", "bouton": "Gamepad_FaceButton_Right"},
     {"id": "potion", "groupe": "combat", "nom": "Boire une potion", "aide": "Boit une Infusion de Sève de ton sac.", "touche": "W", "bouton": "Gamepad_DPad_Down"},

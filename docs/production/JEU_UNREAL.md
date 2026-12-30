@@ -70,7 +70,11 @@ Le joueur n'attend jamais le corps : le calcul regarde ce que le jeu a décidé 
 
 ## Touches
 
-ZQSD pour marcher, Espace pour sauter, Maj pour courir, A pour esquiver, E pour agir, Tab pour changer de cible, clic gauche et 1 à 8 pour les techniques, X et L pour celles de la voie, W pour la fiole de la ceinture. J ouvre le journal et I l'inventaire. La rangée des chiffres répond sur un clavier français comme sur un clavier anglais.
+ZQSD pour marcher, Espace pour sauter, Maj pour courir, A pour esquiver, E pour agir, Tab pour changer de cible, clic gauche et 1 à 8 pour les techniques, X et L pour celles de la voie, W pour la fiole de la ceinture. V passe la vue de l'épaule aux yeux du personnage, H masque l'interface, J ouvre le journal et I l'inventaire. F est le second geste d'un lieu : tout reprendre dans un coffre ouvert, suivre la quête d'une personne ou ne plus la suivre. La rangée des chiffres répond sur un clavier français comme sur un clavier anglais.
+
+À la manette, le manche gauche dose l'allure et le droit tourne la caméra, à la même vitesse à toute cadence. Les boutons viennent de la table des réglages, `design/interface/tables/reglages.json`, et chacun peut les changer en jeu : le code n'en écrit aucun. Une pression lance la course ; lâcher le manche l'arrête. Au clavier, la personne choisit de tenir la touche ou de la basculer.
+
+Pendant une conversation ou devant un coffre ouvert, les touches des techniques 1 à 8 donnent les réponses dans l'ordre. L'écran d'essai montre la touche de l'appareil qui a servi en dernier. Le repos des manches, la vitesse et la finesse de la caméra se règlent dans `DefaultGame.ini`, section `[/Script/AelyraRuntime.AelyraPlayerController]` : `PadDeadZone`, `PadYaw`, `PadPitch`, `PadCurve`.
 
 X et L répondent dès le niveau 1. Une technique d'aide ne vise jamais une créature : elle va au joueur choisi ou, à défaut, à celui que l'on regarde ; sans personne, ou si un mur ou un étage les sépare, elle est pour soi. Un joueur à terre ne compte que pour la technique qui relève, et il passe alors avant les autres. À l'inverse, choisir un joueur pour le soigner n'empêche pas de frapper : le coup va à la créature devant soi.
 
@@ -98,7 +102,7 @@ Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` 
 - **Rien n'est enregistré sur disque.** Arrêter le serveur efface les personnages, comme décidé tant que le jeu n'est pas plus complet.
 - Aucun effet et aucun son : seulement les points où les brancher. Les corps des cinq héros, leurs armes et leurs capes ne sont pas dans le plugin. Aucun contenu Fab, Paragon ou Epic n'est dans le dépôt.
 - Les données ne disent pas combien d'expérience rapporte un combat ou une quête. Le niveau ne monte donc pas tout seul.
-- Les touches sont écrites dans le code : aucun écran ne permet encore de les changer. La manette ne sert que dans les menus ; on ne peut ni marcher ni se battre avec elle.
+- À la manette, les réponses d'une conversation demandent deux boutons à la fois, ceux des techniques. Un écran de dialogue les simplifiera.
 - Pas encore de groupes, de duels, de montures, d'usure ni de ramassage dans la zone. La fatigue de chasse et la bourse y sont.
 - Le remède n'a pas encore de touche : sa ligne manque dans la table des réglages. Il se boit par `DrinkRemedy()`.
 - De la ceinture, il manque les objets de route, le retour au refuge, les repas, et la règle qui n'accepte que l'Infusion entre joueurs.

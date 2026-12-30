@@ -2,10 +2,18 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "AelyraStage.h"
 #include "AelyraFocusComponent.h"
+#include "AelyraHUD.h"
 #include "AelyraGameMode.h"
 #include "AelyraMovementComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
 #include "GameFramework/DamageType.h"
+#include "InputCoreTypes.h"
+#include "InputKeyEventArgs.h"
+#include "Interface/AelyraEcrans.h"
+#include "Interface/AelyraReglages.h"
 
 using namespace AelyraTests;
 
@@ -448,6 +456,329 @@ bool FAelyraHelpTest::RunTest(const FString&)
 	}
 	TestTrue(TEXT("créature frappée malgré le joueur choisi"), bStruck);
 	TestTrue(TEXT("le joueur reste choisi"), Scene.Player->GetTarget() == Mate);
+	Scene.Wrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+// Des boutons jusqu'aux gestes : les touches passent par Unreal, comme avec un vrai clavier et une vraie manette. Aucune n'est
+// écrite ici : ce sont celles des réglages, donc de leur table tant que personne n'en a choisi d'autres sur cette machine.
+namespace
+{
+	struct FPress
+	{
+		FKey With, Key;  // With : à tenir en même temps ; vide, aucun
+		FString Name() const { return With.IsValid() ? With.ToString() + TEXT(" + ") + Key.ToString() : Key.ToString(); }
+	};
+
+	struct FHands
+	{
+		FStage& Scene;
+		ULocalPlayer* Local = nullptr;
+		UAelyraReglages* Choices = nullptr;
+		TMap<FKey, float> Sticks;
+
+		explicit FHands(FStage& InScene) : Scene(InScene)
+		{
+			Local = NewObject<ULocalPlayer>(GEngine, GEngine->LocalPlayerClass);
+			Scene.World->GetGameInstance()->AddLocalPlayer(Local, FPlatformUserId::CreateFromInternalId(0));
+			Scene.Player->SetPlayer(Local);
+			Choices = ULocalPlayer::GetSubsystem<UAelyraReglages>(Local);
+			Pass(.1f);
+		}
+		~FHands() { Scene.World->GetGameInstance()->RemoveLocalPlayer(Local); }
+
+		bool Ready() const { return Scene.Player->InputComponent && Scene.Player->PlayerInput && Choices && Choices->IsReady(); }
+		// La touche (« touche ») ou le bouton (« bouton ») d'une action de la table.
+		FPress On(const TCHAR* Column, const TCHAR* Action) const
+		{
+			const FString Value = Choices->GetValue(FString::Printf(TEXT("%s.%s"), Column, Action));
+			FString With, Key;
+			if (Value.Split(TEXT("+"), &With, &Key)) return {FKey(*With), FKey(*Key)};
+			return {FKey(), Value.IsEmpty() ? FKey() : FKey(*Value)};
+		}
+
+		void Send(const FKey& Key, EInputEvent Event, float Amount) { Scene.Player->InputKey(FInputKeyEventArgs::CreateSimulated(Key, Event, Amount, Key.IsAnalog() ? 1 : -1)); }
+		void Down(const FKey& Key) { Send(Key, IE_Pressed, 1); }
+		void Up(const FKey& Key) { Send(Key, IE_Released, 0); }
+		// Un manche se redit à chaque image, même immobile.
+		void Pass(float Seconds, float Step = Frame)
+		{
+			for (float Left = Seconds; Left > Step / 2; Left -= Step)
+			{
+				for (const auto& [Key, Amount] : Sticks) Send(Key, IE_Axis, Amount);
+				Scene.Wrapper.TickTestWorld(Step);
+			}
+		}
+		void Tilt(const FKey& X, const FKey& Y, float Right, float Ahead) { Sticks.Add(X, Right); Sticks.Add(Y, Ahead); }
+		void Walk(float Right, float Ahead) { Tilt(EKeys::Gamepad_LeftX, EKeys::Gamepad_LeftY, Right, Ahead); }
+		void Turn(float Right, float Up) { Tilt(EKeys::Gamepad_RightX, EKeys::Gamepad_RightY, Right, Up); }
+		void Tap(const FPress& What)
+		{
+			if (What.With.IsValid()) { Down(What.With); Pass(.05f); }
+			Down(What.Key);
+			Pass(.05f);
+			Up(What.Key);
+			if (What.With.IsValid()) Up(What.With);
+			Pass(.05f);
+		}
+		void Tap(const TCHAR* Column, const TCHAR* Action) { Tap(On(Column, Action)); }
+	};
+	const TCHAR* const Board = TEXT("touche");
+	const TCHAR* const Pad = TEXT("bouton");
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraPadTest, "Aelyra.Manette", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraPadTest::RunTest(const FString&)
+{
+	FStage Scene;
+	if (!Scene.Open(*this)) return false;
+	AAelyraCharacter* Hero = Scene.Hero;
+	AAelyraPlayerController* Player = Scene.Player;
+	UAelyraProfileComponent* Profile = Player->GetProfile();
+	FHands Hands(Scene);
+	if (!TestTrue(TEXT("touches et réglages en place"), Hands.Ready())) return false;
+	auto Speed = [&] { return Hero->GetVelocity().Size2D(); };
+	auto Rest = [&] { Hands.Sticks.Empty(); Hands.Walk(0, 0); Hands.Pass(.6f); };
+
+	// Marcher : le manche dose l'allure, et son jeu au repos ne fait pas avancer.
+	Hero->TeleportTo(FVector(-1500, -1500, 100), FRotator::ZeroRotator);
+	Player->SetControlRotation(FRotator(0, 90, 0));
+	Hands.Pass(.5f);
+	const double Walk = Hero->GetMovement()->GetMaxSpeed();
+	const FVector From = Hero->GetActorLocation();
+	Hands.Walk(0, .15f);
+	Hands.Pass(.5f);
+	TestTrue(TEXT("un manche au repos ne fait pas marcher"), FVector::Dist2D(From, Hero->GetActorLocation()) < 1);
+	Hands.Walk(0, 1);
+	Hands.Pass(.8f);
+	TestNearlyEqual(TEXT("manche à fond, pleine allure"), Speed(), Walk, Walk * .02);
+	TestTrue(TEXT("il avance où regarde la caméra"), FMath::Abs(Hero->GetVelocity().X) < 5 && Hero->GetVelocity().Y > 0);
+	Hands.Walk(.6f, 0);
+	Hands.Pass(.8f);
+	TestNearlyEqual(TEXT("manche à moitié, demi-allure"), Speed(), Walk / 2, Walk * .05);
+	TestTrue(TEXT("à droite de la caméra"), Hero->GetVelocity().X < 0);
+
+	// Courir à la manette : une pression lance la course, lâcher le manche l'arrête, une seconde pression aussi.
+	Hands.Walk(0, 1);
+	Hands.Tap(Pad, TEXT("courir"));
+	Hands.Pass(.8f);
+	TestTrue(TEXT("course lancée d'une pression"), Speed() > Walk * 1.2);
+	Rest();
+	Hands.Walk(0, 1);
+	Hands.Pass(.8f);
+	TestNearlyEqual(TEXT("la course s'est arrêtée avec le manche"), Speed(), Walk, Walk * .02);
+	Hands.Tap(Pad, TEXT("courir"));
+	Hands.Pass(.5f);
+	Hands.Tap(Pad, TEXT("courir"));
+	Hands.Pass(.8f);
+	TestNearlyEqual(TEXT("une seconde pression l'arrête aussi"), Speed(), Walk, Walk * .02);
+	Rest();
+
+	// Au clavier : tenir, ou basculer si la personne l'a choisi.
+	const FKey Run = Hands.On(Board, TEXT("courir")).Key, Ahead = Hands.On(Board, TEXT("avancer")).Key;
+	Hands.Sticks.Empty();
+	for (const bool bSwitch : {false, true})
+	{
+		Hands.Choices->Request("essayer", "courir", bSwitch ? "basculer" : "maintenir");
+		Hero->TeleportTo(FVector(-1500, -1500, 100), FRotator::ZeroRotator);
+		Hands.Down(Ahead);
+		Hands.Down(Run);
+		Hands.Pass(.8f);
+		TestTrue(TEXT("touche tenue, il court"), Speed() > Walk * 1.2);
+		Hands.Up(Run);
+		Hands.Pass(.8f);
+		TestTrue(bSwitch ? TEXT("en basculant, relâcher ne ralentit pas") : TEXT("en maintenant, relâcher ralentit"), (Speed() > Walk * 1.2) == bSwitch);
+		Hands.Tap({FKey(), Run});
+		Hands.Pass(.8f);
+		TestNearlyEqual(TEXT("la course est finie"), Speed(), Walk, Walk * .02);
+		Hands.Up(Ahead);
+		Hands.Pass(.5f);
+	}
+	Hands.Choices->Request("essayer", "courir", "maintenir");
+
+	// Regarder : même vitesse à 30 et à 120 images par seconde, et moins vite près du centre.
+	double Turned[3] = {};
+	for (int32 Way = 0; Way < 3; ++Way)
+	{
+		Player->SetControlRotation(FRotator::ZeroRotator);
+		Hands.Turn(Way == 2 ? .6f : 1.f, 0);
+		Hands.Pass(.5f, Way == 0 ? 1.f / 30 : 1.f / 120);
+		Turned[Way] = FRotator::NormalizeAxis(Player->GetControlRotation().Yaw);
+		Hands.Turn(0, 0);
+		Hands.Pass(.1f);
+	}
+	TestTrue(*FString::Printf(TEXT("la caméra tourne à droite (%.0f degrés en une demi-seconde)"), Turned[0]), Turned[0] > 60 && Turned[0] < 130);
+	TestNearlyEqual(TEXT("à toute cadence, la même vitesse"), Turned[1], Turned[0], 8.);
+	TestTrue(TEXT("plus fin près du centre"), Turned[2] > 5 && Turned[2] < Turned[1] * .4);
+	Hands.Turn(0, 1);
+	Hands.Pass(.2f);
+	TestTrue(TEXT("pousser le manche lève les yeux"), FRotator::NormalizeAxis(Player->GetControlRotation().Pitch) > 5);
+	Rest();
+
+	// Les gestes que clavier et manette partagent.
+	auto Dodged = [&] { return Scene.Unit()->cooldowns.count("dodge") && Scene.Unit()->cooldowns.at("dodge") > Scene.Zone->GetRealm()->now(); };
+	aelyra::Unit* Me = Scene.Edit(Hero);
+	for (const TCHAR* Column : {Board, Pad})
+	{
+		const FString By = Column == Pad ? TEXT(" (manette)") : TEXT(" (clavier)");
+		Hands.Tap(Column, TEXT("sauter"));
+		TestTrue(TEXT("saute") + By, Hero->GetVelocity().Z > 100);
+		Hands.Pass(1.5f);
+		Hands.Tap(Column, TEXT("esquiver"));
+		Hands.Pass(.1f);
+		TestTrue(TEXT("esquive") + By, Dodged());
+		Hands.Pass(2);
+		Me->potions = 2;
+		Me->potion_ready = 0;
+		Me->hp = Me->hp_max / 2;
+		Hands.Pass(.3f);
+		Hands.Tap(Column, TEXT("potion"));
+		Hands.Pass(.1f);
+		TestEqual(TEXT("boit une potion") + By, Me->potions, 1);
+		Hands.Pass(1);
+	}
+	// Un bouton qui sert aussi avec une gâchette : lâcher la gâchette la première ne lance pas ce qu'il fait seul.
+	const FPress Dodge = Hands.On(Pad, TEXT("esquiver"));
+	if (!Dodge.With.IsValid())
+		for (const FKey& Lead : {EKeys::Gamepad_LeftTrigger, EKeys::Gamepad_RightTrigger})
+		{
+			Hands.Pass(2);
+			Hands.Down(Lead);
+			Hands.Pass(.05f);
+			Hands.Down(Dodge.Key);
+			Hands.Pass(.1f);
+			Hands.Up(Lead);
+			Hands.Pass(.2f);
+			Hands.Up(Dodge.Key);
+			Hands.Pass(.2f);
+			TestFalse(TEXT("lâcher la gâchette la première ne fait pas esquiver"), Dodged());
+		}
+
+	// La vue et l'interface.
+	Player->ClientSetHUD(AAelyraHUD::StaticClass());
+	if (TestNotNull(TEXT("un affichage"), Player->GetHUD()))
+	{
+		Hands.Tap(Board, TEXT("interface"));
+		TestFalse(TEXT("l'interface se masque"), bool(Player->GetHUD()->bShowHUD));
+		Hands.Tap(Board, TEXT("interface"));
+		TestTrue(TEXT("l'interface revient"), bool(Player->GetHUD()->bShowHUD));
+	}
+	auto Lens = [&] { FVector Eyes; FRotator Way; Player->GetPlayerViewPoint(Eyes, Way); return FVector::Dist(Eyes, Hero->GetActorLocation()); };
+	const double Behind = Lens();
+	Hands.Tap(Board, TEXT("vue"));
+	TestTrue(TEXT("la vue passe aux yeux du personnage"), Hero->SeesFromEyes() && Lens() < 100 && Behind > 150);
+	Hands.Tap(Board, TEXT("vue"));
+	TestTrue(TEXT("et revient à l'épaule"), !Hero->SeesFromEyes() && Lens() > 150);
+
+	// Parler, suivre, répondre, puis se servir du coffre.
+	auto Reach = [&](const TCHAR* Thing)
+	{
+		const AAelyraFixture* At = Scene.Find(Thing);
+		if (!TestNotNull(Thing, At)) return false;
+		Hero->TeleportTo(At->GetActorLocation() + FVector(150, 0, 60), FRotator::ZeroRotator);
+		Player->SetControlRotation(FRotator(0, 180, 0));
+		Hands.Pass(.6f);
+		return true;
+	};
+	if (!Reach(TEXT("npc_tovan"))) return false;
+	Hands.Tap(Pad, TEXT("interagir"));
+	Hands.Pass(.1f);
+	TestEqual(TEXT("le bouton parle"), Profile->With, FName(TEXT("npc_tovan")));
+	TestTrue(TEXT("la manette est en main"), Player->UsesPad());
+	const TCHAR* const Slots[] = {TEXT("technique_1"), TEXT("technique_2"), TEXT("technique_3"), TEXT("technique_4"), TEXT("technique_5"), TEXT("technique_6"), TEXT("technique_7"), TEXT("technique_8")};
+	const int32 Wanted = Player->Entries().IndexOfByPredicate([](const FAelyraEntry& Entry) { return Entry.Verb == TEXT("accept") && Entry.Args == TArray<FString>{TEXT("q_first")}; });
+	if (!TestTrue(TEXT("la première quête est proposée"), Wanted >= 0 && Wanted < 8)) return false;
+	Hands.Tap(Pad, Slots[Wanted]);
+	Hands.Pass(.1f);
+	TestTrue(TEXT("le bouton de la technique du même rang répond"), Profile->Active.ContainsByPredicate([](const FAelyraActiveQuest& Q) { return Q.Quest == TEXT("q_first"); }));
+	const UAelyraEcrans* Screens = ULocalPlayer::GetSubsystem<UAelyraEcrans>(Hands.Local);
+	Hands.Tap(Pad, TEXT("secondaire"));
+	TestEqual(TEXT("le second geste suit la quête"), Screens->GetTracked(), FName(TEXT("q_first")));
+	Hands.Tap(Board, TEXT("secondaire"));
+	TestTrue(TEXT("et la laisse"), Screens->GetTracked().IsNone());
+	TestFalse(TEXT("le clavier est en main"), Player->UsesPad());
+	Hands.Tap(Board, TEXT("interagir"));
+	Hands.Pass(.1f);
+	TestTrue(TEXT("la touche referme"), Profile->With.IsNone());
+
+	if (!Reach(TEXT("chest_refuge"))) return false;
+	const int64 Purse = Profile->Gold;
+	const int32 Carried = Profile->Bag.Num();
+	Hands.Tap(Board, TEXT("interagir"));
+	Hands.Pass(.1f);
+	TestEqual(TEXT("coffre ouvert"), Profile->With, FName(TEXT("chest_refuge")));
+	Hands.Tap(Board, Slots[1]);
+	Hands.Pass(.1f);
+	TestTrue(TEXT("tout l'or est déposé, et lui seul"), Purse > 0 && Profile->Account == Purse && Profile->Gold == 0 && Profile->Bag.Num() == Carried);
+	Hands.Tap(Pad, TEXT("secondaire"));
+	Hands.Pass(.1f);
+	TestTrue(TEXT("le second geste reprend tout"), Profile->Account == 0 && Profile->Gold == Purse && Profile->Vault.IsEmpty());
+	Scene.Wrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+// Les dix techniques et l'attaque, au clavier puis à la manette : chaque touche de la table lance la sienne et aucune autre.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraKeysTest, "Aelyra.Touches", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraKeysTest::RunTest(const FString&)
+{
+	FStage Scene;
+	if (!Scene.Open(*this, TEXT("axe"), TEXT("Kwang"), false, 10)) return false;
+	AAelyraCharacter* Hero = Scene.Hero;
+	UAelyraCombatComponent* Combat = Hero->GetCombat();
+	FHands Hands(Scene);
+	if (!TestTrue(TEXT("touches et réglages en place"), Hands.Ready())) return false;
+	Hero->TeleportTo(FVector(1500, 0, 100), FRotator::ZeroRotator);
+	Hands.Pass(1.5f);
+	AAelyraCreature* Foe = Scene.Nearest();
+	if (!TestNotNull(TEXT("un camp s'est réveillé"), Foe)) return false;
+
+	for (const TCHAR* Column : {Board, Pad})
+	{
+		Scene.Player->SetControlRotation((Foe->GetActorLocation() - Hero->GetActorLocation()).Rotation());
+		Scene.Player->SetTarget(nullptr);
+		Hands.Tap(Column, TEXT("cible"));
+		TestNotNull(TEXT("une touche choisit une cible"), Scene.Player->GetTarget());
+	}
+
+	struct FRow { const TCHAR* Action; int32 Slot; };
+	const FRow Rows[] = {{TEXT("attaquer"), 0}, {TEXT("technique_1"), 0}, {TEXT("technique_2"), 1}, {TEXT("technique_3"), 2}, {TEXT("technique_4"), 3}, {TEXT("technique_5"), 4},
+		{TEXT("technique_6"), 5}, {TEXT("technique_7"), 6}, {TEXT("technique_8"), 7}, {TEXT("voie_x"), 8}, {TEXT("voie_l"), 9}};
+	// La rangée des chiffres d'un clavier AZERTY sort des signes : la même place doit donner le même geste.
+	const TMap<FKey, FKey> Signs = {{EKeys::One, EKeys::Ampersand}, {EKeys::Two, EKeys::E_AccentAigu}, {EKeys::Three, EKeys::Quote}, {EKeys::Four, EKeys::Apostrophe},
+		{EKeys::Five, EKeys::LeftParantheses}, {EKeys::Six, EKeys::Hyphen}, {EKeys::Seven, EKeys::E_AccentGrave}, {EKeys::Eight, EKeys::Underscore}};
+	for (const FRow& Row : Rows)
+	{
+		const FName Id = Combat->AbilityAt(Row.Slot);
+		if (!TestFalse(*FString::Printf(TEXT("une technique à la place %d"), Row.Slot + 1), Id.IsNone())) continue;
+		TArray<FPress> Ways = {Hands.On(Board, Row.Action), Hands.On(Pad, Row.Action)};
+		if (const FKey* Sign = Signs.Find(Ways[0].Key)) Ways.Add({FKey(), *Sign});
+		for (const FPress& Way : Ways)
+		{
+			if (!Way.Key.IsValid()) { AddInfo(FString::Printf(TEXT("%s : aucune touche choisie sur cette machine"), Row.Action)); continue; }
+			// Face à une créature inoffensive et increvable, reposé, sans recharge en cours.
+			aelyra::Unit* Me = Scene.Edit(Hero);
+			aelyra::Unit* It = Scene.Edit(Foe);
+			for (TActorIterator<AAelyraCreature> Beast(Scene.World); Beast; ++Beast)
+				if (aelyra::Unit* Other = Scene.Edit(*Beast)) { Other->power = .001; Other->poise = 0; }
+			It->hp = It->hp_max = 1e6;
+			Hero->TeleportTo(Foe->GetActorLocation() + FVector(-170, 0, 40), FRotator::ZeroRotator);
+			Scene.Player->SetControlRotation((Foe->GetActorLocation() - Hero->GetActorLocation()).Rotation());
+			Scene.Player->SetTarget(Foe);
+			Me->hp = Me->hp_max;
+			Me->endurance = 100;
+			Me->gauge = Me->stats.gauge_max;
+			Me->cooldowns.clear();
+			Me->history.clear();
+			Me->busy_until = 0;
+			Hands.Pass(.3f);
+			Hands.Tap(Way);
+			Hands.Pass(1.6f);
+			TArray<FString> Used;
+			for (const auto& [Name, At] : Me->history) Used.Add(AelyraNative::ToString(Name));
+			TestTrue(*FString::Printf(TEXT("%s, avec %s, lance %s et rien d'autre (%s)"), Row.Action, *Way.Name(), *AelyraNative::Spelled(Id), *FString::Join(Used, TEXT(", "))),
+				Used.Num() == 1 && Used[0] == AelyraNative::Spelled(Id));
+		}
+	}
 	Scene.Wrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();
 }

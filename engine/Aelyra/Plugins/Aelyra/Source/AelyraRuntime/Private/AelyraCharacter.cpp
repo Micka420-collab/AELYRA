@@ -10,17 +10,33 @@
 #include "GameFramework/PlayerState.h"
 #include "GameFramework/SpringArmComponent.h"
 
+namespace
+{
+	const float Shoulder = 420;
+	const FVector Aside(0, 40, 60);
+}
+
 AAelyraCharacter::AAelyraCharacter(const FObjectInitializer& Init) : Super(Init)
 {
 	GetCapsuleComponent()->InitCapsuleSize(35, 90);
 	GetMesh()->SetRelativeLocation(FVector(0, 0, -90));
 	Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Arm"));
 	Arm->SetupAttachment(RootComponent);
-	Arm->TargetArmLength = 420;
-	Arm->SocketOffset = FVector(0, 40, 60);
+	Arm->TargetArmLength = Shoulder;
+	Arm->SocketOffset = Aside;
 	Arm->bUsePawnControlRotation = true;
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(Arm, USpringArmComponent::SocketName);
+}
+
+void AAelyraCharacter::SwitchView()
+{
+	bEyes = !bEyes;
+	Arm->TargetArmLength = bEyes ? 0 : Shoulder;
+	Arm->SocketOffset = bEyes ? FVector::ZeroVector : Aside;
+	Arm->SetRelativeLocation(FVector(0, 0, bEyes ? BaseEyeHeight : 0));
+	// Vu de l'intérieur, son propre corps boucherait la vue. Son ombre et ce que voient les autres ne changent pas.
+	for (UPrimitiveComponent* Part : TInlineComponentArray<UPrimitiveComponent*>(this)) Part->SetOwnerNoSee(bEyes);
 }
 
 void AAelyraCharacter::PossessedBy(AController* NewController)

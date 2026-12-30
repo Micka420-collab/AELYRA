@@ -105,9 +105,14 @@ class Unreal(unittest.TestCase):
     def test_the_settings_know_every_key_of_the_game(self):
         """Un geste est reconnu à sa touche de départ : une touche du contrôleur absente de la table ne se changerait pas."""
         code, table = (MODULE / "Private/AelyraPlayerController.cpp").read_text("utf-8"), reglages.load()
-        self.assertIn('NewObject<UInputMappingContext>(this, TEXT("Keys"))', code)      # le nom cherché par UAelyraEcrans::Bind
         body = code[code.index("::SetupInputComponent"):]
-        keys = set(re.findall(r"EKeys::(\w+)", body[:body.index("\n}\n")])) - {"Mouse2D"}      # la caméra n'est pas une action de la table
+        body = body[:body.index("\n}\n")]
+        self.assertGreater(body.index("->Adopt(*this, *Keys)"), body.rindex("BindAction("))      # confié aux réglages une fois rempli
+        keys = set(re.findall(r"EKeys::(\w+)", body))
+        whole = {"Mouse2D", "Gamepad_Left2D", "Gamepad_Right2D"}      # la souris et les manches ne sont pas des actions de la table
+        self.assertLessEqual(whole, keys)
+        keys -= whole
+        self.assertEqual({k for k in keys if k.startswith("Gamepad_")}, set())      # les boutons viennent de la table, et d'elle seule
         self.assertGreater(len(keys), 25)
         self.assertEqual({k for k in keys if not reglages.owner(table, k)}, set())
         for sign, digit in table["touches"]["azerty"].items():
