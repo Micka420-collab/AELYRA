@@ -32,7 +32,7 @@ struct Family {
 };
 struct GaugeRule { std::string id, name, text; double per_h = 0, floor = 0, need = 0, cost = 0; };   // need, cost : pour une portée
 struct Named { std::string id, name, text; };
-struct Mark { std::string name, text; double spark = 1, trust = 1, breath = 1, rest = 1; };
+struct Temper { std::string name, text; double spark = 1, trust = 1, breath = 1, rest = 1; };
 struct Harness { int slot = 0; Four effects{}; };
 struct PenObject { int gauge = 0; double per_h = 0, life = 0; };
 struct Feed { double satiety = 0, trust = 0; bool any = false; };
@@ -43,7 +43,7 @@ struct HerdRules {
     std::array<GaugeRule, kGauges> gauges;
     std::array<Named, kAptitudes> aptitudes;
     std::array<std::string, kGear> slots;                          // selle, sacoches, talisman : noms du serveur
-    std::map<std::string, Mark> marks;
+    std::map<std::string, Temper> marks;
     std::map<std::string, Harness> harness;
     std::map<std::string, std::vector<std::string>> skins;         // apparence → familles, vide pour toutes
     std::map<std::string, PenObject> objects;
