@@ -18,18 +18,26 @@ function groundMaterial(quality) {
       vec4 fine = near > 0.0 ? tri(0.31) : vec4(0.5);
       vec3 cGrass = pow(vGrass, vec3(2.2)), cEarth = pow(vEarth, vec3(2.2)), cRock = pow(vRock, vec3(2.2)), cSand = pow(vSand, vec3(2.2));
       float g1 = mix(0.5, fine.r, near), blades = mix(0.5, texture2D(noise, vAt.xz * vec2(0.9, 1.1)).b, near);
-      cGrass = mix(cGrass, cGrass * vec3(1.32, 1.02, 0.55), clamp(dryness * 0.9 + 0.7 * (far.a - 0.52) * 2.0, 0.0, 1.0));
-      cGrass *= 0.62 + 0.50 * mid.a + 0.32 * (blades - 0.5) + 0.22 * (g1 - 0.5);
+      cGrass = mix(vec3(dot(cGrass, vec3(0.30, 0.59, 0.11))), cGrass, 0.84);
+      cGrass = mix(cGrass, cGrass * vec3(1.26, 1.00, 0.62), clamp(dryness * 0.9 + 0.8 * (far.a - 0.50) * 2.0, 0.0, 1.0));
+      cGrass *= 0.52 + 0.46 * mid.a + 0.34 * (blades - 0.5) + 0.22 * (g1 - 0.5) + 0.20 * far.r;
       cEarth *= 0.66 + 0.46 * mid.r + 0.34 * (g1 - 0.5); cEarth *= 0.80 + 0.32 * smoothstep(0.02, 0.22, mix(0.3, fine.g, near));
-      // Pierre feuilletée : lits qui suivent la hauteur, légèrement voilés.
-      float bed = texture2D(noise, vec2((vAt.x + vAt.z) * 0.006, vAt.y * 0.085 + mid.a * 0.10)).b, crack = smoothstep(0.0, 0.10, tri(0.061).g);
-      cRock *= (0.42 + 0.92 * bed) * (0.62 + 0.38 * crack) * (0.86 + 0.28 * g1);
-      float ring = fract(tri(0.0085).a * 9.0); vec3 cShell = mix(vec3(0.21, 0.185, 0.145), vec3(0.40, 0.36, 0.29), mid.a) * (0.70 + 0.34 * smoothstep(0.0, 0.12, ring) * smoothstep(1.0, 0.8, ring)) * (0.72 + 0.28 * crack);
+      // Pierre feuilletée : des lits d'épaisseur inégale, voilés, coupés de joints et délavés par la pluie.
+      float warp = (texture2D(noise, vAt.xz * 0.0031).a - 0.5) * 9.0 + (mid.a - 0.5) * 2.6, high = vAt.y + warp;
+      float bed = 0.55 * texture2D(noise, vec2((vAt.x + vAt.z) * 0.0023, high * 0.021)).b + 0.45 * texture2D(noise, vec2((vAt.x - vAt.z) * 0.007, high * 0.083)).b;
+      vec4 block = tri(0.052); float crack = smoothstep(0.0, 0.09, block.g), streak = texture2D(noise, vec2((vAt.x + vAt.z) * 0.052, vAt.y * 0.0045)).r;
+      cRock *= mix(0.50, 1.22, smoothstep(0.22, 0.78, bed)) * (0.74 + 0.26 * crack) * (0.84 + 0.30 * g1) * (0.80 + 0.40 * streak);
+      cRock = mix(cRock, cGrass * 0.85, 0.35 * smoothstep(0.56, 0.72, mid.a + 0.25 * vUp.y - 0.1));
+      // Carapace : de grands écussons, avec leurs cernes de croissance et leurs sutures sombres.
+      float scute = tri(0.0062).g, inner = tri(0.0190).g, rings = 0.5 + 0.5 * sin(scute * 62.0 + 3.0 * mid.a), fades = 1.0 - smoothstep(260.0, 900.0, away);
+      vec3 cShell = mix(vec3(0.150, 0.132, 0.108), vec3(0.420, 0.365, 0.270), smoothstep(0.02, 0.62, scute + 0.35 * (mid.a - 0.5)));
+      cShell *= (0.90 + 0.16 * rings * fades) * (0.45 + 0.55 * smoothstep(0.0, 0.055, scute)) * (0.80 + 0.20 * smoothstep(0.0, 0.05, inner)) * (0.78 + 0.44 * g1) * (0.82 + 0.36 * streak);
+      cShell = mix(cShell, vec3(0.22, 0.25, 0.16), 0.55 * smoothstep(0.54, 0.70, far.a * 0.5 + mid.r * 0.5) * smoothstep(0.35, 0.85, vUp.y));
       cSand *= 0.80 + 0.20 * mid.r + 0.18 * (texture2D(noise, vAt.xz * vec2(0.13, 0.045) + mid.a * 0.12).b - 0.5) + 0.12 * (g1 - 0.5);
       vec3 cMud = cEarth * vec3(0.50, 0.52, 0.50);
       vec3 cAsh = mix(vec3(0.040, 0.034, 0.033), vec3(0.125, 0.108, 0.100), mid.a) * (0.72 + 0.5 * g1);
       float ember = (1.0 - smoothstep(0.0, 0.07, tri(0.047).g)) * smoothstep(0.50, 0.66, far.r + 0.35 * mid.a - 0.12);
-      float stone = mix(0.35, texture2D(noise, vAt.xz * 0.115).g, 1.0 - smoothstep(60.0, 220.0, away)), joint = smoothstep(0.03, 0.12, stone);
+      float stone = mix(0.35, texture2D(noise, vAt.xz * 0.115).g, 1.0 - smoothstep(60.0, 220.0, away)), joint = smoothstep(0.02, 0.10, stone);
       vec3 cPave = cRock * 0.45 + pow(vRock, vec3(2.2)) * (0.42 + 0.34 * mid.r) ; cPave *= 0.50 + 0.50 * joint;
       // Mélange par hauteur : la matière la plus haute l'emporte, les transitions restent franches.
       vec4 a = vA, b = vB;
@@ -124,8 +132,21 @@ export class Terrain {
       mesh.receiveShadow = true; mesh.visible = false;
       mesh.matrixAutoUpdate = false; mesh.updateMatrix();
       this.group.add(mesh);
-      this.nodes.set(key, { mesh, used: performance.now(), lo, hi });
+      const h = new Float32Array(count); for (let k = 0; k < count; k++) h[k] = pos[k * 3 + 1];
+      this.nodes.set(key, { mesh, used: performance.now(), lo, hi, h });
     }).catch(() => { this.busy--; this.asked.delete(key); });
+  }
+  heightAt(x, y) {
+    for (let depth = this.maxDepth; depth >= 0; depth--) {
+      const size = 4032 / (1 << depth), last = (1 << depth) - 1, i = Math.min(last, Math.max(0, Math.floor((x + HALF) / size))), j = Math.min(last, Math.max(0, Math.floor((y + HALF) / size))), node = this.nodes.get(this.key(depth, i, j));
+      if (!node) continue;
+      const n = this.n, u = Math.min(n - 1e-4, Math.max(0, (x + HALF - i * size) / size * n)), v = Math.min(n - 1e-4, Math.max(0, (y + HALF - j * size) / size * n)), a = Math.floor(u), b = Math.floor(v), fu = u - a, fv = v - b, w = n + 1, h = node.h, k = b * w + a;
+      // Même découpe en triangles que l'affichage : les pieds touchent le sol.
+      const h00 = h[k], h10 = h[k + 1], h01 = h[k + w], h11 = h[k + w + 1];
+      if ((a + b) & 1) return fu + fv < 1 ? h00 + (h10 - h00) * fu + (h01 - h00) * fv : h11 + (h01 - h11) * (1 - fu) + (h10 - h11) * (1 - fv);
+      return fu > fv ? h00 + (h10 - h00) * fu + (h11 - h10) * fv : h00 + (h01 - h00) * fv + (h11 - h01) * fu;
+    }
+    return 0;
   }
   // Une dalle cède la place à ses quatre filles seulement quand elles sont toutes prêtes : jamais de trou.
   update(eye) {

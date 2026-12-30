@@ -319,10 +319,11 @@ Mesh Flora::tree(int si, int variant, int lod, bool solid, uint64_t seed) const 
     int wanted = int(buds.size()) * t.twigs;
     double grow = 1;
     if (!solid) {
-        const int cap = lod == 0 ? 900 : (lod == 1 ? 260 : 60);
-        wanted = std::min(std::min(wanted, cap), std::max(1, budget / leaf_tris));
-        grow = std::sqrt(double(buds.size()) * t.twigs / wanted);
-        grow = dmin(grow, lod == 2 ? 3.4 : 2.4);
+        // Un bouquet montre une dizaine de petites feuilles : il est plus grand que la feuille seule, et il en faut davantage.
+        const double full = 1.6 * double(buds.size()) * t.twigs;
+        const int cap = lod == 0 ? 1000 : (lod == 1 ? 320 : 80);
+        wanted = std::min(std::min(int(full), cap), std::max(1, budget / leaf_tris));
+        grow = 1.35 * dmin(std::sqrt(full / wanted), lod == 2 ? 3.2 : 2.2);
     }
     const double stride = double(buds.size()) * t.twigs / wanted;
     const bool page = s.leaf.form == "page", needle = s.leaf.form == "needle";

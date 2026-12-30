@@ -59,6 +59,22 @@ const ops = {
     return { h };
   },
   plants({ cx, cy, layer }) { const n = x.aw_plants(cx, cy, layer); return { data: f32(x.aw_plants_data(), n * 8), n }; },
+  // Touffes d'herbe d'une case : tirage au sort, puis on garde celles que le sol accepte.
+  tufts({ x0, y0, size, count, seed }) {
+    const n = 14, w = n + 1, step = size / n;
+    x.aw_chunk(x0, y0, size, n);
+    const g = new Float32Array(x.memory.buffer, x.aw_chunk_geometry(), w * w * 6), m = new Uint8Array(x.memory.buffer, x.aw_chunk_matter(), w * w * 9), out = [];
+    let s = seed || 1;
+    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    for (let i = 0; i < count; i++) {
+      const u = rnd() * n, v = rnd() * n, a = Math.min(n - 1, Math.floor(u)), b = Math.min(n - 1, Math.floor(v)), fu = u - a, fv = v - b, k = b * w + a, q = rnd(), yaw = rnd() * 6.283, r = rnd();
+      const at = (f, i, stride) => (f[k * stride + i] * (1 - fu) + f[(k + 1) * stride + i] * fu) * (1 - fv) + (f[(k + w) * stride + i] * (1 - fu) + f[(k + w + 1) * stride + i] * fu) * fv;
+      const grass = at(m, 0, 9) / 255, z = at(g, 2, 6), up = at(g, 5, 6), zone = m[k * 9 + 8];
+      if (zone === 255 || up < 0.72 || z < 1.9 || q > grass * 1.35 - 0.12) continue;
+      out.push(x0 + u * step, z - 0.04, y0 + v * step, yaw, (0.20 + 0.34 * r) * (0.55 + 0.6 * grass), zone);
+    }
+    return { data: Float32Array.from(out) };
+  },
   // Tous les arbres d'un coup : ils ne sont que onze mille, et leurs silhouettes se voient de partout.
   forest({ layer }) {
     const parts = [];
