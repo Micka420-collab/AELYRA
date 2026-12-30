@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include "mesh.h"
 #include "world.h"
 
 namespace aelyra::world {
@@ -31,13 +32,6 @@ struct PlantSpec {
 struct Plant {
     uint8_t species = 0, variant = 0;
     float x = 0, y = 0, z = 0, yaw = 0, scale = 1, lean = 0, rank = 0;  // rank : seuil d'affichage, de 0 (toujours) à 1
-};
-
-struct Mesh {
-    std::vector<float> pos, nrm, uv, sway;   // sway : souplesse au vent, 0 au pied, 1 au bout des feuilles
-    std::vector<uint32_t> idx;
-    uint32_t bark_indices = 0;               // les premiers indices sont l'écorce, le reste les feuilles
-    int triangles() const { return int(idx.size() / 3); }
 };
 
 class Flora {

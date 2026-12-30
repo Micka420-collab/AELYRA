@@ -162,6 +162,9 @@ public:
     double height(double x, double y) const;
     double slope(double x, double y) const;  // tangente de la pente, mesurée sur 2 m
     uint8_t zone_at(double x, double y) const;
+    // Matière du sol : herbe, terre, roche, carapace, sable, vase, cendre, pavage. La somme des poids fait 255.
+    static constexpr int kLayers = 8;
+    void surface(double x, double y, double slope_here, uint8_t out[kLayers]) const;
     const Zone* zone_of(double x, double y) const { const uint8_t z = zone_at(x, y); return z == kNoZone ? nullptr : &recipe.zones[z]; }
 
     // Résultats.

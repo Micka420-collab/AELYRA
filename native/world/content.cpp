@@ -710,7 +710,7 @@ void World::stage_names() {
         }
         for (size_t i = 0; i < picks.size(); ++i) {
             // Le nom décrit ce qu'on voit : on mesure le territoire avant de le baptiser.
-            double h = 0, prom = 0, steep = 0, water = 0, sea = 0, sx = 0, sy = 0, far = 0;
+            double prom = 0, steep = 0, water = 0, sea = 0, far = 0;
             int count = 0;
             const V2 c = zone.node(size_t(picks[i]));
             for (uint32_t k : all) {
@@ -720,11 +720,11 @@ void World::stage_names() {
                 for (uint32_t o : picks) mine = mine && dist(p, zone.node(size_t(o))) >= d - 1e-9;
                 if (!mine) continue;
                 ++count;
-                h += ground.nearest(p); prom += prominence_.v[k];
+                prom += prominence_.v[k];
                 steep += (walk.nearest(p) & kSteep) ? 1 : 0;
                 water += fresh8_.v[k] < 24 ? 1 : 0;
                 sea += coast.nearest(p) > -30 ? 1 : 0;
-                sx += p.x; sy += p.y; far = dmax(far, d);
+                far = dmax(far, d);
             }
             if (!count) continue;
             prom /= count; steep /= count; water /= count; sea /= count;

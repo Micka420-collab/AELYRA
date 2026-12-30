@@ -5,62 +5,17 @@
 namespace aelyra::world {
 namespace {
 
-V3 add(V3 a, V3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-V3 mul(V3 a, double k) { return {a.x * k, a.y * k, a.z * k}; }
-double dot3(V3 a, V3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-V3 cross3(V3 a, V3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
-V3 norm3(V3 a) { const double l = std::sqrt(dot3(a, a)); return l > 1e-12 ? mul(a, 1 / l) : V3{0, 0, 1}; }
-void frame(V3 dir, V3& u, V3& v) {
-    u = norm3(cross3(dir, dabs(dir.z) < 0.9 ? V3{0, 0, 1} : V3{1, 0, 0}));
-    v = cross3(dir, u);
-}
+V3 add(V3 a, V3 b) { return a + b; }
+V3 mul(V3 a, double k) { return a * k; }
 // Direction à `angle` de `dir`, tournée de `around` autour de lui.
 V3 splay(V3 dir, double angle, double around) {
     V3 u, v;
-    frame(dir, u, v);
+    frame3(dir, u, v);
     double sa, ca, sr, cr;
     sincos(angle, sa, ca);
     sincos(around, sr, cr);
     return norm3(add(mul(dir, ca), mul(add(mul(u, cr), mul(v, sr)), sa)));
 }
-
-struct Builder {
-    Mesh& m;
-    uint32_t vertex(V3 p, V3 n, double u, double v, double sway) {
-        for (double c : {p.x, p.y, p.z}) m.pos.push_back(float(c));
-        for (double c : {n.x, n.y, n.z}) m.nrm.push_back(float(c));
-        m.uv.push_back(float(u)); m.uv.push_back(float(v));
-        m.sway.push_back(float(sway));
-        return uint32_t(m.sway.size() - 1);
-    }
-    void tri(uint32_t a, uint32_t b, uint32_t c) { m.idx.push_back(a); m.idx.push_back(b); m.idx.push_back(c); }
-    // Tube effilé le long d'une ligne.
-    void tube(const std::vector<V3>& line, const std::vector<double>& radius, int sides, double sway0, double sway1) {
-        uint32_t before = 0;
-        double along = 0;
-        V3 u{1, 0, 0}, v{0, 1, 0};
-        for (size_t i = 0; i < line.size(); ++i) {
-            const V3 dir = norm3(i + 1 < line.size() ? add(line[i + 1], mul(line[i], -1)) : add(line[i], mul(line[i - 1], -1)));
-            // Repère transporté : le tube ne vrille pas d'un anneau à l'autre.
-            if (i == 0) frame(dir, u, v);
-            else { u = norm3(add(u, mul(dir, -dot3(u, dir)))); v = cross3(dir, u); }
-            if (i) { const V3 d = add(line[i], mul(line[i - 1], -1)); along += std::sqrt(dot3(d, d)); }
-            const double t = line.size() > 1 ? double(i) / double(line.size() - 1) : 0;
-            const uint32_t ring = uint32_t(m.sway.size());
-            for (int s = 0; s <= sides; ++s) {
-                double sn, cs;
-                sincos(kTau * s / sides, sn, cs);
-                const V3 n = add(mul(u, cs), mul(v, sn));
-                vertex(add(line[i], mul(n, radius[i])), n, double(s) / sides, along * 0.5, mix(sway0, sway1, t));
-            }
-            if (i) for (int s = 0; s < sides; ++s) {
-                const uint32_t a = before + uint32_t(s), b = ring + uint32_t(s);
-                tri(a, a + 1, b); tri(a + 1, b + 1, b);
-            }
-            before = ring;
-        }
-    }
-};
 
 struct Bud { V3 p, dir; double sway; };
 
@@ -263,7 +218,7 @@ Mesh Flora::tree(int si, int variant, int lod, bool solid, uint64_t seed) const 
     const PlantSpec& s = species[size_t(si)];
     const TreeShape& t = s.shape;
     Mesh m;
-    Builder b{m};
+    Builder b(m);
     // Le même hasard pour tous les niveaux de détail : la silhouette ne saute pas quand on s'éloigne.
     Rng rng(key(seed, 640, si, variant));
     const int trunk_sides = lod == 0 ? 9 : (lod == 1 ? 6 : 4), limb_sides = lod == 0 ? 5 : 3;
@@ -380,7 +335,7 @@ Mesh Flora::tree(int si, int variant, int lod, bool solid, uint64_t seed) const 
         if (needle) axis = norm3(add(axis, {0, 0, 0.5}));
         const V3 root = add(g.p, mul(axis, -0.12 * size));
         V3 u, v;
-        frame(axis, u, v);
+        frame3(axis, u, v);
         const double roll = leaf.u() * kTau;
         double sr, cr;
         sincos(roll, sr, cr);
@@ -415,7 +370,7 @@ Mesh Flora::tree(int si, int variant, int lod, bool solid, uint64_t seed) const 
 Mesh Flora::rock(int si, int variant, int lod, uint64_t seed) const {
     const std::string& id = species[size_t(si)].id;
     Mesh m;
-    Builder b{m};
+    Builder b(m);
     Rng rng(key(seed, 650, si, variant));
     const uint32_t ns = uint32_t(rng.next());
     const bool shard = id == "shell_shard", slag = id == "slag_stone";

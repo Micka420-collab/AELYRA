@@ -2,7 +2,6 @@
  "schema_version": 1,
  "status": "proposal_not_playtested",
  "notes": "Règles de peuplement. Les espèces, niveaux, variantes et robes viennent de creatures.json, creature_combat.json et mounts.json ; ce fichier dit seulement où et combien.",
- "danger": {"safe_share": 0.0},
  "walk_mps": 5.5,
  "safe_margin_m": 45,
  "road_margin_m": 16,
