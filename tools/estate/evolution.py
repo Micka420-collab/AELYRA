@@ -23,6 +23,7 @@ class Evolution:
         self.quests = {q["id"]: q for q in raw["quests"]["records"]}
         self.known = {"quest": set(self.quests), **{kind: {row["id"] for row in raw[name]["records"]} for kind, name in (("vote", "server_choices"), ("ruin", "ruins"), ("crossing", "crossings"))}}
         self.patch_of = {zone: p["id"] for p in self.r["patches"]["records"] if p["source"]["kind"] == "city" for zone in p["source"]["ids"]}
+        self.start = world.rules.estate["cities"][0]["zone_ids"][0]      # qui n'a encore bougé nulle part est au point de départ
         self.account = lambda who: who             # posé par Game : personnage -> compte
         self.heard = lambda who, kind: None        # posé par Game : les tenues écoutent
         self.dressed = lambda who: {}              # posé par Game : tenue gagnée que l'on voit
@@ -160,7 +161,7 @@ class Evolution:
 
     # -- ce qui pousse, se noue et se coud --------------------------------------
     def _opened(self, who):
-        """Heures d'ouverture des plaques, dans l'ordre. Un niveau posé sans passer par ici compte depuis toujours."""
+        """Heures d'ouverture des plaques, dans l'ordre. Un niveau posé sans passer par ici compte depuis l'ouverture du serveur."""
         known = self.opened.get(who, ())
         return known + (0.0,) * (sum(p["level"] <= self.level(who) for p in self.r["plates"]) - len(known))
 
@@ -182,7 +183,7 @@ class Evolution:
             else:
                 self.w.assign(self.days, account, None)
                 self.w.assign(self.knots, account, (*self.knots.get(account, ()), tide))
-        here = self.patch_of.get(self.truces.entered.get(who, (None,))[0])
+        here = self.patch_of.get(self.truces.entered.get(who, (self.start,))[0])
         for patch in (here, *(p["id"] for p in self.r["patches"]["records"] if p["source"]["kind"] != "city" and self.meets(who, p["source"]))):
             if patch and patch not in self.patches.get(who, ()):
                 self.w.assign(self.patches, who, (*self.patches.get(who, ()), patch))
@@ -273,6 +274,26 @@ class Evolution:
             "patches": self.patches.get(who, ()), "high_sea": self.holder() == who, **self.dressed(who),
             "title": None if "title" in hidden else self.title(who), "guild": None if "guild" in hidden or guild is None else guild.name,
             "age": None if "seniority" in hidden else self.age(who)["id"], "knots": 0 if "seniority" in hidden else len(knots), "first_tide": "seniority" not in hidden and 1 in knots}
+
+    def page(self, who):
+        """Où en est cette personne, pour ses écrans à elle : ce qui est atteint, et ce qui manque. Les phrases se lisent dans la table."""
+        level, points, mine = self.level(who), self.points_of(who), self._opened(who)
+        full, part = self.plates(who)
+        ends, tier, worn = R.ripe(mine, self.r["rules"]["grow_days"] * DAY), self.tier(who), self.title(who)
+        at, days = self.days.get(self.account(who), (self.tide(), ()))
+        feats, knots = len(self.done(who, "feat")), len(self.done(who, "knot"))
+        after = lambda rows, key, value: next(({"id": row["id"], "need": row[key]} for row in rows if row[key] > value), None)
+        base, top = R.needed(self.x, level), level == self.x["rules"]["cap_level"]
+        return {
+            "level": level, "points": None if top else {"have": points - base, "need": R.needed(self.x, level + 1) - base},
+            "tiers": [{"id": p["id"], "level": p["level"], "reached": i < len(mine), "worn": p["id"] == tier, "share": 1 if i < full else part if i == full and i < len(mine) else 0, "ends_at": ends[i] if full <= i < len(mine) else None}
+                      for i, p in enumerate(self.r["plates"])],
+            "feats": [{"id": f["id"], "have": self.have(who, f["source"]), "need": f["source"]["count"], "reached": self.meets(who, f["source"])} for f in self.r["feats"]],
+            "rank": {"id": self.rank(who)["id"], "have": feats, "next": after(self.r["ranks"], "feats", feats)},
+            "age": {"id": self.age(who)["id"], "have": knots, "next": after(self.r["ages"], "knots", knots), "tied": self.tide() in self.knots.get(self.account(who), ()),
+                    "days": len(days) if at == self.tide() else 0, "days_needed": self.r["knots"]["days_needed"], "ends_at": self.tide() * self.r["knots"]["tide_days"] * DAY},
+            "titles": [{"id": t["id"], "have": self.have(who, t["source"]), "need": t["source"]["count"], "owned": self.meets(who, t["source"]), "worn": t["id"] == worn} for t in self.r["titles"]],
+            "hidden": sorted(self.hidden.get(who, ()))}
 
     def moments(self, who):
         """Petites scènes à jouer au prochain endroit calme, puis ce qu'il faut rendre à `witness`. Rien ne se perd, rien ne se joue deux fois."""

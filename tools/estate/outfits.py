@@ -164,13 +164,13 @@ class Outfits:
 
     def page(self, who):
         """L'armoire de cette personne, pour son écran à elle. Les textes et les formes se lisent dans la table."""
-        tale, year = self.story(who), self.r["year_days"] * DAY
+        tale, year, week = self.story(who), self.r["year_days"] * DAY, int(self.w.now // (7 * DAY)) + 1
         out = []
         for outfit, row in self.rows.items():
             source, mine, state = row["source"], (who, outfit) in self.owned, self.state(who, outfit)
             sewn = source["kind"] == "sewn"
             out.append({
-                "id": outfit, "owned": mine, "worn": self.on.get(who, (None, None))[1] if self.worn(who) == outfit else None, "fresh": outfit in self.fresh.get(who, ()),
+                "id": outfit, "known": mine or week >= row["opens_week"], "owned": mine, "worn": self.on.get(who, (None, None))[1] if self.worn(who) == outfit else None, "fresh": outfit in self.fresh.get(who, ()),
                 "have": int(mine) if sewn else source["count"] if mine else self.evolution.have(who, source), "need": 1 if sewn else source["count"],
                 "ends_at": year if row.get("first_year_only") and not mine else None, "closed": not mine and self.closed(outfit),
                 "state": "sewing" if type(state) is float else state, "until": state if type(state) is float else None,

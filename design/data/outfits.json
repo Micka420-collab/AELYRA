@@ -25,6 +25,7 @@
     "calm_s": 10,
     "text": "Une tenue se gagne en jeu, reste à la personne qui l’a gagnée, et ne change aucune statistique. Elle garde la trace de ses choix et de ceux du serveur.",
     "year_days": 365,
+    "opens_text": "`opens_week` est la semaine où une tenue apparaît dans l’armoire. Avant, sa place reste vide.",
     "groups": {"story": "Histoire", "votes": "Votes", "dungeons": "Donjons", "feasts": "Fêtes", "travels": "Voyages", "crafts": "Savoir-faire"},
     "units": {
       "quest": ["quête", "quêtes"],
@@ -149,7 +150,7 @@
       "use": "Un drap de fête sur une seule épaule, pour montrer un motif sans gêner un geste.",
       "traits": [
         "Elle ne tient que par un nœud de quai : ni agrafe, ni bijou.",
-        "Une bande imprimée de dix-huit centimètres, qui raconte ce que le serveur a décidé.",
+        "Une bande de dix-huit centimètres, unie, ou imprimée de ce que le serveur a décidé.",
         "Un ourlet coupé net, jamais effiloché."
       ],
       "inspired_by": "Les draps pendus aux balcons du quai, les soirs où la ville décide.",

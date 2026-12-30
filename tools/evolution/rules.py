@@ -35,16 +35,20 @@ def reached(rows, key, value):
     return [row for row in rows if row[key] <= value][-1]
 
 
-def growth(opened, now, hours):
-    """Plaques entières, puis part de celle qui pousse, ou None. Une seule pousse à la fois, dans l'ordre où elles s'ouvrent."""
-    full, free = 0, float("-inf")
+def ripe(opened, hours):
+    """Heure où chaque plaque sera entière. Une seule pousse à la fois, dans l'ordre où elles s'ouvrent."""
+    out, free = [], float("-inf")
     for at in opened:
-        start = max(at, free)
-        free = start + hours
-        if now < free:
-            return full, max(0.0, (now - start) / hours)
-        full += 1
-    return full, None
+        free = max(at, free) + hours
+        out.append(free)
+    return out
+
+
+def growth(opened, now, hours):
+    """Plaques entières, puis part de celle qui pousse, ou None."""
+    ends = ripe(opened, hours)
+    full = sum(end <= now for end in ends)
+    return full, None if full == len(ends) else max(0.0, 1 - (ends[full] - now) / hours)
 
 
 def have(source, done, groups):
