@@ -79,6 +79,23 @@ class Cycle(unittest.TestCase):
             t.tick(360.)
             self.assertEqual(t.phase,phase)
         self.assertAlmostEqual(t.hour,12.)
+    def test_appuis_repetes(self):
+        """Chaque appui avance de six heures, même quand le fondu précédent passe minuit."""
+        for debut in (0,6,12,18):
+            for appuis in range(1,9):
+                for ecart in (.05,.8,1.,1.2,1.64):
+                    t=Horloge()
+                    t.hour=float(debut)
+                    total=0.
+                    for i in range(appuis):
+                        phase=t.advance()
+                        for _ in range(round((ecart if i<appuis-1 else FADE+.1)*60)):
+                            avant=t.hour
+                            t.tick(1/60)
+                            total+=(t.hour-avant+12)%24-12
+                    self.assertAlmostEqual(total,6*appuis,msg=(debut,appuis,ecart))
+                    self.assertAlmostEqual(t.hour,(debut+6*appuis)%24)
+                    self.assertEqual(t.phase,phase)
     def test_phase_et_fondu(self):
         s=Session()
         c=Ciel(s)

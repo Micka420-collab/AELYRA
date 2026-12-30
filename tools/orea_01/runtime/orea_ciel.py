@@ -76,7 +76,12 @@ class Horloge:
         if self.transition:
             a,b,t=self.transition
             t+=dt
-            self.hour=_mix(a,b,_smooth(t/FADE))%24
+            hour=_mix(a,b,_smooth(t/FADE)) if t<FADE else b
+            if hour>=24.:
+                # Minuit passé, le départ et l'arrivée changent de jour ensemble. Sinon un nouvel appui
+                # repartirait de 1 h vers 36 h et ferait défiler une journée de trop.
+                hour,a,b=hour-24.,a-24.,b-24.
+            self.hour=hour%24.
             self.transition=None if t>=FADE else (a,b,t)
             return
         if self.hold>0:

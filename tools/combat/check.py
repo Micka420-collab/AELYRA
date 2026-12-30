@@ -44,6 +44,12 @@ def check_ability(ref, out, ab, label):
             out.need(e["creature_id"] in ref.creature_combat, label + " : invocation")
 
 
+# Chance la plus haute d'un objet précis par créature vaincue. Au-delà, ce n'est plus rare : une faute de frappe se voit ici.
+GEAR_MOST = {"uncommon": .1, "rare": .1, "epic": .04, "legendary": .005, "mythic": 0}
+MOST = {"gear": GEAR_MOST, "mount_skin": {**GEAR_MOST, "legendary": .03}, "resource": {"epic": .04, "legendary": .005}, "material": {}, "consumable": {"epic": .04}}
+GOLD_MOST = 80
+
+
 def check(ref):
     out, need = Report(), None
     need = out.need
@@ -167,7 +173,7 @@ def check(ref):
     forbidden = ref.raw["loot_tables"]["rules"]["forbidden_rarities"]
     for t in ref.loot_tables.values():
         need(t["creature_id"] in ref.creature_combat, t["id"] + " : créature")
-        need(0 <= t["gold_min"] <= t["gold_max"], t["id"] + " : or")
+        need(0 <= t["gold_min"] <= t["gold_max"] <= GOLD_MOST, t["id"] + " : or")
         seen = set()
         for roll in t["rolls"]:
             need(0 < roll["chance"] <= 1 and roll["entries"], t["id"] + " : tirage " + roll["id"])
@@ -178,6 +184,8 @@ def check(ref):
                     continue
                 seen.add(e["item_id"])
                 need(item["rarity"] not in forbidden, t["id"] + " : mythique dans un butin ordinaire")
+                part = roll["chance"] * e["weight"] / sum(x["weight"] for x in roll["entries"])
+                need(part <= MOST.get(item["category"], MOST["gear"]).get(item["rarity"], 1), t["id"] + " : trop fréquent, " + e["item_id"])
                 need(e["weight"] > 0 and 1 <= e["min_qty"] <= e["max_qty"] <= item["stack_limit"], t["id"] + " : quantité")
         if "pity" in t:
             need(t["pity"]["roll_id"] in {r["id"] for r in t["rolls"]} and t["pity"]["after_failures"] > 0, t["id"] + " : garantie")

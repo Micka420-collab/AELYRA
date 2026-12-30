@@ -47,7 +47,9 @@ def fold(word):
     return normalize('NFKD',word.lower()).encode('ascii','ignore').decode()
 
 def search(name='', family='Tout', favorites=()):
-    return [k for k,f in CATALOG.items() if fold(name) in fold(f.nom)
+    # L'atelier ne lit que des lettres : « tabledecorail » doit trouver la table de corail.
+    voulu=fold(name).replace(' ','')
+    return [k for k,f in CATALOG.items() if voulu in fold(f.nom).replace(' ','')
             and (family=='Tout' or family==f.famille or family=='Favoris' and k in favorites)]
 
 def _axes(degrees):

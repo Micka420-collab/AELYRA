@@ -11,13 +11,14 @@ Un guichet dans chaque ville, un seul livre de comptes. Pas d'intérêts, pas de
 | Compte | Dépôt et retrait dans toutes les villes, gratuits |
 | Envoi d'or | Dès le niveau 8. 3 % de frais, 60 or par niveau et par jour, quatre jours pleins par semaine au plus |
 | Délai | Une heure. Un jour au-dessus de 500 or, ou vers quelqu'un de nouveau. Tant que l'envoi n'est pas arrivé, on le reprend en entier |
-| Verrou | Bloque tout de suite envois, retraits et sorties d'objets. S'ouvre un jour après la demande : le temps de récupérer un compte volé |
+| Verrou | Bloque tout de suite envois, retraits, sorties d'objets et partages, chez soi comme dans la guilde. S'ouvre un jour après la demande : le temps de récupérer un compte volé |
 | Coffres personnels | Trois au plus (0, 200, 800 or), de 40 à 240 piles, partagés avec douze personnes, droit par droit |
 | Coffres de guilde | Cinq au plus (0, 300, 900, 2 400, 5 000 or), droits par rang |
 | Droits | Voir, déposer, prendre. Chacun contient le précédent. Un invité sort vingt piles par jour au plus |
-| Trésor de guilde | Au-delà de 500 or par jour, il faut l'accord d'une deuxième personne, dont une au rang sans limite |
+| Trésor de guilde | Au-delà de 500 or par jour, il faut l'accord d'une deuxième personne, dont une au rang sans limite. Toutes les dépenses comptent dans cette limite. Un rang ne signe qu'après trois jours, et la règle tient encore trois jours après le départ de la dernière personne qui pouvait signer |
+| Vente très chère | Un prix très au-dessus de la valeur habituelle reste permis. Ce qui dépasse suit les règles d'un envoi : niveau 8, limite du jour, et l'or arrive au compte le lendemain |
 | Frais de garde | Par semaine jouée : 1 % au-dessus de 2 000 or, 2 % au-dessus de 5 000, 3 % au-dessus de 15 000. Une absence ne coûte rien |
-| Garde de guilde | 1 % au-dessus de 5 000 or, 2 % au-dessus de 20 000, plus 250 or libres par membre |
+| Garde de guilde | 1 % au-dessus de 5 000 or, 2 % au-dessus de 20 000, plus 250 or libres par membre. Le trésor d'une guilde de moins de trois comptes compte avec l'or de qui la dirige |
 
 Les frais de garde comptent la bourse, le compte et les envois en route : déplacer son or ne les évite pas.
 
@@ -45,7 +46,9 @@ Toutes passent par `Game.do(clé, personnage, commande, …)`. Une demande refus
 
 Motifs d'envoi : `gift`, `debt`, `loot_share`, `craft_order`, `guild_help`.
 
-**Lectures pour l'interface** : `bank.statement(personnage)`, `bank.left(personnage)`, `bank.fee(or)`, `bank.custody_due(porteur)`, `bank.locked(personnage)`, `bank.of(porteur)`, `bank.right(personnage, coffre)`, `bank.content(personnage, coffre)`, `bank.ledger(personnage, coffre)`. Le serveur ne rend un relevé qu'à la personne concernée. `bank.signals()` est réservé à l'équipe du jeu.
+Refus ajoutés depuis la première version : « Ton rang est trop récent pour une telle somme », « Une personne qui signait vient de partir : attends trois jours », « Le compte de son propriétaire est verrouillé », « Un prix aussi haut s'ouvre au niveau 8, comme les envois ».
+
+**Lectures pour l'interface** : `market.held(personnage)` donne l'or de ventes encore en route. `bank.statement(personnage)`, `bank.left(personnage)`, `bank.fee(or)`, `bank.custody_due(porteur)`, `bank.locked(personnage)`, `bank.of(porteur)`, `bank.right(personnage, coffre)`, `bank.content(personnage, coffre)`, `bank.ledger(personnage, coffre)`. Le serveur ne rend un relevé qu'à la personne concernée. `bank.signals()` est réservé à l'équipe du jeu.
 
 ## Faits du serveur
 
@@ -65,9 +68,10 @@ Motifs d'envoi : `gift`, `debt`, `loot_share`, `craft_order`, `guild_help`.
 - **Prix vu, prix payé.** Frais, prix et montants à signer sont renvoyés par le client et comparés.
 - **Journal scellé.** Chaque sceau contient l'empreinte du précédent. Une ligne réécrite se voit, y compris dans une archive.
 - **Vol de compte.** Verrou, délai d'un jour vers un inconnu, annulation, limite par jour et par semaine.
+- **Hasard du serveur.** `Game(règles, graine, secret, référence)` reçoit un secret tiré par `secrets.token_bytes(32)` au lancement. Il sert à tous les tirages, ne quitte jamais le serveur et ne s'écrit dans aucun journal.
 - **Vol de guilde.** Deux personnes pour un gros retrait. Une guilde ne se dissout pas avant d'avoir vidé et fermé ses coffres.
 - **Vie privée.** Une personne bloquée lit « Destinataire introuvable », comme pour un nom qui n'existe pas.
-- **Vente d'or.** Trois signaux pour l'équipe : beaucoup d'expéditeurs, or venu de jeunes personnages, or qui ne fait que passer. Aucun ne punit seul.
+- **Vente d'or.** Quatre signaux pour l'équipe : beaucoup d'expéditeurs, or venu de jeunes personnages, or qui ne fait que passer, ventes très chères répétées à la même personne. Aucun ne punit seul.
 
 **Limites.** Le sceau prouve une réécriture si l'empreinte est aussi gardée hors du serveur : quelqu'un qui tient toute la machine peut tout refaire. Les signaux n'ont jamais vu de vraie fraude. Rien ne remplace un audit de sécurité avant l'ouverture.
 
@@ -87,6 +91,7 @@ Description seulement : aucune sauvegarde n'est écrite, conformément à la dé
 | Jour le plus ancien accepté | une ligne | jour |
 | Envois en route | envoi | expéditeur, destinataire, or, frais, motif, départ, arrivée |
 | Envois du jour et de la semaine | personnage | jour, or, semaine, or |
+| Rangs de guilde | personnage | rang, depuis quand |
 | Destinataires connus | personnage, destinataire | rien d'autre |
 | Arrivées récentes | personnage, heure | expéditeur, or. Sept jours |
 | Verrous | personnage | fermé, ou heure d'ouverture |
@@ -105,10 +110,11 @@ Les porteurs sont `c:` personnage, `b:c:` compte, `g:` guilde, `v:` coffre, `e:`
 
 ## Ce qui est vérifié
 
-- 43 tests de banque, dont 6 000 demandes au hasard avec doublons et montants absurdes : aucun or ni objet créé ou perdu.
+- Un monde peuplé joue quatre jours de marée et 24 000 demandes au hasard : les 78 commandes réussissent toutes au moins une fois, et chaque demande est suivie d'une vérification du grand livre.
+- Les tests de banque, dont 6 000 demandes au hasard avec doublons et montants absurdes : aucun or ni objet créé ou perdu.
 - Une année simulée avec 100 personnes artificielles et des centaines d'envois, sans erreur du grand livre : voir [les mesures](RARETE_VOIX_ECONOMIE.md#une-année-simulée).
 - Environ 90 000 envois par seconde sur un seul cœur avec 2 000 personnages, en mémoire. Une vraie base de données sera bien plus lente.
 
 ## Où changer chaque réglage
 
-Tout est dans `design/data/economy.json`, section `bank` : `transfer`, `guard`, `custody`, `coffers`, `guild_two_keys`, `watch`. `python -m tools.estate.check` refuse une valeur dangereuse, par exemple un envoi moins cher qu'une vente.
+Tout est dans `design/data/economy.json`, section `bank` : `transfer`, `guard`, `custody`, `coffers`, `guild_two_keys`, `watch`. Les ventes très chères sont dans `market_hold`. `python -m tools.estate.check` refuse une valeur dangereuse, par exemple un envoi moins cher qu'une vente.

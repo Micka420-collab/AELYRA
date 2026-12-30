@@ -1,5 +1,57 @@
 [
  {
+  "id": "aelyra_garde_de_cendre",
+  "name": "Garde de cendre",
+  "category": "Characters & NPCs",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/docs/production/PERSONNAGES.md",
+  "download": "https://github.com/Micka420-collab/AELYRA/tree/main/tools/personnages",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX squelettique, un fichier par niveau de détail ; PNG",
+  "resolution": "Corps et armure 2048 px, casque 1024 px",
+  "bytes": null,
+  "triangles": [
+   17998,
+   7997,
+   2994,
+   994
+  ],
+  "materials": [
+   "M_Garde_Corps",
+   "M_Garde_Armure",
+   "M_Garde_Casque"
+  ],
+  "engine": "UE 5.9, squelette de Manny à 89 os",
+  "deps": [
+   "mpfb2_corps_humain",
+   "Squelette de Manny (Epic Games), hors du dépôt"
+  ],
+  "use": "Ennemi ash_guard, avec quatre tenues : garde, garde pâle, casque rouge d’Estran, capitaine",
+  "notes": "Formes et textures calculées par les scripts de tools/personnages, écrits avec l’aide de Claude. Aucune image ni aucun modèle généré, aucune texture scannée. Les FBX contiennent le squelette d’Epic et ne sont pas publiés.",
+  "budget": "18 000 triangles au LOD0 dans creatures.json. Textures 2K au lieu de 1K pour les gros plans, à confirmer après mesure.",
+  "validation": {
+   "status": "mesh_draft",
+   "note": "Fichiers contrôlés os par os. Ni importé ni vu en jeu ; revue humaine de ressemblance à faire."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "epic_metahuman_creator",
   "name": "MetaHuman Creator",
   "category": "Characters & NPCs",
@@ -172,6 +224,46 @@
   "validation": {
    "status": "licence_verifiee",
    "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "mpfb2_corps_humain",
+  "name": "Corps humain MPFB2 (MakeHuman)",
+  "category": "Characters & NPCs",
+  "origin": "tierce",
+  "author": "Communauté MakeHuman",
+  "provider": "PyPI, paquet anny 0.6.2",
+  "source": "https://github.com/makehumancommunity/mpfb2",
+  "download": "https://pypi.org/project/anny/0.6.2/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://pypi.org/project/anny/0.6.2/",
+   "attribution": "Communauté MakeHuman · données MPFB2"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "OBJ, cibles de morphologie et poids en texte compressé",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "Anatomie de départ des gardes et des créatures à forme humaine",
+  "notes": "Le code du paquet anny est sous Apache 2.0 et n’est pas utilisé. Seul le dossier data/mpfb2, qui porte son propre texte CC0 1.0, est lu.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Texte CC0 1.0 lu dans data/mpfb2/LICENSE.md de l’archive."
   },
   "integration": {
    "status": "non_integre",

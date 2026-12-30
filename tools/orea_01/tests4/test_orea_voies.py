@@ -1,3 +1,4 @@
+from math import cos,radians,sin
 import unittest
 from unittest.mock import patch
 from orea_rules import Partie, initial
@@ -28,6 +29,18 @@ class ChoixTest(unittest.TestCase):
                 self.assertTrue(technique(g,'X')[0])
                 self.assertFalse(technique(g,'X')[0])
                 self.assertTrue(technique(g,'X')[0])
+    def test_delai_de_la_frappe(self):
+        for key,v in VOIES.items():
+            g=Partie(None)
+            choisir(g,key)
+            with patch('orea_voies.monotonic',side_effect=[10,10+v.recharge-.1,10+v.recharge]):
+                self.assertEqual([technique(g,'L')[0] for _ in range(3)],[True,False,True])
+    def test_bornes_de_la_visee(self):
+        """Un cône d'environ 65 degrés de chaque côté, et 1,60 m de dénivelé."""
+        for angle,vu in ((0,True),(60,True),(70,False),(90,False),(180,False)):
+            a=radians(angle)
+            self.assertEqual(vise('Yin',300*cos(a),300*sin(a),0,1,0),vu,angle)
+        self.assertEqual([vise('Yin',300,0,z,1,0) for z in (-161,-160,160,161)],[False,True,True,False])
     def test_cible(self):
         self.assertTrue(vise('Yin',630,0,120,1,0))
         self.assertFalse(vise('Kwang',630,0,120,1,0))

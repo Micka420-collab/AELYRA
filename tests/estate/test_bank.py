@@ -283,6 +283,8 @@ class GuildBankTest(City):
         self.w.advance(24)
         for who in (B, C):
             self.do(A, "guild.promote", who, "officer")
+        self.no(B, "guild.ask", 4000, text="trop récent")
+        self.w.advance(BANK["guild_two_keys"]["rank_age_h"])
         self.do(A, "guild.withdraw", 500)
         self.no(A, "guild.withdraw", 1, text="deuxième")
         rid = self.do(B, "guild.ask", 4000)
@@ -297,11 +299,13 @@ class GuildBankTest(City):
         self.guild(B, C)
         self.do(A, "guild.deposit_gold", 9000)
         self.do(A, "guild.promote", B, "officer")
+        self.w.advance(BANK["guild_two_keys"]["rank_age_h"])
         rid = self.do(B, "guild.ask", 1000)
         self.no(B, "guild.ask", 1000, text="en attente")
         self.do(A, "guild.promote", B, "member")
         self.no(A, "guild.sign", rid, 1000, text="plus ce droit")
         self.do(A, "guild.promote", B, "officer")
+        self.no(A, "guild.sign", rid, 1000, text="plus ce droit")      # rendu, le rang doit mûrir de nouveau
         self.w.advance(BANK["guild_two_keys"]["expires_h"] + 1)
         self.no(A, "guild.sign", rid, 1000, text="valable")
         rid = self.do(B, "guild.ask", 1000)
@@ -416,7 +420,8 @@ class LedgerTest(City):
                       ("bank.guard", rng.random() < .05), ("coffer.open", rng.choice(("me", "guild")), "Coffre"), ("coffer.put", vid, item, n), ("coffer.put", vid, item, n), ("coffer.take", vid, item, n),
                       ("coffer.share", vid, rng.choice((other, "recruit", "member")), rng.choice(("look", "put", "take", None))), ("coffer.grow", vid), ("coffer.close", vid),
                       ("guild.deposit_gold", n), ("guild.withdraw", n), ("guild.ask", n), ("guild.deposit_item", item, n), ("guild.take", item, n),
-                      ("market.sell_item", item, n, 5), ("market.cancel", rng.choice(list(self.g.market.open) or ["s0"]))]
+                      ("market.sell_item", item, n, rng.choice((5, 700))), ("market.cancel", rng.choice(list(self.g.market.open) or ["s0"])),
+                      ("market.buy", (lid := rng.choice(list(self.g.market.open) or ["s0"])), self.g.market.open.get(lid, {"price": 5})["price"])]
             key, order = ("%d:r%d" % (self.w.now // 24, i), (who, *rng.choice(orders)))
             if last and rng.random() < .1:
                 key, order = last
@@ -444,11 +449,12 @@ class LedgerTest(City):
         self.assertGreater(sum(len(p["rows"]) for p in papers), 100)
         for owner in [*people, *("g:" + gid for gid in self.g.guilds.guilds)]:
             self.assertEqual(self.g.market.listed.get(owner, 0), sum(row["owner"] == owner for row in self.g.market.open.values()))
-            self.assertEqual(set(self.b.routes.get(owner, ())), {sid for sid, row in self.b.pending.items() if row["from"] == owner})
+            self.assertEqual(set(self.b.routes.get(owner, ())), {sid for sid, row in self.b.pending.items() if row["to" if row["motive"] == "sale" else "from"] == owner})
+        self.assertTrue(any(r[1] == "gold" and r[5] == "market_hold" for p in papers for r in p["rows"]), "aucune vente tenue")
         self.assertEqual(tried, set(done), "chaque sorte de demande doit aussi réussir, sinon l’essai ne prouve rien")
         self.assertEqual(sum(self.w.gold.values()) + self.w.burned, gold)
         self.assertEqual(sum(self.w.items.values()), items)
-        self.assertTrue(all(sum(row["from"] == who for row in self.b.pending.values()) <= BANK["transfer"]["pending_max"] for who in people))
+        self.assertTrue(all(sum(row["from"] == who and row["motive"] != "sale" for row in self.b.pending.values()) <= BANK["transfer"]["pending_max"] for who in people))
 
 
 class TitanCityTest(City):
@@ -541,9 +547,9 @@ class RulesOfTheYearTest(City):
     def test_a_shop_of_a_thousand_sales_pays_more(self):
         rule = RULES.economy["market_fatigue"]
         self.g.market.concluded[A] = (int(self.w.now // 168), rule["sales_per_week"] - 1)
-        self.give(A, (ORE, 2))
+        self.give(A, (ORE, 20))
         for gained in (97, 80):
-            lid = self.do(A, "market.sell_item", ORE, 1, 100)
+            lid = self.do(A, "market.sell_item", ORE, 10, 100)
             before = self.w.gold[A]
             self.do(B, "market.buy", lid, 100)
             self.assertEqual(self.w.gold[A] - before, gained)

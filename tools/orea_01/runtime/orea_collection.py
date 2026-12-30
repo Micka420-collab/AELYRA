@@ -144,14 +144,25 @@ class Collection:
             self.pending=None
             s.tell('Tenue indisponible')
             return
+        self.pending=None
         if save and s.game.data['arme']!=k:
-            ok,msg=s.game.equip(k)
-            s.tell(msg)
-            if not ok:return
+            def suite(ok,msg):
+                s.tell(msg)
+                if ok:self.porter(k,asset)
+            s.demander('equip',k,suite=suite)
+            return
+        self.porter(k,asset)
+    def porter(self,k,asset):
+        """Tenue confirmée par le service. Une frappe commencée entre-temps se termine d'abord."""
+        s=self.s
+        mesh=s.pawn.mesh
         if mesh.skeletal_mesh_asset!=asset:
+            inst=mesh.get_anim_instance()
+            if inst and inst.get_current_active_montage():
+                self.pending=k
+                return
             mesh.set_skeletal_mesh_asset(asset)
         self.worn=k
-        self.pending=None
         if s.running:s.pawn.character_movement.max_walk_speed=s.base_speed*COURSE[k]
     def inventory(self):
         s=self.s
@@ -204,11 +215,10 @@ class Collection:
         self.enabled=True
         self.camera.set_actor_location_and_rotation(u.Vector(-14780.,940.,8130.),u.Rotator(yaw=-90.,pitch=0.,roll=0.),False,True)
         s.pawn.character_movement.stop_movement_immediately()
-        s.pc.set_ignore_move_input(True)
-        s.pc.set_ignore_look_input(True)
+        s.figer(True)
         self.actor.set_actor_hidden_in_game(False)
         if self.back:self.back.set_actor_hidden_in_game(False)
-        s.pc.set_view_target_with_blend(self.camera,.2)
+        s.regarder(self.camera,.2)
         s.overview=False;s.hidden=False;s.confirm=None
         self.timer=0.
         self.update(0,set(),set())
@@ -217,8 +227,8 @@ class Collection:
         s=self.s
         self.actor.set_actor_hidden_in_game(True)
         if self.back:self.back.set_actor_hidden_in_game(True)
-        s.pc.set_view_target_with_blend(s.pawn,.18)
-        s.pc.set_ignore_move_input(False);s.pc.set_ignore_look_input(False)
+        s.regarder(None,.18)
+        s.figer(False)
         s.refresh=0.;s.last_text=None
         if s.ui:s.ui.badge(None)
     def update(self,dt,pressed,held):
