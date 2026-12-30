@@ -1,6 +1,6 @@
 """Ma demeure : le monde reste visible. Salles en haut, outils à gauche, pièce choisie à droite, catalogue en bas."""
 from ..fiche import BRUME, JADE, OR, canvas, column, hints, image, overlay, row, screen, size, text
-from ..pieces import AT_REST, button, dialog, notice, panel, search, tabs, tile
+from ..pieces import AT_REST, button, dialog, panel, search, tabs, tile
 
 CASES, TABS, ROOMS, TOOLS, ACTS = 10, 5, 4, 6, 3
 LEFT, LEFT_W = 24, 196                  # colonne des outils
@@ -15,7 +15,8 @@ def line(name, label="", icon=None):
     return overlay(name,
                    image("UI/ChoixSurvol", name=f"{name}_Fond").align("fill", "fill").states(
                        Normal=dict(image="UI/ChoixSurvol", opacity=0.55), Vif=dict(image="UI/Choix", opacity=1), Eteint=dict(image="UI/ChoixSurvol", opacity=0.22)),
-                   row(None, *inside, text("Corps", label, name=f"{name}_Texte", shadow=True).align("left", "center").pad(0, 0, 0, 2)).align("left", "center").pad(18, 0, 10, 0)).hit()
+                   row(None, *inside, text("Corps", label, name=f"{name}_Texte", shadow=True).align("left", "center").pad(0, 0, 0, 2).states(Normal=dict(opacity=1), Eteint=dict(opacity=0.45)))
+                   .align("left", "center").pad(18, 0, 10, 0)).hit()
 
 
 def rooms():
@@ -29,8 +30,8 @@ def rooms():
             row(None, image("UI/ICO_Cadenas", name=f"{n}_Cadenas", w=22, h=22).align("center", "center").pad(0, 0, 8, 0).hidden(),
                 column(None, text("Corps", name=f"{n}_Nom", justify="center", shadow=True).align("center", "center"),
                        text("Vignette", name=f"{n}_Compte", justify="center", shadow=True).align("center", "center").pad(0, -3, 0, 0)).align("center", "center"))
-            .align("center", "center").pad(34, 4, 34, 8)).pad(4, 0, 4, 0).hit().hidden())
-    return row("Salles", *chips)._slot({"x": 768, "y": 176, "pivot": [0.5, 0.5]})
+            .align("center", "center").pad(46, 14, 46, 18)).pad(-6, 0, -6, 0).hit().hidden())
+    return row("Salles", *chips)._slot({"x": 768, "y": 182, "pivot": [0.5, 0.5]})
 
 
 def left():
@@ -48,10 +49,10 @@ def right():
     return [
         panel(RIGHT, TOP, RIGHT_W, 410, 0.96),
         canvas("Fiche",
-               image("UI/ICO_Fauteuil", name="Fiche_Genre").at(0, 12, 34, 34),
-               column(None, text("Section", name="Fiche_Nom", wrap=w - 46, lines=2).align("left", "center")).at(46, 0, w - 46, 62),
-               image("UI/PanneauFin").at(0, 66, w, 112),
-               image("Icones/or", name="Fiche_Image").at(w / 2 - 52, 70, 104, 104),
+               image("UI/ICO_Fauteuil", name="Fiche_Genre").at(0, 11, 34, 34),
+               overlay(None, text("Section", name="Fiche_Nom", wrap=w - 46, lines=2).align("left", "center")).at(46, 0, w - 46, 58),
+               image("UI/PanneauFin").at(-6, 58, w + 12, 124),
+               image("Icones/or", name="Fiche_Image").at(w / 2 - 56, 64, 112, 112),
                text("Petit", name="Fiche_Mesure", overflow="ellipsis").at(2, 182, w - 4, 21),
                text("Petit", name="Fiche_Etat", overflow="ellipsis").at(2, 202, w - 4, 21).states(Calme=dict(color=BRUME), Alerte=dict(color=ALERTE)))
         .at(x, TOP + 16, w, 224),
@@ -89,13 +90,18 @@ def state():
                    .align("center", "center").pad(26, 7, 26, 7)).hidden()._slot({"x": 720, "y": 572, "pivot": [0.5, 0.5]})
 
 
+def answer():
+    """L'avis commun, sur un fond : ici le monde est derrière."""
+    return overlay("Avis_Bloc", image("UI/Champ", name="Avis_Fond").align("fill", "fill").hidden(),
+                   text("Corps", name="Avis", wrap=660, justify="center", shadow=True, color="#FFD9A8").align("center", "center").pad(28, 9, 28, 11).hidden())._slot({"x": 720, "y": 572, "pivot": [0.5, 0.5]})
+
+
 def build():
     model = canvas(
         "Maquette",
         canvas("Monde").at(-2000, -2000, 5536, 4864).hit(),
-        canvas(None, image("UI/FenetreTitre").at(0, 0, 440, 80),
-               row(None, image("UI/ICO_Maison", w=38, h=38).align("center", "center").pad(0, 0, 12, 0), text("Banniere", "Ma demeure", shadow=True).align("center", "center").pad(0, 0, 0, 5))
-               ._slot({"x": 220, "y": 39, "pivot": [0.5, 0.5]})).at(548, 64, 440, 80),
-        rooms(), *left(), *right(), *bottom(), state(), notice(572), hints(y=842), dialog())
+        image("UI/FenetreTitre").at(512, 38, 512, 128), image("UI/ICO_Maison").at(615, 83, 40, 40),
+        text("Banniere", "Ma demeure", shadow=True)._slot({"x": 792, "y": 103, "pivot": [0.5, 0.5]}),
+        rooms(), *left(), *right(), *bottom(), state(), answer(), hints(y=842), dialog())
     return screen("Demeure", model, {"Monde": AT_REST["Monde"]},
                   {"Case": CASES, "Onglet": TABS, "Salle": ROOMS, "Outil": TOOLS, "Geste": ACTS, "Aide": 6})

@@ -20,7 +20,7 @@ struct Placed {
 };
 using Layout = std::vector<Placed>;
 
-struct Finish { std::string id, name; long long price = 0; };
+struct Finish { std::string id, name, image; long long price = 0; };
 struct Room { std::string id, name; double w = 0, d = 0; int most = 0; long long price = 0; };
 struct HomeRules {
     std::map<std::string, Piece> furniture;

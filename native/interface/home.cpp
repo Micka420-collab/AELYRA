@@ -32,6 +32,10 @@ std::string meters(double v) {                                        // « 1,04
 }
 std::string size_of(double w, double d) { return meters(w) + " × " + meters(d) + "\u00A0m"; }
 std::string gold(long long v) { return number(v) + "\u00A0or"; }
+void draw_line(View& view, const std::string& w, const std::string& text, bool enabled, bool lit) {   // ligne d'action : son texte pâlit aussi
+    draw_button(view, w, text, enabled, lit);
+    view.style(w + "_Texte", enabled ? "Normal" : "Eteint");
+}
 const Finish* find(const std::vector<Finish>& all, const std::string& id) {
     for (auto& f : all) if (f.id == id) return &f;
     return nullptr;
@@ -116,7 +120,7 @@ bool Home::feed(const std::string& what, const Json& data) {
         for (auto [list, name] : {std::make_pair(&r.walls, "murs"), std::make_pair(&r.floors, "sols")})
             for (auto& f : data[name].items) {
                 if (f["id"].str().empty() || f["nom"].str().empty() || !numbers(f, {"prix"})) return false;
-                list->push_back({f["id"].str(), f["nom"].str(), static_cast<long long>(f["prix"].num())});
+                list->push_back({f["id"].str(), f["nom"].str(), f["image"].str(), static_cast<long long>(f["prix"].num())});
             }
         if (!numbers(data["porte"], {"largeur", "degagement"}) || !numbers(data, {"maximum"}) || r.furniture.empty() || r.walls.empty() || r.floors.empty()) return false;
         r.door_w = data["porte"]["largeur"].num(); r.door_clear = data["porte"]["degagement"].num(); r.most = int(data["maximum"].num());
@@ -870,7 +874,7 @@ void Home::draw_tools() {
         "Annuler", "Rétablir", magnet_ ? "Aimant : oui" : "Aimant : non", fine_ ? "Pas : 5\u00A0cm, 5°" : "Pas : 25\u00A0cm, 15°",
         std::string("Vue ") + (camera_.above ? "de haut" : kQuarters[camera_.quarter]), std::string("Zoom ") + kZoomNames[camera_.zoom]};
     for (int i = 0; i < kTools; ++i)
-        draw_button(view_, Focus::name("Outil", i), texts[i], i == kUndoTool ? !undo_.empty() : i == kRedoTool ? !redo_.empty() : true, lit("Outil", i) && !hand_.on);
+        draw_line(view_, Focus::name("Outil", i), texts[i], i == kUndoTool ? !undo_.empty() : i == kRedoTool ? !redo_.empty() : true, lit("Outil", i) && !hand_.on);
     view_.text("Recherche", search_);
 }
 
@@ -888,9 +892,8 @@ void Home::draw_cases() {
             if (it.kind == Kind::Walls || it.kind == Kind::Floors) {
                 const bool walls = it.kind == Kind::Walls;
                 const Finish* f = find(walls ? rules_.walls : rules_.floors, it.id);
-                t.image = (walls ? "UI/Mur_" : "UI/Sol_") + it.id;
                 if (here && (walls ? here->walls : here->floors) == it.id) t.mark = "UI/ICO_Coche";
-                if (f) name = f->name;
+                if (f) { name = f->name; t.image = f->image; }
             } else {
                 t.item = it.id;
                 t.count = it.kind == Kind::Stock ? left(it.id) : 1;
@@ -933,7 +936,7 @@ void Home::draw_panel() {
     } else if (it.kind != Kind::None) {
         const bool walls = it.kind == Kind::Walls;
         const Finish* f = find(walls ? rules_.walls : rules_.floors, it.id);
-        name = f ? f->name : ""; image = (walls ? "UI/Mur_" : "UI/Sol_") + it.id;
+        if (f) { name = f->name; image = f->image; }
         kind = walls ? "Murs" : "Sol";
         if (here) kind += " de « " + here->plan.name + " »";
         state = "Tu as " + gold(home_.gold);
@@ -957,7 +960,7 @@ void Home::draw_panel() {
         view_.shown(w, on);
         if (!on) continue;
         view_.image(w + "_Icone", all[size_t(i)].image);
-        draw_button(view_, w, all[size_t(i)].text, all[size_t(i)].why.empty(), lit("Geste", i) && !hand_.on);
+        draw_line(view_, w, all[size_t(i)].text, all[size_t(i)].why.empty(), lit("Geste", i) && !hand_.on);
     }
     const bool ready = hand_.on ? verdict_.ok() : blocked().empty();
     draw_button(view_, "Valider_00", hand_.on ? "Poser ici" : "Valider", ready, (lit("Valider", 0) && !hand_.on) || hovered("Valider_00"));
@@ -977,6 +980,7 @@ void Home::draw_state() {
     }
     const bool on = !text.empty() && notice_.empty();            // une réponse du serveur prend la même place
     view_.shown("Etat", on);
+    view_.shown("Avis_Fond", !notice_.empty());
     if (!on) return;
     view_.text("Etat_Texte", text);
     view_.style("Etat_Texte", look);

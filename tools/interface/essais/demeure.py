@@ -12,7 +12,8 @@ TRIALS = 400
 def rules(estate):
     return {"meubles": [{"id": f["id"], "w": f["w"], "d": f["d"], "tapis": f["rug"]} for f in estate["furniture"]],
             "porte": {"largeur": estate["door"]["width_m"], "degagement": estate["door"]["clear_m"]}, "maximum": LAYOUT_MAX,
-            **{name: [{"id": s["id"], "nom": s["name"], "prix": s["price_gold"]} for s in estate["styles"][part]] for name, part in (("murs", "walls"), ("sols", "floors"))}}
+            **{name: [{"id": s["id"], "nom": s["name"], "image": f"UI/{image}_{s['id']}", "prix": s["price_gold"]} for s in estate["styles"][part]]
+               for name, part, image in (("murs", "walls", "Mur"), ("sols", "floors", "Sol"))}}
 
 
 def home(p, e, bag=None):

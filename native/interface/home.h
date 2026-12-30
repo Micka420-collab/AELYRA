@@ -5,7 +5,7 @@
 #pragma once
 #include <set>
 
-#include "layout.h"
+#include "furnish.h"
 #include "pieces.h"
 
 namespace aelyra::ui {
@@ -30,7 +30,7 @@ struct Sight {                                                    // un meuble t
     bool chosen = false, held = false, possible = true, blocks = false, pointed = false;   // blocks : gêne le meuble en main
 };
 struct Look { std::string walls, floors; bool preview = false; };
-struct HomeCamera { int quarter = 0, zoom = 0; bool above = false; };   // quarter : 0 depuis la porte, puis la gauche, le fond, la droite
+struct HomeCamera { int quarter = 0, zoom = 1; bool above = false; };   // quarter : 0 depuis la porte, puis la gauche, le fond, la droite
 
 class Home final : public Board {
 public:

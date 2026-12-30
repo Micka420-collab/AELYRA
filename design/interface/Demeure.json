@@ -11,17 +11,13 @@
     {"type": "SizeBox", "w": 1536, "h": 864, "children": [
      {"type": "CanvasPanel", "name": "Maquette", "children": [
       {"type": "CanvasPanel", "name": "Monde", "slot": {"x": -2000, "y": -2000, "w": 5536, "h": 4864}, "hit": true},
-      {"type": "CanvasPanel", "slot": {"x": 548, "y": 64, "w": 440, "h": 80}, "children": [
-       {"type": "Image", "image": "UI/FenetreTitre", "slot": {"x": 0, "y": 0, "w": 440, "h": 80}},
-       {"type": "HorizontalBox", "slot": {"x": 220, "y": 39, "pivot": [0.5, 0.5]}, "children": [
-        {"type": "Image", "image": "UI/ICO_Maison", "w": 38, "h": 38, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 12, 0]}},
-        {"type": "TextBlock", "text": "Ma demeure", "font": "Banniere", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 5]}}
-       ]}
-      ]},
-      {"type": "HorizontalBox", "name": "Salles", "slot": {"x": 768, "y": 176, "pivot": [0.5, 0.5]}, "children": [
-       {"type": "Overlay", "name": "Salle_00", "slot": {"pad": [4, 0, 4, 0]}, "hit": true, "shown": false, "children": [
+      {"type": "Image", "image": "UI/FenetreTitre", "slot": {"x": 512, "y": 38, "w": 512, "h": 128}},
+      {"type": "Image", "image": "UI/ICO_Maison", "slot": {"x": 615, "y": 83, "w": 40, "h": 40}},
+      {"type": "TextBlock", "text": "Ma demeure", "font": "Banniere", "shadow": true, "slot": {"x": 792, "y": 103, "pivot": [0.5, 0.5]}},
+      {"type": "HorizontalBox", "name": "Salles", "slot": {"x": 768, "y": 182, "pivot": [0.5, 0.5]}, "children": [
+       {"type": "Overlay", "name": "Salle_00", "slot": {"pad": [-6, 0, -6, 0]}, "hit": true, "shown": false, "children": [
         {"type": "Image", "name": "Salle_00_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.82}, "Vif": {"image": "UI/Onglet", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}}},
-        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center", "pad": [34, 4, 34, 8]}, "children": [
+        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center", "pad": [46, 14, 46, 18]}, "children": [
          {"type": "Image", "name": "Salle_00_Cadenas", "image": "UI/ICO_Cadenas", "w": 22, "h": 22, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 8, 0]}, "shown": false},
          {"type": "VerticalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Salle_00_Nom", "text": "", "font": "Corps", "justify": "center", "shadow": true, "slot": {"halign": "center", "valign": "center"}},
@@ -29,9 +25,9 @@
          ]}
         ]}
        ]},
-       {"type": "Overlay", "name": "Salle_01", "slot": {"pad": [4, 0, 4, 0]}, "hit": true, "shown": false, "children": [
+       {"type": "Overlay", "name": "Salle_01", "slot": {"pad": [-6, 0, -6, 0]}, "hit": true, "shown": false, "children": [
         {"type": "Image", "name": "Salle_01_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.82}, "Vif": {"image": "UI/Onglet", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}}},
-        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center", "pad": [34, 4, 34, 8]}, "children": [
+        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center", "pad": [46, 14, 46, 18]}, "children": [
          {"type": "Image", "name": "Salle_01_Cadenas", "image": "UI/ICO_Cadenas", "w": 22, "h": 22, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 8, 0]}, "shown": false},
          {"type": "VerticalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Salle_01_Nom", "text": "", "font": "Corps", "justify": "center", "shadow": true, "slot": {"halign": "center", "valign": "center"}},
@@ -39,9 +35,9 @@
          ]}
         ]}
        ]},
-       {"type": "Overlay", "name": "Salle_02", "slot": {"pad": [4, 0, 4, 0]}, "hit": true, "shown": false, "children": [
+       {"type": "Overlay", "name": "Salle_02", "slot": {"pad": [-6, 0, -6, 0]}, "hit": true, "shown": false, "children": [
         {"type": "Image", "name": "Salle_02_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.82}, "Vif": {"image": "UI/Onglet", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}}},
-        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center", "pad": [34, 4, 34, 8]}, "children": [
+        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center", "pad": [46, 14, 46, 18]}, "children": [
          {"type": "Image", "name": "Salle_02_Cadenas", "image": "UI/ICO_Cadenas", "w": 22, "h": 22, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 8, 0]}, "shown": false},
          {"type": "VerticalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Salle_02_Nom", "text": "", "font": "Corps", "justify": "center", "shadow": true, "slot": {"halign": "center", "valign": "center"}},
@@ -49,9 +45,9 @@
          ]}
         ]}
        ]},
-       {"type": "Overlay", "name": "Salle_03", "slot": {"pad": [4, 0, 4, 0]}, "hit": true, "shown": false, "children": [
+       {"type": "Overlay", "name": "Salle_03", "slot": {"pad": [-6, 0, -6, 0]}, "hit": true, "shown": false, "children": [
         {"type": "Image", "name": "Salle_03_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.82}, "Vif": {"image": "UI/Onglet", "opacity": 1}, "Choisi": {"image": "UI/OngletActif", "opacity": 1}}},
-        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center", "pad": [34, 4, 34, 8]}, "children": [
+        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center", "pad": [46, 14, 46, 18]}, "children": [
          {"type": "Image", "name": "Salle_03_Cadenas", "image": "UI/ICO_Cadenas", "w": 22, "h": 22, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 8, 0]}, "shown": false},
          {"type": "VerticalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Salle_03_Nom", "text": "", "font": "Corps", "justify": "center", "shadow": true, "slot": {"halign": "center", "valign": "center"}},
@@ -78,47 +74,47 @@
       {"type": "Overlay", "name": "Outil_00", "hit": true, "slot": {"x": 34, "y": 346, "w": 176, "h": 36}, "children": [
        {"type": "Image", "name": "Outil_00_Fond", "image": "UI/ChoixSurvol", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/ChoixSurvol", "opacity": 0.55}, "Vif": {"image": "UI/Choix", "opacity": 1}, "Eteint": {"image": "UI/ChoixSurvol", "opacity": 0.22}}},
        {"type": "HorizontalBox", "slot": {"halign": "left", "valign": "center", "pad": [18, 0, 10, 0]}, "children": [
-        {"type": "TextBlock", "name": "Outil_00_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}}
+        {"type": "TextBlock", "name": "Outil_00_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}, "styles": {"Normal": {"opacity": 1}, "Eteint": {"opacity": 0.45}}}
        ]}
       ]},
       {"type": "Overlay", "name": "Outil_01", "hit": true, "slot": {"x": 34, "y": 386, "w": 176, "h": 36}, "children": [
        {"type": "Image", "name": "Outil_01_Fond", "image": "UI/ChoixSurvol", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/ChoixSurvol", "opacity": 0.55}, "Vif": {"image": "UI/Choix", "opacity": 1}, "Eteint": {"image": "UI/ChoixSurvol", "opacity": 0.22}}},
        {"type": "HorizontalBox", "slot": {"halign": "left", "valign": "center", "pad": [18, 0, 10, 0]}, "children": [
-        {"type": "TextBlock", "name": "Outil_01_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}}
+        {"type": "TextBlock", "name": "Outil_01_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}, "styles": {"Normal": {"opacity": 1}, "Eteint": {"opacity": 0.45}}}
        ]}
       ]},
       {"type": "Overlay", "name": "Outil_02", "hit": true, "slot": {"x": 34, "y": 426, "w": 176, "h": 36}, "children": [
        {"type": "Image", "name": "Outil_02_Fond", "image": "UI/ChoixSurvol", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/ChoixSurvol", "opacity": 0.55}, "Vif": {"image": "UI/Choix", "opacity": 1}, "Eteint": {"image": "UI/ChoixSurvol", "opacity": 0.22}}},
        {"type": "HorizontalBox", "slot": {"halign": "left", "valign": "center", "pad": [18, 0, 10, 0]}, "children": [
-        {"type": "TextBlock", "name": "Outil_02_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}}
+        {"type": "TextBlock", "name": "Outil_02_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}, "styles": {"Normal": {"opacity": 1}, "Eteint": {"opacity": 0.45}}}
        ]}
       ]},
       {"type": "Overlay", "name": "Outil_03", "hit": true, "slot": {"x": 34, "y": 466, "w": 176, "h": 36}, "children": [
        {"type": "Image", "name": "Outil_03_Fond", "image": "UI/ChoixSurvol", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/ChoixSurvol", "opacity": 0.55}, "Vif": {"image": "UI/Choix", "opacity": 1}, "Eteint": {"image": "UI/ChoixSurvol", "opacity": 0.22}}},
        {"type": "HorizontalBox", "slot": {"halign": "left", "valign": "center", "pad": [18, 0, 10, 0]}, "children": [
-        {"type": "TextBlock", "name": "Outil_03_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}}
+        {"type": "TextBlock", "name": "Outil_03_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}, "styles": {"Normal": {"opacity": 1}, "Eteint": {"opacity": 0.45}}}
        ]}
       ]},
       {"type": "Overlay", "name": "Outil_04", "hit": true, "slot": {"x": 34, "y": 506, "w": 176, "h": 36}, "children": [
        {"type": "Image", "name": "Outil_04_Fond", "image": "UI/ChoixSurvol", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/ChoixSurvol", "opacity": 0.55}, "Vif": {"image": "UI/Choix", "opacity": 1}, "Eteint": {"image": "UI/ChoixSurvol", "opacity": 0.22}}},
        {"type": "HorizontalBox", "slot": {"halign": "left", "valign": "center", "pad": [18, 0, 10, 0]}, "children": [
-        {"type": "TextBlock", "name": "Outil_04_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}}
+        {"type": "TextBlock", "name": "Outil_04_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}, "styles": {"Normal": {"opacity": 1}, "Eteint": {"opacity": 0.45}}}
        ]}
       ]},
       {"type": "Overlay", "name": "Outil_05", "hit": true, "slot": {"x": 34, "y": 546, "w": 176, "h": 36}, "children": [
        {"type": "Image", "name": "Outil_05_Fond", "image": "UI/ChoixSurvol", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/ChoixSurvol", "opacity": 0.55}, "Vif": {"image": "UI/Choix", "opacity": 1}, "Eteint": {"image": "UI/ChoixSurvol", "opacity": 0.22}}},
        {"type": "HorizontalBox", "slot": {"halign": "left", "valign": "center", "pad": [18, 0, 10, 0]}, "children": [
-        {"type": "TextBlock", "name": "Outil_05_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}}
+        {"type": "TextBlock", "name": "Outil_05_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}, "styles": {"Normal": {"opacity": 1}, "Eteint": {"opacity": 0.45}}}
        ]}
       ]},
       {"type": "Image", "image": "UI/Cadre", "opacity": 0.96, "slot": {"x": 1220, "y": 192, "w": 300, "h": 410}},
       {"type": "CanvasPanel", "name": "Fiche", "slot": {"x": 1240, "y": 208, "w": 260, "h": 224}, "children": [
-       {"type": "Image", "name": "Fiche_Genre", "image": "UI/ICO_Fauteuil", "slot": {"x": 0, "y": 12, "w": 34, "h": 34}},
-       {"type": "VerticalBox", "slot": {"x": 46, "y": 0, "w": 214, "h": 62}, "children": [
+       {"type": "Image", "name": "Fiche_Genre", "image": "UI/ICO_Fauteuil", "slot": {"x": 0, "y": 11, "w": 34, "h": 34}},
+       {"type": "Overlay", "slot": {"x": 46, "y": 0, "w": 214, "h": 58}, "children": [
         {"type": "TextBlock", "name": "Fiche_Nom", "text": "", "font": "Section", "wrap": 214, "lines": 2, "slot": {"halign": "left", "valign": "center"}}
        ]},
-       {"type": "Image", "image": "UI/PanneauFin", "slot": {"x": 0, "y": 66, "w": 260, "h": 112}},
-       {"type": "Image", "name": "Fiche_Image", "image": "Icones/or", "slot": {"x": 78.0, "y": 70, "w": 104, "h": 104}},
+       {"type": "Image", "image": "UI/PanneauFin", "slot": {"x": -6, "y": 58, "w": 272, "h": 124}},
+       {"type": "Image", "name": "Fiche_Image", "image": "Icones/or", "slot": {"x": 74.0, "y": 64, "w": 112, "h": 112}},
        {"type": "TextBlock", "name": "Fiche_Mesure", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 2, "y": 182, "w": 256, "h": 21}},
        {"type": "TextBlock", "name": "Fiche_Etat", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 2, "y": 202, "w": 256, "h": 21}, "styles": {"Calme": {"color": "#D9E6E8"}, "Alerte": {"color": "#FFB39E"}}}
       ]},
@@ -127,21 +123,21 @@
        {"type": "Image", "name": "Geste_00_Fond", "image": "UI/ChoixSurvol", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/ChoixSurvol", "opacity": 0.55}, "Vif": {"image": "UI/Choix", "opacity": 1}, "Eteint": {"image": "UI/ChoixSurvol", "opacity": 0.22}}},
        {"type": "HorizontalBox", "slot": {"halign": "left", "valign": "center", "pad": [18, 0, 10, 0]}, "children": [
         {"type": "Image", "name": "Geste_00_Icone", "image": "UI/ICO_Main", "w": 26, "h": 26, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 12, 0]}},
-        {"type": "TextBlock", "name": "Geste_00_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}}
+        {"type": "TextBlock", "name": "Geste_00_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}, "styles": {"Normal": {"opacity": 1}, "Eteint": {"opacity": 0.45}}}
        ]}
       ]},
       {"type": "Overlay", "name": "Geste_01", "hit": true, "slot": {"x": 1236, "y": 472, "w": 268, "h": 34}, "children": [
        {"type": "Image", "name": "Geste_01_Fond", "image": "UI/ChoixSurvol", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/ChoixSurvol", "opacity": 0.55}, "Vif": {"image": "UI/Choix", "opacity": 1}, "Eteint": {"image": "UI/ChoixSurvol", "opacity": 0.22}}},
        {"type": "HorizontalBox", "slot": {"halign": "left", "valign": "center", "pad": [18, 0, 10, 0]}, "children": [
         {"type": "Image", "name": "Geste_01_Icone", "image": "UI/ICO_Main", "w": 26, "h": 26, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 12, 0]}},
-        {"type": "TextBlock", "name": "Geste_01_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}}
+        {"type": "TextBlock", "name": "Geste_01_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}, "styles": {"Normal": {"opacity": 1}, "Eteint": {"opacity": 0.45}}}
        ]}
       ]},
       {"type": "Overlay", "name": "Geste_02", "hit": true, "slot": {"x": 1236, "y": 508, "w": 268, "h": 34}, "children": [
        {"type": "Image", "name": "Geste_02_Fond", "image": "UI/ChoixSurvol", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/ChoixSurvol", "opacity": 0.55}, "Vif": {"image": "UI/Choix", "opacity": 1}, "Eteint": {"image": "UI/ChoixSurvol", "opacity": 0.22}}},
        {"type": "HorizontalBox", "slot": {"halign": "left", "valign": "center", "pad": [18, 0, 10, 0]}, "children": [
         {"type": "Image", "name": "Geste_02_Icone", "image": "UI/ICO_Main", "w": 26, "h": 26, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 12, 0]}},
-        {"type": "TextBlock", "name": "Geste_02_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}}
+        {"type": "TextBlock", "name": "Geste_02_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "left", "valign": "center", "pad": [0, 0, 0, 2]}, "styles": {"Normal": {"opacity": 1}, "Eteint": {"opacity": 0.45}}}
        ]}
       ]},
       {"type": "Overlay", "name": "Valider_00", "hit": true, "slot": {"x": 1234, "y": 546, "w": 272, "h": 46}, "children": [
@@ -323,8 +319,9 @@
         {"type": "TextBlock", "name": "Etat_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 2]}, "styles": {"Libre": {"color": "#67D8C4"}, "Attente": {"color": "#F5DCAE"}, "Refus": {"color": "#FFB39E"}}}
        ]}
       ]},
-      {"type": "Overlay", "name": "Avis_Bloc", "slot": {"x": 768, "y": 572, "pivot": [0.5, 0.5]}, "children": [
-       {"type": "TextBlock", "name": "Avis", "text": "", "font": "Corps", "wrap": 700, "justify": "center", "shadow": true, "color": "#FFD9A8", "shown": false}
+      {"type": "Overlay", "name": "Avis_Bloc", "slot": {"x": 720, "y": 572, "pivot": [0.5, 0.5]}, "children": [
+       {"type": "Image", "name": "Avis_Fond", "image": "UI/Champ", "slot": {"halign": "fill", "valign": "fill"}, "shown": false},
+       {"type": "TextBlock", "name": "Avis", "text": "", "font": "Corps", "wrap": 660, "justify": "center", "shadow": true, "color": "#FFD9A8", "slot": {"halign": "center", "valign": "center", "pad": [28, 9, 28, 11]}, "shown": false}
       ]},
       {"type": "HorizontalBox", "name": "Aide", "slot": {"x": 768, "y": 842, "pivot": [0.5, 0.5]}, "children": [
        {"type": "HorizontalBox", "name": "Aide_00", "slot": {"pad": [13, 0, 13, 0]}, "children": [
