@@ -56,6 +56,9 @@ class Sons(unittest.TestCase):
         for nom, p in json.loads(sons.PRISES.read_text("utf-8"))["prises"].items():
             with self.subTest(nom):
                 self.assertIn(p["licence"], LIBRES)
+                self.assertIn(p.get("licence_actuelle", p["licence"]), LIBRES)
+                if p["licence"] == "CC0-1.0" and "archive.org" in p["page"] and "sow-blacksmith" in p["page"]:
+                    self.assertTrue(p["preuve_cc0"].startswith("https://"), "l'archive dit « domaine public » : le CC0 se prouve sur une autre page")
                 self.assertTrue(p["auteur"] and p["titre"] and p["page"].startswith("https://"))
                 self.assertRegex(p["empreinte"], re.compile(r"^[0-9a-f]{64}$"))
                 self.assertIsInstance(p["ecoutee"], bool)

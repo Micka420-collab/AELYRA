@@ -167,14 +167,14 @@ float4 matiere_plaie(float2 uv, float2 demi, float4 C, float4 D, float3 vue, flo
 float4 matiere_aiguille(float2 uv, float4 C, float3 coeur, float3 teinte, float3 encre, float age, float graine, VFX_TEX(bruits)) {
     float x = uv.x;
     float v = uv.y * 2. - 1.;
-    float corps = .26 * sqrt(saturate(x * 60.)) * (1. + .55 * exp(-pow((x - .085) / .055, 2.))) * pow(saturate(1. - pow(saturate(x), 3.5)), .75);
+    float corps = .26 * sqrt(saturate(x * 60.)) * (1. + .55 * exp(-vfx_carre((x - .085) / .055))) * pow(saturate(1. - pow(saturate(x), 3.5)), .75);
     float d = abs(v) - corps;
     float plein = vfx_lisse(.05, -.05, d);
     float2 q = float2((x - .085) / .050, v / .17);
     float chas = vfx_lisse(.75, 1.15, length(q));
     float n = clamp(v / max(corps, .02), -1., 1.);
     float bombe = sqrt(max(1. - n * n, 0.));
-    float acier = .10 + .26 * bombe + 1.7 * exp(-pow((n + .38) / .17, 2.)) + .5 * exp(-pow((n - .55) / .13, 2.));
+    float acier = .10 + .26 * bombe + 1.7 * exp(-vfx_carre((n + .38) / .17)) + .5 * exp(-vfx_carre((n - .55) / .13));
     acier *= .8 + .4 * VFX_LIRE(bruits, float2(x * .7 + graine, .4)).r;
     float glisse = exp(-abs(x - C.z * 1.5 + .25) * 13.);
     float lis = exp(-abs(d) * 20.) * C.w;
@@ -297,8 +297,8 @@ float4 matiere_lueur(float2 uv, float4 C, float3 coeur, float3 teinte, float3 en
     float r = length(p);
     float rond = exp(-r * C.x) - exp(-C.x);
     float2 q = abs(p);
-    float t1 = exp(-q.y / C.z) * exp(-q.x * C.y) * step(.5, C.w);
-    float t2 = exp(-q.x / C.z) * exp(-q.y * C.y) * step(1.5, C.w);
+    float t1 = exp(-q.y / max(C.z, .0005)) * exp(-q.x * C.y) * step(.5, C.w);
+    float t2 = exp(-q.x / max(C.z, .0005)) * exp(-q.y * C.y) * step(1.5, C.w);
     float e = (max(rond, 0.) + t1 + t2) * vfx_lisse(1., .75, r);
     float3 c = vfx_teinte(e * 1.1, encre, teinte, coeur);
     return float4(c * e * e * 1.4 + c * e * .25, 0.);
@@ -349,7 +349,7 @@ float4 matiere_danger(float2 uv, float2 demi, float4 C, float4 D, float3 coeur, 
     float bord = dedans * vfx_lisse(-e * 1.25, -e * .75, d + mord * e * 1.2);
     float contour = vfx_lisse(.07, .0, abs(d + .01)) * .9;
     // hachures à 45° qui marchent vers le bord
-    float h = frac((p.x + p.y) / D.y * .7071 - C.w * .55);
+    float h = frac((p.x + p.y) / max(D.y, .02) * .7071 - C.w * .55);
     float hachure = vfx_lisse(.0, .06, h) * vfx_lisse(lerp(.36, .52, D.w), lerp(.30, .46, D.w), h) * dedans * lerp(.55, 1., b.b);
     float rempli = vfx_lisse(C.z + .004, C.z - .02, rang) * dedans;
     float front = exp(-abs(rang - C.z) * R * 7.) * dedans * step(.01, C.z);
@@ -454,7 +454,7 @@ float4 matiere_courant(float2 uv, float4 C, float4 D, float3 coeur, float3 teint
     float x = frac(uv.x * lerp(.6, 1.3, h.x) - age * C.y * lerp(.7, 1.4, h.y) + h.z);
     float corps = vfx_lisse(1. - D.x, 1., x) * vfx_lisse(1., .985, x);
     float gros = lerp(.25, 1., x) * lerp(.45, 1., h.z);
-    float ligne = exp(-pow(v / max(C.z * gros, .01), 2.)) * corps;
+    float ligne = exp(-vfx_carre(v / max(C.z * gros, .01))) * corps;
     float tete = vfx_lisse(.94, .985, x) * corps * exp(-v * v * 9.) * D.w;
     float fond = pow(b.b, 2.) * D.z;
     float marge = vfx_lisse(0., D.y, uv.y) * vfx_lisse(1., 1. - D.y, uv.y) * vfx_lisse(0., .10, uv.x) * vfx_lisse(1., .93, uv.x);

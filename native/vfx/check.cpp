@@ -9,6 +9,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
+#include <map>
 
 using namespace aelyra;
 using namespace aelyra::vfx;
@@ -150,6 +152,139 @@ void replay(const Library& library, const Effect& effect, int phase) {
     }
 }
 
+// ---- ce que le moteur promet en foule, sur une horloge qui saute ou avec des nombres illisibles
+
+const char* const TRIAL = R"({"palette": "blade", "effets": {
+  "eclat": {"impact": {"couches": [{"forme": "panneau", "matiere": "lueur", "role": "eclat", "ou": "cible", "vie": 0.06, "gain": 16}]}},
+  "danger": {"zone": {"couches": [{"forme": "plaque", "matiere": "danger", "role": "danger", "ou": "zone", "vie": 90, "demi_x": 4, "demi_y": 4}]}},
+  "foule": {"coup": {"couches": [
+    {"forme": "panneau", "matiere": "lueur", "ou": "buste", "vie": "1+h1", "copies": 24, "ordre": 5, "decale": ["i*.1", 0, "a"], "graine": "i/64"},
+    {"forme": "panneau", "matiere": "lueur", "ou": "buste", "vie": 2, "copies": 24, "ordre": 5, "role": "detail", "decale": ["-i*.1", 0, "a*2"], "graine": ".5+i/64"}]}},
+  "sons": {"geste": {"sons": [{"son": "a"}, {"son": "b", "de": 0.1}, {"son": "c", "de": 0.2}, {"son": "d", "de": 0.35}, {"son": "e", "de": 0.5}]}}
+}})";
+
+Request ask(const Library& library, const char* id, Phase phase, double at, Relation relation) {
+    Request r;
+    r.effect = library.find(id); r.phase = phase; r.at = at; r.relation = relation; r.anchors = anchors(0, 1, false);
+    return r;
+}
+
+void promises(const Library& library) {
+    Output out;
+    Settings s;
+    for (int late = 0; late < 2; ++late) {  // douze coups en 1,1 s : jamais plus de trois éclats forts dans une seconde, dont deux au plus pour les autres
+        Scene scene(library);
+        std::vector<double> strong;
+        for (int k = 0; k < 12; ++k) if (!check(scene.play(ask(library, "eclat", PHASE_HIT, 10 + (late ? 11 - k : k) * .1, REL_ENEMY)) > 0, "éclats", "un coup refusé")) return;
+        check(scene.play(ask(library, "eclat", PHASE_HIT, 10.45, REL_SELF)) > 0, "éclats", "le coup du joueur est refusé");
+        bool own = false;
+        double before = -1;
+        for (int k = 0; k < 400; ++k) {
+            Frame3 f;
+            f.now = 10 + k * .005;
+            scene.collect(f, s, out);
+            bool on = false;
+            for (const Layer& l : out.layers) if (l.gain > 8) { on = true; own = own || l.relation == REL_SELF; }
+            if (on && f.now - before > .011) strong.push_back(f.now);
+            if (on) before = f.now;
+        }
+        for (size_t i = 0; i + 3 < strong.size(); ++i) check(strong[i + 3] - strong[i] > .98, "éclats", "plus de trois éclats forts dans une seconde");
+        check(own, "éclats", "les coups des autres éteignent celui du joueur");
+    }
+    {   // une zone active reste, quel que soit le nombre de coups autour d'elle
+        Scene scene(library);
+        Request zone = ask(library, "danger", PHASE_ZONE, 0, REL_ENEMY);
+        zone.duration = 60;
+        scene.play(zone);
+        for (int k = 0; k < 1500; ++k) scene.play(ask(library, "eclat", PHASE_HIT, 1 + k * .0001, REL_ENEMY));
+        for (int k = 0; k < 600; ++k) check(scene.play(zone) > 0, "danger", "une zone de danger est refusée quand tout est plein");
+        Frame3 f;
+        f.now = 1.1;
+        scene.collect(f, s, out);
+        int dangers = 0;
+        for (const Layer& l : out.layers) dangers += l.role == ROLE_DANGER;
+        check(dangers == 601, "danger", "une zone de danger a disparu");
+    }
+    {   // l'horloge recule de 40 ms toutes les neuf images : chaque son part une fois, et une seule
+        Scene scene(library);
+        std::map<int, int> heard;
+        scene.play(ask(library, "sons", PHASE_GESTURE, 0, REL_SELF));
+        double now = 0;
+        for (int k = 0; k < 120; ++k) {
+            Frame3 f;
+            f.now = now;
+            scene.collect(f, s, out);
+            for (const Sound& q : out.sounds) ++heard[q.name];
+            now += 1 / 60. - (k % 9 == 8 ? .04 : 0);
+        }
+        bool once = heard.size() == 5;
+        for (const auto& h : heard) once = once && h.second == 1;
+        check(once, "sons", "un son manque ou part deux fois quand l'horloge recule");
+        Scene joined(library);  // quelqu'un arrive au milieu : seuls les sons du moment partent
+        joined.play(ask(library, "sons", PHASE_GESTURE, 0, REL_ALLY));
+        Frame3 f;
+        f.now = .4;
+        joined.collect(f, s, out);
+        check(out.sounds.size() == 1 && f.now - out.sounds[0].at < .15, "sons", "de vieux sons partent à l'arrivée d'un joueur");
+    }
+    for (int quality = 0; quality < 5; ++quality) {  // plus de couches que le budget : deux couches gardées ne changent jamais d'ordre
+        Scene scene(library);
+        s.quality = quality;
+        for (int k = 0; k < 24; ++k) {
+            Request r = ask(library, "foule", PHASE_RELEASE, k * .03, k % 2 ? REL_ALLY : REL_ENEMY);
+            for (auto& place : r.anchors.place) { place[0] += static_cast<float>(k % 6) * 1.7f; place[1] += static_cast<float>(k / 6) * 1.7f; }
+            r.seed = static_cast<uint32_t>(k) * 97;  // la graine d'une copie ne dépend plus que de son rang
+            r.power = static_cast<float>(k);
+            scene.play(r);
+        }
+        using Name = std::pair<float, std::pair<float, float>>;  // graine de la copie et place au sol : une seule couche a les deux
+        std::map<Name, size_t> before;
+        for (int k = 50; k < 130; ++k) {
+            Frame3 f;
+            f.now = k / 60.;
+            f.eye[0] = -8 + std::sin(k * .7f); f.eye[1] = std::cos(k * .9f); f.eye[2] = 2;
+            scene.collect(f, s, out);
+            check(out.dropped > 0, "foule", "l'essai devrait dépasser le budget");
+            std::map<Name, size_t> now;
+            size_t last = 0;
+            bool flip = false;
+            std::vector<std::pair<size_t, size_t>> both;  // rang d'avant, rang d'aujourd'hui
+            for (size_t i = 0; i < out.layers.size(); ++i) {
+                const Name name = {out.layers[i].seed, {out.layers[i].place[0], out.layers[i].place[1]}};
+                now[name] = i;
+                const auto old = before.find(name);
+                if (old != before.end()) both.push_back({old->second, i});
+            }
+            for (const auto& pair : both) { flip = flip || pair.first < last; last = std::max(last, pair.first); }
+            check(!flip, "foule qualité " + std::to_string(quality), "deux couches échangent leur ordre d'une image à l'autre");
+            before.swap(now);
+        }
+    }
+    {   // un corps pas encore chargé
+        const float bad = std::numeric_limits<float>::quiet_NaN();
+        Scene scene(library);
+        Request r = ask(library, "eclat", PHASE_HIT, 1, REL_SELF);
+        r.anchors.place[PLACE_TIP][1] = bad;
+        check(scene.play(r) == 0, "nombres", "une ancre illisible est acceptée");
+        r = ask(library, "eclat", PHASE_HIT, 1, REL_SELF);
+        r.cast = bad;
+        check(scene.play(r) == 0, "nombres", "une incantation illisible est acceptée");
+        r = ask(library, "foule", PHASE_RELEASE, 1, REL_SELF);
+        const int id = scene.play(r);
+        r.anchors.place[PLACE_CHEST][0] = bad;
+        scene.follow(id, r.anchors);
+        scene.stop(id, std::numeric_limits<double>::quiet_NaN());
+        Frame3 f;
+        f.now = 1.2;
+        scene.collect(f, s, out);
+        check(!out.layers.empty(), "nombres", "une place illisible éteint l'effet au lieu de garder la dernière bonne");
+        for (const Layer& l : out.layers) check(finite(l.place) && finite(l.slot), "nombres", "une couche illisible part à la carte graphique");
+        f.now = std::numeric_limits<double>::quiet_NaN();
+        scene.collect(f, s, out);
+        check(out.layers.empty() && scene.active() == 1, "nombres", "un instant illisible devrait rendre une image vide");
+    }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -219,6 +354,10 @@ int main(int argc, char** argv) {
             if (variant != 1) check(normal == static_cast<int>(e.phase[p].sounds.size()) && reduced == normal, where, "un son manque ou joue deux fois");
         }
     }
+    Library trial;
+    trial.load_layers(layers); trial.load_style(style); trial.load_cuts(cuts);
+    if (check(trial.load_sheet(TRIAL), "essai", "la fiche des promesses est refusée")) promises(trial);
+    for (const std::string& e : trial.errors()) std::printf("REFUSÉ %s\n", e.c_str());
     std::printf("%d effets, %d phases, %ld images, %ld couches, %d fautes\n", static_cast<int>(library.effects().size()), phases, images, drawn, faults);
     return faults ? 1 : 0;
 }

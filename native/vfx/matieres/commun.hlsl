@@ -10,6 +10,8 @@ static const float VFX_PI = 3.14159265;
 
 float vfx_rampe(float a, float b, float x) { return saturate((x - a) / (b - a)); }
 float vfx_lisse(float a, float b, float x) { float t = vfx_rampe(a, b, x); return t * t * (3. - 2. * t); }
+// Un carré, sans pow : la puissance d'un nombre négatif n'est pas définie sur une carte graphique.
+float vfx_carre(float x) { return x * x; }
 float vfx_h1(float p) { float q = frac(p * .1031); q *= q + 33.33; q *= q + q; return frac(q); }
 float3 vfx_h3(float p) {
     float3 q = frac(float3(p, p, p) * float3(.1031, .1030, .0973));

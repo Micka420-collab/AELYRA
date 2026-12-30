@@ -220,6 +220,12 @@ bool FormulaBook::compile(const std::string& text, const Macros& macros, Formula
     return true;
 }
 
+uint32_t FormulaBook::uses(const Formula& f) const {
+    uint32_t bits = 0;
+    for (uint32_t k = f.first; k < f.first + f.count; ++k) if (ops_[k].code == LOAD) bits |= 1u << ops_[k].arg;
+    return bits;
+}
+
 float FormulaBook::eval(const Formula& f, const float* vars) const {
     if (f.constant()) return f.value;
     float stack[MAX_STACK + 1];

@@ -57,6 +57,7 @@ public:
     // Rend false et explique dans error si le texte est refusé. Les noms de macros passent avant les variables.
     bool compile(const std::string& text, const Macros& macros, Formula& out, std::string& error);
     float eval(const Formula& f, const float* vars) const;
+    uint32_t uses(const Formula& f) const;  // un bit par variable lue : 1 << VAR_T, …
     size_t size() const { return ops_.size(); }
 
 private:

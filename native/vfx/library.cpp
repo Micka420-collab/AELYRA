@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace aelyra {
 namespace vfx {
@@ -14,6 +15,8 @@ const char* const FRAMES[] = {"sens", "monde", "arme", "coupe", "vers", "haut"};
 const char* const ROLES[] = {"danger", "utile", "forme", "eclat", "detail", "ambiance"};
 const char* const ELEMENTS[] = {"none", "stone", "sap", "frost", "fire", "storm", "echo"};
 const size_t MAX_LAYERS = 80;   // par phase
+const size_t MAX_LIGHTS = 32, MAX_SOUNDS = 64;
+const int MAX_PARTS = 600;      // morceaux dépliés dans une phase, modèles compris : une petite fiche ne peut pas remplir la mémoire
 const int MAX_COPIES = 64;
 const int MAX_MODEL_DEPTH = 4;
 const size_t MAX_ERRORS = 60;
@@ -172,6 +175,10 @@ bool Library::load_cuts(const std::string& json) {
     return errors_.size() == before;
 }
 
+// Ce qui change d'une image à l'autre, ou que le lancement ne connaît pas encore.
+const uint32_t OF_LAYER = 1u << VAR_A | 1u << VAR_U, OF_TIME = OF_LAYER | 1u << VAR_T | 1u << VAR_F | 1u << VAR_CT | 1u << VAR_Q;
+const uint32_t OF_CUT = 1u << VAR_CA | 1u << VAR_CO | 1u << VAR_CR | 1u << VAR_CC | 1u << VAR_CT;
+
 // Lit une fiche. Les modèles sont des groupes de couches réutilisables, dépliés sur place avec leurs propres valeurs.
 class SheetReader {
 public:
@@ -179,9 +186,15 @@ public:
 
     bool read(const Json& root) {
         size_t before = l_.errors_.size();
+        where_ = "fiche";
+        check(root, {"sens", "palette", "modeles", "effets", "note"});
+        shape(root, {}, {"modeles", "effets"});
+        if (!root.find("modeles") && !root.find("effets")) fail("ni « effets » ni « modeles »");
         for (auto& f : root["modeles"].fields) {
-            if (find_model(f.first)) l_.fail(f.first, "modèle déjà connu");
-            else l_.models_.emplace_back(f.first, f.second);
+            where_ = f.first;
+            if (find_model(f.first)) { fail("modèle déjà connu"); continue; }
+            check(f.second, {"formules", "couches", "lampes", "sons", "secousses", "corps", "arrets", "ecran", "note"});
+            l_.models_.emplace_back(f.first, f.second);
         }
         std::string palette = root["palette"].str().empty() ? "none" : root["palette"].str();
         for (auto& f : root["effets"].fields) {
@@ -199,6 +212,8 @@ public:
 private:
     Library& l_;
     std::string where_;
+    uint32_t used_ = 0;  // variables lues par la phase en cours
+    int parts_ = 0;      // morceaux déjà dépliés dans la phase en cours
     const Json age_ = [] { Json j; j.kind = Json::String; j.text = "a"; return j; }();
 
     bool fail(const std::string& why) { return l_.fail(where_, why); }
@@ -211,15 +226,52 @@ private:
         if (j.kind == Json::Number) { out = Formula(); out.value = static_cast<float>(j.number); return true; }
         if (j.kind != Json::String) return fail("attend un nombre ou une formule");
         std::string error;
-        return l_.book_.compile(j.text, macros, out, error) || fail("« " + j.text + " » " + error);
+        if (!l_.book_.compile(j.text, macros, out, error)) return fail("« " + j.text + " » " + error);
+        used_ |= l_.book_.uses(out);
+        return true;
+    }
+    // Une valeur lue une seule fois ne peut pas dépendre de ce qui change ensuite.
+    bool steady(const char* key, const Json& j, const Formula& f, uint32_t banned) {
+        const uint32_t bits = l_.book_.uses(f) & banned;
+        for (int v = 0; v < VAR_COUNT; ++v) if (bits >> v & 1) return fail(std::string("« ") + key + " » ne peut pas dépendre de « " + var_name(v) + " », qui change pendant l'effet : " + j.text);
+        return true;
+    }
+    float number(const Json& j, const char* key, double rest) {
+        const Json* v = j.find(key);
+        if (v && v->kind != Json::Number) fail(std::string("« ") + key + " » attend un nombre");
+        return static_cast<float>(j[key].num(rest));
+    }
+    // Les listes et les groupes écrits dans l'autre forme seraient lus comme vides.
+    void shape(const Json& j, std::initializer_list<const char*> lists, std::initializer_list<const char*> groups) {
+        for (const char* k : lists) if (j.find(k) && j[k].kind != Json::Array) fail(std::string("« ") + k + " » attend une liste [ ]");
+        for (const char* k : groups) if (j.find(k) && j[k].kind != Json::Object) fail(std::string("« ") + k + " » attend un groupe { }");
+    }
+    // Compte un morceau de plus ; faux quand la phase déborde, et l'erreur n'est dite qu'une fois.
+    bool room() {
+        if (++parts_ <= MAX_PARTS) return true;
+        if (parts_ == MAX_PARTS + 1) fail("trop de morceaux dans une phase, modèles compris (" + std::to_string(MAX_PARTS) + " au plus)");
+        return false;
+    }
+    // Le modèle, ou un modèle qu'il appelle, lit-il cette valeur ?
+    bool mentions(const Json& j, const std::string& name, int depth) const {
+        if (j.kind == Json::String) {
+            auto word = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; };
+            for (size_t at = j.text.find(name); at != std::string::npos; at = j.text.find(name, at + 1))
+                if ((at == 0 || !word(j.text[at - 1])) && (at + name.size() == j.text.size() || !word(j.text[at + name.size()]))) return true;
+            return false;
+        }
+        for (const Json& x : j.items) if (mentions(x, name, depth)) return true;
+        for (auto& f : j.fields) if (f.first != "note" && mentions(f.second, name, depth)) return true;
+        const Json* inner = depth < MAX_MODEL_DEPTH && j.find("modele") ? find_model(j["modele"].str()) : nullptr;
+        return inner && mentions(*inner, name, depth + 1);
     }
     // Un départ s'écrit dans le temps du modèle ; « _total » porte le décalage des modèles qui l'entourent.
     bool start(const Json& j, const Macros& macros, Formula& out) {
         bool shifted = false;
         for (auto& m : macros) shifted = shifted || m.first == "_total";
-        if (!shifted) return formula(j, macros, out);
+        if (!shifted) return formula(j, macros, out) && steady("de", j, out, OF_TIME | OF_CUT);
         Formula own;
-        if (!formula(j, macros, own)) return false;
+        if (!formula(j, macros, own) || !steady("de", j, own, OF_TIME | OF_CUT)) return false;
         Macros both = macros;
         both.emplace_back("_own", own);
         std::string error;
@@ -287,13 +339,16 @@ private:
             if (!j.find("repere")) out.frame = FRAME_TOWARD;
         }
         if (out.frame == FRAME_TOWARD && out.toward >= PLACE_COUNT) fail("le repère « vers » demande « vers »");
-        out.cut = static_cast<uint8_t>(j["coupe"].num());
+        const float cut = number(j, "coupe", 0);
+        if (cut < 0 || cut > 200 || cut != std::floor(cut)) fail("« coupe » attend un rang : 0, 1…");
+        else out.cut = static_cast<uint8_t>(cut);
         vec3(j["decale"], macros, out.offset);
         vec3(j["tour"], macros, out.turn);
         return true;
     }
 
     void layer(const Json& j, bool live, const Macros& macros, PhaseDef& out) {
+        if (out.layers.size() >= MAX_LAYERS) { parts_ = MAX_PARTS + 1; fail("trop de couches dans une phase"); return; }
         LayerDef d;
         int shape = -1, matter = -1;
         for (size_t i = 0; i < l_.shapes_.size(); ++i) if (l_.shapes_[i].name == j["forme"].str()) shape = static_cast<int>(i);
@@ -328,7 +383,7 @@ private:
             const std::string& k = f.first;
             const Json& v = f.second;
             if (one_of(k, {"de", "forme", "matiere", "ou", "vers", "repere", "coupe", "decale", "tour", "suit", "vers_suit", "au_sol", "couleurs", "note"})) continue;
-            if (k == "vie") formula(v, macros, d.life);
+            if (k == "vie") { if (formula(v, macros, d.life)) steady("vie", v, d.life, OF_LAYER | OF_CUT); }
             else if (k == "gain") formula(v, macros, d.gain);
             else if (k == "opacite") formula(v, macros, d.opacity);
             else if (k == "doux") formula(v, macros, d.soft);
@@ -337,9 +392,9 @@ private:
             else if (k == "coeur") color(v, d.core);
             else if (k == "teinte") color(v, d.tint);
             else if (k == "encre") color(v, d.ink);
-            else if (k == "ordre") d.order = static_cast<float>(v.num(5));
-            else if (k == "niveau") { d.quality = static_cast<uint8_t>(v.num()); if (v.num() < 0 || v.num() > 4) fail("« niveau » va de 0 à 4"); }
-            else if (k == "copies") { if (v.num() < 1 || v.num() > MAX_COPIES) fail("« copies » va de 1 à 64"); else d.copies = static_cast<uint8_t>(v.num()); }
+            else if (k == "ordre") d.order = number(j, "ordre", 5);
+            else if (k == "niveau") { const float n = number(j, "niveau", 0); if (n < 0 || n > 4) fail("« niveau » va de 0 à 4"); else d.quality = static_cast<uint8_t>(n); }
+            else if (k == "copies") { const float n = number(j, "copies", 1); if (n < 1 || n > MAX_COPIES) fail("« copies » va de 1 à 64"); else d.copies = static_cast<uint8_t>(n); }
             else if (k == "role") { int r = index_of(ROLES, v.str()); if (r < 0) fail("rôle inconnu « " + v.str() + " »"); else d.role = static_cast<uint8_t>(r); }
             else if (k == "jusqua") { if (!s.segment) fail("« jusqua » ne sert qu'aux fils"); d.has_reach = true; vec3(v, macros, d.reach); }
             else {
@@ -349,9 +404,9 @@ private:
             }
         }
         if (d.segment && !d.has_reach && d.spot.toward >= PLACE_COUNT) fail("un fil demande « vers » ou « jusqua »");
-        if (d.role == ROLE_FLASH) out.flashes = true;
+        if (d.role == ROLE_FLASH && (out.flashes += d.copies) > MAX_FLASHES) fail("trop d'éclats dans une phase");
+        if (d.role <= ROLE_USEFUL) out.vital = true;
         out.layers.push_back(d);
-        if (out.layers.size() > MAX_LAYERS) fail("trop de couches dans une phase");
     }
 
     void check(const Json& j, std::initializer_list<const char*> keys) {
@@ -359,15 +414,23 @@ private:
     }
 
     void group(const Json& j, bool live, Macros macros, PhaseDef& out, int depth) {
+        if (!room()) return;
+        shape(j, {"couches", "lampes", "sons", "secousses", "corps", "arrets"}, {"formules", "ecran"});
         for (auto& f : j["formules"].fields) { Formula v; if (formula(f.second, macros, v)) macros.emplace_back(f.first, v); }
         for (const Json& c : j["couches"].items) {
+            if (!room()) return;
             if (!c.find("modele")) { layer(c, live, macros, out); continue; }
             check(c, {"modele", "de", "avec", "note"});
             const Json* m = find_model(c["modele"].str());
             if (!m) { fail("modèle inconnu « " + c["modele"].str() + " »"); continue; }
             if (depth >= MAX_MODEL_DEPTH) { fail("modèles trop imbriqués"); continue; }
             Macros inner = macros;
-            for (auto& f : c["avec"].fields) { Formula v; if (formula(f.second, macros, v)) inner.emplace_back(f.first, v); }
+            shape(c, {}, {"avec"});
+            for (auto& f : c["avec"].fields) {
+                Formula v;
+                if (!mentions(*m, f.first, 0)) fail("« " + f.first + " » ne sert à rien dans le modèle « " + c["modele"].str() + " »");
+                else if (formula(f.second, macros, v)) inner.emplace_back(f.first, v);
+            }
             if (c.find("de")) {
                 Formula v, shifted, total;
                 std::string error;
@@ -385,21 +448,28 @@ private:
             where_ = outer;
         }
         for (const Json& c : j["lampes"].items) {
+            if (!room()) return;
             check(c, {"ou", "vers", "repere", "coupe", "decale", "tour", "suit", "au_sol", "de", "vie", "rayon", "force", "couleur", "niveau", "note"});
             LightDef d;
             spot(c, live, macros, d.spot);
             d.life.value = 1; d.radius.value = 5; d.power.value = 5; d.color.kind = ColorRef::CLASS;
-            start(c["de"], macros, d.start); formula(c["vie"], macros, d.life); formula(c["rayon"], macros, d.radius); formula(c["force"], macros, d.power);
+            start(c["de"], macros, d.start); formula(c["rayon"], macros, d.radius); formula(c["force"], macros, d.power);
+            if (formula(c["vie"], macros, d.life)) steady("vie", c["vie"], d.life, OF_LAYER | OF_CUT);
             color(c["couleur"], d.color);
-            d.quality = static_cast<uint8_t>(c["niveau"].num(1));
+            const float n = number(c, "niveau", 1);
+            if (n < 0 || n > 4) fail("« niveau » va de 0 à 4"); else d.quality = static_cast<uint8_t>(n);
+            if (out.lights.size() >= MAX_LIGHTS) { fail("trop de lampes dans une phase"); return; }
             out.lights.push_back(d);
         }
         for (const Json& c : j["sons"].items) {
+            if (!room()) return;
             check(c, {"son", "ou", "decale", "suit", "au_sol", "de", "force", "note"});
             SoundDef d;
             spot(c, live, macros, d.spot);
             d.volume.value = 1;
-            start(c["de"], macros, d.start); formula(c["force"], macros, d.volume);
+            start(c["de"], macros, d.start);
+            if (formula(c["force"], macros, d.volume)) steady("force", c["force"], d.volume, OF_TIME);  // un son part une fois : sa force aussi
+            if (out.sounds.size() >= MAX_SOUNDS) { fail("trop de sons dans une phase"); return; }
             const std::string& name = c["son"].str();
             if (name.empty()) { fail("son sans nom"); continue; }
             size_t k = 0;
@@ -409,6 +479,7 @@ private:
             out.sounds.push_back(d);
         }
         for (const Json& c : j["secousses"].items) {
+            if (!room()) return;
             check(c, {"de", "force", "usure", "note"});
             ShakeDef d;
             d.force.value = .03f; d.decay.value = 14;
@@ -416,6 +487,7 @@ private:
             out.shakes.push_back(d);
         }
         for (const Json& c : j["corps"].items) {
+            if (!room()) return;
             check(c, {"effet", "qui", "de", "vie", "force", "couleurs", "couleur", "note"});
             BodyDef d;
             size_t k = 0;
@@ -425,15 +497,18 @@ private:
             d.target = c["qui"].str() == "cible";
             d.life.value = 1; d.force.value = 1;
             for (int part = 0; part < 3; ++part) { ColorRef& r = part == 0 ? d.core : part == 1 ? d.tint : d.ink; r.kind = ColorRef::CLASS; r.part = static_cast<uint8_t>(part); }
-            start(c["de"], macros, d.start); formula(c["vie"], macros, d.life); formula(c["force"], macros, d.force);
+            start(c["de"], macros, d.start); formula(c["force"], macros, d.force);
+            if (formula(c["vie"], macros, d.life)) steady("vie", c["vie"], d.life, OF_LAYER | OF_CUT);
+            if (!c["qui"].str().empty() && !one_of(c["qui"].str(), {"cible", "soi"})) fail("« qui » vaut « cible » ou « soi »");
             if (c.find("couleurs")) { named(c["couleurs"].str(), "coeur", d.core); named(c["couleurs"].str(), "teinte", d.tint); named(c["couleurs"].str(), "encre", d.ink); }
             color(c["couleur"], d.tint);
             out.bodies.push_back(d);
         }
         for (const Json& c : j["arrets"].items) {
+            if (!room()) return;
             check(c, {"de", "duree", "rattrapage", "note"});
             StopDef d;
-            d.at = static_cast<float>(c["de"].num()); d.hold = static_cast<float>(c["duree"].num(.03)); d.catch_up = static_cast<float>(c["rattrapage"].num(.12));
+            d.at = number(c, "de", 0); d.hold = number(c, "duree", .03); d.catch_up = number(c, "rattrapage", .12);
             if (d.hold < 0 || d.hold > .15f || d.catch_up < d.hold) fail("arrêt : durée de 0 à 0,15 s, rattrapage au moins aussi long");
             if (!out.stops.empty() && d.at < out.stops.back().at + out.stops.back().hold + out.stops.back().catch_up) fail("arrêts qui se chevauchent");
             out.stops.push_back(d);
@@ -444,7 +519,6 @@ private:
             out.has_screen = true;
             spot(*c, live, macros, out.screen_spot);
             formula((*c)["choc"], macros, out.shock); formula((*c)["flou"], macros, out.radial); formula((*c)["aberration"], macros, out.aberration); formula((*c)["nuit"], macros, out.night);
-            if (c->find("choc")) out.flashes = true;
         }
     }
 
@@ -453,8 +527,10 @@ private:
         for (auto& f : j.fields) if (index_of(PHASES, f.first) < 0 && !one_of(f.first, {"nom", "palette", "geste_nom", "contact", "incantation", "formules", "note"})) fail("clé inconnue « " + f.first + " »");
         e.name = j["nom"].str();
         e.gesture = j["geste_nom"].str().empty() ? e.id : j["geste_nom"].str();
-        e.contact = static_cast<float>(j["contact"].num());
-        e.cast = static_cast<float>(j["incantation"].num());
+        shape(j, {}, {"formules", "geste", "marque", "coup", "impact", "zone", "etat"});
+        e.contact = number(j, "contact", 0);
+        e.cast = number(j, "incantation", 0);
+        if (e.cast < 0 || e.cast > 10) fail("« incantation » va de 0 à 10 s");
         if (e.contact < 0 || e.contact > .15f) fail("« contact » va de 0 à 0,15 s : au-delà, le coup paraîtrait en retard sur la règle");
         std::string palette = j["palette"].str().empty() ? sheet_palette : j["palette"].str();
         int p = l_.palette_index(palette);
@@ -470,11 +546,36 @@ private:
             check(*q, {"formules", "couches", "lampes", "sons", "secousses", "corps", "arrets", "ecran", "fondu", "note"});
             PhaseDef& d = e.phase[i];
             d.used = true;
-            d.fade = static_cast<float>((*q)["fondu"].num(i == PHASE_GESTURE || i == PHASE_MARK ? .15 : .35));
+            d.fade = number(*q, "fondu", i == PHASE_GESTURE || i == PHASE_MARK ? .15 : .35);
+            used_ = 0;
+            parts_ = 0;
+            size_t errors = l_.errors_.size();
             group(*q, i == PHASE_GESTURE || i == PHASE_STATE, macros, d, 0);
-            for (const LayerDef& x : d.layers) if (x.spot.frame == FRAME_CUT && x.spot.cut >= e.cuts.size()) { fail("coupe absente pour le geste " + e.gesture); break; }
+            bool absent = (used_ & OF_CUT) && e.cuts.empty();  // ca, co, cr, cc et ct vaudraient toujours zéro
+            auto look = [&](const Spot& s) { absent = absent || s.cut >= std::max<size_t>(e.cuts.size(), 1) || (s.frame == FRAME_CUT && e.cuts.empty()); };
+            for (const LayerDef& x : d.layers) look(x.spot);
+            for (const LightDef& x : d.lights) look(x.spot);
+            for (const SoundDef& x : d.sounds) look(x.spot);
+            if (d.has_screen) look(d.screen_spot);
+            if (absent) fail("coupe absente pour le geste " + e.gesture);
+            if (l_.errors_.size() == errors) flashes(e, static_cast<Phase>(i));
         }
         where_ = outer;
+    }
+
+    // Le moteur tient la limite pendant le jeu, toutes attaques confondues ; une phase qui la dépasse à elle seule se corrige ici.
+    void flashes(const Effect& e, Phase phase) {
+        Request r;
+        r.effect = &e; r.phase = phase; r.cast = e.cast;
+        Flash list[MAX_FLASHES + 8];
+        std::vector<double> kept;
+        const int n = flash_times(l_.book_, r, list);
+        for (int k = 0; k < n; ++k) if (!admit_flash(kept, list[k].at, 3)) {
+            char when[16];
+            std::snprintf(when, sizeof when, "%.2f", list[k].at);
+            fail(std::string("plus de trois éclats en une seconde, vers ") + when + " s : les rapprocher, ou passer les plus faibles en « detail »");
+            return;
+        }
     }
 };
 

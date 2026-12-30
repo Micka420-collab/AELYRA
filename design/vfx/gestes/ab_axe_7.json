@@ -2,6 +2,7 @@
   "garde": "garde_hache", "arme": "hache",
   "nom": "Veine ouverte",
   "sens": "La tête de la hache vient devant le visage, la paume gauche glisse le long du tranchant dès 0,07 s, puis la main s'ouvre d'un coup vers le bas.",
+  "reperes": {"lacher": 0.07},
   "cles": [
     {"t": 0.07, "bassin": [0, 0.02, 0.85], "tour": [14, 4, 0], "buste": [4, 8, 0], "tete": [6, 10, 0], "main": [42, -62, 0.58], "arme": [-10, 82], "gauche": [4, 34, 0.44], "prise": 0, "pied_d": [-0.32, 0.24, 0, 54, 8], "pied_g": [0.36, -0.16, 0, -6, 0], "coude_d": [130, -40], "coude_g": [-100, 0], "ecart": 1},
     {"t": 0.22, "bassin": [0, 0.02, 0.82], "tour": [12, 8, 0], "buste": [2, 16, 0], "tete": [8, 20, 0], "main": [42, -60, 0.57], "arme": [-10, 82], "gauche": [2, -4, 0.38], "coude_g": [-100, -20], "tenir": ["bassin"]},
