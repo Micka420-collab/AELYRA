@@ -71,7 +71,7 @@ public:
 	void Flush();
 	void Refuse(FName What, const FString& Why);
 
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
 	TArray<FAelyraCue> Cues;

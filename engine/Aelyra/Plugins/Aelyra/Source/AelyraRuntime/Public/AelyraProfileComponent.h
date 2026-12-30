@@ -65,7 +65,7 @@ public:
 	void Tell(const FAelyraCue& Cue) { Cues.Add(Cue); }
 	void Answer(const FString& Verb, bool bOk, const FString& Why, FName What) { ClientReply(Verb, bOk, Why, What); }
 
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
 	uint32 Seen = 0;

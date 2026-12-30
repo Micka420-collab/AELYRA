@@ -21,9 +21,9 @@ UAelyraInteractableComponent::UAelyraInteractableComponent()
 	SetIsReplicatedByDefault(true);
 }
 
-void UAelyraInteractableComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void UAelyraInteractableComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-	Super::GetLifetimeReplicatedProps(Out);
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	FDoRepLifetimeParams Once;
 	Once.bIsPushBased = true;
 	Once.Condition = COND_InitialOnly;

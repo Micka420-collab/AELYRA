@@ -46,8 +46,8 @@ void AAelyraPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
 	UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(InputComponent);
-	UEnhancedInputLocalPlayerSubsystem* Player = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
-	if (!Input || !Player)
+	UEnhancedInputLocalPlayerSubsystem* Local = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
+	if (!Input || !Local)
 	{
 		UE_LOG(LogAelyra, Error, TEXT("Touches inactives : Config/DefaultInput.ini doit choisir EnhancedPlayerInput et EnhancedInputComponent"));
 		return;
@@ -95,7 +95,7 @@ void AAelyraPlayerController::SetupInputComponent()
 	const FKey Qwerty[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight};
 	for (int32 Digit = 0; Digit < 8; ++Digit)
 		Input->BindAction(Action(*FString::Printf(TEXT("Digit%d"), Digit + 1), {Azerty[Digit], Qwerty[Digit]}), ETriggerEvent::Started, this, &AAelyraPlayerController::Press, Digit);
-	Player->AddMappingContext(Keys, 0);
+	Local->AddMappingContext(Keys, 0);
 }
 
 // ---------------------------------------------------------------- déplacement

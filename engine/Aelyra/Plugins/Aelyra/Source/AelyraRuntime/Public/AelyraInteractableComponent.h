@@ -47,7 +47,7 @@ public:
 	void Used(AAelyraBody* By, bool bNowOpen);
 	void Hold(bool bNow);
 
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
 	virtual void BeginPlay() override;

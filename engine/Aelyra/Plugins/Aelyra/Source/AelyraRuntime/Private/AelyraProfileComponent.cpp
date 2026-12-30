@@ -18,9 +18,9 @@ UAelyraProfileComponent::UAelyraProfileComponent()
 	SetIsReplicatedByDefault(true);
 }
 
-void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-	Super::GetLifetimeReplicatedProps(Out);
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	FDoRepLifetimeParams Mine;
 	Mine.bIsPushBased = true;
 	Mine.Condition = COND_OwnerOnly;
@@ -47,7 +47,7 @@ void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 }
 
 #define AELYRA_SET(Name, Value) \
-	do { auto Fresh = (Value); if (!(Name == Fresh)) { Name = MoveTemp(Fresh); MARK_PROPERTY_DIRTY_FROM_NAME(UAelyraProfileComponent, Name, this); } } while (0)
+	do { auto NewValue = (Value); if (!(Name == NewValue)) { Name = MoveTemp(NewValue); MARK_PROPERTY_DIRTY_FROM_NAME(UAelyraProfileComponent, Name, this); } } while (0)
 
 namespace
 {

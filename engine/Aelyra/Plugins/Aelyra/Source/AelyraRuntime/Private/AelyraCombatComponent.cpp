@@ -21,9 +21,9 @@ UAelyraCombatComponent::UAelyraCombatComponent()
 	SetIsReplicatedByDefault(true);
 }
 
-void UAelyraCombatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void UAelyraCombatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-	Super::GetLifetimeReplicatedProps(Out);
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	FDoRepLifetimeParams All;
 	All.bIsPushBased = true;
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Health, All);
@@ -53,7 +53,7 @@ void UAelyraCombatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty
 
 // Écrit la valeur et la signale au réseau, seulement si elle a changé.
 #define AELYRA_SET(Name, Value) \
-	do { auto Fresh = (Value); if (!(Name == Fresh)) { Name = MoveTemp(Fresh); MARK_PROPERTY_DIRTY_FROM_NAME(UAelyraCombatComponent, Name, this); } } while (0)
+	do { auto NewValue = (Value); if (!(Name == NewValue)) { Name = MoveTemp(NewValue); MARK_PROPERTY_DIRTY_FROM_NAME(UAelyraCombatComponent, Name, this); } } while (0)
 
 void UAelyraCombatComponent::SetId(uint32 Fresh)
 {
