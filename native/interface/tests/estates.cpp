@@ -176,7 +176,7 @@ void estates(const Case& c) {
     v.act(Act::Alt3);
     check(v.dialog().danger && has(v.dialog().text, number(back) + "\u00A0or") && has(v.dialog().text, number(whole((*home)["meubles"]))), "remise et meubles annoncés : " + v.dialog().text);
     verify(v, sheet, "question de vente");
-    v.act(Act::Left); v.act(Act::Accept);
+    v.act(Act::Right); v.act(Act::Accept);
     auto r = v.requests();
     check(r.size() == 1 && r[0].verb == "estate.sell" && r[0].args[0] == house, "vendre après confirmation");
     for (auto& id : {pen, nook}) { v.show(id); v.act(Act::Alt3); check(!v.dialog().open && v.requests().empty() && on(v, "Avis") && on(v, "Lieu_Alerte"), "vente refusée d'avance : " + text(v, "Avis")); }

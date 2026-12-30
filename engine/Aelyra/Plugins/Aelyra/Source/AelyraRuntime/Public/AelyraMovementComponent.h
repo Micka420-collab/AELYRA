@@ -1,8 +1,12 @@
 // Déplacement prédit. Le Character Movement d'Unreal fait le travail ; ce composant y ajoute la course, l'esquive et les élans.
 //
-// La vitesse vient du moteur de zone. L'esquive voyage dans le flux de déplacement, au pas exact où elle commence : client et
-// serveur la rejouent donc au même endroit. Un élan est une vitesse imposée pendant un temps donné, sans source de root motion :
-// celles d'Unreal ne démarrent pas au même instant des deux côtés quand elles se suivent.
+// Un joueur distant bouge chez lui sans attendre, et le serveur refait chacun de ses pas. Les deux ne tombent d'accord que si
+// chaque pas est refait avec la même allure et le même élan. L'esquive naît chez le joueur : elle voyage dans ses pas. Tout le
+// reste naît sur le serveur (ralenti d'une incantation, projection, charge) : il part sous forme d'ordre numéroté, le joueur
+// l'applique au début d'un pas, et ce pas porte le numéro. Le serveur l'applique au même pas, ou de lui-même passé un court délai.
+//
+// Un élan est une vitesse imposée pendant un temps donné, sans source de root motion : celles d'Unreal ne démarrent pas au même
+// instant des deux côtés quand elles se suivent.
 #pragma once
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/CharacterMovementReplication.h"
@@ -10,8 +14,22 @@
 
 class UAelyraCombatComponent;
 
+// Ce que les règles imposent à un corps : son allure et, parfois, un élan.
+USTRUCT()
+struct FAelyraOrder
+{
+	GENERATED_BODY()
+	UPROPERTY() uint8 Number = 0;
+	UPROPERTY() float Walk = 0;      // cm/s
+	UPROPERTY() float Sprint = 1;    // multiplicateur
+	UPROPERTY() FVector_NetQuantize10 Push = FVector_NetQuantize10(ForceInitToZero);  // cm/s
+	UPROPERTY() float Duration = 0;  // zéro : pas d'élan
+};
+
 struct FAelyraMoveData : public FCharacterNetworkMoveData
 {
+	uint8 Order = 0;       // dernier ordre appliqué
+	uint8 Dodge = 0;       // numéro de l'esquive en cours
 	uint8 DodgeYaw = 0;
 	virtual void ClientFillNetworkMoveData(const FSavedMove_Character& ClientMove, ENetworkMoveType MoveType) override;
 	virtual bool Serialize(UCharacterMovementComponent& CharacterMovement, FArchive& Ar, UPackageMap* PackageMap, ENetworkMoveType MoveType) override;
@@ -23,6 +41,18 @@ struct FAelyraMoveDataContainer : public FCharacterNetworkMoveDataContainer
 	FAelyraMoveData Moves[3];
 };
 
+// Ce dont dépend le résultat d'un pas, en plus de ce que le moteur retient déjà. Gardé avec chaque pas, remis avant de le rejouer.
+struct FAelyraGait
+{
+	uint8 Order = 0;
+	float Walk = 0, Sprint = 1;
+	float LungeTime = 0;       // reste à parcourir, en secondes
+	FVector LungeVelocity = FVector::ZeroVector;
+	bool bDodging = false;     // l'élan en cours est une esquive
+	bool bDodge = false;       // une esquive commence à ce pas
+	uint8 Dodge = 0, DodgeYaw = 0;
+};
+
 UCLASS()
 class AELYRARUNTIME_API UAelyraMovementComponent : public UCharacterMovementComponent
 {
@@ -32,17 +62,26 @@ public:
 
 	void Sprint(bool bOn) { bSprint = bOn; }
 	UFUNCTION(BlueprintPure, Category = "Aelyra") bool IsSprinting() const;
-	UFUNCTION(BlueprintPure, Category = "Aelyra") bool IsLunging() const { return LungeTime > 0; }
+	UFUNCTION(BlueprintPure, Category = "Aelyra") bool IsLunging() const;
+	// Allure permise en ce moment, en cm/s, sans la course.
+	UFUNCTION(BlueprintPure, Category = "Aelyra") float GetWalk() const { return Gait.Walk; }
 
 	// Joueur local : demande une esquive au prochain pas. `Direction` nulle : reculer.
 	void WantDodge(const FVector& Direction);
-	// Serveur : élan décidé par les règles (charge, bond). `Push` en cm/s.
+	// Serveur : allure permise par les règles. À appeler à chaque pas de zone.
+	void Allow(float Walk, float SprintRate);
+	// Serveur : élan décidé par les règles (projection, charge, bond). `Push` en cm/s.
 	void Lunge(const FVector& Push, float Duration);
+	// Serveur : le corps quitte la zone. Immobile jusqu'à la prochaine allure permise.
+	void Forget();
 	// Tourne le corps vers un point le temps d'un geste.
 	void Face(const FVector& Point, float Duration);
 
 	// Corrections reçues du serveur depuis le début : la mesure d'une bonne prédiction, montrée par l'écran d'essai.
 	int32 GetCorrections() const { return Corrections; }
+
+	// Public pour qu'un essai puisse jouer un client modifié. Chez le serveur, sans effet.
+	UFUNCTION(Client, Reliable) void ClientOrder(const FAelyraOrder& Order);
 
 	virtual void BeginPlay() override;
 	virtual float GetMaxSpeed() const override;
@@ -55,8 +94,8 @@ public:
 protected:
 	virtual void OnMovementUpdated(float DeltaSeconds, const FVector& OldLocation, const FVector& OldVelocity) override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
-	virtual bool ServerExceedsAllowablePositionError(float ClientTimeStamp, float DeltaTime, const FVector& Accel, const FVector& ClientWorldLocation, const FVector& RelativeClientLocation, FMovementBaseInterfaceData* ClientMovementBaseInterfaceData, FName ClientBaseBoneName, uint8 ClientMovementMode) override;
-	using UCharacterMovementComponent::ServerExceedsAllowablePositionError;
+	virtual bool ClientUpdatePositionAfterServerUpdate() override;
+	virtual bool CanDelaySendingMove(const FSavedMovePtr& NewMove) override;
 	virtual void OnClientCorrectionReceived(FNetworkPredictionData_Client_Character& ClientData, float TimeStamp, FVector NewLocation, FVector NewVelocity, FMovementBaseInterfaceData* NewMovementBaseInterfaceData, FName NewBaseBoneName, bool bHasBase, bool bBaseRelativePosition, uint8 ServerMovementMode, FVector ServerGravityDirection) override;
 	using UCharacterMovementComponent::OnClientCorrectionReceived;
 
@@ -64,20 +103,24 @@ private:
 	friend class FAelyraSavedMove;
 
 	uint8 bSprint : 1;
-	uint8 bDodge : 1;
-	uint8 DodgeYaw = 0;
-	float LungeTime = 0;                 // reste à parcourir, en secondes
+	FAelyraGait Gait;
 	float LungeShare = 0;                // part de ce pas couverte par l'élan
-	FVector LungeVelocity = FVector::ZeroVector;
-	double ForgiveUntil = 0;             // le client apprend un élan du serveur après coup : on attend qu'il l'ait joué
-	float ForgiveDistance = 0;
+	TArray<TPair<double, FAelyraOrder>> Orders;  // donnés, pas encore appliqués, et l'heure où ils ont été donnés
+	FAelyraOrder Given;                  // serveur : dernier ordre donné
+	uint8 LastDodge = 0;                 // serveur : dernière esquive jugée, acceptée ou non
+	uint8 SentOrder = 0;                 // client : dernier ordre annoncé au serveur
 	double FaceUntil = 0;
 	float FaceYaw = 0;
 	int32 Corrections = 0;
 	UPROPERTY(Transient) TObjectPtr<UAelyraCombatComponent> Combat;
 	FAelyraMoveDataContainer MoveData;
 
-	void BeginLunge(const FVector& Push, float Duration);
-	UFUNCTION(Client, Reliable) void ClientLunge(FVector_NetQuantize10 Push, float Duration);
-	UFUNCTION(Client, Reliable) void ClientDodgeRefused();
+	bool IsRemote() const;               // serveur : un joueur distant mène ce corps
+	void Give(FAelyraOrder Order);
+	void Obey(uint8 Upto);
+	void Take(const FAelyraOrder& Order);
+	void TakeAll();
+	void BeginLunge(const FVector& Push, float Duration, bool bIsDodge);
+	FVector Exit() const;                // vitesse au sortir d'un élan
+	UFUNCTION(Client, Reliable) void ClientDodgeRefused(uint8 Number);
 };

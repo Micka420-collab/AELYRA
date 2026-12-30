@@ -270,6 +270,119 @@ static void breath(const Library& lib) {
     check(t.realm.beast(beast)->helpers.empty(), "aucune part pour autant");
 }
 
+// Un geste garde sa direction, même si le corps se retourne avant qu'on le raconte.
+static void aims(const Library& lib) {
+    chapter = "direction du coup";
+    for (const char* cls : {"blade", "axe"}) {  // l'une frappe aussitôt, l'autre arme son coup
+        Table t(lib, 8, {}, nullptr);
+        Id who = t.join("tournant", cls, "Kwang", {}, true, 4);
+        const std::string blow = std::string("ab_") + (cls[0] == 'b' ? "sword" : "axe") + "_1";
+        t.realm.steer(who, {}, 0, 1, 0, 0);
+        t.turn();
+        accepted(t.realm.cast(who, blow), blow);
+        t.realm.steer(who, {}, -1, 0, 0, 0);
+        t.wait(.4);
+        for (const char* kind : {"cast", "ability"}) {
+            const Note* n = t.last(kind);
+            if (!n) { check(cls[0] == 'b' && kind[0] == 'c', std::string(kind) + " absent, " + cls); continue; }
+            same(n->dx, 0, 1e-9, std::string(kind) + " vers x, " + cls);
+            same(n->dy, 1, 1e-9, std::string(kind) + " vers y, " + cls);
+        }
+        same(t.realm.body(who)->fx, -1, 1e-9, "le corps, lui, a tourné");
+    }
+    // Une créature arme son coup vers sa proie, qui passe derrière elle avant la fin.
+    Table t(lib, 9, {}, nullptr);
+    put(t, Camp{"garde", "ash_guard", "orea_underways", 0, 0, 0, 0, 5, 1, 0});
+    Id who = t.join("souple", "axe", "Kwang", {2, 0, 0}, true, 12);
+    double dx = 0;
+    for (int i = 0; i < 400 && !t.count("cast"); ++i) { t.realm.steer(who, {2, 0, 0}, -1, 0, 0, 0); t.turn(); }
+    const Note* n = t.last("cast");
+    check(n != nullptr, "la créature frappe");
+    if (!n) return;
+    dx = n->dx;
+    same(dx, 1, .05, "vers sa proie");
+    const Id beast = n->who;
+    t.seen.clear();
+    for (int i = 0; i < 100 && !t.count("ability"); ++i) { t.realm.steer(who, {-2, 0, 0}, 1, 0, 0, 0); t.turn(); }
+    const Note* hit = t.last("ability");
+    check(hit && hit->who == beast && std::fabs(hit->dx - dx) < 1e-9, "le coup part où il était annoncé");
+}
+
+// ---------------------------------------------------------------- vitesse, hasard, renforts
+
+static void fair(const Library& lib) {
+    chapter = "vitesse et hasard";
+    // Une direction n'est pas une vitesse : aussi longue soit-elle, on marche à l'allure des règles.
+    struct Way { double x, y, share; };
+    const double huge = 999999;
+    for (auto& w : std::vector<Way>{{huge, huge, 1}, {-huge, huge, 1}, {huge, 1, 1}, {3, 4, 1}, {1, 0, 1}, {.3, .4, .5}, {0, 0, 0}, {NAN, 1, 0}, {INFINITY, 0, 0}, {1e300, 1e300, 0}}) {
+        Table t(lib, 4, {}, nullptr);
+        Id who = t.join("marcheur");
+        t.realm.walk(who, w.x, w.y);
+        t.wait(2);
+        const Spot at = t.realm.body(who)->at;
+        same(std::hypot(at.x, at.y), 2 * w.share * t.realm.pace(who), 1e-6, "chemin en deux secondes, direction " + std::to_string(w.x) + " " + std::to_string(w.y));
+    }
+
+    // Le hasard de l'hôte remplace la suite prévisible, à chaque pas, pour les coups comme pour le butin.
+    uint32_t asked = 0;
+    Host h;
+    h.dice = [&asked] { return ++asked * 2654435761u; };
+    Table t(lib, 4, h, nullptr);
+    t.join("joueur");
+    for (int i = 0; i < 20; ++i) {
+        Rng blows = RealmProbe::fight(t.realm).rng, loot = RealmProbe::loot_dice(t.realm);
+        blows.next();
+        loot.next();
+        const uint32_t before = asked;
+        t.turn();
+        check(asked == before + 2, "deux tirages par pas");
+        check(RealmProbe::fight(t.realm).rng.state == (asked - 1) * 2654435761u && RealmProbe::loot_dice(t.realm).state == asked * 2654435761u, "suites reprises du hasard de l'hôte");
+        check(RealmProbe::fight(t.realm).rng.state != blows.state && RealmProbe::loot_dice(t.realm).state != loot.state, "le tirage suivant ne se déduit pas du précédent");
+    }
+    // Même graine, hasard différent : ni les mêmes créatures, ni les mêmes places. Sans hasard, un essai se rejoue à l'identique.
+    auto camp = [&lib](Host host) {
+        Table c(lib, 4, std::move(host), nullptr);
+        put(c, Camp{"crabes", "keel_crab", "orea_quay", 0, 0, 0, 9, 5, 6, 0});
+        c.join("joueur");
+        c.turn();
+        std::string all;
+        for (auto& b : c.realm.bodies()) if (const Beast* one = c.realm.beast(b.first)) all += one->variant + " " + std::to_string(b.second.at.x) + " ";
+        return all;
+    };
+    uint32_t other = 77;
+    Host o;
+    o.dice = [&other] { return other = other * 48271u + 11; };
+    check(camp({}) == camp({}), "sans hasard de l'hôte, la graine suffit à rejouer");
+    check(camp(h) != camp({}) && camp(h) != camp(o), "avec lui, la graine n'apprend rien");
+
+    // Faire fuir un chef puis revenir n'empile pas ses renforts.
+    Table b(lib, 6, {}, nullptr);
+    put(b, Camp{"chef", "first_ash_guard", "orea_underways", 0, 0, 0, 0, 5, 1, 0});
+    Id me = b.join("brave", "axe", "Kwang", {4, 0, 0}, true, 12);
+    b.wait(1);
+    const Id chief = b.prey(me);
+    for (int visit = 0; visit < 4; ++visit) {
+        size_t most = 0;
+        for (int i = 0; i < 400 && most < 4; ++i) {
+            Unit& hero = raw(b, me);
+            hero.hp = hero.hp_max = 1e7;
+            raw(b, chief).threat[hero.uid] += 1;
+            raw(b, chief).hp = raw(b, chief).hp_max * .5;
+            b.realm.steer(me, {4, 0, 0}, -1, 0, 0, 0);
+            b.turn();
+            most = std::max(most, b.realm.bodies().size());
+        }
+        check(most == 4, "un chef, deux renforts, un joueur : " + std::to_string(most) + " corps");
+        // Hors de laisse, mais assez près pour que le camp reste éveillé.
+        const int homes = b.count("home");
+        for (int i = 0; i < 20 * 60 && b.count("home") == homes; ++i) { b.realm.steer(me, {(lib.rules.wake + lib.rules.sleep) / 2, 0, 0}, -1, 0, 0, 0); b.turn(); }
+        check(b.count("home") == homes + 1, "le chef est rentré");
+        for (int i = 0; i < 20 * 30 && b.realm.bodies().size() > 2; ++i) b.turn();
+        check(b.realm.bodies().size() == 2, "renforts partis avec le combat : " + std::to_string(b.realm.bodies().size()) + " corps");
+    }
+}
+
 // ---------------------------------------------------------------- triche
 
 static void cheats(const Library& lib) {
@@ -610,11 +723,13 @@ int main(int argc, char** argv) {
     purse(lib);
     merit(lib);
     breath(lib);
+    aims(lib);
+    fair(lib);
     cheats(lib);
     words(lib);
     memory(lib);
     broken(tables);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK relecture : quetes, bourse, part de butin, triche, raisons, memoire, donnees abimees\n");
+    std::printf("OK relecture : quetes, bourse, part de butin, vitesse, hasard, renforts, triche, raisons, memoire, donnees abimees\n");
     return 0;
 }

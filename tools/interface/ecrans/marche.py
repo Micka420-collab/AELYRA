@@ -58,7 +58,8 @@ def aisle(i):
 
 def rarity(i, name):
     n, w = f"Rarete_{i:02}", 172
-    return canvas(n, back(n, w, 30), image("UI/Case", name=f"{n}_Case").at(5, 4, 22, 22).states(Normal=dict(image="UI/Case"), Cochee=dict(image="UI/CaseCochee")),
+    return canvas(n, back(n, w, 30), image("UI/Alveole").at(4, 3, 24, 24),
+                  image("UI/ICO_Coche", name=f"{n}_Case").at(8, 7, 16, 16).states(Normal=dict(opacity=0), Cochee=dict(opacity=1)),
                   text("Corps", name=f"{n}_Nom", color=RARITIES[name]).at(36, 2, 100, 26), text("Petit", name=f"{n}_Compte", justify="right").at(130, 4, 36, 22)
                   ).at(LEFT, 556 + i * 31, w, 30).hit()
 
@@ -253,9 +254,9 @@ def choice():
 def build():
     body = [
         *tabs("Onglet", TABS, LEFT, 146, 180), canvas("Cherche", *search("Recherche", "Chercher…", RIGHT, 152, 340)).at(0, 0, 1536, 864),
-        image("UI/ICO_Ancre").at(LEFT + 2, 101, 24, 24), text("Section", name="Lieu_Nom").at(LEFT + 34, 96, 200, 32), text("Petit", name="Lieu_Texte", overflow="ellipsis").at(LEFT + 4, 124, 400, 22),
-        purse(1372, 100), buying(), counter(), selling(), mine(), workshop(), choice(), outside(),
-        text("Petit", name="Pied").at(LEFT + 4, 752, 290, 22),
+        image("UI/ICO_Ancre").at(LEFT + 14, 112, 24, 24), text("Section", name="Lieu_Nom").at(LEFT + 46, 108, 300, 32), text("Petit", name="Lieu_Texte", overflow="ellipsis", justify="right").at(LEFT + 236, 755, 676, 22),
+        purse(1372, 113), buying(), counter(), selling(), mine(), workshop(), choice(), outside(),
+        text("Petit", name="Pied").at(LEFT + 36, 755, 190, 22),
     ]
     return frame("Marche", "Marché", "UI/ICO_Balance", body, {
         "Onglet": TABS, "Rayon": AISLES, "Rarete": len(RARITIES), "Colonne": 5, "Vente": SALES, "Etal": SHELF, "Rachat": 36, "Genre": 2, "Mien": 42, "Bete": BEASTS, "Conseil": 3,

@@ -104,23 +104,13 @@ class Montures(unittest.TestCase):
             for item, n in bag.items():
                 w.apply(w.move, None, partie.ME, item, n, "essai")
             w.apply(w.pay, None, partie.ME, gold, "essai")
-        purse, done = partie.purse, {}
-
-        def rich(p):
-            out = purse(p)
-            for item, n in bag.items():
-                out["sac"][item] = out["sac"].get(item, 0) + n
-            return {**out, "or": out["or"] + gold}
+        done = {}
 
         def count(verb, args):
             done[verb] = done.get(verb, 0)
             return typed(verb, args)
-        partie.purse = rich
-        try:
-            refused = parite.compare(self, "montures", operations, state, typed=count, setup=fill)
-            answers = parite.replay("montures", operations)
-        finally:
-            partie.purse = purse
+        refused = parite.compare(self, "montures", operations, state, typed=count, setup=fill)
+        answers = parite.replay("montures", operations, setup=fill)
         for (verb, *_), got in zip(operations, answers):
             if got["raison"] == "":
                 done[verb] += 1

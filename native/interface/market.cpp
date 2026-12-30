@@ -816,7 +816,7 @@ void Market::tick() {
     int met = 0;
     for (auto& [id, until] : met_) met += until > now_;
     if (met != met_now_) { refresh(); return; }                   // un croisement finit : le coursier se paie de nouveau
-    if (now_ / 60 != minute_) draw_times();
+    draw_times();                                                  // un croisement et une vente ne changent pas de minute au même instant
 }
 
 }  // namespace aelyra::ui

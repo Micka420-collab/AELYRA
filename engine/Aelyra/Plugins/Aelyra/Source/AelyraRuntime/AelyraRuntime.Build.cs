@@ -12,7 +12,7 @@ public class AelyraRuntime : ModuleRules
 		FPSemantics = FPSemanticsMode.Precise;
 
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "NetCore", "InputCore", "EnhancedInput", "AIModule", "DeveloperSettings" });
-		PrivateDependencyModuleNames.AddRange(new[] { "CoreOnline", "Projects", "NavigationSystem", "Niagara" });
+		PrivateDependencyModuleNames.AddRange(new[] { "CoreOnline", "Projects", "NavigationSystem", "Niagara", "RenderCore" });
 		// Écrans : fiches JSON construites par UAelyraEcran.
 		PublicDependencyModuleNames.AddRange(new[] { "UMG", "Slate", "SlateCore" });
 
@@ -29,17 +29,22 @@ public class AelyraRuntime : ModuleRules
 				ExternalDependencies.Add(Source);
 			}
 		}
-		// Fiches d'écran, catalogue, liste des images et polices. Les textures passent par la cuisson, comme tout autre contenu.
-		string Sheets = Path.Combine(Shared, "design", "interface");
+		// Sans eux, les écrans s'ouvriraient vides ou sans leur police, sans que la construction ne dise rien.
 		foreach (string Needed in new[] { "catalogue.json", "images.json", "polices/Alegreya-Medium.ttf" })
 		{
-			// Sans eux, les écrans s'ouvriraient vides ou sans leur police, sans que la construction ne dise rien.
-			if (!File.Exists(Path.Combine(Sheets, Needed))) throw new BuildException("AELYRA : il manque design/interface/" + Needed + ". Voir tools/interface/images.py.");
+			if (!File.Exists(Path.Combine(Shared, "design", "interface", Needed))) throw new BuildException("AELYRA : il manque design/interface/" + Needed + ". Voir tools/interface/images.py.");
 		}
-		foreach (string Source in Directory.GetFiles(Sheets, "*", SearchOption.AllDirectories))
+		// Fiches des écrans et des effets, écrites par leurs équipes : copiées à côté du plugin quand elles existent.
+		foreach (string Extra in new[] { "interface", "vfx" })
 		{
-			RuntimeDependencies.Add(Path.Combine("$(PluginDir)", "Interface", Path.GetRelativePath(Sheets, Source)), Source, StagedFileType.UFS);
-			ExternalDependencies.Add(Source);
+			string From = Path.Combine(Shared, "design", Extra);
+			if (!Directory.Exists(From)) continue;
+			foreach (string Source in Directory.GetFiles(From, "*", SearchOption.AllDirectories))
+			{
+				string Name = Extra == "interface" ? "Interface" : Extra;
+				RuntimeDependencies.Add(Path.Combine("$(PluginDir)", Name, Path.GetRelativePath(From, Source)), Source, StagedFileType.UFS);
+				ExternalDependencies.Add(Source);
+			}
 		}
 		// Dans l'éditeur, les données du dépôt sont lues sur place : une règle changée se voit sans recompiler.
 		if (Target.bBuildEditor)

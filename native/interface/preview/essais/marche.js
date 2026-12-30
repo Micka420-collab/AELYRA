@@ -91,7 +91,7 @@ export default {
       prendre(i.id, n(1)); this.ouvrir(jeu, { objet: i.id, nombre: n(1), prix: n(2) });
     } else if (verbe === "market.sell_animal") {
       const a = this.animaux.find(x => x.id === args[0]), vendu = [...this.ventes.values()].find(v => v.animal?.id === args[0]);
-      if (!a) return !vendu ? "Animal inconnu" : vendu.a_moi ? "Cet animal est en vente" : "Cet animal n’est pas à toi";
+      if (!a) return !vendu && !this.s.ailleurs.includes(args[0]) ? "Animal inconnu" : vendu?.a_moi ? "Cet animal est en vente" : "Cet animal n’est pas à toi";
       if (a.attend) return "Attends d’abord la naissance";
       if (a.porte) return "Retire d’abord son équipement et son apparence";
       if (a.lie) return "Il t’a suivi dans l’histoire : il ne se vend pas";

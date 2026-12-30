@@ -1,0 +1,62 @@
+name: Zone validation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Dépôt au format SHA-256 : checkout v6.0.3 est la première version qui le prend en charge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Mêmes réponses en Python et en C++, valeurs du quai conservées
+        run: python -m unittest discover -s tests/zone -t .
+      - name: Copie du plugin Unreal
+        run: python -m unittest discover -s tests/unreal -t .
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # Mêmes contraintes que dans Unreal (ni exception ni RTTI), puis la chasse aux erreurs de mémoire, puis Clang en C++20.
+        include:
+          - { name: g++, compiler: g++, flags: -std=c++17 -O2 -fno-rtti }
+          - { name: mémoire, compiler: g++, flags: '-std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all' }
+          - { name: clang++ C++20, compiler: clang++, flags: -std=c++20 -O1 -fno-rtti }
+    name: moteur de zone, ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compiler
+        env:
+          CXX: ${{ matrix.compiler }}
+          FLAGS: -Wall -Wextra -Wshadow -Werror -fno-exceptions -ffp-contract=off -Inative ${{ matrix.flags }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/o"
+          printf '%s\n' native/combat/combat.cpp native/combat/reference.cpp native/story/story.cpp native/zone/*.cpp |
+            xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS -c "$1" -o "$RUNNER_TEMP/o/$(basename "$1" .cpp).o"' sh {}
+          cd "$RUNNER_TEMP/o"
+          for main in realm_test guard_test trace_test bench; do
+            $CXX $FLAGS combat.o reference.o story.o ledger.o loot.o library.o realm.o $main.o -o "$RUNNER_TEMP/$main"
+          done
+      - name: La tranche complète, avec les cinq classes
+        run: '"$RUNNER_TEMP/realm_test" design/data'
+      - name: Triche, quêtes, bourse, données abîmées
+        run: '"$RUNNER_TEMP/guard_test" design/data'
+      - name: Butin, échanges et bourse comme en Python
+        run: '"$RUNNER_TEMP/trace_test" design/data tests/zone/traces.json'
+      - name: Cent joueurs et trois cents créatures
+        if: matrix.name == 'g++'
+        run: '"$RUNNER_TEMP/bench" design/data'

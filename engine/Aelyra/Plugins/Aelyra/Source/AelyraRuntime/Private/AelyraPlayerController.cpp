@@ -1,6 +1,6 @@
 #include "AelyraPlayerController.h"
 
-#include "AelyraBody.h"
+#include "AelyraCharacter.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraCreature.h"
 #include "AelyraFocusComponent.h"
@@ -9,6 +9,7 @@
 #include "AelyraNative.h"
 #include "AelyraProfileComponent.h"
 #include "AelyraRealmSubsystem.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/HitResult.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -29,10 +30,19 @@ AAelyraPlayerController::AAelyraPlayerController()
 	FocusFinder = CreateDefaultSubobject<UAelyraFocusComponent>(TEXT("Focus"));
 }
 
-void AAelyraPlayerController::BeginPlay()
+// Avant BeginPlay : le serveur peut répondre dès la prise en main, et cette réponse-là ne se répète pas.
+void AAelyraPlayerController::PostInitializeComponents()
 {
-	Super::BeginPlay();
-	if (IsLocalController()) Profile->OnReply.AddDynamic(this, &AAelyraPlayerController::Replied);
+	Super::PostInitializeComponents();
+	Profile->OnReply.AddUniqueDynamic(this, &AAelyraPlayerController::Replied);
+}
+
+// Par défaut, Unreal croit le client sur l'endroit d'où il regarde, et lui envoie ce qui s'y trouve : un client modifié verrait
+// toute la carte. Ici, le serveur place lui-même la caméra derrière le personnage.
+void AAelyraPlayerController::SpawnPlayerCameraManager()
+{
+	Super::SpawnPlayerCameraManager();
+	if (PlayerCameraManager) PlayerCameraManager->bUseClientSideCameraUpdates = false;
 }
 
 void AAelyraPlayerController::AcknowledgePossession(APawn* Body)
@@ -149,13 +159,33 @@ TArray<AAelyraBody*> AAelyraPlayerController::Foes() const
 	{
 		const FVector Gap = It->GetActorLocation() - From;
 		const double Distance = Gap.Size2D(), Facing = FVector::DotProduct(Gap.GetSafeNormal2D(), Eyes);
-		if (!It->GetCombat()->bAlive || Distance > 4000 || Facing < .2) continue;
+		if (It->IsAlly() || !It->GetCombat()->bAlive || Distance > 4000 || Facing < .2) continue;
 		Found.Emplace(Distance * (2 - Facing), *It);
 	}
 	Found.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; });
 	TArray<AAelyraBody*> Out;
 	for (const auto& Row : Found) Out.Add(Row.Value);
 	return Out;
+}
+
+// Joueur qu'une aide vise : celui sous le regard, un joueur à terre d'abord.
+AAelyraBody* AAelyraPlayerController::Friend(float Range) const
+{
+	const AAelyraBody* Mine = Hero();
+	if (!Mine) return nullptr;
+	AAelyraBody* Best = nullptr;
+	double High = .9;  // à moins de 25 degrés du regard ; un joueur à terre passe devant tous les autres
+	const FVector From = Mine->GetActorLocation(), Eyes = GetControlRotation().Vector().GetSafeNormal2D();
+	for (TActorIterator<AAelyraCharacter> It(GetWorld()); It; ++It)
+	{
+		const FVector Gap = It->GetActorLocation() - From;
+		const double Facing = FVector::DotProduct(Gap.GetSafeNormal2D(), Eyes);
+		const double Score = Facing + (It->GetCombat()->bAlive ? 0 : 1);
+		if (*It == Mine || !It->GetCombat()->Id || Facing < .9 || Gap.Size2D() > Range || Score <= High) continue;
+		High = Score;
+		Best = *It;
+	}
+	return Best;
 }
 
 void AAelyraPlayerController::NextTarget()
@@ -186,10 +216,17 @@ bool AAelyraPlayerController::Aim(float Range, FVector& Out) const
 void AAelyraPlayerController::UseSlot(int32 Slot)
 {
 	AAelyraBody* Mine = Hero();
-	if (!Mine || !Mine->GetCombat()->Abilities.IsValidIndex(Slot)) return;
-	const FName Id = Mine->GetCombat()->Abilities[Slot];
+	const FName Id = Mine ? Mine->GetCombat()->AbilityAt(Slot) : FName();
+	if (Id.IsNone()) return;
 	const TArray<FAelyraAbilityView> Views = Profile->AbilityViews();
 	const FAelyraAbilityView* View = Views.FindByPredicate([Id](const FAelyraAbilityView& V) { return V.Id == Id; });
+	if (View && View->bAlly)
+	{
+		// Une aide ne vise jamais une créature. Sans personne en vue, elle est pour soi.
+		AAelyraBody* Chosen = Cast<AAelyraCharacter>(Target.Get());
+		Mine->GetCombat()->UseAbility(Id, Chosen ? Chosen : Friend(View->Range));
+		return;
+	}
 	if (!GetTarget()) NextTarget();
 	AAelyraBody* Foe = GetTarget();
 	FVector Point;

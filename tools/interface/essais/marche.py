@@ -88,7 +88,7 @@ def state(game):
 def server(game):
     """De quoi rejouer le serveur dans la page."""
     w, me, e = game.world, partie.ME, game.world.rules.economy
-    return {"serie": w._serial, "bourse": e["supply"], "voisin": e["neighbour"], "boutique": {k: e["shop"][k] for k in ("rarities", "categories", "price_mult", "specialty_mult")},
+    return {"serie": w._serial, "bourse": e["supply"], "voisin": e["neighbour"], "ailleurs": [a.id for a in game.herd.animals.values() if a.owner != me and a.listed is None], "boutique": {k: e["shop"][k] for k in ("rarities", "categories", "price_mult", "specialty_mult")},
             "rachete": list(game.market.bought_back.get(me, (None, 0, None, 0))), "conclues": list(game.market.concluded.get(me, (None, 0))), "service": seconds(game.hunt.services[me]) if me in game.hunt.services else None}
 
 

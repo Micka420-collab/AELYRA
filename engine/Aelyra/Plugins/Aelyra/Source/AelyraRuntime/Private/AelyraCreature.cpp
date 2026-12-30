@@ -28,11 +28,13 @@ void AAelyraCreature::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME_CONDITION(AAelyraCreature, Build, COND_InitialOnly);
+	DOREPLIFETIME_CONDITION(AAelyraCreature, bAlly, COND_InitialOnly);
 }
 
-void AAelyraCreature::SetBuild(float Radius)
+void AAelyraCreature::SetBuild(float Radius, bool bFriend)
 {
 	Build = Radius;
+	bAlly = bFriend;
 	OnRep_Build();
 }
 

@@ -215,6 +215,7 @@ void buying(const Shop& shop, std::mt19937& dice) {
     m.place(shop.city, {{shop.sales.at(there).city, shop.now + 3600}}); m.refresh();
     check(m.courier(shop.sales.at(there)) == 0 && has(text(m, "Lieu_Texte"), "pas de coursier"), "croisement : aucun coursier");
     m.clock(shop.now + 60); check(has(text(m, "Lieu_Texte"), "59\u00A0min"), "le temps qui reste s'écoule : " + text(m, "Lieu_Texte"));
+    m.clock(shop.now + 61); check(has(text(m, "Lieu_Texte"), "58\u00A0min"), "la minute change à son heure, pas à celle de l'horloge : " + text(m, "Lieu_Texte"));
     m.clock(shop.now + 3600); check(m.courier(shop.sales.at(there)) == shop.way(shop.sales.at(there)) && !has(text(m, "Lieu_Texte"), "pas de coursier"), "croisement fini : le coursier se paie");
     verify(m, c.sheet, "croisement fini");
 }

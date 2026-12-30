@@ -122,6 +122,6 @@ def right():
 
 
 def build():
-    body = [purse(1372, 100), *left(), *middle(), *right()]
+    body = [purse(1372, 113), *left(), *middle(), *right()]
     return frame("Domaines", "Domaines", "UI/ICO_Maison", body,
                  {"Ville": TOWNS, "Terrain": ROWS, "Piece": LOTS, "Acces": ACCESS, "Ami": PEOPLE, "LieuLigne": LINES, "LimiteLigne": LIMITS, "Specialite": SPECIALTIES})

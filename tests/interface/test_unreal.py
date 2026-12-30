@@ -68,6 +68,11 @@ class Unreal(unittest.TestCase):
         inside = source[source.index("bool UAelyraEcran::Setup"):]
         self.assertEqual(re.findall(rf"^.*(?:[\w>&*] |\*|&)(?:{members})(?: =|\(|,|\)|;).*$", re.sub(r"(->|\.|::)(\w+)", "", inside), re.M), [])
 
+    def test_written_text_is_compared_with_its_case(self):
+        """« == » et « != » entre deux FString ignorent la casse : un champ ne verrait pas « b » devenir « B »."""
+        for path in (MODULE / "Private" / "Interface").glob("*.cpp"):
+            self.assertEqual(re.findall(r"^.*ToString\(\) [!=]= .*$", path.read_text("utf-8"), re.M), [], path.name)
+
 
 def glyphs(path):
     """Codes de caractères d'une police TrueType, lus dans sa table cmap (format 4)."""

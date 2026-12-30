@@ -11,7 +11,7 @@
     {"type": "SizeBox", "w": 1536, "h": 864, "children": [
      {"type": "CanvasPanel", "name": "Maquette", "children": [
       {"type": "Image", "image": "UI/Fenetre", "slot": {"x": 96, "y": 92, "w": 1344, "h": 704}},
-      {"type": "HorizontalBox", "name": "Bourse", "slot": {"x": 1372, "y": 100, "pivot": [1, 0]}, "children": [
+      {"type": "HorizontalBox", "name": "Bourse", "slot": {"x": 1372, "y": 113, "pivot": [1, 0]}, "children": [
        {"type": "TextBlock", "name": "Bourse_Or", "text": "", "font": "Section", "slot": {"halign": "right", "valign": "center"}},
        {"type": "Image", "image": "UI/ICO_Pieces", "w": 28, "h": 28, "slot": {"halign": "center", "valign": "center", "pad": [8, 2, 0, 0]}}
       ]},
@@ -403,10 +403,8 @@
       {"type": "TextBlock", "name": "Lieu_Vide", "text": "", "font": "Corps", "wrap": 260, "justify": "center", "slot": {"x": 1070, "y": 406, "w": 260, "h": 80}, "shown": false},
       {"type": "CanvasPanel", "slot": {"x": 538, "y": 48, "w": 460, "h": 84}, "children": [
        {"type": "Image", "image": "UI/FenetreTitre", "slot": {"x": 0, "y": 0, "w": 460, "h": 84}},
-       {"type": "HorizontalBox", "slot": {"x": 230, "y": 41, "pivot": [0.5, 0.5]}, "children": [
-        {"type": "Image", "image": "UI/ICO_Maison", "w": 38, "h": 38, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 12, 0]}},
-        {"type": "TextBlock", "text": "Domaines", "font": "Banniere", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 5]}}
-       ]}
+       {"type": "Image", "image": "UI/ICO_Maison", "slot": {"x": 86, "y": 19, "w": 42, "h": 42}},
+       {"type": "TextBlock", "text": "Domaines", "font": "Banniere", "shadow": true, "slot": {"x": 272, "y": 38, "pivot": [0.5, 0.5]}}
       ]},
       {"type": "Overlay", "name": "Fermer", "slot": {"x": 1388, "y": 104, "w": 40, "h": 40}, "hit": true, "children": [
        {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},

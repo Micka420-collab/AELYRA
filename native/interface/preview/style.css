@@ -39,6 +39,9 @@ html, body { margin: 0; height: 100%; background: var(--laque); color: var(--ivo
 .pages [data-nom="Dialogue"] > .CanvasPanel { translate: var(--suit) 0; scale: .77; }
 .pages [data-nom="Avis_Bloc"] { translate: var(--suit) 0; }
 .pages [data-nom="Avis"] { max-width: 420px !important; }
+.pages [data-nom="Capture"] > .CanvasPanel { translate: var(--suit) 0; scale: .77; }
+.pages .suit { left: calc(768px + var(--suit) + (var(--n) - 2.5) * 84px) !important; width: 84px !important; }   /* onglets : tous sur la page visible, en icônes */
+.pages .suit .TextBlock { display: none; }
 #pages { display: none; }
 .pages [data-nom="Aide"] { display: none; }                  /* au doigt, le rappel des touches ne sert à rien */
 .pages #pages { position: fixed; inset: auto 0 0 0; height: calc(56px + env(safe-area-inset-bottom)); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #04121B; border-top: 1px solid #8a6a3c; }
@@ -62,3 +65,13 @@ html, body { margin: 0; height: 100%; background: var(--laque); color: var(--ivo
 #ecrans button[aria-current=true] { color: var(--jade); border-color: var(--jade); }
 #fantome { position: fixed; width: 60px; height: 60px; transform: translate(-50%, -50%); pointer-events: none; z-index: 9; filter: drop-shadow(0 6px 10px #000a); }
 [data-reglette] { touch-action: none; }
+
+/* Préférences de l'écran des réglages. */
+.contraste .u.TextBlock, .contraste .u.EditableText { filter: brightness(1.35); text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 9px #000; }
+.contraste .u.encre { filter: brightness(.3); text-shadow: none; }
+.contraste [data-nom="Decor"] { filter: brightness(.3); }
+.contraste :is([data-etat="Vif"], [data-etat="Vive"], [data-etat="Choisi"], [data-etat="Choisie"], [data-etat="ChoisiVif"], [data-nom$="_Lueur"]:not([data-etat])) { outline: 3px solid #fff; outline-offset: -8px; border-radius: 9px; }
+.contraste [data-nom$="_Lueur"] { outline-offset: -13px !important; }
+.contraste .u.TextBlock[data-etat] { outline: none; }
+.calme .tourne, .calme .bat { animation: none !important; }
+.sans-aide [data-nom="Aide"] { display: none !important; }

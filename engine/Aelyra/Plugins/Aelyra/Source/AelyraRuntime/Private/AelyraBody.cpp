@@ -3,7 +3,7 @@
 #include "AelyraCombatComponent.h"
 #include "AelyraMovementComponent.h"
 #include "AelyraPresentation.h"
-#include "AelyraSettings.h"
+#include "AelyraRealmSubsystem.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -56,6 +56,7 @@ FVector AAelyraBody::Feet() const { return GetActorLocation() - FVector(0, 0, Ge
 
 void AAelyraBody::Show(const FAelyraCue& Cue)
 {
-	if (const UAelyraPresentation* Looks = GetDefault<UAelyraSettings>()->Presentation.LoadSynchronous()) Looks->Play(this, Cue);
+	const UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
+	if (const UAelyraPresentation* Looks = Zone ? Zone->GetLooks() : nullptr) Looks->Play(this, Cue);
 	OnShown(Cue);
 }

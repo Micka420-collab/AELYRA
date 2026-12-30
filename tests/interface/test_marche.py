@@ -102,7 +102,7 @@ class Marche(unittest.TestCase):
     def test_same_rules_as_the_server(self):
         for seed in (1, 2, 3):
             with self.subTest(seed=seed):
-                self.assertGreater(parite.compare(self, "marche", random_day(seed, 260), state, typed=typed, events=EVENTS), 60)
+                self.assertGreater(parite.compare(self, "marche", random_day(seed, 260), state, typed=typed, facts=EVENTS), 60)
 
     def test_every_refusal_is_met(self):
         """Les trente ventes de la semaine, les vingt ventes ouvertes et la bourse vide sont vraiment atteintes."""
@@ -111,12 +111,12 @@ class Marche(unittest.TestCase):
         week = [step for i in range(30) for step in (["market.sell_item", "living_fiber", "1", "100"], ["acheteur", lids[i]])]
         answers = parite.replay("marche", many)
         self.assertEqual([a["raison"] for a in answers[-3:]], ["Tu as trop de ventes en cours"] * 3)
-        parite.compare(self, "marche", many, state, typed=typed, events=EVENTS)
-        parite.compare(self, "marche", week, state, typed=typed, events=EVENTS)
+        parite.compare(self, "marche", many, state, typed=typed, facts=EVENTS)
+        parite.compare(self, "marche", week, state, typed=typed, facts=EVENTS)
         sold = parite.replay("marche", week)
         gains = [b["etat"]["or"] - a["etat"]["or"] for a, b in zip(sold[::2], sold[1::2])]
         self.assertEqual((gains[0], gains[-1]), (97, 80), "le port prend 3 %, puis 20 % après trente ventes")
-        parite.compare(self, "marche", [["market.buyback", "ore_fragment", "6"]] * 9 + [["temps", 86400], ["market.buyback", "ore_fragment", "6"]] * 7, state, typed=typed, events=EVENTS)
+        parite.compare(self, "marche", [["market.buyback", "ore_fragment", "6"]] * 9 + [["temps", 86400], ["market.buyback", "ore_fragment", "6"]] * 7, state, typed=typed, facts=EVENTS)
 
     def test_animals_that_do_not_sell_and_recipes_out_of_reach(self):
         """Un monde où Yin débute et où ses animaux attendent un petit, sont équipés ou l'ont suivie dans l'histoire."""
@@ -129,11 +129,11 @@ class Marche(unittest.TestCase):
             held[0].pregnancy, held[1].gear, held[2].bound = {}, {r["slot"]: k for k, r in list(p.game.world.rules.gear.items())[:1]}, True
             return p
         beasts = [a["id"] for a in marche.animals(beginner().game)]
-        steps = [["market.sell_animal", a, "120"] for a in beasts] + [["market.sell_animal", beasts[0], "120"], ["market.cancel", "s999999"], ["craft.make", "r_inconnue", "1"]]
+        steps = [["market.sell_animal", a, "120"] for a in beasts * 2] + [["market.cancel", "s999999"], ["craft.make", "r_inconnue", "1"]]
         steps += [["craft.make", r, "1"] for r in partie.shared().game.world.rules.recipes]
         world = beginner()
         with mock.patch.object(partie, "shared", lambda: world), mock.patch.object(partie, "build", beginner):
-            parite.compare(self, "marche", steps, state, typed=typed, events=EVENTS)
+            parite.compare(self, "marche", steps, state, typed=typed, facts=EVENTS)
             met = {a["raison"] for a in parite.replay("marche", steps)}
         for reason in ("Attends d’abord la naissance", "Retire d’abord son équipement et son apparence", "Il t’a suivi dans l’histoire : il ne se vend pas", "Cet animal est en vente",
                        "Cette vente est terminée", "Recette inconnue", "Niveau insuffisant pour cette recette", "Ton métier n’est pas assez avancé"):

@@ -272,7 +272,7 @@ void requests(Bench& b, Json state) {
         if (!why.empty()) { check(!v.dialog().open && text(v, "Avis") == why, why); continue; }
         check(v.dialog().open && v.dialog().danger && v.dialog().at == 1, "la question du départ choisit Annuler");
         v.act(Act::Accept); check(v.requests().empty(), "Entrée garde l'animal");
-        b.press("Geste", 6); v.act(Act::Left); v.act(Act::Accept);
+        b.press("Geste", 6); v.act(Act::Right); v.act(Act::Accept);
         check(is(v.requests(), "animal.release", {id}), "relâcher " + id);
         ++freed;
     }
@@ -304,7 +304,7 @@ void requests(Bench& b, Json state) {
     v.show(he); v.turn(1);
     b.press("Peau", 0);
     check(v.dialog().open && v.dialog().danger, "revenir en arrière se confirme");
-    v.act(Act::Left); v.act(Act::Accept);
+    v.act(Act::Right); v.act(Act::Accept);
     check(is(v.requests(), "animal.revert", {he}), "première peau");
 
     // Objet d'enclos : posé pour de bon.
@@ -321,7 +321,7 @@ void requests(Bench& b, Json state) {
             check(told(2) == (a.due >= 0), "naissance annoncée : " + a.name);
             check(told(3) == (!p.id.empty() && a.due < 0 && book.unfit(a, a.female, b.now).empty()), "prêt pour un petit : " + a.name);
         }
-        if (p.id.empty()) { check(is(b.press("Poser", 0), "ouvrir_ecran", {"Demeure"}), "l'écurie renvoie à la demeure"); continue; }
+        if (p.id.empty()) { check(is(b.press("Poser", 0), "ouvrir_ecran", {"Domaines"}), "l’écurie renvoie aux domaines"); continue; }
         b.press("Poser", 0);
         check(v.options().size() == book.rules.objects.size(), "tous les objets d'enclos");
         const auto options = v.options();

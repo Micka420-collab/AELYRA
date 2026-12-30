@@ -24,7 +24,7 @@ constexpr Piece kPieces[Mounts::kHarness] = {
     {"UI/ICO_Rose", "Choisir une apparence", "Aucune apparence de monture dans ton sac. Certaines se fabriquent, d’autres se trouvent."},
 };
 constexpr const char* kRoles[] = {"Grand-mère maternelle", "Grand-père maternel", "Grand-mère paternelle", "Grand-père paternel"};
-constexpr double kRowsRun = 492, kChoicesRun = 312, kGaugeWide = 282;   // course des curseurs et largeur d’une jauge, comme dans la fiche
+constexpr double kRowsRun = 492, kChoicesRun = 334, kGaugeWide = 282;   // course des curseurs et largeur d’une jauge, comme dans la fiche
 
 std::string tenth(double v) {
     const long long n = std::llround(v * 10), whole = std::llabs(n) / 10, part = std::llabs(n) % 10;
@@ -678,7 +678,7 @@ bool Mounts::press(const std::string& zone, int index) {
     if (zone == "Poser" || (zone == "Objet" && again())) {
         const Place* p = place();
         if (!p) return false;
-        if (p->id.empty()) { ask("ouvrir_ecran", {"Demeure"}); cue("Page"); }
+        if (p->id.empty()) { ask("ouvrir_ecran", {"Domaines"}); cue("Page"); }
         else open(Pick::Thing);
         return true;
     }
@@ -920,7 +920,7 @@ void Mounts::draw_molt(const Beast& a) {
     const HerdRules& r = book_.rules;
     const int is = book_.form_index(a), next = is < 0 ? 0 : is % 2 + 1;
     view_.text("Mue_Titre", "La Mue " + of(call(a)));
-    view_.text("Mue_Texte", "Deux voies, deux paliers. La première mue choisit la voie, la seconde l’achève. Seule une Première peau permet de revenir en arrière.");
+    view_.text("Mue_Texte", "La première mue choisit une voie, la seconde l’achève. Seule une Première peau permet de revenir en arrière.");
     auto gift = [&](const Form& form) { return r.aptitudes[size_t(form.aptitude)].name + " +" + percent(form.bonus); };
     for (int i = 0; i < kForms; ++i) {
         const Form& form = f.forms[size_t(i)];
@@ -935,7 +935,7 @@ void Mounts::draw_molt(const Beast& a) {
     const Form& form = f.forms[size_t(shape_)];
     view_.text("Mue_Nom", form.name); view_.text("Mue_Allure", form.look);
     view_.text("Mue_Don", gift(form) + (shape_ % 2 ? ", à la place de +" + percent(f.forms[size_t(shape_ - 1)].bonus) : ""));
-    view_.text("Mue_Avant", f.rides ? "En voyage, aujourd’hui puis après la mue" : "Ce que la mue lui change");
+    view_.text("Mue_Avant", f.rides ? "En voyage, avant et après la mue" : "Ce que la mue lui change");
     const Ride old = book_.ride(a, a.form), then = book_.ride(a, form.id);
     auto line = [&](int i, const char* name, double x, double y, const std::string& p, const std::string& q) {
         const Fact fact{name, p == q ? p : p + "  →  " + q, y > x + 1e-9 ? 1 : y < x - 1e-9 ? -1 : 0};
@@ -1051,7 +1051,7 @@ void Mounts::draw_chances(const Beast& m, const Beast& d) {
     const int robe = order[size_t(shown)];
     const double p = odds[size_t(robe)];
     const Coat coat = HerdBook::robe_coat(robe);
-    view_.text("Robes_Compte", plural(possible, "robe possible", "robes possibles") + ", tu en as " + number(static_cast<long long>(owned.size())) + " sur " + number(kRobes));
+    view_.text("Robes_Compte", plural(possible, "possible", "possibles") + ", tu en as " + number(static_cast<long long>(owned.size())) + " sur " + number(kRobes));
     view_.text("Robe_Texte", HerdBook::robe(f, coat) + " : " + (p <= 0 ? "impossible avec ces parents" : percent(p) + (parent_has(coat[0]) && parent_has(coat[1]) ? "" : ", par éveil d’une souche")) + (owned.count(robe) ? ". Tu l’as déjà." : "."));
     std::string middle;
     for (int k = 0; k < kAptitudes; ++k) {
@@ -1120,7 +1120,7 @@ void Mounts::draw_pen(const Place& p) {
         cell("_Nature", nature); cell("_Objets", things); cell("_Total", nature + things);
     }
     view_.text("Enclos_Texte", stable ? "À l’écurie, un animal se repose à " + percent(r.stable_rest) + " de sa vitesse, ne donne aucune récolte et ne peut pas concevoir de petit. Seul un enclos le permet."
-                                      : "Ces effets valent pour chaque animal du lieu. Les objets s’usent tant qu’un animal est là, et un enclos vide les épargne. La confiance se gagne surtout par tes soins.");
+                                      : "Pareil pour chaque animal du lieu. Un enclos vide n’use pas ses objets. La confiance vient surtout de tes soins.");
     std::array<std::string, kWaits> lists;
     auto add = [&](int i, const Beast& b, const std::string& more = "") { lists[size_t(i)] += (lists[size_t(i)].empty() ? "" : ", ") + (b.name.empty() ? "Sans nom" : b.name) + more; };
     for (auto& b : book_.beasts) {
@@ -1164,10 +1164,10 @@ void Mounts::draw_pen(const Place& p) {
         view_.place("Objet_Fiche", 506, 60 + 116 * ((std::min(kThings, p.objects) + 3) / 4));   // juste sous la dernière rangée de cases
         view_.text("Objet_Nom", t ? catalog_.item(t->item).name : "Place libre");
         const PenObject& rule = t ? r.objects.at(t->item) : PenObject();
-        view_.text("Objet_Texte", t ? r.gauges[size_t(rule.gauge)].name + " " + change(rule.per_h) + " par h pour chaque animal. Encore " + hours(book_.left(p, *t, now())) + " de service." : "Un objet posé ici servira à tous les animaux du lieu.");
+        view_.text("Objet_Texte", t ? r.gauges[size_t(rule.gauge)].name + " " + change(rule.per_h) + " par h pour chaque animal, encore " + hours(book_.left(p, *t, now())) + "." : "Un objet posé ici servira à tous les animaux du lieu.");
     }
     const bool full = int(live.size()) >= p.objects;
-    draw_button(view_, "Poser_00", stable ? "Voir tes enclos dans la Demeure" : full ? "Plus de place pour un objet" : "Poser un objet", stable || !full, lit("Poser", 0));
+    draw_button(view_, "Poser_00", stable ? "Voir tes domaines" : full ? "Plus de place pour un objet" : "Poser un objet", stable || !full, lit("Poser", 0));
 }
 
 void Mounts::draw_choices() {
@@ -1180,7 +1180,7 @@ void Mounts::draw_choices() {
         case Pick::Food: title = "Nourrir " + call(*a); text = book_.rules.gauges[kSatiety].name + " " + number(int(book_.life(*a, now()).gauges[kSatiety])) + " sur 100. Voici tout ce qu’" + he(*a) + " mange."; break;
         case Pick::Gear: title = kPieces[slot_].title; text = "Son niveau : " + number(book_.level(*a)) + ". L’ancienne pièce revient dans ton sac."; none = kPieces[slot_].none; break;
         case Pick::Skin: title = kPieces[kGear].title; text = "Une apparence se voit, sans rien changer à ses capacités."; none = kPieces[kGear].none; break;
-        case Pick::Move: title = "Où emmener " + call(*a) + "\u00A0?"; text = up(he(*a)) + " occupe " + plural(book_.family(*a).places, "place", "places") + ". Aujourd’hui : " + where(a->pen) + "."; none = "Tu n’as pas encore d’enclos. Le registre des domaines, dans la Demeure, en propose."; break;
+        case Pick::Move: title = "Où emmener " + call(*a) + "\u00A0?"; text = up(he(*a)) + " occupe " + plural(book_.family(*a).places, "place", "places") + ". Aujourd’hui : " + where(a->pen) + "."; none = "Tu n’as pas encore d’enclos. L’écran des domaines en propose."; break;
         case Pick::Stud: title = "La saillie " + of(call(*a)); text = "Proposée aux éleveurs du serveur à " + gold(a->stud) + "."; break;
         case Pick::Mother: title = "Choisir la mère"; text = a->female ? "Toutes tes femelles." : "Tes femelles de cette espèce."; none = "Tu n’as aucune femelle de cette espèce."; break;
         case Pick::Father: title = "Choisir le père"; text = a->female ? "Tes mâles de cette espèce, et ceux que d’autres proposent." : "Tous tes mâles."; none = "Aucun mâle de cette espèce, ni chez toi ni proposé par un éleveur."; break;

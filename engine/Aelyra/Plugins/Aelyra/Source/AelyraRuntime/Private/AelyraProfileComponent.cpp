@@ -328,6 +328,7 @@ TArray<FAelyraAbilityView> UAelyraProfileComponent::AbilityViews() const
 		View.Endurance = float(Ability.cost);
 		View.Gauge = Ability.gauge_cost;
 		View.bAimed = Ability.shape == aelyra::Shape::Circle;
+		View.bAlly = Ability.shape == aelyra::Shape::Ally;
 		View.bReady = Combat->bAlive && View.Remaining <= 0 && Combat->Endurance >= View.Endurance && Combat->Gauge >= View.Gauge && !Combat->IsCasting();
 	}
 	return Out;

@@ -32,7 +32,7 @@ def mark(name=None):
 
 def gauge(name, x, y, w, seuil=False):
     """Nom, valeur et barre ; un trait clair marque le seuil si on le demande."""
-    return canvas(name, text("Petit", name=f"{name}_Nom").at(0, 0, w - 90, 22), text("Corps", name=f"{name}_Valeur", justify="right").at(w - 90, -2, 90, 24),
+    return canvas(name, text("Petit", name=f"{name}_Nom").at(0, 0, w - 90, 22), text("Corps", name=f"{name}_Valeur", justify="right").at(w - 90, -2, 90, 26),
                   image("UI/Jauge").at(0, 22, w, 16), bar(f"{name}_Barre", "UI/JaugePleine", w - 16, 8).at(8, 26, w - 16, 8),
                   *([mark(name=f"{name}_Seuil").at(0, 20, 6, 20)] if seuil else [])).at(x, y, w, 40)
 
@@ -49,7 +49,7 @@ def line(i):
     n = f"Ligne_{i:02}"
     return tiled("Ligne", i, LX, LY + i * STEP, LW, STEP - 6,
                  canvas(f"{n}_Lieu", image(color="#D9A45A4D").at(0, STEP - 8, LW, 1), image("UI/ICO_Maison", name=f"{n}_Icone").at(6, 11, 28, 28),
-                        text("Section", name=f"{n}_Titre", overflow="ellipsis").at(44, 8, 214, 32), text("Corps", name=f"{n}_Places", justify="right").at(262, 13, 74, 24)).at(0, 0, LW, STEP - 6),
+                        text("Section", name=f"{n}_Titre", overflow="ellipsis").at(44, 8, 214, 32), text("Corps", name=f"{n}_Places", justify="right").at(262, 13, 74, 26)).at(0, 0, LW, STEP - 6),
                  canvas(f"{n}_Bete", image(color="#04121B", name=f"{n}_A").at(2, 3, 6, 22), image(color="#04121B", name=f"{n}_B").at(2, 25, 6, 22),
                         *portrait(f"{n}_Portrait", 14, 3, 58, 44),
                         text("Ligne", name=f"{n}_Nom", overflow="ellipsis").at(84, 1, 178, 26), text("Petit", name=f"{n}_Genre", overflow="ellipsis").at(84, 25, 220, 22),
@@ -69,9 +69,9 @@ def herd():
 
 def gesture(i):
     n = f"Geste_{i:02}"
-    return tiled("Geste", i, 646, 170 + i * 53, 256, 46,
-                 image("UI/ICO_Main", name=f"{n}_Icone").at(8, 9, 28, 28), text("Ligne", name=f"{n}_Nom").at(48, 0, 204, 25).states(Normal=dict(color=IVOIRE), Eteint=dict(color=DIM)),
-                 text("Petit", name=f"{n}_Detail", overflow="ellipsis").at(48, 23, 204, 22).states(Normal=dict(color=SOFT), Eteint=dict(color=DIM)))
+    return tiled("Geste", i, 646, 172 + i * 53, 256, 46,
+                 image("UI/ICO_Main", name=f"{n}_Icone").at(6, 9, 28, 28), text("Ligne", name=f"{n}_Nom").at(42, -1, 214, 27).states(Normal=dict(color=IVOIRE), Eteint=dict(color=DIM)),
+                 text("Petit", name=f"{n}_Detail", overflow="ellipsis").at(42, 24, 214, 22).states(Normal=dict(color=SOFT), Eteint=dict(color=DIM)))
 
 
 def animal():
@@ -90,15 +90,15 @@ def animal():
         *[w for i, name in enumerate(("Selle", "Sacoches", "Talisman", "Apparence")) for w in
           (tile("Harnais", i, 68).at(i * 76, 426, 68, 68), text("Vignette", name, justify="center").at(i * 76 - 6, 499, 80, 20))],
 
-        text("Section", "Jauges").at(mid, 0, 200, 30), *[gauge(f"Jauge_{i:02}", mid, 38 + i * 46, 282, True) for i in range(4)],
+        text("Section", "Jauges").at(mid, -2, 200, 34), *[gauge(f"Jauge_{i:02}", mid, 38 + i * 46, 282, True) for i in range(4)],
         mark().at(mid + 4, 221, 6, 20), text("Vignette", "Ce qu’il faut pour avoir un petit").at(mid + 20, 220, 260, 20),
-        text("Section", "Aptitudes").at(mid, 252, 200, 30), *[gauge(f"Aptitude_{i:02}", mid, 290 + i * 44, 282) for i in range(4)],
-        text("Petit", name="Empreintes", wrap=282, lines=3).at(mid, 474, 282, 66),
+        text("Section", "Aptitudes").at(mid, 250, 200, 34), *[gauge(f"Aptitude_{i:02}", mid, 290 + i * 44, 282) for i in range(4)],
+        text("Petit", name="Empreintes", wrap=282, lines=3).at(mid, 474, 282, 80),
 
         panel(right - 20, -10, 290, 560),
-        text("Section", "Voyage").at(right, 8, 200, 30), column(None, *[fact("Voyage", i) for i in range(4)]).at(right, 44, 256, 106),
-        text("Corps", name="Voyage_Vide", wrap=256).at(right, 44, 256, 100).hidden(),
-        image("UI/Filet").at(right, 152, 256, 9), *[gesture(i) for i in range(GESTURES)]).at(X, Y, W, H)
+        text("Section", "Voyage").at(right, 5, 200, 34), column(None, *[fact("Voyage", i) for i in range(4)]).at(right, 36, 256, 126),
+        text("Corps", name="Voyage_Vide", wrap=256).at(right, 40, 256, 118).hidden(),
+        image("UI/Filet").at(right, 158, 256, 9), *[gesture(i) for i in range(GESTURES)]).at(X, Y, W, H)
 
 
 # ---------------------------------------------------------------- Page de la Mue
@@ -107,7 +107,7 @@ def form(i):
     n, x, y = f"Forme_{i:02}", (i % 2) * 284, 82 + (i // 2) * 202
     return tiled("Forme", i, x, y, 262, 186, image("UI/PanneauFin").at(0, 0, 262, 186),
                  image("Icones/molt_shard_stone", name=f"{n}_Icone").at(16, 16, 52, 52), text("Ligne", name=f"{n}_Nom", wrap=172, lines=2).at(78, 14, 174, 50),
-                 text("Petit", name=f"{n}_Allure", wrap=230, lines=2).at(16, 77, 232, 44), text("Corps", name=f"{n}_Don").at(16, 123, 232, 24),
+                 text("Petit", name=f"{n}_Allure", wrap=230, lines=2).at(16, 74, 232, 50), text("Corps", name=f"{n}_Don").at(16, 124, 232, 25),
                  image("UI/ICO_Cadenas", name=f"{n}_Marque").at(14, 150, 22, 22), text("Petit", name=f"{n}_Etat", overflow="ellipsis").at(42, 150, 206, 22))
 
 
@@ -118,16 +118,16 @@ def check_line(name, x, y, w):
 def molt():
     right = 590
     return canvas(
-        "PageMue", text("Section", name="Mue_Titre", overflow="ellipsis").at(0, 0, 546, 32), text("Petit", name="Mue_Texte", wrap=546, lines=2).at(0, 32, 546, 42),
+        "PageMue", text("Section", name="Mue_Titre", overflow="ellipsis").at(0, 0, 546, 32), text("Petit", name="Mue_Texte", wrap=546, lines=2).at(0, 30, 546, 52),
         *[form(i) for i in range(FORMS)], *[image("UI/ICO_Chevron").at(263, 165 + i * 202, 20, 20) for i in range(2)],
-        button("Peau_00", style="Corps").at(0, 492, 330, 42), text("Petit", name="Retour_Texte", wrap=206, lines=2).at(342, 502, 206, 42),
+        button("Peau_00", style="Corps").at(0, 492, 330, 42), text("Petit", name="Retour_Texte", wrap=206, lines=2).at(342, 500, 206, 53),
         panel(right - 20, -10, 346, 560),
-        text("Section", name="Mue_Nom", wrap=308).at(right, 10, 308, 32), text("Petit", name="Mue_Allure", wrap=308, lines=2).at(right, 44, 308, 42),
+        text("Section", name="Mue_Nom", wrap=308).at(right, 10, 308, 32), text("Petit", name="Mue_Allure", wrap=308, lines=2).at(right, 42, 308, 48),
         text("Corps", name="Mue_Don", wrap=308, lines=2).at(right, 90, 308, 48),
         image("UI/Filet").at(right, 146, 308, 9), text("Petit", name="Mue_Avant").at(right, 162, 308, 22),
-        column(None, *[fact("Effet", i) for i in range(4)]).at(right, 190, 308, 106), text("Corps", name="Mue_Compagnon", wrap=308).at(right, 190, 308, 100).hidden(),
-        image("UI/Filet").at(right, 304, 308, 9), text("Petit", "Pour muer").at(right, 320, 308, 22),
-        *[check_line(f"Condition_{i:02}", right, 348 + i * 30, 308) for i in range(4)],
+        column(None, *[fact("Effet", i) for i in range(4)]).at(right, 186, 308, 126), text("Corps", name="Mue_Compagnon", wrap=308).at(right, 190, 308, 100).hidden(),
+        image("UI/Filet").at(right, 306, 308, 9), text("Petit", "Pour muer").at(right, 322, 308, 22),
+        *[check_line(f"Condition_{i:02}", right, 350 + i * 30, 308) for i in range(4)],
         button("Muer_00").at(right, 484, 308, 54)).at(X, Y, W, H).hidden()
 
 
@@ -144,13 +144,13 @@ def parent(i):
 
 def checks():
     """Une ligne par condition : la mère, puis le père. Le signe dit déjà tout, la valeur explique."""
-    y, out = 136, [text("Petit", "Mère", color=OR).at(158, 136, 100, 22), text("Petit", "Père", color=OR).at(282, 136, 100, 22)]
+    y, out = 136, [text("Petit", "Mère", color=OR).at(180, 136, 88, 22), text("Petit", "Père", color=OR).at(296, 136, 82, 22)]
     for i in range(CHECKS):
         n, line_y = f"Regle_{i:02}", y + 25 + i * 27
-        out += [text("Petit", name=f"{n}_Nom", overflow="ellipsis").at(0, line_y, 128, 22),
+        out += [text("Petit", name=f"{n}_Nom", overflow="ellipsis").at(0, line_y, 150, 22),
                 *[w for j, who in enumerate(("Mere", "Pere")) for w in
-                  (image("UI/ICO_Coche", name=f"{n}_{who}Ok").at(132 + j * 124, line_y, 20, 20),
-                   text("Petit", name=f"{n}_{who}", overflow="ellipsis").at(158 + j * 124, line_y, 96, 22).states(Bon=dict(color=IVOIRE), Mauvais=dict(color=ALERT)))]]
+                  (image("UI/ICO_Coche", name=f"{n}_{who}Ok").at(154 + j * 116, line_y, 20, 20),
+                   text("Petit", name=f"{n}_{who}", overflow="ellipsis").at(180 + j * 116, line_y, 88 - 6 * j, 22).states(Bon=dict(color=IVOIRE), Mauvais=dict(color=ALERT)))]]
     out.append(image("UI/Filet").at(0, y + 218, 378, 9))
     for i in range(COMMON):
         n, line_y = f"Commun_{i:02}", y + 232 + i * 27
@@ -159,7 +159,7 @@ def checks():
 
 
 def robe_cell(i):
-    n, x, y = f"Robe_{i:02}", (i % 7) * 62, 36 + (i // 7) * 60
+    n, x, y = f"Robe_{i:02}", (i % 7) * 62, 34 + (i // 7) * 58
     return tiled("Robe", i, x, y, 58, 54, canvas(f"{n}_Teinte", *robe(n, 0, 0, 46, 25)).at(6, 5, 46, 25),
                  image("UI/ICO_Coche", name=f"{n}_Marque").at(37, 16, 20, 20).hidden(),
                  text("Vignette", name=f"{n}_Chance", justify="center").at(-2, 33, 62, 20).states(Possible=dict(color=IVOIRE), Eveil=dict(color=GOOD), Nulle=dict(color=DIM)))
@@ -167,15 +167,15 @@ def robe_cell(i):
 
 def couple():
     w = 430
-    odds = canvas("Chances", text("Section", "Robes du petit").at(0, 0, 170, 30), text("Petit", name="Robes_Compte", justify="right", overflow="ellipsis").at(170, 6, 256, 22),
+    odds = canvas("Chances", text("Section", "Robes du petit").at(0, -2, 170, 34), text("Petit", name="Robes_Compte", justify="right", overflow="ellipsis").at(170, 6, 256, 22),
                   *[robe_cell(i) for i in range(ROBES)],
-                  text("Corps", name="Robe_Texte", overflow="ellipsis").at(0, 220, w, 24), text("Petit", name="Heritage", overflow="ellipsis").at(0, 246, w, 22), text("Petit", name="Portee", wrap=w, lines=2).at(0, 268, w, 44),
+                  text("Corps", name="Robe_Texte", overflow="ellipsis").at(0, 212, w, 24), text("Petit", name="Heritage", overflow="ellipsis").at(0, 238, w, 22), text("Petit", name="Portee", wrap=w, lines=2).at(0, 260, w, 46),
                   canvas("Pollen_00", image("UI/Case", name="Pollen_00_Case").at(0, 0, 28, 28).states(Non=dict(image="UI/Case"), Oui=dict(image="UI/CaseCochee")),
-                         text("Petit", name="Pollen_00_Texte", overflow="ellipsis").at(38, 3, w - 38, 22).states(Normal=dict(color=SOFT), Vif=dict(color="#FFFFFF"), Eteint=dict(color=DIM))).at(0, 320, w, 30).hit()).at(486, 132, w, 352)
+                         text("Petit", name="Pollen_00_Texte", wrap=w - 38, lines=2).at(38, 3, w - 38, 52).states(Normal=dict(color=SOFT), Vif=dict(color="#FFFFFF"), Eteint=dict(color=DIM))).at(0, 306, w, 52).hit()).at(486, 132, w, 352)
     due = canvas("Naissance", image("UI/Halo", opacity=0.35, tint="#67D8C4").at(115, 0, 200, 200), image("UI/ICO_Oeuf").at(155, 40, 120, 120),
                  text("Section", name="Naissance_Titre", wrap=w, justify="center").at(0, 200, w, 34), canvas("Naissance_Temps", image("UI/Jauge").at(0, 0, 320, 18), bar("Naissance_Barre", "UI/JaugePleine", 304, 10).at(8, 4, 304, 10)).at(55, 246, 320, 18),
                  text("Petit", name="Naissance_Texte", wrap=420, justify="center").at(5, 274, 420, 70)).at(486, 132, w, 352).hidden()
-    return canvas("PageCouple", parent(0), parent(1), image("UI/ICO_Losange").at(440, 12, 36, 36), text("Section", name="Parente", justify="center").at(376, 48, 164, 30), text("Vignette", name="Parente_Texte", justify="center", wrap=164).at(376, 78, 164, 40),
+    return canvas("PageCouple", parent(0), parent(1), image("UI/ICO_Losange").at(440, 12, 36, 36), text("Section", name="Parente", justify="center").at(376, 46, 164, 34), text("Vignette", name="Parente_Texte", justify="center", wrap=164).at(376, 78, 164, 40),
                   *checks(), odds, due, button("Couple_00").at(486, 492, w, 54), text("Petit", name="Couple_Texte", wrap=378, lines=3).at(0, 480, 378, 66)).at(X, Y, W, H).hidden()
 
 
@@ -184,8 +184,8 @@ def couple():
 def elder(prefix, i, x, y, w=276):
     n = f"{prefix}_{i:02}"
     return tiled(prefix, i, x, y, w, 96, image("UI/PanneauFin").at(0, 0, w, 96), canvas(f"{n}_Connu", *portrait(f"{n}_Portrait", 17, 20, 76, 57)).at(0, 0, 100, 96),
-                 image("UI/ICO_Patte", name=f"{n}_Inconnu", opacity=0.45).at(33, 26, 44, 44), text("Petit", name=f"{n}_Role").at(103, 12, 164, 22).states(Normal=dict(color=OR)),
-                 text("Ligne", name=f"{n}_Nom", overflow="ellipsis").at(103, 32, 162, 26), canvas(f"{n}_Robe", *robe(n, 0, 3, 32, 16), text("Petit", name=f"{n}_RobeNom", overflow="ellipsis").at(40, 0, 122, 22)).at(103, 60, 162, 24))
+                 image("UI/ICO_Patte", name=f"{n}_Inconnu", opacity=0.45).at(33, 26, 44, 44), text("Petit", name=f"{n}_Role", overflow="ellipsis").at(103, 12, 166, 22).states(Normal=dict(color=OR)),
+                 text("Ligne", name=f"{n}_Nom", overflow="ellipsis").at(103, 32, 162, 26), canvas(f"{n}_Robe", *robe(n, 0, 3, 28, 16), text("Petit", name=f"{n}_RobeNom", overflow="ellipsis").at(36, 0, 130, 22)).at(103, 60, 166, 24))
 
 
 def lineage():
@@ -212,16 +212,16 @@ def thing(i):
 def pen():
     cols = (150, 236, 322)
     return canvas("PageEnclos", text("Titre", name="Enclos_Nom", overflow="ellipsis").at(0, -4, 424, 42), text("Petit", name="Enclos_Genre", overflow="ellipsis").at(0, 36, 424, 22),
-                  text("Corps", name="Enclos_Places").at(0, 70, 424, 24), image("UI/Jauge").at(0, 98, 424, 16), bar("Enclos_Barre", "UI/JaugePleine", 408, 8).at(8, 102, 408, 8),
-                  text("Section", "Ce que donne ce lieu, par heure").at(0, 140, 424, 30),
+                  text("Corps", name="Enclos_Places").at(0, 70, 424, 26), image("UI/Jauge").at(0, 98, 424, 16), bar("Enclos_Barre", "UI/JaugePleine", 408, 8).at(8, 102, 408, 8),
+                  text("Section", "Ce que donne ce lieu, par heure").at(0, 138, 424, 34),
                   *[text("Petit", t, justify="right", color=OR).at(x, 178, 92, 22) for t, x in zip(("Nature", "Objets", "En tout"), cols)],
-                  *[w for i in range(4) for w in (text("Corps", name=f"Bilan_{i:02}_Nom").at(0, 206 + i * 32, 150, 24),
-                                                  *[text("Corps", name=f"Bilan_{i:02}_{k}", justify="right").at(x, 206 + i * 32, 92, 24).states(Egal=dict(color=IVOIRE), Plus=dict(color=GOOD), Moins=dict(color=ALERT)) for k, x in zip(("Nature", "Objets", "Total"), cols)])],
-                  text("Petit", name="Enclos_Texte", wrap=424, lines=3).at(0, 350, 424, 66),
-                  text("Section", "Ce qui t’attend ici").at(0, 430, 424, 30),
-                  *[w for i in range(WAITS) for w in (text("Petit", name=f"Attend_{i:02}_Nom").at(0, 464 + i * 23, 136, 22), text("Petit", name=f"Attend_{i:02}_Texte", overflow="ellipsis").at(140, 464 + i * 23, 284, 22).states(Plein=dict(color=IVOIRE), Vide=dict(color=DIM)))],
-                  panel(484, -10, 432, 560), text("Section", name="Objets_Titre").at(506, 10, 388, 30), *[w for i in range(THINGS) for w in thing(i)], text("Corps", name="Objets_Vide", wrap=350, justify="center").at(525, 150, 350, 120).hidden(),
-                  canvas("Objet_Fiche", text("Corps", name="Objet_Nom", overflow="ellipsis").at(0, 0, 388, 26), text("Petit", name="Objet_Texte", wrap=388, lines=2).at(0, 26, 388, 44)).at(506, 406, 388, 72),
+                  *[w for i in range(4) for w in (text("Corps", name=f"Bilan_{i:02}_Nom").at(0, 206 + i * 32, 150, 26),
+                                                  *[text("Corps", name=f"Bilan_{i:02}_{k}", justify="right").at(x, 206 + i * 32, 92, 26).states(Egal=dict(color=IVOIRE), Plus=dict(color=GOOD), Moins=dict(color=ALERT)) for k, x in zip(("Nature", "Objets", "Total"), cols)])],
+                  text("Petit", name="Enclos_Texte", wrap=424, lines=3).at(0, 346, 424, 80),
+                  text("Section", "Ce qui t’attend ici").at(0, 426, 424, 34),
+                  *[w for i in range(WAITS) for w in (text("Petit", name=f"Attend_{i:02}_Nom").at(0, 464 + i * 23, 160, 22), text("Petit", name=f"Attend_{i:02}_Texte", overflow="ellipsis").at(164, 464 + i * 23, 260, 22).states(Plein=dict(color=IVOIRE), Vide=dict(color=DIM)))],
+                  panel(484, -10, 432, 560), text("Section", name="Objets_Titre").at(506, 8, 388, 34), *[w for i in range(THINGS) for w in thing(i)], text("Corps", name="Objets_Vide", wrap=350, justify="center").at(525, 150, 350, 120).hidden(),
+                  canvas("Objet_Fiche", text("Corps", name="Objet_Nom", overflow="ellipsis").at(0, 0, 388, 26), text("Petit", name="Objet_Texte", wrap=388, lines=2).at(0, 26, 388, 52)).at(506, 406, 388, 78),
                   button("Poser_00").at(498, 486, 404, 54)).at(X, Y, W, H).hidden()
 
 
@@ -229,20 +229,20 @@ def pen():
 
 def choice(i):
     n = f"Choix_{i:02}"
-    return tiled("Choix", i, 24, 100 + i * 76, 384, 68,
+    return tiled("Choix", i, 24, 98 + i * 80, 384, 74,
                  canvas(f"{n}_Objet", image("UI/Alveole").at(0, 0, 60, 60), image("Icones/or", name=f"{n}_Icone").at(8, 8, 44, 44),
-                        text("Vignette", name=f"{n}_Compte", justify="right", shadow=True).at(2, 40, 54, 20).states(Normal=dict(color=IVOIRE), Alerte=dict(color=ALERT))).at(8, 4, 60, 60),
-                 canvas(f"{n}_Bete", *portrait(f"{n}_Portrait", 0, 0, 72, 54), image(color="#04121B", name=f"{n}_A").at(76, 0, 6, 27), image(color="#04121B", name=f"{n}_B").at(76, 27, 6, 27)).at(8, 7, 86, 54),
-                 text("Ligne", name=f"{n}_Nom", overflow="ellipsis").at(102, 2, 274, 26).states(Normal=dict(color=IVOIRE), Eteint=dict(color=DIM)),
-                 text("Petit", name=f"{n}_Detail", wrap=274, lines=2).at(102, 26, 274, 42).states(Normal=dict(color=SOFT), Alerte=dict(color=ALERT)))
+                        text("Vignette", name=f"{n}_Compte", justify="right", shadow=True).at(2, 40, 54, 20).states(Normal=dict(color=IVOIRE), Alerte=dict(color=ALERT))).at(8, 7, 60, 60),
+                 canvas(f"{n}_Bete", *portrait(f"{n}_Portrait", 0, 0, 72, 54), image(color="#04121B", name=f"{n}_A").at(76, 0, 6, 27), image(color="#04121B", name=f"{n}_B").at(76, 27, 6, 27)).at(8, 10, 86, 54),
+                 text("Ligne", name=f"{n}_Nom", overflow="ellipsis").at(102, 2, 274, 28).states(Normal=dict(color=IVOIRE), Eteint=dict(color=DIM)),
+                 text("Petit", name=f"{n}_Detail", wrap=274, lines=2).at(102, 28, 274, 46).states(Normal=dict(color=SOFT), Alerte=dict(color=ALERT)))
 
 
 def choose():
     inside = canvas("Choisir_Cadre", image(color="#04121B").at(4, 4, 428, 564), panel(0, 0, 436, 572, 1), text("Section", name="Choisir_Titre", overflow="ellipsis").at(24, 16, 388, 32),
-                    text("Petit", name="Choisir_Texte", wrap=388, lines=2).at(24, 48, 388, 44), canvas("Choix").at(18, 94, 392, CHOICES * 76 + 4).hit(), *[choice(i) for i in range(CHOICES)],
-                    *rail("Barre", 414, 100, CHOICES * 76 - 8), text("Corps", name="Choix_Vide", wrap=340, justify="center").at(48, 200, 340, 160).hidden(),
+                    text("Petit", name="Choisir_Texte", wrap=388, lines=2).at(24, 46, 388, 50), canvas("Choix").at(18, 94, 392, CHOICES * 80 + 2).hit(), *[choice(i) for i in range(CHOICES)],
+                    *rail("Barre", 414, 98, CHOICES * 80 - 6), text("Corps", name="Choix_Vide", wrap=340, justify="center").at(48, 200, 340, 160).hidden(),
                     canvas("Renommer", image("UI/Champ").at(24, 0, 388, 48), field("Nouveau_Nom", "Ligne", "Son nouveau nom", max=20).at(46, 10, 344, 28), button("Nommer_00").at(68, 72, 300, 54)).at(0, 130, 436, 130).hidden(),
-                    button("Fermer_Choix", "Revenir", style="Corps").at(118, 500, 200, 44)).at(496, 0, 436, 572).hit()
+                    button("Fermer_Choix", "Revenir", style="Corps").at(118, 508, 200, 44)).at(496, 0, 436, 572).hit()
     return canvas("Choisir", image(color="#04121B99", name="Fermer_Voile").at(0, 0, 940, 572).hit(), inside).at(X - 12, Y - 12, 940, 572, z=20).hidden()
 
 

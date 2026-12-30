@@ -1,7 +1,7 @@
 // État de combat d'un corps, recopié du moteur de zone, et porte d'entrée des techniques de son joueur.
 //
-// Le serveur écrit, tout le monde lit la vie, les états et le geste en cours ; seul le propriétaire reçoit son endurance,
-// ses recharges et sa vitesse permise. Un client ne fait que demander.
+// Le serveur écrit, tout le monde lit la vie, les états et le geste en cours ; seul le propriétaire reçoit son endurance et ses
+// recharges. Un client ne fait que demander.
 #pragma once
 #include "Components/ActorComponent.h"
 #include "AelyraTypes.h"
@@ -33,6 +33,9 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FAelyraCast Casting;
 	UPROPERTY(ReplicatedUsing = OnRep_Grounds, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraGround> Grounds;  // sols posés par ce corps
 	UPROPERTY(Replicated) uint32 Id = 0;                                           // jamais réutilisé tant que la zone vit
+	// Course et élan, pour les animations de ceux qui regardent : lire plutôt IsSprinting et IsLunging du déplacement.
+	UPROPERTY(Replicated) bool bRuns = false;
+	UPROPERTY(Replicated) bool bLunges = false;
 
 	// -- propriétaire seul
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") float Endurance = 0;
@@ -41,10 +44,9 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 GaugeMax = 0;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Potions = 0;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") float PotionReady = 0;  // heure du serveur
+	// Techniques connues : celles de la voie d'abord, puis celles de la classe dans l'ordre où elles s'apprennent.
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FName> Abilities;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraCooldown> Cooldowns;
-	UPROPERTY(Replicated) float WalkSpeed = 0;                                     // cm/s, calculée par les règles
-	UPROPERTY(Replicated) float SprintRate = 1;
 
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraCueSignature OnCue;
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraRefusedSignature OnRefused;
@@ -62,7 +64,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Aelyra") float ServerTime() const;
 	UFUNCTION(BlueprintPure, Category = "Aelyra") float CooldownLeft(FName Ability) const;
 	UFUNCTION(BlueprintPure, Category = "Aelyra") bool HasStatus(EAelyraStatus Status) const;
+	// Technique d'une touche : 0 à 7 pour la classe, 8 et 9 pour la voie. Vide si elle n'est pas encore apprise.
+	UFUNCTION(BlueprintPure, Category = "Aelyra") FName AbilityAt(int32 Slot) const;
 	bool CanDodge() const;
+	void ForgetDodge() { DodgeReady = 0; }                                         // l'esquive demandée n'a pas eu lieu
 	bool IsCasting() const { return !Casting.Ability.IsNone(); }
 
 	// -- appelé par le moteur de zone, sur le serveur
@@ -72,6 +77,8 @@ public:
 	void Refit() { bRefit = true; }                                                // classe, techniques ou niveau à relire
 	void Queue(const FAelyraCue& Cue) { Cues.Add(Cue); }
 	void Flush();
+	// Le corps disparaît. Vrai s'il reste des faits à montrer : le laisser à terre un instant, le temps qu'ils arrivent.
+	bool Depart();
 	void Refuse(FName What, const FString& Why);
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
