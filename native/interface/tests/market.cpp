@@ -430,7 +430,7 @@ void selling(const Shop& shop, std::mt19937& dice) {
     check(most_gold == number(m.price()), "prix trop haut ramené au plus");
     m.type("Vente_Prix", "012345"); m.act(Act::Up); check(text(m, "Vente_Prix") == number(12345), "remis en forme au geste suivant");
     m.type("Vente_Prix", "0888"); m.act(Act::Alt3); verify(m, c.sheet, "touche sans effet pendant la frappe"); check(text(m, "Vente_Prix") == "0888", "une touche sans effet ne touche pas à la frappe");
-    m.type("Vente_Prix", "0777"); m.left(); m.opened(); check(text(m, "Vente_Prix") == "777", "rien ne reste en suspens à la réouverture");
+    m.type("Vente_Prix", "0777"); m.away(); m.opened(); check(text(m, "Vente_Prix") == "777", "rien ne reste en suspens à la réouverture");
     m.act(Act::Accept);
     while (!m.focus().on("Montant")) if (!m.act(Act::Down)) break;
     m.act(Act::Accept); check(m.editing() == "Vente_Prix", "Entrée ouvre la saisie du prix");

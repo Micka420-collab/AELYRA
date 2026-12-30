@@ -122,7 +122,8 @@ class Marche(unittest.TestCase):
                 p = partie.build()
                 g, gains = p.game, []
                 g.market.concluded[partie.ME] = (int(g.world.now // 168), sold)
-                for lid in [p.do("Yin", "market.sell_item", "living_fiber", 1, 100) for _ in range(opened)]:
+                p.give("Yin", 0, [("heal_draught", 5 * opened)])                      # un prix ordinaire : l’or arrive tout de suite
+                for lid in [p.do("Yin", "market.sell_item", "heal_draught", 5, 100) for _ in range(opened)]:
                     before = g.world.gold[partie.ME]
                     acheteur(p, lid)
                     gains.append(g.world.gold[partie.ME] - before)
