@@ -22,6 +22,15 @@ class Unreal(unittest.TestCase):
             found |= set(re.findall(r'#include "(interface/[\w/]+\.cpp)"', path.read_text("utf-8")))
         self.assertEqual(found, wanted)
 
+    def test_a_type_name_is_used_once(self):
+        """Deux types du même nom dans le même espace de noms : chaque fichier compile, et le programme prend l'un pour l'autre."""
+        seen = {}
+        for path in [*NATIVE.glob("*.h"), *(NATIVE / "host").glob("*.h")]:
+            for name in re.findall(r"^(?:struct|class|enum class|enum) (\w+)[^;\n]*\{", path.read_text("utf-8"), re.M):
+                self.assertNotIn(name, seen, f"{name} : {path.name} et {seen.get(name)}")
+                seen[name] = path.name
+        self.assertGreater(len(seen), 40)
+
     def test_images_and_catalog_are_up_to_date(self):
         lost, idle = images.check()
         self.assertEqual((lost, idle), ([], []))

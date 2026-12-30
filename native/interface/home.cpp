@@ -816,10 +816,10 @@ std::vector<Sight> Home::sights() const {
     return out;
 }
 
-Look Home::look() const {
+Surfaces Home::look() const {
     const HomeRoom* here = room();
     if (!here) return {};
-    Look l{here->walls, here->floors, false};
+    Surfaces l{here->walls, here->floors, false};
     const Pick it = pick();
     if (it.kind == Kind::Walls) l.walls = it.id;
     if (it.kind == Kind::Floors) l.floors = it.id;
@@ -832,7 +832,7 @@ std::string Home::scene() const {
     if (!here) return "";
     auto quoted = [](const std::string& s) { return "\"" + s + "\""; };
     auto flag = [](bool b) { return std::string(b ? "true" : "false"); };
-    const Look now = look();
+    const Surfaces now = look();
     std::string out = "{\"demeure\":" + quoted(home_.id) + ",\"salle\":{\"id\":" + quoted(room_) + ",\"largeur\":" + decimal(here->plan.w) + ",\"profondeur\":" + decimal(here->plan.d) +
                       ",\"porte\":" + decimal(rules_.door_w) + ",\"degagement\":" + decimal(rules_.door_clear) + ",\"murs\":" + quoted(now.walls) + ",\"sols\":" + quoted(now.floors) + "}" +
                       ",\"vue\":{\"quart\":" + std::to_string(camera_.quarter) + ",\"haut\":" + flag(camera_.above) + ",\"zoom\":" + std::to_string(camera_.zoom) + "}" +
@@ -968,7 +968,7 @@ void Home::draw_panel() {
 
 void Home::draw_state() {
     std::string text, look = "Libre", image = "UI/ICO_Coche";
-    const Look now = this->look();
+    const Surfaces now = this->look();
     if (hand_.on) {
         text = verdict_.ok() ? "La place est libre" : verdict_.reason;
         if (!verdict_.ok()) { look = "Refus"; image = "UI/ICO_Cadenas"; }

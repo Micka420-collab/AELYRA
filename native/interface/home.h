@@ -31,7 +31,7 @@ struct Sight {                                                    // un meuble t
     int row = -1;                                                 // rang dans draft() ; −1 pour un meuble neuf encore en main
     bool chosen = false, held = false, possible = true, blocks = false, pointed = false;   // blocks : gêne le meuble en main
 };
-struct Look { std::string walls, floors; bool preview = false; };
+struct Surfaces { std::string walls, floors; bool preview = false; };
 struct HomeCamera { int quarter = 0, zoom = 1; bool above = false; };   // quarter : 0 depuis la porte, puis la gauche, le fond, la droite
 
 class Home final : public Board {
@@ -62,7 +62,7 @@ public:
     bool holding() const { return hand_.on; }
     const Placed& held() const { return hand_.at; }
     std::vector<Sight> sights() const;
-    Look look() const;
+    Surfaces look() const;
     HomeCamera camera() const { return camera_; }
     double grid() const { return magnet_ ? step() : 0; }          // pas de la grille aimantée, 0 si elle est coupée
     int changes() const;
