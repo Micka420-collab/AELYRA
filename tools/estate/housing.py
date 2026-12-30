@@ -4,12 +4,13 @@ Les terrains sont instanciés : aucun n'est jamais épuisé, personne ne paie de
 loyer et rien n'est saisi. Une maison appartient à une ville : elle voyage avec
 son titan et attend son propriétaire. On peut en avoir une par ville. Un aménagement est accepté en entier ou refusé.
 """
-from math import cos, radians, sin
+from math import cos, hypot, radians, sin
 
 from .herd import Pen
 from .world import need
 
 LAYOUT_MAX = 100
+WALKER, GRID = .25, .2           # demi-largeur d'une personne et pas du quadrillage, en mètres
 
 
 class Estate:
@@ -34,6 +35,32 @@ def overlap(p, q, eps=1e-6):
             if max(pp) <= min(qq) + eps or max(qq) <= min(pp) + eps:
                 return False
     return True
+
+
+def way_in(half_w, half_d, door, solid):
+    """Vrai si une personne passée par la porte atteint au moins la moitié du sol libre."""
+    nx, nz = int((half_w - WALKER) * 2 / GRID) + 1, int((half_d - WALKER) * 2 / GRID) + 1
+    at = lambda i, k: (WALKER - half_w + i * GRID, WALKER - half_d + k * GRID)
+    free = {(i, k) for i in range(nx) for k in range(nz)}
+    for a, b, _, d in solid:                       # chaque meuble, grossi de la largeur d'une personne
+        w, h = hypot(b[0] - a[0], b[1] - a[1]), hypot(d[0] - a[0], d[1] - a[1])
+        ux, uz, vx, vz = (b[0] - a[0]) / w, (b[1] - a[1]) / w, (d[0] - a[0]) / h, (d[1] - a[1]) / h
+        def under(cell):
+            x, z = at(*cell)
+            x, z = x - a[0], z - a[1]
+            return -WALKER < x * ux + z * uz < w + WALKER and -WALKER < x * vx + z * vz < h + WALKER
+        cx, cz, r = a[0] + (b[0] - a[0] + d[0] - a[0]) / 2, a[1] + (b[1] - a[1] + d[1] - a[1]) / 2, hypot(w, h) / 2 + 2 * WALKER
+        spans = [range(max(0, int((c - r + half - WALKER) / GRID)), min(n, int((c + r + half - WALKER) / GRID) + 2)) for c, half, n in ((cx, half_w, nx), (cz, half_d, nz))]
+        free.difference_update([cell for i in spans[0] for k in spans[1] if (cell := (i, k)) in free and under(cell)])
+    todo = [cell for cell in free if abs(at(*cell)[0]) <= door["width_m"] / 2 and at(*cell)[1] <= door["clear_m"] - half_d]
+    seen = set(todo)
+    while todo:
+        i, k = todo.pop()
+        for cell in ((i + 1, k), (i - 1, k), (i, k + 1), (i, k - 1)):
+            if cell in free and cell not in seen:
+                seen.add(cell)
+                todo.append(cell)
+    return len(seen) * 2 >= len(free)
 
 
 class Estates:
@@ -78,12 +105,13 @@ class Estates:
         need(len(e.friends) <= self.r["friends_max"], "Ta liste est pleine")
 
     # -- achat --------------------------------------------------------------------
-    def buy(self, actor, plot_id):
+    def buy(self, actor, plot_id, seen=None):
         plot = self.w.rules.plots.get(plot_id)
         need(plot is not None, "Terrain inconnu")
         offer = self.w.rules.offers[plot["offer"]]
         kind, owner, price = offer["kind"], actor, offer["price_gold"]
         city = self.cities.of_zone.get(plot["zone_id"])
+        self.cities.outside(actor)
         need(city is None or self.cities.of(actor) == city, "Rends-toi d’abord dans cette ville")
         if kind.startswith("guild") or offer.get("owner") == "guild":
             owner = self.guilds.require(actor, "build").holder
@@ -100,6 +128,7 @@ class Estates:
         else:
             limit = self.r["own_max"][kind]
         need(len(same) < limit, "Tu possèdes déjà ce type de domaine")
+        need(seen in (None, price), "Le prix a changé")
         self._pay(actor, owner, price, "estate_buy")
         e = Estate(self.w.serial("e"), plot_id, offer["id"], owner, price)
         for room in offer.get("rooms", ()):
@@ -128,11 +157,12 @@ class Estates:
     def _bare(self):
         return {"walls": self.r["styles"]["walls"][0]["id"], "floors": self.r["styles"]["floors"][0]["id"], "layout": ()}
 
-    def upgrade(self, actor, eid):
-        """Agrandit sur place : meubles, animaux et victoires restent là."""
+    def upgrade(self, actor, eid, seen=None):
+        """Agrandit sur place : meubles, animaux et victoires restent là. `seen` : le prix lu à l'écran."""
         e = self.mine(actor, eid, "build")
         after = next((o for o in self.w.rules.offers.values() if o.get("upgrade_from") == e.offer), None)
         need(after is not None, "Ce domaine a déjà sa plus grande taille")
+        need(seen in (None, after["price_gold"]), "Le prix a changé")
         self._pay(actor, e.owner, after["price_gold"], "estate_upgrade")
         e.offer, e.paid = after["id"], e.paid + after["price_gold"]
         return e.offer
@@ -161,6 +191,8 @@ class Estates:
         self.w.pay(None, e.owner, int(e.paid * self.r["refund_ratio"]), "estate_sell")
         self.w.assign(self.owned, eid, None)
         if eid in self.herd.pens:
+            for item_id in self.herd.unused(eid):
+                self.w.move(None, e.owner, item_id, 1, "unfurnish")
             self.w.assign(self.herd.pens, eid, None)
         if e.owner.startswith("g:"):
             g = self.guilds.guilds[e.owner[2:]]
@@ -197,6 +229,7 @@ class Estates:
             need(piece["rug"] or not overlap(box, doorway), name + " bloque la porte")
             layer.append(box)
             out.append((item_id, x, z, yaw % 360))
+        need(way_in(half_w, half_d, door, solid), "On ne pourrait plus entrer dans la pièce")
         return tuple(out)
 
     def furnish(self, actor, eid, room_id, layout):

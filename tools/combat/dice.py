@@ -19,7 +19,7 @@ class Dice:
 
     def next(self):
         self.state += 1
-        return int.from_bytes(hmac.new(self.key, b"%d" % self.state, sha256).digest()[:7], "big") / 2 ** 56
+        return (int.from_bytes(hmac.new(self.key, b"%d" % self.state, sha256).digest()[:7], "big") >> 3) / 2 ** 53      # 53 bits : jamais arrondi à 1
 
     def at(self, label):
         """Tirages liés à un fait précis. Les demander plus tôt, plus tard ou deux fois n'y change rien."""
