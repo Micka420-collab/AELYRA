@@ -155,7 +155,8 @@ def matiere_cuisson(mat, passe, base, ecorce):
             lier(coord.outputs['Object'], etire.inputs['Vector'])
             lier(etire.outputs['Vector'], bruit.inputs['Vector'])
             lier(bruit.outputs[0], degrade.inputs['Fac'])
-            for e, f in zip(degrade.color_ramp.elements, (0.55, 1.25)):
+            for e, f, place in zip(degrade.color_ramp.elements, (0.45, 1.4), (0.36, 0.64)):
+                e.position = place
                 e.color = (*(min(1, x * f) for x in ecorce), 1)
             lier(degrade.outputs['Color'], emission.inputs['Color'])
     elif passe == 'normale':
