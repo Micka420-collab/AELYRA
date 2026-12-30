@@ -90,11 +90,10 @@ bool kit(const World& w, const Flora& f, const std::vector<Mannequin>& beasts, c
     bool ok = true;
     auto save = [&](const std::string& name, const Mesh& m) { ok = ok && (m.idx.empty() || spill(out + "/" + name + ".glb", gltf_binary(m, name))); };
     for (size_t s = 0; s < f.species.size(); ++s) for (int v = 0; v < 4; ++v) {
-        if (f.species[s].layer != Layer::Tree && f.species[s].layer != Layer::Rock) continue;
+        const Layer layer = f.species[s].layer;
         const std::string base = "SM_" + f.species[s].id + "_" + std::to_string(v);
-        if (f.species[s].layer == Layer::Rock) { for (int l = 0; l < 3; ++l) save(base + "_LOD" + std::to_string(l), f.rock(int(s), v, l, w.seed)); continue; }
-        for (int l = 0; l < 3; ++l) save(base + "_LOD" + std::to_string(l), f.tree(int(s), v, l, false, w.seed));
-        save(base + "_Nanite", f.tree(int(s), v, 0, true, w.seed));
+        for (int l = 0; l < (layer == Layer::Tree || layer == Layer::Rock ? 3 : 2); ++l) save(base + "_LOD" + std::to_string(l), f.plant(int(s), v, l, false, w.seed));
+        if (layer == Layer::Tree) save(base + "_Nanite", f.tree(int(s), v, 0, true, w.seed));
     }
     for (int s = 0; s < 2; ++s) save(s ? "SM_sister_arch_b" : "SM_sister_arch_a", arch_mesh(s, 0));
     save("SM_pvp_gate_bridge", gate_mesh(false, 0)); save("SM_pvp_gate_ford", gate_mesh(true, 0));

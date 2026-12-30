@@ -51,6 +51,8 @@ public:
     // Arbre complet. lod 0 à 2 ; `solid_leaves` découpe chaque feuille dans sa vraie forme (Nanite), sinon des bouquets plats.
     Mesh tree(int species, int variant, int lod, bool solid_leaves, uint64_t seed) const;
     Mesh rock(int species, int variant, int lod, uint64_t seed) const;
+    Mesh shrub(int species, int variant, int lod, uint64_t seed) const;  // fougères, roseaux, herbes ; lod 0 ou 1
+    Mesh plant(int species, int variant, int lod, bool solid_leaves, uint64_t seed) const;
     // Contour fermé d'une feuille : tige en (0, 0), pointe vers y = 1.
     std::vector<V2> leaf_outline(const LeafSpec& leaf, uint64_t seed) const;
 };

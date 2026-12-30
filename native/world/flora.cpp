@@ -366,6 +366,104 @@ Mesh Flora::tree(int si, int variant, int lod, bool solid, uint64_t seed) const 
     return m;
 }
 
+// ---------------------------------------------------------------------------------------------- sous-bois
+
+// uv.y = -1 marque une lumière propre (fleur-lampe, braise) ; les autres plantes prennent la couleur de la saison.
+Mesh Flora::shrub(int si, int variant, int lod, uint64_t seed) const {
+    const std::string& id = species[size_t(si)].id;
+    Mesh m;
+    Builder b(m);
+    b.pen = ink(0xffffff, Mat::Leaf);
+    Rng rng(key(seed, 645, si, variant));
+    // Une lame : ruban qui se courbe sous son poids, vert foncé au pied, clair au bout.
+    auto blade = [&](double around, double out, double tall, double wide, double curl, int cuts, double lift = 0) {
+        double sn, cs;
+        sincos(around, sn, cs);
+        const V3 side{-sn, cs, 0};
+        uint32_t row = 0;
+        for (int i = 0; i <= cuts; ++i) {
+            const double t = double(i) / cuts, w = wide * (1 - dpow(t, 1.8)), r = out * (0.15 * t + 0.85 * t * t * (1 + curl * t));
+            const V3 p{cs * r, sn * r, lift + tall * (t - curl * 0.42 * t * t * t)};
+            const V3 n = norm3({-0.5 * cs, -0.5 * sn, 1});
+            const uint32_t a = b.vertex(p + side * (w / 2), n, 0, t, t * t);
+            b.vertex(p + side * (-w / 2), n, 1, t, t * t);
+            if (i) { b.tri(row, row + 1, a); b.tri(row + 1, a + 1, a); }
+            row = a;
+        }
+    };
+    const double turn = rng.u() * kTau;
+    if (id == "wing_fern") {
+        const int n = lod ? 5 : 8;
+        for (int k = 0; k < n; ++k) {
+            const double a = turn + k * kTau / n + 0.3 * rng.u(), out = rng.range(0.7, 1.05), tall = rng.range(0.55, 0.85);
+            if (lod) { blade(a, out, tall, 0.34, 0.9, 3); continue; }
+            // Fronde ailée : une nervure et ses folioles des deux côtés.
+            double sn, cs;
+            sincos(a, sn, cs);
+            const V3 side{-sn, cs, 0};
+            blade(a, out, tall, 0.035, 0.9, 5);
+            for (int q = 1; q < 8; ++q) for (int e = -1; e <= 1; e += 2) {
+                const double t = q / 8.0, r = out * (0.15 * t + 0.85 * t * t * (1 + 0.9 * t)), l = 0.26 * dsin(kPi * (0.12 + 0.8 * t));
+                const V3 p{cs * r, sn * r, tall * (t - 0.378 * t * t * t)}, tip = p + side * (e * l) + V3{cs * 0.09, sn * 0.09, -0.05}, w{cs * 0.05, sn * 0.05, 0.02}, nn{-0.3 * cs, -0.3 * sn, 1};
+                const uint32_t x = b.vertex(p - w, nn, 0, t, t * t), y = b.vertex(p + w, nn, 1, t, t * t), z = b.vertex(tip, nn, 0.5, 1, t);
+                b.tri(x, y, z);
+            }
+        }
+    } else if (id == "lamp_flower") {
+        const int n = lod ? 2 : 4;
+        for (int k = 0; k < 5 && !lod; ++k) blade(turn + k * 1.26, 0.34, 0.2, 0.14, 1.1, 3);
+        for (int k = 0; k < n; ++k) {
+            const double a = turn + k * 1.7, h = rng.range(0.45, 0.85), r = rng.range(0.08, 0.22);
+            const V3 top{r * 1.7 * dcos(a), r * 1.7 * dsin(a), h - 0.07};
+            blade(a, r, h, 0.025, 0.2, 3);
+            const size_t from = m.vertices();
+            b.blob(top, {0.1, 0.07, 0.07}, {0, 0, 1}, lod ? 4 : 6, lod ? 3 : 4, 0, 0, 0.9);
+            for (size_t i = from; i < m.vertices(); ++i) m.uv[i * 2 + 1] = -1;
+        }
+    } else if (id == "tide_reed") {
+        const int n = lod ? 5 : 11;
+        for (int k = 0; k < n; ++k) {
+            const double a = turn + k * 2.4, out = rng.range(0.1, 0.42), tall = rng.range(1.1, 1.9);
+            blade(a, out, tall, 0.05, 0.25, lod ? 2 : 4);
+            if (!lod && k % 3 == 0) b.blob({out * 1.15 * dcos(a), out * 1.15 * dsin(a), tall * 0.9}, {0.13, 0.035, 0.035}, {0, 0, 1}, 5, 4, 0, 0, 0.9);
+        }
+    } else if (id == "stitch_thorn") {
+        const int n = lod ? 3 : 6;
+        for (int k = 0; k < n; ++k) {
+            const double a = turn + k * kTau / n, out = rng.range(0.7, 1.2), tall = rng.range(0.5, 0.9), ca = dcos(a), sa = dsin(a);
+            auto at = [&](double t) { return V3{ca * out * t, sa * out * t, tall * dsin(kPi * dmin(0.96, t * 0.96)) + 0.02}; };
+            std::vector<V3> l;
+            std::vector<double> r;
+            const int cuts = lod ? 3 : 6;
+            for (int i = 0; i <= cuts; ++i) { l.push_back(at(double(i) / cuts)); r.push_back(mix(0.035, 0.012, double(i) / cuts)); }
+            b.tube(l, r, 3, 0, 0.3);
+            for (int i = 1; i < cuts && !lod; ++i) { const V3 p = l[size_t(i)], tip = p + V3{-sa * 0.12 * ((i & 1) ? 1 : -1), ca * 0.12 * ((i & 1) ? 1 : -1), 0.12}; b.tube({p, tip}, {0.02, 0.002}, 3, 0.2, 0.3); }
+        }
+    } else if (id == "ember_moss") {
+        b.blob({0, 0, 0.02}, {0.12, 0.55, 0.48}, {0, 0, 1}, lod ? 6 : 10, lod ? 3 : 5, 0.35, uint32_t(rng.next()));
+        for (int k = 0; k < 5 && !lod; ++k) {
+            const double a = rng.u() * kTau, d = rng.range(0.1, 0.4);
+            const size_t from = m.vertices();
+            b.blob({d * dcos(a), d * dsin(a), 0.13}, {0.05, 0.04, 0.04}, {0, 0, 1}, 5, 3);
+            for (size_t i = from; i < m.vertices(); ++i) m.uv[i * 2 + 1] = -1;
+        }
+    } else if (id == "page_grass") {
+        const int n = lod ? 4 : 9;
+        for (int k = 0; k < n; ++k) { const double out = rng.range(0.12, 0.5), tall = rng.range(0.45, 0.85), curl = rng.range(0.2, 0.7); blade(turn + k * 2.4, out, tall, 0.17, curl, lod ? 2 : 3); }
+    } else {
+        const bool salt = id == "salt_grass";
+        const int n = lod ? 4 : 8;
+        for (int k = 0; k < n; ++k) { const double out = rng.range(0.1, 0.42), tall = rng.range(0.34, 0.72) * (salt ? 0.75 : 1), curl = rng.range(0.3, 0.9); blade(turn + k * 2.4, out, tall, salt ? 0.035 : 0.05, curl, lod ? 2 : 3); }
+    }
+    m.bark_indices = 0;
+    return m;
+}
+
+Mesh Flora::plant(int si, int variant, int lod, bool solid, uint64_t seed) const {
+    const Layer l = species[size_t(si)].layer;
+    return l == Layer::Tree ? tree(si, variant, lod, solid, seed) : (l == Layer::Rock ? rock(si, variant, lod, seed) : shrub(si, variant, lod, seed));
+}
+
 // ---------------------------------------------------------------------------------------------- pierres
 
 Mesh Flora::rock(int si, int variant, int lod, uint64_t seed) const {

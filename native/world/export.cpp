@@ -236,7 +236,8 @@ Budget measure_budget(const World& w, const Flora& f) {
     std::vector<int> cost[3];
     for (int l = 0; l < 3; ++l) for (size_t s = 0; s < f.species.size(); ++s) {
         const PlantSpec& p = f.species[s];
-        cost[l].push_back(p.layer == Layer::Tree ? f.tree(int(s), 0, l, false, w.seed).triangles() : p.layer == Layer::Rock ? f.rock(int(s), 0, l, w.seed).triangles() : (l == 0 ? 36 : l == 1 ? 12 : 0));
+        const bool low = p.layer == Layer::Shrub || p.layer == Layer::Ground;
+        cost[l].push_back(low && l == 2 ? 0 : f.plant(int(s), 0, l, false, w.seed).triangles());  // le sous-bois disparaît au loin
     }
     std::vector<Plant> plants;
     for (Layer layer : {Layer::Tree, Layer::Rock, Layer::Shrub}) {

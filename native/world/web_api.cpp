@@ -114,7 +114,7 @@ int aw_leaf(int species) {
 const float* aw_leaf_data() { return g->outline.data(); }
 
 int aw_mesh_plant(int species, int variant, int lod, int solid) {
-    return keep(g->flora.species[size_t(species)].layer == Layer::Rock ? g->flora.rock(species, variant, lod, g->world.seed) : g->flora.tree(species, variant, lod, solid != 0, g->world.seed));
+    return keep(g->flora.plant(species, variant, lod, solid != 0, g->world.seed));
 }
 int aw_mesh_ruin(int i, int detail) { const Ruin& r = g->world.ruins[size_t(i)]; return keep(pieces_mesh(r.pieces, {r.p.x, r.p.y, r.z}, detail)); }
 int aw_mesh_town(int i, int from, int count, double ox, double oy, double oz, int detail) {
