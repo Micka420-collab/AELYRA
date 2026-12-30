@@ -54,6 +54,10 @@ blender --background --factory-startup --python-exit-code 1 --python tools/orea_
 blender --background --factory-startup --python-exit-code 1 --python tools/orea_01/editor/cachet.py -- $stock
 ```
 
+Les tests ne demandent ni Unreal ni Pillow. `banc_quai.py` joue des parties entières avec le vrai code du quai et le vrai service local. Le moteur y est remplacé par la doublure `moteur_quai.py`, qui ne reproduit que les contrats utilisés. Ces tests ne disent rien du rendu, des collisions ni des Blueprints d’Unreal.
+
+`polyhaven_quai.py` refuse tout fichier dont la taille ou l’empreinte SHA-256 diffère du reçu `sources-quai.json`. Pour adopter une nouvelle version d’une source, relire le fichier puis mettre à jour son reçu.
+
 Le script `bibliotheque.py` accepte aussi `--cible` avec un dossier de stockage monté. Il contrôle le lot avant et après copie et crée un dossier versionné avec le catalogue, les reçus et les 16 sources. Il ne transfère aucun profil, binaire du moteur ou contenu de packs soumis à autorisation. La publication sur Proxmox reste à faire.
 
 Dans le projet existant, le contenu de `runtime` correspond au dossier `Content/Python`. Le script d’édition `maree.py` travaille sur L_Quai hors jeu. Pour reconstruire le lot sur une copie de travail de la carte d’origine, lancer dans l’ordre les fonctions `maps(stock)`, `shapes(stock)`, `palette()`, `poser()`, `cachet(stock)` et `verifier()`, avec une instance Python de pathlib.Path pour stock. Vérifier la scène avant d’enregistrer le niveau. Pour les foyers des maisons Nanite, exécuter une fois `tools/orea_01/editor/braises.py` dans Unreal hors partie, avant de relancer le code du jeu. Ce script part du matériau original M_BraiseVivante et crée M_BraiseNanite sans écraser sa source. Pour le parcours automatisé, lancer `essai_maree.py` hors partie. Son rapport est écrit dans `Saved/Automation/Quai-Maree.json`. Ce test utilise des repositionnements entre points de contrôle.
