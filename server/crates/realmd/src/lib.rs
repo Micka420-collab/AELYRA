@@ -74,7 +74,8 @@ pub async fn start(config: Config) -> Result<Server, String> {
     let stats = Arc::new(stats::Stats::default());
     let (journal, past) = journal::Journal::open(&config.data, clock::wall() as Ms, rules.times.lease, stats.clone())?;
     let mut clock = clock::Clock::new(past.last);
-    let birth = Birth { now: clock.now(), opened: past.opened, seed: keys::random()?, awaited: past.awaited, lease: past.lease, ledger_boot: past.ledger_boot };
+    let journal::Past { opened, awaited, lease, ledger_boot, barred, .. } = past;
+    let birth = Birth { now: clock.now(), opened, seed: keys::random()?, awaited, lease, ledger_boot, barred };
     let (to, inbox) = mpsc::channel(8192);
     let line = core::Line(to);
     let state = core::Core { realm: Realm::new(rules, birth), clock, journal, stats: stats.clone(), inbox };
@@ -83,7 +84,7 @@ pub async fn start(config: Config) -> Result<Server, String> {
     let realm = std::thread::Builder::new().name("royaume".into()).spawn(move || runtime.block_on(core::run(state))).map_err(|e| e.to_string())?;
 
     let gate = Arc::new(gate::Gate {
-        greeting: tokio::sync::Semaphore::new(doors.greeting_at_once),
+        greeting: tokio::sync::Semaphore::new(std::thread::available_parallelism().map_or(1, |n| n.get().div_ceil(2))),
         doors,
         line: line.clone(),
         stats: stats.clone(),

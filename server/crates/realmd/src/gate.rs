@@ -31,7 +31,7 @@ use tokio::{
     sync::Semaphore,
     time::timeout,
 };
-use tokio_rustls::TlsAcceptor;
+use tokio_rustls::{LazyConfigAcceptor, TlsAcceptor, rustls::server::Acceptor};
 use tokio_tungstenite::{WebSocketStream, accept_async_with_config, tungstenite::Message, tungstenite::protocol::WebSocketConfig};
 
 /// Le plus gros message d'un service : la liste complète de ce que tient un serveur de zone.
@@ -115,7 +115,7 @@ pub struct Gate {
     pub line: Line,
     pub stats: Arc<Stats>,
     pub links: AtomicU32,
-    /// Poignées de main menées en même temps : une ruée ne prend pas tout le processeur aux personnes déjà là.
+    /// Calculs de poignée de main menés en même temps, la moitié des cœurs : une ruée laisse l'autre aux personnes déjà là.
     pub greeting: Semaphore,
     pub passports: Vec<u8>,
     pub keys: PathBuf,
@@ -154,8 +154,13 @@ pub async fn listen(gate: Arc<Gate>, kind: Kind, listener: TcpListener, tls: Opt
             match tls {
                 Some(tls) => {
                     let hello = async {
-                        let _turn = gate.greeting.acquire().await.ok()?;
-                        tls.accept(slow).await.ok()
+                        let start = LazyConfigAcceptor::new(Acceptor::default(), slow).await.ok()?;
+                        // Seul le calcul prend un tour. Le garder en attendant le réseau laisserait quelques inconnus muets
+                        // fermer la porte à tout le monde.
+                        let turn = gate.greeting.acquire().await.ok()?;
+                        let rest = start.into_stream(tls.config().clone());
+                        drop(turn);
+                        rest.await.ok()
                     };
                     match timeout(gate.patience(), hello).await {
                         Ok(Some(s)) => gate.serve(kind, s, |s| s.get_mut().0.free()).await,
