@@ -1,0 +1,56 @@
+name: Effets d'attaque
+on:
+  push:
+    paths: ['design/vfx/**', 'design/data/abilities.json', 'native/vfx/**', 'native/combat/json.h', 'tools/vfx/**', 'tests/vfx/**', '.github/workflows/vfx-validation.yml']
+  pull_request:
+    paths: ['design/vfx/**', 'design/data/abilities.json', 'native/vfx/**', 'native/combat/json.h', 'tools/vfx/**', 'tests/vfx/**', '.github/workflows/vfx-validation.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  effets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: normal
+            memoire: ''
+          - mode: memoire
+            memoire: '1'
+    steps:
+      # Dépôt au format SHA-256 : checkout v6.0.3 est la première version qui le prend en charge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Chaque effet joué en entier, fiches abîmées refusées
+        run: python -m unittest tests.vfx.test_effets
+        env:
+          AELYRA_VFX_MEMOIRE: ${{ matrix.memoire }}
+      - name: Chaque matière compilée dans Chrome
+        if: matrix.mode == 'normal'
+        run: python -m unittest tests.vfx.test_matieres
+        env:
+          AELYRA_VFX_NAVIGATEUR: '1'
+      - name: Écarts entre les teintes
+        if: matrix.mode == 'normal'
+        run: python tools/vfx/palette.py
+  gestes-et-sons:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --disable-pip-version-check numpy==2.6.0 scipy==1.18.1
+      - run: python tools/vfx/gestes.py coupes --verifier
+      - run: python -m unittest tests.vfx.test_sons

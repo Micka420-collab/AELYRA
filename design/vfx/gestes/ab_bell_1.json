@@ -1,0 +1,17 @@
+{
+  "garde": "garde_cloche", "arme": "cloche",
+  "nom": "Glas court",
+  "sens": "La cloche recule à l'épaule puis tombe vers la cible et s'arrête net : elle sonne à 0,4 s. La main gauche arrache aussitôt la syllabe et la ramène à l'oreille.",
+  "reperes": {"balancier": [0.2, 0.4], "tintements": [0.4], "syllabe_saisie": 0.5, "syllabe_ramenee": 0.64},
+  "cles": [
+    {"t": 0.2, "bassin": [-0.09, 0.01, 0.87], "tour": [8, 7, 0], "buste": [14, 14, 6], "tete": [2, 8, -4], "main": [87.1, 14.0, 0.413], "arme": [-30, -122], "gauche": [-19.4, -9.4, 0.366], "coude_d": [115, 25], "coude_g": [-110, -45], "pied_d": [0.2, 0.12, 0.02, 8, 12], "tenir": ["main"]},
+    {"t": 0.31, "bassin": [0.0, 0.0, 0.865], "tour": [-12, 9, 0], "buste": [-4, 20, 2], "main": [48.6, 12.4, 0.464], "arme": [-20, -102], "gauche": [-25.3, -10.8, 0.428], "coude_d": [105, 30], "pied_d": [0.36, 0.12, 0.035, 4, -6]},
+    {"t": 0.4, "bassin": [0.09, -0.01, 0.835], "tour": [-34, 11, 0], "buste": [-18, 26, -2], "tete": [0, 12, -6], "main": [10.0, -2.0, 0.579], "arme": [4, -34], "gauche": [-40.9, -14.1, 0.409], "coude_d": [95, 20], "pied_d": [0.44, 0.12, 0, 2, 0]},
+    {"t": 0.45, "bassin": [0.095, -0.01, 0.828], "main": [12.2, -5.0, 0.57], "arme": [4, -72], "gauche": [-35.5, -2.2, 0.517]},
+    {"t": 0.5, "tour": [-30, 11, 0], "buste": [-12, 25, -2], "main": [13.3, -4.6, 0.567], "arme": [4, -46], "gauche": [-28.4, 3.0, 0.569], "coude_g": [-110, -30]},
+    {"t": 0.56, "arme": [4, -66], "gauche": [-39.2, 10.4, 0.499]},
+    {"t": 0.64, "bassin": [0.03, -0.01, 0.85], "tour": [-20, 8, 0], "buste": [-2, 18, 4], "tete": [-6, 8, -12], "main": [17.7, -9.7, 0.533], "arme": [12, -76], "gauche": [-62.4, 31.7, 0.305], "coude_g": [-115, -20], "pied_d": [0.44, 0.12, 0, 2, 4], "tenir": ["gauche"]},
+    {"t": 0.75, "pied_d": [0.34, 0.12, 0.04, 5, 8]},
+    {"t": 0.85, "bassin": [-0.03, -0.01, 0.885], "tour": [-22, 11, 0], "buste": [-8, 31, 4], "tete": [2, 12, -6], "main": [27.7, -20.6, 0.483], "arme": [30, -84], "gauche": [-29.1, -3.7, 0.31], "prise": 0, "coude_d": [105, 14], "coude_g": [-120, -50], "pied_d": [0.22, 0.12, 0, 6, 0], "pied_g": [-0.2, -0.13, 0, -42, 6], "tenir": true}
+  ]
+}
