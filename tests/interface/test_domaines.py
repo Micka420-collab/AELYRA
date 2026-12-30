@@ -31,6 +31,8 @@ def fact(p, what, value=None):
     elif what == "animaux":
         for a in g.herd.animals.values():
             if a.owner == partie.ME:
+                if a.pen:
+                    w.apply(g.herd.settle_pen, a.pen)       # le temps passé a usé les objets, comme avec « animal.move »
                 a.pen = None
 
 
@@ -109,15 +111,17 @@ class Domaines(unittest.TestCase):
         """Un objet d'enclos usé ne compte plus, comme pour le serveur qui le retire à la pose suivante. Lire ne change rien."""
         p, pen = partie.build(), "e6"
         herd, count = p.game.herd, lambda: next(d["objets"] for d in domaines.holdings(p.game, partie.ME) if d["id"] == pen)
-        p.give("Yin", 0, [("pen_trough", 3)])
-        for _ in range(2):
+        most = p.game.world.rules.offers[p.game.estates.owned[pen].offer]["objects_max"]
+        herd.pens[pen].objects = {}
+        p.give("Yin", 0, [("pen_trough", most + 1)])
+        for _ in range(most):
             p.do("Yin", "pen.object", pen, "pen_trough")
-        self.assertEqual(count(), 2)
+        self.assertEqual(count(), most)
         with self.assertRaises(Refused):
             p.do("Yin", "pen.object", pen, "pen_trough")
         life = p.game.world.rules.objects["pen_trough"]["life_h"]
         p.game.world.advance(life - 1)
-        self.assertEqual(count(), 2)
+        self.assertEqual(count(), most)
         p.game.world.advance(2)
         before = dict(herd.pens[pen].objects)
         self.assertEqual(count(), 0)

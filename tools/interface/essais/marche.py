@@ -97,7 +97,7 @@ def server(game):
     m, names = game.market, {"g:" + g.id: next(p for p, rank in g.ranks.items() if rank == "founder") for g in game.guilds.guilds.values()}
     return {"echanges": {f"{a}|{b}": [[seconds(at), kind, over] for at, kind, over, _ in m.between((a, b))] for a, b in m.traded if me in (a, b)},      # ce que deux personnes se sont vendu
             "personnes": {lid: names.get(row["owner"], row["owner"]) for lid, row in m.open.items()},
-            "serie": w._serial, "bourse": e["supply"], "voisin": e["neighbour"], "boutique": {k: e["shop"][k] for k in ("rarities", "categories", "price_mult", "specialty_mult")},
+            "serie": w._serial, "bourse": e["supply"], "voisin": e["neighbour"], "ailleurs": [a.id for a in game.herd.animals.values() if a.owner != me and a.listed is None], "boutique": {k: e["shop"][k] for k in ("rarities", "categories", "price_mult", "specialty_mult")},
             "rachete": list(game.market.bought_back.get(me, (None, 0, None, 0))), "conclues": list(game.market.concluded.get(me, (None, 0))), "service": seconds(game.hunt.services[me]) if me in game.hunt.services else None}
 
 

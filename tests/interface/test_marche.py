@@ -151,7 +151,7 @@ class Marche(unittest.TestCase):
             held[0].pregnancy, held[1].gear, held[2].bound = {}, {r["slot"]: k for k, r in list(p.game.world.rules.gear.items())[:1]}, True
             return p
         beasts = [a["id"] for a in marche.animals(beginner().game)]
-        steps = [["market.sell_animal", a, "120"] for a in beasts] + [["market.sell_animal", beasts[0], "120"], ["market.cancel", "s999999"], ["craft.make", "r_inconnue", "1"]]
+        steps = [["market.sell_animal", a, "120"] for a in beasts * 2] + [["market.cancel", "s999999"], ["craft.make", "r_inconnue", "1"]]
         steps += [["craft.make", r, "1"] for r in partie.shared().game.world.rules.recipes]
         world = beginner()
         with mock.patch.object(partie, "shared", lambda: world), mock.patch.object(partie, "build", beginner):

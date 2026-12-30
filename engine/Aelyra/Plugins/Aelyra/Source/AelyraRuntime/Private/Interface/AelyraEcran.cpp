@@ -473,6 +473,10 @@ void UAelyraEcran::Apply()
 		case ui::Prop::Image:
 			if (State.Image != C.text) { State.Image = C.text; Paint(Part); }
 			break;
+		case ui::Prop::Tint:                                      // aplat dont la couleur vient des données : la robe d'une monture
+			State.Color = FLinearColor::FromSRGBColor(FColor::FromHex(ToString(C.text)));
+			Paint(Part);
+			break;
 		case ui::Prop::Enabled: State.bEnabled = C.a != 0; break;
 		case ui::Prop::Place:
 			if (UCanvasPanelSlot* Seat = Cast<UCanvasPanelSlot>(Outer[Part]->Slot)) Seat->SetPosition(FVector2D(C.a, C.b));

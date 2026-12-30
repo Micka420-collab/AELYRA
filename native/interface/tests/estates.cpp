@@ -238,6 +238,11 @@ void estates(const Case& c) {
         }
         return found;
     };
+    {
+        Json rows = away["domaines"];                            // l'enclos part de sa plus petite taille, quelle que soit celle de la partie d'essai
+        for (auto& h : rows.items) if (h["id"].str() == pen) h.set("offre", value("\"pen_small\""));
+        away.set("domaines", rows);
+    }
     v.feed("etat", away);
     check(buy_lot(house, "estate.room", 2) == 2, "les deux pièces à ajouter de la maison");
     check(buy_lot(pen, "estate.upgrade", 1) == 1, "seule la taille suivante de l'enclos s'achète");
@@ -386,6 +391,7 @@ void estates(const Case& c) {
     check(style(v, "Achat_00_Fond") == "EteintVif" && lit.size() == 8, "les huit groupes ont été vus : " + std::to_string(lit.size()));
 
     // Après un achat accepté, le même terrain reste choisi et l'écran dit ce qui a changé.
+    for (int i = 0; i < 32; ++i) v.answer("estate.buy", false, "");   // les achats demandés plus haut ont eu leur réponse
     v.feed("etat", away);
     v.show("plot_ostrelle_house_01");
     v.act(Act::Accept); v.act(Act::Accept); v.requests();
