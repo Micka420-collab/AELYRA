@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "codec_note": "Opus 24 kb/s par voix : hypothèse de budget, pas une mesure.",
+  "rules": {
+    "default_on": false,
+    "push_to_talk": true,
+    "recording": "never",
+    "transcription": "opt_in_on_listener_device_only",
+    "modes": [
+      {
+        "id": "whisper",
+        "name": "Murmure",
+        "full_m": 1.5,
+        "range_m": 4
+      },
+      {
+        "id": "speech",
+        "name": "Parole",
+        "full_m": 4,
+        "range_m": 16
+      },
+      {
+        "id": "shout",
+        "name": "Cri",
+        "full_m": 9,
+        "range_m": 34,
+        "cooldown_s": 20,
+        "max_s": 5
+      }
+    ],
+    "zone_mult": {
+      "safe": 0.75,
+      "frontier_pve": 1,
+      "opt_in_pvp": 1,
+      "arena": 1
+    },
+    "shout_zones": [
+      "frontier_pve",
+      "opt_in_pvp",
+      "arena"
+    ],
+    "wall_mult": 0.35,
+    "speakers_max": 12,
+    "opponents": "both_opt_in",
+    "new_character_level": 5,
+    "report_window_s": 120,
+    "reports_to_silence": 5,
+    "reports_window_h": 24,
+    "silence_h": 1,
+    "reports_per_day": 5,
+    "update_hz": 4,
+    "hysteresis": 1.15,
+    "text": "Personne n’entend personne sans l’avoir choisi. Le serveur décide qui reçoit une voix ; rien n’est enregistré."
+  }
+}

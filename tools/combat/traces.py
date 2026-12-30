@@ -26,6 +26,13 @@ CASES = [
     # Dégâts entre coéquipiers activés : chacun pour soi.
     dict(id="allies_duel", seed=31, arena=12, seconds=40, skill=.7, versus="all",
          party=[(c, 10, "epic") for c in ("blade", "axe", "staff", "necromancer", "bow")], spawn=[]),
+    # Boss du second palier : repousse, sol brûlant, boss immobile.
+    dict(id="knot_heals", seed=21, arena=16, seconds=45, skill=.5,
+         party=[(c, 16, "epic") for c in ("blade", "staff", "bow")], spawn=[("rust_knot", 1)]),
+    dict(id="furnace_floor", seed=33, arena=17, seconds=45, skill=.75,
+         party=[("axe", 18, "legendary"), ("necromancer", 18, "legendary")], spawn=[("furnace_foreman", 1), ("cast_hound", 1)]),
+    dict(id="beacon_stays", seed=8, arena=18, seconds=45, skill=.8,
+         party=[("staff", 20, "legendary"), ("bow", 20, "legendary")], spawn=[("dead_beacon", 1)]),
 ]
 OPS = ("move", "cast", "dodge", "potion")
 

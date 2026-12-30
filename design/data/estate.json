@@ -483,6 +483,18 @@
       "w": 0.8,
       "d": 0.1,
       "rug": false
+    },
+    {
+      "id": "pearl_lustre",
+      "w": 0.9,
+      "d": 0.9,
+      "rug": false
+    },
+    {
+      "id": "pearl_standard",
+      "w": 1.0,
+      "d": 0.2,
+      "rug": false
     }
   ],
   "door": {

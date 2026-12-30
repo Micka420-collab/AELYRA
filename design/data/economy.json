@@ -17,7 +17,9 @@
   "supply": {
     "quest_rewards": "once_per_character",
     "npc_buyback_max_fraction": 0.25,
-    "rare_npc_supply": false
+    "rare_npc_supply": false,
+    "npc_buyback_daily_base_gold": 30,
+    "npc_buyback_daily_per_level_gold": 3
   },
   "metrics": [
     "gold_created",

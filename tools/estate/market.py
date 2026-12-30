@@ -12,6 +12,7 @@ class Market:
     def __init__(self, world, guilds, herd):
         self.w, self.guilds, self.herd, self.r = world, guilds, herd, world.rules.economy
         self.open = {}
+        self.bought_back = {}                      # personnage -> (jour, or reçu du marchand)
 
     def _list(self, owner, payer, row):
         need(sum(x["owner"] == owner for x in self.open.values()) < LISTINGS_MAX, "Tu as trop de ventes en cours")
@@ -31,7 +32,8 @@ class Market:
         """Met un animal en vente. Un animal de guilde demande l'accord du fondateur."""
         a = self.herd.mine(actor, aid, "promote")
         need(a.pregnancy is None, "Attends d’abord la naissance")
-        need(not a.gear, "Retire d’abord son équipement")
+        need(not a.gear and a.skin is None, "Retire d’abord son équipement et son apparence")
+        need(not a.bound, "Il t’a suivi dans l’histoire : il ne se vend pas")
         lid = self._list(a.owner, actor, {"animal": aid, "price": price})
         a.listed, a.pen, a.stud = lid, None, None
         return lid
@@ -66,12 +68,22 @@ class Market:
         self.w.pay(actor, None, fee, "market_fee")
         self._deliver(lid, row, actor)
 
+    def daily_purse(self, who):
+        """Or qu'un marchand accepte de verser à une personne en un jour."""
+        r = self.r["supply"]
+        return r["npc_buyback_daily_base_gold"] + r["npc_buyback_daily_per_level_gold"] * self.w.levels.get(who, 1)
+
     def buyback(self, actor, item_id, qty):
         """Vente à un marchand du port, à prix bas : un filet, pas un métier."""
         item = self.w.rules.items.get(item_id)
         need(item is not None and item["tradable"] and item["npc_reference_gold"], "Le marchand n’en veut pas")
         total = int(item["npc_reference_gold"] * whole(qty) * self.r["supply"]["npc_buyback_max_fraction"])
         need(total >= 1, "Il en faut davantage pour une pièce d’or")
+        today = int(self.w.now // 24)
+        day, spent = self.bought_back.get(actor, (today, 0))
+        spent = (spent if day == today else 0) + total
+        need(spent <= self.daily_purse(actor), "Le marchand n’a plus d’or pour toi aujourd’hui")
+        self.w.assign(self.bought_back, actor, (today, spent))
         self.w.move(actor, None, item_id, qty, "npc_buyback")
         self.w.pay(None, actor, total, "npc_buyback")
         return total

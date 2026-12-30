@@ -789,6 +789,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "skin",
+          "chance": 0.015,
+          "entries": [
+            {
+              "item_id": "skin_masks",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -1519,6 +1531,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "skin",
+          "chance": 0.015,
+          "entries": [
+            {
+              "item_id": "skin_links",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -1848,6 +1872,18 @@
             },
             {
               "item_id": "molt_heart_sap",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "skin",
+          "chance": 0.015,
+          "entries": [
+            {
+              "item_id": "skin_sunday",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -2187,6 +2223,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "skin",
+          "chance": 0.015,
+          "entries": [
+            {
+              "item_id": "skin_struck",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -2516,6 +2564,18 @@
             },
             {
               "item_id": "molt_heart_storm",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "skin",
+          "chance": 0.015,
+          "entries": [
+            {
+              "item_id": "skin_soft_rust",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -2855,6 +2915,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "skin",
+          "chance": 0.015,
+          "entries": [
+            {
+              "item_id": "skin_live_cast",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -3116,6 +3188,18 @@
             },
             {
               "item_id": "molt_heart_frost",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "skin",
+          "chance": 0.015,
+          "entries": [
+            {
+              "item_id": "skin_yesterday",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -3467,6 +3551,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "skin",
+          "chance": 0.015,
+          "entries": [
+            {
+              "item_id": "skin_vigils",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -3722,6 +3818,18 @@
             },
             {
               "item_id": "molt_heart_sap",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "skin",
+          "chance": 0.015,
+          "entries": [
+            {
+              "item_id": "skin_hard_fog",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -3994,6 +4102,18 @@
             },
             {
               "item_id": "molt_heart_sap",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "skin",
+          "chance": 0.03,
+          "entries": [
+            {
+              "item_id": "skin_thousand",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
