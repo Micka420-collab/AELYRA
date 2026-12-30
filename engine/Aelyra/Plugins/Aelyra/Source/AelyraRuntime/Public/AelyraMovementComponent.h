@@ -85,8 +85,10 @@ public:
 	// Dernier ordre du serveur appliqué dans les pas.
 	uint8 GetOrder() const { return Gait.Order; }
 
-	// Public pour qu'un essai puisse jouer un client modifié. Chez le serveur, sans effet.
+	// Publics pour qu'un essai puisse jouer un client modifié : ses ordres, et ce qu'il écrit dans ses pas. Chez le serveur, sans effet.
 	UFUNCTION(Client, Reliable) void ClientOrder(const FAelyraOrder& Order);
+	using UCharacterMovementComponent::GetNetworkMoveDataContainer;
+	using UCharacterMovementComponent::SetNetworkMoveDataContainer;
 
 	virtual void BeginPlay() override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;

@@ -328,8 +328,9 @@ void UAelyraMovementComponent::UpdateCharacterStateBeforeMovement(float DeltaSec
 		const aelyra::Rules& Rules = Data->reference.rules;
 		if (bAllowed)
 		{
-			// Des paquets perdus font de ce pas la somme de plusieurs : jusqu'à l'esquive, le joueur a continué comme il allait.
-			const float Lead = IsRemote() ? DeltaSeconds - DodgeAge : 0.f;
+			// Des paquets perdus font de ce pas la somme de plusieurs : jusqu'à l'esquive, le joueur a continué comme il allait. L'âge
+			// vient de lui : quoi qu'il annonce, l'élan en cours est mené au bout avant.
+			const float Lead = IsRemote() ? FMath::Max(DeltaSeconds - DodgeAge, Gait.LungeTime) : 0.f;
 			if (Lead > 1.e-4f)
 			{
 				const float Rest = FMath::Min(1.f, FMath::Max(0.f, Gait.LungeTime) / Lead);
@@ -350,7 +351,7 @@ void UAelyraMovementComponent::CalcVelocity(float DeltaTime, float Friction, boo
 {
 	// Un élan qui finit au milieu d'un pas n'en couvre que sa part, le reste se fait déjà à la vitesse de sortie : le chemin ne
 	// dépend ni du nombre d'images par seconde, ni d'un temps restant de quelques microsecondes d'un côté et pas de l'autre.
-	if (LungeShare > 0) Velocity = LeadVelocity * LeadShare + Gait.LungeVelocity * LungeShare + Exit() * (1 - LeadShare - LungeShare);
+	if (LeadShare > 0 || LungeShare > 0) Velocity = LeadVelocity * LeadShare + Gait.LungeVelocity * LungeShare + Exit() * (1 - LeadShare - LungeShare);
 	else Super::CalcVelocity(DeltaTime, Friction, bFluid, BrakingDeceleration);
 }
 

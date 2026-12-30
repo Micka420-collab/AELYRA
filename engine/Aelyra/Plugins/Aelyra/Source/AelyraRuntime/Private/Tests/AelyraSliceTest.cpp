@@ -132,10 +132,11 @@ bool FAelyraDataTest::RunTest(const FString&)
 	TestTrue(TEXT("remplissage invisible retiré : deux joueurs n'affichent pas le même nom"), AAelyraGameMode::CleanName(FString(TEXT("Micka")) + TCHAR(0x3164)).Equals(TEXT("Micka")) && AAelyraGameMode::CleanName(FString::ChrN(5, TCHAR(0x3164))).IsEmpty());
 	TestTrue(TEXT("lettres jumelles d'un autre alphabet retirées"), AAelyraGameMode::CleanName(FString::ChrN(1, TCHAR(0x041C)) + TEXT("icka")).Equals(TEXT("icka")));
 	// Deux noms qui se confondent à l'écran comptent pour un seul : le second arrivé reçoit un numéro.
+	TestTrue(TEXT("n à apostrophe retiré : il s'écrirait comme deux lettres"), AAelyraGameMode::CleanName(TEXT("O\u0149eil")).Equals(TEXT("Oeil")));
 	TestTrue(TEXT("une seule apostrophe, un seul D barré"), AAelyraGameMode::CleanName(TEXT("Maëlys d\u2019Oréa")).Equals(TEXT("Maëlys d'Oréa")) && AAelyraGameMode::CleanName(TEXT("\u00D0arion")).Equals(TEXT("\u0110arion")));
 	struct FNames { const TCHAR *One, *Other; };
 	const FNames Twins[] = {{TEXT("Ilan"), TEXT("llan")}, {TEXT("TOVAN"), TEXT("tovan")}, {TEXT("Zo0"), TEXT("zOO")}, {TEXT("Arno"), TEXT("Amo")}, {TEXT("Tovan1"), TEXT("Tovanl")},
-		{TEXT("\u00C9lian"), TEXT("\u00E9lian")}, {TEXT("\u0160ara"), TEXT("\u0161ara")}, {TEXT("\u017Dora"), TEXT("\u017Eora")}, {TEXT("\u0178ann"), TEXT("\u00FFann")}, {TEXT("Li\u0131a"), TEXT("Liia")}, {TEXT("\u0132sa"), TEXT("ijsa")}, {TEXT("Vvan"), TEXT("Wan")}};
+		{TEXT("\u00C9lian"), TEXT("\u00E9lian")}, {TEXT("\u0160ara"), TEXT("\u0161ara")}, {TEXT("\u017Dora"), TEXT("\u017Eora")}, {TEXT("\u0178ann"), TEXT("\u00FFann")}, {TEXT("Li\u0131a"), TEXT("Liia")}, {TEXT("\u0132sa"), TEXT("ijsa")}, {TEXT("Vvan"), TEXT("Wan")}, {TEXT("\u00CDlan"), TEXT("\u013Alan")}};
 	const FNames Apart[] = {{TEXT("Tovan"), TEXT("Tovar")}, {TEXT("Elian"), TEXT("\u00C9lian")}, {TEXT("Tovan"), TEXT("Tovan 2")}, {TEXT("Ana"), TEXT("Anna")}};
 	for (const FNames& Pair : Twins) TestTrue(*FString::Printf(TEXT("%s et %s se confondent"), Pair.One, Pair.Other), AAelyraGameMode::LooksLike(Pair.One, Pair.Other));
 	for (const FNames& Pair : Apart) TestFalse(*FString::Printf(TEXT("%s et %s se distinguent"), Pair.One, Pair.Other), AAelyraGameMode::LooksLike(Pair.One, Pair.Other));

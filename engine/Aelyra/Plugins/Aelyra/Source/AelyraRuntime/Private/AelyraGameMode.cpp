@@ -32,6 +32,7 @@ namespace
 			else if ((Code >= 0x100 && Code <= 0x137) || (Code >= 0x14A && Code <= 0x177)) Code |= 1;
 			else if ((Code >= 0x139 && Code <= 0x148) || (Code >= 0x179 && Code <= 0x17E)) Code += Code & 1;
 			else if (Code == 0x178) Code = 0xFF;
+			if (Code == 0x13A) Code = 0xED;  // un l accentué se lit comme un i accentué
 			if (Code == 'i' || Code == '1' || Code == 0x131) Code = 'l';
 			else if (Code == '0') Code = 'o';
 			else if (Code == 0x17F) Code = 'f';
@@ -61,7 +62,7 @@ FString AAelyraGameMode::CleanName(const FString& Wanted)
 		const uint32 Code = uint32(Letter);
 		const bool bSpace = Code == 0x20 || Code == 0xA0;
 		const bool bShown = (Code >= '0' && Code <= '9') || (Code >= 'A' && Code <= 'Z') || (Code >= 'a' && Code <= 'z') || Code == '\'' || Code == '-' || Code == 0x2019
-			|| (Code >= 0xC0 && Code < 0x180 && Code != 0xD7 && Code != 0xF7);
+			|| (Code >= 0xC0 && Code < 0x180 && Code != 0xD7 && Code != 0xF7 && Code != 0x149);  // sauf les signes × et ÷, et le n qui porte déjà son apostrophe
 		if (bSpace ? Out.IsEmpty() || Out.EndsWith(TEXT(" ")) : !bShown) continue;
 		// Un seul dessin pour l'apostrophe et pour le D barré, qui en ont chacun deux.
 		Out.AppendChar(bSpace ? TEXT(' ') : Code == 0x2019 ? TEXT('\'') : Code == 0xD0 ? TCHAR(0x110) : Letter);

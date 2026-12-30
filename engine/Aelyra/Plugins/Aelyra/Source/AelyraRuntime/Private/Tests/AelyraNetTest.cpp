@@ -84,6 +84,28 @@ namespace
 		return nullptr;
 	}
 
+	// Ce qu'enverrait un client modifié : ses pas annoncent toujours le même âge pour son esquive.
+	struct FLyingMove : public FAelyraMoveData
+	{
+		uint16 Lie = 0;
+		virtual void ClientFillNetworkMoveData(const FSavedMove_Character& ClientMove, ENetworkMoveType MoveType) override
+		{
+			FAelyraMoveData::ClientFillNetworkMoveData(ClientMove, MoveType);
+			DodgeAge = Lie;
+		}
+	};
+	struct FLyingMoves : public FAelyraMoveDataContainer
+	{
+		FLyingMove Lies[3];
+		explicit FLyingMoves(uint16 Lie)
+		{
+			for (FLyingMove& One : Lies) One.Lie = Lie;
+			NewMoveData = &Lies[0];
+			PendingMoveData = &Lies[1];
+			OldMoveData = &Lies[2];
+		}
+	};
+
 	// Rejoint, puis attend que le corps du client existe et soit entré dans la zone.
 	bool Join(FAutomationTestBase& Test, UE::Net::FTestWorlds& Worlds, FPair& Out)
 	{
@@ -181,12 +203,16 @@ bool FAelyraNetTest::RunTest(const FString&)
 	Rules->ChangeName(Remote, TEXT("Tovan"), true);
 	TestEqual(TEXT("nom gardé"), Remote->PlayerState->GetPlayerName(), Name);
 	TestFalse(TEXT("un joueur n'arrête pas le monde"), Rules->SetPause(Remote));
-	Rules->ChangeName(Remote, Worlds.GetServerPlayerControllerOfClient(1)->PlayerState->GetPlayerName().ToUpper(), false);
-	const FString Theirs = Worlds.GetServerPlayerControllerOfClient(1)->PlayerState->GetPlayerName();
-	TestFalse(TEXT("deux joueurs n'ont jamais le même nom, majuscules ou non"), AAelyraGameMode::LooksLike(Remote->PlayerState->GetPlayerName(), Theirs));
+	Rules->ChangeName(Worlds.GetServerPlayerControllerOfClient(1), TEXT("Ilan"), false);
+	Rules->ChangeName(Remote, TEXT("LLAN"), false);
+	const FString Theirs = Worlds.GetServerPlayerControllerOfClient(1)->PlayerState->GetPlayerName(), Ours = Remote->PlayerState->GetPlayerName();
+	TestTrue(*FString::Printf(TEXT("deux joueurs n'ont jamais des noms qui se confondent (%s, %s)"), *Theirs, *Ours), Theirs.Equals(TEXT("Ilan")) && Ours.StartsWith(TEXT("LLAN")) && !AAelyraGameMode::LooksLike(Ours, Theirs));
 
-	// Un spectateur choisirait d'où le serveur le croit regarder, et verrait toute la carte : il n'entre pas.
+	// Un spectateur choisirait d'où le serveur le croit regarder, et verrait toute la carte : il n'entre pas, même s'il reste des
+	// places de spectateur.
 	FString Watching;
+	const int32 Stands = Rules->GameSession->MaxSpectators;
+	Rules->GameSession->MaxSpectators = 100;
 	Rules->PreLogin(TEXT("?SpectatorOnly=1"), FString(), FUniqueNetIdRepl(), Watching);
 	TestFalse(TEXT("pas de spectateur"), Watching.IsEmpty());
 
@@ -205,6 +231,7 @@ bool FAelyraNetTest::RunTest(const FString&)
 		auto Enter = [&](const FUniqueNetIdRepl& Who, const TCHAR* Options, FString& Why) { return Cast<AAelyraPlayerController>(Rules->Login(nullptr, ROLE_AutonomousProxy, FString(), Options, Who, Why)); };
 		TestTrue(TEXT("un inconnu n'entre pas non plus sans s'annoncer"), !Enter(FUniqueNetIdRepl(), TEXT("?Name=Inconnu"), Shut) && !Shut.IsEmpty());
 		TestTrue(TEXT("un spectateur refusé ne coupe pas la connexion qu'il prétend remplacer"), !Enter(Person, TEXT("?SpectatorOnly=1"), Shut) && !Shut.IsEmpty() && IsValid(One.Server));
+		Rules->GameSession->MaxSpectators = Stands;
 		AAelyraPlayerController* Again = Enter(Person, *(TEXT("?Name=") + Known), Open);
 		Rules->GameSession->MaxPlayers = Seats;
 		if (!TestTrue(*FString::Printf(TEXT("de retour dans la partie pleine (%s)"), *Open), Again && Open.IsEmpty())) return false;
@@ -494,6 +521,34 @@ bool FAelyraOrderTest::RunTest(const FString&)
 	TestNearlyEqual(TEXT("projection subie en entier malgré l'esquive"), Hit.X - One.Server->GetActorLocation().X, 300.0, 25.0);
 	TestTrue(*FString::Printf(TEXT("même arrivée (écart %.1f cm)"), Gap()), Gap() < 3);
 
+	// Un client modifié se tait pendant la projection, puis esquive en mentant sur l'âge de son esquive. Quels que soient le moment et
+	// le mensonge, la projection reste entière ; et plusieurs de ces esquives sont acceptées, sinon l'essai ne prouverait rien.
+	FCharacterNetworkMoveDataContainer& Honest = Move->GetNetworkMoveDataContainer();
+	for (const int32 Lie : {0, int32(MAX_uint16)})
+	{
+		FLyingMoves Lies{uint16(Lie)};
+		int32 Dodged = 0;
+		double Shortest = 1.e9;
+		for (int32 Wait = 5; Wait < 13; ++Wait)
+		{
+			Worlds.TickAll(75);
+			const FVector Struck = One.Server->GetActorLocation();
+			One.Server->GetMovement()->Lunge(FVector(0, Wait % 2 ? -1200 : 1200, 0), .25f);
+			for (int32 Tick = 0; Tick < 20 && !Move->IsLunging(); ++Tick) Worlds.TickAll();
+			Worlds.TickAll(Wait);
+			for (int32 Tick = 0; Tick < 7; ++Tick) TickApart(Worlds, false, true);
+			Move->SetNetworkMoveDataContainer(Lies);
+			Move->WantDodge(FVector(1, 0, 0));
+			Worlds.TickAll(45);
+			Move->SetNetworkMoveDataContainer(Honest);
+			const FVector Moved = One.Server->GetActorLocation() - Struck;
+			Shortest = FMath::Min(Shortest, FMath::Abs(Moved.Y));
+			Dodged += Moved.X > Full * .8;
+		}
+		TestTrue(*FString::Printf(TEXT("âge d'esquive menti (%d) : %d esquives, projection jamais écourtée (%.0f cm)"), Lie, Dodged, Shortest), Dodged >= 3 && Shortest > 275);
+	}
+	Worlds.TickAll(75);
+
 	// Esquive dont le premier paquet se perd : elle a lieu quand même, entière et sans recul.
 	const FVector Left = One.Server->GetActorLocation();
 	const int32 Calm = Move->GetCorrections();
@@ -611,7 +666,7 @@ bool FAelyraRateTest::RunTest(const FString&)
 		auto Next = [&] { Worlds.SetTickInSeconds(float((1 + Rate.Unsteady * FMath::Sin(++Beat * 2.4)) / Rate.Fps)); };
 		auto Frames = [&](double Seconds) { return FMath::RoundToInt(float(Seconds * Rate.Fps)); };
 		auto Calm = [&](double Seconds) { for (int32 Left = Frames(Seconds); Left > 0; --Left) { Next(); Worlds.TickAll(); } };
-		One.Server->TeleportTo(FVector(-1500, 0, 100), FRotator::ZeroRotator);
+		One.Server->TeleportTo(FVector(-550, -2000, 100), FRotator::ZeroRotator);  // au large : l'essai parcourt 20 m vers l'ouest
 		Loosen(Worlds);
 		Calm(1);
 
