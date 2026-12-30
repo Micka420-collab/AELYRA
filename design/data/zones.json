@@ -299,6 +299,30 @@
       "pvp_consent": false
     },
     {
+      "id": "flank_pastures",
+      "name": "Pâtures du Flanc",
+      "risk": "safe",
+      "min_level": 1,
+      "max_level": 6,
+      "asset_ids": [],
+      "description": "Herbages et cultures près du refuge. On y loue un enclos, seul ou en guilde.",
+      "prototype": true,
+      "entry_warning": false,
+      "pvp_consent": false
+    },
+    {
+      "id": "halmyre_roofs",
+      "name": "Toits de Halmyre",
+      "risk": "opt_in_pvp",
+      "min_level": 12,
+      "max_level": 20,
+      "asset_ids": [],
+      "description": "Toits sortis de l’eau, découverts à marée basse. Combat entre joueurs après consentement. La Nacre de la treizième marée s’y forme.",
+      "prototype": true,
+      "entry_warning": true,
+      "pvp_consent": true
+    },
+    {
       "id": "breach",
       "name": "Lisière de la Fracture",
       "risk": "frontier_pve",

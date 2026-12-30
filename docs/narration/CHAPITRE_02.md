@@ -388,8 +388,8 @@ Une toux grise remonte du Ravin. Séla veut savoir d’où vient cette cendre : 
 
 **4. Remonter le dépôt jusqu’à sa source**
 
-- *Récit* : Le Ravin s’élargit en un creux immense, à cinq branches. C’est une empreinte. Pas celle d’Oréa.
-- **Séla** : Un autre Titan est passé tout près, il n’y a pas longtemps. Et il perdait de la cendre comme on perd du sang.
+- *Récit* : Au fond, la paroi est éraflée sur la longueur d’une rue, écaille contre écaille. Ce ne sont pas les écailles d’Oréa.
+- **Séla** : Un autre Titan a frotté son flanc contre le nôtre, il n’y a pas longtemps. Pas pour se battre. Comme un malade qui s’appuie.
 
 **5. Préparer l’antidote avec Séla**
 
@@ -619,3 +619,44 @@ La sonde de Brisequille a remonté une nacre qui n’a rien à faire dans la rad
   - **Brisequille** : Une nacre par barque et par marée. Et on frappe avant de plonger. Je vais le peindre sur une planche.
 - ➤ **Garder le secret, le temps de comprendre**
   - **Brisequille** : Alors on n’a rien vu. On a pêché des bottes. Deux bottes. Répète.
+
+### Un enclos sans porte
+
+Garance loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le sien n’a pas de porte. Elle dit que c’est la bête qui signe le bail.
+
+- **Donnée par** : Garance, Pâtures du Flanc, dès la semaine 8
+- **Conditions** : niveau 3, quête précédente : Le Sylvarque blessé
+- **Récompenses** : 26 or, Fibre de Nervure, Sève ambrée
+- **Secours** : Garance prête les outils et le fourrage à qui n’en a pas.
+- **En cas d’échec** : Aucun échec possible. Une bête qui s’en va revient le lendemain, par curiosité.
+
+**1. Rencontrer Garance aux Pâtures du Flanc**
+
+- **Garance** : Un enclos, ça se loue au mois. Le mien n’a pas de porte. Si la bête reste, c’est qu’elle est d’accord.
+- **Garance** *(après « Le laisser repartir »)* : Elyon m’a raconté, pour le Sylvarque. Tu l’as laissé partir. Il est passé hier, il a bu, il m’a regardée, il est reparti. Poli.
+- **Garance** *(après « L’observer quelques jours »)* : Elyon m’a raconté, pour le Sylvarque. Six jours sans corde, et il est parti quand il a voulu. C’est le bon ordre.
+
+**2. Relever trois poteaux** (× 3)
+
+- *Récit* : Le premier est rongé à mi-hauteur. « Les dents, c’est leur façon de poser des questions », dit Garance.
+- *Récit* : Le deuxième tient. Une clôture ne garde pas les bêtes dedans. Elle garde le vent dehors.
+- *Récit* : Le troisième, tu le plantes trop près du ruisseau. Garance attend que tu t’en rendes compte. Elle a tout son temps.
+
+**3. Préparer un premier repas** (× 3)
+
+- *Récit* : De l’herbe de flanc, coupée avant le soleil. Après, elle devient fière, et elles n’en veulent plus.
+- *Récit* : De la poudre d’écaille, pour les os.
+- *Récit* : Une pincée de sel. Toutes les bêtes aiment le sel. Il faut se méfier de celles qui prétendent le contraire.
+
+**4. Attendre que quelqu’un vienne** (Crépuscule)
+
+- *Récit* : Une Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée.
+- **Garance** : Voilà. Tu as un enclos. Enfin, elle a un enclos, et tu as le droit d’y entrer.
+
+**5. Peindre le panneau de l’enclos**
+
+- **Garance** : Il faut écrire quelque chose sur le panneau. Sinon, le livreur de foin fait la tête.
+- ➤ **Écrire ton nom**
+  - **Garance** : Sobre. Elle ne sait pas lire, de toute façon.
+- ➤ **Écrire « Ouvert aux amis »**
+  - **Garance** : Alors prévois une deuxième brosse. Et une troisième. Les amis, ça vient toujours sans brosse.

@@ -243,6 +243,14 @@
       "asset_status": "brief"
     },
     {
+      "id": "garance",
+      "name": "Garance",
+      "zone_id": "flank_pastures",
+      "role": "éleveuse du Flanc",
+      "motive": "Prouver qu’une monture se choisit à deux.",
+      "asset_status": "brief"
+    },
+    {
       "id": "briac",
       "name": "Briac",
       "zone_id": "silent_city",

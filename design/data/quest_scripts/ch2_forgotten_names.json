@@ -587,14 +587,14 @@
           ]
         },
         {
-          "id": "footprint",
+          "id": "scrape",
           "kind": "observe",
           "zone_id": "ash_ravine",
           "npc_id": "sela",
           "objective": "Remonter le dépôt jusqu’à sa source",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Le Ravin s’élargit en un creux immense, à cinq branches. C’est une empreinte. Pas celle d’Oréa."},
-            {"id": "l02", "speaker": "sela", "text": "Un autre {titan} est passé tout près, il n’y a pas longtemps. Et il perdait de la cendre comme on perd du sang."}
+            {"id": "l01", "speaker": "narrator", "text": "Au fond, la paroi est éraflée sur la longueur d’une rue, écaille contre écaille. Ce ne sont pas les écailles d’Oréa."},
+            {"id": "l02", "speaker": "sela", "text": "Un autre {titan} a frotté son flanc contre le nôtre, il n’y a pas longtemps. Pas pour se battre. Comme un malade qui s’appuie."}
           ]
         },
         {
@@ -1290,6 +1290,92 @@
               "sets": ["pearl_secret"],
               "reply": [
                 {"id": "r01", "speaker": "brisequille", "text": "Alors on n’a rien vu. On a pêché des bottes. Deux bottes. Répète."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_first_pen",
+      "journal": "side",
+      "chapter": "ch2_forgotten_names",
+      "opens_week": 8,
+      "summary": "Garance loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le sien n’a pas de porte. Elle dit que c’est la bête qui signe le bail.",
+      "fallback": "Garance prête les outils et le fourrage à qui n’en a pas.",
+      "failure": "Aucun échec possible. Une bête qui s’en va revient le lendemain, par curiosité.",
+      "steps": [
+        {
+          "id": "garance",
+          "kind": "talk",
+          "zone_id": "flank_pastures",
+          "npc_id": "garance",
+          "objective": "Rencontrer Garance aux Pâtures du Flanc",
+          "dialogue": [
+            {"id": "l01", "speaker": "garance", "text": "Un enclos, ça se loue au mois. Le mien n’a pas de porte. Si la bête reste, c’est qu’elle est d’accord."},
+            {"id": "l02", "speaker": "garance", "text": "Elyon m’a raconté, pour le Sylvarque. Tu l’as laissé partir. Il est passé hier, il a bu, il m’a regardée, il est reparti. Poli.", "when": {"flag": ["sylvarque_free"]}},
+            {"id": "l03", "speaker": "garance", "text": "Elyon m’a raconté, pour le Sylvarque. Six jours sans corde, et il est parti quand il a voulu. C’est le bon ordre.", "when": {"flag": ["sylvarque_watched"]}}
+          ]
+        },
+        {
+          "id": "fence",
+          "kind": "craft",
+          "zone_id": "flank_pastures",
+          "objective": "Relever trois poteaux",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Le premier est rongé à mi-hauteur. « Les dents, c’est leur façon de poser des questions », dit Garance."},
+            {"id": "l02", "speaker": "narrator", "text": "Le deuxième tient. Une clôture ne garde pas les bêtes dedans. Elle garde le vent dehors."},
+            {"id": "l03", "speaker": "narrator", "text": "Le troisième, tu le plantes trop près du ruisseau. Garance attend que tu t’en rendes compte. Elle a tout son temps."}
+          ]
+        },
+        {
+          "id": "meal",
+          "kind": "collect",
+          "zone_id": "flank_pastures",
+          "objective": "Préparer un premier repas",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "De l’herbe de flanc, coupée avant le soleil. Après, elle devient fière, et elles n’en veulent plus."},
+            {"id": "l02", "speaker": "narrator", "text": "De la poudre d’écaille, pour les os."},
+            {"id": "l03", "speaker": "narrator", "text": "Une pincée de sel. Toutes les bêtes aiment le sel. Il faut se méfier de celles qui prétendent le contraire."}
+          ]
+        },
+        {
+          "id": "visitor",
+          "kind": "listen",
+          "zone_id": "flank_pastures",
+          "objective": "Attendre que quelqu’un vienne",
+          "scene_moment": "Crépuscule",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Une Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée."},
+            {"id": "l02", "speaker": "garance", "text": "Voilà. Tu as un enclos. Enfin, elle a un enclos, et tu as le droit d’y entrer."}
+          ]
+        },
+        {
+          "id": "sign",
+          "kind": "choice",
+          "zone_id": "flank_pastures",
+          "npc_id": "garance",
+          "objective": "Peindre le panneau de l’enclos",
+          "dialogue": [
+            {"id": "l01", "speaker": "garance", "text": "Il faut écrire quelque chose sur le panneau. Sinon, le livreur de foin fait la tête."}
+          ],
+          "options": [
+            {
+              "id": "pen_own",
+              "label": "Écrire ton nom",
+              "sets": ["pen_alone"],
+              "reply": [
+                {"id": "r01", "speaker": "garance", "text": "Sobre. Elle ne sait pas lire, de toute façon."}
+              ]
+            },
+            {
+              "id": "pen_open",
+              "label": "Écrire « Ouvert aux amis »",
+              "sets": ["pen_shared"],
+              "reply": [
+                {"id": "r01", "speaker": "garance", "text": "Alors prévois une deuxième brosse. Et une troisième. Les amis, ça vient toujours sans brosse."}
               ]
             }
           ]

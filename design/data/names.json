@@ -45,6 +45,28 @@
       "trace": "Un carnet de dettes où il ne réclame rien.",
       "quest_id": "q_next_round",
       "flag": "name_fantin"
+    },
+    {
+      "id": "ilda",
+      "number": 5,
+      "name": "Ilda Marche",
+      "blank_page": true,
+      "npc_id": "ilda",
+      "forgotten_by": "Néria, qu’elle a formée",
+      "trace": "Une règle de registre écrite pour une seule personne.",
+      "quest_id": "q_registry_line",
+      "flag": "name_ilda"
+    },
+    {
+      "id": "mahaut",
+      "number": 6,
+      "name": "Mahaut",
+      "blank_page": true,
+      "npc_id": "mahaut",
+      "forgotten_by": "tout un quartier qu’elle nourrissait",
+      "trace": "Le goût d’une herbe dans une soupe.",
+      "quest_id": "q_soup",
+      "flag": "name_mahaut"
     }
   ]
 }

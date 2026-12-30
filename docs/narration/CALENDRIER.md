@@ -13,12 +13,12 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | 5 | Les Noms Oubliés ★; Garder la place de droite | Les graines en voyage |
 | 6 | Les Portes Oubliées ★; Le premier qui rit a perdu; La tournée est déjà payée | Les graines en voyage |
 | 7 | Le Prix de l’Immobilité ★; Les Cendres respirent; une au choix : La question avant le serment / Frapper trois fois / Le premier collier / Le cahier à trois colonnes |  |
-| 8 | Un mariage sous l’ombre ★; La deuxième chambre |  |
+| 8 | Un mariage sous l’ombre ★; La deuxième chambre; Un enclos sans porte |  |
 | 9 | L’audience du quai ★; La nacre qui hésite | Le Treizième Coup |
-| 10 |  | Le Treizième Coup |
-| 11 |  |  |
-| 12 |  | La tempête des serments; vote du serveur : La tempête des serments |
-| 13 |  | Les archives ouvertes |
+| 10 | Les Sept Serments ★; Article trois; La note que personne ne chante | Le Treizième Coup |
+| 11 | Avant le vent ★; Rendre les bols; une au choix : Un maillon à soi / Treize bouées / Sept colliers / Un seul objet chacun |  |
+| 12 | La nuit des trois cordes ★ | La tempête des serments; vote du serveur : La tempête des serments |
+| 13 | Le Premier Pas ★; La Nuit des Mille Noms; La maison des victoires | Les archives ouvertes |
 | 14 |  | Les archives ouvertes |
 | 15 |  |  |
 | 16 |  |  |

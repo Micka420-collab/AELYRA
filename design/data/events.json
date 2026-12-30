@@ -245,7 +245,9 @@
       "start_day": 78,
       "end_day": 84,
       "effect": "Choix du serveur sur le sort des Vannes-Basses. Services déplacés avant la tempête, jamais fermés.",
-      "quest_ids": [],
+      "quest_ids": [
+        "q_storm"
+      ],
       "activation": "calendar_or_skip_if_arc_not_ready",
       "fallback": "archive_after_arc_activation",
       "restore": "server_choice_outcome",
