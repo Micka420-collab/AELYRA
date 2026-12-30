@@ -103,7 +103,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Cindre approche. Sur le quai, trente personnes courent décrocher leurs draps. Vingt-neuf y arrivent."},
             {"id": "l02", "speaker": "tovan", "text": "C’est toujours le mien. Toujours. Ils visent. Je ne vois que ça."},
-            {"id": "l03", "speaker": "narrator", "text": "Un paquet atterrit aux pieds de Tovan. Du savon noir, bien emballé, sans un mot."}
+            {"id": "l03", "speaker": "narrator", "text": "Un paquet atterrit aux pieds de Gîtelain. Du savon noir, bien emballé, sans un mot."}
           ]
         },
         {
@@ -111,7 +111,7 @@
           "weeks": [18, 32],
           "dialogue": [
             {"id": "l01", "speaker": "tovan", "text": "J’ai acheté des draps gris. Voilà. Ils ne peuvent plus rien contre moi."},
-            {"id": "l02", "speaker": "narrator", "text": "Ce jour-là, le vent est bon. Cindre passe sans une cendre. Tovan regarde ses draps gris, très déçu."}
+            {"id": "l02", "speaker": "narrator", "text": "Ce jour-là, le vent est bon. Cindre passe sans une cendre. Gîtelain regarde ses draps gris, très déçu."}
           ]
         },
         {
@@ -128,7 +128,7 @@
           "weeks": [36, 52],
           "when": {"outcome": ["cindre_freed"]},
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Cindre s’arrête, propre, légère. Tovan a étendu des draps blancs, exprès. Pas une cendre. On dirait quelqu’un qui a perdu un vieil ennemi."},
+            {"id": "l01", "speaker": "narrator", "text": "Cindre s’arrête, propre, légère. Gîtelain a étendu des draps blancs, exprès. Pas une cendre. On dirait quelqu’un qui a perdu un vieil ennemi."},
             {"id": "l02", "speaker": "brune", "text": "Vous voulez que j’en secoue un peu ? Pour vous faire plaisir ?"}
           ]
         },
@@ -137,7 +137,7 @@
           "weeks": [36, 52],
           "when": {"outcome": ["cindre_sworn"]},
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Une cendre tombe, une seule, au milieu du drap. Tovan la regarde longtemps. Il plie le drap autour, avec soin."},
+            {"id": "l01", "speaker": "narrator", "text": "Une cendre tombe, une seule, au milieu du drap. Gîtelain la regarde longtemps. Il plie le drap autour, avec soin."},
             {"id": "l02", "speaker": "brune", "text": "Elle ne tousse plus qu’au réveil. Celle-là, je crois que c’était un bonjour."}
           ]
         },
@@ -163,7 +163,7 @@
           "id": "spare_line",
           "weeks": [46, 52],
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Sur le quai, Tovan a tendu une corde de plus. Elle est vide. Quarante pinces attendent, et une pancarte : « Pour Cindre. »"},
+            {"id": "l01", "speaker": "narrator", "text": "Sur le quai, Gîtelain a tendu une corde de plus. Elle est vide. Quarante pinces attendent, et une pancarte : « Pour Cindre. »"},
             {"id": "l02", "speaker": "brune", "text": "On n’a rien à faire sécher. … Enfin, si. Quarante tabliers. Et votre trentième drap. On n’avait jamais su comment le rendre."}
           ]
         }
@@ -197,7 +197,7 @@
           "id": "roof_tile",
           "weeks": [34, 43],
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Au pas lourd, une tuile de Vesperine tombe à l’eau. Soren la repêche et la rend. « Quelle tuile ? » lui demande-t-on, avec un grand sourire."},
+            {"id": "l01", "speaker": "narrator", "text": "Au pas lourd, une tuile de Vesperine tombe à l’eau. Digueval la repêche et la rend. « Quelle tuile ? » lui demande-t-on, avec un grand sourire."},
             {"id": "l02", "speaker": "soren", "text": "J’en ai onze à la maison. Un jour, je leur rapporterai le toit."}
           ]
         },
@@ -232,7 +232,7 @@
           "id": "right_feet",
           "weeks": [11, 25],
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Brisequille pose une caisse dans la nacelle : des chaussures gauches. Aumelin en descend une autre : des chaussures droites. Long silence."},
+            {"id": "l01", "speaker": "narrator", "text": "Toisefond pose une caisse dans la nacelle : des chaussures gauches. Aumelin en descend une autre : des chaussures droites. Long silence."},
             {"id": "l02", "speaker": "brisequille", "text": "J’avais une théorie. Elle était fausse. Mais alors, complètement. Et c’est encore plus beau."},
             {"id": "l03", "speaker": "basile", "text": "La mer nous en rapporte depuis des années. On croyait que vous le faisiez exprès."}
           ]
@@ -242,7 +242,7 @@
           "weeks": [13, 52],
           "when": {"outcome": ["district_saved"]},
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Suzon a fait descendre une chaise pour l’Ancre. « On nous a dit qu’elle était restée toute seule, au milieu de la place. »"},
+            {"id": "l01", "speaker": "narrator", "text": "Tasselise a fait descendre une chaise pour l’Ancre. « On nous a dit qu’elle était restée toute seule, au milieu de la place. »"},
             {"id": "l02", "speaker": "brisequille", "text": "C’est onze tonnes de cuivre, madame. … Laissez la chaise. On ne sait jamais."}
           ]
         },
@@ -251,7 +251,7 @@
           "weeks": [13, 52],
           "when": {"outcome": ["district_moved"]},
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Aumelin s’arrête et penche la tête. Les Vannes-Basses ont monté de trois terrasses. « Vous avez déplacé les meubles ! » crie Suzon, ravie."},
+            {"id": "l01", "speaker": "narrator", "text": "Aumelin s’arrête et penche la tête. Les Vannes-Basses ont monté de trois terrasses. « Vous avez déplacé les meubles ! » crie Tasselise, ravie."},
             {"id": "l02", "speaker": "tovan", "text": "Ce n’est pas nous. Nous, on était dedans."}
           ]
         },
@@ -260,7 +260,7 @@
           "weeks": [13, 52],
           "when": {"outcome": ["district_deep_port"]},
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Basile laisse filer une bouée vers les lampes du fond, avec deux tasses pleines. Plus tard, la bouée remonte. Les tasses sont vides, et lavées."},
+            {"id": "l01", "speaker": "narrator", "text": "Soucoupin laisse filer une bouée vers les lampes du fond, avec deux tasses pleines. Plus tard, la bouée remonte. Les tasses sont vides, et lavées."},
             {"id": "l02", "speaker": "basile", "text": "Bien élevés, en bas. Très bien élevés. On va leur envoyer le service complet."}
           ]
         },
@@ -269,7 +269,7 @@
           "weeks": [13, 52],
           "when": {"outcome": ["district_flooded"]},
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Aumelin fait descendre des matelas, des soupes et quarante bottes. Par paires, forcément. Basile a déjà la liste des chambres libres."},
+            {"id": "l01", "speaker": "narrator", "text": "Aumelin fait descendre des matelas, des soupes et quarante bottes. Par paires, forcément. Soucoupin a déjà la liste des chambres libres."},
             {"id": "l02", "speaker": "tovan", "text": "Personne ne dort dehors, chez moi non plus. … Combien de chambres, vous dites ? C’est pour comparer."}
           ]
         },
@@ -285,7 +285,7 @@
           "id": "goodbye_man",
           "weeks": [32, 52],
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "C’est l’heure, et la nacelle d’Aumelin ne remonte pas. « Il manque quelqu’un », dit Suzon. Un monsieur arrive en courant, sans bagage, tout rouge."},
+            {"id": "l01", "speaker": "narrator", "text": "C’est l’heure, et la nacelle d’Aumelin ne remonte pas. « Il manque quelqu’un », dit Tasselise. Un monsieur arrive en courant, sans bagage, tout rouge."},
             {"id": "l02", "speaker": "basile", "text": "Il ne part pas. Il vient dire au revoir. C’est pour ça qu’on attend."}
           ]
         },
@@ -348,7 +348,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Cindre arrive avec une minute d’avance. Dans la gare d’Ostrelle, chacun cherche sa montre, puis son chapeau, puis son calme."},
             {"id": "l02", "speaker": "zelie", "text": "Vous n’étiez prévus qu’à l’heure pile."},
             {"id": "l03", "speaker": "brune", "text": "On sait. On avait envie de vous voir."},
-            {"id": "l04", "speaker": "narrator", "text": "Zélie cherche la bonne colonne sur son tableau. Il n’y en a pas. Elle en trace une : « Envie »."}
+            {"id": "l04", "speaker": "narrator", "text": "Matinille cherche la bonne colonne sur son tableau. Il n’y en a pas. Elle en trace une : « Envie »."}
           ]
         },
         {
@@ -411,7 +411,7 @@
           "weeks": [12, 45],
           "at": "titan_vesperine",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Rosalie avance un pion, d’un doigt, sans lâcher la corde. Derrière elle, toute une ville retient ses conseils, et cela se voit."},
+            {"id": "l01", "speaker": "narrator", "text": "Façadine avance un pion, d’un doigt, sans lâcher la corde. Derrière elle, toute une ville retient ses conseils, et cela se voit."},
             {"id": "l02", "speaker": "rosalie", "text": "Ils jouent vite, ceux d’Ostrelle. Nous, on réfléchit. On a quatre heures, c’est fait pour. … Tout va bien. On perd un peu."}
           ]
         },
@@ -428,7 +428,7 @@
           "weeks": [30, 45],
           "at": "titan_ostrelle",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Ostrelle peut gagner en un coup. Toute la gare le voit. Anatole regarde les pions noirs, usés d’un seul côté, comme si on les poussait d’un seul doigt."},
+            {"id": "l01", "speaker": "narrator", "text": "Ostrelle peut gagner en un coup. Toute la gare le voit. Horodatin regarde les pions noirs, usés d’un seul côté, comme si on les poussait d’un seul doigt."},
             {"id": "l02", "speaker": "anatole", "text": "Une seule main. Toujours la même. … L’autre doit porter quelque chose de lourd."},
             {"id": "l03", "speaker": "narrator", "text": "Il avance un autre pion."},
             {"id": "l04", "speaker": "zelie", "text": "Vous ne l’aviez pas vu ?"},
@@ -440,7 +440,7 @@
           "weeks": [41, 45],
           "at": "titan_vesperine",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Rosalie retourne le damier pour resserrer un clou. Dessous, à la règle, en lettres bien droites : « On s’ennuierait, sans vous. »"},
+            {"id": "l01", "speaker": "narrator", "text": "Façadine retourne le damier pour resserrer un clou. Dessous, à la règle, en lettres bien droites : « On s’ennuierait, sans vous. »"},
             {"id": "l02", "speaker": "narrator", "text": "Elle cherche un crayon, et n’en demande pas. Elle prend le clou, et grave sa réponse : « Nous aussi. » Le damier ne tient plus que par habitude."}
           ]
         },
@@ -450,7 +450,7 @@
           "at": "titan_ostrelle",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "De chaque côté du tonneau, il y a maintenant un tabouret. L’un est réglé au millimètre. L’autre est attaché avec onze nœuds."},
-            {"id": "l02", "speaker": "anatole", "text": "Un tour sur deux, je descends, et je l’attends. Zélie a écrit au tableau : « Anatole, en retard. » Toute la gare est venue me féliciter."}
+            {"id": "l02", "speaker": "anatole", "text": "Un tour sur deux, je descends, et je l’attends. Matinille a écrit au tableau : « Horodatin, en retard. » Toute la gare est venue me féliciter."}
           ]
         },
         {
@@ -458,7 +458,7 @@
           "weeks": [49, 52],
           "at": "titan_vesperine",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "L’autre tour, c’est Rosalie qui descend. Elle a apporté du thé, une tasse dans chaque main. Elle regarde ses mains, puis les tasses, et n’en revient pas."},
+            {"id": "l01", "speaker": "narrator", "text": "L’autre tour, c’est Façadine qui descend. Elle a apporté du thé, une tasse dans chaque main. Elle regarde ses mains, puis les tasses, et n’en revient pas."},
             {"id": "l02", "speaker": "rosalie", "text": "Il prend deux sucres. Vous saviez ? Toutes ces années, et personne ne m’avait dit que je jouais contre deux sucres."}
           ]
         }
@@ -508,7 +508,7 @@
           "weeks": [52, 52],
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "« Oui ! » À la dernière seconde, et à deux voix. La passerelle remonte. Pour la première fois, ils sont du même côté."},
-            {"id": "l02", "speaker": "narrator", "text": "Zélie regarde sa montre. Elle la remet dans sa poche, sans rien noter."}
+            {"id": "l02", "speaker": "narrator", "text": "Matinille regarde sa montre. Elle la remet dans sa poche, sans rien noter."}
           ]
         }
       ]
@@ -524,7 +524,7 @@
           "id": "coal",
           "weeks": [7, 34],
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Cindre fait passer douze caisses de charbon. « Une erreur de livraison », dit Brune. Vesperine n’en avait justement plus. Quel hasard."},
+            {"id": "l01", "speaker": "narrator", "text": "Cindre fait passer douze caisses de charbon. « Une erreur de livraison », dit Enclumine. Vesperine n’en avait justement plus. Quel hasard."},
             {"id": "l02", "speaker": "rosalie", "text": "Tout va bien, chez nous. Mais puisque c’est là…"}
           ]
         },
@@ -588,7 +588,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "brune", "text": "Chez nous, ça veut dire « à son tour ». Et chez vous ?"},
             {"id": "l02", "speaker": "aurele", "text": "« Tenir. »"},
-            {"id": "l03", "speaker": "narrator", "text": "Brune remonte ses manches, et se glisse contre le mur, à côté de lui."},
+            {"id": "l03", "speaker": "narrator", "text": "Enclumine remonte ses manches, et se glisse contre le mur, à côté de lui."},
             {"id": "l04", "speaker": "brune", "text": "À son tour de tenir. Poussez-vous un peu."}
           ]
         }
@@ -705,7 +705,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Aumelin pose une chaise au milieu de la passerelle, pour qui arrive en dernier. Vesperine arrive toujours en dernier."},
             {"id": "l02", "speaker": "suzon", "text": "Asseyez-vous !"},
             {"id": "l03", "speaker": "rosalie", "text": "Avec plaisir. La prochaine fois."},
-            {"id": "l04", "speaker": "narrator", "text": "Suzon laisse la chaise. Cela fait onze ans qu’elle la laisse."}
+            {"id": "l04", "speaker": "narrator", "text": "Tasselise laisse la chaise. Cela fait onze ans qu’elle la laisse."}
           ]
         },
         {
@@ -728,9 +728,9 @@
           "id": "excellent_chair",
           "weeks": [43, 49],
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Rosalie s’assoit. Elle serre les accoudoirs, par habitude. Au bout d’un moment, elle lâche. La chaise tient toute seule."},
+            {"id": "l01", "speaker": "narrator", "text": "Façadine s’assoit. Elle serre les accoudoirs, par habitude. Au bout d’un moment, elle lâche. La chaise tient toute seule."},
             {"id": "l02", "speaker": "rosalie", "text": "C’est une excellente chaise."},
-            {"id": "l03", "speaker": "narrator", "text": "Suzon regarde ailleurs, très fort."}
+            {"id": "l03", "speaker": "narrator", "text": "Tasselise regarde ailleurs, très fort."}
           ]
         },
         {

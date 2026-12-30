@@ -11,7 +11,9 @@ LIMITS = {"title": 48, "subtitle": 48, "name": 48, "quest_name": 48, "people": 4
      "stele", "heart", "far", "gait", "custom", "market", "home", "ferry", "secret", "call"), MAX_LINE)
 TOKEN = re.compile(r"\{(\w*)\}")
 FORBIDDEN = set("{}<>\n\t'\"—–")
-# Ni le personnage ni Mahé n'ont de genre imposé : on évite les accords qui en supposent un.
+# Ni le personnage ni son ami d'enfance (`mahe`) n'ont de genre imposé : on évite les accords qui en supposent un.
+# `check.run` refuse que ce nom diffère de la table : sinon la règle ne lirait plus rien, sans le dire.
+NEUTRAL = "Vadrille"
 ACCORDS = ("arrivé|allé|venu|revenu|parti|reparti|resté|seul|prêt|perdu|tombé|rentré|descendu|monté|remonté|sorti|entré|passé|"
            "mort|né|sûr|certain|fou|content|heureux|curieux|sérieux|premier|dernier|assis|fatigué|trempé|blessé|gelé|"
            "attendu|invité|courageux|têtu|gentil|nouveau|étranger|doué|obligé|forcé|bon|meilleur|grand|petit|vivant")
@@ -26,7 +28,7 @@ GENDERED = re.compile(
     rf"|t’(?:{AVOIR}) {ENTRE}(?:{OBJETS})|tu (?:ne )?t’(?:es|étais) {ENTRE}(?:{REFLECHIS})){FIN}", re.I)
 JE = re.compile(rf"\b(?:(?:je (?:n’)?(?:y |en )?suis|j’(?:y |en )suis|(?:je n’|j’)étais|je (?:serai|reste|me sens|me suis|m’étais)) {ENTRE}(?:{ACCORDS}|{REFLECHIS})"
                 rf"|m’(?:{AVOIR}) {ENTRE}(?:{OBJETS})){FIN}", re.I)
-MAHE_VU = re.compile(rf"\bMahé (?:est|était|reste|semble|a l’air)? ?{ENTRE}(?:{ACCORDS}){FIN}", re.I)
+NEUTRAL_SEEN = re.compile(rf"\b{NEUTRAL} (?:est|était|reste|semble|a l’air)? ?{ENTRE}(?:{ACCORDS}){FIN}", re.I)
 
 
 def lines(script):
@@ -79,7 +81,7 @@ def check_voice(key, text, speaker=None, yin=False, heard=None):
     """Règles d'une phrase dite ou lue en jeu : aucun genre imposé, et jamais deux fois la même."""
     if not yin and (hit := GENDERED.search(text)):
         raise StoryError(f"{key} : accord qui suppose le genre du personnage, « {hit.group(0)} »")
-    if hit := MAHE_VU.search(text) or ((speaker == "mahe" or key.endswith(".label")) and JE.search(text)):
+    if hit := NEUTRAL_SEEN.search(text) or ((speaker == "mahe" or key.endswith(".label")) and JE.search(text)):
         raise StoryError(f"{key} : accord qui suppose un genre, « {hit.group(0)} »")
     if heard is not None and len(text) >= 30 and heard.setdefault(text, key) != key:
         raise StoryError(f"{key} : même réplique que {heard[text]}")
@@ -89,7 +91,7 @@ def check_scripts(scripts, tokens):
     """Rend les répliques déjà entendues, pour que les autres tables ne les répètent pas."""
     for key, text in strings(scripts).items():
         voice = JE if key.endswith(".label") else GENDERED if key.endswith((".objective", ".summary")) else None
-        if voice and (hit := voice.search(text) or MAHE_VU.search(text)):
+        if voice and (hit := voice.search(text) or NEUTRAL_SEEN.search(text)):
             raise StoryError(f"{key} : accord qui suppose un genre, « {hit.group(0)} »")
         check_text(key, text, tokens, MAX_SUMMARY if key.endswith(".summary") or ".journal." in key else MAX_LINE)
     heard = {}

@@ -7,9 +7,9 @@
       "journal": "main",
       "chapter": "ch2_forgotten_names",
       "opens_week": 5,
-      "summary": "Depuis l’arrêt, les noms écrits glissent. L’encre quitte les bornes, les arbres et les tombes, et descend toujours du même côté. Nyra l’a remarqué la première.",
+      "summary": "Depuis l’arrêt, les noms écrits glissent. L’encre quitte les bornes, les arbres et les tombes, et descend toujours du même côté. Nordévie l’a remarqué la première.",
       "spawn_budget": 6,
-      "fallback": "Nyra a recopié les quatre traces si l’une d’elles a disparu sous la mousse.",
+      "fallback": "Nordévie a recopié les quatre traces si l’une d’elles a disparu sous la mousse.",
       "failure": "Les noms attendent. Une chute ramène au piquet, l’étape est gardée.",
       "steps": [
         {
@@ -17,7 +17,7 @@
           "kind": "talk",
           "zone_id": "seed_fold",
           "npc_id": "nyra",
-          "objective": "Rejoindre Nyra au bord du Pli",
+          "objective": "Rejoindre Nordévie au bord du Pli",
           "risk_notice": true,
           "dialogue": [
             {"id": "l01", "speaker": "nyra", "text": "Passé ce piquet, si tu tombes, tu perds ce que tu portes. Je te le dis parce qu’on ne me l’avait pas dit."},
@@ -65,7 +65,7 @@
           "kind": "listen",
           "zone_id": "seed_fold",
           "npc_id": "nyra",
-          "objective": "Lire la dernière page du carnet de Nyra",
+          "objective": "Lire la dernière page du carnet de Nordévie",
           "dialogue": [
             {"id": "l01", "speaker": "nyra", "text": "Les traces s’arrêtent devant une porte, dans la roche. J’ai ouvert mon carnet pour la noter. Elle y est déjà."},
             {"id": "l02", "speaker": "nyra", "text": "Dix ans de relevés. Et à cet endroit, chaque année, la même phrase : « Ne rien noter ici ». De ma main."}
@@ -76,7 +76,7 @@
           "kind": "return",
           "zone_id": "orea_refuge",
           "npc_id": "maelys",
-          "objective": "Montrer le relevé à Maëlys",
+          "objective": "Montrer le relevé à Relisène",
           "dialogue": [
             {"id": "l01", "speaker": "maelys", "text": "La Galerie des Murmures. On m’en a parlé une fois. J’ai oublié qui. Tu vois le problème."},
             {"id": "l02", "speaker": "maelys", "text": "Les noms vont là-bas. Et s’ils vont quelque part, c’est qu’ils ne sont pas perdus."}
@@ -89,8 +89,8 @@
       "journal": "side",
       "chapter": "ch2_forgotten_names",
       "opens_week": 5,
-      "summary": "Kaël porte un manteau trop grand depuis la nuit de la fête. Il a un binôme quelque part. Il le sait à sa façon de laisser la place à droite.",
-      "fallback": "Néria garde une copie du registre des soldes et refait la lecture sur demande.",
+      "summary": "Seuillan porte un manteau trop grand depuis la nuit de la fête. Il a un binôme quelque part. Il le sait à sa façon de laisser la place à droite.",
+      "fallback": "Perluise garde une copie du registre des soldes et refait la lecture sur demande.",
       "failure": "Aucun échec possible. Les indices restent au poste du seuil.",
       "world": {"names_remembered": 1},
       "sets": ["name_briac"],
@@ -100,7 +100,7 @@
           "kind": "talk",
           "zone_id": "orea_quay",
           "npc_id": "kael",
-          "objective": "Tenir compagnie à Kaël au poste du seuil",
+          "objective": "Tenir compagnie à Seuillan au poste du seuil",
           "dialogue": [
             {"id": "l01", "speaker": "kael", "text": "On garde à deux. Toujours. Le règlement le dit, mes jambes le disent. Et depuis la fête, je parle à un mur."},
             {"id": "l02", "speaker": "kael", "text": "J’ai demandé au guet qui était mon binôme. On m’a répondu « quel binôme ? ». Très gentiment. C’est ça qui m’a fait peur."}
@@ -114,8 +114,8 @@
           "count": 4,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Dans la poche du manteau, une moitié de pièce et un mot : « Si tu perds ton pari, tu me fais le pain pendant un an. »"},
-            {"id": "l02", "speaker": "narrator", "text": "Sur le banc du poste, deux initiales au couteau. Un K, un B. Le B est plus profond : c’est lui qui tenait la lame."},
-            {"id": "l03", "speaker": "narrator", "text": "Deux bols dans l’armoire. L’un sèche à l’endroit, l’autre à l’envers. Kaël ne range pas comme ça."},
+            {"id": "l02", "speaker": "narrator", "text": "Sur le banc du poste, deux initiales au couteau. Un S, un F. Le F est plus profond : c’est lui qui tenait la lame."},
+            {"id": "l03", "speaker": "narrator", "text": "Deux bols dans l’armoire. L’un sèche à l’endroit, l’autre à l’envers. Seuillan ne range pas comme ça."},
             {"id": "l04", "speaker": "narrator", "text": "La pierre du seuil est creusée à deux endroits. Dix ans de talons. L’empreinte de droite est plus large."}
           ]
         },
@@ -124,7 +124,7 @@
           "kind": "decipher",
           "zone_id": "orea_quay",
           "npc_id": "neria",
-          "objective": "Comparer les soldes avec Néria",
+          "objective": "Comparer les soldes avec Perluise",
           "dialogue": [
             {"id": "l01", "speaker": "neria", "text": "Poste du seuil : deux soldes versées chaque mois, une seule signature. Je paie un fantôme depuis l’automne, et il ne réclame rien."},
             {"id": "l02", "speaker": "neria", "text": "Avant, il signait. Regarde en biais. L’encre est partie, mais la plume a laissé son creux."}
@@ -137,9 +137,9 @@
           "npc_id": "kael",
           "objective": "Passer un fusain sur la signature",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Cinq lettres montent sous le fusain. Un B, un R. La boucle du C est faite à l’envers, comme par quelqu’un de pressé."},
-            {"id": "l02", "speaker": "kael", "text": "Briac."},
-            {"id": "l03", "speaker": "kael", "text": "Briac ! Il chante faux, il a peur des mouettes, et il a perdu ce pari. Il me doit un an de pain !"},
+            {"id": "l01", "speaker": "narrator", "text": "Dix lettres montent sous le fusain. Un F, un B. Les deux N sont à l’envers, comme écrits par quelqu’un de très pressé."},
+            {"id": "l02", "speaker": "kael", "text": "Fournaubin."},
+            {"id": "l03", "speaker": "kael", "text": "Fournaubin ! Il chante faux, il a peur des mouettes, et il a perdu ce pari. Il me doit un an de pain !"},
             {"id": "l04", "speaker": "kael", "text": "Dix ans que je dis « la garde est longue ». Je n’avais pas compris que c’était ça, ce que j’avais."}
           ]
         },
@@ -180,7 +180,7 @@
       "opens_week": 6,
       "summary": "Les noms d’Oréa descendent dans la Galerie des Murmures. Trois portes en gardent l’entrée. La dernière n’a pas de serrure, seulement une question.",
       "group_target": 2,
-      "fallback": "La Galerie s’ouvre en solitaire à la mesure d’une seule personne. Elyon tient la lanterne si tu perds la tienne.",
+      "fallback": "La Galerie s’ouvre en solitaire à la mesure d’une seule personne. Sanlaisse tient la lanterne si tu perds la tienne.",
       "failure": "Une chute ramène à la dernière porte franchie. Les portes ouvertes le restent.",
       "world": {"chain_evidence": 1},
       "steps": [
@@ -189,7 +189,7 @@
           "kind": "talk",
           "zone_id": "memory_gallery",
           "npc_id": "elyon",
-          "objective": "Retrouver Elyon devant la Galerie",
+          "objective": "Retrouver Sanlaisse devant la Galerie",
           "risk_notice": true,
           "dialogue": [
             {"id": "l01", "speaker": "elyon", "text": "Ici, une chute coûte ce qu’on porte. Et parfois un peu plus. Dis-moi ton nom avant d’entrer, que je l’écrive."},
@@ -213,7 +213,7 @@
           "objective": "Traverser la salle des prénoms",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Il neige. Ce sont des prénoms, minuscules. Ils tombent du plafond et fondent sur ta manche."},
-            {"id": "l02", "speaker": "narrator", "text": "Un flocon se pose sur ta garde. « Aldric, veilleur, présent. » Il fond avant que tu répondes.", "when": {"voie": ["Kwang"]}},
+            {"id": "l02", "speaker": "narrator", "text": "Un flocon se pose sur ta garde. « Veillandin, présent. » Il fond avant que tu répondes.", "when": {"voie": ["Kwang"]}},
             {"id": "l03", "speaker": "narrator", "text": "Ils tombent en mesure. Quelqu’un, là-haut, les chantait avant de les lâcher.", "when": {"voie": ["Yin"]}},
             {"id": "l04", "speaker": "narrator", "text": "Plusieurs portent ton nom de famille. Tu tends la main. Ils font un détour.", "when": {"voie": ["Voyageur"]}}
           ]
@@ -274,9 +274,9 @@
       "journal": "side",
       "chapter": "ch2_forgotten_names",
       "opens_week": 6,
-      "summary": "Au pied de l’échelle des Dessous, un garde au casque rouge attend. Alva sait maintenant qu’elle a un frère. Elle ne sait pas comment on parle à un frère.",
-      "fallback": "Brisequille accompagne Alva si la descente échoue deux fois.",
-      "failure": "Alva ne peut pas être blessée. Une descente interrompue reprend à l’échelle.",
+      "summary": "Au pied de l’échelle des Dessous, un garde au casque rouge attend. Lampyrelle sait maintenant qu’elle a un frère. Elle ne sait pas comment on parle à un frère.",
+      "fallback": "Toisefond accompagne Lampyrelle si la descente échoue deux fois.",
+      "failure": "Lampyrelle ne peut pas être blessée. Une descente interrompue reprend à l’échelle.",
       "world": {"names_remembered": 1},
       "sets": ["name_evrard"],
       "steps": [
@@ -285,9 +285,9 @@
           "kind": "talk",
           "zone_id": "orea_quay",
           "npc_id": "alva",
-          "objective": "Convaincre Alva de descendre",
+          "objective": "Convaincre Lampyrelle de descendre",
           "dialogue": [
-            {"id": "l01", "speaker": "alva", "text": "Evrard. Je l’ai dit cent fois cette nuit, pour voir si ça venait. Rien. Le prénom de quelqu’un d’autre."},
+            {"id": "l01", "speaker": "alva", "text": "Luciolin. Je l’ai dit cent fois cette nuit, pour voir si ça venait. Rien. Le prénom de quelqu’un d’autre."},
             {"id": "l02", "speaker": "alva", "text": "Tu lui as rendu son nom, en bas. Il m’a fait un signe de la main. Je n’ai pas su quoi faire de la mienne.", "when": {"flag": ["estran_named"]}},
             {"id": "l03", "speaker": "alva", "text": "Tu as pris sa relève, il paraît. Depuis, il dort sous l’échelle, comme un enfant, avec son casque.", "when": {"flag": ["estran_relieved"]}},
             {"id": "l04", "speaker": "alva", "text": "On m’a raconté votre combat. Je ne t’en veux pas. Je ne sais même pas si j’ai le droit de t’en vouloir.", "when": {"flag": ["estran_defeated"]}}
@@ -310,7 +310,7 @@
           "kind": "listen",
           "zone_id": "orea_heights",
           "npc_id": "alva",
-          "objective": "Rester un moment avec Alva",
+          "objective": "Rester un moment avec Lampyrelle",
           "dialogue": [
             {"id": "l01", "speaker": "alva", "text": "On les avait volés ensemble. Un rouge, un bleu. On a guetté trois nuits, et il ne s’est rien passé. C’était merveilleux."},
             {"id": "l02", "speaker": "alva", "text": "Ce n’est même pas un souvenir. C’est juste que mes mains savent attacher cette sangle. Sous le menton de quelqu’un d’autre."}
@@ -321,7 +321,7 @@
           "kind": "escort",
           "zone_id": "orea_underways",
           "npc_id": "alva",
-          "objective": "Descendre avec Alva jusqu’au casque rouge",
+          "objective": "Descendre avec Lampyrelle jusqu’au casque rouge",
           "count": 2,
           "risk_notice": true,
           "dialogue": [
@@ -334,7 +334,7 @@
           "kind": "choice",
           "zone_id": "orea_underways",
           "npc_id": "alva",
-          "objective": "Aider Alva à dire les premiers mots",
+          "objective": "Aider Lampyrelle à dire les premiers mots",
           "dialogue": [
             {"id": "l01", "speaker": "estran", "text": "Halte. Qui… va là ? Mot de passe."},
             {"id": "l02", "speaker": "alva", "text": "Le premier qui rit a perdu."},
@@ -368,8 +368,8 @@
       "journal": "side",
       "chapter": "ch2_forgotten_names",
       "opens_week": 6,
-      "summary": "À la Treizième Chope, chaque soir, quelqu’un a déjà payé la tournée. Perrine tient le comptoir. Elle aimerait bien savoir pour qui.",
-      "fallback": "Perrine garde le carnet derrière le comptoir et le relit volontiers.",
+      "summary": "À la Treizième Chope, chaque soir, quelqu’un a déjà payé la tournée. Renversine tient le comptoir. Elle aimerait bien savoir pour qui.",
+      "fallback": "Renversine garde le carnet derrière le comptoir et le relit volontiers.",
       "failure": "Aucun échec possible.",
       "world": {"names_remembered": 1},
       "sets": ["name_fantin"],
@@ -391,7 +391,7 @@
           "zone_id": "orea_quay",
           "objective": "Lire l’ardoise derrière le comptoir",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "« Orsane, deux thés. Kaël, trois pains. Soren, une soupe. » À côté de chaque dette, un trait et un mot : « Oublié. »"},
+            {"id": "l01", "speaker": "narrator", "text": "« Bastingale, deux thés. Seuillan, trois pains. Digueval, une soupe. » À côté de chaque dette, un trait et un mot : « Oublié. »"},
             {"id": "l02", "speaker": "narrator", "text": "Ce n’est pas un compte. C’est la liste de ce que quelqu’un avait décidé de ne pas réclamer."}
           ]
         },
@@ -404,7 +404,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Un fauteuil défoncé derrière les tonneaux. On y a fait beaucoup de siestes, et très peu d’inventaires."},
             {"id": "l02", "speaker": "narrator", "text": "Une étiquette sur un fût : « Vin de l’an dernier. Moins bon que moi. »"},
-            {"id": "l03", "speaker": "narrator", "text": "Un carnet, calé sous une table bancale. « Fantin, mauvais commerçant. Ne rien réclamer. Surtout pas aux veuves. »"}
+            {"id": "l03", "speaker": "narrator", "text": "Un carnet, calé sous une table bancale. « Versatout, mauvais commerçant. Ne rien réclamer. Surtout pas aux veuves. »"}
           ]
         },
         {
@@ -412,12 +412,12 @@
           "kind": "listen",
           "zone_id": "orea_quay",
           "npc_id": "perrine",
-          "objective": "Faire entendre sa voix à Perrine",
+          "objective": "Faire entendre sa voix à Renversine",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "La lanterne du quai le répète encore, toujours aussi contente : « Non, c’est moi qui offre, tu paieras l’an prochain. »", "when": {"flag": ["echo_kept"]}},
             {"id": "l02", "speaker": "narrator", "text": "La lanterne est éteinte. Alors tu dis la phrase toi-même : « Non, c’est moi qui offre, tu paieras l’an prochain. »", "when": {"flag": ["echo_released"]}},
             {"id": "l03", "speaker": "perrine", "text": "Il dit ça à tout le monde. Depuis dix ans. Et personne n’a jamais payé l’an prochain."},
-            {"id": "l04", "speaker": "perrine", "text": "Fantin. Quel idiot. Quel grand idiot. Il m’a embauchée parce que je renversais moins de verres que lui."}
+            {"id": "l04", "speaker": "perrine", "text": "Versatout. Quel idiot. Quel grand idiot. Il m’a embauchée parce que je renversais moins de verres que lui."}
           ]
         },
         {
@@ -443,7 +443,7 @@
               "label": "Faire payer une tournée à toute la salle, en son nom",
               "sets": ["fantin_paid"],
               "reply": [
-                {"id": "r01", "speaker": "perrine", "text": "Tout le monde paie, ce soir, au nom de Fantin. Où qu’il soit, ça va le vexer. C’est parfait."}
+                {"id": "r01", "speaker": "perrine", "text": "Tout le monde paie, ce soir, au nom de Versatout. Où qu’il soit, ça va le vexer. C’est parfait."}
               ]
             }
           ]
@@ -455,8 +455,8 @@
       "journal": "main",
       "chapter": "ch2_forgotten_names",
       "opens_week": 7,
-      "summary": "Orven accepte de te recevoir. Il a posé deux encriers sur la table, dont un sec. Avant que tu le juges, il veut te montrer une vallée.",
-      "fallback": "Orven reçoit à toute heure. Il ne dort presque plus.",
+      "summary": "Scellérac accepte de te recevoir. Il a posé deux encriers sur la table, dont un sec. Avant que tu le juges, il veut te montrer une vallée.",
+      "fallback": "Scellérac reçoit à toute heure. Il ne dort presque plus.",
       "failure": "Aucun échec possible. La décision peut attendre l’audience.",
       "world": {"chain_evidence": 1},
       "steps": [
@@ -465,7 +465,7 @@
           "kind": "talk",
           "zone_id": "orea_refuge",
           "npc_id": "orven",
-          "objective": "Entrer dans le bureau d’Orven",
+          "objective": "Entrer dans le bureau de Scellérac",
           "dialogue": [
             {"id": "l01", "speaker": "orven", "text": "Asseyez-vous. Vous avez vu un huitième siège, et vous voulez savoir pourquoi je n’en ai rien dit."},
             {"id": "l02", "speaker": "orven", "text": "D’abord, regardez par la fenêtre. Pas la mer. L’autre fenêtre."}
@@ -546,9 +546,9 @@
       "journal": "side",
       "chapter": "ch2_forgotten_names",
       "opens_week": 7,
-      "summary": "Une toux grise remonte du Ravin. Séla veut savoir d’où vient cette cendre : la dernière fois qu’il a neigé gris, aucun vivant n’était né pour le raconter.",
+      "summary": "Une toux grise remonte du Ravin. Soignerude veut savoir d’où vient cette cendre : la dernière fois qu’il a neigé gris, aucun vivant n’était né pour le raconter.",
       "spawn_budget": 4,
-      "fallback": "Séla fournit deux bocaux si les dépôts sont épuisés.",
+      "fallback": "Soignerude fournit deux bocaux si les dépôts sont épuisés.",
       "failure": "Une chute ramène à l’abri du Ravin. Les bocaux déjà remplis sont gardés.",
       "steps": [
         {
@@ -556,7 +556,7 @@
           "kind": "talk",
           "zone_id": "ash_ravine",
           "npc_id": "sela",
-          "objective": "Rejoindre Séla au bord du Ravin",
+          "objective": "Rejoindre Soignerude au bord du Ravin",
           "risk_notice": true,
           "dialogue": [
             {"id": "l01", "speaker": "sela", "text": "Ici, une chute coûte ce qu’on porte. Moi, je ne prends qu’un panier, et je râle quand même."},
@@ -572,7 +572,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Le premier est froid. Il crisse comme de la neige qui aurait brûlé."},
             {"id": "l02", "speaker": "narrator", "text": "Le deuxième est tiède. Il contient des écailles, trop larges pour n’importe quelle bête du Ravin."},
-            {"id": "l03", "speaker": "narrator", "text": "Le troisième respire. Séla referme le bocal très vite."}
+            {"id": "l03", "speaker": "narrator", "text": "Le troisième respire. Soignerude referme le bocal très vite."}
           ]
         },
         {
@@ -602,7 +602,7 @@
           "kind": "craft",
           "zone_id": "orea_refuge",
           "npc_id": "sela",
-          "objective": "Préparer l’antidote avec Séla",
+          "objective": "Préparer l’antidote avec Soignerude",
           "dialogue": [
             {"id": "l01", "speaker": "sela", "text": "Une dose pour le dispensaire, une pour ta poche. Ne la vends pas. Je le saurais, je sais toujours."},
             {"id": "l02", "speaker": "sela", "text": "Quel {titan} ? Je n’en connais qu’un qui fume. Cindre. J’espère me tromper."}
@@ -615,7 +615,7 @@
       "journal": "side",
       "chapter": "ch2_forgotten_names",
       "opens_week": 7,
-      "summary": "Idran t’invite chez les Gardiens du Serment. On n’y jure plus d’abord. On pose une question, et c’est la question qu’on garde.",
+      "summary": "Sermendois t’invite chez les Gardiens du Serment. On n’y jure plus d’abord. On pose une question, et c’est la question qu’on garde.",
       "when": {"lean": ["oathkeepers"]},
       "fallback": "La ronde se rejoue chaque soir. Changer de conviction met la quête en pause sans la perdre.",
       "failure": "Une ronde manquée recommence le lendemain, sans pénalité.",
@@ -625,7 +625,7 @@
           "kind": "talk",
           "zone_id": "orea_refuge",
           "npc_id": "idran",
-          "objective": "Rejoindre Idran à l’heure de la relève",
+          "objective": "Rejoindre Sermendois à l’heure de la relève",
           "dialogue": [
             {"id": "l01", "speaker": "idran", "text": "Nous avons tous juré trop jeunes. Moi, à quinze ans. J’ai juré de garder une page que je n’avais pas comprise."},
             {"id": "l02", "speaker": "idran", "text": "Alors j’ai changé la règle. Avant de jurer, chacun pose une question. Quand personne ne sait répondre, on l’écrit au mur."}
@@ -638,7 +638,7 @@
           "objective": "Lire les questions des autres",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "« Qui garde les gardiens ? » « Est-ce que ça lui fait mal, une chaîne ? » « Peut-on rendre un serment ? »"},
-            {"id": "l02", "speaker": "narrator", "text": "Tout en bas : « Qu’est-ce que j’ai brûlé ? » La craie est encore fraîche. C’est signé Idran."}
+            {"id": "l02", "speaker": "narrator", "text": "Tout en bas : « Qu’est-ce que j’ai brûlé ? » La craie est encore fraîche. C’est signé Sermendois."}
           ]
         },
         {
@@ -697,7 +697,7 @@
       "journal": "side",
       "chapter": "ch2_forgotten_names",
       "opens_week": 7,
-      "summary": "Ysmée apprend aux nouveaux à frapper. Trois coups sous le quai, à marée basse. Ensuite vient le plus difficile : attendre.",
+      "summary": "Ysonée apprend aux nouveaux à frapper. Trois coups sous le quai, à marée basse. Ensuite vient le plus difficile : attendre.",
       "when": {"lean": ["abyss_heirs"]},
       "fallback": "La marée basse revient deux fois par jour. Changer de conviction met la quête en pause sans la perdre.",
       "failure": "Aucun échec possible. La réponse viendra, même tard.",
@@ -707,7 +707,7 @@
           "kind": "talk",
           "zone_id": "orea_quay",
           "npc_id": "ysmee",
-          "objective": "Descendre sous le quai avec Ysmée",
+          "objective": "Descendre sous le quai avec Ysonée",
           "dialogue": [
             {"id": "l01", "speaker": "ysmee", "text": "Pas de serment, chez nous. Pas de grands discours non plus, ça prend l’eau. On apprend seulement à frapper."},
             {"id": "l02", "speaker": "ysmee", "text": "Un coup, c’est un accident. Deux coups, c’est une erreur. Trois coups, c’est quelqu’un."}
@@ -723,7 +723,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "« Toum », frapper. « Ilé », la porte, ou la main qui frappe : cela dépend de quel côté on se trouve."},
             {"id": "l02", "speaker": "narrator", "text": "« Sor », attendre. On tient le mot aussi longtemps qu’on a du souffle. C’est fait exprès."},
-            {"id": "l03", "speaker": "narrator", "text": "« Ovi ». Ysmée cherche longtemps. « Merci », dit-elle enfin. « Mais quand on est en colère. »"}
+            {"id": "l03", "speaker": "narrator", "text": "« Ovi ». Ysonée cherche longtemps. « Merci », dit-elle enfin. « Mais quand on est en colère. »"}
           ]
         },
         {
@@ -781,10 +781,10 @@
       "journal": "side",
       "chapter": "ch2_forgotten_names",
       "opens_week": 7,
-      "summary": "Maro ne demande aucun serment. Il a une lime, un vieux plan des Dessous, et un collier à ouvrir avant le matin.",
+      "summary": "Mailleroc ne demande aucun serment. Il a une lime, un vieux plan des Dessous, et un collier à ouvrir avant le matin.",
       "when": {"lean": ["unbound"]},
       "spawn_budget": 2,
-      "fallback": "Maro descend sans toi si tu échoues trois fois, et te rapporte le collier à moitié limé.",
+      "fallback": "Mailleroc descend sans toi si tu échoues trois fois, et te rapporte le collier à moitié limé.",
       "failure": "Une chute ramène à la trappe. Le trait de lime reste où il en était.",
       "steps": [
         {
@@ -792,7 +792,7 @@
           "kind": "talk",
           "zone_id": "orea_quay",
           "npc_id": "maro",
-          "objective": "Retrouver Maro derrière l’atelier",
+          "objective": "Retrouver Mailleroc derrière l’atelier",
           "dialogue": [
             {"id": "l01", "speaker": "maro", "text": "Un serment, c’est une chaîne avec de la grammaire. Ici on ne jure rien. On vient, on aide, on repart quand on veut."},
             {"id": "l02", "speaker": "maro", "text": "Sous la ville, il reste des colliers de cuivre serrés sur les tendons du {titan}. Ils ne retiennent plus rien. Ils font juste mal."}
@@ -827,7 +827,7 @@
           "kind": "fight",
           "zone_id": "orea_underways",
           "npc_id": "maro",
-          "objective": "Couvrir la remontée de Maro",
+          "objective": "Couvrir la remontée de Mailleroc",
           "count": 2,
           "foe_id": "ash_guard",
           "dialogue": [
@@ -877,7 +877,7 @@
       "journal": "side",
       "chapter": "ch2_forgotten_names",
       "opens_week": 7,
-      "summary": "Tu n’as pas choisi de camp. Maëlys a justement besoin de quelqu’un que les trois camps laissent entrer.",
+      "summary": "Tu n’as pas choisi de camp. Relisène a justement besoin de quelqu’un que les trois camps laissent entrer.",
       "when": {"lean": ["none"]},
       "fallback": "Les trois témoins répondent à toute heure. Changer de conviction met la quête en pause sans la perdre.",
       "failure": "Aucun échec possible.",
@@ -887,7 +887,7 @@
           "kind": "talk",
           "zone_id": "orea_refuge",
           "npc_id": "maelys",
-          "objective": "S’asseoir à la table de Maëlys",
+          "objective": "S’asseoir à la table de Relisène",
           "dialogue": [
             {"id": "l01", "speaker": "maelys", "text": "Tout le monde a un avis sur cette chaîne. Personne n’a de liste. Alors je fais une liste."},
             {"id": "l02", "speaker": "maelys", "text": "Trois colonnes. Ce qu’on sait. Ce qu’on croit. Ce qu’on préfère ne pas savoir. La troisième se remplit vite."}
@@ -958,7 +958,7 @@
       "chapter": "ch2_forgotten_names",
       "opens_week": 8,
       "summary": "Lauze prépare un mariage. Quatre cent douze personnes, une fanfare, et, au-dessus, une ombre dont on parle comme de la météo.",
-      "fallback": "Rémonde reçoit à toute heure. Les tables se portent aussi à plusieurs.",
+      "fallback": "Dimancelle reçoit à toute heure. Les tables se portent aussi à plusieurs.",
       "failure": "Aucun échec possible. La vallée attend ta réponse.",
       "steps": [
         {
@@ -1048,16 +1048,16 @@
       "journal": "side",
       "chapter": "ch2_forgotten_names",
       "opens_week": 8,
-      "summary": "Néria a trouvé une anomalie dans les comptes de la chancellerie : Orven chauffe deux chambres. Il vit seul, il le jure, et il ne ment pas.",
-      "fallback": "Néria garde la clé du logement et refait la visite avec toi.",
-      "failure": "Aucun échec possible. Orven n’est jamais chez lui avant la nuit.",
+      "summary": "Perluise a trouvé une anomalie dans les comptes de la chancellerie : Scellérac chauffe deux chambres. Il vit seul, il le jure, et il ne ment pas.",
+      "fallback": "Perluise garde la clé du logement et refait la visite avec toi.",
+      "failure": "Aucun échec possible. Scellérac n’est jamais chez lui avant la nuit.",
       "steps": [
         {
           "id": "neria",
           "kind": "talk",
           "zone_id": "orea_quay",
           "npc_id": "neria",
-          "objective": "Écouter la découverte de Néria",
+          "objective": "Écouter la découverte de Perluise",
           "dialogue": [
             {"id": "l01", "speaker": "neria", "text": "Deux chambres chauffées. Des souliers neufs tous les six mois, une pointure au-dessus à chaque fois. Tout s’arrête à l’automne."},
             {"id": "l02", "speaker": "neria", "text": "Il ne triche pas. Il ne s’en est pas aperçu. Lui, qui recompte même les bougies."}
@@ -1081,7 +1081,7 @@
           "zone_id": "orea_refuge",
           "objective": "Retourner le cadre posé contre le mur",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Une petite fille au front buté. Au dos, de la main d’Orven : « Aldine, sept ans, refuse de sourire. »"},
+            {"id": "l01", "speaker": "narrator", "text": "Une petite fille au front buté. Au dos, de la main de Scellérac : « Rémanelle, sept ans, refuse de sourire. »"},
             {"id": "l02", "speaker": "narrator", "text": "Le premier cran de la chaîne date du lendemain du dernier trait. L’Ancre avait bien pris son prix. Elle a commencé par le plus cher."}
           ]
         },
@@ -1120,7 +1120,7 @@
       "journal": "main",
       "chapter": "ch2_forgotten_names",
       "opens_week": 9,
-      "summary": "La ville juge Orven sur le quai. Il n’a demandé qu’une chose : qu’une chaise soit gardée pour Lauze.",
+      "summary": "La ville juge Scellérac sur le quai. Il n’a demandé qu’une chose : qu’une chaise soit gardée pour Lauze.",
       "fallback": "L’audience se rejoue en chronique. L’avis peut être changé jusqu’à la tempête.",
       "failure": "Aucun échec possible.",
       "steps": [
@@ -1155,7 +1155,7 @@
           "kind": "listen",
           "zone_id": "orea_quay",
           "npc_id": "orven",
-          "objective": "Écouter Orven",
+          "objective": "Écouter Scellérac",
           "dialogue": [
             {"id": "l01", "speaker": "orven", "text": "Je ne me défends pas. J’ai choisi des vivants que je voyais, contre des gens que je ne verrais pas disparaître."},
             {"id": "l02", "speaker": "orven", "text": "Je croyais payer seul. C’est ma seule excuse, et elle est mauvaise."}
@@ -1215,8 +1215,8 @@
       "journal": "side",
       "chapter": "ch2_forgotten_names",
       "opens_week": 9,
-      "summary": "La sonde de Brisequille a remonté une nacre qui n’a rien à faire dans la rade. Elle s’alourdit au reflux. Et elle bat.",
-      "fallback": "Brisequille prête sa propre nacre si la tienne est perdue.",
+      "summary": "La sonde de Toisefond a remonté une nacre qui n’a rien à faire dans la rade. Elle s’alourdit au reflux. Et elle bat.",
+      "fallback": "Toisefond prête sa propre nacre si la tienne est perdue.",
       "failure": "Aucun échec possible. La marée redescend toutes les douze heures.",
       "steps": [
         {
@@ -1224,7 +1224,7 @@
           "kind": "talk",
           "zone_id": "orea_quay",
           "npc_id": "brisequille",
-          "objective": "Soupeser la nacre avec Brisequille",
+          "objective": "Soupeser la nacre avec Toisefond",
           "dialogue": [
             {"id": "l01", "speaker": "brisequille", "text": "Tiens-la. Attends la marée. … Voilà. Elle vient de prendre une livre, et elle n’a pas grossi d’un poil."},
             {"id": "l02", "speaker": "brisequille", "text": "Quarante ans que je pêche. La mer donne, la mer reprend. Elle ne m’avait jamais posé de devinette."}
@@ -1245,13 +1245,13 @@
           "kind": "decipher",
           "zone_id": "orea_quay",
           "npc_id": "tiberon",
-          "objective": "La montrer à Tiberon",
+          "objective": "La montrer à Cartemond",
           "dialogue": [
             {"id": "l01", "speaker": "tiberon", "text": "Mains dans le dos ! … Non. Donnez. Oh. C’est une nacre de la treizième marée."},
             {"id": "l02", "speaker": "tiberon", "text": "Un seul livre en parle. Porte fermée, pas de nacre. Porte ouverte, pas de nacre non plus. Il faut que la porte hésite."},
             {"id": "l03", "speaker": "tiberon", "text": "La dernière fois, c’était il y a huit cents ans. La prochaine, ne comptez pas sur moi pour vous le rappeler."},
             {"id": "l04", "speaker": "tiberon", "text": "Regardez ma carte, là, au mur. Votre sondeur l’a pêchée juste au-dessus du huitième port.", "when": {"flag": ["map_tiberon"]}},
-            {"id": "l05", "speaker": "tiberon", "text": "Si l’on m’avait laissé la carte, je vous montrerais l’endroit. Allez donc le demander à Nyra.", "when": {"flag": ["map_nyra"]}}
+            {"id": "l05", "speaker": "tiberon", "text": "Si l’on m’avait laissé la carte, je vous montrerais l’endroit. Allez donc le demander à Nordévie.", "when": {"flag": ["map_nyra"]}}
           ]
         },
         {
@@ -1301,8 +1301,8 @@
       "journal": "side",
       "chapter": "ch2_forgotten_names",
       "opens_week": 8,
-      "summary": "Garance loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le sien n’a pas de porte. Elle dit que c’est la bête qui signe le bail.",
-      "fallback": "Garance prête les outils et le fourrage à qui n’en a pas.",
+      "summary": "Crinolande loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le sien n’a pas de porte. Elle dit que c’est la bête qui signe le bail.",
+      "fallback": "Crinolande prête les outils et le fourrage à qui n’en a pas.",
       "failure": "Aucun échec possible. Une bête qui s’en va revient le lendemain, par curiosité.",
       "steps": [
         {
@@ -1310,11 +1310,11 @@
           "kind": "talk",
           "zone_id": "flank_pastures",
           "npc_id": "garance",
-          "objective": "Rencontrer Garance aux Pâtures du Flanc",
+          "objective": "Rencontrer Crinolande aux Pâtures du Flanc",
           "dialogue": [
             {"id": "l01", "speaker": "garance", "text": "Un enclos, ça se loue au mois. Le mien n’a pas de porte. Si la bête reste, c’est qu’elle est d’accord."},
-            {"id": "l02", "speaker": "garance", "text": "Elyon m’a raconté, pour le Sylvarque. Tu l’as laissé partir. Il est passé hier, il a bu, il m’a regardée, il est reparti. Poli.", "when": {"flag": ["sylvarque_free"]}},
-            {"id": "l03", "speaker": "garance", "text": "Elyon m’a raconté, pour le Sylvarque. Six jours sans corde, et il est parti quand il a voulu. C’est le bon ordre.", "when": {"flag": ["sylvarque_watched"]}}
+            {"id": "l02", "speaker": "garance", "text": "Sanlaisse m’a raconté, pour le Sylvarque. Tu l’as laissé partir. Il est passé hier, il a bu, il m’a regardée, il est reparti. Poli.", "when": {"flag": ["sylvarque_free"]}},
+            {"id": "l03", "speaker": "garance", "text": "Sanlaisse m’a raconté, pour le Sylvarque. Six jours sans corde, et il est parti quand il a voulu. C’est le bon ordre.", "when": {"flag": ["sylvarque_watched"]}}
           ]
         },
         {
@@ -1324,9 +1324,9 @@
           "objective": "Relever trois poteaux",
           "count": 3,
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Le premier est rongé à mi-hauteur. « Les dents, c’est leur façon de poser des questions », dit Garance."},
+            {"id": "l01", "speaker": "narrator", "text": "Le premier est rongé à mi-hauteur. « Les dents, c’est leur façon de poser des questions », dit Crinolande."},
             {"id": "l02", "speaker": "narrator", "text": "Le deuxième tient. Une clôture ne garde pas les bêtes dedans. Elle garde le vent dehors."},
-            {"id": "l03", "speaker": "narrator", "text": "Le troisième, tu le plantes trop près du ruisseau. Garance attend que tu t’en rendes compte. Elle a tout son temps."}
+            {"id": "l03", "speaker": "narrator", "text": "Le troisième, tu le plantes trop près du ruisseau. Crinolande attend que tu t’en rendes compte. Elle a tout son temps."}
           ]
         },
         {
@@ -1421,7 +1421,7 @@
           "npc_id": "rosalie",
           "objective": "Décider quoi faire de ce que tu as vu",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Rosalie sourit. Sa main gauche est à plat contre le mur. Elle y est depuis le début de la visite."},
+            {"id": "l01", "speaker": "narrator", "text": "Façadine sourit. Sa main gauche est à plat contre le mur. Elle y est depuis le début de la visite."},
             {"id": "l02", "speaker": "rosalie", "text": "La visite est finie. Vous avez des questions ? … Dites non, s’il vous plaît."}
           ],
           "options": [
@@ -1430,7 +1430,7 @@
               "label": "T’appuyer contre le mur, comme par hasard",
               "sets": ["wall_leaned"],
               "reply": [
-                {"id": "r01", "speaker": "narrator", "text": "C’est lourd. À côté de toi, la main de Rosalie se décolle. Elle la regarde comme si on venait de la lui rendre."},
+                {"id": "r01", "speaker": "narrator", "text": "C’est lourd. À côté de toi, la main de Façadine se décolle. Elle la regarde comme si on venait de la lui rendre."},
                 {"id": "r02", "speaker": "rosalie", "text": "La visite dure cinq minutes de plus. C’est exceptionnel."}
               ]
             },
@@ -1451,9 +1451,9 @@
       "journal": "exploration",
       "chapter": "ch2_forgotten_names",
       "opens_week": 6,
-      "summary": "Barnabé a du courrier pour toi, et nulle part où le porter. Quatre villes te prêtent une chambre pour une nuit. C’est comme cela qu’on choisit une maison : en y dormant mal.",
+      "summary": "Cavalettre a du courrier pour toi, et nulle part où le porter. Quatre villes te prêtent une chambre pour une nuit. C’est comme cela qu’on choisit une maison : en y dormant mal.",
       "fallback": "Les quatre chambres restent prêtes, et la clé reste sur la porte.",
-      "failure": "Aucun échec possible. Une adresse se change. Barnabé soupire, mais il la change.",
+      "failure": "Aucun échec possible. Une adresse se change. Cavalettre soupire, mais il la change.",
       "steps": [
         {
           "id": "barnabe",
@@ -1511,7 +1511,7 @@
           "kind": "choice",
           "zone_id": "orea_quay",
           "npc_id": "barnabe",
-          "objective": "Dire à Barnabé où tu poserais ta lampe",
+          "objective": "Dire à Cavalettre où tu poserais ta lampe",
           "dialogue": [
             {"id": "l01", "speaker": "barnabe", "text": "Alors ? La première adresse, on s’en souvient toute sa vie. J’ai le crayon. J’ai aussi la gomme, ne t’inquiète pas."}
           ],
@@ -1565,7 +1565,7 @@
       "journal": "exploration",
       "chapter": "ch2_forgotten_names",
       "opens_week": 7,
-      "summary": "Un départ sans destination, une file sans guichet, un mur que tout le monde tient, une tasse de trop. Nyra n’aime pas les coïncidences. Elle les mesure.",
+      "summary": "Un départ sans destination, une file sans guichet, un mur que tout le monde tient, une tasse de trop. Nordévie n’aime pas les coïncidences. Elle les mesure.",
       "summary_after": [
         {
           "text": "Devant le quai, les quatre {titans} marchaient sur la pointe des pieds. Ils passaient au-dessus de la huitième. Depuis huit cents ans, ils faisaient attention.",
@@ -1580,7 +1580,7 @@
           "when": {"flag": ["tiptoe_tread"]}
         }
       ],
-      "fallback": "Les quatre villes repassent chaque nuit. Nyra ne s’en lasse pas.",
+      "fallback": "Les quatre villes repassent chaque nuit. Nordévie ne s’en lasse pas.",
       "failure": "Aucun échec possible. Une nuit de brume se rejoue le lendemain.",
       "steps": [
         {
@@ -1588,7 +1588,7 @@
           "kind": "talk",
           "zone_id": "orea_heights",
           "npc_id": "nyra",
-          "objective": "Raconter ton tour à Nyra",
+          "objective": "Raconter ton tour à Nordévie",
           "dialogue": [
             {"id": "l01", "speaker": "nyra", "text": "Attends, j’écris. Un départ vide. Une file qui regarde la mer. Un mur que tout le monde tient. Une tasse pour personne. … Et personne ne demande pourquoi ?"},
             {"id": "l02", "speaker": "nyra", "text": "J’ai leurs horaires. Toutes les quatre ralentissent au même endroit. Là, juste devant nous. Je croyais que c’était de la politesse."}
@@ -1613,7 +1613,7 @@
           "kind": "choice",
           "zone_id": "orea_heights",
           "npc_id": "nyra",
-          "objective": "Dire à Nyra ce que tu en penses",
+          "objective": "Dire à Nordévie ce que tu en penses",
           "dialogue": [
             {"id": "l01", "speaker": "nyra", "text": "Huit cents ans qu’ils font ça, et ce n’est écrit nulle part. On marche comme ça quand… Quand quoi, à ton avis ?"}
           ],
