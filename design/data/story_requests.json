@@ -70,6 +70,36 @@
       "name": "La première garde",
       "need": "Enseigne une leçon à la fois et attend qu’on l’ait comprise. Ne meurt pas."
     },
+    {"id": "pod_spitter", "kind": "creature", "name": "Cosse cracheuse", "need": "Plante qui se gonfle avant de tirer. Se dégonfle si l’on recule."},
+    {"id": "cinder_wisp", "kind": "creature", "name": "Follet de braise", "need": "Rougit, puis blanchit avant d’éclater. Cherche une lanterne vide."},
+    {"id": "slag_shell", "kind": "creature", "name": "Carapace de scorie", "need": "Ferme ses plaques et attend. On l’ennuie plus qu’on ne la force."},
+    {
+      "id": "hollow_molt",
+      "kind": "creature",
+      "name": "Mue creuse",
+      "need": "Peau vide que le vent fait marcher. Se pose quand on cesse de la frapper."
+    },
+    {"id": "pool_lurker", "kind": "creature", "name": "Guetteur des flaques", "need": "Des bulles montent avant qu’il ne saisisse qui se penche."},
+    {
+      "id": "stitch_widow",
+      "kind": "creature",
+      "name": "Veuve des Sutures",
+      "need": "Recoud la faille avec un fil qui brille. Collectionne les boutons."
+    },
+    {
+      "id": "tide_warden",
+      "kind": "creature",
+      "name": "Veilleur de marée",
+      "need": "Frappe le toit de sa hampe avant d’attaquer. Attend une relève de quatre personnes."
+    },
+    {"id": "gale_ray", "kind": "creature", "name": "Raie des Bourrasques", "need": "Se cambre avant de plonger."},
+    {"id": "star_husk", "kind": "creature", "name": "Cosse d’Étoile", "need": "Sa fente s’illumine avant la lumière. Se referme, ne meurt pas."},
+    {
+      "id": "bridge_wright",
+      "kind": "creature",
+      "name": "Pontier resté",
+      "need": "Lève son maillet, puis le baisse. Démonte encore le pont, faute de contrordre."
+    },
     {
       "id": "mount_cliff_mounter_first",
       "kind": "mount",

@@ -28,6 +28,11 @@ def closing_weeks(choices, events):
     return {c: week_of(events[row["event_id"]]["end_day"]) for c, row in choices.items()}
 
 
+def world_at(results, closing, week):
+    """Ce que le serveur sait une semaine donnée : une issue n'est connue qu'une fois son événement fini."""
+    return World(week=week, outcomes=tuple(sorted((c, results[c]) for c, end in closing.items() if c in results and end < week)))
+
+
 def structural(script):
     """Conditions qui changent le déroulé, par opposition à une simple réplique."""
     yield script["when"]
@@ -278,8 +283,7 @@ def play_year(graph, events, voie, pick, results, optional=True):
     closing = closing_weeks(graph.choices, events)
     state, diary = State(voie=voie, level=MAX_LEVEL), []
     for week in range(1, WEEKS + 1):
-        known = tuple(sorted((c, results[c]) for c, end in closing.items() if end < week))
-        world, played = World(week=week, outcomes=known), []
+        world, played = world_at(results, closing, week), []
         while True:
             ready = [q for q in story.available(state, world) if optional or story.quests[q]["mandatory"]]
             if not ready:

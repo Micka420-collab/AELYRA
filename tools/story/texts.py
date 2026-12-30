@@ -7,11 +7,11 @@ MAX_LINE = 180
 MAX_SUMMARY = 260
 # Longueur maximale des autres textes affichés, selon leur champ.
 LIMITS = {"title": 48, "name": 48, "honor": 32, "hook": MAX_SUMMARY, "replay": MAX_SUMMARY} | dict.fromkeys(
-    ("solo", "group", "play", "who", "wants", "tell", "echoes", "text"), MAX_LINE)
+    ("solo", "group", "play", "who", "wants", "tell", "echoes", "text", "objective", "twist", "label"), MAX_LINE)
 TOKEN = re.compile(r"\{(\w*)\}")
 FORBIDDEN = set("{}<>\n\t'\"—–")
 # Ni le personnage ni Mahé n'ont de genre imposé : on évite les accords qui en supposent un.
-ACCORDS = ("arrivé|venu|revenu|parti|reparti|resté|seul|prêt|perdu|tombé|rentré|descendu|monté|remonté|sorti|entré|passé|"
+ACCORDS = ("arrivé|allé|venu|revenu|parti|reparti|resté|seul|prêt|perdu|tombé|rentré|descendu|monté|remonté|sorti|entré|passé|"
            "mort|né|sûr|certain|fou|content|heureux|curieux|sérieux|premier|dernier|assis|fatigué|trempé|blessé|gelé|"
            "attendu|invité|courageux|têtu|gentil|nouveau|étranger|doué|obligé|forcé|bon|meilleur|grand|petit|vivant")
 OBJETS = ("attendu|oublié|reconnu|vu|entendu|cherché|trouvé|retrouvé|inventé|perdu|suivi|choisi|aidé|sauvé|porté|appelé|"
@@ -21,9 +21,9 @@ ENTRE = r"(?:(?:pas|plus|jamais|bien|déjà|enfin|encore|toujours|même|si|trop|
 FIN = r"(?:e|s|es|ne|lle)?\b"
 AVOIR = "ai|as|a|avons|avez|ont|avais|avait|avaient|aurais|aurait|aura|avoir"
 GENDERED = re.compile(
-    rf"\b(?:(?:tu es|t’es|tu n’es|tu étais|tu seras|tu sembles|tu as l’air|te voilà|te voici|te revoilà|vous êtes|vous étiez|vous voilà|vous revoilà) {ENTRE}(?:{ACCORDS})"
+    rf"\b(?:(?:tu (?:n’)?(?:y |en )?(?:es|étais)|t’es|tu seras|tu sembles|tu as l’air|te voilà|te voici|te revoilà|vous êtes|vous étiez|vous voilà|vous revoilà) {ENTRE}(?:{ACCORDS})"
     rf"|t’(?:{AVOIR}) {ENTRE}(?:{OBJETS})|tu (?:ne )?t’(?:es|étais) {ENTRE}(?:{REFLECHIS})){FIN}", re.I)
-JE = re.compile(rf"\b(?:je (?:suis|étais|serai|reste|me sens|me suis|m’étais) {ENTRE}(?:{ACCORDS}|{REFLECHIS})"
+JE = re.compile(rf"\b(?:(?:je (?:n’)?(?:y |en )?suis|j’(?:y |en )suis|(?:je n’|j’)étais|je (?:serai|reste|me sens|me suis|m’étais)) {ENTRE}(?:{ACCORDS}|{REFLECHIS})"
                 rf"|m’(?:{AVOIR}) {ENTRE}(?:{OBJETS})){FIN}", re.I)
 MAHE_VU = re.compile(rf"\bMahé (?:est|était|reste|semble|a l’air)? ?{ENTRE}(?:{ACCORDS}){FIN}", re.I)
 
@@ -78,8 +78,8 @@ def check_voice(key, text, speaker=None, yin=False, heard=None):
     """Règles d'une phrase dite ou lue en jeu : aucun genre imposé, et jamais deux fois la même."""
     if not yin and (hit := GENDERED.search(text)):
         raise StoryError(f"{key} : accord qui suppose le genre du personnage, « {hit.group(0)} »")
-    if hit := MAHE_VU.search(text) or (speaker == "mahe" and JE.search(text)):
-        raise StoryError(f"{key} : accord qui suppose le genre de Mahé, « {hit.group(0)} »")
+    if hit := MAHE_VU.search(text) or ((speaker == "mahe" or key.endswith(".label")) and JE.search(text)):
+        raise StoryError(f"{key} : accord qui suppose un genre, « {hit.group(0)} »")
     if heard is not None and len(text) >= 30 and heard.setdefault(text, key) != key:
         raise StoryError(f"{key} : même réplique que {heard[text]}")
 

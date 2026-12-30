@@ -5,10 +5,11 @@ Lancer depuis la racine : python -m tools.story.check
 import sys
 
 from . import texts
-from .data import DATA, DUNGEON, LEANS, ROOT, VOIES, WEEKS, load_rows, load_scripts, read, table
+from .data import DATA, DUNGEON, LEANS, MEETING, MISSION, ROOT, VOIES, WEEKS, load_rows, load_scripts, read, table
 from .dungeons import check_dungeons
 from .engine import CONDITIONS, Story, resolve_choice
 from .explore import Graph, check, closing_weeks, explore_quest, play_year, structural, week_of
+from .missions import check_missions
 
 KINDS = {"talk", "listen", "observe", "search", "collect", "craft", "interact", "decipher", "travel",
          "ride", "escort", "defend", "fight", "dungeon", "choice", "return"}
@@ -26,7 +27,8 @@ def conditions(script):
 def load():
     data = {name: table(name) for name in TABLES}
     data.update(scripts=load_scripts(), world=table("world_state"), choices=table("server_choices"),
-                dungeons=load_rows("dungeon_stories", DUNGEON),
+                dungeons=load_rows("dungeon_stories", DUNGEON), missions=load_rows("missions", MISSION),
+                meetings=load_rows("meetings", MEETING), mission_rules=read(DATA / "missions.json")["rules"],
                 risk={z["id"]: z for z in read(ROOT / "design" / "world_rules.json")["zones"]},
                 lexicon=read(DATA / "lexicon.json"))
     return data
@@ -210,6 +212,7 @@ def check_requests(data):
     foes = {s["foe_id"] for script in data["scripts"].values() for s in script["steps"] if s["foe_id"]}
     foes |= {b["id"] for d in data["dungeons"].values() for b in d["bosses"]}
     foes |= {r["foe_id"] for d in data["dungeons"].values() for r in d["rooms"] if r["foe_id"]}
+    foes |= {m["foe_id"] for m in data["missions"].values() if m["foe_id"]}
     gifts = {row["special_reward"] for row in data["quests"].values() if row["special_reward"]}
     check(foes <= {i for i, r in asked.items() if r["kind"] == "creature"} | set(data["creatures"]),
           f'Adversaire sans fiche ni demande : {sorted(foes - set(asked) - set(data["creatures"]))}')
@@ -258,7 +261,7 @@ def run(data):
     check(set(lexicon["tokens"]) == set(lexicon["alternatives"]), "Lexique incomplet")
     for tokens in (lexicon["tokens"], lexicon["alternatives"]):
         heard = texts.check_scripts(data["scripts"], tokens)
-        extra = sum(texts.check_table(data[name], tokens, heard) for name in ("dungeons",))
+        extra = sum(texts.check_table(data[name], tokens, heard) for name in ("dungeons", "missions", "meetings"))
     check_structure(data)
     graph = Graph(Story(data["quests"], data["scripts"]), data["choices"])
     check_world(data)
@@ -270,10 +273,13 @@ def run(data):
     endings = sum(explore_quest(graph, q) for q in data["scripts"])
     if last_week == WEEKS:
         check(not unread(graph), f"Choix que rien ne rappelle jamais : {unread(graph)[:5]}")
-    check_dungeons(data, graph, closing_weeks(data["choices"], data["events"]))
+    closing = closing_weeks(data["choices"], data["events"])
+    check_dungeons(data, graph, closing)
+    boards = check_missions(data, graph, closing)
     check_requests(data)
     years, played, gold = check_years(data, graph, last_week)
-    return {"quêtes": len(data["scripts"]), "donjons": len(data["dungeons"]), "textes": len(texts.strings(data["scripts"])) + extra,
+    return {"quêtes": len(data["scripts"]), "donjons": len(data["dungeons"]), "missions": len(data["missions"]),
+            "rencontres": len(data["meetings"]), "tableaux affichés": boards, "textes": len(texts.strings(data["scripts"])) + extra,
             "fins explorées": endings, "semaines couvertes": last_week, "années simulées": years, "quêtes par joueur": played, "or par joueur": gold,
             "marqueurs jamais relus": len(unread(graph))}
 

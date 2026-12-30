@@ -35,9 +35,15 @@ BOSS = {"id": REQUIRED, "name": REQUIRED, "who": REQUIRED, "wants": REQUIRED, "t
         "enter": REQUIRED, "half": REQUIRED, "end": REQUIRED}
 SECRET = {"room_id": REQUIRED, "word": REQUIRED, "text": REQUIRED, "when": None}
 
+MISSION = {"id": REQUIRED, "title": REQUIRED, "kind": REQUIRED, "zone_id": REQUIRED, "npc_id": REQUIRED, "weeks": REQUIRED,
+           "min_level": 1, "party": 1, "count": 1, "after": None, "when": None, "foe_id": None, "objective": REQUIRED,
+           "reward_items": REQUIRED, "offer": REQUIRED, "twist": REQUIRED, "answers": REQUIRED, "done": REQUIRED}
+MEETING = {"id": REQUIRED, "places": REQUIRED, "weeks": [1, WEEKS], "when": None, "twist": REQUIRED, "answers": REQUIRED}
+ANSWER = {"id": REQUIRED, "label": REQUIRED, "reply": REQUIRED, "again": []}
+
 NESTED = {"steps": STEP, "options": OPTION, "dialogue": LINE, "reply": LINE, "reward_variants": VARIANT,
           "summary_after": JOURNAL_NOTE, "rooms": ROOM, "bosses": BOSS, "enter": LINE, "half": LINE, "end": LINE,
-          "secrets": SECRET}
+          "secrets": SECRET, "offer": LINE, "answers": ANSWER, "again": LINE, "done": LINE}
 
 
 class StoryError(ValueError):
@@ -91,7 +97,7 @@ def strip_script(script):
 
 
 def load_rows(name, shape):
-    """Table dont les lignes suivent une forme : dungeon_stories, missions, ruins."""
+    """Table dont les lignes suivent une forme : dungeon_stories, missions, meetings."""
     return {i: fill(row, shape, i) for i, row in table(name).items()}
 
 
