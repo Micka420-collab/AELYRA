@@ -319,6 +319,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "pantry",
+          "chance": 0.3,
+          "entries": [
+            {
+              "item_id": "bell_honey",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 2
+            }
+          ]
         }
       ]
     },
@@ -3205,6 +3217,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "tear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "titan_tear",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -3558,6 +3582,18 @@
           "entries": [
             {
               "item_id": "skin_vigils",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "tear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "titan_tear",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -4119,6 +4155,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "tear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "titan_tear",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -4453,6 +4501,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "tear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "titan_tear",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -4727,6 +4787,18 @@
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "pantry",
+          "chance": 0.3,
+          "entries": [
+            {
+              "item_id": "lamp_petals",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 2
             }
           ]
         }

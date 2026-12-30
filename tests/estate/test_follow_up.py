@@ -85,6 +85,17 @@ class PairTest(SaleBase):
         self.w.levels[B] = 100
         self.assertEqual(self.sale(A, B, RARE, 1, usual), min(usual - usual // MULT, 1500 - usual // MULT + usual - usual // MULT - FREE))
 
+    def test_two_finds_a_week_then_the_rest_counts(self):
+        finds = [i["id"] for i in RULES.items.values() if i["tradable"] and not i["npc_reference_gold"] and i["rarity"] == "epic"][:3]
+        self.assertEqual(len(finds), 3)
+        self.w.levels[B] = 100
+        usual = HOLD["rarity_gold"]["epic"]
+        self.sale(A, B, ORE, 1, WORTH)                     # un objet coté ne prend pas la place d'une trouvaille
+        self.assertEqual([self.sale(A, B, i, 1, usual) for i in finds], [0, 0, usual - usual // MULT - FREE])
+        self.assertEqual(self.sale(C, B, finds[2], 1, usual), 0, "une autre personne a droit à ses deux trouvailles")
+        self.w.advance(24 * HOLD["pair_days"])
+        self.assertEqual(self.sale(A, B, finds[2], 1, usual), 0)
+
     def test_characters_of_one_account_count_as_one_person(self):
         self.w.levels[C] = 100
         self.g.trails.account = lambda who: {B: "compte", C: "compte"}.get(who, who)
