@@ -51,7 +51,7 @@ python -m unittest discover -s tools/asset_library/tests
 
 ### Ajouter une ressource
 
-1. Lire la licence sur la page d'origine, puis ajouter la fiche dans le fichier de sa catégorie. Si le site n'est pas encore cité sous cette licence, l'ajouter à `sites` dans `licences.json`. Sur un site où chaque page a sa licence (Fab, GitHub, itch.io, OpenGameArt, Quaternius), citer la page exacte.
+1. Lire la licence sur la page d'origine, puis ajouter la fiche dans le fichier de sa catégorie. Si le site n'est pas encore cité sous cette licence, l'ajouter à `sites` dans `licences.json`. Sur un site où chaque page a sa licence (Fab, GitHub, itch.io, OpenGameArt, PyPI, Quaternius), citer la page exacte.
 2. Récupérer les fichiers. Pour Poly Haven, l'outil passe par l'API publique et contrôle la taille et le MD5 annoncés :
 
    ```sh

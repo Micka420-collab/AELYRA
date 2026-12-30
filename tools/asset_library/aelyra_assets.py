@@ -56,7 +56,7 @@ LIBRES = {'CC0-1.0': False, 'MIT': True, 'Apache-2.0': True, 'CC-BY-4.0': True}
 # Sites dont les conditions interdisent toute redistribution : jamais dans la liste d'une licence libre.
 SITES_FERMES = ('epicgames.com', 'unrealengine.com', 'sonniss.com', 'mixamo.com', 'adobe.com')
 # Sites où chaque page a sa propre licence : une licence libre doit y citer la page exacte, pas le site.
-SITES_MIXTES = ('fab.com', 'github.com', 'itch.io', 'opengameart.org', 'quaternius.com')
+SITES_MIXTES = ('fab.com', 'github.com', 'itch.io', 'opengameart.org', 'pypi.org', 'quaternius.com')
 SEUIL_TRIANGLES = 30_000
 # Formats de données. Archives, .blend et binaires du moteur peuvent embarquer du code ou masquer leur contenu.
 EXTENSIONS = {'.gltf', '.bin', '.glb', '.fbx', '.obj', '.mtl', '.png', '.jpg', '.jpeg', '.tga', '.exr', '.hdr',
@@ -540,6 +540,18 @@ def fiche_publiable(depot, cle):
     return licences, fiche
 
 
+def refuser_copies(stock, licences, fiches, fichiers):
+    """Refuse un contenu déjà rangé dans le stock sous une ressource non partageable. `fichiers` : {empreinte: taille}."""
+    tailles = set(fichiers.values())
+    for f in fiches:
+        base = dossier_stock(stock, f)
+        if publiable(f, licences) or not base.is_dir():
+            continue
+        for chemin in base.rglob('*'):
+            if chemin.is_file() and chemin.stat().st_size in tailles and empreinte(chemin) in fichiers:
+                raise Erreur(f'contenu déjà rangé sous {f["id"]}, ressource non partageable : {chemin.name}')
+
+
 def ecrire_recu(depot, stock, fiche, licences, noms):
     base = dossier_stock(stock, fiche)
     for n in noms:
@@ -548,6 +560,7 @@ def ecrire_recu(depot, stock, fiche, licences, noms):
                 source=fiche['source'], terms=fiche['license']['proof'], category=fiche['category'],
                 files=[dict(name=n, bytes=(base / n).stat().st_size, sha256=empreinte(base / n)) for n in sorted(noms)])
     controler_recu(recu, {fiche['id']: fiche}, licences)
+    refuser_copies(stock, licences, charger(depot)[1], {x['sha256']: x['bytes'] for x in recu['files']})
     cible = depot / 'assets/library/recus' / (fiche['id'] + '.json')
     if cible.exists() and lire_json(cible.read_bytes()) != recu:
         raise Erreur(f'{cible.name} existe avec un autre contenu : le retirer après revue')
@@ -729,6 +742,7 @@ def preparer(stock, depot=DEPOT):
                 raise Erreur(f'source absente ou altérée {cle}/{x["name"]}')
             controler_contenu(x['name'], chemin.read_bytes())
             sources[x['sha256']] = chemin
+    refuser_copies(racine_stock, licences, fiches, {x['sha256']: x['bytes'] for r in recus.values() for x in r['files']})
     credits = rendre_credits(licences, fiches).encode()
     # Les crédits comptent dans l'empreinte : une retouche de leur texte donne une nouvelle version.
     index = ecrire_json(dict(schema=2, credits=hashlib.sha256(credits).hexdigest(), licences=list(licences.values()), resources=[

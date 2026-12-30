@@ -211,7 +211,7 @@ class Droits(Base):
                 self.assertFalse(any(a.publiable(f, licences) for f in fiches if f['license']['id'] == cle))
 
     def test_sites_trop_larges(self):
-        for site in ('www.fab.com', 'github.com', 'auteur.itch.io', 'dev.epicgames.com/page', 'sonniss.com/x', 'www.mixamo.com/x'):
+        for site in ('www.fab.com', 'github.com', 'pypi.org', 'auteur.itch.io', 'dev.epicgames.com/page', 'sonniss.com/x', 'www.mixamo.com/x'):
             with self.subTest(site):
                 licence = copy.deepcopy(a.charger()[0]['CC0-1.0'])
                 licence['sites'].append(site)
@@ -457,6 +457,20 @@ class Stock(Base):
         fichier.symlink_to(copie)
         with self.assertRaisesRegex(a.Erreur, 'lien refusé'):
             a.publier(self.stock, self.cible, self.depot)
+
+    def test_copie_d_une_ressource_fermee(self):
+        (self.depot / 'assets/library/orea/sources-quai.json').write_text('[]')
+        self.ranger('kenney_rpg_audio', 'pas.ogg', OGG + b'1')
+        ferme = self.ranger('fab_paragon_kwang', 'sons/Kwang.ogg', OGG + b'1')
+        with self.assertRaisesRegex(a.Erreur, 'déjà rangé sous fab_paragon_kwang'):
+            a.enregistrer(self.depot, self.stock, 'kenney_rpg_audio')
+        self.assertFalse((self.depot / 'assets/library/recus').exists())
+        ferme.write_bytes(OGG + b'2')  # même taille, autre contenu : permis
+        a.enregistrer(self.depot, self.stock, 'kenney_rpg_audio')
+        ferme.write_bytes(OGG + b'1')  # rangé après le reçu : la publication le voit
+        with self.assertRaisesRegex(a.Erreur, 'déjà rangé sous fab_paragon_kwang'):
+            a.publier(self.stock, self.cible, self.depot)
+        self.assertEqual(list(self.cible.iterdir()), [])
 
     def test_fiche_refusee(self):
         self.ranger('kenney_rpg_audio', 'pas.ogg', OGG)
