@@ -84,30 +84,6 @@ struct Mason {
     void slab(double x, double y, double sx, double sy, double turn = 0) { if (decay(x, y) < 0.8) put(Part::Slab, int(rng.below(4)) << 1, x, y, -0.08, turn, sx, sy, 0.16); }
 };
 
-struct Blocker { V2 p; double r, w, d, yaw; };  // disque si w == 0, sinon rectangle orienté
-
-bool blocks(const Piece& p, Blocker& b) {
-    b = {{p.x, p.y}, 0, 0, 0, p.yaw};
-    switch (Part(p.kind)) {
-        case Part::Pier: case Part::Mast: b.r = p.sx / 2.0; return true;
-        case Part::Wall: case Part::Shelf: case Part::Kiln: case Part::Altar: case Part::House: case Part::Stall: case Part::Crate:
-        case Part::Fence: case Part::Tent: case Part::Anchor:
-            b.w = p.sx; b.d = p.sy; return true;
-        case Part::Rubble: b.r = p.sx * 0.42; return p.sz > 0.5f;
-        case Part::Basin: case Part::Well: case Part::Brazier: b.r = p.sx / 2.0; return true;
-        case Part::Rib: b.r = 0.5; return true;
-        case Part::Lamp: case Part::Sign: b.r = 0.18; return true;
-        default: return false;
-    }
-}
-double gap_to(const Blocker& b, V2 q) {
-    if (b.w <= 0) return dist(b.p, q) - b.r;
-    double s, c;
-    sincos(b.yaw, s, c);
-    const V2 v = q - b.p;
-    return hypot2(dmax(0, dabs(v.x * c + v.y * s) - b.w / 2), dmax(0, dabs(v.y * c - v.x * s) - b.d / 2));
-}
-
 // Un personnage large de 0,9 m part de l'entrée : atteint-il chaque but ? Grille de 0,5 m, pente du sol comprise.
 // Un but hors d'atteinte peut se déplacer vers la case praticable la plus proche, à `snap` mètres au plus.
 bool walkable(const World& w, const std::vector<Piece>& pieces, V2 centre, double reach, V2 from, std::vector<V2>& goals, double snap) {
@@ -120,8 +96,8 @@ bool walkable(const World& w, const std::vector<Piece>& pieces, V2 centre, doubl
         return i >= 0 && j >= 0 && i < n && j < n;
     };
     for (auto& p : pieces) {
-        Blocker b;
-        if (!blocks(p, b)) continue;
+        Solid b;
+        if (!solid_of(p, b)) continue;
         const double r = (b.w > 0 ? 0.5 * hypot2(b.w, b.d) : b.r) + kBody + 0.6;
         int i0, j0, i1, j1;
         cell({b.p.x - r, b.p.y - r}, i0, j0);
@@ -162,7 +138,117 @@ bool walkable(const World& w, const std::vector<Piece>& pieces, V2 centre, doubl
     return true;
 }
 
+constexpr double kDoorIn = 0.6, kDoorOut = 5.8, kDoorWide = 8.6;  // corps d'une porte de donjon, dans son repère
+V2 local_to(V2 o, double yaw, double x, double y) { double s, c; sincos(yaw, s, c); return {o.x + x * c - y * s, o.y + x * s + y * c}; }
+
 }  // namespace
+
+bool solid_of(const Piece& p, Solid& b) {
+    b = {{p.x, p.y}, 0, 0, 0, p.yaw, p.z, double(p.z) + p.sz};
+    switch (Part(p.kind)) {
+        case Part::Pier: case Part::Mast: b.r = p.sx / 2.0; return true;
+        case Part::Wall: case Part::Shelf: case Part::Kiln: case Part::Altar: case Part::House: case Part::Stall: case Part::Crate:
+        case Part::Fence: case Part::Tent: case Part::Anchor:
+            b.w = p.sx; b.d = p.sy; return true;
+        case Part::Rubble: b.r = p.sx * 0.42; return p.sz > 0.5f;
+        case Part::Basin: case Part::Well: case Part::Brazier: b.r = p.sx / 2.0; return true;
+        case Part::Rib: b.r = 0.5; return true;
+        case Part::Lamp: case Part::Sign: b.r = 0.18; return true;
+        default: return false;
+    }
+}
+double gap_to(const Solid& b, V2 q) {
+    if (b.w <= 0) return dist(b.p, q) - b.r;
+    double s, c;
+    sincos(b.yaw, s, c);
+    const V2 v = q - b.p;
+    return hypot2(dmax(0, dabs(v.x * c + v.y * s) - b.w / 2), dmax(0, dabs(v.y * c - v.x * s) - b.d / 2));
+}
+
+std::vector<Solid> World::solids() const {
+    std::vector<Solid> out;
+    Solid b;
+    for (auto& r : ruins) for (auto& p : r.pieces) if (solid_of(p, b)) out.push_back(b);
+    for (auto& t : towns) for (auto& p : t.pieces) if (solid_of(p, b)) out.push_back(b);
+    for (auto& a : arches) for (int s = -1; s <= 1; s += 2) {
+        out.push_back({local_to(a.a, a.yaw_a, 0, s * 4.15), 1.3, 0, 0, 0, a.za - 1, a.za + 4});
+        out.push_back({local_to(a.b, a.yaw_b, 0, s * 4.15), 1.3, 0, 0, 0, a.zb - 1, a.zb + 4});
+    }
+    for (auto& g : gates) for (int s = -1; s <= 1; s += 2) out.push_back({local_to(g.sill, g.yaw, 0, s * (g.kind == "ford" ? 5.6 : 4.0)), 0.6, 0, 0, 0, g.zs - 1, g.zs + 6});
+    for (auto& d : doors) out.push_back({local_to(d.p, d.yaw, (kDoorIn + kDoorOut) / 2, 0), 0, kDoorOut - kDoorIn, kDoorWide, d.yaw, d.z - 1, d.z + 5});
+    for (auto& p : plots) {
+        const double hx = p.w / 2, hy = p.d / 2, side = (p.w - 4.4) / 2;
+        const double rect[5][4] = {{0, -hy, p.w, 0.2}, {hx, 0, 0.2, p.d}, {-hx, 0, 0.2, p.d}, {hx - side / 2, hy, side, 0.2}, {-hx + side / 2, hy, side, 0.2}};
+        for (auto& q : rect) out.push_back({local_to(p.p, p.yaw, q[0], q[1]), 0, q[2], q[3], p.yaw, p.z - 0.5, p.z + 1.2});
+    }
+    return out;
+}
+
+std::vector<Floor> World::floors() const {
+    std::vector<Floor> out;
+    for (auto& c : crossings) {
+        const V2 a{c.a.x, c.a.y}, b{c.b.x, c.b.y};
+        out.push_back({(a + b) * 0.5, dist(a, b) + 1.2, c.width, datan2(b.y - a.y, b.x - a.x), c.a.z, c.b.z});
+    }
+    auto top = [&](const Piece& p) {
+        const Part k = Part(p.kind);
+        if (k != Part::Dock && k != Part::Walkway && k != Part::Stair) return;
+        const double z = double(p.z) + (k == Part::Dock ? 0.12 : double(p.sz));
+        out.push_back({{p.x, p.y}, p.sx, p.sy, p.yaw, z, z});
+    };
+    for (auto& r : ruins) for (auto& p : r.pieces) top(p);
+    for (auto& t : towns) for (auto& p : t.pieces) top(p);
+    return out;
+}
+
+// ---------------------------------------------------------------------------------------------- portes de donjon
+
+// La porte s'adosse à la pente, loin de la chaussée, et regarde le centre du lieu.
+void World::place_doors() {
+    for (auto& place : places) {
+        if (place.dungeon.empty()) continue;
+        Door best;
+        double least = 1e18;
+        for (int ring = 0; ring < 4; ++ring) for (int k = 0; k < 48; ++k) {
+            Door d;
+            d.yaw = k * kTau / 48;
+            d.p = place.p + polar(d.yaw, dmax(0.55 * place.r, place.r - 8) * (0.25 + 0.25 * ring));
+            const V2 front = local_to(d.p, d.yaw, -2, 0), stand = local_to(d.p, d.yaw, -5, 0), hill = local_to(d.p, d.yaw, 14, 0);
+            d.z = height(front.x, front.y);
+            double cost = 0.03 * road_d.linear(stand.x, stand.y) - 0.35 * clamp(height(hill.x, hill.y) - d.z, 0, 7);
+            bool fits = true;
+            for (double x : {-5.0, -2.0, kDoorIn, 3.0, kDoorOut}) for (double y : {-0.5, 0.0, 0.5}) {
+                const V2 q = local_to(d.p, d.yaw, x, y * kDoorWide);
+                cost += (x < 1 ? 1.0 : 0.4) * dabs(height(q.x, q.y) - d.z);
+                fits = fits && river_d.linear(q.x, q.y) > 4 && rift.linear(q.x, q.y) > 28 && (x < 0 || road_d.linear(q.x, q.y) > 3.4);
+            }
+            if (fits && cost < least) { least = cost; best = d; }
+        }
+        best.id = place.dungeon;
+        best.zone = recipe.zone_index(place.zone);
+        for (auto& r : recipe.dungeons) if (r.id == place.dungeon) best.theme = r.theme;
+        if (least < 1e17) doors.push_back(best);
+    }
+}
+
+// Le village est monté autour : reste-t-il un passage du chemin jusqu'au seuil ?
+void World::prove_doors() {
+    for (auto& d : doors) for (auto& place : places) {
+        if (place.dungeon != d.id) continue;
+        std::vector<Piece> all;
+        for (auto& t : towns) if (t.id == place.id) all = t.pieces;
+        const V2 body = local_to(d.p, d.yaw, (kDoorIn + kDoorOut) / 2, 0), stand = local_to(d.p, d.yaw, -3, 0);
+        Piece q;
+        q.kind = uint8_t(Part::House); q.x = float(body.x); q.y = float(body.y); q.z = float(d.z); q.yaw = float(d.yaw); q.sx = float(kDoorOut - kDoorIn); q.sy = float(kDoorWide); q.sz = 5;
+        all.push_back(q);
+        V2 road = place.p;
+        double near = 1e18;
+        for (auto& path : paths) for (auto& p : path.pts) { const double l = dist({p.x, p.y}, stand); if (l < near) { near = l; road = {p.x, p.y}; } }
+        if (near > place.r + 12) road = local_to(d.p, d.yaw, -0.6 * place.r, 0);  // lieu sauvage, sans chemin
+        std::vector<V2> goals{road};
+        d.open = walkable(*this, all, place.p, place.r + 14, stand, goals, 4);
+    }
+}
 
 // ---------------------------------------------------------------------------------------------- ruines
 
@@ -354,8 +440,8 @@ void World::build_ruin(Ruin& r) {
             const Piece& p = r.pieces[i];
             const Part k = Part(p.kind);
             const bool soft = k == Part::Rubble || (round > 0 && (k == Part::Crate || k == Part::Shelf)) || (round > 1 && k == Part::Wall && (p.variant & 1)) || (round > 2 && k == Part::Wall);
-            Blocker b;
-            if (!soft || !blocks(p, b)) continue;
+            Solid b;
+            if (!soft || !solid_of(p, b)) continue;
             for (auto& g : goals) for (double t = 0; t <= 1; t += 0.04) if (gap_to(b, door + (g - door) * t) < kBody + 0.35) drop[i] = 1;
             if (gap_to(b, door) < 1.6) drop[i] = 1;
         }
@@ -396,6 +482,7 @@ void World::build_town(const Place& place, const std::string& face) {
         for (auto& q : plots) if (dist(q.p, p) < r + 0.5 * hypot2(q.w, q.d)) return false;
         for (auto& q : places) if (q.id != place.id && dist(q.p, p) < q.r + r) return false;
         for (auto& q : ruins) if (dist(q.p, p) < q.r + r) return false;
+        for (auto& d : doors) if (dist(local_to(d.p, d.yaw, 3, 0), p) < 5.4 + r || dist(local_to(d.p, d.yaw, -4, 0), p) < 3.6 + r) return false;
         return true;
     };
     auto house = [&](V2 p, double facing, double w, double d, int floors) {
@@ -491,7 +578,9 @@ void World::build_town(const Place& place, const std::string& face) {
     if (decks) for (int k = 0; k < 16; ++k) {
         // Le second étage du port : une promenade de planches au-dessus de la place.
         const V2 p = place.p + polar((k + 0.5) * kTau / 16, r * 0.5);
-        prop(Part::Walkway, p, (k + 0.5) * kTau / 16 + kPi / 2, r * 0.5 * kTau / 16 + 0.8, 3, 0.25, 4.2);
+        bool shut = false;
+        for (auto& d : doors) shut = shut || dist(local_to(d.p, d.yaw, 3, 0), p) < 9;
+        if (!shut) prop(Part::Walkway, p, (k + 0.5) * kTau / 16 + kPi / 2, r * 0.5 * kTau / 16 + 0.8, 3, 0.25, 4.2);
     }
     // Étals, bancs, lampes, caisses : la place vit.
     if (!drowned) {
@@ -566,12 +655,22 @@ void World::build_lamps() {
 }
 
 void World::stage_builds() {
+    // L'arche d'avertissement : juste avant le tablier d'un pont, ou au point le plus étroit d'un gué.
+    for (auto& g : gates) {
+        V2 dir = unit_of(g.b - g.a);
+        if (g.kind == "ford") for (size_t i = 1; i + 1 < g.path.size(); ++i) if (dist(g.path[i], g.neck) < 0.1) dir = unit_of(g.path[i + 1] - g.path[i - 1]);
+        g.sill = g.kind == "ford" ? g.neck : g.a - dir * 1.6;
+        g.yaw = datan2(dir.y, dir.x);
+        g.zs = height(g.sill.x, g.sill.y);
+    }
     for (auto& r : ruins) build_ruin(r);
+    place_doors();
     for (auto& p : places) {
         std::string face;
         for (size_t i = 0; i < recipe.town_variants.size(); ++i) if (recipe.town_variants[i].place == p.id) face = recipe.town_variants[i].ids[size_t(variant[i])];
         build_town(p, face);
     }
+    prove_doors();
     build_lamps();
 }
 

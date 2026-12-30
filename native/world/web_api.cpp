@@ -111,7 +111,7 @@ int aw_leaf(int species) {
     for (auto& p : o) { g->outline.push_back(float(p.x)); g->outline.push_back(float(p.y)); }
     return int(o.size());
 }
-const float* aw_leaf_data() { return g->outline.data(); }
+const float* aw_floats() { return g->outline.data(); }
 
 int aw_mesh_plant(int species, int variant, int lod, int solid) {
     return keep(g->flora.plant(species, variant, lod, solid != 0, g->world.seed));
@@ -151,6 +151,20 @@ const uint8_t* aw_mesh_mat() { return g->mesh.mat.data(); }
 const uint32_t* aw_mesh_idx() { return g->mesh.idx.data(); }
 uint32_t aw_mesh_idx_count() { return uint32_t(g->mesh.idx.size()); }
 uint32_t aw_mesh_bark() { return g->mesh.bark_indices; }
+
+// Collisions : huit flottants par obstacle (x, y, rayon, largeur, profondeur, lacet, bas, haut), sept par plancher.
+int aw_solids() {
+    g->outline.clear();
+    const std::vector<Solid> all = g->world.solids();
+    for (auto& s : all) for (double v : {s.p.x, s.p.y, s.r, s.w, s.d, s.yaw, s.z0, s.z1}) g->outline.push_back(float(v));
+    return int(all.size());
+}
+int aw_floors() {
+    g->outline.clear();
+    const std::vector<Floor> all = g->world.floors();
+    for (auto& s : all) for (double v : {s.p.x, s.p.y, s.w, s.d, s.yaw, s.z0, s.z1}) g->outline.push_back(float(v));
+    return int(all.size());
+}
 
 int aw_closed(int week) { const std::vector<int> c = g->world.closed_paths(week); g->ints.assign(c.begin(), c.end()); return int(c.size()); }
 // Dans le jeu, seul le serveur appelle ceci, avec sa clé. L'aperçu passe une clé d'exemple.

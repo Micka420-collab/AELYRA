@@ -881,6 +881,10 @@ void World::stage_proofs() {
 
     bad = 0;
     for (auto& r : ruins) bad += !r.open;
+    int shut = 0;
+    for (auto& p : places) shut += !p.dungeon.empty();
+    for (auto& d : doors) shut -= d.open;
+    add("doors_open", "Devant chaque donjon, la porte est dégagée et le chemin y mène", shut == 0, shut);
     add("ruins_open", "Entrée, cœur et caches de chaque ruine sont accessibles", bad == 0 && ruins.size() == recipe.ruins.size(), bad);
     bad = 0;
     for (auto& r : ruins) for (auto& p : r.pieces) {
@@ -972,6 +976,7 @@ uint64_t World::fingerprint() const {
     for (auto& q : plots) { p.text(q.id.c_str()); v2(q.p); p.cm(q.yaw); }
     for (auto& r : ruins) { p.text(r.id.c_str()); v2(r.p); for (auto& q : r.pieces) part(q); }
     for (auto& t : towns) { p.text(t.id.c_str()); for (auto& q : t.pieces) part(q); }
+    for (auto& d : doors) { p.text(d.id.c_str()); v2(d.p); p.cm(d.z); p.cm(d.yaw); }
     auto beasts = [&](const std::vector<Beast>& l) { for (auto& b : l) { v2(b.p); p.i(b.species); p.byte(b.variant); p.i(b.strain_a); p.i(b.strain_b); } };
     for (auto& h : herds) { p.text(h.id.c_str()); v2(h.drink); v2(h.rest); beasts(h.beasts); }
     for (auto& c : camps) { p.text(c.id.c_str()); beasts(c.beasts); }

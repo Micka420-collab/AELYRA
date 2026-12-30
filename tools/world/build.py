@@ -25,10 +25,10 @@ CORE = ("anatomy", "terrain", "recipe", "world", "content", "builds", "dungeon",
 FLAGS = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", "-fno-exceptions", "-fno-rtti", "-ffp-contract=off"]
 EXPORTS = (
     "aw_alloc aw_free aw_begin aw_error aw_stage_name aw_stage aw_describe aw_text_size aw_height aw_slope aw_zone aw_level aw_chunk "
-    "aw_chunk_geometry aw_chunk_matter aw_grid aw_plants aw_plants_data aw_leaf aw_leaf_data aw_mesh_plant aw_mesh_ruin aw_mesh_town "
+    "aw_chunk_geometry aw_chunk_matter aw_grid aw_plants aw_plants_data aw_leaf aw_floats aw_mesh_plant aw_mesh_ruin aw_mesh_town "
     "aw_mesh_crossing aw_mesh_fence aw_mesh_arch aw_mesh_gate aw_mesh_door aw_mesh_find aw_mesh_node aw_mesh_beast aw_dungeon "
     "aw_mesh_dungeon aw_mesh_pos aw_mesh_nrm aw_mesh_uv aw_mesh_sway aw_mesh_rgba aw_mesh_mat aw_mesh_idx aw_mesh_idx_count aw_mesh_bark "
-    "aw_closed aw_finds aw_ints").split()
+    "aw_closed aw_finds aw_ints aw_solids aw_floors").split()
 
 
 def tables() -> dict:

@@ -38,6 +38,8 @@ struct Gate {
     double za = 0, zb = 0;
     std::vector<V2> path;            // banc de sable pour un gué
     V2 neck;                         // le seuil lui-même : l'endroit où l'on ne peut plus contourner
+    V2 sill;                         // où se dresse l'arche d'avertissement, tournée selon `yaw`
+    double zs = 0, yaw = 0;
 };
 struct Path {
     std::string id, from, to;
@@ -84,6 +86,14 @@ struct Herd { std::string id; int zone = 0, species = 0; V2 graze, drink, rest; 
 struct Camp { std::string id, kind, ruin; int zone = 0; V2 p; double r = 12; std::vector<Beast> beasts; std::vector<V2> loop; };
 // Un lieu habité : maisons, étals, lampes, pontons. `variant` distingue les quatre visages des Vannes-Basses.
 struct Town { std::string id, variant; int zone = 0; V2 p; double r = 0; std::vector<Piece> pieces; };
+// Entrée d'un donjon : `p` est le seuil, le corps du portail s'enfonce dans la direction `yaw`.
+struct Door { std::string id, theme; int zone = 0; V2 p; double yaw = 0, z = 0; bool open = false; };
+// Ce qui arrête un corps, de z0 à z1 : disque si w est nul, sinon rectangle orienté.
+struct Solid { V2 p; double r = 0, w = 0, d = 0, yaw = 0, z0 = 0, z1 = 0; };
+// Ce qui porte un corps au-dessus du sol : rectangle orienté, de hauteur z0 à un bout et z1 à l'autre.
+struct Floor { V2 p; double w = 0, d = 0, yaw = 0, z0 = 0, z1 = 0; };
+bool solid_of(const Piece& p, Solid& out);
+double gap_to(const Solid& s, V2 q);
 struct Find { std::string id, tier, item, ruin; int zone = 0; V3 p; double hint = 0; };
 struct Node { std::string id, item, kind; int zone = 0; V3 p; float yaw = 0; };
 struct Subarea { std::string id, name, feature; int zone = 0; V2 p; double r = 0; };
@@ -188,6 +198,7 @@ public:
     std::vector<Plot> plots;
     std::vector<Ruin> ruins;
     std::vector<Town> towns;
+    std::vector<Door> doors;
     std::vector<Dungeon> dungeons;
     std::vector<Herd> herds;
     std::vector<Camp> camps;
@@ -204,6 +215,9 @@ public:
     std::vector<int> active_finds(uint64_t k0, uint64_t k1, int64_t rotation) const;
     // Cases d'une zone entre joueurs qu'un marcheur atteint sans passer un seuil : il ne doit y en avoir aucune.
     size_t pvp_leaks(std::vector<V2>* where = nullptr) const;
+    // Collisions du décor : les mêmes pour l'aperçu, le serveur et les tests.
+    std::vector<Solid> solids() const;
+    std::vector<Floor> floors() const;
     uint64_t fingerprint() const;
     bool all_checks_pass() const;
 
@@ -230,6 +244,8 @@ private:
     void build_ruin(Ruin& r);
     void build_town(const Place& place, const std::string& face);
     void build_lamps();
+    void place_doors();
+    void prove_doors();
     std::vector<uint32_t> open_nodes(int zone, double road_margin, double safe_margin, double place_margin) const;
 
     uint32_t s32(uint32_t salt) const { return uint32_t(mix64(seed ^ (uint64_t(salt) << 32))); }

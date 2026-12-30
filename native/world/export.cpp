@@ -106,6 +106,7 @@ std::string describe(const World& w) {
     for (auto& g : w.gates) {
         j.open('{'); j.kv("id", g.id); j.kv("zone", g.zone); j.kv("to", g.to); j.kv("kind", g.kind);
         j.point("outside", {g.a.x, g.a.y, g.za}); j.point("inside", {g.b.x, g.b.y, g.zb}); j.point("line", {g.neck.x, g.neck.y, w.height(g.neck.x, g.neck.y)});
+        j.list("sill", {g.sill.x, g.sill.y, g.zs, g.yaw}, 3);
         j.close('}');
     }
     j.close(']');
@@ -146,6 +147,9 @@ std::string describe(const World& w) {
     j.close(']');
     j.key("towns"); j.open('[');
     for (auto& t : w.towns) { j.open('{'); j.kv("id", t.id); if (!t.variant.empty()) j.kv("face", t.variant); j.kv("zone", zone(t.zone)); j.list("p", {t.p.x, t.p.y}); j.kn("r", t.r); pieces(j, t.pieces); j.close('}'); }
+    j.close(']');
+    j.key("doors"); j.open('[');
+    for (auto& d : w.doors) { j.open('{'); j.kv("id", d.id); j.kv("theme", d.theme); j.kv("zone", zone(d.zone)); j.list("p", {d.p.x, d.p.y, d.z, d.yaw}, 3); j.kb("open", d.open); j.close('}'); }
     j.close(']');
     j.key("species"); j.open('[');
     for (auto& s : r.species) {
