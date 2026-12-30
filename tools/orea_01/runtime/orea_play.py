@@ -12,6 +12,7 @@ from orea_ciel import Ciel
 from orea_veille import Guet
 from orea_vue import Appuis
 from orea_choix import Galerie
+from orea_interface import Vue
 
 _handle = _session = _profile = _failed = None
 MODES=('tout','objets','or')
@@ -25,7 +26,7 @@ def show(world,msg):
     u.SystemLibrary.print_string(world,msg,True,False,u.LinearColor(1,.79,.47,1),.6,'OreaAction')
 
 class Interface:
-    """UMG dans le viewport du joueur, sans focus clavier ni souris."""
+    """Interface de secours, en cadres simples. Elle sert si les Widget Blueprints manquent."""
     def __init__(self,pc):
         self.rows=[]
         self.images={}
@@ -122,6 +123,8 @@ class Interface:
                 else:
                     row[1].set_text(txt)
             row[2]=txt
+    def vivre(self,dt):
+        pass
     def clear(self):
         if self.emblem and u.SystemLibrary.is_valid(self.emblem) and self.vp.is_widget_added(self.emblem):
             self.vp.remove_widget(self.emblem)
@@ -165,6 +168,7 @@ class Session:
         self.origins={}
         self.closing={}
         self.ui=None
+        self.contexte=(None,'')
         self.current=None
         self.last_text=None
         for a in u.GameplayStatics.get_all_actors_of_class(world,u.Actor):
@@ -185,10 +189,11 @@ class Session:
         for k in DROPS:
             self.draw_loot(k,False)
         try:
-            self.ui=Interface(pc)
+            self.ui=Vue(self)
             u.log('OREA UMG actif')
         except Exception:
-            u.log_warning('OREA HUD simplifié '+traceback.format_exc())
+            u.log_warning('OREA interface de secours '+traceback.format_exc())
+            self.secourir()
         self.atelier=Atelier(self)
         self.collection=Collection(self)
         self.ciel=Ciel(self)
@@ -196,6 +201,18 @@ class Session:
         self.galerie=Galerie(self)
         self.tell('A E L Y R A     /     Allée des Nomades',3.)
         u.log('OREA session '+str(world.get_name())+' '+str(list(self.objects)))
+    def secourir(self):
+        self.ui=None
+        try:self.ui=Interface(self.pc)
+        except Exception:u.log_warning('OREA HUD simplifié '+traceback.format_exc())
+    def vivre(self,dt):
+        """Mouvements de l'interface. Une panne d'affichage n'arrête jamais la partie."""
+        if not self.ui:return
+        try:self.ui.vivre(dt)
+        except Exception:
+            u.log_error('OREA interface '+traceback.format_exc())
+            try:self.ui.clear()
+            finally:self.secourir()
     def tell(self,s,d=2.7):
         self.notice=s
         self.until=self.now+d
@@ -464,6 +481,7 @@ class Session:
 
     def display(self,where,x,y):
         d=self.game.data
+        lieu=''
         pocket=d['sac']
         count=len(d['maisons'])
         head=f"ORÉA    /    {pocket['or']} or    ·    {count} maison"+('s' if count>1 else '')
@@ -507,14 +525,17 @@ class Session:
         health=max(0.,min(1.,hp/maxhp))
         if self.galerie.active and not self.overview:sub=self.galerie.barre()
         if self.threshold:
+            lieu='seuil'
             namehome,_,_,cost,*_=HOUSES[self.threshold]
             title=f"{namehome}    /    {cost} or"
             body=('R   Confirmer la vente    ·    S’éloigner pour annuler' if self.sale
                   else 'M   Aménager    ·    R   Revendre    ·    Coffre rendu')
         elif self.indoor and not where:
+            lieu='interieur'
             title=HOUSES[self.indoor][0]+'    /    Plan '+str(1+self.game.active(self.indoor))
             body='M    Aménager     ·     Blason au bureau'
         elif math.hypot(x+148.3,y-.58)<2.9 and not where:
+            lieu='armurerie'
             title='Armurerie du quai    /    '+ARMES[d['arme']]
             body='O    Examiner      B    Changer d’arme      I    Inventaire'
         elif not title:
@@ -525,6 +546,8 @@ class Session:
             body='C   Portrait    V   Vue    P   Pluie    G   Nuages    T   Heure'
         panels=self.collection.inventory() if self.overview else ('','')
         rows=(head,sub,title,body,notice,name,health,*panels) if not self.hidden else ('',)*9
+        # Le seuil, la maison et l'inventaire remplacent le texte de la cible.
+        self.contexte=(None if lieu or self.overview else where,lieu)
         if self.ui:
             self.ui.render(rows)
         elif not self.hidden:
@@ -657,6 +680,7 @@ def tick(dt):
             release()
             _session=Session(w,pc,_profile)
         _session.update(p,min(.25,dt))
+        _session.vivre(min(.25,dt))
     except Exception:
         _failed=traceback.format_exc()
         u.log_error('OREA session arrêtée '+_failed)

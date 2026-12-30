@@ -1,0 +1,1347 @@
+[
+ {
+  "id": "ITM-001",
+  "name": "Sceau de Renaissance",
+  "category": "Housing & Furniture",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/prototypes/rebirth_seal.obj",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "OBJ proxy, mètres, Z vertical",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "anneau rompu et noyau prismatique",
+  "notes": "Proxy sans UV, matériau, squelette ni collision.",
+  "budget": null,
+  "validation": {
+   "status": "mesh_draft",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ITM-002",
+  "name": "Lanterne des Souvenirs",
+  "category": "Housing & Furniture",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/prototypes/memory_lantern.obj",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "OBJ proxy, mètres, Z vertical",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "cage ajourée de strates suspendues",
+  "notes": "Proxy sans UV, matériau, squelette ni collision.",
+  "budget": null,
+  "validation": {
+   "status": "mesh_draft",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ITM-003",
+  "name": "Gourde de Mue",
+  "category": "Housing & Furniture",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "réservoir souple protégé par des plaques",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ITM-004",
+  "name": "Antidote des Cendres",
+  "category": "Housing & Furniture",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "flacon facetté et bouchon asymétrique",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ITM-005",
+  "name": "Cœur d’Oréa",
+  "category": "Housing & Furniture",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "relique stratifiée, lumière intérieure en fentes",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "Lantern_01",
+  "name": "Lantern 01",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Rajil Jose Macatangay",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/Lantern_01",
+  "download": "https://api.polyhaven.com/files/Lantern_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rajil Jose Macatangay · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 4K disponible",
+  "bytes": 3043330,
+  "triangles": 33902,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Lanterne de table",
+  "notes": "Dimensions 12 × 10 × 29 cm.",
+  "budget": "À réduire : cible provisoire d’un accessoire commun 0,1 à 2k triangles (ASSET_PIPELINE.md).",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "agentonair_medieval_50",
+  "name": "50 Medieval Props · Free 3D Pack",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Agent On Air",
+  "provider": "itch.io",
+  "source": "https://agentonair.itch.io/50-medieval-props-free-3d-pack",
+  "download": "https://agentonair.itch.io/50-medieval-props-free-3d-pack/purchase",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://agentonair.itch.io/50-medieval-props-free-3d-pack",
+   "attribution": "Agent On Air · 50 Medieval Props · Free 3D Pack"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "GLB de 31 Mo ou FBX de 29 Mo en ZIP",
+  "resolution": "1024 × 1024",
+  "bytes": null,
+  "triangles": 5000,
+  "materials": [
+   "Couleur",
+   "Métal et rugosité",
+   "Normale",
+   "Occlusion ambiante"
+  ],
+  "engine": "FBX annoncé pour UE. Vérifier l’import glTF pour les cartes PBR.",
+  "deps": [],
+  "use": "Petits accessoires des ateliers",
+  "notes": "La fiche déclare une génération assistée par IA puis une réduction sous Blender. Examiner provenance, marques, petits détails, normales et géométrie de chaque modèle avant diffusion. Seul le GLB annonce toutes les cartes.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "CC0 déclarée, mais modèles produits par IA (images FLUX.1 Krea [dev], 3D TRELLIS.2). Conditions de la chaîne de génération à examiner avant usage."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "antique_ceramic_vase_01",
+  "name": "Antique Ceramic Vase 01",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "James Ray Cock",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/antique_ceramic_vase_01",
+  "download": "https://api.polyhaven.com/files/antique_ceramic_vase_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "James Ray Cock · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 1164497,
+  "triangles": 9408,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Vase décoratif du housing",
+  "notes": "Dimensions 26 × 26 × 44 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "brass_diya_lantern",
+  "name": "Brass Diya Lantern",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Bhargav Kubal",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/brass_diya_lantern",
+  "download": "https://api.polyhaven.com/files/brass_diya_lantern",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Bhargav Kubal · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 5475487,
+  "triangles": 12742,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Lanternes flottantes de la fête",
+  "notes": "Dimensions 12 × 12 × 38 cm. Référence culturelle indienne : redessiner le motif.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bronze_whale_statue",
+  "name": "Bronze Whale Statue",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Tina",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/bronze_whale_statue",
+  "download": "https://api.polyhaven.com/files/bronze_whale_statue",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Tina · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 4K disponible",
+  "bytes": 8081117,
+  "triangles": 3816,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Statue votive aux Primordiaux",
+  "notes": "Dimensions 0,93 × 1,37 × 1,07 m.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "chinese_armchair",
+  "name": "Chinese Armchair",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Kirill Sannikov",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/chinese_armchair",
+  "download": "https://api.polyhaven.com/files/chinese_armchair",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Kirill Sannikov · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 5904299,
+  "triangles": 2675,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Fauteuil des demeures",
+  "notes": "Dimensions 85 × 79 × 159 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "chinese_cabinet",
+  "name": "Chinese Cabinet",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Kirill Sannikov",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/chinese_cabinet",
+  "download": "https://api.polyhaven.com/files/chinese_cabinet",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Kirill Sannikov · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 7220529,
+  "triangles": 15668,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Rangement de la demeure",
+  "notes": "Dimensions 1,26 × 0,55 × 2,87 m.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "chinese_stool",
+  "name": "Chinese Stool",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Kirill Sannikov",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/chinese_stool",
+  "download": "https://api.polyhaven.com/files/chinese_stool",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Kirill Sannikov · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 6840664,
+  "triangles": 1090,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Tabouret de l’auberge",
+  "notes": "Dimensions 60 × 51 × 63 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "chinese_tea_table",
+  "name": "Chinese Tea Table",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Kirill Sannikov",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/chinese_tea_table",
+  "download": "https://api.polyhaven.com/files/chinese_tea_table",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Kirill Sannikov · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 6029928,
+  "triangles": 2508,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Table à thé de la demeure",
+  "notes": "Dimensions 84 × 84 × 50 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_farm_basket_twig_01",
+  "name": "Historic Medieval Farm Basket Twig 01",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Quixel Megascans",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/b20d9eac-bfcc-46e5-872d-9af61de59761",
+  "download": "https://www.fab.com/listings/b20d9eac-bfcc-46e5-872d-9af61de59761",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/b20d9eac-bfcc-46e5-872d-9af61de59761",
+   "attribution": "Quixel Megascans · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "FBX, glTF, ZBrush",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5, contenu du projet local uniquement",
+  "deps": [],
+  "use": "Panier de la placette",
+  "notes": "Dimensions 0,45 × 0,41 × 0,35 m. Variante High, quatre LOD générés. Palier de licence (Personnel ou Professionnel) choisi à l’acquisition : à confirmer par Micka.",
+  "budget": null,
+  "validation": {
+   "status": "valide_en_jeu",
+   "note": "Contrôlé dans Unreal Editor 5.9"
+  },
+  "integration": {
+   "status": "integre",
+   "location": "/Game/Orea/Facades/SM_Rive_Panier"
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "jeu",
+    "result": "reussi",
+    "evidence": "docs/OREA-VOIES.md",
+    "note": "Rapporté par docs/OREA-VOIES.md (39 contrôles Unreal), non rejoué lors de l’unification."
+   }
+  ]
+ },
+ {
+  "id": "fab_farm_chest_wood_l_01",
+  "name": "Historic Medieval Farm Chest Wood L 01",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Quixel Megascans",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/d488ede6-0fde-415a-b7ae-372a2afc59ad",
+  "download": "https://www.fab.com/listings/d488ede6-0fde-415a-b7ae-372a2afc59ad",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/d488ede6-0fde-415a-b7ae-372a2afc59ad",
+   "attribution": "Quixel Megascans · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "FBX, glTF, ZBrush",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5, contenu du projet local uniquement",
+  "deps": [],
+  "use": "Malle de la placette",
+  "notes": "Dimensions 1,19 × 0,89 × 0,57 m. Variante High, quatre LOD générés. Palier de licence (Personnel ou Professionnel) choisi à l’acquisition : à confirmer par Micka.",
+  "budget": null,
+  "validation": {
+   "status": "valide_en_jeu",
+   "note": "Contrôlé dans Unreal Editor 5.9"
+  },
+  "integration": {
+   "status": "integre",
+   "location": "/Game/Orea/Facades/SM_Rive_Malle"
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "jeu",
+    "result": "reussi",
+    "evidence": "docs/OREA-VOIES.md",
+    "note": "Rapporté par docs/OREA-VOIES.md (39 contrôles Unreal), non rejoué lors de l’unification."
+   }
+  ]
+ },
+ {
+  "id": "fab_farm_table_wood_s",
+  "name": "Historic Medieval Farm Table Wood S",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Quixel Megascans",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/2b2ce9d8-fa62-41ae-8535-8692dc93cd26",
+  "download": "https://www.fab.com/listings/2b2ce9d8-fa62-41ae-8535-8692dc93cd26",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/2b2ce9d8-fa62-41ae-8535-8692dc93cd26",
+   "attribution": "Quixel Megascans · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "FBX, glTF, ZBrush",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5, contenu du projet local uniquement",
+  "deps": [],
+  "use": "Table de la placette",
+  "notes": "Dimensions 0,43 × 0,64 × 0,53 m. Variante High, quatre LOD générés. Palier de licence (Personnel ou Professionnel) choisi à l’acquisition : à confirmer par Micka.",
+  "budget": null,
+  "validation": {
+   "status": "valide_en_jeu",
+   "note": "Contrôlé dans Unreal Editor 5.9"
+  },
+  "integration": {
+   "status": "integre",
+   "location": "/Game/Orea/Facades/SM_Rive_Table"
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "jeu",
+    "result": "reussi",
+    "evidence": "docs/OREA-VOIES.md",
+    "note": "Rapporté par docs/OREA-VOIES.md (39 contrôles Unreal), non rejoué lors de l’unification."
+   }
+  ]
+ },
+ {
+  "id": "ocean_buoy",
+  "name": "Ocean Buoy",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Mateusz Sadek",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/ocean_buoy",
+  "download": "https://api.polyhaven.com/files/ocean_buoy",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Mateusz Sadek · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 10490515,
+  "triangles": 12240,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Balise du chenal",
+  "notes": "Dimensions 1,07 × 0,95 × 2,66 m. Objet d’apparence moderne : réserver à une refonte, sinon écarter.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "planter_box_01",
+  "name": "Planter Box 01",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "James Ray Cock",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/planter_box_01",
+  "download": "https://api.polyhaven.com/files/planter_box_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "James Ray Cock · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 7990513,
+  "triangles": 8094,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Jardinières des ruelles",
+  "notes": "Dimensions 91 × 41 × 43 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_fantasy_props",
+  "name": "Fantasy Props MegaKit · Standard",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "itch.io",
+  "source": "https://quaternius.itch.io/fantasy-props-megakit",
+  "download": "https://quaternius.itch.io/fantasy-props-megakit/purchase",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-29",
+   "proof": "https://quaternius.itch.io/fantasy-props-megakit",
+   "attribution": "Quaternius · Fantasy Props MegaKit · Standard"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "ZIP de 143 Mo, FBX, OBJ et glTF annoncés",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [
+   "Textures mutualisées sur le kit complet"
+  ],
+  "engine": "Maillages à importer et matériaux à reconstruire sous UE 5.9.",
+  "deps": [],
+  "use": "Accessoires de marché et mobilier de second plan",
+  "notes": "Le lot gratuit est partiel. Les collisions sur mesure et les variantes usées appartiennent aux offres payantes. Créer les volumes simples et adapter les patines au Quai.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "seadogs_compass",
+  "name": "Seadogs Compass",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Benny Weimer",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/seadogs_compass",
+  "download": "https://api.polyhaven.com/files/seadogs_compass",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Benny Weimer · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 8419873,
+  "triangles": 11645,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Compas du Voyageur",
+  "notes": "Dimensions 8 × 15 × 9 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "stone_fire_pit",
+  "name": "Stone Fire Pit",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Sebastian Platen",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/stone_fire_pit",
+  "download": "https://api.polyhaven.com/files/stone_fire_pit",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Sebastian Platen · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 4K disponible",
+  "bytes": 9617101,
+  "triangles": 3887,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Foyer de la fête sur la grève",
+  "notes": "Dimensions 1,45 × 1,43 × 0,39 m.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "tea_set_01",
+  "name": "Tea Set 01",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "James Ray Cock, Rico Cilliers, Jurita Burger",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/tea_set_01",
+  "download": "https://api.polyhaven.com/files/tea_set_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "James Ray Cock, Rico Cilliers, Jurita Burger · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 5181241,
+  "triangles": 40296,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Service à thé, quête « Un thé pour le capitaine »",
+  "notes": "Dimensions 92 × 48 × 17 cm.",
+  "budget": "À séparer par pièce et à réduire.",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "treasure_chest",
+  "name": "Treasure Chest",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Rico Cilliers",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/treasure_chest",
+  "download": "https://api.polyhaven.com/files/treasure_chest",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rico Cilliers · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 13009715,
+  "triangles": 103330,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Coffre de récompense",
+  "notes": "Dimensions 96 × 52 × 62 cm.",
+  "budget": "À réduire : cible provisoire d’un accessoire commun 0,1 à 2k triangles (ASSET_PIPELINE.md).",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "wicker_basket_01",
+  "name": "Wicker Basket 01",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "Kuutti Siitonen",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/wicker_basket_01",
+  "download": "https://api.polyhaven.com/files/wicker_basket_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Kuutti Siitonen · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 8357666,
+  "triangles": 22276,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Paniers des pêcheurs",
+  "notes": "Dimensions 38 × 30 × 12 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "wine_barrel_01",
+  "name": "Wine Barrel 01",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "James Ray Cock",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/wine_barrel_01",
+  "download": "https://api.polyhaven.com/files/wine_barrel_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-29",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "James Ray Cock · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF et FBX · 4 LOD · JPEG 2K · Albedo, Normal DX, ORM",
+  "resolution": "2048 × 2048",
+  "bytes": 2232623,
+  "triangles": [
+   10820,
+   5730,
+   2592,
+   1132
+  ],
+  "materials": [
+   "M_Maree_Fut"
+  ],
+  "engine": "UE 5.9 · L_Quai · Play In Editor",
+  "deps": [
+   "Géométrie et fichiers référencés par le manifeste du modèle",
+   "Textures PBR"
+  ],
+  "use": "Fût de chêne du négociant",
+  "notes": "Varier légèrement la rotation des exemplaires. Poser les tonneaux couchés sur des cales. Contrôler que les cercles de métal restent distincts et les portes dégagées.",
+  "budget": null,
+  "validation": {
+   "status": "valide_en_jeu",
+   "note": "Contrôlé dans Unreal Editor 5.9"
+  },
+  "integration": {
+   "status": "integre",
+   "location": "/Game/Orea/Maree/SM_Maree_Fut"
+  },
+  "tests": [
+   {
+    "date": "2026-12-29",
+    "kind": "jeu",
+    "result": "reussi",
+    "evidence": "docs/OREA-QUAI.md",
+    "note": "Quatre fûts dont un indice au cerclage de cuivre. Le contact avec le fût est vérifié à hauteur du torse. Résultat rapporté par le document, non rejoué lors de l’unification."
+   }
+  ]
+ },
+ {
+  "id": "wooden_barrels_01",
+  "name": "Wooden Barrels 01",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "James Ray Cock",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/wooden_barrels_01",
+  "download": "https://api.polyhaven.com/files/wooden_barrels_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "James Ray Cock · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 23800071,
+  "triangles": 33142,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Tonneaux et débris des entrepôts",
+  "notes": "Dimensions Lot de 4,4 × 3,3 × 1,0 m.",
+  "budget": "Lot à séparer avant import.",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "wooden_bucket_02",
+  "name": "Wooden Bucket 02",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "James Ray Cock",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/wooden_bucket_02",
+  "download": "https://api.polyhaven.com/files/wooden_bucket_02",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-29",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "James Ray Cock · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF et FBX · 4 LOD · JPEG 2K · Albedo, Normal DX, ORM",
+  "resolution": "2048 × 2048",
+  "bytes": 8676138,
+  "triangles": [
+   7252,
+   3838,
+   1735,
+   756
+  ],
+  "materials": [
+   "M_Maree_Seau"
+  ],
+  "engine": "UE 5.9 · L_Quai · Play In Editor",
+  "deps": [
+   "Géométrie et fichiers référencés par le manifeste du modèle",
+   "Textures PBR"
+  ],
+  "use": "Seau du puits",
+  "notes": "Placer au pied du puits ou près du sondeur, hors du couloir de marche. Contrôler le pivot au contact du sol et le volume de collision.",
+  "budget": null,
+  "validation": {
+   "status": "valide_en_jeu",
+   "note": "Contrôlé dans Unreal Editor 5.9"
+  },
+  "integration": {
+   "status": "integre",
+   "location": "/Game/Orea/Maree/SM_Maree_Seau"
+  },
+  "tests": [
+   {
+    "date": "2026-12-29",
+    "kind": "jeu",
+    "result": "reussi",
+    "evidence": "docs/OREA-QUAI.md",
+    "note": "Posé sur le fût de la treizième marée. Forme convexe distincte et contact vérifié au-dessus du couvercle. Résultat rapporté par le document, non rejoué lors de l’unification."
+   }
+  ]
+ },
+ {
+  "id": "wooden_crate_01",
+  "name": "Wooden Crate 01",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "James Ray Cock",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/wooden_crate_01",
+  "download": "https://api.polyhaven.com/files/wooden_crate_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "James Ray Cock · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 8285970,
+  "triangles": 6576,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Caisses de marchandises du quai",
+  "notes": "Dimensions 83 × 41 × 35 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "wooden_display_shelves_01",
+  "name": "Wooden Display Shelves 01",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "James Ray Cock",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/wooden_display_shelves_01",
+  "download": "https://api.polyhaven.com/files/wooden_display_shelves_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "James Ray Cock · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 1410761,
+  "triangles": 3174,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Étal des marchands",
+  "notes": "Dimensions 1,08 × 0,37 × 1,56 m.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "wooden_lantern_01",
+  "name": "Wooden Lantern 01",
+  "category": "Housing & Furniture",
+  "origin": "tierce",
+  "author": "James Ray Cock",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/wooden_lantern_01",
+  "download": "https://api.polyhaven.com/files/wooden_lantern_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "James Ray Cock · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 13994569,
+  "triangles": 8321,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Lanternes de la fête des marées",
+  "notes": "Dimensions 22 × 24 × 53 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ }
+]

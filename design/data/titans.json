@@ -34,7 +34,7 @@
       "far": "Une île, de loin. De près, une épaule, une crête, une longue queue qui fait une plage, et trois cents cheminées.",
       "gait": "Un pas lent, que plus personne n’entendait. Depuis la fête, il manque. C’est le silence qui réveille les gens, la nuit.",
       "custom": "On garde derrière la porte un sac tout prêt : une corde, une bougie, deux tartines. On ne sait plus pour aller où.",
-      "market": "Au quai, on achète ce que les quatre autres déposent au Môle. Il faut courir un peu pour avoir sa monnaie.",
+      "market": "Au quai, on achète ce que les autres villes déposent au Môle. Il faut courir un peu pour avoir sa monnaie.",
       "home": "Les tableaux tiennent de nouveau droit aux murs. Le matin, on se lève, on attend le pas, et l’on se cogne au lit.",
       "secret": "Le sac derrière la porte était pour la relève. Un soir, on a dit aux six autres : « Relève faite. » Personne n’était descendu.",
       "walk": [
@@ -75,9 +75,27 @@
           "when": {"undecided": ["storm_of_oaths"]}
         },
         {
-          "kind": "sunken",
+          "kind": "surface",
           "text": "Son dos est remonté à fleur d’eau, couvert de toits. Couchée, elle regarde un endroit du ciel où il n’y a rien.",
-          "when": {"outcome": ["district_saved", "district_moved", "district_deep_port", "district_flooded"]}
+          "weeks": [13, 39],
+          "when": {"outcome": ["district_saved", "district_moved", "district_deep_port", "district_flooded"]},
+          "far": "Des toits qui sortent de l’eau, bien alignés, comme pour une visite. Les mouettes ont mis trois jours à oser s’y poser."
+        },
+        {
+          "kind": "surface",
+          "text": "Son dos affleure, couvert de toits. En bas, la ville dort enfin des nuits entières. Elle, elle garde les yeux ouverts.",
+          "weeks": [40, 43],
+          "far": "Des toits à fleur d’eau, et de petites lampes qui descendent le soir. À l’aube, il en remonte autant. On compte, depuis le quai.",
+          "gait": "Elle ne marche pas, et elle ne frappe plus : on lui a ouvert. La nuit, sous le quai, on entend toute une ville ronfler.",
+          "custom": "On y dort à tour de rôle, et le tour est enfin arrivé. Des gens d’en haut tiennent la porte. On leur laisse le thé au chaud."
+        },
+        {
+          "kind": "surface",
+          "text": "Une grande patte s’est calée contre son dos. Alors elle a fermé les yeux, pour la première fois depuis huit cents ans.",
+          "weeks": [44, 52],
+          "far": "Des toits à fleur d’eau et, tout contre eux, une lumière qui ne s’éteint plus. La nuit, on dirait que quelqu’un veille à son chevet.",
+          "gait": "Elle dort. Si l’on se tait tous en même temps, on sent le quai monter et descendre, à peine. Les barques, elles, le savent.",
+          "custom": "Des gens d’en haut tiennent la porte, trois heures chacun. En bas, il a fallu réapprendre les grasses matinées. C’est revenu très vite."
         }
       ]
     },
@@ -100,7 +118,23 @@
       "ferry": "Sa barque, La Ponctuelle, part à l’heure, vide s’il le faut. On a déjà vu son pilote courir derrière.",
       "secret": "Le six heures douze descendait à Halmyre : c’était le départ de la relève. On a gratté la destination. Personne n’a osé toucher à l’heure.",
       "walk": [
-        {"kind": "ring", "text": "Elle suit Le Sillon, à l’heure. Un jour, elle a eu de l’avance. Toute la ville en parle encore à voix basse."}
+        {
+          "kind": "ring",
+          "text": "Elle suit Le Sillon, à l’heure. Un jour, elle a eu de l’avance. Toute la ville en parle encore à voix basse.",
+          "when": {"undecided": ["cindre_wound"]}
+        },
+        {
+          "kind": "ring",
+          "text": "Elle suit Le Sillon, à l’heure. Quand elle croise Cindre, elle s’attarde trois secondes de trop, et les rattrape avant le soir.",
+          "when": {"outcome": ["cindre_freed", "cindre_sworn", "cindre_tided"]}
+        },
+        {
+          "kind": "ring",
+          "text": "Elle suit Le Sillon, à l’heure, avec cinq mille personnes de plus à bord. Elle n’a pas ralenti. Elle marche plus doucement.",
+          "when": {"outcome": ["cindre_fallen"]},
+          "market": "Le marché ouvre à sept heures. À côté des étals, une table où tout est gratuit, pour Cindre. Elle, elle ne ferme pas à midi.",
+          "home": "Un seul réveil pour toute la rue, et deux familles par palier. Les disputes de voisins sont de huit heures à huit heures dix."
+        }
       ]
     },
     {
@@ -151,22 +185,41 @@
         {
           "kind": "ring",
           "text": "Elle suit Le Sillon parce qu’elle en a envie. Elle ralentit devant ce qui lui plaît : les enfants, les feux, Oréa.",
-          "when": {"outcome": ["cindre_freed"]}
+          "when": {"outcome": ["cindre_freed"]},
+          "far": "Un dos noir, tout propre, sans son nuage. Les gens du quai ont mis une semaine à la reconnaître.",
+          "gait": "Un pas souple, et plus de hoquet. Parfois, elle saute une flaque. Toute la ville tient alors sa soupe à deux mains.",
+          "home": "Des murs tièdes, un toit noir, et quelqu’un qui balaie devant ta porte. Il ne tombe plus de cendre. Ce n’était donc pas pour la cendre.",
+          "ferry": "Sa barque, La Proprette, est repeinte en blanc tous les lundis. Le mardi, elle est encore blanche. On fait la queue pour voir ça."
         },
         {
           "kind": "ring",
           "text": "Elle suit Le Sillon, portée par mille personnes. Elle ne tousse plus qu’au réveil.",
-          "when": {"outcome": ["cindre_sworn"]}
+          "when": {"outcome": ["cindre_sworn"]},
+          "far": "Un dos noir, des forges allumées, et un seul petit nuage, le matin. Il ne la suit plus. Il lui dit au revoir.",
+          "gait": "Un pas posé, celui de quelqu’un qu’on aide à marcher. À la quinte du réveil, mille voix répondent : « À tes souhaits. »",
+          "custom": "La file mène à un registre. On y donne un petit souvenir par an, un dont on ne se sert pas. On te le raconte ensuite, pour vérifier.",
+          "ferry": "Sa barque, La Proprette, est repeinte en blanc tous les lundis. Le mardi, elle a une tache, une seule. On l’a baptisée."
         },
         {
           "kind": "ring",
           "text": "Elle suit Le Sillon dans un nuage de vapeur. Derrière elle, les mouettes sont propres.",
-          "when": {"outcome": ["cindre_tided"]}
+          "when": {"outcome": ["cindre_tided"]},
+          "far": "Un dos noir dans un grand nuage blanc. On l’entend siffler avant de la voir, comme une bouilloire.",
+          "gait": "Un pas mouillé. Derrière elle, l’eau des empreintes est à la bonne température. Il faut réserver.",
+          "market": "Les forges du bas sont sous l’eau. Celles du haut vendent du verre, très cher, un peu de travers. On te demande, l’air de rien, s’il est réussi.",
+          "home": "Des murs tièdes, une source chaude au bout de la rue, et quelqu’un qui te tend une serviette. Il fait semblant de l’avoir trouvée.",
+          "ferry": "Sa barque, La Proprette, n’est plus repeinte : la vapeur la lave en chemin. Le peintre s’ennuie. Il fait des mouettes sur la coque."
         },
         {
           "kind": "lying",
           "text": "Couchée à l’horizon. Elle respire. Les trois autres font un détour, pour ne pas la réveiller.",
-          "when": {"outcome": ["cindre_fallen"]}
+          "when": {"outcome": ["cindre_fallen"]},
+          "far": "Une colline noire et penchée, sans fumée. La nuit, des lampes vont et viennent dessus. On la soigne.",
+          "gait": "Plus de pas. Un souffle, qu’on entend du quai quand le vent tombe. À cette heure-là, on parle plus bas.",
+          "custom": "La file s’est reformée à Ostrelle, dans l’ordre. Chaque matin, les dix premiers reviennent soigner leur {titan}, puis se remettent à la fin.",
+          "market": "Le marché se tient au pied de la pente, pour les équipes de soin. Les pelles n’y coûtent plus rien. Personne n’en parle, et tout le monde le sait.",
+          "home": "Les maisons penchent, mais les clés tournent. On entre par la fenêtre du haut. Devant les portes, quelqu’un balaie encore, en biais.",
+          "ferry": "La Proprette n’est plus repeinte le lundi. Elle porte de la soupe, des brosses, et des pansements larges comme des rues."
         }
       ]
     },
@@ -219,7 +272,8 @@
         {
           "kind": "offshore",
           "text": "Tout près, à présent. Elle a calé une patte contre un grand dos couvert de toits, et baissé sa lampe. Personne n’est encore monté à bord.",
-          "weeks": [44, 52]
+          "weeks": [44, 52],
+          "far": "Une lampe grosse comme une maison et, derrière, une forme immense. On l’avait toujours prise pour la nuit."
         }
       ]
     },

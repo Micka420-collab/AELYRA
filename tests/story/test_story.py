@@ -101,7 +101,7 @@ class ErreursDeQuete(Erreurs):
             (lambda d: d["quests"]["q_oath_join"].update(reward_gold=999), "récompenses inégales"),
             (lambda d: d["quests"]["q_lauze"].update(requires=["q_oath_join"]), "que tout le monde ne peut pas faire"),
             (lambda d: d["names"]["briac"].update(flag="name_personne"), "aucune quête ne rend ce nom"),
-            (lambda d: (d["story_requests"].pop("red_helm"), d["creatures"].pop("red_helm")), "Adversaire sans fiche ni demande"),
+            (lambda d: (d["story_requests"].pop("faceless_archivist"), d["creatures"].pop("faceless_archivist")), "Adversaire sans fiche ni demande"),
         ])
 
     def test_un_silence_est_detecte(self):
@@ -130,6 +130,12 @@ class ErreursDeDonjon(Erreurs):
             (lambda d: d["dungeons"].pop("dg_breach"), "Donjon sans quête ou sans histoire"),
             (lambda d: d["dungeons"]["dg_breach"].update(opens_week=49), "ne s'ouvre pas avec sa quête"),
             (lambda d: d["dungeons"]["dg_low_sluices"]["bosses"].pop(), "un seul boss"),
+            (lambda d: d["dungeons"]["dg_breach"].update(title="Un autre couloir"), "absent de dungeons.json, ou sous un autre nom"),
+            (lambda d: d["dungeons"]["dg_underways"]["bosses"][0].update(name="Le Casque bleu"), "red_helm sans fiche, ou sous un autre nom"),
+            (lambda d: d["dungeons"]["dg_breach"]["bosses"][0].update(quest_name=None), "first_knock sans fiche, ou sous un autre nom"),
+            (lambda d: d["dungeons"]["dg_underways"]["bosses"][0].update(quest_name="Le Casque rouge"), "deux fois le même nom"),
+            (lambda d: d["story_requests"]["rust_knot"].update(name="La Rouille"), "Demande sous un autre nom : .*rust_knot"),
+            (lambda d: d["mounts"][0].update(name="Rocher"), "Demande sous un autre nom : .*mount_cliff_mounter_first"),
             (lambda d: d["dungeons"]["dg_low_sluices"]["secrets"][0].update(word="cela"), "le mot caché dépend d'un choix"),
             (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["jamais"]}), "marqueur jamais posé"),
             (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["knock_answered"]}), "aucune réplique"),

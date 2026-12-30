@@ -6,7 +6,7 @@ from .data import StoryError
 MAX_LINE = 180
 MAX_SUMMARY = 260
 # Longueur maximale des autres textes affichés, selon leur champ.
-LIMITS = {"title": 48, "name": 48, "people": 48, "word": 48, "honor": 32, "hook": MAX_SUMMARY, "replay": MAX_SUMMARY} | dict.fromkeys(
+LIMITS = {"title": 48, "subtitle": 48, "name": 48, "quest_name": 48, "people": 48, "word": 48, "honor": 32, "hook": MAX_SUMMARY, "replay": MAX_SUMMARY} | dict.fromkeys(
     ("solo", "group", "play", "who", "wants", "tell", "echoes", "text", "objective", "twist", "label",
      "stele", "heart", "far", "gait", "custom", "market", "home", "ferry", "secret", "call"), MAX_LINE)
 TOKEN = re.compile(r"\{(\w*)\}")

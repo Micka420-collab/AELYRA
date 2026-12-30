@@ -13,3 +13,7 @@
 Les PNG sont des concepts 2D générés, pas des modèles 3D, textures de production ou screenshots d'un jeu. Les bords semi-transparents peuvent nécessiter retouche. Les noms et licences des futures ressources tierces devront être enregistrés dans un manifeste.
 
 La planche de vision est une ébauche artistique historique : les noms, dates et outils qu'elle contient ne constituent pas des spécifications. Le GDD v0.1 prévaut.
+
+## Ressources tierces et création 3D
+
+Les fiches, licences et crédits sont dans `library/`. Mode d'emploi : [AELYRA Asset Library](../docs/production/ASSET_LIBRARY.md).

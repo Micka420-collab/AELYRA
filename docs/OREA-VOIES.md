@@ -21,7 +21,7 @@ Ce lot contient le code Python et les tests. La carte et les ressources binaires
 1. Conserver les dossiers de contenu du projet et les packs Paragon Kwang et Yin fournis. Les chemins des apparences et des repos figurent dans `tools/orea_01/editor/avatars.py`. Les séquences d’action figurent dans `runtime/orea_choix.py`.
 2. Pour reconstruire les acteurs sur la carte déjà équipée, ajouter `tools/orea_01/editor` au chemin Python de l’éditeur. Hors jeu, ouvrir L_Quai, lancer `import avatars` puis `avatars.setup()`, inspecter les trois acteurs et sauvegarder le niveau. Ce montage est déjà enregistré sur le poste de développement.
 3. Les sources de `tools/orea_01/runtime` correspondent à `Content/Python`. Au démarrage, `init_unreal.py` installe le contrôleur. Sur une carte dépourvue des trois avatars, le menu reste désactivé.
-4. Le contrôleur du Voyageur conserve la capsule et les attaques de base. Les apparences Paragon suivent le corps en troisième personne avec leurs séquences de repos, course, saut et frappe. La vue subjective utilise l’arsenal du quai. Les deux gardes devant la banque portent des variantes distinctes. Les nouveaux PNJ ont des interactions de proximité et des activités liées à la météo.
+4. Le contrôleur du Voyageur conserve la capsule et les attaques de base. Les apparences Paragon suivent le corps en troisième personne avec leurs séquences de repos, course, saut et frappe. La vue subjective utilise l’arsenal du quai. Le Voyageur porte l’armure d’acier et le bandeau violet de l’écran de référence. Il partage le squelette et les séquences de Kwang, et l’arme équipée dans l’arsenal est attachée à l’os `weapon_r`. À l’écran des voies, les trois héros attendent ensemble, le choisi au centre. Les deux gardes de la banque portent une tenue à eux et s’effacent pendant le choix.
 
 ## Contrôles reproductibles
 
@@ -32,7 +32,7 @@ $env:PYTHONPATH = (Resolve-Path tools/orea_01/runtime).Path
 python -m unittest discover -s tools/orea_01/tests4
 ```
 
-Dans l’éditeur hors jeu, exécuter `tools/orea_01/editor/essai_maree.py`. L’essai utilise une session en mémoire puis termine le jeu et écrit `Saved/Automation/Quai-Maree.json`. Résultats du passage local, 71 tests Python et 39 contrôles Unreal réussis. Le parcours couvre la traversée des trois voies, la conservation de la santé et des délais, les collisions, les dialogues, l’achat, la décoration et la banque.
+Dans l’éditeur hors jeu, exécuter `tools/orea_01/editor/essai_maree.py`. L’essai utilise une session en mémoire puis termine le jeu et écrit `Saved/Automation/Quai-Maree.json`. Résultats du passage local, 79 tests Python et 43 contrôles Unreal réussis. Le parcours couvre la traversée des trois voies, la conservation de la santé et des délais, les collisions, les dialogues, l’achat, la décoration et la banque.
 
 Essais complémentaires en session séparée par voie, avec commandes d’entrée Unreal. Le soin a fait passer Kwang de 6 à 9 PV. Le bond de Yin a parcouru environ 4 m et le Voyageur a gagné 3,26 m en hauteur. Sur Duel_01, les PV sont passés de 5 à 2 avec Kwang et de 5 à 3 avec les deux autres voies. La sélection à la souris, la rotation, le zoom et la vue subjective ont été exercés avec Yin.
 

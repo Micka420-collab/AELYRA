@@ -88,7 +88,7 @@ struct Foot {
 };
 struct Meeting { bool ever = false; int stop = 0; double from = 0, to = 0; };  // main tendue : ouverte de from à to, en secondes du serveur
 struct Footprint { V2 p; double z = 0, r = 0, depth = 0, yaw = 0; int walker = 0, track = 0, index = 0; };
-// Un passeur : bateau volant qui relie l'Embarcadère d'Oréa à une ville.
+// Un reviens-vite : barque volante qui relie l'Embarcadère d'Oréa à une ville.
 struct Ferry { V3 p; double yaw = 0; int leg = 0; double u = 0, left = 0; };  // leg : 0 à quai, 1 vers la ville, 2 en ville, 3 vers le quai
 
 class Ronde {
@@ -99,7 +99,7 @@ public:
     V2 lift{17, 236};                        // nacelle avant, dans le repère du corps ; l'autre est à -x
     double ferry_every = 720, ferry_wait = 120, ferry_flight = 240, ferry_height = 640, ferry_step = 34;
     V3 ferry_quay;                           // dans le monde
-    V2 berth;                                // où un passeur accoste, dans le repère de la ville
+    V2 berth;                                // où un reviens-vite accoste, dans le repère de la ville
     V2 orea;                                 // centre de la carte d'Oréa dans le monde
     double size = 16128;
     Ring ring;

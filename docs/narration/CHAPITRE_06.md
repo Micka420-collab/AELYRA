@@ -571,7 +571,7 @@ Dans le Haut-Fourneau éteint, quelque chose remue encore. C’est un agneau des
 
 - **Donnée par** : Brune Fauvel, Haut-Fourneau muet, dès la semaine 31
 - **Conditions** : niveau 16, quête précédente : Zéro sac
-- **Récompenses** : 42 or, Sel des Cendres, récompense spéciale `mount_cinder_ram_first`
+- **Récompenses** : 42 or, Sel des Cendres, récompense spéciale : Braisille `mount_cinder_ram_first`
 - **Secours** : Brune garde l’agneau dans la fosse, avec de l’eau et beaucoup de patience.
 - **En cas d’échec** : L’agneau ne peut pas être perdu. Une brûlure se soigne au dispensaire.
 
@@ -592,7 +592,7 @@ Dans le Haut-Fourneau éteint, quelque chose remue encore. C’est un agneau des
 
 **4. Choisir où il dormira**
 
-- **Brune** : Il te suit partout, on ne le changera pas. Reste à savoir où il dort, et ce qu’il brûle.
+- **Brune** : Je l’appelle Braisille. Il te suit partout, on ne le changera pas. Reste à savoir où il dort, et ce qu’il brûle.
 - ➤ **À la forge, entre deux voyages**
   - **Brune** : Un feu qui ne rend personne malade, et qui vient quand on l’appelle. J’en connais un que ça va faire pleurer. Il s’appelle Grièche.
 - ➤ **À la belle étoile, près de toi**
