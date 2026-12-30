@@ -120,7 +120,7 @@ bool Ronde::load(const Json& j, const Json& zones) {
         !read(clock, "gangway_warning_s", gangway_warning, error) || !read(clock, "lift_ride_s", lift_ride, error) || !read(clock, "lift_wait_s", lift_wait, error) ||
         !read(clock, "cough_every_s", cough_every_, error) || !read(map, "size_m", size, error) || !read(rules, "footfall_warning_s", footfall_warning, error) ||
         !read(rules, "pvp_margin_m", pvp_margin, error) || !read(pier, "reach_m", pier_reach, error) || !read(pier, "width_m", pier_width, error) ||
-        !read(pier, "lift_offset_m", lift_offset, error)) return false;
+        !read(pier, "root_m", pier_root, error) || !read(pier, "lift_x_m", lift.x, error) || !read(pier, "lift_y_m", lift.y, error)) return false;
     double every, wait, flight, quay_z;
     if (!read(boats, "every_min", every, error) || !read(boats, "wait_min", wait, error) || !read(boats, "flight_min", flight, error) ||
         !read(boats, "height_m", ferry_height, error) || !read(boats, "quay_z_m", quay_z, error) || !read(boats, "quay_step_m", ferry_step, error)) return false;
@@ -600,7 +600,7 @@ void quote(std::string& o, const std::string& s) {
 std::string describe(const Ronde& r) {
     std::string o = "{\n";
     put(o, "\"lap_s\":%.0f,\"size_m\":%.0f,\"orea_m\":[%.0f,%.0f],\"gangway_s\":%.0f,\"gangway_warning_s\":%.0f,\"footfall_warning_s\":%.0f,", r.lap, r.size, r.orea.x, r.orea.y, r.gangway, r.gangway_warning, r.footfall_warning);
-    put(o, "\"lift_ride_s\":%.0f,\"lift_wait_s\":%.0f,\"pier\":{\"reach_m\":%.0f,\"width_m\":%.0f,\"lift_offset_m\":%.0f},", r.lift_ride, r.lift_wait, r.pier_reach, r.pier_width, r.lift_offset);
+    put(o, "\"lift_ride_s\":%.0f,\"lift_wait_s\":%.0f,\"pier\":{\"root_m\":%.0f,\"reach_m\":%.0f,\"width_m\":%.0f,\"lift\":[%.0f,%.0f]},", r.lift_ride, r.lift_wait, r.pier_root, r.pier_reach, r.pier_width, r.lift.x, r.lift.y);
     put(o, "\"ferry\":{\"every_s\":%.0f,\"wait_s\":%.0f,\"flight_s\":%.0f,\"quay\":[%.1f,%.1f,%.1f],\"step_m\":%.0f,\"berth\":[%.1f,%.1f]},\n", r.ferry_every, r.ferry_wait, r.ferry_flight, r.ferry_quay.x, r.ferry_quay.y, r.ferry_quay.z, r.ferry_step, r.berth.x, r.berth.y);
     o += "\"lanes\":[";
     for (int l = 0; l < 2; ++l) {

@@ -95,7 +95,8 @@ class Ronde {
 public:
     std::string error;
     double lap = 14400, gangway = 45, gangway_warning = 60, footfall_warning = 12, lift_ride = 28, lift_wait = 26;
-    double pier_reach = 245, pier_width = 24, lift_offset = 60, pvp_margin = 250;
+    double pier_root = 150, pier_reach = 245, pier_width = 24, pvp_margin = 250;
+    V2 lift{17, 236};                        // nacelle avant, dans le repère du corps ; l'autre est à -x
     double ferry_every = 720, ferry_wait = 120, ferry_flight = 240, ferry_height = 640, ferry_step = 34;
     V3 ferry_quay;                           // dans le monde
     V2 berth;                                // où un passeur accoste, dans le repère de la ville

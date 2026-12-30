@@ -99,10 +99,10 @@
     {"lateral_m": 72, "radius_m": 30, "depth_m": 5, "offset": 0.46, "lead": 0, "stance": 0.66}
    ],
    "hips": [
-    {"strides": 0.875, "y_m": 78, "z_m": 330, "thigh_m": 176, "shank_m": 178, "ankle_m": 40, "knee": -1},
-    {"strides": -0.875, "y_m": 78, "z_m": 330, "thigh_m": 176, "shank_m": 178, "ankle_m": 40, "knee": 1}
+    {"strides": 0.875, "y_m": 78, "z_m": 322, "thigh_m": 174, "shank_m": 174, "ankle_m": 40, "knee": -1},
+    {"strides": -0.875, "y_m": 78, "z_m": 322, "thigh_m": 174, "shank_m": 174, "ankle_m": 40, "knee": 1}
    ],
-   "deck_m": 440,
+   "deck_m": 424,
    "length_m": 1420,
    "half_width_m": 170
   },
@@ -159,7 +159,14 @@
    "half_width_m": 205
   }
  ],
- "pier": {"note": "Le ponton de droite de chaque ville : les nacelles y descendent, et la main tendue part de son bout.", "reach_m": 245, "width_m": 24, "lift_offset_m": 60},
+ "pier": {
+  "note": "Le ponton de tribord de chaque ville, au milieu du plateau. La main tendue part de son bout ; deux nacelles descendent de ses côtés, à toute heure, au ras du sol : on court à côté et on saute dedans.",
+  "root_m": 150,
+  "reach_m": 245,
+  "width_m": 24,
+  "lift_x_m": 17,
+  "lift_y_m": 236
+ },
  "ferries": {
   "note": "Les reviens-vite : une barque volante par ville, sous une voile de lanternes, entre l'Embarcadère d'Oréa et la ville, toute la journée.",
   "every_min": 12,
