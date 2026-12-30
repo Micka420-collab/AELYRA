@@ -106,7 +106,8 @@ static void quests(const Library& lib) {
     finish(raw(d, beast));
     check(d.slay(me, beast), "bête vaincue");
     check(story(d, "lune").active.at("q_border_rules").step == "bout", "Ondrée attend toujours");
-    accepted(d.realm.witness(me, "q_border_rules", "bout"), "le serveur constate le duel");
+    const auto& due = *story(d, "lune").active.find("q_border_rules");  // des noms lus dans la fiche que l'étape va remplacer
+    accepted(d.realm.witness(me, due.first, due.second.step), "le serveur constate le duel");
 
     // Niveau : décidé par le serveur, jamais en baisse, appliqué hors d'un geste.
     Table r(lib, 1);
@@ -673,6 +674,27 @@ static void memory(const Library& lib) {
     }
     check(raised == 0, "relevés sans corps : " + std::to_string(raised));
     check(RealmProbe::fight(v.realm).units.size() <= 3, "places réutilisées : " + std::to_string(RealmProbe::fight(v.realm).units.size()));
+
+    // Gagner un niveau remplace les techniques : ni le coup suivant, ni un sol encore posé ne relisent les anciennes.
+    Table g(lib, 5, {}, nullptr);
+    Id axe = g.join("hache", "axe", "Kwang", {-20, 0, 0});
+    accepted(g.realm.cast(axe, "ab_axe_1"), "coup avant le niveau");
+    g.wait(2);
+    check(g.realm.raise("hache", 3, g.error), g.error);
+    g.turn();
+    accepted(g.realm.cast(axe, "ab_axe_3"), "coup instantané juste après le niveau");
+    g.turn();
+    check(g.last("ability") && g.last("ability")->what == "ab_axe_3", "le coup est annoncé");
+    put(g, Camp{"crabe", "keel_crab", "orea_quay", 0, 0, 0, 0, 3, 5, 0});
+    Id weaver = g.join("tisse", "staff", "Yin", {3, 0, 0}, false, 7);
+    raw(g, weaver).gauge = raw(g, weaver).stats.gauge_max;
+    const Spot nest{0, 0, 0};
+    accepted(g.realm.cast(weaver, "ab_staff_6", 0, &nest), "sol posé");
+    for (int i = 0; i < 80 && g.realm.pools().empty(); ++i) g.turn();
+    check(!g.realm.pools().empty() && g.realm.raise("tisse", 8, g.error), "niveau gagné pendant que le sol agit");
+    const int burns = g.count("damage");
+    g.wait(3);
+    check(raw(g, weaver).stats.level == 8 && g.count("damage") > burns, "le sol agit encore après le niveau");
 
     // L'hôte a perdu le corps d'une créature : la zone l'oublie, et le camp la remplace plus tard.
     Table l(lib, 5);

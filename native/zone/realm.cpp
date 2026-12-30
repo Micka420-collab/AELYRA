@@ -1071,8 +1071,9 @@ bool Realm::deliver(Record& record, const Loot& loot, const char* why, std::stri
     return true;
 }
 
-// L'étape et sa récompense passent ensemble ou pas du tout.
-bool Realm::progress(Record& record, const std::string& quest, const std::string& step, const std::string& option, std::string& error) {
+// L'étape et sa récompense passent ensemble ou pas du tout. Les deux noms sont copiés : l'appelant peut les avoir lus dans la fiche
+// que cette fonction remplace.
+bool Realm::progress(Record& record, const std::string quest, const std::string step, const std::string& option, std::string& error) {
     StoryState next = record.story;
     if (!library.story.report(next, quest, step, option, world, error)) return false;
     Loot gain;
@@ -1276,8 +1277,10 @@ Reply Realm::idle(Hero& hero) const {
     return yes();
 }
 
+// Les deux appelants attendent la fin de tout geste : le dernier s'oublie ici, car il montre du doigt une technique du tableau remplacé.
 void Realm::dress(Unit& u, const Stats& stats) {
     const double ratio = u.hp / u.hp_max;
+    u.action = Action();
     u.stats = stats;
     u.hp_max = stats.hp;
     u.hp = u.alive ? std::max(1.0, stats.hp * ratio) : 0;
