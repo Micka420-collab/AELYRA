@@ -37,7 +37,7 @@ html, body { margin: 0; height: 100%; background: var(--laque); color: var(--ivo
 .pages .racine { right: auto; }
 .cran { position: absolute; top: 0; height: 1px; scroll-snap-align: start; }
 #pages { display: none; }
-.pages #pages { position: fixed; inset: auto 0 0 0; height: calc(56px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 1fr); background: #04121B; border-top: 1px solid #8a6a3c; }
+.pages #pages { position: fixed; inset: auto 0 0 0; height: calc(56px + env(safe-area-inset-bottom)); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #04121B; border-top: 1px solid #8a6a3c; }
 #pages button { background: none; border: 0; color: var(--ivoire); font: italic 700 18px Alegreya, Georgia, serif; }
 #pages button[aria-current=true] { color: var(--jade); }
 
