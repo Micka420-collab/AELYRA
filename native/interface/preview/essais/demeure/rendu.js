@@ -49,7 +49,7 @@ export class Rendu {
 
   // ---- vue : la salle tient dans le cadre laissé libre par l'interface
   camera(cadre, W, H, k) {
-    const s = this.scene, { largeur: w, profondeur: p } = s.salle, q = s.vue.quart, haut = s.vue.haut, but = s.meubles.find(m => m.choisi), pas = s.vue.zoom, F = 1330 * k, tangage = haut ? 1.5 : [.55, .46, .4][pas], cap = q * PI / 2;
+    const s = this.scene, { largeur: w, profondeur: p } = s.salle, q = s.vue.quart, haut = s.vue.haut, but = s.meubles.find(m => m.choisi), pas = s.vue.zoom, F = 1330 * k, tangage = haut ? 1.5 : [.48, .43, .39][pas], cap = q * PI / 2;
     const cible = { cap, tangage, zoom: ZOOM[pas], x: 0, z: 0 }; if (pas && but) { cible.x = but.x * (pas === 1 ? .75 : .95); cible.z = but.z * (pas === 1 ? .75 : .95); }
     if (!this.cam) this.cam = { ...cible }; const c = this.cam; if (this.vif) { let e = (cap - c.cap) % (2 * PI); if (e > PI) e -= 2 * PI; if (e < -PI) e += 2 * PI; const f = 1 - exp(-this.dt * 7); c.cap += e * f; for (const n of ["tangage", "zoom", "x", "z"]) c[n] += (cible[n] - c[n]) * f; this.bouge = abs(e) > .002 || ["tangage", "zoom", "x", "z"].some(n => abs(cible[n] - c[n]) > .002); } else Object.assign(c, cible);
     const base = (cap, t) => { const a = [sin(cap), 0, cos(cap)], d = [cos(cap), 0, -sin(cap)], f = [a[0] * cos(t), -sin(t), a[2] * cos(t)]; return { d, f, h: vect(f, d).map(v => v) }; }, coins = []; for (const x of [-1, 1]) for (const z of [-1, 1]) coins.push([x * w / 2, 0, z * p / 2]);

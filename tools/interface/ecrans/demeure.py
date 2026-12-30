@@ -5,7 +5,7 @@ from ..pieces import AT_REST, button, dialog, panel, search, tabs, tile
 CASES, TABS, ROOMS, TOOLS, ACTS = 10, 5, 4, 6, 3
 LEFT, LEFT_W = 24, 196                  # colonne des outils
 RIGHT, TOP, RIGHT_W = 1220, 192, 300    # panneau de la pièce choisie
-BAR, SIDE, STEP, FIRST = 598, 92, 130, 118
+BAR, SIDE, STEP, FIRST = 598, 84, 130, 118
 ALERTE = "#FFB39E"
 
 
@@ -30,7 +30,7 @@ def rooms():
             row(None, image("UI/ICO_Cadenas", name=f"{n}_Cadenas", w=22, h=22).align("center", "center").pad(0, 0, 8, 0).hidden(),
                 column(None, text("Corps", name=f"{n}_Nom", justify="center", shadow=True).align("center", "center"),
                        text("Vignette", name=f"{n}_Compte", justify="center", shadow=True).align("center", "center").pad(0, -3, 0, 0)).align("center", "center"))
-            .align("center", "center").pad(46, 14, 46, 18)).pad(-6, 0, -6, 0).hit().hidden())
+            .align("center", "center").pad(40, 5, 40, 9)).pad(5, 0, 5, 0).hit().hidden())
     return row("Salles", *chips)._slot({"x": 768, "y": 182, "pivot": [0.5, 0.5]})
 
 
@@ -100,7 +100,7 @@ def build():
     model = canvas(
         "Maquette",
         canvas("Monde").at(-2000, -2000, 5536, 4864).hit(),
-        image("UI/FenetreTitre").at(512, 38, 512, 128), image("UI/ICO_Maison").at(615, 83, 40, 40),
+        image("UI/FenetreTitre").at(520, 66, 496, 78), image("UI/ICO_Maison").at(615, 83, 40, 40),
         text("Banniere", "Ma demeure", shadow=True)._slot({"x": 792, "y": 103, "pivot": [0.5, 0.5]}),
         rooms(), *left(), *right(), *bottom(), state(), answer(), hints(y=842), dialog())
     return screen("Demeure", model, {"Monde": AT_REST["Monde"]},

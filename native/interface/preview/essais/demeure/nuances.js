@@ -105,7 +105,7 @@ void main() {
   for (int i = 0; i < uNb; i++) { vec3 l = uLp[i].xyz - vP; float q = dot(l, l), p = uLp[i].w * uLp[i].w; if (q > p) continue; float w = 1. - q * q / (p * p); c += eclat(N, V, l / sqrt(q), uLc[i].rgb * w * w / (q + .28), dif, a2, F0, max(enrobe, .12)); }
   if (uFenetre.w > 0. && uVersLune.z > 0.) {                             // la lune entre par la fenêtre ronde et dessine ses croisillons
     float t = (uFenetre.z - vP.z) / uVersLune.z; vec2 p = (vP.xy + uVersLune.xy * t - uFenetre.xy) / uFenetre.w; float e = .02 + t * .012, m = 1. - smoothstep(1. - e, 1. + e, length(p));
-    if (m > 0. && t > 0.) { vec2 a = abs(p); m *= smoothstep(.0, .03 + e, abs(a.x - .56)) * smoothstep(.0, .02 + e, abs(a.x - .78)); float o = gr(p * .33 + .2).r * .6 + gr(p * .9).r * .4; m *= mix(.55, 1., smoothstep(.40, .47, o + .05)); if (uRapide == 0) m *= ombre(uOmbreLune, uVLune * vec4(vP + N * .012, 1.), .0022, .0012); c += eclat(N, V, uVersLune, vec3(.26, .46, 1.) * 1.25 * m, dif, a2, F0, enrobe); }
+    if (m > 0. && t > 0.) { vec2 a = abs(p); m *= smoothstep(.0, .03 + e, abs(a.x - .56)) * smoothstep(.0, .02 + e, abs(a.x - .78)); m *= mix(1., smoothstep(0., .03 + e, abs(fract(p.y * 2.083) - .5)), step(.56, a.x)); if (uRapide == 0) m *= ombre(uOmbreLune, uVLune * vec4(vP + N * .012, 1.), .0022, .0012); c += eclat(N, V, uVersLune, vec3(.26, .46, 1.) * 1.25 * m, dif, a2, F0, enrobe); }
   }
   vec3 amb = mix(vec3(.078, .046, .032), vec3(.052, .054, .074), N.y * .5 + .5) + vec3(.022, .040, .088) * max(0., dot(N, vec3(0., .2, 1.)));
   c += dif * amb * ao * 1.25; c *= mix(.62, 1., ao); c += F0 * autour(reflect(-V, N), rug) * mix(.35, 1., met) * ao * (met > .5 ? 1. : pow(1. - NV, 4.) * 2.4 + .12) * (1. - .6 * rug); c += propre;
@@ -157,6 +157,6 @@ in vec2 vU; uniform sampler2D uImage, uHalo, uMasque; uniform vec2 uPas; uniform
 vec3 aces(vec3 x) { return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
 void main() {
   vec3 c = texture(uImage, vU).rgb + texture(uHalo, vU).rgb * .42; vec2 q = (vU - uCentre) * vec2(uAspect, 1.); c *= mix(1., .28, smoothstep(.45, 1.25, length(q))); c = aces(c * 1.32); c = pow(c, vec3(1. / 2.2)); float l = dot(c, vec3(.3, .55, .15)); c = mix(vec3(l), c, 1.1); c = mix(c, c * c * (3. - 2. * c), .28);
-  if (uForce > 0.) { float m = texture(uMasque, vU).r, p = 0., g = 0.; for (int i = 0; i < 16; i++) { float a = float(i) * .3926991; vec2 d = vec2(cos(a), sin(a)); p = max(p, texture(uMasque, vU + d * uPas * 2.2).r); g += texture(uMasque, vU + d * uPas * (4. + float(i & 3) * 3.5)).r; } float t = clamp(p - m, 0., 1.); c = mix(c, uTrait * 1.08, t * uForce) + uTrait * g / 16. * (1. - m) * .34 * uForce; }
+  if (uForce > 0.) { float m = texture(uMasque, vU).r, p = 0., g = 0., plein = 0.; for (int i = 0; i < 16; i++) { float a = float(i) * .3926991; vec2 d = vec2(cos(a), sin(a)); float o = texture(uMasque, vU + d * uPas * 2.2).r; p = max(p, o); plein += o; g += texture(uMasque, vU + d * uPas * (4. + float(i & 3) * 3.5)).r; } float t = clamp(p - m, 0., 1.) * smoothstep(.8, .55, plein / 16.); c = mix(c, uTrait * 1.08, t * uForce) + uTrait * g / 16. * (1. - m) * .34 * uForce; }
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; s = vec4(c, 1.);
 }`;

@@ -36,6 +36,8 @@ def wanted(sheets=None, catalog=None, files=None):
         keys |= set(KEY.findall(path.read_text("utf-8")))
     for value in (files or {}).values():
         keys |= set(KEY.findall(json.dumps(value)))
+    styles = json.loads((ROOT / "design" / "data" / "estate.json").read_text("utf-8"))["styles"]      # échantillons de murs et de sols
+    keys |= {f"UI/{image}_{s['id']}" for part, image in (("walls", "Mur"), ("floors", "Sol")) for s in styles[part]}
     return sorted(k for k in keys if k)
 
 
