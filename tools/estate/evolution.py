@@ -51,10 +51,8 @@ class Evolution:
             self.w.assign(self.deeds, (who, kind), self.deeds.get((who, kind), 0) + what)
         else:
             done = self.deeds.get((who, kind), frozenset())
-            new = what not in done
-            if new:
-                self.w.assign(self.deeds, (who, kind), done | {what})
-            points = self._worth(who, kind, what, new)
+            self.w.assign(self.deeds, (who, kind), done | {what})
+            points = self._worth(who, kind, what, what not in done)
             self._climb(who, points, self.floor.get(what, 0) if kind == "quest" else 0)
             if kind in self.r["rules"]["finished"]:
                 self._finished(who)
@@ -123,33 +121,28 @@ class Evolution:
         """Applique la limite du jour ou de la semaine, et la compte."""
         points = row["points"] if new else row.get("again", 0)
         limit = row.get("per_day") or row.get("per_week")
-        if not limit or not points:
+        if not limit:
             return points
         period = int(self.w.now // (DAY if "per_day" in row else WEEK))
         at, used, ids = self.tally.get((who, row["id"]), (period, 0, frozenset()))
         used, ids = (used, ids) if at == period else (0, frozenset())
-        if used >= limit or what in ids:
+        if what in ids or used >= limit and not (new and row.get("gap")):      # une première victoire compte toujours
             return 0
         self.w.assign(self.tally, (who, row["id"]), (period, used + 1, ids | {what} if "once" in row else ids))
         return points
 
     def _climb(self, who, points, floor=0):
         """Ajoute des points, sans dépasser le dernier niveau. Rien ici ne sait redescendre."""
-        have, before = self.points_of(who), self.level(who)
-        total = min(self.top, max(have + points, floor))
-        if total <= have:
-            return
-        opened = self._opened(who)
+        before, opened = self.level(who), self._opened(who)
+        total = min(self.top, max(self.points_of(who) + points, floor))
         self.w.assign(self.points, who, total)
         level = R.level_of(self.x, total)
-        if level <= before:
-            return
-        self.w.assign(self.w.levels, who, level)
-        new = [p for p in self.r["plates"] if before < p["level"] <= level]
-        if new:
+        if level > before:
+            new = [p for p in self.r["plates"] if before < p["level"] <= level]
+            self.w.assign(self.w.levels, who, level)
             self.w.assign(self.opened, who, opened + (self.w.now,) * len(new))
-        if any("pattern" in p for p in new):
-            self._draw(who)
+            if any("pattern" in p for p in new):
+                self._draw(who)
 
     def _draw(self, who):
         """Les lignes de la neuvième plaque, tirées une fois. Deux personnes n'ont jamais les mêmes."""
@@ -264,13 +257,12 @@ class Evolution:
         full, part = self.plates(who)
         tier, mine = self.tier(who), self.r["plates"][:len(self._opened(who))]
         shown = mine[:next((i + 1 for i, p in enumerate(mine) if p["id"] == tier), 0)]
-        size = lambda i: 1 if i < full else part if i == full else 0
         knots = self.knots.get(self.account(who), ())
         return {
             "name": who[2:], "level": self.level(who), "rank": self.rank(who)["id"], "tier": tier,
             "stage": R.reached(self.r["stages"], "from_level", shown[-1]["level"] if shown else 1)["id"],
-            "plates": {p["id"]: R.reached(self.r["rules"]["growth"], "from", size(i))["id"] for i, p in enumerate(shown) if i <= full},
-            "notches": min(full, sum(p["titan_id"] is not None for p in self.r["plates"])), "whorl": self.whorls.get(who),
+            "plates": {p["id"]: R.reached(self.r["rules"]["growth"], "from", 1 if i < full else part)["id"] for i, p in enumerate(shown) if i <= full},
+            "notches": min(full, sum(p["titan_id"] is not None for p in self.r["plates"])), "whorl": self.whorls.get(who) if any("pattern" in p for p in shown) else None,
             "patches": self.patches.get(who, ()), "high_sea": self.holder() == who, **self.dressed(who),
             "title": None if "title" in hidden else self.title(who), "guild": None if "guild" in hidden or guild is None else guild.name,
             "age": None if "seniority" in hidden else self.age(who)["id"], "knots": 0 if "seniority" in hidden else len(knots), "first_tide": "seniority" not in hidden and 1 in knots}

@@ -53,13 +53,18 @@ class Life:
         choices = data["choices"]
         self.closing, self.results = closing_weeks(choices, data["events"]), {c: self.rng.choice(row["outcomes"])["id"] for c, row in choices.items()}
         self.ballot = {row["ballot"]["quest_id"]: c for c, row in choices.items()}
-        self.g.outfits.story = lambda who: (self.state, world_at(self.results, self.closing, 53 if self.week > 52 else self.week))
+        self.g.outfits.story = lambda who: (self.state, world_at(self.results, self.closing, min(52, self.week)))
         self.levels, self.quests = [], list(data["scripts"])
         self.locks, self.won, self.stuck = {}, set(), []
 
     @property
     def day(self):
         return int(self.w.now // 24) + 1
+
+    @property
+    def today(self):
+        """Jour de l'année : les fêtes reviennent, les votes non."""
+        return (self.day - 1) % 365 + 1
 
     @property
     def week(self):
@@ -124,11 +129,12 @@ class Life:
 
     def event(self):
         for row in self.data["events"].values():
-            if row["start_day"] <= self.day <= row["end_day"] and self.spend("event"):
+            if row["start_day"] <= self.today <= row["end_day"] and self.spend("event"):
                 self.w.apply(self.g.wardrobe.attended, self.me, row["id"])
 
     def mission(self):
-        rows = [m for m in self.data["missions"].values() if m["when"] is None and m["weeks"][0] <= self.week <= m["weeks"][1] and m["min_level"] <= self.e.level(self.me)]
+        week = min(52, self.week)
+        rows = [m for m in self.data["missions"].values() if m["when"] is None and m["weeks"][0] <= week <= m["weeks"][1] and m["min_level"] <= self.e.level(self.me)]
         fresh = [m for m in rows if m["id"] not in self.e.done(self.me, "mission")] or rows
         if fresh and self.rng.random() < .6 and self.spend("mission"):
             row = self.rng.choice(fresh)

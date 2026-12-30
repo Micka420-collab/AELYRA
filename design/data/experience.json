@@ -10,7 +10,7 @@
     "never_lost": true,
     "never_from": ["or", "échange", "argent réel", "combat entre joueurs", "temps de connexion"],
     "gap_levels": 6,
-    "gap_text": "Une créature ou un donjon déjà fini ne rapporte plus rien quand on le dépasse de plus de six niveaux.",
+    "gap_text": "Une créature ou un donjon déjà fini ne rapporte plus rien quand on le dépasse de plus de six niveaux. Une première victoire, elle, compte toujours.",
     "lift_max": 2000,
     "lift_text": "L’histoire te porte : finir une quête principale donne au moins le niveau que demandent les suivantes. Personne n’attend devant une porte fermée.",
     "lift_exceptions": ["q_raid", "q_heart"],

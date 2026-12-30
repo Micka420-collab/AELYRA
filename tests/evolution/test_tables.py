@@ -257,6 +257,7 @@ class CurveTest(unittest.TestCase):
         self.assertEqual(R.growth((0,), 168, week), (1, None))
         self.assertEqual(R.growth((0, 0, 0), 168 * 2.25, week), (2, .25))               # trois ouvertes d'un coup : l'une après l'autre
         self.assertEqual(R.growth((0, 500), 500, week), (1, 0.0))                       # rien ne pousse avant l'heure
+        self.assertEqual(R.growth((128.1,), 128.1, week), (0, 0.0))                     # 128,1 + 168 − 128,1 dépasse 168 d'un rien : la part ne passe jamais sous zéro
         self.assertEqual(R.ripe((0, 10, 1000), week), [168, 336, 1168])
 
     def test_counting(self):

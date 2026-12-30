@@ -194,8 +194,15 @@ class StormTest(Rare):
             return 0
 
     def test_every_command_succeeds_and_nothing_is_created(self):
-        rng, done, tried = Random(3), Counter(), Counter()
+        rng, done, tried, proofs, asked = Random(3), Counter(), Counter(), set(), [None]
         self.peopled(rng)
+        fact = self.w.fact
+
+        def told(who, kind, what):
+            if asked[0]:
+                proofs.add((asked[0], kind))
+            fact(who, kind, what)
+        self.w.fact = told
         for tide in (10, 11, 12, 13):                      # jours de marée, pendant la fête : une journée lente, puis des semaines rapides
             self.w.now = max(self.w.now, (28 * tide - 1) * 24.0 - 100)
             self.crews()
@@ -207,14 +214,17 @@ class StormTest(Rare):
                 command, args = self.order(rng, who)
                 before = self.photo() if step % 60 == 0 else None
                 tried[command] += 1
+                asked[0] = command
                 try:
                     self.do(who, command, *args)
                     done[command] += 1
                 except Refused:
                     if before is not None:
                         self.assertEqual(before, self.photo(), command)
+                asked[0] = None
             self.assertEqual(self.w.audit(), [])
         self.assertEqual({c: tried[c] for c in COMMANDS if not done[c]}, {}, "chaque commande doit aussi réussir, sinon l’essai ne prouve rien")
+        self.assertEqual(proofs, {("craft.make", "recipe"), ("animal.birth", "birth"), ("works.give", "work"), ("feast.fit", "boat")}, "aucune autre demande ne fait avancer un personnage : ni or, ni vente, ni don")
         self.assertGreater(sum(done.values()), 3000)
         self.assertGreater(sum(done[c] >= 10 for c in COMMANDS), 60)
 

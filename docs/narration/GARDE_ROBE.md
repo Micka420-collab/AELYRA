@@ -67,7 +67,7 @@ Le niveau 24 est le plus haut de l’année un. L’expérience de trop ne se ga
 | Veiller la première naissance d’une espèce. | 30 | 0 |  |
 | Suivre une piste jusqu’au bout. | 60 | 0 |  |
 
-Une créature ou un donjon déjà fini ne rapporte plus rien quand on le dépasse de plus de six niveaux.
+Une créature ou un donjon déjà fini ne rapporte plus rien quand on le dépasse de plus de six niveaux. Une première victoire, elle, compte toujours.
 
 L’histoire te porte : finir une quête principale donne au moins le niveau que demandent les suivantes. Personne n’attend devant une porte fermée. Deux quêtes annexes demandent d’être plusieurs et plus haut que l’histoire : on y va quand on s’en sent capable. Ce sont « La Nuit des Mille Noms » et « La Trace sans Nom ».
 
