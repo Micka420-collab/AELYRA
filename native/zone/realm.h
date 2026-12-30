@@ -36,6 +36,7 @@ struct Note {
     double amount = 0, absorbed = 0;
     bool flag = false;
     Spot at;
+    double dx = 0, dy = 0;          // « cast » et « ability » : direction du coup, figée au début du geste ; le corps peut avoir tourné depuis
 };
 
 enum class Kin { Hero, Beast, Summon };
@@ -102,6 +103,7 @@ struct Hero {
     Record* record = nullptr;
     std::string with;               // objet ouvert ou personne à qui l'on parle
     double fought = -99, fell = -1, tokens = 0, refilled = 0, aimed = -1;
+    double dx = 1, dy = 0;          // direction de son dernier geste
     bool stale = false;             // niveau changé : valeurs à recalculer dès la fin du geste en cours
 };
 

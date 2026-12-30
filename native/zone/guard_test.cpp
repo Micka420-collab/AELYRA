@@ -270,6 +270,44 @@ static void breath(const Library& lib) {
     check(t.realm.beast(beast)->helpers.empty(), "aucune part pour autant");
 }
 
+// Un geste garde sa direction, même si le corps se retourne avant qu'on le raconte.
+static void aims(const Library& lib) {
+    chapter = "direction du coup";
+    for (const char* cls : {"blade", "axe"}) {  // l'une frappe aussitôt, l'autre arme son coup
+        Table t(lib, 8, {}, nullptr);
+        Id who = t.join("tournant", cls, "Kwang", {}, true, 4);
+        const std::string blow = std::string("ab_") + (cls[0] == 'b' ? "sword" : "axe") + "_1";
+        t.realm.steer(who, {}, 0, 1, 0, 0);
+        t.turn();
+        accepted(t.realm.cast(who, blow), blow);
+        t.realm.steer(who, {}, -1, 0, 0, 0);
+        t.wait(.4);
+        for (const char* kind : {"cast", "ability"}) {
+            const Note* n = t.last(kind);
+            if (!n) { check(cls[0] == 'b' && kind[0] == 'c', std::string(kind) + " absent, " + cls); continue; }
+            same(n->dx, 0, 1e-9, std::string(kind) + " vers x, " + cls);
+            same(n->dy, 1, 1e-9, std::string(kind) + " vers y, " + cls);
+        }
+        same(t.realm.body(who)->fx, -1, 1e-9, "le corps, lui, a tourné");
+    }
+    // Une créature arme son coup vers sa proie, qui passe derrière elle avant la fin.
+    Table t(lib, 9, {}, nullptr);
+    put(t, Camp{"garde", "ash_guard", "orea_underways", 0, 0, 0, 0, 5, 1, 0});
+    Id who = t.join("souple", "axe", "Kwang", {2, 0, 0}, true, 12);
+    double dx = 0;
+    for (int i = 0; i < 400 && !t.count("cast"); ++i) { t.realm.steer(who, {2, 0, 0}, -1, 0, 0, 0); t.turn(); }
+    const Note* n = t.last("cast");
+    check(n != nullptr, "la créature frappe");
+    if (!n) return;
+    dx = n->dx;
+    same(dx, 1, .05, "vers sa proie");
+    const Id beast = n->who;
+    t.seen.clear();
+    for (int i = 0; i < 100 && !t.count("ability"); ++i) { t.realm.steer(who, {-2, 0, 0}, 1, 0, 0, 0); t.turn(); }
+    const Note* hit = t.last("ability");
+    check(hit && hit->who == beast && std::fabs(hit->dx - dx) < 1e-9, "le coup part où il était annoncé");
+}
+
 // ---------------------------------------------------------------- triche
 
 static void cheats(const Library& lib) {
@@ -610,6 +648,7 @@ int main(int argc, char** argv) {
     purse(lib);
     merit(lib);
     breath(lib);
+    aims(lib);
     cheats(lib);
     words(lib);
     memory(lib);

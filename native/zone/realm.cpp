@@ -507,6 +507,9 @@ Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* poin
     Result r = fight_.cast(it->second.uid, ability, uid, aimed ? &aim : nullptr);
     if (!r.ok && fresh) grounds_.erase({it->second.uid, aim});
     if (!r.ok) return no(r.why);
+    // Le geste sera raconté au prochain pas ; d'ici là, l'hôte peut avoir tourné le corps.
+    heroes_.at(id).dx = u->fx;
+    heroes_.at(id).dy = u->fy;
     plant(it->second.uid);
     if (placed) {
         Note& n = note("aim", it->second);  // où tombera ce qui se pose, pour l'afficher dès l'incantation
@@ -739,6 +742,13 @@ void Realm::translate() {
         n.amount = e.amount;
         n.absorbed = e.absorbed;
         n.flag = e.flag;
+        if (e.kind == "cast" || e.kind == "ability") {
+            const Unit* u = fight_.find(e.uid);
+            auto h = heroes_.find(who);
+            const bool slow = u && u->action.ability && u->action.ability->id == e.id;
+            if (h != heroes_.end()) { n.dx = h->second.dx; n.dy = h->second.dy; }
+            else if (u) { n.dx = slow ? u->action.dx : u->fx; n.dy = slow ? u->action.dy : u->fy; }
+        }
         if (e.kind == "damage") {
             Hero *striker = behind(e.by), *struck = behind(e.uid);
             if (striker) striker->fought = now();
