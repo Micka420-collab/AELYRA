@@ -293,7 +293,7 @@ bool FAelyraFightTest::RunTest(const FString&)
 	const TPair<FName, FName> Kits[] = {{TEXT("axe"), TEXT("Kwang")}, {TEXT("blade"), TEXT("Yin")}, {TEXT("bow"), TEXT("Voyageur")}, {TEXT("storm"), TEXT("Kwang")}, {TEXT("necro"), TEXT("Yin")}};
 	const aelyra::Library* Data = FAelyraData::Get();
 	if (!TestNotNull(TEXT("données"), Data)) return false;
-	int32 Row = 0, Looted = 0;
+	int32 Row = 0, Looted = 0, Shaken = 0;
 	for (const auto& Starter : Data->starters)
 	{
 		const FName Class = AelyraNative::ToName(Starter.first);
@@ -308,9 +308,27 @@ bool FAelyraFightTest::RunTest(const FString&)
 		AAelyraCreature* Foe = Scene.Nearest();
 		if (!TestNotNull(*FString::Printf(TEXT("%s : un camp s'est réveillé"), *Class.ToString()), Foe)) return false;
 		TestTrue(TEXT("créature debout sur le sol"), FMath::Abs(Foe->Feet().Z) < 8);
+		if (Row == 1)
+		{
+			// La posture que les règles tiennent est celle que l'écran montre : à demi entamée, puis ouverte, puis refermée.
+			aelyra::Unit* Rival = Scene.Edit(Foe);
+			const UAelyraCombatComponent* Theirs = Foe->GetCombat();
+			if (!TestTrue(TEXT("cette créature a une posture"), Rival && Rival->stats.poise_max > 0)) return false;
+			TestTrue(TEXT("intacte avant le combat"), Theirs->Poise == 0 && !Theirs->IsOpen());
+			Rival->poise = Rival->stats.poise_max * .415;
+			Rival->poise_hit = Scene.Zone->GetRealm()->now();
+			Scene.Pass(.1f);
+			TestEqual(TEXT("posture entamée, arrondie au-dessus"), int32(Theirs->Poise), 42);
+			Rival->poise = 0;
+			Rival->staggered_until = Scene.Zone->GetRealm()->now() + .5;
+			Scene.Pass(.1f);
+			TestTrue(TEXT("ouverte : tout le monde peut le voir"), Theirs->IsOpen());
+			Scene.Pass(.6f);
+			TestTrue(TEXT("refermée à l'heure dite"), !Theirs->IsOpen() && Theirs->Poise == 0);
+		}
 		const FVector Den = Foe->GetActorLocation();
 		Scene.Player->SetTarget(Foe);
-		bool bHurt = false, bChased = false;
+		bool bHurt = false, bChased = false, bShaken = false;
 		float Spent = 0;
 		for (; Spent < 60 && Foe->GetCombat()->bAlive && Combat->bAlive; Spent += Frame)
 		{
@@ -319,6 +337,7 @@ bool FAelyraFightTest::RunTest(const FString&)
 			for (int32 Slot = 0; Slot < 10; ++Slot) Scene.Player->UseSlot(Slot);
 			Scene.Wrapper.TickTestWorld(Frame);
 			bHurt |= Foe->GetCombat()->Health < Foe->GetCombat()->HealthMax;
+			bShaken |= Foe->GetCombat()->Poise > 0 || Foe->GetCombat()->IsOpen();
 			bChased |= FVector::Dist2D(Den, Foe->GetActorLocation()) > 60;
 		}
 		TestTrue(*FString::Printf(TEXT("%s : la créature est blessée"), *Class.ToString()), bHurt);
@@ -326,6 +345,7 @@ bool FAelyraFightTest::RunTest(const FString&)
 		if (Class == TEXT("bow")) TestTrue(TEXT("la créature poursuit l'archer"), bChased);
 		TestTrue(*FString::Printf(TEXT("%s : créature vaincue en %.1f s, il reste %.0f points de vie"), *Class.ToString(), Spent, Combat->Health), !Foe->GetCombat()->bAlive && Combat->bAlive);
 		AddInfo(FString::Printf(TEXT("%s : %.1f s, vie %.0f / %.0f"), *Class.ToString(), Spent, Combat->Health, Combat->HealthMax));
+		Shaken += bShaken;
 		Scene.Pass(.2f);
 		if (Profile->Remains.Num())
 		{
@@ -341,6 +361,7 @@ bool FAelyraFightTest::RunTest(const FString&)
 		}
 		Scene.Wrapper.ForwardErrorMessages(this);
 	}
+	TestTrue(*FString::Printf(TEXT("des coups ont entamé la posture (%d classes sur %d)"), Shaken, Row), Shaken > 0);
 	// Un crabe sur douze ne laisse rien ; les cinq de suite, jamais.
 	TestTrue(*FString::Printf(TEXT("du butin a été ramassé (%d fois)"), Looted), Looted > 0);
 	return !HasAnyErrors();
