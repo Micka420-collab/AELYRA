@@ -3,11 +3,15 @@
     python3 tools/interface/art/cartes_zones.py --monde EXPORT --travail DOSSIER --sortie DOSSIER [--seul id,id]
     python3 tools/interface/art/cartes_zones.py --tampons planche.png
 
-EXPORT est une copie du dépôt qui contient le générateur de monde (native/world, tools/world, design/data/world) :
+EXPORT est une copie du dépôt qui contient le générateur de monde (native/world, tools/world, design/data/world,
+et design/data/world/ronde.json, présent à partir du commit 666c86e de la branche claude/project-thread-c3fkcv) :
     git archive origin/claude/project-thread-c3fkcv | tar -x -C EXPORT
-Le script le compile, le lance une fois dans --travail, puis peint à partir du vrai relief : hauteurs, zones, sols,
-chemins, rivières, lieux, ruines, donjons, arches et arbres. Les lieux que le générateur ne connaît pas sont peints
-d'après leur description et marqués "releve": false dans cartes.json.
+Il sort T_UI_Carte_<zone>.png (512 x 512), T_UI_Carte_monde.png (2048 x 2048) et cartes.json ; --seul (zones ou
+« monde ») ne refait que ces cartes et met cartes.json à jour. La grande carte demande environ 3 Go de mémoire.
+
+Le script compile le générateur, le lance une fois dans --travail, puis peint à partir du vrai relief : hauteurs,
+zones, sols, chemins, rivières, lieux, ruines, donjons, arches et arbres. Les lieux que le générateur ne connaît pas
+sont peints d'après leur description et marqués "releve": false dans cartes.json.
 
 Il ne faut que numpy et Pillow. Création originale, procédurale, sans ressource tierce : chaque arbre, mont, toit,
 ruine ou portail est dessiné ici, trait par trait.
@@ -122,6 +126,12 @@ def distance(masque, portee):
 def touches(img, r):
     """Filtre de Kuwahara : aplats bordés nets, comme des touches de gouache."""
     h, w = img.shape[:2]
+    if h > 1000:                                                           # par bandes, pour ménager la mémoire
+        sortie = np.empty((h, w, 3), np.float32)
+        for y in range(0, h, 512):
+            a, b = max(0, y - 2 * r - 1), min(h, y + 512 + 2 * r + 1)
+            sortie[y:y + 512] = touches(img[a:b], r)[y - a:y - a + 512]
+        return sortie
     lum = img @ np.array([.3, .59, .11], np.float32)
     pile = np.concatenate([img, lum[..., None], (lum * lum)[..., None]], -1)
     p = np.pad(pile, ((r + 1, r), (r + 1, r), (0, 0)), mode="edge").astype(np.float64)
@@ -1106,12 +1116,14 @@ def peindre_fond(ca, f):
     marche = (np.floor(q) + seuil(q - np.floor(q), .30, .70)) / pas      # lavis superposés plutôt que dégradé
     ombre = mel(ombre, marche, .55)
     raide = np.hypot(gx1, gy1) / ref
+    gx1, gy1, gx2, gy2 = (v.astype(np.float16) for v in (gx1, gy1, gx2, gy2))
+    del h1, h2, q, marche
 
     # Sol.
     terre = 1 - np.maximum(eau, vide)
     fort = dedans + (1 - dedans) * .42 * fondu
     lisiere = 4 * dedans * (1 - dedans)
-    coul = f["coul"] * (1 + nuage[..., None] * np.array([.10, .07, .03], np.float32))
+    coul = f.pop("coul") * (1 + nuage[..., None] * np.array([.10, .07, .03], np.float32))
     coul = mel(gris_sepia(coul, .72), coul, dedans[..., None])
     dens = fort * (1.02 + nuage * .16 + grain * .07) + lisiere * .30
     sol = np.ones((N, N, 3), np.float32) * PARCHEMIN
@@ -1120,6 +1132,7 @@ def peindre_fond(ca, f):
     lavis(sol, np.array([.46, .40, .50], np.float32), o * 1.05)
     l = np.clip(ombre, 0, 1.1)[..., None] * (.18 + .26 * fort[..., None])
     sol = sol + (CREME - sol) * l
+    del coul, dens, lisiere, o, l
     sol = touches(np.clip(sol, 0, 1), max(1, int(round(S * .8))))
 
     # Eau : clair au bord, profond au large.
@@ -1133,6 +1146,7 @@ def peindre_fond(ca, f):
     dm = (.40 + .60 * np.maximum(large, f.get("mer_partout", 0))) * seuil(cad, -4, 60) * (1 + nuage * .16 + grain * .05)
     eau_img = np.ones((N, N, 3), np.float32) * PARCHEMIN
     lavis(eau_img, mer, dm)
+    del mer, prof, large
     if "estran" in f:
         e = f["estran"][..., None] * seuil(cad, 0, 40)[..., None]
         eau_img += (np.array([.80, .80, .66], np.float32) * (1 + nuage[..., None] * .06) - eau_img) * e * .72
@@ -1147,13 +1161,15 @@ def peindre_fond(ca, f):
 
     m = seuil(eau, .35, .65)[..., None]
     peint = sol * (1 - m) + eau_img * m
+    del sol, eau_img, b, l, fil, grain, m
     # Gouffres : violet sombre et lueur rouge au fond.
     if vide.any():
         dv = distance(vide < .5, int(10 * S)) / S
         c = mel(np.array([.40, .20, .22], np.float32), np.array([.10, .055, .12], np.float32), seuil(dv + nuage, .4, 4.2)[..., None])
         v = (seuil(vide, .3, .7) * np.maximum(fort, .62 * fondu))[..., None]
         peint = peint * (1 - v) + c * v
-    img = peint * (img / PARCHEMIN)
+    img *= peint / PARCHEMIN
+    del peint
     ca.fondu, ca.fort, ca.raide, ca.d_terre, ca.dedans, ca.eau, ca.vide = fondu, fort, raide, d_terre, dedans, eau, vide
 
     # Encre : côte, plis du relief, hachures.
@@ -1373,13 +1389,19 @@ def champs(m, ca, ident=None):
         dedans = seuil(flou(d, 1.2 * S), .34, .66)
     else:
         dedans = np.ones((N, N), np.float32)
-    sol = np.stack([ca.grille(m.sol[..., i], 2, vide=0) for i in range(8)], -1)
-    sol = np.clip(flou(sol, .9 * S), 0, 1)
-    P = {q: ca.grille(m.pal[q], 8) for q in m.pal}
-    gris = np.array([.30, .27, .27], np.float32)
-    piles = [P["grass"], P["earth"], P["rock"], P["rock"] * np.array([.90, .86, .84], np.float32), P["sand"], P["earth"] * .82, gris[None, None] * np.ones_like(P["rock"]), P["rock"] * 1.12]
-    total = np.maximum(sol.sum(-1), .05)
-    coul = sum(piles[i] * sol[..., i:i + 1] for i in range(8)) / total[..., None]
+    # Une couche de sol à la fois : la grande carte tient ainsi en peu de mémoire.
+    uni = lambda *c: np.array(c, np.float32)
+    piles = (("grass", 1.0, (0,)), ("earth", 1.0, (1,)), ("rock", 1.0, (2,)), ("rock", uni(.90, .86, .84), (3,)), ("sand", 1.0, (4,)), ("earth", .82, (5,)), (None, uni(.30, .27, .27), (6,)), ("rock", 1.12, (7,)))
+    total, coul = np.zeros((N, N), np.float32), np.zeros((N, N, 3), np.float32)
+    for quoi in ("grass", "earth", "rock", "sand", None):
+        P = ca.grille(m.pal[quoi], 8) if quoi else None
+        for q, gain, (i,) in piles:
+            if q == quoi:
+                poids = np.clip(flou(ca.grille(m.sol[..., i], 2, vide=0), .9 * S), 0, 1)
+                total += poids
+                coul += (P * gain if quoi else gain) * poids[..., None]
+    del P, poids
+    coul /= np.maximum(total, .05)[..., None]
     g = (coul @ np.array([.3, .59, .11], np.float32))[..., None]
     coul = np.clip(g + (coul - g) * 1.22, 0, 1) * np.array([1.0, .95, .90], np.float32)
     vert = np.clip((coul[..., 1] - np.maximum(coul[..., 0], coul[..., 2])) * 5, 0, 1)[..., None]
@@ -1459,7 +1481,7 @@ def bourg(ca, m, ville, style, w):
         if p[0] == 18 and semis.libre(x, y, w * 1.3):
             semis.ajoute(x, y, 0)
             objet(ca, tampon(("voile", int(w)), lambda r: voilier(r, w * 1.15), 3), x, y)
-    if r > w * 3.2:                                       # une place assez grande : puits, étals et lampes à leur vraie position
+    if r > w * 2.4:                                       # une place assez grande : puits, étals et lampes à leur vraie position
         for genre, cle, faire, ecart in ((24, "puits", lambda q: fontaine(q, w * 1.5), 1.6), (17, "etal", lambda q: etal(q, w * .92), 1.12), (20, "lampe", lambda q: lanterne(q, w * .85), 1.2)):
             for p in ville["pieces"]:
                 x, y = ca.px(p[2], p[3])
@@ -1493,7 +1515,7 @@ def sommets(ca, m, ident, w):
             break
         X, Y = ca.px(x, y)
         z = m.zone[min(504, max(0, int(round((y + 2016) / 8)))), min(504, max(0, int(round((x + 2016) / 8))))]
-        if not (0 < X < ca.N and 0 < Y < ca.N) or z == 255 or not semis.libre(X, Y, w * .78) or not libre(ca, X, Y):
+        if not (0 < X < ca.N and 0 < Y < ca.N) or z == 255 or not semis.libre(X, Y, w * .78) or not libre(ca, X, Y) or not libre(ca, X, min(ca.N - 1, Y + w * .30)):
             continue
         semis.ajoute(X, Y, 0)
         l = w * float(np.clip(.55 + pro / 60, .62, 1.25))
@@ -1691,7 +1713,7 @@ def voiles(ca, n, t, marge=30):
             break
         x, y = ca.rng.uniform(a + marge * ca.S, c - marge * ca.S), ca.rng.uniform(b + marge * ca.S, d - marge * ca.S)
         i, j = int(y), int(x)
-        if ca.eau[i, j] > .95 and ca.d_terre[i, j] > min(30, t / ca.S * 1.1) and ca.d_terre[int(max(0, y - t)), j] > 8 and semis.libre(x, y, t * 7):
+        if ca.eau[i, j] > .95 and ca.d_terre[i, j] > min(30, t / ca.S * 1.1) and ca.d_terre[int(max(0, y - t)), j] > 8 and libre(ca, x, y) and semis.libre(x, y, t * 7):
             semis.ajoute(x, y, 0)
             k += 1
             objet(ca, tampon(("large", int(t)), lambda r: voilier(r, t), 4), x, y, force=float(seuil(ca.cadre()[i, j], 10, 40)), fantome=False)
@@ -1720,11 +1742,11 @@ def rose(rng, t):
     """Rose des vents sans lettres : huit branches, le nord marqué d'une flamme de jade."""
     f = Plume(t * 1.1, t * 1.25, t * 1.1, t * 1.1)
     e = max(1.0, t * .012)
-    f.ovale(0, 0, .80 * t, .80 * t, None, e * 1.4, (94, 62, 40))
-    f.ovale(0, 0, .74 * t, .74 * t, None, e * .8, (94, 62, 40))
+    f.ovale(0, 0, .80 * t, .80 * t, None, e * 1.6, (236, 222, 182))
+    f.ovale(0, 0, .74 * t, .74 * t, None, e * .9, (236, 222, 182))
     for i in range(32):
         a = i * math.pi / 16
-        f.ligne([(math.sin(a) * .74 * t, -math.cos(a) * .74 * t), (math.sin(a) * .80 * t, -math.cos(a) * .80 * t)], (94, 62, 40), e * (1.6 if i % 4 == 0 else .8))
+        f.ligne([(math.sin(a) * .74 * t, -math.cos(a) * .74 * t), (math.sin(a) * .80 * t, -math.cos(a) * .80 * t)], (236, 222, 182), e * (1.6 if i % 4 == 0 else .8))
     for tour_, long, large in ((math.pi / 4, .60, .13), (0, 1.0, .17)):
         for i in range(4):
             a = i * math.pi / 2 + tour_
@@ -1748,14 +1770,14 @@ def carte_monde(m, W=2048, S=2, t=13.0):
     peindre_fond(ca, f)
     vagues(ca, .8)
     # Rhumbs : les lignes de vent partent de la rose, à peine visibles, sur l'eau seulement.
-    cx, cy = 300 * e, 1748 * e
-    im = Image.new("L", (ca.N, ca.N), 0)
-    d = ImageDraw.Draw(im)
-    for i in range(32):
-        a = i * math.pi / 16
-        d.line([(cx * S, cy * S), ((cx + math.cos(a) * 3000) * S, (cy + math.sin(a) * 3000) * S)], fill=255 if i % 4 == 0 else 150, width=max(1, int(.8 * S)))
-    l = flou(np.asarray(im, np.float32) / 255, .35 * S) * ca.eau * seuil(ca.d_terre, 6, 24) * seuil(ca.cadre(), 8, 60)
-    ca.img += (np.array([.88, .92, .82], np.float32) - ca.img) * (l * .26)[..., None]
+    cx, cy = 934 * e, 1752 * e
+    q = np.arange(ca.N, dtype=np.float32) / S
+    X, Y = q[None, :] - cx, q[:, None] - cy
+    pas = math.pi / 16
+    u = (np.arctan2(Y, X) / pas + .5) % 1 - .5
+    l = np.exp(-(np.hypot(X, Y) * np.sin(u * pas) / (.62 * e)) ** 2) * ca.eau * seuil(ca.d_terre, 6, 24) * seuil(ca.cadre(), 8, 60)
+    del X, Y, u
+    ca.img += (np.array([.88, .92, .82], np.float32) - ca.img) * (l * .34)[..., None]
     preparer_objets(ca)
     interdire(ca, cx * S, cy * S, 190 * e * S)
     lieux = semer(m, ca, None, t * e)
@@ -1786,7 +1808,7 @@ def voronoi(rng, N, maille, alea=.8):
     return (d2 - d1) * maille / 2, c.astype(np.float32)
 
 
-def peindre_plan(ca, sol, prof, teinte_sol, teinte_roche, eau=None, dalle=9.0, ecaille_=26.0, portee=64):
+def peindre_plan(ca, sol, prof, teinte_sol, teinte_roche, eau=None, dalle=9.0, ecaille_=26.0, portee=64, lointain=0.0):
     """Galeries vues de dessus : roche au lavis, hachures croisées contre les murs, dalles et ombre portée."""
     N, S, rng = ca.N, ca.S, ca.rng
     cad = ca.cadre()
@@ -1797,6 +1819,7 @@ def peindre_plan(ca, sol, prof, teinte_sol, teinte_roche, eau=None, dalle=9.0, e
     d = distance(plein, int(portee * S / 2)) / S if portee * S / 2 < 120 else distance(plein, 120) / S
     lim = min(portee / 2, 120 / S)
     loin = seuil(d + nuage * 9, lim * 1.0, lim * .30)
+    loin = np.maximum(loin, lointain * seuil(cad + nuage * 22, 14, 70))    # la masse du Titan continue, plus pâle
     b, c = voronoi(rng, N, ecaille_ * S, .9)
     roche = np.asarray(teinte_roche, np.float32)[None, None] * (1 + (c * .07 + nuage * .10)[..., None])
     bombe = np.clip(b / (ecaille_ * S * .30), 0, 1)
@@ -1827,7 +1850,7 @@ def peindre_plan(ca, sol, prof, teinte_sol, teinte_roche, eau=None, dalle=9.0, e
     ts = np.asarray(teinte_sol, np.float32)
     froid = np.array([.62, .66, .72], np.float32)
     base = ts[None, None] * (1 + (c2 * .085 + nuage * .06)[..., None])
-    base = base * mel(np.ones(3, np.float32), froid, np.clip(prof, 0, 1)[..., None] * .85)
+    base = base * mel(np.ones(3, np.float32), froid, np.clip(prof, 0, 1)[..., None] * .42)
     dedans_ = parchemin(rng, N, S)
     lavis(dedans_, base, 1.05 + grain * .08)
     dedans_ = touches(np.clip(dedans_, 0, 1), max(1, int(S * .8)))
@@ -1878,7 +1901,7 @@ def marches(ca, x, y, dx, dy, l, n=5, c=(214, 196, 162)):
 
 
 THEMES = {
-    "underways": (np.array([.80, .70, .54], np.float32), np.array([.50, .42, .36], np.float32), (255, 176, 90)),
+    "underways": (np.array([.90, .80, .60], np.float32), np.array([.50, .42, .36], np.float32), (255, 176, 90)),
     "halmyre": (np.array([.66, .76, .70], np.float32), np.array([.22, .40, .42], np.float32), (255, 212, 130)),
 }
 
@@ -1904,7 +1927,7 @@ def carte_donjon(m, ident, did, recits, S=3):
             n = len(P) // 2
             for i in range(n):
                 a, b = couloir((P[2 * i], P[2 * i + 1]))
-                g = .14 * pas * ca.K
+                g = 1.1 * pas * ca.K
                 d.rectangle([a[0] - g * .2, a[1] - g * .2, b[0] + g * .2, b[1] + g * .2], fill=255)
                 dz.rectangle([*a, *b], fill=mel(niv(l["a"]), niv(l["b"]), (i + 1) / (n + 1)))
     for i in ouvertes:
@@ -1914,7 +1937,7 @@ def carte_donjon(m, ident, did, recits, S=3):
         if r["kind"] in ("arena", "boss"):
             d.ellipse([a[0] - 4, a[1] - 4, b[0] + 4, b[1] + 4], fill=255)
         else:
-            d.rounded_rectangle([*a, *b], radius=.7 * pas * ca.K, fill=255)
+            d.rounded_rectangle([*a, *b], radius=.9 * pas * ca.K, fill=255, outline=255, width=1)
         dz.rectangle([*a, *b], fill=niv(i))
     ond = lambda: bruit(rng, (N, N), 9 * S, 2) * 2.3 * S
     base = flou(np.asarray(im, np.float32) / 255, 1.8 * S)
@@ -1922,7 +1945,7 @@ def carte_donjon(m, ident, did, recits, S=3):
     J, I = np.mgrid[0:N, 0:N]
     sol = base[np.clip(J + gy, 0, N - 1).astype(int), np.clip(I + gx, 0, N - 1).astype(int)]
     ts, tr, lueur = THEMES[dj["theme"]]
-    peindre_plan(ca, sol, flou(np.asarray(zs, np.float32), 6 * S), ts, tr)
+    peindre_plan(ca, sol, flou(np.asarray(zs, np.float32), 6 * S), ts, tr, portee=76, lointain=.46)
     preparer_objets(ca)
     t = 2.3 * pas * ca.K
     lieux = []
@@ -1967,7 +1990,8 @@ def carte_donjon(m, ident, did, recits, S=3):
                 objet(ca, tampon(("lampe", dj["theme"], int(t)), lambda g_: lanterne(g_, t * .72, lueur), 2), X + math.cos(a) * R * .82, Y + math.sin(a) * R * .82, fantome=False)
             nom = recits["rencontres"].get(r.get("fight"), "Salle de combat")
             if r["kind"] == "boss":
-                faire = (lambda g_: ancre(g_, t * 1.35)) if dj["theme"] == "underways" else (lambda g_: portail_veille(g_, t * 1.7))
+                eclairer(ca, [(X, Y - R * .05)], (255, 226, 170), R / S * .62, .62)
+                faire = (lambda g_: ancre(g_, t * 1.7)) if dj["theme"] == "underways" else (lambda g_: portail_veille(g_, t * 1.7))
                 objet(ca, tampon(("coeur", dj["theme"]), faire, 1), X, Y + R * .42, fantome=False)
                 nom = dj["keeper"]
             else:
@@ -2582,7 +2606,7 @@ def lieu_lauze(R):
     bord = np.minimum(np.minimum(U - 19, 493 - U), np.minimum(V + 20, 512 - V)) + bruit(rng, (N, N), 40 * S, 3) * 16
     dedans = seuil(bord, 10, 24)
     haut = seuil(np.abs(q), .62, 1.0)[..., None]
-    coul = mel(np.array([.66, .70, .40], np.float32), np.array([.66, .60, .46], np.float32), haut)
+    coul = mel(np.array([.69, .68, .43], np.float32), np.array([.66, .60, .46], np.float32), haut)
     coul = mel(coul, np.array([.74, .70, .42], np.float32), seuil(bruit(rng, (N, N), 44 * S, 2), .1, .8)[..., None] * .5)
     peindre_fond(ca, {"H": H, "coul": coul, "eau": eau, "dedans": dedans})
     # L'ombre du Titan, puis son pied.
@@ -2761,7 +2785,7 @@ def lieu_halmyre(R):
     lavis(ca.img, np.array([.30, .40, .52], np.float32), np.clip(flou(np.roll(m, (int(8 * S), int(9 * S)), (0, 1)), 3 * S) - m, 0, 1) * 1.0)
     ca.img += (peau - ca.img) * m[..., None]
     poser_encre(ca, seuil(.6 * S - b, -.3 * S, .45 * S) * m * .55)
-    poser_encre(ca, seuil(1.5 - np.abs(q), -.2, .6) * .95)
+    poser_encre(ca, seuil(1.5 - np.abs(q), -.2, .6) * .95 * seuil(larg, 1.5, 6))
     d = ImageDraw.Draw(ca.masque)
     d.polygon([((x_) * S, y_ * S) for x_, y_ in [(380, 40), (470, 40), (470, 470), (380, 470)]], fill=255)
     v = Ville(ca, "halmyre", 18, (.62, .74, .66))
@@ -3286,6 +3310,7 @@ def lieu_titan_furrow(R):
     lavis(ca.img, np.array([.22, .22, .42], np.float32), np.exp(-(np.hypot(U - 256, (V - 256) * .7) / 30) ** 2) * .9)
     brume(ca, (.50, .92, .84), np.exp(-(np.abs(U - axe) / 11) ** 2) * env * .55)
     brume(ca, (.95, 1.0, .94), np.exp(-(l / .9) ** 2) * env)
+    interdire(ca, 256 * S, 256 * S, 58 * S)
     v.note("fracture", "La Fracture", "repere", 256, 256)
     # Deux ornières et les empreintes devenues lacs.
     dessin = Image.new("L", (N, N), 0)
@@ -3388,6 +3413,174 @@ def planche(chemin):
     Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(chemin)
 
 
+# ---------------------------------------------------------------- sortie
+
+DONJONS = {"orea_underways": "dg_underways", "halmyre_gate": "dg_halmyre_gate"}
+RISQUES = {"safe": "Lieu sûr", "frontier_pve": "Terres sauvages", "opt_in_pvp": "Combat entre joueurs consenti", "arena": "Arène"}
+TYPES = {
+    "bourg": "Bourg", "bivouac": "Bivouac", "repere": "Repère", "lieu_dit": "Lieu-dit", "arene": "Arène", "donjon": "Donjon", "ruine": "Ruine",
+    "portail": "Arche-sœur", "seuil_pvp": "Seuil de la Lisière", "terrain_maison": "Terrain de maison", "terrain_guilde": "Terrain de guilde", "enclos": "Enclos",
+    "quai": "Quai", "titan": "Titan", "croisement": "Croisement de la Ronde", "halte": "Halte de la Ronde", "entree": "Entrée", "point_de_reprise": "Halte de donjon",
+    "rencontre": "Rencontre", "gardien": "Gardien", "lieu": "Salle",
+}
+NOTES = {
+    "ville": "Plan inventé d'après la description de la zone. Vrais, tirés de ronde.json : la largeur du Titan, le ponton et le mouillage des passeurs.",
+    "sillon": "Paysage inventé. Vrais, tirés de ronde.json : l'anneau, les ornières, les empreintes, les haltes, les croisements et la place d'Oréa.",
+    "seul": "Plan entièrement inventé d'après la description de la zone et le récit ; ses distances ne valent que pour cette image.",
+    "donjon": "Plan du générateur. Les salles secrètes ne sont ni peintes ni citées.",
+}
+
+
+def simplifier(P, e):
+    """Douglas-Peucker sur une ligne ouverte."""
+    garde, pile = {0, len(P) - 1}, [(0, len(P) - 1)]
+    while pile:
+        a, b = pile.pop()
+        if b - a < 2:
+            continue
+        u = P[b] - P[a]
+        q = P[a + 1:b] - P[a]
+        n = math.hypot(*u)
+        d = np.abs(u[0] * q[:, 1] - u[1] * q[:, 0]) / n if n > 1e-9 else np.hypot(*q.T)
+        i = int(d.argmax())
+        if d[i] > e:
+            garde.add(a + 1 + i)
+            pile += [(a, a + 1 + i), (a + 1 + i, b)]
+    return P[sorted(garde)]
+
+
+def contours(g, pas=8.0, org=-2020.0, mini=6, e=7.0):
+    """Tours extérieurs d'un masque, en mètres du monde. `org` est le coin de la première case."""
+    n, m = g.shape
+    G = np.pad(g.astype(bool), 1)
+    suite = {}
+    for j, i in zip(*np.nonzero(G)):
+        for (dj, di), a, b in (((-1, 0), (i, j), (i + 1, j)), ((0, 1), (i + 1, j), (i + 1, j + 1)), ((1, 0), (i + 1, j + 1), (i, j + 1)), ((0, -1), (i, j + 1), (i, j))):
+            if not G[j + dj, i + di]:
+                suite.setdefault(a, []).append(b)
+    out = []
+    while suite:
+        a = next(iter(suite))
+        tour_ = [a]
+        while a in suite:
+            b = suite[a].pop()
+            if not suite[a]:
+                del suite[a]
+            tour_.append(b)
+            a = b
+            if a == tour_[0]:
+                break
+        P = np.array(tour_, float)
+        aire = .5 * float(np.sum(P[:-1, 0] * P[1:, 1] - P[1:, 0] * P[:-1, 1]))
+        if aire >= mini:                                                   # les trous tournent dans l'autre sens
+            Q = P[:-1]
+            Q = (Q + np.roll(Q, 1, 0) + np.roll(Q, -1, 0)) / 3              # efface les marches d'escalier
+            Q = np.vstack([Q, Q[:1]])
+            mi = len(Q) // 2
+            Q = np.vstack([simplifier(Q[:mi + 1], e / pas), simplifier(Q[mi:], e / pas)[1:]])[:-1]
+            out.append((aire, (Q - 1) * pas + org))
+    return [q for _, q in sorted(out, key=lambda v: -v[0])]
+
+
+def en_px(ca, P):
+    return [[round(float(x - ca.x0) * ca.k, 1), round(float(y - ca.y0) * ca.k, 1)] for x, y in P]
+
+
+def fiche(m, ca, z, lieux, releve, repere, note=None):
+    a, b, c, d = ca.utile
+    f = {
+        "fichier": f"T_UI_Carte_{ca.id}.png", "nom": z["name"] if z else "Oréa", "releve": releve, "taille": [ca.W, ca.W], "utile": list(ca.utile),
+        "repere": repere, "transformation": ca.affine(),
+        "echelle": {"m_par_px": round(1 / ca.k, 4), "largeur_utile_m": round((c - a) / ca.k, 1), "hauteur_utile_m": round((d - b) / ca.k, 1)},
+    }
+    if z:
+        f["risque"] = {"code": z["risk"], "nom": RISQUES[z["risk"]], "avertir_a_l_entree": bool(z.get("entry_warning")), "consentement": bool(z.get("pvp_consent"))}
+        f["niveaux"] = [z["min_level"], z["max_level"]]
+        f["description"] = z["description"]
+        if z["id"] in m.index:
+            f["contours_px"] = [en_px(ca, P) for P in contours(m.zone == m.index[z["id"]])]
+    if note:
+        f["note"] = note
+    f["lieux"] = lieux
+    return f
+
+
+def peindre(ident, m, zones, R, recits):
+    """Peint une carte et rend (feuille, fiche)."""
+    CACHE.clear()                                                          # chaque carte se refait seule, au pixel près
+    tampon.rng = np.random.default_rng(hash_stable(ident))
+    monde = {"nom": "monde", "unite": "m", "origine": "centre d'Oréa", "axes": "x vers l'est, y vers le sud"}
+    if ident == "monde":
+        ca, lieux = carte_monde(m)
+        f = fiche(m, ca, None, lieux, True, monde)
+        f["zones"] = []
+        for q, i in m.index.items():
+            g = m.zone == i
+            ys, xs = np.nonzero(g)
+            z = zones[q]
+            f["zones"].append({"id": q, "nom": z["name"], "risque": z["risk"], "niveaux": [z["min_level"], z["max_level"]],
+                               "centre_px": en_px(ca, [(np.median(xs) * 8 - 2016, np.median(ys) * 8 - 2016)])[0], "contours_px": [en_px(ca, P) for P in contours(g)]})
+        return ca, f
+    z = zones[ident]
+    if ident in m.index:
+        ca, lieux = carte_zone(m, ident)
+        return ca, fiche(m, ca, z, lieux, True, monde)
+    if ident in DONJONS:
+        ca, lieux = carte_donjon(m, ident, DONJONS[ident], recits)
+        return ca, fiche(m, ca, z, lieux, True, {"nom": "donjon:" + DONJONS[ident], "unite": "m", "origine": "coin nord-ouest de la grille du donjon", "axes": "x vers l'est, y vers le sud"}, NOTES["donjon"])
+    ca, lieux = INVENTES[ident](R)
+    if ident == "titan_furrow":
+        rep = {"nom": "ronde", "unite": "m", "origine": "la Fracture, centre de la Ronde", "axes": "x vers l'est, y vers le sud", "orea_a_m": RONDE["map"]["orea_at_m"]}
+        return ca, fiche(m, ca, z, lieux, False, rep, NOTES["sillon"])
+    ville = any(w["zone"] == ident for w in RONDE["walkers"])
+    rep = {"nom": "titan:" + ident if ville else "local", "unite": "m", "origine": "centre de la ville, sur le dos du Titan" if ville else "centre de l'image", "axes": "x vers la tête du Titan, y vers son flanc droit" if ville else "x vers la droite, y vers le bas"}
+    return ca, fiche(m, ca, z, lieux, False, rep, NOTES["ville" if ville else "seul"])
+
+
+def main():
+    a = argparse.ArgumentParser(description="Cartes peintes des lieux d'AELYRA.")
+    a.add_argument("--monde", default=os.environ.get("AELYRA_MONDE"), help="copie du dépôt qui contient le générateur de monde")
+    a.add_argument("--travail", help="dossier de travail : générateur compilé, relief, planche")
+    a.add_argument("--sortie", help="dossier des images et de cartes.json")
+    a.add_argument("--seul", default="", help="zones à refaire, séparées par des virgules (et « monde »)")
+    a.add_argument("--tampons", help="dessine seulement la planche des tampons")
+    o = a.parse_args()
+    if o.tampons:
+        return planche(o.tampons)
+    if not (o.monde and o.travail and o.sortie):
+        a.error("--monde, --travail et --sortie sont nécessaires")
+    export, travail, sortie = Path(o.monde).resolve(), Path(o.travail).resolve(), Path(o.sortie).resolve()
+    table = export / "design/data/world/ronde.json"
+    if not table.exists():
+        sys.exit("ronde.json manque dans --monde : prendre la branche au commit 666c86e ou plus récent")
+    RONDE.update(json.loads(table.read_text("utf-8")))
+    zones = {z["id"]: z for z in json.loads((RACINE / "design/data/zones.json").read_text("utf-8"))["records"]}
+    donjons = json.loads((RACINE / "design/data/dungeons.json").read_text("utf-8"))["records"]
+    recits = {"rencontres": {e["id"]: e["name"] for d in donjons for e in d["encounters"]}}
+    tout = [z for z in zones if z != "orea_quay"] + ["monde"]
+    voulu = o.seul.split(",") if o.seul else tout
+    inconnu = [z for z in voulu if z not in tout]
+    if inconnu:
+        sys.exit("zones inconnues : " + ", ".join(inconnu))
+    m = Monde(export, travail)
+    R = {"export": export, "monde": m}
+    sortie.mkdir(parents=True, exist_ok=True)
+    index = sortie / "cartes.json"
+    cartes = json.loads(index.read_text("utf-8"))["cartes"] if o.seul and index.exists() else {}
+    for z in voulu:
+        ca, f = peindre(z, m, zones, R, recits)
+        finir(ca, sortie / f["fichier"])
+        cartes[z] = f
+        print(f"{z} : {len(f['lieux'])} lieux, {f['echelle']['m_par_px']} m par pixel", flush=True)
+    doc = {
+        "schema_version": 1,
+        "provenance": "Création originale, procédurale, sans ressource tierce : tools/interface/art/cartes_zones.py",
+        "monde": {"graine": m.w["seed"], "empreinte": m.w["fingerprint"], "taille_m": m.w["size_m"]},
+        "lecture": "px = matrice x [x_m, y_m, 1], en pixels depuis le coin haut gauche de l'image. `m` est dans le repère de la carte, `px` dans l'image. Un lieu dont `zone` n'est pas celle de la carte est peint en sépia, hors zone. `invente` marque un nom ou une place créés pour la carte.",
+        "types": TYPES, "risques": RISQUES, "cartes": {z: cartes[z] for z in tout if z in cartes},
+    }
+    index.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", "utf-8")
+
+
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["--tampons"]:
-        planche(sys.argv[2])
+    main()

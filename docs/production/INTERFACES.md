@@ -1,6 +1,6 @@
 # Interfaces d'AELYRA
 
-Les écrans du jeu, hors HUD d'exploration et choix de la voie : journal, inventaire, demeure, marché, banque, montures, guilde, carte et réglages.
+Les écrans du jeu, hors HUD d'exploration et choix de la voie : journal, inventaire, demeure, domaines, marché, banque, montures, guilde, carte et réglages.
 
 ## Principe
 
@@ -61,6 +61,17 @@ Tout doit pouvoir se faire au clavier seul, à la manette seule, à la souris et
 
 `design/interface/tables/reglages.json` décrit chaque réglage et chaque action une seule fois : clé, nom, aide, valeurs, départ, dépendance, variable Unreal. `python -m tools.interface.reglages` la vérifie. Ce sont des préférences de l'appareil, aucune demande ne va au serveur. L'hôte reçoit `regler clé valeur` (appliquer et garder), `essayer clé valeur` (appliquer sans garder), `capturer clavier|manette|""` (écouter la prochaine touche), puis redonne toujours les valeurs en vigueur : l'écran n'affiche que cela. Pendant un essai (`trying()`), l'hôte continue d'appeler `clock()`, et rend lui-même l'ancien affichage si l'écran disparaît.
 
+## Dans Unreal
+
+**État : écrit et relu, jamais compilé contre Unreal 5.9.** `UAelyraEcrans` (sous-système du joueur local) ouvre et ferme les écrans ; `UAelyraEcran` construit la fiche en widgets UMG et applique les changements. Le jeu fournit aujourd'hui les données du journal et de l'inventaire ; les autres écrans attendent que leurs commandes existent sur le serveur C++.
+
+- **Fichiers livrés**, copiés par `pack_plugin.py` depuis `design/interface` : fiches, `tables/`, `catalogue.json`, `images.json` et `polices/`. La construction s'arrête si l'un des trois derniers manque.
+- **Catalogue et images** : `python -m tools.interface.images --kit DOSSIER --images DOSSIER` écrit `catalogue.json` (noms et textes tirés de `design/data`) et `images.json` (taille, débord, étirement, nom de texture). `--verifier` échoue si une image demandée manque, si une image ne sert plus ou si le catalogue n'est plus à jour. À relancer après tout changement de `design/data`.
+- **Textures** : `tools/interface/unreal/importer.py`, à lancer dans l'éditeur, importe les PNG dans `/Game/Aelyra/Interface` en BC7, groupe UI, sans streaming. Une image déjà importée et inchangée est sautée. C'est un outil de l'éditeur : rien n'y passe en Python dans le jeu.
+- **Polices** : Alegreya (SIL Open Font License, `design/interface/polices/OFL-Alegreya.txt`), en quatre graisses. L'espace fine insécable U+202F, présente dans nos nombres et nos textes, manque à la version d'origine : `tools/interface/polices.py` l'ajoute.
+- **Demandes** : l'hôte dit à l'écran, par `verbs()`, ce que le serveur sait faire. Une autre demande n'est pas envoyée, et l'écran répond « Pas encore possible dans cette version du jeu ». Un écran peut aussi cacher ce qui en dépend avec `can(verbe)`.
+- **Noms** : `FName` oublie la casse dans un jeu empaqueté. Les identifiants passent par `AelyraNative::ToStd` et `Spelled`, jamais par `ToString()`.
+
 ## Vérifier
 
 ```
@@ -72,6 +83,8 @@ python -m unittest discover -s tests/interface -t .
 ```
 
 Le test natif refuse tout texte, image ou état qui vise un widget absent de la fiche ou un style inconnu, vérifie qu'un second rafraîchissement ne change rien, et joue des milliers de gestes au hasard sur chaque écran.
+
+La CI (`interface-validation.yml`) fait la même chose sur trois voies, une fois de plus avec les contrôles de mémoire, et compare ce que `native/interface/host` tire de l'état du jeu aux règles de référence.
 
 La page d'essai demande les images, qui ne sont pas dans le dépôt :
 
