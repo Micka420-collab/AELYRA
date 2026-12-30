@@ -12,7 +12,7 @@ public class AelyraRuntime : ModuleRules
 		FPSemantics = FPSemanticsMode.Precise;
 
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "NetCore", "InputCore", "EnhancedInput", "AIModule", "DeveloperSettings" });
-		PrivateDependencyModuleNames.AddRange(new[] { "Projects", "NavigationSystem", "Niagara" });
+		PrivateDependencyModuleNames.AddRange(new[] { "CoreOnline", "Projects", "NavigationSystem", "Niagara" });
 
 		// Règles et données viennent du dépôt. Copié ailleurs par tools/unreal/pack_plugin.py, le plugin les porte dans Shared/.
 		string Shared = FindShared();
