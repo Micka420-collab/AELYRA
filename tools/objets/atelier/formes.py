@@ -44,6 +44,27 @@ def niveau(nom, taille=10.0):
         _etat.update(avant)
 
 
+@contextmanager
+def trapu(k):
+    """Pour les icônes : raccourcit ce que les recettes mesurent avec `long`, sans déformer les ronds."""
+    avant = _etat.get("trapu", 1.0)
+    _etat["trapu"] = float(k)
+    try:
+        yield
+    finally:
+        _etat["trapu"] = avant
+
+
+def long(x):
+    """Longueur d'une lame ou d'un manche : entière dans le jeu, raccourcie sur l'icône."""
+    return x * _etat.get("trapu", 1.0)
+
+
+def icone():
+    """Vrai pendant le dessin d'une icône raccourcie."""
+    return long(1.0) < 1.0
+
+
 def fin():
     """Vrai pour la version sculptée, qui porte les reliefs."""
     return _etat["niveau"].relief
@@ -161,6 +182,8 @@ class Maillage:
 
 def reunit(liste):
     liste = [m for m in liste if m is not None and len(m.v)]
+    if not liste:   # tout est plus petit que l'écart permis à ce niveau
+        return Maillage(np.zeros((0, 3)))
     r = liste[0]
     for m in liste[1:]:
         r = r + m

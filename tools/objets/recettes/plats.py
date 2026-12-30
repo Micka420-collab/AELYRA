@@ -307,7 +307,7 @@ def field_ration(o):
     linge(o, "field_ration", (17.5, 16.0), pile, centre=(0.6, 0.6), angle=10, z=0.06, serre=0.9, froisse=0.6, graine=6, pas=360, matiere=("toile_ciree", M.toile, dict(clair=(0.215, 0.170, 0.085), sombre=(0.080, 0.058, 0.028), graine=5, maille=0.085, voile=0.1)))
 
 
-@recette("vigil_feast", 38.0, az=22, el=33)
+@recette("vigil_feast", 38.0, az=48, el=45)
 def vigil_feast(o):
     """Banquet de la veille : rare. Un grand plat de cuivre verdi, une volaille rôtie, la bougie qu'on laisse pour ceux qui rentrent."""
     ov = lambda a: 1 / np.sqrt((np.cos(a) / 0.72) ** 2 + np.sin(a) ** 2)

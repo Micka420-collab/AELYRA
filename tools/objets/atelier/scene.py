@@ -151,9 +151,18 @@ def maille(nom, m, vif=38.0, dessin=None, extra=None):
     return me
 
 
-def pose(objet, prefixe=""):
+def orientation(vue):
+    """Rotation de présentation : `pose` liste des tours (axe, degrés), appliqués dans l'ordre. L'objet garde son propre repère."""
+    R = np.eye(3)
+    for axe, deg in vue.get("pose", ()):
+        R = F.rotation(axe, deg) @ R
+    return R
+
+
+def pose(objet, prefixe="", R=None):
     """Crée les objets Blender de toutes les pièces, avec leurs matières."""
     import bpy
+    from mathutils import Matrix
     from .matieres import matiere
     r = []
     for p in objet.pieces:
@@ -161,6 +170,8 @@ def pose(objet, prefixe=""):
         nom, rec, par = p.matiere
         me.materials.append(matiere(nom, rec, **par))
         o = bpy.data.objects.new(prefixe + p.nom, me)
+        if R is not None:
+            o.matrix_world = Matrix(np.asarray(R).tolist()).to_4x4()
         bpy.context.scene.collection.objects.link(o)
         r.append(o)
     return r
@@ -264,10 +275,12 @@ def carte(c, r, az, el, force=0.42, haut=(1.0, 0.985, 0.95), bas=(0.62, 0.72, 0.
     return o
 
 
-def cadre(objet, az, el, focale=95, part=0.93):
+def cadre(objet, az, el, focale=95, part=0.93, R=None):
     """Point visé et rayon pour que l'objet, vu en perspective, remplisse `part` de l'image, bien centré."""
     v = np.concatenate([p.m.v[:: max(1, len(p.m.v) // 6000)] for p in objet.pieces])
-    a, b = objet.bornes()
+    if R is not None:
+        v = v @ np.asarray(R).T
+    a, b = v.min(0), v.max(0)
     c = (a + b) / 2
     r = float(np.linalg.norm(v - c, axis=1).max())
     z = np.array([math.cos(math.radians(el)) * math.cos(math.radians(az)), math.cos(math.radians(el)) * math.sin(math.radians(az)), math.sin(math.radians(el))])

@@ -256,10 +256,10 @@ def ward_sap(o):
 @recette("ward_stone", 11.0, az=30, el=16)
 def ward_stone(o):
     """Garde-Strate : le sable s'est déposé en couches, et la deuxième est brisée."""
-    garde(o, dict(teinte=(0.86, 0.88, 0.84), absorbe=0.10, diffuse=0.03), "stone", 52, sceau=_sceau((0.74, 0.70, 0.62), (0.16, 0.14, 0.12), 52))
+    garde(o, dict(teinte=(0.96, 0.93, 0.84), absorbe=0.05, diffuse=0.05, trouble=0.8, vif=(0.98, 0.90, 0.72), lueur=0.10), "stone", 52, sceau=_sceau((0.74, 0.70, 0.62), (0.16, 0.14, 0.12), 52))
     sec = F.carre(5.5)
     zs = [0.86, 1.75, 2.35, 3.15, 3.75, 4.35]
-    tons = [((0.20, 0.17, 0.15), (0.085, 0.070, 0.062)), ((0.62, 0.50, 0.34), (0.36, 0.26, 0.15)), ((0.36, 0.20, 0.12), (0.17, 0.085, 0.045)), ((0.70, 0.64, 0.54), (0.42, 0.37, 0.30)), ((0.30, 0.30, 0.31), (0.13, 0.13, 0.14))]
+    tons = [((0.36, 0.31, 0.27), (0.17, 0.14, 0.12)), ((0.86, 0.70, 0.46), (0.55, 0.40, 0.22)), ((0.62, 0.34, 0.18), (0.32, 0.15, 0.075)), ((0.92, 0.84, 0.70), (0.62, 0.54, 0.42)), ((0.52, 0.49, 0.46), (0.27, 0.25, 0.24))]
     for k, (z0, z1) in enumerate(zip(zs[:-1], zs[1:])):
         def onde(p, z, i):
             return z + 0.16 * np.sin(p[:, 0] * 0.9 + i * 1.7) + 0.12 * np.sin(p[:, 1] * 1.1 + i)
@@ -319,7 +319,7 @@ def ward_storm(o):
 @recette("ward_echo", 11.0, az=30, el=16)
 def ward_echo(o):
     """Garde-Écho : l'image du flacon flotte dedans, décalée d'un doigt."""
-    garde(o, dict(teinte=(0.82, 0.76, 0.90), absorbe=0.14, diffuse=0.16, trouble=0.9, vif=(0.75, 0.62, 0.95), lueur=0.035), "echo", 56, sceau=_sceau((0.86, 0.80, 0.90), (0.20, 0.15, 0.25), 56))
+    garde(o, dict(teinte=(0.86, 0.72, 0.99), absorbe=0.16, diffuse=0.22, trouble=0.9, vif=(0.74, 0.52, 1.0), lueur=0.16), "echo", 56, sceau=_sceau((0.86, 0.80, 0.90), (0.20, 0.15, 0.25), 56))
     for k, (r, c, inc, ep) in enumerate(((1.55, (0.1, 0.55, 3.6), 24, 0.20), (1.55, (-0.7, -0.35, 4.1), 24, 0.11))):
         t = np.linspace(0, TAU, 120, endpoint=False)
         q = np.stack([np.zeros_like(t), r * np.cos(t), r * np.sin(t)], 1) @ F.rotation("z", inc).T + c
@@ -544,7 +544,7 @@ def larme_mat(g, graine=0):
     return dict(couleur=(1.0, 0.985, 0.96), rug=ge * 0.20 + 0.03, ior=1.50, relief=(g.bruit(p, 0.9, 3, 0.55, 0.3, graine + 1) - 0.5) * 0.05, volume=x, verre=True)
 
 
-@recette("sela_dose", 14.0, az=10, el=22)
+@recette("sela_dose", 14.0, az=34, el=30)
 def sela_dose(o):
     """La Dose de Séla : épique. Trois fioles sœurs dans un écrin de cuivre. L'une est toujours vide."""
     cu = ("cuivre_ecrin", M.cuivre, dict(graine=12, oxy=0.35, martele=0.5, use=0.9))

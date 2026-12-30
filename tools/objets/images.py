@@ -19,18 +19,21 @@ def charge():
     return R.RECETTES
 
 
-def rend(id, sortie, taille=560, echantillons=64, az=None, el=None, zoom=1.0, vise=None, fils=0, niveau="sculpture", exposition=None, part=0.93):
-    """Rend un objet seul sur fond transparent. Renvoie un résumé."""
+def rend(id, sortie, taille=560, echantillons=64, az=None, el=None, zoom=1.0, vise=None, fils=0, niveau="sculpture", exposition=None, part=0.93, trapu=True):
+    """Rend un objet seul sur fond transparent. `trapu` raccourcit les manches et les lames, comme sur une icône. Renvoie un résumé."""
+    from .atelier import formes as F
     from .atelier import scene as S
-    from .recettes import fabrique
+    from .recettes import RECETTES, fabrique
     t = time.time()
     S.neuf()
-    o = fabrique(id, niveau)
+    with F.trapu(RECETTES[id]["vue"].get("trapu", 1.0) if trapu else 1.0):
+        o = fabrique(id, niveau)
     S.mesure(o)
-    S.pose(o)
     v = o.vue
+    R = S.orientation(v)
+    S.pose(o, R=R)
     az, el = v.get("az", 24) if az is None else az, v.get("el", 14) if el is None else el
-    c, r = S.cadre(o, az, el, part=part)
+    c, r = S.cadre(o, az, el, part=part, R=R)
     a, b = o.bornes()
     S.monde()
     S.eclaire(c, r, az, v.get("force", 1.0))

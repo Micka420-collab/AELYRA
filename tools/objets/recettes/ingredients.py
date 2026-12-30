@@ -99,14 +99,14 @@ def lauze_turnip(o):
     o.ajoute("terre", F.reunit(te), ("terre", C.poudre, dict(clair=(0.15, 0.085, 0.045), sombre=(0.050, 0.026, 0.014), graine=3)), vif=40)
 
 
-@recette("sluice_onion", 13.0, az=24, el=24)
+@recette("sluice_onion", 11.0, az=16, el=24)
 def sluice_onion(o):
     """Oignon d'écluse : trois bulbes tressés par leurs feuilles sèches."""
     pos = ((0.9, -2.75, 2.25, 2.45, -24, -10), (1.2, 2.05, 2.35, 2.55, 22, -12), (-1.9, -0.4, 3.9, 2.25, 4, 20))
     for k, (x, y, z, r, rx, ry) in enumerate(pos):
         monte(o, f"o{k}", oignon(r, k + 2), place(x, y, z, rx=rx, ry=ry, rz=50 * k))
     sec = ("tige_seche", M.corde, dict(clair=(0.52, 0.38, 0.19), sombre=(0.20, 0.125, 0.052), graine=4, fil=9.0))
-    axe = F.courbe([(0.1, -0.6, 6.0), (-0.3, -0.5, 8.0), (-0.6, 0.1, 10.0), (-0.5, 1.3, 11.8)], 160)
+    axe = F.courbe([(0.1, -0.6, 6.0), (-0.2, -0.5, 7.3), (-0.2, 0.7, 8.4), (0.2, 2.6, 8.7), (0.7, 4.3, 7.9)], 160)
     T_, N_, B_ = F.reperes(axe)
     for k in range(3):
         s = np.linspace(0, 1, 160)
@@ -328,7 +328,7 @@ def lamp_petals(o):
             return np.stack([s * b, u * l, z], -1)
         m = F.epaissit(F.nappe(f, 130 if F.fin() else 7, 80 if F.fin() else 5), 0.07)
         m.tourne("x", 90 - t).tourne("z", 90).tourne("x", -a).bouge(0.3 * (k == 2) - 0.25, 0, 1.4)
-        o.ajoute(f"petale{k}", m, ("grand_petale", petale_lampe, dict(force=0.62)), vif=80)
+        o.ajoute(f"petale{k}", m, ("grand_petale", petale_lampe, dict(couleur=(0.86, 0.26, 0.022), bord=(0.95, 0.52, 0.13), force=0.42)), vif=80)
     p = Paroi([(0.72, 0.5), (0.80, 1.4), (0.92, 2.4)])
     o.ajoute("coeur", F.tour([(0, 0), (0.55, 0.05), (0.70, 0.5), (0.74, 1.5), (0.6, 2.2), (0, 2.3)], section=tourne_main(0.03, 3)), ("tige_lampe", C.legume, dict(clair=(0.30, 0.36, 0.13), sombre=(0.095, 0.130, 0.038))), vif=60)
     cerclage(o, p, 1.35, 0.72, 0.20, graine=4, matiere=CUIVRE_1, angle=1.6)
@@ -349,7 +349,7 @@ def grains(n, taille, tirage, graine=0, etire=(1.0, 0.55, 0.5)):
     return F.reunit(r)
 
 
-def lichen_mat(g, graine=0, clair=(0.43, 0.50, 0.33), sombre=(0.105, 0.150, 0.080), bout=(0.72, 0.74, 0.55)):
+def lichen_mat(g, graine=0, clair=(0.34, 0.43, 0.165), sombre=(0.080, 0.125, 0.040), bout=(0.62, 0.66, 0.36)):
     p = g.pos()
     n = g.bruit(p, 1.3, 4, 0.55, 0.4, graine)
     f = g.cellules(p + g.bruit3(p, 0.4, 2, graine) * 0.25, 0.42).lisse(0.05, 0.42)
@@ -398,7 +398,7 @@ def amber_mash(o):
         r = 5.5 * math.sqrt(g.uniform(0, 1))
         a_ = g.uniform(0, TAU)
         return r * math.cos(a_), r * math.sin(a_), float(dome(r)) + 0.22
-    o.ajoute("grains", grains(330 if F.fin() else 14, 0.44, t_, 5), ("grain_ble", C.beurre, dict(clair=(0.72, 0.44, 0.150), sombre=(0.34, 0.155, 0.040), graine=2)), vif=60)
+    o.ajoute("grains", grains(150 if F.fin() else 14, 0.44, t_, 5), ("grain_ble", C.beurre, dict(clair=(0.62, 0.33, 0.085), sombre=(0.27, 0.110, 0.022), graine=2)), vif=60)
     g = np.random.default_rng(11)
     for k in range(5):
         x, y, z = t_(g)
@@ -420,7 +420,7 @@ def patee_mat(g, graine=0):
 def lichen_bale(o):
     """Botte de lichen : commune. Un ballot serré par deux cordes."""
     dim = np.array([10.5, 16.0, 9.0])
-    serre = lambda y: 1 - 0.13 * (np.exp(-((y - 3.7) / 0.75) ** 2) + np.exp(-((y + 3.7) / 0.75) ** 2))
+    serre = lambda y: 1 - 0.15 * (np.exp(-((y - 3.7) / 0.95) ** 2) + np.exp(-((y + 3.7) / 0.95) ** 2))
 
     def f(p):
         k = serre(p[..., 1])
@@ -434,25 +434,27 @@ def lichen_bale(o):
         s = 1 if a % 2 else -1
         q = np.array([g.uniform(-0.46, 0.46), g.uniform(-0.48, 0.48), g.uniform(-0.46, 0.46)])
         q[a // 2] = 0.5 * s
+        if min(abs(abs(q[1] * dim[1]) - 3.7), 9) < 1.05:
+            q[1] += 0.14 * (1 if q[1] * dim[1] > 0 and abs(q[1] * dim[1]) > 3.7 else -1) * (1 if q[1] > 0 else -1)
         c = q * dim
         c[0] *= serre(c[1])
         c[2] = c[2] * serre(c[1]) + 4.6
         d = np.zeros(3)
         d[a // 2] = s
         return c, d
-    o.ajoute("frondes", frondes(620 if F.fin() else 0, t_, 1.15, 4), ("lichen_fronde", lichen_mat, dict(graine=6, clair=(0.50, 0.56, 0.38), sombre=(0.17, 0.22, 0.12))), vif=60) if F.fin() else None
+    o.ajoute("frondes", frondes(620 if F.fin() else 0, t_, 1.15, 4), ("lichen_fronde", lichen_mat, dict(graine=6, clair=(0.42, 0.50, 0.21), sombre=(0.13, 0.19, 0.062))), vif=60) if F.fin() else None
     co = ("corde", M.corde, dict(graine=5))
     for k, y in enumerate((-3.7, 3.7)):
         t = np.linspace(0, TAU, 240, endpoint=False)
         c_, s_ = np.cos(t), np.sin(t)
         e = 0.86
-        x = 5.25 * 0.90 * np.sign(c_) * np.abs(c_) ** (1 - 0.62)
-        z = 4.5 * 0.92 * np.sign(s_) * np.abs(s_) ** (1 - 0.62)
+        x = 5.25 * 0.98 * np.sign(c_) * np.abs(c_) ** (1 - 0.62)
+        z = 4.5 * 1.0 * np.sign(s_) * np.abs(s_) ** (1 - 0.62)
         ch = F.reechantillonne(np.vstack([np.stack([x, y + 0.10 * np.sin(3 * t), 4.6 + z], 1)]), 240)
-        o.ajoute(f"corde{k}", F.corde(ch, 0.36, ferme=True, poils=0.10, graine=k), co)
-        noeud(o, np.array([4.95, y, 6.4]), 0.0, 0.36, co, f"noeud{k}")
+        o.ajoute(f"corde{k}", F.corde(ch, 0.46, ferme=True, poils=0.10, graine=k), co)
+        noeud(o, np.array([5.55, y, 6.4]), 0.0, 0.50, co, f"noeud{k}")
         for j, d in enumerate(((0.9, 1.5, -2.6), (1.2, -1.2, -1.9))):
-            o.ajoute(f"bout{k}{j}", F.corde(F.courbe([(5.1, y, 6.4), (5.6, y + d[1] * 0.4, 6.1), (5.5, y + d[1] * 0.8, 6.4 + d[2] * 0.6), (5.45, y + d[1], 6.4 + d[2])], 60), 0.26, poils=0.12, graine=k + j), co)
+            o.ajoute(f"bout{k}{j}", F.corde(F.courbe([(5.6, y, 6.4), (6.5, y + d[1] * 0.4, 6.1), (6.7, y + d[1] * 0.8, 6.4 + d[2] * 0.6), (6.6, y + d[1], 6.4 + d[2])], 60), 0.32, poils=0.12, graine=k + j), co)
 
 
 @recette("current_grain", 14.0, az=24, el=24)
@@ -460,8 +462,8 @@ def current_grain(o):
     """Grain des courants : peu commun. Un petit sac indigo cerclé de cuivre, un grain bleu qui roule."""
     m, p = sac(4.5, 10.6, 4, col=1.7)
     o.ajoute("sac", tampon(m, "elan", 3.7, 2.1), ("lin_indigo", toile_tampon, dict(graine=6, clair=(0.095, 0.135, 0.230), sombre=(0.022, 0.030, 0.062), encre=(0.62, 0.58, 0.46))), vif=60)
-    q = Paroi([(1.75, 8.0), (1.72, 8.7), (1.95, 9.3)])
-    cerclage(o, q, 8.55, 0.95, 0.24, graine=5, matiere=CUIVRE_1, angle=2.3)
+    q = Paroi([(2.35, 8.0), (2.30, 8.7), (2.40, 9.3)])
+    cerclage(o, q, 8.62, 1.05, 0.26, graine=5, matiere=CUIVRE_1, angle=2.3)
     gm = ("grain_courant", grain_mat, dict(graine=3))
 
     def t_(g):
@@ -506,7 +508,7 @@ def hearth_feast(o):
         c = np.array([r * math.cos(a_), r * math.sin(a_), float(dome(r)) + 0.1])
         return c, np.array([math.cos(a_) * 0.5, math.sin(a_) * 0.5, 0.8])
     if F.fin():
-        o.ajoute("frondes", frondes(360, t_, 1.7, 7), ("lichen_fronde", lichen_mat, dict(graine=6, clair=(0.50, 0.56, 0.38), sombre=(0.17, 0.22, 0.12))), vif=60)
+        o.ajoute("frondes", frondes(360, t_, 1.7, 7), ("lichen_fronde", lichen_mat, dict(graine=6, clair=(0.42, 0.50, 0.21), sombre=(0.13, 0.19, 0.062))), vif=60)
     for k, (x, y, r, rx, rz) in enumerate(((6.4, -5.6, 2.9, 60, 20), (7.3, 3.2, 2.7, 80, -30), (-1.6, -8.2, 2.7, 66, 70), (0.4, 7.6, 2.8, 58, 200))):
         monte(o, f"navet{k}", navet(r, k + 1, 3), place(x, y, float(dome(math.hypot(x, y))) + r * 0.55, rx=rx, rz=rz))
     for k, (x, y, r) in enumerate(((2.2, 0.2, 2.6), (-3.6, 3.4, 2.4), (-4.2, -3.2, 2.2))):
@@ -523,7 +525,7 @@ def hearth_feast(o):
         r = 12.4 * math.sqrt(g.uniform(0, 1))
         a_ = g.uniform(0, TAU)
         return r * math.cos(a_), r * math.sin(a_), float(dome(r)) + g.uniform(0.3, 1.0)
-    o.ajoute("grains", grains(420 if F.fin() else 16, 0.62, tg, 5), ("grain_ble", C.beurre, dict(clair=(0.74, 0.48, 0.170), sombre=(0.36, 0.175, 0.050), graine=2)), vif=60)
+    o.ajoute("grains", grains(420 if F.fin() else 16, 0.62, tg, 5), ("grain_ble2", C.beurre, dict(clair=(0.64, 0.36, 0.095), sombre=(0.28, 0.120, 0.026), graine=2)), vif=60)
 
 
 def appat(o, cle, lueur=0.0):
@@ -534,11 +536,11 @@ def appat(o, cle, lueur=0.0):
 
     def t_(g):
         d = g.normal(0, 1, 3)
-        d[2] = abs(d[2]) + 0.1
+        d[2] = abs(d[2]) + 0.55
         d /= np.linalg.norm(d)
         return np.array([0, 0, 3.0]) + d * np.array([3.3, 3.3, 3.2]), d
     if F.fin():
-        o.ajoute("frondes", frondes(230, t_, 0.95, 4), ("lichen_fronde", lichen_mat, dict(graine=6, clair=(0.50, 0.56, 0.38), sombre=(0.17, 0.22, 0.12))), vif=60)
+        o.ajoute("frondes", frondes(230, t_, 0.95, 4), ("lichen_fronde", lichen_mat, dict(graine=6, clair=(0.42, 0.50, 0.21), sombre=(0.13, 0.19, 0.062))), vif=60)
     la = F.tour([(0, -1.5), (0.75, -1.25), (1.25, -0.45), (1.10, 0.45), (0.55, 1.35), (0.15, 2.0), (0, 2.1)])
     o.ajoute("ambre", la.tourne("y", 28).bouge(2.0, -0.7, 5.0), ("larme_ambre", baie_mat, dict(graine=2)) if not lueur else ("larme_vive", larme_vive, dict(graine=2, force=lueur)), vif=80)
 
@@ -558,9 +560,12 @@ def nouet(o, cle, matiere, graine=0, z=0.0):
         c4 = np.maximum(np.abs(np.cos(a)), np.abs(np.sin(a)))
         l = u * 7.6 / c4 ** 0.8
         t = np.clip(l / 3.4, 0, 1.6)
-        r = np.where(t < 1, 3.55 * np.sin(np.clip(t, 0, 1) * math.pi / 2), 3.55 + 0.55 * (l - 3.4) * 0.75)
-        h = np.where(t < 1, 2.3 * (1 - np.cos(np.clip(t, 0, 1) * math.pi / 2)), 2.3 + (l - 3.4) * 0.34 - 0.075 * np.maximum(0, l - 3.4) ** 2)
-        pl = 0.24 * np.sin(a * 11 + 1.6 * np.sin(a * 2 + graine)) * lisse(t, 0.35, 1.0) + 0.10 * np.sin(a * 23)
+        e = np.maximum(0, l - 4.6)
+        k = np.clip(l / 4.6, 0, 1)
+        r = np.interp(k, (0, 0.3, 0.55, 0.78, 1.0), (0, 2.1, 3.45, 3.85, 3.45)) + 0.80 * e
+        h = np.interp(k, (0, 0.3, 0.55, 0.78, 1.0), (0, 0.10, 0.75, 1.85, 2.9)) + 0.62 * e - 0.115 * e ** 2
+        t = l / 4.6
+        pl = 0.20 * np.sin(a * 11 + 1.6 * np.sin(a * 2 + graine)) * lisse(t, 0.35, 1.0) + 0.08 * np.sin(a * 23)
         r = r + pl * lisse(t, 0.2, 0.8)
         return np.stack([r * np.cos(a), r * np.sin(a), 0.12 + h + 0.3 * pl * (t > 1)], -1)
     m = F.nappe(n, 120 if F.fin() else 6, 420 if F.fin() else 22, ferme_v=True)
@@ -568,11 +573,11 @@ def nouet(o, cle, matiere, graine=0, z=0.0):
         m.retourne()
     o.ajoute("toile", F.epaissit(m, 0.07), matiere, vif=70)
     t = np.linspace(0, TAU * 2.03, 320)
-    r = 3.72 + 0.10 * np.sin(t * 5.5)
-    o.ajoute("ficelle", F.corde(np.stack([r * np.cos(t + 0.2), r * np.sin(t + 0.2), 2.35 + 0.07 * t / TAU + 0.05 * np.sin(4 * t)], 1), 0.17, poils=0.07, graine=graine), FICELLE)
+    r = 3.60 + 0.08 * np.sin(t * 5.5)
+    o.ajoute("ficelle", F.corde(np.stack([r * np.cos(t + 0.2), r * np.sin(t + 0.2), 2.95 + 0.07 * t / TAU + 0.05 * np.sin(4 * t)], 1), 0.17, poils=0.07, graine=graine), FICELLE)
 
 
-@recette("calm_lure", 11.0, az=22, el=30)
+@recette("calm_lure", 11.0, az=22, el=47)
 def calm_lure(o):
     """Appât tranquille : commun. Une boule de lichen et une larme d'ambre dans un carré de lin."""
     appat(o, "calm_lure")
