@@ -112,9 +112,9 @@ def mesurer(u, voie, modele):
     return dict(squelette=squelette.get_path_name(), pieds=pieds, clips=clips)
 
 
-def ecrire(chemin, contenu):
-    """Pose un fichier entier ou rien, sans remplacer un fichier présent."""
-    if chemin.exists():
+def ecrire(chemin, contenu, remplacer=False):
+    """Pose un fichier entier ou rien, sans remplacer un fichier présent, sauf demande."""
+    if chemin.exists() and not remplacer:
         raise FileExistsError(chemin)
     brouillon = chemin.with_name(chemin.name+'.tmp')
     with brouillon.open('w', encoding='utf8') as flux:
@@ -242,3 +242,34 @@ def construire():
         carnet.unlink(missing_ok=True)
         u.log('Astra • ' + profil + ' • ' + vu)
     return etats
+
+
+def recalibrer():
+    """Remesure les foulées des paires complètes. Le graphe n'en dépend pas : les Blueprints ne changent pas.
+
+    Rend, par profil et par clip, la distance d'un cycle avant et après.
+    """
+    import unreal as u
+    from astra_releve import garde, COPIE
+    projet, _, _ = garde(u, COPIE)
+    dossier = projet/'Content/Orea/Astra/Anim'
+    for profil in MODELES:
+        vu = etat(u, dossier, profil)
+        if vu != 'complet':
+            raise RuntimeError('Paire à construire avant de la recalibrer : ' + profil + ', ' + vu)
+    neuves, bilan = {}, {}
+    for profil, chemin in MODELES.items():
+        ancienne = lire(fichiers(dossier, profil)[0])
+        neuve = mesurer(u, profil, u.load_asset(chemin))
+        # Un autre squelette ou d'autres séquences demandent un nouveau Blueprint, pas une nouvelle mesure.
+        for cle in ('squelette', 'pieds'):
+            if neuve[cle] != ancienne[cle]:
+                raise RuntimeError(profil + ' : ' + cle + ' a changé, reconstruire la paire')
+        if {k: c['asset'] for k, c in neuve['clips'].items()} != {k: c['asset'] for k, c in ancienne['clips'].items()}:
+            raise RuntimeError(profil + ' : séquences changées, reconstruire la paire')
+        neuves[profil] = {**ancienne, 'clips': neuve['clips']}
+        bilan[profil] = {k: (ancienne['clips'][k].get('distance'), c['distance'])
+                         for k, c in neuve['clips'].items() if 'distance' in c}
+    for profil, fiche in neuves.items():
+        ecrire(fichiers(dossier, profil)[0], fiche, remplacer=True)
+    return bilan

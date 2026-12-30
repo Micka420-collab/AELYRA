@@ -845,18 +845,19 @@ class Atelier:
             self.memoire[chemin] = Bloc(chemin=chemin, marques=json.loads(self.disque(chemin).read_text('utf8')))
         return self.memoire[chemin]
 
-    def construire(self):
+    def construire(self, appel='construire', distance=None, squelette=None):
         m = self.module
         releve = ModuleType('astra_releve')
         releve.COPIE, releve.garde = 'copie', lambda u, c: (self.dossier.parents[3], None, None)
         faux_os = Bloc(fsync=lambda d: self.etape(lambda: os.fsync(d)),
                        replace=lambda a, b: self.etape(lambda: os.replace(a, b)))
         mesures = lambda u, profil, modele: dict(
-            squelette=profil, pieds=[dict(os='foot_l'), dict(os='foot_r')],
-            clips={k: dict(asset='/P/'+k) for k in mouvement.sequences(profil)})
+            squelette=squelette or profil, pieds=[dict(os='foot_l'), dict(os='foot_r')],
+            clips={k: dict(asset='/P/'+k, **({'distance': distance} if distance and k == 'Jog_Fwd' else {}))
+                   for k in mouvement.sequences(profil)})
         with patch.dict(sys.modules, unreal=self.u, astra_releve=releve), \
                 patch.object(m, 'os', faux_os), patch.object(m, 'mesurer', mesures):
-            return m.construire()
+            return getattr(m, appel)()
 
 
 class TestsReprise(unittest.TestCase):
@@ -888,6 +889,25 @@ class TestsReprise(unittest.TestCase):
         avant = {p: p.read_bytes() for p in d.iterdir()}
         self.assertEqual(Atelier(d, self.m).construire(), dict(Kwang='complet', Yin='complet'))
         self.assertEqual({p: p.read_bytes() for p in d.iterdir()}, avant)
+
+    def test_recalibrage(self):
+        """Seules les distances changent : même lot, mêmes Blueprints, rien d'écrit si une paire ne va pas."""
+        d = self.lieu('recalibrer')
+        with self.assertRaisesRegex(RuntimeError, 'Paire à construire'):
+            Atelier(d, self.m).construire('recalibrer', 900.)
+        Atelier(d, self.m).construire(distance=830.)
+        avant = {p.name: p.read_bytes() for p in d.iterdir()}
+        with self.assertRaisesRegex(RuntimeError, 'squelette a changé'):
+            Atelier(d, self.m).construire('recalibrer', 900., 'Autre')
+        self.assertEqual({p.name: p.read_bytes() for p in d.iterdir()}, avant)
+        bilan = Atelier(d, self.m).construire('recalibrer', 900.)
+        self.assertEqual(bilan, {p: {'Jog_Fwd': (830., 900.)} for p in self.m.MODELES})
+        self.verifier_paires(d)
+        for p in d.glob('*.uasset'):
+            self.assertEqual(p.read_bytes(), avant[p.name])
+        for profil in self.m.MODELES:
+            self.assertEqual(json.loads((d/('Foulees_'+profil+'.json')).read_text('utf8'))['clips']['Jog_Fwd']['distance'], 900.)
+        self.assertEqual(Atelier(d, self.m).construire(), dict(Kwang='complet', Yin='complet'))
 
     def test_variables_ouvertes_au_jeu(self):
         # Une variable privée se refuse sur l'instance : le héros retombait sur le lecteur de base, sans autre signe.
