@@ -809,16 +809,31 @@ void World::stage_ground() {
 }
 
 // Passerelles : partout où le sol manque sous un chemin, un tablier relie les deux rives.
+// Quand le chemin tourne au-dessus du vide, la passerelle se plie en plusieurs travées droites.
 void World::span_crossings() {
+    std::vector<std::pair<size_t, size_t>> spans;
     for (auto& path : paths) for (size_t i = 1; i + 1 < path.pts.size(); ++i) {
         const auto hole = [&](size_t k) { return path.pts[k].z - height(path.pts[k].x, path.pts[k].y) > 0.55; };
         if (!hole(i)) continue;
         size_t j = i;
         while (j + 1 < path.pts.size() && hole(j)) ++j;
-        const Crossing c{path.pts[i - 1], path.pts[j], path.width};
-        bool known = false;
-        for (auto& o : crossings) known = known || dist({(o.a.x + o.b.x) / 2, (o.a.y + o.b.y) / 2}, {(c.a.x + c.b.x) / 2, (c.a.y + c.b.y) / 2}) < 9;
-        if (!known) crossings.push_back(c);
+        const auto flat = [&](size_t k) { return V2{path.pts[k].x, path.pts[k].y}; };
+        spans.assign(1, {i - 1, j});
+        while (!spans.empty()) {
+            const size_t a = spans.back().first, b = spans.back().second;
+            spans.pop_back();
+            size_t elbow = 0;
+            double worst = 1.2;
+            for (size_t k = a + 1; k < b; ++k) {
+                const double d = seg_dist(flat(k), flat(a), flat(b));
+                if (d > worst) { worst = d; elbow = k; }
+            }
+            if (elbow) { spans.push_back({elbow, b}); spans.push_back({a, elbow}); continue; }
+            const Crossing c{path.pts[a], path.pts[b], path.width};
+            bool known = false;  // deux chemins confondus partagent leur passerelle
+            for (auto& o : crossings) known = known || (seg_dist(flat(a), {o.a.x, o.a.y}, {o.b.x, o.b.y}) < 1.5 && seg_dist(flat(b), {o.a.x, o.a.y}, {o.b.x, o.b.y}) < 1.5);
+            if (!known) crossings.push_back(c);
+        }
         i = j;
     }
 }

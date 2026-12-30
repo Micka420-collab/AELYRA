@@ -97,8 +97,8 @@ double gap_to(const Blocker& b, V2 q) {
 }
 
 // Un personnage large de 0,9 m part de l'entrée : atteint-il chaque but ? Grille de 0,5 m, pente du sol comprise.
-// Avec `snap`, un but hors d'atteinte se déplace vers la case praticable la plus proche, à 7 m au plus.
-bool walkable(const World& w, const std::vector<Piece>& pieces, V2 centre, double reach, V2 from, std::vector<V2>& goals, bool snap) {
+// Un but hors d'atteinte peut se déplacer vers la case praticable la plus proche, à `snap` mètres au plus.
+bool walkable(const World& w, const std::vector<Piece>& pieces, V2 centre, double reach, V2 from, std::vector<V2>& goals, double snap) {
     const int n = int(std::ceil(reach * 4)) | 1;
     const double org = -(n - 1) * 0.25;
     std::vector<uint8_t> shut(size_t(n) * size_t(n), 0);
@@ -140,8 +140,8 @@ bool walkable(const World& w, const std::vector<Piece>& pieces, V2 centre, doubl
         bool ok = false;
         if (!cell(g, i, j)) return false;
         for (int b = -2; b <= 2; ++b) for (int a = -2; a <= 2; ++a) if (i + a >= 0 && j + b >= 0 && i + a < n && j + b < n) ok = ok || seen[size_t((j + b) * n + i + a)];
-        if (!ok && snap) {
-            double best = 7;
+        if (!ok && snap > 0) {
+            double best = snap;
             const V2 old = g;
             for (int k : queue) { const V2 p = node(k % n, k / n); if (dist(p, old) < best) { best = dist(p, old); g = p; ok = true; } }
         }
@@ -329,11 +329,11 @@ void World::build_ruin(Ruin& r) {
     // On dégage ce qui bouche un but, dans l'ordre : gravats, caisses et rayons, pans déjà brisés, puis murs. Jamais un appui.
     V2 door{r.entrance.x, r.entrance.y};
     for (int round = 0; round < 5; ++round) {
-        r.open = walkable(*this, r.pieces, r.p, front + 8, door, goals, round == 4);
+        r.open = walkable(*this, r.pieces, r.p, front + 8, door, goals, round == 4 ? 7 : 0);
         // Dernier recours : entrer par un autre côté.
         for (int side = 1; side < 12 && round == 4 && !r.open; ++side) {
             const V2 p = m.at(-front * dcos(side * kTau / 12), -front * dsin(side * kTau / 12));
-            r.open = walkable(*this, r.pieces, r.p, front + 8, p, goals, true);
+            r.open = walkable(*this, r.pieces, r.p, front + 8, p, goals, 16);
             if (r.open) { door = p; r.entrance = {p.x, p.y, flat ? r.z : height(p.x, p.y)}; }
         }
         if (r.open || round == 4) break;

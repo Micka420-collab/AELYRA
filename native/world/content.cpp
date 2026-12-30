@@ -247,18 +247,33 @@ void World::stage_sites() {
     std::vector<size_t> order;
     for (size_t i = 0; i < recipe.plots.size(); ++i) order.push_back(i);
     std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return recipe.plots[a].w * recipe.plots[a].d > recipe.plots[b].w * recipe.plots[b].d; });
+    // Un grand terrain mal posé peut couper la place des suivants : on essaie jusqu'à huit plans, et on garde le premier complet.
+    std::vector<V2> spot(recipe.plots.size());
+    std::vector<char> placed(recipe.plots.size());
+    const std::vector<Taken> before = taken_;
+    for (int plan = 0; plan < 8; ++plan) {
+        taken_ = before;
+        bool whole = true;
+        for (size_t i : order) {
+            const Plot& p = recipe.plots[i];
+            Wish k;
+            k.zone = p.zone; k.r = 0.5 * hypot2(p.w, p.d); k.rough = 6 + 0.06 * k.r; k.road_lo = k.r + 7; k.road_hi = k.r + 22; k.road_cap = 0.5 * p.d + 56; k.spread = 5; k.floor = dry;
+            placed[i] = find_spot(k, key(seed, 710, int64_t(i), plan), spot[i]);
+            whole = whole && placed[i];
+            if (placed[i]) taken_.push_back({spot[i], k.r});
+        }
+        if (whole) break;
+    }
     for (size_t i : order) {
         Plot p = recipe.plots[i];
-        Wish k;
-        k.zone = p.zone; k.r = 0.5 * hypot2(p.w, p.d); k.rough = 6 + 0.06 * k.r; k.road_lo = k.r + 7; k.road_hi = k.r + 22; k.road_cap = 0.5 * p.d + 56; k.spread = 5; k.floor = dry;
-        if (!find_spot(k, key(seed, 710, int64_t(i)), p.p)) { error += "aucune place pour le terrain " + p.id + "\n"; continue; }
+        if (!placed[i]) { error += "aucune place pour le terrain " + p.id + "\n"; continue; }
+        p.p = spot[i];
         const V2 dir = toward_road(p.p);
         p.yaw = datan2(dir.y, dir.x) - kPi / 2;  // la façade, côté +y local, regarde le chemin
         Pad pad;
         pad.p = p.p; pad.w = p.w + 2; pad.d = p.d + 2; pad.yaw = p.yaw; pad.z = -1e9;
         add_pad(pad, 6, 44);
         p.z = pads.back().z;
-        taken_.push_back({p.p, k.r});
         plots.push_back(p);
     }
     for (size_t i = 0; i < recipe.arches.size(); ++i) {
@@ -951,6 +966,7 @@ uint64_t World::fingerprint() const {
     for (auto& r : rivers) for (auto& q : r.pts) v3(q);
     for (auto& g : gates) { p.text(g.id.c_str()); v2(g.a); v2(g.b); }
     for (auto& a : arches) { p.text(a.id.c_str()); v2(a.a); v2(a.b); }
+    for (auto& c : crossings) { v3(c.a); v3(c.b); }
     for (auto& q : plots) { p.text(q.id.c_str()); v2(q.p); p.cm(q.yaw); }
     for (auto& r : ruins) { p.text(r.id.c_str()); v2(r.p); for (auto& q : r.pieces) part(q); }
     for (auto& t : towns) { p.text(t.id.c_str()); for (auto& q : t.pieces) part(q); }

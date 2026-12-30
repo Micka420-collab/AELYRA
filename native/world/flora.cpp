@@ -1,0 +1,456 @@
+#include "flora.h"
+
+#include <algorithm>
+
+namespace aelyra::world {
+namespace {
+
+V3 add(V3 a, V3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+V3 mul(V3 a, double k) { return {a.x * k, a.y * k, a.z * k}; }
+double dot3(V3 a, V3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+V3 cross3(V3 a, V3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
+V3 norm3(V3 a) { const double l = std::sqrt(dot3(a, a)); return l > 1e-12 ? mul(a, 1 / l) : V3{0, 0, 1}; }
+void frame(V3 dir, V3& u, V3& v) {
+    u = norm3(cross3(dir, dabs(dir.z) < 0.9 ? V3{0, 0, 1} : V3{1, 0, 0}));
+    v = cross3(dir, u);
+}
+// Direction à `angle` de `dir`, tournée de `around` autour de lui.
+V3 splay(V3 dir, double angle, double around) {
+    V3 u, v;
+    frame(dir, u, v);
+    double sa, ca, sr, cr;
+    sincos(angle, sa, ca);
+    sincos(around, sr, cr);
+    return norm3(add(mul(dir, ca), mul(add(mul(u, cr), mul(v, sr)), sa)));
+}
+
+struct Builder {
+    Mesh& m;
+    uint32_t vertex(V3 p, V3 n, double u, double v, double sway) {
+        for (double c : {p.x, p.y, p.z}) m.pos.push_back(float(c));
+        for (double c : {n.x, n.y, n.z}) m.nrm.push_back(float(c));
+        m.uv.push_back(float(u)); m.uv.push_back(float(v));
+        m.sway.push_back(float(sway));
+        return uint32_t(m.sway.size() - 1);
+    }
+    void tri(uint32_t a, uint32_t b, uint32_t c) { m.idx.push_back(a); m.idx.push_back(b); m.idx.push_back(c); }
+    // Tube effilé le long d'une ligne.
+    void tube(const std::vector<V3>& line, const std::vector<double>& radius, int sides, double sway0, double sway1) {
+        uint32_t before = 0;
+        double along = 0;
+        V3 u{1, 0, 0}, v{0, 1, 0};
+        for (size_t i = 0; i < line.size(); ++i) {
+            const V3 dir = norm3(i + 1 < line.size() ? add(line[i + 1], mul(line[i], -1)) : add(line[i], mul(line[i - 1], -1)));
+            // Repère transporté : le tube ne vrille pas d'un anneau à l'autre.
+            if (i == 0) frame(dir, u, v);
+            else { u = norm3(add(u, mul(dir, -dot3(u, dir)))); v = cross3(dir, u); }
+            if (i) { const V3 d = add(line[i], mul(line[i - 1], -1)); along += std::sqrt(dot3(d, d)); }
+            const double t = line.size() > 1 ? double(i) / double(line.size() - 1) : 0;
+            const uint32_t ring = uint32_t(m.sway.size());
+            for (int s = 0; s <= sides; ++s) {
+                double sn, cs;
+                sincos(kTau * s / sides, sn, cs);
+                const V3 n = add(mul(u, cs), mul(v, sn));
+                vertex(add(line[i], mul(n, radius[i])), n, double(s) / sides, along * 0.5, mix(sway0, sway1, t));
+            }
+            if (i) for (int s = 0; s < sides; ++s) {
+                const uint32_t a = before + uint32_t(s), b = ring + uint32_t(s);
+                tri(a, a + 1, b); tri(a + 1, b + 1, b);
+            }
+            before = ring;
+        }
+    }
+};
+
+struct Bud { V3 p, dir; double sway; };
+
+double crown_length(const std::string& crown, double t) {  // t : 0 au bas de la couronne, 1 à la cime
+    if (crown == "umbrella") return 0.55 + 0.6 * t;
+    if (crown == "fan") return 0.72 + 0.35 * t;
+    if (crown == "column") return 0.9 - 0.45 * t;
+    if (crown == "flag") return 1.05 - 0.6 * t;
+    if (crown == "weep") return 0.8 + 0.3 * t;
+    if (crown == "candle") return 1 - 0.3 * t;
+    if (crown == "arc") return 0.8 + 0.4 * t;
+    return 0.55 + 0.75 * dsin(kPi * (0.18 + 0.72 * t));  // dome
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------------------------- données
+
+bool Flora::load(const Json& table, const Recipe& recipe, std::string& error) {
+    for (auto& s : table["species"].items) {
+        PlantSpec p;
+        p.id = s["id"].str(); p.name = s["name"].str(); p.bark = s["bark"].str();
+        const std::string& layer = s["layer"].str();
+        p.layer = layer == "tree" ? Layer::Tree : layer == "shrub" ? Layer::Shrub : layer == "rock" ? Layer::Rock : Layer::Ground;
+        p.spacing = s["spacing_m"].num(8);
+        auto pair = [&](const char* k, double& a, double& b) { if (s[k].items.size() == 2) { a = s[k].items[0].num(); b = s[k].items[1].num(); } };
+        pair("scale", p.scale_lo, p.scale_hi); pair("wet", p.wet_lo, p.wet_hi); pair("alt_m", p.alt_lo, p.alt_hi); pair("clump", p.clump, p.clump_bias);
+        p.slope_max = s["slope_max"].num(0.8);
+        for (size_t i = 0; i < 4 && i < s["leaves"].items.size(); ++i) p.leaves[i] = s["leaves"].items[i].str();
+        for (size_t i = 0; i < 4 && i < s["fall"].items.size(); ++i) p.fall[i] = s["fall"].items[i].num();
+        for (auto& z : recipe.zones) p.density.push_back(s["biomes"][z.biome].num());
+        for (auto& b : s["biomes"].fields) {
+            bool known = false;
+            for (auto& z : recipe.zones) known = known || z.biome == b.first;
+            if (!known) { error = "biome inconnu pour " + p.id + " : " + b.first; return false; }
+        }
+        const Json &shape = s["shape"], &leaf = s["leaf"];
+        TreeShape& t = p.shape;
+        t.crown = shape["crown"].str(); t.height = shape["height_m"].num(10); t.trunk = shape["trunk_m"].num(0.4); t.crown_from = shape["crown_from"].num(0.3);
+        t.bend = shape["bend"].num(0.2); t.flare = shape["flare"].num(1.5); t.twigs = int(shape["twigs"].num(3)); t.pods = int(shape["pods"].num());
+        for (size_t i = 0; i < 2; ++i) if (shape["branches"].items.size() == 2) {
+            t.branches[i] = int(shape["branches"].items[i].num()); t.angle[i] = shape["angle"].items[i].num();
+            t.ratio[i] = shape["ratio"].items[i].num(); t.droop[i] = shape["droop"].items[i].num();
+        }
+        p.leaf.form = leaf["form"].str(); p.leaf.width = leaf["width"].num(0.5); p.leaf.belly = leaf["belly"].num(0.5); p.leaf.notch = leaf["notch"].num();
+        p.leaf.teeth = leaf["teeth"].num(); p.leaf.size = leaf["size_m"].num(0.8); p.leaf.lobes = int(leaf["lobes"].num());
+        if (p.id.empty() || p.spacing < 0.8 || p.scale_lo <= 0 || p.scale_hi < p.scale_lo) { error = "plante refusée : " + p.id; return false; }
+        species.push_back(p);
+    }
+    const Json& budget = table["budgets"];
+    for (size_t i = 0; i < 3 && i < budget["lod_triangles"].items.size(); ++i) lod_budget[i] = int(budget["lod_triangles"].items[i].num());
+    cell_budget = int(budget["max_trees_per_cell_128m"].num(220));
+    for (auto& f : budget["profiles"].fields) profiles.push_back({f.first, f.second.num(1)});
+    if (species.empty() || species.size() > 64) { error = "de 1 à 64 plantes"; return false; }
+    return true;
+}
+
+// ---------------------------------------------------------------------------------------------- semis
+
+// Semis de Matérn : une graine germe si aucune voisine de rang plus fort n'est trop près. Le résultat ne dépend que de
+// la graine et du lieu, jamais de l'ordre dans lequel les dalles se chargent.
+void Flora::cell(const World& w, int cx, int cy, Layer layer, std::vector<Plant>& out) const {
+    double step = 1e9;
+    for (auto& s : species) if (s.layer == layer) step = dmin(step, s.spacing);
+    if (step > 1e8) return;
+    const double pitch = step * 0.86, x0 = cx * kCellSize - 2016, y0 = cy * kCellSize - 2016;
+    double widest = 0;
+    for (auto& s : species) if (s.layer == layer) widest = dmax(widest, s.spacing);
+    const int ring = int(std::ceil(widest / pitch)) + 1;
+    const int i0 = int(std::floor(x0 / pitch)) - ring, i1 = int(std::floor((x0 + kCellSize) / pitch)) + ring;
+    const int j0 = int(std::floor(y0 / pitch)) - ring, j1 = int(std::floor((y0 + kCellSize) / pitch)) + ring;
+    struct Seedling { Plant p; double r = 0; uint64_t rank = 0; };
+    std::vector<Seedling> all;
+    const int64_t domain = 600 + int64_t(layer);
+    // Bâti proche : on ne plante ni dans une maison, ni sous une arche, ni sur une cache.
+    struct Keep { V2 p; double r; };
+    std::vector<Keep> keep;
+    const V2 middle{x0 + kCellSize / 2, y0 + kCellSize / 2};
+    const double far = kCellSize * 0.75 + widest * 2 + 24, trunk = layer == Layer::Tree ? 1.6 : 0.35;
+    auto guard = [&](V2 p, double r) { if (dist(p, middle) < far + r) keep.push_back({p, r}); };
+    for (auto& t : w.towns) if (t.id == "road_lamps" || dist(t.p, middle) < t.r + 260) for (auto& q : t.pieces) {
+        const Part k = Part(q.kind);
+        guard({q.x, q.y}, k == Part::House ? 0.56 * hypot2(q.sx, q.sy) + trunk : 0.5 * dmax(q.sx, q.sy) + trunk);
+    }
+    for (auto& r : w.ruins) if (dist(r.p, middle) < far + r.r) for (auto& q : r.pieces) {
+        const Part k = Part(q.kind);
+        if (k == Part::Arch || k == Part::Lintel || k == Part::Hoop || k == Part::Channel) continue;
+        guard({q.x, q.y}, 0.5 * dmax(q.sx, q.sy) * (k == Part::Slab ? 0.8 : 1) + trunk);
+    }
+    for (auto& a : w.arches) { guard(a.a, 7.5); guard(a.b, 7.5); }
+    for (auto& g : w.gates) { guard(g.a, 13); guard(g.b, 13); }
+    for (auto& f : w.finds) guard({f.p.x, f.p.y}, 1.4 + trunk);
+    for (auto& n : w.nodes) guard({n.p.x, n.p.y}, 1.5 + trunk);
+    if (layer == Layer::Tree || layer == Layer::Rock) for (auto& p : w.places) guard(p.p, p.kind == "town" ? p.r * 0.72 : p.r + 1);
+    for (auto& q : w.plots) guard(q.p, 0.52 * hypot2(q.w, q.d));
+
+    for (int j = j0; j <= j1; ++j) for (int i = i0; i <= i1; ++i) {
+        Rng rng(key(w.seed, uint64_t(domain), i, j));
+        const double x = (i + rng.u()) * pitch, y = (j + rng.u()) * pitch;
+        const double chance = rng.u(), which = rng.u();
+        const uint64_t rank = rng.next();
+        if (dabs(x) > 2010 || dabs(y) > 2010) continue;
+        const uint8_t zi = w.zone_at(x, y);
+        if (zi == kNoZone) continue;
+        const double river = w.river_d.linear(x, y), road = w.road_d.linear(x, y), rift = w.rift.linear(x, y);
+        if (road < (layer == Layer::Tree ? 4.6 : layer == Layer::Ground ? 2.4 : 3.2) || river < 1.2 + 0.5 * w.river_w.linear(x, y) || rift < 22) continue;
+        const double wet = w.wet.linear(x, y), coarse = w.ground.linear(x, y);
+        if (w.walk.nearest({x, y}) & (kVoid | kLake)) continue;
+        // Chaque espèce propose son poids ici ; leur somme décide si quelque chose pousse.
+        double weight[64], total = 0;
+        for (size_t s = 0; s < species.size(); ++s) {
+            const PlantSpec& p = species[s];
+            weight[s] = 0;
+            if (p.layer != layer || p.density[zi] <= 0 || coarse < p.alt_lo - 2 || coarse > p.alt_hi + 2) continue;
+            double k = p.density[zi] * smooth(p.wet_lo - 0.12, p.wet_lo + 0.04, wet) * (1 - smooth(p.wet_hi - 0.02, p.wet_hi + 0.1, wet));
+            k *= smooth(-0.16, 0.16, noise(x / p.clump, y / p.clump, uint32_t(mix64(w.seed ^ (7000 + s)))) - p.clump_bias);
+            k *= sq(step / p.spacing);
+            weight[s] = k; total += k;
+        }
+        if (total <= 0 || chance > dmin(1, total)) continue;
+        const int s = pick_weighted(which, int(species.size()), [&](int n) { return weight[n]; });
+        if (s < 0) continue;
+        const PlantSpec& p = species[size_t(s)];
+        const double z = w.height(x, y);
+        if (z < p.alt_lo || z > p.alt_hi || w.slope(x, y) > p.slope_max) continue;
+        bool clash = false;
+        for (auto& q : keep) if (dist(q.p, {x, y}) < q.r) { clash = true; break; }
+        if (clash) continue;
+        Seedling g;
+        g.p.species = uint8_t(s); g.p.variant = uint8_t(rng.below(4)); g.p.x = float(x); g.p.y = float(y); g.p.yaw = float(rng.u() * kTau);
+        const double size = rng.u();
+        g.p.scale = float(mix(p.scale_lo, p.scale_hi, size * size));
+        g.p.lean = float(0.1 * rng.u());
+        g.p.z = float(z - (layer == Layer::Tree ? 0.12 : layer == Layer::Rock ? 0.22 * g.p.scale : 0.02));
+        g.p.rank = float(rng.u());
+        g.r = p.spacing * (0.7 + 0.3 * g.p.scale / p.scale_hi); g.rank = rank;
+        all.push_back(g);
+    }
+    for (size_t a = 0; a < all.size(); ++a) {
+        const Seedling& g = all[a];
+        const int gx = int(std::floor((double(g.p.x) + 2016) / kCellSize)), gy = int(std::floor((double(g.p.y) + 2016) / kCellSize));
+        if (gx != cx || gy != cy) continue;
+        bool crowded = false;
+        for (size_t b = 0; b < all.size() && !crowded; ++b) {
+            if (a == b || all[b].rank >= g.rank) continue;
+            const double need = 0.5 * (g.r + all[b].r);
+            crowded = dabs(double(all[b].p.x) - g.p.x) < need && dist({all[b].p.x, all[b].p.y}, {g.p.x, g.p.y}) < need;
+        }
+        if (!crowded) out.push_back(g.p);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- feuilles
+
+std::vector<V2> Flora::leaf_outline(const LeafSpec& leaf, uint64_t seed) const {
+    std::vector<V2> right;
+    Rng rng(seed);
+    const double w = leaf.width * 0.5;
+    if (leaf.form == "palmate") {
+        // Lobes en éventail autour de la base, le plus long au milieu.
+        const int n = std::max(3, leaf.lobes);
+        std::vector<V2> out{{0, 0}};
+        const V2 heart{0, 0.36};
+        for (int k = 0; k < n; ++k) {
+            const double side = n > 1 ? 2.0 * k / (n - 1) - 1 : 0, a = kPi / 2 - side * 1.95;
+            const double reach = (0.64 - 0.24 * dabs(side)) * (1 + 0.06 * (rng.u() - 0.5)), half = 0.27;
+            for (int e = -2; e <= 2; ++e) {
+                const double r = reach * (e == 0 ? 1 : (dabs(double(e)) < 1.5 ? 0.76 + leaf.teeth : 1 - leaf.notch));
+                const V2 p = polar(a - e * half * 0.62, r);
+                out.push_back({heart.x + p.x * leaf.width, heart.y + p.y});
+            }
+        }
+        std::reverse(out.begin() + 1, out.end());
+        return out;
+    }
+    if (leaf.form == "page") {
+        for (double t : {0.04, 0.1, 0.35, 0.65, 0.9, 0.97}) right.push_back({w * (t < 0.08 ? 0.4 : 0.92 + 0.1 * (rng.u() - 0.5)), t});
+    } else {
+        const int n = leaf.form == "needle" ? 3 : 11;
+        for (int i = 1; i < n; ++i) {
+            const double t = double(i) / n;
+            // Ventre réglable : l'endroit le plus large se déplace le long de la nervure.
+            const double q = dpow(t, dlog(0.5) / dlog(clamp(leaf.belly, 0.1, 0.9)));
+            double half = w * dpow(dsin(kPi * q), leaf.form == "thorn" ? 1.7 : 0.8);
+            if (leaf.lobes > 1) half *= 1 - leaf.notch * (0.5 + 0.5 * dcos(kTau * leaf.lobes * t));
+            if (leaf.teeth > 0 && (i & 1)) half *= 1 + leaf.teeth;
+            right.push_back({half, t});
+        }
+    }
+    std::vector<V2> out{{0, 0}};
+    for (auto& p : right) out.push_back(p);
+    out.push_back({0, 1});
+    for (size_t i = right.size(); i > 0; --i) out.push_back({-right[i - 1].x, right[i - 1].y});
+    return out;
+}
+
+// ---------------------------------------------------------------------------------------------- arbres
+
+Mesh Flora::tree(int si, int variant, int lod, bool solid, uint64_t seed) const {
+    const PlantSpec& s = species[size_t(si)];
+    const TreeShape& t = s.shape;
+    Mesh m;
+    Builder b{m};
+    // Le même hasard pour tous les niveaux de détail : la silhouette ne saute pas quand on s'éloigne.
+    Rng rng(key(seed, 640, si, variant));
+    const int trunk_sides = lod == 0 ? 9 : (lod == 1 ? 6 : 4), limb_sides = lod == 0 ? 5 : 3;
+    std::vector<Bud> buds;
+    auto wander = [&](V3 dir, double amount) { return norm3(add(dir, {amount * (rng.u() - 0.5), amount * (rng.u() - 0.5), amount * 0.5 * (rng.u() - 0.5)})); };
+
+    // Tronc : il plie, puis revient vers la lumière.
+    const int rings = lod == 0 ? 10 : (lod == 1 ? 6 : 4), fine = 10;
+    const double wind = rng.u() * kTau, tall = t.height * rng.range(0.9, 1.1);
+    std::vector<V3> spine{{0, 0, -0.35}};
+    std::vector<double> girth{t.trunk * t.flare};
+    V3 dir = norm3({0.12 * t.bend * dcos(wind), 0.12 * t.bend * dsin(wind), 1});
+    const double stem = t.crown == "candle" ? 0.8 : (t.crown == "arc" ? 0.16 : (t.crown == "dome" || t.crown == "umbrella" ? 0.78 : 0.92));
+    for (int i = 1; i <= fine; ++i) {
+        dir = norm3(add(wander(dir, t.bend), {0, 0, 0.35}));
+        if (t.crown == "flag") dir = norm3(add(dir, {0.10 * dcos(wind), 0.10 * dsin(wind), 0}));
+        spine.push_back(add(spine.back(), mul(dir, tall * stem / fine)));
+        const double u = double(i) / fine;
+        girth.push_back(t.trunk * mix(1, 0.22, dpow(u, 0.8)) * (i == 1 ? mix(1, t.flare, 0.25) : 1));
+    }
+    auto on_spine = [&](double u) { const double f = clamp(u, 0, 0.9999) * fine; const int i = int(f); return add(mul(spine[size_t(i)], 1 - (f - i)), mul(spine[size_t(i) + 1], f - i)); };
+    auto spine_dir = [&](double u) { return norm3(add(on_spine(u + 0.05), mul(on_spine(u - 0.05), -1))); };
+    std::vector<V3> line;
+    std::vector<double> radius;
+    for (int i = 0; i <= rings; ++i) {
+        const double u = double(i) / rings, f = u * fine;
+        const int k = std::min(fine - 1, int(f));
+        line.push_back(on_spine(u)); radius.push_back(mix(girth[size_t(k)], girth[size_t(k) + 1], f - k));
+    }
+    b.tube(line, radius, trunk_sides, 0, 0.12);
+
+    // Branches maîtresses puis rameaux, en spirale d'angle d'or.
+    const double golden = 2.39996322972865332;
+    const double reach0 = tall * t.ratio[0] * 0.62;
+    double turn = rng.u() * kTau;
+    for (int n = 0; n < t.branches[0]; ++n) {
+        const double u = t.branches[0] > 1 ? double(n) / (t.branches[0] - 1) : 1;
+        const double at = mix(t.crown_from, 0.98, u);
+        turn += golden + 0.35 * (rng.u() - 0.5);
+        const double angle = t.angle[0] * kPi / 180 * (t.crown == "umbrella" ? 1.15 - 0.25 * u : (t.crown == "fan" ? 1.05 - 0.55 * u : 1.1 - 0.35 * u));
+        V3 d = splay(spine_dir(at), angle, turn);
+        if (t.crown == "flag") d = norm3(add(d, {0.55 * dcos(wind), 0.55 * dsin(wind), 0}));
+        const double long_ = reach0 * crown_length(t.crown, u) * rng.range(0.85, 1.12);
+        V3 p = on_spine(at);
+        const double base = dmin(0.62 * mix(t.trunk, t.trunk * 0.3, at), 0.16 * t.trunk + 0.055 * long_);
+        std::vector<V3> limb{p};
+        std::vector<double> lr{base};
+        std::vector<V3> dirs{d};
+        const int segs = 5;
+        for (int k = 1; k <= segs; ++k) {
+            d = wander(d, 0.3 * t.bend + 0.12);
+            d = norm3(add(d, {0, 0, -t.droop[0] * (t.crown == "arc" ? 0.55 * k / 2.0 : 0.6)}));
+            p = add(p, mul(d, long_ / segs));
+            limb.push_back(p); lr.push_back(base * mix(1, 0.2, double(k) / segs)); dirs.push_back(d);
+        }
+        if (lod < 2) {
+            if (lod == 0) b.tube(limb, lr, limb_sides, 0.12, 0.45);
+            else b.tube({limb[0], limb[2], limb[5]}, {lr[0], lr[2], lr[5]}, limb_sides, 0.12, 0.45);
+        }
+        buds.push_back({limb.back(), dirs.back(), 0.6});
+        for (int c = 0; c < t.branches[1]; ++c) {
+            const double v = 0.3 + 0.68 * (c + 0.5) / t.branches[1], f = v * segs;
+            const int k = std::min(segs - 1, int(f));
+            V3 q = add(mul(limb[size_t(k)], 1 - (f - k)), mul(limb[size_t(k) + 1], f - k));
+            V3 e = splay(dirs[size_t(k)], t.angle[1] * kPi / 180 * rng.range(0.8, 1.2), c * golden + turn);
+            const double l2 = long_ * t.ratio[1] * (1.05 - 0.45 * v) * rng.range(0.8, 1.2);
+            std::vector<V3> twig{q};
+            std::vector<double> tr{base * 0.42 * (1.1 - 0.5 * v)};
+            const int steps = t.crown == "weep" ? 5 : 3;
+            for (int g = 1; g <= steps; ++g) {
+                e = norm3(add(wander(e, 0.3), {0, 0, -t.droop[1] * 0.55}));
+                q = add(q, mul(e, l2 / steps));
+                twig.push_back(q); tr.push_back(tr[0] * mix(1, 0.25, double(g) / steps));
+                if (t.twigs > 0 && (g > 1 || steps < 4)) buds.push_back({q, e, 0.55 + 0.4 * g / steps});
+            }
+            if (lod == 0) b.tube(twig, tr, 3, 0.45, 0.8);
+        }
+    }
+    // Cosses pendantes : la réserve de graines du Pli.
+    for (int n = 0; n < t.pods && lod < 2; ++n) {
+        const Bud& g = buds[rng.below(uint32_t(buds.size()))];
+        const double l = rng.range(0.7, 1.2);
+        std::vector<V3> pod;
+        std::vector<double> pr;
+        const double shape[] = {0.02, 0.13, 0.17, 0.1, 0.01};
+        for (int k = 0; k < 5; ++k) { pod.push_back(add(g.p, {0, 0, -0.15 - l * k / 4.0})); pr.push_back(shape[k]); }
+        b.tube(pod, pr, lod == 0 ? 6 : 4, 0.6, 0.9);
+    }
+    m.bark_indices = uint32_t(m.idx.size());
+    if (s.leaf.form == "none" || s.leaf.form.empty() || buds.empty() || t.twigs <= 0) return m;
+
+    // Feuillage : des bouquets autour de chaque bourgeon. Les normales pointent hors de la couronne, pour une lumière douce.
+    V3 heart{0, 0, 0};
+    for (auto& g : buds) heart = add(heart, mul(g.p, 1.0 / double(buds.size())));
+    const int budget = lod_budget[lod] - m.triangles();
+    const std::vector<V2> outline = leaf_outline(s.leaf, key(seed, 641, si));
+    const int leaf_tris = solid ? int(outline.size()) - 2 : 2;
+    int wanted = int(buds.size()) * t.twigs;
+    double grow = 1;
+    if (!solid) {
+        const int cap = lod == 0 ? 900 : (lod == 1 ? 260 : 60);
+        wanted = std::min(std::min(wanted, cap), std::max(1, budget / leaf_tris));
+        grow = std::sqrt(double(buds.size()) * t.twigs / wanted);
+        grow = dmin(grow, lod == 2 ? 3.4 : 2.4);
+    }
+    const double stride = double(buds.size()) * t.twigs / wanted;
+    const bool page = s.leaf.form == "page", needle = s.leaf.form == "needle";
+    for (int n = 0; n < wanted; ++n) {
+        Rng leaf(key(seed, 642, si, variant, int64_t(n * stride)));
+        const Bud& g = buds[std::min(buds.size() - 1, size_t(n * stride) / size_t(t.twigs))];
+        const double size = s.leaf.size * grow * leaf.range(0.75, 1.25);
+        V3 axis = splay(g.dir, leaf.range(0.25, 1.15), leaf.u() * kTau);
+        if (t.crown == "weep") axis = norm3(add(axis, {0, 0, -1.3}));
+        if (needle) axis = norm3(add(axis, {0, 0, 0.5}));
+        const V3 root = add(g.p, mul(axis, -0.12 * size));
+        V3 u, v;
+        frame(axis, u, v);
+        const double roll = leaf.u() * kTau;
+        double sr, cr;
+        sincos(roll, sr, cr);
+        const V3 side = add(mul(u, cr), mul(v, sr)), up = cross3(side, axis);
+        const V3 out = norm3(add(add(g.p, mul(heart, -1)), {0, 0, 0.35 * t.height * 0.2}));
+        if (!solid) {
+            // Un bouquet : un carré texturé, orienté comme le rameau.
+            const double half = 0.5 * size * (page ? 0.9 : 1);
+            const V3 n3 = norm3(add(mul(out, 1.0), mul(up, dot3(up, out) > 0 ? 0.35 : -0.35)));
+            const uint32_t a = b.vertex(add(root, mul(side, -half)), n3, 0, 0, g.sway), c = b.vertex(add(root, mul(side, half)), n3, 1, 0, g.sway);
+            const V3 tip = add(root, mul(axis, size));
+            const uint32_t d = b.vertex(add(tip, mul(side, half)), n3, 1, 1, dmin(1, g.sway + 0.2)), e = b.vertex(add(tip, mul(side, -half)), n3, 0, 1, dmin(1, g.sway + 0.2));
+            b.tri(a, c, d); b.tri(a, d, e);
+        } else {
+            // Feuille pleine, légèrement pliée le long de sa nervure.
+            const double k = size * 0.55;
+            uint32_t first = 0;
+            for (size_t i = 0; i < outline.size(); ++i) {
+                const V2 o = outline[i];
+                const V3 p = add(add(root, mul(axis, k * o.y)), add(mul(side, k * o.x), mul(up, k * (0.35 * dabs(o.x) - 0.25 * o.y * o.y))));
+                const uint32_t id = b.vertex(p, norm3(add(out, mul(up, 0.4))), 0.5 + o.x, o.y, dmin(1, g.sway + 0.2 * o.y));
+                if (i == 0) first = id;
+                if (i > 1) b.tri(first, id - 1, id);
+            }
+        }
+    }
+    return m;
+}
+
+// ---------------------------------------------------------------------------------------------- pierres
+
+Mesh Flora::rock(int si, int variant, int lod, uint64_t seed) const {
+    const std::string& id = species[size_t(si)].id;
+    Mesh m;
+    Builder b{m};
+    Rng rng(key(seed, 650, si, variant));
+    const uint32_t ns = uint32_t(rng.next());
+    const bool shard = id == "shell_shard", slag = id == "slag_stone";
+    const int cols = lod == 0 ? 16 : (lod == 1 ? 9 : 6), rows = lod == 0 ? 10 : (lod == 1 ? 6 : 4);
+    const double sx = shard ? 1.5 : rng.range(0.8, 1.3), sy = shard ? 1.0 : rng.range(0.7, 1.1), sz = shard ? 0.36 : rng.range(0.55, 1.05);
+    std::vector<V3> p;
+    for (int r = 0; r <= rows; ++r) for (int c = 0; c <= cols; ++c) {
+        double sa, ca, sb, cb;
+        sincos(kTau * (c % cols) / cols, sa, ca);
+        sincos(kPi * r / rows, sb, cb);
+        V3 q{sb * ca, sb * sa, cb};
+        const double n = fbm(q.x * 1.3 + 3.1 * q.z + variant * 7, q.y * 1.3 - 2.3 * q.z, ns, 3);
+        double k = 1 + (slag ? 0.42 : 0.26) * n;
+        if (!shard) k = std::floor(k * 5 + 0.5) / 5 * 0.45 + k * 0.55;             // facettes
+        q = {q.x * k * sx, q.y * k * sy, q.z * k * sz};
+        if (id == "leaf_stone") q.z = mix(q.z, std::floor(q.z * 5 + 0.4 * n) / 5, 0.6);  // pierre feuilletée
+        if (shard) q.z += 0.34 * (q.x * q.x * 0.3 + q.y * q.y * 0.5) - 0.1;          // plaque bombée
+        p.push_back(q);
+    }
+    const auto at = [&](int r, int c) { return p[size_t(r) * size_t(cols + 1) + size_t(c)]; };
+    for (int r = 0; r <= rows; ++r) for (int c = 0; c <= cols; ++c) {
+        const V3 du = add(at(r, (c + 1) % cols), mul(at(r, (c + cols - 1) % cols), -1)), dv = add(at(std::min(rows, r + 1), c % cols), mul(at(std::max(0, r - 1), c % cols), -1));
+        V3 n = norm3(cross3(dv, du));
+        if (r == 0) n = {0, 0, 1};
+        if (r == rows) n = {0, 0, -1};
+        if (dot3(n, at(r, c)) < 0 && !shard) n = mul(n, -1);
+        b.vertex(at(r, c), n, double(c) / cols * 3, double(r) / rows * 1.5, 0);
+    }
+    for (int r = 0; r < rows; ++r) for (int c = 0; c < cols; ++c) {
+        const uint32_t a = uint32_t(r * (cols + 1) + c), d = a + uint32_t(cols) + 1;
+        if (r > 0) b.tri(a, d, a + 1);
+        if (r + 1 < rows) b.tri(a + 1, d, d + 1);
+    }
+    m.bark_indices = uint32_t(m.idx.size());
+    return m;
+}
+
+}  // namespace aelyra::world
