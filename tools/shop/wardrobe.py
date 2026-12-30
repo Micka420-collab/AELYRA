@@ -2,6 +2,9 @@
 
 Il ne reçoit de la boutique qu'une liste d'identifiants : ni commande, ni prix, ni
 carte, ni âge. Une pièce retirée de cette liste cesse d'être montrée aussitôt.
+
+Une apparence est notée pour une classe d'arme, jamais sur l'arme elle-même : quand
+une arme tombe à la mort ou passe à un autre, son apparence n'y est pas.
 """
 from .catalog import need
 
@@ -21,7 +24,8 @@ class Wardrobe:
         self.playing[account], self.owner[character], self.class_of[character] = character, account, class_id
         (self.fighting.add if fighting else self.fighting.discard)(character)
 
-    def _calm(self, account):
+    def calm(self, account):
+        """Personnage en jeu, s'il ne se bat pas. Changer d'apparence, en vendre ou en acheter une attend la fin du combat."""
         character = self.playing.get(account)
         need(character, "Entre d’abord en jeu avec un personnage")
         need(character not in self.fighting, "Pas pendant un combat")
@@ -34,7 +38,7 @@ class Wardrobe:
 
     # -- demandes du joueur ----------------------------------------------------------
     def wear(self, account, product_id):
-        character = self._calm(account)
+        character = self.calm(account)
         need(product_id in self.looks(account), "Cette pièce n’est pas à toi")
         p = self.catalog.products[product_id]
         need(p["kind"] != "house", "Cet objet se pose dans la maison, il ne se porte pas")
@@ -43,7 +47,7 @@ class Wardrobe:
         return self.shown(character)
 
     def remove(self, account, product_id):
-        character = self._calm(account)
+        character = self.calm(account)
         need(product_id in self.shown(character).values(), "Tu ne portes pas cette pièce")
         del self.worn[character][self.slot(product_id)]
         return self.shown(character)

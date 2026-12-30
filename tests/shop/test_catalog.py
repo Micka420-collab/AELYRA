@@ -13,7 +13,7 @@ from tools.combat.dice import Dice
 from tools.estate.world import Refused as WorldRefused, Rules, World
 from tools.shop.catalog import Catalog, DATA, FORBIDDEN, PROBES, Refused, plain, said, shows, strict_json, total
 from tools.shop.check import DESIGN, main, problems
-from tests.shop.fake import OPEN, RAW, opened
+from tests.shop.fake import OPEN, RAW, START, opened
 
 
 def nodes(value, where=()):
@@ -35,8 +35,8 @@ class RealFileTest(TestCase):
         shop = Catalog.load()
         self.assertEqual(problems(shop), [])
         self.assertFalse(shop.open)
-        self.assertFalse(any(map(shop.on_sale, (*shop.products, *shop.bundles))))
-        self.assertEqual((len(shop.products), len(shop.workshops)), (60, 6))
+        self.assertFalse(any(shop.on_sale(i, START) for i in (*shop.products, *shop.bundles)))
+        self.assertEqual((len(shop.products), len(shop.workshops), sum("passing" in p for p in shop.products.values())), (66, 6, 6))
         self.assertTrue(shop.missing)
 
     def test_file_is_written_one_way(self):
@@ -45,10 +45,13 @@ class RealFileTest(TestCase):
     def test_the_command_says_ok_or_what_is_wrong(self):
         def run(raw):
             out = io.StringIO()
-            with patch.object(Catalog, "load", raw if callable(raw) else lambda: Catalog(raw)), redirect_stdout(out):
+            with patch.object(Catalog, "load", raw if callable(raw) else lambda: Catalog(raw)), patch("tools.shop.check.time", lambda: now), redirect_stdout(out):
                 return main(), out.getvalue()
+        now = START
         code, text = run(deepcopy(RAW))
-        self.assertEqual((code, text), (0, "OK : 60 pièces dans 6 ateliers, 6 ensembles, 0 pièces en vente, boutique fermée, %d conditions à remplir avant d’ouvrir.\n" % len(Catalog(RAW).missing)))
+        self.assertEqual((code, text), (0, "OK : 66 pièces dans 6 ateliers, dont 6 de passage, 6 ensembles, 0 pièces en vente, boutique fermée, %d conditions à remplir avant d’ouvrir.\n" % len(Catalog(RAW).missing)))
+        self.assertIn("66 pièces en vente, boutique ouverte.", run(opened())[1])
+        now = START - 1
         self.assertIn("60 pièces en vente, boutique ouverte.", run(opened())[1])
         raw = deepcopy(RAW)
         raw["workshops"][0]["zone_id"] = "nowhere"
@@ -80,7 +83,7 @@ class ShapeTest(TestCase):
         kinds = {tuple("*" if type(k) is int else k for k in where) + tuple(sorted(node)): (where, node) for where, node in nodes(RAW)}
         for where, node in kinds.values():
             for key in node:
-                if key != "with":                                    # seule clé facultative du fichier actuel
+                if key not in ("with", "passing"):                   # les seules clés facultatives du fichier actuel
                     with self.subTest(where=where, key=key):
                         self.broken(lambda raw: at(raw, where).pop(key))
 
@@ -91,7 +94,14 @@ class ShapeTest(TestCase):
             put("kinds", 0, "price_cents", value=400.0), put("kinds", 0, "price_cents", value=True), put("kinds", 0, "price_cents", value=-400), put("kinds", 0, "price_cents", value=0),
             put("kinds", 0, "price_cents", value=450), put("kinds", 0, "price_cents", value=200), put("kinds", 0, "price_cents", value="400"),
             put("open", value=0), put("open", value="false"), put("schema_version", value=True), put("status", value="ouverte"),
-            put("rules", "random_draw", value=True), put("rules", "random_draw", value=0), put("rules", "power", value="some"), put("rules", "limited_time", value=True),
+            put("rules", "random_draw", value=True), put("rules", "random_draw", value=0), put("rules", "power", value="some"), put("rules", "limited_time", value=True), put("rules", "limited_stock", value=True),
+            put("rules", "countdown", value=True), put("rules", "passing_reissued", value=True), put("rules", "lost_on_death", value=True), put("rules", "looted_by_players", value=True), put("rules", "tradable", value=True),
+            put("rules", "resale", "cash_out", value=True), put("rules", "resale", "currency", value="EUR"), put("rules", "resale", "sellers", value="everyone"), put("rules", "resale", "buyer_picks_seller", value=True),
+            put("rules", "resale", "first_prices_gold", "weapon", value=[1500, 90]), put("rules", "resale", "first_prices_gold", "weapon", value=[90]), put("rules", "resale", "first_prices_gold", "weapon", value=[90.0, 1500]),
+            put("rules", "resale", "first_prices_gold", "weapon", value=[9, 1500]), put("rules", "resale", "first_prices_gold", "weapon", value=[90, 100001]), put("rules", "resale", "first_prices_gold", "weapon", value=[90, 90]),
+            put("labels", "passing", value="En vente un moment."), put("labels", "passing", value="Du %s au %s."),
+            put("products", 60, "passing", value=None), put("products", 60, "passing", "from", value="01/04/2027"), put("products", 60, "passing", "until", value="2027-02-30"), put("products", 60, "passing", "until", value="20270430"),
+            put("products", 60, "passing", "until", value=20270430), put("products", 60, "passing", "until", value="2027-04-30T00:00:00"),
             put("rules", "found_in_game", value=True), put("rules", "withdrawal_days", value=13), put("rules", "adult_age", value=16), put("rules", "bundle_percent", value=101),
             put("rules", "refund_max_days", value=15), put("rules", "cap_choices_cents", value=[]), put("rules", "currency", value="USD"),
             put("labels", "order", value="Acheter"), put("labels", "withdraw", value="Aide"), put("moments", 0, "in_combat", value=True),
@@ -112,8 +122,18 @@ class ShapeTest(TestCase):
     def test_every_number_has_its_bounds(self):
         bounds = {
             "bundle_percent": (50, 100), "bundle_min_pieces": (2, 10), "quote_min": (5, 60), "order_min": (10, 120), "orders_per_day_max": (1, 50), "withdrawal_days": (14, 14),
-            "withdrawal_margin_days": (4, 30), "refund_max_days": (1, 14), "adult_age": (18, 18), "cap_raise_delay_h": (24, 720), "minor_cap_max_cents": (100, 5000),
+            "withdrawal_margin_days": (4, 30), "refund_max_days": (1, 14), "adult_age": (18, 18), "cap_raise_delay_h": (24, 720), "minor_cap_max_cents": (100, 5000), "passing_days_min": (28, 365),
         }
+        market = {
+            "hold_days": (20, 180), "protect_days": (3, 30), "block_days": (7, 180), "fee_percent": (5, 30), "sales_max": (1, 10), "gold_max": (500, 50000), "purchases_max": (1, 30), "window_days": (20, 180),
+            "usual_sales_min": (5, 50), "usual_sales_max": (10, 200), "spread": (2, 10),
+        }
+        self.assertEqual({k for k, v in RAW["rules"]["resale"].items() if type(v) is int}, set(market))
+        for key, (low, high) in market.items():
+            for value in (low, high):
+                Catalog(opened(lambda raw: raw["rules"]["resale"].update({key: value})))
+            for value in (low - 1, high + 1):
+                self.broken(lambda raw: raw["rules"]["resale"].update({key: value}))
         self.assertEqual({k for k, v in RAW["rules"].items() if type(v) is int}, set(bounds))
         for key, (low, high) in bounds.items():
             step = 100 if key.endswith("cents") else 1
@@ -148,7 +168,7 @@ class FaultTest(TestCase):
             self.says("ouverte alors qu’il manque : " + row["id"], lambda raw: raw["before_opening"][i].update(done=False), full)
             raw = deepcopy(full)
             raw["before_opening"][i]["done"] = False
-            self.assertFalse(any(map(Catalog(raw).on_sale, OPEN.products)), "même mal ouvert, rien ne se vend")
+            self.assertFalse(any(Catalog(raw).on_sale(i, START) for i in OPEN.products), "même mal ouvert, rien ne se vend")
         self.says("conditions d’ouverture", lambda raw: raw["before_opening"].pop(), full)
         self.says("se contredisent", lambda raw: raw.update(status="proposal_not_for_sale"), full)
         self.says("brouillon", lambda raw: raw["rules"].update(terms_version="draft-2"), full)
@@ -156,13 +176,13 @@ class FaultTest(TestCase):
     def test_only_an_approved_piece_is_sold(self):
         for state in ("brief", "concept_review", "mesh_draft", "tech_review", "game_test"):
             shop = Catalog(opened(lambda raw: raw["products"][0].update(state=state)))
-            self.assertEqual([shop.on_sale(i) for i in ("shop_headband_sword", "shop_engraver_axe", "shop_set_binders", "shop_set_potters")], [False, True, False, True])
+            self.assertEqual([shop.on_sale(i, START) for i in ("shop_headband_sword", "shop_engraver_axe", "shop_set_binders", "shop_set_potters")], [False, True, False, True])
         shop = Catalog(opened(lambda raw: raw["products"][0].update(retired=True)))
-        self.assertEqual([shop.on_sale(i) for i in ("shop_headband_sword", "shop_set_binders")], [False, True])
+        self.assertEqual([shop.on_sale(i, START) for i in ("shop_headband_sword", "shop_set_binders")], [False, True])
         self.assertNotIn("shop_headband_sword", shop.parts("shop_set_binders"))
         for left, sold in ((2, True), (1, False)):                   # un ensemble commence à deux pièces
             shop = Catalog(opened(lambda raw: [p.update(retired=True) for p in raw["products"][left:10]]))
-            self.assertEqual(shop.on_sale("shop_set_binders"), sold)
+            self.assertEqual(shop.on_sale("shop_set_binders", START), sold)
 
     def test_range_is_complete(self):
         self.says("il faut cinq armes", lambda raw: raw["products"].pop(3))
@@ -189,6 +209,33 @@ class FaultTest(TestCase):
         self.says("mineur", lambda raw: raw["rules"].update(minor_cap_max_cents=500))
         for caps, minor in (([900, 5000], 900), ([1000, 5000, 10000], 5000)):                # justes limites
             self.assertEqual(Catalog(opened(lambda raw: raw["rules"].update(cap_choices_cents=caps, minor_cap_max_cents=minor))).faults, ())
+
+    def test_the_whole_range_fits_in_one_account(self):
+        with patch("tools.shop.catalog.LOOKS_MAX", len(RAW["products"])):
+            self.assertEqual(Catalog(deepcopy(RAW)).faults, ())
+        with patch("tools.shop.catalog.LOOKS_MAX", len(RAW["products"]) - 1):
+            self.says("plus de pièces que le serveur de jeu n’en accepte", lambda raw: None)
+
+    def test_a_piece_that_can_be_returned_is_never_resold(self):
+        def rules(**changes):
+            return lambda raw: raw["rules"]["resale"].update(changes)
+        self.says("ne doit pas pouvoir se revendre", lambda raw: raw["rules"].update(withdrawal_margin_days=16))       # 14 + 16 : le trentième jour, on peut encore rendre
+        self.says("compterait deux fois", rules(window_days=31))
+        self.says("plus de ventes pour un prix habituel", rules(usual_sales_min=21))
+        for fine in (lambda raw: raw["rules"].update(withdrawal_margin_days=15), rules(window_days=30), rules(usual_sales_min=20)):
+            self.assertEqual(Catalog(opened(fine)).faults, ())
+
+    def test_a_passing_piece_has_two_dates_and_stays_long_enough(self):
+        def dates(first, last):
+            return lambda raw: raw["products"][60].update(passing={"from": first, "until": last})
+        for half in (("2027-01-01", None), (None, "2027-01-28")):
+            self.says("shop_almanac : il faut les deux dates, ou aucune", dates(*half))
+        self.says("shop_almanac : en vente moins de 28 jours", dates("2027-01-01", "2027-01-27"))
+        self.says("shop_almanac : en vente moins de 28 jours", dates("2027-01-28", "2027-01-01"))
+        for fine in (("2027-01-01", "2027-01-28"), ("2027-01-01", "2027-12-31"), (None, None)):
+            self.assertEqual(Catalog(opened(dates(*fine))).faults, ())
+        shop = Catalog(opened(dates(None, None)))                    # approuvée mais sans date : pas en vente
+        self.assertFalse(shop.on_sale("shop_almanac", START))
 
     def test_words_that_sell_a_rank_or_a_fear(self):
         probes = {
@@ -256,7 +303,7 @@ class BorderTest(TestCase):
         self.assertIn("shop_headband_sword : « source » ne mène à rien", problems(Catalog(raw)))
 
     def test_the_game_ledger_does_not_know_paid_looks(self):
-        """Une apparence n'est pas un objet : elle ne se porte pas dans un sac, ne se vend pas et ne se perd pas à la mort."""
+        """Une apparence n'est pas un objet : elle n'est dans aucun sac, ne passe pas par le marché et ne se perd pas à la mort."""
         world = World(Rules.load(), Dice(b"essai", "boutique"))
         for piece in (*OPEN.products, *OPEN.bundles):
             with self.assertRaises(WorldRefused):
@@ -271,16 +318,16 @@ class PriceTest(TestCase):
                 left = [OPEN.price(i) for i in parts if i not in taken]
                 if len(left) < 2:
                     with self.assertRaises(Refused):
-                        OPEN.offer("shop_set_binders", set(taken))
+                        OPEN.offer("shop_set_binders", set(taken), START)
                     continue
-                offer = OPEN.offer("shop_set_binders", set(taken))
+                offer = OPEN.offer("shop_set_binders", set(taken), START)
                 self.assertEqual({i for i, _, _ in offer.lines}, set(parts) - set(taken))
                 self.assertTrue(0 < offer.cents < sum(left) and offer.cents % 100 == 0 and offer.cents <= sum(left) * 85 / 100, offer)
-        self.assertEqual(OPEN.offer("shop_set_binders").cents, 3900)
+        self.assertEqual(OPEN.offer("shop_set_binders", (), START).cents, 3900)
         self.assertEqual((total([400], 100), total([300, 300], 85), total([300, 400], 100)), (400, 500, 700))
 
     def test_same_price_for_everyone(self):
-        self.assertEqual({OPEN.offer("shop_fog_bell", taken).cents for taken in ((), ("shop_half_fathom_sword",), OPEN.parts("shop_set_potters"))}, {400})
+        self.assertEqual({OPEN.offer("shop_fog_bell", taken, START).cents for taken in ((), ("shop_half_fathom_sword",), OPEN.parts("shop_set_potters"))}, {400})
 
     def test_plain_names(self):
         self.assertEqual({plain(x) for x in ("Été Pressé", "ete-presse", "  ÉTÉ   PRESSÉ ")}, {"ete presse"})

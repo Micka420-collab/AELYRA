@@ -2,12 +2,14 @@
 
     python -m tests.shop.broken_rules            toutes les règles
     python -m tests.shop.broken_rules 2/4        la deuxième part sur quatre
+    python -m tests.shop.broken_rules till.py    un seul fichier
     python -m tests.shop.broken_rules --fine     aussi chaque comparaison, « et », « ou », « non » et nombre : à lire, car
                                                  certains de ces changements ne changent rien (taille d'un message, d'une mémoire)
 
-Rien n'est écrit sur le disque : chaque essai tourne dans un processus à part, l'un
-après l'autre, où un seul fichier de `tools/shop` a changé. Une règle `need(...)` ou
-`ok(...)`, ou un invariant de l'audit, y devient « toujours vrai ».
+Rien n'est écrit sur le disque : chaque essai tourne dans un processus à part, où un
+seul fichier de `tools/shop` a changé. Une règle `need(...)` ou `ok(...)`, ou un
+invariant de l'audit, y devient « toujours vrai » ; une raison de refuser, dans une
+fonction `..._bar`, n'arrive plus jamais.
 """
 import ast
 import importlib.abc
@@ -18,11 +20,11 @@ import signal
 import sys
 import unittest
 
-import tools.estate.world                  # noqa: F401  chargé une fois pour tous les essais
+import tools.estate.game                   # noqa: F401  chargé une fois pour tous les essais
 
 SHOP = Path(__file__).resolve().parents[2] / "tools" / "shop"
-SUITES = {"catalog": ("catalog", "attacks", "store"), "check": ("catalog",)}       # les autres fichiers ne changent rien au catalogue
-SERVER = ("payment", "attacks", "store", "random")                                 # les plus rapides d'abord
+SUITES = {"catalog": ("catalog", "attacks", "store", "resale"), "check": ("catalog",), "resale": ("resale", "random"), "till": ("resale", "random")}
+SERVER = ("payment", "attacks", "resale", "store", "random")                       # les plus rapides d'abord ; aucun ne regarde le contrôle du catalogue
 SWAPS = {ast.Lt: "<=", ast.LtE: "<", ast.Gt: ">=", ast.GtE: ">", ast.Eq: "!=", ast.NotEq: "==", ast.In: "not in", ast.NotIn: "in", ast.Is: "is not", ast.IsNot: "is"}
 NAMES = dict(zip(SWAPS, ("<", "<=", ">", ">=", "==", "!=", "in", "not in", "is", "is not")))
 
@@ -49,6 +51,9 @@ def breaks(file, fine):
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("need", "ok"):
             swap(node.args[0], "True", "règle retirée")
+        if isinstance(node, ast.FunctionDef) and node.name.endswith("bar"):
+            for reason in (n for n in ast.walk(node) if isinstance(n, (ast.If, ast.IfExp))):
+                swap(reason.test, "False", "raison de refuser retirée")
         if isinstance(node, ast.FunctionDef) and node.name == "audit":
             for table in (n.value for n in ast.walk(node) if isinstance(n, ast.Assign) and isinstance(n.value, ast.Dict) and len(n.value.keys) > 5):
                 for value in table.values:
@@ -108,27 +113,37 @@ def trial(file, source):
     return ""
 
 
-def alone(file, source):
-    """Un processus par essai : rien ne passe de l'un à l'autre."""
-    read, write = os.pipe()
-    child = os.fork()
-    if not child:
-        os.close(read)
-        os.write(write, trial(file, source).encode()[:500])
-        os._exit(0)
-    os.close(write)
-    with os.fdopen(read, "rb") as pipe:
-        seen = pipe.read().decode(errors="replace")
-    return "sans fin" if os.waitpid(child, 0)[1] else seen
+def together(rows, jobs):
+    """Un processus par essai, plusieurs à la fois : rien ne passe de l'un à l'autre. Rend chaque règle et ce qui s'en est aperçu, dès qu'on le sait."""
+    left, running = list(rows), {}
+    while left or running:
+        while left and len(running) < jobs:
+            row = left.pop(0)
+            read, write = os.pipe()
+            child = os.fork()
+            if not child:
+                os.close(read)
+                os.write(write, trial(row[0], row[3]).encode()[:500])
+                os._exit(0)
+            os.close(write)
+            running[child] = row, read
+        child, failed = os.wait()
+        row, read = running.pop(child)
+        with os.fdopen(read, "rb") as pipe:
+            yield row, "sans fin" if failed else pipe.read().decode(errors="replace")
 
 
 def main(args):
-    fine = "--fine" in args
+    fine, names = "--fine" in args, [a for a in args if a.endswith(".py")]
     part, parts = map(int, next((a for a in args if "/" in a), "1/1").split("/"))
-    rows = [(file, *row) for file in sorted(SHOP.glob("*.py")) for row in breaks(file, fine)]
-    rows, missed = rows[part - 1::parts], []
-    for file, line, what, source in rows:
-        seen = alone(file, source)
+    rows = [(file, *row) for file in sorted(SHOP.glob("*.py")) if not names or file.name in names for row in breaks(file, fine)]
+    rows, missed, jobs = rows[part - 1::parts], [], os.cpu_count() or 1
+    # Témoin : sans rien casser, tout doit passer. Sinon chaque règle paraîtrait remarquée.
+    wrong = ["%s : %s" % (row[0].name, seen) for row, seen in together([(file, 0, "", file.read_text("utf-8")) for file in sorted({row[0] for row in rows})], jobs) if seen]
+    if wrong:
+        print("Les essais échouent déjà sans rien casser :\n" + "\n".join(wrong))
+        return 2
+    for (file, line, what, _), seen in together(rows, jobs):
         if not seen:
             missed.append((file.name, line, what))
             print("NON VU  %s:%d  %s" % missed[-1], flush=True)

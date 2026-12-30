@@ -2,6 +2,7 @@
 from functools import lru_cache
 import json
 import sys
+from time import time
 
 from .catalog import Catalog, ROOT, Refused, plain
 
@@ -64,8 +65,9 @@ def main():
         print("\n".join("ERREUR : " + x for x in bad))
         return 1
     door = "boutique ouverte" if catalog.open else "boutique fermée, %d conditions à remplir avant d’ouvrir" % len(catalog.missing)
-    print("OK : %d pièces dans %d ateliers, %d ensembles, %d pièces en vente, %s." % (
-        len(catalog.products), len(catalog.workshops), len(catalog.bundles), sum(map(catalog.on_sale, catalog.products)), door))
+    now = int(time())
+    print("OK : %d pièces dans %d ateliers, dont %d de passage, %d ensembles, %d pièces en vente, %s." % (
+        len(catalog.products), len(catalog.workshops), sum("passing" in p for p in catalog.products.values()), len(catalog.bundles), sum(catalog.on_sale(i, now) for i in catalog.products), door))
     return 0
 
 

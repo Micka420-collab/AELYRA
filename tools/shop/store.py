@@ -1,20 +1,22 @@
 """Boutique : devis, commandes, paiements confirmés, rétractations et remboursements.
 
 Le client n'envoie que des identifiants : chaque prix est calculé ici. Une
-apparence n'est notée nulle part : elle se déduit des commandes payées, si bien
-qu'aucune ne peut exister sans la sienne. Se rétracter, lire un reçu et porter ce
-qu'on a restent possibles quand la boutique est fermée.
+apparence se déduit des commandes payées, si bien qu'aucune ne peut exister sans
+la sienne ; seule une revente à un autre joueur la fait changer de compte, voir
+`resale.py`. Se rétracter, lire un reçu et porter ce qu'on a restent possibles
+quand la boutique est fermée.
 """
 from copy import deepcopy
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from operator import attrgetter
 from secrets import randbits
 
-from .catalog import need, shape, total
-from .ledger import ACCOUNT, DAY, Ledger, moment
+from .catalog import DAY, need, shape, total
+from .ledger import ACCOUNT, Ledger, moment
 from .payment import AMOUNT_MAX, FACT, RANK, REVERSED, coherent, gaps, money
+from .resale import KEPT, Resale, TAKEN, copy_of, piece_of
 from .wardrobe import Wardrobe
+from .words import euros, gold, iso, last_day, price
 
 # Attend l'argent ; donne ses pièces ; attend une personne ; ne donnera plus rien.
 WAITING, LIVE, HELD, CLOSED = "waiting", "live", "held", "closed"
@@ -24,15 +26,16 @@ STATUS = {
     "refunded": "Remboursée", "disputed": "Paiement contesté auprès de la banque", "cancelled": "Annulée par la boutique",
 }
 PARENT = "La boutique demande l’accord d’un parent"
-MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
 
-# La seule liste de demandes qu'un client peut faire : méthode, une lettre par argument, écrit ou lit seulement.
+# La seule liste de demandes qu'un client peut faire : méthode, une lettre par argument, écrit ou lit seulement, et parfois la méthode qui répond une fois tout écrit.
 # s texte, i entier, b booléen, l liste de textes. Les lettres après « / » sont facultatives.
 COMMANDS = {
     "shop.browse": ("browse", "", False), "shop.owned": ("owned", "", False), "shop.receipt": ("receipt", "s", False),
     "shop.cap": ("set_cap", "i", True), "shop.quote": ("quote", "s", True), "shop.order": ("order", "sss/l", True),
     "shop.withdraw": ("withdraw", "s", True), "shop.confirm": ("confirm", "s", True),
     "shop.wear": ("wardrobe.wear", "s", True), "shop.remove": ("wardrobe.remove", "s", True), "shop.base_looks": ("wardrobe.base_looks", "b", True),
+    "resale.browse": ("resale.browse", "", False), "resale.mine": ("resale.mine", "", False), "resale.sell": ("resale.sell", "sii", True), "resale.cancel": ("resale.cancel", "s", True),
+    "resale.buy": ("resale.reserve", "si", True, "resale.outcome"), "resale.recover": ("resale.recover", "", True),
 }
 CHECKS = {
     "s": lambda v: type(v) is str and 0 < len(v) <= 120, "i": lambda v: type(v) is int, "b": lambda v: type(v) is bool,
@@ -45,25 +48,6 @@ def one_line(value):
     return type(value) is str and 3 <= len(value) <= 200 and value.isprintable()
 
 
-def iso(at):
-    return datetime.fromtimestamp(at, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def euros(cents):
-    return "%d €" % (cents // 100) if cents % 100 == 0 else "%d,%02d €" % divmod(cents, 100)
-
-
-def price(cents):
-    """Prix tel que l'écran le montre : il n'a rien à calculer ni à arrondir."""
-    return euros(cents) + " TTC"
-
-
-def last_day(until):
-    """Dernier jour écrit en toutes lettres. Il est fini partout sur Terre quand le serveur ferme : la phrase est vraie dans tous les fuseaux."""
-    day = datetime.fromtimestamp(until - 2 * DAY, timezone.utc)
-    return "%s %s %d" % ("1er" if day.day == 1 else day.day, MONTHS[day.month - 1], day.year)
-
-
 @dataclass
 class Account:
     adult: bool | None = None              # None : âge inconnu, traité comme celui d'un mineur
@@ -73,6 +57,8 @@ class Account:
     later: tuple | None = None             # hausse demandée : (plafond, heure où elle prendra effet)
     frozen: str | None = None              # commande contestée qui a suspendu les achats
     returned: tuple = ()                   # pièces déjà rendues par une rétractation
+    resale_from: int = 0                   # la revente est fermée jusque-là, après « Ce n'était pas moi »
+    recovered: int = 0                     # combien de fois ce geste a servi
 
 
 @dataclass
@@ -134,8 +120,10 @@ class Order:
 
 
 class Store(Ledger):
-    def __init__(self, catalog, now=0, gate=None, seller=None, bits=randbits):
-        """`gate` porte les clés du prestataire et `seller` l'identité du vendeur : ni l'un ni l'autre n'est dans le dépôt."""
+    def __init__(self, catalog, now=0, gate=None, seller=None, bits=randbits, till=None):
+        """`gate` porte les clés du prestataire et `seller` l'identité du vendeur : ni l'un ni l'autre n'est dans le dépôt.
+
+        `till` est la caisse tenue par le jeu. Sans elle, rien ne se revend."""
         super().__init__(now)
         need(not catalog.faults, "Catalogue refusé : " + "; ".join(catalog.faults[:3]))
         if seller is not None:
@@ -145,7 +133,8 @@ class Store(Ledger):
         self.by_account = {}               # compte -> numéros de ses commandes : un simple index, qui se recalcule
         self.events = {}                   # notification -> (contenu, heure)
         self.strays = {}                   # paiements annoncés pour une commande inconnue
-        self.wardrobe = Wardrobe(catalog, self.looks)
+        self.promised = {}                 # pièce de passage -> ses dates, dès qu'elle a été en vente
+        self.wardrobe, self.resale = Wardrobe(catalog, self.looks), Resale(self, till)
         self.apply(self.write, "catalog", catalog.mark)
 
     @property
@@ -159,18 +148,20 @@ class Store(Ledger):
     def do(self, key, account, command, *args):
         """Porte d'entrée des clients : demande connue, bien formée, puis exécutée une seule fois."""
         need(type(command) is str and command in COMMANDS, "Demande inconnue")
-        name, form, writes = COMMANDS[command]
+        name, form, writes, *answer = COMMANDS[command]
         least, letters = len(form.partition("/")[0]), form.replace("/", "")
         need(least <= len(args) <= len(letters) and all(CHECKS[c](v) for c, v in zip(letters, args)), "Demande mal formée")
         action = attrgetter(name)(self)
         if writes:
-            return self.run(key, account, action, *args)
+            result = self.run(key, account, action, *args)
+            self.resale.flush()                                                    # l'or décidé ici part tout de suite ; une panne ne perd rien
+            return attrgetter(answer[0])(self)(account, result) if answer else result
         need(type(account) is str and ACCOUNT.fullmatch(account), "Compte invalide")
         return deepcopy(action(account, *args))
 
     # -- faits du serveur ----------------------------------------------------------
     def clock(self, now):
-        """Avance l'heure. Une commande qui n'est pas payée à temps se ferme ici."""
+        """Avance l'heure. Une commande qui n'est pas payée à temps se ferme ici, et une revente devient définitive."""
         need(moment(now) and self.now <= now, "Heure invalide")
 
         def move():
@@ -179,6 +170,7 @@ class Store(Ledger):
                 if o.phase == WAITING and now >= o.expires:
                     self._close(o, "expired")
         self.apply(move)
+        self.resale.tick()
 
     def facts(self, account, adult=None, parent=False, parent_cap=None):
         """Ce que sait le service des comptes. Ce qu'il ignore n'est jamais supposé : un âge inconnu est celui d'un mineur."""
@@ -188,15 +180,24 @@ class Store(Ledger):
         self.apply(lambda: self.change(self._account(account), adult=adult, parent=parent, parent_cap=parent_cap))        # rien au journal : l'âge n'a pas à y rester
 
     def renew(self, catalog):
-        """Nouvelle version de la gamme. Une pièce vendue ne disparaît pas : elle peut seulement être retirée de la vente."""
+        """Nouvelle version de la gamme. Une pièce vendue ne disparaît pas : elle peut seulement être retirée de la vente.
+
+        Une pièce de passage déjà mise en vente garde ses dates pour toujours : ni plus tôt, ni plus tard, ni une seconde fois,
+        même si la boutique a fermé entre-temps."""
         need(not catalog.faults, "Catalogue refusé : " + "; ".join(catalog.faults[:3]))
-        old = self.catalog.products
-        for piece in {p for o in self.orders.values() if o.phase != CLOSED for p in o.pieces}:
+        old, promised = self.catalog.products, dict(self.promised)
+        for piece in old:
+            dates = self.catalog.dates(piece)
+            if self.catalog.open and dates and self.now >= dates[0]:
+                promised[piece] = old[piece]["passing"]
+        for piece, dates in promised.items():
+            need(catalog.products.get(piece, {}).get("passing") == dates, piece + " : ses dates ont été annoncées, elles ne changent plus")
+        for piece in sorted({p for o in self.orders.values() if o.phase != CLOSED for p in o.pieces} | {piece_of(c) for c in self.resale.deeds} | {x.piece for x in self.resale.sales.values()}):
             new = catalog.products.get(piece, {})
             need(all(new.get(k) == old[piece].get(k) for k in ("kind", "class", "moment")), piece + " : déjà vendue, elle ne peut ni disparaître ni changer de sorte")
         self.apply(self.write, "catalog", catalog.mark)
         self.catalog = self.wardrobe.catalog = catalog
-        self.quotes = {}
+        self.quotes, self.promised = {}, promised
 
     # -- comptes ----------------------------------------------------------------------
     def _account(self, account):
@@ -210,12 +211,25 @@ class Store(Ledger):
         need(o is not None and o.account == account, "Commande inconnue")      # même réponse si elle est à quelqu'un d'autre
         return o
 
+    def copies(self, account):
+        """Exemplaires de ce compte, et depuis quand : ceux de ses commandes payées qu'il n'a pas revendus, et ceux que d'autres joueurs lui ont vendus."""
+        sold = self.resale.deeds
+        first = {copy_of(o.id, p): o.given_at for o in self._mine(account) if o.phase == LIVE for p in o.pieces}
+        return {c: at for c, at in first.items() if c not in sold} | {c: sold[c].at for c in self.resale.held.get(account, ())}
+
+    def pieces(self, account):
+        """Toutes les pièces que ce compte a, vend ou attend. Jamais deux fois la même."""
+        waiting = [p for o in self._mine(account) if o.phase in (WAITING, HELD) for p in o.pieces]
+        return waiting + [piece_of(c) for c in self.copies(account)] + self.resale.bought(account, TAKEN, KEPT)
+
     def _taken(self, account):
-        return {p for o in self._mine(account) if o.phase != CLOSED for p in o.pieces}
+        return set(self.pieces(account))
 
     def looks(self, account):
-        """Apparences possédées : tout ce que le serveur de jeu saura de la boutique."""
-        return sorted(p for o in self._mine(account) if o.phase == LIVE for p in o.pieces)
+        """Apparences possédées : tout ce que le serveur de jeu saura de la boutique.
+
+        Une pièce mise en vente n'en fait plus partie. Une pièce achetée à un joueur en fait partie tout de suite."""
+        return sorted([piece_of(c) for c in self.copies(account) if c not in self.resale.away] + self.resale.bought(account, KEPT))
 
     def _cap(self, a):
         """Plafond choisi, hausse comprise si son délai est passé. Rien tant qu'il n'a pas été choisi."""
@@ -269,14 +283,15 @@ class Store(Ledger):
             return {"open": False, "text": PARENT if self.open else self.catalog.labels["closed"]}
         shop, owned, taken = self.catalog, set(self.looks(account)), self._taken(account)
         worn = set(self.wardrobe.shown(self.wardrobe.playing.get(account)).values())
-        sets = [b for b in shop.bundles if shop.on_sale(b) and len(set(shop.parts(b)) - taken) >= self.rules["bundle_min_pieces"]]
+        sets = [b for b in shop.bundles if shop.on_sale(b, self.now) and len(set(shop.parts(b)) - taken) >= self.rules["bundle_min_pieces"]]
         return {
             "open": True, "text": self.rules["text"], "currency": self.rules["currency"], "budget": self._budget(account),
             "cap_choices": [c for c in self.rules["cap_choices_cents"] if a.adult is True or c <= self.rules["minor_cap_max_cents"]],
             "products": [{"id": i, "workshop": p["workshop"], "kind": p["kind"], "class": p.get("class"), "name": p["name"], "look": p["look"], "detail": p["detail"],
-                          "cents": shop.price(i), "price": price(shop.price(i)), "owned": i in owned, "pending": i in taken - owned, "worn": i in worn}
-                         for i, p in shop.products.items() if shop.on_sale(i)],
-            "bundles": [{"id": b, "name": o.name, "pieces": [line[0] for line in o.lines], "cents": o.cents, "price": price(o.cents)} for b in sets for o in [shop.offer(b, taken)]],
+                          "cents": shop.price(i), "price": price(shop.price(i)), "owned": i in owned, "pending": i in taken - owned, "worn": i in worn,
+                          "passing": shop.labels["passing"] % last_day(shop.dates(i)[1]) if "passing" in p else None}
+                         for i, p in shop.products.items() if shop.on_sale(i, self.now)],
+            "bundles": [{"id": b, "name": o.name, "pieces": [line[0] for line in o.lines], "cents": o.cents, "price": price(o.cents)} for b in sets for o in [shop.offer(b, taken, self.now)]],
         }
 
     def _waiver(self, account, offer):
@@ -292,7 +307,7 @@ class Store(Ledger):
     def quote(self, account, item):
         """Devis : le seul endroit où un prix se calcule. Un devis remplace le précédent."""
         self._buyer(account)
-        offer = self.catalog.offer(item, self._taken(account))
+        offer = self.catalog.offer(item, self._taken(account), self.now)
         waiver = self._waiver(account, offer)
         q = Quote(str(self._bits(64)), offer, self.now + self.rules["quote_min"] * 60)
         self.assign(self.quotes, account, q)
@@ -307,7 +322,7 @@ class Store(Ledger):
         a, q, rules = self._buyer(account), self.quotes.get(account), self.rules
         need(q is not None and q.id == quote_id, "Devis inconnu")
         need(self.now < q.expires, "Ce devis a expiré, demandes-en un autre")
-        need(q.offer == self.catalog.offer(q.offer.item, self._taken(account)), "Ce devis n’est plus juste, demandes-en un autre")
+        need(q.offer == self.catalog.offer(q.offer.item, self._taken(account), self.now), "Ce devis n’est plus juste, demandes-en un autre")
         need(label == self.catalog.labels["order"], "Le bouton de commande n’est pas le bon : rien n’est commandé")
         need(terms == rules["terms_version"], "Les conditions de vente ont changé : relis-les avant de commander")
         need(tuple(waiver) == self._waiver(account, q.offer), "Les accords donnés ne sont pas ceux qui sont demandés")
@@ -385,6 +400,7 @@ class Store(Ledger):
             a = self._account(o.account)
             self.change(a, frozen=a.frozen or o.id)
             self.write("freeze", o.account, o.id)
+            self.resale.freeze(o.account)
             if back:
                 self._flag(o, "contestée alors qu’elle était déjà remboursée")
         if o.phase != CLOSED:
@@ -416,6 +432,9 @@ class Store(Ledger):
         """La commande ne donne plus rien. Ce qui a été payé et pas encore rendu devient dû."""
         if o.phase == LIVE:
             self.write("take", o.id, o.pieces)
+            gained = self.resale.recall(o)
+            if gained:
+                self._flag(o, "déjà revendue pour %s" % gold(gained))
         self.change(o, phase=CLOSED, closed_at=self.now, why=why, owed=o.received - o.refunded)
         self.write("close", o.id, why, o.owed)
 
@@ -452,6 +471,8 @@ class Store(Ledger):
         """Ce qui empêche de renoncer à cette commande. Tant qu'elle n'a rien donné, rien ne l'empêche."""
         if o.phase == CLOSED:
             return "Cette commande est déjà close"
+        if o.phase == LIVE and self.resale.moved(o):
+            return "Une pièce de cette commande est en vente, ou déjà revendue"
         if o.phase == LIVE and o.waiver:
             return "Tu as demandé cette pièce tout de suite, en renonçant à changer d’avis"
         return "Le délai pour changer d’avis est passé" if o.phase == LIVE and self.now >= self._until(o) else None
@@ -494,8 +515,8 @@ class Store(Ledger):
 
     # -- décisions d'une personne ---------------------------------------------------------------
     def to_review(self):
-        """Tout ce qui attend une personne : commandes, paiements inconnus, comptes suspendus."""
-        return {"orders": {o.id: o.review for o in self.orders.values() if o.review}, "strays": deepcopy(self.strays), "frozen": {i: a.frozen for i, a in self.accounts.items() if a.frozen}}
+        """Tout ce qui attend une personne : commandes, paiements inconnus, comptes suspendus, gestes que le jeu n'a pas pu faire."""
+        return {"orders": {o.id: o.review for o in self.orders.values() if o.review}, "strays": deepcopy(self.strays), "frozen": {i: a.frozen for i, a in self.accounts.items() if a.frozen}, "stuck": dict(self.resale.stuck)}
 
     def decide(self, who, decision, subject, why):
         """Décision d'une personne, signée d'un rôle et motivée. Le journal la garde ; il ne contient aucun nom."""
@@ -547,6 +568,7 @@ class Store(Ledger):
             free, until = not self._bar(o), self._until(o)
             timed = free and o.phase == LIVE
             return {"order": o.id, "at": iso(o.created), "name": o.name, "pieces": o.names, "cents": o.cents, "price": price(o.cents), "currency": o.currency,
+                    "resold": [n for p, n, _ in o.lines if copy_of(o.id, p) in self.resale.deeds],
                     "state": o.why or o.phase, "status": self._status(o), "withdraw": self.catalog.labels["withdraw"] if free else None, "withdraw_asked": free and o.asked_at is not None,
                     "withdraw_before": iso(until) if timed else None, "withdraw_text": "Tu peux changer d’avis jusqu’au %s inclus." % last_day(until) if timed else None}
         return {"looks": self.looks(account), "orders": [row(o) for o in self._mine(account)]}
@@ -571,6 +593,7 @@ class Store(Ledger):
         self.events = {i: e for i, e in self.events.items() if e[1] >= limit}
         self.orders = {i: o for i, o in self.orders.items() if o.phase != CLOSED or o.received or o.review or o.closed_at >= limit}
         self.by_account = self._index()
+        self.resale.forget(limit)
 
     def _index(self):
         table = {}
@@ -591,7 +614,7 @@ class Store(Ledger):
         bad += ["%s : argent ou pièces sans commande" % i for i in {**books, **given} if i not in self.orders and (i in given or any(books[i]))]
         bad += [] if self.by_account == self._index() else ["index des commandes faux"]
         for o in self.orders.values():
-            pieces = {(o.account, p) for p in o.pieces} if o.phase != CLOSED else set()
+            pieces = {(o.account, p) for p in o.pieces if copy_of(o.id, p) not in self.resale.deeds} if o.phase != CLOSED else set()
             returned = set(self._account(o.account).returned)
             facts = {
                 "prix faux": o.cents == total([c for _, _, c in o.lines], o.percent) > 0,
@@ -608,4 +631,4 @@ class Store(Ledger):
             }
             taken |= pieces
             bad += ["%s : %s" % (o.id, text) for text, fine in facts.items() if not fine]
-        return bad
+        return bad if self.by_account != self._index() else bad + self.resale.audit()             # la revente se lit à travers cet index

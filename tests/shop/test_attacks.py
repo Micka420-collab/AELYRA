@@ -23,8 +23,8 @@ class AttackTest(Case):
 
     # -- choisir son prix ---------------------------------------------------------
     def test_no_request_can_carry_a_price(self):
-        """Aucune demande n'accepte un nombre, sauf le choix d'un plafond parmi ceux proposés."""
-        self.assertEqual({name for name, (_, form, _) in COMMANDS.items() if "i" in form}, {"shop.cap"})
+        """Dans la boutique, aucune demande n'accepte un nombre, sauf le choix d'un plafond parmi ceux proposés. Entre joueurs, ce sont des pièces d'or."""
+        self.assertEqual({name for name, (_, form, *_) in COMMANDS.items() if "i" in form}, {"shop.cap", "resale.sell", "resale.buy"})
         quote, label, terms = self.quoted(SWORD)
         for args in ((quote, label, terms, 1), (quote, label, terms, [1]), (quote, label, terms, [], 1), (quote, label), (quote,), (SWORD, 1, "EUR"), (quote, label, terms, "1"), (quote, label, terms, ["x"] * 5)):
             self.no("shop.order", *args, text="mal formée")
@@ -33,10 +33,10 @@ class AttackTest(Case):
         self.no("shop.quote", {"id": SWORD, "cents": 1}, text="mal formée")
 
     def test_only_the_listed_requests_exist(self):
-        for command in ("shop.give", "shop.accept", "shop.cancel", "shop.facts", "shop.thaw", "facts", "accept", "_give", "store.facts", "wardrobe.enter", "", None, 5, ["shop.cap"], "shop.cap "):
+        for command in ("shop.give", "shop.accept", "shop.cancel", "shop.facts", "shop.thaw", "facts", "accept", "_give", "store.facts", "wardrobe.enter", "resale.recall", "resale.tick", "resale.reserve", "resale.outcome", "resale.history", "", None, 5, ["shop.cap"], "shop.cap "):
             self.no(command, text="inconnue")
-        public = {method for method, _, _ in COMMANDS.values()}
-        self.assertFalse(public & {"facts", "clock", "renew", "notify", "reconcile", "accept", "cancel", "thaw", "refunds", "to_review", "forget", "bill", "run", "apply", "wardrobe.enter"})
+        public = {method for method, *_ in COMMANDS.values()}
+        self.assertFalse(public & {"facts", "clock", "renew", "notify", "reconcile", "accept", "cancel", "thaw", "refunds", "to_review", "forget", "bill", "run", "apply", "wardrobe.enter", "resale.recall", "resale.freeze", "resale.tick", "resale.flush", "resale.history"})
 
     def test_odd_accounts(self):
         for who in ("", "a:", "moi", "a:moi\n", "a:" + "x" * 41, "a:é", None, 5, "c:moi", "a:moi a:autre"):

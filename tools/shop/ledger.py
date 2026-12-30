@@ -1,14 +1,13 @@
 """Registre de la boutique : tout ou rien, une seule fois, et un journal qu'on ne réécrit pas sans que cela se voie.
 
-Séparé du grand livre du jeu : aucun euro n'y devient de l'or, aucun or n'y achète une apparence.
+Séparé du grand livre du jeu : il tient les commandes, les euros et les pièces, jamais l'or. Voir `till.py`.
 """
 from copy import deepcopy
 from hashlib import sha256
 import re
 
-from .catalog import need
+from .catalog import DAY, need
 
-DAY = 86400
 MAX_REQUESTS = 300                         # demandes réussies par compte et par jour : borne la mémoire qu'un client peut occuper
 KEY = re.compile(r"([0-9]{1,6}):[!-~]{1,60}")
 ACCOUNT = re.compile(r"a:[0-9A-Za-z_-]{1,40}")

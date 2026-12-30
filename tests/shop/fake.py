@@ -4,10 +4,12 @@ import json
 from random import Random
 from unittest import TestCase
 
-from tools.shop.catalog import Catalog, DATA, Refused, strict_json
-from tools.shop.ledger import DAY
+from tools.estate.game import Game
+from tools.estate.world import Rules
+from tools.shop.catalog import Catalog, DATA, DAY, Refused, strict_json
 from tools.shop.payment import Gate, REVERSED, sign
 from tools.shop.store import Store
+from tools.shop.till import Till
 
 KEY = bytes(range(7, 47))                  # clé de test, sans valeur : la vraie viendra du coffre du serveur
 SELLER = {"name": "Vendeur d'essai", "address": "1 rue de l'Essai, 00000 Nulle-Part", "contact": "essai@example.invalid", "mediator": "https://example.invalid"}
@@ -17,8 +19,14 @@ RAW = strict_json(DATA.read_bytes())
 PRICES = {"weapon": 400, "outfit": 900, "mount": 800, "house": 300, "effect": 300}
 NUMBERS = {
     "bundle_percent": 85, "bundle_min_pieces": 2, "quote_min": 10, "order_min": 30, "orders_per_day_max": 10, "withdrawal_days": 14, "withdrawal_margin_days": 5,
-    "refund_max_days": 14, "cap_choices_cents": [1000, 2000, 5000, 10000], "cap_raise_delay_h": 72, "minor_cap_max_cents": 3000, "terms_version": "essai 1",
+    "refund_max_days": 14, "cap_choices_cents": [1000, 2000, 5000, 10000], "cap_raise_delay_h": 72, "minor_cap_max_cents": 3000, "terms_version": "essai 1", "passing_days_min": 28,
 }
+RESALE = {
+    "hold_days": 30, "protect_days": 7, "block_days": 30, "fee_percent": 10, "sales_max": 4, "gold_max": 2000, "purchases_max": 8, "window_days": 30, "usual_sales_min": 8, "usual_sales_max": 20, "spread": 3,
+    "first_prices_gold": {"weapon": [90, 1500], "outfit": [200, 3000], "mount": [200, 3000], "house": [60, 900], "effect": [60, 900]},
+}
+GAME_RULES = Rules.load()                  # lues une fois : le jeu ne les modifie pas
+PASSING = {"from": "2027-01-01", "until": "2027-02-14"}
 BUY, ME, OTHER = "Commande avec obligation de paiement", "a:moi", "a:autre"
 
 
@@ -27,18 +35,20 @@ def opened(change=None):
     raw = deepcopy(RAW)
     raw.update(open=True, status="for_sale")
     raw["rules"].update(deepcopy(NUMBERS))
+    raw["rules"]["resale"].update(deepcopy(RESALE))
     for kind in raw["kinds"]:
         kind["price_cents"] = PRICES[kind["id"]]
     for row in raw["before_opening"]:
         row["done"] = True
     for p in raw["products"]:
-        p.update(state="approved", source="tools/shop/catalog.py", rights_review="done")
+        p.update(state="approved", source="tools/shop/catalog.py", rights_review="done", **({"passing": dict(PASSING)} if "passing" in p else {}))
     if change:
         change(raw)
     return raw
 
 
 OPEN = Catalog(opened())
+SHUT = Catalog(opened(lambda raw: raw.update(open=False, status="proposal_not_for_sale")))
 
 
 class FakeProvider:
@@ -120,11 +130,51 @@ class Desk:
         return len(rows)
 
 
+class Stall(Desk):
+    """La même boutique, reliée à une vraie partie : la banque, le grand livre et leurs règles sont ceux du jeu."""
+
+    def __init__(self, catalog=OPEN, seed=1, **options):
+        self.game = Game(GAME_RULES, seed=seed)
+        self.w, self.till = self.game.world, Till(self.game.bank)
+        super().__init__(catalog, seed, till=self.till, **options)
+        self.resale = self.store.resale
+        self.join(ME, "c:moi")
+        self.join(OTHER, "c:autre")
+
+    def join(self, who, character, level=30, gold=2000, adult=True):
+        """Quelqu'un entre en jeu, avec de l'or au Comptoir."""
+        self.store.facts(who, adult=adult)
+        self.w.levels[character] = level
+        self.w.grant("b:" + character, gold=gold)
+        self.store.wardrobe.enter(who, character, "blade")
+        return who
+
+    def wait(self, seconds=0, days=0):
+        self.w.advance(seconds / 3600 + days * 24)
+        super().wait(seconds, days)
+
+    def gold(self, who=ME):
+        return self.till.purse(self.store.wardrobe.playing[who])
+
+    def owns(self, item, who=ME):
+        """Achète une pièce dans la boutique et attend qu'elle puisse se revendre."""
+        order = self.buy(item, who)
+        self.wait(days=31)
+        return order
+
+    def sell(self, item, amount=450, who=ME):
+        return self.do("resale.sell", item, amount, amount - self.resale.fee(amount), who=who)["sale"]
+
+    def take(self, item, amount=450, who=OTHER, key=None):
+        return self.do("resale.buy", item, amount, who=who, key=key)
+
+
 class Case(TestCase):
     """Un adulte avec 100 € de plafond, face à une boutique ouverte. Chaque test finit par un audit."""
+    desk = Desk
 
     def setUp(self):
-        self.d = Desk()
+        self.d = self.desk()
         self.s = self.d.store
         self.d.do("shop.cap", 10000)
 

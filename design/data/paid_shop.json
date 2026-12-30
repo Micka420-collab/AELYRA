@@ -5,10 +5,10 @@
   "rules": {
     "power": "none",
     "found_in_game": false,
-    "sold_for_gold": false,
-    "tradable": false,
+    "tradable": "resale_only",
     "giftable": false,
     "lost_on_death": false,
+    "looted_by_players": false,
     "owned_by": "account",
     "kept_if_retired": true,
     "origin_shown": true,
@@ -19,7 +19,10 @@
     "same_price_for_everyone": true,
     "virtual_currency": false,
     "random_draw": false,
-    "limited_time": false,
+    "limited_time": "passing_pieces_only",
+    "passing_days_min": 28,
+    "passing_reissued": false,
+    "countdown": false,
     "limited_stock": false,
     "promotions": false,
     "solicitation": "never",
@@ -43,6 +46,47 @@
     ],
     "cap_raise_delay_h": 72,
     "minor_cap_max_cents": 3000,
+    "resale": {
+      "currency": "gold",
+      "cash_out": false,
+      "proceeds": "ordinary_gold",
+      "sellers": "adults",
+      "buyer_picks_seller": false,
+      "hold_days": 30,
+      "protect_days": 7,
+      "block_days": 30,
+      "fee_percent": 10,
+      "sales_max": 4,
+      "gold_max": 2000,
+      "purchases_max": 8,
+      "window_days": 30,
+      "usual_sales_min": 8,
+      "usual_sales_max": 20,
+      "spread": 3,
+      "first_prices_gold": {
+        "weapon": [
+          90,
+          1500
+        ],
+        "outfit": [
+          200,
+          3000
+        ],
+        "mount": [
+          200,
+          3000
+        ],
+        "house": [
+          60,
+          900
+        ],
+        "effect": [
+          60,
+          900
+        ]
+      },
+      "text": "Une pièce achetée ne se perd jamais. Tu peux la garder, ou la vendre à un autre joueur contre de l’or du jeu, jamais contre de l’argent."
+    },
     "reserved_signs": [
       {
         "id": "molt_plates",
@@ -140,7 +184,7 @@
         ]
       }
     ],
-    "text": "La boutique ne vend que des apparences. Rien de ce qu’elle vend ne rend plus fort, rien ne se gagne en jeu, et rien de ce qui se gagne en jeu ne s’y achète."
+    "text": "La boutique ne vend que des apparences. Aucune ne rend plus fort, aucune ne se gagne en jeu, et rien de ce qui se gagne en jeu ne s’y achète."
   },
   "labels": {
     "order": "Commande avec obligation de paiement",
@@ -149,7 +193,8 @@
     "waiver_now": "Je demande à recevoir cette pièce tout de suite.",
     "waiver_lost": "Je sais que je perds ainsi mon droit de rétractation de quatorze jours.",
     "origin": "Vient de la boutique",
-    "closed": "La boutique est fermée."
+    "closed": "La boutique est fermée.",
+    "passing": "En vente jusqu’au %s inclus. Cette pièce ne reviendra pas à la boutique."
   },
   "kinds": [
     {
@@ -1019,6 +1064,87 @@
       "look": "Quand tu renvoies ta monture, une bourrasque l’emporte au bout d’un fil.",
       "detail": "Elle fait un signe de la patte.",
       "state": "brief"
+    },
+    {
+      "id": "shop_almanac",
+      "workshop": "binders",
+      "kind": "house",
+      "name": "L’Almanach",
+      "look": "Un almanach mural relié de cuir. Une page se détache à chaque lever du jour.",
+      "detail": "La dernière page est blanche.",
+      "state": "brief",
+      "passing": {
+        "from": null,
+        "until": null
+      }
+    },
+    {
+      "id": "shop_tide_line",
+      "workshop": "weavers",
+      "kind": "mount",
+      "name": "Laisse de Mer",
+      "look": "Ce que la marée abandonne, pris dans un filet : bois flotté, liège, verre dépoli.",
+      "detail": "Une des bouteilles est encore bouchée.",
+      "state": "brief",
+      "passing": {
+        "from": null,
+        "until": null
+      }
+    },
+    {
+      "id": "shop_low_fire_bell",
+      "workshop": "potters",
+      "kind": "weapon",
+      "name": "Petit Feu",
+      "class": "necromancer",
+      "look": "Une clochette de grès peinte au petit feu : rose, vert d’eau, jaune paille.",
+      "detail": "Le peintre s’est arrêté au milieu d’une feuille.",
+      "state": "brief",
+      "passing": {
+        "from": null,
+        "until": null
+      }
+    },
+    {
+      "id": "shop_snowdrop_staff",
+      "workshop": "herbalists",
+      "kind": "weapon",
+      "name": "Perce-Neige",
+      "class": "staff",
+      "look": "Une hampe de bronze qui plie sous une seule fleur, coulée dans la résine claire.",
+      "detail": "Un peu de neige est restée dessus.",
+      "state": "brief",
+      "passing": {
+        "from": null,
+        "until": null
+      }
+    },
+    {
+      "id": "shop_true_noon_axe",
+      "workshop": "surveyors",
+      "kind": "weapon",
+      "name": "Midi Vrai",
+      "class": "axe",
+      "look": "Un quart de cadran solaire en laiton. Son style fait le bec de la hache.",
+      "detail": "Il n’est à l’heure qu’à un seul endroit du monde.",
+      "state": "brief",
+      "passing": {
+        "from": null,
+        "until": null
+      }
+    },
+    {
+      "id": "shop_mayfly_outfit",
+      "workshop": "kitemakers",
+      "kind": "outfit",
+      "name": "Éphémère",
+      "look": "Une veste de soie nervurée comme l’insecte d’un jour, et trois longues traînes.",
+      "detail": "Une patte de trop est peinte dans le dos.",
+      "state": "brief",
+      "passing": {
+        "from": null,
+        "until": null
+      }
     }
   ],
   "bundles": [

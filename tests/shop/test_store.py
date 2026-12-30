@@ -8,7 +8,7 @@ from tools.shop.catalog import Catalog, Refused
 from tools.shop.ledger import DAY, Ledger, MAX_REQUESTS
 from tools.shop.payment import Gate
 from tools.shop.store import CLOSED, LIVE, Store, WAITING, euros, iso, last_day
-from tests.shop.fake import BUY, Case, Desk, KEY, ME, OPEN, OTHER, RAW, SELLER, START, opened
+from tests.shop.fake import BUY, Case, Desk, KEY, ME, OPEN, OTHER, RAW, SELLER, SHUT, START, opened
 
 SWORD, AXE, STAFF, BELL, BOW, VEST = ("shop_stag_beetle_sword", "shop_horn_beetle_axe", "shop_grasshopper_staff", "shop_bumblebee_bell", "shop_damselfly_bow", "shop_test_flight")
 SET, PARTS = "shop_set_kitemakers", OPEN.parts("shop_set_kitemakers")
@@ -46,7 +46,7 @@ class ClosedTest(TestCase):
         d = Desk()
         d.do("shop.cap", 5000)
         order, late = d.buy(SWORD), d.buy(AXE)
-        d.store.renew(Catalog(deepcopy(RAW)))
+        d.store.renew(SHUT)
         with self.assertRaisesRegex(Refused, "fermée"):
             d.do("shop.quote", STAFF)
         d.store.wardrobe.enter(ME, "c:moi", "blade")
@@ -315,7 +315,7 @@ class BuyTest(Case):
     def test_browse_shows_what_is_mine_and_what_is_left(self):
         self.d.buy(SWORD)
         page = self.d.do("shop.browse")
-        self.assertEqual((len(page["products"]), len(page["bundles"])), (60, 6))
+        self.assertEqual((len(page["products"]), len(page["bundles"])), (66, 6))
         self.assertEqual([[p["id"] for p in page["products"] if p[k]] for k in ("owned", "pending", "worn")], [[SWORD], [], []])
         bundle = next(b for b in page["bundles"] if b["id"] == SET)
         self.assertEqual((bundle["cents"], bundle["price"], set(bundle["pieces"])), (3500, "35 € TTC", set(PARTS) - {SWORD}))
@@ -601,7 +601,7 @@ class StaffTest(Case):
         self.assertEqual(self.d.tell(unpaid, "Succeeded"), "unknown")                     # l'argent, lui, n'est pas perdu : une personne le voit
         self.assertEqual(list(self.s.to_review()["strays"]), [unpaid])
         self.d.decide("accept", unpaid)
-        self.assertEqual(self.s.to_review(), {"orders": {}, "strays": {}, "frozen": {}})
+        self.assertEqual(self.s.to_review(), {"orders": {}, "strays": {}, "frozen": {}, "stuck": {}})
 
     def test_three_days_of_requests_are_remembered(self):
         self.d.do("shop.cap", 5000)

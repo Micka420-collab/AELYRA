@@ -3,9 +3,11 @@
 `design/data/paid_shop.json` est comparé, clé par clé, à la forme écrite ici. Une
 clé inconnue est refusée : une pièce payante ne peut recevoir ni statistique, ni
 prix à elle, ni tirage au sort, même par erreur. `on_sale` répond non tant que la
-boutique n'est pas ouverte et que la pièce n'est pas approuvée.
+boutique n'est pas ouverte, que la pièce n'est pas approuvée et, pour une pièce de
+passage, hors de ses dates.
 """
 from collections import Counter, namedtuple
+from datetime import date, timezone, datetime
 from functools import cached_property, lru_cache
 from hashlib import sha256
 import json
@@ -15,13 +17,15 @@ import unicodedata
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "design" / "data" / "paid_shop.json"
+DAY = 86400
 EURO = 100
 PRICE_MIN = 300                            # en dessous, les frais fixes d'un paiement et la TVA mangent le prix
 STATES = ("brief", "concept_review", "mesh_draft", "tech_review", "game_test", "approved")
 PER_WORKSHOP = {"weapon": 5, "outfit": 1, "mount": 1, "house": 2, "effect": 1}
 WORKSHOPS = 6
 NAME_MAX, SET_MAX, TEXT_MAX = 24, 48, 84   # ce qui tient à l'écran : nom d'une pièce, nom d'un ensemble, texte d'une carte
-ID_MAX = 32                                # ce qui tient dans un message du serveur de jeu, en octets ; il accepte aussi 500 apparences par compte, la gamme en a 60
+ID_MAX = 32                                # ce qui tient dans un message du serveur de jeu, en octets
+LOOKS_MAX = 500                            # apparences que le serveur de jeu accepte par compte : la gamme entière doit y tenir
 BEFORE_OPENING = ("owner_agreement", "seller", "terms", "mediator", "vat", "payment", "withdrawal_button", "ages", "rating", "accounts", "rights")
 
 # Ce qu'une pièce payante ne dit jamais d'elle-même.
@@ -127,12 +131,24 @@ ident, flag = matches(r"[a-z]+(_[a-z]+)*"), lambda v: type(v) is bool
 price, color, path = between(PRICE_MIN, 5000, EURO), matches(r"#[0-9A-F]{6}"), matches(r"[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*(\.[a-z0-9]+)?", 120)
 
 
+def day(value):
+    """Date écrite « 2027-04-30 », ou rien tant qu'elle n'est pas choisie."""
+    try:
+        return value is None or type(value) is str and date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
+def pair(low, high):
+    return lambda v: type(v) is list and len(v) == 2 and all(type(x) is int for x in v) and low <= v[0] < v[1] <= high
+
+
 def product(row):
-    """Forme d'une pièce, selon sa sorte. Prix, statistique, rareté, date de fin : ces clés n'existent pas."""
+    """Forme d'une pièce, selon sa sorte. Prix, statistique, rareté, quantité : ces clés n'existent pas."""
     kind = row.get("kind") if type(row) is dict else None
     return {
         "id": matches(r"shop(_[a-z]+)+", ID_MAX), "workshop": ident, "kind": one_of(*PER_WORKSHOP), "name": short(NAME_MAX), "look": short(TEXT_MAX), "detail": short(TEXT_MAX),
-        "state": one_of(*STATES), "source?": path, "rights_review?": one_of("pending", "done"), "retired?": True,
+        "state": one_of(*STATES), "source?": path, "rights_review?": one_of("pending", "done"), "retired?": True, "passing?": {"from": day, "until": day},
         **({"class": ident} if kind == "weapon" else {"moment": ident} if kind == "effect" else {}),
     }
 
@@ -140,20 +156,29 @@ def product(row):
 SHAPE = {
     "schema_version": 1, "status": one_of("proposal_not_for_sale", "for_sale"), "open": flag,
     "rules": {
-        "power": "none", "found_in_game": False, "sold_for_gold": False, "tradable": False, "giftable": False, "lost_on_death": False,
+        "power": "none", "found_in_game": False, "tradable": "resale_only", "giftable": False, "lost_on_death": False, "looted_by_players": False,
         "owned_by": "account", "kept_if_retired": True, "origin_shown": True, "base_look_option": True, "effects_in_combat": False,
         "currency": "EUR", "vat_included": True, "same_price_for_everyone": True, "virtual_currency": False, "random_draw": False,
-        "limited_time": False, "limited_stock": False, "promotions": False, "solicitation": "never",
+        "limited_time": "passing_pieces_only", "passing_days_min": between(28, 365), "passing_reissued": False, "countdown": False,
+        "limited_stock": False, "promotions": False, "solicitation": "never",
         "bundle_percent": between(50, 100), "bundle_min_pieces": between(2, 10), "terms_version": phrase,
         "quote_min": between(5, 60), "order_min": between(10, 120), "orders_per_day_max": between(1, 50),
         "withdrawal_days": 14, "withdrawal_margin_days": between(4, 30), "refund_max_days": between(1, 14), "rebuy_needs_waiver": True,
         "adult_age": 18, "spending_off_by_default": True, "cap_choices_cents": [between(EURO, 20000, EURO)],
         "cap_raise_delay_h": between(24, 720), "minor_cap_max_cents": between(EURO, 5000, EURO),
+        # Revente entre joueurs : de l'or du jeu, jamais de l'argent. Cet or est ordinaire, il paie tout : choix du propriétaire du projet, 30 décembre 2026.
+        "resale": {
+            "currency": "gold", "cash_out": False, "proceeds": "ordinary_gold", "sellers": "adults", "buyer_picks_seller": False,
+            "hold_days": between(20, 180), "protect_days": between(3, 30), "block_days": between(7, 180), "fee_percent": between(5, 30),
+            "sales_max": between(1, 10), "gold_max": between(500, 50000), "purchases_max": between(1, 30), "window_days": between(20, 180),
+            "usual_sales_min": between(5, 50), "usual_sales_max": between(10, 200), "spread": between(2, 10),
+            "first_prices_gold": {kind: pair(10, 100000) for kind in PER_WORKSHOP}, "text": phrase,
+        },
         "reserved_signs": [{"id": ident, "means": ident, "text": phrase, "words": [phrase], "with?": [phrase]}], "text": phrase,
     },
     "labels": {
         "order": "Commande avec obligation de paiement", "withdraw": "Renoncer au contrat ici", "withdraw_confirm": "Confirmer la rétractation",
-        "waiver_now": phrase, "waiver_lost": phrase, "origin": phrase, "closed": phrase,
+        "waiver_now": phrase, "waiver_lost": phrase, "origin": phrase, "closed": phrase, "passing": matches(r"[^%]*%s[^%]*", 120),
     },
     "kinds": [{"id": one_of(*PER_WORKSHOP), "name": phrase, "price_cents": price, "text": phrase}],
     "moments": [{"id": ident, "name": phrase, "in_combat": False}],
@@ -190,6 +215,10 @@ def shows(text, sign):
     return bool(said(text, sign["words"])) and ("with" not in sign or bool(said(text, sign["with"])))
 
 
+def midnight(text):
+    return int(datetime.combine(date.fromisoformat(text), datetime.min.time(), timezone.utc).timestamp())
+
+
 def total(prices, percent):
     """Remise d'ensemble arrondie à l'euro inférieur : jamais plus que la somme des pièces."""
     return sum(prices) if percent == 100 else sum(prices) * percent // 100 // EURO * EURO
@@ -221,20 +250,27 @@ class Catalog:
         return self.kinds[self.products[product_id]["kind"]]["price_cents"]
 
     def parts(self, bundle_id):
-        """Pièces d'un ensemble. Une pièce retirée n'en fait plus partie."""
-        return tuple(i for i, p in self.products.items() if p["workshop"] == self.bundles[bundle_id]["workshop"] and not p.get("retired"))
+        """Pièces d'un ensemble. Une pièce retirée n'en fait plus partie ; une pièce de passage se vend toujours seule."""
+        return tuple(i for i, p in self.products.items() if p["workshop"] == self.bundles[bundle_id]["workshop"] and not p.get("retired") and "passing" not in p)
 
-    def on_sale(self, item):
-        """Fermé par défaut : boutique ouverte, toutes les conditions remplies, pièce approuvée et pas retirée."""
+    def dates(self, item):
+        """Ouverture et fermeture d'une pièce de passage, ou rien si elle n'en est pas une ou n'a pas encore ses dates.
+
+        Elle ferme quand son dernier jour est fini partout sur Terre : la date écrite est vraie dans tous les fuseaux horaires."""
+        p = self.products[item].get("passing")
+        return (midnight(p["from"]), midnight(p["until"]) + 2 * DAY) if p and p["from"] and p["until"] else None
+
+    def on_sale(self, item, now):
+        """Fermé par défaut : boutique ouverte, toutes les conditions remplies, pièce approuvée, pas retirée et, si elle est de passage, entre ses deux dates."""
         if item in self.bundles:
-            return len(self.parts(item)) >= self.rules["bundle_min_pieces"] and all(map(self.on_sale, self.parts(item)))
-        p = self.products[item]
-        return self.open and p["state"] == "approved" and not p.get("retired", False)
+            return len(self.parts(item)) >= self.rules["bundle_min_pieces"] and all(self.on_sale(i, now) for i in self.parts(item))
+        p, dates = self.products[item], self.dates(item)
+        return self.open and p["state"] == "approved" and not p.get("retired", False) and ("passing" not in p or dates is not None and dates[0] <= now < dates[1])
 
-    def offer(self, item, taken=()):
+    def offer(self, item, taken, now):
         """Ce que contient une demande et ce qu'elle coûte, pour quelqu'un qui a déjà `taken`. Aucun prix ne vient d'ailleurs."""
         need(item in self.products or item in self.bundles, "Pièce inconnue")
-        need(self.on_sale(item), "Cette pièce n’est pas en vente")
+        need(self.on_sale(item, now), "Cette pièce n’est pas en vente")
         if item in self.products:
             need(item not in taken, "Tu as déjà cette pièce, ou ta commande est en cours")
             name, pieces, percent = self.products[item]["name"], (item,), 100
@@ -266,9 +302,20 @@ class Catalog:
         ok(len(self.workshops) == WORKSHOPS and {b["workshop"]: i for i, b in self.bundles.items()} == {w: "shop_set_" + w for w in self.workshops}, "%d ateliers, et un ensemble pour chacun" % WORKSHOPS)
         classes = {p["class"] for p in self.products.values() if "class" in p}
         for w in self.workshops:
-            rows = [p for p in self.products.values() if p["workshop"] == w]
+            rows = [p for p in self.products.values() if p["workshop"] == w and "passing" not in p]
             ok(Counter(p["kind"] for p in rows) == PER_WORKSHOP, w + " : il faut cinq armes, une tenue, une monture, deux objets et un effet")
             ok({p.get("class") for p in rows if p["kind"] == "weapon"} == classes, w + " : une classe n’a pas son arme")
+        ok(len(self.products) <= LOOKS_MAX, "plus de pièces que le serveur de jeu n’en accepte par compte")
+        for i, p in self.products.items():
+            when = p.get("passing") or {"from": None, "until": None}
+            ok((when["from"] is None) == (when["until"] is None), i + " : il faut les deux dates, ou aucune")
+            dates = self.dates(i)
+            ok(not dates or dates[1] - dates[0] > rules["passing_days_min"] * DAY, "%s : en vente moins de %d jours" % (i, rules["passing_days_min"]))
+        r = rules["resale"]
+        ok(r["hold_days"] > rules["withdrawal_days"] + rules["withdrawal_margin_days"], "revente : une pièce que l’on peut encore rendre ne doit pas pouvoir se revendre")
+        ok(r["window_days"] <= r["hold_days"], "revente : un même compte compterait deux fois dans le prix habituel d’une pièce")
+        ok(r["usual_sales_min"] <= r["usual_sales_max"], "revente : il faut plus de ventes pour un prix habituel qu’on n’en garde")
+
         names = Counter(plain(r["name"]) for r in (*self.products.values(), *self.workshops.values(), *self.bundles.values()))
         ok(max(names.values()) == 1, "nom en double : " + ", ".join(n for n, k in names.items() if k > 1))
 
