@@ -79,6 +79,7 @@ class Books:
         self.boot = self.w._serial = int(time.time() * 1000)   # une vente ou un donjon ne reprend jamais le nom d'un d'avant l'arrêt
         self.opened = None                         # heure d'ouverture du monde, donnée par le Royaume
         self.stopped = ""                          # raison pour laquelle plus rien ne s'écrit
+        self.away = ""                             # raison pour laquelle le Royaume ne veut pas de ce livre-ci
         self.out = []                              # messages pour le Royaume, déjà écrits, dans l'ordre
 
         self.sheets = {}                           # personnage -> {"class_id", "level"}, dit par la zone
@@ -134,13 +135,20 @@ class Books:
             self.say("world", topic=topic, value=value)
         self._work(server_ms)
 
-    def _act(self, n, who, key, command, args):
+    def _away(self, why):
+        self.away = why
+
+    def _act(self, n, who, key, command, args, recall):
+        """Une demande déjà faite redit toujours sa réponse, même quand rien de neuf n'est permis : « refusé » doit rester vrai."""
         self.count["acts"] += 1
-        if self.stopped:
-            answer = (False, None, "Le comptoir est fermé un moment, pour vérification.")
-        else:
+        known = key in self.w.done.get(World.day_of(key), {}).get(who, {})
+        if known or not (recall or self.stopped):
             answer = self._try(command, lambda: self.game.do(key, who, command, *args))
             self._after(command, who, args, answer)
+        elif recall:
+            answer = (False, None, "Entre d’abord dans le monde.")
+        else:
+            answer = (False, None, "Le comptoir est fermé un moment, pour vérification.")
         self._did(n, answer)
 
     def _ask(self, n, who, view, args):

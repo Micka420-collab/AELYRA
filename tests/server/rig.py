@@ -215,7 +215,7 @@ class Player:
                 break
             if kind == "done":
                 return m["ok"], m["result"], m["why"]
-            time.sleep(.3)
+            time.sleep(m["wait_ms"] / 1000)
 
     def ask(self, view, *args):
         self.n += 1

@@ -120,6 +120,10 @@ int main(int argc, char** argv) {
     std::vector<uint32_t> cost, minute;
     std::vector<std::string> heard;
     std::printf("{\"kind\":\"prêt\",\"zone\":\"%s\",\"port\":%u}\n", s.zone.c_str(), s.port);
+    const auto totals = [&] {
+        std::printf(",\"kills\":%" PRIu64 ",\"facts\":%" PRIu64 ",\"noted\":%" PRIu64 ",\"refused\":%" PRIu64 ",\"owed\":%zu,\"entered\":%" PRIu64 ",\"forged\":%" PRIu64 ",\"fights\":%" PRIu64 "}\n",
+                    host.count.kills, host.count.facts, host.count.noted, host.count.refused, host.link.owed(), host.count.entered, host.count.forged, host.count.fights);
+    };
 
     while (!stopping) {
         if (line.fd() < 0 && now() >= redial && line.dial(uint16_t(raw["realm"].num()))) {
@@ -187,15 +191,15 @@ int main(int argc, char** argv) {
             std::sort(minute.begin(), minute.end());
             const auto q = [&](double x) { return double(minute[size_t(x * double(minute.size() - 1))]) / 1000; };
             const double span = double(now() - told_at) / 1000;
-            std::printf("{\"kind\":\"mesure\",\"players\":%zu,\"bodies\":%zu,\"steps\":%zu,\"p50_ms\":%.3f,\"p95_ms\":%.3f,\"p99_ms\":%.3f,\"worst_ms\":%.3f,\"late\":%" PRIu64 ",\"out_kbit_s\":%.1f,\"out_per_s\":%.0f,\"dropped\":%" PRIu64
-                        ",\"kills\":%" PRIu64 ",\"facts\":%" PRIu64 ",\"noted\":%" PRIu64 ",\"refused\":%" PRIu64 ",\"owed\":%zu,\"entered\":%" PRIu64 ",\"forged\":%" PRIu64 ",\"fights\":%" PRIu64 "}\n",
-                        host.players(), host.bodies(), minute.size(), q(.5), q(.95), q(.99), q(1), late, double(out_bytes) * 8 / 1000 / span, double(out_count) / span, dropped, host.count.kills, host.count.facts, host.count.noted,
-                        host.count.refused, host.link.owed(), host.count.entered, host.count.forged, host.count.fights);
+            std::printf("{\"kind\":\"mesure\",\"players\":%zu,\"bodies\":%zu,\"steps\":%zu,\"p50_ms\":%.3f,\"p95_ms\":%.3f,\"p99_ms\":%.3f,\"worst_ms\":%.3f,\"late\":%" PRIu64 ",\"out_kbit_s\":%.1f,\"out_per_s\":%.0f,\"dropped\":%" PRIu64,
+                        host.players(), host.bodies(), minute.size(), q(.5), q(.95), q(.99), q(1), late, double(out_bytes) * 8 / 1000 / span, double(out_count) / span, dropped);
+            totals();
             minute.clear();
             told_at = now();
             out_bytes = out_count = late = 0;
         }
     }
-    std::printf("{\"kind\":\"fin\"}\n");
+    std::printf("{\"kind\":\"fin\",\"players\":%zu", host.players());
+    totals();
     return 0;
 }

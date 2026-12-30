@@ -12,7 +12,7 @@
 namespace aelyra::net {
 
 constexpr uint32_t kVersion = 1;
-constexpr uint64_t kContract = 0x725786d47bbdedadull;
+constexpr uint64_t kContract = 0xe8e267ab93ff0a5cull;
 
 enum class Role : uint8_t { Zone, Ledger };
 inline void put(Writer& w, Role v) { w.put(uint8_t(v)); }
@@ -170,7 +170,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace client_up
 
-// Du Royaume vers le jeu.
+// Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse.
 namespace client_down {
 
 struct Welcome { static constexpr uint8_t kTag = 0; uint64_t server_ms = 0; uint64_t opened_ms = 0; std::string who; std::string name; };
@@ -193,9 +193,9 @@ struct Done { static constexpr uint8_t kTag = 4; std::string key; bool ok = fals
 inline void put(Writer& w, const Done& m) { w.text(m.key, 40); w.put(m.ok); w.put(m.result); w.text(m.why, 240); }
 inline void get(Reader& r, Done& m) { r.text(m.key, 40); r.get(m.ok); r.get(m.result); r.text(m.why, 240); }
 
-struct Again { static constexpr uint8_t kTag = 5; std::string key; };
-inline void put(Writer& w, const Again& m) { w.text(m.key, 40); }
-inline void get(Reader& r, Again& m) { r.text(m.key, 40); }
+struct Again { static constexpr uint8_t kTag = 5; std::string key; uint32_t wait_ms = 0; };
+inline void put(Writer& w, const Again& m) { w.text(m.key, 40); w.put(m.wait_ms); }
+inline void get(Reader& r, Again& m) { r.text(m.key, 40); r.get(m.wait_ms); }
 
 struct Answer { static constexpr uint8_t kTag = 6; uint32_t n = 0; bool ok = false; Value result; std::string why; };
 inline void put(Writer& w, const Answer& m) { w.put(m.n); w.put(m.ok); w.put(m.result); w.text(m.why, 240); }
@@ -335,7 +335,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace zone_up
 
-// Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps.
+// Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun.
 namespace zone_down {
 
 struct Hello { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t server_ms = 0; uint64_t opened_ms = 0; Pace pace; };
@@ -475,38 +475,42 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace ledger_up
 
-// Du Royaume vers le grand livre.
+// Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser.
 namespace ledger_down {
 
 struct Hello { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t server_ms = 0; uint64_t opened_ms = 0; };
 inline void put(Writer& w, const Hello& m) { w.put(m.contract); w.put(m.server_ms); w.put(m.opened_ms); }
 inline void get(Reader& r, Hello& m) { r.get(m.contract); r.get(m.server_ms); r.get(m.opened_ms); }
 
-struct Act { static constexpr uint8_t kTag = 1; uint64_t n = 0; std::string who; std::string key; std::string command; std::vector<Value> args; };
-inline void put(Writer& w, const Act& m) { w.put(m.n); w.text(m.who, 24); w.text(m.key, 40); w.text(m.command, 32); w.count(m.args.size(), 8); for (auto& x : m.args) { w.put(x); } }
-inline void get(Reader& r, Act& m) { r.get(m.n); r.text(m.who, 24); r.text(m.key, 40); r.text(m.command, 32); for (size_t n = r.count(8); n && r.ok; --n) { m.args.emplace_back(); r.get(m.args.back()); } }
+struct Away { static constexpr uint8_t kTag = 1; std::string why; };
+inline void put(Writer& w, const Away& m) { w.text(m.why, 240); }
+inline void get(Reader& r, Away& m) { r.text(m.why, 240); }
 
-struct Fact { static constexpr uint8_t kTag = 2; uint64_t n = 0; std::string id; std::string who; std::string kind; std::vector<Value> args; };
+struct Act { static constexpr uint8_t kTag = 2; uint64_t n = 0; std::string who; std::string key; std::string command; std::vector<Value> args; bool recall = false; };
+inline void put(Writer& w, const Act& m) { w.put(m.n); w.text(m.who, 24); w.text(m.key, 40); w.text(m.command, 32); w.count(m.args.size(), 8); for (auto& x : m.args) { w.put(x); } w.put(m.recall); }
+inline void get(Reader& r, Act& m) { r.get(m.n); r.text(m.who, 24); r.text(m.key, 40); r.text(m.command, 32); for (size_t n = r.count(8); n && r.ok; --n) { m.args.emplace_back(); r.get(m.args.back()); } r.get(m.recall); }
+
+struct Fact { static constexpr uint8_t kTag = 3; uint64_t n = 0; std::string id; std::string who; std::string kind; std::vector<Value> args; };
 inline void put(Writer& w, const Fact& m) { w.put(m.n); w.text(m.id, 64); w.text(m.who, 24); w.text(m.kind, 24); w.count(m.args.size(), 8); for (auto& x : m.args) { w.put(x); } }
 inline void get(Reader& r, Fact& m) { r.get(m.n); r.text(m.id, 64); r.text(m.who, 24); r.text(m.kind, 24); for (size_t n = r.count(8); n && r.ok; --n) { m.args.emplace_back(); r.get(m.args.back()); } }
 
-struct Ask { static constexpr uint8_t kTag = 3; uint64_t n = 0; std::string who; std::string view; std::vector<Value> args; };
+struct Ask { static constexpr uint8_t kTag = 4; uint64_t n = 0; std::string who; std::string view; std::vector<Value> args; };
 inline void put(Writer& w, const Ask& m) { w.put(m.n); w.text(m.who, 24); w.text(m.view, 32); w.count(m.args.size(), 4); for (auto& x : m.args) { w.put(x); } }
 inline void get(Reader& r, Ask& m) { r.get(m.n); r.text(m.who, 24); r.text(m.view, 32); for (size_t n = r.count(4); n && r.ok; --n) { m.args.emplace_back(); r.get(m.args.back()); } }
 
-struct Party { static constexpr uint8_t kTag = 4; std::string who; uint64_t party = 0; };
+struct Party { static constexpr uint8_t kTag = 5; std::string who; uint64_t party = 0; };
 inline void put(Writer& w, const Party& m) { w.text(m.who, 24); w.put(m.party); }
 inline void get(Reader& r, Party& m) { r.text(m.who, 24); r.get(m.party); }
 
-struct Online { static constexpr uint8_t kTag = 5; std::string who; std::string name; std::string account; };
+struct Online { static constexpr uint8_t kTag = 6; std::string who; std::string name; std::string account; };
 inline void put(Writer& w, const Online& m) { w.text(m.who, 24); w.text(m.name, 40); w.text(m.account, 64); }
 inline void get(Reader& r, Online& m) { r.text(m.who, 24); r.text(m.name, 40); r.text(m.account, 64); }
 
-struct Place { static constexpr uint8_t kTag = 6; std::string who; std::string region; std::string run; };
+struct Place { static constexpr uint8_t kTag = 7; std::string who; std::string region; std::string run; };
 inline void put(Writer& w, const Place& m) { w.text(m.who, 24); w.text(m.region, 24); w.text(m.run, 24); }
 inline void get(Reader& r, Place& m) { r.text(m.who, 24); r.text(m.region, 24); r.text(m.run, 24); }
 
-struct Clock { static constexpr uint8_t kTag = 7; uint64_t server_ms = 0; };
+struct Clock { static constexpr uint8_t kTag = 8; uint64_t server_ms = 0; };
 inline void put(Writer& w, const Clock& m) { w.put(m.server_ms); }
 inline void get(Reader& r, Clock& m) { r.get(m.server_ms); }
 
@@ -518,6 +522,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
     if (!r.ok) return false;
     switch (tag) {
         case Hello::kTag: { Hello m; get(r, m); if (!r.done()) return false; h(m); return true; }
+        case Away::kTag: { Away m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Act::kTag: { Act m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Fact::kTag: { Fact m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Ask::kTag: { Ask m; get(r, m); if (!r.done()) return false; h(m); return true; }

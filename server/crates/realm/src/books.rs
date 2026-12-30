@@ -1,9 +1,13 @@
 //! Le grand livre vu du Royaume : relayer les demandes et les faits, sans jamais décider d'une pièce d'or.
 //!
 //! Le Royaume ne garde rien d'irremplaçable. Une demande porte une clé, un fait porte un identifiant : renvoyés après
-//! une panne, ils n'ont d'effet qu'une fois. Quand le grand livre se tait, on répond donc « renvoie », jamais « refusé ».
-use crate::{Link, realm::*};
+//! une panne, ils n'ont d'effet qu'une fois. Seul le grand livre sait si une demande a déjà été faite. Le Royaume ne dit donc
+//! « refusé » de lui-même que si elle ne peut jamais l'avoir été ; sinon il répond « renvoie », ou transmet la question.
+use crate::{Link, Ms, realm::*};
 use aelyra_wire::*;
+
+/// Avance permise à l'horloge du grand livre. Une naissance venue du futur ferait renvoyer longtemps tous les suivants.
+const AHEAD: Ms = 120_000;
 
 /// Clé d'une demande : « jour:suite ». Le jour permet au grand livre d'oublier les vieilles clés sans risque de rejeu.
 pub fn good_key(key: &str) -> bool {
@@ -17,26 +21,31 @@ pub fn good_key(key: &str) -> bool {
 impl Realm {
     // -- demandes des joueurs ------------------------------------------------------------
     pub(crate) fn act(&mut self, who: &str, key: String, command: String, args: Vec<Value>) {
-        let why = match self.people.get(who) {
-            _ if !good_key(&key) => "Clé de demande invalide",
-            Some(p) if p.seat.here().is_none() && !matches!(p.seat, Seat::Coming { again: true, .. }) => "Entre d’abord dans le monde.",
-            Some(p) if p.in_flight >= self.rules.in_flight => "Attends la réponse à tes demandes précédentes.",
-            Some(_) if self.rules.attested.contains(&command) => "Cette action se fait sur place, dans le jeu.",
-            Some(_) => "",
-            None => return,
+        let never = if !good_key(&key) {
+            "Clé de demande invalide"
+        } else if self.rules.attested.contains(&command) {
+            "Cette action se fait sur place, dans le jeu."
+        } else {
+            ""
         };
-        if !why.is_empty() {
+        if !never.is_empty() {
             self.tally.refused += 1;
-            self.tell(who, &ClientDown::Done { key, ok: false, result: Value::Null, why: why.into() });
+            self.tell(who, &ClientDown::Done { key, ok: false, result: Value::Null, why: never.into() });
             return;
         }
-        let Some(ledger) = self.ledger else {
-            self.tell(who, &ClientDown::Again { key });
+        let Some(p) = self.people.get(who) else { return };
+        let (Some(ledger), false) = (self.ledger, p.in_flight >= self.rules.in_flight) else {
+            self.again(who, key, self.rules.resend_ms());
             return;
         };
+        // Hors du monde, rien de neuf ne se fait. Mais c'est peut-être la suite d'une demande faite avant une coupure.
+        let recall = p.seat.here().is_none() && !matches!(p.seat, Seat::Coming { again: true, .. });
         self.tally.acts += 1;
         let n = self.ask(Asker::Act { who: who.to_owned(), key: key.clone() });
-        self.send(ledger, &LedgerDown::Act { n, who: who.to_owned(), key, command, args }, false);
+        self.send(ledger, &LedgerDown::Act { n, who: who.to_owned(), key, command, args, recall }, false);
+    }
+    pub(crate) fn again(&mut self, who: &str, key: String, wait_ms: u64) {
+        self.tell(who, &ClientDown::Again { key, wait_ms: wait_ms.min(60_000) as u32 });
     }
 
     pub(crate) fn view(&mut self, who: &str, n: u32, view: String, args: Vec<Value>) {
@@ -75,7 +84,7 @@ impl Realm {
         let from = self.answered(n);
         self.tally.late += from.is_some() as u64;
         match from {
-            Some(Asker::Act { who, key }) => self.tell(&who, &ClientDown::Again { key }),
+            Some(Asker::Act { who, key }) => self.again(&who, key, self.rules.resend_ms()),
             Some(Asker::View { who, n }) => {
                 self.tell(&who, &ClientDown::Answer { n, ok: false, result: Value::Null, why: "Le grand livre ne répond pas. Réessaie.".into() })
             }
@@ -129,22 +138,31 @@ impl Realm {
     pub(crate) fn from_ledger(&mut self, link: Link, msg: LedgerUp) {
         match msg {
             LedgerUp::Here { contract, boot } => {
-                if contract != CONTRACT {
-                    self.signal("", "contrat", "le grand livre parle une autre version");
+                // Deux livres en même temps, ce serait deux banques. Le dernier démarré reste. Un plus ancien est renvoyé même
+                // quand le fil du bon est coupé : il ne sait rien de ce que l'autre a déjà payé.
+                let why = if contract != CONTRACT {
+                    "Le grand livre parle une autre version du contrat"
+                } else if boot > self.now + AHEAD {
+                    "L’horloge de la machine du grand livre avance"
+                } else if boot < self.ledger_boot {
+                    "Un grand livre plus récent tient déjà la banque"
+                } else {
+                    ""
+                };
+                if !why.is_empty() {
+                    self.signal("", "grand livre", why);
+                    self.send(link, &LedgerDown::Away { why: why.into() }, false);
                     self.cut(link);
                     return;
                 }
-                // Deux livres en même temps, ce serait deux banques. Le dernier démarré reste ; l'autre, même s'il revient, est renvoyé.
                 if let Some(old) = self.ledger.filter(|old| *old != link) {
-                    if boot < self.ledger_boot {
-                        self.signal("", "grand livre", "un second grand livre, plus ancien, a été renvoyé");
-                        self.cut(link);
-                        return;
-                    }
+                    self.send(old, &LedgerDown::Away { why: "Un grand livre plus récent prend la banque".into() }, false);
                     self.cut(old);
                 }
                 if boot != self.ledger_boot {
                     self.ledger_boot = boot;
+                    self.out.push(Action::Ledger { boot });
+                    self.world.clear(); // ce que l'ancien disait du monde ne vaut plus, le nouveau va tout redire
                     for run in self.runs.keys().cloned().collect::<Vec<_>>() {
                         self.run_over(&run); // celles qu'il tient vraiment, il va les redire
                     }
@@ -160,6 +178,7 @@ impl Realm {
                     self.send(link, &LedgerDown::Party { who: who.clone(), party }, false);
                     self.tell_place(&who);
                 }
+                self.publish("ledger".into(), Value::Int(boot as i64));
             }
             LedgerUp::Did { n, ok, result, why } => match self.answered(n) {
                 Some(Asker::Act { who, key }) => self.tell(&who, &ClientDown::Done { key, ok, result, why }),
@@ -194,14 +213,17 @@ impl Realm {
                 }
             }
             LedgerUp::Over { run } => self.run_over(&run),
-            LedgerUp::World { topic, value } => {
-                for zone in self.zones.keys().cloned().collect::<Vec<_>>() {
-                    self.to_zone(&zone, &ZoneDown::World { topic: topic.clone(), value: value.clone() });
-                }
-                self.world.insert(topic, value);
-            }
+            LedgerUp::World { topic, value } => self.publish(topic, value),
             LedgerUp::Alarm { text } => self.signal("", "grand livre", text),
         }
+    }
+
+    /// Dit une chose du monde à tous les serveurs de zone, et la garde pour ceux qui viendront.
+    fn publish(&mut self, topic: String, value: Value) {
+        for zone in self.zones.keys().cloned().collect::<Vec<_>>() {
+            self.to_zone(&zone, &ZoneDown::World { topic: topic.clone(), value: value.clone() });
+        }
+        self.world.insert(topic, value);
     }
 
     /// L'expédition est finie : sa salle se fermera quand elle sera vide.

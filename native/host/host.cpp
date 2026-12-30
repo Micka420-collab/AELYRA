@@ -106,7 +106,13 @@ void Host::order(uint64_t now, const net::Order& o) {
             return;
         }
         case Kind::Noted: noted(now, o); return;
-        case Kind::Ties: case Kind::World: return;
+        case Kind::World:
+            if (o.what == "ledger" && o.value.integer != ledger_) {
+                ledger_ = o.value.integer;
+                for (auto& p : players_) introduce(now, p.first, p.second);
+            }
+            return;
+        case Kind::Ties: return;
     }
 }
 
@@ -199,7 +205,8 @@ void Host::enter(uint64_t now, Address from, const net::play_up::Enter& m) {
         std::string error;
         p.id = f.realm->join({a.who.substr(2), a.body->name, p.class_id, p.voie, level}, at, false, error);
         if (!p.id) errors.push_back(a.who + " : " + error);
-        fact(now, a.who, "sheet", {Value::of(p.class_id), Value::of(level)});
+        introduce(now, a.who, p);
+        link.keep(now, a.who, dossier(p));  // une première copie tout de suite : une panne dans la minute ne rend pas à zéro
         ++count.entered;
     }
     p.at = from;
@@ -213,6 +220,13 @@ void Host::enter(uint64_t now, Address from, const net::play_up::Enter& m) {
     tokens_[p.token] = a.who;
     inside(a.who, p);
     obey(now);
+}
+
+// Le grand livre ne devine rien : on lui dit la classe et le niveau d'abord, puis la zone au prochain relevé.
+void Host::introduce(uint64_t now, const std::string& who, Player& p) {
+    const Hero* h = fields_.at(p.scene).realm->hero(p.id);
+    fact(now, who, "sheet", {Value::of(p.class_id), Value::of(h ? h->record->level : settings_.level)});
+    p.zone.clear();
 }
 
 void Host::inside(const std::string&, const Player& p) {
@@ -310,6 +324,10 @@ void Host::ask(uint64_t now, const std::string& who, Player& p, const net::play_
         }
         p.fact = fact(now, who, "do", {Value::of(text(0)), m.args.size() > 1 ? m.args[1] : Value::list({}), texts(near)});
         return;
+    }
+    if (m.verb == "fiche") {  // ce que ce serveur croit savoir de la personne : les essais le comparent d'un serveur à l'autre
+        const Hero* h = f.realm->hero(p.id);
+        return tell(p, m.n, true, texts({p.class_id, p.voie, std::to_string(h ? h->record->level : 0), std::to_string(p.kills)}), "");
     }
     std::vector<std::string> args;
     for (size_t i = 0; i < m.args.size(); ++i) args.push_back(text(i));

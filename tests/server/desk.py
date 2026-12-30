@@ -36,9 +36,9 @@ class Desk:
         assert len(rows) == 1 and rows[0]["n"] == self.n, out
         return rows[0]["ok"], rows[0]["result"], rows[0]["why"]
 
-    def act(self, who, command, *args, key=None):
+    def act(self, who, command, *args, key=None, recall=False):
         self.n += 1
-        return self.did(self.tell("act", n=self.n, who=who, key=key or self.key(), command=command, args=list(args)))
+        return self.did(self.tell("act", n=self.n, who=who, key=key or self.key(), command=command, args=list(args), recall=recall))
 
     def agree(self, dungeon, *people):
         """Chaque équipier accepte ce donjon, là où les règles le demandent."""

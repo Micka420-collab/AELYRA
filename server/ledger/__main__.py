@@ -101,6 +101,8 @@ def main(path):
                 why = e
             line.close()
             books.drain()                          # ces réponses n'ont plus de destinataire : le Royaume redemandera
+            if books.away:                         # un livre plus récent tient la banque : celui-ci reste de côté, sans insister
+                what, why, books.away, wait, born = "renvoyé", books.away, "", 60, time.monotonic()
         if stop:
             break
         # Un lien qui n'a pas tenu ne remet pas l'attente à zéro : un contrat différent, ou un grand livre plus récent

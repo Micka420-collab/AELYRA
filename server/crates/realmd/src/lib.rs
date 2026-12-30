@@ -74,7 +74,7 @@ pub async fn start(config: Config) -> Result<Server, String> {
     let stats = Arc::new(stats::Stats::default());
     let (journal, past) = journal::Journal::open(&config.data, clock::wall() as Ms, rules.times.lease, stats.clone())?;
     let mut clock = clock::Clock::new(past.last);
-    let birth = Birth { now: clock.now(), opened: past.opened, seed: keys::random()?, awaited: past.awaited, lease: past.lease };
+    let birth = Birth { now: clock.now(), opened: past.opened, seed: keys::random()?, awaited: past.awaited, lease: past.lease, ledger_boot: past.ledger_boot };
     let (to, inbox) = mpsc::channel(8192);
     let line = core::Line(to);
     let state = core::Core { realm: Realm::new(rules, birth), clock, journal, stats: stats.clone(), inbox };

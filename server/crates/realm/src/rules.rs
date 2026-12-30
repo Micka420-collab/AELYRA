@@ -186,6 +186,11 @@ fn span(j: &Json, key: &str, unit: f64, at: &str) -> Load<Ms> {
 }
 
 impl Rules {
+    /// Attente avant de renvoyer une demande restée sans réponse. Un jeu qui la respecte, et n'a jamais plus de `in_flight`
+    /// demandes en attente, reste sous le débit permis aussi longtemps que dure la panne.
+    pub fn resend_ms(&self) -> u64 {
+        (1000.0 * self.in_flight as f64 / self.limits.act.per_s).ceil() as u64
+    }
     pub fn read(folder: &std::path::Path) -> Load<Self> {
         let open = |name: &str| std::fs::read_to_string(folder.join(name)).map_err(|e| format!("{name} : {e}"));
         Self::load(&open("network.json")?, &open("world/ronde.json")?, &open("zones.json")?, &open("dungeons.json")?)
@@ -281,7 +286,11 @@ impl Rules {
         }
 
         let l = &net["limits"];
-        let rate = |key: &str| Ok::<_, String>(Rate { per_s: real(&l[key], "per_s", key)?, burst: real(&l[key], "burst", key)? });
+        let rate = |key: &str| {
+            let r = Rate { per_s: real(&l[key], "per_s", key)?, burst: real(&l[key], "burst", key)? };
+            need(r.per_s > 0.0 && r.burst >= 1.0, format!("limits : le débit de « {key} » ne laisserait rien passer"))?;
+            Ok::<_, String>(r)
+        };
         let t = &net["timings_ms"];
         let ms = |key: &str| whole(t, key, "timings_ms");
         let s = &net["scaling"];
@@ -348,6 +357,7 @@ impl Rules {
         need(rules.lap >= 4 && rules.crossing > 2 * rules.gangway && rules.crossing <= rules.lap / 4, "ronde.json : horaires impossibles")?;
         let t = &rules.times;
         need(t.lease_margin > 0 && t.ticket + t.answer < Ms::MAX / 2, "timings_ms : durées impossibles")?;
+        need(rules.in_flight > 0, format!("{at} : « in_flight » ne peut pas être nul"))?;
         // Une zone bat toutes les deux secondes : il lui faut le temps de manquer un battement sans perdre tout le monde.
         need(t.zone_silence >= 3000 && t.lease >= 2 * t.zone_silence && t.lease < 1 << 31, "timings_ms : un bail doit durer au moins deux silences de zone")?;
         need(rules.scaling.every > 0, "scaling : « every_ms » ne peut pas être nul")?;

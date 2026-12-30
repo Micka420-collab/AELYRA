@@ -45,14 +45,14 @@
    }
   },
   "client_down": {
-   "notes": "Du Royaume vers le jeu.",
+   "notes": "Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse.",
    "messages": {
     "welcome": [["server_ms", "u64"], ["opened_ms", "u64"], ["who", "str:24"], ["name", "str:40"]],
     "seat": [["region", "str:24"], ["layer", "u16"], ["address", "str:64"], ["port", "u16"], ["ticket", "raw:16"], ["key", "raw:32"], ["lives_ms", "u32"]],
     "wait": [["why", "Delay"], ["place", "u32"]],
     "placed": [["region", "str:24"], ["layer", "u16"]],
     "done": [["key", "str:40"], ["ok", "bool"], ["result", "value"], ["why", "str:240"]],
-    "again": [["key", "str:40"]],
+    "again": [["key", "str:40"], ["wait_ms", "u32"]],
     "answer": [["n", "u32"], ["ok", "bool"], ["result", "value"], ["why", "str:240"]],
     "heard": [["channel", "Channel"], ["who", "str:24"], ["name", "str:40"], ["to", "str:40"], ["text", "str:960"], ["at_ms", "u64"]],
     "party": [["leader", "str:24"], ["members", "list:8:Member"]],
@@ -82,7 +82,7 @@
    }
   },
   "zone_down": {
-   "notes": "Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps.",
+   "notes": "Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun.",
    "messages": {
     "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"], ["pace", "Pace"]],
     "open": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["seed", "u64"], ["map", "str:32"], ["run", "str:24"]],
@@ -114,10 +114,11 @@
    }
   },
   "ledger_down": {
-   "notes": "Du Royaume vers le grand livre.",
+   "notes": "Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser.",
    "messages": {
     "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"]],
-    "act": [["n", "u64"], ["who", "str:24"], ["key", "str:40"], ["command", "str:32"], ["args", "list:8:value"]],
+    "away": [["why", "str:240"]],
+    "act": [["n", "u64"], ["who", "str:24"], ["key", "str:40"], ["command", "str:32"], ["args", "list:8:value"], ["recall", "bool"]],
     "fact": [["n", "u64"], ["id", "str:64"], ["who", "str:24"], ["kind", "str:24"], ["args", "list:8:value"]],
     "ask": [["n", "u64"], ["who", "str:24"], ["view", "str:32"], ["args", "list:4:value"]],
     "party": [["who", "str:24"], ["party", "u64"]],

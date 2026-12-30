@@ -79,6 +79,7 @@ private:
     const std::map<std::string, Land>& lands_;
     Settings settings_;
     uint64_t boot_, tick_ = 0;
+    int64_t ledger_ = 0;  // naissance du grand livre à qui tout le monde a été présenté
     std::function<uint64_t()> dice_;
     std::map<std::string, Player> players_;
     std::map<uint64_t, std::string> tokens_;
@@ -89,6 +90,7 @@ private:
     void refuse(Player& p, const std::string& why);
     void enter(uint64_t now, Address from, const net::play_up::Enter& m);
     void ask(uint64_t now, const std::string& who, Player& p, const net::play_up::Ask& m);
+    void introduce(uint64_t now, const std::string& who, Player& p);
     void inside(const std::string& who, const Player& p);
     void order(uint64_t now, const net::Order& o);
     bool open(uint64_t scene, const net::Order& o);

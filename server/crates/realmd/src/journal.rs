@@ -39,6 +39,7 @@ pub struct Past {
     pub awaited: Vec<String>,
     /// Le plus long bail qu'un de ces serveurs puisse encore tenir.
     pub lease: Ms,
+    pub ledger_boot: u64,
 }
 
 fn day(ms: Ms) -> String {
@@ -58,7 +59,8 @@ fn replace(path: &Path, row: &Json) -> std::io::Result<()> {
     let mut f = File::create(&next)?;
     f.write_all(row.to_string().as_bytes())?;
     f.sync_all()?;
-    std::fs::rename(next, path)
+    std::fs::rename(next, path)?;
+    path.parent().map_or(Ok(()), |folder| File::open(folder)?.sync_all()) // sans quoi une coupure de courant peut défaire l'échange
 }
 fn read(path: &Path) -> Result<Option<Json>, String> {
     match std::fs::read_to_string(path) {
@@ -83,6 +85,7 @@ impl Journal {
             Some(Json::Array(rows)) => rows.iter().filter_map(|r| r.as_str()).map(str::to_owned).collect(),
             _ => vec![],
         };
+        let ledger_boot = read(&folder.join("ledger.json"))?.and_then(|j| j["boot"].as_u64()).unwrap_or(0);
         let (to, from) = sync_channel::<Order>(4096);
         let (home, lost) = (folder.to_owned(), stats.clone());
         std::thread::Builder::new()
@@ -98,7 +101,7 @@ impl Journal {
             .map_err(|e| e.to_string())?;
         let mut j = Self { folder: folder.to_owned(), opened, lease: Promise::new(older, lease, wall.max(last)), beat: 0, to, stats };
         j.save(wall.max(last)).map_err(|e| format!("{} : {e}", folder.display()))?;
-        Ok((j, Past { opened, last, awaited, lease: older }))
+        Ok((j, Past { opened, last, awaited, lease: older, ledger_boot }))
     }
     fn world(&self, now: Ms) -> Json {
         json!({ "opened_ms": self.opened, "last_ms": now, "lease_ms": self.lease.longest(now) })
@@ -118,8 +121,15 @@ impl Journal {
     /// Écrit tout de suite, avant que quiconque ne soit confié à un nouveau serveur : c'est cette liste qui empêche de
     /// placer deux fois un personnage après une mort brutale du Royaume.
     pub fn zones(&self, ids: &[String]) {
-        if let Err(e) = replace(&self.folder.join("zones.json"), &json!(ids)) {
-            eprintln!("zones.json : {e}");
+        self.now("zones.json", &json!(ids));
+    }
+    /// De même pour la naissance du grand livre : un plus ancien ne reprendra pas la banque au prochain démarrage.
+    pub fn ledger(&self, boot: u64) {
+        self.now("ledger.json", &json!({ "boot": boot }));
+    }
+    fn now(&self, name: &str, row: &Json) {
+        if let Err(e) = replace(&self.folder.join(name), row) {
+            eprintln!("{name} : {e}");
             self.stats.journal_lost.one();
         }
     }
@@ -197,7 +207,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("aelyra-journal-{}", crate::keys::hex(&crate::keys::random::<8>().unwrap())));
         let wall = crate::clock::wall() as Ms;
         let (j, past) = Journal::open(&dir, wall, 60_000, Arc::default()).unwrap();
-        assert_eq!((past.opened, past.awaited.len(), past.lease), (wall, 0, 0));
+        assert_eq!((past.opened, past.awaited.len(), past.lease, past.ledger_boot), (wall, 0, 0, 0));
+        j.ledger(wall - 7);
         j.zones(&["z1".into(), "z2".into()]);
         for name in ["signaux-2001-01-01.jsonl", "autre-2001-01-01.jsonl", &format!("signaux-{}.jsonl", day(wall - DAY))] {
             std::fs::write(dir.join(name), "{}\n").unwrap();
@@ -215,6 +226,7 @@ mod tests {
         // Le bail a été raccourci entre deux vies, puis le Royaume meurt aussitôt : l'ancien court encore, puis plus.
         let (mut j, past) = Journal::open(&dir, wall + 5000, 20_000, Arc::default()).unwrap();
         assert_eq!((past.opened, past.last, past.lease, past.awaited), (wall, wall, 60_000, vec!["z1".to_owned(), "z2".into()]));
+        assert_eq!(past.ledger_boot, wall - 7);
         assert_eq!(Journal::open(&dir, wall + 6000, 20_000, Arc::default()).unwrap().1.lease, 60_000);
         j.save(wall + 65_000).unwrap();
         assert_eq!(Journal::open(&dir, wall + 65_001, 20_000, Arc::default()).unwrap().1.lease, 20_000);

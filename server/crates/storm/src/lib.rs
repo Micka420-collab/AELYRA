@@ -108,9 +108,12 @@ enum Ev {
     LedgerDial,
     ToLedger { link: Link, bytes: Vec<u8> },
     LedgerDown { link: Link },
+    OldDial,
+    ToOld { link: Link, bytes: Vec<u8> },
     Step { c: usize },
     ToClient { c: usize, link: Link, bytes: Vec<u8> },
     ClientDown { c: usize, link: Link },
+    Resend { c: usize, key: String },
     Login { c: usize, port: u16, ticket: [u8; 16], conn: u32 },
     GameLost { c: usize, conn: u32 },
     Fault,
@@ -131,6 +134,8 @@ enum PeerId {
     Client(usize),
     Host(usize),
     Ledger,
+    /// Un grand livre d'avant, resté allumé sur une autre machine. Il rappelle, et rien de vrai ne doit lui parvenir.
+    Old,
 }
 
 struct Host {
@@ -190,6 +195,7 @@ pub struct Storm {
     realm: Option<Realm>,
     awaited: Vec<String>,
     promise: Option<Promise>,
+    ledger_boot: u64,
     births: u64,
     pipes: HashMap<Link, Pipe>,
     links: Link,
@@ -209,7 +215,7 @@ pub struct Storm {
     /// Personnages dont la dernière copie s'est vraiment perdue : eux seuls ont le droit de revenir en arrière.
     excused: BTreeSet<String>,
     owed: HashMap<String, (String, usize, u32)>,
-    promised: BTreeSet<String>,
+    refused: BTreeSet<String>,
     acked: BTreeSet<String>,
     pub score: Score,
     pub faults: Vec<String>,
@@ -236,6 +242,7 @@ impl Storm {
             realm: None,
             awaited: vec![],
             promise: None,
+            ledger_boot: 0,
             births: seed << 20,
             pipes: HashMap::new(),
             links: 0,
@@ -251,7 +258,7 @@ impl Storm {
             holder: HashMap::new(),
             excused: BTreeSet::new(),
             owed: HashMap::new(),
-            promised: BTreeSet::new(),
+            refused: BTreeSet::new(),
             acked: BTreeSet::new(),
             score: Score::default(),
             faults: vec![],
@@ -387,6 +394,21 @@ impl Storm {
             }
             Ev::LedgerDial => self.ledger_dial(),
             Ev::ToLedger { link, bytes } => self.to_ledger(link, &bytes),
+            Ev::OldDial => {
+                if self.realm.is_some() {
+                    let link = self.pipe(PeerId::Old);
+                    self.realm_event(Event::Ledger { link });
+                }
+            }
+            Ev::ToOld { link, bytes } => match LedgerDown::decode(&bytes) {
+                Ok(LedgerDown::Hello { .. }) => {
+                    if let Ok(bytes) = (LedgerUp::Here { contract: CONTRACT, boot: OPENED - 1 }).encode() {
+                        self.up_send(link, bytes);
+                    }
+                }
+                Ok(m @ (LedgerDown::Act { .. } | LedgerDown::Fact { .. } | LedgerDown::Ask { .. })) => self.fail(format!("un grand livre périmé a reçu {m:?}")),
+                _ => {}
+            },
             Ev::LedgerDown { link } => {
                 if self.books.link == Some(link) {
                     self.books.link = None;
@@ -400,6 +422,11 @@ impl Storm {
                 if self.clients[c].link == Some(link) {
                     self.clients[c].link = None;
                     self.clients[c].dial_at = self.now + self.rng.within(200, 5000);
+                }
+            }
+            Ev::Resend { c, key } => {
+                if let Some((deed, _)) = self.clients[c].acts.get(&key).cloned() {
+                    self.tell(c, ClientUp::Act { key, command: "essai".into(), args: vec![deed.as_str().into()] });
                 }
             }
             Ev::Login { c, port, ticket, conn } => self.login(c, port, ticket, conn),
@@ -430,7 +457,8 @@ impl Storm {
         rules.times.lease = [60_000, 45_000, 2 * rules.times.zone_silence][self.births as usize % 3];
         let lease = self.promise.map_or(0, |p| p.longest(self.now.saturating_sub(60_000)));
         self.promise = Some(Promise::new(lease, rules.times.lease, self.now));
-        self.realm = Some(Realm::new(Arc::new(rules), Birth { now: self.now, opened: OPENED, seed, awaited: self.awaited.clone(), lease }));
+        self.realm =
+            Some(Realm::new(Arc::new(rules), Birth { now: self.now, opened: OPENED, seed, awaited: self.awaited.clone(), lease, ledger_boot: self.ledger_boot }));
         self.realm_event(Event::Tick);
     }
     fn realm_event(&mut self, ev: Event) {
@@ -458,6 +486,7 @@ impl Storm {
                     self.awaited = ids;
                     gone.into_iter().for_each(|h| self.abandoned(h));
                 }
+                Action::Ledger { boot } => self.ledger_boot = boot,
                 Action::Signal { who, kind, detail } => self.note(|| format!("signal {kind} {who} {detail}")),
                 Action::Report { .. } => {}
             }
@@ -474,7 +503,7 @@ impl Storm {
         let ev = match peer {
             PeerId::Client(_) => ClientUp::decode(bytes).map(|msg| Event::FromClient { link, msg }),
             PeerId::Host(_) => ZoneUp::decode(bytes).map(|msg| Event::FromZone { link, msg }),
-            PeerId::Ledger => LedgerUp::decode(bytes).map(|msg| Event::FromLedger { link, msg }),
+            PeerId::Ledger | PeerId::Old => LedgerUp::decode(bytes).map(|msg| Event::FromLedger { link, msg }),
         };
         match ev {
             Ok(ev) => {
@@ -527,6 +556,7 @@ impl Storm {
             PeerId::Client(c) => Ev::ToClient { c, link, bytes },
             PeerId::Host(h) => Ev::ToHost { h, link, bytes },
             PeerId::Ledger => Ev::ToLedger { link, bytes },
+            PeerId::Old => Ev::ToOld { link, bytes },
         };
         self.push_at(at, ev);
     }
@@ -534,7 +564,7 @@ impl Storm {
         match peer {
             PeerId::Client(c) => Ev::ClientDown { c, link },
             PeerId::Host(h) => Ev::HostDown { h, link },
-            PeerId::Ledger => Ev::LedgerDown { link },
+            PeerId::Ledger | PeerId::Old => Ev::LedgerDown { link },
         }
     }
     /// Le Royaume ferme : ce qu'il a déjà écrit arrive encore, puis le pair apprend la fin.
@@ -760,19 +790,25 @@ impl Storm {
         let b = &mut self.books;
         match msg {
             LedgerDown::Hello { .. } => {
-                out.push(LedgerUp::Here { contract: CONTRACT, boot: 1 });
+                out.push(LedgerUp::Here { contract: CONTRACT, boot: OPENED });
                 // Ce qu'il sait déjà des expéditions en cours, sans rouvrir ce qui est fini.
-                for (run, members) in &b.runs {
-                    out.push(LedgerUp::Run { run: run.clone(), dungeon: "essai".into(), members: members.iter().cloned().collect(), fresh: false });
+                for run in b.ever.keys() {
+                    out.push(match b.runs.get(run) {
+                        Some(members) => LedgerUp::Run { run: run.clone(), dungeon: "essai".into(), members: members.iter().cloned().collect(), fresh: false },
+                        None => LedgerUp::Over { run: run.clone() },
+                    });
                 }
             }
-            LedgerDown::Act { n, who, key, args, .. } => {
+            LedgerDown::Act { n, who, key, args, recall, .. } => {
                 let deed = args.first().and_then(Value::text).unwrap_or_default().to_owned();
-                b.done.entry((who, key)).or_insert_with(|| {
-                    *b.deeds.entry(deed.clone()).or_default() += 1;
-                    deed
-                });
-                out.push(LedgerUp::Did { n, ok: true, result: Value::Null, why: String::new() });
+                let ok = b.done.contains_key(&(who.clone(), key.clone())) || !recall;
+                if ok {
+                    b.done.entry((who, key)).or_insert_with(|| {
+                        *b.deeds.entry(deed.clone()).or_default() += 1;
+                        deed
+                    });
+                }
+                out.push(LedgerUp::Did { n, ok, result: Value::Null, why: String::new() });
             }
             LedgerDown::Fact { n, id, who, kind, args } => {
                 let deed = args.first().and_then(Value::text).unwrap_or_default().to_owned();
@@ -830,6 +866,7 @@ impl Storm {
                 out.push(LedgerUp::Ties { who, guild, party_open_ms: 0, guild_open_ms: 0 });
             }
             LedgerDown::Clock { .. } => {}
+            LedgerDown::Away { why } => self.fail(format!("le bon grand livre a été renvoyé : {why}")),
         }
         for m in out {
             match m.encode() {
@@ -905,7 +942,7 @@ impl Storm {
                 }
             }
             40..58 => self.through_a_door(c, h, conn),
-            58..72 => {
+            58..72 if self.clients[c].acts.len() < self.rules.in_flight as usize => {
                 self.deeds += 1;
                 let (deed, key) = (format!("a{}", self.deeds), format!("{}:{}", (self.now - OPENED) / 86_400_000, self.deeds));
                 self.score.acts += 1;
@@ -1000,15 +1037,11 @@ impl Storm {
                     if ok {
                         self.acked.insert(deed);
                     } else {
-                        self.promised.insert(deed); // refusé : peut-être jamais fait, jamais fait deux fois
+                        self.refused.insert(deed); // on lui a dit que rien n'avait changé
                     }
                 }
             }
-            ClientDown::Again { key } => {
-                if let Some((deed, _)) = self.clients[c].acts.get(&key).cloned() {
-                    self.tell(c, ClientUp::Act { key, command: "essai".into(), args: vec![deed.as_str().into()] });
-                }
-            }
+            ClientDown::Again { key, wait_ms } => self.push(wait_ms.into(), Ev::Resend { c, key }),
             ClientDown::Invited { who, .. } => self.clients[c].invited = Some(who),
             ClientDown::Closed { why: End::Flood, .. } => self.fail(format!("{} pris pour un robot", self.clients[c].who)),
             _ => {}
@@ -1071,6 +1104,10 @@ impl Storm {
                     self.note(|| "grand livre : lien coupé".into());
                     self.score.ledger_cuts += 1;
                     self.cut(link);
+                    if self.rng.chance(0.4) {
+                        let wait = self.rng.within(1, 3000);
+                        self.push(wait, Ev::OldDial);
+                    }
                 }
             }
             80..90 => {
@@ -1178,6 +1215,11 @@ impl Storm {
         for deed in &self.acked {
             if !self.books.deeds.contains_key(deed) {
                 bad.push(format!("{deed} annoncé fait sans l’être"));
+            }
+        }
+        for deed in &self.refused {
+            if self.books.deeds.contains_key(deed) {
+                bad.push(format!("{deed} annoncé refusé alors qu’il est fait"));
             }
         }
         // Un fait constaté par un serveur qui n'a rien perdu est toujours enregistré.

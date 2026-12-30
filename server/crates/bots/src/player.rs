@@ -114,6 +114,8 @@ impl Place {
 
 struct Act {
     sent: Instant,
+    /// Sans réponse à cette heure, elle repart.
+    again: Instant,
     command: &'static str,
     args: Vec<Value>,
 }
@@ -282,12 +284,12 @@ impl Player {
                     w.tally.broken(format!("{} : réponse à une demande jamais faite, {key}", self.who));
                 }
             }
-            ClientDown::Again { key } => {
+            ClientDown::Again { key, wait_ms } => {
                 w.tally.count("à redemander");
                 if let Some(act) = self.acts.get_mut(&key) {
-                    act.sent = Instant::now();
+                    act.again = Instant::now() + Duration::from_millis(wait_ms.into());
+                    self.next_wish = act.again;
                 }
-                self.next_wish = Instant::now(); // le prochain battement la renvoie
             }
             ClientDown::Answer { n, ok, result, .. } => {
                 if let Some(t) = self.asks.remove(&n) {
@@ -498,9 +500,9 @@ impl Player {
         }
         self.next_wish = now + secs(if town { self.rng.span(1.0, 4.0) } else { self.rng.span(10.0, 25.0) });
         // Une demande restée sans réponse repart avec la même clé : elle ne peut pas compter deux fois.
-        let old = self.acts.iter_mut().find(|(_, a)| now > a.sent + secs(10.0));
+        let old = self.acts.iter_mut().find(|(_, a)| now >= a.again);
         if let Some((key, act)) = old {
-            act.sent = now;
+            act.again = now + secs(10.0);
             w.tally.count("redemandé");
             return dial.send(&ClientUp::Act { key: key.clone(), command: act.command.into(), args: act.args.clone() }).await;
         }
@@ -523,7 +525,7 @@ impl Player {
         if let Some((command, args)) = act {
             let key = format!("{}:{:x}", self.day, self.rng.next());
             dial.send(&ClientUp::Act { key: key.clone(), command: command.into(), args: args.clone() }).await?;
-            self.acts.insert(key, Act { sent: now, command, args });
+            self.acts.insert(key, Act { sent: now, again: now + secs(10.0), command, args });
             return Ok(());
         }
         self.asked += 1;

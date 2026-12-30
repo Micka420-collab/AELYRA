@@ -3,7 +3,7 @@ use crate::*;
 
 pub const VERSION: u32 = 1;
 /// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.
-pub const CONTRACT: u64 = 0x725786d47bbdedad;
+pub const CONTRACT: u64 = 0xe8e267ab93ff0a5c;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Role { Zone, Ledger }
@@ -376,7 +376,7 @@ impl Wire for ClientUp {
     }
 }
 
-/// Du Royaume vers le jeu.
+/// Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ClientDown {
     Welcome { server_ms: u64, opened_ms: u64, who: String, name: String },
@@ -384,7 +384,7 @@ pub enum ClientDown {
     Wait { why: Delay, place: u32 },
     Placed { region: String, layer: u16 },
     Done { key: String, ok: bool, result: Value, why: String },
-    Again { key: String },
+    Again { key: String, wait_ms: u32 },
     Answer { n: u32, ok: bool, result: Value, why: String },
     Heard { channel: Channel, who: String, name: String, to: String, text: String, at_ms: u64 },
     Party { leader: String, members: Vec<Member> },
@@ -451,9 +451,10 @@ impl Wire for ClientDown {
                 result.put(o)?;
                 put_str(o, why, 240)?;
             }
-            Self::Again { key } => {
+            Self::Again { key, wait_ms } => {
                 o.push(5);
                 put_str(o, key, 40)?;
+                wait_ms.put(o)?;
             }
             Self::Answer { n, ok, result, why } => {
                 o.push(6);
@@ -511,7 +512,7 @@ impl Wire for ClientDown {
             2 => Self::Wait { why: Delay::get(r)?, place: u32::get(r)? },
             3 => Self::Placed { region: r.str(24)?, layer: u16::get(r)? },
             4 => Self::Done { key: r.str(40)?, ok: bool::get(r)?, result: Value::get(r)?, why: r.str(240)? },
-            5 => Self::Again { key: r.str(40)? },
+            5 => Self::Again { key: r.str(40)?, wait_ms: u32::get(r)? },
             6 => Self::Answer { n: u32::get(r)?, ok: bool::get(r)?, result: Value::get(r)?, why: r.str(240)? },
             7 => Self::Heard { channel: Channel::get(r)?, who: r.str(24)?, name: r.str(40)?, to: r.str(40)?, text: r.str(960)?, at_ms: u64::get(r)? },
             8 => Self::Party { leader: r.str(24)?, members: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Member::get(r)?); } v } },
@@ -668,7 +669,7 @@ impl Wire for ZoneUp {
     }
 }
 
-/// Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps.
+/// Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ZoneDown {
     Hello { contract: u64, server_ms: u64, opened_ms: u64, pace: Pace },
@@ -913,11 +914,12 @@ impl Wire for LedgerUp {
     }
 }
 
-/// Du Royaume vers le grand livre.
+/// Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LedgerDown {
     Hello { contract: u64, server_ms: u64, opened_ms: u64 },
-    Act { n: u64, who: String, key: String, command: String, args: Vec<Value> },
+    Away { why: String },
+    Act { n: u64, who: String, key: String, command: String, args: Vec<Value>, recall: bool },
     Fact { n: u64, id: String, who: String, kind: String, args: Vec<Value> },
     Ask { n: u64, who: String, view: String, args: Vec<Value> },
     Party { who: String, party: u64 },
@@ -929,6 +931,7 @@ impl LedgerDown {
     pub fn name(&self) -> &'static str {
         match self {
             Self::Hello { .. } => "hello",
+            Self::Away { .. } => "away",
             Self::Act { .. } => "act",
             Self::Fact { .. } => "fact",
             Self::Ask { .. } => "ask",
@@ -948,16 +951,21 @@ impl Wire for LedgerDown {
                 server_ms.put(o)?;
                 opened_ms.put(o)?;
             }
-            Self::Act { n, who, key, command, args } => {
+            Self::Away { why } => {
                 o.push(1);
+                put_str(o, why, 240)?;
+            }
+            Self::Act { n, who, key, command, args, recall } => {
+                o.push(2);
                 n.put(o)?;
                 put_str(o, who, 24)?;
                 put_str(o, key, 40)?;
                 put_str(o, command, 32)?;
                 put_len(o, args.len(), 8)?; for x in args { x.put(o)?; }
+                recall.put(o)?;
             }
             Self::Fact { n, id, who, kind, args } => {
-                o.push(2);
+                o.push(3);
                 n.put(o)?;
                 put_str(o, id, 64)?;
                 put_str(o, who, 24)?;
@@ -965,31 +973,31 @@ impl Wire for LedgerDown {
                 put_len(o, args.len(), 8)?; for x in args { x.put(o)?; }
             }
             Self::Ask { n, who, view, args } => {
-                o.push(3);
+                o.push(4);
                 n.put(o)?;
                 put_str(o, who, 24)?;
                 put_str(o, view, 32)?;
                 put_len(o, args.len(), 4)?; for x in args { x.put(o)?; }
             }
             Self::Party { who, party } => {
-                o.push(4);
+                o.push(5);
                 put_str(o, who, 24)?;
                 party.put(o)?;
             }
             Self::Online { who, name, account } => {
-                o.push(5);
+                o.push(6);
                 put_str(o, who, 24)?;
                 put_str(o, name, 40)?;
                 put_str(o, account, 64)?;
             }
             Self::Place { who, region, run } => {
-                o.push(6);
+                o.push(7);
                 put_str(o, who, 24)?;
                 put_str(o, region, 24)?;
                 put_str(o, run, 24)?;
             }
             Self::Clock { server_ms } => {
-                o.push(7);
+                o.push(8);
                 server_ms.put(o)?;
             }
         }
@@ -998,13 +1006,14 @@ impl Wire for LedgerDown {
     fn get(r: &mut Reader) -> Result<Self, Bad> {
         Ok(match r.u8()? {
             0 => Self::Hello { contract: u64::get(r)?, server_ms: u64::get(r)?, opened_ms: u64::get(r)? },
-            1 => Self::Act { n: u64::get(r)?, who: r.str(24)?, key: r.str(40)?, command: r.str(32)?, args: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
-            2 => Self::Fact { n: u64::get(r)?, id: r.str(64)?, who: r.str(24)?, kind: r.str(24)?, args: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
-            3 => Self::Ask { n: u64::get(r)?, who: r.str(24)?, view: r.str(32)?, args: { let n = r.len(4)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
-            4 => Self::Party { who: r.str(24)?, party: u64::get(r)? },
-            5 => Self::Online { who: r.str(24)?, name: r.str(40)?, account: r.str(64)? },
-            6 => Self::Place { who: r.str(24)?, region: r.str(24)?, run: r.str(24)? },
-            7 => Self::Clock { server_ms: u64::get(r)? },
+            1 => Self::Away { why: r.str(240)? },
+            2 => Self::Act { n: u64::get(r)?, who: r.str(24)?, key: r.str(40)?, command: r.str(32)?, args: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v }, recall: bool::get(r)? },
+            3 => Self::Fact { n: u64::get(r)?, id: r.str(64)?, who: r.str(24)?, kind: r.str(24)?, args: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
+            4 => Self::Ask { n: u64::get(r)?, who: r.str(24)?, view: r.str(32)?, args: { let n = r.len(4)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
+            5 => Self::Party { who: r.str(24)?, party: u64::get(r)? },
+            6 => Self::Online { who: r.str(24)?, name: r.str(40)?, account: r.str(64)? },
+            7 => Self::Place { who: r.str(24)?, region: r.str(24)?, run: r.str(24)? },
+            8 => Self::Clock { server_ms: u64::get(r)? },
             _ => return Err(Bad::Choice),
         })
     }

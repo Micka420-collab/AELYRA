@@ -116,6 +116,7 @@ fn dispatch(journal: &mut Journal, stats: &Stats, boxes: &mut HashMap<Link, Arc<
             }
         }
         Action::Zones { ids } => journal.zones(&ids),
+        Action::Ledger { boot } => journal.ledger(boot),
         Action::Signal { who, kind, detail } => journal.line("signaux", json!({ "who": who, "kind": kind, "detail": detail })),
         Action::Report { by, who, blame, text, heard } => {
             journal.line("signalements", json!({ "by": by, "who": who, "blame": blame.name(), "text": text, "heard": heard }));

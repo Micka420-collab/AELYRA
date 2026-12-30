@@ -93,9 +93,13 @@ pub enum Action {
         text: String,
         heard: Vec<(Ms, String)>,
     },
-    /// Serveurs de zone vivants : la coquille les note, pour savoir qui attendre après un redémarrage.
+    /// Serveurs de zone vivants, puis naissance du grand livre écouté : la coquille les note avant d'envoyer la suite, pour
+    /// savoir qui attendre et qui renvoyer après un redémarrage.
     Zones {
         ids: Vec<String>,
+    },
+    Ledger {
+        boot: u64,
     },
 }
 
@@ -348,6 +352,8 @@ pub struct Birth {
     pub awaited: Vec<String>,
     /// Bail promis par la vie d'avant, zéro s'il n'y en a pas : un réglage raccourci ne raccourcit pas les baux déjà donnés.
     pub lease: Ms,
+    /// Naissance du dernier grand livre écouté, zéro s'il n'y en a pas.
+    pub ledger_boot: u64,
 }
 
 #[derive(Clone)]
@@ -370,7 +376,7 @@ pub struct Realm {
     pub(crate) low_since: Vec<Option<Ms>>,
     pub(crate) awaited: BTreeSet<String>,
     pub(crate) ledger: Option<Link>,
-    /// Naissance du dernier grand livre écouté.
+    /// Naissance du dernier grand livre écouté. Un plus ancien ne le sera plus jamais.
     pub(crate) ledger_boot: u64,
     pub(crate) asks: BTreeMap<u64, Asker>,
     pub(crate) world: BTreeMap<String, Value>,
@@ -401,7 +407,7 @@ impl Realm {
             low_since: vec![None; regions],
             awaited: birth.awaited.into_iter().collect(),
             ledger: None,
-            ledger_boot: 0,
+            ledger_boot: birth.ledger_boot,
             asks: BTreeMap::new(),
             world: BTreeMap::new(),
             ears: BTreeMap::new(),
@@ -733,10 +739,11 @@ impl Realm {
                 self.cut(link);
                 return;
             }
-            // Une réponse par demande refusée, sinon l'interface attendrait pour rien.
+            // Une réponse par demande refusée, sinon l'interface attendrait pour rien. Une demande au grand livre a pu être
+            // faite avant une coupure : pour elle, « renvoie », jamais « refusé ».
             let why = format!("Doucement : réessaie dans {wait} s.");
             match msg {
-                ClientUp::Act { key, .. } => self.tell(who, &ClientDown::Done { key, ok: false, result: Value::Null, why }),
+                ClientUp::Act { key, .. } => self.again(who, key, wait * 1000),
                 ClientUp::Ask { n, .. } => self.tell(who, &ClientDown::Answer { n, ok: false, result: Value::Null, why }),
                 _ => self.tell(who, &ClientDown::Refused { what: msg.name().into(), why }),
             }
