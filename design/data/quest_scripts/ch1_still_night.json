@@ -1,0 +1,1726 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "records": [
+    {
+      "id": "q_first",
+      "journal": "main",
+      "chapter": "ch1_still_night",
+      "opens_week": 1,
+      "summary": "Mahé et toi arrivez à Oréa le soir de la fête des marées. Tovan vous ouvre le refuge. Range tes affaires, puis dis-lui d’où tu viens.",
+      "summary_after": [
+        {
+          "text": "Tovan t’a ouvert le refuge le soir de la fête des marées. Il avait préparé deux clés. Une erreur, a-t-il dit.",
+          "when": {"not_flag": ["name_mahe"]}
+        }
+      ],
+      "fallback": "Tovan reste au refuge à toute heure et répète la question.",
+      "failure": "Aucun échec possible.",
+      "steps": [
+        {
+          "id": "chest",
+          "kind": "interact",
+          "zone_id": "orea_refuge",
+          "npc_id": "tovan",
+          "objective": "Ouvrir ton coffre au refuge",
+          "dialogue": [
+            {"id": "l01", "speaker": "tovan", "text": "Vous voilà. Deux lits, deux clés, un seul règlement : on ne court pas sur les passerelles."},
+            {"id": "l02", "speaker": "mahe", "text": "Deux jours de marche pour une fête. Si les beignets sont mauvais, je te renie."},
+            {"id": "l03", "speaker": "tovan", "text": "Ce coffre s’ouvre à ta main et à aucune autre. Ce que tu y ranges reste à toi, même quand la route te prend le reste."}
+          ]
+        },
+        {
+          "id": "origin",
+          "kind": "choice",
+          "zone_id": "orea_refuge",
+          "npc_id": "tovan",
+          "objective": "Dire à Tovan ce que tu faisais avant Oréa",
+          "dialogue": [
+            {"id": "l01", "speaker": "tovan", "text": "Ce soir, c’est la fête des marées. Avant la musique, une question que je pose à tous."},
+            {"id": "l02", "speaker": "tovan", "text": "Qu’est-ce que tu faisais, avant de monter sur le dos d’un {titan} ?"}
+          ],
+          "options": [
+            {
+              "id": "explorer",
+              "label": "« Je dessinais des chemins. »",
+              "reply": [
+                {"id": "r01", "speaker": "mahe", "text": "Des chemins où on s’est perdus deux fois."},
+                {"id": "r02", "speaker": "tovan", "text": "Alors regarde bien celui d’ici. Il change de place chaque matin."}
+              ]
+            },
+            {
+              "id": "artisan",
+              "label": "« Je réparais ce que les autres jettent. »",
+              "reply": [
+                {"id": "r01", "speaker": "mahe", "text": "Ma chaise tient encore. Un miracle."},
+                {"id": "r02", "speaker": "tovan", "text": "Draven va t’adorer. Il ne te le dira jamais."}
+              ]
+            },
+            {
+              "id": "guard",
+              "label": "« Je veillais pendant que les autres dormaient. »",
+              "reply": [
+                {"id": "r01", "speaker": "mahe", "text": "Et moi, je dormais. On faisait une bonne équipe."},
+                {"id": "r02", "speaker": "tovan", "text": "Une ville qui marche a toujours besoin de gens éveillés."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_veil_orea",
+      "journal": "main",
+      "chapter": "ch1_still_night",
+      "opens_week": 1,
+      "summary": "Une fois l’an, Oréa hisse une voile de lanternes pour remercier le {titan} de l’avoir portée. Alva cherche des mains, et Mahé a déjà dit oui pour vous deux.",
+      "summary_after": [
+        {
+          "text": "Tu as aidé Alva à hisser la voile de lanternes. Puis Oréa s’est arrêtée. Personne ne t’accompagnait.",
+          "when": {"not_flag": ["name_mahe"]}
+        }
+      ],
+      "fallback": "La fête se rejoue en chronique au phare pour qui arrive après la première semaine.",
+      "failure": "Aucun échec possible. Une lanterne perdue réapparaît chez son marchand.",
+      "steps": [
+        {
+          "id": "alva",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "alva",
+          "objective": "Rejoindre Alva au pied du phare",
+          "dialogue": [
+            {"id": "l01", "speaker": "alva", "text": "Tu arrives au bon moment. La voile doit monter avant la marée, et il me manque des bras."},
+            {"id": "l02", "speaker": "alva", "text": "Trois lanternes traînent encore chez les marchands. Ils font semblant d’avoir oublié, c’est la tradition."},
+            {"id": "l03", "speaker": "alva", "text": "Un protecteur des {titans} qui porte des lanternes. Ton ordre se détend.", "when": {"voie": ["Kwang"]}},
+            {"id": "l04", "speaker": "alva", "text": "Tu frissonnes. Il n’y a pourtant pas de vent ce soir.", "when": {"voie": ["Yin"]}},
+            {"id": "l05", "speaker": "alva", "text": "Ton manteau a vu des côtes que je ne connais pas. Tu me raconteras.", "when": {"voie": ["Voyageur"]}}
+          ]
+        },
+        {
+          "id": "lanterns",
+          "kind": "collect",
+          "zone_id": "orea_quay",
+          "npc_id": "neria",
+          "objective": "Réclamer trois lanternes aux marchands",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "neria", "text": "Une lanterne ? Quelle lanterne ? Ah, celle-ci. Signe là, le registre n’aime pas la fête."},
+            {"id": "l02", "speaker": "kael", "text": "Prends la mienne. Une nuit par an, je monte la garde dans le noir, et j’aime ça."},
+            {"id": "l03", "speaker": "sylve", "text": "La mienne est une graine. Elle s’allume quand on lui parle doucement."},
+            {"id": "l04", "speaker": "mahe", "text": "Je prends celle-là. Elle a une tête à tomber dans l’eau."}
+          ]
+        },
+        {
+          "id": "name",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "alva",
+          "objective": "Écrire un nom sur la voile",
+          "dialogue": [
+            {"id": "l01", "speaker": "alva", "text": "Chacun écrit un nom sur la toile. Le {titan} ne lit pas, mais il sent le poids de l’encre."},
+            {"id": "l02", "speaker": "mahe", "text": "Moi, j’écris le mien en énorme. Qu’il le voie, le {titan}."},
+            {"id": "l03", "speaker": "alva", "text": "Et toi, lequel tu lui confies ?"}
+          ],
+          "options": [
+            {
+              "id": "own_name",
+              "label": "Écrire ton propre nom",
+              "sets": ["sail_own"],
+              "reply": [
+                {"id": "r01", "speaker": "alva", "text": "Bien. Il saura qui il porte."}
+              ]
+            },
+            {
+              "id": "lost_name",
+              "label": "Écrire le nom de quelqu’un que tu as perdu",
+              "sets": ["sail_lost"],
+              "reply": [
+                {"id": "r01", "speaker": "alva", "text": "Alors il ne marche plus seulement pour nous."}
+              ]
+            },
+            {
+              "id": "blank",
+              "label": "Laisser un blanc",
+              "sets": ["sail_blank"],
+              "reply": [
+                {"id": "r01", "speaker": "alva", "text": "Un blanc. C’est rare. On verra bien qui vient le remplir."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "halt",
+          "kind": "observe",
+          "zone_id": "orea_quay",
+          "objective": "Regarder la voile monter au-dessus du quai",
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La voile monte. Trois cents lanternes, et sous les pieds, le pas lent que plus personne n’entend."},
+            {"id": "l02", "speaker": "narrator", "text": "Une cloche sonne. Douze coups pour la marée haute. Puis un treizième."},
+            {"id": "l03", "speaker": "narrator", "text": "Le sol cesse de bouger. Les verres se taisent sur les tables. Oréa vient de s’arrêter."},
+            {"id": "l04", "speaker": "kael", "text": "Personne ne bouge. Personne ne… Pourquoi personne ne bouge ?"},
+            {"id": "l05", "speaker": "narrator", "text": "Tu as une lanterne dans chaque main. Tu ne sais plus pour qui était la deuxième."},
+            {"id": "l06", "speaker": "narrator", "text": "Tu connais ce silence. On te l’a décrit le jour de ton serment, comme une chose impossible.", "when": {"voie": ["Kwang"]}},
+            {"id": "l07", "speaker": "narrator", "text": "Le vent tombe d’un coup. Dessous, très bas, quelque chose appelle.", "when": {"voie": ["Yin"]}},
+            {"id": "l08", "speaker": "narrator", "text": "L’aiguille de ta boussole fait un tour complet, puis pointe vers le large.", "when": {"voie": ["Voyageur"]}},
+            {"id": "l09", "speaker": "alva", "text": "Huit cents ans. Il n’a pas manqué un seul pas en huit cents ans."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_quay_murmurs",
+      "journal": "main",
+      "chapter": "ch1_still_night",
+      "opens_week": 2,
+      "summary": "D’étranges rumeurs circulent sur le quai d’Oréa : des caisses disparues, des allées désertées la nuit… Le gardien du quai pourrait en savoir plus.",
+      "fallback": "Soren remet le bon de livraison si les entrepôts sont encombrés par d’autres joueurs.",
+      "failure": "Les trois travées restent fouillables sans limite de temps.",
+      "world": {"chain_evidence": 1},
+      "steps": [
+        {
+          "id": "soren",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "soren",
+          "objective": "Parler au gardien du quai",
+          "dialogue": [
+            {"id": "l01", "speaker": "soren", "text": "La cloche a sonné treize coups. Depuis, le guet cherche un nom qu’il n’arrive plus à dire."},
+            {"id": "l02", "speaker": "soren", "text": "Et des caisses s’en vont la nuit. Pas du vin, pas du sel. De la graisse, de l’étoupe, du fer."},
+            {"id": "l03", "speaker": "soren", "text": "Qui vole de la graisse ? Va voir les anciens entrepôts. Moi, je ne quitte pas mes vannes."}
+          ]
+        },
+        {
+          "id": "warehouses",
+          "kind": "search",
+          "zone_id": "orea_quay",
+          "objective": "Fouiller les anciens entrepôts",
+          "count": 3,
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Première travée. Des traînées de graisse filent vers le sol, pas vers la mer."},
+            {"id": "l02", "speaker": "narrator", "text": "Deuxième travée. Un bon de livraison, signé chaque mois depuis des années. La signature a pâli jusqu’au blanc."},
+            {"id": "l03", "speaker": "narrator", "text": "Troisième travée. Un maillon de rechange, haut comme un enfant. Aucun navire du port n’en porte de cette taille."}
+          ]
+        },
+        {
+          "id": "cask",
+          "kind": "observe",
+          "zone_id": "orea_quay",
+          "objective": "Examiner le cachet de cuivre sur le dernier fût",
+          "journal_hidden": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un phare entre deux vagues. Le même poinçon que le sceau du guet, avec treize traits dessous."}
+          ]
+        },
+        {
+          "id": "report",
+          "kind": "return",
+          "zone_id": "orea_quay",
+          "npc_id": "soren",
+          "objective": "Rapporter le maillon à Soren",
+          "journal_hidden": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "soren", "text": "Un maillon neuf. Donc une chaîne. Donc quelqu’un qui l’entretient."},
+            {"id": "l02", "speaker": "soren", "text": "Garde ce plan du quai. J’y ai marqué les trappes que je ne suis pas censé connaître."},
+            {"id": "l03", "speaker": "soren", "text": "Et parle à Maëlys. Elle compte les cloches, elle aussi."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_bell",
+      "journal": "main",
+      "chapter": "ch1_still_night",
+      "opens_week": 2,
+      "summary": "Maëlys a compté treize coups. La cloche du refuge n’en connaît que douze. Quelqu’un d’autre a sonné.",
+      "fallback": "Maëlys donne elle-même le témoignage manquant si un habitant est indisponible.",
+      "failure": "La lanterne est réémise par Maëlys si elle est perdue.",
+      "steps": [
+        {
+          "id": "witnesses",
+          "kind": "listen",
+          "zone_id": "orea_quay",
+          "npc_id": "kael",
+          "objective": "Interroger deux habitants sur la nuit de la fête",
+          "count": 2,
+          "dialogue": [
+            {"id": "l01", "speaker": "kael", "text": "Treize coups, oui. Au treizième j’ai voulu appeler mon binôme. J’avais son manteau à la main, et pas son nom."},
+            {"id": "l02", "speaker": "neria", "text": "Il manque une ligne à mon registre. Pas arrachée. Pas grattée. Elle n’a jamais été écrite, et je me souviens de l’encre."}
+          ]
+        },
+        {
+          "id": "bell",
+          "kind": "observe",
+          "zone_id": "orea_refuge",
+          "objective": "Relever la cloche du refuge",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Le battant est emmailloté pour la fête. Cette cloche n’a pas pu sonner."},
+            {"id": "l02", "speaker": "narrator", "text": "La poussière, au sol, dessine des cercles. Le coup est venu d’en dessous."}
+          ]
+        },
+        {
+          "id": "clue",
+          "kind": "choice",
+          "zone_id": "orea_refuge",
+          "npc_id": "maelys",
+          "objective": "Décider quoi faire de l’indice avec Maëlys",
+          "dialogue": [
+            {"id": "l01", "speaker": "maelys", "text": "J’écris les noms des gens d’ici depuis vingt ans. Ce matin, douze pages sont blanches."},
+            {"id": "l02", "speaker": "maelys", "text": "Treize coups. Douze pages. Il m’en manque une, et je ne sais pas où la chercher."},
+            {"id": "l03", "speaker": "maelys", "text": "Des gens ont disparu, et ceux qui les aimaient ne le savent pas. Voilà ce que je crois."},
+            {"id": "l04", "speaker": "maelys", "text": "Si on le dit, on affole la ville. Si on le tait, on fait comme ceux qui effacent."}
+          ],
+          "options": [
+            {
+              "id": "share_clue",
+              "label": "Afficher l’indice sur le quai",
+              "sets": ["clue_shared"],
+              "world": {"public_alarm": 1},
+              "reply": [
+                {"id": "r01", "speaker": "maelys", "text": "D’accord. Demain, on nous posera des questions. Tant mieux."}
+              ]
+            },
+            {
+              "id": "keep_clue",
+              "label": "Garder l’indice entre vous",
+              "sets": ["clue_kept"],
+              "reply": [
+                {"id": "r01", "speaker": "maelys", "text": "D’accord. Mais pas longtemps. Un secret, ça prend vite de la place."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lantern",
+          "kind": "return",
+          "zone_id": "orea_refuge",
+          "npc_id": "maelys",
+          "objective": "Recevoir la Lanterne des Souvenirs",
+          "dialogue": [
+            {"id": "l01", "speaker": "maelys", "text": "Prends-la. Elle n’éclaire pas les murs. Elle éclaire ce qu’on a oublié d’y voir."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_tide_child",
+      "journal": "main",
+      "chapter": "ch1_still_night",
+      "opens_week": 3,
+      "summary": "Un enfant marche entre les racines du quai, trempé, à marée basse. Il parle une langue que personne ne connaît, et il dessine des villes.",
+      "fallback": "Maëlys conserve un double des dessins.",
+      "failure": "Mirel ne peut ni mourir ni se perdre. Il revient sous les érables.",
+      "steps": [
+        {
+          "id": "sylve",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "sylve",
+          "objective": "Retrouver Sylve sous les érables",
+          "dialogue": [
+            {"id": "l01", "speaker": "sylve", "text": "Mes racines ont trouvé un petit. Il n’a pas peur. C’est cela qui m’inquiète."},
+            {"id": "l02", "speaker": "sylve", "text": "Il est sorti de l’eau. Il n’y a pas d’échelle de ce côté-là."}
+          ]
+        },
+        {
+          "id": "footprints",
+          "kind": "observe",
+          "zone_id": "orea_quay",
+          "objective": "Suivre les empreintes mouillées",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Les empreintes montent de la mer, s’arrêtent devant une porte, et repartent. Elles ont hésité longtemps."}
+          ]
+        },
+        {
+          "id": "mirel",
+          "kind": "listen",
+          "zone_id": "orea_quay",
+          "npc_id": "mirel",
+          "objective": "Écouter l’enfant",
+          "dialogue": [
+            {"id": "l01", "speaker": "mirel", "text": "Toum ilé. Toum ilé, Oréa."},
+            {"id": "l02", "speaker": "narrator", "text": "Il montre le sol, puis pose deux doigts sur ses lèvres. En dessous, quelqu’un dort. Ou fait semblant."},
+            {"id": "l03", "speaker": "narrator", "text": "Le vent répète ses mots un souffle avant lui.", "when": {"voie": ["Yin"]}},
+            {"id": "l04", "speaker": "narrator", "text": "Tu as déjà vu cette écriture, sur la page que ton maître a refermée trop vite.", "when": {"voie": ["Kwang"]}},
+            {"id": "l05", "speaker": "narrator", "text": "Ta grand-mère comptait les marées avec ces mots-là.", "when": {"voie": ["Voyageur"]}}
+          ]
+        },
+        {
+          "id": "drawings",
+          "kind": "collect",
+          "zone_id": "orea_quay",
+          "objective": "Ramasser les trois dessins de l’enfant",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Une ville à coupoles, sous des lignes ondulées. Il a dessiné des gens aux fenêtres."},
+            {"id": "l02", "speaker": "narrator", "text": "Sept bêtes immenses en cercle. Au milieu, une huitième, couchée."},
+            {"id": "l03", "speaker": "narrator", "text": "Oréa, vue d’en dessous. Une ligne noire la relie au fond."}
+          ]
+        },
+        {
+          "id": "hedra",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "hedra",
+          "objective": "Ramener l’enfant devant la porte où il a hésité",
+          "dialogue": [
+            {"id": "l01", "speaker": "hedra", "text": "Bonsoir. Oh, le pauvre, il est gelé. Il est à vous ?"},
+            {"id": "l02", "speaker": "narrator", "text": "Au mur, derrière Hédra, une toise d’enfant. Des traits au crayon, huit années, aucun nom."},
+            {"id": "l03", "speaker": "mirel", "text": "Hédra."},
+            {"id": "l04", "speaker": "hedra", "text": "C’est drôle. Il a l’accent d’ici quand il dit mon nom."}
+          ]
+        },
+        {
+          "id": "entrust",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "maelys",
+          "objective": "Choisir à qui confier Mirel",
+          "dialogue": [
+            {"id": "l01", "speaker": "maelys", "text": "Il s’appelle Mirel. J’ai retrouvé une étiquette cousue dans sa manche. Hédra coud comme ça."},
+            {"id": "l02", "speaker": "maelys", "text": "Trois personnes me demandent déjà de le voir. Aucune n’a tort de vouloir l’aider. C’est bien le problème."},
+            {"id": "l03", "speaker": "maelys", "text": "Ce n’est pas un engagement. Juste une première confiance."}
+          ],
+          "options": [
+            {
+              "id": "entrust_idran",
+              "label": "Le confier à Idran, qui connaît les vieux serments",
+              "sets": ["child_idran"],
+              "lean": "oathkeepers",
+              "reply": [
+                {"id": "r01", "speaker": "idran", "text": "Il dormira derrière sept portes. Rien ne viendra le reprendre."}
+              ]
+            },
+            {
+              "id": "entrust_ysmee",
+              "label": "Le confier à Ysmée, qui comprend sa langue",
+              "sets": ["child_ysmee"],
+              "lean": "abyss_heirs",
+              "reply": [
+                {"id": "r01", "speaker": "ysmee", "text": "« Toum ilé ». Cela veut dire « on frappe ». Laissez-moi l’écouter."}
+              ]
+            },
+            {
+              "id": "entrust_maro",
+              "label": "Le confier à Maro, qui ne lui posera aucune question",
+              "sets": ["child_maro"],
+              "lean": "unbound",
+              "reply": [
+                {"id": "r01", "speaker": "maro", "text": "Tout le monde veut savoir ce qu’il sait. Moi, je vais lui demander s’il a faim."}
+              ]
+            },
+            {
+              "id": "keep_refuge",
+              "label": "Le garder au refuge, sans choisir de camp",
+              "sets": ["child_refuge"],
+              "reply": [
+                {"id": "r01", "speaker": "maelys", "text": "Alors il aura mon lit et toute l’encre qu’il voudra."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_three_lies",
+      "journal": "main",
+      "chapter": "ch1_still_night",
+      "opens_week": 4,
+      "summary": "Les dessins de Mirel contredisent ce qu’on t’a appris. Chaque voie a sa version de l’histoire. Il est temps de vérifier la tienne.",
+      "fallback": "Maëlys possède une copie des trois preuves. Changer de voie rouvre l’étape de la nouvelle voie.",
+      "failure": "Aucune étape chronométrée.",
+      "world": {"chain_evidence": 1},
+      "reward_variants": [
+        {"when": {"voie": ["Kwang"]}, "items": ["cut_page"]},
+        {"when": {"voie": ["Yin"]}, "items": ["wind_bell"]},
+        {"when": {"voie": ["Voyageur"]}, "items": ["linked_chart"]}
+      ],
+      "steps": [
+        {
+          "id": "maelys",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "maelys",
+          "objective": "Comparer les dessins avec Maëlys",
+          "dialogue": [
+            {"id": "l01", "speaker": "maelys", "text": "Sept bêtes en cercle, et une huitième. On enseigne sept {titans} aux enfants. Jamais huit."},
+            {"id": "l02", "speaker": "maelys", "text": "Quelqu’un t’a menti. Pas forcément par méchanceté. Commence par les tiens."}
+          ]
+        },
+        {
+          "id": "order_vault",
+          "kind": "search",
+          "zone_id": "orea_refuge",
+          "objective": "Ouvrir l’armoire scellée de ton ordre",
+          "when": {"voie": ["Kwang"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Le registre de l’Ordre de la Foudre saute une année. La reliure, elle, ne ment pas : on a retiré un cahier."},
+            {"id": "l02", "speaker": "narrator", "text": "Il en reste le talon. « Oréa s’est arrêtée au-dessus d’eux. Nous l’avons fait repartir. Que nul ne le sache. »"},
+            {"id": "l03", "speaker": "narrator", "text": "C’était il y a huit cents ans. Ton ordre n’a pas protégé un {titan}. Il lui a mis un mors."}
+          ]
+        },
+        {
+          "id": "order_master",
+          "kind": "listen",
+          "zone_id": "orea_refuge",
+          "npc_id": "idran",
+          "objective": "Demander des comptes à Idran",
+          "when": {"voie": ["Kwang"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "idran", "text": "J’ai appris cette page par cœur avant de la brûler. C’est ainsi qu’on fait, chez nous."},
+            {"id": "l02", "speaker": "idran", "text": "On ne t’a pas menti sur ton devoir. On t’a menti sur son prix."}
+          ]
+        },
+        {
+          "id": "wind_post",
+          "kind": "listen",
+          "zone_id": "orea_heights",
+          "objective": "Écouter le vent en haut des mâts",
+          "when": {"voie": ["Yin"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "On t’a appris que le vent porte la voix des morts, et qu’il ne faut pas répondre."},
+            {"id": "l02", "speaker": "narrator", "text": "Ce n’est pas la voix des morts. C’est une seule voix, immense, qui répète la même note depuis des siècles."},
+            {"id": "l03", "speaker": "narrator", "text": "Le {titan} appelle. Toutes les danseuses l’ont entendu. Toutes ont reçu l’ordre de se taire."}
+          ]
+        },
+        {
+          "id": "wind_answer",
+          "kind": "interact",
+          "zone_id": "orea_heights",
+          "npc_id": "sylve",
+          "objective": "Répondre au vent avec Sylve",
+          "when": {"voie": ["Yin"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "sylve", "text": "Il a cessé d’appeler. Il t’écoute."},
+            {"id": "l02", "speaker": "sylve", "text": "Mes racines disent qu’il n’est pas malade. Il tire sur quelque chose, et il est fatigué de tirer."}
+          ]
+        },
+        {
+          "id": "linked_charts",
+          "kind": "decipher",
+          "zone_id": "orea_quay",
+          "objective": "Superposer les cartes de ta famille",
+          "when": {"voie": ["Voyageur"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Une carte seule montre des ruines. Deux cartes l’une sur l’autre montrent des routes."},
+            {"id": "l02", "speaker": "narrator", "text": "Les cités perdues n’étaient pas seules sur la mer. Des ponts allaient d’un {titan} à l’autre."},
+            {"id": "l03", "speaker": "narrator", "text": "Tes ancêtres n’ont pas perdu ces terres. Ils ont coupé les ponts, et gardé les plans."}
+          ]
+        },
+        {
+          "id": "eighth_port",
+          "kind": "observe",
+          "zone_id": "orea_quay",
+          "npc_id": "brisequille",
+          "objective": "Faire vérifier le huitième port par Brisequille",
+          "when": {"voie": ["Voyageur"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "brisequille", "text": "Ton huitième port tombe pile sous ma sonde. Là où j’accroche toujours."},
+            {"id": "l02", "speaker": "brisequille", "text": "Je croyais à un rocher. Un rocher avec des marches, donc."}
+          ]
+        },
+        {
+          "id": "compare",
+          "kind": "listen",
+          "zone_id": "orea_refuge",
+          "npc_id": "maelys",
+          "objective": "Croiser ta découverte avec les deux autres voies",
+          "dialogue": [
+            {"id": "l01", "speaker": "maelys", "text": "Assieds-toi. Deux autres sont venus avant toi, avec la même tête."},
+            {"id": "l02", "speaker": "maelys", "text": "À l’Ordre de la Foudre, on a découpé une page. Oréa s’était déjà arrêtée, il y a huit cents ans.", "when": {"voie": ["Yin", "Voyageur"]}},
+            {"id": "l03", "speaker": "maelys", "text": "Les danseuses du vent entendent le {titan} appeler. On leur a appris à ne pas en parler.", "when": {"voie": ["Kwang", "Voyageur"]}},
+            {"id": "l04", "speaker": "maelys", "text": "Les éclaireurs ont des cartes où les cités se touchent. Il y en a huit.", "when": {"voie": ["Kwang", "Yin"]}},
+            {"id": "l05", "speaker": "maelys", "text": "Une page coupée, un appel caché, un pont effacé. Trois mensonges qui cachent la même chose."},
+            {"id": "l06", "speaker": "idran", "text": "Tu m’as confié l’enfant. Je te dois donc ceci : il existe un passage sous la ville.", "when": {"lean": ["oathkeepers"]}},
+            {"id": "l07", "speaker": "ysmee", "text": "Mirel m’a dit un mot nouveau ce matin. « Chaîne ». Et il a montré le sol.", "when": {"lean": ["abyss_heirs"]}},
+            {"id": "l08", "speaker": "maro", "text": "J’ai travaillé en dessous. Neuf ans. Viens, je te dis tout, mais pas ici.", "when": {"lean": ["unbound"]}},
+            {"id": "l09", "speaker": "maelys", "text": "Mirel a dessiné une trappe. Elle ressemble à celles du plan de Soren.", "when": {"lean": ["none"]}}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_under_orea",
+      "journal": "main",
+      "chapter": "ch1_still_night",
+      "opens_week": 4,
+      "summary": "Sous les trappes du quai, il y a la carapace. Et dans la carapace, quelque chose qu’on a planté.",
+      "group_target": 2,
+      "spawn_budget": 4,
+      "fallback": "Version en solitaire toujours ouverte. Après trois chutes, Brisequille descend avec toi et ouvre la porte.",
+      "failure": "Une chute ramène au quai. La progression de l’étape est gardée, le matériel porté suit la règle des zones de frontière.",
+      "world": {"chain_evidence": 1},
+      "steps": [
+        {
+          "id": "brisequille",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "brisequille",
+          "objective": "Préparer la descente avec Brisequille",
+          "risk_notice": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "brisequille", "text": "Écoute bien. En bas, ce n’est plus la ville. Si tu tombes, tu perds ce que tu portes."},
+            {"id": "l02", "speaker": "brisequille", "text": "Range au coffre ce que tu veux garder. Je t’attends, la mer n’est pas pressée."},
+            {"id": "l03", "speaker": "brisequille", "text": "Il y a du monde, dessous. Des gardes de cendre. Ils ne parlent plus, mais ils saluent encore."}
+          ]
+        },
+        {
+          "id": "oath_door",
+          "kind": "interact",
+          "zone_id": "orea_underways",
+          "npc_id": "idran",
+          "objective": "Ouvrir la porte des serments avec la clé d’Idran",
+          "when": {"lean": ["oathkeepers"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "idran", "text": "La clé tourne à l’envers. Nous voulions que personne n’ouvre par habitude."}
+          ]
+        },
+        {
+          "id": "abyss_words",
+          "kind": "decipher",
+          "zone_id": "orea_underways",
+          "npc_id": "ysmee",
+          "objective": "Lire l’inscription avec Ysmée",
+          "when": {"lean": ["abyss_heirs"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "ysmee", "text": "« Que celui qui marche au-dessus se souvienne de celui qui porte en dessous. » Personne ne s’est souvenu."}
+          ]
+        },
+        {
+          "id": "crew_tunnel",
+          "kind": "travel",
+          "zone_id": "orea_underways",
+          "npc_id": "maro",
+          "objective": "Suivre Maro par la galerie des ancriers",
+          "when": {"lean": ["unbound"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "maro", "text": "Quarante marches, un palier, quarante marches. Mes genoux s’en souviennent mieux que moi."}
+          ]
+        },
+        {
+          "id": "sounding",
+          "kind": "observe",
+          "zone_id": "orea_underways",
+          "npc_id": "brisequille",
+          "objective": "Trouver le passage à la sonde",
+          "when": {"lean": ["none"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "brisequille", "text": "Laisse filer la corde. Quand elle vibre au lieu de cogner, c’est creux."}
+          ]
+        },
+        {
+          "id": "ash_guards",
+          "kind": "fight",
+          "zone_id": "orea_underways",
+          "objective": "Franchir la ronde des gardes de cendre",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Ils avancent en silence. À leur ceinture, des clés, des gamelles, des vies entières."},
+            {"id": "l02", "speaker": "narrator", "text": "Le dernier s’écarte devant toi et porte la main au front. Puis il oublie pourquoi, et lève son arme."}
+          ]
+        },
+        {
+          "id": "estran",
+          "kind": "choice",
+          "zone_id": "orea_underways",
+          "npc_id": "estran",
+          "objective": "Faire face à Estran, le casque rouge",
+          "dialogue": [
+            {"id": "l01", "speaker": "estran", "text": "Relève… de la garde. Qui est… de relève ?"},
+            {"id": "l02", "speaker": "narrator", "text": "Il barre la dernière porte. Il ne la défend pas contre toi. Il attend qu’on vienne le remplacer."}
+          ],
+          "options": [
+            {
+              "id": "fight_estran",
+              "label": "Le combattre pour passer",
+              "sets": ["estran_defeated"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "Il tombe à genoux, vivant. Sous la cendre, un visage étonné d’avoir mal."}
+              ]
+            },
+            {
+              "id": "relieve_estran",
+              "label": "Prendre la relève, comme il le demande",
+              "sets": ["estran_relieved"],
+              "reply": [
+                {"id": "r01", "speaker": "estran", "text": "Relève… acceptée. J’ai… froid. Depuis combien de temps ?"}
+              ]
+            },
+            {
+              "id": "name_estran",
+              "label": "L’appeler par son nom, gravé chez Alva",
+              "when": {"flag": ["estran_known"]},
+              "sets": ["estran_named"],
+              "world": {"names_remembered": 1},
+              "reply": [
+                {"id": "r01", "speaker": "estran", "text": "Evrard. Oui. Evrard. J’avais une sœur, au phare."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "anchor",
+          "kind": "observe",
+          "zone_id": "orea_underways",
+          "objective": "Découvrir ce qui est planté dans la carapace",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Une aiguille de cuivre, haute comme le phare, enfoncée entre deux plaques vivantes."},
+            {"id": "l02", "speaker": "narrator", "text": "Une chaîne en part et descend dans le noir. Chaque maillon est propre. Chaque maillon est graissé."},
+            {"id": "l03", "speaker": "narrator", "text": "Personne n’a brisé la marche d’Oréa. Quelqu’un tient la bride. Et ce quelqu’un vit en haut."},
+            {"id": "l04", "speaker": "narrator", "text": "Quand tu approches, un prénom te vient aux lèvres. Il s’efface avant que tu le dises."}
+          ]
+        },
+        {
+          "id": "rubbing",
+          "kind": "collect",
+          "zone_id": "orea_underways",
+          "objective": "Relever la marque gravée sur l’Ancre",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un sceau récent, sur un cuivre vieux de huit siècles. Celui de la chancellerie d’Oréa."}
+          ]
+        },
+        {
+          "id": "surface",
+          "kind": "return",
+          "zone_id": "orea_quay",
+          "npc_id": "brisequille",
+          "objective": "Remonter au quai",
+          "dialogue": [
+            {"id": "l01", "speaker": "brisequille", "text": "Tu as la tête de quelqu’un qui a vu le fond. Assieds-toi. Dis-moi ton nom, pour vérifier."},
+            {"id": "l02", "speaker": "brisequille", "text": "Le casque rouge t’a suivi jusqu’à l’échelle. Il regarde le phare comme on regarde une maison.", "when": {"flag": ["estran_named"]}}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_still_night",
+      "journal": "main",
+      "chapter": "ch1_still_night",
+      "opens_week": 4,
+      "summary": "La ville entière est sur le quai. Tu as la preuve qu’Oréa est tenue en laisse depuis chez elle. Reste à dire ce que tu en penses.",
+      "fallback": "La veillée se rejoue en chronique. Le choix reste modifiable jusqu’au chapitre trois.",
+      "failure": "Aucun échec possible.",
+      "reward_variants": [
+        {"when": {"flag": ["spoke_oath"]}, "items": ["banner_oath"]},
+        {"when": {"flag": ["spoke_abyss"]}, "items": ["banner_abyss"]},
+        {"when": {"flag": ["spoke_unbound"]}, "items": ["banner_unbound"]},
+        {"when": {"flag": ["spoke_wait"]}, "items": ["banner_blank"]}
+      ],
+      "steps": [
+        {
+          "id": "crowd",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "maelys",
+          "objective": "Retrouver Maëlys devant la foule",
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "maelys", "text": "Ils sont tous venus. Même ceux qui ne savent pas qui leur manque."},
+            {"id": "l02", "speaker": "maelys", "text": "Depuis notre affiche, ils posent de vraies questions. Tu vas voir, c’est plus dur que des cris.", "when": {"flag": ["clue_shared"]}},
+            {"id": "l03", "speaker": "maelys", "text": "On ne leur a rien dit pour les cloches. Commence par là. On leur doit ça.", "when": {"flag": ["clue_kept"]}}
+          ]
+        },
+        {
+          "id": "proof",
+          "kind": "interact",
+          "zone_id": "orea_quay",
+          "npc_id": "orven",
+          "objective": "Montrer le relevé de l’Ancre au chancelier Orven",
+          "dialogue": [
+            {"id": "l01", "speaker": "orven", "text": "Oui. C’est mon sceau. J’aurais préféré que tu le trouves dans dix ans."},
+            {"id": "l02", "speaker": "orven", "text": "Je ne vous demande pas de me croire. Je vous demande une chose : ne touchez pas à cette chaîne ce soir."},
+            {"id": "l03", "speaker": "orven", "text": "Vous sauriez ce qu’il y a au bout, vous la tiendriez avec moi."},
+            {"id": "l04", "speaker": "maelys", "text": "Il a peur. Pas de nous. Retiens ça."}
+          ]
+        },
+        {
+          "id": "voices",
+          "kind": "listen",
+          "zone_id": "orea_quay",
+          "objective": "Écouter les trois convictions",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "idran", "text": "Nos anciens ont enfermé quelque chose et ont payé cher pour cela. Avant d’ouvrir, je veux savoir quoi."},
+            {"id": "l02", "speaker": "ysmee", "text": "Il y a des gens au bout de cette chaîne. Un enfant en revient et nous dit : on frappe. On répond quoi ?"},
+            {"id": "l03", "speaker": "maro", "text": "Vous parlez de ceux du dessous et de ceux du dessus. Et lui ? Lui qu’on a cloué ? Personne ne lui demande ?"}
+          ]
+        },
+        {
+          "id": "conviction",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "maelys",
+          "objective": "Dire ta conviction devant Oréa",
+          "dialogue": [
+            {"id": "l01", "speaker": "maelys", "text": "À toi. Rien de ce que tu diras n’est gravé. Mais ils s’en souviendront."},
+            {"id": "l02", "speaker": "idran", "text": "Tu m’as confié Mirel. Je ne te demande pas de finir ce que tu as commencé. Je te demande d’y penser.", "when": {"lean": ["oathkeepers"]}},
+            {"id": "l03", "speaker": "ysmee", "text": "Mirel est là, au premier rang. Il a mis ses chaussures tout seul.", "when": {"lean": ["abyss_heirs"]}},
+            {"id": "l04", "speaker": "maro", "text": "Quoi que tu dises, je t’offre un verre après.", "when": {"lean": ["unbound"]}}
+          ],
+          "options": [
+            {
+              "id": "swear_oath",
+              "label": "« On garde la chaîne tant qu’on ne sait pas. »",
+              "sets": ["spoke_oath"],
+              "lean": "oathkeepers",
+              "world": {"conviction_oath": 1},
+              "reply": [
+                {"id": "r01", "speaker": "idran", "text": "Alors viens apprendre avec nous. Et si nos anciens ont eu tort, tu seras là pour l’écrire."}
+              ]
+            },
+            {
+              "id": "heed_abyss",
+              "label": "« On frappe. Il faut ouvrir. »",
+              "sets": ["spoke_abyss"],
+              "lean": "abyss_heirs",
+              "world": {"conviction_abyss": 1},
+              "reply": [
+                {"id": "r01", "speaker": "ysmee", "text": "Toum ilé. Cela veut aussi dire « j’arrive »."}
+              ]
+            },
+            {
+              "id": "break_chains",
+              "label": "« On ne tient personne en laisse. Ni eux, ni lui. »",
+              "sets": ["spoke_unbound"],
+              "lean": "unbound",
+              "world": {"conviction_unbound": 1},
+              "reply": [
+                {"id": "r01", "speaker": "maro", "text": "Voilà. Neuf ans que j’attendais que quelqu’un le dise à voix haute."}
+              ]
+            },
+            {
+              "id": "wait_and_see",
+              "label": "« Je n’en sais pas assez pour choisir. »",
+              "sets": ["spoke_wait"],
+              "lean": "none",
+              "world": {"conviction_waiting": 1},
+              "reply": [
+                {"id": "r01", "speaker": "maelys", "text": "C’est une réponse. Peut-être la plus honnête de la soirée."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sail",
+          "kind": "observe",
+          "zone_id": "orea_quay",
+          "npc_id": "alva",
+          "objective": "Regarder la voile une dernière fois",
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Ton nom est toujours sur la voile. Il y manque une lettre.", "when": {"flag": ["sail_own"]}},
+            {"id": "l02", "speaker": "narrator", "text": "Le nom que tu avais confié à la voile brille plus fort que les autres. Quelqu’un, en bas, l’a lu.", "when": {"flag": ["sail_lost"]}},
+            {"id": "l03", "speaker": "narrator", "text": "Le blanc que tu avais laissé n’est plus blanc. Une main y a écrit, à l’envers, comme depuis l’autre côté de la toile.", "when": {"flag": ["sail_blank"]}},
+            {"id": "l04", "speaker": "alva", "text": "Compte avec moi. Un. Deux. Trois."},
+            {"id": "l05", "speaker": "narrator", "text": "Treize coups, sous vos pieds. Ce n’était pas une cloche. Ce n’en a jamais été une."},
+            {"id": "l06", "speaker": "mirel", "text": "Ils demandent si on est encore là."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_captain_tea",
+      "journal": "side",
+      "chapter": "ch1_still_night",
+      "opens_week": 1,
+      "summary": "Orsane Vell, capitaine du Passe-Houle, n’a pas dormi depuis l’arrêt. Elle réclame un thé que personne au port ne sait préparer.",
+      "fallback": "Séla fournit tous les ingrédients si le port est encombré.",
+      "failure": "Le thé raté se refait sans coût.",
+      "steps": [
+        {
+          "id": "orsane",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "orsane",
+          "objective": "Parler à la capitaine du Passe-Houle",
+          "dialogue": [
+            {"id": "l01", "speaker": "orsane", "text": "Un thé. Fort, avec de la sève et de la rosée d’érable. On me l’a toujours fait ainsi."},
+            {"id": "l02", "speaker": "orsane", "text": "Qui ça, « on » ? Eh bien… moi, sans doute. Je vis seule à bord."}
+          ]
+        },
+        {
+          "id": "leaves",
+          "kind": "collect",
+          "zone_id": "orea_quay",
+          "npc_id": "sylve",
+          "objective": "Réunir la rosée, la sève et les feuilles",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "sylve", "text": "La rosée, la voici. Elle en prenait deux mesures. Toujours deux."},
+            {"id": "l02", "speaker": "sela", "text": "De la sève et des feuilles de veille. Dis-lui que c’est offert. Elle a mauvaise mine."},
+            {"id": "l03", "speaker": "neria", "text": "Le Passe-Houle ? Deux couchettes déclarées. Deux rations par jour."}
+          ]
+        },
+        {
+          "id": "brew",
+          "kind": "craft",
+          "zone_id": "orea_quay",
+          "objective": "Préparer le thé dans la cabine",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Deux tasses pendent au-dessus du réchaud. L’une est ébréchée du côté gauche, usée par une lèvre qui n’est pas celle d’Orsane."}
+          ]
+        },
+        {
+          "id": "cups",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "orsane",
+          "objective": "Servir le thé",
+          "dialogue": [
+            {"id": "l01", "speaker": "orsane", "text": "Tu en as versé deux. C’est drôle, j’allais te le demander."},
+            {"id": "l02", "speaker": "orsane", "text": "Pourquoi j’allais te le demander ?"}
+          ],
+          "options": [
+            {
+              "id": "tell_truth",
+              "label": "Lui dire que quelqu’un manque à bord",
+              "sets": ["orsane_knows"],
+              "world": {"names_remembered": 1},
+              "reply": [
+                {"id": "r01", "speaker": "orsane", "text": "Alors je vais laisser sa tasse dehors. On finit toujours par rentrer pour une tasse."}
+              ]
+            },
+            {
+              "id": "leave_cup",
+              "label": "Poser la deuxième tasse sans rien expliquer",
+              "sets": ["orsane_guesses"],
+              "world": {"names_remembered": 1},
+              "reply": [
+                {"id": "r01", "speaker": "orsane", "text": "Non, ne dis rien. Laisse-la là. Je crois que je sais."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_map_collector",
+      "journal": "side",
+      "chapter": "ch1_still_night",
+      "opens_week": 2,
+      "summary": "Tiberon Lasc achète les vieilles cartes au poids. Il lui en manque trois pour finir son mur, et il ne dit pas pourquoi elles ne s’emboîtent pas.",
+      "fallback": "Néria garde une copie des trois feuilles.",
+      "failure": "Les feuilles perdues reviennent chez leur gardien.",
+      "steps": [
+        {
+          "id": "tiberon",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "tiberon",
+          "objective": "Rencontrer le collectionneur de cartes",
+          "dialogue": [
+            {"id": "l01", "speaker": "tiberon", "text": "Ne touchez à rien. Regardez, mais avec les mains dans le dos."},
+            {"id": "l02", "speaker": "tiberon", "text": "Trois feuilles, une par gardien distrait. Le sondeur, le registre, et une girouette là-haut."},
+            {"id": "l03", "speaker": "tiberon", "text": "Un manteau de voyageur ! Dites-moi que vous n’avez pas plié les vôtres.", "when": {"voie": ["Voyageur"]}}
+          ]
+        },
+        {
+          "id": "sheets",
+          "kind": "collect",
+          "zone_id": "orea_quay",
+          "objective": "Retrouver trois feuilles de carte",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "brisequille", "text": "Ça ? J’y emballe mes plombs. Prends, elle sent le poisson."},
+            {"id": "l02", "speaker": "neria", "text": "Pièce saisie à un passeur. Je la prête. Prêter, ça veut dire que ça revient."},
+            {"id": "l03", "speaker": "narrator", "text": "La troisième est clouée sous la girouette, face contre le bois. On l’a cachée du ciel."}
+          ]
+        },
+        {
+          "id": "assemble",
+          "kind": "decipher",
+          "zone_id": "orea_quay",
+          "npc_id": "tiberon",
+          "objective": "Assembler les feuilles sur le mur",
+          "dialogue": [
+            {"id": "l01", "speaker": "tiberon", "text": "Elles ne vont pas bord à bord. Elles vont l’une sur l’autre. Vingt ans que je me trompe de sens."},
+            {"id": "l02", "speaker": "narrator", "text": "Par transparence, huit villes. Entre elles, des ponts."}
+          ]
+        },
+        {
+          "id": "owner",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "tiberon",
+          "objective": "Décider où ira la carte complète",
+          "dialogue": [
+            {"id": "l01", "speaker": "tiberon", "text": "Elle est magnifique. Elle est dangereuse. Elle irait très bien au-dessus de ma cheminée."}
+          ],
+          "options": [
+            {
+              "id": "give_tiberon",
+              "label": "La laisser au mur de Tiberon",
+              "sets": ["map_tiberon"],
+              "world": {"routes_charted": 1},
+              "reply": [
+                {"id": "r01", "speaker": "tiberon", "text": "Je la montrerai. À ceux qui demandent gentiment."}
+              ]
+            },
+            {
+              "id": "give_nyra",
+              "label": "La remettre à Nyra, pour qu’elle serve",
+              "sets": ["map_nyra"],
+              "world": {"routes_charted": 1},
+              "reply": [
+                {"id": "r01", "speaker": "nyra", "text": "Un pont, même effacé, ça laisse des appuis. Je sais où chercher."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_rain_roof",
+      "journal": "side",
+      "chapter": "ch1_still_night",
+      "opens_week": 2,
+      "summary": "L’arrêt a fendu les maisons des Vannes-Basses. La pluie arrive, et trente personnes dorment sous des bâches.",
+      "fallback": "Tovan escorte lui-même les familles après deux échecs.",
+      "failure": "Aucune famille ne peut être blessée. Une escorte interrompue reprend au dernier abri.",
+      "steps": [
+        {
+          "id": "tovan",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "tovan",
+          "objective": "Demander à Tovan ce qu’il faut",
+          "dialogue": [
+            {"id": "l01", "speaker": "tovan", "text": "Neuf familles. J’ai des clés, j’ai des listes, je n’ai pas de bras."}
+          ]
+        },
+        {
+          "id": "houses",
+          "kind": "observe",
+          "zone_id": "orea_quay",
+          "objective": "Inspecter trois maisons fendues",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La première tient. Une poutre a glissé, rien de grave."},
+            {"id": "l02", "speaker": "narrator", "text": "La deuxième penche vers l’eau. On y a laissé une soupe sur le feu."},
+            {"id": "l03", "speaker": "narrator", "text": "La troisième n’a plus de sol. Dessous, la carapace. Elle est tiède."}
+          ]
+        },
+        {
+          "id": "tarps",
+          "kind": "escort",
+          "zone_id": "orea_quay",
+          "npc_id": "hedra",
+          "objective": "Accompagner les familles jusqu’au refuge",
+          "dialogue": [
+            {"id": "l01", "speaker": "hedra", "text": "Je prends les petits. J’ai l’habitude, je leur fais la classe. Je n’en ai pas à moi."},
+            {"id": "l02", "speaker": "narrator", "text": "Hédra compte les enfants. Elle en compte toujours un de trop, et recommence."}
+          ]
+        },
+        {
+          "id": "lodging",
+          "kind": "choice",
+          "zone_id": "orea_refuge",
+          "npc_id": "tovan",
+          "objective": "Choisir comment les loger",
+          "dialogue": [
+            {"id": "l01", "speaker": "tovan", "text": "La grande salle, tous ensemble, et tant pis pour la fête. Ou chez l’habitant, une famille par toit."}
+          ],
+          "options": [
+            {
+              "id": "open_hall",
+              "label": "Ouvrir la grande salle",
+              "sets": ["lodged_hall"],
+              "world": {"families_sheltered": 9},
+              "reply": [
+                {"id": "r01", "speaker": "tovan", "text": "Bon. Alors on décroche les guirlandes et on déroule les paillasses."}
+              ]
+            },
+            {
+              "id": "host_homes",
+              "label": "Les loger chez l’habitant",
+              "sets": ["lodged_homes"],
+              "world": {"families_sheltered": 9},
+              "reply": [
+                {"id": "r01", "speaker": "tovan", "text": "Je frappe aux portes. Tu serais surpris de voir lesquelles s’ouvrent."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_late_caravan",
+      "journal": "side",
+      "chapter": "ch1_still_night",
+      "opens_week": 3,
+      "summary": "Une caravane avait rendez-vous avec Oréa trois jours plus loin. Oréa n’y sera pas. Il faut aller la chercher.",
+      "group_target": 2,
+      "fallback": "Un guide d’Ostrelle termine le trajet si le joueur se déconnecte.",
+      "failure": "Les chariots ne se perdent pas. Un arrêt forcé reprend au dernier feu.",
+      "steps": [
+        {
+          "id": "nyra",
+          "kind": "talk",
+          "zone_id": "amber_paths",
+          "npc_id": "nyra",
+          "objective": "Rejoindre Nyra sur les Sentiers d’Ambre",
+          "dialogue": [
+            {"id": "l01", "speaker": "nyra", "text": "Deux cités qui marchent se croisent à l’heure près. Les caravanes vivent de cette heure-là."},
+            {"id": "l02", "speaker": "nyra", "text": "Celle d’Ostrelle attend au mauvais endroit. Ils doivent croire qu’on les a oubliés. Par les temps qui courent…"}
+          ]
+        },
+        {
+          "id": "signals",
+          "kind": "observe",
+          "zone_id": "amber_paths",
+          "objective": "Rallumer deux feux de route",
+          "count": 2,
+          "scene_moment": "Brume",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Le premier feu prend. Au loin, un autre répond, prudent."},
+            {"id": "l02", "speaker": "narrator", "text": "Le deuxième feu prend. Des cloches de bêtes, dans la brume."}
+          ]
+        },
+        {
+          "id": "route",
+          "kind": "choice",
+          "zone_id": "amber_paths",
+          "npc_id": "nyra",
+          "objective": "Choisir la route du retour",
+          "dialogue": [
+            {"id": "l01", "speaker": "nyra", "text": "La crête est courte, et le vent y pousse fort. Le vallon est long, mais les bêtes le connaissent."}
+          ],
+          "options": [
+            {
+              "id": "ridge",
+              "label": "Prendre la crête",
+              "sets": ["route_ridge"],
+              "world": {"caravans_guided": 1},
+              "reply": [
+                {"id": "r01", "speaker": "nyra", "text": "Alors on attache tout, y compris les cuisiniers."}
+              ]
+            },
+            {
+              "id": "vale",
+              "label": "Prendre le vallon",
+              "sets": ["route_vale"],
+              "world": {"caravans_guided": 1},
+              "reply": [
+                {"id": "r01", "speaker": "nyra", "text": "Alors on chante. C’est long, le vallon."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "escort",
+          "kind": "escort",
+          "zone_id": "amber_paths",
+          "npc_id": "nyra",
+          "objective": "Escorter la caravane jusqu’à Oréa",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Sur la crête, une bête refuse d’avancer. Elle regarde la mer. Des toits en sortent.", "when": {"flag": ["route_ridge"]}},
+            {"id": "l02", "speaker": "narrator", "text": "Dans le vallon, les chanteurs perdent le même couplet, tous ensemble, au même endroit.", "when": {"flag": ["route_vale"]}},
+            {"id": "l03", "speaker": "nyra", "text": "Ostrelle marche encore, elle. Mais ses gens disent qu’elle ralentit."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_erased_names",
+      "journal": "side",
+      "chapter": "ch1_still_night",
+      "opens_week": 3,
+      "summary": "Alva a retrouvé son nom sur un sceau. Douze autres manquent à Oréa. Certains sont encore gravés quelque part.",
+      "fallback": "Maëlys note les noms trouvés et les relit sur demande.",
+      "failure": "Les inscriptions ne disparaissent jamais avant d’être lues.",
+      "sets": ["name_alva"],
+      "steps": [
+        {
+          "id": "alva",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "alva",
+          "objective": "Écouter Alva au phare",
+          "dialogue": [
+            {"id": "l01", "speaker": "alva", "text": "Un matin, on m’a appelée et je ne me suis pas retournée. C’est tout. C’est comme ça que ça commence."},
+            {"id": "l02", "speaker": "alva", "text": "Le mien était dans le cuivre, on me l’a rendu. Maëlys compte onze autres pages blanches, et un treizième coup sans page."},
+            {"id": "l03", "speaker": "alva", "text": "Ils doivent bien être écrits quelque part, tous. On grave toujours quelque chose."}
+          ]
+        },
+        {
+          "id": "traces",
+          "kind": "search",
+          "zone_id": "orea_quay",
+          "objective": "Relever trois noms effacés",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Sous un banc, au couteau : « Lisane et moi ». Le « moi » a disparu."},
+            {"id": "l02", "speaker": "narrator", "text": "Au dos d’une rame : Odrel. Le bois est poli là où une main tenait."},
+            {"id": "l03", "speaker": "narrator", "text": "Au pied du phare, à hauteur d’enfant : « Alva + Evrard, guetteurs »."}
+          ]
+        },
+        {
+          "id": "brother",
+          "kind": "listen",
+          "zone_id": "orea_quay",
+          "npc_id": "alva",
+          "objective": "Lire le troisième nom à Alva",
+          "dialogue": [
+            {"id": "l01", "speaker": "alva", "text": "Evrard. Non. Je n’ai pas de frère."},
+            {"id": "l02", "speaker": "alva", "text": "… Il avait un casque rouge. Trop grand. Il disait qu’il grandirait dedans."}
+          ]
+        },
+        {
+          "id": "memorial",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "alva",
+          "objective": "Choisir comment garder les noms",
+          "dialogue": [
+            {"id": "l01", "speaker": "alva", "text": "On peut les graver tous au phare, ce soir. Ou aller voir les familles, une par une, et demander."}
+          ],
+          "options": [
+            {
+              "id": "engrave_all",
+              "label": "Les graver au phare, à la vue de tous",
+              "sets": ["estran_known", "names_public"],
+              "world": {"names_remembered": 3},
+              "reply": [
+                {"id": "r01", "speaker": "alva", "text": "Alors le phare portera plus que du feu."}
+              ]
+            },
+            {
+              "id": "ask_families",
+              "label": "Demander d’abord aux familles",
+              "sets": ["estran_known", "names_private"],
+              "world": {"names_remembered": 3},
+              "reply": [
+                {"id": "r01", "speaker": "alva", "text": "Certaines diront non. On respectera. Mais on aura demandé."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_care",
+      "journal": "side",
+      "chapter": "ch1_still_night",
+      "opens_week": 3,
+      "summary": "Un Sylvarque s’est couché au bord du Pli des Semences. Depuis l’arrêt, les bêtes tournent en rond.",
+      "spawn_budget": 1,
+      "fallback": "Elyon fournit la fibre et la sève.",
+      "failure": "Attaquer la bête la fait fuir. Elle revient après un repos.",
+      "steps": [
+        {
+          "id": "elyon",
+          "kind": "talk",
+          "zone_id": "seed_fold",
+          "npc_id": "elyon",
+          "objective": "Rejoindre Elyon au bord du pli",
+          "risk_notice": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "elyon", "text": "Au-delà de ce piquet, si tu tombes, tu perds ce que tu portes. Prends l’utile, laisse le reste au coffre."},
+            {"id": "l02", "speaker": "elyon", "text": "Il est blessé au flanc. Range ton arme, il lit les épaules."}
+          ]
+        },
+        {
+          "id": "watch",
+          "kind": "observe",
+          "zone_id": "seed_fold",
+          "objective": "Observer le Sylvarque sans l’approcher",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Il se lève, fait un cercle, se recouche. Toujours le même cercle. Il attend que le sol reparte."}
+          ]
+        },
+        {
+          "id": "bring",
+          "kind": "collect",
+          "zone_id": "seed_fold",
+          "objective": "Apporter de la fibre et de la sève",
+          "count": 2,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Il renifle la sève. Il renifle ta main. Il choisit la sève."},
+            {"id": "l02", "speaker": "narrator", "text": "La fibre tient. Sous la peau, la nervure bat plus lentement que son cœur. Au rythme d’Oréa."}
+          ]
+        },
+        {
+          "id": "outcome",
+          "kind": "choice",
+          "zone_id": "seed_fold",
+          "npc_id": "elyon",
+          "objective": "Décider de la suite avec Elyon",
+          "dialogue": [
+            {"id": "l01", "speaker": "elyon", "text": "Il peut repartir. Ou rester quelques jours, qu’on comprenne ce que l’arrêt fait aux bêtes."}
+          ],
+          "options": [
+            {
+              "id": "release",
+              "label": "Le laisser repartir",
+              "sets": ["sylvarque_free"],
+              "world": {"creatures_healed": 1},
+              "reply": [
+                {"id": "r01", "speaker": "elyon", "text": "Regarde. Il ne tourne plus."}
+              ]
+            },
+            {
+              "id": "observe",
+              "label": "L’observer quelques jours",
+              "sets": ["sylvarque_watched"],
+              "world": {"creatures_healed": 1},
+              "reply": [
+                {"id": "r01", "speaker": "elyon", "text": "Pas d’enclos, pas de corde. S’il veut partir, il part."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_what_we_tell",
+      "journal": "side",
+      "chapter": "ch1_still_night",
+      "opens_week": 4,
+      "summary": "Hédra fait la classe aux enfants du refuge. Demain, ils demanderont ce qui s’est passé. Elle veut savoir quoi répondre.",
+      "fallback": "La classe reprend chaque jour au refuge.",
+      "failure": "Aucun échec possible.",
+      "steps": [
+        {
+          "id": "hedra",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "hedra",
+          "objective": "Aider Hédra à préparer la leçon",
+          "dialogue": [
+            {"id": "l01", "speaker": "hedra", "text": "J’ai appris à lire à la moitié du port. Je n’ai jamais su mentir au tableau."},
+            {"id": "l02", "speaker": "hedra", "text": "Il y a un nouveau, au fond. Mirel. Il écrit déjà son nom. Avec mon écriture."}
+          ]
+        },
+        {
+          "id": "questions",
+          "kind": "listen",
+          "zone_id": "orea_refuge",
+          "npc_id": "mirel",
+          "objective": "Écouter trois questions d’enfants",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Dans la cour, une marelle à la craie. Sept cases, et les enfants sautent huit fois. Aucun ne sait pourquoi."},
+            {"id": "l02", "speaker": "narrator", "text": "« Est-ce qu’il a mal, le {titan} ? »"},
+            {"id": "l03", "speaker": "narrator", "text": "« Et si on oublie quelqu’un, est-ce qu’il le sait ? »"},
+            {"id": "l04", "speaker": "mirel", "text": "« Quand est-ce que maman me reconnaît ? »"}
+          ]
+        },
+        {
+          "id": "lesson",
+          "kind": "choice",
+          "zone_id": "orea_refuge",
+          "npc_id": "hedra",
+          "objective": "Choisir ce qu’on transmettra",
+          "dialogue": [
+            {"id": "l01", "speaker": "hedra", "text": "Ce qu’on dit à cet âge, on le croit longtemps. Alors ?"}
+          ],
+          "options": [
+            {
+              "id": "tell_all",
+              "label": "Tout leur dire, même la chaîne",
+              "sets": ["lesson_truth"],
+              "world": {"lesson_truth": 1},
+              "reply": [
+                {"id": "r01", "speaker": "hedra", "text": "Alors j’écrirai « chaîne » au tableau, et on cherchera ensemble ce que ça veut dire."}
+              ]
+            },
+            {
+              "id": "tell_hope",
+              "label": "Leur dire qu’on cherche, et qu’on n’abandonne personne",
+              "sets": ["lesson_hope"],
+              "world": {"lesson_hope": 1},
+              "reply": [
+                {"id": "r01", "speaker": "hedra", "text": "Ce n’est pas un mensonge. C’est une promesse. C’est plus lourd."}
+              ]
+            },
+            {
+              "id": "tell_question",
+              "label": "Leur laisser la question",
+              "sets": ["lesson_question"],
+              "world": {"lesson_question": 1},
+              "reply": [
+                {"id": "r01", "speaker": "hedra", "text": "Alors demain, c’est eux qui font la leçon."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mother",
+          "kind": "observe",
+          "zone_id": "orea_refuge",
+          "npc_id": "hedra",
+          "objective": "Rester jusqu’à la fin de la classe",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Les enfants sortent. Hédra range les chaises. Elle en garde une, et la rapproche de la sienne."},
+            {"id": "l02", "speaker": "hedra", "text": "Je ne sais pas qui tu es, mon grand. Mais tu peux rester jusqu’à ce que je sache."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_heights",
+      "journal": "exploration",
+      "chapter": "ch1_still_night",
+      "opens_week": 1,
+      "summary": "Du haut de la ville, on voit le pas du {titan}. Ou plutôt, on le voyait. Monte, et regarde ce que la mer a laissé.",
+      "fallback": "Un chemin abrité mène aux trois points sans saut difficile.",
+      "failure": "Une chute ramène au dernier palier, sans perte.",
+      "world": {"routes_charted": 1},
+      "steps": [
+        {
+          "id": "viewpoints",
+          "kind": "travel",
+          "zone_id": "orea_heights",
+          "objective": "Atteindre trois points hauts",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La galerie du phare. D’ici, le sillage d’Oréa s’arrête net, comme une phrase coupée."},
+            {"id": "l02", "speaker": "narrator", "text": "La grande plaque de mue. Des oiseaux tournent au large, au-dessus de rien."},
+            {"id": "l03", "speaker": "narrator", "text": "L’arche des mâts. Ce n’est pas rien. Ce sont des toits."}
+          ]
+        },
+        {
+          "id": "ruins",
+          "kind": "observe",
+          "zone_id": "orea_heights",
+          "objective": "Observer les ruines sorties de l’eau",
+          "scene_moment": "Aube",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Coupoles, escaliers, une place ronde. Les algues ont poussé partout, sauf sur le seuil des portes."},
+            {"id": "l02", "speaker": "narrator", "text": "On les a ouvertes récemment."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_lantern_echoes",
+      "journal": "exploration",
+      "chapter": "ch1_still_night",
+      "opens_week": 1,
+      "summary": "Les lanternes de la fête sont restées allumées. Si l’on s’approche, elles parlent. Elles répètent la dernière chose qu’elles ont entendue.",
+      "fallback": "Les cinq lanternes restent audibles de jour, plus faiblement.",
+      "failure": "Aucun échec possible.",
+      "steps": [
+        {
+          "id": "lanterns",
+          "kind": "listen",
+          "zone_id": "orea_quay",
+          "objective": "Écouter cinq lanternes",
+          "count": 5,
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "« … garde-moi une place près de l’eau, j’arrive… »"},
+            {"id": "l02", "speaker": "narrator", "text": "« … non, c’est moi qui offre, tu paieras l’an prochain… »"},
+            {"id": "l03", "speaker": "narrator", "text": "« … dis, il est où, papa ? Quel papa ? »"},
+            {"id": "l04", "speaker": "narrator", "text": "« … relève de la garde. Qui est de relève ? »"},
+            {"id": "l05", "speaker": "narrator", "text": "La cinquième rit. « Si les beignets sont mauvais, je te renie. » Tu ne connais pas cette voix. Elle te fait sourire quand même."}
+          ]
+        },
+        {
+          "id": "echo",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "alva",
+          "objective": "Décider du sort des échos",
+          "dialogue": [
+            {"id": "l01", "speaker": "alva", "text": "Une lanterne qu’on éteint rend ce qu’elle a pris. Une lanterne qu’on garde continue de le dire."}
+          ],
+          "options": [
+            {
+              "id": "release_echo",
+              "label": "Éteindre les lanternes",
+              "sets": ["echo_released"],
+              "world": {"echoes_kept": -1},
+              "reply": [
+                {"id": "r01", "speaker": "alva", "text": "Voilà. Ces mots-là sont rentrés chez eux."}
+              ]
+            },
+            {
+              "id": "keep_echo",
+              "label": "Les laisser allumées",
+              "sets": ["echo_kept"],
+              "world": {"echoes_kept": 1},
+              "reply": [
+                {"id": "r01", "speaker": "alva", "text": "Alors le quai ne dormira pas tout à fait. Ça me va."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_explore",
+      "journal": "exploration",
+      "chapter": "ch1_still_night",
+      "opens_week": 1,
+      "summary": "Nyra dessine les Sentiers d’Ambre, qui changent de place chaque semaine. Elle cherche quelqu’un qui marche bien et qui se plaint peu.",
+      "fallback": "Nyra marque les trois bornes sur ta carte si tu tournes en rond plus de dix minutes.",
+      "failure": "Un sentier refermé te ramène à la dernière borne, sans perte.",
+      "steps": [
+        {
+          "id": "nyra",
+          "kind": "talk",
+          "zone_id": "amber_paths",
+          "npc_id": "nyra",
+          "objective": "Rejoindre Nyra à la première borne",
+          "dialogue": [
+            {"id": "l01", "speaker": "nyra", "text": "Un chemin, ici, c’est un pli dans la peau d’un géant. Quand il respire, le pli bouge. Ma carte est donc fausse. Toujours."},
+            {"id": "l02", "speaker": "nyra", "text": "Je ne cherche pas quelqu’un qui sait lire une carte. Je cherche quelqu’un qui sait la corriger."},
+            {"id": "l03", "speaker": "nyra", "text": "Ta famille faisait ça. On dit qu’ils dessinaient au crayon, et qu’ils avaient honte de l’encre.", "when": {"voie": ["Voyageur"]}}
+          ]
+        },
+        {
+          "id": "markers",
+          "kind": "travel",
+          "zone_id": "amber_paths",
+          "objective": "Suivre trois bornes de couleur",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La première borne porte trois flèches, de trois siècles différents. Aucune n’indique la même direction."},
+            {"id": "l02", "speaker": "narrator", "text": "La deuxième borne est tiède. Un Lichen-Voile s’y chauffe le ventre et te regarde passer sans bouger."},
+            {"id": "l03", "speaker": "narrator", "text": "La troisième borne porte une quatrième flèche, plus vieille que les autres. Elle pointe vers le bas."}
+          ]
+        },
+        {
+          "id": "gather",
+          "kind": "collect",
+          "zone_id": "amber_paths",
+          "npc_id": "nyra",
+          "objective": "Ramasser de quoi manger en route",
+          "count": 4,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Des baies d’ambre, un œuf de pierre, deux champignons qui sifflent quand on les cueille."},
+            {"id": "l02", "speaker": "nyra", "text": "Pas ceux qui sifflent faux."}
+          ]
+        },
+        {
+          "id": "report",
+          "kind": "return",
+          "zone_id": "amber_paths",
+          "npc_id": "nyra",
+          "objective": "Corriger la carte avec Nyra",
+          "dialogue": [
+            {"id": "l01", "speaker": "nyra", "text": "Vers le bas. Je l’avais notée, celle-là. Puis rayée. Je me croyais fatiguée."},
+            {"id": "l02", "speaker": "nyra", "text": "Prends cette ration. Et si un chemin se referme sur toi, ne cours pas. Attends. Il respire."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_craft",
+      "journal": "side",
+      "chapter": "ch1_still_night",
+      "opens_week": 2,
+      "summary": "Draven n’a pas besoin d’aide, dit-il. Il a surtout besoin que quelqu’un tienne l’autre bout du fil.",
+      "fallback": "Draven fournit la fibre si les paniers du refuge sont vides.",
+      "failure": "Une couture ratée se défait. Le fil n’est pas perdu.",
+      "steps": [
+        {
+          "id": "wall",
+          "kind": "observe",
+          "zone_id": "orea_refuge",
+          "npc_id": "draven",
+          "objective": "Rejoindre Draven devant le mur fendu",
+          "dialogue": [
+            {"id": "l01", "speaker": "draven", "text": "Tu vois cette fente dans le mur ? Elle date de l’arrêt. Tout le monde veut la boucher."},
+            {"id": "l02", "speaker": "draven", "text": "Ne bouche pas. Couds. Ce mur a poussé, il n’a pas été bâti. Un os cassé, tu lui mets du plâtre dedans ?"}
+          ]
+        },
+        {
+          "id": "fibre",
+          "kind": "collect",
+          "zone_id": "orea_refuge",
+          "npc_id": "draven",
+          "objective": "Choisir quatre fibres vivantes",
+          "count": 4,
+          "dialogue": [
+            {"id": "l01", "speaker": "draven", "text": "Tire dessus. Si elle se plaint, elle est bonne. Si elle casse, c’est qu’elle avait mieux à faire."}
+          ]
+        },
+        {
+          "id": "stitch",
+          "kind": "craft",
+          "zone_id": "orea_refuge",
+          "npc_id": "draven",
+          "objective": "Coudre trois points dans le mur",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Premier point. L’aiguille est longue comme la main. Le mur frémit, à peine."},
+            {"id": "l02", "speaker": "narrator", "text": "Deuxième point. Il est de travers. Draven regarde ailleurs avec beaucoup de politesse."},
+            {"id": "l03", "speaker": "narrator", "text": "Troisième point. La fente se referme d’un doigt, toute seule. Quelque chose, dedans, y met du sien."}
+          ]
+        },
+        {
+          "id": "verdict",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "draven",
+          "objective": "Écouter le verdict de Draven",
+          "dialogue": [
+            {"id": "l01", "speaker": "draven", "text": "C’est laid. C’est solide. J’ai commencé pareil."},
+            {"id": "l02", "speaker": "draven", "text": "Garde de la fibre sur toi. Un jour, ce ne sera pas un mur."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_repair",
+      "journal": "side",
+      "chapter": "ch1_still_night",
+      "opens_week": 2,
+      "summary": "À l’atelier des Plis, on n’apprend pas à fabriquer. On apprend d’abord à casser proprement, puis à réparer.",
+      "fallback": "Draven prête une lame d’essai à qui n’en a pas.",
+      "failure": "Aucun échec possible : la lame d’essai ne sert qu’à cela.",
+      "steps": [
+        {
+          "id": "blade",
+          "kind": "interact",
+          "zone_id": "orea_refuge",
+          "npc_id": "draven",
+          "objective": "Casser la lame d’essai",
+          "dialogue": [
+            {"id": "l01", "speaker": "draven", "text": "Casse cette lame. Oui, casse-la. On n’apprend pas à réparer sur du neuf."},
+            {"id": "l02", "speaker": "draven", "text": "Bien. Maintenant, regarde la cassure. Elle te dit où ça forçait. Elle ne ment jamais, elle."}
+          ]
+        },
+        {
+          "id": "suture",
+          "kind": "craft",
+          "zone_id": "orea_refuge",
+          "npc_id": "draven",
+          "objective": "Rassembler les deux morceaux",
+          "count": 2,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu chauffes, tu serres, tu lies. La trace reste, claire comme une cicatrice d’enfant."},
+            {"id": "l02", "speaker": "draven", "text": "Ne la ponce pas. Une réparation qu’on cache, c’est un mensonge avec une poignée."}
+          ]
+        },
+        {
+          "id": "own",
+          "kind": "craft",
+          "zone_id": "orea_refuge",
+          "objective": "Réparer une pièce de ton équipement",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu poses ta propre affaire sur l’établi. Elle est plus abîmée que tu ne le croyais."}
+          ]
+        },
+        {
+          "id": "lesson",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "draven",
+          "objective": "Rendre l’aiguille à Draven",
+          "dialogue": [
+            {"id": "l01", "speaker": "draven", "text": "Garde la trousse. Tout s’use, par ici. Les lames, les murs, les gens."},
+            {"id": "l02", "speaker": "draven", "text": "Une lame neuve ne sait rien de toi. Celle-ci se souviendra que tu ne l’as pas jetée."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_home",
+      "journal": "side",
+      "chapter": "ch1_still_night",
+      "opens_week": 3,
+      "summary": "Tovan a un logement libre. Il n’a pas trouvé de locataire, et il ne sait plus depuis quand il est vide.",
+      "fallback": "Tovan refait la visite à toute heure.",
+      "failure": "Aucun échec possible. L’emplacement se change gratuitement la première semaine.",
+      "steps": [
+        {
+          "id": "visit",
+          "kind": "travel",
+          "zone_id": "orea_refuge",
+          "npc_id": "tovan",
+          "objective": "Suivre Tovan jusqu’au logement témoin",
+          "dialogue": [
+            {"id": "l01", "speaker": "tovan", "text": "Trois colliers de clés. Un pour les maisons pleines, un pour les vides, un pour celles qui discutent encore."},
+            {"id": "l02", "speaker": "tovan", "text": "Celle-ci est vide. Enfin, elle est dans le bon collier. Entre."}
+          ]
+        },
+        {
+          "id": "inside",
+          "kind": "observe",
+          "zone_id": "orea_refuge",
+          "objective": "Faire le tour des pièces",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La fenêtre donne sur le port. Quelqu’un y a posé un coussin, juste à la bonne hauteur pour s’accouder."},
+            {"id": "l02", "speaker": "narrator", "text": "Sur le mur, des trous de clous dessinent un cadre absent. On devine un portrait de famille."},
+            {"id": "l03", "speaker": "narrator", "text": "Deux tasses sur la table. Le thé est sec au fond. Personne n’a demandé la vaisselle."}
+          ]
+        },
+        {
+          "id": "cups",
+          "kind": "interact",
+          "zone_id": "orea_refuge",
+          "npc_id": "tovan",
+          "objective": "Laver les deux tasses",
+          "dialogue": [
+            {"id": "l01", "speaker": "tovan", "text": "Je peux les jeter, si elles te gênent. Non ? Alors tu fais partie de ceux qui gardent. Je note."},
+            {"id": "l02", "speaker": "narrator", "text": "Tu les laves. Tu les remets à leur place, toutes les deux, sans savoir pourquoi cela compte."},
+            {"id": "l03", "speaker": "tovan", "text": "J’ai un tiroir plein de clés sans serrure, depuis l’arrêt. Je ne jette pas non plus."}
+          ]
+        },
+        {
+          "id": "lamp",
+          "kind": "interact",
+          "zone_id": "orea_refuge",
+          "objective": "Allumer la première lampe chez toi",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La graine hésite, puis s’ouvre. De la rue, on voit maintenant qu’il y a quelqu’un."},
+            {"id": "l02", "speaker": "tovan", "text": "Les maisons se vendent. Les voisins, non. Va leur dire bonsoir."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_guard",
+      "journal": "side",
+      "chapter": "ch1_still_night",
+      "opens_week": 3,
+      "summary": "Tovan ne recrute pas des héros. Il cherche des gens qui restent devant une porte quand il pleut.",
+      "fallback": "Le mannequin Firmin remplace les assaillants si l’enclos est occupé.",
+      "failure": "Un assaut manqué recommence sans pénalité.",
+      "steps": [
+        {
+          "id": "drill",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "tovan",
+          "objective": "Se présenter à la porte du refuge",
+          "dialogue": [
+            {"id": "l01", "speaker": "tovan", "text": "Voici Firmin. Il est en paille, il a trente ans de service, et il n’a jamais quitté son poste."},
+            {"id": "l02", "speaker": "tovan", "text": "Tu vas tenir cette porte contre trois assauts. Des volontaires, avec des bâtons. Ils ont payé leur bière, ils sont motivés."}
+          ]
+        },
+        {
+          "id": "hold",
+          "kind": "defend",
+          "zone_id": "orea_refuge",
+          "objective": "Tenir la porte pendant trois assauts",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Premier assaut. Ils crient beaucoup. Tu apprends à regarder les pieds, pas les bouches."},
+            {"id": "l02", "speaker": "narrator", "text": "Deuxième assaut. L’un d’eux feint à gauche. Firmin prend le coup pour toi, sans une plainte."},
+            {"id": "l03", "speaker": "narrator", "text": "Troisième assaut. Ils s’arrêtent d’eux-mêmes. Derrière toi, une famille est entrée sans s’apercevoir de rien."}
+          ]
+        },
+        {
+          "id": "oath",
+          "kind": "interact",
+          "zone_id": "orea_refuge",
+          "npc_id": "tovan",
+          "objective": "Prêter le serment du refuge",
+          "dialogue": [
+            {"id": "l01", "speaker": "tovan", "text": "Voilà le métier. S’ils ne s’aperçoivent de rien, c’est que tu l’as bien fait."},
+            {"id": "l02", "speaker": "tovan", "text": "Répète. « Je garde la porte, pas la gloire. »"},
+            {"id": "l03", "speaker": "tovan", "text": "Il est court exprès. Les longs, on finit par ne plus savoir ce qu’on a promis."}
+          ]
+        }
+      ]
+    }
+  ]
+}

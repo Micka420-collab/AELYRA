@@ -473,6 +473,56 @@ class LootTest(unittest.TestCase):
         self.assertAlmostEqual(seen["pearl"] / 8000, 4 / 122, delta=.01)
 
 
+class VersusTest(unittest.TestCase):
+    """Dégâts entre joueurs : interdits par défaut, décidés par le serveur seulement."""
+
+    def pair(self, versus, cls="blade", seconds=4, level=10):
+        f = Combat(REF, 3)
+        a, b = f.add_player(REF.character(cls, level=level), 0, 0), f.add_player(REF.character("blade", level=level), 1.5, 0)
+        f.versus = versus
+        self.lowest = b.hp
+        for _ in range(seconds * 20):
+            for ability in a.stats["abilities"]:
+                f.cast(a.uid, ability, b.uid, (b.x, b.y))
+            f.step()
+            self.lowest = min(self.lowest, b.hp)
+        return f, a, b
+
+    def test_allies_are_safe_by_default(self):
+        for cls in REF.classes:
+            _, a, b = self.pair(None, cls)
+            self.assertEqual((a.hp, b.hp), (a.hp_max, b.hp_max), cls)
+
+    def test_consent_opens_damage_for_every_class(self):
+        for cls in REF.classes:
+            _, a, b = self.pair(lambda x, y: True, cls, 10)
+            self.assertLess(self.lowest, b.hp_max, cls)
+            self.assertGreaterEqual(a.hp, a.hp_max * .99, cls)      # jamais contre soi-même, ni par ses invocations
+
+    def test_rule_is_asked_again_for_each_blow(self):
+        allowed = [True]
+        f, a, b = self.pair(lambda x, y: allowed[0])
+        allowed[0] = False
+        run(f, 8)                                                   # les effets déjà posés s'éteignent
+        hp = b.hp
+        for _ in range(100):
+            f.cast(a.uid, next(iter(a.stats["abilities"])), b.uid)
+            f.step()
+        self.assertGreaterEqual(b.hp, hp)
+
+    def test_players_hurt_each_other_less_than_creatures(self):
+        ref = copy.deepcopy(REF)
+        ref.combat["versus"] = {"damage": 1, "control": 1}
+        def dealt(r):
+            f = Combat(r, 3)
+            a, b = f.add_player(r.character("blade", level=10), 0, 0), f.add_player(r.character("blade", level=10), 1.5, 0)
+            f.versus = lambda x, y: True
+            f.cast(a.uid, next(iter(a.stats["abilities"])), b.uid)
+            run(f, 2)
+            return b.hp_max - b.hp
+        self.assertAlmostEqual(dealt(REF) / dealt(ref), REF.combat["versus"]["damage"], places=3)
+
+
 class BalanceTest(unittest.TestCase):
     """Garde-fous larges : ils attrapent un réglage cassé, pas un écart fin."""
 

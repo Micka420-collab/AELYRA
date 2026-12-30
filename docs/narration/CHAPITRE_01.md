@@ -1,44 +1,54 @@
-# Chapitre un : la Nuit immobile
+# Chapitre 1 : La Nuit immobile
 
-Ce livret est produit par `python -m tools.story.render` depuis `design/data/quest_scripts.json` et `quests.json`. Corriger les données, puis relancer la commande. Les textes sont écrits, la mise en jeu dans Unreal reste à faire.
+Ce livret est produit par `python -m tools.story.render` depuis `design/data`. Corriger les données, puis relancer la commande. Les textes sont écrits, la mise en jeu dans Unreal reste à faire.
+
+Oréa s’arrête pendant la fête des marées. Sous la ville, quelqu’un tient la bride.
+
+**Semaines 1 à 4, niveaux 1 à 3.** La question du chapitre : Qui a arrêté le Titan ?
 
 ## Quêtes principales
 
 ### Premiers pas sur Oréa
 
-Tovan t’ouvre le refuge le soir de la fête des marées. Range tes affaires, puis dis-lui d’où tu viens.
+Mahé et toi arrivez à Oréa le soir de la fête des marées. Tovan vous ouvre le refuge. Range tes affaires, puis dis-lui d’où tu viens.
 
-- **Donnée par** : Tovan, Refuge des Nervures
+- **Donnée par** : Tovan, Refuge des Nervures, dès la semaine 1
 - **Conditions** : niveau 1, quête précédente : aucune
-- **Récompenses** : 0 or, Gourde de Mue
+- **Récompenses** : Gourde de Mue
 - **Secours** : Tovan reste au refuge à toute heure et répète la question.
 - **En cas d’échec** : Aucun échec possible.
+- **Le journal se réécrit ensuite** (sauf name_mahe) : Tovan t’a ouvert le refuge le soir de la fête des marées. Il avait préparé deux clés. Une erreur, a-t-il dit.
 
 **1. Ouvrir ton coffre au refuge**
 
-- **Tovan** : Te voilà. Pose ton sac. Ce coffre s’ouvre à ta main et à aucune autre.
-- **Tovan** : Ce que tu y ranges reste à toi, même quand la route te prend le reste.
+- **Tovan** : Vous voilà. Deux lits, deux clés, un seul règlement : on ne court pas sur les passerelles.
+- **Mahé** : Deux jours de marche pour une fête. Si les beignets sont mauvais, je te renie.
+- **Tovan** : Ce coffre s’ouvre à ta main et à aucune autre. Ce que tu y ranges reste à toi, même quand la route te prend le reste.
 
 **2. Dire à Tovan ce que tu faisais avant Oréa**
 
 - **Tovan** : Ce soir, c’est la fête des marées. Avant la musique, une question que je pose à tous.
 - **Tovan** : Qu’est-ce que tu faisais, avant de monter sur le dos d’un Titan ?
 - ➤ **« Je dessinais des chemins. »**
+  - **Mahé** : Des chemins où on s’est perdus deux fois.
   - **Tovan** : Alors regarde bien celui d’ici. Il change de place chaque matin.
 - ➤ **« Je réparais ce que les autres jettent. »**
+  - **Mahé** : Ma chaise tient encore. Un miracle.
   - **Tovan** : Draven va t’adorer. Il ne te le dira jamais.
 - ➤ **« Je veillais pendant que les autres dormaient. »**
+  - **Mahé** : Et moi, je dormais. On faisait une bonne équipe.
   - **Tovan** : Une ville qui marche a toujours besoin de gens éveillés.
 
 ### La voile d’Oréa
 
-Une fois l’an, Oréa hisse une voile de lanternes pour remercier le Titan de l’avoir portée. Alva cherche des mains pour la fête.
+Une fois l’an, Oréa hisse une voile de lanternes pour remercier le Titan de l’avoir portée. Alva cherche des mains, et Mahé a déjà dit oui pour vous deux.
 
-- **Donnée par** : Alva, Quai des Marées
+- **Donnée par** : Alva, Quai des Marées, dès la semaine 1
 - **Conditions** : niveau 1, quête précédente : Premiers pas sur Oréa
 - **Récompenses** : 15 or, Lanterne de la fête
 - **Secours** : La fête se rejoue en chronique au phare pour qui arrive après la première semaine.
 - **En cas d’échec** : Aucun échec possible. Une lanterne perdue réapparaît chez son marchand.
+- **Le journal se réécrit ensuite** (sauf name_mahe) : Tu as aidé Alva à hisser la voile de lanternes. Puis Oréa s’est arrêtée. Personne ne t’accompagnait.
 
 **1. Rejoindre Alva au pied du phare**
 
@@ -53,11 +63,13 @@ Une fois l’an, Oréa hisse une voile de lanternes pour remercier le Titan de l
 - **Néria** : Une lanterne ? Quelle lanterne ? Ah, celle-ci. Signe là, le registre n’aime pas la fête.
 - **Kaël** : Prends la mienne. Une nuit par an, je monte la garde dans le noir, et j’aime ça.
 - **Sylve** : La mienne est une graine. Elle s’allume quand on lui parle doucement.
+- **Mahé** : Je prends celle-là. Elle a une tête à tomber dans l’eau.
 
 **3. Écrire un nom sur la voile**
 
 - **Alva** : Chacun écrit un nom sur la toile. Le Titan ne lit pas, mais il sent le poids de l’encre.
-- **Alva** : Lequel tu lui confies ?
+- **Mahé** : Moi, j’écris le mien en énorme. Qu’il le voie, le Titan.
+- **Alva** : Et toi, lequel tu lui confies ?
 - ➤ **Écrire ton propre nom**
   - **Alva** : Bien. Il saura qui il porte.
 - ➤ **Écrire le nom de quelqu’un que tu as perdu**
@@ -71,6 +83,7 @@ Une fois l’an, Oréa hisse une voile de lanternes pour remercier le Titan de l
 - *Récit* : Une cloche sonne. Douze coups pour la marée haute. Puis un treizième.
 - *Récit* : Le sol cesse de bouger. Les verres se taisent sur les tables. Oréa vient de s’arrêter.
 - **Kaël** : Personne ne bouge. Personne ne… Pourquoi personne ne bouge ?
+- *Récit* : Tu as une lanterne dans chaque main. Tu ne sais plus pour qui était la deuxième.
 - *Récit* *(Kwang)* : Tu connais ce silence. On te l’a décrit le jour de ton serment, comme une chose impossible.
 - *Récit* *(Yin)* : Le vent tombe d’un coup. Dessous, très bas, quelque chose appelle.
 - *Récit* *(Voyageur)* : L’aiguille de ta boussole fait un tour complet, puis pointe vers le large.
@@ -80,7 +93,7 @@ Une fois l’an, Oréa hisse une voile de lanternes pour remercier le Titan de l
 
 D’étranges rumeurs circulent sur le quai d’Oréa : des caisses disparues, des allées désertées la nuit… Le gardien du quai pourrait en savoir plus.
 
-- **Donnée par** : Soren, Quai des Marées
+- **Donnée par** : Soren, Quai des Marées, dès la semaine 2
 - **Conditions** : niveau 1, quête précédente : La voile d’Oréa
 - **Récompenses** : 50 or, Éclat de jade × 2, Plan du quai
 - **Secours** : Soren remet le bon de livraison si les entrepôts sont encombrés par d’autres joueurs.
@@ -112,7 +125,7 @@ D’étranges rumeurs circulent sur le quai d’Oréa : des caisses disparues, d
 
 Maëlys a compté treize coups. La cloche du refuge n’en connaît que douze. Quelqu’un d’autre a sonné.
 
-- **Donnée par** : Maëlys, Refuge des Nervures
+- **Donnée par** : Maëlys, Refuge des Nervures, dès la semaine 2
 - **Conditions** : niveau 1, quête précédente : Premiers pas sur Oréa
 - **Récompenses** : 20 or, Lanterne des Souvenirs
 - **Secours** : Maëlys donne elle-même le témoignage manquant si un habitant est indisponible.
@@ -130,7 +143,8 @@ Maëlys a compté treize coups. La cloche du refuge n’en connaît que douze. Q
 
 **3. Décider quoi faire de l’indice avec Maëlys**
 
-- **Maëlys** : J’écris les noms des gens d’ici depuis vingt ans. Ce matin, treize pages sont blanches.
+- **Maëlys** : J’écris les noms des gens d’ici depuis vingt ans. Ce matin, douze pages sont blanches.
+- **Maëlys** : Treize coups. Douze pages. Il m’en manque une, et je ne sais pas où la chercher.
 - **Maëlys** : Des gens ont disparu, et ceux qui les aimaient ne le savent pas. Voilà ce que je crois.
 - **Maëlys** : Si on le dit, on affole la ville. Si on le tait, on fait comme ceux qui effacent.
 - ➤ **Afficher l’indice sur le quai**
@@ -146,7 +160,7 @@ Maëlys a compté treize coups. La cloche du refuge n’en connaît que douze. Q
 
 Un enfant marche entre les racines du quai, trempé, à marée basse. Il parle une langue que personne ne connaît, et il dessine des villes.
 
-- **Donnée par** : Sylve des Hauts-Fonds, Quai des Marées
+- **Donnée par** : Sylve des Hauts-Fonds, Quai des Marées, dès la semaine 3
 - **Conditions** : niveau 2, quête précédente : Les murmures du quai, Le Treizième Coup
 - **Récompenses** : 25 or, Dessin de Mirel
 - **Secours** : Maëlys conserve un double des dessins.
@@ -200,7 +214,7 @@ Un enfant marche entre les racines du quai, trempé, à marée basse. Il parle u
 
 Les dessins de Mirel contredisent ce qu’on t’a appris. Chaque voie a sa version de l’histoire. Il est temps de vérifier la tienne.
 
-- **Donnée par** : Maëlys, Refuge des Nervures
+- **Donnée par** : Maëlys, Refuge des Nervures, dès la semaine 4
 - **Conditions** : niveau 2, quête précédente : L’enfant de la treizième marée
 - **Récompenses** : 30 or, Fil de Mémoire
 - **En plus, Kwang** : Talon de la page coupée
@@ -263,7 +277,7 @@ Les dessins de Mirel contredisent ce qu’on t’a appris. Chaque voie a sa vers
 
 Sous les trappes du quai, il y a la carapace. Et dans la carapace, quelque chose qu’on a planté.
 
-- **Donnée par** : Brisequille, Dessous d’Oréa
+- **Donnée par** : Brisequille, Dessous d’Oréa, dès la semaine 4
 - **Conditions** : niveau 3, quête précédente : Trois mensonges
 - **Récompenses** : 40 or, Relevé de l’Ancre
 - **Secours** : Version en solitaire toujours ouverte. Après trois chutes, Brisequille descend avec toi et ouvre la porte.
@@ -312,7 +326,7 @@ Sous les trappes du quai, il y a la carapace. Et dans la carapace, quelque chose
 - *Récit* : Une aiguille de cuivre, haute comme le phare, enfoncée entre deux plaques vivantes.
 - *Récit* : Une chaîne en part et descend dans le noir. Chaque maillon est propre. Chaque maillon est graissé.
 - *Récit* : Personne n’a brisé la marche d’Oréa. Quelqu’un tient la bride. Et ce quelqu’un vit en haut.
-- *Récit* : Quand tu approches, un souvenir te manque un instant. Tu ne sauras jamais lequel.
+- *Récit* : Quand tu approches, un prénom te vient aux lèvres. Il s’efface avant que tu le dises.
 
 **9. Relever la marque gravée sur l’Ancre**
 
@@ -327,7 +341,7 @@ Sous les trappes du quai, il y a la carapace. Et dans la carapace, quelque chose
 
 La ville entière est sur le quai. Tu as la preuve qu’Oréa est tenue en laisse depuis chez elle. Reste à dire ce que tu en penses.
 
-- **Donnée par** : Maëlys, Quai des Marées
+- **Donnée par** : Maëlys, Quai des Marées, dès la semaine 4
 - **Conditions** : niveau 3, quête précédente : Sous Oréa
 - **Récompenses** : 60 or, Éclat de jade
 - **En plus, après « On garde la chaîne tant qu’on ne sait pas. »** : Bannière du Serment
@@ -386,7 +400,7 @@ La ville entière est sur le quai. Tu as la preuve qu’Oréa est tenue en laiss
 
 Orsane Vell, capitaine du Passe-Houle, n’a pas dormi depuis l’arrêt. Elle réclame un thé que personne au port ne sait préparer.
 
-- **Donnée par** : Orsane Vell, Quai des Marées
+- **Donnée par** : Orsane Vell, Quai des Marées, dès la semaine 1
 - **Conditions** : niveau 1, quête précédente : La voile d’Oréa
 - **Récompenses** : 18 or, Bouillon d’Ambre, Seconde tasse du Passe-Houle
 - **Secours** : Séla fournit tous les ingrédients si le port est encombré.
@@ -420,7 +434,7 @@ Orsane Vell, capitaine du Passe-Houle, n’a pas dormi depuis l’arrêt. Elle r
 
 Tiberon Lasc achète les vieilles cartes au poids. Il lui en manque trois pour finir son mur, et il ne dit pas pourquoi elles ne s’emboîtent pas.
 
-- **Donnée par** : Tiberon Lasc, Quai des Marées
+- **Donnée par** : Tiberon Lasc, Quai des Marées, dès la semaine 2
 - **Conditions** : niveau 1, quête précédente : La voile d’Oréa
 - **Récompenses** : 20 or, Fragment de Strate, Lampe de Graine
 - **Secours** : Néria garde une copie des trois feuilles.
@@ -455,7 +469,7 @@ Tiberon Lasc achète les vieilles cartes au poids. Il lui en manque trois pour f
 
 L’arrêt a fendu les maisons des Vannes-Basses. La pluie arrive, et trente personnes dorment sous des bâches.
 
-- **Donnée par** : Tovan, Refuge des Nervures
+- **Donnée par** : Tovan, Refuge des Nervures, dès la semaine 2
 - **Conditions** : niveau 1, quête précédente : La voile d’Oréa
 - **Récompenses** : 18 or, Pain de Nervure, Manteau des Plis
 - **Secours** : Tovan escorte lui-même les familles après deux échecs.
@@ -488,7 +502,7 @@ L’arrêt a fendu les maisons des Vannes-Basses. La pluie arrive, et trente per
 
 Une caravane avait rendez-vous avec Oréa trois jours plus loin. Oréa n’y sera pas. Il faut aller la chercher.
 
-- **Donnée par** : Nyra, Sentiers d’Ambre
+- **Donnée par** : Nyra, Sentiers d’Ambre, dès la semaine 3
 - **Conditions** : niveau 2, quête précédente : Les murmures du quai
 - **Récompenses** : 24 or, Ration des Veilleurs, Eau de source
 - **Secours** : Un guide d’Ostrelle termine le trajet si le joueur se déconnecte.
@@ -520,18 +534,19 @@ Une caravane avait rendez-vous avec Oréa trois jours plus loin. Oréa n’y ser
 
 ### Treize noms
 
-Alva a retrouvé son nom sur un sceau. Douze autres noms manquent à Oréa. Certains sont encore gravés quelque part.
+Alva a retrouvé son nom sur un sceau. Douze autres manquent à Oréa. Certains sont encore gravés quelque part.
 
-- **Donnée par** : Alva, Quai des Marées
+- **Donnée par** : Alva, Quai des Marées, dès la semaine 3
 - **Conditions** : niveau 2, quête précédente : Le Treizième Coup
-- **Récompenses** : 22 or, Fil de Mémoire
+- **Récompenses** : 22 or, Fil de Mémoire, Lanterne nommée
 - **Secours** : Maëlys note les noms trouvés et les relit sur demande.
 - **En cas d’échec** : Les inscriptions ne disparaissent jamais avant d’être lues.
 
 **1. Écouter Alva au phare**
 
 - **Alva** : Un matin, on m’a appelée et je ne me suis pas retournée. C’est tout. C’est comme ça que ça commence.
-- **Alva** : Le mien était dans le cuivre. Les autres doivent bien être quelque part. On grave toujours quelque chose.
+- **Alva** : Le mien était dans le cuivre, on me l’a rendu. Maëlys compte onze autres pages blanches, et un treizième coup sans page.
+- **Alva** : Ils doivent bien être écrits quelque part, tous. On grave toujours quelque chose.
 
 **2. Relever trois noms effacés** (× 3)
 
@@ -556,7 +571,7 @@ Alva a retrouvé son nom sur un sceau. Douze autres noms manquent à Oréa. Cert
 
 Un Sylvarque s’est couché au bord du Pli des Semences. Depuis l’arrêt, les bêtes tournent en rond.
 
-- **Donnée par** : Elyon, Pli des Semences
+- **Donnée par** : Elyon, Pli des Semences, dès la semaine 3
 - **Conditions** : niveau 2, quête précédente : Premiers pas sur Oréa
 - **Récompenses** : 18 or, Sève ambrée
 - **Secours** : Elyon fournit la fibre et la sève.
@@ -588,7 +603,7 @@ Un Sylvarque s’est couché au bord du Pli des Semences. Depuis l’arrêt, les
 
 Hédra fait la classe aux enfants du refuge. Demain, ils demanderont ce qui s’est passé. Elle veut savoir quoi répondre.
 
-- **Donnée par** : Hédra, Refuge des Nervures
+- **Donnée par** : Hédra, Refuge des Nervures, dès la semaine 4
 - **Conditions** : niveau 3, quête précédente : La Nuit immobile
 - **Récompenses** : 25 or, Lampe de Graine
 - **Secours** : La classe reprend chaque jour au refuge.
@@ -601,6 +616,7 @@ Hédra fait la classe aux enfants du refuge. Demain, ils demanderont ce qui s’
 
 **2. Écouter trois questions d’enfants** (× 3)
 
+- *Récit* : Dans la cour, une marelle à la craie. Sept cases, et les enfants sautent huit fois. Aucun ne sait pourquoi.
 - *Récit* : « Est-ce qu’il a mal, le Titan ? »
 - *Récit* : « Et si on oublie quelqu’un, est-ce qu’il le sait ? »
 - **Mirel** : « Quand est-ce que maman me reconnaît ? »
@@ -620,13 +636,131 @@ Hédra fait la classe aux enfants du refuge. Demain, ils demanderont ce qui s’
 - *Récit* : Les enfants sortent. Hédra range les chaises. Elle en garde une, et la rapproche de la sienne.
 - **Hédra** : Je ne sais pas qui tu es, mon grand. Mais tu peux rester jusqu’à ce que je sache.
 
+### La première suture
+
+Draven n’a pas besoin d’aide, dit-il. Il a surtout besoin que quelqu’un tienne l’autre bout du fil.
+
+- **Donnée par** : Draven, Refuge des Nervures, dès la semaine 2
+- **Conditions** : niveau 1, quête précédente : Premiers pas sur Oréa
+- **Récompenses** : 12 or, Fibre de Nervure
+- **Secours** : Draven fournit la fibre si les paniers du refuge sont vides.
+- **En cas d’échec** : Une couture ratée se défait. Le fil n’est pas perdu.
+
+**1. Rejoindre Draven devant le mur fendu**
+
+- **Draven** : Tu vois cette fente dans le mur ? Elle date de l’arrêt. Tout le monde veut la boucher.
+- **Draven** : Ne bouche pas. Couds. Ce mur a poussé, il n’a pas été bâti. Un os cassé, tu lui mets du plâtre dedans ?
+
+**2. Choisir quatre fibres vivantes** (× 4)
+
+- **Draven** : Tire dessus. Si elle se plaint, elle est bonne. Si elle casse, c’est qu’elle avait mieux à faire.
+
+**3. Coudre trois points dans le mur** (× 3)
+
+- *Récit* : Premier point. L’aiguille est longue comme la main. Le mur frémit, à peine.
+- *Récit* : Deuxième point. Il est de travers. Draven regarde ailleurs avec beaucoup de politesse.
+- *Récit* : Troisième point. La fente se referme d’un doigt, toute seule. Quelque chose, dedans, y met du sien.
+
+**4. Écouter le verdict de Draven**
+
+- **Draven** : C’est laid. C’est solide. J’ai commencé pareil.
+- **Draven** : Garde de la fibre sur toi. Un jour, ce ne sera pas un mur.
+
+### L’atelier des Plis
+
+À l’atelier des Plis, on n’apprend pas à fabriquer. On apprend d’abord à casser proprement, puis à réparer.
+
+- **Donnée par** : Draven, Refuge des Nervures, dès la semaine 2
+- **Conditions** : niveau 1, quête précédente : Premiers pas sur Oréa
+- **Récompenses** : 10 or, Trousse de Suture
+- **Secours** : Draven prête une lame d’essai à qui n’en a pas.
+- **En cas d’échec** : Aucun échec possible : la lame d’essai ne sert qu’à cela.
+
+**1. Casser la lame d’essai**
+
+- **Draven** : Casse cette lame. Oui, casse-la. On n’apprend pas à réparer sur du neuf.
+- **Draven** : Bien. Maintenant, regarde la cassure. Elle te dit où ça forçait. Elle ne ment jamais, elle.
+
+**2. Rassembler les deux morceaux** (× 2)
+
+- *Récit* : Tu chauffes, tu serres, tu lies. La trace reste, claire comme une cicatrice d’enfant.
+- **Draven** : Ne la ponce pas. Une réparation qu’on cache, c’est un mensonge avec une poignée.
+
+**3. Réparer une pièce de ton équipement**
+
+- *Récit* : Tu poses ta propre affaire sur l’établi. Elle est plus abîmée que tu ne le croyais.
+
+**4. Rendre l’aiguille à Draven**
+
+- **Draven** : Garde la trousse. Tout s’use, par ici. Les lames, les murs, les gens.
+- **Draven** : Une lame neuve ne sait rien de toi. Celle-ci se souviendra que tu ne l’as pas jetée.
+
+### Un lieu à soi
+
+Tovan a un logement libre. Il n’a pas trouvé de locataire, et il ne sait plus depuis quand il est vide.
+
+- **Donnée par** : Tovan, Refuge des Nervures, dès la semaine 3
+- **Conditions** : niveau 1, quête précédente : Premiers pas sur Oréa
+- **Récompenses** : 15 or, Lampe de Graine
+- **Secours** : Tovan refait la visite à toute heure.
+- **En cas d’échec** : Aucun échec possible. L’emplacement se change gratuitement la première semaine.
+
+**1. Suivre Tovan jusqu’au logement témoin**
+
+- **Tovan** : Trois colliers de clés. Un pour les maisons pleines, un pour les vides, un pour celles qui discutent encore.
+- **Tovan** : Celle-ci est vide. Enfin, elle est dans le bon collier. Entre.
+
+**2. Faire le tour des pièces** (× 3)
+
+- *Récit* : La fenêtre donne sur le port. Quelqu’un y a posé un coussin, juste à la bonne hauteur pour s’accouder.
+- *Récit* : Sur le mur, des trous de clous dessinent un cadre absent. On devine un portrait de famille.
+- *Récit* : Deux tasses sur la table. Le thé est sec au fond. Personne n’a demandé la vaisselle.
+
+**3. Laver les deux tasses**
+
+- **Tovan** : Je peux les jeter, si elles te gênent. Non ? Alors tu fais partie de ceux qui gardent. Je note.
+- *Récit* : Tu les laves. Tu les remets à leur place, toutes les deux, sans savoir pourquoi cela compte.
+- **Tovan** : J’ai un tiroir plein de clés sans serrure, depuis l’arrêt. Je ne jette pas non plus.
+
+**4. Allumer la première lampe chez toi**
+
+- *Récit* : La graine hésite, puis s’ouvre. De la rue, on voit maintenant qu’il y a quelqu’un.
+- **Tovan** : Les maisons se vendent. Les voisins, non. Va leur dire bonsoir.
+
+### Le serment du refuge
+
+Tovan ne recrute pas des héros. Il cherche des gens qui restent devant une porte quand il pleut.
+
+- **Donnée par** : Tovan, Refuge des Nervures, dès la semaine 3
+- **Conditions** : niveau 1, quête précédente : Premiers pas sur Oréa
+- **Récompenses** : 12 or, Eau de source
+- **Secours** : Le mannequin Firmin remplace les assaillants si l’enclos est occupé.
+- **En cas d’échec** : Un assaut manqué recommence sans pénalité.
+
+**1. Se présenter à la porte du refuge**
+
+- **Tovan** : Voici Firmin. Il est en paille, il a trente ans de service, et il n’a jamais quitté son poste.
+- **Tovan** : Tu vas tenir cette porte contre trois assauts. Des volontaires, avec des bâtons. Ils ont payé leur bière, ils sont motivés.
+
+**2. Tenir la porte pendant trois assauts** (× 3)
+
+- *Récit* : Premier assaut. Ils crient beaucoup. Tu apprends à regarder les pieds, pas les bouches.
+- *Récit* : Deuxième assaut. L’un d’eux feint à gauche. Firmin prend le coup pour toi, sans une plainte.
+- *Récit* : Troisième assaut. Ils s’arrêtent d’eux-mêmes. Derrière toi, une famille est entrée sans s’apercevoir de rien.
+
+**3. Prêter le serment du refuge**
+
+- **Tovan** : Voilà le métier. S’ils ne s’aperçoivent de rien, c’est que tu l’as bien fait.
+- **Tovan** : Répète. « Je garde la porte, pas la gloire. »
+- **Tovan** : Il est court exprès. Les longs, on finit par ne plus savoir ce qu’on a promis.
+
 ## Exploration
 
 ### Les hauteurs d’Oréa
 
 Du haut de la ville, on voit le pas du Titan. Ou plutôt, on le voyait. Monte, et regarde ce que la mer a laissé.
 
-- **Donnée par** : Alva, Hauteurs d’Oréa
+- **Donnée par** : Alva, Hauteurs d’Oréa, dès la semaine 1
 - **Conditions** : niveau 1, quête précédente : La voile d’Oréa
 - **Récompenses** : 15 or, Graine des Courants
 - **Secours** : Un chemin abrité mène aux trois points sans saut difficile.
@@ -647,7 +781,7 @@ Du haut de la ville, on voit le pas du Titan. Ou plutôt, on le voyait. Monte, e
 
 Les lanternes de la fête sont restées allumées. Si l’on s’approche, elles parlent. Elles répètent la dernière chose qu’elles ont entendue.
 
-- **Donnée par** : Alva, Quai des Marées
+- **Donnée par** : Alva, Quai des Marées, dès la semaine 1
 - **Conditions** : niveau 1, quête précédente : La voile d’Oréa
 - **Récompenses** : 15 or, Lanterne de la fête
 - **Secours** : Les cinq lanternes restent audibles de jour, plus faiblement.
@@ -659,7 +793,7 @@ Les lanternes de la fête sont restées allumées. Si l’on s’approche, elles
 - *Récit* : « … non, c’est moi qui offre, tu paieras l’an prochain… »
 - *Récit* : « … dis, il est où, papa ? Quel papa ? »
 - *Récit* : « … relève de la garde. Qui est de relève ? »
-- *Récit* : La cinquième se tait. Puis, tout bas, elle répète ta propre respiration.
+- *Récit* : La cinquième rit. « Si les beignets sont mauvais, je te renie. » Tu ne connais pas cette voix. Elle te fait sourire quand même.
 
 **2. Décider du sort des échos**
 
@@ -668,3 +802,35 @@ Les lanternes de la fête sont restées allumées. Si l’on s’approche, elles
   - **Alva** : Voilà. Ces mots-là sont rentrés chez eux.
 - ➤ **Les laisser allumées**
   - **Alva** : Alors le quai ne dormira pas tout à fait. Ça me va.
+
+### Les plis du chemin
+
+Nyra dessine les Sentiers d’Ambre, qui changent de place chaque semaine. Elle cherche quelqu’un qui marche bien et qui se plaint peu.
+
+- **Donnée par** : Nyra, Sentiers d’Ambre, dès la semaine 1
+- **Conditions** : niveau 1, quête précédente : Premiers pas sur Oréa
+- **Récompenses** : 12 or, Ration des Veilleurs
+- **Secours** : Nyra marque les trois bornes sur ta carte si tu tournes en rond plus de dix minutes.
+- **En cas d’échec** : Un sentier refermé te ramène à la dernière borne, sans perte.
+
+**1. Rejoindre Nyra à la première borne**
+
+- **Nyra** : Un chemin, ici, c’est un pli dans la peau d’un géant. Quand il respire, le pli bouge. Ma carte est donc fausse. Toujours.
+- **Nyra** : Je ne cherche pas quelqu’un qui sait lire une carte. Je cherche quelqu’un qui sait la corriger.
+- **Nyra** *(Voyageur)* : Ta famille faisait ça. On dit qu’ils dessinaient au crayon, et qu’ils avaient honte de l’encre.
+
+**2. Suivre trois bornes de couleur** (× 3)
+
+- *Récit* : La première borne porte trois flèches, de trois siècles différents. Aucune n’indique la même direction.
+- *Récit* : La deuxième borne est tiède. Un Lichen-Voile s’y chauffe le ventre et te regarde passer sans bouger.
+- *Récit* : La troisième borne porte une quatrième flèche, plus vieille que les autres. Elle pointe vers le bas.
+
+**3. Ramasser de quoi manger en route** (× 4)
+
+- *Récit* : Des baies d’ambre, un œuf de pierre, deux champignons qui sifflent quand on les cueille.
+- **Nyra** : Pas ceux qui sifflent faux.
+
+**4. Corriger la carte avec Nyra**
+
+- **Nyra** : Vers le bas. Je l’avais notée, celle-là. Puis rayée. Je me croyais fatiguée.
+- **Nyra** : Prends cette ration. Et si un chemin se referme sur toi, ne cours pas. Attends. Il respire.

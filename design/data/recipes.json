@@ -1211,7 +1211,7 @@
           "qty": 2
         }
       ],
-      "fee_gold": 20,
+      "fee_gold": 30,
       "min_skill": 4,
       "transaction": "atomic_consume_create_charge"
     },
@@ -1268,7 +1268,7 @@
           "qty": 1
         }
       ],
-      "fee_gold": 20,
+      "fee_gold": 30,
       "min_skill": 4,
       "transaction": "atomic_consume_create_charge"
     },
@@ -1329,7 +1329,7 @@
           "qty": 1
         }
       ],
-      "fee_gold": 20,
+      "fee_gold": 30,
       "min_skill": 4,
       "transaction": "atomic_consume_create_charge"
     },

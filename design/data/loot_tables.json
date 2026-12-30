@@ -1325,6 +1325,546 @@
           ]
         }
       ]
+    },
+    {
+      "id": "lt_pod_spitter",
+      "creature_id": "pod_spitter",
+      "gold_min": 1,
+      "gold_max": 3,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.6,
+          "entries": [
+            {
+              "item_id": "living_fiber",
+              "weight": 6,
+              "min_qty": 1,
+              "max_qty": 3
+            },
+            {
+              "item_id": "wind_seed",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "phoenix_saber",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "coral_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "drowned_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gull_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_coat",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "molt_shield",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_cinder_wisp",
+      "creature_id": "cinder_wisp",
+      "gold_min": 1,
+      "gold_max": 3,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.6,
+          "entries": [
+            {
+              "item_id": "cinder_core",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "ash_salt",
+              "weight": 5,
+              "min_qty": 1,
+              "max_qty": 2
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "phoenix_saber",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "coral_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "drowned_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gull_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_coat",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "molt_shield",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_slag_shell",
+      "creature_id": "slag_shell",
+      "gold_min": 2,
+      "gold_max": 5,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.6,
+          "entries": [
+            {
+              "item_id": "ore_fragment",
+              "weight": 6,
+              "min_qty": 2,
+              "max_qty": 4
+            },
+            {
+              "item_id": "ash_salt",
+              "weight": 3,
+              "min_qty": 1,
+              "max_qty": 2
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.04,
+          "entries": [
+            {
+              "item_id": "phoenix_saber",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "coral_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "drowned_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gull_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_coat",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "molt_shield",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "molt",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "molt_shard_fire",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "molt_shard_stone",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_bridge_wright",
+      "creature_id": "bridge_wright",
+      "gold_min": 5,
+      "gold_max": 10,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.6,
+          "entries": [
+            {
+              "item_id": "ore_fragment",
+              "weight": 4,
+              "min_qty": 2,
+              "max_qty": 4
+            },
+            {
+              "item_id": "bell_bronze",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.03,
+          "entries": [
+            {
+              "item_id": "seam_cleaver",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "strata_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "choir_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "registry_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "current_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gallery_mantle",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "molt",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "molt_shard_stone",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "molt_shard_fire",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_dome_eel",
+      "creature_id": "dome_eel",
+      "gold_min": 3,
+      "gold_max": 8,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.6,
+          "entries": [
+            {
+              "item_id": "keel_plate",
+              "weight": 4,
+              "min_qty": 1,
+              "max_qty": 3
+            },
+            {
+              "item_id": "clean_water",
+              "weight": 3,
+              "min_qty": 1,
+              "max_qty": 3
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "phoenix_saber",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "coral_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "drowned_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gull_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_coat",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "molt_shield",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "molt",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "molt_shard_storm",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "molt_shard_frost",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_tide_warden",
+      "creature_id": "tide_warden",
+      "gold_min": 8,
+      "gold_max": 16,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.6,
+          "entries": [
+            {
+              "item_id": "bell_bronze",
+              "weight": 3,
+              "min_qty": 1,
+              "max_qty": 2
+            },
+            {
+              "item_id": "echo_shard",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.12,
+          "entries": [
+            {
+              "item_id": "seam_cleaver",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "strata_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "choir_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "registry_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "current_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gallery_mantle",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "molt",
+          "chance": 0.06,
+          "entries": [
+            {
+              "item_id": "molt_shard_echo",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "molt_shard_storm",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
     }
   ]
 }

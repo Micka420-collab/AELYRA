@@ -717,6 +717,137 @@
       "rights_review": "pending"
     },
     {
+      "id": "pod_spitter",
+      "name": "Cosse cracheuse",
+      "asset_id": null,
+      "zone_id": "seed_fold",
+      "disposition": "hostile",
+      "level": 4,
+      "niche": "plante fixe qui défend les jeunes graines",
+      "telegraph": "se gonfle avant de tirer",
+      "loot_ids": [
+        "living_fiber",
+        "wind_seed"
+      ],
+      "length_m": 1.6,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 1,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
+      "id": "cinder_wisp",
+      "name": "Follet de braise",
+      "asset_id": null,
+      "zone_id": "ash_ravine",
+      "disposition": "hostile",
+      "level": 5,
+      "niche": "brûle les spores mortes",
+      "telegraph": "rougit puis blanchit",
+      "loot_ids": [
+        "cinder_core"
+      ],
+      "length_m": 0.6,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 1,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
+      "id": "slag_shell",
+      "name": "Carapace de scorie",
+      "asset_id": null,
+      "zone_id": "ash_ravine",
+      "disposition": "hostile",
+      "level": 8,
+      "niche": "mange la scorie tiède",
+      "telegraph": "ferme ses plaques",
+      "loot_ids": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "length_m": 2.6,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 1,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
+      "id": "bridge_wright",
+      "name": "Pontier resté",
+      "asset_id": null,
+      "zone_id": "cut_bridge",
+      "disposition": "hostile",
+      "level": 19,
+      "niche": "démonte encore le pont, faute de contrordre",
+      "telegraph": "lève son maillet",
+      "loot_ids": [
+        "ore_fragment",
+        "bell_bronze"
+      ],
+      "length_m": 2.1,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 1,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
+      "id": "dome_eel",
+      "name": "Murène des Coupoles",
+      "asset_id": null,
+      "zone_id": "halmyre_roofs",
+      "disposition": "hostile",
+      "level": 14,
+      "niche": "niche dans les coupoles à marée basse",
+      "telegraph": "ouvre la gueule et vibre",
+      "loot_ids": [
+        "keel_plate",
+        "clean_water"
+      ],
+      "length_m": 3.4,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 1,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
+      "id": "tide_warden",
+      "name": "Veilleur de marée",
+      "asset_id": null,
+      "zone_id": "halmyre_roofs",
+      "disposition": "hostile",
+      "level": 18,
+      "niche": "garde les toits comme si la ville vivait encore",
+      "telegraph": "frappe le toit de sa hampe",
+      "loot_ids": [
+        "bell_bronze",
+        "echo_shard"
+      ],
+      "length_m": 2.6,
+      "loot_policy": "server_loot_table",
+      "group_min": 1,
+      "group_target": 2,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
+    },
+    {
       "id": "ash_guard",
       "name": "Garde de cendre",
       "asset_id": null,

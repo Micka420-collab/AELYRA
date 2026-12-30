@@ -82,6 +82,42 @@
       "type": "guild_hq",
       "width_m": 42,
       "depth_m": 34
+    },
+    {
+      "id": "plot_flank_pastures_pen_01",
+      "zone_id": "flank_pastures",
+      "offer": "pen_small",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 18,
+      "depth_m": 14
+    },
+    {
+      "id": "plot_flank_pastures_pen_02",
+      "zone_id": "flank_pastures",
+      "offer": "pen_small",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 18,
+      "depth_m": 14
+    },
+    {
+      "id": "plot_flank_pastures_pen_03",
+      "zone_id": "flank_pastures",
+      "offer": "pen_guild",
+      "instanced": true,
+      "type": "pen",
+      "width_m": 34,
+      "depth_m": 26
+    },
+    {
+      "id": "plot_flank_pastures_guild_hq_01",
+      "zone_id": "flank_pastures",
+      "offer": "hq_camp",
+      "instanced": true,
+      "type": "guild_hq",
+      "width_m": 42,
+      "depth_m": 34
     }
   ],
   "notes": "Les coordonnées appartiennent au lot de la carte, reliées par identifiant. La taille couvre la plus grande amélioration du terrain."

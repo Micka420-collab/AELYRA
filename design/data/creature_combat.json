@@ -1194,8 +1194,8 @@
         "text": "Le Brise-Plaque ne sent plus les coups."
       },
       "id": "plate_breaker",
-      "hp": 3100,
-      "power": 14,
+      "hp": 8200,
+      "power": 36,
       "armor": 22,
       "poise_max": 480,
       "speed_mps": 3.0,
@@ -1503,6 +1503,626 @@
           "trait": "Une braise d’étoile y brûle toujours.",
           "hp_mult": 1.8,
           "power_mult": 1.3,
+          "speed_mult": 1,
+          "loot_mult": 5
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "pod_spitter",
+      "hp": 55,
+      "power": 10,
+      "armor": 0,
+      "poise_max": 25,
+      "speed_mps": 0,
+      "radius_m": 0.6,
+      "aggro_m": 15,
+      "leash_m": 35,
+      "boss": false,
+      "affinity_taken": {
+        "fire": 1.25
+      },
+      "attacks": [
+        {
+          "id": "ca_pod_seed",
+          "name": "Graine lancée",
+          "range_m": 14,
+          "cast_s": 0.8,
+          "cooldown_s": 2.4,
+          "power_pct": 100,
+          "shape": {
+            "type": "line",
+            "width_m": 1
+          },
+          "telegraph": "vise et se gonfle",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_pod_burst",
+          "name": "Salve",
+          "range_m": 13,
+          "cast_s": 1.3,
+          "cooldown_s": 10,
+          "power_pct": 130,
+          "shape": {
+            "type": "circle",
+            "radius_m": 2.5
+          },
+          "telegraph": "se gonfle deux fois",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.25,
+              "duration_s": 3,
+              "on": "hit"
+            }
+          ],
+          "priority": 2,
+          "interruptible": true,
+          "affinity": "sap",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Cosse cracheuse",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "ripe",
+          "name": "Cosse mûre",
+          "weight": 3,
+          "trait": "Pleine à craquer.",
+          "hp_mult": 1.3,
+          "power_mult": 1.2,
+          "speed_mult": 1,
+          "loot_mult": 3
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "cinder_wisp",
+      "hp": 50,
+      "power": 9,
+      "armor": 0,
+      "poise_max": 20,
+      "speed_mps": 5.4,
+      "radius_m": 0.3,
+      "aggro_m": 14,
+      "leash_m": 35,
+      "boss": false,
+      "affinity_taken": {
+        "frost": 1.3,
+        "fire": 0.6
+      },
+      "attacks": [
+        {
+          "id": "ca_wisp_spark",
+          "name": "Étincelle",
+          "range_m": 11,
+          "cast_s": 0.6,
+          "cooldown_s": 2,
+          "power_pct": 95,
+          "shape": {
+            "type": "line",
+            "width_m": 0.8
+          },
+          "telegraph": "rougit",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "burn",
+              "value": 10,
+              "duration_s": 3,
+              "on": "hit"
+            }
+          ],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": "fire",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_wisp_flare",
+          "name": "Éclat blanc",
+          "range_m": 4,
+          "cast_s": 1.1,
+          "cooldown_s": 10,
+          "power_pct": 130,
+          "shape": {
+            "type": "around",
+            "radius_m": 3
+          },
+          "telegraph": "blanchit",
+          "poise": 10,
+          "effects": [],
+          "priority": 2,
+          "interruptible": true,
+          "affinity": "fire",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Follet de braise",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "blue",
+          "name": "Follet bleu",
+          "weight": 2,
+          "trait": "Brûle sans chaleur.",
+          "hp_mult": 1.3,
+          "power_mult": 1.3,
+          "speed_mult": 1.1,
+          "loot_mult": 4
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "slag_shell",
+      "hp": 230,
+      "power": 10,
+      "armor": 45,
+      "poise_max": 140,
+      "speed_mps": 2.2,
+      "radius_m": 0.9,
+      "aggro_m": 9,
+      "leash_m": 35,
+      "boss": false,
+      "affinity_taken": {
+        "frost": 1.15,
+        "fire": 0.7
+      },
+      "attacks": [
+        {
+          "id": "ca_slag_butt",
+          "name": "Coup de carapace",
+          "range_m": 3,
+          "cast_s": 0.8,
+          "cooldown_s": 2.6,
+          "power_pct": 115,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 100
+          },
+          "telegraph": "recule d’un pas",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_slag_quake",
+          "name": "Chute lourde",
+          "range_m": 6,
+          "cast_s": 1.5,
+          "cooldown_s": 12,
+          "power_pct": 155,
+          "shape": {
+            "type": "around",
+            "radius_m": 4
+          },
+          "telegraph": "se dresse",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.35,
+              "duration_s": 3,
+              "on": "hit"
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Carapace de scorie",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "glass",
+          "name": "Carapace vitrifiée",
+          "weight": 2,
+          "trait": "La scorie a fondu en verre.",
+          "hp_mult": 1.4,
+          "power_mult": 1.2,
+          "speed_mult": 1,
+          "loot_mult": 4
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "bridge_wright",
+      "hp": 170,
+      "power": 12,
+      "armor": 25,
+      "poise_max": 80,
+      "speed_mps": 3.6,
+      "radius_m": 0.6,
+      "aggro_m": 13,
+      "leash_m": 35,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_wright_mallet",
+          "name": "Maillet",
+          "range_m": 2.8,
+          "cast_s": 0.8,
+          "cooldown_s": 2.2,
+          "power_pct": 115,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 100
+          },
+          "telegraph": "lève son maillet",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_wright_bolt",
+          "name": "Boulon lancé",
+          "range_m": 14,
+          "cast_s": 1.0,
+          "cooldown_s": 8,
+          "power_pct": 120,
+          "shape": {
+            "type": "line",
+            "width_m": 1
+          },
+          "telegraph": "arrache un boulon",
+          "poise": 10,
+          "effects": [],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_wright_undo",
+          "name": "Coup de masse",
+          "range_m": 5,
+          "cast_s": 1.5,
+          "cooldown_s": 14,
+          "power_pct": 165,
+          "shape": {
+            "type": "circle",
+            "radius_m": 3
+          },
+          "telegraph": "vise une planche",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "vulnerable",
+              "value": 0.15,
+              "duration_s": 4,
+              "on": "hit"
+            }
+          ],
+          "priority": 3,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Pontier resté",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "foreman",
+          "name": "Contremaître resté",
+          "weight": 3,
+          "trait": "Porte encore le plan du pont.",
+          "hp_mult": 1.6,
+          "power_mult": 1.2,
+          "speed_mult": 1,
+          "loot_mult": 4
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "dome_eel",
+      "hp": 125,
+      "power": 12,
+      "armor": 10,
+      "poise_max": 55,
+      "speed_mps": 5.4,
+      "radius_m": 0.6,
+      "aggro_m": 13,
+      "leash_m": 35,
+      "boss": false,
+      "affinity_taken": {
+        "storm": 0.6,
+        "sap": 1.15
+      },
+      "attacks": [
+        {
+          "id": "ca_eel_bite",
+          "name": "Morsure",
+          "range_m": 3,
+          "cast_s": 0.5,
+          "cooldown_s": 1.8,
+          "power_pct": 110,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 70
+          },
+          "telegraph": "ouvre la gueule",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_eel_arc",
+          "name": "Arc salé",
+          "range_m": 9,
+          "cast_s": 1.2,
+          "cooldown_s": 10,
+          "power_pct": 150,
+          "shape": {
+            "type": "line",
+            "width_m": 1.6
+          },
+          "telegraph": "vibre",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.3,
+              "duration_s": 3,
+              "on": "hit"
+            }
+          ],
+          "priority": 2,
+          "interruptible": true,
+          "affinity": "storm",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Murène des Coupoles",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "gilded",
+          "name": "Murène dorée",
+          "weight": 2,
+          "trait": "A niché dans une coupole d’or.",
+          "hp_mult": 1.4,
+          "power_mult": 1.2,
+          "speed_mult": 1,
+          "loot_mult": 5
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "tide_warden",
+      "hp": 420,
+      "power": 13,
+      "armor": 30,
+      "poise_max": 180,
+      "speed_mps": 3.4,
+      "radius_m": 0.8,
+      "aggro_m": 14,
+      "leash_m": 35,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_warden_sweep",
+          "name": "Hampe",
+          "range_m": 3.6,
+          "cast_s": 0.8,
+          "cooldown_s": 2.2,
+          "power_pct": 115,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 140
+          },
+          "telegraph": "tourne sa hampe",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_warden_tide",
+          "name": "Ligne d’eau",
+          "range_m": 14,
+          "cast_s": 1.3,
+          "cooldown_s": 9,
+          "power_pct": 155,
+          "shape": {
+            "type": "line",
+            "width_m": 2.5
+          },
+          "telegraph": "frappe le toit",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "knockback",
+              "distance_m": 4
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_warden_bell",
+          "name": "Heure noyée",
+          "range_m": 7,
+          "cast_s": 1.6,
+          "cooldown_s": 15,
+          "power_pct": 150,
+          "shape": {
+            "type": "around",
+            "radius_m": 5
+          },
+          "telegraph": "lève sa cloche",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.4,
+              "duration_s": 3,
+              "on": "hit"
+            }
+          ],
+          "priority": 3,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Veilleur de marée",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "last",
+          "name": "Dernier Veilleur",
+          "weight": 2,
+          "trait": "Sa cloche sonne encore juste.",
+          "hp_mult": 1.5,
+          "power_mult": 1.2,
           "speed_mult": 1,
           "loot_mult": 5
         }
