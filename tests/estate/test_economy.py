@@ -17,12 +17,12 @@ class HuntTest(Rare):
     def test_a_machine_does_not_get_rich(self):
         h, start = self.g.hunt, self.w.gold[A]
         for i in range(2000):
-            self.w.apply(h.slain, A, "blade", "tide_warden", "m%d" % i)
+            self.w.apply(h.slain, A, "blade", "tide_warden", "m%d" % i, 0)       # combats instantanés : l'usure a son propre essai
         gained = self.w.gold[A] - start
         self.assertEqual(gained, h.purse(A))
         kept = self.w.count(A, "bell_bronze")
         for i in range(400):
-            self.w.apply(h.slain, B, "blade", "tide_warden", "n%d" % i)
+            self.w.apply(h.slain, B, "blade", "tide_warden", "n%d" % i, 0)
         self.assertLess(kept, self.w.count(B, "bell_bronze") * 3, "les matières se raréfient aussi")
         self.w.advance(24)
         before = self.w.gold[A]

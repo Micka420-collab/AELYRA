@@ -45,8 +45,12 @@ class Hunt:
         room = self.purse(who) * self.r["purse_days_per_week"] - (got if week == int(self.w.now // 168) else 0)
         return max(0, min(self.purse(who) - self._day(who)[1], room))
 
-    def slain(self, who, class_id, creature_id, instance):
-        """Le moteur a constaté la victoire : une créature paie une seule fois par personne."""
+    def slain(self, who, class_id, creature_id, instance, seconds=None):
+        """Le moteur a constaté la victoire : une créature paie une seule fois par personne, et use l'équipement.
+
+        `seconds` : durée du combat pour cette personne, ou la durée habituelle si le serveur ne la connaît pas."""
+        seconds = self.fix["kill_s"] if seconds is None else seconds
+        need(type(seconds) in (int, float) and 0 <= seconds < 86400, "Durée invalide")
         row = self.w.rules.creatures.get(creature_id)
         need(row is not None and row["disposition"] in ("hostile", "neutral", "boss"), "Créature inconnue")
         key = "w:%s" % instance
@@ -55,9 +59,10 @@ class Hunt:
         gold, items = self.ledger.claim(key, who, creature_id, class_id)
         day, earned, kills = self._day(who)
         gold = self._pay(who, gold)
-        if self.w.rng.next() >= self.share(who, kills):
+        if self.w.rng.at("kept|%s|%s" % (key, who)).next() >= self.share(who, kills):
             items = ()
         self.w.assign(self.today, who, (day, earned + gold, kills + 1))
+        self.wear(who, seconds / 3600)             # après la paie : l'équipement qui a gagné ce combat compte encore
         for item_id, qty in items:
             self.w.move(None, who, item_id, qty, "wild")
         return gold, items
@@ -93,6 +98,10 @@ class Hunt:
     # -- usure ------------------------------------------------------------------
     def wear(self, who, hours, defeats=0):
         self.w.assign(self.worn, who, min(self.fix["worn_max_hours"], self.worn.get(who, 0.0) + hours + defeats * self.fix["defeat_hours"]))
+
+    def fell(self, who):
+        """Le serveur a constaté une défaite hors donjon."""
+        self.wear(who, 0, 1)
 
     def bill(self, who):
         """Au moins une pièce dès qu'il y a quelque chose à réparer."""

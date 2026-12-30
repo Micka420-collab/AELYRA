@@ -113,6 +113,7 @@ def problems(rules):
     t = e["truce"]
     ok({z["risk"] for z in rules.zones.values()} <= set(t["zone_rules"]), "zone sans règle de combat entre joueurs")
     ok(t["zone_rules"]["safe"] == t["zone_rules"]["frontier_pve"] == "never" and t["default"] is False, "la protection doit être le choix par défaut")
+    ok(t["entry_protection_every_s"] >= 10 * t["entry_protection_s"] > 0 and t["entry_protection_calm_s"] > 0, "la protection d’arrivée doit rester rare")
     return bad
 
 
@@ -138,6 +139,7 @@ def rare_problems(rules, ok):
     last = tide["first_day"] + tide["every_days"] * (tide["tides"] - 1)
     ok(last <= 365 < last + tide["every_days"], "la dernière marée doit clore l’année")
     ok(rules.zones[tide["zone_id"]]["risk"] == "opt_in_pvp" and 0 < tide["boat_share"] < 1, "il faut un chemin sans combat entre joueurs")
+    ok(all(z in rules.zones for z in tide["boat_zone_ids"]) and any(rules.zones[z]["risk"] != "opt_in_pvp" for z in tide["boat_zone_ids"]), "la barque doit partir aussi d’un lieu sans combat entre joueurs")
     ok(not rules.items[tide["story_item"]]["tradable"], "les nacres de l’histoire restent liées")
     for u in rules.uniques.values():
         ok(u["family"] in animals and u["skin_id"] in rules.skins and 1 <= u["open_day"] <= 351, u["id"] + " : piste invalide")
@@ -158,6 +160,7 @@ def rare_problems(rules, ok):
         ok(least * works["small_max_share"] >= works["name_from_gold"], p["id"] + " : sur un petit serveur, personne ne pourrait y graver son nom")
     ok(0 < works["max_share"] <= works["small_max_share"] <= .2 and works["goal_per_active_gold"] > 0 and works["active_min"] > 0, "une personne seule ne doit pas payer un chantier")
     ok(wild["after_purse_mult"] == 0 and 0 < wild["after_kills_mult"] < 1, "chasser sans fin ne doit pas payer")
+    ok(0 < e["repair"]["kill_s"] <= 600, "chasser doit user l’équipement")
     ok(shop["rarities"] == ["common"] and shop["price_mult"] > e["supply"]["npc_buyback_max_fraction"], "le marchand ne vend que l’ordinaire, plus cher qu’il ne rachète")
 
     b = e["bank"]
@@ -171,6 +174,10 @@ def rare_problems(rules, ok):
         ok(prices[0] == 0 and prices == sorted(prices), "le premier coffre est offert (%s)" % name)
     sizes = [box["stacks"]] + [g["stacks"] for g in box["growth"]]
     ok(sizes == sorted(set(sizes)), "un coffre agrandi doit être plus grand")
+    hold = e["market_hold"]
+    prices = [hold["rarity_gold"][r] for r in ("common", "uncommon", "rare", "epic", "legendary", "mythic")]
+    ok(prices == sorted(prices) and prices[0] > 0 and hold["reference_mult"] >= 2 and hold["delay_h"] >= t["delay_h"], "réglages des ventes très chères")
+    ok(b["guild_two_keys"]["rank_age_h"] >= 24 and keep["guild_small_accounts"] >= 2, "protections du trésor de guilde")
     ok(b["guard"]["release_h"] >= 24 and b["guild_two_keys"]["above_gold_per_day"] > 0, "délais de protection de la banque")
 
 

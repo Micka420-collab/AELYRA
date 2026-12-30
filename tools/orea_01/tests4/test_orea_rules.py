@@ -1,8 +1,8 @@
-import unittest, tempfile, json, os, copy, io
+import unittest, tempfile, json, os, copy, io, gc, subprocess, sys, threading, time
 from pathlib import Path
 from unittest.mock import patch
-from orea_rules import Partie, HOUSES, DROPS, check, initial
-from orea_service import Autorite, serve, encode
+from orea_rules import Partie, HOUSES, DROPS, check, initial, transaction
+from orea_service import Autorite, dispatch, serve, encode
 
 class Economie(unittest.TestCase):
     def setUp(self):
@@ -245,6 +245,152 @@ class Amenagements(unittest.TestCase):
         self.assertRaises(ValueError,check,d)
 
 
+class Coherence(unittest.TestCase):
+    """Un état trafiqué est refusé, même si le total de l'or reste juste."""
+    def setUp(self):
+        self.p=Partie(None)
+        for k in DROPS:self.p.loot(k)
+        self.p.buy(BRAISE)
+    def refuse(self,change):
+        d=copy.deepcopy(self.p.data)
+        self.assertEqual(check(copy.deepcopy(d)),d)
+        change(d)
+        self.assertRaises(ValueError,check,d)
+    def test_soldes(self):
+        def negatif(d):
+            d['sac']['Perle']-=2
+            d['banque']['Perle']+=2
+        self.refuse(negatif)
+        self.refuse(lambda d:d['sac'].update(Perle=2))
+        self.refuse(lambda d:d['sac'].update(Perle=0))
+        self.refuse(lambda d:d['sac'].update(Perle=True))
+        self.refuse(lambda d:d['sac'].update({'or':d['sac']['or']+1}))
+    def test_butin_en_double(self):
+        def double(d):
+            d['prises'].append('coffre')
+            d['sac']['or']+=DROPS['coffre'][3]
+            d['sac']['Perle']+=1
+        self.refuse(double)
+    def test_maisons_et_armes(self):
+        self.refuse(lambda d:d.update(arme='inconnue'))
+        self.refuse(lambda d:d['blasons'].update({BRAISE:'Dragon'}))
+        self.refuse(lambda d:d['blasons'].update(MaisonBrume='Brume'))
+        self.assertEqual({k:v[3] for k,v in HOUSES.items()},{'MaisonBrume':275,BRAISE:135,'MaisonSauge':195})
+    def test_arguments(self):
+        avant=copy.deepcopy(self.p.data)
+        for delta in (0,2,-2,True,1.):self.assertFalse(self.p.decorate(BRAISE,delta)[0])
+        for sens in (1,0,None,'oui'):self.assertFalse(self.p.transfer('banque',sens)[0])
+        self.assertEqual(self.p.data,avant)
+    def test_plan_inchange(self):
+        plan={**self.p.layout(BRAISE),'items':[TABLE]}
+        self.assertTrue(self.p.furnish(BRAISE,plan)[0])
+        self.assertEqual(self.p.furnish(BRAISE,plan),(False,'Plan inchangé'))
+    def test_verrou(self):
+        with tempfile.TemporaryDirectory() as t:
+            chemin=Path(t)/'voyage.json'
+            a=Partie(chemin)
+            with transaction(chemin):
+                self.assertRaises(OSError,a.loot,'escale')
+            self.assertTrue(a.loot('escale')[0])
+
+
+class Reprise(unittest.TestCase):
+    """Un service neuf repart de l'état confirmé, et d'aucun autre."""
+    def jouer(self,reprise,*commandes,path=None):
+        sortie=io.BytesIO()
+        serve(path,io.BytesIO(b''.join(map(encode,(reprise,*commandes)))),sortie,reprise=True)
+        return list(map(json.loads,sortie.getvalue().splitlines()))
+    def test_etat_voie_et_recharges(self):
+        p=Partie(None)
+        p.loot('escale')
+        r=self.jouer(dict(data=p.data,voie='Yin',recharges={'X':3.}),['loot',['escale']],['technique',['X']],['technique',['L']])
+        self.assertEqual(r[0][2],p.data)
+        self.assertEqual([x[0] for x in r],[True,False,False,True])
+    def test_reprise_trafiquee(self):
+        bon=dict(data=initial(),voie=None,recharges={})
+        self.assertTrue(self.jouer(bon)[0][0])
+        riche=initial()
+        riche['sac']['or']=9000
+        for change in (dict(data=riche),dict(data=[]),dict(voie='Administrateur'),dict(voie=3),dict(recharges=[]),
+                       dict(recharges={'X':-1}),dict(recharges={'Z':1}),dict(recharges={'X':1e9}),dict(autre=1)):
+            r=self.jouer({**bon,**change},['loot',['escale']])
+            self.assertEqual((len(r),r[0][0],r[0][2]),(1,False,None),change)
+    def test_le_disque_fait_foi(self):
+        with tempfile.TemporaryDirectory() as t:
+            chemin=Path(t)/'voyage.json'
+            Partie(chemin).loot('escale')
+            r=self.jouer(dict(data=initial(),voie=None,recharges={}),path=chemin)
+            self.assertFalse(r[0][0])
+            r=self.jouer(dict(data=None,voie='Yin',recharges={}),path=chemin)
+            self.assertEqual(r[0][2]['prises'],['escale'])
+    def test_reprise_interdite_en_cours_de_partie(self):
+        r=self.jouer(dict(data=initial(),voie=None,recharges={}),dict(data=initial(),voie=None,recharges={}),
+                     ['reprendre',[initial()]])
+        self.assertEqual([x[0] for x in r],[True,False,False])
+
+
+class Lien(unittest.TestCase):
+    """Le client ne croit pas un service incohérent et ne laisse aucun processus derrière lui."""
+    def setUp(self):
+        self.a=Autorite(None)
+        self.addCleanup(self.a.close)
+        self.a.loot('escale')
+    def imposteur(self,reponse):
+        lien=self.a._lien
+        fin=time.monotonic()+5.
+        while not lien.pret and time.monotonic()<fin:time.sleep(.001)
+        code='import sys;sys.stdin.readline();sys.stdout.write('+repr(reponse)+');sys.stdout.flush();sys.stdin.read()'
+        faux=subprocess.Popen([sys.executable,'-c',code],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+        with lien.verrou:vrai,lien.proc=lien.proc,faux
+        vrai.kill()
+        vrai.communicate()
+        return faux
+    def test_reponses_incoherentes(self):
+        riche=initial()
+        riche['sac']['or']=9000
+        for reponse in (json.dumps([True,'ok',riche])+'\n','pas du json\n','[1]\n','"'+'a'*70000+'"\n','[true,"coupé'):
+            avant=copy.deepcopy(self.a.data)
+            faux=self.imposteur(reponse)
+            if not reponse.endswith('\n'):
+                threading.Timer(.2,faux.kill).start()
+            self.assertRaises(OSError,self.a.loot,'coffre')
+            self.assertEqual(self.a.data,avant)
+            self.assertIsNotNone(faux.poll())
+        self.assertTrue(self.a.loot('coffre')[0])
+        self.assertEqual(self.a.pannes,5)
+    def test_service_muet(self):
+        self.imposteur('')
+        with patch('orea_service.DELAI',.15):
+            t=time.monotonic()
+            self.assertRaises(OSError,self.a.loot,'coffre')
+        self.assertLess(time.monotonic()-t,3.)
+        self.assertEqual(self.a.data['prises'],['escale'])
+        self.assertTrue(self.a.loot('coffre')[0])
+    def test_fermeture(self):
+        proc=self.a._lien.proc
+        self.a.close()
+        self.assertIsNotNone(proc.poll())
+        self.a.close()
+        recu=[]
+        self.assertTrue(self.a.demander('loot','coffre',suite=lambda *r:recu.append(r)))
+        self.assertEqual(recu,[(False,'Session terminée')])
+    def test_oubli(self):
+        """Une session abandonnée sans fermeture ne laisse pas de service."""
+        a=Autorite(None)
+        proc=a._lien.proc
+        del a
+        gc.collect()
+        self.assertIsNotNone(proc.wait(timeout=2.))
+    def test_une_commande_a_la_fois(self):
+        recu=[]
+        self.assertTrue(self.a.demander('loot','coffre',suite=lambda *r:recu.append(r)))
+        self.assertFalse(self.a.demander('loot','marin',suite=lambda *r:recu.append(r)))
+        self.assertTrue(self.a.occupe)
+        self.assertTrue(self.a.buy(BRAISE)[0])
+        self.assertEqual(len(recu),1)
+        self.assertEqual(self.a.data['prises'],['escale','coffre'])
+
+
 class Serveur(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
@@ -266,6 +412,17 @@ class Serveur(unittest.TestCase):
         self.assertTrue(results[0][0])
         self.assertFalse(any(row[0] for row in results[1:]))
         self.assertFalse(self.path.exists())
+    def test_types_et_taille(self):
+        """Le service juge chaque argument avant les règles, et se tait après une ligne démesurée."""
+        partie=Partie(None)
+        with patch.dict('orea_service.OPERATIONS',{'loot':(lambda *a:self.fail('règle appelée'),(str,))}):
+            for args in ([1],[None],[['escale']],[],['escale','escale'],'escale'):
+                self.assertFalse(dispatch(partie,['loot',args])[0])
+        sortie=io.BytesIO()
+        longue=encode(['loot',['a'*9000]])
+        serve(None,io.BytesIO(longue+encode(['loot',['escale']])),sortie)
+        r=list(map(json.loads,sortie.getvalue().splitlines()))
+        self.assertEqual([x[1] for x in r],['Oréa','Commande trop longue'])
     def test_serveur_et_redemarrage(self):
         a=self.connect()
         a.data['sac']['or']=9000

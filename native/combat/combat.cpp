@@ -3,6 +3,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
+
+// Avec les calculs rapides, le compilateur suppose qu'un nombre invalide n'existe pas et retire les contrôles qui le refusent.
+// Dans Unreal : « FPSemantics = FPSemanticsMode.Precise » dans le fichier Build.cs du module.
+#if defined(__FAST_MATH__) || defined(_M_FP_FAST) || (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__ > 0)
+#error "Le moteur de combat se compile avec des calculs flottants stricts."
+#endif
 
 namespace aelyra {
 namespace {
@@ -17,7 +25,13 @@ Vec unit_vector(double dx, double dy) {
 }
 double distance(double ax, double ay, double bx, double by) { return std::sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)); }
 double gap(const Unit& a, const Unit& b) { return distance(a.x, a.y, b.x, b.y); }
-bool sane(double v) { return std::isfinite(v) && std::fabs(v) < kFar; }
+// Lu sur les bits : l'infini et les nombres invalides y sont plus grands que tout nombre permis, quelles que soient les options du compilateur.
+bool sane(double v) {
+    uint64_t bits = 0, far = 0;
+    std::memcpy(&bits, &v, sizeof bits);
+    std::memcpy(&far, &kFar, sizeof far);
+    return (bits & ~(uint64_t(1) << 63)) < far;
+}
 bool is_dot(St k) { return k == St::Bleed || k == St::Rot || k == St::Burn; }
 double lookup(const std::map<std::string, double>& m, const std::string& k, double fallback) {
     auto it = m.find(k);
@@ -79,7 +93,9 @@ Unit& Combat::add(int team, Role role, const Stats& stats, double x, double y) {
 
 void Combat::withdraw(int uid) {
     Unit* gone = find(uid);
-    if (!gone || !gone->alive) return;
+    if (!gone || gone->gone) return;
+    gone->gone = true;
+    if (!gone->alive) return;  // tombée avant de sortir : plus personne ne la relève
     gone->alive = gone->acting = gone->dashing = false;
     gone->statuses.clear();
     gone->echoes.clear();
@@ -90,6 +106,7 @@ void Combat::withdraw(int uid) {
         o->threat.erase(uid);
         if (o->focus == uid) o->focus = 0;
     }
+    emit("leave", uid);
     for (size_t i = 0; i < units.size(); ++i) if (units[i]->alive && units[i]->owner == uid) withdraw(units[i]->uid);
 }
 
@@ -106,8 +123,10 @@ bool Combat::release(int uid) {
     for (auto& o : units) {
         o->threat.erase(uid);
         o->last_hit.erase(uid);
+        if (o->caller == uid) o->caller = 0;
         if (o->focus == uid) o->focus = 0;
     }
+    gone->gone = true;  // sa place peut resservir à tout moment : personne ne la rappelle plus
     free_.insert(uid);
     return true;
 }
@@ -168,7 +187,7 @@ Unit* Combat::accept(int uid) {
 Result Combat::move(int uid, double dx, double dy) {
     Unit* u = accept(uid);
     if (!u || !sane(dx) || !sane(dy)) return {false, "refusé"};
-    double n = std::sqrt(std::min(dx * dx + dy * dy, 1e12));
+    double n = std::sqrt(dx * dx + dy * dy);
     u->wx = n > 1 ? dx / n : dx;
     u->wy = n > 1 ? dy / n : dy;
     return {true, "ok"};
@@ -239,7 +258,7 @@ Result Combat::begin(Unit& u, const std::string& id, int target_uid, const Vec* 
         if (!target) target = &u;
         bool revives = false;
         for (auto& e : ab->effects) revives |= e.type == Fx::Revive;
-        if (!friendly(u, *target) || !(target->alive || (revives && target->role == Role::Player))) return {false, "cible invalide"};
+        if (!friendly(u, *target) || !(target->alive || (revives && target->role == Role::Player && !target->gone))) return {false, "cible invalide"};
     } else if (ab->shape == Shape::Target) {
         if (!target || !target->alive || !hurts(u, *target)) return {false, "cible invalide"};
     } else if (target && !target->alive) {
@@ -400,7 +419,7 @@ void Combat::effect(Unit& u, const Action& a, const Effect& e, const std::vector
         case Fx::Drain: heal(u, u, dealt * e.ratio); break;
         case Fx::Revive:
             for (Unit* t : targets) {
-                if (t->alive || t->role != Role::Player) continue;
+                if (t->alive || t->gone || t->role != Role::Player) continue;
                 t->alive = true;
                 t->hp = t->hp_max * e.ratio;
                 t->statuses.clear();
@@ -717,6 +736,7 @@ void Combat::add_status(Unit& u, Unit& t, St kind, double value, double duration
     for (auto& old : t.statuses) {
         if (old.kind != kind) continue;
         if (old.value > value && old.until > now()) return;
+        if (kind == St::Stun || kind == St::Root) row.until = std::max(row.until, old.until);  // un second, plus court, ne libère jamais plus tôt
         row.next_tick = std::min(row.next_tick, old.next_tick);
         old = row;
         return;
@@ -785,7 +805,7 @@ void Combat::think(Unit& u) {
                 double side = n % 2 ? 1 : -1;
                 Stats stats;
                 std::string error;
-                if (ref_.creature(s.first, "base", 0, 1, 1, stats, error)) add_creature(stats, u.x, u.y + side * (2 + n / 2), u.team);
+                if (ref_.creature(s.first, "base", 0, 1, 1, stats, error)) add_creature(stats, u.x, u.y + side * (2 + n / 2), u.team).caller = u.uid;
             }
         }
     }
@@ -813,6 +833,7 @@ void Combat::think(Unit& u) {
         u.statuses.clear();
         u.focus = 0;
         emit("reset", u.uid);
+        for (size_t i = 0; i < units.size(); ++i) if (units[i]->alive && units[i]->caller == u.uid) withdraw(units[i]->uid);
         return;
     }
     Unit* target = choose_target(u);

@@ -14,6 +14,11 @@
   "tide": {
     "item_id": "thirteenth_tide_pearl",
     "zone_id": "halmyre_roofs",
+    "boat_zone_ids": [
+      "halmyre",
+      "halmyre_gate",
+      "halmyre_roofs"
+    ],
     "min_level": 12,
     "every_days": 28,
     "first_day": 28,

@@ -61,6 +61,7 @@
   },
   "repair": {
     "gold_per_level_hour": 0.9,
+    "kill_s": 48,
     "defeat_hours": 0.25,
     "blocked_after_hours": 10,
     "worn_max_hours": 12,
@@ -88,6 +89,22 @@
     "sales_per_week": 30,
     "after_fee_bps": 2000,
     "text": "Trente ventes conclues par semaine au tarif normal. Au-delà, le port prend un cinquième. Le prix d’une seule belle vente ne compte pas."
+  },
+  "market_hold": {
+    "reference_mult": 10,
+    "rarity_gold": {
+      "common": 100,
+      "uncommon": 200,
+      "rare": 600,
+      "epic": 3500,
+      "legendary": 15000,
+      "mythic": 30000
+    },
+    "animal_gold": 500,
+    "animal_per_generation_gold": 250,
+    "animal_max_gold": 5000,
+    "delay_h": 24,
+    "text": "Un prix très au-dessus de la valeur habituelle reste permis, mais ce qui dépasse compte comme un envoi : même niveau, même limite, et l’or de la vente arrive au compte le lendemain."
   },
   "feast": {
     "opens_day": 270,
@@ -273,7 +290,7 @@
     },
     "guard": {
       "release_h": 24,
-      "text": "Le verrou bloque tout de suite envois, retraits et sorties d’objets. Il s’ouvre un jour après la demande : assez pour récupérer un compte volé."
+      "text": "Le verrou bloque tout de suite envois, retraits, sorties d’objets et partages, chez soi comme dans la guilde. Il s’ouvre un jour après la demande : assez pour récupérer un compte volé."
     },
     "custody": {
       "person": [
@@ -301,7 +318,8 @@
         }
       ],
       "guild_free_per_member_gold": 250,
-      "text": "Garder une très grosse réserve coûte un peu chaque semaine jouée. Rien sous le premier seuil, rien pendant une absence."
+      "text": "Garder une très grosse réserve coûte un peu chaque semaine jouée. Rien sous le premier seuil, rien pendant une absence. Le trésor d’une guilde de moins de trois comptes compte avec l’or de qui la dirige.",
+      "guild_small_accounts": 3
     },
     "coffers": {
       "stacks": 40,
@@ -342,7 +360,8 @@
     "guild_two_keys": {
       "above_gold_per_day": 500,
       "expires_h": 72,
-      "text": "Au-delà de ce montant par jour, sortir l’or de la guilde demande l’accord d’une deuxième personne."
+      "text": "Au-delà de ce montant par jour, sortir l’or de la guilde demande l’accord d’une deuxième personne. Un rang tout neuf ne signe pas avant trois jours, et la règle tient encore trois jours après le départ de la dernière personne qui pouvait signer.",
+      "rank_age_h": 72
     },
     "watch": {
       "days": 7,
@@ -352,7 +371,8 @@
       "pass_through_h": 48,
       "pass_through_min_gold": 1000,
       "pass_through_ratio": 0.8,
-      "text": "Des signaux à lire par une personne. Aucun ne bloque ni ne punit tout seul."
+      "text": "Des signaux à lire par une personne. Aucun ne bloque ni ne punit tout seul.",
+      "dear_sales": 3
     }
   }
 }
