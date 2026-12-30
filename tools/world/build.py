@@ -27,8 +27,9 @@ TABLES = {
     "flora": "world/flora.json", "biomes": "world/biomes.json", "mannequins": "world/mannequins.json",
     "zones": "zones.json", "creatures": "creatures.json", "combat": "creature_combat.json", "mounts": "mounts.json",
     "plots": "estate_plots.json", "items": "items.json", "dungeons": "dungeons.json", "dungeon_stories": "dungeon_stories.json",
+    "ruins": "ruins.json", "ronde": "world/ronde.json", "cities": "world/cities.json",
 }
-CORE = ("anatomy", "terrain", "recipe", "world", "content", "builds", "dungeon", "flora", "surface", "kit", "beast", "export")
+CORE = ("anatomy", "terrain", "recipe", "world", "content", "builds", "dungeon", "flora", "surface", "kit", "beast", "export", "ronde", "city")
 FLAGS = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", "-fno-exceptions", "-fno-rtti", "-ffp-contract=off"]
 EXPORTS = (
     "aw_alloc aw_free aw_begin aw_error aw_stage_name aw_stage aw_describe aw_text_size aw_height aw_slope aw_zone aw_level aw_chunk "

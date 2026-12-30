@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "status": "prototype",
+  "note": "Le plan des quatre villes qui marchent. Repère de la ville : x vers la tête du Titan, y vers tribord, origine au centre de la grand-place, mètres et degrés. Les rues, les places, les terrains et les guichets sont posés à la main ; native/world/city.cpp remplit le reste (maisons, étals, lampes, arbres) à graine fixe et prouve que tout s'atteint à pied.",
+  "axes": "Une façade, un guichet et le portail d'un terrain regardent leur +y local. Lacet 0 : façade vers tribord. Lacet 180 : façade vers bâbord. Lacet 90 : façade vers la queue. Lacet -90 : façade vers la tête.",
+  "cities": [
+    {
+      "id": "city_ostrelle",
+      "zone": "ostrelle",
+      "plan": "Un horaire bâti : une grille droite, une avenue de la tête à la queue, une lampe tous les vingt mètres exactement. L'horloge de la grand-place donne l'heure de la Ronde.",
+      "outline": { "half_m": [208, 150], "power": 4.5 },
+      "upper": { "z_m": 12, "rect_m": [-210, -104, -112, 112] },
+      "homes": { "width_m": [8, 10], "depth_m": [7, 8.5], "floors": [2, 3], "gap_m": 1.4, "setback_m": 1 },
+      "lamp_step_m": 20,
+      "trees": ["tide_maple"],
+      "squares": [
+        { "id": "clock_square", "name": "Place de l'Heure", "p": [0, 0], "r_m": 30 },
+        { "id": "pier_square", "name": "Parvis de la Main", "p": [0, 128], "r_m": 16 },
+        { "id": "archive_court", "name": "Cour des Copistes", "p": [-150, 0], "r_m": 22 }
+      ],
+      "streets": [
+        { "id": "main_line", "name": "La Grande Ligne", "width_m": 14, "points": [[-76, 0], [198, 0]] },
+        { "id": "pier_street", "name": "Rue du Ponton", "width_m": 14, "points": [[0, 0], [0, 150]] },
+        { "id": "berth_street", "name": "Rue des Reviens-vite", "width_m": 10, "points": [[0, 0], [0, -118], [-30, -132], [-30, -150]] },
+        { "id": "starboard_quay", "name": "Quai Tribord", "width_m": 8, "points": [[-168, 122], [172, 122]] },
+        { "id": "port_quay", "name": "Quai Bâbord", "width_m": 8, "points": [[-168, -122], [172, -122]] },
+        { "id": "starboard_mid", "name": "Rue des Correspondances", "width_m": 6, "points": [[-92, 60], [186, 60]] },
+        { "id": "port_mid", "name": "Rue des Retards", "width_m": 6, "points": [[-92, -58], [186, -58]] },
+        { "id": "first_cross", "name": "Première traverse", "width_m": 7, "points": [[-60, -122], [-60, 122]] },
+        { "id": "second_cross", "name": "Deuxième traverse", "width_m": 7, "points": [[62, -122], [62, 122]] },
+        { "id": "third_cross", "name": "Troisième traverse", "width_m": 7, "points": [[124, -122], [124, 122]] },
+        { "id": "copyists_lane", "name": "Allée des Copistes", "width_m": 6, "points": [[-116, -100], [-116, 100]] },
+        { "id": "old_timetables", "name": "Rue des Vieux Horaires", "width_m": 6, "points": [[-116, 100], [-172, 96], [-191, 62], [-191, -62], [-172, -96], [-116, -100]] }
+      ],
+      "ramps": [
+        { "a": [-76, 0, 0], "b": [-104, 0, 12], "width_m": 14, "stairs": true },
+        { "a": [-72, 92, 0], "b": [-104, 92, 12], "width_m": 7, "stairs": false },
+        { "a": [-72, -92, 0], "b": [-104, -92, 12], "width_m": 7, "stairs": false }
+      ],
+      "landmark": { "kind": "clock_tower", "name": "La Tour de l'Heure", "p": [0, 0], "r_m": 6.5, "h_m": 46 },
+      "second": { "kind": "archive_hall", "name": "La Salle des Copies", "p": [-168, 0], "r_m": 10, "h_m": 18 },
+      "door": [200, 0],
+      "door_leads_to": "oath_registry",
+      "spots": [
+        { "id": "courier", "name": "Relais des courriers", "p": [22, 140], "yaw_deg": 150 },
+        { "id": "ferry_office", "name": "Bureau des reviens-vite", "p": [-15, -139], "yaw_deg": 60 },
+        { "id": "bank", "name": "Le Comptoir des Marées", "p": [-23, 21], "yaw_deg": 130 },
+        { "id": "housing", "name": "Bureau des logements", "p": [23, 21], "yaw_deg": -130 },
+        { "id": "guilds", "name": "Registre des guildes", "p": [-23, -21], "yaw_deg": 50 },
+        { "id": "market", "name": "Marché de l'Heure", "p": [23, -21], "yaw_deg": -50 },
+        { "id": "inn", "name": "L'Auberge du Quart d'heure", "p": [-46, 12.5], "yaw_deg": 180 },
+        { "id": "stable", "name": "Écurie du quai", "p": [112, 133], "yaw_deg": 180 }
+      ],
+      "props": [
+        { "part": "sign", "p": [-69, 8.6], "yaw_deg": 90, "why": "Tableau des départs, en haut des marches" },
+        { "part": "sign", "p": [53, 8.6], "yaw_deg": 180, "why": "Tableau des croisements du jour" },
+        { "part": "sign", "p": [115, -8.6], "yaw_deg": 0, "why": "Tableau des croisements du jour" },
+        { "part": "sign", "p": [9, 113], "yaw_deg": 180, "why": "L'heure de la prochaine main tendue" },
+        { "part": "bench", "p": [196, -7], "yaw_deg": 90, "why": "Un banc devant la porte du Greffe : on y attend qu'on vous recopie" }
+      ],
+      "plots": [
+        { "id": "plot_ostrelle_house_01", "p": [30, 70.2], "yaw_deg": 180 },
+        { "id": "plot_ostrelle_house_02", "p": [48, 70.2], "yaw_deg": 180 },
+        { "id": "plot_ostrelle_guild_house_01", "p": [30, -70.2], "yaw_deg": 0 },
+        { "id": "plot_ostrelle_guild_hq_01", "p": [93, -79.2], "yaw_deg": 0 },
+        { "id": "plot_ostrelle_pen_01", "p": [142, -69.2], "yaw_deg": 0 },
+        { "id": "plot_ostrelle_pen_02", "p": [148, 77.2], "yaw_deg": 180 }
+      ]
+    },
+    {
+      "id": "city_cindre",
+      "zone": "cindre",
+      "plan": "Une forge avec des maisons autour : tout part du grand four et tout y revient, par des rues en cercle et des rues en rayon. Les cheminées sont plus hautes que les toits.",
+      "outline": { "half_m": [205, 152], "power": 3 },
+      "upper": { "z_m": 12, "rect_m": [-207, -118, -86, 86] },
+      "homes": { "width_m": [7.5, 10.5], "depth_m": [7, 9], "floors": [1, 2], "gap_m": 1.8, "setback_m": 0.9 },
+      "lamp_step_m": 24,
+      "trees": ["ash_wood"],
+      "squares": [
+        { "id": "furnace_square", "name": "Place du Grand Four", "p": [0, 0], "r_m": 40 },
+        { "id": "pier_square", "name": "Parvis de la Main", "p": [0, 128], "r_m": 15 },
+        { "id": "breath_court", "name": "Cour des Souffleurs", "p": [-154, 0], "r_m": 20 },
+        { "id": "head_balcony", "name": "Le Balcon de la Toux", "p": [182, 0], "r_m": 11, "open": true }
+      ],
+      "streets": [
+        { "id": "ring_street", "name": "Rue des Braises", "width_m": 8, "points": [[92, 0], [85, 35.2], [65.1, 65.1], [35.2, 85], [0, 92], [-35.2, 85], [-65.1, 65.1], [-85, 35.2], [-92, 0], [-85, -35.2], [-65.1, -65.1], [-35.2, -85], [0, -92], [35.2, -85], [65.1, -65.1], [85, -35.2], [92, 0]] },
+        { "id": "breath_alley", "name": "Allée des Souffles", "width_m": 14, "points": [[0, 0], [0, 150]] },
+        { "id": "berth_street", "name": "Rue des Reviens-vite", "width_m": 9, "points": [[0, 0], [-12, -92], [-30, -126], [-30, -152]] },
+        { "id": "head_radial", "name": "Rue du Front", "width_m": 8, "points": [[0, 0], [188, 0]] },
+        { "id": "tail_radial", "name": "Rue des Soufflets", "width_m": 8, "points": [[0, 0], [-92, 0]] },
+        { "id": "north_radial", "name": "Rue du Verre", "width_m": 7, "points": [[0, 0], [65.1, 65.1], [112, 112]] },
+        { "id": "west_radial", "name": "Rue des Moules", "width_m": 7, "points": [[0, 0], [-65.1, 65.1], [-98, 112]] },
+        { "id": "south_radial", "name": "Rue des Scories", "width_m": 7, "points": [[0, 0], [65.1, -65.1], [112, -112]] },
+        { "id": "port_radial", "name": "Rue de la Toux", "width_m": 7, "points": [[0, 0], [-65.1, -65.1], [-98, -112]] },
+        { "id": "outer_starboard", "name": "Rue des Cheminées", "width_m": 6, "points": [[168, 46], [150, 82], [112, 112], [66, 126], [0, 128], [-52, 126], [-98, 112]] },
+        { "id": "outer_port", "name": "Rue des Tisons", "width_m": 6, "points": [[168, -46], [150, -82], [112, -112], [66, -126], [-30, -128], [-98, -112]] },
+        { "id": "head_ring", "name": "Rue de la Suie", "width_m": 6, "points": [[168, -46], [173, 0], [168, 46]] },
+        { "id": "great_breath", "name": "Rue du Grand Souffle", "width_m": 6, "points": [[-122, 70], [-164, 68], [-186, 38], [-189, 0], [-186, -38], [-164, -68], [-122, -70]] },
+        { "id": "bellows_lane", "name": "Passage des Soufflets", "width_m": 6, "points": [[-122, -70], [-124, 0], [-122, 70]] }
+      ],
+      "ramps": [
+        { "a": [-92, 0, 0], "b": [-118, 0, 12], "width_m": 12, "stairs": true },
+        { "a": [-86, 70, 0], "b": [-118, 70, 12], "width_m": 7, "stairs": false },
+        { "a": [-86, -70, 0], "b": [-118, -70, 12], "width_m": 7, "stairs": false }
+      ],
+      "landmark": { "kind": "furnace", "name": "Le Grand Four", "p": [0, 0], "r_m": 11, "h_m": 60 },
+      "second": { "kind": "bellows", "name": "Les Grands Soufflets", "p": [-168, 0], "r_m": 8, "h_m": 22 },
+      "door": null,
+      "spots": [
+        { "id": "courier", "name": "Relais des courriers", "p": [20, 139], "yaw_deg": 145 },
+        { "id": "ferry_office", "name": "Bureau des reviens-vite", "p": [-15, -139], "yaw_deg": 60 },
+        { "id": "bank", "name": "Le Comptoir des Marées", "p": [-31, 21], "yaw_deg": 124 },
+        { "id": "housing", "name": "Bureau des logements", "p": [31, 21], "yaw_deg": -124 },
+        { "id": "guilds", "name": "Registre des guildes", "p": [-31, -21], "yaw_deg": 56 },
+        { "id": "market", "name": "Marché aux braises", "p": [31, -21], "yaw_deg": -56 },
+        { "id": "inn", "name": "L'Auberge du Tison", "p": [-20, 31], "yaw_deg": 147 },
+        { "id": "stable", "name": "Écurie des Cendres", "p": [139, 8], "yaw_deg": 180 }
+      ],
+      "props": [
+        { "part": "brazier", "p": [16, 6], "yaw_deg": 0, "why": "Braise du matin" },
+        { "part": "brazier", "p": [16, -6], "yaw_deg": 0, "why": "Braise de midi" },
+        { "part": "brazier", "p": [-16, 6], "yaw_deg": 0, "why": "Braise du soir" },
+        { "part": "brazier", "p": [-16, -6], "yaw_deg": 0, "why": "Braise que personne ne nomme" },
+        { "part": "bench", "p": [188, 3], "yaw_deg": -90, "why": "D'ici on entend la toux avant de la sentir" },
+        { "part": "bench", "p": [188, -3], "yaw_deg": -90, "why": "D'ici on entend la toux avant de la sentir" },
+        { "part": "sign", "p": [9, 112], "yaw_deg": 180, "why": "L'heure de la prochaine main tendue" }
+      ],
+      "plots": [
+        { "id": "plot_cindre_house_01", "p": [99.5, 19.8], "yaw_deg": 101.25 },
+        { "id": "plot_cindre_house_02", "p": [84.4, 56.4], "yaw_deg": 123.75 },
+        { "id": "plot_cindre_guild_house_01", "p": [57.5, 86], "yaw_deg": 146.25 },
+        { "id": "plot_cindre_guild_hq_01", "p": [97.2, -57], "yaw_deg": 56.25 },
+        { "id": "plot_cindre_pen_01", "p": [-57, 85.2], "yaw_deg": 213.75 },
+        { "id": "plot_cindre_pen_02", "p": [21.2, -106.4], "yaw_deg": 11.25 }
+      ]
+    },
+    {
+      "id": "city_vesperine",
+      "zone": "vesperine",
+      "plan": "La forteresse de l'arrière-garde : des rues courbes qu'on défend l'une après l'autre, qui montent toutes vers la Grande Lampe. Allumée chaque soir pour ceux qui marchent derrière, même s'il n'y a plus personne.",
+      "outline": { "half_m": [206, 150], "power": 3.6 },
+      "upper": { "z_m": 12, "rect_m": [-208, -96, -104, 78] },
+      "homes": { "width_m": [7, 9], "depth_m": [7, 9], "floors": [2, 3], "gap_m": 0.9, "setback_m": 0.6 },
+      "lamp_step_m": 18,
+      "trees": ["shell_pine"],
+      "squares": [
+        { "id": "watch_square", "name": "Place du Dernier Pas", "p": [0, 0], "r_m": 27 },
+        { "id": "pier_square", "name": "Parvis de la Main", "p": [0, 128], "r_m": 15 },
+        { "id": "lamp_court", "name": "Cour de la Grande Lampe", "p": [-146, -14], "r_m": 26 },
+        { "id": "last_look", "name": "Le Dernier Regard", "p": [-190, -14], "r_m": 11, "open": true },
+        { "id": "well_square", "name": "Place du Puits", "p": [104, -52], "r_m": 15 }
+      ],
+      "streets": [
+        { "id": "rampart_starboard", "name": "Chemin de Ronde Tribord", "width_m": 7, "points": [[186, 12], [182, 58], [160, 98], [118, 121], [58, 128], [0, 128], [-54, 128], [-112, 122], [-150, 108]] },
+        { "id": "rampart_port", "name": "Chemin de Ronde Bâbord", "width_m": 7, "points": [[186, 12], [183, -46], [164, -92], [122, -118], [58, -127], [-30, -128], [-92, -124], [-140, -116]] },
+        { "id": "pier_street", "name": "Rue de la Main tendue", "width_m": 12, "points": [[0, 0], [8, 44], [6, 88], [0, 128], [0, 150]] },
+        { "id": "berth_street", "name": "Rue des Reviens-vite", "width_m": 9, "points": [[0, 0], [-16, -46], [-14, -92], [-30, -128], [-30, -150]] },
+        { "id": "long_street", "name": "La Longue Rue", "width_m": 9, "points": [[0, 0], [36, 8], [78, 2], [116, 14], [150, 8], [186, 12]] },
+        { "id": "well_street", "name": "Rue du Puits", "width_m": 7, "points": [[0, 0], [30, -26], [64, -46], [104, -52], [146, -44], [183, -46]] },
+        { "id": "watch_street", "name": "Rue des Veilleurs", "width_m": 6, "points": [[104, -52], [96, -84], [104, -120]] },
+        { "id": "elbow_street", "name": "Rue du Coude", "width_m": 6, "points": [[78, 2], [70, 36], [84, 66], [74, 96], [78, 126]] },
+        { "id": "last_street", "name": "Rue de la Dernière Marche", "width_m": 9, "points": [[0, 0], [-32, 6], [-64, -4]] },
+        { "id": "low_street", "name": "Rue Basse", "width_m": 7, "points": [[-64, -4], [-70, 34], [-64, 74], [-70, 102], [-66, 127]] },
+        { "id": "shield_street", "name": "Rue des Écus", "width_m": 7, "points": [[-64, -4], [-74, -44], [-66, -82], [-70, -126]] },
+        { "id": "lookout_street", "name": "Rue du Guet", "width_m": 6, "points": [[-101, 62], [-146, 58], [-180, 34], [-190, -14], [-182, -58], [-148, -86], [-101, -84]] },
+        { "id": "wick_street", "name": "Rue de la Mèche", "width_m": 6, "points": [[-101, -84], [-104, -4], [-101, 62]] }
+      ],
+      "ramps": [
+        { "a": [-64, -4, 0], "b": [-96, -4, 12], "width_m": 12, "stairs": true },
+        { "a": [-66, 62, 0], "b": [-96, 62, 12], "width_m": 6, "stairs": false },
+        { "a": [-68, -84, 0], "b": [-96, -84, 12], "width_m": 6, "stairs": false }
+      ],
+      "landmark": { "kind": "lamp_tower", "name": "La Grande Lampe", "p": [-152, -14], "r_m": 8, "h_m": 70 },
+      "second": { "kind": "roll_stone", "name": "La Pierre des Noms", "p": [0, 0], "r_m": 3.5, "h_m": 9 },
+      "door": null,
+      "spots": [
+        { "id": "courier", "name": "Relais des courriers", "p": [20, 139], "yaw_deg": 145 },
+        { "id": "ferry_office", "name": "Bureau des reviens-vite", "p": [-15, -138], "yaw_deg": 60 },
+        { "id": "bank", "name": "Le Comptoir des Marées", "p": [-19, 19], "yaw_deg": 135 },
+        { "id": "housing", "name": "Bureau des logements", "p": [23, 17], "yaw_deg": -127 },
+        { "id": "guilds", "name": "Registre des guildes", "p": [-25, -11], "yaw_deg": 66 },
+        { "id": "market", "name": "Marché de la Garde", "p": [9, -25], "yaw_deg": -20 },
+        { "id": "inn", "name": "L'Auberge de la Relève", "p": [93, -60], "yaw_deg": 54 },
+        { "id": "stable", "name": "Écurie des Remparts", "p": [152, -104], "yaw_deg": 60 }
+      ],
+      "props": [
+        { "part": "well", "p": [104, -52], "yaw_deg": 0, "why": "Le puits de la relève" },
+        { "part": "bench", "p": [-196, -9], "yaw_deg": 90, "why": "On regarde derrière. Il n'y a personne." },
+        { "part": "bench", "p": [-196, -19], "yaw_deg": 90, "why": "On regarde derrière. Il n'y a personne." },
+        { "part": "brazier", "p": [-192, -23], "yaw_deg": 0, "why": "Allumé pour ceux qui marchent derrière" },
+        { "part": "brazier", "p": [-192, -5], "yaw_deg": 0, "why": "Allumé pour ceux qui marchent derrière" },
+        { "part": "sign", "p": [8, 110], "yaw_deg": 180, "why": "L'heure de la prochaine main tendue" }
+      ],
+      "plots": [
+        { "id": "plot_vesperine_house_01", "p": [20.4, 62], "yaw_deg": 92.6 },
+        { "id": "plot_vesperine_house_02", "p": [19.6, 80], "yaw_deg": 92.6 },
+        { "id": "plot_vesperine_guild_house_01", "p": [-54.4, 52.1], "yaw_deg": 81.5 },
+        { "id": "plot_vesperine_guild_hq_01", "p": [131, 34.5], "yaw_deg": 170 },
+        { "id": "plot_vesperine_pen_01", "p": [-28, -62], "yaw_deg": -87.5 },
+        { "id": "plot_vesperine_pen_02", "p": [40, -109.8], "yaw_deg": 180 }
+      ]
+    },
+    {
+      "id": "city_aumelin",
+      "zone": "aumelin",
+      "plan": "La cité des paires : tout existe deux fois, de part et d'autre de la Double Allée. Deux places, deux tours reliées par une passerelle, deux bancs, deux tasses. Chaque maison partage un mur avec une autre.",
+      "outline": { "half_m": [206, 152], "power": 4 },
+      "upper": { "z_m": 12, "rect_m": [-208, -112, -92, 92] },
+      "homes": { "width_m": [6.6, 8], "depth_m": [7, 8.5], "floors": [1, 2], "gap_m": 2, "setback_m": 1.1, "pairs": true, "mirror": true },
+      "lamp_step_m": 21,
+      "trees": ["tide_maple", "sage_willow"],
+      "squares": [
+        { "id": "double_fountain", "name": "Place des Deux Tasses", "p": [0, 0], "r_m": 24 },
+        { "id": "starboard_square", "name": "Place de l'Une", "p": [52, 62], "r_m": 18 },
+        { "id": "port_square", "name": "Place de l'Autre", "p": [52, -62], "r_m": 18 },
+        { "id": "pier_square", "name": "Parvis de la Main", "p": [0, 128], "r_m": 15 },
+        { "id": "twin_court", "name": "Cour des Jumelles", "p": [-150, 0], "r_m": 22 },
+        { "id": "last_bench", "name": "Le Banc du Bout", "p": [186, 0], "r_m": 11, "open": true }
+      ],
+      "streets": [
+        { "id": "double_alley", "name": "La Double Allée", "width_m": 14, "points": [[-84, 0], [190, 0]] },
+        { "id": "pier_street", "name": "Rue de la Main tendue", "width_m": 12, "points": [[0, 0], [0, 150]] },
+        { "id": "berth_street", "name": "Rue des Reviens-vite", "width_m": 12, "points": [[0, 0], [0, -122], [-30, -134], [-30, -152]] },
+        { "id": "starboard_outer", "name": "Rue des Bancs", "width_m": 7, "points": [[-150, 122], [168, 122]] },
+        { "id": "port_outer", "name": "Rue des Bancs d'en face", "width_m": 7, "points": [[-150, -122], [168, -122]] },
+        { "id": "starboard_inner", "name": "Rue des Murs communs", "width_m": 7, "points": [[-88, 62], [176, 62]] },
+        { "id": "port_inner", "name": "Rue des Murs d'en face", "width_m": 7, "points": [[-88, -62], [176, -62]] },
+        { "id": "first_link", "name": "Rue du Premier Pas", "width_m": 7, "points": [[-66, -122], [-66, 122]] },
+        { "id": "second_link", "name": "Rue du Second Pas", "width_m": 7, "points": [[52, -122], [52, 122]] },
+        { "id": "third_link", "name": "Rue du Pas d'à côté", "width_m": 7, "points": [[108, -122], [108, 122]] },
+        { "id": "twin_loop", "name": "Rue des Jumelles", "width_m": 6, "points": [[-118, 76], [-164, 74], [-187, 46], [-191, 0], [-187, -46], [-164, -74], [-118, -76]] },
+        { "id": "twin_lane", "name": "Passage de la Moitié", "width_m": 6, "points": [[-118, -76], [-118, 76]] }
+      ],
+      "ramps": [
+        { "a": [-84, 0, 0], "b": [-112, 0, 12], "width_m": 12, "stairs": true },
+        { "a": [-80, 76, 0], "b": [-112, 76, 12], "width_m": 7, "stairs": false },
+        { "a": [-80, -76, 0], "b": [-112, -76, 12], "width_m": 7, "stairs": false }
+      ],
+      "landmark": { "kind": "twin_tower", "name": "La Jumelle de tribord", "p": [-170, 21], "r_m": 6, "h_m": 44 },
+      "second": { "kind": "twin_tower", "name": "La Jumelle de bâbord", "p": [-170, -21], "r_m": 6, "h_m": 44 },
+      "door": null,
+      "spots": [
+        { "id": "courier", "name": "Relais des courriers", "p": [20, 139], "yaw_deg": 145 },
+        { "id": "ferry_office", "name": "Bureau des reviens-vite", "p": [-15, -141], "yaw_deg": 60 },
+        { "id": "bank", "name": "Le Comptoir des Marées", "p": [-19, 15], "yaw_deg": 128 },
+        { "id": "housing", "name": "Bureau des logements", "p": [-19, -15], "yaw_deg": 52 },
+        { "id": "guilds", "name": "Registre des guildes", "p": [19, -15], "yaw_deg": -52 },
+        { "id": "market", "name": "Marché des Paires", "p": [19, 15], "yaw_deg": -128 },
+        { "id": "inn", "name": "L'Auberge de la Tasse de trop", "p": [52, 80], "yaw_deg": 180 },
+        { "id": "stable", "name": "Écurie des Deux Selles", "p": [52, -80], "yaw_deg": 0 }
+      ],
+      "props": [
+        { "part": "bench", "p": [192, 0], "yaw_deg": -90, "why": "Un seul banc, deux places" },
+        { "part": "well", "p": [6, 9], "yaw_deg": 0, "why": "La première tasse : une fontaine" },
+        { "part": "well", "p": [6, -9], "yaw_deg": 0, "why": "La seconde tasse : la même" },
+        { "part": "sign", "p": [9, 112], "yaw_deg": 180, "why": "L'heure de la prochaine main tendue" }
+      ],
+      "plots": [
+        { "id": "plot_aumelin_house_01", "p": [26, 72.7], "yaw_deg": 180 },
+        { "id": "plot_aumelin_house_02", "p": [26, -72.7], "yaw_deg": 0 },
+        { "id": "plot_aumelin_guild_house_01", "p": [-20, 74.7], "yaw_deg": 180 },
+        { "id": "plot_aumelin_guild_hq_01", "p": [138, 83.7], "yaw_deg": 180 },
+        { "id": "plot_aumelin_pen_01", "p": [-22, -73.7], "yaw_deg": 0 },
+        { "id": "plot_aumelin_pen_02", "p": [138, -79.7], "yaw_deg": 0 }
+      ]
+    }
+  ]
+}

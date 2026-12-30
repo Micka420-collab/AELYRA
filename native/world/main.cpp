@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "city.h"
 #include "export.h"
 
 using namespace aelyra;
@@ -37,6 +38,7 @@ int usage() {
         "  --step M          pas des grilles exportées en mètres (1 par défaut)\n"
         "  --kit DOSSIER     écrit les modules, arbres et mannequins en GLB\n"
         "  --dungeons N      prouve N donjons supplémentaires\n"
+        "  --ronde-trace N   écrit N positions de chaque Titan, à comparer avec tools/world/ronde.py, et s'arrête\n"
         "  --quiet           n'affiche que l'empreinte\n");
     return 2;
 }
@@ -109,13 +111,22 @@ bool kit(const World& w, const Flora& f, const std::vector<Mannequin>& beasts, c
     return ok;
 }
 
+// Une ligne par Titan et par instant : la même suite que tools/world/ronde.py --compare.
+void trace(const Ronde& r, int count) {
+    for (int i = 0; i < count; ++i) for (size_t w = 0; w < r.walkers.size(); ++w) {
+        const double t = 1798650000.0 + i * 37.25;
+        const Pose p = r.pose(int(w), t);
+        std::printf("%s %.3f %.6f %.6f %.9f %.9f %s %d\n", r.walkers[w].id.c_str(), t, p.p.x, p.p.y, p.yaw, p.speed, r.stops[size_t(r.walkers[w].calls[size_t(p.call)].stop)].id.c_str(), int(p.halted));
+    }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     if (argc < 2 || argv[1][0] == '-') return usage();
     std::string source, out, kit_dir, error;
     uint64_t seed = 0;
-    int search = 1, extra = 0;
+    int search = 1, extra = 0, instants = 0;
     double step = 1;
     bool quiet = false;
     std::vector<std::pair<std::string, std::string>> faces;
@@ -130,6 +141,7 @@ int main(int argc, char** argv) {
         else if (a == "--kit") kit_dir = v;
         else if (a == "--step") step = std::atof(v.c_str());
         else if (a == "--dungeons") extra = std::atoi(v.c_str());
+        else if (a == "--ronde-trace") instants = std::atoi(v.c_str());
         else if (a == "--face" && v.find('=') != std::string::npos) faces.push_back({v.substr(0, v.find('=')), v.substr(v.find('=') + 1)});
         else return usage();
     }
@@ -138,6 +150,17 @@ int main(int argc, char** argv) {
     Json tables;
     if (!JsonReader::parse(source, tables)) { std::fprintf(stderr, "JSON invalide : %s\n", argv[1]); return 2; }
     if (!seed) seed = uint64_t(tables["recipe"]["seed"].num(1));
+    // Les Titans en marche et leurs villes ne dépendent pas de la graine cherchée : ce sont des lieux connus de tous.
+    Ronde ronde;
+    std::vector<City> cities;
+    if (!ronde.load(tables["ronde"], tables["zones"])) { std::fprintf(stderr, "La Ronde refusée : %s\n", ronde.error.c_str()); return 2; }
+    if (instants > 0) { trace(ronde, instants); return 0; }
+    if (!load_cities(tables["cities"], tables["plots"], ronde, cities, error)) { std::fprintf(stderr, "%s\n", error.c_str()); return 2; }
+    std::vector<Check> known = ronde.prove();
+    for (auto& c : cities) { c.build(uint64_t(tables["recipe"]["seed"].num(1))); for (auto& k : c.prove()) known.push_back(k); }
+    bool solid = true;
+    for (auto& c : known) { solid = solid && c.ok; if (!quiet || !c.ok) std::fprintf(c.ok ? stdout : stderr, "%s %-24s %8.2f  %s\n", c.ok ? "ok    " : "REFUS ", c.id.c_str(), c.value, c.text.c_str()); }
+    if (!solid) return 1;
 
     for (int t = 0; t < search; ++t, ++seed) {
         World* w = new World;  // plusieurs dizaines de mégaoctets : pas sur la pile
@@ -176,6 +199,7 @@ int main(int argc, char** argv) {
         Flora flora;
         std::vector<Mannequin> beasts;
         if (!flora.load(tables["flora"], w->recipe, error) || !load_mannequins(tables["mannequins"], beasts, error)) { std::fprintf(stderr, "%s\n", error.c_str()); return 2; }
+        if (!out.empty() && !(spill(out + "/ronde.json", describe(ronde)) && spill(out + "/cities.json", describe(cities)))) return 1;
         if (!out.empty() && !(spill(out + "/world.json", describe(*w)) && spill(out + "/budgets.json", describe(measure_budget(*w, flora))) && layers(*w, out, step) && points(*w, flora, out))) return 1;
         if (!kit_dir.empty() && !kit(*w, flora, beasts, kit_dir)) return 1;
         return 0;
