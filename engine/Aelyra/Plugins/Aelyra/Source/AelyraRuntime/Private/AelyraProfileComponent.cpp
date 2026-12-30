@@ -212,7 +212,7 @@ aelyra::StoryState UAelyraProfileComponent::State() const
 {
 	aelyra::StoryState Out;
 	Out.voie = ToStd(Voie);
-	Out.lean = ToStd(Lean);
+	if (!Lean.IsNone()) Out.lean = ToStd(Lean);  // « none » pour les règles comme pour le moteur
 	Out.level = Level;
 	for (const FName Flag : Flags) Out.flags.insert(ToStd(Flag));
 	for (const FName Quest : Done) Out.done.insert(ToStd(Quest));

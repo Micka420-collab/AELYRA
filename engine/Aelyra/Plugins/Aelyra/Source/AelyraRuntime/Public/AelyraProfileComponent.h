@@ -55,6 +55,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraTopic> Talk() const;
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraAbilityView> AbilityViews() const;
 	UFUNCTION(BlueprintPure, Category = "Aelyra") AAelyraBody* GetBody() const;
+	aelyra::StoryState State() const;
+	aelyra::StoryWorld World() const;
 
 	// Serveur seul : la fiche avec laquelle ce joueur entre en jeu. Le GameMode la remplit.
 	UPROPERTY(BlueprintReadWrite, Category = "Aelyra") FAelyraSheet Sheet;
@@ -74,8 +76,6 @@ private:
 	mutable int32 SkillsRevision = -1;
 
 	bool IsLocal() const;
-	aelyra::StoryState State() const;
-	aelyra::StoryWorld World() const;
 	UFUNCTION(Server, Reliable, WithValidation) void ServerRequest(const FString& Verb, const TArray<FString>& Args);
 	UFUNCTION(Client, Reliable) void ClientReply(const FString& Verb, bool bOk, const FString& Why, FName What);
 	UFUNCTION(Client, Reliable) void ClientCues(const TArray<FAelyraCue>& Batch);

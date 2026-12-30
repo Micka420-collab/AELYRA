@@ -31,6 +31,7 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Level = 1;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraStatusRow> Statuses;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FAelyraCast Casting;
+	UPROPERTY(ReplicatedUsing = OnRep_Grounds, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraGround> Grounds;  // sols posés par ce corps
 	UPROPERTY(Replicated) uint32 Id = 0;                                           // jamais réutilisé tant que la zone vit
 
 	// -- propriétaire seul
@@ -48,6 +49,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraCueSignature OnCue;
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraRefusedSignature OnRefused;
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraVitalsSignature OnVitals;
+	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraVitalsSignature OnGrounds;
 
 	// -- demandes du joueur local. Refusées d'emblée si l'état connu suffit à le savoir.
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") bool UseAbility(FName Ability, AActor* Target);
@@ -66,6 +68,7 @@ public:
 	// -- appelé par le moteur de zone, sur le serveur
 	void SetId(uint32 Fresh);
 	void Mirror(const UAelyraRealmSubsystem& Zone);
+	void Lay(TArray<FAelyraGround>&& Now);
 	void Refit() { bRefit = true; }                                                // classe, techniques ou niveau à relire
 	void Queue(const FAelyraCue& Cue) { Cues.Add(Cue); }
 	void Flush();
@@ -86,4 +89,5 @@ private:
 	UFUNCTION(Client, Unreliable) void ClientRefused(FName What, const FString& Why);
 	UFUNCTION(NetMulticast, Unreliable) void MulticastCues(const TArray<FAelyraCue>& Batch);
 	UFUNCTION() void OnRep_Vitals();
+	UFUNCTION() void OnRep_Grounds();
 };

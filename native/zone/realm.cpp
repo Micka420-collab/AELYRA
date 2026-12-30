@@ -141,6 +141,19 @@ std::vector<Pool> Realm::pools() const {
     return out;
 }
 
+std::vector<Spot> Realm::marks(Id id) const {
+    const Unit* u = unit(id);
+    std::vector<Spot> out;
+    if (!u || !u->acting || !u->action.ability) return out;
+    std::vector<std::pair<double, double>> aims = u->action.marks;
+    if (u->action.ability->shape == Shape::Circle && u->action.has_point) aims.emplace_back(u->action.px, u->action.py);
+    for (auto& a : aims) {
+        auto known = grounds_.find({u->uid, a});
+        out.push_back({a.first, a.second, known != grounds_.end() ? known->second.z : guess(a.first, a.second, *u)});
+    }
+    return out;
+}
+
 bool Realm::level(const Spot& a, const Spot& b) const { return std::fabs(a.z - b.z) <= rules_.reach_height + .5 * flat(a, b); }
 
 // Combat raisonne à plat. La hauteur d'un point visé ou d'un sol posé est retenue ici, au moment où il apparaît.

@@ -45,6 +45,9 @@ public:
 	// Fait constaté par un autre système du serveur : donjon terminé, escorte arrivée. Franchit l'étape si elle est en cours.
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Aelyra") bool Witness(AAelyraBody* Body, FName Quest, FName Step);
 
+	// Nouveau niveau, décidé par le serveur. Ne redescend jamais ; en plein geste, les valeurs changent dès sa fin.
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Aelyra") bool Raise(AAelyraBody* Body, int32 Level);
+
 	// -- serveur : lieux. Une carte pose ses propres objets par UAelyraInteractableComponent, et ses camps ici.
 	bool Settle(FName Place, FString& Why);
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Aelyra") bool AddCamp(FName Key, FName Creature, FName Zone, FVector Center, float Radius, int32 Count, float Respawn = 0);
@@ -82,5 +85,6 @@ private:
 	AAelyraBody* Embody(uint32 Id);
 	bool Sees(const aelyra::Spot& From, const FVector& To, const AActor* Ignored) const;
 	aelyra::Spot Ground(const aelyra::Spot& Near) const;
+	double Floor(const aelyra::Spot& Under) const;
 	void Teleport(AAelyraBody* Body, const FVector& Feet);
 };

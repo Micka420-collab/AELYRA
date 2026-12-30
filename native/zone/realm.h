@@ -168,7 +168,8 @@ public:
     const std::map<Id, Body>& bodies() const { return bodies_; }
     const std::map<std::string, Fixture>& fixtures() const { return fixtures_; }
     const std::map<Id, Remains>& remains() const { return remains_; }
-    std::vector<Pool> pools() const;
+    std::vector<Pool> pools() const;                           // sols qui agissent en ce moment
+    std::vector<Spot> marks(Id body) const;                    // où tombera le geste en cours, pour prévenir ceux qui s'y tiennent
     Id id_of(int uid) const { return uid > 0 && size_t(uid) < ids_.size() ? ids_[size_t(uid)] : 0; }
     bool fighting(Id hero) const;
     bool open(const std::string& door) const;

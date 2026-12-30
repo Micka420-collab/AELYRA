@@ -114,6 +114,60 @@ bool FAelyraNetTest::RunTest(const FString&)
 	return !HasAnyErrors();
 }
 
+// Un sort posé au sol : annoncé pendant l'incantation, visible de tous, et de qui arrive après coup.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraGroundTest, "Aelyra.Reseau.Sols", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraGroundTest::RunTest(const FString&)
+{
+	UE::Net::FScopedTestSettings Settings;
+	UE::Net::FTestWorlds Worlds(Map, Mode);
+	Worlds.SetTickInSeconds(1.f / 60);
+	FPair One, Two, Late;
+	if (!Join(*this, Worlds, One) || !Join(*this, Worlds, Two)) return false;
+	Worlds.TickAll(30);
+	const uint32 Archer = One.Client->GetCombat()->Id;
+	auto Seen = [Archer](const FPair& By) -> const UAelyraCombatComponent*
+	{
+		for (TActorIterator<AAelyraCharacter> It(By.Client->GetWorld()); It; ++It) if (It->GetCombat()->Id == Archer) return It->GetCombat();
+		return nullptr;
+	};
+	if (!TestTrue(TEXT("l'archer est vu par l'autre joueur"), Seen(Two) != nullptr)) return false;
+	// L'essai tient le rôle du serveur : un arc dans le sac, le niveau 10, puis de quoi lancer.
+	UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(Worlds.Server.GetWorld());
+	aelyra::Realm* Realm = const_cast<aelyra::Realm*>(Zone->GetRealm());
+	const std::string Weapon = Realm->library.starters.at("bow").at("weapon");
+	std::string Why;
+	TestTrue(TEXT("un arc dans le sac"), Realm->ledger.apply({{"", Realm->hero(Archer)->record->bag(), Weapon, 1, "essai"}}, Why));
+	TestTrue(TEXT("niveau 10"), Zone->Raise(One.Server, 10));
+	One.Player->GetProfile()->Request(TEXT("equip"), {AelyraNative::ToString(Weapon)});
+	Worlds.TickAll(30);
+	const aelyra::Unit* Unit = Realm->unit(Archer);
+	const aelyra::Ability* Seeds = Unit ? Unit->stats.ability("ab_bow_7") : nullptr;
+	if (!TestNotNull(TEXT("Nuée de graines connue au niveau 10"), Seeds)) return false;
+	TestTrue(TEXT("l'autre joueur voit l'arc et le niveau"), Seen(Two)->Kind == TEXT("bow") && Seen(Two)->Level == 10);
+	const_cast<aelyra::Unit*>(Unit)->gauge = Unit->stats.gauge_max;
+	// Visé trois mètres au-dessus du sol : le serveur le ramène par terre.
+	const FVector Spot = One.Client->Feet() + FVector(-500, 0, 0);
+	TestTrue(TEXT("demande partie"), One.Client->GetCombat()->UseAbilityAt(TEXT("ab_bow_7"), Spot + FVector(0, 0, 300)));
+	bool bWarned = false;
+	for (int32 Tick = 0; Tick < 60 && Seen(Two)->Grounds.IsEmpty(); ++Tick)
+	{
+		Worlds.TickAll();
+		const FAelyraCast& Cast = Seen(Two)->Casting;
+		if (Cast.Marks.Num() == 1) bWarned |= FVector::Dist(Cast.Marks[0], Spot) < 10 && FMath::IsNearlyEqual(Cast.Radius, float(Seeds->radius * AelyraNative::Meter), .5f);
+	}
+	TestTrue(TEXT("cercle annoncé à l'autre joueur, au sol, avant de partir"), bWarned);
+	if (!TestEqual(TEXT("sol vu par l'autre joueur"), Seen(Two)->Grounds.Num(), 1)) return false;
+	TestTrue(TEXT("au bon endroit"), FVector::Dist(Seen(Two)->Grounds[0].At, Spot) < 10);
+	if (!Join(*this, Worlds, Late)) return false;
+	for (int32 Tick = 0; Tick < 30 && !Seen(Late); ++Tick) Worlds.TickAll();
+	if (!TestTrue(TEXT("l'archer est vu par le nouveau venu"), Seen(Late) != nullptr)) return false;
+	TestEqual(TEXT("le nouveau venu voit les mêmes sols que le premier témoin"), Seen(Late)->Grounds.Num(), Seen(Two)->Grounds.Num());
+	AddInfo(FString::Printf(TEXT("sol encore là à l'arrivée du troisième joueur : %s"), Seen(Late)->Grounds.IsEmpty() ? TEXT("non") : TEXT("oui")));
+	Worlds.TickAll(60 * 12);
+	TestTrue(TEXT("le sol s'efface partout"), Seen(Two)->Grounds.IsEmpty() && Seen(Late)->Grounds.IsEmpty());
+	return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraPredictionTest, "Aelyra.Reseau.Prediction", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FAelyraPredictionTest::RunTest(const FString&)
 {

@@ -36,6 +36,7 @@ void UAelyraCombatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Level, All);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Statuses, All);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Casting, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Grounds, All);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Id, All);
 	FDoRepLifetimeParams Mine = All;
 	Mine.Condition = COND_OwnerOnly;
@@ -103,6 +104,11 @@ void UAelyraCombatComponent::Mirror(const UAelyraRealmSubsystem& Zone)
 	AELYRA_SET(Statuses, MoveTemp(States));
 	FAelyraCast Now;
 	if (Unit->acting && Unit->action.ability) Now = {AelyraNative::ToName(Unit->action.ability->id), Zone.WorldTime(Unit->action.start), Zone.WorldTime(Unit->action.end)};
+	if (!Now.Ability.IsNone())
+	{
+		for (const aelyra::Spot& Mark : Realm->marks(Id)) Now.Marks.Add(AelyraNative::ToVector(Mark));
+		if (!Now.Marks.IsEmpty()) Now.Radius = float(Unit->action.ability->radius * AelyraNative::Meter);
+	}
 	AELYRA_SET(Casting, Now);
 	AELYRA_SET(bFighting, Body->kin == aelyra::Kin::Hero ? Realm->fighting(Id) : !Unit->threat.empty());
 	if (Body->kin == aelyra::Kin::Hero)
@@ -120,6 +126,13 @@ void UAelyraCombatComponent::Mirror(const UAelyraRealmSubsystem& Zone)
 		AELYRA_SET(Cooldowns, MoveTemp(Waits));
 	}
 	if (Before != Health + HealthMax + Shield + (bAlive ? 1.f : 0.f)) OnRep_Vitals();
+}
+
+void UAelyraCombatComponent::Lay(TArray<FAelyraGround>&& Now)
+{
+	if (Grounds == Now) return;
+	AELYRA_SET(Grounds, MoveTemp(Now));
+	OnRep_Grounds();
 }
 
 #undef AELYRA_SET
@@ -233,3 +246,4 @@ void UAelyraCombatComponent::MulticastCues_Implementation(const TArray<FAelyraCu
 }
 
 void UAelyraCombatComponent::OnRep_Vitals() { OnVitals.Broadcast(); }
+void UAelyraCombatComponent::OnRep_Grounds() { OnGrounds.Broadcast(); }

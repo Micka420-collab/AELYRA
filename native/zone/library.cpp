@@ -12,6 +12,14 @@ bool finite(double v) { return std::isfinite(v) && std::fabs(v) < kMost; }
 bool positive(double v) { return finite(v) && v > 0; }
 
 // Seuls ces genres d'objets s'ouvrent comme une conversation, et peuvent donc proposer un choix.
+// Un nom sert de clé chez l'hôte, et les noms d'Unreal ignorent les majuscules dans un jeu livré : deux identifiants ne diffèrent
+// jamais par la casse seule. « none » y veut dire « aucun nom ».
+bool plain(const std::string& id) {
+    if (id.empty() || id == "none") return false;
+    for (char c : id) if (!(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '_') return false;
+    return true;
+}
+
 bool speaks(const std::string& kind) { return kind == "npc" || kind == "chest" || kind == "clue"; }
 
 // Une position mal écrite vaudrait zéro sans rien dire, et une liste absente ferait oublier une étape.
@@ -87,7 +95,8 @@ double Library::radius(const Fixture& f) const {
 
 bool Library::valid(const Fixture& f, std::string& error) const {
     auto fail = [&](const std::string& why) { error = "Objet « " + f.key + " » : " + why; return false; };
-    if (f.key.empty() || f.key.size() > size_t(rules.arg_bytes_max)) return fail("nom absent ou trop long");
+    if (f.key.size() > size_t(rules.arg_bytes_max)) return fail("nom trop long");
+    if (!plain(f.key)) return fail("le nom s'écrit en minuscules, chiffres et « _ »");
     if (!rules.kinds.count(f.kind) || f.kind == "remains") return fail("genre inconnu : " + f.kind);
     if (f.kind == "npc" ? !folk.count(f.npc) : !f.npc.empty() && !folk.count(f.npc)) return fail("personnage inconnu : " + f.npc);
     if (!zones.count(f.zone)) return fail("zone inconnue : " + f.zone);
@@ -109,7 +118,7 @@ bool Library::valid(const Fixture& f, std::string& error) const {
 
 bool Library::valid(const Camp& c, std::string& error) const {
     auto fail = [&](const std::string& why) { error = "Camp « " + c.key + " » : " + why; return false; };
-    if (c.key.empty()) return fail("nom absent");
+    if (!plain(c.key)) return fail("le nom s'écrit en minuscules, chiffres et « _ »");
     auto beast = creatures.find(c.creature);
     if (beast == creatures.end()) return fail("créature inconnue : " + c.creature);
     if (!zones.count(c.zone)) return fail("zone inconnue : " + c.zone);
@@ -310,6 +319,22 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
             if (!s.foe.empty() && !creatures.count(s.foe)) return lost(at, s.foe);
         }
     }
+    std::vector<std::string> ids;
+    for (auto& row : items) ids.push_back(row.first);
+    for (auto& row : folk) ids.push_back(row.first);
+    for (auto& row : zones) ids.push_back(row.first);
+    for (auto& row : creatures) ids.push_back(row.first);
+    for (auto& row : slots) ids.push_back(row.second);
+    for (auto& row : starters) ids.push_back(row.first);
+    for (auto& p : places) ids.push_back(p.id);
+    for (auto& q : story.quests()) {
+        ids.push_back(q.id);
+        for (auto& s : q.steps) {
+            ids.push_back(s.id);
+            for (auto& o : s.options) ids.push_back(o.id);
+        }
+    }
+    for (auto& id : ids) if (!plain(id)) { error = "Identifiant « " + id + " » : minuscules, chiffres et « _ » seulement"; return false; }
     return true;
 }
 

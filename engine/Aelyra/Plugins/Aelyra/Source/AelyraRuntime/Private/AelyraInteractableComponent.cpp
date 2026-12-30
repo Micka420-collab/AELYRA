@@ -85,11 +85,12 @@ float UAelyraInteractableComponent::Reach() const
 {
 	if (Radius > 0) return Radius;
 	const aelyra::Library* Data = FAelyraData::Get();
-	const size_t Row = size_t(Kind);
-	if (!Data || Row >= UE_ARRAY_COUNT(Kinds)) return 0;
-	const auto Found = Data->rules.kinds.find(Kinds[Row]);
+	if (!Data) return 0;
+	const auto Found = Data->rules.kinds.find(Genre());
 	return Found == Data->rules.kinds.end() ? 0.f : float(Found->second.radius * Meter);
 }
+
+const char* UAelyraInteractableComponent::Genre() const { return size_t(Kind) < UE_ARRAY_COUNT(Kinds) ? Kinds[size_t(Kind)] : ""; }
 
 FText UAelyraInteractableComponent::Title() const { return Kind == EAelyraKind::Npc ? FAelyraData::NpcName(Npc) : FText::GetEmpty(); }
 
@@ -110,7 +111,7 @@ aelyra::Fixture UAelyraInteractableComponent::Describe() const
 	aelyra::Fixture Out;
 	const aelyra::Spot At = ToSpot(Place());
 	Out.key = ToStd(Key);
-	Out.kind = size_t(Kind) < UE_ARRAY_COUNT(Kinds) ? Kinds[size_t(Kind)] : "";
+	Out.kind = Genre();
 	Out.npc = ToStd(Npc);
 	Out.zone = ToStd(Zone);
 	for (const FString& Step : Steps) Out.steps.push_back(ToStd(Step));

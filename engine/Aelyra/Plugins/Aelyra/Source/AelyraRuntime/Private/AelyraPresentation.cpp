@@ -26,13 +26,17 @@ void UAelyraPresentation::Play(ACharacter* Body, const FAelyraCue& Cue) const
 	for (const FSoftObjectPath& Path : {Look->Montage.ToSoftObjectPath(), Look->Effect.ToSoftObjectPath(), Look->Sound.ToSoftObjectPath()})
 		if (!Path.IsNull()) Paths.Add(Path);
 	if (Paths.IsEmpty()) return;
-	auto Start = [Body = TWeakObjectPtr<ACharacter>(Body), Chosen = *Look]
+	auto Start = [Body = TWeakObjectPtr<ACharacter>(Body), Chosen = *Look, At = FVector(Cue.At)]
 	{
 		ACharacter* Who = Body.Get();
 		if (!Who) return;
 		if (UAnimMontage* Montage = Chosen.Montage.Get()) Who->PlayAnimMontage(Montage);
-		if (UNiagaraSystem* Effect = Chosen.Effect.Get()) UNiagaraFunctionLibrary::SpawnSystemAttached(Effect, Who->GetMesh(), Chosen.Socket, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
-		if (USoundBase* Sound = Chosen.Sound.Get()) UGameplayStatics::PlaySoundAtLocation(Who, Sound, Who->GetActorLocation());
+		// Un sort posé se montre là où il tombe ; tout le reste, sur le corps.
+		const bool bPlaced = !At.IsZero();
+		UNiagaraSystem* Effect = Chosen.Effect.Get();
+		if (Effect && bPlaced) UNiagaraFunctionLibrary::SpawnSystemAtLocation(Who, Effect, At);
+		else if (Effect) UNiagaraFunctionLibrary::SpawnSystemAttached(Effect, Who->GetMesh(), Chosen.Socket, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
+		if (USoundBase* Sound = Chosen.Sound.Get()) UGameplayStatics::PlaySoundAtLocation(Who, Sound, bPlaced ? At : Who->GetActorLocation());
 	};
 	UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate::CreateLambda(MoveTemp(Start)));
 }

@@ -41,6 +41,8 @@ static void quests(const Library& lib) {
         check(story(t, "lune").active.at(row[0]).step != row[1], "l'étape avance");
     }
     std::string error;
+    for (const char* key : {"", "none", "Porte", "porte du quai", "é", "a:b"}) check(!lib.valid(thing(key, "door", "orea_quay", {}), error), std::string("nom d'objet refusé : ") + key);
+    check(lib.valid(thing("porte_2", "door", "orea_quay", {}), error), error);
     Fixture wrong = thing("faux", "door", "orea_underways", {}, {"q_oath_links.gift"});
     check(!lib.valid(wrong, error), "un choix ne se pose pas sur une porte");
 
@@ -328,9 +330,13 @@ static void cheats(const Library& lib) {
     check(!g.realm.pools().empty() && g.realm.pools()[0].at.z == 0, "demande refusée : le sol ne bouge pas");
     again();
     accepted(g.realm.cast(me, pool, 0, &above), "poser en haut, au même endroit");
+    g.turn();
+    auto warned = g.realm.marks(me);
+    check(warned.size() == 1 && warned[0].z == 4 && std::fabs(warned[0].x - 6) < 1e-3, "point annoncé pendant l'incantation");
     for (int i = 0; i < 60 && g.realm.pools().size() < 2; ++i) g.turn();
     auto both = g.realm.pools();
     check(both.size() == 2 && both[0].at.z == 0 && both[1].at.z == 4, "deux étages, deux sols");
+    check(g.realm.marks(me).empty(), "plus rien à annoncer une fois le sort parti");
 
     // Un sol laissé derrière soi garde l'étage où il est né, même si l'élan emporte son auteur en bas.
     Table s(lib, 3, open, nullptr);
@@ -566,6 +572,7 @@ static void broken(const std::map<std::string, std::string>& tables) {
         {"places", "\"spawn\": {\"x\": 0", "\"spawn\": {\"x\": \"0\"", "arrivée"},
         {"places", "\"steps\": [\"q_first.chest\"]", "\"steps\": \"q_first.chest\"", "mal écrit"},
         {"places", "\"x\": 6.5, ", "", "mal écrit"},
+        {"places", "\"door_refuge\"", "\"Door_Refuge\"", "minuscules"},
         {"economy", "\"purse_base_gold\": 8", "\"purse_base_gold\": null", "purse_base_gold"},
         {"quest_scripts/orea", "\"npc_id\": \"tovan\"", "\"npc_id\": \"tovann\"", "tovann"},
     };

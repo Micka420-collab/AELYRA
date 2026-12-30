@@ -6,6 +6,7 @@
 #include "AelyraFocusComponent.h"
 #include "AelyraInteractableComponent.h"
 #include "AelyraMovementComponent.h"
+#include "AelyraNative.h"
 #include "AelyraProfileComponent.h"
 #include "AelyraRealmSubsystem.h"
 #include "Engine/HitResult.h"
@@ -217,12 +218,12 @@ TArray<FAelyraEntry> AAelyraPlayerController::Entries() const
 	{
 		if (Topic.Step.IsNone())
 		{
-			Out.Add({FText::Format(LOCTEXT("Accept", "Accepter : {0}"), Topic.Title), TEXT("accept"), {Topic.Quest.ToString()}});
+			Out.Add({FText::Format(LOCTEXT("Accept", "Accepter : {0}"), Topic.Title), TEXT("accept"), {AelyraNative::Spelled(Topic.Quest)}});
 			continue;
 		}
 		if (!Topic.bCompletes) continue;
-		if (Topic.Choices.IsEmpty()) Out.Add({FText::Format(LOCTEXT("Go", "Continuer : {0}"), Topic.Title), TEXT("answer"), {Topic.Quest.ToString(), Topic.Step.ToString()}});
-		for (const FAelyraChoice& Choice : Topic.Choices) Out.Add({Choice.Label, TEXT("answer"), {Topic.Quest.ToString(), Topic.Step.ToString(), Choice.Id.ToString()}});
+		if (Topic.Choices.IsEmpty()) Out.Add({FText::Format(LOCTEXT("Go", "Continuer : {0}"), Topic.Title), TEXT("answer"), {AelyraNative::Spelled(Topic.Quest), AelyraNative::Spelled(Topic.Step)}});
+		for (const FAelyraChoice& Choice : Topic.Choices) Out.Add({Choice.Label, TEXT("answer"), {AelyraNative::Spelled(Topic.Quest), AelyraNative::Spelled(Topic.Step), AelyraNative::Spelled(Choice.Id)}});
 	}
 	return Out;
 }

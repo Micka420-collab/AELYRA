@@ -94,6 +94,10 @@ bool FAelyraDataTest::RunTest(const FString&)
 	TestTrue(TEXT("des classes"), Data->starters.size() >= 5);
 	TestTrue(TEXT("des quêtes"), Data->story.quests().size() > 20);
 	TestEqual(TEXT("vingt pas par seconde"), Data->reference.rules.tick_hz, 20);
+	// Un jeu livré peut rendre « WEAPON » pour « weapon » : la casse perdue doit se retrouver.
+	TestTrue(TEXT("identifiant toujours en minuscules"), AelyraNative::ToStd(FName(TEXT("WEAPON"))) == "weapon" && AelyraNative::ToStd(FName(TEXT("Q_First"))) == "q_first");
+	for (const auto& Voie : Data->voies) TestTrue(TEXT("voie écrite comme dans l'histoire"), AelyraNative::ToStd(FName(*AelyraNative::ToString(Voie.first).ToUpper())) == Voie.first);
+	TestTrue(TEXT("aucun nom"), AelyraNative::ToStd(FName(TEXT("none"))).empty());
 	TestTrue(TEXT("nom lisible"), FAelyraData::NpcName(TEXT("maelys")).ToString().Equals(TEXT("Maëlys")));
 	return !HasAnyErrors();
 }
@@ -153,6 +157,7 @@ bool FAelyraSliceTest::RunTest(const FString&)
 	UAelyraFocusComponent* Focus = Scene.Player->GetFocusFinder();
 	const aelyra::Library* Data = FAelyraData::Get();
 	TestTrue(TEXT("profil recopié"), Profile->Revision > 0 && Profile->Gold == Data->starting_gold && Profile->Class == TEXT("axe"));
+	TestTrue(TEXT("sans conviction, comme dans l'histoire"), Profile->State().lean == "none" && Profile->State().voie == "Kwang");
 	TestTrue(TEXT("techniques du niveau 1"), Profile->AbilityViews().Num() > 0 && Profile->AbilityViews().Num() == int32(Scene.Unit()->stats.abilities.size()));
 
 	// Parler.
@@ -258,7 +263,8 @@ bool FAelyraFightTest::RunTest(const FString&)
 			bChased |= FVector::Dist2D(Den, Foe->GetActorLocation()) > 60;
 		}
 		TestTrue(*FString::Printf(TEXT("%s : la créature est blessée"), *Class.ToString()), bHurt);
-		TestTrue(*FString::Printf(TEXT("%s : la créature poursuit"), *Class.ToString()), bChased);
+		// Au corps à corps, elle n'a pas toujours à bouger : la lame lui saute dessus.
+		if (Class == TEXT("bow")) TestTrue(TEXT("la créature poursuit l'archer"), bChased);
 		TestTrue(*FString::Printf(TEXT("%s : créature vaincue en %.1f s, il reste %.0f points de vie"), *Class.ToString(), Spent, Combat->Health), !Foe->GetCombat()->bAlive && Combat->bAlive);
 		AddInfo(FString::Printf(TEXT("%s : %.1f s, vie %.0f / %.0f"), *Class.ToString(), Spent, Combat->Health, Combat->HealthMax));
 		Scene.Pass(.2f);
@@ -292,6 +298,13 @@ bool FAelyraFallTest::RunTest(const FString&)
 		Scene.Wrapper.TickTestWorld(Frame);
 	}
 	if (!TestFalse(TEXT("rester sans se défendre finit par tuer"), Combat->bAlive)) return false;
+	// À terre, rien ne part, même si un client modifié insiste.
+	FString Why;
+	TestFalse(TEXT("à terre, on ne frappe pas"), Scene.Zone->UseAbility(Scene.Hero, Combat->Abilities[0], Scene.Nearest(), nullptr, Why));
+	TestEqual(TEXT("et on sait pourquoi"), Why, FString(TEXT("Tu es à terre")));
+	TestFalse(TEXT("à terre, on n'esquive pas"), Scene.Zone->Dodge(Scene.Hero, FVector(1, 0, 0)) || Combat->Dodge(FVector(1, 0, 0)));
+	TestFalse(TEXT("à terre, on ne boit pas"), Scene.Zone->DrinkPotion(Scene.Hero, Why));
+	TestFalse(TEXT("à terre, on n'ouvre rien"), Scene.Zone->Request(Scene.Hero, TEXT("use"), {TEXT("chest_refuge")}).bOk);
 	const FVector Fell = Scene.Hero->GetActorLocation();
 	Scene.Hero->AddMovementInput(FVector(1, 0, 0));
 	Scene.Pass(1);
@@ -301,6 +314,18 @@ bool FAelyraFallTest::RunTest(const FString&)
 	Scene.Pass(.3f);
 	TestTrue(TEXT("relevé"), Combat->bAlive);
 	TestTrue(*FString::Printf(TEXT("au refuge, pas là où l'on est tombé (%s)"), *Scene.Hero->GetActorLocation().ToCompactString()), FVector::Dist2D(Scene.Hero->GetActorLocation(), Scene.Zone->Shrine) < 100);
+
+	// Quitter puis revenir n'efface ni l'or ni les délais, et ne se fait pas sans corps de rechange.
+	const int64 Gold = Scene.Player->GetProfile()->Gold;
+	const uint32 Before = Combat->Id;
+	Scene.Player->UnPossess();
+	TestTrue(TEXT("sorti de la zone"), Combat->Id == 0 && !Scene.Zone->GetRealm()->body(Before));
+	Scene.Player->Possess(Scene.Hero);
+	Scene.Pass(.2f);
+	TestTrue(TEXT("revenu, avec un nouveau corps et le même or"), Combat->Id != 0 && Combat->Id != Before && Scene.Player->GetProfile()->Gold == Gold);
+	TestTrue(TEXT("niveau donné par le serveur"), Scene.Zone->Raise(Scene.Hero, 3) && !Scene.Zone->Raise(Scene.Hero, 2));
+	Scene.Pass(.2f);
+	TestTrue(TEXT("niveau et techniques recopiés"), Combat->Level == 3 && Scene.Player->GetProfile()->Level == 3 && Combat->Abilities.Num() > 3);
 	Scene.Wrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();
 }
