@@ -1,5 +1,4 @@
 """Construction locale des deux Blueprints Astra et calibration des cycles."""
-from pathlib import Path
 import json
 import math
 
@@ -78,11 +77,8 @@ def mesurer(u, voie, modele):
 
 def construire():
     import unreal as u
-    projet = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
-    if projet != (Path.home()/'projects/AelyraOrea-Astra').resolve():
-        raise RuntimeError('Copie de projet requise')
-    if u.get_editor_subsystem(u.LevelEditorSubsystem).is_in_play_in_editor():
-        raise RuntimeError('Terminer le jeu')
+    from astra_releve import garde, COPIE
+    projet, _, _ = garde(u, COPIE)
     outils = u.AssetToolsHelpers.get_asset_tools()
     ed = u.EditorAssetLibrary
     bp = u.BlueprintEditorLibrary

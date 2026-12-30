@@ -1,0 +1,384 @@
+{
+  "sources": [
+    {
+      "id": "Kwang_Idle",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 466856,
+      "sha256": "20ddd223fb14514c45f9b878d017eec9ae6471eef7535cb55bfed9b232d83edc"
+    },
+    {
+      "id": "Kwang_Jump_Start",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 122653,
+      "sha256": "76bbcb88df34ac8a0a4522ebe05875d86d80d500a3d703c8d6686e8161915a5f"
+    },
+    {
+      "id": "Kwang_Jump_Apex",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 121592,
+      "sha256": "26c481ffc8bee28c2f0bc0dbf7c2148ceafedde903d536302cd43e1075f39c50"
+    },
+    {
+      "id": "Kwang_Jump_Land",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 120517,
+      "sha256": "4c38e941de931908e13c81d85948b6534b29ee7c72ddae31c0b414c7d2520784"
+    },
+    {
+      "id": "Kwang_Jog_Fwd",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 156328,
+      "sha256": "6dab7676135e5a9b406dfae91d604985a8d31ff0679ee1f0cf2416533ccd4bcc"
+    },
+    {
+      "id": "Kwang_Jog_Fwd_Start",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 172861,
+      "sha256": "e1a38e05f5d7a45c36959b0cce7a9d129616f6849a24b296594e742c8c39f779"
+    },
+    {
+      "id": "Kwang_Jog_Fwd_Stop",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 230988,
+      "sha256": "07e6b4a972afe0e92808af295e66e9c6f828e78c7f45da4c4f0b7729b6172e78"
+    },
+    {
+      "id": "Kwang_Jog_Right",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 150243,
+      "sha256": "eb161a3aa1acb7889c62ec95a82d3a1947db257c271035e3cfde1cdc514ff801"
+    },
+    {
+      "id": "Kwang_Jog_Right_Start",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 171254,
+      "sha256": "b8f5dd56dfabafb1af418ea1c17430aef0d7e17af2930401b8d1639196ae9f9e"
+    },
+    {
+      "id": "Kwang_Jog_Right_Stop",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 233110,
+      "sha256": "6d9f46fb49b0b6256deb88843a2a18282fe8e38fd461cea7ac6b2283648072ac"
+    },
+    {
+      "id": "Kwang_Jog_Bwd",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 147116,
+      "sha256": "8703ee70da2b0a826dab06394d6af7ae3036c34fa2135e70c520c5e363546c57"
+    },
+    {
+      "id": "Kwang_Jog_Bwd_Start",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 168522,
+      "sha256": "1eb369590f1b49ac41cfa097b6dd544367664c4d87b32ff571f7dc2eedd1c06c"
+    },
+    {
+      "id": "Kwang_Jog_Bwd_Stop",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 244626,
+      "sha256": "8c69a5110c6e798dc2d1811b3b8f68dbac84870346ad104a26f3e3a406a798d4"
+    },
+    {
+      "id": "Kwang_Jog_Left",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 147965,
+      "sha256": "f2508f7811205a89aa2b583e7e8c0e0452965a1c7365a9bc631d0ef744e9c29f"
+    },
+    {
+      "id": "Kwang_Jog_Left_Start",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 177846,
+      "sha256": "06e314e5d25999920396e2ed83da065614788a502a6fec303cf71f3ae671868b"
+    },
+    {
+      "id": "Kwang_Jog_Left_Stop",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 249238,
+      "sha256": "7808d71afd0d6535dad99d13e9c780cf1b1a7cda26b14827fcdfe0aa3fcd1d0e"
+    },
+    {
+      "id": "Kwang_PrimaryAttack_A_Slow",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 161855,
+      "sha256": "19a99849071f4059388256aeecf2551490a72fc6c96c374a3f946bd28d1432fd"
+    },
+    {
+      "id": "Kwang_PrimaryAttack_B_Slow",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 163878,
+      "sha256": "ec491e4016660bafda13c56ddb8c5daf6871849337fce7139fcf891469fe359f"
+    },
+    {
+      "id": "Kwang_Ability_RMB",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 169192,
+      "sha256": "8188238f31540e1e4cc8372262cfc8c0d085a13ad35e25b97d65376381ac5f8c"
+    },
+    {
+      "id": "Yin_Idle_Combat",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 659887,
+      "sha256": "624e530424144999bb00cad3bbd8f3c3de88b8b0ceb48a1930dd26a2c7e19388"
+    },
+    {
+      "id": "Yin_Jump_Start",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 129781,
+      "sha256": "c423141769608f731c717254e89d4025e345679a2fa73a26c27531ace37beeb9"
+    },
+    {
+      "id": "Yin_Jump_Apex",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 132556,
+      "sha256": "cd715e8c01198c2b71e0766f8e95f44d45a43858c31605301b3d53e544099430"
+    },
+    {
+      "id": "Yin_Jump_Land",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 126964,
+      "sha256": "b9eeaec972ff059ca33c8b52e205a9e291d1622f975295c3bc7b33edca187ae5"
+    },
+    {
+      "id": "Yin_Jog_Fwd",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 179741,
+      "sha256": "67f3dfbc5cb616b4000ac622ce40d3af1c10d55703724f359c40923a8ee4804a"
+    },
+    {
+      "id": "Yin_Jog_Fwd_Start",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 177661,
+      "sha256": "5ccb32b70d7ecd40a68459fd0fbe0966db04b8799ea32a579d6418076e972f82"
+    },
+    {
+      "id": "Yin_Jog_Fwd_Stop",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 225820,
+      "sha256": "56306571b03cbdd6c458dd10b66ff1bad804f1f9a715c306b3325791d9236ae6"
+    },
+    {
+      "id": "Yin_Jog_Right",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 174226,
+      "sha256": "af425cc06fb191cac078c4aceddba6822d19534fccb07bb66e7f1407918c8cc6"
+    },
+    {
+      "id": "Yin_Jog_Right_Start",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 168395,
+      "sha256": "1d34dde2525524db5da71e4cd7f0ad7b9e86617edb3812d861cba3e80233ce81"
+    },
+    {
+      "id": "Yin_Jog_Right_Stop",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 255187,
+      "sha256": "492144807d7ecb01f8fc06720f8ec73f62390befd76e4529ad232986185eb7ab"
+    },
+    {
+      "id": "Yin_Jog_Bwd",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 175640,
+      "sha256": "78f8252606cf3622f4252462f72c6a8cffa162c9f4a509bbb0b5e59730d0cfac"
+    },
+    {
+      "id": "Yin_Jog_Bwd_Start",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 189650,
+      "sha256": "009ec3dbff96e3887fa9ba5782d7d02ced2f15a2a08e436eaae23b12f8990de2"
+    },
+    {
+      "id": "Yin_Jog_Bwd_Stop",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 245012,
+      "sha256": "6c24f1550ff688ed983cab7a73e475eccf463abe07301c37815df628d62be5f4"
+    },
+    {
+      "id": "Yin_Jog_Left",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 170211,
+      "sha256": "e2e8b975573a0e4a94fcd07247188dd620c50684031e2866d4e3f4c4ca2efb3f"
+    },
+    {
+      "id": "Yin_Jog_Left_Start",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 173302,
+      "sha256": "80acbbfbd854dc2cf0476bb8ce01e586c97e651e5821af0b15b2a5ca808ac33f"
+    },
+    {
+      "id": "Yin_Jog_Left_Stop",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 203825,
+      "sha256": "95dc3a51796d4b97758509adb2f025c4ae558aa720e326f92644c3fdfd1ab00b"
+    },
+    {
+      "id": "Yin_Primary_Attack_A_Slow",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 213614,
+      "sha256": "001b40fb3c0a4114dc32a4433276dee43283e639c824789dbd8dbd4ee2755005"
+    },
+    {
+      "id": "Yin_Primary_Attack_B_Slow",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 205522,
+      "sha256": "1bae31c404621265b40099f626aee9faf2ce4e03ca8ba7d3d358b5558b90b9e0"
+    },
+    {
+      "id": "Yin_E_Ability_Attack_A",
+      "author": "Epic Games",
+      "url": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+      "license": "Pack Paragon fourni pour projet Unreal Engine. Vérifier les conditions du compte avant diffusion. Aucune redistribution du pack.",
+      "date": "2026-12-30",
+      "usage": "clip préexistant, référence locale",
+      "bytes": 1025631,
+      "sha256": "1a940e97546762a68095d7268bde6546a1c896ac1ada4a1d751aa8b275a6b7b6"
+    }
+  ]
+}

@@ -101,3 +101,27 @@ class TestsPas(unittest.TestCase):
         self.assertEqual(m.comparer(avant, rapport('apres', True))['duel']['moyenne'], 0.)
         with self.assertRaises(ValueError):
             m.comparer(avant, rapport('apres', False))
+
+    def test_interdit_original(self):
+        from unittest.mock import Mock, patch
+        script = editeur('astra_releve')
+        u = Mock()
+        u.Paths.convert_relative_path_to_full.return_value = str(Path.home()/'projects/AelyraOrea')
+        with self.assertRaises(RuntimeError):
+            script.garde(u, script.NIVEAU)
+        u.get_editor_subsystem.assert_not_called()
+        u.EditorLoadingAndSavingUtils.save_map.assert_not_called()
+        u.Paths.convert_relative_path_to_full.return_value = str(Path.home()/'projects/AelyraOrea-Astra')
+        with patch.object(Path, 'is_file', return_value=True):
+            for commande in ('', '-ModelContextProtocolPort=8000', '-ModelContextProtocolPort=80010'):
+                u.SystemLibrary.get_command_line.return_value = commande
+                with self.assertRaises(RuntimeError):
+                    script.garde(u, script.NIVEAU)
+        u.get_editor_subsystem.assert_not_called()
+
+    def test_temps_non_physiques(self):
+        m = editeur('astra_mesures')
+        for dernier in (float('nan'), -4., 0., math.inf):
+            with self.assertRaises(ValueError):
+                m.bilan([16.]*61+[dernier])
+        self.assertEqual(m.bilan([12.]*100+[90.])['sup50'], 1)

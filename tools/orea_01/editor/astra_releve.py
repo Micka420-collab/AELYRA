@@ -1,0 +1,163 @@
+"""Entrées manuelles dans l'éditeur de la copie. Aucune opération à l'import."""
+from pathlib import Path
+import hashlib
+import json
+import re
+import time
+import traceback
+
+NIVEAU = '/Game/Orea/L_Quai'
+COPIE = '/Game/Orea/Astra/L_Astra_L_Quai'
+
+
+def garde(u, carte):
+    rep = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
+    attendu = (Path.home()/'projects/AelyraOrea-Astra').resolve()
+    if rep != attendu or not (rep/'AelyraOrea.uproject').is_file():
+        raise RuntimeError('Ce projet ne correspond pas à la copie prévue')
+    if not re.search(r'(?i)(?:^|\s)-ModelContextProtocolPort=8001(?:\s|$)', u.SystemLibrary.get_command_line()):
+        raise RuntimeError('Port de la copie absent de la commande')
+    ed = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+    lev = u.get_editor_subsystem(u.LevelEditorSubsystem)
+    if lev.is_in_play_in_editor() or not ed.get_editor_world():
+        raise RuntimeError('Éditeur hors jeu requis')
+    if ed.get_editor_world().get_path_name().split('.')[0] != carte:
+        raise RuntimeError('Carte attendue ' + carte)
+    return rep, ed, lev
+
+
+def dupliquer():
+    import unreal as u
+    rep, ed, _ = garde(u, NIVEAU)
+    original = rep/'Content/Orea/L_Quai.umap'
+    avant = hashlib.sha256(original.read_bytes()).digest()
+    if u.EditorLoadingAndSavingUtils.get_dirty_map_packages():
+        raise RuntimeError('Carte modifiée, interrompre la copie')
+    if (rep/'Content/Orea/Astra/L_Astra_L_Quai.umap').exists() or u.EditorAssetLibrary.does_asset_exist(COPIE):
+        raise RuntimeError('Copie déjà présente, ouvrir directement cette carte')
+    if not u.EditorLoadingAndSavingUtils.save_map(ed.get_editor_world(), COPIE):
+        raise RuntimeError('Échec de la duplication')
+    if hashlib.sha256(original.read_bytes()).digest() != avant:
+        raise RuntimeError('La source a changé, contrôler le fichier avant de poursuivre')
+    garde(u, COPIE)
+
+
+def appuis(voie):
+    """Séquence latérale à vitesse stabilisée, un fichier JSON par passage, aucune sauvegarde de joueur."""
+    import unreal as u
+    import orea_play as jeu
+    import orea_mouvement as mouvement
+    rep, ed, lev = garde(u, COPIE)
+    if voie not in mouvement.REPOS:
+        raise ValueError(voie)
+    sortie = rep/'Saved/Automation'/('Appuis-'+voie+'-'+time.strftime('%Y%m%d-%H%M%S'))
+    sortie.mkdir(parents=True, exist_ok=False)
+    rapport = dict(voie=voie, statut='en cours', appuis=[], images=0)
+    debut = time.perf_counter()
+    reglages = u.get_default_object(u.load_class(None, '/Script/UnrealEd.EditorPerformanceSettings'))
+    option = 'bThrottleCPUWhenNotForeground'
+    ancien = reglages.get_editor_property(option)
+
+    def epreuve():
+        while not jeu._session or not jeu._session.pawn:
+            yield
+        s = jeu._session
+        if not s.galerie.opened or s.game.path is not None:
+            raise RuntimeError('Menu requis et session en mémoire uniquement')
+        s.galerie.select(tuple(s.galerie.roles).index(voie))
+        s.galerie.commit()
+        p = s.pawn
+        rot = u.Rotator(yaw=180., pitch=0., roll=0.)
+        p.set_actor_location(u.Vector(-14300, -218, 7919), False, True)
+        p.set_actor_rotation(rot, False)
+        s.pc.set_control_rotation(rot)
+        s.hidden = True
+        s.refresh = 0.
+        s.ciel.target = 0.
+        s.ciel.front = 0.
+        s.ciel.clock.hold = 60.
+        cam = s.collection.camera
+        s.pc.set_view_target_with_blend(cam, 0.)
+        def lateral():
+            v = p.get_actor_location()
+            cam.set_actor_location_and_rotation(v + u.Vector(0, 320, -18.),
+                u.Rotator(yaw=-90., pitch=-4., roll=0.), False, True)
+        while time.perf_counter()-debut < 5. or p.character_movement.is_falling():
+            lateral()
+            yield
+        g = s.galerie
+        if not getattr(g, '_astra_actif', False):
+            raise RuntimeError('Le lecteur de base est actif')
+        pieds = g._astra.pieds
+        c = g.actor.skeletal_mesh_component
+        traces = [[], []]
+        def terminer(i):
+            trace = traces[i]
+            if len(trace) >= 3 and trace[-1][0]-trace[0][0] >= .055:
+                rapport['appuis'].append(dict(os=pieds[i]['os'], points=trace,
+                                              derive_cm=mouvement.derive([pt[1:] for pt in trace])))
+            traces[i] = []
+        t0 = time.perf_counter()
+        depart = p.get_actor_location()
+        image = 0
+        while depart.x-p.get_actor_location().x < 1000:
+            t = time.perf_counter()-t0
+            if t > 6. or s.pawn != p or not g._astra_actif:
+                raise RuntimeError('Parcours interrompu ou obstacle sur le quai')
+            lateral()
+            p.add_movement_input(u.Vector(-1, 0, 0), 1., False)
+            pos = g.actor.get_actor_location()
+            v = p.get_velocity()
+            stable = abs(v.x+s.base_speed) <= 5. and abs(v.y)<5 and not p.character_movement.is_falling()
+            for i, f in enumerate(pieds):
+                pied = c.get_socket_location(f['os'])
+                if stable and abs(pied.z-pos.z-f['hauteur']) < 4.:
+                    traces[i].append([t, pied.x, pied.y])
+                else:
+                    terminer(i)
+            if stable and image < 5 and t > .55+.16*image:
+                fichier = (sortie/('Profil'+str(image)+'.png')).as_posix()
+                u.SystemLibrary.execute_console_command(s.world, 'Shot filename="'+fichier+'"', s.pc)
+                image += 1
+            rapport['images'] += 1
+            yield
+        for i in range(2):
+            terminer(i)
+        rapport['vitesse_cm_s'] = s.base_speed
+        if len(rapport['appuis']) < 4 or len({a['os'] for a in rapport['appuis']}) < 2:
+            raise RuntimeError('Nombre insuffisant d’appuis mesurables')
+        rapport['maximum_cm'] = max(a['derive_cm'] for a in rapport['appuis'])
+        rapport['objectif'] = rapport['maximum_cm'] <= 3.
+        if len(list(sortie.glob('Profil*.png'))) < 5:
+            raise RuntimeError('Captures incomplètes')
+
+    def fin():
+        u.unregister_slate_post_tick_callback(handle)
+        reglages.set_editor_property(option, ancien)
+        (sortie/'mesure.json').write_text(json.dumps(rapport, ensure_ascii=False, indent=2), encoding='utf8')
+        if lev.is_in_play_in_editor():
+            lev.editor_request_end_play()
+
+    def tick(dt):
+        try:
+            if jeu._failed or time.perf_counter()-debut > 35:
+                raise RuntimeError(jeu._failed or 'Délai dépassé')
+            next(actions)
+        except StopIteration:
+            rapport['statut'] = 'mesuré'
+            fin()
+        except Exception:
+            rapport.update(statut='échec', erreur=traceback.format_exc())
+            u.log_error(rapport['erreur'])
+            fin()
+
+    jeu.install()
+    actions = epreuve()
+    handle = u.register_slate_post_tick_callback(tick)
+    try:
+        reglages.set_editor_property(option, False)
+        lev.editor_request_begin_play()
+    except Exception:
+        rapport['statut'] = 'lancement refusé'
+        fin()
+        raise

@@ -39,16 +39,8 @@ def comparer(avant, apres):
 
 
 def verifier(u):
-    projet = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
-    attendu = (Path.home() / 'projects' / 'AelyraOrea-Astra').resolve()
-    if projet != attendu or not (projet/'AelyraOrea.uproject').is_file():
-        raise RuntimeError('Projet Astra requis')
-    level = u.get_editor_subsystem(u.LevelEditorSubsystem)
-    if level.is_in_play_in_editor():
-        raise RuntimeError('Terminer le jeu avant le test')
-    world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
-    if world.get_path_name().split('.')[0] != CARTE:
-        raise RuntimeError('Ouvrir la copie L_Astra_L_Quai')
+    from astra_releve import garde
+    projet, _, level = garde(u, CARTE)
     return projet, level
 
 
