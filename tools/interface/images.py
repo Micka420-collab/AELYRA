@@ -1,7 +1,10 @@
-"""Liste des images que les écrans demandent : nom de texture, taille en points, marges d'étirement, part utile du fichier.
+"""Ce que le jeu lit en plus des fiches : la liste des images et le catalogue des objets, des lieux et des personnages.
 
-    python -m tools.interface.images --kit DOSSIER_DU_KIT --images DOSSIER_DES_IMAGES      écrit design/interface/images.json
-    python -m tools.interface.images --verifier                                            compare la liste aux fiches et au C++
+    python -m tools.interface.images --kit DOSSIER_DU_KIT --images DOSSIER_DES_IMAGES      écrit images.json et catalogue.json
+    python -m tools.interface.images --verifier                                            les compare aux fiches, au C++ et aux données
+
+images.json donne, pour chaque image, sa texture, sa taille en points, ses marges d'étirement et la part utile du fichier.
+catalogue.json reprend design/data ; seules les cartes, peintes avec les images, y ajoutent leurs repères.
 
 Les PNG ne sont pas dans le dépôt : ils vivent dans le dossier partagé, puis dans le projet Unreal. Le fichier écrit est lu
 par UAelyraEcrans, par tools/interface/unreal/importer.py et par la page d'essai. Une image peut être livrée en plus haute
@@ -16,6 +19,7 @@ from tools.interface import catalogue, fiche
 
 ROOT = Path(__file__).resolve().parents[2]
 SHEET = ROOT / "design" / "interface" / "images.json"
+CATALOG = SHEET.with_name("catalogue.json")
 NATIVE = ROOT / "native" / "interface"
 KEY = re.compile(r'"((?:UI|Cartes|Icones)/\w+)"')
 # Marges d'étirement des cadres du kit, données par le fil Unreal : gauche, haut, droite, bas, en fraction de l'image.
@@ -137,6 +141,25 @@ def check(text=None):
     return sorted(asked - listed), sorted(k for k in listed - asked if not k.startswith("Cartes/"))
 
 
+def catalog_text(maps):
+    """Une ligne par objet : une donnée changée se lit d'un coup d'œil dans l'historique."""
+    data = catalogue.build(maps)
+    parts = []
+    for key, value in data.items():
+        if isinstance(value, list):
+            body = "[\n" + ",\n".join("    " + json.dumps(v, ensure_ascii=False) for v in value) + "\n  ]"
+        else:
+            body = "{" + ("\n" + ",\n".join(f"    {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}" for k, v in value.items()) + "\n  " if value else "") + "}"
+        parts.append(f"  {json.dumps(key)}: {body}")
+    return "{\n" + ",\n".join(parts) + "\n}\n"
+
+
+def stale():
+    """Vrai si catalogue.json ne reflète plus design/data."""
+    text = CATALOG.read_text("utf-8")
+    return text != catalog_text(json.loads(text)["maps"])
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--kit")
@@ -145,13 +168,15 @@ def main():
     o = p.parse_args()
     if o.verifier:
         lost, idle = check()
-        print(f"images absentes : {lost or 'aucune'}\nimages sans usage : {idle or 'aucune'}")
-        raise SystemExit(1 if lost else 0)
+        old = stale()
+        print(f"images absentes : {lost or 'aucune'}\nimages sans usage : {idle or 'aucune'}\ncatalogue : {'à refaire' if old else 'à jour'}")
+        raise SystemExit(1 if lost or old else 0)
     if not o.kit or not o.images:
         p.error("--kit et --images sont nécessaires pour écrire la liste")
     source = Images(o.kit, o.images)
     found, lost = build(source, sorted(set(wanted()) | {f"Cartes/{z}" for z in source.maps}))
     SHEET.write_text(render(found), "utf-8")
+    CATALOG.write_text(catalog_text({z: m["maps"] for z, m in source.maps.items()}), "utf-8")
     print(f"{SHEET.relative_to(ROOT)} : {len(found)} images" + (f", absentes : {', '.join(lost)}" if lost else ""))
 
 

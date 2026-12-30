@@ -109,6 +109,18 @@ void inventory(const Case& c) {
     check(v.requests().size() == 1, "réparation demandée");
     v.gold(0); v.act(Act::Alt3); check(!v.dialog().open && !text(v, "Avis").empty(), "bourse vide : refus expliqué");
 
+    // Un serveur qui ne connaît ni repas ni réparation : rien d'inventé à l'écran, et aucune demande perdue.
+    v.verbs({"equip", "unequip"}); v.show("rib_bread"); v.refresh();
+    check(!on(v, "Usure") && !on(v, "Repas_Vide"), "usure et repas cachés tant que le serveur les ignore");
+    v.requests(); v.act(Act::Accept);
+    check(v.requests().empty() && text(v, "Avis") == kLater, "manger expliqué au lieu d'être demandé");
+    v.gold(100); v.act(Act::Alt3);
+    check(!v.dialog().open && text(v, "Avis") == kLater, "réparer expliqué au lieu d'être demandé");
+    v.act(Act::Down); check(!on(v, "Avis"), "l'avis disparaît au geste suivant");
+    verify(v, sheet, "serveur sans repas");
+    v.verbs({}); v.refresh();
+    check(on(v, "Usure") && on(v, "Repas_Vide"), "tout revient quand le serveur connaît ces demandes");
+
     // Un objet neuf porte une marque jusqu'à ce qu'on le regarde.
     v.feed("etat", c.data["etat"]);
     std::map<std::string, long long> more;

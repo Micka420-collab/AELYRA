@@ -52,6 +52,11 @@ void journal(const Case& c) {
     check(t.tracked() == t.chosen() && !t.tracked().empty(), "Entrée suit la quête choisie");
     auto asked = t.requests();
     check(asked.size() == 1 && asked[0].verb == "suivre_quete" && asked[0].args[0] == t.tracked(), "une seule demande, avec la quête");
+    t.answer("ouvrir_ecran", false, "Cet écran n’est pas encore relié au jeu"); t.refresh();
+    check(on(t, "Avis"), "un refus s'affiche");
+    t.act(Act::Down); check(!on(t, "Avis"), "le refus disparaît au geste suivant");
+    t.answer("ouvrir_ecran", false, "Refus"); t.mouse(Mouse::Click, "Ligne_01"); check(!on(t, "Avis"), "ou au clic suivant");
+    t.show(t.tracked());
     QuestRow done;
     done.id = t.tracked(); done.title = "Finie"; done.state = QuestState::Done; done.tab = QuestTab::Main;
     t.patch({done});

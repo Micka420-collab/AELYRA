@@ -91,8 +91,7 @@ def fonts(out, kit, images):
     css = []
     for name, weight, style in FACES:
         options = subset.Options(flavor="woff2", layout_features=["kern", "liga", "mark"])
-        file = next(f for f in (Path(d) / "polices" / f"{name}.ttf" for d in (kit, images)) if f.exists())
-        font = subset.load_font(str(file), options)
+        font = subset.load_font(str(ROOT / "design" / "interface" / "polices" / f"{name}.ttf"), options)
         cut = subset.Subsetter(options)
         cut.populate(text=LETTERS)
         cut.subset(font)

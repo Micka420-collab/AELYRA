@@ -1,7 +1,6 @@
 #include "AelyraEcranParts.h"
 
 #include "Engine/Texture2D.h"
-#include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/SlateBrush.h"
 #include "Widgets/Input/SEditableText.h"
@@ -104,6 +103,7 @@ TSharedRef<SWidget> UAelyraEcranField::RebuildWidget()
 		.SelectAllTextWhenFocused(true)
 		.RevertTextOnEscape(false)
 		.ClearKeyboardFocusOnCommit(false)
+		.AllowContextMenu(false)
 		.OnKeyDownHandler(FOnKeyDown::CreateWeakLambda(this, [this](const FGeometry&, const FKeyEvent& Event) { return OnTyped.IsBound() ? OnTyped.Execute(Event) : FReply::Unhandled(); }))
 		.OnTextChanged(FOnTextChanged::CreateUObject(this, &UAelyraEcranField::Changed));
 	return Box.ToSharedRef();
@@ -141,7 +141,7 @@ void UAelyraEcranField::SetColor(const FLinearColor& Fresh)
 void UAelyraEcranField::Edit()
 {
 	if (!Box.IsValid()) return;
-	FSlateApplication::Get().SetKeyboardFocus(Box, EFocusCause::SetDirectly);
+	SetUserFocus(GetOwningPlayer());                             // en écran partagé, chacun garde son clavier
 	Box->SelectAllText();
 }
 

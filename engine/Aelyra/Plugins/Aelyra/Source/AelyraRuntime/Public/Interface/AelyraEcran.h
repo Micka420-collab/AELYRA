@@ -26,9 +26,12 @@ public:
 	void Conceal();                                              // à la fermeture : rend les images, garde l'état
 	void Flush();                                                // affiche ce qui a changé et transmet demandes, sons et fermeture
 	void ImageReady(const FString& Key);
+	bool IsStuck() const;                                        // fermeture demandée, mais la touche n'a jamais été relâchée
 
 protected:
 	virtual FReply NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
+	virtual FReply NativeOnKeyUp(const FGeometry& Geometry, const FKeyEvent& Event) override;
+	virtual FNavigationReply NativeOnNavigation(const FGeometry& Geometry, const FNavigationEvent& Event, const FNavigationReply& Default) override;
 	virtual FReply NativeOnAnalogValueChanged(const FGeometry& Geometry, const FAnalogInputEvent& Event) override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 	virtual FReply NativeOnMouseButtonDoubleClick(const FGeometry& Geometry, const FPointerEvent& Event) override;
@@ -55,15 +58,16 @@ private:
 	void Paint(int32 Part);                                      // image ou couleur du nœud, dans son état actuel
 	void Look(int32 Part, const std::string& Name);
 
-	int32 HitAt(const FVector2D& Cursor) const;                  // widget sensible le plus haut sous ce point, ou INDEX_NONE
+	int32 HitAt(const FVector2D& Point) const;                  // widget sensible le plus haut sous ce point, ou INDEX_NONE
 	void Hover(int32 Part);
-	void Slide(const FVector2D& Cursor);
-	void Carry(const FVector2D& Cursor);
-	void Let(bool bDrop, const FVector2D& Cursor);               // fin d'un appui, avec ou sans dépôt
+	void Slide(const FVector2D& Point);
+	void Carry(const FVector2D& Point);
+	void Let(bool bDrop, const FVector2D& Point);               // fin d'un appui, avec ou sans dépôt
 	bool Send(uint8 Gesture, int32 Part);                        // Gesture : aelyra::ui::Mouse
 	void Do(uint8 Gesture);                                      // Gesture : aelyra::ui::Act
 	FReply Typed(int32 Part, const FKeyEvent& Event);
 	bool IsTyping() const;
+	void Leave();                                                // rend la main au jeu, touche relâchée
 	void Turn();                                                 // page tournée : texte ramené en haut, entrée douce
 	void FadeIn();
 };

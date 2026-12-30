@@ -23,14 +23,6 @@ struct FAelyraEcranPicture
 	FLinearColor Tint = FLinearColor::White;
 	float Part = 1;                                              // une jauge ne montre que sa part gauche
 	FVector2D Wanted = FVector2D::ZeroVector;                    // taille souhaitée : un fond étiré ne doit rien élargir
-};                                // part utile du fichier, de haut gauche à bas droite
-	float Slice[4] = {0, 0, 0, 0};                               // gauche, haut, droite, bas, en fraction
-	bool bSliced = false;
-	bool bCover = false;                                         // garde ses proportions et déborde, comme un décor
-	bool bDraw = false;
-	FLinearColor Tint = FLinearColor::White;
-	float Part = 1;                                              // une jauge ne montre que sa part gauche
-	FVector2D Wanted = FVector2D::ZeroVector;                    // taille souhaitée : un fond étiré ne doit rien élargir
 };
 
 UCLASS(NotBlueprintable)

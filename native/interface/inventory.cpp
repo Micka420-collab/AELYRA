@@ -200,7 +200,7 @@ Inventory::Offer Inventory::offer(const std::string& id, int slot) const {
         if (o.why.empty() && item.min_level > level_) o.why = "Demande le niveau\u00A0" + number(item.min_level);
         return o;
     }
-    if (item.category == "consumable" && item.meal) return {"Manger", "meal.eat", {id}, ""};
+    if (item.category == "consumable" && item.meal) return {"Manger", "meal.eat", {id}, can("meal.eat") ? "" : kLater};
     if (item.category == "housing") return {"Aller à la demeure", "ouvrir_ecran", {"Demeure"}, ""};
     if (pocket(item.category) == 4) return {"Aller aux montures", "ouvrir_ecran", {"Montures"}, ""};
     return {};
@@ -282,6 +282,7 @@ void Inventory::wrote(const std::string& field, const std::string& text) {
 }
 
 void Inventory::ask_repair() {
+    if (!can("gear.repair")) { notice_ = kLater; cue("Refuser"); return; }
     if (wear_.cost <= 0) { notice_ = "Rien à réparer"; cue("Refuser"); return; }
     if (gold_ <= 0) { notice_ = "Il te faut au moins une pièce d’or"; cue("Refuser"); return; }
     Dialog d;
@@ -361,6 +362,7 @@ void Inventory::draw_stats(const std::string& id, int slot) {
     line(2, "Armure", number(whole(figures_.armor)), 0);
     line(3, "Vitesse", tenth(figures_.speed) + "\u00A0m/s", 0);
 
+    view_.shown("Usure", can("gear.repair"));                     // un serveur qui ne répare pas ne dit pas non plus l'usure
     view_.value("Usure_Barre", 1 - wear_.share);
     view_.text("Usure_Texte", wear_.worn_out ? "Hors d’usage" : wear_.cost > 0 ? "État " + number(whole(100 * (1 - wear_.share))) + "\u202F%" : "Comme neuf");
     draw_button(view_, "Reparer_00", wear_.cost > 0 ? "Réparer, " + number(wear_.cost) + "\u00A0or" : "Rien à réparer", wear_.cost > 0, lit("Reparer", 0));
@@ -369,7 +371,7 @@ void Inventory::draw_stats(const std::string& id, int slot) {
 void Inventory::draw_meal() {
     const bool on = !meal_.empty() && meal_until_ > now_;
     view_.shown("Repas", on);
-    view_.shown("Repas_Vide", !on);
+    view_.shown("Repas_Vide", !on && can("meal.eat"));
     if (!on) return;
     view_.image("Repas_Icone", icon(meal_));
     view_.text("Repas_Nom", catalog_.item(meal_).name);

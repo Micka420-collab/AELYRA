@@ -38,7 +38,6 @@ THIRD_PARTY_INCLUDES_START
 THIRD_PARTY_INCLUDES_END
 
 namespace ui = aelyra::ui;
-using AelyraNative::ToName;
 using AelyraNative::ToStd;
 using AelyraNative::ToString;
 
@@ -76,7 +75,9 @@ struct FAelyraEcransBody
 	std::map<std::string, FString> Assets;                       // clé d'image -> nom de la texture
 	TSharedPtr<const FCompositeFont> Faces[4];                   // demi-gras, gras, italique, gras italique
 	std::map<std::string, std::pair<double, double>> Goals;      // but de chaque quête, en mètres
-	std::string Walked;                                          // quête dont le chemin est affiché
+	std::string Walked;                                          // quête dont le chemin est affiché, et vers où
+	std::pair<double, double> WalkedTo;
+	bool bWalked = false;
 };
 
 UAelyraEcranSettings::UAelyraEcranSettings()
@@ -117,9 +118,16 @@ void UAelyraEcrans::Deinitialize()
 void UAelyraEcrans::PlayerControllerChanged(APlayerController* Fresh)
 {
 	Super::PlayerControllerChanged(Fresh);
+	const bool bWasOpen = !Current.IsNone();
 	Unbind();
 	Made.Empty();                                                // un widget appartient à son contrôleur
 	Player = Fresh;
+	if (bWasOpen && Fresh)
+	{
+		// L'ancien contrôleur n'existe plus pour rendre la main au jeu, et la fenêtre garde le réglage d'une carte à l'autre.
+		Fresh->SetInputMode(FInputModeGameOnly());
+		Fresh->SetShowMouseCursor(false);
+	}
 	if (!Fresh || Bind()) return;
 	// Le contrôleur arrive avant ses touches et, chez un client, avant son profil.
 	Binding = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this](float) { return Player.IsValid() && !Bind(); }), 0.2f);
@@ -147,7 +155,7 @@ bool UAelyraEcrans::Bind()
 		UInputAction* Action = NewObject<UInputAction>(Keys);
 		Action->ValueType = EInputActionValueType::Boolean;
 		Keys->MapKey(Action, Key);
-		Input->BindActionValueLambda(Action, ETriggerEvent::Started, [this, Screen = Screen](const FInputActionValue&) { Toggle(Screen); });
+		Input->BindActionValueLambda(Action, ETriggerEvent::Started, [this, Wanted = Screen](const FInputActionValue&) { Toggle(Wanted); });
 	}
 	Now->PushInputComponent(Input);
 	Mapper->AddMappingContext(Keys, 1);
@@ -188,16 +196,29 @@ bool UAelyraEcrans::Open(FName Screen)
 		UE_LOG(LogAelyra, Warning, TEXT("Écran %s : le jeu ne lui fournit pas encore de données"), *Screen.ToString());
 		return false;
 	}
-	TObjectPtr<UAelyraEcran>& Widget = Made.FindOrAdd(Screen);
+	if (Profile->Revision == 0 || !FAelyraData::Get()) return false;          // rien reçu du serveur : l'écran en cours reste ouvert
+	UAelyraEcran* Widget = Made.FindRef(Screen);
 	if (!Widget)
 	{
-		UAelyraEcran* Fresh = CreateWidget<UAelyraEcran>(Now);
-		if (!Fresh || !Fresh->Setup(Screen, *this)) { Made.Remove(Screen); return false; }
-		Widget = Fresh;
+		Widget = CreateWidget<UAelyraEcran>(Now);
+		if (!Widget || !Widget->Setup(Screen, *this)) return false;
+		std::vector<std::string> Known = {"suivre_quete", "ouvrir_ecran"};    // traitées ici même, dans Ask
+		for (const aelyra::Realm::Verb& Verb : aelyra::Realm::verbs()) Known.push_back(Verb.name);
+		Widget->GetScreen().verbs(Known);
+		Made.Add(Screen, Widget);
 	}
 	Close();
+	if (!Current.IsNone()) return false;                         // quelqu'un a ouvert un autre écran en apprenant cette fermeture
 	Current = Screen;
-	if (!Fill()) { Current = NAME_None; return false; }
+	Body->bWalked = false;
+	if (!Fill())
+	{
+		Current = NAME_None;
+		Textures.Empty();
+		++Era;
+		Coming = 0;
+		return false;
+	}
 	Widget->AddToPlayerScreen(GetDefault<UAelyraEcranSettings>()->ZOrder);
 	Widget->Reveal();
 	Beat();
@@ -237,12 +258,15 @@ void UAelyraEcrans::Toggle(FName Screen)
 	else Open(Screen);
 }
 
-bool UAelyraEcrans::KeyPressed(const FKey& Key)
+bool UAelyraEcrans::IsScreenKey(const FKey& Key) const
 {
 	const FName* Screen = GetDefault<UAelyraEcranSettings>()->Keys.Find(Key);
-	if (!Screen) return false;
-	Toggle(*Screen);
-	return true;
+	return Screen && !Screen->IsNone();
+}
+
+void UAelyraEcrans::KeyPressed(const FKey& Key)
+{
+	if (IsScreenKey(Key)) Toggle(GetDefault<UAelyraEcranSettings>()->Keys.FindRef(Key));
 }
 
 void UAelyraEcrans::Track(FName Quest)
@@ -266,18 +290,20 @@ bool UAelyraEcrans::Fill()
 		ui::Journal& Page = static_cast<ui::Journal&>(Widget->GetScreen());
 		std::vector<ui::QuestRow> Rows = ui::quest_rows(*Rules, Mine->State(), Mine->World());
 		Body->Goals.clear();
-		Body->Walked.clear();
 		for (const ui::QuestRow& Row : Rows) if (Row.located) Body->Goals[Row.id] = {Row.x, Row.y};
 		Page.quests(std::move(Rows));
 		Page.track(ToStd(Tracked));
+		if (Page.tracked().empty() && !Tracked.IsNone()) { Tracked = NAME_None; OnTracked.Broadcast(Tracked); }
+		Locate();
+		Trail();
 		return true;
 	}
 	ui::Inventory& Bag = static_cast<ui::Inventory&>(Widget->GetScreen());
 	aelyra::Build Build;
 	Build.class_id = ToStd(Mine->Class);
 	Build.level = Mine->Level;
-	std::string Path;                                            // un FName oublie la casse dans un jeu livré : on reprend le nom des règles
-	for (const auto& [Story, Fight] : Rules->voies) if (ToName(Story) == Mine->Voie) { Path = Story; Build.voie = Fight; }
+	const std::string Path = ToStd(Mine->Voie);
+	if (const auto Found = Rules->voies.find(Path); Found != Rules->voies.end()) Build.voie = Found->second;
 	std::map<std::string, long long> Items;
 	for (const FAelyraStack& Row : Mine->Bag) Items[ToStd(Row.Item)] += Row.Count;
 	for (const FAelyraWorn& Row : Mine->Worn) Build.gear[ToStd(Row.Slot)] = ToStd(Row.Item);
@@ -303,32 +329,41 @@ void UAelyraEcrans::Beat()
 	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
 	const UWorld* World = Player.IsValid() ? Player->GetWorld() : nullptr;
 	if (!Widget || !World) return;
+	// Retiré de la fenêtre par quelqu'un d'autre, ou touche jamais relâchée : le jeu doit reprendre la main.
+	if (!Widget->IsInViewport() || Widget->IsStuck()) { Close(); return; }
 	if (const AGameStateBase* Game = World->GetGameState()) Widget->GetScreen().clock(static_cast<long long>(Game->GetServerWorldTimeSeconds()));
-	if (Current == JournalId)
-	{
-		const aelyra::Library* Rules = FAelyraData::Get();
-		const AAelyraBody* Hero = Profile.IsValid() ? Profile->GetBody() : nullptr;
-		if (Rules && Hero)
-		{
-			ui::Journal& Page = static_cast<ui::Journal&>(Widget->GetScreen());
-			const FVector At = Hero->GetActorLocation() / AelyraNative::Meter;
-			const aelyra::Place* Place = Rules->places.empty() ? nullptr : Rules->place(ToStd(GetDefault<UAelyraSettings>()->Place));
-			const std::string Zone = ui::zone_at(Place, At.X, At.Y);
-			Page.hero(Zone, At.X, At.Y, FMath::DegreesToRadians(Hero->GetActorRotation().Yaw));
-			Page.shelter(ui::safe_zone(*Rules, Zone));
-			Trail();
-		}
-	}
+	if (Current == JournalId) Locate();
 	Widget->Flush();
 }
 
+void UAelyraEcrans::Locate()
+{
+	const aelyra::Library* Rules = FAelyraData::Get();
+	const AAelyraBody* Hero = Profile.IsValid() ? Profile->GetBody() : nullptr;
+	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
+	if (!Rules || !Hero || !Widget) return;
+	ui::Journal& Page = static_cast<ui::Journal&>(Widget->GetScreen());
+	const FVector At = Hero->GetActorLocation() / AelyraNative::Meter;
+	const aelyra::Place* Place = Rules->places.empty() ? nullptr : Rules->place(ToStd(GetDefault<UAelyraSettings>()->Place));
+	const std::string Zone = ui::zone_at(Place, At.X, At.Y);
+	Page.hero(Zone, At.X, At.Y, FMath::DegreesToRadians(Hero->GetActorRotation().Yaw));
+	Page.shelter(ui::safe_zone(*Rules, Zone));
+}
+
+// La carte ne trace que la quête suivie. Un chemin par quête et par but : le héros ne marche pas pendant qu'il lit.
 void UAelyraEcrans::Trail()
 {
-	ui::Journal& Page = static_cast<ui::Journal&>(Made.FindRef(Current)->GetScreen());
-	if (Page.chosen() == Body->Walked) return;
-	Body->Walked = Page.chosen();
+	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
+	if (!Widget || Current != JournalId) return;
+	ui::Journal& Page = static_cast<ui::Journal&>(Widget->GetScreen());
+	const std::string Quest = ToStd(Tracked);
+	const auto Goal = Body->Goals.find(Quest);
+	const std::pair<double, double> Aim = Goal == Body->Goals.end() ? std::pair<double, double>() : Goal->second;
+	if (Body->bWalked && Quest == Body->Walked && Aim == Body->WalkedTo) return;
+	Body->bWalked = true;
+	Body->Walked = Quest;
+	Body->WalkedTo = Aim;
 	std::vector<std::pair<double, double>> Points;
-	const auto Goal = Body->Goals.find(Body->Walked);
 	const AAelyraBody* Hero = Profile.IsValid() ? Profile->GetBody() : nullptr;
 	// Sans maillage de navigation chez ce joueur, la carte montre le but sans le chemin.
 	if (Goal != Body->Goals.end() && Hero && FNavigationSystem::GetCurrent<UNavigationSystemV1>(Hero->GetWorld()))
@@ -340,11 +375,19 @@ void UAelyraEcrans::Trail()
 	Page.trail(std::move(Points));
 }
 
+void UAelyraEcrans::Forget()
+{
+	if (Tracked.IsNone() || !Profile.IsValid() || !Profile->State().done.count(ToStd(Tracked))) return;
+	Tracked = NAME_None;
+	OnTracked.Broadcast(Tracked);
+}
+
 void UAelyraEcrans::Changed()
 {
+	Forget();
 	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
 	if (!Widget || !Fill()) return;
-	Widget->GetScreen().refresh();
+	if (Current == InventoryId) Widget->GetScreen().refresh();   // le journal se redessine déjà en recevant ses quêtes
 	Widget->Flush();
 }
 
@@ -352,7 +395,13 @@ void UAelyraEcrans::Changed()
 
 void UAelyraEcrans::Ask(UAelyraEcran& From, const FString& Verb, const TArray<FString>& Args)
 {
-	if (Verb == TEXT("suivre_quete")) { Tracked = Args.IsEmpty() ? NAME_None : FName(*Args[0]); OnTracked.Broadcast(Tracked); return; }
+	if (Verb == TEXT("suivre_quete"))
+	{
+		Tracked = Args.IsEmpty() ? NAME_None : FName(*Args[0]);
+		OnTracked.Broadcast(Tracked);
+		Trail();
+		return;
+	}
 	if (Verb == TEXT("ouvrir_ecran"))
 	{
 		// Après l'affichage en cours : l'écran qui demande se ferme.
@@ -363,15 +412,18 @@ void UAelyraEcrans::Ask(UAelyraEcran& From, const FString& Verb, const TArray<FS
 		return;
 	}
 	if (!Profile.IsValid()) { From.GetScreen().answer(ToStd(Verb), false, "Le serveur ne répond pas"); return; }
-	Waiting.Add(Verb);
+	Waiting.Emplace(Verb, Current);
 	Profile->Request(Verb, Args);
 }
 
 void UAelyraEcrans::Replied(const FString& Verb, bool bOk, const FString& Why, FName What)
 {
-	if (Waiting.RemoveSingle(Verb) == 0) return;                 // demande faite ailleurs que dans un écran
+	const int32 Asked = Waiting.IndexOfByPredicate([&Verb](const TPair<FString, FName>& Row) { return Row.Key == Verb; });
+	if (Asked == INDEX_NONE) return;                             // demande faite ailleurs que dans un écran
+	const FName Asker = Waiting[Asked].Value;
+	Waiting.RemoveAt(Asked);
 	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
-	if (!Widget) return;
+	if (!Widget || Asker != Current) return;                     // l'avis n'a de sens que sur l'écran qui a demandé
 	Widget->GetScreen().answer(ToStd(Verb), bOk, ToStd(Why));
 	Widget->Flush();
 }

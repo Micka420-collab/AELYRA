@@ -9,6 +9,7 @@
 #pragma once
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -107,6 +108,8 @@ public:
     // Données au format des essais et du navigateur. Unreal appelle les fonctions typées de chaque écran.
     // Rend faux, sans rien changer, si `what` ou une valeur est inconnue.
     virtual bool feed(const std::string& what, const Json& data) = 0;
+    // Demandes que le serveur sait traiter. Sans appel, toutes. Une autre ne part pas : la personne lit pourquoi.
+    void verbs(const std::vector<std::string>& known) { verbs_.clear(); verbs_.insert(known.begin(), known.end()); }
     void clock(long long seconds) { if (seconds != now_) { now_ = seconds; tick(); } }   // heure du monde, une fois par seconde
     void device(Device d) { if (device_ != d) { device_ = d; refresh(); } }
     void reopen() { view_.forget(); refresh(); }
@@ -119,7 +122,8 @@ public:
     void opened() { closing_ = false; }
 
 protected:
-    void ask(const std::string& verb, const std::vector<std::string>& args = {}) { requests_.push_back({verb, args}); }
+    bool can(const std::string& verb) const { return verbs_.empty() || verbs_.count(verb); }
+    void ask(const std::string& verb, const std::vector<std::string>& args = {});
     void cue(const std::string& name) { cues_.push_back(name); }     // son ou animation nommés dans la fiche
     void edit(const std::string& field) { editing_ = field; cue("Saisir"); }
     void close() { closing_ = true; cue("Fermer"); }
@@ -132,11 +136,13 @@ protected:
 
 private:
     std::vector<Request> requests_;
+    std::set<std::string> verbs_;
     std::vector<std::string> cues_;
     std::string editing_;
     bool closing_ = false;
 };
 
+inline constexpr const char* kLater = "Pas encore possible dans cette version du jeu";
 const char* key_label(Act action, Device device);    // « Entrée », « A »… remplacé dans Unreal par la touche réelle
 std::string fold(const std::string& text);           // minuscules sans accents, pour chercher « epee » dans « Épée »
 bool contains(const std::string& folded, const std::string& needle);  // tous les mots, dans n'importe quel ordre

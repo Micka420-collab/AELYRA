@@ -31,6 +31,11 @@ public class AelyraRuntime : ModuleRules
 		}
 		// Fiches d'écran, catalogue, liste des images et polices. Les textures passent par la cuisson, comme tout autre contenu.
 		string Sheets = Path.Combine(Shared, "design", "interface");
+		foreach (string Needed in new[] { "catalogue.json", "images.json", "polices/Alegreya-Medium.ttf" })
+		{
+			// Sans eux, les écrans s'ouvriraient vides ou sans leur police, sans que la construction ne dise rien.
+			if (!File.Exists(Path.Combine(Sheets, Needed))) throw new BuildException("AELYRA : il manque design/interface/" + Needed + ". Voir tools/interface/images.py.");
+		}
 		foreach (string Source in Directory.GetFiles(Sheets, "*", SearchOption.AllDirectories))
 		{
 			RuntimeDependencies.Add(Path.Combine("$(PluginDir)", "Interface", Path.GetRelativePath(Sheets, Source)), Source, StagedFileType.UFS);

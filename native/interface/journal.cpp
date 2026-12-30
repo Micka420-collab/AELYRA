@@ -170,6 +170,8 @@ bool Journal::press() {
 }
 
 bool Journal::act(Act action) {
+    const bool had = !notice_.empty();
+    notice_.clear();                                  // un avis reste jusqu'au geste suivant
     bool used = false;
     const Zone& list = focus_.zone("Ligne");
     const bool on_list = focus_.on("Ligne") && list.count > 0;
@@ -206,7 +208,7 @@ bool Journal::act(Act action) {
             break;
         default: break;
     }
-    if (used) refresh();
+    if (used || had) refresh();
     return used;
 }
 
@@ -232,7 +234,9 @@ bool Journal::mouse(Mouse event, const std::string& widget) {
     if (widget == "Historique") return act(Act::Alt1);
     if (!pooled) { zone = widget; slot = 0; }
     const Zone& z = focus_.zone(zone);
-    if (!z.holds(slot)) return false;
+    const bool had = !notice_.empty();
+    notice_.clear();
+    if (!z.holds(slot)) { if (had) refresh(); return false; }
     focus_.go(zone, z.index(slot));
     const bool quest = zone == "Ligne" && lines_[size_t(z.at)].quest >= 0;
     if (quest) follow_focus();                        // un clic choisit la quête, il ne la suit pas
