@@ -1672,6 +1672,131 @@
       ]
     },
     {
+      "id": "q_ready_bag",
+      "journal": "exploration",
+      "chapter": "ch8_what_we_remember",
+      "opens_week": 49,
+      "summary": "Hédra a demandé à sa classe ce qu’il y a derrière la porte, à la maison. Trente-trois fois la même réponse : un sac, avec une corde, une bougie, deux tartines et des chaussettes. Personne ne sait pour aller où.",
+      "summary_after": [
+        {
+          "text": "Au quarantième jour, toute la ville avait signé pour descendre relever Halmyre. L’Ancre a mangé ce souvenir-là avant tous les autres. Les gens se sont réveillés avec un sac fait, et l’ont posé derrière leur porte."
+        }
+      ],
+      "fallback": "La classe campe sur la grève jusqu’à ton retour. Hédra a prévu des jeux calmes. C’était optimiste.",
+      "failure": "Aucun échec possible. Un escargot égaré se retrouve toujours.",
+      "steps": [
+        {
+          "id": "hedra",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "hedra",
+          "objective": "Écouter l’enquête de la classe",
+          "dialogue": [
+            {"id": "l01", "speaker": "hedra", "text": "La question était facile : « Derrière la porte, chez vous, il y a quoi ? » Trente-trois sacs. Aucun enfant ne trouvait ça bizarre. Moi, si. J’en ai un aussi."}
+          ]
+        },
+        {
+          "id": "bags",
+          "kind": "interact",
+          "zone_id": "orea_refuge",
+          "objective": "Ouvrir trois sacs",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Chez la boulangère. « On change les tartines le lundi, dit-elle. Deux. Ma grand-mère disait : toujours deux. » Elle s’arrête. « Pourquoi deux ? »"},
+            {"id": "l02", "speaker": "narrator", "text": "Chez le barbier. Les chaussettes lui iraient jusqu’aux genoux. « C’est la tradition, dit-il. Il faut prendre la mauvaise taille. »"},
+            {"id": "l03", "speaker": "narrator", "text": "Chez toi. Il était fourni avec les clés, et tu n’y avais jamais touché. Les tartines sont fraîches. Tovan regarde ailleurs."}
+          ]
+        },
+        {
+          "id": "stone",
+          "kind": "travel",
+          "zone_id": "molt_shore",
+          "npc_id": "elyon",
+          "objective": "Rejoindre la Pierre des Partants",
+          "risk_notice": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "elyon", "text": "Elle a commencé cette nuit. L’Ancre rend à chacun ce qu’elle lui a pris. Et ça, ce n’était à personne. C’était à la pierre. Approche. On entend le ciseau."}
+          ]
+        },
+        {
+          "id": "days",
+          "kind": "decipher",
+          "zone_id": "molt_shore",
+          "objective": "Lire les cinq jours qui manquaient",
+          "count": 5,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "« Jour 36. J’ai raconté la bulle. La capitaine m’a crue. Elle a demandé, tout haut, qui voulait descendre. J’ai gravé mon nom la première. »"},
+            {"id": "l02", "speaker": "narrator", "text": "« Jour 37. Cent quarante noms. Le vieux Lambert a signé deux fois, pour être sûr. »"},
+            {"id": "l03", "speaker": "narrator", "text": "« Jour 38. Neuf cents. On prépare des sacs. Une corde, une bougie, des chaussettes. Deux tartines : une pour soi, une pour la personne qu’on relève. »"},
+            {"id": "l04", "speaker": "narrator", "text": "« Jour 39. Il n’y a plus de pain, sauf dans les sacs. Personne n’y a touché. Même les petits. »"},
+            {"id": "l05", "speaker": "narrator", "text": "« Jour 40. Mille neuf cent quatre-vingt-dix-neuf noms. On descend à l’aube. Il ne manque que la capitaine. Elle nous regarde dormir. »"}
+          ]
+        },
+        {
+          "id": "dawn",
+          "kind": "listen",
+          "zone_id": "molt_shore",
+          "npc_id": "hedra",
+          "objective": "Comprendre pourquoi il n’y a pas de jour 41",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Deux mille personnes se sont réveillées avec un sac fait, sans savoir pour où."},
+            {"id": "l02", "speaker": "hedra", "text": "Elles les ont posés derrière la porte. Au cas où cela leur reviendrait. … Et elles ont appris à leurs enfants à changer les tartines."},
+            {"id": "l03", "speaker": "hedra", "text": "Mon livre dit, page quatre : « Nos ancêtres les ont oubliés. » Ils avaient tous dit oui. Tous. Il me faut une autre page quatre."},
+            {"id": "l04", "speaker": "narrator", "text": "Dans l’angle, la lettre abandonnée. Tu sais de qui elle est. Elle a pris l’épée, elle a commencé son nom, et elle a regardé les petits dormir.", "when": {"voie": ["Kwang"]}}
+          ]
+        },
+        {
+          "id": "sisters",
+          "kind": "listen",
+          "zone_id": "halmyre",
+          "npc_id": "lubin",
+          "objective": "Porter l’histoire à Halmyre",
+          "dialogue": [
+            {"id": "l01", "speaker": "lubin", "text": "Le sac derrière la porte ? C’est celui de ma nourrice que j’ai pris pour descendre. Une dame d’Oréa. Sept ans que je croyais l’avoir volé."},
+            {"id": "l02", "speaker": "narrator", "text": "Il te montre un nom, au mur des premières gardes : Clervie. Dessous, un demi-escargot. L’autre moitié est là-haut, sur la pierre, sous le premier nom : Aubrée."}
+          ]
+        },
+        {
+          "id": "line",
+          "kind": "choice",
+          "zone_id": "molt_shore",
+          "npc_id": "hedra",
+          "objective": "Décider de la dernière ligne",
+          "dialogue": [
+            {"id": "l01", "speaker": "hedra", "text": "Il reste une ligne vide, tout en bas. La deux millième. Les petits ont apporté un ciseau. Trente-trois personnes qui savent compter, et qui te regardent."}
+          ],
+          "options": [
+            {
+              "id": "sign_line",
+              "label": "Y graver ton nom",
+              "sets": ["stone_signed"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "Deux mille. Le compte est bon, avec huit cents ans de retard. Devant la pierre, une bulle monte, et éclate. Dedans, une voix en colère dit merci."}
+              ]
+            },
+            {
+              "id": "leave_line",
+              "label": "La garder pour celle qui n’a pas signé",
+              "sets": ["stone_open"],
+              "reply": [
+                {"id": "r01", "speaker": "hedra", "text": "« Pour la capitaine, si elle change d’avis. » C’est un petit qui a trouvé la phrase. On laisse le ciseau au pied de la pierre. Le plus petit."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "supper",
+          "kind": "return",
+          "zone_id": "orea_refuge",
+          "npc_id": "hedra",
+          "objective": "Refaire ton sac",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Ce soir, dans toute la ville, on mange les tartines sur le pas des portes. Puis on refait les sacs, un par un. Cette fois, on sait pour qui."}
+          ]
+        }
+      ]
+    },
+    {
       "id": "q_breach",
       "journal": "main",
       "chapter": "ch8_what_we_remember",
@@ -1703,7 +1828,8 @@
             {"id": "l07", "speaker": "anselme", "text": "Un verrou, ça se ferme en deux fois. Tu l’avais vérifié pour moi, à l’écluse. Celui-ci, je vais l’ouvrir pareil. En deux fois.", "when": {"flag": ["anselme_lock"]}},
             {"id": "l08", "speaker": "anselme", "text": "J’ai pendu une lampe tous les vingt pas. De l’autre côté du seuil aussi. On retrouve toujours le chemin, avec vingt pas.", "when": {"flag": ["anselme_lamps"]}},
             {"id": "l09", "speaker": "odrel", "text": "J’ai apporté la cloche. Quand ce sera fini, je sonne. Un coup, et tout le monde rentre manger. Pas avant.", "when": {"flag": ["odrel_bell"]}},
-            {"id": "l10", "speaker": "odrel", "text": "On avait fini mon travail à trois, tu te rappelles ? Là, on est quatre mille. On sera rentrés pour la soupe.", "when": {"flag": ["odrel_shared"]}}
+            {"id": "l10", "speaker": "odrel", "text": "On avait fini mon travail à trois, tu te rappelles ? Là, on est quatre mille. On sera rentrés pour la soupe.", "when": {"flag": ["odrel_shared"]}},
+            {"id": "l11", "speaker": "lubin", "text": "J’ai pris le sac qui était derrière la porte. Cette fois, j’ai demandé la permission. On m’a répondu : « Enfin ! »", "when": {"flag": ["stone_signed", "stone_open"]}}
           ]
         },
         {
@@ -2081,6 +2207,115 @@
       ]
     },
     {
+      "id": "q_twelve_words",
+      "journal": "exploration",
+      "chapter": "ch8_what_we_remember",
+      "opens_week": 51,
+      "summary": "Toute l’année, des équipes ont remonté un mot du fond de chaque donjon. Une écriture d’enfant, une encre qui tache encore. Mirel les a épinglés sur la porte du phare. Il en a douze. Il dit qu’il en manque un.",
+      "summary_after": [
+        {
+          "text": "Les douze mots venaient d’en face. Partout où l’on descendait assez bas, des enfants, de l’autre côté, nous entendaient marcher. Ils ont écrit aussi petit qu’ils pouvaient, et ils ont poussé."
+        }
+      ],
+      "fallback": "Les mots restent épinglés à la porte du phare. Mirel les recompte tous les soirs.",
+      "failure": "Aucun échec possible. Un mot tombé se ramasse. L’encre, elle, reste sur les doigts.",
+      "steps": [
+        {
+          "id": "mirel",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "mirel",
+          "objective": "Rejoindre Mirel devant ses douze papiers",
+          "dialogue": [
+            {"id": "l01", "speaker": "mirel", "text": "Douze mots. J’ai tout essayé. « La lumière lit quelqu’un. » « On a gardé aussi ceci. » Plume dit que c’est de la poésie. Moi, je dis que c’est mal rangé."}
+          ]
+        },
+        {
+          "id": "order",
+          "kind": "decipher",
+          "zone_id": "orea_quay",
+          "npc_id": "mirel",
+          "objective": "Ranger les mots",
+          "count": 2,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "On les remet comme on les a trouvés : un donjon après l’autre, dans l’ordre de l’année. C’était si simple que personne n’y avait pensé."},
+            {"id": "l02", "speaker": "narrator", "text": "« Si quelqu’un lit ceci, nous aussi, on a gardé la lumière allumée. »"},
+            {"id": "l03", "speaker": "mirel", "text": "« Nous aussi. » … Nous AUSSI ! Il y avait quelqu’un ! Il y avait quelqu’un TOUT LE TEMPS !"}
+          ]
+        },
+        {
+          "id": "source",
+          "kind": "listen",
+          "zone_id": "halmyre_gate",
+          "npc_id": "ilevane",
+          "objective": "Demander à Ilévane d’où ils viennent",
+          "risk_notice": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "ilevane", "text": "Ils vous entendaient marcher. Chaque fois que quelqu’un descendait assez bas, ils glissaient un mot. Un seul, le plus petit possible. Pour ne pas faire peur."},
+            {"id": "l02", "speaker": "ilevane", "text": "Je sais ce que c’est, d’entendre marcher au-dessus. Nous, nous mettions les beaux habits. Eux, ils ont taillé un crayon."}
+          ]
+        },
+        {
+          "id": "thirteenth",
+          "kind": "choice",
+          "zone_id": "orea_quay",
+          "npc_id": "mirel",
+          "objective": "Écrire le treizième mot",
+          "dialogue": [
+            {"id": "l01", "speaker": "mirel", "text": "À la fin de la phrase, il y a une place. Pile pour un mot. Il y a toujours un treizième. Celui-là, c’est à nous, et il doit passer par le trou."}
+          ],
+          "options": [
+            {
+              "id": "write_hello",
+              "label": "« Bonjour. »",
+              "sets": ["word_hello"],
+              "reply": [
+                {"id": "r01", "speaker": "mirel", "text": "Nacre dit que chez eux, il fait jour quand ici il fait nuit. Donc c’est le bon mot. Et c’est poli. Maman va être fière. Ovelle aussi."}
+              ]
+            },
+            {
+              "id": "write_same",
+              "label": "« Pareil. »",
+              "sets": ["word_same"],
+              "reply": [
+                {"id": "r01", "speaker": "mirel", "text": "C’est ce que je dis quand je suis d’accord et que j’ai la bouche pleine. On ne peut pas être plus d’accord que ça."}
+              ]
+            },
+            {
+              "id": "draw_lamp",
+              "label": "Pas de mot : un dessin",
+              "sets": ["word_lamp"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "Tu dessines une lampe. Mirel ajoute des rayons, une porte, vous deux, et un chat qui n’était pas prévu. Il n’y a plus de place. C’est fini."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hole",
+          "kind": "interact",
+          "zone_id": "breach",
+          "npc_id": "mirel",
+          "objective": "Glisser la réponse dans la porte",
+          "dialogue": [
+            {"id": "l01", "speaker": "mirel", "text": "Maman a dit oui. Elle a d’abord dit non, et puis elle s’est entendue."},
+            {"id": "l02", "speaker": "narrator", "text": "Le trou est à hauteur d’enfant. Mirel pousse la feuille. Elle résiste. Puis, de l’autre côté, quelqu’un tire tout doucement, comme on prend une main."}
+          ]
+        },
+        {
+          "id": "reading",
+          "kind": "return",
+          "zone_id": "breach",
+          "npc_id": "mirel",
+          "objective": "Rester un moment",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "On colle l’oreille. Une voix d’enfant lit. Puis une deuxième. Puis toute une classe, en même temps, et pas du tout ensemble."},
+            {"id": "l02", "speaker": "mirel", "text": "Ils lisent aussi mal que nous. … Ils lisent exactement aussi mal que nous !"}
+          ]
+        }
+      ]
+    },
+    {
       "id": "q_second_veil",
       "journal": "main",
       "chapter": "ch8_what_we_remember",
@@ -2158,35 +2393,37 @@
             {"id": "l08", "speaker": "draven", "text": "Les quarante cuillères ont fait des petites. Il y a un jardin de cendre dans chacune des huit cités, et une seule vieille dame qui commande.", "when": {"flag": ["garden_shown"]}},
             {"id": "l09", "speaker": "draven", "text": "Elle t’envoie une salade. Elle n’a pas voulu dire d’où elle venait. Toi et moi, on sait. Mange, et prends l’air étonné.", "when": {"flag": ["garden_kept"]}},
             {"id": "l10", "speaker": "hedra", "text": "La plaque des quarante jours est dans ma classe. Quand un petit trouve le temps long, il va poser son pouce dessus, et il revient.", "when": {"flag": ["ring_school"]}},
-            {"id": "l11", "speaker": "elyon", "text": "La plaque que tu avais laissée debout sur la grève n’y est plus. Oréa est repassée par là. Je crois qu’elle l’a reprise.", "when": {"flag": ["ring_shore"]}},
-            {"id": "l12", "speaker": "alva", "text": "Ta nacre est sous ma lampe. Elle ne bat plus, mais on l’entend penser. Les gosses font la queue jusqu’à la vingtième marche.", "when": {"flag": ["pearl_lighthouse"]}},
-            {"id": "l13", "speaker": "lisane", "text": "Tu te rappelles la nacre que tu as rendue ? On m’a écrit d’en bas. Elle est dans une chambre d’enfant. Elle sert de veilleuse.", "when": {"flag": ["pearl_sea"]}},
-            {"id": "l14", "speaker": "celeste", "text": "On te lit, de dos. J’ai vu trois personnes te suivre jusqu’ici pour finir la phrase.", "when": {"flag": ["coat_out"]}},
-            {"id": "l15", "speaker": "celeste", "text": "Tu as chaud, hein ? Ne dis rien. Moi, je sais.", "when": {"flag": ["coat_in"]}},
-            {"id": "l16", "speaker": "tovan", "text": "La grande salle est pleine, ce soir. On en est à la planche numéro quatre, pour les noms. Et tu m’as fait acheter des clous.", "when": {"flag": ["nail_list"]}},
-            {"id": "l17", "speaker": "tovan", "text": "La sacoche d’Honorine se remplit toute seule. Les gens y glissent des lettres en passant. Elle parle de reprendre du service.", "when": {"flag": ["nail_satchel"]}},
-            {"id": "l18", "speaker": "last_watcher", "text": "Depuis que tu lui as répondu, la belle voix se tait. C’est tout juste si elle ne me manque pas.", "when": {"flag": ["knock_answered"]}},
-            {"id": "l19", "speaker": "last_watcher", "text": "La belle voix ? Toujours dans le couloir. Elle tient compagnie aux gardes. Elle raconte très bien, une fois qu’elle est assise.", "when": {"flag": ["knock_welcomed"]}},
-            {"id": "l20", "speaker": "ondree", "text": "Notre lettre est au mur : « À ouvrir avant. » Les élèves l’ont ouverte hier. Ils ont déjà trois idées, et deux sont meilleures que les nôtres.", "when": {"flag": ["letter_better"]}},
-            {"id": "l21", "speaker": "ondree", "text": "Notre lettre est au mur. Depuis, il y a vraiment de la soupe dans la salle d’armes. Je ne sais pas comment on en est arrivés là. C’est très bien.", "when": {"flag": ["letter_soup"]}},
-            {"id": "l22", "speaker": "alizee", "text": "J’ai donné mon premier cours de repos. Elles se sont toutes endormies. J’ai mis la note la plus haute.", "when": {"flag": ["silence_rest"]}},
-            {"id": "l23", "speaker": "alizee", "text": "Une petite m’a demandé comment s’appelait ce silence. J’ai mis un doigt sur ma bouche. Elle a compris. Elle est très forte.", "when": {"flag": ["silence_unnamed"]}},
-            {"id": "l24", "speaker": "tiberon", "text": "La carte est accrochée dans les huit cités. « Ysoline, et vous dessous. » On me la demande. Je la prête. J’en suis malade de joie.", "when": {"flag": ["map_ysoline"]}},
-            {"id": "l25", "speaker": "tiberon", "text": "Le coin de la carte est toujours vide. Chaque matin, quelqu’un vient le regarder avec ses chaussures de marche. J’ai mis un crayon à côté.", "when": {"flag": ["map_open"]}},
-            {"id": "l26", "speaker": "idran", "text": "La femme du Greffe a son tour. Première ligne, première année. J’ai mis une bougie. Personne d’autre n’a le droit de souffler dessus.", "when": {"flag": ["order_turn"]}},
-            {"id": "l27", "speaker": "idran", "text": "Une question neuve au mur, ce matin : « Et ceux d’après, qui les attend ? » Je l’ai mise tout en haut.", "when": {"flag": ["order_questions"]}},
-            {"id": "l28", "speaker": "ysmee", "text": "Une marchande vient de me rendre la monnaie en disant « halmyre ». Je lui ai demandé si elle parlait notre langue. Elle m’a dit : « Quelle langue ? »", "when": {"flag": ["word_halmyre"]}},
-            {"id": "l29", "speaker": "ysmee", "text": "Les gens se disent « oréa » pour se remercier. Du coup, personne n’arrive plus à partir. C’est la fête la plus longue de l’histoire.", "when": {"flag": ["word_orea"]}},
-            {"id": "l30", "speaker": "maro", "text": "Six heures. Tu as entendu ma cloche ? Toute la ville a posé ses outils. Même les goélands. Je n’ai jamais rien fabriqué d’aussi inutile.", "when": {"flag": ["link_bell"]}},
-            {"id": "l31", "speaker": "maro", "text": "Mon banc est pris. Par un couple. Et par Oréa, à sa manière : elle a baissé la tête, elle regarde ce qu’on lui a mis devant.", "when": {"flag": ["link_bench"]}},
-            {"id": "l32", "speaker": "maelys", "text": "Je n’ai toujours pas lu ta page. J’attends la pluie. Ça fait trois fois que je regarde le ciel d’un air fâché.", "when": {"flag": ["page_written"]}},
-            {"id": "l33", "speaker": "maelys", "text": "La page est toujours blanche. Enfin, presque. Quelqu’un y a posé une tasse. Ça fait un très beau rond.", "when": {"flag": ["page_blank"]}},
-            {"id": "l34", "speaker": "idran", "text": "La fille de l’ancrier est venue tous les jours. Elle a prêté la boîte à sa voisine, qui a ri. Il était drôle. Nous ne le savions pas.", "when": {"flag": ["house_owner"]}},
-            {"id": "l35", "speaker": "idran", "text": "Le siège des gens à qui l’on a dit non est toujours occupé. On s’y bat presque. J’ai commandé un banc.", "when": {"flag": ["house_seat"]}},
-            {"id": "l36", "speaker": "ilevane", "text": "Votre « c’est vrai » a fait des petits. La marge est pleine. Il va falloir écrire dans la marge de la marge.", "when": {"flag": ["margin_written"]}},
-            {"id": "l37", "speaker": "ilevane", "text": "On l’a relu ici, sur le quai. Personne n’est parti. Brisequille a demandé qu’on relise le passage où il s’énerve.", "when": {"flag": ["margin_read"]}},
-            {"id": "l38", "speaker": "hedra", "text": "Le conte à la moustache est l’histoire du soir préférée de huit cités. Je suis désolée. Tu ne t’en débarrasseras jamais.", "when": {"flag": ["notes_tale"]}},
-            {"id": "l39", "speaker": "hedra", "text": "Mes enquêteurs ont passé la soirée à chercher ta moustache. Ils ont conclu que tu l’avais prêtée.", "when": {"flag": ["notes_class"]}}
+            {"id": "l11", "speaker": "hedra", "text": "Page quatre, nouvelle version : « Ils avaient tous dit oui. » Dessous, les petits ont recopié les deux mille noms. Le tien est le dernier. Il est très bien écrit.", "when": {"flag": ["stone_signed"]}},
+            {"id": "l12", "speaker": "hedra", "text": "Page quatre, nouvelle version : « Ils avaient tous dit oui, sauf une. » Un petit a noté dans la marge : « Elle avait faim. » Il a eu vingt sur vingt.", "when": {"flag": ["stone_open"]}},
+            {"id": "l13", "speaker": "elyon", "text": "La plaque que tu avais laissée debout sur la grève n’y est plus. Oréa est repassée par là. Je crois qu’elle l’a reprise.", "when": {"flag": ["ring_shore"]}},
+            {"id": "l14", "speaker": "alva", "text": "Ta nacre est sous ma lampe. Elle ne bat plus, mais on l’entend penser. Les gosses font la queue jusqu’à la vingtième marche.", "when": {"flag": ["pearl_lighthouse"]}},
+            {"id": "l15", "speaker": "lisane", "text": "Tu te rappelles la nacre que tu as rendue ? On m’a écrit d’en bas. Elle est dans une chambre d’enfant. Elle sert de veilleuse.", "when": {"flag": ["pearl_sea"]}},
+            {"id": "l16", "speaker": "celeste", "text": "On te lit, de dos. J’ai vu trois personnes te suivre jusqu’ici pour finir la phrase.", "when": {"flag": ["coat_out"]}},
+            {"id": "l17", "speaker": "celeste", "text": "Tu as chaud, hein ? Ne dis rien. Moi, je sais.", "when": {"flag": ["coat_in"]}},
+            {"id": "l18", "speaker": "tovan", "text": "La grande salle est pleine, ce soir. On en est à la planche numéro quatre, pour les noms. Et tu m’as fait acheter des clous.", "when": {"flag": ["nail_list"]}},
+            {"id": "l19", "speaker": "tovan", "text": "La sacoche d’Honorine se remplit toute seule. Les gens y glissent des lettres en passant. Elle parle de reprendre du service.", "when": {"flag": ["nail_satchel"]}},
+            {"id": "l20", "speaker": "last_watcher", "text": "Depuis que tu lui as répondu, la belle voix se tait. C’est tout juste si elle ne me manque pas.", "when": {"flag": ["knock_answered"]}},
+            {"id": "l21", "speaker": "last_watcher", "text": "La belle voix ? Toujours dans le couloir. Elle tient compagnie aux gardes. Elle raconte très bien, une fois qu’elle est assise.", "when": {"flag": ["knock_welcomed"]}},
+            {"id": "l22", "speaker": "ondree", "text": "Notre lettre est au mur : « À ouvrir avant. » Les élèves l’ont ouverte hier. Ils ont déjà trois idées, et deux sont meilleures que les nôtres.", "when": {"flag": ["letter_better"]}},
+            {"id": "l23", "speaker": "ondree", "text": "Notre lettre est au mur. Depuis, il y a vraiment de la soupe dans la salle d’armes. Je ne sais pas comment on en est arrivés là. C’est très bien.", "when": {"flag": ["letter_soup"]}},
+            {"id": "l24", "speaker": "alizee", "text": "J’ai donné mon premier cours de repos. Elles se sont toutes endormies. J’ai mis la note la plus haute.", "when": {"flag": ["silence_rest"]}},
+            {"id": "l25", "speaker": "alizee", "text": "Une petite m’a demandé comment s’appelait ce silence. J’ai mis un doigt sur ma bouche. Elle a compris. Elle est très forte.", "when": {"flag": ["silence_unnamed"]}},
+            {"id": "l26", "speaker": "tiberon", "text": "La carte est accrochée dans les huit cités. « Ysoline, et vous dessous. » On me la demande. Je la prête. J’en suis malade de joie.", "when": {"flag": ["map_ysoline"]}},
+            {"id": "l27", "speaker": "tiberon", "text": "Le coin de la carte est toujours vide. Chaque matin, quelqu’un vient le regarder avec ses chaussures de marche. J’ai mis un crayon à côté.", "when": {"flag": ["map_open"]}},
+            {"id": "l28", "speaker": "idran", "text": "La femme du Greffe a son tour. Première ligne, première année. J’ai mis une bougie. Personne d’autre n’a le droit de souffler dessus.", "when": {"flag": ["order_turn"]}},
+            {"id": "l29", "speaker": "idran", "text": "Une question neuve au mur, ce matin : « Et ceux d’après, qui les attend ? » Je l’ai mise tout en haut.", "when": {"flag": ["order_questions"]}},
+            {"id": "l30", "speaker": "ysmee", "text": "Une marchande vient de me rendre la monnaie en disant « halmyre ». Je lui ai demandé si elle parlait notre langue. Elle m’a dit : « Quelle langue ? »", "when": {"flag": ["word_halmyre"]}},
+            {"id": "l31", "speaker": "ysmee", "text": "Les gens se disent « oréa » pour se remercier. Du coup, personne n’arrive plus à partir. C’est la fête la plus longue de l’histoire.", "when": {"flag": ["word_orea"]}},
+            {"id": "l32", "speaker": "maro", "text": "Six heures. Tu as entendu ma cloche ? Toute la ville a posé ses outils. Même les goélands. Je n’ai jamais rien fabriqué d’aussi inutile.", "when": {"flag": ["link_bell"]}},
+            {"id": "l33", "speaker": "maro", "text": "Mon banc est pris. Par un couple. Et par Oréa, à sa manière : elle a baissé la tête, elle regarde ce qu’on lui a mis devant.", "when": {"flag": ["link_bench"]}},
+            {"id": "l34", "speaker": "maelys", "text": "Je n’ai toujours pas lu ta page. J’attends la pluie. Ça fait trois fois que je regarde le ciel d’un air fâché.", "when": {"flag": ["page_written"]}},
+            {"id": "l35", "speaker": "maelys", "text": "La page est toujours blanche. Enfin, presque. Quelqu’un y a posé une tasse. Ça fait un très beau rond.", "when": {"flag": ["page_blank"]}},
+            {"id": "l36", "speaker": "idran", "text": "La fille de l’ancrier est venue tous les jours. Elle a prêté la boîte à sa voisine, qui a ri. Il était drôle. Nous ne le savions pas.", "when": {"flag": ["house_owner"]}},
+            {"id": "l37", "speaker": "idran", "text": "Le siège des gens à qui l’on a dit non est toujours occupé. On s’y bat presque. J’ai commandé un banc.", "when": {"flag": ["house_seat"]}},
+            {"id": "l38", "speaker": "ilevane", "text": "Votre « c’est vrai » a fait des petits. La marge est pleine. Il va falloir écrire dans la marge de la marge.", "when": {"flag": ["margin_written"]}},
+            {"id": "l39", "speaker": "ilevane", "text": "On l’a relu ici, sur le quai. Personne n’est parti. Brisequille a demandé qu’on relise le passage où il s’énerve.", "when": {"flag": ["margin_read"]}},
+            {"id": "l40", "speaker": "hedra", "text": "Le conte à la moustache est l’histoire du soir préférée de huit cités. Je suis désolée. Tu ne t’en débarrasseras jamais.", "when": {"flag": ["notes_tale"]}},
+            {"id": "l41", "speaker": "hedra", "text": "Mes enquêteurs ont passé la soirée à chercher ta moustache. Ils ont conclu que tu l’avais prêtée.", "when": {"flag": ["notes_class"]}}
           ]
         },
         {
@@ -2247,7 +2484,10 @@
             {"id": "l03", "speaker": "last_watcher", "text": "« Pardon du retard. »"},
             {"id": "l04", "speaker": "last_watcher", "text": "Mot pour mot ce que tu m’avais dit, toi, devant la porte. Je savais que je l’entendrais une deuxième fois. Je ne savais pas d’où.", "when": {"flag": ["vigil_sorry"]}},
             {"id": "l05", "speaker": "ilevane", "text": "« On est en retard. » C’est la première chose que tu m’aies dite. Je t’avais répondu de la garder sous la main. Tu vois.", "when": {"flag": ["relief_late"]}},
-            {"id": "l06", "speaker": "last_watcher", "text": "La chose avait toutes les voix. Ça, elle ne l’a jamais dit. … Ce sont des gens. Ce sont des gens, et ils croient que c’est eux qui sont en retard."}
+            {"id": "l06", "speaker": "last_watcher", "text": "La chose avait toutes les voix. Ça, elle ne l’a jamais dit. … Ce sont des gens. Ce sont des gens, et ils croient que c’est eux qui sont en retard."},
+            {"id": "l07", "speaker": "mirel", "text": "On leur avait écrit « Bonjour ». Ils ont mis trois jours à répondre. C’est normal. Moi aussi, quand je suis trop content, je ne sais plus écrire.", "when": {"flag": ["word_hello"]}},
+            {"id": "l08", "speaker": "mirel", "text": "On leur avait écrit « Pareil ». Ils ont compris, regarde. Il faut être pareil, pour s’excuser comme ça.", "when": {"flag": ["word_same"]}},
+            {"id": "l09", "speaker": "mirel", "text": "Retourne-la ! … C’est notre dessin ! Ils ont colorié la lampe. Et ils ont ajouté un deuxième chat.", "when": {"flag": ["word_lamp"]}}
           ]
         },
         {

@@ -4,11 +4,12 @@ from dataclasses import replace
 
 from tools.story import check as checks
 from tools.story import texts
-from tools.story.data import DUNGEON, MEETING, MISSION, StoryError, dumps, fill, fill_script, load_scripts, strip, strip_script
+from tools.story.data import DUNGEON, MEETING, MISSION, RUIN, StoryError, dumps, fill, fill_script, load_scripts, strip, strip_script
 from tools.story.dungeons import visit
 from tools.story.engine import LEANS, VOIES, State, Story, World, resolve_choice
 from tools.story.explore import Graph, closing_weeks, play_year, world_at
 from tools.story.missions import Board, Entry, Log, settle
+from tools.story.ruins import explore, honor, last_days, notebook
 
 DATA = checks.load()
 STORY = Story(DATA["quests"], DATA["scripts"])
@@ -43,21 +44,32 @@ def chapter_one(voie, picks=(), extra=(), until=None):
     return state
 
 
-class Donnees(unittest.TestCase):
-    def test_validation_complete(self):
-        stats = checks.run(DATA)
-        self.assertEqual(stats["années simulées"], len(checks.histories(DATA["choices"])))
+def step(d, q, i):
+    return d["scripts"][q]["steps"][i]
 
-    def broken(self, edit, message, run=checks.run):
+
+def line(d, **change):
+    step(d, "q_bell", 0)["dialogue"][0].update(change)
+
+
+class Erreurs(unittest.TestCase):
+    """Chaque contrôle doit voir l'erreur qu'il est là pour voir."""
+
+    def broken(self, edit, message):
         data = copy.deepcopy(DATA)
         edit(data)
         with self.assertRaisesRegex(StoryError, message):
-            run(data)
+            checks.run(data)
 
-    def test_chaque_controle_detecte_son_erreur(self):
-        def step(d, q, i): return d["scripts"][q]["steps"][i]
-        def line(d, **change): step(d, "q_bell", 0)["dialogue"][0].update(change)
-        cases = [
+    def each(self, cases):
+        for edit, message in cases:
+            with self.subTest(message=message):
+                self.broken(edit, message)
+
+
+class ErreursDeQuete(Erreurs):
+    def test_quetes_et_textes(self):
+        self.each([
             (lambda d: step(d, "q_bell", 0).update(npc_id="inconnu"), "PNJ inconnu"),
             (lambda d: step(d, "q_bell", 0).update(zone_id="nulle_part"), "zone inconnue"),
             (lambda d: step(d, "q_under_orea", 0).update(risk_notice=False), "risque non annoncé"),
@@ -89,31 +101,7 @@ class Donnees(unittest.TestCase):
             (lambda d: d["quests"]["q_lauze"].update(requires=["q_oath_join"]), "que tout le monde ne peut pas faire"),
             (lambda d: d["names"]["briac"].update(flag="name_personne"), "aucune quête ne rend ce nom"),
             (lambda d: d["story_requests"].pop("red_helm"), "Adversaire sans fiche ni demande"),
-            (lambda d: d["dungeons"].pop("dg_breach"), "Donjon sans quête ou sans histoire"),
-            (lambda d: d["dungeons"]["dg_breach"].update(opens_week=49), "ne s'ouvre pas avec sa quête"),
-            (lambda d: d["dungeons"]["dg_low_sluices"]["bosses"].pop(), "un seul boss"),
-            (lambda d: d["dungeons"]["dg_low_sluices"]["secrets"][0].update(word="cela"), "le mot caché dépend d'un choix"),
-            (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["jamais"]}), "marqueur jamais posé"),
-            (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["knock_answered"]}), "aucune réplique"),
-            (lambda d: d["dungeons"]["dg_breach"]["rooms"][0]["dialogue"][0].update(when={"undecided": ["storm_of_oaths"]}), "toujours tranché"),
-            (lambda d: d["dungeons"]["dg_breach"].update(solo="Tu es enfin arrivé."), "genre du personnage"),
-            (lambda d: d["dungeons"]["dg_breach"].update(solo=step(d, "q_bell", 0)["dialogue"][0]["text"]), "même réplique"),
-            (lambda d: d["missions"]["m_sail_hands"].update(reward_items=["echo_shard"]), "m_sail_hands : récompense"),
-            (lambda d: d["missions"]["m_sail_hands"].update(reward_items=["living_fiber"] * 2), "équipe ou nombre d'objets"),
-            (lambda d: d["missions"]["m_sail_hands"].update(zone_id="halmyre", min_level=17), "n'a pas encore ouvert ce lieu"),
-            (lambda d: d["missions"]["m_sail_hands"].update(npc_id="mirel"), "tout le monde a oublié"),
-            (lambda d: d["missions"]["m_lamp_oil"].update(weeks=[2, 52]), "ou trop tardive"),
-            (lambda d: d["missions"]["m_sail_hands"].update(when={"voie": ["Yin"]}), "commun à tous"),
-            (lambda d: d["missions"]["m_sail_hands"]["answers"][0].update(again=[]), "donne des nouvelles, et toujours"),
-            (lambda d: d["missions"]["m_sail_hands"]["answers"][0].update(label="J’y suis allé"), "suppose un genre"),
-            (lambda d: d["missions"]["m_sail_hands"]["offer"][0].update(speaker="personne"), "locuteur inconnu"),
-            (lambda d: d["missions"].pop("m_two_buckets") and [d["missions"].pop(i) for i, m in list(d["missions"].items()) if m["party"] == 2], "pas assez de missions"),
-            (lambda d: d["meetings"].clear(), "pas assez de rencontres"),
-            (lambda d: d["mission_rules"].update(rest_weeks=12), "pas assez de missions"),
-        ]
-        for edit, message in cases:
-            with self.subTest(message=message):
-                self.broken(edit, message)
+        ])
 
     def test_un_silence_est_detecte(self):
         def edit(data):
@@ -133,6 +121,61 @@ class Donnees(unittest.TestCase):
                 for step in script["steps"]:
                     step["dialogue"] = [x for x in step["dialogue"] if x["when"] != {"flag": ["ring_school"]}]
         self.broken(edit, "rien ne rappelle jamais.*ring_school")
+
+
+class ErreursDeDonjon(Erreurs):
+    def test_donjons(self):
+        self.each([
+            (lambda d: d["dungeons"].pop("dg_breach"), "Donjon sans quête ou sans histoire"),
+            (lambda d: d["dungeons"]["dg_breach"].update(opens_week=49), "ne s'ouvre pas avec sa quête"),
+            (lambda d: d["dungeons"]["dg_low_sluices"]["bosses"].pop(), "un seul boss"),
+            (lambda d: d["dungeons"]["dg_low_sluices"]["secrets"][0].update(word="cela"), "le mot caché dépend d'un choix"),
+            (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["jamais"]}), "marqueur jamais posé"),
+            (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["knock_answered"]}), "aucune réplique"),
+            (lambda d: d["dungeons"]["dg_breach"]["rooms"][0]["dialogue"][0].update(when={"undecided": ["storm_of_oaths"]}), "toujours tranché"),
+            (lambda d: d["dungeons"]["dg_breach"].update(solo="Tu es enfin arrivé."), "genre du personnage"),
+            (lambda d: d["dungeons"]["dg_breach"].update(solo=step(d, "q_bell", 0)["dialogue"][0]["text"]), "même réplique"),
+        ])
+
+
+class ErreursDeMission(Erreurs):
+    def test_missions_et_rencontres(self):
+        self.each([
+            (lambda d: d["missions"]["m_sail_hands"].update(reward_items=["echo_shard"]), "m_sail_hands : récompense"),
+            (lambda d: d["missions"]["m_sail_hands"].update(reward_items=["living_fiber"] * 2), "équipe ou nombre d'objets"),
+            (lambda d: d["missions"]["m_sail_hands"].update(zone_id="halmyre", min_level=17), "n'a pas encore ouvert ce lieu"),
+            (lambda d: d["missions"]["m_sail_hands"].update(npc_id="mirel"), "tout le monde a oublié"),
+            (lambda d: d["missions"]["m_lamp_oil"].update(weeks=[2, 52]), "ou trop tardive"),
+            (lambda d: d["missions"]["m_sail_hands"].update(when={"voie": ["Yin"]}), "commun à tous"),
+            (lambda d: d["missions"]["m_sail_hands"]["answers"][0].update(again=[]), "donne des nouvelles, et toujours"),
+            (lambda d: d["missions"]["m_sail_hands"]["answers"][0].update(label="J’y suis allé"), "suppose un genre"),
+            (lambda d: d["missions"]["m_sail_hands"]["offer"][0].update(speaker="personne"), "locuteur inconnu"),
+            (lambda d: d["missions"].pop("m_two_buckets") and [d["missions"].pop(i) for i, m in list(d["missions"].items()) if m["party"] == 2], "pas assez de missions"),
+            (lambda d: d["meetings"].clear(), "pas assez de rencontres"),
+            (lambda d: d["mission_rules"].update(rest_weeks=12), "pas assez de missions"),
+        ])
+
+
+class ErreursDeRuine(Erreurs):
+    def test_ruines(self):
+        self.each([
+            (lambda d: d["ruins"]["ruin_fold_04"].update(day=7), "un jour manque"),
+            (lambda d: d["ruin_rules"].update(step="sisters"), "un jour manque"),
+            (lambda d: d["ruins"].pop("ruin_molt_05"), "une seule pierre doit rester vide"),
+            (lambda d: d["ruins"]["ruin_fold_04"].update(by="clervie"), "n'annonce pas son jour"),
+            (lambda d: d["ruins"]["ruin_fold_04"].update(zone_id="nulle_part"), "lieu ou main inconnus"),
+            (lambda d: d["ruins"]["ruin_fold_04"]["told"][0].update(speaker="mirel"), "tout le monde la connaît"),
+            (lambda d: d["ruins"]["ruin_ash_04"]["sense"][0]["when"]["voie"].append("Yin"), "une seule voie"),
+            (lambda d: d["ruins"]["ruin_ash_04"]["sense"].clear(), "remarque plus de choses"),
+            (lambda d: d["ruins"]["ruin_fold_04"].update(heart="Ici, tout le monde pense à Halmyre."), "le mot que les pierres taisent"),
+            (lambda d: d["ruins"]["ruin_fold_04"].update(heart="x" * 181), "181 caractères"),
+        ])
+
+
+class Donnees(unittest.TestCase):
+    def test_validation_complete(self):
+        stats = checks.run(DATA)
+        self.assertEqual(stats["années simulées"], len(checks.histories(DATA["choices"])))
 
     def test_le_nom_primordial_tient_dans_tous_les_textes(self):
         texts.check_scripts(DATA["scripts"], DATA["lexicon"]["alternatives"])
@@ -407,9 +450,39 @@ class Missions(unittest.TestCase):
             settle([])
 
 
+class Ruines(unittest.TestCase):
+    """Trente-six pierres lues dans le désordre, et un carnet de quarante jours."""
+    ruins, quest = DATA["ruins"], DATA["ruin_rules"]["quest"]
+
+    def test_chaque_voie_remarque_ce_que_les_autres_ne_voient_pas(self):
+        seen = [{x for r in self.ruins.values() for x in explore(r, State(voie=v))["sense"]} for v in VOIES]
+        self.assertEqual({len(s) for s in seen}, {4})
+        self.assertEqual(len(set.union(*seen)), 4 * len(VOIES))
+
+    def test_le_carnet_se_remplit_dans_n_importe_quel_ordre(self):
+        self.assertFalse(any(notebook(DATA, ()).values()))
+        pages = notebook(DATA, ["ruin_ridge_03", "ruin_molt_05", "ruin_amber_01"])
+        self.assertEqual([day for day, text in pages.items() if text], [1, 29])
+        self.assertEqual(notebook(DATA, sorted(self.ruins)), notebook(DATA, sorted(self.ruins, reverse=True)))
+        with self.assertRaisesRegex(StoryError, "Ruine inconnue"):
+            notebook(DATA, ["ruin_nulle_part"])
+
+    def test_les_derniers_jours_ne_sont_dans_aucune_ruine(self):
+        self.assertEqual([day for day, text in notebook(DATA, self.ruins).items() if not text], [36, 37, 38, 39, 40])
+        self.assertIsNone(honor(DATA, self.ruins))
+        self.assertIsNone(honor(DATA, list(self.ruins)[1:], {self.quest}))
+        self.assertEqual(honor(DATA, self.ruins, {self.quest}), DATA["ruin_rules"]["honor"])
+        stones = " ".join(str(r) for r in self.ruins.values())
+        self.assertFalse([x for x in last_days(DATA) if x in stones])
+
+    def test_on_peut_finir_l_enquete_sans_avoir_trouve_les_ruines(self):
+        # Une exploration n'est jamais un verrou : la quête raconte tout ce qu'il faut savoir.
+        self.assertFalse([q for q, s in DATA["scripts"].items() if "ruin_" in str(s)])
+
+
 class Tables(unittest.TestCase):
     def test_chaque_table_est_dans_sa_forme_stable(self):
-        for name, shape in (("dungeon_stories", DUNGEON), ("missions", MISSION), ("meetings", MEETING)):
+        for name, shape in (("dungeon_stories", DUNGEON), ("missions", MISSION), ("meetings", MEETING), ("ruins", RUIN)):
             path = checks.DATA / f"{name}.json"
             raw = checks.read(path)
             again = {**raw, "records": [strip(fill(r, shape, r["id"]), shape) for r in raw["records"]]}

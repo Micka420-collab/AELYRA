@@ -2259,3 +2259,17 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
   - *Récit* : « La garde dort, souffle-t-elle. C’est la première fois. On ne veut pas rater ça. »
 - ➤ **Marcher tout doucement**
   - *Récit* : On t’approuve de la tête, de porte en porte. Au bout de la rue, un tout petit ronflement. Un monsieur s’essuie les yeux.
+
+**En ville, semaines 1 à 48.** Derrière une porte ouverte, un sac tout prêt. « Vous partez ? » La dame rit. « Non ! On en a toujours un. On change les tartines le lundi. »
+
+- ➤ **« Pour aller où ? »**
+  - *Récit* : Elle ouvre la bouche, et la referme. Elle appelle son mari. Il ne sait pas non plus. Tu les laisses assis devant le sac, côte à côte.
+- ➤ **« Chez moi aussi, il y en a un. »**
+  - *Récit* : « Deux tartines ? » Deux tartines. « Chaussettes trop grandes ? » Trop grandes. Vous hochez la tête, comme si l’un de vous deux savait pourquoi.
+
+**En ville, semaines 50 à 52.** Derrière une porte, un clou, et plus de sac. « Mon fils est descendu prendre son tour, dit la dame. Avec les deux tartines. »
+
+- ➤ **« Deux ? Il avait si faim que ça ? »**
+  - *Récit* : « La deuxième n’est pas pour lui. » Elle l’a dit très vite, et très fière. Puis elle va remuer une casserole qui n’en avait pas besoin.
+- ➤ **Regarder le clou**
+  - *Récit* : Il est usé, et il brille. Huit cents ans qu’on y accroche un sac pour rien. Enfin, non. Pas pour rien. Un peu en avance, c’est tout.

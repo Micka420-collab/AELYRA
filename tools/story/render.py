@@ -10,6 +10,7 @@ from .data import ROOT, WEEKS
 from .dungeons import PHASES
 from .explore import closing_weeks, week_of
 from .missions import KINDS, Board
+from .ruins import last_days
 
 FOLDER = ROOT / "docs" / "narration"
 SECTIONS = (("main", "Quêtes principales"), ("side", "Quêtes secondaires"), ("exploration", "Exploration"))
@@ -224,6 +225,28 @@ def mission_booklet(reader):
     return "\n".join(out).rstrip() + "\n"
 
 
+def ruin_booklet(reader):
+    data, rules = reader.data, reader.data["ruin_rules"]
+    rows = sorted(data["ruins"].values(), key=lambda r: r["day"] or rules["days"])
+    quest = data["quests"][rules["quest"]]["title"]
+    out = ["# Les ruines et les quarante jours", "", NOTICE, "",
+           f"Ce livret dévoile tout. En jeu, chaque ruine a une stèle à lire et un cœur à trouver, et rien ne dit dans quel ordre les lire. Les stèles "
+           f'racontent les {rules["days"]} jours où Oréa a attendu, il y a huit cents ans. Une seule pierre est vide : ses jours reviennent dans la '
+           f"quête « {quest} ».", "",
+           f'Aucune ruine ne prononce le mot « {rules["unsaid"]} » : les pierres qui le disaient ont été effacées. Chaque stèle est signée d\'un escargot '
+           "à demi-coquille. Deux sœurs se partagent la même marque, et la seconde moitié ne se trouve que sur les toits sortis de l'eau. Kwang, Yin et le "
+           "Voyageur remarquent chacun quatre détails que les autres ne voient pas.", "",
+           f'Titre pour qui remplit tout le carnet : « {rules["honor"]} ».', ""]
+    for r in rows:
+        zone = data["zones"][r["zone_id"]]
+        out += [f'## {"Jour " + str(r["day"]) if r["day"] else "La pierre vide"} : {r["name"]}', "", f'- **Lieu** : {zone["name"]}, niveau {zone["min_level"]} `{r["id"]}`',
+                f'- **Stèle** : {reader.say(r["stele"])}', f'- **Au cœur** : {reader.say(r["heart"])}']
+        out += [f'- **Ce qu\'en dit {reader.npc(x["speaker"], True)}** : {reader.say(x["text"])}' for x in r["told"]]
+        out += [f'- **Seulement {x["when"]["voie"][0]}** : {reader.say(x["text"])}' for x in r["sense"]] + [""]
+    out += [f"## Les jours rendus par « {quest} »", "", *(f"- {reader.say(x)}" for x in last_days(data))]
+    return "\n".join(out) + "\n"
+
+
 def calendar(reader):
     data = reader.data
     exclusive = {q for ids in branches(data["scripts"]).values() for q in ids}
@@ -248,7 +271,7 @@ def pages(data):
     reader = Reader(data)
     out = {f'CHAPITRE_{c["number"]:02d}.md': booklet(reader, c) for c in data["chapters"].values()}
     generated = {"CALENDRIER.md": calendar(reader), "DONJONS.md": dungeon_booklet(reader),
-                 "MISSIONS.md": mission_booklet(reader)}
+                 "MISSIONS.md": mission_booklet(reader), "RUINES.md": ruin_booklet(reader)}
     return out | {name: text.replace("'", "’") for name, text in generated.items()}
 
 

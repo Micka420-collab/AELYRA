@@ -5,11 +5,12 @@ Lancer depuis la racine : python -m tools.story.check
 import sys
 
 from . import texts
-from .data import DATA, DUNGEON, LEANS, MEETING, MISSION, ROOT, VOIES, WEEKS, load_rows, load_scripts, read, table
+from .data import DATA, DUNGEON, LEANS, MEETING, MISSION, ROOT, RUIN, VOIES, WEEKS, load_rows, load_scripts, read, table
 from .dungeons import check_dungeons
 from .engine import CONDITIONS, Story, resolve_choice
 from .explore import Graph, check, closing_weeks, explore_quest, play_year, structural, week_of
 from .missions import check_missions
+from .ruins import check_ruins
 
 KINDS = {"talk", "listen", "observe", "search", "collect", "craft", "interact", "decipher", "travel",
          "ride", "escort", "defend", "fight", "dungeon", "choice", "return"}
@@ -29,6 +30,7 @@ def load():
     data.update(scripts=load_scripts(), world=table("world_state"), choices=table("server_choices"),
                 dungeons=load_rows("dungeon_stories", DUNGEON), missions=load_rows("missions", MISSION),
                 meetings=load_rows("meetings", MEETING), mission_rules=read(DATA / "missions.json")["rules"],
+                ruins=load_rows("ruins", RUIN), ruin_rules=read(DATA / "ruins.json")["rules"],
                 risk={z["id"]: z for z in read(ROOT / "design" / "world_rules.json")["zones"]},
                 lexicon=read(DATA / "lexicon.json"))
     return data
@@ -261,7 +263,7 @@ def run(data):
     check(set(lexicon["tokens"]) == set(lexicon["alternatives"]), "Lexique incomplet")
     for tokens in (lexicon["tokens"], lexicon["alternatives"]):
         heard = texts.check_scripts(data["scripts"], tokens)
-        extra = sum(texts.check_table(data[name], tokens, heard) for name in ("dungeons", "missions", "meetings"))
+        extra = sum(texts.check_table(data[name], tokens, heard) for name in ("dungeons", "missions", "meetings", "ruins"))
     check_structure(data)
     graph = Graph(Story(data["quests"], data["scripts"]), data["choices"])
     check_world(data)
@@ -275,11 +277,12 @@ def run(data):
         check(not unread(graph), f"Choix que rien ne rappelle jamais : {unread(graph)[:5]}")
     closing = closing_weeks(data["choices"], data["events"])
     check_dungeons(data, graph, closing)
+    check_ruins(data)
     boards = check_missions(data, graph, closing)
     check_requests(data)
     years, played, gold = check_years(data, graph, last_week)
     return {"quêtes": len(data["scripts"]), "donjons": len(data["dungeons"]), "missions": len(data["missions"]),
-            "rencontres": len(data["meetings"]), "tableaux affichés": boards, "textes": len(texts.strings(data["scripts"])) + extra,
+            "rencontres": len(data["meetings"]), "tableaux affichés": boards, "ruines": len(data["ruins"]), "textes": len(texts.strings(data["scripts"])) + extra,
             "fins explorées": endings, "semaines couvertes": last_week, "années simulées": years, "quêtes par joueur": played, "or par joueur": gold,
             "marqueurs jamais relus": len(unread(graph))}
 

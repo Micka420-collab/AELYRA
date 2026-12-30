@@ -10,12 +10,12 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 | zones.json | 28 | world/level design |
 | creatures.json | 14 | faune/IA |
 | npcs.json | 56 | narration |
-| quests.json | 151 | narration/quest engine |
+| quests.json | 153 | narration/quest engine |
 | recipes.json | 15 | économie/artisanat |
 | events.json | 16 | world engine |
 | abilities.json | 9 | combat |
 | economy.json | 1 | backend/économie |
-| quest_scripts/ (un fichier par chapitre) | 151 | narration/quest engine |
+| quest_scripts/ (un fichier par chapitre) | 153 | narration/quest engine |
 | chapters.json | 8 | narration |
 | names.json | 13 | narration |
 | factions.json | 3 | narration |
@@ -23,7 +23,8 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 | world_state.json | 15 | world engine |
 | dungeon_stories.json | 12 | narration (combat, difficulté et butin dans dungeons.json) |
 | missions.json | 85 | narration (tableau de la semaine, règles en tête du fichier) |
-| meetings.json | 43 | narration (rencontres qui remplacent l'imprévu d'une mission déjà faite) |
+| meetings.json | 45 | narration (rencontres qui remplacent l'imprévu d'une mission déjà faite) |
+| ruins.json | 36 | narration (stèles, cœurs et indices ; les lieux sont dans la carte) |
 | story_requests.json | 34 | narration vers combat, montures et apparences |
 | lexicon.json | 1 | narration/localisation |
 

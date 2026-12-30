@@ -911,6 +911,50 @@
           ]
         }
       ]
+    },
+    {
+      "id": "r_ready_bag",
+      "places": ["city"],
+      "weeks": [1, 48],
+      "twist": "Derrière une porte ouverte, un sac tout prêt. « Vous partez ? » La dame rit. « Non ! On en a toujours un. On change les tartines le lundi. »",
+      "answers": [
+        {
+          "id": "ask_where",
+          "label": "« Pour aller où ? »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle ouvre la bouche, et la referme. Elle appelle son mari. Il ne sait pas non plus. Tu les laisses assis devant le sac, côte à côte."}
+          ]
+        },
+        {
+          "id": "same_here",
+          "label": "« Chez moi aussi, il y en a un. »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Deux tartines ? » Deux tartines. « Chaussettes trop grandes ? » Trop grandes. Vous hochez la tête, comme si l’un de vous deux savait pourquoi."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_bag_gone",
+      "places": ["city"],
+      "weeks": [50, 52],
+      "twist": "Derrière une porte, un clou, et plus de sac. « Mon fils est descendu prendre son tour, dit la dame. Avec les deux tartines. »",
+      "answers": [
+        {
+          "id": "ask_two",
+          "label": "« Deux ? Il avait si faim que ça ? »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« La deuxième n’est pas pour lui. » Elle l’a dit très vite, et très fière. Puis elle va remuer une casserole qui n’en avait pas besoin."}
+          ]
+        },
+        {
+          "id": "look_nail",
+          "label": "Regarder le clou",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il est usé, et il brille. Huit cents ans qu’on y accroche un sac pour rien. Enfin, non. Pas pour rien. Un peu en avance, c’est tout."}
+          ]
+        }
+      ]
     }
   ]
 }

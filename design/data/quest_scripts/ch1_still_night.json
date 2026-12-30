@@ -1651,7 +1651,8 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "La fenêtre donne sur le port. Quelqu’un y a posé un coussin, juste à la bonne hauteur pour s’accouder."},
             {"id": "l02", "speaker": "narrator", "text": "Sur le mur, des trous de clous dessinent un cadre absent. On devine un portrait de famille."},
-            {"id": "l03", "speaker": "narrator", "text": "Deux tasses sur la table. Le thé est sec au fond. Personne n’a demandé la vaisselle."}
+            {"id": "l03", "speaker": "narrator", "text": "Deux tasses sur la table. Le thé est sec au fond. Personne n’a demandé la vaisselle."},
+            {"id": "l04", "speaker": "tovan", "text": "Et le sac, derrière la porte, est fourni avec les clés. C’est l’article un du règlement. L’article un est plus vieux que le refuge. Ne me demande pas."}
           ]
         },
         {

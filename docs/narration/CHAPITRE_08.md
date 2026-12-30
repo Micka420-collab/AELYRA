@@ -273,6 +273,7 @@ Depuis qu’on parle à la neuvième lumière, la belle voix ne dort plus. Elle 
 - **Anselme** *(après « Les lampes tiennent toujours. Tous les vingt pas. »)* : J’ai pendu une lampe tous les vingt pas. De l’autre côté du seuil aussi. On retrouve toujours le chemin, avec vingt pas.
 - **Odrel** *(après « Sonner la fin de la journée »)* : J’ai apporté la cloche. Quand ce sera fini, je sonne. Un coup, et tout le monde rentre manger. Pas avant.
 - **Odrel** *(après « Prendre une lime, finir avec lui, puis sonner »)* : On avait fini mon travail à trois, tu te rappelles ? Là, on est quatre mille. On sera rentrés pour la soupe.
+- **Lubin** *(après « Y graver ton nom » ou après « La garder pour celle qui n’a pas signé »)* : J’ai pris le sac qui était derrière la porte. Cette fois, j’ai demandé la permission. On m’a répondu : « Enfin ! »
 
 **2. Passer la porte** (× 2)
 
@@ -351,6 +352,8 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - **Draven** *(après « Offrir une cuillère à chaque enfant de la rue »)* : Les quarante cuillères ont fait des petites. Il y a un jardin de cendre dans chacune des huit cités, et une seule vieille dame qui commande.
 - **Draven** *(après « Revenir semer avec elle, sans rien dire »)* : Elle t’envoie une salade. Elle n’a pas voulu dire d’où elle venait. Toi et moi, on sait. Mange, et prends l’air étonné.
 - **Hédra** *(après « La porter à l’école, pour la classe d’Hédra »)* : La plaque des quarante jours est dans ma classe. Quand un petit trouve le temps long, il va poser son pouce dessus, et il revient.
+- **Hédra** *(après « Y graver ton nom »)* : Page quatre, nouvelle version : « Ils avaient tous dit oui. » Dessous, les petits ont recopié les deux mille noms. Le tien est le dernier. Il est très bien écrit.
+- **Hédra** *(après « La garder pour celle qui n’a pas signé »)* : Page quatre, nouvelle version : « Ils avaient tous dit oui, sauf une. » Un petit a noté dans la marge : « Elle avait faim. » Il a eu vingt sur vingt.
 - **Elyon** *(après « La laisser ici, tournée vers la mer »)* : La plaque que tu avais laissée debout sur la grève n’y est plus. Oréa est repassée par là. Je crois qu’elle l’a reprise.
 - **Alva** *(après « La poser au phare, où chacun pourra l’écouter »)* : Ta nacre est sous ma lampe. Elle ne bat plus, mais on l’entend penser. Les gosses font la queue jusqu’à la vingtième marche.
 - **Lisane** *(après « La rendre à la mer »)* : Tu te rappelles la nacre que tu as rendue ? On m’a écrit d’en bas. Elle est dans une chambre d’enfant. Elle sert de veilleuse.
@@ -422,6 +425,9 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - **La Dernière Veilleuse** *(après « Pardon du retard. »)* : Mot pour mot ce que tu m’avais dit, toi, devant la porte. Je savais que je l’entendrais une deuxième fois. Je ne savais pas d’où.
 - **Ilévane** *(après « On est en retard. »)* : « On est en retard. » C’est la première chose que tu m’aies dite. Je t’avais répondu de la garder sous la main. Tu vois.
 - **La Dernière Veilleuse** : La chose avait toutes les voix. Ça, elle ne l’a jamais dit. … Ce sont des gens. Ce sont des gens, et ils croient que c’est eux qui sont en retard.
+- **Mirel** *(après « Bonjour. »)* : On leur avait écrit « Bonjour ». Ils ont mis trois jours à répondre. C’est normal. Moi aussi, quand je suis trop content, je ne sais plus écrire.
+- **Mirel** *(après « Pareil. »)* : On leur avait écrit « Pareil ». Ils ont compris, regarde. Il faut être pareil, pour s’excuser comme ça.
+- **Mirel** *(après « Pas de mot : un dessin »)* : Retourne-la ! … C’est notre dessin ! Ils ont colorié la lampe. Et ils ont ajouté un deuxième chat.
 
 **7. Décider de la petite boîte**
 
@@ -1130,3 +1136,106 @@ Nyra refait sa carte. Cette fois, elle ne veut pas des routes. Elle veut les end
 **4. Accrocher la carte au mur**
 
 - **Nyra** : Je ne mets pas de légende. Les gens demanderont : « C’est quoi, ce rond ? » Et il y aura quelqu’un pour raconter. C’est ça, une légende.
+
+### Le sac derrière la porte
+
+Hédra a demandé à sa classe ce qu’il y a derrière la porte, à la maison. Trente-trois fois la même réponse : un sac, avec une corde, une bougie, deux tartines et des chaussettes. Personne ne sait pour aller où.
+
+- **Donnée par** : Hédra, Refuge des Nervures, dès la semaine 49
+- **Conditions** : niveau 21, quête précédente : Que garde-t-on ?, Quarante jours
+- **Récompenses** : 44 or, Fibre de Nervure, Lampe de Graine
+- **Secours** : La classe campe sur la grève jusqu’à ton retour. Hédra a prévu des jeux calmes. C’était optimiste.
+- **En cas d’échec** : Aucun échec possible. Un escargot égaré se retrouve toujours.
+- **Le journal se réécrit ensuite** : Au quarantième jour, toute la ville avait signé pour descendre relever Halmyre. L’Ancre a mangé ce souvenir-là avant tous les autres. Les gens se sont réveillés avec un sac fait, et l’ont posé derrière leur porte.
+
+**1. Écouter l’enquête de la classe**
+
+- **Hédra** : La question était facile : « Derrière la porte, chez vous, il y a quoi ? » Trente-trois sacs. Aucun enfant ne trouvait ça bizarre. Moi, si. J’en ai un aussi.
+
+**2. Ouvrir trois sacs** (× 3)
+
+- *Récit* : Chez la boulangère. « On change les tartines le lundi, dit-elle. Deux. Ma grand-mère disait : toujours deux. » Elle s’arrête. « Pourquoi deux ? »
+- *Récit* : Chez le barbier. Les chaussettes lui iraient jusqu’aux genoux. « C’est la tradition, dit-il. Il faut prendre la mauvaise taille. »
+- *Récit* : Chez toi. Il était fourni avec les clés, et tu n’y avais jamais touché. Les tartines sont fraîches. Tovan regarde ailleurs.
+
+**3. Rejoindre la Pierre des Partants** (risque annoncé)
+
+- **Elyon** : Elle a commencé cette nuit. L’Ancre rend à chacun ce qu’elle lui a pris. Et ça, ce n’était à personne. C’était à la pierre. Approche. On entend le ciseau.
+
+**4. Lire les cinq jours qui manquaient** (× 5)
+
+- *Récit* : « Jour 36. J’ai raconté la bulle. La capitaine m’a crue. Elle a demandé, tout haut, qui voulait descendre. J’ai gravé mon nom la première. »
+- *Récit* : « Jour 37. Cent quarante noms. Le vieux Lambert a signé deux fois, pour être sûr. »
+- *Récit* : « Jour 38. Neuf cents. On prépare des sacs. Une corde, une bougie, des chaussettes. Deux tartines : une pour soi, une pour la personne qu’on relève. »
+- *Récit* : « Jour 39. Il n’y a plus de pain, sauf dans les sacs. Personne n’y a touché. Même les petits. »
+- *Récit* : « Jour 40. Mille neuf cent quatre-vingt-dix-neuf noms. On descend à l’aube. Il ne manque que la capitaine. Elle nous regarde dormir. »
+
+**5. Comprendre pourquoi il n’y a pas de jour 41**
+
+- *Récit* : À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Deux mille personnes se sont réveillées avec un sac fait, sans savoir pour où.
+- **Hédra** : Elles les ont posés derrière la porte. Au cas où cela leur reviendrait. … Et elles ont appris à leurs enfants à changer les tartines.
+- **Hédra** : Mon livre dit, page quatre : « Nos ancêtres les ont oubliés. » Ils avaient tous dit oui. Tous. Il me faut une autre page quatre.
+- *Récit* *(Kwang)* : Dans l’angle, la lettre abandonnée. Tu sais de qui elle est. Elle a pris l’épée, elle a commencé son nom, et elle a regardé les petits dormir.
+
+**6. Porter l’histoire à Halmyre**
+
+- **Lubin** : Le sac derrière la porte ? C’est celui de ma nourrice que j’ai pris pour descendre. Une dame d’Oréa. Sept ans que je croyais l’avoir volé.
+- *Récit* : Il te montre un nom, au mur des premières gardes : Clervie. Dessous, un demi-escargot. L’autre moitié est là-haut, sur la pierre, sous le premier nom : Aubrée.
+
+**7. Décider de la dernière ligne**
+
+- **Hédra** : Il reste une ligne vide, tout en bas. La deux millième. Les petits ont apporté un ciseau. Trente-trois personnes qui savent compter, et qui te regardent.
+- ➤ **Y graver ton nom**
+  - *Récit* : Deux mille. Le compte est bon, avec huit cents ans de retard. Devant la pierre, une bulle monte, et éclate. Dedans, une voix en colère dit merci.
+- ➤ **La garder pour celle qui n’a pas signé**
+  - **Hédra** : « Pour la capitaine, si elle change d’avis. » C’est un petit qui a trouvé la phrase. On laisse le ciseau au pied de la pierre. Le plus petit.
+
+**8. Refaire ton sac**
+
+- *Récit* : Ce soir, dans toute la ville, on mange les tartines sur le pas des portes. Puis on refait les sacs, un par un. Cette fois, on sait pour qui.
+
+### Douze mots et une place
+
+Toute l’année, des équipes ont remonté un mot du fond de chaque donjon. Une écriture d’enfant, une encre qui tache encore. Mirel les a épinglés sur la porte du phare. Il en a douze. Il dit qu’il en manque un.
+
+- **Donnée par** : Mirel, Quai des Marées, dès la semaine 51
+- **Conditions** : niveau 21, quête précédente : Le premier coup
+- **Récompenses** : 46 or, Fil de Mémoire
+- **Secours** : Les mots restent épinglés à la porte du phare. Mirel les recompte tous les soirs.
+- **En cas d’échec** : Aucun échec possible. Un mot tombé se ramasse. L’encre, elle, reste sur les doigts.
+- **Le journal se réécrit ensuite** : Les douze mots venaient d’en face. Partout où l’on descendait assez bas, des enfants, de l’autre côté, nous entendaient marcher. Ils ont écrit aussi petit qu’ils pouvaient, et ils ont poussé.
+
+**1. Rejoindre Mirel devant ses douze papiers**
+
+- **Mirel** : Douze mots. J’ai tout essayé. « La lumière lit quelqu’un. » « On a gardé aussi ceci. » Plume dit que c’est de la poésie. Moi, je dis que c’est mal rangé.
+
+**2. Ranger les mots** (× 2)
+
+- *Récit* : On les remet comme on les a trouvés : un donjon après l’autre, dans l’ordre de l’année. C’était si simple que personne n’y avait pensé.
+- *Récit* : « Si quelqu’un lit ceci, nous aussi, on a gardé la lumière allumée. »
+- **Mirel** : « Nous aussi. » … Nous AUSSI ! Il y avait quelqu’un ! Il y avait quelqu’un TOUT LE TEMPS !
+
+**3. Demander à Ilévane d’où ils viennent** (risque annoncé)
+
+- **Ilévane** : Ils vous entendaient marcher. Chaque fois que quelqu’un descendait assez bas, ils glissaient un mot. Un seul, le plus petit possible. Pour ne pas faire peur.
+- **Ilévane** : Je sais ce que c’est, d’entendre marcher au-dessus. Nous, nous mettions les beaux habits. Eux, ils ont taillé un crayon.
+
+**4. Écrire le treizième mot**
+
+- **Mirel** : À la fin de la phrase, il y a une place. Pile pour un mot. Il y a toujours un treizième. Celui-là, c’est à nous, et il doit passer par le trou.
+- ➤ **« Bonjour. »**
+  - **Mirel** : Nacre dit que chez eux, il fait jour quand ici il fait nuit. Donc c’est le bon mot. Et c’est poli. Maman va être fière. Ovelle aussi.
+- ➤ **« Pareil. »**
+  - **Mirel** : C’est ce que je dis quand je suis d’accord et que j’ai la bouche pleine. On ne peut pas être plus d’accord que ça.
+- ➤ **Pas de mot : un dessin**
+  - *Récit* : Tu dessines une lampe. Mirel ajoute des rayons, une porte, vous deux, et un chat qui n’était pas prévu. Il n’y a plus de place. C’est fini.
+
+**5. Glisser la réponse dans la porte**
+
+- **Mirel** : Maman a dit oui. Elle a d’abord dit non, et puis elle s’est entendue.
+- *Récit* : Le trou est à hauteur d’enfant. Mirel pousse la feuille. Elle résiste. Puis, de l’autre côté, quelqu’un tire tout doucement, comme on prend une main.
+
+**6. Rester un moment**
+
+- *Récit* : On colle l’oreille. Une voix d’enfant lit. Puis une deuxième. Puis toute une classe, en même temps, et pas du tout ensemble.
+- **Mirel** : Ils lisent aussi mal que nous. … Ils lisent exactement aussi mal que nous !
