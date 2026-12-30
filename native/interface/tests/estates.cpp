@@ -26,6 +26,7 @@ bool seen(Estates& v) {
     if (id == "Volet" || id == "Acces") return look == "Vif" || look == "ChoisiVif";
     return id == "Achat" || id == "Action" ? look == "Vif" || look == "EteintVif" : look == "Choisi";
 }
+const std::string kFace = "Achat_00_Fond";
 Json value(const std::string& text) { Json j; check(JsonReader::parse(text, j), "valeur d'essai lisible"); return j; }
 
 }  // namespace
@@ -107,10 +108,10 @@ void estates(const Case& c) {
                 if (v.refusal().empty()) {
                     check(v.dialog().open && (!v.price() || has(v.dialog().text, number(v.price()) + "\u00A0or")), "la question montre le prix exact de " + v.plot()->id);
                     verify(v, sheet, "question pour " + v.plot()->id);
-                    const std::string id = v.plot()->id;
+                    const std::string id = v.plot()->id, price = std::to_string(v.price());
                     v.act(Act::Accept);
                     const auto r = v.requests();
-                    check(r.size() == 1 && r[0].verb == "estate.buy" && r[0].args == std::vector<std::string>{id}, "demande d'achat de " + id);
+                    check(r.size() == 1 && r[0].verb == "estate.buy" && r[0].args == std::vector<std::string>({id, price}), "demande d'achat de " + id + ", au prix lu");
                 } else check(!v.dialog().open && v.requests().empty() && on(v, "Avis") && on(v, "Lieu_Alerte"), "raison écrite avant d'essayer : " + v.plot()->id);
             }
             v.act(Act::Down);
@@ -158,12 +159,13 @@ void estates(const Case& c) {
     // Rangs : la guilde n'achète que par qui peut bâtir, et ne vend que par qui peut vendre.
     auto as = [&](const char* rank, const Json& from) { Json s = from, g = s["guilde"]; g.set("rang", value(std::string("\"") + rank + "\"")); s.set("guilde", g); v.feed("etat", s); };
     const std::string hall = "plot_orea_refuge_guild_hq_01", common = "plot_orea_refuge_guild_house_01";
+    auto pays = [](const Json& r, long long price) { return r["batir"].truthy() && r["retire"].truthy() && (r["par_jour"].kind == Json::Null || whole(r["par_jour"]) >= price); };   // à elle seule, en un jour
     for (auto& r : rules["rangs"].items) {
         as(r["id"].str().c_str(), start);
         v.show(common);
-        check(v.refusal().empty() == r["batir"].truthy(), "acheter pour la guilde, rang " + r["nom"].str() + " : " + v.refusal());
+        check(v.refusal().empty() == pays(r, v.price()), "acheter pour la guilde, rang " + r["nom"].str() + " : " + v.refusal());
         v.act(Act::Accept);
-        check(v.dialog().open == r["batir"].truthy(), "question ou raison selon le rang");
+        check(v.dialog().open == pays(r, v.price()), "question ou raison selon le rang");
         if (v.dialog().open) check(has(v.dialog().text, start["guilde"]["nom"].str()) && has(text(v, "Dialogue_Note"), "guilde"), "la question dit que la guilde paie");
         if (v.dialog().open) v.act(Act::Back);
         v.show(hall);
@@ -234,6 +236,7 @@ void estates(const Case& c) {
             v.act(Act::Accept);
             const auto asked = v.requests();
             check(asked.size() == 1 && asked[0].verb == verb && asked[0].args.size() == args && asked[0].args[0] == id, "demande " + verb);
+            if (verb == "estate.upgrade") check(asked[0].args[1] == std::to_string(whole((*find(book["offres"], "suite_de", v.held()->offer))["prix"])), "le prix lu part avec la demande");
             ++found;
         }
         return found;
@@ -245,7 +248,7 @@ void estates(const Case& c) {
     }
     v.feed("etat", away);
     check(buy_lot(house, "estate.room", 2) == 2, "les deux pièces à ajouter de la maison");
-    check(buy_lot(pen, "estate.upgrade", 1) == 1, "seule la taille suivante de l'enclos s'achète");
+    check(buy_lot(pen, "estate.upgrade", 2) == 1, "seule la taille suivante de l'enclos s'achète");
     // Agrandir : la même demande ne part pas deux fois, et le prix est relu avant de partir.
     v.act(Act::Accept); v.act(Act::Accept);
     check(v.requests().empty() && text(v, "Avis") == spaced(kWait), "agrandir deux fois de suite : " + text(v, "Avis"));
@@ -265,7 +268,7 @@ void estates(const Case& c) {
     as("founder", away);
     std::string camp;
     for (auto& h : start["domaines"].items) if (h["terrain"].str() == hall) camp = h["id"].str();
-    check(buy_lot(camp, "estate.upgrade", 1) == 1, "le campement devient un hall");
+    check(buy_lot(camp, "estate.upgrade", 2) == 1, "le campement devient un hall");
     v.act(Act::Left); check(v.focus().on("Terrain") && v.held() && v.held()->id == camp, "à gauche, on retrouve le même lieu");
 
     // Qui entre : les quatre choix, puis la liste d'amis.
@@ -396,7 +399,7 @@ void estates(const Case& c) {
     v.show("plot_ostrelle_house_01");
     v.act(Act::Accept); v.act(Act::Accept); v.requests();
     Json after = away, rows = after["domaines"];
-    rows.items.push_back(value("{\"id\":\"e900\",\"terrain\":\"plot_ostrelle_house_01\",\"offre\":\"wagon\",\"guilde\":false,\"paye\":420,\"acces\":\"private\",\"amis\":[],\"pieces\":[\"main\"],\"meubles\":0,\"animaux\":0,\"places\":0,\"objets\":0}"));
+    rows.items.push_back(value("{\"id\":\"e900\",\"terrain\":\"plot_ostrelle_house_01\",\"offre\":\"wagon\",\"guilde\":false,\"paye\":420,\"acces\":\"private\",\"amis\":[],\"pieces\":[\"main\"],\"meubles\":0,\"animaux\":0,\"places\":0,\"objets\":0,\"neufs\":0,\"finitions\":0}"));
     after.set("domaines", rows);
     v.feed("etat", after);
     v.answer("estate.buy", true, "");
@@ -424,6 +427,178 @@ void estates(const Case& c) {
         verify(v, sheet, "toutes les maisons");
         for (int i = 0; i < n; ++i) rich = away;
     }
+
+    // Épreuves jouées par le serveur de référence : même prix, même raison et même reste de la limite, avant de rien demander.
+    const std::map<std::string, std::string> words = {
+        {"Rends-toi d’abord dans cette ville", "Rends-toi d’abord à "}, {"Tu as déjà une maison dans cette ville", "Tu as déjà une maison à "}, {"Tu possèdes déjà ce type de domaine", "déjà "},
+        {"Ton rang ne le permet pas", "Ton rang ne le permet pas"}, {"Tu n’as pas ce droit ici", "Ton rang ne le permet pas"}, {"Ton rang ne permet pas de dépenser le trésor", "Ton rang ne permet pas de dépenser le trésor"},
+        {"Limite de retrait du jour atteinte", "imite d"}, {"Or insuffisant", " manque "}};
+    auto set_rank = [&](const std::string& id, const std::function<void(Json&)>& change) {
+        Json b = book, r = b["regles"], ranks = r["rangs"];
+        for (auto& k : ranks.items) if (k["id"].str() == id) change(k);
+        r.set("rangs", ranks); b.set("regles", r);
+        return b;
+    };
+    int trial = 0;
+    for (auto& t : c.data["epreuves"].items) {
+        const std::string name = "épreuve " + std::to_string(trial++) + ", " + t["verbe"].str() + " " + t["lieu"].str() + " : ", then = t["ensuite"].str();
+        std::string raison = t["raison"].str();
+        const Json b = set_rank(t["rang"].str(), [&](Json& k) { for (const char* part : {"batir", "retire", "par_jour"}) k.set(part, t[part]); });
+        Json s = start, g = s["guilde"], held = value("[]");
+        g.set("rang", t["rang"]); g.set("or", t["tresor"]); g.set("depense", t["depense"]);
+        for (auto& e : t["lieux"].items) {
+            Json h = start["domaines"].items[0];
+            h.set("id", e.items[0]); h.set("terrain", e.items[1]); h.set("offre", e.items[2]); h.set("guilde", e.items[3]); h.set("pieces", value("[]"));
+            held.items.push_back(h);
+        }
+        s.set("guilde", g); s.set("or", t["or"]); s.set("ville", t["ville"]); s.set("domaines", held);
+        v.clock(whole(t["heure"]));
+        check(v.feed("registre", b) && v.feed("etat", s) && v.show(t["lieu"].str()), name + "lisible");
+        if (on(v, "PageVisites")) { v.act(Act::Alt1); v.show(t["lieu"].str()); }
+        const bool grow = t["verbe"].str() == "estate.upgrade";
+        long long price = v.price();
+        std::string label = "Achat_00_Texte";
+        if (grow) {
+            price = whole((*find(book["offres"], "suite_de", v.held()->offer))["prix"]);
+            v.act(Act::Right); v.act(Act::Up); v.act(Act::Home);
+            for (int i = 0; i < Estates::kLots; ++i) { const std::string w = Focus::name("Piece", v.focus().zone("Piece").at) + "_Bouton"; if (on(v, w) && text(v, w + "_Texte") == number(price) + "\u00A0or") { label = w + "_Texte"; break; } v.act(Act::Down); }
+        } else v.act(Act::Right);
+        const std::string shown = price ? number(price) + "\u00A0or" : "gratuit";
+        check(has(text(v, label), shown), name + "le prix est sur le bouton");
+        v.act(Act::Accept);
+        const std::string why = v.dialog().open ? "" : text(v, "Avis");
+        // Un voyage qui ne servirait à rien n'est pas conseillé : la raison du serveur une fois sur place est dite tout de suite.
+        if (has(then, "déjà") || has(then, "rang") || (has(then, "Limite") && whole(t["par_jour"]) < price)) raison = then;
+        if (!raison.empty()) {
+            check(!v.dialog().open && v.requests().empty() && has(why, words.at(raison)), name + "« " + raison + " » attendu, « " + why + " » lu");
+            check(style(v, label.substr(0, label.size() - 5) + "Fond") == "EteintVif" && on(v, "Lieu_Alerte"), name + "bouton éteint et raison écrite");
+            if (has(raison, "Limite")) check(whole(t["par_jour"]) < price ? has(why, "Ta limite du jour est de " + number(whole(t["par_jour"]))) : has(why, "jusqu’à demain"), name + "demain n'est promis que s'il suffit : " + why);
+            if (has(raison, "rang") || has(raison, "droit") || has(why, "Ta limite")) {   // qui, seul, pourrait payer cela en un jour
+                std::string who;
+                for (auto& r : b["regles"]["rangs"].items) if (pays(r, price)) who += (who.empty() ? "" : " ou ") + r["nom"].str();
+                check(who.empty() ? !has(why, "faut être") : has(why, "l faut être " + who), name + "qui peut payer : " + who + ", « " + why + " » lu");
+            }
+            continue;
+        }
+        check(why.empty() && v.dialog().open && whole(t["prix"]) == price && has(v.dialog().text, shown), name + "accepté par le serveur, « " + why + " » lu");
+        const std::string note = on(v, "Dialogue_Note") ? text(v, "Dialogue_Note") : "";
+        const bool ours = has(v.dialog().text, "trésor de la guilde") || (v.held() && v.held()->guild);
+        if (ours) check(t["reste"].kind != Json::Null ? has(note, "restera " + number(whole(t["reste"])) + "\u00A0or de ta limite du jour") : !has(note, "limite"), name + "reste de la limite : " + note);
+        v.act(Act::Accept);
+        r = v.requests();
+        check(r.size() == 1 && r[0].verb == t["verbe"].str() && r[0].args == std::vector<std::string>({t["lieu"].str(), std::to_string(whole(t["prix"]))}), name + "le prix du serveur est celui de la demande");
+        v.answer(t["verbe"].str(), false, "");
+    }
+    check(trial >= 300, "les épreuves ont été jouées : " + std::to_string(trial));
+
+    // La limite du jour, commune aux retraits et aux travaux : la question dit ce qui restera, le bouton s'éteint quand elle ne suffit plus, et se rallume à minuit.
+    const long long day = 50;
+    const Json wide = set_rank("officer", [](Json& k) { k.set("par_jour", value("1000")); });
+    auto spent = [&](const std::string& out) { Json s = start, g = s["guilde"]; g.set("rang", value("\"officer\"")); g.set("depense", out.empty() ? Json() : value(out)); s.set("guilde", g); check(v.feed("etat", s), "dépense lisible : " + out); v.show(common); };
+    v.clock(day * 86400 + 80000);
+    v.feed("registre", wide);
+    spent("[50,100,80]");
+    check(v.refusal().empty() && !on(v, "Lieu_Alerte"), "120 de reste après 700");
+    v.act(Act::Accept);
+    check(text(v, "Dialogue_Note") == "Il restera 120\u00A0or de ta limite du jour, 7\u202F315 au trésor.", "la question dit la limite : " + text(v, "Dialogue_Note"));
+    verify(v, sheet, "question avec limite");
+    v.act(Act::Back);
+    spent("[50,300,100]");
+    check(text(v, "Lieu_Alerte") == spaced("Limite de retrait du jour atteinte : il te reste 600\u00A0or jusqu’à demain"), "limite entamée : " + text(v, "Lieu_Alerte"));
+    v.act(Act::Accept);
+    check(!v.dialog().open && v.requests().empty() && style(v, kFace) == "Eteint", "rien n'est demandé au-delà de la limite");
+    v.clock((day + 1) * 86400 - 1);
+    check(style(v, kFace) == "Eteint", "toujours éteint à la dernière seconde du jour");
+    v.clock((day + 1) * 86400);
+    check(style(v, kFace) == "Normal" && !on(v, "Lieu_Alerte") && v.refusal().empty(), "la limite repart à minuit, sans autre geste");
+    // Donnée absente : l'écran ne devine pas, il demande.
+    v.clock(day * 86400);
+    spent("");
+    v.act(Act::Accept);
+    check(v.dialog().open && !has(text(v, "Dialogue_Note"), "limite"), "dépense du jour inconnue : l'achat reste possible, sans promettre de reste");
+    v.act(Act::Accept);
+    check(v.requests().size() == 1, "la demande part, le serveur juge");
+    v.answer("estate.buy", false, "Limite de retrait du jour atteinte");
+    check(text(v, "Avis") == "Limite de retrait du jour atteinte", "sa raison est montrée telle quelle");
+    v.feed("registre", set_rank("officer", [](Json& k) { k.set("retire", Json()); k.set("par_jour", Json()); }));
+    spent("[50,300,100]");
+    check(v.refusal().empty(), "droits du trésor inconnus : rien n'est interdit d'avance");
+    for (const char* bad : {"[50,1]", "[50,-1,0]", "{}", "\"hier\""}) { Json s = start, g = s["guilde"]; g.set("depense", value(bad)); s.set("guilde", g); check(!v.feed("etat", s), std::string("dépense illisible refusée : ") + bad); }
+    v.feed("registre", book);
+    v.clock(0);
+
+    // Le prix change au serveur : la personne garde sa fiche, et lit le nouveau prix, que l'état arrive avant ou après la réponse.
+    const std::string quay = "plot_ostrelle_house_01";
+    Json dearer = away, more = dearer["domaines"];
+    more.items.push_back(*home);
+    more.items.back().set("id", value("\"e901\"")); more.items.back().set("terrain", value("\"plot_cindre_house_01\"")); more.items.back().set("offre", value("\"chimney\"")); more.items.back().set("pieces", value("[]"));
+    dearer.set("domaines", more);
+    const std::string thrice = number(base * whole(rules["maisons"].items[2])) + "\u00A0or";
+    for (int i = 0; i < 40; ++i) v.answer("estate.buy", false, "");   // les achats demandés plus haut, restés sans réponse
+    for (const bool early : {false, true}) {
+        v.feed("etat", away);
+        v.show(quay);
+        v.act(Act::Accept); v.act(Act::Accept);
+        r = v.requests();
+        check(r.size() == 1 && r[0].args == std::vector<std::string>({quay, std::to_string(twice)}), "le prix lu part avec l'achat");
+        if (early) v.feed("etat", dearer);
+        v.answer("estate.buy", false, "Le prix a changé");
+        check(text(v, "Avis") == spaced(early ? "Le prix a changé : " + thrice + " à présent. Rien n’a été payé." : "Le prix a changé. Rien n’a été payé."), "prix changé : " + text(v, "Avis"));
+        if (!early) v.feed("etat", dearer);
+        check(v.plot() && v.plot()->id == quay && v.focus().on("Terrain") && has(text(v, "Achat_00_Texte"), thrice), "même fiche, nouveau prix : " + text(v, "Achat_00_Texte"));
+        verify(v, sheet, "prix changé");
+    }
+    {
+        Json b = book, offers = b["offres"];
+        for (auto& o : offers.items) if (o["id"].str() == "wagon") o.set("prix", value("999"));
+        b.set("offres", offers);
+        v.feed("etat", away);
+        v.show(quay);
+        const int rows = v.listed();
+        check(v.feed("registre", b) && v.plot() && v.plot()->id == quay && v.listed() == rows && has(text(v, "Achat_00_Texte"), number(999 * whole(rules["maisons"].items[1]))), "un registre plus récent change le prix, pas la fiche ouverte");
+        v.show(house);
+        check(v.feed("registre", book) && v.held() && v.held()->id == house, "un lieu à soi reste choisi aussi");
+    }
+
+    // Vendre un enclos ou des murs payés : ce qui revient et ce qui se perd sont comptés avant de confirmer.
+    auto question = [&](const std::string& id, std::initializer_list<std::pair<const char*, int>> parts, bool ours = false) {   // rend ce que dit la question, note comprise
+        if (v.dialog().open) v.act(Act::Back);
+        Json s = start, rows = s["domaines"], g = s["guilde"];
+        g.set("rang", value("\"founder\"")); s.set("guilde", g);
+        for (auto& h : rows.items) if (h["id"].str() == id) { for (auto& [part, n] : parts) h.set(part, n < 0 ? Json() : value(std::to_string(n))); if (ours) h.set("guilde", value("true")); }
+        s.set("domaines", rows);
+        check(v.feed("etat", s), "lieu à vendre");
+        v.show(id);
+        v.act(Act::Alt3);
+        verify(v, sheet, "vente de " + id);
+        return v.dialog().open ? v.dialog().text + (on(v, "Dialogue_Note") ? " | " + text(v, "Dialogue_Note") : "") : "";
+    };
+    struct Sale { int objects, fresh; bool ours; const char *back, *lost; };
+    for (const Sale& x : {Sale{0, 0, false, "", ""}, {1, 1, false, "1\u00A0objet d’enclos encore neuf va dans ton sac.", ""}, {2, 2, false, "2\u00A0objets d’enclos encore neufs vont dans ton sac.", ""},
+                          {1, 0, false, "", "1\u00A0objet d’enclos déjà utilisé est perdu."}, {2, 0, false, "", "2\u00A0objets d’enclos déjà utilisés sont perdus."},
+                          {2, 1, false, "1\u00A0objet d’enclos encore neuf va dans ton sac.", "1\u00A0objet d’enclos déjà utilisé est perdu."},
+                          {6, 2, true, "2\u00A0objets d’enclos encore neufs vont au coffre de la guilde.", "4\u00A0objets d’enclos déjà utilisés sont perdus."},
+                          {2, -1, false, "", "Les objets d’enclos qui ont déjà servi sont perdus."}}) {
+        const std::string said = question(pen, {{"animaux", 0}, {"places", 0}, {"objets", x.objects}, {"neufs", x.fresh}, {"finitions", 0}}, x.ours), lost = x.lost;
+        check(*x.back ? has(said, x.back) : !has(said, "neuf"), "objets rendus : " + said);
+        check(lost.empty() ? !has(said, "perdu") : has(said, " | " + lost), "objets perdus : " + said);
+    }
+    question(pen, {{"animaux", 0}, {"objets", 2}, {"neufs", 2}});
+    {
+        Json s = start, rows = s["domaines"];
+        for (auto& h : rows.items) if (h["id"].str() == pen) { h.set("animaux", value("0")); h.set("objets", value("2")); h.set("neufs", value("1")); }
+        s.set("domaines", rows);
+        v.feed("etat", s);
+        v.act(Act::Right); v.act(Act::Accept);
+        check(v.requests().empty() && has(text(v, "Avis"), "Ce lieu a changé"), "une perte jamais annoncée n'est jamais demandée : " + text(v, "Avis"));
+    }
+    for (auto& [n, lost] : std::vector<std::pair<int, std::string>>{{3, "3\u00A0finitions de murs et de sols sont perdues."}, {1, "1\u00A0finition de mur ou de sol est perdue."}, {-1, "Les finitions de murs et de sols sont perdues."}, {0, ""}}) {
+        const std::string said = question(house, {{"finitions", n}});
+        check(lost.empty() ? !has(said, "perdu") : has(said, " | " + lost), "murs et sols perdus : " + said);
+        if (n > 0) check(has(question(left, {{"finitions", n}}), lost), "aussi pour le quartier général : " + v.dialog().text);
+    }
+    check(question(pen, {{"animaux", 1}}).empty() && has(text(v, "Avis"), "Déplace d’abord l’animal"), "un enclos occupé ne se vend pas");
+    { Json s = start, rows = s["domaines"]; for (auto& h : rows.items) if (h["id"].str() == pen) h.set("neufs", value("1")); s.set("domaines", rows); check(!v.feed("etat", s), "plus d'objets neufs que d'objets : état refusé"); }
 
     std::mt19937 dice(c.seed);
     v.feed("etat", start);
