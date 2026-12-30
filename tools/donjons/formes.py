@@ -22,6 +22,11 @@ class Maille:
     def __init__(self):
         self.lots = []
 
+    def sommets(self, matiere=None):
+        """Tous les points, ou ceux d'une seule matière."""
+        p = [l[0] for l in self.lots if matiere in (None, l[5])]
+        return np.concatenate(p) if p else np.zeros((0, 3))
+
     # ---- construction ----
     def ajoute(self, p, t, uv, matiere, n=None, c=None):
         p, t = np.asarray(p, float).reshape(-1, 3), np.asarray(t, int).reshape(-1, 3)

@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import enveloppe, kit as K, kit_arene as A, kit_equipe as E, kit_portes as P, kit_recit as R, kit_seuil as Z, kit_vie as V
+from . import kit as K, kit_arene as A, kit_equipe as E, kit_portes as P, kit_recit as R, kit_seuil as Z, kit_vie as V
+from .enveloppe import Roche
 from .formes import pose
 
 R2 = K.RIVE
@@ -366,12 +367,12 @@ SANS = {K.clef: "au-dessus des têtes", K.nervure: "au-dessus des têtes", K.app
         E.cadran: "à fleur de sol, porté par le sol de l'arène", E.poste: "à fleur de sol, porté par le sol de l'arène", E.poste_lueur: "à fleur de sol, porté par le sol de l'arène",
         E.lanterne_geante: "au-dessus des têtes", E.enseigne_casque: "au-dessus des têtes", Z.gardien_enseigne: "au-dessus des têtes", Z.veilleuse_lampe: "au-dessus des têtes",
         Z.releve: "gravure", Z.stele_fond: "porté par la stèle", Z.stele_lieu: "gravure", Z.stele_noms: "gravure, pour les images seulement",
-        V.cascade: "eau, derrière une barrière", V.jour: "ciel, hors d'atteinte", V.mousse_pend: "mousse", V.mousse_touffe: "mousse", enveloppe.maille_roche: "roche, derrière les murs"}
+        V.cascade: "eau, derrière une barrière", V.jour: "ciel, hors d'atteinte", V.mousse_pend: "mousse", V.mousse_touffe: "mousse"}
 
 
 def coques(module):
-    """Volumes convexes d'un module, dans son repère."""
-    if module.fabrique in SANS:
+    """Volumes convexes d'un module, dans son repère. La roche est derrière les murs : personne ne la touche."""
+    if isinstance(module.fabrique, Roche) or module.fabrique in SANS:
         return []
     return TABLE[module.fabrique](*module.args, **module.options)
 

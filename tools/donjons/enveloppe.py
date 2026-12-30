@@ -134,10 +134,20 @@ def mailles(coque):
     return r
 
 
+class Roche:
+    """Fabrique d'un module de roche : la maille est propre au lieu, et la même à tous les niveaux de détail (deux triangles par facette, on ne la voit qu'aux joints)."""
+
+    def __init__(self, maille):
+        self.m = maille
+
+    def __call__(self, d=0):
+        return self.m
+
+
 def coule(D):
     """Ajoute la roche au donjon assemblé : un module et une instance par lieu."""
     c = Coque(D)
     for lieu, m in mailles(c).items():
-        nom = D.module(f"roche_{lieu}", lambda d=0, m=m: m)
+        nom = D.module(f"roche_{lieu}", Roche(m))
         D.met(nom, np.eye(4), lieu, patine=0.0, humide=0.0, cendre=0.0)
     return c

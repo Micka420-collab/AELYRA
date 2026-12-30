@@ -129,11 +129,12 @@ def anneau_rompu(rayon=0.24, d=0, matiere="Cuivre"):
     n = (26, 16, 9, 6)[d]
     a = np.radians(np.linspace(118, 118 + 305, n))
     q = np.column_stack([rayon * np.cos(a), 0 * a, rayon * np.sin(a)])
-    balayage(m, q, np.column_stack([np.linspace(0.14, 0.20, n) * rayon, np.full(n, 0.11 * rayon)]), matiere, cotes=(8, 6, 4, 4)[d], haut=(0, -1, 0), c=(0.6, 0.1, 0.7, 0))
+    teinte = (0.6, 0.1, 0.7, float(matiere in ("Seve", "Braise")))       # la couleur de sommet A dit où la lumière couve
+    balayage(m, q, np.column_stack([np.linspace(0.14, 0.20, n) * rayon, np.full(n, 0.11 * rayon)]), matiere, cotes=(8, 6, 4, 4)[d], haut=(0, -1, 0), c=teinte)
     if d < 2:
         for k, (z, l) in enumerate(((-0.30, 0.55), (-0.02, 0.62), (0.26, 0.40))):
             x = np.linspace(-l, l, 9 if d == 0 else 5) * rayon
-            balayage(m, np.column_stack([x, 0 * x - 0.005, z * rayon + 0.055 * rayon * np.sin(x / rayon * 5 + k)]), 0.045 * rayon, matiere, cotes=5, c=(0.6, 0.1, 0.7, 0))
+            balayage(m, np.column_stack([x, 0 * x - 0.005, z * rayon + 0.055 * rayon * np.sin(x / rayon * 5 + k)]), 0.045 * rayon, matiere, cotes=5, c=teinte)
     return m
 
 

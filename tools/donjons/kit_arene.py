@@ -76,6 +76,7 @@ def sol_arene(cases, v=0, d=0, portees=()):
     m, r = Maille(), alea("sol_arene", cases, v)
     bords = anneaux(cases, portees)
     al = np.radians(SECTEUR)
+    fleche = (0.003, 0.010, 0.035, 0.20)[d]                 # écart toléré entre l'arc et ses segments : au-delà, un croissant noir s'ouvre entre deux anneaux
     # (a, r, h) : a est une longueur d'arc ramenée au rayon moyen de l'anneau, pour des dalles sans étirement
     for a, b in zip(bords, bords[1:]):
         rm = (a + b) / 2
@@ -86,7 +87,7 @@ def sol_arene(cases, v=0, d=0, portees=()):
             cercle = b - a < 0.5                            # l'épaisseur d'un corps : une seule assise, plus sombre
             zones = [(a, b)] if cercle or r.uniform() < 0.40 else [(a, a + (b - a) * (t := r.uniform(0.35, 0.65))), (a + (b - a) * t, b)]
             for y0, y1 in zones:
-                k = max(1, int(np.ceil((x1 - x0) / 0.9))) if d < 2 else 1
+                k = max(1, int(np.ceil((x1 - x0) * y1 / rm / np.sqrt(8 * y1 * fleche))))
                 bas = [(x0 + (x1 - x0) * i / k, y0) for i in range(k)]
                 haut = [(x1 - (x1 - x0) * i / k, y1) for i in range(k)]
                 p = np.array(bas + [(x1, y0)] + haut + [(x0, y1)])
@@ -282,8 +283,10 @@ def banniere(v=0, d=0, l=1.9, h=4.6, matiere="Toile", signe=None):
     bas = np.interp(u, np.linspace(-l / 2, l / 2, 9), r.uniform(0.80, 1.0, 9)) + 0.03 * np.sin(u * 31 + f1)
 
     def surface(x, s, e=0.0):
+        s = np.asarray(s, float)
         b = np.interp(x, u, bas)
-        return np.column_stack([x * (1 - 0.05 * s), -0.06 - 0.02 * s - (0.03 + 0.07 * s) * np.sin(x * 6.3 + f1 + 0.9 * s) - 0.03 * np.sin(x * 15 + f2 + 1.2 * s) * s - e, -h * s * b])
+        z = np.minimum(s, 0.74) + np.maximum(s - 0.74, 0) * (b - 0.74) / 0.26      # l'usure ne mange que le bas : l'emblème reste droit
+        return np.column_stack([x * (1 - 0.05 * s), -0.06 - 0.02 * s - (0.03 + 0.07 * s) * np.sin(x * 6.3 + f1 + 0.9 * s) - 0.03 * np.sin(x * 15 + f2 + 1.2 * s) * s - e, -h * z])
     X, S = np.meshgrid(u, t)
     P = surface(X.ravel(), S.ravel())
     i = (np.arange(k - 1)[:, None] * n + np.arange(n - 1)).ravel()
@@ -297,7 +300,7 @@ def banniere(v=0, d=0, l=1.9, h=4.6, matiere="Toile", signe=None):
     def bande(pts, e):
         q = np.asarray(pts, float)
         w = np.gradient(q, axis=0)
-        w = np.column_stack([-w[:, 1], w[:, 0]]) / np.linalg.norm(w, axis=1, keepdims=True).clip(1e-9) * e / 2
+        w = np.column_stack([-w[:, 1], w[:, 0]]) / np.linalg.norm(w, axis=1, keepdims=True).clip(1e-9) * np.reshape(e, (-1, 1)) / 2
         a, b = q + w, q - w
         g = lambda z: surface(z[:, 0], z[:, 1] / h, 0.012)
         k2 = len(q)
@@ -310,7 +313,7 @@ def banniere(v=0, d=0, l=1.9, h=4.6, matiere="Toile", signe=None):
     if signe:
         from .kit_equipe import signe as contours
         from .lettres import triangule
-        V, T, _ = triangule([q * 0.70 for q in contours(signe, (14, 9, 6, 5)[d])])
+        V, T, _ = triangule([q * 0.70 for q in contours(signe, (22, 12, 6, 5)[d])])
         q = V * (1, -1) + (0, 1.62)                          # le signe suit les plis : la toile descend quand il monte
         p2 = surface(q[:, 0], q[:, 1] / h, 0.014)
         m.ajoute(p2, T, V / 1.4, "Os", n=np.tile((0, -1.0, 0), (len(V), 1)), c=np.tile((0.95, 0.10, 0.2, 0), (len(V), 1)))
@@ -318,8 +321,8 @@ def banniere(v=0, d=0, l=1.9, h=4.6, matiere="Toile", signe=None):
         a = np.radians(np.linspace(118, 118 + 305, (40, 22, 12, 7)[d]))
         bande(np.column_stack([0.58 * np.cos(a), 1.55 - 0.58 * np.sin(a)]), 0.12)
     for i2, (z, w) in enumerate(((1.62, 0.40), (1.88, 0.52), (2.14, 0.36)) if not signe else ((2.62, 0.44), (2.88, 0.58), (3.14, 0.40))):
-        x = np.linspace(-w, w, (15, 9, 5, 3)[d])
-        bande(np.column_stack([x + 0.05 * i2, z + 0.035 * np.sin(x * 9 + i2)]), 0.075)
+        x = np.linspace(-w, w, (27, 13, 7, 3)[d])
+        bande(np.column_stack([x + 0.05 * i2, z + 0.035 * np.sin(x * 9 + i2)]), 0.075 * (1 - 0.75 * np.abs(x / w) ** 3))
     balayage(m, [(-l / 2 - 0.16, -0.06, 0.03), (l / 2 + 0.16, -0.06, 0.03)], 0.040, "Cuivre", cotes=(8, 6, 4, 3)[d])
     for g in (-1, 1):
         tournage(m, [(0.0, -0.09), (0.055, -0.06), (0.07, 0.0), (0.055, 0.06), (0.0, 0.09)], "Cuivre", cotes=(10, 7, 5, 4)[d], o=(g * (l / 2 + 0.16), -0.06, 0.03))
@@ -462,7 +465,7 @@ def sur_gouffre(cases, a):
 
 
 def gouffre(cases, d=0):
-    """Ce qu'on voit par la baie : la paroi du Titan, courbe et strée, et la chaîne qui descend. Origine au centre de l'arène, ouvert vers +Y."""
+    """Ce qu'on voit par la baie : la paroi du Titan, courbe et strée. Origine au centre de l'arène, ouvert vers +Y. La chaîne est à part : le jeu la tend."""
     m, r = Maille(), alea("gouffre", cases)
     rm = rayon_mur(cases)
     R1, H0, H1 = R_GOUFFRE, -26.0, 26.0
@@ -479,5 +482,15 @@ def gouffre(cases, d=0):
         ecaille(m, p, carte, 0.30, r, d=max(1, d), bombe=0.42, joint=0.07, creux=0.1)
     x, y = np.linspace(-lar / 2, lar / 2, n), np.linspace(H0, H1, n)
     grille(m, carte, x, y, "Strate", h=-0.05, c=(0.2, 0.9, 0, 0))
-    m.joint(chaine(13, 4.6, 0.52, d, haut=24.0, etai=True, graine=3, large=0.60), pose(-1.0, c0 - 2.0, 0, roulis=7))
     return m
+
+
+def chaine_gouffre(d=0):
+    """La grande chaîne d'Oréa, vue par la baie : le même fer que dans le puits, des maillons de cinq mètres. Origine à hauteur du sol de l'arène, au milieu de sa course."""
+    l, e, n = 5.2, 0.60, 9
+    return chaine(n, l, e, d, haut=n * (l - 2 * e * 1.04) / 2 + 3.0, etai=True, graine=3, large=0.60)
+
+
+def devant_gouffre(cases):
+    """Distance du centre de l'arène à la grande chaîne."""
+    return rayon_mur(cases) + 5.6

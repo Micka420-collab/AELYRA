@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import kit as K, kit_arene as A
+from . import kit as K, kit_arene as A, kit_equipe as E, regles as G
 from .marche import ENJAMBE, PAS, PENTE, RAYON, TAILLE, Terrain, hauteur_saut, volumes
 
 RACINE = Path(__file__).resolve().parents[2]
@@ -170,26 +170,12 @@ def pentes(D, V):
 
 
 # ---- 3. les combats ------------------------------------------------------------------------------------------------------------------
-def regles_combat(id_):
-    d = json.loads((RACINE / "design/data/dungeons.json").read_text(encoding="utf-8"))["records"]
-    x = next(r for r in d if r["id"] == id_)
-    return x["arena_radius_m"], {e["id"]: [s["creature_id"] for s in e["spawn"] for _ in range(s["count"])] for e in x["encounters"]}
-
-
-def corps(creature):
-    """Rayon au sol et portée la plus longue d'une créature, d'après les données de combat."""
-    for f in ("creatures", "bosses"):
-        c = RACINE / f"design/data/{f}.json"
-        if c.exists():
-            for r in json.loads(c.read_text(encoding="utf-8")).get("records", []):
-                if r["id"] == creature:
-                    return r
-    return {}
+A_FLEUR = ("cadran_", "poste_")            # incrustés dans le sol : `equipe` vérifie qu'ils ne dépassent pas
 
 
 def combats(D, T, vu, hauteur_libre=4.0):
     """Le disque de combat est plat, vide, entier, et chaque place de départ y tient debout."""
-    R, listes = regles_combat(D.plan.id)
+    R, listes = G.donjon(D.plan.id)["arena_radius_m"], G.rencontres(D.plan.id)
     P, r = D.plan, []
     n = int(np.ceil((R + 2) / PAS))
     ai, aj = np.meshgrid(np.arange(-n, n + 1), np.arange(-n, n + 1), indexing="ij")
@@ -214,9 +200,9 @@ def combats(D, T, vu, hauteur_libre=4.0):
         # rien de visible dans le disque, sous quatre mètres
         intrus = Counter()
         for p in D.poses:
-            if p.lieu != q.lieu or "_sol_" in p.module or "medaillon" in p.module:
+            if p.lieu != q.lieu or "_sol_" in p.module or "medaillon" in p.module or p.module.startswith(A_FLEUR):
                 continue
-            v = np.concatenate([l[0] for l in D.modules[p.module].maille(0).lots]) @ p.m[:3, :3].T + p.m[:3, 3]
+            v = D.modules[p.module].maille(0).sommets() @ p.m[:3, :3].T + p.m[:3, 3]
             k = (np.hypot(v[:, 0] - cx, v[:, 1] - cy) < R + RAYON) & (v[:, 2] < cz + hauteur_libre)
             if k.any():
                 intrus[p.module] += int(k.sum())
@@ -229,6 +215,68 @@ def combats(D, T, vu, hauteur_libre=4.0):
         r.append(dict(combat=q.nom, creatures=listes.get(q.nom), rayon_m=R, libre_m=libre, planeite_mm=round(ecart * 1000, 1), axe_deg=q.lacet, places=len(pos)))
     exige({x["combat"] for x in r} == set(listes), f"combats sans arène : {set(listes) - {x['combat'] for x in r}}")
     return r
+
+
+REPERES_BATIS = {"lampe": ("lanterne_geante",), "chaine": ("chaine_gouffre",), "casque": ("enseigne_casque",), "ancre": ("ancre_murale",)}
+
+
+def equipe(D, yeux=160, points=400, detail=1):
+    """La salle du gardien dit vrai et sert à l'équipe : cercles aux portées exactes des attaques, un poste par personne de la plus grande équipe,
+    quatre repères qu'on ne confond pas et que l'on voit de n'importe où dans le combat."""
+    q = next(r for r in D.reperes if r.genre == "combat" and r.donnees["gardien"])
+    c, combat = np.array(q.p), G.combat(q.nom)
+    portees, mesure = G.portees(combat.creatures[0], combat.rayon), {}
+    dit = {(r.nom, r.donnees["rayon_m"], r.donnees["rang"]) for r in D.reperes if r.genre == "portee"}
+    exige(dit == {(p.nom, p.rayon, p.rang) for p in portees}, f"cercles au sol {sorted(dit)} ; portées des attaques {portees}")
+    poses = [p for p in D.poses if p.lieu == q.lieu]
+    sommets = lambda p, m: D.modules[p.module].maille(0).sommets(m) @ p.m[:3, :3].T + p.m[:3, 3]
+    for p in portees:                                       # la bande d'ivoire va de la portée à la portée plus le corps d'un joueur
+        pose = next(x for x in poses if x.module.startswith(f"cadran_{p.rayon:g}_{p.rang}".replace(".", "p")))
+        r = np.linalg.norm((sommets(pose, "Os") - c)[:, :2], axis=1)
+        exige(abs(r.min() - p.rayon) < 0.004 and abs(r.max() - p.rayon - G.CORPS) < 0.004, f"{p.nom} : bande de {r.min():.3f} à {r.max():.3f} m pour une portée de {p.rayon} m")
+        mesure[p.nom] = [round(float(r.min()), 3), round(float(r.max()), 3)]
+    for p in poses:
+        if p.module.startswith(A_FLEUR):
+            z = sommets(p, None)
+            exige(z[:, 2].max() - c[2] <= 0.006, f"{p.module} dépasse du sol de {(z[:, 2].max() - c[2]) * 1000:.1f} mm")
+    # les postes
+    postes = sorted((r for r in D.reperes if r.genre == "poste"), key=lambda r: r.donnees["rang"])
+    exige(len(postes) == combat.groupe[2], f"{len(postes)} postes pour une équipe de {combat.groupe[2]}")
+    x = np.array([r.p for r in postes]) - c
+    loin = np.linalg.norm(x[:, :2], axis=1)
+    onde = max([p.rayon + G.CORPS for p in portees if p.forme == "around"] or [0])
+    exige(loin.max() + G.RAYON_POSTE <= combat.rayon, "un poste sort du disque de combat")
+    exige(loin.min() - G.RAYON_POSTE >= onde, f"un poste est dans l'onde de {onde:.2f} m")
+    ecarts = [float(np.linalg.norm(x[i] - x[j])) for i in range(len(x)) for j in range(i)]
+    exige(min(ecarts) >= 2 * G.cercle_par_joueur(combat.creatures[0]) + 2 * G.CORPS, f"deux postes à {min(ecarts):.2f} m l'un de l'autre")
+    exige(len({r.donnees["signe"] for r in postes}) == len(postes) == len({r.nom for r in postes}), "deux postes portent le même signe ou le même mot")
+    # les repères géants : écart entre eux, taille apparente, visibilité depuis tout le disque
+    geants = sorted((r for r in D.reperes if r.genre == "repere_geant"), key=lambda r: r.donnees["rang"])
+    caps = np.sort([np.degrees(np.arctan2(*(np.array(r.p) - c)[1::-1])) % 360 for r in geants])
+    tour = np.diff(np.append(caps, caps[0] + 360))
+    exige(tour.min() >= 50, f"deux repères à {tour.min():.0f}° l'un de l'autre")
+    S = Scene(D, {q.lieu}, detail)
+    k = np.arange(yeux) + 0.5
+    rr, th = (combat.rayon - 0.4) * np.sqrt(k / yeux), k * np.pi * (3 - 5 ** 0.5)
+    vus = {}
+    for g in geants:                                       # on tire dans un cône vers le repère : ce qui compte est la place qu'il prend dans le champ de vision
+        siens = np.array([p.module.startswith(REPERES_BATIS[g.donnees["signe"]]) for p in D.poses])
+        exige(siens.any(), f"« {g.nom} » n'a rien de bâti")
+        t = S.v[S.t[siens[S.rang]].ravel()]
+        t = t[(t[:, 2] > c[2] - 1) & (t[:, 2] < c[2] + 14)]
+        taille = np.zeros(yeux)
+        for j in range(yeux):
+            o = c + (rr[j] * np.cos(th[j]), rr[j] * np.sin(th[j]), 1.62 if j % 2 else 2.3)      # l'oeil, ou la caméra
+            v = t[:: max(1, len(t) // points)] - o
+            v /= np.linalg.norm(v, axis=1, keepdims=True)
+            v += np.random.default_rng(j).normal(0, 0.012, v.shape)
+            v /= np.linalg.norm(v, axis=1, keepdims=True)
+            f, _, _ = S.tire(np.broadcast_to(o, v.shape), v)
+            v = v[[h >= 0 and siens[S.rang[h]] for h in f]]
+            taille[j] = np.degrees(np.arccos((v @ v.T).min().clip(-1, 1))) if len(v) > 1 else 0.0
+        vus[g.nom] = dict(taille_mediane_deg=round(float(np.median(taille)), 1), taille_min_deg=round(float(taille.min()), 1))
+        exige((taille >= 6).mean() >= 0.98, f"« {g.nom} » se perd de vue : moins de 6° depuis {100 * (taille < 6).mean():.0f} % du disque ({vus[g.nom]})")
+    return dict(cercles_m=mesure, postes=len(postes), postes_a_m=round(float(loin.min()), 2), ecart_min_m=round(min(ecarts), 2), reperes=vus, ecart_reperes_deg=[round(float(t)) for t in tour])
 
 
 # ---- 4. la caméra ----------------------------------------------------------------------------------------------------------------------------

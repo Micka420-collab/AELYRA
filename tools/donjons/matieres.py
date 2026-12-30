@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .bruits import cellules, courbure, cretes, flou, lisse, melange, normale, nuage, occlusion, perlin, semis, tord
+from .bruits import aretes, cellules, courbure, cretes, flou, lisse, melange, normale, nuage, occlusion, perlin, semis, tord
 
 
 @dataclass
@@ -165,12 +165,11 @@ def ecaille(n, graine=4):
         marche = -k * 0.16 + (lisse(f, 0.80, 1.0) * 0.10 - lisse(f, 0.10, 0.0) * 0.05) * (k > 0)
         pas = lisse(f, 0.09, 0.0) * (k > 0) * efface
         # craquelures : un filet fin de vieille peau, plus serré vers le bord
-        d1, d2, _ = cellules(m, semis(90, g + 11, 0.95), (dx * 1.4, dy * 1.4))
-        e1, e2, _ = cellules(m, semis(420, g + 12, 0.95), (dx, dy))
-        filet = np.maximum(lisse(d2 - d1, 0.012, 0.002) * lisse(nuage(m, 3, 4, g + 13), -0.12, 0.16),
-                           0.6 * lisse(e2 - e1, 0.0060, 0.0012) * lisse(nuage(m, 5, 4, g + 14), 0.02, 0.24))
-        g1, g2, _ = cellules(m, semis(14, g + 4, 1.0), (dx * 2.6 + 0.012 * b2, dy * 2.6))
-        fente = lisse(g2 - g1, 0.017, 0.004) * lisse(nuage(m, 3, 4, g + 17), 0.04, 0.22)    # quelques vraies fentes, longues, qui s'éteignent
+        filet = np.maximum(lisse(aretes(m, semis(90, g + 11, 0.95), (dx * 1.4, dy * 1.4)), 0.0060, 0.0010) * lisse(nuage(m, 3, 4, g + 13), -0.12, 0.16),
+                           0.6 * lisse(aretes(m, semis(420, g + 12, 0.95), (dx, dy)), 0.0030, 0.0006) * lisse(nuage(m, 5, 4, g + 14), 0.02, 0.24))
+        # quelques vraies fentes : elles s'ouvrent en leur milieu et finissent en cheveu
+        ouvre = lisse(nuage(m, 3, 4, g + 17), 0.02, 0.30)
+        fente = lisse(aretes(m, semis(14, g + 4, 1.0), (dx * 2.6 + 0.012 * b2, dy * 2.6)), 0.0012 + 0.0052 * ouvre, 0.0006 + 0.0012 * ouvre) * lisse(ouvre, 0.0, 0.25)
         dome = 1 - rho.clip(0, 1) ** 2.6
         h = 0.62 * dome + marche * efface + 0.12 * b1 + 0.055 * b2 + 0.018 * b3 - 0.12 * filet - 0.42 * fente - 0.05 * pas
         ton = 0.62 + 0.42 * b1 + 0.14 * dome + 0.16 * b2 + 0.05 * (k % 2) * efface
@@ -184,7 +183,7 @@ def ecaille(n, graine=4):
         c = pose(c, 0.70 * mousse, teinte((0.0, "#2c3416"), (0.5, "#59662c"), (1.0, "#8a9448"))(0.5 + 1.2 * b3))
         c = c * (0.93 + 0.12 * b3[..., None])
         c = pose(c, 0.42 * filet, lineaire("#6f6552"))
-        c = pose(c, 0.80 * fente, lineaire("#38342a"))
+        c = pose(c, 0.62 * fente, lineaire("#4a4436"))
         z = (slice(m * (q // 2), m * (q // 2) + m), slice(m * (q % 2), m * (q % 2) + m))
         tout["c"][z], tout["h"][z] = c, h
         tout["r"][z] = 0.46 + 0.12 * b2 + 0.22 * vert + 0.34 * mousse - 0.10 * dome * lisse(b1, -0.1, 0.3) + 0.20 * fente + 0.08 * filet

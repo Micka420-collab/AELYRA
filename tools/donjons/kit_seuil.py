@@ -70,11 +70,11 @@ def socle(d=0):
         for i in range(13):                                  # treize rivets : la ronde complète
             u = 2 * np.pi * i / 13 + 0.12
             rivet(m, (R_PUITS + 0.09) * np.array([np.cos(u), np.sin(u), 0]) + (0, 0, HAUT + 0.13), (0, 0, 1), 0.035)
-    # l'échelle, et ses deux montants qui dépassent
+    # l'échelle, et ses deux montants : ils dépassent juste assez pour s'y tenir, jamais devant les noms de la stèle
     for s in (-1, 1):
-        balayage(m, courbe([(s * 0.26, R_PUITS - 0.16, -0.7), (s * 0.26, R_PUITS - 0.16, HAUT + 0.55), (s * 0.27, R_PUITS + 0.02, HAUT + 0.95), (s * 0.28, R_PUITS + 0.34, HAUT + 0.92)], (12, 8, 5, 4)[d]), 0.042, "Cuivre", cotes=(8, 6, 4, 4)[d], c=(0.6, 0.1, 0.8, 0))
+        balayage(m, courbe([(s * 0.26, R_PUITS - 0.16, -0.7), (s * 0.26, R_PUITS - 0.16, HAUT + 0.22), (s * 0.27, R_PUITS + 0.03, HAUT + 0.47), (s * 0.28, R_PUITS + 0.34, HAUT + 0.38), (s * 0.28, R_PUITS + 0.42, HAUT - 0.02)], (15, 10, 6, 4)[d]), 0.042, "Cuivre", cotes=(8, 6, 4, 4)[d], c=(0.6, 0.1, 0.8, 0))
     for k in range(5 if d < 3 else 0):
-        z = HAUT + 0.42 - 0.30 * k
+        z = HAUT + 0.12 - 0.30 * k
         balayage(m, [(-0.27, R_PUITS - 0.16, z), (0.27, R_PUITS - 0.16, z)], 0.027, "Bois", cotes=(7, 5, 4, 4)[d], c=(0.5, 0.1, 0.8, 0))
     return m
 
@@ -217,7 +217,7 @@ LIGNES = (
     ("seul", -1.500, 0.088, L.TEXTE, 2.6),
     ("suite", -1.660, 0.078, L.ITALIQUE, 2.2),
 )
-PAS_EQUIPE = 0.235
+PAS_EQUIPE = 0.272                         # quatre rangs au plus ; au-delà de quatre personnes, deux colonnes
 
 
 def ligne(nom):

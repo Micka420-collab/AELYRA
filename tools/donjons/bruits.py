@@ -86,6 +86,20 @@ def cellules(n, points, decal=None, etire=(1.0, 1.0)):
     return d[:, 0].reshape(n, n), d[:, 1].reshape(n, n), i[:, 0].reshape(n, n)
 
 
+def aretes(n, points, decal=None):
+    """Distance exacte à la frontière entre cellules. L'écart entre les deux plus proches (d2 - d1) s'étale là où deux points se touchent ;
+    celle-ci garde un trait de même largeur partout : c'est ce qu'il faut à une fissure."""
+    p = np.asarray(points, float) % 1.0
+    y, x = np.mgrid[0:n, 0:n].astype(np.float64)
+    q = np.stack([(x + 0.5) / n, (y + 0.5) / n], -1)
+    if decal is not None:
+        q = q + np.stack(decal, -1)
+    d, i = cKDTree(p, boxsize=(1.0, 1.0)).query((q % 1.0).reshape(-1, 2), k=4, workers=-1)
+    ecart = p[i[:, 1:]] - p[i[:, :1]]
+    ecart = np.linalg.norm(ecart - np.round(ecart), axis=-1)
+    return ((d[:, 1:] ** 2 - d[:, :1] ** 2) / (2 * ecart)).min(1).reshape(n, n)
+
+
 def semis(nombre, graine=0, rigueur=0.75):
     """Points répartis sans trous ni tas : grille décalée, périodique."""
     r = np.random.default_rng([graine, nombre, 17])

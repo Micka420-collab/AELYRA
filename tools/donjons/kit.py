@@ -117,8 +117,8 @@ def mur(genre, v=0, d=0):
     return m
 
 
-def berniques(m, r, n, ou, d=0, normale=(0, -1, 0), serre=0.11):
-    """Berniques accrochées à la pierre : le relief d'Oréa, et la forme du casque des gardes."""
+def berniques(m, r, n, ou, d=0, serre=0.11):
+    """Berniques accrochées à une paroi tournée vers -Y : le relief d'Oréa, et la forme du casque des gardes."""
     for k in range(n):
         c = np.asarray(ou(k), float)
         for _ in range(int(r.integers(2, 6))):
@@ -130,6 +130,7 @@ def berniques(m, r, n, ou, d=0, normale=(0, -1, 0), serre=0.11):
             tournage(un, [(1.0, -0.25), (0.86, 0.20), (0.42, 0.66), (0.10, 0.80), (0, 0.76)], "Os", cotes=7 if d == 0 else 5,
                      section=lambda a, cote=cote: 1 + 0.10 * np.cos(cote * a), vif=9, c=(r.uniform(0.2, 0.6), 0.35, 0.5, 0), tuile=0.5)
             m.joint(un, g)
+    return m
 
 
 def cote(genre, d=0, v=0):

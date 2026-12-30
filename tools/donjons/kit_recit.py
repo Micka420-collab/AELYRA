@@ -229,6 +229,8 @@ def foyer(d=0):
     un = Maille()
     tournage(un, [(0.445, 0.86), (0.34, 0.93), (0.18, 0.975), (0.0, 0.985)], "Braise", cotes=k, vif=9)
     un.deforme(lambda p: p + np.column_stack([0 * p[:, 0], 0 * p[:, 0], 0.05 * volume(p, 0.14, 2, 5)]))
+    for p, n, uv, c, *_ in un.lots:                          # vives au milieu et dans les creux, éteintes au bord
+        c[:, 3] = np.clip(1.15 - np.hypot(p[:, 0], p[:, 1]) / 0.52 - 0.6 * volume(p, 0.10, 2, 6), 0.05, 1.0)
     m.joint(un)
     if d < 2:
         for i in range(9):

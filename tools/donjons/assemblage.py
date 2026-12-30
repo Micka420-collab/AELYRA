@@ -713,7 +713,7 @@ def _repere_lampe(D, g, lieu, q, cotes, salle):
 
 
 def _repere_chaine(D, g, lieu, q, cotes, salle):
-    return np.array([0.0, 9.0, 4.0])                        # la grande chaîne et ses eaux, déjà dans le gouffre
+    return np.array([1.3, A.devant_gouffre(D.plan.pieces[int(lieu[1:])].l) - salle[3], 4.0])      # la grande chaîne, devant ses eaux
 
 
 def _repere_casque(D, g, lieu, q, cotes, salle):
@@ -767,6 +767,8 @@ def _scene_arene(D, p, lieu, portes, baies, cotes, rm):
         for v, (al, haut, l) in enumerate(((-0.66, 19.0, 2.6), (0.30, 23.0, 1.7), (0.92, 15.0, 3.4))):    # les mêmes eaux que sur l'image d'Oréa
             x, y, n = A.sur_gouffre(C, al)
             D.met(D.module(f"cascade_gouffre_{v}", V.cascade, l, haut + 25.0, 0.8, 4 + v), gb @ pose(x, y, haut, lacet_de(n)), lieu, seve=1.0)
+        D.met(D.module("chaine_gouffre", A.chaine_gouffre), gb @ pose(-1.3, A.devant_gouffre(C), 0, lacet=24, roulis=6), lieu, role="chaine_gouffre", patine=0.42, humide=0.5)
+        D.mobiles.append(Mobile("chaine_gouffre", "chaine", lieu, None, "treize_mesures", dict(balancement_deg=1.6, tension_s=1.4)))
         D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 12)), z + 13.0), 9000, (0.16, 0.82, 0.86), 13.0, lieu, vers=(cx - u[0] * 2, cy - u[1] * 2, z + 1.5), priorite=0, portee=40)
         D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 7)), z - 15.0), 5200, (0.10, 0.78, 0.72), 12.0, lieu, vers=(*(np.array([cx, cy]) + u * (rm + 9)), z + 6), priorite=1, portee=34)
     if p.genre == "boss" and "Casque rouge" in plan.gardien:
