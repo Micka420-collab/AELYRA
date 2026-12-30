@@ -206,6 +206,7 @@ def reduire(obj, but):
 
 def alleger(source, nom, but, brins=False):
     """Allège sans dégarnir : si la surface de feuillage tombe sous SURFACE_MIN, garde plus de triangles."""
+    brins = brins and triangles(source.data) >= 600  # une herbe isolée a trop peu de brins pour en retirer
     total, plafond = surface(source), triangles(source.data) * 0.8
     while True:
         obj = copie(source, nom)
