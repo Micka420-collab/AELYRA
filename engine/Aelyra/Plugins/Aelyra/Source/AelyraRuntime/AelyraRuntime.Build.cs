@@ -13,6 +13,8 @@ public class AelyraRuntime : ModuleRules
 
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "NetCore", "InputCore", "EnhancedInput", "AIModule", "DeveloperSettings" });
 		PrivateDependencyModuleNames.AddRange(new[] { "Projects", "NavigationSystem", "Niagara" });
+		// Écrans : fiches JSON construites par UAelyraEcran.
+		PublicDependencyModuleNames.AddRange(new[] { "UMG", "Slate", "SlateCore" });
 
 		// Règles et données viennent du dépôt. Copié ailleurs par tools/unreal/pack_plugin.py, le plugin les porte dans Shared/.
 		string Shared = FindShared();
@@ -26,6 +28,13 @@ public class AelyraRuntime : ModuleRules
 				RuntimeDependencies.Add(Path.Combine("$(PluginDir)", "Data", Path.GetRelativePath(Data, Source)), Source, StagedFileType.UFS);
 				ExternalDependencies.Add(Source);
 			}
+		}
+		// Fiches d'écran, catalogue, liste des images et polices. Les textures passent par la cuisson, comme tout autre contenu.
+		string Sheets = Path.Combine(Shared, "design", "interface");
+		foreach (string Source in Directory.GetFiles(Sheets, "*", SearchOption.AllDirectories))
+		{
+			RuntimeDependencies.Add(Path.Combine("$(PluginDir)", "Interface", Path.GetRelativePath(Sheets, Source)), Source, StagedFileType.UFS);
+			ExternalDependencies.Add(Source);
 		}
 		// Dans l'éditeur, les données du dépôt sont lues sur place : une règle changée se voit sans recompiler.
 		if (Target.bBuildEditor)

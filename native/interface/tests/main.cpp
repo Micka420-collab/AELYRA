@@ -108,8 +108,15 @@ void layouts() {
     check(t.nodes.size() == 4, "une fiche refusée laisse la précédente en place");
     std::map<std::string, Picture> pictures;
     Json data;
-    check(JsonReader::parse(R"({"images":{"UI/Cadre":{"size":[64,32],"slices":[0.25,0.1,0.25,0.1],"uv":[0.5,1]},"UI/Fond":{"size":[8,8]}}})", data) && load_pictures(data, pictures, error), error);
-    check(pictures["UI/Cadre"].sliced && !pictures["UI/Fond"].sliced && pictures["UI/Cadre"].u == .5f && pictures["UI/Fond"].u == 1, "images lues");
+    check(JsonReader::parse(R"({"images":{"UI/Cadre":{"size":[64,32],"slices":[0.25,0.1,0.25,0.1],"uv":[0.25,0,0.5,1],"bleed":[8,4,8,4]},"UI/Fond":{"size":[8,8]}}})", data) && load_pictures(data, pictures, error), error);
+    check(pictures["UI/Cadre"].sliced && !pictures["UI/Fond"].sliced && pictures["UI/Cadre"].uv[0] == .25f && pictures["UI/Fond"].uv[2] == 1, "images lues");
+    // La partie visible remplit la case ; l'ombre déborde ; les bords rapetissent ensemble sans se croiser.
+    const Picture& cadre = pictures["UI/Cadre"];                        // 64 × 32, partie visible 48 × 24
+    const Frame wide = frame(cadre, 200, 24), small = frame(cadre, 12, 12), whole = frame(pictures["UI/Fond"], 30, 10);
+    check(wide.x[0] == -8 && wide.x[3] == 208 && wide.x[1] == 8 && wide.x[2] == 192 && wide.y[0] == -4 && wide.y[3] == 28, "cadre étiré en largeur");
+    check(small.x[0] == -2 && small.x[3] == 14 && small.x[1] == 2 && small.x[2] == 10 && small.y[1] < small.y[2], "petit cadre : un seul facteur");
+    check(whole.cells == 1 && whole.x[0] == 0 && whole.x[3] == 30 && whole.y[3] == 10 && whole.u[3] == 1, "image d'un seul tenant");
+    check(wide.u[0] == .25f && wide.u[3] == .5f && wide.u[1] == .25f + .25f * .25f, "part du fichier");
     Json flat;
     check(JsonReader::parse(R"({"images":{"X":{"size":[0,8]}}})", flat) && !load_pictures(flat, pictures, error) && pictures.size() == 2, "image sans taille refusée");
 }

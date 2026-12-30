@@ -152,14 +152,32 @@ bool load_pictures(const Json& data, std::map<std::string, Picture>& out, std::s
         Picture p;
         if (row["size"].items.size() != 2) { error = "image sans taille : " + name; return false; }
         p.w = float(row["size"].items[0].num()); p.h = float(row["size"].items[1].num());
-        if (row["uv"].items.size() == 2) { p.u = float(row["uv"].items[0].num()); p.v = float(row["uv"].items[1].num()); }
+        if (const Json& uv = row["uv"]; uv.items.size() == 4) for (size_t i = 0; i < 4; ++i) p.uv[i] = float(uv.items[i].num());
         p.sliced = row["slices"].items.size() == 4;
         for (size_t i = 0; p.sliced && i < 4; ++i) p.slice[i] = float(row["slices"].items[i].num());
-        if (p.w <= 0 || p.h <= 0 || p.u <= 0 || p.v <= 0 || p.u > 1 || p.v > 1) { error = "image sans taille : " + name; return false; }
+        if (const Json& bleed = row["bleed"]; bleed.items.size() == 4) for (size_t i = 0; i < 4; ++i) p.bleed[i] = float(bleed.items[i].num());
+        const float inner_w = p.w - p.bleed[0] - p.bleed[2], inner_h = p.h - p.bleed[1] - p.bleed[3];
+        if (inner_w <= 0 || inner_h <= 0 || p.slice[0] + p.slice[2] > 1 || p.slice[1] + p.slice[3] > 1) { error = "image sans milieu : " + name; return false; }
+        if (p.w <= 0 || p.h <= 0 || p.uv[0] < 0 || p.uv[1] < 0 || p.uv[2] > 1 || p.uv[3] > 1 || p.uv[0] >= p.uv[2] || p.uv[1] >= p.uv[3]) { error = "image sans taille : " + name; return false; }
         next[name] = p;
     }
     out.swap(next);
     return true;
+}
+
+Frame frame(const Picture& p, float w, float h) {
+    Frame f;
+    const float inner_w = p.w - p.bleed[0] - p.bleed[2], inner_h = p.h - p.bleed[1] - p.bleed[3];
+    const float sx = w / inner_w, sy = h / inner_h, k = std::min(1.f, std::min(sx, sy));
+    const float kx = p.sliced ? k : sx, ky = p.sliced ? k : sy;       // une image d'un seul tenant s'étire en entier
+    f.cells = p.sliced ? 3 : 1;
+    f.x[0] = -p.bleed[0] * kx; f.x[3] = w + p.bleed[2] * kx;
+    f.y[0] = -p.bleed[1] * ky; f.y[3] = h + p.bleed[3] * ky;
+    f.x[1] = f.x[0] + p.slice[0] * p.w * kx; f.x[2] = f.x[3] - p.slice[2] * p.w * kx;
+    f.y[1] = f.y[0] + p.slice[1] * p.h * ky; f.y[2] = f.y[3] - p.slice[3] * p.h * ky;
+    const float along[4] = {0, p.slice[0], 1 - p.slice[2], 1}, down[4] = {0, p.slice[1], 1 - p.slice[3], 1};
+    for (int i = 0; i < 4; ++i) { f.u[i] = p.uv[0] + along[i] * (p.uv[2] - p.uv[0]); f.v[i] = p.uv[1] + down[i] * (p.uv[3] - p.uv[1]); }
+    return f;
 }
 
 }  // namespace aelyra::ui

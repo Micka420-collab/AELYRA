@@ -61,8 +61,15 @@ struct Layout {
 };
 
 // Images, d'après design/interface/images.json. Tailles en points de maquette, marges en fraction : gauche, haut, droite, bas.
-// `u` et `v` : part utile d'un fichier dont les dimensions sont des puissances de deux.
-struct Picture { float w = 0, h = 0, u = 1, v = 1; bool sliced = false; float slice[4] = {0, 0, 0, 0}; };
+// `bleed` : ce que l'ombre et la lueur débordent de la case du widget, en points, pour une image à sa taille normale.
+// `uv` : part utile d'un fichier dont les dimensions sont des puissances de deux, du coin haut gauche au coin bas droit.
+struct Picture { float w = 0, h = 0, uv[4] = {0, 0, 1, 1}; bool sliced = false; float slice[4] = {0, 0, 0, 0}, bleed[4] = {0, 0, 0, 0}; };
+
+// Où dessiner une image pour que sa partie visible remplisse une case de w × h points. Plus petite que sa taille normale,
+// une image étirable réduit ses bords d'un seul facteur : ils ne se croisent jamais et gardent leur forme.
+struct Frame { float x[4] = {0, 0, 0, 0}, y[4] = {0, 0, 0, 0}, u[4] = {0, 0, 0, 0}, v[4] = {0, 0, 0, 0}; int cells = 1; };   // cells : 1 ou 3 par côté
+Frame frame(const Picture& picture, float w, float h);
+
 bool load_pictures(const Json& data, std::map<std::string, Picture>& out, std::string& error);
 
 bool parse_color(const std::string& text, Paint& out);              // « #F5DCAE » ou « #F5DCAE80 »

@@ -12,7 +12,7 @@ import importlib
 import json
 from pathlib import Path
 
-from tools.interface import catalogue, partie
+from tools.interface import catalogue, images as images_module, partie
 from tools.story.data import table
 
 SCREENS = tuple(sorted(p.stem for p in (Path(__file__).parent / "essais").glob("[a-z]*.py")))
@@ -29,13 +29,7 @@ class Places:
                 self.maps[zone] = {"image": f"Cartes/{zone}", **SQUARE}
                 self.known[zone] = [{"x": -30.0 + 12 * (i % 5), "y": 20.0 - 9 * (i % 6)} for i in range(k % 7 + 3)]
             return
-        folder = Path(images) / "textures"
-        for path in (folder / "cartes.json", folder / "T_UI_Carte_orea_quay.json"):
-            if path.exists():
-                self.read(json.loads(path.read_text("utf-8")))
-
-    def read(self, sheet):
-        for zone, c in (sheet["cartes"] if "cartes" in sheet else {"orea_quay": sheet}).items():
+        for zone, c in images_module.maps(Path(images) / "textures").items():
             self.maps[zone], self.known[zone] = c["maps"], c["lieux"]
 
     def find(self, zone, who):
