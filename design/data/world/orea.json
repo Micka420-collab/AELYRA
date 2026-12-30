@@ -193,6 +193,11 @@
     {"id": "dg_low_sluices", "theme": "sluices", "variant": "drowned", "encounters": 4, "extras": 5, "tide": true}
   ],
   "town_variants": {
-    "sluice_square": [{"id": "anchor"}, {"id": "terraces", "z": 6.5}, {"id": "two_decks", "z": 1.7}, {"id": "drowned", "z": -1.6}]
+    "sluice_square": [
+      {"id": "anchor", "outcome": "district_saved"},
+      {"id": "terraces", "outcome": "district_moved", "z": 6.5},
+      {"id": "two_decks", "outcome": "district_deep_port", "z": 1.7},
+      {"id": "drowned", "outcome": "district_flooded", "z": -1.6}
+    ]
   }
 }

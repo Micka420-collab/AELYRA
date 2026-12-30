@@ -197,14 +197,15 @@ std::string describe(const Dungeon& d) {
     static const char* links[] = {"open", "key", "lever", "cleared", "drop", "shortcut", "lift", "secret", "low_tide", "high_tide"};
     Json1 j;
     j.open('{');
-    j.kv("id", d.id); j.kv("theme", d.theme); if (!d.variant.empty()) j.kv("face", d.variant); j.kv("seed", std::to_string(d.seed));
+    j.kv("id", d.id); if (!d.rules.name.empty()) j.kv("name", d.rules.name); if (!d.rules.keeper.empty()) j.kv("keeper", d.rules.keeper); j.kv("theme", d.theme); if (!d.variant.empty()) j.kv("face", d.variant); j.kv("seed", std::to_string(d.seed));
     j.kn("cell_m", kDungeonCell); j.list("size", {double(d.width), double(d.height)}, 0); j.kn("start", d.start, 0); j.kn("boss", d.boss, 0); j.kn("walk_m", d.walk_m, 0);
     j.kn("encounters", d.encounters, 0); j.kn("keys", d.keys, 0); j.kn("levers", d.levers, 0);
     j.key("patterns"); j.open('['); for (auto& p : d.patterns) j.text(p); j.close(']');
     j.key("rooms"); j.open('[');
     for (auto& r : d.rooms) {
         j.open('{'); j.kv("kind", rooms[size_t(r.kind)]); j.list("at", {double(r.x), double(r.y), double(r.w), double(r.h)}, 0); j.kn("z", r.z);
-        if (r.encounter >= 0) j.kn("encounter", r.encounter, 0);
+        if (r.encounter >= 0) { j.kn("encounter", r.encounter, 0); if (size_t(r.encounter) < d.rules.encounter_ids.size()) j.kv("fight", d.rules.encounter_ids[size_t(r.encounter)]); }
+        if (r.scene >= 0) { j.kv("scene", d.rules.scenes[size_t(r.scene)].id); j.kv("scene_name", d.rules.scenes[size_t(r.scene)].name); }
         if (r.key >= 0) j.kn("key", r.key, 0);
         if (r.lever >= 0) j.kn("lever", r.lever, 0);
         if (r.checkpoint) j.kb("checkpoint", true);
@@ -219,7 +220,7 @@ std::string describe(const Dungeon& d) {
         j.close('}');
     }
     j.close(']');
-    j.key("proof"); j.open('{'); j.kb("ok", d.proof.ok()); j.kb("solvable", d.proof.solvable); j.kb("no_dead_end", d.proof.no_dead_end); j.kb("ordered", d.proof.ordered); j.kb("all_rooms", d.proof.all_rooms); j.kb("geometry", d.proof.geometry); j.kn("states", d.proof.states, 0); j.kn("shortest", d.proof.shortest, 0); j.close('}');
+    j.key("proof"); j.open('{'); j.kb("ok", d.proof.ok()); j.kb("solvable", d.proof.solvable); j.kb("no_dead_end", d.proof.no_dead_end); j.kb("ordered", d.proof.ordered); j.kb("all_rooms", d.proof.all_rooms); j.kb("geometry", d.proof.geometry); j.kb("scenes", d.proof.scenes); j.kn("states", d.proof.states, 0); j.kn("shortest", d.proof.shortest, 0); j.close('}');
     j.close('}');
     return j.s;
 }

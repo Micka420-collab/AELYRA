@@ -11,6 +11,8 @@ struct Builder {
     Dungeon& d;
     const DungeonRules& rules;
     Rng rng;
+    struct Must { int room, encounter; };
+    std::vector<Must> spine;  // pièces que toute partie traverse, dans l'ordre
 
     int room(RoomKind k, int w, int h) {
         Room r;
@@ -78,6 +80,7 @@ struct Builder {
 
     void graph() {
         d.start = room(RoomKind::Entrance, 3, 3);
+        spine.push_back({d.start, -1});
         int at = d.start, hub = d.start;
         const int arena = int(std::floor(rules.arena_radius / kDungeonCell)) * 2 + 1;
         int last_pattern = -1;
@@ -100,6 +103,8 @@ struct Builder {
             d.rooms[size_t(r)].encounter = e;
             d.rooms[size_t(r)].round = true;
             link(at, r);
+            spine.push_back({at, -1});
+            spine.push_back({r, e});
             if (boss) {
                 d.boss = r;
                 // Après la victoire, un monte-charge ramène à l'entrée : jamais de demi-tour forcé.
@@ -110,6 +115,7 @@ struct Builder {
                 const int next = passage(e == rules.encounters / 2 - 1 ? RoomKind::Hub : RoomKind::Passage);
                 link(r, next, LinkKind::Cleared, e);
                 if (e > 0 && e == rules.encounters / 2) link(hub, next, LinkKind::Lift);
+                spine.push_back({next, -1});
                 at = next;
             }
         }
@@ -127,6 +133,36 @@ struct Builder {
             link(hosts[size_t(i)], r, kind == 2 ? LinkKind::Secret : LinkKind::Open);
         }
         d.encounters = rules.encounters;
+    }
+
+    // Le plan change à chaque tirage, le récit non : chaque scène écrite prend une pièce que l'on traverse forcément,
+    // dans l'ordre du récit. Celle qui porte le nom d'un combat se joue pendant ce combat.
+    bool stage_scenes() {
+        const size_t n = rules.scenes.size();
+        std::vector<int> spot(n, -1);
+        int last = -1;
+        for (size_t i = 0; i < n; ++i) for (size_t k = 0; k < spine.size(); ++k)
+            if (rules.scenes[i].encounter >= 0 && spine[k].encounter == rules.scenes[i].encounter && int(k) > last && spine[k].room != d.boss) { spot[i] = last = int(k); break; }
+        for (size_t i = 0; i < n;) {
+            if (spot[i] >= 0) { ++i; continue; }
+            size_t j = i;
+            while (j < n && spot[j] < 0) ++j;
+            const int lo = i ? spot[i - 1] + 1 : 0, hi = j < n ? spot[j] : int(spine.size());
+            std::vector<int> free;
+            for (int pass = 0; pass < 2 && free.size() < j - i; ++pass) {
+                free.clear();
+                for (int k = lo; k < hi; ++k) if (spine[size_t(k)].room != d.boss && (pass || spine[size_t(k)].encounter < 0)) free.push_back(k);
+            }
+            if (free.size() < j - i) return false;
+            for (size_t m = i; m < j; ++m) spot[m] = free[(m - i) * free.size() / (j - i)];
+            i = j;
+        }
+        for (size_t i = 0; i < n; ++i) {
+            Room& r = d.rooms[size_t(spine[size_t(spot[i])].room)];
+            r.scene = int(i);
+            if (!r.round) { r.w = std::max(r.w, 3); r.h = std::max(r.h, 3); }  // de la place pour ce qui s'y raconte
+        }
+        return true;
     }
 };
 
@@ -373,6 +409,37 @@ struct Rules {
     }
 };
 
+// Sans la pièce d'une scène, ni les scènes suivantes ni le gardien ne sont atteignables : on ne peut pas la sauter.
+// Les serrures sont ignorées, donc la preuve vaut pour toutes les parties. Raccourcis et monte-charge s'ouvrent du fond.
+bool check_scenes(const Dungeon& d) {
+    std::vector<int> where;
+    for (size_t i = 0; i < d.rooms.size(); ++i) {
+        const int s = d.rooms[i].scene;
+        if (s < 0) continue;
+        if (size_t(s) >= where.size()) where.resize(size_t(s) + 1, -1);
+        if (where[size_t(s)] >= 0) return false;
+        where[size_t(s)] = int(i);
+    }
+    for (int r : where) if (r < 0 || r == d.boss) return false;
+    for (size_t s = 0; s < where.size(); ++s) {
+        if (where[s] == d.start) continue;
+        std::vector<uint8_t> seen(d.rooms.size(), 0);
+        std::vector<int> q{d.start};
+        seen[size_t(d.start)] = 1; seen[size_t(where[s])] = 1;
+        for (size_t h = 0; h < q.size(); ++h) for (auto& l : d.links) {
+            int to = -1;
+            if (l.a == q[h] && l.kind != LinkKind::Shortcut && l.kind != LinkKind::Lift) to = l.b;
+            else if (l.b == q[h] && l.kind != LinkKind::Drop) to = l.a;
+            if (to >= 0 && !seen[size_t(to)]) { seen[size_t(to)] = 1; q.push_back(to); }
+        }
+        for (int r : q) {
+            if (r == d.boss) return false;
+            for (size_t t = s + 1; t < where.size(); ++t) if (r == where[t]) return false;
+        }
+    }
+    return true;
+}
+
 bool check_geometry(const Dungeon& d) {
     const int w = d.width, h = d.height;
     auto cell = [&](int x, int y) { return x < 0 || y < 0 || x >= w || y >= h ? -1 : int(d.cells[size_t(y) * size_t(w) + size_t(x)]); };
@@ -460,6 +527,7 @@ DungeonProof prove(const Dungeon& d) {
     p.all_rooms = true;
     for (uint8_t s : seen) if (!s) p.all_rooms = false;
     p.geometry = check_geometry(d);
+    p.scenes = check_scenes(d);
     return p;
 }
 
@@ -468,8 +536,10 @@ Dungeon make_dungeon(const DungeonRules& rules, uint64_t seed) {
     for (int attempt = 0; attempt < 400; ++attempt) {
         d = Dungeon();
         d.id = rules.id; d.theme = rules.theme; d.variant = rules.variant; d.seed = seed; d.attempts = attempt + 1;
-        Builder b{d, rules, Rng(key(seed, 900, attempt))};
+        d.rules = rules;
+        Builder b{d, rules, Rng(key(seed, 900, attempt)), {}};
         b.graph();
+        if (!b.stage_scenes()) return d;  // trop de scènes pour ce donjon : la recette est refusée
         Layout l{d, b.rng, 150, std::vector<int16_t>(150 * 150, -1)};
         if (!l.place()) continue;
         l.crop();
@@ -486,7 +556,7 @@ uint64_t fingerprint(const Dungeon& d) {
     Print p;
     p.text(d.id.c_str());
     p.text(d.variant.c_str());
-    for (auto& r : d.rooms) { p.byte(uint8_t(r.kind)); p.i(r.x); p.i(r.y); p.i(r.w); p.i(r.h); p.cm(r.z); p.i(r.key); p.i(r.lever); p.i(r.encounter); }
+    for (auto& r : d.rooms) { p.byte(uint8_t(r.kind)); p.i(r.x); p.i(r.y); p.i(r.w); p.i(r.h); p.cm(r.z); p.i(r.key); p.i(r.lever); p.i(r.encounter); p.i(r.scene); }
     for (auto& l : d.links) { p.i(l.a); p.i(l.b); p.byte(uint8_t(l.kind)); p.i(l.arg); for (auto& c : l.path) { p.i(c.x); p.i(c.y); } }
     return p.h;
 }

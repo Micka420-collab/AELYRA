@@ -26,7 +26,7 @@ TABLES = {
     "recipe": "world/orea.json", "population": "world/population.json", "finds": "world/finds.json", "names": "world/names.json",
     "flora": "world/flora.json", "biomes": "world/biomes.json", "mannequins": "world/mannequins.json",
     "zones": "zones.json", "creatures": "creatures.json", "combat": "creature_combat.json", "mounts": "mounts.json",
-    "plots": "estate_plots.json", "items": "items.json", "dungeons": "dungeons.json",
+    "plots": "estate_plots.json", "items": "items.json", "dungeons": "dungeons.json", "dungeon_stories": "dungeon_stories.json",
 }
 CORE = ("anatomy", "terrain", "recipe", "world", "content", "builds", "dungeon", "flora", "surface", "kit", "beast", "export")
 FLAGS = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", "-fno-exceptions", "-fno-rtti", "-ffp-contract=off"]

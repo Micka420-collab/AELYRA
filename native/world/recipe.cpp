@@ -165,6 +165,32 @@ bool Recipe::load_content(const Json& bundle, std::string& error) {
                 for (auto& e : (*row)["encounters"].items) { ++g.encounters; g.encounter_ids.push_back(e["id"].str()); }
             }
             g.arena_radius = (*row)["arena_radius_m"].num(g.arena_radius);
+            g.name = (*row)["name"].str();
+        }
+        if (const Json* told = row_by_id(bundle["dungeon_stories"], g.id)) {
+            // Les Vannes-Basses ont un récit par issue de la tempête : chaque visage du quartier nomme la sienne.
+            std::string outcome;
+            for (auto& f : r["town_variants"].fields) for (auto& v : f.second.items) if (v["id"].str() == g.variant) outcome = v["outcome"].str();
+            const Json* row = row_by_id(bundle["dungeons"], g.id);
+            if (g.name.empty()) g.name = (*told)["title"].str();
+            for (auto& s : (*told)["rooms"].items) {
+                bool now = s["when"]["outcome"].items.empty();
+                for (auto& o : s["when"]["outcome"].items) now = now || o.str() == outcome;
+                if (!now) continue;
+                Scene c;
+                c.id = s["id"].str(); c.name = s["name"].str();
+                if (row) for (size_t e = 0; e < (*row)["encounters"].items.size(); ++e) {
+                    const Json& fight = (*row)["encounters"].items[e];
+                    if (fight["id"].str() == "enc_" + c.id || fight["name"].str() == c.name) c.encounter = int(e);
+                }
+                g.scenes.push_back(c);
+            }
+            for (auto& b : (*told)["bosses"].items) {
+                bool now = b["when"]["outcome"].items.empty();
+                for (auto& o : b["when"]["outcome"].items) now = now || o.str() == outcome;
+                if (now) g.keeper = b["name"].str();
+            }
+            if (g.scenes.empty()) { error = "donjon sans récit : " + g.id + " " + g.variant; return false; }
         }
         if (g.encounters < 1 || g.encounters > 8 || !fresh(g.id + "/" + g.variant)) { error = "donjon refusé : " + g.id; return false; }
         dungeons.push_back(g);
