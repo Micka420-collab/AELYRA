@@ -4,7 +4,7 @@ from unittest import mock
 
 from tests.interface import parite
 from tools.estate.world import Refused
-from tools.interface import partie
+from tools.interface import fiche, partie
 from tools.interface.essais import marche
 
 ROAD = "star_ridge"
@@ -114,6 +114,30 @@ class Marche(unittest.TestCase):
         gains = [b["etat"]["or"] - a["etat"]["or"] for a, b in zip(sold[::2], sold[1::2])]
         self.assertEqual((gains[0], gains[-1]), (97, 80), "le port prend 3 %, puis 20 % après trente ventes")
         parite.compare(self, "marche", [["market.buyback", "ore_fragment", "6"]] * 9 + [["temps", 86400], ["market.buyback", "ore_fragment", "6"]] * 7, state, facts=EVENTS)
+
+    def test_share_of_the_port_when_other_sales_go_first(self):
+        """Seuils annoncés par Market::tired : ce que rend la dernière vente ouverte, selon ce qui est déjà conclu dans la semaine."""
+        for sold, opened, last in ((28, 2, 97), (29, 1, 97), (29, 2, 80), (28, 3, 80)):
+            with self.subTest(conclues=sold, ouvertes=opened):
+                p = partie.build()
+                g, gains = p.game, []
+                g.market.concluded[partie.ME] = (int(g.world.now // 168), sold)
+                for lid in [p.do("Yin", "market.sell_item", "living_fiber", 1, 100) for _ in range(opened)]:
+                    before = g.world.gold[partie.ME]
+                    acheteur(p, lid)
+                    gains.append(g.world.gold[partie.ME] - before)
+                self.assertEqual((gains[0], gains[-1]), (97, last))
+
+    def test_texts_fit_at_the_largest_size(self):
+        """À 130 %, une ligne garde ses jambages, et la colonne de droite pousse au lieu de se chevaucher."""
+        columns = 0
+        for w, path in fiche.walk(fiche.load("marche")["root"]):
+            size, height = fiche.TEXTS[w["font"]]["size"] if "font" in w else 0, w.get("slot", {}).get("h")
+            if w.get("overflow") == "ellipsis" and height and not w["name"].startswith("Dialogue"):
+                self.assertGreater(height, (size + .3 * min(size, 16)) * 1.361 - 1.5, w["name"])
+            if path and path[-1]["type"] == "VerticalBox" and {"Compte", "Raison"} <= {k.get("name") for k in path[-1]["children"]}:
+                columns += w["name"] in ("Compte", "Raison") if "name" in w else 0
+        self.assertEqual(columns, 2)
 
     def test_animals_that_do_not_sell_and_recipes_out_of_reach(self):
         """Un monde où Yin débute et où ses animaux attendent un petit, sont équipés ou l'ont suivie dans l'histoire."""
