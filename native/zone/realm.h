@@ -269,6 +269,7 @@ private:
     Reply refit(Hero& hero, const Build& next, const std::vector<Transfer>& moves, const char* what);
     bool figure(const Record& record, const Build& build, Stats& out, std::string& error) const;  // valeurs d'une construction, garde comprise
     const char* withheld(const Record& record, const std::string& item) const;                   // pourquoi cet objet ne se boit pas maintenant ; nul s'il se boit
+    Reply grown(const Record& record, const std::string& item) const;                            // refusé tant que l'objet demande plus que ce niveau
     void pockets(Hero& hero);
     bool progress(Record& record, const std::string quest, const std::string step, const std::string& option, std::string& error);
     bool advance(Hero& hero, const Fixture& fixture);

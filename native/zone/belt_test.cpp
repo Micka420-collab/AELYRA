@@ -75,12 +75,40 @@ static void choice(const Library& lib) {
     check(t.realm.belt(me).flask.empty() && t.realm.belt(9999).flasks == 0, "personne n'a pas de ceinture");
 }
 
+// Ce que le marché annonce avant l'achat, le serveur le tient : fiole, remède et garde demandent leur niveau.
+static void grown(const Library& known) {
+    chapter = "niveau demandé";
+    Library lib = known;
+    lib.items.at("ash_antidote").min_level = 3;  // aujourd'hui, seules des fioles demandent plus que le premier niveau
+    lib.items.at(lib.belt.wards.begin()->first).min_level = 3;
+    std::vector<std::pair<std::string, std::string>> things{{"", lib.belt.wards.begin()->first}};
+    for (auto& f : lib.reference.rules.belt) if (lib.items.at(f.id).min_level > 1) things.push_back({f.remedy ? "remedy" : "flask", f.id});
+    check(things.size() >= 5, "assez d'objets à niveau");
+    for (auto& thing : things) {
+        const std::string& item = thing.second;
+        const int level = lib.items.at(item).min_level;
+        const char* verb = thing.first.empty() ? "drink" : "belt";
+        const std::vector<std::string> args = thing.first.empty() ? std::vector<std::string>{item} : std::vector<std::string>{thing.first, item};
+        Table t(lib, 1, {}, nullptr);
+        const Id me = t.join("lune", "axe", "Kwang", {}, false, level - 1);
+        const std::string why = "Il faut le niveau " + std::to_string(level) + " pour s’en servir";
+        refused(t.realm.request(me, verb, args), why, item + " qu'on n'a pas");
+        give(t, "lune", item.c_str(), 1);
+        refused(t.realm.request(me, verb, args), why, item + " trop tôt");
+        check(t.bag("lune", item.c_str()) == 1 && t.realm.belt(me).flask == lib.potion && t.realm.belt(me).remedy.empty() && t.realm.belt(me).ward.empty(), item + " : refus sans perte ni effet");
+        check(t.realm.raise("lune", level, t.error), t.error);
+        t.turn();
+        accepted(t.realm.request(me, verb, args), item + " au bon niveau");
+    }
+}
+
 static void effects(const Library& lib) {
     chapter = "boire";
+    const auto able = [&](Table& t, const std::string& item) { return t.join("lune", "axe", "Kwang", {}, false, lib.items.at(item).min_level); };
     for (auto& f : lib.reference.rules.belt) {
         if (f.remedy || lib.belt.dungeon.count(f.id)) continue;
         Table t(lib, 3, {}, nullptr);
-        const Id me = t.join("lune");
+        const Id me = able(t, f.id);
         Unit& u = raw(t, me);
         give(t, "lune", f.id, 2);
         accepted(t.realm.request(me, "belt", {"flask", f.id}), f.id);
@@ -109,7 +137,7 @@ static void effects(const Library& lib) {
     for (auto& f : lib.reference.rules.belt) {
         if (!f.remedy) continue;
         Table t(lib, 3, {}, nullptr);
-        const Id me = t.join("lune");
+        const Id me = able(t, f.id);
         Unit& u = raw(t, me);
         give(t, "lune", f.id, 1);
         accepted(t.realm.request(me, "belt", {"remedy", f.id}), f.id);
@@ -124,7 +152,7 @@ static void effects(const Library& lib) {
     }
     {   // À deux goulots : la seconde moitié va au plus proche équipier blessé, jamais à travers la zone.
         Table t(lib, 3, {}, nullptr);
-        const Id me = t.join("lune"), near = t.join("ami", "axe", "Kwang", {3, 0, 0}), far = t.join("loin", "axe", "Kwang", {40, 0, 0});
+        const Id me = able(t, "twin_draught"), near = t.join("ami", "axe", "Kwang", {3, 0, 0}), far = t.join("loin", "axe", "Kwang", {40, 0, 0});
         give(t, "lune", "twin_draught", 1);
         accepted(t.realm.request(me, "belt", {"flask", "twin_draught"}), "deux goulots");
         for (Id id : {me, near, far}) raw(t, id).hp = 10;
@@ -193,7 +221,7 @@ static void rare(const Library& lib) {
     chapter = "fioles rares";
     Table t(lib, 1, {}, nullptr);
     t.realm.epoch = 1.8e9;
-    Id me = t.join("lune");
+    Id me = t.join("lune", "axe", "Kwang", {}, false, lib.items.at("sela_dose").min_level);
     give(t, "lune", "titan_tear", 3);
     give(t, "lune", lib.potion, 1);
     accepted(t.realm.request(me, "belt", {"flask", "titan_tear"}), "la larme");
@@ -377,6 +405,7 @@ int main(int argc, char** argv) {
     std::string error;
     if (!lib.load(texts, error)) { std::printf("ECHEC lecture : %s\n", error.c_str()); return 1; }
     choice(lib);
+    grown(lib);
     effects(lib);
     limits(lib);
     rare(lib);
@@ -384,6 +413,6 @@ int main(int argc, char** argv) {
     shelter(lib);
     tables(texts);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK ceinture : choix, effets, une par combat, fioles rares, gardes, donnees\n");
+    std::printf("OK ceinture : choix, niveau, effets, une par combat, fioles rares, gardes, donnees\n");
     return 0;
 }

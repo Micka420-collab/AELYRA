@@ -1472,6 +1472,12 @@ Reply Realm::respec(Hero& hero, const std::vector<std::string>&) {
 
 // ---------------------------------------------------------------- ceinture
 
+// Se servir d'un objet demande son niveau : le serveur tient ce que l'écran du marché annonce avant l'achat.
+Reply Realm::grown(const Record& r, const std::string& item) const {
+    const int level = library.items.at(item).min_level;
+    return r.level >= level ? yes("") : no("Il faut le niveau " + std::to_string(level) + " pour s’en servir");
+}
+
 Reply Realm::belt(Hero& hero, const std::vector<std::string>& args) {
     const bool remedy = args[0] == "remedy";
     if (!remedy && args[0] != "flask") return no("Emplacement inconnu");
@@ -1481,6 +1487,7 @@ Reply Realm::belt(Hero& hero, const std::vector<std::string>& args) {
     if (!item.empty()) {
         auto row = library.belt.remedy.find(item);
         if (row == library.belt.remedy.end() || row->second != remedy) return no("Cela ne va pas là");
+        if (Reply small = grown(r, item); !small.ok) return small;
         if (item != library.potion && !ledger.count(r.bag(), item)) return no("Tu n’en as pas");
     }
     (remedy ? r.remedy : r.flask) = item == library.potion ? "" : item;
@@ -1493,6 +1500,7 @@ Reply Realm::drink(Hero& hero, const std::vector<std::string>& args) {
     auto ward = library.belt.wards.find(args[0]);
     if (ward == library.belt.wards.end()) return no("Cela ne s’utilise pas ainsi");
     Record& r = *hero.record;
+    if (Reply small = grown(r, args[0]); !small.ok) return small;
     if (!ledger.count(r.bag(), args[0])) return no("Tu n’en as pas");
     const std::string before = r.ward;
     const double until = r.ward_until;
