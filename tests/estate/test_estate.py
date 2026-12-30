@@ -105,6 +105,8 @@ class DataTest(unittest.TestCase):
         self.assertTrue(broken(lambda r: r["food"]["meals"][0]["effects"].update(hp=.5)))
         self.assertTrue(broken(lambda r: r["estate"]["truce"]["zone_rules"].update(safe="consent")))
         self.assertTrue(broken(lambda r: r["estate_plots"]["records"][0].update(zone_id="suture_border")))
+        self.assertTrue(broken(lambda r: next(x for x in r["estate"]["guild"]["ranks"] if x["id"] == "officer").update(withdraw_per_day=399)))
+        self.assertTrue(broken(lambda r: r["economy"]["market_hold"].update(level_max=59)))
 
 
     def test_page_is_built_from_the_data(self):
@@ -551,10 +553,10 @@ class GuildTest(Base):
         self.no(B, "guild.promote", B, "founder")
         self.do(A, "guild.promote", B, "officer")
         self.do(B, "guild.withdraw", 200)
-        self.no(B, "guild.withdraw", 101, text="Limite")
-        self.do(B, "guild.withdraw", 100)
+        self.no(B, "guild.withdraw", 201, text="Limite")
+        self.do(B, "guild.withdraw", 200)
         self.w.advance(24)
-        self.do(B, "guild.withdraw", 300)
+        self.do(B, "guild.withdraw", 400)
         self.no(B, "guild.kick", A)
         self.do(B, "guild.kick", C)
         self.no(C, "guild.deposit_gold", 5)

@@ -330,6 +330,72 @@ class GuildBankTest(City):
         self.assertNotIn(g.id, self.g.guilds.guilds)
 
 
+    def test_growing_a_guild_coffer_counts_like_any_expense(self):
+        g = self.guild(B)
+        self.do(A, "guild.promote", B, "officer")
+        self.do(A, "guild.deposit_gold", 9000)
+        vid = self.do(A, "coffer.open", "guild", "Commun")
+        before = self.w.gold[g.holder]
+        with patch.dict(self.w.rules.ranks["officer"], permissions=[*self.w.rules.ranks["officer"]["permissions"], "promote"]):
+            limit = self.w.rules.ranks["officer"]["withdraw_per_day"]
+            self.do(B, "coffer.grow", vid)                            # 60 puis 180 : la limite du jour s'entame
+            self.do(B, "coffer.grow", vid)
+            self.no(B, "coffer.grow", vid, text="Limite")
+            self.assertEqual(before - self.w.gold[g.holder], 240)
+            self.no(B, "guild.withdraw", limit - 239, text="Limite")
+            self.do(B, "guild.withdraw", limit - 240)
+        with patch.dict(self.w.rules.ranks["officer"], permissions=["promote"]):       # diriger sans droit de retrait
+            self.w.advance(24)
+            self.no(B, "coffer.grow", vid, text="trésor")
+        self.do(A, "coffer.grow", vid)                                # le fondateur n'a pas de limite
+
+    def test_a_locked_account_spends_no_guild_gold(self):
+        g = self.guild(B)
+        self.do(A, "guild.deposit_gold", 9000)
+        vid = self.do(A, "coffer.open", "guild", "Commun")
+        self.do(A, "bank.guard", True)
+        before = self.w.gold[g.holder]
+        for action, *args in (("coffer.open", "guild", "Deux"), ("coffer.open", "me", "Deux"), ("coffer.grow", vid), ("estate.buy", "plot_orea_refuge_guild_hq_01"), ("guild.withdraw", 10)):
+            self.no(A, action, *args, text="verrouillé")
+        self.assertEqual(self.w.gold[g.holder], before)
+
+    def test_the_signer_learns_whose_account_is_locked(self):
+        self.guild(B)
+        self.do(A, "guild.deposit_gold", 9000)
+        self.do(A, "guild.promote", B, "officer")
+        self.w.advance(BANK["guild_two_keys"]["rank_age_h"])
+        rid = self.do(B, "guild.ask", 1000)
+        self.do(B, "bank.guard", True)
+        self.no(A, "guild.sign", rid, 1000, text="Son compte")
+        self.do(A, "bank.guard", True)
+        self.no(A, "guild.sign", rid, 1000, text="Ton compte")
+
+    def test_an_officer_can_build_alone(self):
+        self.guild(B)
+        self.do(A, "guild.deposit_gold", 9000)
+        self.do(A, "guild.promote", B, "officer")
+        eid = self.do(A, "estate.buy", "plot_orea_refuge_guild_house_01")
+        e = self.g.estates.owned[eid]
+        room = min((r for r in RULES.offers[e.offer]["rooms"] if r["id"] not in e.rooms), key=lambda r: r["price_gold"])
+        self.no(B, "estate.room", eid, room["id"], room["price_gold"] - 1, text="prix")
+        self.no(B, "estate.room", eid, room["id"], str(room["price_gold"]), text="mal formée")
+        self.do(B, "estate.room", eid, room["id"], room["price_gold"])
+        self.assertIn(room["id"], e.rooms)
+
+    def test_a_price_nobody_can_pay_is_refused_before_the_fee(self):
+        self.give(A, (ORE, 5))
+        market = self.g.market
+        top = market.highest({"item": ORE, "qty": 5})
+        gold = self.w.gold[A]
+        self.no(A, "market.sell_item", ORE, 5, top + 1, text="Personne")
+        self.assertEqual(self.w.gold[A], gold)
+        lid = self.do(A, "market.sell_item", ORE, 5, top)
+        buyer = D
+        self.w.levels[buyer] = RULES.economy["market_hold"]["level_max"]
+        self.w.grant(buyer, top)
+        self.do(buyer, "market.buy", lid, top)                        # le plus haut niveau, lui, le peut
+        self.assertEqual(self.w.items[(buyer, ORE)], 5)
+
 class LedgerTest(City):
     def test_old_requests_are_forgotten_but_never_replayed(self):
         gold = self.w.gold[A]

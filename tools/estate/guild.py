@@ -183,7 +183,6 @@ class Guilds:
     def withdraw(self, actor, gold):
         g = self.require(actor, "withdraw")
         self._outside(actor)
-        self._unlocked(actor)
         self.spend(actor, g, whole(gold), out=True)
         if g.withdrawn[actor][1] > self.w.rules.economy["bank"]["guild_two_keys"]["above_gold_per_day"]:
             need(not self.signers(g, actor), "Demande l’accord d’une deuxième personne")
@@ -194,6 +193,7 @@ class Guilds:
     def spend(self, actor, g, gold, out=False):
         """Compte une dépense du trésor dans la limite du jour de cette personne. `out` : l'or quitte la guilde."""
         need(self.allowed(actor, "withdraw", g.id), "Ton rang ne permet pas de dépenser le trésor")
+        self._unlocked(actor)                      # un compte verrouillé ne sort pas d'or, et n'en dépense pas non plus
         limit, today = self.rank(actor)["withdraw_per_day"], int(self.w.now // 24)
         day, taken, built = g.withdrawn.get(actor, (today, 0, 0))
         taken, built = (taken, built) if day == today else (0, 0)
@@ -204,9 +204,9 @@ class Guilds:
         if self.bank:
             self.bank.cities.outside(actor)
 
-    def _unlocked(self, actor):
+    def _unlocked(self, who, *refusal):
         if self.bank:
-            self.bank.unlocked(actor)
+            self.bank.unlocked(who, *refusal)
 
     def signers(self, g, actor):
         """Qui peut approuver un gros retrait de cette personne : l'une des deux doit avoir un rang sans limite, pour que deux officiers ne vident pas la guilde."""
@@ -235,7 +235,7 @@ class Guilds:
         need(row is not None and row["until"] >= self.w.now, "Cette demande n’est plus valable")
         need(row["gold"] == gold, "Le montant a changé")
         need(row["by"] in g.ranks and self.allowed(row["by"], "withdraw", g.id) and self._seasoned(g, row["by"]), "Cette personne n’a plus ce droit")
-        self._unlocked(row["by"])
+        self._unlocked(row["by"], "Son compte est verrouillé")
         need(actor in self.signers(g, row["by"]), "Il faut l’accord d’une autre personne, dont une sans limite de retrait")
         self.w.assign(g.asked, rid, None)
         self.w.pay(g.holder, row["by"], gold, "guild_withdraw")
