@@ -40,7 +40,7 @@ export class Rendu {
   montre(s) {
     const cle = `${s.salle.id} ${s.salle.largeur} ${s.salle.profondeur}`; if (cle !== this.cle) {
       const gl = this.gl; if (this.murs) for (const m of [...Object.values(this.murs).map(x => x.m), this.sol, this.haut]) { gl.deleteVertexArray(m.a); m.b.forEach(b => gl.deleteBuffer(b)); }
-      const r = salle(s.salle); this.cle = cle; this.murs = {}; for (const [k, m] of Object.entries(r.murs)) this.murs[k] = { ...m, m: this.charge(m.forme) }; this.sol = this.charge(r.sol); this.haut = this.charge(r.haut); this.fixes = r.lumieres; this.lune = r.lune; this.poses.clear(); this.cam = null;
+      const r = salle(s.salle); this.cle = cle; this.murs = {}; for (const [k, m] of Object.entries(r.murs)) this.murs[k] = { ...m, m: this.charge(m.forme) }; this.sol = this.charge(r.sol); this.haut = this.charge(r.haut); this.fixes = r.lumieres; this.lune = r.lune; this.poses.clear(); this.cam = this.vers = null;
     }
     const avant = this.scene; this.scene = s; const vus = new Set();
     for (const [i, m] of s.meubles.entries()) { const k = m.tenu ? "main" : `${m.rang}`; vus.add(k); m.cle = k; const p = this.poses.get(k); if (!p || p.id !== m.id) { const o = m.tenu && avant?.meubles.find(a => a.rang === m.rang && a.id === m.id && !a.tenu), q = o && this.poses.get(o.cle); this.poses.set(k, q ? { ...q } : { id: m.id, x: m.x, z: m.z, cap: m.cap, y: m.tenu ? .1 : 0 }); } void i; }
@@ -50,7 +50,8 @@ export class Rendu {
   // ---- vue : la salle tient dans le cadre laissé libre par l'interface
   camera(cadre, W, H, k) {
     const s = this.scene, { largeur: w, profondeur: p } = s.salle, q = s.vue.quart, haut = s.vue.haut, but = s.meubles.find(m => m.choisi), pas = haut ? max(0, s.vue.zoom - 1) : s.vue.zoom, F = 1330 * k, tangage = haut ? 1.5 : [.48, .43, .39][pas], cap = q * PI / 2;
-    const cible = { cap, tangage, zoom: ZOOM[pas], x: 0, z: 0 }; if (pas && but) { cible.x = but.x * (pas === 1 ? .75 : .95); cible.z = but.z * (pas === 1 ? .75 : .95); }
+    const cible = { cap, tangage, zoom: ZOOM[pas], x: 0, z: 0 }; if (!pas) this.vers = null; else if (but && !(this.fige && this.vers && this.dedans(but, cadre))) { const f = pas === 1 ? .75 : .95; this.vers = [but.x * f, but.z * f]; }     // figée tant que la souris ou le doigt mène : sinon le sol fuirait sous le meuble tenu
+    if (this.vers) [cible.x, cible.z] = this.vers;
     if (!this.cam) this.cam = { ...cible }; const c = this.cam; if (this.vif) { let e = (cap - c.cap) % (2 * PI); if (e > PI) e -= 2 * PI; if (e < -PI) e += 2 * PI; const f = 1 - exp(-this.dt * 7); c.cap += e * f; for (const n of ["tangage", "zoom", "x", "z"]) c[n] += (cible[n] - c[n]) * f; this.bouge = abs(e) > .002 || ["tangage", "zoom", "x", "z"].some(n => abs(cible[n] - c[n]) > .002); } else Object.assign(c, cible);
     const base = (cap, t) => { const a = [sin(cap), 0, cos(cap)], d = [cos(cap), 0, -sin(cap)], f = [a[0] * cos(t), -sin(t), a[2] * cos(t)]; return { d, f, h: vect(f, d).map(v => v) }; }, coins = []; for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of haut ? [0, 2] : [0]) coins.push([x * w / 2, y, z * p / 2]);         // vu de haut, les grands meubles débordent vers le bord
     // Le cadrage se calcule sur la vue droite la plus proche, pour que la salle ne respire pas en tournant.
@@ -59,6 +60,7 @@ export class Rendu {
     const cx = cadre.x + cadre.w / 2, cy = cadre.y + cadre.h, dx = (cx - (l + r) / 2 * m), dy = (cy + t) * m + (cadre.y + cadre.h * .62) * (1 - m);
     const o = [c.x - b.f[0] * D, -b.f[1] * D, c.z - b.f[2] * D], ox = dx / W * 2 - 1, oy = 1 - dy / H * 2; this.v = { o, ...b, F, W, H, dx, dy, lentille: [2 * F / W, 2 * F / H, ox, oy], vp: fois(perspective(2 * F / W, 2 * F / H, ox, oy, max(.2, D * .12), D * 5 + 20), vue(o, b.d, b.h, b.f)), centre: [cx / W, 1 - (cadre.y + cadre.h * .55) / H] };
   }
+  dedans(m, c) { const v = this.v; if (!v) return false; const d = [m.x - v.o[0], .4 - v.o[1], m.z - v.o[2]], z = scal(d, v.f), x = v.dx + v.F * scal(d, v.d) / z, y = v.dy - v.F * scal(d, v.h) / z; return z > 0 && x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h; }
   rayon(x, y) { const v = this.v; return norme([0, 1, 2].map(i => v.f[i] + v.d[i] * (x - v.dx) / v.F + v.h[i] * (v.dy - y) / v.F)); }
   // Ce que touche un point de l'image, en pixels : sol ou mur, et meuble. Une pièce accrochée se vise à la hauteur du mur.
   touche(x, y) {

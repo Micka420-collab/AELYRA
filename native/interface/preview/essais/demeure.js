@@ -112,6 +112,7 @@ export default {
     addEventListener("resize", () => { bouge = true; this.demander(); });
 
     let vise = "", prise = null, avale = false; const doigts = new Map();
+    document.addEventListener("keydown", () => { this.rendu.fige = false; }, true); document.addEventListener("pointerdown", e => { this.rendu.fige = monde.contains(e.target); }, true);
     const viser = e => { const [, , t, q] = cadre(), r = this.rendu.touche((e.clientX - t.left) * q, (e.clientY - t.top) * q), d = r ? { x: Math.round(r.x * 1000) / 1000, z: Math.round(r.z * 1000) / 1000, meuble: r.meuble } : {}, cle = JSON.stringify(d); if (cle !== vise) { vise = cle; jeu.feed("viser", d); } return r; };
     monde.addEventListener("pointerdown", e => {
       doigts.set(e.pointerId, [e.clientX, e.clientY]); avale = false; if (e.button) return; const r = viser(e); prise = doigts.size === 1 ? { x: e.clientX, y: e.clientY, r } : null; if (e.pointerType === "touch") jeu.montrer();
@@ -124,7 +125,7 @@ export default {
       const tenu = this.vue?.meubles.some(m => m.tenu);
       if (prise?.r && !tenu && prise.r.meuble >= 0 && this.vue.meubles.some(m => m.rang === prise.r.meuble) && Math.hypot(e.clientX - prise.x, e.clientY - prise.y) > 6) { jeu.feed("saisir", { meuble: prise.r.meuble }); prise = { glisse: true }; try { monde.setPointerCapture(e.pointerId); } catch { /* pointeur déjà levé */ } }
       if (e.pointerType === "touch" && !tenu && !prise?.glisse) return;
-      const r = viser(e); monde.style.cursor = tenu || prise?.glisse ? "grabbing" : r?.meuble >= 0 ? "grab" : "default"; jeu.montrer();
+      if (tenu || prise?.glisse) this.rendu.fige = true; const r = viser(e); monde.style.cursor = tenu || prise?.glisse ? "grabbing" : r?.meuble >= 0 ? "grab" : "default"; jeu.montrer();
     });
     const fin = e => { doigts.delete(e.pointerId); if (prise?.glisse) { jeu.feed("lacher", {}); avale = true; jeu.montrer(); } prise = null; };
     monde.addEventListener("pointerup", fin); monde.addEventListener("pointercancel", fin);

@@ -22,7 +22,7 @@ const moins = (a, b) => a.map((v, i) => v - b[i]), mele = (a, b, t) => a.map((v,
 
 export class Forme {
   constructor() { this.octets = new DataView(new ArrayBuffer(44 * 4096)); this.n = 0; this.i = []; this.pile = [[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]]; this.lumieres = []; this.en("chene"); }
-  en(matiere, eclat = 0, teinte) { const [g, c, r] = Array.isArray(matiere) ? matiere : M[matiere]; this.rvb = rvb(teinte || c); this.par = [GENRE[g], r * 255, g === "metal" ? 255 : 0, min(255, eclat * 16)]; return this; }
+  en(matiere, eclat = 0, teinte) { const [g, c, r] = Array.isArray(matiere) ? matiere : M[matiere]; this.rvb = rvb(teinte || c); this.fil = false; this.par = [GENRE[g], r * 255, g === "metal" ? 255 : 0, min(255, eclat * 16)]; return this; }
   // ---- placement : dans(x, y, z, options, dessin)
   dans(x, y, z, { tx = 0, ty = 0, tz = 0, k = 1 } = {}, dessin) {
     const m = this.pile[this.pile.length - 1], [a, b, c] = [tx, ty, tz].map(d => d * Math.PI / 180), [kx, ky, kz] = Array.isArray(k) ? k : [k, k, k];
@@ -33,7 +33,7 @@ export class Forme {
   point(p, n, t = p) {
     const m = this.pile[this.pile.length - 1]; if ((this.n + 1) * 44 > this.octets.byteLength) { const v = new Uint8Array(this.octets.byteLength * 2); v.set(new Uint8Array(this.octets.buffer)); this.octets = new DataView(v.buffer); }
     const o = this.n * 44, d = this.octets, P = [0, 1, 2].map(i => m[i] * p[0] + m[3 + i] * p[1] + m[6 + i] * p[2] + m[9 + i]), N = norme([0, 1, 2].map(i => m[i] * n[0] / (m[0] ** 2 + m[1] ** 2 + m[2] ** 2) + m[3 + i] * n[1] / (m[3] ** 2 + m[4] ** 2 + m[5] ** 2) + m[6 + i] * n[2] / (m[6] ** 2 + m[7] ** 2 + m[8] ** 2)));
-    [...P, ...N, ...t].forEach((v, i) => d.setFloat32(o + i * 4, v, true)); this.rvb.forEach((v, i) => d.setUint8(o + 36 + i, v)); this.par.forEach((v, i) => d.setUint8(o + 40 + i, v)); d.setUint8(o + 39, 255);
+    [...P, ...N, ...t].forEach((v, i) => d.setFloat32(o + i * 4, v, true)); this.rvb.forEach((v, i) => d.setUint8(o + 36 + i, v)); this.par.forEach((v, i) => d.setUint8(o + 40 + i, v)); d.setUint8(o + 39, this.fil ? 0 : 255);
     return this.n++;
   }
   face(pts, n, tex = p => p) { n ||= norme(vect(moins(pts[1], pts[0]), moins(pts[2], pts[0]))); const d = pts.map(p => this.point(p, n, tex(p))); for (let i = 2; i < d.length; i++) this.i.push(d[0], d[i - 1], d[i]); return this; }
@@ -167,7 +167,8 @@ export const MODELES = {
     f.en("ardoise").boite(0, 0, 0, .57, .05, .36, .014).boite(0, .05, 0, .48, .03, .28, .01); f.en("perle"); for (const [x, z] of [[-.2, .11], [.2, .11], [0, .12], [-.2, -.11], [.2, -.11]]) f.boule(x, .096, z, .022, 12);
     const col = [[-.19, .08, 0], [-.235, .35, 0], [-.225, .72, 0], [-.13, 1.02, 0], [.05, 1.16, 0], [.2, 1.1, 0], [.255, .97, 0], [.215, .87, 0], [.15, .87, 0], [.13, .93, 0], [.165, .955, 0]]; f.en("nacre").tube(col, t => .046 * (1 - t * .72) + .006, 12, 8); f.en("laiton").tube(col.map(([x, y]) => [x - .02, y + .008, .046 * .7]), t => .006 * (1 - t * .6), 6, 8);
     f.en("chene").tube([[-.17, .1, 0], [.0, .16, 0], [.16, .33, 0], [.225, .6, 0], [.205, .86, 0]], t => .05 * (1 - t * .55), 10, 8); f.en("laiton"); for (let i = 0; i < 9; i++) f.boule(-.12 + i * .036, .17 + i * i * .0075, .035, .006, 6);
-    f.en(["lueur", "#8df0dc", .3], 2.4); for (let i = 0; i < 9; i++) { const x = -.13 + i * .037; f.tube([[x, .15 + i * i * .0078, 0], [x, 1.06 + .07 * sin(i / 8 * 2.6) - (i > 5 ? (i - 5) * .035 : 0), 0]], .0028, 5); }
+    f.en(["lueur", "#8df0dc", .3], 2.4); f.fil = true;      // une corde ne compte ni dans le contour ni dans l'ombre
+    for (let i = 0; i < 9; i++) { const x = -.13 + i * .037; f.tube([[x, .15 + i * i * .0078, 0], [x, 1.06 + .07 * sin(i / 8 * 2.6) - (i > 5 ? (i - 5) * .035 : 0), 0]], .0028, 5); }
     f.en("jade", .8).boule(-.236, .45, .04, .03, 12, 1.3); f.en("laiton").tube(Array.from({ length: 17 }, (_, i) => [-.236 + cos(i / 16 * TAU) * .034, .45 + sin(i / 16 * TAU) * .043, .042]), .005, 6); f.lumiere(.02, .62, .12, [.35, 1, .85], .28, 2);
   },
   hearth_oven(f) {

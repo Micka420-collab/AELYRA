@@ -50,6 +50,16 @@ Règles qui tiennent les performances et la sécurité :
 
 Tout doit pouvoir se faire au clavier seul, à la manette seule, à la souris et au doigt. Le stick droit fait défiler le texte marqué `stick`.
 
+### Écran posé sur le monde
+
+La demeure se décore dans la vraie salle, sans fenêtre. Trois pièces de `Screen` et de `Board` servent à cela, et restent sans effet ailleurs :
+
+- `scene()` rend en JSON ce que le monde doit montrer : salle, meubles, pièce en main, point de vue. Le jeu lit plutôt les fonctions typées (`Home::sights`, `look`, `camera`). La page d'essai le reçoit seulement quand il change.
+- Le jeu rend ce que vise la souris, en mètres depuis le milieu de la salle, x vers la droite et z vers le fond : `Home::aim(x, z, rang)`, `aim_away()`, `lift(rang)`, `release()`.
+- `leave()` décide si l'écran peut se fermer, par exemple quand rien n'est validé. `wheel()` reçoit la molette au-dessus du monde.
+
+Tant que la souris ou le doigt tient un meuble, la caméra ne le suit pas : le sol fuirait sous lui.
+
 ### Accessibilité
 
 - Une couleur ne porte jamais seule une information : signe, forme ou mot en plus.
