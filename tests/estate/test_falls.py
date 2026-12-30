@@ -358,6 +358,58 @@ class HookTest(FallBase):
         self.assertEqual(seen, [(rid, "cleared", {A}, 0, True)])
 
 
+class TallyTest(FallBase):
+    """Ce qu'une expédition sait de ses chutes et de ses fioles : exact, ou rien."""
+    def setUp(self):
+        super().setUp()
+        self.go(WILD)
+        self.rid = self.do(A, "dungeon.enter", HOUSE, False)
+        self.run_ = self.x.runs[self.rid]
+
+    def outside(self, **k):
+        got = self.w.apply(self.x.begin, self.rid, True)
+        return self.w.apply(lambda: self.x.settle(self.rid, got["fight"], True, 60, {}, **k))
+
+    def test_the_engine_counts_falls_and_drinks(self):
+        for n in (1, 2):                                          # une défaite, puis une autre : cela s'additionne
+            f = self.w.apply(self.x.begin, self.rid)
+            me = next(f.units[u] for u in self.run_.uids)
+            me.hp = 1
+            self.assertTrue(f.potion(me.uid)[0])                  # l'Infusion gratuite compte aussi
+            f._die(me, None)
+            f._die(me, None)                                      # déjà à terre
+            f._raise(me, me, .5)
+            f._die(me, None)
+            self.w.apply(self.x.settle, self.rid)
+            self.assertEqual((self.run_.fallen, self.run_.drunk), ({A: 2 * n}, {A: n}))
+
+    def test_a_zone_server_says_it_or_nobody_knows(self):
+        self.outside(tally={A: [1, 2]})
+        self.outside(tally={A: [0, 1]})
+        self.assertEqual((self.run_.fallen, self.run_.drunk), ({A: 1}, {A: 3}))
+        self.outside()
+        self.outside(tally={A: [0, 0]})                           # une seule salle sans réponse, et le compte est perdu
+        self.assertEqual((self.run_.fallen, self.run_.drunk), (None, None))
+
+    def test_a_wrong_tally_is_refused_whole(self):
+        for bad in ({}, {B: [0, 0]}, {A: [0, 0], B: [0, 0]}, {A: [0]}, {A: [-1, 0]}, {A: [0, 1.0]}, {A: [True, 0]}, {A: [0, 10000]}, [A], {A: "00"}):
+            with self.assertRaises(Refused):
+                self.outside(tally=bad)
+            self.run_.fight = None
+        self.assertEqual((self.run_.index, self.run_.fallen), (0, {}))
+        self.w.grant(A, 0, [("thaw_drops", 1)])
+        self.do(A, "belt.pick", "remedy", "thaw_drops")
+        got = self.w.apply(self.x.begin, self.rid, True)
+        with self.assertRaises(Refused):                          # un objet bu, mais aucune fiole au compte
+            self.w.apply(self.x.settle, self.rid, got["fight"], True, 60, {A: ["thaw_drops"]}, {A: [0, 0]})
+        self.w.apply(self.x.settle, self.rid, got["fight"], True, 60, {A: ["thaw_drops"]}, {A: [0, 1]})
+
+    def test_the_run_can_change_how_strong_we_are(self):
+        self.x.temper = lambda run, stats: {**stats, "hp": 7} if run is self.run_ else stats
+        f = self.w.apply(self.x.begin, self.rid)
+        self.assertEqual([f.units[u].hp_max for u in self.run_.uids], [7])
+
+
 class DungeonFallTest(FallBase):
     def setUp(self):
         super().setUp()

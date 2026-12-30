@@ -84,6 +84,7 @@ class Unit:
         self.flask, self.remedy = None, None        # ce que porte la ceinture
         self.remedies, self.remedy_ready = 0, 0.0
         self.poise, self.poise_hit = 0.0, -99.0
+        self.falls = self.drinks = 0       # chutes et fioles bues dans ce combat, relevé ou non
         self.staggered_until = 0.0
         self.controls = {}
         self.accords = {}
@@ -254,6 +255,7 @@ class Combat:
             unit.remedies, unit.remedy_ready = unit.remedies - 1, ready
         else:
             unit.potions, unit.potion_ready = unit.potions - 1, ready
+        unit.drinks += 1
         self.emit("drink", uid=unit.uid, item=item_id)
         for e in row["effects"]:
             self._drink(unit, e, who)
@@ -843,6 +845,7 @@ class Combat:
         if not t.alive:
             return
         t.alive, t.hp = False, 0.0
+        t.falls += 1
         t.action = t.dash = None
         t.statuses.clear()
         t.wounds.clear()
