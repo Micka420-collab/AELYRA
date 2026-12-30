@@ -100,7 +100,7 @@ class PageAbimee(unittest.TestCase):
 
     def test_liens(self):
         for avant, apres in (('href="LICENSE"', 'href="LICENCE"'), ("](docs/DEVELOPPEURS.md)", "](docs/DEVELOPPEUR.md)"),
-                             ('href="#le-quai"', 'href="#le-quay"'), ("DEVELOPPEURS.md#cette-page", "DEVELOPPEURS.md#cette-pages"),
+                             ('href="#le-quai"', 'href="#le-quay"'), ("DEVELOPPEURS.md#la-page-daccueil", "DEVELOPPEURS.md#la-page-d-accueil"),
                              ('src="docs/readme/capture-etal.webp"', 'src="https://exemple.fr/capture-etal.webp"')):
             with self.subTest(apres):
                 self.assertNotEqual([], self.abime(avant, apres).cibles())

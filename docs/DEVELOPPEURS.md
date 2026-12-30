@@ -68,9 +68,9 @@ Choix techniques : Unreal Engine 5, C++ et Blueprints ; serveur proposé en Rust
 
 Tous droits réservés, voir [LICENSE](../LICENSE). Seuls les scripts qui appellent Blender sont sous GPL, parce que Blender le demande : leur première ligne le dit. Les ressources de tiers gardent leur licence, voir [les crédits](../assets/library/CREDITS.md).
 
-## Cette page
+## La page d'accueil
 
-Le README se joue : on compte cinq personnes sur un quai, l'une d'elles disparaît, et le texte n'en a jamais compté que quatre. GitHub retire les scripts et les styles, alors tout tient dans des images, des liens, des réponses à ouvrir et un commentaire que seule la source montre.
+Le [README](../README.md) se joue : on compte cinq personnes sur un quai, l'une d'elles disparaît, et le texte n'en a jamais compté que quatre. GitHub retire les scripts et les styles, alors tout tient dans des images, des liens, des réponses à ouvrir et un commentaire que seule la source montre.
 
 ### D'où viennent les images
 

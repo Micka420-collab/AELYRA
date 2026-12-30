@@ -1,6 +1,6 @@
 <!--
   Tu lis la source de cette page. Continue : elle a meilleure mémoire que la page.
-  Pour la modifier, voir docs/DEVELOPPEURS.md, partie « Cette page ».
+  Pour la modifier, voir docs/DEVELOPPEURS.md, partie « La page d’accueil ».
 -->
 
 <p align="center"><a href="#le-quai"><picture>
@@ -231,5 +231,5 @@ Tu développes ? Le code, les règles du jeu et les essais sont dans [la page d
 
 <p align="center"><sub>
   <b>Tous droits réservés</b>, voir <a href="LICENSE">LICENSE</a>. Seuls les scripts qui appellent Blender sont sous GPL, parce que Blender le demande.<br>
-  Les ressources de tiers gardent leur licence : <a href="assets/library/CREDITS.md">crédits</a>. <a href="docs/DEVELOPPEURS.md#cette-page">D’où viennent les images de cette page</a>.
+  Les ressources de tiers gardent leur licence : <a href="assets/library/CREDITS.md">crédits</a>. <a href="docs/DEVELOPPEURS.md#la-page-daccueil">D’où viennent les images de cette page</a>.
 </sub></p>
