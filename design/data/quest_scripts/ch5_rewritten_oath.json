@@ -1186,7 +1186,8 @@
           "npc_id": "elyon",
           "objective": "Mesurer combien de temps elle a attendu",
           "dialogue": [
-            {"id": "l01", "speaker": "elyon", "text": "Je compte les marées, dans l’épaisseur. … Quarante jours. Avant qu’on lui plante une Ancre, elle a attendu sa sœur quarante jours. Debout."}
+            {"id": "l01", "speaker": "elyon", "text": "Je compte les marées, dans l’épaisseur. … Quarante jours. Avant qu’on lui plante une Ancre, elle a attendu sa sœur quarante jours. Debout."},
+            {"id": "l02", "speaker": "elyon", "text": "Et les vieilles bornes, dans les ruines ? « Jour 4 », « Jour 12 »… Dix ans que je les lis. Je croyais que c’était un régime."}
           ]
         },
         {

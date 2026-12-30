@@ -4133,6 +4133,36 @@
       "status": "written_not_implemented"
     },
     {
+      "id": "q_ready_bag",
+      "title": "Le sac derrière la porte",
+      "zone_id": "orea_refuge",
+      "npc_id": "hedra",
+      "requires": [
+        "q_memory_vote",
+        "q_molt_rings"
+      ],
+      "min_level": 21,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Découvrir pour qui chaque maison d’Oréa garde un sac tout prêt.",
+      "reward_items": [
+        "living_fiber",
+        "seed_lamp"
+      ],
+      "reward_gold": 44,
+      "choices": [
+        "sign_line",
+        "leave_line"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_ready_bag:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
       "id": "q_breach",
       "title": "Le premier coup",
       "zone_id": "breach",
@@ -4272,6 +4302,35 @@
       "reward_key": "q_star_skin:character:v1",
       "resume": "checkpoint_server",
       "special_reward": "skin_year_one_coat",
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_twelve_words",
+      "title": "Douze mots et une place",
+      "zone_id": "orea_quay",
+      "npc_id": "mirel",
+      "requires": [
+        "q_breach"
+      ],
+      "min_level": 21,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Ranger les douze mots trouvés au fond des donjons, et leur répondre.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "write_hello",
+        "write_same",
+        "draw_lamp"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_twelve_words:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
       "quest_item_reissue": false,
       "status": "written_not_implemented"
     },

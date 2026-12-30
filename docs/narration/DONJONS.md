@@ -88,7 +88,7 @@ Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour d
 
 1. Cette semaine, la ronde passe dans l’autre sens. Personne ne sait qui a donné l’ordre. On soupçonne un crabe.
 2. Quelqu’un a laissé trente parts de tarte dans le réfectoire. Il en reste vingt-neuf. Un garde a des miettes sur son plastron.
-3. Un garde chante sous son casque. Trois notes, toujours les mêmes. En haut, Plume jure que ça vient d’elle.
+3. Un garde chante sous son casque. Trois notes, toujours les mêmes. En haut, Plume jure que c’est sa chanson.
 4. La craie du mur est neuve. À la place d’une croix, on a dessiné une petite maison.
 
 **Bien caché**

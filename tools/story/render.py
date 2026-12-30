@@ -5,15 +5,19 @@
 """
 import sys
 
-from .check import branches, load
+from .check import branches, histories, load
 from .data import ROOT, WEEKS
 from .dungeons import PHASES
-from .explore import week_of
+from .explore import closing_weeks, week_of
+from .missions import KINDS, Board
+from .ruins import last_days
 
 FOLDER = ROOT / "docs" / "narration"
 SECTIONS = (("main", "Quêtes principales"), ("side", "Quêtes secondaires"), ("exploration", "Exploration"))
 LEAN = {"none": "sans camp", "oathkeepers": "proche des Gardiens", "abyss_heirs": "proche des Héritiers",
         "unbound": "proche des Affranchis"}
+PLACES = {"city": "en ville", "harbour": "au port", "road": "sur les routes", "wild": "en terre sauvage", "below": "sous terre",
+          "deep": "à Halmyre"}
 NOTICE = ("Ce livret est produit par `python -m tools.story.render` depuis `design/data`. Corriger les données, puis "
           "relancer la commande. Les textes sont écrits, la mise en jeu dans Unreal reste à faire.")
 
@@ -159,6 +163,90 @@ def dungeon_booklet(reader):
     return "\n".join(out).rstrip() + "\n"
 
 
+def answers(reader, row):
+    out = []
+    for a in row["answers"]:
+        out += [f'- ➤ **{reader.say(a["label"])}**', *(reader.line(x, "  ") for x in a["reply"])]
+        out += [reader.line(x, "  ").replace("- ", "- La fois suivante, ", 1) for x in a["again"]]
+    return out
+
+
+def mission(reader, row):
+    data, zone, (first, last) = reader.data, reader.data["zones"][row["zone_id"]], row["weeks"]
+    goal = reader.say(row["objective"]) + (f' (× {row["count"]})' if row["count"] > 1 else "")
+    out = [f'### {row["title"]}', "", f'- **{KINDS[row["kind"]]}** : {goal}',
+           f'- **Confiée par** : {reader.npc(row["npc_id"])}, {zone["name"]}, semaines {first} à {last}, niveau {row["min_level"]}',
+           f'- **Récompense** : {data["mission_rules"]["gold"][str(row["party"])]} or, {reader.items(row["reward_items"])}']
+    if row["after"]:
+        out.append(f'- **Après la quête** : {data["quests"][row["after"]]["title"]}')
+    if row["when"]:
+        out.append(f'- **Seulement** : {reader.when(row["when"])}')
+    if data["risk"][zone["risk"]]["full_loot"]:
+        out.append("- **Risque annoncé au tableau** : " + ("combat entre joueurs, avec consentement" if zone["pvp_consent"] else "perte possible en cas de défaite"))
+    return [*out, "", *map(reader.line, row["offer"]), "", f'**L’imprévu.** {reader.say(row["twist"])}', "", *answers(reader, row), "",
+            "Au retour :", "", *map(reader.line, row["done"]), ""]
+
+
+def example_year(reader, tables, slots):
+    """Une année de tableaux, pour montrer à quoi ressemble le rythme."""
+    data = reader.data
+    out = ["| Semaine | " + " | ".join(s["name"] for s in slots) + " |", "|---" * (len(slots) + 1) + "|"]
+    for week, board in tables.year(histories(data["choices"])[0], closing_weeks(data["choices"], data["events"])).items():
+        titles = iter(data["missions"][i]["title"] for i in board)
+        out.append(f'| {week} | {" | ".join("; ".join(next(titles) for _ in range(s["count"])) for s in slots)} |')
+    return out
+
+
+def mission_booklet(reader):
+    data, rules = reader.data, reader.data["mission_rules"]
+    slots, gold, tables = rules["slots"], rules["gold"], Board(data["missions"], data["meetings"], rules, "exemple")
+    out = ["# Les missions de l'année un", "", NOTICE, "",
+           f'Chaque semaine, dès la semaine {rules["opens_week"]}, un tableau affiche {sum(s["count"] for s in slots)} missions, les mêmes pour '
+           f'tout le serveur : {", ".join(f"""{s["count"]} « {s["name"]} »""" for s in slots)}. Une mission affichée se repose ensuite au moins '
+           f'{rules["rest_weeks"] - 1} semaines.', "",
+           f'Les {rules["paid_per_week"]} premières rendues dans la semaine sont payées : {gold["1"]} or sans équipe, {gold["2"]} à deux, {gold["4"]} '
+           "à quatre, et des ressources ordinaires. Les autres se font pour l'histoire ou pour aider. Manquer une semaine ne fait rien perdre de "
+           "rare, et aucune mission ne change le sort du monde.", "",
+           "La première fois, une mission raconte son propre imprévu. La fois suivante, la personne qui la confie donne des nouvelles de ce "
+           "que tu avais répondu, et une rencontre remplace l'imprévu. Si une personne de l'équipe découvre la mission, l'imprévu revient pour "
+           "tout le monde. L'équipe donne la réponse la plus choisie ; à égalité, celle de la personne qui a pris la mission.", "",
+           "## Une année d'exemple", "", "Tirage de démonstration : sur un vrai serveur, la graine reste secrète et l'ordre change.", "",
+           *example_year(reader, tables, slots), ""]
+    left = sorted(data["missions"].values(), key=lambda m: (m["weeks"], m["min_level"]))
+    for slot in slots:
+        rows = [m for m in left if m["party"] == slot["party"] and slot["newcomers"] in (None, tables.welcoming(m))]
+        out += [f'## {slot["name"]}', "", f"{len(rows)} missions.", "", *(x for m in rows for x in mission(reader, m))]
+    out += ["## Rencontres", "", "Elles remplacent l'imprévu quand toute l'équipe connaît déjà la mission.", ""]
+    for row in data["meetings"].values():
+        where = ", ".join(PLACES[p] for p in row["places"])
+        first, last = row["weeks"]
+        where += (f", semaines {first} à {last}" if [first, last] != [1, WEEKS] else "") + (f', {reader.when(row["when"])}' if row["when"] else "")
+        out += [f'**{where[0].upper()}{where[1:]}.** {reader.say(row["twist"])}', "", *answers(reader, row), ""]
+    return "\n".join(out).rstrip() + "\n"
+
+
+def ruin_booklet(reader):
+    data, rules = reader.data, reader.data["ruin_rules"]
+    rows = sorted(data["ruins"].values(), key=lambda r: r["day"] or rules["days"])
+    quest = data["quests"][rules["quest"]]["title"]
+    out = ["# Les ruines et les quarante jours", "", NOTICE, "",
+           f"Ce livret dévoile tout. En jeu, chaque ruine a une stèle à lire et un cœur à trouver, et rien ne dit dans quel ordre les lire. Les stèles "
+           f'racontent les {rules["days"]} jours où Oréa a attendu, il y a huit cents ans. Une seule pierre est vide : ses jours reviennent dans la '
+           f"quête « {quest} ».", "",
+           f'Aucune ruine ne prononce le mot « {rules["unsaid"]} » : les pierres qui le disaient ont été effacées. Chaque stèle est signée d\'un escargot '
+           "à demi-coquille. Deux sœurs se partagent la même marque, et la seconde moitié ne se trouve que sur les toits sortis de l'eau. Kwang, Yin et le "
+           "Voyageur remarquent chacun quatre détails que les autres ne voient pas.", "",
+           f'Titre pour qui remplit tout le carnet : « {rules["honor"]} ».', ""]
+    for r in rows:
+        zone = data["zones"][r["zone_id"]]
+        out += [f'## {"Jour " + str(r["day"]) if r["day"] else "La pierre vide"} : {r["name"]}', "", f'- **Lieu** : {zone["name"]}, niveau {zone["min_level"]} `{r["id"]}`',
+                f'- **Stèle** : {reader.say(r["stele"])}', f'- **Au cœur** : {reader.say(r["heart"])}']
+        out += [f'- **Ce qu\'en dit {reader.npc(x["speaker"], True)}** : {reader.say(x["text"])}' for x in r["told"]]
+        out += [f'- **Seulement {x["when"]["voie"][0]}** : {reader.say(x["text"])}' for x in r["sense"]] + [""]
+    out += [f"## Les jours rendus par « {quest} »", "", *(f"- {reader.say(x)}" for x in last_days(data))]
+    return "\n".join(out) + "\n"
+
+
 def calendar(reader):
     data = reader.data
     exclusive = {q for ids in branches(data["scripts"]).values() for q in ids}
@@ -182,7 +270,8 @@ def calendar(reader):
 def pages(data):
     reader = Reader(data)
     out = {f'CHAPITRE_{c["number"]:02d}.md': booklet(reader, c) for c in data["chapters"].values()}
-    generated = {"CALENDRIER.md": calendar(reader), "DONJONS.md": dungeon_booklet(reader)}
+    generated = {"CALENDRIER.md": calendar(reader), "DONJONS.md": dungeon_booklet(reader),
+                 "MISSIONS.md": mission_booklet(reader), "RUINES.md": ruin_booklet(reader)}
     return out | {name: text.replace("'", "’") for name, text in generated.items()}
 
 

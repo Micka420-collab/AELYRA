@@ -1,0 +1,960 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "records": [
+    {
+      "id": "r_door_queue",
+      "places": ["city"],
+      "twist": "Douze personnes font la queue devant une porte fermée. Tu demandes pourquoi. Personne ne sait. La première attend depuis lundi.",
+      "answers": [
+        {
+          "id": "join",
+          "label": "Faire la queue aussi",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Au bout d’une heure, la porte s’ouvre. Un monsieur sort sa poubelle, voit treize personnes, et fait du café pour tout le monde."}
+          ]
+        },
+        {
+          "id": "knock",
+          "label": "Frapper",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "La porte n’était pas fermée. Derrière, il y a une autre file, qui attend dans l’autre sens. On se présente."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_odd_gloves",
+      "places": ["city"],
+      "twist": "Un gant d’enfant est posé sur un muret. Juste à côté, quelqu’un en a posé un deuxième, qui ne va pas avec.",
+      "answers": [
+        {
+          "id": "add",
+          "label": "Ajouter un des tiens",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Le lendemain, il y a onze gants sur le muret, tous différents, et une pancarte : « Club des gants seuls. Réunion jeudi. »"}
+          ]
+        },
+        {
+          "id": "wait",
+          "label": "Attendre de voir qui vient",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Une fillette arrive, les essaie, et repart avec les deux. « C’est mieux dépareillé, explique-t-elle. On sait lequel est lequel. »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_same_song",
+      "places": ["city"],
+      "twist": "Deux musiciens de rue jouent le même air, chacun à un bout de la place, avec exactement un temps de décalage. Ils se détestent.",
+      "answers": [
+        {
+          "id": "stand_middle",
+          "label": "Se mettre au milieu et écouter",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Au milieu, c’est magnifique. Tu le leur dis. Ils viennent vérifier tous les deux, et la musique s’arrête. Ils réfléchissent au problème."}
+          ]
+        },
+        {
+          "id": "clap",
+          "label": "Battre la mesure",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Ils te suivent, de mauvaise grâce. À la fin, ils jouent ensemble. On dirait deux personnes à qui l’on a pris quelque chose, et rendu mieux."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_proud_gull",
+      "places": ["city"],
+      "twist": "Une mouette a volé un sandwich. Elle le rapporte. Elle le pose devant toi, et elle attend des excuses.",
+      "answers": [
+        {
+          "id": "apologize",
+          "label": "S’excuser",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle accepte. Elle reprend le sandwich."}
+          ]
+        },
+        {
+          "id": "share",
+          "label": "Partager le sandwich",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle mange sa moitié, puis la tienne. Elle te laisse la salade. Pour une mouette, c’est très courtois."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_stuck_piano",
+      "places": ["city"],
+      "twist": "Un couple déménage un piano. Il est coincé dans l’escalier depuis trois ans. On a construit une étagère autour.",
+      "answers": [
+        {
+          "id": "play",
+          "label": "Jouer trois notes",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Toutes les portes de l’immeuble s’ouvrent. « Enfin ! » crie quelqu’un. On t’apporte un tabouret."}
+          ]
+        },
+        {
+          "id": "push",
+          "label": "Pousser",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il bouge d’un doigt. Un tonnerre d’applaudissements. « À ce rythme, dit la dame, on dîne en haut dans neuf ans. »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_long_petition",
+      "places": ["city"],
+      "twist": "On te tend une pétition. Elle demande que les pétitions soient plus courtes. Elle fait onze pages.",
+      "answers": [
+        {
+          "id": "sign",
+          "label": "Signer",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Merci ! Il ne manque plus que votre avis détaillé, en trois exemplaires. »"}
+          ]
+        },
+        {
+          "id": "cut",
+          "label": "Arracher dix pages",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Un silence. Puis : « Voilà. Voilà exactement ce que nous demandions. » On te propose la présidence."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_stone_pile",
+      "places": ["road", "wild"],
+      "twist": "Une pile de cailloux au bord du chemin. Chaque passant en ajoute un. Elle est plus haute que toi, et elle penche.",
+      "answers": [
+        {
+          "id": "add_top",
+          "label": "En poser un tout en haut",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu montes, tu poses, tu redescends sans respirer. Elle tient. La personne suivante regarde la pile, puis ses chaussures."}
+          ]
+        },
+        {
+          "id": "add_base",
+          "label": "En glisser un à la base",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Un petit caillou, sous le grand qui boite. La pile se redresse avec un soupir. Personne ne le saura jamais. La pile, si."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_backward_walker",
+      "places": ["road", "wild"],
+      "twist": "Un voyageur marche à reculons. « Je rentre chez moi, explique-t-il, mais je n’ai pas fini de regarder. »",
+      "answers": [
+        {
+          "id": "guide",
+          "label": "Lui dire quand ça tourne",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« À gauche. Marche. Flaque. » Il remercie à chaque fois. Vous faites une lieue ainsi. C’est une très belle façon de voyager."}
+          ]
+        },
+        {
+          "id": "backward",
+          "label": "Marcher à reculons aussi",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Vous regardez d’où vous venez. C’est plus grand qu’on ne croyait. Vous tombez dans le fossé en même temps."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_shopping_beast",
+      "places": ["road"],
+      "twist": "Une bête de caravane marche sans personne, avec une selle, un chapeau et une liste de courses.",
+      "answers": [
+        {
+          "id": "read_list",
+          "label": "Lire la liste",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Farine, clous, un peu de courage. » Tu lui donnes de la farine et des clous. Pour le reste, elle a l’air d’avoir déjà ce qu’il faut."}
+          ]
+        },
+        {
+          "id": "follow",
+          "label": "La suivre un moment",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle s’arrête devant une maison et frappe avec le museau. On lui ouvre. « Tu as pris ton temps, dit une voix. Et mon chapeau ? »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_extra_shadow",
+      "places": ["road", "wild"],
+      "twist": "Au soleil du soir, tu comptes les ombres. Il y en a une de trop. Elle marche un peu en arrière, et elle porte un sac.",
+      "answers": [
+        {
+          "id": "slow",
+          "label": "Ralentir pour l’attendre",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle arrive à ta hauteur. Vous marchez ensemble. Quand le soleil touche la mer, elle lève la main, et prend un autre chemin."}
+          ]
+        },
+        {
+          "id": "wave",
+          "label": "Lui faire signe",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle fait signe aussi, avec l’autre bras. Tu essaies de la piéger trois fois. Elle est très forte à ce jeu."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_one_tree",
+      "places": ["road"],
+      "twist": "L’averse tombe d’un coup. Sous le seul arbre, il y a déjà une mémé, une chèvre et un huissier.",
+      "answers": [
+        {
+          "id": "squeeze",
+          "label": "Se serrer",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "La mémé tricote, la chèvre mange le dossier de l’huissier, et l’huissier finit par rire. Quand on se sépare, il ne pleut plus depuis longtemps."}
+          ]
+        },
+        {
+          "id": "run",
+          "label": "Courir sous la pluie",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu cours. La chèvre te rattrape. Puis l’huissier. Derrière, la mémé crie : « Ah non, pas sans moi ! »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_blank_map",
+      "places": ["road", "wild"],
+      "twist": "Un colporteur vend la carte d’un endroit où personne n’est jamais allé. Elle est blanche. « Elle est très exacte », assure-t-il.",
+      "answers": [
+        {
+          "id": "draw",
+          "label": "Dessiner ta maison dessus",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il regarde, il hoche la tête, il double le prix. « Maintenant, il y a quelqu’un. »"}
+          ]
+        },
+        {
+          "id": "ask_where",
+          "label": "Demander où c’est",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Juste après. » Après quoi ? « Justement. »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_old_candle",
+      "places": ["below"],
+      "twist": "Un bout de bougie brûle dans une niche. Dessous, on a gravé : « Si elle est éteinte, rallumez. Si elle brûle, merci. »",
+      "answers": [
+        {
+          "id": "thank",
+          "label": "Dire « de rien »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "La flamme se redresse. C’est sûrement un courant d’air. Il n’y a pas d’air, ici."}
+          ]
+        },
+        {
+          "id": "wax",
+          "label": "Ajouter un peu de cire",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "La cire a toutes les couleurs. Des centaines de gens ont ajouté la leur. C’est la bougie la plus laide et la plus vieille du monde."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_wall_drummer",
+      "places": ["below"],
+      "twist": "Quelqu’un tape dans le mur. Deux coups, une pause, deux coups. Ce n’est pas un appel au secours. C’est plutôt un rythme.",
+      "answers": [
+        {
+          "id": "tap_back",
+          "label": "Continuer le morceau",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Cela répond. Cela accélère. Quelque part, une troisième personne s’y met. On ne saura jamais qui jouait, à quarante pieds sous terre."}
+          ]
+        },
+        {
+          "id": "listen",
+          "label": "Écouter jusqu’au bout",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Le morceau finit sur un roulement superbe. Tu applaudis. De l’autre côté du mur, une voix très gênée dit : « Oh. »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_three_signs",
+      "places": ["below"],
+      "twist": "Une porte. Un écriteau : « Ne pas ouvrir. » Un deuxième : « Sérieusement. » Un troisième, plus petit : « Bon, tant pis. »",
+      "answers": [
+        {
+          "id": "open",
+          "label": "Ouvrir",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Un placard. Un balai. Un quatrième écriteau : « Vous voyez bien. » Tu prends le balai. On ne sait jamais."}
+          ]
+        },
+        {
+          "id": "respect",
+          "label": "Ne pas ouvrir",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu passes ton chemin. Derrière la porte, on entend distinctement quelqu’un perdre un pari."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_boot_plant",
+      "places": ["below"],
+      "twist": "Une botte, dans le couloir, avec une plante dedans. Elle pousse dans le noir complet. Elle a une étiquette : « Gérard. »",
+      "answers": [
+        {
+          "id": "water",
+          "label": "Donner à boire à Gérard",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Gérard se redresse. L’étiquette tourne sur sa ficelle. De l’autre côté : « Merci. Passez demain, si vous pouvez. »"}
+          ]
+        },
+        {
+          "id": "talk",
+          "label": "Lui parler un peu",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu lui racontes ta journée. C’est absurde. Cela fait du bien. Une feuille bouge. Tu décides que c’était un avis."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_honest_echo",
+      "places": ["below"],
+      "twist": "Tu demandes tout haut si c’est bien par là. L’écho répond : « Non. »",
+      "answers": [
+        {
+          "id": "trust",
+          "label": "Faire demi-tour",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "C’était bien de l’autre côté. « Merci », dis-tu. « De rien », répond l’écho, un peu trop vite."}
+          ]
+        },
+        {
+          "id": "insist",
+          "label": "« Tu en mettrais ta main au feu ? »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Un long silence. Puis, plus bas : « … Non. » Vous cherchez ensemble. C’est plus long, mais on discute."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_forty_first",
+      "places": ["below"],
+      "twist": "Un escalier descend. Tu comptes les marches. À la quarantième, une voix, en bas : « Quarante et une. C’est toujours là qu’on se trompe. »",
+      "answers": [
+        {
+          "id": "ask_who",
+          "label": "Demander qui est là",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Quelqu’un qui s’est trompé. » Une lampe s’allume. C’est une géomètre. Elle est là depuis ce matin. Elle a un excellent casse-croûte."}
+          ]
+        },
+        {
+          "id": "count_on",
+          "label": "Continuer à compter",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Quarante-deux, quarante-trois… » Elle compte avec toi, de l’autre côté du mur. Vous arrivez en bas sur le même chiffre. Victoire."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_humming_anchor",
+      "places": ["harbour"],
+      "when": {"outcome": ["district_saved"]},
+      "twist": "L’Ancre doublée ronronne sous les pavés. Une dame a posé sa chaise juste au-dessus. « Ça masse », dit-elle.",
+      "answers": [
+        {
+          "id": "sit",
+          "label": "S’asseoir aussi",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Ça masse. En te levant, tu as oublié le nom de ta première maîtresse d’école. La dame te le rappelle. C’était elle."}
+          ]
+        },
+        {
+          "id": "warn",
+          "label": "La prévenir pour sa mémoire",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Je sais. J’y laisse un mauvais souvenir par jour. » Elle réfléchit. « Enfin, je crois que c’étaient les mauvais. »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_moved_street",
+      "places": ["harbour"],
+      "when": {"outcome": ["district_moved"]},
+      "twist": "Une rue des terrasses a encore bougé cette nuit. Deux familles qui ne se connaissent pas déjeunent à présent face à face.",
+      "answers": [
+        {
+          "id": "introduce",
+          "label": "Faire les présentations",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "L’une passe le sel, l’autre passe la confiture. À midi, on a posé une planche, et les enfants ont échangé leurs chambres."}
+          ]
+        },
+        {
+          "id": "curtain",
+          "label": "Proposer un rideau",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "On pose un rideau. Au bout d’une heure, une main l’écarte : « Vous n’auriez pas du beurre ? »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_polite_lamp",
+      "places": ["harbour"],
+      "when": {"outcome": ["district_deep_port"]},
+      "twist": "Un habitant de Halmyre s’est perdu. Il tient son plan à l’envers, et il salue chaque réverbère, très bas, avec respect.",
+      "answers": [
+        {
+          "id": "salute",
+          "label": "Saluer le réverbère aussi",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il respire mieux. « On m’avait dit que personne ne le faisait, ici. » Derrière vous, un monsieur hésite, et ôte son chapeau devant la lampe."}
+          ]
+        },
+        {
+          "id": "turn_map",
+          "label": "Retourner son plan",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il regarde. Il rit. « Voilà pourquoi la mer était en haut. » Il réfléchit. « Chez nous, elle l’est. »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_floating_door",
+      "places": ["harbour"],
+      "when": {"outcome": ["district_flooded"]},
+      "twist": "Une porte flotte dans la rue, avec son cadre, sa poignée et sa sonnette. Elle s’arrête contre ta jambe.",
+      "answers": [
+        {
+          "id": "ring",
+          "label": "Sonner",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« J’arrive ! » crie quelqu’un, depuis un toit. Il descend, il ouvre, il remercie, il referme, et il repart chez lui, sa porte sous le bras."}
+          ]
+        },
+        {
+          "id": "tie_it",
+          "label": "L’attacher à un réverbère",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Le soir, on a écrit dessus : « Ouvert ». On entre d’un côté, on sort de l’autre. Tout le monde dit que ça change quelque chose."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_first_bench",
+      "places": ["deep"],
+      "weeks": [39, 52],
+      "twist": "Deux gardes de Halmyre ont découvert un banc. Ils en font le tour. « C’est pour quoi faire ? »",
+      "answers": [
+        {
+          "id": "show",
+          "label": "S’asseoir, pour montrer",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Ils s’assoient aussi. Ils attendent. « Et ensuite ? » Rien. C’est tout. Un long silence. « C’est extraordinaire », dit le premier."}
+          ]
+        },
+        {
+          "id": "explain",
+          "label": "« C’est pour les gens fatigués. »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Alors il en faudrait beaucoup plus », dit la deuxième, en regardant toute la ville. Elle n’a pas tort."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_good_evening",
+      "places": ["city"],
+      "weeks": [43, 52],
+      "twist": "Tout le monde s’arrête. C’est l’heure du bonsoir. Une lumière clignote sur la crête, et d’autres lui répondent, au loin.",
+      "answers": [
+        {
+          "id": "answer",
+          "label": "Répondre avec ta lampe",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Une fenêtre répond à ta lampe. Puis toute la rue. Personne ne sait ce que cela veut dire au juste. Tout le monde a compris."}
+          ]
+        },
+        {
+          "id": "watch",
+          "label": "Regarder sans bouger",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Un enfant, sur des épaules, compte tout haut : « Sept. Huit. » Il hésite, le doigt tendu vers la mer. « Neuf ? » On le repose par terre."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_two_clocks",
+      "places": ["city"],
+      "twist": "Deux horloges donnent deux heures différentes. Dessous, deux personnes en retard se disputent pour savoir laquelle l’est le plus.",
+      "answers": [
+        {
+          "id": "both_right",
+          "label": "Donner raison aux deux",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elles repartent ravies, dans la même direction, bras dessus bras dessous. Elles allaient au même rendez-vous."}
+          ]
+        },
+        {
+          "id": "stop_clocks",
+          "label": "Arrêter les deux horloges",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Un grand calme tombe sur la place. Quelqu’un s’assoit. Quelqu’un sort un pain. On n’a jamais su combien de temps cela avait duré."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_statue_sneeze",
+      "places": ["city"],
+      "twist": "Une statue vient d’éternuer. Autour, les passants regardent ailleurs, avec beaucoup d’application.",
+      "answers": [
+        {
+          "id": "bless",
+          "label": "« À tes souhaits. »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Merci », souffle la statue, sans bouger les lèvres. « Trente ans de métier, et c’est la première fois qu’on me répond. »"}
+          ]
+        },
+        {
+          "id": "watch_nose",
+          "label": "Attendre qu’elle recommence",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Vous vous regardez dix minutes. Son nez frémit. Elle tient. Toute la rue retient son souffle avec elle."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_wrong_wedding",
+      "places": ["city"],
+      "twist": "On te pousse dans une salle, on te met un verre dans la main. C’est un mariage. Tu ne connais personne. On te demande un discours.",
+      "answers": [
+        {
+          "id": "speech",
+          "label": "Faire le discours",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu parles de gens que tu n’as jamais vus. Tout le monde pleure. « C’est exactement eux », dit la mariée."}
+          ]
+        },
+        {
+          "id": "confess",
+          "label": "Avouer la vérité",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Nous non plus, dit un oncle, on ne connaît personne. On cherchait la sortie. » On vous garde jusqu’au dessert."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_free_advice",
+      "places": ["city"],
+      "twist": "Un panneau : « Conseils gratuits ». Derrière la table, une enfant de six ans, très sérieuse. Il y a la queue.",
+      "answers": [
+        {
+          "id": "take_advice",
+          "label": "Demander un conseil",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle te regarde longtemps. « Mange quelque chose. » Elle tamponne ta main. « Suivant. »"}
+          ]
+        },
+        {
+          "id": "give_advice",
+          "label": "Lui en donner un",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle le note. Elle le relit. « Pas mal. » Elle l’ajoute au panneau, en tout petit, sous les siens."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_neighbour_key",
+      "places": ["city"],
+      "twist": "Un monsieur a enfermé ses clés chez lui. Sa voisine aussi, chez elle. Chacun a la clé de l’autre, à l’intérieur.",
+      "answers": [
+        {
+          "id": "roof_way",
+          "label": "Passer par le toit",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu ouvres la première porte de l’intérieur. Ils entrent, ils font du thé, et personne ne parle plus de la seconde."}
+          ]
+        },
+        {
+          "id": "locksmith",
+          "label": "Appeler un serrurier",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il arrive, il s’agenouille, il soupire. Il a laissé sa trousse chez lui. Et ses clés dedans."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_toll_child",
+      "places": ["road", "wild"],
+      "twist": "Une corde en travers du chemin. Au bout, trois enfants et un péage : « Une histoire, ou demi-tour. »",
+      "answers": [
+        {
+          "id": "pay_story",
+          "label": "Payer",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu racontes. Ils délibèrent. « C’est trop, disent-ils. On vous rend la monnaie. » Ils t’en racontent une petite."}
+          ]
+        },
+        {
+          "id": "half_story",
+          "label": "Négocier une demi-histoire",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu t’arrêtes au milieu. Un silence affreux. Ils te suivent pendant une lieue pour avoir la fin."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_polite_ants",
+      "places": ["road"],
+      "twist": "Une colonne de fourmis traverse le chemin. Elle est très longue. Une caravane entière attend, chapeau bas.",
+      "answers": [
+        {
+          "id": "wait_ants",
+          "label": "Attendre aussi",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Vingt minutes. La dernière fourmi porte un grain deux fois plus gros qu’elle. On l’applaudit. Elle presse le pas."}
+          ]
+        },
+        {
+          "id": "plank",
+          "label": "Poser une planche par-dessus",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Les chariots passent. Dessous, un instant, la colonne s’arrête. Puis elle repart, un peu plus droite."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_early_well",
+      "places": ["road"],
+      "twist": "Un puits, un seau. Quand tu te penches, ta voix te répond avec un peu d’avance.",
+      "answers": [
+        {
+          "id": "hear_first",
+          "label": "Écouter ce que tu vas dire",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Il fait bon, ici », dit le puits. Tu réfléchis. C’est vrai. Tu le dis. Tout le monde est content."}
+          ]
+        },
+        {
+          "id": "other_words",
+          "label": "Dire autre chose, exprès",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Un silence vexé. Puis, d’en bas : « Ah. Très bien. Si plus personne ne suit. »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_door_alone",
+      "places": ["wild"],
+      "twist": "Une porte, debout dans le vent. Pas de mur, pas de toit. Elle est fermée à clé.",
+      "answers": [
+        {
+          "id": "walk_round",
+          "label": "En faire le tour",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "De l’autre côté, quelqu’un en fait le tour aussi, dans l’autre sens. Vous vous croisez. Vous vous saluez. La porte n’a pas bougé."}
+          ]
+        },
+        {
+          "id": "knock_wood",
+          "label": "Frapper",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Rien. Puis une brindille glisse sous le bois. Elle est encore verte."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_nest_helmet",
+      "places": ["wild"],
+      "twist": "Quelqu’un dort en armure contre un rocher, l’épée sur les genoux. Un oiseau a commencé un nid dans son casque.",
+      "answers": [
+        {
+          "id": "tiptoe",
+          "label": "Passer sur la pointe des pieds",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Un œil s’ouvre. « Merci, souffle l’armure. C’est la première fois qu’il revient avec une brindille. »"}
+          ]
+        },
+        {
+          "id": "keep_watch",
+          "label": "Monter la garde un moment",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Une heure plus tard, l’armure s’étire avec mille précautions. « À mon tour, chuchote-t-elle. Dors. » Vous vous relayez jusqu’à la pluie."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_message_kite",
+      "places": ["road", "wild"],
+      "twist": "Un cerf-volant tombe à tes pieds. Sur la toile, une question : « Est-ce qu’on voit la mer, de chez vous ? »",
+      "answers": [
+        {
+          "id": "write_back",
+          "label": "Répondre et le relancer",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu écris « oui » et tu dessines la vague. Le vent l’emporte tout de suite, comme s’il attendait la réponse pour partir."}
+          ]
+        },
+        {
+          "id": "keep_question",
+          "label": "Garder la question",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu la plies dans ta poche. Le soir, tu regardes la mer un peu plus longtemps que d’habitude, pour quelqu’un."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_chalk_line",
+      "places": ["wild"],
+      "twist": "Deux guetteurs ennemis partagent le même rocher. Il y a une ligne à la craie au milieu, et une théière dessus.",
+      "answers": [
+        {
+          "id": "ask_tea",
+          "label": "Demander du thé",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Un silence diplomatique. « C’est que la théière est en zone neutre. » On te sert des deux côtés en même temps."}
+          ]
+        },
+        {
+          "id": "wipe_line",
+          "label": "Effacer la ligne",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Ils fixent l’endroit vide. « Et la théière, on la met où, maintenant ? » Ils ont l’air affolés. Tu redessines la ligne, plus courte."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_cabbage_step",
+      "places": ["road", "wild"],
+      "twist": "Une empreinte de pas, grande comme une place de village. Quelqu’un y a planté des choux.",
+      "answers": [
+        {
+          "id": "water_them",
+          "label": "Arroser",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Une dame sort d’une cabane, au niveau du gros orteil. « Merci ! C’est la meilleure terre du pays. Il faut juste partir à temps. »"}
+          ]
+        },
+        {
+          "id": "measure_step",
+          "label": "Mesurer",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Soixante-deux de tes pas, du talon à l’orteil. Sur un piquet, une autre main avait déjà noté : « Soixante-trois. Petites jambes. »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_night_mice",
+      "places": ["below"],
+      "twist": "Une souris traverse le couloir avec une bougie. Elle s’arrête, te regarde, et continue, très droite.",
+      "answers": [
+        {
+          "id": "follow_mouse",
+          "label": "La suivre",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle allume une lampe, puis deux, puis dix. Au bout du couloir, un tout petit écriteau : « Équipe de nuit. »"}
+          ]
+        },
+        {
+          "id": "hold_door",
+          "label": "Lui tenir la porte",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle s’incline. Derrière elle, quarante souris passent, chacune avec un outil. La dernière referme."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_lonely_sock",
+      "places": ["below"],
+      "twist": "Une seule chaussette sèche sur un fil, dans le noir. Dessous, un mot : « Ne pas voler, j’ai froid à l’autre. »",
+      "answers": [
+        {
+          "id": "add_sock",
+          "label": "En ajouter une",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "À ton retour, il y a quatre chaussettes sur le fil, toutes différentes, et un mot de plus : « Qui a commencé ? »"}
+          ]
+        },
+        {
+          "id": "check_dry",
+          "label": "Vérifier qu’elle est sèche",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle est sèche. Tu la plies. Une main sort du noir, la prend, et dit merci avec le pouce."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_breathing_hall",
+      "places": ["below"],
+      "twist": "Le couloir respire. Il inspire, la poussière avance. Il expire, elle recule.",
+      "answers": [
+        {
+          "id": "breathe_with",
+          "label": "Respirer en même temps",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Au bout d’une minute, on ne sait plus qui suit qui. C’est très reposant. C’est immense."}
+          ]
+        },
+        {
+          "id": "hold_breath",
+          "label": "Retenir ton souffle",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Le couloir s’arrête aussi. Une seconde. Deux. Il attend. Tu respires. Il respire. Ouf, des deux côtés."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_fish_hour",
+      "places": ["deep"],
+      "twist": "Au-dessus des toits, un banc de poissons fait demi-tour. Toute la rue lève la tête : c’est l’heure du goûter.",
+      "answers": [
+        {
+          "id": "taste",
+          "label": "Goûter aussi",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "On te donne un gâteau d’algue. C’est salé. Tout le monde guette ta réaction. Tu dis « oh ! ». C’était la bonne réponse."}
+          ]
+        },
+        {
+          "id": "ask_time",
+          "label": "Et si les poissons sont en retard ?",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "On se regarde. Personne n’y avait pensé. Dans le doute, on goûte deux fois."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_strange_coin",
+      "places": ["deep"],
+      "twist": "Tu veux payer ta soupe. La marchande regarde la pièce des deux côtés. « C’est joli. C’est qui ? »",
+      "answers": [
+        {
+          "id": "gift_coin",
+          "label": "Lui offrir la pièce",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle l’accroche au-dessus du comptoir, avec un écriteau : « Portrait d’une personne de la surface. »"}
+          ]
+        },
+        {
+          "id": "explain_coin",
+          "label": "Expliquer l’argent",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle écoute jusqu’au bout. « Et si on n’en a pas, on ne mange pas ? » Toute la file s’est tue. On te ressert. Deux fois."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_whisper_street",
+      "places": ["deep"],
+      "weeks": [39, 52],
+      "twist": "Dans cette rue, tout le monde chuchote. Une dame te montre une fenêtre, un doigt sur les lèvres.",
+      "answers": [
+        {
+          "id": "whisper_why",
+          "label": "Chuchoter la question",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« La garde dort, souffle-t-elle. C’est la première fois. On ne veut pas rater ça. »"}
+          ]
+        },
+        {
+          "id": "soft_steps",
+          "label": "Marcher tout doucement",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "On t’approuve de la tête, de porte en porte. Au bout de la rue, un tout petit ronflement. Un monsieur s’essuie les yeux."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_ready_bag",
+      "places": ["city"],
+      "weeks": [1, 48],
+      "twist": "Derrière une porte ouverte, un sac tout prêt. « Vous partez ? » La dame rit. « Non ! On en a toujours un. On change les tartines le lundi. »",
+      "answers": [
+        {
+          "id": "ask_where",
+          "label": "« Pour aller où ? »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle ouvre la bouche, et la referme. Elle appelle son mari. Il ne sait pas non plus. Tu les laisses assis devant le sac, côte à côte."}
+          ]
+        },
+        {
+          "id": "same_here",
+          "label": "« Chez moi aussi, il y en a un. »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Deux tartines ? » Deux tartines. « Chaussettes trop grandes ? » Trop grandes. Vous hochez la tête, comme si l’un de vous deux savait pourquoi."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_bag_gone",
+      "places": ["city"],
+      "weeks": [50, 52],
+      "twist": "Derrière une porte, un clou, et plus de sac. « Mon fils est descendu prendre son tour, dit la dame. Avec les deux tartines. »",
+      "answers": [
+        {
+          "id": "ask_two",
+          "label": "« Deux ? Il avait si faim que ça ? »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« La deuxième n’est pas pour lui. » Elle l’a dit très vite, et très fière. Puis elle va remuer une casserole qui n’en avait pas besoin."}
+          ]
+        },
+        {
+          "id": "look_nail",
+          "label": "Regarder le clou",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il est usé, et il brille. Huit cents ans qu’on y accroche un sac pour rien. Enfin, non. Pas pour rien. Un peu en avance, c’est tout."}
+          ]
+        }
+      ]
+    }
+  ]
+}

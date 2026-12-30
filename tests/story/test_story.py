@@ -4,10 +4,12 @@ from dataclasses import replace
 
 from tools.story import check as checks
 from tools.story import texts
-from tools.story.data import DUNGEON, StoryError, dumps, fill, fill_script, load_scripts, strip, strip_script
+from tools.story.data import DUNGEON, MEETING, MISSION, RUIN, StoryError, dumps, fill, fill_script, load_scripts, strip, strip_script
 from tools.story.dungeons import visit
 from tools.story.engine import LEANS, VOIES, State, Story, World, resolve_choice
-from tools.story.explore import Graph, play_year
+from tools.story.explore import Graph, closing_weeks, play_year, world_at
+from tools.story.missions import Board, Entry, Log, settle
+from tools.story.ruins import explore, honor, last_days, notebook
 
 DATA = checks.load()
 STORY = Story(DATA["quests"], DATA["scripts"])
@@ -42,21 +44,32 @@ def chapter_one(voie, picks=(), extra=(), until=None):
     return state
 
 
-class Donnees(unittest.TestCase):
-    def test_validation_complete(self):
-        stats = checks.run(DATA)
-        self.assertEqual(stats["années simulées"], len(checks.histories(DATA["choices"])))
+def step(d, q, i):
+    return d["scripts"][q]["steps"][i]
 
-    def broken(self, edit, message, run=checks.run):
+
+def line(d, **change):
+    step(d, "q_bell", 0)["dialogue"][0].update(change)
+
+
+class Erreurs(unittest.TestCase):
+    """Chaque contrôle doit voir l'erreur qu'il est là pour voir."""
+
+    def broken(self, edit, message):
         data = copy.deepcopy(DATA)
         edit(data)
         with self.assertRaisesRegex(StoryError, message):
-            run(data)
+            checks.run(data)
 
-    def test_chaque_controle_detecte_son_erreur(self):
-        def step(d, q, i): return d["scripts"][q]["steps"][i]
-        def line(d, **change): step(d, "q_bell", 0)["dialogue"][0].update(change)
-        cases = [
+    def each(self, cases):
+        for edit, message in cases:
+            with self.subTest(message=message):
+                self.broken(edit, message)
+
+
+class ErreursDeQuete(Erreurs):
+    def test_quetes_et_textes(self):
+        self.each([
             (lambda d: step(d, "q_bell", 0).update(npc_id="inconnu"), "PNJ inconnu"),
             (lambda d: step(d, "q_bell", 0).update(zone_id="nulle_part"), "zone inconnue"),
             (lambda d: step(d, "q_under_orea", 0).update(risk_notice=False), "risque non annoncé"),
@@ -67,8 +80,8 @@ class Donnees(unittest.TestCase):
             (lambda d: line(d, text="Il a dit « non."), "guillemets non fermés"),
             (lambda d: line(d, text="Tu es enfin arrivé."), "genre du personnage"),
             (lambda d: line(d, text="Le garde t’a suivi jusqu’ici."), "genre du personnage"),
-            (lambda d: line(d, speaker="mahe", text="Je suis resté là tout l’hiver."), "genre de Mahé"),
-            (lambda d: line(d, text="Mahé est assis sur la malle."), "genre de Mahé"),
+            (lambda d: line(d, speaker="mahe", text="Je suis resté là tout l’hiver."), "suppose un genre"),
+            (lambda d: line(d, text="Mahé est assis sur la malle."), "suppose un genre"),
             (lambda d: line(d, text=step(d, "q_veil_orea", 0)["dialogue"][0]["text"]), "même réplique"),
             (lambda d: line(d, when={"flag": ["jamais"]}), "jamais posé"),
             (lambda d: line(d, when={"lune": ["pleine"]}), "condition mal formée"),
@@ -88,19 +101,7 @@ class Donnees(unittest.TestCase):
             (lambda d: d["quests"]["q_lauze"].update(requires=["q_oath_join"]), "que tout le monde ne peut pas faire"),
             (lambda d: d["names"]["briac"].update(flag="name_personne"), "aucune quête ne rend ce nom"),
             (lambda d: d["story_requests"].pop("red_helm"), "Adversaire sans fiche ni demande"),
-            (lambda d: d["dungeons"].pop("dg_breach"), "Donjon sans quête ou sans histoire"),
-            (lambda d: d["dungeons"]["dg_breach"].update(opens_week=49), "ne s'ouvre pas avec sa quête"),
-            (lambda d: d["dungeons"]["dg_low_sluices"]["bosses"].pop(), "un seul boss"),
-            (lambda d: d["dungeons"]["dg_low_sluices"]["secrets"][0].update(word="cela"), "le mot caché dépend d'un choix"),
-            (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["jamais"]}), "marqueur jamais posé"),
-            (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["knock_answered"]}), "aucune réplique"),
-            (lambda d: d["dungeons"]["dg_breach"]["rooms"][0]["dialogue"][0].update(when={"undecided": ["storm_of_oaths"]}), "toujours tranché"),
-            (lambda d: d["dungeons"]["dg_breach"].update(solo="Tu es enfin arrivé."), "genre du personnage"),
-            (lambda d: d["dungeons"]["dg_breach"].update(solo=step(d, "q_bell", 0)["dialogue"][0]["text"]), "même réplique"),
-        ]
-        for edit, message in cases:
-            with self.subTest(message=message):
-                self.broken(edit, message)
+        ])
 
     def test_un_silence_est_detecte(self):
         def edit(data):
@@ -120,6 +121,61 @@ class Donnees(unittest.TestCase):
                 for step in script["steps"]:
                     step["dialogue"] = [x for x in step["dialogue"] if x["when"] != {"flag": ["ring_school"]}]
         self.broken(edit, "rien ne rappelle jamais.*ring_school")
+
+
+class ErreursDeDonjon(Erreurs):
+    def test_donjons(self):
+        self.each([
+            (lambda d: d["dungeons"].pop("dg_breach"), "Donjon sans quête ou sans histoire"),
+            (lambda d: d["dungeons"]["dg_breach"].update(opens_week=49), "ne s'ouvre pas avec sa quête"),
+            (lambda d: d["dungeons"]["dg_low_sluices"]["bosses"].pop(), "un seul boss"),
+            (lambda d: d["dungeons"]["dg_low_sluices"]["secrets"][0].update(word="cela"), "le mot caché dépend d'un choix"),
+            (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["jamais"]}), "marqueur jamais posé"),
+            (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["knock_answered"]}), "aucune réplique"),
+            (lambda d: d["dungeons"]["dg_breach"]["rooms"][0]["dialogue"][0].update(when={"undecided": ["storm_of_oaths"]}), "toujours tranché"),
+            (lambda d: d["dungeons"]["dg_breach"].update(solo="Tu es enfin arrivé."), "genre du personnage"),
+            (lambda d: d["dungeons"]["dg_breach"].update(solo=step(d, "q_bell", 0)["dialogue"][0]["text"]), "même réplique"),
+        ])
+
+
+class ErreursDeMission(Erreurs):
+    def test_missions_et_rencontres(self):
+        self.each([
+            (lambda d: d["missions"]["m_sail_hands"].update(reward_items=["echo_shard"]), "m_sail_hands : récompense"),
+            (lambda d: d["missions"]["m_sail_hands"].update(reward_items=["living_fiber"] * 2), "équipe ou nombre d'objets"),
+            (lambda d: d["missions"]["m_sail_hands"].update(zone_id="halmyre", min_level=17), "n'a pas encore ouvert ce lieu"),
+            (lambda d: d["missions"]["m_sail_hands"].update(npc_id="mirel"), "tout le monde a oublié"),
+            (lambda d: d["missions"]["m_lamp_oil"].update(weeks=[2, 52]), "ou trop tardive"),
+            (lambda d: d["missions"]["m_sail_hands"].update(when={"voie": ["Yin"]}), "commun à tous"),
+            (lambda d: d["missions"]["m_sail_hands"]["answers"][0].update(again=[]), "donne des nouvelles, et toujours"),
+            (lambda d: d["missions"]["m_sail_hands"]["answers"][0].update(label="J’y suis allé"), "suppose un genre"),
+            (lambda d: d["missions"]["m_sail_hands"]["offer"][0].update(speaker="personne"), "locuteur inconnu"),
+            (lambda d: d["missions"].pop("m_two_buckets") and [d["missions"].pop(i) for i, m in list(d["missions"].items()) if m["party"] == 2], "pas assez de missions"),
+            (lambda d: d["meetings"].clear(), "pas assez de rencontres"),
+            (lambda d: d["mission_rules"].update(rest_weeks=12), "pas assez de missions"),
+        ])
+
+
+class ErreursDeRuine(Erreurs):
+    def test_ruines(self):
+        self.each([
+            (lambda d: d["ruins"]["ruin_fold_04"].update(day=7), "un jour manque"),
+            (lambda d: d["ruin_rules"].update(step="sisters"), "un jour manque"),
+            (lambda d: d["ruins"].pop("ruin_molt_05"), "une seule pierre doit rester vide"),
+            (lambda d: d["ruins"]["ruin_fold_04"].update(by="clervie"), "n'annonce pas son jour"),
+            (lambda d: d["ruins"]["ruin_fold_04"].update(zone_id="nulle_part"), "lieu ou main inconnus"),
+            (lambda d: d["ruins"]["ruin_fold_04"]["told"][0].update(speaker="mirel"), "tout le monde la connaît"),
+            (lambda d: d["ruins"]["ruin_ash_04"]["sense"][0]["when"]["voie"].append("Yin"), "une seule voie"),
+            (lambda d: d["ruins"]["ruin_ash_04"]["sense"].clear(), "remarque plus de choses"),
+            (lambda d: d["ruins"]["ruin_fold_04"].update(heart="Ici, tout le monde pense à Halmyre."), "le mot que les pierres taisent"),
+            (lambda d: d["ruins"]["ruin_fold_04"].update(heart="x" * 181), "181 caractères"),
+        ])
+
+
+class Donnees(unittest.TestCase):
+    def test_validation_complete(self):
+        stats = checks.run(DATA)
+        self.assertEqual(stats["années simulées"], len(checks.histories(DATA["choices"])))
 
     def test_le_nom_primordial_tient_dans_tous_les_textes(self):
         texts.check_scripts(DATA["scripts"], DATA["lexicon"]["alternatives"])
@@ -287,11 +343,150 @@ class Donjons(unittest.TestCase):
         words = [d["secrets"][0]["word"] for d in rows]
         self.assertEqual(" ".join(words), "Si quelqu’un lit ceci nous aussi on a gardé la lumière allumée")
 
-    def test_la_table_est_dans_sa_forme_stable(self):
-        path = checks.DATA / "dungeon_stories.json"
-        raw = checks.read(path)
-        again = {**raw, "records": [strip(fill(r, DUNGEON, r["id"]), DUNGEON) for r in raw["records"]]}
-        self.assertEqual(path.read_text(encoding="utf-8"), dumps(again))
+
+
+class Missions(unittest.TestCase):
+    """Le tableau hebdomadaire : juste pour tout le serveur, et qui se souvient de chaque personne."""
+    rules, closing = DATA["mission_rules"], closing_weeks(DATA["choices"], DATA["events"])
+    results = checks.histories(DATA["choices"])[0]
+    veteran = State(voie="Yin", level=60, done=frozenset(DATA["scripts"]))
+
+    def setUp(self):
+        self.tables = Board(DATA["missions"], DATA["meetings"], self.rules, "essai")
+        self.year = self.tables.year(self.results, self.closing)
+        self.week = 30
+        self.board, self.world = self.year[self.week], world_at(self.results, self.closing, self.week)
+
+    def slot(self, party):
+        """Une mission du tableau pour cette taille d'équipe."""
+        return next(i for i in self.board if DATA["missions"][i]["party"] == party)
+
+    def finish(self, mission_id, state=veteran, log=Log(), party=None, option=0):
+        answer = self.tables.scene(mission_id, self.board, party or (log,))["answers"][option]["id"]
+        return self.tables.finish(mission_id, answer, state, log, self.world, self.board, party)
+
+    def test_meme_graine_meme_tableau(self):
+        self.assertEqual(self.tables.year(self.results, self.closing), self.year)
+        self.assertNotEqual(Board(DATA["missions"], DATA["meetings"], self.rules, "autre").year(self.results, self.closing), self.year)
+
+    def test_une_mission_ajoutee_en_cours_d_annee_ne_reecrit_pas_le_passe(self):
+        new = {**DATA["missions"]["m_sail_hands"], "id": "m_ajout"}
+        patched = Board({**DATA["missions"], "m_ajout": new}, DATA["meetings"], self.rules, "essai")
+        past = {w: b for w, b in self.year.items() if w < 21}
+        kept = copy.deepcopy(past)
+        for week in range(21, 53):
+            past[week] = patched.draw(world_at(self.results, self.closing, week), past)
+        self.assertEqual({w: b for w, b in past.items() if w < 21}, kept)
+        self.assertIn("m_ajout", past[21])
+
+    def test_le_tableau_ne_revele_pas_un_vote_en_cours(self):
+        # Mêmes tableaux jusqu'à la tempête, quel que soit le sort que le quartier connaîtra.
+        years = [self.tables.year({**self.results, "storm_of_oaths": o["id"]}, self.closing)
+                 for o in DATA["choices"]["storm_of_oaths"]["outcomes"]]
+        for week in range(2, self.closing["storm_of_oaths"] + 1):
+            self.assertEqual(len({tuple(y[week].items()) for y in years}), 1)
+        self.assertEqual(len({str(y) for y in years}), len(years))
+
+    def test_des_nouvelles_au_deuxieme_passage_seulement(self):
+        for mission in DATA["missions"].values():
+            when = mission["when"] and {"storm_of_oaths": mission["when"]["outcome"][0]}
+            world = World(week=52, outcomes=tuple((when or {}).items()))
+            for answer in mission["answers"]:
+                first = Entry(3, mission["id"], mission["id"], answer["id"])
+                later = Entry(9, mission["id"], "r_door_queue", "join")
+                offers = [self.tables.offer(mission["id"], self.veteran, Log(done), world) for done in ((), (first,), (first, later))]
+                self.assertEqual(offers[1], [*answer["again"], *offers[0]])
+                self.assertEqual(offers[2], offers[0])
+
+    def test_l_imprevu_d_abord_la_rencontre_ensuite(self):
+        mission_id = self.slot(4)
+        old, new = Log((Entry(2, mission_id, mission_id, "x"),)), Log()
+        self.assertEqual(self.tables.scene(mission_id, self.board, (old, old))["id"], self.board[mission_id])
+        self.assertEqual(self.tables.scene(mission_id, self.board, (old, old, old, new))["id"], mission_id)
+
+    def test_trois_missions_payees_puis_l_histoire_seulement(self):
+        state, log = self.veteran, Log()
+        for n, mission_id in enumerate(self.board):
+            before, party = state, (log,) * DATA["missions"][mission_id]["party"]
+            state, log = self.finish(mission_id, state, log, party)
+            row, paid = DATA["missions"][mission_id], n < self.rules["paid_per_week"]
+            self.assertEqual(state.gold - before.gold, self.rules["gold"][str(row["party"])] if paid else 0)
+            self.assertEqual(state.items[len(before.items):], tuple(row["reward_items"]) if paid else ())
+        self.assertEqual([e.mission for e in log.during(self.week)], list(self.board))
+        self.assertEqual((state.flags, state.done), (self.veteran.flags, self.veteran.done))
+
+    def test_refus_sans_effet(self):
+        solo, four = self.slot(1), self.slot(4)
+        state, log = self.finish(solo)
+        with self.assertRaisesRegex(StoryError, "déjà rendue"):
+            self.finish(solo, state, log)
+        with self.assertRaisesRegex(StoryError, "Équipe trop petite"):
+            self.finish(four, party=(Log(),) * 3)
+        with self.assertRaisesRegex(StoryError, "pas partie de cette équipe"):
+            self.finish(four, log=log, party=(Log(),) * 4)
+        with self.assertRaisesRegex(StoryError, "Réponse indisponible"):
+            self.tables.finish(solo, "autre", self.veteran, Log(), self.world, self.board)
+        with self.assertRaisesRegex(StoryError, "pas au tableau"):
+            absent = next(i for i in DATA["missions"] if i not in self.board)
+            self.tables.finish(absent, "x", self.veteran, Log(), self.world, self.board)
+        self.assertEqual((self.veteran.gold, self.veteran.items, Log().done), (0, (), ()))
+
+    def test_une_mission_attend_l_histoire_et_le_niveau(self):
+        for board_week, board in self.year.items():
+            world = world_at(self.results, self.closing, board_week)
+            for mission_id in board:
+                row = DATA["missions"][mission_id]
+                def refusal(state): return self.tables.refusal(mission_id, state, Log(), world, board, row["party"])
+                self.assertIsNone(refusal(self.veteran))
+                if row["after"]:
+                    self.assertRegex(refusal(replace(self.veteran, done=self.veteran.done - {row["after"]})), "pas encore cette personne")
+                if row["min_level"] > 1:
+                    self.assertEqual(refusal(replace(self.veteran, level=row["min_level"] - 1)), "Niveau insuffisant")
+
+    def test_la_reponse_d_une_equipe(self):
+        self.assertEqual(settle(["a", "b", "b", "c"]), "b")
+        self.assertEqual(settle(["a", "b", "b", "a"]), "a")
+        with self.assertRaises(StoryError):
+            settle([])
+
+
+class Ruines(unittest.TestCase):
+    """Trente-six pierres lues dans le désordre, et un carnet de quarante jours."""
+    ruins, quest = DATA["ruins"], DATA["ruin_rules"]["quest"]
+
+    def test_chaque_voie_remarque_ce_que_les_autres_ne_voient_pas(self):
+        seen = [{x for r in self.ruins.values() for x in explore(r, State(voie=v))["sense"]} for v in VOIES]
+        self.assertEqual({len(s) for s in seen}, {4})
+        self.assertEqual(len(set.union(*seen)), 4 * len(VOIES))
+
+    def test_le_carnet_se_remplit_dans_n_importe_quel_ordre(self):
+        self.assertFalse(any(notebook(DATA, ()).values()))
+        pages = notebook(DATA, ["ruin_ridge_03", "ruin_molt_05", "ruin_amber_01"])
+        self.assertEqual([day for day, text in pages.items() if text], [1, 29])
+        self.assertEqual(notebook(DATA, sorted(self.ruins)), notebook(DATA, sorted(self.ruins, reverse=True)))
+        with self.assertRaisesRegex(StoryError, "Ruine inconnue"):
+            notebook(DATA, ["ruin_nulle_part"])
+
+    def test_les_derniers_jours_ne_sont_dans_aucune_ruine(self):
+        self.assertEqual([day for day, text in notebook(DATA, self.ruins).items() if not text], [36, 37, 38, 39, 40])
+        self.assertIsNone(honor(DATA, self.ruins))
+        self.assertIsNone(honor(DATA, list(self.ruins)[1:], {self.quest}))
+        self.assertEqual(honor(DATA, self.ruins, {self.quest}), DATA["ruin_rules"]["honor"])
+        stones = " ".join(str(r) for r in self.ruins.values())
+        self.assertFalse([x for x in last_days(DATA) if x in stones])
+
+    def test_on_peut_finir_l_enquete_sans_avoir_trouve_les_ruines(self):
+        # Une exploration n'est jamais un verrou : la quête raconte tout ce qu'il faut savoir.
+        self.assertFalse([q for q, s in DATA["scripts"].items() if "ruin_" in str(s)])
+
+
+class Tables(unittest.TestCase):
+    def test_chaque_table_est_dans_sa_forme_stable(self):
+        for name, shape in (("dungeon_stories", DUNGEON), ("missions", MISSION), ("meetings", MEETING), ("ruins", RUIN)):
+            path = checks.DATA / f"{name}.json"
+            raw = checks.read(path)
+            again = {**raw, "records": [strip(fill(r, shape, r["id"]), shape) for r in raw["records"]]}
+            self.assertEqual(path.read_text(encoding="utf-8"), dumps(again), name)
 
 
 class Autorite(unittest.TestCase):
