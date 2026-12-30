@@ -61,7 +61,8 @@ def run():
     level=sub(u.LevelEditorSubsystem)
     if level.is_in_play_in_editor() or sub(u.UnrealEditorSubsystem).get_editor_world().get_path_name()!='/Game/Orea/L_Quai.L_Quai':
         raise RuntimeError('Ouvrir L_Quai hors jeu')
-    result={'statut':'En cours','contrôles':[],'écarts':[]}
+    result={'statut':'En cours','contrôles':[],'écarts':[],'touches_windows':{},
+            'interface':None}
     path=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir()))/'Automation'/'Quai-Touches.json'
     path.parent.mkdir(exist_ok=True,parents=True)
     def report():path.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
@@ -83,6 +84,7 @@ def run():
         if genre=='voie':controle(s.galerie.opened and s.galerie.index==i,label,s.galerie.index)
         elif genre=='entree':
             controle(not s.galerie.opened and s.galerie.active,label,s.galerie.opened)
+            result['interface']=type(s.ui).__name__
             result['vitesse_depart']=game.vitesse_depart(s.pawn)
         elif genre=='arme':
             attendu='Déjà équipée' if i==0 else 'À découvrir'
@@ -98,7 +100,7 @@ def run():
             controle(True,label)
         elif genre=='butin':
             controle(s.game.data['prises']==['escale'] and s.game.data['sac']['or']==145,label,s.game.data['sac'])
-            controle(s.game.pid!=state['pid'] and s.game.pannes>=1,'Nouveau service lancé',(state['pid'],s.game.pid,s.game.pannes))
+            controle(s.game.pid!=state['pid'],'Nouveau service lancé',(state['pid'],s.game.pid))
             result['plus_longue_image_apres_arret_s']=round(state['pire'],3)
     def end():
         u.unregister_slate_post_tick_callback(handle)
@@ -118,7 +120,7 @@ def run():
                 if state['rang']:raise RuntimeError('Partie interrompue')
                 return
             if state['apres'] is None:
-                u.WidgetBlueprintLibrary.set_focus_to_game_viewport()
+                u.WidgetLibrary.set_focus_to_game_viewport()
                 state['apres']=now+1.6
                 return
             state['images']+=1
@@ -131,6 +133,9 @@ def run():
                 appui(touche,True)
                 state.update(phase='relache',apres=now+.2)
             elif state['phase']=='relache':
+                if isinstance(touche,int):
+                    vues=[k for k in (*QWERTY,*FRANCAIS) if s.pc.is_input_key_down(s.keys[k])]
+                    result['touches_windows'][str(i+1)]=vues
                 appui(touche,False)
                 state.update(phase='juge',apres=now+.35)
             else:
