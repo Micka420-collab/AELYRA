@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from tools.shop.catalog import Catalog, Refused
 from tools.shop.ledger import DAY, Ledger, MAX_REQUESTS
-from tools.shop.payment import Gate
+from tools.shop.payment import AMOUNT_MAX, Gate
 from tools.shop.store import CLOSED, LIVE, Store, WAITING
 from tools.shop.words import euros, first_day, gold, iso, last_day, many
 from tests.shop.fake import BUY, Case, Desk, KEY, ME, OPEN, OTHER, RAW, SELLER, SHUT, START, opened
@@ -193,6 +193,10 @@ class AgeTest(Case):
         for bad in ({"adult": 1}, {"adult": "oui"}, {"parent": 1}, {"parent_cap": -1}, {"parent_cap": True}, {"parent_cap": 10.0}):
             self.refused(self.s.facts, ME, **bad)
         self.refused(self.s.facts, "moi", adult=True)
+        for cap in (0, AMOUNT_MAX):
+            self.s.facts(ME, parent=True, parent_cap=cap)
+            self.assertEqual(self.s.accounts[ME].parent_cap, cap)
+        self.refused(self.s.facts, ME, parent=True, parent_cap=AMOUNT_MAX + 1)
 
 
 class BuyTest(Case):
@@ -613,6 +617,14 @@ class StaffTest(Case):
         self.assertEqual(list(self.s.to_review()["strays"]), [unpaid])
         self.d.decide("accept", unpaid)
         self.assertEqual(self.s.to_review(), {"orders": {}, "strays": {}, "frozen": {}, "stuck": {}})
+
+    def test_the_last_day_is_whole(self):
+        failed = self.d.order(STAFF)
+        self.d.tell(failed, "Failed")
+        for days, left in ((60, ({failed}, 1)), (0, (set(), 0))):    # au soixantième jour tout juste, puis une seconde plus tard
+            self.d.wait(1 if not days else 0, days=days)
+            self.s.forget()
+            self.assertEqual((set(self.s.orders), len(self.s.events)), left)
 
     def test_three_days_of_requests_are_remembered(self):
         self.d.do("shop.cap", 5000)

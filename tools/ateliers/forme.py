@@ -130,6 +130,20 @@ def polygone(c, tolerance=0.05, pas=12.0, ferme=True):
     return np.array(r if ferme else r + [s[-1]])
 
 
+def abscisse(points, ligne):
+    """Longueur parcourue le long d'une ligne brisée jusqu'au plus près de chaque point."""
+    ligne, a = np.asarray(ligne, float), np.asarray(ligne, float)[:-1]
+    d = np.diff(ligne, axis=0)
+    long_ = np.linalg.norm(d, axis=1)
+    debut = np.concatenate([[0], np.cumsum(long_)[:-1]])
+    r = []
+    for p in np.asarray(points, float):
+        t = np.clip(((p - a) * d).sum(1) / np.maximum(long_ ** 2, 1e-12), 0, 1)
+        i = int(np.argmin(np.linalg.norm(a + d * t[:, None] - p, axis=1)))
+        r.append(debut[i] + t[i] * long_[i])
+    return np.array(r)
+
+
 # ---- gaines -------------------------------------------------------------------------------------------------
 def _tour(cotes, section, arc):
     w = np.linspace(*(arc or (0.0, 2 * math.pi)), cotes + 1)
@@ -249,5 +263,5 @@ def base(x, z):
     return np.column_stack([x, np.cross(z, x), z])
 
 
-__all__ = ["Plat", "Miroir", "Contour", "anneau", "base", "courbe", "fonction", "gaine", "interpole", "ovale", "polygone", "rectangle", "reechantillonne",
+__all__ = ["Plat", "Miroir", "Contour", "abscisse", "anneau", "base", "courbe", "fonction", "gaine", "interpole", "ovale", "polygone", "rectangle", "reechantillonne",
            "tige", "tourne", "unitaire"]

@@ -8,7 +8,7 @@ Sommaire : [gamme](#la-gamme), [prix](#les-prix), [règles pour les joueurs](#po
 
 ## Première collection
 
-*À remplir par l'atelier 3D : les premières épées, leurs images, leurs fichiers et leurs mesures.*
+Aucune pièce n'est terminée : les soixante-six sont encore à l'état `brief`. Les six épées viennent d'abord, une par atelier. L'atelier 3D (`tools/ateliers/`) écrit leurs formes et leurs matières en code ; la première, Tranchefile, y est en cours. Leurs images, leurs fichiers et leurs mesures seront listés ici une fois chaque épée relue de près.
 
 ## La gamme
 
@@ -320,7 +320,7 @@ python -m tests.shop.broken_rules
 - **Huit autres vies** sont reliées à une vraie partie, avec sa banque : ventes, vols de compte, achats contestés, jeu en panne au moment de payer. Après chaque geste, chaque exemplaire est à un seul endroit et l'or de chacun est exactement celui de ses achats et de ses ventes.
 - **Les règles cassées** : le dernier programme retire chaque règle du code, une par une, et vérifie qu'un test s'en aperçoit.
 - **Ce document** est relu par un test : noms, prix, commandes et refus sont ceux du code.
-- Environ 7 000 achats par seconde sur un seul cœur, signature comprise, en mémoire. Une vraie base de données sera bien plus lente.
+- Entre 5 000 et 7 500 achats par seconde sur un seul cœur, signature comprise, en mémoire. Une vraie base de données sera bien plus lente.
 
 ## Où changer chaque réglage
 
