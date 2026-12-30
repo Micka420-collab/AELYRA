@@ -54,7 +54,8 @@ void journal(const Case& c) {
     check(asked.size() == 1 && asked[0].verb == "suivre_quete" && asked[0].args[0] == t.tracked(), "une seule demande, avec la quête");
     t.answer("ouvrir_ecran", false, "Cet écran n’est pas encore relié au jeu"); t.refresh();
     check(on(t, "Avis"), "un refus s'affiche");
-    t.act(Act::Down); check(!on(t, "Avis"), "le refus disparaît au geste suivant");
+    check(on(t, "Avis_Bloc"), "avec son cartouche");
+    t.act(Act::Down); check(!on(t, "Avis") && !on(t, "Avis_Bloc"), "le refus disparaît au geste suivant");
     t.answer("ouvrir_ecran", false, "Refus"); t.mouse(Mouse::Click, "Ligne_01"); check(!on(t, "Avis"), "ou au clic suivant");
     t.show(t.tracked());
     QuestRow done;
@@ -70,6 +71,42 @@ void journal(const Case& c) {
     check(t.closing(), "Échap ferme ensuite le journal");
     t.type("Recherche", std::string(63, 'a') + "é");
     verify(t, sheet, "recherche trop longue");
+
+    // Ce que l'on risque se lit avant de partir et tant qu'on y est ; une quête finie ou en pause n'avertit plus.
+    Journal p(catalog);
+    QuestRow q;
+    q.id = "q"; q.title = "Sous Oréa"; q.tab = QuestTab::Main; q.risk = true; q.zone = "orea_underways";
+    q.steps = {{"Descendre", 0, 1, false}}; q.rewards = {{"wind_bell", 1}};
+    auto show = [&](QuestState state) { q.state = state; p.quests({q}); p.show("q"); verify(p, sheet, "quête risquée"); };
+    for (QuestState s : {QuestState::Open, QuestState::Active}) {
+        show(s);
+        check(on(p, "Page_Note") && style(p, "Page_Note_Texte") == "Danger", "zone de perte annoncée");
+        for (const char* word : {"sac", "équipement porté", "zone dangereuse"}) check(text(p, "Page_Note_Texte").find(word) != std::string::npos, std::string("l'avis nomme ") + word);
+    }
+    // Ce qui reste à faire est la première ligne ; au-delà de six, les plus anciennes étapes se résument.
+    q.steps.clear();
+    for (int i = 1; i <= 8; ++i) {
+        q.steps.push_back({"Étape " + std::to_string(i), 0, 1, false});
+        show(QuestState::Active);
+        const std::string last = Focus::name("Etape", std::min(i, Journal::kSteps) - 1);
+        check(text(p, "Etape_00_Texte") == "Étape " + std::to_string(i) && style(p, "Etape_00_Case") == "Normal", "l'objectif en tête");
+        check(on(p, last) && (i == 1 || (text(p, last + "_Texte") == "Étape " + std::to_string(i - 1) && style(p, last + "_Case") == "Faite")), "puis ce qui est fait");
+        q.steps.back().done = true;
+    }
+    check(text(p, "Etape_01_Texte") == "3\u00A0étapes franchies", "les premières étapes en une ligne : " + text(p, "Etape_01_Texte"));
+    show(QuestState::Done);
+    check(text(p, "Etape_00_Texte") == "3\u00A0étapes franchies" && text(p, "Etape_05_Texte") == "Étape 8", "une quête finie se relit dans l'ordre");
+    q.reason = "Quête en pause"; show(QuestState::Paused);
+    check(style(p, "Page_Note_Texte") == "Calme" && text(p, "Page_Note_Texte") == q.reason, "en pause : la raison, pas le danger");
+    show(QuestState::Done);
+    check(!on(p, "Page_Note") && text(p, "Butins_Nom") == "Récompenses reçues", "quête finie : ce qu'on a reçu");
+    q.unsure = true; show(QuestState::Done);
+    check(text(p, "Butins_Nom") == "Récompenses", "récompense oubliée par l'état : on ne prétend pas l'avoir reçue");
+    q.unsure = false; q.risk = false; show(QuestState::Active);
+    check(!on(p, "Page_Note"), "aucun avis en lieu sûr");
+
+    p.mouse(Mouse::Enter, "Suivre"); check(style(p, "Suivre_Fond") == "Vif", "bouton survolé");
+    p.left(); p.opened(); check(style(p, "Suivre_Fond") == "Normal", "rouvert, plus rien n'est survolé");
 }
 
 

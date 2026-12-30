@@ -32,7 +32,7 @@ static void same(const QuestRow& got, const Json& row, const std::string& when) 
     expect(got.text == want.text, at + " : texte");
     expect(got.reason == want.reason, at + " : raison « " + got.reason + " », attendu « " + want.reason + " »");
     expect(got.zone == want.zone && got.npc == want.npc, at + " : lieu " + got.zone + "/" + got.npc + ", attendu " + want.zone + "/" + want.npc);
-    expect(got.gold == want.gold && got.level == want.level && got.group == want.group && got.risk == want.risk, at + " : or, niveau, groupe ou risque");
+    expect(got.gold == want.gold && got.level == want.level && got.group == want.group && got.risk == want.risk && got.unsure == want.unsure, at + " : or, niveau, groupe, risque ou récompense oubliée");
     bool steps = got.steps.size() == want.steps.size();
     for (size_t i = 0; steps && i < got.steps.size(); ++i)
         steps = got.steps[i].text == want.steps[i].text && got.steps[i].done == want.steps[i].done && (got.steps[i].done || (got.steps[i].count == want.steps[i].count && got.steps[i].goal == want.steps[i].goal));
@@ -56,7 +56,7 @@ int main(int argc, char** argv) {
     if (!rules.load(tables, error)) { std::printf("règles refusées : %s\n", error.c_str()); return 1; }
     if (!JsonReader::parse(slurp(argv[2]), cases)) { std::printf("cas illisibles\n"); return 2; }
 
-    int number = 0;
+    int number = 0, warned = 0, unsure = 0;
     double slowest = 0;
     for (auto& c : cases["stories"].items) {
         StoryState state;
@@ -75,8 +75,19 @@ int main(int argc, char** argv) {
         const std::string when = "état " + std::to_string(number++) + " (" + state.voie + ")";
         expect(rows.size() == want.size() && rows.size() > 100, when + " : toutes les quêtes");
         for (auto& r : rows) if (want.count(r.id)) same(r, *want[r.id], when);
+        for (auto& r : rows) {                                       // ce que l'écran affirme, vérifié sur les règles elles-mêmes
+            const auto zone = rules.zones.find(r.zone);
+            const bool loses = zone != rules.zones.end() && (zone->second.risk == "frontier_pve" || zone->second.risk == "opt_in_pvp");
+            if (r.state == QuestState::Active || r.state == QuestState::Open) { expect(r.risk || !loses, when + " : " + r.id + " en zone de perte sans avis"); warned += loses; }
+            for (auto& s : rules.story.quest(r.id)->steps) {
+                if (!s.when.keys.count("voie") && !s.when.keys.count("lean")) continue;
+                const std::string goal = rules.story.fill_tokens(s.objective);
+                for (auto& seen : r.steps) expect(!seen.done || seen.text != goal, when + " : " + r.id + " coche une étape que l'état ne prouve pas");
+            }
+            if (r.unsure) ++unsure;
+        }
     }
-    expect(number > 30, "assez d'états");
+    expect(number > 30 && warned > 100 && unsure > 0, "assez d'états, d'avis et de récompenses oubliées");
 
     for (auto& c : cases["bodies"].items) {
         Build build;
