@@ -14,7 +14,7 @@ from pathlib import Path
 import sys
 from urllib.parse import quote
 
-from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageStat
+from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageOps, ImageStat
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from aelyra_assets import Erreur, chemin_relatif, composant, ecrire_atomique, ecrire_json, empreinte, lire_json, telecharger_url  # noqa: E402
@@ -28,6 +28,7 @@ UNREAL = {
     'ORM': dict(srgb=False, compression='TC_Masks', groupe='TEXTUREGROUP_WorldSpecular', canaux='R occlusion, V rugosité, B métal'),
     'Hauteur': dict(srgb=False, compression='TC_Displacementmap', groupe='TEXTUREGROUP_World'),
 }
+RACCORD_MAX = 1.3
 MAX_CARTE = 160 * 1024 * 1024
 
 
@@ -149,6 +150,18 @@ def defaut_raccord(image):
     return round(pire, 2)
 
 
+def raccorder(image, bande):
+    """Fond chaque bord avec le bord opposé, sur quelques pixels. Les deux côtés finissent identiques."""
+    l, h = image.size
+    rampe = [round(127.5 * max(0, 1 - i / bande)) for i in range(max(l, h))]
+    for retourner, forme in ((ImageOps.mirror, (l, 1)), (ImageOps.flip, (1, h))):
+        n = max(forme)
+        masque = Image.new('L', forme)
+        masque.putdata([max(rampe[i], rampe[n - 1 - i]) for i in range(n)])
+        image = Image.composite(retourner(image), image, masque.resize((l, h), Image.Resampling.NEAREST))
+    return image
+
+
 def enregistrer(image, chemin):
     provisoire = chemin.with_suffix('.part')
     image.save(provisoire, 'PNG', compress_level=6)
@@ -188,8 +201,11 @@ def preparer(spec, dossier, noms=(), lire=telecharger_url):
                     mousse[carte] = image.convert('RGB')
             masque = masque_creux(cartes['Hauteur'], r['mousse']['creux'], r['mousse']['etendue_px'])
             cartes.update(moussue(cartes, mousse, masque, r['mousse']))
-        fichiers = {}
+        fichiers, repris = {}, []
         for carte, image in cartes.items():
+            if image.mode == 'RGB' and defaut_raccord(image) > RACCORD_MAX:
+                image = raccorder(image, taille // 256)
+                repris.append(carte)
             chemin = sortie / f'T_Quai_{nom}_{carte}.png'
             enregistrer(image, chemin)
             fichiers[carte] = dict(fichier=chemin.name, bytes=chemin.stat().st_size, sha256=empreinte(chemin), pixels=taille,
@@ -199,7 +215,7 @@ def preparer(spec, dossier, noms=(), lire=telecharger_url):
             usage=r['usage'], carreau_m=r['carreau_m'], relief_conseille_m=r['relief_conseille_m'], fichiers=fichiers,
             licence='CC0-1.0', sources=['https://polyhaven.com/a/' + s for s in sources], provenance=provenance,
             adaptations=dict(gain=r['gain'], saturation=r['saturation'], mousse=r.get('mousse'),
-                             normale_redressee=bool(r.get('redresser'))))
+                             normale_redressee=bool(r.get('redresser')), raccords_repris=repris))
         apercu(cartes, dossier / 'apercus' / f'{nom}.jpg')
         ecrire_atomique(manifeste, ecrire_json(bilan))
         print(nom, 'prête', flush=True)
@@ -245,7 +261,7 @@ def controler(spec, dossier):
                     erreurs.append(f'{f["fichier"]} : format {image.size} {image.mode}')
                     continue
                 raccord = defaut_raccord(image)
-                if raccord > 1.3:
+                if raccord > RACCORD_MAX:
                     erreurs.append(f'{f["fichier"]} : raccord visible ({raccord})')
                 if carte == 'Normale':
                     x, y, z = ImageStat.Stat(image.resize((256, 256))).mean

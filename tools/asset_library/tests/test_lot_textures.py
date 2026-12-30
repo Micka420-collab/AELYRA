@@ -131,6 +131,13 @@ class Lot(unittest.TestCase):
         flou = t.flou_raccord(image, 3)
         self.assertAlmostEqual(flou.getpixel((63, 30)), flou.getpixel((2, 30)), delta=2)
 
+    def test_raccord_repris_sans_toucher_au_centre(self):
+        degrade = Image.linear_gradient('L').convert('RGB')
+        self.assertGreater(t.defaut_raccord(degrade), t.RACCORD_MAX)
+        repris = t.raccorder(degrade, 16)
+        self.assertAlmostEqual(repris.getpixel((50, 0))[0], repris.getpixel((50, 255))[0], delta=1)
+        self.assertEqual(repris.getpixel((50, 128)), degrade.getpixel((50, 128)))
+
     def test_normale_redressee(self):
         droite = t.redresser(Image.new('RGB', (8, 8), (150, 100, 240)))
         self.assertEqual(droite.getpixel((3, 3)), (128, 128, 240))
