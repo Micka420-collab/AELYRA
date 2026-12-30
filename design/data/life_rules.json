@@ -1,0 +1,113 @@
+{
+  "schema_version": "0.3",
+  "status": "proposal_not_playtested",
+  "note": "Les règles de la chronique du monde : ce que les habitants décident, ce que cela change, et les bornes que rien ne dépasse. Une heure du ciel dure une minute réelle ; un jour du ciel, 24 minutes. Nombres entiers seulement : la même chronique se rejoue à l’identique en Python, en C++ et dans le navigateur. `bp` : dix-millièmes.",
+  "limits": {"stock_floor": 0, "catch_up_ticks": 20160, "journal": 400, "major_per_place": 1, "minor_per_place": 1, "raids_at_once": 1, "raid_rest_ticks": 60, "raid_last_hour": 1, "shut_ticks": 14, "houses_max": 5, "lots_used_percent": 70, "requests_max": 24, "facts_days": 2},
+  "weather": {
+    "zones_share": true,
+    "after": [[8000, 1300, 560, 140], [5400, 2600, 1600, 400], [5200, 2300, 1700, 800], [4200, 3000, 2200, 600]],
+    "names": ["ciel clair", "bruine", "pluie", "tempête"]
+  },
+  "roads": {
+    "wear_per_day": 2,
+    "wear_storm": 9,
+    "wear_convoy": 1,
+    "slow_at": 60,
+    "close_at": 100,
+    "mend_at": 52,
+    "mend_per_builder": 1,
+    "mend_done": 8,
+    "mend_needs": {"wood": 14, "stone": 18},
+    "speed_m_per_tick": 75
+  },
+  "nests": {
+    "grow_bp": 1300,
+    "grow_night_bp": 3000,
+    "calm_bp": 6000,
+    "patrol_at": 2,
+    "patrol_ticks": 12,
+    "patrol_people": 2,
+    "raid_bp": [0, 0, 700, 2600],
+    "strength": [-1, 0, 1, 1]
+  },
+  "caravans": {
+    "people": [3, 5],
+    "load": 150,
+    "load_per_good": 60,
+    "want_days": 5,
+    "keep_days": 2,
+    "call_fade": 6,
+    "stay_ticks": [5, 9],
+    "leave_hours": [6, 15],
+    "held_ticks": 9,
+    "ambush_bp": [0, 0, 400, 900],
+    "lost_percent": 30,
+    "stall_ticks": 6,
+    "records": [
+      {"id": "caravan_tar", "name": "la caravane au goudron", "home": "quay_square"},
+      {"id": "caravan_bells", "name": "la caravane aux grelots", "home": "refuge_hall"},
+      {"id": "caravan_wool", "name": "la caravane aux ballots", "home": "pasture_hamlet"},
+      {"id": "caravan_sparks", "name": "la caravane aux étincelles", "home": "city_cindre"},
+      {"id": "caravan_clock", "name": "la caravane de l’heure juste", "home": "city_ostrelle"},
+      {"id": "caravan_pairs", "name": "la caravane à deux timons", "home": "city_aumelin"},
+      {"id": "caravan_last", "name": "la caravane qui ferme la marche", "home": "city_vesperine"}
+    ],
+    "offers": ["quay_stew", "storm_tea", "wind_seed", "ash_salt", "quay_lantern", "lichen_bale", "amber_mash", "sun_rug", "clean_water", "field_ration"],
+    "offers_per_stop": 3
+  },
+  "ferries": [
+    {"id": "ferry_ostrelle", "a": "quay_square", "b": "city_ostrelle", "ticks": 7},
+    {"id": "ferry_cindre", "a": "quay_square", "b": "city_cindre", "ticks": 7},
+    {"id": "ferry_vesperine", "a": "quay_square", "b": "city_vesperine", "ticks": 7},
+    {"id": "ferry_aumelin", "a": "quay_square", "b": "city_aumelin", "ticks": 7},
+    {"id": "ferry_lauze", "a": "quay_square", "b": "village_lauze", "ticks": 11}
+  ],
+  "prices": {
+    "low_bp": 8500,
+    "high_bp": 12500,
+    "step_bp": 500,
+    "full_days": 6,
+    "even_days": 3,
+    "families": ["food", "material", "consumable"]
+  },
+  "feasts": {
+    "every_days": [7, 12],
+    "mood_at": 35,
+    "food_days_bp": 12000,
+    "from_hour": 16,
+    "until_hour": 25,
+    "food_cost_percent": 25,
+    "mood": 18,
+    "records": [
+      {"id": "feast_buoys", "name": "la fête des bouées", "kinds": ["port", "sluices"]},
+      {"id": "feast_first_catch", "name": "la fête du premier filet", "kinds": ["port", "sluices"]},
+      {"id": "feast_shavings", "name": "le bal des copeaux", "kinds": ["yard"]},
+      {"id": "feast_long_rope", "name": "la fête de la corde longue", "kinds": ["yard", "port"]},
+      {"id": "feast_soup", "name": "la grande soupe", "kinds": ["town", "sluices", "village"]},
+      {"id": "feast_lent_chairs", "name": "la fête des chaises prêtées", "kinds": ["town", "city"]},
+      {"id": "feast_shearing", "name": "la fête de la tonte", "kinds": ["hamlet", "village"]},
+      {"id": "feast_late_bread", "name": "la nuit du pain", "kinds": ["hamlet", "town", "village"]},
+      {"id": "feast_windows", "name": "la fête des fenêtres", "kinds": ["city"]},
+      {"id": "feast_nothing", "name": "la fête de rien du tout", "kinds": ["city", "town", "village", "yard", "port", "hamlet", "sluices"]}
+    ]
+  },
+  "mood": {"start": 62, "rest": 60, "hunger": -5, "raid": -12, "work_done": 4, "storm": -2, "production_bp_per_point": 12},
+  "days": {"work_from": 6, "work_until": 18, "council": 19, "storm_production_percent": 45, "rain_production_percent": 80, "feast_production_percent": 60},
+  "help": {
+    "kinds": ["bring", "repel", "rescue", "mend", "light"],
+    "per_account_day": 24,
+    "points": {"bring": 4, "repel": 1, "rescue": 1, "mend": 5, "light": 4},
+    "share_percent": 12,
+    "players_percent": 50,
+    "keys_kept": 4096
+  },
+  "records": [
+    {"id": "bench", "lot": "bench", "name": "un banc", "kind": "minor", "points": 14, "lasts_days": 150, "needs": {"wood": 6}, "mood": 2, "why": "On se plaignait de n’avoir nulle part où s’asseoir."},
+    {"id": "lamp", "lot": "lamp", "name": "une lampe", "kind": "minor", "points": 18, "lasts_days": 200, "needs": {"iron": 4, "oil": 3}, "safety": 1, "why": "Trop de coins restaient noirs la nuit."},
+    {"id": "sign", "lot": "sign", "name": "un panneau de nouvelles", "kind": "minor", "points": 12, "lasts_days": 120, "needs": {"wood": 4}, "mood": 1, "why": "Le crieur n’a plus de voix."},
+    {"id": "stall", "lot": "stall", "name": "un étal", "kind": "minor", "points": 38, "lasts_days": 90, "needs": {"wood": 12, "cloth": 6}, "trade": 1, "why": "Quelqu’un voulait ouvrir boutique."},
+    {"id": "garden", "lot": "garden", "name": "un potager", "kind": "minor", "points": 34, "lasts_days": 160, "needs": {"wood": 8}, "food": 5, "why": "Les vivres venaient de trop loin."},
+    {"id": "mast", "lot": "mast", "name": "un mât de guet", "kind": "major", "points": 90, "lasts_days": 260, "needs": {"wood": 26, "rope": 14}, "safety": 2, "why": "La garde veut voir venir."},
+    {"id": "house", "lot": "house", "name": "une maison", "kind": "major", "points": 260, "lasts_days": 900, "needs": {"wood": 60, "stone": 44, "iron": 10}, "people": 4, "why": "Une famille attendait un toit."}
+  ]
+}
