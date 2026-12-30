@@ -25,6 +25,7 @@ class Rare(Base):
         for who in (A, B, C):
             self.w.levels[who] = 20
             self.w.grant(who, 20000)
+            self.w.apply(self.g.hunt.served, who)
         self.x, self.t, self.v = self.g.expeditions, self.g.tides, self.g.voice
 
     def tearDown(self):
@@ -152,8 +153,9 @@ class DungeonTest(Rare):
                 for step in quest["steps"]:
                     if step.get("dungeon_id"):
                         d = REF.dungeons[step["dungeon_id"]]
-                        boss = d["encounters"][-1]["spawn"][0]["creature_id"]
-                        self.assertEqual((d["zone_id"], boss), (step["zone_id"], step["foe_id"]), step["dungeon_id"])
+                        self.assertEqual(d["zone_id"], step["zone_id"], step["dungeon_id"])
+                        if step["kind"] == "dungeon":        # « fight » est une autre scène au même endroit
+                            self.assertIn(step["foe_id"], {v["encounters"][-1]["spawn"][0]["creature_id"] for v in REF.versions(d["id"]).values()}, step["dungeon_id"])
                     if step.get("foe_id"):
                         self.assertIn(step["foe_id"], RULES.creatures)
 
@@ -292,7 +294,10 @@ class TideTest(Rare):
         self.do(A, "tide.row")
         self.w.advance(1)
         self.do(A, "tide.haul")
+        self.no(A, "market.sell_item", PEARL, 1, 900, text="dans une ville")
+        self.g.truces.enter(A, "orea_refuge")
         sale = self.do(A, "market.sell_item", PEARL, 1, 900)
+        self.g.truces.enter(B, "orea_refuge")
         self.do(B, "market.buy", sale, 900)
         self.assertEqual(self.w.count(B, PEARL), 1)
 

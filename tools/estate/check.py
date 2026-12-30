@@ -96,6 +96,16 @@ def problems(rules):
         while o:
             ok(all(r["width_m"] <= p["width_m"] and r["depth_m"] <= p["depth_m"] for r in o.get("rooms", ())), p["id"] + " : trop petit pour " + o["id"])
             o = next((x for x in rules.offers.values() if x.get("upgrade_from") == o["id"]), None)
+    cities = e["cities"]
+    ok(len(cities) == 4 and len({c["titan_id"] for c in cities}) == 4 == len({c["id"] for c in cities}), "il faut quatre villes sur quatre titans")
+    zones = [z for c in cities for z in c["zone_ids"]]
+    ok(len(set(zones)) == len(zones) and all(rules.zones.get(z, {}).get("risk") == "safe" for z in zones), "une ville est toujours une zone sûre")
+    for c in cities:
+        kinds = [rules.offers[p["offer"]]["kind"] for p in rules.plots.values() if p["zone_id"] in c["zone_ids"] and p["offer"] != "nook"]
+        ok({"house", "guild_house", "guild_hq", "pen"} <= set(kinds), c["id"] + " : on doit pouvoir y loger, seul ou en guilde")
+        ok(all(i in rules.items and rules.items[i]["rarity"] in rules.economy["shop"]["rarities"] and rules.items[i]["category"] in rules.economy["shop"]["categories"] for i in c["specialties"]), c["id"] + " : spécialité")
+    ok(rules.economy["shop"]["specialty_mult"] > rules.economy["supply"]["npc_buyback_max_fraction"], "acheter une spécialité pour la revendre ne doit rien rapporter")
+    ok(e["extra_house_mult"][0] == 1 and e["extra_house_mult"] == sorted(e["extra_house_mult"]) and len(e["extra_house_mult"]) >= e["own_max"]["house"] == len(cities), "prix des maisons suivantes")
     sold = {p["offer"] for p in rules.plots.values()}
     for o in rules.offers.values():
         ok(o["id"] in sold or "upgrade_from" in o, o["id"] + " : vendu nulle part")
@@ -147,6 +157,19 @@ def rare_problems(rules, ok):
     ok(0 < works["max_share"] <= .2 and works["goal_per_active_gold"] > 0 and works["active_min"] > 0, "une personne seule ne doit pas payer un chantier")
     ok(wild["after_purse_mult"] == 0 and 0 < wild["after_kills_mult"] < 1, "chasser sans fin ne doit pas payer")
     ok(shop["rarities"] == ["common"] and shop["price_mult"] > e["supply"]["npc_buyback_max_fraction"], "le marchand ne vend que l’ordinaire, plus cher qu’il ne rachète")
+
+    b = e["bank"]
+    t, keep, box = b["transfer"], b["custody"], b["coffers"]
+    ok(t["fee_bps"] >= e["market_fee_bps"], "un envoi ne doit pas coûter moins qu’une vente")
+    ok(0 < t["delay_h"] <= t["long_delay_h"] and t["pending_max"] > 0 and 1 <= t["days_per_week"] <= 7, "réglages des envois")
+    for name in ("person", "guild"):
+        rows = keep[name]
+        ok(rows == sorted(rows, key=lambda r: (r["above_gold"], r["bps"])) and rows[0]["above_gold"] >= 2000 and all(0 < r["bps"] <= 300 for r in rows), "frais de garde %s : doux, et rien pour une réserve ordinaire" % name)
+        prices = box[name + "_open_gold"]
+        ok(prices[0] == 0 and prices == sorted(prices), "le premier coffre est offert (%s)" % name)
+    sizes = [box["stacks"]] + [g["stacks"] for g in box["growth"]]
+    ok(sizes == sorted(set(sizes)), "un coffre agrandi doit être plus grand")
+    ok(b["guard"]["release_h"] >= 24 and b["guild_two_keys"]["above_gold_per_day"] > 0, "délais de protection de la banque")
 
 
 def main():

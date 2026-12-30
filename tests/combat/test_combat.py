@@ -524,6 +524,60 @@ class VersusTest(unittest.TestCase):
         self.assertAlmostEqual(dealt(REF) / dealt(ref), rule["damage"] * rule["classes"]["blade"]["dealt"] * rule["classes"]["blade"]["taken"], places=3)
 
 
+class DuelRulesTest(unittest.TestCase):
+    """Réglages entre joueurs : jamais d'effet contre une créature, jamais d'aide à l'adversaire."""
+
+    def two(self, cls="staff"):
+        f = Combat(REF, 3, arena=16)
+        a, b = f.add_player(REF.character(cls, level=20), 0, 0), f.add_player(REF.character("blade", level=20), 1.5, 0)
+        f.versus = lambda x, y: True
+        return f, a, b
+
+    def test_healing_never_reaches_an_opponent(self):
+        for healed in (False, True):
+            f, a, b = self.two()
+            f.friends = lambda x, y: healed
+            b.hp, a.gauge = 50.0, 5
+            self.assertTrue(f.cast(a.uid, "ab_staff_6", None, (b.x, b.y))[0])
+            for _ in range(80):
+                a.hp = a.hp_max
+                f.step()
+            self.assertEqual(b.hp > 50, healed)
+
+    def test_healing_wears_out_in_a_long_duel_only(self):
+        rule = REF.combat["versus"]["recovery"]
+        f, a, b = self.two()
+        self.assertEqual(f._recovery(a), 1)
+        for second in range(120):
+            f.tick = second * 20
+            f._damage(b, a, .001)
+            self.assertAlmostEqual(f._recovery(a), max(rule["min"], 1 - rule["loss_per_s"] * max(0, second - rule["after_s"])))
+        f.tick += int(rule["forget_s"] * 20) + 1
+        self.assertEqual(f._recovery(a), 1)
+        crab = f.add_creature(REF.creature("keel_crab"), 3, 0)
+        for second in range(120):
+            f.tick += 20
+            f._damage(crab, a, .001)
+        self.assertEqual(f._recovery(a), 1, "contre les créatures, le soin ne faiblit jamais")
+
+    def test_group_table(self):
+        self.assertEqual(REF.group_scaling("dg_underways", 1), (1, 1), "seul : aucune aide, aucune aggravation")
+        for dungeon in REF.dungeons.values():
+            rows = [REF.group_scaling(dungeon["id"], n) for n in range(1, 11)]
+            self.assertEqual(rows, sorted(rows))
+        self.assertEqual(REF.group_scaling("dg_thousand_names", 4), (1, 1))
+
+    def test_walls_stop_areas_when_the_host_says_so(self):
+        for wall in (True, False):
+            f = Combat(REF, 6)
+            u, crab = f.add_player(REF.character("axe", level=10), 0, 0), f.add_creature(REF.creature("keel_crab"), 1.5, 0)
+            f.reaches = lambda x, y, source, target: not wall or source is not u
+            for _ in range(40):
+                f.cast(u.uid, "ab_axe_1", crab.uid)
+                f.step()
+            self.assertEqual(crab.hp == crab.hp_max, wall)
+
+
 class BalanceTest(unittest.TestCase):
     """Garde-fous larges : ils attrapent un réglage cassé, pas un écart fin."""
 

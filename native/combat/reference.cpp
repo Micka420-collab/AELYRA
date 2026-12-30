@@ -349,6 +349,12 @@ bool Reference::creature(const std::string& id, const std::string& variant, int 
         out.anger_max = trait["anger_max"].num(1);
         out.answer_heal = trait["answer_heal"].num();
         out.answers = std::max(1, int(trait["answers"].num(1)));
+        out.links = int(trait["links"].num());
+        out.link_guard = trait["guard"].num();
+        out.canon_delay = trait["delay_s"].num();
+        out.canon_repeat = trait["repeat"].num();
+        out.silence = trait["silence_s"].num();
+        out.hush_every = trait["every_s"].num();
     }
     for (auto& p : (*fight)["phases"].items) {
         Phase ph;

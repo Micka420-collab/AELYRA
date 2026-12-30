@@ -57,7 +57,7 @@ Event& Combat::emit(const char* kind, int uid) {
 
 Unit& Combat::add(int team, Role role, const Stats& stats, double x, double y) {
     auto u = std::make_unique<Unit>();
-    u->uid = int(units.size()) + 1;
+    u->uid = free_.empty() ? int(units.size()) + 1 : *free_.begin();
     u->team = team;
     u->role = role;
     u->stats = stats;
@@ -66,9 +66,47 @@ Unit& Combat::add(int team, Role role, const Stats& stats, double x, double y) {
     u->fx = team == 0 ? 1 : -1;
     u->hp = u->hp_max = stats.hp;
     u->power = stats.power;
-    units.push_back(std::move(u));
-    return *units.back();
+    u->links = stats.links;
+    if (free_.empty()) {
+        units.push_back(std::move(u));
+        return *units.back();
+    }
+    size_t place = size_t(u->uid - 1);
+    free_.erase(free_.begin());
+    units[place] = std::move(u);
+    return *units[place];
 }
+
+void Combat::withdraw(int uid) {
+    Unit* gone = find(uid);
+    if (!gone || !gone->alive) return;
+    gone->alive = gone->acting = gone->dashing = false;
+    gone->statuses.clear();
+    gone->echoes.clear();
+    gone->threat.clear();
+    gone->shield = 0;
+    for (auto& o : units) o->threat.erase(uid);
+    for (size_t i = 0; i < units.size(); ++i) if (units[i]->alive && units[i]->owner == uid) withdraw(units[i]->uid);
+}
+
+bool Combat::release(int uid) {
+    Unit* gone = find(uid);
+    if (!gone || gone->alive || free_.count(uid)) return false;
+    for (auto& z : zones) if (z.source == uid) return false;
+    for (auto& o : units) {
+        if (!o->alive) continue;
+        if (o->owner == uid || (o->acting && o->action.target == uid)) return false;
+        for (auto& s : o->statuses) if (s.source == uid) return false;
+        for (auto& r : o->echoes) if (r.uid == uid) return false;
+    }
+    for (auto& o : units) {
+        o->threat.erase(uid);
+        o->last_hit.erase(uid);
+    }
+    free_.insert(uid);
+    return true;
+}
+
 Unit& Combat::add_player(const Stats& stats, double x, double y, int potions) {
     Unit& u = add(0, Role::Player, stats, x, y);
     u.potions = potions;
@@ -281,15 +319,16 @@ std::vector<Unit*> Combat::reach(Unit& u, const Action& a) {
         bool in = false;
         switch (ab.shape) {
             case Shape::Everyone: in = dist <= ab.range; break;
-            case Shape::Around: in = dist - r <= ab.radius; break;
-            case Shape::Circle: in = distance(f->x, f->y, a.px, a.py) - r <= ab.radius; break;
+            case Shape::Around: in = dist - r <= ab.radius && clear(u.x, u.y, u, *f); break;
+            case Shape::Circle: in = distance(f->x, f->y, a.px, a.py) - r <= ab.radius && clear(a.px, a.py, u, *f); break;
             case Shape::CircleEach:
-                for (auto& m : a.marks) in |= distance(f->x, f->y, m.first, m.second) <= ab.radius;
+                for (auto& m : a.marks) in |= distance(f->x, f->y, m.first, m.second) <= ab.radius && clear(m.first, m.second, u, *f);
                 break;
             default: {
                 double vx = f->x - u.x, vy = f->y - u.y, along = vx * a.dx + vy * a.dy, d = std::sqrt(vx * vx + vy * vy);
                 if (ab.shape == Shape::Cone) in = d - r <= ab.range && (d <= r + u.stats.radius || along >= ab.cos_half * d);
                 else in = -r <= along && along <= ab.range + r && std::fabs(vx * a.dy - vy * a.dx) <= ab.width / 2 + r;
+                in = in && clear(u.x, u.y, u, *f);
             }
         }
         if (in) hit.push_back(f);
@@ -454,8 +493,12 @@ bool Combat::strike(Unit& u, Unit& t, const Ability& ab, double boost, double& a
 }
 
 void Combat::react(Unit& u, Unit& t, const Ability& ab, double amount) {
+    if (u.stats.trait == "canon" && t.role == Role::Player && amount > 0)
+        for (int n = 1; n <= 2; ++n) u.echoes.push_back({now() + n * u.stats.canon_delay, t.uid, amount * u.stats.canon_repeat});
     if (t.stats.trait.empty() || u.role != Role::Player) return;
-    if (t.stats.trait == "echo") {
+    if (t.stats.trait == "canon") {
+        t.sung_at = now();
+    } else if (t.stats.trait == "echo") {
         auto found = t.last_hit.find(u.uid);
         // Plusieurs coups d'un même geste ne comptent pas comme une répétition.
         bool again = found != t.last_hit.end() && found->second.first == ab.id && now() - found->second.second > t.stats.echo_window && amount > 0;
@@ -468,6 +511,26 @@ void Combat::react(Unit& u, Unit& t, const Ability& ab, double amount) {
     } else if (t.stats.trait == "door" && t.anger < t.stats.anger_max) {
         t.anger *= t.stats.anger_step;
         t.power *= t.stats.anger_step;
+    }
+}
+
+void Combat::canon(Unit& u) {
+    if (u.stats.trait != "canon") return;
+    if (u.sung_at >= 0 && now() - u.sung_at >= u.stats.silence) {
+        u.echoes.clear();
+        u.sung_at = -1;  // il faut chanter de nouveau avant de pouvoir se taire
+        if (now() >= u.hush_ready) {
+            u.hush_ready = now() + u.stats.hush_every;
+            emit("hush", u.uid);
+            add_poise(u, u.stats.poise_max);
+        }
+    }
+    std::vector<Unit::Reprise> due, later;
+    for (auto& r : u.echoes) (now() >= r.at - 1e-9 ? due : later).push_back(r);
+    u.echoes.swap(later);
+    for (auto& r : due) {
+        Unit& t = *find(r.uid);
+        if (t.alive && !t.has(St::Invulnerable)) damage(u, t, r.amount, "", false, "canon");
     }
 }
 
@@ -497,6 +560,12 @@ void Combat::on_hit(Unit& u, Unit& t, const Ability& ab) {
                 if (t.stats.trait == "door") {
                     if (answer(u, t)) return;
                     continue;
+                }
+                if (t.links > 0) {  // un prénom reconnu : la chaîne perd un maillon
+                    --t.links;
+                    Event& link = emit("link", t.uid);
+                    link.by = u.uid;
+                    link.amount = t.links;
                 }
                 add_poise(t, 15);
             }
@@ -556,6 +625,7 @@ double Combat::damage(Unit& u, Unit& t, double raw, const std::string& affinity,
     amount *= 1 + std::min(c_.cap_vulnerable, t.value(St::Vulnerable));
     if (now() < t.staggered_until) amount *= 1 + c_.stagger_damage;
     if (!affinity.empty()) amount *= lookup(t.stats.affinity_taken, affinity, 1);
+    if (t.links) amount *= 1 - t.stats.link_guard * t.links;
     int ra = 0, rb = 0;
     if (players(u, t, ra, rb)) {
         amount *= c_.versus_damage * find(ra)->stats.versus_dealt * find(rb)->stats.versus_taken;
@@ -778,6 +848,10 @@ void Combat::think(Unit& u) {
 // ---------------------------------------------------------------- pas de simulation
 
 void Combat::advance(Unit& u) {
+    if (u.driven) {
+        if (u.dashing && now() + dt_ >= u.dash_until - 1e-9) u.dashing = false;
+        return;
+    }
     if (u.dashing) {
         u.x += u.dash_x * dt_;
         u.y += u.dash_y * dt_;
@@ -808,8 +882,8 @@ void Combat::separate() {
             Vec v = unit_vector(b.x - a.x, b.y - a.y);
             if (v == Vec(0, 0)) v = {0, 1};
             double push = (room - d) * .25;
-            if (!a.stats.boss) { a.x -= v.first * push; a.y -= v.second * push; }
-            if (!b.stats.boss) { b.x += v.first * push; b.y += v.second * push; }
+            if (!a.stats.boss && !a.driven) { a.x -= v.first * push; a.y -= v.second * push; }
+            if (!b.stats.boss && !b.driven) { b.x += v.first * push; b.y += v.second * push; }
         }
     }
 }
@@ -852,7 +926,7 @@ void Combat::tick_zones() {
             z.next += e.tick;
             for (auto& o : units) {
                 Unit& u = *o;
-                if (!u.alive || distance(u.x, u.y, z.x, z.y) - u.stats.radius > e.radius) continue;
+                if (!u.alive || distance(u.x, u.y, z.x, z.y) - u.stats.radius > e.radius || !clear(z.x, z.y, source, u)) continue;
                 if (friendly(source, u) && (e.heal_pct != 0 || !hurts(source, u))) {
                     // Un sol qui soigne les siens ne les blesse jamais, même dégâts alliés activés.
                     if (e.heal_pct != 0 && u.role == Role::Player) heal(source, u, source.power * e.heal_pct / 100);
@@ -882,6 +956,7 @@ void Combat::step() {
         }
         if (u.alive) advance(u);
         if (u.alive) upkeep(u);
+        if (u.alive) canon(u);
     }
     separate();
     tick_zones();

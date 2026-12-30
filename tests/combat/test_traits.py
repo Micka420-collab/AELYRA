@@ -85,8 +85,69 @@ class DoorTest(unittest.TestCase):
 
     def test_other_bosses_are_unchanged(self):
         for cid, row in REF.creature_combat.items():
-            if cid not in ("beacon_echo", "first_knock"):
+            if cid not in ("beacon_echo", "first_knock", "chain_warden", "drowned_choir"):
                 self.assertIsNone(REF.creature(cid)["trait"], cid)
+
+
+class ChainTest(unittest.TestCase):
+    def test_each_name_called_takes_a_link_off(self):
+        f, u, b = scene("chain_warden")
+        rule, hit = b.stats["trait"], []
+        self.assertEqual(b.links, rule["links"])
+        for _ in range(rule["links"] + 2):
+            b.action = {"id": "ca_warden_names", "ability": b.stats["abilities"]["ca_warden_names"], "start": 0, "end": 99}
+            f._on_hit(u, b, u.stats["abilities"]["ab_sword_5"])
+        self.assertEqual(b.links, 0)
+        self.assertEqual([e["left"] for e in f.events if e["kind"] == "link"], list(range(rule["links"] - 1, -1, -1)))
+        for links in (rule["links"], 0):
+            b.links, b.staggered_until, f.rng.state, before = links, 0, 5, b.hp
+            f._damage(u, b, 100)
+            hit.append(before - b.hp)
+        self.assertAlmostEqual(hit[0] / hit[1], 1 - rule["guard"] * rule["links"])
+
+
+class ChoirTest(unittest.TestCase):
+    def setUp(self):
+        self.f, self.u, self.b = scene("drowned_choir")
+        self.rule = self.b.stats["trait"]
+
+    def run_for(self, seconds):
+        self.b.busy_until, self.b.action = 1e9, None
+        out = []
+        for _ in range(round(seconds * 20)):
+            out += self.f.step()
+        return [e["kind"] if e["kind"] != "damage" else e["via"] for e in out]
+
+    def test_every_hit_comes_back_twice(self):
+        hit = {"shape": {"type": "cone"}, "power_pct": 100, "id": "x", "ground": False}
+        self.b.power = 10.0
+        self.f._strike(self.b, self.u, hit, 1)
+        self.assertEqual(len(self.b.echoes), 2)
+        self.assertEqual(self.run_for(self.rule["delay_s"] * 2 + .1).count("canon"), 2)
+        self.assertEqual(self.b.echoes, [], "une reprise n’en crée pas d’autre")
+
+    def test_a_dodge_avoids_the_repeat(self):
+        self.b.echoes = [(0, self.u.uid, 50.0)]
+        self.f._status(self.u, self.u, "invulnerable", 1, 5)
+        self.assertNotIn("canon", self.run_for(.2))
+        self.assertEqual(self.b.echoes, [])
+
+    def test_only_a_silent_team_stops_it(self):
+        ab = self.u.stats["abilities"]["ab_sword_1"]
+        self.assertNotIn("hush", self.run_for(5), "se taire avant d’avoir commencé ne compte pas")
+        for _ in range(4):
+            self.f._trait(self.u, self.b, ab, 1)
+            self.b.echoes = [(1e9, self.u.uid, 5.0)]
+            self.assertNotIn("hush", self.run_for(self.rule["silence_s"] - .2))
+        seen = self.run_for(.3)
+        self.assertIn("hush", seen)
+        self.assertIn("stagger", seen)
+        self.assertEqual(self.b.echoes, [])
+        self.f._trait(self.u, self.b, ab, 1)
+        self.assertNotIn("hush", self.run_for(self.rule["silence_s"] + 1), "pas deux fois de suite")
+        self.f._trait(self.u, self.b, ab, 1)
+        self.f.tick += round(self.rule["every_s"] * 20)
+        self.assertIn("hush", self.run_for(.1))
 
 
 if __name__ == "__main__":

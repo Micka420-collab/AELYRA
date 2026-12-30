@@ -141,8 +141,21 @@
           "furniture_max": 12
         }
       ]
-    }
+    },
+    {"id": "wagon", "name": "Maison du Quai Neuf", "quai_key": null, "price_gold": 210, "rooms": [{"id": "main", "name": "Salle", "width_m": 12, "depth_m": 6, "price_gold": 0, "furniture_max": 12}, {"id": "loft", "name": "Couchette haute", "width_m": 8, "depth_m": 4, "price_gold": 190, "furniture_max": 8}, {"id": "workshop", "name": "Bagagerie", "width_m": 7, "depth_m": 5, "price_gold": 260, "furniture_max": 10}]},
+    {"id": "depot", "name": "Maison des Horaires", "quai_key": null, "price_gold": 290, "rooms": [{"id": "main", "name": "Salle", "width_m": 11, "depth_m": 8, "price_gold": 0, "furniture_max": 13}, {"id": "loft", "name": "Bureau des retards", "width_m": 7, "depth_m": 6, "price_gold": 240, "furniture_max": 10}, {"id": "cellar", "name": "Consigne", "width_m": 8, "depth_m": 6, "price_gold": 280, "furniture_max": 12}, {"id": "garden", "name": "Verrière", "width_m": 9, "depth_m": 6, "price_gold": 360, "furniture_max": 12}]},
+    {"id": "chimney", "name": "Maison au Conduit droit", "quai_key": null, "price_gold": 230, "rooms": [{"id": "main", "name": "Salle", "width_m": 9.5, "depth_m": 7.5, "price_gold": 0, "furniture_max": 12}, {"id": "cellar", "name": "Cave tiède", "width_m": 7, "depth_m": 6, "price_gold": 230, "furniture_max": 10}, {"id": "workshop", "name": "Petite forge", "width_m": 7, "depth_m": 6, "price_gold": 300, "furniture_max": 10}]},
+    {"id": "glass", "name": "Maison du Verre fondu", "quai_key": null, "price_gold": 310, "rooms": [{"id": "main", "name": "Salle", "width_m": 10.5, "depth_m": 8, "price_gold": 0, "furniture_max": 13}, {"id": "loft", "name": "Coursive", "width_m": 8, "depth_m": 5, "price_gold": 240, "furniture_max": 9}, {"id": "workshop", "name": "Four à verre", "width_m": 7, "depth_m": 6, "price_gold": 300, "furniture_max": 10}, {"id": "garden", "name": "Jardin de braises", "width_m": 8, "depth_m": 6, "price_gold": 360, "furniture_max": 12}]},
+    {"id": "watch", "name": "Maison de la Veille", "quai_key": null, "price_gold": 250, "rooms": [{"id": "main", "name": "Salle", "width_m": 10, "depth_m": 7.5, "price_gold": 0, "furniture_max": 12}, {"id": "loft", "name": "Lucarne de garde", "width_m": 6, "depth_m": 5, "price_gold": 220, "furniture_max": 8}, {"id": "cellar", "name": "Réserve", "width_m": 8, "depth_m": 6, "price_gold": 260, "furniture_max": 12}]},
+    {"id": "lamp", "name": "Maison des Trois Lampes", "quai_key": null, "price_gold": 330, "rooms": [{"id": "main", "name": "Salle", "width_m": 11, "depth_m": 8, "price_gold": 0, "furniture_max": 13}, {"id": "loft", "name": "Chambre des lampes", "width_m": 8, "depth_m": 6, "price_gold": 260, "furniture_max": 10}, {"id": "cellar", "name": "Cave aux provisions", "width_m": 8, "depth_m": 6, "price_gold": 280, "furniture_max": 12}, {"id": "garden", "name": "Cour abritée", "width_m": 9, "depth_m": 7, "price_gold": 380, "furniture_max": 13}]}
   ],
+  "cities": [
+    {"id": "city_orea", "titan_id": "titan_orea", "name": "Oréa", "zone_ids": ["orea_quay", "orea_refuge", "orea_heights"], "specialties": ["heal_draught", "quay_stew", "quay_lantern"], "trade": "On y vend de tout, surtout ce que la mer a rendu."},
+    {"id": "city_ostrelle", "titan_id": "titan_ostrelle", "name": "Ostrelle", "zone_ids": ["ostrelle"], "specialties": ["field_ration", "saddle_woven", "bags_fiber"], "trade": "Le marché ouvre à l’heure. Il ferme à l’heure aussi, au milieu d’une phrase s’il le faut."},
+    {"id": "city_cindre", "titan_id": "titan_cindre", "name": "Cindre", "zone_ids": ["cindre"], "specialties": ["repair_kit", "molt_canteen", "seed_lamp"], "trade": "On marchande en toussant. Celui qui tousse le dernier a gagné."},
+    {"id": "city_vesperine", "titan_id": "titan_vesperine", "name": "Vesperine", "zone_ids": ["vesperine"], "specialties": ["rib_bread", "rib_chest", "astral_chair"], "trade": "On y achète des choses solides. Personne ne dit pourquoi il en faut autant."}
+  ],
+  "extra_house_mult": [1, 2, 4, 8],
   "guild_house": {
     "id": "guild_house",
     "name": "Maison commune",
@@ -547,7 +560,7 @@
   "refund_ratio": 0.5,
   "notes": "Terrains instanciés : personne ne peut manquer de place. Aucun loyer, aucune saisie en cas d’absence.",
   "own_max": {
-    "house": 1,
+    "house": 4,
     "nook": 1,
     "guild_house": 1,
     "guild_hq": 1

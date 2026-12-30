@@ -45,17 +45,26 @@ def fight(party, spawns, seed, arena=16, hp_mult=1.0, power_mult=1.0, limit=LIMI
 
 
 def dungeon_run(args):
-    party, dungeon_id, seed, human = args if len(args) == 4 else (*args, 0.0)
-    d = ref().dungeons[dungeon_id]
+    """Un donjon entier. `tries` : nombre de défaites permises plus une, avec retour au dernier point de passage."""
+    party, dungeon_id, seed, human, tries = (*args, 0.0, 1)[:5] if len(args) == 3 else (*args, 1)[:5]
+    dungeon_id, _, outcome = dungeon_id.partition("/")         # « dg_low_sluices/district_moved » : une version précise
+    d, rooms = ref().dungeons[dungeon_id], ref().encounters(dungeon_id, outcome or None)
     hp, power = ref().group_scaling(dungeon_id, len(party))
-    total, cleared = 0.0, 0
-    for i, enc in enumerate(d["encounters"]):
-        out = fight(party, [(s["creature_id"], s["count"]) for s in enc["spawn"]], seed * 101 + i, d["arena_radius_m"],
+    total, cleared, i, start, lost = 0.0, 0, 0, 0, 0
+    while i < len(rooms):
+        enc = rooms[i]
+        if enc["checkpoint"]:
+            start = i
+        out = fight(party, [(s["creature_id"], s["count"]) for s in enc["spawn"]], seed * 101 + i + lost * 7001, d["arena_radius_m"],
                     hp, power, human=human)
         total += out["time"]
+        if not out["win"] and lost + 1 < tries:
+            lost, i = lost + 1, start
+            continue
         if not out["win"]:
             return {"clear": False, "stopped_at": enc["id"], "cleared": cleared, "time": total}
-        cleared += 1
+        i += 1
+        cleared = max(cleared, i)
     return {"clear": True, "stopped_at": None, "cleared": cleared, "time": total}
 
 

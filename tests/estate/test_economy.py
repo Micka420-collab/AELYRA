@@ -41,6 +41,8 @@ class HuntTest(Rare):
         self.do(A, "dungeon.enter", "dg_absent_house", False)
 
     def test_merchant_sells_the_ordinary_only(self):
+        self.assertEqual(self.do(A, "market.shop", "heal_draught", 3), 33, "spécialité d’Oréa")
+        self.g.truces.enter(A, "cindre")
         self.assertEqual(self.do(A, "market.shop", "heal_draught", 3), 36)
         for item in ("molt_heart_fire", "echo_shard", "thirteenth_tide_pearl", "skin_struck", "phoenix_saber", "nope"):
             self.no(A, "market.shop", item, 1, text="n’en a pas")

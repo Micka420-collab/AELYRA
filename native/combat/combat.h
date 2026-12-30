@@ -9,6 +9,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -58,7 +59,9 @@ struct Stats {
     double hp = 0, power = 0, armor = 0, speed = 0, radius = .4, poise_max = 0, aggro = 0, leash = 0;
     double rage_after = -1, rage_every = 0, rage_mult = 1;
     std::string rage_text;
-    std::string trait;                     // « echo » rend ce qu'on répète, « door » ne cède qu'aux réponses
+    std::string trait;                     // « echo » rend ce qu'on répète, « door » ne cède qu'aux réponses, « links » se couvre, « canon » reprend
+    double link_guard = 0, canon_delay = 0, canon_repeat = 0, silence = 0, hush_every = 0;
+    int links = 0;
     double echo_ratio = 0, echo_window = 0, anger_step = 1, anger_max = 1, answer_heal = 0;
     int answers = 1;
     double versus_dealt = 1, versus_taken = 1;  // entre joueurs seulement
@@ -151,6 +154,9 @@ struct Unit {
     double dash_x = 0, dash_y = 0, dash_until = -1;
     double dealt = 0, healed = 0, taken = 0;
     bool alive = true, dashing = false, acting = false;
+    // L'hôte fournit lui-même x, y, fx et fy, et reste seul juge de la vitesse permise. Le moteur ne déplace, ne tourne et ne
+    // pousse plus cette unité ; il décide encore quand son élan (dash_x, dash_y, dash_until) se termine.
+    bool driven = false;
     Action action;
     std::vector<StatusRow> statuses;
     std::map<std::string, double> cooldowns, history, accords;
@@ -158,7 +164,10 @@ struct Unit {
     std::map<int, double> threat;
     std::vector<std::string> phases;
     std::map<int, std::pair<std::string, double>> last_hit;  // écho : dernière technique reçue de chacun
-    double anger = 1;
+    double anger = 1, sung_at = -1, hush_ready = 0;
+    int links = 0;
+    struct Reprise { double at; int uid; double amount; };
+    std::vector<Reprise> echoes;  // canon : reprises à venir
 
     const StatusRow* status(St k) const;
     bool has(St k) const { return status(k) != nullptr; }
@@ -194,6 +203,11 @@ public:
 
     void step();
     const char* ready(const Unit& unit, const std::string& ability) const;  // nullptr si la technique est prête
+    // Rend la place d'une unité morte au prochain ajout, entre deux pas. Faux si elle vit, si elle est déjà rendue, ou si un
+    // état, un sol, un geste ou une invocation se réfère encore à elle : redemander plus tard. Son uid pourra resservir.
+    bool release(int uid);
+    // Fait sortir une unité vivante sans la tuer : ni mort, ni cadavre, ni butin. Ses invocations partent avec elle.
+    void withdraw(int uid);
     int outcome() const;  // 0 en cours, 1 victoire, 2 défaite
     double now() const { return tick * dt_; }
     Unit* find(int uid) { return uid >= 1 && uid <= int(units.size()) ? units[size_t(uid - 1)].get() : nullptr; }
@@ -204,6 +218,9 @@ public:
     std::vector<Zone> zones;
     std::vector<Event> events;  // vidée au début de chaque pas par l'appelant
     std::function<bool(const Unit&, const Unit&)> line_of_sight;
+    // Un mur ou un plancher arrête-t-il une zone partie de (x, y) vers `target` ? Interrogé pour les cônes, lignes,
+    // cercles et sols, jamais pour les coups qui touchent tout le monde. Vide : rien ne les arrête.
+    std::function<bool(double x, double y, const Unit& source, const Unit& target)> reaches;
     // Qui peut blesser qui entre joueurs. Vide : deux équipes s'affrontent, jamais deux coéquipiers.
     std::function<bool(int, int)> versus;
     // Liés par une équipe ou une guilde, même avec les dégâts alliés activés. Vide : personne.
@@ -212,11 +229,13 @@ public:
     bool friendly(const Unit& a, const Unit& b);
 
 private:
+    bool clear(double x, double y, const Unit& a, const Unit& b) const { return !reaches || reaches(x, y, a, b); }
     struct Corpse { double x, y, when; };
     const Reference& ref_;
     const Rules& c_;
     double dt_, arena_;
     std::vector<Corpse> corpses_;
+    std::set<int> free_;  // places rendues, la plus petite d'abord
 
     Event& emit(const char* kind, int uid);
     Unit& add(int team, Role role, const Stats& stats, double x, double y);
@@ -242,6 +261,7 @@ private:
     void add_poise(Unit& t, double amount);
     void react(Unit& u, Unit& t, const Ability& ab, double amount);
     bool answer(Unit& u, Unit& t);
+    void canon(Unit& u);
     void add_status(Unit& u, Unit& t, St kind, double value, double duration);
     void dash(Unit& u, double dx, double dy, double distance, double duration);
     void die(Unit& t, Unit* killer);

@@ -21,6 +21,7 @@ SPREAD = .15
 CLASSES = ("blade", "axe", "staff", "necromancer", "bow")
 # Donjon : niveau et équipement conseillés, puis « très fort ».
 LEVELS = {"dg_underways": (4, "uncommon", 6, "rare"), "dg_memory_gallery": (8, "rare", 12, "legendary"), "dg_absent_house": (11, "epic", 13, "legendary"),
+          **{"dg_low_sluices/district_" + v: (10, "epic", 12, "legendary") for v in ("saved", "moved", "deep_port", "flooded")},
           "dg_oath_registry": (13, "epic", 15, "legendary"), "dg_rusted_anchor": (15, "rare", 17, "epic"), "dg_mute_furnace": (16, "rare", 18, "legendary"),
           "dg_halmyre_gate": (18, "epic", 20, "legendary"), "dg_cut_bridge": (18, "epic", 20, "legendary"), "dg_dead_beacon": (18, "epic", 20, "legendary"),
           "dg_breach": (20, "epic", 20, "legendary"), "dg_thousand_names": (20, "epic", 22, "legendary")}
@@ -100,19 +101,19 @@ def show_duels(out):
         print("durée médiane %.0f s, sans vainqueur après trois minutes %.0f %%" % (median(v[1] for v in table.values()), 100 * mean(v[2] for v in table.values())))
 
 
-def dungeons(pool, runs, human, only=None, groups=None):
+def dungeons(pool, runs, human, only=None, groups=None, tries=1):
     out = {}
     for d in only or LEVELS:
         level, rarity, strong, best = LEVELS[d]
-        for name, classes, skill in RAIDS if ref().dungeons[d]["group_min"] > 1 else GROUPS:
+        for name, classes, skill in RAIDS if ref().dungeons[d.partition("/")[0]]["group_min"] > 1 else GROUPS:
             if groups and name not in groups:
                 continue
             lv, gear = (strong, best) if "fort" in name else (level, rarity)
-            jobs = [([(c, lv, gear, skill) for c in classes or (CLASSES[s % 5],)], d, s + 1, human) for s in range(runs)]
+            jobs = [([(c, lv, gear, skill) for c in classes or (CLASSES[s % 5],)], d, s + 1, human, tries) for s in range(runs)]
             rows = list(pool.map(dungeon_run, jobs, chunksize=1))
             won = [r for r in rows if r["clear"]]
             out[d, name] = mean(r["clear"] for r in rows), round(median(r["time"] for r in won) / 60, 1) if won else None
-            print("%-18s %-20s %4.0f %%  %s" % (d[3:], name, 100 * out[d, name][0], "" if not won else "%.1f min" % out[d, name][1]), flush=True)
+            print("%-30s %-20s %4.0f %%  %s" % (d[3:], name, 100 * out[d, name][0], "" if not won else "%.1f min" % out[d, name][1]), flush=True)
     return out
 
 
@@ -122,6 +123,7 @@ def main():
     p.add_argument("--runs", type=int, default=20)
     p.add_argument("--only", nargs="*")
     p.add_argument("--groupes", nargs="*")
+    p.add_argument("--essais", type=int, default=1, help="essais permis par donjon, avec retour au point de passage")
     p.add_argument("--parfaits", action="store_true", help="robots sans hésitation ni malentendu")
     p.add_argument("--adresse", type=float, default=.75, help="adresse des robots en duel, de 0 à 1")
     p.add_argument("--graine", type=int, default=0, help="première graine des duels")
@@ -136,7 +138,7 @@ def main():
             show_duels(out)
             flat = {"%d %s/%s" % (lv, *pair): v for lv, t in out.items() for pair, v in t.items()}
         else:
-            flat = {"%s %s" % k: v for k, v in dungeons(pool, a.runs, human, a.only, a.groupes).items()}
+            flat = {"%s %s" % k: v for k, v in dungeons(pool, a.runs, human, a.only, a.groupes, a.essais).items()}
     if a.json:
         with open(a.json, "w", encoding="utf-8") as h:
             json.dump(flat, h, ensure_ascii=False, indent=1)

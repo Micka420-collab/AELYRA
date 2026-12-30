@@ -10,7 +10,8 @@ from .world import need
 
 
 class Run:
-    def __init__(self, rid, dungeon, members, story, at):
+    def __init__(self, rid, dungeon, members, story, at, rooms):
+        self.rooms = rooms                 # rencontres, fixées à l'entrée
         self.id, self.dungeon, self.members, self.story, self.at = rid, dungeon, members, story, at
         self.present = frozenset(members)
         self.index = 0                     # prochaine rencontre
@@ -28,6 +29,7 @@ class Expeditions:
         self.cleared, self.recited = {}, {}        # personnage -> donjons finis ; finis en mode récit
         self.ledger = LootLedger(ref, world.rng)
         self.hunt = None                           # usure et réparation, posé par Game
+        self.outcomes = {}                         # choix de serveur -> issue, une fois pour toutes
         self.sheet = None                          # posé par le serveur : personnage -> statistiques validées par Reference.character
 
     def _party(self, who):
@@ -37,10 +39,19 @@ class Expeditions:
     def locked(self, who, dungeon_id):
         return self.w.now < self.locks.get((who, dungeon_id), 0)
 
+    def rooms(self, dungeon_id):
+        """Rencontres du donjon tel que la ville l'a rendu, ou None tant que rien n'est décidé."""
+        by = self.ref.dungeons[dungeon_id].get("versions")
+        if by and by["choice_id"] not in self.outcomes:
+            return None
+        return self.ref.encounters(dungeon_id, by and self.outcomes[by["choice_id"]])
+
     # -- demandes du client -----------------------------------------------------
     def enter(self, actor, dungeon_id, story):
         d = self.ref.dungeons.get(dungeon_id)
         need(d is not None, "Donjon inconnu")
+        rooms = self.rooms(dungeon_id)
+        need(rooms is not None, "La ville n’a pas encore décidé de ce qu’il y aurait ici")
         zone = self.truces.entered.get(actor, (None,))[0]
         need(zone in d["entrance_zone_ids"], "L’entrée n’est pas dans cette zone")
         need(self.w.now - self.truces.fighting.get(actor, -9) >= 10 / 3600, "Impossible en combat")
@@ -55,7 +66,7 @@ class Expeditions:
         need(all(self.hunt.fit(p) for p in members), "Il faut d’abord réparer l’équipement")
         need(d["group_min"] <= len(members) <= d["group_max"], "Il faut être de %d à %d" % (d["group_min"], d["group_max"]))
         need(all(self.truces.entered.get(p, (None,))[0] == zone for p in members), "Tout le groupe doit être devant l’entrée")
-        run = Run(self.w.serial("d"), dungeon_id, tuple(members), story, self.w.now)
+        run = Run(self.w.serial("d"), dungeon_id, tuple(members), story, self.w.now, rooms)
         # Le butin se décide à l'entrée : on peut aider tous les jours, être payé une fois.
         run.paid = frozenset() if story else frozenset(p for p in members if not self.locked(p, dungeon_id))
         self.w.assign(self.runs, run.id, run)
@@ -75,6 +86,14 @@ class Expeditions:
             run.over = "left"
 
     # -- faits du serveur -------------------------------------------------------
+    def decide(self, choice_id, outcome):
+        """Issue d'un vote de la ville. Elle ne se corrige plus : tout le monde vit dans le même quartier."""
+        need(self.outcomes.get(choice_id, outcome) == outcome, "Ce choix est déjà fait")
+        for d in self.ref.dungeons.values():
+            if d.get("versions", {}).get("choice_id") == choice_id:
+                need(outcome in self.ref.versions(d["id"]), "Issue inconnue")
+        self.w.assign(self.outcomes, choice_id, outcome)
+
     def begin(self, rid):
         """Crée le combat suivant. Le serveur y joue les intentions reçues."""
         run = self.runs[rid]
@@ -91,7 +110,7 @@ class Expeditions:
             u = fight.add_player(self.sheet(who), -9, (i - (len(run.present) - 1) / 2) * 2, potions=d["potions_per_encounter"])
             run.uids[u.uid] = who
         n = 0
-        for row in d["encounters"][run.index]["spawn"]:
+        for row in run.rooms[run.index]["spawn"]:
             for _ in range(row["count"]):
                 n += 1
                 fight.add_creature(self.ref.creature(row["creature_id"], hp_mult=hp, power_mult=power), 3 + n % 2, (n // 2) * (3 if n % 2 else -3))
@@ -104,7 +123,7 @@ class Expeditions:
         need(run.fight is not None and run.fight.outcome() is not None, "Le combat n’est pas fini")
         d, won = self.ref.dungeons[run.dungeon], run.fight.outcome() == "victory"
         self.w.touch(run)
-        spawn = d["encounters"][run.index]["spawn"]
+        spawn = run.rooms[run.index]["spawn"]
         for p in run.present:
             self.hunt.wear(p, run.fight.now / 3600, 0 if won else 1)
         run.fight, run.uids = None, {}
@@ -129,14 +148,14 @@ class Expeditions:
                     old_gold, old = found.get(p, (0, ()))
                     found[p] = (old_gold + gold, old + items)
         run.index += 1
-        if run.index == len(d["encounters"]):
+        if run.index == len(run.rooms):
             run.over = "cleared"
             for p in run.present:
                 table = self.recited if run.story else self.cleared
                 self.w.assign(table, p, table.get(p, frozenset()) | {run.dungeon})
                 self.w.assign(self.inside, p, None)
                 self.hunt.served(p)
-        elif d["encounters"][run.index]["checkpoint"]:
+        elif run.rooms[run.index]["checkpoint"]:
             run.checkpoint = run.index
         # Le premier butin pose le verrou : sortir avant le boss ne le contourne pas.
         for p in run.paid & run.present:

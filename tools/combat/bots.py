@@ -187,6 +187,8 @@ class Bot:
         self.walk(target, dist, foes)
         if (target.stats.get("trait") or {}).get("type") == "door":
             return                  # on ne le frappe pas : on attend son appel pour y répondre
+        if (target.stats.get("trait") or {}).get("type") == "canon" and self.skill > .6 and target.sung_at >= 0 and f.now >= target.hush_ready:
+            return                  # toute l'équipe se tait, le temps qu'il perde sa voix
         again = target.last_hit.get(u.uid, (None,))[0] if (target.stats.get("trait") or {}).get("type") == "echo" and self.skill > .6 else None
         for ability_id in ROTATION[self.cls]:
             ab = u.stats["abilities"].get(ability_id)

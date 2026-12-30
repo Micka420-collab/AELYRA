@@ -116,6 +116,21 @@ class Reference:
             out = apply_mods(out, row["mods"])
         return apply_mods(out, extra)
 
+    # -- donjons -----------------------------------------------------------
+    def versions(self, dungeon_id):
+        """Issue d'un choix de serveur -> rencontres et fin du donjon. Une seule version, nommée None, si le donjon ne dépend de rien."""
+        d = self.dungeons[dungeon_id]
+        main, by = {k: d[k] for k in ("encounters", "boss_outcome", "boss_outcome_text")}, d.get("versions")
+        return {by["default"]: main, **by["others"]} if by else {None: main}
+
+    def encounters(self, dungeon_id, outcome=None):
+        rows = self.versions(dungeon_id)
+        by = self.dungeons[dungeon_id].get("versions")
+        key = (outcome or by["default"]) if by else None
+        if key not in rows:
+            raise RuleError("Version de donjon inconnue")
+        return rows[key]["encounters"]
+
     # -- personnage --------------------------------------------------------
     def group_scaling(self, dungeon_id, size):
         """Vie et puissance des créatures selon la taille du groupe à l'entrée : dernière ligne atteinte."""
