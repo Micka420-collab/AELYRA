@@ -1,5 +1,6 @@
 import json
 import shutil
+import sys
 import tempfile
 import unittest
 from hashlib import sha256
@@ -7,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 from tools.unreal import pack_plugin
-from tools.unreal.pack_plugin import PLUGIN, ROOT, SEAL, STAGE, PackError, pack, plan, unguarded
+from tools.unreal.pack_plugin import PLUGIN, ROOT, SEAL, STAGE, PackError, listing, main, pack, plan, unguarded
 
 
 class Pack(unittest.TestCase):
@@ -73,6 +74,10 @@ class Pack(unittest.TestCase):
             (root / name).write_text(text, "utf-8")
         return root, lambda check=False: pack(self.project, check, root, root / "plugin")
 
+    def alone(self):
+        """Unreal cherche les plugins partout dans Plugins/ : même coupée, la copie n'en montre jamais un second."""
+        self.assertLessEqual({p.relative_to(self.project).as_posix() for p in (self.project / "Plugins").rglob("*.uplugin*")}, {"Plugins/Aelyra/Aelyra.uplugin"})
+
     def cut(self, call, after):
         """Lance la copie et la coupe à son n-ième geste sur le disque, au milieu du fichier quand elle en écrit un."""
         left = [after]
@@ -95,12 +100,15 @@ class Pack(unittest.TestCase):
                 tidy(path)
 
         with mock.patch.object(shutil, "copyfile", failing(shutil.copyfile, True)), mock.patch.object(pack_plugin.os, "replace", failing(pack_plugin.os.replace, False)), \
-                mock.patch.object(Path, "unlink", failing(Path.unlink, False)), mock.patch.object(shutil, "rmtree", killed):
+                mock.patch.object(Path, "unlink", failing(Path.unlink, False)), mock.patch.object(pack_plugin.os, "fsync", failing(pack_plugin.os.fsync, False)), \
+                mock.patch.object(shutil, "rmtree", killed):
             try:
                 call()
                 return False
             except PermissionError:
                 return True
+            finally:
+                self.alone()
 
     def test_une_copie_coupee_se_reprend(self):
         root, copy = self.small()
@@ -108,27 +116,24 @@ class Pack(unittest.TestCase):
         def whole():
             """La copie est exactement le dépôt, et l'outil la reconnaît comme la sienne."""
             wanted = plan(root, root / "plugin")
-            self.assertEqual({n: p.read_bytes() for n, p in pack_plugin.listing(self.copy).items() if n != SEAL}, {n: p.read_bytes() for n, p in wanted.items()})
+            self.assertEqual({n: p.read_bytes() for n, p in listing(self.copy).items() if n != SEAL}, {n: p.read_bytes() for n, p in wanted.items()})
             self.assertEqual(copy(), [])
-            self.assertFalse((self.project / STAGE).exists())
+            self.assertFalse((self.copy / STAGE.parts[0]).exists(), "rien ne traîne")
 
         cuts = 0
         while True:  # première copie, coupée à chaque geste possible
             shutil.rmtree(self.project / "Plugins", ignore_errors=True)
-            shutil.rmtree(self.project / STAGE, ignore_errors=True)
             if not self.cut(copy, cuts):
                 break
             copy(check=True)
             copy()
             whole()
             cuts += 1
-        self.assertGreater(cuts, 8)
-        self.assertFalse(any((self.project / "Plugins").rglob("*.uplugin.*")))
+        self.assertGreater(cuts, 12)
 
         updates, turn = 0, 0
         while True:  # mise à jour : un fichier change, un arrive, un s'en va ; coupée deux fois, et le dépôt avance entre les deux
             turn += 1
-            shutil.rmtree(self.project / STAGE, ignore_errors=True)
             (root / "plugin" / "Vieux.txt").write_text("ancien", "utf-8")
             copy()
             (root / "plugin" / "Vieux.txt").unlink()
@@ -141,19 +146,133 @@ class Pack(unittest.TestCase):
             copy()
             whole()
             updates += 1
-        self.assertGreater(updates, 5)
+        self.assertGreater(updates, 8)
 
     def test_une_copie_coupee_garde_le_travail_des_autres(self):
         root, copy = self.small()
         copy()
         (root / "native/zone/realm.h").write_text("// deux", "utf-8")
         (root / "design/data/realm.json").write_text("[]", "utf-8")
-        self.assertTrue(self.cut(copy, 4), "coupée entre deux fichiers")
+        self.assertTrue(self.cut(copy, 7), "coupée entre deux fichiers")
         mine = self.copy / "Shared/native/zone/realm.h"
         mine.write_text("// à moi", "utf-8")
         with self.assertRaisesRegex(PackError, "modifiée sur place"):
             copy()
         self.assertEqual(mine.read_text("utf-8"), "// à moi")
+
+    def test_un_fichier_enregistre_pendant_la_copie_reste(self):
+        """La copie est relue, puis quelqu'un enregistre un fichier avant que le sien n'arrive : le sien reste."""
+        root, copy = self.small()
+        for late in ("Shared/native/zone/realm.h", "Source/Vieux.h"):
+            shutil.rmtree(self.project / "Plugins", ignore_errors=True)
+            (root / "plugin/Source/Vieux.h").write_text("//", "utf-8")
+            copy()
+            (root / "plugin/Source/Vieux.h").unlink()
+            (root / "native/zone/realm.h").write_text("// nouveau pour %s" % late, "utf-8")
+            real = shutil.copyfile
+
+            def meanwhile(a, b):
+                (self.copy / late).write_text("// à moi", "utf-8")
+                return real(a, b)
+
+            with mock.patch.object(shutil, "copyfile", meanwhile), self.assertRaisesRegex(PackError, late + " vient d'être modifié"):
+                copy()
+            self.assertEqual((self.copy / late).read_text("utf-8"), "// à moi")
+            with self.assertRaisesRegex(PackError, "modifiée sur place"):
+                copy()
+
+    def test_dit_tout_ce_qui_a_ete_modifie(self):
+        root, copy = self.small()
+        copy()
+        for row in range(12):
+            (self.copy / ("Note%d.txt" % row)).write_text("à moi", "utf-8")
+        with self.assertRaises(PackError) as refused:
+            copy()
+        for row in range(12):
+            self.assertIn("Note%d.txt" % row, str(refused.exception))
+
+    def test_un_sceau_illisible_se_dit(self):
+        root, copy = self.small()
+        copy()
+        good = json.loads((self.copy / SEAL).read_text("utf-8"))
+        for bad in ("", "{", "[]", "null", '{"a": 1}', json.dumps({"avant": good}), json.dumps({"avant": good, "apres": 3})):
+            (self.copy / SEAL).write_text(bad, "utf-8")
+            with self.assertRaisesRegex(PackError, "illisible", msg=bad):
+                copy()
+        (self.copy / SEAL).write_bytes(b"\xff\xfe{")
+        with self.assertRaisesRegex(PackError, "illisible"):
+            copy()
+
+    def gestures(self, call):
+        """Les gestes de la copie sur le disque, dans l'ordre : (geste, nom)."""
+        seen = []
+
+        def noted(real, kind, which):
+            def act(*args, **more):
+                seen.append((kind, args[which] if isinstance(args[which], int) else Path(args[which]).name))
+                return real(*args, **more)
+            return act
+
+        with mock.patch.object(pack_plugin.os, "replace", noted(pack_plugin.os.replace, "pose", 1)), mock.patch.object(Path, "unlink", noted(Path.unlink, "retire", 0)), \
+                mock.patch.object(pack_plugin.os, "fsync", noted(pack_plugin.os.fsync, "écrit", 0)), mock.patch.object(shutil, "copyfile", noted(shutil.copyfile, "copie", 0)):
+            call()
+        return seen
+
+    def test_l_ordre_des_gestes(self):
+        root, copy = self.small()
+        (root / "plugin/Source/Ancien").mkdir()
+        (root / "plugin/Source/Ancien/Vieux.h").write_text("//", "utf-8")
+        copy()
+        # Un renommage de casse : sous Windows, retirer l'ancien nom après avoir posé le neuf perdrait le fichier.
+        shutil.move(root / "plugin/Source/Ancien", root / "plugin/Source/ancien")
+        (root / "plugin/Source/ancien/Vieux.h").rename(root / "plugin/Source/ancien/vieux.h")
+        seen = self.gestures(copy)
+        self.assertEqual([kind for kind, _ in seen], ["copie", "écrit", "écrit", "pose", "retire", "pose", "écrit", "pose"])
+        self.assertEqual([name for kind, name in seen if kind in ("pose", "retire")], [SEAL, "Vieux.h", "vieux.h", SEAL])
+        self.assertFalse((self.copy / "Source/Ancien").exists(), "le dossier vidé s'en va")
+        self.assertTrue((self.copy / "Source/ancien/vieux.h").is_file())
+        self.assertEqual(self.gestures(copy), [], "rien à changer : rien n'est écrit, même le sceau")
+
+    def test_le_dernier_sceau_se_refait(self):
+        """Tout est posé, mais le sceau final a échoué : la copie suivante le pose, même sans autre fichier à changer."""
+        root, copy = self.small()
+        real, left = pack_plugin.os.replace, [len(plan(root, root / "plugin")) + 1]
+
+        def last(a, b):
+            left[0] -= 1
+            if left[0] < 0:
+                raise PermissionError("tenu")
+            return real(a, b)
+
+        with mock.patch.object(pack_plugin.os, "replace", last), self.assertRaises(PermissionError):
+            copy()
+        self.assertIn("avant", json.loads((self.copy / SEAL).read_text("utf-8")))
+        self.assertEqual(copy(), [])
+        self.assertNotIn("avant", json.loads((self.copy / SEAL).read_text("utf-8")))
+
+    def test_une_copie_sur_un_autre_disque(self):
+        """Plugins/Aelyra peut être un lien vers un autre disque, où un fichier ne se déplace pas d'un coup."""
+        root, copy = self.small()
+        real = pack_plugin.os.replace
+
+        def same_disk(a, b):
+            if not Path(a).resolve().is_relative_to(self.copy.resolve()) or not Path(b).resolve().is_relative_to(self.copy.resolve()):
+                raise OSError(18, "Invalid cross-device link")
+            return real(a, b)
+
+        with mock.patch.object(pack_plugin.os, "replace", same_disk):
+            self.assertTrue(copy())
+
+    def test_une_copie_refusee_par_le_disque_dit_quoi_faire(self):
+        real = pack_plugin.os.replace
+        with mock.patch.object(sys, "argv", ["pack_plugin", str(self.project)]), mock.patch.object(pack_plugin.os, "replace", side_effect=PermissionError("tenu")):
+            with self.assertRaisesRegex(SystemExit, "relancer la même commande"):
+                main()
+        self.assertIs(pack_plugin.os.replace, real)
+        with mock.patch.object(sys, "argv", ["pack_plugin", str(self.project)]), mock.patch("builtins.print") as said:
+            main()
+        self.assertIn("horloges", " ".join(str(line) for line in said.call_args_list))
+        self.assertEqual(pack(self.project), [])
 
     def test_un_fichier_qui_change_pendant_la_copie(self):
         root, copy = self.small()
@@ -165,7 +284,7 @@ class Pack(unittest.TestCase):
 
         with mock.patch.object(shutil, "copyfile", late), self.assertRaisesRegex(PackError, "pendant la copie"):
             copy()
-        self.assertFalse(self.copy.exists(), "rien n'est posé")
+        self.assertEqual(listing(self.copy), {}, "rien n'est posé")
         self.assertTrue(copy())
 
     def test_signale_un_projet_sans_controle_des_horloges(self):
@@ -173,10 +292,17 @@ class Pack(unittest.TestCase):
         self.assertTrue(unguarded(self.project), "aucun réglage")
         ini = self.project / "Config" / "DefaultGame.ini"
         ini.parent.mkdir()
+        section, both = "[/Script/Engine.GameNetworkManager]\n", ("bMovementTimeDiscrepancyDetection", "bMovementTimeDiscrepancyResolution")
         for text, open_door in (("=True", False), (" = true ", False), ("=1", False), ("=False", True), ("=0", True)):
-            ini.write_text("[/Script/Engine.GameNetworkManager]\nbMovementTimeDiscrepancyDetection%s\n" % text, "utf-8")
-            self.assertEqual(unguarded(self.project), open_door, text)
-        for text in ("; bMovementTimeDiscrepancyDetection=True\n", "[/Script/Autre.Reglage]\nbMovementTimeDiscrepancyDetection=True\n"):
+            for key, other in (both, both[::-1]):
+                ini.write_text(section + "%s=True\n%s%s\n" % (other, key, text), "utf-8")
+                self.assertEqual(unguarded(self.project), open_door, key + text)
+        for key in both:
+            ini.write_text(section + key + "=True\n", "utf-8")
+            self.assertTrue(unguarded(self.project), key + " seul")
+        ini.write_text(section + "%s=True\n%s=True\n%s=False\n" % (*both, both[0]), "utf-8")
+        self.assertTrue(unguarded(self.project), "la dernière valeur l'emporte")
+        for text in ("; %s=True\n; %s=True\n" % both, "[/Script/Autre.Reglage]\n%s=True\n%s=True\n" % both):
             ini.write_text(text, "utf-8")
             self.assertTrue(unguarded(self.project), text)
 

@@ -36,7 +36,7 @@ Le personnage bouge chez son joueur sans attendre, et le serveur refait chacun d
 - **Contre la triche** : un joueur qui ne répond pas à un ordre a 0,35 seconde, puis le serveur l'applique seul. Une allure inventée chez le client ne change rien chez le serveur. Au-delà de 0,35 seconde d'aller-retour, un ordre peut donc provoquer un petit recul.
 - **Les ordres gardent leur écart.** Un ralentissement de 0,3 seconde dure 0,3 seconde des deux côtés, même si le début et la fin arrivent ensemble. Un client modifié ne peut rogner qu'environ 0,1 seconde, la marge laissée aux joueurs dont les images sautent. Un ralentissement plus court que cela peut donc lui échapper.
 - **Une projection va au bout.** Une esquive demandée en plein vol est refusée, et un client qui n'envoie plus aucun pas est projeté comme les autres.
-- **Contre une horloge accélérée**, Unreal a un contrôle, éteint par défaut. Le projet du dépôt l'allume dans `Config/DefaultGame.ini` ; un autre projet doit reprendre cette partie. Le plugin et l'outil de copie préviennent si elle manque.
+- **Contre une horloge accélérée**, Unreal a un contrôle en deux réglages, éteints par défaut : `bMovementTimeDiscrepancyDetection` voit l'écart, `bMovementTimeDiscrepancyResolution` le corrige. Il faut les deux. Le projet du dépôt les allume dans `Config/DefaultGame.ini` ; un autre projet doit reprendre cette partie. Le plugin et l'outil de copie préviennent si elle manque.
 
 Le serveur place lui-même la caméra de chaque joueur : un client ne peut pas se faire envoyer ce qui se passe ailleurs sur la carte.
 
@@ -64,11 +64,11 @@ python -m unittest discover -s tests/zone -t .
 python -m unittest discover -s tests/story -t .
 ```
 
-`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai) et la mesure de charge, avec g++, Clang et les détecteurs d'erreurs de mémoire.
+`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
 
 Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, une personne, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent.
 
-Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` copie le plugin avec ses règles et ses données. L'outil refuse d'écraser une copie modifiée sur place. Si la copie est coupée en route, par un disque plein ou un fichier que tient Unreal, la même commande la reprend.
+Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` copie le plugin avec ses règles et ses données. L'outil refuse d'écraser une copie modifiée sur place. Si la copie est coupée en route, par un disque plein ou un fichier que tient Unreal, la même commande la reprend. Le plugin porte son propre `.gitattributes` : sans lui, Git pourrait changer les fins de ligne et l'outil croirait la copie modifiée.
 
 ## Limites
 
