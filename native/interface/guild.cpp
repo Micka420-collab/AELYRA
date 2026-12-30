@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <iterator>
 
 namespace aelyra::ui {
@@ -11,14 +12,14 @@ namespace {
 constexpr const char* kTabNames[Guild::kTabs][2] = {{"Équipe", "UI/ICO_Groupe"}, {"Membres", "UI/ICO_Banniere"}, {"Trésor", "UI/ICO_Coffre"}, {"Trophées", "UI/ICO_Coupe"}, {"Voix", "UI/ICO_Parole"}};
 constexpr const char* kScopes[2] = {"party", "guild"};
 constexpr const char* kRankIcons[] = {"UI/ICO_Etoile", "UI/ICO_Blason", "UI/ICO_Losange", "UI/ICO_Cercle"};
-constexpr long long kDay = 86400, kNever = 9000000000000000LL;
+constexpr long long kDay = 86400, kNever = 9000000000000000LL, kLost = 15;   // kLost : secondes sans réponse avant d'oublier une demande
 
 // Ce qu'un droit permet, à l'infinitif. Le retrait se dit avec sa limite.
 constexpr const char* kRights[][2] = {{"invite", "inviter"}, {"kick", "exclure"}, {"promote", "changer les rangs"}, {"withdraw", ""}, {"build", "bâtir et prendre au coffre"},
     {"decorate", "décorer"}, {"trophies", "choisir les trophées"}, {"pens", "soigner les animaux"}, {"deposit", "déposer"}, {"enter", "entrer dans les domaines"}};
 
 // Raison d'un mouvement dans le grand livre : ce que l'on en lit.
-constexpr const char* kReasons[][2] = {{"guild_deposit", "Dépôt"}, {"guild_withdraw", "Retrait"}, {"guild_take", "Pris au coffre"}, {"custody", "Frais de garde"},
+constexpr const char* kReasons[][2] = {{"guild_deposit", "Dépôt"}, {"guild_withdraw", "Retrait"}, {"guild_take", "Pris"}, {"custody", "Frais de garde"},
     {"estate_buy", "Domaine acheté"}, {"estate_upgrade", "Domaine agrandi"}, {"estate_room", "Pièce ajoutée"}, {"estate_sell", "Domaine vendu"}, {"coffer_open", "Coffre ouvert"},
     {"coffer_grow", "Coffre agrandi"}, {"furnish", "Meuble posé"}, {"unfurnish", "Meuble rangé"}, {"animal_product", "Produit des animaux"}, {"mount_equip", "Harnachement rendu"}, {"stud_fee", "Saillie"}};
 
@@ -116,6 +117,7 @@ void Guild::purse(long long gold, const std::map<std::string, long long>& bag) {
 void Guild::guild(const GuildState& state) {
     const bool was = joined();
     guild_ = state;
+    placed_.reset();
     list_all();
     if (was != joined()) show(tab_);                             // entrer ou sortir d'une guilde change tout l'onglet
 }
@@ -232,6 +234,7 @@ void Guild::answered(const Demand& sent, bool ok, const std::string& reason) {
     // Un champ n'est vidé que s'il porte encore le nom envoyé : la personne a pu commencer le suivant.
     if (ok && sent.verb == "guild.invite" && !sent.args.empty() && sent.args[0] == "c:" + trimmed(typed_)) typed_.clear();
     if (ok && sent.verb == "guild.create" && !sent.args.empty() && sent.args[0] == trimmed(found_name_)) found_name_.clear();
+    if (ok && sent.verb == "guild.exhibit") placed_ = sent.args;
     Board::answered(sent, ok, reason);
 }
 
@@ -272,12 +275,20 @@ int Guild::plinth(const std::string& boss) const {
     const auto it = std::find(guild_.shown.begin(), guild_.shown.end(), boss);
     return it == guild_.shown.end() ? -1 : int(it - guild_.shown.begin());
 }
+const Demand* Guild::pending(const std::string& verb) const {
+    const Demand* last = waiting(verb);
+    return last && std::llabs(now_ - last->at) < kLost ? last : nullptr;
+}
+const std::vector<std::string>& Guild::wanted() const {
+    const Demand* last = pending("guild.exhibit");
+    return last ? last->args : placed_ ? *placed_ : guild_.shown;
+}
 
 std::string Guild::need(const char* right) const {
     if (mine().rights.count(right)) return "";
-    std::vector<std::string> who;
-    for (auto& r : rules_.ranks) if (r.rights.count(right)) who.push_back(r.name);
-    return "Il faut être " + series(who, "ou");
+    std::string least;                                            // les rangs vont du plus haut au plus bas
+    for (auto& r : rules_.ranks) if (r.rights.count(right)) least = r.name;
+    return "Il faut être " + least;
 }
 
 std::vector<std::string> Guild::signers(const std::string& who) const {
@@ -303,13 +314,18 @@ long long Guild::drawable() const {
     return std::max(0LL, most);
 }
 
-std::string Guild::rights(const Rank& r) const {
-    std::vector<std::string> list;
+std::string Guild::rights(const Rank& r, const std::string& lead) const {
+    std::vector<std::string> list, barred;
+    std::string draws;
     for (auto& [id, what] : kRights) {
-        if (!r.rights.count(id)) continue;
-        list.push_back(*what ? what : r.unlimited ? "retirer l’or sans limite" : "retirer " + gold_text(r.per_day) + " par jour");
+        if (!r.rights.count(id)) { barred.push_back(what); continue; }
+        if (!*what) draws = r.unlimited ? "retirer l’or sans limite" : "retirer " + gold_text(r.per_day) + " par jour";
+        list.push_back(*what ? what : draws);
     }
-    return "Droits du rang " + r.name + " : " + series(list, "et") + ".";
+    if (lead.empty()) return "Droits du rang " + r.name + " : " + series(list, "et") + ".";
+    if (!draws.empty() && barred.empty()) list = {"tout faire", draws};
+    else if (!draws.empty() && barred.size() == 1) list = {draws, "tout faire, sauf " + barred[0]};
+    return lead + series(list, "et") + ".";
 }
 
 std::string Guild::ago(long long at) const { return now_ <= at ? "à l’instant" : "il y a " + (now_ - at < 60 ? seconds(now_ - at) : duration(now_ - at)); }
@@ -344,6 +360,7 @@ std::vector<std::string> Guild::people() const {
         std::stable_sort(heard.begin(), heard.end(), [](const Speaker* a, const Speaker* b) { return a->gain != b->gain ? a->gain > b->gain : a->heard > b->heard; });
         for (auto* s : heard) if (recent(s) || s->gain > 0) out.push_back(s->id);
         auto add = [&](const std::string& id) { if (!id.empty() && std::find(out.begin(), out.end(), id) == out.end()) out.push_back(id); };
+        if (voice_.on || focus_.on("Action")) add(at("Proche", people_));   // la fiche ouverte reste à la même personne, même si elle se tait
         add(sought_);
         for (auto& id : voice_.blocked) add(id);
         for (auto& id : voice_.muted) add(id);
@@ -393,7 +410,7 @@ void Guild::show(int to) {
     const bool turned = to != tab_;
     tab_ = (to + kTabs) % kTabs;
     if (turned && tab_ != Voices) sought_.clear();
-    if (turned) typed_.clear();
+    if (turned) { typed_.clear(); people_.clear(); }
     list_all();
     settle();
     static const std::vector<const char*> first[kTabs] = {{"Proche", "Treve"}, {"Ligne", "Proche", "Fonder"}, {"Caisse", "Proche", "Fonder"}, {"Ligne", "Proche", "Fonder"}, {"Proche", "Reglage"}};
@@ -504,7 +521,7 @@ Guild::Deed Guild::deed(int i) const {
         const int place = plinth(id);
         std::string why = need("trophies");
         if (why.empty() && !guild_.plinths) why = "Il faut un quartier général";
-        if (i == 0) return {place < 0 ? "Exposer" : "Ranger", !why.empty() || place >= 0 || int(guild_.shown.size()) < guild_.plinths ? why : "Tous les socles sont pris", true};
+        if (i == 0) return {place < 0 ? "Exposer" : "Ranger", !why.empty() || place >= 0 || int(wanted().size()) < guild_.plinths ? why : "Tous les socles sont pris", true};
         return i == 1 && place >= 0 ? Deed{"Avancer", !why.empty() ? why : place == 0 ? "Déjà sur le premier socle" : "", true} : none;
     }
     const GuildMember* m = member(id);
@@ -550,16 +567,19 @@ void Guild::set_rank(const std::string& who, const Rank& to) {
     question(name(who) + (up ? " passe " : " redescend ") + to.name + "\u00A0?", rights(to), up ? "Promouvoir" : "Rétrograder", {"guild.promote", who, to.id});
 }
 
-void Guild::exhibit(const std::string& boss, int step) {
-    // Deux gestes de suite s'ajoutent : le second part de la liste déjà demandée, pas de celle que le serveur a confirmée.
-    const Demand* last = waiting("guild.exhibit");
-    std::vector<std::string> list = last ? last->args : guild_.shown;
+bool Guild::exhibit(const std::string& boss, int step) {
+    // La demande porte toute la liste : un second geste part de celle déjà demandée. Le bouton montre encore l'état du serveur,
+    // et le répéter avant la réponse ne doit pas défaire le premier geste.
+    std::vector<std::string> list = wanted();
     const auto it = std::find(list.begin(), list.end(), boss);
-    if (step && it != list.end() && it != list.begin()) std::iter_swap(it, std::prev(it));
-    else if (!step && it != list.end()) list.erase(it);
-    else if (!step) list.push_back(boss);
-    ask("guild.exhibit", list);                                   // la liste entière, dans l'ordre des socles
+    const bool there = it != list.end();
+    if (step ? !there || it == list.begin() : there == (plinth(boss) < 0)) return refuse(kWait);
+    if (step) std::iter_swap(it, std::prev(it));
+    else if (there) list.erase(it);
+    else list.push_back(boss);
+    ask("guild.exhibit", list);                                   // dans l'ordre des socles
     cue("Valider");
+    return true;
 }
 
 void Guild::leave() {
@@ -578,12 +598,12 @@ bool Guild::act_deed(int i) {
         else { ask(i ? "voice.block" : "voice.mute", {id, (i ? voice_.blocked : voice_.muted).count(id) ? "false" : "true"}); cue("Valider"); }
     } else if (!joined()) {
         for (auto& o : offers_) if (o.id == id) question("Rejoindre " + o.name + "\u00A0?", "Tu entres au rang " + rank("recruit").name + ". On ne peut avoir qu’une guilde à la fois.", "Rejoindre", {"guild.accept", id});
-    } else if (tab_ == Trophies) exhibit(id, i ? -1 : 0);
+    } else if (tab_ == Trophies) return exhibit(id, i ? -1 : 0);
     else {
         const int is = order(member(id)->rank);
         if (i < 2) set_rank(id, rules_.ranks[size_t(i ? is + 1 : is - 1)]);
         else if (i == 2) question("Exclure " + who + "\u00A0?", who + " perd tout de suite son rang et l’accès au trésor. Pour revenir, il lui faudra une nouvelle invitation.", "Exclure", {"guild.kick", id}, true);
-        else question("Transmettre la guilde à " + who + "\u00A0?", who + " dirigera " + guild_.name + " et tu passeras " + rank("officer").name + ". Toi seul ne pourras pas revenir en arrière.", "Transmettre", {"guild.promote", id, "founder"}, true);
+        else question("Transmettre la guilde à " + who + "\u00A0?", who + " dirigera " + guild_.name + " et tu passeras " + rank("officer").name + ". Tu ne pourras pas revenir en arrière sans son accord.", "Transmettre", {"guild.promote", id, "founder"}, true);
     }
     return true;
 }
@@ -660,6 +680,8 @@ bool Guild::press(const std::string& zone, int i) {
     if (zone == "Reglage") {
         if (!voice_.on && level_ < rules_.voice_level) return refuse("La voix s’ouvre au niveau\u00A0" + number(rules_.voice_level));
         if (i && !voice_.on) return refuse("Active d’abord la voix");
+        const Demand* last = pending("voice.set");
+        if (i && last && last->args[0] == "false") return refuse(kWait);   // la voix vient d'être coupée : ne pas la rouvrir
         ask("voice.set", i ? std::vector<std::string>{"true", voice_.foes ? "false" : "true"} : std::vector<std::string>{voice_.on ? "false" : "true", "false"});
         cue("Valider");
         return true;
@@ -675,7 +697,6 @@ bool Guild::press(const std::string& zone, int i) {
     if (!again()) return false;                                   // un premier clic choisit, le second agit
     if (zone == "Demande") return focus_.go("Signer", 0);
     if (zone == "Case") return press("Objet", 0);
-    if (zone == "Ligne" && tab_ == Trophies) return act_deed(0);
     if (zone == "Proche" && tab_ == Team) return seek(chosen());
     if (zone == "Proche" && tab_ != Voices) return act_deed(0);
     return (zone == "Ligne" || zone == "Proche") && focus_.go("Action", 0);
@@ -771,7 +792,7 @@ void Guild::draw_table() {
         view_.shown(w, z.holds(i));
         if (!z.holds(i)) continue;
         const std::string& id = rows_[size_t(z.index(i))];
-        draw_row(view_, w, z.index(i) == z.at, lit("Ligne", i), focus_.on("Ligne"));
+        draw_row(view_, w, z.index(i) == z.at, lit("Ligne", i), here("Ligne"));
         if (!members) {
             const Victory& v = *victory(id);
             const int place = plinth(id);
@@ -816,7 +837,7 @@ void Guild::draw_people() {
         view_.shown(w, z.holds(i));
         if (!z.holds(i)) continue;
         const std::string& id = people_[size_t(z.index(i))];
-        draw_row(view_, w, z.index(i) == z.at, lit("Proche", i), focus_.on("Proche"));
+        draw_row(view_, w, z.index(i) == z.at, lit("Proche", i), here("Proche"));
         std::string icon = "UI/ICO_Groupe", who = name(id), state, mood = "Normal";
         double gain = 0;
         if (tab_ == Team) {
@@ -901,8 +922,8 @@ void Guild::draw_card() {
         } else if (recent(s)) d.facts.push_back({"Entendue", ago(s->heard), 0});
         if (!id.empty()) d.facts.push_back({"Signalements", number(rules_.voice_reports - static_cast<long long>(voice_.reported.size())) + " possibles aujourd’hui", 0});
         d.text = id.empty() ? "Les personnes que tu entends paraissent à gauche. Tu peux aussi en chercher une par son nom." : "Un blocage empêche aussi les envois d’or entre vous, sans dire pourquoi.";
-        what[0] = muted ? "Tu l’entendras de nouveau" : "Tu ne l’entends plus, sans qu’on le lui dise";
-        what[1] = blocked ? "Vous pourrez vous entendre" : "Vous ne vous entendez plus, dans aucun sens";
+        what[0] = muted ? "Tu l’entendras de nouveau" : "Elle n’en saura rien";
+        what[1] = blocked ? "Vous pourrez vous entendre" : "Plus aucun son entre vous";
         what[2] = "Prévient l’équipe du jeu";
     } else if (!joined()) {
         const auto o = std::find_if(offers_.begin(), offers_.end(), [&](const GuildInvite& x) { return x.id == id; });
@@ -911,9 +932,9 @@ void Guild::draw_card() {
             d.facts = {{"Membres", number(o->members) + " sur " + number(o->seats), 0}, {"Invitation", left(o->until), 0}};
             d.text = rights(rank("recruit"));
         } else {
-            d.title = "Les rangs"; d.kind = "Ce que chacun peut sortir du trésor"; d.image = "UI/ICO_Blason";
+            d.title = "Les rangs"; d.kind = "Ce que chacun peut retirer"; d.image = "UI/ICO_Blason";
             for (auto& r : rules_.ranks) d.facts.push_back({r.name, !r.rights.count("withdraw") ? "rien" : r.unlimited ? "sans limite" : gold_text(r.per_day) + " par jour", 0});
-            d.text = "On entre au rang " + rank("recruit").name + ". Au-delà de " + gold_text(rules_.two_keys) + " par jour, deux personnes doivent être d’accord.";
+            d.text = "Au-delà de " + gold_text(rules_.two_keys) + " par jour, il faut l’accord de deux personnes.";
         }
         what[0] = "Au rang " + rank("recruit").name;
     } else if (tab_ == Trophies) {
@@ -929,7 +950,7 @@ void Guild::draw_card() {
             d.facts = {{"Première victoire", "jour\u00A0" + number(v->first / kDay + 1), 0}, {"Depuis", duration(now_ - v->first), 0}, {"Meilleur temps", time_of(v->best), 0}, {"Victoires", number(v->count), 0}};
             d.text = "Groupe de la première fois : " + series(party, "et") + ".";
         }
-        what[0] = place < 0 ? "Sur le socle\u00A0" + number(static_cast<long long>(guild_.shown.size()) + 1) : "Libère le socle\u00A0" + number(place + 1);
+        what[0] = place < 0 ? "Sur le socle\u00A0" + number(static_cast<long long>(wanted().size()) + 1) : "Libère le socle\u00A0" + number(place + 1);
         what[1] = "Passe au socle\u00A0" + number(place);
     } else {
         const GuildMember* m = member(id);
@@ -940,11 +961,11 @@ void Guild::draw_card() {
             const std::string klass = catalog_.class_name(id == me_ ? my_class_ : m->class_id);
             d.image = kRankIcons[std::min(is, 3)];
             d.kind = rank(m->rank).name + (id == me_ ? " · toi" : "");
-            if (m->level) d.facts.push_back({"Niveau", number(m->level), 0});
-            if (!klass.empty()) d.facts.push_back({"Classe", klass, 0});
+            if (m->level) d.facts.push_back({"Niveau", number(m->level) + (klass.empty() ? "" : " · " + klass), 0});
+            else if (!klass.empty()) d.facts.push_back({"Classe", klass, 0});
             d.facts.push_back({"Membre depuis", duration(now_ - m->since), 0});
             if (m->online >= 0) d.facts.push_back({"En jeu", m->online ? "oui" : "non", m->online ? 1 : 0});
-            d.text = rights(rank(m->rank));
+            d.text = rights(rank(m->rank), id == me_ ? "Tu peux " : "Peut ");
             if (is > 1) what[0] = "Nouveau rang : " + rules_.ranks[size_t(is - 1)].name;
             if (is < last) what[1] = "Nouveau rang : " + rules_.ranks[size_t(is + 1)].name;
             what[2] = "Quitte la guilde aussitôt";
@@ -970,7 +991,7 @@ void Guild::draw_treasury() {
     if (!on) return;
     view_.text("Tresor_Or", gold_text(guild_.gold));
     view_.text("Tresor_Garde", guild_.custody ? "Garde : " + gold_text(guild_.custody) + " par semaine" : "Aucun frais de garde");
-    const std::string what[kTills] = {"Ta bourse : " + gold_text(gold_), "Jusqu’à " + gold_text(drawable()) + " sans signature", "Une autre personne devra signer"};
+    const std::string what[kTills] = {"Ta bourse : " + gold_text(gold_), "Jusqu’à " + gold_text(drawable()) + " sans signature", "À signer à deux"};
     for (int i = 0; i < kTills; ++i) {
         const std::string w = Focus::name("Caisse", i);
         const Deed d = till(i);
@@ -984,7 +1005,7 @@ void Guild::draw_treasury() {
         view_.shown(w, asks.holds(i));
         if (!asks.holds(i)) continue;
         const GuildRequest& q = *std::find_if(guild_.requests.begin(), guild_.requests.end(), [&](const GuildRequest& x) { return x.id == asks_[size_t(asks.index(i))]; });
-        draw_row(view_, w, asks.index(i) == asks.at, lit("Demande", i), focus_.on("Demande"));
+        draw_row(view_, w, asks.index(i) == asks.at, lit("Demande", i), here("Demande"));
         view_.text(w + "_Nom", q.who == me_ ? "Ta demande" : name(q.who));
         view_.text(w + "_Or", gold_text(q.gold));
     }
@@ -1000,6 +1021,7 @@ void Guild::draw_treasury() {
     }
 
     for (int i = 0; i < 2; ++i) draw_tab(view_, Focus::name("Rayon", i), i ? "Ton sac" : "Le coffre", i ? "UI/ICO_Sac" : "UI/ICO_Coffre", from_bag_ == (i == 1), lit("Rayon", i));
+    for (int i = 0; i < 2; ++i) view_.style(Focus::name("Rayon", i) + "_Halo", lit("Rayon", i) ? "Vif" : "Vide");   // le rayon ouvert, déjà vert, ne dirait pas que le choix est sur lui
     const Zone& grid = focus_.zone("Case");
     const std::map<std::string, long long>& stock = from_bag_ ? bag_ : guild_.chest;
     for (int i = 0; i < grid.slots(); ++i) {
@@ -1008,6 +1030,7 @@ void Guild::draw_treasury() {
             t.item = shelf_[size_t(grid.index(i))];
             t.count = stock.at(t.item);
             t.chosen = grid.index(i) == grid.at;
+            t.far = !here("Case");
             if (!catalog_.item(t.item).tradable) { t.mark = "UI/ICO_Cadenas"; t.dim = true; }
         }
         t.lit = grid.holds(i) && lit("Case", i);
@@ -1062,7 +1085,7 @@ void Guild::draw_voice() {
         if (!known) continue;
         const VoiceMode& m = voice_.modes[size_t(i)];
         const bool mine = m.id == mode_;
-        draw_row(view_, w, mine, lit("Mode", i), focus_.on("Mode"));
+        draw_row(view_, w, mine, lit("Mode", i), here("Mode"));
         view_.image(w + "_Marque", mine ? "UI/ICO_Coche" : "UI/ICO_Cercle");
         view_.text(w + "_Nom", m.name);
         view_.text(w + "_Portee", m.allowed ? metres(m.metres) : "On ne crie pas ici");
@@ -1149,19 +1172,29 @@ void Guild::draw() {
 
     std::vector<std::pair<Act, std::string>> help;
     const std::string zone = focus_.current();
+    const int index = focus_.zone(zone).at;
     std::string go = "Valider";                                   // ce que fait Entrée ici
     if (zone == "Treve" || zone == "Reglage") go = "Changer";
     else if (zone == "Mode" || zone == "Rayon" || zone == "Onglet") go = "Choisir";
     else if (zone == "Ecrit") go.clear();
     else if (zone == "Demande") go = "Ses gestes";
     else if (zone == "Proche" && tab_ == Team) go = chosen() == me_ ? "" : "Régler sa voix";
-    else if (zone == "Ligne" || zone == "Proche") go = tab_ == Trophies || !(joined() || tab_ == Voices) ? deed(0).text : deed(0).shown ? "Ses gestes" : "";
+    else if (zone == "Ligne" || zone == "Proche") go = !(joined() || tab_ == Voices) ? deed(0).text : deed(0).shown ? "Ses gestes" : "";
+    else if (zone == "Action") go = deed(index).text;
+    else if (zone == "Caisse") go = till(index).text;
+    else if (zone == "Signer") go = sign(index).text;
+    else if (zone == "Case" || zone == "Objet") go = shelf().text;
+    else if (zone == "Banque") go = "Ouvrir la banque";
+    else if (zone == "Nommer") go = nearest().text;
+    else if (zone == "Partir") go = leaving().text;
+    else if (zone == "Fonder") go = founding().text;
     if (!go.empty() && focus_.zone(zone).count) help.push_back({Act::Accept, go});
     help.push_back({Act::NextTab, "Onglet suivant"});
     if (names && nearest().why.empty()) help.push_back({Act::Alt2, tab_ == Members ? "Écrire un nom" : "Chercher un nom"});
     if (founds) help.push_back({Act::Alt2, "Écrire le nom"});
     if (zone == "Demande") help.push_back({Act::Alt1, request() && request()->who == me_ ? "Annuler" : "Refuser"});
     if (zone == "Proche" && tab_ == Voices) help.push_back({Act::Alt1, deed(0).text + " le son"});
+    if (zone == "Ligne" && tab_ == Trophies && deed(0).shown) help.push_back({Act::Alt1, deed(0).text});
     help.push_back({Act::Back, "Fermer"});
     draw_hints(help);
 }

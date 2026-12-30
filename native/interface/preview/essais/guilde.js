@@ -14,7 +14,14 @@ export default {
   demarrer(jeu, donnees) {
     this.jeu = jeu; this.moi = donnees.heros.id; this.m = structuredClone(donnees.monde); this.r = donnees.regles; this.b = donnees.bareme;
     jeu.feed("regles", this.r); jeu.feed("heros", donnees.heros); jeu.feed("portee", donnees.portee); this.mode = donnees.portee.mode;
+    if (globalThis.document) this.telephone(jeu);
     this.revenir(jeu); jeu.feed("montrer", { onglet: 0 });
+  },
+  telephone(jeu) {                                                                                // téléphone droit : les onglets suivent la page, l'en-tête leur laisse la place
+    for (let i = 0; i < 5; i++) { const o = jeu.widget(`Onglet_0${i}`); o.classList.add("suit"); o.style.setProperty("--n", i); }
+    const droit = n => `clamp(0px, (100vh - 100vw) * 999, ${n}px)`;                               // n points si l'écran est plus haut que large, 0 sinon
+    jeu.widget("Entete_Nom").style.translate = `calc(-1 * ${droit(834)}) calc(-1 * ${droit(38)})`;   // au-dessus des onglets, sur la première page
+    jeu.widget("Entete_Ligne").style.maxHeight = "clamp(0px, (100vw - 100vh) * 999, 26px)";
   },
   revenir(jeu) { for (const [quoi, valeur] of Object.entries(this.vue(jeu))) jeu.feed(quoi, valeur); },
   temps(jeu) { for (const quoi of ["equipe", "voix"]) jeu.feed(quoi, this.vue(jeu)[quoi]); },   // une trêve qui s'ouvre, une voix qui s'éloigne
