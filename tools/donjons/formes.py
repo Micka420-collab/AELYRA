@@ -16,7 +16,7 @@ from .bruits import lisse, volume
 from .matieres import TUILE_M
 
 EMISSIFS = ("Seve", "Braise", "Eau")                       # matières sans texture : lumière ou eau, écrites par la matière maîtresse
-FIGEES = ("Ecaille", "Ecrits", "Craie")                    # textures dessinées pour une pièce : leurs UV ne suivent pas l'échelle
+FIGEES = ("Ecaille", "Ecrits", "Craie", "Chanvre", "Passementerie", "Broderie")    # dessinées pour une pièce ou rangées en bandes : leurs UV ne suivent pas l'échelle
 
 
 class Maille:
@@ -57,7 +57,7 @@ class Maille:
         r = Maille()
         for p, n, uv, c, t, mat in self.lots:
             q = n @ inv.T
-            if abs(e - 1) > 0.02 and mat not in FIGEES:     # une pièce agrandie garde le grain de sa matière
+            if abs(e - 1) > 0.02 and mat.split("_")[0] not in FIGEES:     # une pièce agrandie garde le grain de sa matière
                 uv = uv * e
             r.lots.append((p @ a.T + b, q / np.linalg.norm(q, axis=1, keepdims=True).clip(1e-12), uv, c, t[:, ::-1] if retourne else t, mat))
         return r
@@ -507,6 +507,12 @@ def courbe(points, n):
     return np.stack([np.interp(np.linspace(0, q[-1], n), q, fin[:, k]) for k in range(3)], 1)
 
 
+def cotes_rond(rayon, d=0, mini=(8, 6, 4, 3)):
+    """Nombre de côtés d'une pièce ronde : à deux mètres, l'angle ne dépasse jamais du cercle de plus d'un pixel."""
+    e = (0.0020, 0.0070, 0.022, 0.060)[d]
+    return max(mini[d], int(np.ceil(np.pi / np.arccos(max(1 - e / max(rayon, e), -1.0)))))
+
+
 def _tour(an, tour, tuile):
     """Abscisse de texture autour d'une pièce ronde, sans couture : un nombre entier de tuiles, ou un aller-retour quand le tour est plus court qu'une tuile."""
     if an[-1] - an[0] < 2 * np.pi - 1e-6:
@@ -599,23 +605,45 @@ def tournage(m, profil, matiere, cotes=16, o=(0, 0, 0), section=None, tuile=None
     return m
 
 
-def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere="Os", haut=None, tete=1.0, creux_bas=True):
-    """Côte du Titan : section ovale, crête sur le dos, bouts renflés. `gros` et `fin` : rayons au pied et à la pointe."""
-    n0 = np.linalg.norm(np.diff(np.asarray(points, float), axis=0), axis=1).sum() / pas
-    n = max(4, int(n0 * (1, 0.6, 0.36, 0.2)[d]) + 1)
-    k = max(5, int(cotes * (1, 0.7, 0.5, 0.42)[d]))
-    q = courbe(points, n)
-    s = np.linspace(0, 1, n)
+def courbe_souple(points, pas, angle):
+    """Courbe lisse dont les points se resserrent là où elle tourne : jamais plus de `pas` mètres ni de `angle` radians entre deux."""
+    q = courbe(points, 401)
+    t = _unite(np.gradient(q, axis=0))
+    dl = np.linalg.norm(np.diff(q, axis=0), axis=1)
+    da = np.arccos(np.clip((t[1:] * t[:-1]).sum(1), -1, 1))
+    f = np.concatenate([[0], np.cumsum(np.maximum(dl / pas, da / angle) * 0.5 + (dl / pas + da / angle) * 0.25)])
+    n = max(4, int(np.ceil(f[-1])) + 1)
+    x = np.linspace(0, f[-1], n)
+    return np.stack([np.interp(x, f, q[:, k]) for k in range(3)], 1)
+
+
+def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere="Os", haut=None, tete=1.0, creux_bas=True, taches=()):
+    """Côte du Titan : section ovale, crête sur le dos, bouts renflés, noeuds. `gros` et `fin` : rayons au pied et à la pointe.
+    `taches` : abscisses (0 à 1) d'où l'eau du cuivre a coulé ; l'os y verdit."""
+    q = courbe_souple(points, pas * (1, 1.6, 2.6, 4.5)[d], (0.12, 0.25, 0.50, 0.90)[d])
+    n = len(q)
+    k = max(5, int(round(max(cotes, 12, min(26, 2 * np.pi * gros / 0.115)) * (1, 0.62, 0.42, 0.34)[d])))
+    l0 = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+    s = l0 / l0[-1]
     ray = gros + (fin - gros) * s ** 0.8
     ray = ray * (1 + 0.42 * tete * lisse(s, 0.10, 0.0) + 0.22 * tete * lisse(s, 0.93, 1.0))
     g = r.uniform(0, 50)
-    relief = lambda l, a: 1 + 0.055 * np.sin(l * 2.1 + g) + 0.035 * np.sin(l * 5.3 + 2 * a + g) + 0.05 * np.cos(3 * a + 0.5 * l)
+    noeuds = [(r.uniform(0.12, 0.88) * l0[-1], r.uniform(0, 2 * np.pi), r.uniform(0.05, 0.13), r.uniform(0.7, 1.5)) for _ in range(int(min(5, 1 + l0[-1] / (9 * gros))))] if tete > 0 else []
+
+    def relief(l, a):
+        z = 1 + 0.055 * np.sin(l * 2.1 + g) + 0.035 * np.sin(l * 5.3 + 2 * a + g) + 0.05 * np.cos(3 * a + 0.5 * l)
+        for lc, ac, f, e in noeuds if d < 2 else ():
+            z = z + f * np.exp(-((l - lc) / (e * gros)) ** 2 - ((np.angle(np.exp(1j * (a - ac)))) / 0.62) ** 2)
+        return z
     sec = lambda a: 1 + 0.16 * np.clip(np.cos(a), 0, 1) ** 3 - 0.06 * np.cos(2 * a)
     ton = r.uniform(0.35, 0.7)
 
     def couleur(l, a):
         z = np.broadcast_to((l / max(l[-1], 1e-6))[:, None], (len(l), len(a)))
         cr = (0.55 * lisse(z, 0.10, 0.0) if creux_bas else 0 * z) + 0.12
+        for t in taches:                                    # une coulure par cercle, plus longue d'un côté
+            bas = np.clip((t - z) * l[-1], 0, None)
+            cr = np.maximum(cr, 0.95 * (z <= t) * np.exp(-bas / (0.22 + 0.30 * np.abs(np.sin(2.5 * a + 9 * t)))))
         return np.stack([np.full_like(z, ton), cr, np.broadcast_to(0.35 * np.clip(np.cos(a), 0, 1) ** 4, z.shape), 0 * z], -1)
     return balayage(m, q, np.column_stack([ray, ray * plat]), matiere, cotes=k, section=sec, relief=relief if d < 3 else None, c=couleur, haut=haut, dec=tuple(r.uniform(0, 1, 2)))
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 import numpy as np
 
 from .bruits import lisse, volume
+from .ferrures import clou, collier, corde, lampe_seve, ligature, sabot
 from .formes import (SOL, Maille, alea, appareil, balayage, bloc, boite, centre, courbe, coupe_convexe, ecaille, grille, opus, oriente, os_long, pavage,
                      plan, pose, rectangle, tournage)
 
@@ -143,22 +144,6 @@ def cote(genre, d=0, v=0):
     return m
 
 
-def sabot(m, o, rayon, d=0):
-    k = (14, 10, 7, 5)[d]
-    tournage(m, [(rayon * 1.10, -0.3), (rayon * 1.10, 0.05), (rayon * 1.03, 0.09), (rayon * 0.97, 0.26), (rayon * 1.03, 0.30), (rayon * 1.0, 0.345), (rayon * 0.80, 0.36)],
-             "Cuivre", cotes=k, o=o, c=(0.5, 0.25, 0.35, 0))
-
-
-def collier(m, o, rayon, d=0, h=0.13):
-    k = (14, 10, 7, 5)[d]
-    tournage(m, [(rayon * 0.9, -h), (rayon * 1.14, -h * 0.92), (rayon * 1.18, -h * 0.55), (rayon * 1.10, -h * 0.45), (rayon * 1.10, h * 0.45), (rayon * 1.18, h * 0.55),
-                 (rayon * 1.14, h * 0.92), (rayon * 0.9, h)], "Cuivre", cotes=k, o=o, c=(0.45, 0.2, 0.5, 0))
-    if d == 0:
-        for i in range(6):
-            t = i * np.pi / 3 + 0.4
-            rivet(m, np.add(o, (rayon * 1.10 * np.cos(t), rayon * 1.10 * np.sin(t), 0)), (np.cos(t), np.sin(t), 0))
-
-
 def rivet(m, o, n, e=0.020, matiere="Cuivre"):
     n = np.asarray(n, float) / np.linalg.norm(n)
     u = np.cross(n, (0, 0, 1) if abs(n[2]) < 0.9 else (1, 0, 0))
@@ -206,14 +191,8 @@ def arc_couloir(d=0, v=0):
         z = np.array([-0.55, 0.15, 1.2, 2.2, zs + a * arche(1.78) - 0.05, zs + a * arche(1.36) - 0.08, zs + a * arche(0.8) - 0.09, zs + a - 0.12])
         os_long(m, np.column_stack([g * x, 0 * x, z]), 0.20, 0.145, r, d, cotes=11, haut=(-g, 0, 0), tete=0.8)
         sabot(m, (g * 1.88, 0, 0), 0.29, d)
-    m.joint(Maille_collier_x(0.165, d), pose(0, 0, zs + a - 0.12))
+    collier(m, (0, 0, zs + a - 0.12), 0.165, d, h=0.10, axe=(1, 0, 0), ouvre=(0, -0.6, 1))
     return m
-
-
-def Maille_collier_x(rayon, d):
-    un = Maille()
-    collier(un, (0, 0, 0), rayon, d, h=0.10)
-    return un.deplacee(pose(roulis=90))
 
 
 def clef(d=0, v=0):
@@ -235,23 +214,6 @@ def tord_z(p, k, z0):
     a = (p[:, 2] - z0) * k
     c, s = np.cos(a), np.sin(a)
     return np.column_stack([p[:, 0] * c - p[:, 1] * s, p[:, 0] * s + p[:, 1] * c, p[:, 2]])
-
-
-def lampe_seve(d=0, e=1.0):
-    """Goutte de sève ambrée tenue par trois griffes de cuivre. Accrochée en haut, à l'origine ; 48 cm de haut."""
-    m = Maille()
-    n = (14, 9, 6, 5)[d]
-    if d < 2:
-        balayage(m, [(0, 0, 0.02), (0, 0, -0.14)], 0.011, "Cuivre", cotes=5)
-    tournage(m, np.array([(0, -0.475), (0.045, -0.455), (0.092, -0.395), (0.108, -0.330), (0.090, -0.260), (0.050, -0.205), (0.0, -0.18)])[:: 1 if d < 2 else 2], "Lampe", cotes=n, vif=9)
-    tournage(m, [(0.0, -0.215), (0.074, -0.215), (0.066, -0.170), (0.030, -0.135), (0.0, -0.12)], "Cuivre", cotes=n)
-    if d < 2:
-        for i in range(3):
-            g = pose(lacet=120 * i)
-            un = Maille()
-            balayage(un, courbe([(0.066, 0, -0.18), (0.128, 0, -0.27), (0.120, 0, -0.39), (0.040, 0, -0.485)], 7 if d == 0 else 4), np.linspace(0.013, 0.006, 7 if d == 0 else 4), "Cuivre", cotes=5, c=(0.6, 0, 0.6, 0))
-            m.joint(un, g)
-    return m if e == 1.0 else m.deplacee(pose(e=e))
 
 
 def applique(d=0, v=0):
@@ -342,14 +304,6 @@ def rebord(chute=2.5, d=0, v=0):
         corde(m, [(-1.68, -0.15, 0.90), (-1.25, 0.12, 0.35), (-1.05, 0.22, -0.55), (-0.98, 0.20, -1.30)], 0.022, d)
         corde(m, [(1.68, -0.05, 0.90), (1.52, 0.10, 0.42), (1.47, 0.17, -0.25)], 0.022, d)
     return m
-
-
-def corde(m, points, rayon=0.02, d=0, matiere="Toile", c=(0.95, 0.1, 0.3, 0)):
-    q = np.asarray(points, float)
-    l = np.linalg.norm(np.diff(q, axis=0), axis=1).sum()
-    n = max(3, int(l / (0.10, 0.25, 0.5, 1.0)[d]) + 1)
-    return balayage(m, courbe(q, n), rayon, "Bois" if matiere == "Toile" else matiere, cotes=(6, 5, 4, 3)[d], tuile=0.25, c=c,
-                    relief=(lambda l, a: 1 + 0.13 * np.cos(3 * a - l * 60)) if d == 0 else None)
 
 
 def gravats(v=0, d=0, rayon=0.9, n=14):

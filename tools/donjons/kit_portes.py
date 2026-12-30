@@ -116,9 +116,7 @@ def chambranle(v=0, d=0, secret=False):
         q = np.vstack([q, [(-g * 0.22, -0.21 - 0.05 * (g > 0), NAISSANCE + FLECHE + 0.52)]])
         os_long(m, q, 0.155, 0.060, r, d, cotes=10, haut=(0, -1, 0), tete=0.9)
         sabot(m, (g * 1.80, -0.12, 0), 0.235, d)
-    noeud = Maille()
-    collier(noeud, (0, 0, 0), 0.155, d, h=0.12)
-    m.joint(noeud, pose(0, -0.20, NAISSANCE + FLECHE + 0.31, roulis=90))
+    collier(m, (0, -0.21, NAISSANCE + FLECHE + 0.31), 0.155, d, h=0.12, axe=(1, 0, 0), ouvre=(0, -0.5, 1))
     m.joint(anneau_rompu(0.235, d), pose(0, -0.40, NAISSANCE + FLECHE + 0.30))
     return m
 

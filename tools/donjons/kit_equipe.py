@@ -287,9 +287,7 @@ def enseigne_casque(d=0):
     z, y = CASQUE_Z + 0.95, CASQUE_Y
     os_long(m, [(0, 0.45, z - 1.7), (0, -0.30, z - 0.55), (0, -1.15, z + 0.22), (0, y - 0.05, z + 0.34), (0, y - 0.85, z - 0.02)], 0.34, 0.15, r, d, cotes=11, haut=(1, 0, 0), pas=0.35, tete=0.55)
     for t in (0.0, 0.20):                                   # deux cercles serrés
-        un = Maille()
-        collier(un, (0, 0, 0), 0.25, d, h=0.07)
-        m.joint(un, pose(0, y + 0.42 + t, z + 0.33, tangage=90))
+        collier(m, (0, y + 0.42 + t, z + 0.33), 0.20, d, h=0.07, axe=(0, 1, -0.10), ouvre=(0.5, 0, -1))
     m.joint(chaine(3, 0.42, 0.042, d, haut=0.0, graine=2, matiere="Cuivre", large=0.62), pose(0, y, z + 0.14))
     m.joint(casque_geant(CASQUE_H, d), pose(0, y, CASQUE_Z, lacet=0, tangage=-5))
     return m

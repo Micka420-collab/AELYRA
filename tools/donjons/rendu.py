@@ -10,7 +10,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .matiere_maitresse import BRAISE, CASCADE, EAU, JOUR, LAMPE, SEVE, VIEILLIR as K
+from .matiere_maitresse import BRAISE, CASCADE, EAU, JOUR, LAMPE, NU, PATINES, SEVE, VELOURS, VIEILLIR as K
+from .matieres import ETOFFES
 
 
 def neuf():
@@ -122,14 +123,32 @@ def pierre(nom, dossier):
     c = N.n("VectorMath", bc, None, operation="SCALE")
     c.node.inputs["Scale"].default_value = 1.0
     N.met(c.node.inputs["Scale"], f)
+    # 1 bis. l'usure : la matière du dessous, là où l'on frotte
+    if nom in NU:
+        u = NU[nom]
+        val = N.plus(arete, N.plus(N.fois(N.moins(grain, 0.5), 0.55), N.fois(N.moins(h, 0.5), 0.35)))
+        if "appret" in u:
+            q = u["appret"]
+            ap = N.lisse(val, u["seuil"] - q["avance"], u["seuil"] - q["avance"] + 0.03)
+            c, rug = N.mix(ap, c, q["couleur"]), N.mixf(ap, rug, q["rugosite"])
+        nu = N.lisse(val, u["seuil"], u["seuil"] + u["large"])
+        c = N.mix(N.fois(nu, 0.90), c, N.mix(1.0, u["couleur"], N.n("CombineColor", *(N.plus(0.72, N.fois(h, 0.40)),) * 3), "MULTIPLY"))
+        rug, met = N.mixf(nu, rug, u["rugosite"]), N.mixf(nu, met, u["metal"])
+    if nom in ETOFFES:                                       # le duvet : les mêmes calculs que dans Unreal, sans modèle d'éclairage à part
+        lw = N.g.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.5
+        f = N.plus(1.0, N.fois(N.calc("POWER", lw.outputs[1], 3.0), VELOURS))
+        c = N.n("VectorMath", c, None, operation="SCALE")
+        N.met(c.node.inputs["Scale"], f)
     # 2. patine : elle part des creux et des coulures, et gagne avec la valeur de l'instance
     s = N.plus(N.plus(N.fois(grand, 0.46), N.fois(coule, 0.26)), N.plus(N.fois(creux, 0.30), N.fois(N.moins(1.0, h), 0.22)))
-    seuil = N.moins(1.05, N.fois(patine, 0.92))
+    seuil = N.moins(1.05 - PATINES.get(nom, {}).get("avance", 0.0), N.fois(patine, 0.92))
     mp = N.fois(N.lisse(s, N.moins(seuil, 0.10), N.plus(seuil, 0.12)), 0.88)
     mo = N.lisse(N.plus(nz, N.fois(N.moins(grain, 0.5), 0.7)), 0.30, 0.80)            # debout : turquoise ; couché : mousse
     mp = N.fois(mp, N.mixf(mo, 1.0, K["mousse_part"].get(nom, 1.0)))
-    c = N.mix(mp, c, N.mix(mo, N.mix(grain, K["patine_sombre"], K["patine_claire"]), N.mix(grain, K["mousse_sombre"], K["mousse_claire"])))
-    rug, met = N.mixf(mp, rug, K["patine_rugosite"]), N.mixf(mp, met, 0.0)
+    pa = PATINES.get(nom) or dict(sombre=K["patine_sombre"], claire=K["patine_claire"], rugosite=K["patine_rugosite"])
+    debout = N.mix(grain, pa["sombre"], pa["claire"])
+    c = N.mix(mp, c, N.mix(mo, debout, N.mix(grain, K["mousse_sombre"], K["mousse_claire"])) if nom not in PATINES else debout)
+    rug, met = N.mixf(mp, rug, pa["rugosite"]), N.mixf(mp, met, 0.0)
     # 3. cendre : elle tombe sur ce qui regarde le ciel
     mc = N.fois(N.lisse(N.plus(nz, N.fois(N.moins(grain, 0.5), 0.5)), 0.45, 0.95), N.lisse(N.plus(N.fois(cendre, 1.3), N.fois(N.moins(grand, 0.5), 0.8)), 0.25, 0.85))
     c = N.mix(mc, c, K["cendre"])
@@ -183,20 +202,30 @@ def braise():
 
 
 def lampe_de_seve(dossier):
-    """Une goutte de sève pleine : rousse au bord, dorée au coeur, traversée de veines."""
+    """La goutte de sève. Couleur de sommet : R hauteur dans la goutte, V au-dessus du niveau, B col du verre, A force."""
+    K_ = LAMPE
     N = Noeuds("M_Donjon_Lampe")
+    va = N.g.nodes.new("ShaderNodeAttribute"); va.attribute_name = "Usure"
+    vc = N.separe(va.outputs[0])
     geo = N.g.nodes.new("ShaderNodeNewGeometry")
-    ma = N.g.nodes.new("ShaderNodeTexImage")
-    ma.image, ma.projection, ma.projection_blend = image(Path(dossier) / "T_Donjon_Masques.png"), "BOX", 0.35
-    N.met(ma.inputs[0], N.n("VectorMath", geo.outputs["Position"], (1 / LAMPE["veines_m"],) * 3, operation="MULTIPLY"))
-    s = N.separe(ma.outputs[0])
-    lw = N.g.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.35
-    vif = N.fois(N.moins(1.0, lw.outputs[1]), N.plus(0.55, N.fois(N.lisse(s[0], 0.30, 0.75), 0.65)))
+    def lit(m):
+        t = N.g.nodes.new("ShaderNodeTexImage")
+        t.image, t.projection, t.projection_blend = image(Path(dossier) / "T_Donjon_Masques.png"), "BOX", 0.35
+        N.met(t.inputs[0], N.n("VectorMath", geo.outputs["Position"], (1 / m,) * 3, operation="MULTIPLY"))
+        return N.separe(t.outputs[0])
+    veines, bulles = lit(K_["veines_m"]), lit(K_["bulles_m"] * 8)
+    lw = N.g.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.42
+    face = N.moins(1.0, lw.outputs[1])
+    fil = N.lisse(N.calc("ABSOLUTE", N.moins(veines[0], 0.5)), 0.075, 0.0)                       # des veines fines, plus claires, là où la résine a coulé en deux fois
+    vif = N.fois(N.fois(face, N.plus(0.74, N.fois(fil, 0.42))), N.plus(0.55, N.fois(vc[0], 0.75)))      # la lie, au fond, retient la lumière
+    vif = N.plus(vif, N.fois(N.fois(N.lisse(bulles[1], 0.72, 0.90), face), 0.34))                                        # des bulles prises dans la résine
+    c = N.mix(N.lisse(vif, 0.10, 0.45), K_["fond"], N.mix(N.lisse(vif, 0.40, 1.0), K_["bord"], K_["coeur"]))
+    force = N.mixf(vc[1], N.plus(0.20, vif), N.fois(lw.outputs[1], K_["vide_lueur"] * 3))
     b = N.g.nodes.new("ShaderNodeBsdfPrincipled")
-    b.inputs["Base Color"].default_value = (0.05, 0.018, 0.004, 1)
-    b.inputs["Roughness"].default_value = 0.16
-    N.met(b.inputs["Emission Color"], N.mix(vif, LAMPE["bord"], LAMPE["coeur"]))
-    N.met(b.inputs["Emission Strength"], N.fois(N.fois(N.plus(0.22, vif), N.objet("seve")), LAMPE["force"]))
+    N.met(b.inputs["Base Color"], N.mix(vc[1], K_["corps"], K_["vide"]))
+    b.inputs["Roughness"].default_value = K_["rugosite"]
+    N.met(b.inputs["Emission Color"], c)
+    N.met(b.inputs["Emission Strength"], N.fois(N.fois(N.fois(force, va.outputs[3]), N.objet("seve")), K_["force"]))
     return N.fin(b.outputs[0])
 
 
