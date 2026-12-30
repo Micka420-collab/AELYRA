@@ -213,9 +213,22 @@ class TestsLecteur(Heros):
         with self.assertRaisesRegex(ValueError, 'duel'):
             m.comparer(rapport('avant', 'base'), apres)
 
-    def passage(self, phase, incident=None, raccord=True):
-        """Joue mesurer() en entier : horloge simulée, une image toutes les 10 ms."""
+    def passage(self, phase, incident=None, raccord=True, retard=0, muet=()):
+        """Joue mesurer() en entier : horloge simulée, une image toutes les 10 ms.
+        `retard` est le nombre d'images avant la réponse du service. `muet` nomme ce qui reste sans
+        réponse : 'technique' pour toutes, 'technique 1' pour la première seulement.
+        """
         m = editeur('astra_mesures')
+        releve = editeur('astra_releve')
+        attente, demandes = [], []
+        def demander(quoi, effet):
+            demandes.append(quoi)
+            if quoi in muet or f'{quoi} {demandes.count(quoi)}' in muet:
+                return
+            if retard:
+                attente.append([retard, effet])
+            else:
+                effet()
         essai = f'essai{next(PASSAGES)}'
         temps = [0.]
         rappels = {}
@@ -230,10 +243,13 @@ class TestsLecteur(Heros):
         s.ciel = Ciel(clock=Bloc(hold=0., hour=9), target=0., front=0., grade='haut')
         s.game.path = None
         s.galerie = g
-        g.opened, g.special, g.active = True, 0., None
+        g.opened, g.special, g.active, g.last = True, 0., None, ''
         g.select = lambda i: None
-        g.commit = lambda: self.choisir('Kwang')
-        g.cast = lambda slot: setattr(g, 'special', s.now+.7)
+        def confirmer():
+            self.choisir('Kwang')
+            g.opened = False
+        g.commit = lambda: demander('voie', confirmer)
+        g.cast = lambda slot: demander('technique', lambda: setattr(g, 'special', s.now+.7))
         jeu = ModuleType('orea_play')
         jeu._session, jeu._failed, jeu.install = s, None, lambda: None
         projet = self.contenu/'projet'
@@ -244,12 +260,18 @@ class TestsLecteur(Heros):
         u.SystemLibrary.execute_console_command.side_effect = commande
         m.verifier = lambda _: (projet, MagicMock())
         numero = 0
-        with patch.dict(sys.modules, orea_play=jeu), patch.object(m, 'time', Bloc(
-                perf_counter=lambda: temps[0], strftime=lambda _: essai)):
+        horloge = Bloc(perf_counter=lambda: temps[0], strftime=lambda _: essai)
+        with patch.dict(sys.modules, orea_play=jeu, astra_releve=releve), \
+                patch.object(m, 'time', horloge), patch.object(releve, 'time', horloge):
             m.mesurer(phase)
             while 'mesure' in rappels:
                 temps[0] += .01
                 numero += 1
+                for demande in list(attente):
+                    demande[0] -= 1
+                    if not demande[0]:
+                        attente.remove(demande)
+                        demande[1]()
                 if g.active:
                     if incident:
                         incident(g, numero)
@@ -277,6 +299,24 @@ class TestsLecteur(Heros):
         with self.assertRaises(ValueError):
             m.comparer(avant, dict(avant, phase='apres'))
 
+    def test_service_differe(self):
+        """Le service peut répondre quelques images après la demande : le passage attend, sans rien fausser."""
+        m, avant = self.passage('avant', retard=4)
+        _, apres = self.passage('apres', retard=4)
+        for r in (avant, apres):
+            self.assertEqual(r['statut'], 'réussi', r.get('erreur'))
+            self.assertEqual(r['vues']['duel']['coups'], 2)
+        self.assertEqual(set(m.comparer(avant, apres)), set(m.VUES))
+
+    def test_service_muet(self):
+        for quoi, motif, vues in [('voie', 'Entrée refusée : Kwang', []),
+                                  ('technique 1', 'Cible perdue en duel', ['quai', 'pluie']),
+                                  ('technique 2', 'Cible perdue en duel', ['quai', 'pluie'])]:
+            _, r = self.passage('avant', muet=(quoi,))
+            self.assertEqual(r['statut'], 'échec')
+            self.assertIn(motif, r['erreur'])
+            self.assertEqual(list(r['vues']), vues)
+
     def test_passages_refuses(self):
         def tomber(g, n):
             if n == 700:
@@ -291,6 +331,138 @@ class TestsLecteur(Heros):
             self.assertIn('Lecteur changé pendant la mesure : ' + motif, r['erreur'])
 
 
+class Vecteur:
+    def __init__(self, x=0., y=0., z=0.):
+        self.x, self.y, self.z = x, y, z
+
+    def __add__(self, v):
+        return Vecteur(self.x+v.x, self.y+v.y, self.z+v.z)
+
+
+class TestsAppuis(Heros):
+    def relever(self, retard=0, muet=False, glisse=0., raccord=True):
+        """Joue appuis() en entier : 100 images par seconde, course à 400 cm/s, un pied posé à la fois.
+        Chaque pied posé recule de `glisse` cm entre le début et la fin de son appui.
+        """
+        m = editeur('astra_releve')
+        u, g, s = self.u, self.g, self.g.s
+        u.Vector = Vecteur
+        temps, rappels = [0.], {}
+        u.register_slate_post_tick_callback.side_effect = lambda f: rappels.setdefault('releve', f) and 'releve'
+        u.unregister_slate_post_tick_callback.side_effect = rappels.pop
+        reglages = u.get_default_object.return_value
+        option = reglages.get_editor_property.return_value = object()
+
+        # Le héros avance à l'image qui suit une demande de déplacement.
+        lieu, allure = Vecteur(), Vecteur()
+        def placer(v, *_):
+            lieu.x, lieu.y, lieu.z = v.x, v.y, v.z
+        def pousser(sens, *_):
+            allure.x = 400.*sens.x
+        s.pawn.set_actor_location.side_effect = placer
+        s.pawn.add_movement_input.side_effect = pousser
+        s.pawn.get_actor_location.side_effect = lambda: lieu+Vecteur()
+        s.pawn.get_velocity.side_effect = lambda: allure+Vecteur()
+        s.pawn.character_movement.is_falling.return_value = False
+        s.base_speed, s.game.path, s.galerie = 400., None, g
+
+        demandes, vues, poses = [], [], {}
+        s.pc.set_view_target_with_blend.side_effect = lambda acteur, _: vues.append(acteur)
+        g.opened, g.active, g.roles = True, None, dict.fromkeys(self.SQUELETTES)
+        g.select = lambda i: setattr(g, 'index', i)
+        def confirmer():
+            """Comme la galerie : la vue et l'affichage reviennent au joueur."""
+            self.choisir(tuple(g.roles)[g.index])
+            g.actor.get_actor_location.side_effect = lambda: lieu+Vecteur()
+            g.actor.skeletal_mesh_component.get_socket_location = pied
+            s.hidden, g.opened = False, False
+            vues.append(s.pawn)
+        def pied(os):
+            phase = (temps[0]+(.3 if os == 'foot_r' else 0.)) % .6
+            if phase > .25:
+                poses.pop(os, None)
+                return lieu+Vecteur(z=20.)
+            debut, x = poses.setdefault(os, (temps[0], lieu.x))
+            return Vecteur(x+glisse*(temps[0]-debut)/.25, lieu.y, lieu.z+3.)
+        g.commit = lambda: demandes.append(retard)
+        for profil in ('Kwang', 'Yin'):
+            fiche = self.anim/('Foulees_'+profil+'.json')
+            fiche.write_text(json.dumps(dict(json.loads(fiche.read_text('utf8')), pieds=[
+                dict(os=os, sonde=os, hauteur=3.) for os in ('foot_l', 'foot_r')])), 'utf8')
+
+        jeu = ModuleType('orea_play')
+        jeu._session, jeu._failed, jeu.install = s, None, lambda: None
+        projet = self.contenu/'projet'
+        m.garde = lambda _, carte: (projet, None, MagicMock())
+        # À chaque photo : ce que regarde la caméra, et si l'affichage est masqué.
+        photos = []
+        def commande(monde, texte, pc):
+            photos.append((vues[-1], s.hidden))
+            Path(texte.split('"')[1]).write_bytes(b'png')
+        u.SystemLibrary.execute_console_command.side_effect = commande
+        essai = f'essai{next(PASSAGES)}'
+        horloge = Bloc(perf_counter=lambda: temps[0], strftime=lambda _: essai)
+        with patch.dict(sys.modules, orea_play=jeu), patch.object(m, 'time', horloge):
+            m.appuis('Voyageur')
+            while 'releve' in rappels:
+                temps[0] += .01
+                lieu.x += allure.x*.01
+                if demandes and not muet:
+                    demandes[0] -= 1
+                    if demandes[0] < 0:
+                        demandes.pop()
+                        confirmer()
+                if g.active and raccord:
+                    self.image()
+                rappels['releve'](.01)
+        # Quel que soit le résultat, l'éditeur retrouve son réglage.
+        self.assertEqual(reglages.set_editor_property.call_args.args, ('bThrottleCPUWhenNotForeground', option))
+        rapport = projet/'Saved/Automation'/('Appuis-Voyageur-'+essai)/'mesure.json'
+        return json.loads(rapport.read_text('utf8')), photos
+
+    def test_releve_complet(self):
+        """La glisse connue est retrouvée, que le service réponde tout de suite ou plus tard."""
+        for retard, glisse in [(0, 0.), (4, 2.), (40, 5.)]:
+            r, photos = self.relever(retard, glisse=glisse)
+            self.assertEqual(r['statut'], 'mesuré', r.get('erreur'))
+            # Un appui dure 250 ms, relevé toutes les 10 ms : l'écart peut manquer d'une image.
+            self.assertAlmostEqual(r['maximum_cm'], glisse, delta=.05*glisse+.001)
+            self.assertEqual(r['objectif'], glisse <= 3.)
+            self.assertEqual({a['os'] for a in r['appuis']}, {'foot_l', 'foot_r'})
+            # Une mise en place faite avant la réponse serait annulée par l'entrée dans le quai.
+            self.assertEqual(photos, [(self.g.s.collection.camera, True)]*5, retard)
+
+    def test_releve_sans_reponse(self):
+        r, photos = self.relever(muet=True)
+        self.assertEqual(r['statut'], 'échec')
+        self.assertIn('Entrée refusée : Voyageur', r['erreur'])
+        self.assertEqual((photos, r['images']), ([], 0))
+        self.g.s.pawn.set_actor_location.assert_not_called()
+
+    def test_releve_du_lecteur_de_base(self):
+        r, photos = self.relever(raccord=False)
+        self.assertEqual((r['statut'], r['images'], photos), ('échec', 0, []))
+        self.assertIn('Le lecteur de base est actif', r['erreur'])
+
+    def test_entree(self):
+        """L'entrée demande les deux : le menu fermé et la bonne voie en place."""
+        m = editeur('astra_releve')
+        for ouvert, active, prete in [(True, None, False), (True, 'Yin', False), (False, 'Kwang', False),
+                                      (False, 'Yin', True)]:
+            temps = [0.]
+            g = Bloc(opened=ouvert, active=active, commit=MagicMock())
+            with patch.object(m, 'time', Bloc(perf_counter=lambda: temps[0])):
+                attente = m.entrer(g, 'Yin', delai=1.)
+                if prete:
+                    self.assertEqual(list(attente), [])
+                else:
+                    next(attente)
+                    temps[0] = 1.01
+                    with self.assertRaisesRegex(RuntimeError, 'Entrée refusée : Yin'):
+                        next(attente)
+            g.commit.assert_called_once_with()
+
+
 class TestsRaccord(Heros):
     """La vraie galerie, raccord posé, avec ses propres commit() et follow()."""
     def galerie(self):
@@ -299,7 +471,7 @@ class TestsRaccord(Heros):
             if not shutil.which('git'):
                 self.skipTest('git absent')
             copie = self.contenu/'raccord/tools/orea_01/runtime/orea_choix.py'
-            copie.parent.mkdir(parents=True)
+            copie.parent.mkdir(parents=True, exist_ok=True)
             copie.write_text(source, 'utf-8', newline='\n')
             patchs = (RACINE/'raccords/astra.patch').read_bytes().replace(b'\r\n', b'\n')
             fait = subprocess.run(['git', 'apply', '-'], input=patchs, cwd=self.contenu/'raccord',
@@ -311,8 +483,8 @@ class TestsRaccord(Heros):
         exec(compile(source, 'orea_choix.py', 'exec'), module.__dict__)
         return module
 
-    def test_vraies_selections(self):
-        module = self.galerie()
+    def quai(self, module):
+        """Une galerie ouverte sur les trois héros, et la file des réponses du service."""
         u, s = self.u, self.g.s
         def charger(chemin):
             famille = 'Yin' if 'ParagonYin' in chemin else 'Kwang'
@@ -324,6 +496,9 @@ class TestsRaccord(Heros):
         s.objects, s.now, s.base_speed, s.collection.worn = {}, 1., 400., 'lame'
         s.atelier.enabled = s.collection.enabled = s.portrait = False
         s.game.voie.return_value = (True, '')
+        # Depuis la PR 19, la galerie dépose sa demande et la réponse arrive à une image suivante.
+        reponses = []
+        s.demander = lambda op, *args, suite: reponses.append(suite)
         s.pawn.get_velocity.return_value = Bloc(x=300., y=0., z=0.)
         s.pawn.character_movement.is_falling.return_value = False
         s.pawn.mesh.get_anim_instance.return_value = None
@@ -336,17 +511,32 @@ class TestsRaccord(Heros):
                 'Yin' if v == 'Yin' else 'Kwang'])
             corps.set_play_rate = lambda _: None
         g = module.Galerie(s)
-        g.wash, g.fov, g.cursor = MagicMock(), 90., False
+        g.fov, g.cursor = 90., False
         g.armer = g.visible = lambda *_: None
+        return g, reponses
+
+    def entrer(self, module, g, reponses, voie):
+        g.index = module.ROLES.index(voie)
+        g.preview = g.roles[voie]
+        g.opened, g.wash = True, MagicMock()
+        g.commit()
+        while reponses:
+            g.follow()
+            reponses.pop()(True, '')
+        self.assertFalse(g.opened)
+        self.assertEqual(g.active, voie)
+        for _ in range(5):
+            g.s.now += .016
+            g.follow()
+
+    def test_vraies_selections(self):
+        module = self.galerie()
+        u, (g, reponses) = self.u, self.quai(module)
         lus = []
         for voie in ('Kwang', 'Voyageur', 'Yin', 'Voyageur', 'Kwang'):
-            g.index = module.ROLES.index(voie)
-            g.preview = g.roles[voie]
-            g.commit()
-            self.assertEqual(g.active, voie)
-            for _ in range(5):
-                s.now += .016
-                g.follow()
+            # Un repli subi avec la voie précédente ne condamne pas la suivante.
+            g._astra_echec = True
+            self.entrer(module, g, reponses, voie)
             if g.actor is None:
                 # Cette galerie laisse au Voyageur son propre Blueprint.
                 self.assertEqual((voie, g._astra_actif, g._astra_echec), ('Voyageur', False, False))
@@ -355,6 +545,28 @@ class TestsRaccord(Heros):
             self.assertEqual((g._astra.voie, g._astra.profil), (voie, mouvement.PROFILS[voie]))
             lus.append(voie)
         self.assertLessEqual({'Kwang', 'Yin'}, set(lus))
+
+    def test_module_en_panne(self):
+        """Absent, illisible, en erreur ou incomplet : le quai s'ouvre et garde son lecteur."""
+        for n, contenu in enumerate((None, 'def (', "raise RuntimeError('panne')", 'autre = 1')):
+            dossier = self.contenu/f'panne{n}'
+            dossier.mkdir()
+            self.u.log_warning.reset_mock()
+            with self.subTest(contenu=contenu), patch.dict(sys.modules), \
+                    patch.object(sys, 'path', [str(dossier), *sys.path]):
+                del sys.modules['orea_mouvement']
+                if contenu is None:
+                    sys.modules['orea_mouvement'] = None
+                else:
+                    (dossier/'orea_mouvement.py').write_text(contenu, 'utf8')
+                module = self.galerie()
+                self.assertIsNone(module.suivre_astra)
+                self.u.log_warning.assert_called_once()
+                g, reponses = self.quai(module)
+                for voie in ('Kwang', 'Yin'):
+                    lecture = g.roles[voie].skeletal_mesh_component.play_animation = MagicMock()
+                    self.entrer(module, g, reponses, voie)
+                    lecture.assert_called_with(g.anim[voie][1], True)
 
 
 class Panne(BaseException):
