@@ -28,15 +28,6 @@ class Age:
 
 
 @dataclass(frozen=True)
-class Livree:
-    """Trois couleurs, chacune du plus sombre au plus clair, en valeurs linéaires. Changer de livrée ne change aucune règle."""
-    nom: str
-    flanc: tuple
-    dessous: tuple
-    corne: tuple
-
-
-@dataclass(frozen=True)
 class Surcouche:
     """Une apparence rare posée par-dessus la peau, là où le masque le permet : petites images qui se répètent."""
     nom: str
@@ -50,6 +41,7 @@ class Surcouche:
 class Bete:
     id: str                                              # identifiant dans design/data/creatures.json
     fichier: str                                         # nom porté par tous les fichiers
+    prefixe: str                                         # nom de son montage : début du nom de ses matières
     ages: dict[str, Age]
     ossature: Callable                                   # (âge) -> squelette
     recettes: Callable                                   # (âge) -> nom de pièce : Recette
@@ -62,7 +54,8 @@ class Bete:
     course: str = "course"                               # geste qui suit la vitesse des règles
     parts: tuple = (0.45, 0.17, 0.05)                    # triangles des niveaux 1 à 3, en part du premier
     sans: tuple = ((), (), ())                           # pièces qu'on ne voit plus à chaque niveau, débuts de noms
-    livrees: Callable = lambda age: {}                   # (âge) -> identifiant : Livree ; « base » est celle de la peinture
+    soin: dict = field(default_factory=dict)             # début de nom de pièce : part de l'erreur permise, pour ce que l'oeil cherche d'abord
+    livrees: Callable = lambda age: {}                   # (âge) -> identifiant : teinte.Livree ; « base » est celle de la peinture
     surcouches: dict = field(default_factory=dict)       # identifiant : Surcouche
     lueur: float = 5.0                                   # éclat d'une texture dont l'alpha vaut 1
 
@@ -166,10 +159,10 @@ def _crabe_livrees(age):
 def _crabe():
     from . import crabe_gestes as G
     return Bete(
-        "keel_crab", "CrabeDeQuille", _crabe_ages(), _crabe_ossature, _crabe_recettes, _crabe_monte, _crabe_peintres, _crabe_gestes, _crabe_prises,
+        "keel_crab", "CrabeDeQuille", "crabe", _crabe_ages(), _crabe_ossature, _crabe_recettes, _crabe_monte, _crabe_peintres, _crabe_gestes, _crabe_prises,
         bouts=_crabe_bouts, libres=G.LIBRES, livrees=_crabe_livrees,
-        # de loin, les coquillages puis les petites choses qui pendent ne valent plus un pixel ; les avirons et les pinces restent
-        sans=((), ("balane", "bernique"), ("balane", "bernique", "goemon", "anneau", "cordage", "mandibule", "antenne", "feuillard")),
+        # les balanes restent jusqu'au deuxième niveau : ces points blancs se voient de loin ; au troisième, ils font moins d'un pixel
+        sans=((), (), ("balane", "bernique", "goemon", "mandibule", "feuillard")), soin={"tete": 0.7, "oeil": 0.5},
         surcouches={"pearl": Surcouche("nacré", "pearl", 24.0, 0.45), "moss": Surcouche("moussu", "moss", 18.0, 0.40)})
 
 
