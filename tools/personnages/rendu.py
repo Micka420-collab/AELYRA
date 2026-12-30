@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Rendus Cycles du modèle léger avec ses textures finales, éclairé comme dans un studio ou dans une cave.
 
 Ces images montrent le fichier livré, mais ce ne sont pas des captures du jeu.
@@ -8,6 +9,8 @@ import math
 from pathlib import Path
 
 import numpy as np
+
+from . import details
 
 
 def neuf():
@@ -24,8 +27,11 @@ def _image(chemin, couleur):
     return i
 
 
-def materiau(nom, dossier, prefixe="T_Garde_", teinte=None, force=0.0, braise=7.0):
-    """Même calcul que la matière maîtresse d'Unreal : couleur, normale DirectX, ORM, braise dans l'alpha."""
+def materiau(nom, dossier, prefixe="T_Garde_", teinte=None, force=0.0, braise=7.0, micro=None, force_micro=1.0, distance=details.DISTANCE_CM):
+    """Même calcul que la matière maîtresse d'Unreal : couleur, normale DirectX, ORM, braise dans l'alpha.
+
+    `micro` : dossier des images de micro-relief ; sans lui, ou à force nulle, le rendu est celui des seules textures.
+    """
     import bpy
     m = bpy.data.materials.new(f"M_{nom}")
     m.use_nodes = True
@@ -44,7 +50,12 @@ def materiau(nom, dossier, prefixe="T_Garde_", teinte=None, force=0.0, braise=7.
     inv.inputs[0].default_value = 1.0
     L(sn.outputs[1], inv.inputs[1])
     co = N("ShaderNodeCombineColor")
-    L(sn.outputs[0], co.inputs[0]); L(inv.outputs[0], co.inputs[1]); L(sn.outputs[2], co.inputs[2])
+    detail = _micro_relief(N, L, Path(micro), so.outputs[2], force_micro, distance) if micro is not None and force_micro else None
+    for k, x in enumerate((sn.outputs[0], inv.outputs[0], sn.outputs[2])):
+        if detail and k < 2:                     # la pente du détail s'ajoute à celle de la texture, codée de 0 à 1
+            a = N("ShaderNodeMath", operation="MULTIPLY_ADD"); L(detail[k], a.inputs[0]); a.inputs[1].default_value = 0.5 - k; L(x, a.inputs[2])
+            x = a.outputs[0]
+        L(x, co.inputs[k])
     nm = N("ShaderNodeNormalMap", uv_map="UV")
     L(co.outputs[0], nm.inputs["Color"])
     L(nm.outputs[0], bsdf.inputs["Normal"])
@@ -73,6 +84,11 @@ def materiau(nom, dossier, prefixe="T_Garde_", teinte=None, force=0.0, braise=7.
         L(ra.outputs[0], bsdf.inputs["Emission Color"])
         f = N("ShaderNodeMath", operation="MULTIPLY"); L(bc.outputs[1], f.inputs[0]); f.inputs[1].default_value = braise
         L(f.outputs[0], bsdf.inputs["Emission Strength"])
+    if detail:
+        r3 = N("ShaderNodeMath", operation="ADD", use_clamp=True); L(rug, r3.inputs[0]); L(detail[2], r3.inputs[1])
+        c3 = N("ShaderNodeMath", operation="ADD"); L(detail[3], c3.inputs[0]); c3.inputs[1].default_value = 1.0
+        t3 = N("ShaderNodeVectorMath", operation="SCALE"); L(couleur, t3.inputs[0]); L(c3.outputs[0], t3.inputs["Scale"])
+        rug, couleur = r3.outputs[0], t3.outputs[0]
     ao = N("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY")
     ao.inputs["Factor"].default_value = 0.35
     L(couleur, ao.inputs[6]); L(so.outputs[0], ao.inputs[7])
@@ -82,19 +98,80 @@ def materiau(nom, dossier, prefixe="T_Garde_", teinte=None, force=0.0, braise=7.
     return m
 
 
+def _micro_relief(N, L, dossier, fer, force, distance):
+    """Détail lu sur la seconde couche d'UV : (pente à droite, pente vers le bas, écart de rugosité, écart de couleur).
+
+    Les mêmes opérations, dans le même ordre, que le code DETAIL de `unreal/importe_garde.py`.
+    """
+    def calcule(genre, a, b=None, c=None, **k):
+        n = N("ShaderNodeMath", operation=genre, **k)
+        for i, x in enumerate((a, b, c)):
+            if isinstance(x, (int, float)):
+                n.inputs[i].default_value = x
+            elif x is not None:
+                L(x, n.inputs[i])
+        return n.outputs[0]
+
+    def vecteur(genre, a, b=None, c=None, echelle=None):
+        n = N("ShaderNodeVectorMath", operation=genre)
+        for i, x in enumerate((a, b, c)):
+            if isinstance(x, tuple):
+                n.inputs[i].default_value = x
+            elif x is not None:
+                L(x, n.inputs[i])
+        if echelle is not None:
+            L(echelle, n.inputs["Scale"])
+        return n.outputs[0]
+    sommet = N("ShaderNodeAttribute", attribute_name="Matiere")
+    canaux = N("ShaderNodeSeparateColor"); L(sommet.outputs["Color"], canaux.inputs[0])
+    somme = calcule("ADD", calcule("ADD", canaux.outputs[0], canaux.outputs[1]), canaux.outputs[2])
+    connu = calcule("LESS_THAN", somme, 1.5)                                  # blanc : maillage sans couleur de sommet
+    reste = calcule("MULTIPLY", connu, calcule("SUBTRACT", 1.0, fer))
+    poids = [calcule("MULTIPLY", p, reste) for p in (*canaux.outputs[:3], calcule("SUBTRACT", 1.0, somme))]
+    poids[2] = calcule("MULTIPLY_ADD", connu, fer, poids[2])                  # rivet peint sur un cuir : le grain du métal, pas celui du cuir
+    uv = N("ShaderNodeUVMap", uv_map="UV2")
+    lu, k = None, None
+    for nom, p in zip(details.CLASSES, poids):
+        i = N("ShaderNodeTexImage", image=_image(dossier / details.nom_image(nom), False)); L(uv.outputs[0], i.inputs[0])
+        f = details.FORCES[nom]
+        a, b = vecteur("SCALE", i.outputs[0], echelle=p), vecteur("SCALE", (f.normale, f.rugosite, f.couleur), echelle=p)
+        lu, k = (a, b) if lu is None else (vecteur("ADD", lu, a), vecteur("ADD", k, b))
+    d, k = N("ShaderNodeSeparateXYZ"), _relie(L, N("ShaderNodeSeparateXYZ"), k)
+    L(vecteur("MULTIPLY_ADD", lu, (2.0, 2.0, 2.0), (-1.0, -1.0, -1.0)), d.inputs[0])
+    # fondu avec la distance : la caméra de Blender la donne en mètres
+    z = calcule("MULTIPLY", N("ShaderNodeCameraData").outputs["View Z Depth"], 100.0)
+    f = calcule("MULTIPLY", calcule("DIVIDE", calcule("SUBTRACT", distance[1], z), max(distance[1] - distance[0], 1.0), use_clamp=True), force)
+    # l'îlot a pu être tourné dans l'image du personnage : la pente tourne avec lui
+    angle = calcule("MULTIPLY", sommet.outputs["Alpha"], 2 * math.pi)
+    c, s = calcule("COSINE", angle), calcule("SINE", angle)
+    pente = calcule("MULTIPLY", k.outputs[0], f)
+    demi = calcule("MULTIPLY", calcule("MULTIPLY", d.outputs[2], 0.5), f)
+    return (calcule("MULTIPLY", calcule("MULTIPLY_ADD", c, d.outputs[0], calcule("MULTIPLY", s, d.outputs[1])), pente),
+            calcule("MULTIPLY", calcule("SUBTRACT", calcule("MULTIPLY", c, d.outputs[1]), calcule("MULTIPLY", s, d.outputs[0])), pente),
+            calcule("MULTIPLY", demi, k.outputs[1]), calcule("MULTIPLY", demi, k.outputs[2]))
+
+
+def _relie(L, noeud, entree):
+    L(entree, noeud.inputs[0])
+    return noeud
+
+
 def _regle(n, **k):
     for a, b in k.items():
         setattr(n, a, b)
     return n
 
 
-def maillage(nom, v, n, uv, t, matiere, materiaux, echelle=0.01):
-    """Objet Blender en mètres, avec les normales livrées."""
+def maillage(nom, v, n, uv, t, matiere, materiaux, echelle=0.01, uv2=None, couleur=None):
+    """Objet Blender en mètres, avec les normales livrées et, s'il est donné, son micro-relief."""
     import bpy
     me = bpy.data.meshes.new(nom)
     me.from_pydata((np.asarray(v) * echelle).tolist(), [], np.asarray(t).tolist())
     c = me.uv_layers.new(name="UV")
     c.data.foreach_set("uv", np.asarray(uv, np.float32)[np.asarray(t).ravel()].ravel())
+    if uv2 is not None and couleur is not None:
+        me.uv_layers.new(name="UV2", do_init=False).data.foreach_set("uv", np.asarray(uv2, np.float32)[np.asarray(t).ravel()].ravel())
+        me.color_attributes.new("Matiere", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.asarray(couleur, np.float32).ravel())
     for m in materiaux:
         me.materials.append(m)
     me.polygons.foreach_set("material_index", np.asarray(matiere, np.int32))

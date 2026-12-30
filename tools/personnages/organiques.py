@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Pièces organiques : morceaux du corps libre de droits, affinés, gonflés en vêtement ou reposés.
 
 La version dense est le morceau subdivisé (surface de Catmull-Clark) ; la version légère est le même

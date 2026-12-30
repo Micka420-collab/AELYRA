@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Étoffes simulées avec le moteur de tissu de Blender : plis naturels, sans sculpture à la main."""
 from __future__ import annotations
 

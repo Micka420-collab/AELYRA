@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Produit un garde de cendre complet, du corps humain libre de droits jusqu'aux fichiers importables.
 
     python -m personnages.produire --base DOSSIER_MPFB2 --squelette SK_GardeCendre.json --sortie DOSSIER
@@ -14,6 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import details
 from .empreintes import empreinte
 
 MATIERES = {"corps": "M_Garde_Corps", "armure": "M_Garde_Armure", "casque": "M_Garde_Casque"}
@@ -92,6 +94,7 @@ def main(argv=None):
     p.add_argument("--taille", type=int, default=2048, help="côté des images du corps et de l'armure, le casque en prend la moitié")
     p.add_argument("--sur", type=int, default=2, help="suréchantillonnage")
     p.add_argument("--rayons", type=int, default=48, help="rayons d'occlusion par point")
+    p.add_argument("--detail", type=int, default=details.TAILLE, help="côté des quatre images de micro-relief, communes à tous les personnages")
     p.add_argument("--jeu", action="append", choices=list(MATIERES), help="ne peindre que ces images")
     p.add_argument("--etapes", default="peindre,exporter", help="peindre, exporter, ou les deux")
     args = p.parse_args(argv)
@@ -100,6 +103,8 @@ def main(argv=None):
         p.error(f"étape inconnue : {args.etapes}")
     if args.taille & (args.taille - 1) or not 256 <= args.taille <= 4096:
         p.error("la taille doit être une puissance de deux entre 256 et 4096")
+    if args.detail & (args.detail - 1) or not 128 <= args.detail <= 2048:
+        p.error("le côté du micro-relief doit être une puissance de deux entre 128 et 2048")
     for d in (args.sortie, args.cache):
         if d is not None:
             d.mkdir(parents=True, exist_ok=True)
@@ -111,10 +116,13 @@ def main(argv=None):
     a.enregistre(args.sortie / "assemblage.npz")
     if "peindre" in etapes:
         peint(args, g, jeux, dire)
+    # refaites à chaque fois : le rapport donne leurs forces, une image d'une version passée les fausserait
+    micro = details.ecrit(args.sortie, args.detail)
+    dire(f"{len(micro)} images de micro-relief")
     if "exporter" in etapes:
         controles = fichiers(args, g.sq, a, dire)
-        images = sorted(args.sortie.glob("T_Garde_*.png"))
-        rapport = dict(fichiers=controles, tenues=TENUES, matieres=MATIERES,
+        images = sorted(args.sortie.glob("T_Garde_*.png")) + micro
+        rapport = dict(fichiers=controles, tenues=TENUES, matieres=MATIERES, micro_relief=details.reglages(),
                        arme=dict(os="hand_r", talon_cm=[-14.55, 1.05, 8.64], pointe_cm=[-63.80, -10.03, 80.06]),
                        sha256={f.name: empreinte(f) for f in images + sorted(args.sortie.glob("*.fbx"))})
         (args.sortie / "rapport.json").write_text(json.dumps(rapport, ensure_ascii=False, indent=1) + "\n")
