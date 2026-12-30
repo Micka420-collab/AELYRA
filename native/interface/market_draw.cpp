@@ -99,7 +99,8 @@ void Market::draw_buy() {
     }
     draw_rail(view_, z, "RailVentes", kSales * 51 - 4 - 60);
     view_.shown("Ventes_Vide", !z.count);
-    if (!z.count) view_.text("Ventes_Vide", !all_ ? "Personne ne vend rien en ce moment. Le comptoir du port reste ouvert." : !search_.empty() && !aisle_ && !rare_ ? "Aucune vente ne répond à cette recherche." : "Aucune vente avec ces filtres. " + std::string(key_label(Act::Alt3, device_ == Device::Touch ? Device::Keyboard : device_)) + " les efface tous.");
+    if (!z.count) view_.text("Ventes_Vide", !all_ ? "Personne ne vend rien en ce moment. Le comptoir du port reste ouvert." : !search_.empty() && !aisle_ && !rare_ ? "Aucune vente ne répond à cette recherche. Efface-la pour tout revoir."
+                                          : "Aucune vente avec ces filtres. " + (device_ == Device::Touch ? "Touche « Tout » et décoche les raretés." : key_label(Act::Alt3, device_) + std::string(" les efface tous.")));
 }
 
 // ---------------------------------------------------------------- Comptoir
@@ -386,7 +387,7 @@ void Market::draw_choice() {
     view_.shown("Pairs", selling && !id.empty());
     std::string note, action;
     if (id.empty()) {
-        view_.text("Fiche_Vide", tab_ == Tab::Buy ? "Choisis une vente pour lire sa fiche." : tab_ == Tab::Counter ? "Choisis un objet, d’un côté ou de l’autre du comptoir." : tab_ == Tab::Mine ? "Ce que tu mets en vente se retrouve ici." : "Choisis une recette.");
+        view_.text("Fiche_Vide", tab_ == Tab::Buy ? "La fiche d’une vente s’affiche ici." : tab_ == Tab::Counter ? "La fiche d’un objet s’affiche ici." : tab_ == Tab::Mine ? "Ce que tu mets en vente se retrouve ici." : "La fiche de l’objet à fabriquer s’affiche ici.");
         draw_detail(view_, "Fiche", catalog_, nullptr);
     } else if (tab_ == Tab::Buy || tab_ == Tab::Mine) {
         const Sale& s = *sale(id);
@@ -497,7 +498,7 @@ void Market::draw_times() {
     int count = 0;
     for (auto& [id, end] : met_) if (end > now_) { near += (count++ ? ", " : "") + city_name(id); until = count == 1 ? end : std::min(until, end); }
     const City* here = city(city_);
-    view_.text("Lieu_Texte", count ? near + (count > 1 ? " touchent" : " touche") + " la ville encore " + duration(until - now_) + " : pas de coursier" : here ? here->text : "Le marché attend dans les villes");
+    view_.text("Lieu_Texte", count ? near + (count > 1 ? " touchent" : " touche") + " la ville encore " + duration(until - now_) + " : pas de coursier" : here ? here->text : "Le marché attend dans les villes.");
     if (outside()) return;
     if (tab_ == Tab::Buy || tab_ == Tab::Mine) {
         const char* zone = tab_ == Tab::Buy ? "Vente" : "Mienne";
