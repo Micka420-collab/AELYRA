@@ -89,6 +89,7 @@ def guild(p):
     p.do("Ondine", "estate.buy", "plot_orea_refuge_guild_hq_01")
     for name, rank in (("Yin", "officer"), ("Halcyon", "officer"), ("Taro", "member"), ("Mirène", "member"), ("Séléné", "member"), ("Osmane", "member"), ("Corentin", "member")):
         p.do("Ondine", "guild.promote", f"c:{name}", rank)
+    w.advance(w.rules.economy["bank"]["guild_two_keys"]["rank_age_h"])          # un rang signe après trois jours
     p.do("Yin", "guild.invite", "c:Tamaris")
     p.do("Taro", "guild.deposit_item", "ore_fragment", 40)
     p.do("Mirène", "guild.deposit_item", "jade_shard", 4)
