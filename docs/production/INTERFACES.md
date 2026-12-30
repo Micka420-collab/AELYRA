@@ -55,6 +55,11 @@ Tout doit pouvoir se faire au clavier seul, à la manette seule, à la souris et
 - Une couleur ne porte jamais seule une information : signe, forme ou mot en plus.
 - Aucun texte sous 14 points de maquette ; texte courant à 17.
 - Un texte long passe à la ligne ou finit par « … », et reste lisible en entier quelque part.
+- Taille du texte : 100, 115 ou 130 %. Un texte de plus de 16 points grandit comme un texte de 16, pour que les titres ne débordent pas. Essayer un écran neuf aux trois tailles.
+
+### Réglages
+
+`design/interface/tables/reglages.json` décrit chaque réglage et chaque action une seule fois : clé, nom, aide, valeurs, départ, dépendance, variable Unreal. `python -m tools.interface.reglages` la vérifie. Ce sont des préférences de l'appareil, aucune demande ne va au serveur. L'hôte reçoit `regler clé valeur` (appliquer et garder), `essayer clé valeur` (appliquer sans garder), `capturer clavier|manette|""` (écouter la prochaine touche), puis redonne toujours les valeurs en vigueur : l'écran n'affiche que cela. Pendant un essai (`trying()`), l'hôte continue d'appeler `clock()`, et rend lui-même l'ancien affichage si l'écran disparaît.
 
 ## Vérifier
 
