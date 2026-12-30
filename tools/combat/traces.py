@@ -36,6 +36,11 @@ CASES = [
          party=[("staff", 20, "legendary"), ("bow", 20, "legendary")], spawn=[("beacon_echo", 1)]),
     dict(id="door_answers", seed=14, arena=17, seconds=75, skill=.9,
          party=[("blade", 20, "legendary"), ("staff", 20, "legendary"), ("axe", 20, "legendary")], spawn=[("first_knock", 1)]),
+    # Une chaîne qui perd ses maillons quand on la coupe ; un chœur qui se reprend, et que le silence arrête.
+    dict(id="chain_links", seed=19, arena=16, seconds=50, skill=.8,
+         party=[("blade", 11, "epic"), ("staff", 11, "epic"), ("bow", 11, "epic")], spawn=[("chain_warden", 1), ("half_name", 1)]),
+    dict(id="choir_hush", seed=27, arena=16, seconds=50, skill=.8,
+         party=[("axe", 11, "epic"), ("staff", 11, "epic"), ("necromancer", 11, "epic")], spawn=[("drowned_choir", 1), ("stray_verse", 1)]),
 ]
 OPS = ("move", "cast", "dodge", "potion")
 

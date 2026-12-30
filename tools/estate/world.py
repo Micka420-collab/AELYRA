@@ -1,11 +1,13 @@
 """Grand livre : or, objets et opérations atomiques.
 
-Un porteur est une chaîne : « c:nom » pour un personnage, « g:id » pour une
-guilde, « e:id » pour un domaine, « s:id » pour un séquestre. Toute opération
+Un porteur est une chaîne : « c:nom » pour un personnage, « b:c:nom » pour son
+compte, « g:id » pour une guilde, « v:id » pour un coffre, « e:id » pour un
+domaine, « s:id » pour une vente et « t:id » pour un envoi. Toute opération
 passe par `World.run` : elle réussit en entier ou ne laisse aucune trace, et
 rejouer la même demande rend le même résultat sans rien refaire.
 """
 from collections import defaultdict
+from hashlib import sha256
 import json
 from pathlib import Path
 
@@ -13,7 +15,7 @@ from ..combat.engine import Rng
 
 DATA = Path(__file__).resolve().parents[2] / "design" / "data"
 TABLES = ("items", "zones", "creatures", "recipes")
-FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests")
+FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions")
 MAX_AMOUNT = 10 ** 9
 
 
@@ -71,6 +73,8 @@ class World:
         self.gold = defaultdict(int)
         self.items = defaultdict(int)          # (porteur, objet) -> quantité
         self.minted = self.burned = 0
+        self.made = defaultdict(int)           # objet -> créés moins détruits, pour prouver qu'aucun n'est doublé
+        self.seals = [(0, "")]                 # empreintes en chaîne du journal : (lignes couvertes, empreinte)
         self.log = []                          # journal, ajout seul
         self.levels = {}                       # personnage -> niveau, tenu par le serveur
         self.done = {}                         # clé de demande -> (empreinte, résultat)
@@ -178,10 +182,12 @@ class World:
         whole(qty)
         if source == target:
             return
-        if source is not None:
-            self._add(self.items, (source, item_id), -qty, "Il manque : " + self.rules.items[item_id]["name"])
-        if target is not None:
-            self._add(self.items, (target, item_id), qty, "")
+        for holder, delta, text in ((source, -qty, "Il manque : " + self.rules.items[item_id]["name"]), (target, qty, "")):
+            if holder is not None:
+                self._add(self.items, (holder, item_id), delta, text)
+        if source is None or target is None:
+            self.made[item_id] += (delta := qty if source is None else -qty)
+            self.undo(lambda: self.made.__setitem__(item_id, self.made[item_id] - delta))
         self.log.append((self.now, "item", source, target, item_id, qty, why))
 
     def count(self, holder, item_id):
@@ -202,4 +208,26 @@ class World:
             bad.append("or créé ou perdu hors journal")
         if min(self.gold.values(), default=0) < 0 or min(self.items.values(), default=0) < 0:
             bad.append("solde négatif")
-        return bad
+        held = defaultdict(int)
+        for (_, item_id), qty in self.items.items():
+            held[item_id] += qty
+        bad += ["objet doublé ou perdu : " + i for i in sorted(set(held) | set(self.made)) if held[i] != self.made[i]]
+        return bad + ([] if self.sealed() else ["journal modifié après coup"])
+
+    def seal(self):
+        """Scelle les lignes nouvelles du journal. Chaque empreinte contient la précédente : réécrire le passé se voit."""
+        if self._undo is not None:
+            raise RuntimeError("Un sceau se pose entre deux transactions")
+        at, last = self.seals[-1]
+        if at < len(self.log):
+            self.seals.append((len(self.log), self._chain(at, len(self.log), last)))
+        return self.seals[-1][1]
+
+    def _chain(self, start, end, last):
+        h = sha256(last.encode())
+        for row in self.log[start:end]:
+            h.update(repr(row).encode())
+        return h.hexdigest()
+
+    def sealed(self):
+        return len(self.log) >= self.seals[-1][0] and all(self._chain(a, b, x) == y for (a, x), (b, y) in zip(self.seals, self.seals[1:]))

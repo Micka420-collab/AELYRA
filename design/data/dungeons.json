@@ -12,8 +12,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -37,6 +36,7 @@
         {
           "id": "enc_threshold",
           "name": "Le seuil",
+          "room": "threshold",
           "spawn": [
             {
               "creature_id": "stray_mask",
@@ -48,6 +48,7 @@
         {
           "id": "enc_copyists",
           "name": "Les copistes",
+          "room": "copyists",
           "spawn": [
             {
               "creature_id": "erased_scribe",
@@ -63,6 +64,7 @@
         {
           "id": "enc_archivist",
           "name": "L’Archiviste sans visage",
+          "room": "archivist",
           "spawn": [
             {
               "creature_id": "faceless_archivist",
@@ -74,6 +76,7 @@
         {
           "id": "enc_echoing_hall",
           "name": "La salle qui répète",
+          "room": "echoing_hall",
           "spawn": [
             {
               "creature_id": "erased_scribe",
@@ -89,6 +92,7 @@
         {
           "id": "enc_watcher",
           "name": "Le Veilleur d’Oubli",
+          "room": "echoing_hall",
           "spawn": [
             {
               "creature_id": "forget_watcher",
@@ -111,8 +115,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -129,6 +132,7 @@
         {
           "id": "enc_under_stairs",
           "name": "L’escalier des ancriers",
+          "room": "ladder",
           "spawn": [
             {
               "creature_id": "ash_guard",
@@ -140,6 +144,7 @@
         {
           "id": "enc_under_ringers",
           "name": "Ceux qui frappent",
+          "room": "round",
           "spawn": [
             {
               "creature_id": "drowned_ringer",
@@ -155,6 +160,7 @@
         {
           "id": "enc_under_links",
           "name": "La chaîne qui marche",
+          "room": "refectory",
           "spawn": [
             {
               "creature_id": "link_crawler",
@@ -166,6 +172,7 @@
         {
           "id": "enc_under_counter",
           "name": "Le Compteur de maillons",
+          "room": "shaft",
           "spawn": [
             {
               "creature_id": "link_counter",
@@ -179,6 +186,289 @@
       "boss_outcome_text": null
     },
     {
+      "id": "dg_low_sluices",
+      "zone_id": "low_sluices",
+      "name": "Sous les Vannes-Basses",
+      "recommended_level": 10,
+      "group_min": 1,
+      "group_target": 3,
+      "group_max": 4,
+      "solo_policy": "allowed_unscaled",
+      "scaling": {
+        "table": "dungeon",
+        "below_target": "none"
+      },
+      "defeat": "respawn_at_checkpoint",
+      "potions_per_encounter": 1,
+      "time_limit_s": null,
+      "arena_radius_m": 16,
+      "entrance_zone_ids": [
+        "low_sluices"
+      ],
+      "loot_lock_h": 20,
+      "story_mode": {
+        "companion_npc_id": "soren",
+        "after_failures": 2,
+        "hp_mult": 0.3,
+        "power_mult": 0.3,
+        "reward": "quest_only",
+        "max_players": 1
+      },
+      "intent": "Quatre versions, une par décision de la ville : le serveur ouvre celle du quartier tel qu’il est devenu, jamais les autres. Même niveau, mêmes chances de butin.",
+      "encounters": [
+        {
+          "id": "enc_sluice_chalk",
+          "name": "La place à la craie",
+          "room": "chalk_square",
+          "spawn": [
+            {
+              "creature_id": "half_name",
+              "count": 3
+            }
+          ],
+          "checkpoint": false
+        },
+        {
+          "id": "enc_sluice_links",
+          "name": "Les maillons neufs",
+          "room": "new_links",
+          "spawn": [
+            {
+              "creature_id": "half_name",
+              "count": 2
+            },
+            {
+              "creature_id": "sluice_eel",
+              "count": 1
+            }
+          ],
+          "checkpoint": true
+        },
+        {
+          "id": "enc_sluice_throat",
+          "name": "La gorge",
+          "room": "throat",
+          "spawn": [
+            {
+              "creature_id": "sluice_eel",
+              "count": 2
+            },
+            {
+              "creature_id": "half_name",
+              "count": 2
+            }
+          ],
+          "checkpoint": true
+        },
+        {
+          "id": "enc_sluice_warden",
+          "name": "Le Gardien de la chaîne",
+          "room": "throat",
+          "spawn": [
+            {
+              "creature_id": "chain_warden",
+              "count": 1
+            }
+          ],
+          "checkpoint": true
+        }
+      ],
+      "boss_outcome": "yields",
+      "boss_outcome_text": "Les prénoms remontent un par un, et la chaîne se couche.",
+      "versions": {
+        "choice_id": "storm_of_oaths",
+        "default": "district_saved",
+        "others": {
+          "district_moved": {
+            "encounters": [
+              {
+                "id": "enc_sluice_market",
+                "name": "Le marché suspendu",
+                "room": "falling_market",
+                "spawn": [
+                  {
+                    "creature_id": "loose_shutter",
+                    "count": 3
+                  }
+                ],
+                "checkpoint": false
+              },
+              {
+                "id": "enc_sluice_stairs",
+                "name": "Les escaliers à l’envers",
+                "room": "wrong_stairs",
+                "spawn": [
+                  {
+                    "creature_id": "loose_shutter",
+                    "count": 2
+                  },
+                  {
+                    "creature_id": "sluice_eel",
+                    "count": 1
+                  }
+                ],
+                "checkpoint": true
+              },
+              {
+                "id": "enc_sluice_nest",
+                "name": "Le nid dans la pente",
+                "room": "nest",
+                "spawn": [
+                  {
+                    "creature_id": "sluice_eel",
+                    "count": 3
+                  }
+                ],
+                "checkpoint": true
+              },
+              {
+                "id": "enc_sluice_mother",
+                "name": "La Mère de la Pente",
+                "room": "nest",
+                "spawn": [
+                  {
+                    "creature_id": "slope_mother",
+                    "count": 1
+                  }
+                ],
+                "checkpoint": true
+              }
+            ],
+            "boss_outcome": "yields",
+            "boss_outcome_text": "Le nid est calé. Elle se couche autour, et le quartier cesse de trembler."
+          },
+          "district_deep_port": {
+            "encounters": [
+              {
+                "id": "enc_sluice_desks",
+                "name": "Le guichet des deux eaux",
+                "room": "two_desks",
+                "spawn": [
+                  {
+                    "creature_id": "gnawed_form",
+                    "count": 3
+                  }
+                ],
+                "checkpoint": false
+              },
+              {
+                "id": "enc_sluice_airlock",
+                "name": "Les trois sas",
+                "room": "airlock",
+                "spawn": [
+                  {
+                    "creature_id": "gnawed_form",
+                    "count": 2
+                  },
+                  {
+                    "creature_id": "sluice_eel",
+                    "count": 1
+                  }
+                ],
+                "checkpoint": true
+              },
+              {
+                "id": "enc_sluice_lock",
+                "name": "L’écluse d’avant",
+                "room": "old_lock",
+                "spawn": [
+                  {
+                    "creature_id": "sluice_eel",
+                    "count": 2
+                  },
+                  {
+                    "creature_id": "gnawed_form",
+                    "count": 2
+                  }
+                ],
+                "checkpoint": true
+              },
+              {
+                "id": "enc_sluice_porter",
+                "name": "Le Portier du sas",
+                "room": "old_lock",
+                "spawn": [
+                  {
+                    "creature_id": "lock_warden",
+                    "count": 1
+                  }
+                ],
+                "checkpoint": true
+              }
+            ],
+            "boss_outcome": "yields",
+            "boss_outcome_text": "Il tamponne le nouveau règlement et se vide de toute son eau."
+          },
+          "district_flooded": {
+            "encounters": [
+              {
+                "id": "enc_sluice_belfry",
+                "name": "Le clocher noyé",
+                "room": "belfry_stairs",
+                "spawn": [
+                  {
+                    "creature_id": "stray_verse",
+                    "count": 2
+                  },
+                  {
+                    "creature_id": "sluice_eel",
+                    "count": 1
+                  }
+                ],
+                "checkpoint": false
+              },
+              {
+                "id": "enc_sluice_pews",
+                "name": "Les stalles",
+                "room": "flooded_choir",
+                "spawn": [
+                  {
+                    "creature_id": "sluice_eel",
+                    "count": 2
+                  },
+                  {
+                    "creature_id": "stray_verse",
+                    "count": 1
+                  }
+                ],
+                "checkpoint": true
+              },
+              {
+                "id": "enc_sluice_window",
+                "name": "Sous la rosace",
+                "room": "rose_window",
+                "spawn": [
+                  {
+                    "creature_id": "stray_verse",
+                    "count": 2
+                  },
+                  {
+                    "creature_id": "sluice_eel",
+                    "count": 2
+                  }
+                ],
+                "checkpoint": true
+              },
+              {
+                "id": "enc_sluice_choir",
+                "name": "Le Chœur noyé",
+                "room": "rose_window",
+                "spawn": [
+                  {
+                    "creature_id": "drowned_choir",
+                    "count": 1
+                  }
+                ],
+                "checkpoint": true
+              }
+            ],
+            "boss_outcome": "yields",
+            "boss_outcome_text": "La dernière note tient jusqu’au bout. Toute l’eau du clocher se met à briller."
+          }
+        }
+      }
+    },
+    {
       "id": "dg_absent_house",
       "zone_id": "silent_city",
       "name": "La Maison de l’hôte",
@@ -188,8 +478,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -213,6 +502,7 @@
         {
           "id": "enc_house_hall",
           "name": "Le vestibule",
+          "room": "vestibule",
           "spawn": [
             {
               "creature_id": "empty_apron",
@@ -224,6 +514,7 @@
         {
           "id": "enc_house_rooms",
           "name": "Les trois chambres",
+          "room": "bedrooms",
           "spawn": [
             {
               "creature_id": "borrowed_voice",
@@ -239,6 +530,7 @@
         {
           "id": "enc_house_kitchen",
           "name": "La cuisine sans feu",
+          "room": "kitchen",
           "spawn": [
             {
               "creature_id": "empty_apron",
@@ -254,6 +546,7 @@
         {
           "id": "enc_house_host",
           "name": "La grande table",
+          "room": "corridor",
           "spawn": [
             {
               "creature_id": "absent_host",
@@ -276,8 +569,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -301,6 +593,7 @@
         {
           "id": "enc_reg_door",
           "name": "La porte qui veut tout",
+          "room": "reading_room",
           "spawn": [
             {
               "creature_id": "struck_word",
@@ -312,6 +605,7 @@
         {
           "id": "enc_reg_copies",
           "name": "Les trois copies",
+          "room": "struck_words",
           "spawn": [
             {
               "creature_id": "ink_usher",
@@ -327,6 +621,7 @@
         {
           "id": "enc_reg_margin",
           "name": "La marge",
+          "room": "shrinking_hall",
           "spawn": [
             {
               "creature_id": "struck_word",
@@ -342,6 +637,7 @@
         {
           "id": "enc_reg_clerk",
           "name": "Le Greffier",
+          "room": "margin",
           "spawn": [
             {
               "creature_id": "oath_clerk",
@@ -364,8 +660,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -389,6 +684,7 @@
         {
           "id": "enc_anchor_well",
           "name": "Le puits",
+          "room": "rim",
           "spawn": [
             {
               "creature_id": "rust_filer",
@@ -400,6 +696,7 @@
         {
           "id": "enc_anchor_wall",
           "name": "Le mur des tours",
+          "room": "rim",
           "spawn": [
             {
               "creature_id": "rust_filer",
@@ -415,6 +712,7 @@
         {
           "id": "enc_anchor_scab",
           "name": "La croûte",
+          "room": "scab",
           "spawn": [
             {
               "creature_id": "scab_crawler",
@@ -426,6 +724,7 @@
         {
           "id": "enc_anchor_knot",
           "name": "Le Nœud de rouille",
+          "room": "twelve_files",
           "spawn": [
             {
               "creature_id": "rust_knot",
@@ -448,8 +747,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -473,6 +771,7 @@
         {
           "id": "enc_furnace_gate",
           "name": "La grille",
+          "room": "gate",
           "spawn": [
             {
               "creature_id": "cast_hound",
@@ -484,6 +783,7 @@
         {
           "id": "enc_furnace_pipes",
           "name": "Les tuyaux",
+          "room": "pipes",
           "spawn": [
             {
               "creature_id": "bellows_hand",
@@ -499,6 +799,7 @@
         {
           "id": "enc_furnace_moulds",
           "name": "La salle des moules",
+          "room": "ladle",
           "spawn": [
             {
               "creature_id": "cast_hound",
@@ -510,6 +811,7 @@
         {
           "id": "enc_furnace_pit",
           "name": "La fosse",
+          "room": "changing_room",
           "spawn": [
             {
               "creature_id": "furnace_foreman",
@@ -532,8 +834,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -557,6 +858,7 @@
         {
           "id": "enc_gate_beds",
           "name": "Les lits faits",
+          "room": "first_pillars",
           "spawn": [
             {
               "creature_id": "old_relief",
@@ -566,8 +868,21 @@
           "checkpoint": false
         },
         {
+          "id": "enc_gate_corridor",
+          "name": "Le couloir des veilles",
+          "room": "bone_lamps",
+          "spawn": [
+            {
+              "creature_id": "old_relief",
+              "count": 4
+            }
+          ],
+          "checkpoint": true
+        },
+        {
           "id": "enc_gate_voices",
           "name": "La belle voix",
+          "room": "sweet_voice",
           "spawn": [
             {
               "creature_id": "kind_voice",
@@ -581,19 +896,9 @@
           "checkpoint": true
         },
         {
-          "id": "enc_gate_corridor",
-          "name": "Le couloir des veilles",
-          "spawn": [
-            {
-              "creature_id": "old_relief",
-              "count": 4
-            }
-          ],
-          "checkpoint": true
-        },
-        {
           "id": "enc_gate_vigil",
           "name": "La Dernière Veilleuse",
+          "room": "kitchen_lamps",
           "spawn": [
             {
               "creature_id": "last_vigil",
@@ -616,8 +921,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -641,6 +945,7 @@
         {
           "id": "enc_bridge_fog",
           "name": "Le brouillard",
+          "room": "fog",
           "spawn": [
             {
               "creature_id": "hard_fog",
@@ -652,6 +957,7 @@
         {
           "id": "enc_bridge_yard",
           "name": "Le chantier qui défait",
+          "room": "painted_beams",
           "spawn": [
             {
               "creature_id": "bridge_wright",
@@ -667,6 +973,7 @@
         {
           "id": "enc_bridge_planks",
           "name": "Une planche sur deux",
+          "room": "thirteenth_plank",
           "spawn": [
             {
               "creature_id": "hard_fog",
@@ -678,6 +985,7 @@
         {
           "id": "enc_bridge_keeper",
           "name": "Le Gardien du pont",
+          "room": "far_stone",
           "spawn": [
             {
               "creature_id": "bridge_keeper",
@@ -700,8 +1008,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -725,6 +1032,7 @@
         {
           "id": "enc_beacon_ramp",
           "name": "La rampe",
+          "room": "bunks",
           "spawn": [
             {
               "creature_id": "unlit_keeper",
@@ -736,6 +1044,7 @@
         {
           "id": "enc_beacon_nest",
           "name": "Le nid du vent",
+          "room": "logbook",
           "spawn": [
             {
               "creature_id": "gale_ray",
@@ -747,6 +1056,7 @@
         {
           "id": "enc_beacon_stairs",
           "name": "L’escalier sans lampe",
+          "room": "stairs_of_glass",
           "spawn": [
             {
               "creature_id": "unlit_keeper",
@@ -758,6 +1068,7 @@
         {
           "id": "enc_beacon_lens",
           "name": "La lentille",
+          "room": "lamp_room",
           "spawn": [
             {
               "creature_id": "beacon_echo",
@@ -780,8 +1091,7 @@
       "group_max": 4,
       "solo_policy": "allowed_unscaled",
       "scaling": {
-        "above_target_hp": 0.3,
-        "above_target_power": 0.05,
+        "table": "dungeon",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -805,6 +1115,7 @@
         {
           "id": "enc_breach_doors",
           "name": "Les battants sans maison",
+          "room": "last_chairs",
           "spawn": [
             {
               "creature_id": "swing_door",
@@ -816,6 +1127,7 @@
         {
           "id": "enc_breach_breath",
           "name": "Ceux qui se retiennent",
+          "room": "breathing_hall",
           "spawn": [
             {
               "creature_id": "held_breath",
@@ -831,6 +1143,7 @@
         {
           "id": "enc_breach_eight",
           "name": "Huit seuils",
+          "room": "borrowed_voices",
           "spawn": [
             {
               "creature_id": "swing_door",
@@ -842,6 +1155,7 @@
         {
           "id": "enc_breach_knock",
           "name": "Le Premier Coup",
+          "room": "second_door",
           "spawn": [
             {
               "creature_id": "first_knock",
@@ -864,8 +1178,7 @@
       "group_max": 8,
       "solo_policy": "refused_raid",
       "scaling": {
-        "above_target_hp": 0.15,
-        "above_target_power": 0.03,
+        "table": "raid",
         "below_target": "none"
       },
       "defeat": "respawn_at_checkpoint",
@@ -882,6 +1195,7 @@
         {
           "id": "enc_names_masks",
           "name": "Les masques sans clou",
+          "room": "roll_call",
           "spawn": [
             {
               "creature_id": "wrath_mask",
@@ -893,6 +1207,7 @@
         {
           "id": "enc_names_hall",
           "name": "La haie de visages",
+          "room": "dressing",
           "spawn": [
             {
               "creature_id": "wrath_mask",
@@ -908,6 +1223,7 @@
         {
           "id": "enc_names_keeper",
           "name": "Le Gardien des Mille Visages",
+          "room": "quarrel",
           "spawn": [
             {
               "creature_id": "thousand_faces",

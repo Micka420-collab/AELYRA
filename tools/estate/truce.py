@@ -76,16 +76,22 @@ class Truces:
         grace = self.r["entry_protection_s"] * SECOND
         if (self.w.now - ta < grace and not fa) or (self.w.now - tb < grace and not fb):
             return False
-        links = []
-        if self.party_of.get(a) is not None and self.party_of.get(a) == self.party_of.get(b):
-            links.append("party")
-        if self.guilds.of.get(a) is not None and self.guilds.of.get(a) == self.guilds.of.get(b):
-            links.append("guild")
+        links = self.links(a, b)
         if links:
             # Tous les liens doivent être ouverts des deux côtés : le plus protecteur gagne.
             return all(self._open(who, scope) for scope in links for who in (a, b))
         return not (self._recent(self.parted, a, b, self.party_of) or self._recent(self.guilds.left, a, b, self.guilds.of))
 
+    def links(self, a, b):
+        """Ce qui lie deux personnages en ce moment : équipe, guilde, les deux ou rien."""
+        links = []
+        if self.party_of.get(a) is not None and self.party_of.get(a) == self.party_of.get(b):
+            links.append("party")
+        if self.guilds.of.get(a) is not None and self.guilds.of.get(a) == self.guilds.of.get(b):
+            links.append("guild")
+        return links
+
     def bind(self, fight, names):
         """Relie un combat : `names` associe chaque uid au personnage qui le possède."""
         fight.versus = lambda x, y: self.may_hurt(names[x], names[y])
+        fight.friends = lambda x, y: bool(self.links(names[x], names[y]))

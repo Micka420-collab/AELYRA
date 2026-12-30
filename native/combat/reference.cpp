@@ -197,6 +197,9 @@ bool Reference::load(const std::map<std::string, std::string>& tables, std::stri
     r.threat_damage = threat["damage"].num(); r.threat_heal = threat["heal"].num(); r.threat_protection = threat["protection_mult"].num();
     r.potion_ratio = c["potion"]["heal_ratio"].num(); r.potion_cooldown = c["potion"]["cooldown_s"].num();
     r.versus_damage = c["versus"]["damage"].num(1); r.versus_control = c["versus"]["control"].num(1);
+    const Json& wear = c["versus"]["recovery"];
+    r.duel_forget = wear["forget_s"].num(10); r.duel_recovery_after = wear["after_s"].num(0);
+    r.duel_recovery_loss = wear["loss_per_s"].num(0); r.duel_recovery_min = wear["min"].num(1);
     r.cap_reduction = caps["damage_reduction"].num(); r.cap_vulnerable = caps["vulnerable"].num(); r.cap_weaken = caps["weaken"].num();
     r.cap_haste = caps["haste"].num(); r.cap_slow = caps["slow"].num();
     r.rank_max = int(ranks["max"].num()); r.points_per_level = int(ranks["points_per_level"].num());
@@ -293,6 +296,9 @@ bool Reference::character(const Build& b, Stats& out, std::string& error) const 
         }
     }
     out.key = b.class_id;
+    const Json& duel = data_.at("combat")["versus"]["classes"][b.class_id];
+    out.versus_dealt = duel["dealt"].num(1);
+    out.versus_taken = duel["taken"].num(1);
     out.name = (*cls)["name"].str();
     out.level = b.level;
     out.hp = rules.hp * (*cls)["hp_mult"].num() * (rules.own_hp * own + (1 - rules.own_hp) * armor);
@@ -343,6 +349,12 @@ bool Reference::creature(const std::string& id, const std::string& variant, int 
         out.anger_max = trait["anger_max"].num(1);
         out.answer_heal = trait["answer_heal"].num();
         out.answers = std::max(1, int(trait["answers"].num(1)));
+        out.links = int(trait["links"].num());
+        out.link_guard = trait["guard"].num();
+        out.canon_delay = trait["delay_s"].num();
+        out.canon_repeat = trait["repeat"].num();
+        out.silence = trait["silence_s"].num();
+        out.hush_every = trait["every_s"].num();
     }
     for (auto& p : (*fight)["phases"].items) {
         Phase ph;

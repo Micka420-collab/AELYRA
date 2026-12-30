@@ -1,7 +1,8 @@
 """Domaines : maisons, maison commune, quartier général et enclos.
 
 Les terrains sont instanciés : aucun n'est jamais épuisé, personne ne paie de
-loyer et rien n'est saisi. Un aménagement est accepté en entier ou refusé.
+loyer et rien n'est saisi. Une maison appartient à une ville : elle voyage avec
+son titan et attend son propriétaire. On peut en avoir une par ville. Un aménagement est accepté en entier ou refusé.
 """
 from math import cos, isfinite, radians, sin
 
@@ -36,8 +37,8 @@ def overlap(p, q, eps=1e-6):
 
 
 class Estates:
-    def __init__(self, world, guilds, herd):
-        self.w, self.guilds, self.herd, self.r = world, guilds, herd, world.rules.estate
+    def __init__(self, world, guilds, herd, cities):
+        self.w, self.guilds, self.herd, self.cities, self.r = world, guilds, herd, cities, world.rules.estate
         self.owned = {}
         guilds.estates = herd.estates = self
 
@@ -81,7 +82,9 @@ class Estates:
         plot = self.w.rules.plots.get(plot_id)
         need(plot is not None, "Terrain inconnu")
         offer = self.w.rules.offers[plot["offer"]]
-        kind, owner = offer["kind"], actor
+        kind, owner, price = offer["kind"], actor, offer["price_gold"]
+        city = self.cities.of_zone.get(plot["zone_id"])
+        need(city is None or self.cities.of(actor) == city, "Rends-toi d’abord dans cette ville")
         if kind.startswith("guild") or offer.get("owner") == "guild":
             owner = self.guilds.require(actor, "build").holder
         same = [e for e in self.owned.values() if e.owner == owner and self.w.rules.offers[e.offer]["kind"] == kind]
@@ -91,11 +94,14 @@ class Estates:
             # L'alcôve gratuite ne compte pas avec la maison achetée.
             same = [e for e in same if (e.offer == "nook") == (offer["id"] == "nook")]
             limit = self.r["own_max"]["nook" if offer["id"] == "nook" else "house"]
+            if offer["id"] != "nook":
+                need(all(self.city(e) != city for e in same), "Tu as déjà une maison dans cette ville")
+                price = self.house_price(offer, len(same))
         else:
             limit = self.r["own_max"][kind]
         need(len(same) < limit, "Tu possèdes déjà ce type de domaine")
-        self.w.pay(owner, None, offer["price_gold"], "estate_buy")
-        e = Estate(self.w.serial("e"), plot_id, offer["id"], owner, offer["price_gold"])
+        self.w.pay(owner, None, price, "estate_buy")
+        e = Estate(self.w.serial("e"), plot_id, offer["id"], owner, price)
         for room in offer.get("rooms", ()):
             if room["price_gold"] == 0:
                 e.rooms[room["id"]] = self._bare()
@@ -105,6 +111,14 @@ class Estates:
         if kind == "guild_hq":
             self.w.put(self.guilds.guilds[owner[2:]], "hq", e.id)
         return e.id
+
+    def city(self, e):
+        return self.cities.of_zone.get(self.w.rules.plots[e.plot]["zone_id"])
+
+    def house_price(self, offer, owned):
+        """Chaque maison de plus coûte plus cher : la première reste à la portée de tous."""
+        steps = self.r["extra_house_mult"]
+        return offer["price_gold"] * steps[min(owned, len(steps) - 1)]
 
     def _bare(self):
         return {"walls": self.r["styles"]["walls"][0]["id"], "floors": self.r["styles"]["floors"][0]["id"], "layout": ()}

@@ -5578,6 +5578,1102 @@
           "loot_mult": 5
         }
       ]
+    },
+    {
+      "enrage": null,
+      "id": "half_name",
+      "hp": 135,
+      "power": 12,
+      "armor": 6,
+      "poise_max": 35,
+      "speed_mps": 3.4,
+      "radius_m": 0.45,
+      "aggro_m": 14,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_half_call",
+          "name": "Moitié de prénom",
+          "range_m": 11,
+          "cast_s": 1.0,
+          "cooldown_s": 2.8,
+          "power_pct": 120,
+          "shape": {
+            "type": "line",
+            "width_m": 1.2
+          },
+          "telegraph": "reprend sa respiration",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_half_hand",
+          "name": "Donner la main",
+          "range_m": 12,
+          "cast_s": 2.0,
+          "cooldown_s": 13,
+          "power_pct": 0,
+          "shape": {
+            "type": "ally"
+          },
+          "telegraph": "tend la main à un autre",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "heal",
+              "pct": 380
+            }
+          ],
+          "priority": 3,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Prénom avalé",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "whole",
+          "name": "Prénom entier",
+          "weight": 2,
+          "trait": "Il se souvient de sa majuscule.",
+          "hp_mult": 1.4,
+          "power_mult": 1.15,
+          "speed_mult": 1,
+          "loot_mult": 4
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "loose_shutter",
+      "hp": 165,
+      "power": 12.5,
+      "armor": 16,
+      "poise_max": 55,
+      "speed_mps": 4.6,
+      "radius_m": 0.6,
+      "aggro_m": 13,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_shutter_clap",
+          "name": "Claquement",
+          "range_m": 2.8,
+          "cast_s": 0.6,
+          "cooldown_s": 2.0,
+          "power_pct": 110,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 110
+          },
+          "telegraph": "s’ouvre d’un coup",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_shutter_slide",
+          "name": "Dévaler",
+          "range_m": 9,
+          "cast_s": 1.1,
+          "cooldown_s": 9,
+          "power_pct": 145,
+          "shape": {
+            "type": "line",
+            "width_m": 1.8
+          },
+          "telegraph": "claque deux fois",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "dash",
+              "distance_m": 8
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Volet dévalé",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "painted",
+          "name": "Volet bleu",
+          "weight": 2,
+          "trait": "Repeint la veille de la tempête.",
+          "hp_mult": 1.4,
+          "power_mult": 1.15,
+          "speed_mult": 1,
+          "loot_mult": 4
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "gnawed_form",
+      "hp": 155,
+      "power": 12.5,
+      "armor": 4,
+      "poise_max": 40,
+      "speed_mps": 3.2,
+      "radius_m": 0.5,
+      "aggro_m": 13,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_form_bite",
+          "name": "Morsure de papier",
+          "range_m": 2.6,
+          "cast_s": 0.6,
+          "cooldown_s": 1.9,
+          "power_pct": 110,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 90
+          },
+          "telegraph": "se déplie",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_form_stick",
+          "name": "À remplir en trois exemplaires",
+          "range_m": 9,
+          "cast_s": 1.1,
+          "cooldown_s": 11,
+          "power_pct": 115,
+          "shape": {
+            "type": "line",
+            "width_m": 1.4
+          },
+          "telegraph": "crache une page",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "root",
+              "value": 1,
+              "duration_s": 1.4,
+              "on": "hit"
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Formulaire rongé",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "stamped",
+          "name": "Formulaire tamponné",
+          "weight": 2,
+          "trait": "Validé. Personne ne sait par qui.",
+          "hp_mult": 1.4,
+          "power_mult": 1.15,
+          "speed_mult": 1,
+          "loot_mult": 4
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "stray_verse",
+      "hp": 145,
+      "power": 12.5,
+      "armor": 4,
+      "poise_max": 30,
+      "speed_mps": 3.4,
+      "radius_m": 0.5,
+      "aggro_m": 15,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_verse_line",
+          "name": "Vers",
+          "range_m": 12,
+          "cast_s": 1.0,
+          "cooldown_s": 2.7,
+          "power_pct": 118,
+          "shape": {
+            "type": "line",
+            "width_m": 1.2
+          },
+          "telegraph": "une bulle monte",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_verse_refrain",
+          "name": "Refrain",
+          "range_m": 12,
+          "cast_s": 2.0,
+          "cooldown_s": 12,
+          "power_pct": 0,
+          "shape": {
+            "type": "ally"
+          },
+          "telegraph": "fredonne pour un autre",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "heal",
+              "pct": 400
+            }
+          ],
+          "priority": 3,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Couplet perdu",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "solo",
+          "name": "Couplet du soliste",
+          "weight": 2,
+          "trait": "Le plus beau, et il le sait.",
+          "hp_mult": 1.4,
+          "power_mult": 1.15,
+          "speed_mult": 1,
+          "loot_mult": 4
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "sluice_eel",
+      "hp": 170,
+      "power": 12.5,
+      "armor": 8,
+      "poise_max": 45,
+      "speed_mps": 5.2,
+      "radius_m": 0.5,
+      "aggro_m": 14,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_eel_bite",
+          "name": "Morsure",
+          "range_m": 2.6,
+          "cast_s": 0.5,
+          "cooldown_s": 1.9,
+          "power_pct": 110,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 80
+          },
+          "telegraph": "ouvre la bouche à plat",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_eel_pull",
+          "name": "Tirer sous la porte",
+          "range_m": 8,
+          "cast_s": 1.1,
+          "cooldown_s": 10,
+          "power_pct": 140,
+          "shape": {
+            "type": "line",
+            "width_m": 1.6
+          },
+          "telegraph": "son dos se tend",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.35,
+              "duration_s": 3,
+              "on": "hit"
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Anguille des vannes",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "silver",
+          "name": "Anguille argentée",
+          "weight": 2,
+          "trait": "Elle a mangé des pièces.",
+          "hp_mult": 1.3,
+          "power_mult": 1.1,
+          "speed_mult": 1.1,
+          "loot_mult": 4
+        }
+      ]
+    },
+    {
+      "enrage": {
+        "after_s": 400,
+        "every_s": 12,
+        "power_mult": 1.12,
+        "text": "Il serre plus fort."
+      },
+      "id": "chain_warden",
+      "hp": 4800,
+      "power": 18,
+      "armor": 14,
+      "poise_max": 520,
+      "speed_mps": 2.8,
+      "radius_m": 1.2,
+      "aggro_m": 18,
+      "leash_m": 30,
+      "boss": true,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_warden_swing",
+          "name": "Un maillon",
+          "range_m": 4,
+          "cast_s": 0.8,
+          "cooldown_s": 2.3,
+          "power_pct": 115,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 140
+          },
+          "telegraph": "fait tourner la chaîne",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_warden_line",
+          "name": "La chaîne tendue",
+          "range_m": 16,
+          "cast_s": 1.4,
+          "cooldown_s": 8,
+          "power_pct": 170,
+          "shape": {
+            "type": "line",
+            "width_m": 2.8
+          },
+          "telegraph": "la chaîne se tend au sol",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.35,
+              "duration_s": 3,
+              "on": "hit"
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_warden_ring",
+          "name": "Fermer le cercle",
+          "range_m": 9,
+          "cast_s": 1.9,
+          "cooldown_s": 15,
+          "power_pct": 235,
+          "shape": {
+            "type": "around",
+            "radius_m": 7.5
+          },
+          "telegraph": "lève la chaîne en couronne",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "knockback",
+              "distance_m": 4
+            }
+          ],
+          "priority": 3,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_warden_names",
+          "name": "Quatre cents voix",
+          "range_m": 18,
+          "cast_s": 2.5,
+          "cooldown_s": 14,
+          "power_pct": 240,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "dit quatre cents prénoms à la fois",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "weaken",
+              "value": 0.15,
+              "duration_s": 5,
+              "on": "hit"
+            }
+          ],
+          "priority": 5,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [
+        {
+          "id": "ph_warden_crowd",
+          "hp_below": 0.66,
+          "text": "Des prénoms lâchent la chaîne et te courent après.",
+          "summon": [
+            {
+              "creature_id": "half_name",
+              "count": 2
+            }
+          ],
+          "power_mult": 1.08,
+          "haste": 0.08
+        },
+        {
+          "id": "ph_warden_pull",
+          "hp_below": 0.33,
+          "text": "Il tire, et la ville penche.",
+          "summon": [
+            {
+              "creature_id": "half_name",
+              "count": 1
+            }
+          ],
+          "power_mult": 1.12,
+          "haste": 0.1
+        }
+      ],
+      "variants": [],
+      "trait": {
+        "type": "links",
+        "links": 8,
+        "guard": 0.05
+      }
+    },
+    {
+      "enrage": {
+        "after_s": 400,
+        "every_s": 12,
+        "power_mult": 1.12,
+        "text": "Un œuf est tombé."
+      },
+      "id": "slope_mother",
+      "hp": 6300,
+      "power": 20,
+      "armor": 18,
+      "poise_max": 600,
+      "speed_mps": 2.6,
+      "radius_m": 1.9,
+      "aggro_m": 18,
+      "leash_m": 30,
+      "boss": true,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_slope_paw",
+          "name": "Un pas de travers",
+          "range_m": 4.6,
+          "cast_s": 0.9,
+          "cooldown_s": 2.4,
+          "power_pct": 115,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 150
+          },
+          "telegraph": "pose une patte",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_slope_roll",
+          "name": "Tout glisse",
+          "range_m": 18,
+          "cast_s": 1.5,
+          "cooldown_s": 9,
+          "power_pct": 170,
+          "shape": {
+            "type": "line",
+            "width_m": 4
+          },
+          "telegraph": "la salle penche d’un côté",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "knockback",
+              "distance_m": 5
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_slope_debris",
+          "name": "Le quartier descend",
+          "range_m": 16,
+          "cast_s": 1.5,
+          "cooldown_s": 12,
+          "power_pct": 165,
+          "shape": {
+            "type": "circle_each",
+            "radius_m": 2.6
+          },
+          "telegraph": "des paniers et des volets tombent sur chacun",
+          "poise": 10,
+          "effects": [],
+          "priority": 3,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_slope_tilt",
+          "name": "Renverser le sol",
+          "range_m": 18,
+          "cast_s": 2.6,
+          "cooldown_s": 22,
+          "power_pct": 265,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "bascule de tout son poids",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.3,
+              "duration_s": 4,
+              "on": "hit"
+            }
+          ],
+          "priority": 5,
+          "interruptible": true,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [
+        {
+          "id": "ph_slope_eggs",
+          "hp_below": 0.66,
+          "text": "Un œuf roule. Elle se retourne d’un bloc.",
+          "summon": [
+            {
+              "creature_id": "loose_shutter",
+              "count": 2
+            }
+          ],
+          "power_mult": 1.08,
+          "haste": 0.06
+        },
+        {
+          "id": "ph_slope_terrible",
+          "hp_below": 0.33,
+          "text": "Le nid craque. Elle ne regarde plus que toi.",
+          "summon": [
+            {
+              "creature_id": "loose_shutter",
+              "count": 1
+            },
+            {
+              "creature_id": "sluice_eel",
+              "count": 1
+            }
+          ],
+          "power_mult": 1.12,
+          "haste": 0.12
+        }
+      ],
+      "variants": []
+    },
+    {
+      "enrage": {
+        "after_s": 400,
+        "every_s": 12,
+        "power_mult": 1.12,
+        "text": "L’heure de fermeture est passée."
+      },
+      "id": "lock_warden",
+      "hp": 5900,
+      "power": 19.5,
+      "armor": 24,
+      "poise_max": 560,
+      "speed_mps": 2.4,
+      "radius_m": 1.0,
+      "aggro_m": 18,
+      "leash_m": 30,
+      "boss": true,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_lock_glove",
+          "name": "Gant de plomb",
+          "range_m": 3.8,
+          "cast_s": 0.8,
+          "cooldown_s": 2.3,
+          "power_pct": 115,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 120
+          },
+          "telegraph": "tend un gant",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_lock_valve",
+          "name": "Fermer la vanne",
+          "range_m": 14,
+          "cast_s": 1.3,
+          "cooldown_s": 9,
+          "power_pct": 160,
+          "shape": {
+            "type": "line",
+            "width_m": 2.6
+          },
+          "telegraph": "tourne un volant",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "root",
+              "value": 1,
+              "duration_s": 1.4,
+              "on": "hit"
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_lock_doors",
+          "name": "Trois portes",
+          "range_m": 16,
+          "cast_s": 1.5,
+          "cooldown_s": 13,
+          "power_pct": 165,
+          "shape": {
+            "type": "circle_each",
+            "radius_m": 2.8
+          },
+          "telegraph": "une porte se dessine sous chacun",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.35,
+              "duration_s": 3,
+              "on": "hit"
+            }
+          ],
+          "priority": 3,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_lock_shut",
+          "name": "Sas fermé",
+          "range_m": 18,
+          "cast_s": 2.5,
+          "cooldown_s": 22,
+          "power_pct": 260,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "compte jusqu’à treize et baisse le levier",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "weaken",
+              "value": 0.15,
+              "duration_s": 6,
+              "on": "hit"
+            }
+          ],
+          "priority": 5,
+          "interruptible": true,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [
+        {
+          "id": "ph_lock_queue",
+          "hp_below": 0.66,
+          "text": "« Suivant. » La file entre d’un coup.",
+          "summon": [
+            {
+              "creature_id": "gnawed_form",
+              "count": 2
+            }
+          ],
+          "power_mult": 1.08,
+          "haste": 0.08
+        },
+        {
+          "id": "ph_lock_water",
+          "hp_below": 0.33,
+          "text": "L’eau monte derrière la dernière porte.",
+          "summon": [
+            {
+              "creature_id": "sluice_eel",
+              "count": 1
+            },
+            {
+              "creature_id": "gnawed_form",
+              "count": 1
+            }
+          ],
+          "power_mult": 1.12,
+          "haste": 0.1
+        }
+      ],
+      "variants": []
+    },
+    {
+      "enrage": {
+        "after_s": 400,
+        "every_s": 12,
+        "power_mult": 1.12,
+        "text": "La chanson recommence, plus vite."
+      },
+      "id": "drowned_choir",
+      "hp": 5700,
+      "power": 18.5,
+      "armor": 10,
+      "poise_max": 480,
+      "speed_mps": 2.8,
+      "radius_m": 1.3,
+      "aggro_m": 20,
+      "leash_m": 30,
+      "boss": true,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_choir_note",
+          "name": "Première voix",
+          "range_m": 4.2,
+          "cast_s": 0.8,
+          "cooldown_s": 2.3,
+          "power_pct": 112,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 140
+          },
+          "telegraph": "une seule voix part",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_choir_current",
+          "name": "Le courant des voix",
+          "range_m": 18,
+          "cast_s": 1.4,
+          "cooldown_s": 8,
+          "power_pct": 165,
+          "shape": {
+            "type": "line",
+            "width_m": 3
+          },
+          "telegraph": "les voix poussent comme une rivière",
+          "poise": 10,
+          "effects": [],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_choir_pews",
+          "name": "Chacun sa stalle",
+          "range_m": 16,
+          "cast_s": 1.5,
+          "cooldown_s": 12,
+          "power_pct": 160,
+          "shape": {
+            "type": "circle_each",
+            "radius_m": 2.6
+          },
+          "telegraph": "un rond de lumière se pose sous chacun",
+          "poise": 10,
+          "effects": [],
+          "priority": 3,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_choir_all",
+          "name": "Tutti",
+          "range_m": 18,
+          "cast_s": 2.6,
+          "cooldown_s": 23,
+          "power_pct": 235,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "douze voix prennent leur souffle ensemble",
+          "poise": 10,
+          "effects": [],
+          "priority": 5,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [
+        {
+          "id": "ph_choir_desks",
+          "hp_below": 0.66,
+          "text": "Deux pupitres s’allument.",
+          "summon": [
+            {
+              "creature_id": "stray_verse",
+              "count": 2
+            }
+          ],
+          "power_mult": 1.08,
+          "haste": 0.06
+        },
+        {
+          "id": "ph_choir_last",
+          "hp_below": 0.33,
+          "text": "La dernière voix chante pour les autres.",
+          "summon": [
+            {
+              "creature_id": "stray_verse",
+              "count": 1
+            }
+          ],
+          "power_mult": 1.12,
+          "haste": 0.1
+        }
+      ],
+      "variants": [],
+      "trait": {
+        "type": "canon",
+        "delay_s": 1.2,
+        "repeat": 0.25,
+        "silence_s": 2.5,
+        "every_s": 25
+      }
     }
   ]
 }

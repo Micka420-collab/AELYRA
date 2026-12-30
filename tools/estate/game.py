@@ -7,13 +7,17 @@ from functools import lru_cache
 from secrets import token_bytes
 
 from ..combat.reference import Reference
+from .bank import Bank
+from .cities import Cities
 from .expedition import Expeditions
+from .feast import Feast
 from .guild import Guilds
 from .herd import Herd
 from .housing import Estates
 from .hunt import Hunt
 from .kitchen import Kitchen
 from .market import Market
+from .missions import Missions
 from .rarity import Tides, Trails, Wardrobe
 from .truce import Truces
 from .voice import Voice
@@ -36,13 +40,19 @@ COMMANDS = {
     "guild.leave": ("guilds", "leave", ""), "guild.kick": ("guilds", "kick", "s"), "guild.promote": ("guilds", "promote", "ss"),
     "guild.disband": ("guilds", "disband", ""), "guild.deposit_gold": ("guilds", "deposit_gold", "i"), "guild.deposit_item": ("guilds", "deposit_item", "si"),
     "guild.withdraw": ("guilds", "withdraw", "i"), "guild.take": ("guilds", "take", "si"), "guild.exhibit": ("guilds", "exhibit", "l"),
+    "guild.ask": ("guilds", "ask", "i"), "guild.sign": ("guilds", "sign", "si"), "guild.refuse": ("guilds", "refuse", "s"),
+    "bank.deposit": ("bank", "deposit", "i"), "bank.withdraw": ("bank", "withdraw", "i"), "bank.guard": ("bank", "guard", "b"),
+    "bank.send": ("bank", "send", "siis"), "bank.cancel": ("bank", "cancel", "s"),
+    "coffer.open": ("bank", "open", "ss"), "coffer.put": ("bank", "put", "ssi"), "coffer.take": ("bank", "take", "ssi"),
+    "coffer.share": ("bank", "share", "sso"), "coffer.grow": ("bank", "grow", "s"), "coffer.close": ("bank", "close", "s"),
     "truce.damage": ("truces", "set_damage", "sb"), "meal.eat": ("kitchen", "eat", "s"),
     "market.sell_item": ("market", "sell_item", "sii"), "market.sell_animal": ("market", "sell_animal", "si"), "market.cancel": ("market", "cancel", "s"),
-    "market.buy": ("market", "buy", "si"), "market.buyback": ("market", "buyback", "si"),
+    "market.buy": ("market", "buy", "si/i"), "market.buyback": ("market", "buyback", "si"),
     "craft.make": ("workshop", "craft", "si"), "animal.dress": ("herd", "dress", "ss"), "animal.undress": ("herd", "undress", "s"),
     "dungeon.enter": ("expeditions", "enter", "sb"), "dungeon.leave": ("expeditions", "leave", ""),
     "tide.reach": ("tides", "reach", "s"), "tide.gather": ("tides", "gather", ""), "tide.row": ("tides", "row", ""), "tide.haul": ("tides", "haul", ""),
     "works.give": ("works", "give", "si"), "gear.repair": ("hunt", "repair", ""), "market.shop": ("market", "shop", "si"),
+    "feast.fit": ("feast", "fit", "s"), "feast.light": ("feast", "light", "i"),
     "trail.claim": ("trails", "claim", "s"),
     "voice.set": ("voice", "set_voice", "bb"), "voice.mute": ("voice", "set_mute", "sb"), "voice.block": ("voice", "set_block", "sb"),
     "voice.talk": ("voice", "talk", "s"), "voice.hush": ("voice", "hush", ""), "voice.report": ("voice", "report", "s"),
@@ -64,18 +74,24 @@ class Game:
         self.world = World(rules or Rules.load(), seed)
         self.guilds = Guilds(self.world)
         self.herd = Herd(self.world, self.guilds)
-        self.estates = Estates(self.world, self.guilds, self.herd)
         self.truces = Truces(self.world, self.guilds)
+        self.cities = Cities(self.world, self.truces)
+        self.estates = Estates(self.world, self.guilds, self.herd, self.cities)
         self.kitchen = Kitchen(self.world, self.truces)
-        self.market = Market(self.world, self.guilds, self.herd)
+        self.market = Market(self.world, self.guilds, self.herd, self.cities)
         self.workshop = Workshop(self.world)
         self.works = Works(self.world)
+        self.feast = Feast(self.world)
         self.expeditions = Expeditions(self.world, self.truces, ref or shared_reference())
         self.hunt = self.expeditions.hunt = Hunt(self.world, self.expeditions.ledger)
+        self.missions = Missions(self.world, self.hunt)
+        self.market.welcome = self.hunt.welcome
         self.tides = Tides(self.world, self.truces, secret)
         self.wardrobe = Wardrobe(self.world, self.herd)
         self.trails = Trails(self.world, self.herd, secret)
         self.voice = Voice(self.world, self.truces)
+        self.bank = Bank(self.world, self.guilds, self.cities)
+        self.bank.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
 
     def do(self, key, actor, command, *args):
         """Demande d'un client : forme vérifiée, puis exécution atomique et unique."""
