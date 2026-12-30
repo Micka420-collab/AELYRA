@@ -3192,15 +3192,15 @@
         "after_s": 460,
         "every_s": 12,
         "power_mult": 1.12,
-        "text": "La lumière tourne sans s’arrêter."
+        "text": "Elle va plus vite que toi, maintenant."
       },
-      "id": "dead_beacon",
+      "id": "beacon_echo",
       "hp": 7600,
       "power": 21.0,
-      "armor": 24,
+      "armor": 18,
       "poise_max": 700,
-      "speed_mps": 0,
-      "radius_m": 1.8,
+      "speed_mps": 2.4,
+      "radius_m": 0.9,
       "aggro_m": 22,
       "leash_m": 30,
       "boss": true,
@@ -3210,8 +3210,8 @@
       "attacks": [
         {
           "id": "ca_beacon_sweep",
-          "name": "Faisceau",
-          "range_m": 5,
+          "name": "Ton propre coup",
+          "range_m": 4,
           "cast_s": 0.9,
           "cooldown_s": 2.3,
           "power_pct": 115,
@@ -3219,7 +3219,7 @@
             "type": "cone",
             "angle_deg": 150
           },
-          "telegraph": "le verre grince",
+          "telegraph": "refait ton dernier geste",
           "poise": 10,
           "effects": [],
           "priority": 1,
@@ -3242,7 +3242,7 @@
             "type": "line",
             "width_m": 2.8
           },
-          "telegraph": "le faisceau revient en arrière",
+          "telegraph": "son bras s’allonge en lumière",
           "poise": 10,
           "effects": [],
           "priority": 2,
@@ -3287,7 +3287,7 @@
         },
         {
           "id": "ca_beacon_flash",
-          "name": "Dernier signal",
+          "name": "Trois brefs, un long",
           "range_m": 20,
           "cast_s": 2.7,
           "cooldown_s": 25,
@@ -3295,7 +3295,7 @@
           "shape": {
             "type": "everyone"
           },
-          "telegraph": "la lentille se remplit",
+          "telegraph": "la lentille se remplit derrière elle",
           "poise": 10,
           "effects": [
             {
@@ -3333,7 +3333,7 @@
         {
           "id": "ph_beacon_past",
           "hp_below": 0.33,
-          "text": "Il éclaire le jour où il est tombé.",
+          "text": "Elle refait le jour où la balise s’est éteinte.",
           "summon": [
             {
               "creature_id": "gale_ray",
@@ -3342,6 +3342,496 @@
           ],
           "power_mult": 1.12,
           "haste": 0.12
+        }
+      ],
+      "variants": [],
+      "trait": {
+        "type": "echo",
+        "ratio": 0.35,
+        "same_cast_s": 0.25
+      }
+    },
+    {
+      "enrage": null,
+      "id": "swing_door",
+      "hp": 210,
+      "power": 12,
+      "armor": 40,
+      "poise_max": 95,
+      "speed_mps": 2.6,
+      "radius_m": 0.7,
+      "aggro_m": 13,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {
+        "fire": 1.2
+      },
+      "attacks": [
+        {
+          "id": "ca_door_slam",
+          "name": "Claquement",
+          "range_m": 3.4,
+          "cast_s": 0.9,
+          "cooldown_s": 2.4,
+          "power_pct": 125,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 130
+          },
+          "telegraph": "s’ouvre d’un pouce",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "knockback",
+              "distance_m": 3
+            }
+          ],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_door_sweep",
+          "name": "Courant d’air",
+          "range_m": 12,
+          "cast_s": 1.2,
+          "cooldown_s": 10,
+          "power_pct": 130,
+          "shape": {
+            "type": "line",
+            "width_m": 2
+          },
+          "telegraph": "s’ouvre en grand",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.3,
+              "duration_s": 3,
+              "on": "hit"
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Battant sans maison",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "blue",
+          "name": "Battant bleu",
+          "weight": 1,
+          "trait": "Quelqu’un avait peint une étoile à hauteur d’enfant.",
+          "hp_mult": 1.5,
+          "power_mult": 1.2,
+          "speed_mult": 1,
+          "loot_mult": 6
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "held_breath",
+      "hp": 130,
+      "power": 12,
+      "armor": 4,
+      "poise_max": 40,
+      "speed_mps": 3.0,
+      "radius_m": 0.4,
+      "aggro_m": 16,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_breath_out",
+          "name": "Expirer",
+          "range_m": 12,
+          "cast_s": 1.1,
+          "cooldown_s": 2.8,
+          "power_pct": 120,
+          "shape": {
+            "type": "line",
+            "width_m": 1.3
+          },
+          "telegraph": "se retient",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_breath_hold",
+          "name": "Pousser ensemble",
+          "range_m": 13,
+          "cast_s": 2.0,
+          "cooldown_s": 12,
+          "power_pct": 0,
+          "shape": {
+            "type": "ally"
+          },
+          "telegraph": "inspire avec les autres",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "heal",
+              "pct": 400
+            }
+          ],
+          "priority": 3,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Souffle retenu",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        }
+      ]
+    },
+    {
+      "enrage": {
+        "after_s": 630,
+        "every_s": 12,
+        "power_mult": 1.12,
+        "text": "Il frappe à toutes les portes à la fois."
+      },
+      "id": "first_knock",
+      "hp": 9000,
+      "power": 17,
+      "armor": 20,
+      "poise_max": 9000,
+      "speed_mps": 1.6,
+      "radius_m": 1.6,
+      "aggro_m": 24,
+      "leash_m": 30,
+      "boss": true,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_knock_one",
+          "name": "Un coup",
+          "range_m": 4.5,
+          "cast_s": 1.0,
+          "cooldown_s": 2.6,
+          "power_pct": 115,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 150
+          },
+          "telegraph": "l’air se tend",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_knock_rows",
+          "name": "De porte en porte",
+          "range_m": 20,
+          "cast_s": 1.5,
+          "cooldown_s": 9,
+          "power_pct": 165,
+          "shape": {
+            "type": "line",
+            "width_m": 3.2
+          },
+          "telegraph": "une rangée de portes claque au loin",
+          "poise": 10,
+          "effects": [],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_knock_open",
+          "name": "« Ouvrez »",
+          "range_m": 22,
+          "cast_s": 2.8,
+          "cooldown_s": 10,
+          "power_pct": 240,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "demande, d’une voix d’homme",
+          "poise": 10,
+          "effects": [],
+          "priority": 5,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_knock_mother",
+          "name": "« Maman »",
+          "range_m": 22,
+          "cast_s": 2.8,
+          "cooldown_s": 15,
+          "power_pct": 200,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "demande, d’une toute petite voix",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "weaken",
+              "value": 0.15,
+              "duration_s": 5,
+              "on": "hit"
+            }
+          ],
+          "priority": 4,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [
+        {
+          "id": "ph_knock_doors",
+          "hp_below": 0.66,
+          "text": "Les portes qu’il a traversées reviennent avec lui.",
+          "summon": [
+            {
+              "creature_id": "swing_door",
+              "count": 2
+            }
+          ],
+          "power_mult": 1.05,
+          "haste": 0.05
+        },
+        {
+          "id": "ph_knock_breath",
+          "hp_below": 0.34,
+          "text": "Derrière chaque porte, quelqu’un retient son souffle.",
+          "summon": [
+            {
+              "creature_id": "held_breath",
+              "count": 1
+            },
+            {
+              "creature_id": "swing_door",
+              "count": 1
+            }
+          ],
+          "power_mult": 1.05,
+          "haste": 0.05
+        }
+      ],
+      "variants": [],
+      "trait": {
+        "type": "door",
+        "answers": 10,
+        "anger_per_hit": 1.02,
+        "anger_max": 2.0,
+        "answer_heal": 0.2
+      }
+    },
+    {
+      "enrage": {
+        "after_s": 490,
+        "every_s": 12,
+        "power_mult": 1.12,
+        "text": "La leçon recommence depuis le début."
+      },
+      "id": "first_ash_guard",
+      "hp": 15500,
+      "power": 20,
+      "armor": 40,
+      "poise_max": 900,
+      "speed_mps": 2.6,
+      "radius_m": 0.9,
+      "aggro_m": 20,
+      "leash_m": 30,
+      "boss": true,
+      "affinity_taken": {
+        "frost": 1.1,
+        "fire": 0.8
+      },
+      "attacks": [
+        {
+          "id": "ca_lesson_one",
+          "name": "Première leçon : la distance",
+          "range_m": 4.2,
+          "cast_s": 0.8,
+          "cooldown_s": 2.2,
+          "power_pct": 115,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 120
+          },
+          "telegraph": "salue, puis avance",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_lesson_two",
+          "name": "Deuxième leçon : le côté",
+          "range_m": 16,
+          "cast_s": 1.4,
+          "cooldown_s": 8,
+          "power_pct": 175,
+          "shape": {
+            "type": "line",
+            "width_m": 2.6
+          },
+          "telegraph": "montre le mur de sa lame",
+          "poise": 10,
+          "effects": [],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_lesson_three",
+          "name": "Troisième leçon : l’écart",
+          "range_m": 16,
+          "cast_s": 1.6,
+          "cooldown_s": 12,
+          "power_pct": 170,
+          "shape": {
+            "type": "circle_each",
+            "radius_m": 3.2
+          },
+          "telegraph": "compte les élèves",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "fracture",
+              "value": 0.2,
+              "duration_s": 5,
+              "on": "hit"
+            }
+          ],
+          "priority": 3,
+          "interruptible": false,
+          "affinity": "fire",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_lesson_four",
+          "name": "Quatrième leçon : parler à temps",
+          "range_m": 20,
+          "cast_s": 2.6,
+          "cooldown_s": 22,
+          "power_pct": 290,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "lève la main et attend une question",
+          "poise": 10,
+          "effects": [],
+          "priority": 5,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [
+        {
+          "id": "ph_lesson_class",
+          "hp_below": 0.66,
+          "text": "Elle appelle deux élèves.",
+          "summon": [
+            {
+              "creature_id": "ash_guard",
+              "count": 2
+            }
+          ],
+          "power_mult": 1.08,
+          "haste": 0.06
+        },
+        {
+          "id": "ph_lesson_fault",
+          "hp_below": 0.33,
+          "text": "Elle ne sait plus ce qu’elle garde. Elle sait que c’est sa faute.",
+          "summon": [],
+          "power_mult": 1.12,
+          "haste": 0.1
         }
       ],
       "variants": []

@@ -247,10 +247,13 @@ def run(data):
     graph = Graph(Story(data["quests"], data["scripts"]), data["choices"])
     check_world(data)
     last_week = check_calendar(data, graph)
-    if last_week == WEEKS:  # une année incomplète peut annoncer un marqueur à venir
+    if last_week == WEEKS:  # une année incomplète peut annoncer une quête ou un marqueur à venir
+        check(set(data["scripts"]) == set(data["quests"]), "Une quête annoncée n'est pas écrite")
         check_journal(graph)
     check_names(data)
     endings = sum(explore_quest(graph, q) for q in data["scripts"])
+    if last_week == WEEKS:
+        check(not unread(graph), f"Choix que rien ne rappelle jamais : {unread(graph)[:5]}")
     years, played, gold = check_years(data, graph, last_week)
     return {"quêtes": len(data["scripts"]), "textes": len(texts.strings(data["scripts"])), "fins explorées": endings,
             "semaines couvertes": last_week, "années simulées": years, "quêtes par joueur": played, "or par joueur": gold,

@@ -32,22 +32,38 @@ Deux points par niveau, cinq rangs par technique, 6 % de puissance par rang. Au 
 
 ## Donjon : entrer seul, finir seul si l'on est très fort
 
-La Galerie des Murmures accepte d'un à quatre joueurs et n'est jamais adoucie pour un joueur seul. Taux de réussite sur 40 essais par case ; l'adresse est la part des attaques annoncées que le joueur artificiel lit à temps.
+Dix donjons s'ouvrent d'un à quatre joueurs et ne sont jamais adoucis pour un joueur seul. Le onzième est un raid de quatre à huit, refusé en dessous de quatre.
 
-| Groupe | Adresse 50 % | 75 % | 95 % |
-|---|---:|---:|---:|
-| Seul, niveau 8 rare | 0 % | 0 % | 2 % |
-| Seul, niveau 10 épique | 2 % | 25 % | 60 % |
-| Seul, niveau 12 légendaire | 25 % | 57 % | 95 % |
-| Duo épée et bâton, niveau 8 rare | 82 % | 100 % | 100 % |
-| Trio épée, bâton, arc, niveau 8 rare | 98 % | 100 % | 100 % |
-| Trio sans soigneur, niveau 8 rare | 15 % | 85 % | 100 % |
-| Trio peu équipé, niveau 6 | 0 % | 70 % | 100 % |
-| Quatuor, niveau 8 rare | 95 % | 100 % | 100 % |
+Taux de réussite sur 20 essais par case. « Seul, niveau conseillé » : équipement ordinaire du niveau. « Seul, très fort » : environ deux niveaux de plus, équipement légendaire, 95 % des attaques lues à temps.
 
-Ces joueurs ne sont pas des personnes. Les chiffres comparent des réglages ; ils ne prédisent pas une réussite réelle.
+| Donjon | Niveau | Boss | Seul, niveau conseillé | Seul, très fort |
+|---|---:|---|---:|---:|
+| Les Maillons d'Oréa | 4 | Le Compteur de maillons | 0 à 10 % | 100 % |
+| Galerie des Murmures | 8 | Le Veilleur d'Oubli | 0 à 10 % | 100 % |
+| La Maison de l'hôte | 11 | L'hôte sans visage | 0 à 10 % | 95 % |
+| Le Greffe des Serments | 13 | Le Greffier | 0 à 10 % | 55 % |
+| L'Ancre rouillée | 15 | Le Nœud de rouille | 0 à 10 % | 20 % |
+| Le Haut-Fourneau muet | 16 | Contremaître Grièche | 0 à 10 % | 30 % |
+| Le Couloir des veilles | 18 | La Dernière Veilleuse | 0 à 10 % | 15 % |
+| Le Pont qui crie | 18 | Le Gardien du pont | 0 à 10 % | 70 % |
+| Le Phare mort | 18 | L'Écho de la balise | 15 % | 45 % |
+| Le Couloir d'en face | 20 | Le Premier Coup | 45 % | 60 % |
 
-**Déséquilibre connu.** Seul au niveau 12, avec 75 % d'adresse, la hache réussit toujours et l'arc jamais (8 essais par classe). Une partie peut venir du pilotage artificiel. À vérifier avec de vraies personnes avant de toucher aux valeurs.
+À deux ou trois, au niveau conseillé : proche de 100 %, et 80 à 100 % sans soigneur. Raid (La Nuit des Mille Noms, niveau 20) : six joueurs à 75 % d'adresse 100 %, six à 50 % d'adresse 45 %, quatre 20 %.
+
+Ces joueurs ne sont pas des personnes. Ils se coordonnent sans se parler ni se tromper, donc les groupes sont sans doute trop faciles. Les chiffres comparent des réglages ; ils ne prédisent pas une réussite réelle.
+
+**Mode récit.** Après deux défaites dans un donjon, une personne seule peut le finir avec un personnage de l'histoire et des ennemis à 30 %. Elle reçoit l'histoire et la récompense de quête, jamais le butin rare.
+
+**Butin limité.** Un donjon paie une fois toutes les 20 heures, le raid une fois par semaine. Rejouer reste possible.
+
+**Deux boss qui ne se battent pas à la force.** L'Écho de la balise rend 35 % des dégâts de toute technique répétée : il faut varier. Le Premier Coup ne perd aucun point de vie quand on le frappe, et gagne en puissance. On l'apaise en interrompant son appel, dix fois. C'est le seul boss où l'attention compte plus que l'équipement, d'où sa réussite plus haute au niveau conseillé.
+
+**La Première Garde** (niveau 20) est un combat d'histoire hors donjon, pensé pour quatre. Sur 20 essais : à quatre 100 % en cinq minutes, à trois 100 % en six minutes et demie ; à deux ou seul, personne ne finit en huit minutes.
+
+**Tomber ou céder.** Un boss qui compte dans l'histoire cède au lieu de mourir (`boss_outcome`).
+
+**Déséquilibre connu.** En duel entre joueurs artificiels, l'épée gagne 87 % des combats contre la hache et tous contre l'arc et la cloche. Une part vient du pilotage, qui ne sait pas garder ses distances. À vérifier avec de vraies personnes avant de toucher aux valeurs.
 
 ## Butin
 
@@ -65,11 +81,11 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 ./trace_test design/data tests/combat/traces.json
 ```
 
-`tests/combat/traces.json` enregistre quatre combats complets, dont un duel entre coéquipiers. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
+`tests/combat/traces.json` enregistre huit combats complets, dont un duel entre coéquipiers et quatre boss du lot 3. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
 
 ## L'arène dans le navigateur
 
-`python native/arena/build.py arene.html` compile le C++ en WebAssembly et produit une page autonome (demande `pip install ziglang==0.17.1`). Elle sert à essayer les classes, les améliorations et la Galerie. Les dessins sont provisoires et les compagnons sont artificiels.
+`python native/arena/build.py arene.html` compile le C++ en WebAssembly et produit une page autonome (demande `pip install ziglang==0.17.1`). Elle sert à essayer les classes, les améliorations, les dix donjons et leurs boss, jusqu'au niveau 20. Le raid n'y est pas. Les dessins sont provisoires et les compagnons sont artificiels.
 
 ## Passage dans Unreal
 
@@ -80,7 +96,7 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 3. La réplication des positions, des incantations et des événements vers les clients, qui jouent animations et effets.
 4. Une mesure de performance dans une vraie construction serveur.
 
-Ne sont pas faits : points de reprise du donjon (présents dans les données seulement), sauvegarde des joueurs (exclue par décision du projet), animations et effets.
+Ne sont pas faits : sauvegarde des joueurs (exclue par décision du projet), animations et effets.
 
 ## Contradictions à trancher
 

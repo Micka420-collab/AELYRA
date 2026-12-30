@@ -712,8 +712,15 @@
         "star_ridge"
       ],
       "loot_lock_h": 20,
-      "story_mode": null,
-      "intent": "On peut entrer seul, sans aide ni réduction. Le boss ne bouge pas : c’est la lumière qui oblige à bouger.",
+      "story_mode": {
+        "companion_npc_id": "nacre",
+        "after_failures": 2,
+        "hp_mult": 0.3,
+        "power_mult": 0.2,
+        "reward": "quest_only",
+        "max_players": 1
+      },
+      "intent": "On peut entrer seul, sans aide ni réduction. L’Écho rend ce qu’on répète : il faut changer de technique à chaque coup.",
       "encounters": [
         {
           "id": "enc_beacon_ramp",
@@ -753,15 +760,99 @@
           "name": "La lentille",
           "spawn": [
             {
-              "creature_id": "dead_beacon",
+              "creature_id": "beacon_echo",
               "count": 1
             }
           ],
           "checkpoint": true
         }
       ],
-      "boss_outcome": "falls",
-      "boss_outcome_text": null
+      "boss_outcome": "yields",
+      "boss_outcome_text": "La lueur s’arrête, trois brefs, un long, et rend son dernier message."
+    },
+    {
+      "id": "dg_breach",
+      "zone_id": "breach",
+      "name": "Le Couloir d’en face",
+      "recommended_level": 20,
+      "group_min": 1,
+      "group_target": 3,
+      "group_max": 4,
+      "solo_policy": "allowed_unscaled",
+      "scaling": {
+        "above_target_hp": 0.3,
+        "above_target_power": 0.05,
+        "below_target": "none"
+      },
+      "defeat": "respawn_at_checkpoint",
+      "potions_per_encounter": 1,
+      "time_limit_s": null,
+      "arena_radius_m": 17,
+      "entrance_zone_ids": [
+        "breach"
+      ],
+      "loot_lock_h": 20,
+      "story_mode": {
+        "companion_npc_id": "ilevane",
+        "after_failures": 2,
+        "hp_mult": 0.3,
+        "power_mult": 0.18,
+        "reward": "quest_only",
+        "max_players": 1
+      },
+      "intent": "On peut entrer seul, sans aide ni réduction. On ne bat pas le Premier Coup : on lui répond, en coupant son appel. Le frapper le rend plus fort.",
+      "encounters": [
+        {
+          "id": "enc_breach_doors",
+          "name": "Les battants sans maison",
+          "spawn": [
+            {
+              "creature_id": "swing_door",
+              "count": 3
+            }
+          ],
+          "checkpoint": false
+        },
+        {
+          "id": "enc_breach_breath",
+          "name": "Ceux qui se retiennent",
+          "spawn": [
+            {
+              "creature_id": "held_breath",
+              "count": 2
+            },
+            {
+              "creature_id": "swing_door",
+              "count": 1
+            }
+          ],
+          "checkpoint": true
+        },
+        {
+          "id": "enc_breach_eight",
+          "name": "Huit seuils",
+          "spawn": [
+            {
+              "creature_id": "swing_door",
+              "count": 4
+            }
+          ],
+          "checkpoint": true
+        },
+        {
+          "id": "enc_breach_knock",
+          "name": "Le Premier Coup",
+          "spawn": [
+            {
+              "creature_id": "first_knock",
+              "count": 1
+            }
+          ],
+          "checkpoint": true
+        }
+      ],
+      "boss_outcome": "yields",
+      "boss_outcome_text": "Il ne reste qu’un petit coup, à hauteur d’enfant."
     },
     {
       "id": "dg_thousand_names",

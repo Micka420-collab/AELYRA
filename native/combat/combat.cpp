@@ -442,6 +442,36 @@ bool Combat::strike(Unit& u, Unit& t, const Ability& ab, double boost, double& a
     if (ab.power == 0) return true;
     amount = damage(u, t, u.power * ab.power / 100 * boost * soften, ab.affinity, false, ab.id);
     add_poise(t, ab.poise);
+    react(u, t, ab, amount);
+    return true;
+}
+
+void Combat::react(Unit& u, Unit& t, const Ability& ab, double amount) {
+    if (t.stats.trait.empty() || u.role != Role::Player) return;
+    if (t.stats.trait == "echo") {
+        auto found = t.last_hit.find(u.uid);
+        // Plusieurs coups d'un même geste ne comptent pas comme une répétition.
+        bool again = found != t.last_hit.end() && found->second.first == ab.id && now() - found->second.second > t.stats.echo_window && amount > 0;
+        t.last_hit[u.uid] = {ab.id, now()};
+        if (!again) return;
+        Event& e = emit("echo", t.uid);
+        e.by = u.uid;
+        e.id = ab.id;
+        damage(t, u, amount * t.stats.echo_ratio, "", false, "echo");
+    } else if (t.stats.trait == "door" && t.anger < t.stats.anger_max) {
+        t.anger *= t.stats.anger_step;
+        t.power *= t.stats.anger_step;
+    }
+}
+
+bool Combat::answer(Unit& u, Unit& t) {
+    t.power /= t.anger;
+    t.anger = 1;
+    t.hp = std::max(0.0, t.hp - t.hp_max / t.stats.answers);
+    emit("answer", t.uid).by = u.uid;
+    heal(u, u, u.hp_max * t.stats.answer_heal);  // répondre rend son souffle
+    if (t.hp > 1e-6 * t.hp_max) return false;
+    die(t, &u);
     return true;
 }
 
@@ -457,6 +487,10 @@ void Combat::on_hit(Unit& u, Unit& t, const Ability& ab) {
                 Event& ev = emit("interrupt", t.uid);
                 ev.by = u.uid;
                 ev.id = id;
+                if (t.stats.trait == "door") {
+                    if (answer(u, t)) return;
+                    continue;
+                }
                 add_poise(t, 15);
             }
         } else if (e.type == Fx::Knockback) {
@@ -501,7 +535,7 @@ void Combat::accord(Unit& u, Unit& t, const Ability& ab) {
 }
 
 double Combat::damage(Unit& u, Unit& t, double raw, const std::string& affinity, bool dot, const std::string& via) {
-    if (!t.alive || raw <= 0) return 0;
+    if (!t.alive || raw <= 0 || t.stats.trait == "door") return 0;
     double amount = raw;
     bool crit = false;
     if (!dot) {
@@ -675,6 +709,8 @@ void Combat::think(Unit& u) {
         u.power = u.stats.power;
         u.haste = 0;
         u.phases.clear();
+        u.last_hit.clear();
+        u.anger = 1;
         u.engaged = -1;
         u.rages = 0;
         u.threat.clear();

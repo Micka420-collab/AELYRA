@@ -126,6 +126,14 @@ def check(ref):
             need(a["cast_s"] >= .4, a["id"] + " : annonce trop brève")
             need(a["power_pct"] < 150 or a["cast_s"] >= .9, a["id"] + " : coup lourd annoncé trop tard")
             need(a["shape"]["type"] != "everyone" or (a["interruptible"] and a["cast_s"] >= 2), a["id"] + " : inévitable sans parade")
+        trait = row.get("trait")
+        if trait:
+            need(row["boss"] and trait["type"] in ("echo", "door"), cid + " : trait inconnu")
+            if trait["type"] == "echo":
+                need(0 < trait["ratio"] <= 1 and 0 < trait["same_cast_s"] < 1, cid + " : écho hors bornes")
+            else:
+                need(3 <= trait["answers"] <= 12 and 1 < trait["anger_per_hit"] < 1.1 and 1 < trait["anger_max"] <= 3 and 0 <= trait["answer_heal"] <= .4, cid + " : colère hors bornes")
+                need(sum(a["interruptible"] for a in row["attacks"]) >= 2, cid + " : il faut de quoi répondre")
         last = 1
         for ph in row["phases"]:
             need(0 < ph["hp_below"] < last, cid + " : ordre des phases")

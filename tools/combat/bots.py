@@ -107,9 +107,12 @@ class Bot:
         target = min(small, key=lambda x: (x.hp + 25 * gap(u, x), x.uid)) if small else foes[0]
         dist = gap(u, target)
         self.walk(target, dist, foes)
+        if (target.stats.get("trait") or {}).get("type") == "door":
+            return                  # on ne le frappe pas : on attend son appel pour y répondre
+        again = target.last_hit.get(u.uid, (None,))[0] if (target.stats.get("trait") or {}).get("type") == "echo" and self.skill > .6 else None
         for ability_id in ROTATION[self.cls]:
             ab = u.stats["abilities"].get(ability_id)
-            if ab is None or not self.can(ability_id):
+            if ab is None or ability_id == again or not self.can(ability_id):
                 continue
             shape = ab["shape"]["type"]
             if ability_id == "ab_bell_7" and sum(x.owner == u.uid and x.alive for x in f.units.values()) < 2:

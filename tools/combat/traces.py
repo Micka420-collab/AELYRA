@@ -31,8 +31,11 @@ CASES = [
          party=[(c, 16, "epic") for c in ("blade", "staff", "bow")], spawn=[("rust_knot", 1)]),
     dict(id="furnace_floor", seed=33, arena=17, seconds=45, skill=.75,
          party=[("axe", 18, "legendary"), ("necromancer", 18, "legendary")], spawn=[("furnace_foreman", 1), ("cast_hound", 1)]),
-    dict(id="beacon_stays", seed=8, arena=18, seconds=45, skill=.8,
-         party=[("staff", 20, "legendary"), ("bow", 20, "legendary")], spawn=[("dead_beacon", 1)]),
+    # Deux boss à trait : l'un rend ce qu'on répète, l'autre ne cède qu'aux réponses.
+    dict(id="echo_returns", seed=8, arena=18, seconds=45, skill=.55,
+         party=[("staff", 20, "legendary"), ("bow", 20, "legendary")], spawn=[("beacon_echo", 1)]),
+    dict(id="door_answers", seed=14, arena=17, seconds=75, skill=.9,
+         party=[("blade", 20, "legendary"), ("staff", 20, "legendary"), ("axe", 20, "legendary")], spawn=[("first_knock", 1)]),
 ]
 OPS = ("move", "cast", "dodge", "potion")
 

@@ -82,7 +82,7 @@ Le moteur de combat pose la question à chaque coup (`fight.versus`). Entre joue
 
 ## Marché
 
-Objets et animaux se vendent entre joueurs : 1 or d'annonce, 3 % de frais. Ce qui est en vente quitte vraiment le vendeur, et le temps s'arrête pour l'animal. L'acheteur confirme le prix qu'il a vu. Un marchand reprend les matières au quart du prix indicatif, au plus.
+Objets et animaux se vendent entre joueurs : 1 or d'annonce, 3 % de frais. Ce qui est en vente quitte vraiment le vendeur, et le temps s'arrête pour l'animal. L'acheteur confirme le prix qu'il a vu. Un marchand reprend les matières au quart du prix indicatif, au plus, avec un plafond quotidien de 10 or et 0,5 par niveau. Il vend l'ordinaire au prix de référence.
 
 ## Protection contre la triche
 
@@ -114,5 +114,4 @@ python tools/estate/page/build.py livre.html
 - Modèle de référence en mémoire, à porter vers le vrai serveur. Aucun modèle 3D, aucune animation, aucune interface.
 - La vitesse d'escalade, de nage et de vol plané reste à définir avec la carte et dans Unreal.
 - Le fondateur d'une guilde abandonnée garde son titre ; une succession automatique reste à décider.
-- Le rachat par le marchand n'a pas de plafond quotidien. À traiter avec la simulation d'économie.
-- Montures uniques et de saison, peaux rares, Nacre de la treizième marée : lot 3.
+- Montures uniques, apparences, nacre, voix et économie : [RARETE_VOIX_ECONOMIE.md](RARETE_VOIX_ECONOMIE.md).

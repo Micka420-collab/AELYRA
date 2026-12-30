@@ -407,7 +407,7 @@
       ],
       "source": {
         "kind": "boss",
-        "creature_id": "dead_beacon"
+        "creature_id": "beacon_echo"
       },
       "look": {
         "base": "#1c2440",

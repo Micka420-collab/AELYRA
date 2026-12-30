@@ -1,10 +1,12 @@
 import copy
 import unittest
+from dataclasses import replace
 
 from tools.story import check as checks
 from tools.story import texts
 from tools.story.data import StoryError, dumps, fill_script, load_scripts, strip_script
 from tools.story.engine import LEANS, VOIES, State, Story, World, resolve_choice
+from tools.story.explore import Graph, play_year
 
 DATA = checks.load()
 STORY = Story(DATA["quests"], DATA["scripts"])
@@ -95,6 +97,19 @@ class Donnees(unittest.TestCase):
                 x["when"] = {"voie": ["Kwang"]}
         self.broken(edit, "aucune réplique pour Yin")
 
+    def test_un_silence_est_detecte_meme_entre_plusieurs_choix(self):
+        def edit(data):
+            step = next(x for x in data["scripts"]["q_breach"]["steps"] if x["id"] == "muster")
+            step["dialogue"] = [x for x in step["dialogue"] if x["when"] in ({"flag": ["ninth_wait"]}, {"flag": ["turn_year"]})]
+        self.broken(edit, r"q_breach.muster : aucune réplique")
+
+    def test_un_choix_oublie_est_detecte(self):
+        def edit(data):
+            for script in data["scripts"].values():
+                for step in script["steps"]:
+                    step["dialogue"] = [x for x in step["dialogue"] if x["when"] != {"flag": ["ring_school"]}]
+        self.broken(edit, "rien ne rappelle jamais.*ring_school")
+
     def test_le_nom_primordial_tient_dans_tous_les_textes(self):
         texts.check_scripts(DATA["scripts"], DATA["lexicon"]["alternatives"])
 
@@ -173,6 +188,53 @@ class Parcours(unittest.TestCase):
     def test_estran_retrouve_son_nom_seulement_si_on_l_a_cherche(self):
         self.assertNotIn("estran_named", chapter_one("Kwang", ["name_estran"]).flags)
         self.assertIn("estran_named", chapter_one("Kwang", ["name_estran"], ["q_erased_names"]).flags)
+
+
+class Annee(unittest.TestCase):
+    """L'année entière, jouée pour de vrai, puis regardée depuis la dernière fête."""
+
+    @staticmethod
+    def finish(results, voie="Yin", lean="none", optional=True):
+        graph = Graph(STORY, DATA["choices"])
+        state, _ = play_year(graph, DATA["events"], voie, checks.picker(lean, 1), results, optional)
+        return state
+
+    def finale(self, state, results):
+        """Répliques entendues à chaque étape de la dernière quête."""
+        world, heard = World(week=52, outcomes=tuple(sorted(results.items()))), {}
+        state = STORY.start(replace(state, done=state.done - {"q_second_veil"}), "q_second_veil", world)
+        while "q_second_veil" not in state.done:
+            step = STORY.step(state, "q_second_veil")
+            heard[step["id"]] = [x["text"] for x in STORY.lines(state, "q_second_veil", world)]
+            option = step["options"][0]["id"] if step["options"] else None
+            state = STORY.report(state, "q_second_veil", step["id"], option, world)
+        return heard
+
+    def test_treize_noms_rendus_a_qui_joue_tout(self):
+        results = checks.histories(DATA["choices"])[0]
+        state = self.finish(results)
+        self.assertLessEqual({n["flag"] for n in DATA["names"].values()}, state.flags)
+        said = " ".join(self.finale(state, results)["thirteen"])
+        for name in DATA["names"].values():
+            self.assertIn(name["name"], said)
+
+    def test_la_derniere_fete_montre_les_quatre_choix_du_serveur(self):
+        seen, years = {}, checks.histories(DATA["choices"])
+        for results in years:
+            state = State(voie="Yin", level=60, done=frozenset(set(DATA["scripts"]) - {"q_second_veil"}))
+            lines = self.finale(state, results)["quay"]
+            self.assertEqual(len(lines), len(results))
+            seen[tuple(sorted(results.values()))] = tuple(lines)
+        self.assertEqual(len(set(seen.values())), len(years))
+
+    def test_l_histoire_principale_suffit_pour_comprendre_la_fin(self):
+        results = checks.histories(DATA["choices"])[-1]
+        for voie in VOIES:
+            state = self.finish(results, voie, optional=False)
+            self.assertIn("name_mahe", state.flags)
+            heard = self.finale(state, results)
+            self.assertTrue(all(heard.values()))
+            self.assertIn("« Pardon du retard. »", heard["letter"])
 
 
 class Autorite(unittest.TestCase):

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Arène d’Oréa</title>
-<meta name="claude:search" content="Arène de combat jouable d’AELYRA, vue de dessus. On choisit une classe (épée, hache, bâton, cloche de nécromancien, arc), une voie, un équipement et l’amélioration de chaque technique, puis on affronte les monstres d’Oréa, neuf donjons et leurs boss, seul ou avec des compagnons artificiels. Ambiance de nuit marine, papier et nacre. Aussi : prototype de combat, banc d’essai MMORPG, mini-jeu d’action.">
+<meta name="claude:search" content="Arène de combat jouable d’AELYRA, vue de dessus. On choisit une classe (épée, hache, bâton, cloche de nécromancien, arc), une voie, un équipement et l’amélioration de chaque technique, puis on affronte les monstres d’Oréa, dix donjons et leurs boss, seul ou avec des compagnons artificiels. Ambiance de nuit marine, papier et nacre. Aussi : prototype de combat, banc d’essai MMORPG, mini-jeu d’action.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
 <style>
@@ -62,7 +62,7 @@ select{background:var(--panel);border:2px solid var(--line);border-radius:10px;h
 #keys u{position:absolute;inset:0;display:grid;place-items:center;font-size:19px;font-weight:800;text-decoration:none;background:#041517b8}
 #keys u:empty{display:none}
 #say{position:absolute;left:50%;top:27%;transform:translateX(-50%);width:90%;text-align:center;font:800 clamp(22px,4vw,34px)/1.1 Alegreya,serif;text-shadow:0 2px 8px #000;transition:opacity .3s}
-#why{position:absolute;left:50%;bottom:190px;transform:translateX(-50%);font-weight:700;color:#ffd9a0;text-shadow:0 1px 3px #000}
+#why{position:absolute;left:50%;width:min(560px,calc(100vw - 24px));text-align:center;text-wrap:balance;bottom:190px;transform:translateX(-50%);font-weight:700;color:#ffd9a0;text-shadow:0 1px 3px #000}
 #stick{display:none;position:absolute;left:14px;bottom:max(18px,env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:#0a2e3399;border:2px solid var(--line);pointer-events:auto;touch-action:none}
 #stick i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:var(--nacre)}
 #over{position:fixed;inset:0;display:grid;place-items:center;background:#04151799;padding:16px}
@@ -134,6 +134,7 @@ const E={
 
 // ---- choix du personnage
 const RAR={common:'commun',uncommon:'peu commun',rare:'rare',epic:'épique',legendary:'légendaire'};
+const HINT={beacon_echo:'L’Écho rend chaque technique que tu répètes. Change à chaque coup.',first_knock:'Le frapper ne sert à rien et le rend plus fort. Quand il dit « Ouvrez » ou « Maman », réponds-lui avec ta technique d’interruption (touche 5).'};
 const PLACES=[
  {name:'Quai : crabe de quille (niveau 1)',waves:[[['keel_crab',1]]]},
  {name:'Quai : crabe nacré, variante rare',waves:[[['keel_crab',1,'pearl']]]},
@@ -141,8 +142,9 @@ const PLACES=[
  {name:'Souterrains : capitaine et sonneur',waves:[[['ash_guard',1,'captain'],['drowned_ringer',1]]]},
  {name:'Boss : l’Archiviste sans visage',waves:[[['faceless_archivist',1]]],group:1},
  {name:'Boss : le Veilleur d’Oubli',waves:[[['forget_watcher',1]]],group:1},
+ {name:'Boss : la Première Garde (niveau 20, pensée pour quatre)',waves:[[['first_ash_guard',1]]],group:1},
  ...D.dungeons.records.filter(d=>d.solo_policy!=='refused_raid').map(d=>({name:'Donjon : '+d.name+' (niveau '+d.recommended_level+')',dungeon:d,group:1,names:d.encounters.map(e=>e.name),waves:d.encounters.map(e=>e.spawn.map(s=>[s.creature_id,s.count]))})),
- ...D.dungeons.records.filter(d=>d.solo_policy!=='refused_raid'&&d.id!=='dg_memory_gallery').map(d=>{const e=d.encounters.at(-1);return{name:'Boss : '+e.name+' (niveau '+d.recommended_level+')',dungeon:{...d},group:1,names:[e.name],waves:[e.spawn.map(s=>[s.creature_id,s.count])]}})];
+ ...D.dungeons.records.filter(d=>d.solo_policy!=='refused_raid'&&d.id!=='dg_memory_gallery').map(d=>{const e=d.encounters.at(-1);return{name:'Boss : '+CRE[e.spawn[0].creature_id].name+' (niveau '+d.recommended_level+')',dungeon:{...d},group:1,names:[e.name],waves:[e.spawn.map(s=>[s.creature_id,s.count])]}})];
 let S={cls:'blade',voie:'kwang',preset:0,place:0,mates:0,ranks:{},mut:{}};
 try{const o=JSON.parse(localStorage.getItem('aelyra-arene')||'null');if(o&&CLS[o.cls]&&PLACES[o.place]&&D.presets[o.cls][o.preset]&&o.ranks&&o.mut&&D.classes.voies.some(v=>v.id===o.voie))S={...S,...o}}catch{}
 const save=()=>{try{localStorage.setItem('aelyra-arene',JSON.stringify(S))}catch{}};
@@ -195,7 +197,7 @@ function wave(n){
   G={me,bots,n,P,paused:false,done:false,start:performance.now()};
   prev=cur=E.state();floats=[];bursts=[];queue=null;target=0;acc=0;
   hudInit();retarget(true);$('menu').hidden=true;$('over').hidden=true;$('hud').hidden=false;document.activeElement?.blur();
-  announce(P.names?P.names[n]:P.name.replace(/^.*? : /,''));return true;
+  const tip=HINT[P.waves[n][0][0]];announce(P.names?P.names[n]:P.name.replace(/^.*? : /,''));if(tip)setTimeout(()=>{if(G&&G.n===n&&!G.done){$('why').textContent=tip;whyT=performance.now()+9000}},2400);return true;
 }
 function mate(cls,x,y){const p=D.presets[cls][S.preset],uid=E.player(buildOf(cls,cls==='staff'?'voyageur':'kwang',p,p.ranks,p.mutations),x,y);return{uid,cls,next:0,seen:{}}}
 const U=id=>cur.units[id-1], hyp=Math.hypot, gap=(a,b)=>hyp(a.x-b.x,a.y-b.y), foes=()=>cur.units.filter(u=>u.alive&&u.team===1);
@@ -228,16 +230,16 @@ function brain(b){
     if(f.act.ab.interruptible&&cur.t-f.act.start>.35&&ok(b.cls==='staff'?'ab_staff_5':b.cls==='axe'?'ab_axe_5':'ab_sword_5',f.uid))return;
     if(f.act.end-cur.t<.35&&inside(f,f.act,u)){if(b.cls==='blade'&&ok('ab_sword_3',0,[f.x,f.y]))return;const g=gap(u,f)||1;if(W.aw_dodge(b.uid,-(u.y-f.y)/g,(u.x-f.x)/g))return}}
   if(u.hp<.4*u.max&&W.aw_potion(b.uid))return;
-  const t=[...F].sort((x,y)=>(x.boss-y.boss)||gap(u,x)-gap(u,y))[0],d=gap(u,t),dir=[(t.x-u.x)/(d||1),(t.y-u.y)/(d||1)];
+  const rest=F.filter(x=>FIGHT[x.key]?.trait?.type!=='door'),t=[...(rest.length?rest:F)].sort((x,y)=>(x.boss-y.boss)||gap(u,x)-gap(u,y))[0],calls=!rest.length,d=gap(u,t),dir=[(t.x-u.x)/(d||1),(t.y-u.y)/(d||1)];
   if(b.cls==='staff'){
     const near=[...F].sort((x,y)=>gap(u,x)-gap(u,y))[0],g=gap(u,near),edge=hyp(u.x,u.y)>14;
     if(g<4){const a=[(u.x-near.x)/(g||1),(u.y-near.y)/(g||1)];W.aw_move(b.uid,...(edge?[-a[1],a[0]]:a))}else W.aw_move(b.uid,...(d>9.5?dir:[0,0]));
     const al=cur.units.filter(o=>o.team===0&&o.role==='player'),down=al.find(o=>!o.alive),live=al.filter(o=>o.alive).sort((x,y)=>x.hp/x.max-y.hp/y.max),low=live[0],q=low.hp/low.max;
     if(down&&ok('ab_staff_8',down.uid))return;if(live.filter(o=>o.hp<.75*o.max).length>1&&ok('ab_staff_7'))return;
     if(q<.7&&ok('ab_staff_2',low.uid))return;if(q<.85&&!low.shield&&ok('ab_staff_3',low.uid))return;
-    if(ok('ab_staff_6',0,d<=12?[t.x,t.y]:null))return;ok('ab_staff_1',t.uid);
+    if(calls)return;if(ok('ab_staff_6',0,d<=12?[t.x,t.y]:null))return;ok('ab_staff_1',t.uid);
   }else{W.aw_move(b.uid,...(d>u.r+t.r+.9?dir:[0,0]));
-    if(b.cls==='blade'&&d<7&&ok('ab_sword_7'))return;if(b.cls==='axe'&&u.hp<.75*u.max&&ok('ab_axe_3'))return;
+    if(b.cls==='blade'&&d<7&&ok('ab_sword_7'))return;if(calls)return;if(b.cls==='axe'&&u.hp<.75*u.max&&ok('ab_axe_3'))return;
     for(const id of b.cls==='blade'?['ab_sword_8','ab_sword_2','ab_voie_kwang_l','ab_sword_6','ab_sword_1']:['ab_axe_8','ab_axe_2','ab_voie_kwang_l','ab_axe_6','ab_axe_1'])
       if(d-t.r<=2.4&&ok(id,/_8$|_2$|_l$/.test(id)&&id!=='ab_axe_8'?t.uid:0,[t.x,t.y]))return}}
 function step(){
@@ -258,6 +260,8 @@ function event(e){
   else if(e.k==='interrupt')pop(u,'Interrompu','#ffd9a0',24);
   else if(e.k==='stagger')pop(u,'Posture brisée','#ffe08a',26);
   else if(e.k==='immune')pop(u,'Insensible','#a9c2bd',16);
+  else if(e.k==='echo'){pop(u,'Répété !','#b9c8f5',22)}
+  else if(e.k==='answer'){pop(u,'Réponse','#ffe08a',30);announce('Il t’a entendu.')}
   else if(e.k==='accord')pop(u,'Accord','#8ff0e4',26);
   else if(e.k==='phase')announce(e.id);else if(e.k==='enrage')announce(e.id||'Le combat s’emballe');
   else if(e.k==='death'&&me)announce('Tu es tombé');
@@ -268,7 +272,7 @@ const announce=t=>{$('say').textContent=t;$('say').style.opacity=1;say=performan
 function finish(){
   if(!G)return;const win=cur.outcome===1,P=G.P,more=win&&G.n+1<P.waves.length,me=U(G.me);
   panel(win?(more?'Rencontre gagnée':P.dungeon&&P.waves.length>1?'Donjon terminé':'Victoire'):'Défaite',
-   win?(more?'Prochaine rencontre : '+P.names[G.n+1]+'.':''):P.group&&!S.mates?'Ce combat est pensé pour un groupe. Seul, il demande un équipement bien meilleur ou une lecture parfaite des attaques.':'Regarde les zones rouges : elles se remplissent, puis frappent. Esquive au dernier moment.',
+   win?(more?'Prochaine rencontre : '+P.names[G.n+1]+'.':''):HINT[P.waves[G.n][0][0]]||(P.group&&!S.mates)?HINT[P.waves[G.n][0][0]]||'Ce combat est pensé pour un groupe. Seul, il demande un équipement bien meilleur ou une lecture parfaite des attaques.':'Regarde les zones rouges : elles se remplissent, puis frappent. Esquive au dernier moment.',
    [['Durée',cur.t.toFixed(1).replace('.',',')+' s'],['Dégâts infligés',Math.round(me.dealt)],['Dégâts par seconde',Math.round(me.dealt/Math.max(1,cur.t))],['Soins',Math.round(me.healed)],['Dégâts reçus',Math.round(me.taken)]],
    [more?['Continuer',()=>wave(G.n+1)]:['Recommencer',()=>wave(win?0:G.n)],['Changer de personnage',home]])}
 function panel(t,p,st,btn){$('otitle').textContent=t;$('otext').textContent=p;$('otext').hidden=!p;$('ostats').innerHTML=st.map(s=>`<dt>${esc(s[0])}</dt><dd>${esc(s[1])}</dd>`).join('');
@@ -360,7 +364,14 @@ const BEAST={
  bridge_keeper(c,t){for(const x of[-1,.72])blob(c,[[x-.12,.02],[x-.05,-2.3],[x+.32,-2.3],[x+.4,.02]],'#77808a');pen(c,[[-.85,-2.2],[.05,-1.7+Math.sin(t*2)*.05,.9,-2.2]],.12,'#8a6038');blob(c,[[-.75,.02],[-.8,-1.4,-.35,-1.95],[.4,-1.95],[.8,-1.4,.75,.02]],'#4d6274');blob(c,[[-.75,.02],[-.8,-1.4,-.35,-1.95],[-.05,-1.95],[-.4,-1,-.3,.02]],'#0003');disc(c,.06,-2.25,.4,'#d9b48f');blob(c,[[-.3,-2.15],[.05,-1.3],[.45,-2.15]],'#dfe8ee');disc(c,.2,-2.05,.12,'#3a2a28',.08+Math.abs(Math.sin(t*3))*.07)},
  unlit_keeper(c,t){BEAST.robe(c,'#2b3350','#9fb0d8');pen(c,[[.3,-.95],[.6,-1.05]],.07,'#2b3350');blob(c,[[.48,-.6],[.76,-.6],[.7,-1],[.54,-1]],'#4b5575');pen(c,[[.62,-1],[.62,-1.12]],.05,'#8a94b8')},
  gale_ray(c,t){const w=Math.sin(t*6)*.25;c.translate(0,-.7);blob(c,[[-1.05,-w],[-.3,-.45,.1,-.35],[.7,-.1],[.1,.12],[-.3,.1,-1.05,-w]],'#6f8fc0');blob(c,[[-.5,w*.6+.25],[-.1,-.1],[.35,.05],[0,.2]],'#4a6699');pen(c,[[-.5,-.05],[-1.2,.15],[-1.5,-.05]],.05,'#6f8fc0');disc(c,.45,-.16,.05,'#fff')},
- dead_beacon(c,t){const a=Math.sin(t*.8)*.5;c.save();c.translate(0,-2.45);c.rotate(a*.5);blob(c,[[0,-.12],[2.6,-.7],[2.6,.5],[0,.12]],'#6f8fe033');c.restore();blob(c,[[-.85,.02],[-.5,-2.15],[.5,-2.15],[.85,.02]],'#c9cfdf');for(const y of[-.55,-1.25])blob(c,[[-.75-y*.03,y],[-.68,y-.4],[.68,y-.4],[.75,y]],'#4656a0');blob(c,[[-.85,.02],[-.5,-2.15],[-.15,-2.15],[-.35,.02]],'#0003');blob(c,[[-.42,-2.2],[.42,-2.2],[.36,-2.7],[-.36,-2.7]],'#1c2440');disc(c,.05,-2.45,.15,'#6f8fe0');blob(c,[[-.52,-2.7],[0,-3.1],[.52,-2.7]],'#2f3a78');pen(c,[[.1,-1.9],[-.15,-1.4],[.12,-1],[-.05,-.6]],.04,'#1c2440')},
+ beacon_echo(c,t){for(let i=3;i>=0;i--){const x=-i*.42+Math.sin(t*2-i*.6)*.08,k=['#ffe9b0','#b9c8f5','#7f97dc','#4a5fa8'][i];c.save();c.translate(x,0);c.globalAlpha*=i?.42:1;
+  blob(c,[[-.5,.02],[-.5,-1.3,-.24,-1.9],[.24,-1.9],[.55,-1.3,.5,.02],[.2,-.12],[0,.05],[-.25,-.1]],k);disc(c,.04,-2.12,.29,k);blob(c,[[-.34,-2.2],[.05,-2.75,.44,-2.2]],i?k:'#6f8fe0');pen(c,[[.35,-1.45],[.85,-1.65]],.13,k);disc(c,.98,-1.68,.2,i?k:'#fff');c.restore()}pen(c,[[-.1,-2.1],[.2,-2.1]],.05,'#1c2440');for(let i=0;i<4;i++)pen(c,[[-.2+i*.13,-1.1],[-.2+i*.13+(i===3?.16:0),-1.1]],.06,'#6f8fe0')},
+ door(c,m,d,h,w,a){const q=w*Math.cos(a);blob(c,[[-w/2,0],[-w/2,-h],[-w/2+q,-h-Math.sin(a)*.22],[-w/2+q,Math.sin(a)*.12]],m);for(const y of[.28,.72])blob(c,[[-w/2+q*.18,-h*y-h*.14],[-w/2+q*.82,-h*y-h*.15],[-w/2+q*.82,-h*y+h*.13],[-w/2+q*.18,-h*y+h*.12]],d);disc(c,-w/2+q*.88,-h*.5,.06,'#e9c766')},
+ swing_door(c,t,v){blob(c,[[-.56,.02],[-.56,-1.95],[.56,-1.95],[.56,.02]],'#1c1522');BEAST.door(c,v==='blue'?'#4a7fb5':'#8a5a3a',v==='blue'?'#35618f':'#6b4229',1.88,1.04,.35+Math.sin(t*3)*.35)},
+ held_breath(c,t){const r=1+Math.sin(t*2)*.14;for(const[x,y,q]of[[-.3,-.7,.3],[.28,-.75,.34],[0,-1.05,.38],[0,-.55,.3]])disc(c,x*r,y,q*r,'#dfe8eebb');disc(c,-.1,-.98,.04,'#5d7385');disc(c,.16,-.98,.04,'#5d7385');disc(c,.04,-.8,.05,'#5d7385',.02+Math.max(0,Math.sin(t*2))*.05)},
+ first_knock(c,t){const k=Math.max(0,Math.sin(t*3.2));for(let i=4;i--;){c.save();c.globalAlpha*=.25+.2*(3-i);const z=1+i*.3+k*.06*i;c.strokeStyle='#ffe0b0';c.lineWidth=.06;c.strokeRect(-.75*z,-2.35*z+i*.1,1.5*z,2.35*z-i*.1);c.restore()}
+  BEAST.door(c,'#5a3a4a','#43293a',2.35,1.5,.12+k*.1);disc(c,0,-1.35,.42+k*.05,'#ffe0b0');for(let i=0;i<4;i++)blob(c,[[-.32+i*.17,-1.32],[-.32+i*.17,-1.62,-.24+i*.17,-1.62],[-.17+i*.17,-1.62,-.17+i*.17,-1.32]],'#e8b98a');blob(c,[[-.34,-1.38],[.36,-1.38],[.3,-1.02],[-.2,-.98]],'#e8b98a');pen(c,[[-.3,-1.22],[.02,-1.2]],.1,'#d09a6a')},
+ first_ash_guard(c,t){blob(c,[[-.8,.02],[-.85,-1.5,-.5,-2],[.5,-2],[.85,-1.5,.8,.02]],'#8b847c');blob(c,[[-.8,.02],[-.85,-1.5,-.5,-2],[-.15,-2],[-.45,-1,-.35,.02]],'#0003');blob(c,[[.08,-1.75],[-.2,-1.25],[.03,-1.28],[-.08,-.85],[.3,-1.4],[.08,-1.36]],'#ffcf7a');blob(c,[[-.38,-1.95],[-.42,-2.75,.05,-2.8],[.5,-2.75,.44,-1.95]],'#4d4742');pen(c,[[-.05,-2.35],[.36,-2.35]],.1,'#ffb27a');blob(c,[[-.05,-2.75],[-.5,-3.1],[.15,-3],[.2,-2.76]],'#a63d40');pen(c,[[.7,-1.5],[1.15,-1.2]],.18,'#8b847c');blob(c,[[1.08,-1.1],[1.16,-2.75],[1.3,-2.75],[1.26,-1.1]],'#d5dcd6');pen(c,[[.98,-1.12],[1.38,-1.12]],.1,'#e9c766');for(let i=0;i<4;i++){const y=(t*.4+i*.25)%1;c.globalAlpha=1-y;disc(c,-.5+i*.34,-.2-y*1.6,.05,'#c8c2bc')}c.globalAlpha=1},
  wrath_mask(c,t){const y=Math.sin(t*4)*.09;c.translate(0,y-.35);blob(c,[[-.45,-1],[0,-1.4,.5,-1],[.5,-.35,.05,.05],[-.45,-.35,-.45,-1]],'#c0392b');blob(c,[[-.45,-1],[-.2,-1.25],[-.2,-.3],[.05,.05],[-.45,-.35,-.45,-1]],'#0003');pen(c,[[-.25,-.95],[-.02,-.75]],.1,'#2c1418');pen(c,[[.4,-.95],[.16,-.75]],.1,'#2c1418');blob(c,[[-.2,-.3],[.08,-.5],[.35,-.3],[.08,-.18]],'#f3e7d3');for(const s of[-1,1])blob(c,[[.03+s*.25,-1.15],[.03+s*.55,-1.65],[.03+s*.45,-1.05]],'#e9c766')}};
 function drawUnit(u,x,y,t){
   const s=view.s*1.12,[px,py]=P2(x,y);disc(g,px,py,u.r*view.s*1.25,'#0005',u.r*view.s*.7);
