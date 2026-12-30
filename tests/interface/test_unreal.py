@@ -5,7 +5,7 @@ import struct
 import unittest
 from pathlib import Path
 
-from tools.interface import fiche, images
+from tools.interface import fiche, images, reglages
 
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE = ROOT / "native" / "interface"
@@ -67,6 +67,40 @@ class Unreal(unittest.TestCase):
         source = (MODULE / "Private/Interface/AelyraEcran.cpp").read_text("utf-8")
         inside = source[source.index("bool UAelyraEcran::Setup"):]
         self.assertEqual(re.findall(rf"^.*(?:[\w>&*] |\*|&)(?:{members})(?: =|\(|,|\)|;).*$", re.sub(r"(->|\.|::)(\w+)", "", inside), re.M), [])
+
+    def test_every_setting_is_applied_or_says_why_not(self):
+        """Un réglage de la table que le jeu n'applique pas doit donner sa raison, et rien ne doit être promis deux fois."""
+        code, table = (MODULE / "Private/Interface/AelyraReglages.cpp").read_text("utf-8"), reglages.load()
+        applied, later = (set(re.findall(r'\{"(\w+)", ', code[code.index(start):code.index("};", code.index(start))])) for start in ("Applied = {", "Later = {"))
+        self.assertEqual(applied & later, set())
+        self.assertEqual(applied | later, {r["cle"] for r in [*table["reglages"], table["profil"]]})
+
+    def test_settings_are_written_only_when_the_screen_closes(self):
+        """Une réglette qui glisse demande dix valeurs par seconde : aucune ne doit écrire un fichier."""
+        code = (MODULE / "Private/Interface/AelyraReglages.cpp").read_text("utf-8")
+        bodies = {m[1]: m[2] for m in re.finditer(r"^\S[^\n]*UAelyraReglages::(\w+)\([^\n]*\n\{\n(.*?)^\}", code, re.M | re.S)}
+        self.assertEqual({n for n, b in bodies.items() if re.search(r"SetString\(|ResetKeyInSection\(|SaveSettings\(|->Flush\(", b)}, {"Write"})
+        self.assertEqual({n for n, b in bodies.items() if "Write();" in b}, {"Leave"})
+        self.assertEqual({n for n, b in bodies.items() if "Leave();" in b}, {"Deinitialize"})
+
+    def test_the_settings_know_every_key_of_the_game(self):
+        """Un geste est reconnu à sa touche de départ : une touche du contrôleur absente de la table ne se changerait pas."""
+        code, table = (MODULE / "Private/AelyraPlayerController.cpp").read_text("utf-8"), reglages.load()
+        self.assertIn('NewObject<UInputMappingContext>(this, TEXT("Keys"))', code)      # le nom cherché par UAelyraEcrans::Bind
+        body = code[code.index("::SetupInputComponent"):]
+        keys = set(re.findall(r"EKeys::(\w+)", body[:body.index("\n}\n")])) - {"Mouse2D"}      # la caméra n'est pas une action de la table
+        self.assertGreater(len(keys), 25)
+        self.assertEqual({k for k in keys if not reglages.owner(table, k)}, set())
+        for sign, digit in table["touches"]["azerty"].items():
+            self.assertEqual(reglages.owner(table, sign), reglages.owner(table, digit), sign)
+
+    def test_the_settings_can_always_be_opened(self):
+        """Échap et Menu ne se donnent à aucune action : quoi que la personne choisisse, elle peut revenir en arrière."""
+        code, table = (MODULE / "Private/Interface/AelyraEcrans.cpp").read_text("utf-8"), reglages.load()
+        opening = set(re.findall(r"\{EKeys::(\w+), SettingsId\}", code))
+        self.assertLessEqual({"Escape", "Gamepad_Special_Right"}, opening & set(table["touches"]["annuler"]))
+        for name in reglages.keys(table, "touche") | reglages.keys(table, "bouton"):
+            self.assertNotIn(name.split("+")[-1], table["touches"]["annuler"])
 
     def test_written_text_is_compared_with_its_case(self):
         """« == » et « != » entre deux FString ignorent la casse : un champ ne verrait pas « b » devenir « B »."""

@@ -1,7 +1,8 @@
 // Écrans d'un joueur : ouvre et ferme, porte les demandes au serveur et rend ses réponses, charge images, polices et sons.
 //
 // Un seul écran à la fois. Fermé, il garde son état et rend ses images. Les données viennent de UAelyraProfileComponent et des
-// règles communes ; l'autorité reste au serveur. Depuis un Blueprint : Get Aelyra Ecrans, puis Open, Close ou Toggle.
+// règles communes ; l'autorité reste au serveur. Les réglages, eux, viennent de l'appareil : UAelyraReglages.
+// Depuis un Blueprint : Get Aelyra Ecrans, puis Open, Close ou Toggle.
 #pragma once
 #include "Engine/DeveloperSettings.h"
 #include "Subsystems/LocalPlayerSubsystem.h"
@@ -15,11 +16,13 @@
 class APlayerController;
 class UAelyraEcran;
 class UAelyraProfileComponent;
+class UAelyraReglages;
 class UEnhancedInputComponent;
 class UInputMappingContext;
 class USoundBase;
 class UTexture2D;
 struct FAelyraEcransBody;
+namespace aelyra { struct Json; }
 namespace aelyra::ui { struct Catalog; struct Font; struct Layout; struct Picture; }
 
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "AELYRA : écrans"))
@@ -30,7 +33,8 @@ public:
 	UAelyraEcranSettings();
 	// Dossier des textures nommées dans design/interface/images.json.
 	UPROPERTY(Config, EditAnywhere, Category = "Images") FString ArtRoot = TEXT("/Game/Aelyra/Interface");
-	// Touches qui ouvrent un écran. Elles le referment aussi.
+	// Touches qui ouvrent un écran, et le referment. Une touche de départ de la table des réglages suit le choix de la personne ;
+	// Échap et Menu n'y sont jamais données à une action : on peut toujours rouvrir les réglages.
 	UPROPERTY(Config, EditAnywhere, Category = "Touches") TMap<FKey, FName> Keys;
 	// Sons nommés par les écrans : Page, Plier, Suivre, Lacher, Refuser, Question, Valider, Fermer…
 	UPROPERTY(Config, EditAnywhere, Category = "Sons") TMap<FName, TSoftObjectPtr<USoundBase>> Sounds;
@@ -69,18 +73,26 @@ public:
 	const aelyra::ui::Picture* Picture(const std::string& Key) const;
 	UTexture2D* Texture(const std::string& Key);                 // nulle tant qu'elle se charge ; l'écran est prévenu ensuite
 	bool IsLoading() const { return Coming > 0; }
-	bool IsCalm() const { return GetDefault<UAelyraEcranSettings>()->bCalm; }
+	bool IsCalm() const;                                         // ni fondu ni page qui glisse
+	bool IsContrasted() const;                                   // textes plus clairs, décor plus sombre, choix entouré
+	bool IsHelpful() const;                                      // rappel des touches au bas de l'écran
+	float Grown(float Size) const;                               // taille d'un texte, selon le réglage de la personne
+	int32 GetStyle() const;                                      // change avec le contraste, l'aide ou la taille du texte
+	bool IsLead(const FKey& Key) const;                          // LT ou RT : se tient avec le bouton suivant
+	void Heard(UAelyraEcran& From, const FKey& Held, const FKey& Key, uint32 Code);     // touche captée pour l'écran des réglages
+	static bool ReadJson(const FString& File, aelyra::Json& Out, std::string& Why);      // un fichier de design/interface
 	void Play(FName Cue);
 	void Ask(UAelyraEcran& From, const FString& Verb, const TArray<FString>& Args);
-	bool IsScreenKey(const FKey& Key) const;
-	void KeyPressed(const FKey& Key);
+	bool IsScreenKey(const FKey& Key) const { return !ScreenOf(Key).IsNone(); }
+	void KeyPressed(const FKey& Key) { if (IsScreenKey(Key)) Toggle(ScreenOf(Key)); }
 
 private:
 	TPimplPtr<FAelyraEcransBody> Body;
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UAelyraEcran>> Made;
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> Textures;      // images de l'écran ouvert
 	UPROPERTY(Transient) TObjectPtr<UEnhancedInputComponent> Input;
-	UPROPERTY(Transient) TObjectPtr<UInputMappingContext> Keys;
+	UPROPERTY(Transient) TObjectPtr<UInputMappingContext> Keys;  // une action par écran, qui porte son nom
+	UPROPERTY(Transient) TObjectPtr<UAelyraReglages> Reglages;
 	TWeakObjectPtr<APlayerController> Player;
 	TWeakObjectPtr<UAelyraProfileComponent> Profile;
 	TArray<TPair<FString, FName>> Waiting;                       // demandes parties sans réponse, et l'écran qui les a faites
@@ -88,7 +100,9 @@ private:
 	int32 Coming = 0, Era = 0;                                   // images attendues ; Era change à chaque fermeture
 	FTSTicker::FDelegateHandle Clock, Binding;
 
-	bool Bind();                                                 // branche touches et profil dès que le joueur est prêt
+	bool Bind();                                                 // branche les touches, puis le profil, dès que chacun est prêt
+	FName ScreenOf(const FKey& Key) const;
+	UFUNCTION() void Restyle();                                  // un réglage a changé l'allure des écrans
 	void Unbind();
 	bool Fill();                                                 // donne à l'écran ouvert l'état connu du joueur
 	void Locate();                                               // place du héros, zone sûre ou non
