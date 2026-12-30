@@ -59,7 +59,6 @@ public:
     explicit Guild(const Catalog& catalog);
     const char* id() const override { return "Guilde"; }
     bool feed(const std::string& what, const Json& data) override;
-    void answer(const std::string& verb, bool ok, const std::string& reason) override;
 
     // Après ces fonctions, refresh() montre le résultat.
     void rules(const GuildRules& rules) { rules_ = rules; }
@@ -79,6 +78,7 @@ public:
     std::string chosen() const;                                   // personne, victoire ou invitation dont on lit la fiche
 
 protected:
+    void answered(const Demand& sent, bool ok, const std::string& reason) override;
     void settle() override;
     void draw() override;
     bool press(const std::string& zone, int index) override;

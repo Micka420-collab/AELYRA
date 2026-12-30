@@ -152,10 +152,10 @@ void Mounts::renew() {
     refresh();
 }
 
-void Mounts::answer(const std::string& verb, bool ok, const std::string& reason) {
-    if (!ok && verb == "animal.birth") birth_ = false;
-    if (ok && verb == "animal.name") shut();
-    Board::answer(verb, ok, reason);
+void Mounts::answered(const Demand& sent, bool ok, const std::string& reason) {
+    if (!ok && sent.verb == "animal.birth") birth_ = false;
+    if (ok && sent.verb == "animal.name" && pick_ == Pick::Name && sent.args == std::vector<std::string>{who_, trim(name_)}) shut();   // jamais sur un nom repris depuis
+    Board::answered(sent, ok, reason);
 }
 
 // ---------------------------------------------------------------- Liste
@@ -612,8 +612,8 @@ bool Mounts::send(const Offer& o) {
         d.text = catalog_.item(o.args[1]).name + " servira " + hours(thing.life) + " à tous les animaux de ce lieu. Un objet posé ne se reprend pas.";
         question(o, d);
     } else {
-        birth_ = o.verb == "animal.birth";
-        ask(o.verb, o.args);
+        if (!ask_once(o.verb, o.args, thanks({o.verb, o.args}))) return true;
+        if (o.verb == "animal.birth") birth_ = true;
         cue("Valider");
         if (pick_ != Pick::Food && pick_ != Pick::Name) shut();  // un nom refusé reste à corriger ; un repas en appelle un autre
     }
@@ -623,8 +623,23 @@ bool Mounts::send(const Offer& o) {
 void Mounts::confirmed(const std::string& tag, long long value) {
     if (tag != pending_.verb) return;
     if (tag == "animal.stud") pending_.args[1] = std::to_string(value);
-    ask(pending_.verb, pending_.args);
+    ask_once(pending_.verb, pending_.args, thanks(pending_));
     shut();
+}
+
+// Seulement pour ce qui se paie, se perd ou ne se voit pas sur la page : le reste se lit sur l'animal.
+std::string Mounts::thanks(const Request& order) const {
+    const std::string& verb = order.verb;
+    if (verb == "pen.object") return catalog_.item(order.args[1]).name + " : c’est posé.";
+    const Beast* a = order.args.empty() ? nullptr : book_.mine(order.args[0]);
+    if (!a) return "";
+    if (verb == "animal.birth") return "La portée est née.";
+    if (verb == "animal.breed") return up(call(*a)) + " attend un petit.";
+    if (verb == "animal.evolve") return up(call(*a)) + " devient " + book_.family(*a).forms[(order.args[1] == "b" ? 2u : 0u) + (book_.form_index(*a) < 0 ? 0u : 1u)].name + ".";
+    if (verb == "animal.revert") return up(call(*a)) + " retrouve sa première peau.";
+    if (verb == "animal.release") return up(call(*a)) + " retourne à la nature.";
+    if (verb == "animal.stud") return order.args[1].empty() ? up(call(*a)) + " n’est plus proposé en saillie." : "Saillie proposée à " + gold(std::strtoll(order.args[1].c_str(), nullptr, 10)) + ".";
+    return "";
 }
 
 std::string Mounts::dialog_note(const std::string& tag, long long value) {
@@ -935,7 +950,7 @@ void Mounts::draw_molt(const Beast& a) {
     const Form& form = f.forms[size_t(shape_)];
     view_.text("Mue_Nom", form.name); view_.text("Mue_Allure", form.look);
     view_.text("Mue_Don", gift(form) + (shape_ % 2 ? ", à la place de +" + percent(f.forms[size_t(shape_ - 1)].bonus) : ""));
-    view_.text("Mue_Avant", f.rides ? "En voyage, avant et après la mue" : "Ce que la mue lui change");
+    view_.text("Mue_Avant", !f.rides ? "Ce que la mue lui change" : shape_ == is ? "En voyage, sous cette forme" : "En voyage, avant et après la mue");
     const Ride old = book_.ride(a, a.form), then = book_.ride(a, form.id);
     auto line = [&](int i, const char* name, double x, double y, const std::string& p, const std::string& q) {
         const Fact fact{name, p == q ? p : p + "  →  " + q, y > x + 1e-9 ? 1 : y < x - 1e-9 ? -1 : 0};
@@ -949,7 +964,9 @@ void Mounts::draw_molt(const Beast& a) {
     if (!f.rides) view_.text("Mue_Compagnon", "Un compagnon ne se monte pas : sa mue change son allure, sans rien ajouter au voyage.");
     const int level = book_.evolve_level(a, shape_);
     const double trust = book_.life(a, now()).gauges[kTrust];
-    const bool grown = book_.adult(a, now());
+    const bool grown = book_.adult(a, now()), past = is >= 0 && is / 2 == shape_ / 2 && shape_ <= is;   // franchie : plus rien à réunir
+    view_.text("Mue_Conditions", !past ? "Pour muer" : shape_ == is ? up(he(a)) + " porte cette forme." : up(he(a)) + " a dépassé cette forme.");
+    for (int i = 0; i < 4; ++i) view_.shown(Focus::name("Condition", i), !past);
     draw_check("Condition_00", grown, grown ? "Adulte" : "Encore trop jeune");
     draw_check("Condition_01", book_.level(a) >= level, "Niveau\u00A0" + number(level) + (a.ancestral == shape_ / 2 ? " grâce à ses parents" : "") + ", " + he(a) + " a " + number(book_.level(a)));
     draw_check("Condition_02", trust >= r.evolve_trust, "Confiance " + number(int(r.evolve_trust)) + ", " + he(a) + " a " + number(int(trust)));
@@ -1191,7 +1208,7 @@ void Mounts::draw_choices() {
     view_.text("Choisir_Titre", title); view_.text("Choisir_Texte", text);
     view_.shown("Renommer", name);
     if (name) {
-        view_.text("Nouveau_Nom", name_);
+        view_.typed("Nouveau_Nom", name_);
         const size_t n = letters(trim(name_));
         draw_button(view_, "Nommer_00", "Lui donner ce nom", n >= size_t(book_.rules.name_low) && n <= size_t(book_.rules.name_high), lit("Nommer", 0));
     }
@@ -1281,7 +1298,7 @@ void Mounts::draw_help() {
 
 void Mounts::draw() {
     view_.text("Bourse_Or", number(book_.gold));
-    view_.text("Recherche", search_);
+    view_.typed("Recherche", search_);
     view_.text("Trier_Texte", kSorts[int(sort_)]);
     view_.style("Trier_Fond", hovered("Trier") ? "Vif" : "Normal");
     for (int i = 0; i < kTabs; ++i) draw_tab(view_, Focus::name("Onglet", i), kPages[i].name, kPages[i].icon, i == page(), hovered(Focus::name("Onglet", i)));

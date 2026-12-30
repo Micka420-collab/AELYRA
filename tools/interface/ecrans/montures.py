@@ -126,7 +126,7 @@ def molt():
         text("Corps", name="Mue_Don", wrap=308, lines=2).at(right, 90, 308, 48),
         image("UI/Filet").at(right, 146, 308, 9), text("Petit", name="Mue_Avant").at(right, 162, 308, 22),
         column(None, *[fact("Effet", i) for i in range(4)]).at(right, 186, 308, 126), text("Corps", name="Mue_Compagnon", wrap=308).at(right, 190, 308, 100).hidden(),
-        image("UI/Filet").at(right, 306, 308, 9), text("Petit", "Pour muer").at(right, 322, 308, 22),
+        image("UI/Filet").at(right, 306, 308, 9), text("Petit", name="Mue_Conditions").at(right, 322, 308, 22),
         *[check_line(f"Condition_{i:02}", right, 350 + i * 30, 308) for i in range(4)],
         button("Muer_00").at(right, 484, 308, 54)).at(X, Y, W, H).hidden()
 

@@ -173,7 +173,7 @@ void requests(Bench& b, Json state) {
         const auto r = b.press("Geste", g);
         const std::string verb = g ? "animal.collect" : "animal.care", why = book.why(verb, {id}, b.now);
         if (why.empty()) { ++sent; check(is(r, verb, {id}), verb + " " + id); }
-        else { ++blocked; check(r.empty() && text(v, "Avis") == why && style(v, Focus::name("Geste", g) + "_Nom") == "Eteint", "raison : " + why); }
+        else { ++blocked; check(r.empty() && text(v, "Avis") == spaced(why) && style(v, Focus::name("Geste", g) + "_Nom") == "Eteint", "raison : " + why); }
         b.look(verb);
     }
     check(sent > 0 && blocked > 0, "des gestes possibles et des gestes refusés");
@@ -188,7 +188,7 @@ void requests(Bench& b, Json state) {
         const Args args = {he, v.options()[i]};
         const std::string why = book.why("animal.feed", args, b.now);
         const auto r = b.press("Choix", int(i));
-        check(why.empty() ? is(r, "animal.feed", args) : r.empty() && text(v, "Avis") == why, "nourrir avec " + args[1]);
+        check(why.empty() ? is(r, "animal.feed", args) : r.empty() && text(v, "Avis") == spaced(why), "nourrir avec " + args[1]);
         check(on(v, "Choisir"), "on peut redonner à manger");
         b.look("repas");
     }
@@ -203,6 +203,10 @@ void requests(Bench& b, Json state) {
     v.type("Nouveau_Nom", "  Grand Large "); v.act(Act::Accept);
     check(is(v.requests(), "animal.name", {he, "Grand Large"}), "le nom part sans espaces autour");
     v.answer("animal.name", false, "Nom invalide"); check(on(v, "Renommer"), "un nom refusé reste à corriger"); b.look("nom refusé");
+    v.act(Act::Accept); check(is(v.requests(), "animal.name", {he, "Grand Large"}), "le même nom repart après un refus");
+    v.act(Act::Accept); check(v.requests().empty() && text(v, "Avis") == kWait, "un second appui attend la réponse");
+    v.type("Nouveau_Nom", "Grand Larg"); v.answer("animal.name", true, ""); check(on(v, "Renommer") && text(v, "Nouveau_Nom") == "Grand Larg", "une réponse tardive n'efface pas un nom repris");
+    v.type("Nouveau_Nom", "Grand Large"); v.act(Act::Accept); v.requests();
     v.answer("animal.name", true, ""); check(!on(v, "Choisir"), "un nom accepté ferme le panneau");
 
     // Harnais : chaque pièce du sac, à son emplacement, ou retirée.
@@ -218,7 +222,7 @@ void requests(Bench& b, Json state) {
             const Args args = item.empty() ? slot < 3 ? Args{he, book.rules.slots[size_t(slot)]} : Args{he} : Args{he, item};
             const std::string why = item.empty() ? "" : book.why(verb, args, b.now);
             const auto r = b.press("Choix", int(i));
-            check(why.empty() ? is(r, verb, args) : r.empty() && text(v, "Avis") == why, verb + " " + item);
+            check(why.empty() ? is(r, verb, args) : r.empty() && text(v, "Avis") == spaced(why), verb + " " + item);
         }
         while (on(v, "Choisir")) v.act(Act::Back);
     }
@@ -233,7 +237,7 @@ void requests(Bench& b, Json state) {
             const Args args = {id, options[i]};
             const std::string why = book.why("animal.move", args, b.now);
             const auto r = b.press("Choix", int(i));
-            check(why.empty() ? is(r, "animal.move", args) : r.empty() && text(v, "Avis") == why, "déplacer" + said(args));
+            check(why.empty() ? is(r, "animal.move", args) : r.empty() && text(v, "Avis") == spaced(why), "déplacer" + said(args));
         }
         while (on(v, "Choisir")) v.act(Act::Back);
     }
@@ -269,7 +273,7 @@ void requests(Bench& b, Json state) {
         const std::string why = book.why("animal.release", {id}, b.now);
         const auto r = b.press("Geste", 6);
         check(r.empty(), "relâcher demande d'abord");
-        if (!why.empty()) { check(!v.dialog().open && text(v, "Avis") == why, why); continue; }
+        if (!why.empty()) { check(!v.dialog().open && text(v, "Avis") == spaced(why), why); continue; }
         check(v.dialog().open && v.dialog().danger && v.dialog().at == 1, "la question du départ choisit Annuler");
         v.act(Act::Accept); check(v.requests().empty(), "Entrée garde l'animal");
         b.press("Geste", 6); v.act(Act::Right); v.act(Act::Accept);
@@ -295,9 +299,10 @@ void requests(Bench& b, Json state) {
             v.act(Act::Accept);
             check(is(v.requests(), "animal.evolve", {id, branch}), "muer " + id);
             ++molted;
-        } else check(on(v, "Avis") && !text(v, "Avis").empty() && style(v, "Muer_00_Fond") == "Eteint", "raison de ne pas muer");
+        } else check(on(v, "Avis") && !text(v, "Avis").empty() && style(v, "Muer_00_Fond") == "EteintVif", "raison de ne pas muer");
+        const bool past = is_now >= 0 && is_now / 2 == form / 2 && form <= is_now;
         int bad = 0;
-        for (int i = 0; i < 4; ++i) bad += style(v, Focus::name("Condition", i) + "_Texte") == "Mauvais";
+        for (int i = 0; i < 4; ++i) { bad += style(v, Focus::name("Condition", i) + "_Texte") == "Mauvais"; check(on(v, Focus::name("Condition", i)) == !past, "une forme franchie ne demande plus rien"); }
         if (form % 2 == step && (is_now < 0 || is_now / 2 == form / 2)) check((bad == 0) == why.empty(), "les conditions disent la même chose que la raison");
     }
     check(molted > 0, "un animal prêt à muer dans la partie d'essai");
@@ -331,7 +336,7 @@ void requests(Bench& b, Json state) {
             const std::string why = book.why("pen.object", args, b.now);
             check(b.press("Choix", int(i)).empty(), "poser demande d'abord");
             if (!why.empty()) {
-                ++full; check(text(v, "Avis") == why, why);
+                ++full; check(text(v, "Avis") == spaced(why), why);
                 if (why == book.missing(options[i])) for (const char* part : {"par h", "Aucun dans ton sac"}) check(text(v, Focus::name("Choix", int(i)) + "_Detail").find(part) != std::string::npos, "un objet absent montre son effet et le dit");
                 continue;
             }
@@ -380,12 +385,13 @@ void breeding(Bench& b, Json state) {
             for (int k = 0; k < Mounts::kChecks; ++k) bad += (style(v, Focus::name("Regle", k) + "_Mere") == "Mauvais") + (style(v, Focus::name("Regle", k) + "_Pere") == "Mauvais");
             for (int k = 0; k < 3; ++k) bad += style(v, Focus::name("Commun", k) + "_Texte") == "Mauvais";
             check((bad == 0) == why.empty(), "conditions et raison d'accord : " + m.name + " et " + f.name + ", " + why);
-            if (!why.empty()) { check(!v.dialog().open && text(v, "Avis") == why && text(v, "Couple_Texte").find(why) == 0, "raison écrite : " + why); continue; }
+            if (!why.empty()) { check(!v.dialog().open && text(v, "Avis") == spaced(why) && text(v, "Couple_Texte").find(spaced(why)) == 0, "raison écrite : " + why); continue; }
             const long long total = book.rules.fee + (price.empty() ? 0 : f.stud);
             check(v.dialog().open && text(v, "Dialogue_Note").find(number(total)) != std::string::npos && text(v, "Couple_00_Texte").find(number(total)) != std::string::npos, "le total est dit avant et pendant");
             b.look("question du couple");
             v.act(Act::Accept);
             check(is(v.requests(), "animal.breed", {m.id, f.id, "0", price}), "accoupler");
+            v.answer("animal.breed", true, "");                    // le même couple revient depuis l'autre parent
             ++asked; paid += !price.empty();
         }
     }
@@ -408,7 +414,7 @@ void breeding(Bench& b, Json state) {
     moved.find("sac")->fields.erase(std::remove_if(moved.find("sac")->fields.begin(), moved.find("sac")->fields.end(), [&](const auto& kv) { return kv.first == book.rules.pollen; }), moved.find("sac")->fields.end());
     v.feed("etat", moved); v.show(she); v.turn(2);
     check(style(v, "Pollen_00_Case") == "Non", "sans pollen, la case se décoche");
-    b.press("Pollen", 0); check(text(v, "Avis") == book.missing(book.rules.pollen) && style(v, "Pollen_00_Case") == "Non", "pollen manquant");
+    b.press("Pollen", 0); check(text(v, "Avis") == spaced(book.missing(book.rules.pollen)) && style(v, "Pollen_00_Case") == "Non", "pollen manquant");
 
     // Gestation, minute par minute, puis naissance.
     v.feed("etat", state);
@@ -435,6 +441,54 @@ void breeding(Bench& b, Json state) {
     b.look("nouveau-né");
     v.feed("etat", state);
     check(v.chosen() != "a9999", "un animal disparu laisse sa place");
+    v.clock(static_cast<long long>(b.c.data["heure"].num()));
+}
+
+// ---------------------------------------------------------------- Ce qui se paie ne part qu'une fois, et la réponse dit ce qui s'est passé
+
+void answers(Bench& b, const Json& state) {
+    Mounts& v = b.v;
+    const HerdBook& book = v.book();
+    v.feed("etat", state);
+    long long clock = static_cast<long long>(b.c.data["heure"].num());
+    auto twice = [&](const std::string& what, auto&& again, const std::string& said) {   // « again » refait tout le chemin, question comprise
+        v.clock(clock += 60); again();                            // au-delà de la patience, une ancienne demande ne retient plus rien
+        const auto r = v.requests();
+        check(r.size() == 1, what + " : la demande part");
+        if (r.size() != 1) return;
+        again();
+        check(v.requests().empty() && text(v, "Avis") == kWait, what + " : la même ne part pas deux fois");
+        v.answer(r[0].verb, true, "");
+        check(text(v, "Avis") == spaced(said) && on(v, "Avis") == !said.empty(), what + " : « " + text(v, "Avis") + " »");
+        b.look(what);
+    };
+    auto agree = [&] { check(v.dialog().open, "une question d'abord"); while (v.dialog().open && v.dialog().at) v.act(Act::Right); v.act(Act::Accept); };
+    auto find = [&](auto&& keep) { for (auto& id : v.listed()) if (keep(id)) return id; return std::string(); };
+    const double now = b.now;
+
+    const std::string dirty = find([&](const std::string& id) { return book.why("animal.care", {id}, now).empty(); });
+    v.show(dirty); v.turn(0);
+    twice("soigner", [&] { b.go("Geste", 0); v.act(Act::Accept); }, "");
+    const std::string free = find([&](const std::string& id) { return book.why("animal.release", {id}, now).empty(); });
+    v.show(free); v.turn(0);
+    twice("relâcher", [&] { b.go("Geste", 6); v.act(Act::Accept); agree(); }, book.mine(free)->name + " retourne à la nature.");
+    std::string ripe; int form = 0;
+    for (auto& id : v.listed()) for (int i = 0; i < 4; ++i) if (ripe.empty() && book.why("animal.evolve", {id, i ? "b" : "a"}, now).empty()) { ripe = id; form = i * 2 + (book.form_index(*book.mine(id)) < 0 ? 0 : 1); break; }
+    v.show(ripe); v.turn(1); b.go("Forme", form);
+    twice("muer", [&] { b.go("Muer", 0); v.act(Act::Accept); agree(); }, book.mine(ripe)->name + " devient " + book.family(*book.mine(ripe)).forms[size_t(form)].name + ".");
+    std::string she;
+    for (auto& a : book.beasts) if (a.female) for (auto& f : book.studs) if (she.empty() && f.family == a.family && book.why("animal.breed", {a.id, f.id, "0", std::to_string(f.stud)}, now).empty()) she = a.id;
+    v.show(she); v.turn(2);
+    twice("accoupler", [&] { b.go("Couple", 0); v.act(Act::Accept); agree(); }, book.mine(she)->name + " attend un petit.");
+
+    // Cacher l'écran ne laisse ni question ni panneau derrière lui.
+    v.clock(clock += 60);
+    b.go("Couple", 0);
+    v.act(Act::Accept); check(v.dialog().open, "question ouverte");
+    v.left(); check(!v.dialog().open && !on(v, "Avis"), "l'écran caché, la question se ferme"); v.opened();
+    v.show(dirty); v.turn(0); b.go("Geste", 1); v.act(Act::Accept); check(on(v, "Choisir"), "choix ouvert");
+    v.left(); v.opened(); check(!on(v, "Choisir") && v.focus().on("Geste", 1), "l'écran rouvert retrouve la page, sans panneau"); b.look("rouvert");
+    v.feed("etat", state);
     v.clock(static_cast<long long>(b.c.data["heure"].num()));
 }
 
@@ -538,6 +592,7 @@ void mounts(const Case& c) {
     keyboard(b);
     requests(b, c.data["etat"]);
     breeding(b, c.data["etat"]);
+    answers(b, c.data["etat"]);
     edges(b, c.data["etat"]);
 
     std::mt19937 dice(c.seed);

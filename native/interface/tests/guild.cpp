@@ -137,7 +137,7 @@ void guild(const Case& c) {
     check(v.show_person("c:Taro") && v.chosen() == "c:Taro", "montrer une personne");
     v.act(Act::Accept); check(v.focus().on("Action", 0), "Entrée mène à ses gestes");
     v.act(Act::Accept); b.refused("Il faut être Fondateur", "promouvoir en officier");
-    check(text(v, "Action_00_Note") == "Il faut être Fondateur" && style(v, "Action_00_Note") == "Refus" && style(v, "Action_00_Fond") == "Eteint", "le bouton impossible dit quel rang il faut");
+    check(text(v, "Action_00_Note") == "Il faut être Fondateur" && style(v, "Action_00_Note") == "Refus" && style(v, "Action_00_Fond") == "EteintVif", "le bouton impossible dit quel rang il faut");
     v.act(Act::Down); v.act(Act::Down); v.act(Act::Accept);
     b.asked({"Exclure Taro", "nouvelle invitation"}, "exclure"); check(v.dialog().danger && v.dialog().at == 1, "exclure part de Annuler");
     v.act(Act::Accept); check(v.requests().empty(), "Entrée sur Annuler ne demande rien");
@@ -149,7 +149,7 @@ void guild(const Case& c) {
     v.type("Nom", " Aliénor des Digues "); b.walk("Nommer", 0);
     v.type("Nom", " Aliénor des Digues "); v.mouse(Mouse::Click, "Nommer_00"); b.sent("guild.invite", {"c:Aliénor des Digues"}, "inviter par nom");
     v.answer("guild.invite", false, "Invitation impossible"); b.settle("invitation refusée"); check(text(v, "Avis") == "Invitation impossible" && text(v, "Nom") == " Aliénor des Digues ", "le nom reste pour corriger");
-    v.answer("guild.invite", true, ""); b.settle("invitation partie"); check(text(v, "Nom").empty() && text(v, "Avis") == "L’invitation est partie.", "le champ se vide");
+    v.mouse(Mouse::Click, "Nommer_00"); b.sent("guild.invite", {"c:Aliénor des Digues"}, "inviter après correction"); v.answer("guild.invite", true, ""); b.settle("invitation partie"); check(text(v, "Nom").empty() && text(v, "Avis") == "L’invitation est partie.", "le champ se vide");
     v.mouse(Mouse::Click, "Nommer_00"); check(v.editing() == "Nom" && v.requests().empty(), "sans nom, le bouton ouvre le champ");
     b.walk("Partir", 0); v.act(Act::Accept); b.asked({"Quitter " + real.name}, "quitter"); check(v.dialog().danger, "quitter part de Annuler"); b.yes(); b.sent("guild.leave", {}, "quitter");
 
@@ -188,7 +188,7 @@ void guild(const Case& c) {
     v.act(Act::Accept); v.type("Dialogue_Nombre", "5000"); check(v.dialog().value == 300, "jamais plus que la limite"); v.act(Act::Back);
     v.act(Act::Down); v.act(Act::Accept); b.asked({"Ondine peut signer", number(real.gold - 301)}, "demander"); v.type("Dialogue_Nombre", "2000"); v.act(Act::Accept); b.sent("guild.ask", {"2000"}, "demander au-delà");
     g = real; g.taken_day = b.now / 86400; g.taken = 180; v.guild(g); b.settle("déjà 180 retirés"); check(text(v, "Caisse_01_Note") == "Jusqu’à 120\u00A0or sans signature", "reste du jour : " + text(v, "Caisse_01_Note"));
-    g.taken = 300; v.guild(g); b.settle("limite atteinte"); check(text(v, "Caisse_01_Note") == "Limite du jour atteinte : 300\u00A0or", "limite atteinte : " + text(v, "Caisse_01_Note"));
+    g.taken = 300; v.guild(g); b.settle("limite atteinte"); check(text(v, "Caisse_01_Note") == spaced("Limite du jour atteinte : 300\u00A0or"), "limite atteinte : " + text(v, "Caisse_01_Note"));
     v.clock((b.now / 86400 + 1) * 86400); check(text(v, "Caisse_01_Note") == "Jusqu’à 300\u00A0or sans signature", "la limite repart à minuit, sans autre rafraîchissement");
     b.reset(); v.show(Guild::Treasury); b.settle("demandes");
 
@@ -197,7 +197,7 @@ void guild(const Case& c) {
     for (auto& q : real.requests) (q.who == "c:Ondine" ? high : own) = &q;
     check(high && own && real.requests.size() == 2, "deux demandes dans la partie d'essai");
     b.walk("Demande", real.requests[0].id == own->id ? 0 : 1); v.act(Act::Accept); check(v.focus().on("Signer", 0), "Entrée mène à ses gestes");
-    v.act(Act::Accept); b.refused("Il faut un rang sans limite : Fondateur", "deux officiers ne suffisent pas");
+    v.act(Act::Accept); b.refused(spaced("Il faut un rang sans limite : Fondateur"), "deux officiers ne suffisent pas");
     b.walk("Demande", real.requests[0].id == high->id ? 0 : 1); v.act(Act::Accept); v.act(Act::Accept);
     b.asked({number(high->gold) + "\u00A0or", "Ondine"}, "signer"); check(v.dialog().danger, "signer part de Annuler"); b.yes(); b.sent("guild.sign", {high->id, std::to_string(high->gold)}, "signer");
     v.act(Act::Up); check(v.focus().on("Demande"), "retour aux demandes");
@@ -225,8 +225,8 @@ void guild(const Case& c) {
     b.reset(); v.show(Guild::Trophies); b.settle("trophées");
     check(text(v, "Ligne_00_A") == "Socle\u00A01" && v.chosen() == real.shown[0], "les socles d'abord, dans leur ordre");
     check(text(v, "Ligne_00_C") == "Jour\u00A0" + number(real.victories[0].first / 86400 + 1), "date de la première fois");
-    v.act(Act::Alt1); b.sent("guild.exhibit", {real.shown.begin() + 1, real.shown.end()}, "ranger la première");
-    b.walk("Ligne", 1); v.act(Act::Right); v.act(Act::Down); v.act(Act::Accept); b.sent("guild.exhibit", {real.shown[1], real.shown[0]}, "avancer d'un socle");
+    v.act(Act::Alt1); b.sent("guild.exhibit", {real.shown.begin() + 1, real.shown.end()}, "ranger la première"); v.answer("guild.exhibit", false, "");
+    b.walk("Ligne", 1); v.act(Act::Right); v.act(Act::Down); v.act(Act::Accept); b.sent("guild.exhibit", {real.shown[1], real.shown[0]}, "avancer d'un socle"); v.answer("guild.exhibit", false, "");
     b.walk("Ligne", 2); { Args all = real.shown; all.push_back(v.chosen()); v.act(Act::Accept); b.sent("guild.exhibit", all, "exposer une de plus"); }
     g = real; g.plinths = int(g.shown.size()); v.guild(g); b.settle("socles pris"); v.act(Act::Accept); b.refused("Tous les socles sont pris", "exposer sans place");
     g.plinths = 0; g.quarters.clear(); g.shown.clear(); v.guild(g); b.settle("sans quartier"); v.act(Act::Accept); b.refused("Il faut un quartier général", "exposer sans quartier général");

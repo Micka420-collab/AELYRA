@@ -195,13 +195,13 @@ void Market::draw_sell() {
     if (b) view_.text("Offre_Certificat", "Robe : " + b->robe + ". " + plural(b->litters, "portée possible", "portées possibles") + ", génération\u00A0" + number(b->generation) + (b->marks.empty() ? "." : ". " + join(b->marks) + "."));
     else {
         view_.text("Quantite_Sur", "sur " + number(held(id)));
-        view_.text("Vente_Nombre", count_ ? number(count_) : "");
+        view_.typed("Vente_Nombre", count_ ? number(count_) : "");
         view_.style("Quantite_00_Fond", lit("Quantite", 0) ? "Vif" : "Normal");
         draw_button(view_, "Tout", "Tout", count_ < held(id), hovered("Tout"));
     }
     view_.text("Offre_Prix", b ? "Son prix" : count_ > 1 ? "Prix du lot" : "Prix");
     view_.text("Prix_Unite", !b && count_ > 1 && price_ ? each(price_, count_) + "\u00A0or pièce" : "");
-    view_.text("Vente_Prix", price_ ? number(price_) : "");
+    view_.typed("Vente_Prix", price_ ? number(price_) : "");
     view_.style("Montant_00_Fond", lit("Montant", 0) ? "Vif" : "Normal");
     static const char* const names[kAdvice] = {"Le moins cher", "Au milieu", "Valeur de référence"};
     view_.text("Conseil_Titre", b ? "Des prix demandés pour la même espèce :" : "Des prix pour t’aider, tirés des ventes en cours :");
@@ -483,7 +483,7 @@ void Market::draw_place() {
     view_.text("Bourse_Or", number(gold_));
     for (int i = 0; i < kTabs; ++i) draw_tab(view_, Focus::name("Onglet", i), kTab[i].name, kTab[i].icon, int(tab_) == i, lit("Onglet", i));
     view_.shown("Cherche", !outside());
-    view_.text("Recherche", search_);
+    view_.typed("Recherche", search_);
     std::string foot;
     if (tab_ == Tab::Buy && !outside()) { const int n = focus_.zone("Vente").count; foot = filtered() ? number(n) + " sur " + plural(all_, "vente", "ventes") : plural(all_, "vente", "ventes"); }
     else if (tab_ == Tab::Mine || (tab_ == Tab::Sell && !outside())) foot = plural(own_, "vente en cours", "ventes en cours") + " sur " + number(rules_.sales_max);

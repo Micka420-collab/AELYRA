@@ -15,18 +15,18 @@ def close(x=1400, y=96):
 
 
 def tile(prefix, i, side=72):
-    """Case d'objet, écrite par draw_tile."""
+    """Case d'objet, écrite par draw_tile. À placer avec .at(x, y, side, side) : la case prend la taille de sa place."""
     n, edge = f"{prefix}_{i:02}", round(side * .11)
-    return size(side, side, overlay(
-        None,
+    return overlay(
+        n,
         image("UI/Alveole", name=f"{n}_Fond").align("fill", "fill").states(
-            Normale=dict(image="UI/Alveole"), Vive=dict(image="UI/AlveoleChoisie"), Choisie=dict(image="UI/AlveoleChoisie")),
+            Normale=dict(image="UI/Alveole"), Vive=dict(image="UI/AlveoleChoisie"), Choisie=dict(image="UI/AlveoleChoisie"), ChoisieLoin=dict(image="UI/AlveoleLoin")),
         overlay(f"{n}_Contenu",
                 image("Icones/or", name=f"{n}_Icone").align("fill", "fill").pad(edge, edge, edge, edge).states(Normale=dict(opacity=1), Eteinte=dict(opacity=0.38)),
                 image("UI/Rarete_common", name=f"{n}_Rarete").align("fill", "fill").states(**{r: dict(image=f"UI/Rarete_{r}") for r in RARITIES}),
                 text("Vignette", name=f"{n}_Nombre", shadow=True).align("right", "bottom").pad(0, 0, edge, edge - 3),
                 image("UI/ICO_Coche", name=f"{n}_Marque", w=round(side * .3), h=round(side * .3)).align("left", "top").pad(edge - 4, edge - 4, 0, 0).hidden())
-        .align("fill", "fill").hidden()), name=n).hit()
+        .align("fill", "fill").hidden()).hit()
 
 
 def grid(prefix, cols, rows, x, y, side=72, gap=8):
@@ -47,7 +47,8 @@ def button(name, label="", icon=None, style="Bouton"):
     inside = [image(icon, w=26, h=26).align("center", "center").pad(0, 0, 10, 0)] if icon else []
     return overlay(name,
                    image("UI/BoutonJade", name=f"{name}_Fond").align("fill", "fill").states(
-                       Normal=dict(image="UI/BoutonJade"), Vif=dict(image="UI/BoutonJadeVif"), Eteint=dict(image="UI/BoutonJadeEteint")),
+                       Normal=dict(image="UI/BoutonJade"), Vif=dict(image="UI/BoutonJadeVif"),
+                       Eteint=dict(image="UI/BoutonJadeEteint"), EteintVif=dict(image="UI/BoutonJadeEteintVif")),
                    row(None, *inside, text(style, label, name=f"{name}_Texte", shadow=True).align("center", "center").pad(0, 0, 0, 3)).align("center", "center")).hit()
 
 
@@ -111,7 +112,7 @@ def dialog():
     w, h = 560, 330
     amount = row("Dialogue_Quantite",
                  overlay("Dialogue_Moins", image("UI/Touche").align("fill", "fill"), text("Croix", "−").align("center", "center").pad(12, 0, 12, 4)).hit(),
-                 overlay(None, image("UI/Champ", name="Dialogue_Nombre_Fond", w=170, h=42).align("center", "center").states(Normal=dict(opacity=0.8), Vif=dict(opacity=1, tint="#D8FFF4")),
+                 overlay(None, image("UI/Champ", name="Dialogue_Nombre_Fond", w=170, h=42).align("center", "center").states(Normal=dict(image="UI/Champ", opacity=0.8), Vif=dict(image="UI/ChampVif", opacity=1)),
                          size(150, 30, field("Dialogue_Nombre", "Section", "", max=14, justify="center")).align("center", "center")).pad(10, 0, 10, 0),
                  overlay("Dialogue_Plus", image("UI/Touche").align("fill", "fill"), text("Croix", "+").align("center", "center").pad(12, 0, 12, 4)).hit()).align("center", "top").pad(0, 12, 0, 0)
     body = column(None, text("Titre", name="Dialogue_Titre", wrap=w - 80, justify="center").align("center", "top"),

@@ -39,7 +39,7 @@ public:
 
 	virtual FVector2D ComputeDesiredSize(float) const override { return Picture.Wanted; }
 
-	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect& Clip, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool) const override
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool) const override
 	{
 		const FVector2f Room(Geometry.GetLocalSize());
 		const FLinearColor Tint = Style.GetColorAndOpacityTint() * Picture.Tint;

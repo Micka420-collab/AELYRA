@@ -50,7 +50,6 @@ public:
     explicit Estates(const Catalog& catalog);
     const char* id() const override { return "Domaines"; }
     bool feed(const std::string& what, const Json& data) override;
-    void answer(const std::string& verb, bool ok, const std::string& reason) override;
 
     void registry(EstateRegistry registry);
     void hero(const std::string& name, long long gold, const std::string& town) { name_ = name; gold_ = gold; here_ = town; }   // town vide : hors des villes
@@ -66,6 +65,7 @@ public:
     std::string refusal() const;                                  // pourquoi il ne peut pas être acheté, vide si rien ne s'y oppose
 
 protected:
+    void answered(const Demand& sent, bool ok, const std::string& reason) override;
     void settle() override;
     void draw() override;
     bool press(const std::string& zone, int index) override;
@@ -115,6 +115,7 @@ private:
     bool person(int index);
     bool refuse(const std::string& why);
     bool send(const Deal& deal);
+    void pay(const Deal& d);
     void gather();                                                // amis, puis connaissances, puis le nom écrit
     void draw_towns();
     void draw_town();
@@ -137,7 +138,7 @@ private:
     bool met_ = false;                                            // les lieux possédés sont arrivés au moins une fois
     int town_ = 0, panel_ = 0;                                    // town_ : 0 pour « Mes lieux » ; panel_ : 0 le lieu, 1 qui entre
     Deal asked_;                                                  // ce que montre la question ouverte
-    std::string done_;                                            // phrase à dire si le serveur accepte
+    std::string offered_;                                         // phrase à dire si la question ouverte est acceptée
 };
 
 }  // namespace aelyra::ui

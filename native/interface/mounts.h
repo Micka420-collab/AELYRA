@@ -23,7 +23,6 @@ public:
     explicit Mounts(const Catalog& catalog);
     const char* id() const override { return "Montures"; }
     bool feed(const std::string& what, const Json& data) override;
-    void answer(const std::string& verb, bool ok, const std::string& reason) override;
     std::string grab(const std::string& widget) override;
     bool drop(const std::string& from, const std::string& to) override;
 
@@ -79,9 +78,12 @@ private:
     Cell check(const Beast& a, int rule) const;
 
     bool send(const Offer& offer);
+    std::string thanks(const Request& order) const;               // ce que l'écran dira quand le serveur aura accepté
     void question(const Offer& offer, Dialog dialog);
     void ask_price();
 
+    void answered(const Demand& sent, bool ok, const std::string& reason) override;
+    void rest() override { Board::rest(); shut(); }
     void settle() override;
     void draw() override;
     bool press(const std::string& zone, int index) override;

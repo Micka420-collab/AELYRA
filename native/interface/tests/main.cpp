@@ -16,6 +16,7 @@
 
 namespace aelyra::ui::test {
 
+void atlas(const Case& c);
 void bank(const Case& c);
 void estates(const Case& c);
 void guild(const Case& c);
@@ -24,6 +25,7 @@ void journal(const Case& c);
 void market(const Case& c);
 void mounts(const Case& c);
 void settings(const Case& c);
+void pieces(const Catalog& catalog);
 
 namespace {
 
@@ -32,6 +34,7 @@ int failures = 0, checks = 0;
 struct Entry { const char* id; void (*run)(const Case&); };
 constexpr Entry kCases[] = {
     {"Banque", bank},
+    {"Carte", atlas},
     {"Domaines", estates},
     {"Guilde", guild},
     {"Inventaire", inventory},
@@ -200,6 +203,7 @@ int main(int argc, char** argv) {
     check(!broken.load(Json(), error), "un catalogue vide est refusé");
     helpers();
     layouts();
+    pieces(catalog);
     check(!make_screen("Inconnu", catalog), "un écran inconnu n'existe pas");
     check(screen_ids().size() == sizeof(kCases) / sizeof(*kCases), "un essai par écran");
     for (auto& e : kCases) {

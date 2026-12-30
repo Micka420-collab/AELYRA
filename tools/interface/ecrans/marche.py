@@ -45,7 +45,7 @@ def heading(i, label, x, w, side="right"):
 def stepper(name, field_name, x, y, w):
     """Nombre que l'on tape ou que l'on règle, comme dans la boîte de confirmation."""
     return [overlay(f"{name}_Moins", image("UI/Touche").align("fill", "fill"), text("Croix", "−").align("center", "center").pad(0, 0, 0, 5)).at(x, y, 40, 40).hit(),
-            image("UI/Champ", name=f"{name}_00_Fond").at(x + 48, y - 1, w - 96, 42).states(Normal=dict(opacity=0.8), Vif=dict(opacity=1, tint="#D8FFF4")),
+            image("UI/Champ", name=f"{name}_00_Fond").at(x + 48, y - 1, w - 96, 42).states(Normal=dict(image="UI/Champ", opacity=0.8), Vif=dict(image="UI/ChampVif", opacity=1)),
             field(field_name, "Section", "", max=14, justify="center").at(x + 56, y + 4, w - 112, 32),
             overlay(f"{name}_Plus", image("UI/Touche").align("fill", "fill"), text("Croix", "+").align("center", "center").pad(0, 0, 0, 5)).at(x + w - 40, y, 40, 40).hit()]
 

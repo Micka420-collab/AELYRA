@@ -1,5 +1,6 @@
 #include "screens.h"
 
+#include "atlas.h"
 #include "bank.h"
 #include "estates.h"
 #include "guild.h"
@@ -17,6 +18,7 @@ struct Entry { const char* id; std::unique_ptr<Screen> (*make)(const Catalog&); 
 // Une ligne par écran, dans l'ordre alphabétique des noms.
 constexpr Entry kScreens[] = {
     {"Banque", make<Bank>},
+    {"Carte", make<Atlas>},
     {"Domaines", make<Estates>},
     {"Guilde", make<Guild>},
     {"Inventaire", make<Inventory>},

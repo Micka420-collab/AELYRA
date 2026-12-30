@@ -50,6 +50,12 @@ Règles qui tiennent les performances et la sécurité :
 
 Tout doit pouvoir se faire au clavier seul, à la manette seule, à la souris et au doigt. Le stick droit fait défiler le texte marqué `stick`.
 
+### Surface à explorer
+
+Une carte se glisse et s'agrandit : son widget porte `clip` et `explore` dans la fiche, et l'écran reçoit `explore(widget, x, y, dx, dy, zoom)`, en points, depuis le coin du widget. Molette, glisser, pincement et stick droit y passent tous ; l'écran borne la vue. Juste avant un clic, l'hôte appelle `explore` avec `0, 0, 1` : l'écran sait alors où est le pointeur. `view.size(widget, l, h)` change la taille d'une image, sans toucher à sa place.
+
+`ouvrir_ecran` accepte des valeurs après le nom de l'écran : la page les pose dans `jeu.vise`, que l'écran ouvert lit une fois.
+
 ### Accessibilité
 
 - Une couleur ne porte jamais seule une information : signe, forme ou mot en plus.

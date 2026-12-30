@@ -19,7 +19,7 @@ export default {
     };
     jeu.feed("regles", donnees.regles); this.revenir(jeu);
     const muee = this.etat.betes.find(a => a.form);                                                                // l'écran s'ouvre sur une bête déjà mûrie
-    if (muee) jeu.feed("montrer", { animal: muee.id, page: 0 });
+    if (muee && !jeu.vise?.length) jeu.feed("montrer", { animal: muee.id, page: 0 });
   },
   revenir(jeu) {
     this.temps(jeu);
@@ -29,6 +29,9 @@ export default {
     for (const a of [...this.etat.betes, ...this.etat.saillies]) Object.assign(this.etat.lignees[a.id], { known: true, name: a.name, family: a.family, sex: a.sex, coat: a.coat });
     for (const id of Object.keys(this.d.etat.lignees)) if (this.d.etat.lignees[id].known && ![...this.d.etat.betes, ...this.d.etat.saillies].some(a => a.id === id)) this.etat.lignees[id].known = true;
     jeu.feed("etat", this.etat);
+    const [lieu] = jeu.vise || [];                                                                                 // un autre écran demande à voir ce lieu
+    if (lieu && this.etat.lieux.some(p => p.id === lieu)) jeu.feed("montrer", { animal: "", lieu, page: 4 });
+    else if (lieu) jeu.dire("Cet enclos n’existe que dans l’essai des domaines : chaque écran d’essai garde ses propres bêtes.");
   },
   temps(jeu) { const h = jeu.heure(); if (h > this.vu) this.srv.maintenant += (h - this.vu) / 3600; this.vu = h; },
   releve(jeu) {                                             // comparé au serveur de référence
