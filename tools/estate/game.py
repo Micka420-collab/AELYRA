@@ -1,0 +1,106 @@
+"""Porte d'entrée : la seule liste d'actions qu'un client peut demander.
+
+Tout le reste (récompenses, voyages, victoires, zones, groupes, niveaux) est
+constaté par le serveur et n'a pas de commande ici.
+"""
+from functools import lru_cache
+from secrets import token_bytes
+
+from ..combat.reference import Reference
+from .bank import Bank
+from .cities import Cities
+from .expedition import Expeditions
+from .feast import Feast
+from .guild import Guilds
+from .herd import Herd
+from .housing import Estates
+from .hunt import Hunt
+from .kitchen import Kitchen
+from .market import Market
+from .missions import Missions
+from .rarity import Tides, Trails, Wardrobe
+from .truce import Truces
+from .voice import Voice
+from .works import Works
+from .workshop import Workshop
+from .world import Rules, World, need
+
+# Une lettre par argument : s texte, i entier, b booléen, o texte ou rien, n entier ou rien, l liste.
+# Les lettres après « / » sont facultatives.
+COMMANDS = {
+    "animal.tame": ("herd", "tame", "ss"), "animal.name": ("herd", "rename", "ss"), "animal.care": ("herd", "care", "s"),
+    "animal.feed": ("herd", "feed", "ss"), "animal.collect": ("herd", "collect", "s"), "animal.move": ("herd", "stable", "so"),
+    "animal.evolve": ("herd", "evolve", "ss"), "animal.revert": ("herd", "revert", "s"), "animal.equip": ("herd", "equip", "ss"),
+    "animal.unequip": ("herd", "unequip", "ss"), "animal.breed": ("herd", "breed", "ss/bn"), "animal.birth": ("herd", "birth", "s"),
+    "animal.stud": ("herd", "offer_stud", "sn"), "animal.release": ("herd", "release", "s"), "pen.object": ("herd", "place_object", "ss"),
+    "estate.buy": ("estates", "buy", "s"), "estate.upgrade": ("estates", "upgrade", "s"), "estate.room": ("estates", "add_room", "ss"),
+    "estate.sell": ("estates", "sell", "s"), "estate.style": ("estates", "style", "ssss"), "estate.furnish": ("estates", "furnish", "ssl"),
+    "estate.access": ("estates", "set_access", "ss"), "estate.friend": ("estates", "set_friend", "ssb"),
+    "guild.create": ("guilds", "create", "s"), "guild.invite": ("guilds", "invite", "s"), "guild.accept": ("guilds", "accept", "s"),
+    "guild.leave": ("guilds", "leave", ""), "guild.kick": ("guilds", "kick", "s"), "guild.promote": ("guilds", "promote", "ss"),
+    "guild.disband": ("guilds", "disband", ""), "guild.deposit_gold": ("guilds", "deposit_gold", "i"), "guild.deposit_item": ("guilds", "deposit_item", "si"),
+    "guild.withdraw": ("guilds", "withdraw", "i"), "guild.take": ("guilds", "take", "si"), "guild.exhibit": ("guilds", "exhibit", "l"),
+    "guild.ask": ("guilds", "ask", "i"), "guild.sign": ("guilds", "sign", "si"), "guild.refuse": ("guilds", "refuse", "s"),
+    "bank.deposit": ("bank", "deposit", "i"), "bank.withdraw": ("bank", "withdraw", "i"), "bank.guard": ("bank", "guard", "b"),
+    "bank.send": ("bank", "send", "siis"), "bank.cancel": ("bank", "cancel", "s"),
+    "coffer.open": ("bank", "open", "ss"), "coffer.put": ("bank", "put", "ssi"), "coffer.take": ("bank", "take", "ssi"),
+    "coffer.share": ("bank", "share", "sso"), "coffer.grow": ("bank", "grow", "s"), "coffer.close": ("bank", "close", "s"),
+    "truce.damage": ("truces", "set_damage", "sb"), "meal.eat": ("kitchen", "eat", "s"),
+    "market.sell_item": ("market", "sell_item", "sii"), "market.sell_animal": ("market", "sell_animal", "si"), "market.cancel": ("market", "cancel", "s"),
+    "market.buy": ("market", "buy", "si/i"), "market.buyback": ("market", "buyback", "si"),
+    "craft.make": ("workshop", "craft", "si"), "animal.dress": ("herd", "dress", "ss"), "animal.undress": ("herd", "undress", "s"),
+    "dungeon.enter": ("expeditions", "enter", "sb"), "dungeon.leave": ("expeditions", "leave", ""),
+    "tide.reach": ("tides", "reach", "s"), "tide.gather": ("tides", "gather", ""), "tide.row": ("tides", "row", ""), "tide.haul": ("tides", "haul", ""),
+    "works.give": ("works", "give", "si"), "gear.repair": ("hunt", "repair", ""), "market.shop": ("market", "shop", "si"),
+    "feast.fit": ("feast", "fit", "s"), "feast.light": ("feast", "light", "i"),
+    "trail.claim": ("trails", "claim", "s"),
+    "voice.set": ("voice", "set_voice", "bb"), "voice.mute": ("voice", "set_mute", "sb"), "voice.block": ("voice", "set_block", "sb"),
+    "voice.talk": ("voice", "talk", "s"), "voice.hush": ("voice", "hush", ""), "voice.report": ("voice", "report", "s"),
+}
+CHECKS = {
+    "s": lambda v: type(v) is str and 0 < len(v) <= 80, "i": lambda v: type(v) is int, "b": lambda v: type(v) is bool,
+    "o": lambda v: v is None or CHECKS["s"](v), "n": lambda v: v is None or type(v) is int,
+    "l": lambda v: type(v) in (list, tuple) and len(v) <= 200 and all(CHECKS["s"](x) or type(x) in (list, tuple) for x in v),
+}
+
+shared_reference = lru_cache(maxsize=1)(Reference.load)        # lecture seule, partagée
+
+
+class Game:
+    def __init__(self, rules=None, seed=1, secret=None, ref=None):
+        """`secret` vient du coffre du serveur. Sans lui, un secret aléatoire est tiré."""
+        secret = secret or token_bytes(32)
+        need(type(secret) is bytes and len(secret) >= 32, "Secret de serveur trop court")
+        self.world = World(rules or Rules.load(), seed)
+        self.guilds = Guilds(self.world)
+        self.herd = Herd(self.world, self.guilds)
+        self.truces = Truces(self.world, self.guilds)
+        self.cities = Cities(self.world, self.truces)
+        self.estates = Estates(self.world, self.guilds, self.herd, self.cities)
+        self.kitchen = Kitchen(self.world, self.truces)
+        self.market = Market(self.world, self.guilds, self.herd, self.cities)
+        self.workshop = Workshop(self.world)
+        self.works = Works(self.world)
+        self.feast = Feast(self.world)
+        self.expeditions = Expeditions(self.world, self.truces, ref or shared_reference())
+        self.hunt = self.expeditions.hunt = Hunt(self.world, self.expeditions.ledger)
+        self.missions = Missions(self.world, self.hunt)
+        self.market.welcome = self.hunt.welcome
+        self.tides = Tides(self.world, self.truces, secret)
+        self.wardrobe = Wardrobe(self.world, self.herd)
+        self.trails = Trails(self.world, self.herd, secret)
+        self.voice = Voice(self.world, self.truces)
+        self.bank = Bank(self.world, self.guilds, self.cities)
+        self.bank.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
+
+    def do(self, key, actor, command, *args):
+        """Demande d'un client : forme vérifiée, puis exécution atomique et unique.
+
+        La clé s'écrit « jour:suite ». Sans date, elle resterait en mémoire pour toujours."""
+        need(type(key) is str and World.day_of(key) is not None, "Clé de demande sans date")
+        need(type(command) is str and command in COMMANDS, "Action inconnue")
+        part, method, form = COMMANDS[command]
+        required = form.partition("/")[0]
+        letters = form.replace("/", "")
+        need(len(required) <= len(args) <= len(letters) and all(CHECKS[c](v) for c, v in zip(letters, args)), "Demande mal formée")
+        return self.world.run(key, actor, getattr(getattr(self, part), method), *args)

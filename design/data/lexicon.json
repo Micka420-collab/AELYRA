@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "status": "provisional_choice",
+  "language": "fr",
+  "tokens": {
+    "titan": "Titan",
+    "titans": "Titans"
+  },
+  "alternatives": {
+    "titan": "Primordial",
+    "titans": "Primordiaux"
+  },
+  "notes": "Les dialogues écrivent {titan} et {titans}. Remplacer les valeurs de tokens par celles d’alternatives change tous les dialogues d’un coup."
+}

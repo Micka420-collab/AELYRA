@@ -5,6 +5,10 @@ import time, traceback
 import unreal as u
 import orea_play as game
 
+# Modèles provisoires sortis de la carte (personnages.py). Leurs rôles attendent un modèle terminé.
+PROVISOIRES={'Veille_Phare','Veille_Sylve','Veille_Guet','Veille_Sondeur','Vie_Maelys','Vie_Sentinelle','Vie_Veilleur',
+             'Intendante','Artisan_Herboriste','Artisan_Boulanger','Vie_Sylvarque','Vie_Renard','Vie_MecheCendres','Vie_Papillon'}
+
 def run():
     sub=u.get_editor_subsystem
     editor=sub(u.UnrealEditorSubsystem)
@@ -68,6 +72,10 @@ def run():
             elif op[0] in ('+','-'):u.SystemLibrary.execute_console_command(s.world,'Input.'+op[0]+'key '+op[1:],pc)
             elif op=='selection':
                 require(s.galerie.opened and len(s.galerie.roles)==3,'Trois voies ouvertes')
+                require(all(not a.get_editor_property('hidden') for a in s.galerie.roles.values()) and len(s.galerie.gardes)==2 and
+                        all(a.get_editor_property('hidden') for a in s.galerie.gardes),'Trois héros en scène, gardes en coulisse')
+                noms={a.get_actor_label() for a in u.GameplayStatics.get_all_actors_of_class(s.world,u.SkeletalMeshActor)}
+                require(not noms&PROVISOIRES,'Aucun personnage provisoire sur la carte')
                 decor={a.get_actor_label():a for a in u.GameplayStatics.get_all_actors_of_class(s.world,u.StaticMeshActor)}
                 for nom in ('Table','Margelle','Brouette','Malle'):
                     a=decor['JardinRive_'+nom]
@@ -89,13 +97,19 @@ def run():
                 require(s.galerie.actions['X']==state['recharge'] and s.notice=='Technique en recharge',
                         'Changer de voie conserve le délai de X')
             elif op=='confirm':
-                require(p.current_hp==9. and abs(s.base_speed-state['speed']*1.05)<.01 and not p.mesh.get_editor_property('hidden_in_game'),
+                heros,epee=s.galerie.actor,s.galerie.lame
+                require(p.current_hp==9. and abs(s.base_speed-state['speed']*1.05)<.01 and heros==s.objects['Avatar_Voyageur'] and
+                        not heros.get_editor_property('hidden') and p.mesh.get_editor_property('hidden_in_game'),
                         'Voyageur visible sans cumul de vitesse ni soin gratuit')
                 require(s.galerie.active=='Voyageur' and not s.galerie.opened,'Entrée avec le Voyageur')
+                require(epee and not epee.get_editor_property('hidden') and epee.get_attach_parent_actor()==heros and
+                        epee.static_mesh_component.static_mesh.get_name()==s.collection.modele(data['arme']),'Arme équipée dans la main du Voyageur')
+                require(all(not a.get_editor_property('hidden') for a in s.galerie.gardes),'Kaël et Néria de retour à leur poste')
             elif op=='initial':
                 require(s.current==('loot','escale'),'Cœur du quai à portée')
                 require(s.game.path is None and data['sac']['or']==35 and not data['prises'],'Session neuve en mémoire')
-                require(s.ui and len(s.guet.pnj)==6 and len(s.guet.rythmes)==6,'Interface et six postes actifs')
+                require(s.ui and set(s.guet.pnj)=={'Lame','Courant','Phare'} and s.guet.voix=={'Phare'} and len(s.guet.rythmes)==6,
+                        'Interface, deux gardes et la voix du phare')
                 require(len(s.ciel.paving)==4,'Trois pierres et surface de l’eau')
                 for key in ('MaisonBraise','MaisonSauge','MaisonBrume'):
                     comp=s.objects['Maison_'+key].static_mesh_component

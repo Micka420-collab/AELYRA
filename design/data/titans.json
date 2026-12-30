@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "rules": {
+    "walkers": 4,
+    "still": "titan_orea",
+    "word_quest": "q_rhyme",
+    "first_week": 2,
+    "hidden_name": {"word": "Halmyre", "quest": "q_doors"},
+    "terms": {
+      "route": "Le Sillon",
+      "footprint": "un pas d’eau",
+      "pier": "la Longue Jetée",
+      "stop_mole": "Le Môle",
+      "stop_salt": "Halte du Sel",
+      "stop_reeds": "Halte des Roseaux",
+      "boarding": "le souffle",
+      "crossing": "la main tendue",
+      "ferry": "les reviens-vite"
+    }
+  },
+  "records": [
+    {
+      "id": "titan_orea",
+      "name": "Oréa",
+      "order": 1,
+      "zone_id": "orea_quay",
+      "npc_id": "soren",
+      "crew": ["barnabe", "soren", "brisequille", "tovan", "plume"],
+      "visit": "q_veil_orea",
+      "unveil": "q_dead_beacon",
+      "people": "les Oréens",
+      "word": "attends",
+      "far": "Une île, de loin. De près, une épaule, une crête, une longue queue qui fait une plage, et trois cents cheminées.",
+      "gait": "Un pas lent, que plus personne n’entendait. Depuis la fête, il manque. C’est le silence qui réveille les gens, la nuit.",
+      "custom": "On garde derrière la porte un sac tout prêt : une corde, une bougie, deux tartines. On ne sait plus pour aller où.",
+      "market": "Au quai, on achète ce que les autres villes déposent au Môle. Il faut courir un peu pour avoir sa monnaie.",
+      "home": "Les tableaux tiennent de nouveau droit aux murs. Le matin, on se lève, on attend le pas, et l’on se cogne au lit.",
+      "secret": "Le sac derrière la porte était pour la relève. Un soir, on a dit aux six autres : « Relève faite. » Personne n’était descendu.",
+      "walk": [
+        {
+          "kind": "still",
+          "text": "Arrêtée depuis la fête des marées. Autour d’elle, les autres continuent de tourner.",
+          "when": {"undecided": ["storm_of_oaths"]}
+        },
+        {
+          "kind": "still",
+          "text": "Elle a fait un pas, un seul, le lendemain de la tempête. Elle a contourné un village, et s’est arrêtée là.",
+          "when": {"outcome": ["district_saved", "district_moved", "district_deep_port", "district_flooded"]}
+        }
+      ]
+    },
+    {
+      "id": "titan_halmyre",
+      "name": "Halmyre",
+      "order": 2,
+      "zone_id": "halmyre",
+      "npc_id": "ilevane",
+      "crew": ["ilevane"],
+      "seen": "q_doors",
+      "visit": "q_halmyre",
+      "unveil": "q_relay",
+      "people": "les Halmyriens",
+      "word": "sœur",
+      "far": "On n’en voit rien. Un endroit où la sonde accroche toujours et, les nuits sans vent, de la lumière dans l’eau.",
+      "gait": "Elle ne marche pas. Elle frappe. Un coup de plus que la marée, toutes les nuits, depuis huit cents ans.",
+      "custom": "Là-bas, on dort à tour de rôle. On se dit bonsoir à toute heure, puisque c’est toujours le soir de quelqu’un.",
+      "market": "On y troque plus qu’on n’y vend : une perle contre un parapluie, une chanson contre un pain qui a vu le soleil.",
+      "home": "Une lampe à chaque carreau, et jamais de rideaux. Les voisins d’en face sont des poissons. Ils sont discrets.",
+      "secret": "Elle n’est pas tombée. Elle est descendue la première pour tenir la porte, et elle a laissé les lampes allumées pour ses sœurs.",
+      "walk": [
+        {
+          "kind": "sunken",
+          "text": "Au fond, juste sous le quai d’Oréa. Elle n’a pas bougé depuis huit cents ans.",
+          "when": {"undecided": ["storm_of_oaths"]}
+        },
+        {
+          "kind": "surface",
+          "text": "Son dos est remonté à fleur d’eau, couvert de toits. Couchée, elle regarde un endroit du ciel où il n’y a rien.",
+          "weeks": [13, 39],
+          "when": {"outcome": ["district_saved", "district_moved", "district_deep_port", "district_flooded"]},
+          "far": "Des toits qui sortent de l’eau, bien alignés, comme pour une visite. Les mouettes ont mis trois jours à oser s’y poser."
+        },
+        {
+          "kind": "surface",
+          "text": "Son dos affleure, couvert de toits. En bas, la ville dort enfin des nuits entières. Elle, elle garde les yeux ouverts.",
+          "weeks": [40, 43],
+          "far": "Des toits à fleur d’eau, et de petites lampes qui descendent le soir. À l’aube, il en remonte autant. On compte, depuis le quai.",
+          "gait": "Elle ne marche pas, et elle ne frappe plus : on lui a ouvert. La nuit, sous le quai, on entend toute une ville ronfler.",
+          "custom": "On y dort à tour de rôle, et le tour est enfin arrivé. Des gens d’en haut tiennent la porte. On leur laisse le thé au chaud."
+        },
+        {
+          "kind": "surface",
+          "text": "Une grande patte s’est calée contre son dos. Alors elle a fermé les yeux, pour la première fois depuis huit cents ans.",
+          "weeks": [44, 52],
+          "far": "Des toits à fleur d’eau et, tout contre eux, une lumière qui ne s’éteint plus. La nuit, on dirait que quelqu’un veille à son chevet.",
+          "gait": "Elle dort. Si l’on se tait tous en même temps, on sent le quai monter et descendre, à peine. Les barques, elles, le savent.",
+          "custom": "Des gens d’en haut tiennent la porte, trois heures chacun. En bas, il a fallu réapprendre les grasses matinées. C’est revenu très vite."
+        }
+      ]
+    },
+    {
+      "id": "titan_ostrelle",
+      "name": "Ostrelle",
+      "order": 3,
+      "zone_id": "ostrelle",
+      "npc_id": "anatole",
+      "crew": ["anatole", "zelie"],
+      "visit": "q_six_twelve",
+      "unveil": "q_relay",
+      "people": "les Ostrellois",
+      "word": "nous descendrons",
+      "far": "Une montagne en escalier, droite comme une règle, avec une horloge à chaque étage. Elles sont toutes d’accord.",
+      "gait": "Des pas égaux, à la seconde près. Les pêcheurs y règlent leur montre, et les bébés d’Oréa leur sommeil.",
+      "custom": "On descend par la droite, on remonte par la gauche. En bas de chaque escalier, il y a une marche de trop. On la prend quand même.",
+      "market": "Le marché ouvre à sept heures et ferme à midi, au milieu d’une phrase s’il le faut. On finit la phrase le lendemain.",
+      "home": "Un seul réveil pour toute la rue, le courrier à huit heures deux, et chaque matin un autre paysage à la fenêtre.",
+      "ferry": "Sa barque, La Ponctuelle, part à l’heure, vide s’il le faut. On a déjà vu son pilote courir derrière.",
+      "secret": "Le six heures douze descendait à Halmyre : c’était le départ de la relève. On a gratté la destination. Personne n’a osé toucher à l’heure.",
+      "walk": [
+        {
+          "kind": "ring",
+          "text": "Elle suit Le Sillon, à l’heure. Un jour, elle a eu de l’avance. Toute la ville en parle encore à voix basse.",
+          "when": {"undecided": ["cindre_wound"]}
+        },
+        {
+          "kind": "ring",
+          "text": "Elle suit Le Sillon, à l’heure. Quand elle croise Cindre, elle s’attarde trois secondes de trop, et les rattrape avant le soir.",
+          "when": {"outcome": ["cindre_freed", "cindre_sworn", "cindre_tided"]}
+        },
+        {
+          "kind": "ring",
+          "text": "Elle suit Le Sillon, à l’heure, avec cinq mille personnes de plus à bord. Elle n’a pas ralenti. Elle marche plus doucement.",
+          "when": {"outcome": ["cindre_fallen"]},
+          "market": "Le marché ouvre à sept heures. À côté des étals, une table où tout est gratuit, pour Cindre. Elle, elle ne ferme pas à midi.",
+          "home": "Un seul réveil pour toute la rue, et deux familles par palier. Les disputes de voisins sont de huit heures à huit heures dix."
+        }
+      ]
+    },
+    {
+      "id": "titan_tessane",
+      "name": "Tessane",
+      "order": 4,
+      "zone_id": "silent_city",
+      "npc_id": "veyra",
+      "crew": ["veyra"],
+      "visit": "q_known_by_name",
+      "unveil": "q_rhyme",
+      "people": "les Tessanais",
+      "word": "chacune",
+      "far": "Une ville de profil. Son {titan} s’est couché sur le flanc il y a trois cents ans, et les rues montent le long des murs.",
+      "gait": "Elle ne marche plus. Elle respire, une fois par heure. Les rideaux s’en aperçoivent avant les gens.",
+      "custom": "À huit heures, toutes les rues mènent à la même table. On y met toujours une assiette de plus. Elle ne reste jamais vide longtemps.",
+      "market": "Les marchands connaissent ton goût, ta pointure et le prénom de ta tante. C’est commode. C’est même un peu trop commode.",
+      "home": "On n’y achète pas de maison. On y a déjà la sienne, avec le lit fait. C’est bien ce qui inquiète.",
+      "secret": "Tessane ramasse celles et ceux que les autres villes oublient. « Chacune », cela voulait dire : une place pour chacune, et une assiette chaude.",
+      "walk": [
+        {"kind": "lying", "text": "Couchée sur le flanc, avec un port au creux de l’épaule."}
+      ]
+    },
+    {
+      "id": "titan_cindre",
+      "name": "Cindre",
+      "order": 5,
+      "zone_id": "cindre",
+      "npc_id": "olympe",
+      "crew": ["olympe", "brune"],
+      "visit": "q_the_line",
+      "unveil": "q_relay",
+      "people": "les Cindrois",
+      "word": "à son tour",
+      "far": "On la voit surtout la nuit : un dos noir, des forges allumées, et un nuage qui la suit comme un chien.",
+      "gait": "Elle tousse, elle a le hoquet, elle repart. Dans ses pas, l’eau est tiède. On y lave son linge, et on le regrette.",
+      "custom": "Une file d’attente traverse toute la ville. On y naît, on y tombe amoureux, on y garde la place des malades.",
+      "market": "On n’y demande jamais d’aide. On t’y vend une pelle, très cher, et on te la répare gratuitement toute ta vie.",
+      "home": "Des murs tièdes, un toit noir, et quelqu’un qui balaie devant ta porte. Quand tu ouvres, il fait semblant de passer.",
+      "ferry": "Sa barque, La Proprette, est repeinte en blanc tous les lundis. Le mardi, on demande de quelle couleur elle était.",
+      "secret": "La file menait à l’échelle de Halmyre. Chaque numéro était un tour de garde. On a perdu l’échelle de vue. On a gardé la file.",
+      "walk": [
+        {
+          "kind": "ring",
+          "text": "Elle suit Le Sillon en toussant. À bord, personne ne relève. On dit que c’est le charbon.",
+          "when": {"undecided": ["cindre_wound"]}
+        },
+        {
+          "kind": "ring",
+          "text": "Elle suit Le Sillon parce qu’elle en a envie. Elle ralentit devant ce qui lui plaît : les enfants, les feux, Oréa.",
+          "when": {"outcome": ["cindre_freed"]},
+          "far": "Un dos noir, tout propre, sans son nuage. Les gens du quai ont mis une semaine à la reconnaître.",
+          "gait": "Un pas souple, et plus de hoquet. Parfois, elle saute une flaque. Toute la ville tient alors sa soupe à deux mains.",
+          "home": "Des murs tièdes, un toit noir, et quelqu’un qui balaie devant ta porte. Il ne tombe plus de cendre. Ce n’était donc pas pour la cendre.",
+          "ferry": "Sa barque, La Proprette, est repeinte en blanc tous les lundis. Le mardi, elle est encore blanche. On fait la queue pour voir ça."
+        },
+        {
+          "kind": "ring",
+          "text": "Elle suit Le Sillon, portée par mille personnes. Elle ne tousse plus qu’au réveil.",
+          "when": {"outcome": ["cindre_sworn"]},
+          "far": "Un dos noir, des forges allumées, et un seul petit nuage, le matin. Il ne la suit plus. Il lui dit au revoir.",
+          "gait": "Un pas posé, celui de quelqu’un qu’on aide à marcher. À la quinte du réveil, mille voix répondent : « À tes souhaits. »",
+          "custom": "La file mène à un registre. On y donne un petit souvenir par an, un dont on ne se sert pas. On te le raconte ensuite, pour vérifier.",
+          "ferry": "Sa barque, La Proprette, est repeinte en blanc tous les lundis. Le mardi, elle a une tache, une seule. On l’a baptisée."
+        },
+        {
+          "kind": "ring",
+          "text": "Elle suit Le Sillon dans un nuage de vapeur. Derrière elle, les mouettes sont propres.",
+          "when": {"outcome": ["cindre_tided"]},
+          "far": "Un dos noir dans un grand nuage blanc. On l’entend siffler avant de la voir, comme une bouilloire.",
+          "gait": "Un pas mouillé. Derrière elle, l’eau des empreintes est à la bonne température. Il faut réserver.",
+          "market": "Les forges du bas sont sous l’eau. Celles du haut vendent du verre, très cher, un peu de travers. On te demande, l’air de rien, s’il est réussi.",
+          "home": "Des murs tièdes, une source chaude au bout de la rue, et quelqu’un qui te tend une serviette. Il fait semblant de l’avoir trouvée.",
+          "ferry": "Sa barque, La Proprette, n’est plus repeinte : la vapeur la lave en chemin. Le peintre s’ennuie. Il fait des mouettes sur la coque."
+        },
+        {
+          "kind": "lying",
+          "text": "Couchée à l’horizon. Elle respire. Les trois autres font un détour, pour ne pas la réveiller.",
+          "when": {"outcome": ["cindre_fallen"]},
+          "far": "Une colline noire et penchée, sans fumée. La nuit, des lampes vont et viennent dessus. On la soigne.",
+          "gait": "Plus de pas. Un souffle, qu’on entend du quai quand le vent tombe. À cette heure-là, on parle plus bas.",
+          "custom": "La file s’est reformée à Ostrelle, dans l’ordre. Chaque matin, les dix premiers reviennent soigner leur {titan}, puis se remettent à la fin.",
+          "market": "Le marché se tient au pied de la pente, pour les équipes de soin. Les pelles n’y coûtent plus rien. Personne n’en parle, et tout le monde le sait.",
+          "home": "Les maisons penchent, mais les clés tournent. On entre par la fenêtre du haut. Devant les portes, quelqu’un balaie encore, en biais.",
+          "ferry": "La Proprette n’est plus repeinte le lundi. Elle porte de la soupe, des brosses, et des pansements larges comme des rues."
+        }
+      ]
+    },
+    {
+      "id": "titan_vesperine",
+      "name": "Vesperine",
+      "order": 6,
+      "zone_id": "vesperine",
+      "npc_id": "rosalie",
+      "crew": ["rosalie", "aurele"],
+      "visit": "q_visitor_street",
+      "unveil": "q_relay",
+      "people": "les Vesperins",
+      "word": "tenir",
+      "far": "La plus basse et la plus lourde, toute en contreforts. Elle marche la dernière, et le brouillard se referme derrière elle.",
+      "gait": "Un pas léger, un pas lourd. Elle boite depuis huit cents ans. Au pas lourd, les lampes baissent d’un cran.",
+      "custom": "Chacun tient quelque chose. On te tend une main, jamais les deux. Demande si tout va bien : tout va bien.",
+      "market": "Les meilleures cordes du monde, et des gants vendus à l’unité. L’autre main, personne ne l’habille : elle est prise.",
+      "home": "Le lit est vissé, la table aussi. Quand tu sors, quelqu’un tient ton mur. Quand il sort, tu tiens le sien.",
+      "ferry": "Sa barque, La Tient-Bon, est attachée au quai par onze nœuds. Le pilote en défait dix, et demande si l’on y tient vraiment.",
+      "secret": "Vesperine n’a jamais oublié de tenir. Elle a seulement oublié quoi. C’était la porte de Halmyre.",
+      "walk": [
+        {
+          "kind": "ring",
+          "text": "Elle suit Le Sillon derrière Ostrelle, la dernière. Elle ramasse ce que les autres perdent, et ne dit pas que c’est lourd."
+        }
+      ]
+    },
+    {
+      "id": "titan_ileane",
+      "name": "Iléane",
+      "order": 7,
+      "npc_id": "nacre",
+      "visit": "q_registry_door",
+      "unveil": "q_council",
+      "people": "les Iléanais",
+      "word": "la porte",
+      "far": "Une lampe, la nuit, au ras de l’horizon. Elle fait le même tour que les autres, mais par l’extérieur.",
+      "gait": "On ne l’entend pas. Quand un pêcheur la salue, la lampe baisse d’un cran, comme on hoche la tête.",
+      "custom": "Elle n’envoie jamais qu’un portier. Il vérifie les gonds, huile ce qui grince, et repart sans dire son nom.",
+      "market": "Elle ne vend rien. Parfois, une caisse arrive au quai, bien fermée, avec la clé posée dessus.",
+      "home": "On n’y habite pas encore. Le portier note les noms, sans dire pour quand.",
+      "secret": "Elle avait promis la porte. Alors elle ne s’en est jamais éloignée, et elle a gardé une lampe allumée, pour qu’on la retrouve.",
+      "walk": [
+        {
+          "kind": "offshore",
+          "text": "Au large. On n’en voit que la lampe, qui fait le grand tour. Personne ne l’a jamais vue de près.",
+          "weeks": [1, 43]
+        },
+        {
+          "kind": "offshore",
+          "text": "Tout près, à présent. Elle a calé une patte contre un grand dos couvert de toits, et baissé sa lampe. Personne n’est encore monté à bord.",
+          "weeks": [44, 52],
+          "far": "Une lampe grosse comme une maison et, derrière, une forme immense. On l’avait toujours prise pour la nuit."
+        }
+      ]
+    },
+    {
+      "id": "titan_aumelin",
+      "name": "Aumelin",
+      "order": 8,
+      "zone_id": "aumelin",
+      "npc_id": "suzon",
+      "crew": ["suzon", "basile"],
+      "visit": "q_first_ride",
+      "unveil": "q_relay",
+      "people": "les Aumelinois",
+      "word": "avec toi",
+      "far": "Deux collines jumelles, deux clochers, deux fumées. De loin, on croit voir deux {titans} qui marchent bras dessus, bras dessous.",
+      "gait": "Elle ralentit longtemps avant de croiser quelqu’un, et s’arrête les pieds joints. Ses pas d’eau vont toujours par deux.",
+      "custom": "Une porte à deux poignées, des bancs à deux places et, sur chaque table, une tasse de trop, pour qui arrive.",
+      "market": "Tout s’y vend par paire. Si tu n’as besoin que d’un gant, on te présente quelqu’un.",
+      "home": "Chaque maison partage un mur avec une autre. On finit par ronfler en mesure.",
+      "ferry": "Sa barque, La Paire, a deux bancs et deux pilotes. Si tu montes sans personne, l’un des deux vient s’asseoir à côté de toi.",
+      "secret": "La tasse de trop était pour Halmyre. On lui avait dit : « avec toi ». On a oublié à qui on l’avait dit. On a gardé la tasse.",
+      "walk": [
+        {"kind": "ring", "text": "Elle suit Le Sillon sans se presser. Elle repart toujours la dernière, au cas où il manquerait quelqu’un."}
+      ]
+    }
+  ]
+}

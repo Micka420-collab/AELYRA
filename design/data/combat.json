@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "tick_hz": 20,
+  "quai_hp_scale": 10,
+  "base": {
+    "hp": 100,
+    "power": 10,
+    "level_growth": 0.12,
+    "level_max": 60,
+    "own_share_power": 0.4,
+    "own_share_hp": 0.6
+  },
+  "endurance": {
+    "max": 100,
+    "regen_per_s": 30,
+    "regen_delay_s": 0.4
+  },
+  "dodge": {
+    "cost": 25,
+    "cooldown_s": 1.0,
+    "distance_m": 4,
+    "duration_s": 0.3,
+    "invulnerable_s": 0.35
+  },
+  "guard": {
+    "front_angle_deg": 160,
+    "perfect_window_s": 0.3,
+    "perfect_poise": 30,
+    "recent_guard_s": 3
+  },
+  "crit": {
+    "chance": 0.05,
+    "mult": 1.5
+  },
+  "variance": 0.05,
+  "cast_move_mult": 0.4,
+  "interrupt_lock_s": 3,
+  "stagger": {
+    "duration_s": 2.5,
+    "damage_taken": 0.25,
+    "poise_regen_per_s": 4,
+    "poise_regen_delay_s": 4
+  },
+  "control": {
+    "diminish_window_s": 12,
+    "diminish_steps": [
+      1,
+      0.5,
+      0.25,
+      0
+    ],
+    "boss_immune": [
+      "stun",
+      "root",
+      "knockback"
+    ],
+    "boss_poise_from_control": 15
+  },
+  "threat": {
+    "damage": 1.0,
+    "heal": 0.5,
+    "protection_mult": 2.5
+  },
+  "potion": {
+    "item_id": "heal_draught",
+    "heal_ratio": 0.3,
+    "cooldown_s": 45
+  },
+  "versus": {
+    "damage": 0.55,
+    "control": 0.5,
+    "recovery": {"after_s": 30, "loss_per_s": 0.01, "min": 0.5, "forget_s": 10},
+    "classes": {
+      "blade": {"dealt": 0.7, "taken": 1.17},
+      "axe": {"dealt": 0.89, "taken": 1.06},
+      "staff": {"dealt": 1.09, "taken": 0.96},
+      "necromancer": {"dealt": 1.31, "taken": 0.85},
+      "bow": {"dealt": 1.06, "taken": 0.98}
+    }
+  },
+  "group_scaling": {
+    "dungeon": [
+      {"size": 1, "hp": 1, "power": 1},
+      {"size": 2, "hp": 1.1, "power": 1.05},
+      {"size": 3, "hp": 1.2, "power": 1.15},
+      {"size": 4, "hp": 1.5, "power": 1.22}
+    ],
+    "raid": [
+      {"size": 4, "hp": 1, "power": 1},
+      {"size": 6, "hp": 1, "power": 1},
+      {"size": 7, "hp": 1.15, "power": 1.03},
+      {"size": 8, "hp": 1.3, "power": 1.06}
+    ]
+  },
+  "caps": {
+    "damage_reduction": 0.75,
+    "vulnerable": 0.5,
+    "weaken": 0.4,
+    "haste": 0.3,
+    "slow": 0.7
+  },
+  "ranks": {
+    "max": 5,
+    "power_per_rank": 0.06,
+    "mutation_ranks": [
+      3
+    ],
+    "point_cost": [
+      0,
+      1,
+      1,
+      2,
+      2
+    ],
+    "points_per_level": 2,
+    "gold_cost": [
+      0,
+      10,
+      20,
+      45,
+      80
+    ],
+    "respec": {
+      "allowed": "out_of_combat",
+      "gold_per_level": 2
+    }
+  },
+  "accords": [
+    {
+      "id": "acc_broken_echo",
+      "name": "Écho brisé",
+      "status": "fracture",
+      "affinity": "echo",
+      "effect": "bonus_damage",
+      "value": 60,
+      "cooldown_s": 4,
+      "text": "Un sort d’écho sur une armure brisée frappe une seconde fois."
+    },
+    {
+      "id": "acc_red_sap",
+      "name": "Sève rouge",
+      "status": "bleed",
+      "affinity": "sap",
+      "effect": "heal_weakest",
+      "value": 60,
+      "cooldown_s": 4,
+      "text": "La sève sur une plaie soigne l’allié le plus blessé."
+    },
+    {
+      "id": "acc_green_arc",
+      "name": "Arc vert",
+      "status": "slow",
+      "affinity": "storm",
+      "effect": "chain",
+      "value": 55,
+      "cooldown_s": 4,
+      "text": "La foudre saute depuis une cible ralentie vers ses voisins."
+    },
+    {
+      "id": "acc_guided_fall",
+      "name": "Chute guidée",
+      "status": "vulnerable",
+      "affinity": "stone",
+      "effect": "poise",
+      "value": 25,
+      "cooldown_s": 4,
+      "text": "La pierre ébranle davantage une cible marquée."
+    }
+  ],
+  "statuses": [
+    "slow",
+    "root",
+    "stun",
+    "bleed",
+    "rot",
+    "burn",
+    "weaken",
+    "vulnerable",
+    "fracture",
+    "guard",
+    "invulnerable",
+    "airborne",
+    "haste",
+    "speed",
+    "regen",
+    "taunt",
+    "lifesteal",
+    "empower"
+  ],
+  "affinities": [
+    "sap",
+    "stone",
+    "frost",
+    "fire",
+    "storm",
+    "echo"
+  ],
+  "notes": "Un PV du quai vaut dix PV ici. Les nombres viennent de simulations, pas de parties avec des joueurs."
+}

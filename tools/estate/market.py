@@ -1,0 +1,131 @@
+"""Marché : objets et animaux entre joueurs, avec séquestre.
+
+Le tableau est commun à toutes les villes des titans. Chaque vente reste dans la
+ville où elle a été posée : l'acheter d'ailleurs demande un coursier.
+
+Ce qui est en vente quitte vraiment le vendeur. Une vente ne peut donc ni
+échouer faute de marchandise, ni livrer deux fois.
+"""
+from .world import need, whole
+
+LISTINGS_MAX = 20
+
+
+class Market:
+    def __init__(self, world, guilds, herd, cities):
+        self.w, self.guilds, self.herd, self.cities, self.r = world, guilds, herd, cities, world.rules.economy
+        self.open = {}
+        self.listed = {}                            # vendeur -> nombre de ventes ouvertes
+        self.concluded = {}                        # vendeur -> (semaine, ventes conclues)
+        self.bought_back = {}                      # personnage -> (jour, or reçu, semaine, or reçu dans la semaine)
+        self.welcome = lambda who: 1               # part de la bourse ouverte, voir hunt.py
+
+    def _list(self, owner, payer, row):
+        city = self.cities.here(payer)
+        need(self.listed.get(owner, 0) < LISTINGS_MAX, "Tu as trop de ventes en cours")
+        whole(row["price"])
+        self.w.pay(payer, None, self.r["market_listing_fee_gold"], "listing_fee")
+        lid = self.w.serial("s")
+        self.w.assign(self.open, lid, {**row, "owner": owner, "city": city, "since": self.w.now})
+        self.w.assign(self.listed, owner, self.listed.get(owner, 0) + 1)
+        return lid
+
+    def sell_item(self, actor, item_id, qty, price):
+        need(item_id in self.w.rules.items and self.w.rules.items[item_id]["tradable"], "Cet objet ne se vend pas")
+        lid = self._list(actor, actor, {"item": item_id, "qty": whole(qty), "price": price})
+        self.w.move(actor, "s:" + lid, item_id, qty, "listing")
+        return lid
+
+    def sell_animal(self, actor, aid, price):
+        """Met un animal en vente. Un animal de guilde demande l'accord du fondateur."""
+        a = self.herd.mine(actor, aid, "promote")
+        need(a.pregnancy is None, "Attends d’abord la naissance")
+        need(not a.gear and a.skin is None, "Retire d’abord son équipement et son apparence")
+        need(not a.bound, "Il t’a suivi dans l’histoire : il ne se vend pas")
+        lid = self._list(a.owner, actor, {"animal": aid, "price": price})
+        a.listed, a.pen, a.stud = lid, None, None
+        return lid
+
+    def _row(self, lid):
+        row = self.open.get(lid)
+        need(row is not None, "Cette vente est terminée")
+        return row
+
+    def _deliver(self, lid, row, target):
+        if "item" in row:
+            self.w.move("s:" + lid, target, row["item"], row["qty"], "delivery")
+        else:
+            a = self.herd.animals[row["animal"]]
+            need(target.startswith("g:") or self.herd._room(target) >= self.herd.family(a)["places"], "Ton écurie est pleine")
+            self.w.touch(a)
+            a.owner, a.listed, a.at = target, None, self.w.now      # le temps s'est arrêté pendant la vente
+        self.w.assign(self.open, lid, None)
+        self.w.assign(self.listed, row["owner"], self.listed[row["owner"]] - 1 or None)
+
+    def cancel(self, actor, lid):
+        row = self._row(lid)
+        need(row["owner"] == actor or (row["owner"].startswith("g:") and self.guilds.allowed(actor, "promote", row["owner"][2:])), "Cette vente n’est pas à toi")
+        self._deliver(lid, row, row["owner"])
+
+    def sales(self, owner):
+        """Ventes conclues cette semaine par ce vendeur."""
+        week, n = self.concluded.get(owner, (None, 0))
+        return n if week == int(self.w.now // 168) else 0
+
+    def fee_bps(self, owner):
+        """Part prise sur la prochaine vente, à montrer au vendeur : elle monte avec le nombre de ventes, jamais avec le prix."""
+        r = self.r["market_fatigue"]
+        return self.r["market_fee_bps"] if self.sales(owner) < r["sales_per_week"] else r["after_fee_bps"]
+
+    def buy(self, actor, lid, price, courier=0):
+        """Achète au prix que le joueur a vu, coursier compris ; s'il a changé, rien ne se passe."""
+        row = self._row(lid)
+        need(row["owner"] != actor, "C’est ta propre vente")
+        need(row["price"] == price, "Le prix a changé")
+        way = self.cities.courier(actor, row)
+        need(way <= courier or way == 0, "Un coursier demande %d pièces d’or depuis cette ville" % way)
+        if way:
+            self.w.pay(actor, None, way, "courier")
+        week, sales = int(self.w.now // 168), self.sales(row["owner"])
+        fee = (price * self.fee_bps(row["owner"]) + 9999) // 10000
+        self.w.assign(self.concluded, row["owner"], (week, sales + 1))
+        self.w.pay(actor, row["owner"], price - fee, "market_sale")
+        self.w.pay(actor, None, fee, "market_fee")
+        self._deliver(lid, row, actor)
+
+    def shop(self, actor, item_id, qty):
+        """Achète l'ordinaire au marchand du port. Le rare ne s'y trouve jamais."""
+        item, r = self.w.rules.items.get(item_id), self.r["shop"]
+        need(item is not None and item["npc_reference_gold"] and item["rarity"] in r["rarities"] and item["category"] in r["categories"], "Le marchand n’en a pas")
+        city = self.cities.r[self.cities.here(actor)]
+        total = max(1, int(item["npc_reference_gold"] * (r["specialty_mult"] if item_id in city["specialties"] else r["price_mult"]) + .5)) * whole(qty, 1, 999)
+        self.w.pay(actor, None, total, "npc_shop")
+        self.w.move(None, actor, item_id, qty, "npc_shop")
+        return total
+
+    def daily_purse(self, who):
+        """Or qu'un marchand accepte de verser à une personne en un jour."""
+        r = self.r["supply"]
+        return int((r["npc_buyback_daily_base_gold"] + r["npc_buyback_daily_per_level_gold"] * self.w.levels.get(who, 1)) * self.welcome(who))
+
+    def purse_left(self, who):
+        """Ce qu'il lui reste à recevoir aujourd'hui, dans la limite de la semaine."""
+        day, week = int(self.w.now // 24), int(self.w.now // 168)
+        d, spent, k, total = self.bought_back.get(who, (day, 0, week, 0))
+        full = self.daily_purse(who)
+        return max(0, min(full - (spent if d == day else 0), full * self.r["supply"]["npc_buyback_days_per_week"] - (total if k == week else 0)))
+
+    def buyback(self, actor, item_id, qty):
+        """Vente à un marchand du port, à prix bas : un filet, pas un métier."""
+        self.cities.here(actor)                    # la bourse suit la personne : changer de ville n'en ouvre pas une autre
+        item = self.w.rules.items.get(item_id)
+        need(item is not None and item["tradable"] and item["npc_reference_gold"], "Le marchand n’en veut pas")
+        total = int(item["npc_reference_gold"] * whole(qty) * self.r["supply"]["npc_buyback_max_fraction"])
+        need(total >= 1, "Il en faut davantage pour une pièce d’or")
+        need(total <= self.purse_left(actor), "Le marchand n’a plus d’or pour toi aujourd’hui")
+        today, now = int(self.w.now // 24), int(self.w.now // 168)
+        day, spent, week, got = self.bought_back.get(actor, (today, 0, now, 0))
+        self.w.assign(self.bought_back, actor, (today, (spent if day == today else 0) + total, now, (got if week == now else 0) + total))
+        self.w.move(actor, None, item_id, qty, "npc_buyback")
+        self.w.pay(None, actor, total, "npc_buyback")
+        return total

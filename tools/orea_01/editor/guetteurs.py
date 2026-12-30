@@ -6,6 +6,8 @@ import unreal as u
 import math
 
 IDLE='/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle'
+# Ces quatre postes sont en réserve : leurs modèles provisoires ont quitté la carte (personnages.py).
+# Remplacer d'abord le maillage par un modèle terminé, puis reposer le poste avec affecter().
 GARDES={
     'Guet':('/Game/Orea/Acteurs/SK_Ressac/SK_Ressac','/Game/Orea/Gestes/A_GuetDuRessac',-157.89,1.14,7806.4,-121.,1.95),
     'Phare':('/Game/Orea/Acteurs/SK_RouteMarees/SK_RouteMarees',IDLE,-169.35,2.95,7809.,-82.,1.83),

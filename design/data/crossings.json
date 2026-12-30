@@ -1,0 +1,773 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "records": [
+    {
+      "id": "cross_orea_ostrelle",
+      "titans": ["titan_orea", "titan_ostrelle"],
+      "meet": "mole",
+      "stop": "stop_mole",
+      "call": "Ostrelle est au Môle. Dix minutes, et elles sont comptées.",
+      "honor": "« Bientôt » n’est pas une heure",
+      "scenes": [
+        {
+          "id": "late",
+          "weeks": [2, 13],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Au tableau d’Ostrelle, une ligne toute neuve : « Oréa, retardée. » C’est la première fois en huit cents ans. Des gens la recopient pour leurs petits-enfants."},
+            {"id": "l02", "speaker": "zelie", "text": "Vous comptez repartir quand ? C’est pour le tableau."},
+            {"id": "l03", "speaker": "soren", "text": "Notez « bientôt »."},
+            {"id": "l04", "speaker": "zelie", "text": "« Bientôt » n’est pas une heure."}
+          ]
+        },
+        {
+          "id": "one_step",
+          "weeks": [14, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Le tableau d’Ostrelle a changé : « Oréa, un pas. » La gare entière applaudit, trois secondes, puis retourne à ses départs."},
+            {"id": "l02", "speaker": "anatole", "text": "Un pas, c’est un début. Moi, j’ai commencé sur un strapontin."}
+          ]
+        },
+        {
+          "id": "here_later",
+          "weeks": [22, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un enfant du quai crie : « Vous allez où ? » Un enfant d’Ostrelle regarde Le Sillon, qui fait le tour. « Ici, répond-il. Mais plus tard. »"}
+          ]
+        },
+        {
+          "id": "read_board",
+          "weeks": [24, 43],
+          "when": {"outcome": ["oath_public"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Sur le grand tableau d’Ostrelle, on a effacé une matinée de départs pour écrire la phrase entière. Personne n’a protesté."},
+            {"id": "l02", "speaker": "zelie", "text": "Deux cents retards. Volontaires. Je les ai comptés, puis j’ai arrêté de compter. … J’ai repris depuis."}
+          ]
+        },
+        {
+          "id": "blank_row",
+          "weeks": [24, 43],
+          "when": {"outcome": ["oath_sealed"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Au tableau d’Ostrelle, une ligne vide et un point d’interrogation. « On sait que vous savez quelque chose ! » crie une voix, très poliment."},
+            {"id": "l02", "speaker": "soren", "text": "Ils ont l’oreille fine. … Ne me regarde pas. Je garde un secret, et je le garde très mal."}
+          ]
+        },
+        {
+          "id": "bon_voyage",
+          "weeks": [24, 43],
+          "when": {"outcome": ["oath_sent"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Des lanternes passent sous Ostrelle et s’enfoncent, une par une. Toute la gare se penche. Quelqu’un leur souhaite bon voyage."},
+            {"id": "l02", "speaker": "anatole", "text": "Elles descendent droit, et bien espacées. C’est du beau travail. … Elles vont où, si on a le droit de demander ?"}
+          ]
+        },
+        {
+          "id": "cheap_copy",
+          "weeks": [24, 43],
+          "when": {"outcome": ["oath_leaked"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un marchand d’Ostrelle vend la phrase volée, en trois versions. Dans la moins chère, on jure de descendre les poubelles."},
+            {"id": "l02", "speaker": "zelie", "text": "Je l’ai achetée. Je relis toujours les horaires des autres. … Il en manque la moitié, n’est-ce pas ?"}
+          ]
+        },
+        {
+          "id": "full_coach",
+          "weeks": [40, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "anatole", "text": "Onze personnes à bord ! Onze ! Vingt-deux ans que j’époussette cette banquette, et il a fallu ajouter un tabouret !"},
+            {"id": "l02", "speaker": "narrator", "text": "Le six heures douze descend vers la mer, plein, toutes lampes allumées. Sur le quai d’Oréa, les gens ôtent leur chapeau."}
+          ]
+        },
+        {
+          "id": "words",
+          "weeks": [45, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "zelie", "text": "« Attends », dit votre ville. « Nous descendrons », dit la mienne. Huit cents ans qu’elles se répondent, et on prenait ça pour des noms."},
+            {"id": "l02", "speaker": "narrator", "text": "Au tableau, la ligne de six heures douze a retrouvé sa destination. Quelqu’un l’a écrite à la main, en s’appliquant : « Halmyre »."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross_orea_cindre",
+      "titans": ["titan_orea", "titan_cindre"],
+      "meet": "mole",
+      "stop": "stop_mole",
+      "call": "Cindre est au Môle. Rentrez la lessive.",
+      "honor": "Vingt-neuf draps sur trente",
+      "scenes": [
+        {
+          "id": "sheets",
+          "weeks": [8, 17],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Cindre approche. Sur le quai, trente personnes courent décrocher leurs draps. Vingt-neuf y arrivent."},
+            {"id": "l02", "speaker": "tovan", "text": "C’est toujours le mien. Toujours. Ils visent. Je ne vois que ça."},
+            {"id": "l03", "speaker": "narrator", "text": "Un paquet atterrit aux pieds de Tovan. Du savon noir, bien emballé, sans un mot."}
+          ]
+        },
+        {
+          "id": "grey_sheets",
+          "weeks": [18, 32],
+          "dialogue": [
+            {"id": "l01", "speaker": "tovan", "text": "J’ai acheté des draps gris. Voilà. Ils ne peuvent plus rien contre moi."},
+            {"id": "l02", "speaker": "narrator", "text": "Ce jour-là, le vent est bon. Cindre passe sans une cendre. Tovan regarde ses draps gris, très déçu."}
+          ]
+        },
+        {
+          "id": "pause",
+          "weeks": [33, 34],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Cindre s’appuie contre la jetée, le temps de reprendre son souffle. Personne ne rentre la lessive. Quelqu’un met de l’eau à chauffer."},
+            {"id": "l02", "speaker": "tovan", "text": "Un drap, ça se lave. Qu’elle s’appuie. Dis-leur que c’est solide, de ce côté."},
+            {"id": "l03", "speaker": "brune", "text": "On ne s’appuie pas. On fait une pause. … C’est solide, en effet."}
+          ]
+        },
+        {
+          "id": "white_sheets",
+          "weeks": [36, 52],
+          "when": {"outcome": ["cindre_freed"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Cindre s’arrête, propre, légère. Tovan a étendu des draps blancs, exprès. Pas une cendre. On dirait quelqu’un qui a perdu un vieil ennemi."},
+            {"id": "l02", "speaker": "brune", "text": "Vous voulez que j’en secoue un peu ? Pour vous faire plaisir ?"}
+          ]
+        },
+        {
+          "id": "one_ash",
+          "weeks": [36, 52],
+          "when": {"outcome": ["cindre_sworn"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Une cendre tombe, une seule, au milieu du drap. Tovan la regarde longtemps. Il plie le drap autour, avec soin."},
+            {"id": "l02", "speaker": "brune", "text": "Elle ne tousse plus qu’au réveil. Celle-là, je crois que c’était un bonjour."}
+          ]
+        },
+        {
+          "id": "ironed",
+          "weeks": [36, 52],
+          "when": {"outcome": ["cindre_tided"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Cindre souffle un nuage de vapeur. Les draps d’Oréa se soulèvent, puis retombent, propres, tièdes et repassés."},
+            {"id": "l02", "speaker": "tovan", "text": "… Je cherche ce que je pourrais leur reprocher. Laisse-moi un moment."}
+          ]
+        },
+        {
+          "id": "she_breathes",
+          "weeks": [36, 52],
+          "when": {"outcome": ["cindre_fallen"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Le vent vient de Cindre, couchée au loin. Une cendre se pose sur un drap. Personne ne la chasse. On dit : « Elle respire. »"},
+            {"id": "l02", "speaker": "tovan", "text": "Je laisse la lessive dehors toute la nuit, maintenant. Comme ça, au matin, j’ai de ses nouvelles."}
+          ]
+        },
+        {
+          "id": "spare_line",
+          "weeks": [46, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Sur le quai, Tovan a tendu une corde de plus. Elle est vide. Quarante pinces attendent, et une pancarte : « Pour Cindre. »"},
+            {"id": "l02", "speaker": "brune", "text": "On n’a rien à faire sécher. … Enfin, si. Quarante tabliers. Et votre trentième drap. On n’avait jamais su comment le rendre."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross_orea_vesperine",
+      "titans": ["titan_orea", "titan_vesperine"],
+      "meet": "mole",
+      "stop": "stop_mole",
+      "call": "Vesperine est au Môle. Elle n’a qu’une main de libre, approchez.",
+      "honor": "Un doigt levé",
+      "scenes": [
+        {
+          "id": "too_fast",
+          "weeks": [10, 43],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un enfant du quai crie vers Vesperine : « Tout va bien ? » Cent voix répondent d’un seul coup : « Tout va bien ! »"},
+            {"id": "l02", "speaker": "plume", "text": "Ils ont répondu trop vite."}
+          ]
+        },
+        {
+          "id": "raised_finger",
+          "weeks": [23, 50],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Vesperine passe la dernière. Un garde compte les villes, à voix haute : « … cinq, six, sept. » Il garde un doigt levé."},
+            {"id": "l02", "speaker": "rosalie", "text": "On compte, et on garde un doigt. C’est la tradition. … Non. On n’a jamais su pour qui."}
+          ]
+        },
+        {
+          "id": "roof_tile",
+          "weeks": [34, 43],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Au pas lourd, une tuile de Vesperine tombe à l’eau. Soren la repêche et la rend. « Quelle tuile ? » lui demande-t-on, avec un grand sourire."},
+            {"id": "l02", "speaker": "soren", "text": "J’en ai onze à la maison. Un jour, je leur rapporterai le toit."}
+          ]
+        },
+        {
+          "id": "one_nail",
+          "weeks": [44, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Vesperine s’arrête. Une voix s’élève, et déraille : « Vous auriez… un clou ? » Un silence. Puis tout le quai se met à fouiller ses poches."},
+            {"id": "l02", "speaker": "rosalie", "text": "C’est pour un damier. Un seul suffira."},
+            {"id": "l03", "speaker": "soren", "text": "Deux cents clous, douze vis et une demande en mariage. On s’est un peu emportés."}
+          ]
+        },
+        {
+          "id": "eighth",
+          "weeks": [51, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Vesperine passe la dernière. Le garde compte : « … cinq, six, sept. » Il regarde son doigt levé. « Huit. » Il le baisse, et va s’asseoir."},
+            {"id": "l02", "speaker": "rosalie", "text": "Laissez-le. Il le tenait en l’air depuis quarante ans."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross_orea_aumelin",
+      "titans": ["titan_orea", "titan_aumelin"],
+      "meet": "mole",
+      "stop": "stop_mole",
+      "call": "Aumelin est au Môle. Prenez votre temps, elle attend.",
+      "honor": "La chaussure droite",
+      "scenes": [
+        {
+          "id": "right_feet",
+          "weeks": [11, 25],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Brisequille pose une caisse dans la nacelle : des chaussures gauches. Aumelin en descend une autre : des chaussures droites. Long silence."},
+            {"id": "l02", "speaker": "brisequille", "text": "J’avais une théorie. Elle était fausse. Mais alors, complètement. Et c’est encore plus beau."},
+            {"id": "l03", "speaker": "basile", "text": "La mer nous en rapporte depuis des années. On croyait que vous le faisiez exprès."}
+          ]
+        },
+        {
+          "id": "chair_anchor",
+          "weeks": [13, 52],
+          "when": {"outcome": ["district_saved"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Suzon a fait descendre une chaise pour l’Ancre. « On nous a dit qu’elle était restée toute seule, au milieu de la place. »"},
+            {"id": "l02", "speaker": "brisequille", "text": "C’est onze tonnes de cuivre, madame. … Laissez la chaise. On ne sait jamais."}
+          ]
+        },
+        {
+          "id": "moved_house",
+          "weeks": [13, 52],
+          "when": {"outcome": ["district_moved"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Aumelin s’arrête et penche la tête. Les Vannes-Basses ont monté de trois terrasses. « Vous avez déplacé les meubles ! » crie Suzon, ravie."},
+            {"id": "l02", "speaker": "tovan", "text": "Ce n’est pas nous. Nous, on était dedans."}
+          ]
+        },
+        {
+          "id": "two_cups",
+          "weeks": [13, 52],
+          "when": {"outcome": ["district_deep_port"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Basile laisse filer une bouée vers les lampes du fond, avec deux tasses pleines. Plus tard, la bouée remonte. Les tasses sont vides, et lavées."},
+            {"id": "l02", "speaker": "basile", "text": "Bien élevés, en bas. Très bien élevés. On va leur envoyer le service complet."}
+          ]
+        },
+        {
+          "id": "boots",
+          "weeks": [13, 52],
+          "when": {"outcome": ["district_flooded"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Aumelin fait descendre des matelas, des soupes et quarante bottes. Par paires, forcément. Basile a déjà la liste des chambres libres."},
+            {"id": "l02", "speaker": "tovan", "text": "Personne ne dort dehors, chez moi non plus. … Combien de chambres, vous dites ? C’est pour comparer."}
+          ]
+        },
+        {
+          "id": "last_shoe",
+          "weeks": [26, 41],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Toutes les paires sont faites, sauf une. Il reste une chaussure gauche, très ancienne, très usée. Personne n’a la droite."},
+            {"id": "l02", "speaker": "suzon", "text": "Pose-la là, près de la tasse de trop. Quelqu’un finira bien par avoir froid au pied."}
+          ]
+        },
+        {
+          "id": "goodbye_man",
+          "weeks": [32, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "C’est l’heure, et la nacelle d’Aumelin ne remonte pas. « Il manque quelqu’un », dit Suzon. Un monsieur arrive en courant, sans bagage, tout rouge."},
+            {"id": "l02", "speaker": "basile", "text": "Il ne part pas. Il vient dire au revoir. C’est pour ça qu’on attend."}
+          ]
+        },
+        {
+          "id": "right_guest",
+          "weeks": [42, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "suzon", "text": "Ce matin, une dame de Halmyre est montée à bord. Une seule chaussure, la droite. Elle a mis la gauche. Elle s’est assise, et elle a bu la tasse de trop."},
+            {"id": "l02", "speaker": "basile", "text": "Elle a dit : « C’est encore chaud. » … Je ne pleure pas. J’épluche."}
+          ]
+        },
+        {
+          "id": "words",
+          "weeks": [49, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Deux enfants jouent aux noms de villes, d’un bord à l’autre. « Attends ! » crie le quai. « Avec toi ! » répond Aumelin."},
+            {"id": "l02", "speaker": "tovan", "text": "C’est toute la phrase, au fond. Le reste, c’est de l’organisation."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross_ostrelle_cindre",
+      "titans": ["titan_ostrelle", "titan_cindre"],
+      "meet": "hand",
+      "call": "La main est tendue entre Ostrelle et Cindre. Essuyez-vous les pieds.",
+      "honor": "Dix heures quatorze, charbon",
+      "scenes": [
+        {
+          "id": "rail",
+          "weeks": [5, 34],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La passerelle touche Cindre à la seconde près. Un employé d’Ostrelle astique la rampe. Quelqu’un de Cindre s’y appuie aussitôt."},
+            {"id": "l02", "speaker": "anatole", "text": "Quarante ans qu’on la frotte. Quarante ans qu’elle est noire. Personne n’a gagné. C’est pour ça qu’on continue."},
+            {"id": "l03", "speaker": "olympe", "text": "On vous rend votre chiffon. On l’a lavé. … On l’a mouillé."}
+          ]
+        },
+        {
+          "id": "cough_table",
+          "weeks": [16, 34],
+          "dialogue": [
+            {"id": "l01", "speaker": "zelie", "text": "Votre {titan} a toussé à dix heures quatre, puis à dix heures neuf. C’est très régulier. Vous auriez l’horaire ?"},
+            {"id": "l02", "speaker": "brune", "text": "Il n’a pas toussé. C’est le charbon."},
+            {"id": "l03", "speaker": "zelie", "text": "Je note. « Dix heures quatorze, charbon. » … Dix heures quatorze. Voilà. Je vous remercie."}
+          ]
+        },
+        {
+          "id": "by_reflex",
+          "weeks": [27, 34],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Trois voyageurs d’Ostrelle voient la file de Cindre, et se mettent au bout. Par réflexe. Une minute plus tard, ils sourient."},
+            {"id": "l02", "speaker": "olympe", "text": "Laissez-les. Chez eux, on n’attend jamais. Ça les repose."}
+          ]
+        },
+        {
+          "id": "early",
+          "weeks": [35, 52],
+          "when": {"outcome": ["cindre_freed"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Cindre arrive avec une minute d’avance. Dans la gare d’Ostrelle, chacun cherche sa montre, puis son chapeau, puis son calme."},
+            {"id": "l02", "speaker": "zelie", "text": "Vous n’étiez prévus qu’à l’heure pile."},
+            {"id": "l03", "speaker": "brune", "text": "On sait. On avait envie de vous voir."},
+            {"id": "l04", "speaker": "narrator", "text": "Zélie cherche la bonne colonne sur son tableau. Il n’y en a pas. Elle en trace une : « Envie »."}
+          ]
+        },
+        {
+          "id": "wet_tuesday",
+          "weeks": [35, 52],
+          "when": {"outcome": ["cindre_sworn"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "olympe", "text": "Mon voisin de file a donné sa première baignade. On la lui raconte le soir. Il demande toujours si l’eau était froide."},
+            {"id": "l02", "speaker": "anatole", "text": "Moi, j’ai envoyé un mardi de pluie. J’en avais vingt-deux ans en réserve."}
+          ]
+        },
+        {
+          "id": "steam",
+          "weeks": [35, 52],
+          "when": {"outcome": ["cindre_tided"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La passerelle disparaît dans la vapeur. On se serre la main au jugé. « Enchanté », dit une voix. « Papa ? » répond l’autre."},
+            {"id": "l02", "speaker": "zelie", "text": "Vos bains ferment à quelle heure ?"},
+            {"id": "l03", "speaker": "brune", "text": "Quand tout le monde est propre. Donc jamais."}
+          ]
+        },
+        {
+          "id": "ten_minutes",
+          "weeks": [35, 52],
+          "when": {"outcome": ["cindre_fallen"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Devant Cindre couchée, Ostrelle s’arrête à l’heure, et tend la main. En face, personne ne la prend. Elle attend les dix minutes. Toutes les dix."},
+            {"id": "l02", "speaker": "olympe", "text": "On a reformé la file à bord, dans l’ordre. Devant moi, j’ai laissé une place. Une grande. C’est la sienne."}
+          ]
+        },
+        {
+          "id": "words",
+          "weeks": [46, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "olympe", "text": "Cindre, ça veut dire « à son tour ». Je l’ai répété toute ma vie, et je croyais dire mon adresse. Et chez vous ?"},
+            {"id": "l02", "speaker": "anatole", "text": "« Nous descendrons. » Vingt-deux ans que je conduis cette phrase tous les matins. J’aurais dû la lire."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross_ostrelle_vesperine",
+      "titans": ["titan_ostrelle", "titan_vesperine"],
+      "meet": "trace",
+      "stop": "stop_salt",
+      "call": "Halte du Sel. C’est l’heure du damier. Un coup, pas plus.",
+      "honor": "Vu quoi ?",
+      "scenes": [
+        {
+          "id": "old_game",
+          "weeks": [4, 45],
+          "at": "titan_ostrelle",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Au bord de l’eau, un damier cloué à un tonneau. Ostrelle joue un coup, et repart. Dans deux heures, Vesperine jouera le sien."},
+            {"id": "l02", "speaker": "anatole", "text": "Nous avons les blancs. Mon grand-père disait qu’on gagnait. Les noirs, on ne les a jamais vus. Ils passent deux heures après nous, depuis toujours."}
+          ]
+        },
+        {
+          "id": "one_finger",
+          "weeks": [12, 45],
+          "at": "titan_vesperine",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Rosalie avance un pion, d’un doigt, sans lâcher la corde. Derrière elle, toute une ville retient ses conseils, et cela se voit."},
+            {"id": "l02", "speaker": "rosalie", "text": "Ils jouent vite, ceux d’Ostrelle. Nous, on réfléchit. On a quatre heures, c’est fait pour. … Tout va bien. On perd un peu."}
+          ]
+        },
+        {
+          "id": "the_wind",
+          "weeks": [21, 52],
+          "at": "titan_ostrelle",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un pion a bougé tout seul. Sous le tonneau, un mot de Vesperine : « Ce n’est pas nous. » Ostrelle répond : « Nous non plus. » Le vent a très bien joué."}
+          ]
+        },
+        {
+          "id": "not_seen",
+          "weeks": [30, 45],
+          "at": "titan_ostrelle",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Ostrelle peut gagner en un coup. Toute la gare le voit. Anatole regarde les pions noirs, usés d’un seul côté, comme si on les poussait d’un seul doigt."},
+            {"id": "l02", "speaker": "anatole", "text": "Une seule main. Toujours la même. … L’autre doit porter quelque chose de lourd."},
+            {"id": "l03", "speaker": "narrator", "text": "Il avance un autre pion."},
+            {"id": "l04", "speaker": "zelie", "text": "Vous ne l’aviez pas vu ?"},
+            {"id": "l05", "speaker": "anatole", "text": "Vu quoi ?"}
+          ]
+        },
+        {
+          "id": "under_board",
+          "weeks": [41, 45],
+          "at": "titan_vesperine",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Rosalie retourne le damier pour resserrer un clou. Dessous, à la règle, en lettres bien droites : « On s’ennuierait, sans vous. »"},
+            {"id": "l02", "speaker": "narrator", "text": "Elle cherche un crayon, et n’en demande pas. Elle prend le clou, et grave sa réponse : « Nous aussi. » Le damier ne tient plus que par habitude."}
+          ]
+        },
+        {
+          "id": "two_stools",
+          "weeks": [47, 52],
+          "at": "titan_ostrelle",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "De chaque côté du tonneau, il y a maintenant un tabouret. L’un est réglé au millimètre. L’autre est attaché avec onze nœuds."},
+            {"id": "l02", "speaker": "anatole", "text": "Un tour sur deux, je descends, et je l’attends. Zélie a écrit au tableau : « Anatole, en retard. » Toute la gare est venue me féliciter."}
+          ]
+        },
+        {
+          "id": "two_sugars",
+          "weeks": [49, 52],
+          "at": "titan_vesperine",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "L’autre tour, c’est Rosalie qui descend. Elle a apporté du thé, une tasse dans chaque main. Elle regarde ses mains, puis les tasses, et n’en revient pas."},
+            {"id": "l02", "speaker": "rosalie", "text": "Il prend deux sucres. Vous saviez ? Toutes ces années, et personne ne m’avait dit que je jouais contre deux sucres."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross_ostrelle_aumelin",
+      "titans": ["titan_ostrelle", "titan_aumelin"],
+      "meet": "hand",
+      "call": "La main est tendue entre Ostrelle et Aumelin. Le banc du milieu est réservé.",
+      "honor": "Témoin de la noce",
+      "scenes": [
+        {
+          "id": "bench",
+          "weeks": [3, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Au milieu de la passerelle, un banc à deux places. Un monsieur d’Ostrelle y retrouve une dame d’Aumelin. Dix minutes, toutes les deux heures."},
+            {"id": "l02", "speaker": "anatole", "text": "Vingt-deux ans que ça dure. Ils ont additionné : un an et des poussières. Ils disent que c’est encore tout neuf."}
+          ]
+        },
+        {
+          "id": "question",
+          "weeks": [19, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La passerelle remonte. La dame crie une question. Le vent en garde la moitié. On n’entend que : « … m’épouser ? »"},
+            {"id": "l02", "speaker": "suzon", "text": "Il a deux heures pour trouver le début de la phrase. Le pauvre. Regardez-le. Il a déjà trouvé."}
+          ]
+        },
+        {
+          "id": "part_one",
+          "weeks": [28, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Le mariage commence dès que la passerelle se pose. Le discours du maire dure neuf minutes. « Voulez-vous… » La passerelle remonte. Fin de la première partie."},
+            {"id": "l02", "speaker": "basile", "text": "On a gardé les invités, le gâteau et le suspense."}
+          ]
+        },
+        {
+          "id": "part_two",
+          "weeks": [39, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Deuxième partie du mariage. Le maire a promis d’être bref. Il explique longuement pourquoi. « … prendre pour époux… » La passerelle remonte."},
+            {"id": "l02", "speaker": "zelie", "text": "J’ai prévu une troisième partie. Et une quatrième, en cas de rhume."}
+          ]
+        },
+        {
+          "id": "yes",
+          "weeks": [52, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "« Oui ! » À la dernière seconde, et à deux voix. La passerelle remonte. Pour la première fois, ils sont du même côté."},
+            {"id": "l02", "speaker": "narrator", "text": "Zélie regarde sa montre. Elle la remet dans sa poche, sans rien noter."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross_cindre_vesperine",
+      "titans": ["titan_cindre", "titan_vesperine"],
+      "meet": "hand",
+      "call": "La main est tendue entre Cindre et Vesperine. Tout va bien des deux côtés.",
+      "honor": "Erreur de livraison",
+      "scenes": [
+        {
+          "id": "coal",
+          "weeks": [7, 34],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Cindre fait passer douze caisses de charbon. « Une erreur de livraison », dit Brune. Vesperine n’en avait justement plus. Quel hasard."},
+            {"id": "l02", "speaker": "rosalie", "text": "Tout va bien, chez nous. Mais puisque c’est là…"}
+          ]
+        },
+        {
+          "id": "beams",
+          "weeks": [17, 34],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Vesperine fait passer huit poutres neuves. « Un surplus. » Elles ont exactement la longueur du toit qui manque à la forge."},
+            {"id": "l02", "speaker": "brune", "text": "On n’a besoin de rien. Posez-les là. Non, là. C’est là que ça penche."}
+          ]
+        },
+        {
+          "id": "blankets",
+          "weeks": [29, 34],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Vesperine fait passer une caisse de couvertures. Un mot est épinglé dessus : « Erreur. Gardez tout. »"},
+            {"id": "l02", "speaker": "brune", "text": "Il y a une faute. … Je le leur rends au prochain tour. Corrigé."},
+            {"id": "l03", "speaker": "narrator", "text": "Elle plie le mot en quatre, et le glisse dans sa poche de poitrine. Elle ne le rendra pas."}
+          ]
+        },
+        {
+          "id": "shoulder",
+          "weeks": [37, 52],
+          "when": {"outcome": ["cindre_freed"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Cindre s’arrête tout contre Vesperine, du côté qui boite, et pousse un peu, de l’épaule. Pour voir si ça aide."},
+            {"id": "l02", "speaker": "aurele", "text": "On n’avait rien demandé. … Dites-lui qu’elle peut rester. Enfin, si elle n’a rien d’autre à faire."}
+          ]
+        },
+        {
+          "id": "tired_twelve",
+          "weeks": [37, 52],
+          "when": {"outcome": ["cindre_sworn"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Douze gardes de Vesperine ont signé au registre des mille. Chacun a donné un souvenir de fatigue."},
+            {"id": "l02", "speaker": "brune", "text": "Douze. Ça nous fera l’hiver. Vous en avez d’autres ?"},
+            {"id": "l03", "speaker": "aurele", "text": "Un entrepôt."}
+          ]
+        },
+        {
+          "id": "warm_buckets",
+          "weeks": [37, 52],
+          "when": {"outcome": ["cindre_tided"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Cindre fait passer des seaux d’eau chaude. Vesperine y trempe une main, puis l’autre, à tour de rôle. Toute une ville ferme les yeux."},
+            {"id": "l02", "speaker": "rosalie", "text": "Tout va bien. … Attendez. Cette fois, c’est vrai. Ça fait tout drôle."}
+          ]
+        },
+        {
+          "id": "props",
+          "weeks": [37, 52],
+          "when": {"outcome": ["cindre_fallen"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Vesperine passe devant Cindre couchée. Contre son flanc, quarante étais tout neufs, posés dans la nuit. Personne ne sait par qui."},
+            {"id": "l02", "speaker": "aurele", "text": "Une erreur de livraison. Gardez tout."}
+          ]
+        },
+        {
+          "id": "words",
+          "weeks": [47, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "brune", "text": "Chez nous, ça veut dire « à son tour ». Et chez vous ?"},
+            {"id": "l02", "speaker": "aurele", "text": "« Tenir. »"},
+            {"id": "l03", "speaker": "narrator", "text": "Brune remonte ses manches, et se glisse contre le mur, à côté de lui."},
+            {"id": "l04", "speaker": "brune", "text": "À son tour de tenir. Poussez-vous un peu."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross_cindre_aumelin",
+      "titans": ["titan_cindre", "titan_aumelin"],
+      "meet": "trace",
+      "stop": "stop_reeds",
+      "call": "Halte des Roseaux. Il y a quelque chose d’accroché au plus grand.",
+      "honor": "La paire de moufles",
+      "scenes": [
+        {
+          "id": "mittens",
+          "weeks": [9, 30],
+          "at": "titan_aumelin",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Sur un roseau, une moufle rouge. Un petit d’Aumelin la prend, et accroche la sienne à la place. Dans deux heures, quelqu’un fera pareil."},
+            {"id": "l02", "speaker": "basile", "text": "Une paire pour deux enfants qui ne se sont jamais vus. La petite est de Cindre, ça sent le charbon. On leur en a offert une autre. Il a eu l’air peiné pour nous."}
+          ]
+        },
+        {
+          "id": "cough_along",
+          "weeks": [20, 30],
+          "at": "titan_cindre",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Au fond de la moufle, la petite de Cindre trouve un bonbon au miel, et un mot plein de fautes : « Pour ta tou. »"},
+            {"id": "l02", "speaker": "olympe", "text": "Comment l’a-t-il su ? La moufle sent la cendre. … Chez nous, personne ne relève. Il a fallu une moufle."}
+          ]
+        },
+        {
+          "id": "one_mitten",
+          "weeks": [31, 34],
+          "at": "titan_aumelin",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Sur le roseau, le petit retrouve sa propre moufle. Personne n’est venu la prendre. Il accroche l’autre à côté, pour que ça fasse la paire."},
+            {"id": "l02", "speaker": "basile", "text": "Il est rentré les mains dans les poches. Il dit qu’il n’a pas froid. … Il a très froid. On ne l’a pas contredit."}
+          ]
+        },
+        {
+          "id": "three_mittens",
+          "weeks": [38, 47],
+          "when": {"outcome": ["cindre_freed"]},
+          "at": "titan_aumelin",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Sur le roseau, plus de moufle, mais un dessin : une petite fille, les bras levés, sans écharpe et sans fièvre."},
+            {"id": "l02", "speaker": "basile", "text": "Les moufles, elle les a semées en route. Il les ramasse derrière elle, de halte en halte. Il en a trois. On a arrêté de chercher à comprendre."}
+          ]
+        },
+        {
+          "id": "first_snow",
+          "weeks": [38, 47],
+          "when": {"outcome": ["cindre_sworn"]},
+          "at": "titan_aumelin",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Dans la moufle, une lettre : « J’ai donné ma première neige à l’Ancre. Tu me prêtes la tienne ? » Le petit d’Aumelin s’assoit, et en écrit deux pages."},
+            {"id": "l02", "speaker": "suzon", "text": "Il a ajouté un ours. Il n’y a jamais eu d’ours. … Elle a demandé des nouvelles de l’ours."}
+          ]
+        },
+        {
+          "id": "shrunk_mitten",
+          "weeks": [38, 47],
+          "when": {"outcome": ["cindre_tided"]},
+          "at": "titan_aumelin",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La moufle revient propre, tiède, et si petite qu’elle n’irait plus qu’à une poupée. La petite de Cindre a pris onze bains. La moufle aussi."},
+            {"id": "l02", "speaker": "basile", "text": "Il a accroché une poupée au roseau. Alors maintenant, ils sont trois à échanger."}
+          ]
+        },
+        {
+          "id": "same_nail",
+          "weeks": [38, 52],
+          "when": {"outcome": ["cindre_fallen"]},
+          "at": "titan_aumelin",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La petite de Cindre habite Aumelin, à présent. Le premier soir, un garçon a frappé chez elle, une moufle à la main. Elle avait l’autre."},
+            {"id": "l02", "speaker": "suzon", "text": "Elle est passée voir la dame de la file. « Ce n’est plus la peine de garder ma place, elle lui a dit. J’en ai une. »"}
+          ]
+        },
+        {
+          "id": "same_thread",
+          "weeks": [48, 52],
+          "when": {"outcome": ["cindre_freed", "cindre_sworn", "cindre_tided"]},
+          "at": "titan_aumelin",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Au roseau, deux moufles pendent au même fil. Personne ne vient plus les prendre. Personne n’ose les décrocher."},
+            {"id": "l02", "speaker": "basile", "text": "Ils se sont vus en bas, à Halmyre, pendant la relève. Ils n’ont rien dit. Ils ont regardé leurs mains : une moufle chacun. Et ils sont partis jouer."}
+          ]
+        },
+        {
+          "id": "knock_wall",
+          "weeks": [48, 52],
+          "when": {"outcome": ["cindre_fallen"]},
+          "at": "titan_aumelin",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La nuit, la petite de Cindre frappe trois coups au mur. De l’autre côté, trois coups répondent. Puis une voix : « Tu dors ? »"},
+            {"id": "l02", "speaker": "basile", "text": "Elle lui raconte Cindre, rue par rue. Il pose des questions. Tout le quartier a l’oreille au mur. On dit qu’on vérifie les briques."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross_vesperine_aumelin",
+      "titans": ["titan_vesperine", "titan_aumelin"],
+      "meet": "hand",
+      "call": "La main est tendue entre Vesperine et Aumelin. Il y a une chaise pour la dernière.",
+      "honor": "Une excellente chaise",
+      "scenes": [
+        {
+          "id": "chair",
+          "weeks": [6, 49],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Aumelin pose une chaise au milieu de la passerelle, pour qui arrive en dernier. Vesperine arrive toujours en dernier."},
+            {"id": "l02", "speaker": "suzon", "text": "Asseyez-vous !"},
+            {"id": "l03", "speaker": "rosalie", "text": "Avec plaisir. La prochaine fois."},
+            {"id": "l04", "speaker": "narrator", "text": "Suzon laisse la chaise. Cela fait onze ans qu’elle la laisse."}
+          ]
+        },
+        {
+          "id": "pockets",
+          "weeks": [15, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Deux personnes d’Aumelin tiennent un mur de Vesperine, le temps de la passerelle. En face, deux gardes regardent leurs mains libres."},
+            {"id": "l02", "speaker": "basile", "text": "Dans les poches. C’est fait pour ça, les poches."}
+          ]
+        },
+        {
+          "id": "sitting_child",
+          "weeks": [25, 49],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un enfant de Vesperine s’assoit sur la chaise, et balance les pieds. Toute la ville retient son souffle. Rien ne tombe."},
+            {"id": "l02", "speaker": "rosalie", "text": "Dix minutes. … Recommence, pour voir."}
+          ]
+        },
+        {
+          "id": "excellent_chair",
+          "weeks": [43, 49],
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Rosalie s’assoit. Elle serre les accoudoirs, par habitude. Au bout d’un moment, elle lâche. La chaise tient toute seule."},
+            {"id": "l02", "speaker": "rosalie", "text": "C’est une excellente chaise."},
+            {"id": "l03", "speaker": "narrator", "text": "Suzon regarde ailleurs, très fort."}
+          ]
+        },
+        {
+          "id": "words",
+          "weeks": [48, 52],
+          "dialogue": [
+            {"id": "l01", "speaker": "aurele", "text": "Vesperine, ça veut dire « tenir »."},
+            {"id": "l02", "speaker": "suzon", "text": "Aumelin, ça veut dire « avec toi »."},
+            {"id": "l03", "speaker": "narrator", "text": "Personne n’ajoute rien. Une main vient se poser sur la corde, juste à côté de la sienne."}
+          ]
+        },
+        {
+          "id": "chair_label",
+          "weeks": [50, 52],
+          "when": {"outcome": ["memory_kept"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Vesperine et Aumelin envoient un seul objet à la maison des noms : la chaise. L’étiquette dit : « A attendu onze ans. A bien fait. »"}
+          ]
+        },
+        {
+          "id": "late_but_there",
+          "weeks": [50, 52],
+          "when": {"outcome": ["memory_returned"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Une lettre de Halmyre passe de main en main : « On raconte l’histoire à notre façon. Vous y arrivez en retard. Mais vous y arrivez. »"},
+            {"id": "l02", "speaker": "rosalie", "text": "« Vous y arrivez. » … Je peux la garder un tour ? Je la rendrai."}
+          ]
+        },
+        {
+          "id": "two_notebooks",
+          "weeks": [50, 52],
+          "when": {"outcome": ["memory_shared"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Vesperine et Aumelin comparent leurs cahiers. Dans l’un, la chaise a attendu onze ans. Dans l’autre, vingt. On se dispute, avec bonheur."}
+          ]
+        }
+      ]
+    }
+  ]
+}
