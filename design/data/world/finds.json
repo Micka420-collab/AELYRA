@@ -1,0 +1,35 @@
+{
+ "schema_version": 1,
+ "status": "proposal_not_playtested",
+ "notes": "Trouvailles et ressources. Les emplacements sont publics ; ceux qui sont actifs sont tirés par le serveur avec une clé secrète, jamais envoyés d'avance au client.",
+ "rotation_h": 6,
+ "pvp_site_multiplier": 1.6,
+ "tiers": [
+  {"id": "cache", "name": "Coffret de mue", "sites_km2": 34, "active_share": 0.34, "where": "off_road", "hint_radius_m": 28, "items": ["repair_kit", "heal_draught", "warm_broth", "quay_lantern", "seed_lamp"]},
+  {"id": "relic", "name": "Écho d’objet", "sites_km2": 11, "active_share": 0.2, "where": "ruin", "hint_radius_m": 60, "items": ["memory_thread", "echo_shard", "wind_charm", "trophy_plinth"]},
+  {"id": "marvel", "name": "Merveille", "sites_km2": 4, "active_share": 0.12, "where": "remote", "hint_radius_m": 110, "items": ["first_skin", "lineage_pollen", "song_lure", "glider_harness"]}
+ ],
+ "zone_items": {
+  "seed_fold": {"marvel": ["molt_shard_sap", "lineage_pollen"]},
+  "ash_ravine": {"marvel": ["molt_shard_fire", "first_skin"]},
+  "memory_gallery": {"marvel": ["molt_shard_echo", "memory_thread"]},
+  "molt_shore": {"marvel": ["first_skin", "molt_shard_stone"]},
+  "suture_border": {"marvel": ["molt_shard_stone", "molt_shard_sap", "first_skin"], "relic": ["echo_shard", "memory_thread"]},
+  "star_ridge": {"marvel": ["molt_shard_storm", "molt_shard_frost", "glider_harness"]},
+  "cut_bridge": {"marvel": ["molt_shard_storm", "wind_charm"]},
+  "low_sluices": {"marvel": ["molt_shard_frost", "song_lure"]},
+  "halmyre_roofs": {"marvel": ["molt_shard_echo", "lineage_pollen"], "relic": ["echo_shard", "bell_bronze"]}
+ },
+ "nodes": [
+  {"id": "ore_fragment", "name": "Affleurement de strate", "kind": "rock", "per_km2": 60, "zones": ["amber_paths", "seed_fold", "ash_ravine", "molt_shore", "suture_border", "star_ridge", "cut_bridge", "memory_gallery"], "habitat": "cliff"},
+  {"id": "living_fiber", "name": "Fibre de nervure", "kind": "plant", "per_km2": 70, "zones": ["amber_paths", "seed_fold", "flank_pastures", "orea_heights", "molt_shore"], "habitat": "wood"},
+  {"id": "amber_sap", "name": "Saignée d’ambre", "kind": "sap", "per_km2": 60, "zones": ["amber_paths", "seed_fold", "suture_border"], "habitat": "wood"},
+  {"id": "molt_plate", "name": "Éclat de grande mue", "kind": "plate", "per_km2": 34, "zones": ["molt_shore", "suture_border", "orea_heights"], "habitat": "any"},
+  {"id": "ash_salt", "name": "Croûte de sel", "kind": "rock", "per_km2": 60, "zones": ["ash_ravine"], "habitat": "any"},
+  {"id": "wind_seed", "name": "Aigrette des courants", "kind": "plant", "per_km2": 34, "zones": ["orea_heights", "star_ridge", "cut_bridge", "orea_observatory"], "habitat": "cliff"},
+  {"id": "echo_shard", "name": "Pierre à écho", "kind": "crystal", "per_km2": 16, "zones": ["memory_gallery", "suture_border", "star_ridge"], "habitat": "any"},
+  {"id": "jade_shard", "name": "Veine de jade", "kind": "crystal", "per_km2": 14, "zones": ["orea_quay", "low_sluices", "halmyre_roofs"], "habitat": "shore"},
+  {"id": "keel_plate", "name": "Épave échouée", "kind": "plate", "per_km2": 26, "zones": ["orea_quay", "low_sluices", "molt_shore", "halmyre_roofs"], "habitat": "shore"},
+  {"id": "clean_water", "name": "Source claire", "kind": "water", "per_km2": 12, "zones": ["amber_paths", "seed_fold", "flank_pastures", "orea_refuge"], "habitat": "water"}
+ ]
+}
