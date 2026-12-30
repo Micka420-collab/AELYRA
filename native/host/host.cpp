@@ -125,7 +125,7 @@ bool Host::open(uint64_t scene, const net::Order& o) {
     }
     // La première tranche jouable du fil C++ : Tovan, le coffre, la porte et trois crabes.
     if (!f.zones.empty() && f.zones[0] == "orea_quay" && !f.realm->settle("first_steps", error)) errors.push_back(error);
-    std::vector<Camp> wild;
+    std::vector<Camp> wild, close;  // toutes les espèces de la région, et celles de la zone d'arrivée
     for (auto& row : library_.creatures) {
         const auto cell = std::find(f.zones.begin(), f.zones.end(), row.second.zone);
         Camp c;
@@ -134,15 +134,19 @@ bool Host::open(uint64_t scene, const net::Order& o) {
         c.zone = row.second.zone;
         c.x = kCell * double(cell - f.zones.begin());
         c.radius = 6;
-        c.count = 6;
+        c.count = 3;
         std::string peaceful;
-        if (cell != f.zones.end() && row.second.disposition == "hostile" && library_.valid(c, peaceful)) wild.push_back(c);
+        if (cell == f.zones.end() || row.second.disposition == "friendly" || !library_.valid(c, peaceful)) continue;
+        wild.push_back(c);
+        if (cell == f.zones.begin()) close.push_back(c);
     }
-    for (int i = 0; i < settings_.beasts / 6 && !wild.empty(); ++i) {
-        Camp c = wild[size_t(i) % wild.size()];
+    // Une moitié près de l'arrivée, où se presse la foule d'un essai ; l'autre partout ailleurs.
+    for (int i = 0; i < settings_.beasts / 3 && !wild.empty(); ++i) {
+        const auto& kinds = i % 2 && !close.empty() ? close : wild;
+        Camp c = kinds[size_t(i / 2) % kinds.size()];
         c.key += "_" + std::to_string(i);
-        c.x += (25 + 4 * (i % 8)) * std::cos(2.4 * i);
-        c.y += (25 + 4 * (i % 8)) * std::sin(2.4 * i);
+        c.x += (25 + 3 * (i % 10)) * std::cos(2.4 * i);
+        c.y += (25 + 3 * (i % 10)) * std::sin(2.4 * i);
         if (!f.realm->add(c, error)) errors.push_back(error);
     }
     fields_[scene] = std::move(f);

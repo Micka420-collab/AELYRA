@@ -458,6 +458,7 @@ impl Realm {
         }
         let done = self.through(who, door).and_then(|(region, to)| self.travel(who, region, to, door));
         if let Err(why) = done {
+            self.notice(who, Tone::Travel, &why);
             self.to_zone(zone, &ZoneDown::Refused { who: who.to_owned(), epoch, door: clip(door, 32), why: clip(&why, 240) });
         }
     }

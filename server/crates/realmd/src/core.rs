@@ -104,7 +104,7 @@ fn dispatch(journal: &mut Journal, stats: &Stats, boxes: &mut HashMap<Link, Arc<
             for link in to {
                 let Some(b) = boxes.get(&link) else { continue };
                 match b.push(bytes.clone(), soft) {
-                    Push::Kept => {}
+                    Push::Kept | Push::Closed => {}
                     Push::Dropped => stats.dropped.one(),
                     Push::Overflow => stats.overflowed.one(), // la lecture s'arrête, et la fin du lien nous reviendra
                 }

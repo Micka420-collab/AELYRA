@@ -112,7 +112,7 @@ def main(path):
             time.sleep(.1)
         wait = min(8, wait * 2)
     meter.tell()
-    log("fin")
+    log("fin", audit=books.w.audit())              # vide quand chaque pièce d'or et chaque objet se retrouve dans le journal
 
 
 if __name__ == "__main__":

@@ -30,7 +30,7 @@ struct Order {
         Close,    // décharger la scène, puis appeler `closed`
         Leave,    // rendre `who` : répondre `left` ou `stays`. Si `forced`, répondre `left`
         Remove,   // retirer ce corps sans rien rendre : il vit ailleurs, ou sa place est perdue
-        Refused,  // le passage demandé ne se fera pas, pour la raison `why`
+        Refused,  // le passage demandé ne se fera pas, pour la raison `why` ; le Royaume l'a déjà dite à la personne
         Ties,     // groupe, guilde ou trêve de `who` ont changé
         Noted,    // le fait `n`, de genre `what`, a sa réponse
         Listen,   // qui est à portée de voix de `who` ? Répondre `ears`

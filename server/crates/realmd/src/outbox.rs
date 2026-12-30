@@ -14,6 +14,8 @@ pub enum Push {
     Kept,
     /// Bavardage jeté : la personne ne suit pas.
     Dropped,
+    /// La connexion se ferme : plus personne n'écoute.
+    Closed,
     /// Trop de retard sur des messages qui comptent : la connexion doit se refermer, et la reprise tout redire.
     Overflow,
 }
@@ -40,7 +42,7 @@ impl Outbox {
     pub fn push(&self, bytes: Bytes, soft: bool) -> Push {
         let mut s = self.state();
         if s.closing {
-            return Push::Dropped;
+            return Push::Closed;
         }
         let size = s.bytes + bytes.len();
         if soft && size > self.soft {
@@ -106,7 +108,7 @@ mod tests {
         assert_eq!(o.push(line(100), false), Push::Kept);
         assert!(o.take(&mut got).await && got.len() == 2 && o.waiting() == 0);
         assert_eq!(o.push(line(201), false), Push::Overflow);
-        assert_eq!(o.push(line(1), false), Push::Dropped);
+        assert_eq!(o.push(line(1), false), Push::Closed);
         assert!(!o.take(&mut got).await && got.len() == 2);
     }
 
@@ -115,7 +117,7 @@ mod tests {
         let (o, mut got) = (Outbox::new(100, 200), vec![]);
         o.push(Bytes::from_static(b"adieu"), false);
         o.close();
-        assert_eq!(o.push(Bytes::from_static(b"trop tard"), false), Push::Dropped);
+        assert_eq!(o.push(Bytes::from_static(b"trop tard"), false), Push::Closed);
         assert!(o.take(&mut got).await && !o.take(&mut got).await && got == [Bytes::from_static(b"adieu")]);
     }
 }
