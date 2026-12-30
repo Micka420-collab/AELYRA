@@ -16,6 +16,7 @@ from tests.server.rig import BIN, ROOT, ZONE, free_port
 
 CLIENT = Path(os.environ.get("AELYRA_VOICE", ROOT / "native" / "voice" / "build" / "voice_client"))
 MISSING = [str(p) for p in (BIN / "aelyra-realmd", BIN / "aelyra-voiced", ZONE, CLIENT) if not p.exists()]
+assert not MISSING or "AELYRA_VOICE" not in os.environ, "programmes annoncés mais absents : " + ", ".join(MISSING)    # jamais un essai sauté en silence
 ALL = "near,party,guild"
 
 

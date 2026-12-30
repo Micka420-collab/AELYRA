@@ -45,7 +45,9 @@ pub fn read_secret(path: &Path) -> Result<Vec<u8>, String> {
     {
         use std::os::unix::fs::PermissionsExt;
         let mode = std::fs::metadata(path).map_err(|e| format!("{at} : {e}"))?.permissions().mode();
-        if mode & 0o077 != 0 {
+        // systemd (LoadCredential) donne la lecture à ce seul service par une liste d'accès, que le mode montre comme un droit du groupe.
+        let handed = std::env::var_os("CREDENTIALS_DIRECTORY").is_some_and(|folder| path.starts_with(folder));
+        if mode & if handed { 0o037 } else { 0o077 } != 0 {
             return Err(format!("{at} : lisible par d’autres comptes. Fais « chmod 600 »"));
         }
     }

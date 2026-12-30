@@ -10,6 +10,7 @@ import math
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -320,51 +321,72 @@ class Walls(Bench):
             self.hears(b, a, loud("speech", self.apart(a, b), walls=walls), "derrière %d mur(s)" % walls)
 
 
+def handed(path, uid):
+    """Un secret remis comme le fait systemd (LoadCredential) : lisible par ce seul compte, par une liste d'accès."""
+    path.chmod(0o400)
+    everyone = 0xffffffff
+    rows = ((1, 4, everyone), (2, 4, uid), (4, 0, everyone), (16, 4, everyone), (32, 0, everyone))      # moi, lui, mon groupe, masque, autres
+    os.setxattr(path, "system.posix_acl_access", struct.pack("<I", 2) + b"".join(struct.pack("<HHI", *r) for r in rows))
+
+
 @BUILT
 class Alone(unittest.TestCase):
-    """Le relais seul, sans Royaume, sous un compte ordinaire."""
+    """Le relais seul, sans Royaume, sous un compte ordinaire, avec la clé que lui remet systemd : comme sur sa machine."""
 
-    def test_un_voisin_ne_lit_pas_sa_memoire(self):
-        """Sa mémoire contient des voix : même un programme du même compte ne la lit pas. Root lit tout, d'où un autre compte ici."""
-        who = {"user": 65534, "group": 65534, "extra_groups": []} if os.getuid() == 0 else {}
-        with tempfile.TemporaryDirectory(prefix="aelyra-seul-") as d:
-            home, watch = Path(d), free_port()
-            shutil.copy(BIN / "aelyra-voiced", home)
-            for name in ("voice", "zones", "estate"):
-                shutil.copy(ROOT / "design" / "data" / (name + ".json"), home)
-            (home / "voice-voix.key").write_text("5a" * 32)
-            (home / "voix.json").write_text(json.dumps({"realm": "127.0.0.1:%d" % free_port(), "name": "localhost", "id": "voix", "keys": ".", "design": ".",
-                                                        "listen": "127.0.0.1:0", "address": "127.0.0.1:7100", "admin": "127.0.0.1:%d" % watch}))
-            for p in (home, *home.iterdir()):
-                p.chmod(0o700)
-                if who:
-                    os.chown(p, who["user"], who["group"])
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(prefix="aelyra-seul-")
+        self.addCleanup(folder.cleanup)
+        self.home, self.watch = Path(folder.name), free_port()
+        # Root lit tout : lancé par lui, l'essai prend un autre compte.
+        self.who = {"user": 65534, "group": 65534, "extra_groups": []} if os.getuid() == 0 else {}
+        shutil.copy(BIN / "aelyra-voiced", self.home)
+        for name in ("voice", "zones", "estate"):
+            shutil.copy(ROOT / "design" / "data" / (name + ".json"), self.home)
+        self.key = self.home / "voice-voix.key"
+        self.key.write_text("5a" * 32)
+        (self.home / "voix.json").write_text(json.dumps({
+            "realm": "127.0.0.1:%d" % free_port(), "name": "localhost", "id": "voix", "keys": ".", "design": ".",
+            "listen": "127.0.0.1:0", "address": "127.0.0.1:7100", "admin": "127.0.0.1:%d" % self.watch}))
+        for p in (self.home, *self.home.iterdir()):
+            p.chmod(0o755)
+        handed(self.key, self.who.get("user", os.getuid()))
 
-            def reads(pid, what):
-                look = "import sys; open('/proc/%s/%s' % (sys.argv[1], sys.argv[2]), 'rb').read(1)"
-                done = subprocess.run([sys.executable, "-c", look, str(pid), what], cwd="/", capture_output=True, text=True, **who)
-                self.assertTrue(done.returncode == 0 or "PermissionError" in done.stderr, done.stderr)
-                return done.returncode == 0
+    def run_(self, *command, wait=True, **env):
+        p = subprocess.Popen(list(map(str, command)), cwd="/", stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, env={**os.environ, **env}, **self.who)
+        if not wait:
+            self.addCleanup(p.stderr.close)
+            self.addCleanup(p.wait, 10)
+            self.addCleanup(p.terminate)
+            return p
+        said = p.communicate(timeout=10)[1]
+        return p.returncode, said
 
-            plain = subprocess.Popen(["sleep", "60"], cwd="/", **who)
-            relay = subprocess.Popen([home / "aelyra-voiced", home / "voix.json"], cwd="/", stderr=subprocess.DEVNULL, **who)
+    def test_un_voisin_ne_lit_ni_sa_memoire_ni_sa_cle(self):
+        """Sa mémoire contient des voix : même un programme du même compte ne la lit pas."""
+        def reads(pid, what):
+            code, said = self.run_(sys.executable, "-c", "import sys; open('/proc/%s/%s' % (sys.argv[1], sys.argv[2]), 'rb').read(1)", pid, what)
+            self.assertTrue(code == 0 or "PermissionError" in said, said)
+            return code == 0
+
+        self.assertEqual(self.key.stat().st_mode & 0o777, 0o440, "le mode que montre une liste d'accès")
+        relay = (self.home / "aelyra-voiced", self.home / "voix.json")
+        code, said = self.run_(*relay)
+        self.assertEqual((code, "lisible par d’autres comptes" in said), (1, True), "un droit de groupe ne vient de systemd que s'il le dit")
+        plain, relay = self.run_("sleep", 60, wait=False), self.run_(*relay, wait=False, CREDENTIALS_DIRECTORY=str(self.home))
+        for _ in range(100):
             try:
-                for _ in range(100):
-                    with suppress(OSError):
-                        try:
-                            urlopen("http://127.0.0.1:%d/sante" % watch, timeout=2)
-                        except HTTPError as e:                    # un HTTPError est aussi un OSError
-                            e.close()
-                            self.assertEqual(e.code, 503, "sans Royaume, il se dit fermé")
-                            break
-                    time.sleep(.05)
-                else:
-                    self.fail("il n'a pas démarré")
-                self.assertTrue(reads(plain.pid, "environ"), "le témoin : un programme ordinaire du même compte se lit")
-                for what in ("environ", "mem", "maps"):
-                    self.assertFalse(reads(relay.pid, what), what)
-            finally:
-                for p in (plain, relay):
-                    p.terminate()
-                    code = p.wait(10)
-            self.assertEqual(code, 0)
+                urlopen("http://127.0.0.1:%d/sante" % self.watch, timeout=2)
+            except HTTPError as e:
+                e.close()
+                self.assertEqual(e.code, 503, "sans Royaume, il se dit fermé")
+                break
+            except OSError:
+                self.assertIsNone(relay.poll())
+                time.sleep(.05)
+        else:
+            self.fail("il n'a pas démarré")
+        self.assertTrue(reads(plain.pid, "environ"), "le témoin : un programme ordinaire du même compte se lit")
+        for what in ("environ", "mem", "maps"):
+            self.assertFalse(reads(relay.pid, what), what)
+        relay.terminate()
+        self.assertEqual(relay.wait(10), 0)

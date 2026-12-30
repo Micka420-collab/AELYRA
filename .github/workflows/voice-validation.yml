@@ -1,0 +1,85 @@
+name: Voice validation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  jeu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # Mêmes contraintes que dans Unreal, puis la chasse aux erreurs de mémoire, aux accès croisés entre deux fils, et Clang en C++20.
+        include:
+          - { name: g++, compiler: g++, flags: -std=c++17 -O2 -fno-rtti, essais: '' }
+          - { name: mémoire, compiler: g++, flags: '-std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all', essais: '' }
+          - { name: deux fils, compiler: g++, flags: '-std=c++17 -O1 -g -fsanitize=thread', essais: deux fils }
+          - { name: clang++ C++20, compiler: clang++, flags: -std=c++20 -O2 -fno-rtti, essais: '' }
+    name: voix du jeu, ${{ matrix.name }}
+    env:
+      ESSAIS: ${{ matrix.essais }}
+      CXX: ${{ matrix.compiler }}
+      FLAGS: ${{ matrix.flags }}
+    steps:
+      # Dépôt au format SHA-256 : checkout v6.0.3 est la première version qui le prend en charge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libopus-dev
+      - name: Compiler
+        run: make -C native/voice -j"$(nproc)" OUT="$RUNNER_TEMP/voix" FLAGS="$FLAGS"
+      - name: Micro, chiffrement, codec
+        run: '"$RUNNER_TEMP/voix/voice_test" tests/voice/paquets.txt'
+      - name: Écoute, sur des réseaux de plus en plus mauvais
+        run: '"$RUNNER_TEMP/voix/ears_test" ${ESSAIS:+"$ESSAIS"}'
+  relais:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo fmt -p aelyra-voice -p aelyra-voiced -- --check
+      - run: cargo clippy --locked -p aelyra-voice -p aelyra-voiced --all-targets -- -D warnings
+      - name: Qui entend qui, attaques, réseau
+        run: cargo test --locked -p aelyra-voice -p aelyra-voiced
+      - name: Les places de voix au Royaume
+        run: cargo test --locked -p aelyra-realm --test voix
+  ensemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      AELYRA_BIN: ${{ github.workspace }}/server/target/release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libopus-dev
+      - name: Construire le Royaume, le relais, la zone et le joueur de voix
+        run: |
+          (cd server && cargo build --release --locked -p aelyra-realmd -p aelyra-voiced -p aelyra-voice -p aelyra-storm --bins --examples)
+          make -s -C native/host -j"$(nproc)" OUT="$RUNNER_TEMP/zone"
+          make -s -C native/voice -j"$(nproc)" OUT="$RUNNER_TEMP/voix"
+          echo "AELYRA_ZONE=$RUNNER_TEMP/zone/zone_host" >> "$GITHUB_ENV"
+          echo "AELYRA_VOICE=$RUNNER_TEMP/voix/voice_client" >> "$GITHUB_ENV"
+      - name: Messages, nombres et bibliothèques d'accord avec leur source
+        run: python -m server.contract --check && python -m unittest tests.voice.test_native
+      - name: Le relais et les règles désignent les mêmes voix
+        run: python -m unittest tests.voice.test_parity
+      - name: Trente mondes en panne, sans une voix entendue de trop
+        run: server/target/release/aelyra-storm 1 30 120
+      - name: De la touche au casque
+        run: python -m unittest -v tests.voice.test_whole
+      - name: Le relais face à cent personnes
+        run: python -m tests.voice.load place
