@@ -4,7 +4,7 @@ use crate::{
     dice::Dice,
     rate::Bucket,
     rules::{RegionId, Rules},
-    voice::{Permit, Relay, Singer},
+    voice::{Blamed, Permit, Relay, Singer},
 };
 use aelyra_wire::*;
 use std::{
@@ -73,6 +73,11 @@ pub enum Event {
     /// Annonce de l'équipe à tout le monde.
     Announce {
         text: String,
+    },
+    /// Une personne de l'équipe a relu les signalements d'une voix : coupée pour tant d'heures, ou rendue avec zéro.
+    Quiet {
+        who: String,
+        hours: u16,
     },
     /// Décision d'une personne de l'équipe : fermer la porte à un personnage jusqu'à cette heure.
     Expel {
@@ -193,6 +198,8 @@ pub struct Person {
     pub tries: u8,
     pub party: Option<u64>,
     pub guild: String,
+    /// Le grand livre a dit sa guilde. Avant lui, on croit la zone qui tient cette personne ; après, « aucune guilde » est une réponse.
+    pub(crate) tied: bool,
     pub party_open: Ms,
     pub guild_open: Ms,
     pub muted: BTreeSet<String>,
@@ -297,7 +304,7 @@ pub(crate) enum Peer {
 
 #[derive(Clone, Debug)]
 pub(crate) enum Asker {
-    Act { who: String, key: String },
+    Act { who: String, key: String, blamed: Option<Blamed> },
     View { who: String, n: u32 },
     Fact { link: Link, n: u64, who: String, zone: Option<String> },
 }
@@ -541,6 +548,10 @@ impl Realm {
                 self.fan(to, &ClientDown::Notice { kind: Tone::Info, text: clip(&text, 400) }, false);
             }
             Event::Expel { who, until } => self.expel(&who, until),
+            Event::Quiet { who, hours } => match self.ledger {
+                Some(ledger) => self.send(ledger, &LedgerDown::Quiet { who, hours }, false),
+                None => self.signal(&who, "voix", "Le grand livre est absent : cette décision reste à prendre."),
+            },
             Event::Tick => {}
         }
         self.tune_up();
@@ -684,6 +695,7 @@ impl Realm {
                 tries: 0,
                 party: None,
                 guild: String::new(),
+                tied: false,
                 party_open: 0,
                 guild_open: 0,
                 muted: BTreeSet::new(),

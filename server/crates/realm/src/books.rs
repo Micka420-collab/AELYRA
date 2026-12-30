@@ -25,6 +25,8 @@ impl Realm {
             "Clé de demande invalide"
         } else if self.rules.attested.contains(&command) {
             "Cette action se fait sur place, dans le jeu."
+        } else if self.rules.relayed.contains(&command) {
+            "La parole passe par le relais vocal."
         } else {
             ""
         };
@@ -41,15 +43,16 @@ impl Realm {
         };
         // Hors du monde, rien de neuf ne se fait. Mais c'est peut-être la suite d'une demande faite avant une coupure.
         let outside = p.seat.here().is_none() && !matches!(p.seat, Seat::Coming { again: true, .. });
+        let blamed = if command == "voice.report" { self.receipt(who, &args) } else { None };
         let (args, recall) = match command.as_str() {
             // Sans reçu valable, rien de neuf non plus.
-            "voice.report" => self.receipt(who, &args).map_or((args, true), |seen| (seen, false)),
+            "voice.report" => blamed.as_ref().map_or((args, true), |b| (vec![Value::Text(b.speaker.clone()), Value::Int(b.at as i64)], false)),
             // Un groupe s'entend depuis la file d'attente : on doit pouvoir y couper quelqu'un.
             "voice.set" | "voice.mute" | "voice.block" => (args, false),
             _ => (args, outside),
         };
         self.tally.acts += 1;
-        let n = self.ask(Asker::Act { who: who.to_owned(), key: key.clone() });
+        let n = self.ask(Asker::Act { who: who.to_owned(), key: key.clone(), blamed });
         self.send(ledger, &LedgerDown::Act { n, who: who.to_owned(), key, command, args, recall }, false);
     }
     pub(crate) fn again(&mut self, who: &str, key: String, wait_ms: u64) {
@@ -92,7 +95,7 @@ impl Realm {
         let from = self.answered(n);
         self.tally.late += from.is_some() as u64;
         match from {
-            Some(Asker::Act { who, key }) => self.again(&who, key, self.rules.resend_ms()),
+            Some(Asker::Act { who, key, .. }) => self.again(&who, key, self.rules.resend_ms()),
             Some(Asker::View { who, n }) => {
                 self.tell(&who, &ClientDown::Answer { n, ok: false, result: Value::Null, why: "Le grand livre ne répond pas. Réessaie.".into() })
             }
@@ -189,7 +192,20 @@ impl Realm {
                 self.publish("ledger".into(), Value::Int(boot as i64));
             }
             LedgerUp::Did { n, ok, result, why } => match self.answered(n) {
-                Some(Asker::Act { who, key }) => self.tell(&who, &ClientDown::Done { key, ok, result, why }),
+                Some(Asker::Act { who, key, blamed: None }) => self.tell(&who, &ClientDown::Done { key, ok, result, why }),
+                Some(Asker::Act { who, key, blamed: Some(b) }) => {
+                    // Le grand livre dit seulement si ce signalement est neuf : l'équipe le lira. Qui signale n'apprend rien de plus.
+                    if ok && result == Value::Bool(true) {
+                        self.out.push(Action::Report {
+                            by: who.clone(),
+                            who: b.speaker,
+                            blame: Blame::Voice,
+                            text: String::new(),
+                            heard: vec![(b.at, b.channel.name().into())],
+                        });
+                    }
+                    self.tell(&who, &ClientDown::Done { key, ok, result: Value::Null, why });
+                }
                 Some(Asker::View { who, n }) => self.tell(&who, &ClientDown::Answer { n, ok, result, why }),
                 Some(Asker::Fact { link, n, who, zone }) => {
                     if let Some(zone) = zone.filter(|_| ok) {
@@ -203,7 +219,7 @@ impl Realm {
             },
             LedgerUp::Ties { who, guild, party_open_ms, guild_open_ms } => {
                 let Some(p) = self.people.get_mut(&who) else { return };
-                (p.party_open, p.guild_open) = (party_open_ms, guild_open_ms);
+                (p.tied, p.party_open, p.guild_open) = (true, party_open_ms, guild_open_ms);
                 self.join_guild(&who, &guild);
                 self.tell_bonds(&who);
             }

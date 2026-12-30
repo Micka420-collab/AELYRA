@@ -267,7 +267,7 @@ impl Realm {
     /// Après un redémarrage du Royaume, les groupes reviennent avec leurs membres : chaque zone connaît les liens des siens.
     pub(crate) fn adopt_party(&mut self, who: &str, ties: &Bonds) {
         let Some(p) = self.people.get_mut(who) else { return };
-        if p.guild.is_empty() {
+        if p.guild.is_empty() && !p.tied {
             (p.party_open, p.guild_open) = (ties.party_open_ms, ties.guild_open_ms);
             self.join_guild(who, &ties.guild);
         }

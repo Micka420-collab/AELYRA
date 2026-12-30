@@ -381,6 +381,31 @@ fn quitter_son_groupe_coupe_la_phrase_en_cours() {
 }
 
 #[test]
+fn la_fin_d_une_phrase_ne_va_jamais_aux_auditeurs_de_la_suivante() {
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 1.0).join("cyr", 500.0);
+    b.tell("ana", |r| r.ties.guild = "g:1".into());
+    b.tell("cyr", |r| r.ties.guild = "g:1".into());
+    // Un paquet en retard, et tout arrive à la fois : la fin d'une phrase dite tout près, puis le début d'une autre à la guilde.
+    b.slice("ana", Near, Speech, false);
+    b.wait(20);
+    let first = b.games[&b.seat("ana")].at;
+    b.slice("ana", Near, Speech, true);
+    b.slice("ana", Guild, Speech, false);
+    b.wait(20);
+    let got = |b: &mut Bench, who: &str| b.got(who).into_iter().filter(|c| c.3 > 0).map(|c| (c.1, c.4 - first)).collect::<Vec<_>>();
+    assert_eq!(got(&mut b, "bob"), [(Near, 0), (Near, 1)], "qui écoutait la première phrase en reçoit la fin");
+    assert_eq!(got(&mut b, "cyr"), [(Guild, 2)]);
+
+    // Une tranche coupée avant d'être remise ne ressort pas à la phrase d'après.
+    b.waiting("ana", Near, Speech);
+    b.tell("ana", |r| r.scene = 8);
+    b.wait(5000);
+    b.say("ana", Guild, Speech);
+    assert_eq!((b.hears("bob"), b.got("cyr").iter().filter(|c| c.3 > 0).count()), (names(&[]), 1));
+}
+
+#[test]
 fn des_adversaires_ne_s_entendent_que_si_les_deux_le_veulent() {
     let mut b = Bench::new();
     b.join("ana", 0.0).join("bob", 1.0);

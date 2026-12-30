@@ -22,6 +22,7 @@ unsafe extern "C" {
     fn toy_keep(z: *mut Raw, now: u64);
     fn toy_out(z: *mut Raw, p: *mut u8, cap: usize) -> usize;
     fn toy_event(z: *mut Raw, p: *mut u8, cap: usize) -> usize;
+    fn toy_voice(z: *const Raw, key: *mut u8, port: *mut u16) -> u32;
     fn toy_list(z: *const Raw, p: *mut u8, cap: usize) -> usize;
     fn toy_owed(z: *const Raw) -> usize;
     fn toy_image(z: *const Raw, p: *mut u8, cap: usize) -> usize;
@@ -64,6 +65,8 @@ pub struct Living {
     pub scene: u64,
     pub steps: u64,
     pub connection: u32,
+    /// Le Royaume demande de dire au relais vocal où elle est.
+    pub voice: bool,
 }
 
 // SAFETY, pour toutes les méthodes : `self.0` est valide, et les tampons passés vivent pendant l'appel.
@@ -110,6 +113,12 @@ impl Toy {
     pub fn event(&mut self) -> Option<String> {
         Some(read(|p, n| unsafe { toy_event(self.0, p, n) })).filter(|b| !b.is_empty()).map(|b| String::from_utf8_lossy(&b).into_owned())
     }
+    /// Sa place chez le relais vocal : numéro, clé, port.
+    pub fn voice(&self) -> Option<(u32, [u8; 32], u16)> {
+        let (mut key, mut port) = ([0; 32], 0);
+        let seat = unsafe { toy_voice(self.0, key.as_mut_ptr(), &mut port) };
+        (seat != 0).then_some((seat, key, port))
+    }
     pub fn owed(&self) -> usize {
         unsafe { toy_owed(self.0) }
     }
@@ -131,6 +140,7 @@ impl Toy {
                     scene: w.next()?.parse().ok()?,
                     steps: w.next()?.parse().ok()?,
                     connection: w.next()?.parse().ok()?,
+                    voice: w.next()? == "1",
                 })
             })
             .collect()

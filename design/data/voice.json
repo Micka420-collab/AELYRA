@@ -59,6 +59,7 @@
     "reports_to_silence": 5,
     "reports_window_h": 24,
     "silence_h": 1,
+    "team_silence_max_h": 720,
     "reports_per_day": 5,
     "update_hz": 4,
     "hysteresis": 1.15,

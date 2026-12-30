@@ -12,7 +12,7 @@
 namespace aelyra::net {
 
 constexpr uint32_t kVersion = 1;
-constexpr uint64_t kContract = 0x6603a8abf6b05c08ull;
+constexpr uint64_t kContract = 0x54f964e7a23f99efull;
 
 enum class Role : uint8_t { Zone, Ledger, Voice };
 inline void put(Writer& w, Role v) { w.put(uint8_t(v)); }
@@ -46,9 +46,9 @@ enum class Tone : uint8_t { Info, Travel, Party, Event, Warning };
 inline void put(Writer& w, Tone v) { w.put(uint8_t(v)); }
 inline void get(Reader& r, Tone& v) { uint8_t n = 0; r.get(n); if (n >= 5) r.fail(); else v = Tone(n); }
 
-enum class Blame : uint8_t { Insult, Spam, Cheat, Name, Other };
+enum class Blame : uint8_t { Insult, Spam, Cheat, Name, Other, Voice };
 inline void put(Writer& w, Blame v) { w.put(uint8_t(v)); }
-inline void get(Reader& r, Blame& v) { uint8_t n = 0; r.get(n); if (n >= 5) r.fail(); else v = Blame(n); }
+inline void get(Reader& r, Blame& v) { uint8_t n = 0; r.get(n); if (n >= 6) r.fail(); else v = Blame(n); }
 
 enum class VoiceChannel : uint8_t { Near, Party, Guild };
 inline void put(Writer& w, VoiceChannel v) { w.put(uint8_t(v)); }
@@ -545,7 +545,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace ledger_up
 
-// Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais.
+// Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. `quiet` : une personne de l'équipe a relu ; la voix est coupée autour d'elle pour tant d'heures, zéro la rend.
 namespace ledger_down {
 
 struct Hello { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t server_ms = 0; uint64_t opened_ms = 0; };
@@ -584,6 +584,10 @@ struct Clock { static constexpr uint8_t kTag = 8; uint64_t server_ms = 0; };
 inline void put(Writer& w, const Clock& m) { w.put(m.server_ms); }
 inline void get(Reader& r, Clock& m) { r.get(m.server_ms); }
 
+struct Quiet { static constexpr uint8_t kTag = 9; std::string who; uint16_t hours = 0; };
+inline void put(Writer& w, const Quiet& m) { w.text(m.who, 24); w.put(m.hours); }
+inline void get(Reader& r, Quiet& m) { r.text(m.who, 24); r.get(m.hours); }
+
 // Lit un message entier et appelle `h` avec son type. Rend false si un seul octet ne va pas.
 template <class H> bool decode(std::string_view bytes, H&& h) {
     Reader r(bytes);
@@ -600,17 +604,18 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
         case Online::kTag: { Online m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Place::kTag: { Place m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Clock::kTag: { Clock m; get(r, m); if (!r.done()) return false; h(m); return true; }
+        case Quiet::kTag: { Quiet m; get(r, m); if (!r.done()) return false; h(m); return true; }
         default: return false;
     }
 }
 }  // namespace ledger_down
 
-// Du relais vocal vers le Royaume.
+// Du relais vocal vers le Royaume. `here` donne deux adresses : celle des joueurs, puis `inner`, celle des serveurs de zone, qui passent par le réseau de la maison.
 namespace voice_up {
 
-struct Here { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t boot = 0; std::string address; uint16_t port = 0; };
-inline void put(Writer& w, const Here& m) { w.put(m.contract); w.put(m.boot); w.text(m.address, 64); w.put(m.port); }
-inline void get(Reader& r, Here& m) { r.get(m.contract); r.get(m.boot); r.text(m.address, 64); r.get(m.port); }
+struct Here { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t boot = 0; std::string address; uint16_t port = 0; std::string inner; uint16_t inner_port = 0; };
+inline void put(Writer& w, const Here& m) { w.put(m.contract); w.put(m.boot); w.text(m.address, 64); w.put(m.port); w.text(m.inner, 64); w.put(m.inner_port); }
+inline void get(Reader& r, Here& m) { r.get(m.contract); r.get(m.boot); r.text(m.address, 64); r.get(m.port); r.text(m.inner, 64); r.get(m.inner_port); }
 
 struct Beat { static constexpr uint8_t kTag = 1; uint32_t n = 0; };
 inline void put(Writer& w, const Beat& m) { w.put(m.n); }
@@ -675,7 +680,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace voice_down
 
-// Du jeu vers le relais vocal, un datagramme scellé par message. `pulse` : je suis là, toutes les cinq secondes, chaque seconde en parlant ; `token` rend celui de `check`, zéro sinon ; `ears`, les canaux que je veux entendre (1 autour, 2 groupe, 4 guilde). `sound` : vingt millisecondes d'Opus ; `at` compte ces tranches, `before` répète la précédente, vide s'il n'y en a pas, et `end` ferme la phrase.
+// Du jeu vers le relais vocal, un datagramme scellé par message. `pulse` : je suis là, toutes les cinq secondes, chaque seconde en parlant ; `token` rend celui de `check`, zéro sinon ; `ears`, les canaux que je veux entendre (1 autour, 2 groupe, 4 guilde). `sound` : une trame Opus de vingt millisecondes en mono, toute autre forme est jetée ; `at` compte ces tranches et ne revient jamais en arrière tant que dure la place, même d'une phrase à l'autre ; `before` répète la précédente, vide au début d'une phrase ; `end` la ferme.
 namespace talk_up {
 
 struct Pulse { static constexpr uint8_t kTag = 0; uint16_t t = 0; uint64_t token = 0; uint8_t ears = 0; };

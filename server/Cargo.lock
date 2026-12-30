@@ -49,6 +49,7 @@ name = "aelyra-storm"
 version = "0.1.0"
 dependencies = [
  "aelyra-realm",
+ "aelyra-voice",
  "aelyra-wire",
  "cc",
 ]

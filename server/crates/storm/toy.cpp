@@ -54,12 +54,19 @@ size_t toy_event(ToyZone* z, uint8_t* p, size_t cap) {
     if (n <= cap) z->events.erase(z->events.begin());
     return n;
 }
-// Une ligne par corps vivant : nom, époque, scène, pas, connexion.
+// Notre place chez le relais vocal, s'il y en a une.
+uint32_t toy_voice(const ToyZone* z, uint8_t* key, uint16_t* port) {
+    const VoicePost& v = z->link.voice();
+    std::memcpy(key, v.key.data(), v.key.size());
+    *port = v.port;
+    return v.seat;
+}
+// Une ligne par corps vivant : nom, époque, scène, pas, connexion, voix ouverte.
 size_t toy_list(const ToyZone* z, uint8_t* p, size_t cap) {
     std::string s;
     for (auto& row : z->toys) {
         const Body* b = z->link.find(row.first);
-        s += row.first + " " + std::to_string(b ? b->epoch : 0) + " " + std::to_string(row.second.scene) + " " + std::to_string(row.second.steps) + " " + std::to_string(row.second.connection) + "\n";
+        s += row.first + " " + std::to_string(b ? b->epoch : 0) + " " + std::to_string(row.second.scene) + " " + std::to_string(row.second.steps) + " " + std::to_string(row.second.connection) + " " + std::to_string(b && b->ties.voice) + "\n";
     }
     return give(s, p, cap);
 }

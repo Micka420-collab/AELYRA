@@ -146,17 +146,31 @@ class Books:
         reste : sa copie, partie avant que la personne lise « refusé », pourrait sinon passer un instant plus tard."""
         self.count["acts"] += 1
         known = key in self.w.done.get(World.day_of(key), {}).get(who, {})
-        turned = self.turned.setdefault(who, {})
+        turned, blame = self.turned.setdefault(who, {}), command == "voice.report"
         if known or not (recall or self.stopped or key in turned):
-            answer = self._try(command, lambda: self.game.do(key, who, command, *args))
+            answer = self._try(command, lambda: self._report(key, who, *args) if blame else self.game.do(key, who, command, *args))
             self._after(command, who, args, answer)
+            if blame and answer[0]:                # le Royaume note ce qui est neuf ; « c'était le cinquième » ne sort pas d'ici
+                answer = (True, not known, "")
         else:
-            answer = turned.get(key) or (False, None, "Entre d’abord dans le monde." if recall else "Le comptoir est fermé un moment, pour vérification.")
+            far = "Tu ne l’as pas entendue récemment" if blame else "Entre d’abord dans le monde."
+            answer = turned.get(key) or (False, None, far if recall else "Le comptoir est fermé un moment, pour vérification.")
         if not (answer[0] or known):
             turned[key] = answer
             if len(turned) > REFUSALS:
                 del turned[next(iter(turned))]
         self._did(n, answer)
+
+    def _report(self, key, who, speaker=None, at_ms=0, *_):
+        """Le Royaume a vérifié le reçu du relais vocal : cette voix a bien été envoyée à cette personne, à cette heure. La règle
+        le lit comme sa propre note, puis tout est oublié : personne ne tient la liste de qui a entendu qui."""
+        heard = self.game.voice.heard
+        if type(speaker) is str and type(at_ms) is int:
+            heard[who] = {speaker: min(self.w.now, (at_ms - self.opened) / HOUR)}
+        try:
+            return self.game.do(key, who, "voice.report", speaker)
+        finally:
+            heard.pop(who, None)
 
     def _ask(self, n, who, view, args):
         self.count["asks"] += 1
@@ -235,6 +249,14 @@ class Books:
         else:
             self.present.discard(who)
 
+    def _quiet(self, who, hours):
+        """Décision d'une personne de l'équipe sur une voix. Elle lit dans son journal que c'est fait, ou pourquoi non."""
+        if who not in self.accounts:
+            return self.say("alarm", text="Voix de %s : personnage inconnu, rien n’a changé." % who)
+        ok, _, why = self._try("voix", lambda: self.w.apply(self.game.voice.decide, who, hours))
+        self._tell_account(who)
+        self.say("alarm", text="Voix de %s : %s." % (who, why if not ok else "coupée autour d’elle pour %d h" % hours if hours else "rendue"))
+
     def _clock(self, server_ms):
         self._advance(server_ms)
         self._work(server_ms)
@@ -273,8 +295,11 @@ class Books:
         if what.startswith("guild.") or what == "truce.damage":
             for p in {who, *(a for a in args if type(a) is str and a in self.names)}:
                 self._tell_ties(p)
-        elif what in ("voice.mute", "voice.block"):
+        elif what in ("voice.set", "voice.mute", "voice.block"):
             self._tell_shut(who)
+        elif what == "voice.report" and result:
+            self._tell_account(args[0])
+            self.say("alarm", text="Voix de %s coupée autour d’elle pour %d h, après des signalements sans lien entre eux. Une personne doit relire." % (args[0], g.voice.r["silence_h"]))
         elif what.startswith("market.sell_"):
             self.board.touch(result)
         elif what in ("market.buy", "market.cancel"):
@@ -310,8 +335,16 @@ class Books:
             self.say("ties", who=who, **ties)
 
     def _tell_shut(self, who):
+        """Qui cette personne n'entend pas, et ce qu'il faut savoir de sa voix : ouverte ou non, aux adversaires, coupée jusqu'à quand."""
         v = self.game.voice
-        self.say("shut", who=who, **{name: sorted(p for p in table.get(who, ()) if PERSON.fullmatch(p)) for name, table in (("muted", v.muted), ("blocked", v.blocked))})
+        lists = {name: sorted(p for p in table.get(who, ()) if PERSON.fullmatch(p)) for name, table in (("muted", v.muted), ("blocked", v.blocked))}
+        self.say("shut", who=who, **lists, voice=who in v.on, foes=who in v.foes, silent_ms=self._ms(v.silenced.get(v.account(who))))
+
+    def _tell_account(self, who):
+        """Une voix coupée ou rendue l'est pour tous les personnages du compte."""
+        account = self.accounts.get(who, who)
+        for p in [p for p, a in self.accounts.items() if a == account]:
+            self._tell_shut(p)
 
     def _tell_run(self, run, fresh):
         if run.over is None or fresh:

@@ -55,6 +55,8 @@
   "soft_bytes": 65536, "hard_bytes": 524288, "write_ms": 15000
  },
  "attested_notes": "Commandes qui dépendent d’un lieu : seul le serveur de zone peut les transmettre, après avoir vérifié la distance.",
+ "relayed_notes": "Commandes que le relais vocal exécute lui-même, à chaque phrase : elles ne passent jamais par le grand livre.",
+ "relayed": ["voice.talk", "voice.hush"],
  "attested": ["tide.reach", "tide.gather", "tide.row", "tide.haul", "trail.claim", "dungeon.enter", "meal.eat"],
  "timings_ms": {
   "silence": 45000,

@@ -1,8 +1,9 @@
-//! Tempête : un monde entier dans un seul fil, avec le vrai Royaume (Rust) et les vrais liens de zone (C++).
+//! Tempête : un monde entier dans un seul fil, avec le vrai Royaume et le vrai relais vocal (Rust), et les vrais liens de zone (C++).
 //!
 //! Le réseau, l'horloge et les pannes sont simulés et tirés d'une graine : un échec se rejoue à l'identique. Des joueurs
 //! au hasard entrent, se battent, passent des portes, forment des groupes et coupent leur jeu, pendant que les liens
 //! tombent, que des processus meurent, se figent ou redémarrent. Après chaque événement, on vérifie ce qui doit rester vrai.
+mod air;
 pub mod toy;
 
 use aelyra_realm::{
@@ -74,6 +75,16 @@ pub struct Score {
     pub acts: u64,
     pub setbacks: u64,
     pub runs: u64,
+    pub relay_cuts: u64,
+    pub relay_pauses: u64,
+    pub relay_crashes: u64,
+    pub phrases: u64,
+    /// Tranches de voix remises, et phrases dont on a vérifié qu'elles étaient bien arrivées à quelqu'un.
+    pub clips: u64,
+    pub promised: u64,
+    pub reports: u64,
+    /// Le plus long moment où une voix a survécu au droit de l'entendre, en millisecondes.
+    pub voice_late: Ms,
 }
 impl Score {
     pub fn add(&mut self, o: &Score) {
@@ -90,34 +101,100 @@ impl Score {
         self.acts += o.acts;
         self.setbacks += o.setbacks;
         self.runs += o.runs;
+        self.relay_cuts += o.relay_cuts;
+        self.relay_pauses += o.relay_pauses;
+        self.relay_crashes += o.relay_crashes;
+        self.phrases += o.phrases;
+        self.clips += o.clips;
+        self.promised += o.promised;
+        self.reports += o.reports;
+        self.voice_late = self.voice_late.max(o.voice_late);
     }
 }
 
 enum Ev {
     Ring,
     RealmBirth,
-    ToRealm { link: Link, bytes: Vec<u8> },
-    RealmDown { link: Link },
-    HostBirth { h: usize },
-    HostTick { h: usize, life: u32 },
-    HostDial { h: usize, life: u32 },
-    HostResume { h: usize, life: u32 },
-    ToHost { h: usize, link: Link, bytes: Vec<u8> },
-    HostDown { h: usize, link: Link },
-    HangUp { h: usize, life: u32, conn: u32, politely: bool },
+    ToRealm {
+        link: Link,
+        bytes: Vec<u8>,
+    },
+    RealmDown {
+        link: Link,
+    },
+    HostBirth {
+        h: usize,
+    },
+    HostTick {
+        h: usize,
+        life: u32,
+    },
+    HostDial {
+        h: usize,
+        life: u32,
+    },
+    HostResume {
+        h: usize,
+        life: u32,
+    },
+    ToHost {
+        h: usize,
+        link: Link,
+        bytes: Vec<u8>,
+    },
+    HostDown {
+        h: usize,
+        link: Link,
+    },
+    HangUp {
+        h: usize,
+        life: u32,
+        conn: u32,
+        politely: bool,
+    },
     LedgerDial,
-    ToLedger { link: Link, bytes: Vec<u8> },
-    LedgerDown { link: Link },
+    ToLedger {
+        link: Link,
+        bytes: Vec<u8>,
+    },
+    LedgerDown {
+        link: Link,
+    },
     OldDial,
-    ToOld { link: Link, bytes: Vec<u8> },
-    Step { c: usize },
-    ToClient { c: usize, link: Link, bytes: Vec<u8> },
-    ClientDown { c: usize, link: Link },
-    Resend { c: usize, key: String },
-    Login { c: usize, port: u16, ticket: [u8; 16], conn: u32 },
-    GameLost { c: usize, conn: u32 },
+    ToOld {
+        link: Link,
+        bytes: Vec<u8>,
+    },
+    Step {
+        c: usize,
+    },
+    ToClient {
+        c: usize,
+        link: Link,
+        bytes: Vec<u8>,
+    },
+    ClientDown {
+        c: usize,
+        link: Link,
+    },
+    Resend {
+        c: usize,
+        key: String,
+    },
+    Login {
+        c: usize,
+        port: u16,
+        ticket: [u8; 16],
+        conn: u32,
+    },
+    GameLost {
+        c: usize,
+        conn: u32,
+    },
     Fault,
     Quiet,
+    /// Tout ce qui touche au relais vocal.
+    Air(air::Ev),
 }
 
 /// Une connexion entre le Royaume et un pair : deux files qui gardent l'ordre, et le moment où chacune cesse de livrer.
@@ -136,6 +213,7 @@ enum PeerId {
     Ledger,
     /// Un grand livre d'avant, resté allumé sur une autre machine. Il rappelle, et rien de vrai ne doit lui parvenir.
     Old,
+    Voice(usize),
 }
 
 struct Host {
@@ -167,6 +245,7 @@ struct Client {
     acts: BTreeMap<String, (String, bool)>,
     invited: Option<String>,
     fighting: bool,
+    headset: air::Headset,
 }
 
 /// Le grand livre de l'essai : il n'exécute une clé qu'une fois, comme le vrai.
@@ -184,6 +263,7 @@ struct Books {
     ever: BTreeMap<String, BTreeSet<String>>,
     seen_in: BTreeSet<(String, String)>,
     count: u64,
+    moods: HashMap<String, air::Mood>,
 }
 
 pub struct Storm {
@@ -222,6 +302,11 @@ pub struct Storm {
     acked: BTreeSet<String>,
     /// Portes que l'équipe a fermées, et jusqu'à quand.
     shut: HashMap<String, Ms>,
+    // la voix
+    voice_rules: aelyra_voice::rules::Rules,
+    airs: Vec<air::Air>,
+    truth: Vec<air::Truth>,
+    receipts: air::Receipts,
     pub score: Score,
     pub faults: Vec<String>,
     pub trace: Option<Vec<String>>,
@@ -229,10 +314,16 @@ pub struct Storm {
 
 const OPENED: Ms = 1_800_000_000_000;
 
+/// Les vraies données du jeu, pour le Royaume et pour le relais vocal.
+pub struct Data {
+    pub realm: Rules,
+    pub voice: aelyra_voice::rules::Rules,
+}
+
 impl Storm {
-    pub fn new(seed: u64, cfg: Config, rules: &Rules) -> Self {
+    pub fn new(seed: u64, cfg: Config, data: &Data) -> Self {
         let cfg = Config { slots: cfg.slots - (seed % 2) as u8, ..cfg }; // une graine sur deux manque de place
-        let mut rules = rules.clone();
+        let mut rules = data.realm.clone();
         for r in &mut rules.regions {
             (r.soft, r.hard) = if r.kind == aelyra_realm::rules::Kind::Instance { (8, 8) } else { (cfg.soft, cfg.hard) };
             r.max = 6;
@@ -268,6 +359,10 @@ impl Storm {
             refused: BTreeSet::new(),
             acked: BTreeSet::new(),
             shut: HashMap::new(),
+            voice_rules: data.voice.clone(),
+            airs: vec![],
+            truth: vec![],
+            receipts: air::Receipts::default(),
             score: Score::default(),
             faults: vec![],
             trace: None,
@@ -291,6 +386,7 @@ impl Storm {
             s.push(30_000, Ev::Fault);
         }
         s.push(cfg.storm + cfg.calm / 2, Ev::Quiet);
+        s.air_start();
         s
     }
 
@@ -377,6 +473,7 @@ impl Storm {
                             t.keep(now);
                         }
                     });
+                    self.spots(h);
                     self.push(500, Ev::HostTick { h, life });
                 }
             }
@@ -450,6 +547,7 @@ impl Storm {
             Ev::Fault => self.fault(),
             // L'équipe a fini ses mises à jour : tous les serveurs accueillent de nouveau.
             Ev::Quiet => (0..self.hosts.len()).for_each(|h| self.realm_event(Event::Drain { zone: format!("z{h}"), on: false })),
+            Ev::Air(ev) => self.air_play(ev),
         }
     }
 
@@ -472,6 +570,7 @@ impl Storm {
     fn realm_event(&mut self, ev: Event) {
         let Some(realm) = &mut self.realm else { return };
         let before = realm.tally.transfers;
+        let books = matches!(ev, Event::FromLedger { .. });
         let mut out = vec![];
         realm.handle(self.now, ev, &mut out);
         let bad = realm.audit();
@@ -483,6 +582,7 @@ impl Storm {
         if let Some(why) = bad.into_iter().next() {
             self.fail(format!("royaume : {why}"));
         }
+        self.witness(books);
         for a in out {
             match a {
                 Action::Send { to, bytes, .. } => to.into_iter().for_each(|l| self.down_send(l, bytes.to_vec())),
@@ -497,6 +597,13 @@ impl Storm {
                 Action::Ledger { boot } => self.ledger_boot = boot,
                 Action::Barred { rows } => self.barred = rows,
                 Action::Signal { who, kind, detail } => self.note(|| format!("signal {kind} {who} {detail}")),
+                Action::Report { by, who, blame: Blame::Voice, heard, .. } => {
+                    self.score.reports += 1;
+                    let at = heard.first().map_or(0, |(at, _)| *at);
+                    if !self.receipts.given.contains(&(by.clone(), who.clone(), at)) {
+                        self.fail(format!("{by} signale {who}, que personne ne lui a fait entendre"));
+                    }
+                }
                 Action::Report { .. } => {}
             }
         }
@@ -510,7 +617,11 @@ impl Storm {
     fn to_realm(&mut self, link: Link, bytes: &[u8]) {
         let Some(peer) = self.pipes.get(&link).map(|p| p.peer) else { return };
         let ev = match peer {
-            PeerId::Client(_) => ClientUp::decode(bytes).map(|msg| Event::FromClient { link, msg }),
+            PeerId::Client(c) => ClientUp::decode(bytes).map(|msg| match msg {
+                ClientUp::Voice { permit } => self.permit_shown(link, c, &permit),
+                msg => Event::FromClient { link, msg },
+            }),
+            PeerId::Voice(_) => VoiceUp::decode(bytes).map(|msg| Event::FromVoice { link, msg }),
             PeerId::Host(_) => ZoneUp::decode(bytes).map(|msg| Event::FromZone { link, msg }),
             PeerId::Ledger | PeerId::Old => LedgerUp::decode(bytes).map(|msg| Event::FromLedger { link, msg }),
         };
@@ -576,6 +687,7 @@ impl Storm {
             PeerId::Host(h) => Ev::ToHost { h, link, bytes },
             PeerId::Ledger => Ev::ToLedger { link, bytes },
             PeerId::Old => Ev::ToOld { link, bytes },
+            PeerId::Voice(a) => Ev::Air(air::Ev::FromRealm { a, link, bytes }),
         };
         self.push_at(at, ev);
     }
@@ -584,6 +696,7 @@ impl Storm {
             PeerId::Client(c) => Ev::ClientDown { c, link },
             PeerId::Host(h) => Ev::HostDown { h, link },
             PeerId::Ledger | PeerId::Old => Ev::LedgerDown { link },
+            PeerId::Voice(a) => Ev::Air(air::Ev::Down { a, link }),
         }
     }
     /// Le Royaume ferme : ce qu'il a déjà écrit arrive encore, puis le pair apprend la fin.
@@ -618,7 +731,7 @@ impl Storm {
             .iter()
             .filter(|Reverse((at, seq))| {
                 matches!(self.todo.get(seq), Some(Ev::ToRealm { link: l, .. }) if *l == link && *at > now + up)
-                    || matches!(self.todo.get(seq), Some(Ev::ToClient { link: l, .. } | Ev::ToHost { link: l, .. } | Ev::ToLedger { link: l, .. }) if *l == link && *at > now + down)
+                    || matches!(self.todo.get(seq), Some(Ev::ToClient { link: l, .. } | Ev::ToHost { link: l, .. } | Ev::ToLedger { link: l, .. } | Ev::Air(air::Ev::FromRealm { link: l, .. })) if *l == link && *at > now + down)
             })
             .map(|Reverse((_, seq))| *seq)
             .collect();
@@ -806,6 +919,7 @@ impl Storm {
             return;
         };
         let mut out = vec![];
+        let now = self.now;
         let b = &mut self.books;
         match msg {
             LedgerDown::Hello { .. } => {
@@ -816,6 +930,25 @@ impl Storm {
                         Some(members) => LedgerUp::Run { run: run.clone(), dungeon: "essai".into(), members: members.iter().cloned().collect(), fresh: false },
                         None => LedgerUp::Over { run: run.clone() },
                     });
+                }
+            }
+            LedgerDown::Act { n, who, key, command, args, recall } if command == "voice.report" => {
+                // Le Royaume ne laisse passer que ce qu'un reçu prouve.
+                let heard = matches!(args.as_slice(), [Value::Text(him), Value::Int(at)] if self.receipts.given.contains(&(who.clone(), him.clone(), *at as Ms)));
+                if !recall && !heard {
+                    self.fail(format!("un reçu inventé par {who} a passé"));
+                    return;
+                }
+                if recall && self.receipts.asked.get(&key) == Some(&Some(self.births)) {
+                    self.fail(format!("un vrai reçu de {who} a été refusé"));
+                    return;
+                }
+                out.push(LedgerUp::Did { n, ok: !recall, result: Value::Bool(!recall), why: String::new() });
+            }
+            LedgerDown::Quiet { who, hours } => {
+                if let Some(m) = b.moods.get_mut(&who) {
+                    m.silent = if hours == 0 { 0 } else { now + hours as Ms * 3_600_000 };
+                    out.push(m.shut(&who));
                 }
             }
             LedgerDown::Act { n, who, key, args, recall, .. } => {
@@ -885,8 +1018,9 @@ impl Storm {
                 }
             }
             LedgerDown::Online { who, .. } => {
-                let guild = format!("g:{}", who.bytes().map(u32::from).sum::<u32>() % 3);
-                out.push(LedgerUp::Ties { who, guild, party_open_ms: 0, guild_open_ms: 0 });
+                if let Some(m) = b.moods.get(&who) {
+                    out.extend([m.ties(&who), m.shut(&who)]);
+                }
             }
             LedgerDown::Clock { .. } => {}
             LedgerDown::Away { why } => self.fail(format!("le bon grand livre a été renvoyé : {why}")),
@@ -909,6 +1043,7 @@ impl Storm {
         let calm = self.now >= self.calm_at;
         let pause = if calm { self.rng.within(300, 1500) } else { self.rng.within(100, 2500) };
         self.push(pause, Ev::Step { c });
+        self.voice_step(c);
         if self.clients[c].link.is_none() {
             if self.now >= self.clients[c].dial_at && self.realm.is_some() {
                 let link = self.pipe(PeerId::Client(c));
@@ -1066,6 +1201,8 @@ impl Storm {
             }
             ClientDown::Again { key, wait_ms } => self.push(wait_ms.into(), Ev::Resend { c, key }),
             ClientDown::Invited { who, .. } => self.clients[c].invited = Some(who),
+            ClientDown::Voice { seat, key, port, .. } => self.voice_place(c, seat, key, port),
+            ClientDown::Voiceless { why } => self.voiceless(c, why),
             ClientDown::Closed { why: End::Flood, .. } => self.fail(format!("{} pris pour un robot", self.clients[c].who)),
             _ => {}
         }
@@ -1188,6 +1325,7 @@ impl Storm {
                 self.excused.insert(who.clone());
             }
         }
+        self.witness(true);
         for link in self.pipes.iter().filter(|(_, p)| !p.dead).map(|(l, _)| *l).collect::<BTreeSet<_>>() {
             self.cut(link);
         }
@@ -1269,6 +1407,7 @@ impl Storm {
         if missing.len() > late {
             bad.push(format!("{} faits perdus alors que leur serveur n’est jamais tombé, dont {}", missing.len() - late, missing[0]));
         }
+        self.voice_unsettled(&mut bad);
         bad
     }
 }
@@ -1300,13 +1439,14 @@ impl Storm {
 }
 
 /// Lit les vraies données du jeu.
-pub fn rules() -> Result<Rules, String> {
-    Rules::read(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../design/data"))
+pub fn rules() -> Result<Data, String> {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../design/data");
+    Ok(Data { realm: Rules::read(&folder)?, voice: aelyra_voice::rules::Rules::read(&folder)? })
 }
 
 /// Joue plusieurs graines sur plusieurs fils, pendant `budget` au plus. S'arrête à la première promesse rompue.
 /// Rend le nombre de graines jouées et leur bilan, ou la première graine fautive.
-pub fn sweep(from: u64, seeds: u64, budget: std::time::Duration, cfg: Config, rules: &Rules) -> Result<(u64, Score), (u64, Vec<String>)> {
+pub fn sweep(from: u64, seeds: u64, budget: std::time::Duration, cfg: Config, rules: &Data) -> Result<(u64, Score), (u64, Vec<String>)> {
     use std::sync::{
         Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering::Relaxed},

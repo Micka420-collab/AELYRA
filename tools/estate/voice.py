@@ -291,6 +291,17 @@ class Voice:
             return True                            # une personne de l'équipe doit relire
         return False
 
+    def decide(self, who, hours):
+        """Une personne de l'équipe a relu : voix coupée autour de ce compte pour tant d'heures, ou rendue avec zéro.
+
+        Les signalements relus ne comptent plus. Sinon, le suivant recouperait aussitôt une voix qu'on vient de rendre."""
+        need(0 <= hours <= self.r["team_silence_max_h"], "Durée hors des limites")
+        them = self.account(who)
+        self.w.assign(self.reports, them, None)
+        self.w.assign(self.silenced, them, self.w.now + hours if hours else None)
+        if hours and who not in self.channel:
+            self.w.assign(self.talking, who, None)
+
 
 def independent(rows):
     """Signalements sans groupe ni guilde en commun, choisis dans l'ordre d'arrivée."""

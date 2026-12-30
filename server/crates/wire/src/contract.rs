@@ -3,7 +3,7 @@ use crate::*;
 
 pub const VERSION: u32 = 1;
 /// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.
-pub const CONTRACT: u64 = 0x6603a8abf6b05c08;
+pub const CONTRACT: u64 = 0x54f964e7a23f99ef;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Role { Zone, Ledger, Voice }
@@ -94,10 +94,10 @@ impl Wire for Tone {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Blame { Insult, Spam, Cheat, Name, Other }
+pub enum Blame { Insult, Spam, Cheat, Name, Other, Voice }
 impl Blame {
-    pub const ALL: [Self; 5] = [Self::Insult, Self::Spam, Self::Cheat, Self::Name, Self::Other];
-    pub fn name(self) -> &'static str { ["insult", "spam", "cheat", "name", "other"][self as usize] }
+    pub const ALL: [Self; 6] = [Self::Insult, Self::Spam, Self::Cheat, Self::Name, Self::Other, Self::Voice];
+    pub fn name(self) -> &'static str { ["insult", "spam", "cheat", "name", "other", "voice"][self as usize] }
 }
 impl Wire for Blame {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
@@ -1129,7 +1129,7 @@ impl Wire for LedgerUp {
     }
 }
 
-/// Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais.
+/// Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. `quiet` : une personne de l'équipe a relu ; la voix est coupée autour d'elle pour tant d'heures, zéro la rend.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LedgerDown {
     Hello { contract: u64, server_ms: u64, opened_ms: u64 },
@@ -1141,6 +1141,7 @@ pub enum LedgerDown {
     Online { who: String, name: String, account: String },
     Place { who: String, region: String, run: String },
     Clock { server_ms: u64 },
+    Quiet { who: String, hours: u16 },
 }
 impl LedgerDown {
     pub fn name(&self) -> &'static str {
@@ -1154,6 +1155,7 @@ impl LedgerDown {
             Self::Online { .. } => "online",
             Self::Place { .. } => "place",
             Self::Clock { .. } => "clock",
+            Self::Quiet { .. } => "quiet",
         }
     }
 }
@@ -1215,6 +1217,11 @@ impl Wire for LedgerDown {
                 o.push(8);
                 server_ms.put(o)?;
             }
+            Self::Quiet { who, hours } => {
+                o.push(9);
+                put_str(o, who, 24)?;
+                hours.put(o)?;
+            }
         }
         Ok(())
     }
@@ -1229,15 +1236,16 @@ impl Wire for LedgerDown {
             6 => Self::Online { who: r.str(24)?, name: r.str(40)?, account: r.str(64)? },
             7 => Self::Place { who: r.str(24)?, region: r.str(24)?, run: r.str(24)? },
             8 => Self::Clock { server_ms: u64::get(r)? },
+            9 => Self::Quiet { who: r.str(24)?, hours: u16::get(r)? },
             _ => return Err(Bad::Choice),
         })
     }
 }
 
-/// Du relais vocal vers le Royaume.
+/// Du relais vocal vers le Royaume. `here` donne deux adresses : celle des joueurs, puis `inner`, celle des serveurs de zone, qui passent par le réseau de la maison.
 #[derive(Clone, Debug, PartialEq)]
 pub enum VoiceUp {
-    Here { contract: u64, boot: u64, address: String, port: u16 },
+    Here { contract: u64, boot: u64, address: String, port: u16, inner: String, inner_port: u16 },
     Beat { n: u32 },
 }
 impl VoiceUp {
@@ -1251,12 +1259,14 @@ impl VoiceUp {
 impl Wire for VoiceUp {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
         match self {
-            Self::Here { contract, boot, address, port } => {
+            Self::Here { contract, boot, address, port, inner, inner_port } => {
                 o.push(0);
                 contract.put(o)?;
                 boot.put(o)?;
                 put_str(o, address, 64)?;
                 port.put(o)?;
+                put_str(o, inner, 64)?;
+                inner_port.put(o)?;
             }
             Self::Beat { n } => {
                 o.push(1);
@@ -1267,7 +1277,7 @@ impl Wire for VoiceUp {
     }
     fn get(r: &mut Reader) -> Result<Self, Bad> {
         Ok(match r.u8()? {
-            0 => Self::Here { contract: u64::get(r)?, boot: u64::get(r)?, address: r.str(64)?, port: u16::get(r)? },
+            0 => Self::Here { contract: u64::get(r)?, boot: u64::get(r)?, address: r.str(64)?, port: u16::get(r)?, inner: r.str(64)?, inner_port: u16::get(r)? },
             1 => Self::Beat { n: u32::get(r)? },
             _ => return Err(Bad::Choice),
         })
@@ -1355,7 +1365,7 @@ impl Wire for VoiceDown {
     }
 }
 
-/// Du jeu vers le relais vocal, un datagramme scellé par message. `pulse` : je suis là, toutes les cinq secondes, chaque seconde en parlant ; `token` rend celui de `check`, zéro sinon ; `ears`, les canaux que je veux entendre (1 autour, 2 groupe, 4 guilde). `sound` : vingt millisecondes d'Opus ; `at` compte ces tranches, `before` répète la précédente, vide s'il n'y en a pas, et `end` ferme la phrase.
+/// Du jeu vers le relais vocal, un datagramme scellé par message. `pulse` : je suis là, toutes les cinq secondes, chaque seconde en parlant ; `token` rend celui de `check`, zéro sinon ; `ears`, les canaux que je veux entendre (1 autour, 2 groupe, 4 guilde). `sound` : une trame Opus de vingt millisecondes en mono, toute autre forme est jetée ; `at` compte ces tranches et ne revient jamais en arrière tant que dure la place, même d'une phrase à l'autre ; `before` répète la précédente, vide au début d'une phrase ; `end` la ferme.
 #[derive(Clone, Debug, PartialEq)]
 pub enum TalkUp {
     Pulse { t: u16, token: u64, ears: u8 },

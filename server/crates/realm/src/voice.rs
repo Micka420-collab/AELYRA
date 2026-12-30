@@ -55,14 +55,23 @@ impl Singer {
     }
 }
 
+/// Une voix signalée, prouvée par le reçu du relais : qui, quand, et par quel canal. Aucun son n'a été gardé.
+#[derive(Clone, Debug)]
+pub(crate) struct Blamed {
+    pub speaker: String,
+    pub at: Ms,
+    pub channel: VoiceChannel,
+}
+
 /// Le relais écouté, et les places des serveurs de zone.
 #[derive(Clone)]
 pub(crate) struct Relay {
     pub link: Option<Link>,
     pub boot: u64,
     pub ready: bool,
-    address: String,
-    port: u16,
+    /// Où l'écoutent les joueurs, et où l'écoutent les serveurs de zone, souvent par un autre chemin.
+    address: (String, u16),
+    inner: (String, u16),
     pub seen: Ms,
     /// Clé des reçus : la même tant que vit ce Royaume, pour qu'un signalement survive à une reprise du relais.
     proof: [u8; 32],
@@ -79,8 +88,8 @@ impl Relay {
             link: None,
             boot: 0,
             ready: false,
-            address: String::new(),
-            port: 0,
+            address: Default::default(),
+            inner: Default::default(),
             seen: 0,
             check: receipt::key(&proof),
             proof,
@@ -104,6 +113,10 @@ impl Realm {
     pub fn has_relay(&self) -> bool {
         self.relay.ready
     }
+    /// Les canaux ouverts à cette personne en ce moment. Aucun si sa voix est fermée, quelle qu'en soit la raison.
+    pub fn voice_open(&self, who: &str) -> Option<VoiceOpen> {
+        self.heard_on(self.people.get(who)?).ok()
+    }
     /// Le relais est là, et nous savons où est chacun.
     fn on_air(&self) -> bool {
         self.relay.ready && self.awake()
@@ -123,7 +136,7 @@ impl Realm {
 
     pub(crate) fn from_relay(&mut self, link: Link, msg: VoiceUp) {
         match msg {
-            VoiceUp::Here { contract, boot, address, port } => {
+            VoiceUp::Here { contract, boot, address, port, inner, inner_port } => {
                 // Un seul relais à la fois : deux moitiés du monde ne s'entendraient pas. Le dernier démarré reste.
                 let why = if contract != CONTRACT {
                     "Le relais vocal parle une autre version du contrat"
@@ -144,7 +157,8 @@ impl Realm {
                 }
                 self.silent_air(); // « me voici » veut dire « je ne tiens rien », même dit deux fois sur le même lien
                 let r = &mut self.relay;
-                (r.link, r.boot, r.ready, r.seen, r.address, r.port) = (Some(link), boot, true, self.now, address, port);
+                (r.link, r.boot, r.ready, r.seen) = (Some(link), boot, true, self.now);
+                (r.address, r.inner) = ((address, port), (inner, inner_port));
                 self.air();
             }
             VoiceUp::Beat { n } if self.relay.link == Some(link) => {
@@ -220,7 +234,7 @@ impl Realm {
             self.relay.untuned.extend(self.scenes.values().filter(|s| s.zone == id).flat_map(|s| s.people.iter().cloned()));
         }
         if let Some(Post { seat, key }) = self.relay.posts.get(id).cloned() {
-            let (address, port) = (self.relay.address.clone(), self.relay.port);
+            let (address, port) = self.relay.inner.clone();
             self.to_zone(id, &ZoneDown::Voice { seat, key, address, port });
         }
     }
@@ -316,7 +330,7 @@ impl Realm {
                     }
                 }
                 if fresh {
-                    let (address, port) = (self.relay.address.clone(), self.relay.port);
+                    let (address, port) = self.relay.address.clone();
                     self.tell(who, &ClientDown::Voice { seat: post.seat, key: post.key, address, port });
                 }
             }
@@ -341,11 +355,11 @@ impl Realm {
     // -- signaler une voix ---------------------------------------------------------------------
     /// Un signalement montre un reçu : qui, quand, sur quel canal, et la signature du relais. S'il est vrai, rend ce que le grand
     /// livre a besoin de savoir ; il jugera du temps écoulé et du reste.
-    pub(crate) fn receipt(&self, who: &str, args: &[Value]) -> Option<Vec<Value>> {
+    pub(crate) fn receipt(&self, who: &str, args: &[Value]) -> Option<Blamed> {
         let [Value::Text(speaker), Value::Int(at), Value::Text(channel), Value::Text(proof)] = args else { return None };
         let channel = VoiceChannel::ALL.into_iter().find(|c| c.name() == channel)?;
         let (at_ms, proof) = (u64::try_from(*at).ok()?, unhex(proof)?);
-        receipt::good(&self.relay.check, who, speaker, at_ms, channel, &proof).then(|| vec![Value::Text(speaker.clone()), Value::Int(*at)])
+        receipt::good(&self.relay.check, who, speaker, at_ms, channel, &proof).then(|| Blamed { speaker: speaker.clone(), at: at_ms, channel })
     }
 
     /// Voir `audit`.

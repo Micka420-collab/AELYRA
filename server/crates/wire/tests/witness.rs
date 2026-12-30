@@ -14,6 +14,12 @@ fn again(group: &str, bytes: &[u8]) -> Option<Vec<u8>> {
         "zone_down" => go::<ZoneDown>(bytes),
         "ledger_up" => go::<LedgerUp>(bytes),
         "ledger_down" => go::<LedgerDown>(bytes),
+        "voice_up" => go::<VoiceUp>(bytes),
+        "voice_down" => go::<VoiceDown>(bytes),
+        "talk_up" => go::<TalkUp>(bytes),
+        "talk_down" => go::<TalkDown>(bytes),
+        "post_up" => go::<PostUp>(bytes),
+        "post_down" => go::<PostDown>(bytes),
         _ => panic!("groupe inconnu : {group}"),
     }
 }

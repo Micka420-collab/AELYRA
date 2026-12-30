@@ -6,6 +6,7 @@
 //! POST /annonce    {"text": …}
 //! POST /vidage     {"zone": …, "on": true}   404 si ce serveur de zone n'est pas connu
 //! POST /expulsion  {"who": …, "hours": …}
+//! POST /voix       {"who": …, "hours": …}    coupe sa voix autour d'elle, 0 la rend ; la suite se lit dans les signaux
 //! ```
 //!
 //! Les commandes demandent l'en-tête « Authorization: Bearer <jeton> » ; le jeton est dans `admin.key`.
@@ -96,6 +97,7 @@ async fn one(mut tcp: TcpStream, line: &Line, stats: &Stats, token: &[u8]) {
                 match command(path, &r.body, crate::clock::wall() as u64) {
                     // Une faute de frappe dirait « fait », et quelqu'un arrêterait un serveur encore plein.
                     Ok(Event::Drain { zone, .. }) if !world(stats).contains(&format!("aelyra_zone_up{{zone=\"{zone}\"}}")) => (404, "serveur de zone inconnu\n".into()),
+                    Ok(Event::Quiet { .. }) if !world(stats).lines().any(|l| l == "aelyra_ledger_up 1") => (503, "le grand livre est absent\n".into()),
                     Ok(event) => (if line.event(event).await { 200 } else { 503 }, "fait\n".into()),
                     Err(why) => (400, format!("{why}\n")),
                 }
@@ -131,6 +133,11 @@ fn command(path: &str, body: &[u8], now: u64) -> Result<Event, &'static str> {
             let hours = j["hours"].as_f64().filter(|h| (0.0..=24.0 * 365.0).contains(h)).ok_or("« hours » manque : de 0 à 8760")?;
             Ok(Event::Expel { who, until: now + (hours * 3_600_000.0) as u64 })
         }
+        "/voix" => {
+            let who = text("who").filter(|w| keys::good_who(w)).ok_or("« who » manque : c:…")?;
+            let hours = j["hours"].as_u64().filter(|h| *h <= 720).ok_or("« hours » manque : de 0 à 720, sans virgule")?;
+            Ok(Event::Quiet { who, hours: hours as u16 })
+        }
         _ => Err("commande inconnue"),
     }
 }
@@ -148,12 +155,15 @@ mod tests {
             ("/vidage", r#"{"zone":"z1"}"#, "« on » manque : true ou false"),
             ("/expulsion", r#"{"who":"lisane","hours":1}"#, "« who » manque : c:…"),
             ("/expulsion", r#"{"who":"c:lisane","hours":-1}"#, "« hours » manque : de 0 à 8760"),
+            ("/voix", r#"{"who":"c:lisane","hours":0.5}"#, "« hours » manque : de 0 à 720, sans virgule"),
+            ("/voix", r#"{"who":"c:lisane"}"#, "« hours » manque : de 0 à 720, sans virgule"),
             ("/tout-effacer", "{}", "commande inconnue"),
         ] {
             assert_eq!(command(path, body.as_bytes(), 0).err(), Some(why), "{path} {body}");
         }
         assert!(matches!(command("/expulsion", br#"{"who":"c:lisane","hours":0.5}"#, 1000), Ok(Event::Expel { who, until: 1_801_000 }) if who == "c:lisane"));
         assert!(matches!(command("/vidage", br#"{"zone":"z1","on":false}"#, 0), Ok(Event::Drain { on: false, .. })));
+        assert!(matches!(command("/voix", br#"{"who":"c:lisane","hours":0}"#, 0), Ok(Event::Quiet { who, hours: 0 }) if who == "c:lisane"));
         assert!(same(b"abc", b"abc") && !same(b"abc", b"abd") && !same(b"", b"abc"));
     }
 }

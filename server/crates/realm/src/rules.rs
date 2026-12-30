@@ -154,6 +154,8 @@ pub struct Rules {
     pub strikes: u32,
     pub in_flight: u32,
     pub attested: BTreeSet<String>,
+    /// Commandes tenues par le relais vocal.
+    pub relayed: BTreeSet<String>,
     pub party_max: usize,
     pub invite: Ms,
     pub absent: Ms,
@@ -324,6 +326,7 @@ impl Rules {
             strikes: whole(&net, "strikes", at)? as u32,
             in_flight: whole(&net, "in_flight", at)? as u32,
             attested: rows(&net, "attested", at)?.iter().filter_map(|v| v.as_str()).map(str::to_owned).collect(),
+            relayed: rows(&net, "relayed", at)?.iter().filter_map(|v| v.as_str()).map(str::to_owned).collect(),
             party_max: whole(&net["party"], "max", at)? as usize,
             invite: whole(&net["party"], "invite_ms", at)?,
             absent: whole(&net["party"], "absent_ms", at)?,

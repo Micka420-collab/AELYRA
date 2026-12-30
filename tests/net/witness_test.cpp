@@ -1,5 +1,6 @@
 // Les messages témoins, écrits par la référence Python : mêmes acceptations, mêmes refus, mêmes octets.
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <string>
 
@@ -17,7 +18,14 @@ static bool read(const std::string& group, const std::string& b, std::string& ou
     if (group == "zone_down") return zone_down::decode(b, back);
     if (group == "ledger_up") return ledger_up::decode(b, back);
     if (group == "ledger_down") return ledger_down::decode(b, back);
-    return false;
+    if (group == "voice_up") return voice_up::decode(b, back);
+    if (group == "voice_down") return voice_down::decode(b, back);
+    if (group == "talk_up") return talk_up::decode(b, back);
+    if (group == "talk_down") return talk_down::decode(b, back);
+    if (group == "post_up") return post_up::decode(b, back);
+    if (group == "post_down") return post_down::decode(b, back);
+    std::printf("GROUPE INCONNU %s\n", group.c_str());
+    std::exit(1);
 }
 
 int main(int argc, char** argv) {

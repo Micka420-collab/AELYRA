@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 aelyra-realm = { path = "../realm" }
+aelyra-voice = { path = "../voice" }
 aelyra-wire = { path = "../wire" }
 
 [build-dependencies]

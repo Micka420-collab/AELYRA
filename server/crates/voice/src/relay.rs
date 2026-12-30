@@ -370,7 +370,16 @@ impl Relay {
                 let Some(&ix) = self.seats.get(&seat) else { return };
                 match msg {
                     TalkUp::Pulse { t, ears, token: _ } => self.pulse(ix, t, ears, lost, out),
-                    TalkUp::Sound { at, channel, mode, end, opus, before } => self.sound(ix, at, channel, mode, end, opus, before),
+                    TalkUp::Sound { at, channel, mode, end, opus, before } => {
+                        let mode = if channel == Near { mode } else { VoiceMode::Speech }; // un canal se parle toujours pareil
+                        // Une autre phrase commence avant que la tournée ait remis la fin de celle-ci : elle part d'abord, à ceux
+                        // qui l'écoutaient. Mêlées, la fin d'un mot dit tout près irait à toute la guilde.
+                        let other = |p: &Person| !p.fresh.is_empty() && p.talk.as_ref().is_some_and(|t| t.over || (t.channel, t.mode) != (channel, mode));
+                        if self.now > self.toured && self.person(ix).is_some_and(other) {
+                            self.tour(out);
+                        }
+                        self.sound(ix, at, channel, mode, end, opus, before);
+                    }
                 }
             }
             Event::Post { seat, msg } => match msg {
@@ -630,7 +639,6 @@ impl Relay {
     /// Cette personne peut-elle parler ainsi, ici et maintenant ? Si oui, sa phrase est ouverte.
     fn admit(&mut self, ix: usize, channel: VoiceChannel, mode: VoiceMode, first: u16) -> VoiceHeld {
         let (now, realm) = (self.now, self.realm());
-        let mode = if channel == Near { mode } else { VoiceMode::Speech };
         let Some(p) = self.people.get(ix).and_then(Option::as_deref) else { return VoiceHeld::Closed };
         if !p.open[channel as usize] {
             return VoiceHeld::Closed;
@@ -677,10 +685,11 @@ impl Relay {
         self.mark_hearers(ix);
         VoiceHeld::Free
     }
-    /// Ferme la phrase en cours.
+    /// Ferme la phrase en cours. Ce qui n'a pas encore été remis ne le sera jamais : la phrase suivante a d'autres auditeurs.
     fn hush(&mut self, ix: usize) {
         self.mark_hearers(ix);
         let Some(p) = self.person_mut(ix) else { return };
+        p.fresh.clear();
         let Some(talk) = p.talk.take() else { return };
         if let Some(round) = p.circles[talk.channel as usize].clone().and_then(|c| self.circles.get_mut(&c)) {
             round.voices.retain(|other| *other != ix);
@@ -911,6 +920,7 @@ impl Relay {
             check!(p.post == 0 || self.epochs.get(&p.epoch) == Some(&ix), "{who} a une époque perdue");
             check!(p.dirty == self.dirty.contains(&ix), "{who} : à revoir, ou non ?");
             check!(p.talk.is_some() == self.talking.contains(&ix), "{who} : parle, ou non ?");
+            check!(p.talk.is_some() || p.fresh.is_empty(), "{who} : des mots sans phrase");
             check!(p.mix.len() <= self.rules.speakers_max, "{who} entend trop de voix");
             for circle in p.circles.iter().flatten() {
                 check!(self.circles.get(circle).is_some_and(|r| r.people.contains(&ix)), "{who} n’est pas dans son cercle");

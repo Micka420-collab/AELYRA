@@ -92,6 +92,15 @@ def bank(b, who):
             "moves": [{"at_ms": b._ms(at), "gold": gold, "why": why} for at, _, _, gold, why in reversed(b.follower.rows.get(k.account(who), ()))], "coffers": coffers}
 
 
+@view("voice")
+def voice(b, who):
+    """Mes réglages de voix, qui je n'entends plus, et l'heure où ma propre voix revient si elle a été coupée."""
+    v = b.game.voice
+    until = v.silenced.get(v.account(who), 0)
+    named = {name: [[p, b.names.get(p, "")] for p in sorted(table.get(who, ()))] for name, table in (("muted", v.muted), ("blocked", v.blocked))}
+    return {"on": who in v.on, "foes": who in v.foes, "level": v.r["new_character_level"], **named, "silent_ms": b._ms(until) if until > b.w.now else 0}
+
+
 @view("coffer", "s")
 def coffer(b, who, vid):
     k = b.game.bank

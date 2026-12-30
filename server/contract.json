@@ -10,7 +10,7 @@
   "Stage": ["expected", "held", "parked"],
   "Exit": ["asked", "lost", "quit"],
   "Tone": ["info", "travel", "party", "event", "warning"],
-  "Blame": ["insult", "spam", "cheat", "name", "other"],
+  "Blame": ["insult", "spam", "cheat", "name", "other", "voice"],
   "VoiceChannel": ["near", "party", "guild"],
   "VoiceMode": ["whisper", "speech", "shout"],
   "VoiceOff": ["closed", "off", "away"],
@@ -130,7 +130,7 @@
    }
   },
   "ledger_down": {
-   "notes": "Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais.",
+   "notes": "Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. `quiet` : une personne de l'équipe a relu ; la voix est coupée autour d'elle pour tant d'heures, zéro la rend.",
    "messages": {
     "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"]],
     "away": [["why", "str:240"]],
@@ -140,13 +140,14 @@
     "party": [["who", "str:24"], ["party", "u64"]],
     "online": [["who", "str:24"], ["name", "str:40"], ["account", "str:64"]],
     "place": [["who", "str:24"], ["region", "str:24"], ["run", "str:24"]],
-    "clock": [["server_ms", "u64"]]
+    "clock": [["server_ms", "u64"]],
+    "quiet": [["who", "str:24"], ["hours", "u16"]]
    }
   },
   "voice_up": {
-   "notes": "Du relais vocal vers le Royaume.",
+   "notes": "Du relais vocal vers le Royaume. `here` donne deux adresses : celle des joueurs, puis `inner`, celle des serveurs de zone, qui passent par le réseau de la maison.",
    "messages": {
-    "here": [["contract", "u64"], ["boot", "u64"], ["address", "str:64"], ["port", "u16"]],
+    "here": [["contract", "u64"], ["boot", "u64"], ["address", "str:64"], ["port", "u16"], ["inner", "str:64"], ["inner_port", "u16"]],
     "beat": [["n", "u32"]]
    }
   },
@@ -162,7 +163,7 @@
    }
   },
   "talk_up": {
-   "notes": "Du jeu vers le relais vocal, un datagramme scellé par message. `pulse` : je suis là, toutes les cinq secondes, chaque seconde en parlant ; `token` rend celui de `check`, zéro sinon ; `ears`, les canaux que je veux entendre (1 autour, 2 groupe, 4 guilde). `sound` : vingt millisecondes d'Opus ; `at` compte ces tranches, `before` répète la précédente, vide s'il n'y en a pas, et `end` ferme la phrase.",
+   "notes": "Du jeu vers le relais vocal, un datagramme scellé par message. `pulse` : je suis là, toutes les cinq secondes, chaque seconde en parlant ; `token` rend celui de `check`, zéro sinon ; `ears`, les canaux que je veux entendre (1 autour, 2 groupe, 4 guilde). `sound` : une trame Opus de vingt millisecondes en mono, toute autre forme est jetée ; `at` compte ces tranches et ne revient jamais en arrière tant que dure la place, même d'une phrase à l'autre ; `before` répète la précédente, vide au début d'une phrase ; `end` la ferme.",
    "messages": {
     "pulse": [["t", "u16"], ["token", "u64"], ["ears", "u8"]],
     "sound": [["at", "u16"], ["channel", "VoiceChannel"], ["mode", "VoiceMode"], ["end", "bool"], ["opus", "bytes:200"], ["before", "bytes:200"]]
