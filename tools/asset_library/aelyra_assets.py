@@ -59,7 +59,7 @@ RESERVES = {'con', 'prn', 'aux', 'nul', *(f'com{i}' for i in range(1, 10)), *(f'
 # Le dépôt est public : aucune adresse privée ni chemin personnel dans les fiches.
 PRIVE = re.compile(r'(?i)[a-z]:[\\/]users|/home/|/users/|\\\\[\w.-]+\\|\.ts\.net|'
                    r'\b(?:10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d+\.\d+\b')
-AGENT = 'AelyraAssetLibrary/1.0'
+AGENT = 'AssetLibraryFetcher/1.0'  # générique : ne révèle ni le projet ni son auteur
 
 
 class Erreur(ValueError):
