@@ -8,6 +8,8 @@ from orea_rythmes import Rythme
 NOMS={'Lame':'Kaël, garde du seuil','Courant':'Néria, garde du registre',
       'Guet':'Soren, veilleur des écluses','Phare':'Alva, gardienne du feu',
       'Sylve':'Sylve des Hauts-Fonds','Sondeur':'Brisequille, sondeur de la rade'}
+# Rôle tenu sans silhouette : la personne répond, et le quai ne montre aucun modèle provisoire.
+VOIX={'Phare':('Alva, à la fenêtre du phare','Alva, à la fenêtre')}
 CAPS=('Devant','À droite','Derrière','À gauche')
 
 
@@ -69,6 +71,7 @@ class Guet:
     def __init__(self,session):
         self.s=session
         self.pnj={}
+        self.voix=set()
         self.rythmes={k:Rythme(k) for k in NOMS}
         self.piste=False
         self.dernier=None
@@ -88,6 +91,7 @@ class Guet:
             if a:
                 v=a.get_actor_location()
                 self.pnj[k]=(a,v.x*.01,-v.y*.01,a.get_actor_rotation().yaw)
+                if k in VOIX and not hasattr(a,'skeletal_mesh_component'):self.voix.add(k)
 
     def salut(self):
         if 'Lame' not in self.pnj or self.s.now<self.prochain_rire:return
@@ -120,6 +124,7 @@ class Guet:
             rythme=self.rythmes[k]
             dialogue=k==self.dernier and self.s.now<self.fin
             vitesse=rythme.avance(phase,ciel.wet,brume,math.hypot(dx,dy),dialogue,dt)
+            if k in self.voix:continue
             if k=='Lame' and self.retour:
                 if self.s.now<self.retour:continue
                 a.skeletal_mesh_component.play_animation(self.repos,True)
@@ -178,8 +183,8 @@ class Guet:
         return nom+'    •    '+cap_joueur(x,y,self.s.pc.get_control_rotation().yaw,point)
 
     def options(self,k):
-        titre=NOMS[k]
+        titre,court=VOIX[k] if k in self.voix else (NOMS[k],NOMS[k].partition(',')[0])
         if self.dernier==k and self.s.now<self.fin:
             return titre+'    ·    E   Suite',self.parole
-        titre=titre.partition(',')[0]+'    ·    '+self.rythmes[k].service.tache
+        titre=court+'    ·    '+self.rythmes[k].service.tache
         return titre,'E   Parler      F   '+('Retirer le repère' if self.piste else 'Suivre la piste')

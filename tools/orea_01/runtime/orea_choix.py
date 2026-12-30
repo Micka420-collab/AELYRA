@@ -10,6 +10,13 @@ PALE=(.65,.78,.85,1.)
 NUIT=(.005,.014,.032,.93)
 FOND=(.012,.037,.060,.96)
 ROLES=tuple(VOIES)
+# Famille d'animations de chaque doublure. Le Voyageur porte l'armure d'acier et le bandeau
+# violet de Kwang : il partage son squelette, et tient l'arme choisie dans son arsenal.
+FAMILLE={'Kwang':'Kwang','Yin':'Yin','Voyageur':'Kwang'}
+# Place du héros choisi, puis des deux autres, en retrait à la porte de la banque.
+CENTRE=(-13905.,-560.,7806.)
+FLANCS=((-14042.,-670.,7805.4,-12.),(-13768.,-670.,7805.4,12.))
+RANGS=('Voyageur','Kwang','Yin')
 CLIPS={
     'Kwang':('Idle','Jog_Fwd','Jump_Start','Jump_Apex','Jump_Land','PrimaryAttack_A_Slow','PrimaryAttack_B_Slow','Ability_RMB'),
     'Yin':('Idle_Combat','Jog_Fwd','Jump_Start','Jump_Apex','Jump_Land','Primary_Attack_A_Slow','Primary_Attack_B_Slow','E_Ability_Attack_A')}
@@ -36,11 +43,15 @@ class Galerie:
         self.last_attack=0.
         self.anim={}
         self.roles={k:s.objects['Avatar_'+k] for k in ROLES if 'Avatar_'+k in s.objects}
+        self.lame=s.objects.get('Avatar_Arme')
+        self.main=None
+        self.gardes=[a for a in (s.objects.get('Veille_Lame'),s.objects.get('Veille_Courant')) if a]
         self.ready=len(self.roles)==len(ROLES) and bool(s.collection.camera)
         self.last_damage=0.
         self.memo={}
         self.falling=False
         self.stance=None
+        self.pret=False
         self.voie0=None
         self.hover=None
         self.click=None
@@ -110,7 +121,6 @@ class Galerie:
             b.set_brush_color(u.LinearColor(*((.036,.15,.176,.99) if active else NUIT)))
             t.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(*(OR if active else IVOIRE))))
             self.label(k,f'0{j+1}     {k}'+('   ◆' if active else '')+'\n         '+VOIES[k].classe)
-            self.roles[k].set_actor_hidden_in_game(not active)
         self.label('left',f'V O I E S      /      0{self.index+1}   ·   03')
         self.label('name',key)
         self.label('top','A R T S    D E    C O M B A T')
@@ -119,15 +129,48 @@ class Galerie:
         self.label('l',f'L    {v.frappe}    ·    {v.recharge} s\n\n{v.degats} dégâts   /   portée {v.portee} m')
         self.label('go','ENTRÉE     •     Entrer dans Oréa')
         self.preview=self.roles[key]
-        c=self.preview.skeletal_mesh_component
-        c.play_animation(c.get_editor_property('animation_data').get_editor_property('anim_to_play'),True)
-        c.set_play_rate(1.)
+        self.troupe(key)
         self.angle=0.
         self.pose()
 
+    def troupe(self,key):
+        """Les trois héros attendent ensemble : le choisi au centre, les autres à leur place."""
+        for j,k in enumerate(k for k in RANGS if k!=key):
+            x,y,z,cap=FLANCS[j]
+            self.roles[k].set_actor_location_and_rotation(u.Vector(x,y,z),u.Rotator(yaw=cap,roll=0,pitch=0),False,True)
+        for j,k in enumerate(RANGS):
+            a=self.roles[k]
+            c=a.skeletal_mesh_component
+            if not self.pret or k==key:
+                c.play_animation(c.get_editor_property('animation_data').get_editor_property('anim_to_play'),True)
+                c.set_play_rate(1.)
+                c.set_position(.55*j,False)
+            a.set_actor_hidden_in_game(False)
+        self.pret=True
+        self.armer(True)
+
+    def armer(self,visible):
+        """L'arme équipée passe dans la main du Voyageur. L'épée sculptée avec son armure s'efface."""
+        a=self.lame
+        if not a:return
+        k=self.s.collection.worn or self.s.game.data['arme']
+        if visible and self.main!=k:
+            nom=self.s.collection.modele(k)
+            asset=u.load_asset('/Game/Orea/Reliques/'+nom+'/'+nom)
+            corps=self.roles['Voyageur'].skeletal_mesh_component
+            if not asset:return
+            if self.main is None:
+                snap=u.AttachmentRule.SNAP_TO_TARGET
+                a.attach_to_component(corps,'weapon_r',snap,snap,u.AttachmentRule.KEEP_WORLD,False)
+                a.set_actor_relative_rotation(u.MathLibrary.make_rot_from_zx(u.Vector(0.,-1.,0.),u.Vector(1.,0.,0.)),False,True)
+                corps.hide_bone_by_name('weapon_r',u.PhysBodyOp.PBO_NONE)
+            a.static_mesh_component.set_static_mesh(asset)
+            self.main=k
+        a.set_actor_hidden_in_game(not visible)
+
     def pose(self):
         cam=self.s.collection.camera
-        pos=u.Vector(-13905,-560,7806)
+        pos=u.Vector(*CENTRE)
         self.preview.set_actor_location_and_rotation(pos,u.Rotator(yaw=self.angle,roll=0,pitch=0),False,True)
         cam.set_actor_location_and_rotation(u.Vector(pos.x,pos.y+self.distance,pos.z+114.),u.Rotator(yaw=-90.,roll=0,pitch=-3.),False,True)
 
@@ -155,15 +198,18 @@ class Galerie:
             s.ui.badge(None)
             s.ui.render(())
         s.pawn.mesh.set_hidden_in_game(True,False)
+        self.pret=False
+        for a in self.gardes:a.set_actor_hidden_in_game(True)
         self.select(ROLES.index(self.active) if self.active else 0)
         s.pc.set_view_target_with_blend(s.collection.camera,0.)
 
     def commit(self):
         s=self.s
         k=ROLES[self.index]
-        if k in CLIPS and k not in self.anim:
-            root='/Game/Paragon'+k+'/Characters/Heroes/'+k+'/Animations/'
-            clips=[u.load_asset(root+x) for x in CLIPS[k]]
+        if k not in self.anim:
+            nom=FAMILLE[k]
+            root='/Game/Paragon'+nom+'/Characters/Heroes/'+nom+'/Animations/'
+            clips=[u.load_asset(root+x) for x in CLIPS[nom]]
             sk=self.preview.skeletal_mesh_component.skeletal_mesh_asset.get_editor_property('skeleton')
             if not all(x and x.get_editor_property('skeleton')==sk for x in clips):
                 self.label('go','Animation indisponible')
@@ -175,13 +221,15 @@ class Galerie:
             return
         self.visible(False)
         for a in self.roles.values():a.set_actor_hidden_in_game(True)
+        for a in self.gardes:a.set_actor_hidden_in_game(False)
+        self.armer(False)
         self.wash.set_field_of_view(self.fov)
         self.active=k
         self.falling=False
         self.since=0.
         self.opened=False
         self.last=''
-        self.actor=None if k=='Voyageur' else self.roles[k]
+        self.actor=self.roles[k]
         self.special=self.swing=0.
         s.pc.set_view_target_with_blend(s.pawn,0.)
         s.pc.show_mouse_cursor=self.cursor
@@ -258,6 +306,8 @@ class Galerie:
         if hidden!=self.stance or self.last=='':
             a.set_actor_hidden_in_game(hidden)
             self.stance=hidden
+            if self.active=='Voyageur':self.armer(not hidden)
+        elif self.active=='Voyageur' and not hidden and self.main!=s.collection.worn:self.armer(True)
         v=p.get_actor_location()
         v.z-=p.capsule_component.get_scaled_capsule_half_height()
         a.set_actor_location_and_rotation(v,u.Rotator(yaw=p.get_actor_rotation().yaw-90.,pitch=0,roll=0),False,True)
