@@ -5,6 +5,9 @@ from .data import StoryError
 
 MAX_LINE = 180
 MAX_SUMMARY = 260
+# Longueur maximale des autres textes affichés, selon leur champ.
+LIMITS = {"title": 48, "name": 48, "honor": 32, "hook": MAX_SUMMARY, "replay": MAX_SUMMARY} | dict.fromkeys(
+    ("solo", "group", "play", "who", "wants", "tell", "echoes", "text"), MAX_LINE)
 TOKEN = re.compile(r"\{(\w*)\}")
 FORBIDDEN = set("{}<>\n\t'\"—–")
 # Ni le personnage ni Mahé n'ont de genre imposé : on évite les accords qui en supposent un.
@@ -71,7 +74,18 @@ def check_text(key, text, tokens, limit=MAX_LINE):
     check(len(shown) <= limit, f"{len(shown)} caractères, maximum {limit}")
 
 
+def check_voice(key, text, speaker=None, yin=False, heard=None):
+    """Règles d'une phrase dite ou lue en jeu : aucun genre imposé, et jamais deux fois la même."""
+    if not yin and (hit := GENDERED.search(text)):
+        raise StoryError(f"{key} : accord qui suppose le genre du personnage, « {hit.group(0)} »")
+    if hit := MAHE_VU.search(text) or (speaker == "mahe" and JE.search(text)):
+        raise StoryError(f"{key} : accord qui suppose le genre de Mahé, « {hit.group(0)} »")
+    if heard is not None and len(text) >= 30 and heard.setdefault(text, key) != key:
+        raise StoryError(f"{key} : même réplique que {heard[text]}")
+
+
 def check_scripts(scripts, tokens):
+    """Rend les répliques déjà entendues, pour que les autres tables ne les répètent pas."""
     for key, text in strings(scripts).items():
         voice = JE if key.endswith(".label") else GENDERED if key.endswith((".objective", ".summary")) else None
         if voice and (hit := voice.search(text) or MAHE_VU.search(text)):
@@ -80,11 +94,27 @@ def check_scripts(scripts, tokens):
     heard = {}
     for script in scripts.values():
         for key, line in lines(script):
-            text = line["text"]
             yin = ["Yin"] in [(x["when"] or {}).get("voie") for x in (script, line)]
-            if not yin and (hit := GENDERED.search(text)):
-                raise StoryError(f"{key} : accord qui suppose le genre du personnage, « {hit.group(0)} »")
-            if hit := MAHE_VU.search(text) or (line["speaker"] == "mahe" and JE.search(text)):
-                raise StoryError(f"{key} : accord qui suppose le genre de Mahé, « {hit.group(0)} »")
-            if len(text) >= 30 and heard.setdefault(text, key) != key:
-                raise StoryError(f"{key} : même réplique que {heard[text]}")
+            check_voice(key, line["text"], line["speaker"], yin, heard)
+    return heard
+
+
+def written(value, key):
+    """Textes affichés d'une ligne de table, à tous ses étages : clé stable, texte, limite, personnage qui parle."""
+    for field, inner in value.items():
+        rows = inner if isinstance(inner, list) else [inner]
+        for n, x in enumerate(rows, 1):
+            at = f"{key}.{field}" + (f".{n:02d}" if isinstance(inner, list) else "")
+            if isinstance(x, dict) and field != "when":
+                yield from written(x, f'{key}.{field}.{x["id"]}' if "id" in x else at)
+            elif isinstance(x, str) and field in LIMITS:
+                yield at, x, LIMITS[field], value.get("speaker")
+
+
+def check_table(rows, tokens, heard):
+    """Mêmes exigences d'écriture que pour les quêtes. Rend le nombre de textes lus."""
+    found = [x for row in rows.values() for x in written(row, row["id"])]
+    for key, text, limit, speaker in found:
+        check_text(key, text, tokens, limit)
+        check_voice(key, text, speaker, heard=heard)
+    return len(found)

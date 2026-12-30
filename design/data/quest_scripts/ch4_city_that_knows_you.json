@@ -240,8 +240,10 @@
           "zone_id": "low_sluices",
           "npc_id": "soren",
           "objective": "Revenir le lundi suivant",
+          "dungeon_id": "dg_low_sluices",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Lundi. Aucune croix. Au milieu de la place, l’Ancre a faim, et plus personne ne lui répond."}
+            {"id": "l01", "speaker": "narrator", "text": "Lundi. Aucune croix. Au milieu de la place, l’Ancre a faim, et plus personne ne lui répond."},
+            {"id": "l02", "speaker": "narrator", "text": "À son pied, les pavés ont cédé. Un puits bien rond, qui descend. Au fond, des prénoms parlent tout bas, serrés les uns contre les autres."}
           ]
         }
       ]
@@ -318,6 +320,17 @@
                 {"id": "r01", "speaker": "tovan", "text": "Hier, il a penché la tête de ce côté. Je crois qu’il regardait la même chose que nous. Va pour le {titan}."}
               ]
             }
+          ]
+        },
+        {
+          "id": "hollow",
+          "kind": "return",
+          "zone_id": "low_sluices",
+          "npc_id": "tovan",
+          "objective": "Regarder sous la dernière planche",
+          "dungeon_id": "dg_low_sluices",
+          "dialogue": [
+            {"id": "l01", "speaker": "tovan", "text": "En grimpant, le quartier a laissé ses caves derrière lui. Cette nuit, quelque chose y a emménagé. Avec des volets, des paniers et une robe de mariée."}
           ]
         }
       ]
@@ -402,8 +415,10 @@
           "zone_id": "low_sluices",
           "npc_id": "neria",
           "objective": "Rencontrer la personne de l’autre guichet",
+          "dungeon_id": "dg_low_sluices",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Elle retire ses gants de plongée. Dessous, des mains ordinaires, pleines d’encre bleue. Elle signe. Elle barre ses sept."}
+            {"id": "l01", "speaker": "narrator", "text": "Elle retire ses gants de plongée. Dessous, des mains ordinaires, pleines d’encre bleue. Elle signe. Elle barre ses sept."},
+            {"id": "l02", "speaker": "narrator", "text": "Puis elle montre un sas, celui d’avant le port, et secoue la tête très lentement. Celui-là, personne ne l’a demandé."}
           ]
         }
       ]
@@ -490,8 +505,10 @@
           "npc_id": "perrine",
           "objective": "Voir la première rue sortir de l’eau",
           "scene_moment": "Aube",
+          "dungeon_id": "dg_low_sluices",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "On a pompé toute la semaine. Au matin, une rue émerge, luisante. Quelqu’un la balaie déjà, par principe."}
+            {"id": "l01", "speaker": "narrator", "text": "On a pompé toute la semaine. Au matin, une rue émerge, luisante. Quelqu’un la balaie déjà, par principe."},
+            {"id": "l02", "speaker": "narrator", "text": "Sous la rue, le clocher continue de chanter tout seul. Trois personnes descendent voir. Elles remontent vite, les yeux brillants, sans pouvoir expliquer."}
           ]
         }
       ]

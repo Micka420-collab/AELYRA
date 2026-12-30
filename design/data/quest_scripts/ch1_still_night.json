@@ -617,6 +617,8 @@
           "zone_id": "orea_underways",
           "objective": "Franchir la ronde des gardes de cendre",
           "count": 3,
+          "foe_id": "ash_guard",
+          "dungeon_id": "dg_underways",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Ils avancent en silence. À leur ceinture, des clés, des gamelles, des vies entières."},
             {"id": "l02", "speaker": "narrator", "text": "Le dernier s’écarte devant toi et porte la main au front. Puis il oublie pourquoi, et lève son arme."}

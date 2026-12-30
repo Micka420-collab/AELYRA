@@ -4,7 +4,8 @@ from dataclasses import replace
 
 from tools.story import check as checks
 from tools.story import texts
-from tools.story.data import StoryError, dumps, fill_script, load_scripts, strip_script
+from tools.story.data import DUNGEON, StoryError, dumps, fill, fill_script, load_scripts, strip, strip_script
+from tools.story.dungeons import visit
 from tools.story.engine import LEANS, VOIES, State, Story, World, resolve_choice
 from tools.story.explore import Graph, play_year
 
@@ -86,6 +87,16 @@ class Donnees(unittest.TestCase):
             (lambda d: d["quests"]["q_oath_join"].update(reward_gold=999), "récompenses inégales"),
             (lambda d: d["quests"]["q_lauze"].update(requires=["q_oath_join"]), "que tout le monde ne peut pas faire"),
             (lambda d: d["names"]["briac"].update(flag="name_personne"), "aucune quête ne rend ce nom"),
+            (lambda d: d["story_requests"].pop("red_helm"), "Adversaire sans fiche ni demande"),
+            (lambda d: d["dungeons"].pop("dg_breach"), "Donjon sans quête ou sans histoire"),
+            (lambda d: d["dungeons"]["dg_breach"].update(opens_week=49), "ne s'ouvre pas avec sa quête"),
+            (lambda d: d["dungeons"]["dg_low_sluices"]["bosses"].pop(), "un seul boss"),
+            (lambda d: d["dungeons"]["dg_low_sluices"]["secrets"][0].update(word="cela"), "le mot caché dépend d'un choix"),
+            (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["jamais"]}), "marqueur jamais posé"),
+            (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["knock_answered"]}), "aucune réplique"),
+            (lambda d: d["dungeons"]["dg_breach"]["rooms"][0]["dialogue"][0].update(when={"undecided": ["storm_of_oaths"]}), "toujours tranché"),
+            (lambda d: d["dungeons"]["dg_breach"].update(solo="Tu es enfin arrivé."), "genre du personnage"),
+            (lambda d: d["dungeons"]["dg_breach"].update(solo=step(d, "q_bell", 0)["dialogue"][0]["text"]), "même réplique"),
         ]
         for edit, message in cases:
             with self.subTest(message=message):
@@ -235,6 +246,52 @@ class Annee(unittest.TestCase):
             heard = self.finale(state, results)
             self.assertTrue(all(heard.values()))
             self.assertIn("« Pardon du retard. »", heard["letter"])
+
+
+class Donjons(unittest.TestCase):
+    def test_ils_changent_avec_le_serveur_et_restent_ouverts_toute_l_annee(self):
+        graph, bosses = Graph(STORY, DATA["choices"]), set()
+        for results in checks.histories(DATA["choices"])[::17]:
+            state, _ = play_year(graph, DATA["events"], "Yin", checks.picker("unbound", 1), results)
+            world = World(week=52, outcomes=tuple(sorted(results.items())))
+            for dungeon in DATA["dungeons"].values():
+                story = visit(dungeon, state, world, party=4)
+                self.assertTrue(all(story["rooms"].values()) and story["enter"] and story["half"] and story["end"])
+                bosses.add(story["boss"])
+        self.assertEqual(bosses, {b["id"] for d in DATA["dungeons"].values() for b in d["bosses"]})
+
+    def test_la_chaine_se_raconte_avant_et_apres_la_tempete(self):
+        dungeon, state = DATA["dungeons"]["dg_underways"], State(voie="Kwang", done=frozenset({"q_under_orea"}))
+        said = {visit(dungeon, state, World(week=20, outcomes=o))["rooms"]["shaft"][0]
+                for o in ((), *((("storm_of_oaths", x["id"]),) for x in DATA["choices"]["storm_of_oaths"]["outcomes"]))}
+        self.assertEqual(len(said), 5)
+
+    def test_quatre_semaines_de_suite_quatre_details_differents(self):
+        for dungeon in DATA["dungeons"].values():
+            state, first = State(voie="Yin", done=frozenset(dungeon["story_quests"])), dungeon["opens_week"]
+            world = [World(week=w, outcomes=(("storm_of_oaths", "district_saved"),)) for w in range(min(first, 49), min(first, 49) + 4)]
+            echoes = [visit(dungeon, state, w)["echo"] for w in world if w.week >= first]
+            self.assertEqual(len(set(echoes)), len(echoes))
+
+    def test_on_n_entre_pas_avant_l_histoire(self):
+        dungeon, done = DATA["dungeons"]["dg_dead_beacon"], frozenset({"q_dead_beacon"})
+        for state, week, party in ((State(voie="Yin"), 42, 1), (State(voie="Yin", done=done), 41, 1),
+                                   (State(voie="Yin", done=done), 42, 0), (State(voie="Yin", done=done), 42, True)):
+            with self.assertRaises(StoryError):
+                visit(dungeon, state, World(week=week), party)
+        story = visit(dungeon, State(voie="Yin", done=done), World(week=42), 1)
+        self.assertEqual(story["offer"], dungeon["solo"])
+
+    def test_les_douze_mots_caches_forment_une_phrase(self):
+        rows = sorted(DATA["dungeons"].values(), key=lambda d: d["opens_week"])
+        words = [d["secrets"][0]["word"] for d in rows]
+        self.assertEqual(" ".join(words), "Si quelqu’un lit ceci nous aussi on a gardé la lumière allumée")
+
+    def test_la_table_est_dans_sa_forme_stable(self):
+        path = checks.DATA / "dungeon_stories.json"
+        raw = checks.read(path)
+        again = {**raw, "records": [strip(fill(r, DUNGEON, r["id"]), DUNGEON) for r in raw["records"]]}
+        self.assertEqual(path.read_text(encoding="utf-8"), dumps(again))
 
 
 class Autorite(unittest.TestCase):

@@ -21,6 +21,8 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 | factions.json | 3 | narration |
 | server_choices.json | 4 | world engine |
 | world_state.json | 15 | world engine |
+| dungeon_stories.json | 12 | narration (combat, difficulté et butin dans dungeons.json) |
+| story_requests.json | 24 | narration vers combat, montures et apparences |
 | lexicon.json | 1 | narration/localisation |
 
 Les modèles 3D référencés ne sont pas déclarés intégrés à Unreal. Les assets sans identifiant nécessitent une fiche art. Les dialogues, textes localisés, tables de probabilités et contenus complets des arcs II–IV restent à produire. Aucun taux de drop définitif ni capacité de serveur n'est fixé.

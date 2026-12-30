@@ -12,7 +12,7 @@ from types import MappingProxyType
 
 from .data import LEANS, VOIES, WEEKS, StoryError, load_scripts, table
 
-CONDITIONS = ("voie", "lean", "outcome", "flag", "not_flag")
+CONDITIONS = ("voie", "lean", "outcome", "undecided", "flag", "not_flag")
 
 
 @dataclass(frozen=True)
@@ -61,8 +61,8 @@ class State:
 
 
 def matches(when, state, world=World()):
-    """Toutes les clés doivent passer. Dans une clé, une seule valeur suffit,
-    sauf `not_flag` où aucune ne doit être présente."""
+    """Toutes les clés doivent passer. Dans une clé, une seule valeur suffit, sauf
+    `not_flag` (aucun marqueur présent) et `undecided` (aucun choix encore tranché)."""
     if not when:
         return True
     unknown = set(when) - set(CONDITIONS)
@@ -73,6 +73,8 @@ def matches(when, state, world=World()):
     if "lean" in when and state.lean not in when["lean"]:
         return False
     if "outcome" in when and not {o for _, o in world.outcomes} & set(when["outcome"]):
+        return False
+    if any(world.decided(c) for c in when.get("undecided", ())):
         return False
     if "flag" in when and not state.flags & set(when["flag"]):
         return False

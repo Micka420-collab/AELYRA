@@ -7,6 +7,7 @@ import sys
 
 from .check import branches, load
 from .data import ROOT, WEEKS
+from .dungeons import PHASES
 from .explore import week_of
 
 FOLDER = ROOT / "docs" / "narration"
@@ -44,6 +45,7 @@ class Reader:
         parts = [" ou ".join(cond["voie"])] if "voie" in cond else []
         parts += [" ou ".join(LEAN[x] for x in cond["lean"])] if "lean" in cond else []
         parts += [" ou ".join(f"si « {self.outcomes[x]} »" for x in cond["outcome"])] if "outcome" in cond else []
+        parts += [f'tant que « {self.data["choices"][x]["title"]} » n’est pas tranché' for x in cond.get("undecided", ())]
         parts += [" ou ".join(self.marks.get(f, f) for f in cond["flag"])] if "flag" in cond else []
         parts += ["sauf " + " ou ".join(self.marks.get(f, f) for f in cond["not_flag"])] if "not_flag" in cond else []
         return ", ".join(parts)
@@ -113,6 +115,50 @@ def booklet(reader, chapter):
     return "\n".join(out).rstrip() + "\n"
 
 
+def dungeon(reader, row):
+    data = reader.data
+    quests = " / ".join(data["quests"][q]["title"] for q in row["story_quests"])
+    party = max(data["scripts"][q]["group_target"] for q in row["story_quests"])
+    who = reader.npc(row["npc_id"], True)
+
+    def head(part, title):
+        cond = f' *({reader.when(part["when"])})*' if part["when"] else ""
+        return f'**{title}{cond}**'
+    out = [f'## {row["title"]}', "", reader.say(row["hook"]), "",
+           f'- **Lieu** : {data["zones"][row["zone_id"]]["name"]}, dès la semaine {row["opens_week"]}, après « {quests} »',
+           f'- **Équipe conseillée par l’histoire** : {party}' + (" (raid)" if party >= 6 else ""),
+           f'- **Pourquoi y retourner** : {reader.say(row["replay"])}', f'- **Titre gagné** : {row["honor"]}',
+           f'- **Avant d’entrer seul·e**, {who} : {reader.say(row["solo"])}',
+           f'- **Avant d’entrer à plusieurs**, {who} : {reader.say(row["group"])}', ""]
+    for n, room in enumerate(row["rooms"], 1):
+        out += [head(room, f'{n}. {room["name"]}'), "", f'*{reader.say(room["play"])}*', "", *map(reader.line, room["dialogue"]), ""]
+    for boss in row["bosses"]:
+        out += [head(boss, f'Boss : {boss["name"]}') + f' `{boss["id"]}`', "", f'- **Qui c’est** : {reader.say(boss["who"])}',
+                f'- **Ce qu’il veut** : {reader.say(boss["wants"])}', f'- **Comment cela se voit au combat** : {reader.say(boss["tell"])}', ""]
+        for phase, title in zip(PHASES, ("À l’entrée", "À mi-combat", "À la fin")):
+            out += [f"{title} :", "", *map(reader.line, boss[phase]), ""]
+    out += ["**Un détail différent chaque semaine**", "", *(f"{n}. {reader.say(x)}" for n, x in enumerate(row["echoes"], 1)), "",
+            "**Bien caché**", ""]
+    rooms = {r["id"]: r["name"] for r in row["rooms"]}
+    for secret in row["secrets"]:
+        cond = f' *({reader.when(secret["when"])})*' if secret["when"] else ""
+        out.append(f'- {rooms[secret["room_id"]]}{cond} : {reader.say(secret["text"])} Le mot : « {secret["word"]} ».')
+    return [*out, ""]
+
+
+def dungeon_booklet(reader):
+    rows = sorted(reader.data["dungeons"].values(), key=lambda d: d["opens_week"])
+    out = ["# Les douze donjons de l'année un", "", NOTICE, "",
+           "Chaque donjon se découvre dans une quête, à la portée d'une personne seule. Il reste ensuite ouvert toute l'année en version "
+           "complète, sans aide ni réduction pour qui vient sans équipe : la difficulté et le butin sont dans `dungeons.json`. "
+           "Les salles, les boss et les répliques changent selon les choix du serveur et les tiens, et un détail change chaque semaine.", "",
+           "| Semaine | Donjon | Boss |", "|---|---|---|"]
+    out += [f'| {d["opens_week"]} | {d["title"]} | {" / ".join(b["name"] for b in d["bosses"])} |' for d in rows]
+    for row in rows:
+        out += ["", *dungeon(reader, row)]
+    return "\n".join(out).rstrip() + "\n"
+
+
 def calendar(reader):
     data = reader.data
     exclusive = {q for ids in branches(data["scripts"]).values() for q in ids}
@@ -136,8 +182,8 @@ def calendar(reader):
 def pages(data):
     reader = Reader(data)
     out = {f'CHAPITRE_{c["number"]:02d}.md': booklet(reader, c) for c in data["chapters"].values()}
-    out["CALENDRIER.md"] = calendar(reader)
-    return {name: text.replace("'", "’") if name == "CALENDRIER.md" else text for name, text in out.items()}
+    generated = {"CALENDRIER.md": calendar(reader), "DONJONS.md": dungeon_booklet(reader)}
+    return out | {name: text.replace("'", "’") for name, text in generated.items()}
 
 
 if __name__ == "__main__":
