@@ -1,0 +1,33 @@
+// Corps présent dans une zone : personnage ou créature. Porte l'état de combat et joue ce qu'on lui montre.
+#pragma once
+#include "GameFramework/Character.h"
+#include "AelyraTypes.h"
+#include "AelyraBody.generated.h"
+
+class UAelyraCombatComponent;
+class UAelyraMovementComponent;
+
+UCLASS(Abstract)
+class AELYRARUNTIME_API AAelyraBody : public ACharacter
+{
+	GENERATED_BODY()
+public:
+	explicit AAelyraBody(const FObjectInitializer& Init);
+
+	UFUNCTION(BlueprintPure, Category = "Aelyra") UAelyraCombatComponent* GetCombat() const { return Combat; }
+	UAelyraMovementComponent* GetMovement() const;
+	UFUNCTION(BlueprintPure, Category = "Aelyra") virtual FText Title() const;
+	FVector Feet() const;
+
+	// Fait à montrer, chez tous ceux qui voient ce corps. Le réglage « Présentation » s'en charge ; un Blueprint peut y ajouter.
+	virtual void Show(const FAelyraCue& Cue);
+	UFUNCTION(BlueprintImplementableEvent, Category = "Aelyra") void OnShown(const FAelyraCue& Cue);
+
+protected:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Aelyra") TObjectPtr<UAelyraCombatComponent> Combat;
+	// Volume visible tant qu'aucun modèle n'est posé. Il disparaît dès que le corps en a un.
+	UPROPERTY(VisibleAnywhere, Category = "Aelyra") TObjectPtr<UStaticMeshComponent> Stand;
+
+	virtual void BeginPlay() override;
+	UFUNCTION() void Settle();
+};

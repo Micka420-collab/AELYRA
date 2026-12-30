@@ -14,6 +14,8 @@ Cliquer sur une voie, utiliser les flèches ou les touches 1 à 3. Q et D font p
 
 Les distances indiquées sont des portées maximales. La frappe choisit le rival visible le plus proche dans un cône frontal. Une tentative sans cible ne consomme pas la recharge. Les deux délais suivent les touches en cas de changement de voie. Le service local valide les voies et les délais. La simulation Unreal garde la responsabilité des cibles, des PV et des mouvements. Les parties ordinaires restent en mémoire.
 
+Le jeu n’attend jamais le service local. Il dépose une commande et applique la réponse à une image suivante. Un service muet pendant deux secondes, ou arrêté, est remplacé par un nouveau qui reprend le dernier état confirmé, la voie et les recharges. La commande en cours est rendue comme perdue, et le joueur peut la refaire.
+
 ## Intégration dans le projet existant
 
 Ce lot contient le code Python et les tests. La carte et les ressources binaires restent sur le poste de développement. Le lancement dépend de Play In Editor, avec le plug-in Python d’Unreal. Le portage vers un jeu compilé avec serveur dédié reste à faire.

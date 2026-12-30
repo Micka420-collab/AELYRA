@@ -35,9 +35,19 @@ jobs:
         run: |
           g++ $FLAGS -fno-rtti -O2 native/combat/*.cpp -o "$RUNNER_TEMP/trace_test"
           "$RUNNER_TEMP/trace_test" design/data tests/combat/traces.json
+      - name: Combats au hasard, rejoués dans les deux langages
+        run: |
+          set -o pipefail
+          python3 -m tools.combat.traces --draw 150 --seed "$GITHUB_RUN_NUMBER" --out "$RUNNER_TEMP/drawn.json"
+          "$RUNNER_TEMP/trace_test" design/data "$RUNNER_TEMP/drawn.json" | grep -v "^OK drawn_"
+          python3 -m tools.combat.traces --draw 12 --seed "$GITHUB_RUN_NUMBER" --out "$RUNNER_TEMP/drawn.json"
+      - name: Calculs rapides refusés à la compilation
+        run: "! g++ $FLAGS -ffast-math -fsyntax-only native/combat/combat.cpp 2> /dev/null"
       - name: Mémoire et comportements indéfinis
         run: |
+          set -o pipefail
           g++ $FLAGS -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined native/combat/*.cpp -o "$RUNNER_TEMP/trace_san"
           "$RUNNER_TEMP/trace_san" design/data tests/combat/traces.json
+          "$RUNNER_TEMP/trace_san" design/data "$RUNNER_TEMP/drawn.json" | grep -v "^OK drawn_"
       - name: Interface de l'arène
         run: g++ $FLAGS -fno-rtti -fsyntax-only native/arena/web_api.cpp

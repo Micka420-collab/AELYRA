@@ -127,7 +127,7 @@ class Year:
             for item_id, qty in items.items():
                 if int(qty * keep):
                     self.w.move(None, p.id, item_id, int(qty * keep), "wild")
-            h.wear(p.id, hours * .6, int(hours * .3))
+            h.wear(p.id, kills * h.fix["kill_s"] / 3600, int(hours * .3))
         self.w.apply(pay)
 
     def delve(self, p):
@@ -372,11 +372,13 @@ class Year:
                     self.g.truces.enter(p.id, "orea_refuge")
                     self.w.apply(t.bank, p.id)
                 else:
+                    self.g.truces.enter(p.id, "halmyre_gate")
                     self.do(p, "tide.row")
             self.w.now = max(self.w.now, day + hour + t.r["boat_min"] / 60 + .3)
             for p in crowd:
                 if p.id in t.boats:
                     self.do(p, "tide.haul")
+                    self.g.truces.enter(p.id, "orea_refuge")
         self.w.now = day
 
     # -- déroulé ------------------------------------------------------------------------

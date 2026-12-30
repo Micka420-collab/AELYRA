@@ -11,8 +11,6 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from ..combat.engine import Rng
-
 DATA = Path(__file__).resolve().parents[2] / "design" / "data"
 TABLES = ("items", "zones", "creatures", "recipes")
 FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions")
@@ -68,8 +66,8 @@ class Rules:
 
 
 class World:
-    def __init__(self, rules, seed=1):
-        self.rules, self.rng = rules, Rng(seed)
+    def __init__(self, rules, dice):
+        self.rules, self.rng = rules, dice     # hasard du serveur, voir combat/dice.py
         self.now = 0.0
         self.gold = defaultdict(int)
         self.items = defaultdict(int)          # (porteur, objet) -> quantité
@@ -122,7 +120,7 @@ class World:
     @staticmethod
     def day_of(key):
         head, dated, _ = key.partition(":")
-        return int(head) if dated and head.isascii() and head.isdigit() else None
+        return int(head) if dated and len(head) <= 9 and head.isascii() and head.isdigit() else None
 
     def forget(self, days=3):
         """Oublie les demandes datées de plus de `days` jours, à lancer une fois par jour. Les rejouer est alors refusé, jamais exécuté.
@@ -148,6 +146,13 @@ class World:
         finally:
             self._undo = None
 
+    def within(self, action, *args):
+        """Dans l'opération en cours s'il y en a une, sinon dans la sienne. Pour les faits que le serveur constate à tout moment."""
+        return self.apply(action, *args) if self._undo is None else action(*args)
+
+    def note(self, table, key, value):
+        self.within(self.assign, table, key, value)
+
     def undo(self, step):
         """Déclare comment défaire une modification. Interdit hors transaction."""
         if self._undo is None:
@@ -161,6 +166,8 @@ class World:
         def back():
             obj.__dict__.clear()
             obj.__dict__.update(old)
+            if hasattr(obj, "restored"):
+                obj.restored()
         self.undo(back)
 
     def put(self, obj, name, value):

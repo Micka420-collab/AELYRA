@@ -1,0 +1,77 @@
+name: Interface validation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FLAGS: -std=c++17 -Wall -Wextra -Werror -fno-exceptions -ffp-contract=off -Inative
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Dépôt au format SHA-256 : checkout v6.0.3 est la première version qui le prend en charge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m tools.interface.fiche --check
+      - name: Page d'essai, livraison pour Unreal et fiches
+        run: python -m unittest discover -s tests/interface -t .
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: normal
+            extra: -O1 -fno-rtti
+            voies: Yin Kwang Voyageur
+          - mode: memoire
+            extra: -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined
+            voies: Yin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Compiler
+        run: |
+          mkdir -p "$RUNNER_TEMP/obj"
+          ls native/interface/*.cpp native/interface/tests/*.cpp | grep -v web_api \
+            | xargs -P 4 -I{} sh -c 'g++ $FLAGS ${{ matrix.extra }} -c {} -o "$RUNNER_TEMP/obj/$(echo {} | tr / _).o"'
+          g++ ${{ matrix.extra }} "$RUNNER_TEMP"/obj/*.o -o "$RUNNER_TEMP/interface_test"
+      - name: Gestes au hasard sur chaque écran
+        run: |
+          for voie in ${{ matrix.voies }}; do
+            python -m tools.interface.donnees "$RUNNER_TEMP/$voie" --voie "$voie"
+            "$RUNNER_TEMP/interface_test" design/interface "$RUNNER_TEMP/$voie"
+          done
+      - name: Page d'essai, syntaxe
+        if: matrix.mode == 'normal'
+        run: g++ $FLAGS -fno-rtti -fsyntax-only native/interface/web_api.cpp
+  # Ce que le jeu montre à partir de son état, comparé aux règles de référence.
+  hote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m tools.interface.hote "$RUNNER_TEMP/cas.json"
+      - run: |
+          g++ $FLAGS -fno-rtti -O1 native/combat/{combat,reference}.cpp native/story/story.cpp native/zone/{ledger,library,loot}.cpp \
+            native/interface/{catalog,pieces,ui,journal,inventory}.cpp native/interface/host/{host,host_test}.cpp -o "$RUNNER_TEMP/host_test"
+          "$RUNNER_TEMP/host_test" design/data "$RUNNER_TEMP/cas.json"

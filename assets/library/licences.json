@@ -11,7 +11,42 @@
    "La CC0 ne couvre ni les marques ni le droit à l’image."
   ],
   "checked_at": "2026-12-30",
-  "basis": "Pages de licence de Poly Haven, ambientCG et BigSoundBank, fiches des auteurs."
+  "basis": "Pages de licence de Poly Haven, ambientCG et BigSoundBank, fiches des auteurs.",
+  "sites": [
+   "agentonair.itch.io/50-medieval-props-free-3d-pack",
+   "ambientcg.com",
+   "api.polyhaven.com",
+   "bigsoundbank.com",
+   "github.com/makehumancommunity/mpfb2",
+   "kaylousberg.itch.io/kaykit-adventurers",
+   "kaylousberg.itch.io/kaykit-dungeon-remastered",
+   "kaylousberg.itch.io/kaykit-skeletons",
+   "kenney-assets.itch.io/fantasy-ui-borders",
+   "kenney.nl",
+   "lentikula.itch.io/freecc0-basic-spell-impacts-sfx",
+   "lentikula.itch.io/healing-spell-impacts",
+   "opengameart.org/content/80-cc0-creature-sfx",
+   "opengameart.org/content/80-cc0-creture-sfx-2",
+   "opengameart.org/content/a-sailors-chant",
+   "opengameart.org/content/cethiels-dragon-3d",
+   "opengameart.org/content/medieval-the-old-tower-inn",
+   "polyhaven.com",
+   "pypi.org/project/anny/0.6.2",
+   "quaternius.com/packs/farmanimal.html",
+   "quaternius.com/packs/medievalweapons.html",
+   "quaternius.com/packs/stylizednaturemegakit.html",
+   "quaternius.com/packs/ultimateanimatedanimals.html",
+   "quaternius.com/packs/ultimatemodularruins.html",
+   "quaternius.com/packs/ultimatemonsters.html",
+   "quaternius.itch.io/fantasy-props-megakit",
+   "quaternius.itch.io/lowpoly-animated-fish",
+   "quaternius.itch.io/medieval-village-megakit",
+   "quaternius.itch.io/modular-character-outfits-fantasy",
+   "quaternius.itch.io/universal-animation-library",
+   "quaternius.itch.io/universal-animation-library-2",
+   "quaternius.itch.io/universal-base-characters",
+   "vairek.itch.io/arming-sword"
+  ]
  },
  {
   "id": "LicenseRef-Fab-Standard",
@@ -29,7 +64,10 @@
    "Un collaborateur supprime le contenu quand il n’en a plus besoin."
   ],
   "checked_at": "2026-12-30",
-  "basis": "Contrat Fab lu, sections sur les paliers, le partage, les licences incompatibles et l’IA."
+  "basis": "Contrat Fab lu, sections sur les paliers, le partage, les licences incompatibles et l’IA.",
+  "sites": [
+   "www.fab.com"
+  ]
  },
  {
   "id": "LicenseRef-Unreal-EULA",
@@ -42,7 +80,10 @@
    "Contrat non relu pour cette bibliothèque. Ne pas publier les outils du moteur."
   ],
   "checked_at": null,
-  "basis": "Reprise du catalogue d’Oréa."
+  "basis": "Reprise du catalogue d’Oréa.",
+  "sites": [
+   "dev.epicgames.com"
+  ]
  },
  {
   "id": "MIT",
@@ -55,7 +96,11 @@
    "Conserver l’avis de copyright et le texte de licence."
   ],
   "checked_at": "2026-12-29",
-  "basis": "Fichiers LICENSE des dépôts, relevés par le catalogue d’Oréa."
+  "basis": "Fichiers LICENSE des dépôts, relevés par le catalogue d’Oréa.",
+  "sites": [
+   "github.com/alessandrobelli/InventoryPluginUE5",
+   "github.com/zeux/meshoptimizer"
+  ]
  },
  {
   "id": "Apache-2.0",
@@ -68,7 +113,10 @@
    "Livrer la licence et le fichier NOTICE éventuel, signaler les modifications."
   ],
   "checked_at": "2026-12-29",
-  "basis": "Fichier LICENSE du dépôt, relevé par le catalogue d’Oréa."
+  "basis": "Fichier LICENSE du dépôt, relevé par le catalogue d’Oréa.",
+  "sites": [
+   "github.com/KhronosGroup/glTF-Blender-IO"
+  ]
  },
  {
   "id": "LicenseRef-Adobe-Mixamo",
@@ -81,7 +129,11 @@
    "FAQ lue par le catalogue d’Oréa, conditions du compte non lues."
   ],
   "checked_at": null,
-  "basis": "Reprise du catalogue d’Oréa."
+  "basis": "Reprise du catalogue d’Oréa.",
+  "sites": [
+   "helpx.adobe.com",
+   "www.mixamo.com"
+  ]
  },
  {
   "id": "LicenseRef-Isthmus-Usage",
@@ -94,7 +146,10 @@
    "Texte présent uniquement dans l’archive de 415 Mo."
   ],
   "checked_at": null,
-  "basis": "Fiche itch.io lue le 2026-12-30, texte non accessible."
+  "basis": "Fiche itch.io lue le 2026-12-30, texte non accessible.",
+  "sites": [
+   "isthmusgames.itch.io"
+  ]
  },
  {
   "id": "LicenseRef-AELYRA",
@@ -107,7 +162,10 @@
    "Le fichier LICENSE du dépôt annonce MIT, le README annonce qu’aucune licence open source n’est accordée. Décision de Micka attendue."
   ],
   "checked_at": null,
-  "basis": "Contradiction relevée dans le dépôt."
+  "basis": "Contradiction relevée dans le dépôt.",
+  "sites": [
+   "github.com/Micka420-collab/AELYRA"
+  ]
  },
  {
   "id": "CC-BY-4.0",
@@ -124,7 +182,14 @@
    "Un manquement met fin aux droits ; ils reviennent s’il est corrigé dans les 30 jours après sa découverte."
   ],
   "checked_at": "2026-12-30",
-  "basis": "Résumé officiel et sections 2, 3 et 6 du texte juridique consultés ; avis d’un juriste conseillé avant la sortie du jeu."
+  "basis": "Résumé officiel et sections 2, 3 et 6 du texte juridique consultés ; avis d’un juriste conseillé avant la sortie du jeu.",
+  "sites": [
+   "www.fab.com/listings/09bdff8c-c268-41af-b55b-c1879faf9f21",
+   "www.fab.com/listings/15f8225f-057b-4536-af62-7a43ec328632",
+   "www.fab.com/listings/2423c639-983b-4378-903c-d4b1428924e8",
+   "www.fab.com/listings/8c34c78c-8177-4673-86ef-361b3a62d796",
+   "www.fab.com/listings/dd5161df-b9b5-424c-85c3-af7527ce301c"
+  ]
  },
  {
   "id": "LicenseRef-Sonniss-GDC",
@@ -140,6 +205,10 @@
    "Ne pas revendiquer l’enregistrement d’origine."
   ],
   "checked_at": "2026-12-30",
-  "basis": "Page du pack et page de licence lues."
+  "basis": "Page du pack et page de licence lues.",
+  "sites": [
+   "gdc.sonniss.com",
+   "sonniss.com"
+  ]
  }
 ]

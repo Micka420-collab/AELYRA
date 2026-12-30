@@ -15,6 +15,14 @@ struct Json {
     std::vector<Json> items;                           // Array
     std::vector<std::pair<std::string, Json>> fields;  // Object, ordre du fichier conservé
 
+    // Définis après la classe : en C++20, Clang veut un type complet pour détruire `fields`.
+    Json();
+    Json(const Json&);
+    Json(Json&&) noexcept;
+    Json& operator=(const Json&);
+    Json& operator=(Json&&) noexcept;
+    ~Json();
+
     const Json* find(const std::string& key) const {
         for (auto& f : fields) if (f.first == key) return &f.second;
         return nullptr;
@@ -33,6 +41,13 @@ struct Json {
     const std::string& str() const { return text; }
     bool truthy() const { return kind == Bool && flag; }
 };
+
+inline Json::Json() = default;
+inline Json::Json(const Json&) = default;
+inline Json::Json(Json&&) noexcept = default;
+inline Json& Json::operator=(const Json&) = default;
+inline Json& Json::operator=(Json&&) noexcept = default;
+inline Json::~Json() = default;
 
 class JsonReader {
 public:

@@ -631,7 +631,7 @@
   "budget": null,
   "validation": {
    "status": "licence_verifiee",
-   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+   "note": "Licence et prix lus sur la fiche : « Creative Commons (CC-BY) », lien vers le texte 4.0, relu le 2026-12-30. Aucun fichier acquis ni essayé."
   },
   "integration": {
    "status": "non_integre",
@@ -671,7 +671,7 @@
   "budget": null,
   "validation": {
    "status": "licence_verifiee",
-   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+   "note": "Licence et prix lus sur la fiche : « Creative Commons (CC-BY) », lien vers le texte 4.0, relu le 2026-12-30. Aucun fichier acquis ni essayé."
   },
   "integration": {
    "status": "non_integre",
@@ -791,7 +791,7 @@
   "budget": null,
   "validation": {
    "status": "licence_verifiee",
-   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+   "note": "Licence et prix lus sur la fiche : « Creative Commons (CC-BY) », lien vers le texte 4.0, relu le 2026-12-30. Aucun fichier acquis ni essayé."
   },
   "integration": {
    "status": "non_integre",
@@ -831,7 +831,7 @@
   "budget": null,
   "validation": {
    "status": "licence_verifiee",
-   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+   "note": "Licence et prix lus sur la fiche : « Creative Commons (CC-BY) », lien vers le texte 4.0, relu le 2026-12-30. Aucun fichier acquis ni essayé."
   },
   "integration": {
    "status": "non_integre",
