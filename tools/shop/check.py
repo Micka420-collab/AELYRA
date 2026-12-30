@@ -48,8 +48,11 @@ def problems(catalog, design=DESIGN):
     # Une pièce payante n'est ni un butin, ni une récompense, ni une recette, ni une marchandise : son nom et son identifiant ne servent nulle part ailleurs.
     for row in (*catalog.products.values(), *catalog.bundles.values()):
         ok(row["id"] not in text, row["id"] + " : cité dans une autre donnée du jeu")
+    # Les noms des habitants, ceux qui ont été écartés et les finales de leurs familles restent aux personnages.
+    endings = tuple(plain(family["ending"]) for family in tables["data/name_origins.json"]["rules"]["families"])
     for row in (*catalog.products.values(), *catalog.workshops.values(), *catalog.bundles.values()):
         ok(plain(row["name"]) not in strings, "%s : « %s » existe déjà dans le jeu" % (row["id"], row["name"]))
+        ok(not any(word.endswith(endings) for word in plain(row["name"]).split()), "%s : « %s » se termine comme un nom de personnage" % (row["id"], row["name"]))
     for p in catalog.products.values():
         ok("source" not in p or (ROOT / p["source"]).exists(), p["id"] + " : « source » ne mène à rien")
     return bad

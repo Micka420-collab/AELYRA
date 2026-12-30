@@ -277,7 +277,7 @@ class BorderTest(TestCase):
         with TemporaryDirectory() as folder:
             data = Path(folder) / "data"
             data.mkdir()
-            for file in ("zones.json", "classes.json"):
+            for file in ("zones.json", "classes.json", "name_origins.json"):
                 (data / file).write_bytes((DESIGN / "data" / file).read_bytes())
             (data / name).write_text(json.dumps(content, ensure_ascii=False), "utf-8")
             return problems(Catalog(deepcopy(RAW)), Path(folder))
@@ -288,6 +288,12 @@ class BorderTest(TestCase):
             self.assertTrue(any("cité dans une autre donnée" in x for x in self.with_file("loot.json", content)), content)
         for content in ({"name": "Lucane"}, {"title": "été pressé"}, {"names": ["LE  BOURDON"]}, {"label": "Les Relieurs"}):
             self.assertTrue(any("existe déjà" in x for x in self.with_file("names.json", content)), content)
+
+    def test_names_of_people_stay_with_people(self):
+        for name, text in (("Toumandre", "existe déjà"), ("Brisequille", "existe déjà"), ("Lame de Rivebrise", "se termine comme un nom de personnage"), ("Clairsonée", "se termine comme un nom de personnage")):
+            raw = deepcopy(RAW)
+            raw["products"][0].update(name=name)
+            self.assertTrue(any(x.startswith("shop_headband_sword") and text in x for x in problems(Catalog(raw))), name)
 
     def test_places_and_classes_are_real(self):
         raw = deepcopy(RAW)
