@@ -32,26 +32,45 @@ Deux points par niveau, cinq rangs par technique, 6 % de puissance par rang. Au 
 
 ## Donjon : entrer seul, finir seul si l'on est très fort
 
-Dix donjons s'ouvrent d'un à quatre joueurs et ne sont jamais adoucis pour un joueur seul. Le onzième est un raid de quatre à huit, refusé en dessous de quatre.
+Onze donjons s'ouvrent d'un à quatre joueurs et ne sont jamais adoucis pour un joueur seul. Le douzième est un raid de quatre à huit, refusé en dessous de quatre.
 
-Taux de réussite sur 20 essais par case. « Seul, niveau conseillé » : équipement ordinaire du niveau. « Seul, très fort » : environ deux niveaux de plus, équipement légendaire, 95 % des attaques lues à temps.
+Taux de réussite au premier essai, 20 parties par case. « Seul, niveau conseillé » : équipement ordinaire du niveau. « Seul, très fort » : environ deux niveaux de plus, équipement légendaire, 95 % d'adresse.
 
-| Donjon | Niveau | Boss | Seul, niveau conseillé | Seul, très fort |
-|---|---:|---|---:|---:|
-| Les Maillons d'Oréa | 4 | Le Compteur de maillons | 0 à 10 % | 100 % |
-| Galerie des Murmures | 8 | Le Veilleur d'Oubli | 0 à 10 % | 100 % |
-| La Maison de l'hôte | 11 | L'hôte sans visage | 0 à 10 % | 95 % |
-| Le Greffe des Serments | 13 | Le Greffier | 0 à 10 % | 55 % |
-| L'Ancre rouillée | 15 | Le Nœud de rouille | 0 à 10 % | 20 % |
-| Le Haut-Fourneau muet | 16 | Contremaître Grièche | 0 à 10 % | 30 % |
-| Le Couloir des veilles | 18 | La Dernière Veilleuse | 0 à 10 % | 15 % |
-| Le Pont qui crie | 18 | Le Gardien du pont | 0 à 10 % | 70 % |
-| Le Phare mort | 18 | L'Écho de la balise | 15 % | 45 % |
-| Le Couloir d'en face | 20 | Le Premier Coup | 45 % | 60 % |
+| Donjon | Niveau | Boss | Seul, niveau conseillé | Seul, très fort | À deux | Trio débutant |
+|---|---:|---|---:|---:|---:|---:|
+| Les Maillons d'Oréa | 4 | Le Compteur de maillons | 5 % | 100 % | 65 % | 60 % |
+| Galerie des Murmures | 8 | Le Veilleur d'Oubli | 0 % | 90 % | 85 % | 5 % |
+| Sous les Vannes-Basses | 10 | quatre boss, selon la ville | 0 % | 20 à 55 % | 95 à 100 % | 70 à 100 % |
+| La Maison de l'hôte | 11 | L'hôte sans visage | 0 % | 75 % | 100 % | 95 % |
+| Le Greffe des Serments | 13 | Le Greffier | 0 % | 10 % | 85 % | 85 % |
+| L'Ancre rouillée | 15 | Le Nœud de rouille | 10 % | 20 % | 100 % | 100 % |
+| Le Haut-Fourneau muet | 16 | Contremaître Grièche | 0 % | 10 % | 100 % | 80 % |
+| Le Couloir des veilles | 18 | La Dernière Veilleuse | 0 % | 10 % | 100 % | 95 % |
+| Le Pont qui crie | 18 | Le Gardien du pont | 0 % | 20 % | 85 % | 60 % |
+| Le Phare mort | 18 | L'Écho de la balise | 0 % | 20 % | 95 % | 10 % |
+| Le Couloir d'en face | 20 | Le Premier Coup | 35 % | 60 % | 100 % | 40 % |
 
-À deux ou trois, au niveau conseillé : proche de 100 %, et 80 à 100 % sans soigneur. Raid (La Nuit des Mille Noms, niveau 20) : six joueurs à 75 % d'adresse 100 %, six à 50 % d'adresse 45 %, quatre 20 %.
+### Groupes : avant et après
 
-Ces joueurs ne sont pas des personnes. Ils se coordonnent sans se parler ni se tromper, donc les groupes sont sans doute trop faciles. Les chiffres comparent des réglages ; ils ne prédisent pas une réussite réelle.
+Les anciens joueurs artificiels se coordonnaient sans jamais se tromper. Ils hésitent maintenant, tardent à réagir, et leur adresse varie d'une partie à l'autre. Moyenne des donjons, premier essai :
+
+| Groupe | Avant | Après |
+|---|---:|---:|
+| Seul, niveau conseillé | 8 % | 4 % |
+| Seul, très fort | 59 % | 39 % |
+| Duo | 100 % | 94 % |
+| Trio débutant (50 % d'adresse) | 100 % | 70 % |
+| Trio (75 %) | 100 % | 96 % |
+| Trio expert (95 %) | 100 % | 100 % |
+| Trio sans soigneur | 96 % | 32 % |
+| Quatuor | 100 % | 94 % |
+| Quatuor débutant | non mesuré | 59 % |
+| Raid à quatre, six, huit | 70, 100, 100 % | 0, 45, 30 % |
+| Raid, six débutants, six experts | 65, 100 % | 0, 90 % |
+
+La table `group_scaling` renforce les ennemis avec la taille du groupe, sans rien changer pour une personne seule. Un groupe qui échoue reprend au dernier point de passage : avec trois essais, un trio débutant dépassait déjà 80 %.
+
+Ces joueurs ne sont pas des personnes. Les chiffres comparent des réglages ; ils ne prédisent pas une réussite réelle.
 
 **Mode récit.** Après deux défaites dans un donjon, une personne seule peut le finir avec un personnage de l'histoire et des ennemis à 30 %. Elle reçoit l'histoire et la récompense de quête, jamais le butin rare.
 
@@ -63,7 +82,25 @@ Ces joueurs ne sont pas des personnes. Ils se coordonnent sans se parler ni se t
 
 **Tomber ou céder.** Un boss qui compte dans l'histoire cède au lieu de mourir (`boss_outcome`).
 
-**Déséquilibre connu.** En duel entre joueurs artificiels, l'épée gagne 87 % des combats contre la hache et tous contre l'arc et la cloche. Une part vient du pilotage, qui ne sait pas garder ses distances. À vérifier avec de vraies personnes avant de toucher aux valeurs.
+**Des boss qui changent la façon de jouer.** Le Gardien de la chaîne est protégé par huit maillons ; chaque interruption en fait tomber un. Les coups du Chœur noyé reviennent deux fois, comme un écho : il faut bouger encore. Si toute l'équipe cesse de frapper deux secondes et demie, le chant se tait et le chœur s'ouvre.
+
+**Un donjon, quatre versions.** Sous les Vannes-Basses, les salles et le boss suivent l'issue du choix `storm_of_oaths`, la même pour tout le serveur. Avant le vote, la porte reste fermée. Niveau et chances de butin ne changent pas.
+
+## Duels : avant et après
+
+Taux de victoire moyen contre les quatre autres classes, 60 duels par paire, 75 % d'adresse.
+
+| Classe | Avant, niveau 10 / 20 | Après, niveau 10 / 20 |
+|---|---:|---:|
+| Épée | 92 / 91 % | 50 / 46 % |
+| Hache | 63 / 64 % | 50 / 49 % |
+| Bâton | 43 / 41 % | 48 / 55 % |
+| Cloche | 28 / 29 % | 50 / 51 % |
+| Arc | 24 / 24 % | 53 / 49 % |
+
+Un duel dure environ une minute, et presque tous finissent. Trois changements : les robots savent garder leurs distances, chaque classe a son réglage entre joueurs (`versus.classes`), et les soins faiblissent dans un combat trop long (`versus.recovery`). Un soin au sol ne soigne plus l'adversaire.
+
+**Ce qui reste.** Les moyennes sont égales, pas les paires : la hache bat l'épée neuf fois sur dix, et l'épée bat le bâton neuf fois sur dix. Avec des débutants, l'épée gagne encore 71 à 76 % de ses duels. À revoir avec de vraies personnes.
 
 ## Butin
 
@@ -76,23 +113,51 @@ python -m tools.combat.check        # données et références
 python -m tools.combat.traces       # la référence n'a pas changé
 python -m unittest discover -s tests/combat -t .
 python -m tools.combat.simulate --runs 40
+python -m tools.combat.balance duels --runs 60
+python -m tools.combat.balance donjons --runs 20
 
 g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.cpp -o trace_test
 ./trace_test design/data tests/combat/traces.json
 ```
 
-`tests/combat/traces.json` enregistre huit combats complets, dont un duel entre coéquipiers et quatre boss du lot 3. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
+`tests/combat/traces.json` enregistre dix combats complets, dont un duel entre coéquipiers et six boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
 
 ## L'arène dans le navigateur
 
-`python native/arena/build.py arene.html` compile le C++ en WebAssembly et produit une page autonome (demande `pip install ziglang==0.17.1`). Elle sert à essayer les classes, les améliorations, les dix donjons et leurs boss, jusqu'au niveau 20. Le raid n'y est pas. Les dessins sont provisoires et les compagnons sont artificiels.
+`python native/arena/build.py arene.html` compile le C++ en WebAssembly et produit une page autonome (demande `pip install ziglang==0.17.1`). Elle sert à essayer les classes, les améliorations, onze donjons et leurs boss, dont les quatre versions des Vannes-Basses, jusqu'au niveau 20. Le raid n'y est pas. Les dessins sont provisoires et les compagnons sont artificiels.
+
+## Où changer chaque réglage
+
+| Pour changer | Fichier | Clé |
+|---|---|---|
+| Force d'une classe entre joueurs | `combat.json` | `versus.classes` : dégâts donnés et reçus |
+| Dégâts et contrôles entre joueurs | `combat.json` | `versus.damage`, `versus.control` |
+| Soins dans un long duel | `combat.json` | `versus.recovery` |
+| Difficulté selon la taille du groupe | `combat.json` | `group_scaling` |
+| Un boss précis | `creature_combat.json` | `hp`, `power`, `enrage`, `trait` |
+| Une technique | `abilities.json` | `power_pct`, `cooldown_s`, `mutations` |
+
+Après un changement : `python -m tools.combat.check`, puis `python -m tools.combat.balance`, puis les traces. `python -m tools.combat.balance ajuster` propose des valeurs pour `versus.classes`. Aucun code n'est à toucher.
+
+## Points d'accroche pour l'hôte (C++)
+
+| Nom | Rôle |
+|---|---|
+| `line_of_sight`, `reaches` | Murs, pour les cibles et pour les zones |
+| `versus`, `friends` | Qui peut blesser, qui peut soigner |
+| `Unit::driven` | L'hôte déplace l'unité ; le moteur garde les règles |
+| `Unit::focus` | Cible retenue, pour l'affichage et la recherche de chemin |
+| `withdraw(uid)` | Sortie sans mort ni butin |
+| `release(uid)` | Rend la place d'une unité morte, sans quoi la mémoire grandit |
+
+Vides par défaut, ils ne changent rien aux traces.
 
 ## Passage dans Unreal
 
 `native/combat` est une bibliothèque sans dépendance à Unreal, pas un module. Le prototype C++ local d'Astra (`engine/AelyraPrototype`) a été lu : une seule attaque, ni technique ni classe, donc aucune règle en double. Son schéma d'autorité serveur peut servir de point de départ. Ce qui reste à faire :
 
 1. Un composant serveur qui possède un `Combat` par instance, vérifie que la connexion possède l'unité, puis transmet les intentions.
-2. La collision et la navigation : ici le sol est plat. `line_of_sight` est le point d'entrée prévu pour la ligne de vue.
+2. La collision et la navigation : ici le sol est plat. `line_of_sight` et `reaches` sont les points d'entrée prévus pour les murs.
 3. La réplication des positions, des incantations et des événements vers les clients, qui jouent animations et effets.
 4. Une mesure de performance dans une vraie construction serveur.
 

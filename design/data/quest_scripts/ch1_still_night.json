@@ -1885,6 +1885,276 @@
           ]
         }
       ]
+    },
+    {
+      "id": "q_first_ride",
+      "journal": "exploration",
+      "chapter": "ch1_still_night",
+      "opens_week": 2,
+      "summary": "Quatre villes marchent autour d’Oréa. Deux par deux, à heure fixe, elles s’arrêtent au bout de la Longue Jetée. Barnabé, le facteur, a une lettre pour là-haut, et un point de côté.",
+      "summary_after": [
+        {
+          "text": "À la porte d’Aumelin, Suzon avait demandé : « Vous êtes deux ? » Tu sais quoi répondre, maintenant.",
+          "when": {"flag": ["name_mahe"]}
+        },
+        {
+          "text": "À Aumelin, on pose toujours une tasse de trop. Tu as laissé la tienne pleine, pour quelqu’un. Il paraît qu’on la refait tous les matins.",
+          "when": {"flag": ["extra_kept"]}
+        },
+        {
+          "text": "À Aumelin, on pose toujours une tasse de trop, pour qui arrive. Tu l’as bue. Depuis, il paraît qu’on en pose deux.",
+          "when": {"flag": ["extra_drunk"]}
+        }
+      ],
+      "fallback": "Une ville manquée repasse. Barnabé aussi.",
+      "failure": "Aucun échec possible. Une nacelle remontée redescend au tour suivant.",
+      "steps": [
+        {
+          "id": "barnabe",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "barnabe",
+          "objective": "Rejoindre le facteur au bout de la Longue Jetée",
+          "dialogue": [
+            {"id": "l01", "speaker": "barnabe", "text": "Une lettre pour Aumelin, troisième maison. L’adresse était là ce matin. Elle a continué sans moi. C’est ça, le métier : l’adresse marche, et moi, je cours."},
+            {"id": "l02", "speaker": "barnabe", "text": "Oréa s’est arrêtée. Les autres, non. Il y a bien les barques à lanternes, les reviens-vite. J’ai le vertige. Alors j’attends ici, avec tout le monde."}
+          ]
+        },
+        {
+          "id": "hand",
+          "kind": "observe",
+          "zone_id": "orea_quay",
+          "objective": "Attendre qu’une ville passe",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Une montagne arrive, avec des balcons. Elle ne fait pas plus de bruit qu’une charrette. Les mouettes s’écartent, et se plaignent."},
+            {"id": "l02", "speaker": "narrator", "text": "En face, une seconde montagne s’arrête, plus basse, plus lourde. Un pont se pose entre les deux. Toute la jetée crie, sans y penser : « La main est tendue ! »"},
+            {"id": "l03", "speaker": "barnabe", "text": "Vesperine, et Aumelin. La nôtre, c’est celle qui a ralenti la première. Elle n’aime pas faire attendre. Elle préfère attendre."}
+          ]
+        },
+        {
+          "id": "board",
+          "kind": "travel",
+          "zone_id": "aumelin",
+          "objective": "Monter pendant que le {titan} reprend son souffle",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Le {titan} expire, la nacelle descend. Il inspire, elle remonte. On monte sur le souffle. Barnabé hésite, et fait les deux."},
+            {"id": "l02", "speaker": "narrator", "text": "À bord, rien ne bouge. C’est le reste du monde qui s’en va. Oréa recule, toute petite, avec son phare et ses lessives."},
+            {"id": "l03", "speaker": "narrator", "text": "On t’a appris à marcher devant un {titan}, derrière, et à côté. Personne ne t’avait dit qu’on voyait si loin, d’en haut.", "when": {"voie": ["Kwang"]}},
+            {"id": "l04", "speaker": "narrator", "text": "Ici, le vent fredonne un ton plus bas. C’est la même chanson qu’à Oréa, avec le même trou au milieu.", "when": {"voie": ["Yin"]}},
+            {"id": "l05", "speaker": "narrator", "text": "Vue d’ici, la côte a une forme que tu connais. Elle est sur la carte de ta famille, sous un nom rayé.", "when": {"voie": ["Voyageur"]}}
+          ]
+        },
+        {
+          "id": "door",
+          "kind": "interact",
+          "zone_id": "aumelin",
+          "npc_id": "suzon",
+          "objective": "Ouvrir la porte aux deux poignées",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La porte de la ville a deux poignées, trop loin l’une de l’autre pour une seule personne. Elles tournent ensemble, ou pas du tout."},
+            {"id": "l02", "speaker": "suzon", "text": "Vous êtes deux ?"},
+            {"id": "l03", "speaker": "basile", "text": "Non, Suzon. Compte mieux."},
+            {"id": "l04", "speaker": "suzon", "text": "Pourtant, regarde. Ça marche en laissant de la place à côté. On ne marche pas comme ça quand il n’y a jamais eu personne."},
+            {"id": "l05", "speaker": "basile", "text": "Je prends l’autre poignée, c’est mon métier. À Aumelin, on n’entre jamais sans quelqu’un. Alors il y a toujours quelqu’un."}
+          ]
+        },
+        {
+          "id": "cup",
+          "kind": "choice",
+          "zone_id": "aumelin",
+          "npc_id": "suzon",
+          "objective": "T’asseoir à la table de Suzon et Basile",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un banc à deux places, une table, une tasse chacun. Et une tasse de plus, pleine, devant personne."},
+            {"id": "l02", "speaker": "suzon", "text": "On en pose toujours une de trop. Pour qui arrive. Ma mère le faisait. La sienne aussi. Elle refroidit, on la vide, on recommence."},
+            {"id": "l03", "speaker": "basile", "text": "On ne sait pas qui on attend. Et personne n’a jamais osé dire qu’on pouvait arrêter. Qu’est-ce que tu en fais, toi ?"}
+          ],
+          "options": [
+            {
+              "id": "drink",
+              "label": "La boire, avant qu’elle ne refroidisse",
+              "sets": ["extra_drunk"],
+              "reply": [
+                {"id": "r01", "speaker": "suzon", "text": "Voilà. Trente ans que je la pose. C’est la première fois que quelqu’un arrive."}
+              ]
+            },
+            {
+              "id": "leave",
+              "label": "La laisser pleine, pour quelqu’un",
+              "sets": ["extra_kept"],
+              "reply": [
+                {"id": "r01", "speaker": "basile", "text": "Personne ne te l’a expliqué, et tu l’as fait quand même. Tu es d’ici, un petit peu."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "letter",
+          "kind": "return",
+          "zone_id": "orea_quay",
+          "npc_id": "barnabe",
+          "objective": "Redescendre au tour suivant",
+          "dialogue": [
+            {"id": "l01", "speaker": "barnabe", "text": "Livrée ? Vraiment livrée ? L’adresse n’a pas bougé pendant que tu lisais le numéro ? … Si. Elle a bougé. Elle bouge toujours. C’est beau."},
+            {"id": "l02", "speaker": "narrator", "text": "Derrière toi, la nacelle remonte. Sur Aumelin, deux mains te saluent. Quelqu’un repose déjà la tasse de trop."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_six_twelve",
+      "journal": "exploration",
+      "chapter": "ch1_still_night",
+      "opens_week": 3,
+      "summary": "À Ostrelle, tout part à l’heure, même ce qui ne va nulle part. Chaque matin, au quai huit, un attelage s’en va, vide. On a effacé sa destination. Personne n’a osé effacer le départ.",
+      "fallback": "Le six heures douze part tous les jours. Anatole aussi.",
+      "failure": "Aucun échec possible. Il y a un départ demain.",
+      "steps": [
+        {
+          "id": "board",
+          "kind": "observe",
+          "zone_id": "ostrelle",
+          "objective": "Lire le grand tableau des départs",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Quatre cents départs, tous à l’heure. On traverse la gare sans lever les yeux. On ne les lève que pour un retard. C’est arrivé deux fois."},
+            {"id": "l02", "speaker": "narrator", "text": "Tout en bas, une ligne usée : « 6 h 12, quai 8 ». Ensuite, plus rien. Juste la trace d’un grattoir, très ancienne, très appliquée."}
+          ]
+        },
+        {
+          "id": "anatole",
+          "kind": "talk",
+          "zone_id": "ostrelle",
+          "npc_id": "anatole",
+          "objective": "Rejoindre le conducteur du quai huit",
+          "dialogue": [
+            {"id": "l01", "speaker": "anatole", "text": "Vingt-deux ans de service. Aucun retard. Aucun passager. … Vous avez un billet ?"},
+            {"id": "l02", "speaker": "anatole", "text": "Non, bien sûr. On n’en vend pas. Montez. Et ne faites pas attention à mes yeux, c’est la poussière."}
+          ]
+        },
+        {
+          "id": "ride",
+          "kind": "ride",
+          "zone_id": "ostrelle",
+          "objective": "Aller jusqu’au bout de la ligne",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "L’attelage descend. Les rues se vident, puis les escaliers. À Ostrelle, tous les escaliers ont une marche de trop, en bas. Elle est usée, elle aussi."},
+            {"id": "l02", "speaker": "narrator", "text": "Terminus. Une barrière, une lampe éteinte, et la mer, très près. Les bêtes s’arrêtent toutes seules. Elles regardent l’eau."},
+            {"id": "l03", "speaker": "anatole", "text": "On attend quatre minutes. C’est écrit. Je ne sais pas qui on attend, ni si c’est pour monter ou pour descendre."}
+          ]
+        },
+        {
+          "id": "stop",
+          "kind": "choice",
+          "zone_id": "ostrelle",
+          "npc_id": "anatole",
+          "objective": "Choisir quoi faire des quatre minutes",
+          "dialogue": [
+            {"id": "l01", "speaker": "anatole", "text": "C’est la première fois que je les passe avec quelqu’un. D’habitude, je compte les vagues. À vous l’honneur."}
+          ],
+          "options": [
+            {
+              "id": "look_down",
+              "label": "Te pencher au-dessus de l’eau",
+              "sets": ["six_looked"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "De l’eau noire. Puis, très loin dessous, un point clair. Il s’éteint quand tu le montres du doigt."}
+              ]
+            },
+            {
+              "id": "light_lamp",
+              "label": "Rallumer la lampe du quai",
+              "sets": ["six_lamp"],
+              "reply": [
+                {"id": "r01", "speaker": "narrator", "text": "La mèche prend au premier essai. Sa lumière descend dans l’eau, beaucoup plus bas qu’une lumière ne devrait."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "back",
+          "kind": "return",
+          "zone_id": "ostrelle",
+          "npc_id": "anatole",
+          "objective": "Rentrer à l’heure",
+          "dialogue": [
+            {"id": "l01", "speaker": "anatole", "text": "Six heures quarante. Pile. J’écris : une personne à bord. … Excusez-moi. C’est la plume. Elle tremble, des fois."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q_the_line",
+      "journal": "exploration",
+      "chapter": "ch1_still_night",
+      "opens_week": 4,
+      "summary": "À Cindre, une file d’attente traverse toute la ville. Elle passe devant les forges, contourne l’école et descend vers la mer. Chacun y a sa place. Personne ne sait ce qu’on y attend.",
+      "fallback": "La file ne bouge pas. C’est même à cela qu’on la reconnaît.",
+      "failure": "Aucun échec possible. On te garde ta place.",
+      "steps": [
+        {
+          "id": "ticket",
+          "kind": "interact",
+          "zone_id": "cindre",
+          "objective": "Prendre un ticket, comme tout le monde",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Un monsieur te tend un ticket : quatre mille six. « Beau numéro, dit-il. Mon grand-père avait le même. »"},
+            {"id": "l02", "speaker": "narrator", "text": "On garde la place des malades, des cuisiniers et des amoureux. À midi, une louche de soupe remonte la file, de main en main."},
+            {"id": "l03", "speaker": "narrator", "text": "Le sol tousse. Toute la file se tourne vers toi, et quelqu’un te demande, très poliment, de mettre la main devant ta bouche."}
+          ]
+        },
+        {
+          "id": "ask",
+          "kind": "listen",
+          "zone_id": "cindre",
+          "objective": "Interroger trois personnes en remontant",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Numéro trois mille : « C’est pour le pain, je crois. » Il le dit la bouche pleine de pain."},
+            {"id": "l02", "speaker": "narrator", "text": "Numéro mille : « Pour une signature. Je ne sais plus si c’est nous qui signons. »"},
+            {"id": "l03", "speaker": "narrator", "text": "Numéro deux : « Moi, je suis avec la dame. »"}
+          ]
+        },
+        {
+          "id": "first",
+          "kind": "talk",
+          "zone_id": "cindre",
+          "npc_id": "olympe",
+          "objective": "Rencontrer la première de la file",
+          "dialogue": [
+            {"id": "l01", "speaker": "olympe", "text": "Bonjour. Ensuite, c’est à moi. À moi de quoi, on ne me l’a pas dit."},
+            {"id": "l02", "speaker": "olympe", "text": "Ma mère était première avant moi. Elle m’a laissé sa place et son tabouret. Je ne m’assois pas. Si on m’appelait, ça ferait mauvais effet."},
+            {"id": "l03", "speaker": "narrator", "text": "Devant elle, il n’y a pas de guichet. Il y a une grille, une échelle, et la mer."}
+          ]
+        },
+        {
+          "id": "number",
+          "kind": "choice",
+          "zone_id": "cindre",
+          "npc_id": "olympe",
+          "objective": "Décider quoi faire de ton numéro",
+          "dialogue": [
+            {"id": "l01", "speaker": "olympe", "text": "Vous avez un numéro. C’est sérieux, un numéro. Qu’est-ce que vous en faites ?"}
+          ],
+          "options": [
+            {
+              "id": "keep_place",
+              "label": "Le garder, et reprendre ta place",
+              "sets": ["line_kept"],
+              "reply": [
+                {"id": "r01", "speaker": "olympe", "text": "Bien. Le jour où ça avance, je crierai. Ça porte loin, un cri, dans une file."}
+              ]
+            },
+            {
+              "id": "ask_why",
+              "label": "Lui demander ce qu’il y a en bas de l’échelle",
+              "sets": ["line_asked"],
+              "reply": [
+                {"id": "r01", "speaker": "olympe", "text": "… Trente ans que je suis devant. Et je ne m’étais jamais penchée."}
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

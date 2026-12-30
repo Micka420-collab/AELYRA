@@ -6,16 +6,16 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 ## Référentiels
 | Fichier | Lignes métier | Propriétaire proposé |
 |---|---:|---|
-| items.json | 210 | économie/inventaire |
-| zones.json | 28 | world/level design |
-| creatures.json | 70 | faune/IA |
-| npcs.json | 56 | narration |
-| quests.json | 153 | narration/quest engine |
+| items.json | 215 | économie/inventaire |
+| zones.json | 30 | world/level design |
+| creatures.json | 79 | faune/IA |
+| npcs.json | 62 | narration |
+| quests.json | 159 | narration/quest engine |
 | recipes.json | 84 | économie/artisanat |
 | events.json | 16 | world engine |
 | abilities.json | 40 | combat |
 | economy.json | 1 | backend/économie |
-| quest_scripts/ (un fichier par chapitre) | 153 | narration/quest engine |
+| quest_scripts/ (un fichier par chapitre) | 159 | narration/quest engine |
 | chapters.json | 8 | narration |
 | names.json | 13 | narration |
 | factions.json | 3 | narration |
@@ -30,14 +30,14 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 | classes.json | 5 (et 3 voies) | combat |
 | combat.json | 1 | combat |
 | equipment.json | 58 | combat/économie |
-| creature_combat.json | 52 | combat/IA |
-| loot_tables.json | 51 | économie/butin |
-| dungeons.json | 11 | combat/level design |
+| creature_combat.json | 61 | combat/IA |
+| loot_tables.json | 60 | économie/butin |
+| dungeons.json | 12 | combat/level design |
 | mounts.json | 16 espèces | élevage |
 | breeding.json | 1 | élevage |
 | food.json | 1 | élevage/artisanat |
 | estate.json | 1 | logement/guildes |
-| estate_plots.json | 13 | logement/level design |
+| estate_plots.json | 37 | logement/level design |
 | rarities.json | 25 | élevage/événements |
 | voice.json | 1 | social/réseau |
 

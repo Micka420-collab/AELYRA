@@ -206,6 +206,8 @@ Le matin d’après, Oréa fait un pas. Un seul, le premier depuis trois mois. E
 
 - *Récit* : Derrière vous, là où Oréa s’était arrêtée, la mer se creuse. Un dos en sort, couvert de toits. Une huitième montagne, couchée.
 - *Récit* : Elle ne vous regarde pas. Elle regarde le ciel, entre deux étoiles, à un endroit où il n’y a rien.
+- **Nyra** *(après « Quand on a peur de réveiller quelqu’un. »)* : C’est l’endroit. Exactement l’endroit. Tu avais dit : « réveiller quelqu’un ». … Je retire tout ce que j’ai écrit sur l’eau.
+- **Nyra** *(après « Quand on a peur de marcher sur quelqu’un. »)* : C’est l’endroit. Tu avais dit : « marcher sur quelqu’un ». Huit cents ans qu’ils faisaient attention, et nous, on regardait l’heure.
 - **Maëlys** : Huit. On était huit.
 
 ## Quêtes secondaires

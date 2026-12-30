@@ -71,6 +71,8 @@ Mirel a crié un mot à une petite qui allait traverser devant une charrette. El
 **1. Arriver à l’heure à Ostrelle**
 
 - **Zélie** : Bienvenue à Ostrelle. Tu as quatre minutes de retard. Ici, on descend de la passerelle quand la cloche le dit.
+- **Zélie** *(après « Te pencher au-dessus de l’eau »)* : Anatole m’a tout raconté. Un point clair, au bout du quai huit. Je l’ai ajouté au tableau, avec un point d’interrogation. Ça ne s’était jamais fait.
+- **Zélie** *(après « Rallumer la lampe du quai »)* : La lampe du quai huit, c’était toi ? Anatole la remplit tous les matins. Il a demandé deux minutes de plus. Je les lui ai données. Moi.
 - **Zélie** : Mon nom de cité veut dire « nous descendrons », et je l’apprends par un gosse. Huit cents ans qu’on est à l’heure pour tout, sauf pour ça.
 
 **2. Se présenter devant la porte du Greffe** (risque annoncé)
@@ -228,18 +230,18 @@ Les lanternes sont éteintes. La phrase, elle, court encore. Selon ce que le ser
 
 ### Un Titan tousse
 
-La nuit, Oréa ralentit. Une montagne arrive à sa hauteur, couverte de forges et de fumée. C’est Cindre. Son Titan respire mal, et toute la ville a appris à ne plus l’entendre.
+Cindre s’arrête au Môle depuis toujours, sans rien demander. Cette nuit, elle s’est appuyée contre notre jetée. Son Titan respire mal, et toute la ville a appris à ne plus l’entendre.
 
 - **Donnée par** : Brune Fauvel, Quai des Marées, dès la semaine 26
 - **Conditions** : niveau 14, quête précédente : Ce que la ville en a fait
 - **Récompenses** : 68 or, Ration des Veilleurs, Sel des Cendres
 - **Secours** : L’expédition attend tout le monde. Les retardataires partent avec Cassien.
-- **En cas d’échec** : Une chute entre les deux Titans ramène à la passerelle.
+- **En cas d’échec** : Une chute ramène au bout de la jetée, avec tout son bagage.
 
-**1. Regarder deux Titans marcher côte à côte** (Aube)
+**1. Regarder deux Titans face à face** (Aube)
 
-- *Récit* : Deux villes qui se frôlent. Sur les balcons d’en face, des gens en tablier de cuir. Quelqu’un fait signe. Toute la rue répond.
-- *Récit* : Le Titan de Cindre tousse. Une cendre fine tombe sur le linge d’Oréa. Oréa se rapproche encore, jusqu’à le toucher de l’épaule.
+- *Récit* : Deux villes qui se regardent. Sur les balcons d’en face, des gens en tablier de cuir. Quelqu’un fait signe. Toute la rue répond.
+- *Récit* : Le Titan de Cindre tousse. Une cendre fine tombe sur le linge d’Oréa. Sous tes pieds, Oréa se met à respirer plus lentement, exprès, pour qu’on puisse la suivre.
 
 **2. Écouter Brune Fauvel**
 
@@ -248,7 +250,7 @@ La nuit, Oréa ralentit. Une montagne arrive à sa hauteur, couverte de forges e
 
 **3. Tendre une passerelle entre les deux villes** (× 2)
 
-- *Récit* : La première corde casse. La deuxième aussi. À la troisième, un vieux de Cindre crie le nom d’un nœud que seul Brisequille connaît encore.
+- *Récit* : Cindre n’a jamais tendu la main la première. Sa corde casse. Une autre aussi. À la troisième, un vieux crie le nom d’un nœud que seul Brisequille connaît encore.
 - *Récit* : La passerelle tient. Elle monte et descend au rythme de deux respirations. L’une est calme. L’autre siffle.
 
 **4. Choisir ce que l’expédition emporte en premier**

@@ -59,12 +59,24 @@ Compléter une espèce demande donc environ un an à un joueur seul et très ass
 
 ## Domaines
 
-- **Alcôve** gratuite pour chaque personnage, puis une maison à acheter (135, 195 ou 275 or, les prix du prototype du quai) et jusqu'à deux enclos.
+- **Alcôve** gratuite pour chaque personnage, puis des maisons à acheter, une par ville au plus, et jusqu'à deux enclos. Les trois premières gardent les prix du prototype du quai (135, 195 et 275 or). La deuxième maison coûte deux fois son prix, puis quatre, huit et douze.
 - **Guilde** : maison commune, trois enclos au plus, et un **quartier général** en trois tailles (campement, hall, bastion).
 - **Modifier sa maison** : pièces à ajouter, murs et sols au choix, meubles placés librement. Un aménagement est accepté en entier ou refusé avec la raison : mur dépassé, meubles qui se touchent, porte bloquée.
 - **Visites** : privé, amis, guilde ou public.
 - **Salle des victoires** : une victoire revient à une guilde si elle formait plus de la moitié du groupe. On y lit le groupe de la première fois, le nombre de victoires et le meilleur temps. Vendre le quartier général n'efface rien.
 - Terrains instanciés : ils ne manquent jamais. Aucun loyer, aucune saisie, la moitié du prix rendue à la vente.
+
+## Villes sur les titans
+
+Oréa reste arrêtée. Quatre autres titans marchent, chacun avec sa ville sûre, ouverte dès le niveau 1 : Ostrelle, Cindre, Vesperine et Aumelin.
+
+- Chaque ville marcheuse a deux styles de maison, une maison de guilde, un quartier général et deux enclos : 37 terrains en tout, tous instanciés. Une maison avance avec sa ville. Personne ne la perd.
+- **Un seul tableau de vente** pour les cinq villes. Ce qui est posé ailleurs arrive par coursier : 4 or pour un objet, 25 pour un animal, payés par l'acheteur, qui voit le prix avant.
+- Chaque ville vend trois objets ordinaires 10 % moins cher.
+- **Quand deux titans se croisent**, leurs marchés se touchent et le coursier est gratuit. L'horaire vient de la carte (`tools/world/ronde.py`, dans la PR 8) ; le serveur appelle `cities.meet(ville, ville, heure_de_fin)`.
+- On vend, achète et bâtit seulement dans une ville.
+
+La marche des titans, les rues et les modèles des maisons relèvent de la carte et d'Unreal. Les huit maisons ajoutées n'ont pas encore de modèle 3D.
 
 ## Nourriture des joueurs
 
@@ -82,7 +94,7 @@ Le moteur de combat pose la question à chaque coup (`fight.versus`). Entre joue
 
 ## Marché
 
-Objets et animaux se vendent entre joueurs : 1 or d'annonce, 3 % de frais. Ce qui est en vente quitte vraiment le vendeur, et le temps s'arrête pour l'animal. L'acheteur confirme le prix qu'il a vu. Un marchand reprend les matières au quart du prix indicatif, au plus, avec un plafond quotidien de 10 or et 0,5 par niveau. Il vend l'ordinaire au prix de référence.
+Objets et animaux se vendent entre joueurs : 1 or d'annonce, 3 % de frais, un cinquième au-delà de trente ventes par semaine. Ce qui est en vente quitte vraiment le vendeur, et le temps s'arrête pour l'animal. L'acheteur confirme le prix qu'il a vu. Un marchand reprend les matières au quart du prix indicatif, au plus, avec un plafond quotidien de 10 or et 0,5 par niveau. Il vend l'ordinaire au prix de référence.
 
 ## Protection contre la triche
 
@@ -114,4 +126,5 @@ python tools/estate/page/build.py livre.html
 - Modèle de référence en mémoire, à porter vers le vrai serveur. Aucun modèle 3D, aucune animation, aucune interface.
 - La vitesse d'escalade, de nage et de vol plané reste à définir avec la carte et dans Unreal.
 - Le fondateur d'une guilde abandonnée garde son titre ; une succession automatique reste à décider.
+- Banque, coffres et envois : [BANQUE.md](BANQUE.md).
 - Montures uniques, apparences, nacre, voix et économie : [RARETE_VOIX_ECONOMIE.md](RARETE_VOIX_ECONOMIE.md).
