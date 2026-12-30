@@ -21,13 +21,13 @@ namespace aelyra::ui {
 enum class Act : uint8_t { Up, Down, Left, Right, Accept, Back, PrevTab, NextTab, PageUp, PageDown, Alt1, Alt2, Alt3, Home, End, Count };
 enum class Mouse : uint8_t { Enter, Leave, Click, WheelUp, WheelDown, Second, Count };   // Second : clic droit ou appui long
 enum class Device : uint8_t { Keyboard, Gamepad, Touch };
-enum class Prop : uint8_t { Text, Shown, Style, Image, Value, Enabled, Place, Count };
+enum class Prop : uint8_t { Text, Shown, Style, Image, Value, Enabled, Place, Size, Count };
 
 struct Change {
     std::string widget;
     Prop prop = Prop::Text;
     std::string text;      // Text, Style, Image
-    double a = 0, b = 0;   // Shown et Enabled : a vaut 0 ou 1. Value : a entre 0 et 1. Place : a, b en points du parent.
+    double a = 0, b = 0;   // Shown et Enabled : a vaut 0 ou 1. Value : a entre 0 et 1. Place : a, b en points du parent. Size : largeur et hauteur.
 };
 
 class View {
@@ -39,6 +39,7 @@ public:
     void enabled(const std::string& widget, bool on) { put(widget, Prop::Enabled, "", on ? 1 : 0, 0); }
     void value(const std::string& widget, double v);
     void place(const std::string& widget, double x, double y) { put(widget, Prop::Place, "", x, y); }
+    void size(const std::string& widget, double w, double h) { put(widget, Prop::Size, "", w, h); }
 
     std::vector<Change> take();        // ce qui a changé depuis le dernier appel
     void forget();                     // l'écran est reconstruit : tout sera renvoyé
@@ -104,6 +105,9 @@ public:
     virtual std::string grab(const std::string&) { return ""; }       // image de ce que ce widget laisse emporter, vide sinon
     virtual bool drop(const std::string&, const std::string&) { return false; }   // du premier widget vers le second ; vide : dehors
     virtual bool slide(const std::string&, double) { return false; }  // réglette touchée, entre 0 et 1
+    // Carte à explorer : point visé (x, y) depuis le coin du widget, glissement (dx, dy) et agrandissement, en points de maquette.
+    // L'hôte l'appelle aussi, sans glisser ni agrandir, juste avant un clic : l'écran sait alors où l'on a cliqué.
+    virtual bool explore(const std::string&, double, double, double, double, double) { return false; }
     virtual void answer(const std::string& verb, bool ok, const std::string& reason);
     virtual void refresh() = 0;
     // Données au format des essais et du navigateur. Unreal appelle les fonctions typées de chaque écran.

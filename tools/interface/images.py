@@ -25,6 +25,7 @@ KEY = re.compile(r'"((?:UI|Cartes|Icones)/\w+)"')
 # Marges d'étirement des cadres du kit, données par le fil Unreal : gauche, haut, droite, bas, en fraction de l'image.
 KIT_SLICES = {"Cadre": [.25, .25, .25, .25], "Avis": [.42, 0, .42, 0], "Touche": [.4, .4, .4, .4]}
 FILES = {"UI": "T_UI_{}.png", "Cartes": "T_UI_Carte_{}.png", "Icones": "{}.png"}
+PLACE = ("id", "nom", "type", "zone", "vers", "objet")                    # ce qu'une carte dit d'un lieu, en plus de sa place
 ASSETS = {"UI": "T_UI_{}", "Cartes": "T_UI_Carte_{}", "Icones": "T_UI_Icone_{}"}
 
 
@@ -49,7 +50,11 @@ def sheet(folder):
 
 
 def maps(folder):
-    """Cartes peintes et ce qu'elles couvrent : {zone: {"uv", "size", "maps", "lieux"}}, en mètres et dans les axes d'Unreal (y vers le sud)."""
+    """Cartes peintes et ce qu'elles couvrent : {zone: {"uv", "maps", "lieux", "plan"}}, en mètres et dans les axes d'Unreal (y vers le sud).
+
+    `lieux` garde tous les lieux peints, y compris ceux des zones voisines. `plan` dit ce que l'on sait du repère : son nom, le nord
+    (absent d'un repère sans points cardinaux), s'il est à l'échelle, et sur la carte d'Oréa le centre et le tour de chaque zone.
+    """
     out, folder = {}, Path(folder)
     zones = folder / "cartes.json"
     if zones.exists():
@@ -57,8 +62,14 @@ def maps(folder):
             (w, h), (x0, y0, x1, y1) = c["taille"], c["utile"]
             (a, b, u), (d, e, v) = c["transformation"]["matrice"]
             m = [a / (x1 - x0), b / (x1 - x0), (u - x0) / (x1 - x0), d / (y1 - y0), e / (y1 - y0), (v - y0) / (y1 - y0)]
-            places = [{"nom": p["nom"], "x": p["m"][0], "y": p["m"][1]} for p in c["lieux"] if p.get("zone") == zone]
-            out[zone] = {"uv": [x0 / w, y0 / h, x1 / w, y1 / h], "maps": {"image": f"Cartes/{zone}", "m": m, "meters": c["echelle"]["largeur_utile_m"]}, "lieux": places}
+            places = [{**{k: p[k] for k in PLACE if p.get(k) is not None}, "x": p["m"][0], "y": p["m"][1]} for p in c["lieux"]]
+            frame = c["repere"]
+            plan = {"repere": frame["nom"], "nord": 0.0 if "est" in frame["axes"] else None, "releve": c["releve"], "echelle": frame["nom"] != "local"}
+            if "zones" in c:
+                det = a * e - b * d
+                back = lambda p: [round((e * (p[0] - u) - b * (p[1] - v)) / det, 1), round((a * (p[1] - v) - d * (p[0] - u)) / det, 1)]
+                plan["zones"] = {z["id"]: {"centre": back(z["centre_px"]), "tour": [[back(p) for p in ring] for ring in z["contours_px"]]} for z in c["zones"]}
+            out[zone] = {"uv": [x0 / w, y0 / h, x1 / w, y1 / h], "maps": {"image": f"Cartes/{zone}", "m": m, "meters": c["echelle"]["largeur_utile_m"]}, "lieux": places, "plan": plan}
     quay = folder / "T_UI_Carte_orea_quay.json"
     if quay.exists():
         c = json.loads(quay.read_text("utf-8"))
@@ -66,8 +77,9 @@ def maps(folder):
         x0, y0, l, t2 = part["x"], part["y"], part["largeur"], part["hauteur"]
         m = [t["a"] * 100 / l, t["b"] * 100 / l, (t["c"] - x0) / l, t["d"] * 100 / t2, t["e"] * 100 / t2, (t["f"] - y0) / t2]
         # Ce relevé compte y vers le nord ; le jeu le compte vers le sud.
-        places = [{"nom": p["nom"], "x": p["x"], "y": -p["y"]} for p in c["lieux"] if p.get("visible", True)]
-        out["orea_quay"] = {"uv": [x0 / w, y0 / h, (x0 + l) / w, (y0 + t2) / h], "maps": {"image": "Cartes/orea_quay", "m": m, "meters": l / (t["a"] * 100)}, "lieux": places}
+        places = [{"id": f"quai_{i:02}", "nom": p["nom"], "type": "", "objet": p.get("objet", ""), "zone": "orea_quay", "x": p["x"], "y": -p["y"]} for i, p in enumerate(c["lieux"]) if p.get("visible", True)]
+        out["orea_quay"] = {"uv": [x0 / w, y0 / h, (x0 + l) / w, (y0 + t2) / h], "maps": {"image": "Cartes/orea_quay", "m": m, "meters": l / (t["a"] * 100)}, "lieux": places,
+                            "plan": {"repere": "quai", "nord": c.get("nord", {}).get("degres_sens_horaire_depuis_le_haut", 0.0), "releve": True, "echelle": True}}
     for c in out.values():
         c["maps"]["m"] = [round(v, 9) for v in c["maps"]["m"]]
         c["maps"]["meters"] = round(c["maps"]["meters"], 3)

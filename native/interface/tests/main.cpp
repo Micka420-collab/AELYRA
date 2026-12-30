@@ -16,6 +16,7 @@
 
 namespace aelyra::ui::test {
 
+void atlas(const Case& c);
 void bank(const Case& c);
 void estates(const Case& c);
 void guild(const Case& c);
@@ -31,6 +32,7 @@ int failures = 0, checks = 0;
 struct Entry { const char* id; void (*run)(const Case&); };
 constexpr Entry kCases[] = {
     {"Banque", bank},
+    {"Carte", atlas},
     {"Domaines", estates},
     {"Guilde", guild},
     {"Inventaire", inventory},

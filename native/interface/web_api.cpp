@@ -80,6 +80,7 @@ void ui_type() {                      // « champ\ntexte »
     if (now && cut != std::string::npos) now->type(in.substr(0, cut), in.substr(cut + 1));
 }
 int ui_slide(double f) { return now && f >= 0 && f <= 1 && now->slide(in, f); }
+int ui_explore(double x, double y, double dx, double dy, double zoom) { return now && now->explore(in, x, y, dx, dy, zoom); }
 const char* ui_grab() { out = now ? now->grab(in) : ""; return out.c_str(); }
 int ui_drop() {                       // « départ\narrivée »
     const size_t cut = in.find('\n');
@@ -99,7 +100,7 @@ const char* ui_poll() {
             sep('[');
             out += '['; str(c.widget); out += ','; num(double(int(c.prop))); out += ',';
             if (c.prop == Prop::Text || c.prop == Prop::Style || c.prop == Prop::Image) str(c.text);
-            else { num(c.a); if (c.prop == Prop::Place) { out += ','; num(c.b); } }
+            else { num(c.a); if (c.prop == Prop::Place || c.prop == Prop::Size) { out += ','; num(c.b); } }
             out += ']';
         }
         out += "],\"requests\":[";

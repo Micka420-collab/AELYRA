@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "status": "prototype",
+  "note": "Les seize kilomètres de pays autour d'Oréa. Repère du monde : origine au milieu de la Fracture, x vers l'est, y vers le sud, mètres. Les listes de 24 valeurs font le tour du monde de quinze degrés en quinze degrés : la première est à l'est, la septième au sud, la treizième à l'ouest, la dix-neuvième au nord.",
+  "outer": {
+    "note": "Au-delà de la piste extérieure : hauteur du talus, âpreté du relief, et part de mer ouverte derrière le talus.",
+    "bank_m": [8, 8, 10, 14, 14, 9, 7, 8, 16, 34, 60, 80, 90, 96, 110, 130, 160, 210, 260, 240, 190, 140, 70, 18],
+    "rough_m": [5, 5, 6, 8, 8, 5, 4, 7, 18, 34, 50, 60, 66, 74, 96, 140, 210, 290, 340, 320, 240, 150, 60, 14],
+    "open": [1, 1, 1, 0.9, 0.8, 0.9, 1, 0.9, 0.45, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0.4, 0.9]
+  },
+  "inner": {
+    "note": "Entre la piste intérieure et la Fracture. À l'est, la mer d'Oréa.",
+    "bank_m": [-32, -30, -22, -10, 2, 6, 9, 16, 30, 46, 58, 66, 70, 74, 80, 88, 96, 104, 110, 100, 76, 48, 20, -12],
+    "rough_m": [4, 4, 4, 5, 7, 9, 12, 26, 58, 84, 96, 104, 110, 116, 120, 124, 130, 136, 130, 110, 80, 48, 18, 7]
+  },
+  "ridge": { "name": "Le Chemin du Milieu", "note": "Entre les deux pistes, jamais foulé depuis huit cents ans : la seule route sèche qui fasse le tour du monde.", "height_m": 9, "lane_half_m": 246, "slope_m": 16 },
+  "fracture": { "name": "La Fracture", "note": "La mer d'Oréa y tombe par l'est et n'en revient pas. La brume ne se lève jamais. Personne ne sait ce qui la retient.", "r_m": 900, "wobble_m": 130, "depth_m": 430, "lip_m": 16, "sea_lip_m": -3, "breach_to_m": 2150, "mist_m": -35 },
+  "orea_sea": { "note": "La mer où Oréa s'est arrêtée. Son rivage passe au large de la carte détaillée.", "shore_m": 2790, "wobble_m": 260, "depth_m": 45 },
+  "river_from_km2": 0.9,
+  "snow_y_m": [-3000, -5400],
+  "milieu": { "note": "Le Chemin du Milieu : une lampe tous les cent vingt mètres, un banc toutes les quatre lampes, un abri toutes les huit.", "lamp_step_m": 120, "bench_every": 4, "shelter_every": 8, "width_m": 4.4 },
+  "stops": {
+    "note": "Ce que chaque halte garde de ceux qui sont passés. Les nacelles se posent au bord ; le reste attend.",
+    "props": {
+      "stop_salt": [{ "part": "barrel", "why": "Un damier cloué sur un tonneau : Ostrelle et Vesperine y jouent un coup par tour" }],
+      "stop_reeds": [{ "part": "mast", "why": "Une moufle accrochée à un roseau : les enfants de Cindre et d'Aumelin se la rendent à chaque passage" }],
+      "stop_nets": [{ "part": "stall", "why": "Des filets qui sèchent, à vendre ou à réparer" }],
+      "stop_pines": [{ "part": "brazier", "why": "Un feu que chacun recharge avant de repartir" }],
+      "stop_wedding": [{ "part": "altar", "why": "Une table dressée pour une noce qui attend que les deux cités s'arrêtent le même jour" }],
+      "stop_scree": [{ "part": "cairn", "why": "Une pierre posée par personne qui n'est pas revenue" }],
+      "stop_ferry": [{ "part": "boat", "why": "Un bac tiré à sec : la rivière a changé de lit quand Oréa s'est arrêtée" }],
+      "stop_wells": [{ "part": "well", "why": "Le seul puits d'eau douce du sud-est" }]
+    }
+  },
+  "lauze": { "name": "Lauze", "p": [5646, -2411], "yaw_deg": 135.9, "r_m": 168, "z_m": 14, "crest_m": 54, "crest_at_m": 330 },
+  "jetty": { "name": "La Longue Jetée", "note": "Des pontons enchaînés, qui montent et descendent avec la marée. Elle zigzague entre les empreintes : les Titans l'enjambent.", "from_orea_local_m": [1100, 330], "bend_orea_local_m": [1430, 262], "z_m": 1.9, "width_m": 4.4 },
+  "trails": [
+    { "id": "edge_west", "name": "Le Chemin du Bord", "from": "stop_bank", "to": [-1190, 60] },
+    { "id": "edge_south", "name": "La Sente des Roseaux", "from": "stop_flats", "to": [-140, 1230] },
+    { "id": "edge_north", "name": "Le Chemin des Veilleurs", "from": "stop_pass", "to": [60, -1250] },
+    { "id": "lauze_road", "name": "Le Chemin de Lauze", "from": "stop_scree", "to": "lauze" }
+  ],
+  "countries": [
+    { "id": "mole_dunes", "name": "Les Dunes du Môle", "side": "outer", "from": 22.6, "to": 27.6, "biome": "dune", "zone": "titan_furrow" },
+    { "id": "mirror_flats", "name": "Les Vasières du Miroir", "side": "outer", "from": 3.6, "to": 8.2, "biome": "flat", "zone": "titan_furrow" },
+    { "id": "tall_boles", "name": "Les Grands Fûts", "side": "outer", "from": 8.2, "to": 13.8, "biome": "giant", "zone": "titan_furrow" },
+    { "id": "fallen_pines", "name": "Les Pins couchés", "side": "outer", "from": 13.8, "to": 16.4, "biome": "pine", "zone": "titan_furrow" },
+    { "id": "horns", "name": "Les Cornes", "side": "outer", "from": 16.4, "to": 20.8, "biome": "horn", "zone": "titan_furrow" },
+    { "id": "screes", "name": "Les Éboulis", "side": "outer", "from": 20.8, "to": 22.6, "biome": "pine", "zone": "titan_furrow" },
+    { "id": "reed_country", "name": "Le Pays des Roseaux", "side": "inner", "from": 2.4, "to": 8.2, "biome": "flat", "zone": "titan_furrow" },
+    { "id": "inland", "name": "Le Dedans", "side": "inner", "from": 8.2, "to": 15.4, "biome": "steppe", "zone": "titan_furrow" },
+    { "id": "cold_moor", "name": "La Lande froide", "side": "inner", "from": 15.4, "to": 20.6, "biome": "moor", "zone": "titan_furrow" },
+    { "id": "north_shore", "name": "La Côte des Veilleurs", "side": "inner", "from": 20.6, "to": 26.4, "biome": "steppe", "zone": "titan_furrow" }
+  ],
+  "biomes": {
+    "furrow": { "grass": 0.12, "earth": 0.66, "rock": 0.06, "mud": 0.16 },
+    "dune": { "grass": 0.26, "sand": 0.70, "earth": 0.04 },
+    "flat": { "grass": 0.24, "sand": 0.30, "mud": 0.46 },
+    "giant": { "grass": 0.58, "earth": 0.42 },
+    "pine": { "grass": 0.52, "earth": 0.32, "rock": 0.16 },
+    "horn": { "grass": 0.34, "earth": 0.18, "rock": 0.48 },
+    "steppe": { "grass": 0.84, "earth": 0.16 },
+    "moor": { "grass": 0.62, "earth": 0.24, "rock": 0.14 },
+    "breach": { "ash": 0.52, "rock": 0.34, "earth": 0.14 },
+    "lauze": { "grass": 0.90, "earth": 0.10 }
+  }
+}

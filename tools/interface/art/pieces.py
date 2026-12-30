@@ -740,6 +740,56 @@ def ico_portique(a):
     plaque(a,'M9 52 L 55 52 L 55 55.4 L 60 55.4 L 60 60 L 4 60 L 4 55.4 L 9 55.4 Z',z=1.2,ep=1.8,biseau=1.)
     a.gemme(32,5.4,2.4,a.or_pale,z=3.)
 
+@icone('Titan')
+def ico_titan(a):
+    # Une cité sur le dos d'un Titan en marche.
+    for x,y,h in ((21,13.5,12),(31,8,18),(41,14.5,11)):
+        plaque(a,[(x-3.4,y+4.6),(x+3.4,y+4.6),(x+3.4,y+h),(x-3.4,y+h)],z=.4,ep=1.4,biseau=.8)
+        plaque(a,[(x-5,y+5.4),(x,y-4.4),(x+5,y+5.4)],a.or_pale,z=1.4,ep=1.4,biseau=1.)
+    for d in ('M12 40 L 21 42 L 20 58 L 11 58 C 10 53 13 47 12 40 Z','M36 42 L 46 40 C 45 47 48 53 47 58 L 38 58 Z'):plaque(a,d,z=.5,ep=2.,biseau=1.4)
+    for d in ('M23 43 L 29.6 43 L 29 55 L 23 55 Z','M30.8 43 L 35 43 L 35.6 55 L 31.4 55 Z'):plaque(a,d,a.or_ombre,z=.1,ep=1.2,biseau=.7)
+    plaque(a,'M44 38 C 48 30 55 27 60 31 C 63 34 62 39 58 41 C 53 43 48 44 44 45 Z',z=.8,ep=1.9,biseau=1.4)
+    a.gemme(56,34.4,1.3,a.jade,z=3.6)
+    plaque(a,'M4 41 C 5 29 16 22 28 22 C 40 22 50 29 51 41 C 46 46 38 47.6 28 47.6 C 17 47.6 9 46 4 41 Z',z=1.6,ep=2.2,biseau=1.8)
+    fil(a,'M8 39.6 C 16 43.4 40 43.4 47.4 39.6',fuseau(1.1,.4),a.or_pale,z=4.6)
+    for d in ('M20 25.4 C 17 30 16 35 16.6 40.6','M36 25.4 C 39 30 40 35 39.4 40.6','M28 24.4 L 28 41.4'):fil(a,d,fuseau(.7,.25),a.or_grave,z=4.4)
+
+@icone('Donjon')
+def ico_donjon(a):
+    # Une porte de pierre, sa herse levée, et l'escalier qui descend.
+    plaque(a,'M8 58 L 8 27 C 8 12 19 4 32 4 C 45 4 56 12 56 27 L 56 58 L 45 58 L 45 28 C 45 20 39 15 32 15 C 25 15 19 20 19 28 L 19 58 Z',z=1.,ep=2.4,biseau=1.7)
+    a.surface(chemin('M19 58 L 19 28 C 19 20 25 15 32 15 C 39 15 45 20 45 28 L 45 58 Z'),a.laque,z=.1,epaisseur=.8,biseau=.1)
+    for x in (24.4,32,39.6):
+        fil(a,[(x,16.4 if x==32 else 19),(x,24),(x,30)],.95,a.or_grave,z=1.)
+        a.losange(x,31.4,1.5,2.8,a.or_pale,z=1.4,pente=30)
+    fil(a,[(19.6,24.4),(32,24.4),(44.4,24.4)],.8,a.or_grave,z=1.3)
+    for y,w in ((42,8.),(48.4,10.4),(54.8,12.6)):plaque(a,[(32-w,y),(32+w,y),(32+w,y+3.6),(32-w,y+3.6)],a.or_pale,z=1.,ep=1.2,biseau=.7)
+    plaque(a,'M27.4 3 L 36.6 3 L 35 15.6 L 29 15.6 Z',a.or_pale,z=3.8,ep=1.4,biseau=1.)
+    for f in deux_cotes(32):
+        for d in ('M8.6 38 L 18.4 38','M8.6 48 L 18.4 48','M10 24 L 20 26.6','M17.6 11.6 L 23.6 19'):fil(a,f(d),.5,a.or_grave,z=4.4)
+
+@icone('Arche')
+def ico_arche(a):
+    # Arche-sœur : deux cornes d'or tournées l'une vers l'autre, et la lueur du passage.
+    for f in deux_cotes(32):
+        plaque(a,f('M18 58 C 6 48 3 32 9 20 C 13 11 20 6 28.6 4.4 C 21 11 17 19 17.4 29 C 17.6 38 21 46 26 52 L 24 58 Z'),z=1.,ep=2.2,biseau=1.8)
+        fil(a,f('M20 54 C 12 45 9.4 33 13 22.6 C 15 16.4 18.6 12 23 9'),fuseau(1.,.3),a.or_pale,z=4.2)
+        plaque(a,f('M12 57 L 27 57 L 27 61 L 9 61 Z'),a.or_pale,z=1.6,ep=1.8,biseau=1.)
+        a.gemme(*f([(9.6,33)])[0],1.8,a.jade,z=4.)
+    a.losange(32,31,6.2,12.5,a.jade,z=1.6,pente=26)
+    fil(a,'M32 14.4 C 34 20 40.6 26 41.4 31 C 40.6 36 34 42 32 47.6 C 30 42 23.4 36 22.6 31 C 23.4 26 30 20 32 14.4 Z',.75,a.or_pale,z=1.8,ferme=True)
+
+@icone('Ruine')
+def ico_ruine(a):
+    # Trois colonnes, une seule encore entière.
+    plaque(a,'M4 54 L 60 54 L 60 60 L 4 60 Z',z=1.2,ep=1.8,biseau=1.)
+    plaque(a,'M9 14 L 23 14 L 23 53.6 L 9 53.6 Z',z=.6,ep=2.2,biseau=1.5)
+    plaque(a,'M5.6 6 L 26.4 6 L 24.6 13.6 L 7.4 13.6 Z',a.or_pale,z=1.4,ep=1.9,biseau=1.1)
+    plaque(a,'M27.6 31 L 31.4 28.4 L 34 32.4 L 37.6 27.6 L 41 33 L 41 53.6 L 27.6 53.6 Z',z=.6,ep=2.2,biseau=1.4)
+    plaque(a,'M45.6 43.4 L 49 45.6 L 52 41.4 L 57.4 45 L 57.4 53.6 L 45.6 53.6 Z',z=.6,ep=2.2,biseau=1.3)
+    plaque(a,pivot([(41,33),(59,33),(59,38.6),(41,38.6)],50,35.8,38),a.or_pale,z=2.6,ep=1.8,biseau=1.1)
+    for x,y in ((13.4,18),(18.6,18),(31.8,35),(36.8,35)):fil(a,[(x,y),(x,(y+50)/2),(x,50)],.62,a.or_grave,z=4.)
+
 @icone('SacOrne')
 def ico_sac_orne(a):
     fil(a,'M22 13 C 22 4 42 4 42 13',2.1,z=.2)
