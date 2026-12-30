@@ -40,11 +40,11 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | 32 | une au choix : À qui me remplacera / Deux voix dans le vent / Le rideau d’Ysoline | Camp de suture |
 | 33 | Quatre cent douze et une |  |
 | 34 | Chacun son tour ★ | La plaie de Cindre; vote du serveur : La plaie de Cindre |
-| 35 |  | La pluie des plaques |
-| 36 |  | La pluie des plaques |
-| 37 |  |  |
-| 38 |  |  |
-| 39 |  |  |
+| 35 | Quatre chemins ★; une au choix : Trois cents pas pour un seul / Le millième / Une chose à travers laquelle on voit / La ville qui penche | La pluie des plaques |
+| 36 | Vous êtes la relève ? ★; Deux toises | La pluie des plaques |
+| 37 | Celle qui ne s’assoit pas ★; Le prix d’un parapluie; La première lampe |  |
+| 38 | Le pont qui crie; une au choix : Des bottes neuves / Reçu / Il y a toujours une chaîne / La colonne vide |  |
+| 39 | La première garde ★; Les gens d’en haut |  |
 | 40 |  | Les signaux du ciel |
 | 41 |  |  |
 | 42 |  |  |

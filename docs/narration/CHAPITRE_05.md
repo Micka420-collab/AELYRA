@@ -114,8 +114,8 @@ Derrière la porte, quelqu’un recopie le serment chaque nuit depuis six cents 
 
 **2. Comparer trois copies du serment** (× 3)
 
-- *Récit* : L’an sept cents : « Attends. Tenir la porte. » Quatre mots. Cela ressemble à un ordre.
-- *Récit* : L’an trois cents : « Attends. Nous descendrons tenir la porte. » Il manque « sœur ». Il manque « à son tour ». Le papier a été gratté avec douceur.
+- *Récit* : L’an sept cent : « Attends. Tenir la porte. » Quatre mots. Cela ressemble à un ordre.
+- *Récit* : L’an trois cent : « Attends. Nous descendrons tenir la porte. » Il manque « sœur ». Il manque « à son tour ». Le papier a été gratté avec douceur.
 - *Récit* : L’an un. Huit écritures différentes. Et, tout en bas, une neuvième, d’enfant : « Dépêchez-vous. »
 
 **3. Affronter le Greffier au milieu des ratures** (donjon `dg_oath_registry`)

@@ -55,6 +55,15 @@
       "levels": [14, 17],
       "summary": "Le {titan} de Cindre est malade d’une promesse qu’on lui a plantée dans la chair. La ville vit de sa fièvre.",
       "question": "Qui paie quand on soigne ?"
+    },
+    {
+      "id": "ch7_descent",
+      "number": 7,
+      "title": "La descente",
+      "weeks": [35, 39],
+      "levels": [17, 19],
+      "summary": "On descend enfin à Halmyre. On y est attendu depuis huit cents ans.",
+      "question": "Que dit-on à ceux qu’on a fait attendre ?"
     }
   ]
 }
