@@ -168,7 +168,7 @@ def surface(obj):
 
 
 def eclaircir(obj, but):
-    """Herbe : retire des brins entiers et élargit les autres pour garder la même masse."""
+    """Herbe : retire des brins entiers et élargit les autres d'autant : même masse vue de loin."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     groupes = ilots(bm)
@@ -178,12 +178,17 @@ def eclaircir(obj, but):
         g = groupes.pop()
         reste -= len(g)
         retires += g
-    facteur = min(1.35, math.sqrt((len(retires) + reste) / reste))
+    facteur = min(4.0, (len(retires) + reste) / reste)
     for g in groupes:
+        # Élargir seulement dans le plan du brin, en travers : ni la hauteur ni la courbure ne changent.
         sommets = {v for f in g for v in f.verts}
-        pied = min((v.co for v in sommets), key=lambda c: c.length).copy()
+        pied, bout = min((v.co.copy() for v in sommets), key=lambda c: c.length), max((v.co.copy() for v in sommets), key=lambda c: c.length)
+        normale = g[0].normal
+        travers = max((sum((f.normal * (1 if f.normal.dot(normale) >= 0 else -1) * f.calc_area() for f in g), Vector())
+                       .cross(bout - pied)), Vector((1e-9, 0, 0)), key=lambda v: v.length).normalized()
+        milieu = sum((v.co for v in sommets), Vector()) / len(sommets)
         for v in sommets:
-            v.co = pied + (v.co - pied) * facteur
+            v.co += travers * (v.co - milieu).dot(travers) * (facteur - 1)
     bmesh.ops.delete(bm, geom=retires, context='FACES')
     bm.to_mesh(obj.data)
     bm.free()
