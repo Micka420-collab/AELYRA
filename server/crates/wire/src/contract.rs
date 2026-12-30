@@ -3,7 +3,7 @@ use crate::*;
 
 pub const VERSION: u32 = 1;
 /// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.
-pub const CONTRACT: u64 = 0x82245015b819317a;
+pub const CONTRACT: u64 = 0x99ce5abd29c9eb43;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Role { Zone, Ledger }
@@ -200,12 +200,13 @@ impl Wire for PersonRow {
     }
 }
 
-/// Poignée de main d'un service, dans les deux sens, avant tout autre message.
+/// Poignée de main d'un service, dans les deux sens, avant tout autre message. `passport` ne voyage pas seul : c'est ce que contient le champ du même nom, signé par le service des comptes.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Gate {
     Challenge { nonce: [u8; 32] },
     Proof { role: Role, id: String, nonce: [u8; 32], mac: [u8; 32] },
     Accept { mac: [u8; 32] },
+    Passport { account: String, who: String, name: String, expires_ms: u64, signature: [u8; 64] },
 }
 impl Gate {
     pub fn name(&self) -> &'static str {
@@ -213,6 +214,7 @@ impl Gate {
             Self::Challenge { .. } => "challenge",
             Self::Proof { .. } => "proof",
             Self::Accept { .. } => "accept",
+            Self::Passport { .. } => "passport",
         }
     }
 }
@@ -234,6 +236,14 @@ impl Wire for Gate {
                 o.push(2);
                 o.extend_from_slice(mac);
             }
+            Self::Passport { account, who, name, expires_ms, signature } => {
+                o.push(3);
+                put_str(o, account, 64)?;
+                put_str(o, who, 24)?;
+                put_str(o, name, 40)?;
+                expires_ms.put(o)?;
+                o.extend_from_slice(signature);
+            }
         }
         Ok(())
     }
@@ -242,6 +252,7 @@ impl Wire for Gate {
             0 => Self::Challenge { nonce: r.raw()? },
             1 => Self::Proof { role: Role::get(r)?, id: r.str(24)?, nonce: r.raw()?, mac: r.raw()? },
             2 => Self::Accept { mac: r.raw()? },
+            3 => Self::Passport { account: r.str(64)?, who: r.str(24)?, name: r.str(40)?, expires_ms: u64::get(r)?, signature: r.raw()? },
             _ => return Err(Bad::Choice),
         })
     }

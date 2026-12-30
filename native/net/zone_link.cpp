@@ -259,7 +259,7 @@ void ZoneLink::on(uint64_t, const zone_down::Open& m) {
     o.seed = m.seed;
 }
 
-void ZoneLink::on(uint64_t, const zone_down::Close& m) {
+void ZoneLink::on(uint64_t now, const zone_down::Close& m) {
     if (!scenes_.count(m.scene)) {
         zone_up::Closed done;
         done.scene = m.scene;
@@ -267,9 +267,8 @@ void ZoneLink::on(uint64_t, const zone_down::Close& m) {
         return;
     }
     for (auto it = people_.begin(); it != people_.end();) {
-        if (it->second.scene != m.scene || it->second.life == Body::Parked) { ++it; continue; }
-        if (it->second.life == Body::Playing) order(Order::Remove, it->first);
-        it = erase(it);
+        if (it->second.scene != m.scene || it->second.life == Body::Parked) ++it;
+        else it = drop(now, it);
     }
     order(Order::Close).scene = m.scene;
 }
@@ -334,8 +333,7 @@ void ZoneLink::on(uint64_t now, const zone_down::Expect& m) {
     Body& b = people_[m.who];
     const bool playing = b.life == Body::Playing && b.scene == m.scene;
     if (b.life == Body::Playing && !playing) order(Order::Remove, m.who);
-    // Le dossier gardé ici vaut mieux que la copie du Royaume, sauf si le personnage a été écrit ailleurs depuis.
-    if (b.epoch < m.state_epoch || b.state.empty()) b.state = m.state;
+    if (b.state_epoch < m.state_epoch) b.state = m.state, b.state_epoch = m.state_epoch;
     if (!playing) {
         b.life = Body::Waiting;
         b.linked = false;
@@ -460,6 +458,7 @@ void ZoneLink::settle(uint64_t now, const std::string& who, Body& b) {
     }
     if (b.life == Body::Frozen && clear) {
         b.life = Body::Parked;
+        if (!b.state.empty()) b.state_epoch = b.epoch;
         b.parked_until = now + times_.parked;
         b.leaving = b.ordered = b.evicted = b.linked = false;
         zone_up::Gone gone;
@@ -475,7 +474,7 @@ void ZoneLink::left(uint64_t now, const std::string& who, std::string state) {
     auto it = people_.find(who);
     if (it == people_.end() || it->second.life != Body::Playing || !it->second.ordered) return;
     Body& b = it->second;
-    if (state.size() <= kState) b.state = std::move(state);
+    if (state.size() <= kState) write(b, std::move(state));
     else signal(who, "state", 1, "dossier trop gros, dernière copie gardée");
     b.life = Body::Frozen;
     b.ordered = false;
@@ -499,16 +498,35 @@ void ZoneLink::stays(uint64_t now, const std::string& who, const std::string& wh
     }
 }
 
-void ZoneLink::on(uint64_t, const zone_down::Drop& m) {
+void ZoneLink::on(uint64_t now, const zone_down::Drop& m) {
     auto it = people_.find(m.who);
-    if (it == people_.end() || it->second.epoch > m.epoch) return;
-    if (it->second.life == Body::Playing) order(Order::Remove, m.who);
-    erase(it);
+    if (it != people_.end() && it->second.epoch <= m.epoch) drop(now, it);
 }
 
 void ZoneLink::on(uint64_t, const zone_down::Forget& m) {
     auto it = people_.find(m.who);
     if (it != people_.end() && it->second.life == Body::Parked && it->second.epoch <= m.epoch) erase(it);
+}
+
+void ZoneLink::write(Body& b, std::string state) {
+    b.state = std::move(state);
+    b.state_epoch = b.epoch;
+}
+
+// Retire un corps que le Royaume ne veut plus ici. Le dossier d'une arrivée qui n'a pas eu lieu reste en dépôt, sous l'époque
+// où il a été écrit : hors de la mémoire du Royaume, c'est peut-être la seule copie.
+std::map<std::string, Body>::iterator ZoneLink::drop(uint64_t now, std::map<std::string, Body>::iterator it) {
+    Body& b = it->second;
+    if (b.life == Body::Playing) order(Order::Remove, it->first);
+    if (b.life != Body::Waiting || b.state.empty()) return erase(it);
+    b.life = Body::Parked;
+    b.epoch = b.state_epoch;
+    b.parked_until = now + times_.parked;
+    b.exit = Exit::Lost;
+    b.ticketed = false;
+    b.ticket.fill(0);
+    b.key.fill(0);
+    return std::next(it);
 }
 
 std::map<std::string, Body>::iterator ZoneLink::erase(std::map<std::string, Body>::iterator it) {
@@ -595,7 +613,7 @@ void ZoneLink::keep(uint64_t, const std::string& who, std::string state) {
     auto it = people_.find(who);
     if (it == people_.end() || it->second.life != Body::Playing) return;
     if (state.size() > kState) { signal(who, "state", 1, "dossier trop gros, copie ignorée"); return; }
-    it->second.state = std::move(state);
+    write(it->second, std::move(state));
     zone_up::Keep m;
     m.who = who;
     m.epoch = it->second.epoch;

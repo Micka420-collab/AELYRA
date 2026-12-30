@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/realm", "crates/storm", "crates/wire"]
+members = ["crates/realm", "crates/realmd", "crates/storm", "crates/wire"]
 
 [workspace.package]
 version = "0.1.0"
@@ -19,6 +19,8 @@ expect_used = "warn"
 panic = "warn"
 indexing_slicing = "allow"
 too_many_arguments = "allow"
+# « to_zone », « from_client » : vers la zone, venu du joueur.
+wrong_self_convention = "allow"
 
 [profile.release]
 debug = 1

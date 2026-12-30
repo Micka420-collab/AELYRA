@@ -12,7 +12,7 @@
 namespace aelyra::net {
 
 constexpr uint32_t kVersion = 1;
-constexpr uint64_t kContract = 0x82245015b819317aull;
+constexpr uint64_t kContract = 0x99ce5abd29c9eb43ull;
 
 enum class Role : uint8_t { Zone, Ledger };
 inline void put(Writer& w, Role v) { w.put(uint8_t(v)); }
@@ -66,7 +66,7 @@ struct PersonRow { std::string who; std::string name; uint64_t epoch = 0; uint64
 inline void put(Writer& w, const PersonRow& m) { w.text(m.who, 24); w.text(m.name, 40); w.put(m.epoch); w.put(m.scene); put(w, m.stage); w.text(m.zone, 32); put(w, m.ties); w.bytes(m.state, 16384); }
 inline void get(Reader& r, PersonRow& m) { r.text(m.who, 24); r.text(m.name, 40); r.get(m.epoch); r.get(m.scene); get(r, m.stage); r.text(m.zone, 32); get(r, m.ties); r.bytes(m.state, 16384); }
 
-// Poignée de main d'un service, dans les deux sens, avant tout autre message.
+// Poignée de main d'un service, dans les deux sens, avant tout autre message. `passport` ne voyage pas seul : c'est ce que contient le champ du même nom, signé par le service des comptes.
 namespace gate {
 
 struct Challenge { static constexpr uint8_t kTag = 0; std::array<uint8_t, 32> nonce = {}; };
@@ -81,6 +81,10 @@ struct Accept { static constexpr uint8_t kTag = 2; std::array<uint8_t, 32> mac =
 inline void put(Writer& w, const Accept& m) { w.raw(m.mac); }
 inline void get(Reader& r, Accept& m) { r.raw(m.mac); }
 
+struct Passport { static constexpr uint8_t kTag = 3; std::string account; std::string who; std::string name; uint64_t expires_ms = 0; std::array<uint8_t, 64> signature = {}; };
+inline void put(Writer& w, const Passport& m) { w.text(m.account, 64); w.text(m.who, 24); w.text(m.name, 40); w.put(m.expires_ms); w.raw(m.signature); }
+inline void get(Reader& r, Passport& m) { r.text(m.account, 64); r.text(m.who, 24); r.text(m.name, 40); r.get(m.expires_ms); r.raw(m.signature); }
+
 // Lit un message entier et appelle `h` avec son type. Rend false si un seul octet ne va pas.
 template <class H> bool decode(std::string_view bytes, H&& h) {
     Reader r(bytes);
@@ -91,6 +95,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
         case Challenge::kTag: { Challenge m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Proof::kTag: { Proof m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Accept::kTag: { Accept m; get(r, m); if (!r.done()) return false; h(m); return true; }
+        case Passport::kTag: { Passport m; get(r, m); if (!r.done()) return false; h(m); return true; }
         default: return false;
     }
 }

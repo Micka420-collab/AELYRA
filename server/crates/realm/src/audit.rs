@@ -64,20 +64,14 @@ impl Realm {
                 check!(self.people.get(who).and_then(|p| p.seat.scene()) == Some(s.id), "{who} est compté dans une scène sans y être");
             }
             for who in &s.booked {
-                check!(
-                    matches!(self.people.get(who).map(|p| &p.seat), Some(Seat::Going { to: Some(to), .. }) if *to == s.id),
-                    "place retenue pour {who} sans départ"
-                );
+                check!(matches!(self.people.get(who).map(|p| &p.seat), Some(Seat::Going { to: Some(to), .. }) if *to == s.id), "place retenue pour {who} sans départ");
             }
             check!(s.run.is_empty() || s.draining || self.runs.get(&s.run).is_some_and(|r| r.scene == Some(s.id)), "l’expédition {} ignore sa scène", s.run);
             check!(s.region != self.rules.instance || !s.run.is_empty(), "la salle {} n’est à aucune expédition", s.id);
         }
         for (region, q) in self.queues.iter().enumerate() {
             for who in q {
-                check!(
-                    matches!(self.people.get(who).map(|p| &p.seat), Some(Seat::Queued { region: r, .. }) if *r == region),
-                    "{who} est dans une file sans attendre"
-                );
+                check!(matches!(self.people.get(who).map(|p| &p.seat), Some(Seat::Queued { region: r, .. }) if *r == region), "{who} est dans une file sans attendre");
             }
         }
         for (id, x) in &self.parties {

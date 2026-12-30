@@ -17,7 +17,7 @@ use toy::Toy;
 /// Générateur minuscule et rejouable.
 pub struct Rng(pub u64);
 impl Rng {
-    pub fn next(&mut self) -> u64 {
+    pub fn draw(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -25,13 +25,13 @@ impl Rng {
         z ^ (z >> 31)
     }
     pub fn below(&mut self, n: u64) -> u64 {
-        self.next() % n.max(1)
+        self.draw() % n.max(1)
     }
     pub fn within(&mut self, low: u64, high: u64) -> u64 {
         low + self.below(high - low + 1)
     }
     pub fn chance(&mut self, p: f64) -> bool {
-        (self.next() >> 11) as f64 / (1u64 << 53) as f64 <= p
+        (self.draw() >> 11) as f64 / (1u64 << 53) as f64 <= p
     }
     pub fn pick<'a, T>(&mut self, rows: &'a [T]) -> Option<&'a T> {
         if rows.is_empty() { None } else { rows.get(self.below(rows.len() as u64) as usize) }
@@ -196,7 +196,7 @@ pub struct Storm {
     /// Pas faits par chaque personnage, et dernier serveur à l'avoir fait vivre.
     peak: HashMap<String, u64>,
     /// Ce qu'il avait fait avant une vraie perte : un vieux dossier peut resurgir quand toutes les copies récentes ont disparu.
-    former: HashMap<String, u64>,
+    former: HashMap<String, (u64, u64)>,
     holder: HashMap<String, usize>,
     /// Personnages dont la dernière copie s'est vraiment perdue : eux seuls ont le droit de revenir en arrière.
     excused: BTreeSet<String>,
@@ -466,7 +466,7 @@ impl Storm {
             Ok(ev) => {
                 self.note(|| {
                     let text = format!("{ev:?}");
-                    if text.contains("Beat") { String::new() } else { format!("-> {}", text.chars().take(260).collect::<String>()) }
+                    if text.contains("Beat") { String::new() } else { format!("-> {}", text.chars().take(6000).collect::<String>()) }
                 });
                 self.realm_event(ev);
             }
@@ -494,6 +494,13 @@ impl Storm {
         }
     }
     fn down_send(&mut self, link: Link, bytes: Vec<u8>) {
+        if self.trace.is_some()
+            && let Some(PeerId::Host(h)) = self.pipes.get(&link).map(|p| p.peer)
+            && let Ok(msg) = ZoneDown::decode(&bytes)
+            && !matches!(msg, ZoneDown::Beat { .. })
+        {
+            self.note(|| format!("<- z{h} {msg:?}"));
+        }
         let lag = self.lag();
         let now = self.now;
         let Some(p) = self.pipes.get_mut(&link).filter(|p| !p.dead) else { return };
@@ -671,12 +678,14 @@ impl Storm {
                 if steps < peak {
                     self.score.setbacks += 1;
                     let former = self.former.entry(who.clone()).or_default();
-                    *former = (*former).max(peak);
+                    *former = (former.0.max(peak), steps);
                     if !self.excused.contains(&who) {
                         self.fail(format!("{who} revient à {steps} pas au lieu de {peak}, sans qu’aucune copie n’ait été perdue"));
                     }
                 }
-                if steps > peak && !(self.excused.contains(&who) && steps <= self.former.get(&who).copied().unwrap_or(0)) {
+                // Un dossier plus avancé peut revenir d'un serveur qu'on croyait perdu, si rien de plus récent n'a été écrit depuis.
+                let (former, since) = self.former.get(&who).copied().unwrap_or((0, u64::MAX));
+                if steps > peak && !(steps <= former && (peak == since || self.excused.contains(&who))) {
                     self.fail(format!("{who} arrive avec {steps} pas alors qu’il n’en a fait que {peak}"));
                 }
                 let scene = self.hosts[h].toy.iter().flat_map(|t| t.living()).find(|l| l.who == who).map(|l| l.scene);
@@ -987,7 +996,7 @@ impl Storm {
                 }
             }
             ClientDown::Invited { who, .. } => self.clients[c].invited = Some(who),
-            ClientDown::Closed { why, .. } if why == End::Flood => self.fail(format!("{} pris pour un robot", self.clients[c].who)),
+            ClientDown::Closed { why: End::Flood, .. } => self.fail(format!("{} pris pour un robot", self.clients[c].who)),
             _ => {}
         }
     }
@@ -1122,12 +1131,17 @@ impl Storm {
             let seat = realm.person(who).map(|p| p.seat.clone());
             match (&k.game, living.get(who), &seat) {
                 (Some((h, _, conn)), Some((host, l)), Some(Seat::Here { scene })) if h == host && l.connection == *conn && l.scene == *scene => {}
-                (game, body, seat) => bad.push(format!("{who} n’a pas retrouvé sa place : jeu {game:?}, corps {:?}, Royaume {seat:?}", body.map(|(h, l)| (*h, l.scene, l.connection)))),
+                (game, body, seat) => {
+                    bad.push(format!("{who} n’a pas retrouvé sa place : jeu {game:?}, corps {:?}, Royaume {seat:?}", body.map(|(h, l)| (*h, l.scene, l.connection))))
+                }
             }
             if k.acts.len() > 2 {
                 bad.push(format!("{who} attend encore {} réponses", k.acts.len()));
             }
-            let (told, real) = (self.books.place.get(who), seat.as_ref().and_then(Seat::here).and_then(|s| realm.scenes().find(|x| x.id == s)).map(|s| self.rules.regions[s.region].id.clone()));
+            let (told, real) = (
+                self.books.place.get(who),
+                seat.as_ref().and_then(Seat::here).and_then(|s| realm.scenes().find(|x| x.id == s)).map(|s| self.rules.regions[s.region].id.clone()),
+            );
             if told.map(|t| t.0.clone()) != real.or(Some(String::new())) {
                 bad.push(format!("le grand livre croit {who} ailleurs : {told:?}"));
             }
@@ -1165,7 +1179,17 @@ impl Storm {
             text += &format!("{} prêt {} en vidage {} boude {}\n", z.id, z.ready, z.draining, z.sulk_until.saturating_sub(self.now));
             for s in r.scenes().filter(|s| s.zone == z.id) {
                 let name = &self.rules.regions[s.region].id;
-                text += &format!("   {name} {} {} ouverte {} en vidage {} ferme {} : {} dedans, {} retenues {}\n", s.layer, s.id, s.open, s.draining, s.closing, s.people.len(), s.booked.len(), s.run);
+                text += &format!(
+                    "   {name} {} {} ouverte {} en vidage {} ferme {} : {} dedans, {} retenues {}\n",
+                    s.layer,
+                    s.id,
+                    s.open,
+                    s.draining,
+                    s.closing,
+                    s.people.len(),
+                    s.booked.len(),
+                    s.run
+                );
             }
         }
         text + &format!("en file : {}\n", r.waiting())

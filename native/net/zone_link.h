@@ -53,6 +53,7 @@ struct Body {
     } life = Waiting;
     std::string name, door, zone, state;
     uint64_t epoch = 0, scene = 0;
+    uint64_t state_epoch = 0;  // époque sous laquelle `state` a été écrit : entre deux copies, la plus récente gagne
     Bonds ties;
     bool linked = false;       // une connexion de jeu le tient
     bool ticketed = false;     // un ticket attend
@@ -148,6 +149,8 @@ private:
     void unsend(const std::string& who);
     void lapse(uint64_t now);
     const Body* ticketed(uint64_t now, const std::array<uint8_t, 16>& ticket) const;
+    void write(Body& body, std::string state);
+    std::map<std::string, Body>::iterator drop(uint64_t now, std::map<std::string, Body>::iterator it);
     std::map<std::string, Body>::iterator erase(std::map<std::string, Body>::iterator it);
 
     struct Ear;

@@ -8,6 +8,7 @@ use aelyra_wire::*;
 
 /// Au-delà, on arrête de chercher une autre couche et on laisse la personne réessayer.
 const TRIES: u8 = 3;
+const NO_ROOM: &str = "Aucune place pour ton donjon en ce moment. Réessaie dans une minute.";
 
 impl Realm {
     fn scene_zone(&self, scene: SceneId) -> Option<&str> {
@@ -62,9 +63,12 @@ impl Realm {
         let scene = self.runs.get(run).and_then(|r| r.scene).filter(|s| self.scenes.get(s).is_some_and(|s| s.open));
         match scene {
             Some(scene) => self.expect(who, scene, "run", false),
+            None if self.open_run(run) => self.tell(who, &ClientDown::Wait { why: Delay::Opening, place: 0 }),
             None => {
-                self.open_run(run);
-                self.tell(who, &ClientDown::Wait { why: Delay::Opening, place: 0 });
+                // Aucun serveur n'a de place pour cette salle : on joue en attendant, la porte du donjon restera là.
+                let region = self.people.get(who).map_or(self.rules.start, |p| p.region);
+                self.notice(who, Tone::Travel, NO_ROOM);
+                self.go_in(who, region, "");
             }
         }
     }
@@ -275,20 +279,9 @@ impl Realm {
     /// La zone a rendu le personnage : tous ses faits sont enregistrés et son dossier est ici.
     pub(crate) fn gone(&mut self, zone: &str, who: &str, epoch: u64, exit: Exit, state: Vec<u8>) {
         let sits = self.sits_in(zone, who);
-        let Some(p) = self.people.get_mut(who) else {
-            self.to_zone(zone, &ZoneDown::Forget { who: who.to_owned(), epoch });
-            return;
-        };
-        if p.epoch == epoch && !sits && p.seat.scene().is_none() {
-            // Personne n'a reçu d'époque depuis : ce dossier est le plus récent qui existe, même arrivé après coup.
-            self.keep_parked(zone, who, epoch, state);
-            return;
-        }
+        let Some(p) = self.people.get(who) else { return };
         if p.epoch != epoch || !sits {
-            if p.parked.as_ref() != Some(&(zone.to_owned(), epoch)) {
-                self.tally.stale += 1;
-                self.to_zone(zone, &ZoneDown::Forget { who: who.to_owned(), epoch });
-            }
+            self.old_parked(zone, who, epoch, state);
             return;
         }
         let client = p.client.is_some();
@@ -327,6 +320,18 @@ impl Realm {
         }
     }
 
+    /// Une zone rend un dossier alors que nous n'attendions plus rien d'elle. On ne le lui fait oublier que si une copie plus
+    /// récente existe ailleurs que dans notre mémoire : nous pouvons mourir à la ligne suivante.
+    pub(crate) fn old_parked(&mut self, zone: &str, who: &str, epoch: u64, state: Vec<u8>) {
+        let Some(p) = self.people.get(who) else { return };
+        if p.seat.here().is_some() || p.parked.as_ref().is_some_and(|(at, e)| *e > epoch && at != zone) {
+            self.tally.stale += 1;
+            self.to_zone(zone, &ZoneDown::Forget { who: who.to_owned(), epoch });
+        } else {
+            self.keep_parked(zone, who, epoch, state);
+        }
+    }
+
     pub(crate) fn keep_parked(&mut self, zone: &str, who: &str, epoch: u64, state: Vec<u8>) {
         self.write(who, epoch, state);
         if let Some(p) = self.people.get_mut(who) {
@@ -356,7 +361,6 @@ impl Realm {
         self.tell_place(who);
         let Some(p) = self.people.get_mut(who) else { return };
         p.last = None;
-        p.parked = None;
         if p.client.is_some() {
             p.eager = true;
             self.notice(who, Tone::Travel, "Ton serveur s’est arrêté. Tu reviens tout de suite.");
@@ -471,10 +475,8 @@ impl Realm {
             let (id, scene) = run.ok_or("Tu ne participes à aucun donjon.")?;
             return match scene.filter(|s| self.scenes.get(s).is_some_and(|s| s.open)) {
                 Some(scene) => Ok((rules.instance, Some(scene))),
-                None => {
-                    self.open_run(&id);
-                    Err("Le donjon s’ouvre. Encore un instant.".into())
-                }
+                None if self.open_run(&id) => Err("Le donjon s’ouvre. Encore un instant.".into()),
+                None => Err(NO_ROOM.into()),
             };
         }
         let to = if let Some(city) = door.strip_prefix("hand:") {

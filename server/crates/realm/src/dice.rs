@@ -1,5 +1,5 @@
 //! Hasard du Royaume : des tickets et des clés que personne ne peut deviner, mais qu'une simulation peut rejouer.
-use ring::hmac;
+use aws_lc_rs::hmac;
 
 /// HMAC-SHA-256 d'un compteur, sous un secret tiré par le système au démarrage.
 #[derive(Clone)]

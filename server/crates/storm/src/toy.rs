@@ -125,7 +125,13 @@ impl Toy {
         text.lines()
             .filter_map(|l| {
                 let mut w = l.split(' ');
-                Some(Living { who: w.next()?.into(), epoch: w.next()?.parse().ok()?, scene: w.next()?.parse().ok()?, steps: w.next()?.parse().ok()?, connection: w.next()?.parse().ok()? })
+                Some(Living {
+                    who: w.next()?.into(),
+                    epoch: w.next()?.parse().ok()?,
+                    scene: w.next()?.parse().ok()?,
+                    steps: w.next()?.parse().ok()?,
+                    connection: w.next()?.parse().ok()?,
+                })
             })
             .collect()
     }

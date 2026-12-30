@@ -330,6 +330,8 @@ pub struct Tally {
     pub acts: u64,
     pub facts: u64,
     pub resets: u64,
+    /// Scènes voulues sans qu'aucun serveur n'ait de place : il faut plus de serveurs.
+    pub full: u64,
     pub broken: u64,
 }
 

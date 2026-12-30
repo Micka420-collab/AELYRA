@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 const EVICT: usize = 20;
 /// Connexions sans liste au bout desquelles on n'écoute plus un serveur de zone : son bail finit, et le monde continue.
 const MUTE: u8 = 3;
+const DAY: Ms = 86_400_000;
 
 impl Realm {
     // -- lien ------------------------------------------------------------------------
@@ -73,6 +74,9 @@ impl Realm {
         let mut people = vec![];
         for scene in scenes {
             people.extend(self.remove_scene(scene));
+        }
+        for p in self.people.values_mut().filter(|p| p.parked.as_ref().is_some_and(|(zone, _)| zone == id)) {
+            p.parked = None;
         }
         for who in people {
             self.lost(&who);
@@ -164,6 +168,17 @@ impl Realm {
 
     #[allow(clippy::too_many_arguments)]
     fn zone_here(&mut self, id: &str, boot: u64, address: String, port: u16, slots: u8, regions: Vec<String>, scenes: Vec<SceneRow>, people: Vec<PersonRow>) {
+        // Nos numéros doivent rester au-dessus de tous ceux déjà donnés, même si l'horloge de la machine a reculé entre deux
+        // démarrages. Au-delà d'un jour d'avance, ce n'est plus une horloge : cette liste est fausse.
+        let last = scenes.iter().map(|s| s.scene).chain(people.iter().map(|p| p.epoch)).max().unwrap_or(0);
+        if last > self.count.saturating_add(DAY << 20) {
+            self.signal("", "zone", format!("{id} cite un numéro venu du futur"));
+            if let Some(link) = self.zones.get(id).and_then(|z| z.link) {
+                self.cut(link);
+            }
+            return;
+        }
+        self.count = self.count.max(last);
         if self.zones.get(id).is_some_and(|z| z.boot != 0 && z.boot != boot) {
             self.bury(id); // même nom, autre naissance : l'ancien processus est mort, inutile d'attendre son bail
         }
@@ -282,7 +297,6 @@ impl Realm {
         let PersonRow { who, name, epoch, scene, stage, zone, ties, state } = row;
         let p = self.person_or_new(&who, &name);
         let (mine, seat) = (p.epoch, p.seat.clone());
-        let parked = p.parked.clone();
         if epoch > mine {
             // Nous avons redémarré : la zone fait foi. Une place plus ancienne ailleurs doit être lâchée.
             if let Some(other) = seat.scene().and_then(|s| self.scenes.get(&s)).map(|s| s.zone.clone()) {
@@ -337,9 +351,8 @@ impl Realm {
                     self.tell_place(&who);
                     self.seat_eager(&who);
                 }
-                (_, Stage::Parked) if parked.as_ref() == Some(&(id.to_owned(), epoch)) => return false,
                 (_, Stage::Parked) => {
-                    self.to_zone(id, &ZoneDown::Forget { who, epoch });
+                    self.old_parked(id, &who, epoch, state);
                     return false;
                 }
                 _ => {
@@ -377,13 +390,16 @@ impl Realm {
     /// Demande à un serveur de zone libre d'ouvrir une scène. Rend son numéro, ou rien si aucun n'a de place.
     fn open_scene(&mut self, region: RegionId, map: &str, run: &str) -> Option<SceneId> {
         let load = |z: &Zone| self.scenes.values().filter(|s| s.zone == z.id).count();
-        let zone = self
+        let free = self
             .zones
             .values()
             .filter(|z| z.ready && !z.draining && z.sulk_until <= self.now && z.regions.contains(&region) && load(z) < z.slots)
-            .min_by_key(|z| (load(z), z.tick_us, z.id.clone()))?
-            .id
-            .clone();
+            .min_by_key(|z| (load(z), z.tick_us, z.id.clone()));
+        let Some(zone) = free.map(|z| z.id.clone()) else {
+            self.tally.full += 1;
+            self.make_room(region);
+            return None;
+        };
         let (id, layer, seed) = (self.next(), self.free_layer(region), self.dice.number());
         self.scenes.insert(
             id,
@@ -457,13 +473,35 @@ impl Realm {
         }
     }
 
-    pub(crate) fn open_run(&mut self, run: &str) {
-        let Some(r) = self.runs.get(run).filter(|r| !r.over && r.scene.is_none()) else { return };
+    /// Ouvre la salle d'une expédition si elle n'en a pas. Rend faux si aucun serveur n'a de place.
+    pub(crate) fn open_run(&mut self, run: &str) -> bool {
+        let Some(r) = self.runs.get(run).filter(|r| !r.over) else { return false };
+        if r.scene.is_some() {
+            return true;
+        }
         let map = r.dungeon.clone();
         let scene = self.open_scene(self.rules.instance, &map, run);
         if let Some(r) = self.runs.get_mut(run) {
             r.scene = scene;
         }
+        scene.is_some()
+    }
+
+    /// Plus de place nulle part : ferme tout de suite une scène vide dont personne n'a plus besoin, sans attendre son délai.
+    fn make_room(&mut self, region: RegionId) {
+        let useless = |s: &&Scene| {
+            let host = self.zones.get(&s.zone).is_some_and(|z| z.ready && !z.draining && z.regions.contains(&region));
+            host && s.open && !s.closing && s.count() == 0 && (s.draining || self.runs.get(&s.run).is_some_and(|r| r.over))
+        };
+        if let Some(id) = self.scenes.values().find(useless).map(|s| s.id) {
+            self.close_scene(id);
+        }
+    }
+    fn close_scene(&mut self, id: SceneId) {
+        let Some(s) = self.scenes.get_mut(&id) else { return };
+        s.closing = true;
+        let zone = s.zone.clone();
+        self.to_zone(&zone, &ZoneDown::Close { scene: id });
     }
 
     /// Prépare une couche de plus, si une n'est pas déjà en route.
@@ -550,11 +588,7 @@ impl Realm {
             .map(|s| s.id)
             .collect();
         for id in empty {
-            if let Some(s) = self.scenes.get_mut(&id) {
-                s.closing = true;
-                let zone = s.zone.clone();
-                self.to_zone(&zone, &ZoneDown::Close { scene: id });
-            }
+            self.close_scene(id);
         }
         let waiting: Vec<String> = self.runs.iter().filter(|(_, r)| r.scene.is_none() && r.fetch && !r.over).map(|(id, _)| id.clone()).collect();
         for run in waiting {

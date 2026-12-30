@@ -20,11 +20,12 @@
  },
  "groups": {
   "gate": {
-   "notes": "Poignée de main d'un service, dans les deux sens, avant tout autre message.",
+   "notes": "Poignée de main d'un service, dans les deux sens, avant tout autre message. `passport` ne voyage pas seul : c'est ce que contient le champ du même nom, signé par le service des comptes.",
    "messages": {
     "challenge": [["nonce", "raw:32"]],
     "proof": [["role", "Role"], ["id", "str:24"], ["nonce", "raw:32"], ["mac", "raw:32"]],
-    "accept": [["mac", "raw:32"]]
+    "accept": [["mac", "raw:32"]],
+    "passport": [["account", "str:64"], ["who", "str:24"], ["name", "str:40"], ["expires_ms", "u64"], ["signature", "raw:64"]]
    }
   },
   "client_up": {
