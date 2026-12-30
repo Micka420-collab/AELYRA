@@ -101,7 +101,7 @@ class ErreursDeQuete(Erreurs):
             (lambda d: d["quests"]["q_oath_join"].update(reward_gold=999), "récompenses inégales"),
             (lambda d: d["quests"]["q_lauze"].update(requires=["q_oath_join"]), "que tout le monde ne peut pas faire"),
             (lambda d: d["names"]["briac"].update(flag="name_personne"), "aucune quête ne rend ce nom"),
-            (lambda d: d["story_requests"].pop("red_helm"), "Adversaire sans fiche ni demande"),
+            (lambda d: (d["story_requests"].pop("red_helm"), d["creatures"].pop("red_helm")), "Adversaire sans fiche ni demande"),
         ])
 
     def test_un_silence_est_detecte(self):
