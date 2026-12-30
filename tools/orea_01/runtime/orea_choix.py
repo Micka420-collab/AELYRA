@@ -2,6 +2,7 @@
 import math,time
 import unreal as u
 from orea_voies import VOIES,vise,cible_menu
+from orea_hud import zone_menu
 
 IVOIRE=(.99,.92,.75,1.)
 OR=(1.,.71,.31,1.)
@@ -56,6 +57,11 @@ class Galerie:
         self.hover=None
         self.click=None
 
+    @property
+    def menu(self):
+        """Écran des voies en Widget Blueprint, ou None avec l'interface de secours."""
+        return getattr(self.s.ui,'menu',None)
+
     def panel(self,name,ax,ay,x,y,w,h,sz=13,color=IVOIRE,bg=NUIT,center=False):
         pc=self.s.pc
         pane=u.new_object(u.Border,outer=pc)
@@ -84,12 +90,15 @@ class Galerie:
         self.widgets.append(pane)
 
     def label(self,key,txt):
+        if self.menu:
+            if key=='go':self.menu.annoncer(txt)
+            return
         if self.memo.get(key)!=txt:
             self.rows[key][1].set_text(txt)
             self.memo[key]=txt
 
     def layout(self):
-        if self.rows:return
+        if self.rows or self.menu:return
         self.panel('title',.5,0,0,22,423,58,18,OR,NUIT,True)
         self.panel('rule',.5,0,0,80,423,2,1,OR,(.66,.35,.08,.91))
         self.panel('left',0,.5,34,-149,305,46,12,PALE,FOND)
@@ -114,6 +123,15 @@ class Galerie:
     def select(self,i):
         self.index=i%len(ROLES)
         key=ROLES[self.index]
+        if self.menu:self.menu.choisir(key)
+        else:self.lister(key)
+        self.preview=self.roles[key]
+        self.troupe(key)
+        self.angle=0.
+        self.pose()
+
+    def lister(self,key):
+        """Textes et couleurs de l'interface de secours."""
         v=VOIES[key]
         for j,k in enumerate(ROLES):
             b,t=self.rows[k]
@@ -128,10 +146,6 @@ class Galerie:
         self.label('x',f'X    {v.technique}    ·    {v.delai} s\n\n{v.effet}')
         self.label('l',f'L    {v.frappe}    ·    {v.recharge} s\n\n{v.degats} dégâts   /   portée {v.portee} m')
         self.label('go','ENTRÉE     •     Entrer dans Oréa')
-        self.preview=self.roles[key]
-        self.troupe(key)
-        self.angle=0.
-        self.pose()
 
     def troupe(self,key):
         """Les trois héros attendent ensemble : le choisi au centre, les autres à leur place."""
@@ -180,6 +194,7 @@ class Galerie:
         self.layout()
         self.click=None
         self.hover=None
+        if self.menu:self.menu.survoler(None)
         self.cursor=s.pc.show_mouse_cursor
         s.pawn.disable_input(s.pc)
         u.WidgetLibrary.set_input_mode_game_and_ui_ex(s.pc,hide_cursor_during_capture=False)
@@ -269,6 +284,10 @@ class Galerie:
             self.open()
             return True
         if not self.opened:return False
+        if not (self.menu or self.rows):
+            # L'interface a lâché en plein menu : celle de secours prend la suite.
+            self.layout()
+            self.lister(ROLES[self.index])
         for j,k in enumerate(('One','Two','Three')):
             if k in pressed or 'NumPad'+k in pressed:self.select(j)
         if 'Left' in pressed or 'Up' in pressed:self.select(self.index-1)
@@ -279,12 +298,14 @@ class Galerie:
         m=u.WidgetLayoutLibrary.get_mouse_position_on_viewport(s.world)
         size=u.WidgetLayoutLibrary.get_viewport_size(s.world)
         dpi=max(.01,u.WidgetLayoutLibrary.get_viewport_scale(s.world))
-        point=cible_menu(m.x,m.y,size.x/dpi,size.y/dpi)
+        point=(zone_menu if self.menu else cible_menu)(m.x,m.y,size.x/dpi,size.y/dpi)
         if point!=self.hover:
             self.hover=point
-            for key in ROLES:
-                self.rows[key][0].set_render_opacity(1. if point in (key,None,'valider') or key==ROLES[self.index] else .88)
-            self.rows['go'][0].set_brush_color(u.LinearColor(*((1.,.84,.41,1.) if point=='valider' else (.95,.63,.21,1.))))
+            if self.menu:self.menu.survoler(point)
+            else:
+                for key in ROLES:
+                    self.rows[key][0].set_render_opacity(1. if point in (key,None,'valider') or key==ROLES[self.index] else .88)
+                self.rows['go'][0].set_brush_color(u.LinearColor(*((1.,.84,.41,1.) if point=='valider' else (.95,.63,.21,1.))))
         if 'LeftMouseButton' in pressed:self.click=point
         if self.click and 'LeftMouseButton' not in held:
             clicked,self.click=self.click,None
