@@ -1,0 +1,42 @@
+// Fonctions partagées par toutes les matières d'effets d'AELYRA.
+// Ces fichiers sont lus tels quels par Unreal et traduits en GLSL pour l'aperçu (apercu/moteur.js).
+// Ils restent donc dans la partie commune aux deux langages : nombres toujours décimaux, ni matrices ni
+// tableaux, textures lues par VFX_LIRE. Une couleur rendue est prémultipliée : rgb = lumière, a = ce qui est caché.
+#define VFX_TEX(n) Texture2D n, SamplerState n##Sampler
+#define VFX_PASSE(n) n, n##Sampler
+#define VFX_LIRE(n, uv) n.Sample(n##Sampler, uv)
+
+static const float VFX_PI = 3.14159265;
+
+float vfx_rampe(float a, float b, float x) { return saturate((x - a) / (b - a)); }
+float vfx_lisse(float a, float b, float x) { float t = vfx_rampe(a, b, x); return t * t * (3. - 2. * t); }
+float vfx_h1(float p) { float q = frac(p * .1031); q *= q + 33.33; q *= q + q; return frac(q); }
+float3 vfx_h3(float p) {
+    float3 q = frac(float3(p, p, p) * float3(.1031, .1030, .0973));
+    q += dot(q, q.yzx + 33.33);
+    return frac((q.xxy + q.yzz) * q.zyx);
+}
+float2 vfx_tourne(float2 p, float a) { float c = cos(a); float s = sin(a); return float2(p.x * c - p.y * s, p.x * s + p.y * c); }
+float3 vfx_pivote(float3 p, float3 axe, float a) { // Rodrigues
+    float c = cos(a); float s = sin(a);
+    return p * c + cross(axe, p) * s + axe * dot(axe, p) * (1. - c);
+}
+
+// Largeur d'un croissant, 0 aux deux bouts, 1 au plus large, plus pleine vers la tête.
+float vfx_ventre(float u) { return saturate(pow(saturate(u), .95) * pow(saturate(1. - u), .32) * 1.78); }
+
+// Trois teintes par énergie : l'encre sombre, la couleur de la classe, puis le cœur presque blanc.
+float3 vfx_teinte(float e, float3 encre, float3 teinte, float3 coeur) {
+    float3 c = lerp(encre, teinte, vfx_lisse(.02, .42, e));
+    return lerp(c, coeur, vfx_lisse(.55, 1.15, e));
+}
+
+// Position d'un grain lancé, freiné par l'air, qui rebondit une fois au sol. bas : vers le sol, dans le repère de la couche.
+// sol : hauteur du sol par rapport à la couche (négative si elle est au-dessus).
+float3 vfx_vol(float3 p0, float3 v0, float t, float frein, float poids, float sol, float3 bas) {
+    float k = max(frein, .01);
+    float f = (1. - exp(-k * t)) / k;
+    float3 p = p0 + v0 * f + bas * (.5 * poids * t * t);
+    float dessous = dot(p, bas) + sol;
+    return dessous > 0. ? p - bas * (dessous * (1. + .32 * exp(-dessous * .9))) : p;
+}

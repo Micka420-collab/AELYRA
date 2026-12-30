@@ -1,0 +1,14 @@
+{
+  "garde": "garde_hache", "arme": "hache",
+  "nom": "Veine ouverte",
+  "sens": "La tête de la hache vient devant le visage, la paume gauche glisse le long du tranchant dès 0,07 s, puis la main s'ouvre d'un coup vers le bas.",
+  "cles": [
+    {"t": 0.07, "bassin": [0, 0.02, 0.85], "tour": [14, 4, 0], "buste": [4, 8, 0], "tete": [6, 10, 0], "main": [42, -62, 0.58], "arme": [-10, 82], "gauche": [4, 34, 0.44], "prise": 0, "pied_d": [-0.32, 0.24, 0, 54, 8], "pied_g": [0.36, -0.16, 0, -6, 0], "coude_d": [130, -40], "coude_g": [-100, 0], "ecart": 1},
+    {"t": 0.22, "bassin": [0, 0.02, 0.82], "tour": [12, 8, 0], "buste": [2, 16, 0], "tete": [8, 20, 0], "main": [42, -60, 0.57], "arme": [-10, 82], "gauche": [2, -4, 0.38], "coude_g": [-100, -20], "tenir": ["bassin"]},
+    {"t": 0.3, "bassin": [0.02, 0.01, 0.85], "tour": [18, 2, 0], "buste": [10, 0, 0], "tete": [-4, 2, 0], "main": [52, -56, 0.58], "arme": [20, 84], "gauche": [-62, -28, 0.6], "coude_g": [-140, -40]},
+    {"t": 0.4, "bassin": [0.01, 0.01, 0.86], "tour": [22, -2, 0], "buste": [14, -6, 0], "tete": [0, -4, 0], "main": [58, -54, 0.58], "arme": [40, 84], "gauche": [-78, -34, 0.61]},
+    {"t": 0.56, "bassin": [0, 0.01, 0.855], "tour": [22, 0, 0], "buste": [14, -4, 0], "tete": [0, -3, 0], "main": [58, -55, 0.58], "arme": [42, 83], "gauche": [-77, -36, 0.6], "tenir": true},
+    {"t": 0.72, "bassin": [-0.02, 0.02, 0.845], "tour": [30, 6, 0], "buste": [14, 6, 0], "tete": [0, 4, 0], "main": [50, -42, 0.44], "arme": [110, 64], "gauche": [-30, -36, 0.44], "prise": 0.5, "coude_d": [140, -35], "coude_g": [-120, -55]},
+    {"t": 0.86, "bassin": [-0.03, 0.02, 0.84], "tour": [34, 8, 0], "buste": [14, 8, 0], "tete": [0, 6, 0], "main": [46, -32, 0.37], "arme": [138, 44], "gauche": [-30, -30, 0.4], "prise": 1, "ecart": 1, "glisse": 0, "pied_d": [-0.32, 0.24, 0, 56, 0], "pied_g": [0.36, -0.16, 0, -6, 0], "coude_d": [140, -35], "coude_g": [-120, -60], "tenir": true}
+  ]
+}
