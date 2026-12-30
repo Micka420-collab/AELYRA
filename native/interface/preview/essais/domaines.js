@@ -1,7 +1,7 @@
 // Essai des domaines : acheter, agrandir, bâtir, vendre et ouvrir sa porte, avec les règles et les raisons de tools/estate/housing.py.
 export default {
   ecran: "Domaines", nom: "Domaines", touche: "KeyU",
-  pages: [["Villes", 76], ["Terrains", 510], ["Fiche", 986]],
+  pages: [["Villes", 76], ["Terrains", 510], ["Fiche", 980]],
   suite: nom => /^Ville_\d+/.test(nom) ? 1 : /^Terrain_\d+/.test(nom) ? 2 : -1,
   aide: "Tes lieux viennent d’une partie d’essai ; prix, limites et refus suivent les règles du jeu.",
 

@@ -5,11 +5,17 @@ from tools.interface.catalogue import table
 ECRAN = "Domaines"
 
 
+def cheaper(rules, item_id):
+    """Vrai si la remise se voit : le comptoir arrondit à l'or entier, et le Pain de Nervure reste à 5 or."""
+    full = rules.items[item_id]["npc_reference_gold"]
+    return max(1, int(full * rules.economy["shop"]["specialty_mult"] + .5)) < full
+
+
 def registry(rules):
     """Ce qui ne change jamais : lieux, terrains, offres et limites."""
     e, zones = rules.estate, table("zones")
     wild = [z for z in dict.fromkeys(p["zone_id"] for p in rules.plots.values()) if not any(z in c["zone_ids"] for c in e["cities"])]
-    places = [{"id": c["id"], "nom": c["name"], "trait": c["trade"], "specialites": c["specialties"], "zones": c["zone_ids"], "libre": False} for c in e["cities"]]
+    places = [{"id": c["id"], "nom": c["name"], "trait": c["trade"], "specialites": [i for i in c["specialties"] if cheaper(rules, i)], "zones": c["zone_ids"], "libre": False} for c in e["cities"]]
     places += [{"id": z, "nom": zones[z]["name"], "trait": "", "specialites": [], "zones": [z], "libre": True} for z in wild]
     home = {z: p["id"] for p in places for z in p["zones"]}
     offers = [{"id": o["id"], "nom": o["name"], "sorte": o["kind"], "guilde": guild(o), "prix": o["price_gold"], "suite_de": o.get("upgrade_from", ""), "a_vie": o["id"] == "nook",
@@ -30,13 +36,19 @@ def guild(offer):
     return offer["kind"].startswith("guild") or offer.get("owner") == "guild"
 
 
+def objects_left(game, pid):
+    """Objets d'un enclos encore utiles à cette heure. Leur vie n'est mise à jour qu'au prochain geste, et un enclos vide ne les use pas."""
+    pen = game.herd.pens[pid]
+    hours = game.world.now - pen.at if any(a.pen == pid for a in game.herd.animals.values()) else 0
+    return sum(life > hours for _, life in pen.objects.values())
+
+
 def holding(game, e):
     """Un lieu possédé, tel que le serveur l'enverrait à son propriétaire ou à un membre de la guilde."""
     here = [a for a in game.herd.animals.values() if a.pen == e.id]
-    pen = game.herd.pens.get(e.id)
     return {"id": e.id, "terrain": e.plot, "offre": e.offer, "guilde": e.owner.startswith("g:"), "paye": e.paid, "acces": e.access,
             "amis": sorted(f[2:] for f in e.friends), "pieces": list(e.rooms), "meubles": sum(len(r["layout"]) for r in e.rooms.values()),
-            "animaux": len(here), "places": sum(game.herd.family(a)["places"] for a in here), "objets": len(pen.objects) if pen else 0}
+            "animaux": len(here), "places": sum(game.herd.family(a)["places"] for a in here), "objets": objects_left(game, e.id) if e.id in game.herd.pens else 0}
 
 
 def holdings(game, who):
