@@ -115,7 +115,7 @@ bool FAelyraDataTest::RunTest(const FString&)
 	TestTrue(TEXT("identifiant toujours en minuscules"), AelyraNative::ToStd(FName(TEXT("WEAPON"))) == "weapon" && AelyraNative::ToStd(FName(TEXT("Q_First"))) == "q_first");
 	for (const auto& Voie : Data->voies) TestTrue(TEXT("voie écrite comme dans l'histoire"), AelyraNative::ToStd(FName(*AelyraNative::ToString(Voie.first).ToUpper())) == Voie.first);
 	TestTrue(TEXT("aucun nom"), AelyraNative::ToStd(FName(TEXT("none"))).empty());
-	TestTrue(TEXT("nom lisible"), FAelyraData::NpcName(TEXT("maelys")).ToString().Equals(TEXT("Maëlys")));
+	TestTrue(TEXT("nom lisible"), FAelyraData::NpcName(TEXT("maelys")).ToString().Equals(TEXT("Relisène")));
 	// Noms de joueurs : ni caractère invisible, ni sens de lecture renversé, ni longueur sans fin.
 	TestTrue(TEXT("nom gardé tel quel"), AAelyraGameMode::CleanName(TEXT("Maëlys d'Oréa")).Equals(TEXT("Maëlys d'Oréa")));
 	TestTrue(TEXT("caractères cachés retirés"), AAelyraGameMode::CleanName(FString(TEXT(" To")) + TCHAR(0x200B) + TCHAR(0x202E) + TCHAR(0x0A) + TCHAR(0x0301) + TEXT("van  Lu ")).Equals(TEXT("Tovan Lu")));

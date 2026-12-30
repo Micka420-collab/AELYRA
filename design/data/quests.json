@@ -671,7 +671,7 @@
       "min_level": 1,
       "group_min": 1,
       "kind": "side",
-      "objective": "Préparer le thé d’Orsane et comprendre pour qui est la seconde tasse.",
+      "objective": "Préparer le thé de Bastingale et comprendre pour qui est la seconde tasse.",
       "reward_items": [
         "warm_broth",
         "captain_cup"
@@ -816,7 +816,7 @@
       "min_level": 3,
       "group_min": 1,
       "kind": "side",
-      "objective": "Choisir avec Hédra ce que les enfants d’Oréa apprendront de la Nuit immobile.",
+      "objective": "Choisir avec Ardoiselle ce que les enfants d’Oréa apprendront de la Nuit immobile.",
       "reward_items": [
         "seed_lamp"
       ],
@@ -1038,7 +1038,7 @@
       "min_level": 2,
       "group_min": 1,
       "kind": "side",
-      "objective": "Retrouver le nom du garde qui montait la garde avec Kaël.",
+      "objective": "Retrouver le nom du garde qui montait la garde avec Seuillan.",
       "reward_items": [
         "rib_bread",
         "name_lantern"
@@ -1068,7 +1068,7 @@
       "min_level": 4,
       "group_min": 1,
       "kind": "side",
-      "objective": "Ramener à Alva le frère dont elle ne se souvient pas.",
+      "objective": "Ramener à Lampyrelle le frère dont elle ne se souvient pas.",
       "reward_items": [
         "blue_helmet",
         "name_lantern"
@@ -1184,7 +1184,7 @@
       "min_level": 4,
       "group_min": 1,
       "kind": "side",
-      "objective": "Ouvrir avec Maro un collier de cuivre oublié sous la ville.",
+      "objective": "Ouvrir avec Mailleroc un collier de cuivre oublié sous la ville.",
       "reward_items": [
         "free_rivet"
       ],
@@ -1271,7 +1271,7 @@
       "min_level": 5,
       "group_min": 1,
       "kind": "side",
-      "objective": "Comprendre pourquoi Orven chauffe une chambre où il n’entre jamais.",
+      "objective": "Comprendre pourquoi Scellérac chauffe une chambre où il n’entre jamais.",
       "reward_items": [
         "seed_lamp"
       ],
@@ -1299,7 +1299,7 @@
       "min_level": 5,
       "group_min": 1,
       "kind": "story",
-      "objective": "Entendre les témoins et donner ton avis sur le sort d’Orven.",
+      "objective": "Entendre les témoins et donner ton avis sur le sort de Scellérac.",
       "reward_items": [
         "memory_thread"
       ],
@@ -1413,7 +1413,7 @@
       "min_level": 2,
       "group_min": 1,
       "kind": "survey",
-      "objective": "Dormir une nuit dans chacune des quatre villes, puis donner ton adresse à Barnabé.",
+      "objective": "Dormir une nuit dans chacune des quatre villes, puis donner ton adresse à Cavalettre.",
       "reward_items": [
         "door_plate"
       ],
@@ -2005,7 +2005,7 @@
       "min_level": 11,
       "group_min": 1,
       "kind": "story",
-      "objective": "Vérifier l’histoire de Mahé, puis lui dire ce que tu crois.",
+      "objective": "Vérifier l’histoire de Vadrille, puis lui dire ce que tu crois.",
       "reward_items": [
         "name_lantern"
       ],
@@ -2035,7 +2035,7 @@
       "min_level": 10,
       "group_min": 1,
       "kind": "side",
-      "objective": "Conduire Orsane jusqu’à la personne pour qui elle verse toujours une seconde tasse.",
+      "objective": "Conduire Bastingale jusqu’à la personne pour qui elle verse toujours une seconde tasse.",
       "reward_items": [
         "warm_broth",
         "name_lantern"
@@ -2093,7 +2093,7 @@
       "min_level": 10,
       "group_min": 1,
       "kind": "side",
-      "objective": "Accompagner Kaël chez Briac, qui n’a aucune envie de rentrer.",
+      "objective": "Accompagner Seuillan chez Fournaubin, qui n’a aucune envie de rentrer.",
       "reward_items": [
         "rib_bread",
         "rib_bread"
@@ -2153,7 +2153,7 @@
       "min_level": 8,
       "group_min": 1,
       "kind": "side",
-      "objective": "Aider Hédra à reconnaître l’enfant qu’elle compte chaque matin.",
+      "objective": "Aider Ardoiselle à reconnaître l’enfant qu’elle compte chaque matin.",
       "reward_items": [
         "seed_lamp",
         "name_lantern"
@@ -2232,7 +2232,7 @@
     },
     {
       "id": "q_traveller_log",
-      "title": "Le journal d’Ysoline",
+      "title": "Le journal d’Enjamonde",
       "zone_id": "orea_quay",
       "npc_id": "tiberon",
       "requires": [
@@ -2270,7 +2270,7 @@
       "min_level": 12,
       "group_min": 1,
       "kind": "story",
-      "objective": "Sauter la marelle d’Halmyre avec Mirel et comprendre ce que disent les enfants.",
+      "objective": "Sauter la marelle de Halmyre avec Ricochel et comprendre ce que disent les enfants.",
       "reward_items": [
         "memory_thread"
       ],
@@ -2326,7 +2326,7 @@
       "min_level": 12,
       "group_min": 1,
       "kind": "side",
-      "objective": "Amener Cassien, éternel retardataire, jusqu’à la place que Céleste lui garde.",
+      "objective": "Amener Tardemain, éternel retardataire, jusqu’à la place que Faufiline lui garde.",
       "reward_items": [
         "living_fiber",
         "name_lantern"
@@ -2383,7 +2383,7 @@
       "min_level": 12,
       "group_min": 1,
       "kind": "side",
-      "objective": "Découvrir qui a posé les lampes du quai et ramener l’éclusier Anselme à sa fille.",
+      "objective": "Découvrir qui a posé les lampes du quai et ramener l’éclusier Vantaume à sa fille.",
       "reward_items": [
         "parrot_perch",
         "name_lantern"
@@ -2442,7 +2442,7 @@
       "min_level": 13,
       "group_min": 1,
       "kind": "side",
-      "objective": "Retenir Séverin et les Scellés avant qu’ils ne brûlent le Greffe.",
+      "objective": "Retenir Fermoirel et les Scellés avant qu’ils ne brûlent le Greffe.",
       "reward_items": [
         "split_seal"
       ],
@@ -2470,7 +2470,7 @@
       "min_level": 13,
       "group_min": 1,
       "kind": "side",
-      "objective": "Répondre à la facture que Caspar Dru présente à Oréa.",
+      "objective": "Répondre à la facture que Quittebert Soldenuit présente à Oréa.",
       "reward_items": [
         "debt_ledger"
       ],
@@ -2498,7 +2498,7 @@
       "min_level": 13,
       "group_min": 1,
       "kind": "side",
-      "objective": "Bâtir avec Josse la première maison posée au sol.",
+      "objective": "Bâtir avec Posaterre la première maison posée au sol.",
       "reward_items": [
         "ground_brick"
       ],
@@ -2526,7 +2526,7 @@
       "min_level": 13,
       "group_min": 1,
       "kind": "side",
-      "objective": "Découvrir ce que Maëlys a rayé de sa propre chronique.",
+      "objective": "Découvrir ce que Relisène a rayé de sa propre chronique.",
       "reward_items": [
         "erased_line"
       ],
@@ -2613,7 +2613,7 @@
       "min_level": 13,
       "group_min": 1,
       "kind": "side",
-      "objective": "Ouvrir la malle de Mahé avec la deuxième clé de Tovan.",
+      "objective": "Ouvrir la malle de Vadrille avec la deuxième clé de Gîtelain.",
       "reward_items": [
         "pinned_map"
       ],
@@ -2728,7 +2728,7 @@
       "min_level": 14,
       "group_min": 1,
       "kind": "story",
-      "objective": "Découvrir Cindre et dire à Brune ce que tu y as vu.",
+      "objective": "Découvrir Cindre et dire à Enclumine ce que tu y as vu.",
       "reward_items": [
         "ash_antidote"
       ],
@@ -2785,7 +2785,7 @@
       "min_level": 14,
       "group_min": 1,
       "kind": "side",
-      "objective": "Aider Kaël à préparer les premiers volontaires.",
+      "objective": "Aider Seuillan à préparer les premiers volontaires.",
       "reward_items": [
         "living_fiber",
         "amber_sap"
@@ -2901,7 +2901,7 @@
       "min_level": 15,
       "group_min": 1,
       "kind": "side",
-      "objective": "Aider Maro à ramener Odrel, son ami devenu garde de cendre.",
+      "objective": "Aider Mailleroc à ramener Finijour, son ami devenu garde de cendre.",
       "reward_items": [
         "ash_salt",
         "name_lantern"
@@ -2989,7 +2989,7 @@
       "min_level": 15,
       "group_min": 1,
       "kind": "side",
-      "objective": "Trouver avec Idran des volontaires qui savent ce qu’ils donnent.",
+      "objective": "Trouver avec Sermendois des volontaires qui savent ce qu’ils donnent.",
       "reward_items": [
         "ore_fragment",
         "ash_salt"
@@ -3047,7 +3047,7 @@
       "min_level": 15,
       "group_min": 1,
       "kind": "side",
-      "objective": "Forger avec Maro et Brune de quoi ouvrir une Ancre.",
+      "objective": "Forger avec Mailleroc et Enclumine de quoi ouvrir une Ancre.",
       "reward_items": [
         "ore_fragment",
         "ash_salt"
@@ -3076,7 +3076,7 @@
       "min_level": 15,
       "group_min": 1,
       "kind": "side",
-      "objective": "Écrire avec Maëlys une ligne vraie sur chaque garde de cendre.",
+      "objective": "Écrire avec Relisène une ligne vraie sur chaque garde de cendre.",
       "reward_items": [
         "ore_fragment",
         "ash_salt"
@@ -3209,7 +3209,7 @@
     },
     {
       "id": "q_traveller_bridge_plan",
-      "title": "Le rideau d’Ysoline",
+      "title": "Le rideau d’Enjamonde",
       "zone_id": "cindre",
       "npc_id": "tiberon",
       "requires": [
@@ -3248,7 +3248,7 @@
       "min_level": 16,
       "group_min": 1,
       "kind": "side",
-      "objective": "Retrouver la fille qu’Orven a oubliée, et décider avec elle de la suite.",
+      "objective": "Retrouver la fille que Scellérac a oubliée, et décider avec elle de la suite.",
       "reward_items": [
         "memory_thread",
         "name_lantern"
@@ -3482,7 +3482,7 @@
       "min_level": 17,
       "group_min": 1,
       "kind": "side",
-      "objective": "Accompagner Mirel et Hédra chez la dame qui l’a gardé tout un hiver.",
+      "objective": "Accompagner Ricochel et Ardoiselle chez la dame qui l’a gardé tout un hiver.",
       "reward_items": [
         "living_fiber",
         "amber_sap"
@@ -3626,7 +3626,7 @@
       "min_level": 18,
       "group_min": 1,
       "kind": "side",
-      "objective": "Conduire Séverin jusqu’à son frère.",
+      "objective": "Conduire Fermoirel jusqu’à son frère.",
       "reward_items": [
         "echo_shard"
       ],
@@ -3654,7 +3654,7 @@
       "min_level": 18,
       "group_min": 1,
       "kind": "side",
-      "objective": "Présenter à Halmyre la facture que Caspar a écrite pour elle.",
+      "objective": "Présenter à Halmyre la facture que Quittebert a écrite pour elle.",
       "reward_items": [
         "echo_shard"
       ],
@@ -3710,7 +3710,7 @@
       "min_level": 18,
       "group_min": 1,
       "kind": "side",
-      "objective": "Lire avec Maëlys le registre des gardes, et remplir sa dernière colonne.",
+      "objective": "Lire avec Relisène le registre des gardes, et remplir sa dernière colonne.",
       "reward_items": [
         "echo_shard"
       ],
@@ -3941,7 +3941,7 @@
       "min_level": 19,
       "group_min": 1,
       "kind": "side",
-      "objective": "Retrouver la dernière maison d’Ysoline et finir sa carte.",
+      "objective": "Retrouver la dernière maison d’Enjamonde et finir sa carte.",
       "reward_items": [
         "memory_thread"
       ],
@@ -4027,7 +4027,7 @@
       "min_level": 20,
       "group_min": 1,
       "kind": "side",
-      "objective": "Passer une soirée avec Orven et Aldine, qui n’ont pas les mêmes souvenirs.",
+      "objective": "Passer une soirée avec Scellérac et Rémanelle, qui n’ont pas les mêmes souvenirs.",
       "reward_items": [
         "warm_broth",
         "seed_lamp"
@@ -4056,7 +4056,7 @@
       "min_level": 20,
       "group_min": 1,
       "kind": "side",
-      "objective": "Décider avec Idran de ce que garderont les Gardiens du Serment.",
+      "objective": "Décider avec Sermendois de ce que garderont les Gardiens du Serment.",
       "reward_items": [
         "seven_keys"
       ],
@@ -4084,7 +4084,7 @@
       "min_level": 20,
       "group_min": 1,
       "kind": "side",
-      "objective": "Aider Ysmée à découvrir ce qu’on fait d’une promesse tenue.",
+      "objective": "Aider Ysonée à découvrir ce qu’on fait d’une promesse tenue.",
       "reward_items": [
         "abyss_primer"
       ],
@@ -4140,7 +4140,7 @@
       "min_level": 20,
       "group_min": 1,
       "kind": "side",
-      "objective": "Aider Maëlys à finir la chronique de l’année.",
+      "objective": "Aider Relisène à finir la chronique de l’année.",
       "reward_items": [
         "last_quill"
       ],
@@ -4257,7 +4257,7 @@
       "min_level": 21,
       "group_min": 1,
       "kind": "story",
-      "objective": "Trier avec Maëlys la mémoire du monde, puis donner ta dernière voix.",
+      "objective": "Trier avec Relisène la mémoire du monde, puis donner ta dernière voix.",
       "reward_items": [
         "memory_thread",
         "memory_thread"
@@ -4289,7 +4289,7 @@
       "min_level": 21,
       "group_min": 1,
       "kind": "side",
-      "objective": "Embarquer avec Orsane pour la dernière récolte de nacres.",
+      "objective": "Embarquer avec Bastingale pour la dernière récolte de nacres.",
       "reward_items": [
         "jade_shard",
         "jade_shard"
@@ -4320,7 +4320,7 @@
       "min_level": 21,
       "group_min": 1,
       "kind": "survey",
-      "objective": "Dessiner avec Nyra trois traces que l’année a laissées sur le monde.",
+      "objective": "Dessiner avec Nordévie trois traces que l’année a laissées sur le monde.",
       "reward_items": [
         "wind_seed",
         "living_fiber"
@@ -4490,7 +4490,7 @@
       "min_level": 21,
       "group_min": 1,
       "kind": "side",
-      "objective": "Coudre avec Céleste un habit qu’on ne refera jamais.",
+      "objective": "Coudre avec Faufiline un habit qu’on ne refera jamais.",
       "reward_items": [
         "living_fiber",
         "jade_shard"

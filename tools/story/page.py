@@ -67,6 +67,7 @@ def payload(data):
         "events": [{"week": week_of(e["start_day"]), "name": e["name"]} for e in data["events"].values()],
         "zones": {i: z["name"] for i, z in data["zones"].items()},
         "npcs": {i: [reader.npc(i, True), n["name"]] for i, n in data["npcs"].items()},
+        "heroes": [[voie, name, data["classes"][voie]] for voie, name in data["heroes"].items()],
         "names": [renamed(n, name="name", flag="flag", by="forgotten_by", quest="quest_id") for n in data["names"].values()],
         "quests": [quest(data["quests"][i], s) for i, s in data["scripts"].items()],
         "choices": [{"id": i, "title": c["title"], "question": c["question"], "closes": closing[i], "quest": c["ballot"]["quest_id"], "step": c["ballot"]["step_id"],

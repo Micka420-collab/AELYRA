@@ -31,7 +31,7 @@ POSTES = {
     },
     'Guet': {
         'Nuit': Service('Veille des vannes', 'Deux feux rouges, et je ferme les écluses.', -12, .91),
-        'Aube': Service('Relève du guet', 'Alva me donne la relève au premier feu.', 8, 1.05),
+        'Aube': Service('Relève du guet', 'Lampyrelle me donne la relève au premier feu.', 8, 1.05),
         'Jour': Service('Contrôle des barges', 'Les barges de sel passent avant les drapiers.', -5, 1.),
         'Crépuscule': Service('Dernier passage', 'Encore une voile avant la fermeture.', 13, .96),
         'Pluie': Service('Crue des écluses', 'Une paume de plus et l’eau franchit la vanne.', -16, 1.10),
@@ -39,7 +39,7 @@ POSTES = {
     },
     'Phare': {
         'Nuit': Service('Garde du feu', 'Compte les éclats. Le troisième indique le sud.', 10, .97),
-        'Aube': Service('Relève du phare', 'Soren sait lire la houle au reflet des vitres.', -9, 1.06),
+        'Aube': Service('Relève du phare', 'Digueval lit la houle au reflet des vitres.', -9, 1.06),
         'Jour': Service('Examen des lentilles', 'Un grain de sel suffit à dédoubler le feu.', 6, 1.),
         'Crépuscule': Service('Premier signal', 'Vois ce point sur la digue ? Il va répondre.', -14, 1.08),
         'Pluie': Service('Veille des mèches', 'La mèche grésille quand le vent tourne.', 8, 1.04),
