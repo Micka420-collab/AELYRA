@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 NATIVE, PAGE = ROOT / "native" / "interface", ROOT / "native" / "interface" / "preview"
 EXPORTS = tuple(re.findall(r"^(?:\w+\*? )+\*?((?:aw|ui)_\w+)\(", (NATIVE / "web_api.cpp").read_text("utf-8"), re.M))
 ORDER = ("journal", "inventaire", "demeure", "marche", "banque", "montures", "guilde", "carte", "reglages")   # ordre des boutons de la page
-FACES = (("Alegreya-Medium", 500, "normal"), ("Alegreya-Italic", 500, "italic"), ("Alegreya-Bold", 700, "normal"))
+FACES = (("Alegreya-Medium", 500, "normal"), ("Alegreya-Italic", 500, "italic"), ("Alegreya-Bold", 700, "normal"), ("Alegreya-BoldItalic", 700, "italic"))
 # Marges d'étirement des cadres du kit, données par le fil Unreal : gauche, haut, droite, bas, en fraction de l'image.
 KIT_SLICES = {"Cadre": [.25, .25, .25, .25], "Avis": [.42, 0, .42, 0], "Touche": [.4, .4, .4, .4]}
 LETTERS = "".join(map(chr, [*range(0x20, 0x7F), *range(0xA0, 0x180)])) + "‘’“”«»–—…•·×−œŒ\u202f\u2009↑↓←→"
@@ -93,12 +93,13 @@ def wanted(sheets, files):
     return sorted(k for k in keys if k)
 
 
-def fonts(out, kit):
+def fonts(out, kit, images):
     from fontTools import subset
     css = []
     for name, weight, style in FACES:
         options = subset.Options(flavor="woff2", layout_features=["kern", "liga", "mark"])
-        font = subset.load_font(str(Path(kit) / "polices" / f"{name}.ttf"), options)
+        file = next(f for f in (Path(d) / "polices" / f"{name}.ttf" for d in (kit, images)) if f.exists())
+        font = subset.load_font(str(file), options)
         cut = subset.Subsetter(options)
         cut.populate(text=LETTERS)
         cut.subset(font)
@@ -127,7 +128,7 @@ def build(out, kit, images):
     (out / "moteur.js").write_text(f'// native/interface compilé en WebAssembly par tools/interface/essai.py\nexport const wasm = "{base64.b64encode(binary).decode()}";\n', "utf-8")
     for name, value in (("fiches.json", sheets), ("art.json", {"images": art.done})):
         (out / name).write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")), "utf-8")
-    fonts(out, kit)
+    fonts(out, kit, images)
     for f in ("index.html", "style.css", "ecran.js", "essai.js"):
         shutil.copy(PAGE / f, out / f)
     shutil.copytree(PAGE / "essais", out / "essais")

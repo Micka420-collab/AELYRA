@@ -57,6 +57,7 @@ private:
     void tab(int index);
     void sort(Sort order);
     Offer offer(const std::string& item, int slot) const;         // slot : emplacement si l'objet est porté, -1 sinon
+    bool other_class(const std::string& item) const;
     bool send(const Offer& offer);
     void ask_repair();
     void draw_hero();
