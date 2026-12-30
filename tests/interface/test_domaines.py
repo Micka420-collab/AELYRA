@@ -1,5 +1,6 @@
 import json
 import random
+import re
 import unittest
 
 from tests.interface import parite
@@ -7,6 +8,7 @@ from tools.estate.world import Refused
 from tools.interface import donnees, partie
 from tools.interface.ecrans import domaines as fiche
 from tools.interface.essais import domaines
+from tools.interface.fiche import walk
 
 
 def state(p):
@@ -89,6 +91,49 @@ class Domaines(unittest.TestCase):
             "Terrain inconnu", "Rends-toi d’abord dans cette ville", "Tu as déjà une maison dans cette ville", "Tu possèdes déjà ce type de domaine", "Ton rang ne le permet pas", "Tu n’as pas ce droit ici",
             "L’alcôve est à toi pour toujours", "Déplace d’abord les animaux", "Cette pièce existe déjà", "Pièce inconnue", "Ce domaine a déjà sa plus grande taille", "Domaine inconnu", "Choix inconnu",
             "Personnage inconnu", "Or insuffisant", "Ta liste est pleine", "Le prix a changé", "Limite de retrait du jour atteinte"}, reasons)
+
+    def test_only_visible_discounts_are_announced(self):
+        """Une spécialité que l'arrondi laisse au prix ordinaire n'est pas montrée comme moins chère ; toutes les autres le sont."""
+        rules = partie.shared().game.world.rules
+        shown = {v["id"]: v["specialites"] for v in domaines.registry(rules)["villes"]}
+        for city in rules.estate["cities"]:
+            for item in city["specialties"]:
+                p = partie.build()
+                p.give("Yin", 5000)
+                p.game.truces.enter(partie.ME, city["zone_ids"][0])
+                price = p.do("Yin", "market.shop", item, 1)
+                self.assertEqual(item in shown[city["id"]], price < rules.items[item]["npc_reference_gold"], item)
+        self.assertNotIn("rib_bread", shown["city_vesperine"])
+
+    def test_worn_objects_leave_their_place(self):
+        """Un objet d'enclos usé ne compte plus, comme pour le serveur qui le retire à la pose suivante. Lire ne change rien."""
+        p, pen = partie.build(), "e6"
+        herd, count = p.game.herd, lambda: next(d["objets"] for d in domaines.holdings(p.game, partie.ME) if d["id"] == pen)
+        p.give("Yin", 0, [("pen_trough", 3)])
+        for _ in range(2):
+            p.do("Yin", "pen.object", pen, "pen_trough")
+        self.assertEqual(count(), 2)
+        with self.assertRaises(Refused):
+            p.do("Yin", "pen.object", pen, "pen_trough")
+        life = p.game.world.rules.objects["pen_trough"]["life_h"]
+        p.game.world.advance(life - 1)
+        self.assertEqual(count(), 2)
+        p.game.world.advance(2)
+        before = dict(herd.pens[pen].objects)
+        self.assertEqual(count(), 0)
+        self.assertEqual(herd.pens[pen].objects, before)
+        p.do("Yin", "pen.object", pen, "pen_trough")
+        self.assertEqual((count(), len(herd.pens[pen].objects)), (1, 1))
+        fact(p, "animaux")                                      # un enclos vide ne les use pas
+        p.game.world.advance(life + 1)
+        self.assertEqual(count(), 1)
+
+    def test_rails_reach_the_end(self):
+        """La course des curseurs, écrite dans le C++, est celle de la fiche : hauteur du rail moins celle du curseur."""
+        source = (parite.HERE.parents[1] / "native" / "interface" / "estates.h").read_text("utf-8")
+        runs = {k: int(v) for k, v in re.findall(r"(k\w+Run) = (\d+)", source)}
+        rails = {w["name"]: w["slot"]["h"] for w, _ in walk(fiche.build()["root"]) if w.get("name") in ("Rail", "RailAmis")}
+        self.assertEqual(runs, {"kRailRun": rails["Rail"] - 60, "kPeopleRun": rails["RailAmis"] - 60})
 
     def test_the_book_fits_the_screen(self):
         """Le registre réel tient dans les cases de la fiche : aucune pièce ni aucune ville n'est cachée sans défilement."""

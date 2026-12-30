@@ -188,7 +188,7 @@ class Banque(unittest.TestCase):
         seen = banque.state(p)
         self.assertEqual((seen["guilde"]["coffres"], [c for c in seen["coffres"] if c["qui"] == "guilde"]), (1, []))
         opening = [["coffer.open", "guild", name] for name in ("Cale haute", "Cale basse", "Soute", "Grand pont")]
-        self.assertEqual(parite.compare(self, "banque", opening, banque.state, typed=typed, setup=hide), 1, "le trésor ne paie pas le quatrième")
+        self.assertEqual(parite.compare(self, "banque", opening, banque.state, setup=hide), 1, "le trésor ne paie pas le quatrième")
 
     def test_nothing_of_the_server_reaches_the_screen(self):
         """Un blocage ou un envoi que l'on ne doit pas voir n'est jamais dans ce que lit l'écran."""
