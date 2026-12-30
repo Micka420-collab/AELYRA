@@ -8,7 +8,7 @@ Dans Unreal, L_Quai ouverte et hors jeu :
 Hors d'Unreal, avec Pillow :
     python astra_vignettes.py DOSSIER_DES_CAPTURES      # une planche par corps, planche-<corps>.jpg
 
-Rien n'est enregistré : ni carte, ni asset. Les poses sont prises dans la partie, sur Kaël et Néria. Les images
+Rien n'est enregistré : ni carte, ni asset. Les poses sont prises dans la partie, sur les deux gardes du quai. Les images
 montrent des personnages Epic : elles restent sur le poste et n'entrent pas dans le dépôt public.
 """
 import json
