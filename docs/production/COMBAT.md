@@ -125,7 +125,7 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 ./trace_test design/data tests/combat/traces.json
 ```
 
-`tests/combat/traces.json` enregistre dix combats complets, dont un duel entre coéquipiers et six boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
+`tests/combat/traces.json` enregistre onze combats complets, dont un duel entre coéquipiers et six boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
 
 ## L'arène dans le navigateur
 
@@ -139,6 +139,7 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 | Dégâts et contrôles entre joueurs | `combat.json` | `versus.damage`, `versus.control` |
 | Soins dans un long duel | `combat.json` | `versus.recovery` |
 | Difficulté selon la taille du groupe | `combat.json` | `group_scaling` |
+| Fioles, remèdes et gardes | `combat.json` | `potion` : voir [fioles et plats](FIOLES_ET_PLATS.md) |
 | Un boss précis | `creature_combat.json` | `hp`, `power`, `enrage`, `trait` |
 | Une technique | `abilities.json` | `power_pct`, `cooldown_s`, `mutations` |
 

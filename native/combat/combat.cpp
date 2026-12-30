@@ -131,9 +131,12 @@ bool Combat::release(int uid) {
     return true;
 }
 
-Unit& Combat::add_player(const Stats& stats, double x, double y, int potions) {
+Unit& Combat::add_player(const Stats& stats, double x, double y, int potions, const std::string& flask, const std::string& remedy) {
     Unit& u = add(0, Role::Player, stats, x, y);
     u.potions = potions;
+    u.flask = flask.empty() ? c_.potion_item : flask;
+    u.remedy = remedy;
+    u.remedies = remedy.empty() ? 0 : c_.remedies;
     return u;
 }
 Unit& Combat::add_creature(const Stats& stats, double x, double y, int team) {
@@ -210,15 +213,80 @@ Result Combat::dodge(int uid, double dx, double dy) {
     return {true, "ok"};
 }
 
-Result Combat::potion(int uid) {
+Result Combat::potion(int uid, const std::string& named, int target) {
     Unit* u = accept(uid);
     if (!u) return {false, "refusé"};
-    if (u->potions < 1 || now() < u->potion_ready) return {false, "recharge"};
-    if (u->hp >= u->hp_max) return {false, "vitalité au maximum"};
-    --u->potions;
-    u->potion_ready = now() + c_.potion_cooldown;
-    heal(*u, *u, u->hp_max * c_.potion_ratio);
+    const std::string& item = named.empty() ? u->flask : named;
+    const Flask* row = nullptr;
+    for (auto& f : c_.belt) if (f.id == item && (item == u->flask || item == u->remedy)) row = &f;
+    if (!row) return {false, "pas à la ceinture"};
+    const bool remedy = item == u->remedy;
+    if ((remedy ? u->remedies : u->potions) < 1 || now() < (remedy ? u->remedy_ready : u->potion_ready)) return {false, "recharge"};
+    Unit* who = find(target);
+    const char* why = nullptr;
+    for (auto& g : row->effects) if (!(why = useless(*u, g, who))) break;
+    if (why) return {false, why};
+    --(remedy ? u->remedies : u->potions);
+    (remedy ? u->remedy_ready : u->potion_ready) = now() + c_.potion_cooldown;
+    emit("drink", u->uid).id = row->id;
+    for (auto& g : row->effects) drink(*u, g, who);
     return {true, "ok"};
+}
+
+std::vector<St> Combat::ills(const Unit& u, const Gulp& g) const {
+    std::vector<St> out;
+    for (St k : g.cures) if (u.has(k)) out.push_back(k);
+    return out;
+}
+
+// Équipier blessé le plus proche, à portée de la seconde moitié.
+Unit* Combat::sharer(Unit& u, const Gulp& g) {
+    Unit* best = nullptr;
+    for (Unit* o : allies(u))
+        if (o != &u && o->role == Role::Player && o->hp < o->hp_max && gap(u, *o) <= g.radius && (!best || gap(u, *o) < gap(u, *best))) best = o;
+    return best;
+}
+
+// Raison pour laquelle cet effet ne servirait à rien, ou nullptr.
+const char* Combat::useless(Unit& u, const Gulp& g, const Unit* who) {
+    switch (g.type) {
+        case Sip::Cleanse: return ills(u, g).empty() ? "rien à soigner" : nullptr;
+        case Sip::Revive:
+            if (!who || who->role != Role::Player || who->alive || who->gone || !friendly(u, *who)) return "cible invalide";
+            return gap(u, *who) > g.range ? "hors de portée" : nullptr;
+        case Sip::Heal: return u.hp >= u.hp_max ? "vitalité au maximum" : nullptr;
+        case Sip::Share: return u.hp >= u.hp_max && !sharer(u, g) ? "vitalité au maximum" : nullptr;
+        default: return nullptr;
+    }
+}
+
+void Combat::drink(Unit& u, const Gulp& g, Unit* who) {
+    switch (g.type) {
+        case Sip::Heal: heal(u, u, u.hp_max * g.ratio); break;
+        case Sip::Regen: add_status(u, u, St::Regen, 100 * u.hp_max * g.ratio / g.duration / u.power, g.duration); break;
+        case Sip::Share: {
+            Unit* other = sharer(u, g);
+            heal(u, u, u.hp_max * (other ? g.ratio : g.alone));
+            if (other) heal(u, *other, other->hp_max * g.ratio);
+            break;
+        }
+        case Sip::Shield:
+            u.shield = std::max(u.shield_until > now() ? u.shield : 0, u.hp_max * g.ratio * recovery(u));
+            u.shield_until = now() + g.duration;
+            break;
+        case Sip::Status: add_status(u, u, g.status, g.value, g.duration); break;
+        case Sip::Cleanse: for (St k : ills(u, g)) u.clear(k); break;
+        case Sip::Revive: stand(u, *who, g.ratio); break;
+    }
+}
+
+void Combat::stand(Unit& u, Unit& t, double ratio) {
+    t.alive = true;
+    t.hp = t.hp_max * ratio;
+    t.statuses.clear();
+    t.acting = t.dashing = false;
+    t.busy_until = now();
+    emit("revive", t.uid).by = u.uid;
 }
 
 Result Combat::cast(int uid, const std::string& ability, int target, const Vec* point) {
@@ -420,12 +488,7 @@ void Combat::effect(Unit& u, const Action& a, const Effect& e, const std::vector
         case Fx::Revive:
             for (Unit* t : targets) {
                 if (t->alive || t->gone || t->role != Role::Player) continue;
-                t->alive = true;
-                t->hp = t->hp_max * e.ratio;
-                t->statuses.clear();
-                t->acting = t->dashing = false;
-                t->busy_until = now();
-                emit("revive", t->uid).by = u.uid;
+                stand(u, *t, e.ratio);
             }
             break;
         case Fx::Dash: {

@@ -3205,6 +3205,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "tear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "titan_tear",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -3558,6 +3570,18 @@
           "entries": [
             {
               "item_id": "skin_vigils",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "tear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "titan_tear",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -4119,6 +4143,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "tear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "titan_tear",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -4448,6 +4484,18 @@
             },
             {
               "item_id": "molt_heart_storm",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "tear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "titan_tear",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
