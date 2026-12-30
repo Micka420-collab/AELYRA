@@ -1,0 +1,493 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "records": [
+    {
+      "id": "q_first",
+      "title": "Premiers pas sur Oréa",
+      "zone_id": "orea_refuge",
+      "npc_id": "tovan",
+      "requires": [],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "interact",
+      "objective": "Activer le coffre puis choisir une voie.",
+      "reward_items": [
+        "molt_canteen"
+      ],
+      "reward_gold": 0,
+      "choices": [
+        "explorer",
+        "artisan",
+        "guard"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_first:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_explore",
+      "title": "Les plis du chemin",
+      "zone_id": "amber_paths",
+      "npc_id": "nyra",
+      "requires": [
+        "q_first"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Observer deux repères de migration.",
+      "reward_items": [
+        "field_ration"
+      ],
+      "reward_gold": 12,
+      "choices": [],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_explore:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_craft",
+      "title": "La première suture",
+      "zone_id": "orea_refuge",
+      "npc_id": "draven",
+      "requires": [
+        "q_first"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "craft",
+      "objective": "Fabriquer une trousse de suture.",
+      "reward_items": [
+        "living_fiber"
+      ],
+      "reward_gold": 12,
+      "choices": [],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_craft:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_guard",
+      "title": "Le serment du refuge",
+      "zone_id": "orea_refuge",
+      "npc_id": "tovan",
+      "requires": [
+        "q_first"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "defend",
+      "objective": "Réussir un exercice de défense sans PvP.",
+      "reward_items": [
+        "clean_water"
+      ],
+      "reward_gold": 12,
+      "choices": [],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_guard:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_bell",
+      "title": "Le Treizième Coup",
+      "zone_id": "orea_refuge",
+      "npc_id": "maelys",
+      "requires": [
+        "q_first"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "investigate",
+      "objective": "Interroger deux habitants et relever une cloche.",
+      "reward_items": [
+        "memory_lantern"
+      ],
+      "reward_gold": 20,
+      "choices": [
+        "share_clue",
+        "keep_clue"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_bell:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_tracks",
+      "title": "Les Noms Oubliés",
+      "zone_id": "seed_fold",
+      "npc_id": "nyra",
+      "requires": [
+        "q_bell"
+      ],
+      "min_level": 2,
+      "group_min": 1,
+      "kind": "investigate",
+      "objective": "Suivre des traces de noms et revenir au refuge.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 24,
+      "choices": [],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_tracks:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_care",
+      "title": "Le Sylvarque blessé",
+      "zone_id": "seed_fold",
+      "npc_id": "elyon",
+      "requires": [
+        "q_first"
+      ],
+      "min_level": 2,
+      "group_min": 1,
+      "kind": "care",
+      "objective": "Observer la créature puis apporter des ressources sans l'attaquer.",
+      "reward_items": [
+        "amber_sap"
+      ],
+      "reward_gold": 18,
+      "choices": [
+        "release",
+        "observe"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_care:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_repair",
+      "title": "L’atelier des Plis",
+      "zone_id": "orea_refuge",
+      "npc_id": "draven",
+      "requires": [
+        "q_first"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "craft",
+      "objective": "Tester réparation et dépôt en coffre.",
+      "reward_items": [
+        "repair_kit"
+      ],
+      "reward_gold": 10,
+      "choices": [],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_repair:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_home",
+      "title": "Un lieu à soi",
+      "zone_id": "orea_refuge",
+      "npc_id": "tovan",
+      "requires": [
+        "q_first"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "housing",
+      "objective": "Visiter une maison de démonstration et définir ses permissions.",
+      "reward_items": [
+        "seed_lamp"
+      ],
+      "reward_gold": 15,
+      "choices": [],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_home:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_cinders",
+      "title": "Les Cendres respirent",
+      "zone_id": "ash_ravine",
+      "npc_id": "sela",
+      "requires": [
+        "q_tracks"
+      ],
+      "min_level": 4,
+      "group_min": 1,
+      "kind": "collect",
+      "objective": "Rassembler des sels fictifs et revenir en zone sûre.",
+      "reward_items": [
+        "ash_antidote"
+      ],
+      "reward_gold": 30,
+      "choices": [],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cinders:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_doors",
+      "title": "Les Portes Oubliées",
+      "zone_id": "memory_gallery",
+      "npc_id": "elyon",
+      "requires": [
+        "q_tracks"
+      ],
+      "min_level": 5,
+      "group_min": 1,
+      "kind": "dungeon",
+      "objective": "Résoudre les trois indices, puis affronter une version solo ou duo.",
+      "reward_items": [
+        "echo_shard"
+      ],
+      "reward_gold": 45,
+      "choices": [],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_doors:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_price",
+      "title": "Le Prix de l’Immobilité",
+      "zone_id": "orea_refuge",
+      "npc_id": "orven",
+      "requires": [
+        "q_doors"
+      ],
+      "min_level": 5,
+      "group_min": 1,
+      "kind": "dialogue",
+      "objective": "Décider de révéler le secret ou chercher un compromis.",
+      "reward_items": [],
+      "reward_gold": 35,
+      "choices": [
+        "reveal",
+        "negotiate"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_price:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_oaths",
+      "title": "Les Sept Serments",
+      "zone_id": "memory_gallery",
+      "npc_id": "idran",
+      "requires": [
+        "q_price"
+      ],
+      "min_level": 6,
+      "group_min": 1,
+      "kind": "ritual",
+      "objective": "Réunir les témoignages; repli narratif disponible.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 40,
+      "choices": [],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_oaths:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_raid",
+      "title": "La Nuit des Mille Noms",
+      "zone_id": "memory_gallery",
+      "npc_id": "idran",
+      "requires": [
+        "q_oaths"
+      ],
+      "min_level": 20,
+      "group_min": 4,
+      "kind": "raid",
+      "objective": "Coordonner quatre joueurs minimum, avec six visés; prestige optionnel.",
+      "reward_items": [
+        "rebirth_seal"
+      ],
+      "reward_gold": 0,
+      "choices": [],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_raid:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_first_step",
+      "title": "Le Premier Pas",
+      "zone_id": "orea_refuge",
+      "npc_id": "maelys",
+      "requires": [
+        "q_oaths"
+      ],
+      "min_level": 6,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Assister à la migration via une chronique ou un événement actif.",
+      "reward_items": [],
+      "reward_gold": 50,
+      "choices": [],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_first_step:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_archive",
+      "title": "Une ville qui vous connaît",
+      "zone_id": "silent_city",
+      "npc_id": "veyra",
+      "requires": [
+        "q_first_step"
+      ],
+      "min_level": 10,
+      "group_min": 1,
+      "kind": "investigate",
+      "objective": "Restituer les archives de trois foyers.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 60,
+      "choices": [
+        "restore",
+        "preserve"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_archive:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_fever",
+      "title": "Le Refuge des Cendres",
+      "zone_id": "orea_refuge",
+      "npc_id": "sela",
+      "requires": [
+        "q_first_step"
+      ],
+      "min_level": 10,
+      "group_min": 1,
+      "kind": "community",
+      "objective": "Distribuer des remèdes fictifs dans un événement borné.",
+      "reward_items": [
+        "ash_antidote"
+      ],
+      "reward_gold": 40,
+      "choices": [],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_fever:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_stars",
+      "title": "Le Chant des Étoiles Mortes",
+      "zone_id": "star_ridge",
+      "npc_id": "nacre",
+      "requires": [
+        "q_first_step"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Observer trois signaux et choisir lequel consigner.",
+      "reward_items": [
+        "wind_charm"
+      ],
+      "reward_gold": 80,
+      "choices": [
+        "signal_a",
+        "signal_b"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_stars:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_heart",
+      "title": "La Trace sans Nom",
+      "zone_id": "memory_gallery",
+      "npc_id": "idran",
+      "requires": [
+        "q_oaths",
+        "q_raid"
+      ],
+      "min_level": 20,
+      "group_min": 4,
+      "kind": "legendary",
+      "objective": "Résoudre une chaîne de secrets et faire valider l'attribution unique du Cœur.",
+      "reward_items": [],
+      "reward_gold": 0,
+      "choices": [],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_heart:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": "heart_orea_world_unique_transaction",
+      "quest_item_reissue": false,
+      "status": "outline_not_scripted"
+    }
+  ]
+}
