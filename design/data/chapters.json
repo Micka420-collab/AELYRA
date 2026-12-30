@@ -46,6 +46,15 @@
       "levels": [12, 14],
       "summary": "La comptine des enfants est un serment dont on a retiré les mots gênants. À Ostrelle, quelqu’un les efface encore.",
       "question": "Que fait-on d’une vérité dont personne n’est prêt à payer le prix ?"
+    },
+    {
+      "id": "ch6_ash_fever",
+      "number": 6,
+      "title": "La Fièvre des Cendres",
+      "weeks": [27, 34],
+      "levels": [14, 17],
+      "summary": "Le {titan} de Cindre est malade d’une promesse qu’on lui a plantée dans la chair. La ville vit de sa fièvre.",
+      "question": "Qui paie quand on soigne ?"
     }
   ]
 }

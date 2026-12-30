@@ -1800,6 +1800,88 @@
           ]
         }
       ]
+    },
+    {
+      "id": "q_first_friend",
+      "journal": "side",
+      "chapter": "ch1_still_night",
+      "opens_week": 1,
+      "summary": "Une caravane est repartie du refuge avec une bête de moins. Personne ne l’a oubliée. C’est elle qui n’a pas voulu suivre. Depuis, elle barre l’entrée de la réserve.",
+      "fallback": "Elyon reste avec toi, et la bête aussi. Personne n’est pressé.",
+      "failure": "Aucun échec possible. Une bête qui s’éloigne revient à l’heure du repas.",
+      "steps": [
+        {
+          "id": "elyon",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "elyon",
+          "objective": "Rejoindre Elyon devant la réserve",
+          "dialogue": [
+            {"id": "l01", "speaker": "elyon", "text": "Je l’ai poussée, tirée, suppliée. Elle a mâché mon carnet. Je crois qu’elle ne veut pas qu’on la déplace. Elle veut qu’on lui demande."}
+          ]
+        },
+        {
+          "id": "offer",
+          "kind": "collect",
+          "zone_id": "orea_refuge",
+          "objective": "Trouver ce qui lui plaît",
+          "count": 3,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Du foin. Elle le regarde, puis te regarde. Elle a l’air de se demander si c’est une plaisanterie."},
+            {"id": "l02", "speaker": "narrator", "text": "Une pomme. Elle la prend très délicatement, et elle te rend le trognon."},
+            {"id": "l03", "speaker": "narrator", "text": "Du sel, dans ta paume. Ta main disparaît jusqu’au poignet. Tu la récupères propre."}
+          ]
+        },
+        {
+          "id": "sit",
+          "kind": "interact",
+          "zone_id": "orea_refuge",
+          "objective": "T’asseoir à côté d’elle, sans rien faire",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Une minute. Deux minutes. Elle pose sa tête sur tes genoux. Elle pèse à peu près le poids d’une armoire."},
+            {"id": "l02", "speaker": "elyon", "text": "Voilà. C’est fait. Tu n’as rien dressé du tout. C’est elle qui a fini de t’examiner."}
+          ]
+        },
+        {
+          "id": "walk",
+          "kind": "choice",
+          "zone_id": "orea_refuge",
+          "npc_id": "elyon",
+          "objective": "Lui proposer une première promenade",
+          "dialogue": [
+            {"id": "l01", "speaker": "elyon", "text": "Elle s’est levée. Elle attend. Alors, comment on commence, vous deux ?"}
+          ],
+          "options": [
+            {
+              "id": "walk_beside",
+              "label": "Marcher à côté d’elle",
+              "sets": ["friend_beside"],
+              "reply": [
+                {"id": "r01", "speaker": "elyon", "text": "Elle ralentit pour rester à ta hauteur. Dans une caravane, c’est ce qu’elles font avec leurs petits."}
+              ]
+            },
+            {
+              "id": "climb_up",
+              "label": "Lui demander si tu peux monter",
+              "sets": ["friend_riding"],
+              "reply": [
+                {"id": "r01", "speaker": "elyon", "text": "Elle s’agenouille. Regarde-moi ça. Trois ans que j’étudie cette espèce, et elle ne s’est jamais agenouillée pour moi."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "home",
+          "kind": "return",
+          "zone_id": "orea_refuge",
+          "npc_id": "elyon",
+          "objective": "Revenir devant la réserve",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "La réserve est ouverte. Elle s’est recouchée devant ta porte."},
+            {"id": "l02", "speaker": "elyon", "text": "Si tu voyages, elle te portera. Si tu restes, elle t’encombrera. Félicitations."}
+          ]
+        }
+      ]
     }
   ]
 }
