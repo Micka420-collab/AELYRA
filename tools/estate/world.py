@@ -2,7 +2,7 @@
 
 Un porteur est une chaîne : « c:nom » pour un personnage, « b:c:nom » pour son
 compte, « g:id » pour une guilde, « v:id » pour un coffre, « e:id » pour un
-domaine, « s:id » pour une vente et « t:id » pour un envoi. Toute opération
+domaine, « s:id » pour une vente, « x:id » pour un troc et « t:id » pour un envoi. Toute opération
 passe par `World.run` : elle réussit en entier ou ne laisse aucune trace, et
 rejouer la même demande rend le même résultat sans rien refaire.
 """

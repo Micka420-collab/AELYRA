@@ -126,6 +126,15 @@ def problems(rules):
         price = lambda i, mult: int(rules.items[i]["npc_reference_gold"] * mult + .5)
         ok(all(price(i, shop["specialty_mult"]) < price(i, shop["price_mult"]) for i in c["specialties"]), c["id"] + " : une spécialité doit être vraiment moins chère")
     ok(rules.economy["shop"]["specialty_mult"] > rules.economy["supply"]["npc_buyback_max_fraction"], "acheter une spécialité pour la revendre ne doit rien rapporter")
+    # Troc, cours et prix du port : rien qui rapporte en tournant en rond, rien qu'une petite bande décide seule.
+    b, c, swing, eco = rules.economy["barter"], rules.economy["course"], rules.economy["port_swing"], rules.economy
+    ok(b["fee_bps"] >= eco["market_fee_bps"], "le troc ne doit pas coûter moins que le marché")
+    ok(1 <= b["lines_max"] <= 20 and 0 < b["invite_min"] <= b["idle_min"] <= 60 and 1 <= b["board_max"] <= 20 and 1 <= b["board_days"] <= 30, "troc : bornes")
+    ok(b["gift_days"] >= eco["market_hold"]["pair_days"] and 0 < b["gift_signal"] <= eco["market_hold"]["pair_free_gold"], "troc : un cadeau en objets se voit au moins comme un cadeau en or")
+    ok(c["min_pairs"] >= 5 and c["min_sellers"] >= 3 and c["trend_pairs"] >= 3 and c["days"] > c["recent_days"] > 0 and c["keep"] >= 4 * c["min_pairs"], "cours : trop peu de personnes le décident")
+    ok(0 < swing["rise_max"] <= .5 and 0 < swing["fall_max"] <= .5 and swing["recover_h"] >= 24 and swing["active_min"] >= 10, "prix du port : bornes")
+    one = eco["supply"]["npc_buyback_daily_base_gold"] + 24 * eco["supply"]["npc_buyback_daily_per_level_gold"]
+    ok(one / eco["supply"]["npc_buyback_max_fraction"] / (swing["person_worth"] * swing["active_min"]) <= .1, "prix du port : une seule personne le fait bouger")
     ok(e["extra_house_mult"][0] == 1 and e["extra_house_mult"] == sorted(e["extra_house_mult"]) and len(e["extra_house_mult"]) >= e["own_max"]["house"] == len(cities), "prix des maisons suivantes")
     sold = {p["offer"] for p in rules.plots.values()}
     for o in rules.offers.values():

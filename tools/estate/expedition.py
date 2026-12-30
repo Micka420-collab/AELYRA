@@ -6,6 +6,7 @@ message de client ne peut donc annoncer une victoire.
 """
 from ..combat.engine import Combat
 from ..combat.loot import LootLedger
+from .firsts import Firsts
 from .world import need
 
 
@@ -24,6 +25,7 @@ class Run:
         self.belts, self.dosed = {}, False  # personnage -> fiole et remède sortis du sac pour ce combat ; dose du donjon déjà bue
         self.paid = frozenset()            # personnes qui touchent le butin de cette expédition
         self.over = None                   # « cleared » ou « left »
+        self.began = at                    # heure du combat en cours
 
 
 class Expeditions:
@@ -39,6 +41,8 @@ class Expeditions:
         self.hunt = None                           # usure et réparation, posé par Game
         self.belt = None                           # fioles et remèdes, posé par Game
         self.outcomes = {}                         # choix de serveur -> issue, une fois pour toutes
+        self.firsts = Firsts(world, ref)
+        self.entering = lambda who: None           # posé par Game : ferme ce qu'on ne fait pas dans un donjon
         self.sheet = None                          # posé par le serveur : personnage -> statistiques validées par Reference.character
 
     def _party(self, who):
@@ -72,6 +76,8 @@ class Expeditions:
         need(d is not None, "Donjon inconnu")
         rooms = self.rooms(dungeon_id)
         need(rooms is not None, "La ville n’a pas encore décidé de ce qu’il y aurait ici")
+        members = [actor] if story else self._party(actor)
+        need(not self.barred(dungeon_id, members), "Cette porte demande le niveau %d à chaque personne" % d["door"].get("min_level", 0))
         zone = self.truces.entered.get(actor, (None,))[0]
         need(zone in d["entrance_zone_ids"], "L’entrée n’est pas dans cette zone")
         need(self.truces.calm(actor, 10), "Impossible en combat")
@@ -79,9 +85,6 @@ class Expeditions:
             mode = d["story_mode"]
             need(mode is not None, "Ce donjon n’a pas de mode récit")
             need(self.failures.get((actor, dungeon_id), 0) >= mode["after_failures"], "Le mode récit s’ouvre après %d échecs" % mode["after_failures"])
-            members = [actor]
-        else:
-            members = self._party(actor)
         need(all(p not in self.inside for p in members), "Quelqu’un est déjà dans un donjon")
         need(all(self.hunt.fit(p) for p in members), "Il faut d’abord réparer l’équipement")
         need(d["group_min"] <= len(members) <= d["group_max"], "Il faut être de %d à %d" % (d["group_min"], d["group_max"]))
@@ -95,7 +98,36 @@ class Expeditions:
         for p in members:
             self.w.assign(self.inside, p, run.id)
             self.w.assign(self.consents, p, None)
+            self.entering(p)
         return run.id
+
+    def barred(self, dungeon_id, members):
+        """Personnes trop jeunes pour une porte scellée. Une porte ouverte laisse entrer n'importe qui, à ses risques."""
+        door = self.ref.dungeons[dungeon_id]["door"]
+        return [p for p in members if door["kind"] == "sealed" and self.w.levels.get(p, 1) < door["min_level"]]
+
+    def danger(self, dungeon_id, members):
+        """De 0 (à ta portée) à 4 (sans retour), et les rôles qui manquent. Un avertissement honnête, jamais une interdiction."""
+        d = self.ref.dungeons[dungeon_id]
+        roles = {role for p in members for role in self.ref.classes[self.sheet(p)["class_id"]]["roles"]}
+        missing = [role for role in ("protection", "healing") if role not in roles]
+        short = d["recommended_level"] - sum(self.w.levels.get(p, 1) for p in members) / len(members)
+        score = max(0, 2 * (d["group_target"] - len(members)) - 1)
+        # Poids lus dans les combats simulés : sans soin, presque personne ne passe ; sans protection, rarement ; très au-dessus du niveau, une personne seule a sa chance.
+        score += (3 * ("healing" in missing) + 2 * ("protection" in missing) if len(members) > 1 else 1) + (short if short > 0 else short / 3)
+        return max(0, min(4, int(score + .5))), missing
+
+    def omen(self, actor, dungeon_id):
+        """Tout ce que montre la porte avant d'entrer : annonce, exigences, danger pour ce groupe-ci, et la stèle."""
+        d = self.ref.dungeons.get(dungeon_id)
+        need(d is not None, "Donjon inconnu")
+        members = self._party(actor)
+        danger, missing = self.danger(dungeon_id, members)
+        return {"dungeon": dungeon_id, "door": d["door"], "level": d["recommended_level"], "size": (d["group_min"], d["group_target"], d["group_max"]),
+                "herald": d["herald"], "danger": danger, "missing": missing, "barred": self.barred(dungeon_id, members), "open": self.rooms(dungeon_id) is not None,
+                "party": [{"who": p, "level": self.w.levels.get(p, 1), "class": self.sheet(p)["class_id"], "ready": p == actor or self._agrees(p, dungeon_id),
+                           "paid": not self.locked(p, dungeon_id)} for p in members],
+                "stone": self.firsts.stone(dungeon_id)}
 
     def leave(self, actor):
         rid = self.inside.get(actor)
@@ -154,6 +186,7 @@ class Expeditions:
             hp, power = self.ref.group_scaling(run.dungeon, len(run.members))    # compté à l'entrée : partir n'allège rien
         spawn = run.rooms[run.index]["spawn"]
         self.w.touch(run)
+        run.began = self.w.now
         run.belts = self.belt.pack(self.holder(run), sorted(run.present), run.dosed)
         if outside:
             run.fight, run.uids = self.w.serial("f"), {}
@@ -221,6 +254,8 @@ class Expeditions:
         run.index += 1
         if run.index == len(run.rooms):
             run.over = "cleared"
+            if not run.story:              # l'heure du dernier coup, et non celle du message : un serveur lent ne vole la place de personne
+                self.firsts.record(run, min(self.w.now, run.began + seconds / 3600), {p: self.sheet(p)["class_id"] for p in run.present})
             for p in run.present:
                 table = self.recited if run.story else self.cleared
                 self.w.assign(table, p, table.get(p, frozenset()) | {run.dungeon})

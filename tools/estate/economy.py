@@ -206,6 +206,24 @@ class Year:
                 if n > 0:
                     self.do(p, "market.buyback", item_id, n)
 
+    def swap(self, p):
+        """Le tableau de troc : prendre ce qui arrange, ou proposer une trouvaille en double contre ce qui manque."""
+        b, me = self.g.barter, p.id
+        gear = lambda who: [i for i in self.tradable if self.rules.items[i]["rarity"] in ("rare", "epic", "legendary") and self.w.items.get((who, i), 0)]
+        mine = gear(me)
+        for lid, row in list(b.board.items()):
+            (give, _), (want, qty) = row["give"], row["want"]
+            if row["owner"] != me and self.w.items.get((me, want), 0) >= qty and give not in mine and self.rng.random() < .5:
+                if self.do(p, "barter.take", lid, self.rules.economy["courier"]["item_gold"]) is None and lid not in b.board:
+                    self.volume["swaps"] += 1
+                    return
+        spare = [i for i in mine if self.w.items[me, i] > 1]
+        if spare:
+            give = self.rng.choice(spare)
+            same = [i for i in self.tradable if self.rules.items[i]["rarity"] == self.rules.items[give]["rarity"] and i not in mine and self.w.made.get(i, 0) > 0]
+            if same:
+                self.do(p, "barter.post", give, 1, self.rng.choice(same), 1)
+
     def shop(self, p, item_id, qty, limit):
         """Achète au meilleur prix, coursier compris, sans dépasser ce que l'objet vaut pour cette personne."""
         cost = lambda r: (r["price"] + self.g.cities.courier(p.id, r)) / r["qty"]
@@ -412,11 +430,14 @@ class Year:
                 if self.rng.random() < p.delve:
                     self.delve(p)
                 self.spend(p, day)
+                if not p.robot and self.rng.random() < .3:
+                    self.swap(p)
                 self.sell(p)
                 if self.w.gold[p.id] > 600:
                     self.do(p, "bank.deposit", self.w.gold[p.id] - 300)
             if (day + 1 - self.g.tides.r["first_day"]) % self.g.tides.r["every_days"] == 0:
                 self.tides()
+            self.g.barter.sweep()
             if day % 7 == 6:
                 self.together(day)
             self.w.seal()
@@ -461,7 +482,7 @@ class Year:
                 "wealth_concentration": {"gini": round(gini(rows), 3), "top_10_percent": round(sum(rows[:max(1, len(rows) // 10)]) / max(1, sum(rows)), 3)},
                 "median_gold_by_kind": by_kind, "wild_and_merchant_gold_per_day": per_day, "robot_against_richest": round(max([self.money(p) for p in self.people if p.robot] or [0]) / max(1, rows[0] if rows else 1), 2),
                 "boats": sum(n == len(self.g.feast.steps) for n in self.g.feast.boats.values()), "lanterns": self.g.feast.harbour()["lanterns"], "time_to_first_house": median(first) if first else None, "houses": len(first), "homes_owned": sum(self.houses.values()), "guild_gold": [self.w.gold[g.holder] for g in self.g.guilds.guilds.values()], "signals": len(self.g.bank.signals()),
-                "rare_item_ownership": dict(rare.most_common()), "pearls_found": self.g.tides.found, "pearls_planned": sum(self.g.tides.opened.values()), "works_finished": sum(map(self.g.works.finished, self.g.works.goal)), "guild_halls": sum(e is not None for e in self.guild.values()), "months": self.months,
+                "rare_item_ownership": dict(rare.most_common()), "pearls_found": self.g.tides.found, "pearls_planned": sum(self.g.tides.opened.values()), "courses": {i: c["gold"] for i in self.tradable if (c := self.g.market.course(i)) and self.rules.items[i]["rarity"] != "common"}, "works_finished": sum(map(self.g.works.finished, self.g.works.goal)), "guild_halls": sum(e is not None for e in self.guild.values()), "months": self.months,
                 "audit": self.w.audit() + self.g.tides.audit()}
 
 
@@ -476,7 +497,7 @@ def main():
         with open(args.json, "w", encoding="utf-8") as h:
             json.dump(out, h, ensure_ascii=False, indent=2)
     for key in ("gold_created", "gold_removed", "minted", "burned", "sink_ratio", "median_basket_price", "trade_volume", "wealth_concentration", "median_gold_by_kind",
-                "wild_and_merchant_gold_per_day", "robot_against_richest", "boats", "lanterns", "time_to_first_house", "houses", "homes_owned", "guild_gold", "signals", "rare_item_ownership", "pearls_found", "pearls_planned", "works_finished", "guild_halls", "audit"):
+                "wild_and_merchant_gold_per_day", "robot_against_richest", "boats", "lanterns", "time_to_first_house", "houses", "homes_owned", "guild_gold", "signals", "rare_item_ownership", "pearls_found", "pearls_planned", "courses", "works_finished", "guild_halls", "audit"):
         print("%-32s %s" % (key, out[key]))
     for m in out["months"]:
         print(m)
