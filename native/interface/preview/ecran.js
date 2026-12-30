@@ -34,7 +34,7 @@ export class Ecran {
     if (w.h !== undefined) e.style.height = pt(w.h);
     if (w.type === "TextBlock" || w.type === "EditableText") this.font(e, w);
     if (w.type === "Image") this.image(e, w.image, w.tint);
-    if (w.type === "ProgressBar") { const fill = document.createElement("div"); fill.className = "plein"; e.append(fill); if (w.color) fill.style.background = w.color; else this.image(fill, w.image, w.tint); }
+    if (w.type === "ProgressBar") { const fill = document.createElement("div"); fill.className = "plein"; fill.w = {}; e.append(fill); if (w.color) fill.style.background = w.color; else this.image(fill, w.image, w.tint); }
     if (w.color && w.type === "Image") e.style.background = w.color;
     if (w.opacity !== undefined) e.style.opacity = w.opacity;
     if (w.shown === false) e.classList.add("absent");

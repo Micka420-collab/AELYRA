@@ -2,6 +2,7 @@
 
 #include "bank.h"
 #include "estates.h"
+#include "guild.h"
 #include "inventory.h"
 #include "journal.h"
 #include "market.h"
@@ -16,6 +17,7 @@ struct Entry { const char* id; std::unique_ptr<Screen> (*make)(const Catalog&); 
 constexpr Entry kScreens[] = {
     {"Banque", make<Bank>},
     {"Domaines", make<Estates>},
+    {"Guilde", make<Guild>},
     {"Inventaire", make<Inventory>},
     {"Journal", make<Journal>},
     {"Marche", make<Market>},
