@@ -131,6 +131,10 @@ class Lot(unittest.TestCase):
         flou = t.flou_raccord(image, 3)
         self.assertAlmostEqual(flou.getpixel((63, 30)), flou.getpixel((2, 30)), delta=2)
 
+    def test_normale_redressee(self):
+        droite = t.redresser(Image.new('RGB', (8, 8), (150, 100, 240)))
+        self.assertEqual(droite.getpixel((3, 3)), (128, 128, 240))
+
     def test_spec_du_quai(self):
         spec = a.lire_json((ICI.parent / 'lots/quai-01.json').read_bytes())
         for nom, r in spec['textures'].items():

@@ -7,6 +7,7 @@ Python 3.11 et Pillow. Les fichiers viennent de Poly Haven (CC0) ; taille et MD5
 Le dossier de sortie reste hors du dépôt. Chaque texture est traitée seule, pour ménager la mémoire.
 """
 import argparse
+from array import array
 import hashlib
 import json
 from pathlib import Path
@@ -55,6 +56,13 @@ def etalonner(image, gain, saturation):
     if saturation != 1:
         image = ImageEnhance.Color(image).enhance(saturation)
     return Image.merge('RGB', [c.point([min(255, round(v * g)) for v in range(256)]) for c, g in zip(image.split(), gain)])
+
+
+def redresser(normale):
+    """Retire l'inclinaison moyenne, qui assombrirait toute la surface d'un côté."""
+    ecarts = [128 - m for m in ImageStat.Stat(normale).mean[:2]] + [0]
+    return Image.merge('RGB', [c.point([min(255, max(0, round(v + e))) for v in range(256)])
+                               for c, e in zip(normale.split(), ecarts)])
 
 
 def flou_raccord(image, rayon):
@@ -135,8 +143,9 @@ def defaut_raccord(image):
     pire = 0
     for pas, forme in (((1, 0), (l, 1)), ((0, 1), (1, h))):
         sauts = ImageChops.difference(image, ImageChops.offset(image, *pas)).convert('L').convert('F')
-        profil = list(sauts.resize(forme, Image.Resampling.BOX).getdata())
-        pire = max(pire, profil[0] / max(0.5, *profil[1:]))
+        profil = array('f', sauts.resize(forme, Image.Resampling.BOX).tobytes())
+        # Un saut moyen de moins de deux niveaux sur 255 ne se voit pas, même sur une neige très lisse.
+        pire = max(pire, profil[0] / max(2.0, *profil[1:]))
     return round(pire, 2)
 
 
@@ -168,6 +177,8 @@ def preparer(spec, dossier, noms=(), lire=telecharger_url):
         if any(c.size != (taille, taille) for c in cartes.values()):
             raise Erreur(f'{nom} : taille inattendue')
         cartes['Couleur'] = etalonner(cartes['Couleur'], r['gain'], r['saturation'])
+        if r.get('redresser'):
+            cartes['Normale'] = redresser(cartes['Normale'])
         if 'mousse' in r:
             mousse = {}
             for carte in ('Couleur', 'Normale'):
@@ -187,7 +198,8 @@ def preparer(spec, dossier, noms=(), lire=telecharger_url):
         bilan['textures'][nom] = dict(
             usage=r['usage'], carreau_m=r['carreau_m'], relief_conseille_m=r['relief_conseille_m'], fichiers=fichiers,
             licence='CC0-1.0', sources=['https://polyhaven.com/a/' + s for s in sources], provenance=provenance,
-            adaptations=dict(gain=r['gain'], saturation=r['saturation'], mousse=r.get('mousse')))
+            adaptations=dict(gain=r['gain'], saturation=r['saturation'], mousse=r.get('mousse'),
+                             normale_redressee=bool(r.get('redresser'))))
         apercu(cartes, dossier / 'apercus' / f'{nom}.jpg')
         ecrire_atomique(manifeste, ecrire_json(bilan))
         print(nom, 'prête', flush=True)
