@@ -106,11 +106,12 @@ def brin(r, feuilles, bois, h, origine, largeur, boites, cote_px):
         lu, lv = (y1 - y0, x1 - x0) if r['queue'] == 'gauche' else (x1 - x0, y1 - y0)
         long = r['feuille_m'] * echelle
         larg = long * lu / lv
+        recul = 0.14 if r['queue'] == 'gauche' else 0  # le pétiole du lierre entre dans l'échancrure
         pli, bombe = h.uniform(0.05, 0.22), h.uniform(-0.12, 0.2)
         pose = (Matrix.Translation(p + Vector((0, 0, 0.004 + 0.0011 * n))) @ Matrix.Rotation(-angle, 4, 'Z')
                 @ Matrix.Rotation(h.uniform(-0.45, 0.45), 4, 'Y') @ Matrix.Rotation(h.uniform(-0.35, 0.35), 4, 'X'))
         # Garder la feuille dans sa case : la rapprocher de la tige plutôt que la couper.
-        coins = [pose @ Vector((x * larg, y * long, 0)) for x in (-0.5, 0.5) for y in (0, 1)]
+        coins = [pose @ Vector((x * larg, (y - recul) * long, 0)) for x in (-0.5, 0.5) for y in (0, 1)]
         xs, ys = [q.x - origine.x for q in coins], [q.y - origine.y for q in coins]
         bord = largeur / 2 - 0.004
         dx = max(0, -bord - min(xs)) - max(0, max(xs) - bord)
@@ -123,7 +124,7 @@ def brin(r, feuilles, bois, h, origine, largeur, boites, cote_px):
             else:
                 x, y = x0 + u * (x1 - x0), y1 - v * (y1 - y0)
             return x / cote_px, 1 - y / cote_px
-        feuilles.grille(lambda u, v: pose @ Vector(((u - 0.5) * larg, v * long,
+        feuilles.grille(lambda u, v: pose @ Vector(((u - 0.5) * larg, (v - recul) * long,
                                                     (abs(u - 0.5) * pli - (v - 0.5) ** 2 * bombe + bombe / 4) * long)), uv, 4, 5)
 
 
