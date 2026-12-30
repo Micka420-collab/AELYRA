@@ -106,6 +106,7 @@
     "delay_h": 24,
     "pair_free_gold": 1500,
     "pair_days": 7,
+    "pair_first_sales": 2,
     "text": "Un prix très au-dessus de la valeur habituelle reste permis, mais ce qui dépasse compte comme un envoi : même niveau, même limite, et l’or de la vente arrive au compte le lendemain. Entre deux mêmes personnes, tout ce qui a été payé au-dessus de la valeur s’additionne sur une semaine."
   },
   "feast": {
