@@ -100,11 +100,13 @@ Objets et animaux se vendent entre joueurs : 1 or d'annonce, 3 % de frais. Ce qu
 | `design/data/estate.json`, `estate_plots.json` | domaines, guildes, trêves, terrains |
 | `design/data/food.json` | repas et nourriture |
 | `tools/estate/` | modèle de serveur, vérification, simulation |
+| `tools/estate/page/` | Livre des lignées, page interactive construite depuis les données |
 
 ```
 python -m tools.estate.check
 python -m unittest discover -s tests/estate -t .
 python -m tools.estate.simulate 5 365
+python tools/estate/page/build.py livre.html
 ```
 
 ## Limites connues

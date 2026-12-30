@@ -1,11 +1,13 @@
 """Élevage, domaines, guildes, repas, marché et trêves : règles et tentatives de triche."""
 import copy
+from pathlib import Path
 import random
 import unittest
 
 from tools.combat.engine import Combat
 from tools.combat.reference import Reference
 from tools.estate import check
+from tools.estate.page.build import build
 from tools.estate.game import COMMANDS, Game
 from tools.estate.world import Refused, Rules
 
@@ -98,6 +100,15 @@ class DataTest(unittest.TestCase):
         self.assertTrue(broken(lambda r: r["food"]["meals"][0]["effects"].update(hp=.5)))
         self.assertTrue(broken(lambda r: r["estate"]["truce"]["zone_rules"].update(safe="consent")))
         self.assertTrue(broken(lambda r: r["estate_plots"]["records"][0].update(zone_id="suture_border")))
+
+
+    def test_page_is_built_from_the_data(self):
+        page = build()
+        self.assertNotIn("/*DATA*/", page)
+        self.assertNotIn("/*CREATURES*/", page)
+        drawn = (Path(__file__).resolve().parents[2] / "tools/estate/page/creatures.js").read_text("utf-8")
+        for family in RULES.families:
+            self.assertIn("\n  %s: () => ({" % family, drawn)
 
 
 class LedgerTest(Base):
