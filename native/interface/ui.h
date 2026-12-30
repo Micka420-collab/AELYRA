@@ -20,12 +20,12 @@ namespace aelyra::ui {
 enum class Act : uint8_t { Up, Down, Left, Right, Accept, Back, PrevTab, NextTab, PageUp, PageDown, Alt1, Alt2, Alt3, Home, End, Count };
 enum class Mouse : uint8_t { Enter, Leave, Click, WheelUp, WheelDown, Second, Count };   // Second : clic droit ou appui long
 enum class Device : uint8_t { Keyboard, Gamepad, Touch };
-enum class Prop : uint8_t { Text, Shown, Style, Image, Value, Enabled, Place, Count };
+enum class Prop : uint8_t { Text, Shown, Style, Image, Value, Enabled, Place, Tint, Count };
 
 struct Change {
     std::string widget;
     Prop prop = Prop::Text;
-    std::string text;      // Text, Style, Image
+    std::string text;      // Text, Style, Image, Tint
     double a = 0, b = 0;   // Shown et Enabled : a vaut 0 ou 1. Value : a entre 0 et 1. Place : a, b en points du parent.
 };
 
@@ -38,6 +38,7 @@ public:
     void enabled(const std::string& widget, bool on) { put(widget, Prop::Enabled, "", on ? 1 : 0, 0); }
     void value(const std::string& widget, double v);
     void place(const std::string& widget, double x, double y) { put(widget, Prop::Place, "", x, y); }
+    void tint(const std::string& widget, const std::string& color) { put(widget, Prop::Tint, color, 0, 0); }   // « #C9A56B », pour un aplat venu des données
 
     std::vector<Change> take();        // ce qui a changé depuis le dernier appel
     void forget();                     // l'écran est reconstruit : tout sera renvoyé

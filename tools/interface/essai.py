@@ -43,7 +43,7 @@ class Art:
 
     def __init__(self, out, kit, images):
         self.out, self.done, self.lost = Path(out) / "img", {}, []
-        self.folders = {"UI": [Path(images) / "textures", Path(kit) / "textures"], "Cartes": [Path(images) / "textures"], "Icones": [Path(images) / "icones"]}
+        self.folders = {"UI": [Path(images) / "textures", Path(kit) / "textures"], "Cartes": [Path(images) / "textures"], "Icones": [Path(images) / "icones"], "Animaux": [Path(images) / "animaux"]}
         self.sheets = {}
         for f in self.folders["UI"]:
             m = f / "manifeste.json"
@@ -54,7 +54,7 @@ class Art:
         if key in self.done or key in self.lost:
             return
         group, name = key.split("/", 1)
-        file = {"UI": f"T_UI_{name}.png", "Cartes": f"T_UI_Carte_{name}.png", "Icones": f"{name}.png"}[group]
+        file = {"UI": f"T_UI_{name}.png", "Cartes": f"T_UI_Carte_{name}.png", "Icones": f"{name}.png", "Animaux": f"{name}.png"}[group]
         folder = next((f for f in self.folders[group] if (f / file).exists()), None)
         if folder is None:
             self.lost.append(key)
@@ -67,7 +67,7 @@ class Art:
             im = im.crop((0, 0, round(im.width * fx), round(im.height * fy)))
         elif group == "Cartes" and name != "monde":
             im = im.crop((0, 0, round(im.height * 0.925), im.height))
-        limit = 2048 if name in ("Livre", "Table") else 1024 if group == "Cartes" else 160 if group == "Icones" else 900
+        limit = 2048 if name in ("Livre", "Table") else 1024 if group == "Cartes" else 160 if group == "Icones" else 512 if group == "Animaux" else 900
         if max(im.size) > limit:
             k = limit / max(im.size)
             im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
@@ -83,13 +83,14 @@ class Art:
 def wanted(sheets, files):
     """Toutes les images qu'une fiche, le C++ ou une donnée peut demander."""
     keys = {f"Icones/{i['id']}" for i in files["catalogue"]["items"]} | {"Icones/or"}
+    keys |= {f"Animaux/{r['id']}" for r in json.loads((ROOT / "design" / "data" / "mounts.json").read_text("utf-8"))["records"]}
     for sheet in sheets.values():
         for w, _ in fiche.walk(sheet["root"]):
             keys |= {w.get("image")} | {s.get("image") for s in w.get("styles", {}).values()}
     for path in NATIVE.glob("*.cpp"):
-        keys |= set(re.findall(r'"((?:UI|Cartes|Icones)/\w+)"', path.read_text("utf-8")))
+        keys |= set(re.findall(r'"((?:UI|Cartes|Icones|Animaux)/\w+)"', path.read_text("utf-8")))
     for value in files.values():
-        keys |= set(re.findall(r'"((?:UI|Cartes|Icones)/\w+)"', json.dumps(value)))
+        keys |= set(re.findall(r'"((?:UI|Cartes|Icones|Animaux)/\w+)"', json.dumps(value)))
     return sorted(k for k in keys if k)
 
 

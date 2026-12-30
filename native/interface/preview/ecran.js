@@ -1,6 +1,6 @@
 // Construit un écran à partir de sa fiche JSON et applique les changements décidés par le C++.
 // C'est l'équivalent, pour le navigateur, de UAelyraEcran dans Unreal : aucune règle ni aucun texte ici.
-export const PROP = { Text: 0, Shown: 1, Style: 2, Image: 3, Value: 4, Enabled: 5, Place: 6 };
+export const PROP = { Text: 0, Shown: 1, Style: 2, Image: 3, Value: 4, Enabled: 5, Place: 6, Tint: 7 };
 export const ACT = { Up: 0, Down: 1, Left: 2, Right: 3, Accept: 4, Back: 5, PrevTab: 6, NextTab: 7, PageUp: 8, PageDown: 9, Alt1: 10, Alt2: 11, Alt3: 12, Home: 13, End: 14 };
 export const MOUSE = { Enter: 0, Leave: 1, Click: 2, WheelUp: 3, WheelDown: 4, Second: 5 };
 
@@ -98,6 +98,7 @@ export class Ecran {
       else if (prop === PROP.Style) this.style(e, a);
       else if (prop === PROP.Image) this.image(e, a, e.w.tint);
       else if (prop === PROP.Enabled) e.classList.toggle("inerte", !a);
+      else if (prop === PROP.Tint) e.style.background = a;
       else if (prop === PROP.Place) { e.style.left = pt(a); e.style.top = pt(b); }
       else if (prop === PROP.Value) { if (e.w.type === "ProgressBar") e.firstChild.style.width = `${a * 100}%`; else { e.turn = a; this.turn(e); } }
     }

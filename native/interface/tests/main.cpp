@@ -17,6 +17,7 @@ namespace aelyra::ui::test {
 
 void inventory(const Case& c);
 void journal(const Case& c);
+void mounts(const Case& c);
 
 namespace {
 
@@ -26,6 +27,7 @@ struct Entry { const char* id; void (*run)(const Case&); };
 constexpr Entry kCases[] = {
     {"Inventaire", inventory},
     {"Journal", journal},
+    {"Montures", mounts},
 };
 
 std::string read(const std::string& path) {
@@ -91,6 +93,7 @@ void verify(Screen& screen, const Sheet& sheet, const std::string& when) {
                              check(c.text.find('{') == std::string::npos, at + " garde un jeton : " + c.text); break;
             case Prop::Image: check(n.type == "Image" && !c.text.empty(), at + " n'est pas une image"); break;
             case Prop::Style: check(n.styles.count(c.text) == 1, at + " n'a pas le style " + c.text); break;
+            case Prop::Tint: check(n.type == "Image" && c.text.size() == 7 && c.text.find_first_not_of("0123456789abcdefABCDEF", 1) == std::string::npos && c.text[0] == '#', at + " n'est pas un aplat ou n'a pas de couleur : " + c.text); break;
             case Prop::Value: check(n.type == "ProgressBar" || n.turns, at + " n'a pas de valeur"); check(c.a >= 0 && c.a <= 1, at + " hors de 0 à 1"); break;
             default: checks++; break;
         }
