@@ -23,7 +23,7 @@ namespace
 	constexpr float Frame = 1.f / 60;
 
 	// Un joueur dans un monde qu'on avance à la main.
-	struct FScene
+	struct FStage
 	{
 		FTestWorldWrapper Wrapper;
 		UWorld* World = nullptr;
@@ -100,7 +100,7 @@ bool FAelyraDataTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraMoveTest, "Aelyra.Deplacement", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FAelyraMoveTest::RunTest(const FString&)
 {
-	FScene Scene;
+	FStage Scene;
 	if (!Scene.Open(*this)) return false;
 	AAelyraCharacter* Hero = Scene.Hero;
 	const aelyra::Library* Data = FAelyraData::Get();
@@ -145,7 +145,7 @@ bool FAelyraMoveTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraSliceTest, "Aelyra.Tranche", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FAelyraSliceTest::RunTest(const FString&)
 {
-	FScene Scene;
+	FStage Scene;
 	if (!Scene.Open(*this)) return false;
 	AAelyraCharacter* Hero = Scene.Hero;
 	UAelyraProfileComponent* Profile = Scene.Player->GetProfile();
@@ -231,7 +231,7 @@ bool FAelyraFightTest::RunTest(const FString&)
 	for (const auto& Starter : Data->starters)
 	{
 		const FName Class = AelyraNative::ToName(Starter.first);
-		FScene Scene;
+		FStage Scene;
 		if (!Scene.Open(*this, Class, Kits[Row++ % UE_ARRAY_COUNT(Kits)].Value)) return false;
 		AAelyraCharacter* Hero = Scene.Hero;
 		UAelyraCombatComponent* Combat = Hero->GetCombat();
@@ -279,7 +279,7 @@ bool FAelyraFightTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraFallTest, "Aelyra.Defaite", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FAelyraFallTest::RunTest(const FString&)
 {
-	FScene Scene;
+	FStage Scene;
 	if (!Scene.Open(*this)) return false;
 	UAelyraCombatComponent* Combat = Scene.Hero->GetCombat();
 	Scene.Hero->TeleportTo(FVector(2500, 0, 100), FRotator::ZeroRotator);

@@ -48,7 +48,7 @@ struct Body {
     bool shown = false;
     Spot at;
     double fx = 1, fy = 0, vx = 0, vy = 0;
-    double lunge = -1;              // fin du dernier élan annoncé
+    double lunge = -1, lunge_x = 0, lunge_y = 0;  // dernier élan annoncé : sa fin et sa vitesse
 };
 
 enum class Life { Up, Returning, Down };
@@ -59,9 +59,12 @@ struct Beast {
     std::string creature, variant, zone;
     Spot home;
     Life life = Life::Up;
-    double until = 0, loot_mult = 1;
+    double until = 0, loot_mult = 1, speed = 0;
     std::set<std::string> helpers;  // personnages qui l'ont blessée
 };
+
+// Sol posé par une technique et encore actif. À relire à chaque pas : qui arrive en cours de route doit le voir aussi.
+struct Pool { Id by = 0; Spot at; double radius = 0, until = 0; bool follows = false, heals = false; std::string affinity; };
 
 struct Remains { Spot at; double until = 0; std::map<std::string, Loot> shares; };  // part de chacun, par personnage
 
@@ -90,7 +93,7 @@ struct Hero {
     Id id = 0;
     Record* record = nullptr;
     std::string with;               // objet ouvert ou personne à qui l'on parle
-    double fought = -99, fell = -1, tokens = 0, refilled = 0;
+    double fought = -99, fell = -1, tokens = 0, refilled = 0, aimed = -1;
 };
 
 struct Sheet { std::string key, name, class_id, voie; int level = 1; };
@@ -107,7 +110,10 @@ struct Host {
 
 class Realm {
 public:
+    // Ne se copie ni ne se déplace : Combat et le butin gardent son adresse. À tenir derrière un pointeur.
     Realm(const Library& library, uint32_t seed, Host host = {});
+    Realm(const Realm&) = delete;
+    Realm& operator=(const Realm&) = delete;
 
     // -- objets et camps. Une carte pose les siens, ou un lieu de places.json les pose d'un coup.
     bool settle(const std::string& place, std::string& error);
@@ -149,6 +155,7 @@ public:
     const std::map<Id, Body>& bodies() const { return bodies_; }
     const std::map<std::string, Fixture>& fixtures() const { return fixtures_; }
     const std::map<Id, Remains>& remains() const { return remains_; }
+    std::vector<Pool> pools() const;
     Id id_of(int uid) const { return uid > 0 && size_t(uid) < ids_.size() ? ids_[size_t(uid)] : 0; }
     bool fighting(Id hero) const;
     bool open(const std::string& door) const;
@@ -186,9 +193,13 @@ private:
     struct Ground { double z, seen; };
     std::map<std::pair<int, std::pair<double, double>>, Ground> grounds_;  // hauteur des points visés et des sols posés
 
+    struct Struck { int source = 0, target = 0; double t = -1; } struck_;  // dernier touché par une attaque « un cercle par personne »
+    std::map<std::pair<int, int>, double> masked_;             // créature et cible qui se cachent, jusqu'à quand
+
     Note& note(const char* kind, const Body& body);
     Body& embody(Id id, Kin kin, Unit& unit, const Spot& at, bool driven);
     void drop(Id id);
+    void dismiss(int uid);
     void retire(int uid);
     void push(Body& body);
     void lunge(Body& body, const char* what);
@@ -196,6 +207,7 @@ private:
     const Unit* fighter(const Body& body) const { return body.uid ? const_cast<Combat&>(fight_).find(body.uid) : nullptr; }
     bool across(const Spot& from, const Spot& to) const { return !host_.clear || host_.clear(from, to); }
     double height(double x, double y, const Unit& source);
+    bool mends(int uid, double x, double y) const;             // un sol de cette personne, à cet endroit, soigne
     void mark(int uid, double x, double y, double z) { grounds_[{uid, {x, y}}] = {z, now()}; }
     bool level(const Spot& a, const Spot& b) const;            // une pente se franchit, un étage non
 

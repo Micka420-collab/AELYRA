@@ -8,6 +8,7 @@ namespace {
 
 constexpr double kFar = 1e6;
 constexpr double kPi = 3.14159265358979323846;
+constexpr double kMasked = .25;  // une créature dont la cible se cache revérifie quatre fois par seconde
 
 bool sane(double v) { return std::isfinite(v) && std::fabs(v) < kFar; }
 bool sane(const Spot& s) { return sane(s.x) && sane(s.y) && sane(s.z); }
@@ -100,14 +101,44 @@ Realm::Realm(const Library& lib, uint32_t seed, Host host)
     fight_.line_of_sight = [this](const Unit& from, const Unit& to) {
         const Body *a = body(id_of(from.uid)), *b = body(id_of(to.uid));
         if (!a || !b) return true;
-        return level(a->at, b->at) && across(a->at, b->at);
+        if (from.role == Role::Player) return level(a->at, b->at) && across(a->at, b->at);
+        // Une créature retente sa technique à chaque pas : un refus vaut un court instant, sans relancer de rayon.
+        auto known = masked_.find({from.uid, to.uid});
+        if (known != masked_.end() && now() < known->second) return false;
+        if (level(a->at, b->at) && across(a->at, b->at)) return true;
+        masked_[{from.uid, to.uid}] = now() + kMasked;
+        return false;
     };
     fight_.reaches = [this](double x, double y, const Unit& source, const Unit& target) {
         const Body* to = body(id_of(target.uid));
         if (!to) return true;
+        // Un sol offensif ne fait rien aux siens, et Combat ignore alors la réponse : aucun rayon à lancer.
+        if (!fight_.hurts(source, target) && !mends(source.uid, x, y)) return true;
+        // Un cercle sous chaque joueur : dès qu'un cercle touche quelqu'un, les suivants ne changent rien pour lui.
+        const Action& a = source.action;
+        const bool each = a.ability && a.ability->shape == Shape::CircleEach && std::find(a.marks.begin(), a.marks.end(), std::make_pair(x, y)) != a.marks.end();
+        if (each && struck_.source == source.uid && struck_.target == target.uid && struck_.t == now()) return true;
         const Spot from{x, y, height(x, y, source)};
-        return level(from, to->at) && across(from, to->at);
+        const bool hit = level(from, to->at) && across(from, to->at);
+        if (each && hit) struck_ = {source.uid, target.uid, now()};
+        return hit;
     };
+}
+
+bool Realm::mends(int uid, double x, double y) const {
+    for (auto& z : fight_.zones) if (z.source == uid && z.x == x && z.y == y && z.effect.heal_pct != 0) return true;
+    return false;
+}
+
+std::vector<Pool> Realm::pools() const {
+    std::vector<Pool> out;
+    for (auto& z : fight_.zones) {
+        const Body* caster = body(id_of(z.source));
+        auto known = grounds_.find({z.source, {z.x, z.y}});
+        const double height = known != grounds_.end() ? known->second.z : caster ? caster->at.z : 0;
+        out.push_back({caster ? caster->id : 0, {z.x, z.y, height}, z.effect.radius, z.until, z.follow, z.effect.heal_pct != 0, z.affinity});
+    }
+    return out;
 }
 
 bool Realm::level(const Spot& a, const Spot& b) const { return std::fabs(a.z - b.z) <= rules_.reach_height + .5 * flat(a, b); }
@@ -195,9 +226,23 @@ void Realm::retire(int uid) {
     if (uid) leaving_.push_back(uid);
 }
 
+// Combat retire les invocations avec leur maître, sans événement : leurs corps doivent partir aussi.
+void Realm::dismiss(int uid) {
+    std::vector<Id> echoes;
+    for (auto& row : bodies_) {
+        const Unit* u = fighter(row.second);
+        if (uid && u && u->owner == uid) echoes.push_back(row.first);
+    }
+    for (Id echo : echoes) {
+        drop(echo);
+        beasts_.erase(echo);
+    }
+}
+
 void Realm::drop(Id id) {
     auto it = bodies_.find(id);
     if (it == bodies_.end()) return;
+    dismiss(it->second.uid);
     note("vanish", it->second);
     if (it->second.uid) {
         fight_.withdraw(it->second.uid);
@@ -221,8 +266,10 @@ void Realm::push(Body& b) {
 
 void Realm::lunge(Body& b, const char* what) {
     const Unit* u = fighter(b);
-    if (!u || !u->dashing || u->dash_until == b.lunge) return;
+    if (!u || !u->dashing || (u->dash_until == b.lunge && u->dash_x == b.lunge_x && u->dash_y == b.lunge_y)) return;
     b.lunge = u->dash_until;
+    b.lunge_x = u->dash_x;  // une projection peut remplacer un élan et finir au même instant
+    b.lunge_y = u->dash_y;
     Note& n = note("lunge", b);
     n.what = what;
     n.amount = u->dash_until - now();
@@ -251,12 +298,7 @@ double Realm::pace(Id id, bool sprint) const {
     if (!b) return 0;
     auto beast = beasts_.find(id);
     const Unit* u = fighter(*b);
-    if (!u) {
-        Stats s;
-        std::string error;
-        if (beast == beasts_.end() || beast->second.life != Life::Returning) return 0;
-        return library.reference.creature(beast->second.creature, beast->second.variant, 0, 1, 1, s, error) ? s.speed * rules_.return_mult : 0;
-    }
+    if (!u) return beast != beasts_.end() && beast->second.life == Life::Returning ? beast->second.speed * rules_.return_mult : 0;
     if (!u->alive || u->has(St::Stun) || u->has(St::Root) || now() < u->staggered_until) return 0;
     double speed = u->stats.speed * (1 - std::min(library.reference.rules.cap_slow, u->value(St::Slow))) * (1 + u->value(St::Speed));
     if (u->acting) return speed * library.reference.rules.cast_move;
@@ -368,16 +410,33 @@ Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* poin
         uid = goal->uid;
     }
     push(it->second);
-    std::pair<double, double> aim;
-    if (point) {
-        if (!sane(*point)) return no("refusé");
-        if (!level(it->second.at, *point) || !across(it->second.at, *point)) return no("cible masquée");
-        aim = {point->x, point->y};
-        mark(it->second.uid, point->x, point->y, point->z);
-    } else if (const Unit* goal = uid ? fight_.find(uid) : nullptr) {
-        mark(it->second.uid, goal->x, goal->y, bodies_[target].at.z);
+    if (point && !sane(*point)) return no("refusé");
+    const Unit* u = fighter(it->second);
+    const Ability* ab = u && u->alive ? u->stats.ability(ability) : nullptr;
+    // Seul un cercle se pose quelque part ; pour les autres formes, le point ne donne qu'une direction.
+    const bool placed = ab && (ab->shape == Shape::Circle || (ab->combo && ab->combo->shape == Shape::Circle));
+    // Un rayon coûte cher : tout ce qui se refuse sans lui passe d'abord, et un personnage n'en obtient qu'un par pas.
+    if (placed && !fight_.ready(*u, ability)) {
+        if (point) {
+            Hero& hero = heroes_.at(id);
+            if (flat(it->second.at, *point) > std::max(ab->range, ab->combo ? ab->combo->range : 0) + 1) return no("hors de portée");
+            if (hero.aimed == now()) return no("refusé");
+            hero.aimed = now();
+            if (!level(it->second.at, *point) || !across(it->second.at, *point)) return no("cible masquée");
+            mark(it->second.uid, point->x, point->y, point->z);
+        } else if (const Unit* goal = uid ? fight_.find(uid) : nullptr) {
+            mark(it->second.uid, goal->x, goal->y, bodies_[target].at.z);
+        }
     }
+    std::pair<double, double> aim;
+    if (point) aim = {point->x, point->y};
     Result r = fight_.cast(it->second.uid, ability, uid, point ? &aim : nullptr);
+    if (r.ok && placed) {
+        Note& n = note("aim", it->second);  // où tombera ce qui se pose, pour l'afficher dès l'incantation
+        n.what = ability;
+        if (point) n.at = *point;
+        else if (target) n.at = bodies_[target].at;
+    }
     lunge(it->second, "ability");
     return {r.ok, r.ok ? "" : r.why, ability};
 }
@@ -416,6 +475,7 @@ bool Realm::enlist(Beast& beast, Body& b) {
     const bool shown = b.shown;
     embody(beast.id, Kin::Beast, u, beast.home, host_.drives).shown = shown;
     beast.life = Life::Up;
+    beast.speed = stats.speed;
     beast.helpers.clear();
     return true;
 }
@@ -449,9 +509,11 @@ bool Realm::spawn(size_t at, Den& den) {
 // Trop loin de son camp, une créature quitte le combat et rentre. Sans ce retrait elle resterait une cible offerte.
 void Realm::go_home(Beast& beast, Body& b) {
     if (beast.life != Life::Up) return;
+    dismiss(b.uid);
     fight_.withdraw(b.uid);
     retire(b.uid);
     b.uid = 0;
+    b.vx = b.vy = 0;
     beast.life = Life::Returning;
     beast.until = now() + rules_.return_timeout;
     beast.helpers.clear();
@@ -502,8 +564,10 @@ void Realm::fallen(int uid) {
     }
     retire(uid);
     b.uid = 0;
+    b.vx = b.vy = 0;
     auto it = beasts_.find(id);
     if (it == beasts_.end()) {  // une invocation ne laisse rien
+        note("vanish", b);
         bodies_.erase(found);
         return;
     }
@@ -660,6 +724,7 @@ void Realm::scan() {
     }
     for (auto& h : heroes_) if (!h.second.with.empty() && !reachable(h.first, h.second.with)) close(h.second);
     for (auto it = grounds_.begin(); it != grounds_.end();) it = now() - it->second.seen > 5 ? grounds_.erase(it) : std::next(it);
+    for (auto it = masked_.begin(); it != masked_.end();) it = now() >= it->second ? masked_.erase(it) : std::next(it);
 }
 
 void Realm::lives() {
@@ -674,10 +739,16 @@ void Realm::lives() {
             const bool held = left != remains_.end();
             if (now() < (held ? left->second.until : beast.until)) continue;
             if (held) {
-                for (auto& share : left->second.shares) {
+                // Rien ne se perd : ce que personne n'a ramassé rejoint le sac de son propriétaire, même absent.
+                auto& shares = left->second.shares;
+                for (auto share = shares.begin(); share != shares.end();) {
+                    Record& record = records_[share->first];
                     std::string error;
-                    deliver(records_[share.first], share.second, "wild", error);
+                    if (!deliver(record, share->second, "wild", error)) { ++share; continue; }
+                    if (const Body* owner = body(record.online)) note("taken", *owner).what = "r:" + std::to_string(row.first);
+                    share = shares.erase(share);
                 }
+                if (!shares.empty()) { left->second.until = now() + rules_.remains_hold; continue; }
                 remains_.erase(left);
             }
             gone.push_back(row.first);
@@ -685,7 +756,15 @@ void Realm::lives() {
         }
         if (!b.driven) {
             const double dx = beast.home.x - b.at.x, dy = beast.home.y - b.at.y, left = std::hypot(dx, dy), stride = std::min(left, pace(row.first) * dt_);
-            if (left > 1e-9) { b.at.x += dx / left * stride; b.at.y += dy / left * stride; b.fx = dx / left; b.fy = dy / left; }
+            b.vx = b.vy = 0;
+            if (left > 1e-9) {
+                b.fx = dx / left;
+                b.fy = dy / left;
+                b.at.x += b.fx * stride;
+                b.at.y += b.fy * stride;
+                b.vx = b.fx * stride / dt_;
+                b.vy = b.fy * stride / dt_;
+            }
         }
         const bool late = now() >= beast.until;
         if (!late && flat(b.at, beast.home) > .8) continue;
