@@ -3,6 +3,7 @@ import math
 from collections import deque
 from orea_rules import DROPS
 from orea_rythmes import Rythme
+from orea_vue import vivant
 
 
 NOMS={'Lame':'Kaël, garde du seuil','Courant':'Néria, garde du registre',
@@ -133,7 +134,7 @@ class Guet:
         phase,brume=ciel.clock.phase,ciel.clock.mist()
         if self.habitants is None:self.habitants=habiter(self)
         for k,(a,cx,cy,origine) in self.pnj.items():
-            if not u.SystemLibrary.is_valid(a):continue
+            if not vivant(a):continue
             dx,dy=x-cx,cy-y
             rythme=self.rythmes[k]
             dialogue=k==self.dernier and self.s.now<self.fin

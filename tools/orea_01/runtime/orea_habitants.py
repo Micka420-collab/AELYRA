@@ -6,6 +6,8 @@ avec un fondu. Ce qui manque ou ne convient pas laisse l'habitant tel qu'il est 
 """
 import random
 
+from orea_vue import vivant
+
 # Le corps de chaque poste. Un poste absent n'a pas de silhouette sur le quai : rien n'est joué pour lui.
 CORPS = {'Lame': 'Kwang', 'Courant': 'Yin'}
 DOSSIERS = {k: f'/Game/Paragon{k}/Characters/Heroes/{k}/Animations/' for k in ('Kwang', 'Yin')}
@@ -224,7 +226,7 @@ class Habitants:
         hasard = random.Random(graine)
         pannes = []
         for role, (acteur, *_) in pnj.items():
-            if role not in CORPS or role in voix or not u.SystemLibrary.is_valid(acteur):
+            if role not in CORPS or role in voix or not vivant(acteur):
                 continue
             try:
                 racine = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir()))

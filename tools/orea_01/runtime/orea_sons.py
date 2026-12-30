@@ -8,6 +8,7 @@ import math
 import random
 from pathlib import Path
 from orea_port import Air   # le vent et le sol mouillé, communs aux sons et aux effets
+from orea_vue import vivant
 
 RACINE='/Game/Orea/Astra/Audio/'
 # Nombre de variantes de chaque son. La synthèse, l'import et les essais lisent cette même table.
@@ -306,7 +307,7 @@ class HautParleur:
         return c
 
     def vivant(self,c):
-        return bool(self.u.SystemLibrary.is_valid(c))
+        return vivant(c)
 
     def trier(self):
         self.tenus=[c for c in self.tenus if self.vivant(c) and c.is_playing()]

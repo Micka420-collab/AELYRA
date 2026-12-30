@@ -219,6 +219,18 @@ class Quai(Banc):
         self.image(1,dt=9.)
         self.assertAlmostEqual(self.s.port.air.t-t,.25)
 
+    def test_sons_repris_par_le_moteur(self):
+        """Un son fini, dont le moteur a repris la mémoire, ne fait pas taire le port. Les boucles perdues repartent."""
+        self.entrer()
+        self.image(60)
+        port,avant=self.s.port,self.a_moi()
+        self.assertTrue(avant)
+        for s in avant:s.valide=None
+        self.image(150)
+        self.assertIn('sons',port.parties)
+        self.assertTrue([s for s in self.a_moi() if s not in avant],'une boucle reprise est relancée')
+        self.assertEqual(self.plaintes(),[])
+
     def test_fin_de_jeu(self):
         """Le monde est déjà détruit : ses composants ne sont plus touchés."""
         self.image(60)

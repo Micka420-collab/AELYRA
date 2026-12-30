@@ -10,7 +10,7 @@ from orea_deco import Atelier, KEYS
 from orea_collection import Collection, COURSE
 from orea_ciel import Ciel
 from orea_veille import Guet
-from orea_vue import Appuis, AZERTY, touches
+from orea_vue import Appuis, AZERTY, touches, vivant
 from orea_choix import Galerie
 from orea_interface import Vue
 
@@ -139,10 +139,10 @@ class Interface:
     def vivre(self,dt):
         pass
     def clear(self):
-        if self.emblem and u.SystemLibrary.is_valid(self.emblem) and self.vp.is_widget_added(self.emblem):
+        if vivant(self.emblem) and self.vp.is_widget_added(self.emblem):
             self.vp.remove_widget(self.emblem)
         for panel,t,txt in self.rows:
-            if u.SystemLibrary.is_valid(panel) and self.vp.is_widget_added(panel):
+            if vivant(panel) and self.vp.is_widget_added(panel):
                 self.vp.remove_widget(panel)
         self.rows.clear()
 
@@ -259,7 +259,7 @@ class Session:
         try:etapes+=() if world_ended else self.restitution()
         except Exception as exc:u.log_error('OREA restitution '+str(exc))
         # Changer de carte détruit aussi ce monde : ses sons et ses effets sont déjà partis avec lui.
-        fini=world_ended or not u.SystemLibrary.is_valid(self.world)
+        fini=world_ended or not vivant(self.world)
         if self.port:etapes.append(('port',lambda:self.port.fermer(fini)))
         if self.guet:etapes.append(('habitants',lambda:self.guet.fermer(fini)))
         if self.ciel:
@@ -287,7 +287,7 @@ class Session:
                 ('regard',lambda:'look' in self.fige and pc.set_ignore_look_input(False))]
         if g and g.souris:etapes+=g.rendre_souris()
         if g and g.wash:etapes.append(('objectif du menu',lambda:g.wash.set_field_of_view(g.fov)))
-        if p is not None and u.SystemLibrary.is_valid(p):
+        if vivant(p):
             if self.detourne:etapes.append(('caméra',lambda:pc.set_view_target_with_blend(p,0.)))
             if self.optique:
                 bras,longueur,decalage,lentille,champ=self.optique
@@ -299,7 +299,7 @@ class Session:
                      ('vitesse',lambda:setattr(p.character_movement,'max_walk_speed',vitesse_depart(p)))]
             etapes+=[('barre de vie',lambda w=w:(w.set_visibility(True),w.set_hidden_in_game(False))) for w in self.vies]
         # Les acteurs de la carte reprennent leur place : la partie suivante relit leur position.
-        if not u.SystemLibrary.is_valid(self.world):return etapes
+        if not vivant(self.world):return etapes
         caches=[*(g.roles.values() if g else ()),g and g.lame,c and c.actor,c and c.back,self.objects.get('Meuble_Apercu')]
         etapes+=[('acteur caché',lambda a=a:a.set_actor_hidden_in_game(True)) for a in caches if a]
         etapes+=[('garde',lambda a=a:a.set_actor_hidden_in_game(False)) for a in (g.gardes if g else ())]
@@ -468,7 +468,7 @@ class Session:
                 consider('indice','Cerclage',v.x*.01,-v.y*.01,1.86)
         return min(near)[1:] if near else None
     def camera(self,dt,x,y,z,pressed):
-        if not u.SystemLibrary.is_valid(self.arm):
+        if not vivant(self.arm):
             self.arm=self.pawn.get_component_by_class(u.SpringArmComponent)
             self.lens=self.pawn.get_component_by_class(u.CameraComponent)
         if not self.arm:
@@ -674,7 +674,7 @@ class Session:
         self.last_text=rows
     def update(self,p,dt):
         self.now+=dt
-        if self.pawn!=p or not u.SystemLibrary.is_valid(self.pawn):
+        if self.pawn!=p or not vivant(self.pawn):
             self.pawn=p
             self.arm=p.get_component_by_class(u.SpringArmComponent)
             self.lens=p.get_component_by_class(u.CameraComponent)
