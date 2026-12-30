@@ -42,7 +42,7 @@ struct Bench {
         for (auto& w : words) check((v.dialog().title + " " + v.dialog().text + " " + text(v, "Dialogue_Note")).find(w) != std::string::npos, when + " : la question dit « " + w + " »");
         verify(v, c.sheet, when + ", question");
     }
-    void yes() { if (v.dialog().at == 1) v.act(Act::Left); v.act(Act::Accept); }
+    void yes() { if (v.dialog().at == 1) v.act(Act::Right); v.act(Act::Accept); }
     bool walk(const std::string& zone, int index = 0) {           // au clavier seul, sans jamais nommer le groupe
         std::vector<std::pair<std::string, int>> seen;
         const Act keys[] = {Act::Right, Act::Down, Act::Left, Act::Up};
