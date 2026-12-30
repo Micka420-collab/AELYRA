@@ -34,6 +34,5 @@ export default {
   },
   repondre(jeu, verbe, args) {
     if (verbe === "suivre_quete") return null;             // préférence d'affichage : le serveur n'en sait rien
-    if (verbe === "ouvrir_ecran") { jeu.dire(`Le jeu ouvrirait ici l’écran « ${args[0]} ».`); return null; }
   },
 };

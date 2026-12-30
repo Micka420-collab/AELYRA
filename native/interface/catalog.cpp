@@ -16,7 +16,7 @@ bool Catalog::load(const Json& data, std::string& error) {
         i.slot = row["slot"].str(); i.class_id = row["class"].str(); i.item_level = int(row["item_level"].num());
         for (auto& f : row["facts"].items) if (f.items.size() == 2) i.facts.push_back({f.items[0].str(), f.items[1].str()});
         i.min_level = int(row["min_level"].num(1)); i.stack = int(row["stack"].num(1));
-        i.price = static_cast<long long>(row["price"].num()); i.tradable = row["tradable"].truthy(); i.at_risk = row["at_risk"].truthy();
+        i.price = static_cast<long long>(row["price"].num()); i.tradable = row["tradable"].truthy(); i.at_risk = row["at_risk"].truthy(); i.meal = row["meal"].truthy();
         if (i.id.empty() || i.name.empty()) { error = "objet sans nom : " + i.id; return false; }
         if (!items.emplace(i.id, i).second) { error = "objet en double : " + i.id; return false; }
     }

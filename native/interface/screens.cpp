@@ -1,5 +1,6 @@
 #include "screens.h"
 
+#include "inventory.h"
 #include "journal.h"
 
 namespace aelyra::ui {
@@ -9,6 +10,7 @@ template <class T> std::unique_ptr<Screen> make(const Catalog& catalog) { return
 struct Entry { const char* id; std::unique_ptr<Screen> (*make)(const Catalog&); };
 // Une ligne par écran, dans l'ordre alphabétique des noms.
 constexpr Entry kScreens[] = {
+    {"Inventaire", make<Inventory>},
     {"Journal", make<Journal>},
 };
 }  // namespace

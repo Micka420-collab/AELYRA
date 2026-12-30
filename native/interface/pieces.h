@@ -22,6 +22,7 @@ void draw_rail(View& view, const Zone& zone, const std::string& name, double hei
 // Fiche d'un objet. Le sens d'une ligne se lit au signe écrit autant qu'à la couleur.
 struct Fact { std::string label, value; int trend = 0; };                                          // −1 moins bien, 1 mieux
 struct Detail { std::string item, title, kind, text, warning, image; std::vector<Fact> facts; };   // title, kind, image : à défaut, ceux de l'objet
+void draw_fact(View& view, const std::string& line, const Fact* fact);                             // nul : ligne cachée
 void draw_detail(View& view, const std::string& widget, const Catalog& catalog, const Detail* detail);
 inline constexpr int kFacts = 8;
 
@@ -46,6 +47,7 @@ public:
     const Focus& focus() const { return focus_; }
 
 protected:
+    virtual void settle() {}                                                    // taille des groupes qui dépendent de l'état, avant le dessin
     virtual void draw() = 0;                                                    // écrit tout l'écran, sans jamais changer l'état
     virtual bool press(const std::string& zone, int index) = 0;                 // Entrée, A ou clic sur une case
     virtual bool second(const std::string&, int) { return false; }              // clic droit, appui long ou Alt1 sur une case
@@ -60,6 +62,7 @@ protected:
     void confirm(Dialog dialog);
     void dismiss() { dialog_ = Dialog(); }
     bool lit(const std::string& zone, int slot) const;                          // choisi au clavier ou survolé
+    bool again() const { return again_; }                                       // press vise la case déjà choisie : un premier clic ne fait que choisir
     bool hovered(const std::string& widget) const { return hover_ == widget; }
     void draw_hints(std::vector<std::pair<Act, std::string>> list) { help_ = std::move(list); }
 
@@ -71,6 +74,7 @@ private:
     void draw_dialog();
     void answer_dialog(bool yes);
     std::string hover_;
+    bool again_ = false;
     Dialog dialog_;
     std::vector<std::pair<Act, std::string>> help_;
 };

@@ -358,6 +358,11 @@ def _matieres(a):
     a.onde=[eau('Onde0',(.003,.030,.040)),eau('Onde1',(.006,.085,.090)),eau('Onde2',(.015,.23,.20)),eau('Onde3',(.08,.60,.46))]
     a.or_ombre,p=matiere('OrOmbre',Metallic=1.,Roughness=.38)
     _usure(a.or_ombre,p,(.52,.27,.095),(.10,.036,.012),4.,.2,.05)
+    # Pans des étoiles : plus mats, pour que chaque branche garde un côté clair et un côté sombre.
+    a.pan_clair,p=matiere('PanClair',Metallic=1.,Roughness=.50)
+    _usure(a.pan_clair,p,(1.,.76,.42),(.46,.22,.08),4.,.2,.05)
+    a.pan_sombre,p=matiere('PanSombre',Metallic=1.,Roughness=.50)
+    _usure(a.pan_sombre,p,(.44,.215,.072),(.12,.045,.014),4.,.2,.05)
     a.jade_clair=eau('JadeClair',(.22,.80,.60),.2)
     a.or_icone,p=matiere('OrIcone',Metallic=1.,Roughness=.27)
     _usure(a.or_icone,p,(1.,.64,.28),(.10,.036,.012),3.6,.12,.03,bombe=.95)
@@ -438,18 +443,17 @@ def astre(a,cx,cy,rayons,creux,z=0.,tourne=0.,pente=36.,clair=None,sombre=None):
         pts+=[(cx+r*math.cos(u),-cy+r*math.sin(u),z),(cx+creux*math.cos(v),-cy+creux*math.sin(v),z)]
     faces=[(0,1+(i+1)%(2*n),1+i) for i in range(2*n)]
     me=bpy.data.meshes.new('Astre');me.from_pydata(pts,[],faces);me.update()
-    o=a._objet('Astre',me,clair or a.or_pale)
-    me.materials.append(sombre or a.or_ombre)
+    o=a._objet('Astre',me,clair or a.pan_clair)
+    me.materials.append(sombre or a.pan_sombre)
     for i,q in enumerate(me.polygons):
         q.material_index=0 if i%2 else 1
-        # La lumière vient du haut à gauche : les pans tournés vers elle sont clairs.
     return o
 
 
 def rose(a,cx,cy,R,z=0.,est=.875):
     """Rose des vents : quatre grandes lames facettées, quatre courtes, éclats de bronze derrière."""
     astre(a,cx,cy,(R*.44,)*8,R*.13,z=z,tourne=22.5,pente=30,clair=a.or_,sombre=a.or_grave)
-    astre(a,cx,cy,(R*.60,)*4,R*.155,z=z+1.2,tourne=45,clair=a.or_)
+    astre(a,cx,cy,(R*.60,)*4,R*.155,z=z+1.2,tourne=45)
     astre(a,cx,cy,(R,R*est,R,R*est),R*.185,z=z+2.8)
 
 
@@ -475,7 +479,7 @@ def journal_titre(a):
     fil(a,'M100 92 C 106 104 120 105 140 104 C 160 103 176 101 196 98',((0,.2),(.35,1.3),(1.,.12)),a.or_pale,z=.6)
     fil(a,'M206 106 C 262 100 330 97 372 100 C 398 102 414 102 430 97',((0,.12),(.5,1.),(1.,.12)),a.bronze,z=.2)
     # Lames de fond : mèches d'eau peignées, crêtes serties d'or, déferlante qui s'enroule.
-    f1,f2='M452 84 C 486 58 530 50 556 66 C 572 77 582 86 595 91','M440 104 C 486 112 552 106 595 91'
+    f1,f2='M424 101 C 470 78 526 48 556 66 C 572 77 582 86 595 91','M424 101 C 470 112 552 106 595 91'
     c1='M362 102 C 412 99 432 76 456 56 C 478 38 504 27 526 34 C 546 41 551 60 538 68 C 528 74 516 67 521 58'
     c2='M376 102 C 430 104 456 92 474 78 C 488 66 500 56 512 54 C 522 52 526 56 521 58'
     c3_='M396 105 C 444 106 466 96 486 88 C 504 81 520 82 533 89 C 546 96 570 97 595 91'
@@ -489,7 +493,6 @@ def journal_titre(a):
     fil(a,c1,((0,.12),(.3,1.9),(.55,2.7),(.8,1.9),(1.,.5)),z=2.8)
     fil(a,'M400 92 C 432 80 446 60 472 43',fuseau(1.1),a.or_pale,z=2.6)
     fil(a,c2,((0,.12),(.45,1.5),(.8,1.4),(1.,.12)),z=2.2)
-    fil(a,'M438 93 C 462 82 478 62 500 48 C 510 42 522 42 530 48',fuseau(.8),a.or_pale,z=5.2)
     fil(a,c3_,((0,.12),(.45,1.8),(.7,2.1),(1.,.12)),z=3.)
     fil(a,'M486 107 C 496 100 502 95 512 94 C 522 94 526 101 521 104.5 C 517 107 512 104 514 101',((0,.12),(.5,1.1),(1.,.5)),a.or_pale,z=4.4)
     fil(a,'M524 105 C 540 100 556 99 582 94',fuseau(.8),z=3.)
@@ -607,9 +610,8 @@ def ico_montagne(a):
 
 @icone('Etoile')
 def ico_etoile(a):
-    a.anneau(32,32,13.5,1.1,a.or_,z=.2)
-    astre(a,32,32,(17.5,)*4,5.2,z=.8,tourne=45,clair=a.or_)
-    astre(a,32,32,(29.5,24.5,29.5,24.5),6.4,z=2.2)
+    astre(a,32,32,(20.5,)*4,7.4,z=.8,tourne=45)
+    astre(a,32,32,(30,26.5,30,26.5),8.6,z=3.)
 
 @icone('Ancre')
 def ico_ancre(a):
@@ -777,7 +779,7 @@ def ico_relique(a):
     a.anneau(32,12.6,3.6,1.5,a.or_pale,z=1.4)
     plaque(a,'M32 16 C 37 22 46 23 54 21 C 55 33 51 46 32 61 C 13 46 9 33 10 21 C 18 23 27 22 32 16 Z',z=.8,ep=2.2,biseau=1.8)
     fil(a,'M32 21.4 C 37 26 44 27 50 26 C 50 35 45 45 32 55.6 C 19 45 14 35 14 26 C 20 27 27 26 32 21.4 Z',.7,a.or_grave,z=4.2,ferme=True)
-    astre(a,32,36,(14,4,11,4,16,4,11,4),6.2,z=4.,clair=a.or_pale)
+    astre(a,32,36,(14,4,11,4,16,4,11,4),6.2,z=4.)
     a.gemme(32,36,6.6,a.jade,z=5.4);a.anneau(32,36,6.9,1.2,a.or_pale,z=6.4)
     for x in (16.6,47.4):a.gemme(x,29.4,1.7,a.or_pale,z=4.4)
 
@@ -1102,7 +1104,7 @@ def _coin(a,f,vif=1.):
     fil(a,f('M15 90 C 19 64 13 46 21 32 C 30 17.6 50 19 66 20.6 C 78 21.8 90 19.6 100 15'),((0,.12),(.4,1.7),(.6,1.9),(1.,.12)),z=2.4)
     fil(a,f('M12 74 C 14 58 9 44 14 30 C 19 17 33 12 46 14 C 58 16 66 13 76 11.6'),((0,.12),(.5,1.2),(1.,.12)),a.bronze,z=3.)
     fil(a,f('M21 84 C 24 66 20 50 27 38 C 34 27 48 26 60 27'),((0,.12),(.5,1.),(1.,.12)),a.or_pale,z=1.8)
-    fil(a,f('M25 62 C 25 48 32 36 44 34 C 54 32.6 58 41 51.6 44.4 C 47 46.4 43 42 46 39'),((0,.12),(.5,1.05),(1.,.6)),a.or_pale,z=1.2)
+    fil(a,f('M24.6 58 C 25 45 28.6 36 36.6 33.4 C 44 31.4 47 38 42.4 40.6 C 39 42 36 39 38 36.6'),((0,.12),(.5,1.),(1.,.55)),a.or_pale,z=1.2)
 
 
 FENETRE=arrondi(15,15,305,305,24)

@@ -128,6 +128,11 @@ def notice(y=770):
     return overlay("Avis_Bloc", text("Corps", name="Avis", wrap=700, justify="center", shadow=True, color="#FFD9A8").hidden())._slot({"x": 768, "y": y, "pivot": [0.5, 0.5]})
 
 
+def panel(x, y, w, h, opacity=0.92):
+    """Sous-panneau étirable, pour grouper une fiche ou une liste dans la fenêtre."""
+    return image("UI/Cadre", opacity=opacity).at(x, y, w, h)
+
+
 def frame(name, title, icon, body, pools, x=96, y=92, w=1344, h=704, backdrop=None):
     """Écran entier : fenêtre laquée, bannière de titre, croix, avis, confirmation, rappel des touches."""
     model = canvas("Maquette", image("UI/Fenetre").at(x, y, w, h),

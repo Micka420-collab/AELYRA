@@ -38,6 +38,14 @@ void draw_rail(View& view, const Zone& zone, const std::string& name, double hei
     if (zone.scrolls()) view.place(name + "_Curseur", 0, std::floor(height * zone.top / (zone.lines() - zone.rows) + 0.5));
 }
 
+void draw_fact(View& view, const std::string& line, const Fact* f) {
+    view.shown(line, f != nullptr);
+    if (!f) return;
+    view.text(line + "_Nom", f->label);
+    view.text(line + "_Valeur", f->value);
+    view.style(line + "_Valeur", f->trend > 0 ? "Plus" : f->trend < 0 ? "Moins" : "Egal");
+}
+
 void draw_detail(View& view, const std::string& w, const Catalog& catalog, const Detail* d) {
     view.shown(w, d != nullptr);
     if (!d) return;
@@ -55,16 +63,7 @@ void draw_detail(View& view, const std::string& w, const Catalog& catalog, const
     view.image(w + "_Icone", !d->image.empty() ? d->image : icon(d->item));
     std::vector<Fact> facts = d->facts;
     for (auto& f : item.facts) facts.push_back({f.first, f.second, 0});
-    for (int i = 0; i < kFacts; ++i) {
-        const std::string line = Focus::name(w + "Ligne", i);
-        const bool on = i < int(facts.size());
-        view.shown(line, on);
-        if (!on) continue;
-        const Fact& f = facts[size_t(i)];
-        view.text(line + "_Nom", f.label);
-        view.text(line + "_Valeur", f.value);
-        view.style(line + "_Valeur", f.trend > 0 ? "Plus" : f.trend < 0 ? "Moins" : "Egal");
-    }
+    for (int i = 0; i < kFacts; ++i) draw_fact(view, Focus::name(w + "Ligne", i), i < int(facts.size()) ? &facts[size_t(i)] : nullptr);
     view.shown(w + "_Texte", !d->text.empty());
     if (!d->text.empty()) view.text(w + "_Texte", d->text);
     view.shown(w + "_Alerte", !d->warning.empty());
@@ -80,6 +79,7 @@ bool Board::lit(const std::string& zone, int slot) const {
 }
 
 void Board::refresh() {
+    settle();
     draw();
     view_.text("Avis", notice_);
     view_.shown("Avis", !notice_.empty());
@@ -104,7 +104,7 @@ bool Board::act(Act action) {
             case Act::PageUp: case Act::PageDown: used = focus_.page(action == Act::PageUp ? -1 : 1); break;
             case Act::Home: used = focus_.go(zone, 0); break;
             case Act::End: used = focus_.go(zone, focus_.zone(zone).count - 1); break;
-            case Act::Accept: if (focus_.zone(zone).count) used = press(zone, focus_.zone(zone).at); break;
+            case Act::Accept: again_ = true; if (focus_.zone(zone).count) used = press(zone, focus_.zone(zone).at); break;
             case Act::Alt1: if (focus_.zone(zone).count) used = second(zone, focus_.zone(zone).at); break;
             case Act::Back: used = back(); break;
             default: break;
@@ -156,6 +156,7 @@ bool Board::mouse(Mouse event, const std::string& widget) {
         const Zone& z = focus_.zone(zone);
         if (z.holds(slot)) {
             const int index = z.index(slot);
+            again_ = focus_.on(zone, index);
             focus_.go(zone, index);
             moved(zone, index);
             used = event == Mouse::Click ? press(zone, index) : second(zone, index);

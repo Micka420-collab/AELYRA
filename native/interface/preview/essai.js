@@ -2,6 +2,7 @@
 //
 // Chaque écran a un module dans essais/ : ses données, son panneau d'essai et `repondre(jeu, verbe, args)`, qui joue le rôle du
 // serveur. Il rend une raison en français pour refuser, "" pour accepter, null quand aucune réponse n'est attendue.
+// `jeu.monde` est l'état commun aux écrans, `jeu.heure()` l'heure du monde. tests/interface/parite.mjs rejoue ces modules sans page.
 import { ACT, MOUSE, Ecran, Moteur } from "./ecran.js";
 import { wasm } from "./moteur.js";
 import { essais } from "./essais.js";
@@ -10,6 +11,7 @@ const $ = id => document.getElementById(id), vue = $("vue");
 const json = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url} : ${r.status}`); return r.json(); };
 const calme = matchMedia("(prefers-reduced-motion: reduce)");
 let moteur, fiches, art, ecran, essai, ouvert = false;
+const debut = performance.now();
 const montes = new Map();                                   // écrans déjà construits
 
 // Ce que voit un module d'essai.
@@ -18,18 +20,22 @@ const jeu = {
   feed: (quoi, donnee) => moteur.feed(quoi, donnee),
   montrer: () => montrer(),
   dire: texte => dire(texte),
+  heure: () => Math.floor(jeu.monde.heure + (performance.now() - debut) / 1000),
+  avancer(secondes) { jeu.monde.heure += secondes; moteur.clock(jeu.heure()); essai.temps?.(jeu); montrer(); },   // fait passer du temps d'un coup
   widget: nom => ecran.named.get(nom),
 };
 
 function montrer() {
+  let vers = "";
   for (let tour = 0; tour < 8; tour++) {                    // une réponse peut entraîner un nouvel affichage
     const r = moteur.poll();
     ecran.apply(r.changes);
     for (const c of r.cues) signal(c);
     if (r.edit) { const c = ecran.named.get(r.edit); c?.focus(); c?.select(); }
     if (r.closing) { ecran.root.classList.add("absent"); ouvert = false; $("etat").textContent = `Écran fermé. Touche l’image ou appuie sur ${essai.touche.slice(3)} pour le rouvrir.`; return; }
-    if (!r.requests.length) return;
+    if (!r.requests.length) { if (vers) ouvrir(vers); return; }
     for (const [verbe, ...args] of r.requests) {
+      if (verbe === "ouvrir_ecran") { if (essais.some(e => e.ecran === args[0])) vers = args[0]; else dire(`Le jeu ouvrirait ici l’écran « ${args[0]} ».`); continue; }
       const raison = essai.repondre(jeu, verbe, args);
       if (raison === undefined) throw new Error(`demande sans réponse : ${verbe}`);
       if (raison !== null) moteur.answer(verbe, !raison, raison);
@@ -49,7 +55,7 @@ async function ouvrir(nom) {
   ecran?.root.remove();
   essai = suivant; ecran = montes.get(nom).ecran; ouvert = true;
   ecran.root.classList.remove("absent"); vue.append(ecran.root); $("etat").textContent = "";
-  moteur.open(nom);
+  moteur.open(nom); moteur.clock(jeu.heure());
   if (neuf) await essai.demarrer(jeu, montes.get(nom).donnees);
   else essai.revenir?.(jeu);                                // ce qui a pu changer depuis un autre écran
   $("aide").textContent = essai.aide || "";
@@ -212,7 +218,7 @@ try {
   const voulu = essais.find(e => e.ecran === location.hash.slice(1)) || essais[0];
   await ouvrir(voulu.ecran);
   addEventListener("resize", cadrer);
-  setInterval(() => { if (ouvert && essai.heure) { moteur.clock(essai.heure(jeu)); montrer(); } }, 1000);
+  setInterval(() => { if (ouvert) { moteur.clock(jeu.heure()); essai.temps?.(jeu); montrer(); } }, 1000);
   await document.fonts.ready;
   window.essai = { moteur, jeu, ouvrir, montrer, geste, get ecran() { return ecran; }, get module() { return essai; } };   // pour les tests automatiques
   document.documentElement.dataset.pret = "1";

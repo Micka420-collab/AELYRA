@@ -743,7 +743,7 @@ def cheminee(rng, t, fumee=True, feu=True):
             u = i / 6
             r = (.09 + .15 * u) * t
             x, y = (.02 + .55 * u ** 1.5) * t, (-1.0 - .62 * u) * t
-            f.d.ellipse([v for q in f.p([(x - r, y - r * .8), (x + r, y + r * .8)]) for v in q], fill=(96, 82, 86, int(170 * (1 - u * .8))))
+            f.d.ellipse([v for q in f.p([(x - r, y - r * .8), (x + r, y + r * .8)]) for v in q], fill=(214 - int(70 * u), 200 - int(70 * u), 190 - int(62 * u), int(205 * (1 - u * .72))))
     f.forme([(-.20 * t, 0), (.20 * t, 0), (.115 * t, -.98 * t), (-.115 * t, -.98 * t)], c, e)
     f.voile([(.03 * t, 0), (.20 * t, 0), (.115 * t, -.98 * t), (.02 * t, -.98 * t)], (40, 20, 34, 150))
     for y in (.2, .42, .62, .80):
@@ -924,6 +924,25 @@ def fontaine(rng, t):
     for s in (-1, 1):
         f.fuseau([(0, -.66 * t), (s * .15 * t, -.60 * t), (s * .22 * t, -.36 * t), (s * .25 * t, -.10 * t)], (216, 240, 236), .04 * t, .3)
     return f.fin()
+
+
+def etal(rng, t):
+    """Étal de marché sous sa toile rayée."""
+    f = Plume(t * .75, t * .95, t * .75, t * .2)
+    e = max(.8, t * .035)
+    c = ((186, 70, 56), (66, 128, 128), (206, 148, 70))[rng.integers(3)]
+    f.ovale(.06 * t, .02 * t, .52 * t, .11 * t, (44, 32, 48, 90))
+    for x in (-.40, .40):
+        f.ligne([(x * t, 0), (x * t, -.52 * t)], (92, 60, 42), e * 2)
+    f.forme([(-.42 * t, -.02 * t), (.42 * t, -.02 * t), (.42 * t, -.22 * t), (-.42 * t, -.22 * t)], (164, 112, 72), e)
+    for i in range(4):
+        f.ovale((-.28 + .19 * i) * t, -.25 * t, .07 * t, .05 * t, ((222, 178, 96), (196, 82, 60), (130, 160, 96), (232, 214, 176))[(i + int(rng.integers(4))) % 4], e * .6)
+    f.forme([(-.56 * t, -.44 * t), (.56 * t, -.44 * t), (.40 * t, -.74 * t), (-.40 * t, -.74 * t)], (238, 224, 196), e)
+    for i in range(3):
+        a, b = -.56 + .373 * i, -.40 + .267 * i
+        f.forme([(a * t, -.44 * t), ((a + .187) * t, -.44 * t), ((b + .133) * t, -.74 * t), (b * t, -.74 * t)], c, 0)
+    f.ligne([(-.56 * t, -.44 * t), (.56 * t, -.44 * t)], ENCRE, e)
+    return f.fin(bool(rng.integers(2)))
 
 
 def echelle(rng, h, a=0.0):
@@ -1440,6 +1459,14 @@ def bourg(ca, m, ville, style, w):
         if p[0] == 18 and semis.libre(x, y, w * 1.3):
             semis.ajoute(x, y, 0)
             objet(ca, tampon(("voile", int(w)), lambda r: voilier(r, w * 1.15), 3), x, y)
+    if r > w * 3.2:                                       # une place assez grande : puits, étals et lampes à leur vraie position
+        for genre, cle, faire, ecart in ((24, "puits", lambda q: fontaine(q, w * 1.5), 1.6), (17, "etal", lambda q: etal(q, w * .92), 1.12), (20, "lampe", lambda q: lanterne(q, w * .85), 1.2)):
+            for p in ville["pieces"]:
+                x, y = ca.px(p[2], p[3])
+                x, y = cx + (x - cx) * 1.12, cy + (y - cy) * 1.12
+                if p[0] == genre and semis.libre(x, y, w * ecart):
+                    semis.ajoute(x, y, 0)
+                    objet(ca, tampon((cle, int(w)), faire, 5), x, y + w * .1)
     ca.bloc.ellipse([cx - r * .5, cy - r * .4, cx + r * .5, cy + r * .4], fill=255)
 
 
@@ -1649,7 +1676,7 @@ def semer(m, ca, ident, t):
     paisible = {e["id"] for e in W["species"] if e["disposition"] == "passive"}
     for h in W["herds"]:
         X, Y = ca.px(*h["graze"])
-        if h["species"] in paisible and h["zone"] == ident and libre(ca, X, Y) and semis.libre(X, Y, t * .8) and ca.eau[min(N - 1, max(0, int(Y))), min(N - 1, max(0, int(X)))] < .3:
+        if h["species"] in paisible and (h["zone"] == ident or ident is None) and libre(ca, X, Y) and semis.libre(X, Y, t * .8) and ca.eau[min(N - 1, max(0, int(Y))), min(N - 1, max(0, int(X)))] < .3:
             semis.ajoute(X, Y, 0)
             objet(ca, tampon(("troupeau", int(t)), lambda r: troupeau(r, t * .40, int(r.integers(2, 4))), 5), X, Y)
     return lieux
@@ -1685,6 +1712,55 @@ def carte_zone(m, ident, S=3):
     preparer_objets(ca)
     lieux = semer(m, ca, ident, float(np.clip(12 + 9 * k, 14.5, 22)))
     voiles(ca, 3 if (f["eau"] > .9).mean() > .22 else 1, 26 * S)
+    poser_objets(ca)
+    return ca, lieux
+
+
+def rose(rng, t):
+    """Rose des vents sans lettres : huit branches, le nord marqué d'une flamme de jade."""
+    f = Plume(t * 1.1, t * 1.25, t * 1.1, t * 1.1)
+    e = max(1.0, t * .012)
+    f.ovale(0, 0, .80 * t, .80 * t, None, e * 1.4, (94, 62, 40))
+    f.ovale(0, 0, .74 * t, .74 * t, None, e * .8, (94, 62, 40))
+    for i in range(32):
+        a = i * math.pi / 16
+        f.ligne([(math.sin(a) * .74 * t, -math.cos(a) * .74 * t), (math.sin(a) * .80 * t, -math.cos(a) * .80 * t)], (94, 62, 40), e * (1.6 if i % 4 == 0 else .8))
+    for tour_, long, large in ((math.pi / 4, .60, .13), (0, 1.0, .17)):
+        for i in range(4):
+            a = i * math.pi / 2 + tour_
+            u, v = (math.sin(a), -math.cos(a)), (math.cos(a), math.sin(a))
+            bout = (u[0] * long * t, u[1] * long * t)
+            for s, c in ((-1, (236, 216, 172)), (1, (150, 84, 58) if tour_ == 0 else (92, 120, 116))):
+                q = large * .75
+                f.forme([(0, 0), ((u[0] * q + s * v[0] * q) * t, (u[1] * q + s * v[1] * q) * t), bout], c, e)
+    f.ovale(0, 0, .11 * t, .11 * t, (214, 168, 92), e)
+    f.ovale(0, 0, .05 * t, .05 * t, (103, 216, 196), e * .8)
+    f.forme(lisser([(0, -1.20 * t), (.055 * t, -1.06 * t), (0, -.99 * t), (-.055 * t, -1.06 * t), (0, -1.20 * t)], 5), (103, 216, 196), e)
+    return f.fin()
+
+
+def carte_monde(m, W=2048, S=2, t=13.0):
+    """La grande carte : Oréa entière, 4032 m, couchée dans sa mer."""
+    ca = Carte("monde", W / 4032, 0, 0, W=W, S=S, utile=(0, 0, W, W))
+    e = W / 2048
+    f = champs(m, ca)
+    f["mer_partout"] = 1.0
+    peindre_fond(ca, f)
+    vagues(ca, .8)
+    # Rhumbs : les lignes de vent partent de la rose, à peine visibles, sur l'eau seulement.
+    cx, cy = 300 * e, 1748 * e
+    im = Image.new("L", (ca.N, ca.N), 0)
+    d = ImageDraw.Draw(im)
+    for i in range(32):
+        a = i * math.pi / 16
+        d.line([(cx * S, cy * S), ((cx + math.cos(a) * 3000) * S, (cy + math.sin(a) * 3000) * S)], fill=255 if i % 4 == 0 else 150, width=max(1, int(.8 * S)))
+    l = flou(np.asarray(im, np.float32) / 255, .35 * S) * ca.eau * seuil(ca.d_terre, 6, 24) * seuil(ca.cadre(), 8, 60)
+    ca.img += (np.array([.88, .92, .82], np.float32) - ca.img) * (l * .26)[..., None]
+    preparer_objets(ca)
+    interdire(ca, cx * S, cy * S, 190 * e * S)
+    lieux = semer(m, ca, None, t * e)
+    voiles(ca, 9, 34 * e * S, 60)
+    objet(ca, tampon("rose", lambda r: rose(r, 128 * e * S), 1), cx * S, cy * S, fantome=False)
     poser_objets(ca)
     return ca, lieux
 
@@ -2051,9 +2127,14 @@ class Ville:
         self.semis, self.rues, self.lieux = Semis(w * ca.S), [], []
         self.m = Image.new("L", (ca.N, ca.N), 0)
         self.d = ImageDraw.Draw(self.m)
+        self.ech = 1.0                                                     # agrandit le bourg autour du centre de la carte
+
+    def z(self, pts):
+        return [(256 + (x - 256) * self.ech, 256 + (y - 256) * self.ech) for x, y in pts]
 
     def rue(self, pts, l=7.0, courbe=True):
         S = self.ca.S
+        pts = self.z(pts)
         P = lisser(pts, 8) if courbe and len(pts) > 2 else pts
         Q = [(x * S, y * S) for x, y in P]
         for d in (self.d, self.ca.bloc):
@@ -2066,6 +2147,7 @@ class Ville:
 
     def place(self, x, y, rx, ry=None):
         S, ry = self.ca.S, ry or rx * .72
+        (x, y), = self.z([(x, y)])
         for d in (self.d, self.ca.bloc):
             d.ellipse([(x - rx) * S, (y - ry) * S, (x + rx) * S, (y + ry) * S], fill=255)
 
@@ -2084,7 +2166,11 @@ class Ville:
         lavis(ca.img, np.array([.62, .55, .60], np.float32), np.clip(m - ds, 0, 1) * .5 * ca.fort)
         self.masque = m
 
-    def maison(self, x, y, etages=None, auvent=None, w=None, tourne=0.0, style=None, force=True, pas=1.02):
+    def maison(self, x, y, *a, **plus):
+        (x, y), = self.z([(x, y)])
+        return self._maison(x, y, *a, **plus)
+
+    def _maison(self, x, y, etages=None, auvent=None, w=None, tourne=0.0, style=None, force=True, pas=1.02):
         S, rng = self.ca.S, self.ca.rng
         w = w or self.w * float(rng.uniform(.90, 1.10))
         X, Y = x * S, y * S
@@ -2114,11 +2200,12 @@ class Ville:
                 ex = l / 2 + w * (.62 if abs(nx) > .5 else .16 if ny < 0 else .86)
                 px_, py_ = x + nx * ex, y + ny * ex + (w * .30 if abs(nx) > .5 else 0)
                 if dedans is None or dedans(px_, py_):
-                    self.maison(px_, py_, **plus)
+                    self._maison(px_, py_, **plus)
 
     def pose(self, cle, faire, x, y, r=0.0, rang=0, force=1.0, n=1):
         """Un tampon unique ; `r` réserve la place autour."""
         S = self.ca.S
+        (x, y), = self.z([(x, y)])
         objet(self.ca, tampon((self.ca.id, cle), faire, n), x * S, y * S, force, False, rang)
         if r:
             interdire(self.ca, x * S, (y - r * .3) * S, r * S)
@@ -2126,6 +2213,7 @@ class Ville:
 
     def note(self, ident, nom, genre, x, y, **plus):
         ca = self.ca
+        (x, y), = self.z([(x, y)])
         self.lieux.append({"id": ident, "nom": nom, "type": genre, "zone": ca.id, "m": [round((x - 256) / ca.k, 1), round((y - 256) / ca.k, 1)], "px": [round(x, 1), round(y, 1)], **plus})
 
     def lampes(self, pts, pas=26, t=11, c=(255, 200, 110), cote=0.0):
@@ -2171,9 +2259,13 @@ def ciel(ca, corps, n=26, t=38, teintes=((236, 238, 226), (222, 230, 224))):
     f = seuil(ca.cadre(), 6, 40)
     d = distance(corps > .5, int(30 * S)) / S
     k = 0
+    b = RONDE["ferries"]["berth_m"]
+    bx, by, bas = 256 + b[0] * ca.k, 256 + b[1] * ca.k, 256 + (RONDE["pier"]["reach_m"] + 20) * ca.k
     for _ in range(5000):
         x, y = rng.uniform(0, N, 2)
         i, j = int(y), int(x)
+        if abs(x / S - 256) < 42 and 256 < y / S < bas + 22 or abs(x / S - bx) < 44 and by - 44 < y / S < by + 26:
+            continue                                                       # le ponton et les passeurs restent dégagés
         if corps[i, j] < .02 and d[i, j] > 9 and semis.libre(x, y, t * S * 1.15):
             semis.ajoute(x, y, 0)
             l = t * rng.uniform(.6, 1.05)
@@ -2184,16 +2276,13 @@ def ciel(ca, corps, n=26, t=38, teintes=((236, 238, 226), (222, 230, 224))):
                 break
 
 
-def carene(ca, U, V, demi_m, sol, ecaille_, dome=52, tete=1.0, queue=.8, pattes=()):
+def carene(ca, U, V, demi_m, sol, ecaille_, dome=52, tete=1.0, queue=.8):
     """Dos d'un Titan en marche, tête à l'est. `demi_m` : demi-largeur de sa carapace, en mètres."""
     S, N, rng = ca.S, ca.N, ca.rng
     hw = demi_m * ca.k
     x = U - 256
     large = hw * (1 - (.34 * tete) * seuil(x, 130, 250) - (.34 * queue) * seuil(-x, 130, 250)) * (1 - .055 * np.abs(np.sin(x * math.pi / 58)) ** .7)
     f = large - np.abs(V - 256) + bruit(rng, (N, N), 16 * S, 2) * 2.2
-    for px_, r in pattes:                                              # hanches, vues d'en haut
-        for sgn in (-1, 1):
-            f = np.maximum(f, r - np.hypot((U - px_) * .8, V - 256 - sgn * hw * .98))
     corps = seuil(f, -1, 1)
     H = dome * np.sqrt(np.clip(1 - np.clip(np.abs(V - 256) / (large + 1), 0, 1) ** 2, 0, 1)) + bruit(rng, (N, N), 40 * S, 3) * 5
     centre = seuil(f + bruit(rng, (N, N), 12 * S, 2) * 4, hw * .16, hw * .30)
@@ -2216,7 +2305,8 @@ RONDE = {}
 
 def quai_volant(v, xp=256, c=(.70, .56, .42)):
     """Le ponton de droite, d'où descendent les nacelles, et le mouillage des passeurs à gauche (données de la Ronde)."""
-    ca, S = v.ca, v.ca.S
+    ca, S, ech = v.ca, v.ca.S, v.ech
+    v.ech = 1.0
     w = marche(ca.id)
     p = RONDE["pier"]
     y0, y1, l = 256 + (w["half_width_m"] - 26) * ca.k, 256 + p["reach_m"] * ca.k, p["width_m"] * ca.k
@@ -2237,6 +2327,7 @@ def quai_volant(v, xp=256, c=(.70, .56, .42)):
     x, y = 256 + b[0] * ca.k, 256 + b[1] * ca.k
     v.pose("passeur", lambda r: passeur(r, 30 * S), x, y + 4, 16)
     v.note("passeur", "Mouillage des passeurs", "quai", x, y)
+    v.ech = ech
 
 
 def passeur(rng, t):
@@ -2258,9 +2349,10 @@ def passeur(rng, t):
 def lieu_ostrelle(R):
     """Ville d'horaires, de quais et de caravanes : rues d'équerre, maisons au cordeau, beffroi à horloge."""
     ca, U, V = feuille("ostrelle", .86)
-    corps, centre, f = carene(ca, U, V, 180, (.74, .66, .48), (.62, .50, .40), pattes=((256, 30),))
+    corps, centre, f = carene(ca, U, V, 180, (.74, .66, .48), (.62, .50, .40))
     ciel(ca, corps)
-    v = Ville(ca, "ostrelle", 17)
+    v = Ville(ca, "ostrelle", 20.5)
+    v.ech = 1.13
     ys, xs = (182, 219, 256, 293, 330), (110, 183, 329, 402)
     for y in ys:
         v.rue([(66, y), (446, y)] if y == 256 else [(88, y), (418, y)], 9 if y == 256 else 5.5, False)
@@ -2280,8 +2372,8 @@ def lieu_ostrelle(R):
     v.note("greffe", "Porte du Greffe des Serments", "donjon", 452, 246, vers="oath_registry")
     for y in ys:
         for x in np.arange(122, 412, 20.5):
-            v.maison(x, y - 7, 2 if y in (219, 256) and int(x) % 3 == 0 else 1, y == 256 and int(x) % 4 == 0, 17, pas=1.0)
-    v.lampes([(110, 262), (402, 262)], 36, 11)
+            v.maison(x, y - 6, 2 if y in (219, 256) and int(x) % 3 == 0 else 1, y == 256 and int(x) % 4 == 0, 20.5, pas=1.0)
+    v.lampes(v.z([(110, 262), (402, 262)]), 36, 11)
     bosquet(ca, ["amber_tree", "sapin", "vert"], 1400, 13, 12, lambda i, j: f[i, j] > 5 and (centre[i, j] < .95 or U[i, j] < 100 or U[i, j] > 415))
     poser_objets(ca)
     return ca, v.lieux
@@ -2290,12 +2382,13 @@ def lieu_ostrelle(R):
 def lieu_vesperine(R):
     """L'arrière-garde : un grand mur que toute la ville tient, étais, cordes, et le feu toujours allumé."""
     ca, U, V = feuille("vesperine", .88)
-    corps, centre, f = carene(ca, U, V, 170, (.68, .62, .54), (.52, .44, .50), dome=62, queue=1.1)
-    lavis(ca.img, np.array([.86, .76, .86], np.float32), np.full(U.shape, .42, np.float32) * ca.fondu)
+    corps, centre, f = carene(ca, U, V, 170, (.74, .67, .52), (.58, .49, .47), dome=58, queue=1.1)
+    lavis(ca.img, np.array([.94, .78, .74], np.float32), np.full(U.shape, .40, np.float32) * ca.fondu)
     ciel(ca, corps, teintes=((238, 222, 222), (220, 212, 226)))
-    v = Ville(ca, "vesperine", 17, (.72, .63, .58))
+    v = Ville(ca, "vesperine", 20.5, (.80, .70, .60))
+    v.ech = 1.13
     mur = [(150, 146), (118, 190), (106, 256), (120, 322), (154, 364)]
-    m = lisser(mur, 10)
+    m = lisser(v.z(mur), 10)
     r1 = v.rue([(134, 256), (210, 250), (292, 262), (376, 254), (440, 258)], 9)
     r2 = v.rue([(172, 170), (232, 196), (300, 190), (372, 204)], 6)
     r3 = v.rue([(174, 344), (236, 322), (306, 330), (380, 312)], 6)
@@ -2322,7 +2415,7 @@ def lieu_vesperine(R):
     a = np.asarray(im.resize((ca.N, ca.N)), np.float32) / 255
     ca.img += (a[..., :3] - ca.img) * a[..., 3:]
     for x, y in m:
-        interdire(ca, x * S, y * S, 11 * S)
+        interdire(ca, x * S, y * S, 13 * S)
     v.note("mur", "Le grand mur", "repere", 112, 256, invente=True)
     v.pose("feu", lambda r: phare(r, 58 * S), 424, 250, 17, 1)
     v.note("feu", "Le feu de Vesperine", "repere", 424, 244)
@@ -2331,9 +2424,9 @@ def lieu_vesperine(R):
     v.note("pont", "Pont du capitaine", "repere", 378, 256, invente=True)
     for r, l in ((r1, 9), (r2, 6), (r3, 6)):
         v.border(r, l, 1.10)
-    v.border([(150, 200), (150, 310)], 6, 1.2, (-1,))
-    v.border([(330, 192), (322, 258), (334, 324)], 6, 1.2)
-    v.border([(226, 200), (226, 316)], 6, 1.2)
+    v.border(v.z([(150, 200), (150, 310)]), 6, 1.2, (-1,))
+    v.border(v.z([(330, 192), (322, 258), (334, 324)]), 6, 1.2)
+    v.border(v.z([(226, 200), (226, 316)]), 6, 1.2)
     v.lampes(r1, 30, 11)
     bosquet(ca, ["sapin", "tide_maple"], 1300, 13, 12, lambda i, j: f[i, j] > 5 and U[i, j] > 100 and (centre[i, j] < .9 or U[i, j] > 400))
     poser_objets(ca)
@@ -2344,9 +2437,10 @@ def lieu_cindre(R):
     """Cité des forges : la plaie au milieu, qu'on contourne, et les cheminées tout autour."""
     ca, U, V = feuille("cindre", .82)
     S, N, rng = ca.S, ca.N, ca.rng
-    corps, centre, f = carene(ca, U, V, 200, (.44, .38, .36), (.42, .33, .31), dome=58, pattes=((150, 26), (362, 26)))
+    corps, centre, f = carene(ca, U, V, 200, (.60, .51, .43), (.47, .37, .33), dome=54)
     ciel(ca, corps, teintes=((206, 192, 184), (186, 176, 176)))
-    v = Ville(ca, "cindre", 17, (.60, .50, .44))
+    v = Ville(ca, "cindre", 20.5, (.72, .61, .52))
+    v.ech = 1.13
     cx, cy = 246, 254
     anneau = [(cx + 52 * math.cos(a), cy + 40 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)]
     v.rue(anneau, 9)
@@ -2359,15 +2453,18 @@ def lieu_cindre(R):
     v.rue([(256, cy + 38), (256, 410)], 9, False)
     v.paver(4.2)
     # La plaie : puits de cendre, lueur rouge au fond.
-    r = np.hypot((U - cx) / 36, (V - cy) / 27) + bruit(rng, (N, N), 9 * S, 2) * .05
+    (cx, cy), = v.z([(cx, cy)])
+    r = np.hypot((U - cx) / 41, (V - cy) / 31) + bruit(rng, (N, N), 9 * S, 2) * .05
     puits = seuil(-r, -1.02, -.96)
-    fond = mel(np.array([.92, .36, .20], np.float32), np.array([.18, .10, .11], np.float32), seuil(r + bruit(rng, (N, N), 6 * S, 2) * .10, .12, .78)[..., None])
+    fond = mel(np.array([1.0, .62, .28], np.float32), np.array([.30, .11, .10], np.float32), seuil(r + bruit(rng, (N, N), 6 * S, 2) * .10, .20, .92)[..., None])
     ca.img += (fond - ca.img) * puits[..., None]
     for q in (.98, .74, .50):
         poser_encre(ca, np.exp(-((r - q) / .028) ** 2) * .8)
-    interdire(ca, cx * S, cy * S, 40 * S)
-    v.pose("ancre", lambda r: ancre(r, 28 * S), cx, cy + 9, 0, 1)
+    interdire(ca, cx * S, cy * S, 45 * S)
+    v.ech = 1.0
+    v.pose("ancre", lambda r: ancre(r, 34 * S), cx, cy + 12, 0, 1)
     v.note("plaie", "Plaie de Cindre", "donjon", cx, cy, vers="cindre_wound")
+    v.ech = 1.13
     quai_volant(v)
     v.pose("fourneau", lambda r: cheminee(r, 52 * S), 424, 248, 22, 1)
     v.pose("porte", lambda r: porte_donjon(r, 24 * S, (255, 130, 60)), 444, 262, 16, 1)
@@ -2379,8 +2476,8 @@ def lieu_cindre(R):
     v.note("dispensaire", "Dispensaire", "repere", 150, 256)
     v.note("terrasse", "Terrasse que personne n’a balayée", "lieu_dit", 352, 356)
     for r_, l in ((r1, 7), (r2, 7), (r3, 6), (r4, 6), (r5, 6), (r6, 6), (anneau, 9)):
-        v.border(r_, l, 1.08, auvent=None)
-    g = seuil(1 - np.hypot((U - 352) / 30, (V - 352) / 13), 0, .5)          # du vert sous la cendre
+        v.border(v.z(r_) if r_ is anneau else r_, l, 1.08, auvent=None)
+    g = seuil(1 - np.hypot((U - 364) / 34, (V - 364) / 15), 0, .5)          # du vert sous la cendre
     lavis(ca.img, np.array([.46, .60, .30], np.float32), g * .8)
     for x, y in ((338, 354), (350, 350), (362, 356), (356, 361)):
         v.pose("pousse", lambda r: touffe(r, "fougere", 8 * S), x, y, 0)
@@ -2400,10 +2497,11 @@ def braises(ca, ou, n):
 def lieu_aumelin(R):
     """La cité des paires : deux moitiés qui se répondent, maisons mitoyennes, arbres et tours par deux."""
     ca, U, V = feuille("aumelin", .80)
-    corps, centre, f = carene(ca, U, V, 205, (.64, .68, .46), (.66, .56, .44), dome=50, pattes=((174, 26), (338, 26)))
+    corps, centre, f = carene(ca, U, V, 205, (.64, .68, .46), (.66, .56, .44), dome=50)
     ciel(ca, corps)
     S = ca.S
-    v = Ville(ca, "orea", 15.5)
+    v = Ville(ca, "orea", 18.5)
+    v.ech = 1.12
     r = []
     for s in (-1, 1):                                                    # deux boucles jumelles qui se touchent
         r.append(v.rue([(256 + s * (74 + 66 * math.cos(a)), 256 + 54 * math.sin(a)) for a in np.linspace(math.pi, 3 * math.pi, 29)], 7))
@@ -2418,7 +2516,7 @@ def lieu_aumelin(R):
     quai_volant(v)
     im = Image.new("RGBA", (ca.N, ca.N), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    arc = [((256 + 17 * u) * S, (232 - 7 * (1 - u * u)) * S) for u in np.linspace(-1, 1, 15)]
+    arc = [((256 + 19 * u) * S, (232 - 7 * (1 - u * u)) * S) for u in np.linspace(-1, 1, 15)]
     for l, c in ((5.2, ENCRE), (3.4, (196, 150, 100))):
         d.line(arc, fill=(*c, 255), width=int(l * S), joint="curve")
     a = np.asarray(im, np.float32) / 255
@@ -2434,6 +2532,7 @@ def lieu_aumelin(R):
     # Maisons par paires : un mur en commun.
     def paire(x, y, et, au):
         w = v.w
+        (x, y), = v.z([(x, y)])
         if not v.semis.libre(x * S, y * S, w * 1.75 * S) or any(not libre(ca, (x + q) * S, (y - 3) * S) for q in (-14, 0, 14)):
             return
         v.semis.ajoute(x * S, y * S, 0)
@@ -2453,7 +2552,7 @@ def lieu_aumelin(R):
     for _ in range(1500):                                                  # arbres par deux
         x, y = ca.rng.uniform(0, ca.N / 2), ca.rng.uniform(0, ca.N)
         i, j, j2 = int(y), int(x), int(ca.N - 1 - x)
-        if f[i, j] > 6 and f[i, j2] > 6 and (centre[i, j] < .9 or ca.rng.random() < .3) and libre(ca, x, y) and libre(ca, j2, y) and semis.libre(x, y, 14 * S):
+        if f[i, j] > 6 and f[i, j2] > 6 and (centre[i, j] < .9 or ca.rng.random() < .06) and libre(ca, x, y) and libre(ca, j2, y) and semis.libre(x, y, 21 * S):
             semis.ajoute(x, y, 0)
             e = ("vert", "rib_tree", "tide_maple")[ca.rng.integers(3)]
             forme, tons = FEUILLES[e]
@@ -2472,7 +2571,7 @@ def lieu_lauze(R):
     q = (U - axe) / 210
     H = 135 * np.abs(q) ** 2.1 + bruit(rng, (N, N), 62 * S, 4) * 26 * np.clip(np.abs(q) * 1.6, .1, 1) + (512 - V) * .05
     ondes = [(70, -8), (92, 70), (142, 150), (132, 226), (164, 300), (236, 372), (262, 440), (322, 520)]
-    P = np.array(lisser(ondes, 10))
+    P = np.array(lisser(ondes, 60))
     d = np.full((N // S, N // S), 9e9, np.float32)
     yy, xx = np.mgrid[0:N // S, 0:N // S]
     for x, y in P:
@@ -2642,7 +2741,7 @@ def lieu_halmyre(R):
     n1 = bruit(rng, (N, N), 52 * S, 4)
     bord = np.minimum(np.minimum(U - 19, 493 - U), np.minimum(V, 512 - V)) + n1 * 22
     dedans = seuil(bord, 8, 26)
-    H = 40 * (np.abs(V - 256) / 200) ** 2 + n1 * 22
+    H = 34 * (np.abs(V - 256) / 200) ** 2 + n1 * 10
     coul = mel(np.array([.40, .58, .56], np.float32), np.array([.20, .38, .43], np.float32), seuil(np.abs(V - 256) + n1 * 40, 90, 220)[..., None])
     peindre_fond(ca, {"H": H, "coul": coul, "eau": np.zeros((N, N), np.float32), "dedans": dedans, "pente_ref": .8})
     lavis(ca.img, np.array([.44, .66, .68], np.float32), dedans * .55)
@@ -2764,7 +2863,7 @@ def lieu_breach(R):
     sol = seuil(b / S - joint - 8 * seuil(66 - loin + c * 40, 0, 40), -.8, 1.0)
     sol = np.maximum(sol, garde)
     dedans = seuil(np.minimum(np.minimum(U - 19, 493 - U), np.minimum(V, 512 - V)) + n1 * 20, 8, 28)
-    H = 24 * n1 + 12 * c * (joint > 1) + 34 * seuil(loin + n1 * 30, 120, 230)
+    H = 9 * n1 + 8 * c * (joint > 1) + 22 * seuil(loin + n1 * 30, 120, 230)
     cote = seuil(U - ax, -20, 20)[..., None]
     coul = mel(np.array([.56, .60, .52], np.float32), np.array([.60, .54, .62], np.float32), cote)
     peindre_fond(ca, {"H": H, "coul": coul, "eau": np.zeros((N, N), np.float32), "dedans": dedans, "vide": np.zeros((N, N), np.float32), "pente_ref": .9})
@@ -3052,7 +3151,7 @@ def lieu_cindre_forges(R):
     dedans = seuil(np.minimum(np.minimum(U - 19, 493 - U), np.minimum(V, 512 - V)) + n1 * 18, 8, 28)
     peau = seuil(-np.hypot((U - 400) / 1.0, (V - 150) / 1.15) + n1 * 16, -112, -92)
     fosse = np.hypot((U - 200) / 1.25, (V - 392) / .86) + n2 * 2
-    H = n1 * 13 + 16 * peau * np.clip(1 - np.hypot(U - 400, V - 150) / 150, 0, 1) - 26 * seuil(-fosse, -62, -50)
+    H = n1 * 5 + 11 * peau * np.clip(1 - np.hypot(U - 400, V - 150) / 150, 0, 1) - 26 * seuil(-fosse, -62, -50)
     coul = mel(np.array([.48, .42, .39], np.float32), np.array([.78, .34, .24], np.float32), peau[..., None])
     peindre_fond(ca, {"H": H, "coul": coul, "eau": np.zeros((N, N), np.float32), "dedans": dedans, "pente_ref": .9})
     b, c = voronoi(rng, N, 25 * S, .8)

@@ -244,7 +244,7 @@ class Etabli:
             m=self.bpy.data.materials.new('Verre');m.use_nodes=True
             n=m.node_tree.nodes;L=m.node_tree.links;p=n['Principled BSDF']
             E=lambda q,k,v:setattr(q.inputs[k],'default_value',v)
-            E(p,'Base Color',(*rvb(teinte),1.));E(p,'Roughness',rugo);E(p,'Coat Weight',1.);E(p,'Coat Roughness',.03)
+            E(p,'Base Color',(*[.22*c for c in rvb(teinte)],1.));E(p,'Roughness',rugo);E(p,'Coat Weight',1.);E(p,'Coat Roughness',.03)
             t=n.new('ShaderNodeBsdfTransparent');E(t,'Color',(*[.55+.45*c for c in rvb(teinte)],1.))
             w=n.new('ShaderNodeLayerWeight');E(w,'Blend',.28)
             r=n.new('ShaderNodeMapRange');E(r,'From Min',.0);E(r,'From Max',.92);E(r,'To Min',epais);E(r,'To Max',bord)
@@ -345,14 +345,14 @@ class Etabli:
         me.update()
         return self._lie(nom,me,mat)
 
-    def grille(self,f,nu,nv,mat,ep=0.,ferme_u=False,uv=True,lisse=True,garde=None):
+    def grille(self,f,nu,nv,mat,ep=0.,ferme_u=False,uv=True,lisse=True,garde=None,uvf=None):
         """Nappe paramétrique f(u, v) -> (x, y, z), avec épaisseur facultative."""
         U=nu if ferme_u else nu+1
         som=[];uvs=[]
         for j in range(nv+1):
             for i in range(U):
                 u,v=i/nu,j/nv
-                som.append(f(u,v));uvs.append((u,v))
+                som.append(f(u,v));uvs.append(uvf(u,v) if uvf else (u,v))
         fa=[]
         for j in range(nv):
             for i in range(nu):
@@ -377,8 +377,6 @@ class Etabli:
                 q=r*(forme(a,(z-z0)/((z1-z0) or 1)) if forme else 1.)
                 som.append((q*math.cos(a),q*math.sin(a),z));uvs.append((i/n,j/(k-1)))
         fa=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(k-1) for i in range(n)]
-        for j in (0,k-1):
-            if profil[j][0]>1e-3:fa.append(tuple(j*n+i for i in (range(n) if j else reversed(range(n)))))
         o=self.maille(som,fa,mat,lisse,uvs if uv else None)
         self.normales(o)
         return o
@@ -607,6 +605,8 @@ def eclairer(s,taille):
     panneau('LisiereG',(-1.,.55,-.62),(500,1500),15.,(.42,.74,1.))
     panneau('LisiereD',(1.,.75,-.70),(500,1500),19.,(.50,.82,1.))
     panneau('Face',(.25,.25,1.),(900,900),3.2,(1.,.95,.88))
+    for nom in ('Face','Bas'):                              # Pas de reflet en sourire sur les objets brillants.
+        bpy.data.objects[nom].visible_glossy=False
     for nom,k in (('Clef',1.12),('Bas',.55),('Contre',.8)):
         o=bpy.data.objects.get(nom)
         if o:o.data.energy*=k
@@ -757,6 +757,7 @@ def fabriquer(nom,o):
     eclairer(s,o.rendu)
     e=Etabli(s,Atelier(s),sum(map(ord,nom)))
     recette(e)
+    if getattr(e,'reflet_bas',False):bpy.data.objects['Bas'].visible_glossy=True
     cadrer(s,e)
     brut=Path(o.brut)/f'{nom}.exr'
     s.render.filepath=str(brut)
@@ -1051,7 +1052,7 @@ def fibre_nervure(e):
 def seve_ambree(e):
     """Goutte d'ambre énorme qui perle d'une écorce moussue."""
     e.pose(8,-22,0)
-    am=e.gemme('#8a2c00','#ee8a12','#ffdf86',force=.62,facettes=0.,grain=.016,rugo=.04)
+    am=e.gemme('#7a2000','#e87808','#ffd060',force=.85,facettes=0.,grain=.022,rugo=.04)
     ec=e.peint('#24150f','#7d5a40','#4a3023',arete='#cfa57c',rugo=.8,grain=.13,relief=.6,etire=(.4,2.,2.),ao=7)
     o=e.boule(1.,ec,(0,3,84),(43,16,13),bosses=.30,maille=.11,graine=4,n=90)
     for i,(x,z,r,l) in enumerate(((-30,86,38,30),(24,92,-52,26))):
@@ -1064,8 +1065,6 @@ def seve_ambree(e):
     e.fil([(-1,-5,80),(0,-6,66),(0,-6,54)],((0,8),(.5,6.5),(1,10)),am,lisser=8)
     e.goutte(26,7.5,am).location=(-24,-9,52);e.fil([(-24,-8,82),(-24,-9,70)],((0,4.4),(1,1.6)),am)
     e.goutte(17,5.2,am).location=(22,-9,64)
-    bu=e.feu('#ffe9a0','#ffc14a','#ffeec0',force=.8,doux=.8,opacite=.8)
-    for x,y,z,r in ((-13,-27,30,1.5),(-10,-30,35,1.),(-15,-25,38,.9),(-9,-31,27,.8)):e.boule(r,bu,(x,y,z),n=18)
     with e.groupe() as g:
         fe=e.peint('#3b5a1e','#b7cf5c',arete='#eef6b0',rugo=.45,grain=.2,relief=.2)
         e.feuille(30,15,fe,nerf=fe)
@@ -1280,7 +1279,7 @@ def eclat_masque(e):
     e.grille(f,200,260,por,ep=2.8,garde=garde)
     dor=[(fis(y)*W+.4,-z(fis(y),y)-1.2,y*H) for y in np.linspace(-.97,.97,120)]
     e.fil(dor,.95,e.k.or_pale)
-    e.boule(9.5,e.feu('#e6d8ff','#9a78ff','#4a24b0',force=1.2,doux=.2),(15,-10,8),(1.2,.35,.6),n=30)
+    e.boule(9.5,e.feu('#a88aff','#5a34d8','#1c0c60',force=1.,doux=.2),(15,-10,8),(1.2,.35,.6),n=30)
     for x,zz,s,r in ((-27,26,9,20),(-31,-4,6.5,70),(-26,-36,8,120)):
         o=e.roche((s,2.6,s*1.2),e.peint('#b8a58c','#f3e8d6',arete='#fff',rugo=.3,vernis=.6,grain=.1,relief=0),graine=int(zz)+60,coupes=5,biseau=.4);tourner(o,ry=r,rz=10,pos=(x,-20,zz))
     e.halo('#8a5cff',7,.26)
@@ -1379,49 +1378,48 @@ def perle(e):
 
 @icone('lisane_pearl')
 def nacre_lisane(e):
-    """Ormeau noué d'un ruban ; une petite lampe tient au creux de la nacre."""
-    e.pose(30,18,10)
-    na=e._m('nacre_claire',lambda:nacre(e))
-    dos=e.peint('#3b2b2a','#b98f86','#7a5650',arete='#fff0e0',rugo=.45,grain=.10,relief=.35,vernis=.4)
-    tours=1.38
+    """Ormeau de nacre noué d'un ruban ; une petite lampe attend au creux."""
+    e.pose(10,-16,12)
+    from mathutils import noise,Vector
+    na=nacre(e,.55);na.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.05
+    dos=e.peint('#3b2b2a','#c49c8c','#7a5650',arete='#fff0e0',rugo=.45,grain=.10,relief=.35,vernis=.4)
+    ct=lambda a:(1+.17*math.cos(a-2.6)+.08*math.cos(2*a+.9)+.05*math.cos(3*a-1.))*(1+.012*math.sin(a*23))
     def f(u,v,d=0.,k=1.):
-        a=tours*2*pi*u;R=6*math.exp(1.36*u*tours)
-        w=R*.98
-        c=(R-w*.5)
-        x=(c+w*.5*math.cos(pi*(1-v)))
-        h=-w*.42*math.sin(pi*v)**.8+d
-        return (x*math.cos(a)*1.02,h*k,x*math.sin(a)*1.02)
-    trous=[.60,.67,.735,.795,.85,.90]
-    def garde(u,v):
-        return not any(((u-t)/.0125)**2+((v-.86)/.045)**2<1 for t in trous)
-    with e.groupe() as g:
-        e.grille(lambda u,v:f(u,v,0,-1),260,46,na,ep=1.6,garde=garde,uv=False)
-        e.grille(lambda u,v:f(u,v,1.9,-1.05),260,46,dos,ep=1.2,garde=garde,uv=False)
-        bord=[f(u,1.,.2,-1) for u in np.linspace(.36,1,140)];e.fil(bord,((0,.6),(1,1.5)),e.k.or_)
-        e.fil([f(1.,v,.2,-1) for v in np.linspace(0,1,30)],1.3,e.k.or_)
-        l=e.feu('#fff2c0','#ffc558','#f07a18',force=1.6,doux=.9);x,y,z=f(.80,.5,0,-1)
-        e.boule(7.6,l,(x,y-9,z),n=36);e.goutte(17,5.,l).location=(x,y-11,z+2)
-        x,y,z=f(.95,.55,0,-1);e.boule(5.4,e._m('perle',lambda:perle(e)),(x,y-7,z),n=36);x,y,z=f(.64,.5,0,-1);e.boule(3.8,e._m('perle',lambda:perle(e)),(x,y-6,z),n=30)
-    g.a(0,0,0)
+        a=2*pi*u;r=v*ct(a)*k;p=24*(1-v**2.4)*(1+.25*math.cos(a-pi*1.4)*v)
+        p+=.8*math.sin(v*24+2*math.sin(a))*v*(1-v)*2+.9*noise.noise(Vector((math.cos(a)*v*4,math.sin(a)*v*4,2)))
+        return (36*r*math.cos(a),p+d,47*r*math.sin(a))
+    T=[(1.62+.27*i,.80,.050+.006*i) for i in range(7)]
+    def garde(u,v):return not any((((2*pi*u-a)*v*.9)/t)**2+((v-b)/t)**2<1 for a,b,t in T)
+    e.grille(f,300,90,na,ep=1.4,ferme_u=True,garde=garde,uv=False)
+    e.grille(lambda u,v:f(u,v,2.4,1.03),300,90,dos,ep=1.6,ferme_u=True,garde=garde,uv=False)
+    e.fil([f(u,1.012,.2) for u in np.linspace(0,1,200)],1.5,e.k.or_)
+    for a,b,t in T:x,y,z=f(a/2/pi,b,-.4);tourner(e.tourne([(t*41,-.7),(t*41+1.3,0),(t*41,.7),(t*41-.9,0),(t*41,-.7)],e.k.or_pale,n=26),rx=78,ry=-14,pos=(x,y,z))
+    sp=[f(.095+.0*t,.80,0) for t in (0,)][0]                # Volute de la coquille.
+    e.fil([(sp[0]+(11*(1-t)**1.2)*math.cos(9.5*t+2.6),sp[1]-3-3*t,sp[2]+(13*(1-t)**1.2)*math.sin(9.5*t+2.6)) for t in np.linspace(0,1,90)],((0,.8),(.35,2.6),(1,1.3)),na)
+    pe=perle(e)
+    for x,z,r in ((9,-20,7.2),(-5,-27,4.6),(15,-31,3.8)):e.boule(r,pe,(x,8-r*.5,z),n=40)
+    o=e.k.or_                                               # Petite lampe.
+    e.tourne([tuple(q) for q in courbe([(0,-9),(5,-9),(8.4,-5),(9,0),(6.4,3),(3.4,3.6)],6)],o,n=48,lisse=True).location=(-2,1,-3)
+    e.fil([(4,1,-4),(12,-1,-3),(14.5,-2,2)],((0,3.2),(1,1.9)),o,lisser=8);e.fil(courbe([(-10,1,-1),(-16,1,1),(-16,1,-7),(-10,1,-7)],8),1.1,o)
+    e.flamme(20,4.4,e.feu('#fff6d0','#ffc650','#ff7a1a',force=1.8,doux=.5),graine=3).location=(-2,-3,-1)
     ru=e.peint('#5c0f20','#e0485a','#a82438',arete='#ffc0b8',rugo=.42,grain=.15,relief=.12,velours=.6)
-    def ruban(q,l0,ro=0.):
+    def ruban(q,l0):
         q=courbe(q,14);t=np.gradient(q,axis=0);t/=np.linalg.norm(t,axis=1)[:,None]
         def g(u,v):
-            i=min(len(q)-1,int(u*(len(q)-1)));d=np.cross(t[i],[0,-1,.25]);d/=np.linalg.norm(d)+1e-9
-            return tuple(q[i]+d*(v-.5)*l0*(1-.25*math.sin(pi*u)*0)+np.array([0,-1,0])*1.2*math.sin(pi*v))
+            i=min(len(q)-1,int(round(u*(len(q)-1))));d=np.cross(t[i],[0,-1,.25]);d/=np.linalg.norm(d)+1e-9
+            return tuple(q[i]+d*(v-.5)*l0+np.array([0,-1,0])*1.2*math.sin(pi*v))
         return e.grille(g,len(q)-1,6,ru,ep=.7,uv=False)
-    x0,z0=-14,-27
-    ruban([(x0,-10,z0),(x0-17,-15,z0+13),(x0-28,-13,z0+4),(x0-16,-12,z0-5),(x0,-11,z0)],7)
-    ruban([(x0,-10,z0),(x0+12,-16,z0+15),(x0+25,-14,z0+9),(x0+15,-13,z0-4),(x0,-11,z0)],7)
-    ruban([(x0,-11,z0),(x0-7,-14,z0-14),(x0-16,-12,z0-24),(x0-15,-12,z0-37)],7.5);ruban([(x0,-11,z0),(x0+6,-14,z0-15),(x0+1,-13,z0-27),(x0+8,-12,z0-40)],7.5)
-    e.boule(4.6,ru,(x0,-14,z0),(1.1,.8,1),n=26)
-    e.halo('#ffb760',9,.40)
-
+    x0,z0=-26,-36
+    for s,h in ((-1,1.),(1,.92)):
+        ruban([(x0,-6,z0),(x0+s*8*h,-12,z0+8),(x0+s*17*h,-10,z0+4),(x0+s*10*h,-9,z0-4),(x0,-7,z0)],6.4)
+    ruban([(x0,-7,z0),(x0-5,-10,z0-9),(x0-11,-8,z0-15),(x0-10,-8,z0-24)],6.4);ruban([(x0,-7,z0),(x0+4,-10,z0-10),(x0+1,-9,z0-18),(x0+7,-8,z0-26)],6.4)
+    e.boule(4.,ru,(x0,-10,z0),(1.1,.8,1),n=26)
+    e.halo('#ffb760',9,.34)
 
 @icone('rust_crust')
 def croute_rouille(e):
     """Lamelles de rouille retroussées : la croûte a fleuri."""
-    e.pose(38,-24,0)
+    e.pose(50,-24,0)
     from mathutils import noise,Vector
     tons=(('#2a0f08','#8a3a18','#5a2410'),('#4a1c0b','#c25a20','#8a3a14'),('#5a2a10','#e58a3c','#b55a20'),('#7a3c16','#ffc06a','#d98438'))
     al=random.Random(2);z=0
@@ -1435,7 +1433,7 @@ def croute_rouille(e):
         e.grille(f,150,40,m,ep=2.6-.25*i,ferme_u=True,uv=False);z+=5.2
     m=e.peint('#4a1c0b','#e08a3a',rugo=.95,grain=.4,relief=.9,ao=3)
     for i in range(26):
-        a=al.uniform(0,2*pi);r=al.uniform(4,46);e.boule(al.uniform(1.1,3.),m,(r*math.cos(a),r*.9*math.sin(a),6+max(0,24-r)*.75+al.uniform(-1,2)),bosses=.5,maille=.7,graine=i,n=14)
+        a=al.uniform(0,2*pi);r=al.uniform(4,36);e.boule(al.uniform(1.1,3.),m,(r*math.cos(a),r*.9*math.sin(a),6+max(0,24-r)*.75+al.uniform(-1,2)),bosses=.5,maille=.7,graine=i,n=14)
     v=e.peint('#1c5a50','#7ad0b4',rugo=.8,grain=.4,relief=.6)
     for i in range(6):a=i*1.05+.4;e.boule(1.7,v,(5*math.cos(a),5*math.sin(a),24.5),bosses=.4,maille=.8,graine=i,n=14)
 
@@ -1476,7 +1474,7 @@ def meche_phare(e):
     br=e.peint('#1a1210','#7a5a40',rugo=.9,grain=.3,relief=.4,lueur='#ff7a20',force=.25)
     q=[]
     for i in range(130):
-        t=i/129;a=t*2*pi*2.15+.6;r=36-15*t;q.append((r*math.cos(a),r*.92*math.sin(a),5+13*t))
+        t=i/129;a=t*2*pi*2.15+.6;r=40-21*t;q.append((r*math.cos(a),r*.92*math.sin(a),5+15*t))
     x,y,z=q[-1]
     q+=[tuple(p) for p in courbe([(x,y,z),(x*.35,y*.1,z+7),(0,0,z+17),(0,0,z+36)],14)[1:]]
     toron(e,q,6.6,c,brins=3,pas=16,serre=.60)
@@ -1497,7 +1495,7 @@ def meche_phare(e):
 @icone('empty_plate')
 def assiette_vide(e):
     """Assiette de faïence bleue, ébréchée et vide, avec sa fourchette."""
-    e.pose(58,-18,-8)
+    e.pose(58,-18,-8);e.exposition=.74
     n=1024
     t=Toile('#eef0ea',n=n,grain=.05,graine=2)               # Peinte en polaire : x = angle, y = du centre au bord.
     al=random.Random(6)
@@ -1510,7 +1508,7 @@ def assiette_vide(e):
         t.trait([(x+.010*math.sin(k*1.7)+.03*l*(k/9),1-(.55-.25*l)*k/9) for k in range(10)],.0042,'#5b4632',haut=.15)
     t.tacher(lambda a,x,y:a*(1-.10*np.clip(1-abs(y-.62)*9,0,1)[...,None]))
     c,_,_,h=t.couches(.8)
-    m=e.imprime(c,None,None,h,rugo=.16,relief=.35,velours=0,vernis=1.,ao=9)
+    m=e.imprime(c,None,None,h,rugo=.30,relief=.35,velours=0,vernis=.45,ao=9)
     p=courbe([(0.01,0),(14,0),(25,.4),(29,2.2),(33,5.6),(40,7.6),(46,9.4),(47.6,10.6)],8)
     def garde(u,v):return not(abs(u-.605)<.020*max(0,(v-.90)/.10) or abs(u-.22)<.011*max(0,(v-.95)/.05))
     def f(u,v):
@@ -1529,26 +1527,32 @@ def assiette_vide(e):
 # ---------------------------------------------------------------- Matières
 @icone('caravan_hide_tuft')
 def touffe_caravane(e):
-    """Longue frange de laine torsadée, nouée d'un cordon rouge et d'une perle d'os."""
-    e.pose(10,-18,-16)
-    ms=[e.peint(a,b,rugo=.8,grain=.10,relief=.15,etire=(1.4,1.4,.25),ao=5,velours=.6,creux=(.22,.12,.08)) for a,b in (('#5a3718','#b98a4e'),('#8a5a2a','#e2bd7e'),('#a87a44','#f6e0ae'))]
+    """Mèche de toison : boucles épaisses sur un lambeau de cuir, cordon rouge et perle d'os."""
+    e.pose(12,-18,-14)
+    ms=[e.peint(a,b,rugo=.9,grain=.09,relief=.10,ao=6,velours=.9,creux=(.34,.20,.14)) for a,b in (('#6b4526','#b8875a'),('#9a6f44','#e4c39a'),('#c09a70','#fff0d8'))]
     al=random.Random(7);S=[[],[],[]]
-    for i in range(34):                                      # Mèches torsadées en éventail.
-        a=al.uniform(-1,1);b=al.uniform(-1,1)*(1-abs(a)*.4);l=al.uniform(66,86)*(1-.16*a*a)
-        q=courbe([(a*5,b*5,2),(a*13,b*9,-12),(a*25,b*14,-l*.5),(a*(28+al.uniform(-3,3)),b*15,-l)],14)
-        t=np.linspace(0,1,len(q));k=al.uniform(5,7);ph=al.uniform(0,6);R=np.interp(t,[0,.2,.7,1],[1.,2.5,2.2,.4])
-        for s in range(5):
-            f=t*k*2*pi*.55+2*pi*s/5+ph;S[(i+(s==0))%3].append([(x+r*math.cos(g),y+r*math.sin(g),z) for (x,y,z),r,g in zip(q,R,f)])
-    for m,L in zip(ms,S):e.fils(L,((0,1.),(.2,1.75),(.75,1.5),(1,.2)),m,resolution=2)
-    H=[]
-    for i in range(46):                                      # Houppe du haut.
-        a=al.uniform(0,2*pi);r=al.uniform(0,1);H.append([(r*4*math.cos(a),r*4*math.sin(a),6),(r*9*math.cos(a),r*8*math.sin(a),17),(r*15*math.cos(a+.3),r*12*math.sin(a+.3),24+al.uniform(-3,5)-6*r)])
-    e.fils(H,((0,1.7),(.6,1.5),(1,.2)),ms[1],resolution=2,lisser=6)
+    M=[(a,b) for b in (0,1,2) for a in np.linspace(-1,1,7-b)]
+    for i,(a,b) in enumerate(M):                              # Mèches ondulées, enroulées au bout.
+        a+=al.uniform(-.08,.08);l=(66-7*abs(a)*2-8*b)*al.uniform(.92,1.06);y=-6*b+4;ph=al.uniform(0,6);s=-1 if a<0 else 1
+        def axe(t):
+            x=a*(11+21*t**.7)+3.2*math.sin(t*9+ph)*t;z=-l*t
+            if t>.80:k=(t-.80)/.20*4.6;R=5.4;x+=s*R*(1-math.cos(k))*.8;z=-l*.80-R*math.sin(k)*1.1
+            return np.array([x,y-5*math.sin(pi*t)-3*b*t,z])
+        T=np.linspace(0,1,46);R=np.interp(T,[0,.18,.62,1],[2.2,4.6,4.1,.9])
+        for q in range(13):
+            f=2*pi*q/13+ph;r0=.55+.45*(q%3)/2;S[(i*2+q//4)%3].append([tuple(axe(t)+np.array([math.cos(f+t*5.5),math.sin(f+t*5.5)*.9,0])*r*r0) for t,r in zip(T,R)])
+    for m,L in zip(ms,S):e.fils(L,((0,1.1),(.25,1.55),(.8,1.35),(1,.3)),m,resolution=2)
+    cu=cuir(e,'#7a4526','#c88a54')
+    o=e.tourne([tuple(q) for q in courbe([(0,12),(9,11.4),(12.4,8),(13.4,1),(14.4,-7),(15.6,-9),(14.4,-9.6),(12,-7)],6)],cu,n=80,forme=lambda a,h:1+.02*math.sin(5*a),lisse=True);o.scale=(1,.72,1);e.bosseler(o,.7,.16,3)
+    for z in (6.4,-5.6):
+        for i in range(17):
+            a=pi+pi*(i+.5)/17;R=np.interp(z,[-7,1,8],[14.6,13.6,12.6])+.5;b=a+.09;e.fil([(R*math.cos(a),.72*R*math.sin(a),z-.8),((R+.8)*math.cos((a+b)/2),.72*(R+.8)*math.sin((a+b)/2),z),(R*math.cos(b),.72*R*math.sin(b),z+.8)],.62,ficelle(e,'#f4deb0','#a07a48'))
     ro=e.peint('#5a0e14','#dc4636',rugo=.55,grain=.4,relief=.2,velours=.6,ao=3)
-    for z in (0,4.2,8.4):toron(e,[(8.2*math.cos(a),7.6*math.sin(a),z+.8*math.sin(a+z)) for a in np.linspace(0,2*pi,40)],2.3,ro,pas=5)
-    q=courbe([(5,-8,3),(15,-13,-8),(19,-16,-24),(17,-17,-38)],10);toron(e,q,1.9,ro,pas=4)
-    e.tourne([tuple(p) for p in courbe([(1.4,-6),(5.2,-4),(6.4,0),(5.2,4),(1.4,6)],5)],e.k.ivoire,n=40).location=(17,-17,-43)
-    e.fil(boucle(17,-17,-43,6.2,40),.8,e.k.or_);e.k.gemme(0,0,2.6,e.k.jade).location=(17,-17,-51)
+    toron(e,courbe([(-5,0,8),(-8.6,0,21),(0,0,30),(8.6,0,21),(5,0,8)],12),2.3,ro,pas=5)
+    tourner(e.tourne([(4.4,-1.6),(6,0),(4.4,1.6),(3,0),(4.4,-1.6)],e.k.or_,n=30),rx=90,pos=(0,-9.9,1));e.k.gemme(0,0,3.4,e.k.jade).location=(0,-9.6,1)
+    q=courbe([(5,-9,2),(13,-15,-6),(18,-19,-18),(16,-20,-31)],10);toron(e,q,1.9,ro,pas=4)
+    e.tourne([tuple(q) for q in courbe([(1.4,-6),(5.2,-4),(6.4,0),(5.2,4),(1.4,6)],5)],e.k.ivoire,n=40).location=(16,-20,-36)
+    e.fil(boucle(16,-20,-36,6.2,40),.8,e.k.or_);e.k.gemme(0,0,2.6,e.k.jade).location=(16,-20,-44)
 
 
 def plume(e,L,l,mat,tige,graine=0,arc=.16,duvet=.3,barbes=74,clair=None):
@@ -1597,9 +1601,8 @@ def duvet_griffon(e):
 # ================================================================ Recettes : vivres
 def vapeur(e,x,y,z,h,w=3.2,ton='#dff3ee',sens=1,force=.55,opacite=.45):
     """Volute de vapeur : ruban de fumée qui s'enroule en haut."""
-    q=courbe([(x,y,z),(x+sens*h*.12,y-1,z+h*.24),(x-sens*h*.08,y-1,z+h*.50),(x+sens*h*.08,y-1,z+h*.76),(x+sens*h*.24,y-1,z+h*.92),
-              (x+sens*h*.33,y-1,z+h*.80),(x+sens*h*.25,y-1,z+h*.70),(x+sens*h*.18,y-1,z+h*.77)],12)
-    return e.fil(q,((0,.1),(.22,w),(.55,w*.85),(.8,w*.55),(1,.1)),e.feu('#ffffff',ton,ton,force=force,opacite=opacite,doux=.05),aplati=None)
+    q=courbe([(x,y,z),(x+sens*h*.13,y-1,z+h*.20),(x+sens*h*.02,y-1,z+h*.42),(x-sens*h*.10,y-1,z+h*.62),(x+sens*h*.01,y-1,z+h*.82),(x+sens*h*.12,y-1,z+h)],14)
+    return e.fil(q,((0,.1),(.25,w),(.62,w*1.15),(.85,w*.6),(1,.1)),e.feu('#ffffff',ton,ton,force=force,opacite=opacite,doux=.05),aplati=None)
 
 
 def flacon(e,profil,verre,liquide,niveau,retrait=2.2,n=64,forme=None):
@@ -1735,7 +1738,7 @@ def bouillon_ambre(e):
         for t in np.linspace(0,1,24):
             b=a+(t-.5)*.50;z=15+4.6*math.sin(t*pi)+(3.*math.sin(t*2*pi) if t>.5 else 0);r=np.interp(z,[2,8.8,20.6,31],[16,28.4,35.8,38])+.35;q.append((r*math.cos(b),r*math.sin(b),z))
         e.fil(q,((0,.15),(.5,.95),(1,.2)),e.k.or_pale,resolution=3)
-    bo=e.gemme('#9a3e04','#f2a02a','#ffe9a0',force=.55,facettes=0.,grain=.055,rugo=.06)
+    bo=e.gemme('#a84a04','#f5a828','#ffeaa0',force=.45,facettes=0.,grain=.055,rugo=.06)
     e.grille(lambda u,v:(35.5*v*math.cos(2*pi*u),35.5*v*math.sin(2*pi*u),25.6+.5*math.sin(u*9+v*12)),64,24,bo,ferme_u=True,uv=False)
     al=random.Random(5);g=e.feu('#fff0b0','#ffd060','#ffb030',force=.8,doux=.4,opacite=.55)
     for i in range(18):a=al.uniform(0,6.3);r=al.uniform(4,30);o=e.boule(al.uniform(1.,3.4),g,(r*math.cos(a),r*math.sin(a),26.4),(1,1,.18),n=20)
@@ -1753,7 +1756,7 @@ def bouillon_ambre(e):
         e.fil([(0,0,0),(0,0,30),(1.5,0,58)],((0,2.4),(.6,2.1),(.9,2.9),(1,1.8)),b,lisser=10)
         e.boule(8.4,b,(0,0,-6),(1,.46,1.25),n=30)
     q.a(17,10,30,rx=-14,ry=38,rz=0)
-    vapeur(e,-9,2,30,48,2.9);vapeur(e,9,-2,30,38,2.3,sens=-1)
+    vapeur(e,-10,4,29,46,3.4);vapeur(e,3,0,29,56,3.8,sens=-1);vapeur(e,14,-4,29,36,2.8)
     e.halo('#ffb040',7,.16)
 
 
@@ -1842,10 +1845,10 @@ def appat_chantant(e):
         a=2*pi*i/6+.2;e.fil([(15.4*math.cos(a),15.4*math.sin(a),59),(17.2*math.cos(a+.25),17.2*math.sin(a+.25),50),(12.6*math.cos(a+.5),12.6*math.sin(a+.5),38),(6*math.cos(a+.6),6*math.sin(a+.6),33)],((0,1.2),(.6,.9),(1,.8)),e.k.or_,lisser=8)
     e.tourne([(0,36),(6.6,35),(7.4,32.6),(6,30),(0,29)],e.k.or_,n=44)
     c=e.gemme('#17104a','#7a70ee','#efe9ff',force=.55,facettes=1.,rugo=.08)
-    tourner(e.cristal(40,8.6,c,n=6,epaules=(.42,.86),graine=4,biseau=.5),pos=(0,0,-9))
+    tourner(e.cristal(52,11,c,n=6,epaules=(.46,.88),graine=4,biseau=.6),pos=(0,-3,-21))
     ti=e.peint('#8a5a22','#f2cf86',rugo=.5,grain=.2,relief=0)
-    for s,ry,g,(a_,b_) in ((-1,152,3,('#0f4a4a','#62d2be')),(1,-150,5,('#7a2016','#f07a4a'))):
-        with e.groupe() as q:plume(e,44,8.4,e.peint(a_,b_,arete='#fff',rugo=.5,grain=.2,relief=0,ao=2.5),ti,graine=g,arc=.22*-s,duvet=.22,barbes=56,clair=e.peint('#b8c8cc','#ffffff',rugo=.7,grain=.2,relief=0,ao=2))
+    for s,ry,g,(a_,b_) in ((-1,-138,3,('#0f4a4a','#62d2be')),(1,138,5,('#7a2016','#f07a4a'))):
+        with e.groupe() as q:plume(e,44,8.4,e.peint(a_,b_,arete='#fff',rugo=.5,grain=.2,relief=0,ao=2.5),ti,graine=g,arc=.20*s,duvet=.22,barbes=56,clair=e.peint('#b8c8cc','#ffffff',rugo=.7,grain=.2,relief=0,ao=2))
         q.a(s*7,-2,33,ry=ry)
     for s in (-1,1):                                        # Grelots.
         e.fil([(s*13,-7,56),(s*21,-8,50),(s*23,-8,43)],.7,e.k.or_,lisser=8)
@@ -1886,7 +1889,6 @@ def ragout_quai(e):
         g.a(x,y,48.4,rz=r)
     b=bois(e,'#b8824a','#54301a')
     e.fil([(-20,4,48),(-33,8,66),(-44,12,84)],((0,3.),(.5,2.4),(.92,3.2),(1,2.)),b,lisser=10)
-    vapeur(e,-7,-4,52,34,2.3,ton='#f4e4d0');vapeur(e,17,-6,50,26,1.9,ton='#f4e4d0',sens=-1)
 
 
 @icone('keel_pie')
@@ -2001,6 +2003,334 @@ def banquet_veille(e):
         for i in range(6):a=i*pi/3;e.k.gemme(0,0,1.9,e.k.jade).location=(12.2*math.cos(a),12.2*math.sin(a),24)
     g.a(33,-25,3)
     e.halo('#ffb050',8,.24)
+
+
+# ================================================================ Recettes : quêtes et nourriture d'étable
+def papier(e,t,f,nu=90,nv=110,bord=None,ep=.5,rugo=.85,lueur=False,uvf=None,**k):
+    """Feuille peinte : `f(u, v)` donne la courbure, `bord(u, v)` les déchirures."""
+    c,m,l,h=t.couches()
+    return e.grille(f,nu,nv,e.imprime(c,m,l if lueur else None,h,rugo=rugo,relief=.25,velours=.1,force=1.2,**k),ep=ep,garde=bord,uvf=uvf)
+
+
+def vieillir(t,force=.5,tache=()):
+    g=bruit2(t.n,.22,9);g2=bruit2(t.n,.05,4)
+    def f(a,x,y):
+        d=np.minimum(np.minimum(x,1-x),np.minimum(y,1-y));k=np.clip(1-d*9-.35*g,0,1)**1.3*force
+        a=a*(1-k[...,None]*np.array([.45,.62,.80]));a=a*(1-.10*np.clip(g2-.55,0,1)[...,None]*2)
+        for cx,cy,r,p in tache:
+            q=np.hypot(x-cx,y-cy)+.03*g;a=a*(1-p*np.exp(-((q-r)/.012)**2)[...,None]*np.array([.4,.6,.8]))*(1-.35*p*(q<r)[...,None]*np.array([.3,.45,.6]))
+        return a
+    t.tacher(f)
+
+
+@icone('quay_map')
+def plan_quai(e):
+    """Parchemin déroulé : la rade, les jetées, les trappes de Soren et la rose des vents."""
+    e.pose(20,14,-9)
+    t=Toile('#e6cb94',n=1024,grain=.14,graine=7,echelle=.35)
+    en,ro,bl='#4a2a12','#a8301f','#5f8f8c'
+    mer=courbe([(.0,.36),(.14,.40),(.24,.30),(.36,.33),(.46,.24),(.60,.29),(.72,.20),(.86,.25),(1.,.16)],8)
+    t.forme([tuple(p) for p in mer]+[(1,0),(0,0)],bl)
+    for k in range(4):t.trait([(x,y-.030*(k+1)) for x,y in mer],.0035,'#3f6f70')
+    t.trait(mer,.011,en)
+    for x0,y0,x1,y1 in ((.30,.33,.24,.11),(.53,.28,.56,.07),(.80,.23,.86,.05)):t.trait([(x0,y0),(x1,y1)],.026,en);t.trait([(x0,y0),(x1,y1)],.013,'#c79a58')
+    al=random.Random(5)
+    for i in range(6):                                      # Toits du port.
+        for j in range(2):
+            x,y=.12+.15*i+al.uniform(-.015,.015),.47+.105*j+al.uniform(-.012,.012)
+            if (i,j) in((2,1),(3,1),(4,1),(5,1),(3,0),(4,0)):continue
+            t.forme([(x-.05,y),(x+.05,y),(x+.036,y+.034),(x-.036,y+.034)],'#9c5a34');t.trait([(x-.05,y),(x+.05,y),(x+.036,y+.034),(x-.036,y+.034),(x-.05,y)],.006,en)
+            t.trait([(x-.036,y),(x-.036,y-.03),(x+.036,y-.03),(x+.036,y)],.005,en)
+    q=courbe([(.17,.80),(.28,.72),(.34,.62),(.36,.52),(.44,.43),(.56,.40),(.66,.37),(.74,.30)],10)
+    for i in range(0,len(q)-3,6):t.trait(q[i:i+4],.012,ro)
+    for x,y in ((.74,.30),(.17,.80),(.90,.42)):
+        for s in (-1,1):t.trait([(x-.032,y-.032*s),(x+.032,y+.032*s)],.016,ro)
+    rose(t,.62,.70,.235,en,sombre='#a8743a');t.rond(.62,.70,.030,ro)
+    for w,d in ((.010,.035),(.004,.052)):t.trait([(d,d),(1-d,d),(1-d,1-d),(d,1-d)],w,en,ferme=True)
+    vieillir(t,.62,((.20,.18,.075,.5),))
+    from mathutils import noise,Vector
+    H,W=136,72
+    def f(u,v):
+        s=(v-.5)*H;z=s;y=0.
+        for sg in (1,-1):                                   # Rouleaux du haut et du bas.
+            d=sg*s-38
+            if d>0:a=d/5.4;R=5.6-.22*a;y=-(R*(1-math.cos(a)));z=sg*(38+R*math.sin(a))
+        x=(u-.5)*W
+        return (x*(1+.02*math.sin(v*9)),y-2.6*math.cos(u*pi*2.)*(1-abs(2*v-1))+1.2*noise.noise(Vector((u*4,v*5,1))),z)
+    def bord(u,v):
+        d=.010+.014*max(0,noise.noise(Vector((v*17,1 if u<.5 else 5,2))))*2
+        if abs(v-.62)<.016 and u>.94-.0:return False
+        if abs(v-.34)<.012 and u<.05:return False
+        return d<u<1-d
+    papier(e,t,f,170,300,bord,ep=.7,uvf=lambda u,v:(u,max(.004,min(.996,((v-.5)*H+41)/82))))
+    ru=e.peint('#5e0f16','#d8483f','#a02420',arete='#ffb0a0',rugo=.5,grain=.3,velours=.5,ao=3)
+    toron(e,[(30+0*a,-5.6-7.6*math.cos(a),42+7.6*math.sin(a)) for a in np.linspace(0,2*pi,40)],1.6,ru)
+    toron(e,courbe([(30,-13,40),(34,-14,30),(33,-13,20)],10),1.5,ru);toron(e,courbe([(30,-13,40),(28,-15,33),(27,-14,28)],10),1.5,ru)
+    for x,z in ((33,20),(27,28)):
+        e.boule(2.4,e.k.or_,(x,-12.5,z-1),n=20);e.fils([[(x+al.uniform(-.8,.8),-12.5,z-2),(x+al.uniform(-2.4,2.4),-13+al.uniform(-1.6,1.6),z-10+al.uniform(-1,1))] for _ in range(26)],((0,.6),(1,.3)),ru,resolution=2)
+
+
+@icone('tide_drawing')
+def dessin_mirel(e):
+    """Dessin d'enfant encore mouillé : sept bêtes en ronde, une huitième couchée, la ville sous l'eau."""
+    e.pose(34,-14,8)
+    t=Toile('#f1ead8',n=1024,grain=.06,graine=3)
+    al=random.Random(9)
+    def craie(q,w,c,jeu=.004):                             # Trait de craie grasse, repassé trois fois.
+        for _ in range(3):t.trait([(x+al.uniform(-jeu,jeu),y+al.uniform(-jeu,jeu)) for x,y in q],w*al.uniform(.5,.9),c)
+    for k in range(4):craie(courbe([(.02+i*.12,.47-.045*k+.018*(-1)**i) for i in range(9)],6),.013,('#2f6fae','#3f8fc0','#2a5a94','#4aa0b8')[k])
+    for x,w,h in ((.22,.10,.13),(.42,.13,.20),(.64,.11,.15),(.82,.08,.10)):   # Coupoles sous la mer.
+        craie([(x-w/2,.05),(x-w/2,.05+h*.5),(x+w/2,.05+h*.5),(x+w/2,.05),(x-w/2,.05)],.011,'#3a3230')
+        craie([(x+w/2*math.cos(a),.05+h*.5+w*.55*math.sin(a)) for a in np.linspace(0,pi,14)],.012,'#c04030')
+        for s in (-1,1):t.rond(x+s*w*.2,.05+h*.27,.013,'#f0b830');craie([(x+s*w*.2,.05+h*.18),(x+s*w*.2,.05+h*.10)],.006,'#3a3230')
+    for i in range(7):                                      # La ronde.
+        a=pi/2+2*pi*i/7;x,y=.5+.36*math.cos(a),.725+.185*math.sin(a);c=('#5a8f3a','#8a5a30','#3f7fa8','#c06a28','#7a4a8f','#4a9080','#a83a3a')[i]
+        q=[(x+.062*math.cos(b),y+.036*math.sin(b)) for b in np.linspace(0,2*pi,18)];t.forme(q,c);craie(q,.009,'#33291f')
+        for d in (-.036,-.012,.014,.036):craie([(x+d,y-.026),(x+d*1.1,y-.062)],.009,'#33291f')
+        s=1 if math.sin(a)>0 else -1;craie(courbe([(x+s*.05,y+.012),(x+s*.085,y+.045),(x+s*.10,y+.030)],5),.013,c);t.rond(x+s*.092,y+.036,.005,'#101010')
+    q=[(.5+.085*math.cos(b),.725+.032*math.sin(b)) for b in np.linspace(0,2*pi,20)];t.forme(q,'#2c3a5a');craie(q,.010,'#101828')
+    craie(courbe([(.575,.73),(.62,.715),(.635,.70)],5),.016,'#2c3a5a')
+    craie(ligne(.5,.69,.42,.26),.006,'#1a1a1a')
+    g=bruit2(t.n,.3,11)
+    def eau(a,x,y):
+        d=np.clip((1-(x*.9+(1-y)*0)-y*.0),0,1);q=np.hypot(x-1.02,y-.02)+.10*g;m=np.clip((.50-q)*14,0,1);b=np.exp(-((q-.50)/.012)**2)
+        a=a*(1-m[...,None]*np.array([.30,.17,.10]));return a*(1-b[...,None]*np.array([.30,.34,.36]))
+    t.tacher(eau);vieillir(t,.30)
+    from mathutils import noise,Vector
+    def f(u,v):
+        x,y=(u-.5)*88,(v-.5)*88;z=2.2*noise.fractal(Vector((u*3.2,v*3.2,2)),1,2,3)*1.4
+        z+=1.8*max(0,1-abs(u-.5+.01*math.sin(v*20))/.05)*-1+1.5*max(0,1-abs(v-.52)/.05)
+        z+=17*max(0,(u+v)-1.55)**1.4*2+15*max(0,(1-u)+(1-v)-1.68)**1.3*2+3*(u-.5)**2*8
+        return (x,y,z)
+    papier(e,t,f,150,150,lambda u,v:.006+.007*noise.noise(Vector((v*30,1,1)))<u<.994+.006*noise.noise(Vector((v*30,7,1))) and .006<v<.994+.006*noise.noise(Vector((u*30,3,1))),ep=.6)
+    for i,(c,x,y,r,L) in enumerate((('#c8402e',24,-42,24,25),('#2f74b8',40,-27,62,20))):   # Craies grasses.
+        m=e.peint(meler(c,'#000000',.55),c,arete='#ffffff',rugo=.55,grain=.2,relief=.2);pa=e.peint('#8a7a5a','#f4ecd4',rugo=.8,grain=.3)
+        with e.groupe() as q:
+            e.tourne([(0,0),(3.6,0),(3.6,L),(1.4,L+5),(.6,L+5.4),(0,L+5.4)],m,n=28,lisse=.6);e.tourne([(3.8,2),(4.05,2.4),(4.05,L-6),(3.8,L-5.6)],pa,n=28)
+        q.a(x,y,8+i*1.,rx=90,rz=r)
+    ea=e.gemme('#2f86a8','#8fd4ea','#ffffff',force=.4,facettes=0.,rugo=.04)
+    for x,y,r in ((33,-10,2.8),(20,-18,1.9),(38,4,1.7),(10,-34,2.2)):e.boule(r,ea,(x,y,3.4),(1,1,.5),n=20)
+
+
+@icone('anchor_rubbing')
+def releve_ancre(e):
+    """Frottis au fusain : l'Ancre d'Oréa ressort en clair, le bâton est encore là."""
+    e.pose(14,-20,7)
+    t=Toile('#26262b',n=1024,grain=.30,graine=12,echelle=.12)
+    al=random.Random(3)
+    for i in range(420):                                    # Hachures obliques du fusain.
+        x,y=al.random(),al.random();l=al.uniform(.05,.16);t.trait([(x,y),(x+l*.8,y+l)],al.uniform(.002,.007),al.choice(['#38383f','#17171b','#494951','#101013']))
+    cl,ci='#e9e2cf','#b9b09a'
+    def fer(q,w,ferme=False):t.trait(q,w,cl,haut=.75,ferme=ferme);t.trait(q,w*.42,ci,haut=.62,ferme=ferme)
+    t.anneau(.5,.865,.062,.030,cl,haut=.75)
+    fer([(.5,.80),(.5,.17)],.070);fer([(.31,.715),(.69,.715)],.052)
+    for s in (-1,1):
+        t.rond(.5+s*.20,.715,.036,cl,haut=.75)
+        fer(courbe([(.5,.150),(.5+s*.16,.185),(.5+s*.285,.29),(.5+s*.325,.42)],10),.066)
+        a=np.array([.5+s*.33,.50]);t.forme([(a[0]+s*.012,a[1]+.055),(a[0]+s*.075,a[1]-.105),(a[0]+s*.004,a[1]-.055),(a[0]-s*.095,a[1]-.075)],cl,haut=.75)
+    t.forme([(.5,.055),(.56,.155),(.44,.155)],cl,haut=.75)
+    for i in range(9):                                      # Maillons gravés : la chaîne et ses crans.
+        a=i/8;x=.5+.23*math.sin(a*9.2)*(1-.35*a);y=.90-.72*a
+        if i%2==0 and abs(x-.5)>.05:t.anneau(x,y,.026,.010,cl,ry=.036,haut=.6)
+    for i in range(1,7):y=.20+.085*i;t.trait([(.475,y),(.525,y)],.010,'#26262b')
+    for i in range(130):
+        x,y=al.random(),al.random();l=al.uniform(.03,.09);t.trait([(x,y),(x+l*.8,y+l)],al.uniform(.0015,.004),al.choice(['#2b2b31','#1d1d22']))
+    def usure(a,x,y):
+        d=np.minimum(np.minimum(x,1-x),np.minimum(y,1-y));k=np.clip((.075+.05*bruit2(t.n,.12,6)-d)*30,0,1)[...,None]
+        return a*(1-k)+np.array([.86,.79,.63])*k*(.85+.2*bruit2(t.n,.05,8)[...,None])
+    t.tacher(usure)
+    from mathutils import noise,Vector
+    W,H=66,92
+    def f(u,v):
+        s=(v-.5)*H;z=s;y=0.
+        d=-s-35
+        if d>0:a=min(d/5.4,4.);y=-(5.4*(1-math.cos(a)));z=-(35+5.4*math.sin(a))
+        c=max(0,(u+v)-1.72);y-=26*c**1.3*3.
+        return ((u-.5)*W,y-3.4*math.cos((u-.5)*pi)+1.6*noise.noise(Vector((u*4,v*5,3))),z)
+    papier(e,t,f,150,200,lambda u,v:.012+.022*abs(noise.noise(Vector((v*14,1,1))))<u<.988-.022*abs(noise.noise(Vector((v*14,7,1)))) and v<.985-.03*abs(noise.noise(Vector((u*13,3,1)))),ep=.7)
+    fu=e.peint('#08080a','#4a4a52','#1c1c20',arete='#a8a8b4',rugo=.75,grain=.3,relief=.5,ao=3)
+    with e.groupe() as g:o=e.roche((9,9,46),fu,graine=4,coupes=12,biseau=1.,serre=.86);pa=e.peint('#6b4a2c','#e0b880',rugo=.8,grain=.3);e.tourne([(5.4,-14),(5.8,-13.4),(5.8,8),(5.4,8.6)],pa,n=30)
+    g.a(20,-17,-26,ry=52,rx=8)
+    for i in range(12):o=e.roche((2.4,2.,1.8),fu,graine=i,coupes=5,biseau=.2);tourner(o,i*30,i*50,0,(-6+i*4.2+al.uniform(-2,2),-15,-45+al.uniform(-2,3)))
+
+
+@icone('memory_lantern')
+def lanterne_souvenirs(e):
+    """Lune de verre dans un croissant d'or : un fil de mémoire tourne autour de la flamme."""
+    e.pose(12,-18,0)
+    o=e.k.or_
+    with e.groupe() as g:                                   # Croissant porteur.
+        q=[(39*math.cos(a),0,39*math.sin(a)) for a in np.linspace(math.radians(-218),math.radians(62),110)]
+        e.fil(q,((0,.6),(.18,2.6),(.55,4.6),(.82,3.),(1,.5)),o)
+        q=[(44.6*math.cos(a),0,44.6*math.sin(a)) for a in np.linspace(math.radians(-196),math.radians(20),90)];e.fil(q,((0,.2),(.5,1.5),(1,.2)),e.k.or_pale)
+        x,y=39*math.cos(math.radians(62)),39*math.sin(math.radians(62));e.fil(courbe([(x,0,y),(x-6,0,y+7),(x-13,0,y+6),(x-14,0,y),(x-10,0,y-1)],10),((0,2.),(1,.6)),o)
+        for a in range(-190,20,30):e.boule(1.9,e.k.jade if (a//30)%2 else o,(41.8*math.cos(math.radians(a)),-2.2,41.8*math.sin(math.radians(a))),n=18)
+    g.a(0,0,0)
+    v=e.verre('#cfe0ff',.10,.70);e.boule(27.5,v,n=64)
+    for i in range(4):                                      # Nervures du globe et calottes.
+        a=pi*i/4+.35;e.fil([(28.2*math.cos(a)*math.cos(b),28.2*math.sin(a)*math.cos(b),28.2*math.sin(b)) for b in np.linspace(0,2*pi,90)],.85,o)
+    for s in (1,-1):
+        with e.groupe() as g:e.tourne([tuple(p) for p in courbe([(17,22.4),(16,24.6),(10,28),(8,31),(4,33),(3,37),(0,38)],5)],o,n=56,forme=lambda a,h:1+.03*math.cos(12*a),lisse=True)
+        g.a(rx=0 if s>0 else 180)
+    na=nacre(e)
+    for i in range(8):                                      # Pétales de nacre au pied.
+        with e.groupe() as g:e.grille(lambda u,w:((w-.5)*2*6.4*math.sin(pi*min(1,u*.84+.14))**.8,-(17+7*math.sin(u*2.1)),-22+17*u),14,8,na,ep=1.,uv=False)
+        g.a(rz=45*i+10)
+    e.fil([(0,0,37),(0,0,44)],1.2,o);e.fil(boucle(0,0,47.4,4.4,30,'xz'),1.3,o)
+    f=e.flamme(33,8.6,e.feu('#b8d0ff','#6a94ff','#3a50e0',force=1.2,opacite=.9,doux=.35),graine=5,penche=.08);f.location=(0,0,-15)
+    f=e.flamme(22,5.,e.feu('#ffffff','#e6eeff','#a8c0ff',force=1.9,doux=.55),graine=5,penche=.08);f.location=(0,-3,-13)
+    e.tourne([(0,-22),(7,-22),(8,-17),(5,-14),(0,-14)],o,n=36)
+    fl=e.feu('#ffffff','#dfe6ff','#a0b4ff',force=1.15,doux=.95)
+    e.fil([((10+11*math.sin(pi*t))*math.cos(5.4*pi*t),(10+11*math.sin(pi*t))*math.sin(5.4*pi*t),-17+36*t) for t in np.linspace(0,1,150)],((0,.1),(.3,.8),(.8,.7),(1,.1)),fl)
+    e.k.gemme(0,0,3.4,e.k.jade).location=(0,0,-42)
+    so=e.peint('#1c2f7a','#8fa8ff','#4a63c4',rugo=.5,grain=.4,relief=.1,velours=.7,ao=3);al=random.Random(4)
+    e.tourne([(0,-45),(2.6,-45),(3.4,-48),(2.8,-50),(0,-50)],o,n=30)
+    e.fils([[(1.6*math.cos(a),1.6*math.sin(a),-49),(3.4*math.cos(a),3.4*math.sin(a),-56),(r*math.cos(a),r*math.sin(a),-72+al.uniform(-1.4,1.4))] for a,r in ((al.uniform(0,6.3),al.uniform(1,5)) for _ in range(70))],((0,.55),(1,.42)),so,resolution=2,lisser=5)
+    e.halo('#86a4ff',10,.38)
+
+
+# ---------------------------------------------------------------- Nourriture d'étable
+@icone('amber_mash')
+def patee_ambre(e):
+    """Auge taillée dans une bûche, pâtée dorée et pelle de bois."""
+    e.pose(33,-32,0)
+    b=bois(e,'#a87444','#4a2814',(2.6,.35,.35));bo=bois(e,'#e0b078','#8a5a30',(.5,.5,.5))
+    from mathutils import noise,Vector
+    def f(u,v):                                             # Demi-bûche creusée.
+        a=pi+pi*u;r=26+1.*noise.noise(Vector((u*9,v*4,1)))+.6*math.sin(u*40+math.sin(v*6));return ((v-.5)*92,r*math.cos(a),r*math.sin(a)*.92+26)
+    e.grille(f,70,40,b,uv=False)
+    def g(u,v):a=pi+pi*u;return ((v-.5)*76,20.5*math.cos(a),20.5*math.sin(a)*.80+26)
+    e.grille(g,40,12,b,uv=False)
+    for s in (-1,1):                                        # Joues de la bûche, avec cernes.
+        o=e.dalle([(26*math.cos(a),26*.92*math.sin(a)) for a in np.linspace(pi,2*pi,40)],8,1.,bo);tourner(o,rx=90,rz=90,pos=(s*42,0,26))
+        for r in (8,14,20):e.fil([(s*46.2,r*math.cos(a),26+r*.92*math.sin(a)) for a in np.linspace(pi+.05,2*pi-.05,40)],.55,b)
+    for y in (-1,1):e.fil([(-46,y*23.4,26.4),(46,y*23.4,26.4)],2.9,b,lisser=3)
+    e.fil([(-30,-24,2),(-26,0,-1),(-30,24,2)],3.6,b,lisser=8);e.fil([(30,-24,2),(26,0,-1),(30,24,2)],3.6,b,lisser=8)
+    p=e.peint('#8a4a08','#ffcf5a','#dc9320',arete='#fff0b0',rugo=.42,grain=.16,relief=.8,ao=5,vernis=.35,ssr=.12,creux=(.42,.20,.05))
+    def h(u,v):
+        x,y=(u-.5)*76,(v-.5)*41;z=25+11*(1-(2*u-1)**4)*(1-(2*v-1)**2)+4.2*noise.fractal(Vector((x*.09,y*.09,2)),1,2,4)*(1-(2*v-1)**6);return (x,y,z)
+    e.grille(h,110,60,p,uv=False)
+    al=random.Random(6);am=e.gemme('#7a2600','#f08a1a','#fff0b0',force=.5,facettes=.3,rugo=.06);fi=e.peint('#5a7a2a','#d0e08a',rugo=.6)
+    for i in range(16):
+        u,v=al.uniform(.08,.92),al.uniform(.15,.85);x,y,z=h(u,v);e.boule(al.uniform(1.6,3.8),am,(x,y,z+.6),bosses=.2,maille=.4,graine=i,n=18)
+    for i in range(30):
+        u,v=al.uniform(.06,.94),al.uniform(.1,.9);x,y,z=h(u,v);a=al.uniform(0,6);e.fil([(x,y,z),(x+3*math.cos(a),y+3*math.sin(a),z+1.8),(x+6*math.cos(a),y+6*math.sin(a),z+.6)],((0,.5),(1,.2)),fi,lisser=4)
+    with e.groupe() as q:
+        e.fil([(0,0,14),(0,0,42),(0,0,62)],((0,2.6),(.8,2.3),(1,3.)),bo,lisser=6);e.grille(lambda u,v:((v-.5)*2*(9-3*(u>.8)*(u-.8)*5),-3.*math.sin(pi*v)*(1-u*.3),-10+26*u),20,16,bo,ep=1.8,uv=False)
+    q.a(12,4,34,rx=-20,ry=34)
+
+
+@icone('lichen_bale')
+def botte_lichen(e):
+    """Botte de lichen gris-vert, roulée et sanglée de deux cordes."""
+    e.pose(24,-36,0)
+    al=random.Random(12);ms=[e.peint(a,b,rugo=.9,grain=.2,relief=.2,ao=4,creux=(.12,.18,.14),velours=.4) for a,b in (('#3a5a48','#9cc4a0'),('#5a7a60','#c9e4c0'),('#7f9a80','#eefadf'))]
+    R,L=29,33
+    e.tourne([(0,-L),(R-3,-L),(R,-L+4),(R,L-4),(R-3,L),(0,L)],ms[0],n=48)
+    S=[[],[],[]]
+    for i in range(1500):                                   # Rameaux de lichen, couchés autour du rouleau.
+        z=al.uniform(-L,L);a=al.uniform(0,2*pi);d=al.uniform(.12,.34);r=R+al.uniform(-1.,2.8);p=1-.16*max(abs(abs(z)-13)<3.,0)
+        q=[(r*p*math.cos(a+d*t)+0,r*p*math.sin(a+d*t),z+al.uniform(-1.2,1.2)*t*3) for t in (0,.5,1)];q[1]=tuple(np.array(q[1])*[1.045,1.045,1]);S[i%3].append(q)
+    for i in range(420):                                    # Bouts : spirale de la botte.
+        s=al.choice([-1,1]);r=al.uniform(1,R);a=r*.55+al.uniform(-.3,.3)+ (0 if i%2 else pi);d=.5+5/max(4,r);S[(int(r/2.4))%3].append([(r*math.cos(a+d*t),r*math.sin(a+d*t),s*(L+1.+al.uniform(0,2.4)*math.sin(pi*t))) for t in (0,.5,1)])
+    with e.groupe() as g:
+        for k,o in enumerate(list(e.bpy.data.objects)):pass
+        for m,q in zip(ms,S):e.fils(q,((0,.7),(.5,1.15),(1,.25)),m,resolution=1,lisser=3)
+        R2=R+.4
+        co=ficelle(e,'#d8a868','#7a4a22')
+        for z in (-13,13):
+            for d in (-1.8,1.8):toron(e,[(R2*math.cos(a),R2*math.sin(a),z+d) for a in np.linspace(0,2*pi,90)],2.1,co,pas=5)
+        B=[]
+        for i in range(60):a=al.uniform(0,6.3);z=al.uniform(-L,L);r=R+2;v=al.uniform(4,8);B.append([(r*math.cos(a),r*math.sin(a),z),((r+v*.6)*math.cos(a+.05),(r+v*.6)*math.sin(a+.05),z+al.uniform(-2,2)),((r+v)*math.cos(a+.2),(r+v)*math.sin(a+.2),z+al.uniform(-3,3))])
+        e.fils(B,((0,.8),(1,.2)),ms[2],resolution=1,lisser=3)
+        co2=[(R2+3)*math.cos(-.35),(R2+3)*math.sin(-.35)]
+    for o in e.s.objects:                                   # Couche le rouleau.
+        if o.parent is None and o.type in('MESH','CURVE'):o.parent=g.vide
+    g.a(0,0,R,rx=0,ry=90,rz=0)
+    r=e.gemme('#7a2a20','#e8705a','#ffd0c0',force=.25,facettes=0.,rugo=.3)
+    for x,a,s in ((-6,-1.1,2.6),(5,-1.5,2.2),(-24,-1.3,2.4),(25,-.95,2.),(0,-.8,2.)):            # Fructifications rouges.
+        y,z=(R+3.2)*math.sin(a+pi/2)*0-(R+3)*math.cos(a+pi/2-pi/2+0.) if False else -(R+2.6)*math.cos(a+1.1),R+(R+2.6)*math.sin(a+1.1);e.boule(s,r,(x,y,z),(1,1,1),n=18)
+
+
+@icone('current_grain')
+def grain_courants(e):
+    """Sac de lin ouvert, grain nacré de vert, écope et remous qui s'en échappe."""
+    e.pose(28,-20,0)
+    li=e.peint('#5a4a30','#d8c290','#a08a5c',arete='#fff0c8',rugo=.9,grain=.12,relief=.35,ao=7,velours=.3)
+    def pli(a,h):return 1+.05*math.sin(7*a+1)*h+.03*math.sin(3*a)+.02*math.sin(16*a)*h
+    p=courbe([(0,0),(22,.4),(31,7),(33,20),(30,34),(27,44),(29,48),(33.5,49),(35.6,46),(34,42.4)],8)
+    o=e.tourne([tuple(q) for q in p]+[(33,43.5),(32,46.4),(28,46),(26,42),(0,38)],li,n=120,forme=pli,lisse=True);e.bosseler(o,.9,.10,5)
+    t=e.peint('#0f4a4a','#4fbcae',rugo=.7,grain=.2,relief=.1)
+    for q,w in ((courbe([(-15,0,14),(-6,0,10),(5,0,12),(11,0,20),(6,0,28),(-3,0,27),(-6,0,20),(-1,0,17),(2,0,20)],10),2.4),(courbe([(-17,0,21),(-12,0,26),(-10,0,32)],8),1.4),(courbe([(2,0,6.5),(12,0,9),(18,0,16)],8),1.4)):
+        L=[]
+        for x,_,z in q:r=np.interp(z,[0,7,20,34,44],[22,31.6,33.4,30.6,27])+.7;L.append((x,-math.sqrt(max(1,r*r-x*x)),z))
+        e.fil(L,((0,.3),(.4,w*.8),(1,.5)),t,resolution=3)
+    al=random.Random(5);gs=[e.gemme('#5a4a10','#d8b048','#fff4b8',force=.25,facettes=0.,rugo=.2,grain=.15),e.gemme('#0c5a4e','#48c8ac','#e0fff4',force=.45,facettes=0.,rugo=.15,grain=.15),e.gemme('#7a6418','#f0d880','#fffbe0',force=.25,facettes=0.,rugo=.2,grain=.15)]
+    def grain(x,y,z,k):
+        o=e.boule(2.5,gs[k%3],(x,y,z),(.62,.62,1.25),n=12);o.rotation_euler=(al.uniform(0,3),al.uniform(0,3),al.uniform(0,3))
+    for i in range(330):
+        a=al.uniform(0,2*pi);r=27*math.sqrt(al.random());grain(r*math.cos(a),r*math.sin(a),45+13*(1-(r/27)**2)+al.uniform(-1,1),i)
+    for i in range(34):
+        a=al.uniform(-2.7,-.2);r=al.uniform(33,46);grain(r*math.cos(a),r*math.sin(a),1.6,i)
+    b=bois(e,'#a8703e','#4a2812')
+    with e.groupe() as g:
+        e.grille(lambda u,v:(13*math.cos(pi+pi*u)*(1-.18*v),13*math.sin(pi+pi*u)*(1-.18*v)+3,-15+30*v),30,14,b,ep=2.2,uv=False)
+        e.tourne([(0,14),(11,14),(11,16),(0,16)],b,n=30).location=(0,1,0);e.fil([(0,-1,15),(0,-1,27),(0,-1,37)],((0,2.4),(.7,2.2),(1,3.2)),b,lisser=6);e.boule(3.8,e.k.or_,(0,-1,39),n=22)
+    g.a(15,-6,62,rx=-52,ry=30,rz=-20)
+    v=e.feu('#e6fff8','#7ff0d8','#2fb8a2',force=1.,doux=.95)
+    for q,w in ((courbe([(-20,-14,54),(-36,-10,60),(-40,-2,74),(-28,2,84),(-17,0,78),(-20,0,69),(-27,0,71)],12),1.7),(courbe([(-9,-18,58),(-20,-14,66),(-18,-10,77)],12),1.)):e.fil(q,((0,.1),(.45,w),(1,.3)),v)
+    for x,y,z in ((-37,-9,66),(-30,1,84),(-21,-13,64)):grain(x,y,z,1)
+    e.halo('#6fe8d0',7,.14)
+
+
+@icone('hearth_feast')
+def festin_etable(e):
+    """Corbeille d'osier enrubannée : pommes, carottes, rayon de miel, foin doré et grelot."""
+    e.pose(26,-24,0)
+    os_=[e.peint('#5a3418','#d0965a',arete='#ffe0b0',rugo=.6,grain=.2,relief=.3,ao=3.5),e.peint('#6b4420','#e6b478',arete='#fff0d0',rugo=.6,grain=.2,relief=.3,ao=3.5)]
+    rg=lambda z:27+10*(z/30)**.8
+    for k in range(9):                                      # Vannerie : rangs ondulés alternés.
+        z=2+k*3.5;e.fil([((rg(z)+1.5*math.sin(11*a+pi*k))*math.cos(a),(rg(z)+1.5*math.sin(11*a+pi*k))*math.sin(a),z) for a in np.linspace(0,2*pi,220)],2.05,os_[k%2],ferme=False,resolution=3)
+    for i in range(22):a=2*pi*(i+.5)/22;e.fil([(rg(z)*math.cos(a),rg(z)*math.sin(a),z) for z in (0,15,33)],1.5,os_[0],lisser=4)
+    toron(e,[(39*math.cos(a),39*math.sin(a),34) for a in np.linspace(0,2*pi,110)],3.4,os_[1],pas=9)
+    toron(e,[(28*math.cos(a),28*math.sin(a),0) for a in np.linspace(0,2*pi,90)],2.6,os_[0],pas=8)
+    al=random.Random(4);F=[];fo=e.peint('#9a7424','#f8dc84',rugo=.7,grain=.3,relief=0,ao=4,creux=(.35,.22,.08))
+    for i in range(420):
+        a=al.uniform(0,2*pi);r=al.uniform(4,36);z=33+al.uniform(-1,3);l=al.uniform(12,24);b=a+al.uniform(-.7,.7);F.append([(r*math.cos(a),r*math.sin(a),z),((r+l*.5)*math.cos(b),(r+l*.5)*math.sin(b),z+5*al.random()),((r+l)*math.cos(b),(r+l)*math.sin(b),z+al.uniform(-7,3)-l*.1)])
+    e.fils(F,((0,.55),(1,.25)),fo,resolution=1,lisser=4)
+    e.boule(1.,fo,(0,0,30),(33,33,9),n=30)
+    po=[e.peint('#7a1410','#ee5038','#c0281c',arete='#ffc0a0',rugo=.22,grain=.07,relief=.03,vernis=.8,ssr=.08),e.peint('#8a7a14','#e8e060','#b8c03a',arete='#ffffd0',rugo=.22,grain=.07,relief=.03,vernis=.8)]
+    v=e.peint('#2c5a1a','#a4d45a',arete='#eeffb0',rugo=.5,grain=.2)
+    for x,y,z,R,k in ((-19,-14,42,11.5,0),(-2,-22,42,11,0),(-25,6,43,10.5,1),(-9,-4,53,11.5,0)):
+        with e.groupe() as g:
+            e.tourne([tuple(q) for q in courbe([(0,.62*R),(.20*R,.80*R),(.62*R,.92*R),(1.*R,.30*R),(.86*R,-.52*R),(.36*R,-.90*R),(0,-.74*R)],7)],po[k],n=48,forme=lambda a,h:1+.03*math.cos(5*a)*(1-h),lisse=True)
+            e.fil([(0,0,R*.6),(1,0,R*1.1),(3,0,R*1.35)],((0,.7),(1,1.)),bois(e),lisser=5)
+            if k==0:
+                with e.groupe() as q:e.feuille(9,5,v,nerf=v)
+                q.a(1,0,R*1.05,ry=-15,rz=al.uniform(-60,30))
+        g.a(x,y,z,rx=al.uniform(-14,10),ry=al.uniform(-14,14))
+    ca=e.peint('#b8420c','#ffa040','#ec7018',arete='#ffe0a0',rugo=.42,grain=.14,relief=.2,vernis=.25)
+    for x,y,z,ry,rx,L in ((17,-15,41,34,20,40),(27,-4,41,50,2,38),(14,4,46,20,-10,42)):
+        with e.groupe() as g:
+            e.tourne([tuple(q) for q in courbe([(0,-2),(4.6,-1.6),(6.,3),(4.9,L*.45),(2.4,L*.82),(.4,L),(0,L)],6)],ca,n=30,forme=lambda a,h:1+.03*math.sin(h*70),lisse=True)
+            for q in range(9):a=q*.7;e.fil([(0,0,-1),(2.*math.cos(a),2.*math.sin(a),-7),(5.*math.cos(a),5*math.sin(a),-14)],((0,.9),(.6,.8),(1,.3)),v,lisser=5)
+        g.a(x,y,z+L*.55,rx=rx+180,ry=ry)
+    ci=e.gemme('#8a4a04','#f4b02a','#fff0a8',force=.5,facettes=0.,grain=.1,rugo=.12)
+    with e.groupe() as g:                                   # Rayon de miel.
+        for i in range(5):
+            for j in range(4):
+                x=(i-2)*6.2;z=(j-1.5)*7.1+(3.55 if i%2 else 0);h=[(3.95*math.cos(pi/3*q),3.95*math.sin(pi/3*q)) for q in range(6)];o=e.dalle(h,6,.4,ci,trous=([(3.*math.cos(-pi/3*q),3.*math.sin(-pi/3*q)) for q in range(6)],));tourner(o,rx=90,pos=(x,0,z))
+        e.grille(lambda u,w:((u-.5)*28,1.6,(w-.5)*26),2,2,e.gemme('#a85a04','#ffb42a','#ffe890',force=.6,facettes=0.,rugo=.08),ep=1.)
+    g.a(6,14,58,rx=-12,ry=8,rz=-10)
+    ru=e.peint('#0c4a44','#4fc4ae','#1f8a7a',arete='#d8fff0',rugo=.4,grain=.15,relief=.1,velours=.6)
+    def ruban(q,l,ro):
+        q=courbe(q,12);t=np.gradient(q,axis=0);t/=np.linalg.norm(t,axis=1)[:,None]
+        def f(u,w):i=min(len(q)-1,int(round(u*(len(q)-1))));d=np.cross(t[i],ro);d/=np.linalg.norm(d)+1e-9;return tuple(q[i]+d*(w-.5)*l)
+        return e.grille(f,len(q)-1,5,ru,ep=.8,uv=False)
+    with e.groupe() as g:
+        for s in (-1,1):ruban([(0,0,0),(s*9,-4,8),(s*18,-3,5),(s*14,-2,-4),(0,0,0)],7,(0,-1,.2));ruban([(0,0,0),(s*5,-3,-9),(s*10,-2,-18),(s*8,-2,-27)],7,(0,-1,.2))
+        e.boule(4.4,e.k.or_,(0,-3.4,-1),n=30);e.fil([(-2.8,-6.2,-2.6),(0,-7.6,-3),(2.8,-6.2,-2.6)],.6,e.peint('#0a0504','#2a1408'),lisser=5);e.tourne([(4.3,-.7),(5.2,0),(4.3,.7),(3.6,0),(4.3,-.7)],e.k.or_pale,n=30).location=(0,-3.4,-1)
+    g.a(-9,-38,24,rz=-13)
 
 
 # ================================================================ Lignes de commande

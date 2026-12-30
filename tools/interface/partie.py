@@ -54,7 +54,7 @@ def build(seed=7):
     herd(p)
     bank(p)
     market(p)
-    w.apply(g.hunt.wear, ME, 9.0, 2)
+    w.apply(g.hunt.wear, ME, 2.5, 1)
     g.truces.enter(ME, "orea_quay")
     w.advance(5.5)
     w.apply(g.bank.deliver)

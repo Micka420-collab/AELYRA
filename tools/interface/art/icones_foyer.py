@@ -899,6 +899,21 @@ class Foyer(Atelier):
                     self.fil([(L/2-L*.16,-E/2-.9,z),(L/2+.6,-E/2-.6,z),(L/2+1.4,0,z),(L/2+.6,E/2+.6,z)],1.7,or_,lisse=5)
                     self.perle((L/2-L*.16,-E/2-1.2,z),2.6,or_)
 
+    def corail(self,racines,mat,niveaux=3,graine=12,voxel=.8):
+        """Touffe de corail : `racines` = ((x,y,z),(dx,dy,dz),longueur,rayon), …"""
+        al=random.Random(graine);C=[]
+        def pousse(p,d,l,r,niv):
+            e=tuple(p[k]+d[k]*l for k in range(3))
+            m=tuple((p[k]+e[k])/2+al.uniform(-.08,.08)*l for k in range(3))
+            C.append([(*p,r),(*m,r*.82),(*e,r*.80)])
+            if not niv:C.append([(*e,r*1.08)]);return
+            T=Vector(d);S=T.orthogonal().normalized();S.rotate(Matrix.Rotation(al.uniform(0,2*pi),3,T))
+            for s in (-1,1):
+                w=al.uniform(.40,.72)*s
+                pousse(e,tuple((T*cos(w)+S*sin(w)).normalized()),l*al.uniform(.62,.84),r*.76,niv-1)
+        for p,d,l,r in racines:pousse(p,tuple(Vector(d).normalized()),l,r,niveaux)
+        return self.organique(C,mat,voxel,2)
+
     def papier_tranche(self):
         """Tranche de pages : fines lignes parallèles au plat."""
         def f():
@@ -2474,8 +2489,8 @@ def returned_book(a):
     L,H,E=66,96,24
     a.livre(L,H,E,cu,dos=4,fermoir=2,plat=a.peint(t,.42,.5,.1,vernis=.3))
     co=a.uni('#e0705a',.42,sss=.2,clair='#ffd9c6',vernis=.3)
-    a.organique([[(26,-13,-46,3.6),(27,-15,-34,3.),(33,-14,-23,2.4),(33,-13,-14,1.8)],[(27,-15,-34,2.8),(19,-17,-26,2.3),(17,-16,-18,1.7)],[(33,-14,-23,2.),(39,-11,-17,1.6)],
-                 [(26,-13,-46,3.4),(14,-15,-42,2.7),(8,-15,-35,2.),(6,-15,-29,1.5)],[(27,-14,-46,3.4),(37,-9,-41,2.5),(41,-6,-33,1.7)]],co,.8,2)
+    a.corail((((26,-14,-47),(.15,-.12,1),13,2.7),((27,-14,-47),(.75,-.1,.8),10,2.2),((25,-14,-47),(-.75,-.12,.75),9,2.1)),co,3,21,.7)
+    a.perle((26,-13,-47.5),5.5,co,(1.3,1,.6))
     na=a.nacre_vive()
     for x,z,r in ((-27,-43,4.4),(-19,-46,3.2),(-31,-35,2.8)):
         a.tour([(.1,r*1.1),(r*.45,r*.95),(r*.9,r*.2),(r,0),(r*.8,-.2)],na,(x,-12.6,z),(90,0,0),n=16,onde=lambda w,t:1+.10*cos(w*8))
@@ -2618,39 +2633,41 @@ def play_script(a):
         a.nappe(lambda u,v:((u-.5)*66-1.6,-1.2-2.2*max(0,u-.6)**1.5*4,(v-.5)*92),12,12,m,ep=.6)
         for z in (-32,-11,11,32):a.fil([(-30,-2,z),(-35.5,0,z),(-35.5,9,z),(-30,10,z)],.9,a.tissu('#b52a24'),lisse=4)
     # Masque.
-    iv=a.uni('#f2e9d6',.3,vernis=.8,sss=.12,clair='#ffffff',grain=.03,eg=.06)
-    al=a
-    W,H=27,37
+    iv=a.uni('#f3ead8',.26,vernis=.9,sss=.1,clair='#ffffff',grain=.0,eg=.02)
+    W,H=27,36
+    def larg(y):return (1-abs(y)**2.9)**.5*(1-.16*max(0,-y))
     def vis(u,v):
         x,y=u*2-1,v*2-1
-        l=(1-abs(y)**2.6)**.5*(1-.20*max(0,-y))
-        X=x*l;prof=16*(1-(x*x)*.95)*(1-y*y*.35)
-        nez=7.5*math.exp(-((x*l)/.13)**2)*math.exp(-((y+.02)/.26)**2)*(1.0 if y<.12 else math.exp(-((y-.12)/.2)**2))
-        sour=2.6*math.exp(-((y-.33-.12*abs(x))/.08)**2)*(abs(x)<.75)
-        joue=2.4*(math.exp(-((x-.5)**2+(y+.22)**2)/.05)+math.exp(-((x+.5)**2+(y+.22)**2)/.05))
-        return (X*W,-prof-nez-sour-joue,y*H)
+        X=x*larg(y);prof=16*(1-(x*x)*.95)*(1-y*y*.35)
+        nez=6.5*math.exp(-(X/.14)**2)*math.exp(-((y+.02)/.28)**2)*(1.0 if y<.12 else math.exp(-((y-.12)/.22)**2))
+        joue=2.2*(math.exp(-((X-.46)**2+(y+.22)**2)/.07)+math.exp(-((X+.46)**2+(y+.22)**2)/.07))
+        return (X*W,-prof-nez-joue,y*H)
+    def sur(X,y,d=0.):
+        p=vis((X/larg(y)+1)/2,(y+1)/2);return (p[0],p[1]-d,p[2])
+    def oeil(s,w):return (s*.40+.225*cos(w),.14+(.05 if s>0 else 0)+.095*sin(w)-.10*(cos(w)**2)+.05)
+    def bouche(w):
+        X=.48*cos(w);k=X/.48
+        return (X,-.52+(.17*k*k if X>0 else .02*k*k)+.085*sin(w)*(1.15 if X>0 else .75)-.0)
+    def dedans(q,X,y):
+        n=False
+        for (x0,y0),(x1,y1) in zip(q,q[1:]+q[:1]):
+            if (y0>y)!=(y1>y) and X<(x1-x0)*(y-y0)/(y1-y0)+x0:n=not n
+        return n
+    W_=np.linspace(0,2*pi,41)[:-1]
+    trous=[[oeil(-1,w) for w in W_],[oeil(1,w) for w in W_],[bouche(w) for w in W_]]
     def plein(u,v):
-        x,y=u*2-1,v*2-1
-        l=(1-abs(y)**2.6)**.5*(1-.20*max(0,-y));X=x*l
-        for s in (-1,1):
-            ex,ey=(X-s*.40)/.225,(y-.16-(.05 if s>0 else 0)+.12*((X-s*.4)/.22)**2)/.085
-            if ex*ex+ey*ey<1:return False
-        mx=X/.46;c=-.60+(.15*mx*mx if X>0 else -.02*mx*mx+.03*mx)
-        if abs(mx)<1 and abs(y-c)<.075*(1-mx*mx)**.5+(.02 if X>0 else 0):return False
-        return True
-    with a.groupe((-22,-26,-16),(-10,-8,-6)):
-        a.nappe(vis,90,110,iv,ep=1.4,masque=plein,lisse=0)
-        noir=a.uni('#100c12',.9)
-        a.nappe(lambda u,v:((u*2-1)*W*.80,-7+3*(u*2-1)**2,(v*2-1)*H*.78),6,6,noir,ep=.4)
-        ror=[vis(u,v) for u,v in [(0.0,.5+.49*sin(w)) for w in np.linspace(-pi/2,pi/2,2)]]
-        bord=[]
-        for y in np.linspace(-.995,.995,40):
-            p=vis(1,(y+1)/2);bord.append(p)
-        for y in np.linspace(.995,-.995,40):
-            p=vis(0,(y+1)/2);bord.append(p)
-        a.fil(bord,1.5,a.or_,True,0)
-        a.etoile3((0,-16.5,24),(8,2.4,5,2.4,8,2.4,5,2.4),2.,a.or_)
-        a.fil([(16,-9,-1),(16.5,-11.5,-7),(15,-11,-12)],((0,.4),(.7,1.6),(1,.5)),a.cristal_mat('#6fe0f0','#1c6e9a',.4),lisse=5)
+        y=v*2-1;X=(u*2-1)*larg(y)
+        return not any(dedans(q,X,y) for q in trous)
+    with a.groupe((-20,-26,-15),(-8,-6,-10)):
+        a.nappe(vis,120,150,iv,ep=1.2,masque=plein,lisse=0)
+        noir=a.uni('#0b080c',.95)
+        a.nappe(lambda u,v:((u*2-1)*W*.80,-6+3*(u*2-1)**2,(v*2-1)*H*.78),6,6,noir,ep=.4)
+        for q in trous:a.fil([sur(X,y,.6) for X,y in q],.95,a.or_,True,1)
+        a.fil([vis(1,(y+1)/2) for y in np.linspace(-.995,.995,40)]+[vis(0,(y+1)/2) for y in np.linspace(.995,-.995,40)],1.7,a.or_,True,0)
+        ro=a.uni('#d2574a',.4,vernis=.4)
+        a.perle(sur(.52,-.20,.2),3.4,ro,(1,.35,1));a.perle(sur(-.52,-.20,.2),3.4,ro,(1,.35,1))
+        a.etoile3(sur(0,.62,1.4),(8,2.4,5.4,2.4,8,2.4,5.4,2.4),2.2,a.or_)
+        a.fil([sur(-.40,-.02,1.2),sur(-.42,-.14,1.4),sur(-.41,-.24,1.4)],((0,.3),(.7,1.7),(1,.6)),a.cristal_mat('#6fe0f0','#1c6e9a',.4),lisse=5)
         for s in (-1,1):
             ru=a.tissu('#a82a30','#2a0508',.8,.5)
             a.nappe(lambda u,v,s=s:(s*(25+13*(1-v)+3*sin(5*v)),-1+4*sin(6*v)+(u-.5)*2,5-40*(1-v)+(u-.5)*7),4,16,ru,ep=.6)
@@ -2682,8 +2699,813 @@ def soup_notebook(a):
             return (x*l*11.5,-26+y*16,(x*x*l*l+y*y)*5.5-4.5+1.5)
         a.nappe(cu_,20,22,bo,ep=2.2)
         a.fil([(0,-12,2.2),(0,8,2.8),(0,34,3.4),(0,64,3.6)],((0,3.4),(.12,2.3),(.8,2.7),(1,3.3)),bo,lisse=6)
-        a.nappe(lambda u,v:((u*2-1)*9*(1-(v*2-1)**2)**.5,-26+(v*2-1)*13,.0),12,12,a.uni('#d96a24',.12,vernis=1.,sss=.2,clair='#ffd08a'),ep=.4)
-    for x,y,r in ((26,-34,2.6),(31,-28,1.6),(22,-40,1.3)):a.perle((x,y,13.),r,a.uni('#d96a24',.12,vernis=1.,sss=.2,clair='#ffd08a'),(1.3,1,.35),n=16)
+        a.nappe(lambda u,v:((u*2-1)*9*(1-(v*2-1)**2)**.5,-26+(v*2-1)*13,.0),12,12,a.uni('#d2581a',.3,vernis=.35,clair='#ff9a4a'),ep=.4)
+    for x,y,r in ((26,-34,2.6),(31,-28,1.6),(22,-40,1.3)):a.perle((x,y,13.),r,a.uni('#d2581a',.3,vernis=.35,clair='#ff9a4a'),(1.3,1,.35),n=16)
+
+
+# ================================================================ Recettes : souvenirs et curiosités
+@objet('trophy_plinth',az=-34,el=17)
+def trophy_plinth(a):
+    # Socle de strates empilées, frise de chronique en spirale, plateau de bronze qui attend sa victoire.
+    st=a.pierre('sable',.22,.12);iv=a.pierre('ivoire');o=a.or_
+    a.bloc((0,0,5),(76,76,10),iv,2.2);a.bloc((0,0,13.5),(66,66,7),a.pierre('ardoise'),1.8)
+    for i,(z,w,h) in enumerate(((23,52,12),(36,49,14),(51,50,16))):
+        a.bloc((0,0,z),(w,w,h-.8),st if i!=1 else iv,2.,(0,0,(1.5,-2.,1.)[i]),fuseau=.97)
+    a.bloc((0,0,62),(62,62,6),iv,2.);a.bloc((0,0,67.5),(68,68,5),a.pierre('ardoise'),1.6)
+    a.tour([(.1,0),(27,0),(29,1.4),(29,3.4),(26,4.6),(.1,4.6)],a.bronze,(0,0,70),n=64)
+    a.anneau3(26.5,26.5,1.2,o,(0,0,74.4),n=72)
+    a.etoile3((0,0,75.4),(17,5,11,5,17,5,11,5),4.4,o,(-90,0,0))
+    for rz in (0,90,180,270):
+        with a.groupe((0,0,0),(0,0,rz)):
+            # Plaque de bronze à lignes gravées.
+            a.plaque([(-17,24),(17,24),(17,46),(13,50),(-13,50),(-17,46)],2.6,a.bronze,(0,-26.3,0),b=.8)
+            a.fil([(x,-27.9,z) for x,z in ((-15,26),(15,26),(15,45.4),(12.4,48),(-12.4,48),(-15,45.4))],.65,o,True,0)
+            for k in range(4):
+                z=43-k*4.2;a.fil([(-11+j*22*(1 if k<3 else .6)/9,-27.8,z+.5*sin(j*2.1+k)) for j in range(10)],.55,o,lisse=2)
+            for s in (-1,1):a.perle((s*13.4,-27.8,28),1.1,o,n=10)
+            a.gemme3((0,-27.6,55.5),3.,a.jade,serti=o)
+    for sx in (-1,1):
+        for sy in (-1,1):
+            a.fil([(sx*34,sy*34,10),(sx*33,sy*33,17),(sx*27,sy*27,23)],((0,3.),(1,1.2)),a.bronze,lisse=5)
+            a.perle((sx*33.4,sy*33.4,71),2.4,o)
+
+
+@objet('captain_cup',az=-24,el=24)
+def captain_cup(a):
+    # La seconde tasse : céladon réparé à l'or, crête peinte, thé fumant et sa soucoupe.
+    t=Toile(1200,420,'#8fc7b8',7,1)
+    g=t.bruit(20);t.im=Image.fromarray(np.clip(np.asarray(t.im,np.float32)*(.78+.36*g)[...,None],0,255).astype(np.uint8))
+    for y,l in ((9,3.4),(14.5,1.2),(90,2.6)):t.trait([(0,y),(100,y)],l,'#e4b85e',1)
+    for x in (16.6,50,83.3):t.vague(x,55,.80,'#17535c','#cbe8dc',0)
+    r=random.Random(3)
+    for d in ('M60 0 C 58 18 64 30 61 46 C 59 60 65 74 62 100','M61 46 C 66 50 70 44 76 52 C 79 58 82 56 86 66','M61 60 C 54 66 52 78 46 84'):t.coup(d,((0,2.6),(.5,1.5),(1,1.)),'#f0c566',1)
+    em=a.terre('#a9d8c8','#4f9486',peint=t)
+    a.tour([(20,6),(27,14),(31.5,26),(33,40),(33.5,46)],em,lisse=7,n=72)
+    ei=a.terre('#d5eee2','#7fb9aa')
+    a.tour([(33.4,46),(33.1,47.6),(31.6,47.6),(30.8,45),(29.6,30),(24,14),(.1,8)],ei,lisse=5,n=64)
+    a.anneau3(32.5,32.5,.75,a.or_,(0,0,47.4),n=80)
+    a.tour([(20.4,6.4),(19,4),(19,1.6),(16,1.6),(16,5),(.1,5)],ei,n=56);a.anneau3(19.3,19.3,.7,a.or_,(0,0,2),n=64)
+    a.tour([(.1,39),(30.1,39)],a.uni('#a8551c',.08,vernis=1.,grain=.02,clair='#ffcf7a'),n=48)
+    a.anneau3(29.2,29.2,.8,a.uni('#e09a3e',.1,vernis=1.),(0,0,39.2),n=64)
+    a.feuille((7,-13,39.8),(.9,.4,.02),12,a.uni('#6d8f3a',.4,clair='#d6ea8f'),face=(0,-.2,1))
+    # Anse en crête de vague.
+    a.fil([(30,0,38),(41,0,43),(50,0,37),(49,0,25),(40,0,17),(27,0,15)],((0,3.2),(.35,3.),(.8,2.6),(1,3.2)),ei,lisse=9)
+    a.fil([(44,0,43),(51,0,47),(55,0,42),(51,0,40)],((0,1.8),(.6,1.6),(1,.7)),ei,lisse=7)
+    # Soucoupe.
+    a.tour([(.1,1),(20,1),(36,4),(47,8),(48,9.4),(46.6,9.6),(35,6),(20,3),(.1,3)],ei,(0,0,-4),lisse=3,n=80)
+    a.anneau3(47.6,47.6,.85,a.or_,(0,0,5.2),n=88);a.anneau3(33,33,.5,a.or_,(0,0,1.6),n=72)
+    a.fil([(-22,-41.5,4.6),(-20,-36,2.8),(-24,-31,1.8),(-20,-27,.9)],((0,1.),(1,.5)),a.or_,lisse=5)
+    va=a.voile_mat('#e9fbf6',.55,.75)
+    a.fil([(-6,0,46),(-13,0,58),(-2,0,70),(-9,0,83),(-1,0,96)],((0,1.),(.3,4.6),(.7,3.4),(1,.3)),va,lisse=12)
+    a.fil([(9,2,46),(16,2,56),(7,2,66),(13,2,77)],((0,1.),(.4,3.6),(1,.3)),va,lisse=12)
+
+
+@objet('wind_bell',az=-20,el=6)
+def wind_bell(a):
+    # Clochette de verre à vent : battant emmailloté, bande de papier qui ne bouge jamais.
+    t=Toile(1200,460,'#2b8f8b',3,1)
+    g=t.bruit(18);t.im=Image.fromarray(np.clip(np.asarray(t.im,np.float32)*(.72+.6*g)[...,None],0,255).astype(np.uint8))
+    for x in (12,45,78):
+        for d,w in (('M-14 6 C -6 -10 12 -8 10 4 C 8 12 -2 8 1 2',4.),('M-18 16 C -4 8 8 22 20 12',3.),('M-8 26 C 2 20 10 30 18 24',2.4)):
+            t.coup([(x+p[0]*.62,44+p[1]*1.15) for p in chemin(d)],((0,.6),(.5,w*1.2),(1,.6)),'#f3e2b0',.8)
+    t.trait([(0,95),(100,95)],5,'#e4b85e',1)
+    m=a.terre('#4fb9b0','#125a60',peint=t)
+    a.tour([(31,0),(33,1),(33.6,10),(32,24),(26,36),(15,44),(5,47),(.1,47.5)][::-1],m,(0,0,60),lisse=6,n=72)
+    a.tour([(31,0),(31.4,10),(29,24),(20,36),(.1,42)],a.uni('#0f3d42',.3),(0,0,60),lisse=5,n=48)
+    a.anneau3(32.2,32.2,1.5,a.or_,(0,0,60.4),n=72)
+    a.tour([(.1,0),(7,0),(8,2),(5,5),(6,8),(2,11)],a.or_,(0,0,106),lisse=3,n=32);a.anneau3(4.6,4.6,1.2,a.or_,(0,0,121),(90,0,0))
+    ro=a.tissu('#b52a2c',None,.6,.5)
+    a.corde([(0,0,125),(3,0,132),(0,0,139),(-3,0,132),(0,0,125)],1.,ro)
+    # Battant enveloppé de linge.
+    a.fil([(0,0,96),(0,0,24)],.7,ro,lisse=0)
+    li=a.tissu('#e8dcc0','#6f5f42',.5)
+    a.perle((0,-2,56),8.4,li,(1,1,1.05))
+    for w in (0,50,110):a.anneau3(8.7,8.7,.9,li,(0,-2,56),(70 if w else 20,w,w),n=36)
+    a.nappe(lambda u,v:(6+7*(1-v)+(u-.5)*5,-9-2*(1-v),53-8*(1-v)),4,6,li,ep=.5)
+    a.perle((0,0,40),2.6,a.jade)
+    # Bande de papier.
+    p=papier(240,760,9,'#f0dfb2',.35,1)
+    for d,w in (('M20 24 C 40 10 86 12 78 26 C 72 36 44 32 50 24',7.),('M12 34 C 40 26 60 44 90 36',5.),('M24 46 C 46 40 60 54 82 48',4.)):p.coup(d,((0,1.),(.5,w),(1,1.)),'#2b8f8b')
+    p.trait([(22,64),(78,64)],2.4,'#b5302c');p.trait([(22,68),(78,68)],1.2,'#b5302c');p.rond(50,82,11,'#b5302c',0,2.6);p.rond(50,82,4,'#b5302c')
+    a.nappe(lambda u,v:((u-.5)*19,-.6*sin(u*pi),-28+v*62),4,20,a.peint(p,.8,.3,.05),ep=.7)
+    a.fil([(-9.6,-.4,34),(0,-.6,37),(9.6,-.4,34)],.9,a.or_,lisse=0)
+    a.gland((0,0,-28),20,7,ro)
+
+
+@objet('blue_helmet',az=-36,el=10)
+def blue_helmet(a):
+    # Casque de guetteur trop grand : émail bleu, crête en vague, large visière et jugulaire.
+    bl=a.metal('bleu',.26);o=a.or_
+    a.tour([(33,0),(34,2),(33.6,16),(30,30),(22,41),(11,47),(.1,49)],bl,(0,0,0),lisse=6,n=72)
+    a.tour([(30.5,0),(31,14),(27,28),(18,39),(.1,45)],a.uni('#2a1a12',.8),lisse=5,n=40)
+    # Bord évasé, plus long sur la nuque.
+    def bord(u,v):
+        w=2*pi*u;k=1+.34*max(0,sin(w))+.10*max(0,-sin(w))
+        r=33+v*(13*k)
+        return (r*cos(w),r*sin(w)*1.02,2-(v**1.2)*(9+5*max(0,sin(w))))
+    a.nappe(bord,72,8,bl,ep=1.6)
+    a.fil([bord(i/72,1.) for i in range(72)],1.6,o,True,0)
+    a.anneau3(34.2,34.2,1.9,o,(0,0,2.4),n=80);a.anneau3(33.9,33.9,.8,a.or_pale,(0,0,9.5),n=80)
+    for i in range(18):
+        w=2*pi*i/18;a.perle((34.3*cos(w),34.3*sin(w),6),1.35,o,n=10)
+    # Crête.
+    for x in (-1,1):pass
+    a.plaque([(-37,16),(-36,30),(-26,44),(-12,53),(4,57),(18,56),(27,50),(31,42),(26,44),(19,42),(22,37),(16,40),(8,46),(-8,46),(-22,38),(-31,25),(-34,14)],4.4,o,(0,0,0),(90,0,90),b=1.4)
+    for w in (-55,55):
+        a.fil([(33*cos(radians(q))*sin(radians(w)),-33*cos(radians(q))*cos(radians(w)),3+46*sin(radians(q))) for q in range(0,85,12)],((0,1.8),(1,.8)),o,lisse=3)
+    # Œil du guetteur : lanterne en nacre.
+    with a.groupe((0,-33.5,17),(-12,0,0)):
+        a.plaque([(12*cos(w)*1.12,8.4*sin(w)*abs(sin(w))**.35) for w in np.linspace(0,2*pi,49)[:-1]],3.,o,(0,0,0),b=.9)
+        a.perle((0,-1.8,0),5.4,a.nacre_vive(),(1,.55,1));a.perle((0,-4.2,0),2.4,a.jade)
+        for i in range(5):
+            w=radians(30+30*i);a.fil([(9*cos(w)*1.2,-.8,9*sin(w)),(15*cos(w)*1.2,.6,14*sin(w))],((0,1.),(1,.4)),o,lisse=0)
+    # Jugulaire et bosse de coup.
+    cu=a.cuir('#6b3a20')
+    a.fil([(-30,-14,-2),(-27,-20,-18),(-12,-25,-33),(4,-26,-35),(18,-24,-29),(29,-16,-14),(31,-13,-2)],1.9,cu,lisse=8)
+    a.bloc((2,-27.5,-35),(8,2.4,7),o,.7,(0,6,0));a.bloc((2,-28.6,-35),(4,1.6,3.4),cu,.3,(0,6,0))
+
+
+@objet('abyss_shell',az=-8,el=16)
+def abyss_shell(a):
+    # Conque aux treize tours : spire haute, lèvre de nacre d'où monte une lueur d'eau.
+    t=Toile(900,900,'#d9b08a',11,1)
+    y,x=np.mgrid[0:t.h,0:t.w].astype(np.float32);u,v=x/t.w,y/t.h
+    g=t.bruit(12)
+    b=.5+.5*np.sin(u*2*pi*3+g*5);c=np.clip((np.sin(v*2*pi*52+g*3)*.5+.5)*.6+b*.5,0,1)[...,None]
+    im=np.array(hexa('#8a4a38'),np.float32)*(1-c)+np.array(hexa('#f5dfbc'),np.float32)*c
+    t.im=Image.fromarray(np.clip(im*(.8+.35*g)[...,None],0,255).astype(np.uint8))
+    m=a.peint(t,.34,.5,.0,vernis=.75,creux=7.)
+    N,K=13*30,26
+    som,F,uv=[],[],[]
+    tours=13;k0=math.log(17.)/(2*pi*tours)
+    def section(w):
+        s=math.exp(k0*w)
+        R=1.62*s*1.0;r=1.02*s*1.05;z=-(s-1)*4.05
+        return R,r,z,s
+    for i in range(N+1):
+        w=2*pi*tours*i/N
+        R,r,z,s=section(w)
+        ouv=max(0,(i/N-.955)/.045)
+        for j in range(K):
+            q=2*pi*j/K
+            epine=1+.16*max(0,cos(q-.9))**8*max(0,cos(w*5))**3*(1 if w>2*pi*5 else .4)+.035*sin(q*14)
+            rr=r*epine*(1+.35*ouv*(1+.4*cos(q)))
+            som.append(((R+rr*cos(q))*cos(w),(R+rr*cos(q))*sin(w),z+rr*1.30*sin(q)-ouv*5*max(0,-sin(q))));uv.append((j/K,i/N))
+    for i in range(N):
+        for j in range(K):F.append((i*K+j,i*K+(j+1)%K,(i+1)*K+(j+1)%K,(i+1)*K+j))
+    # Lèvre et intérieur nacré.
+    na=a.nacre_vive()
+    with a.groupe((0,0,0),(0,-52,0)):
+        with a.groupe((0,0,0),(0,0,-118)):
+            o=a.maille(som,F,m,uv=uv,angle=80)
+            x_=o.modifiers.new('Ep','SOLIDIFY');x_.thickness=.7;x_.offset=-1
+            levre=[Vector(p) for p in som[N*K:N*K+K]]
+            a.fil([tuple(p) for p in levre],1.7,na,True,3)
+            c=sum(levre,Vector())/K
+            R,r,z,s=section(2*pi*tours*.93)
+            fond=[Vector(p) for p in som[(N-22)*K:(N-22)*K+K]];cf=sum(fond,Vector())/K
+            S2,F2=[],[]
+            for q in range(9):
+                f=q/8;i=N-int(22*f)
+                an=[Vector(p) for p in som[i*K:i*K+K]];ce=sum(an,Vector())/K
+                S2+=[tuple(ce+(p-ce)*.93) for p in an]
+            F2=[(q*K+j,(q+1)*K+j,(q+1)*K+(j+1)%K,q*K+(j+1)%K) for q in range(8) for j in range(K)]
+            a.maille(S2,F2,na,angle=80)
+            S3=[tuple(cf+(p-cf)*.95) for p in fond]+[tuple(cf)]
+            a.maille(S3,[(j,(j+1)%K,K) for j in range(K)],a.verre_lampe(tuple(cf),24,'#e9fffb','#58d8cf','#0f5f70',1.6))
+            a.perle(tuple(c*.55+cf*.45),2.2,a.lumiere('#c9fff4',2.),n=14)
+            a.fil([(0,0,1.4),(0,0,5)],((0,1.),(1,.2)),a.or_,lisse=0)
+            hal=Matrix.Rotation(radians(-118),4,'Z')@c
+        hal=Matrix.Rotation(radians(-52),4,'Y')@hal
+    a.halo(tuple(hal),30,'#5fe6dc',.42)
+
+
+@objet('pearl_case',az=-28,el=24)
+def pearl_case(a):
+    # Écrin-coquillage ouvert : velours, perle vivante, et treize petites perles sur le bord.
+    na=a.nacre_vive();o=a.or_;ve=a.tissu('#123f52','#02090f',1.,.55)
+    def valve(ang,mat,ep,k=1.,prof=1.):
+        def f(u,v):
+            w=pi*(-.08+1.16*u)
+            r=v*(46+2.4*abs(sin(w*6.5)))*k
+            x=r*cos(w);y=-r*sin(w)*.92
+            z=(1-v**2.2)*-17*prof+1.3*v*abs(sin(w*6.5))*(1 if mat is na else 0)
+            return (x,y+20,z)
+        with a.groupe((0,0,0),(ang,0,0)):pass
+        return f
+    f=valve(0,na,2)
+    a.nappe(f,78,14,na,ep=2.2,pos=(0,0,18),lisse=0)
+    g=valve(0,ve,1,.93,.72)
+    a.nappe(lambda u,v:tuple(np.array(g(u,v))+np.array((0,0,1.6))),48,12,ve,ep=.6,pos=(0,0,18))
+    # Couvercle, charnière en haut.
+    with a.groupe((0,20,19),(-112,0,0)):
+        h=lambda u,v:(f(u,v)[0],f(u,v)[1]-20,-f(u,v)[2])
+        a.nappe(h,78,14,na,ep=2.2,lisse=0)
+        a.nappe(lambda u,v:(g(u,v)[0],g(u,v)[1]-20,-g(u,v)[2]-1.6),48,12,ve,ep=.6)
+        a.fil([h(i/80,1.) for i in range(81)],1.5,o,lisse=0)
+    a.fil([tuple(np.array(f(i/80,1.))+np.array((0,0,18.4))) for i in range(81)],1.7,o,lisse=0)
+    for i in range(13):
+        p=np.array(f(.06+.88*i/12,1.))+np.array((0,0,20.6));a.perle(tuple(p),2.7,na,n=18)
+    a.fil([(-15,20,19),(15,20,19)],3.1,o,lisse=0)
+    for s in (-1,1):a.perle((s*15,20,19),4,o)
+    # Perle.
+    a.perle((0,-3,19),13.5,a.verre_lampe((-4,-13,25),23,'#ffffff','#dffaf2','#6fc6cc',1.25))
+    a.halo((0,-6,20),38,'#8ff0e2',.6)
+    for r in (17,20.5):a.anneau3(r,r*.92,1.5,ve,(0,-3,10.8+(20.5-r)*-.4),n=48)
+    a.tour([(.1,0),(19,0),(20,2),(12,4.5),(8,8)],o,(0,0,-6),lisse=3,n=48)
+    for w in (30,150,270):a.perle((18*cos(radians(w)),18*sin(radians(w)),-7),3,o)
+
+
+@objet('parrot_perch',az=-28,el=13)
+def parrot_perch(a):
+    # Perchoir d'Anselme : pied tourné, barre rongée, gamelles, plumes perdues et petite porte qui pend.
+    bo=a.bois('miel',2);bx=a.bois('miel',0);la=a.or_
+    a.tour([(.1,0),(27,0),(28.5,2),(27,5),(17,7),(9,10),(5.4,16)],a.bois('noyer',2),lisse=3,n=56);a.anneau3(27.6,27.6,1.1,la,(0,0,3.6),n=64)
+    a.tour([(4.6,14),(5.6,20),(4,26),(5.4,40),(4,56),(5.8,62),(4,68),(3.8,96),(5.6,99),(4.2,104)],bo,lisse=5,n=28)
+    a.fil([(-38,0,106),(-14,0,107),(12,0,106),(38,0,107)],((0,3.6),(.3,4.2),(.6,3.5),(1,3.9)),bx,lisse=7)
+    for x in (-39,39):a.perle((x,0,106.6),4.6,la)
+    for x in (-20,-15,15,22,27):a.anneau3(3.6,3.6,.8,a.uni('#5a3216',.9),(x,0,106.4),(0,82,0),n=20)
+    # Gamelles de laiton.
+    for x,c in ((-36,'#e0a23a'),(36,'#59b5c9')):
+        a.anneau3(9.4,9.4,1.1,la,(x*1.03,-9,103),n=36);a.fil([(x,0,105),(x*1.03,-1,103)],1.4,la,lisse=0)
+        a.tour([(9,0),(8.4,-6),(5,-10),(.1,-11)],a.terre('#d8e6d8','#6a9a90'),(x*1.03,-9,103),lisse=3,n=32)
+        if x<0:
+            for i in range(26):
+                w=i*2.4;r=7.4*math.sqrt(i/26);a.perle((x*1.03+r*cos(w),-9+r*sin(w),101+a.alea.uniform(0,2)),1.7,a.uni(('#e0a23a','#b8622a','#f2d58a')[i%3],.5),(1.2,.8,.8),n=10)
+        else:a.tour([(.1,0),(8.7,0)],a.uni('#5fc0cf',.08,vernis=1.),(x*1.03,-9,101),n=30)
+    # Arceau, clochette et balançoire-porte.
+    a.fil([(-26,0,107),(-24,0,130),(0,0,145),(24,0,130),(26,0,107)],1.6,la,lisse=9)
+    a.anneau3(4,4,1.1,la,(0,0,149),(90,0,0))
+    a.fil([(0,0,144),(0,0,136)],.7,la,lisse=0)
+    a.tour([(6.4,0),(6.6,.8),(4.6,5),(3.6,9),(1,11),(.1,11)],a.bronze,(0,0,125),lisse=4,n=32);a.perle((0,0,124.4),1.9,la)
+    # Plumes rouges, bleues et or.
+    def pl(c1,c2,c3,gr):
+        t=Toile(200,600,c1,gr);y=np.linspace(0,1,t.h)[:,None,None]
+        q=np.array(hexa(c3),np.float32)*(1-np.clip(y*2.4,0,1))+np.array(hexa(c2),np.float32)*np.clip(y*2.4,0,1)*(1-np.clip(y*2-.9,0,1))+np.array(hexa(c1),np.float32)*np.clip(y*2-.9,0,1)
+        x=np.linspace(-1,1,t.w)[None,:,None];s=np.sin((y*70+np.abs(x)*9)*2*pi/2.)*.10+.95
+        t.im=Image.fromarray(np.clip(np.broadcast_to(q*s,(t.h,t.w,3)),0,255).astype(np.uint8));return a.peint(t,.55,.2,.4)
+    r=pl('#f2c53c','#d83a26','#2a63c4',1);b=pl('#d83a26','#f2b53c','#2f9d5a',2)
+    a.plume3((6,-6,101),(20,-9,56),15,r,5,.14,face=(0,-1,.1),graine=3)
+    a.plume3((3,-6,102),(4,-9,48),14,b,-5,.14,face=(0,-1,.1),graine=5)
+    a.plume3((-19,-23,6),(-49,-29,13),13,r,4,.16,face=(0,-.6,.8),graine=7)
+    a.anneau3(6.4,6.4,1.8,a.tissu('#8a2a20'),(4,-2.6,103),(76,0,0),n=30)
+
+
+@objet('ground_brick',az=-34,el=26)
+def ground_brick(a):
+    # La brique d'argile : empreinte de main, date en encoches, mortier frais et première pousse.
+    br=a.pierre('brique',0,.10);mo=a.pierre('ivoire',0,.2)
+    te=a.uni('#4a2c1a',.95,grain=.9,eg=.35,bosse=1.6,clair='#8a5a38')
+    a.organique([[(-46,-20,0,8,1.6,1.3,.6),(0,-26,-1,10,2.,1.,.6),(44,-20,0,8,1.6,1.3,.6),(50,10,0,9,1.2,1.6,.6),(10,24,0,10,2.2,1.,.6),(-44,18,0,9,1.6,1.4,.6),(-46,-20,0,8,1.6,1.3,.6)]],te,1.8,3,detail=(6.,2.))
+    a.bloc((0,0,2),(96,48,5),te,2.)
+    a.bloc((0,0,8),(98,50,6),mo,2.6,(0,0,1.));
+    for x,y,r in ((-46,-22,5),(-20,-25,4.),(18,-25,5.),(42,-23,4.),(48,4,4.4)):a.perle((x,y,8),r,mo,(1.6,1.,.6),n=16)
+    o=a.bloc((0,0,27),(94,46,32),br,3.4)
+    # Main en creux : silhouettes sombres bordées d'un bourrelet.
+    cr=a.uni('#5a1d10',.9,clair='#a5452a');bo=a.uni('#d98055',.8,clair='#ffc9a0')
+    with a.groupe((-6,0,43.1),(0,0,-20)):
+        L=[]
+        for x,y,w,l,r in ((-8.6,4,16,11,2.7),(-3.2,7,5,14,2.9),(3,7,-4,14,2.9),(8.6,4.6,-14,11.5,2.6),(11.5,-7,-62,11,3.)):
+            d=(-sin(radians(w)),cos(radians(w)))
+            q=[(x,y),(x+d[0]*l,y+d[1]*l)]
+            a.fil([(*q[0],.05),(*q[1],.05)],r,cr,lisse=0,plat=.3).scale=(1,1,.16)
+            pr=pinceau(q,2*r+1.2,1.)
+            ex=[(q[1][0]+(r+.6)*cos(k),q[1][1]+(r+.6)*sin(k)) for k in np.linspace(radians(w),radians(w)+pi,10)]
+            a.fil([(q[0][0]+(r+.6)*cos(radians(w)),q[0][1]+(r+.6)*sin(radians(w)),.2)]+[(px,py,.2) for px,py in ex]+[(q[0][0]-(r+.6)*cos(radians(w)),q[0][1]-(r+.6)*sin(radians(w)),.2)],.85,bo,lisse=2)
+        a.perle((0,-3,0),10.6,cr,(1,1.02,.045));a.fil([(10.9*cos(k),-3+11.2*sin(k),.2) for k in np.linspace(pi*.92,pi*2.02,24)],.9,bo,lisse=1)
+    for i in range(5):a.bloc((22+i*4.6,-23.2,27),(1.7,1.4,13),cr,.4,(0,0 if i<4 else 0,0))
+    a.bloc((31,-23.4,27),(25,1.2,1.7),cr,.4,(0,24,0))
+    # Pousse.
+    ve=a.uni('#7fae3f',.45,clair='#e6f7a0',sss=.15)
+    a.fil([(38,-12,42),(39,-13,50),(37,-14,57)],((0,1.5),(1,.9)),ve,lisse=6)
+    for d,l in (((-.9,-.25,.45),15),((.9,-.2,.55),14),((.1,-.3,1.),10)):a.feuille((37,-14,57 if l<14 else 54),d,l,ve,.46)
+    a.bloc((38,-12,43),(9,7,1.4),te,.5)
+
+
+@objet('halmyre_umbrella',az=-20,el=12)
+def halmyre_umbrella(a):
+    # Parapluie jamais ouvert : écailles de tôle vert-de-gris, ruban scellé, poignée en coquille.
+    to=a.metal('cuivre',.34,1.1);ti=a.tissu('#1f6f78','#04161a',.7,.5);o=a.or_
+    with a.groupe((0,0,0),(0,36,0)):
+        # Voile replié : plis en étoile, resserrés par le ruban.
+        def r_(t):return float(np.interp(t,(0,.06,.30,.46,.52,.75,.95,1.),(2.2,5.,10.5,9.2,8.6,13.,15.5,14.)))
+        def f(u,v):
+            w=2*pi*u;r=r_(1-v if False else v)*(1+.20*cos(8*w+v*2.4))
+            return (r*cos(w),r*sin(w),-34+v*84)
+        t=fond_toile(900,500,'#1f747c',4,(.62,.7))
+        for k in range(9):
+            for i in range(24):
+                x=(i+.5*(k%2))/24*100;y=8+k*10.4
+                t.trait([(x-2,y),(x-1.2,y+5),(x,y+7),(x+1.2,y+5),(x+2,y)],.9,'#7fd6c6',0)
+        for y in (3,7):t.trait([(0,y),(100,y)],1.6,'#e4b85e',1)
+        a.nappe(lambda u,v:f(u,1-v)[:2]+(f(u,1-v)[2],),96,40,a.peint(t,.5,.5,.5),ep=.8,lisse=0)
+        for i in range(8):
+            w=2*pi*i/8;q=[(1.21*r_(v)*cos(w-v*.3),1.21*r_(v)*sin(w-v*.3),-34+v*84) for v in np.linspace(0,1,14)]
+            a.fil(q,.75,a.bronze,lisse=2);a.perle(q[-1],1.6,o,n=12)
+        a.fil([(0,0,-34),(0,0,-47)],((0,2.4),(1,.8)),o,lisse=0);a.tour([(3.4,0),(4.4,1.4),(3,4),(4,6)],o,(0,0,-38),lisse=3,n=24)
+        a.fil([(0,0,48),(0,0,68)],2.2,a.bois('noyer',2),lisse=0)
+        a.tour([(3,0),(4,1),(4,4),(3,5)],o,(0,0,56),n=28)
+        # Poignée : nautile de nacre.
+        na=a.nacre_vive()
+        q=[(0,0,64),(0,0,72)]
+        for i in range(40):
+            w=i/39*2*pi*1.35;r=11.5*math.exp(-.20*w);q.append((11.5-r*cos(w),0,76+r*sin(w)))
+        a.fil(q,((0,2.6),(.3,4.2),(.7,3.2),(1,1.)),na,lisse=1)
+        a.fil([(x,-3.4,z) for x,y,z in q[4:30]],((0,.5),(.4,.9),(1,.3)),o,lisse=1)
+        # Ruban et cachet intacts.
+        ru=a.tissu('#d9b56a','#5a3a10',.8,.45)
+        for dz in (0,):a.tour([(9.8,-3),(10.8,-2.4),(10.8,2.4),(9.8,3)],ru,(0,0,9.6),n=40)
+        for s,l in ((-1,20),(1,16)):a.nappe(lambda u,v,s=s,l=l:(s*(2+6*(1-v)+2*sin(5*v))+(u-.5)*4.4,-12.6-2*sin(3*v),8-(1-v)*l-abs(u-.5)*5*(1-v)**5),4,14,ru,ep=.5)
+        cachet(a,(0,-13.6,9.6),6.6,a.uni('#a82a26',.28,vernis=.7,sss=.1),(0,0,0),'vague')
+
+
+@objet('storm_rope',az=-30,el=24)
+def storm_rope(a):
+    # Bout de la corde de la grande cloche : lové, poignée de laine rayée, extrémité arrachée.
+    ch=a.uni('#cfa869',.85,grain=.6,eg=.9,clair='#ffe9b8');R=30
+    q=[]
+    for i in range(64):
+        w=i/63*2*pi*2.55-.9;k=i/63
+        q.append(((R-2.5*k*2)*cos(w),(R-2.5*k*2)*sin(w)*.92,5.2+k*21))
+    a.corde(q[:58],5.4,ch,lisse=2)
+    # Bout arraché vers l'avant.
+    p0=q[0];a.corde([p0,(26,-34,5.2),(40,-42,5.4)],5.4,ch,lisse=6)
+    al=a.alea;L=[]
+    for i in range(70):
+        w=al.uniform(0,2*pi);r=al.uniform(0,4.6);d=Vector((al.uniform(.5,1.1),al.uniform(-.8,.15),al.uniform(-.25,.55))).normalized()
+        s=Vector((39,-41.5,5.6))+Vector((0,r*cos(w),r*sin(w)));l=al.uniform(7,17)
+        L.append([tuple(s),tuple(s+d*l*.5+Vector((0,0,1))),tuple(s+d*l+Vector((al.uniform(-2,2),al.uniform(-2,2),-l*.12)))])
+    a.fils(L,((0,.75),(1,.35)),ch,lisse=4,res=1)
+    # La poignée de laine monte du lovage.
+    e=q[57]
+    pts=[e,(-3,18,34),(-12,4,44),(-15,-2,62),(-10,0,84),(-1,0,100)]
+    a.corde(pts,5.2,ch,lisse=8)
+    ax=a.courbe([(-14.4,-1.,54),(-13.4,-1.4,66),(-10.4,-.4,82),(-5.4,0,93)],8)
+    la=[a.tissu('#b8292b','#3a0608',1.,.9,1.),a.tissu('#f0e4c8','#7a6a4a',1.,.9,1.),a.tissu('#1f6f78','#04161a',1.,.9,1.)]
+    n=len(ax)
+    for b in range(9):
+        i0,i1=int(b*(n-1)/9),int((b+1)*(n-1)/9)
+        seg=ax[i0:i1+1];k=sin(pi*(b+.5)/9)**.35
+        a.fil(seg,8.6*k+1.2,la[(0,1,0,1,2,1,0,1,0)[b]],lisse=2,res=6)
+        T=(Vector(seg[-1])-Vector(seg[0])).normalized();S=T.orthogonal().normalized();B=T.cross(S);P=[]
+        for j in range(110):
+            w=al.uniform(0,2*pi);c=Vector(seg[0]).lerp(Vector(seg[-1]),al.random());d=(S*cos(w)+B*sin(w))
+            P.append([tuple(c+d*(8.4*k)),tuple(c+d*(10.2*k+1.4)+T*al.uniform(-.8,.8)-Vector((0,0,.8)))])
+        a.fils(P,((0,.6),(1,.3)),la[(0,1,0,1,2,1,0,1,0)[b]],res=1)
+    a.fil([(-1,0,100),(6,0,110),(1,0,120),(-8,0,116),(-7,0,106),(-1,0,100)],3.4,ch,lisse=7)
+    a.tour([(6,0),(7,1.5),(7,7),(6,8.5)],a.bronze,(-3.6,0,94),(0,28,0),n=28)
+    a.anneau3(6.4,6.4,1.7,a.bronze,(-2,0,122),(90,0,20))
+
+
+def toile_plume(c1,c2,c3,g,barres=.10,cernes=None):
+    """Robe d'une plume, de la base (bas) à la pointe (haut)."""
+    t=Toile(220,760,c1,g);y=np.linspace(1,0,t.h)[:,None,None];x=np.linspace(-1,1,t.w)[None,:,None]
+    a_,b_,c_=(np.array(hexa(c),np.float32) for c in (c1,c2,c3))
+    k1=np.clip(y*2.2-.3,0,1);k2=np.clip((y-.62)*3.4,0,1)
+    q=(a_*(1-k1)+b_*k1)*(1-k2)+c_*k2
+    s=np.sin((y*88-np.abs(x)*11)*pi)*barres+1-barres
+    if cernes:q=q*(1-.0)+0;m=(np.sin(y*pi*cernes[1]-np.abs(x)*1.6)>.45);q=np.where(m,np.array(hexa(cernes[0]),np.float32),q)
+    t.im=Image.fromarray(np.clip(np.broadcast_to(q*s,(t.h,t.w,3)),0,255).astype(np.uint8));return t
+
+
+@objet('witness_quill',az=-24,el=17)
+def witness_quill(a):
+    # Trois encriers sur un plateau, une seule plume qui a trempé dans les trois.
+    o=a.or_;bo=a.bois('noyer',0)
+    a.plaque([(x*54,y*21) for x,y in ((-1,-.5),(-.86,-1),(.86,-1),(1,-.5),(1,.5),(.86,1),(-.86,1),(-1,.5))],7,bo,(0,0,4.5),(0,0,0),b=1.8)
+    a.fil([(x*50,y*18,8.2) for x,y in ((-1,-.5),(-.86,-1),(.86,-1),(1,-.5),(1,.5),(.86,1),(-.86,1),(-1,.5))],.8,o,True,0)
+    for sx in (-1,1):
+        for sy in (-1,1):a.perle((sx*43,sy*16,1.2),3.4,o)
+    for x,c,p in ((-31,'#c8322c','#4a0808'),(0,'#d9a02e','#5a3206'),(31,'#1f8f9a','#04282e')):
+        v=a.uni(c,.10,vernis=1.,grain=.02,clair='#ffffff',sss=.2)
+        a.tour([(.1,0),(11,0),(13.4,2.4),(13.6,9),(11.6,14),(6.6,17),(6,20),(7.4,21)],v,(x,0,8),lisse=5,n=48)
+        a.tour([(7.6,0),(8.4,.8),(8.4,3),(7.2,3.8),(5.6,3.4),(5.6,0)],o,(x,0,28),n=40)
+        a.tour([(.1,0),(5.8,0)],a.uni(p,.05,vernis=1.),(x,0,30),n=30)
+        a.anneau3(13.7,13.7,.8,o,(x,0,16),n=48)
+        for w in (-1.2,-.5):a.fil([(x+13.4*cos(w-pi/2+.4),13.4*sin(w-pi/2+.4),10.6),(x+13.8*cos(w-pi/2+.4),13.8*sin(w-pi/2+.4),17),(x+11*cos(w-pi/2+.4),11*sin(w-pi/2+.4),22)],.01,o)
+    t=toile_plume('#f6eed8','#f2e6c8','#1f8f9a',4,.08)
+    y=np.linspace(1,0,t.h)[:,None,None];im=np.asarray(t.im,np.float32)
+    for lo,c in ((.46,'#c8322c'),(.64,'#e0a93a'),(.82,'#1f8f9a')):
+        k=np.clip((y-lo)*16+np.sin(np.linspace(0,9,t.w))[None,:,None]*.35,0,1);im=im*(1-k)+np.array(hexa(c),np.float32)*(.86+.14*np.sin(y*260))*k
+    t.im=Image.fromarray(np.clip(im,0,255).astype(np.uint8))
+    a.plume3((0,-1,30),(20,2,122),27,a.peint(t,.6,.25,.5),-8,.20,face=(-.2,-1,0),dents=6,graine=4,r=1.3)
+
+
+@objet('last_quill',az=0,el=6)
+def last_quill(a):
+    # Grande plume noire et or de la dernière page, posée sur son point final.
+    t=toile_plume('#e8d6a6','#2a2f45','#0e1120',6,.16,None)
+    im=np.asarray(t.im,np.float32);y=np.linspace(1,0,t.h)[:,None,None];x=np.linspace(-1,1,t.w)[None,:,None]
+    bordure=np.clip((np.abs(x)-.80)*9,0,1)*np.clip(y*5-.5,0,1);im=im*(1-bordure)+np.array(hexa('#e8b85a'),np.float32)*bordure
+    t.im=Image.fromarray(np.clip(im,0,255).astype(np.uint8))
+    d=np.asarray(t.dor,np.float32);t.dor=Image.fromarray((np.broadcast_to(bordure[...,0],d.shape)*210).astype(np.uint8))
+    m=a.peint(t,.42,.3,.6,vernis=.2);o=a.or_
+    a.plume3((-27,0,-34),(37,0,62),35,m,-13,.10,tige=a.or_pale,dents=7,graine=9,nu=14,nv=60,r=1.7)
+    # Duvet, bague, bec.
+    al=a.alea;L=[]
+    for i in range(46):
+        s=al.choice((-1,1));k=al.random();p=Vector((-27,0,-34)).lerp(Vector((-19,0,-23)),k)
+        d=Vector((-.75*s+.35,al.uniform(-.4,.1),.55*s+.55)).normalized();l=al.uniform(5,11)
+        L.append([tuple(p),tuple(p+d*l*.6),tuple(p+d*l+Vector((0,0,-1.6)))])
+    a.fils(L,((0,.6),(1,.2)),a.uni('#f1e3c0',.8),lisse=4,res=1)
+    with a.groupe((-29.5,0,-37.6),(0,33.7,0)):
+        a.fil([(0,0,4),(0,0,-10)],1.9,a.uni('#f3e6c4',.35),lisse=0)
+        a.tour([(2.4,0),(3.4,1),(3,3),(3.6,5),(2.4,6.4)],o,(0,0,-6),lisse=3,n=24);a.gemme3((0,-3.4,-3),1.9,a.jade)
+        a.plaque([(-3,0),(3,0),(3.6,-7),(.7,-19),(0,-20.5),(-.7,-19),(-3.6,-7)],1.6,o,(0,0,-9),b=.5,trous=([(-.6,-7.6),(0,-6.6),(.6,-7.6),(.35,-16),(-.35,-16)],))
+    en=a.uni('#0e1020',.06,vernis=1.,grain=0.,clair='#6f7fc0')
+    a.perle((-48.6,-1,-66.4),8.6,en,(1.25,1.,.42));a.perle((-36,-2,-66.8),2.6,en,(1.2,1,.4));a.perle((-60,-2,-66.6),1.8,en,(1.2,1,.4))
+    a.halo((-46,-1,-62),12,'#ffd27a',.35)
+
+
+@objet('lauze_ribbon',az=-16,el=10)
+def lauze_ribbon(a):
+    # Ruban de mariage : grand nœud ivoire brodé, deux anneaux, une ardoise de la vallée en pendentif.
+    t=Toile(1200,200,'#f1e6cf',3,1)
+    g=t.bruit(20);t.im=Image.fromarray(np.clip(np.asarray(t.im,np.float32)*(.84+.26*g)[...,None],0,255).astype(np.uint8))
+    for y in (7,93):t.trait([(0,y),(100,y)],9,'#d9a441',1)
+    for y in (20,80):t.trait([(0,y),(100,y)],3,'#2f8f86',0)
+    for i in range(13):
+        x=4+i*7.7;t.coup([(x-3+6*j/14,50+14*sin(j/14*2*pi)) for j in range(15)],((0,1.),(.5,8.),(1,1.)),'#2f8f86');t.rond(x+3.8,50,5.4,'#d9a441',1)
+    m=a.peint(t,.45,.4,.9,vernis=.15,double='#d9c9a4')
+    W=17
+    def ruban(ax,nor,n=60,w0=W,pince=(1,1)):
+        P=a.courbe(ax,10);s=np.array([0]+list(np.cumsum([math.dist(p,q) for p,q in zip(P,P[1:])])));s/=s[-1];P=np.array(P)
+        def f(u,v):
+            k=1-v if False else u
+            p=np.array([np.interp(k,s,P[:,i]) for i in range(3)])
+            b=np.array([np.interp(k,np.linspace(0,1,len(nor)),[q[i] for q in nor]) for i in range(3)]);b/=np.linalg.norm(b)
+            w=w0*(pince[0]+(1-pince[0])*min(1,k*4))*(pince[1]+(1-pince[1])*min(1,(1-k)*4))
+            return tuple(p+b*(v-.5)*w)
+        a.nappe(f,n,8,m,ep=.7)
+    for s in (-1,1):
+        ruban([(s*3,-2,2),(s*22,-9,17),(s*44,-7,24),(s*53,0,14),(s*46,6,1),(s*24,6,-3),(s*3,2,0)],[(s*.0,.35,1),(s*-.25,.45,1),(s*-.5,.5,1),(s*-.1,.7,1),(s*.1,.45,1),(0,.3,1)],70,W,(.42,.42))
+        ruban([(s*2,-1,-2),(s*12,-5,-20),(s*17,-2,-40),(s*27,-6,-58),(s*(30 if s>0 else 25),-3,-(80 if s>0 else 72))],[(1,.3*s,.1*s),(1,.5*s,.3*s),(1,-.4,.2*s),(1,.5,.3*s),(1,.2,.35*s)],60,W*.92,(.5,1))
+    # Nœud.
+    a.nappe(lambda u,v:(8.4*cos(2*pi*u)*(1+.10*cos(v*2*pi)),8*sin(2*pi*u)-1,(v-.5)*17),32,8,m,ep=.9)
+    # Anneaux entrelacés et ardoise gravée.
+    o=a.or_
+    a.fil([(0,-9,-6),(0,-11,-22)],.9,o,lisse=0)
+    a.anneau3(9.4,9.4,1.7,o,(-4.6,-11.4,-28),(82,0,-14),n=56);a.anneau3(9.4,9.4,1.7,a.metal('argent',.2),(5.2,-11.4,-31),(98,0,20),n=56)
+    a.fil([(0,-11,-38),(0,-12,-46)],.9,o,lisse=0)
+    ar=a.pierre('ardoise',0,.2)
+    a.plaque([(-11,-46),(-4,-44),(5,-45),(12,-47),(12.5,-64),(8,-74),(0,-78),(-8,-74),(-12.5,-63)],4,ar,(0,-12,0),b=1.1)
+    a.fil([(-7,-14.6,-66),(-3,-14.8,-57),(3,-14.8,-54),(6.4,-14.8,-59),(3,-14.8,-62.6),(1,-14.8,-59.6)],((0,.3),(.5,1.3),(1,.6)),o,lisse=8)
+    a.fil([(-7,-14.6,-70),(0,-14.8,-68),(7,-14.6,-71)],((0,.3),(.5,1.),(1,.3)),o,lisse=6)
+    a.gemme3((0,-9.6,0),4.2,a.jade,serti=o)
+
+
+# ================================================================ Recettes : meubles du mode construction
+def chemin_table(a,mat,W,z,L,chute,ep=.8):
+    """Chemin de table posé dans la largeur : retombe devant et derrière."""
+    T=L+2*chute
+    def f(u,v):
+        s=(v-.5)*T;x=(u-.5)*W
+        if abs(s)<L/2:return (x,s,z+.5)
+        k=abs(s)-L/2;sg=1 if s>0 else -1
+        return (x+.5*sin(k*.3+u*5),sg*(L/2+1.2+.9*sin(u*9)*min(1,k/12)),z+.5-k)
+    return a.nappe(f,14,60,mat,ep=ep)
+
+
+@objet('meuble_table',az=-33,el=22)
+def meuble_table(a):
+    # Version posée : chêne tourné, incrustations de corail, chemin brodé et branche de corail en coupe.
+    L,P,H=106,58,50
+    for i in range(4):a.planche_bois((0,-P/2+P/8+i*P/4,H),(L,P/4-.3,5),'chene',1.)
+    a.planche_bois((0,-P/2-.6,H),(L+5,4.4,6.4),'noyer',1.5);a.planche_bois((0,P/2+.6,H),(L+5,4.4,6.4),'noyer',1.5)
+    for s in (-1,1):a.planche_bois((s*(L/2+.8),0,H),(4.4,P+4,6.4),'noyer',1.5)
+    co=a.uni('#d8624f',.42,sss=.15,clair='#ffd3bf',vernis=.35)
+    a.planche_bois((0,-P/2+4,H-7.4),(L-16,3.4,9),'chene',1.);a.planche_bois((-L/2+6,0,H-7.4),(3.4,P-14,9),'chene',1.)
+    for i in range(9):a.plaque([(0,-2.4),(3.6,0),(0,2.4),(-3.6,0)],1.4,co if i%2==0 else a.or_,(-40+i*10,-P/2+2,H-7.2),b=.4)
+    for i in range(3):a.plaque([(0,-2.4),(3.6,0),(0,2.4),(-3.6,0)],1.4,co if i%2==0 else a.or_,(-L/2+4,-12+i*12,H-7.2),(90,0,-90),b=.4)
+    for sx in (-1,1):
+        for sy in (-1,1):
+            x,y=sx*(L/2-6),sy*(P/2-5)
+            a.bloc((x,y,H-8),(9.4,9.4,12),a.bois('noyer',2),1.6)
+            pied_tourne(a,x,y,H-14,5.4,a.bois('noyer',2));a.anneau3(4.4,4.4,1.,a.or_,(x,y,6.4),n=28);a.perle((x,y,2.6),4.6,a.bois('noyer',2),(1,1,.7))
+        a.planche_bois((sx*(L/2-6),0,15),(4,P-14,4.4),'noyer',1.)
+    a.planche_bois((0,0,15),(L-14,4,4.4),'noyer',1.)
+    t=toile_vague('#1f6a6b','#e9be66',420,1200,7,.85,'#0f3f43',7)
+    t.im=t.im;ts=Toile(420,1200,'#1f6a6b',7);b=ts.bruit(14);ts.im=Image.fromarray(np.clip(np.asarray(ts.im,np.float32)*(.78+.42*b)[...,None],0,255).astype(np.uint8))
+    ts.cadre(7,3.4,'#e9be66',1);ts.cadre(13,1.,'#e9be66',1);ts.vague(50,88.4,.78,'#f2d48c','#0f3f43');ts.vague(50,40,.78,'#f2d48c','#0f3f43')
+    chemin_table(a,a.peint(ts,.75,.5,.5),34,H+3,P+5,26)
+    a.fils([[(x,-P/2-3.7,H-23),(x+a.alea.uniform(-.5,.5),-P/2-4,H-29)] for x in np.linspace(-16.5,16.5,30)],((0,.6),(1,.4)),a.soie)
+    # Coupe de céladon et corail.
+    a.tour([(.1,0),(7,0),(6,2),(5,4),(10,8),(15,14),(14,14.4),(8,9),(.1,8)],a.terre('#a9d8c8','#4f9486'),(-26,6,H+3),lisse=3,n=40)
+    a.corail((((-26,6,H+10),(0,-.1,1),12,2.4),((-28,6,H+10),(-.8,-.1,.9),10,2.),((-24,6,H+10),(.8,-.1,.9),10,2.)),co,3,31,.75)
+    # Deux livres et une bougie.
+    for i,(c,rz) in enumerate((('#2f3d63',8),('#7a2f24',-6))):
+        a.bloc((31,3,H+5.6+i*5),(21-2*i,15-i,1.1),a.cuir(c),.4,(0,0,rz));a.bloc((31,3,H+3.8+i*5),(20-2*i,14-i,3.),a.papier_tranche(),.3,(0,0,rz));a.bloc((31,3,H+3.6+i*5-1.6),(21-2*i,15-i,1.),a.cuir(c),.4,(0,0,rz))
+
+
+@objet('meuble_siege',az=-35,el=17)
+def meuble_siege(a):
+    # Fauteuil de chêne à oreilles : plaid à la crête, coussin de corail, croisillons, étoile au fronton.
+    bz=a.bois('chene',2);bx=a.bois('chene',0);by=a.bois('chene',1);o=a.or_
+    li=a.tissu('#c69a72','#4a2c18',.5,.7)
+    for sx in (-1,1):
+        a.bloc((sx*30,-26,24),(8,8,48),bz,1.6);a.bloc((sx*30,24,30),(8,8,60),bz,1.6)
+        a.bloc((sx*30,-26,3),(9,9,6),o,1.4);a.bloc((sx*30,24,3),(9,9,6),o,1.4)
+        # Accoudoir et volute.
+        a.bloc((sx*30.5,-2,50),(11,58,6),by,2.4);a.perle((sx*30.5,-31.6,49.6),6.2,by,(.92,.62,.9));a.anneau3(3.2,3.2,.9,o,(sx*30.5,-35.4,49.6),(90,0,0),n=24)
+        a.bloc((sx*30,0,16),(5,46,6),by,1.1)
+        # Croisillons de côté.
+        for k in range(4):
+            for s in (-1,1):a.bloc((sx*30,-16+k*11,33),(2.6,2.6,31),bz,.6,(s*32,0,0))
+        # Oreille du dossier.
+        a.plaque([(12,44),(28,44),(30,66),(29,88),(24,96),(14,94),(17,78),(12,62)],6.5,bz,(sx*29,0,0),(90,0,90),b=2.)
+        a.perle((sx*29,20,96),5.4,by,(.8,1.2,.9))
+    a.bloc((0,-26,16),(54,6,12),bx,1.4);a.bloc((0,-29.4,16),(40,1.6,1.4),o,.4)
+    a.plaque([(-8,-3),(0,-6.4),(8,-3),(8,3),(0,6.4),(-8,3)],2,o,(0,-29.6,16),b=.6);a.gemme3((0,-31.2,16),2.6,a.jade)
+    a.bloc((0,2,24),(56,50,6),bx,1.4)
+    # Dossier incliné.
+    with a.groupe((0,24,62),(-10,0,0)):
+        a.bloc((0,2,0),(54,5,66),bz,1.6)
+        coussin(a,(0,-2.8,0),(50,60,11),li,(90,0,0),1.,a.tissu('#7a4a2a'))
+        a.plaque([(-31,30),(31,30),(30,38),(18,42),(8,45),(0,49),(-8,45),(-18,42),(-30,38)],7,bx,(0,1,0),b=2.)
+        a.etoile3((0,-3.6,38.6),(7,2,4.6,2,7,2,4.6,2),1.9,o)
+    coussin(a,(0,-3,33),(53,54,17),li,(0,0,0),1.,a.tissu('#7a4a2a'))
+    # Plaid brodé.
+    t=fond_toile(420,980,'#1f6a6b',8);t.cadre(6,3.2,'#e9be66',1);t.cadre(11,1.,'#e9be66',1);t.vague(50,48,.98,'#f2d48c','#0f3f43')
+    pr=[(-3.,33.,40.),(-3.6,14.8,42.),(-3.,11.8,56.),(-3.,14.8,74.),(-3.,19.,92.),(-3,22.4,103.),(-3,29.,107.),(-3,37.,102.),(-3,38.,84.)]
+    P=np.array(a.courbe([(p[1],p[2]) for p in pr[1:]],8));s=np.array([0]+list(np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))));s/=s[-1]
+    a.nappe(lambda u,v:(1.5+(u-.5)*31,float(np.interp(v,s,P[:,0]))-1.7+.8*sin(u*8+v*5),float(np.interp(v,s,P[:,1]))),14,60,a.peint(t,.75,.5,.6),ep=1.)
+    a.fils([[(1.5+x,13.4,43),(1.5+x+a.alea.uniform(-.4,.4),10.6,38.6)] for x in np.linspace(-14.6,14.6,26)],((0,.6),(1,.4)),a.soie)
+    # Coussin de corail.
+    t=fond_toile(400,300,'#8f2f2c',9);t.cadre(8,2.2,'#e9be66',1);t.vague(50,50,.74,'#f0cf88',None)
+    coussin(a,(-6,3.5,49),(30,21,11),a.peint(t,.7,.5,.7),(68,0,10),1.)
+
+
+@objet('meuble_bahut',az=-31,el=18)
+def meuble_bahut(a):
+    # Bahut du phare : deux portes à claire-voie, un phare sculpté dont la lampe brûle, crête d'or.
+    L,P,H=96,42,74
+    bx=a.bois('noyer',0);bz=a.bois('noyer',2);o=a.or_;cz=a.bois('chene',2);cx=a.bois('chene',0)
+    a.bloc((0,0,H/2+4),(L-6,P-6,H-10),bz,1.2)
+    for sx in (-1,1):
+        for sy in (-1,1):
+            a.bloc((sx*(L/2-3),sy*(P/2-3),H/2),(7,7,H),cz,1.4);a.bloc((sx*(L/2-3),sy*(P/2-3),2),(8.4,8.4,4.4),o,1.2)
+    a.bloc((0,0,H),(L+7,P+6,5.4),cx,1.8);a.bloc((0,0,H-4.4),(L+1,P+1,3.4),bx,1.);a.bloc((0,0,9),(L+1,P+1,5),cx,1.2)
+    f=-P/2+2.2
+    # Portes latérales.
+    for sx in (-1,1):
+        x=sx*30.5
+        a.bloc((x,f,40),(25,2.6,53),a.uni('#1c0f09',.8),.4)
+        for dx in (-11.4,11.4):a.bloc((x+dx,f-1.6,40),(3.6,3.,54),cz,.8)
+        for z in (14.6,40,65.4):a.bloc((x,f-1.6,z),(26,3.,3.6),cx,.8)
+        for z0 in (27.4,52.7):
+            for k in range(-2,3):
+                for s in (-1,1):
+                    a.bloc((x+k*4.6,f-.9,z0),(1.3,1.6,24-abs(k)*4.6),cz,.3,(0,s*33,0))
+            a.bloc((x,f-1.8,z0),(5.4,1.6,5.4),o,.5,(0,45,0))
+        a.anneau3(2.8,2.8,.8,o,(x-sx*10.4,f-4.6,38.6),(80,0,0),n=24);a.perle((x-sx*10.4,f-3.6,41.4),1.8,o)
+    # Niche centrale : phare en relief.
+    t=fond_toile(420,860,'#123f4c',5)
+    for i in range(12):
+        w=pi*(i+.5)/12;t.aplat([(50,31),(50+90*cos(w-.05)*1.3,31-80*sin(w-.05)*.8),(50+90*cos(w+.05)*1.3,31-80*sin(w+.05)*.8)],'#c99a48',.6)
+    for k in range(4):t.coup([(100*j/30,80+k*5+1.7*sin(j*.9+k*1.7)) for j in range(31)],((0,1.4),(.5,3.4),(1,1.4)),('#e8f1da','#7fcabd','#4aa39c','#2d7f80')[k],.2)
+    a.nappe(lambda u,v:((u-.5)*30,f-.6,12+v*56),4,6,a.peint(t,.5,.4,0,vernis=.3),ep=1.)
+    iv=a.pierre('ivoire',0,.22)
+    a.tour([(8,0),(6.8,8),(5.6,19),(5.2,24)],iv,(0,f-2,19),n=32);a.tour([(7.3,0),(7.,3),(6.4,6.6)],a.uni('#c8432f',.5),(0,f-2.1,25),n=32)
+    a.tour([(6.,0),(5.8,4)],a.uni('#c8432f',.5),(0,f-2.1,37),n=32)
+    a.tour([(5.2,0),(7.6,.8),(7.6,2),(5.2,2.6)],o,(0,f-2,42.6),n=32);a.tour([(3.8,0),(3.8,6.6)],a.lumiere('#ffdf8a',2.6),(0,f-2,45),n=24)
+    for w in range(6):a.fil([(4.5*cos(w*pi/3),f-2+4.5*sin(w*pi/3),45),(4.5*cos(w*pi/3),f-2+4.5*sin(w*pi/3),52)],.5,o,lisse=0)
+    a.tour([(6.2,0),(4.4,2.6),(1,5),(.8,7),(.1,8)],o,(0,f-2,52),lisse=2,n=32);a.halo((0,f-6,48.6),20,'#ffcf6a',.62)
+    a.fil([(-13,f-3,17),(-7,f-4,21),(0,f-3.4,17.6),(7,f-4,21),(13,f-3,17.4)],((0,.8),(.5,2.),(1,.8)),a.nacre_vive(),lisse=8)
+    for s in (-1,1):a.bloc((s*15.6,f-1.8,40),(3.4,4,56),cz,1.);a.bloc((s*15.6,f-4,64),(4.4,2,5),o,.6)
+    # Dessus : instrument, coquille, lampe.
+    a.tour([(.1,0),(8,0),(7,2),(3,4),(2.4,8)],o,(-32,2,H+2.6),lisse=2,n=32)
+    for r,rot in ((11,(90,0,0)),(10,(90,0,60)),(9,(20,30,0))):a.anneau3(r,r,.8,o,(-32,2,H+21),rot,n=48)
+    a.perle((-32,2,H+21),3.6,a.jade)
+    a.livre(20,14,5.5,a.cuir('#7a2f24'),dos=0,coins=False,pos=(20,2,H+5.6),rot=(-90,0,14));a.livre(18,13,5,a.cuir('#23565c'),dos=0,coins=False,pos=(21,2,H+11),rot=(-90,0,-8))
+    a.tour([(.1,7),(3,6.2),(7,2.4),(8,0),(6,-.4)],a.nacre_vive(),(20,1,H+14.),(0,0,0),n=28,onde=lambda w,t:1+.09*cos(w*9))
+
+
+@objet('meuble_livres',az=-31,el=13)
+def meuble_livres(a):
+    # Bibliothèque de chêne sombre à fronton, quatre rayons pleins, cristaux de sel entre les livres.
+    L,P,H=78,30,132
+    bx=a.bois('chene',0);bz=a.bois('chene',2);o=a.or_;n_=a.bois('noyer',2)
+    a.bloc((0,P/2-2,H/2),(L-6,3,H-8),n_,.8)
+    for sx in (-1,1):
+        a.bloc((sx*(L/2-3),0,H/2),(6,P,H-6),bz,1.2);a.bloc((sx*(L/2-3),-P/2-.6,H/2-1),(4.4,2,H-30),n_,.7)
+        for z in (20,H-18):a.bloc((sx*(L/2-3),-P/2-1.4,z),(6.6,2.6,5),o,.8)
+        a.tour([(3.4,0),(4,2),(2,5),(3,8),(1.4,11),(.1,14)],o,(sx*(L/2-2),-2,H+3),lisse=3,n=24)
+    a.bloc((0,-1,6),(L+7,P+5,12),bx,2.);a.bloc((0,-P/2-3,6),(L-12,2,5.4),n_,.7)
+    a.bloc((0,-1,H-3),(L+6,P+5,6),bx,1.8);a.bloc((0,-1,H+1.4),(L+10,P+8,3.4),bx,1.2)
+    a.plaque([(-26,0),(26,0),(22,5),(12,8),(5,14),(0,16),(-5,14),(-12,8),(-22,5)],5,bx,(0,-P/2+2,H+2.6),b=1.4)
+    a.etoile3((0,-P/2-1.4,H+9.6),(6,1.8,4,1.8,6,1.8,4,1.8),1.7,o)
+    for z in (13,41,69,97):a.bloc((0,0,z),(L-10,P-2,3.6),bx,.9);a.bloc((0,-P/2+.4,z),(L-12,1.4,1.2),o,.3)
+    x0,x1,y=-L/2+7,L/2-7,-P/2+3
+    rangees(a,x0,x1,y,15,24,P-9,21,trou=.62);rangees(a,x0,x1,y,43,24,P-9,22);rangees(a,x0+24,x1,y,71,24,P-9,23);rangees(a,x0,x1,y,99,23,P-9,27,trou=.55)
+    sel=a.cristal_mat('#fbe3dc','#d79a94',.22,.14)
+    for x,h,r,dx in ((14,15,4.4,-.15),(20,11,3.4,.3),(9,8,2.6,-.4)):a.cristal((x,-6,15),(dx,-.15,1),r,h,sel)
+    # Lampe allumée, coquillage, coupe d'or.
+    vl=a.verre_lampe((-25,-9,84),9,'#fffbe0','#ffcf6a','#d97a1c',1.9)
+    a.bloc((-24,-3,72),(13,13,2),o,.6);a.bloc((-24,-3,81),(9.6,9.6,15),vl,.4)
+    for sx in (-1,1):
+        for sy in (-1,1):a.bloc((-24+sx*5,-3+sy*5,81),(1.4,1.4,16),o,.3)
+    a.tour([(9.4,0),(2.4,4.4),(.1,6)],o,(-24,-3,89),(0,0,45),n=4,angle=20);a.halo((-24,-9,81),20,'#ffb84e',.5)
+    a.tour([(.1,0),(5,0),(4,1.4),(1.4,3),(1.4,6),(6.4,10),(7,16),(6.4,16),(1,9)],o,(17,-3,99),lisse=2,n=28)
+    for s in (-1,1):a.fil([(17+s*6.4,-3,113),(17+s*10.4,-3,112),(17+s*9.4,-3,107),(17+s*5,-3,106)],.8,o,lisse=6)
+
+
+@objet('meuble_tapis',az=-30,el=33)
+def meuble_tapis(a):
+    # Tapis étalé : fond bordeaux, soleil levant sur la houle, bordure de crêtes, franges aux deux bouts.
+    t=fond_toile(1100,760,'#7a2025',13,(.76,.46))
+    o='#e0b264'
+    t.cadre(3,3.2,'#d9bf8a');t.cadre(8.4,7.,'#2a3f52');t.cadre(13.4,1.6,o);t.cadre(16.4,.8,o)
+    for i in range(22):
+        x=10+i*3.8
+        for y in (8.4,91.6):t.coup([(x-1.4,y+1.3),(x-.4,y-1.8),(x+1.2,y-.4)],((0,.6),(.5,1.9),(1,.4)),o)
+    for i in range(12):
+        y=16+i*6.2
+        for x in (5.8,94.2):t.coup([(x-.8,y+2),(x-.6,y-2),(x+1.,y-.6)],((0,.6),(.5,1.9),(1,.4)),o)
+    cx,cy=50,57;e=t.sy/t.sx
+    for i in range(17):
+        w=pi*(i+.5)/17;r2=36 if i%2==0 else 28
+        t.aplat([(cx+17*cos(w+.07)*e,cy-17*sin(w+.07)),(cx+r2*cos(w)*e,cy-r2*sin(w)),(cx+17*cos(w-.07)*e,cy-17*sin(w-.07))],'#f0bf55' if i%2==0 else '#e08a3a')
+    t.rond(cx,cy,15.6,'#f3c65c');t.rond(cx,cy,12.6,'#c9552a');t.rond(cx,cy,10.8,'#f6d98c')
+    t.aplat([(18.5,60),(81.5,60),(81.5,81.4),(18.5,81.4)],'#5a161c')
+    for k in range(4):
+        c=('#f0dcae','#d9a653','#5fa39d','#d9a653')[k]
+        t.coup([(19+62*j/60,61+k*5.4+1.7*sin(j*.52+k*1.6)) for j in range(61)],((0,1.),(.5,3.1),(1,1.)),c)
+    t.vague(30,50,.40,'#f0dcae','#4a1014',0);t.vague(70,50,.40,'#f0dcae','#4a1014',0,-1)
+    for x in (20.5,79.5):
+        for y in (22,):t.rond(x,y,3.4,o);t.rond(x,y,1.7,'#2a3f52')
+    m=a.peint(t,.88,.45,.6)
+    W,H=128,86
+    def f(u,v):
+        k=max(0,u+(1-v)-1.72)
+        return ((u-.5)*W-26*k,(v-.5)*H+22*k,1.6+.5*sin(u*11+v*3)*.8+60*k*k)
+    a.nappe(f,48,32,m,ep=2.4)
+    fr=a.tissu('#e6cf9a','#7a5a2a',.5)
+    L=[]
+    for s,u in ((-1,0.),(1,1.)):
+        for i in range(44):
+            p=Vector(f(u,(i+.5)/44));L.append([tuple(p),tuple(p+Vector((s*4.4,a.alea.uniform(-.5,.5),-.6 if p.z<4 else 0))),tuple(p+Vector((s*9,a.alea.uniform(-1.2,1.2),-1. if p.z<4 else -1)))])
+    a.fils(L,((0,1.),(1,.65)),fr,lisse=3,res=1)
+
+
+@objet('meuble_trophee',az=-38,el=8)
+def meuble_trophee(a):
+    # Le Cerf des cimes : buste de bronze doré, bois d'ivoire à pointes d'or, collier de jade, socle de noyer.
+    br=a.metal('cuivre',.36,.18);o=a.or_;iv=a.uni('#efe0bd',.38,clair='#fffbe8',vernis=.3,sss=.1)
+    a.tour([(.1,0),(25,0),(26,2.4),(24,5),(20,7),(18.6,12),(20,14),(20,16),(.1,16)],a.bois('noyer',2),lisse=0,n=56)
+    a.anneau3(24.6,24.6,1.1,o,(0,0,3.6),n=56);a.anneau3(19.9,19.9,.9,o,(0,0,14.8),n=56)
+    a.plaque([(-9,-2.6),(9,-2.6),(10,0),(9,2.6),(-9,2.6),(-10,0)],1.6,o,(0,-19.4,9.8),(84,0,0),b=.5)
+    C=[[(0,5,17,15,1,.85,.6),(0,4,28,12.6,.95,.95,1),(0,1,40,9.6,.9,1,1),(0,-3,51,8.2,.88,1,1),(0,-7,58,8.0,.92,1,1)],
+       [(0,-9,60,7.8,.96,1.1,.95),(0,-17,56.4,5.9,.92,1,.95),(0,-25,51.6,4.5,.95,1,.9),(0,-30.6,48.4,4.0,1.05,.9,.85)],
+       [(0,-10,52,5.2),(0,-20,48.6,3.8),(0,-27.6,46.2,3.)]]
+    for s in (-1,1):
+        C+=[[(s*5.4,-3,63,3.),(s*11,1,65.6,3.2,.9,.5,1),(s*17,4,67,2.2,.9,.45,.9),(s*20.6,6,67.6,.9)],[(s*4.2,-13,60.6,2.7),(s*3.6,-18,58.4,1.8)],[(s*3.4,-4,65,2.6),(s*4.4,-3,69,2.)]]
+        C+=[[(s*7,-1,22,6),(s*4.4,-8,30,5),(0,-9.6,38,4)]]
+    a.organique(C,br,.85,5)
+    # Crinière en mèches.
+    L=[]
+    for i in range(34):
+        w=(i/33-.5)*2.7;z=35-3*abs(w);r=11.
+        L.append([(r*.92*sin(w),4-r*cos(w),z+a.alea.uniform(0,7)),(r*1.2*sin(w),3-r*1.24*cos(w),z-8),(r*1.12*sin(w)+a.alea.uniform(-1,1),4-r*1.3*cos(w),z-16-a.alea.uniform(0,4))])
+    a.fils(L,((0,.5),(.4,1.7),(1,.3)),br,lisse=4)
+    for s in (-1,1):
+        a.perle((s*5.9,-14.4,59.2),1.75,a.jade,n=16);a.fil([(s*4.9,-17.4,60.6),(s*6.4,-14.6,61.7),(s*6.9,-11.4,60.6)],((0,.3),(.5,.9),(1,.3)),br,lisse=4)
+        a.perle((s*1.9,-33.6,49.4),1.,a.uni('#120a08',.8),(1,.6,.7),n=10)
+        # Bois : merrain et andouillers.
+        q=[(s*4.4,-3,68),(s*9,2,76),(s*18,6,86),(s*24,6,98),(s*22,2,111),(s*17,-1,121)]
+        a.fil(q,((0,2.9),(.4,2.4),(.8,1.7),(1,.4)),iv,lisse=9)
+        a.anneau3(3.,3.,1.,iv,(s*4.8,-2.6,69),(0,s*20,0),n=20)
+        for p,q1,e in (((s*6.4,-1,72),[(s*7,-9,77),(s*8.4,-15,84)],None),((s*13.6,4.4,81.6),[(s*13,-4,88),(s*12.6,-8,96)],None),((s*22.6,6,93.6),[(s*30,3,98),(s*34.6,0,106)],None),((s*24,5.,102),[(s*30,3,110),(s*31,1,118)],None),((s*21,1.6,113),[(s*14,2,113),(s*8.6,1,118)],None)):
+            a.fil([p,*q1],((0,1.9),(.6,1.4),(1,.3)),iv,lisse=7);e=q1[-1]
+            a.perle(e,1.2,o,n=12)
+        a.perle(q[-1],1.3,o,n=12)
+    # Collier.
+    q=[(11.7*sin(w),1.6-10.6*cos(w),33.4-3.6*cos(w)) for w in np.linspace(-pi,pi,40,endpoint=False)]
+    a.fil(q,1.3,o,True,0);a.gemme3((0,-11.6,27.6),3.6,a.jade,serti=o,rot=(-12,0,0))
+    a.etoile3((0,-15.6,63.4),(4.4,1.4,3,1.4,4.4,1.4,3,1.4),1.2,o,(-38,0,0))
+
+
+@objet('meuble_iris',az=-28,el=16)
+def meuble_iris(a):
+    # Jardinière d'iris des marais : bac de bois à la houle, lames de feuilles, cinq fleurs violettes.
+    L,P,H=74,34,28
+    bx=a.bois('noyer',0);bz=a.bois('noyer',2);o=a.or_
+    for i in range(3):
+        a.planche_bois((0,-P/2,6+i*8.6),(L-4,4,8.2),'chene',1.);a.planche_bois((0,P/2,6+i*8.6),(L-4,4,8.2),'chene',1.)
+        for s in (-1,1):a.planche_bois((s*L/2,0,6+i*8.6),(4,P,8.2),'chene',1.)
+    for sx in (-1,1):
+        for sy in (-1,1):a.bloc((sx*L/2,sy*P/2,H/2),(7,7,H+4),bz,1.4);a.perle((sx*L/2,sy*P/2,H+4),3.2,o)
+    a.bloc((0,0,H-4),(L-4,P-4,4),a.uni('#2d1a10',.95,grain=.9,eg=.4,bosse=1.6),.5)
+    for i in range(3):
+        x=-20+i*20;a.fil([(x-9,-P/2-2.8,10),(x-5,-P/2-3.2,18),(x+2,-P/2-3.2,20),(x+5,-P/2-3,15),(x+1,-P/2-3,13.6)],((0,.5),(.5,1.7),(1,.5)),o,lisse=7)
+    a.fil([(-L/2+5,-P/2-2.8,7),(L/2-5,-P/2-2.8,7)],.8,o,lisse=0)
+    ve=a.uni('#5c8f3a',.42,clair='#d9f09a',sss=.1);al=a.alea
+    for i in range(30):
+        x,y=al.uniform(-30,30),al.uniform(-11,11);h=al.uniform(34,66);dx,dy=al.uniform(-13,13)+x*.28,al.uniform(-9,6);w=al.uniform(-.6,.6)
+        a.nappe(lambda u,v,x=x,y=y,h=h,dx=dx,dy=dy,w=w:(x+dx*v*v+(u-.5)*5.4*(1-v**3)*cos(w),y+dy*v*v+(u-.5)*5.4*(1-v**3)*sin(w)-1.4*(1-abs(2*u-1)),24+h*v-8*v**4),4,12,ve,ep=.4)
+    v1,v2=[],[]
+    def pet(c1,c2,c3,g):
+        t=toile_plume(c1,c2,c3,g,.05);y=np.linspace(1,0,t.h)[:,None];x=np.linspace(-1,1,t.w)[None,:]
+        im=np.asarray(t.im,np.float32);k=np.clip((np.sin(x*22)*.5+.5)*np.clip(1-y*1.5,0,1)*.7,0,1)[...,None]
+        im=im*(1-k)+np.array((250,240,220))*k;t.im=Image.fromarray(np.clip(im,0,255).astype(np.uint8));return a.peint(t,.45,.15,.5)
+    mv=pet('#4a2a8a','#7a4fd0','#b99af0',3);mh=pet('#6a40b8','#9a78e4','#d8c8fa',4);ja=a.uni('#ffc23a',.5,clair='#fff0a0')
+    def petale(c,w,mat,L_,l,mode):
+        dx,dy=cos(w),sin(w)
+        def f(u,v):
+            q=u*2-1;la=l*(v**.6)*(1-v**5)**.6+.4
+            if mode:r=L_*(1.0*sin(v*2.0));z=L_*(.42*sin(v*2.7)-.62*v*v*v)+1
+            else:r=L_*(.42*sin(v*2.6));z=L_*(1.05*v-.12*v*v)
+            f_=1.3*sin(q*5+v*3)*v
+            return (c[0]+dx*(r-(0 if mode else 2.4*(1-q*q)*v*-1))-dy*q*la,c[1]+dy*r+dx*q*la,c[2]+z+(-1 if mode else 0)*q*q*la*.28+f_*.5)
+        a.nappe(f,10,14,mat,ep=.4)
+    for x,y,z,dx,rz,k in ((-24,-5,78,-6,.2,1.),(-8,4,96,-3,.9,1.1),(9,-6,84,2,.5,1.08),(25,2,92,7,.1,1.),(20,-9,62,9,.7,.86)):
+        a.fil([(x*.7,y*.6,24),(x*.85,y*.8,24+(z-24)*.6),(x+dx*.6,y,z)],((0,1.5),(1,1.1)),ve,lisse=7)
+        c=(x+dx*.6,y,z);a.perle((c[0],c[1],c[2]-2),2.4,ve,(1,1,1.7),n=14)
+        for j in range(3):
+            petale(c,rz+j*2*pi/3-pi/2,mv,15*k,7.6*k,1);petale(c,rz+j*2*pi/3-pi/2+pi/3,mh,15*k,6.2*k,0)
+            w=rz+j*2*pi/3-pi/2;a.fil([(c[0]+cos(w)*3,c[1]+sin(w)*3,c[2]+3.6),(c[0]+cos(w)*8*k,c[1]+sin(w)*8*k,c[2]+7*k),(c[0]+cos(w)*12*k,c[1]+sin(w)*12*k,c[2]+6.6*k)],((0,.7),(.6,1.3),(1,.3)),ja,lisse=5)
+
+
+@objet('meuble_repas',az=-26,el=31)
+def meuble_repas(a):
+    # Souper du marin : plateau, soupe fumante aux moules, miche entamée, poisson grillé et citron.
+    o=a.or_;bo=a.bois('noyer',0)
+    a.plaque([(x*62,y*42) for x,y in ((-1,-.7),(-.84,-1),(.84,-1),(1,-.7),(1,.7),(.84,1),(-.84,1),(-1,.7))],3.4,a.bois('chene',0),(0,0,1.7),(0,0,0),b=1.)
+    a.fil([(x*61,y*41,5) for x,y in ((-1,-.7),(-.84,-1),(.84,-1),(1,-.7),(1,.7),(.84,1),(-.84,1),(-1,.7))],2.9,bo,True,0)
+    for s in (-1,1):a.fil([(s*62,-13,6),(s*70,-9,11),(s*70,9,11),(s*62,13,6)],2.,o,lisse=6)
+    # Bol.
+    t=Toile(1200,360,'#2f6f86',5,1);g=t.bruit(18);t.im=Image.fromarray(np.clip(np.asarray(t.im,np.float32)*(.7+.6*g)[...,None],0,255).astype(np.uint8))
+    for i in range(6):t.vague(8.3+16.6*i,52,.7,'#e8f0dc',None,0)
+    t.trait([(0,88),(100,88)],5,'#e4b85e',1)
+    a.tour([(13,0),(14,3),(22,10),(27.5,20),(28.5,26)],a.terre('#4f98ae','#1a4658',peint=t),(-20,8,3.4),lisse=6,n=64)
+    a.tour([(28.4,26),(28,27.4),(26.6,27.2),(25.8,22),(.1,19)],a.terre('#cfe3dc','#7fa9a4'),(-20,8,3.4),lisse=3,n=64);a.anneau3(27.6,27.6,.8,o,(-20,8,30.8),n=64)
+    a.tour([(.1,0),(26.2,0)],a.uni('#d9862c',.16,vernis=.8,clair='#ffd48a',eg=.3,grain=.2),(-20,8,26.6),n=48)
+    al=random.Random(5)
+    for x,y,rz in ((-31,2,20),(-22,-4,-40),(-9,2,80),(-13,16,150),(-28,16,-100)):
+        for s,c in ((1,'#1d2433'),(-1,'#1d2433')):
+            with a.groupe((x,y,28.4),(0 if s>0 else 38,0,rz)):a.perle((0,0,0),6.,a.uni(c,.2,vernis=.9,clair='#8fa0c8'),(1.25,.62,.32),n=20)
+        a.perle((x,y,29.6),3.2,a.uni('#ff9a4a',.4,clair='#ffd9a0'),(1.4,.7,.5),(0,0,rz),n=12)
+    ve=a.uni('#6fa53a',.5,clair='#d9f09a')
+    for _ in range(8):a.feuille((-20+al.uniform(-13,13),6+al.uniform(-10,12),28.),(al.uniform(-1,1),al.uniform(-1,1),.2),5,ve,face=(0,-.2,1))
+    va=a.voile_mat('#fff4e2',.42,.7)
+    a.fil([(-22,10,32),(-29,10,45),(-18,10,58),(-26,10,72)],((0,1.),(.4,5.),(1,.3)),va,lisse=12);a.fil([(-12,12,32),(-6,12,43),(-13,12,54)],((0,1.),(.4,3.6),(1,.3)),va,lisse=12)
+    # Miche fendue et tranche.
+    pa=a.uni('#b8692a',.62,grain=.5,eg=.22,clair='#f6d08a',bosse=1.4);mi=a.uni('#f6e3b4',.85,grain=.7,eg=.7,bosse=1.2)
+    a.organique([[(24,20,11,11.5,1,1,.82),(34,19,12,13.,1,1,.82),(45,18,11,11.,1,1,.82)]],pa,1.1,5,detail=(9.,1.))
+    for x in (27,34,41):a.fil([(x-3.4,9.4,18.4),(x,14,22.4),(x+3.4,20,22.6),(x+5,26,19.6)],((0,.5),(.5,2.),(1,.5)),mi,lisse=6)
+    with a.groupe((17,-3,8.6),(58,14,-8)):a.plaque([(-9,-7),(9,-7),(11,1),(8,8),(0,10),(-8,8),(-11,1)],4.4,mi,(0,0,0),(0,0,0),b=1.);a.fil([(-9,-7,0),(9,-7,0),(11,1,0),(8,8,0),(0,10,0),(-8,8,0),(-11,1,0)],2.5,pa,True,4)
+    # Poisson.
+    a.tour([(.1,0),(16,0),(25,2.4),(25,3.6),(16,1.8),(.1,1.8)],a.terre('#e2eadb','#9fb9ac'),(32,-19,3.4),n=56).scale=(1.12,.80,1)
+    ec=a.uni('#8fa6b4',.24,clair='#f4fbff',vernis=.7,eg=.5,grain=.25);gr=a.uni('#c8843a',.4,clair='#ffd48a',vernis=.4)
+    with a.groupe((31,-19,8.6),(0,0,8)):
+        a.organique([[(-19,0,0,2.6,1,.7,1),(-12,0,.4,5.6,1,.62,1.),(-2,0,.8,7.2,1,.58,1.),(8,0,.2,5.4,1,.55,1),(16,0,0,2.4,1,.5,1),(19,0,0,1.8)]],ec,.7,4,rot=(-62,0,0))
+        with a.groupe((0,0,0),(-62,0,0)):
+            a.plaque([(17,0),(27,8),(24.4,0),(27,-8)],1.6,ec,(0,0,0),b=.5);a.plaque([(-6,6),(0,11.4),(9,8),(8,4)],1.4,ec,(0,0,0),b=.4)
+            a.perle((-15,-2.6,1.6),1.4,a.uni('#141018',.1,vernis=1.),n=12)
+            for x in (-7,-2,3,8):a.fil([(x-1.6,-3.6,4),(x,-4.4,0),(x+1.6,-3.4,-4)],((0,.3),(.5,.85),(1,.3)),gr,lisse=4)
+    ci=a.uni('#f5cf3a',.4,clair='#fff6b0',sss=.2);bl=a.uni('#fff6c8',.5)
+    for x,y,rz in ((45,-31,20),(53,-24,-30)):
+        with a.groupe((x,y,9),(66,0,rz)):
+            a.tour([(.1,-1.2),(6,-1.2),(6.4,0),(6,1.2),(.1,1.2)],ci,n=28);a.tour([(.1,1.3),(5.,1.3)],bl,n=24)
+            for i in range(7):a.fil([(1*cos(i*.9),1*sin(i*.9),1.4),(4.8*cos(i*.9),4.8*sin(i*.9),1.4)],.35,ci,lisse=0)
+    # Cuillère.
+    a.fil([(-50,-30,5.4),(-34,-30,6),(-20,-31,5.6)],((0,1.7),(.5,1.),(1,1.2)),a.metal('argent',.2),lisse=5);a.perle((-14,-31.4,5.4),5.,a.metal('argent',.2),(1.35,.85,.35),n=24)
+
+
+@objet('meuble_harpe',az=-26,el=11)
+def meuble_harpe(a):
+    # Harpe de salon : colonne tournée, console en crête, cordes d'or, caisse de noyer peinte de houle.
+    o=a.or_;bz=a.bois('rouge',2);bn=a.bois('noyer',2)
+    a.plaque([(-34,0),(34,0),(30,8),(-30,8)],34,a.bois('noyer',0),b=2.);a.fil([(-32,-17.4,4),(32,-17.4,4)],1.,o,lisse=0)
+    for sx in (-1,1):
+        for y in (-13,13):a.perle((sx*30,y,-1),3.4,o)
+    # Colonne.
+    a.tour([(5,0),(6.4,2),(6.4,6),(4.4,8),(4.,12),(4.6,40),(3.8,74),(5,78),(6,80),(6,84),(4.4,87),(6.6,94),(5,100),(2,103)],o,(-26,0,8),lisse=3,n=36,onde=lambda w,t:1+(.07*cos(w*10) if .16<t<.70 else 0))
+    # Caisse sonore.
+    q=[(30,0,8),(27,0,30),(20,0,56),(11,0,82),(4,0,98)]
+    P=[Vector(p) for p in a.courbe(q,8)];som,F=[],[];n=len(P);K=14
+    for i,p in enumerate(P):
+        t=i/(n-1);w=12.5*(1-t)+4.4*t;d=8.6*(1-t)+3.6*t
+        for j in range(K):
+            k=2*pi*j/K;som.append((p.x+d*cos(k),p.y+w*abs(sin(k))**.75*np.sign(sin(k)),p.z+d*.30*cos(k)))
+    F=[(i*K+j,i*K+(j+1)%K,(i+1)*K+(j+1)%K,(i+1)*K+j) for i in range(n-1) for j in range(K)]+[tuple(range(K))[::-1],tuple(range((n-1)*K,n*K))]
+    a.maille(som,F,bz,angle=60)
+    for i in range(5):
+        p=P[3+i*5];a.fil([(p.x-1,-9.6+i*1.1,p.z+0),(p.x+3,-10.2+i*1.2,p.z+6),(p.x+7-i*.4,-8.4+i*1.1,p.z+4),(p.x+5,-9+i*1.1,p.z+1.4)],((0,.4),(.5,1.2),(1,.4)),o,lisse=6)
+    # Console en vague.
+    cons=[(4,0,99),(0,0,106),(-9,0,101),(-17,0,99),(-25,0,107),(-29,0,117),(-24,0,125),(-15,0,123),(-14,0,116),(-20,0,114)]
+    a.fil(cons,((0,4.6),(.3,5.2),(.62,4.8),(.85,3.2),(1,1.)),bz,lisse=10)
+    a.fil([(x,-4.6,z+.4) for x,y,z in cons[:8]],((0,.7),(.5,1.2),(1,.4)),o,lisse=10)
+    a.fil([(6,0,100),(14,0,107),(21,0,105),(20,0,98),(15,0,99)],((0,3.8),(.5,2.8),(1,.8)),bz,lisse=9)
+    co=a.metal('argent',.2);cr=a.uni('#c8322c',.4)
+    for i in range(12):
+        t=(i+.6)/12;x=-19+t*22;c=float(np.interp(t,np.linspace(0,1,len(P)),[0]*len(P)))
+        # Pied de corde sur la caisse.
+        k=int((1-t)*0+t*(n-1)*.0+(n-1)*(.04+.86*(t)));p=P[min(n-1,k)]
+        xs,zs=p.x-(8.6*(1-k/(n-1))+3.6*k/(n-1))*.8,p.z
+        xt=xs-1.5-13*(1-t)**1.3*2.1;zt=float(np.interp(xt,(-26,-17,-9,0,4),(104,96,97,101,97)))
+        a.fil([(xs,0,zs),(xt,-2,zt)],.42,(cr if i%5==0 else a.or_pale),lisse=0)
+        a.perle((xt,-4.6,zt+3),1.1,a.or_pale,n=10)
+    a.etoile3((-26,-6.6,98),(8,2.4,5,2.4,8,2.4,5,2.4),2.2,a.or_pale);a.gemme3((-26,-8.4,98),1.9,a.jade)
 
 
 # ================================================================ Commande

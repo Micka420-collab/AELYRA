@@ -30,11 +30,19 @@ UTILE=(948,1024)      # partie utile de la texture du jeu
 MAITRE=(1896,2048)    # original
 SOL=78.               # altitude du quai dans le niveau, en mètres
 EAU=-3.4              # surface de l'eau dans le diorama, sous le quai
-AZIMUT=-32.           # la caméra regarde vers le nord, tournée vers l'est de 32° : l'est monte vers la droite
+# azimut : rotation de la caméra (0 : nord exactement en haut ; -32 : l'est monte vers la droite)
+# plongee : angle avec l'horizon ; centre : point du sol au milieu de l'image ; metres : largeur de l'image
+# bateaux : (x, y, cap à l'écran en degrés vers le bas, longueur) ; rochers : (x, y, rayon) ; ilot : pins
+VUES={
+    'nord':dict(azimut=0.,plongee=50.,centre=(-143.7,-7.),metres=89.5,
+        bateaux=[(-160.5,-43.5,6,21.),(-120.5,-37.5,170,11.5),(-174.,44.5,8,13.)],
+        rochers=[(-122.6,-23.6,1.7),(-120.4,-27.8,2.4),(-116.8,-29.6,1.5),(-184.5,-31,1.6),(-182.6,-32.2,1.),(-133,38.5,1.7),(-130.8,39.4,1.1),(-186.5,31.5,1.9),(-184.4,33,1.2)],
+        ilot=(-117.5,42.5)),
+    'diagonale':dict(azimut=-32.,plongee=44.,centre=(-142.4,4.2),metres=89.,
+        bateaux=[(-192.8,-3.5,48,16.5),(-152.,-37.5,-4,15.),(-124.5,-37.5,176,11.5),(-157.5,43.5,-8,12.5)],
+        rochers=[(-122.5,-23.5,1.7),(-120.4,-27.8,2.4),(-116.8,-29.6,1.5),(-176,31,1.7),(-178.6,32.4,1.1),(-128.5,33.5,1.8),(-126,34.8,1.2),(-187,-29,1.5),(-185,-30.6,.9)],
+        ilot=(-140,50))}
 FLANC=-1              # façade latérale visible : -1 à l'ouest, 1 à l'est
-PLONGEE=44.           # angle de la caméra avec l'horizon
-CENTRE=(-142.4,4.2)   # point du sol au centre de l'image, en mètres
-METRES=89.            # largeur de l'image, en mètres
 LATERAL='ouest' if FLANC<0 else 'est'
 
 MATIERES=['rien','eau','herbe','dalle','galet','planche','pierre','muret','roche','crepi','colombage',
@@ -62,7 +70,7 @@ class Monde:
         self.lots={3:[],4:[]}
         self.R=np.eye(3);self.T=np.zeros(3);self.e=1.;self.pile=[]
         self.objet=0;self.alea=np.random.default_rng(graine)
-        self.lumieres=[]
+        self.lumieres=[];self.registre={}
 
     def neuf(self):
         self.objet+=1
@@ -444,7 +452,7 @@ def phare(m):
         for k in range(8):
             j=k*6;m.tube(G[:,j]+[0,0,.1],.15,'faitage',OR,5)
     cone(5.2,3.3,1.7)
-    m.neuf();m.tour([(2.75,4.6),(2.35,10.3)],'crepi','#E3D6BC',8,p,lisse=False)
+    m.neuf();m.tour([(2.75,4.6),(2.35,10.3)],'crepi','#D6C6A8',8,p,lisse=False)
     for a in (-90,180):
         w=math.radians(a);r=2.42
         m.entrer(r*math.cos(w),r*math.sin(w),0,-a-90);fenetre(m,(0,0,6.3),.9,1.3,'sud');fenetre(m,(0,.12,8.8),.8,1.1,'sud');m.sortir()
@@ -687,7 +695,7 @@ def jonque(m,x,y,cap,Lh=13.,mats=2,z=EAU,teinte='#7A4C30',voile=IVOIRE,plie=Fals
     fenetre(m,(-Lh*.33+0,-larg.max()*.73,1.95),.9,.6,'sud')
     m.entrer(-Lh*.33,0,0);toit(m,Lh*.13,larg.max()*.95,.95,2.55,L=Lh*.1,releve=.3,teinte='#6B4A35',ep=.16,epis=False,faitage='#A9824E');m.sortir()
     for i in range(3):caisse(m,Lh*(.02+.09*i),(-.5,.45,-.1)[i],.98,.75,(8,-14,22)[i])
-    for i,(px,hm,lv) in enumerate(((Lh*.03,Lh*.78,Lh*.4),(Lh*.31,Lh*.56,Lh*.27))[:mats]):
+    for i,(px,hm,lv) in enumerate(((Lh*.03,Lh*.72,Lh*.38),(Lh*.31,Lh*.54,Lh*.27),(-Lh*.36,Lh*.46,Lh*.2))[:mats]):
         m.neuf();m.tube([(px,0,.6),(px-.12,0,hm)],[.19,.1],'boissombre','#5B3E2C',6)
         m.neuf();m.faces([[(px-.12,0,hm+.1),(px-1.7,.25,hm-.05),(px-.12,.02,hm-.5)]],'banniere','#B23A34',var=.5)
         if plie:
@@ -706,7 +714,7 @@ def jonque(m,x,y,cap,Lh=13.,mats=2,z=EAU,teinte='#7A4C30',voile=IVOIRE,plie=Fals
             m.neuf();m.tube(l,.06 if 0<r<7 else .12,'boissombre','#6B4B34',4)
         m.neuf();m.tube([(px-.1,0,hm-.3),(-Lh*.46,0,3.1)],.045,'corde','#4A3A2E',3)
     m.neuf();m.tube([(Lh*.46,0,2.6),(Lh*.6,0,3.3)],[.13,.07],'boissombre','#5B3E2C',5)
-    m.neuf();m.tube([(Lh*.03,0,Lh*.74),(Lh*.59,0,3.3)],.045,'corde','#4A3A2E',3)
+    m.neuf();m.tube([(Lh*.03,0,Lh*.69),(Lh*.59,0,3.3)],.045,'corde','#4A3A2E',3)
     lanterne(m,-Lh*.5,0,3.6,.32)
     m.sortir()
 
@@ -775,8 +783,6 @@ def paysage(m):
     z=0.
     m.faces([[(-173,.4,z),(-112.5,.4,z),(-112.5,25.1,z),(-173,25.1,z)]],'dalle','#B3A48C',var=.5)
     m.faces([[(-119.5,-15.5,-.005),(-112,-15.5,-.005),(-112,.45,-.005),(-119.5,.45,-.005)]],'herbe','#7E9A50',var=.5)
-    for (x0,y0),(x1,y1) in (((-173.,.4),(-173.,25.1)),((-173.,25.1),(-112.5,25.1))):
-        pass
     # estacade
     m.neuf()
     m.faces([[(-185,-17.5,.0),(-117,-17.5,.0),(-117,.4,.0),(-185,.4,.0)],[(-185,.4,.0),(-173,.4,.0),(-173,17.5,.0),(-185,17.5,.0)]],'planche','#A58A6C',
@@ -814,14 +820,17 @@ def paysage(m):
         lampadaire(m,x-2.1,-29.2,1.6,EAU+.6)
 
 
-def peupler(m,acteurs):
+def peupler(m,acteurs,reglage):
     """Place chaque objet du niveau à sa position ; les couronnes sont réduites pour laisser voir le sol."""
     A={a['nom']:a for a in acteurs}
     def pos(n):return A[n]['position'][:2]
     styles={'MaisonBrume':dict(teinte='brume',signe='#5E86B4',volets='#5B7FA6',h2=3.7,H=4.3,auvent=None,porte='#5B6E86'),
             'MaisonBraise':dict(teinte='ardoise',signe='#B8402F',volets='#A2392F',auvent=('#C4423A',1),jupe=False,croupe=False,porte='#8C3E2C',H=3.9),
             'MaisonSauge':dict(teinte='sarcelle',signe='#5E8E5A',volets='#5C875B',auvent=('#4E8A72',1),jupe=False,porte='#4F6E4B',H=3.8)}
+    dernier=None
     for n,a in A.items():
+        if dernier:m.registre[dernier]=(o0,m.objet)
+        dernier,o0=n,m.objet
         maille=a['mailles'][0].get('maillage','').split('/')[-1]
         genre=n if n in styles else maille if n.startswith('LogisArtisan') and maille in styles else None
         if genre:
@@ -847,8 +856,11 @@ def peupler(m,acteurs):
             else:tonneau(m,x,y,z,a['dimensions'][2]*k)
         elif maille=='ArcDuLevant':
             m.entrer(*pos(n));t=np.linspace(0,math.pi,17)
-            for k in (-1,1):m.neuf();m.boite((0,k*2.3,.3),(.8,.8,.6),'muret',MURET);m.neuf();m.tube([(0,k*2.3,.3),(0,k*2.25,3.)],.22,'bois','#8A5636',7)
-            m.neuf();m.tube(np.stack([0*t,2.35*np.cos(t),2.9+1.7*np.sin(t)],1),.24,'bois','#9A6038',7)
+            for k in (-1,1):
+                m.neuf();m.boite((0,k*2.3,.3),(1.5,.9,.6),'muret',MURET)
+                for q in (-.42,.42):m.neuf();m.tube([(q,k*2.3,.3),(q,k*2.25,3.)],.2,'bois','#8A5636',7)
+            for q in (-.42,.42):m.neuf();m.tube(np.stack([0*t+q,2.35*np.cos(t),2.9+1.7*np.sin(t)],1),.22,'bois','#9A6038',7)
+            for q in t[1:-1:2]:m.neuf();m.poutre((-.7,2.35*math.cos(q),2.98+1.75*math.sin(q)),(.7,2.35*math.cos(q),2.98+1.75*math.sin(q)),.2,.14,'bois','#B0703F')
             m.neuf();m.tour([(0,-.65),(.4,0),(0,.65)],'jade','#7CE0CC',6,bas=4.95)
             m.sortir()
         elif maille.startswith('Borne'):
@@ -857,6 +869,7 @@ def peupler(m,acteurs):
         elif maille=='EtabliDesMarees':
             m.entrer(*pos(n));m.neuf();m.boite((0,0,.5),(2.4,.9,1.),'planche','#7E5A3C');m.neuf();m.boite((0,.42,1.4),(2.4,.12,1.2),'boissombre',BOIS)
             m.neuf();m.boite((-.6,.3,1.6),(.16,.1,1.1),'metal','#B9C7D2');m.neuf();m.boite((.2,.3,1.6),(.16,.1,1.1),'metal','#B9C7D2');m.sortir()
+    m.registre[dernier]=(o0,m.objet)
     # verger, sapins et érables : R d'illustration
     R={'PommierFruits':('pommier',.215),'AmandierFleurs':('amandier',.2),'CheneFeuille':('chene',.185),'ArbreSolaire':('solaire',.175),'ErableVeilleur':('erable',.215)}
     for n,a in A.items():
@@ -873,7 +886,7 @@ def peupler(m,acteurs):
     m.entrer(x,y,0,4)
     m.neuf();m.tour([(1.15,0),(1.15,.85),(.8,.85),(.8,.5),(0,.5)],'pierre','#A39885',14)
     for k in (-1,1):m.neuf();m.boite((k*1.25,0,1.3),(.2,.2,2.6),'boissombre',BOIS)
-    toit(m,1.9,1.35,1.,2.4,L=1.9,releve=.2,pignon=True,ep=.16,epis=False);m.sortir()
+    toit(m,1.55,1.,.75,2.35,L=1.55,releve=.12,teinte='#7A5B41',pignon=True,ep=.14,epis=False,faitage='#A9824E');m.sortir()
     # jardinières du quai et de la banque
     for x,y,l in ((-147.4,-14.,6.2),(-132.7,-14.4,6.4),(-161.8,-14.2,5.2),(-125.4,-14.6,4.4)):
         bac(m,x,y,l,2.2,('#8D70CC','#E6CF5A','#C9A8E8'))
@@ -900,14 +913,12 @@ def peupler(m,acteurs):
         massif(m,(x,y,.6),l,'buisson')
     arbre(m,-147.9,18.6,'chene',2.6);arbre(m,-131.9,19.2,'pommier',2.4);arbre(m,-159.6,20.6,'chene',2.5);arbre(m,-116.3,21.6,'chene',2.8)
     # bateaux : la grande jonque du ponton ouest, deux jonques et des barques
-    jonque(m,-192.8,-3.5,80,16.5)
-    jonque(m,-152.,-37.5,28,15.,voile='#F0E4CB')
-    jonque(m,-124.5,-37.5,208,11.5,voile='#EFE0C2')
-    jonque(m,-157.5,43.5,24,12.5,voile='#F0E4CB')
+    for x,y,c,L in reglage['bateaux']:jonque(m,x,y,c-reglage['azimut'],L,3 if L>19 else 2)
     barque(m,-168.9,-25.5,82);barque(m,-126.9,-27.,96);barque(m,-159.8,-26.6,74)
-    for x,y,r in ((-122.5,-23.5,1.7),(-120.4,-27.8,2.4),(-116.8,-29.6,1.5),(-140,50,3.2),(-136.5,48.5,2.1),(-143.4,52.6,2.2),(-138.5,53.5,2.6),(-146.,49.2,1.2),(-176,31,1.7),(-178.6,32.4,1.1),(-128.5,33.5,1.8),(-126,34.8,1.2),(-187,-29,1.5),(-185,-30.6,.9)):
-        rocher(m,x,y,EAU+.2,r,aplati=.95)
-    m.entrer(0,0,-1.);sapin(m,-139.8,50.4,1.9,5.6);sapin(m,-138.2,53.2,1.6,4.8);m.sortir()
+    for x,y,q in reglage['rochers']:rocher(m,x,y,EAU+.2,q,aplati=.95)
+    x,y=reglage['ilot']
+    for a,b,q in ((0,0,3.2),(3.5,-1.5,2.1),(-3.4,2.6,2.2),(1.5,3.5,2.6),(-6.,-.8,1.2)):rocher(m,x+a,y+b,EAU+.2,q,aplati=.95)
+    m.entrer(0,0,-1.);sapin(m,x+.2,y+.4,1.9,5.6);sapin(m,x+1.8,y+3.2,1.6,4.8);m.sortir()
     for x in np.arange(-182,-118,7.1):   # bittes d'amarrage
         m.neuf();m.entrer(x,-16.2,0);m.tour([(.24,0),(.22,.6),(.38,.68),(.38,.9),(0,.95)],'metal','#4A5564',8);m.sortir()
 
@@ -935,7 +946,8 @@ def distance_chemins(x,y):
 
 class Vue:
     """Projection parallèle : droite d, haut h (vecteurs du monde), k pixels par mètre."""
-    def __init__(self,largeur,azimut=AZIMUT,plongee=PLONGEE,centre=CENTRE,metres=METRES):
+    def __init__(self,largeur,reglage):
+        azimut,plongee,centre,metres=(reglage[k] for k in ('azimut','plongee','centre','metres'));self.reglage=reglage
         t,e=math.radians(azimut),math.radians(plongee)
         self.l=largeur;self.ht=int(round(largeur*UTILE[1]/UTILE[0]))
         self.d=np.array([math.cos(t),math.sin(t),0.])
@@ -997,7 +1009,7 @@ def rendre(acteurs,vue,sur,echantillons,threads,dossier):
     from mathutils import Matrix
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s=bpy.context.scene
-    m=Monde();paysage(m);peupler(m,acteurs)
+    m=Monde();paysage(m);peupler(m,acteurs,vue.reglage)
     iE=M['eau'];fines=[M[n] for n in ('voile','banniere','rayure')]
     eau={3:[],4:[]};sec={3:[],4:[]}
     for k in (3,4):
@@ -1039,7 +1051,7 @@ def rendre(acteurs,vue,sur,echantillons,threads,dossier):
     for q in list(s.objects):
         if q.type=='LIGHT':bpy.data.objects.remove(q)
     r.filepath=str(dossier/'couches.exr');bpy.ops.render.render(write_still=True)
-    (dossier/'vue.json').write_text(json.dumps(dict(lumieres=[list(map(float,p)) for p in m.lumieres],largeur=vue.l,sur=sur)))
+    (dossier/'vue.json').write_text(json.dumps(dict(lumieres=[list(map(float,p)) for p in m.lumieres],largeur=vue.l,sur=sur,registre={k:v for k,v in m.registre.items() if v[1]>v[0]})))
 
 
 def lire_exr(chemin):
@@ -1149,10 +1161,9 @@ def agrandir(a,h,w):
     return np.stack([agrandir(a[...,i],h,w) for i in range(a.shape[2])],2)
 
 
-def textures(mat,U,V,P,var,sous,base,zone,f):
-    """Peint chaque matière : renvoie couleur sRGB, encre fine (0 à 1). « p » vaut un pixel final en mètres."""
+def textures(mat,U,V,P,var,sous,base):
+    """Peint chaque matière : renvoie couleur sRGB, encre fine (0 à 1). Toutes les longueurs sont en mètres."""
     H,W=mat.shape;C=base.copy();T=np.zeros((H,W),np.float32)
-    p=METRES/UTILE[0]
     def trait(d,l):return 1-lisse(l*.55,l*1.45,np.abs(d))      # trait de demi-largeur l (mètres)
     def bandes(x,pas):q=x/pas;i=np.floor(q);return i,(q-i-.5)*pas
     def sur(nom,fait):
@@ -1255,8 +1266,9 @@ def textures(mat,U,V,P,var,sous,base,zone,f):
         # touffes à l'encre : petits traits en v
         i,d=bandes(x+hacher(np.floor(y/1.3),1,2)*1.6,1.6);j,e=bandes(y,1.3);h=hacher(i,j,3)
         a=np.abs(d+(h-.5)*.6);l=trait(a-(e+.3)*.42,.045)*((e+.3)>0)*((e+.3)<.5)*(h>.62)*.6
-        f=hacher(np.floor(x/.42),np.floor(y/.42),8);fl=(f>.985)&(n2>.45)
-        c[fl]=np.where(hacher(np.floor(x/.42),np.floor(y/.42),9)[fl][:,None]>.5,teinte('#F1E6C2'),teinte('#E8B7C4'))
+        a,b=np.floor(x/.55),np.floor(y/.55);f=hacher(a,b,8)
+        fl=(f>.968)&(n2>.42)&(np.hypot(x/.55-a-.5,y/.55-b-.5)<.36)
+        c[fl]=np.where(hacher(a,b,9)[fl][:,None]>.5,teinte('#F1E6C2'),teinte('#E8B7C4'))
         # allées de pierre du flanc et parvis de la Halle
         for pts,la in CHEMINS:
             ds=distance_segments(x,y,pts)+(bruit(x*.6,y*.6,6)-.5)*1.3
@@ -1316,7 +1328,7 @@ def encrer(oid,mat,prof,N,fin,f,bg):
     return encre,np.clip(flou(np.maximum(S,O*.7),3.4*f)*9*f**.5*.8,0,1)
 
 
-def peindre(dossier,vue,sur,sortie):
+def peindre(dossier,vue,sur):
     brut=lire_exr(dossier/'couches.exr');lum=lire_exr(dossier/'lumiere.exr')
     pos,nor,uvm,ide=(couche(brut,n) for n in ('Position','nor','uvm','ident'))
     base=vers_srgb(couche(brut,'Diffuse Color'));del brut
@@ -1330,7 +1342,7 @@ def peindre(dossier,vue,sur,sortie):
     mat=np.rint(uvm[...,2]).astype(np.int16);oid=np.rint(ide[...,0]).astype(np.int32);fin=np.rint(ide[...,2]).astype(np.int16)
     prof=pos@vue.b.astype(np.float32);eau=mat==M['eau'];fin[mat==M['rayure']]=0
     encre,bord=encrer(oid,mat,prof,nor,fin,f,bg)
-    coul,trait=textures(mat,uvm[...,0],uvm[...,1],pos,ide[...,1],ide[...,2],base,None,f)
+    coul,trait=textures(mat,uvm[...,0],uvm[...,1],pos,ide[...,1],ide[...,2],base)
     del base,oid,fin
     # lumière débruitée, séparée de la couleur, puis simplifiée en touches
     C=couche(lum,'Combined');D=np.maximum(couche(lum,'Diffuse Color'),.004)
@@ -1345,6 +1357,7 @@ def peindre(dossier,vue,sur,sortie):
     ton=ombre+(clair-ombre)*t
     feu=np.clip((chaud[...,0]-chaud[...,2]-.42)*1.2,0,1)*np.clip(val*1.6,0,1)      # nappes chaudes des lanternes
     vol=mat==M['feuille'];ton[vol]*=(.80+.30*np.clip(nor[vol]@np.array([-.55,-.35,.76],np.float32),-.4,1))[:,None]
+    vo=mat==M['voile'];ton[vo]=ton[vo]*.5+np.array([.58,.55,.50],np.float32)   # la toile laisse passer le jour
     ton=ton+feu[...,None]*np.array([.42,.20,.02],np.float32)
     img=coul*ton
     lampe=np.isin(mat,[M['lanterne'],M['fenetre']])
@@ -1353,7 +1366,7 @@ def peindre(dossier,vue,sur,sortie):
     img*=(1+(bg(5,220)-.5)*.10+(bruit((X*.8+Y*.6)/(3*f),(Y*.8-X*.6)/(22*f),221)-.5)*.10)[...,None]
     img*=(1-.20*bord*~eau)[...,None]
     img*=1+(bg(38,222)-.5)[...,None]*np.array([.16,.05,-.10],np.float32)
-    if eau.any():img=onde(img,eau,mat,pos,t[...,0],feu,agrandir(kuwahara(np.clip(G,0,3),r),H,W)[iy,ix],X,Y,f,bg)
+    if eau.any():img=onde(img,eau,mat,pos,t[...,0],feu,agrandir(np.stack([flou(q,W/sur/UTILE[0]*1.1) for q in np.moveaxis(kuwahara(np.clip(G,0,2),r+1),2,0)],2),H,W)[iy,ix],X,Y,f,bg)
     # encre : brune, plus claire sur les feuillages, jamais noire
     teinte_encre=np.array([.105,.075,.066],np.float32)
     ve=np.isin(mat,[M['feuille'],M['fleur'],M['herbe']])
@@ -1391,24 +1404,25 @@ def onde(img,eau,mat,pos,t,feu,reflet,X,Y,f,bg):
     proche=np.clip(flou((~eau).astype(np.float32),26*f)*1.6,0,1)
     touche=((~eau)&(pos[...,2]<EAU+.95)&(pos[...,2]>EAU-1.2)).astype(np.float32)
     pres=np.clip(flou(touche,9*f)*3,0,1)
-    A,B,D=teinte('#133A50'),teinte('#225E72'),teinte('#4A9496')
+    A,B,D=teinte('#173A4C'),teinte('#2A6070'),teinte('#4F9493')
     # larges touches horizontales
-    n=bruit(X/(90*f)+bg(40,301)*.8,Y/(20*f),302,2);n2=bruit(X/(26*f)+bg(20,303),Y/(5.5*f),304,2)
-    q=np.clip(.10+proche*.42+(n-.5)*.85+(n2-.5)*.35,0,1)[...,None]
+    n=bruit(X/(120*f)+bg(60,301)*.8,Y/(34*f),302,2);n2=bruit(X/(26*f)+bg(20,303),Y/(5.5*f),304,2)
+    q=np.clip(.14+proche*.46+(n-.5)*1.1+(n2-.5)*.32,0,1)[...,None]
     c=A+(B-A)*q;c=c+(D-c)*(pres*(.30+.35*n))[...,None]
     c=c*(.52+.56*t[...,None])
     # reflets : ce que la surface renvoie, hors ciel, cassé par les rides
     ciel=np.array([.62,.74,1.],np.float32)*.72
-    ond=(np.sin(Y/(2.6*f)+bg(16,360)*9)*2.6*f*bg(20,361)+(n2-.5)*7*f).astype(np.int32)
+    ond=(np.sin(Y/(2.6*f)+bg(16,360)*9)*2.6*f*bg(20,361)+(n2-.5)*4*f).astype(np.int32)
     reflet=reflet[Y.astype(np.int32),np.clip(X.astype(np.int32)+ond,0,W-1)]
     ec=np.clip(np.abs(reflet-ciel).sum(2)*1.6,0,1)*np.clip(.35+n2*.9,0,1)
     r=vers_srgb(np.clip(reflet*.62,0,1))*np.array([.72,.88,.95],np.float32)
     c=c+(r-c)*(ec*.42)[...,None]
     # rides claires et sombres
+    calme=bruit(X/(170*f),Y/(80*f),312,2)
     y=Y/f+ (bg(38,310)-.5)*26+(bg(11,311)-.5)*5
     for pas,l,g,co,fo,seuil in ((17.,.6,320,'#93C6C2',.46,.63),(9.5,.42,330,'#5C9DA3',.40,.67),(12.5,.75,340,'#0B2A3B',.50,.60)):
         i=np.floor(y/pas);d=np.abs(y/pas-i-.5)*pas
-        m=bruit(X/(30*f)+hacher(i,0,g)*50,i*1.0,g+1);m=lisse(seuil-pres*.10,seuil+.12-pres*.10,m)
+        m=bruit(X/(30*f)+hacher(i,0,g)*50,i*1.0,g+1);m=lisse(seuil-pres*.12,seuil+.12-pres*.12,m)*np.clip(lisse(.38,.62,calme)+pres,.10,1)
         k=(1-lisse(l*.5,l*1.6,d/np.maximum(.35,m)))*m*fo
         c=c+(teinte(co)-c)*k[...,None]
     # écume brisée le long des coques, pilotis et rochers
@@ -1417,3 +1431,87 @@ def onde(img,eau,mat,pos,t,feu,reflet,X,Y,f,bg):
     c=c+(teinte('#CFE6DF')-c)*(k*.72*(.45+.55*t))[...,None]
     c=c+feu[...,None]*np.array([.30,.15,.02],np.float32)*(.4+n2[...,None])
     return np.where(eau[...,None],c,img)
+
+
+# ------------------------------------------------------------------ livraison
+
+LIEUX=[   # nom, objet du niveau (ou position), licence éventuelle
+    ('Maison Brume','MaisonBrume_Entree'),('Maison Braise','MaisonBraise_Entree'),('Maison Sauge','MaisonSauge_Entree'),
+    ('Banque des Marées','BanqueDesMarees'),('Place de la banque',(-139.1,3.75)),('Halle d’Oréa',(-108.7,-8.2)),
+    ('Maison du phare','Vigie_MaisonDuPhare0'),('Échoppe de l’herboriste','Boutique_Herboriste'),('Échoppe du boulanger','Boutique_Boulanger'),
+    ('Salines, premier étal','Vigie_Salines0'),('Salines, deuxième étal','Vigie_Salines1'),('Salines, troisième étal','Vigie_Salines2'),('Salines, quatrième étal','Vigie_Salines3'),
+    ('Passage des érables',(-156.,2.2)),('Puits du jardin','JardinRive_Margelle'),('Établi des marées','Vitrine_Oréa'),
+    ('Borne du port','BorneDuPort'),('Borne des ateliers','BorneDesAteliers')]
+TEMOINS=['Vigie_MaisonDuPhare0','Vigie_Salines0','Vigie_Salines1','Vigie_Salines2','Vigie_Salines3','Boutique_Herboriste','Boutique_Boulanger',
+         'BorneDuPort','Pavois0','Pavois1','Pavois2','Pavois3','Voiture_0','Voiture_1','Vitrine_Oréa','Passage_Arc0','Passage_Arc3','Marchandise_2_0','Marchandise_4_0']
+
+
+def verifier(dossier,vue,sur,A):
+    """Mesure, sur le rendu, l'écart entre l'affine et la place réelle de chaque objet témoin (pixels de la partie utile)."""
+    e=lire_exr(dossier/'couches.exr');P=couche(e,'Position');o=np.rint(couche(e,'ident')[...,0]);reg=json.loads((dossier/'vue.json').read_text())['registre']
+    q=vue.affine();f=UTILE[0]/vue.l;out=[]
+    for n in TEMOINS:
+        if n not in reg:continue
+        k=(o>reg[n][0])&(o<=reg[n][1])
+        if k.sum()<30:continue
+        Y,X=np.nonzero(k);p=P[k];u=(X+.5)/sur;v=(Y+.5)/sur
+        # chaque point visible de l'objet, ramené au sol par l'affine et la hauteur
+        ru=q['a']*p[:,0]+q['b']*p[:,1]+q['c'];rv=q['d']*p[:,0]+q['e']*p[:,1]+q['f']-vue.k*vue.h[2]*p[:,2]
+        c=A[n]['centre'];x=(p[:,0].min()+p[:,0].max())/2
+        out.append(dict(objet=n,x=c[0],y=c[1],u=round(float((q['a']*c[0]+q['b']*c[1]+q['c'])*f),1),v=round(float((q['d']*c[0]+q['e']*c[1]+q['f'])*f),1),
+                        ecart_max_px=round(float(np.hypot(ru-u,rv-v).max()*f),3),ecart_centre_m=round(float(abs(x-c[0])),2)))
+    return out
+
+
+def livrer(image,vue,dossier,sur,acteurs,sortie,suffixe,kit):
+    A={a['nom']:a for a in acteurs}
+    maitre=Image.fromarray((image*255+.5).astype(np.uint8)).resize(MAITRE,Image.LANCZOS)
+    maitre.save(sortie/f'Carte_orea_quay{suffixe}_master.png')
+    sys.path.insert(0,str(kit))
+    from composer import dilater
+    t=np.zeros((1024,1024,4),np.float32);t[:,:UTILE[0],:3]=np.asarray(maitre.resize(UTILE,Image.LANCZOS),np.float32)/255;t[:,:UTILE[0],3]=1
+    t=dilater(t);t[:,UTILE[0]:,3]=0
+    Image.fromarray((np.clip(t,0,1)*255+.5).astype(np.uint8),'RGBA').save(sortie/f'T_UI_Carte_orea_quay{suffixe}.png')
+    v=Vue(UTILE[0],vue.reglage);q=v.affine();arr=lambda d,n=6:{k:round(float(x),n) for k,x in d.items()}
+    det=q['a']*q['e']-q['b']*q['d']
+    inv=dict(a=q['e']/det,b=-q['b']/det,c=(q['b']*q['f']-q['e']*q['c'])/det,d=-q['d']/det,e=q['a']/det,f=(q['d']*q['c']-q['a']*q['f'])/det)
+    nord=np.array([q['b'],q['e']]);est=np.array([q['a'],q['d']])
+    def lieu(n,o):
+        x,y=o if isinstance(o,tuple) else (A[o]['position'][:2] if not o.endswith('_Entree') else A[o]['centre'][:2])
+        if isinstance(o,str) and o.startswith(('Boutique','Vigie_Salines','BanqueDes')):x,y=A[o]['centre'][:2]
+        u,w=v.pixel((x,y,0));return dict(nom=n,objet=o if isinstance(o,str) else None,x=round(x,2),y=round(y,2),u=round(float(u),1),v=round(float(w),1),visible=bool(0<=u<UTILE[0] and 0<=w<UTILE[1]))
+    d=dict(image=f'T_UI_Carte_orea_quay{suffixe}.png',taille=[1024,1024],partie_utile=dict(x=0,y=0,largeur=UTILE[0],hauteur=UTILE[1]),
+        master=dict(image=f'Carte_orea_quay{suffixe}_master.png',taille=list(MAITRE),facteur=2),
+        repere='x et y en mètres du jeu, x vers l’est, y vers le nord (y Unreal inversé, 1 m = 100 unités) ; u vers la droite et v vers le bas, en pixels de la partie utile, origine en haut à gauche',
+        metres_vers_pixels=dict(formule='u = a·x + b·y + c ; v = d·x + e·y + f',**arr(q)),
+        unreal_vers_pixels=dict(formule='u = a·X + b·Y + c ; v = d·X + e·Y + f, X et Y Unreal en centimètres',**arr(dict(a=q['a']/100,b=-q['b']/100,c=q['c'],d=q['d']/100,e=-q['e']/100,f=q['f']),8)),
+        pixels_vers_metres=dict(formule='x = a·u + b·v + c ; y = d·u + e·v + f',**arr(inv,8)),
+        hauteur=dict(pixels_par_metre=round(float(v.k*v.h[2]),4),note='un point situé z mètres au-dessus du quai se dessine z × cette valeur plus haut'),
+        nord=dict(vecteur=[round(float(x),4) for x in nord/np.linalg.norm(nord)],degres_sens_horaire_depuis_le_haut=round(math.degrees(math.atan2(nord[0],-nord[1]))+0.,2),pixels_par_metre=round(float(np.linalg.norm(nord)),4)),
+        est=dict(vecteur=[round(float(x),4) for x in est/np.linalg.norm(est)],pixels_par_metre=round(float(np.linalg.norm(est)),4)),
+        cinquante_metres_selon_x_px=round(float(np.linalg.norm(est)*50),2),
+        vue={k:vue.reglage[k] for k in ('azimut','plongee','centre','metres')},
+        lieux=[lieu(n,o) for n,o in LIEUX],verification=verifier(dossier,vue,sur,A))
+    (sortie/f'T_UI_Carte_orea_quay{suffixe}.json').write_text(json.dumps(d,ensure_ascii=False,indent=1))
+    return d
+
+
+def principal():
+    a=argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    a.add_argument('--positions',required=True);a.add_argument('--travail',required=True);a.add_argument('--sortie',required=True)
+    a.add_argument('--kit',default=os.environ.get('AELYRA_KIT','.'),help='dossier kit/sources de l’interface')
+    a.add_argument('--vue',choices=sorted(VUES),default='nord');a.add_argument('--etapes',default='rendre,peindre')
+    a.add_argument('--echelle',type=float,default=1.,help='fraction de l’original (1896 px de large)')
+    a.add_argument('--echantillons',type=int,default=96);a.add_argument('--threads',type=int,default=2);a.add_argument('--sur',type=int,default=2)
+    o=a.parse_args()
+    travail=Path(o.travail)/o.vue;travail.mkdir(parents=True,exist_ok=True);sortie=Path(o.sortie);sortie.mkdir(parents=True,exist_ok=True)
+    acteurs=json.loads(Path(o.positions).read_text(encoding='utf-8'))['acteurs']
+    vue=Vue(int(round(MAITRE[0]*o.echelle/4))*4,VUES[o.vue])
+    if 'rendre' in o.etapes:rendre(acteurs,vue,o.sur,o.echantillons,o.threads,travail)
+    if 'peindre' in o.etapes:
+        d=livrer(peindre(travail,vue,o.sur),vue,travail,o.sur,acteurs,sortie,'' if o.vue=='nord' else '_'+o.vue,Path(o.kit))
+        print(json.dumps(d['metres_vers_pixels'],ensure_ascii=False),'écart maximal',max(q['ecart_max_px'] for q in d['verification']),'px sur',len(d['verification']),'objets')
+
+
+if __name__=='__main__':
+    principal()

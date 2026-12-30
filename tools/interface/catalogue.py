@@ -44,12 +44,12 @@ def facts():
 
 def build(maps=None):
     gear = {r["id"]: r for r in read(DATA / "equipment.json")["records"]}
-    known = facts()
+    known, meals = facts(), {r["id"] for r in read(DATA / "food.json")["meals"]}
     items = []
     for r in table("items").values():
         g = gear.get(r["id"], {})
         items.append({"id": r["id"], "name": r["name"], "category": r["category"], "rarity": r["rarity"], "min_level": r["min_level"], "stack": r["stack_limit"],
                       "price": r["npc_reference_gold"], "tradable": r["tradable"], "at_risk": r["risk_policy"] == "carried_at_risk",
-                      "slot": g.get("slot", ""), "class": g.get("class_id") or "", "item_level": g.get("item_level", 0), "facts": known.get(r["id"], [])})
+                      "slot": g.get("slot", ""), "class": g.get("class_id") or "", "item_level": g.get("item_level", 0), "meal": r["id"] in meals, "facts": known.get(r["id"], [])})
     return {"items": items, "zones": {k: v["name"] for k, v in table("zones").items()}, "npcs": {k: v["name"] for k, v in table("npcs").items()},
             "rarities": RARITIES, "categories": CATEGORIES, "classes": {r["id"]: r["name"] for r in read(DATA / "classes.json")["records"]}, "maps": maps or {}}
