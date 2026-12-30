@@ -1,0 +1,23 @@
+//! Quelques mondes à chaque essai. Pour en jouer des centaines : `cargo run --release -p aelyra-storm -- 1 1000 60`.
+use aelyra_storm::{Config, Storm, rules, sweep};
+use std::time::Duration;
+
+#[test]
+fn quelques_tempetes_sans_promesse_rompue() {
+    let (played, score) = sweep(1, 12, Duration::from_secs(60), Config::default(), &rules().unwrap()).unwrap_or_else(|(seed, bad)| panic!("graine {seed} : {bad:#?}"));
+    assert!(played >= 4, "{played} mondes en une minute : la machine est trop lente pour conclure");
+    // Une tempête sans panne ne prouverait rien.
+    assert!(score.realm_crashes > 0 && score.zone_crashes > 0 && score.splits > 0 && score.ledger_cuts > 0 && score.transfers > 100, "{score:?}");
+}
+
+#[test]
+fn une_graine_se_rejoue_a_l_identique() {
+    let rules = rules().unwrap();
+    let play = || {
+        let mut s = Storm::new(5, Config { people: 6, storm: 120_000, calm: 60_000, ..Config::default() }, &rules);
+        s.trace = Some(vec![]);
+        assert_eq!(s.run(), Vec::<String>::new());
+        s.trace
+    };
+    assert!(play() == play());
+}

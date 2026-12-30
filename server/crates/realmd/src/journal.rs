@@ -1,5 +1,5 @@
 //! Ce que le Royaume écrit sur le disque. Aucun personnage n'y est sauvegardé : seulement de quoi redémarrer proprement
-//! (serveurs vivants, date d'ouverture du monde) et ce qu'une personne de l'équipe doit relire.
+//! (serveurs vivants, date d'ouverture du monde, portes fermées par l'équipe) et ce qu'une personne de l'équipe doit relire.
 use crate::stats::Stats;
 use aelyra_realm::{Ms, Realm, rules::Promise};
 use serde_json::{Value as Json, json};
@@ -40,6 +40,7 @@ pub struct Past {
     /// Le plus long bail qu'un de ces serveurs puisse encore tenir.
     pub lease: Ms,
     pub ledger_boot: u64,
+    pub barred: Vec<(String, Ms)>,
 }
 
 fn day(ms: Ms) -> String {
@@ -86,6 +87,10 @@ impl Journal {
             _ => vec![],
         };
         let ledger_boot = read(&folder.join("ledger.json"))?.and_then(|j| j["boot"].as_u64()).unwrap_or(0);
+        let barred = match read(&folder.join("expulsions.json"))? {
+            Some(Json::Object(rows)) => rows.into_iter().filter_map(|(who, until)| Some((who, until.as_u64()?))).collect(),
+            _ => vec![],
+        };
         let (to, from) = sync_channel::<Order>(4096);
         let (home, lost) = (folder.to_owned(), stats.clone());
         std::thread::Builder::new()
@@ -101,7 +106,7 @@ impl Journal {
             .map_err(|e| e.to_string())?;
         let mut j = Self { folder: folder.to_owned(), opened, lease: Promise::new(older, lease, wall.max(last)), beat: 0, to, stats };
         j.save(wall.max(last)).map_err(|e| format!("{} : {e}", folder.display()))?;
-        Ok((j, Past { opened, last, awaited, lease: older, ledger_boot }))
+        Ok((j, Past { opened, last, awaited, lease: older, ledger_boot, barred }))
     }
     fn world(&self, now: Ms) -> Json {
         json!({ "opened_ms": self.opened, "last_ms": now, "lease_ms": self.lease.longest(now) })
@@ -126,6 +131,10 @@ impl Journal {
     /// De même pour la naissance du grand livre : un plus ancien ne reprendra pas la banque au prochain démarrage.
     pub fn ledger(&self, boot: u64) {
         self.now("ledger.json", &json!({ "boot": boot }));
+    }
+    /// Et des portes que l'équipe a fermées : un redémarrage ne les rouvre pas.
+    pub fn barred(&self, rows: &[(String, Ms)]) {
+        self.now("expulsions.json", &rows.iter().map(|(who, until)| (who.clone(), json!(until))).collect::<serde_json::Map<_, _>>().into());
     }
     fn now(&self, name: &str, row: &Json) {
         if let Err(e) = replace(&self.folder.join(name), row) {
@@ -209,6 +218,7 @@ mod tests {
         let (j, past) = Journal::open(&dir, wall, 60_000, Arc::default()).unwrap();
         assert_eq!((past.opened, past.awaited.len(), past.lease, past.ledger_boot), (wall, 0, 0, 0));
         j.ledger(wall - 7);
+        j.barred(&[("c:p1".into(), wall + 9000)]);
         j.zones(&["z1".into(), "z2".into()]);
         for name in ["signaux-2001-01-01.jsonl", "autre-2001-01-01.jsonl", &format!("signaux-{}.jsonl", day(wall - DAY))] {
             std::fs::write(dir.join(name), "{}\n").unwrap();
@@ -226,7 +236,7 @@ mod tests {
         // Le bail a été raccourci entre deux vies, puis le Royaume meurt aussitôt : l'ancien court encore, puis plus.
         let (mut j, past) = Journal::open(&dir, wall + 5000, 20_000, Arc::default()).unwrap();
         assert_eq!((past.opened, past.last, past.lease, past.awaited), (wall, wall, 60_000, vec!["z1".to_owned(), "z2".into()]));
-        assert_eq!(past.ledger_boot, wall - 7);
+        assert_eq!((past.ledger_boot, past.barred), (wall - 7, vec![("c:p1".to_owned(), wall + 9000)]));
         assert_eq!(Journal::open(&dir, wall + 6000, 20_000, Arc::default()).unwrap().1.lease, 60_000);
         j.save(wall + 65_000).unwrap();
         assert_eq!(Journal::open(&dir, wall + 65_001, 20_000, Arc::default()).unwrap().1.lease, 20_000);

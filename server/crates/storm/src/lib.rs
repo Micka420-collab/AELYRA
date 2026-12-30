@@ -6,7 +6,7 @@
 pub mod toy;
 
 use aelyra_realm::{
-    Action, Birth, Event, Link, Ms, Passport, Realm, Seat,
+    Action, Birth, Event, Link, Ms, Passport, Realm, Scene, Seat,
     rules::{Promise, Rules},
 };
 use aelyra_wire::*;
@@ -198,6 +198,7 @@ pub struct Storm {
     awaited: Vec<String>,
     promise: Option<Promise>,
     ledger_boot: u64,
+    barred: Vec<(String, Ms)>,
     births: u64,
     pipes: HashMap<Link, Pipe>,
     links: Link,
@@ -219,6 +220,8 @@ pub struct Storm {
     owed: HashMap<String, (String, usize, u32)>,
     refused: BTreeSet<String>,
     acked: BTreeSet<String>,
+    /// Portes que l'équipe a fermées, et jusqu'à quand.
+    shut: HashMap<String, Ms>,
     pub score: Score,
     pub faults: Vec<String>,
     pub trace: Option<Vec<String>>,
@@ -228,6 +231,7 @@ const OPENED: Ms = 1_800_000_000_000;
 
 impl Storm {
     pub fn new(seed: u64, cfg: Config, rules: &Rules) -> Self {
+        let cfg = Config { slots: cfg.slots - (seed % 2) as u8, ..cfg }; // une graine sur deux manque de place
         let mut rules = rules.clone();
         for r in &mut rules.regions {
             (r.soft, r.hard) = if r.kind == aelyra_realm::rules::Kind::Instance { (8, 8) } else { (cfg.soft, cfg.hard) };
@@ -245,6 +249,7 @@ impl Storm {
             awaited: vec![],
             promise: None,
             ledger_boot: 0,
+            barred: vec![],
             births: seed << 20,
             pipes: HashMap::new(),
             links: 0,
@@ -262,6 +267,7 @@ impl Storm {
             owed: HashMap::new(),
             refused: BTreeSet::new(),
             acked: BTreeSet::new(),
+            shut: HashMap::new(),
             score: Score::default(),
             faults: vec![],
             trace: None,
@@ -459,8 +465,8 @@ impl Storm {
         rules.times.lease = [60_000, 45_000, 2 * rules.times.zone_silence][self.births as usize % 3];
         let lease = self.promise.map_or(0, |p| p.longest(self.now.saturating_sub(60_000)));
         self.promise = Some(Promise::new(lease, rules.times.lease, self.now));
-        self.realm =
-            Some(Realm::new(Arc::new(rules), Birth { now: self.now, opened: OPENED, seed, awaited: self.awaited.clone(), lease, ledger_boot: self.ledger_boot }));
+        let (awaited, ledger_boot, barred) = (self.awaited.clone(), self.ledger_boot, self.barred.clone());
+        self.realm = Some(Realm::new(Arc::new(rules), Birth { now: self.now, opened: OPENED, seed, awaited, lease, ledger_boot, barred }));
         self.realm_event(Event::Tick);
     }
     fn realm_event(&mut self, ev: Event) {
@@ -489,6 +495,7 @@ impl Storm {
                     gone.into_iter().for_each(|h| self.abandoned(h));
                 }
                 Action::Ledger { boot } => self.ledger_boot = boot,
+                Action::Barred { rows } => self.barred = rows,
                 Action::Signal { who, kind, detail } => self.note(|| format!("signal {kind} {who} {detail}")),
                 Action::Report { .. } => {}
             }
@@ -549,6 +556,12 @@ impl Storm {
             {
                 self.fail(format!("{who} est placé dans z{h} alors qu’un serveur encore muet le tient peut-être"));
             }
+        }
+        if let Some(PeerId::Client(c)) = self.pipes.get(&link).map(|p| p.peer)
+            && self.shut.get(&self.clients[c].who).is_some_and(|until| *until > self.now)
+            && let Ok(ClientDown::Welcome { who, .. }) = ClientDown::decode(&bytes)
+        {
+            self.fail(format!("{who} entre alors que l’équipe lui ferme la porte"));
         }
         let lag = self.lag();
         let now = self.now;
@@ -1133,6 +1146,9 @@ impl Storm {
             _ => {
                 let (c, until) = (self.rng.below(self.clients.len() as u64), self.now + self.rng.within(0, 30_000));
                 self.note(|| format!("expulsion de c:p{c}"));
+                if self.realm.is_some() {
+                    self.shut.insert(format!("c:p{c}"), until);
+                }
                 self.realm_event(Event::Expel { who: format!("c:p{c}"), until });
             }
         }
@@ -1180,6 +1196,18 @@ impl Storm {
     }
 
     // -- fin -------------------------------------------------------------------------------
+    /// Une place libre, ou tenue par une couche vide dont sa région se passerait. Un croisement de Titans justifie une marge.
+    fn wasteful(&self, realm: &Realm) -> bool {
+        let regions = &self.rules.regions;
+        let crossing = |region: usize| {
+            let soon = |a, b| self.rules.meeting(a, b, self.now).is_some_and(|m| m.open.saturating_sub(self.rules.scaling.crossing_lead) <= self.now);
+            regions[region].walker.is_some_and(|a| regions.iter().filter_map(|r| r.walker).any(|b| a != b && soon(a, b)))
+        };
+        let slot = realm.zones().any(|z| z.ready && realm.scenes().filter(|s| s.zone == z.id).count() < z.slots);
+        let idle = |s: &Scene| s.open && s.count() == 0 && s.run.is_empty() && !crossing(s.region);
+        let other = |s: &Scene| realm.scenes().any(|o| o.region == s.region && o.id != s.id && o.open && !o.draining && o.count() < regions[o.region].hard);
+        slot || realm.scenes().any(|s| idle(s) && other(s))
+    }
     /// Le calme est revenu : tout doit s'être remis en place, sans aide. Rend ce qui ne l'est pas encore.
     fn unsettled(&self) -> Vec<String> {
         let mut bad = vec![];
@@ -1216,6 +1244,9 @@ impl Storm {
             if self.books.party.get(who).copied().unwrap_or(0) != party {
                 bad.push(format!("le grand livre a un autre groupe pour {who}"));
             }
+        }
+        if realm.expecting() > 0 && self.wasteful(realm) {
+            bad.push(format!("{} groupes attendent encore que leur donjon s’ouvre", realm.expecting()));
         }
         for (deed, n) in &self.books.deeds {
             if *n != 1 {

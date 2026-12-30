@@ -26,12 +26,12 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::{
-    io::{AsyncRead, AsyncWrite},
+    io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
     net::{TcpListener, TcpStream},
     sync::Semaphore,
     time::timeout,
 };
-use tokio_rustls::TlsAcceptor;
+use tokio_rustls::{LazyConfigAcceptor, TlsAcceptor, rustls::server::Acceptor};
 use tokio_tungstenite::{WebSocketStream, accept_async_with_config, tungstenite::Message, tungstenite::protocol::WebSocketConfig};
 
 /// Le plus gros message d'un service : la liste complète de ce que tient un serveur de zone.
@@ -41,6 +41,8 @@ const SERVICE_OUTBOX: usize = 256 << 20;
 const PROOF_BYTES: usize = 256;
 /// Permis de voix différents qu'une même connexion peut montrer. Un jeu honnête en montre un par jour.
 const PERMITS: u8 = 16;
+/// Le temps laissé à quelqu'un pour entendre nos derniers mots.
+const FAREWELL: Duration = Duration::from_secs(2);
 
 // -- qui entre --------------------------------------------------------------------------
 
@@ -115,7 +117,7 @@ pub struct Gate {
     pub line: Line,
     pub stats: Arc<Stats>,
     pub links: AtomicU32,
-    /// Poignées de main menées en même temps : une ruée ne prend pas tout le processeur aux personnes déjà là.
+    /// Calculs de poignée de main menés en même temps, la moitié des cœurs : une ruée laisse l'autre aux personnes déjà là.
     pub greeting: Semaphore,
     pub passports: Vec<u8>,
     pub keys: PathBuf,
@@ -154,8 +156,13 @@ pub async fn listen(gate: Arc<Gate>, kind: Kind, listener: TcpListener, tls: Opt
             match tls {
                 Some(tls) => {
                     let hello = async {
-                        let _turn = gate.greeting.acquire().await.ok()?;
-                        tls.accept(slow).await.ok()
+                        let start = LazyConfigAcceptor::new(Acceptor::default(), slow).await.ok()?;
+                        // Seul le calcul prend un tour. Le garder en attendant le réseau laisserait quelques inconnus muets
+                        // fermer la porte à tout le monde.
+                        let turn = gate.greeting.acquire().await.ok()?;
+                        let rest = start.into_stream(tls.config().clone());
+                        drop(turn);
+                        rest.await.ok()
                     };
                     match timeout(gate.patience(), hello).await {
                         Ok(Some(s)) => gate.serve(kind, s, |s| s.get_mut().0.free()).await,
@@ -174,6 +181,18 @@ struct Permits {
     last: Vec<u8>,
     good: Option<Permit>,
     read: u8,
+}
+
+/// Fermer sans effacer nos derniers mots. S'il reste des octets non lus au moment de fermer, le noyau coupe net, et la
+/// personne perd ce qui était en route, dont la raison de la coupure. On se tait donc, puis on lit le reste un instant.
+async fn farewell<S: AsyncRead + AsyncWrite + Unpin>(mut s: S) {
+    let quiet = async {
+        s.shutdown().await?;
+        let mut bin = [0; 4096];
+        while s.read(&mut bin).await? > 0 {}
+        std::io::Result::Ok(())
+    };
+    let _ = timeout(FAREWELL, quiet).await;
 }
 
 struct Peer {
@@ -203,8 +222,11 @@ impl Gate {
         };
         let link = peer.link;
         if self.line.send(Msg::Open { link, outbox: peer.outbox.clone(), event }).await {
-            self.talk(ws, &peer).await;
+            let rest = self.talk(ws, &peer).await;
             self.line.event(Event::Down { link }).await;
+            if let Some(s) = rest {
+                farewell(s).await;
+            }
         }
     }
     fn next_link(&self) -> Link {
@@ -240,6 +262,7 @@ impl Gate {
         let closed = ClientDown::Closed { why: refuse.0, text: refuse.1.into() }.encode().ok()?;
         ws.send(Message::binary(closed)).await.ok()?;
         ws.close(None).await.ok()?;
+        farewell(ws.into_inner()).await;
         None
     }
 
@@ -278,21 +301,25 @@ impl Gate {
         Some((ws, peer, event))
     }
 
-    /// Lit et écrit en même temps, jusqu'à ce que l'un des deux s'arrête.
-    async fn talk<S: AsyncRead + AsyncWrite + Unpin>(&self, ws: WebSocketStream<S>, peer: &Peer) {
-        let (sink, stream) = ws.split();
-        let (mut read, mut write) = (pin!(self.read(stream, peer)), pin!(self.write(sink, &peer.outbox)));
-        tokio::select! {
-            () = &mut write => return,
-            () = &mut read => {}
+    /// Lit et écrit en même temps, jusqu'à ce que l'un des deux s'arrête. Rend la connexion, qui reste à fermer.
+    async fn talk<S: AsyncRead + AsyncWrite + Unpin>(&self, ws: WebSocketStream<S>, peer: &Peer) -> Option<S> {
+        let (mut sink, mut stream) = ws.split();
+        {
+            let (mut read, mut write) = (pin!(self.read(&mut stream, peer)), pin!(self.write(&mut sink, &peer.outbox)));
+            let silent = tokio::select! {
+                () = &mut write => false,
+                () = &mut read => true,
+            };
+            if silent {
+                // Le pair est parti, ou nous ne l'écoutons plus : ce qui reste à dire part encore, sans s'éterniser.
+                peer.outbox.close();
+                let _ = timeout(FAREWELL, write).await;
+            }
         }
-        // Le pair est parti, ou nous ne l'écoutons plus : ce qui reste à dire part encore, sans s'éterniser.
-        peer.outbox.close();
-        let _ = timeout(Duration::from_secs(2), write).await;
+        Some(sink.reunite(stream).ok()?.into_inner())
     }
 
-    async fn read<E>(&self, stream: impl Stream<Item = Result<Message, E>>, peer: &Peer) {
-        let mut stream = pin!(stream);
+    async fn read<E>(&self, mut stream: impl Stream<Item = Result<Message, E>> + Unpin, peer: &Peer) {
         let (mut left, mut at) = (self.doors.frames_burst, Instant::now());
         let mut permits = Permits::default();
         while let Some(Ok(msg)) = stream.next().await {
@@ -357,8 +384,7 @@ impl Gate {
         }
     }
 
-    async fn write<E>(&self, sink: impl Sink<Message, Error = E>, outbox: &Outbox) {
-        let mut sink = pin!(sink);
+    async fn write<E>(&self, mut sink: impl Sink<Message, Error = E> + Unpin, outbox: &Outbox) {
         let mut batch: Vec<Bytes> = Vec::with_capacity(16);
         while outbox.take(&mut batch).await {
             let send = async {

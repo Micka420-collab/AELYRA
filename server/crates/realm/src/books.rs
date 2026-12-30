@@ -218,8 +218,11 @@ impl Realm {
                 let r = self.runs.entry(run.clone()).or_insert_with(|| Run { dungeon, members: Default::default(), scene: None, fetch: fresh, over: false });
                 r.members = members.into_iter().collect();
                 r.over = false;
-                if fresh && self.awake() {
-                    self.open_run(&run); // sinon au réveil : un serveur encore muet a peut-être déjà cette salle
+                // Avant le réveil, on attend : un serveur encore muet a peut-être déjà cette salle.
+                if fresh && self.awake() && !self.open_run(&run) {
+                    for who in self.runs[&run].members.clone() {
+                        self.notice(&who, Tone::Travel, "Toutes les salles sont prises. Ton donjon s’ouvrira dès qu’une place se libère.");
+                    }
                 }
             }
             LedgerUp::Over { run } => self.run_over(&run),

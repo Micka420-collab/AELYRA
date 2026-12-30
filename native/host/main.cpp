@@ -2,7 +2,6 @@
 //
 // Réglages : {"realm": 7102, "id": "z1", "keys": "keys", "design": "design/data", "port": 7201, "slots": 4,
 //             "regions": [], "beasts": 300, "level": 1}. Les chemins partent du dossier du fichier. Tout reste sur la machine.
-// « rules », facultatif : le dossier des tables du moteur de règles, quand il vient d'une autre branche que network.json.
 #include <poll.h>
 #include <signal.h>
 #include <sys/random.h>
@@ -94,7 +93,7 @@ int main(int argc, char** argv) {
     if (!read_key(home / raw["keys"].str() / ("zone-" + s.zone + ".key"), key)) return fail("clé absente, illisible ou lisible par d’autres comptes");
     Library library;
     std::string error;
-    if (!library.load(read_tables(raw.find("rules") ? home / raw["rules"].str() : design), error)) return fail(error);
+    if (!library.load(read_tables(design), error)) return fail(error);
 
     const int udp = ::socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
     sockaddr_in at = {};

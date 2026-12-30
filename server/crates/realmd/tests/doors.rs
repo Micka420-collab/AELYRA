@@ -65,6 +65,17 @@ impl Home {
             admin: LOCAL,
         }
     }
+    /// Donne un certificat à ce serveur, et rend de quoi le reconnaître.
+    fn certify(&mut self) -> (Trust, rustls::RootCertStore) {
+        let made = rcgen::generate_simple_self_signed(vec!["royaume.essai".to_owned()]).unwrap();
+        let (cert, key) = (self.dir.join("cert.pem"), self.dir.join("key.pem"));
+        std::fs::write(&cert, made.cert.pem()).unwrap();
+        std::fs::write(&key, made.signing_key.serialize_pem()).unwrap();
+        self.cert = Some((cert, key));
+        let mut roots = rustls::RootCertStore::empty();
+        roots.add(made.cert.der().clone()).unwrap();
+        (Trust::new(roots.clone(), "royaume.essai").unwrap(), roots)
+    }
     async fn open(&self) -> Server {
         start(self.config()).await.unwrap()
     }
@@ -204,6 +215,19 @@ async fn un_message_illisible_ou_une_rafale_ferme_la_connexion_du_seul_fautif() 
         assert!(matches!(end, Some(ClientDown::Closed { why: End::Flood, .. })), "{end:?}");
     }
 
+    // Quelqu'un qui parle encore pendant qu'on le coupe entend quand même pourquoi : sa connexion n'est pas tranchée.
+    let mut loud = Dial::player(s.players, None, home.passport(5)).await.unwrap();
+    until(&mut loud, |m| matches!(m, ClientDown::Welcome { .. })).await;
+    let ping = Message::binary(ClientUp::Ping { t: 0 }.encode().unwrap());
+    for _ in 0..400 {
+        loud.ws.send(ping.clone()).await.unwrap();
+    }
+    for _ in 0..20 {
+        sleep(Duration::from_millis(50)).await;
+        loud.ws.send(ping.clone()).await.expect("coupé avant d'avoir pu entendre la raison");
+    }
+    until(&mut loud, |m| matches!(m, ClientDown::Closed { why: End::Flood, .. })).await;
+
     calm.send(&ClientUp::Ping { t: 5 }).await.unwrap();
     until(&mut calm, |m| matches!(m, ClientDown::Pong { t: 5, .. })).await;
     assert!(s.stats.malformed.get() == 1 && s.stats.flooded.get() >= 1);
@@ -246,16 +270,9 @@ async fn un_service_prouve_sa_cle_et_une_preuve_ne_sert_qu_une_fois() {
 #[tokio::test(flavor = "multi_thread")]
 async fn le_chiffrement_est_moderne_et_le_certificat_verifie() {
     let mut home = Home::new(&[]);
-    let made = rcgen::generate_simple_self_signed(vec!["royaume.essai".to_owned()]).unwrap();
-    let (cert, key) = (home.dir.join("cert.pem"), home.dir.join("key.pem"));
-    std::fs::write(&cert, made.cert.pem()).unwrap();
-    std::fs::write(&key, made.signing_key.serialize_pem()).unwrap();
-    home.cert = Some((cert, key));
+    let (trust, roots) = home.certify();
     let zone = home.key(Role::Zone, "z1");
     let s = home.open().await;
-    let mut roots = rustls::RootCertStore::empty();
-    roots.add(made.cert.der().clone()).unwrap();
-    let trust = Trust::new(roots.clone(), "royaume.essai").unwrap();
     let mut d = Dial::player(s.players, Some(&trust), home.passport(1)).await.unwrap();
     until(&mut d, |m| matches!(m, ClientDown::Welcome { .. })).await;
     // Un service garde son débit de service même chiffré : un gros message passe sans attendre.
@@ -289,6 +306,30 @@ async fn le_chiffrement_est_moderne_et_le_certificat_verifie() {
     let seen = tls.get_ref().1;
     assert_eq!(seen.protocol_version(), Some(rustls::ProtocolVersion::TLSv1_3));
     assert_eq!(seen.negotiated_key_exchange_group().map(|g| g.name()), Some(rustls::NamedGroup::X25519MLKEM768));
+    s.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn des_inconnus_muets_ne_retardent_personne() {
+    let mut home = Home::new(&[("\"per_address\": 64", "\"per_address\": 400"), ("\"new_burst\": 80", "\"new_burst\": 400")]);
+    let (trust, _) = home.certify();
+    let s = home.open().await;
+    let mut mute = vec![];
+    for n in 0..300 {
+        let mut tcp = TcpStream::connect(s.players).await.unwrap();
+        if n % 2 == 0 {
+            // Une moitié commence la poignée de main, puis se tait.
+            let mut hello = rustls::ClientConnection::new(trust.config.clone(), "royaume.essai".try_into().unwrap()).unwrap();
+            let mut bytes = vec![];
+            hello.write_tls(&mut bytes).unwrap();
+            tcp.write_all(&bytes).await.unwrap();
+        }
+        mute.push(tcp);
+    }
+    let start = std::time::Instant::now();
+    let mut d = Dial::player(s.players, Some(&trust), home.passport(1)).await.unwrap();
+    until(&mut d, |m| matches!(m, ClientDown::Welcome { .. })).await;
+    assert!(start.elapsed() < Duration::from_secs(2), "{:?} pour entrer", start.elapsed());
     s.stop().await;
 }
 
@@ -344,10 +385,23 @@ async fn les_commandes_de_l_equipe_demandent_un_jeton() {
     assert!(matches!(said, ClientDown::Notice { text, .. } if text == "Mise à jour dans dix minutes."));
     assert!(http(s.admin, &post("/expulsion", &token, r#"{"who":"c:p1","hours":1}"#)).await.starts_with("HTTP/1.1 200"));
     until(&mut a, |m| matches!(m, ClientDown::Closed { why: End::Expelled, .. })).await;
-    let mut b = Dial::player(s.players, None, home.passport(1)).await.unwrap();
-    until(&mut b, |m| matches!(m, ClientDown::Closed { why: End::Expelled, .. })).await;
+    // La porte se ferme aussi à une personne jamais vue, et un redémarrage ne rouvre rien.
+    assert!(http(s.admin, &post("/expulsion", &token, r#"{"who":"c:p2","hours":1}"#)).await.starts_with("HTTP/1.1 200"));
+    assert!(http(s.admin, &post("/vidage", &token, r#"{"zone":"z7","on":true}"#)).await.starts_with("HTTP/1.1 404"));
     let m = http(s.admin, "GET /mesures HTTP/1.1\r\n\r\n").await;
-    assert!(m.contains("aelyra_connections_opened_total 2") && m.contains("aelyra_handle_seconds_count") && !m.contains("c:p1"), "{m}");
+    assert!(m.contains("aelyra_connections_opened_total 1") && m.contains("aelyra_handle_seconds_count") && !m.contains("c:p1"), "{m}");
+    let mut s = s;
+    for _ in 0..2 {
+        for n in [1, 2] {
+            let mut b = Dial::player(s.players, None, home.passport(n)).await.unwrap();
+            until(&mut b, |m| matches!(m, ClientDown::Closed { why: End::Expelled, .. })).await;
+        }
+        s.stop().await;
+        s = home.open().await;
+    }
+    assert!(http(s.admin, &post("/expulsion", &token, r#"{"who":"c:p2","hours":0}"#)).await.starts_with("HTTP/1.1 200"));
+    let mut b = Dial::player(s.players, None, home.passport(2)).await.unwrap();
+    until(&mut b, |m| matches!(m, ClientDown::Welcome { .. })).await;
     s.stop().await;
 }
 

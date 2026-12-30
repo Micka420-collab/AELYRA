@@ -4,7 +4,7 @@
 //! GET  /sante                      200 quand le monde peut accueillir des joueurs, 503 sinon
 //! GET  /mesures                    pour Prometheus
 //! POST /annonce    {"text": …}
-//! POST /vidage     {"zone": …, "on": true}
+//! POST /vidage     {"zone": …, "on": true}   404 si ce serveur de zone n'est pas connu
 //! POST /expulsion  {"who": …, "hours": …}
 //! ```
 //!
@@ -80,7 +80,7 @@ async fn one(mut tcp: TcpStream, line: &Line, stats: &Stats, token: &[u8]) {
     let (code, text) = match (r.verb.as_str(), r.path.as_str()) {
         ("GET", "/mesures" | "/metrics") => (200, stats.render()),
         ("GET", "/sante") => {
-            let world = stats.world.lock().unwrap_or_else(|e| e.into_inner());
+            let world = world(stats);
             let says = |what: &str| world.lines().any(|l| l == what);
             let (awake, zone) = (says("aelyra_awake 1"), world.lines().any(|l| l.starts_with("aelyra_zone_up{") && l.ends_with(" 1")));
             if awake && zone && says("aelyra_ledger_up 1") {
@@ -94,6 +94,8 @@ async fn one(mut tcp: TcpStream, line: &Line, stats: &Stats, token: &[u8]) {
                 (401, "jeton refusé\n".into())
             } else {
                 match command(path, &r.body, crate::clock::wall() as u64) {
+                    // Une faute de frappe dirait « fait », et quelqu'un arrêterait un serveur encore plein.
+                    Ok(Event::Drain { zone, .. }) if !world(stats).contains(&format!("aelyra_zone_up{{zone=\"{zone}\"}}")) => (404, "serveur de zone inconnu\n".into()),
                     Ok(event) => (if line.event(event).await { 200 } else { 503 }, "fait\n".into()),
                     Err(why) => (400, format!("{why}\n")),
                 }
@@ -104,6 +106,9 @@ async fn one(mut tcp: TcpStream, line: &Line, stats: &Stats, token: &[u8]) {
     let head = format!("HTTP/1.1 {code} -\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", text.len());
     let _ = tcp.write_all(&[head.as_bytes(), text.as_bytes()].concat()).await;
     let _ = tcp.shutdown().await;
+}
+fn world(stats: &Stats) -> std::sync::MutexGuard<'_, String> {
+    stats.world.lock().unwrap_or_else(|e| e.into_inner())
 }
 /// Compare deux jetons sans dire où ils diffèrent.
 fn same(a: &[u8], b: &[u8]) -> bool {

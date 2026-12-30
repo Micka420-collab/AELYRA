@@ -1,5 +1,5 @@
 # Hôte de zone d'essai, sans Unreal.   make -C native/host -j4 [OUT=dossier] [ENGINE=dossier qui contient zone/realm.h]
-# Le moteur de règles vient du fil C++ : tant qu'il n'est pas dans cette branche, ENGINE désigne une copie de la sienne.
+# ENGINE : une autre copie du moteur de règles, pour essayer une branche du fil C++ avant sa fusion.
 ENGINE ?= ..
 OUT ?= build
 CXX ?= g++

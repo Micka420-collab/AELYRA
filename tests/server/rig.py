@@ -2,8 +2,7 @@
 
 Chaque programme peut être tué net (`kill`) puis relancé (`start`) : c'est ce qui arrive un jour en production.
 `AELYRA_BIN` donne le dossier des programmes Rust déjà construits, sinon `server/target/debug` ; `AELYRA_ZONE` donne l'hôte
-de zone d'essai, sinon `native/host/build/zone_host` ; `AELYRA_RULES` donne les tables de son moteur de règles, quand il
-vient d'une autre branche, sinon `design/data`.
+de zone d'essai, sinon `native/host/build/zone_host`.
 """
 from collections import deque
 from contextlib import suppress
@@ -27,7 +26,6 @@ from tools.world.ronde import Ronde
 ROOT = Path(__file__).resolve().parents[2]
 BIN = Path(os.environ.get("AELYRA_BIN", ROOT / "server" / "target" / "debug"))
 ZONE = Path(os.environ.get("AELYRA_ZONE", ROOT / "native" / "host" / "build" / "zone_host"))
-RULES = Path(os.environ.get("AELYRA_RULES", ROOT / "design" / "data"))
 C, PLAY = Contract(), Contract(ROOT / "tests" / "net" / "play.json")
 
 
@@ -116,7 +114,7 @@ class Rig:
         self.realmd("cle", self.keys / ("zone-%s.key" % name))
         if cable:
             self.cables[name] = Cable(self.services)
-        path = self.write(name + ".json", {"realm": self.cables[name].port if cable else self.services, "id": name, "keys": "keys", "design": str(self.design), "rules": str(RULES), "port": free_port(), "slots": slots,
+        path = self.write(name + ".json", {"realm": self.cables[name].port if cable else self.services, "id": name, "keys": "keys", "design": str(self.design), "port": free_port(), "slots": slots,
                                            "regions": list(regions), "beasts": beasts, "level": level})
         self.how[name] = [ZONE, path]
 
@@ -262,6 +260,9 @@ class Player:
         self.game = Game(self.hear("seat", seconds), class_id)
         self.hear("placed", seconds)
         return self.game
+
+    def party(self, act, other):
+        self.send("party", act=act, who=other)
 
     def travel(self, door, seconds=30):
         """Marche jusqu'à une porte et la passe. Rend la raison d'un refus, ou rien. Une créature qui s'accroche fait attendre."""

@@ -80,7 +80,7 @@ def main(path):
     s, stop = settings(path), []
     for sign in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sign, lambda *_: stop.append(True))
-    books = Books(Contract(), seed=int.from_bytes(os.urandom(8), "little"), secret=draw_secret(s["keys"]), folder=s["design"], log=log)
+    books = Books(Contract(), secret=draw_secret(s["keys"]), folder=s["design"], log=log)
     gc.collect()
     gc.freeze()                                    # les règles ne bougent plus : inutile de les reparcourir à chaque ménage
     gc.set_threshold(50_000, 20, 50)

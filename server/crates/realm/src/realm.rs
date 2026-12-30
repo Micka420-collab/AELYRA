@@ -115,6 +115,10 @@ pub enum Action {
     Ledger {
         boot: u64,
     },
+    /// Personnages à qui l'équipe ferme la porte, et jusqu'à quand. La liste entière, à noter : un redémarrage n'annule rien.
+    Barred {
+        rows: Vec<(String, Ms)>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -171,7 +175,6 @@ pub struct Person {
     pub seat: Seat,
     /// Échéance de la réponse attendue d'une zone pour cette place.
     pub(crate) due: Ms,
-    pub barred_until: Ms,
     /// Dernière copie connue du dossier tenu par la zone, et l'époque sous laquelle il a été écrit : entre deux copies, la
     /// plus récente gagne. C'est ici que se branchera la sauvegarde.
     pub state: Vec<u8>,
@@ -375,6 +378,8 @@ pub struct Birth {
     pub lease: Ms,
     /// Naissance du dernier grand livre écouté, zéro s'il n'y en a pas.
     pub ledger_boot: u64,
+    /// Portes fermées par l'équipe.
+    pub barred: Vec<(String, Ms)>,
 }
 
 #[derive(Clone)]
@@ -397,6 +402,7 @@ pub struct Realm {
     pub(crate) low_since: Vec<Option<Ms>>,
     pub(crate) awaited: BTreeSet<String>,
     asleep: bool,
+    barred: BTreeMap<String, Ms>,
     pub(crate) ledger: Option<Link>,
     /// Naissance du dernier grand livre écouté. Un plus ancien ne le sera plus jamais.
     pub(crate) ledger_boot: u64,
@@ -432,6 +438,7 @@ impl Realm {
             low_since: vec![None; regions],
             awaited: birth.awaited.into_iter().collect(),
             asleep: true,
+            barred: birth.barred.into_iter().collect(),
             ledger: None,
             ledger_boot: birth.ledger_boot,
             asks: BTreeMap::new(),
@@ -479,6 +486,10 @@ impl Realm {
     }
     pub fn waiting(&self) -> usize {
         self.queues.iter().map(VecDeque::len).sum()
+    }
+    /// Expéditions dont le groupe attend encore que la salle s'ouvre.
+    pub fn expecting(&self) -> usize {
+        self.runs.values().filter(|r| r.fetch && !r.over).count()
     }
     pub fn awake(&self) -> bool {
         self.awaited.is_empty()
@@ -661,7 +672,6 @@ impl Realm {
                 epoch: 0,
                 seat: Seat::Out,
                 due: 0,
-                barred_until: 0,
                 state: vec![],
                 state_epoch: 0,
                 parked: None,
@@ -699,7 +709,7 @@ impl Realm {
             self.out.push(Action::Close { link });
             return;
         }
-        if self.people.get(&who).is_some_and(|p| p.barred_until > self.now) {
+        if self.is_barred(&who) {
             self.send(link, &ClientDown::Closed { why: End::Expelled, text: EXPELLED.into() }, false);
             self.out.push(Action::Close { link });
             return;
@@ -728,23 +738,33 @@ impl Realm {
         self.party_changed_for(&who);
     }
 
-    /// La personne sort tout de suite, mais son dossier et ses derniers gains sont enregistrés : une erreur se répare.
+    /// La personne sort tout de suite, mais son dossier et ses derniers gains sont enregistrés : une erreur se répare. La porte
+    /// se ferme aussi à quelqu'un que nous n'avons pas encore vu.
     fn expel(&mut self, who: &str, until: Ms) {
-        let Some(p) = self.people.get_mut(who) else { return };
-        p.barred_until = until;
-        let client = p.client;
-        if until <= self.now {
+        let now = self.now;
+        self.barred.retain(|w, end| *end > now && w != who);
+        if until > now {
+            self.barred.insert(who.to_owned(), until);
+        }
+        self.out.push(Action::Barred { rows: self.barred.iter().map(|(w, end)| (w.clone(), *end)).collect() });
+        if until <= now {
             return;
         }
-        if let Some(link) = client {
+        if let Some(link) = self.people.get(who).and_then(|p| p.client) {
             self.send(link, &ClientDown::Closed { why: End::Expelled, text: EXPELLED.into() }, false);
             self.cut(link);
         }
         self.release_now(who);
     }
+    fn is_barred(&self, who: &str) -> bool {
+        self.barred.get(who).is_some_and(|until| *until > self.now)
+    }
+    pub(crate) fn all_barred(&self) -> Vec<String> {
+        self.barred.keys().filter(|w| self.is_barred(w)).cloned().collect()
+    }
     /// Prie la zone de rendre une personne à qui la porte est fermée, même au milieu d'un combat.
     pub(crate) fn release_now(&mut self, who: &str) {
-        let Some(p) = self.people.get(who).filter(|p| p.barred_until > self.now) else { return };
+        let Some(p) = self.people.get(who).filter(|_| self.is_barred(who)) else { return };
         let epoch = p.epoch;
         let Some(zone) = p.seat.scene().and_then(|s| self.scenes.get(&s)).map(|s| s.zone.clone()) else { return };
         if matches!(p.seat, Seat::Coming { sure: false, again: false, .. }) {

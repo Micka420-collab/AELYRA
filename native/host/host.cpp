@@ -13,7 +13,7 @@ using net::Value;
 namespace {
 
 constexpr double kCell = 120, kReach = 4, kVoice = 15, kSight = 60, kParty = 30;
-constexpr uint64_t kSilence = 5000;
+constexpr uint64_t kSilence = 5000, kLull = 5000, kRecall = 4000;
 constexpr const char* kPlay = "aelyra/1 partie.";
 
 std::string base36(uint64_t n) {
@@ -385,11 +385,28 @@ uint64_t Host::fact(uint64_t now, const std::string& who, const char* kind, std:
     return n;
 }
 
+// Un coup met en combat qui le donne et qui le reçoit. Le grand livre n'a pas besoin de chacun : un rappel suffit de temps en
+// temps, tout de suite pour le premier coup donné, qui retire la protection d'arrivée.
+void Host::struck(uint64_t now, const std::string& who, Player& p, bool gave) {
+    if (now - p.blow > kLull) p.busy = now;
+    p.blow = now;
+    uint64_t& last = gave ? p.gave : p.took;
+    if (last && now - last < kRecall) return;
+    p.took = last = now;
+    fact(now, who, "struck", {Value::of(gave)});
+}
+
 void Host::notes(uint64_t now, uint64_t scene, Field& f) {
     std::vector<Note> notes;
     notes.swap(f.realm->notes);
+    std::map<Id, std::pair<const std::string, Player>*> here;
+    if (!notes.empty()) for (auto& p : players_) if (p.second.scene == scene) here[p.second.id] = &p;
     for (auto& n : notes) {
-        if (n.kind == "death") {
+        if (n.kind == "damage" || n.kind == "guard" || n.kind == "evade") {
+            if (n.who == n.by) continue;
+            if (auto p = here.find(n.by); p != here.end()) struck(now, p->second->first, p->second->second, true);
+            if (auto p = here.find(n.who); p != here.end()) struck(now, p->second->first, p->second->second, false);
+        } else if (n.kind == "death") {
             if (const Beast* beast = f.realm->beast(n.who)) {
                 if (beast->camp < 0) continue;  // un renfort ne laisse rien
                 ++count.kills;
@@ -398,19 +415,22 @@ void Host::notes(uint64_t now, uint64_t scene, Field& f) {
                 for (auto& key : beast->helpers) {
                     auto p = players_.find("c:" + key);
                     if (p == players_.end() || p->second.scene != scene) continue;
-                    ++p->second.kills;
-                    fact(now, p->first, "slain", {Value::of(beast->creature), Value::of(instance)});
+                    Player& me = p->second;
+                    ++me.kills;
+                    std::vector<Value> args = {Value::of(beast->creature), Value::of(instance)};
+                    if (now - me.blow <= kLull) args.push_back(Value::of(double(now - me.busy) / 1000));  // qui a soigné sans frapper : la durée habituelle
+                    me.busy = now;
+                    fact(now, p->first, "slain", std::move(args));
                 }
-            } else {
-                for (auto& p : players_) if (p.second.scene == scene && p.second.id == n.who) fact(now, p.first, "wear", {Value::of(0.0), Value::of(1)});
+            } else if (auto p = here.find(n.who); p != here.end() && f.run.empty()) {
+                fact(now, p->second->first, "fell", {});  // dans un donjon, l'issue du combat compte déjà la défaite
             }
         } else if (n.kind == "quest_step") {
-            for (auto& p : players_) {
-                const Hero* h = p.second.scene == scene && p.second.id == n.who ? f.realm->hero(n.who) : nullptr;
-                if (!h || h->record->story.done.size() == p.second.quests) continue;
-                p.second.quests = h->record->story.done.size();
-                if (h->record->story.done.count(n.what)) fact(now, p.first, "quest", {Value::of(n.what)});
-            }
+            auto p = here.find(n.who);
+            const Hero* h = p != here.end() ? f.realm->hero(n.who) : nullptr;
+            if (!h || h->record->story.done.size() == p->second->second.quests) continue;
+            p->second->second.quests = h->record->story.done.size();
+            if (h->record->story.done.count(n.what)) fact(now, p->second->first, "quest", {Value::of(n.what)});
         }
     }
 }
@@ -442,13 +462,18 @@ void Host::delve(uint64_t now, uint64_t scene, Field& f) {
                 f.fact = fact(now, f.teller, "settle", {Value::of(f.run), Value::of(f.fight), Value::of(f.won), Value::of(double(now - f.at) / 1000), texts(here)});
                 f.stage = Field::Settling;
             } else return;
-            std::vector<Id> left;  // ce qui reste du combat s'en va
-            for (auto& b : f.realm->bodies()) if (b.second.kin == aelyra::Kin::Beast) left.push_back(b.first);
-            for (Id id : left) f.realm->leave(id);
+            clear(f);
             return;
         }
         case Field::Over: return;
     }
+}
+
+// Ce qui reste d'un combat s'en va.
+void Host::clear(Field& f) {
+    std::vector<Id> left;
+    for (auto& b : f.realm->bodies()) if (b.second.kin == aelyra::Kin::Beast) left.push_back(b.first);
+    for (Id id : left) f.realm->leave(id);
 }
 
 void Host::noted(uint64_t now, const net::Order& o) {
@@ -477,6 +502,7 @@ void Host::noted(uint64_t now, const net::Order& o) {
         f.foes = 0;
         f.stage = Field::Fighting;
         ++count.fights;
+        bool whole = true;
         std::string error;
         for (auto& row : spawn->items) {
             Camp c;
@@ -486,10 +512,11 @@ void Host::noted(uint64_t now, const net::Order& o) {
             c.zone = library_.creatures.count(c.creature) ? library_.creatures.at(c.creature).zone : "";
             c.x = 12;
             c.radius = 4;
-            c.respawn = 1e9;
+            c.respawn = 86400;
             if (f.realm->add(c, error)) f.foes += c.count;
-            else errors.push_back(error);
+            else whole = false, errors.push_back(error);
         }
+        if (!whole || !f.foes) clear(f), f.stage = Field::Idle, f.at = now + 60000;  // une salle incomplète ne se gagne pas
     } else {
         f.stage = Field::Idle;
         f.at = now + 5000;

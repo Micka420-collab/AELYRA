@@ -12,6 +12,18 @@ const EVICT: usize = 20;
 const MUTE: u8 = 3;
 const DAY: Ms = 86_400_000;
 
+/// État d'une région, en places : ce qu'il y a, et ce qu'on veut garder de libre.
+struct Need {
+    live: usize,
+    total: usize,
+    /// Places libres jusqu'au confort, puis jusqu'à la limite.
+    room: f64,
+    free: f64,
+    wanted: f64,
+    /// Deux villes vont se toucher : du monde arrive.
+    crowd: bool,
+}
+
 impl Realm {
     // -- lien ------------------------------------------------------------------------
     pub(crate) fn zone_up(&mut self, link: Link, id: String) {
@@ -137,6 +149,7 @@ impl Realm {
                     for who in self.remove_scene(scene) {
                         self.lost(&who);
                     }
+                    self.scale(); // quelqu'un attendait peut-être cette place
                 }
             }
             ZoneUp::Ready { who, epoch } => self.ready(id, &who, epoch),
@@ -229,7 +242,7 @@ impl Realm {
             }
         }
 
-        for who in self.people.values().filter(|p| p.barred_until > self.now).map(|p| p.who.clone()).collect::<Vec<_>>() {
+        for who in self.all_barred() {
             if self.sits_in(id, &who) {
                 self.release_now(&who);
             }
@@ -511,10 +524,17 @@ impl Realm {
     }
 
     /// Plus de place nulle part : ferme tout de suite une scène vide dont personne n'a plus besoin, sans attendre son délai.
+    /// Quand des gens attendent pour de bon, une région garde sa marge jusqu'à sa limite, et non plus jusqu'à son confort.
     fn make_room(&mut self, region: RegionId) {
+        let urgent = region == self.rules.instance || !self.queues[region].is_empty() || self.need(region).free < 1.0;
+        let spare = |s: &Scene| {
+            let (need, r) = (self.need(s.region), &self.rules.regions[s.region]);
+            let left = if urgent { need.free - r.hard as f64 } else { need.room - r.soft as f64 };
+            s.run.is_empty() && need.live > r.min && left >= need.wanted
+        };
         let useless = |s: &&Scene| {
             let host = self.zones.get(&s.zone).is_some_and(|z| z.ready && !z.draining && z.regions.contains(&region));
-            host && s.open && !s.closing && s.count() == 0 && (s.draining || self.runs.get(&s.run).is_some_and(|r| r.over))
+            host && s.open && !s.closing && s.count() == 0 && (s.draining || self.runs.get(&s.run).is_some_and(|r| r.over) || spare(s))
         };
         if let Some(id) = self.scenes.values().find(useless).map(|s| s.id) {
             self.close_scene(id);
@@ -562,43 +582,66 @@ impl Realm {
         crowd
     }
 
-    /// Battement régulier : ouvrir avant que ce soit plein, vider ce qui ne sert plus, fermer ce qui est vide.
+    /// Où en est une région. Quand personne n'y est ni n'y va, son minimum de couches suffit : une marge gardée pour personne
+    /// prendrait la place d'un donjon.
+    fn need(&self, region: RegionId) -> Need {
+        let r = &self.rules.regions[region];
+        let counts = || self.scenes.values().filter(|s| s.region == region && !s.draining && !s.closing).map(Scene::count);
+        let (total, queue, crowd) = (counts().sum::<usize>(), self.queues[region].len(), self.expected_crowd(region));
+        let quiet = total + queue == 0 && crowd == 0.0;
+        Need {
+            live: counts().count(),
+            total,
+            room: counts().map(|n| r.soft.saturating_sub(n)).sum::<usize>() as f64,
+            free: counts().map(|n| r.hard.saturating_sub(n)).sum::<usize>() as f64,
+            wanted: if quiet { 0.0 } else { (r.soft as f64 * self.rules.scaling.spare_share).max(crowd) + queue as f64 },
+            crowd: crowd > 0.0,
+        }
+    }
+
+    /// Battement régulier : ouvrir avant que ce soit plein, vider ce qui ne sert plus, fermer ce qui est vide. Quand les places
+    /// manquent, l'ordre compte : le minimum de chaque région, puis les gens qui attendent, puis les marges.
     pub(crate) fn scale(&mut self) {
         if !self.awake() {
             return;
         }
         let rules = self.rules.clone();
         for (region, r) in rules.regions.iter().enumerate() {
+            if self.need(region).live < r.min {
+                self.want_layer(region);
+            }
+        }
+        let waiting: Vec<String> = self.runs.iter().filter(|(_, r)| r.fetch && !r.over).map(|(id, _)| id.clone()).collect();
+        for run in waiting {
+            self.open_run(&run);
+            self.gather(&run);
+        }
+        // Une place a pu se rouvrir sans bruit, par exemple à la fin d'une mise à jour : personne n'attend pour rien.
+        for region in 0..self.queues.len() {
+            if !self.queues[region].is_empty() {
+                self.pump(region);
+            }
+        }
+        for (region, r) in rules.regions.iter().enumerate() {
             if r.kind == Kind::Instance {
                 continue;
             }
-            let live: Vec<(SceneId, usize)> = self.scenes.values().filter(|s| s.region == region && !s.draining && !s.closing).map(|s| (s.id, s.count())).collect();
-            let total: usize = live.iter().map(|(_, n)| n).sum();
-            let room: usize = live.iter().map(|(_, n)| r.soft.saturating_sub(*n)).sum();
-            let crowd = self.expected_crowd(region);
-            let wanted = (r.soft as f64 * rules.scaling.spare_share).max(crowd) + self.queues[region].len() as f64;
-            if live.len() < r.min || (room as f64) < wanted {
+            let Need { live, total, room, wanted, crowd, .. } = self.need(region);
+            if room < wanted {
                 self.low_since[region] = None;
                 self.want_layer(region);
-            } else if live.len() > r.min.max(1) && crowd == 0.0 && total as f64 <= rules.scaling.merge_share * (r.soft * (live.len() - 1)) as f64 {
+            } else if live > r.min && !crowd && total as f64 <= rules.scaling.merge_share * (r.soft * (live - 1)) as f64 {
                 let since = *self.low_since[region].get_or_insert(self.now);
                 if self.now >= since + rules.scaling.merge_hold {
                     // La moins remplie n'accueille plus personne. Personne n'est déplacé de force : elle se vide d'elle-même.
-                    if let Some((id, _)) = live.iter().min_by_key(|(id, n)| (*n, std::cmp::Reverse(*id)))
-                        && let Some(s) = self.scenes.get_mut(id)
-                    {
+                    let least = self.scenes.values_mut().filter(|s| s.region == region && !s.draining && !s.closing).min_by_key(|s| (s.count(), std::cmp::Reverse(s.id)));
+                    if let Some(s) = least {
                         s.draining = true;
                     }
                     self.low_since[region] = None;
                 }
             } else {
                 self.low_since[region] = None;
-            }
-        }
-        // Une place a pu se rouvrir sans bruit, par exemple à la fin d'une mise à jour : personne n'attend pour rien.
-        for region in 0..self.queues.len() {
-            if !self.queues[region].is_empty() {
-                self.pump(region);
             }
         }
         self.evict();
@@ -612,11 +655,6 @@ impl Realm {
             .collect();
         for id in empty {
             self.close_scene(id);
-        }
-        let waiting: Vec<String> = self.runs.iter().filter(|(_, r)| r.fetch && !r.over).map(|(id, _)| id.clone()).collect();
-        for run in waiting {
-            self.open_run(&run);
-            self.gather(&run);
         }
     }
 
