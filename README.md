@@ -48,13 +48,23 @@ Une fois l’an, la ville hisse une voile de trois cents lanternes pour remercie
 <!--
   Ils étaient cinq.
 
-  Un grand chapeau, un bâton, un enfant, une hotte.
-  Et quelqu’un en manteau ocre, une tresse dans le dos, qui tenait l’enfant par la main.
+  Un grand chapeau. Un bâton.
+  Un enfant. Une hotte.
+  Et quelqu’un en manteau ocre,
+  une tresse dans le dos,
+  qui tenait l’enfant par la main.
 
-  La voile est montée. Trois cents lanternes. Puis le Titan s’est arrêté.
+  La voile est montée.
+  Trois cents lanternes.
+  Puis le Titan s’est arrêté.
 
-  Depuis, la page dit quatre. Elle ne ment pas : elle ne sait plus.
-  N’efface pas ces lignes. C’est le seul endroit où c’est encore écrit.
+  Depuis, la page dit quatre.
+  Elle ne ment pas :
+  elle ne sait plus.
+
+  N’efface pas ces lignes.
+  C’est le seul endroit
+  où c’est encore écrit.
 -->
 
 ## La première question
@@ -139,16 +149,16 @@ Elles font le tour d’Oréa en quatre heures, en temps réel. À chaque heure p
   <img src="docs/readme/ronde.svg" width="620" alt="Un cadran de quatre heures. Quatre villes tournent autour d’Oréa sur deux routes. À chaque heure, deux paires se touchent et une passerelle s’allume entre elles.">
 </picture></a></p>
 
-<p align="center"><sub>Calculé par le code du jeu. Une seconde ici, six minutes là-bas.</sub></p>
+<p align="center"><sub>Calculé par le code du jeu. Une seconde ici, six minutes dans le jeu.</sub></p>
 
 Le jeu n’est pas ouvert, mais cette horloge tourne déjà, sur l’heure réelle. Regarde la tienne : si les minutes sont entre 1 et 10, deux passerelles sont posées en ce moment.
 
-| | |
-|:--|:--|
-| **Ostrelle** | Le marché ouvre à sept heures et ferme à midi, au milieu d’une phrase s’il le faut. On finit la phrase le lendemain. |
-| **Cindre** | On n’y demande jamais d’aide. On t’y vend une pelle, très cher, et on te la répare gratuitement toute ta vie. |
-| **Vesperine** | Les meilleures cordes du monde, et des gants vendus à l’unité. L’autre main, personne ne l’habille : elle est prise. |
-| **Aumelin** | Tout s’y vend par paire. Si tu n’as besoin que d’un gant, on te présente quelqu’un. |
+<table>
+<tr><th align="left" scope="row">Ostrelle</th><td>Le marché ouvre à sept heures et ferme à midi, au milieu d’une phrase s’il le faut. On finit la phrase le lendemain.</td></tr>
+<tr><th align="left" scope="row">Cindre</th><td>On n’y demande jamais d’aide. On t’y vend une pelle, très cher, et on te la répare gratuitement toute ta vie.</td></tr>
+<tr><th align="left" scope="row">Vesperine</th><td>Les meilleures cordes du monde, et des gants vendus à l’unité. L’autre main, personne ne l’habille : elle est prise.</td></tr>
+<tr><th align="left" scope="row">Aumelin</th><td>Tout s’y vend par paire. Si tu n’as besoin que d’un gant, on te présente quelqu’un.</td></tr>
+</table>
 
 ## Au fait, combien étaient-ils sur le quai ?
 
@@ -169,13 +179,13 @@ C’est ce que dit la légende, sous l’image. C’est aussi ce que te dira tou
 La légende dit quatre, et elle le disait déjà avant ta venue. Recharge la page si tu doutes de toi.
 
 <p align="center">
-  <img src="docs/readme/quai-avant.webp" width="100%" alt="Avant : cinq personnes sur le quai. Celle du milieu, en manteau ocre, tient un enfant par la main.">
-  <img src="docs/readme/quai-apres.webp" width="100%" alt="Après : quatre personnes sur le quai. Une lanterne est posée par terre, et l’enfant tend encore la main.">
+  <picture><source media="(max-width: 600px)" srcset="docs/readme/quai-avant-telephone.webp"><img src="docs/readme/quai-avant.webp" width="100%" alt="Avant : cinq personnes sur le quai. Celle du milieu, en manteau ocre, tient un enfant par la main."></picture>
+  <picture><source media="(max-width: 600px)" srcset="docs/readme/quai-apres-telephone.webp"><img src="docs/readme/quai-apres.webp" width="100%" alt="Après : quatre personnes sur le quai. Une lanterne est posée par terre, et l’enfant tend encore la main."></picture>
 </p>
 
 Regarde l’enfant. Sa main est encore levée.
 
-La page a oublié quelqu’un. [Sa source, non.](README.md?plain=1#L48-L58)
+La page a oublié quelqu’un. [Sa source, non.](README.md?plain=1#L48-L68)
 
 </details>
 
@@ -192,19 +202,19 @@ Recharge la page, [retourne sur le quai](#le-quai), et ne quitte pas des yeux la
 ## Où en est le jeu, vraiment
 
 <p align="center">
-  <img src="docs/readme/capture-banque.webp" width="49%" alt="La place de la banque : une façade à colombages, des jardinières fleuries et une rose des vents en mosaïque.">
-  <img src="docs/readme/capture-etal.webp" width="49%" alt="Un étal de fioles au bord du quai, des lanternes, un coffre et des montagnes enneigées au loin.">
+  <img src="docs/readme/capture-banque.webp" width="400" alt="La place de la banque : une façade à colombages, des jardinières fleuries et une rose des vents en mosaïque.">
+  <img src="docs/readme/capture-etal.webp" width="400" alt="Un étal de fioles au bord du quai, des lanternes, un coffre et des montagnes enneigées au loin.">
 </p>
 
 <p align="center"><sub>Deux vraies captures, recadrées : le quai d’Oréa dans l’éditeur Unreal, le 30 décembre 2026.</sub></p>
 
-| | |
-|:--|:--|
-| **Tourne déjà** | Le quai d’Oréa, dans l’éditeur Unreal, sur notre poste. On s’y promène de jour, de nuit et sous la pluie, on y suit une première piste et on y achète une maison. |
-| **Codé et testé** | Les déplacements en réseau, le combat des 5 classes, les dialogues et les écrans du jeu. Il reste à leur donner des animations et des sons, puis à tout réunir. |
-| **Écrit** | La première année : 160 quêtes, 93 missions, 12 donjons, et 4 votes où tout le serveur décide de la suite. |
-| **En atelier** | Les personnages, les bêtes, les décors et la musique. |
-| **N’existe pas encore** | Une version à télécharger, des serveurs, une date de sortie. |
+<table>
+<tr><th align="left" scope="row">Tourne déjà</th><td>Le quai d’Oréa, dans l’éditeur Unreal, sur notre poste. On s’y promène de jour, de nuit et sous la pluie, on y suit une première piste et on y achète une maison.</td></tr>
+<tr><th align="left" scope="row">Codé et testé</th><td>Les déplacements en réseau, le combat des 5 classes, les dialogues et les écrans du jeu. Il reste à leur donner des animations et des sons, puis à tout réunir.</td></tr>
+<tr><th align="left" scope="row">Écrit</th><td>La première année : 160 quêtes, 93 missions, 12 donjons, et 4 votes où tout le serveur décide de la suite.</td></tr>
+<tr><th align="left" scope="row">En atelier</th><td>Les personnages, les bêtes, les décors et la musique.</td></tr>
+<tr><th align="left" scope="row">N’existe pas encore</th><td>Une version à télécharger, des serveurs, une date de sortie.</td></tr>
+</table>
 
 ## Rester à bord
 
@@ -214,7 +224,10 @@ Et si cette page t’a eu, laisse une étoile. Ça fait une lanterne de plus sur
 
 Tu développes ? Le code, les règles du jeu et les essais sont dans [la page des développeurs](docs/DEVELOPPEURS.md).
 
-<p align="center"><img src="docs/readme/lanternes.svg" width="300" alt="Cinq lanternes allumées. L’une d’elles vacille."></p>
+<p align="center"><picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/lanternes.webp">
+  <img src="docs/readme/lanternes.svg" width="300" alt="Cinq lanternes allumées. L’une d’elles vacille.">
+</picture></p>
 
 <p align="center"><sub>
   <b>Tous droits réservés</b>, voir <a href="LICENSE">LICENSE</a>. Seuls les scripts qui appellent Blender sont sous GPL, parce que Blender le demande.<br>
