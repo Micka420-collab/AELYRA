@@ -60,7 +60,7 @@ vec3 enduit(vec3 N, vec3 V, out float h, out float r) {
   if (uMur == 1) { vec3 c = mix(vec3(.80, .30, .17), vec3(.86, .56, .36), smoothstep(0., .9, y + (n - .5) * .25)); return c * (.82 + .3 * n); }
   if (uMur == 2) { vec3 c = mix(vec3(.21, .11, .25), vec3(.055, .065, .19), smoothstep(.0, .95, y + (n - .5) * .22)); vec2 q = vec2(u, vP.y) * 5.; vec2 i = floor(q); float e = hash(i.x * 12.7 + i.y * 78.2); vec2 o = fract(q) - vec2(.25 + .5 * hash(e * 91.), .25 + .5 * hash(e * 37.)); float s = smoothstep(.055, .02, length(o)) * step(.72, e) * smoothstep(.35, .7, y); return mix(c * (.82 + .3 * n), vec3(.85, .62, .26), s * .85); }
   if (uMur == 3) { vec2 q = vec2(u, vP.y) / .2; float j = floor(q.y); q.x += .5 * mod(j, 2.); vec2 o = vec2(fract(q.x) - .5, fract(q.y)); float l = length(o * vec2(1., .8)), e = hash(floor(q.x) * 3.1 + j * 7.7); r = .22 + .1 * n; h += smoothstep(.5, .4, l) * .0012; vec3 c = mix(vec3(.62, .66, .63), iris(dot(N, V) * 1.1 + n * .7 + e * .2) * .6 + .32, .2) * .86; return c * mix(.72, 1.02, smoothstep(.56, .46, l)) * (.88 + .2 * n); }
-  return vec3(.47, .415, .335) * (.72 + .42 * n) * (.94 + .1 * b);
+  return vec3(.355, .315, .262) * (.70 + .46 * n) * (.94 + .1 * b);
 }
 float bruit(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 float ombre(sampler2DShadow m, vec4 c, float rayon, float biais) {
@@ -156,7 +156,7 @@ export const FINAL = `${TETE}
 in vec2 vU; uniform sampler2D uImage, uHalo, uMasque; uniform vec2 uPas; uniform vec3 uTrait; uniform float uForce, uAspect; uniform vec2 uCentre; out vec4 s;
 vec3 aces(vec3 x) { return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
 void main() {
-  vec3 c = texture(uImage, vU).rgb + texture(uHalo, vU).rgb * .42; vec2 q = (vU - uCentre) * vec2(uAspect, 1.); c *= mix(1., .28, smoothstep(.45, 1.25, length(q))); c = aces(c * 1.32); c = pow(c, vec3(1. / 2.2)); float l = dot(c, vec3(.3, .55, .15)); c = mix(vec3(l), c, 1.1); c = mix(c, c * c * (3. - 2. * c), .28);
-  if (uForce > 0.) { float m = texture(uMasque, vU).r, p = 0., g = 0., plein = 0.; for (int i = 0; i < 16; i++) { float a = float(i) * .3926991; vec2 d = vec2(cos(a), sin(a)); float o = texture(uMasque, vU + d * uPas * 2.2).r; p = max(p, o); plein += o; g += texture(uMasque, vU + d * uPas * (4. + float(i & 3) * 3.5)).r; } float t = clamp(p - m, 0., 1.) * smoothstep(.8, .55, plein / 16.); c = mix(c, uTrait * 1.08, t * uForce) + uTrait * g / 16. * (1. - m) * .34 * uForce; }
+  vec3 c = texture(uImage, vU).rgb + texture(uHalo, vU).rgb * .42; vec2 q = (vU - uCentre) * vec2(uAspect, 1.); c *= mix(1., .28, smoothstep(.45, 1.25, length(q))); c = aces(c * 1.32); c = pow(c, vec3(1. / 2.2)); float l = dot(c, vec3(.3, .55, .15)); c = mix(vec3(l), c, .97); c += vec3(-.016, .003, .020) * (1. - smoothstep(.0, .55, l)); c = mix(c, c * c * (3. - 2. * c), .34);
+  if (uForce > 0.) { float m = texture(uMasque, vU).r, p = 0., g = 0., plein = 0.; for (int i = 0; i < 16; i++) { float a = float(i) * .3926991; vec2 d = vec2(cos(a), sin(a)); float o = texture(uMasque, vU + d * uPas * 2.2).r; p = max(p, o); plein += o; g += texture(uMasque, vU + d * uPas * (4. + float(i & 3) * 3.5)).r; } g /= 16.; float jour = smoothstep(.64, .46, g), t = clamp(p - m, 0., 1.) * smoothstep(.8, .55, plein / 16.) * jour; c = mix(c, uTrait * 1.08, t * uForce) + uTrait * g * (1. - m) * .34 * jour * uForce; }     // pas de trait dans les jours d'une harpe
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; s = vec4(c, 1.);
 }`;

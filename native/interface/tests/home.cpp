@@ -147,7 +147,7 @@ void home(const Case& c) {
     check(v.verdict().reason == c.catalog.item("astral_chair").name + " dépasse du mur", "hors des murs : " + v.verdict().reason);
     check(text(v, "Etat_Texte") == v.verdict().reason && style(v, "Etat_Texte") == "Refus" && style(v, "Valider_00_Fond") == "Eteint", "la gêne se lit en mots et en couleur");
     v.act(Act::Accept);
-    check(v.holding() && text(v, "Avis") == v.verdict().reason && v.draft() == start, "un meuble mal placé reste en main");
+    check(v.holding() && style(v, "Etat_Texte") == "Refus" && text(v, "Etat_Texte") == v.verdict().reason && v.draft() == start, "un meuble mal placé reste en main");
     v.act(Act::Alt2); v.act(Act::Back);
 
     // Viser à la souris : choisir, prendre, suivre, gêner, poser.

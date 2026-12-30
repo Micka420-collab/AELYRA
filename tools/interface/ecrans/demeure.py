@@ -1,12 +1,12 @@
 """Ma demeure : le monde reste visible. Salles en haut, outils à gauche, pièce choisie à droite, catalogue en bas."""
 from ..fiche import BRUME, JADE, OR, canvas, column, hints, image, overlay, row, screen, size, text
-from ..pieces import AT_REST, button, dialog, panel, search, tabs, tile
+from ..pieces import button, dialog, panel, search, tabs, tile
 
 CASES, TABS, ROOMS, TOOLS, ACTS = 10, 5, 4, 6, 3
 LEFT, LEFT_W = 24, 196                  # colonne des outils
 RIGHT, TOP, RIGHT_W = 1220, 192, 300    # panneau de la pièce choisie
-BAR, SIDE, STEP, FIRST = 598, 84, 130, 118
-ALERTE = "#FFB39E"
+BAR, SIDE, STEP, FIRST = 598, 92, 130, 118
+ALERTE = "#FF9A84"
 
 
 def line(name, label="", icon=None):
@@ -36,8 +36,8 @@ def rooms():
 
 def left():
     return [
-        overlay("Fermer", row(None, size(34, 34, overlay(None, image("UI/Touche").align("fill", "fill"), text("Croix", "×").align("center", "center").pad(0, 0, 0, 5))),
-                              text("Corps", "Quitter", shadow=True).align("left", "center").pad(10, 0, 0, 2)).align("left", "center")).at(LEFT + 4, 106, 130, 36).hit(),
+        overlay("Fermer", image("UI/PanneauFin", opacity=0.85).align("fill", "fill"), row(None, size(34, 34, overlay(None, image("UI/Touche").align("fill", "fill"), text("Croix", "×").align("center", "center").pad(0, 0, 0, 5))),
+                              text("Corps", "Quitter", shadow=True).align("left", "center").pad(10, 0, 0, 2)).align("center", "center").pad(0, 0, 4, 0)).at(LEFT, 104, 132, 46).hit(),
         image("UI/PanneauFin", opacity=0.92).at(LEFT, 290, LEFT_W, 306),
         *search("Recherche", "Chercher…", LEFT + 12, 304, LEFT_W - 24),
         *[line(f"Outil_{i:02}").at(LEFT + 10, 346 + 40 * i, LEFT_W - 20, 36) for i in range(TOOLS)],
@@ -63,8 +63,8 @@ def right():
 
 
 def arrow(name, src, x):
-    return overlay(name, image(src, name=f"{name}_Fond").align("center", "center").states(
-        Normal=dict(opacity=0.85), Vif=dict(opacity=1), Eteint=dict(opacity=0.25))).at(x, BAR + 80, 44, 92).hit().hidden()
+    return overlay(name, image(src, name=f"{name}_Fond", w=33, h=36).align("center", "center").states(
+        Normal=dict(opacity=0.85), Vif=dict(opacity=1), Eteint=dict(opacity=0.3))).at(x, BAR + 71, 44, 92).hit()
 
 
 def bottom():
@@ -72,11 +72,11 @@ def bottom():
            canvas("Case").at(FIRST - 8, BAR + 68, STEP * CASES + 8, 130).hit()]
     for i in range(CASES):
         x = FIRST + STEP * i
-        out += [tile("Case", i, SIDE).at(x + (STEP - SIDE) / 2, BAR + 74, SIDE, SIDE),
-                text("Vignette", name=f"Legende_{i:02}", justify="center", overflow="ellipsis", shadow=True).at(x + 3, BAR + 168, STEP - 6, 20)]
+        out += [tile("Case", i, SIDE).at(x + (STEP - SIDE) / 2, BAR + 71, SIDE, SIDE),
+                text("Vignette", name=f"Legende_{i:02}", justify="center", wrap=STEP - 6, lines=2, shadow=True).at(x + 3, BAR + 168, STEP - 6, 38)]
     return out + [
-        arrow("Avant", "UI/Fleche_G", 68), arrow("Apres", "UI/Fleche_D", 1424),
-        text("Vignette", name="Planche", justify="center").at(1408, BAR + 168, 76, 20),
+        arrow("Avant", "UI/Fleche_G", 82), arrow("Apres", "UI/Fleche_D", 1410),
+        text("Vignette", name="Planche", justify="center").at(1394, BAR + 140, 76, 20),
         text("Corps", name="Case_Vide", wrap=620, justify="center").at(458, BAR + 108, 620, 50).hidden(),
     ]
 
@@ -103,5 +103,5 @@ def build():
         image("UI/FenetreTitre").at(520, 66, 496, 78), image("UI/ICO_Maison").at(615, 83, 40, 40),
         text("Banniere", "Ma demeure", shadow=True)._slot({"x": 792, "y": 103, "pivot": [0.5, 0.5]}),
         rooms(), *left(), *right(), *bottom(), state(), answer(), hints(y=842), dialog())
-    return screen("Demeure", model, {"Monde": AT_REST["Monde"]},
+    return screen("Demeure", model, {"Monde": dict(image="UI/Voile", opacity=0.2)},          # un souffle de voile : la salle reste claire
                   {"Case": CASES, "Onglet": TABS, "Salle": ROOMS, "Outil": TOOLS, "Geste": ACTS, "Aide": 6})

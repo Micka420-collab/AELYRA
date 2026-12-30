@@ -453,7 +453,7 @@ void Home::turn(int way) {
 
 bool Home::pose() {
     if (!hand_.on) return false;
-    if (!verdict_.ok()) { notice_ = verdict_.reason; cue("Refuser"); return true; }
+    if (!verdict_.ok()) { cue("Refuser"); return true; }                    // la raison est déjà écrite en rouge sous le meuble
     const Placed done = verdict_.layout.back();
     Layout next = draft_;
     int row = hand_.row;
@@ -904,15 +904,12 @@ void Home::draw_cases() {
         }
         t.lit = row.holds(i) && lit("Case", i);
         draw_tile(view_, w, catalog_, t);
+        view_.shown(w, !cases_.empty());                           // une liste vide laisse la place à sa phrase
         view_.text("Legende_" + two(i), name);
     }
     const int pages = row.lines();
-    view_.shown("Avant", pages > 1);
-    view_.shown("Apres", pages > 1);
-    if (pages > 1) {
-        view_.style("Avant_Fond", row.top == 0 ? "Eteint" : hovered("Avant") ? "Vif" : "Normal");
-        view_.style("Apres_Fond", row.top + 1 >= pages ? "Eteint" : hovered("Apres") ? "Vif" : "Normal");
-    }
+    view_.style("Avant_Fond", row.top == 0 ? "Eteint" : hovered("Avant") ? "Vif" : "Normal");
+    view_.style("Apres_Fond", row.top + 1 >= pages ? "Eteint" : hovered("Apres") ? "Vif" : "Normal");
     view_.text("Planche", pages > 1 ? number(row.top + 1) + " sur " + number(pages) : "");
     view_.shown("Case_Vide", cases_.empty());
     if (cases_.empty()) view_.text("Case_Vide", !search_.empty() ? "Rien ne porte ce nom chez toi." : tab_ == kStore && home_.guild ? "Rien à poser dans le coffre de la guilde." : kTabList[tab_].empty);
