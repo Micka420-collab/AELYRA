@@ -22,7 +22,7 @@ La [page d'accueil](../README.md) parle aux joueurs. Celle-ci parle à ceux qui 
 
 ## Lancer les essais
 
-Depuis la racine du dépôt, avec Python 3.12. Ceux des écrans et de l'histoire demandent aussi Node, et ceux qui compilent demandent g++.
+Depuis la racine du dépôt, avec Python 3.12. Ceux des écrans et de l'histoire demandent aussi Node, ceux qui compilent demandent g++, et ceux des personnages demandent Python 3.13, à cause de Blender.
 
 | Domaine | Commandes |
 |---|---|
@@ -34,7 +34,9 @@ Depuis la racine du dépôt, avec Python 3.12. Ceux des écrans et de l'histoire
 | Zone et plugin | `python -m unittest discover -s tests/zone -t .`<br>`python -m unittest discover -s tests/unreal -t .` |
 | Écrans | `python -m tools.interface.fiche --check`<br>`python -m unittest discover -s tests/interface -t .` |
 | Ressources | `python tools/asset_library/aelyra_assets.py valider`<br>`python -m unittest discover -s tools/asset_library/tests` |
-| Page d'accueil | `python -m unittest discover -s tests/readme -t .` |
+| Personnages | `python -m pip install --require-hashes -r tools/personnages/requirements.txt`<br>`python -m unittest discover -s tools/personnages/tests` |
+| Quai d'Oréa | `PYTHONPATH=tools/orea_01/runtime python -m unittest discover -s tools/orea_01/tests4` |
+| Page d'accueil | `python -m tools.readme`<br>`python -m unittest discover -s tests/readme -t .` |
 
 Les commandes exactes de la CI sont dans [`.github/workflows`](../.github/workflows).
 
