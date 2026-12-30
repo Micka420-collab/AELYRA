@@ -2,33 +2,18 @@
 use aelyra_wire::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Kin {
-    Hero,
-    Beast,
-    Summon,
-}
+pub enum Kin { Hero, Beast, Summon }
 impl Kin {
     pub const ALL: [Self; 3] = [Self::Hero, Self::Beast, Self::Summon];
-    pub fn name(self) -> &'static str {
-        ["hero", "beast", "summon"][self as usize]
-    }
+    pub fn name(self) -> &'static str { ["hero", "beast", "summon"][self as usize] }
 }
 impl Wire for Kin {
-    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
-        o.push(*self as u8);
-        Ok(())
-    }
-    fn get(r: &mut Reader) -> Result<Self, Bad> {
-        Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice)
-    }
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }
+    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Door {
-    pub id: String,
-    pub x: f32,
-    pub y: f32,
-}
+pub struct Door { pub id: String, pub x: f32, pub y: f32 }
 impl Wire for Door {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
         put_str(o, &self.id, 32)?;
@@ -37,18 +22,16 @@ impl Wire for Door {
         Ok(())
     }
     fn get(r: &mut Reader) -> Result<Self, Bad> {
-        Ok(Self { id: r.str(32)?, x: f32::get(r)?, y: f32::get(r)? })
+        Ok(Self {
+            id: r.str(32)?,
+            x: f32::get(r)?,
+            y: f32::get(r)?,
+        })
     }
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Seen {
-    pub id: u32,
-    pub kin: Kin,
-    pub x: f32,
-    pub y: f32,
-    pub hp: u8,
-}
+pub struct Seen { pub id: u32, pub kin: Kin, pub x: f32, pub y: f32, pub hp: u8 }
 impl Wire for Seen {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
         self.id.put(o)?;
@@ -59,7 +42,13 @@ impl Wire for Seen {
         Ok(())
     }
     fn get(r: &mut Reader) -> Result<Self, Bad> {
-        Ok(Self { id: u32::get(r)?, kin: Kin::get(r)?, x: f32::get(r)?, y: f32::get(r)?, hp: u8::get(r)? })
+        Ok(Self {
+            id: u32::get(r)?,
+            kin: Kin::get(r)?,
+            x: f32::get(r)?,
+            y: f32::get(r)?,
+            hp: u8::get(r)?,
+        })
     }
 }
 
@@ -112,10 +101,7 @@ impl Wire for PlayUp {
                 token.put(o)?;
                 n.put(o)?;
                 put_str(o, verb, 24)?;
-                put_len(o, args.len(), 4)?;
-                for x in args {
-                    x.put(o)?;
-                }
+                put_len(o, args.len(), 4)?; for x in args { x.put(o)?; }
             }
             Self::Bye { token } => {
                 o.push(4);
@@ -129,19 +115,7 @@ impl Wire for PlayUp {
             0 => Self::Enter { ticket: r.raw()?, nonce: r.raw()?, mac: r.raw()?, class_id: r.str(24)? },
             1 => Self::Move { token: u64::get(r)?, seq: u32::get(r)?, dx: f32::get(r)?, dy: f32::get(r)?, sprint: bool::get(r)? },
             2 => Self::Cast { token: u64::get(r)?, slot: u8::get(r)?, target: u32::get(r)? },
-            3 => Self::Ask {
-                token: u64::get(r)?,
-                n: u32::get(r)?,
-                verb: r.str(24)?,
-                args: {
-                    let n = r.len(4)?;
-                    let mut v = Vec::with_capacity(n.min(64));
-                    for _ in 0..n {
-                        v.push(Value::get(r)?);
-                    }
-                    v
-                },
-            },
+            3 => Self::Ask { token: u64::get(r)?, n: u32::get(r)?, verb: r.str(24)?, args: { let n = r.len(4)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
             4 => Self::Bye { token: u64::get(r)? },
             _ => return Err(Bad::Choice),
         })
@@ -177,10 +151,7 @@ impl Wire for PlayDown {
                 id.put(o)?;
                 put_str(o, region, 24)?;
                 put_str(o, run, 24)?;
-                put_len(o, doors.len(), 24)?;
-                for x in doors {
-                    x.put(o)?;
-                }
+                put_len(o, doors.len(), 24)?; for x in doors { x.put(o)?; }
             }
             Self::Refused { why } => {
                 o.push(1);
@@ -195,10 +166,7 @@ impl Wire for PlayDown {
                 hp.put(o)?;
                 fighting.put(o)?;
                 put_str(o, zone, 32)?;
-                put_len(o, seen.len(), 48)?;
-                for x in seen {
-                    x.put(o)?;
-                }
+                put_len(o, seen.len(), 48)?; for x in seen { x.put(o)?; }
             }
             Self::Told { n, ok, result, why } => {
                 o.push(3);
@@ -216,38 +184,9 @@ impl Wire for PlayDown {
     }
     fn get(r: &mut Reader) -> Result<Self, Bad> {
         Ok(match r.u8()? {
-            0 => Self::Inside {
-                token: u64::get(r)?,
-                id: u32::get(r)?,
-                region: r.str(24)?,
-                run: r.str(24)?,
-                doors: {
-                    let n = r.len(24)?;
-                    let mut v = Vec::with_capacity(n.min(64));
-                    for _ in 0..n {
-                        v.push(Door::get(r)?);
-                    }
-                    v
-                },
-            },
+            0 => Self::Inside { token: u64::get(r)?, id: u32::get(r)?, region: r.str(24)?, run: r.str(24)?, doors: { let n = r.len(24)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Door::get(r)?); } v } },
             1 => Self::Refused { why: r.str(120)? },
-            2 => Self::State {
-                tick: u32::get(r)?,
-                seq: u32::get(r)?,
-                x: f32::get(r)?,
-                y: f32::get(r)?,
-                hp: u8::get(r)?,
-                fighting: bool::get(r)?,
-                zone: r.str(32)?,
-                seen: {
-                    let n = r.len(48)?;
-                    let mut v = Vec::with_capacity(n.min(64));
-                    for _ in 0..n {
-                        v.push(Seen::get(r)?);
-                    }
-                    v
-                },
-            },
+            2 => Self::State { tick: u32::get(r)?, seq: u32::get(r)?, x: f32::get(r)?, y: f32::get(r)?, hp: u8::get(r)?, fighting: bool::get(r)?, zone: r.str(32)?, seen: { let n = r.len(48)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Seen::get(r)?); } v } },
             3 => Self::Told { n: u32::get(r)?, ok: bool::get(r)?, result: Value::get(r)?, why: r.str(240)? },
             4 => Self::Out { why: r.str(120)? },
             _ => return Err(Bad::Choice),

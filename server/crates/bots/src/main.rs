@@ -7,6 +7,7 @@
 //!
 //! `issuer` est la clé des passeports d'un banc d'essai : la clé du vrai service des comptes n'a rien à faire ici.
 //! Pour un Royaume chiffré, « ca » donne le certificat qui signe le sien et « name » le nom qu'il porte.
+#[rustfmt::skip]
 #[allow(dead_code)] // écrit par le contrat, noms compris
 mod play;
 mod player;

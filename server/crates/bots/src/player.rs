@@ -298,10 +298,9 @@ impl Player {
                 }
             }
             ClientDown::Heard { who, text, .. } => {
-                if who == self.who {
-                    if let Some(t) = text.rsplit(' ').next().and_then(|t| t.parse::<u64>().ok()) {
-                        w.tally.wait("parole", Duration::from_micros(micros(w).saturating_sub(t)));
-                    }
+                let said = text.rsplit(' ').next().and_then(|t| t.parse::<u64>().ok());
+                if let Some(t) = said.filter(|_| who == self.who) {
+                    w.tally.wait("parole", Duration::from_micros(micros(w).saturating_sub(t)));
                 }
                 w.tally.count("phrases entendues");
             }
@@ -351,11 +350,12 @@ impl Player {
                 if let Some(t) = p.seen_at.replace(now) {
                     w.tally.wait("écart entre deux images", now - t);
                 }
-                while p.moves.front().is_some_and(|m| m.0 <= seq) {
-                    if let Some((n, t)) = p.moves.pop_front() {
-                        if n == seq {
-                            w.tally.wait("geste", now - t);
-                        }
+                while let Some(&(n, t)) = p.moves.front()
+                    && n <= seq
+                {
+                    p.moves.pop_front();
+                    if n == seq {
+                        w.tally.wait("geste", now - t);
                     }
                 }
                 if hp == 0 && p.state.as_ref().is_some_and(|s| s.hp > 0) {
