@@ -19,7 +19,7 @@ public:
 	void Drive(const UAelyraRealmSubsystem& Zone);
 
 	virtual FText Title() const override;
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
 	UPROPERTY(ReplicatedUsing = OnRep_Build) float Build = 0;

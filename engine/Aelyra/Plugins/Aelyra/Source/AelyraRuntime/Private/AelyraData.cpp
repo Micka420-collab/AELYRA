@@ -12,6 +12,7 @@ namespace
 	TSharedPtr<const aelyra::Library> Loaded;
 	FString Reason;
 	bool bTried = false;
+	TMap<FName, std::string> Cased;  // identifiants à majuscule ; la recherche, elle, ignore la casse
 
 	bool Read(const FString& Path, std::string& Out)
 	{
@@ -41,6 +42,13 @@ namespace
 	}
 }
 
+std::string AelyraNative::ToStd(FName Name)
+{
+	if (Name.IsNone()) return {};
+	if (const std::string* Proper = Cased.Find(Name)) return *Proper;
+	return ToStd(Name.ToString().ToLower());
+}
+
 const TSharedPtr<const aelyra::Library>& FAelyraData::Share()
 {
 	if (bTried) return Loaded;
@@ -60,7 +68,12 @@ const TSharedPtr<const aelyra::Library>& FAelyraData::Share()
 	TSharedPtr<aelyra::Library> Fresh = MakeShared<aelyra::Library>();
 	std::string Why;
 	if (Reason.IsEmpty() && !Fresh->load(Tables, Why)) Reason = AelyraNative::ToString(Why);
-	if (Reason.IsEmpty()) Loaded = Fresh;
+	if (Reason.IsEmpty())
+	{
+		Loaded = Fresh;
+		Cased.Reset();
+		for (const auto& Voie : Fresh->voies) Cased.Add(AelyraNative::ToName(Voie.first), Voie.first);
+	}
 	else UE_LOG(LogAelyra, Error, TEXT("Données de règles refusées, aucune zone ne peut s'ouvrir : %s"), *Reason);
 	return Loaded;
 }

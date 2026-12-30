@@ -31,7 +31,7 @@ class Breeder:
 
     def do(self, command, *args):
         self.n += 1
-        return self.g.do("k%d" % self.n, self.me, command, *args)
+        return self.g.do("%d:k%d" % (self.w.now // 24, self.n), self.me, command, *args)
 
     def attempt(self, command, *args):
         try:

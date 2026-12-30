@@ -20,13 +20,13 @@ enum class EAelyraKind : uint8
 };
 
 USTRUCT(BlueprintType)
-struct FAelyraStatus
+struct FAelyraStatusRow
 {
 	GENERATED_BODY()
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") EAelyraStatus Kind = EAelyraStatus::None;
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Until = 0;  // heure du serveur
 
-	bool operator==(const FAelyraStatus& O) const { return Kind == O.Kind && FMath::IsNearlyEqual(Until, O.Until, .02f); }
+	bool operator==(const FAelyraStatusRow& O) const { return Kind == O.Kind && FMath::IsNearlyEqual(Until, O.Until, .02f); }
 };
 
 // Geste en cours, pour la barre d'incantation et l'annonce des coups de créature.
@@ -37,8 +37,26 @@ struct FAelyraCast
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Ability;
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Start = 0;  // heure du serveur
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float End = 0;
+	// Où le coup tombera, au sol : de quoi le dessiner avant qu'il ne parte, et sortir du cercle.
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") TArray<FVector_NetQuantize10> Marks;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Radius = 0;  // cm
 
-	bool operator==(const FAelyraCast& O) const { return Ability == O.Ability && FMath::IsNearlyEqual(End, O.End, .02f); }
+	bool operator==(const FAelyraCast& O) const { return Ability == O.Ability && FMath::IsNearlyEqual(End, O.End, .02f) && Marks == O.Marks; }
+};
+
+// Sol qui agit : brûlure, soin, ralentissement. Tenu par le corps qui l'a posé ; qui arrive en cours de route le reçoit aussi.
+USTRUCT(BlueprintType)
+struct FAelyraGround
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FVector_NetQuantize10 At = FVector_NetQuantize10(ForceInitToZero);  // sans objet si bFollows
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Radius = 0;  // cm
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Until = 0;   // heure du serveur
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Affinity;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bFollows = false;  // reste autour de son auteur
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bHeals = false;
+
+	bool operator==(const FAelyraGround& O) const { return At == O.At && FMath::IsNearlyEqual(Until, O.Until, .02f) && Radius == O.Radius && Affinity == O.Affinity && bFollows == O.bFollows && bHeals == O.bHeals; }
 };
 
 USTRUCT(BlueprintType)
@@ -51,7 +69,7 @@ struct FAelyraCooldown
 	bool operator==(const FAelyraCooldown& O) const { return Ability == O.Ability && FMath::IsNearlyEqual(Until, O.Until, .02f); }
 };
 
-// Fait à montrer. Genres : damage, heal, cast, ability, death, dodge, guard, evade, interrupt, stagger, accord, lunge...
+// Fait à montrer. Genres : damage, heal, cast, aim, ability, death, dodge, guard, evade, interrupt, stagger, accord, lunge...
 USTRUCT(BlueprintType)
 struct FAelyraCue
 {
@@ -62,6 +80,7 @@ struct FAelyraCue
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Amount = 0;
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Absorbed = 0;
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bFlag = false;  // coup critique, garde parfaite ou enchaînement
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FVector_NetQuantize10 At = FVector_NetQuantize10(ForceInitToZero);  // « aim » seulement : point du sol visé
 };
 
 USTRUCT(BlueprintType)

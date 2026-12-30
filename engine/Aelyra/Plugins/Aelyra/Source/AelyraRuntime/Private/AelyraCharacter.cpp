@@ -25,11 +25,18 @@ void AAelyraCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 	UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
-	UAelyraProfileComponent* Profile = NewController ? NewController->FindComponentByClass<UAelyraProfileComponent>() : nullptr;
+	// Seul en jeu ou hôte d'une partie, le joueur reçoit son corps avant l'ouverture de la zone : elle l'appellera.
+	if (Zone && !Zone->Expect(this)) Enter();
+}
+
+void AAelyraCharacter::Enter()
+{
+	UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
+	UAelyraProfileComponent* Profile = GetController() ? GetController()->FindComponentByClass<UAelyraProfileComponent>() : nullptr;
 	if (!Zone || !Profile || GetCombat()->Id) return;
 	FString Why;
 	if (Zone->Join(this, Profile->Sheet, Profile, Why)) return;
-	UE_LOG(LogAelyra, Warning, TEXT("%s n'entre pas dans la zone : %s"), *GetNameSafe(NewController), *Why);
+	UE_LOG(LogAelyra, Warning, TEXT("%s n'entre pas dans la zone : %s"), *GetNameSafe(GetController()), *Why);
 	Profile->Answer(TEXT("join"), false, Why, NAME_None);
 }
 

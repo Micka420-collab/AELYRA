@@ -19,7 +19,7 @@ class AELYRARUNTIME_API UAelyraInteractableComponent : public UActorComponent
 public:
 	UAelyraInteractableComponent();
 
-	// Nom unique et stable dans la zone : lettres, chiffres, « _ ».
+	// Nom unique et stable dans la zone : minuscules, chiffres, « _ ».
 	UPROPERTY(ReplicatedUsing = OnRep_Key, EditAnywhere, BlueprintReadOnly, Category = "Aelyra") FName Key;
 	UPROPERTY(Replicated, EditAnywhere, BlueprintReadOnly, Category = "Aelyra") EAelyraKind Kind = EAelyraKind::Clue;
 	UPROPERTY(Replicated, EditAnywhere, BlueprintReadOnly, Category = "Aelyra") FName Npc;    // pour une personne : son identifiant
@@ -41,13 +41,14 @@ public:
 	// Pieds de l'objet, là où se mesure la portée.
 	FVector Place() const;
 	float Reach() const;
+	const char* Genre() const;  // nom du genre dans les règles
 
 	void Configure(const aelyra::Fixture& From);
 	aelyra::Fixture Describe() const;
 	void Used(AAelyraBody* By, bool bNowOpen);
 	void Hold(bool bNow);
 
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
 	virtual void BeginPlay() override;

@@ -48,8 +48,7 @@ FAelyraFocus UAelyraFocusComponent::Search() const
 		const UAelyraInteractableComponent* Thing = Row.Value.Get();
 		if (!Thing || Thing->Kind == EAelyraKind::Area || Thing->GetOwner()->IsHidden()) continue;
 		if (Thing->Kind == EAelyraKind::Loot && Profile->Taken.Contains(Thing->Key)) continue;
-		const aelyra::Fixture Fixture = Thing->Describe();
-		Offer(Row.Key.ToString(), Thing->Place(), Thing->Reach(), Fixture.kind.c_str(), Thing->Title(), Thing->GetOwner());
+		Offer(Spelled(Row.Key), Thing->Place(), Thing->Reach(), Thing->Genre(), Thing->Title(), Thing->GetOwner());
 	}
 	const auto Rest = Data->rules.kinds.find("remains");
 	for (const FAelyraRemains& Left : Profile->Remains)

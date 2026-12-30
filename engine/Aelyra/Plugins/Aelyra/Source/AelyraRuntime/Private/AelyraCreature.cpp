@@ -24,9 +24,9 @@ AAelyraCreature::AAelyraCreature(const FObjectInitializer& Init) : Super(Init)
 	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 }
 
-void AAelyraCreature::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void AAelyraCreature::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-	Super::GetLifetimeReplicatedProps(Out);
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME_CONDITION(AAelyraCreature, Build, COND_InitialOnly);
 }
 

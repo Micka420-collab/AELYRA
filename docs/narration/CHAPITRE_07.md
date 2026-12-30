@@ -20,11 +20,11 @@ Il reste une promesse à tenir, la plus vieille de toutes. La tempête a laissé
 
 **1. Préparer le départ avec Maëlys**
 
-- **Maëlys** *(si « Le {titan} debout »)* : Cindre est debout, sans Ancre. Plus rien ne l’oblige à s’arrêter chez nous. Ce matin, elle s’est arrêtée quand même. Personne ne le lui avait demandé.
+- **Maëlys** *(si « Le Titan debout »)* : Cindre est debout, sans Ancre. Plus rien ne l’oblige à s’arrêter chez nous. Ce matin, elle s’est arrêtée quand même. Personne ne le lui avait demandé.
 - **Maëlys** *(si « Mille mains »)* : Cindre a presque ses mille volontaires. Grièche a donné son premier jour à la forge. On le lui raconte le soir. Il dit qu’on exagère.
 - **Maëlys** *(si « La marée chaude »)* : Cindre a des bains chauds. Les forgerons y trempent depuis trois jours. On ne les reconnaît pas. Propres, ils sont tout petits.
 - **Maëlys** *(si « La cité couchée »)* : Cindre s’est couchée. Cinq mille personnes à Ostrelle, et pas une de perdue. Elles demandent des nouvelles du Titan avant de demander un lit.
-- **Barnabé** *(si « Le {titan} debout », après « À Cindre, où l’on n’a jamais froid »)* : Cindre marche si léger que je ne l’entends plus venir. J’ai cherché ton adresse trois jours. Elle était derrière moi.
+- **Barnabé** *(si « Le Titan debout », après « À Cindre, où l’on n’a jamais froid »)* : Cindre marche si léger que je ne l’entends plus venir. J’ai cherché ton adresse trois jours. Elle était derrière moi.
 - **Barnabé** *(si « Mille mains », après « À Cindre, où l’on n’a jamais froid »)* : Trois lettres dans ta boîte, à Cindre. Toutes du registre des mille. Ils demandent si tu aurais un petit souvenir dont tu ne te sers pas.
 - **Barnabé** *(si « La marée chaude », après « À Cindre, où l’on n’a jamais froid »)* : Ta rue, à Cindre, a une source chaude, maintenant. J’ai livré ton courrier en peignoir. Ne le répète pas.
 - **Barnabé** *(si « La cité couchée », après « À Cindre, où l’on n’a jamais froid »)* : Ta maison de Cindre penche, mais elle est toujours à toi. La clé tourne. On entre par la fenêtre du haut, et l’on glisse jusqu’à son lit.
@@ -265,7 +265,7 @@ Cette nuit, pour la première fois, des gens d’en haut tiendront la porte et d
 Cindre marche léger, et c’est beau à voir. Mais dans la ronde, il manque un coup de talon, et la Fracture le sent. Brune a eu une idée si simple que personne n’ose la trouver bête : le donner à pied.
 
 - **Donnée par** : Brune Fauvel, Cindre, dès la semaine 35
-- **Réservée** : si « Le {titan} debout »
+- **Réservée** : si « Le Titan debout »
 - **Conditions** : niveau 17, quête précédente : Chacun son tour
 - **Récompenses** : 46 or, Fragment de Strate, Sel des Cendres
 - **Secours** : La ligne marche toutes les nuits. On la rejoint quand on peut.

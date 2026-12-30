@@ -55,7 +55,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraTopic> Talk() const;
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraAbilityView> AbilityViews() const;
 	UFUNCTION(BlueprintPure, Category = "Aelyra") AAelyraBody* GetBody() const;
-	aelyra::StoryState State() const;                         // pour les écrans natifs, qui lisent les règles sans passer par une vue
+	aelyra::StoryState State() const;
 	aelyra::StoryWorld World() const;
 
 	// Serveur seul : la fiche avec laquelle ce joueur entre en jeu. Le GameMode la remplit.
@@ -67,7 +67,7 @@ public:
 	void Tell(const FAelyraCue& Cue) { Cues.Add(Cue); }
 	void Answer(const FString& Verb, bool bOk, const FString& Why, FName What) { ClientReply(Verb, bOk, Why, What); }
 
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
 	uint32 Seen = 0;

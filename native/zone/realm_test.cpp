@@ -4,86 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "zone/realm.h"
-#include "zone/tables.h"
-
-using namespace aelyra;
-
-static int failures = 0;
-static const char* chapter = "";
-static void check(bool ok, const std::string& what) {
-    if (!ok && ++failures <= 40) std::printf("ECHEC %s : %s\n", chapter, what.c_str());
-}
-static void same(double got, double want, double gap, const std::string& what) {
-    check(std::fabs(got - want) <= gap, what + " : " + std::to_string(got) + " au lieu de " + std::to_string(want));
-}
-static void refused(const Reply& r, const std::string& why, const std::string& what) {
-    check(!r.ok && r.why == why, what + " : « " + (r.ok ? "accepté" : r.why) + " » au lieu de « " + why + " »");
-}
-static void accepted(const Reply& r, const std::string& what) { check(r.ok, what + " : " + r.why); }
-
-struct Table {
-    Realm realm;
-    std::string error;
-    std::vector<Note> seen;
-
-    Table(const Library& lib, uint32_t seed, Host host = {}, const char* place = "first_steps") : realm(lib, seed, std::move(host)) {
-        if (place) check(realm.settle(place, error), error);
-    }
-    void turn() {
-        realm.step();
-        for (auto& n : realm.notes) seen.push_back(n);
-        realm.notes.clear();
-    }
-    void wait(double seconds) { for (int n = int(std::ceil(seconds * realm.library.reference.rules.tick_hz)); n > 0; --n) turn(); }
-    Id join(const char* key, const char* cls = "axe", const char* voie = "Kwang", Spot at = {}, bool driven = false) {
-        Id id = realm.join({key, "", cls, voie, 1}, at, driven, error);
-        check(id != 0, std::string("arrivée de ") + key + " : " + error);
-        return id;
-    }
-    // Marche en ligne droite jusqu'à une cible, comme un joueur qui garde la touche enfoncée.
-    bool go(Id who, double x, double y, double near = .3, double limit = 60) {
-        for (double t = 0; t < limit; t += .05) {
-            const Body* b = realm.body(who);
-            if (!b) return false;
-            const double dx = x - b->at.x, dy = y - b->at.y;
-            if (std::hypot(dx, dy) <= near) { realm.walk(who, 0, 0); return true; }
-            realm.walk(who, dx, dy);
-            turn();
-        }
-        return false;
-    }
-    int64_t bag(const char* key, const char* item) { return realm.ledger.count(std::string("c:") + key, item); }
-    int64_t gold(const char* key) { return realm.ledger.gold(std::string("c:") + key); }
-    int count(const char* kind) const { int n = 0; for (auto& x : seen) n += x.kind == kind; return n; }
-    const Note* last(const char* kind) const { for (size_t i = seen.size(); i-- > 0;) if (seen[i].kind == kind) return &seen[i]; return nullptr; }
-    Id prey(Id who) {
-        Id best = 0;
-        double d = 1e9;
-        for (auto& b : realm.bodies()) {
-            const Unit* u = realm.unit(b.first);
-            if (b.second.kin != Kin::Beast || !u || !u->alive) continue;
-            const double gap = std::hypot(b.second.at.x - realm.body(who)->at.x, b.second.at.y - realm.body(who)->at.y);
-            if (gap < d) { d = gap; best = b.first; }
-        }
-        return best;
-    }
-    // Se bat comme un débutant : avance, frappe, esquive, boit.
-    bool slay(Id who, Id target, double limit = 90) {
-        for (double t = 0; t < limit; t += .05) {
-            const Unit *me = realm.unit(who), *it = realm.unit(target);
-            if (!it || !it->alive) return true;
-            if (!me || !me->alive) return false;
-            if (me->hp < me->hp_max * .4) realm.potion(who);
-            const Spot a = realm.body(who)->at, b = realm.body(target)->at;
-            const double d = std::hypot(b.x - a.x, b.y - a.y);
-            realm.walk(who, d > 1.2 ? b.x - a.x : 0, d > 1.2 ? b.y - a.y : 0);
-            for (auto& ab : me->stats.abilities) if (realm.cast(who, ab.id, target).ok) break;
-            turn();
-        }
-        return false;
-    }
-};
+#include "zone/table_test.h"
 
 // ---------------------------------------------------------------- la tranche complète
 
@@ -498,6 +419,146 @@ static void host(const Library& lib) {
     check(w.realm.body(me)->at.x == -20 && w.realm.body(me)->at.y == 0, "corps laissé à l'hôte");
 }
 
+// ---------------------------------------------------------------- charge : corps, rayons et élans
+
+static void burden(const Library& lib) {
+    chapter = "charge";
+    // Un nécromancien qui part avec son invocation ne laisse personne derrière lui.
+    Table t(lib, 1, {}, nullptr);
+    int called = 0;
+    for (int round = 0; round < 8; ++round) {
+        Id me = t.join("necro", "necromancer", "Yin", {}, false, 10);
+        for (int i = 0; i < 600 && t.realm.bodies().size() < 2; ++i) {
+            const_cast<Unit*>(t.realm.unit(me))->gauge = t.realm.unit(me)->stats.gauge_max;
+            t.realm.cast(me, "ab_bell_3");
+            t.turn();
+        }
+        called += t.realm.bodies().size() > 1;
+        if (round % 2) t.wait(30);  // une fois sur deux, l'invocation expire d'elle-même
+        t.realm.leave(me);
+        t.turn();
+        check(t.realm.bodies().empty() && t.stage.empty(), "zone vide après le départ du maître");
+    }
+    check(called == 8, "invocations appelées : " + std::to_string(called));
+
+    // Rayons : un client qui inonde le serveur de visées n'en obtient qu'un par pas.
+    int rays = 0;
+    double longest = 0;
+    Host h;
+    h.clear = [&](const Spot& a, const Spot& b) { ++rays; longest = std::max(longest, std::hypot(a.x - b.x, a.y - b.y)); return true; };
+    Table w(lib, 2, h, nullptr);
+    Id me = w.join("lune", "staff", "Yin", {}, false, 12);
+    const Ability* pool = nullptr;
+    for (auto& ab : w.realm.unit(me)->stats.abilities) if (ab.shape == Shape::Circle && (!pool || ab.id == "ab_staff_6")) pool = &ab;
+    check(pool != nullptr, "une technique qui se pose");
+    if (!pool) return;
+    const std::string id = pool->id;
+    const double range = pool->range;
+    auto flood = [&](const std::string& what, double x) {
+        const_cast<Unit*>(w.realm.unit(me))->gauge = w.realm.unit(me)->stats.gauge_max;
+        rays = 0;
+        for (int i = 0; i < 1000; ++i) { const Spot at{x, i * 1e-4, 0}; w.realm.cast(me, what, 0, &at); }
+        const int spent = rays;
+        w.turn();
+        return spent;
+    };
+    check(flood("ab_nope", 1) == 0, "technique inventée : aucun rayon");
+    check(flood(id, 9e5) == 0, "visée à 900 km : aucun rayon");
+    check(flood(id, range - 1) == 1 && longest <= range + 1, "un seul rayon par pas");
+    const Note* aim = w.last("aim");
+    check(aim && aim->who == me && aim->what == id, "point visé annoncé");
+    if (aim) same(aim->at.x, range - 1, 1e-9, "là où il tombera");
+    check(flood(id, range - 1) == 0, "occupé ou en recharge : aucun rayon");
+    bool seen_pool = false;
+    for (int i = 0; i < 100 && !seen_pool; ++i) { w.turn(); for (auto& p : w.realm.pools()) { seen_pool = p.by == me && p.until > w.realm.now() && p.radius > 0; same(p.at.x, range - 1, 1e-9, "sol à sa place"); } }
+    check(seen_pool, "le sol actif se lit à tout moment");
+    const_cast<Unit*>(w.realm.unit(me))->cooldowns.clear();
+    const_cast<Unit*>(w.realm.unit(me))->alive = false;
+    check(flood(id, 1) == 0, "à terre : aucun rayon");
+
+    // Quarante joueurs serrés sur un chef qui vise chacun d'eux : le coût suit le nombre de joueurs, pas son carré.
+    const int crowd = 40;
+    Table b(lib, 3, h, nullptr);
+    std::string error;
+    check(b.realm.add(Camp{"chef", "plate_breaker", "orea_quay"}, error), error);
+    std::vector<Id> party;
+    for (int i = 0; i < crowd; ++i) party.push_back(b.join(("j" + std::to_string(i)).c_str(), "axe", "Kwang", {2 + (i % 7) * .3, (i / 7) * .3, 0}));
+    int worst = 0, circles = 0;
+    for (int i = 0; i < 20 * 40; ++i) {
+        for (Id p : party) {
+            Unit* u = const_cast<Unit*>(b.realm.unit(p));
+            u->hp = u->hp_max;
+            u->alive = true;
+            if (i % 20 == 0) b.realm.cast(p, u->stats.abilities.front().id, b.prey(p));
+        }
+        rays = 0;
+        b.turn();
+        worst = std::max(worst, rays);
+    }
+    for (auto& n : b.seen) circles += n.kind == "cast";
+    check(circles > 0 && worst > 0, "le chef a frappé");
+    check(worst <= crowd * 8, "rayons au pire pas : " + std::to_string(worst));
+
+    // Une projection qui remplace un élan en cours est toujours annoncée à l'hôte.
+    int shoves = 0, silent = 0;
+    for (uint32_t seed = 1; seed <= 6; ++seed) {
+        Table k(lib, seed, {}, nullptr);
+        check(k.realm.add(Camp{"k", "old_relief", "orea_quay"}, error), error);
+        Id who = k.join("lune", "blade", "Kwang", {1.2, 0, 0}, true, 12);
+        Unit* u = const_cast<Unit*>(k.realm.unit(who));
+        for (int n = 0; n < 20 * 40; ++n) {
+            u->hp = u->hp_max = 1e9;
+            u->endurance = 100;
+            k.realm.steer(who, {1.2, 0, 0}, -1, 0, 0, 0);
+            const Unit* foe = k.realm.unit(k.prey(who));
+            if (foe && foe->acting && foe->action.end <= k.realm.now() + .05 + 1e-9) { u->cooldowns.clear(); k.realm.cast(who, "ab_sword_4"); }
+            const double x = u->dash_x, y = u->dash_y;
+            const size_t from = k.seen.size() + k.realm.notes.size();
+            k.turn();
+            if (u->dash_x == x && u->dash_y == y) continue;
+            bool told = false;
+            for (size_t i = from; i < k.seen.size(); ++i) told |= k.seen[i].kind == "lunge" && k.seen[i].who == who;
+            ++shoves;
+            silent += !told;
+        }
+    }
+    check(shoves > 0 && silent == 0, "projections : " + std::to_string(shoves) + ", muettes : " + std::to_string(silent));
+
+    // Vitesse montrée : celle du déplacement réel, au retour comme à terre. Et le butin oublié prévient son propriétaire.
+    Table r(lib, 4);
+    Id hunter = r.join("lune", "bow", "Kwang", {20, 0, 0});
+    r.wait(1);
+    Id crab = r.prey(hunter);
+    int checked = 0;
+    for (int i = 0; i < 3000 && checked < 20; ++i) {
+        const Body* body = r.realm.body(crab);
+        if (!body) break;
+        const Spot was = body->at;
+        const bool fled = r.realm.beast(crab)->life == Life::Returning;
+        if (!fled && r.realm.unit(crab) && r.realm.unit(crab)->threat.empty()) r.realm.cast(hunter, r.realm.unit(hunter)->stats.abilities.front().id, crab);
+        const Spot a = r.realm.body(hunter)->at;
+        const bool angry = r.realm.unit(crab) && !r.realm.unit(crab)->threat.empty();
+        r.realm.walk(hunter, angry ? -1 : was.x - a.x > 6 ? 1 : 0, 0);
+        r.turn();
+        body = r.realm.body(crab);
+        if (fled && body && r.realm.beast(crab)->life == Life::Returning) { same(body->vx, (body->at.x - was.x) * 20, 1e-6, "vitesse au retour"); ++checked; }
+    }
+    check(checked == 20, "retour au camp observé");
+    r.realm.walk(hunter, 0, 0);
+    r.wait(8);
+    crab = r.prey(hunter);
+    if (crab && r.go(hunter, r.realm.body(crab)->at.x, r.realm.body(crab)->at.y, 6) && r.slay(hunter, crab)) {
+        r.turn();
+        check(r.realm.body(crab) && r.realm.body(crab)->vx == 0 && r.realm.body(crab)->vy == 0, "un cadavre ne court pas");
+        r.seen.clear();
+        r.wait(lib.rules.remains_hold + 1);
+        const Note* taken = r.last("taken");
+        check(taken && taken->who == hunter && taken->what == "r:" + std::to_string(crab), "butin rendu au sac : le joueur est prévenu");
+    } else {
+        check(false, "crabe vaincu à l'arc");
+    }
+}
+
 // ---------------------------------------------------------------- hasard
 
 // Des milliers de demandes au hasard, bonnes ou absurdes : rien ne plante, rien ne se crée.
@@ -520,7 +581,7 @@ static void storm(const Library& lib, uint32_t seed) {
         Id& id = on[key];
         const double dice = rng.next();
         if (!id) {
-            if (dice < .2) id = t.realm.join({key, "", pick(classes), pick(voies), 1}, {rng.next() * 30, rng.next() * 6 - 3, 0}, false, error);
+            if (dice < .2) id = t.realm.join({key, "", pick(classes), pick(voies), 1 + int(rng.next() * 12)}, {rng.next() * 30, rng.next() * 6 - 3, 0}, false, error);
         } else if (dice < .003) {
             t.realm.leave(id);
             id = 0;
@@ -567,8 +628,9 @@ int main(int argc, char** argv) {
     death(lib);
     camps(lib);
     host(lib);
+    burden(lib);
     for (uint32_t s = seed; s < seed + 6; ++s) storm(lib, s);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK zone : tranche complete avec %d classes, abus, equipement, defaite, camps, hote, 36000 demandes au hasard\n", int(lib.starters.size()));
+    std::printf("OK zone : tranche complete avec %d classes, abus, equipement, defaite, camps, hote, charge, 36000 demandes au hasard\n", int(lib.starters.size()));
     return 0;
 }

@@ -9,6 +9,7 @@
 #include "AelyraRealmSubsystem.generated.h"
 
 class AAelyraBody;
+class AAelyraCharacter;
 class UAelyraInteractableComponent;
 class UAelyraProfileComponent;
 namespace aelyra { class Library; class Realm; struct Note; struct Spot; }
@@ -33,6 +34,8 @@ public:
 	virtual TStatId GetStatId() const override;
 
 	// -- serveur : joueurs
+	// Vrai si la zone n'est pas encore ouverte : elle appellera ce personnage dès qu'elle le sera.
+	bool Expect(AAelyraCharacter* Body);
 	bool Join(AAelyraBody* Body, const FAelyraSheet& Sheet, UAelyraProfileComponent* Profile, FString& Why);
 	void Leave(AAelyraBody* Body);
 	bool UseAbility(AAelyraBody* Body, FName Ability, AAelyraBody* Target, const FVector* Point, FString& Why);
@@ -41,6 +44,9 @@ public:
 	FAelyraReply Request(AAelyraBody* Body, const FString& Verb, const TArray<FString>& Args);
 	// Fait constaté par un autre système du serveur : donjon terminé, escorte arrivée. Franchit l'étape si elle est en cours.
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Aelyra") bool Witness(AAelyraBody* Body, FName Quest, FName Step);
+
+	// Nouveau niveau, décidé par le serveur. Ne redescend jamais ; en plein geste, les valeurs changent dès sa fin.
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Aelyra") bool Raise(AAelyraBody* Body, int32 Level);
 
 	// -- serveur : lieux. Une carte pose ses propres objets par UAelyraInteractableComponent, et ses camps ici.
 	bool Settle(FName Place, FString& Why);
@@ -63,8 +69,10 @@ protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 private:
+	void Open(UWorld& InWorld);
 	TSharedPtr<const aelyra::Library> Library;
 	TPimplPtr<aelyra::Realm> Realm;
+	TArray<TWeakObjectPtr<AAelyraCharacter>> Early;  // pris en main avant l'ouverture de la zone
 	TMap<uint32, TWeakObjectPtr<AAelyraBody>> Bodies;
 	TMap<uint32, TWeakObjectPtr<UAelyraProfileComponent>> Profiles;
 	TMap<FName, TWeakObjectPtr<UAelyraInteractableComponent>> Things;
@@ -77,5 +85,6 @@ private:
 	AAelyraBody* Embody(uint32 Id);
 	bool Sees(const aelyra::Spot& From, const FVector& To, const AActor* Ignored) const;
 	aelyra::Spot Ground(const aelyra::Spot& Near) const;
+	double Floor(const aelyra::Spot& Under) const;
 	void Teleport(AAelyraBody* Body, const FVector& Feet);
 };

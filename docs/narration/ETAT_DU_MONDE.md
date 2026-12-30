@@ -16,6 +16,8 @@
 | `design/data/missions.json` | Missions du tableau hebdomadaire, avec les règles du tableau en tête de fichier. |
 | `design/data/meetings.json` | Rencontres qui remplacent l'imprévu d'une mission déjà vécue. |
 | `design/data/ruins.json` | Stèle, cœur et voix des 36 ruines, avec les règles du carnet en tête de fichier. Les lieux et les noms viennent de la carte. |
+| `design/data/titans.json` | Les huit cités : ce que l'on en sait, quand on l'apprend, et qui marche selon les votes. Les mots des habitants sont en tête de fichier. |
+| `design/data/crossings.json` | Ce qui se dit quand deux villes se croisent, se suivent, ou s'arrêtent devant Oréa. Les horaires et les haltes sont dans la Ronde, avec la carte. |
 | `design/data/story_requests.json` | Créatures, montures et apparences que l'histoire attend des autres lots. |
 
 Les lignes v0.3 de `quests.json` gardent leur contenu. Seul leur statut change quand elles reçoivent un script.
@@ -51,6 +53,18 @@ Chaque texte a une clé stable, par exemple `q_bell.clue.share_clue.r01`. La fon
 
 `tools/story/ruins.py` rend ce qu'un personnage lit dans une ruine, selon sa voie, et remplit son carnet de quarante jours. Les ruines se lisent dans n'importe quel ordre et ne verrouillent aucune quête. Cinq pages manquent toujours : elles sont dans une étape de « Le sac derrière la porte ».
 
+## Quand deux villes se croisent
+
+`tools/story/titans.py` choisit la scène d'une passerelle. Il ne tire rien au hasard et ne garde rien en mémoire : on lui donne la semaine, les votes déjà clos et ce que chaque personne présente a déjà entendu.
+
+- Il rend, dans l'ordre, la première scène qu'au moins une personne présente n'a pas entendue. S'il n'en reste pas, il ne rend rien, et le jeu se tait.
+- Une scène est la même pour toute la passerelle. Elle ne dépend donc jamais d'une voie, d'une conviction ou d'un choix personnel.
+- Une scène dont la période est passée ne se joue plus. Qui arrive tard entend la suite, sans contradiction avec ce qui se voit.
+- Sur une même piste, les deux villes ne se rencontrent jamais : `at` dit laquelle des deux se tient à la halte.
+- La fiche d'un Titan se remplit avec les quêtes. Une fiche dont personne n'a parlé n'est pas affichée, pour ne pas révéler qu'elle existe.
+
+Quand la table de la Ronde est présente, le contrôle compare les deux : mêmes villes en marche, mêmes zones, mêmes arrêts, et les paires qui ne se voient jamais sur la même piste.
+
 ## Protéger l'histoire
 
 Un texte livré avec le jeu finit par être lu. Le serveur envoie donc les répliques d'une étape quand elle s'ouvre, la stèle d'une ruine quand on la lit, et l'issue d'un vote quand il est clos. Les quêtes des semaines à venir ne quittent pas le serveur. Ce dépôt contient toute l'année : tant qu'il est public, la fin l'est aussi.
@@ -59,7 +73,7 @@ Un texte livré avec le jeu finit par être lu. Le serveur envoie donc les répl
 
 La sauvegarde persistante attend que le jeu soit assez complet. Voici ce qu'elle devra contenir.
 
-**Par personnage** : voie, conviction, marqueurs de choix, quêtes finies, étape en cours avec son compteur, clés de récompense déjà versées, missions rendues avec leur semaine et leur réponse, ruines lues.
+**Par personnage** : voie, conviction, marqueurs de choix, quêtes finies, étape en cours avec son compteur, clés de récompense déjà versées, missions rendues avec leur semaine et leur réponse, ruines lues, scènes de croisement entendues.
 
 **Par serveur** : les compteurs de `world_state.json`, les bulletins de chaque choix, l'issue retenue et sa date, l'avancement des réparations, l'arc en cours, la graine du tableau et les tableaux déjà affichés.
 

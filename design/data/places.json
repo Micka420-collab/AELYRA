@@ -10,7 +10,7 @@
       "fixtures": [
         {"key": "npc_tovan", "kind": "npc", "npc_id": "tovan", "zone_id": "orea_refuge", "x": 4, "y": 1.5, "yaw_deg": 200},
         {"key": "chest_refuge", "kind": "chest", "zone_id": "orea_refuge", "x": 6.5, "y": -2, "yaw_deg": 180, "steps": ["q_first.chest"]},
-        {"key": "door_refuge", "kind": "door", "zone_id": "orea_refuge", "x": 9, "y": 0, "yaw_deg": 90}
+        {"key": "door_refuge", "kind": "door", "zone_id": "orea_refuge", "x": 9, "y": 0, "yaw_deg": 0}
       ],
       "camps": [
         {"key": "crabs_quay", "creature_id": "keel_crab", "zone_id": "orea_quay", "x": 26, "y": 0, "radius_m": 5, "count": 3}

@@ -6,6 +6,7 @@
 #include "AelyraFocusComponent.h"
 #include "AelyraInteractableComponent.h"
 #include "AelyraMovementComponent.h"
+#include "AelyraNative.h"
 #include "AelyraProfileComponent.h"
 #include "AelyraRealmSubsystem.h"
 #include "Engine/HitResult.h"
@@ -45,9 +46,10 @@ void AAelyraPlayerController::AcknowledgePossession(APawn* Body)
 void AAelyraPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
+	if (!GetLocalPlayer()) return;  // personne au clavier : essai automatique
 	UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(InputComponent);
-	UEnhancedInputLocalPlayerSubsystem* Player = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
-	if (!Input || !Player)
+	UEnhancedInputLocalPlayerSubsystem* Local = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
+	if (!Input || !Local)
 	{
 		UE_LOG(LogAelyra, Error, TEXT("Touches inactives : Config/DefaultInput.ini doit choisir EnhancedPlayerInput et EnhancedInputComponent"));
 		return;
@@ -95,7 +97,7 @@ void AAelyraPlayerController::SetupInputComponent()
 	const FKey Qwerty[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight};
 	for (int32 Digit = 0; Digit < 8; ++Digit)
 		Input->BindAction(Action(*FString::Printf(TEXT("Digit%d"), Digit + 1), {Azerty[Digit], Qwerty[Digit]}), ETriggerEvent::Started, this, &AAelyraPlayerController::Press, Digit);
-	Player->AddMappingContext(Keys, 0);
+	Local->AddMappingContext(Keys, 0);
 }
 
 // ---------------------------------------------------------------- déplacement
@@ -202,9 +204,11 @@ void AAelyraPlayerController::Interact()
 {
 	const AAelyraBody* Mine = Hero();
 	if (!Mine) return;
+	const FString& Aimed = FocusFinder->Current.Target;
 	if (!Mine->GetCombat()->bAlive) Profile->Request(TEXT("rise"), {});
+	// Devant autre chose que ce qui est ouvert, la touche passe à cette chose ; sinon elle referme.
+	else if (!Aimed.IsEmpty() && Profile->With.ToString() != Aimed) Profile->Request(TEXT("use"), {Aimed});
 	else if (!Profile->With.IsNone()) Profile->Request(TEXT("close"), {});
-	else if (!FocusFinder->Current.Target.IsEmpty()) Profile->Request(TEXT("use"), {FocusFinder->Current.Target});
 }
 
 TArray<FAelyraEntry> AAelyraPlayerController::Entries() const
@@ -214,12 +218,12 @@ TArray<FAelyraEntry> AAelyraPlayerController::Entries() const
 	{
 		if (Topic.Step.IsNone())
 		{
-			Out.Add({FText::Format(LOCTEXT("Accept", "Accepter : {0}"), Topic.Title), TEXT("accept"), {Topic.Quest.ToString()}});
+			Out.Add({FText::Format(LOCTEXT("Accept", "Accepter : {0}"), Topic.Title), TEXT("accept"), {AelyraNative::Spelled(Topic.Quest)}});
 			continue;
 		}
 		if (!Topic.bCompletes) continue;
-		if (Topic.Choices.IsEmpty()) Out.Add({FText::Format(LOCTEXT("Go", "Continuer : {0}"), Topic.Title), TEXT("answer"), {Topic.Quest.ToString(), Topic.Step.ToString()}});
-		for (const FAelyraChoice& Choice : Topic.Choices) Out.Add({Choice.Label, TEXT("answer"), {Topic.Quest.ToString(), Topic.Step.ToString(), Choice.Id.ToString()}});
+		if (Topic.Choices.IsEmpty()) Out.Add({FText::Format(LOCTEXT("Go", "Continuer : {0}"), Topic.Title), TEXT("answer"), {AelyraNative::Spelled(Topic.Quest), AelyraNative::Spelled(Topic.Step)}});
+		for (const FAelyraChoice& Choice : Topic.Choices) Out.Add({Choice.Label, TEXT("answer"), {AelyraNative::Spelled(Topic.Quest), AelyraNative::Spelled(Topic.Step), AelyraNative::Spelled(Choice.Id)}});
 	}
 	return Out;
 }

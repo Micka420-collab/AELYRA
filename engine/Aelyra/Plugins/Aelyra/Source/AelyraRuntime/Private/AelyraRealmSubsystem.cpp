@@ -1,5 +1,6 @@
 #include "AelyraRealmSubsystem.h"
 
+#include "AelyraCharacter.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraCreature.h"
 #include "AelyraData.h"
@@ -43,9 +44,22 @@ TStatId UAelyraRealmSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_ST
 void UAelyraRealmSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	const TArray<TWeakObjectPtr<AAelyraCharacter>> Waiting = MoveTemp(Early);
 	if (InWorld.GetNetMode() == NM_Client) return;
 	Library = FAelyraData::Share();
-	if (!Library) return;
+	if (Library) Open(InWorld);
+	for (const TWeakObjectPtr<AAelyraCharacter>& Body : Waiting) if (Body.IsValid()) Body->Enter();
+}
+
+bool UAelyraRealmSubsystem::Expect(AAelyraCharacter* Body)
+{
+	if (Realm || GetWorldRef().HasBegunPlay()) return false;
+	Early.AddUnique(Body);
+	return true;
+}
+
+void UAelyraRealmSubsystem::Open(UWorld& InWorld)
+{
 	aelyra::Host Host;
 	Host.drives = true;
 	Host.clear = [this](const aelyra::Spot& From, const aelyra::Spot& To) { return Sees(From, ToVector(To), nullptr); };
@@ -56,7 +70,9 @@ void UAelyraRealmSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		return Sees(From, ToVector({To.x, To.y, To.z}), Thing ? Thing->GetOwner() : nullptr);
 	};
 	Host.ground = [this](const aelyra::Spot& Near) { return Ground(Near); };
+	Host.floor = [this](const aelyra::Spot& Under) { return Floor(Under); };
 	Realm = MakePimpl<aelyra::Realm>(*Library, uint32(FMath::Rand()) ^ FPlatformTime::Cycles(), MoveTemp(Host));
+	Realm->epoch = double(FDateTime::UtcNow().ToUnixTimestamp());  // le jour des bourses de chasse
 	Offset = InWorld.GetTimeSeconds();
 
 	const UAelyraSettings* Settings = GetDefault<UAelyraSettings>();
@@ -67,9 +83,9 @@ void UAelyraRealmSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		if (!Settle(Settings->Place, Why)) UE_LOG(LogAelyra, Error, TEXT("Lieu « %s » refusé : %s"), *Settings->Place.ToString(), *Why);
 	}
 	// Objets posés par la carte avant le démarrage de la zone.
-	TArray<TWeakObjectPtr<UAelyraInteractableComponent>> Waiting;
-	Things.GenerateValueArray(Waiting);
-	for (const TWeakObjectPtr<UAelyraInteractableComponent>& Thing : Waiting) if (Thing.IsValid()) Register(Thing.Get());
+	TArray<TWeakObjectPtr<UAelyraInteractableComponent>> Placed;
+	Things.GenerateValueArray(Placed);
+	for (const TWeakObjectPtr<UAelyraInteractableComponent>& Thing : Placed) if (Thing.IsValid()) Register(Thing.Get());
 }
 
 void UAelyraRealmSubsystem::Deinitialize()
@@ -165,10 +181,13 @@ bool UAelyraRealmSubsystem::Join(AAelyraBody* Body, const FAelyraSheet& Sheet, U
 	if (!Realm) { Why = TEXT("Zone fermée : ") + FAelyraData::Error(); return false; }
 	if (!GetDefault<UAelyraSettings>()->Place.IsNone()) Teleport(Body, Shrine);
 	std::string Reason;
+	Realm->shrine = ToSpot(Shrine);
 	const aelyra::Id Id = Realm->join({ToStd(Sheet.Key), ToStd(Sheet.Name), ToStd(Sheet.Class), ToStd(Sheet.Voie), Sheet.Level}, ToSpot(Body->Feet()), true, Reason);
 	if (!Id) { Why = ToString(Reason); return false; }
 	Body->GetCombat()->SetId(Id);
 	Bodies.Add(Id, Body);
+	// Parti à terre, un personnage revient là où l'on se relève, pas là où son corps vient d'apparaître.
+	if (const FVector Feet = ToVector(Realm->body(Id)->at); FVector::DistSquared(Feet, Body->Feet()) > 100) Teleport(Body, Feet);
 	if (Profile)
 	{
 		Profiles.Add(Id, Profile);
@@ -216,12 +235,23 @@ FAelyraReply UAelyraRealmSubsystem::Request(AAelyraBody* Body, const FString& Ve
 	std::vector<std::string> Words;
 	for (const FString& Arg : Args) Words.push_back(ToStd(Arg));
 	const aelyra::Reply Reply = Realm->request(Body->GetCombat()->Id, ToStd(Verb), Words);
+	// Tout de suite : se relever déplace le corps, et le prochain pas doit partir de là.
+	if (Reply.ok) Play();
 	return {Reply.ok, ToString(Reply.why), ToName(Reply.what)};
 }
 
 bool UAelyraRealmSubsystem::Witness(AAelyraBody* Body, FName Quest, FName Step)
 {
 	return Realm && Body && Realm->witness(Body->GetCombat()->Id, ToStd(Quest), ToStd(Step)).ok;
+}
+
+bool UAelyraRealmSubsystem::Raise(AAelyraBody* Body, int32 Level)
+{
+	const aelyra::Hero* Hero = Realm && Body ? Realm->hero(Body->GetCombat()->Id) : nullptr;
+	std::string Why;
+	if (Hero && Realm->raise(Hero->record->key, Level, Why)) return true;
+	UE_LOG(LogAelyra, Warning, TEXT("%s ne passe pas au niveau %d : %s"), *GetNameSafe(Body), Level, *ToString(Why));
+	return false;
 }
 
 // ---------------------------------------------------------------- ce que la zone demande au monde
@@ -247,6 +277,15 @@ aelyra::Spot UAelyraRealmSubsystem::Ground(const aelyra::Spot& Near) const
 	const FCollisionQueryParams Query(SCENE_QUERY_STAT(AelyraGround), false);
 	if (World->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 2000), ECC_Visibility, Query)) return ToSpot(Hit.ImpactPoint);
 	return Near;
+}
+
+// Le sol juste sous un point visé. Rien dessous : le point garde sa hauteur, et le rayon de vue dira s'il est permis.
+double UAelyraRealmSubsystem::Floor(const aelyra::Spot& Under) const
+{
+	const FVector At = ToVector(Under);
+	FHitResult Hit;
+	const FCollisionQueryParams Query(SCENE_QUERY_STAT(AelyraFloor), false);
+	return GetWorldRef().LineTraceSingleByChannel(Hit, At + FVector(0, 0, 50), At - FVector(0, 0, 5000), ECC_Visibility, Query) ? Hit.ImpactPoint.Z / Meter : Under.z;
 }
 
 // ---------------------------------------------------------------- une image
@@ -331,7 +370,7 @@ void UAelyraRealmSubsystem::Show(const aelyra::Note& Note)
 	}
 	if (!Body) return;
 	if (Note.kind == "refit" || Note.kind == "join") Body->GetCombat()->Refit();
-	if (Note.kind == "rise" || (Note.kind == "home" && Note.flag)) Teleport(Body, ToVector(Realm->body(Note.who)->at));
+	if (Note.kind == "rise" || (Note.kind == "home" && Note.flag)) Teleport(Body, ToVector(Note.at));
 	// L'esquive est déjà partie dans le flux de déplacement ; les autres élans naissent ici.
 	if (Note.kind == "lunge" && Note.what != "dodge") Body->GetMovement()->Lunge(FVector(Note.at.x, Note.at.y, 0) * Meter, float(Note.amount));
 	if (Note.kind == "door" || Note.kind == "open")
@@ -344,6 +383,7 @@ void UAelyraRealmSubsystem::Show(const aelyra::Note& Note)
 	Cue.Amount = float(Note.amount);
 	Cue.Absorbed = float(Note.absorbed);
 	Cue.bFlag = Note.flag;
+	if (Note.kind == "aim") Cue.At = ToVector(Note.at);
 	// Coffre, butin et quêtes ne regardent que leur personnage.
 	static const TSet<FName> Private = {TEXT("open"), TEXT("close"), TEXT("loot"), TEXT("taken"), TEXT("quest_step"), TEXT("quest_done"), TEXT("refit")};
 	if (!Private.Contains(Kind)) Body->GetCombat()->Queue(Cue);
@@ -352,11 +392,24 @@ void UAelyraRealmSubsystem::Show(const aelyra::Note& Note)
 
 void UAelyraRealmSubsystem::Mirror()
 {
+	TMap<uint32, TArray<FAelyraGround>> Laid;
+	for (const aelyra::Pool& Pool : Realm->pools())
+	{
+		FAelyraGround& One = Laid.FindOrAdd(Pool.by).AddDefaulted_GetRef();
+		if (!Pool.follows) One.At = ToVector(Pool.at);
+		One.Radius = float(Pool.radius * Meter);
+		One.Until = WorldTime(Pool.until);
+		One.Affinity = ToName(Pool.affinity);
+		One.bFollows = Pool.follows;
+		One.bHeals = Pool.heals;
+	}
 	for (const auto& Row : Bodies)
 	{
 		AAelyraBody* Body = Row.Value.Get();
 		if (!Body) continue;
 		Body->GetCombat()->Mirror(*this);
+		TArray<FAelyraGround>* Mine = Laid.Find(Row.Key);
+		Body->GetCombat()->Lay(Mine ? MoveTemp(*Mine) : TArray<FAelyraGround>());
 		Body->GetCombat()->Flush();
 		if (AAelyraCreature* Creature = Cast<AAelyraCreature>(Body)) Creature->Drive(*this);
 	}

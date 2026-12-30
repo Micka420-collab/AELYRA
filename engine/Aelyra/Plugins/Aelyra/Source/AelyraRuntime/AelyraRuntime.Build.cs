@@ -12,7 +12,7 @@ public class AelyraRuntime : ModuleRules
 		FPSemantics = FPSemanticsMode.Precise;
 
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "NetCore", "InputCore", "EnhancedInput", "AIModule", "DeveloperSettings" });
-		PrivateDependencyModuleNames.AddRange(new[] { "Projects", "NavigationSystem", "Niagara" });
+		PrivateDependencyModuleNames.AddRange(new[] { "CoreOnline", "Projects", "NavigationSystem", "Niagara" });
 		// Écrans : fiches JSON construites par UAelyraEcran.
 		PublicDependencyModuleNames.AddRange(new[] { "UMG", "Slate", "SlateCore" });
 

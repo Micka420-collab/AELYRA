@@ -29,7 +29,7 @@ class Base(unittest.TestCase):
 
     def do(self, who, command, *args):
         self.n += 1
-        return self.g.do("k%d" % self.n, who, command, *args)
+        return self.g.do("%d:k%d" % (self.w.now // 24, self.n), who, command, *args)
 
     def no(self, who, command, *args, text=None):
         """La demande est refusée et ne laisse aucune trace."""
@@ -120,14 +120,14 @@ class LedgerTest(Base):
         self.give(A, ("amber_mash", 5))
         a = self.animal(ready=False)
         for _ in range(3):
-            self.g.do("double", A, "animal.feed", a.id, "amber_mash")
+            self.g.do("0:double", A, "animal.feed", a.id, "amber_mash")
         self.assertEqual(self.w.count(A, "amber_mash"), 4)
         with self.assertRaises(Refused):
-            self.g.do("double", A, "animal.care", a.id)
+            self.g.do("0:double", A, "animal.care", a.id)
 
     def test_key_belongs_to_its_actor(self):
-        self.g.do("k", A, "guild.create", "Les Marées")
-        self.g.do("k", B, "guild.create", "Les Vents")
+        self.g.do("0:k", A, "guild.create", "Les Marées")
+        self.g.do("0:k", B, "guild.create", "Les Vents")
         self.assertEqual(len(self.g.guilds.guilds), 2)
 
     def test_hostile_shapes_are_refused(self):
@@ -145,7 +145,7 @@ class LedgerTest(Base):
             self.no(A, command)
         for who in ("g:guild1", "s:s1", "", None, 4):
             with self.assertRaises(Refused):
-                self.g.do("z", who, "guild.leave")
+                self.g.do("0:z", who, "guild.leave")
 
     def test_random_play_never_creates_wealth(self):
         """Des milliers d'actions au hasard : or et objets restent exacts, aucune erreur interne."""
@@ -456,9 +456,9 @@ class BreedingTest(Base):
     def test_replayed_request_gives_the_same_young(self):
         """Redemander la même portée ne permet pas de retirer au sort."""
         _, f, m = self.couple()
-        first = self.g.do("litter", A, "animal.breed", f.id, m.id)
+        first = self.g.do("0:litter", A, "animal.breed", f.id, m.id)
         young = f.pregnancy
-        self.assertEqual(self.g.do("litter", A, "animal.breed", f.id, m.id), first)
+        self.assertEqual(self.g.do("0:litter", A, "animal.breed", f.id, m.id), first)
         self.assertIs(f.pregnancy, young)
 
     def test_stud_contract(self):

@@ -8,6 +8,7 @@ namespace {
 
 constexpr double kFar = 1e6;
 constexpr double kPi = 3.14159265358979323846;
+constexpr double kMasked = .25;  // une créature dont la cible se cache revérifie quatre fois par seconde
 
 bool sane(double v) { return std::isfinite(v) && std::fabs(v) < kFar; }
 bool sane(const Spot& s) { return sane(s.x) && sane(s.y) && sane(s.z); }
@@ -100,14 +101,57 @@ Realm::Realm(const Library& lib, uint32_t seed, Host host)
     fight_.line_of_sight = [this](const Unit& from, const Unit& to) {
         const Body *a = body(id_of(from.uid)), *b = body(id_of(to.uid));
         if (!a || !b) return true;
-        return level(a->at, b->at) && across(a->at, b->at);
+        if (from.role == Role::Player) return level(a->at, b->at) && across(a->at, b->at);
+        // Une créature retente sa technique à chaque pas : un refus vaut un court instant, sans relancer de rayon.
+        auto known = masked_.find({from.uid, to.uid});
+        if (known != masked_.end() && now() < known->second) return false;
+        if (level(a->at, b->at) && across(a->at, b->at)) return true;
+        masked_[{from.uid, to.uid}] = now() + kMasked;
+        return false;
     };
     fight_.reaches = [this](double x, double y, const Unit& source, const Unit& target) {
         const Body* to = body(id_of(target.uid));
         if (!to) return true;
+        // Un sol offensif ne fait rien aux siens, et Combat ignore alors la réponse : aucun rayon à lancer.
+        if (!fight_.hurts(source, target) && !mends(source.uid, x, y)) return true;
+        // Un cercle sous chaque joueur : dès qu'un cercle touche quelqu'un, les suivants ne changent rien pour lui.
+        const Action& a = source.action;
+        const bool each = a.ability && a.ability->shape == Shape::CircleEach && std::find(a.marks.begin(), a.marks.end(), std::make_pair(x, y)) != a.marks.end();
+        if (each && struck_.source == source.uid && struck_.target == target.uid && struck_.t == now()) return true;
         const Spot from{x, y, height(x, y, source)};
-        return level(from, to->at) && across(from, to->at);
+        const bool hit = level(from, to->at) && across(from, to->at);
+        if (each && hit) struck_ = {source.uid, target.uid, now()};
+        return hit;
     };
+}
+
+bool Realm::mends(int uid, double x, double y) const {
+    for (auto& z : fight_.zones) if (z.source == uid && z.x == x && z.y == y && z.effect.heal_pct != 0) return true;
+    return false;
+}
+
+std::vector<Pool> Realm::pools() const {
+    std::vector<Pool> out;
+    for (auto& z : fight_.zones) {
+        const Body* caster = body(id_of(z.source));
+        auto known = grounds_.find({z.source, {z.x, z.y}});
+        const double height = known != grounds_.end() ? known->second.z : caster ? caster->at.z : 0;
+        out.push_back({caster ? caster->id : 0, {z.x, z.y, height}, z.effect.radius, z.until, z.follow, z.effect.heal_pct != 0, z.affinity});
+    }
+    return out;
+}
+
+std::vector<Spot> Realm::marks(Id id) const {
+    const Unit* u = unit(id);
+    std::vector<Spot> out;
+    if (!u || !u->acting || !u->action.ability) return out;
+    std::vector<std::pair<double, double>> aims = u->action.marks;
+    if (u->action.ability->shape == Shape::Circle && u->action.has_point) aims.emplace_back(u->action.px, u->action.py);
+    for (auto& a : aims) {
+        auto known = grounds_.find({u->uid, a});
+        out.push_back({a.first, a.second, known != grounds_.end() ? known->second.z : guess(a.first, a.second, *u)});
+    }
+    return out;
 }
 
 bool Realm::level(const Spot& a, const Spot& b) const { return std::fabs(a.z - b.z) <= rules_.reach_height + .5 * flat(a, b); }
@@ -117,14 +161,35 @@ double Realm::height(double x, double y, const Unit& source) {
     const Body* caster = body(id_of(source.uid));
     if (caster && x == source.x && y == source.y) return caster->at.z;
     auto known = grounds_.find({source.uid, {x, y}});
-    if (known != grounds_.end()) {
-        known->second.seen = now();
-        return known->second.z;
+    if (known == grounds_.end()) {
+        const double z = guess(x, y, source);
+        mark(source.uid, x, y, z);
+        return z;
     }
-    const Body* aimed = body(id_of(source.focus));
-    const double z = aimed && flat(aimed->at, {x, y, 0}) < 1 ? aimed->at.z : caster ? caster->at.z : 0;
-    mark(source.uid, x, y, z);
-    return z;
+    known->second.seen = now();
+    return known->second.z;
+}
+
+double Realm::guess(double x, double y, const Unit& source) const {
+    const Body *caster = body(id_of(source.uid)), *aimed = body(id_of(source.focus));
+    if (caster && flat(caster->at, {x, y, 0}) < .01) return caster->at.z;
+    return aimed && flat(aimed->at, {x, y, 0}) < 1 ? aimed->at.z : caster ? caster->at.z : 0;
+}
+
+// Un point visé là où un sol agit déjà, mais à un autre étage, se décale d'un rien : le sol en place garde sa hauteur.
+double Realm::claim(int uid, double x, double y, double z) {
+    for (int tries = 0; tries < 64; ++tries, x += 1e-6) {
+        auto known = grounds_.find({uid, {x, y}});
+        if (known == grounds_.end() || std::fabs(known->second.z - z) < .01) break;
+    }
+    mark(uid, x, y, z);
+    return x;
+}
+
+// Un sol qui vient de naître garde la hauteur où il est né, même si son auteur s'en va dans le même pas.
+void Realm::plant(int uid) {
+    const Unit* u = fight_.find(uid);
+    if (u) for (auto& z : fight_.zones) if (z.source == uid && !z.follow && !grounds_.count({uid, {z.x, z.y}})) mark(uid, z.x, z.y, guess(z.x, z.y, *u));
 }
 
 bool Realm::add(const Fixture& f, std::string& error) {
@@ -192,12 +257,26 @@ Body& Realm::embody(Id id, Kin kin, Unit& unit, const Spot& at, bool driven) {
 
 // La place reste réservée tant qu'un poison, un sol ou une invocation s'y réfère.
 void Realm::retire(int uid) {
-    if (uid) leaving_.push_back(uid);
+    if (uid && std::find(leaving_.begin(), leaving_.end(), uid) == leaving_.end()) leaving_.push_back(uid);
+}
+
+// Combat retire les invocations avec leur maître, sans événement : leurs corps doivent partir aussi.
+void Realm::dismiss(int uid) {
+    std::vector<Id> echoes;
+    for (auto& row : bodies_) {
+        const Unit* u = fighter(row.second);
+        if (uid && u && u->owner == uid) echoes.push_back(row.first);
+    }
+    for (Id echo : echoes) {
+        drop(echo);
+        beasts_.erase(echo);
+    }
 }
 
 void Realm::drop(Id id) {
     auto it = bodies_.find(id);
     if (it == bodies_.end()) return;
+    dismiss(it->second.uid);
     note("vanish", it->second);
     if (it->second.uid) {
         fight_.withdraw(it->second.uid);
@@ -221,8 +300,10 @@ void Realm::push(Body& b) {
 
 void Realm::lunge(Body& b, const char* what) {
     const Unit* u = fighter(b);
-    if (!u || !u->dashing || u->dash_until == b.lunge) return;
+    if (!u || !u->dashing || (u->dash_until == b.lunge && u->dash_x == b.lunge_x && u->dash_y == b.lunge_y)) return;
     b.lunge = u->dash_until;
+    b.lunge_x = u->dash_x;  // une projection peut remplacer un élan et finir au même instant
+    b.lunge_y = u->dash_y;
     Note& n = note("lunge", b);
     n.what = what;
     n.amount = u->dash_until - now();
@@ -251,12 +332,7 @@ double Realm::pace(Id id, bool sprint) const {
     if (!b) return 0;
     auto beast = beasts_.find(id);
     const Unit* u = fighter(*b);
-    if (!u) {
-        Stats s;
-        std::string error;
-        if (beast == beasts_.end() || beast->second.life != Life::Returning) return 0;
-        return library.reference.creature(beast->second.creature, beast->second.variant, 0, 1, 1, s, error) ? s.speed * rules_.return_mult : 0;
-    }
+    if (!u) return beast != beasts_.end() && beast->second.life == Life::Returning ? beast->second.speed * rules_.return_mult : 0;
     if (!u->alive || u->has(St::Stun) || u->has(St::Root) || now() < u->staggered_until) return 0;
     double speed = u->stats.speed * (1 - std::min(library.reference.rules.cap_slow, u->value(St::Slow))) * (1 + u->value(St::Speed));
     if (u->acting) return speed * library.reference.rules.cast_move;
@@ -314,8 +390,10 @@ Id Realm::join(const Sheet& s, const Spot& at, bool driven, std::string& error) 
     Stats stats;
     if (!library.reference.character(build(r), stats, error)) return 0;
     const Id id = ++last_;
-    Unit& u = fight_.add_player(stats, at.x, at.y, 0);
-    Body& b = embody(id, Kin::Hero, u, at, driven);
+    const Spot& from = r.down ? shrine : at;  // partir à terre ne fait pas revenir debout au milieu du combat
+    r.down = false;
+    Unit& u = fight_.add_player(stats, from.x, from.y, 0);
+    Body& b = embody(id, Kin::Hero, u, from, driven);
     b.shown = true;
     Hero h;
     h.id = id;
@@ -324,8 +402,9 @@ Id Realm::join(const Sheet& s, const Spot& at, bool driven, std::string& error) 
     if (r.endurance >= 0) u.endurance = std::min(r.endurance, u.endurance);
     u.cooldowns = r.cooldowns;
     u.potion_ready = r.potion_ready;
-    h.tokens = rules_.requests_burst;
-    h.refilled = now();
+    h.fought = r.fought;
+    h.tokens = r.tokens < 0 ? rules_.requests_burst : r.tokens;
+    h.refilled = r.tokens < 0 ? now() : r.refilled;
     r.online = id;
     pockets(heroes_[id] = h);
     note("join", b).what = r.class_id;
@@ -335,10 +414,26 @@ Id Realm::join(const Sheet& s, const Spot& at, bool driven, std::string& error) 
 
 void Realm::leave(Id id) {
     auto it = heroes_.find(id);
-    if (it == heroes_.end()) return;
+    if (it == heroes_.end()) {
+        const Body* b = body(id);
+        auto beast = beasts_.find(id);
+        // Un corps à terre reste à lives(), qui tient encore le butin de chacun.
+        if (!b || b->kin == Kin::Hero || (beast != beasts_.end() && beast->second.life == Life::Down)) return;
+        if (beast != beasts_.end() && beast->second.camp >= 0) {
+            Lair& lair = lairs_[size_t(beast->second.camp)];
+            for (auto& den : lair.dens) if (den.beast == id) { den.beast = 0; den.ready = now() + lair.camp.respawn; }
+        }
+        drop(id);
+        beasts_.erase(id);
+        return;
+    }
     Record& r = *it->second.record;
     r.online = 0;
+    r.fought = it->second.fought;
+    r.tokens = it->second.tokens;
+    r.refilled = it->second.refilled;
     if (const Unit* u = unit(id)) {
+        r.down = !u->alive;
         r.health = u->alive ? u->hp / u->hp_max : rules_.rise_ratio;
         r.endurance = u->endurance;
         r.cooldowns = u->cooldowns;
@@ -346,6 +441,22 @@ void Realm::leave(Id id) {
     }
     heroes_.erase(it);
     drop(id);
+}
+
+bool Realm::raise(const std::string& key, int level, std::string& error) {
+    auto it = records_.find(key);
+    if (it == records_.end()) { error = "Personnage inconnu"; return false; }
+    Record& r = it->second;
+    if (level < r.level || level > library.reference.rules.level_max) { error = "Niveau invalide"; return false; }
+    Build next = build(r);
+    next.level = level;
+    Stats probe;
+    if (!library.reference.character(next, probe, error)) return false;
+    r.level = r.story.level = level;
+    ++r.revision;
+    auto h = heroes_.find(r.online);
+    if (h != heroes_.end()) h->second.stale = true;
+    return true;
 }
 
 const Body* Realm::body(Id id) const { auto it = bodies_.find(id); return it == bodies_.end() ? nullptr : &it->second; }
@@ -368,23 +479,48 @@ Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* poin
         uid = goal->uid;
     }
     push(it->second);
-    std::pair<double, double> aim;
-    if (point) {
-        if (!sane(*point)) return no("refusé");
-        if (!level(it->second.at, *point) || !across(it->second.at, *point)) return no("cible masquée");
-        aim = {point->x, point->y};
-        mark(it->second.uid, point->x, point->y, point->z);
-    } else if (const Unit* goal = uid ? fight_.find(uid) : nullptr) {
-        mark(it->second.uid, goal->x, goal->y, bodies_[target].at.z);
+    if (point && !sane(*point)) return no("refusé");
+    const Unit* u = fighter(it->second);
+    if (!u || !u->alive) return no("Tu es à terre");
+    const Ability* ab = u->stats.ability(ability);
+    // Seul un cercle se pose quelque part ; pour les autres formes, le point ne donne qu'une direction.
+    const bool placed = ab && (ab->shape == Shape::Circle || (ab->combo && ab->combo->shape == Shape::Circle));
+    // Un rayon coûte cher : tout ce qui se refuse sans lui passe d'abord, et un personnage n'en obtient qu'un par pas.
+    Spot fall = point ? *point : target ? bodies_[target].at : it->second.at;
+    std::pair<double, double> aim{fall.x, fall.y};
+    bool fresh = false;
+    if (placed && !fight_.ready(*u, ability) && (point || target)) {
+        if (point) {
+            Hero& hero = heroes_.at(id);
+            if (flat(it->second.at, fall) > std::max(ab->range, ab->combo ? ab->combo->range : 0) + 1) return no("hors de portée");
+            if (hero.aimed == now()) return no("refusé");
+            hero.aimed = now();
+            // Le client choisit un point, jamais sa hauteur : en visant en l'air, il verrait par-dessus un mur.
+            if (host_.floor) if (const double z = host_.floor(fall); sane(z)) fall.z = z;
+            if (!level(it->second.at, fall) || !across(it->second.at, fall)) return no("cible masquée");
+        }
+        const size_t before = grounds_.size();
+        aim.first = claim(it->second.uid, aim.first, aim.second, fall.z);
+        fresh = grounds_.size() > before;
     }
-    Result r = fight_.cast(it->second.uid, ability, uid, point ? &aim : nullptr);
+    const bool aimed = point || (placed && target);
+    Result r = fight_.cast(it->second.uid, ability, uid, aimed ? &aim : nullptr);
+    if (!r.ok && fresh) grounds_.erase({it->second.uid, aim});
+    if (!r.ok) return no(r.why);
+    plant(it->second.uid);
+    if (placed) {
+        Note& n = note("aim", it->second);  // où tombera ce qui se pose, pour l'afficher dès l'incantation
+        n.what = ability;
+        n.at = fall;
+    }
     lunge(it->second, "ability");
-    return {r.ok, r.ok ? "" : r.why, ability};
+    return yes(ability);
 }
 
 Reply Realm::dodge(Id id, double dx, double dy) {
     auto it = bodies_.find(id);
     if (it == bodies_.end() || !heroes_.count(id)) return no("Personnage absent");
+    if (const Unit* u = fighter(it->second); !u || !u->alive) return no("Tu es à terre");
     push(it->second);
     Result r = fight_.dodge(it->second.uid, dx, dy);
     lunge(it->second, "dodge");
@@ -395,6 +531,8 @@ Reply Realm::potion(Id id) {
     auto it = heroes_.find(id);
     const Body* b = body(id);
     if (it == heroes_.end() || !b) return no("Personnage absent");
+    if (const Unit* u = fighter(*b); !u || !u->alive) return no("Tu es à terre");
+    if (!ledger.count(it->second.record->bag(), library.potion)) return no("Tu n’as plus de potion");
     pockets(it->second);
     Result r = fight_.potion(b->uid);
     if (!r.ok) return no(r.why);
@@ -416,7 +554,10 @@ bool Realm::enlist(Beast& beast, Body& b) {
     const bool shown = b.shown;
     embody(beast.id, Kin::Beast, u, beast.home, host_.drives).shown = shown;
     beast.life = Life::Up;
+    beast.speed = stats.speed;
     beast.helpers.clear();
+    beast.anchor = beast.home;
+    beast.stirred = now();
     return true;
 }
 
@@ -427,7 +568,9 @@ bool Realm::spawn(size_t at, Den& den) {
     beast.camp = int(at);
     beast.creature = c.creature;
     beast.zone = c.zone;
-    beast.variant = library.loot.pick_variant(rng_, c.creature);
+    // Endormir puis réveiller un camp ne retire pas ses variantes au sort : seule une victoire le fait.
+    if (den.variant.empty()) den.variant = library.loot.pick_variant(rng_, c.creature);
+    beast.variant = den.variant;
     if (const Variant* v = library.loot.variant(c.creature, beast.variant)) beast.loot_mult = v->loot_mult;
     // Répartition régulière sur le disque : la racine évite l'amas au centre.
     const double angle = rng_.next() * 2 * kPi, reach = std::sqrt(rng_.next()) * c.radius;
@@ -449,9 +592,11 @@ bool Realm::spawn(size_t at, Den& den) {
 // Trop loin de son camp, une créature quitte le combat et rentre. Sans ce retrait elle resterait une cible offerte.
 void Realm::go_home(Beast& beast, Body& b) {
     if (beast.life != Life::Up) return;
+    dismiss(b.uid);
     fight_.withdraw(b.uid);
     retire(b.uid);
     b.uid = 0;
+    b.vx = b.vy = 0;
     beast.life = Life::Returning;
     beast.until = now() + rules_.return_timeout;
     beast.helpers.clear();
@@ -461,7 +606,8 @@ void Realm::go_home(Beast& beast, Body& b) {
 // Une unité que le Realm n'a pas créée : invocation d'un joueur ou renfort d'une créature.
 void Realm::adopt(int uid) {
     Unit* u = fight_.find(uid);
-    if (!u || !u->alive) return;
+    if (!u) return;
+    if (!u->alive) return retire(uid);  // appelée et tuée dans le même pas : personne ne l'a vue, mais sa place est à rendre
     const Body* near_one = body(id_of(u->owner));
     if (!near_one) {
         double best = kFar;
@@ -484,8 +630,8 @@ void Realm::adopt(int uid) {
     beast.variant = u->stats.variant;
     auto species = library.creatures.find(beast.creature);
     if (species != library.creatures.end()) beast.zone = species->second.zone;
-    beast.home = at;
-    beast.until = now();
+    beast.home = beast.anchor = at;
+    beast.until = beast.stirred = now();
     beasts_[id] = beast;
 }
 
@@ -500,10 +646,13 @@ void Realm::fallen(int uid) {
         close(h->second);
         return;
     }
-    retire(uid);
+    if (!b.uid) return;  // elle a rompu le combat dans ce même pas : déjà hors d'atteinte, elle rentre
+    retire(b.uid);
     b.uid = 0;
+    b.vx = b.vy = 0;
     auto it = beasts_.find(id);
     if (it == beasts_.end()) {  // une invocation ne laisse rien
+        note("vanish", b);
         bodies_.erase(found);
         return;
     }
@@ -512,13 +661,7 @@ void Realm::fallen(int uid) {
     beast.until = now() + rules_.corpse;
     if (beast.camp < 0) return;
     Lair& lair = lairs_[size_t(beast.camp)];
-    for (auto& den : lair.dens) if (den.beast == id) den = {0, now() + lair.camp.respawn};
-    // Qui a soigné ceux qui se battaient a sa part : la menace de la créature s'en souvient.
-    if (const Unit* u = fight_.find(uid)) for (auto& row : u->threat) {
-        const Unit* source = fight_.find(row.first);
-        const Hero* helper = source ? hero(id_of(source->owner ? source->owner : source->uid)) : nullptr;
-        if (helper) beast.helpers.insert(helper->record->key);
-    }
+    for (auto& den : lair.dens) if (den.beast == id) den = {0, now() + lair.camp.respawn, ""};
     Remains left;
     left.at = b.at;
     left.until = now() + rules_.remains_hold;
@@ -529,25 +672,52 @@ void Realm::fallen(int uid) {
         if (online == heroes_.end() || !who || flat(who->at, b.at) > rules_.share) continue;
         Loot loot;
         std::string error;
-        if (loot_.claim("w:" + std::to_string(id), record.bag(), beast.creature, record.class_id, beast.loot_mult, loot, error) && (loot.gold > 0 || !loot.items.empty())) {
+        const bool won = loot_.claim("w:" + std::to_string(id), record.bag(), beast.creature, record.class_id, beast.loot_mult, loot, error);
+        if (won) hunted(record, loot);
+        if (won && (loot.gold > 0 || !loot.items.empty())) {
             left.shares[key] = loot;
             ++record.revision;
             Note& n = note("loot", *who);
             n.by = id;
             n.what = "r:" + std::to_string(id);
         }
-        // Un combat compte pour chaque quête qui l'attendait dans cette zone.
+        // Un combat compte pour chaque quête qui l'attendait dans cette zone. Un duel avec une personne ne se gagne pas sur une bête.
         std::vector<std::pair<std::string, std::string>> steps;
         for (auto& q : record.story.active) {
             const StoryStep* s = library.story.step(record.story, q.first);
-            if (s && is_in(s->kind, {"fight", "defend"}) && s->zone == beast.zone && (s->foe.empty() || s->foe == beast.creature)) steps.emplace_back(q.first, s->id);
+            if (s && is_in(s->kind, {"fight", "defend"}) && s->zone == beast.zone && (s->foe.empty() ? s->npc.empty() : s->foe == beast.creature)) steps.emplace_back(q.first, s->id);
         }
         for (auto& s : steps) progress(record, s.first, s.second, "", error);
     }
     if (!left.shares.empty()) remains_[id] = left;
 }
 
+// Bourse de chasse d'economy.json, comme tools/estate/hunt.py : de l'or jusqu'à la limite du jour et de la semaine, puis des matières seules.
+void Realm::hunted(Record& r, Loot& loot) {
+    const HuntRules& h = library.hunt;
+    const double clock = epoch + now();
+    const int64_t day = int64_t(std::floor(clock / 86400)), week = int64_t(std::floor((clock + 3 * 86400) / 604800));  // le 1er janvier 1970 était un jeudi : la semaine commence le lundi
+    Purse& p = r.purse;
+    if (p.day != day) { p.day = day; p.gold = p.kills = 0; }
+    if (p.week != week) { p.week = week; p.week_gold = 0; }
+    const bool known = r.level < h.known_below || clock - r.served <= h.known_days * 86400;
+    const int64_t size = int64_t((h.purse + h.per_level * r.level) * (known ? 1 : h.stranger));
+    const int64_t room = std::max<int64_t>(0, std::min(size - p.gold, int64_t(double(size) * h.days) - p.week_gold)), full = std::min(loot.gold, room);
+    const double crumb = p.crumb + double(loot.gold - full) * h.after;
+    p.crumb = crumb - std::floor(crumb);
+    loot.gold = full + int64_t(crumb);
+    p.gold += loot.gold;
+    p.week_gold += full;
+    if (p.kills++ >= h.kills && rng_.next() >= h.tired) loot.items.clear();
+}
+
 // ---------------------------------------------------------------- pas de temps
+
+Hero* Realm::behind(int uid) {
+    const Unit* u = fight_.find(uid);
+    auto h = heroes_.find(id_of(u && u->owner ? u->owner : uid));
+    return h == heroes_.end() ? nullptr : &h->second;
+}
 
 void Realm::translate() {
     std::vector<Event> events;
@@ -570,14 +740,35 @@ void Realm::translate() {
         n.absorbed = e.absorbed;
         n.flag = e.flag;
         if (e.kind == "damage") {
-            const Unit* source = fight_.find(e.by);
-            const Id root = source && source->owner ? id_of(source->owner) : by;
-            auto striker = heroes_.find(root), struck = heroes_.find(who);
-            if (striker != heroes_.end()) striker->second.fought = now();
-            if (struck != heroes_.end()) struck->second.fought = now();
+            Hero *striker = behind(e.by), *struck = behind(e.uid);
+            if (striker) striker->fought = now();
+            if (struck) struck->fought = now();
             auto beast = beasts_.find(who);
-            if (beast != beasts_.end() && striker != heroes_.end()) beast->second.helpers.insert(striker->second.record->key);
+            if (beast != beasts_.end() && striker) beast->second.helpers.insert(striker->record->key);
+        } else if (e.kind == "interrupt" || e.kind == "answer") {
+            // Certaines créatures se combattent sans les blesser : leur couper la parole compte autant qu'un coup.
+            Hero* striker = behind(e.by);
+            auto beast = beasts_.find(who);
+            if (striker) striker->fought = now();
+            if (beast != beasts_.end() && striker) beast->second.helpers.insert(striker->record->key);
+        } else if (e.kind == "heal") {
+            // Soigner un combattant, c'est combattre avec lui. Se soigner soi-même ne donne droit à rien, et n'attire personne :
+            // Combat, qui raisonne pour une arène, compte tout soin comme une menace, même à l'autre bout de la zone.
+            Hero *giver = behind(e.by), *taker = behind(e.uid);
+            if (giver) for (auto& row : beasts_) {
+                Unit* beast = fight_.find(bodies_[row.first].uid);
+                if (row.second.life != Life::Up || !beast || beast->threat.empty()) continue;
+                auto& helpers = row.second.helpers;
+                if (taker && giver != taker && helpers.count(taker->record->key)) {
+                    helpers.insert(giver->record->key);
+                    giver->fought = now();
+                } else if (!helpers.count(giver->record->key) && (giver == taker || beast->focus != e.uid)) {
+                    auto t = beast->threat.find(e.by);
+                    if (t != beast->threat.end() && (t->second -= e.amount * library.reference.rules.threat_heal) < 1 - 1e-6) beast->threat.erase(t);
+                }
+            }
         } else if (e.kind == "cast") {
+            if (auto beast = beasts_.find(who); beast != beasts_.end()) beast->second.stirred = now();
             const Unit* u = fight_.find(e.uid);
             if (b.kin != Kin::Hero && u && u->acting) {  // un personnage a déjà donné sa visée dans cast()
                 const Body* goal = body(id_of(u->action.target));
@@ -589,10 +780,8 @@ void Realm::translate() {
                 }
             }
         } else if (e.kind == "ability") {
-            // Un sol laissé derrière soi reste à la hauteur où il est né.
-            const Unit* u = fight_.find(e.uid);
-            const Ability* ab = u ? u->stats.ability(e.id) : nullptr;
-            if (ab) for (auto& fx : ab->effects) if (fx.type == Fx::Zone && fx.on != On::Target && fx.on != On::Follow) mark(e.uid, u->x, u->y, b.at.z);
+            if (auto beast = beasts_.find(who); beast != beasts_.end()) beast->second.stirred = now();
+            plant(e.uid);
         } else if (e.kind == "death") {
             fallen(e.uid);
         } else if (e.kind == "revive") {
@@ -638,12 +827,22 @@ void Realm::scan() {
         }
         lair.awake = false;
     }
-    // Un renfort dont tous les adversaires sont partis ou tombés s'en va.
+    // Sans adversaire, un renfort s'en va et une créature de camp rentre se remettre : ni rage sans fin, ni vie entamée pour le suivant.
+    // Une créature attaquée qui ne peut ni bouger ni frapper renonce aussi : personne ne la vide depuis un perchoir.
     std::vector<Id> idle_ones;
     for (auto& row : beasts_) {
+        Beast& beast = row.second;
         const Unit* u = unit(row.first);
-        if (row.second.camp < 0 && row.second.life == Life::Up && u && u->threat.empty() && now() - row.second.until > rules_.combat) idle_ones.push_back(row.first);
-        else if (u && !u->threat.empty()) row.second.until = now();
+        if (beast.life != Life::Up || !u) continue;
+        const Spot& at = bodies_[row.first].at;
+        if (u->threat.empty() || u->acting || u->has(St::Stun) || u->has(St::Root) || flat(at, beast.anchor) > 1) {
+            beast.anchor = at;
+            beast.stirred = now();
+        }
+        const bool idle = u->threat.empty() && now() - beast.until > rules_.combat;
+        if (!u->threat.empty()) beast.until = now();
+        if (idle && beast.camp < 0) idle_ones.push_back(row.first);
+        else if ((idle && u->engaged >= 0) || now() - beast.stirred > rules_.stuck) go_home(beast, bodies_[row.first]);
     }
     for (Id id : idle_ones) {
         drop(id);
@@ -659,7 +858,9 @@ void Realm::scan() {
         }
     }
     for (auto& h : heroes_) if (!h.second.with.empty() && !reachable(h.first, h.second.with)) close(h.second);
+    for (auto& z : fight_.zones) if (auto it = grounds_.find({z.source, {z.x, z.y}}); it != grounds_.end()) it->second.seen = now();
     for (auto it = grounds_.begin(); it != grounds_.end();) it = now() - it->second.seen > 5 ? grounds_.erase(it) : std::next(it);
+    for (auto it = masked_.begin(); it != masked_.end();) it = now() >= it->second ? masked_.erase(it) : std::next(it);
 }
 
 void Realm::lives() {
@@ -674,10 +875,16 @@ void Realm::lives() {
             const bool held = left != remains_.end();
             if (now() < (held ? left->second.until : beast.until)) continue;
             if (held) {
-                for (auto& share : left->second.shares) {
+                // Rien ne se perd : ce que personne n'a ramassé rejoint le sac de son propriétaire, même absent.
+                auto& shares = left->second.shares;
+                for (auto share = shares.begin(); share != shares.end();) {
+                    Record& record = records_[share->first];
                     std::string error;
-                    deliver(records_[share.first], share.second, "wild", error);
+                    if (!deliver(record, share->second, "wild", error)) { ++share; continue; }
+                    if (const Body* owner = body(record.online)) note("taken", *owner).what = "r:" + std::to_string(row.first);
+                    share = shares.erase(share);
                 }
+                if (!shares.empty()) { left->second.until = now() + rules_.remains_hold; continue; }
                 remains_.erase(left);
             }
             gone.push_back(row.first);
@@ -685,7 +892,15 @@ void Realm::lives() {
         }
         if (!b.driven) {
             const double dx = beast.home.x - b.at.x, dy = beast.home.y - b.at.y, left = std::hypot(dx, dy), stride = std::min(left, pace(row.first) * dt_);
-            if (left > 1e-9) { b.at.x += dx / left * stride; b.at.y += dy / left * stride; b.fx = dx / left; b.fy = dy / left; }
+            b.vx = b.vy = 0;
+            if (left > 1e-9) {
+                b.fx = dx / left;
+                b.fy = dy / left;
+                b.at.x += b.fx * stride;
+                b.at.y += b.fy * stride;
+                b.vx = b.fx * stride / dt_;
+                b.vy = b.fy * stride / dt_;
+            }
         }
         const bool late = now() >= beast.until;
         if (!late && flat(b.at, beast.home) > .8) continue;
@@ -701,17 +916,27 @@ void Realm::lives() {
         beasts_.erase(id);
         loot_.forget("w:" + std::to_string(id));
     }
-    // Une créature qui poursuit quelqu'un le garde en combat, même sans le toucher.
+    // Une créature garde en combat celui qu'elle poursuit et ceux qui la combattent, mais oublie qui est parti loin.
     for (auto& row : beasts_) {
-        const Unit* u = unit(row.first);
-        if (u) for (auto& t : u->threat) {
-            auto h = heroes_.find(id_of(t.first));
-            if (h != heroes_.end()) h->second.fought = now();
+        Unit* u = fight_.find(bodies_[row.first].uid);
+        if (u) for (auto t = u->threat.begin(); t != u->threat.end();) {
+            const Body* who = body(id_of(t->first));
+            if (who && flat(who->at, bodies_[row.first].at) > rules_.sleep) { t = u->threat.erase(t); continue; }
+            auto h = heroes_.find(who ? who->id : 0);
+            if (h != heroes_.end() && (u->focus == t->first || row.second.helpers.count(h->second.record->key))) h->second.fought = now();
+            ++t;
         }
     }
     for (auto& row : heroes_) {
         Unit* u = fight_.find(bodies_[row.first].uid);
         if (!u) continue;
+        if (row.second.stale && !u->acting) {
+            Stats stats;
+            std::string error;
+            row.second.stale = false;
+            if (library.reference.character(build(*row.second.record), stats, error)) dress(*u, stats);
+            note("refit", bodies_[row.first]).what = row.second.record->class_id;
+        }
         if (!u->alive) {
             if (row.second.fell >= 0 && now() - row.second.fell >= rules_.rise_auto) rise(row.second);
         } else if (now() - row.second.fought >= rules_.rest_after && u->hp < u->hp_max) {
@@ -719,8 +944,8 @@ void Realm::lives() {
         }
     }
     leaving_.erase(std::remove_if(leaving_.begin(), leaving_.end(), [&](int uid) {
-        const Unit* u = fight_.find(uid);
-        if (u && !u->alive && !fight_.release(uid)) return false;
+        fight_.withdraw(uid);  // un ami a pu relever quelqu'un qui venait de partir
+        if (!fight_.release(uid)) return false;
         if (size_t(uid) < ids_.size()) ids_[size_t(uid)] = 0;
         return true;
     }), leaving_.end());
@@ -829,6 +1054,7 @@ bool Realm::progress(Record& record, const std::string& quest, const std::string
     const bool moved = !next.active.count(quest) || next.active[quest].step != step;
     record.story = next;
     if (moved) record.touched.erase(quest + "." + step);
+    if (next.done.count(quest)) record.served = epoch + now();
     if (const Body* b = body(record.online)) {
         Note& n = note(next.done.count(quest) ? "quest_done" : "quest_step", *b);
         n.what = quest;
@@ -864,15 +1090,21 @@ std::vector<Subject> Realm::subjects(Id id, const std::string& key) const {
     std::vector<Subject> out;
     const Hero* h = hero(id);
     auto f = fixtures_.find(key);
-    if (!h || f == fixtures_.end() || f->second.kind != "npc") return out;
+    if (!h || f == fixtures_.end()) return out;
     const StoryState& state = h->record->story;
+    const bool person = f->second.kind == "npc";
     for (auto& q : library.story.quests()) {
         const StoryStep* s = library.story.step(state, q.id);
-        if (s && s->npc == f->second.npc && s->zone == f->second.zone) out.push_back({q.id, s->id, at_person(q.id, *s)});
+        if (!s || s->zone != f->second.zone) continue;
+        if (person && s->npc == f->second.npc) out.push_back({q.id, s->id, at_person(q.id, *s)});
+        // Un choix sans personne en face se fait devant l'objet que la carte lui a donné.
+        else if (!s->options.empty() && s->npc.empty() && std::count(f->second.steps.begin(), f->second.steps.end(), q.id + "." + s->id)) out.push_back({q.id, s->id, true});
     }
+    if (!person) return out;
     std::stable_sort(out.begin(), out.end(), [](const Subject& a, const Subject& b) { return a.completes > b.completes; });
+    // Une personne propose ses quêtes là où elle se tient : `q.zone` dit où l'aventure mène, pas où elle commence.
     for (auto& q : library.story.quests())
-        if (q.npc == f->second.npc && q.zone == f->second.zone && !state.active.count(q.id) && !library.story.refusal(state, q.id, world)) out.push_back({q.id, "", false});
+        if (q.npc == f->second.npc && !state.active.count(q.id) && !library.story.refusal(state, q.id, world)) out.push_back({q.id, "", false});
     return out;
 }
 
@@ -891,13 +1123,13 @@ Reply Realm::use(Hero& hero, const std::vector<std::string>& args) {
     }
     const Fixture& f = fixtures_.at(args[0]);
     const Body& b = bodies_[hero.id];
-    if (f.kind == "npc" || f.kind == "chest") {
+    if (f.kind == "npc" || f.kind == "chest" || (f.kind == "clue" && !subjects(hero.id, f.key).empty())) {
         if (hero.with != f.key) {
             close(hero);
             hero.with = f.key;
             note("open", b).what = f.key;
         }
-        if (f.kind == "chest") advance(hero, f);
+        advance(hero, f);
         return yes(f.kind);
     }
     if (f.kind == "door") {
@@ -912,7 +1144,8 @@ Reply Realm::use(Hero& hero, const std::vector<std::string>& args) {
         return yes("door");
     }
     if (f.kind == "loot") {
-        if (r.taken.count(f.key)) return no("Butin déjà ramassé");
+        // Ramassé avant que la quête ne le demande : le lieu compte encore pour elle, le contenu ne revient pas.
+        if (r.taken.count(f.key)) return advance(hero, f) ? yes("clue") : no("Butin déjà ramassé");
         if (!deliver(r, {f.gold, f.items}, "found", why)) return no(why);
         r.taken.insert(f.key);
         advance(hero, f);
@@ -950,7 +1183,8 @@ Reply Realm::answer(Hero& hero, const std::vector<std::string>& args) {
         r.touched[tag].erase(hero.with);
         return no(why);
     }
-    return no("Étape déjà franchie ou pas encore atteinte");
+    const StoryStep* due = library.story.step(hero.record->story, args[0]);
+    return no(due && due->id == args[1] ? "Ce n’est pas la bonne personne" : "Étape déjà franchie ou pas encore atteinte");
 }
 
 Reply Realm::witness(Id id, const std::string& quest, const std::string& step) {
@@ -1009,8 +1243,18 @@ Reply Realm::transfer(Hero& hero, const std::vector<std::string>& args, bool in)
 Reply Realm::idle(Hero& hero) const {
     const Unit* u = unit(hero.id);
     if (!u || !u->alive) return no("Tu es à terre");
-    if (fighting(hero.id) || u->acting || u->dashing) return no("Impossible en combat");
+    // Un coup instantané n'est annoncé qu'au pas suivant : la récupération qu'il impose le trahit déjà.
+    if (fighting(hero.id) || u->acting || u->dashing || now() < u->busy_until) return no("Impossible en combat");
     return yes();
+}
+
+void Realm::dress(Unit& u, const Stats& stats) {
+    const double ratio = u.hp / u.hp_max;
+    u.stats = stats;
+    u.hp_max = stats.hp;
+    u.hp = u.alive ? std::max(1.0, stats.hp * ratio) : 0;
+    u.power = stats.power;
+    u.gauge = std::min(u.gauge, stats.gauge_max);
 }
 
 // Vérifie la construction, paie, puis change les valeurs du combattant. Rien ne bouge si une règle refuse.
@@ -1021,13 +1265,14 @@ Reply Realm::refit(Hero& hero, const Build& next, const std::vector<Transfer>& m
     if (!library.reference.character(next, stats, error)) return no(error);
     if (!ledger.apply(moves, error)) return no(error);
     Unit* u = fight_.find(bodies_[hero.id].uid);
-    const double ratio = u->hp / u->hp_max;
-    if (next.class_id != u->stats.key) u->gauge = 0;
-    u->stats = stats;
-    u->hp_max = stats.hp;
-    u->hp = std::max(1.0, stats.hp * ratio);
-    u->power = stats.power;
-    u->gauge = std::min(u->gauge, stats.gauge_max);
+    if (next.class_id != u->stats.key) {
+        // Rien de l'ancienne école ne passe à la nouvelle : ni jauge, ni bouclier, ni invocation, ni bienfait qu'on s'est donné.
+        u->gauge = 0;
+        u->shield = 0;
+        u->statuses.erase(std::remove_if(u->statuses.begin(), u->statuses.end(), [&](const StatusRow& s) { return s.source == u->uid; }), u->statuses.end());
+        dismiss(u->uid);
+    }
+    dress(*u, stats);
     Record& r = *hero.record;
     r.class_id = next.class_id;
     r.ranks[r.class_id] = next.ranks;
@@ -1049,7 +1294,7 @@ Reply Realm::equip(Hero& hero, const std::vector<std::string>& args) {
         next.gear.erase(at);
     };
     if (next.gear.count(slot->second)) {
-        if (next.gear[slot->second] == args[0]) return no("Arme déjà équipée");
+        if (next.gear[slot->second] == args[0]) return no("Cette pièce est déjà portée");
         shed(slot->second);
     }
     const std::string& owner = library.wearer.at(args[0]);
@@ -1098,6 +1343,7 @@ Reply Realm::voie(Hero& hero, const std::vector<std::string>& args) {
 }
 
 Reply Realm::rank(Hero& hero, const std::vector<std::string>& args) {
+    if (library.innate.count(args[0])) return no("Les techniques de voie n’ont pas de rang");
     Record& r = *hero.record;
     Build next = build(r);
     auto it = next.ranks.find(args[0]);
@@ -1108,6 +1354,7 @@ Reply Realm::rank(Hero& hero, const std::vector<std::string>& args) {
 }
 
 Reply Realm::mutate(Hero& hero, const std::vector<std::string>& args) {
+    if (library.innate.count(args[0])) return no("Les techniques de voie n’ont pas de mutation");
     Build next = build(*hero.record);
     if (args.size() > 1) next.mutations[args[0]] = args[1];
     else if (!next.mutations.erase(args[0])) return no("Aucune mutation à retirer");
@@ -1126,7 +1373,7 @@ Reply Realm::respec(Hero& hero, const std::vector<std::string>&) {
 Reply Realm::rise(Hero& hero, const std::vector<std::string>&) {
     const Unit* u = unit(hero.id);
     if (!u || u->alive) return no("Tu es déjà debout");
-    if (now() - hero.fell < rules_.rise_wait) return no("Encore un instant");
+    if (hero.fell < 0 || now() - hero.fell < rules_.rise_wait) return no("Encore un instant");  // tombé dans ce pas : pas encore constaté
     rise(hero);
     return yes("rise");
 }

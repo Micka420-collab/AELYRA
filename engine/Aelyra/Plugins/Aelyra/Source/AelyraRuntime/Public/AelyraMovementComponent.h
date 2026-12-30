@@ -41,6 +41,9 @@ public:
 	// Tourne le corps vers un point le temps d'un geste.
 	void Face(const FVector& Point, float Duration);
 
+	// Corrections reçues du serveur depuis le début : la mesure d'une bonne prédiction, montrée par l'écran d'essai.
+	int32 GetCorrections() const { return Corrections; }
+
 	virtual void BeginPlay() override;
 	virtual float GetMaxSpeed() const override;
 	virtual bool CanAttemptJump() const override;
@@ -54,6 +57,8 @@ protected:
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
 	virtual bool ServerExceedsAllowablePositionError(float ClientTimeStamp, float DeltaTime, const FVector& Accel, const FVector& ClientWorldLocation, const FVector& RelativeClientLocation, FMovementBaseInterfaceData* ClientMovementBaseInterfaceData, FName ClientBaseBoneName, uint8 ClientMovementMode) override;
 	using UCharacterMovementComponent::ServerExceedsAllowablePositionError;
+	virtual void OnClientCorrectionReceived(FNetworkPredictionData_Client_Character& ClientData, float TimeStamp, FVector NewLocation, FVector NewVelocity, FMovementBaseInterfaceData* NewMovementBaseInterfaceData, FName NewBaseBoneName, bool bHasBase, bool bBaseRelativePosition, uint8 ServerMovementMode, FVector ServerGravityDirection) override;
+	using UCharacterMovementComponent::OnClientCorrectionReceived;
 
 private:
 	friend class FAelyraSavedMove;
@@ -68,6 +73,7 @@ private:
 	float ForgiveDistance = 0;
 	double FaceUntil = 0;
 	float FaceYaw = 0;
+	int32 Corrections = 0;
 	UPROPERTY(Transient) TObjectPtr<UAelyraCombatComponent> Combat;
 	FAelyraMoveDataContainer MoveData;
 
