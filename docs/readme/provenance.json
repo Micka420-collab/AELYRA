@@ -1,0 +1,283 @@
+{
+  "objet": "Chaque image de la page d'accueil : d'où elle vient, sous quels droits, et avec quoi la refaire.",
+  "etat": "en ligne",
+  "budget_eur": 0,
+  "essai": "tests/readme",
+  "familles": {
+    "cite": {
+      "nature": "ambiance",
+      "mention": "Image d’ambiance",
+      "origine": "Tableau fourni par Micka pour le projet, outil d'origine à préciser. Mouvement, version de nuit, cadrages et titre calculés pour cette page.",
+      "licence": "Tous droits réservés. Titre en Cinzel, SIL Open Font License 1.1.",
+      "outil": "Atelier du README, dossier « cite »"
+    },
+    "quai": {
+      "nature": "ambiance",
+      "mention": "Image d’ambiance",
+      "origine": "Personnages, vêtements, lanternes, voile et ponton modélisés et rendus dans Blender pour cette page. Corps de départ : données MPFB2, communauté MakeHuman. Port repris de la cité de nuit.",
+      "licence": "Tous droits réservés. Données MPFB2 : CC0 1.0.",
+      "outil": "Atelier du README, dossier « quai »"
+    },
+    "carte": {
+      "nature": "animation",
+      "mention": "Animation faite à partir des cartes du jeu",
+      "origine": "Carte du monde et plan du quai d'Oréa, créations originales de tools/interface/art. Corps du Titan, mer et nuages calculés pour cette page.",
+      "licence": "Tous droits réservés.",
+      "outil": "Atelier du README, dossier « carte »"
+    },
+    "ronde": {
+      "nature": "animation",
+      "mention": "Calculé par le code du jeu",
+      "origine": "Positions et rencontres de tools/world/ronde.py, vignettes des cartes du jeu.",
+      "licence": "Tous droits réservés. Lettres tracées d'après Alegreya, SIL Open Font License 1.1.",
+      "outil": "Atelier du README, dossier « ronde »"
+    },
+    "lanternes": {
+      "nature": "objet",
+      "mention": null,
+      "origine": "Icône de lanterne du jeu, produite par tools/interface/art.",
+      "licence": "Tous droits réservés.",
+      "outil": "Atelier du README, dossier « lanternes »"
+    },
+    "objets": {
+      "nature": "objet",
+      "mention": null,
+      "origine": "Icônes originales du jeu, produites par tools/interface/art et réduites à 160 pixels.",
+      "licence": "Tous droits réservés.",
+      "outil": "tools/interface/art"
+    },
+    "garde": {
+      "nature": "rendu",
+      "mention": "Rendu Blender",
+      "origine": "Garde de cendre de l'atelier des personnages, vu dans Blender.",
+      "licence": "Tous droits réservés. Données MPFB2 : CC0 1.0.",
+      "outil": "tools/personnages"
+    },
+    "captures": {
+      "nature": "capture",
+      "mention": "Deux vraies captures",
+      "origine": "Éditeur Unreal 5.9, carte du quai d'Oréa, 30 décembre 2026. Recadrées et réduites, sans autre retouche. Aucun personnage visible.",
+      "licence": "Tous droits réservés. Ressources de tiers visibles : assets/library/CREDITS.md.",
+      "outil": "Unreal Editor 5.9, puis atelier du README, dossier « captures »"
+    }
+  },
+  "fichiers": {
+    "capture-banque.webp": {
+      "id": "ael-readme-capture-banque-webp",
+      "famille": "captures",
+      "octets": 46000,
+      "sha256": "c92e5a9f7c6217b8d90eb8d8cf6d47793157c750480eab215e81d11375c614d0"
+    },
+    "capture-ponton.webp": {
+      "id": "ael-readme-capture-ponton-webp",
+      "famille": "captures",
+      "octets": 82684,
+      "sha256": "19c7b6065be9f293fc40343a87ab6130ee6f3d2878e13ef3865577d9cb0e90ba"
+    },
+    "carte-telephone.avif": {
+      "id": "ael-readme-carte-telephone-avif",
+      "famille": "carte",
+      "octets": 648709,
+      "sha256": "c83c3619626aaa92b5f94bb5098e0d8e8ce9c54fc630a6d41f655cc6538ba801"
+    },
+    "carte.avif": {
+      "id": "ael-readme-carte-avif",
+      "famille": "carte",
+      "octets": 1219632,
+      "sha256": "6cc3684ae0b345cbed7f6a4d9d43ef3edf80ef3a09560c580d5e40edf10370b4"
+    },
+    "carte.webp": {
+      "id": "ael-readme-carte-webp",
+      "famille": "carte",
+      "octets": 147342,
+      "sha256": "26e2f43f2c792858144f348df4d0a2bba70d1e313b4748ca0acfa49c5563027f"
+    },
+    "cite-jour-telephone.avif": {
+      "id": "ael-readme-cite-jour-telephone-avif",
+      "famille": "cite",
+      "octets": 542661,
+      "sha256": "d5df130762ffcfebae718c1d4a5712c88bb2a2cb2eb72a5ee03fda426f84861a"
+    },
+    "cite-jour-telephone.webp": {
+      "id": "ael-readme-cite-jour-telephone-webp",
+      "famille": "cite",
+      "octets": 101112,
+      "sha256": "9be02a55c268edde56ba767b20c882cbf9c034a92cab5cd6f76e00253885c9a9"
+    },
+    "cite-jour.avif": {
+      "id": "ael-readme-cite-jour-avif",
+      "famille": "cite",
+      "octets": 1131220,
+      "sha256": "a1152736a0c97b682c3220da45a0e2584ae1170bf2211abb4517d3de694ce710"
+    },
+    "cite-jour.webp": {
+      "id": "ael-readme-cite-jour-webp",
+      "famille": "cite",
+      "octets": 180002,
+      "sha256": "359e535881c586526bb8ef62de72abe3bb895d22465cbf5342a6fa2a1e293593"
+    },
+    "cite-nuit-telephone.avif": {
+      "id": "ael-readme-cite-nuit-telephone-avif",
+      "famille": "cite",
+      "octets": 405743,
+      "sha256": "4faa3b63a5b0c451da938bbec17dc14502fbbf6cb762e12c48c504cdc6fd4f11"
+    },
+    "cite-nuit-telephone.webp": {
+      "id": "ael-readme-cite-nuit-telephone-webp",
+      "famille": "cite",
+      "octets": 59788,
+      "sha256": "d4c6f7613e319a86db504f66e698a7a9cbe09e380d8faeb036b9ac1d604e88a4"
+    },
+    "cite-nuit.avif": {
+      "id": "ael-readme-cite-nuit-avif",
+      "famille": "cite",
+      "octets": 903095,
+      "sha256": "797b8bed76b76839cb6b10fc145423cb45c78c79128dafa4103d510527c51e1a"
+    },
+    "cite-nuit.webp": {
+      "id": "ael-readme-cite-nuit-webp",
+      "famille": "cite",
+      "octets": 109860,
+      "sha256": "7ed93e18f42d35236b9e876133dfef46728d34430221e611b03a7902ef7e30d0"
+    },
+    "garde-de-cendre.webp": {
+      "id": "ael-readme-garde-de-cendre-webp",
+      "famille": "garde",
+      "octets": 37446,
+      "sha256": "0c0c96b09e672a966c94766cdb081192ba1ce02be26ad849a581eb1f056e6f09"
+    },
+    "lanternes.svg": {
+      "id": "ael-readme-lanternes-svg",
+      "famille": "lanternes",
+      "octets": 15700,
+      "sha256": "4dd8d62d1c2c018a36f904d18516229c1d062f8fd905ec5a5f5bef5a078275b3"
+    },
+    "lanternes.webp": {
+      "id": "ael-readme-lanternes-webp",
+      "famille": "lanternes",
+      "octets": 36250,
+      "sha256": "670f02ed0781405c8e33aebce390bc9b4bf386570a172787850bc14e3d5a4b41"
+    },
+    "objet-craft-bench.webp": {
+      "id": "ael-readme-objet-craft-bench-webp",
+      "famille": "objets",
+      "octets": 6880,
+      "sha256": "0f04e720cfaf60d9879971fce1523d85b77b2beb1869752cd404ad9be0cf8da3"
+    },
+    "objet-echo-staff.webp": {
+      "id": "ael-readme-objet-echo-staff-webp",
+      "famille": "objets",
+      "octets": 5776,
+      "sha256": "65778742206f3408b2c9b7f5ca96ae72a9505d45623a1f575c665c4c3157f53a"
+    },
+    "objet-glider-harness.webp": {
+      "id": "ael-readme-objet-glider-harness-webp",
+      "famille": "objets",
+      "octets": 9576,
+      "sha256": "d306ceb64d1a445cbbdda7c1b89ac729e403e0b7edccda618abf46710ae9e771"
+    },
+    "objet-hearth-feast.webp": {
+      "id": "ael-readme-objet-hearth-feast-webp",
+      "famille": "objets",
+      "octets": 9038,
+      "sha256": "c7a7813c1e05e205419d7fabe32a77b5531566b61770bc0d0cc596c284370ce4"
+    },
+    "objet-iron-suture.webp": {
+      "id": "ael-readme-objet-iron-suture-webp",
+      "famille": "objets",
+      "octets": 5388,
+      "sha256": "9588f6d98665ddbf1f5022f2be79947da5b5d147e608fd743bbe7d3122f19dd6"
+    },
+    "objet-lineage-pollen.webp": {
+      "id": "ael-readme-objet-lineage-pollen-webp",
+      "famille": "objets",
+      "octets": 9368,
+      "sha256": "378fcd31ad818c3146fabe8f064eb9e526d2de76d68b3c2830e7bacb118c8875"
+    },
+    "objet-name-bell.webp": {
+      "id": "ael-readme-objet-name-bell-webp",
+      "famille": "objets",
+      "octets": 5920,
+      "sha256": "c76e96e34483f25efd6dab1ee1b35b9921732d1394bb5fb109ed6c1460f533ba"
+    },
+    "objet-quay-map.webp": {
+      "id": "ael-readme-objet-quay-map-webp",
+      "famille": "objets",
+      "octets": 6902,
+      "sha256": "2ea7ebd3ab580b34efeec3db11f3a57c78e7c469a7b11553699cbc5b612fecbc"
+    },
+    "objet-rib-bow.webp": {
+      "id": "ael-readme-objet-rib-bow-webp",
+      "famille": "objets",
+      "octets": 6706,
+      "sha256": "ec5013071570ef47fd2011f700f0f63571d486c288cef3fc48f7a1cb18b37e76"
+    },
+    "objet-rib-chest.webp": {
+      "id": "ael-readme-objet-rib-chest-webp",
+      "famille": "objets",
+      "octets": 7474,
+      "sha256": "5b1b3615d965aaf86bf6c220c578f58da0dc4d4aa2ac80a5891fc493ae52bd4c"
+    },
+    "objet-saddle-wind.webp": {
+      "id": "ael-readme-objet-saddle-wind-webp",
+      "famille": "objets",
+      "octets": 9532,
+      "sha256": "1fdbb34c3fa1a33c98b8303722aa6a6a5aca1eeac38bcf168381b22777ac9643"
+    },
+    "objet-strata-axe.webp": {
+      "id": "ael-readme-objet-strata-axe-webp",
+      "famille": "objets",
+      "octets": 6186,
+      "sha256": "b557697dc02f0ba2e9d3fa266693bbc20c92b490ae8f6823acfe4a274872e6b6"
+    },
+    "quai-apres-telephone.webp": {
+      "id": "ael-readme-quai-apres-telephone-webp",
+      "famille": "quai",
+      "octets": 50916,
+      "sha256": "1956160f058213235a7bb5a698c8e222dc2d577b15fd0ed89bd3845fd593a7e0"
+    },
+    "quai-apres.webp": {
+      "id": "ael-readme-quai-apres-webp",
+      "famille": "quai",
+      "octets": 98352,
+      "sha256": "3cd71829248d305c9e66737b039303230cdcd31bba5b7e691928552f511d8dab"
+    },
+    "quai-avant-telephone.webp": {
+      "id": "ael-readme-quai-avant-telephone-webp",
+      "famille": "quai",
+      "octets": 52016,
+      "sha256": "8247e815ef36bcc4e7787c3c9f3661ca194294a13e562c8c1777f6fcfd428b8a"
+    },
+    "quai-avant.webp": {
+      "id": "ael-readme-quai-avant-webp",
+      "famille": "quai",
+      "octets": 101060,
+      "sha256": "424559be7a8c256c3cc1c61dafb1a081431c48b1f72fa5ac047d1f04fb9dcd46"
+    },
+    "quai-telephone.avif": {
+      "id": "ael-readme-quai-telephone-avif",
+      "famille": "quai",
+      "octets": 452329,
+      "sha256": "bb5d91bd9a0b96cf8b167c39659eaff057faf9e40978e583f96436ae302943ce"
+    },
+    "quai.avif": {
+      "id": "ael-readme-quai-avif",
+      "famille": "quai",
+      "octets": 959343,
+      "sha256": "362c3fc81d4c7c91504cdc8ead1329cff47aab454d1884d48278ae324eae3aea"
+    },
+    "ronde.svg": {
+      "id": "ael-readme-ronde-svg",
+      "famille": "ronde",
+      "octets": 247092,
+      "sha256": "f9e6e14d45dc437018b213306225c3c99d62d28e481e5f2ee2c19e345734f785"
+    },
+    "ronde.webp": {
+      "id": "ael-readme-ronde-webp",
+      "famille": "ronde",
+      "octets": 91746,
+      "sha256": "8ef41f3d78ece7c11fe368efc05bcf5832f887aae66cdfc9d88778436bf7b358"
+    }
+  },
+  "atelier": "Les scripts qui refont ces images sont dans les fichiers du projet, dossier readme/atelier, avec leur mode d'emploi. Ils ne sont pas publiés ici."
+}
