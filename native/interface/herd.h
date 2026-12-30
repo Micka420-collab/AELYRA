@@ -10,7 +10,7 @@
 
 #include "catalog.h"
 
-namespace aelyra::ui {
+namespace aelyra::ui::herd {                                      // des noms courts, à l’abri de ceux des autres écrans
 
 inline constexpr int kGauges = 4, kAptitudes = 4, kStrains = 6, kForms = 4, kGear = 3;
 inline constexpr int kRobes = kStrains * (kStrains + 1) / 2;       // six robes pures et quinze mêlées
@@ -130,4 +130,4 @@ struct HerdBook {
 bool read_beast(const Json& row, const HerdRules& rules, Beast& out);
 bool read_place(const Json& row, Place& out);
 
-}  // namespace aelyra::ui
+}  // namespace aelyra::ui::herd

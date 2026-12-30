@@ -182,17 +182,25 @@ bool Inventory::show(const std::string& item) {
 
 // ---------------------------------------------------------------- Gestes
 
+bool Inventory::other_class(const std::string& id) const {
+    const std::string& owner = catalog_.item(id).class_id;
+    return !owner.empty() && owner != class_;
+}
+
 Inventory::Offer Inventory::offer(const std::string& id, int slot) const {
     if (id.empty()) return {};
     const ItemInfo& item = catalog_.item(id);
-    if (slot >= 0) return {"Retirer", "gear.unequip", {kGear[slot].id}, slot == 0 ? "Une arme de classe est nécessaire" : ""};
+    if (slot >= 0) return {"Retirer", "unequip", {kGear[slot].id}, slot == 0 ? "Une arme de classe est nécessaire" : ""};
     if (!item.slot.empty() && slot_of(item.slot) >= 0) {
-        Offer o{"Équiper", "gear.equip", {item.slot, id}, ""};
-        if (!item.class_id.empty() && item.class_id != class_) o.why = "Réservé à la classe " + catalog_.class_name(item.class_id);
-        else if (item.min_level > level_) o.why = "Demande le niveau\u00A0" + number(item.min_level);
+        Offer o{"Équiper", "equip", {id}, ""};
+        if (other_class(id)) {
+            if (item.slot == "weapon") o.text = "Changer de classe";    // l'arme fait la classe
+            else o.why = "Réservé à la classe " + catalog_.class_name(item.class_id);
+        }
+        if (o.why.empty() && item.min_level > level_) o.why = "Demande le niveau\u00A0" + number(item.min_level);
         return o;
     }
-    if (item.category == "consumable" && item.meal) return {"Manger", "meal.eat", {id}, ""};
+    if (item.category == "consumable" && item.meal) return {"Manger", "meal.eat", {id}, can("meal.eat") ? "" : kLater};
     if (item.category == "housing") return {"Aller à la demeure", "ouvrir_ecran", {"Demeure"}, ""};
     if (pocket(item.category) == 4) return {"Aller aux montures", "ouvrir_ecran", {"Montures"}, ""};
     return {};
@@ -206,6 +214,14 @@ bool Inventory::send(const Offer& o) {
         Dialog d;
         d.tag = "manger " + o.args[0]; d.title = "Changer de repas ?"; d.yes = "Manger";
         d.text = catalog_.item(meal_).name + " agit encore " + duration(meal_until_ - now_) + ". Un seul repas compte à la fois.";
+        confirm(d);
+        return true;
+    }
+    if (o.verb == "equip" && other_class(o.args[0])) {
+        const ItemInfo& arm = catalog_.item(o.args[0]);
+        Dialog d;
+        d.tag = "classe " + o.args[0]; d.title = "Changer de classe ?"; d.yes = "Changer";
+        d.text = "Avec " + arm.name + ", tu deviens " + catalog_.class_name(arm.class_id) + ". Tes techniques changent, et les pièces réservées à ta classe actuelle retournent au sac.";
         confirm(d);
         return true;
     }
@@ -266,6 +282,7 @@ void Inventory::wrote(const std::string& field, const std::string& text) {
 }
 
 void Inventory::ask_repair() {
+    if (!can("gear.repair")) { notice_ = kLater; cue("Refuser"); return; }
     if (wear_.cost <= 0) { notice_ = "Rien à réparer"; cue("Refuser"); return; }
     if (gold_ <= 0) { notice_ = "Il te faut au moins une pièce d’or"; cue("Refuser"); return; }
     Dialog d;
@@ -278,6 +295,7 @@ void Inventory::ask_repair() {
 void Inventory::confirmed(const std::string& tag, long long) {
     if (tag == "reparer") ask("gear.repair");
     else if (tag.compare(0, 7, "manger ") == 0) ask("meal.eat", {tag.substr(7)});
+    else if (tag.compare(0, 7, "classe ") == 0) ask("equip", {tag.substr(7)});
 }
 
 std::string Inventory::grab(const std::string& widget) {
@@ -286,7 +304,7 @@ std::string Inventory::grab(const std::string& widget) {
     if (zone == "Tenue" && slot < kSlots && !worn_[size_t(slot)].empty()) return icon(worn_[size_t(slot)]);
     if (zone != "Case" || !focus_.zone(zone).holds(slot)) return "";
     const std::string& id = shown_[size_t(focus_.zone(zone).index(slot))];
-    return offer(id, -1).verb == "gear.equip" ? icon(id) : "";
+    return offer(id, -1).verb == "equip" ? icon(id) : "";
 }
 
 bool Inventory::drop(const std::string& from, const std::string& to) {
@@ -298,7 +316,7 @@ bool Inventory::drop(const std::string& from, const std::string& to) {
     if (a == "Case" && b == "Tenue" && focus_.zone(a).holds(i)) {
         const std::string id = shown_[size_t(focus_.zone(a).index(i))];
         const Offer o = offer(id, -1);
-        if (o.verb == "gear.equip" && j != slot_of(o.args[0])) { notice_ = "Cette pièce ne va pas là"; cue("Refuser"); used = true; }
+        if (o.verb == "equip" && j != slot_of(catalog_.item(id).slot)) { notice_ = "Cette pièce ne va pas là"; cue("Refuser"); used = true; }
         else used = send(o);
     } else if (a == "Tenue" && b == "Case" && i < kSlots && !worn_[size_t(i)].empty()) used = send(offer(worn_[size_t(i)], i));
     if (used) refresh();
@@ -328,7 +346,7 @@ void Inventory::draw_stats(const std::string& id, int slot) {
     long long hp = 0, power = 0;
     const ItemInfo& item = catalog_.item(id);
     const int into = slot >= 0 ? slot : id.empty() ? -1 : slot_of(item.slot);
-    const bool fits = slot < 0 && into >= 0 && offer(id, -1).why.empty();
+    const bool fits = slot < 0 && into >= 0 && !other_class(id) && offer(id, -1).why.empty();
     if (fits) {
         auto of = [&](const std::string& who) { auto it = boosts_.find(who); return it == boosts_.end() ? Boost() : it->second; };
         const Boost next = of(id), old = of(worn_[size_t(into)]);
@@ -344,6 +362,7 @@ void Inventory::draw_stats(const std::string& id, int slot) {
     line(2, "Armure", number(whole(figures_.armor)), 0);
     line(3, "Vitesse", tenth(figures_.speed) + "\u00A0m/s", 0);
 
+    view_.shown("Usure", can("gear.repair"));                     // un serveur qui ne répare pas ne dit pas non plus l'usure
     view_.value("Usure_Barre", 1 - wear_.share);
     view_.text("Usure_Texte", wear_.worn_out ? "Hors d’usage" : wear_.cost > 0 ? "État " + number(whole(100 * (1 - wear_.share))) + "\u202F%" : "Comme neuf");
     draw_button(view_, "Reparer_00", wear_.cost > 0 ? "Réparer, " + number(wear_.cost) + "\u00A0or" : "Rien à réparer", wear_.cost > 0, lit("Reparer", 0));
@@ -352,7 +371,7 @@ void Inventory::draw_stats(const std::string& id, int slot) {
 void Inventory::draw_meal() {
     const bool on = !meal_.empty() && meal_until_ > now_;
     view_.shown("Repas", on);
-    view_.shown("Repas_Vide", !on);
+    view_.shown("Repas_Vide", !on && can("meal.eat"));
     if (!on) return;
     view_.image("Repas_Icone", icon(meal_));
     view_.text("Repas_Nom", catalog_.item(meal_).name);

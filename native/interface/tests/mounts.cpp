@@ -8,6 +8,8 @@
 
 namespace aelyra::ui::test {
 
+using namespace herd;
+
 namespace {
 
 using Args = std::vector<std::string>;
@@ -330,7 +332,7 @@ void requests(Bench& b, Json state) {
             check(b.press("Choix", int(i)).empty(), "poser demande d'abord");
             if (!why.empty()) {
                 ++full; check(text(v, "Avis") == why, why);
-                if (why == book.missing(options[i])) check(text(v, Focus::name("Choix", int(i)) + "_Compte") == "0 dans ton sac" && text(v, Focus::name("Choix", int(i)) + "_Detail").find("par h") != std::string::npos, "un objet absent montre son effet");
+                if (why == book.missing(options[i])) for (const char* part : {"par h", "Aucun dans ton sac"}) check(text(v, Focus::name("Choix", int(i)) + "_Detail").find(part) != std::string::npos, "un objet absent montre son effet et le dit");
                 continue;
             }
             check(v.dialog().open, "question de pose"); b.look("question de pose");

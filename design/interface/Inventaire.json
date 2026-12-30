@@ -69,7 +69,7 @@
         {"type": "TextBlock", "name": "Trier_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
        ]}
       ]},
-      {"type": "HorizontalBox", "name": "Bourse", "slot": {"x": 1372, "y": 100, "pivot": [1, 0]}, "children": [
+      {"type": "HorizontalBox", "name": "Bourse", "slot": {"x": 1372, "y": 113, "pivot": [1, 0]}, "children": [
        {"type": "TextBlock", "name": "Bourse_Or", "text": "", "font": "Section", "slot": {"halign": "right", "valign": "center"}},
        {"type": "Image", "image": "UI/ICO_Pieces", "w": 28, "h": 28, "slot": {"halign": "center", "valign": "center", "pad": [8, 2, 0, 0]}}
       ]},
@@ -143,14 +143,16 @@
         {"type": "TextBlock", "name": "StatLigne_03_Valeur", "text": "", "font": "Corps", "slot": {"halign": "right", "valign": "center"}, "styles": {"Egal": {"color": "#F3EDDF"}, "Plus": {"color": "#8FE0A8"}, "Moins": {"color": "#FF9C8A"}}}
        ]}
       ]},
-      {"type": "TextBlock", "text": "Équipement", "font": "Petit", "slot": {"x": 124, "y": 634, "w": 90, "h": 22}},
-      {"type": "TextBlock", "name": "Usure_Texte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 264, "y": 634, "w": 140, "h": 22}},
-      {"type": "Image", "image": "UI/Jauge", "slot": {"x": 124, "y": 657, "w": 280, "h": 14}},
-      {"type": "ProgressBar", "name": "Usure_Barre", "image": "UI/JaugePleine", "w": 272, "h": 8, "slot": {"x": 128, "y": 660, "w": 272, "h": 8}},
-      {"type": "Overlay", "name": "Reparer_00", "hit": true, "slot": {"x": 146, "y": 676, "w": 236, "h": 40}, "children": [
-       {"type": "Image", "name": "Reparer_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
-       {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
-        {"type": "TextBlock", "name": "Reparer_00_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
+      {"type": "CanvasPanel", "name": "Usure", "slot": {"x": 124, "y": 634, "w": 280, "h": 84}, "children": [
+       {"type": "TextBlock", "text": "Équipement", "font": "Petit", "slot": {"x": 0, "y": 0, "w": 90, "h": 22}},
+       {"type": "TextBlock", "name": "Usure_Texte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 140, "y": 0, "w": 140, "h": 22}},
+       {"type": "Image", "image": "UI/Jauge", "slot": {"x": 0, "y": 23, "w": 280, "h": 14}},
+       {"type": "ProgressBar", "name": "Usure_Barre", "image": "UI/JaugePleine", "w": 272, "h": 8, "slot": {"x": 4, "y": 26, "w": 272, "h": 8}},
+       {"type": "Overlay", "name": "Reparer_00", "hit": true, "slot": {"x": 22, "y": 42, "w": 236, "h": 40}, "children": [
+        {"type": "Image", "name": "Reparer_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
+         {"type": "TextBlock", "name": "Reparer_00_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
+        ]}
        ]}
       ]},
       {"type": "CanvasPanel", "name": "Repas", "slot": {"x": 124, "y": 724, "w": 280, "h": 46}, "shown": false, "children": [

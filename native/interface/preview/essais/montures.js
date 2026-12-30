@@ -6,8 +6,8 @@ const JAUGES = ["satiety", "rest", "trust", "spark"];
 export default {
   ecran: "Montures", nom: "Montures", touche: "KeyO",
   // Téléphone tenu droit : la liste, puis la page en trois volets.
-  pages: [["Troupeau", 104], ["Fiche", 484], ["Suite", 804], ["Agir", 1098]],
-  suite: nom => /^Ligne_\d+$/.test(nom) ? 1 : /^Forme_\d+$|^Harnais_\d+$/.test(nom) ? 3 : -1,
+  pages: [["Troupeau", 104], ["Fiche", 484], ["Suite", 776], ["Agir", 980]],
+  suite: nom => /^Ligne_\d+$/.test(nom) ? 1 : /^(Forme|Harnais|Parent)_\d+$/.test(nom) ? 3 : -1,
   aide: "Les bêtes viennent d’une partie d’essai. Fais passer le temps pour voir vivre les jauges, les récoltes et la gestation.",
 
   demarrer(jeu, donnees) {

@@ -6,9 +6,9 @@ from .data import StoryError
 MAX_LINE = 180
 MAX_SUMMARY = 260
 # Longueur maximale des autres textes affichés, selon leur champ.
-LIMITS = {"title": 48, "name": 48, "honor": 32, "hook": MAX_SUMMARY, "replay": MAX_SUMMARY} | dict.fromkeys(
+LIMITS = {"title": 48, "name": 48, "people": 48, "word": 48, "honor": 32, "hook": MAX_SUMMARY, "replay": MAX_SUMMARY} | dict.fromkeys(
     ("solo", "group", "play", "who", "wants", "tell", "echoes", "text", "objective", "twist", "label",
-     "stele", "heart"), MAX_LINE)
+     "stele", "heart", "far", "gait", "custom", "market", "home", "ferry", "secret", "call"), MAX_LINE)
 TOKEN = re.compile(r"\{(\w*)\}")
 FORBIDDEN = set("{}<>\n\t'\"—–")
 # Ni le personnage ni Mahé n'ont de genre imposé : on évite les accords qui en supposent un.

@@ -7,6 +7,17 @@ export const MOUSE = { Enter: 0, Leave: 1, Click: 2, WheelUp: 3, WheelDown: 4, S
 const FLEX = { left: "flex-start", top: "flex-start", center: "center", right: "flex-end", bottom: "flex-end", fill: "stretch" };
 const pt = v => `${v}px`;
 
+// Bords d'une image étirable : un seul facteur les réduit quand la case est plus petite que la partie visible.
+// Même calcul que frame() dans native/interface/layout.cpp.
+const bords = new ResizeObserver(liste => { for (const { target: e } of liste) tailler(e); });
+function tailler(e) {
+  const a = e.cadre; if (!a) return;
+  const W = e.offsetWidth, H = e.offsetHeight, [w, h] = a.size, [l, t, r, b] = a.bleed || [0, 0, 0, 0], sx = W / (w - l - r), sy = H / (h - t - b);
+  const k = Math.min(1, sx, sy), kx = a.slices ? k : sx, ky = a.slices ? k : sy, [cl, ct, cr, cb] = a.slices || [0, 0, 0, 0];
+  e.style.borderImageWidth = `${ct * h * ky}px ${cr * w * kx}px ${cb * h * ky}px ${cl * w * kx}px`;
+  e.style.borderImageOutset = `${t * ky}px ${r * kx}px ${b * ky}px ${l * kx}px`;
+}
+
 export class Ecran {
   constructor(sheet, art) { this.sheet = sheet; this.art = art; this.named = new Map(); this.missing = new Set(); this.root = this.make(sheet.root, null); this.root.classList.add("racine"); }
 
@@ -69,16 +80,19 @@ export class Ecran {
     if (!key) return;
     if (!a) { this.missing.add(key); e.classList.add("manque"); return; }
     e.classList.remove("manque");
-    if (a.slices) {
-      const [l, t, r, b] = a.slices, [w, h] = a.size;
+    if (a.slices || a.bleed) {
+      const [l, t, r, b] = a.slices || [0, 0, 0, 0];
       st.borderStyle = "solid"; st.borderColor = "transparent"; st.borderWidth = 0;
-      st.borderImageSource = `url(${a.url})`; st.borderImageSlice = `${t * 100}% ${r * 100}% ${b * 100}% ${l * 100}% fill`;
-      st.borderImageWidth = `${t * h}px ${r * w}px ${b * h}px ${l * w}px`; st.borderImageRepeat = "stretch";
+      st.borderImageSource = `url(${a.url})`; st.borderImageSlice = `${t * 100}% ${r * 100}% ${b * 100}% ${l * 100}% fill`; st.borderImageRepeat = "stretch";
+      e.cadre = a; tailler(e); bords.observe(e);
       return;
     }
+    e.cadre = null;
+    const [x, y, w, h, W, H] = a.cell || [0, 0, 1, 1, 1, 1];                  // les icônes partagent une planche : une seule image à charger
+    const taille = `${100 * W / w}% ${100 * H / h}%`, place = `${W > w ? 100 * x / (W - w) : 50}% ${H > h ? 100 * y / (H - h) : 50}%`;
     st.backgroundImage = `url(${a.url})`;
-    st.backgroundSize = e.w.name === "Decor" ? "cover" : "100% 100%"; st.backgroundPosition = "center"; st.backgroundRepeat = "no-repeat";
-    if (tint && tint.toUpperCase() !== "#FFFFFF") { st.backgroundColor = tint; st.backgroundBlendMode = "multiply"; st.maskImage = `url(${a.url})`; st.maskSize = "100% 100%"; }
+    st.backgroundSize = e.w.name === "Decor" ? "cover" : taille; st.backgroundPosition = place; st.backgroundRepeat = "no-repeat";
+    if (tint && tint.toUpperCase() !== "#FFFFFF") { st.backgroundColor = tint; st.backgroundBlendMode = "multiply"; st.maskImage = `url(${a.url})`; st.maskSize = taille; st.maskPosition = place; }
   }
   style(e, name) {
     const s = e.w.styles?.[name]; if (!s) { this.missing.add(`${e.w.name}:${name}`); return; }

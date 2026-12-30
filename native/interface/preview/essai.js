@@ -74,9 +74,13 @@ function cadrer() {
   boite.style.transform = `translate(${droit ? 0 : (W - 1536 * k) / 2}px, ${(H - 864 * k) / 2}px) scale(${k})`;
   for (const c of ecran.root.querySelectorAll(".cran")) { c.style.left = `${c.x * k}px`; c.style.width = `${W}px`; }
   if (!droit) vue.scrollTo(0, 0);
+  suivre(k);
 }
+// Téléphone droit : la question et l'avis se placent sur la page visible, pas au milieu de la maquette.
+function suivre(k = suivre.k) { suivre.k = k; ecran.root.style.setProperty("--suit", `${(vue.scrollLeft + innerWidth / 2) / k - 768}px`); }
 function tourner(i) { const c = ecran.root.querySelectorAll(".cran")[i]; if (c) vue.scrollTo({ left: c.offsetLeft, behavior: calme.matches ? "auto" : "smooth" }); }
 vue.addEventListener("scroll", () => {
+  suivre();
   const loin = [...ecran.root.querySelectorAll(".cran")].map(c => Math.abs(c.offsetLeft - vue.scrollLeft)), i = loin.indexOf(Math.min(...loin));
   [...$("pages").children].forEach((b, j) => b.setAttribute("aria-current", i === j));
 });
@@ -131,7 +135,7 @@ vue.addEventListener("pointermove", e => {
   if (prise?.reglette) { regler(e, prise.reglette); return; }
   if (prise && Math.hypot(e.clientX - prise.x, e.clientY - prise.y) > 8) {
     clearTimeout(tenu);
-    if (!fantome && prise.image && e.pointerType !== "touch") { fantome = document.createElement("img"); fantome.id = "fantome"; fantome.alt = ""; fantome.src = art.images[prise.image]?.url || ""; document.body.append(fantome); ignore = true; }
+    if (!fantome && prise.image && e.pointerType !== "touch") { fantome = document.createElement("div"); fantome.id = "fantome"; fantome.w = {}; ecran.image(fantome, prise.image); document.body.append(fantome); ignore = true; }
   }
   if (fantome) { glisser(e.clientX, e.clientY); survol(document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-hit]")?.dataset.hit || ""); }
   else if (e.pointerType !== "touch") { moteur.device(0); survol(cible(e) || ""); }

@@ -31,7 +31,7 @@ class Book:
         elif progress:
             voies = (script["when"] or {}).get("voie")
             status = "paused" if voies and state.voie not in voies else "active"
-            reason = "En pause : cette quête appartient à une autre voie." if status == "paused" else None
+            reason = "Quête en pause : elle appartient à une autre voie" if status == "paused" else None
         else:
             reason = story.refusal(state, quest_id, world)
             status = "refused" if reason else "open"
@@ -39,7 +39,7 @@ class Book:
             return {"id": quest_id, "title": tokens(quest["title"], self.words), "tab": script["journal"], "state": status}
         seen = [s for s in script["steps"] if matches(s["when"], state, world)]
         at = len(seen) if status == "done" else next((i for i, s in enumerate(seen) if progress and s["id"] == progress.step), 0)
-        steps = [{"text": tokens(s["objective"], self.words), "done": True} for s in seen[:at]]
+        steps = [{"text": tokens(s["objective"], self.words), "done": True} for s in seen[:at] if not s.get("journal_hidden")]
         now = seen[at] if at < len(seen) else None
         if now:
             step = {"text": tokens(now["objective"], self.words)}
@@ -68,8 +68,8 @@ class Book:
         return {q: self.row(state, world, q, ended, places) for q in self.story.scripts}
 
 
-def play(voie="Yin", together=5, places=lambda zone, who: None):
-    """Joue toute l'histoire, plusieurs quêtes de front. Rend l'état de départ et la suite des moments."""
+def play(voie="Yin", together=5, places=lambda zone, who: None, watch=lambda state, world, rows: None):
+    """Joue toute l'histoire, plusieurs quêtes de front. Rend l'état de départ et la suite des moments. `watch` voit chaque état."""
     book = Book()
     story, choices = book.story, table("server_choices")
     outcomes, ended, moments = {}, {}, []
@@ -84,6 +84,7 @@ def play(voie="Yin", together=5, places=lambda zone, who: None):
         changed.sort(key=lambda r: r["id"] != quest_id)            # la quête concernée en premier
         moments.append({"fait": f"{after[quest_id]['title']} — {what}", "quetes": changed})
         before = after
+        watch(state, world, after)
 
     turn = 0
     while True:

@@ -7,7 +7,7 @@
 
 #include "ui.h"
 
-namespace aelyra::ui {
+namespace aelyra::ui::herd {
 
 namespace {
 
@@ -386,4 +386,4 @@ bool read_place(const Json& row, Place& out) {
     return !out.name.empty();
 }
 
-}  // namespace aelyra::ui
+}  // namespace aelyra::ui::herd

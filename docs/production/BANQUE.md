@@ -25,6 +25,8 @@ Les frais de garde comptent la bourse, le compte et les envois en route : dépla
 
 Toutes passent par `Game.do(clé, personnage, commande, …)`. Une demande refusée ne change rien et rend une phrase à montrer telle quelle.
 
+**La clé** s'écrit `jour:suite`, par exemple `12:7f3a`. Le jour est celui du serveur, `int(world.now // 24)`, à donner au client à la connexion et à chaque changement de jour. La suite est unique pour ce personnage. Pour renvoyer une demande restée sans réponse, le client garde la même clé, même après minuit. Une clé sans date est refusée.
+
 | Commande | Arguments | Refus à prévoir à l'écran |
 |---|---|---|
 | `bank.deposit` | or | Il faut être dans une ville · Or insuffisant |
@@ -58,7 +60,8 @@ Motifs d'envoi : `gift`, `debt`, `loot_share`, `craft_order`, `guild_help`.
 
 - **Un seul livre.** Les soldes ne sont écrits nulle part ailleurs. Or créé moins or détruit égale or détenu, et la même égalité vaut pour chaque objet.
 - **Tout ou rien.** Une demande réussit en entier ou ne laisse aucune trace.
-- **Une clé par demande.** Une demande rejouée rend le même résultat sans rien refaire. Sous la forme `jour:suite`, la clé peut être oubliée après trois jours ; la rejouer est alors refusé. Une clé sans date n'est jamais oubliée.
+- **Une clé par demande.** Une demande rejouée rend le même résultat sans rien refaire. Une clé est oubliée après trois jours ; la rejouer est alors refusé. Un client ne peut pas envoyer de clé sans date, qui resterait en mémoire pour toujours. Seul `World.run`, réservé au serveur, en accepte encore.
+- **Mémoire bornée.** Un personnage réussit 5 000 demandes par jour au plus (`MAX_REQUESTS` dans `tools/estate/world.py`), et chaque demande retenue laisse une empreinte de 32 octets, quelle que soit sa longueur. Le débit des demandes refusées reste à limiter par le serveur réseau.
 - **Prix vu, prix payé.** Frais, prix et montants à signer sont renvoyés par le client et comparés.
 - **Journal scellé.** Chaque sceau contient l'empreinte du précédent. Une ligne réécrite se voit, y compris dans une archive.
 - **Vol de compte.** Verrou, délai d'un jour vers un inconnu, annulation, limite par jour et par semaine.

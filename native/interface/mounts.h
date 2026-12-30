@@ -12,7 +12,11 @@ namespace aelyra::ui {
 
 class Mounts final : public Board {
 public:
-    static constexpr int kRows = 10, kTabs = 5, kGestures = 7, kHarness = 4, kChecks = 7, kCommon = 4, kElders = 4, kThings = 12, kChoices = 6, kWaits = 4;
+    using Beast = herd::Beast;
+    using Place = herd::Place;
+    using HerdBook = herd::HerdBook;
+    using HerdRules = herd::HerdRules;
+    static constexpr int kRows = 10, kTabs = 5, kGestures = 7, kHarness = 4, kChecks = 7, kCommon = 4, kElders = 4, kThings = 12, kChoices = 5, kWaits = 4;
     enum Page : int { kAnimal, kMolt, kCouple, kLineage, kPen };
     enum class Sort : int { Species, Level, Name, Need, End };
 
@@ -91,7 +95,7 @@ private:
     void tick() override;
 
     void draw_back(const std::string& zone, int slot, bool chosen);
-    void draw_robe(const std::string& widget, const std::string& family, const Coat& coat);
+    void draw_robe(const std::string& widget, const std::string& family, const herd::Coat& coat);
     void draw_gauge(const std::string& widget, const std::string& name, const std::string& value, double part);
     void draw_check(const std::string& widget, bool ok, const std::string& text, bool known = true);
     void draw_rows();

@@ -154,6 +154,12 @@ bool Focus::parse(const std::string& widget, std::string& id, int& slot) {
 
 // ---------------------------------------------------------------- Écran
 
+void Screen::ask(const std::string& verb, const std::vector<std::string>& args) {
+    if (can(verb)) { requests_.push_back({verb, args}); return; }
+    notice_ = kLater;
+    cue("Refuser");
+}
+
 void Screen::answer(const std::string&, bool ok, const std::string& reason) {
     notice_ = ok ? "" : reason;
     cue(ok ? "Accepter" : "Refuser");

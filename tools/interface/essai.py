@@ -8,6 +8,7 @@ La page est un aperçu, pas le jeu. Les images ne sont pas dans le dépôt : `--
 """
 import argparse
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 from pathlib import Path
@@ -18,14 +19,14 @@ import sys
 import tempfile
 
 from tools.interface import donnees, fiche
+from tools.interface.images import Images, wanted
 
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE, PAGE = ROOT / "native" / "interface", ROOT / "native" / "interface" / "preview"
 EXPORTS = tuple(re.findall(r"^(?:\w+\*? )+\*?((?:aw|ui)_\w+)\(", (NATIVE / "web_api.cpp").read_text("utf-8"), re.M))
-ORDER = ("journal", "inventaire", "demeure", "marche", "banque", "montures", "guilde", "carte", "reglages")   # ordre des boutons de la page
-FACES = (("Alegreya-Medium", 500, "normal"), ("Alegreya-Italic", 500, "italic"), ("Alegreya-Bold", 700, "normal"))
-# Marges d'étirement des cadres du kit, données par le fil Unreal : gauche, haut, droite, bas, en fraction de l'image.
-KIT_SLICES = {"Cadre": [.25, .25, .25, .25], "Avis": [.42, 0, .42, 0], "Touche": [.4, .4, .4, .4]}
+ORDER = ("journal", "inventaire", "demeure", "domaines", "marche", "banque", "montures", "guilde", "carte", "reglages")   # ordre des boutons de la page
+FACES = (("Alegreya-Medium", 500, "normal"), ("Alegreya-Italic", 500, "italic"), ("Alegreya-Bold", 700, "normal"), ("Alegreya-BoldItalic", 700, "italic"))
+CELL = 144                                                 # côté d'une icône dans la planche de la page
 LETTERS = "".join(map(chr, [*range(0x20, 0x7F), *range(0xA0, 0x180)])) + "‘’“”«»–—…•·×−œŒ\u202f\u2009↑↓←→"
 
 
@@ -34,72 +35,63 @@ def sources():
 
 
 def compile_wasm(target):
-    subprocess.run([sys.executable, "-m", "ziglang", "c++", "-target", "wasm32-wasi", "-std=c++17", "-O2", "-s", "-fno-exceptions", "-fno-rtti",
-                    "-ffp-contract=off", "-mexec-model=reactor", *(f"-Wl,--export={e}" for e in EXPORTS), *map(str, sources()), "-o", str(target)], check=True)
+    """Lance la compilation et rend le processus : elle avance pendant qu'on écrit les données et les images."""
+    return subprocess.Popen([sys.executable, "-m", "ziglang", "c++", "-target", "wasm32-wasi", "-std=c++17", "-O2", "-s", "-fno-exceptions", "-fno-rtti",
+                    "-ffp-contract=off", "-mexec-model=reactor", *(f"-Wl,--export={e}" for e in EXPORTS), *map(str, sources()), "-o", str(target)])
 
 
 class Art:
     """Convertit les images du jeu en images de page : partie utile seulement, format léger."""
 
     def __init__(self, out, kit, images):
-        self.out, self.done, self.lost = Path(out) / "img", {}, []
-        self.folders = {"UI": [Path(images) / "textures", Path(kit) / "textures"], "Cartes": [Path(images) / "textures"], "Icones": [Path(images) / "icones"], "Animaux": [Path(images) / "animaux"]}
-        self.sheets = {}
-        for f in self.folders["UI"]:
-            m = f / "manifeste.json"
-            self.sheets[f] = json.loads(m.read_text("utf-8")) if m.exists() else {}
+        self.out, self.done, self.lost, self.cells, self.source = Path(out) / "img", {}, [], {}, Images(kit, images)
+        self.out.mkdir(parents=True, exist_ok=True)
 
     def add(self, key):
         from PIL import Image
         if key in self.done or key in self.lost:
             return
-        group, name = key.split("/", 1)
-        file = {"UI": f"T_UI_{name}.png", "Cartes": f"T_UI_Carte_{name}.png", "Icones": f"{name}.png", "Animaux": f"{name}.png"}[group]
-        folder = next((f for f in self.folders[group] if (f / file).exists()), None)
-        if folder is None:
+        row = self.source.row(key)
+        if row is None:
             self.lost.append(key)
             return
-        im = Image.open(folder / file).convert("RGBA")
-        info = self.sheets.get(folder, {}).get(name, {}) if group == "UI" else {}
-        size = info.get("utile") or [im.width / 2, im.height / 2]
-        if info.get("cadre"):
-            fx, fy = info["utile"][0] / info["cadre"][2], info["utile"][1] / info["cadre"][3]
-            im = im.crop((0, 0, round(im.width * fx), round(im.height * fy)))
-        elif group == "Cartes" and name != "monde":
-            im = im.crop((0, 0, round(im.height * 0.925), im.height))
-        limit = 2048 if name in ("Livre", "Table") else 1024 if group == "Cartes" else 160 if group == "Icones" else 512 if group == "Animaux" else 900
+        group, name = key.split("/", 1)
+        with Image.open(self.source.file(key)) as file:
+            im = file.convert("RGBA")
+        x0, y0, x1, y1 = row.get("uv", (0, 0, 1, 1))
+        im = im.crop((round(im.width * x0), round(im.height * y0), round(im.width * x1), round(im.height * y1)))
+        icon = group == "Icones" or name.startswith("ICO_")
+        limit = 2048 if name in ("Livre", "Table") else 1024 if group == "Cartes" else CELL if icon else 512 if group == "Animaux" else 900
         if max(im.size) > limit:
             k = limit / max(im.size)
             im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
-        self.out.mkdir(parents=True, exist_ok=True)
+        if icon and im.size == (CELL, CELL):
+            self.cells.setdefault("icones" if group == "Icones" else "symboles", {})[key] = im
+            return
         path = self.out / (key.replace("/", "-") + ".webp")
         im.save(path, "WEBP", quality=88, method=5, exact=False)
-        self.done[key] = {"url": f"img/{path.name}", "size": size}
-        slices = info.get("tranches") or (KIT_SLICES.get(name) if group == "UI" else None)
-        if slices:
-            self.done[key]["slices"] = slices
+        self.done[key] = {"url": f"img/{path.name}", **{k: row[k] for k in ("size", "slices", "bleed") if k in row}}
+
+    def pack(self):
+        """Range les icônes par planches : une image à charger au lieu de centaines."""
+        from PIL import Image
+        for name, cells in self.cells.items():
+            step, wide = CELL + 4, max(1, round(len(cells) ** .5))
+            W, H = wide * step, -(-len(cells) // wide) * step
+            sheet = Image.new("RGBA", (W, H))
+            for k, key in enumerate(sorted(cells)):
+                x, y = k % wide * step + 2, k // wide * step + 2
+                sheet.paste(cells[key], (x, y))
+                self.done[key] = {"url": f"img/{name}.webp", "size": self.source.row(key)["size"], "cell": [x, y, CELL, CELL, W, H]}
+            sheet.save(self.out / f"{name}.webp", "WEBP", quality=88, method=5)
 
 
-def wanted(sheets, files):
-    """Toutes les images qu'une fiche, le C++ ou une donnée peut demander."""
-    keys = {f"Icones/{i['id']}" for i in files["catalogue"]["items"]} | {"Icones/or"}
-    keys |= {f"Animaux/{r['id']}" for r in json.loads((ROOT / "design" / "data" / "mounts.json").read_text("utf-8"))["records"]}
-    for sheet in sheets.values():
-        for w, _ in fiche.walk(sheet["root"]):
-            keys |= {w.get("image")} | {s.get("image") for s in w.get("styles", {}).values()}
-    for path in NATIVE.glob("*.cpp"):
-        keys |= set(re.findall(r'"((?:UI|Cartes|Icones|Animaux)/\w+)"', path.read_text("utf-8")))
-    for value in files.values():
-        keys |= set(re.findall(r'"((?:UI|Cartes|Icones|Animaux)/\w+)"', json.dumps(value)))
-    return sorted(k for k in keys if k)
-
-
-def fonts(out, kit):
+def fonts(out, kit, images):
     from fontTools import subset
     css = []
     for name, weight, style in FACES:
         options = subset.Options(flavor="woff2", layout_features=["kern", "liga", "mark"])
-        font = subset.load_font(str(Path(kit) / "polices" / f"{name}.ttf"), options)
+        font = subset.load_font(str(ROOT / "design" / "interface" / "polices" / f"{name}.ttf"), options)
         cut = subset.Subsetter(options)
         cut.populate(text=LETTERS)
         cut.subset(font)
@@ -115,20 +107,23 @@ def build(out, kit, images):
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    sheets = {s["screen"]: s for s in map(fiche.load, fiche.SCREENS)}
-    files = donnees.build(donnees.Places(images))
-    donnees.write(out / "donnees", files)
-    art = Art(out, kit, images)
-    for key in wanted(sheets, files):
-        art.add(key)
     with tempfile.TemporaryDirectory() as tmp:
         wasm = Path(tmp) / "ecrans.wasm"
-        compile_wasm(wasm)
+        compiler = compile_wasm(wasm)
+        sheets = {s["screen"]: s for s in map(fiche.load, fiche.SCREENS)}
+        files = donnees.build(donnees.Places(images))
+        donnees.write(out / "donnees", files)
+        art = Art(out, kit, images)
+        with ThreadPoolExecutor(3) as pool:                # Pillow travaille hors du verrou de Python
+            list(pool.map(art.add, wanted(sheets.values(), files["catalogue"], files)))
+        art.pack()
+        if compiler.wait():
+            raise SystemExit("moteur : compilation en échec")
         binary = wasm.read_bytes()
     (out / "moteur.js").write_text(f'// native/interface compilé en WebAssembly par tools/interface/essai.py\nexport const wasm = "{base64.b64encode(binary).decode()}";\n', "utf-8")
     for name, value in (("fiches.json", sheets), ("art.json", {"images": art.done})):
         (out / name).write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")), "utf-8")
-    fonts(out, kit)
+    fonts(out, kit, images)
     for f in ("index.html", "style.css", "ecran.js", "essai.js"):
         shutil.copy(PAGE / f, out / f)
     shutil.copytree(PAGE / "essais", out / "essais")
@@ -137,7 +132,7 @@ def build(out, kit, images):
     total = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
     print(f"{out} : {total // 1024} Ko, moteur {len(binary) // 1024} Ko, {len(art.done)} images, écrans : {', '.join(known)}")
     if art.lost:
-        print(f"Images absentes ({len(art.lost)}) : " + ", ".join(art.lost))
+        print(f"Images absentes ({len(art.lost)}) : " + ", ".join(sorted(art.lost)))
     return art.lost
 
 

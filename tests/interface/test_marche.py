@@ -1,0 +1,179 @@
+import random
+import unittest
+from unittest import mock
+
+from tests.interface import parite
+from tools.estate.world import Refused
+from tools.interface import partie
+from tools.interface.essais import marche
+
+WHOLE = {"market.buy": (1, 2), "market.sell_item": (1, 2), "market.sell_animal": (1,), "market.shop": (1,), "market.buyback": (1,), "craft.make": (1,)}
+ROAD = "star_ridge"
+
+
+def typed(verb, args):
+    """L'écran envoie des textes ; le serveur attend des entiers."""
+    return [int(a) if i in WHOLE.get(verb, ()) else a for i, a in enumerate(args)]
+
+
+def state(p):
+    g, now = p.game, marche.state(p.game)
+    return {**{k: now[k] for k in ("or", "sac", "ville", "conclues", "bourse", "ecurie", "etal", "metiers")}, "animaux": sorted(a["id"] for a in now["animaux"]),
+            "ventes": [[lid, r.get("item") or r["animal"], r.get("qty", 1), r["price"], r["owner"][2:], r["city"], g.cities.courier(partie.ME, r) if now["ville"] else None] for lid, r in g.market.open.items()]}
+
+
+def voyage(p, zone):
+    p.game.truces.enter(partie.ME, zone, True)
+
+
+def croisement(p, other, hours):
+    p.game.world.apply(p.game.cities.meet, p.game.cities.of(partie.ME), other, p.game.world.now + hours)
+
+
+def acheteur(p, lid):
+    row = p.game.market.open[lid]
+    p.give("Vadim", row["price"])
+    p.give("Vadim", 100)                                       # le coursier
+    p.do("Vadim", "market.buy", lid, row["price"], p.game.cities.courier("c:Vadim", row))
+
+
+def service(p):
+    p.game.world.apply(p.game.hunt.served, partie.ME)
+
+
+EVENTS = {"voyage": voyage, "croisement": croisement, "acheteur": acheteur, "service": service}
+
+
+def random_day(seed, count):
+    """Demandes tirées au hasard pendant qu'un monde témoin les joue : les prix, les ventes et les quantités sont ceux du moment."""
+    p, dice, out = partie.build(), random.Random(seed), []
+    g, w, me = p.game, p.game.world, partie.ME
+    cities, items, recipes = list(g.cities.r), list(w.rules.items), list(w.rules.recipes)
+
+    def few(most):
+        return str(dice.choice((0, 1, 1, 2, 3, max(1, most), most + 1, -1)))
+
+    def pick():
+        sales, bag = g.market.open, [i for (who, i), n in w.items.items() if who == me and n]
+        mine = [k for k, r in sales.items() if r["owner"] == me]
+        lid = dice.choice(list(sales))
+        thing = dice.choice(bag if dice.random() < .85 else items)
+        have, at = w.count(me, thing), g.cities.of(me)
+        roll = dice.random()
+        if roll < .2:
+            price, way = sales[lid]["price"], g.cities.courier(me, sales[lid]) if at else 0
+            return ["market.buy", lid if dice.random() < .95 else "s999999", str(price + (dice.random() < .08)), str(way - (dice.random() < .15 and way > 0))]
+        if roll < .38:
+            return ["market.sell_item", thing, few(have), str(dice.choice((0, 1, 7, 40, 12345, 10 ** 9, 10 ** 9 + 1)))]
+        if roll < .45:
+            return ["market.sell_animal", dice.choice([a for a in g.herd.animals] + ["a999999"]), str(dice.choice((90, 700)))]
+        if roll < .55:
+            return ["market.cancel", dice.choice(mine) if mine and dice.random() < .8 else lid]
+        if roll < .66:
+            return ["market.shop", dice.choice([r["objet"] for r in marche.shelf(g, cities[0])]) if dice.random() < .9 else thing, dice.choice(("0", "1", "2", "12", "999", "1000"))]
+        if roll < .76:
+            return ["market.buyback", thing, few(have)]
+        if roll < .9:
+            return ["craft.make", dice.choice(recipes), dice.choice(("0", "1", "1", "1", "2", "5", "50", "51"))]
+        if roll < .93:
+            return ["voyage", dice.choice([c["zone_ids"][0] for c in g.cities.r.values()] + [ROAD])]
+        if roll < .95 and at:
+            return ["croisement", dice.choice([c for c in cities if c != at]), dice.choice((1.5, 30.5))]
+        if roll < .97 and any("item" in sales[k] for k in mine):
+            return ["acheteur", dice.choice([k for k in mine if "item" in sales[k]])]
+        return ["service"] if roll > .995 else ["temps", dice.choice((3600, 6 * 3600, 26 * 3600))]
+
+    for _ in range(count):
+        verb, *args = operation = pick()
+        out.append(operation)
+        if verb == "temps":
+            w.advance(args[0] / 3600)
+        elif verb in EVENTS:
+            EVENTS[verb](p, *args)
+        else:
+            try:
+                p.do("Yin", verb, *typed(verb, args))
+            except Refused:
+                pass
+    return out
+
+
+class Marche(unittest.TestCase):
+    def test_same_rules_as_the_server(self):
+        for seed in (1, 2, 3):
+            with self.subTest(seed=seed):
+                self.assertGreater(parite.compare(self, "marche", random_day(seed, 260), state, typed=typed, events=EVENTS), 60)
+
+    def test_every_refusal_is_met(self):
+        """Les trente ventes de la semaine, les vingt ventes ouvertes et la bourse vide sont vraiment atteintes."""
+        many = [["market.sell_item", "ore_fragment", "1", "9"]] * 21
+        lids = [f"s{partie.shared().game.world._serial + 1 + i}" for i in range(60)]
+        week = [step for i in range(30) for step in (["market.sell_item", "living_fiber", "1", "100"], ["acheteur", lids[i]])]
+        answers = parite.replay("marche", many)
+        self.assertEqual([a["raison"] for a in answers[-3:]], ["Tu as trop de ventes en cours"] * 3)
+        parite.compare(self, "marche", many, state, typed=typed, events=EVENTS)
+        parite.compare(self, "marche", week, state, typed=typed, events=EVENTS)
+        sold = parite.replay("marche", week)
+        gains = [b["etat"]["or"] - a["etat"]["or"] for a, b in zip(sold[::2], sold[1::2])]
+        self.assertEqual((gains[0], gains[-1]), (97, 80), "le port prend 3 %, puis 20 % après trente ventes")
+        parite.compare(self, "marche", [["market.buyback", "ore_fragment", "6"]] * 9 + [["temps", 86400], ["market.buyback", "ore_fragment", "6"]] * 7, state, typed=typed, events=EVENTS)
+
+    def test_animals_that_do_not_sell_and_recipes_out_of_reach(self):
+        """Un monde où Yin débute et où ses animaux attendent un petit, sont équipés ou l'ont suivie dans l'histoire."""
+        real, me = partie.build, partie.ME
+
+        def beginner():
+            p = real()
+            p.game.world.levels[me] = 1
+            free, *held = [a for a in p.game.herd.animals.values() if a.owner == me and a.listed is None]
+            held[0].pregnancy, held[1].gear, held[2].bound = {}, {r["slot"]: k for k, r in list(p.game.world.rules.gear.items())[:1]}, True
+            return p
+        beasts = [a["id"] for a in marche.animals(beginner().game)]
+        steps = [["market.sell_animal", a, "120"] for a in beasts] + [["market.sell_animal", beasts[0], "120"], ["market.cancel", "s999999"], ["craft.make", "r_inconnue", "1"]]
+        steps += [["craft.make", r, "1"] for r in partie.shared().game.world.rules.recipes]
+        world = beginner()
+        with mock.patch.object(partie, "shared", lambda: world), mock.patch.object(partie, "build", beginner):
+            parite.compare(self, "marche", steps, state, typed=typed, events=EVENTS)
+            met = {a["raison"] for a in parite.replay("marche", steps)}
+        for reason in ("Attends d’abord la naissance", "Retire d’abord son équipement et son apparence", "Il t’a suivi dans l’histoire : il ne se vend pas", "Cet animal est en vente",
+                       "Cette vente est terminée", "Recette inconnue", "Niveau insuffisant pour cette recette", "Ton métier n’est pas assez avancé"):
+            self.assertIn(reason, met)
+
+    def test_shelf_prices_are_those_of_the_port(self):
+        for city in partie.shared().game.cities.r.values():
+            p = partie.build()
+            p.game.truces.enter(partie.ME, city["zone_ids"][0])
+            shelf = {r["objet"]: r for r in marche.shelf(p.game, city["id"])}
+            self.assertEqual({i for i, r in shelf.items() if r["specialite"]}, set(city["specialties"]) & set(shelf))
+            for item in p.game.world.rules.items:
+                try:
+                    paid = p.do("Yin", "market.shop", item, 1)
+                except Refused:
+                    self.assertNotIn(item, shelf)
+                else:
+                    self.assertEqual(paid, shelf[item]["prix"], item)
+
+    def test_limits_written_in_the_code_of_the_server(self):
+        p, r = partie.build(), marche.rules(partie.shared().game)
+        p.give("Yin", 10 ** 6, [("clean_water", 500), ("rib_bread", 500), ("ore_fragment", 100)])
+        for verb, thing, most in (("market.shop", "clean_water", r["achat_max"]), ("craft.make", "r_ration", r["fabrique_max"])):
+            p.do("Yin", verb, thing, most)
+            with self.assertRaisesRegex(Refused, "Quantité invalide"):
+                p.do("Yin", verb, thing, most + 1)
+        p.do("Yin", "market.sell_item", "ore_fragment", 1, r["montant_max"])
+        with self.assertRaisesRegex(Refused, "Quantité invalide"):
+            p.do("Yin", "market.sell_item", "ore_fragment", 1, r["montant_max"] + 1)
+
+    def test_next_skill_level(self):
+        """Le palier annoncé est bien le nombre de recettes qui ouvre le niveau suivant."""
+        g = partie.build().game
+        for done in (0, 4, 5, 19, 20, 44, 45, 80, 333):
+            g.workshop.made[(partie.ME, "forge")] = done
+            job = marche.crafts(g)["forge"]
+            for made, level in ((job["palier"] - 1, job["niveau"]), (job["palier"], job["niveau"] + 1)):
+                g.workshop.made[(partie.ME, "forge")] = made
+                self.assertEqual(g.workshop.skill(partie.ME, "forge"), level)
+
+
+if __name__ == "__main__":
+    unittest.main()

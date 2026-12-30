@@ -1,0 +1,85 @@
+// Ce que le serveur sait d'un personnage et que lui seul doit voir : or, sac, équipement, quêtes, conversation en cours.
+//
+// À poser sur le PlayerController : cet acteur n'existe que chez son propriétaire. Les textes ne voyagent pas ; le client les
+// relit dans ses propres données à partir des identifiants reçus.
+#pragma once
+#include "Components/ActorComponent.h"
+#include "AelyraTypes.h"
+#include "AelyraProfileComponent.generated.h"
+
+class AAelyraBody;
+namespace aelyra { class Realm; struct Stats; struct StoryState; struct StoryWorld; }
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAelyraProfileSignature);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FAelyraReplySignature, const FString&, Verb, bool, bOk, const FString&, Why, FName, What);
+
+UCLASS(ClassGroup = "Aelyra", meta = (BlueprintSpawnableComponent))
+class AELYRARUNTIME_API UAelyraProfileComponent : public UActorComponent
+{
+	GENERATED_BODY()
+public:
+	UAelyraProfileComponent();
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int64 Gold = 0;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int64 Account = 0;        // or déposé au coffre
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraStack> Bag;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraStack> Vault;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraWorn> Worn;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraRank> Ranks;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Class;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Voie;               // Kwang, Yin ou Voyageur
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Lean;               // conviction
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Level = 1;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FName> Flags;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FName> Done;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraActiveQuest> Active;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FName> Taken;      // butins uniques déjà ramassés
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraRemains> Remains;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Week = 0;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraOutcome> Outcomes;
+	UPROPERTY(ReplicatedUsing = OnRep_With, BlueprintReadOnly, Category = "Aelyra") FName With;  // coffre ouvert ou personne en face
+	UPROPERTY(ReplicatedUsing = OnRep_Talk, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraSubject> Subjects;
+	// Change à chaque modification de ce qui précède, `With` et `Subjects` exceptés.
+	UPROPERTY(ReplicatedUsing = OnRep_Revision, BlueprintReadOnly, Category = "Aelyra") int32 Revision = 0;
+
+	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraProfileSignature OnChanged;
+	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraProfileSignature OnTalk;     // conversation ou coffre, ouvert ou fermé
+	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraReplySignature OnReply;
+
+	// Demande nommée au serveur : « use », « accept », « answer », « deposit », « withdraw », « equip », « unequip », « voie », « rank »,
+	// « mutate », « respec », « rise », « close ». La réponse arrive par OnReply, le nouvel état par OnChanged.
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Request(const FString& Verb, const TArray<FString>& Args);
+
+	// -- écrans, calculés chez le client
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraQuestView> Journal() const;
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraTopic> Talk() const;
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraAbilityView> AbilityViews() const;
+	UFUNCTION(BlueprintPure, Category = "Aelyra") AAelyraBody* GetBody() const;
+	aelyra::StoryState State() const;
+	aelyra::StoryWorld World() const;
+
+	// Serveur seul : la fiche avec laquelle ce joueur entre en jeu. Le GameMode la remplit.
+	UPROPERTY(BlueprintReadWrite, Category = "Aelyra") FAelyraSheet Sheet;
+
+	// -- appelé par le moteur de zone, sur le serveur
+	void Attach(AAelyraBody* Body);
+	void Mirror(const aelyra::Realm& Realm);
+	void Tell(const FAelyraCue& Cue) { Cues.Add(Cue); }
+	void Answer(const FString& Verb, bool bOk, const FString& Why, FName What) { ClientReply(Verb, bOk, Why, What); }
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+private:
+	uint32 Seen = 0;
+	TArray<FAelyraCue> Cues;
+	mutable TSharedPtr<aelyra::Stats> Skills;                 // techniques chiffrées avec rangs et équipement
+	mutable int32 SkillsRevision = -1;
+
+	bool IsLocal() const;
+	UFUNCTION(Server, Reliable, WithValidation) void ServerRequest(const FString& Verb, const TArray<FString>& Args);
+	UFUNCTION(Client, Reliable) void ClientReply(const FString& Verb, bool bOk, const FString& Why, FName What);
+	UFUNCTION(Client, Reliable) void ClientCues(const TArray<FAelyraCue>& Batch);
+	UFUNCTION() void OnRep_Revision();
+	UFUNCTION() void OnRep_With(FName Before);
+	UFUNCTION() void OnRep_Talk();
+};

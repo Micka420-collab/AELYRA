@@ -7,6 +7,8 @@
 
 namespace aelyra::ui {
 
+using namespace herd;
+
 namespace {
 
 struct Tab { const char *name, *icon; };
@@ -22,7 +24,7 @@ constexpr Piece kPieces[Mounts::kHarness] = {
     {"UI/ICO_Rose", "Choisir une apparence", "Aucune apparence de monture dans ton sac. Certaines se fabriquent, d’autres se trouvent."},
 };
 constexpr const char* kRoles[] = {"Grand-mère maternelle", "Grand-père maternel", "Grand-mère paternelle", "Grand-père paternel"};
-constexpr double kRowsRun = 492, kChoicesRun = 328, kGaugeWide = 282;   // course des curseurs et largeur d’une jauge, comme dans la fiche
+constexpr double kRowsRun = 492, kChoicesRun = 312, kGaugeWide = 282;   // course des curseurs et largeur d’une jauge, comme dans la fiche
 
 std::string tenth(double v) {
     const long long n = std::llround(v * 10), whole = std::llabs(n) / 10, part = std::llabs(n) % 10;
@@ -118,7 +120,8 @@ bool Mounts::feed(const std::string& what, const Json& data) {
             const auto& strains = book_.rules.family(k.family).strains;
             if (strains[0].id.empty() || row["coat"].items.size() != 2) return false;
             for (size_t i = 0; i < 2; ++i) {
-                const auto it = std::find_if(strains.begin(), strains.end(), [&](const Strain& s) { return s.id == row["coat"].items[i].str(); });
+                const std::string strain = row["coat"].items[i].str();
+                const auto it = std::find_if(strains.begin(), strains.end(), [&](const Strain& s) { return s.id == strain; });
                 if (it == strains.end()) return false;
                 k.coat[i] = int(it - strains.begin());
             }
@@ -518,18 +521,18 @@ Mounts::Offer Mounts::option(const std::string& id) const {
             break;
         }
         case Pick::Gear:
-            if (id.empty()) { o.name = "Retirer " + catalog_.item(a->gear[size_t(slot_)]).name; o.icon = icon(a->gear[size_t(slot_)]); o.detail = "Revient dans ton sac"; o.verb = "animal.unequip"; o.args = {a->id, r.slots[size_t(slot_)]}; }
+            if (id.empty()) { o.name = "Retirer"; o.icon = icon(a->gear[size_t(slot_)]); o.detail = catalog_.item(a->gear[size_t(slot_)]).name + ", de retour dans ton sac"; o.verb = "animal.unequip"; o.args = {a->id, r.slots[size_t(slot_)]}; }
             else { o.detail = of_four(r.harness.at(id).effects); if (catalog_.item(id).min_level > 1) o.detail += ", dès le niveau\u00A0" + number(catalog_.item(id).min_level); o.verb = "animal.equip"; o.args = {a->id, id}; }
             break;
         case Pick::Skin:
-            if (id.empty()) { o.name = "Retirer " + catalog_.item(a->skin).name; o.icon = icon(a->skin); o.detail = "Retrouve son allure"; o.verb = "animal.undress"; o.args = {a->id}; }
+            if (id.empty()) { o.name = "Retirer"; o.icon = icon(a->skin); o.detail = catalog_.item(a->skin).name + ", de retour dans ton sac"; o.verb = "animal.undress"; o.args = {a->id}; }
             else { o.detail = catalog_.rarity(catalog_.item(id).rarity); o.verb = "animal.dress"; o.args = {a->id, id}; }
             break;
         case Pick::Move: {
             const Place& to = *book_.place(id);
-            o.name = where(id); o.icon = to.id.empty() ? "UI/ICO_Maison" : "UI/ICO_Portique"; o.verb = "animal.move"; o.args = {a->id, id};
-            o.count = number(to.used) + " sur " + number(to.places);
-            o.detail = to.id.empty() ? "Ni objets ni récolte" : to.things.empty() ? "Aucun objet posé" : plural(static_cast<long long>(to.things.size()), "objet posé", "objets posés");
+            o.name = to.name; o.icon = to.id.empty() ? "UI/ICO_Maison" : "UI/ICO_Portique"; o.verb = "animal.move"; o.args = {a->id, id};
+            o.detail = (to.id.empty() ? "" : to.kind + ", ") + number(to.used) + (to.used > 1 ? " places prises" : " place prise") + " sur " + number(to.places) + ". " +
+                       (to.id.empty() ? "Ni objets ni récolte." : to.things.empty() ? "Aucun objet posé." : plural(static_cast<long long>(to.things.size()), "objet posé.", "objets posés."));
             break;
         }
         case Pick::Stud:
@@ -546,12 +549,12 @@ Mounts::Offer Mounts::option(const std::string& id) const {
             const Beast& b = *book_.beast(id);
             o.beast = &b; o.icon = "Animaux/" + b.family;
             o.name = b.name.empty() ? "Sans nom" : b.name;
-            o.count = !b.master.empty() ? gold(b.stud) : "niveau\u00A0" + number(book_.level(b));
+            const std::string first = b.master.empty() ? "Niveau\u00A0" + number(book_.level(b)) + ". " : gold(b.stud) + " chez " + b.master + ". ";
             const bool female = pick_ == Pick::Mother;
-            if (a->female == female) { o.detail = book_.family(b).name + ", " + book_.robe(b); break; }
+            if (a->female == female) { o.detail = first + book_.family(b).name + ", " + book_.robe(b); break; }
             const Offer pair = female ? mating(&b, a) : mating(a, &b);
             o.why = b.due >= 0 ? book_.unfit(b, true, now()) : why(pair);
-            o.detail = book_.robe(b) + ", parenté " + percent(book_.kinship(a->id, b.id)) + (b.master.empty() ? "" : ", chez " + b.master);
+            o.detail = first + (o.why.empty() ? book_.robe(b) + ", parenté " + percent(book_.kinship(a->id, b.id)) : o.why);
             break;
         }
         default: break;
@@ -747,7 +750,7 @@ bool Mounts::key(Act action) {
 
 bool Mounts::click(const std::string& widget) {
     if (widget == "Trier") return key(Act::Alt1);
-    if (widget == "Fermer_Choix") return pick_ != Pick::None && back();
+    if (widget == "Fermer_Choix" || widget == "Fermer_Voile") return pick_ != Pick::None && back();
     return false;
 }
 
@@ -889,7 +892,7 @@ void Mounts::draw_animal(const Beast& a) {
         const double v = l.gauges[size_t(i)], by = drift(a, i);
         const bool still = std::fabs(by) < .005 || (by > 0 && v >= 100) || (by < 0 && v <= g.floor);
         draw_gauge(Focus::name("Jauge", i), g.name + (still ? "" : ", " + change(by) + " par h"), number(int(v)) + " / 100", v / 100);
-        view_.place(Focus::name("Jauge", i) + "_Seuil", 8 + (kGaugeWide - 16) * g.need / 100, 30);
+        view_.place(Focus::name("Jauge", i) + "_Seuil", 5 + (kGaugeWide - 16) * g.need / 100, 20);
         const auto& pair = a.genes[size_t(i)];
         draw_gauge(Focus::name("Aptitude", i), r.aptitudes[size_t(i)].name, number(pair[0]) + " et " + number(pair[1]), book_.aptitude(a, i));
     }
@@ -1056,14 +1059,14 @@ void Mounts::draw_chances(const Beast& m, const Beast& d) {
         middle += (middle.empty() ? "" : ", ") + lower(r.aptitudes[size_t(k)].name) + " " + tenth(double(x[0] + x[1] + y[0] + y[1]) / 4);
     }
     const double kin = book_.kinship(m.id, d.id);
-    view_.text("Heritage", "Moyennes attendues : " + middle + ".");
+    view_.text("Heritage", "En moyenne : " + middle + ".");
     std::string text = "Gestation " + hours(f.gestation) + ", jumeaux " + percent(r.twins) + ".";
     if (!m.marks.empty() || !d.marks.empty()) text += " Chaque empreinte passe à " + percent(r.inherit) + ".";
     if (kin > 0) text += " Parenté : aptitudes réduites de " + percent(kin) + ".";
     view_.text("Portee", text);
     const long long held = book_.held(r.pollen);
     view_.style("Pollen_00_Case", pollen_ ? "Oui" : "Non");
-    view_.text("Pollen_00_Texte", catalog_.item(r.pollen).name + " : " + (awake ? "les éveils ont " + number(std::llround(r.pollen_mult)) + " fois plus de chances" : "sans effet, aucun éveil possible ici") + " (" + number(held) + " dans ton sac)");
+    view_.text("Pollen_00_Texte", catalog_.item(r.pollen).name + " : " + (awake ? "éveils " + number(std::llround(r.pollen_mult)) + " fois plus probables" : "aucun éveil possible ici") + " (" + number(held) + " dans ton sac)");
     view_.style("Pollen_00_Texte", !held ? "Eteint" : lit("Pollen", 0) ? "Vif" : "Normal");
 }
 
@@ -1158,7 +1161,7 @@ void Mounts::draw_pen(const Place& p) {
     const PenThing* t = !stable && z.at < int(live.size()) ? live[size_t(z.at)] : nullptr;
     view_.shown("Objet_Fiche", !stable);
     if (!stable) {
-        view_.place("Objet_Fiche", 490, 60 + 116 * ((std::min(kThings, p.objects) + 3) / 4));   // juste sous la dernière rangée de cases
+        view_.place("Objet_Fiche", 506, 60 + 116 * ((std::min(kThings, p.objects) + 3) / 4));   // juste sous la dernière rangée de cases
         view_.text("Objet_Nom", t ? catalog_.item(t->item).name : "Place libre");
         const PenObject& rule = t ? r.objects.at(t->item) : PenObject();
         view_.text("Objet_Texte", t ? r.gauges[size_t(rule.gauge)].name + " " + change(rule.per_h) + " par h pour chaque animal. Encore " + hours(book_.left(p, *t, now())) + " de service." : "Un objet posé ici servira à tous les animaux du lieu.");
@@ -1184,7 +1187,7 @@ void Mounts::draw_choices() {
         case Pick::Name: title = "Nommer " + call(*a); text = "De " + number(book_.rules.name_low) + " à " + number(book_.rules.name_high) + " lettres, chiffres, espaces, tirets ou apostrophes."; break;
         default: break;
     }
-    if (pick_ == Pick::Thing) { title = "Que poser ici\u00A0?"; text = "Un objet sert à tout le lieu jusqu’à son usure. Il ne se reprend pas."; }
+    if (pick_ == Pick::Thing) { title = "Que poser ici\u00A0?"; text = "Il sert à tout le lieu et ne se reprend pas."; }
     view_.text("Choisir_Titre", title); view_.text("Choisir_Texte", text);
     view_.shown("Renommer", name);
     if (name) {
@@ -1207,8 +1210,9 @@ void Mounts::draw_choices() {
         view_.text(w + "_Nom", o.name); view_.style(w + "_Nom", reason.empty() || o.beast ? "Normal" : "Eteint");
         // Un objet absent du sac montre quand même son effet : c'est ce qui donne envie de l'obtenir.
         const bool lacks = !o.beast && !reason.empty() && reason == book_.missing(id);
-        view_.text(w + "_Detail", reason.empty() || lacks ? o.detail : reason); view_.style(w + "_Detail", reason.empty() || lacks ? "Normal" : "Alerte");
-        view_.text(w + "_Compte", lacks ? "0 dans ton sac" : o.count); view_.style(w + "_Compte", lacks ? "Alerte" : "Normal");
+        view_.text(w + "_Detail", o.beast || reason.empty() ? o.detail : lacks ? o.detail + ". Aucun dans ton sac" : reason);
+        view_.style(w + "_Detail", reason.empty() || lacks ? "Normal" : "Alerte");
+        view_.text(w + "_Compte", o.count); view_.style(w + "_Compte", lacks ? "Alerte" : "Normal");
     }
     draw_rail(view_, z, "Barre", kChoicesRun);
     const bool empty = options_.empty() && !name;

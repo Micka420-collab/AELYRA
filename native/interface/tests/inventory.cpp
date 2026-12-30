@@ -51,10 +51,16 @@ void inventory(const Case& c) {
         if (item.slot.empty() || c.data["etat"]["tenue"][item.slot.c_str()].str() == id) continue;   // déjà sur soi : la fiche montre la pièce portée
         check(v.show(id) && v.chosen() == id, "montrer " + id);
         v.act(Act::Accept);
+        const bool change = item.slot == "weapon" && item.class_id != mine;
+        const bool fits = (item.class_id.empty() || item.class_id == mine || change) && item.min_level <= level;
+        if (fits && change) {                                    // l'arme fait la classe : on demande d'abord
+            check(v.requests().empty() && v.dialog().open && v.dialog().text.find(c.catalog.class_name(item.class_id)) != std::string::npos, "changer de classe avec " + id);
+            verify(v, sheet, "question de la classe");
+            v.act(Act::Accept);
+        }
         const auto r = v.requests();
-        const bool fits = (item.class_id.empty() || item.class_id == mine) && item.min_level <= level;
         check(r.size() == (fits ? 1u : 0u), "équiper " + id);
-        if (fits) { ++asked; check(r[0].verb == "gear.equip" && r[0].args == std::vector<std::string>({item.slot, id}), "demande d'équiper " + id); }
+        if (fits) { ++asked; check(r[0].verb == "equip" && r[0].args == std::vector<std::string>({id}), "demande d'équiper " + id); }
         else { ++refused; check(on(v, "Avis") && !text(v, "Avis").empty() && on(v, "Fiche_Alerte"), "raison donnée pour " + id); }
         verify(v, sheet, "équiper " + id);
     }
@@ -102,6 +108,18 @@ void inventory(const Case& c) {
     v.gold(10); v.act(Act::Alt3); check(v.dialog().text.find("en partie") != std::string::npos, "réparation partielle annoncée"); v.act(Act::Accept);
     check(v.requests().size() == 1, "réparation demandée");
     v.gold(0); v.act(Act::Alt3); check(!v.dialog().open && !text(v, "Avis").empty(), "bourse vide : refus expliqué");
+
+    // Un serveur qui ne connaît ni repas ni réparation : rien d'inventé à l'écran, et aucune demande perdue.
+    v.verbs({"equip", "unequip"}); v.show("rib_bread"); v.refresh();
+    check(!on(v, "Usure") && !on(v, "Repas_Vide"), "usure et repas cachés tant que le serveur les ignore");
+    v.requests(); v.act(Act::Accept);
+    check(v.requests().empty() && text(v, "Avis") == kLater, "manger expliqué au lieu d'être demandé");
+    v.gold(100); v.act(Act::Alt3);
+    check(!v.dialog().open && text(v, "Avis") == kLater, "réparer expliqué au lieu d'être demandé");
+    v.act(Act::Down); check(!on(v, "Avis"), "l'avis disparaît au geste suivant");
+    verify(v, sheet, "serveur sans repas");
+    v.verbs({}); v.refresh();
+    check(on(v, "Usure") && on(v, "Repas_Vide"), "tout revient quand le serveur connaît ces demandes");
 
     // Un objet neuf porte une marque jusqu'à ce qu'on le regarde.
     v.feed("etat", c.data["etat"]);

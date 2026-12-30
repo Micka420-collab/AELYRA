@@ -5,18 +5,21 @@ Lancer depuis la racine : python -m tools.story.check
 import sys
 
 from . import texts
-from .data import DATA, DUNGEON, LEANS, MEETING, MISSION, ROOT, RUIN, VOIES, WEEKS, load_rows, load_scripts, read, table
+from .data import CROSSING, DATA, DUNGEON, LEANS, MEETING, MISSION, ROOT, RUIN, TITAN, VOIES, WEEKS, load_rows, load_scripts, read, table
 from .dungeons import check_dungeons
 from .engine import CONDITIONS, Story, resolve_choice
 from .explore import Graph, check, closing_weeks, explore_quest, play_year, structural, week_of
 from .missions import check_missions
 from .ruins import check_ruins
+from .titans import check_round, check_titans
 
 KINDS = {"talk", "listen", "observe", "search", "collect", "craft", "interact", "decipher", "travel",
          "ride", "escort", "defend", "fight", "dungeon", "choice", "return"}
 JOURNAL = {"main", "side", "exploration"}
 MOMENTS = {None, "Aube", "Jour", "Crépuscule", "Nuit", "Pluie", "Brume", "Tempête"}
 TABLES = ("quests", "npcs", "zones", "items", "creatures", "events", "factions", "chapters", "names", "story_requests")
+WRITTEN = ("dungeons", "missions", "meetings", "ruins", "titans", "crossings")
+ROUND = DATA / "world" / "ronde.json"  # la Ronde de la carte, écrite ailleurs : comparée dès qu'elle est là
 
 
 def conditions(script):
@@ -31,6 +34,8 @@ def load():
                 dungeons=load_rows("dungeon_stories", DUNGEON), missions=load_rows("missions", MISSION),
                 meetings=load_rows("meetings", MEETING), mission_rules=read(DATA / "missions.json")["rules"],
                 ruins=load_rows("ruins", RUIN), ruin_rules=read(DATA / "ruins.json")["rules"],
+                titans=load_rows("titans", TITAN), titan_rules=read(DATA / "titans.json")["rules"],
+                crossings=load_rows("crossings", CROSSING), round=read(ROUND) if ROUND.exists() else None,
                 risk={z["id"]: z for z in read(ROOT / "design" / "world_rules.json")["zones"]},
                 lexicon=read(DATA / "lexicon.json"))
     return data
@@ -263,7 +268,7 @@ def run(data):
     check(set(lexicon["tokens"]) == set(lexicon["alternatives"]), "Lexique incomplet")
     for tokens in (lexicon["tokens"], lexicon["alternatives"]):
         heard = texts.check_scripts(data["scripts"], tokens)
-        extra = sum(texts.check_table(data[name], tokens, heard) for name in ("dungeons", "missions", "meetings", "ruins"))
+        extra = sum(texts.check_table(data[name], tokens, heard) for name in WRITTEN)
     check_structure(data)
     graph = Graph(Story(data["quests"], data["scripts"]), data["choices"])
     check_world(data)
@@ -280,9 +285,13 @@ def run(data):
     check_ruins(data)
     boards = check_missions(data, graph, closing)
     check_requests(data)
+    scenes = check_titans(data, graph, closing, histories(data["choices"]))
+    if data["round"]:
+        check_round(data, data["round"])
     years, played, gold = check_years(data, graph, last_week)
     return {"quêtes": len(data["scripts"]), "donjons": len(data["dungeons"]), "missions": len(data["missions"]),
-            "rencontres": len(data["meetings"]), "tableaux affichés": boards, "ruines": len(data["ruins"]), "textes": len(texts.strings(data["scripts"])) + extra,
+            "rencontres": len(data["meetings"]), "tableaux affichés": boards, "ruines": len(data["ruins"]),
+            "Titans": len(data["titans"]), "scènes de croisement par joueur": scenes, "textes": len(texts.strings(data["scripts"])) + extra,
             "fins explorées": endings, "semaines couvertes": last_week, "années simulées": years, "quêtes par joueur": played, "or par joueur": gold,
             "marqueurs jamais relus": len(unread(graph))}
 

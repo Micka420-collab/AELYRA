@@ -1,0 +1,8 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.9",
+	"Category": "",
+	"Description": "Projet d'essai du module de jeu d'AELYRA. Aucun contenu Fab, Paragon ou Epic.",
+	"Modules": [{ "Name": "Aelyra", "Type": "Runtime", "LoadingPhase": "Default" }],
+	"Plugins": [{ "Name": "Aelyra", "Enabled": true }]
+}

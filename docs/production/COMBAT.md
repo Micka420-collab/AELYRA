@@ -38,7 +38,7 @@ Taux de réussite au premier essai, 20 parties par case. « Seul, niveau conseil
 
 | Donjon | Niveau | Boss | Seul, niveau conseillé | Seul, très fort | À deux | Trio débutant |
 |---|---:|---|---:|---:|---:|---:|
-| Les Maillons d'Oréa | 4 | Le Compteur de maillons | 5 % | 100 % | 65 % | 60 % |
+| Les Maillons d'Oréa | 4 | Le Casque rouge | 5 % | 100 % | 65 % | 60 % |
 | Galerie des Murmures | 8 | Le Veilleur d'Oubli | 0 % | 90 % | 85 % | 5 % |
 | Sous les Vannes-Basses | 10 | quatre boss, selon la ville | 0 % | 20 à 55 % | 95 à 100 % | 70 à 100 % |
 | La Maison de l'hôte | 11 | L'hôte sans visage | 0 % | 75 % | 100 % | 95 % |

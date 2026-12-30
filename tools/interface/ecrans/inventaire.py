@@ -28,9 +28,10 @@ def left():
         *worn(),
         image("UI/Filet").at(LEFT, 508, w, 9),
         column(None, *[fact("Stat", i) for i in range(STATS)]).at(LEFT, 524, w, 104),
-        text("Petit", "Équipement").at(LEFT, 634, 90, 22), text("Petit", name="Usure_Texte", justify="right").at(LEFT + 140, 634, 140, 22),
-        image("UI/Jauge").at(LEFT, 657, w, 14), bar("Usure_Barre", "UI/JaugePleine", w - 8, 8).at(LEFT + 4, 660, w - 8, 8),
-        small_button("Reparer_00", LEFT + 22, 676, w - 44, 40),
+        canvas("Usure",
+               text("Petit", "Équipement").at(0, 0, 90, 22), text("Petit", name="Usure_Texte", justify="right").at(140, 0, 140, 22),
+               image("UI/Jauge").at(0, 23, w, 14), bar("Usure_Barre", "UI/JaugePleine", w - 8, 8).at(4, 26, w - 8, 8),
+               small_button("Reparer_00", 22, 42, w - 44, 40)).at(LEFT, 634, w, 84),
         canvas("Repas", size(44, 44, overlay(None, image("UI/Alveole").align("fill", "fill"), image("Icones/quay_stew", name="Repas_Icone").align("fill", "fill").pad(5, 5, 5, 5))).at(0, 0, 44, 44),
                text("Corps", name="Repas_Nom", overflow="ellipsis").at(54, 0, 226, 24), text("Petit", name="Repas_Reste").at(54, 22, 226, 22)).at(LEFT, 724, w, 46).hidden(),
         text("Petit", "Aucun repas actif", name="Repas_Vide").at(LEFT, 736, w, 22),
@@ -59,7 +60,7 @@ def build():
     body = [
         *tabs("Onglet", TABS, LEFT, 146, 128),
         *search("Recherche", "Chercher…", 1056, 152, 206), small_button("Trier", 1272, 149, 140, 40),
-        purse(1372, 100),
+        purse(1372, 113),
         *left(), *middle(), *right(),
     ]
     return frame("Inventaire", "Inventaire", "UI/ICO_SacOrne", body, {"Case": COLS * ROWS, "Tenue": 4, "Onglet": TABS, "StatLigne": STATS})
