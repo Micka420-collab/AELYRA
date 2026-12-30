@@ -60,7 +60,7 @@ class VoixTest(unittest.TestCase):
     def test_la_piste_passe_toujours_par_alva(self):
         s=session({'Veille_Phare':repere()},('brume',))
         g=Guet(s)
-        self.assertEqual(g.cible(),('Alva',(-169.35,2.95)))
+        self.assertEqual(g.cible(),('Lampyrelle',(-169.35,2.95)))
         g.parle('Phare')
         self.assertEqual(g.cible()[0],'Gardes de cendre')
 

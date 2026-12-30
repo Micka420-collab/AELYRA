@@ -5,7 +5,7 @@
     {
       "id": "alva",
       "number": 1,
-      "name": "Alva",
+      "name": "Lampyrelle",
       "blank_page": true,
       "npc_id": "alva",
       "forgotten_by": "tout le monde, elle comprise",
@@ -16,10 +16,10 @@
     {
       "id": "briac",
       "number": 2,
-      "name": "Briac",
+      "name": "Fournaubin",
       "blank_page": true,
       "npc_id": "briac",
-      "forgotten_by": "Kaël, son binôme de garde",
+      "forgotten_by": "Seuillan, son binôme de garde",
       "trace": "Un manteau trop grand, et une pierre usée à deux endroits.",
       "quest_id": "q_kael_partner",
       "flag": "name_briac"
@@ -27,10 +27,10 @@
     {
       "id": "evrard",
       "number": 3,
-      "name": "Evrard",
+      "name": "Luciolin",
       "blank_page": true,
       "npc_id": "estran",
-      "forgotten_by": "Alva, sa sœur",
+      "forgotten_by": "Lampyrelle, sa sœur",
       "trace": "Deux casques volés ensemble, un rouge, un bleu.",
       "quest_id": "q_estran_relief",
       "flag": "name_evrard"
@@ -38,10 +38,10 @@
     {
       "id": "fantin",
       "number": 4,
-      "name": "Fantin",
+      "name": "Versatout",
       "blank_page": true,
       "npc_id": "fantin",
-      "forgotten_by": "Perrine et tout le port, qui boit chez lui",
+      "forgotten_by": "Renversine et tout le port, qui boit chez lui",
       "trace": "Un carnet de dettes où il ne réclame rien.",
       "quest_id": "q_next_round",
       "flag": "name_fantin"
@@ -49,10 +49,10 @@
     {
       "id": "ilda",
       "number": 5,
-      "name": "Ilda Marche",
+      "name": "Indélébelle Malencre",
       "blank_page": true,
       "npc_id": "ilda",
-      "forgotten_by": "Néria, qu’elle a formée",
+      "forgotten_by": "Perluise, qu’elle a formée",
       "trace": "Une règle de registre écrite pour une seule personne.",
       "quest_id": "q_registry_line",
       "flag": "name_ilda"
@@ -60,7 +60,7 @@
     {
       "id": "mahaut",
       "number": 6,
-      "name": "Mahaut",
+      "name": "Écuelline",
       "blank_page": true,
       "npc_id": "mahaut",
       "forgotten_by": "tout un quartier qu’elle nourrissait",
@@ -71,7 +71,7 @@
     {
       "id": "mahe",
       "number": 7,
-      "name": "Mahé",
+      "name": "Vadrille",
       "blank_page": false,
       "npc_id": "mahe",
       "forgotten_by": "toi",
@@ -82,10 +82,10 @@
     {
       "id": "lisane",
       "number": 8,
-      "name": "Lisane",
+      "name": "Contrelise",
       "blank_page": true,
       "npc_id": "lisane",
-      "forgotten_by": "Orsane, qui verse toujours deux tasses",
+      "forgotten_by": "Bastingale, qui verse toujours deux tasses",
       "trace": "Une ébréchure à gauche de la tasse.",
       "quest_id": "q_second_cup",
       "flag": "name_lisane"
@@ -93,10 +93,10 @@
     {
       "id": "mirel",
       "number": 9,
-      "name": "Mirel",
+      "name": "Ricochel",
       "blank_page": true,
       "npc_id": "mirel",
-      "forgotten_by": "Hédra, sa mère",
+      "forgotten_by": "Ardoiselle, sa mère",
       "trace": "Une toise sans nom et une étiquette cousue.",
       "quest_id": "q_hedra_counts",
       "flag": "name_mirel"
@@ -104,10 +104,10 @@
     {
       "id": "cassien",
       "number": 10,
-      "name": "Cassien",
+      "name": "Tardemain",
       "blank_page": true,
       "npc_id": "cassien",
-      "forgotten_by": "Céleste, qui lui garde une place",
+      "forgotten_by": "Faufiline, qui lui garde une place",
       "trace": "Une place vide près de l’eau.",
       "quest_id": "q_place_by_water",
       "flag": "name_cassien"
@@ -115,10 +115,10 @@
     {
       "id": "anselme",
       "number": 11,
-      "name": "Anselme",
+      "name": "Vantaume",
       "blank_page": true,
       "npc_id": "anselme",
-      "forgotten_by": "Plume, sa fille",
+      "forgotten_by": "Pépielle, sa fille",
       "trace": "Un perroquet qui réclame qu’on ferme la porte.",
       "quest_id": "q_whose_father",
       "flag": "name_anselme"
@@ -126,10 +126,10 @@
     {
       "id": "odrel",
       "number": 12,
-      "name": "Odrel",
+      "name": "Finijour",
       "blank_page": true,
       "npc_id": "odrel",
-      "forgotten_by": "Maro, qui a travaillé neuf ans à côté de lui",
+      "forgotten_by": "Mailleroc, qui a travaillé neuf ans à côté de lui",
       "trace": "Une rame polie par une main.",
       "quest_id": "q_waking_guard",
       "flag": "name_odrel"
@@ -137,10 +137,10 @@
     {
       "id": "aldine",
       "number": 13,
-      "name": "Aldine",
+      "name": "Rémanelle",
       "blank_page": true,
       "npc_id": "aldine",
-      "forgotten_by": "Orven, son père",
+      "forgotten_by": "Scellérac, son père",
       "trace": "Le portrait d’une petite fille qui refuse de sourire.",
       "quest_id": "q_aldine",
       "flag": "name_aldine"

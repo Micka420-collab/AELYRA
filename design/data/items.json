@@ -1614,7 +1614,7 @@
     },
     {
       "id": "lisane_pearl",
-      "name": "Nacre de Lisane",
+      "name": "Nacre de Contrelise",
       "category": "resource",
       "rarity": "legendary",
       "min_level": 12,
@@ -2398,7 +2398,7 @@
     },
     {
       "id": "tide_drawing",
-      "name": "Dessin de Mirel",
+      "name": "Dessin de Ricochel",
       "category": "quest",
       "rarity": "uncommon",
       "min_level": 1,
@@ -2650,7 +2650,7 @@
     },
     {
       "id": "parrot_perch",
-      "name": "Perchoir du perroquet d’Anselme",
+      "name": "Perchoir du perroquet de Vantaume",
       "category": "housing",
       "rarity": "uncommon",
       "min_level": 1,
@@ -2664,7 +2664,7 @@
     },
     {
       "id": "split_seal",
-      "name": "Sceau noir de Séverin",
+      "name": "Sceau noir de Fermoirel",
       "category": "housing",
       "rarity": "uncommon",
       "min_level": 1,
@@ -2986,7 +2986,7 @@
     },
     {
       "id": "painted_cat",
-      "name": "Chat peint de Rosalie",
+      "name": "Chat peint de Façadine",
       "category": "housing",
       "rarity": "uncommon",
       "min_level": 1,

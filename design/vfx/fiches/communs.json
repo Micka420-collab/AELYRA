@@ -1,0 +1,21 @@
+{
+  "sens": "Groupes de couches réutilisés par plusieurs fiches. « avec » donne leurs valeurs, « de » les retarde.",
+  "modeles": {
+    "impact_acier": {
+      "note": "Un coup de lame porté, à jouer dans la phase « impact ». force : 1 pour un coup ordinaire. dx dy dz : sens de la gerbe. cx cy cz : sens de la coupe. grain : hasard.",
+      "formules": {"v": "exp(-t*18)", "lacet": "atan2(dy,dx)*57.2958", "site": "-atan2(dz,racine(dx^2+dy^2))*57.2958", "l": "2.5*force*sortir(t/.045)", "gueule": "sortir(t/.05)*(1-lisse(.12,.34,t))"},
+      "couches": [
+        {"note": "la balafre : l'étoffe du monde s'ouvre en travers du corps, puis se referme", "forme": "fil", "matiere": "balafre", "ou": "cible", "vie": 0.4, "decale": ["-.52*l*cx", "-.52*l*cy", "-.52*l*cz"], "jusqua": ["l*cx", "l*cy", "l*cz"], "largeur": ".23*force", "ouvre": "gueule", "eclat": "2.4+14*v", "usure": "lisse(.30,.40,t)", "effiloche": 1, "graine": "grain", "ordre": 13},
+        {"note": "le métal rencontre le métal : trois images de blanc, pas davantage", "forme": "panneau", "matiere": "lueur", "role": "eclat", "ou": "cible", "decale": ["-.12*dx", "-.12*dy", "-.12*dz"], "vie": 0.1, "large": ".62*force", "haut": ".62*force", "avancee": 0.28, "durete": 6.5, "traits": 3, "finesse": 0.01, "branches": 0, "gain": "15*exp(-t*34)", "ordre": 14},
+        {"note": "étincelles d'acier, dans le sens du coup", "forme": "gerbe", "matiere": "etincelle", "couleurs": "feu", "ou": "cible", "tour": ["lacet", "site", 0], "vie": 0.62, "vitesse_min": 4, "vitesse_max": "21*force", "cone": 0.42, "rayon_depart": 0.06, "poids": 10, "frein": 3.2, "taille": 0.0095, "etire": 0.026, "vie_grain": 0.55, "etale": 0.02, "sol_z": -1.25, "nombre": "90*force", "gain": 14, "graine": "grain", "ordre": 11},
+        {"forme": "gerbe", "matiere": "etincelle", "couleurs": "feu", "role": "detail", "ou": "cible", "tour": ["lacet", "site", 0], "vie": 0.86, "vitesse_min": 1, "vitesse_max": "6*force", "cone": 1.35, "rayon_depart": 0.05, "poids": 9, "frein": 1.8, "taille": 0.006, "etire": 0.02, "vie_grain": 0.8, "etale": 0.05, "sol_z": -1.25, "nombre": "70*force", "gain": 9, "graine": "grain+.3", "ordre": 11},
+        {"note": "lambeaux arrachés à la fente", "forme": "flottants", "matiere": "lambeau", "role": "detail", "ou": "cible", "tour": ["lacet", "site", 0], "vie": 1.5, "vitesse_min": 1.5, "vitesse_max": "7.5*force", "cone": 0.8, "rayon_depart": 0.1, "chute": 1.0, "frein": 3.0, "taille": 0.045, "balance": 0.1, "vie_grain": 1.4, "etale": 0.04, "sol_z": -1.25, "nombre": "16*force", "braise": "1.2+5*v", "tissu": 1, "dechiquete": 0.7, "graine": "grain+.6", "ordre": 8},
+        {"forme": "panneau", "matiere": "tordre", "role": "detail", "ou": "cible", "vie": 0.24, "large": "1.6*force", "haut": "1.6*force", "avancee": 0.1, "front": ".12+.78*sortir(t/.24)", "epaisseur": 0.15, "gain": ".016*(1-t/.24)", "ordre": 1}
+      ],
+      "lampes": [
+        {"note": "blanche d'abord : les corps gardent leurs couleurs", "ou": "cible", "decale": ["-.75*dx", "-.75*dy", "-.75*dz+.2"], "vie": 0.2, "rayon": "4.2*force", "force": "8*force*exp(-t*26)", "couleur": "feu.coeur"},
+        {"ou": "cible", "decale": ["-.45*dx", "-.45*dy", "-.45*dz"], "de": 0.03, "vie": 0.36, "rayon": "3.4*force", "force": "3.2*force*(1-lisse(.05,.36,t))", "couleur": "classe.teinte"}
+      ]
+    }
+  }
+}

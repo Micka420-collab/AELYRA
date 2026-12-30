@@ -18,11 +18,11 @@ class Voie(NamedTuple):
     recharge:int
 
 VOIES={
-    'Kwang':Voie('Kwang','Gardien de la foudre','Épée lourde   /   Défense',(.99,.69,.32),1.,
+    'Kwang':Voie('Toumandre','Gardien de la foudre','Épée lourde   /   Défense',(.99,.69,.32),1.,
                  'Second souffle','Récupère 30 % des PV max.',14,'Tonnerre',4,3,7),
-    'Yin':Voie('Yin','Danseuse du vent','Fouet   /   Mobilité',(.29,.98,.89),1.15,
+    'Yin':Voie('Voltebrise','Danseuse du vent','Fouet   /   Mobilité',(.29,.98,.89),1.15,
                'Pas du vent','Bond en avant. Vitesse +15 %.',6,'Lame de vent',8,2,4),
-    'Voyageur':Voie('Voyageur','Éclaireur des marées','Arsenal   /   Polyvalence',(.72,.76,1.),1.05,
+    'Voyageur':Voie('Arpemonde','Éclaireur des marées','Arsenal   /   Polyvalence',(.72,.76,1.),1.05,
                     'Marée haute','Bond vertical. Vitesse +5 %.',8,'Déferlante',5,2,5)
 }
 

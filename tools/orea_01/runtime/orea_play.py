@@ -11,6 +11,7 @@ from orea_collection import Collection, COURSE
 from orea_ciel import Ciel
 from orea_veille import Guet
 from orea_vue import Appuis, AZERTY, touches, vivant
+from orea_voies import VOIES
 from orea_choix import Galerie
 from orea_interface import Vue
 
@@ -640,7 +641,7 @@ class Session:
         notice=self.notice if self.now<self.until else self.guet.ligne(x,y)
         hp=float(self.pawn.get_editor_property('Current HP'))
         maxhp=max(1.,float(self.pawn.get_editor_property('Max HP')))
-        name=f"{self.galerie.active if self.galerie.actor else ARMES[d['arme']]}     {max(0,hp):g} / {maxhp:g} PV"
+        name=f"{VOIES[self.galerie.active].nom if self.galerie.actor else ARMES[d['arme']]}     {max(0,hp):g} / {maxhp:g} PV"
         health=max(0.,min(1.,hp/maxhp))
         if self.galerie.active and not self.overview:sub=self.galerie.barre()
         if self.threshold:

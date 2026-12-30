@@ -1,0 +1,15 @@
+{
+  "nom": "Parade parfaite",
+  "garde": "garde_tenue",
+  "arme": "epee",
+  "sens": "Au contact, les genoux avalent le choc, puis tout le corps se détend d'un bloc : l'arme balaie vers l'extérieur et la paume gauche renvoie le coup.",
+  "coupes": {"renvoi": [0.05, 0.13]},
+  "reperes": {"contact": 0.03, "lacher": 0.07, "ouverture": 0.13},
+  "cles": [
+    {"t": 0.03, "bassin": [-0.15, 0, 0.73], "tour": [-22, 6, -2], "buste": [-14, 8, -4], "tete": [2, 14, 0], "main": [28, 2, 0.44], "arme": [-84, 26], "gauche": [-34, 6, 0.41], "pied_d": [-0.3, 0.2, 0, 40, 0], "pied_g": [0.32, -0.13, 0, -6, 8]},
+    {"t": 0.08, "bassin": [0.1, 0, 0.83], "tour": [10, 6, 2], "buste": [10, 2, 4], "tete": [0, 8, 0], "main": [48, 16, 0.64], "arme": [30, 80], "gauche": [-14, 4, 0.6], "pied_g": [0.52, -0.14, 0.02, -4, 0]},
+    {"t": 0.13, "bassin": [0.16, 0.01, 0.82], "tour": [26, 5, 4], "buste": [24, -4, 8], "tete": [-2, 6, 0], "main": [84, 18, 0.65], "arme": [112, 26], "gauche": [-6, 4, 0.65], "pied_d": [-0.3, 0.2, 0, 44, 30], "pied_g": [0.52, -0.14, 0, -4, 0], "coude_d": [160, -30]},
+    {"t": 0.2, "bassin": [0.165, 0.01, 0.815], "tour": [28, 5, 4], "buste": [27, -5, 9], "main": [90, 16, 0.64], "arme": [124, 22], "gauche": [-5, 5, 0.655], "tenir": true},
+    {"t": 0.42, "bassin": [0.08, 0.01, 0.84], "tour": [28, 6, 1], "buste": [16, 6, 2], "tete": [0, 6, 0], "main": [96, -34, 0.53], "arme": [142, -14], "gauche": [-14, -20, 0.48], "pied_d": [-0.3, 0.2, 0, 48, 14], "pied_g": [0.52, -0.14, 0, -4, 0], "coude_d": [150, -40], "coude_g": [-120, -70], "tenir": true}
+  ]
+}

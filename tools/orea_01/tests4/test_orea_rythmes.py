@@ -24,7 +24,7 @@ class RythmesTest(unittest.TestCase):
 
     def test_sentier_de_la_banque(self):
         self.assertIn('fût', repliques('Lame', [], 11)[0])
-        self.assertIn('Alva', repliques('Lame', ['brume'], 3)[0])
+        self.assertIn('Lampyrelle', repliques('Lame', ['brume'], 3)[0])
         self.assertNotEqual(repliques('Courant', [], 2)[0], repliques('Courant', [], 12)[0])
         self.assertIn('temporaire',repliques('Courant', [], 12)[-1])
 
