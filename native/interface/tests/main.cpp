@@ -20,6 +20,7 @@ void estates(const Case& c);
 void inventory(const Case& c);
 void journal(const Case& c);
 void market(const Case& c);
+void settings(const Case& c);
 
 namespace {
 
@@ -31,6 +32,7 @@ constexpr Entry kCases[] = {
     {"Inventaire", inventory},
     {"Journal", journal},
     {"Marche", market},
+    {"Reglages", settings},
 };
 
 std::string read(const std::string& path) {

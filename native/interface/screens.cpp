@@ -4,6 +4,7 @@
 #include "inventory.h"
 #include "journal.h"
 #include "market.h"
+#include "settings.h"
 
 namespace aelyra::ui {
 
@@ -16,6 +17,7 @@ constexpr Entry kScreens[] = {
     {"Inventaire", make<Inventory>},
     {"Journal", make<Journal>},
     {"Marche", make<Market>},
+    {"Reglages", make<Settings>},
 };
 }  // namespace
 

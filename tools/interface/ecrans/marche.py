@@ -254,7 +254,7 @@ def build():
     body = [
         *tabs("Onglet", TABS, LEFT, 146, 180), canvas("Cherche", *search("Recherche", "Chercher…", RIGHT, 152, 340)).at(0, 0, 1536, 864),
         image("UI/ICO_Ancre").at(LEFT + 2, 101, 24, 24), text("Section", name="Lieu_Nom").at(LEFT + 34, 96, 200, 32), text("Petit", name="Lieu_Texte", overflow="ellipsis").at(LEFT + 4, 124, 400, 22),
-        purse(1372, 100), buying(), counter(), selling(), mine(), workshop(), choice(), outside(),
+        purse(1372, 113), buying(), counter(), selling(), mine(), workshop(), choice(), outside(),
         text("Petit", name="Pied").at(LEFT + 4, 752, 290, 22),
     ]
     return frame("Marche", "Marché", "UI/ICO_Balance", body, {

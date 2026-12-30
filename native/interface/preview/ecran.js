@@ -64,10 +64,11 @@ export class Ecran {
   }
   font(e, w) {
     const f = this.sheet.texts[w.font], st = e.style;
-    st.fontSize = pt(f.size); st.fontWeight = f.weight === "Bold" ? 700 : 500; st.color = w.color || f.color;
+    st.fontSize = `calc(${f.size}px + ${Math.min(f.size, 16)}px * (var(--texte, 1) - 1))`; st.fontWeight = f.weight === "Bold" ? 700 : 500; st.color = w.color || f.color;
+    if (parseInt(f.color.slice(1, 3), 16) < 128 && !w.color) e.classList.add("encre");
     if (f.italic) st.fontStyle = "italic";
     if (w.justify) st.textAlign = w.justify;
-    if (w.wrap) st.maxWidth = pt(w.wrap); else st.whiteSpace = "nowrap";
+    if (w.wrap) { st.maxWidth = pt(w.wrap); st.whiteSpace = "pre-line"; } else st.whiteSpace = "nowrap";
     if (w.lines) { e.classList.add("lignes"); st.webkitLineClamp = w.lines; }
     if (w.overflow === "ellipsis") e.classList.add("coupe");
     if (w.shadow) e.classList.add("ombre");
@@ -96,6 +97,7 @@ export class Ecran {
   }
   style(e, name) {
     const s = e.w.styles?.[name]; if (!s) { this.missing.add(`${e.w.name}:${name}`); return; }
+    e.dataset.etat = name;
     if (s.image !== undefined) this.image(e, s.image, s.tint);
     if (s.color) e.style.color = s.color;
     if (s.opacity !== undefined) e.style.opacity = s.opacity;

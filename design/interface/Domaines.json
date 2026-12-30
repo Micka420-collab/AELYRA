@@ -11,7 +11,7 @@
     {"type": "SizeBox", "w": 1536, "h": 864, "children": [
      {"type": "CanvasPanel", "name": "Maquette", "children": [
       {"type": "Image", "image": "UI/Fenetre", "slot": {"x": 96, "y": 92, "w": 1344, "h": 704}},
-      {"type": "HorizontalBox", "name": "Bourse", "slot": {"x": 1372, "y": 100, "pivot": [1, 0]}, "children": [
+      {"type": "HorizontalBox", "name": "Bourse", "slot": {"x": 1372, "y": 113, "pivot": [1, 0]}, "children": [
        {"type": "TextBlock", "name": "Bourse_Or", "text": "", "font": "Section", "slot": {"halign": "right", "valign": "center"}},
        {"type": "Image", "image": "UI/ICO_Pieces", "w": 28, "h": 28, "slot": {"halign": "center", "valign": "center", "pad": [8, 2, 0, 0]}}
       ]},

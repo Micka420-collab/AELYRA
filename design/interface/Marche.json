@@ -54,7 +54,7 @@
       {"type": "Image", "image": "UI/ICO_Ancre", "slot": {"x": 126, "y": 101, "w": 24, "h": 24}},
       {"type": "TextBlock", "name": "Lieu_Nom", "text": "", "font": "Section", "slot": {"x": 158, "y": 96, "w": 200, "h": 32}},
       {"type": "TextBlock", "name": "Lieu_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 128, "y": 124, "w": 400, "h": 22}},
-      {"type": "HorizontalBox", "name": "Bourse", "slot": {"x": 1372, "y": 100, "pivot": [1, 0]}, "children": [
+      {"type": "HorizontalBox", "name": "Bourse", "slot": {"x": 1372, "y": 113, "pivot": [1, 0]}, "children": [
        {"type": "TextBlock", "name": "Bourse_Or", "text": "", "font": "Section", "slot": {"halign": "right", "valign": "center"}},
        {"type": "Image", "image": "UI/ICO_Pieces", "w": 28, "h": 28, "slot": {"halign": "center", "valign": "center", "pad": [8, 2, 0, 0]}}
       ]},
