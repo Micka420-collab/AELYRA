@@ -161,6 +161,8 @@ def preparer(spec, dossier, noms=(), lire=telecharger_url):
                 image.load()
                 if carte != 'Hauteur':
                     image = image.convert('RGB')
+                elif len(image.getbands()) > 1:  # certains reliefs sont livrés en gris codé sur trois canaux
+                    image = image.getchannel(0)
                 # Les tissus Poly Haven ne font pas exactement une puissance de deux.
                 cartes[carte] = image if image.size == (taille, taille) else image.resize((taille, taille), Image.Resampling.LANCZOS)
         if any(c.size != (taille, taille) for c in cartes.values()):

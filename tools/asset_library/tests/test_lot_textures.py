@@ -81,6 +81,18 @@ class Lot(unittest.TestCase):
         self.assertAlmostEqual(orm.getpixel((18, 60))[1], 80, delta=4)
         self.assertEqual(lire('Hauteur').tobytes(), Image.open(self.dossier / 'textures/T_Quai_Sec_Hauteur.png').tobytes())
 
+    def test_relief_livre_en_couleur(self):
+        url = next(u for u in self.reseau if u.endswith('bois_Displacement.png'))
+        tampon = io.BytesIO()
+        Image.new('RGB', (N, N), (90, 90, 90)).save(tampon, 'PNG')
+        manifeste = 'https://api.polyhaven.com/files/bois'
+        self.reseau[manifeste] = self.reseau[manifeste].replace(
+            hashlib.md5(self.reseau[url]).hexdigest().encode(), hashlib.md5(tampon.getvalue()).hexdigest().encode()).replace(
+            f'"size": {len(self.reseau[url])}'.encode(), f'"size": {len(tampon.getvalue())}'.encode())
+        self.reseau[url] = tampon.getvalue()
+        self.preparer()
+        self.assertEqual(Image.open(self.dossier / 'textures/T_Quai_Sec_Hauteur.png').mode, 'L')
+
     def test_telechargement_altere(self):
         url = next(u for u in self.reseau if u.endswith('bois_arm.jpg'))
         self.reseau[url] = self.reseau[url][:-1] + b'x'
