@@ -171,10 +171,22 @@ class Banque(unittest.TestCase):
         rows = partie.shared().game.world.rules.economy["bank"]["coffers"]
         size = rows["growth"][0]["price_gold"]
         steps = [["coffer.take", taro, "ore_fragment", "1"], ["coffer.grow", mine, str(size - 1)], ["coffer.grow", mine, str(size)], ["coffer.grow", mine, ""], ["coffer.open", "me", "Cale", "1"],
-                 *[["coffer.open", "guild", name] for name in ("Cale haute", "Cale basse", "Soute", "Grand pont")], ["bank.guard", "true"], ["coffer.grow", mine], ["coffer.close", mine],
-                 ["coffer.share", mine, "c:Bastorin", "look"], ["coffer.share", mine, "c:Taro", ""], ["coffer.open", "me", "Cаle"]]
+                 ["coffer.open", "me", "Cаle"], *[["coffer.open", "guild", name] for name in ("Cale haute", "Cale basse", "Soute", "Grand pont")], ["bank.guard", "true"], ["coffer.grow", mine], ["coffer.close", mine],
+                 ["coffer.share", mine, "c:Bastorin", "look"], ["coffer.share", mine, "c:Taro", ""], ["coffer.open", "me", "Cаle"], ["coffer.open", "guild", "x"], ["coffer.open", "autre", "Cale"]]
         parite.compare(self, "banque", steps, banque.state, setup=setup, facts=FACTS, seen=seen)
         self.assertLessEqual({"Le compte de son propriétaire est verrouillé", "Le prix a changé", "Limite de retrait du jour atteinte", "Ton compte est verrouillé", "Nom invalide : un seul alphabet par nom"}, seen)
+
+        def chief(rights):                                     # agrandir un coffre de guilde : même droit et même limite du jour que l'ouvrir
+            def setup(p):
+                p.game.world.grant(p.game.guilds.guild_of(ME).holder, 9000)
+                p.game.world.rules.ranks["officer"]["permissions"] = rights
+            return setup
+        common = ["coffer.grow", coffer("Coffre commun")]
+        for rights, said in ((["promote", "build", "withdraw"], "Limite de retrait du jour atteinte"), (["promote", "build"], "Ton rang ne permet pas de dépenser le trésor")):
+            with self.subTest(said):
+                seen = set()
+                parite.compare(self, "banque", [*[common] * 4, ["temps", 86400], common], banque.state, setup=chief(rights), facts=FACTS, seen=seen)
+                self.assertEqual(seen, {said})
 
         def alone(p):                                          # Nérissane dirige une guilde de deux personnes : son trésor compte avec son or
             p.give("Nérissane", 60000)

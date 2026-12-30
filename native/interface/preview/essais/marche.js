@@ -125,7 +125,7 @@ export default {
       const i = this.valeur.get(args[0]);
       if (!i?.tradable) return "Cet objet ne se vend pas";
       if (!entier(n(1))) return "Quantité invalide";
-      const refus = this.poser(jeu, n(2)); if (refus) return refus;
+      const refus = this.poser(jeu, { objet: i.id, nombre: n(1), prix: n(2) }); if (refus) return refus;
       if (a_du(i.id) < n(1)) return `Il manque : ${i.name}`;
       prendre(i.id, n(1)); this.ouvrir(jeu, { objet: i.id, nombre: n(1), prix: n(2) });
     } else if (verbe === "market.sell_animal") {
@@ -135,7 +135,7 @@ export default {
       if (a.attend) return "Attends d’abord la naissance";
       if (a.porte) return "Retire d’abord son équipement et son apparence";
       if (a.lie) return "Il t’a suivi dans l’histoire : il ne se vend pas";
-      const refus = this.poser(jeu, n(1)); if (refus) return refus;
+      const refus = this.poser(jeu, { animal: a, prix: n(1) }); if (refus) return refus;
       a.enclos = false; this.animaux = this.animaux.filter(x => x !== a); this.ouvrir(jeu, { animal: a, prix: n(1) });
     } else if (verbe === "market.cancel") {
       const v = this.ventes.get(args[0]);
@@ -179,10 +179,12 @@ export default {
     this.revenir(jeu);
     return "";
   },
-  poser(jeu, prix) {                                        // Market._list : ce que toute mise en vente demande, dans cet ordre
+  plafond(v) { return this.habituel(v) + this.r.envoi.niveau_max * this.r.envoi.par_niveau; },     // Market.highest : au-dessus, même le plus haut niveau ne pourrait pas payer
+  poser(jeu, v) {                                           // Market._list : ce que toute mise en vente demande, dans cet ordre
     if (!jeu.monde.ville) return "Il faut être dans une ville";
     if ([...this.ventes.values()].filter(v => v.a_moi).length >= this.r.ventes_max) return "Tu as trop de ventes en cours";
-    if (!entier(prix)) return "Quantité invalide";
+    if (!entier(v.prix)) return "Quantité invalide";
+    if (v.prix > this.plafond(v)) return "Personne ne peut payer ce prix";
     return jeu.monde.or < this.r.depot ? "Or insuffisant" : "";
   },
   ouvrir(jeu, quoi) {

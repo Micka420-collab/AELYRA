@@ -37,7 +37,7 @@ class Demeure(unittest.TestCase):
                 operations.append(["estate.style", home, name, part, dice.choice([s["id"] for s in styles.get(part, styles["walls"])] + ["gold"])])
                 continue
             if verb == "room":
-                operations.append(["estate.room", home, name])
+                operations.append(["estate.room", home, name, *dice.choice(((), (), ("",), (str(room["price_gold"]),), (str(room["price_gold"] + 1),)))])
                 continue
             # Souvent des meubles possédés et bien rangés, parfois n'importe quoi.
             owned = [i for (who, i), n in p.game.world.items.items() if who == e.owner and n and i in rules.furniture]
@@ -66,8 +66,10 @@ class Demeure(unittest.TestCase):
 
     def test_a_guild_room_takes_from_the_treasury(self):
         """Bâtir chez la guilde demande le droit de retrait et entame la limite du jour, comme un retrait."""
-        def build(rank, gold):
+        def build(rank, gold, locked=False):
             def setup(p):
+                if locked:
+                    p.do("Yin", "bank.guard", True)
                 g = p.game.guilds.guild_of(partie.ME)
                 next(e for e in p.game.estates.owned.values() if e.owner == g.holder and e.rooms).offer = "hq_bastion"     # deux salles à bâtir
                 g.ranks[partie.ME] = rank
@@ -77,6 +79,7 @@ class Demeure(unittest.TestCase):
             parite.compare(self, "demeure", [["estate.room", e.id, r] for r in rooms * 2] + [["temps", 86400]] + [["estate.room", e.id, r] for r in rooms], state, setup=setup, seen=seen)
             return seen
         self.assertIn("Tu n’as pas ce droit ici", build("recruit", 10 ** 6))
+        self.assertEqual(build("founder", 10 ** 6, True), {"Ton compte est verrouillé"})
         ranks = {r["id"]: r for r in partie.shared().game.world.rules.estate["guild"]["ranks"]}
         limited = [i for i, r in ranks.items() if "build" in r["permissions"] and "withdraw" in r["permissions"] and r["withdraw_per_day"] is not None]
         for rank in limited:

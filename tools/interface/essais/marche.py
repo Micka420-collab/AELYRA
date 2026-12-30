@@ -75,7 +75,7 @@ def rules(game):
         # Au-delà de la valeur habituelle, ce qui dépasse suit les règles d'un envoi : même niveau, même limite, et l'or arrive le lendemain.
         "habituel": {"fois": hold["reference_mult"], "rarete": hold["rarity_gold"], "animal": hold["animal_gold"], "generation": hold["animal_per_generation_gold"], "animal_max": hold["animal_max_gold"],
                      "delai": seconds(hold["delay_h"]), "libre": hold["pair_free_gold"], "jours": hold["pair_days"]},
-        "envoi": {"niveau": send["min_level"], "par_niveau": send["daily_per_level_gold"], "jours": send["days_per_week"], "niveau_max": json.loads((DATA / "combat.json").read_text("utf-8"))["base"]["level_max"]},
+        "envoi": {"niveau": send["min_level"], "par_niveau": send["daily_per_level_gold"], "jours": send["days_per_week"], "niveau_max": hold["level_max"]},
         "rachat_part": e["supply"]["npc_buyback_max_fraction"], "voisin_jours": e["neighbour"]["days"],
         "villes": [{"id": c["id"], "nom": c["name"], "texte": c["trade"], "lieux": [zones[z]["name"] for z in c["zone_ids"]], "zones": c["zone_ids"], "specialites": c["specialties"]} for c in cities],
         "recettes": [{"id": r["id"], "metier": r["profession"], "objet": r["output_item"], "nombre": r["output_qty"], "or": r["fee_gold"], "metier_min": r["min_skill"],

@@ -188,9 +188,24 @@ class Marche(unittest.TestCase):
             p.do("Nérissane", verb, thing, most)
             with self.assertRaisesRegex(Refused, "Quantité invalide"):
                 p.do("Nérissane", verb, thing, most + 1)
-        p.do("Nérissane", "market.sell_item", "ore_fragment", 1, r["montant_max"])
+        with self.assertRaisesRegex(Refused, "Personne ne peut payer ce prix"):
+            p.do("Nérissane", "market.sell_item", "ore_fragment", 1, r["montant_max"])
         with self.assertRaisesRegex(Refused, "Demande mal formée"):
             p.do("Nérissane", "market.sell_item", "ore_fragment", 1, r["montant_max"] + 1)
+
+    def test_a_price_nobody_can_pay_is_refused_before_the_fee(self):
+        """Le plus haut prix permis passe à une pièce près, pour un objet coté, un objet rare et un animal ; un refus ne prend pas les frais."""
+        def rare(p):
+            p.give("Nérissane", 50, [("cinder_core", 3), ("quay_map", 1)])
+        p, seen = partie.build(), set()
+        rare(p)
+        m, w = p.game.market, p.game.world
+        beast = next(a for a in p.game.herd.animals.values() if a.owner == partie.ME and a.pregnancy is None and not a.gear and a.skin is None and not a.bound)
+        rows = [(("market.sell_item", "ore_fragment", "7"), {"item": "ore_fragment", "qty": 7}), (("market.sell_item", "cinder_core", "2"), {"item": "cinder_core", "qty": 2}), (("market.sell_animal", beast.id), {"animal": beast.id})]
+        self.assertTrue(w.rules.items["ore_fragment"]["npc_reference_gold"])
+        steps = [[*ask, str(m.highest(row) + more)] for ask, row in rows for more in (1, 0)]
+        self.assertEqual(parite.compare(self, "marche", steps, state, setup=rare, facts=EVENTS, seen=seen), 3)
+        self.assertEqual(seen, {"Personne ne peut payer ce prix"})
 
     def test_very_dear_sales(self):
         """Ce qui dépasse la valeur habituelle suit les règles d'un envoi, et l'or arrive au compte le lendemain."""

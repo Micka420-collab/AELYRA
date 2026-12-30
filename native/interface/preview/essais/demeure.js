@@ -1,7 +1,7 @@
 // Essai de « Ma demeure » : le serveur qui juge et garde l'aménagement (tools/estate/housing.py), et une vraie salle dessinée derrière l'écran.
 //
 // Les volumes de la salle sont provisoires (essais/demeure/) ; leurs largeurs et leurs profondeurs sont celles de la règle. Le jeu montre ses modèles.
-import { depense } from "../serveur.js";
+import { depense, verrouille } from "../serveur.js";
 
 const LIBRE = { x: 240, y: 214, w: 966, h: 372 }, DROIT = { x: 12, y: 214, w: 416, h: 350 };      // place laissée à la salle, en points
 const copie = x => structuredClone(x);
@@ -91,8 +91,9 @@ export default {
       if (s[ou] !== style) { if (jeu.monde.or < f.prix) return "Or insuffisant"; jeu.monde.or -= f.prix; s[ou] = style; }     // la personne paie, même chez sa guilde
     } else {
       if (!s) return "Pièce inconnue"; if (s.batie) return "Cette pièce existe déjà";
+      if (suite[0] !== undefined && suite[0] !== "" && +suite[0] !== s.prix) return "Le prix a changé";
       const compte = d.guilde && d.retire && depense(d.par_jour, d.depense, Math.floor(jeu.heure() / 86400), s.prix);
-      if (d.guilde && !d.retire) return "Ton rang ne permet pas de dépenser le trésor"; if (d.guilde && !compte) return "Limite de retrait du jour atteinte";
+      if (d.guilde && !d.retire) return "Ton rang ne permet pas de dépenser le trésor"; if (d.guilde && verrouille(jeu)) return verrouille(jeu); if (d.guilde && !compte) return "Limite de retrait du jour atteinte";
       if ((d.guilde ? d.caisse : jeu.monde.or) < s.prix) return "Or insuffisant";
       if (d.guilde) for (const g of this.demeures.filter(x => x.guilde)) Object.assign(g, { caisse: d.caisse - (g === d ? 0 : s.prix), depense: compte }); else jeu.monde.or -= s.prix;
       if (d.guilde) d.caisse -= s.prix;

@@ -26,6 +26,8 @@ def fact(p, what, value=None):
         p.give("Nérissane", int(value))
     elif what == "tresor":
         w.grant(g.guilds.guild_of(partie.ME).holder, int(value))
+    elif what == "verrou":
+        p.do("Yin", "bank.guard", True)
     elif what == "rang":
         g.guilds.guild_of(partie.ME).ranks[partie.ME] = value
     elif what == "animaux":
@@ -64,11 +66,13 @@ class Domaines(unittest.TestCase):
         rooms = sorted({r["id"] for o in rules.offers.values() for r in o.get("rooms", ())}) + ["toit"]
         prices = sorted({o["price_gold"] for o in rules.offers.values()})
         towns = [c["zone_ids"][0] for c in rules.estate["cities"]]
+        fees = sorted({r["price_gold"] for o in rules.offers.values() for r in o.get("rooms", ())})
         for seed in range(6):
             dice = random.Random(seed)
             pick = dice.choice
             seen = lambda: pick([(), (), (), ("",), ("0",), (str(pick(prices)),), ("1e3",)])          # le prix lu à l'écran, facultatif
-            making = [lambda: ["estate.buy", pick(plots), *seen()]] * 7 + [lambda: ["estate.room", pick(ids), pick(rooms)]] * 5 + [lambda: ["estate.upgrade", pick(ids), *seen()]] * 3 + [
+            cost = lambda: pick([(), (), (), ("",), (str(pick(fees)),), ("1e3",)])
+            making = [lambda: ["estate.buy", pick(plots), *seen()]] * 7 + [lambda: ["estate.room", pick(ids), pick(rooms), *cost()]] * 5 + [lambda: ["estate.upgrade", pick(ids), *seen()]] * 3 + [
                 lambda: ["estate.sell", pick(ids)], lambda: ["estate.access", pick(ids), pick([*rules.estate["access"], "voisins"])],
                 lambda: ["estate.friend", pick(ids), pick(["c:Taro", "c:Mirène", "c:Zoé", "c:Séléné", "Taro", "c:" + "a" * 79]), pick(["true", "false"])],
                 lambda: ["fait", "aller", pick([*towns, ""])], lambda: ["fait", "aller", pick(towns)], lambda: ["fait", "or", pick([10, 400, 3000])], lambda: ["fait", "tresor", 900],
@@ -132,6 +136,15 @@ class Domaines(unittest.TestCase):
         self.assertGreater(sum(r.get("reste") is not None for r in rows), 15)
         self.assertGreater(sum(r["raison"] == "" and r["depense"][0] < r["heure"] // 86400 and sum(r["depense"][1:]) > 0 for r in rows), 5, "dépense de la veille")
         self.assertIn(0, [r.get("reste") for r in rows], "jusqu'au dernier or")
+
+    def test_a_locked_account_spends_no_guild_gold(self):
+        """Compte verrouillé : le trésor de la guilde ne bouge plus, ma bourse si."""
+        rules = partie.shared().game.world.rules
+        loft = next(r for r in rules.offers[partie.shared().game.estates.owned["e5"].offer]["rooms"] if r["id"] == "loft")["price_gold"]
+        said = self.replay([["fait", "tresor", 9000], ["fait", "or", 3000], ["fait", "verrou"], ["estate.buy", "plot_orea_refuge_guild_house_01"], ["estate.buy", "plot_orea_heights_guild_hq_01"], ["estate.upgrade", "e2"],
+                            ["estate.room", "e5", "loft", str(loft + 1)], ["estate.room", "e5", "loft", str(loft)], ["estate.room", "e5", "loft", str(loft + 1)]])
+        self.assertGreaterEqual(said.count("Ton compte est verrouillé"), 2)
+        self.assertEqual(said[-2:], ["Le prix a changé", "Cette pièce existe déjà"])
 
     def test_only_visible_discounts_are_announced(self):
         """Une spécialité que l'arrondi laisse au prix ordinaire n'est pas montrée comme moins chère ; toutes les autres le sont."""

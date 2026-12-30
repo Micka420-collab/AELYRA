@@ -103,8 +103,16 @@ class Guilde(unittest.TestCase):
             others(p)
             p.do("Nérissane", "bank.guard", True)
         seen, one = set(), [["guild.take", "ore_fragment", "1"]]
-        self.play([["guild.withdraw", "5"], ["guild.ask", "5"], *one, ["guild.sign", next(iter(self.own().asked)), "900"], ["guild.deposit_gold", "5"]], locked, seen)
-        self.assertEqual(seen, {"Ton compte est verrouillé"})
+        self.play([["guild.withdraw", "5"], ["guild.withdraw", "0"], ["guild.ask", "5"], *one, ["guild.sign", next(iter(self.own().asked)), "900"], ["guild.deposit_gold", "5"]], locked, seen)
+        self.assertEqual(seen, {"Ton compte est verrouillé", "Quantité invalide"})
+
+        def theirs(p):                                         # la personne qui a demandé a verrouillé son compte depuis
+            others(p)
+            asked = next(iter(p.game.guilds.guild_of(partie.ME).asked.values()))["by"]
+            p.do(asked[2:], "bank.guard", True)
+        seen, asked = set(), next(iter(self.own().asked))
+        self.play([["guild.sign", asked, "900"], ["@Ondine guild.sign", asked, "900"]], theirs, seen)
+        self.assertIn("Son compte est verrouillé", seen)
         self.play([["guild.deposit_item", "ore_fragment", "9"], ["@Nérissane guild.promote", "c:Ondine", "founder"], ["@Ondine guild.promote", "c:Nérissane", "officer"], *one * 22, ["temps", 86400], *one], seen=seen)
         self.assertIn("Tu as assez pris dans ce coffre aujourd’hui", seen)
 

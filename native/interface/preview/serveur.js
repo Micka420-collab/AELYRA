@@ -54,6 +54,9 @@ export function compterEnvoi(jeu, or) {
   jeu.monde.envoye = { jour, or: (e.jour === jour ? e.or : 0) + or, semaine, total: (e.semaine === semaine ? e.total : 0) + or };
 }
 
+// Compte verrouillé, comme Bank.unlocked : rien n'en sort, et il ne dépense pas l'or de sa guilde.
+export const verrouille = jeu => jeu.monde.verrou.ferme || jeu.heure() < jeu.monde.verrou.ouverture ? "Ton compte est verrouillé" : "";
+
 // Une dépense du trésor, comme Guilds.spend : retirer de l'or et bâtir entament la même limite du jour.
 export function depense(limite, compte, jour, or, dehors = false) {   // rend le nouveau compte [jour, retiré, bâti], ou rien si la limite est dépassée
   const [avant, pris, bati] = compte || [jour, 0, 0], [p, b] = avant === jour ? [pris, bati] : [0, 0];

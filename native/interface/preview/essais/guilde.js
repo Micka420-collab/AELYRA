@@ -36,7 +36,7 @@ export default {
   or(jeu, qui) { return qui === this.moi ? jeu.monde.or : this.m.or[qui] || 0; },
   verser(jeu, qui, n) { if (qui === this.moi) jeu.monde.or += n; else this.m.or[qui] = (this.m.or[qui] || 0) + n; },
   risque(qui) { const zone = this.m.entre[qui]; return zone ? this.b.zones[zone].risque : "safe"; },
-  libre(qui) { const { verrou } = this.jeu.monde; faut(!(qui === this.moi ? verrou.ferme || verrou.ouverture > this.jeu.heure() : (this.m.verrous[qui] || 0) > this.jeu.heure()), "Ton compte est verrouillé"); },
+  libre(qui, refus = "Ton compte est verrouillé") { const { verrou } = this.jeu.monde; faut(!(qui === this.moi ? verrou.ferme || verrou.ouverture > this.jeu.heure() : (this.m.verrous[qui] || 0) > this.jeu.heure()), refus); },
   garde(g) {
     if (Object.keys(g.rangs).length < this.b.petite) return 0;                                    // comptée avec l'or de qui la dirige
     const libre = this.b.libre * Object.keys(g.rangs).length, bords = [...this.b.garde.map(p => p.above_gold + libre), Infinity];
@@ -212,7 +212,7 @@ export default {
     this.deplacer(jeu, g, qui, id, -n, "guild_take"); if (compte) g.pris[qui] = [jour, piles];
   },
   "guild.withdraw"(jeu, qui, or) {
-    const g = this.exige(qui, "withdraw"); this.libre(qui); const compte = depense(this.rang(g, qui).par_jour, g.retire[qui], Math.floor(jeu.heure() / 86400), this.entier(or), true); faut(compte, "Limite de retrait du jour atteinte");
+    const g = this.exige(qui, "withdraw"); this.entier(or); this.libre(qui); const compte = depense(this.rang(g, qui).par_jour, g.retire[qui], Math.floor(jeu.heure() / 86400), or, true); faut(compte, "Limite de retrait du jour atteinte");
     if (compte[1] > this.r.au_dela) {
       faut(!this.signataires(g, qui).length, "Demande l’accord d’une deuxième personne");
       faut(jeu.heure() >= g.veille, "Une personne qui signait vient de partir : au-delà de cette somme, attends trois jours");
@@ -229,7 +229,7 @@ export default {
   "guild.sign"(jeu, qui, id, or) {
     const g = this.exige(qui, "withdraw"), d = g.demandes[id]; this.libre(qui);
     faut(d && d.fin >= jeu.heure(), "Cette demande n’est plus valable"); faut(d.or === or, "Le montant a changé");
-    faut(g.rangs[d.qui] && this.rang(g, d.qui).droits.includes("withdraw") && this.ancien(g, d.qui), "Cette personne n’a plus ce droit"); this.libre(d.qui);
+    faut(g.rangs[d.qui] && this.rang(g, d.qui).droits.includes("withdraw") && this.ancien(g, d.qui), "Cette personne n’a plus ce droit"); this.libre(d.qui, "Son compte est verrouillé");
     faut(this.signataires(g, d.qui).includes(qui), "Il faut l’accord d’une autre personne, dont une sans limite de retrait");
     this.payer(jeu, g, d.qui, -or, "guild_withdraw", qui); delete g.demandes[id];
   },
