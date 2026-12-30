@@ -165,6 +165,43 @@ def market(p):
             w.advance(.3)
     p.do("Yin", "market.sell_item", "amber_sap", 12, 40)
     p.do("Yin", "market.sell_item", "cinder_core", 6, 66)
+    animals_for_sale(p)
+    trades(p)
+
+
+def animals_for_sale(p):
+    """Cinq animaux d'éleveurs voisins, dont un qui a mué, un marqué par ses voyages et un compagnon qui ne se monte pas."""
+    g, w = p.game, p.game.world
+    for name, family, called, xp, price, mark, form in (("Halcyon", "sylvarque", "Roselin", 2100, 940, "storm_crossed", "a"), ("Vadim", "caravan_beast", "Dune", 700, 260, None, None),
+                                                        ("Mirène", "fold_hare", None, 40, 310, None, None), ("Écume", "mist_gull", "Goutte", 160, 85, "festival_days", None),
+                                                        ("Osmane", "sylvarque", "Vent-d’Est", 3600, 1180, "km_travelled", None)):
+        def born():
+            a = g.herd.wild(family, f"c:{name}")
+            a.name, a.xp = called, xp
+            a.gauges["trust"] = 90.0
+            return a
+        a = w.apply(born)
+        if mark:
+            rule = next(m for m in w.rules.marks.values() if m["deed"] == mark)
+            w.apply(g.herd.lived, a.id, mark, rule["count"])
+        if form:
+            first = next(f for f in w.rules.families[family]["forms"] if f["branch"] == form and f["tier"] == 1)
+            p.give(name, 0, [(w.rules.mounts["rules"]["evolution"]["items"][0].format(element=first["element"]), 1)])
+            p.do(name, "animal.evolve", a.id, form)
+        p.do(name, "market.sell_animal", a.id, price)
+        w.advance(.4)
+
+
+def trades(p):
+    """Trois ventes de Yin trouvent preneur, elle rend service au port et passe un peu de temps à l'établi."""
+    g, w = p.game, p.game.world
+    w.apply(g.hunt.served, ME)
+    for buyer, item, qty, price in (("Taro", "ore_fragment", 14, 36), ("Tamaris", "keel_plate", 3, 42), ("Mirène", "jade_shard", 4, 31)):
+        lid = p.do("Yin", "market.sell_item", item, qty, price)
+        p.do(buyer, "market.buy", lid, price, g.cities.courier(f"c:{buyer}", g.market.open[lid]))
+    for recipe, count in (("r_heal", 6), ("r_ration", 2)):
+        p.give("Yin", 0, [(row["item_id"], row["qty"] * count) for row in w.rules.recipes[recipe]["inputs"]])
+        p.do("Yin", "craft.make", recipe, count)
 
 
 @lru_cache(maxsize=1)

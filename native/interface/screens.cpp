@@ -2,6 +2,7 @@
 
 #include "inventory.h"
 #include "journal.h"
+#include "market.h"
 
 namespace aelyra::ui {
 
@@ -12,6 +13,7 @@ struct Entry { const char* id; std::unique_ptr<Screen> (*make)(const Catalog&); 
 constexpr Entry kScreens[] = {
     {"Inventaire", make<Inventory>},
     {"Journal", make<Journal>},
+    {"Marche", make<Market>},
 };
 }  // namespace
 
