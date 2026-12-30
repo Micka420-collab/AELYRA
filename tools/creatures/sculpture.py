@@ -6,7 +6,10 @@ Elle n'a pas besoin d'être exacte : il suffit que son signe soit juste et que s
 from __future__ import annotations
 
 import math
+import os
+from concurrent.futures import ThreadPoolExecutor
 
+import numba
 import numpy as np
 from numba import njit, prange
 
@@ -75,6 +78,16 @@ def coupe(a, b, k=0.0):
 def retire(a, b, k=0.0):
     """Enlève b de a."""
     return -fond(-a, b, k)
+
+
+def autour(p, centre, rayon, f):
+    """Évalue f seulement dans une boule. Dehors, la distance à la boule suffit : elle ne dépasse jamais la vraie."""
+    d = np.linalg.norm(p - np.asarray(centre, float), axis=1) - rayon
+    m = d < 0
+    r = d + 1.0
+    if m.any():
+        r[m] = np.minimum(f(p[m]), 1.0 + np.maximum(r[m], 0))
+    return r
 
 
 def reunit(formes, k=0.0):
@@ -215,19 +228,52 @@ def _faces(g, blocs, idx, lim):
     return q[:n], n
 
 
-def _par_lots(f, p, lot=400_000):
-    if len(p) <= lot:
-        return np.asarray(f(p), float)
-    return np.concatenate([np.asarray(f(p[i:i + lot]), float) for i in range(0, len(p), lot)])
+@njit(parallel=True)
+def _eveil(n):
+    s = 0
+    for i in prange(n):
+        s += i
+    return s
+
+
+def _fils() -> int:
+    """Nombre de fils utilisables. Sans OpenMP ni TBB, numba interdit les appels simultanés : on reste sur un seul."""
+    global _NB_FILS
+    if _NB_FILS is None:
+        _eveil(8)
+        _NB_FILS = min(8, os.cpu_count() or 1) if numba.threading_layer() in ("omp", "tbb") else 1
+    return _NB_FILS
+
+
+_NB_FILS = None
+
+
+def _seul(a):
+    numba.set_num_threads(1)
+    return np.asarray(a[0](a[1]), float)
+
+
+def _par_lots(f, p, lot=50_000):
+    """Évalue la forme par petits lots, en parallèle. Le résultat ne dépend ni du nombre de fils ni de leur ordre."""
+    lots = [(f, p[i:i + lot]) for i in range(0, max(len(p), 1), lot)]
+    if len(lots) < 2 or _fils() == 1:
+        return np.concatenate([np.asarray(g(q), float) for g, q in lots])
+    with ThreadPoolExecutor(_fils()) as ex:
+        return np.concatenate(list(ex.map(_seul, lots)))
+
+
+def releve(f, p, e=0.02):
+    """Valeur et gradient de la forme par différences en tétraèdre : quatre évaluations par point."""
+    s = np.array([(1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)], float)
+    x = _par_lots(f, (p[None] + e * s[:, None]).reshape(-1, 3)).reshape(4, -1)
+    return x.mean(0), (s.T @ x).T / (4 * e)
 
 
 def pente(f, p, e=0.02):
-    """Gradient de la forme par différences en tétraèdre : quatre évaluations par point."""
-    s = np.array([(1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)], float)
-    return sum(_par_lots(f, p + e * k)[:, None] * k for k in s) / (4 * e)
+    return releve(f, p, e)[1]
 
 
-def extrait(f, bas, haut, pas=0.3, pente_max=2.0, recale=3, detend=2) -> Maillage:
+def extrait(f, bas, haut, pas=0.3, pente_max=1.8, recale=2, detend=1) -> Maillage:
     """Surface f = 0 dans la boîte [bas, haut], à `pas` centimètres, puis ramenée exactement sur la forme.
 
     Seuls les blocs que la surface peut traverser sont évalués en entier ; `pente_max` majore la pente de f.
@@ -237,14 +283,21 @@ def extrait(f, bas, haut, pas=0.3, pente_max=2.0, recale=3, detend=2) -> Maillag
     if np.prod((nb * BLOC).astype(float)) > 2.5e8:
         raise ValueError("grille trop fine pour cette boîte")
     cote = pas * BLOC
-    ib = np.stack(np.meshgrid(*[np.arange(n) for n in nb], indexing="ij"), -1).reshape(-1, 3)
-    d = _par_lots(f, bas + (ib + 0.5) * cote)
+    nb = nb + nb % 2
+    # deux étages : un bloc double loin de la surface est écarté d'un coup, avec ses huit moitiés
+    marge = lambda c: pente_max * (c * math.sqrt(3) / 2 + pas)
+    grille = lambda n: np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing="ij"), -1).reshape(-1, 3)
+    gros = _par_lots(f, bas + (grille(nb // 2) + 0.5) * 2 * cote).reshape(nb // 2)
+    etale = lambda x, k: np.repeat(np.repeat(np.repeat(x, k, 0), k, 1), k, 2)
+    d = etale(gros, 2).ravel()
+    ib = grille(nb)
+    m = np.abs(d) < marge(2 * cote)
+    d[m] = _par_lots(f, bas + (ib[m] + 0.5) * cote)
     # la moitié de la diagonale d'un bloc, plus une case : une surface voisine doit avoir ses huit coins
-    pres = np.abs(d) < pente_max * (cote * math.sqrt(3) / 2 + pas)
+    pres = m & (np.abs(d) < marge(cote))
     n = nb * BLOC
     g = np.empty(n, np.float32)
-    grand = d.reshape(nb)
-    g[:] = np.repeat(np.repeat(np.repeat(grand, BLOC, 0), BLOC, 1), BLOC, 2)
+    g[:] = etale(d.reshape(nb), BLOC)
     blocs = ib[pres] * BLOC
     if len(blocs) == 0:
         raise ValueError("aucune surface dans la boîte")
@@ -275,8 +328,7 @@ def extrait(f, bas, haut, pas=0.3, pente_max=2.0, recale=3, detend=2) -> Maillag
 def ramene(f, v, tours=3, pas=0.3):
     """Fait glisser chaque point sur la surface, le long de la pente, sans jamais bouger de plus d'une demi-case."""
     for _ in range(tours):
-        d = _par_lots(f, v)
-        g = pente(f, v, 0.12 * pas)
+        d, g = releve(f, v, 0.03 * pas)
         l2 = np.maximum((g * g).sum(1), 0.04)
         e = -(d / l2)[:, None] * g
         l = np.linalg.norm(e, axis=1, keepdims=True)
