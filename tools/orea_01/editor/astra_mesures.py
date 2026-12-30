@@ -69,6 +69,16 @@ def verifier(u):
     return projet, level
 
 
+def tenir_rivaux(u, s):
+    """Le garde de cendre tourne autour du joueur et sort de sa vue avant la mesure : il reste ici à sa place."""
+    rivaux = [a for a in u.GameplayStatics.get_all_actors_of_class(s.world, u.Character)
+              if a.get_actor_label().startswith('Duel_')]
+    for a in rivaux:
+        a.character_movement.stop_movement_immediately()
+        a.character_movement.disable_movement()
+    return len(rivaux)
+
+
 def mesurer(phase):
     import unreal as u
     import orea_play as jeu
@@ -121,6 +131,7 @@ def mesurer(phase):
             s.ciel.target = float(pluie)
             s.ciel.front = 0.
             s.zoom = 344.
+            tenus = tenir_rivaux(u, s) if nom == 'duel' else 0
             yield from attendre(4.)
             if s.ciel.wet != float(pluie):
                 raise RuntimeError('État météo incorrect')
@@ -128,7 +139,7 @@ def mesurer(phase):
             pos = p.get_actor_location()
             conditions = dict(carte=carte_de(projet), position=[round(v, 1) for v in (pos.x, pos.y, pos.z)],
                               yaw=yaw, pluie=pluie, profil=s.ciel.grade, taille=list(vue),
-                              gpu=gpu, heure=s.ciel.clock.hour)
+                              gpu=gpu, heure=s.ciel.clock.hour, rivaux_immobiles=tenus)
             mesures = []
             coups, tir = 0, None
             attendu = LECTEURS[phase]

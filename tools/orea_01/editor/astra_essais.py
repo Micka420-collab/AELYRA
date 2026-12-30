@@ -20,6 +20,7 @@ DEPART = (-14300., -218., 7919.)
 # Un geste du haut du corps laisse aux jambes au moins cette part de leur course.
 JAMBES = .75
 OS = ('foot_l', 'foot_r', 'hand_r', 'head')
+RECUL = (-540., 200., 25.)       # place de la caméra autour du héros, en cm
 
 
 def etendue(points):
@@ -156,9 +157,11 @@ def emplacements(voies=('Kwang', 'Yin', 'Voyageur')):
         """Images d'une phase. « marche » rend la direction voulue selon le temps écoulé."""
         g, images, joue, prise = s.galerie, [], False, False
         lancement = .55 if marche else .15
-        t0 = time.perf_counter()
+        t, avant_t = 0., time.perf_counter()
         while True:
-            t = time.perf_counter()-t0
+            # Une capture fige le jeu un instant : ce temps-là ne compte pas dans la phase.
+            maintenant = time.perf_counter()
+            t, avant_t = t+min(maintenant-avant_t, .05), maintenant
             if t > lancement+duree:
                 return images
             if marche:
@@ -189,8 +192,11 @@ def emplacements(voies=('Kwang', 'Yin', 'Voyageur')):
         cam = s.collection.camera
         def profil():
             v = s.pawn.get_actor_location()
-            cam.set_actor_location_and_rotation(v+u.Vector(0., 330., -8.), u.Rotator(yaw=-90., pitch=-4., roll=0.),
-                                                False, True)
+            # De trois quarts face, devant lui dans la rue : aucun pilier ne passe entre la caméra et le héros.
+            dx, dy, dz = RECUL
+            cam.set_actor_location_and_rotation(v+u.Vector(dx, dy, dz), u.Rotator(
+                yaw=math.degrees(math.atan2(-dy, -dx)), pitch=math.degrees(math.atan2(-dz, math.hypot(dx, dy))),
+                roll=0.), False, True)
         tout_droit = lambda t: (-1., 0.)
         # Un tour en deux secondes : les quatre directions se suivent sans quitter le parvis.
         cercle = lambda t: (-math.cos(math.pi*t), -math.sin(math.pi*t))
@@ -207,7 +213,7 @@ def emplacements(voies=('Kwang', 'Yin', 'Voyageur')):
             phases = {}
             suite = (('repos', 1.2, None, None, False), ('repos + haut', 1., ('UpperBody', 5), None, False),
                      ('course', 1.4, None, tout_droit, False), ('course + haut', 1.2, ('UpperBody', 5), tout_droit, False),
-                     ('virage', 1.8, None, cercle, False), ('virage + haut', 1.2, ('UpperBody', 6), cercle, False),
+                     ('virage', 1.5, None, cercle, False), ('virage + haut', 1.5, ('UpperBody', 6), cercle, False),
                      ('saut + haut', .9, ('UpperBody', 5), None, True), ('repos + corps', 1., ('DefaultSlot', 7), None, False),
                      ('après', 1.4, None, tout_droit, False))
             for nom, duree, geste, marche, saut in suite:
@@ -233,7 +239,7 @@ SCENES = (
 )
 
 
-def port(profils=None):
+def port():
     """Le quai vivant : ce qui s'entend et se voit à chaque scène, puis ce qui reste après l'arrêt du port."""
     def epreuve(u, jeu, rapport, capturer):
         s = jeu._session
@@ -246,6 +252,8 @@ def port(profils=None):
             c.clock.transition = None
             c.clock.hour, c.clock.weather, c.clock.hold, c.clock.fast = heure, 0., 900., False
             c.target, c.front = pluie, 0.
+            # L'horloge arrêtée ne refait pas la lumière d'elle-même.
+            c._light(True)
             yield from attendre(7.)
             capturer('port-'+nom)
             yield from attendre(.8)

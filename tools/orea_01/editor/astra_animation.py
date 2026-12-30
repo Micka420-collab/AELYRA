@@ -18,6 +18,8 @@ MODELES = {
 
 # Étiquette posée sur un Blueprint une fois son graphe contrôlé, avant son enregistrement.
 MARQUE = 'AstraLot'
+# Ce que orea_mouvement écrit à chaque image sur l'instance.
+VARIABLES = ('AstraIndice', 'AstraCadence', 'AstraPied0', 'AstraPoids0', 'AstraPied1', 'AstraPoids1')
 
 
 def graphe(profil, clips, pieds):
@@ -182,6 +184,9 @@ def fabriquer(u, profil, modele, data):
                            ('AstraPoids', bp.get_basic_type_by_name('float'))]:
             if not bp.add_member_variable(abp, prefixe+str(i), t):
                 raise RuntimeError('Variable absente ' + prefixe)
+    # Une variable de Blueprint naît privée : sans cette autorisation, le jeu ne peut pas l'écrire sur l'instance.
+    for nom in VARIABLES:
+        bp.set_blueprint_variable_instance_editable(abp, nom, True)
     if not bp.compile_blueprint(abp):
         raise RuntimeError('Variables non compilées')
     texte = graphe(profil, data['clips'], data['pieds'])

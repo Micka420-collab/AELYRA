@@ -7,6 +7,7 @@ import importlib.util
 import itertools
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -312,6 +313,11 @@ class TestsLecteur(Heros):
         def commande(monde, texte, pc):
             Path(texte.split('"')[1]).write_bytes(b'png')
         u.SystemLibrary.execute_console_command.side_effect = commande
+        self.rival = MagicMock()
+        self.rival.get_actor_label.return_value = 'Duel_01'
+        self.passant = MagicMock()
+        self.passant.get_actor_label.return_value = 'Veille_Lame'
+        u.GameplayStatics.get_all_actors_of_class.return_value = [self.rival, self.passant]
         m.verifier = lambda _: (projet, MagicMock())
         numero = 0
         horloge = Bloc(perf_counter=lambda: temps[0], strftime=lambda _: essai)
@@ -349,6 +355,10 @@ class TestsLecteur(Heros):
             self.assertEqual((avant['vues'][nom]['lecteur'], avant['vues'][nom]['pas_astra']), ('base', 0))
             self.assertEqual(apres['vues'][nom]['lecteur'], 'astra')
             self.assertLessEqual(abs(apres['vues'][nom]['pas_astra']-apres['vues'][nom]['n']), 1)
+        # Le garde de cendre reste devant le héros, et lui seul est arrêté.
+        self.rival.character_movement.disable_movement.assert_called_once()
+        self.passant.character_movement.disable_movement.assert_not_called()
+        self.assertEqual([v['conditions']['rivaux_immobiles'] for v in apres['vues'].values()], [0, 0, 1])
         self.assertEqual(set(m.comparer(avant, apres)), set(m.VUES))
         with self.assertRaises(ValueError):
             m.comparer(avant, dict(avant, phase='apres'))
@@ -799,6 +809,21 @@ class TestsReprise(unittest.TestCase):
         avant = {p: p.read_bytes() for p in d.iterdir()}
         self.assertEqual(Atelier(d, self.m).construire(), dict(Kwang='complet', Yin='complet'))
         self.assertEqual({p: p.read_bytes() for p in d.iterdir()}, avant)
+
+    def test_variables_ouvertes_au_jeu(self):
+        # Une variable privée se refuse sur l'instance : le héros retombait sur le lecteur de base, sans autre signe.
+        a = Atelier(self.lieu('neuf'), self.m)
+        a.construire()
+        bp = a.u.BlueprintEditorLibrary
+        for abp in a.memoire.values():
+            nees = {c.args[1] for c in bp.add_member_variable.call_args_list if c.args[0] is abp}
+            ouvertes = {c.args[1] for c in bp.set_blueprint_variable_instance_editable.call_args_list
+                        if c.args[0] is abp and c.args[2] is True}
+            self.assertEqual(nees, ouvertes)
+            self.assertEqual(nees, set(self.m.VARIABLES))
+        noms = ''.join((RACINE/'runtime'/f).read_text('utf-8') for f in ('orea_mouvement.py', 'orea_habitants.py'))
+        for nom in re.findall(r"'(Astra(?:Indice|Cadence|Pied|Poids)\d?)'", noms):
+            self.assertTrue(any(v.startswith(nom) for v in self.m.VARIABLES), nom)
 
     def test_panne_partout(self):
         """Coupe à chaque point, avant et après l'effet, rouvre l'éditeur et relance."""
