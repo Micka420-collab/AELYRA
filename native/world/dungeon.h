@@ -1,0 +1,72 @@
+// Donjons générés, avec la preuve qu'on peut toujours les finir.
+#pragma once
+#include <string>
+#include <vector>
+
+#include "../combat/json.h"
+#include "grid.h"
+
+namespace aelyra::world {
+
+enum class RoomKind : uint8_t { Entrance, Passage, Arena, Boss, Key, Lever, Cache, Lore, Secret, Hub };
+enum class LinkKind : uint8_t {
+    Open,      // passage libre
+    Key,       // porte à clé, `arg` = clé
+    Lever,     // herse, `arg` = levier
+    Cleared,   // s'ouvre quand la rencontre `arg` est gagnée
+    Drop,      // saut : a vers b seulement
+    Shortcut,  // raccourci : s'ouvre depuis b, puis reste ouvert
+    Lift,      // monte-charge : comme un raccourci, mais vertical, donc sans couloir au sol
+    Secret,    // passage caché, praticable mais jamais nécessaire
+    LowTide,   // praticable à marée basse
+    HighTide   // praticable à marée haute
+};
+
+struct Cell { int x = 0, y = 0; };
+struct Room {
+    RoomKind kind = RoomKind::Passage;
+    int x = 0, y = 0, w = 2, h = 2;   // en cases de 4 m
+    double z = 0;
+    int encounter = -1, key = -1, lever = -1, depth = 0;
+    bool round = false, checkpoint = false;
+    bool tide_switch = false;
+};
+struct Link {
+    int a = 0, b = 0;
+    LinkKind kind = LinkKind::Open;
+    int arg = -1;
+    std::vector<Cell> path;           // cases du couloir, de a vers b
+};
+struct DungeonRules {
+    std::string id, theme, variant;
+    int encounters = 3, extras = 5;
+    double arena_radius = 16;
+    bool tide = false;
+    std::vector<std::string> encounter_ids;
+};
+struct DungeonProof {
+    bool solvable = false, no_dead_end = false, ordered = false, all_rooms = false, geometry = false;
+    int states = 0, shortest = 0;      // pièces traversées au plus court, retour compris
+    bool ok() const { return solvable && no_dead_end && ordered && all_rooms && geometry; }
+};
+struct Dungeon {
+    std::string id, theme, variant;
+    uint64_t seed = 0;
+    int attempts = 0, keys = 0, levers = 0, encounters = 0;
+    int width = 0, height = 0;         // cases
+    int start = 0, boss = 0;
+    double walk_m = 0;                 // longueur du chemin critique
+    std::vector<Room> rooms;
+    std::vector<Link> links;
+    std::vector<int16_t> cells;        // -1 vide, i < 1000 pièce i, 1000 + l couloir l
+    std::vector<std::string> patterns;
+    DungeonProof proof;
+};
+
+constexpr double kDungeonCell = 4;
+
+Dungeon make_dungeon(const DungeonRules& rules, uint64_t seed);
+DungeonProof prove(const Dungeon& d);
+uint64_t fingerprint(const Dungeon& d);
+
+}  // namespace aelyra::world
