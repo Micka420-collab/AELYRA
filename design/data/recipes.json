@@ -575,6 +575,167 @@
       "transaction": "atomic_consume_create_charge"
     },
     {
+      "id": "r_flue_saber",
+      "profession": "forge",
+      "output_item": "flue_saber",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "furnace_glass",
+          "qty": 4
+        },
+        {
+          "item_id": "rust_crust",
+          "qty": 5
+        },
+        {
+          "item_id": "struck_ink",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 60,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_slag_axe",
+      "profession": "forge",
+      "output_item": "slag_axe",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "furnace_glass",
+          "qty": 4
+        },
+        {
+          "item_id": "rust_crust",
+          "qty": 5
+        },
+        {
+          "item_id": "struck_ink",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 60,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_lamp_staff",
+      "profession": "woodwork",
+      "output_item": "lamp_staff",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "furnace_glass",
+          "qty": 4
+        },
+        {
+          "item_id": "rust_crust",
+          "qty": 5
+        },
+        {
+          "item_id": "struck_ink",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 60,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_soot_bell",
+      "profession": "forge",
+      "output_item": "soot_bell",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "furnace_glass",
+          "qty": 4
+        },
+        {
+          "item_id": "rust_crust",
+          "qty": 5
+        },
+        {
+          "item_id": "struck_ink",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 60,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_flue_bow",
+      "profession": "woodwork",
+      "output_item": "flue_bow",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "furnace_glass",
+          "qty": 4
+        },
+        {
+          "item_id": "rust_crust",
+          "qty": 5
+        },
+        {
+          "item_id": "struck_ink",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 60,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_foundry_coat",
+      "profession": "woodwork",
+      "output_item": "foundry_coat",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "empty_plate",
+          "qty": 3
+        },
+        {
+          "item_id": "rust_crust",
+          "qty": 5
+        },
+        {
+          "item_id": "memory_thread",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 45,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_foundry_boots",
+      "profession": "woodwork",
+      "output_item": "foundry_boots",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "empty_plate",
+          "qty": 2
+        },
+        {
+          "item_id": "furnace_glass",
+          "qty": 3
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 12
+        }
+      ],
+      "fee_gold": 45,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
       "id": "r_amber_mash",
       "profession": "cooking",
       "output_item": "amber_mash",

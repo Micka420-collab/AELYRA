@@ -312,7 +312,7 @@
       "status": "balance_seed",
       "class_id": "bow",
       "slot": 2,
-      "description": "Un fil collant ralentit la cible.",
+      "description": "Un fil de sève ralentit la cible et ramène sa force à l’archer.",
       "affinity": "sap",
       "shape": {
         "type": "target"
@@ -328,6 +328,10 @@
           "value": 0.45,
           "duration_s": 4,
           "on": "hit"
+        },
+        {
+          "type": "drain",
+          "ratio": 1.0
         }
       ],
       "mutations": [
@@ -816,7 +820,7 @@
       "status": "balance_seed",
       "class_id": "blade",
       "slot": 6,
-      "description": "Balaye autour de soi et fait saigner.",
+      "description": "Dépense la Cadence pour trancher tout autour et recoudre ses propres plaies.",
       "affinity": null,
       "shape": {
         "type": "around",
@@ -833,6 +837,10 @@
           "value": 15,
           "duration_s": 5,
           "on": "hit"
+        },
+        {
+          "type": "drain",
+          "ratio": 0.7
         }
       ],
       "combo": {
@@ -920,7 +928,7 @@
         },
         {
           "type": "shield",
-          "pct": 180,
+          "pct": 260,
           "duration_s": 6,
           "on": "self"
         }
@@ -2606,7 +2614,7 @@
       "status": "balance_seed",
       "class_id": "bow",
       "slot": 4,
-      "description": "Bondit en arrière et charge le prochain tir.",
+      "description": "Bondit en arrière, se couvre d’un voile de vent et charge le prochain tir.",
       "affinity": null,
       "shape": {
         "type": "self"
@@ -2625,6 +2633,12 @@
           "status": "empower",
           "value": 0.45,
           "duration_s": 5,
+          "on": "self"
+        },
+        {
+          "type": "shield",
+          "pct": 200,
+          "duration_s": 4,
           "on": "self"
         }
       ],
