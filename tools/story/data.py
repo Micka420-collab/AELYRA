@@ -42,11 +42,17 @@ MEETING = {"id": REQUIRED, "places": REQUIRED, "weeks": [1, WEEKS], "when": None
 ANSWER = {"id": REQUIRED, "label": REQUIRED, "reply": REQUIRED, "again": []}
 RUIN = {"id": REQUIRED, "zone_id": REQUIRED, "name": REQUIRED, "day": None, "by": REQUIRED, "stele": REQUIRED, "heart": REQUIRED,
         "told": REQUIRED, "sense": []}
+TITAN = {"id": REQUIRED, "name": REQUIRED, "order": REQUIRED, "zone_id": None, "npc_id": REQUIRED, "crew": [], "seen": None,
+         "visit": REQUIRED, "unveil": REQUIRED, "people": REQUIRED, "word": REQUIRED, "far": REQUIRED, "gait": REQUIRED,
+         "custom": REQUIRED, "market": REQUIRED, "home": REQUIRED, "ferry": None, "secret": REQUIRED, "walk": REQUIRED}
+WALK = {"kind": REQUIRED, "text": REQUIRED, "weeks": [1, WEEKS], "when": None}
+CROSSING = {"id": REQUIRED, "titans": REQUIRED, "meet": REQUIRED, "stop": None, "call": REQUIRED, "honor": REQUIRED, "scenes": REQUIRED}
+SCENE = {"id": REQUIRED, "weeks": REQUIRED, "when": None, "at": None, "dialogue": REQUIRED}
 
 NESTED = {"steps": STEP, "options": OPTION, "dialogue": LINE, "reply": LINE, "reward_variants": VARIANT,
           "summary_after": JOURNAL_NOTE, "rooms": ROOM, "bosses": BOSS, "enter": LINE, "half": LINE, "end": LINE,
           "secrets": SECRET, "offer": LINE, "answers": ANSWER, "again": LINE, "done": LINE,
-          "told": LINE, "sense": LINE}
+          "told": LINE, "sense": LINE, "walk": WALK, "scenes": SCENE}
 
 
 class StoryError(ValueError):
@@ -100,7 +106,7 @@ def strip_script(script):
 
 
 def load_rows(name, shape):
-    """Table dont les lignes suivent une forme : dungeon_stories, missions, meetings, ruins."""
+    """Table dont les lignes suivent une forme : dungeon_stories, missions, meetings, ruins, titans, crossings."""
     return {i: fill(row, shape, i) for i, row in table(name).items()}
 
 

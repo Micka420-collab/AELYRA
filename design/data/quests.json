@@ -4188,6 +4188,36 @@
       "status": "written_not_implemented"
     },
     {
+      "id": "q_two_hours",
+      "title": "Deux heures d’écart",
+      "zone_id": "titan_furrow",
+      "npc_id": "anatole",
+      "requires": [
+        "q_rearguard"
+      ],
+      "min_level": 20,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Présenter deux villes qui se suivent depuis huit cents ans sans s’être jamais vues.",
+      "reward_items": [
+        "middle_pawn"
+      ],
+      "reward_gold": 46,
+      "choices": [
+        "let_him_stay",
+        "fetch_her",
+        "play_it",
+        "leave_it"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_two_hours:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
       "id": "q_second_nail",
       "title": "Le deuxième clou",
       "zone_id": "orea_refuge",

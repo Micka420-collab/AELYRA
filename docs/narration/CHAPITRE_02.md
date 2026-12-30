@@ -748,7 +748,7 @@ Un départ sans destination, une file sans guichet, un mur que tout le monde tie
 - **Récompenses** : 22 or, Graine des Courants
 - **Secours** : Les quatre villes repassent chaque nuit. Nyra ne s’en lasse pas.
 - **En cas d’échec** : Aucun échec possible. Une nuit de brume se rejoue le lendemain.
-- **Le journal se réécrit ensuite** (si « Les Vannes tiennent » ou si « Le quartier marche » ou si « Le port des profondeurs » ou si « Les rues noyées ») : Devant le quai, les quatre Titans marchaient sur la pointe des pieds. Ils passaient au-dessus de la huitième. Depuis huit cents ans, ils faisaient attention.
+- **Le journal se réécrit ensuite** (une fois le vote « La tempête des serments » tranché) : Devant le quai, les quatre Titans marchaient sur la pointe des pieds. Ils passaient au-dessus de la huitième. Depuis huit cents ans, ils faisaient attention.
 - **Le journal se réécrit ensuite** (après « Quand on a peur de réveiller quelqu’un. ») : Devant le quai, les quatre Titans marchent sur la pointe des pieds. Comme quand on a peur de réveiller quelqu’un.
 - **Le journal se réécrit ensuite** (après « Quand on a peur de marcher sur quelqu’un. ») : Devant le quai, les quatre Titans marchent sur la pointe des pieds. Comme quand on a peur de marcher sur quelqu’un.
 

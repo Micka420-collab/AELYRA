@@ -335,7 +335,7 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - *Récit* *(si « Le tiroir fermé »)* : La phrase n’a jamais été affichée. Ce n’est plus la peine. Le marchand de châtaignes l’a imprimée sur ses cornets.
 - *Récit* *(si « La réponse envoyée »)* : Des lanternes remontent du fond. Au dos, il y avait toujours une question. Ce soir, il n’y a qu’un mot : « Santé. »
 - *Récit* *(si « La phrase volée »)* : Quatre couples dansent sous une banderole : « Chacun son amour. » La phrase est fausse. Personne n’a envie de la corriger.
-- *Récit* *(si « Le {titan} debout »)* : Au Môle, Cindre s’est arrêtée bien avant l’heure. Personne ne l’avait appelée. Sur son dos, trois cents personnes dansent du même pied.
+- *Récit* *(si « Le Titan debout »)* : Au Môle, Cindre s’est arrêtée bien avant l’heure. Personne ne l’avait appelée. Sur son dos, trois cents personnes dansent du même pied.
 - *Récit* *(si « Mille mains »)* : Cindre s’est arrêtée au bout de la jetée. Mille personnes y portent un ruban de cuivre. Elles ont oublié pourquoi. On le leur raconte, elles sont ravies.
 - *Récit* *(si « La marée chaude »)* : Cindre s’est arrêtée au bout de la jetée, dans un nuage de vapeur. Les forgerons débarquent en peignoir. C’est devenu leur habit de gala.
 - *Récit* *(si « La cité couchée »)* : À l’horizon, Cindre dort. On lui a passé une guirlande autour de l’oreille. Elle respire. La guirlande monte, puis descend.
@@ -363,6 +363,10 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - **Barnabé** *(après « À Vesperine, où quelqu’un tient les murs »)* : À Vesperine, quelqu’un tient ta porte quand tu n’es pas là. Au sens propre. Il te salue. Il demande si tu rentres tard.
 - **Barnabé** *(après « À Aumelin, où l’on répond à travers les murs »)* : À Aumelin, ton voisin de mur a éternué toute la semaine. Exprès. Personne ne lui répondait. Rentre un peu.
 - **Barnabé** *(après « Sur Oréa, qui ne marche plus »)* : Un an que ton adresse m’attend sans bouger. J’ai pris du ventre. Mais ce soir, on dit qu’elle va repartir. J’ai remis mes chaussures.
+- **Anatole** *(après « Restez. Ostrelle repassera. »)* : J’ai une ligne à moi, au grand tableau. On me la montre du doigt. Je crois bien que c’est ma préférée.
+- **Rosalie** *(après « Je vais la chercher. J’ai le temps, par les barques. »)* : Je suis descendue une fois. Depuis, je descends tous les jeudis. Le mur tient. Il paraît même que ça le repose.
+- **Rosalie** *(après « Jouer le dernier coup à trois mains »)* : On a commencé une deuxième partie. Il triche. Il me laisse gagner, et il regarde ailleurs.
+- **Anatole** *(après « Ne pas y toucher »)* : Le dernier coup attend toujours. On n’y touche pas. On a posé une cloche en verre dessus, comme sur un fromage.
 - **Alva** *(après « La poser au phare, où chacun pourra l’écouter »)* : Ta nacre est sous ma lampe. Elle ne bat plus, mais on l’entend penser. Les gosses font la queue jusqu’à la vingtième marche.
 - **Lisane** *(après « La rendre à la mer »)* : Tu te rappelles la nacre que tu as rendue ? On m’a écrit d’en bas. Elle est dans une chambre d’enfant. Elle sert de veilleuse.
 - **Céleste** *(après « Les noms dehors »)* : On te lit, de dos. J’ai vu trois personnes te suivre jusqu’ici pour finir la phrase.
@@ -1118,6 +1122,73 @@ La voile de la première fête est trop usée pour remonter. Céleste refuse de 
   - **Céleste** : Personne ne le saura. Tu auras juste un peu plus chaud que les autres, et on se demandera pourquoi.
 
 ## Exploration
+
+### Deux heures d’écart
+
+Ostrelle et Vesperine font la même route, dans le même sens, à deux heures d’écart. À la Halte du Sel, elles jouent aux dames, un coup chacune. Elles ne se sont jamais vues. Toi, tu connais les deux.
+
+- **Donnée par** : Anatole, Le Sillon, dès la semaine 46
+- **Conditions** : niveau 20, quête précédente : Tout va bien, merci
+- **Récompenses** : 46 or, Pion gris de la Halte du Sel
+- **Secours** : Le damier attend. Il a l’habitude.
+- **En cas d’échec** : Une chute ramène au tonneau, et personne ne triche pendant ton absence.
+- **Le journal se réécrit ensuite** (après « Restez. Ostrelle repassera. ») : Anatole a laissé partir Ostrelle sans lui, pour la première fois en vingt-deux ans. Vesperine est arrivée. Les blancs et les noirs se sont serré la main. Les deux mains.
+- **Le journal se réécrit ensuite** (après « Je vais la chercher. J’ai le temps, par les barques. ») : Toute une rue a pris le mur à sa place, et Rosalie est descendue attendre Ostrelle. Les noirs et les blancs se sont serré la main. Les deux mains.
+
+**1. Lire le damier de la Halte du Sel** (risque annoncé)
+
+- *Récit* : Un damier cloué à un tonneau, au bord d’un pas d’eau. Il reste cinq pions. Aux traces, on voit que depuis des semaines, personne n’essaie plus de gagner.
+
+**2. Rejoindre Anatole pendant la halte**
+
+- **Anatole** : Vingt-deux ans que je joue contre quelqu’un, et je ne sais pas qui. Une personne patiente, avec une seule main de libre. Ça se voit, à l’usure des pions.
+- **Anatole** : J’ai une question à lui poser, et elle ne tient pas sur un damier. Il faudrait que l’un de nous descende, et laisse partir sa ville.
+
+**3. Choisir qui laissera partir sa ville**
+
+- **Anatole** : Chez nous, on n’a jamais raté un départ. Chez eux, on n’a jamais rien lâché. Qu’est-ce que vous feriez, vous ?
+- ➤ **« Restez. Ostrelle repassera. »**
+  - *Récit* : La cloche sonne. Ostrelle s’en va, à l’heure. Anatole reste assis sur le tonneau, la casquette sur les genoux. Il tremble un peu. Il sourit.
+  - **Anatole** : Je ne l’avais jamais vue de dehors. Elle est belle. … L’horloge du quatrième est en retard. Personne ne le sait. Vous ne dites rien, hein ?
+- ➤ **« Je vais la chercher. J’ai le temps, par les barques. »**
+  - **Anatole** : Dites-lui que les blancs la saluent. Non. Dites-lui de venir. Ça, je n’ai jamais osé l’écrire sous le tonneau.
+
+**4. Attendre Vesperine avec lui** (après « Restez. Ostrelle repassera. »)
+
+- *Récit* : Deux heures. Il les compte à voix haute, puis tout bas, puis plus du tout. Il ramasse un galet. Il dit que c’est son premier galet de service.
+- *Récit* : Le sol tremble : un pas léger, un pas lourd. Vesperine s’arrête. Une nacelle descend. Dedans, une dame garde une main sur la corde.
+
+**5. Monter chercher Rosalie** (après « Je vais la chercher. J’ai le temps, par les barques. »)
+
+- **Rosalie** : Descendre ? Et mon mur ? … C’est gentil. Tout va bien. … Il joue toujours à l’heure, vous savez. Même les jours de tempête.
+- *Récit* : Derrière elle, un voisin pose la main sur le mur. Puis sa femme. Puis une classe entière. « Allez-y, Rosalie. Il ne va pas tomber en deux heures. »
+- *Récit* : Au bord de l’eau, elle regarde Vesperine s’éloigner. Elle a deux mains. Elle ne sait pas où les mettre. Elle essaie les poches.
+
+**6. Faire les présentations**
+
+- *Récit* : Une cloche sonne. Deux personnes se regardent, de part et d’autre d’un tonneau.
+- **Anatole** : Vous êtes les noirs.
+- **Rosalie** : Vous êtes les blancs.
+- *Récit* : Elle lui tend une main. Puis, après un moment, l’autre.
+- **Anatole** : Voilà ma question. Cette main-là, toutes ces années, elle tenait quoi ?
+- **Rosalie** : On n’a jamais su. … Là, elle tient la vôtre.
+
+**7. Décider du dernier coup**
+
+- **Rosalie** : Il y a quatre mois, vous pouviez gagner en un coup. Toute ma rue l’a vu.
+- **Anatole** : Vu quoi ?
+- *Récit* : Il ne reste qu’un coup à jouer. Ils le regardent. Puis ils te regardent.
+- ➤ **Jouer le dernier coup à trois mains**
+  - *Récit* : Match nul. Huit cents ans pour un match nul. Quelqu’un éclate de rire, et quelqu’un d’autre replace déjà les pions.
+- ➤ **Ne pas y toucher**
+  - **Rosalie** : On ne finit pas une chose pareille un mardi. Vous repassez jeudi ?
+
+**8. Laisser deux tabourets près du tonneau**
+
+- *Récit* : Tu cales un tabouret de chaque côté du tonneau. Ils les règlent, chacun à sa façon, sans se regarder, en souriant.
+- *Récit* : Rosalie te tend un pion. À force d’avoir servi, il n’est plus ni blanc ni noir. « On n’a jamais su à qui il était, dit-elle. Maintenant, si. »
+- **Anatole** *(après « Restez. Ostrelle repassera. »)* : Il me reste deux heures avant qu’elle repasse. Deux heures de retard. … Je vais les prendre toutes.
+- **Anatole** *(après « Je vais la chercher. J’ai le temps, par les barques. »)* : Tiens. La cloche a sonné, et ma ville est partie. Quatre heures de retard, d’un coup. … Je me rassois, si vous permettez.
 
 ### Ce que l’année a laissé
 

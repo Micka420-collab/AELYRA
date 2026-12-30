@@ -9,6 +9,7 @@ from tools.story.dungeons import visit
 from tools.story.engine import LEANS, VOIES, State, Story, World, resolve_choice
 from tools.story.explore import Graph, closing_weeks, play_year, world_at
 from tools.story.missions import Board, Entry, Log, settle
+from tools.story.render import FOLDER, pages
 from tools.story.ruins import explore, honor, last_days, notebook
 
 DATA = checks.load()
@@ -195,6 +196,12 @@ class Donnees(unittest.TestCase):
 
     def test_chargement_repetable(self):
         self.assertEqual(load_scripts(), DATA["scripts"])
+
+    def test_les_livrets_sont_a_jour_et_sans_jeton(self):
+        for name, text in pages(DATA).items():
+            with self.subTest(name):
+                self.assertNotRegex(text, r"[{}]")
+                self.assertEqual((FOLDER / name).read_text(encoding="utf-8"), text)
 
 
 class Journal(unittest.TestCase):

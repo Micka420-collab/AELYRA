@@ -3,6 +3,111 @@
   "status": "written_not_implemented",
   "records": [
     {
+      "id": "r_passing_house",
+      "places": ["road"],
+      "twist": "Une dame est assise sur une valise, au milieu de nulle part. « J’attends ma maison, dit-elle. Elle passe à quatre heures. »",
+      "answers": [
+        {
+          "id": "wait_with",
+          "label": "Attendre avec elle",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "À quatre heures, une montagne arrive, avec des balcons. « C’est la mienne, là, aux volets bleus. J’ai laissé la soupe sur le feu. »"}
+          ]
+        },
+        {
+          "id": "offer_road",
+          "label": "Lui proposer un bout de chemin",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle réfléchit. « Si je bouge, elle va me chercher. » Elle te donne un biscuit. Tu comprends qu’elle attend depuis ce matin, et que cela lui plaît."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_footprint_lesson",
+      "places": ["road"],
+      "twist": "Dans une empreinte pleine d’eau, un maître nageur fait la leçon à douze enfants. Très loin, une cloche sonne.",
+      "answers": [
+        {
+          "id": "help_out",
+          "label": "Aider à sortir tout le monde",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "En onze secondes, tout le monde est dehors, en rang, une serviette sur la tête. La patte se pose, et repart. « Bien, dit le maître nageur. On y retourne. »"}
+          ]
+        },
+        {
+          "id": "count_loud",
+          "label": "Compter à voix haute",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Douze, onze, dix… » À trois, le dernier enfant sort, sans se presser. « On a toujours douze secondes », t’explique-t-il, gentiment."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_wrong_city",
+      "places": ["walking"],
+      "twist": "Un monsieur entre, pose son chapeau et s’assoit à table. La famille le regarde. Il s’est trompé de ville.",
+      "answers": [
+        {
+          "id": "tell_him",
+          "label": "Le lui dire",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Je sais, souffle-t-il. Depuis le potage. Mais c’est tellement meilleur qu’à la maison. » On lui ressert des carottes."}
+          ]
+        },
+        {
+          "id": "stay_quiet",
+          "label": "Ne rien dire",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Au dessert, la grand-mère lui demande de réparer le volet. Il le répare. En partant, il embrasse tout le monde. « À jeudi », lui dit-on."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_two_bowls",
+      "places": ["walking"],
+      "twist": "Un chien attend au bord de la passerelle. Toutes les deux heures, il traverse, il mange, et il revient. Il porte deux médailles.",
+      "answers": [
+        {
+          "id": "read_tags",
+          "label": "Lire les deux médailles",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Sur l’une : « Je m’appelle Biscuit. » Sur l’autre : « Je m’appelle Colonel. » Il te regarde. Il compte sur ta discrétion."}
+          ]
+        },
+        {
+          "id": "follow_dog",
+          "label": "Traverser avec lui",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "En face, une famille l’appelle, gamelle prête. « Il disparaît tous les matins, soupire le père. On pense qu’il travaille. »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_moving_window",
+      "places": ["walking"],
+      "twist": "Au balcon, une dame étend son linge. Derrière elle, une forêt passe. Puis une falaise. Puis un village, qui fait signe.",
+      "answers": [
+        {
+          "id": "wave_back",
+          "label": "Répondre au village",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Vous saluez un berger, trois oies et une noce. « Et encore, dit-elle, vous n’avez pas vu les jeudis. »"}
+          ]
+        },
+        {
+          "id": "help_hang",
+          "label": "L’aider à étendre",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Ce côté-ci, c’est pour les jours de vent. Ce côté-là, pour les jours de Cindre. » Tu demandes la différence. « La couleur, à l’arrivée. »"}
+          ]
+        }
+      ]
+    },
+    {
       "id": "r_door_queue",
       "places": ["city"],
       "twist": "Douze personnes font la queue devant une porte fermée. Tu demandes pourquoi. Personne ne sait. La première attend depuis lundi.",
