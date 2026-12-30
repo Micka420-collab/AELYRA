@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "combat/temper.h"
+
 namespace aelyra {
 namespace {
 
@@ -173,6 +175,17 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     for (auto& r : rows) {
         slots[r.first] = (*r.second)["slot"].str();
         wearer[r.first] = (*r.second)["class_id"].str();
+        // Chaque trempe est un objet à part entière, déduit de la pièce d'origine : personne ne l'écrit dans items.json.
+        auto piece = items.find(r.first);
+        const int most = piece == items.end() ? 0 : temper_most(data["equipment"], piece->second.rarity);
+        for (int tier = 1; tier <= most; ++tier) {
+            Item i = piece->second;
+            i.id += "_t" + std::to_string(tier);
+            i.name += ", " + std::to_string(tier) + (tier > 1 ? " trempes" : " trempe");
+            slots[i.id] = slots[r.first];
+            wearer[i.id] = wearer[r.first];
+            if (!items.emplace(i.id, i).second) { error = "items : ce nom est réservé aux trempes, " + i.id; return false; }
+        }
     }
     starters.clear();
     for (auto& r : data["classes"]["records"].items) {

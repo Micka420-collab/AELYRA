@@ -15,6 +15,24 @@
     "feet": 0.4,
     "offhand": 0.15
   },
+  "temper": {
+    "per_tier": 0.02,
+    "max_tier": {
+      "common": 2,
+      "uncommon": 3,
+      "rare": 4,
+      "epic": 5,
+      "legendary": 5
+    },
+    "gold_per_level": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "text": "Deux pour cent de plus par trempe, dix au plus. Une pièce trempée à fond ne dépasse jamais une pièce plus haute d’au moins la même rareté : le butin reste roi. La trempe ne rate pas et ne casse rien."
+  },
   "notes": "Puissance bornée par le niveau d’objet et la rareté. Un mythique ne donne aucun avantage de combat (GDD §05). sap_dagger attend la classe à dagues.",
   "records": [
     {
