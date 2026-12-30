@@ -6,7 +6,7 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 
 | Semaine | Nouvelles quêtes | Événements |
 |---|---|---|
-| 1 | Premiers pas sur Oréa ★; La voile d’Oréa ★; Un thé pour le capitaine; Les hauteurs d’Oréa; Échos des lanternes; Les plis du chemin | Le souffle du Refuge; La fête des marées |
+| 1 | Premiers pas sur Oréa ★; La voile d’Oréa ★; Un thé pour le capitaine; Les hauteurs d’Oréa; Échos des lanternes; Les plis du chemin; Celle qui ne voulait pas repartir | Le souffle du Refuge; La fête des marées |
 | 2 | Les murmures du quai ★; Le Treizième Coup ★; Le collectionneur de cartes; Un toit avant la pluie; La première suture; L’atelier des Plis; L’autre moitié |  |
 | 3 | L’enfant de la treizième marée ★; La caravane qui cherchait Oréa; Treize noms; Le Sylvarque blessé; Un lieu à soi; Le serment du refuge |  |
 | 4 | Trois mensonges ★; Sous Oréa ★; La Nuit immobile ★; Ce qu’on dira aux enfants |  |
@@ -32,14 +32,14 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | 24 | Ce que la ville en a fait ★; La treizième marée |  |
 | 25 | Huit épingles; Quarante jours |  |
 | 26 | Un Titan tousse ★; Deux nids, une clôture | Les Cendres se lèvent |
-| 27 |  | Les Cendres se lèvent |
-| 28 |  |  |
-| 29 |  |  |
-| 30 |  |  |
-| 31 |  | Camp de suture |
-| 32 |  | Camp de suture |
-| 33 |  |  |
-| 34 |  | La plaie de Cindre; vote du serveur : La plaie de Cindre |
+| 27 | La ville qui tousse ★; Le Refuge des Cendres | Les Cendres se lèvent |
+| 28 | Idem ★; une au choix : Mille volontaires, une échelle / Le secret le mieux gardé d’Oréa / Doit-on ranger ? / Chacun son amour |  |
+| 29 | La fin de la journée; Sous la cendre, du vert |  |
+| 30 | Trois doses ★; une au choix : Le prix à voix haute / Beaucoup de haut / La plus grande pince du monde / En retard, mais attendus |  |
+| 31 | Zéro sac ★; Personne n’éteint personne | Camp de suture |
+| 32 | une au choix : À qui me remplacera / Deux voix dans le vent / Le rideau d’Ysoline | Camp de suture |
+| 33 | Quatre cent douze et une |  |
+| 34 | Chacun son tour ★ | La plaie de Cindre; vote du serveur : La plaie de Cindre |
 | 35 |  | La pluie des plaques |
 | 36 |  | La pluie des plaques |
 | 37 |  |  |

@@ -18,10 +18,10 @@ ENTRE = r"(?:(?:pas|plus|jamais|bien|déjà|enfin|encore|toujours|même|si|trop|
 FIN = r"(?:e|s|es|ne|lle)?\b"
 AVOIR = "ai|as|a|avons|avez|ont|avais|avait|avaient|aurais|aurait|aura|avoir"
 GENDERED = re.compile(
-    rf"\b(?:(?:tu es|t’es|tu n’es|tu étais|tu seras|tu sembles|tu as l’air|te voilà|te voici|te revoilà) {ENTRE}(?:{ACCORDS})"
+    rf"\b(?:(?:tu es|t’es|tu n’es|tu étais|tu seras|tu sembles|tu as l’air|te voilà|te voici|te revoilà|vous êtes|vous étiez|vous voilà|vous revoilà) {ENTRE}(?:{ACCORDS})"
     rf"|t’(?:{AVOIR}) {ENTRE}(?:{OBJETS})|tu (?:ne )?t’(?:es|étais) {ENTRE}(?:{REFLECHIS})){FIN}", re.I)
-MAHE = re.compile(rf"\b(?:je (?:suis|étais|serai|reste|me sens|me suis|m’étais) {ENTRE}(?:{ACCORDS}|{REFLECHIS})"
-                  rf"|m’(?:{AVOIR}) {ENTRE}(?:{OBJETS})){FIN}", re.I)
+JE = re.compile(rf"\b(?:je (?:suis|étais|serai|reste|me sens|me suis|m’étais) {ENTRE}(?:{ACCORDS}|{REFLECHIS})"
+                rf"|m’(?:{AVOIR}) {ENTRE}(?:{OBJETS})){FIN}", re.I)
 MAHE_VU = re.compile(rf"\bMahé (?:est|était|reste|semble|a l’air)? ?{ENTRE}(?:{ACCORDS}){FIN}", re.I)
 
 
@@ -73,16 +73,18 @@ def check_text(key, text, tokens, limit=MAX_LINE):
 
 def check_scripts(scripts, tokens):
     for key, text in strings(scripts).items():
-        if key.endswith((".label", ".objective")) and (hit := GENDERED.search(text) or MAHE_VU.search(text)):
+        voice = JE if key.endswith(".label") else GENDERED if key.endswith((".objective", ".summary")) else None
+        if voice and (hit := voice.search(text) or MAHE_VU.search(text)):
             raise StoryError(f"{key} : accord qui suppose un genre, « {hit.group(0)} »")
         check_text(key, text, tokens, MAX_SUMMARY if key.endswith(".summary") or ".journal." in key else MAX_LINE)
     heard = {}
     for script in scripts.values():
         for key, line in lines(script):
             text = line["text"]
-            if (line["when"] or {}).get("voie") != ["Yin"] and (hit := GENDERED.search(text)):
+            yin = ["Yin"] in [(x["when"] or {}).get("voie") for x in (script, line)]
+            if not yin and (hit := GENDERED.search(text)):
                 raise StoryError(f"{key} : accord qui suppose le genre du personnage, « {hit.group(0)} »")
-            if hit := MAHE_VU.search(text) or (line["speaker"] == "mahe" and MAHE.search(text)):
+            if hit := MAHE_VU.search(text) or (line["speaker"] == "mahe" and JE.search(text)):
                 raise StoryError(f"{key} : accord qui suppose le genre de Mahé, « {hit.group(0)} »")
             if len(text) >= 30 and heard.setdefault(text, key) != key:
                 raise StoryError(f"{key} : même réplique que {heard[text]}")

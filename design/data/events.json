@@ -264,7 +264,9 @@
       "start_day": 232,
       "end_day": 238,
       "effect": "Choix du serveur sur l’Ancre rouillée de Cindre. Les soins restent ouverts pendant tout l’événement.",
-      "quest_ids": [],
+      "quest_ids": [
+        "q_cindre_vote"
+      ],
       "activation": "calendar_or_skip_if_arc_not_ready",
       "fallback": "archive_after_arc_activation",
       "restore": "server_choice_outcome",

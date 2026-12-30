@@ -435,7 +435,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_stars",
@@ -910,6 +910,34 @@
       "mandatory": false,
       "repeatable": false,
       "reward_key": "q_sister_arch:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_first_friend",
+      "title": "Celle qui ne voulait pas repartir",
+      "zone_id": "orea_refuge",
+      "npc_id": "elyon",
+      "requires": [
+        "q_first"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Gagner la confiance d’une Bête de caravane sans la forcer.",
+      "reward_items": [
+        "rib_bread"
+      ],
+      "reward_gold": 15,
+      "choices": [
+        "walk_beside",
+        "climb_up"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_first_friend:character:v1",
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
@@ -2514,6 +2542,585 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_ash_fall",
+      "title": "La ville qui tousse",
+      "zone_id": "cindre",
+      "npc_id": "brune",
+      "requires": [
+        "q_two_titans"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Découvrir Cindre et dire à Brune ce que tu y as vu.",
+      "reward_items": [
+        "ash_antidote"
+      ],
+      "reward_gold": 68,
+      "choices": [
+        "say_sick",
+        "say_pretend",
+        "say_beautiful"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_ash_fall:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_wound",
+      "title": "Idem",
+      "zone_id": "cindre_wound",
+      "npc_id": "brune",
+      "requires": [
+        "q_ash_fall"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Descendre dans la plaie de Cindre et trouver ce qui la garde ouverte.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 70,
+      "choices": [
+        "stop_work",
+        "take_turn"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_wound:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_after_public",
+      "title": "Mille volontaires, une échelle",
+      "zone_id": "orea_quay",
+      "npc_id": "kael",
+      "requires": [
+        "q_morning_oath"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Aider Kaël à préparer les premiers volontaires.",
+      "reward_items": [
+        "living_fiber",
+        "amber_sap"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "old_first",
+        "pairs_first"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_after_public:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_after_sealed",
+      "title": "Le secret le mieux gardé d’Oréa",
+      "zone_id": "orea_refuge",
+      "npc_id": "maelys",
+      "requires": [
+        "q_morning_oath"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Suivre un secret à travers la ville et choisir à qui le confier.",
+      "reward_items": [
+        "living_fiber",
+        "amber_sap"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "tell_hedra",
+        "tell_orven"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_after_sealed:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_after_sent",
+      "title": "Doit-on ranger ?",
+      "zone_id": "orea_quay",
+      "npc_id": "ysmee",
+      "requires": [
+        "q_morning_oath"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Répondre aux questions qui remontent de Halmyre, et à celles du port.",
+      "reward_items": [
+        "living_fiber",
+        "amber_sap"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "share_questions",
+        "answer_port"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_after_sent:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_after_leaked",
+      "title": "Chacun son amour",
+      "zone_id": "orea_quay",
+      "npc_id": "neria",
+      "requires": [
+        "q_morning_oath"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Retrouver les gens qui ont juré sur une fausse promesse.",
+      "reward_items": [
+        "living_fiber",
+        "amber_sap"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "keep_visit",
+        "tell_nine"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_after_leaked:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_waking_guard",
+      "title": "La fin de la journée",
+      "zone_id": "cindre_wound",
+      "npc_id": "maro",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Aider Maro à ramener Odrel, son ami devenu garde de cendre.",
+      "reward_items": [
+        "ash_salt",
+        "name_lantern"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "ring_bell",
+        "finish_work"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_waking_guard:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cinder_garden",
+      "title": "Sous la cendre, du vert",
+      "zone_id": "cindre",
+      "npc_id": "draven",
+      "requires": [
+        "q_ash_fall"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Découvrir ce qui pousse sur la terrasse que personne n’a balayée.",
+      "reward_items": [
+        "wind_seed",
+        "living_fiber"
+      ],
+      "reward_gold": 38,
+      "choices": [
+        "show_garden",
+        "keep_garden"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_cinder_garden:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cure_test",
+      "title": "Trois doses",
+      "zone_id": "cindre",
+      "npc_id": "sela",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Choisir à qui donner la première dose du remède, puis veiller jusqu’au matin.",
+      "reward_items": [
+        "ash_antidote",
+        "ash_antidote"
+      ],
+      "reward_gold": 70,
+      "choices": [
+        "first_guard",
+        "first_smith",
+        "first_titan"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_cure_test:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_oath_volunteers",
+      "title": "Le prix à voix haute",
+      "zone_id": "cindre",
+      "npc_id": "idran",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Trouver avec Idran des volontaires qui savent ce qu’ils donnent.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "rule_aloud",
+        "rule_keeper"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_oath_volunteers:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_abyss_healers",
+      "title": "Beaucoup de haut",
+      "zone_id": "orea_quay",
+      "npc_id": "ysmee",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Accompagner trois guérisseuses de Halmyre jusqu’à la plaie de Cindre.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "say_stay",
+        "say_share"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_abyss_healers:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_free_smiths",
+      "title": "La plus grande pince du monde",
+      "zone_id": "cindre",
+      "npc_id": "maro",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Forger avec Maro et Brune de quoi ouvrir une Ancre.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "mark_names",
+        "mark_word"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_free_smiths:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_witness_ashes",
+      "title": "En retard, mais attendus",
+      "zone_id": "cindre",
+      "npc_id": "maelys",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 15,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Écrire avec Maëlys une ligne vraie sur chaque garde de cendre.",
+      "reward_items": [
+        "ore_fragment",
+        "ash_salt"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "title_present",
+        "title_late"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_witness_ashes:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_furnace",
+      "title": "Zéro sac",
+      "zone_id": "cindre_forges",
+      "npc_id": "brune",
+      "requires": [
+        "q_cure_test"
+      ],
+      "min_level": 16,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Découvrir avec quoi les forges de Cindre se chauffent.",
+      "reward_items": [
+        "ore_fragment",
+        "ore_fragment"
+      ],
+      "reward_gold": 72,
+      "choices": [
+        "expose_foreman",
+        "bargain_foreman"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_furnace:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_ember_ram",
+      "title": "Personne n’éteint personne",
+      "zone_id": "cindre_forges",
+      "npc_id": "brune",
+      "requires": [
+        "q_furnace"
+      ],
+      "min_level": 16,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Apprivoiser l’agneau né dans la fonte.",
+      "reward_items": [
+        "ash_salt"
+      ],
+      "reward_gold": 42,
+      "choices": [
+        "ram_forge",
+        "ram_road"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_ember_ram:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": "mount_cinder_ram_first",
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_kwang_page",
+      "title": "À qui me remplacera",
+      "zone_id": "orea_refuge",
+      "npc_id": "ondree",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 16,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Lire la lettre de la fondatrice de l’Ordre et choisir quoi lui répondre.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 44,
+      "choices": [
+        "write_relief",
+        "write_hunger"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_kwang_page:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_yin_two_voices",
+      "title": "Deux voix dans le vent",
+      "zone_id": "cindre",
+      "npc_id": "alizee",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 16,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Écouter Oréa et Cindre se parler, et choisir ce que tu en rapportes.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 44,
+      "choices": [
+        "say_tired",
+        "say_story"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_yin_two_voices:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_traveller_bridge_plan",
+      "title": "Le rideau d’Ysoline",
+      "zone_id": "cindre",
+      "npc_id": "tiberon",
+      "requires": [
+        "q_wound"
+      ],
+      "min_level": 16,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Déchiffrer un plan qui sert de rideau depuis trois cents ans.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 44,
+      "choices": [
+        "share_plan",
+        "keep_plan"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_traveller_bridge_plan:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_aldine",
+      "title": "Quatre cent douze et une",
+      "zone_id": "cindre",
+      "npc_id": "sela",
+      "requires": [
+        "q_chancellor_portrait",
+        "q_audience",
+        "q_furnace"
+      ],
+      "min_level": 16,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Retrouver la fille qu’Orven a oubliée, et décider avec elle de la suite.",
+      "reward_items": [
+        "memory_thread",
+        "name_lantern"
+      ],
+      "reward_gold": 44,
+      "choices": [
+        "bring_aldine",
+        "keep_aldine_secret"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_aldine:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_cindre_vote",
+      "title": "Chacun son tour",
+      "zone_id": "cindre_wound",
+      "npc_id": "brune",
+      "requires": [
+        "q_furnace"
+      ],
+      "min_level": 17,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Descendre dans la plaie avec toute la ville, puis donner ta voix.",
+      "reward_items": [
+        "turn_file"
+      ],
+      "reward_gold": 76,
+      "choices": [
+        "vote_pull",
+        "vote_swear",
+        "vote_tide",
+        "vote_rest"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_cindre_vote:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
       "status": "written_not_implemented"
     }
   ]

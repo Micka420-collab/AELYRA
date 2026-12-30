@@ -1963,6 +1963,20 @@
       "rights_review": "pending"
     },
     {
+      "id": "turn_file",
+      "name": "Lime du mur des tours",
+      "category": "housing",
+      "rarity": "uncommon",
+      "min_level": 1,
+      "stack_limit": 1,
+      "npc_reference_gold": null,
+      "asset_id": null,
+      "tradable": false,
+      "source": "AELYRA internal proposal",
+      "risk_policy": "reissuable_quest_token",
+      "rights_review": "pending"
+    },
+    {
       "id": "storm_rope",
       "name": "Bout de corde de la grande cloche",
       "category": "housing",
