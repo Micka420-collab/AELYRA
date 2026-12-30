@@ -14,7 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
 RUST = ROOT / "server/crates/wire/src/contract.rs"
 CPP = ROOT / "native/net/contract.h"
 WITNESS = ROOT / "tests/net/witness.txt"
-BANNER = "// Produit par `python -m server.contract` à partir de server/contract.json. Ne pas modifier à la main.\n"
+# Messages de jeu du banc d'essai : mêmes outils, mais rien de commun avec le contrat des services.
+PLAY = ROOT / "tests/net/play.json"
+PLAY_RUST = ROOT / "server/crates/bots/src/play.rs"
+PLAY_CPP = ROOT / "native/host/play.h"
+BANNER = "// Produit par `python -m server.contract` à partir de %s. Ne pas modifier à la main.\n"
 
 SCALAR_RS = {"u8": "u8", "u16": "u16", "u32": "u32", "u64": "u64", "i64": "i64", "f32": "f32", "f64": "f64", "bool": "bool"}
 SCALAR_CC = {"u8": "uint8_t", "u16": "uint16_t", "u32": "uint32_t", "u64": "uint64_t", "i64": "int64_t", "f32": "float", "f64": "double", "bool": "bool"}
@@ -72,9 +76,10 @@ def rust_get(kind):
     return "%s::get(r)?" % rust_type(kind)
 
 
-def rust(c):
-    raw, out = c.raw, [BANNER, "use crate::*;\n\n"]
-    out.append("pub const VERSION: u32 = %d;\n/// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.\npub const CONTRACT: u64 = 0x%016x;\n" % (raw["version"], c.hash))
+def rust(c, source, bench=False):
+    raw, out = c.raw, [BANNER % source, "use aelyra_wire::*;\n" if bench else "use crate::*;\n\n"]
+    if not bench:
+        out.append("pub const VERSION: u32 = %d;\n/// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.\npub const CONTRACT: u64 = 0x%016x;\n" % (raw["version"], c.hash))
     for name, items in raw["enums"].items():
         out.append("\n#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]\npub enum %s { %s }\n" % (name, ", ".join(map(camel, items))))
         out.append("impl %s {\n    pub const ALL: [Self; %d] = [%s];\n" % (name, len(items), ", ".join("Self::" + camel(i) for i in items)))
@@ -165,9 +170,11 @@ def cc_get(kind, v):
     return ("r.get(%s);" if head in SCALAR_CC or head == "value" else "get(r, %s);") % v
 
 
-def cpp(c):
-    raw, out = c.raw, [BANNER, "#pragma once\n#include <array>\n#include <cstdint>\n#include <optional>\n#include <string>\n#include <string_view>\n#include <vector>\n\n#include \"wire.h\"\n\nnamespace aelyra::net {\n\n"]
-    out.append("constexpr uint32_t kVersion = %d;\nconstexpr uint64_t kContract = 0x%016xull;\n" % (raw["version"], c.hash))
+def cpp(c, source, bench=False):
+    raw, out = c.raw, [BANNER % source, "#pragma once\n#include <array>\n#include <cstdint>\n#include <optional>\n#include <string>\n#include <string_view>\n#include <vector>\n\n"]
+    out.append('#include "%s"\n\nnamespace aelyra::net {\n%s' % ("../net/contract.h" if bench else "wire.h", "" if bench else "\n"))
+    if not bench:
+        out.append("constexpr uint32_t kVersion = %d;\nconstexpr uint64_t kContract = 0x%016xull;\n" % (raw["version"], c.hash))
     for name, items in raw["enums"].items():
         out.append("\nenum class %s : uint8_t { %s };\n" % (name, ", ".join(map(camel, items))))
         out.append("inline void put(Writer& w, %s v) { w.put(uint8_t(v)); }\n" % name)
@@ -192,7 +199,9 @@ def cpp(c):
         for m in row["messages"]:
             out.append("        case %s::kTag: { %s m; get(r, m); if (!r.done()) return false; h(m); return true; }\n" % (camel(m), camel(m)))
         out.append("        default: return false;\n    }\n}\n}  // namespace %s\n" % group)
-    out.append("\n// Écrit un message. Rend une chaîne vide si un champ dépasse sa borne.\ntemplate <class M> std::string encode(const M& m) {\n    Writer w;\n    w.put(M::kTag);\n    put(w, m);\n    return w.ok ? std::move(w.out) : std::string();\n}\n\n}  // namespace aelyra::net\n")
+    if not bench:
+        out.append("\n// Écrit un message. Rend une chaîne vide si un champ dépasse sa borne.\ntemplate <class M> std::string encode(const M& m) {\n    Writer w;\n    w.put(M::kTag);\n    put(w, m);\n    return w.ok ? std::move(w.out) : std::string();\n}\n")
+    out.append("\n}  // namespace aelyra::net\n")
     return "".join(out)
 
 
@@ -277,8 +286,9 @@ def witness(c, seed=813, each=3):
 
 
 def outputs(c=None):
-    c = c or Contract()
-    return {RUST: rust(c), CPP: cpp(c), WITNESS: witness(c)}
+    c, play = c or Contract(), Contract(PLAY)
+    here, there = "server/contract.json", str(PLAY.relative_to(ROOT))
+    return {RUST: rust(c, here), CPP: cpp(c, here), WITNESS: witness(c), PLAY_RUST: rust(play, there, True), PLAY_CPP: cpp(play, there, True)}
 
 
 def main(argv):

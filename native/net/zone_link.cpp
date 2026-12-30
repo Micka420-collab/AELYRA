@@ -2,19 +2,14 @@
 
 #include <algorithm>
 
+#include "sha256.h"
+
 namespace aelyra::net {
 
 namespace {
 
 constexpr size_t kState = 16384;         // dossier le plus gros que le contrat accepte
 constexpr uint64_t kDeaf = 20000;        // un fait sans réponse aussi longtemps repart, sous le même identifiant
-
-// Compare sans s'arrêter à la première différence : le temps de réponse ne dit rien d'un ticket.
-bool same(const std::array<uint8_t, 16>& a, const std::array<uint8_t, 16>& b) {
-    uint8_t diff = 0;
-    for (size_t i = 0; i < a.size(); ++i) diff = uint8_t(diff | (a[i] ^ b[i]));
-    return diff == 0;
-}
 
 std::string base36(uint64_t n) {
     std::string s;
@@ -194,7 +189,9 @@ void ZoneLink::expire(uint64_t now) {
         }
         if (b.life == Body::Playing && b.leaving && b.exit == Exit::Asked && now >= b.leave_by) {
             // Tout ce qui est constaté doit être enregistré avant de partir. La banque tarde : on reste.
-            stays(now, who, "La banque ne répond pas. Réessaie dans un instant.");
+            const std::string why = "La banque ne répond pas. Réessaie dans un instant.";
+            stays(now, who, why);
+            order(Order::Refused, who).why = why;
         }
         if (b.life == Body::Playing && !b.linked && !b.ticketed && !b.leaving && now >= b.leave_at) {
             b.leaving = true;

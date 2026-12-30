@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "notes": "Banc d'essai seulement : ce qu'un joueur simulé échange par UDP avec l'hôte de zone sans Unreal. Unreal a sa propre réplication, et rien de ceci ne part dans le jeu.",
+ "enums": {
+  "Kin": ["hero", "beast", "summon"]
+ },
+ "structs": {
+  "Door": [["id", "str:32"], ["x", "f32"], ["y", "f32"]],
+  "Seen": [["id", "u32"], ["kin", "Kin"], ["x", "f32"], ["y", "f32"], ["hp", "u8"]]
+ },
+ "groups": {
+  "play_up": {
+   "notes": "Du joueur simulé vers l'hôte. Le ticket voyage en clair ; `mac` prouve que l'on tient aussi sa clé. Ensuite, `token` désigne la connexion.",
+   "messages": {
+    "enter": [["ticket", "raw:16"], ["nonce", "raw:16"], ["mac", "raw:32"], ["class_id", "str:24"]],
+    "move": [["token", "u64"], ["seq", "u32"], ["dx", "f32"], ["dy", "f32"], ["sprint", "bool"]],
+    "cast": [["token", "u64"], ["slot", "u8"], ["target", "u32"]],
+    "ask": [["token", "u64"], ["n", "u32"], ["verb", "str:24"], ["args", "list:4:value"]],
+    "bye": [["token", "u64"]]
+   }
+  },
+  "play_down": {
+   "notes": "De l'hôte vers le joueur simulé. `state` part à chaque pas ; `told` répond à `ask`, et se redit si on le redemande.",
+   "messages": {
+    "inside": [["token", "u64"], ["id", "u32"], ["region", "str:24"], ["run", "str:24"], ["doors", "list:24:Door"]],
+    "refused": [["why", "str:120"]],
+    "state": [["tick", "u32"], ["seq", "u32"], ["x", "f32"], ["y", "f32"], ["hp", "u8"], ["fighting", "bool"], ["zone", "str:32"], ["seen", "list:48:Seen"]],
+    "told": [["n", "u32"], ["ok", "bool"], ["result", "value"], ["why", "str:240"]],
+    "out": [["why", "str:120"]]
+   }
+  }
+ }
+}
