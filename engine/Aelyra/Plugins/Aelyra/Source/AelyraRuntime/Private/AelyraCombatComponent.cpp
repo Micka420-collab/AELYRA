@@ -108,6 +108,7 @@ void UAelyraCombatComponent::Mirror(const UAelyraRealmSubsystem& Zone)
 	{
 		for (const aelyra::Spot& Mark : Realm->marks(Id)) Now.Marks.Add(AelyraNative::ToVector(Mark));
 		if (!Now.Marks.IsEmpty()) Now.Radius = float(Unit->action.ability->radius * AelyraNative::Meter);
+		Now.Way = FVector(Unit->action.dx, Unit->action.dy, 0);
 	}
 	AELYRA_SET(Casting, Now);
 	AELYRA_SET(bFighting, Body->kin == aelyra::Kin::Hero ? Realm->fighting(Id) : !Unit->threat.empty());

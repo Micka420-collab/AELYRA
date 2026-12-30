@@ -384,6 +384,7 @@ void UAelyraRealmSubsystem::Show(const aelyra::Note& Note)
 	Cue.Absorbed = float(Note.absorbed);
 	Cue.bFlag = Note.flag;
 	if (Note.kind == "aim") Cue.At = ToVector(Note.at);
+	Cue.Way = FVector(Note.dx, Note.dy, 0);
 	// Coffre, butin et quêtes ne regardent que leur personnage.
 	static const TSet<FName> Private = {TEXT("open"), TEXT("close"), TEXT("loot"), TEXT("taken"), TEXT("quest_step"), TEXT("quest_done"), TEXT("refit")};
 	if (!Private.Contains(Kind)) Body->GetCombat()->Queue(Cue);

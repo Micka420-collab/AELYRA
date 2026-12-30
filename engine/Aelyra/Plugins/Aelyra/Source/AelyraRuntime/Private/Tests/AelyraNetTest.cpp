@@ -153,9 +153,11 @@ bool FAelyraGroundTest::RunTest(const FString&)
 	{
 		Worlds.TickAll();
 		const FAelyraCast& Cast = Seen(Two)->Casting;
-		if (Cast.Marks.Num() == 1) bWarned |= FVector::Dist(Cast.Marks[0], Spot) < 10 && FMath::IsNearlyEqual(Cast.Radius, float(Seeds->radius * AelyraNative::Meter), .5f);
+		if (Cast.Marks.Num() != 1) continue;
+		const FVector Toward = (Spot - Seen(Two)->GetOwner()->GetActorLocation()).GetSafeNormal2D();
+		bWarned |= FVector::Dist(Cast.Marks[0], Spot) < 10 && FMath::IsNearlyEqual(Cast.Radius, float(Seeds->radius * AelyraNative::Meter), .5f) && (Cast.Way | Toward) > .99;
 	}
-	TestTrue(TEXT("cercle annoncé à l'autre joueur, au sol, avant de partir"), bWarned);
+	TestTrue(TEXT("cercle et direction annoncés à l'autre joueur, au sol, avant de partir"), bWarned);
 	if (!TestEqual(TEXT("sol vu par l'autre joueur"), Seen(Two)->Grounds.Num(), 1)) return false;
 	TestTrue(TEXT("au bon endroit"), FVector::Dist(Seen(Two)->Grounds[0].At, Spot) < 10);
 	if (!Join(*this, Worlds, Late)) return false;

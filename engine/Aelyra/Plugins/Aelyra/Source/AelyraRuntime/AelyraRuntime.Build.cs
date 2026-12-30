@@ -12,7 +12,7 @@ public class AelyraRuntime : ModuleRules
 		FPSemantics = FPSemanticsMode.Precise;
 
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "NetCore", "InputCore", "EnhancedInput", "AIModule", "DeveloperSettings" });
-		PrivateDependencyModuleNames.AddRange(new[] { "CoreOnline", "Projects", "NavigationSystem", "Niagara" });
+		PrivateDependencyModuleNames.AddRange(new[] { "CoreOnline", "Projects", "NavigationSystem", "Niagara", "RenderCore" });
 
 		// Règles et données viennent du dépôt. Copié ailleurs par tools/unreal/pack_plugin.py, le plugin les porte dans Shared/.
 		string Shared = FindShared();
@@ -24,6 +24,18 @@ public class AelyraRuntime : ModuleRules
 			foreach (string Source in Directory.GetFiles(Folder, "*.json"))
 			{
 				RuntimeDependencies.Add(Path.Combine("$(PluginDir)", "Data", Path.GetRelativePath(Data, Source)), Source, StagedFileType.UFS);
+				ExternalDependencies.Add(Source);
+			}
+		}
+		// Fiches des écrans et des effets, écrites par leurs équipes : copiées à côté du plugin quand elles existent.
+		foreach (string Extra in new[] { "interface", "vfx" })
+		{
+			string From = Path.Combine(Shared, "design", Extra);
+			if (!Directory.Exists(From)) continue;
+			foreach (string Source in Directory.GetFiles(From, "*", SearchOption.AllDirectories))
+			{
+				string Name = Extra == "interface" ? "Interface" : Extra;
+				RuntimeDependencies.Add(Path.Combine("$(PluginDir)", Name, Path.GetRelativePath(From, Source)), Source, StagedFileType.UFS);
 				ExternalDependencies.Add(Source);
 			}
 		}
