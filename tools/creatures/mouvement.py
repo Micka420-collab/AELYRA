@@ -220,6 +220,8 @@ class Geste:
     contacts: tuple = ()                                 # instants où l'attaque touche, en secondes
     frappe: tuple = ()                                   # points d'accroche qui frappent
     fenetre: tuple | None = None                         # (début, fin) du passage tranchant
+    bond: tuple | None = None                            # (départ, arrivée, centimètres) : élan que le jeu ajuste à la distance de la cible
+    lueur: tuple = ()                                    # (instant, force) : éclat demandé à la matière, 1 au repos
     note: str = ""
 
     @property
