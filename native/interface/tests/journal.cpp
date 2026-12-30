@@ -106,7 +106,7 @@ void journal(const Case& c) {
     check(!on(p, "Page_Note"), "aucun avis en lieu sûr");
 
     p.mouse(Mouse::Enter, "Suivre"); check(style(p, "Suivre_Fond") == "Vif", "bouton survolé");
-    p.left(); p.opened(); check(style(p, "Suivre_Fond") == "Normal", "rouvert, plus rien n'est survolé");
+    p.away(); p.opened(); check(style(p, "Suivre_Fond") == "Normal", "rouvert, plus rien n'est survolé");
 }
 
 

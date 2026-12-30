@@ -370,7 +370,7 @@ void estates(const Case& c) {
     v.type("Nom", "Rose"); v.act(Act::Accept); v.requests();
     v.answer("estate.friend", false, "Personnage inconnu");
     check(text(v, "Nom") == "Rose", "après un refus, le nom reste à corriger");
-    v.left(); v.opened();
+    v.away(); v.opened();
     check(text(v, "Nom").empty(), "un écran rouvert n'a plus de nom commencé");
 
     // La sélection se voit partout : chaque groupe, au clavier seul, sur un lieu à soi puis sur un terrain qu'on ne peut pas acheter.
