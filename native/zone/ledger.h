@@ -48,6 +48,7 @@ public:
     std::function<void(double, const Transfer&)> journal;  // chaque ligne définitive, pour le journal du serveur
 
 private:
+    friend struct RealmProbe;                         // essais seulement : fausser un solde pour voir si audit() le dit
     using Key = std::pair<std::string, std::string>;
     const std::map<std::string, Item>& items_;
     std::map<std::string, int64_t> gold_, made_;      // made_ : objets créés moins détruits
