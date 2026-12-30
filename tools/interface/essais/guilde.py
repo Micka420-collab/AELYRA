@@ -5,6 +5,7 @@ pour jouer ce serveur. tests/interface/test_guilde.py vérifie que la page retro
 """
 from tools.estate.game import COMMANDS
 from tools.estate.guild import clean_name
+from tools.estate.world import MAX_AMOUNT
 from tools.interface import partie
 from tools.interface.essais.inventaire import CLASS
 
@@ -47,25 +48,31 @@ def journal(w, holder):
     return out
 
 
+def signs(w, own, who):
+    """Heure à partir de laquelle ce rang signe et retire une grosse somme ; zéro depuis toujours, rien sans le droit de retrait."""
+    since = own.since.get(who)
+    return None if since is None else sec(max(0, since + w.rules.economy["bank"]["guild_two_keys"]["rank_age_h"]))
+
+
 def guild(g, who):
     w, own = g.world, g.guilds.guild_of(who)
     if own is None:
         return {}
-    day, taken = own.withdrawn.get(who, (0, 0))
+    day, taken, built = own.withdrawn.get(who, (0, 0, 0))
     hq = g.estates.owned.get(own.hq)
     offer = hq and w.rules.offers[hq.offer]
     return {
         "id": own.id, "nom": own.name, "or": w.gold[own.holder], "places": g.guilds.capacity(own),
-        "membres": [{"id": m, "rang": r, "niveau": w.levels.get(m, 1), "depuis": sec(own.joined[m])} for m, r in own.ranks.items()],
+        "membres": [{"id": m, "rang": r, "niveau": w.levels.get(m, 1), "depuis": sec(own.joined[m]), "signe": signs(w, own, m)} for m, r in own.ranks.items()],
         "invites": [{"id": m, "fin": sec(t)} for m, t in own.invites.items() if t >= w.now],
-        "retire": {"jour": day, "or": taken},
+        "retire": {"jour": day, "or": taken, "bati": built}, "veille": sec(own.watched), "en_route": bool(g.bank.routes.get(own.holder)), "verrou": g.bank.guarded.get(who, 0) > w.now,
         "demandes": [{"id": rid, "qui": r["by"], "or": r["gold"], "fin": sec(r["until"])} for rid, r in own.asked.items() if r["until"] >= w.now],
         "coffre": {i: n for (h, i), n in sorted(w.items.items()) if h == own.holder and n},
         "journal": journal(w, own.holder), "garde": g.bank.custody_due(own.holder),
         "quartier": {"nom": offer["name"], "socles": offer["plinths"]} if offer else None,
         "victoires": [{"boss": b, "premiere": sec(v["first"]), "fois": v["count"], "meilleur": v["best_s"], "groupe": list(v["party"])} for b, v in own.victories.items()],
         "exposes": list(own.display),
-        "domaines": sum(e.owner == own.holder for e in g.estates.owned.values()), "animaux": sum(a.owner == own.holder for a in g.herd.animals.values()),
+        "domaines": sum(e.owner == own.holder for e in g.estates.owned.values()), "animaux": len(g.herd.of(own.holder)),
         "coffres": len(g.bank.of(own.holder)),
     }
 
@@ -119,13 +126,14 @@ def server(p):
         hq = g.estates.owned.get(own.hq)
         guilds[own.id] = {
             "id": own.id, "nom": own.name, "rangs": dict(own.ranks), "depuis": {m: sec(h) for m, h in own.joined.items()}, "invites": {m: sec(h) for m, h in own.invites.items()},
-            "retire": {m: list(r) for m, r in own.withdrawn.items()}, "demandes": {i: {"qui": r["by"], "or": r["gold"], "fin": sec(r["until"])} for i, r in own.asked.items()},
+            "retire": {m: list(r) for m, r in own.withdrawn.items()}, "pris": {m: list(r) for m, r in own.taken.items()}, "signe": {m: signs(w, own, m) for m in own.since}, "veille": sec(own.watched), "en_route": bool(g.bank.routes.get(own.holder)), "demandes": {i: {"qui": r["by"], "or": r["gold"], "fin": sec(r["until"])} for i, r in own.asked.items()},
             "quartier": {"nom": offers[hq.offer]["name"], "socles": offers[hq.offer]["plinths"], "places": offers[hq.offer]["members_max"]} if hq else None,
             "exposes": list(own.display), **{k: x for k, x in _counted(g, own).items()},
         }
     return {
-        "serie": w._serial, "guildes": guilds, "de": dict(g.guilds.of), "partis": {}, "niveaux": dict(w.levels), "or": {h: n for h, n in sorted(w.gold.items()) if h.startswith("c:") and h != ME},
-        "groupe": dict(t.party_of), "ouvert": {}, "combat": {}, "entre": {m: [z, sec(at), hit] for m, (z, at, hit) in t.entered.items()},
+        "serie": w._serial, "guildes": guilds, "de": dict(g.guilds.of), "partis": {m: {gid: sec(at) for gid, at in rows.items()} for m, rows in g.guilds.left.items()}, "niveaux": dict(w.levels), "or": {h: n for h, n in sorted(w.gold.items()) if h.startswith("c:") and h != ME},
+        "groupe": dict(t.party_of), "ouvert": {}, "combat": {}, "entre": {m: z for m, (z, _) in t.entered.items()},
+        "protege": {m: [sec(given), sec(max(0, until))] for m, (given, until) in t.shields.items()}, "verrous": {m: sec(min(until, w.now + 24 * 365)) for m, until in g.bank.guarded.items() if until > w.now},
         "voix": {"active": dict(v.on), "adversaires": dict(v.foes), "coupes": {m: sorted(x) for m, x in v.muted.items()}, "bloques": {m: sorted(x) for m, x in v.blocked.items()},
                  "place": {m: list(x) for m, x in v.place.items()}, "parle": {m: [mode, sec(at)] for m, (mode, at) in v.talking.items()}, "cri": {},
                  "entendu": {m: sec(at) for m, at in v.heard.get(ME, {}).items()}, "signale": {}, "silence": {}},
@@ -148,7 +156,7 @@ def build(places, voie):
         "monde": server(p),
         "bareme": {                                            # règles que seul le serveur applique
             "formes": {verb: COMMANDS[verb][2] for verb in VERBS}, "invitation": e["guild"]["invite_expires_h"] * 3600,
-            "signature": bank["guild_two_keys"]["expires_h"] * 3600, "garde": bank["custody"]["guild"], "libre": bank["custody"]["guild_free_per_member_gold"], "treve": e["truce"], "voix": v,
+            "signature": bank["guild_two_keys"]["expires_h"] * 3600, "anciennete": bank["guild_two_keys"]["rank_age_h"] * 3600, "piles": bank["coffers"]["takes_per_day"], "petite": bank["custody"]["guild_small_accounts"], "maximum": MAX_AMOUNT, "garde": bank["custody"]["guild"], "libre": bank["custody"]["guild_free_per_member_gold"], "treve": e["truce"], "voix": v,
             "zones": {z["id"]: {"nom": z["name"], "risque": z["risk"]} for z in w.rules.zones.values()},
         },
     }

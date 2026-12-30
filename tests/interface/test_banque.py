@@ -18,12 +18,6 @@ def coffer(name):
     return next(k for k, c in partie.shared().game.bank.coffers.items() if c.name == name)
 
 
-def typed(verb, args):
-    """L'écran n'envoie que du texte : nombres en chiffres, oui « true », rien « »."""
-    read = {"i": int, "b": lambda v: v == "true", "s": str, "o": lambda v: v or None}
-    return [read[form](v) for form, v in zip(COMMANDS[verb][2], args)]
-
-
 def go(p, city):
     p.game.world.apply(p.game.truces.enter, ME, CITY[city], True)
 
@@ -89,7 +83,7 @@ def play(seed, count):
             FACTS[verb](p, *args)
         else:
             try:
-                p.do("Yin", verb, *typed(verb, args))
+                p.do("Yin", verb, *parite.typed(verb, args))
             except Refused:
                 pass
     return out
@@ -101,7 +95,7 @@ class Banque(unittest.TestCase):
         for seed in range(6):
             operations = play(seed, 260)
             verbs.update(o[0] for o in operations)
-            self.assertGreater(parite.compare(self, "banque", operations, banque.state, typed=typed, facts=FACTS), 60)
+            self.assertGreater(parite.compare(self, "banque", operations, banque.state, facts=FACTS), 60)
         self.assertLessEqual({k for k in COMMANDS if k.startswith(("bank.", "coffer."))}, set(verbs))
 
     def test_every_refusal_is_reached(self):
@@ -119,7 +113,7 @@ class Banque(unittest.TestCase):
                *[["bank.send", "c:Basile", "5", "1", "gift"]] * 11, ["bank.cancel", "t1"],
                ["coffer.open", "me", "Cale"], ["coffer.open", "me", "Soute"], ["coffer.open", "me", "Pont"], ["coffer.open", "me", "Mât"], ["coffer.open", "guild", "x"],
                ["coffer.put", common, "quay_map", "1"], ["coffer.put", shown, "ore_fragment", "1"], ["coffer.close", mine], ["coffer.share", mine, "c:Personne", "look"], ["ville", None], ["bank.deposit", "5"]]
-        parite.compare(Spy(), "banque", far, banque.state, typed=typed, facts=FACTS)
+        parite.compare(Spy(), "banque", far, banque.state, facts=FACTS)
         for text in ("Ton compte est verrouillé", "C’est déjà fait", "Destinataire introuvable", "Les frais ont changé", "Limite d’envoi atteinte", "Trop d’envois en route", "Cet envoi est déjà arrivé", "Or insuffisant",
                      "Nom invalide", "Cet objet est lié à toi", "Tu n’as pas accès à ce coffre", "Vide d’abord ce coffre", "Personnage introuvable", "Il faut être dans une ville"):
             self.assertIn(text, seen)
@@ -136,13 +130,13 @@ class Banque(unittest.TestCase):
         rich(p)
         for verb, *args in [*fill, *guests, *takes]:
             try:
-                p.do("Yin", verb, *typed(verb, args))
+                p.do("Yin", verb, *parite.typed(verb, args))
                 answers.append("")
             except Refused as e:
                 answers.append(str(e))
         for text in ("Ce coffre est plein", "Ce coffre a déjà sa plus grande taille", "Trop de personnes ont accès à ce coffre", "Tu as assez pris dans ce coffre aujourd’hui"):
             self.assertIn(text, answers)
-        self.assertEqual(parite.compare(self, "banque", [*fill, *guests, *takes], banque.state, typed=typed, setup=rich, facts=FACTS), sum(map(bool, answers)))
+        self.assertEqual(parite.compare(self, "banque", [*fill, *guests, *takes], banque.state, setup=rich, facts=FACTS), sum(map(bool, answers)))
 
     def test_nothing_of_the_server_reaches_the_screen(self):
         """Un blocage ou un envoi que l'on ne doit pas voir n'est jamais dans ce que lit l'écran."""

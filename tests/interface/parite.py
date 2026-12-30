@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
+from tools.estate.game import COMMANDS
 from tools.estate.world import Refused
 from tools.interface import catalogue, donnees, partie
 
@@ -31,9 +32,17 @@ def replay(stem, operations, voie="Yin", setup=lambda p: None):
     return json.loads(run.stdout)
 
 
-def compare(case, stem, operations, state, voie="Yin", typed=lambda verb, args: args, setup=lambda p: None, facts={}):
+def typed(verb, args):
+    """L'écran n'envoie que du texte : nombres en chiffres, oui « true », rien « ». Chaque argument reprend le genre de sa lettre dans COMMANDS."""
+    form = COMMANDS[verb][2]
+    read = {"i": int, "b": "true".__eq__, "s": str, "o": lambda v: v or None, "n": lambda v: int(v) if v else None}
+    return [args] if form == "l" else [read[letter](a) for letter, a in zip(form.replace("/", ""), args)]
+
+
+def compare(case, stem, operations, state, voie="Yin", typed=typed, setup=lambda p: None, facts={}, seen=None):
     """`state(partie)` rend ce que `releve` rend côté page. `typed` remet les arguments au type attendu par Game.do.
-    `facts` : opérations qui sont des faits du serveur, `nom -> fonction(partie, *arguments)` ; le module d'essai les joue dans `faits`."""
+    `facts` : opérations qui sont des faits du serveur, `nom -> fonction(partie, *arguments)` ; le module d'essai les joue dans `faits`.
+    `seen` : ensemble où noter les raisons de refus rencontrées, pour vérifier qu'un essai passe bien par les règles qu'il vise."""
     p = partie.build()                                         # un monde neuf, le même que celui des données d'essai
     setup(p)
     answers = replay(stem, operations, voie, setup)
@@ -53,6 +62,8 @@ def compare(case, stem, operations, state, voie="Yin", typed=lambda verb, args: 
             except Refused as e:
                 reason = str(e)
                 refused += 1
+                if seen is not None:
+                    seen.add(reason)
         case.assertEqual(reason, got["raison"], f"étape {step} : {verb} {args}")
         case.assertEqual(json.loads(json.dumps(state(p))), got["etat"], f"étape {step} : {verb} {args}")
     return refused
