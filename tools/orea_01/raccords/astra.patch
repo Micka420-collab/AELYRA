@@ -1,0 +1,21 @@
+--- a/tools/orea_01/runtime/orea_choix.py
++++ b/tools/orea_01/runtime/orea_choix.py
+@@ -3,2 +3,7 @@
+ import unreal as u
++try:
++    from orea_mouvement import suivre as suivre_astra
++except Exception as exc:
++    suivre_astra = None
++    u.log_warning('Astra • déplacement initial conservé • ' + str(exc))
+ from orea_voies import VOIES,vise,cible_menu
+@@ -178,2 +183,5 @@
+         self.wash.set_field_of_view(self.fov)
++        self._astra = None
++        self._astra_actif = False
++        self._astra_echec = False
+         self.active=k
+@@ -277,2 +285,4 @@
+         else:i=0
++        if suivre_astra and suivre_astra(self, i, vel, airborne):
++            return
+         if i!=self.last:

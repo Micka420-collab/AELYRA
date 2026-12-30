@@ -1,0 +1,103 @@
+import importlib.util
+import math
+from pathlib import Path
+import unittest
+
+from orea_mouvement import (AXES, Pilote, cadence, derive, direction,
+                            mesurer_cycle, poids_ik, sequences)
+
+
+def editeur(nom):
+    chemin = Path(__file__).resolve().parents[1]/'editor'/(nom+'.py')
+    spec = importlib.util.spec_from_file_location(nom, chemin)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class TestsPas(unittest.TestCase):
+    def setUp(self):
+        self.m = {k: {'duree': .64, 'distance': 256} for k in sequences('Kwang')}
+        self.m['Jog_Right']['distance'] = 192
+        self.p = Pilote('Kwang', self.m)
+
+    def test_repere(self):
+        for cap, (x, y) in AXES.items():
+            self.assertEqual(direction(x, y, 0, None), cap)
+            self.assertEqual(direction(-y, x, 90, None), cap)
+        self.assertEqual(direction(95, 100, 0, 'Fwd'), 'Fwd')
+        self.assertEqual(direction(95, 100, 0, 'Right'), 'Right')
+        self.assertEqual(direction(50, 100, 0, 'Fwd'), 'Right')
+
+    def test_cycle(self):
+        p = [(160-4*i, 9.) for i in range(25)] + [(160-i, 19.) for i in range(25, 61)]
+        self.assertAlmostEqual(mesurer_cycle(.6, [p, p]), 240.)
+        for pts in ([], [p], [p[:5], p], [p, [(0, 0)]*50]):
+            with self.assertRaises(ValueError):
+                mesurer_cycle(.6, pts)
+
+    def test_cadence(self):
+        self.assertAlmostEqual(cadence(256, .64, 400), 1)
+        self.assertAlmostEqual(cadence(192, .64, 400), 4/3)
+        for valeur in (0, math.nan, -1):
+            with self.assertRaises(ValueError):
+                cadence(valeur, 1, 200)
+
+    def test_departs_arrets(self):
+        for cap, (x, y) in AXES.items():
+            p = Pilote('Yin', self.m)
+            jouer = lambda vx, vy: p.avancer(.1, vx, vy, 0, 0, False)
+            self.assertEqual(jouer(0, 0).nom, 'Idle_Combat')
+            self.assertEqual(jouer(x*240, y*240).nom, 'Jog_'+cap+'_Start')
+            for _ in range(4):
+                pas = jouer(x*400, y*400)
+            self.assertEqual(pas.nom, 'Jog_'+cap)
+            self.assertTrue(pas.boucle)
+            self.assertGreater(pas.fondu, 0)
+            self.assertAlmostEqual(pas.vitesse, 4/3 if cap == 'Right' else 1)
+            self.assertEqual(jouer(0, 0).nom, 'Jog_'+cap+'_Stop')
+            for _ in range(5):
+                pas = jouer(0, 0)
+            self.assertEqual(pas.nom, 'Idle_Combat')
+
+    def test_saut(self):
+        def pas(vz, air):
+            return self.p.avancer(.08, 0, 0, vz, 0, air).nom
+        self.assertEqual(pas(400, True), 'Jump_Start')
+        self.assertEqual(pas(-22, True), 'Jump_Apex')
+        self.assertEqual(pas(0, False), 'Jump_Land')
+        self.assertEqual(pas(0, False), 'Jump_Land')
+        self.assertEqual(pas(0, False), 'Idle')
+
+    def test_interruption(self):
+        self.assertEqual(self.p.avancer(.02, 20, 0, 0, 0, False, 'Attaque').nom, 'Attaque')
+        self.assertEqual(self.p.avancer(.02, 0, 0, 0, 0, False).nom, 'Jog_Fwd_Stop')
+
+    def test_appui(self):
+        self.assertEqual(derive([(0, 1), (3, 5), (0, 1)]), 5.)
+        with self.assertRaises(ValueError):
+            derive([(0, 0)])
+        self.assertEqual(poids_ik(0, True), 0)
+        self.assertEqual(poids_ik(450, False), 1)
+        self.assertEqual(poids_ik(1375, False), .5)
+        self.assertEqual(poids_ik(2000, False), 0)
+
+    def test_construction(self):
+        texte = editeur('astra_animation').graphe('/Game/Test.Repos', [{'os': 'foot_l'}, {'os': 'foot_r'}])
+        self.assertEqual(texte.count('TwoBoneIK'), 2)
+        self.assertEqual(texte.count('('), texte.count(')'))
+        self.assertIn('DefaultSlot', texte)
+        self.assertIn('AstraPoids1', texte)
+
+    def test_mesures(self):
+        m = editeur('astra_mesures')
+        self.assertEqual(m.bilan(range(1, 101))['p95'], 95)
+        with self.assertRaises(ValueError):
+            m.bilan([1]*59)
+        def rapport(phase, pluie):
+            return dict(phase=phase, statut='réussi', vues={
+                k: dict(conditions=[pluie], **m.bilan([15.]*100)) for k in m.VUES})
+        avant = rapport('avant', True)
+        self.assertEqual(m.comparer(avant, rapport('apres', True))['duel']['moyenne'], 0.)
+        with self.assertRaises(ValueError):
+            m.comparer(avant, rapport('apres', False))
