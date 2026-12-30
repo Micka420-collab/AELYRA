@@ -1,0 +1,235 @@
+#include "AelyraCombatComponent.h"
+
+#include "AelyraBody.h"
+#include "AelyraData.h"
+#include "AelyraMovementComponent.h"
+#include "AelyraNative.h"
+#include "AelyraRealmSubsystem.h"
+#include "Engine/World.h"
+#include "GameFramework/GameStateBase.h"
+#include "Net/Core/PushModel/PushModel.h"
+#include "Net/UnrealNetwork.h"
+
+DEFINE_LOG_CATEGORY(LogAelyra);
+
+static_assert(uint8(EAelyraStatus::Slow) == uint8(aelyra::St::Slow) && uint8(EAelyraStatus::Guard) == uint8(aelyra::St::Guard) && uint8(EAelyraStatus::Taunt) == uint8(aelyra::St::Taunt)
+	&& uint8(EAelyraStatus::Empower) == uint8(aelyra::St::Empower) && uint8(EAelyraStatus::None) == uint8(aelyra::St::None), "EAelyraStatus doit suivre l'ordre de aelyra::St");
+
+UAelyraCombatComponent::UAelyraCombatComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+	SetIsReplicatedByDefault(true);
+}
+
+void UAelyraCombatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+{
+	Super::GetLifetimeReplicatedProps(Out);
+	FDoRepLifetimeParams All;
+	All.bIsPushBased = true;
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Health, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, HealthMax, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Shield, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, bAlive, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, bFighting, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Kind, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Variant, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Level, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Statuses, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Casting, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Id, All);
+	FDoRepLifetimeParams Mine = All;
+	Mine.Condition = COND_OwnerOnly;
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Endurance, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, EnduranceMax, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Gauge, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, GaugeMax, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Potions, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, PotionReady, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Abilities, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, Cooldowns, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, WalkSpeed, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraCombatComponent, SprintRate, Mine);
+}
+
+// Écrit la valeur et la signale au réseau, seulement si elle a changé.
+#define AELYRA_SET(Name, Value) \
+	do { auto Fresh = (Value); if (!(Name == Fresh)) { Name = MoveTemp(Fresh); MARK_PROPERTY_DIRTY_FROM_NAME(UAelyraCombatComponent, Name, this); } } while (0)
+
+void UAelyraCombatComponent::SetId(uint32 Fresh)
+{
+	AELYRA_SET(Id, uint32(Fresh));
+	bRefit = true;
+}
+
+void UAelyraCombatComponent::Mirror(const UAelyraRealmSubsystem& Zone)
+{
+	const aelyra::Realm* Realm = Zone.GetRealm();
+	const aelyra::Body* Body = Realm ? Realm->body(Id) : nullptr;
+	if (!Body) return;
+	const aelyra::Unit* Unit = Realm->unit(Id);
+	const float Before = Health + HealthMax + Shield + (bAlive ? 1.f : 0.f);
+	const double Walk = Realm->pace(Id);
+	AELYRA_SET(WalkSpeed, float(Walk * AelyraNative::Meter));
+	AELYRA_SET(SprintRate, Walk > 0 ? float(Realm->pace(Id, true) / Walk) : 1.f);
+	if (!Unit)
+	{
+		// Hors du combat : une créature qui rentre est entière, un cadavre est à terre.
+		const aelyra::Beast* Beast = Realm->beast(Id);
+		AELYRA_SET(bAlive, Beast && Beast->life != aelyra::Life::Down);
+		AELYRA_SET(Health, bAlive ? HealthMax : 0.f);
+		AELYRA_SET(Shield, 0.f);
+		AELYRA_SET(Statuses, TArray<FAelyraStatus>());
+		AELYRA_SET(Casting, FAelyraCast());
+		AELYRA_SET(bFighting, false);
+		if (Before != Health + HealthMax + Shield + (bAlive ? 1.f : 0.f)) OnRep_Vitals();
+		return;
+	}
+	AELYRA_SET(Health, FMath::CeilToFloat(float(Unit->hp)));
+	AELYRA_SET(HealthMax, FMath::CeilToFloat(float(Unit->hp_max)));
+	AELYRA_SET(Shield, Unit->shield_until > Realm->now() ? FMath::CeilToFloat(float(Unit->shield)) : 0.f);
+	AELYRA_SET(bAlive, Unit->alive);
+	if (bRefit)
+	{
+		bRefit = false;
+		AELYRA_SET(Kind, AelyraNative::ToName(Unit->stats.key));
+		AELYRA_SET(Variant, AelyraNative::ToName(Unit->stats.variant));
+		AELYRA_SET(Level, int32(Unit->stats.level));
+		TArray<FName> Known;
+		for (const aelyra::Ability& Ability : Unit->stats.abilities) Known.Add(AelyraNative::ToName(Ability.id));
+		AELYRA_SET(Abilities, MoveTemp(Known));
+	}
+	TArray<FAelyraStatus> States;
+	for (const aelyra::StatusRow& Row : Unit->statuses) if (Row.until > Realm->now()) States.Add({EAelyraStatus(uint8(Row.kind)), Zone.WorldTime(Row.until)});
+	AELYRA_SET(Statuses, MoveTemp(States));
+	FAelyraCast Now;
+	if (Unit->acting && Unit->action.ability) Now = {AelyraNative::ToName(Unit->action.ability->id), Zone.WorldTime(Unit->action.start), Zone.WorldTime(Unit->action.end)};
+	AELYRA_SET(Casting, Now);
+	AELYRA_SET(bFighting, Body->kin == aelyra::Kin::Hero ? Realm->fighting(Id) : !Unit->threat.empty());
+	if (Body->kin == aelyra::Kin::Hero)
+	{
+		// L'endurance remonte à chaque pas : un point près suffit à la jauge et évite un envoi vingt fois par seconde.
+		AELYRA_SET(Endurance, FMath::FloorToFloat(float(Unit->endurance)));
+		AELYRA_SET(EnduranceMax, float(Realm->library.reference.rules.endurance_max));
+		AELYRA_SET(Gauge, int32(Unit->gauge));
+		AELYRA_SET(GaugeMax, int32(Unit->stats.gauge_max));
+		AELYRA_SET(Potions, int32(Unit->potions));
+		const float Ready = Unit->potion_ready > Realm->now() ? Zone.WorldTime(Unit->potion_ready) : 0.f;
+		if (!FMath::IsNearlyEqual(PotionReady, Ready, .02f)) AELYRA_SET(PotionReady, Ready);
+		TArray<FAelyraCooldown> Waits;
+		for (const auto& Row : Unit->cooldowns) if (Row.second > Realm->now()) Waits.Add({AelyraNative::ToName(Row.first), Zone.WorldTime(Row.second)});
+		AELYRA_SET(Cooldowns, MoveTemp(Waits));
+	}
+	if (Before != Health + HealthMax + Shield + (bAlive ? 1.f : 0.f)) OnRep_Vitals();
+}
+
+#undef AELYRA_SET
+
+// ---------------------------------------------------------------- demandes
+
+float UAelyraCombatComponent::ServerTime() const
+{
+	const UWorld* World = GetWorld();
+	const AGameStateBase* State = World ? World->GetGameState() : nullptr;
+	return State ? float(State->GetServerWorldTimeSeconds()) : World ? float(World->GetTimeSeconds()) : 0.f;
+}
+
+float UAelyraCombatComponent::CooldownLeft(FName Ability) const
+{
+	const FAelyraCooldown* Row = Cooldowns.FindByPredicate([Ability](const FAelyraCooldown& C) { return C.Ability == Ability; });
+	return Row ? FMath::Max(0.f, Row->Until - ServerTime()) : 0.f;
+}
+
+bool UAelyraCombatComponent::HasStatus(EAelyraStatus Status) const
+{
+	const float Now = ServerTime();
+	return Statuses.ContainsByPredicate([&](const FAelyraStatus& S) { return S.Kind == Status && S.Until > Now; });
+}
+
+bool UAelyraCombatComponent::UseAbility(FName Ability, AActor* Target) { return Ask(Ability, Target, false, FVector::ZeroVector); }
+bool UAelyraCombatComponent::UseAbilityAt(FName Ability, FVector Point) { return Ask(Ability, nullptr, true, Point); }
+
+bool UAelyraCombatComponent::Ask(FName Ability, AActor* Target, bool bPoint, const FVector& Point)
+{
+	// Rien ne part si la réponse est déjà connue. Le serveur vérifie tout de nouveau.
+	const int32 Slot = Abilities.Find(Ability);
+	if (!bAlive || IsCasting() || Slot == INDEX_NONE || Slot > MAX_uint8 || CooldownLeft(Ability) > .15f) return false;
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (Now < AskReady) return false;
+	AskReady = Now + .1;
+	if (AAelyraBody* Body = Cast<AAelyraBody>(GetOwner()))
+	{
+		if (bPoint) Body->GetMovement()->Face(Point, .4f);
+		else if (Target && Target != Body) Body->GetMovement()->Face(Target->GetActorLocation(), .4f);
+	}
+	ServerCast(uint8(Slot), Target, bPoint, Point);
+	return true;
+}
+
+bool UAelyraCombatComponent::ServerCast_Validate(uint8, AActor*, bool, FVector_NetQuantize10 Point) { return !Point.ContainsNaN(); }
+
+void UAelyraCombatComponent::ServerCast_Implementation(uint8 Slot, AActor* Target, bool bPoint, FVector_NetQuantize10 Point)
+{
+	UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
+	AAelyraBody* Body = Cast<AAelyraBody>(GetOwner());
+	if (!Zone || !Body || !Abilities.IsValidIndex(Slot)) return;
+	const FName Ability = Abilities[Slot];
+	FString Why;
+	if (!Zone->UseAbility(Body, Ability, Cast<AAelyraBody>(Target), bPoint ? &Point : nullptr, Why)) return Refuse(Ability, Why);
+	const bool bFar = Target && Target != Body;
+	if (bPoint || bFar) Body->GetMovement()->Face(bPoint ? FVector(Point) : Target->GetActorLocation(), .4f);
+}
+
+void UAelyraCombatComponent::DrinkPotion()
+{
+	if (bAlive && Potions > 0) ServerPotion();
+}
+
+void UAelyraCombatComponent::ServerPotion_Implementation()
+{
+	UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
+	FString Why;
+	if (Zone && !Zone->DrinkPotion(Cast<AAelyraBody>(GetOwner()), Why)) Refuse(TEXT("potion"), Why);
+}
+
+bool UAelyraCombatComponent::CanDodge() const
+{
+	const aelyra::Library* Data = FAelyraData::Get();
+	const AAelyraBody* Body = Cast<AAelyraBody>(GetOwner());
+	if (!Data || !Body || !bAlive || Body->GetMovement()->IsLunging() || GetWorld()->GetTimeSeconds() < DodgeReady) return false;
+	return Endurance >= Data->reference.rules.dodge_cost && CooldownLeft(TEXT("dodge")) <= 0 && !HasStatus(EAelyraStatus::Stun) && !HasStatus(EAelyraStatus::Root);
+}
+
+bool UAelyraCombatComponent::Dodge(FVector Direction)
+{
+	AAelyraBody* Body = Cast<AAelyraBody>(GetOwner());
+	if (!Body || !Body->IsLocallyControlled() || !CanDodge()) return false;
+	// La recharge locale couvre l'aller-retour, le temps que la vraie arrive ; un dixième de seconde absorbe le pas du serveur.
+	DodgeReady = GetWorld()->GetTimeSeconds() + FAelyraData::Get()->reference.rules.dodge_cooldown + .1;
+	Body->GetMovement()->WantDodge(Direction);
+	return true;
+}
+
+// ---------------------------------------------------------------- faits à montrer
+
+void UAelyraCombatComponent::Refuse(FName What, const FString& Why) { ClientRefused(What, Why); }
+void UAelyraCombatComponent::ClientRefused_Implementation(FName What, const FString& Why) { OnRefused.Broadcast(What, Why); }
+
+// Un seul envoi par corps et par image, quel que soit le nombre de coups reçus.
+void UAelyraCombatComponent::Flush()
+{
+	if (Cues.IsEmpty()) return;
+	MulticastCues(Cues);
+	Cues.Reset();
+}
+
+void UAelyraCombatComponent::MulticastCues_Implementation(const TArray<FAelyraCue>& Batch)
+{
+	AAelyraBody* Body = Cast<AAelyraBody>(GetOwner());
+	for (const FAelyraCue& Cue : Batch)
+	{
+		if (Body) Body->Show(Cue);
+		OnCue.Broadcast(Cue);
+	}
+}
+
+void UAelyraCombatComponent::OnRep_Vitals() { OnVitals.Broadcast(); }

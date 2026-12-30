@@ -1,0 +1,242 @@
+// Types montrés à Blueprint et envoyés sur le réseau. Aucune règle ici : tout vient du moteur de zone.
+#pragma once
+#include "CoreMinimal.h"
+#include "Engine/NetSerialization.h"
+#include "AelyraTypes.generated.h"
+
+AELYRARUNTIME_API DECLARE_LOG_CATEGORY_EXTERN(LogAelyra, Log, All);
+
+// Même ordre que aelyra::St, vérifié à la compilation.
+UENUM(BlueprintType)
+enum class EAelyraStatus : uint8
+{
+	Slow, Root, Stun, Bleed, Rot, Burn, Weaken, Vulnerable, Fracture, Guard, Invulnerable, Airborne, Haste, Speed, Regen, Taunt, Lifesteal, Empower, None
+};
+
+UENUM(BlueprintType)
+enum class EAelyraKind : uint8
+{
+	Npc, Chest, Door, Loot, Clue, Area, Remains
+};
+
+USTRUCT(BlueprintType)
+struct FAelyraStatus
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") EAelyraStatus Kind = EAelyraStatus::None;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Until = 0;  // heure du serveur
+
+	bool operator==(const FAelyraStatus& O) const { return Kind == O.Kind && FMath::IsNearlyEqual(Until, O.Until, .02f); }
+};
+
+// Geste en cours, pour la barre d'incantation et l'annonce des coups de créature.
+USTRUCT(BlueprintType)
+struct FAelyraCast
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Ability;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Start = 0;  // heure du serveur
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float End = 0;
+
+	bool operator==(const FAelyraCast& O) const { return Ability == O.Ability && FMath::IsNearlyEqual(End, O.End, .02f); }
+};
+
+USTRUCT(BlueprintType)
+struct FAelyraCooldown
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Ability;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Until = 0;  // heure du serveur
+
+	bool operator==(const FAelyraCooldown& O) const { return Ability == O.Ability && FMath::IsNearlyEqual(Until, O.Until, .02f); }
+};
+
+// Fait à montrer. Genres : damage, heal, cast, ability, death, dodge, guard, evade, interrupt, stagger, accord, lunge...
+USTRUCT(BlueprintType)
+struct FAelyraCue
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Kind;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName What;       // technique, affinité ou état
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") TObjectPtr<AActor> Source;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Amount = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Absorbed = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bFlag = false;  // coup critique, garde parfaite ou enchaînement
+};
+
+USTRUCT(BlueprintType)
+struct FAelyraStack
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Item;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int64 Count = 0;
+
+	bool operator==(const FAelyraStack& O) const { return Item == O.Item && Count == O.Count; }
+};
+
+USTRUCT(BlueprintType)
+struct FAelyraWorn
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Slot;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Item;
+
+	bool operator==(const FAelyraWorn& O) const { return Slot == O.Slot && Item == O.Item; }
+};
+
+USTRUCT(BlueprintType)
+struct FAelyraRank
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Ability;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Rank = 1;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Mutation;
+
+	bool operator==(const FAelyraRank& O) const { return Ability == O.Ability && Rank == O.Rank && Mutation == O.Mutation; }
+};
+
+USTRUCT(BlueprintType)
+struct FAelyraActiveQuest
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Quest;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Step;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Count = 0;
+
+	bool operator==(const FAelyraActiveQuest& O) const { return Quest == O.Quest && Step == O.Step && Count == O.Count; }
+};
+
+// Technique telle que la barre d'action la montre.
+USTRUCT(BlueprintType)
+struct FAelyraAbilityView
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Id;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FText Name;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Affinity;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Range = 0;      // cm
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Cast = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Cooldown = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Remaining = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Endurance = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Gauge = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bReady = false;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bAimed = false;  // se pose au sol
+};
+
+USTRUCT(BlueprintType)
+struct FAelyraLine
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FText Speaker;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FText Text;
+};
+
+USTRUCT(BlueprintType)
+struct FAelyraChoice
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Id;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FText Label;
+};
+
+// Ce dont on peut parler avec la personne en face, tel que le serveur l'envoie. Le texte se lit dans les données, chez le client.
+USTRUCT(BlueprintType)
+struct FAelyraSubject
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Quest;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Step;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bCompletes = false;
+
+	bool operator==(const FAelyraSubject& O) const { return Quest == O.Quest && Step == O.Step && bCompletes == O.bCompletes; }
+};
+
+// Ce qu'une créature vaincue a laissé pour ce personnage.
+USTRUCT(BlueprintType)
+struct FAelyraRemains
+{
+	GENERATED_BODY()
+	UPROPERTY() uint32 Id = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FVector_NetQuantize At = FVector_NetQuantize(ForceInitToZero);
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Creature;
+
+	bool operator==(const FAelyraRemains& O) const { return Id == O.Id; }
+};
+
+// Issue d'un choix du serveur, commune à tous.
+USTRUCT(BlueprintType)
+struct FAelyraOutcome
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Choice;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Outcome;
+
+	bool operator==(const FAelyraOutcome& O) const { return Choice == O.Choice && Outcome == O.Outcome; }
+};
+
+// Un sujet de conversation. Step vide : une quête à proposer, à prendre avec « accept ».
+USTRUCT(BlueprintType)
+struct FAelyraTopic
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Quest;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Step;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FText Title;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FText Objective;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bCompletes = false;  // « answer » suffit à franchir l'étape
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraLine> Lines;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraChoice> Choices;
+};
+
+UENUM(BlueprintType)
+enum class EAelyraQuestStatus : uint8
+{
+	Done, Active, Open, Paused, Refused
+};
+
+// Une ligne du journal. Aucun champ ne révèle une étape à venir.
+USTRUCT(BlueprintType)
+struct FAelyraQuestView
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Quest;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FText Title;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Chapter;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Journal;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") EAelyraQuestStatus Status = EAelyraQuestStatus::Refused;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FText Reason;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FText Text;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") TArray<FText> Passed;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FText Objective;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Count = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Total = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Zone;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Npc;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bRiskNotice = false;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") TArray<FName> Rewards;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int64 RewardGold = 0;
+};
+
+// Ce qu'il y a à faire juste devant soi.
+USTRUCT(BlueprintType)
+struct FAelyraFocus
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FString Target;  // clé à passer à « use » ; vide : rien à portée
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FText Title;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FText Prompt;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") TObjectPtr<AActor> Actor;
+};
+
+// Ce que le serveur sait d'un joueur avant son entrée. Jamais rempli par le client, hors essais.
+USTRUCT(BlueprintType)
+struct FAelyraSheet
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") FString Key;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") FString Name;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") FName Class = TEXT("axe");
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") FName Voie = TEXT("Kwang");
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") int32 Level = 1;
+};

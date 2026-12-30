@@ -1,0 +1,364 @@
+#include "AelyraRealmSubsystem.h"
+
+#include "AelyraCombatComponent.h"
+#include "AelyraCreature.h"
+#include "AelyraData.h"
+#include "AelyraFixture.h"
+#include "AelyraInteractableComponent.h"
+#include "AelyraMovementComponent.h"
+#include "AelyraNative.h"
+#include "AelyraProfileComponent.h"
+#include "AelyraSettings.h"
+#include "AelyraTestGround.h"
+#include "Components/CapsuleComponent.h"
+#include "Engine/HitResult.h"
+#include "Engine/World.h"
+#include "GameFramework/GameStateBase.h"
+#include "NavigationSystem.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "ProfilingDebugging/CsvProfiler.h"
+
+CSV_DEFINE_CATEGORY(Aelyra, true);
+DECLARE_CYCLE_STAT(TEXT("Zone AELYRA"), STAT_AelyraRealm, STATGROUP_Game);
+
+using namespace AelyraNative;
+
+namespace
+{
+	// Les rayons partent de la poitrine : une marche ou un trottoir ne cache personne.
+	constexpr double ChestHeight = 110;
+	// Au-delà, la zone ralentit plutôt que d'enchaîner des pas de rattrapage qui l'enfonceraient davantage.
+	constexpr int32 MaxCatchUp = 5;
+}
+
+UAelyraRealmSubsystem* UAelyraRealmSubsystem::Get(const UObject* Context)
+{
+	const UWorld* World = Context ? Context->GetWorld() : nullptr;
+	return World ? World->GetSubsystem<UAelyraRealmSubsystem>() : nullptr;
+}
+
+bool UAelyraRealmSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const { return WorldType == EWorldType::Game || WorldType == EWorldType::PIE; }
+TStatId UAelyraRealmSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UAelyraRealmSubsystem, STATGROUP_Tickables); }
+
+void UAelyraRealmSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (InWorld.GetNetMode() == NM_Client) return;
+	Library = FAelyraData::Share();
+	if (!Library) return;
+	aelyra::Host Host;
+	Host.drives = true;
+	Host.clear = [this](const aelyra::Spot& From, const aelyra::Spot& To) { return Sees(From, ToVector(To), nullptr); };
+	Host.sees = [this](const aelyra::Spot& From, const aelyra::Fixture& To)
+	{
+		// L'objet visé ne se cache pas lui-même.
+		const UAelyraInteractableComponent* Thing = FindThing(ToName(To.key));
+		return Sees(From, ToVector({To.x, To.y, To.z}), Thing ? Thing->GetOwner() : nullptr);
+	};
+	Host.ground = [this](const aelyra::Spot& Near) { return Ground(Near); };
+	Realm = MakePimpl<aelyra::Realm>(*Library, uint32(FMath::Rand()) ^ FPlatformTime::Cycles(), MoveTemp(Host));
+	Offset = InWorld.GetTimeSeconds();
+
+	const UAelyraSettings* Settings = GetDefault<UAelyraSettings>();
+	if (!Settings->Place.IsNone())
+	{
+		if (Settings->bTestGround) InWorld.SpawnActor<AAelyraTestGround>();
+		FString Why;
+		if (!Settle(Settings->Place, Why)) UE_LOG(LogAelyra, Error, TEXT("Lieu « %s » refusé : %s"), *Settings->Place.ToString(), *Why);
+	}
+	// Objets posés par la carte avant le démarrage de la zone.
+	TArray<TWeakObjectPtr<UAelyraInteractableComponent>> Waiting;
+	Things.GenerateValueArray(Waiting);
+	for (const TWeakObjectPtr<UAelyraInteractableComponent>& Thing : Waiting) if (Thing.IsValid()) Register(Thing.Get());
+}
+
+void UAelyraRealmSubsystem::Deinitialize()
+{
+	Realm.Reset();
+	Library.Reset();
+	Super::Deinitialize();
+}
+
+// ---------------------------------------------------------------- lieux et objets
+
+void UAelyraRealmSubsystem::Register(UAelyraInteractableComponent* Thing)
+{
+	const FName Key = Thing->Key;
+	if (Key.IsNone()) { UE_LOG(LogAelyra, Error, TEXT("%s : objet sans clé, ignoré"), *GetNameSafe(Thing->GetOwner())); return; }
+	if (const TWeakObjectPtr<UAelyraInteractableComponent>* Other = Things.Find(Key); Other && Other->IsValid() && Other->Get() != Thing)
+	{
+		UE_LOG(LogAelyra, Error, TEXT("Clé « %s » portée par deux objets : %s est ignoré"), *Key.ToString(), *GetNameSafe(Thing->GetOwner()));
+		return;
+	}
+	Things.Add(Key, Thing);
+	if (!Realm || Realm->fixtures().count(ToStd(Key))) return;
+	std::string Why;
+	if (!Realm->add(Thing->Describe(), Why)) UE_LOG(LogAelyra, Error, TEXT("Objet « %s » refusé : %s"), *Key.ToString(), *ToString(Why));
+}
+
+UAelyraInteractableComponent* UAelyraRealmSubsystem::FindThing(FName Key) const
+{
+	const TWeakObjectPtr<UAelyraInteractableComponent>* Row = Things.Find(Key);
+	return Row ? Row->Get() : nullptr;
+}
+
+void UAelyraRealmSubsystem::Unregister(UAelyraInteractableComponent* Thing)
+{
+	const TWeakObjectPtr<UAelyraInteractableComponent>* Row = Things.Find(Thing->Key);
+	if (!Row || Row->Get() != Thing) return;
+	Things.Remove(Thing->Key);
+	if (Realm) Realm->remove(ToStd(Thing->Key));
+}
+
+bool UAelyraRealmSubsystem::Settle(FName Place, FString& Why)
+{
+	const aelyra::Place* Row = Library ? Library->place(ToStd(Place)) : nullptr;
+	if (!Realm || !Row) { Why = TEXT("lieu inconnu"); return false; }
+	std::string Reason;
+	for (const aelyra::Fixture& Fixture : Row->fixtures)
+	{
+		const FTransform At(FRotator(0, Fixture.yaw, 0), ToVector({Fixture.x, Fixture.y, Fixture.z}));
+		AAelyraFixture* Actor = GetWorldRef().SpawnActorDeferred<AAelyraFixture>(AAelyraFixture::StaticClass(), At);
+		Actor->Thing->Configure(Fixture);
+		Actor->FinishSpawning(At);
+		if (!Realm->fixtures().count(Fixture.key) && !Realm->add(Fixture, Reason)) { Why = ToString(Reason); return false; }
+	}
+	for (const aelyra::Camp& Camp : Row->camps) if (!Realm->add(Camp, Reason)) { Why = ToString(Reason); return false; }
+	Shrine = ToVector({Row->x, Row->y, Row->z});
+	return true;
+}
+
+bool UAelyraRealmSubsystem::AddCamp(FName Key, FName Creature, FName Zone, FVector Center, float Radius, int32 Count, float Respawn)
+{
+	if (!Realm) return false;
+	const aelyra::Spot At = ToSpot(Center);
+	aelyra::Camp Camp;
+	Camp.key = ToStd(Key);
+	Camp.creature = ToStd(Creature);
+	Camp.zone = ToStd(Zone);
+	Camp.x = At.x; Camp.y = At.y; Camp.z = At.z;
+	Camp.radius = Radius / Meter;
+	Camp.count = Count;
+	Camp.respawn = Respawn;
+	std::string Why;
+	if (Realm->add(Camp, Why)) return true;
+	UE_LOG(LogAelyra, Error, TEXT("Camp « %s » refusé : %s"), *Key.ToString(), *ToString(Why));
+	return false;
+}
+
+// ---------------------------------------------------------------- joueurs
+
+AAelyraBody* UAelyraRealmSubsystem::Find(uint32 Id) const
+{
+	const TWeakObjectPtr<AAelyraBody>* Row = Bodies.Find(Id);
+	return Row ? Row->Get() : nullptr;
+}
+
+void UAelyraRealmSubsystem::Teleport(AAelyraBody* Body, const FVector& Feet)
+{
+	Body->TeleportTo(Feet + FVector(0, 0, Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2), Body->GetActorRotation(), false, true);
+	Body->GetCharacterMovement()->StopMovementImmediately();
+}
+
+bool UAelyraRealmSubsystem::Join(AAelyraBody* Body, const FAelyraSheet& Sheet, UAelyraProfileComponent* Profile, FString& Why)
+{
+	if (!Realm) { Why = TEXT("Zone fermée : ") + FAelyraData::Error(); return false; }
+	if (!GetDefault<UAelyraSettings>()->Place.IsNone()) Teleport(Body, Shrine);
+	std::string Reason;
+	const aelyra::Id Id = Realm->join({ToStd(Sheet.Key), ToStd(Sheet.Name), ToStd(Sheet.Class), ToStd(Sheet.Voie), Sheet.Level}, ToSpot(Body->Feet()), true, Reason);
+	if (!Id) { Why = ToString(Reason); return false; }
+	Body->GetCombat()->SetId(Id);
+	Bodies.Add(Id, Body);
+	if (Profile)
+	{
+		Profiles.Add(Id, Profile);
+		Profile->Attach(Body);
+	}
+	return true;
+}
+
+void UAelyraRealmSubsystem::Leave(AAelyraBody* Body)
+{
+	const uint32 Id = Body ? Body->GetCombat()->Id : 0;
+	if (!Id || Find(Id) != Body) return;
+	if (Realm) Realm->leave(Id);
+	Bodies.Remove(Id);
+	Profiles.Remove(Id);
+	Body->GetCombat()->SetId(0);
+}
+
+bool UAelyraRealmSubsystem::UseAbility(AAelyraBody* Body, FName Ability, AAelyraBody* Target, const FVector* Point, FString& Why)
+{
+	if (!Realm || !Body) return false;
+	aelyra::Spot At;
+	if (Point) At = ToSpot(*Point);
+	const aelyra::Reply Reply = Realm->cast(Body->GetCombat()->Id, ToStd(Ability), Target ? Target->GetCombat()->Id : 0, Point ? &At : nullptr);
+	Why = ToString(Reply.why);
+	return Reply.ok;
+}
+
+bool UAelyraRealmSubsystem::Dodge(AAelyraBody* Body, const FVector& Direction)
+{
+	return Realm && Realm->dodge(Body->GetCombat()->Id, Direction.X, Direction.Y).ok;
+}
+
+bool UAelyraRealmSubsystem::DrinkPotion(AAelyraBody* Body, FString& Why)
+{
+	if (!Realm || !Body) return false;
+	const aelyra::Reply Reply = Realm->potion(Body->GetCombat()->Id);
+	Why = ToString(Reply.why);
+	return Reply.ok;
+}
+
+FAelyraReply UAelyraRealmSubsystem::Request(AAelyraBody* Body, const FString& Verb, const TArray<FString>& Args)
+{
+	if (!Realm || !Body) return {false, TEXT("Personnage absent"), NAME_None};
+	std::vector<std::string> Words;
+	for (const FString& Arg : Args) Words.push_back(ToStd(Arg));
+	const aelyra::Reply Reply = Realm->request(Body->GetCombat()->Id, ToStd(Verb), Words);
+	return {Reply.ok, ToString(Reply.why), ToName(Reply.what)};
+}
+
+bool UAelyraRealmSubsystem::Witness(AAelyraBody* Body, FName Quest, FName Step)
+{
+	return Realm && Body && Realm->witness(Body->GetCombat()->Id, ToStd(Quest), ToStd(Step)).ok;
+}
+
+// ---------------------------------------------------------------- ce que la zone demande au monde
+
+bool UAelyraRealmSubsystem::Sees(const aelyra::Spot& From, const FVector& To, const AActor* Ignored) const
+{
+	// Les pions laissent passer ce canal : seuls le décor et les portes arrêtent un regard ou un coup.
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(AelyraSees), false, Ignored);
+	const FVector Up(0, 0, ChestHeight);
+	return !GetWorldRef().LineTraceTestByChannel(ToVector(From) + Up, To + Up, ECC_Visibility, Query);
+}
+
+aelyra::Spot UAelyraRealmSubsystem::Ground(const aelyra::Spot& Near) const
+{
+	const FVector At = ToVector(Near);
+	UWorld* World = GetWorld();
+	if (const UNavigationSystemV1* Nav = UNavigationSystemV1::GetCurrent(World))
+	{
+		FNavLocation Found;
+		if (Nav->ProjectPointToNavigation(At, Found, FVector(300, 300, 400))) return ToSpot(Found.Location);
+	}
+	FHitResult Hit;
+	const FCollisionQueryParams Query(SCENE_QUERY_STAT(AelyraGround), false);
+	if (World->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 2000), ECC_Visibility, Query)) return ToSpot(Hit.ImpactPoint);
+	return Near;
+}
+
+// ---------------------------------------------------------------- une image
+
+void UAelyraRealmSubsystem::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	if (!Realm) return;
+	SCOPE_CYCLE_COUNTER(STAT_AelyraRealm);
+	TRACE_CPUPROFILER_EVENT_SCOPE(Aelyra_Zone);
+	CSV_SCOPED_TIMING_STAT(Aelyra, Zone);
+	const double Start = FPlatformTime::Seconds();
+	const double Step = 1.0 / Library->reference.rules.tick_hz;
+	Accumulator = FMath::Min(Accumulator + DeltaTime, Step * MaxCatchUp);
+	if (Accumulator < Step) return;
+	Push();
+	for (; Accumulator >= Step; Accumulator -= Step) Realm->step();
+	Offset = GetWorldRef().GetTimeSeconds() - Accumulator - Realm->now();
+	Play();
+	Mirror();
+	LastStepMs = (FPlatformTime::Seconds() - Start) * 1000;
+	CSV_CUSTOM_STAT(Aelyra, Corps, int32(Bodies.Num()), ECsvCustomStatOp::Set);
+}
+
+void UAelyraRealmSubsystem::Push()
+{
+	Realm->shrine = ToSpot(Shrine);
+	for (auto It = Bodies.CreateIterator(); It; ++It)
+	{
+		const AAelyraBody* Body = It->Value.Get();
+		if (!Body)  // détruit par la carte ou par le moteur : la zone l'oublie aussi
+		{
+			Realm->leave(It->Key);
+			Profiles.Remove(It->Key);
+			It.RemoveCurrent();
+			continue;
+		}
+		const FVector Way = Body->GetActorForwardVector(), Speed = Body->GetVelocity() / Meter;
+		Realm->steer(It->Key, ToSpot(Body->Feet()), Way.X, Way.Y, Speed.X, Speed.Y);
+	}
+}
+
+AAelyraBody* UAelyraRealmSubsystem::Embody(uint32 Id)
+{
+	const aelyra::Body* Row = Realm->body(Id);
+	const aelyra::Unit* Unit = Realm->unit(Id);
+	if (!Row || !Unit) return nullptr;
+	const UAelyraSettings* Settings = GetDefault<UAelyraSettings>();
+	const TSoftClassPtr<AAelyraCreature>* Chosen = Settings->Creatures.Find(ToName(Unit->stats.key));
+	UClass* Class = Chosen ? Chosen->LoadSynchronous() : Settings->DefaultCreature.LoadSynchronous();
+	if (!Class) Class = AAelyraCreature::StaticClass();
+	const FTransform At(FVector(Row->fx, Row->fy, 0).Rotation(), ToVector(Row->at));
+	AAelyraCreature* Actor = GetWorldRef().SpawnActorDeferred<AAelyraCreature>(Class, At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+	if (!Actor) return nullptr;
+	Actor->SetBuild(float(Unit->stats.radius * Meter));
+	Actor->GetCombat()->SetId(Id);
+	Bodies.Add(Id, Actor);
+	Actor->GetCombat()->Mirror(*this);
+	FTransform Standing = At;
+	Standing.AddToTranslation(FVector(0, 0, Actor->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2));
+	Actor->FinishSpawning(Standing);
+	return Actor;
+}
+
+void UAelyraRealmSubsystem::Play()
+{
+	std::vector<aelyra::Note> Notes;
+	Notes.swap(Realm->notes);
+	for (const aelyra::Note& Note : Notes) Show(Note);
+}
+
+void UAelyraRealmSubsystem::Show(const aelyra::Note& Note)
+{
+	const FName Kind = ToName(Note.kind), What = ToName(Note.what);
+	if (Note.kind == "appear") { Embody(Note.who); return; }
+	AAelyraBody* Body = Find(Note.who);
+	if (Note.kind == "vanish")
+	{
+		if (AAelyraCreature* Creature = Cast<AAelyraCreature>(Body)) Creature->Destroy();
+		Bodies.Remove(Note.who);
+		return;
+	}
+	if (!Body) return;
+	if (Note.kind == "refit" || Note.kind == "join") Body->GetCombat()->Refit();
+	if (Note.kind == "rise" || (Note.kind == "home" && Note.flag)) Teleport(Body, ToVector(Realm->body(Note.who)->at));
+	// L'esquive est déjà partie dans le flux de déplacement ; les autres élans naissent ici.
+	if (Note.kind == "lunge" && Note.what != "dodge") Body->GetMovement()->Lunge(FVector(Note.at.x, Note.at.y, 0) * Meter, float(Note.amount));
+	if (Note.kind == "door" || Note.kind == "open")
+		if (UAelyraInteractableComponent* Thing = FindThing(What)) Thing->Used(Body, Note.flag);
+
+	FAelyraCue Cue;
+	Cue.Kind = Kind;
+	Cue.What = What;
+	Cue.Source = Find(Note.by);
+	Cue.Amount = float(Note.amount);
+	Cue.Absorbed = float(Note.absorbed);
+	Cue.bFlag = Note.flag;
+	// Coffre, butin et quêtes ne regardent que leur personnage.
+	static const TSet<FName> Private = {TEXT("open"), TEXT("close"), TEXT("loot"), TEXT("taken"), TEXT("quest_step"), TEXT("quest_done"), TEXT("refit")};
+	if (!Private.Contains(Kind)) Body->GetCombat()->Queue(Cue);
+	else if (const TWeakObjectPtr<UAelyraProfileComponent>* Profile = Profiles.Find(Note.who); Profile && Profile->IsValid()) (*Profile)->Tell(Cue);
+}
+
+void UAelyraRealmSubsystem::Mirror()
+{
+	for (const auto& Row : Bodies)
+	{
+		AAelyraBody* Body = Row.Value.Get();
+		if (!Body) continue;
+		Body->GetCombat()->Mirror(*this);
+		Body->GetCombat()->Flush();
+		if (AAelyraCreature* Creature = Cast<AAelyraCreature>(Body)) Creature->Drive(*this);
+	}
+	for (const auto& Row : Profiles) if (UAelyraProfileComponent* Profile = Row.Value.Get()) Profile->Mirror(*Realm);
+}
