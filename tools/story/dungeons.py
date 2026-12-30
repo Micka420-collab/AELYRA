@@ -1,7 +1,7 @@
 """Histoire des donjons : qui attend au fond, et ce qu'une équipe entend en y retournant.
 
 La difficulté, les combats et le butin vivent dans `dungeons.json`, sur les mêmes identifiants `dg_`.
-Une salle `x` correspond à la rencontre `enc_x` de cette table.
+Chaque rencontre de cette table porte un champ `room`, l'identifiant de la salle où elle se joue.
 """
 from .data import StoryError
 from .engine import matches

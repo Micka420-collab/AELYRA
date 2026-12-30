@@ -5,10 +5,11 @@ Ce document contient toutes les révélations. Il part du récit de Micka, du GD
 | À lire | Contenu |
 |---|---|
 | [CALENDRIER.md](CALENDRIER.md) | Ce qui s'ouvre chaque semaine |
-| [Chapitre 1](CHAPITRE_01.md), [2](CHAPITRE_02.md), [3](CHAPITRE_03.md), [4](CHAPITRE_04.md), [5](CHAPITRE_05.md), [6](CHAPITRE_06.md), [7](CHAPITRE_07.md), [8](CHAPITRE_08.md) | 159 quêtes, avec leurs dialogues et leurs choix |
+| [Chapitre 1](CHAPITRE_01.md), [2](CHAPITRE_02.md), [3](CHAPITRE_03.md), [4](CHAPITRE_04.md), [5](CHAPITRE_05.md), [6](CHAPITRE_06.md), [7](CHAPITRE_07.md), [8](CHAPITRE_08.md) | 160 quêtes, avec leurs dialogues et leurs choix |
 | [DONJONS.md](DONJONS.md) | L'histoire des douze donjons |
 | [MISSIONS.md](MISSIONS.md) | Le tableau hebdomadaire et ses rencontres |
 | [RUINES.md](RUINES.md) | Les quarante jours gravés dans les 36 ruines |
+| [TITANS.md](TITANS.md) | Les huit cités, qui marche sur la carte, et ce qui se dit quand deux villes se croisent |
 
 ## Ce que le monde croit
 
@@ -25,6 +26,22 @@ Il y a huit cents ans, la Grande Fracture a noyé une partie du monde. Sept Tita
 **Au présent.** La ronde passait par une vallée habitée. Orven, chancelier d'Oréa, a fait serrer la chaîne pour l'épargner. L'Ancre a pris treize personnes en une nuit, et leurs proches les ont oubliées. Les treize coups n'étaient pas une cloche : Halmyre frappait.
 
 **Chaque camp a donc raison sur un point et se trompe sur un autre.** La porte est réellement dangereuse. Un peuple a réellement été trahi. Les Titans souffrent réellement. Aucune solution simple ne règle les trois.
+
+## Les Titans sur la carte
+
+Quatre Titans marchent sur Le Sillon, la route creusée par huit cents ans de pas : **Ostrelle, Cindre, Vesperine et Aumelin**. Chacun porte une ville sûre, ouverte dès le premier niveau, où l'on commerce et où l'on achète sa maison. **Oréa** s'ajoute à ces quatre et reste arrêtée : c'est le début de l'histoire. Tessane est couchée, Halmyre est sous l'eau, et d'Iléane on ne voit longtemps qu'une lampe, au large : sa ville s'ouvrira l'année deux.
+
+Chaque ville a gardé un morceau du serment sous la forme d'une manie dont elle a oublié la raison. Une quête par ville la montre dès les premières semaines, et la descente l'explique.
+
+| Ville | La manie | Ce qu'elle cachait | Son mot |
+|---|---|---|---|
+| Oréa | Un sac tout prêt derrière chaque porte | Le départ de la relève, le matin où l'Ancre a pris ce souvenir | attends |
+| Ostrelle | Le six heures douze part vide, à l'heure, sans destination affichée | C'était le départ vers Halmyre | nous descendrons |
+| Cindre | Une file traverse la ville, et chacun y a un numéro | L'ordre des tours de garde | à son tour |
+| Vesperine | Chacun garde une main sur un mur | La porte à tenir | tenir |
+| Aumelin | Une tasse de trop sur chaque table | La place de Halmyre | avec toi |
+
+Quand deux villes se croisent, une scène courte se joue. Il y en a une nouvelle chaque semaine, dans toutes les histoires de serveur. Deux paires ne se voient jamais, parce qu'elles suivent la même piste : Ostrelle et Vesperine jouent aux dames sur un tonneau, un coup à chaque passage, et deux enfants de Cindre et d'Aumelin se partagent une paire de moufles. Au vote de la semaine 34, une seule issue sur quatre arrête un Titan : Cindre se couche, sans victime, et trois villes marchent encore.
 
 ## Les trois voies
 
@@ -73,7 +90,7 @@ L'engagement s'ouvre au chapitre deux, reste modifiable et ne ferme aucune quêt
 
 **Chapitre huit, ce dont on se souvient (semaines 40 à 52). Que garde-t-on ?** Les étoiles mortes sont les balises des huit cités. En rallumant celle d'Oréa, on entend le mensonge. Les huit cités s'assoient et se partagent la garde. Un soir, il y a huit lumières dans le ciel et neuf dans l'eau. L'Ancre n'a plus faim et rend huit cents ans de souvenirs, y compris le quarantième jour. Le serveur choisit ce que devient la mémoire du monde. On répond enfin au premier coup, et l'on trouve une deuxième porte. À la seconde fête des marées, une lettre passe par le trou percé dans le bois : « Pardon du retard. »
 
-**Pour l'année deux.** Il y a des gens derrière la deuxième porte. On ne sait ni leur nom, ni celui de leur Titan, ni ce qu'on leur a raconté sur nous. L'encre de leurs mots tache encore.
+**Pour l'année deux.** Il y a des gens derrière la deuxième porte. On ne sait ni leur nom, ni celui de leur Titan, ni ce qu'on leur a raconté sur nous. L'encre de leurs mots tache encore. Iléane est venue caler une patte contre le dos de Halmyre, et personne n'est encore monté à son bord. À la toute dernière fête, Oréa lève le pied, hésite, puis le pose.
 
 ## Les quatre votes du serveur
 
@@ -88,7 +105,7 @@ Une personne compte pour une voix, et le vote ne dépend pas de la faction. La p
 
 ## Ce qui change d'une personne à l'autre
 
-- Un personnage joue 124 quêtes dans l'année sur les 159 écrites. Les autres suivent une voie, une conviction ou une issue différente.
+- Un personnage joue 125 quêtes dans l'année sur les 160 écrites. Les autres suivent une voie, une conviction ou une issue différente.
 - Chaque choix de quête est rappelé plus tard par quelqu'un. Un contrôle automatique refuse un choix que rien ne rappelle.
 - Treize noms sont à rendre. Chacun dépend d'une quête, et la seconde fête des marées compte les lanternes.
 - L'or et le nombre d'objets sont les mêmes pour toutes les branches : personne ne choisit pour la récompense.

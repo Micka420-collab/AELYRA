@@ -57,7 +57,7 @@ Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour d
 
 *La chaîne se tend toutes les treize mesures. Elle fauche ce qui dépasse.*
 
-- *Récit* *(tant que « La tempête des serments » n’est pas tranché)* : La chaîne descend dans le noir. Quand elle tire, toute la ville retient son souffle, et ne sait pas pourquoi.
+- *Récit* *(tant que le vote « La tempête des serments » n’est pas tranché)* : La chaîne descend dans le noir. Quand elle tire, toute la ville retient son souffle, et ne sait pas pourquoi.
 - *Récit* *(si « Les Vannes tiennent »)* : La chaîne est doublée, et brille comme un couteau. Elle tire plus fort qu’avant. Elle a l’air d’en être fière.
 - *Récit* *(si « Le quartier marche »)* : La chaîne pend, lâche. Une plaque a glissé tout près, pour s’y appuyer. On dirait une main posée sur une rampe.
 - *Récit* *(si « Le port des profondeurs »)* : La chaîne sert de rampe d’escalier. Des gens de Halmyre y ont noué des chiffons, un tous les cent maillons, pour se compter.
@@ -570,7 +570,7 @@ Au milieu de Cindre, un puits descend dans la chair du Titan. Une Ancre y a roui
 *Le mur donne sa force à qui y écrit son nom. Le nom s’efface si l’on s’éloigne trop longtemps de l’équipe.*
 
 - *Récit* : Trois cents ans de noms, puis des « idem » à perte de vue. Au bout, les derniers mois : de vrais noms, de travers, avec des dates.
-- *Récit* *(si « Le {titan} debout »)* : Le Titan s’est levé, et le puits marche avec lui. On descend pendant qu’il a le pied posé. On s’accroche pendant qu’il le lève.
+- *Récit* *(si « Le Titan debout »)* : Le Titan s’est levé, et le puits marche avec lui. On descend pendant qu’il a le pied posé. On s’accroche pendant qu’il le lève.
 - *Récit* *(si « Mille mains »)* : Le cuivre neuf brille au centre. Mille personnes y ont mis un petit souvenir. En passant, on entend quelqu’un apprendre à siffler.
 - *Récit* *(si « La marée chaude »)* : L’eau de Halmyre monte jusqu’à la troisième échelle. Elle est chaude. Des forgerons te saluent, une serviette sur la tête.
 - *Récit* *(si « La cité couchée »)* : Le Titan est couché. Le puits est devenu un couloir, et l’on marche sur le mur des tours. On s’excuse auprès des noms.

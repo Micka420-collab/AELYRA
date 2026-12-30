@@ -574,8 +574,7 @@ class RulesOfTheYearTest(City):
                 self.assertEqual(order, sorted(order), did)
                 self.assertEqual(order[-1], len(rooms) - 1, did + " : le boss attend au fond")
                 bosses = [b["id"] for b in story["bosses"] if outcome is None or b["when"].get("outcome") == [outcome]]
-                if did != "dg_underways":                              # l'histoire y met une ronde de cendre, pas le Compteur
-                    self.assertEqual(bosses, [version["encounters"][-1]["spawn"][0]["creature_id"]], did)
+                self.assertEqual(bosses, [version["encounters"][-1]["spawn"][0]["creature_id"]], did)
 
 
 if __name__ == "__main__":
