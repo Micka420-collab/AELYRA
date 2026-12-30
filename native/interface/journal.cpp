@@ -282,7 +282,7 @@ void Journal::refresh() {
 
 void Journal::draw_list() {
     const Zone& z = focus_.zone("Ligne");
-    view_.text("Recherche", search_);
+    view_.typed("Recherche", search_);
     view_.shown("Liste_Vide", lines_.empty());
     view_.text("Liste_Vide", search_.empty() ? "Aucune quête pour l’instant. Parle aux habitants d’Oréa." : "Aucune quête ne correspond à cette recherche.");
     view_.style("Historique", history_ ? "Actif" : "Normal");
@@ -342,10 +342,10 @@ void Journal::draw_page(const QuestRow* q) {
     view_.shown("Page_Note", !note.empty());
     if (!note.empty()) { view_.text("Page_Note", note); view_.style("Page_Note", style); }
 
-    const bool track = can_track(*q), on = tracked_ == q->id;
+    const bool track = can_track(*q), on = tracked_ == q->id, aimed = focus_.on("Suivre") || hover_ == "Suivre";
     view_.enabled("Suivre", track);
     view_.text("Suivre_Texte", q->state == QuestState::Done ? "Quête terminée" : !track ? "En pause" : on ? "Ne plus suivre" : q->state == QuestState::Open ? "Suivre la piste" : "Suivre la quête");
-    view_.style("Suivre_Fond", !track ? "Eteint" : focus_.on("Suivre") || hover_ == "Suivre" ? "Vif" : on ? "Actif" : "Normal");
+    view_.style("Suivre_Fond", !track ? (aimed ? "EteintVif" : "Eteint") : aimed ? "Vif" : on ? "Actif" : "Normal");
 }
 
 void Journal::draw_steps(const QuestRow* q) {

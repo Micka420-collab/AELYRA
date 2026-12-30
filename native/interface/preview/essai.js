@@ -17,6 +17,7 @@ const montes = new Map();                                   // écrans déjà co
 // Ce que voit un module d'essai.
 const jeu = {
   volume: 1,                                                // des sons de la page, réglé par l'écran des réglages
+  vise: [],                                                 // ce que l'écran demandé doit montrer : suite de `ouvrir_ecran`
   monde: {},                                                // partagé entre les écrans : or, compte, sac, niveau (tools/interface/partie.py)
   feed: (quoi, donnee) => moteur.feed(quoi, donnee),
   montrer: () => montrer(),
@@ -36,7 +37,7 @@ function montrer() {
     if (r.closing) { ecran.root.classList.add("absent"); ouvert = false; $("etat").textContent = `Écran fermé. Touche l’image ou appuie sur ${essai.touche.slice(3)} pour le rouvrir.`; return; }
     if (!r.requests.length) { if (vers) ouvrir(vers); return; }
     for (const [verbe, ...args] of r.requests) {
-      if (verbe === "ouvrir_ecran") { if (essais.some(e => e.ecran === args[0])) vers = args[0]; else dire(`Le jeu ouvrirait ici l’écran « ${args[0]} ».`); continue; }
+      if (verbe === "ouvrir_ecran") { if (essais.some(e => e.ecran === args[0])) { vers = args[0]; jeu.vise = args.slice(1); } else dire(`Le jeu ouvrirait ici l’écran « ${args[0]} ».`); continue; }
       const raison = essai.repondre(jeu, verbe, args);
       if (raison === undefined) throw new Error(`demande sans réponse : ${verbe}`);
       if (raison !== null) moteur.answer(verbe, !raison, raison);
@@ -63,6 +64,7 @@ async function ouvrir(nom) {
   $("reglages").replaceChildren(); essai.panneau?.(jeu, $("reglages"));
   $("pages").replaceChildren(...(essai.pages || []).map(([titre], i) => { const b = document.createElement("button"); b.textContent = titre; b.onclick = () => tourner(i); return b; }));
   for (const b of $("ecrans").children) b.setAttribute("aria-current", b.dataset.ecran === nom);
+  jeu.vise = [];
   montrer(); cadrer();
 }
 
@@ -88,7 +90,7 @@ vue.addEventListener("scroll", () => {
 
 // ---------------------------------------------------------------- Clavier
 const TOUCHES = {
-  ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", KeyW: "Up", KeyS: "Down", KeyD: "Right", Enter: "Accept", Space: "Accept",
+  ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", KeyW: "Up", KeyA: "Left", KeyS: "Down", KeyD: "Right", Enter: "Accept", Space: "Accept",
   Escape: "Back", KeyQ: "PrevTab", KeyE: "NextTab", PageUp: "PageUp", PageDown: "PageDown", KeyF: "Alt1", KeyR: "Alt2", Delete: "Alt3", Home: "Home", End: "End",
 };
 const geste = nom => { moteur.act(ACT[nom]); montrer(); };
@@ -122,18 +124,38 @@ function survol(n) {
   montrer();
 }
 function glisser(x, y) { fantome.style.left = `${x}px`; fantome.style.top = `${y}px`; }
+// Une carte se parcourt au point près : le C++ reçoit la place du pointeur, le glissement et l'agrandissement, en points de maquette.
+const surface = e => e.target.closest?.("[data-carte]")?.dataset.carte;
+function explorer(nom, x, y, dx = 0, dy = 0, zoom = 1) {
+  const c = ecran.named.get(nom), b = c.getBoundingClientRect(), k = c.offsetWidth / b.width;
+  return moteur.explore(nom, (x - b.left) * k, (y - b.top) * k, dx * k, dy * k, zoom);
+}
+const doigts = new Map();                                   // doigts posés sur une carte
 const regler = (e, nom) => { const b = ecran.named.get(nom).getBoundingClientRect(); if (moteur.slide(nom, (e.clientX - b.left) / b.width)) montrer(); };
 vue.addEventListener("pointerdown", e => {
   if (!ouvert) return;
   ignore = false; moteur.device(e.pointerType === "touch" ? 2 : 0);
-  const n = cible(e); if (!n || e.button) return;
+  const n = cible(e), carte = surface(e);
+  if (carte && e.pointerType === "touch") { doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (doigts.size > 1) { clearTimeout(tenu); ignore = true; return; } }
+  if (!n || e.button) return;
   if (ecran.named.get(n)?.dataset.reglette) { prise = { reglette: n }; vue.setPointerCapture(e.pointerId); regler(e, n); return; }
-  prise = { nom: n, x: e.clientX, y: e.clientY, image: moteur.grab(n) };
-  if (e.pointerType === "touch") { clearTimeout(tenu); tenu = setTimeout(() => { if (!prise || fantome) return; ignore = true; moteur.mouse(MOUSE.Second, n); montrer(); }, 520); }
+  prise = { nom: n, carte, x: e.clientX, y: e.clientY, image: moteur.grab(n) };
+  if (e.pointerType === "touch") { clearTimeout(tenu); tenu = setTimeout(() => { if (!prise || fantome) return; ignore = true; if (carte) explorer(carte, e.clientX, e.clientY); moteur.mouse(MOUSE.Second, carte || n); montrer(); }, 520); }
 });
 vue.addEventListener("pointermove", e => {
   if (!ouvert) return;
   if (prise?.reglette) { regler(e, prise.reglette); return; }
+  if (doigts.size > 1 && doigts.has(e.pointerId) && prise?.carte) { pincer(e); return; }
+  if (prise?.carte && e.buttons) {                          // la carte suit la main ; un petit tremblement reste un clic
+    const bouge = prise.glisse || Math.hypot(e.clientX - prise.x, e.clientY - prise.y) > 7;
+    if (bouge) {
+      clearTimeout(tenu); ignore = prise.glisse = true;
+      if (explorer(prise.carte, e.clientX, e.clientY, e.clientX - prise.x, e.clientY - prise.y)) montrer();
+      prise.x = e.clientX; prise.y = e.clientY;
+      if (doigts.has(e.pointerId)) doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    return;
+  }
   if (prise && Math.hypot(e.clientX - prise.x, e.clientY - prise.y) > 8) {
     clearTimeout(tenu);
     if (!fantome && prise.image && e.pointerType !== "touch") { fantome = document.createElement("div"); fantome.id = "fantome"; fantome.w = {}; ecran.image(fantome, prise.image); document.body.append(fantome); ignore = true; }
@@ -141,8 +163,15 @@ vue.addEventListener("pointermove", e => {
   if (fantome) { glisser(e.clientX, e.clientY); survol(document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-hit]")?.dataset.hit || ""); }
   else if (e.pointerType !== "touch") { moteur.device(0); survol(cible(e) || ""); }
 });
+// Deux doigts : leur écart agrandit la carte, leur milieu la déplace.
+function pincer(e) {
+  const mesure = () => { const [a, b] = [...doigts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, l: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) }; };
+  const avant = mesure(); doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const ici = mesure();
+  if (explorer(prise.carte, ici.x, ici.y, ici.x - avant.x, ici.y - avant.y, ici.l / avant.l)) montrer();
+}
 function lacher(e) {
-  clearTimeout(tenu);
+  clearTimeout(tenu); doigts.delete(e.pointerId);
+  if (doigts.size && prise?.carte) { const [d] = doigts.values(); prise.x = d.x; prise.y = d.y; prise.glisse = true; return; }   // un doigt reste : il continue à déplacer
   if (fantome) {
     fantome.remove(); fantome = null;
     moteur.drop(prise.nom, e.type === "pointerup" ? document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-hit]")?.dataset.hit || "" : prise.nom);
@@ -155,16 +184,18 @@ vue.addEventListener("click", e => {
   if (!ouvert) { if (essai) ouvrir(essai.ecran); return; }
   if (ignore) { ignore = false; return; }                   // fin d'un glissement ou d'un appui long
   const n = cible(e); if (!n || e.target.tagName === "INPUT" || ecran.named.get(n)?.dataset.reglette) return;
+  if (surface(e)) explorer(surface(e), e.clientX, e.clientY);
   moteur.mouse(MOUSE.Click, n); montrer();
   const page = document.body.classList.contains("pages") ? essai.suite?.(n) ?? -1 : -1; if (page >= 0) tourner(page);
 });
-vue.addEventListener("contextmenu", e => { e.preventDefault(); const n = cible(e); if (ouvert && n && e.pointerType !== "touch") { moteur.mouse(MOUSE.Second, n); montrer(); } });
+vue.addEventListener("contextmenu", e => { e.preventDefault(); const carte = surface(e), n = carte || cible(e); if (ouvert && n && e.pointerType !== "touch") { if (carte) explorer(carte, e.clientX, e.clientY); moteur.mouse(MOUSE.Second, n); montrer(); } });
 vue.addEventListener("wheel", e => {
-  const n = cible(e); if (!n || !ouvert) return;
+  const n = cible(e), carte = surface(e); if (!n || !ouvert) return;
+  if (carte) { e.preventDefault(); if (explorer(carte, e.clientX, e.clientY, 0, 0, Math.exp(-Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 33 : 1))) / 480))) montrer(); return; }
   if (moteur.mouse(e.deltaY < 0 ? MOUSE.WheelUp : MOUSE.WheelDown, n)) { e.preventDefault(); montrer(); }
 }, { passive: false });
 // Glisser le doigt sur une liste la fait défiler rangée par rangée.
-vue.addEventListener("touchstart", e => { const n = cible(e); doigt = n && !ecran.named.get(n)?.dataset.reglette ? { n, y: e.touches[0].clientY } : null; }, { passive: true });
+vue.addEventListener("touchstart", e => { const n = cible(e); doigt = n && !surface(e) && !ecran.named.get(n)?.dataset.reglette ? { n, y: e.touches[0].clientY } : null; }, { passive: true });
 vue.addEventListener("touchmove", e => {
   if (!doigt || !ouvert) return;
   const y = e.touches[0].clientY; if (Math.abs(y - doigt.y) < 44) return;
@@ -188,7 +219,11 @@ function manette(t) {
     if (!ouvert) { if (nom === "Accept") ouvrir(essai.ecran); continue; }
     moteur.device(1); geste(nom);
   }
-  const d = p.axes[3] || 0; if (Math.abs(d) > 0.2) { const b = ecran.root.querySelector("[data-manche]"); if (b) b.scrollTop += d * 14; }
+  const [, , g = 0, d = 0] = p.axes, carte = ecran.root.querySelector("[data-carte]");
+  if (carte && ouvert) {                                    // le second stick déplace la carte, à la vitesse où on le penche
+    const force = Math.hypot(g, d), b = carte.getBoundingClientRect(), v = force > 0.2 ? -b.width * 0.012 * (force - 0.2) / force / 0.8 : 0;
+    if (v) { moteur.device(1); if (explorer(carte.dataset.carte, b.left + b.width / 2, b.top + b.height / 2, g * v, d * v)) montrer(); }
+  } else if (Math.abs(d) > 0.2) { const b = ecran.root.querySelector("[data-manche]"); if (b) b.scrollTop += d * 14; }
   tourne = requestAnimationFrame(manette);
 }
 addEventListener("gamepadconnected", () => { if (!tourne) tourne = requestAnimationFrame(manette); });

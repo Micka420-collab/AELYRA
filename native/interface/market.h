@@ -54,7 +54,6 @@ public:
     explicit Market(const Catalog& catalog);
     const char* id() const override { return "Marche"; }
     bool feed(const std::string& what, const Json& data) override;
-    void answer(const std::string& verb, bool ok, const std::string& reason) override;
     std::string grab(const std::string& widget) override;
     bool drop(const std::string& from, const std::string& to) override;
 
@@ -184,7 +183,7 @@ private:
     long long count_ = 0, price_ = 0;
     double each_ = 0;                                                            // prix à l'unité voulu, gardé quand la quantité change
     std::vector<std::string> order_args_;                                        // demande qui attend la confirmation, telle qu'elle a été montrée
-    std::string subject_, done_;                                                 // objet de la question ; ce que l'on dira si le serveur accepte
+    std::string subject_, offered_;                                                // objet de la question ; ce que l'on dira si le serveur accepte
 };
 
 std::string coins(long long value);                                              // « 1 200 or »

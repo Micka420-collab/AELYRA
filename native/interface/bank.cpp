@@ -140,7 +140,7 @@ bool Bank::feed(const std::string& what, const Json& data) {
         const long long purse_gold = count(data["or"]), account = count(data["compte"]);
         const int level = small(data["niveau"], 1);
         const Json &s = data["envoye"], &g = data["garde"], &lock = data["verrou"], &team = data["guilde"];
-        const Sent sent_now{count(s["jour"]), count(s["or"]), count(s["semaine"]), count(s["total"])};
+        const Outgoing sent_now{count(s["jour"]), count(s["or"]), count(s["semaine"]), count(s["total"])};
         const Guard guard_now{lock["ferme"].truthy(), count(lock["ouverture"])};
         const long long fortune = count(g["fortune"]), due = count(g["du"]);
         auto items = [&](const Json& from) {
@@ -419,9 +419,28 @@ void Bank::plan(const std::string& verb, std::vector<std::string> args, Dialog d
 }
 
 void Bank::confirmed(const std::string& tag, long long value) {
-    if (tag == "nombre") plan_.args.push_back(std::to_string(value));
-    if (plan_.verb == "coffer.open") awaited_ = true;
-    ask(plan_.verb, plan_.args);
+    Request go = plan_;                                           // une réponse ou une autre question ne touche plus à cette demande
+    if (tag == "nombre") go.args.push_back(std::to_string(value));
+    std::string done;
+    if (go.verb == "bank.send") done = gold(std::strtoll(go.args[1].c_str(), nullptr, 10)) + " en route vers " + go.args[0].substr(2);
+    else if (go.verb == "bank.cancel") done = "Envoi repris, frais compris";
+    else if (go.verb == "bank.guard") done = go.args[0] == "true" ? "Ton compte est verrouillé" : "Ouverture demandée";
+    else if (go.verb == "coffer.grow" || go.verb == "coffer.open") {   // ce qui est montré est ce qui part : sinon rien n'est demandé
+        const long long now = go.verb == "coffer.grow" ? grow_price(go.args[0]) : open_price();
+        if (now != price_) { refuse(now < 0 ? "Ce coffre a changé. Regarde-le avant de confirmer." : "Le prix a changé : " + gold(now) + ". Rien n’a été demandé."); return; }
+    }
+    if (ask_once(go.verb, go.args, done) && go.verb == "coffer.open") awaited_ = true;
+}
+
+long long Bank::open_price() const {
+    const size_t n = size_t(owned(for_guild_ ? Coffer::Owner::Guild : Coffer::Owner::Me));
+    return n < prices().size() ? prices()[n] : -1;
+}
+
+long long Bank::grow_price(const std::string& id) const {
+    const auto it = std::find_if(coffers_.begin(), coffers_.end(), [&](const Coffer& c) { return c.id == id; });
+    const BankTerms::Size* g = it == coffers_.end() ? nullptr : growth(*it);
+    return g ? g->price : -1;
 }
 
 std::string Bank::dialog_note(const std::string& tag, long long value) {
@@ -505,7 +524,7 @@ void Bank::open_form() {
 
 void Bank::open_coffer() {
     if (refuse(open_bar())) return;
-    const long long price = prices()[size_t(owned(for_guild_ ? Coffer::Owner::Guild : Coffer::Owner::Me))];
+    const long long price = price_ = open_price();
     plan_ = {"coffer.open", {for_guild_ ? "guild" : "me", trim(name_)}};
     if (price <= 0) { confirmed("", 0); cue("Valider"); return; }
     Dialog d;
@@ -518,6 +537,7 @@ void Bank::grow() {
     const Coffer* c = coffer();
     if (!c || refuse(grow_bar(*c))) return;
     const BankTerms::Size* g = growth(*c);
+    price_ = g->price;
     Dialog d;
     d.title = "Agrandir ce coffre\u00A0?"; d.yes = "Agrandir";
     d.text = quoted(c->name) + " passe de " + number(c->stacks) + " à " + number(g->stacks) + " places pour " + gold(g->price) + (c->owner == Coffer::Owner::Guild ? ", pris au trésor de la guilde." : ", pris dans ta bourse.");
@@ -557,18 +577,14 @@ void Bank::toggle_guard() {
     plan("bank.guard", {guard_.shut ? "false" : "true"}, d);
 }
 
-void Bank::answer(const std::string& verb, bool ok, const std::string& reason) {
-    if (verb == "coffer.open" && !ok) awaited_ = false;
-    Screen::answer(verb, ok, reason);
-    if (!ok || plan_.verb != verb) return;
-    if (verb == "bank.send") {                                    // le formulaire est vidé : un second appui ne renvoie pas la même somme
-        notice_ = gold(std::strtoll(plan_.args[1].c_str(), nullptr, 10)) + " en route vers " + plan_.args[0].substr(2);
-        amount_ = 0;
-    } else if (verb == "bank.cancel") notice_ = "Envoi repris, frais compris";
-    else if (verb == "bank.guard") notice_ = plan_.args[0] == "true" ? "Ton compte est verrouillé" : "Ouverture demandée";
-    plan_ = Request();
-    refresh();
+void Bank::answered(const Demand& sent, bool ok, const std::string& reason) {
+    if (sent.verb == "coffer.open" && !ok) awaited_ = false;
+    // Le formulaire parti est vidé, pour qu'un second appui ne renvoie pas la même somme ; un autre, commencé depuis, reste.
+    if (ok && sent.verb == "bank.send" && sent.args.size() > 1 && sent.args[1] == std::to_string(amount_) && sent.args[0] == "c:" + trim(target_)) amount_ = 0;
+    Board::answered(sent, ok, reason);
 }
+
+void Bank::rest() { Board::rest(); plan_ = Request(); }
 
 // ---------------------------------------------------------------- Gestes
 
@@ -834,7 +850,7 @@ void Bank::draw_custody() {
 }
 
 void Bank::draw_send() {
-    view_.text("Destinataire", target_);
+    view_.typed("Destinataire", target_);
     view_.style("Qui_00_Fond", lit("Qui", 0) ? "Vif" : "Normal");
     const Zone& book = focus_.zone("Carnet");
     for (int i = 0; i < kContacts; ++i) {
@@ -852,7 +868,7 @@ void Bank::draw_send() {
     view_.text("Carnet_Vide", served_.empty() && guild_.members.empty() ? "Écris le nom exact du personnage. Les personnes déjà servies apparaîtront ici."
                                                                         : "Personne de ton carnet ne porte ce nom. Écris-le en entier\u00A0: le comptoir vérifiera.");
 
-    view_.text("Somme", amount_ ? number(amount_) : "");
+    view_.typed("Somme", amount_ ? number(amount_) : "");
     view_.style("Montant_00_Fond", lit("Montant", 0) ? "Vif" : "Normal");
     const long long top = most();
     const double part = top ? std::min(1.0, double(amount_) / double(top)) : 0;
@@ -984,7 +1000,7 @@ void Bank::draw_new() {
         view_.style(w + "_Fond", for_guild_ == (i == 1) ? "Choisi" : lit("Pour", i) ? "Vif" : "Normal");
         view_.image(w + "_Case", for_guild_ == (i == 1) ? "UI/CaseCochee" : "UI/Case");
     }
-    view_.text("NomCoffre", name_);
+    view_.typed("NomCoffre", name_);
     view_.style("Nom_00_Fond", lit("Nom", 0) ? "Vif" : "Normal");
     const size_t n = size_t(owned(for_guild_ ? Coffer::Owner::Guild : Coffer::Owner::Me));
     const bool room = n < prices().size();
@@ -1044,7 +1060,7 @@ void Bank::draw_pane(const Coffer* c) {
     view_.shown("VoletJournal", pane_ == kLedger);
     view_.shown("VoletPartage", pane_ == kShare);
     if (pane_ == kBag) {
-        view_.text("Chercher", search_);
+        view_.typed("Chercher", search_);
         draw_items("Sac", items_, bag_);
         draw_rail(view_, focus_.zone("Sac"), "RailSac", kRailItems);
         view_.shown("Sac_Vide", items_.empty());
@@ -1096,7 +1112,7 @@ void Bank::draw_pane(const Coffer* c) {
         draw_rail(view_, z, "RailDroit", kRailPeople);
         const bool guests = focus_.zone("Invite").count > 0;
         view_.shown("Partage_Invite", guests);
-        if (guests) { view_.text("Invite", guest_); view_.style("Invite_00_Fond", lit("Invite", 0) ? "Vif" : "Normal"); }
+        if (guests) { view_.typed("Invite", guest_); view_.style("Invite_00_Fond", lit("Invite", 0) ? "Vif" : "Normal"); }
         view_.shown("Partage_Note", rules);
         view_.shown("Partage_Vide", !rules);
         if (rules) view_.text("Partage_Note", guild ? "Le rang " + rulers() + " a tous les droits. Les autres sortent " + number(terms_.takes_per_day) + " piles par jour et par personne au plus."

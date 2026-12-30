@@ -129,13 +129,13 @@ def field(name, style, hint, **props):
 
 
 def hints(x=768, y=832, count=6):
-    """Rappel des touches au bas de l'écran, rempli par Screen::hints."""
+    """Rappel des touches au bas de l'écran, rempli par Screen::hints. Au-dessus du voile d'une question : c'est là qu'il dit ce que fait Entrée."""
     cells = [row(f"Aide_{i:02}",
                  overlay(None, image("UI/Touche").align("fill", "fill"),
                          text("Touche", name=f"Aide_{i:02}_Touche", justify="center").align("center", "center").pad(11, 3, 11, 5)),
                  text("Petit", name=f"Aide_{i:02}_Texte", shadow=True).align("left", "center").pad(7, 0, 0, 1)).pad(13, 0, 13, 0)
              for i in range(count)]
-    return row("Aide", *cells)._slot({"x": x, "y": y, "pivot": [0.5, 0.5]})
+    return row("Aide", *cells)._slot({"x": x, "y": y, "pivot": [0.5, 0.5], "z": 60})
 
 
 def walk(widget, path=()):
@@ -164,6 +164,8 @@ def check(screen):
             raise FicheError(f"{where} : {w['type']} contient un seul widget")
         if w.get("slider") and not w.get("hit"):
             raise FicheError(f"{where} : une réglette doit recevoir la souris")
+        if w.get("explore") and not (w.get("hit") and w.get("clip")):
+            raise FicheError(f"{where} : une carte à explorer reçoit la souris et coupe ce qui dépasse")
         if w["type"] in ("TextBlock", "EditableText") and w["font"] not in TEXTS:
             raise FicheError(f"{where} : style de texte inconnu {w['font']}")
         slot, parent = w.get("slot", {}), path[-1]["type"] if path else None

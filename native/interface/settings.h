@@ -46,7 +46,6 @@ public:
     explicit Settings(const Catalog& catalog);
     const char* id() const override { return "Reglages"; }
     bool feed(const std::string& what, const Json& data) override;
-    void answer(const std::string& verb, bool ok, const std::string& reason) override;
     bool slide(const std::string& widget, double part) override;
 
     bool table(const Json& data);                                 // la table des réglages, une fois au départ
@@ -63,6 +62,8 @@ public:
     bool trying() const { return !trial_.empty(); }               // un essai attend : l'hôte doit continuer d'appeler clock()
 
 protected:
+    void rest() override;
+    void answered(const Demand& sent, bool ok, const std::string& reason) override;
     void settle() override;
     void draw() override;
     bool press(const std::string& zone, int index) override;

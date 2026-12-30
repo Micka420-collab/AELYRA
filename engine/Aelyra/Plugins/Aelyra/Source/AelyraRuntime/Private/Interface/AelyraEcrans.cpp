@@ -416,7 +416,7 @@ void UAelyraEcrans::Ask(UAelyraEcran& From, const FString& Verb, const TArray<FS
 	Profile->Request(Verb, Args);
 }
 
-void UAelyraEcrans::Replied(const FString& Verb, bool bOk, const FString& Why, FName What)
+void UAelyraEcrans::Replied(const FString& Verb, bool bOk, const FString& Why, FName)
 {
 	const int32 Asked = Waiting.IndexOfByPredicate([&Verb](const TPair<FString, FName>& Row) { return Row.Key == Verb; });
 	if (Asked == INDEX_NONE) return;                             // demande faite ailleurs que dans un écran

@@ -1,6 +1,6 @@
 // Construit un écran à partir de sa fiche JSON et applique les changements décidés par le C++.
 // C'est l'équivalent, pour le navigateur, de UAelyraEcran dans Unreal : aucune règle ni aucun texte ici.
-export const PROP = { Text: 0, Shown: 1, Style: 2, Image: 3, Value: 4, Enabled: 5, Place: 6 };
+export const PROP = { Text: 0, Shown: 1, Style: 2, Image: 3, Value: 4, Enabled: 5, Place: 6, Size: 7 };
 export const ACT = { Up: 0, Down: 1, Left: 2, Right: 3, Accept: 4, Back: 5, PrevTab: 6, NextTab: 7, PageUp: 8, PageDown: 9, Alt1: 10, Alt2: 11, Alt3: 12, Home: 13, End: 14 };
 export const MOUSE = { Enter: 0, Leave: 1, Click: 2, WheelUp: 3, WheelDown: 4, Second: 5 };
 
@@ -28,6 +28,8 @@ export class Ecran {
     if (w.hit) e.dataset.hit = w.name;
     if (w.slider) e.dataset.reglette = w.name;
     if (w.stick) e.dataset.manche = "1";
+    if (w.explore) e.dataset.carte = w.name;
+    if (w.clip) { e.style.overflow = "hidden"; e.style.isolation = "isolate"; }   // l'ordre des enfants reste interne, comme dans UMG
     for (const child of w.children || []) e.append(this.make(child, w));
     this.slot(e, w.slot || {}, parent);
     if (w.w !== undefined) { e.style.width = pt(w.w); e.style.flex = "none"; }
@@ -48,6 +50,7 @@ export class Ecran {
       if (s.w !== undefined) st.width = pt(s.w);
       if (s.h !== undefined) st.height = pt(s.h);
       if (s.z) st.zIndex = s.z;
+      if (s.pivot && s.w === undefined) st.width = "max-content";              // sans cela, la boîte se limite à la place qui reste à droite
       if (s.pivot) e.pivot = `translate(${-100 * s.pivot[0]}%, ${-100 * s.pivot[1]}%)`;
       this.turn(e);
       return;
@@ -115,6 +118,7 @@ export class Ecran {
       else if (prop === PROP.Image) this.image(e, a, e.w.tint);
       else if (prop === PROP.Enabled) e.classList.toggle("inerte", !a);
       else if (prop === PROP.Place) { e.style.left = pt(a); e.style.top = pt(b); }
+      else if (prop === PROP.Size) { e.style.width = pt(a); e.style.height = pt(b); }
       else if (prop === PROP.Value) { if (e.w.type === "ProgressBar") e.firstChild.style.width = `${a * 100}%`; else { e.turn = a; this.turn(e); } }
     }
   }
@@ -140,6 +144,7 @@ export class Moteur {
   mouse(e, name) { this.put(name); return this.x.ui_mouse(e); }
   type(field, text) { this.put(`${field}\n${text}`); this.x.ui_type(); }
   slide(name, part) { this.put(name); return this.x.ui_slide(Math.max(0, Math.min(1, part))); }
+  explore(name, x, y, dx, dy, zoom) { this.put(name); return this.x.ui_explore(x, y, dx, dy, zoom); }
   grab(name) { this.put(name); return this.get(this.x.ui_grab()); }
   drop(from, to) { this.put(`${from}\n${to}`); return this.x.ui_drop(); }
   clock(seconds) { this.x.ui_clock(seconds); }

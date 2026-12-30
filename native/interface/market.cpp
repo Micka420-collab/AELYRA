@@ -210,13 +210,6 @@ bool Market::feed(const std::string& what, const Json& data) {
     return true;
 }
 
-void Market::answer(const std::string& verb, bool ok, const std::string& reason) {
-    const std::string said = ok ? done_ : "";
-    done_.clear();
-    Board::answer(verb, ok, reason);
-    if (!said.empty()) { notice_ = said; refresh(); }
-}
-
 // ---------------------------------------------------------------- Lectures
 
 const Sale* Market::sale(const std::string& id) const { auto it = sales_.find(id); return it == sales_.end() ? nullptr : &it->second; }
@@ -618,7 +611,7 @@ void Market::ask_buy(const Sale& s) {
     const long long way = courier(s), total = s.price + way;
     order_args_ = {"market.buy", s.id, std::to_string(s.price), std::to_string(way)};
     subject_ = way ? "Prix " + coins(s.price) + ", coursier " + coins(way) + ". Il te restera " + coins(gold_ - total) + "." : "Rien à payer au coursier. Il te restera " + coins(gold_ - total) + ".";
-    done_ = s.animal() ? s.beast.called() + " t’attend à l’écurie." : name_of(s) + " : c’est dans ton sac.";
+    offered_ = s.animal() ? s.beast.called() + " t’attend à l’écurie." : name_of(s) + " : c’est dans ton sac.";
     Dialog d;
     d.tag = "vente"; d.title = "Acheter pour " + coins(total) + "\u00A0?"; d.yes = "Acheter";
     d.text = name_of(s) + ". Vendeur : " + s.seller + ", à " + city_name(s.city) + ".";
@@ -654,7 +647,7 @@ void Market::ask_sell() {
     order_args_ = b ? std::vector<std::string>{"market.sell_animal", posed_, std::to_string(price_)} : std::vector<std::string>{"market.sell_item", posed_, std::to_string(count_), std::to_string(price_)};
     const long long part = fee(price_);
     subject_ = "À la vente : " + coins(price_ - part) + " pour toi, " + coins(part) + " pour le port.";
-    done_ = "En vente à " + city_name(city_) + " : " + name + ".";
+    offered_ = "En vente à " + city_name(city_) + " : " + name + ".";
     Dialog d;
     d.tag = "pose"; d.title = "Vendre pour " + coins(price_) + "\u00A0?"; d.yes = "Mettre en vente";
     d.text = name + ". Le dépôt de " + coins(rules_.deposit) + " se paie maintenant et n’est pas rendu.";
@@ -665,7 +658,7 @@ void Market::ask_sell() {
 void Market::ask_cancel(const Sale& s) {
     order_args_ = {"market.cancel", s.id};
     subject_ = "Le dépôt de " + coins(rules_.deposit) + " n’est pas rendu.";
-    done_ = "Vente reprise : " + name_of(s) + ".";
+    offered_ = "Vente reprise : " + name_of(s) + ".";
     Dialog d;
     d.tag = "vente"; d.title = "Reprendre cette vente\u00A0?"; d.yes = "Reprendre";
     d.text = name_of(s) + (s.mine ? s.animal() ? ". L’animal revient à ton écurie." : ". Tout revient dans ton sac." : ". Tout revient à " + s.seller + ".");
@@ -697,19 +690,19 @@ std::string Market::dialog_note(const std::string& tag, long long value) {
 void Market::confirmed(const std::string& tag, long long value) {
     if (tag == "vente" || tag == "pose") {
         const std::vector<std::string> order = order_args_;
-        ask(order[0], {order.begin() + 1, order.end()});
+        ask_once(order[0], {order.begin() + 1, order.end()}, offered_);
         return;
     }
     const std::string n = std::to_string(value);
     if (tag == "port") {
-        done_ = times(catalog_.item(subject_).name, value) + " : c’est dans ton sac.";
-        ask("market.shop", {subject_, n});
+        offered_ = times(catalog_.item(subject_).name, value) + " : c’est dans ton sac.";
+        ask("market.shop", {subject_, n}, offered_);
     } else if (tag == "rachat") {
-        done_ = "Le port te donne " + coins(buyback(subject_, value)) + ".";
-        ask("market.buyback", {subject_, n});
+        offered_ = "Le port te donne " + coins(buyback(subject_, value)) + ".";
+        ask("market.buyback", {subject_, n}, offered_);
     } else if (const Recipe* r = recipe(subject_)) {
-        done_ = times(catalog_.item(r->item).name, r->makes * value) + " : c’est dans ton sac.";
-        ask("craft.make", {subject_, n});
+        offered_ = times(catalog_.item(r->item).name, r->makes * value) + " : c’est dans ton sac.";
+        ask("craft.make", {subject_, n}, offered_);
     }
 }
 

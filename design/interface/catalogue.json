@@ -375,6 +375,6 @@
     "aumelin": {"image": "Cartes/aumelin", "m": [0.001687764, 0.0, 0.5, 0.0, 0.0015625, 0.5], "meters": 592.5},
     "titan_furrow": {"image": "Cartes/titan_furrow", "m": [6.2004e-05, 0.0, 0.5, 0.0, 5.7402e-05, 0.5], "meters": 16128.0},
     "monde": {"image": "Cartes/monde", "m": [0.000248016, 0.0, 0.5, 0.0, 0.000248016, 0.5], "meters": 4032.0},
-    "orea_quay": {"image": "Cartes/orea_quay", "m": [0.011173185, -0.0, 2.096648045, 0.0, 0.010343925, 0.421386173], "meters": 89.5}
+    "orea_quay": {"image": "Cartes/orea_quay", "m": [0.011173185, 0.0, 2.096648045, 0.0, 0.010343925, 0.421386173], "meters": 89.5}
   }
 }

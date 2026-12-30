@@ -334,7 +334,7 @@ void UAelyraEcran::Attach(int32 Part)
 void UAelyraEcran::Show(int32 Part)
 {
 	const bool bShown = Body->Parts[Part].bShown;
-	auto Seen = [this, bShown](UWidget* Widget, ui::Kind Kind, bool bPanel)
+	auto Seen = [bShown](UWidget* Widget, ui::Kind Kind, bool bPanel)
 	{
 		// Seuls le champ et le texte à faire défiler reçoivent la souris eux-mêmes ; le reste passe par l'écran.
 		const bool bOwn = Kind == ui::Kind::Field || Kind == ui::Kind::Scroll;

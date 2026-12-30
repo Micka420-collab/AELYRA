@@ -113,8 +113,9 @@ void bank(const Case& c) {
     Guard shut; shut.shut = true;
     v.guard(shut); v.refresh();
     v.mouse(Mouse::Click, "Caisse_01"); check(text(v, "Avis") == "Ton compte est verrouillé", "retrait bloqué par le verrou"); nothing(v, "retrait verrouillé");
-    check(style(v, "Caisse_01_Fond") == "Eteint" && style(v, "Caisse_00_Fond") != "Eteint", "déposer reste possible");
+    check(style(v, "Caisse_01_Fond") == "EteintVif" && style(v, "Caisse_00_Fond") == "Normal", "déposer reste possible");
     v.mouse(Mouse::Click, "Caisse_00"); check(v.dialog().open && has(v.dialog().text, "verrouillé"), "déposer dans un compte verrouillé prévient");
+    v.answer("bank.deposit", false, ""); v.mouse(Mouse::Click, "Caisse_00");
     v.act(Act::Accept); asked(v, "bank.deposit", {std::to_string(gold)}, "déposer tout, verrou fermé : deux gestes");
     v.show(Bank::kSafety); v.refresh();
     check(text(v, "Verrou_Titre") == "Compte verrouillé" && text(v, "Effet_00_Etat") == "bloqué" && !on(v, "Verrou_Attente"), "verrou fermé affiché");
@@ -237,7 +238,7 @@ void bank(const Case& c) {
     v.show_coffer("a"); v.type("Chercher", c.catalog.item(ore).name); v.act(Act::Alt1); asked(v, "coffer.put", {"a", ore, std::to_string(pile * 2 - 1)}, "tout déposer d'un geste");
     pick("b", "Contenu", ore); v.mouse(Mouse::Click, "Prendre_00"); check(v.dialog().open && v.dialog().high == pile * 2, "prendre s'arrête aux piles du jour"); v.act(Act::Home); v.act(Act::Accept); asked(v, "coffer.take", {"b", ore, "1"}, "prendre un");
     v.clock(now + 86400); v.mouse(Mouse::Click, "Prendre_00"); check(v.dialog().high == pile * 20, "les piles reviennent le lendemain"); v.act(Act::Back); v.clock(now);
-    set[1].taken = 20; v.coffers(set); v.refresh(); check(has(text(v, "Choix_CoffreLigne"), "assez pris"), "limite du jour écrite"); check(style(v, "Prendre_00_Fond") == "Eteint", "bouton éteint");
+    set[1].taken = 20; v.coffers(set); v.refresh(); check(has(text(v, "Choix_CoffreLigne"), "assez pris"), "limite du jour écrite"); check(style(v, "Prendre_00_Fond") == "EteintVif", "bouton éteint, mais on voit que la sélection y est");
     pick("b", "Sac", linked); check(has(text(v, "Choix_SacLigne"), "lié") && on(v, "Sac_00_Marque"), "objet lié marqué et expliqué"); v.mouse(Mouse::Click, "Deposer_00"); check(text(v, "Avis") == "Cet objet est lié à toi", "objet lié refusé"); nothing(v, "objet lié");
     pick("e", "Sac", linked); v.mouse(Mouse::Click, "Deposer_00"); asked(v, "coffer.put", {"e", linked, "1"}, "un objet lié va dans son propre coffre, sans demander combien");
     pick("d", "Sac", ore); v.mouse(Mouse::Click, "Deposer_00"); check(has(text(v, "Avis"), "regarde"), "coffre à regarder seulement"); nothing(v, "coffre à regarder");
@@ -252,7 +253,9 @@ void bank(const Case& c) {
     v.type("Chercher", ""); v.show_coffer("a"); v.refresh();
     v.mouse(Mouse::Click, "Coffre_00"); v.mouse(Mouse::Click, "Sac_01"); check(!v.dialog().open, "un clic choisit"); v.mouse(Mouse::Click, "Sac_01"); check(v.dialog().open || !v.requests().empty(), "un second clic agit"); v.act(Act::Back); v.requests();
     std::string cell; for (int i = 0; i < 2; ++i) if (v.grab(Focus::name("Sac", i)) == icon(ore)) cell = Focus::name("Sac", i);
-    check(!cell.empty() && v.drop(cell, "Contenu_20") && v.dialog().open, "glisser vers une case libre du coffre"); v.act(Act::Accept); asked(v, "coffer.put", {"a", ore, std::to_string(pile * 2 - 1)}, "déposé en glissant");
+    check(!cell.empty() && v.drop(cell, "Contenu_20") && v.dialog().open, "glisser vers une case libre du coffre"); v.act(Act::Accept); check(text(v, "Avis") == kWait, "le même dépôt attend la réponse du premier"); nothing(v, "dépôt déjà parti");
+    v.answer("coffer.put", false, ""); v.answer("coffer.put", false, ""); v.answer("coffer.put", false, "");
+    check(v.drop(cell, "Contenu_20") && v.dialog().open, "glisser de nouveau"); v.act(Act::Accept); asked(v, "coffer.put", {"a", ore, std::to_string(pile * 2 - 1)}, "déposé en glissant");
     check(v.drop("Contenu_00", "Sac_19") && v.dialog().open, "glisser vers le sac"); v.act(Act::Accept); asked(v, "coffer.take", {"a", ore, std::to_string(pile * 2 + 1)}, "pris en glissant");
     check(v.drop(cell, "Coffre_03") && v.dialog().open && v.coffer()->id == "c", "glisser vers un autre coffre de la liste"); v.act(Act::Back);
     check(!v.drop(cell, "") && !v.drop(cell, "Volet_01") && !v.drop("Fermer", "Contenu"), "glisser ailleurs ne fait rien"); nothing(v, "glisser ailleurs");
@@ -303,8 +306,9 @@ void bank(const Case& c) {
     for (int tab = 0; tab < Bank::kTabs; ++tab) { v.show(Bank::Tab(tab)); v.refresh(); verify(v, sheet, "hors d'une ville"); reach(v, sheet, "hors d'une ville"); }
     v.show(Bank::kAccount); v.act(Act::Accept); check(text(v, "Avis") == "Il faut être dans une ville", "pas de dépôt hors d'une ville"); nothing(v, "hors d'une ville");
     v.show(Bank::kStore); v.refresh(); check(has(text(v, "Contenu_Vide"), "ville"), "coffre illisible hors d'une ville"); v.mouse(Mouse::Click, "Ouvrir_00"); v.mouse(Mouse::Click, "Creer_00"); nothing(v, "coffre hors d'une ville");
+    v.clock(now + 60);                               // des demandes restées sans réponse ne retiennent rien plus de quinze secondes
     v.show(Bank::kSafety); v.act(Act::Accept); v.act(Act::Accept); asked(v, "bank.guard", {"true"}, "verrouiller de loin");
-    v.show(Bank::kSend); v.refresh(); v.mouse(Mouse::Click, "Route_00"); v.act(Act::Accept); asked(v, "bank.cancel", {way["id"].str()}, "reprendre de loin");
+    v.show(Bank::kSend); v.refresh(); v.mouse(Mouse::Click, "Route_00"); v.act(Act::Accept); asked(v, "bank.cancel", {way["id"].str()}, "reprendre de loin"); v.clock(now);
 
     // Gestes au hasard : jamais une demande mal formée, ni une somme différente de celle affichée.
     v.feed("etat", state);

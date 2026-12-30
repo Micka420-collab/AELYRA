@@ -475,6 +475,9 @@ bool Estates::send(const Deal& d) {
     return true;
 }
 
+// Demande qui se paie ou qui rend de l'or : la phrase part avec elle, une question posée entre-temps n'y touche pas.
+void Estates::pay(const Deal& d) { ask_once(d.verb, d.args, offered_); }
+
 bool Estates::propose_buy() {
     const EstatePlot* p = plot();
     if (!p) return false;
@@ -490,7 +493,7 @@ bool Estates::propose_buy() {
     if (times > 1) q.text += " Une " + ordinal(count("house") + 1) + " maison coûte " + number(times) + "\u00A0fois son prix de base, " + gold(o.price) + ".";
     if (o.forever) q.text += " Elle sera à toi pour toujours.";
     asked_ = d;
-    done_ = o.name + (d.guild ? " : la guilde est chez elle" : " : tu es chez toi");
+    offered_ = o.name + (d.guild ? " : la guilde est chez elle" : " : tu es chez toi");
     confirm(q);
     return true;
 }
@@ -513,7 +516,7 @@ bool Estates::propose_lot(int index) {
                   : l.name + " pour " + gold(l.deal.price) + " : " + spoken(l.detail) + " au plus, dans " + o.name + ".";
     if (h->guild) q.text += " Le trésor de la guilde paie.";
     asked_ = l.deal;
-    done_ = l.name + (grow ? " : c’est plus grand" : " : la pièce est prête");
+    offered_ = l.name + (grow ? " : c’est plus grand" : " : la pièce est prête");
     confirm(q);
     return true;
 }
@@ -533,7 +536,7 @@ bool Estates::propose_sell() {
     if (h->objects) q.text += h->objects > 1 ? " Les " + number(h->objects) + " objets de l’enclos sont perdus." : " L’objet de l’enclos est perdu.";
     if (o.kind == EstateKind::Headquarters) q.text += " Sans quartier général, la guilde n’accueille plus personne au-delà de " + number(book_.rules.members) + "\u00A0membres.";
     asked_ = d;
-    done_ = o.name + " : vendu, " + gold(d.price) + (h->guild ? " rendus à la guilde" : " rendus");
+    offered_ = o.name + " : vendu, " + gold(d.price) + (h->guild ? " rendus à la guilde" : " rendus");
     confirm(q);
     return true;
 }
@@ -547,7 +550,6 @@ bool Estates::open_to(int index) {
     const Holding* h = held();
     if (!h || index < 0 || index >= kAccess) return false;
     if (h->access == kDoors[index].id) return false;
-    done_.clear();
     return send({"estate.access", {h->id, kDoors[index].id}, barred(h->guild, false), 0, h->guild});
 }
 
@@ -557,7 +559,6 @@ bool Estates::person(int index) {
     const Person who = people_[size_t(index)];
     const std::string why = barred(h->guild, false);
     if (!why.empty()) return refuse(why);
-    done_.clear();
     asked_ = {"estate.friend", {h->id, "c:" + who.name, who.tie == Tie::Friend ? "false" : "true"}, "", 0, h->guild};
     if (who.tie != Tie::Friend) {
         if (int(h->friends.size()) >= book_.rules.friends) return refuse("Ta liste est pleine");
@@ -583,7 +584,7 @@ void Estates::confirmed(const std::string& tag, long long) {
     if (now.verb.empty()) refuse("Ce lieu a changé. Regarde-le avant de confirmer.");
     else if (!now.why.empty()) refuse(now.why);
     else if (now.price != seen.price) refuse("Le prix a changé : " + gold(now.price) + ". Rien n’a été demandé.");
-    else ask(now.verb, now.args);
+    else pay(now);
 }
 
 std::string Estates::dialog_note(const std::string& tag, long long) {
@@ -593,14 +594,10 @@ std::string Estates::dialog_note(const std::string& tag, long long) {
     return left < 0 ? "" : asked_.guild ? "Il restera " + gold(left) + " à la guilde." : "Il te restera " + gold(left) + ".";
 }
 
-void Estates::answer(const std::string& verb, bool ok, const std::string& reason) {
-    if (ok && verb == "estate.friend") typed_.clear();
-    Board::answer(verb, ok, reason);
-    if (!ok || verb != asked_.verb || done_.empty()) return;
-    notice_ = done_;
-    done_.clear();
-    cue("Pieces");
-    refresh();
+void Estates::answered(const Demand& sent, bool ok, const std::string& reason) {
+    if (ok && sent.verb == "estate.friend" && sent.args.size() > 1 && sent.args[1] == "c:" + trimmed(typed_)) typed_.clear();   // jamais un nom commencé depuis
+    Board::answered(sent, ok, reason);
+    if (ok && !sent.done.empty()) cue("Pieces");
 }
 
 bool Estates::press(const std::string& zone, int index) {
@@ -902,7 +899,7 @@ void Estates::draw_visits(const Holding& h) {
     if (h.access != "friends" && !h.friends.empty()) who += " La liste d’amis ne sert qu’avec «\u00A0Amis\u00A0».";
     view_.text("Acces_Texte", who);
     view_.text("Amis_Compte", of(int(h.friends.size()), book_.rules.friends));
-    view_.text("Nom", typed_);
+    view_.typed("Nom", typed_);
     const Zone& z = focus_.zone("Ami");
     for (int i = 0; i < kPeople; ++i) {
         const std::string w = Focus::name("Ami", i);

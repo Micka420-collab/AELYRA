@@ -240,7 +240,7 @@
        {"type": "TextBlock", "name": "Table_Pied", "text": "", "font": "Corps", "wrap": 792, "slot": {"x": 150, "y": 704, "w": 792, "h": 26}, "shown": false},
        {"type": "CanvasPanel", "name": "Partir_00_Rang", "slot": {"x": 576, "y": 696, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Partir_00", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Partir_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Partir_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Partir_00_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -259,7 +259,7 @@
         {"type": "TextBlock", "name": "Nommer_00_Note", "text": "", "font": "Petit", "wrap": 190, "lines": 2, "color": "#FFB39E", "slot": {"halign": "left", "valign": "center"}, "shown": false}
        ]},
        {"type": "Overlay", "name": "Nommer_00", "hit": true, "slot": {"x": 348, "y": 696, "w": 168, "h": 42}, "children": [
-        {"type": "Image", "name": "Nommer_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+        {"type": "Image", "name": "Nommer_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
         {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
          {"type": "TextBlock", "name": "Nommer_00_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
         ]}
@@ -320,7 +320,7 @@
        ]},
        {"type": "CanvasPanel", "name": "Action_00_Rang", "slot": {"x": 1008, "y": 552, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Action_00", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Action_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Action_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Action_00_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -331,7 +331,7 @@
        ]},
        {"type": "CanvasPanel", "name": "Action_01_Rang", "slot": {"x": 1008, "y": 600, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Action_01", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Action_01_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Action_01_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Action_01_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -342,7 +342,7 @@
        ]},
        {"type": "CanvasPanel", "name": "Action_02_Rang", "slot": {"x": 1008, "y": 648, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Action_02", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Action_02_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Action_02_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Action_02_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -353,7 +353,7 @@
        ]},
        {"type": "CanvasPanel", "name": "Action_03_Rang", "slot": {"x": 1008, "y": 696, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Action_03", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Action_03_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Action_03_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Action_03_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -406,7 +406,7 @@
        ]},
        {"type": "CanvasPanel", "name": "Caisse_00_Rang", "slot": {"x": 144, "y": 302, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Caisse_00", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Caisse_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Caisse_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Caisse_00_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -417,7 +417,7 @@
        ]},
        {"type": "CanvasPanel", "name": "Caisse_01_Rang", "slot": {"x": 144, "y": 350, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Caisse_01", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Caisse_01_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Caisse_01_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Caisse_01_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -428,7 +428,7 @@
        ]},
        {"type": "CanvasPanel", "name": "Caisse_02_Rang", "slot": {"x": 144, "y": 398, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Caisse_02", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Caisse_02_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Caisse_02_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Caisse_02_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -469,7 +469,7 @@
        {"type": "TextBlock", "name": "Demande_Vide", "text": "", "font": "Corps", "wrap": 340, "justify": "center", "slot": {"x": 160, "y": 528, "w": 340, "h": 76}, "shown": false},
        {"type": "CanvasPanel", "name": "Signer_00_Rang", "slot": {"x": 144, "y": 648, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Signer_00", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Signer_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Signer_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Signer_00_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -480,7 +480,7 @@
        ]},
        {"type": "CanvasPanel", "name": "Signer_01_Rang", "slot": {"x": 144, "y": 696, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Signer_01", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Signer_01_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Signer_01_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Signer_01_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -505,224 +505,184 @@
         ]}
        ]},
        {"type": "CanvasPanel", "name": "Case", "slot": {"x": 568, "y": 288, "w": 388, "h": 312}, "hit": true},
-       {"type": "SizeBox", "name": "Case_00", "w": 68, "h": 68, "hit": true, "slot": {"x": 576, "y": 296, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_00_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_00_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_00_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_00_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_00_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_00_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_00", "hit": true, "slot": {"x": 576, "y": 296, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_00_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_00_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_00_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_00_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_00_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_00_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_01", "w": 68, "h": 68, "hit": true, "slot": {"x": 652, "y": 296, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_01_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_01_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_01_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_01_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_01_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_01_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_01", "hit": true, "slot": {"x": 652, "y": 296, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_01_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_01_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_01_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_01_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_01_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_01_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_02", "w": 68, "h": 68, "hit": true, "slot": {"x": 728, "y": 296, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_02_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_02_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_02_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_02_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_02_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_02_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_02", "hit": true, "slot": {"x": 728, "y": 296, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_02_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_02_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_02_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_02_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_02_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_02_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_03", "w": 68, "h": 68, "hit": true, "slot": {"x": 804, "y": 296, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_03_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_03_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_03_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_03_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_03_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_03_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_03", "hit": true, "slot": {"x": 804, "y": 296, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_03_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_03_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_03_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_03_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_03_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_03_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_04", "w": 68, "h": 68, "hit": true, "slot": {"x": 880, "y": 296, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_04_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_04_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_04_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_04_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_04_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_04_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_04", "hit": true, "slot": {"x": 880, "y": 296, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_04_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_04_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_04_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_04_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_04_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_04_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_05", "w": 68, "h": 68, "hit": true, "slot": {"x": 576, "y": 372, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_05_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_05_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_05_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_05_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_05_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_05_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_05", "hit": true, "slot": {"x": 576, "y": 372, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_05_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_05_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_05_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_05_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_05_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_05_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_06", "w": 68, "h": 68, "hit": true, "slot": {"x": 652, "y": 372, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_06_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_06_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_06_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_06_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_06_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_06_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_06", "hit": true, "slot": {"x": 652, "y": 372, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_06_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_06_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_06_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_06_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_06_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_06_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_07", "w": 68, "h": 68, "hit": true, "slot": {"x": 728, "y": 372, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_07_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_07_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_07_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_07_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_07_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_07_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_07", "hit": true, "slot": {"x": 728, "y": 372, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_07_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_07_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_07_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_07_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_07_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_07_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_08", "w": 68, "h": 68, "hit": true, "slot": {"x": 804, "y": 372, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_08_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_08_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_08_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_08_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_08_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_08_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_08", "hit": true, "slot": {"x": 804, "y": 372, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_08_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_08_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_08_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_08_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_08_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_08_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_09", "w": 68, "h": 68, "hit": true, "slot": {"x": 880, "y": 372, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_09_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_09_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_09_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_09_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_09_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_09_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_09", "hit": true, "slot": {"x": 880, "y": 372, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_09_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_09_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_09_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_09_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_09_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_09_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_10", "w": 68, "h": 68, "hit": true, "slot": {"x": 576, "y": 448, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_10_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_10_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_10_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_10_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_10_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_10_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_10", "hit": true, "slot": {"x": 576, "y": 448, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_10_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_10_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_10_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_10_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_10_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_10_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_11", "w": 68, "h": 68, "hit": true, "slot": {"x": 652, "y": 448, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_11_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_11_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_11_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_11_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_11_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_11_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_11", "hit": true, "slot": {"x": 652, "y": 448, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_11_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_11_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_11_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_11_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_11_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_11_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_12", "w": 68, "h": 68, "hit": true, "slot": {"x": 728, "y": 448, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_12_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_12_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_12_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_12_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_12_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_12_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_12", "hit": true, "slot": {"x": 728, "y": 448, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_12_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_12_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_12_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_12_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_12_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_12_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_13", "w": 68, "h": 68, "hit": true, "slot": {"x": 804, "y": 448, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_13_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_13_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_13_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_13_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_13_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_13_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_13", "hit": true, "slot": {"x": 804, "y": 448, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_13_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_13_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_13_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_13_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_13_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_13_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_14", "w": 68, "h": 68, "hit": true, "slot": {"x": 880, "y": 448, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_14_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_14_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_14_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_14_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_14_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_14_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_14", "hit": true, "slot": {"x": 880, "y": 448, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_14_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_14_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_14_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_14_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_14_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_14_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_15", "w": 68, "h": 68, "hit": true, "slot": {"x": 576, "y": 524, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_15_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_15_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_15_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_15_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_15_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_15_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_15", "hit": true, "slot": {"x": 576, "y": 524, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_15_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_15_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_15_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_15_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_15_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_15_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_16", "w": 68, "h": 68, "hit": true, "slot": {"x": 652, "y": 524, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_16_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_16_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_16_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_16_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_16_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_16_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_16", "hit": true, "slot": {"x": 652, "y": 524, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_16_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_16_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_16_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_16_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_16_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_16_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_17", "w": 68, "h": 68, "hit": true, "slot": {"x": 728, "y": 524, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_17_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_17_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_17_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_17_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_17_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_17_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_17", "hit": true, "slot": {"x": 728, "y": 524, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_17_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_17_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_17_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_17_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_17_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_17_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_18", "w": 68, "h": 68, "hit": true, "slot": {"x": 804, "y": 524, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_18_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_18_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_18_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_18_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_18_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_18_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_18", "hit": true, "slot": {"x": 804, "y": 524, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_18_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_18_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_18_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_18_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_18_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_18_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
-       {"type": "SizeBox", "name": "Case_19", "w": 68, "h": 68, "hit": true, "slot": {"x": 880, "y": 524, "w": 68, "h": 68}, "children": [
-        {"type": "Overlay", "children": [
-         {"type": "Image", "name": "Case_19_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}}},
-         {"type": "Overlay", "name": "Case_19_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
-          {"type": "Image", "name": "Case_19_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
-          {"type": "Image", "name": "Case_19_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
-          {"type": "TextBlock", "name": "Case_19_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
-          {"type": "Image", "name": "Case_19_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
-         ]}
+       {"type": "Overlay", "name": "Case_19", "hit": true, "slot": {"x": 880, "y": 524, "w": 68, "h": 68}, "children": [
+        {"type": "Image", "name": "Case_19_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
+        {"type": "Overlay", "name": "Case_19_Contenu", "slot": {"halign": "fill", "valign": "fill"}, "shown": false, "children": [
+         {"type": "Image", "name": "Case_19_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [7, 7, 7, 7]}, "styles": {"Normale": {"opacity": 1}, "Eteinte": {"opacity": 0.38}}},
+         {"type": "Image", "name": "Case_19_Rarete", "image": "UI/Rarete_common", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"common": {"image": "UI/Rarete_common"}, "uncommon": {"image": "UI/Rarete_uncommon"}, "rare": {"image": "UI/Rarete_rare"}, "epic": {"image": "UI/Rarete_epic"}, "legendary": {"image": "UI/Rarete_legendary"}, "mythic": {"image": "UI/Rarete_mythic"}}},
+         {"type": "TextBlock", "name": "Case_19_Nombre", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "right", "valign": "bottom", "pad": [0, 0, 7, 4]}},
+         {"type": "Image", "name": "Case_19_Marque", "image": "UI/ICO_Coche", "w": 20, "h": 20, "slot": {"halign": "left", "valign": "top", "pad": [3, 3, 0, 0]}, "shown": false}
         ]}
        ]},
        {"type": "Image", "name": "RailCoffre", "image": "UI/Rail", "slot": {"x": 956, "y": 296, "w": 6, "h": 296}, "shown": false},
@@ -734,7 +694,7 @@
        {"type": "TextBlock", "name": "Choisi_Genre", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 582, "y": 621, "w": 366, "h": 22}},
        {"type": "CanvasPanel", "name": "Objet_00_Rang", "slot": {"x": 576, "y": 648, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Objet_00", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Objet_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Objet_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Objet_00_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -745,7 +705,7 @@
        ]},
        {"type": "CanvasPanel", "name": "Banque_00_Rang", "slot": {"x": 576, "y": 696, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Banque_00", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Banque_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Banque_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Banque_00_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -881,7 +841,7 @@
        {"type": "EditableText", "name": "NomGuilde", "font": "Ligne", "hint": "Nom de la guilde", "max": 24, "hit": true, "slot": {"x": 598, "y": 547, "w": 328, "h": 28}},
        {"type": "CanvasPanel", "name": "Fonder_00_Rang", "slot": {"x": 576, "y": 600, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Fonder_00", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
-         {"type": "Image", "name": "Fonder_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Fonder_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Fonder_00_Texte", "text": "", "font": "Ligne", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
@@ -903,7 +863,7 @@
       {"type": "Overlay", "name": "Avis_Bloc", "slot": {"x": 768, "y": 770, "pivot": [0.5, 0.5]}, "children": [
        {"type": "TextBlock", "name": "Avis", "text": "", "font": "Corps", "wrap": 700, "justify": "center", "shadow": true, "color": "#FFD9A8", "shown": false}
       ]},
-      {"type": "HorizontalBox", "name": "Aide", "slot": {"x": 768, "y": 832, "pivot": [0.5, 0.5]}, "children": [
+      {"type": "HorizontalBox", "name": "Aide", "slot": {"x": 768, "y": 832, "pivot": [0.5, 0.5], "z": 60}, "children": [
        {"type": "HorizontalBox", "name": "Aide_00", "slot": {"pad": [13, 0, 13, 0]}, "children": [
         {"type": "Overlay", "children": [
          {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
@@ -961,7 +921,7 @@
            {"type": "TextBlock", "text": "−", "font": "Croix", "slot": {"halign": "center", "valign": "center", "pad": [12, 0, 12, 4]}}
           ]},
           {"type": "Overlay", "slot": {"pad": [10, 0, 10, 0]}, "children": [
-           {"type": "Image", "name": "Dialogue_Nombre_Fond", "image": "UI/Champ", "w": 170, "h": 42, "slot": {"halign": "center", "valign": "center"}, "styles": {"Normal": {"opacity": 0.8}, "Vif": {"opacity": 1, "tint": "#D8FFF4"}}},
+           {"type": "Image", "name": "Dialogue_Nombre_Fond", "image": "UI/Champ", "w": 170, "h": 42, "slot": {"halign": "center", "valign": "center"}, "styles": {"Normal": {"image": "UI/Champ", "opacity": 0.8}, "Vif": {"image": "UI/ChampVif", "opacity": 1}}},
            {"type": "SizeBox", "w": 150, "h": 30, "slot": {"halign": "center", "valign": "center"}, "children": [
             {"type": "EditableText", "name": "Dialogue_Nombre", "font": "Section", "hint": "", "max": 14, "justify": "center", "hit": true}
            ]}
@@ -974,13 +934,13 @@
          {"type": "TextBlock", "name": "Dialogue_Note", "text": "", "font": "Corps", "wrap": 470, "justify": "center", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "top", "pad": [0, 10, 0, 0]}}
         ]},
         {"type": "Overlay", "name": "Dialogue_Non", "hit": true, "slot": {"x": 38, "y": 246, "w": 236, "h": 52}, "children": [
-         {"type": "Image", "name": "Dialogue_Non_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Dialogue_Non_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Dialogue_Non_Texte", "text": "Annuler", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}
         ]},
         {"type": "Overlay", "name": "Dialogue_Oui", "hit": true, "slot": {"x": 286, "y": 246, "w": 236, "h": 52}, "children": [
-         {"type": "Image", "name": "Dialogue_Oui_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}}},
+         {"type": "Image", "name": "Dialogue_Oui_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Dialogue_Oui_Texte", "text": "Confirmer", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
          ]}

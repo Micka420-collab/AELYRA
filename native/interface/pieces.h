@@ -13,6 +13,7 @@ struct Tile {
     std::string item, mark, image;
     long long count = 1;
     bool chosen = false, lit = false, dim = false;
+    bool far = false;                            // choisie, mais le choix est dans un autre groupe
 };
 void draw_tile(View& view, const std::string& widget, const Catalog& catalog, const Tile& tile);   // item et image vides : case libre
 void draw_button(View& view, const std::string& widget, const std::string& text, bool enabled, bool lit);
@@ -31,7 +32,8 @@ struct Dialog {
     std::string tag, title, text, yes = "Confirmer", no = "Annuler";
     long long low = 0, high = 0, value = 0;      // high > low : quantité à choisir
     bool danger = false;                         // le choix de départ est « Annuler »
-    bool open = false;
+    bool open = false, blank = false;            // blank : ce qui est écrit n'est pas encore une quantité permise
+    std::string draft;                           // ce que montre alors le champ : rien, ou un nombre trop petit qu'un autre chiffre peut suivre
     int at = 0;                                  // 0 oui, 1 non, 2 quantité
     bool counts() const { return high > low; }
 };
@@ -60,6 +62,7 @@ protected:
     virtual void declined(const std::string&) {}                                // réponse non
     virtual std::string dialog_note(const std::string&, long long) { return ""; }   // ligne qui suit la quantité : total, frais…
 
+    void rest() override { Screen::rest(); dismiss(); hover_.clear(); }
     void confirm(Dialog dialog);
     void dismiss() { dialog_ = Dialog(); }
     bool lit(const std::string& zone, int slot) const;                          // choisi au clavier ou survolé

@@ -237,8 +237,10 @@ void estates(const Case& c) {
     check(v.dialog().open && has(v.dialog().text, (*home)["amis"].items[0].str()), "retirer quelqu'un se confirme");
     v.act(Act::Accept); r = v.requests();
     check(r.size() == 1 && r[0].verb == "estate.friend" && r[0].args == std::vector<std::string>({house, "c:" + (*home)["amis"].items[0].str(), "false"}), "retirer un ami");
+    v.answer("estate.friend", true, "");
     v.act(Act::Down); v.act(Act::Accept); r = v.requests();
     check(r.size() == 1 && r[0].args[2] == "true", "à la manette, on ajoute quelqu'un de sa guilde sans rien écrire");
+    v.answer("estate.friend", false, "");
     v.act(Act::Alt2);
     check(v.editing() == "Nom", "Alt2 donne la main au champ");
     v.type("Nom", "  Zoé des Falaises ");

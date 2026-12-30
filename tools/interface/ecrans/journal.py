@@ -88,7 +88,7 @@ def page():
                row(None, *[tile(i) for i in range(TILES)]).align("center", "top")).at(x, 536, w, 144),
         overlay("Suivre", image("UI/BoutonJade", name="Suivre_Fond").align("fill", "fill").states(
                     Normal=dict(image="UI/BoutonJade"), Actif=dict(image="UI/BoutonJade"), Vif=dict(image="UI/BoutonJadeVif"),
-                    Eteint=dict(image="UI/BoutonJadeEteint")),
+                    Eteint=dict(image="UI/BoutonJadeEteint"), EteintVif=dict(image="UI/BoutonJadeEteintVif")),
                 row(None, image("UI/ICO_Souffle", w=30, h=30).align("center", "center").pad(0, 0, 12, 0),
                     text("Bouton", name="Suivre_Texte", shadow=True).align("center", "center").pad(0, 0, 0, 3)).align("center", "center"))
         .at(761 - 160, 690, 320, 56).hit(),
