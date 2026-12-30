@@ -503,6 +503,20 @@ class EstateTest(Base):
         self.assertEqual(self.w.count(A, "table_coral"), 2)
         self.assertEqual(self.w.gold[A], 20000 - 135 + 67)
 
+    def test_furnish_keeps_the_work_of_someone_else(self):
+        """Le brouillon part d'un aménagement ; si une autre personne l'a changé, rien n'est remplacé et rien ne bouge."""
+        e = self.do(A, "estate.buy", "plot_orea_quay_house_01")
+        self.give(A, ("table_coral", 2), "sun_rug")
+        self.do(A, "estate.furnish", e, "main", [["sun_rug", 0, 0, 0]], [])
+        seen, bag = [["sun_rug", 0, 0, 0]], self.w.count(A, "table_coral")
+        self.do(A, "estate.furnish", e, "main", [["sun_rug", .5, 0, 0]], seen)
+        self.no(A, "estate.furnish", e, "main", [["sun_rug", 0, 0, 0], ["table_coral", 1, 1, 0]], seen, text="La salle a changé")
+        self.no(A, "estate.furnish", e, "main", [], ["sun_rug"], text="La salle a changé")
+        self.no(A, "estate.furnish", e, "main", [], [["sun_rug", {}]], text="mal formée")
+        self.assertEqual((self.w.count(A, "table_coral"), [*map(tuple, self.g.estates.owned[e].rooms["main"]["layout"])]), (bag, [("sun_rug", .5, 0, 0)]))
+        self.do(A, "estate.furnish", e, "main", [["table_coral", 1, 1, 0]], [["sun_rug", .5, 0, 0]])
+        self.do(A, "estate.furnish", e, "main", [])                                     # sans « seen », comme avant
+
     def test_layout_refusals(self):
         e = self.do(A, "estate.buy", "plot_orea_quay_house_01")
         self.give(A, ("table_coral", 30), ("sun_rug", 5))

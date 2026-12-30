@@ -53,16 +53,26 @@ class Demeure(unittest.TestCase):
                     layout[-1][3] = 180
             if dice.random() < .06:
                 layout.append(dice.choice((["fauteuil_roi", 0, 0, 0], ["astral_chair", None, 0, 0], ["astral_chair", 0, 0], ["astral_chair", 1000.5, 0, 0], ["astral_chair", True, 0, 0])))
-            operations.append(["estate.furnish", home, name, json.dumps(layout)])
+            known = [json.dumps(e.rooms[room["id"]]["layout"])] if room["id"] in e.rooms and dice.random() < .15 else []       # l'aménagement du départ, souvent dépassé depuis
+            operations.append(["estate.furnish", home, name, json.dumps(layout), *known])
             if dice.random() < .08:                                  # une rangée d'un mur à l'autre
                 n = int(room["width_m"] / 1.05)
                 operations.append(["estate.furnish", home, name, json.dumps([["salt_bookcase", (i - (n - 1) / 2) * 1.05, -room["depth_m"] / 2 + 1.25, 0] for i in range(n)])])
         operations.append(["estate.furnish", homes[0].id, "main", '[["fauteuil_roi",0,0,0]]'])
         seen = set()
         refused = parite.compare(self, "demeure", operations, state, seen=seen)
-        self.assertFalse({"On ne pourrait plus entrer dans la pièce", "Demande mal formée", "Ce n’est pas un meuble"} - seen)
+        self.assertFalse({"La salle a changé", "On ne pourrait plus entrer dans la pièce", "Demande mal formée", "Ce n’est pas un meuble"} - seen)
         self.assertGreater(refused, 60)
         self.assertGreater(len(operations) - refused, 40, "trop peu de demandes acceptées pour juger les effets")
+
+    def test_the_work_of_someone_else_is_not_replaced(self):
+        """L'aménagement d'où part le brouillon doit être encore en place, au millimètre près."""
+        e = demeure.homes(partie.shared())[0]
+        first, one, two = e.rooms["main"]["layout"], [["sun_rug", 0.5, 0.25, 0]], [["sun_rug", -0.5, 0.25, 90]]
+        ask = lambda layout, *known: ["estate.furnish", e.id, "main", json.dumps(layout), *map(json.dumps, known)]
+        seen = set()
+        self.assertEqual(parite.compare(self, "demeure", [ask(one, first), ask(two, first), ask(two, []), ask(two, [["sun_rug", 0.501, 0.25, 0]]), ask(two, one), ask([], two), ask(one, two), ask(one, []), ask(two)], state, seen=seen), 4)
+        self.assertEqual(seen, {"La salle a changé"})
 
     def test_a_guild_room_takes_from_the_treasury(self):
         """Bâtir chez la guilde demande le droit de retrait et entame la limite du jour, comme un retrait."""

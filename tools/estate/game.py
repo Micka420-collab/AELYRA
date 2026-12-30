@@ -40,7 +40,7 @@ COMMANDS = {
     "animal.unequip": ("herd", "unequip", "ss"), "animal.breed": ("herd", "breed", "ss/bn"), "animal.birth": ("herd", "birth", "s"),
     "animal.stud": ("herd", "offer_stud", "sn"), "animal.release": ("herd", "release", "s"), "pen.object": ("herd", "place_object", "ss"),
     "estate.buy": ("estates", "buy", "s/n"), "estate.upgrade": ("estates", "upgrade", "s/n"), "estate.room": ("estates", "add_room", "ss/n"),
-    "estate.sell": ("estates", "sell", "s"), "estate.style": ("estates", "style", "ssss"), "estate.furnish": ("estates", "furnish", "ssl"),
+    "estate.sell": ("estates", "sell", "s"), "estate.style": ("estates", "style", "ssss"), "estate.furnish": ("estates", "furnish", "ssl/l"),
     "estate.access": ("estates", "set_access", "ss"), "estate.friend": ("estates", "set_friend", "ssb"),
     "guild.create": ("guilds", "create", "s"), "guild.invite": ("guilds", "invite", "s"), "guild.accept": ("guilds", "accept", "s"),
     "guild.leave": ("guilds", "leave", ""), "guild.kick": ("guilds", "kick", "s"), "guild.promote": ("guilds", "promote", "ss"),

@@ -234,14 +234,17 @@ class Estates:
         need(way_in(half_w, half_d, door, solid), "On ne pourrait plus entrer dans la pièce")
         return tuple(out)
 
-    def furnish(self, actor, eid, room_id, layout):
+    def furnish(self, actor, eid, room_id, layout, seen=None):
         """Remplace tout l'aménagement d'une pièce.
 
         Les meubles ajoutés sortent du sac du propriétaire (ou du coffre de
-        guilde) et ceux qui sont retirés y retournent.
+        guilde) et ceux qui sont retirés y retournent. `seen` : l'aménagement
+        d'où part le brouillon. S'il n'est plus en place, une autre personne
+        vient de changer la pièce, et son travail ne doit pas disparaître.
         """
         e = self.mine(actor, eid, "decorate")
         need(room_id in e.rooms, "Cette pièce n’est pas construite")
+        need(seen is None or [*map(tuple, seen)] == [*map(tuple, e.rooms[room_id]["layout"])], "La salle a changé")
         new = self.check_layout(self._room(e, room_id), layout)
         change = {}
         for rows, sign in ((new, 1), (e.rooms[room_id]["layout"], -1)):

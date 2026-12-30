@@ -80,6 +80,7 @@ export default {
     const s = d.salles.find(x => x.id === piece), sac = d.guilde ? d.sac : jeu.monde.sac, regles = this.d.regles;
     if (verbe === "estate.furnish") {
       if (!s?.batie) return "Cette pièce n’est pas construite";
+      if (suite[1] && JSON.stringify(JSON.parse(suite[1])) !== JSON.stringify(s.disposition)) return "La salle a changé";     // une autre personne vient de l'aménager
       const { raison, range } = juger(regles, this.noms, s, JSON.parse(suite[0])); if (raison) return raison;
       const change = {}; for (const [l, sens] of [[range, 1], [s.disposition, -1]]) for (const [i] of l) change[i] = (change[i] || 0) + sens;
       for (const i of Object.keys(change).sort()) if (change[i] > (sac[i] || 0)) return `Il manque : ${this.noms[i]}`;
