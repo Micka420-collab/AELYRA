@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Met un personnage en mouvement hors d'Unreal : animation lue dans un FBX, ou pose écrite à la main.
 
 Sert à juger les poids de peau dans les vraies poses du jeu avant tout import.

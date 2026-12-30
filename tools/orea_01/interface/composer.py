@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Oréa • assemble les planches de l'interface : laque, orfèvrerie, ombre portée.
 
     python composer.py --sortie DOSSIER [--qualite 256] [--seules Joueur,Avis]

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Chaîne des modèles avec de fausses sources. L'essai complet demande le module bpy (Blender) ; sinon il est sauté."""
 import hashlib
 import importlib.util

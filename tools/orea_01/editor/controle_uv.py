@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Oréa • Réserver un atlas UV1 pour le contrôle des exports FBX.
 
 Le canal UV0 conserve ses projections par matériau. UV1 est un atlas technique

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Pièces d'un personnage : chaque pièce sait produire une version dense, une version légère et son détail au pixel.
 
 Zones d'une pièce : 0 = face visible, 1 = chant et lèvre intérieure, 2 = revers.
