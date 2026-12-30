@@ -1,6 +1,7 @@
 import copy
 import json
 import math
+import random
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -68,6 +69,8 @@ class DataTest(unittest.TestCase):
         self.assertTrue(broken(lambda r: r.dungeons["dg_memory_gallery"].update(group_min=2)))
         self.assertTrue(broken(lambda r: r.abilities["ab_axe_4"]["mutations"][0]["mods"][0].update(path="shape.absent")))
         self.assertTrue(broken(lambda r: r.items["iron_suture"].update(npc_reference_gold=5000)))
+        self.assertTrue(broken(lambda r: r.loot_tables["lt_forget_watcher"]["rolls"][-1].update(chance=.9)))
+        self.assertTrue(broken(lambda r: r.loot_tables["lt_forget_watcher"].update(gold_max=28000)))
 
     def test_v03_seeds_kept(self):
         """Les neuf techniques v0.3 gardent leurs valeurs publiées."""
@@ -167,6 +170,127 @@ class EngineTest(unittest.TestCase):
         f.move(p.uid, 900, 0)
         run(f, 1)
         self.assertAlmostEqual(p.x, p.stats["speed"], places=6)
+
+    def test_wish_never_exceeds_one(self):
+        rng = random.Random(2)
+        f, p, _ = stage(at=50)
+        for n in range(2000):
+            size = 10 ** rng.uniform(-3, 6)
+            x, y = (size, -size) if n % 7 == 0 else (rng.uniform(-size, size), rng.uniform(-size, size))
+            self.assertTrue(f.move(p.uid, x, y)[0])
+            self.assertLessEqual(math.hypot(*p.wish), 1 + 1e-12)
+            f.step()
+        self.assertFalse(f.move(p.uid, 1e6 * 1.01, 0)[0])
+
+    def test_who_left_never_comes_back(self):
+        for fallen in (False, True):
+            f, healer, _ = stage("staff", at=30)
+            gone = f.add_player(REF.character("bow", None, 10), 3, 0)
+            if fallen:
+                f._die(gone, None)
+            f.withdraw(gone.uid)
+            healer.gauge = 5
+            self.assertFalse(f.cast(healer.uid, "ab_staff_8", gone.uid)[0])
+            self.assertEqual((gone.gone, gone.alive), (True, False))
+            for ask in (lambda: f.move(gone.uid, 1, 0), lambda: f.dodge(gone.uid, 1, 0), lambda: f.potion(gone.uid), lambda: f.cast(gone.uid, "ab_bow_1", healer.uid)):
+                self.assertFalse(ask()[0])
+
+    def test_leaving_while_being_raised(self):
+        f, healer, _ = stage("staff", at=30)
+        gone = f.add_player(REF.character("bow", None, 10), 3, 0)
+        f._die(gone, None)
+        healer.gauge = 5
+        self.assertTrue(f.cast(healer.uid, "ab_staff_8", gone.uid)[0])
+        f.withdraw(gone.uid)
+        self.assertEqual(kinds(run(f, 2), "revive"), [])
+        self.assertFalse(gone.alive)
+
+    def test_the_fallen_do_nothing(self):
+        f, p, c = stage()
+        f.add_player(REF.character("bow"), 1, 0)
+        f._die(p, None)
+        for ask in (lambda: f.move(p.uid, 1, 0), lambda: f.dodge(p.uid, 1, 0), lambda: f.potion(p.uid), lambda: f.cast(p.uid, "ab_sword_1", c.uid)):
+            self.assertFalse(ask()[0])
+        run(f, 1)
+        self.assertEqual((p.x, p.y, c.hp), (0, 0, c.hp_max))
+
+    def test_potion_is_used_up_and_waits(self):
+        f, p, _ = stage()
+        p.potions, p.hp = 2, 1
+        self.assertTrue(f.potion(p.uid)[0])
+        self.assertEqual(p.potions, 1)
+        self.assertGreater(p.hp, 1)
+        self.assertFalse(f.potion(p.uid)[0])
+        run(f, 120)
+        p.hp = 1
+        self.assertTrue(f.potion(p.uid)[0])
+        run(f, 120)
+        p.hp = 1
+        self.assertEqual((p.potions, f.potion(p.uid)[0], p.hp), (0, False, 1))
+
+    def test_a_ground_ability_has_a_range(self):
+        tried = 0
+        for cls in REF.classes:
+            for ab_id, ab in REF.character(cls, level=20)["abilities"].items():
+                if ab["shape"]["type"] != "circle":
+                    continue
+                tried += 1
+                for far, ok in ((ab["range_m"] - .5, True), (ab["range_m"] + 1.5, False)):
+                    f, p, _ = stage(cls, level=20, at=50)
+                    p.gauge = 5
+                    self.assertEqual(f.cast(p.uid, ab_id, None, (far, 0))[0], ok, (ab_id, far))
+        self.assertGreaterEqual(tried, 5)
+
+    def test_no_leap_while_rooted(self):
+        for ab_id in ("ab_sword_4", "ab_axe_4", "ab_bow_4", "ab_staff_4", "ab_bell_4"):
+            f, p, c = stage(next(k for k in REF.classes if ab_id in REF.character(k, level=10)["abilities"]))
+            f._status(c, p, "root", 1, 3)
+            self.assertEqual(f.cast(p.uid, ab_id, c.uid, (2, 0)), (False, "entravé"))
+
+    def test_only_a_few_requests_per_tick(self):
+        f, p, _ = stage()
+        self.assertLessEqual(MAX_INTENTS_PER_TICK, 10)
+        self.assertEqual(sum(f.move(p.uid, 1, 0)[0] for _ in range(100)), MAX_INTENTS_PER_TICK)
+        f.step()
+        self.assertTrue(f.move(p.uid, 1, 0)[0])
+
+    def test_lightning_jumps_to_two_neighbours(self):
+        f, p, c = stage("bow", at=3)
+        ally = f.add_player(REF.character("blade", None, 10), 0, 1)
+        near = [f.add_creature(REF.creature("ash_maw"), 3 + n * .1, 1) for n in range(1, 5)]
+        f._status(ally, c, "slow", .3, 5)
+        f._accord(p, c, {"affinity": "storm"})
+        self.assertEqual(kinds(f.step(), "accord")[0]["accord"], "acc_green_arc")
+        self.assertEqual(sum(u.hp < u.hp_max for u in near), 2)
+
+    def test_haste_is_capped(self):
+        f, p, _ = stage()
+        p.haste = 50
+        self.assertEqual(f._haste(p), REF.combat["caps"]["haste"])
+        self.assertLess(REF.combat["caps"]["haste"], 1)
+
+    def test_shields_tire_in_a_long_duel(self):
+        f, p, _ = stage()
+        give = {"type": "shield", "pct": 100, "duration_s": 5}
+        f._effect(p, None, give, [p], 0, False)
+        fresh = p.shield
+        p.duel_since, p.duel_last, p.shield = f.now - 600, f.now, 0
+        f._effect(p, None, give, [p], 0, False)
+        self.assertAlmostEqual(p.shield, fresh * REF.combat["versus"]["recovery"]["min"])
+
+    def test_no_dodge_while_held(self):
+        for kind in ("stun", "root"):
+            f, p, c = stage()
+            f._status(c, p, kind, 1, 2)
+            self.assertTrue(p.has(kind))
+            self.assertFalse(f.dodge(p.uid, 0, 1)[0])
+
+    def test_a_shorter_stun_does_not_shorten_a_longer_one(self):
+        f, p, c = stage()
+        f._status(p, c, "stun", 1, 1.5)
+        end = c.statuses["stun"].until
+        f._status(p, c, "stun", 1, .4)
+        self.assertGreaterEqual(c.statuses["stun"].until, end)
 
     def test_intent_flood(self):
         f, p, _ = stage()
@@ -386,6 +510,20 @@ class EngineTest(unittest.TestCase):
         self.assertTrue(kinds(events, "reset"))
         self.assertEqual((c.x, c.hp), (5, c.hp_max))
 
+    def test_a_reset_sends_reinforcements_away(self):
+        f = Combat(REF, 1)
+        p = f.add_player(REF.character("bow", None, 10), 0, 0)
+        p.hp = p.hp_max = 1e9
+        b = f.add_creature(REF.creature("plate_breaker"), 3, 0)
+        helpers = lambda: sum(u.alive and u.stats["creature_id"] == "seam_stalker" for u in f.units.values() if u.kind == "creature")
+        for _ in range(4):
+            b.hp = b.hp_max * .45
+            run(f, 6)
+            self.assertEqual(helpers(), 2)
+            b.x = b.home[0] + 500
+            self.assertTrue(kinds(f.step(), "reset"))
+            self.assertEqual((helpers(), b.hp), (0, b.hp_max))
+
     def test_enrage_and_phases(self):
         f = Combat(REF, 1, arena=16)
         p = f.add_player(REF.character("blade", None, 10), 0, 0)
@@ -456,6 +594,50 @@ class LootTest(unittest.TestCase):
             gap = 0 if any(i in epics for i, _ in found) else gap + 1
             worst = max(worst, gap)
         self.assertEqual(worst, REF.loot_by_creature["forget_watcher"]["pity"]["after_failures"])
+
+    def test_gold_and_quantities_stay_in_the_table(self):
+        ledger = LootLedger(REF, Rng(12))
+        for creature, table in REF.loot_by_creature.items():
+            bounds = {}
+            for roll in table["rolls"]:
+                for e in roll["entries"]:
+                    low, high = bounds.get(e["item_id"], (e["min_qty"], 0))
+                    bounds[e["item_id"]] = (min(low, e["min_qty"]), high + e["max_qty"])      # deux tirages peuvent donner le même objet
+            golds = set()
+            for n in range(300):
+                gold, found = ledger.claim((creature, n), "mira", creature, "axe")
+                golds.add(gold)
+                self.assertTrue(table["gold_min"] <= gold <= table["gold_max"], (creature, gold))
+                for item, qty in found:
+                    self.assertTrue(bounds[item][0] <= qty <= bounds[item][1], (creature, item, qty))
+            if table["gold_max"] - table["gold_min"] < 40:
+                self.assertEqual((min(golds), max(golds)), (table["gold_min"], table["gold_max"]), creature)
+
+    def test_drops_follow_their_chances(self):
+        """20 000 victoires : chaque tirage tombe aussi souvent que sa table l'annonce, garantie mise à part."""
+        table, ledger, seen = REF.loot_by_creature["ash_guard"], LootLedger(REF, Rng(4)), {}
+        self.assertNotIn("pity", table)
+        for n in range(20000):
+            for item, _ in ledger.claim(n, "mira", "ash_guard", "blade")[1]:
+                seen[item] = seen.get(item, 0) + 1
+        for roll in table["rolls"]:
+            total = sum(e["weight"] for e in roll["entries"])
+            for e in roll["entries"]:
+                if e["item_id"] not in REF.equipment and sum(x["item_id"] == e["item_id"] for r in table["rolls"] for x in r["entries"]) == 1:
+                    self.assertAlmostEqual(seen.get(e["item_id"], 0) / 20000, roll["chance"] * e["weight"] / total, delta=.012, msg=e["item_id"])
+
+    def test_gear_often_suits_the_class(self):
+        """Une pièce d'équipement sur le tirage « à sa classe » convient toujours ; sans lui, une sur cinq environ."""
+        smart = REF.raw["loot_tables"]["rules"]["smart_loot_own_class"]
+        weapons = {i: r["class_id"] for i, r in REF.equipment.items() if r["class_id"] is not None}
+        own = total = 0
+        ledger = LootLedger(REF, Rng(21))
+        for n in range(6000):
+            for item, _ in ledger.claim(n, "mira", "forget_watcher", "axe")[1]:
+                if item in weapons:
+                    own, total = own + (weapons[item] == "axe"), total + 1
+        self.assertGreater(total, 300)
+        self.assertGreater(own / total, .35, "préférence de %d %% perdue" % (100 * smart))
 
     def test_no_mythic_ever(self):
         ledger = LootLedger(REF, Rng(77))
