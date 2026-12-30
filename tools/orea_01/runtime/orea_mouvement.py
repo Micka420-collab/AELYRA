@@ -57,7 +57,7 @@ def mesurer_cycle(duree, pistes):
 def cadence(distance, duree, vitesse):
     if not all(isfinite(v) and v > 0 for v in (distance, duree)) or not isfinite(vitesse):
         raise ValueError('Cadence sans mesure')
-    return min(2.4, max(.18, vitesse*duree/distance))
+    return min(2.4, max(0., vitesse*duree/distance))
 
 
 def poids_ik(distance, en_air):
@@ -81,6 +81,24 @@ class Lecture:
     boucle: bool
 
 
+def transition(nom):
+    """Temps d'entrée et répétition, communs au graphe et au pilote."""
+    if nom in REPOS.values():
+        return .16, True
+    if nom in SAUTS:
+        return (.075 if nom == 'Jump_Land' else .085), nom == 'Jump_Apex'
+    if nom.startswith('Jog_'):
+        if nom.endswith('_Start'):
+            return .10, False
+        if nom.endswith('_Stop'):
+            return .115, False
+        return .125, True
+    raise ValueError('Pose de déplacement inconnue')
+
+
+REPRISE = .15
+
+
 class Pilote:
     def __init__(self, profil, mesures):
         self.repos = REPOS[profil]
@@ -98,27 +116,27 @@ class Pilote:
         ancien = self.clip
         duree = self.mesures.get(ancien, {}).get('duree', 0.)
         age = self.temps + max(0., dt)
-        nom, taux, fondu = self.repos, 1., .16
+        nom, taux = self.repos, 1.
         if action:
-            nom, fondu = action, .065
+            nom = action
         elif air:
             nom = 'Jump_Start' if vz > 120 and (not self.air or ancien == 'Jump_Start') else 'Jump_Apex'
-            fondu = .085
         elif self.air or ancien == 'Jump_Land' and age < min(.14, duree*.6):
-            nom, fondu = 'Jump_Land', .075
+            nom = 'Jump_Land'
         elif mobile:
             depart = course + '_Start'
             if not self.marche or ancien == depart and age < min(.19, duree*.55):
-                nom, fondu = depart, .10
+                nom = depart
             else:
-                nom, fondu = course, .125
+                nom = course
                 m = self.mesures[nom]
                 taux = cadence(m['distance'], m['duree'], vitesse)
         elif self.marche or ancien.endswith('_Stop') and age < min(.24, duree*.7):
-            nom, fondu = course + '_Stop', .115
+            nom = course + '_Stop'
         self.clip, self.temps = nom, age if nom == ancien else 0.
         self.air, self.marche, self.cap = air, mobile, cap
-        return Lecture(nom, taux, fondu, nom in (course, 'Jump_Apex', self.repos))
+        return Lecture(nom, taux, .065, False) if action else Lecture(nom, taux, *transition(nom))
+
 
 class Animation:
     """Instance par incarnation. Le Blueprint de combat et la capsule restent inchangés."""
@@ -131,7 +149,9 @@ class Animation:
         self.voie = g.active
         self.profil = PROFILS[self.voie]
         self.temps = g.s.now
-        self.dernier = self.montage = None
+        self.indices = {nom: i for i, nom in enumerate(sequences(self.profil))}
+        self.geste = None
+        self.derniere_pose = self.derniere_cadence = None
         self.poids = [0., 0.]
         self.cibles = [None, None]
         self.attente = 0.
@@ -151,7 +171,8 @@ class Animation:
         abp = u.load_asset(RACINE+'ABP_Astra_'+self.profil)
         if not abp or not abp.generated_class():
             raise RuntimeError('Blueprint de déplacement manquant')
-        self.corps.set_anim_instance_class(abp.generated_class())
+        changer = getattr(self.corps, 'set_anim_class', None) or self.corps.set_anim_instance_class
+        changer(abp.generated_class())
         self.instance = self.corps.get_anim_instance()
         if not self.instance:
             raise RuntimeError('Instance absente')
@@ -191,20 +212,34 @@ class Animation:
     def suivre(self, g, index, vitesse, air):
         dt = max(0., g.s.now-self.temps)
         self.temps = g.s.now
-        action = g.anim[g.active][index].get_name() if index in (5, 6, 7) else None
+        # La pose de base avance également sous les montages. Un changement de
+        # direction, une chute ou une réception n'interrompt donc jamais un geste.
         lecture = self.pilote.avancer(dt, vitesse.x, vitesse.y, vitesse.z,
-                                      g.s.pawn.get_actor_rotation().yaw, air, action)
+                                      g.s.pawn.get_actor_rotation().yaw, air)
         inst = self.instance
-        if self.dernier != lecture.nom or (lecture.boucle and not inst.montage_is_playing(self.montage)):
-            self.montage = inst.play_slot_animation_as_dynamic_montage(
-                self.clips[lecture.nom], 'DefaultSlot', lecture.fondu, .12, lecture.vitesse,
-                10000 if lecture.boucle else 1)
-            if not self.montage:
-                raise RuntimeError('Montage refusé pour ' + lecture.nom)
-            self.dernier = lecture.nom
-        elif lecture.boucle:
-            inst.montage_set_play_rate(self.montage, lecture.vitesse)
-        self.sol(g, dt, air)
+        if self.derniere_pose != lecture.nom:
+            inst.set_editor_property('AstraIndice', self.indices[lecture.nom])
+            self.derniere_pose = lecture.nom
+        if self.derniere_cadence != lecture.vitesse:
+            inst.set_editor_property('AstraCadence', lecture.vitesse)
+            self.derniere_cadence = lecture.vitesse
+
+        # Relais transitoire des seuls clips historiques. Ne jamais remplacer un
+        # montage de présentation ni rejouer son début à la fin de l'occupation.
+        geste = index if index in (5, 6, 7) else None
+        corps = inst.is_slot_active('DefaultSlot')
+        haut = inst.is_slot_active('UpperBody')
+        if geste is not None and geste != self.geste and not (corps or haut):
+            slot = 'DefaultSlot' if geste == 7 else 'UpperBody'
+            montage = inst.play_slot_animation_as_dynamic_montage(
+                g.anim[self.voie][geste], slot, .065, REPRISE, 1., 1)
+            if not montage:
+                raise RuntimeError('Geste de la galerie refusé')
+            corps = slot == 'DefaultSlot'
+        self.geste = geste
+        # L'IK se trouve en amont des deux emplacements. Même pendant le fondu
+        # de sortie, elle ne peut donc pas corriger les pieds d'un montage.
+        self.sol(g, dt, air or corps)
         g.last = index
 
 
@@ -219,9 +254,8 @@ def suivre(g, i, vitesse, air):
         g._astra, g._astra_actif = None, False
         return False
     try:
-        # g.last redevient vide au retour de la galerie et au début du spécial.
-        if getattr(g, '_astra', None) is None or g._astra.voie != g.active or (
-                g.last == '' and i != 7):
+        if (getattr(g, '_astra', None) is None or g._astra.voie != g.active
+                or g._astra.corps != g.actor.skeletal_mesh_component):
             g._astra = Animation(g)
         g._astra.suivre(g, i, vitesse, air)
         g._astra_actif = True

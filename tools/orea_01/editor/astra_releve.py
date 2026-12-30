@@ -39,6 +39,10 @@ def dupliquer():
         raise RuntimeError('Échec de la duplication')
     if hashlib.sha256(original.read_bytes()).digest() != avant:
         raise RuntimeError('La source a changé, contrôler le fichier avant de poursuivre')
+    # save_map peut sauvegarder sous le nouveau nom en gardant la source ouverte.
+    if ed.get_editor_world().get_path_name().split('.')[0] == NIVEAU:
+        if not u.get_editor_subsystem(u.LevelEditorSubsystem).load_level(COPIE):
+            raise RuntimeError('La copie a été créée mais ne peut pas être ouverte')
     garde(u, COPIE)
 
 

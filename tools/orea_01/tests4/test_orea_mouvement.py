@@ -43,6 +43,10 @@ class TestsPas(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cadence(valeur, 1, 200)
 
+    def test_petits_pas(self):
+        for v in (0., 8., 20., 60., 250.):
+            self.assertAlmostEqual(400*cadence(256, .64, v), v)
+
     def test_departs_arrets(self):
         for cap, (x, y) in AXES.items():
             p = Pilote('Yin', self.m)
@@ -83,7 +87,21 @@ class TestsPas(unittest.TestCase):
         self.assertEqual(poids_ik(2000, False), 0)
 
     def test_construction(self):
-        texte = editeur('astra_animation').graphe('/Game/Test.Repos', [{'os': 'foot_l'}, {'os': 'foot_r'}])
+        clips = {k: {'asset': '/Game/'+k} for k in sequences('Kwang')}
+        texte = editeur('astra_animation').graphe('Kwang', clips, [{'os': 'foot_l'}, {'os': 'foot_r'}])
+        self.assertEqual(texte.count('SequencePlayer'), len(clips))
+        self.assertEqual(texte.count('self.AstraCadence'), 4)
+        self.assertEqual(texte.count('bAlwaysUpdateSourcePose'), 2)
+        self.assertEqual(texte.count('UseCachedPose'), 2)
+        self.assertIn('ResetChildOnActivate', texte)
+        self.assertIn('spine_02', texte)
+        self.assertIn('bMeshSpaceRotationBlend` true', texte)
+        for i, nom in enumerate(sequences('Kwang')):
+            self.assertIn(f'`BlendPose_{i}` Pas{i} ', texte)
+            self.assertIn(f'Pas{i} (`SequencePlayer` :`Sequence` "/Game/{nom}"', texte)
+        self.assertLess(texte.index('TwoBoneIK'), texte.index('UpperBody'))
+        self.assertLess(texte.index('UpperBody'), texte.index('LayeredBoneBlend'))
+        self.assertLess(texte.index('LayeredBoneBlend'), texte.index('DefaultSlot'))
         self.assertEqual(texte.count('TwoBoneIK'), 2)
         self.assertEqual(texte.count('('), texte.count(')'))
         self.assertIn('DefaultSlot', texte)

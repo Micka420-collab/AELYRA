@@ -108,6 +108,62 @@ class Heros(unittest.TestCase):
         return conduit
 
 
+class TestsEmplacements(Heros):
+    """Les gestes sont des doublures, aucun asset du pack dans ces essais."""
+    def test_jambes_independantes_du_geste(self):
+        for voie in self.SQUELETTES:
+            for slot in ('UpperBody', 'DefaultSlot'):
+                with self.subTest(voie=voie, slot=slot):
+                    g = self.choisir(voie)
+                    self.assertTrue(self.image())
+                    animation = g._astra
+                    inst = animation.instance
+                    inst.is_slot_active.side_effect = lambda s: s == slot
+                    animation.sol = MagicMock()
+                    for i, (x, y, z, air, attendu) in enumerate((
+                        (0., 0., 0., False, animation.pilote.repos),
+                        (360., 0., 0., False, 'Jog_Fwd_Start'),
+                        (360., 0., 0., False, 'Jog_Fwd'),
+                        (0., 360., 0., False, 'Jog_Right'),
+                        (0., 360., 400., True, 'Jump_Start'),
+                        (0., 360., -40., True, 'Jump_Apex'),
+                        (0., 360., 0., False, 'Jump_Land'),
+                    )):
+                        g.s.now += .25
+                        g.last = '' if i == 2 else g.last
+                        self.assertTrue(mouvement.suivre(g, 7 if i == 2 else 5, Bloc(x=x, y=y, z=z), air))
+                        self.assertIs(g._astra, animation)
+                        self.assertEqual(animation.derniere_pose, attendu)
+                        self.assertEqual(animation.sol.call_args.args[-1], air or slot == 'DefaultSlot')
+                        inst.set_editor_property.assert_any_call('AstraIndice', animation.indices[attendu])
+                    inst.is_slot_active.side_effect = lambda _: False
+                    self.assertTrue(self.image(5))
+                    inst.play_slot_animation_as_dynamic_montage.assert_not_called()
+                    inst.montage_stop.assert_not_called()
+                    inst.montage_set_play_rate.assert_not_called()
+
+    def test_geste_existant_une_seule_fois(self):
+        g = self.choisir('Yin')
+        self.assertTrue(self.image(1))
+        inst = g._astra.instance
+        inst.is_slot_active.return_value = False
+        for index, slot in ((5, 'UpperBody'), (6, 'UpperBody'), (7, 'DefaultSlot')):
+            for _ in range(3):
+                self.assertTrue(self.image(index))
+            inst.play_slot_animation_as_dynamic_montage.assert_called_once_with(
+                g.anim[g.active][index], slot, .065, .15, 1., 1)
+            inst.reset_mock()
+
+    def test_graphe_incompatible_rend_la_main(self):
+        g = self.choisir('Kwang')
+        self.assertTrue(self.image())
+        g._astra.instance.set_editor_property.side_effect = RuntimeError('variable absente')
+        self.assertFalse(mouvement.suivre(g, 1, Bloc(x=400., y=0., z=0.), False))
+        self.assertFalse(self.image(1))
+        self.assertTrue(g._astra_echec)
+        self.assertEqual('séquence', g.actor.skeletal_mesh_component.mode)
+
+
 class TestsProfils(Heros):
     def test_selections_successives(self):
         for voie, profil in [('Kwang', 'Kwang'), ('Voyageur', 'Kwang'), ('Yin', 'Yin'),
@@ -422,7 +478,7 @@ class Atelier:
                        replace=lambda a, b: self.etape(lambda: os.replace(a, b)))
         mesures = lambda u, profil, modele: dict(
             squelette=profil, pieds=[dict(os='foot_l'), dict(os='foot_r')],
-            clips={mouvement.REPOS[profil]: dict(asset='/P/Repos')})
+            clips={k: dict(asset='/P/'+k) for k in mouvement.sequences(profil)})
         with patch.dict(sys.modules, unreal=self.u, astra_releve=releve), \
                 patch.object(m, 'os', faux_os), patch.object(m, 'mesurer', mesures):
             return m.construire()

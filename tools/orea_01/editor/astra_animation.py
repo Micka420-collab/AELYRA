@@ -9,7 +9,7 @@ import math
 import os
 import uuid
 
-from orea_mouvement import AXES, RACINE, REPOS, mesurer_cycle, sequences
+from orea_mouvement import AXES, RACINE, REPOS, mesurer_cycle, sequences, transition
 
 MODELES = {
     'Kwang': '/Game/ParagonKwang/Characters/Heroes/Kwang/Meshes/KwangRosewood',
@@ -20,11 +20,26 @@ MODELES = {
 MARQUE = 'AstraLot'
 
 
-def graphe(repos, pieds):
-    lignes = ['(animgraph `AnimGraph`',
-              f'  (bind Base (`SequencePlayer` :`Sequence` "{repos}" :`bLoopAnimation` true))',
-              '  (bind Corps (`Slot` :`Source` Base :`SlotName` "DefaultSlot"))',
-              '  (bind Composant (`LocalToComponentSpace` :`LocalPose` Corps))']
+def graphe(profil, clips, pieds):
+    """Un lecteur par état, puis la pose résolue une seule fois pour les deux branches."""
+    lignes = ['(animgraph `AnimGraph`']
+    poses, temps = [], []
+    for index, nom in enumerate(sequences(profil)):
+        entree, boucle = transition(nom)
+        chemin = clips[nom]['asset']
+        if not chemin.startswith('/') or any(c in chemin for c in '"\n\r'):
+            raise ValueError('Chemin de séquence incorrect')
+        cadence = ' :`PlayRate` (`self.AstraCadence`)' if nom.startswith('Jog_') and boucle else ''
+        lignes.append(f'  (bind Pas{index} (`SequencePlayer` :`Sequence` "{chemin}" '
+                      f':`bLoopAnimation` {str(boucle).lower()}{cadence}))')
+        poses.append(f':`BlendPose_{index}` Pas{index}')
+        temps.append(str(entree))
+    # ChildUpateMode est l'orthographe du champ réfléchi de la 5.9.
+    lignes += [
+        '  (bind Base (`BlendListByInt` :`ActiveChildIndex` (`self.AstraIndice`) '
+        + ' '.join(poses) + ' :`BlendTime` [' + ' '.join(temps) + '] '
+        ':`ChildUpateMode` ResetChildOnActivate :`BlendType` HermiteCubic))',
+        '  (bind Composant (`LocalToComponentSpace` :`LocalPose` Base))']
     precedent = 'Composant'
     for i, pied in enumerate(pieds):
         os = pied['os']
@@ -39,7 +54,15 @@ def graphe(repos, pieds):
             ':`LODThreshold` 2))')
         precedent = 'Jambe'+str(i)
     lignes += [f'  (bind Local (`ComponentToLocalSpace` :`ComponentPose` {precedent}))',
-               '  (bind Output (`Root` :`Result` Local)))']
+               '  (bind Sol (`SaveCachedPose` :`Pose` Local :`CacheName` "AstraSol"))',
+               '  (bind Appuis (`UseCachedPose` :`Cache` "AstraSol"))',
+               '  (bind Source (`UseCachedPose` :`Cache` "AstraSol"))',
+               '  (bind Haut (`Slot` :`Source` Source :`SlotName` "UpperBody" :`bAlwaysUpdateSourcePose` true))',
+               '  (bind Dos (`LayeredBoneBlend` :`BasePose` Appuis :`BlendPoses_0` Haut '
+               ':`LayerSetup` [(struct :`BranchFilters` [(struct :`BoneName` "spine_02" :`BlendDepth` 1)])] '
+               ':`BlendWeights` [1.0] :`bMeshSpaceRotationBlend` true))',
+               '  (bind Corps (`Slot` :`Source` Dos :`SlotName` "DefaultSlot" :`bAlwaysUpdateSourcePose` true))',
+               '  (bind Output (`Root` :`Result` Corps)))']
     return '\n'.join(lignes)
 
 
@@ -149,6 +172,9 @@ def fabriquer(u, profil, modele, data):
         'ABP_Astra_'+profil, RACINE.rstrip('/'), u.AnimBlueprint, fab)
     if not abp:
         raise RuntimeError('Création du Blueprint refusée')
+    for nom, type_bp in (('AstraIndice', 'int'), ('AstraCadence', 'float')):
+        if not bp.add_member_variable(abp, nom, bp.get_basic_type_by_name(type_bp)):
+            raise RuntimeError('Variable absente ' + nom)
     for i in range(2):
         for prefixe, t in [('AstraPied', bp.get_struct_type(u.Vector.static_struct())),
                            ('AstraPoids', bp.get_basic_type_by_name('float'))]:
@@ -156,7 +182,7 @@ def fabriquer(u, profil, modele, data):
                 raise RuntimeError('Variable absente ' + prefixe)
     if not bp.compile_blueprint(abp):
         raise RuntimeError('Variables non compilées')
-    texte = graphe(data['clips'][REPOS[profil]]['asset'], data['pieds'])
+    texte = graphe(profil, data['clips'], data['pieds'])
     dsl = u.get_default_object(u.AnimBlueprintDslToolset)
     resultat = dsl.call_method('Write', (abp.get_path_name(), texte, 'AnimGraph'))
     if resultat.warnings or not resultat.revision or not bp.compile_blueprint(abp):
