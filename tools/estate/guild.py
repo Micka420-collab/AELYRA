@@ -99,6 +99,7 @@ class Guilds:
     def invite(self, actor, who):
         g = self.require(actor, "invite")
         need(type(who) is str and who.startswith("c:") and who not in self.of, "Invitation impossible")
+        need(who in self.w.levels, "Personnage introuvable")
         self.w.assign(g.invites, who, self.w.now + self.r["invite_expires_h"])
 
     def accept(self, actor, gid):
@@ -171,14 +172,17 @@ class Guilds:
 
     # -- trésor --------------------------------------------------------------
     def deposit_gold(self, actor, gold):
+        self._outside(actor)
         self.w.pay(actor, self.require(actor, "deposit").holder, whole(gold), "guild_deposit")
 
     def deposit_item(self, actor, item_id, qty):
         need(item_id in self.w.rules.items and self.w.rules.items[item_id]["tradable"], "Cet objet est lié à toi")
+        self._outside(actor)
         self.w.move(actor, self.require(actor, "deposit").holder, item_id, qty, "guild_deposit")
 
     def withdraw(self, actor, gold):
         g = self.require(actor, "withdraw")
+        self._outside(actor)
         self._unlocked(actor)
         self.spend(actor, g, whole(gold), out=True)
         if g.withdrawn[actor][1] > self.w.rules.economy["bank"]["guild_two_keys"]["above_gold_per_day"]:
@@ -196,15 +200,20 @@ class Guilds:
         need(limit is None or taken + built + gold <= limit, "Limite de retrait du jour atteinte")
         self.w.assign(g.withdrawn, actor, (today, taken + gold, built) if out else (today, taken, built + gold))
 
+    def _outside(self, actor):
+        if self.bank:
+            self.bank.cities.outside(actor)
+
     def _unlocked(self, actor):
         if self.bank:
             self.bank.unlocked(actor)
 
     def signers(self, g, actor):
         """Qui peut approuver un gros retrait de cette personne : l'une des deux doit avoir un rang sans limite, pour que deux officiers ne vident pas la guilde."""
+        person = self.bank.account_of if self.bank else lambda who: who      # deux personnages d'un même compte sont une seule personne
         rows = {who: self.w.rules.ranks[rank] for who, rank in g.ranks.items() if "withdraw" in self.w.rules.ranks[rank]["permissions"] and (who == actor or self._seasoned(g, who))}
         free = actor in rows and rows[actor]["withdraw_per_day"] is None
-        return [who for who, rank in rows.items() if who != actor and (free or rank["withdraw_per_day"] is None)]
+        return [who for who, rank in rows.items() if person(who) != person(actor) and (free or rank["withdraw_per_day"] is None)]
 
     def ask(self, actor, gold):
         """Demande un gros retrait. Rien ne bouge avant l'accord de quelqu'un d'autre."""
@@ -240,6 +249,7 @@ class Guilds:
     def take(self, actor, item_id, qty):
         """Sort un objet du coffre de guilde : réservé à ceux qui bâtissent."""
         g = self.require(actor, "build")
+        self._outside(actor)
         self._unlocked(actor)
         need(item_id in self.w.rules.items, "Objet inconnu")
         if not self.allowed(actor, "promote"):     # même limite que dans un coffre partagé
