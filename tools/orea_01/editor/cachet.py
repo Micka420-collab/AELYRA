@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Oréa • Cachet des treize feux, pièce de cuivre originale. Unité de dessin en cm."""
 from pathlib import Path
 import math,sys,hashlib,json

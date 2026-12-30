@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """AELYRA • icônes d'objets, lot 2 : logement, enclos, harnachement et meubles à construire.
 
 Atelier paramétrique (menuiserie, tournage, étoffes, papiers, plumes, cloches, clés…)

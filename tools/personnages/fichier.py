@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Écrit un personnage en FBX pour Unreal, puis relit le fichier octet par octet pour le contrôler.
 
 Le fichier suit la convention qu'Unreal emploie lui-même à l'export : centimètres, Z en haut, face vers -Y.
