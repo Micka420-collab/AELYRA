@@ -92,6 +92,7 @@ export default {
   async ouvrirSalle(jeu) {
     const { Rendu } = await import("./demeure/rendu.js"), monde = jeu.widget("Monde"), racine = jeu.widget("Racine"), toile = document.createElement("canvas");
     toile.id = "salle"; toile.style.cssText = "position:sticky;left:0;top:0;display:block;pointer-events:none"; racine.prepend(toile); monde.style.touchAction = "none";
+    const bas = document.createElement("style"); bas.textContent = '.pages [data-nom="Racine"] .bas.bas { translate: calc(var(--suit) + 48px) 272px; }'; document.head.append(bas); for (const n of ["Avis_Bloc", "Etat"]) jeu.widget(n).classList.add("bas");      // téléphone droit : sous la barre, visible de toutes les pages
     try { this.rendu = new Rendu(toile); } catch (e) { toile.remove(); jeu.dire("Ce navigateur ne dessine pas la salle : tout reste jouable aux flèches."); return; }
     const calme = matchMedia("(prefers-reduced-motion: reduce)"); let attente = 0, avant = 0, mesures = 0, bouge = true; this.fin = true; this.rendu.vif = !calme.matches;
     const cadre = () => {                                         // du repère de la maquette aux pixels de la toile
