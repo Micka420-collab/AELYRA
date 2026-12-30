@@ -83,7 +83,11 @@ bool points(const World& w, const Flora& f, const std::string& out) {
             csv += line;
         }
     }
-    return spill(out + "/plants.csv", csv);
+    std::vector<uint8_t> litter;  // couche « feuilles mortes » : 1009 x 1009, un texel tous les 4 m
+    plants.clear();
+    f.forest(w, Layer::Tree, plants);
+    f.litter(w, plants, litter);
+    return spill(out + "/plants.csv", csv) && spill(out + "/litter.rgba8", litter.data(), litter.size());
 }
 
 bool kit(const World& w, const Flora& f, const std::vector<Mannequin>& beasts, const std::string& out) {
@@ -99,6 +103,7 @@ bool kit(const World& w, const Flora& f, const std::vector<Mannequin>& beasts, c
     save("SM_pvp_gate_bridge", gate_mesh(false, 0)); save("SM_pvp_gate_ford", gate_mesh(true, 0));
     for (auto& r : w.ruins) save("SM_ruin_" + r.id, pieces_mesh(r.pieces, {r.p.x, r.p.y, r.z}, 0));
     for (auto& t : w.towns) save("SM_town_" + t.id, pieces_mesh(t.pieces, {t.p.x, t.p.y, t.pieces.empty() ? 0 : double(t.pieces[0].z)}, 0));
+    for (size_t i = 0; i < w.crossings.size(); ++i) save("SM_crossing_" + std::to_string(i), crossing_mesh(w.crossings[i], w.crossings[i].a, 0));
     for (auto& d : w.dungeons) save("SM_dungeon_" + d.id + (d.variant.empty() ? "" : "_" + d.variant), dungeon_mesh(d, 0));
     for (auto& s : w.recipe.species) for (auto& b : beasts) if (b.id == s.id) save("SM_stand_in_" + s.id, beast_mesh(b, s.length, 0));
     return ok;

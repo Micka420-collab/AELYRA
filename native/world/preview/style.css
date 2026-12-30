@@ -107,3 +107,8 @@ header select { width: auto; max-width: 46vw; flex: 1 1 160px; }
   header select { max-width: 40vw; }
 }
 @media (prefers-reduced-motion: reduce) { .banner, #loading, .bar i { transition: none; } }
+
+/* Descente d'arrivée : seuls restent le titre et la mention de l'aperçu. */
+.aloft .mini, .aloft .where, .aloft .tools, .aloft .stick, .aloft .pads, .aloft .prompt, .aloft .tag { opacity: 0; pointer-events: none; }
+.mini, .where, .tools, .stick, .pads { transition: opacity .8s; }
+@media (prefers-reduced-motion: reduce) { .mini, .where, .tools, .stick, .pads { transition: none; } }

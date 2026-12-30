@@ -1,5 +1,5 @@
 // Arbres, sous-bois et pierres : trois niveaux de détail, puis des vignettes jusqu'à l'horizon.
-import * as THREE from "./lib/three.module.min.js";
+import * as THREE from "three";
 import { dress, geometryOf, shared } from "./look.js";
 
 const lin = h => new THREE.Color(Math.pow(parseInt(h.slice(1, 3), 16) / 255, 2.2), Math.pow(parseInt(h.slice(3, 5), 16) / 255, 2.2), Math.pow(parseInt(h.slice(5, 7), 16) / 255, 2.2));
@@ -48,6 +48,28 @@ function leafTexture(outline, form) {
   return t;
 }
 
+// Un tapis de feuilles qui se répète. Rouge : rang d'apparition ; vert : ombre et nervures ; bleu : nuance.
+function litterTile(outlines) {
+  const S = 512, n = 460, c = document.createElement("canvas"); c.width = c.height = S;
+  const g = c.getContext("2d"); g.fillStyle = "rgb(255,128,128)"; g.fillRect(0, 0, S, S);
+  let seed = 29; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  // Les premières à paraître sont dessinées en dernier : aucune n'est trouée par une voisine absente.
+  for (let i = n - 1; i >= 0; i--) {
+    const o = outlines[i % outlines.length], r = Math.round(238 * i / n), b = Math.round(255 * rnd()), size = 30 + 20 * rnd(), a = rnd() * 6.283, flat = 0.62 + 0.38 * rnd(), x = rnd() * S, y = rnd() * S, light = 0.72 + 0.28 * rnd();
+    for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) {
+      if (x + dx < -60 || x + dx > S + 60 || y + dy < -60 || y + dy > S + 60) continue;
+      g.save(); g.translate(x + dx, y + dy); g.rotate(a); g.scale(size * flat, -size);
+      const path = () => { g.beginPath(); for (let k = 0; k < o.length; k += 2) k ? g.lineTo(o[k], o[k + 1] - 0.5) : g.moveTo(o[0], o[1] - 0.5); g.closePath(); };
+      g.save(); g.translate(0.07, -0.09); path(); g.fillStyle = `rgb(${r},26,${b})`; g.fill(); g.restore();
+      const shade = g.createLinearGradient(-0.4, 0, 0.4, 0.2), v = k => `rgb(${r},${Math.round(255 * Math.min(1, light * k))},${b})`;
+      shade.addColorStop(0, v(0.86)); shade.addColorStop(0.49, v(1.0)); shade.addColorStop(0.51, v(0.62)); shade.addColorStop(1, v(0.80));
+      path(); g.fillStyle = shade; g.fill(); g.lineWidth = 0.035; g.strokeStyle = v(0.5); g.beginPath(); g.moveTo(0, -0.62); g.lineTo(0, 0.36); g.stroke();
+      g.restore();
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+
 export class Flora {
   constructor(scene, link, table, quality, renderer) {
     this.scene = scene; this.link = link; this.q = quality; this.renderer = renderer;
@@ -89,6 +111,11 @@ export class Flora {
     }));
     const forest = await this.link.ask("forest", { layer: 0 });
     this.trees = forest.data; this.treeCount = forest.n;
+    // Sol des bois : la carte des feuilles tombées vient du générateur, leur dessin des vrais contours.
+    const map = this.fallen = new THREE.DataTexture(forest.litter, 1009, 1009); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
+    const shapes = await Promise.all(["tide_maple", "rib_tree", "amber_tree", "pod_tree"].map(id => this.link.ask("leaf", { species: this.species.findIndex(s => s.id === id) })));
+    this.tile = litterTile(shapes.map(s => s.outline));
+    shared.litterMap.value = map; shared.leafTile.value = this.tile;
     this.season(1);
     await this.atlas();
     this.far();
@@ -98,6 +125,7 @@ export class Flora {
     this.at = t; shared.season.value = t;
     const a = Math.floor(t) % 4, b = (a + 1) % 4, f = t - Math.floor(t), k = f * f * (3 - 2 * f);
     shared.dryness.value = [0.05, 0.25, 0.75, 0.55][a] * (1 - k) + [0.05, 0.25, 0.75, 0.55][b] * k;
+    const lay = [[0.42, 0.85], [0.30, 0.70], [1.0, 0.0], [0.80, 0.55]]; shared.litter.value.set(lay[a][0] * (1 - k) + lay[b][0] * k, lay[a][1] * (1 - k) + lay[b][1] * k);
     for (const l of this.look) {
       if (!l.s.leaves) continue;
       const A = lin(l.s.leaves[a]), B = lin(l.s.leaves[b]);
@@ -251,5 +279,5 @@ export class Flora {
     this.missing = missing;
     for (const s of this.sets.values()) { s.mesh.count = s.n; s.mesh.visible = s.n > 0; if (s.n) { s.mesh.instanceMatrix.clearUpdateRanges(); s.mesh.instanceMatrix.addUpdateRange(0, s.n * 16); s.mesh.instanceMatrix.needsUpdate = true; } }
   }
-  dispose() { this.dead = true; this.scene.remove(this.group); this.group.traverse(o => { o.geometry?.dispose(); o.dispose?.(); }); this.rt?.dispose(); }
+  dispose() { this.dead = true; this.scene.remove(this.group); this.group.traverse(o => { o.geometry?.dispose(); o.dispose?.(); }); this.rt?.dispose(); this.fallen?.dispose(); this.tile?.dispose(); }
 }

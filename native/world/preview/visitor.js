@@ -1,5 +1,5 @@
 // Le visiteur : marche, course, saut, survol, caméra, collisions et seuils.
-import * as THREE from "./lib/three.module.min.js";
+import * as THREE from "three";
 
 const BODY = 0.42;
 

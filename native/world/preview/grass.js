@@ -1,5 +1,5 @@
 // Herbe dense autour du visiteur, posée là où le générateur dit « herbe », et feuilles qui tombent en automne.
-import * as THREE from "./lib/three.module.min.js";
+import * as THREE from "three";
 import { dress, shared } from "./look.js";
 
 const CELL = 14;

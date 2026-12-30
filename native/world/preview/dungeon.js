@@ -1,5 +1,5 @@
 // Visionneuse de donjon : la maquette entière, le chemin prouvé, et des tirages à volonté.
-import * as THREE from "./lib/three.module.min.js";
+import * as THREE from "three";
 import { builtMaterial, geometryOf, shared } from "./look.js";
 
 const ROOM = { entrance: ["Entrée", 0x4fa38b], passage: ["Passage", 0x9aa39a], arena: ["Combat", 0xb8563e], boss: ["Gardien final", 0x8f2230], key: ["Clé", 0xe2ae3c], lever: ["Levier", 0xc98534], cache: ["Coffre", 0xd9c06a], lore: ["Récit", 0x6c86b8], secret: ["Pièce cachée", 0x8a66b0], hub: ["Carrefour", 0x74968a] };

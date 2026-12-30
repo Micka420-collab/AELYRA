@@ -22,6 +22,7 @@ struct State {
     std::vector<uint8_t> chunk_mat;
     std::vector<int32_t> ints;
     std::vector<float> outline;
+    std::vector<uint8_t> litter;
 };
 State* g = nullptr;
 
@@ -98,6 +99,9 @@ const void* aw_grid(int which) {
     }
 }
 
+// Une couche entière d'un coup ; aw_plants_data rend ensuite ses plantes, et aw_litter les feuilles tombées des arbres.
+int aw_forest(int layer) { g->plants.clear(); g->flora.forest(g->world, Layer(layer), g->plants); return int(g->plants.size()); }
+const uint8_t* aw_litter() { g->flora.litter(g->world, g->plants, g->litter); return g->litter.data(); }
 int aw_plants(int cx, int cy, int layer) { g->plants.clear(); g->flora.cell(g->world, cx, cy, Layer(layer), g->plants); return int(g->plants.size()); }
 // Huit flottants par plante : espèce, variante, x, y, z, lacet, échelle, rang.
 const float* aw_plants_data() {

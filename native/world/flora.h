@@ -47,6 +47,11 @@ public:
     void cell(const World& w, int cx, int cy, Layer layer, std::vector<Plant>& out) const;
     static constexpr double kCellSize = 64;
     static constexpr int kCells = 63;        // de -2016 à 2016
+    void forest(const World& w, Layer layer, std::vector<Plant>& out) const;  // toutes les dalles
+
+    // Litière : les feuilles tombées sous les couronnes, sur la grille du sol (4 m). R, V, B : teinte des feuilles
+    // mortes ; A : part du sol couverte en automne.
+    void litter(const World& w, const std::vector<Plant>& trees, std::vector<uint8_t>& out) const;
 
     // Arbre complet. lod 0 à 2 ; `solid_leaves` découpe chaque feuille dans sa vraie forme (Nanite), sinon des bouquets plats.
     Mesh tree(int species, int variant, int lod, bool solid_leaves, uint64_t seed) const;

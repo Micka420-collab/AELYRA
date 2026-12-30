@@ -1,11 +1,11 @@
 // Lumière, brume, bruit et matières partagés par toute la scène.
-import * as THREE from "./lib/three.module.min.js";
+import * as THREE from "three";
 
 export const shared = {
   time: { value: 0 }, wind: { value: 1 }, tide: { value: 0.2 },
   sunDir: { value: new THREE.Vector3(0.5, 0.6, 0.3).normalize() }, sunTint: { value: new THREE.Color(1, 0.9, 0.7) },
   haze: { value: new THREE.Color(0.8, 0.85, 0.85) }, hazeSun: { value: new THREE.Color(1, 0.88, 0.66) }, hazeAmount: { value: new THREE.Vector2(0.00055, 0.006) },
-  skyTop: { value: new THREE.Color(0.4, 0.6, 0.75) }, night: { value: 0 }, noise: { value: null }, relief: { value: null }, paving: { value: null }, season: { value: 1 }, dryness: { value: 0 }, day: { value: 1 },
+  skyTop: { value: new THREE.Color(0.4, 0.6, 0.75) }, night: { value: 0 }, noise: { value: null }, relief: { value: null }, paving: { value: null }, litterMap: { value: null }, leafTile: { value: null }, litter: { value: new THREE.Vector2(0.3, 0.7) }, season: { value: 1 }, dryness: { value: 0 }, day: { value: 1 },
 };
 
 // Brume : plus dense en bas, dorée vers le soleil. Elle remplace celle de three.js dans toutes les matières.

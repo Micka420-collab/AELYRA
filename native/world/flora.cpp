@@ -170,6 +170,41 @@ void Flora::cell(const World& w, int cx, int cy, Layer layer, std::vector<Plant>
     }
 }
 
+void Flora::forest(const World& w, Layer layer, std::vector<Plant>& out) const {
+    for (int j = 0; j < kCells; ++j) for (int i = 0; i < kCells; ++i) cell(w, i, j, layer, out);
+}
+
+void Flora::litter(const World& w, const std::vector<Plant>& trees, std::vector<uint8_t>& out) const {
+    const size_t n = w.ground.v.size();
+    std::vector<float> sum(n * 4, 0.0f);
+    for (auto& t : trees) {
+        const PlantSpec& s = species[t.species];
+        if (s.leaf.form == "none" || s.leaf.form == "thorn" || s.leaf.form == "flame") continue;
+        uint32_t tone = 0;
+        for (size_t k = 1; k < s.leaves[2].size(); ++k) { const char c = s.leaves[2][k]; tone = tone * 16 + uint32_t(c <= '9' ? c - '0' : (c | 32) - 'a' + 10); }
+        // Les feuilles volent un peu plus loin que la couronne ; les aiguilles tombent à son pied.
+        const bool needle = s.leaf.form == "needle";
+        const double r = clamp((needle ? 0.30 : 0.55) * s.shape.height * double(t.scale), 2.5, 10), full = needle ? 0.6 : 1;
+        for (int j = w.ground.snap(t.y - r - 4); j <= w.ground.snap(t.y + r + 4); ++j) for (int i = w.ground.snap(t.x - r - 4); i <= w.ground.snap(t.x + r + 4); ++i) {
+            const double k = full * (1 - smooth(0.35 * r, r + 3, dist(w.ground.node(i, j), {t.x, t.y})));
+            if (k <= 0) continue;
+            float* q = &sum[(size_t(j) * size_t(World::kN) + size_t(i)) * 4];
+            q[0] += float(k * ((tone >> 16) & 255)); q[1] += float(k * ((tone >> 8) & 255)); q[2] += float(k * (tone & 255)); q[3] += float(k);
+        }
+    }
+    out.assign(n * 4, 0);
+    for (size_t k = 0; k < n; ++k) {
+        const double a = sum[k * 4 + 3];
+        if (a <= 0) continue;
+        for (size_t c = 0; c < 3; ++c) out[k * 4 + c] = uint8_t(clamp(sum[k * 4 + c] / a + 0.5, 0, 255));
+        // Le vent nettoie les pentes, l'eau les berges, et les passants le milieu des chemins.
+        const V2 p = w.ground.node(k);
+        const double gx = w.ground.linear(p.x + 4, p.y) - w.ground.linear(p.x - 4, p.y), gy = w.ground.linear(p.x, p.y + 4) - w.ground.linear(p.x, p.y - 4);
+        const double keep = (1 - smooth(0.55, 1.0, hypot2(gx, gy) / 8)) * smooth(0.5, 3, w.river_d.linear(p.x, p.y)) * smooth(1.6, 3, w.ground.v[k]) * (0.35 + 0.65 * smooth(1.5, 4.5, w.road_d.v[k]));
+        out[k * 4 + 3] = uint8_t(clamp(255 * dmin(1, 1.15 * a) * keep + 0.5, 0, 255));
+    }
+}
+
 // ---------------------------------------------------------------------------------------------- feuilles
 
 std::vector<V2> Flora::leaf_outline(const LeafSpec& leaf, uint64_t seed) const {

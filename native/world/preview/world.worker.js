@@ -75,16 +75,8 @@ const ops = {
     }
     return { data: Float32Array.from(out) };
   },
-  // Tous les arbres d'un coup : ils ne sont que onze mille, et leurs silhouettes se voient de partout.
-  forest({ layer }) {
-    const parts = [];
-    let total = 0;
-    for (let cy = 0; cy < 63; cy++) for (let cx = 0; cx < 63; cx++) { const n = x.aw_plants(cx, cy, layer); if (n) { parts.push(f32(x.aw_plants_data(), n * 8)); total += n; } }
-    const data = new Float32Array(total * 8);
-    let at = 0;
-    for (const p of parts) { data.set(p, at); at += p.length; }
-    return { data, n: total };
-  },
+  // Tous les arbres d'un coup : ils ne sont que onze mille, et leurs silhouettes se voient de partout. Avec eux, les feuilles tombées.
+  forest({ layer }) { const n = x.aw_forest(layer), data = f32(x.aw_plants_data(), n * 8); return { data, n, litter: u8(x.aw_litter(), 1009 * 1009 * 4) }; },
   leaf({ species }) { const n = x.aw_leaf(species); return { outline: f32(x.aw_floats(), n * 2) }; },
   plant({ species, variant, lod, solid }) { return mesh(x.aw_mesh_plant(species, variant, lod, solid ? 1 : 0)); },
   ruin({ i, detail }) { return mesh(x.aw_mesh_ruin(i, detail)); },

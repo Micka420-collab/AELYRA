@@ -1,5 +1,5 @@
 // La mer et sa marée, les rivières et les lacs.
-import * as THREE from "./lib/three.module.min.js";
+import * as THREE from "three";
 import { HAZE, shared } from "./look.js";
 
 const SKY = `
@@ -27,23 +27,23 @@ export class Water {
       uniforms, transparent: true, toneMapped: false, depthWrite: false, vertexShader: VERT, fragmentShader: `${HEAD}
       void main() {
         vec2 uv = ((vAt.xz + 2016.0) / 4.0 + 0.5) / 1009.0; float out_ = max(max(-vAt.x, vAt.x), max(-vAt.z, vAt.z)) - 1990.0;
-        float ground = mix(texture2D(bed, clamp(uv, 0.0, 1.0)).r, -70.0, smoothstep(0.0, 26.0, out_)), deep = tide - ground;
+        float ground = texture2D(bed, clamp(uv, 0.0, 1.0)).r; if (ground < 0.0) ground = mix(ground, -70.0, smoothstep(-300.0, 0.0, out_)); ground = mix(ground, -70.0, smoothstep(0.0, 26.0, out_)); float deep = tide - ground;
         if (deep < -1.2) discard;
         vec3 to = vAt - cameraPosition; float far = length(to); vec3 v = to / far;
-        vec3 n = ripple(vAt.xz, mix(15.0, 3.0, smoothstep(20.0, 900.0, far)));
+        float high = smoothstep(800.0, 2600.0, far); vec3 n = ripple(vAt.xz, mix(15.0, 3.0, smoothstep(20.0, 900.0, far)) * (1.0 - 0.85 * high));
         float f = 0.03 + 0.97 * pow(1.0 - max(dot(-v, n), 0.0), 5.0);
         // L'eau d'Oréa : jade sur le sable, vert-de-gris au large. Jamais noire.
-        vec3 body = mix(vec3(0.52, 0.72, 0.66), vec3(0.16, 0.43, 0.46), smoothstep(0.0, 7.0, deep)); body = mix(body, vec3(0.075, 0.23, 0.30), smoothstep(5.0, 42.0, deep));
+        vec3 body = mix(vec3(0.52, 0.72, 0.66), vec3(0.16, 0.43, 0.46), smoothstep(0.0, 7.0, deep)); body = mix(body, vec3(0.075, 0.23, 0.30), smoothstep(5.0, 32.0, deep));
         body *= 0.16 + 0.84 * day; body *= 0.88 + 0.26 * texture2D(noise, vAt.xz * 0.0021 + time * 0.0006).a;
         vec3 r = reflect(v, n); r.y = abs(r.y); vec3 c = mix(body, skyAt(r), clamp(f, 0.0, 0.82));
         vec3 light = night > 0.5 ? normalize(vec3(-sunDir.x, max(0.25, -sunDir.y), -sunDir.z)) : sunDir; float g = max(dot(r, light), 0.0);
-        c += (night > 0.5 ? vec3(0.55, 0.65, 0.85) : sunTint) * (pow(g, 240.0) * 0.9 + pow(g, 28.0) * 0.10) * (0.25 + 0.75 * max(day, night));
+        c += (night > 0.5 ? vec3(0.55, 0.65, 0.85) : sunTint) * (pow(g, 240.0) * 0.9 * (1.0 - high) + pow(g, 28.0) * (0.10 + 0.12 * high)) * (0.25 + 0.75 * max(day, night));
         // Écume : trois lignes qui montent vers la plage, déchirées par le bruit.
         float torn = texture2D(noise, vAt.xz * 0.043 + time * 0.004).r, line = sin(deep * 3.4 + time * 0.85 + torn * 5.0);
         float foam = smoothstep(0.55, 0.95, line) * smoothstep(3.2, 0.1, deep) * smoothstep(0.30, 0.62, torn) + smoothstep(0.42, 0.02, deep) * (0.35 + 0.65 * torn);
         float crest = smoothstep(0.80, 0.95, texture2D(noise, vAt.xz * vec2(0.012, 0.019) + time * 0.006).r) * smoothstep(10.0, 30.0, deep) * 0.30 * smoothstep(1400.0, 200.0, far);
         c = mix(c, vec3(0.95, 0.97, 0.94) * (0.18 + 0.82 * day), clamp(foam + crest, 0.0, 0.92));
-        float a = clamp(0.30 + 0.34 * deep + f * 0.5, 0.0, 0.97) * smoothstep(-0.10, 0.06, deep);
+        float a = clamp(0.30 + 0.34 * deep + f * 0.5, 0.0, mix(0.97, 1.0, smoothstep(6.0, 14.0, deep))) * smoothstep(-0.10, 0.06, deep);
         gl_FragColor = vec4(withHaze(c, vAt), max(a, clamp(foam, 0.0, 0.9) * smoothstep(-0.1, 0.05, deep)));
       }` }));
     this.sea.frustumCulled = false; this.sea.renderOrder = 5;

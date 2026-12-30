@@ -1,5 +1,5 @@
 // Assemble la scène, la boucle et l'interface.
-import * as THREE from "./lib/three.module.min.js";
+import * as THREE from "three";
 import { Link } from "./link.js";
 import { shared, noiseTextures, pavingTexture } from "./look.js";
 import { Sky } from "./sky.js";
@@ -27,11 +27,12 @@ const PROFILES = {
   "cinématique": { detail: 1, quads: 40, depth: 8, split: 2.0, trees: [95, 280, 700], under: 260, share: 1, grass: 16, grassReach: 60, shadow: 4096, reach: 2, pixels: 2, drift: 320, life: 420 },
 };
 const state = { seed: 813, face: 0, quality: touch ? "moyen" : "élevé", hour: 9.4, flow: true, season: 1, tide: -2.2, cloud: 0.42, tour: true, found: [], at: null };
-Object.assign(state, window.claude?.hot?.data?.carte || {});
 const keep = () => { if (S) state.at = [S.v.pos.x, S.v.pos.z, S.v.yaw]; return { carte: state }; };
 window.claude?.hot?.snapshot?.(keep);
 
-const renderer = new THREE.WebGLRenderer({ canvas: $("stage"), antialias: true, powerPreference: "high-performance" });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: $("stage"), antialias: true, powerPreference: "high-performance" }); }
+catch (e) { $("loading").querySelector("h1").textContent = "Pas de 3D ici"; $("stage-name").textContent = "Ce navigateur ne donne pas accès à la 3D (WebGL 2). Essaie avec un autre navigateur ou un autre appareil."; throw e; }
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = false;
 const camera = new THREE.PerspectiveCamera(58, 1, 0.3, 14000), clock = { last: 0, frames: 0, slow: 0, ratio: 1, fps: 0 };
@@ -46,7 +47,8 @@ async function build() {
   const start = await link.ask("start", { wasm, tables, seed: state.seed, faces: state.face });
   const world = start.world, table = T.biomes.biomes;
   world.zonesGrid = start.zones; world.zoneById = new Map(world.zones.map(z => [z.id, z]));
-  world.checks.forEach(c => { if (!c.ok) console.warn("contrôle refusé", c.id, c.value); });
+  // Même règle que le générateur en ligne de commande : une île qui rate un contrôle ne s'ouvre pas.
+  const failed = world.checks.filter(c => !c.ok); if (failed.length) throw new Error(`Contrôle raté : ${failed[0].text}.`);
   const names = new Map(T.dungeons.records.map(d => [d.id, d.name]));
   world.doors.forEach(d => { d.name = names.get(d.id) || "Donjon"; }); world.dungeons.forEach(d => { d.name = names.get(d.id) || d.id; });
   S?.dispose();
@@ -61,19 +63,39 @@ async function build() {
   v.forest(flora.trees, flora.treeCount, T.flora.species.map(s => s.shape?.trunk_m || 0));
   const map = new Atlas($("map-canvas"), $("mini-canvas"), start, table, flora.trees, flora.treeCount);
   map.onPick = m => { const c = $("map-card"); c.hidden = !m; if (!m) return; c.querySelector("h3").textContent = m.name; c.querySelector("p").textContent = m.note; };
-  S = { q, start, world, scene, sky, terrain, water, flora, grass, drift, builds, life, v, map, zoneAt, ground, moods: new Map(table.map(b => [b.id, b.mood])), found: new Set(state.found), cooldown: 0, taken: 0,
+  S = { q, start, world, scene, sky, terrain, water, flora, grass, drift, builds, life, v, map, zoneAt, ground, moods: new Map(table.map(b => [b.id, b.mood])), found: new Set(state.found), cooldown: 0, taken: 0, season: state.season,
     dispose() { for (const o of [terrain, water, flora, grass, drift, builds, life, v]) o?.dispose(); } };
   renderer.shadowMap.enabled = q.shadow > 0; clock.ratio = 1; resize();
   await builds.finds(Math.floor(state.hour / 6));
   flora.season(state.season);
   v.block = (x, y, from) => { const z = zoneAt(x, y); if (!z || z.risk !== "pvp" || v.consent.has(z.id) || zoneAt(from.x, from.z)?.id === z.id) return false; ask(z); return true; };
-  const home = state.at || [world.arches[0].a[0] - 34, world.arches[0].a[1] + 26, -0.6];
+  const quay = world.places.find(p => p.id === "quay_square").p, home = state.at || [quay[0] + 5, quay[1] + 42, -1.9];
   travel(home[0], home[1], home[2], true);
   proofs(); $("hud").hidden = false; v.locked = false;
   await settle(2600);
+  if (!state.at) arrive();
   building = false; $("loading").classList.add("gone"); setTimeout(() => { if (!building) $("loading").hidden = true; }, 800);
 }
 async function settle(limit) { const t = performance.now(); do { S.terrain.update(camera.position); S.builds.update(camera.position); await new Promise(r => setTimeout(r, 16)); } while (performance.now() - t < limit && !(S.terrain.settled && S.builds.settled)); }
+
+// Arrivée : l'île entière vue du ciel, puis une longue descente jusqu'à l'épaule du visiteur. Un geste suffit pour la passer.
+const gentle = matchMedia("(prefers-reduced-motion: reduce)"), leg = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), eye: new THREE.Vector3(), aim: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion() };
+function arrive() {
+  if (gentle.matches || window.aelyraHold) return;
+  S.flight = { t: 0, span: 10 }; document.body.classList.add("aloft"); S.v.locked = true;
+  say("Oréa", "L'île entière est un Titan", "Quatre kilomètres, de la tête à la queue");
+}
+function land() { if (!S?.flight) return; S.flight = null; document.body.classList.remove("aloft"); S.v.locked = !!sheet; S.zone = undefined; $("banner").classList.remove("on"); }
+function glide(dt) {
+  const f = S.flight, L = leg; f.t += dt / f.span; if (f.t >= 1) return land();
+  const k = f.t * f.t * (3 - 2 * f.t), u = 1 - Math.pow(1 - k, 1.7), wide = camera.aspect < 1 ? 1.9 : 1;
+  L.c.copy(camera.position); L.a.set(60, 2240 * wide, 1990 * wide); L.b.set(L.c.x + 420, 520, L.c.z + 760);
+  L.eye.copy(L.a).multiplyScalar((1 - u) * (1 - u)).addScaledVector(L.b, 2 * u * (1 - u)).addScaledVector(L.c, u * u);
+  L.aim.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(60).add(L.c); L.a.set(-60, 60, 330); L.aim.lerpVectors(L.a, L.aim, Math.min(1, u * 1.25));
+  L.q.setFromRotationMatrix(L.m.lookAt(L.eye, L.aim, THREE.Object3D.DEFAULT_UP));
+  camera.position.copy(L.eye); camera.quaternion.slerpQuaternions(L.q, camera.quaternion, Math.max(0, (u - 0.8) / 0.2)); camera.updateMatrixWorld();
+}
+for (const t of ["pointerdown", "keydown", "wheel"]) addEventListener(t, land, { capture: true, passive: true });
 
 function travel(x, y, yaw, quiet) {
   S.v.put(x, y, yaw); S.v.seen = undefined; S.v.update(0, camera); S.flora.last.x = 1e9; S.zone = undefined;
@@ -87,17 +109,19 @@ function resize() {
   const w = innerWidth, h = innerHeight; if (!S) return;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, S.q.pixels) * clock.ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 68 : 58; camera.updateProjectionMatrix();
 }
-addEventListener("resize", () => { resize(); if (sheet === "map") S.map.draw(); });
+// Changer la taille efface l'image : on le fait juste avant de dessiner, jamais après.
+addEventListener("resize", () => { clock.redo = true; if (sheet === "map") { resize(); S.map.draw(); } });
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.06, (now - clock.last) / 1000 || 0.016); clock.last = now;
   if (!S || window.aelyraHold) return;
   if (sheet === "dungeons") return dungeonFrame(dt);
   if (sheet === "map") return;
+  if (clock.redo) { clock.redo = false; resize(); }
   step(dt, now); draw();
   // Résolution adaptative : l'image reste fluide sur une petite carte graphique.
   clock.frames++; clock.slow += dt;
-  if (clock.slow > 1.5) { clock.fps = clock.frames / clock.slow; if (!building) { if (clock.fps < 26 && clock.ratio > 0.55) { clock.ratio *= 0.85; resize(); } else if (clock.fps > 55 && clock.ratio < 1) { clock.ratio = Math.min(1, clock.ratio * 1.1); resize(); } } clock.frames = clock.slow = 0; }
+  if (clock.slow > 1.5) { clock.fps = clock.frames / clock.slow; if (!building) { if (clock.fps < 26 && clock.ratio > 0.55) { clock.ratio *= 0.85; clock.redo = true; } else if (clock.fps > 55 && clock.ratio < 1) { clock.ratio = Math.min(1, clock.ratio * 1.1); clock.redo = true; } } clock.frames = clock.slow = 0; }
 }
 function step(dt, now) {
   const { v, sky, terrain, water, flora, grass, drift, builds, life } = S;
@@ -106,10 +130,13 @@ function step(dt, now) {
   const zone = S.zoneAt(v.pos.x, v.pos.z), calm = zone?.biome || "molt";
   shared.wind.value = { crown: 1.5, star: 1.7, bridgehead: 1.7, suture: 1.3, gallery: 0.4, fold: 0.6 }[calm] || 1;
   v.update(building ? 0 : dt, camera);
+  if (S.flight) glide(building ? 0 : dt);
   if (S.landing > now && !v.flying) { const f = v.floor(v.pos.x, v.pos.z, 1e9); if (Math.abs(f - v.pos.y) < 6) v.pos.y = Math.max(f, v.pos.y); }
   sky.update(state.hour, calm, camera.position, v.pos, dt, state.cloud);
-  terrain.update(camera.position); water.update(camera.position); builds.update(camera.position); flora.update(camera, camera.position); grass.update(camera.position, v.pos); drift?.update(camera.position, state.season, calm);
+  terrain.update(camera.position); water.update(camera.position); builds.update(camera.position); flora.update(camera, camera.position); grass.update(camera.position, v.pos); drift?.update(camera.position, S.season, calm);
   life.update(dt, state.hour, v.pos, v.flying, S.q.life);
+  // La saison choisie arrive en quelques secondes, en passant par les autres : on voit les feuilles tourner, puis tomber.
+  if (S.season !== state.season) { const left = (state.season - S.season + 4) % 4; S.season = left <= dt * 0.45 ? state.season : (S.season + dt * 0.45) % 4; flora.season(S.season); flora.last.x = 1e9; }
   S.cooldown = Math.max(0, S.cooldown - dt);
   const rota = Math.floor(state.hour / 6); if (rota !== S.rota) { if (S.rota !== undefined) builds.finds(rota); S.rota = rota; }
   arches(dt); hud(zone, now);
@@ -136,7 +163,7 @@ function area(x, y) { let best = null, low = 1e9; for (const a of S.world.subare
 function hud(zone, now) {
   const v = S.v, id = zone?.id || "sea";
   if (id !== S.zone) {
-    if (S.zone !== undefined || !building) { if (zone) say(zone.name, `${range(zone)} · ${RISK[zone.risk][0]}`, S.moods.get(zone.biome), zone.risk === "pvp"); }
+    if ((S.zone !== undefined || !building) && !S.flight) { if (zone) say(zone.name, `${range(zone)} · ${RISK[zone.risk][0]}`, S.moods.get(zone.biome), zone.risk === "pvp"); }
     const was = S.world.zoneById.get(S.zone); if (was?.risk === "pvp" && zone?.risk !== "pvp") { v.consent.delete(was.id); S.cooldown = 120; }
     S.zone = id;
   }
@@ -188,7 +215,7 @@ function open(name, arg) {
   if (name === "help") $("stats").textContent = `${Math.round(clock.fps)} images par seconde ici, ${(renderer.info.render.triangles / 1000).toFixed(0)} 000 triangles, ${renderer.info.render.calls} appels. Mesure de cet aperçu sur cet appareil, pas du jeu.`;
   $(name).querySelector("[data-close]").focus({ preventScroll: true });
 }
-function close() { if (!sheet) return; $(sheet).hidden = true; sheet = null; if (S) S.v.locked = false; clock.last = performance.now(); if (maquette) resize(); }
+function close() { if (!sheet) return; $(sheet).hidden = true; sheet = null; if (S) S.v.locked = false; clock.last = performance.now(); if (maquette) clock.redo = true; }
 
 // ------------------------------------------------------------------------------------------ donjons
 
@@ -207,6 +234,8 @@ function dungeonFrame(dt) {
   const c = $("dungeon-canvas"), w = c.clientWidth, h = c.clientHeight, r = Math.min(devicePixelRatio || 1, 2);
   if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
   shared.night.value = 0.8; maquette.update(dt, w, h);
+  // La fiche occupe un coin : le donjon se centre dans la place qui reste.
+  const card = $("dungeons").querySelector(".card").getBoundingClientRect(); if (w > h) maquette.camera.setViewOffset(w, h, -card.right / 2.4, 0, w, h); else maquette.camera.setViewOffset(w, h, 0, card.height / 2.4, w, h);
   renderer.setPixelRatio(r); renderer.setSize(w, h, false); const s = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false; renderer.render(maquette.scene, maquette.camera); renderer.shadowMap.enabled = s;
   c.getContext("2d").drawImage(renderer.domElement, 0, 0, c.width, c.height);
 }
@@ -229,7 +258,7 @@ function proofs() {
 }
 const clockText = h => `${String(Math.floor(h) % 24).padStart(2, "0")} h ${String(Math.floor(h % 1 * 60)).padStart(2, "0")}`;
 function sync() { $("hour").value = state.hour; $("hour-out").textContent = clockText(state.hour); $("tide").value = state.tide; $("tide-out").textContent = state.tide < -1.6 ? "basse" : state.tide > 0.4 ? "haute" : "mi-marée"; $("flow").checked = state.flow; $("cloud").value = state.cloud; $("tour").checked = state.tour; for (const b of $("seasons").children) b.setAttribute("aria-pressed", String(+b.dataset.s === Math.round(state.season) % 4)); }
-T.flora.seasons.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.s = i; b.textContent = s[0].toUpperCase() + s.slice(1); b.onclick = () => { state.season = i; S.flora.season(i); S.flora.last.x = 1e9; sync(); }; $("seasons").append(b); });
+T.flora.seasons.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.s = i; b.textContent = s[0].toUpperCase() + s.slice(1); b.onclick = () => { state.season = i; sync(); }; $("seasons").append(b); });
 $("hour").oninput = e => { state.hour = +e.target.value % 24; sync(); }; $("tide").oninput = e => { state.tide = +e.target.value; shared.tide.value = state.tide; sync(); }; $("cloud").oninput = e => { state.cloud = +e.target.value; };
 $("flow").onchange = e => { state.flow = e.target.checked; }; $("tour").onchange = e => { state.tour = e.target.checked; };
 setInterval(() => { if (sheet === "weather" && state.flow) sync(); }, 500);
@@ -241,7 +270,7 @@ $("dungeon-pick").onchange = e => dungeon(+e.target.value); $("dungeon-new").onc
 $("seed-form").onsubmit = e => { e.preventDefault(); const n = parseInt($("seed").value, 10); if (!(n > 0)) return; state.seed = n; state.at = null; state.found = []; close(); run(); };
 $("face").onchange = e => { state.face = +e.target.value; keep(); const at = S.world.places.find(p => p.id === "sluice_square"); state.at = [at.p[0] - 60, at.p[1] - 40, 0.6]; close(); run(); };
 document.querySelectorAll("[data-open]").forEach(b => { b.onclick = () => open(b.dataset.open); }); document.querySelectorAll("[data-close]").forEach(b => { b.onclick = close; });
-$("mini").onclick = () => open("map"); $("prompt-go").onclick = () => S.action?.go?.();
+$("mini").onclick = () => open("map"); $("again").onclick = () => { close(); arrive(); }; $("prompt-go").onclick = () => S.action?.go?.();
 addEventListener("keydown", e => {
   if (e.target.closest?.("input,select,textarea,dialog") || !S || building) return;
   if (e.key === "Escape") return close();
@@ -255,8 +284,19 @@ addEventListener("keydown", e => {
   $("pad-jump").onpointerdown = () => { if (S.v.flying) S.v.rise = 0.7; else S.v.jump(); }; for (const t of ["onpointerup", "onpointercancel", "onpointerleave"]) $("pad-jump")[t] = () => { S.v.rise = 0; };
   $("pad-run").onclick = e => { S.v.running = !S.v.running; e.currentTarget.setAttribute("aria-pressed", String(S.v.running)); }; $("pad-fly").onclick = () => S.v.fly(!S.v.flying); }
 
-function run() { return build().then(() => { sync(); window.claude?.hot?.ready?.(); }).catch(e => { building = false; console.error(e); $("loading").classList.remove("gone"); $("loading").hidden = false; $("loading").querySelector("h1").textContent = "Cette île est refusée"; $("stage-name").textContent = String(e.message || e); if (state.seed !== 813) { state.seed = 813; setTimeout(run, 2600); } }); }
+let good = { seed: 813, face: 0 };
+function run() {
+  return build().then(() => { good = { seed: state.seed, face: state.face }; sync(); }).catch(e => {
+    building = false; console.error(e);
+    $("loading").classList.remove("gone"); $("loading").hidden = false; $("loading").querySelector("h1").textContent = `L'île ${state.seed} est refusée`; $("stage-name").textContent = String(e.message || e);
+    if (state.seed === good.seed && state.face === good.face) return;
+    // On revient à la dernière île qui passait tous les contrôles.
+    Object.assign(state, good); setTimeout(() => { $("loading").querySelector("h1").textContent = "Oréa se construit"; run(); }, 3600);
+  });
+}
+$("stage").addEventListener("webglcontextlost", e => { e.preventDefault(); $("loading").classList.remove("gone"); $("loading").hidden = false; $("loading").querySelector("h1").textContent = "L'image s'est arrêtée"; $("stage-name").textContent = "La carte graphique manque de mémoire. Recharge la page, puis choisis une qualité plus basse dans Aide."; });
 requestAnimationFrame(frame);
-run();
+const hot = window.claude?.hot, start = d => { Object.assign(state, d?.carte || {}); return run(); };
+hot?.ready ? hot.ready(start) : start(hot?.data);
 // Prise en main pour les essais automatiques.
-window.aelyra = { state, get S() { return S; }, camera, renderer, clock, travel, open, close, step, draw, settle, shared, THREE, get building() { return building; } };
+window.aelyra = { state, get S() { return S; }, camera, arrive, renderer, clock, travel, open, close, step, draw, settle, shared, THREE, get building() { return building; } };

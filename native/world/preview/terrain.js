@@ -1,5 +1,5 @@
 // Sol en arbre quaternaire : des dalles d'un demi-mètre près du joueur, de cent mètres à l'horizon.
-import * as THREE from "./lib/three.module.min.js";
+import * as THREE from "three";
 import { dress } from "./look.js";
 
 const HALF = 2016;
@@ -10,13 +10,15 @@ function groundMaterial(quality) {
     key: "ground" + quality.detail,
     vertexPars: "attribute vec4 matterA, matterB; attribute vec3 tintGrass, tintEarth, tintRock, tintSand; varying vec4 vA, vB; varying vec3 vGrass, vEarth, vRock, vSand, vAt, vUp;",
     vertex: "vA = matterA; vB = matterB; vGrass = tintGrass; vEarth = tintEarth; vRock = tintRock; vSand = tintSand; vAt = (modelMatrix * vec4(transformed, 1.0)).xyz; vUp = normal;",
-    fragmentPars: `uniform sampler2D paving; varying vec4 vA, vB; varying vec3 vGrass, vEarth, vRock, vSand, vAt, vUp; float gEmber = 0.0; float gRough = 0.0, gPlate = 0.0;
+    fragmentPars: `uniform sampler2D paving, litterMap, leafTile; uniform vec2 litter; varying vec4 vA, vB; varying vec3 vGrass, vEarth, vRock, vSand, vAt, vUp; float gEmber = 0.0; float gRough = 0.0, gPlate = 0.0;
       vec4 tri(float s) { vec3 w = pow(abs(normalize(vUp)), vec3(5.0)); w /= w.x + w.y + w.z; vec4 c = texture2D(noise, vAt.xz * s) * w.y; if (w.x > 0.03) c += texture2D(noise, vAt.zy * s) * w.x; if (w.z > 0.03) c += texture2D(noise, vAt.xy * s) * w.z; return c; }
       vec3 dent(vec3 n, float s, vec2 pick) { vec3 w = pow(abs(n), vec3(5.0)); w /= w.x + w.y + w.z; vec4 q = texture2D(relief, vAt.xz * s) * 2.0 - 1.0; vec2 a = q.xy * pick.x + q.zw * pick.y; vec3 g = vec3(a.x, 0.0, a.y) * w.y;
         if (w.x > 0.05) { q = texture2D(relief, vAt.zy * s) * 2.0 - 1.0; a = q.xy * pick.x + q.zw * pick.y; g += vec3(0.0, a.y, a.x) * w.x; } if (w.z > 0.05) { q = texture2D(relief, vAt.xy * s) * 2.0 - 1.0; a = q.xy * pick.x + q.zw * pick.y; g += vec3(a.x, a.y, 0.0) * w.z; } return g; }`,
     color: `
       vec4 far = texture2D(noise, vAt.xz * 0.0043), mid = tri(0.037);
-      float away = distance(vAt, cameraPosition), near = 1.0 - smoothstep(30.0, 140.0, away);
+      float away = distance(vAt, cameraPosition), near = 1.0 - smoothstep(30.0, 140.0, away), sky = smoothstep(500.0, 1500.0, away);
+      // Vu du ciel, deux motifs larges et tournés remplacent le fin : le carrelage ne se voit pas.
+      if (sky > 0.0) mid = mix(mid, 0.5 * texture2D(noise, vec2(vAt.x * 0.0083 + vAt.z * 0.0047, vAt.z * 0.0083 - vAt.x * 0.0047)) + 0.5 * texture2D(noise, vec2(vAt.x * 0.0021 - vAt.z * 0.0139, vAt.z * 0.0021 + vAt.x * 0.0139)), sky);
       vec4 fine = near > 0.0 ? tri(0.31) : vec4(0.5);
       vec3 cGrass = pow(vGrass, vec3(2.2)), cEarth = pow(vEarth, vec3(2.2)), cRock = pow(vRock, vec3(2.2)), cSand = pow(vSand, vec3(2.2));
       float g1 = mix(0.5, fine.r, near), blades = mix(0.5, 0.5 * texture2D(noise, vAt.xz * 1.37).r + 0.5 * texture2D(noise, vAt.zx * vec2(0.71, -0.71)).r, near);
@@ -29,7 +31,7 @@ function groundMaterial(quality) {
       float bed = 0.55 * texture2D(noise, vec2((vAt.x + vAt.z) * 0.0023, high * 0.021)).b + 0.45 * texture2D(noise, vec2((vAt.x - vAt.z) * 0.007, high * 0.083)).b;
       // À plat, on voit le dessus des lits : des plaques craquelées. En pente, on voit leur tranche.
       float steep = 1.0 - smoothstep(0.74, 0.93, vUp.y), thin = mix(0.5, texture2D(noise, vec2((vAt.x + vAt.z) * 0.031, high * 0.37)).b, near); bed = mix(0.56 + 0.30 * (mid.r - 0.5), bed, 0.22 + 0.78 * steep);
-      vec4 block = tri(0.052); float crack = smoothstep(0.0, 0.09, block.g) * mix(1.0, 0.55 + 0.45 * smoothstep(0.0, 0.10, tri(0.17).g), near), streak = texture2D(noise, vec2((vAt.x + vAt.z) * 0.052, vAt.y * 0.0045)).r;
+      vec4 block = tri(0.052); float crack = smoothstep(0.0, 0.09, block.g) * mix(1.0, 0.55 + 0.45 * smoothstep(0.0, 0.10, tri(0.17).g), near); crack = mix(crack, 0.8, sky); float streak = texture2D(noise, vec2((vAt.x + vAt.z) * 0.052, vAt.y * 0.0045)).r;
       cRock *= mix(0.50, 1.22, smoothstep(0.22, 0.78, bed)) * (1.0 - 0.42 * steep * smoothstep(0.42, 0.26, thin)) * (0.74 + 0.26 * crack) * (0.84 + 0.30 * g1) * (0.80 + 0.40 * streak);
       cRock = mix(cRock, cGrass * 0.85, 0.35 * smoothstep(0.56, 0.72, mid.a + 0.25 * vUp.y - 0.1));
       // Carapace : de très grands écussons, cernes de croissance discrets, sutures sombres, lichen.
@@ -50,6 +52,16 @@ function groundMaterial(quality) {
       diffuseColor.rgb = cGrass * a.x + cEarth * a.y + cRock * a.z + cShell * a.w + cSand * b.x + cMud * b.y + cAsh * b.z + cPave * b.w;
       gEmber = ember * b.z;
       gRough = near * (0.55 * a.x + 0.70 * a.y + 0.85 * a.z + 0.40 * a.w + 0.40 * b.x + 0.35 * b.y + 0.8 * b.z + 0.25 * b.w); gPlate = b.w;
+      // Feuilles tombées : une à une de près, un tapis de loin.
+      vec4 fallen = texture2D(litterMap, (vAt.xz + 2018.0) / 4036.0); float lay = fallen.a * litter.x * (1.0 - 0.6 * b.w) * smoothstep(0.62, 0.86, vUp.y);
+      if (lay > 0.02) {
+        vec4 l1 = texture2D(leafTile, vAt.xz * 0.37), l2 = texture2D(leafTile, vec2(-vAt.z, vAt.x) * 0.31 + 0.41);
+        float o1 = smoothstep(0.0, 0.07, lay * 1.05 - l1.r), o2 = smoothstep(0.0, 0.07, lay * 0.95 - 0.12 - l2.r), blur = smoothstep(12.0, 48.0, away);
+        vec4 leaf = mix(l2, l1, o1); float on = mix(max(o1, o2), 0.80 * lay, blur);
+        vec3 tone = pow(fallen.rgb, vec3(2.2)); tone = mix(tone, tone.rrr * vec3(0.42, 0.29, 0.19), litter.y); tone *= mix(vec3(1.16, 0.90, 0.74), vec3(0.86, 1.05, 0.98), mix(leaf.b, 0.5, blur));
+        diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.25 * lay), tone * mix(0.22 + 0.98 * leaf.g, 0.74, blur), on * 0.95);
+        gRough *= 1.0 - 0.8 * on; gPlate *= 1.0 - 0.8 * on;
+      }
       // Un sol mouillé est plus sombre.
       diffuseColor.rgb *= 1.0 - 0.28 * smoothstep(1.1, 0.0, vAt.y - 1.1 - 0.5 * mid.a) * (1.0 - a.w);`,
     emissive: `
@@ -121,7 +133,7 @@ export class Terrain {
         const five = [zone(x + jx, y + jy), zone(x + reach + jx, y + jy), zone(x - reach + jx, y + jy), zone(x + jx, y + reach + jy), zone(x + jx, y - reach + jy)];
         for (let c = 0; c < 12; c++) { let s = 0; for (const z of five) s += p[z * 12 + c]; tint[k * 12 + c] = s / 5; }
       }
-      this.edge.forEach((s, e) => { const k = count + e; write(k, s, drop); tint.copyWithin(k * 12, s * 12, s * 12 + 12); });
+      this.edge.forEach((s, e) => { const k = count + e; write(k, s, geometry[s * 6 + 2] < -4 ? 0 : drop); tint.copyWithin(k * 12, s * 12, s * 12 + 12); });
       const g = new THREE.BufferGeometry(), t = new THREE.InterleavedBuffer(tint, 12);
       g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
       g.setAttribute("normal", new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nrm, 4), 3, 0, true));

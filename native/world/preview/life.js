@@ -1,5 +1,5 @@
 // Troupeaux, monstres et bêtes d'ambiance : des mannequins à la bonne taille, avec un comportement simple.
-import * as THREE from "./lib/three.module.min.js";
+import * as THREE from "three";
 import { builtMaterial, geometryOf } from "./look.js";
 
 const HOVER = { bird: 11, ray: 4.5, moth: 1.7, wisp: 1.3, veil: 2.2, mask: 1.7, fish: 0 };

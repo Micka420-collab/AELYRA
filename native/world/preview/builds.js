@@ -1,5 +1,5 @@
 // Ruines, villages, ponts, portails, seuils, portes de donjon, ressources et trouvailles.
-import * as THREE from "./lib/three.module.min.js";
+import * as THREE from "three";
 import { HAZE, builtMaterial, geometryOf, shared } from "./look.js";
 
 const place = (o, x, y, z, yaw = 0) => { o.position.set(x, z, y); o.rotation.y = -yaw; o.updateMatrix(); o.matrixAutoUpdate = false; return o; };

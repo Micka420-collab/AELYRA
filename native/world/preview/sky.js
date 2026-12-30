@@ -1,5 +1,5 @@
 // Ciel, soleil, lune, nuages, étoiles, et l'atmosphère propre à chaque zone.
-import * as THREE from "./lib/three.module.min.js";
+import * as THREE from "three";
 import { shared } from "./look.js";
 
 const raw = h => new THREE.Color().setRGB(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);

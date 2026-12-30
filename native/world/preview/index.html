@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Carte d'Oréa</title>
-<meta name="claude:search" content="Aperçu 3D explorable de la carte d'AELYRA : l'île-Titan Oréa, ses 16 zones, ruines, donjons générés, portails, troupeaux, monstres et seuils de combat entre joueurs. Même générateur que la carte Unreal, exécuté dans le navigateur.">
+<meta name="claude:search" content="Aperçu 3D explorable de la carte d'AELYRA : l'île-Titan Oréa, ses 16 zones, ruines, donjons générés, portails, troupeaux, monstres et seuils de combat entre joueurs. Le générateur C++ tourne dans le navigateur ; son intégration dans Unreal reste à faire.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -72,13 +72,16 @@
   <h3>Image</h3>
   <label class="pick">Qualité <select id="quality"></select></label>
   <p id="stats" class="soft"></p>
+  <button type="button" id="again" class="main">Revoir l'île du ciel</button>
   <h3>Ce que cet aperçu ne montre pas</h3>
   <p>Les bêtes et les monstres sont des mannequins à la bonne taille, pas les modèles du jeu. Il n'y a ni combat, ni quêtes, ni autres joueurs. Le rendu final se fera dans Unreal.</p>
 </section>
 
 <dialog id="consent" class="consent"><h2></h2><p id="consent-text"></p><div class="row"><button type="button" id="consent-no">Rester dehors</button><button type="button" id="consent-yes" class="danger">Entrer</button></div></dialog>
 
-<div id="loading"><div class="bones"></div><h1>Oréa se construit</h1><p id="stage-name">Préparation</p><div class="bar"><i id="bar"></i></div><p class="soft">L'île est sculptée ici, dans ton navigateur, par le même programme que la carte Unreal.</p></div>
-<script type="module" src="./main.js"></script>
+<div id="loading"><div class="bones"></div><h1>Oréa se construit</h1><p id="stage-name">Préparation</p><div class="bar"><i id="bar"></i></div><p class="soft">L'île est sculptée ici, dans ton navigateur, par le programme qui préparera la carte pour Unreal.</p></div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="./main.js" id="entry"></script>
+<script>document.getElementById("entry").addEventListener("error", () => { document.querySelector("#loading h1").textContent = "L'aperçu n'a pas pu démarrer"; document.getElementById("stage-name").textContent = "La bibliothèque 3D ou un fichier de l'aperçu ne s'est pas chargé. Vérifie la connexion, puis recharge la page."; });</script>
 </body>
 </html>
