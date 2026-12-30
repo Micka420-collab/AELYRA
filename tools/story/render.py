@@ -137,7 +137,7 @@ def dungeon(reader, row):
     def head(part, title):
         cond = f' *({reader.when(part["when"])})*' if part["when"] else ""
         return f'**{title}{cond}**'
-    out = [f'## {row["title"]}', "", reader.say(row["hook"]), "",
+    out = [f'## {row["title"]}', "", f'*{reader.say(row["subtitle"])}*', "", reader.say(row["hook"]), "",
            f'- **Lieu** : {data["zones"][row["zone_id"]]["name"]}, dès la semaine {row["opens_week"]}, après « {quests} »',
            f'- **Équipe conseillée par l’histoire** : {party}' + (" (raid)" if party >= 6 else ""),
            f'- **Pourquoi y retourner** : {reader.say(row["replay"])}', f'- **Titre gagné** : {row["honor"]}',
@@ -146,7 +146,10 @@ def dungeon(reader, row):
     for n, room in enumerate(row["rooms"], 1):
         out += [head(room, f'{n}. {room["name"]}'), "", f'*{reader.say(room["play"])}*', "", *map(reader.line, room["dialogue"]), ""]
     for boss in row["bosses"]:
-        out += [head(boss, f'Boss : {boss["name"]}') + f' `{boss["id"]}`', "", f'- **Qui c’est** : {reader.say(boss["who"])}',
+        out += [head(boss, f'Boss : {boss["name"]}') + f' `{boss["id"]}`', ""]
+        if boss["quest_name"]:
+            out.append(f'- **Dans la quête** : « {boss["quest_name"]} », en personne. Chaque semaine ensuite, ce qui en est resté.')
+        out += [f'- **Qui c’est** : {reader.say(boss["who"])}',
                 f'- **Ce qu’il veut** : {reader.say(boss["wants"])}', f'- **Comment cela se voit au combat** : {reader.say(boss["tell"])}', ""]
         for phase, title in zip(PHASES, ("À l’entrée", "À mi-combat", "À la fin")):
             out += [f"{title} :", "", *map(reader.line, boss[phase]), ""]
@@ -165,8 +168,11 @@ def dungeon_booklet(reader):
            "Chaque donjon se découvre dans une quête, à la portée d'une personne seule. Il reste ensuite ouvert toute l'année en version "
            "complète, sans aide ni réduction pour qui vient sans équipe : la difficulté et le butin sont dans `dungeons.json`. "
            "Les salles, les boss et les répliques changent selon les choix du serveur et les tiens, et un détail change chaque semaine.", "",
-           "| Semaine | Donjon | Boss |", "|---|---|---|"]
-    out += [f'| {d["opens_week"]} | {d["title"]} | {" / ".join(b["name"] for b in d["bosses"])} |' for d in rows]
+           "Un boss peut porter deux noms. Dans la quête, on affronte la personne elle-même. Chaque semaine ensuite, on affronte ce qui en est resté, "
+           "avec la même fiche de combat.", "",
+           "| Semaine | Donjon | Boss de la semaine | Dans la quête, quand le nom change |", "|---|---|---|---|"]
+    out += [f'| {d["opens_week"]} | {d["title"]} | {" / ".join(b["name"] for b in d["bosses"])} | {" / ".join(b["quest_name"] for b in d["bosses"] if b["quest_name"])} |'
+            for d in rows]
     for row in rows:
         out += ["", *dungeon(reader, row)]
     return "\n".join(out).rstrip() + "\n"

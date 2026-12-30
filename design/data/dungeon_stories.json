@@ -4,7 +4,8 @@
   "records": [
     {
       "id": "dg_underways",
-      "title": "Les Dessous d’Oréa",
+      "title": "Les Maillons d’Oréa",
+      "subtitle": "La relève n’est jamais venue",
       "zone_id": "orea_underways",
       "opens_week": 4,
       "story_quests": ["q_under_orea"],
@@ -95,7 +96,8 @@
     },
     {
       "id": "dg_memory_gallery",
-      "title": "La Galerie des Murmures",
+      "title": "Galerie des Murmures",
+      "subtitle": "Rien ne s’est passé ici",
       "zone_id": "memory_gallery",
       "opens_week": 6,
       "story_quests": ["q_doors"],
@@ -149,7 +151,7 @@
       "bosses": [
         {
           "id": "forget_watcher",
-          "name": "Le Veilleur d’Oubli",
+          "name": "Veilleur d’Oubli",
           "who": "L’employé modèle d’une ville qui voulait dormir. On lui a dit : « Rien ne s’est passé ici. » Il y veille.",
           "wants": "Une autre consigne, enfin.",
           "tell": "Il efface une chose à la fois : une porte, un bruit, un allié. Ce qu’on nomme à voix haute revient.",
@@ -181,7 +183,8 @@
     },
     {
       "id": "dg_low_sluices",
-      "title": "Ce que la tempête a laissé",
+      "title": "Sous les Vannes-Basses",
+      "subtitle": "Ce que la tempête a laissé",
       "zone_id": "low_sluices",
       "opens_week": 14,
       "story_quests": ["q_sluice_standing", "q_sluice_terraces", "q_sluice_port", "q_sluice_roofs"],
@@ -418,6 +421,7 @@
     {
       "id": "dg_thousand_names",
       "title": "La Nuit des Mille Noms",
+      "subtitle": "Il manque toujours un nom",
       "zone_id": "memory_gallery",
       "opens_week": 13,
       "story_quests": ["q_raid"],
@@ -468,7 +472,7 @@
       "bosses": [
         {
           "id": "thousand_faces",
-          "name": "Le Gardien des Mille Visages",
+          "name": "Gardien des Mille Visages",
           "who": "Un registre à qui personne n’a jamais dit : « C’est complet. »",
           "wants": "Vérifier, encore, jusqu’à ce que le compte soit bon.",
           "tell": "À chaque visage frappé, il grandit. À chaque visage reconnu, il rapetisse. L’équipe doit se partager les noms.",
@@ -500,7 +504,8 @@
     },
     {
       "id": "dg_absent_house",
-      "title": "La maison de l’hôte",
+      "title": "La Maison de l’hôte",
+      "subtitle": "Personne ne se lève de table",
       "zone_id": "silent_city",
       "opens_week": 17,
       "story_quests": ["q_absent_house"],
@@ -551,6 +556,7 @@
         {
           "id": "absent_host",
           "name": "L’Habit vide",
+          "quest_name": "L’hôte sans visage",
           "who": "L’habitude de garder les gens. Elle est restée quand Tessane, elle, avait compris.",
           "wants": "Que personne ne se lève de table.",
           "tell": "Il grandit à chaque assiette refusée, il guérit à chaque assiette vidée. Le battre demande de partager, donc de se faire confiance.",
@@ -581,7 +587,8 @@
     },
     {
       "id": "dg_oath_registry",
-      "title": "Un mot par nuit",
+      "title": "Le Greffe des Serments",
+      "subtitle": "Un mot par nuit",
       "zone_id": "oath_registry",
       "opens_week": 21,
       "story_quests": ["q_oath_clerk"],
@@ -632,6 +639,7 @@
         {
           "id": "oath_clerk",
           "name": "La Rature",
+          "quest_name": "Le Greffier",
           "who": "Ce que le Greffier était, tel que ses propres ratures s’en souviennent.",
           "wants": "Que plus rien ne fasse mal.",
           "tell": "Il retire un mot, et le geste qui va avec. Sans « sauter », on ne saute plus. On le lui reprend en le disant ensemble.",
@@ -662,7 +670,8 @@
     },
     {
       "id": "dg_rusted_anchor",
-      "title": "La plaie de Cindre",
+      "title": "L’Ancre rouillée",
+      "subtitle": "Quelqu’un d’autre s’en occupera",
       "zone_id": "cindre_wound",
       "opens_week": 28,
       "story_quests": ["q_wound"],
@@ -708,7 +717,7 @@
       "bosses": [
         {
           "id": "rust_knot",
-          "name": "Le Nœud de rouille",
+          "name": "Nœud de rouille",
           "who": "Trois cents ans de « quelqu’un d’autre s’en occupera ».",
           "wants": "Qu’on ne le regarde pas.",
           "tell": "Il grossit dans le dos des gens. Tant que quelqu’un le regarde en face, il ne peut pas pousser.",
@@ -740,6 +749,7 @@
     {
       "id": "dg_mute_furnace",
       "title": "Le Haut-Fourneau muet",
+      "subtitle": "L’équipe de nuit",
       "zone_id": "cindre_forges",
       "opens_week": 31,
       "story_quests": ["q_furnace"],
@@ -790,6 +800,7 @@
         {
           "id": "furnace_foreman",
           "name": "L’Armure de coulée",
+          "quest_name": "Contremaître Grièche",
           "who": "L’armure de Grièche, qui a pris l’habitude de descendre et n’attend plus qu’il soit dedans.",
           "wants": "Que le feu ne s’arrête pas, même sans bonne raison.",
           "tell": "Elle refait tous ses gestes de travail, dans l’ordre. Un vrai contremaître connaît le geste suivant, et le crie.",
@@ -820,7 +831,8 @@
     },
     {
       "id": "dg_halmyre_gate",
-      "title": "Le couloir des veilles",
+      "title": "Le Couloir des veilles",
+      "subtitle": "La relève repasse l’examen",
       "zone_id": "halmyre_gate",
       "opens_week": 37,
       "story_quests": ["q_last_vigil"],
@@ -902,7 +914,8 @@
     },
     {
       "id": "dg_cut_bridge",
-      "title": "Le pont qui crie",
+      "title": "Le Pont qui crie",
+      "subtitle": "Cette fois, j’ai ajouté une chute",
       "zone_id": "cut_bridge",
       "opens_week": 38,
       "story_quests": ["q_cut_bridge"],
@@ -982,7 +995,8 @@
     },
     {
       "id": "dg_dead_beacon",
-      "title": "La tour qui disait que tout va bien",
+      "title": "Le Phare mort",
+      "subtitle": "La tour qui disait que tout va bien",
       "zone_id": "star_ridge",
       "opens_week": 42,
       "story_quests": ["q_dead_beacon"],
@@ -1062,7 +1076,8 @@
     },
     {
       "id": "dg_breach",
-      "title": "Tous les coups frappés",
+      "title": "Le Couloir d’en face",
+      "subtitle": "Tous les coups frappés",
       "zone_id": "breach",
       "opens_week": 50,
       "story_quests": ["q_breach"],
@@ -1114,6 +1129,7 @@
         {
           "id": "first_knock",
           "name": "Le Coup sans réponse",
+          "quest_name": "Le Premier Coup",
           "who": "Quelqu’un qui a frappé, une fois, il y a longtemps, et qui a cru que personne n’était là.",
           "wants": "Une réponse. N’importe laquelle, sauf le silence.",
           "tell": "Chaque coup reçu le grandit. On l’épuise en lui répondant : son rythme, sa voix, puis son nom.",

@@ -219,16 +219,16 @@
   function dungeonList() {
     const w = world(), open = D.dungeons.filter(d => E.dungeonOpen(d, year.state, w));
     return [h('h1', {}, 'Donjons'), h('p', { class: 'lead' }, open.length ? `${open.length} sur ${D.dungeons.length} ouverts. Leur récit change avec les votes, avec tes choix et chaque semaine.` : 'Le premier s’ouvre avec l’histoire, au chapitre deux.'),
-      h('div', { class: 'list' }, open.map(d => h('article', {}, h('h3', {}, d.title), h('p', { class: 'meta' }, D.zones[d.zone]), h('p', {}, say(d.hook)), button('Y descendre', () => { play = { kind: 'dungeon', d, team: false }; if (!year.words.includes(d.id)) year.words = [...year.words, d.id]; render(); top(); }, 'plain')))),
+      h('div', { class: 'list' }, open.map(d => h('article', {}, h('h3', {}, d.title), h('p', { class: 'meta' }, `${D.zones[d.zone]} · ${say(d.subtitle)}`), h('p', {}, say(d.hook)), button('Y descendre', () => { play = { kind: 'dungeon', d, team: false }; if (!year.words.includes(d.id)) year.words = [...year.words, d.id]; render(); top(); }, 'plain')))),
       year.words.length > 0 && [h('h2', {}, 'Les mots trouvés au fond'), h('p', { class: 'lead' }, D.dungeons.filter(d => year.words.includes(d.id)).map(d => E.visit(d, year.state, w).secret.word).join(' · ')), h('p', { class: 'meta' }, `${year.words.length} sur ${D.dungeons.length}, une écriture d’enfant`)]];
   }
   function dungeonView() {
     const { d, team } = play, v = E.visit(d, year.state, world());
-    return [h('h1', {}, d.title), h('p', { class: 'meta' }, D.zones[d.zone]), h('p', { class: 'lead' }, say(team ? d.group : d.solo)),
+    return [h('h1', {}, d.title), h('p', { class: 'meta' }, `${D.zones[d.zone]} · ${say(d.subtitle)}`), h('p', { class: 'lead' }, say(team ? d.group : d.solo)),
       button(team ? 'Relire seul' : 'Relire en équipe', () => { play.team = !team; render(); }, 'plain'),
       v.rooms.map(r => h('section', { class: 'step' }, h('h3', {}, say(r.name)), h('p', { class: 'meta' }, say(r.play)), r.when && h('p', { class: 'note why' }, why(r.when)), r.lines.map(line), others(r.dialogue.filter(x => !r.lines.includes(x))),
         v.secret.room_id === r.id && h('div', { class: 'stele' }, say(v.secret.text), h('small', {}, `Le mot : « ${v.secret.word} »`)))),
-      h('section', { class: 'step' }, h('h3', {}, say(v.boss.name)), h('p', { class: 'meta' }, `${say(v.boss.who)} ${say(v.boss.wants)}`), v.boss.when && h('p', { class: 'note why' }, why(v.boss.when)), v.phases.map((lines, i) => [h('p', { class: 'note' }, ['À l’entrée', 'À la moitié du combat', 'À la fin'][i]), lines.map(line)])),
+      h('section', { class: 'step' }, h('h3', {}, say(v.boss.name)), h('p', { class: 'meta' }, `${say(v.boss.who)} ${say(v.boss.wants)}`), v.boss.quest_name && h('p', { class: 'note' }, `Dans la quête : ${say(v.boss.quest_name)}. Depuis, voici ce qui en est resté.`), v.boss.when && h('p', { class: 'note why' }, why(v.boss.when)), v.phases.map((lines, i) => [h('p', { class: 'note' }, ['À l’entrée', 'À la moitié du combat', 'À la fin'][i]), lines.map(line)])),
       h('section', { class: 'step' }, h('h3', {}, 'Cette semaine seulement'), h('p', {}, say(v.echo)))];
   }
 

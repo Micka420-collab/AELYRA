@@ -44,6 +44,11 @@ def check_dungeons(data, graph, closing):
         check({scripts[q]["opens_week"] for q in quests} == {dungeon["opens_week"]}, f"{name} : ne s'ouvre pas avec sa quête")
         check(name.startswith("dg_") and dungeon["zone_id"] in data["zones"], f"{name} : identifiant ou zone")
         check(dungeon["npc_id"] in data["npcs"], f"{name} : PNJ inconnu")
+        check(name in data["fights"] and data["fights"][name]["name"] == dungeon["title"], f"{name} : absent de dungeons.json, ou sous un autre nom")
+        for boss in dungeon["bosses"]:
+            fight = data["creatures"].get(boss["id"])
+            check(fight and fight["name"] == (boss["quest_name"] or boss["name"]), f'{name} : {boss["id"]} sans fiche, ou sous un autre nom')
+            check(boss["quest_name"] != boss["name"], f'{name} : {boss["id"]}, deux fois le même nom')
         quest_id, step = played[name]
         check(step["kind"] != "dungeon" or step["foe_id"] in {b["id"] for b in dungeon["bosses"]}, f"{quest_id} : autre boss que {name}")
         check(len(set(dungeon["echoes"])) == len(dungeon["echoes"]) == ECHOES, f"{name} : il faut {ECHOES} échos différents")

@@ -27,11 +27,11 @@ LINE = {"id": REQUIRED, "speaker": REQUIRED, "text": REQUIRED, "when": None}
 VARIANT = {"when": REQUIRED, "items": REQUIRED}
 JOURNAL_NOTE = {"text": REQUIRED, "when": None}
 
-DUNGEON = {"id": REQUIRED, "title": REQUIRED, "zone_id": REQUIRED, "opens_week": REQUIRED, "story_quests": REQUIRED,
+DUNGEON = {"id": REQUIRED, "title": REQUIRED, "subtitle": REQUIRED, "zone_id": REQUIRED, "opens_week": REQUIRED, "story_quests": REQUIRED,
            "npc_id": REQUIRED, "hook": REQUIRED, "replay": REQUIRED, "solo": REQUIRED, "group": REQUIRED, "honor": REQUIRED,
            "rooms": REQUIRED, "bosses": REQUIRED, "echoes": REQUIRED, "secrets": REQUIRED}
 ROOM = {"id": REQUIRED, "name": REQUIRED, "play": REQUIRED, "foe_id": None, "when": None, "dialogue": REQUIRED}
-BOSS = {"id": REQUIRED, "name": REQUIRED, "who": REQUIRED, "wants": REQUIRED, "tell": REQUIRED, "when": None,
+BOSS = {"id": REQUIRED, "name": REQUIRED, "quest_name": None, "who": REQUIRED, "wants": REQUIRED, "tell": REQUIRED, "when": None,
         "enter": REQUIRED, "half": REQUIRED, "end": REQUIRED}
 SECRET = {"room_id": REQUIRED, "word": REQUIRED, "text": REQUIRED, "when": None}
 

@@ -12,7 +12,7 @@
 | `design/data/server_choices.json` | Tempête et mémoire de l'année : options, seuils et issues. |
 | `design/data/world_state.json` | Compteurs du serveur que les quêtes font évoluer. |
 | `design/data/lexicon.json` | Le mot affiché pour `{titan}` et `{titans}`. |
-| `design/data/dungeon_stories.json` | Salles, boss, détails de la semaine et secrets des douze donjons. La difficulté et le butin sont dans `dungeons.json`. |
+| `design/data/dungeon_stories.json` | Salles, boss, détails de la semaine et secrets des douze donjons. La difficulté et le butin sont dans `dungeons.json`, sous le même nom. |
 | `design/data/missions.json` | Missions du tableau hebdomadaire, avec les règles du tableau en tête de fichier. |
 | `design/data/meetings.json` | Rencontres qui remplacent l'imprévu d'une mission déjà vécue. |
 | `design/data/ruins.json` | Stèle, cœur et voix des 36 ruines, avec les règles du carnet en tête de fichier. Les lieux et les noms viennent de la carte. |
@@ -39,6 +39,31 @@ Chaque texte a une clé stable, par exemple `q_bell.clue.share_clue.r01`. La fon
 - Un refus ne modifie rien.
 - Changer de voie au milieu de « Trois mensonges » ramène à la première étape de la nouvelle voie, sans bloquer.
 - L'or et le nombre d'objets ne dépendent jamais d'un choix.
+
+## Les donjons et leurs boss
+
+Un donjon porte le même nom dans l'histoire et dans `dungeons.json`, avec un sous-titre à afficher en dessous (`subtitle`). Un boss a un seul identifiant et une seule fiche de combat, mais parfois deux noms :
+
+- `quest_name` est le nom de la quête, où l'on affronte la personne elle-même. C'est celui de `creatures.json`.
+- `name` est le nom de chaque semaine ensuite, où l'on affronte ce qui en est resté.
+- Quand `quest_name` est absent, `name` sert toujours. Le contrôle refuse tout autre écart.
+
+`tell` dit comment le boss se bat. Pour le Casque rouge, le Gardien de la chaîne, le Chœur noyé, l'Écho de la balise et le Premier Coup, le combat joue déjà cette règle. Pour les dix autres, il en reprend les mots et les gestes annoncés, mais pas la règle. Une proposition simple pour chacun, à écrire dans le champ `trait` de `creature_combat.json` et à régler en combat :
+
+| Boss | Ce que le récit annonce | Règle proposée |
+|---|---|---|
+| `forget_watcher` | Il efface un allié. Ce que l'on nomme revient. | Une personne de l'équipe disparaît aux yeux des autres jusqu'à ce que quelqu'un vienne à trois mètres d'elle. |
+| `thousand_faces` | L'équipe doit se partager les noms. | Une interruption ne compte que si elle vient d'une autre personne que la précédente. |
+| `slope_mother` | Chaque œuf calé l'apaise. | Des œufs roulent vers le bord. Se placer dessus les arrête, et chaque œuf arrêté réduit sa puissance. |
+| `lock_warden` | On ouvre plus de choses qu'il n'a de mains. | Trois leviers et deux mains : tenir les trois en même temps le laisse sans garde. |
+| `absent_host` | Il grandit à chaque assiette refusée. | Une assiette partagée à deux ne blesse personne. Une assiette évitée le renforce. |
+| `oath_clerk` | Il retire un mot et le geste qui va avec. | Une compétence se verrouille jusqu'à ce que deux personnes utilisent la même en moins d'une seconde. |
+| `rust_knot` | Il ne pousse que si personne ne le regarde. | Il se soigne quand aucune personne debout n'est tournée vers lui. |
+| `furnace_foreman` | Il refait ses gestes dans l'ordre. | Ses attaques suivent un ordre fixe, toujours le même, au lieu d'être choisies. |
+| `last_vigil` | Un pas en avant, un pas en arrière, jamais trois. | Elle ne quitte pas son poste et ne poursuit personne au-delà de deux pas. |
+| `bridge_keeper` | Il retire la planche où l'on va poser le pied. | Chaque planche tombée laisse un trou pour le reste du combat. |
+
+Seul, une règle qui demande deux personnes se joue autrement : l'assiette et le mot se rendent avec une esquive réussie, l'allié effacé n'existe pas, et l'interruption compte toujours.
 
 ## Le tableau des missions
 

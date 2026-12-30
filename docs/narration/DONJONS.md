@@ -4,22 +4,26 @@ Ce livret est produit par `python -m tools.story.render` depuis `design/data`. C
 
 Chaque donjon se découvre dans une quête, à la portée d’une personne seule. Il reste ensuite ouvert toute l’année en version complète, sans aide ni réduction pour qui vient sans équipe : la difficulté et le butin sont dans `dungeons.json`. Les salles, les boss et les répliques changent selon les choix du serveur et les tiens, et un détail change chaque semaine.
 
-| Semaine | Donjon | Boss |
-|---|---|---|
-| 4 | Les Dessous d’Oréa | Le Casque rouge |
-| 6 | La Galerie des Murmures | Le Veilleur d’Oubli |
-| 13 | La Nuit des Mille Noms | Le Gardien des Mille Visages |
-| 14 | Ce que la tempête a laissé | Le Gardien de la chaîne / La Mère de la Pente / Le Portier du sas / Le Chœur noyé |
-| 17 | La maison de l’hôte | L’Habit vide |
-| 21 | Un mot par nuit | La Rature |
-| 28 | La plaie de Cindre | Le Nœud de rouille |
-| 31 | Le Haut-Fourneau muet | L’Armure de coulée |
-| 37 | Le couloir des veilles | La Dernière Veilleuse |
-| 38 | Le pont qui crie | Le Gardien du pont |
-| 42 | La tour qui disait que tout va bien | L’Écho de la balise |
-| 50 | Tous les coups frappés | Le Coup sans réponse |
+Un boss peut porter deux noms. Dans la quête, on affronte la personne elle-même. Chaque semaine ensuite, on affronte ce qui en est resté, avec la même fiche de combat.
 
-## Les Dessous d’Oréa
+| Semaine | Donjon | Boss de la semaine | Dans la quête, quand le nom change |
+|---|---|---|---|
+| 4 | Les Maillons d’Oréa | Le Casque rouge |  |
+| 6 | Galerie des Murmures | Veilleur d’Oubli |  |
+| 13 | La Nuit des Mille Noms | Gardien des Mille Visages |  |
+| 14 | Sous les Vannes-Basses | Le Gardien de la chaîne / La Mère de la Pente / Le Portier du sas / Le Chœur noyé |  |
+| 17 | La Maison de l’hôte | L’Habit vide | L’hôte sans visage |
+| 21 | Le Greffe des Serments | La Rature | Le Greffier |
+| 28 | L’Ancre rouillée | Nœud de rouille |  |
+| 31 | Le Haut-Fourneau muet | L’Armure de coulée | Contremaître Grièche |
+| 37 | Le Couloir des veilles | La Dernière Veilleuse |  |
+| 38 | Le Pont qui crie | Le Gardien du pont |  |
+| 42 | Le Phare mort | L’Écho de la balise |  |
+| 50 | Le Couloir d’en face | Le Coup sans réponse | Le Premier Coup |
+
+## Les Maillons d’Oréa
+
+*La relève n’est jamais venue*
 
 Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour de la chaîne. Personne ne leur a dit qu’ils pouvaient rentrer.
 
@@ -96,7 +100,9 @@ Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour d
 - Le réfectoire des ancriers : Sous la table du réfectoire, à hauteur de genou, un mot d’une écriture d’enfant. On le touche. L’encre tache encore. Le mot : « Si ».
 
 
-## La Galerie des Murmures
+## Galerie des Murmures
+
+*Rien ne s’est passé ici*
 
 Les noms d’Oréa descendent dans la Galerie. Quelqu’un doit les ramasser avant qu’une vieille consigne ne les efface pour de bon.
 
@@ -136,7 +142,7 @@ Les noms d’Oréa descendent dans la Galerie. Quelqu’un doit les ramasser ava
 - *Récit* : Ici, le dernier mot prononcé reste jusqu’au suivant. Le dernier, c’était « zut ». Il tourne depuis deux siècles.
 - *Récit* : Un prénom tombe dans ta manche. Tu le dis tout haut. Quelque part dans la ville, quelqu’un se retourne.
 
-**Boss : Le Veilleur d’Oubli** `forget_watcher`
+**Boss : Veilleur d’Oubli** `forget_watcher`
 
 - **Qui c’est** : L’employé modèle d’une ville qui voulait dormir. On lui a dit : « Rien ne s’est passé ici. » Il y veille.
 - **Ce qu’il veut** : Une autre consigne, enfin.
@@ -168,6 +174,8 @@ Les noms d’Oréa descendent dans la Galerie. Quelqu’un doit les ramasser ava
 
 
 ## La Nuit des Mille Noms
+
+*Il manque toujours un nom*
 
 Au fond de la Galerie, un registre garde les visages de tous les oubliés. Il attendait une vérification. On la lui doit chaque semaine, et il faut y aller à plusieurs.
 
@@ -206,7 +214,7 @@ Au fond de la Galerie, un registre garde les visages de tous les oubliés. Il at
 
 - *Récit* : Un masque en colère et un masque de vieille femme. Ils ne se parlent plus depuis trois siècles. C’est à propos d’un saladier.
 
-**Boss : Le Gardien des Mille Visages** `thousand_faces`
+**Boss : Gardien des Mille Visages** `thousand_faces`
 
 - **Qui c’est** : Un registre à qui personne n’a jamais dit : « C’est complet. »
 - **Ce qu’il veut** : Vérifier, encore, jusqu’à ce que le compte soit bon.
@@ -237,7 +245,9 @@ Au fond de la Galerie, un registre garde les visages de tous les oubliés. Il at
 - La grande tablée : Sur la nappe, entre deux assiettes, un mot que l’on prend d’abord pour une tache. Il est à l’envers, comme écrit par quelqu’un assis en face. Le mot : « lit ».
 
 
-## Ce que la tempête a laissé
+## Sous les Vannes-Basses
+
+*Ce que la tempête a laissé*
 
 La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au fond, quelque chose s’est installé. Ce n’est pas la même chose selon ce que la ville a choisi.
 
@@ -418,7 +428,9 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 - Les stalles *(si « Les rues noyées »)* : Sur une partition, à la place des paroles, un mot. Tout le reste a été lavé par l’eau. Celui-là, non. Le mot : « ceci ».
 
 
-## La maison de l’hôte
+## La Maison de l’hôte
+
+*Personne ne se lève de table*
 
 À Tessane, une maison a mille chambres d’amis. Certains soirs, l’habit vide se relève et remet la table pour tout le monde. Il ne demande plus si l’on a faim.
 
@@ -458,6 +470,7 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 
 **Boss : L’Habit vide** `absent_host`
 
+- **Dans la quête** : « L’hôte sans visage », en personne. Chaque semaine ensuite, ce qui en est resté.
 - **Qui c’est** : L’habitude de garder les gens. Elle est restée quand Tessane, elle, avait compris.
 - **Ce qu’il veut** : Que personne ne se lève de table.
 - **Comment cela se voit au combat** : Il grandit à chaque assiette refusée, il guérit à chaque assiette vidée. Le battre demande de partager, donc de se faire confiance.
@@ -486,7 +499,9 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 - Les chambres d’amis : Sous le lit d’enfant, sur le bois, un mot. Le lit n’a jamais servi. L’encre, elle, colle aux doigts. Le mot : « nous ».
 
 
-## Un mot par nuit
+## Le Greffe des Serments
+
+*Un mot par nuit*
 
 Le Greffe des Serments est rangé. Trop. Les mots que le Greffier a rayés pendant six cents ans n’ont pas disparu. Ils sont derrière les étagères, noirs, pointus, vexés.
 
@@ -526,6 +541,7 @@ Le Greffe des Serments est rangé. Trop. Les mots que le Greffier a rayés penda
 
 **Boss : La Rature** `oath_clerk`
 
+- **Dans la quête** : « Le Greffier », en personne. Chaque semaine ensuite, ce qui en est resté.
 - **Qui c’est** : Ce que le Greffier était, tel que ses propres ratures s’en souviennent.
 - **Ce qu’il veut** : Que plus rien ne fasse mal.
 - **Comment cela se voit au combat** : Il retire un mot, et le geste qui va avec. Sans « sauter », on ne saute plus. On le lui reprend en le disant ensemble.
@@ -554,7 +570,9 @@ Le Greffe des Serments est rangé. Trop. Les mots que le Greffier a rayés penda
 - La marge : Sous le canard, un mot. Le Greffier jure qu’il ne l’a jamais rayé. « Je n’ai jamais osé, dit-il. Il n’était pas à moi. » Le mot : « aussi ».
 
 
-## La plaie de Cindre
+## L’Ancre rouillée
+
+*Quelqu’un d’autre s’en occupera*
 
 Au milieu de Cindre, un puits descend dans la chair du Titan. Une Ancre y a rouillé trois cents ans, parce que tout le monde signait « idem ». Il reste de la rouille à ôter.
 
@@ -590,7 +608,7 @@ Au milieu de Cindre, un puits descend dans la chair du Titan. Une Ancre y a roui
 - *Récit* *(après « Leur retirer les limes des mains, une par une »)* : Quelqu’un avait retiré ces limes des mains, une par une, doucement. C’était toi. Elles sont encore tièdes.
 - *Récit* *(après « Prendre leur place, un quart d’heure chacun »)* : À la craie, sur la pierre : « Brune, un quart d’heure. Toi, un quart d’heure. » Et dessous, une longue liste de gens qui ont fait pareil.
 
-**Boss : Le Nœud de rouille** `rust_knot`
+**Boss : Nœud de rouille** `rust_knot`
 
 - **Qui c’est** : Trois cents ans de « quelqu’un d’autre s’en occupera ».
 - **Ce qu’il veut** : Qu’on ne le regarde pas.
@@ -621,6 +639,8 @@ Au milieu de Cindre, un puits descend dans la chair du Titan. Une Ancre y a roui
 
 
 ## Le Haut-Fourneau muet
+
+*L’équipe de nuit*
 
 La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un Titan, et elle a gardé la faim. La nuit, elle rallume un tuyau, juste un, pour voir si quelqu’un écoute.
 
@@ -660,6 +680,7 @@ La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un Titan
 
 **Boss : L’Armure de coulée** `furnace_foreman`
 
+- **Dans la quête** : « Contremaître Grièche », en personne. Chaque semaine ensuite, ce qui en est resté.
 - **Qui c’est** : L’armure de Grièche, qui a pris l’habitude de descendre et n’attend plus qu’il soit dedans.
 - **Ce qu’il veut** : Que le feu ne s’arrête pas, même sans bonne raison.
 - **Comment cela se voit au combat** : Elle refait tous ses gestes de travail, dans l’ordre. Un vrai contremaître connaît le geste suivant, et le crie.
@@ -688,7 +709,9 @@ La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un Titan
 - Le vestiaire : Au fond du plus petit tablier, dans la poche, une seule lettre. Mais tracée comme un mot. Avec un point d’encre à côté, qui sèche mal. Le mot : « a ».
 
 
-## Le couloir des veilles
+## Le Couloir des veilles
+
+*La relève repasse l’examen*
 
 La Dernière Veilleuse s’est assise. Elle ne donne pas sa place pour autant. Qui veut prendre la garde doit d’abord traverser son couloir, et tenir trois minutes devant elle.
 
@@ -757,7 +780,9 @@ La Dernière Veilleuse s’est assise. Elle ne donne pas sa place pour autant. Q
 - Les lampes de l’an un : Sous une lampe de berceau, un mot. La Dernière Veilleuse le connaît. « Je l’ai vu en arrivant, dit-elle. J’ai cru que c’était pour moi. » Le mot : « gardé ».
 
 
-## Le pont qui crie
+## Le Pont qui crie
+
+*Cette fois, j’ai ajouté une chute*
 
 Le dernier pont entre deux Titans n’est jamais tombé. Josué a crié trois cents ans pour qu’on le croie. Il n’a plus besoin de le faire. Il a encore envie.
 
@@ -824,7 +849,9 @@ Le dernier pont entre deux Titans n’est jamais tombé. Josué a crié trois ce
 - Les poutres peintes : Sur une poutre peinte, à la place de la fissure, un tout petit mot. Josué ne l’a pas mis. Il est vexé : c’est mieux fait que le reste. Le mot : « la ».
 
 
-## La tour qui disait que tout va bien
+## Le Phare mort
+
+*La tour qui disait que tout va bien*
 
 Dans la balise d’Oréa, une lueur a répété le même mensonge pendant huit cents ans. On l’a fait taire. Mais un écho, ça revient, dès que quelqu’un lui fournit la phrase.
 
@@ -891,7 +918,9 @@ Dans la balise d’Oréa, une lueur a répété le même mensonge pendant huit c
 - La chambre de la lampe : Sur la vitre de la lampe, à l’intérieur, un mot tracé au doigt dans la suie. Quand la lampe s’allume, il se projette sur la mer. Personne n’avait levé les yeux. Le mot : « lumière ».
 
 
-## Tous les coups frappés
+## Le Couloir d’en face
+
+*Tous les coups frappés*
 
 Le Premier Coup s’est tu. Mais on a frappé pendant huit cents ans, de chaque côté de deux portes. Dans le couloir de la Fracture, tous les autres attendent encore qu’on leur réponde.
 
@@ -932,6 +961,7 @@ Le Premier Coup s’est tu. Mais on a frappé pendant huit cents ans, de chaque 
 
 **Boss : Le Coup sans réponse** `first_knock`
 
+- **Dans la quête** : « Le Premier Coup », en personne. Chaque semaine ensuite, ce qui en est resté.
 - **Qui c’est** : Quelqu’un qui a frappé, une fois, il y a longtemps, et qui a cru que personne n’était là.
 - **Ce qu’il veut** : Une réponse. N’importe laquelle, sauf le silence.
 - **Comment cela se voit au combat** : Chaque coup reçu le grandit. On l’épuise en lui répondant : son rythme, sa voix, puis son nom.
