@@ -8,7 +8,7 @@ Sommaire : [gamme](#la-gamme), [prix](#les-prix), [règles pour les joueurs](#po
 
 ## Première collection
 
-Aucune pièce n'est terminée : les soixante-six sont encore à l'état `brief`. Les six épées viennent d'abord, une par atelier. L'atelier 3D (`tools/ateliers/`) écrit leurs formes et leurs matières en code ; la première, Tranchefile, y est en cours. Leurs images, leurs fichiers et leurs mesures seront listés ici une fois chaque épée relue de près.
+Aucune pièce n'est terminée : les soixante-six sont encore à l'état `brief`. Les six épées viennent d'abord, une par atelier ; leurs formes et leurs matières s'écrivent en code, et arrivent dans une autre pull request. Leurs images, leurs fichiers et leurs mesures seront listés ici une fois chaque épée relue de près.
 
 ## La gamme
 
