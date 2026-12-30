@@ -2,6 +2,7 @@
 //!
 //! Rien n'est écrit en dur : tout vient de `design/data`. Une donnée incohérente empêche de démarrer, avec une phrase claire.
 use crate::Ms;
+use aelyra_wire::Pace;
 use serde_json::Value as Json;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -84,6 +85,40 @@ pub struct Timings {
     pub parked: Ms,
     pub ledger: Ms,
     pub retry: Ms,
+}
+
+impl Timings {
+    /// Ce qu'un serveur de zone doit tenir. Il renonce à un départ avant que nous ne renoncions à sa réponse.
+    pub fn pace(&self) -> Pace {
+        let ms = |v: Ms| u32::try_from(v).unwrap_or(u32::MAX);
+        Pace {
+            lease: ms(self.lease),
+            silence: ms(self.zone_silence),
+            linger: ms(self.linger),
+            linger_fight: ms(self.linger_fight),
+            parked: ms(self.parked),
+            leave: ms(self.leave * 2 / 3),
+        }
+    }
+}
+
+/// Le plus long bail qu'un serveur de zone puisse encore tenir, à écrire sur le disque.
+///
+/// Un bail raccourci entre deux vies du Royaume ne raccourcit pas ceux que la vie d'avant a donnés : tant qu'ils courent,
+/// c'est l'ancien qu'il faut attendre après une mort brutale.
+#[derive(Clone, Copy, Debug)]
+pub struct Promise {
+    lease: Ms,
+    older: Ms,
+    until: Ms,
+}
+impl Promise {
+    pub fn new(older: Ms, lease: Ms, now: Ms) -> Self {
+        Self { lease, older, until: now + older }
+    }
+    pub fn longest(&self, now: Ms) -> Ms {
+        if now < self.until { self.lease.max(self.older) } else { self.lease }
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -311,7 +346,10 @@ impl Rules {
             },
         };
         need(rules.lap >= 4 && rules.crossing > 2 * rules.gangway && rules.crossing <= rules.lap / 4, "ronde.json : horaires impossibles")?;
-        need(rules.times.lease_margin > 0 && rules.times.ticket + rules.times.answer < Ms::MAX / 2, "timings_ms : durées impossibles")?;
+        let t = &rules.times;
+        need(t.lease_margin > 0 && t.ticket + t.answer < Ms::MAX / 2, "timings_ms : durées impossibles")?;
+        // Une zone bat toutes les deux secondes : il lui faut le temps de manquer un battement sans perdre tout le monde.
+        need(t.zone_silence >= 3000 && t.lease >= 2 * t.zone_silence && t.lease < 1 << 31, "timings_ms : un bail doit durer au moins deux silences de zone")?;
         need(rules.scaling.every > 0, "scaling : « every_ms » ne peut pas être nul")?;
         // Le plus grand donjon doit pouvoir accueillir un groupe entier, et une instance ce même groupe.
         let biggest = rows(&dungeons, "records", "dungeons.json")?.iter().filter_map(|d| d["group_max"].as_u64()).max().unwrap_or(0) as usize;

@@ -5,7 +5,10 @@
 //! tombent, que des processus meurent, se figent ou redémarrent. Après chaque événement, on vérifie ce qui doit rester vrai.
 pub mod toy;
 
-use aelyra_realm::{Action, Birth, Event, Link, Ms, Passport, Realm, Seat, rules::Rules};
+use aelyra_realm::{
+    Action, Birth, Event, Link, Ms, Passport, Realm, Seat,
+    rules::{Promise, Rules},
+};
 use aelyra_wire::*;
 use std::{
     cmp::Reverse,
@@ -65,6 +68,7 @@ pub struct Score {
     pub zone_crashes: u64,
     pub zone_pauses: u64,
     pub realm_crashes: u64,
+    pub splits: u64,
     pub ledger_cuts: u64,
     pub facts: u64,
     pub acts: u64,
@@ -80,6 +84,7 @@ impl Score {
         self.zone_crashes += o.zone_crashes;
         self.zone_pauses += o.zone_pauses;
         self.realm_crashes += o.realm_crashes;
+        self.splits += o.splits;
         self.ledger_cuts += o.ledger_cuts;
         self.facts += o.facts;
         self.acts += o.acts;
@@ -138,6 +143,8 @@ struct Host {
     offset: Ms,
     drift: f64,
     keep_at: Ms,
+    /// Jusqu'à cette heure, le réseau entre ce serveur et le Royaume est coupé. Les joueurs, eux, passent toujours.
+    alone: Ms,
 }
 
 #[derive(Default)]
@@ -182,6 +189,7 @@ pub struct Storm {
     todo: HashMap<u64, Ev>,
     realm: Option<Realm>,
     awaited: Vec<String>,
+    promise: Option<Promise>,
     births: u64,
     pipes: HashMap<Link, Pipe>,
     links: Link,
@@ -227,6 +235,7 @@ impl Storm {
             todo: HashMap::new(),
             realm: None,
             awaited: vec![],
+            promise: None,
             births: seed << 20,
             pipes: HashMap::new(),
             links: 0,
@@ -254,7 +263,7 @@ impl Storm {
         s.push(100, Ev::LedgerDial);
         for h in 0..cfg.hosts {
             let (offset, drift) = (s.rng.below(1 << 40), 1.0 + (s.rng.below(4001) as f64 - 2000.0) / 100_000.0);
-            s.hosts.push(Host { toy: None, life: 0, boot: 0, link: None, paused: None, offset, drift, keep_at: 0 });
+            s.hosts.push(Host { toy: None, life: 0, boot: 0, link: None, paused: None, offset, drift, keep_at: 0, alone: 0 });
             let at = s.rng.below(3000);
             s.push(at, Ev::HostBirth { h });
         }
@@ -416,7 +425,12 @@ impl Storm {
         seed[..8].copy_from_slice(&self.births.to_le_bytes());
         self.note(|| "Royaume : démarrage".into());
         self.ring_at = None;
-        self.realm = Some(Realm::new(self.rules.clone(), Birth { now: self.now, opened: OPENED, seed, awaited: self.awaited.clone() }));
+        // L'équipe change parfois la durée du bail entre deux vies. Ce qu'un vrai disque aurait gardé dit combien attendre.
+        let mut rules = (*self.rules).clone();
+        rules.times.lease = [60_000, 45_000, 2 * rules.times.zone_silence][self.births as usize % 3];
+        let lease = self.promise.map_or(0, |p| p.longest(self.now.saturating_sub(60_000)));
+        self.promise = Some(Promise::new(lease, rules.times.lease, self.now));
+        self.realm = Some(Realm::new(Arc::new(rules), Birth { now: self.now, opened: OPENED, seed, awaited: self.awaited.clone(), lease }));
         self.realm_event(Event::Tick);
     }
     fn realm_event(&mut self, ev: Event) {
@@ -587,7 +601,7 @@ impl Storm {
         if self.hosts[h].life != life || self.hosts[h].toy.is_none() || self.hosts[h].link.is_some() {
             return;
         }
-        if self.realm.is_none() {
+        if self.realm.is_none() || self.now < self.hosts[h].alone {
             let wait = self.rng.within(500, 3000);
             self.push(wait, Ev::HostDial { h, life });
             return;
@@ -1031,6 +1045,12 @@ impl Storm {
         let h = self.rng.below(self.hosts.len() as u64) as usize;
         match self.rng.below(100) {
             0..30 => {
+                if self.rng.chance(0.3) {
+                    let wait = if self.rng.chance(0.5) { self.rng.within(20_000, 90_000) } else { self.rng.within(500, 20_000) };
+                    self.note(|| format!("z{h} : réseau coupé pendant {wait} ms"));
+                    self.score.splits += 1;
+                    self.hosts[h].alone = self.now + wait;
+                }
                 if let Some(link) = self.hosts[h].link {
                     self.note(|| format!("z{h} : lien coupé"));
                     self.cut(link);

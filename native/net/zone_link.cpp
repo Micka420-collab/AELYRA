@@ -9,6 +9,7 @@ namespace aelyra::net {
 namespace {
 
 constexpr size_t kState = 16384;         // dossier le plus gros que le contrat accepte
+constexpr uint64_t kBeat = 2000, kRetry = 500;
 constexpr uint64_t kDeaf = 20000;        // un fait sans réponse aussi longtemps repart, sous le même identifiant
 
 std::string base36(uint64_t n) {
@@ -19,8 +20,8 @@ std::string base36(uint64_t n) {
 
 }  // namespace
 
-ZoneLink::ZoneLink(std::string zone, uint64_t boot, std::string address, uint16_t port, uint8_t slots, std::vector<std::string> regions, Timings times)
-    : zone_(std::move(zone)), address_(std::move(address)), boot_(boot), port_(port), slots_(slots), regions_(std::move(regions)), times_(times) {}
+ZoneLink::ZoneLink(std::string zone, uint64_t boot, std::string address, uint16_t port, uint8_t slots, std::vector<std::string> regions)
+    : zone_(std::move(zone)), address_(std::move(address)), boot_(boot), port_(port), slots_(slots), regions_(std::move(regions)) {}
 
 template <class M> void ZoneLink::send(const M& message) {
     if (phase_ != Up) return;
@@ -74,7 +75,7 @@ void ZoneLink::receive(uint64_t now, std::string_view bytes) {
     if (phase_ == Down) return;
     // Après un long arrêt du processus, le bail passe avant les messages restés en attente : ils datent d'un monde qui a
     // continué sans nous. On arrête tout, et une nouvelle connexion remettra les choses d'accord.
-    if (!lapsed_ && now >= lease_from_ + times_.lease) {
+    if (!lapsed_ && now >= lease_from_ + pace_.lease) {
         lapse(now);
         cut = true;
         return;
@@ -93,6 +94,7 @@ void ZoneLink::on(uint64_t now, const zone_down::Hello& m) {
     }
     clock_ = int64_t(m.server_ms) - int64_t(now);
     opened_ = m.opened_ms;
+    pace_ = m.pace;
     expire(now);
     phase_ = Up;
     // Le battement passe devant : sa réponse renouvelle le bail avant qu'une nouvelle arrivée ne soit annoncée.
@@ -138,7 +140,7 @@ void ZoneLink::greet() {
 }
 
 void ZoneLink::beat(uint64_t now, uint32_t tick_p95_us) {
-    beat_at_ = now + times_.beat;
+    beat_at_ = now + kBeat;
     beats_.emplace_back(++beat_, now);
     zone_up::Beat b;
     b.n = beat_;
@@ -163,8 +165,8 @@ void ZoneLink::on(uint64_t now, const zone_down::Beat& m) {
 
 void ZoneLink::tick(uint64_t now, uint32_t tick_p95_us) {
     if (phase_ == Up && now >= beat_at_) beat(now, tick_p95_us);
-    if (phase_ != Down && now >= heard_at_ + times_.silence) cut = true;
-    if (!lapsed_ && now >= lease_from_ + times_.lease) lapse(now);
+    if (phase_ != Down && now >= heard_at_ + pace_.silence) cut = true;
+    if (!lapsed_ && now >= lease_from_ + pace_.lease) lapse(now);
     expire(now);
     for (auto& row : owed_) flush(now, row.first);
 }
@@ -407,7 +409,7 @@ void ZoneLink::lost(uint64_t now, const std::string& who, bool fighting) {
     Body& b = it->second;
     b.linked = false;
     b.lost_at = now;
-    b.leave_at = now + (fighting ? times_.linger_fight : times_.linger);
+    b.leave_at = now + (fighting ? pace_.linger_fight : pace_.linger);
     if (!b.leaving) b.exit = Exit::Lost;
 }
 
@@ -449,7 +451,7 @@ void ZoneLink::on(uint64_t now, const zone_down::Release& m) {
     if (b.life != Body::Playing || b.leaving) return;
     b.leaving = true;
     b.exit = Exit::Asked;
-    b.leave_by = now + times_.leave;
+    b.leave_by = now + pace_.leave;
     settle(now, m.who, b);
 }
 
@@ -462,12 +464,12 @@ void ZoneLink::settle(uint64_t now, const std::string& who, Body& b) {
         Order& o = order(Order::Leave, who);
         o.exit = b.exit;
         o.scene = b.scene;
-        o.forced = lapsed_ || b.evicted || (b.exit != Exit::Asked && now >= b.lost_at + times_.linger_fight);
+        o.forced = lapsed_ || b.evicted || (b.exit != Exit::Asked && now >= b.lost_at + pace_.linger_fight);
     }
     if (b.life == Body::Frozen && clear) {
         b.life = Body::Parked;
         if (!b.state.empty()) b.state_epoch = b.epoch;
-        b.parked_until = now + times_.parked;
+        b.parked_until = now + pace_.parked;
         b.leaving = b.ordered = b.evicted = b.linked = false;
         zone_up::Gone gone;
         gone.who = who;
@@ -530,7 +532,7 @@ std::map<std::string, Body>::iterator ZoneLink::drop(uint64_t now, std::map<std:
     if (b.life != Body::Waiting || b.state.empty()) return erase(it);
     b.life = Body::Parked;
     b.epoch = b.state_epoch;
-    b.parked_until = now + times_.parked;
+    b.parked_until = now + pace_.parked;
     b.exit = Exit::Lost;
     tear(b);
     return std::next(it);
@@ -609,7 +611,7 @@ void ZoneLink::on(uint64_t now, const zone_down::Later& m) {
     auto debt = owed_.find(sent->second);
     if (debt != owed_.end() && !debt->second.empty() && debt->second.front().n == m.n) {
         debt->second.front().sent = false;
-        debt->second.front().again_at = now + times_.retry;
+        debt->second.front().again_at = now + kRetry;
     }
     sent_.erase(sent);
 }

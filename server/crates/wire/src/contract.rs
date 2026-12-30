@@ -3,7 +3,7 @@ use crate::*;
 
 pub const VERSION: u32 = 1;
 /// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.
-pub const CONTRACT: u64 = 0x95ed0491076b37c4;
+pub const CONTRACT: u64 = 0x725786d47bbdedad;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Role { Zone, Ledger }
@@ -196,6 +196,30 @@ impl Wire for PersonRow {
             zone: r.str(32)?,
             ties: Bonds::get(r)?,
             state: r.bytes(16384)?,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Pace { pub lease: u32, pub silence: u32, pub linger: u32, pub linger_fight: u32, pub parked: u32, pub leave: u32 }
+impl Wire for Pace {
+    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
+        self.lease.put(o)?;
+        self.silence.put(o)?;
+        self.linger.put(o)?;
+        self.linger_fight.put(o)?;
+        self.parked.put(o)?;
+        self.leave.put(o)?;
+        Ok(())
+    }
+    fn get(r: &mut Reader) -> Result<Self, Bad> {
+        Ok(Self {
+            lease: u32::get(r)?,
+            silence: u32::get(r)?,
+            linger: u32::get(r)?,
+            linger_fight: u32::get(r)?,
+            parked: u32::get(r)?,
+            leave: u32::get(r)?,
         })
     }
 }
@@ -644,10 +668,10 @@ impl Wire for ZoneUp {
     }
 }
 
-/// Du Royaume vers un serveur de zone.
+/// Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ZoneDown {
-    Hello { contract: u64, server_ms: u64, opened_ms: u64 },
+    Hello { contract: u64, server_ms: u64, opened_ms: u64, pace: Pace },
     Open { scene: u64, region: String, layer: u16, seed: u64, map: String, run: String },
     Close { scene: u64 },
     Expect { who: String, name: String, epoch: u64, scene: u64, ticket: [u8; 16], key: [u8; 32], lives_ms: u32, door: String, ties: Bonds, state_epoch: u64, state: Vec<u8> },
@@ -685,11 +709,12 @@ impl ZoneDown {
 impl Wire for ZoneDown {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
         match self {
-            Self::Hello { contract, server_ms, opened_ms } => {
+            Self::Hello { contract, server_ms, opened_ms, pace } => {
                 o.push(0);
                 contract.put(o)?;
                 server_ms.put(o)?;
                 opened_ms.put(o)?;
+                pace.put(o)?;
             }
             Self::Open { scene, region, layer, seed, map, run } => {
                 o.push(1);
@@ -777,7 +802,7 @@ impl Wire for ZoneDown {
     }
     fn get(r: &mut Reader) -> Result<Self, Bad> {
         Ok(match r.u8()? {
-            0 => Self::Hello { contract: u64::get(r)?, server_ms: u64::get(r)?, opened_ms: u64::get(r)? },
+            0 => Self::Hello { contract: u64::get(r)?, server_ms: u64::get(r)?, opened_ms: u64::get(r)?, pace: Pace::get(r)? },
             1 => Self::Open { scene: u64::get(r)?, region: r.str(24)?, layer: u16::get(r)?, seed: u64::get(r)?, map: r.str(32)?, run: r.str(24)? },
             2 => Self::Close { scene: u64::get(r)? },
             3 => Self::Expect { who: r.str(24)?, name: r.str(40)?, epoch: u64::get(r)?, scene: u64::get(r)?, ticket: r.raw()?, key: r.raw()?, lives_ms: u32::get(r)?, door: r.str(32)?, ties: Bonds::get(r)?, state_epoch: u64::get(r)?, state: r.bytes(16384)? },

@@ -23,8 +23,8 @@ public:
     std::map<std::string, Toy> toys;
     std::vector<std::string> events;  // ce que l'essai observe, une ligne par fait
 
-    ToyZone(std::string id, uint64_t boot, uint16_t port, uint8_t slots, uint64_t load_ms, Timings times = {})
-        : link(std::move(id), boot, "127.0.0.1", port, slots, {}, times), load_ms_(load_ms) {}
+    ToyZone(std::string id, uint64_t boot, uint16_t port, uint8_t slots, uint64_t load_ms)
+        : link(std::move(id), boot, "127.0.0.1", port, slots, {}), load_ms_(load_ms) {}
 
     void tick(uint64_t now) {
         link.tick(now, 1000);

@@ -346,6 +346,8 @@ pub struct Birth {
     pub seed: [u8; 32],
     /// Serveurs de zone encore vivants au dernier arrêt. On attend qu'ils parlent avant de placer qui que ce soit.
     pub awaited: Vec<String>,
+    /// Bail promis par la vie d'avant, zéro s'il n'y en a pas : un réglage raccourci ne raccourcit pas les baux déjà donnés.
+    pub lease: Ms,
 }
 
 #[derive(Clone)]
@@ -408,7 +410,7 @@ impl Realm {
             tally: Tally::default(),
             rules,
         };
-        let lease = realm.rules.times.lease + realm.rules.times.lease_margin;
+        let lease = realm.rules.times.lease.max(birth.lease) + realm.rules.times.lease_margin;
         for zone in realm.awaited.clone() {
             realm.arm(lease, Timer::Awaited { zone });
         }

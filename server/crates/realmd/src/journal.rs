@@ -1,7 +1,7 @@
 //! Ce que le Royaume écrit sur le disque. Aucun personnage n'y est sauvegardé : seulement de quoi redémarrer proprement
 //! (serveurs vivants, date d'ouverture du monde) et ce qu'une personne de l'équipe doit relire.
 use crate::stats::Stats;
-use aelyra_realm::{Ms, Realm};
+use aelyra_realm::{Ms, Realm, rules::Promise};
 use serde_json::{Value as Json, json};
 use std::{
     fs::{File, OpenOptions},
@@ -27,6 +27,7 @@ enum Order {
 pub struct Journal {
     folder: PathBuf,
     opened: Ms,
+    lease: Promise,
     beat: Ms,
     to: SyncSender<Order>,
     stats: Arc<Stats>,
@@ -36,6 +37,8 @@ pub struct Past {
     pub opened: Ms,
     pub last: Ms,
     pub awaited: Vec<String>,
+    /// Le plus long bail qu'un de ces serveurs puisse encore tenir.
+    pub lease: Ms,
 }
 
 fn day(ms: Ms) -> String {
@@ -66,12 +69,12 @@ fn read(path: &Path) -> Result<Option<Json>, String> {
 }
 
 impl Journal {
-    pub fn open(folder: &Path, wall: Ms, stats: Arc<Stats>) -> Result<(Self, Past), String> {
+    pub fn open(folder: &Path, wall: Ms, lease: Ms, stats: Arc<Stats>) -> Result<(Self, Past), String> {
         std::fs::create_dir_all(folder).map_err(|e| format!("{} : {e}", folder.display()))?;
         let number = |j: &Json, key: &str| j[key].as_u64().ok_or(format!("world.json : « {key} » manque"));
-        let (opened, last) = match read(&folder.join("world.json"))? {
-            Some(j) => (number(&j, "opened_ms")?, number(&j, "last_ms")?),
-            None => (wall, wall.saturating_sub(1)),
+        let (opened, last, older) = match read(&folder.join("world.json"))? {
+            Some(j) => (number(&j, "opened_ms")?, number(&j, "last_ms")?, number(&j, "lease_ms")?),
+            None => (wall, wall.saturating_sub(1), 0),
         };
         if wall + LATE < last {
             return Err(format!("L’horloge de la machine retarde de {} s sur la dernière vie du Royaume. Remets-la à l’heure.", (last - wall) / 1000));
@@ -93,13 +96,16 @@ impl Journal {
                 }
             })
             .map_err(|e| e.to_string())?;
-        let mut j = Self { folder: folder.to_owned(), opened, beat: 0, to, stats };
+        let mut j = Self { folder: folder.to_owned(), opened, lease: Promise::new(older, lease, wall.max(last)), beat: 0, to, stats };
         j.save(wall.max(last)).map_err(|e| format!("{} : {e}", folder.display()))?;
-        Ok((j, Past { opened, last, awaited }))
+        Ok((j, Past { opened, last, awaited, lease: older }))
+    }
+    fn world(&self, now: Ms) -> Json {
+        json!({ "opened_ms": self.opened, "last_ms": now, "lease_ms": self.lease.longest(now) })
     }
     fn save(&mut self, now: Ms) -> std::io::Result<()> {
         self.beat = now;
-        replace(&self.folder.join("world.json"), &json!({ "opened_ms": self.opened, "last_ms": now }))
+        replace(&self.folder.join("world.json"), &self.world(now))
     }
     fn order(&self, order: Order) {
         if self.to.try_send(order).is_err() {
@@ -120,7 +126,7 @@ impl Journal {
     pub fn heartbeat(&mut self, now: Ms) {
         if now >= self.beat + BEAT {
             self.beat = now;
-            self.order(Order::World(json!({ "opened_ms": self.opened, "last_ms": now })));
+            self.order(Order::World(self.world(now)));
         }
     }
     pub fn last_words(&mut self, realm: &Realm, now: Ms) {
@@ -190,8 +196,8 @@ mod tests {
     fn redemarre_avec_ce_que_la_vie_d_avant_a_laisse_et_oublie_les_vieux_journaux() {
         let dir = std::env::temp_dir().join(format!("aelyra-journal-{}", crate::keys::hex(&crate::keys::random::<8>().unwrap())));
         let wall = crate::clock::wall() as Ms;
-        let (j, past) = Journal::open(&dir, wall, Arc::default()).unwrap();
-        assert_eq!((past.opened, past.awaited.len()), (wall, 0));
+        let (j, past) = Journal::open(&dir, wall, 60_000, Arc::default()).unwrap();
+        assert_eq!((past.opened, past.awaited.len(), past.lease), (wall, 0, 0));
         j.zones(&["z1".into(), "z2".into()]);
         for name in ["signaux-2001-01-01.jsonl", "autre-2001-01-01.jsonl", &format!("signaux-{}.jsonl", day(wall - DAY))] {
             std::fs::write(dir.join(name), "{}\n").unwrap();
@@ -206,9 +212,13 @@ mod tests {
         }
         assert!(std::fs::read_to_string(&today).unwrap().contains("essai"));
         assert!(!dir.join("signaux-2001-01-01.jsonl").exists() && dir.join("autre-2001-01-01.jsonl").exists());
-        let (_, past) = Journal::open(&dir, wall + 5000, Arc::default()).unwrap();
-        assert_eq!((past.opened, past.last, past.awaited), (wall, wall, vec!["z1".to_owned(), "z2".into()]));
-        assert!(Journal::open(&dir, wall - 600_000, Arc::default()).is_err_and(|e| e.contains("retarde")));
+        // Le bail a été raccourci entre deux vies, puis le Royaume meurt aussitôt : l'ancien court encore, puis plus.
+        let (mut j, past) = Journal::open(&dir, wall + 5000, 20_000, Arc::default()).unwrap();
+        assert_eq!((past.opened, past.last, past.lease, past.awaited), (wall, wall, 60_000, vec!["z1".to_owned(), "z2".into()]));
+        assert_eq!(Journal::open(&dir, wall + 6000, 20_000, Arc::default()).unwrap().1.lease, 60_000);
+        j.save(wall + 65_000).unwrap();
+        assert_eq!(Journal::open(&dir, wall + 65_001, 20_000, Arc::default()).unwrap().1.lease, 20_000);
+        assert!(Journal::open(&dir, wall - 600_000, 20_000, Arc::default()).is_err_and(|e| e.contains("retarde")));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

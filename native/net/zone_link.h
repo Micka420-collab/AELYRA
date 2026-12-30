@@ -19,11 +19,6 @@
 
 namespace aelyra::net {
 
-// Durées en millisecondes : celles de « timings_ms » dans design/data/network.json.
-struct Timings {
-    uint64_t beat = 2000, silence = 15000, lease = 60000, linger = 10000, linger_fight = 30000, parked = 600000, retry = 500, leave = 10000;
-};
-
 struct Order {
     enum Kind : uint8_t {
         Open,     // charger `region` (ou la carte `map` pour une expédition), puis appeler `opened`
@@ -73,7 +68,7 @@ struct Arrival { std::string who; const Body* body = nullptr; bool fresh = true;
 class ZoneLink {
 public:
     // `boot` : un nombre qui grandit à chaque démarrage de ce serveur, par exemple l'heure en millisecondes.
-    ZoneLink(std::string zone, uint64_t boot, std::string address, uint16_t port, uint8_t slots, std::vector<std::string> regions, Timings times = {});
+    ZoneLink(std::string zone, uint64_t boot, std::string address, uint16_t port, uint8_t slots, std::vector<std::string> regions);
 
     // -- à vider par l'hôte après chaque appel
     std::vector<std::string> out;  // messages, dans l'ordre
@@ -128,7 +123,7 @@ private:
     uint16_t port_;
     uint8_t slots_;
     std::vector<std::string> regions_;
-    Timings times_;
+    Pace pace_{60000, 15000, 10000, 30000, 600000, 10000};  // jusqu'au premier salut du Royaume, qui dicte les siennes
     std::map<std::string, Body> people_;
     std::map<uint64_t, Scene> scenes_;
     std::map<std::string, std::deque<Owed>> owed_;      // par personne : un seul fait en route à la fois, pour garder l'ordre

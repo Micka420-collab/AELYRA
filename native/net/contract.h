@@ -12,7 +12,7 @@
 namespace aelyra::net {
 
 constexpr uint32_t kVersion = 1;
-constexpr uint64_t kContract = 0x95ed0491076b37c4ull;
+constexpr uint64_t kContract = 0x725786d47bbdedadull;
 
 enum class Role : uint8_t { Zone, Ledger };
 inline void put(Writer& w, Role v) { w.put(uint8_t(v)); }
@@ -65,6 +65,10 @@ inline void get(Reader& r, SceneRow& m) { r.get(m.scene); r.text(m.region, 24); 
 struct PersonRow { std::string who; std::string name; uint64_t epoch = 0; uint64_t scene = 0; Stage stage = {}; std::string zone; Bonds ties; std::string state; };
 inline void put(Writer& w, const PersonRow& m) { w.text(m.who, 24); w.text(m.name, 40); w.put(m.epoch); w.put(m.scene); put(w, m.stage); w.text(m.zone, 32); put(w, m.ties); w.bytes(m.state, 16384); }
 inline void get(Reader& r, PersonRow& m) { r.text(m.who, 24); r.text(m.name, 40); r.get(m.epoch); r.get(m.scene); get(r, m.stage); r.text(m.zone, 32); get(r, m.ties); r.bytes(m.state, 16384); }
+
+struct Pace { uint32_t lease = 0; uint32_t silence = 0; uint32_t linger = 0; uint32_t linger_fight = 0; uint32_t parked = 0; uint32_t leave = 0; };
+inline void put(Writer& w, const Pace& m) { w.put(m.lease); w.put(m.silence); w.put(m.linger); w.put(m.linger_fight); w.put(m.parked); w.put(m.leave); }
+inline void get(Reader& r, Pace& m) { r.get(m.lease); r.get(m.silence); r.get(m.linger); r.get(m.linger_fight); r.get(m.parked); r.get(m.leave); }
 
 // Poignée de main d'un service, dans les deux sens, avant tout autre message. `passport` ne voyage pas seul : c'est ce que contient le champ du même nom, signé par le service des comptes.
 namespace gate {
@@ -331,12 +335,12 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace zone_up
 
-// Du Royaume vers un serveur de zone.
+// Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps.
 namespace zone_down {
 
-struct Hello { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t server_ms = 0; uint64_t opened_ms = 0; };
-inline void put(Writer& w, const Hello& m) { w.put(m.contract); w.put(m.server_ms); w.put(m.opened_ms); }
-inline void get(Reader& r, Hello& m) { r.get(m.contract); r.get(m.server_ms); r.get(m.opened_ms); }
+struct Hello { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t server_ms = 0; uint64_t opened_ms = 0; Pace pace; };
+inline void put(Writer& w, const Hello& m) { w.put(m.contract); w.put(m.server_ms); w.put(m.opened_ms); put(w, m.pace); }
+inline void get(Reader& r, Hello& m) { r.get(m.contract); r.get(m.server_ms); r.get(m.opened_ms); get(r, m.pace); }
 
 struct Open { static constexpr uint8_t kTag = 1; uint64_t scene = 0; std::string region; uint16_t layer = 0; uint64_t seed = 0; std::string map; std::string run; };
 inline void put(Writer& w, const Open& m) { w.put(m.scene); w.text(m.region, 24); w.put(m.layer); w.put(m.seed); w.text(m.map, 32); w.text(m.run, 24); }

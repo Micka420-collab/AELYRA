@@ -43,7 +43,7 @@ impl Realm {
         zone.link = Some(link);
         (zone.up_at, zone.beat_at) = (now, now);
         self.links.insert(link, Peer::Zone(id));
-        self.send(link, &ZoneDown::Hello { contract: CONTRACT, server_ms: now, opened_ms: self.opened }, false);
+        self.send(link, &ZoneDown::Hello { contract: CONTRACT, server_ms: now, opened_ms: self.opened, pace: self.rules.times.pace() }, false);
         self.arm(self.rules.times.zone_silence, Timer::Silence { link });
     }
 

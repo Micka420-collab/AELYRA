@@ -16,7 +16,8 @@
   "Member": [["who", "str:24"], ["name", "str:40"], ["online", "bool"], ["region", "str:24"], ["layer", "u16"]],
   "Bonds": [["party", "u64"], ["leads", "bool"], ["guild", "str:24"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"]],
   "SceneRow": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["map", "str:32"], ["run", "str:24"], ["open", "bool"]],
-  "PersonRow": [["who", "str:24"], ["name", "str:40"], ["epoch", "u64"], ["scene", "u64"], ["stage", "Stage"], ["zone", "str:32"], ["ties", "Bonds"], ["state", "bytes:16384"]]
+  "PersonRow": [["who", "str:24"], ["name", "str:40"], ["epoch", "u64"], ["scene", "u64"], ["stage", "Stage"], ["zone", "str:32"], ["ties", "Bonds"], ["state", "bytes:16384"]],
+  "Pace": [["lease", "u32"], ["silence", "u32"], ["linger", "u32"], ["linger_fight", "u32"], ["parked", "u32"], ["leave", "u32"]]
  },
  "groups": {
   "gate": {
@@ -81,9 +82,9 @@
    }
   },
   "zone_down": {
-   "notes": "Du Royaume vers un serveur de zone.",
+   "notes": "Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps.",
    "messages": {
-    "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"]],
+    "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"], ["pace", "Pace"]],
     "open": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["seed", "u64"], ["map", "str:32"], ["run", "str:24"]],
     "close": [["scene", "u64"]],
     "expect": [["who", "str:24"], ["name", "str:40"], ["epoch", "u64"], ["scene", "u64"], ["ticket", "raw:16"], ["key", "raw:32"], ["lives_ms", "u32"], ["door", "str:32"], ["ties", "Bonds"], ["state_epoch", "u64"], ["state", "bytes:16384"]],
