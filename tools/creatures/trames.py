@@ -4,7 +4,8 @@
 
 Le grain est un relief très fin que la matière répète sur toute la peau : une bête deux fois plus grande a moins de pixels
 par centimètre, il lui rend ce qu'elle perd de près. La nacre et la mousse sont les apparences rares, posées par-dessus la
-peau là où le masque le permet. Tout vient de calculs à graine fixe : aucune photo, aucune image d'ailleurs.
+peau là où le masque le permet. Un masque vide complète le tout : la matière commune s'en sert avant de connaître sa bête.
+Tout vient de calculs à graine fixe : aucune photo, aucune image d'ailleurs.
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 COTE = 512
+VIDE = 32                                                # côté du masque vide
 TRAMES = {"Grain": 9.0, "Nacre": 24.0, "Mousse": 18.0}   # centimètres couverts par une image
 
 
@@ -120,6 +122,14 @@ def mousse(n=COTE) -> dict:
 FABRIQUES = {"Grain": grain, "Nacre": nacre, "Mousse": mousse}
 
 
+def opaque(x) -> np.ndarray:
+    """L'éditeur d'Unreal remplace la couleur d'un pixel tout à fait transparent d'un PNG par celle d'un voisin : jamais zéro."""
+    if x.shape[-1] == 4:
+        x = x.copy()
+        x[..., 3] = np.maximum(x[..., 3], 1)
+    return x
+
+
 def octets(genre, x) -> np.ndarray:
     """Prêt à écrire : la couleur passe en sRGB, le reste garde ses valeurs."""
     x = np.asarray(x, float)
@@ -128,7 +138,7 @@ def octets(genre, x) -> np.ndarray:
     elif genre == "BC":
         c = np.clip(x[..., :3], 0, 1)
         x = np.dstack([np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055), x[..., 3:]])
-    return np.round(255 * np.clip(x, 0, 1)).astype(np.uint8)
+    return opaque(np.round(255 * np.clip(x, 0, 1)).astype(np.uint8))
 
 
 def nom_texture(trame, genre) -> str:
@@ -136,12 +146,13 @@ def nom_texture(trame, genre) -> str:
 
 
 def ecrit(sortie: Path, cote=COTE) -> dict:
-    """Écrit les trois trames et leur rapport, au même format que les bêtes."""
+    """Écrit les trames, le masque vide et leur rapport, au même format que les bêtes."""
     from personnages.empreintes import empreinte
     from personnages.produire import ecrit_image
     d = Path(sortie)
     d.mkdir(parents=True, exist_ok=True)
-    r = dict(version=1, cote=cote, trames={})
+    r = dict(version=1, cote=cote, trames={}, vide=dict(fichier=nom_texture("Vide", "M") + ".png", pixels=VIDE, srgb=False))
+    ecrit_image(d / r["vide"]["fichier"], octets("M", np.zeros((VIDE, VIDE, 4))))
     for t, f in FABRIQUES.items():
         images = f(cote)
         r["trames"][t] = dict(echelle_cm=TRAMES[t], textures={})
@@ -150,7 +161,8 @@ def ecrit(sortie: Path, cote=COTE) -> dict:
                 nom = nom_texture(t, g) + ".png"
                 ecrit_image(d / nom, octets(g, images[g]))
                 r["trames"][t]["textures"][g] = dict(fichier=nom, pixels=cote, srgb=g == "BC")
-    r["sha256"] = {n: empreinte(d / n) for n in sorted(x["fichier"] for t in r["trames"].values() for x in t["textures"].values())}
+    noms = [r["vide"]["fichier"]] + [x["fichier"] for t in r["trames"].values() for x in t["textures"].values()]
+    r["sha256"] = {n: empreinte(d / n) for n in sorted(noms)}
     (d / "rapport.json").write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return r
 

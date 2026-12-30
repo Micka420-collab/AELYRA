@@ -58,6 +58,7 @@ class Bete:
     livrees: Callable = lambda age: {}                   # (âge) -> identifiant : teinte.Livree ; « base » est celle de la peinture
     surcouches: dict = field(default_factory=dict)       # variante dans creature_combat.json : Surcouche
     lueur: float = 5.0                                   # éclat d'une texture dont l'alpha vaut 1
+    grain: float = 0.6                                   # force du relief fin répété sur toute la peau
 
     def __post_init__(self):
         if not self.ages or any(k != a.id for k, a in self.ages.items()):

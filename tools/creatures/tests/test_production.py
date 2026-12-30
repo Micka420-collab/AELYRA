@@ -4,7 +4,6 @@ La cuisson, la réduction, l'écriture et la relecture sont les vraies. Seul le 
 tant que la cuisson des bêtes n'est pas là. Demande le module bpy.
 """
 import json
-import re
 import sys
 import tempfile
 import unittest
@@ -18,6 +17,7 @@ ICI = Path(__file__).resolve().parent
 sys.path[:0] = [str(ICI), str(ICI.parents[1])]
 
 import goutte  # noqa: E402
+import hlsl  # noqa: E402
 from creatures import animations as An  # noqa: E402
 from creatures import betes as B  # noqa: E402
 from creatures import montage, reserve  # noqa: E402
@@ -86,6 +86,7 @@ class Chaine(unittest.TestCase):
         for k, x in self.r["textures"].items():
             im = cv2.imread(str(self.dossier / x["fichier"]), cv2.IMREAD_UNCHANGED)
             self.assertEqual(im.shape, (256, 256, 4 if k in ("BC", "M") else 3), k)
+            self.assertTrue(im.shape[2] == 3 or im[..., 3].min() >= 1, f"{k} : l'éditeur d'Unreal efface la couleur d'un pixel tout à fait transparent")
         # la peau verte et la corne brune sont bien au rendez-vous : la goutte occupe plus de place que ses pieds
         bc = cv2.imread(str(self.dossier / "T_Goutte_Adult_BC.png"))
         self.assertGreater((bc[..., 1] > bc[..., 2]).mean(), 0.5)
@@ -286,7 +287,14 @@ class Trames(unittest.TestCase):
             r = Tr.ecrit(Path(d) / "a", 128)
             self.assertEqual(r["sha256"], Tr.ecrit(Path(d) / "b", 128)["sha256"], "deux fabrications donnent les mêmes images")
             self.assertEqual({n: empreinte(Path(d) / "a" / n) for n in r["sha256"]}, r["sha256"])
-            self.assertEqual(set(r["sha256"]), {"T_Trame_Grain_N.png", *(f"T_Trame_{t}_{g}.png" for t in ("Nacre", "Mousse") for g in ("BC", "N", "ORM"))})
+            self.assertEqual(set(r["sha256"]), {"T_Trame_Vide_M.png", "T_Trame_Grain_N.png", *(f"T_Trame_{t}_{g}.png" for t in ("Nacre", "Mousse") for g in ("BC", "N", "ORM"))})
+
+    def test_aucun_pixel_tout_a_fait_transparent(self):
+        """L'éditeur d'Unreal effacerait sa couleur."""
+        x = Tr.octets("M", np.zeros((4, 4, 4)))
+        self.assertEqual((x[..., :3].max(), x[..., 3].min()), (0, 1))
+        self.assertEqual(Tr.octets("BC", Tr.mousse(64)["BC"])[..., 3].min() >= 1, True)
+        self.assertEqual(Tr.opaque(np.zeros((2, 2, 3), np.uint8)).max(), 0)
 
     def test_chaque_apparence_rare_a_sa_trame_et_sa_regle(self):
         for i in B.noms():
@@ -325,35 +333,27 @@ class Teintes(unittest.TestCase):
 
     def test_le_texte_d_unreal_calcule_la_meme_chose(self):
         bc, m = self.peau()
-        v = dict(C=bc, M=m, float3=lambda *x: np.array(x, float), dot=lambda a, b: (a * b).sum(-1, keepdims=True), saturate=lambda x: np.clip(x, 0, 1),
-                 lerp=lambda a, b, t: a + (b - a) * t, max=np.maximum)
-        for z in T.ZONES:
-            for k, x in zip(("B0", "B1", "T0", "T1"), (*getattr(self.BASE, z), *getattr(self.AUTRE, z))):
-                v[f"{z.capitalize()}_{k}"] = np.array(x)
-        self.assertEqual(set(T.ENTREES), {k for k in v if "_" in k})
-        for l in T.hlsl().splitlines():
-            l = re.sub(r"\bM\.([rgb])\b", lambda x: f"M[:, {'rgb'.index(x[1])}, None]", re.sub(r"^(float3?) (?=\w+ =)", "", l.rstrip(";")))
-            exec(re.sub(r"^return ", "sortie = ", l), {"__builtins__": {}}, v)
-        np.testing.assert_allclose(v["sortie"], T.teinte(bc, m, self.BASE, self.AUTRE), atol=1e-12)
-
-    def rejoue(self, texte, **v):
-        """Exécute un texte de matière, avec des tableaux à la place des pixels."""
-        v = dict(v, float3=lambda *x: np.stack(np.broadcast_arrays(*x), -1).astype(float).squeeze() if np.ndim(x[0]) else np.array(x, float), dot=lambda a, b: (a * b).sum(-1, keepdims=True),
-                 saturate=lambda x: np.clip(x, 0, 1), cos=np.cos, normalize=lambda x: x / np.linalg.norm(x, axis=-1, keepdims=True))
-        for l in texte.splitlines():
-            l = re.sub(r"\bt\.z\b", "t[..., 2:]", re.sub(r"^(float3?) (?=\w+ =)", "", l.rstrip(";")))
-            exec(re.sub(r"^return ", "sortie = ", l), {"__builtins__": {}}, v)
-        return v["sortie"]
+        paires = {f"{z.capitalize()}_{k}": x for z in T.ZONES for k, x in zip(("B0", "B1", "T0", "T1"), (*getattr(self.BASE, z), *getattr(self.AUTRE, z)))}
+        self.assertEqual(set(T.ENTREES), set(paires))
+        np.testing.assert_allclose(hlsl.joue(T.hlsl(), C=bc, M=m, **paires), T.teinte(bc, m, self.BASE, self.AUTRE), atol=1e-12)
 
     def test_les_apparences_rares_aussi(self):
         a = np.random.default_rng(6)
         n = 3000
         c, h, e, p = a.random((n, 3)), a.random((n, 1)), a.random((n, 1)), a.random((n, 1))
-        np.testing.assert_allclose(self.rejoue(T.HLSL_POIDS, A=p, H=h, S=0.45, W=T.FONDU, F=0.9), T.poids_surcouche(p, h, 0.45, 0.9), atol=1e-12)
-        np.testing.assert_allclose(self.rejoue(T.HLSL_IRISE, C=c, H=h, E=e, I=0.35), T.irise(c, h[:, 0], e[:, 0], 0.35), atol=1e-9)
+        np.testing.assert_allclose(hlsl.joue(T.HLSL_POIDS, A=p, H=h, S=0.45, W=T.FONDU, F=0.9), T.poids_surcouche(p, h, 0.45, 0.9), atol=1e-12)
+        np.testing.assert_allclose(hlsl.joue(T.HLSL_IRISE, C=c, H=h, E=e, I=0.35), T.irise(c, h[:, 0], e[:, 0], 0.35), atol=1e-9)
         dirs = lambda: (lambda x: x / np.linalg.norm(x, axis=1, keepdims=True))(np.column_stack([a.normal(0, 0.4, (n, 2)), np.ones(n)]))
         m, d = dirs(), dirs()
-        np.testing.assert_allclose(self.rejoue(T.HLSL_NORMALE, N=m, D=d, F=0.6), T.ajoute_normale(m, d, 0.6), atol=1e-12)
+        np.testing.assert_allclose(hlsl.joue(T.HLSL_NORMALE, N=m, D=d, F=0.6), T.ajoute_normale(m, d, 0.6), atol=1e-12)
+        np.testing.assert_allclose(hlsl.joue(T.HLSL_ECLAT, C=c, A=p, E=5.0, L=2.0), T.eclat(c, p[:, 0], 10.0), atol=1e-12)
+        self.assertEqual(float(T.eclat([1, 1, 1], 1 / 255, 50.0).max()), 0.0, "un alpha au plus bas n'éclaire rien")
+
+    def test_grain_et_surcouche_ne_font_qu_un_relief(self):
+        g, s = np.array([[0.2, -0.1, 0.9]]), np.array([[-0.3, 0.4, 0.8]])
+        x = lambda w: hlsl.joue(T.HLSL_RELIEF, G=g, R=s, F=0.6, W=w)
+        np.testing.assert_allclose(x(0.0), g * [0.6, 0.6, 1])
+        np.testing.assert_allclose(x(1.0), s)
 
     def test_une_surcouche_couvre_ce_que_le_masque_permet(self):
         self.assertEqual(float(T.poids_surcouche(0.0, 1.0, 0.45)), 0.0)

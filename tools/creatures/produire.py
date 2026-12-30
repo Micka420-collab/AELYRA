@@ -108,7 +108,7 @@ def peint(b, age, m: Modele, d: Path, taille, sur, rayons, dire) -> dict:
         if x.shape[:2] != (taille, taille) or x.dtype != np.uint8:
             raise ValueError(f"image {k} : {x.shape}, {x.dtype}")
         f = d / f"{b.texture(age, k)}.png"
-        ecrit_image(f, x)
+        ecrit_image(f, trames.opaque(x))
         r[k] = dict(fichier=f.name, pixels=taille, srgb=GENRES[k])
     return r
 
@@ -235,7 +235,7 @@ def produit(b: B.Bete, age: str, sortie: Path, etapes=ETAPES, taille=2048, sur=2
         raise ValueError(f"{f} décrit autre chose que {b.id} {age}")
     a_ = b.ages[age]
     r.update(version=1, bete=dict(id=b.id, nom=regle.nom, fichier=b.fichier), age=dict(id=a_.id, nom=a_.nom, taille=a_.taille), maillage=b.maillage(age), matiere=b.matiere,
-             lueur=b.lueur, ages=[b.maillage(x) for x in b.ages],
+             lueur=b.lueur, grain=b.grain, ages=[b.maillage(x) for x in b.ages],
              regles=dict(longueur_cm=regle.longueur, rayon_cm=regle.rayon, vitesse_cm_s=regle.vitesse, triangles=a_.triangles, texture_jeu_px=regle.texture_max))
     r.setdefault("etapes", {})
     for k, v in (("textures", {}), ("maillages", []), ("ecrans", []), ("animations", []), ("prises", []), ("gestes", None), ("bornes_cm", None)):

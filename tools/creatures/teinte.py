@@ -98,6 +98,16 @@ def ajoute_normale(base, detail, force=1.0):
     return r / np.linalg.norm(r, axis=-1, keepdims=True)
 
 
+TRANSPARENT = 0.01                                       # l'alpha de nos images ne descend jamais à zéro : en dessous, c'est zéro
+
+
+def eclat(couleur, alpha, force):
+    """Lumière émise. L'alpha de la couleur dit où la matière luit."""
+    return np.asarray(couleur, float) * (np.clip((np.asarray(alpha, float) - TRANSPARENT) / (1 - TRANSPARENT), 0, 1) * force)[..., None]
+
+
+HLSL_ECLAT = f"return C * saturate((A - {TRANSPARENT}) / {1 - TRANSPARENT}) * E * L;"
 HLSL_POIDS = f"return F * saturate((A + {RELIEF} * (H - 0.5) - S) / W);"
 HLSL_IRISE = "float3 c = 1 + cos(6.283185307 * (1.15 * E + 0.35 * H + float3(0.0, 0.33, 0.67)));\nreturn C * (1 + (c - 1) * I);"
+HLSL_RELIEF = "return lerp(G * float3(F, F, 1), R, W);"      # du grain vers le relief de la surcouche, avant de les poser sur la peau
 HLSL_NORMALE = "float3 t = N + float3(0, 0, 1);\nfloat3 u = D * float3(-F, -F, 1);\nreturn normalize(t * dot(t, u) - u * t.z);"
