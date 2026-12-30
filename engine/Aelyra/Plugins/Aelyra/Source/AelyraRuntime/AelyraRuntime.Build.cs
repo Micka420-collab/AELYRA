@@ -13,6 +13,8 @@ public class AelyraRuntime : ModuleRules
 
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "NetCore", "InputCore", "EnhancedInput", "AIModule", "DeveloperSettings" });
 		PrivateDependencyModuleNames.AddRange(new[] { "CoreOnline", "Projects", "NavigationSystem", "Niagara", "RenderCore" });
+		// Écrans : fiches JSON construites par UAelyraEcran.
+		PublicDependencyModuleNames.AddRange(new[] { "UMG", "Slate", "SlateCore" });
 
 		// Règles et données viennent du dépôt. Copié ailleurs par tools/unreal/pack_plugin.py, le plugin les porte dans Shared/.
 		string Shared = FindShared();
@@ -26,6 +28,11 @@ public class AelyraRuntime : ModuleRules
 				RuntimeDependencies.Add(Path.Combine("$(PluginDir)", "Data", Path.GetRelativePath(Data, Source)), Source, StagedFileType.UFS);
 				ExternalDependencies.Add(Source);
 			}
+		}
+		// Sans eux, les écrans s'ouvriraient vides ou sans leur police, sans que la construction ne dise rien.
+		foreach (string Needed in new[] { "catalogue.json", "images.json", "polices/Alegreya-Medium.ttf" })
+		{
+			if (!File.Exists(Path.Combine(Shared, "design", "interface", Needed))) throw new BuildException("AELYRA : il manque design/interface/" + Needed + ". Voir tools/interface/images.py.");
 		}
 		// Fiches des écrans et des effets, écrites par leurs équipes : copiées à côté du plugin quand elles existent.
 		foreach (string Extra in new[] { "interface", "vfx" })

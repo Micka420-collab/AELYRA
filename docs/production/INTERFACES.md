@@ -1,0 +1,96 @@
+# Interfaces d'AELYRA
+
+Les écrans du jeu, hors HUD d'exploration et choix de la voie : journal, inventaire, demeure, domaines, marché, banque, montures, guilde, carte et réglages.
+
+## Principe
+
+Un écran est écrit une seule fois, en C++ portable. Il ne dessine rien : il dit « tel widget : tel texte, telle image, visible ou non ». Deux hôtes l'affichent, avec la même mise en page.
+
+| Couche | Où | Rôle |
+|---|---|---|
+| Logique | `native/interface/*.h, *.cpp` | choix, parcours, textes, demandes ; sans moteur, sans exception ni RTTI |
+| Mise en page | `tools/interface/ecrans/*.py` → `design/interface/*.json` | arbre de widgets UMG, en points de maquette (1536 × 864) |
+| Unreal | module `AelyraRuntime`, dossier `Interface/` | construit les widgets de la fiche et applique les changements |
+| Navigateur | `native/interface/preview/` | page d'essai : le même C++ en WebAssembly |
+
+Règles qui tiennent les performances et la sécurité :
+
+- **Rien ne tourne quand rien ne change.** `View` ne garde que les différences. Pas de Tick, pas de liaison évaluée à chaque image, pas de `ListView`.
+- **Nombre de widgets constant.** Une liste est un groupe de cases fixes (`Ligne_00`, `Ligne_01`…) dont seul le contenu change quand on défile.
+- **Aucune autorité.** Un écran émet des demandes, le serveur accepte ou refuse avec une raison en français, affichée telle quelle. Le verbe et les arguments sont ceux de `COMMANDS` dans `tools/estate/game.py`.
+- **Aucune règle inventée.** Prix, frais, limites et noms arrivent par les données. L'écran peut griser un bouton, jamais décider à la place du serveur.
+- Un geste qui coûte ou ne se défait pas demande une confirmation, qui montre le prix exact envoyé dans la demande.
+
+## Écrire un écran
+
+1. **Fiche** : `tools/interface/ecrans/<ecran>.py`, fonction `build()`, avec les pièces de `tools/interface/pieces.py` (`frame`, `grid`, `tabs`, `button`, `detail`, `search`, `purse`, `rail`, `slider`, `toggle`). Puis `python -m tools.interface.fiche`.
+2. **Logique** : `native/interface/<ecran>.h/.cpp`, une classe dérivée de `Board` (`pieces.h`), une ligne dans `screens.cpp`. `draw()` récrit tout l'écran sans changer l'état ; `press`, `second`, `key`, `click`, `moved`, `wrote`, `confirmed` reçoivent les gestes. Les données entrent par des fonctions typées, que le jeu appelle ; `feed(quoi, json)` les remplit pour les essais et le navigateur, et refuse sans rien changer ce qu'elle ne comprend pas.
+3. **Données d'essai** : `tools/interface/essais/<ecran>.py`, `ECRAN` et `build(lieux, voie)`, tirées de la partie commune `tools/interface/partie.py`, jouée par le serveur de référence.
+4. **Page d'essai** : `native/interface/preview/essais/<ecran>.js`. `repondre(jeu, verbe, args)` y joue le serveur, avec les mêmes raisons de refus que `tools/estate`.
+5. **Essais** : `native/interface/tests/<ecran>.cpp`, une ligne dans `tests/main.cpp`, et `tests/interface/test_<ecran>.py`.
+
+### Noms
+
+- Un groupe parcouru au clavier s'appelle `Mot`, ses cases `Mot_00`, `Mot_01`, et leurs parties `Mot_00_Nom`. Le nom du groupe ne contient pas de « _ ».
+- Images : `UI/<nom>` (fichier `T_UI_<nom>`), `Icones/<objet>`, `Cartes/<zone>`. États d'un widget : ses `states`, choisis par `view.style`.
+- `Avis` : dernière raison du serveur. `Fermer` : croix. `Aide_00`… : rappel des touches. `Dialogue…` : confirmation. Ils sont dans `frame`.
+
+### Gestes
+
+| Geste | Clavier | Manette |
+|---|---|---|
+| Se déplacer | flèches, ZQSD | croix, stick gauche |
+| Valider | Entrée, Espace | A |
+| Retour, fermer | Échap | B |
+| Onglet précédent, suivant | A, E | LB, RB |
+| Page | Page haut, Page bas | LT, RT |
+| Action secondaire (`Alt1`, clic droit, appui long) | F | X |
+| Chercher (`Alt2`) | R | Y |
+| Troisième action (`Alt3`) | Suppr | R3 |
+
+Tout doit pouvoir se faire au clavier seul, à la manette seule, à la souris et au doigt. Le stick droit fait défiler le texte marqué `stick`.
+
+### Accessibilité
+
+- Une couleur ne porte jamais seule une information : signe, forme ou mot en plus.
+- Aucun texte sous 14 points de maquette ; texte courant à 17.
+- Un texte long passe à la ligne ou finit par « … », et reste lisible en entier quelque part.
+- Taille du texte : 100, 115 ou 130 %. Un texte de plus de 16 points grandit comme un texte de 16, pour que les titres ne débordent pas. Essayer un écran neuf aux trois tailles.
+
+### Réglages
+
+`design/interface/tables/reglages.json` décrit chaque réglage et chaque action une seule fois : clé, nom, aide, valeurs, départ, dépendance, variable Unreal. `python -m tools.interface.reglages` la vérifie. Ce sont des préférences de l'appareil, aucune demande ne va au serveur. L'hôte reçoit `regler clé valeur` (appliquer et garder), `essayer clé valeur` (appliquer sans garder), `capturer clavier|manette|""` (écouter la prochaine touche), puis redonne toujours les valeurs en vigueur : l'écran n'affiche que cela. Pendant un essai (`trying()`), l'hôte continue d'appeler `clock()`, et rend lui-même l'ancien affichage si l'écran disparaît.
+
+## Dans Unreal
+
+**État : écrit et relu, jamais compilé contre Unreal 5.9.** `UAelyraEcrans` (sous-système du joueur local) ouvre et ferme les écrans ; `UAelyraEcran` construit la fiche en widgets UMG et applique les changements. Le jeu fournit aujourd'hui les données du journal et de l'inventaire ; les autres écrans attendent que leurs commandes existent sur le serveur C++.
+
+- **Fichiers livrés**, copiés par `pack_plugin.py` depuis `design/interface` : fiches, `tables/`, `catalogue.json`, `images.json` et `polices/`. La construction s'arrête si l'un des trois derniers manque.
+- **Catalogue et images** : `python -m tools.interface.images --kit DOSSIER --images DOSSIER` écrit `catalogue.json` (noms et textes tirés de `design/data`) et `images.json` (taille, débord, étirement, nom de texture). `--verifier` échoue si une image demandée manque, si une image ne sert plus ou si le catalogue n'est plus à jour. À relancer après tout changement de `design/data`.
+- **Textures** : `tools/interface/unreal/importer.py`, à lancer dans l'éditeur, importe les PNG dans `/Game/Aelyra/Interface` en BC7, groupe UI, sans streaming. Une image déjà importée et inchangée est sautée. C'est un outil de l'éditeur : rien n'y passe en Python dans le jeu.
+- **Polices** : Alegreya (SIL Open Font License, `design/interface/polices/OFL-Alegreya.txt`), en quatre graisses. L'espace fine insécable U+202F, présente dans nos nombres et nos textes, manque à la version d'origine : `tools/interface/polices.py` l'ajoute.
+- **Demandes** : l'hôte dit à l'écran, par `verbs()`, ce que le serveur sait faire. Une autre demande n'est pas envoyée, et l'écran répond « Pas encore possible dans cette version du jeu ». Un écran peut aussi cacher ce qui en dépend avec `can(verbe)`.
+- **Noms** : `FName` oublie la casse dans un jeu empaqueté. Les identifiants passent par `AelyraNative::ToStd` et `Spelled`, jamais par `ToString()`.
+
+## Vérifier
+
+```
+python -m tools.interface.fiche --check
+python -m tools.interface.donnees /tmp/donnees
+g++ -std=c++17 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -O1 $(ls native/interface/*.cpp | grep -v web_api) native/interface/tests/*.cpp -o /tmp/interface_test
+/tmp/interface_test design/interface /tmp/donnees
+python -m unittest discover -s tests/interface -t .
+```
+
+Le test natif refuse tout texte, image ou état qui vise un widget absent de la fiche ou un style inconnu, vérifie qu'un second rafraîchissement ne change rien, et joue des milliers de gestes au hasard sur chaque écran.
+
+La CI (`interface-validation.yml`) fait la même chose sur trois voies, une fois de plus avec les contrôles de mémoire, et compare ce que `native/interface/host` tire de l'état du jeu aux règles de référence.
+
+La page d'essai demande les images, qui ne sont pas dans le dépôt :
+
+```
+pip install ziglang==0.17.1 pillow fonttools brotli
+python -m tools.interface.essai SORTIE --kit DOSSIER_DU_KIT --images DOSSIER_DES_IMAGES
+```
+
+**La page d'essai n'est pas le jeu.** Elle montre la mise en page, les textes, les gestes et la logique. Les couleurs, le lissage du texte et le coût d'affichage se mesurent dans Unreal.
