@@ -1,0 +1,162 @@
+[
+ {
+  "id": "fab_epic_niagara_examples",
+  "name": "Niagara Examples Pack",
+  "category": "Magic & VFX",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/0e188eca-4e54-4fb2-a9ed-d8b8a565e600",
+  "download": "https://www.fab.com/listings/0e188eca-4e54-4fb2-a9ed-d8b8a565e600",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/0e188eca-4e54-4fb2-a9ed-d8b8a565e600",
+   "attribution": "Epic Games · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.7 annoncé ; 5.9 à essayer",
+  "deps": [],
+  "use": "Impacts, traînées, feu, foudre, bonus et malus, pas, dissolution des ennemis touchés",
+  "notes": "Conçu pour les niveaux de qualité (scalability) selon la fiche.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_vfx4game_sandstorm",
+  "name": "Sandstorm FX",
+  "category": "Magic & VFX",
+  "origin": "tierce",
+  "author": "VFX4GAME",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/707760fe-c844-477b-8463-bab6230d9bd8",
+  "download": "https://www.fab.com/listings/707760fe-c844-477b-8463-bab6230d9bd8",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/707760fe-c844-477b-8463-bab6230d9bd8",
+   "attribution": "VFX4GAME · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.0 à 5.9 annoncés",
+  "deps": [],
+  "use": "Tempêtes de sable et tornades Niagara pour les zones dangereuses",
+  "notes": "Remise de 100 % jusqu’au 2027-01-12 14:59 UTC, puis payant. Path Tracer non pris en charge selon la fiche.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "kenney_particle_pack",
+  "name": "Particle Pack",
+  "category": "Magic & VFX",
+  "origin": "tierce",
+  "author": "Kenney",
+  "provider": "Kenney",
+  "source": "https://kenney.nl/assets/particle-pack",
+  "download": "https://kenney.nl/assets/particle-pack",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kenney.nl/assets/particle-pack",
+   "attribution": "Kenney · Kenney"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "80 images de 512 × 512",
+  "resolution": "512 × 512",
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5 : Niagara, atlas à composer",
+  "deps": [],
+  "use": "Étincelles, magie et impacts des trois voies",
+  "notes": "Teintes à reprendre selon la palette d’Oréa ; pas de cercle runique standard (ORIGINALITE.md).",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "kenney_smoke_particles",
+  "name": "Smoke Particles",
+  "category": "Magic & VFX",
+  "origin": "tierce",
+  "author": "Kenney",
+  "provider": "Kenney",
+  "source": "https://kenney.nl/assets/smoke-particles",
+  "download": "https://kenney.nl/assets/smoke-particles",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kenney.nl/assets/smoke-particles",
+   "attribution": "Kenney · Kenney"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "70 images",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5 : Niagara, atlas à composer",
+  "deps": [],
+  "use": "Fumée des foyers et embruns",
+  "notes": "Teintes à reprendre selon la palette d’Oréa ; pas de cercle runique standard (ORIGINALITE.md).",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ }
+]

@@ -1,0 +1,873 @@
+[
+ {
+  "id": "ENV-001",
+  "name": "Abri de Nervure",
+  "category": "Buildings & Architecture",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/prototypes/rib_shelter.obj",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "OBJ proxy, mètres, Z vertical",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "maison légère sur appuis articulés",
+  "notes": "Proxy sans UV, matériau, squelette ni collision.",
+  "budget": null,
+  "validation": {
+   "status": "mesh_draft",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ENV-002",
+  "name": "Pont de Suture",
+  "category": "Buildings & Architecture",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "segments courts attachés aux plis du titan",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ENV-003",
+  "name": "Borne de Migration",
+  "category": "Buildings & Architecture",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "repère tripode à cadrans décalés",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ENV-004",
+  "name": "Atelier d’Écho",
+  "category": "Buildings & Architecture",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "poste de travail en modules suspendus",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "dutch_ship_medium",
+  "name": "Dutch Ship Medium",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "James Ray Cock, Rico Cilliers, Nicolò Zubbini",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/dutch_ship_medium",
+  "download": "https://api.polyhaven.com/files/dutch_ship_medium",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "James Ray Cock, Rico Cilliers, Nicolò Zubbini · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 4K disponible",
+  "bytes": 27684024,
+  "triangles": 69162,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Navire marchand à quai",
+  "notes": "Dimensions 6,8 × 24,1 × 24,7 m. Voiles à remplacer par le textile indigo et l’emblème d’Oréa.",
+  "budget": "Nanite pour la version haute, sinon LOD dérivés ; à mesurer en jeu.",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_ancraite_desert_ruins",
+  "name": "Free Sample - Fantasy Desert Ruins",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Ancraite",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/e1224238-fca3-42fd-b6e8-8b88ec47bcaa",
+  "download": "https://www.fab.com/listings/e1224238-fca3-42fd-b6e8-8b88ec47bcaa",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Ancraite · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.4 à 5.8 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "Échantillon de temple du désert",
+  "notes": "La fiche parle d’un échantillon « for preview purposes » : usage en jeu à confirmer auprès du vendeur.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "Licence standard affichée, mais la description évoque un simple aperçu. Droits à confirmer."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_forest_forge",
+  "name": "Forest Forge · Medieval Blacksmith Scene",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Daniel Velasquez",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/68515964-0a44-4724-afba-271427151203?lang=fr",
+  "download": "https://www.fab.com/listings/68515964-0a44-4724-afba-271427151203?lang=fr",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/68515964-0a44-4724-afba-271427151203?lang=fr",
+   "attribution": "Daniel Velasquez · Forest Forge · Medieval Blacksmith Scene"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "GLB unique avec textures PBR",
+  "resolution": null,
+  "bytes": null,
+  "triangles": 808000,
+  "materials": [
+   "Pierre",
+   "Bois",
+   "Écorce",
+   "Sol",
+   "Feuillage",
+   "Fer"
+  ],
+  "engine": "UE5 annoncé par l’auteur. Import 5.9 à contrôler.",
+  "deps": [
+   "Importateur glTF",
+   "Accès régional à confirmer"
+  ],
+  "use": "Atelier de forge et outils",
+  "notes": "La fiche signale une possible indisponibilité régionale. La scène contient plus de 5 900 objets. En cas d’autorisation, extraire quelques outils, instancier les répétitions et limiter les collisions aux objets accessibles. Conserver la licence exacte et les restrictions de la fiche au moment de l’acquisition. Le résumé général Fab ne remplace pas cette vérification.",
+  "budget": "808 000 triangles en un seul GLB : à découper par module et à réduire avant tout essai.",
+  "validation": {
+   "status": "a_verifier",
+   "note": "Licence standard lue, mais la fiche indique « Ce produit n’est pas disponible dans votre région » : acquisition impossible à ce jour."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_medieval_village",
+  "name": "Medieval Village Megascans Sample",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Quixel Megascans",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/2e11a225-a6ea-4781-a3e1-fe975b461894",
+  "download": "https://www.fab.com/listings/2e11a225-a6ea-4781-a3e1-fe975b461894",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/2e11a225-a6ea-4781-a3e1-fe975b461894",
+   "attribution": "Quixel Megascans · Medieval Village Megascans Sample"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Projet Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Version compatible avec UE 5.9 à confirmer sur Fab.",
+  "deps": [
+   "Compte Epic",
+   "Inventaire des dépendances du projet à effectuer"
+  ],
+  "use": "Analyse des soubassements et des transitions pierre-terre",
+  "notes": "Plusieurs décors et matériaux de terrain visibles en illustration sont absents du projet. Vérifier les droits de chaque élément retenu et mesurer sa mémoire avant toute migration. Conserver la licence exacte et les restrictions de la fiche au moment de l’acquisition. Le résumé général Fab ne remplace pas cette vérification.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence standard affichée sur la fiche Fab, contrat lu le 2026-12-30. Aucun fichier acquis."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_megascans_dark_ruins",
+  "name": "Dark Ruins Megascans Sample",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Quixel Megascans",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+  "download": "https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/836ed2f8-e2d6-49be-98d3-59d104bd351e",
+   "attribution": "Quixel Megascans · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.5 à 5.9 annoncés",
+  "deps": [],
+  "use": "Ruines photoréalistes pour zones dangereuses et entrées de donjon",
+  "notes": "Projet complet et lourd : n’en migrer que les éléments utiles.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_megascans_goddess_temple",
+  "name": "Goddess Temple Megascans Sample",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Quixel Megascans",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/471eaad7-3c05-45bd-ac37-02dddb17780f",
+  "download": "https://www.fab.com/listings/471eaad7-3c05-45bd-ac37-02dddb17780f",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/471eaad7-3c05-45bd-ac37-02dddb17780f",
+   "attribution": "Quixel Megascans · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.25 à 5.9 annoncés",
+  "deps": [],
+  "use": "Temple photoréaliste pour sanctuaire ou lieu de quête",
+  "notes": "La scène fournie demande une carte RTX selon la fiche.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_packdev_dungeon",
+  "name": "Dungeon Environment / 135+ Assets",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "PackDev",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/bb39bae4-7f7a-4127-b07e-151cf52db0f6",
+  "download": "https://www.fab.com/listings/bb39bae4-7f7a-4127-b07e-151cf52db0f6",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/bb39bae4-7f7a-4127-b07e-151cf52db0f6",
+   "attribution": "PackDev · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal, Unity",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.26 à 5.4 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "Plus de 135 éléments PBR de donjon",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_village_house_garden_well",
+  "name": "Village House with Garden and Stone Well",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "karaman",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/2df04eeb-a6f1-4b3b-bc2d-e04a0d3a5023",
+  "download": "https://www.fab.com/listings/2df04eeb-a6f1-4b3b-bc2d-e04a0d3a5023",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/2df04eeb-a6f1-4b3b-bc2d-e04a0d3a5023",
+   "attribution": "karaman · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "GLB, FBX, OBJ (archive de 270,76 Mo)",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5, contenu du projet local uniquement",
+  "deps": [],
+  "use": "Puits, treuil, brouette, chaudron et roue de la placette",
+  "notes": "Six modules extraits, la maison complète n’est pas utilisée. Fiche affichée « de gratuit à 33,85 € » : seul le palier Personnel est gratuit. Palier de licence (Personnel ou Professionnel) choisi à l’acquisition : à confirmer par Micka.",
+  "budget": null,
+  "validation": {
+   "status": "valide_en_jeu",
+   "note": "Contrôlé dans Unreal Editor 5.9"
+  },
+  "integration": {
+   "status": "integre",
+   "location": "/Game/Orea/Facades/SM_Rive_*"
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "jeu",
+    "result": "reussi",
+    "evidence": "docs/OREA-VOIES.md",
+    "note": "Rapporté par docs/OREA-VOIES.md (39 contrôles Unreal), non rejoué lors de l’unification."
+   }
+  ]
+ },
+ {
+  "id": "fab_whale_dock_kit",
+  "name": "Free Modular Dock Kit",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Whale Development Studios",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/ca028968-bc45-4893-bf3f-f4f4e89e22d0",
+  "download": "https://www.fab.com/listings/ca028968-bc45-4893-bf3f-f4f4e89e22d0",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/ca028968-bc45-4893-bf3f-f4f4e89e22d0",
+   "attribution": "Whale Development Studios · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.8 annoncé ; 5.9 à essayer",
+  "deps": [],
+  "use": "Huit éléments modulaires de ponton pour le quai d’Oréa",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_whale_fishing_harbor",
+  "name": "Free Fishing Harbor Essentials",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Whale Development Studios",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/9d59365c-c397-4ba8-9b21-fafa742f7681",
+  "download": "https://www.fab.com/listings/9d59365c-c397-4ba8-9b21-fafa742f7681",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/9d59365c-c397-4ba8-9b21-fafa742f7681",
+   "attribution": "Whale Development Studios · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.8 annoncé ; 5.9 à essayer",
+  "deps": [],
+  "use": "Douze accessoires de pêche pour le port : casiers, bouées, amarrage",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "kaykit_dungeon_remastered",
+  "name": "KayKit Dungeon Remastered",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Kay Lousberg",
+  "provider": "itch.io",
+  "source": "https://kaylousberg.itch.io/kaykit-dungeon-remastered",
+  "download": "https://kaylousberg.itch.io/kaykit-dungeon-remastered",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kaylousberg.itch.io/kaykit-dungeon-remastered",
+   "attribution": "Kay Lousberg · itch.io"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, glTF, OBJ",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "200 modèles pour tester la génération procédurale de donjons",
+  "notes": "Style low-poly. Suppléments payants à ignorer.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "large_castle_door",
+  "name": "Large Castle Door",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Tina",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/large_castle_door",
+  "download": "https://api.polyhaven.com/files/large_castle_door",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Tina · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 4K disponible",
+  "bytes": 11539413,
+  "triangles": 12640,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Porte de la banque ou d’un entrepôt",
+  "notes": "Dimensions 2,0 × 0,3 × 3,0 m.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "large_iron_gate",
+  "name": "Large Iron Gate",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Josh Dean",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/large_iron_gate",
+  "download": "https://api.polyhaven.com/files/large_iron_gate",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Josh Dean · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 8797614,
+  "triangles": 38140,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Grille des anciens entrepôts",
+  "notes": "Dimensions 2,95 × 0,10 × 2,93 m.",
+  "budget": "À réduire : cible provisoire d’un accessoire commun 0,1 à 2k triangles (ASSET_PIPELINE.md).",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "modular_wooden_pier",
+  "name": "Modular Wooden Pier",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Rico Cilliers",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/modular_wooden_pier",
+  "download": "https://api.polyhaven.com/files/modular_wooden_pier",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rico Cilliers · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 23058504,
+  "triangles": 84780,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Pontons du port",
+  "notes": "Dimensions 3,1 × 19,0 × 7,5 m. Pièces modulaires, à séparer.",
+  "budget": "Nanite pour la version haute, sinon LOD dérivés ; à mesurer en jeu.",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_medieval_village",
+  "name": "Medieval Village MegaKit · Standard",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "itch.io",
+  "source": "https://quaternius.itch.io/medieval-village-megakit",
+  "download": "https://quaternius.itch.io/medieval-village-megakit",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://quaternius.itch.io/medieval-village-megakit",
+   "attribution": "Quaternius · itch.io"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, OBJ, glTF (ZIP de 153 Mo)",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5 via FBX ou glTF",
+  "deps": [],
+  "use": "Volumes modulaires des maisons secondaires",
+  "notes": "Style simplifié : matériaux et silhouettes à refaire selon ORIGINALITE.md. Seule la version Standard est gratuite.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_modular_ruins",
+  "name": "Ultimate Modular Ruins",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "Quaternius",
+  "source": "https://quaternius.com/packs/ultimatemodularruins.html",
+  "download": "https://quaternius.com/packs/ultimatemodularruins.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://quaternius.com/packs/ultimatemodularruins.html",
+   "attribution": "Quaternius · Quaternius"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, OBJ, Blend",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "90 éléments pour tester la génération procédurale de ruines",
+  "notes": "Style low-poly.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ship_pinnace",
+  "name": "Ship Pinnace",
+  "category": "Buildings & Architecture",
+  "origin": "tierce",
+  "author": "James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/ship_pinnace",
+  "download": "https://api.polyhaven.com/files/ship_pinnace",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 4K disponible",
+  "bytes": 61172506,
+  "triangles": 183837,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Grand navire au mouillage",
+  "notes": "Dimensions 9,6 × 39,8 × 32,6 m. Silhouette du XVIIe siècle européen : gréement et proue à redessiner.",
+  "budget": "Nanite pour la version haute, sinon LOD dérivés ; à mesurer en jeu.",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ }
+]

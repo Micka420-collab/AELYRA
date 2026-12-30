@@ -1,0 +1,542 @@
+[
+ {
+  "id": "coast_rocks_05",
+  "name": "Coast Rocks 05",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Rob Tuytel",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/coast_rocks_05",
+  "download": "https://api.polyhaven.com/files/coast_rocks_05",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rob Tuytel · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 33576450,
+  "triangles": 1446981,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Rochers au pied du quai",
+  "notes": "Dimensions 3,0 × 2,8 × 1,0 m.",
+  "budget": "Nanite pour la version haute, sinon LOD dérivés ; à mesurer en jeu.",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "coastal_cliff_01",
+  "name": "Coastal Cliff 01",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/coastal_cliff_01",
+  "download": "https://api.polyhaven.com/files/coastal_cliff_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rob Tuytel, Rico Cilliers · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 20884923,
+  "triangles": 865917,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Falaise en bordure du port",
+  "notes": "Dimensions 92 × 11 × 10 m.",
+  "budget": "Nanite pour la version haute, sinon LOD dérivés ; à mesurer en jeu.",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_ezbiomes_forest_strip",
+  "name": "Forest Strip - PCG Biome Generator",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "EzBiomes",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/473b11b3-12c7-463e-8627-c37c8b4a68aa",
+  "download": "https://www.fab.com/listings/473b11b3-12c7-463e-8627-c37c8b4a68aa",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/473b11b3-12c7-463e-8627-c37c8b4a68aa",
+   "attribution": "EzBiomes · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.6 à 5.8 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "Lisières et bandes de forêt réalistes placées par PCG le long d’une courbe",
+  "notes": "Remise de 100 % jusqu’au 2027-01-12 14:59 UTC, puis payant.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_khs_lava_tube",
+  "name": "KHS - Billemotdonggul Lava Tube Pack",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Korea Heritage Service",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/dd5161df-b9b5-424c-85c3-af7527ce301c",
+  "download": "https://www.fab.com/listings/dd5161df-b9b5-424c-85c3-af7527ce301c",
+  "license": {
+   "id": "CC-BY-4.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/dd5161df-b9b5-424c-85c3-af7527ce301c",
+   "attribution": "Korea Heritage Service · Billemotdonggul Lava Tube Pack · CC BY 4.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.6 et 5.7 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "Grotte réelle numérisée pour donjon naturel",
+  "notes": "Mention de la source demandée par la fiche.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fern_02",
+  "name": "Fern 02",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/fern_02",
+  "download": "https://api.polyhaven.com/files/fern_02",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rob Tuytel, Rico Cilliers · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 3393249,
+  "triangles": 6232,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Sous-bois du jardin",
+  "notes": "Dimensions 2,0 × 1,7 × 0,4 m.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "island_tree_02",
+  "name": "Island Tree 02",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/island_tree_02",
+  "download": "https://api.polyhaven.com/files/island_tree_02",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rob Tuytel, Rico Cilliers · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 59188881,
+  "triangles": 1762064,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Arbre sculpté par le vent",
+  "notes": "Dimensions 8,5 × 4,1 × 3,4 m.",
+  "budget": "Un seul exemplaire repère, Nanite obligatoire, imposteur au loin. À abandonner si la mesure est mauvaise.",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "lambis_shell",
+  "name": "Lambis Shell",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Kuutti Siitonen",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/lambis_shell",
+  "download": "https://api.polyhaven.com/files/lambis_shell",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Kuutti Siitonen · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 6144247,
+  "triangles": 12498,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Coquillages, objets de collection",
+  "notes": "Dimensions 14 × 8 × 5 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "periwinkle_plant",
+  "name": "Periwinkle Plant",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Amal Kumar",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/periwinkle_plant",
+  "download": "https://api.polyhaven.com/files/periwinkle_plant",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Amal Kumar · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 4K disponible",
+  "bytes": 5145529,
+  "triangles": 67388,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Fleurs des bacs",
+  "notes": "Dimensions 1,25 × 0,34 × 0,41 m.",
+  "budget": "Lot de variantes, LOD fournis par la source ; à mesurer en densité réelle.",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "potted_plant_04",
+  "name": "Potted Plant 04",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "James Ray Cock",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/potted_plant_04",
+  "download": "https://api.polyhaven.com/files/potted_plant_04",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "James Ray Cock · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 6257478,
+  "triangles": 6097,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Plante d’intérieur du housing",
+  "notes": "Dimensions 17 × 19 × 27 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_stylized_nature",
+  "name": "Stylized Nature MegaKit",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "Quaternius",
+  "source": "https://quaternius.com/packs/stylizednaturemegakit.html",
+  "download": "https://quaternius.com/packs/stylizednaturemegakit.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://quaternius.com/packs/stylizednaturemegakit.html",
+   "attribution": "Quaternius · Quaternius"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, OBJ, glTF",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Arbres, plantes et rochers pour prototyper les biomes",
+  "notes": "116 modèles au total ; seule une partie est gratuite.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "rock_moss_set_01",
+  "name": "Rock Moss Set 01",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Kless Gyzen",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/rock_moss_set_01",
+  "download": "https://api.polyhaven.com/files/rock_moss_set_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Kless Gyzen · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 3260566,
+  "triangles": 63127,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Rochers moussus des talus",
+  "notes": "Dimensions Lot de 8,0 × 6,9 × 1,8 m.",
+  "budget": "Nanite pour la version haute, sinon LOD dérivés ; à mesurer en jeu.",
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "shrub_03",
+  "name": "Shrub 03",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Rico Cilliers",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/shrub_03",
+  "download": "https://api.polyhaven.com/files/shrub_03",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rico Cilliers · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 4K disponible",
+  "bytes": 4497722,
+  "triangles": 16955,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Buissons des ruelles",
+  "notes": "Dimensions 1,37 × 0,15 × 0,40 m. Vent à ajouter au matériau.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "shrub_sorrel_01",
+  "name": "Shrub Sorrel 01",
+  "category": "Nature & Vegetation",
+  "origin": "tierce",
+  "author": "Rico Cilliers",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/shrub_sorrel_01",
+  "download": "https://api.polyhaven.com/files/shrub_sorrel_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rico Cilliers · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 3702135,
+  "triangles": 3319,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Herbes entre les pavés",
+  "notes": "Dimensions 35 × 15 × 6 cm. Instancier, couper à distance.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ }
+]
