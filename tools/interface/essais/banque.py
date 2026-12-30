@@ -53,7 +53,7 @@ def state(p, me=partie.ME):
                   for s in b.routes.get(me, ()) for x in (b.pending[s],)],
         "recus": [{"heure": seconds(at), "de": who[2:], "or": gold} for at, who, gold in reversed(b.arrivals.get(me, ())) if at > w.now - 24 * b.r["watch"]["days"]],
         "connus": sorted(x[2:] for x in b.known.get(me, ())),
-        "guilde": {"nom": team.name, "or": w.gold[team.holder], "rang": team.ranks[me], "batit": g.guilds.allowed(me, "build"),
+        "guilde": {"nom": team.name, "or": w.gold[team.holder], "rang": team.ranks[me], "batit": g.guilds.allowed(me, "build"), "coffres": len(b.of(team.holder)),
                    "membres": sorted(x[2:] for x in team.ranks if x != me)} if team else None,
         "coffres": sorted((coffer(p, c, me) for c in b.coffers.values() if b.right(me, c)), key=lambda c: order[c["qui"]]),
         "sac": {i: n for (who, i), n in sorted(w.items.items()) if who == me and n},

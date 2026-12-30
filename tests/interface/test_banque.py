@@ -144,6 +144,18 @@ class Banque(unittest.TestCase):
             self.assertIn(text, answers)
         self.assertEqual(parite.compare(self, "banque", [*fill, *guests, *takes], banque.state, typed=typed, setup=rich, facts=FACTS), sum(map(bool, answers)))
 
+    def test_a_hidden_coffer_still_counts(self):
+        """Le prix d'un coffre de guilde suit tous ceux de la guilde, même ceux que ce rang ne voit pas."""
+        def hide(p):
+            founder = next(who for who, rank in p.game.guilds.guild_of(ME).ranks.items() if rank == "founder")
+            p.do(founder[2:], "coffer.share", coffer("Coffre commun"), "officer", None)
+        p = partie.build()
+        hide(p)
+        seen = banque.state(p)
+        self.assertEqual((seen["guilde"]["coffres"], [c for c in seen["coffres"] if c["qui"] == "guilde"]), (1, []))
+        opening = [["coffer.open", "guild", name] for name in ("Cale haute", "Cale basse", "Soute", "Grand pont")]
+        self.assertEqual(parite.compare(self, "banque", opening, banque.state, typed=typed, setup=hide), 1, "le trésor ne paie pas le quatrième")
+
     def test_nothing_of_the_server_reaches_the_screen(self):
         """Un blocage ou un envoi que l'on ne doit pas voir n'est jamais dans ce que lit l'écran."""
         data = banque.build(None, "Yin")

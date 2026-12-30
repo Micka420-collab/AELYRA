@@ -11,6 +11,7 @@ export default {
     const d = structuredClone(donnees);
     this.regles = d.regles; this.villes = d.villes; this.serveur = d.serveur; this.etat = d.etat;
     this.maximum = d.regles.maximum;
+    if (globalThis.document) for (let i = 0; i < 4; i++) { const o = jeu.widget(`Onglet_0${i}`); o.classList.add("suit"); o.style.setProperty("--n", i + .5); }
     jeu.feed("regles", d.regles); this.revenir(jeu);
   },
   revenir(jeu) { jeu.feed("etat", this.releve(jeu)); },
@@ -122,7 +123,7 @@ export default {
       if (!r || heure >= r.arrivee) return "Cet envoi est déjà arrivé";
       this.compte(jeu, r.or + r.frais, "transfer_back"); etat.route = etat.route.filter(x => x !== r);
     } else if (verbe === "coffer.open") {
-      const [qui, nom] = args, guilde = qui === "guild", prix = regles.coffres[guilde ? "guilde" : "moi"], n = etat.coffres.filter(c => c.qui === (guilde ? "guilde" : "moi")).length;
+      const [qui, nom] = args, guilde = qui === "guild", prix = regles.coffres[guilde ? "guilde" : "moi"], n = guilde ? etat.guilde?.coffres : etat.coffres.filter(c => c.qui === "moi").length;
       if (!monde.ville) return "Il faut être dans une ville";
       if (qui !== "me" && !guilde) return "Propriétaire inconnu";
       if (guilde && !etat.guilde) return "Tu n’as pas de guilde";
@@ -132,6 +133,7 @@ export default {
       if (taille < court || taille > long || !/^[\p{L}\p{N} \-’']+$/u.test(propre) || !/\p{L}/u.test(propre) || /^ | $|  /.test(propre)) return "Nom invalide";
       if (!payer(guilde ? "guilde" : "moi", prix[n])) return "Or insuffisant";
       const rang = regles.rangs.find(r => r.id === etat.guilde?.rang);
+      if (guilde) ++etat.guilde.coffres;
       etat.coffres.push({ id: this.serie("v"), nom: propre, qui: guilde ? "guilde" : "moi", de: "", places: regles.coffres.places, droit: guilde && !rang.regle ? "take" : "own", partage: {}, pris: [0, 0], contenu: {}, journal: [] });
     } else if (verbe === "coffer.put" || verbe === "coffer.take") {
       const [, id, combien] = args, prend = verbe === "coffer.take", n = +combien;
@@ -163,6 +165,7 @@ export default {
       if (verbe === "coffer.close") {
         if (Object.keys(c.contenu).length) return "Vide d’abord ce coffre";
         etat.coffres = etat.coffres.filter(x => x !== c);
+        if (c.qui === "guilde") --etat.guilde.coffres;
       } else {
         const suite = regles.coffres.tailles.find(([places]) => places > c.places);
         if (!suite) return "Ce coffre a déjà sa plus grande taille";
