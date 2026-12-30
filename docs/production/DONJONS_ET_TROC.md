@@ -68,7 +68,7 @@ Même équipe, même adresse (75 %), même équipement : épée, bâton, arc. Bo
 | Le Chœur noyé | 70 % | 38 % | 0 % | 0 % |
 | Le Greffier | 50 % | 30 % | 0 % | 5 % |
 | Le Nœud de rouille | 80 % | 23 % | 40 % | 0 % |
-| Contremaître Grièche | 68 % | 20 % | 0 % | 0 % |
+| Contremaître Coulefonte | 68 % | 20 % | 0 % | 0 % |
 | La Dernière Veilleuse | 45 % | 15 % | 0 % | 0 % |
 | Le Gardien du pont | 58 % | 18 % | 2 % | 0 % |
 | L'Écho de la balise | 65 % | 23 % | 8 % | 5 % |

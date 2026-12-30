@@ -210,6 +210,21 @@ def rare_problems(rules, ok):
     ok(t["long_above_gold"] <= hold["pair_free_gold"] <= 2000 and hold["pair_days"] >= 7 and 1 <= hold["pair_first_sales"] <= 3, "réglages des ventes répétées entre deux personnes")
     ok(b["guild_two_keys"]["rank_age_h"] >= 24 and keep["guild_small_accounts"] >= 2, "protections du trésor de guilde")
     ok(b["guard"]["release_h"] >= 24 and b["guild_two_keys"]["above_gold_per_day"] > 0, "délais de protection de la banque")
+    # Tomber et appeler à l'aide
+    f, sky, risks = rules.falls["fall"], rules.falls["flare"], {z["risk"] for z in rules.zones.values()}
+    ok(set(f["zones"]) == risks and f["zones"]["safe"] is None and f["zones"]["arena"] is None, "chute : chaque sorte de zone a sa règle, et l’on ne perd rien en ville ni dans l’arène")
+    rows = {k: r for k, r in f["zones"].items() if r}
+    ok(all(r["keep_h"] >= 24 and r["from_level"] >= 1 and type(r["others"]) is bool for r in rows.values()) and rows.get("frontier_pve", {}).get("others") is False, "chute : un baluchon attend au moins un jour, et en frontière lui seul le reprend")
+    ok(f["untie_s"] >= 3 and f["calm_s"] >= 5 and f["linger_s"] >= 10 and 1 <= f["near_m"] <= 10 and 1 <= f["open_max"] <= 10 and 2 <= f["dungeon_breaths"] <= 10, "chute : durées ou limites invalides")
+    ok(f["seal_item"] in rules.items and f["default_refuge"] in rules.zones and rules.zones[f["default_refuge"]]["risk"] == "safe", "chute : sceau ou refuge inconnu")
+    ok("mythic" in f["returns_when_lost"], "une chose unique ne peut pas disparaître du monde")
+    ok(all(r["risk_policy"] in ("protected", "carried_at_risk", "reissuable_quest_token") for r in rules.items.values()), "objet sans règle de chute connue")
+    found = {x["item_id"] for t in rules.raw["loot_tables"]["records"] for r in t["rolls"] for x in r["entries"]}
+    for i, row in sky["tubes"].items():
+        ok(i in rules.items and i in found and row["seen"] in ("towns", "all") and type(row["carries"]) is bool, i + " : une fusée doit se trouver en jeu")
+    ok(0 < sky["minutes"] <= sky["every_min"] and sky["come_every_min"] >= 10 and sky["answers_max"] >= 3 and sky["calm_s"] >= 5, "fusée : durées invalides")
+    steps = [t["rescues"] for t in sky["thanks"]]
+    ok(steps == sorted(set(steps)) and all(set(t) == {"rescues", "title"} for t in sky["thanks"]), "aider donne un titre, jamais un avantage")
 
 
 def main():

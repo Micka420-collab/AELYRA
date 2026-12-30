@@ -10,6 +10,28 @@
     "news": 100,
     "text": "La première équipe d’un serveur à finir un donjon y grave ses noms pour toujours. La gravure sèche trois jours avant d’être définitive, puis chaque membre reçoit la relique du donjon et une pièce que son boss peut déjà donner. Une personne garde trois de ces butins au plus : ensuite, seulement l’honneur."
   },
+  "danger": [
+    {
+      "name": "Praticable",
+      "why": "Ton groupe a de quoi passer, s’il reste attentif."
+    },
+    {
+      "name": "Risqué",
+      "why": "Une erreur se paie. Deux, beaucoup plus cher."
+    },
+    {
+      "name": "Dangereux",
+      "why": "Peu de groupes comme le tien en sont revenus du premier coup."
+    },
+    {
+      "name": "Mortel",
+      "why": "Seul un groupe qui se connaît par cœur en sortirait."
+    },
+    {
+      "name": "Sans retour",
+      "why": "Personne comme vous n’en est revenu. Appelez du renfort."
+    }
+  ],
   "records": [
     {
       "id": "dg_memory_gallery",

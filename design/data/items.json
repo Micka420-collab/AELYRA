@@ -1473,6 +1473,34 @@
       "rights_review": "pending"
     },
     {
+      "id": "distress_flare",
+      "name": "Pousse-étoile",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "min_level": 1,
+      "stack_limit": 20,
+      "npc_reference_gold": 18,
+      "asset_id": null,
+      "tradable": true,
+      "source": "AELYRA internal proposal",
+      "risk_policy": "carried_at_risk",
+      "rights_review": "pending"
+    },
+    {
+      "id": "sun_flare",
+      "name": "Pousse-soleil",
+      "category": "consumable",
+      "rarity": "rare",
+      "min_level": 5,
+      "stack_limit": 20,
+      "npc_reference_gold": 60,
+      "asset_id": null,
+      "tradable": true,
+      "source": "AELYRA internal proposal",
+      "risk_policy": "carried_at_risk",
+      "rights_review": "pending"
+    },
+    {
       "id": "finder_ink",
       "name": "Encre de piste",
       "category": "consumable",

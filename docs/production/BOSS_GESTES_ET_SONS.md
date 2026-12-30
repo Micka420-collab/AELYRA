@@ -48,7 +48,7 @@ Les règles, durées et forces viennent de `design/data/creature_combat.json`. L
 | **Écharde**<br>`ca_knot_splinter` | Refermer | 1,6 s | une croûte se détache et siffle au loin | Une croûte se tend, blanchit, et part. | Un ressort qui lâche. Une goutte tombe. |
 | **Croûte pleine**<br>`ca_knot_scab` | Briser | 7,0 s | se referme tout entier, et la ville retient son souffle | La rouille se referme comme une main. La salle entière se contracte. | Un battement de cœur énorme ralentit. Quand le rempart cède, il repart d’un coup. |
 
-## Contremaître Grièche (`furnace_foreman`)
+## Contremaître Coulefonte (`furnace_foreman`)
 
 | Coup | Forme | Annonce | Phrase ou signe | Geste | Son |
 |---|---|---:|---|---|---|

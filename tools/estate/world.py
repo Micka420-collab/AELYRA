@@ -2,7 +2,8 @@
 
 Un porteur est une chaîne : « c:nom » pour un personnage, « b:c:nom » pour son
 compte, « g:id » pour une guilde, « v:id » pour un coffre, « e:id » pour un
-domaine, « s:id » pour une vente, « x:id » pour un troc et « t:id » pour un envoi. Toute opération
+domaine, « s:id » pour une vente, « x:id » pour un troc, « t:id » pour un envoi,
+« k:id » pour un baluchon et « q:id » pour une fusée au ciel. Toute opération
 passe par `World.run` : elle réussit en entier ou ne laisse aucune trace, et
 rejouer la même demande rend le même résultat sans rien refaire.
 """
@@ -13,7 +14,7 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[2] / "design" / "data"
 TABLES = ("items", "zones", "creatures", "recipes")
-FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions")
+FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions", "falls")
 MAX_AMOUNT = 10 ** 9
 MAX_REQUESTS = 5000                        # demandes réussies par personnage et par jour : borne la mémoire qu'un client peut occuper
 
@@ -42,6 +43,7 @@ class Rules:
             setattr(self, name, {r["id"]: r for r in raw[name]["records"]})
         self.plots = {r["id"]: r for r in raw["estate_plots"]["records"]}
         self.breeding, self.mounts, self.food, self.estate, self.economy, self.rarities, self.voice = (raw[f] for f in FILES[:7])
+        self.falls = raw["falls"]
         self.events = {r["id"]: r for r in raw["events"]["records"]}
         self.skins = {r["id"]: r for r in self.rarities["records"]}
         self.uniques = {r["id"]: r for r in self.rarities["uniques"]}

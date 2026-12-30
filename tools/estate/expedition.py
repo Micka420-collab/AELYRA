@@ -24,8 +24,9 @@ class Run:
         self.fight, self.uids = None, {}
         self.belts, self.dosed = {}, False  # personnage -> fiole et remède sortis du sac pour ce combat ; dose du donjon déjà bue
         self.paid = frozenset()            # personnes qui touchent le butin de cette expédition
-        self.over = None                   # « cleared » ou « left »
+        self.over = None                   # « cleared », « left » ou « lost »
         self.began = at                    # heure du combat en cours
+        self.defeats = 0                   # défaites de cette expédition : le donjon finit par rejeter le groupe
 
 
 class Expeditions:
@@ -40,8 +41,10 @@ class Expeditions:
         self.ledger.assign = lambda table, key, value: world.assign(table, key, value)
         self.hunt = None                           # usure et réparation, posé par Game
         self.belt = None                           # fioles et remèdes, posé par Game
+        self.falls = self.flares = None            # baluchons et fusées, posés par Game
         self.outcomes = {}                         # choix de serveur -> issue, une fois pour toutes
         self.firsts = Firsts(world, ref)
+        self.ended = lambda run: None              # posé par Game : donjon fini, une fois, dans la même opération que la récompense
         self.entering = lambda who: None           # posé par Game : ferme ce qu'on ne fait pas dans un donjon
         self.sheet = None                          # posé par le serveur : personnage -> statistiques validées par Reference.character
 
@@ -66,6 +69,10 @@ class Expeditions:
         party = self.truces.party_of.get(actor)
         need(party is not None, "Tu n’as pas de groupe")
         self.w.assign(self.consents, actor, (dungeon_id, party, self.w.now + READY_H))
+
+    def unready(self, actor):
+        """Retire son accord."""
+        self.w.assign(self.consents, actor, None)
 
     def _agrees(self, who, dungeon_id):
         dungeon, party, until = self.consents.get(who, (None, None, 0))
@@ -99,6 +106,7 @@ class Expeditions:
             self.w.assign(self.inside, p, run.id)
             self.w.assign(self.consents, p, None)
             self.entering(p)
+        self.flares.entered(run)
         return run.id
 
     def barred(self, dungeon_id, members):
@@ -124,16 +132,21 @@ class Expeditions:
         members = self._party(actor)
         danger, missing = self.danger(dungeon_id, members)
         return {"dungeon": dungeon_id, "door": d["door"], "level": d["recommended_level"], "size": (d["group_min"], d["group_target"], d["group_max"]),
-                "herald": d["herald"], "danger": danger, "missing": missing, "barred": self.barred(dungeon_id, members), "open": self.rooms(dungeon_id) is not None,
+                "herald": d["herald"], "danger": danger, "warning": self.ref.raw["dungeons"]["danger"][danger], "missing": missing, "barred": self.barred(dungeon_id, members), "open": self.rooms(dungeon_id) is not None,
                 "party": [{"who": p, "level": self.w.levels.get(p, 1), "class": self.sheet(p)["class_id"], "ready": p == actor or self._agrees(p, dungeon_id),
                            "paid": not self.locked(p, dungeon_id)} for p in members],
-                "stone": self.firsts.stone(dungeon_id)}
+                "stone": self.firsts.stone(dungeon_id), "breaths": self.falls.r["dungeon_breaths"], "risk": self.falls.risk(actor, d["zone_id"])}
 
     def leave(self, actor):
         rid = self.inside.get(actor)
         need(rid is not None, "Tu n’es dans aucun donjon")
         need(self.runs[rid].fight is None, "Impossible pendant un combat")
         self._out(actor)
+
+    def room(self, who):
+        """Donjon et salle atteinte. Pendant un combat, aucune salle : on ne ramasse rien."""
+        run = self.runs.get(self.inside.get(who))
+        return run and (run.dungeon, run.index if run.fight is None else -1)
 
     @staticmethod
     def holder(run):
@@ -144,10 +157,14 @@ class Expeditions:
         run = self.runs[self.inside[who]]
         self.w.touch(run)
         self.w.assign(self.inside, who, None)
+        self.flares.left(run, who)
+        fighting = run.fight is not None
         run.present = run.present - {who}
         if who in run.belts:                       # partir en plein combat perd ce qu'on portait
             items = run.belts.pop(who)
             run.dosed = self.belt.unpack(self.holder(run), who, items, tuple(items.values())) or run.dosed
+        if fighting and not run.story:             # fuir par la porte de derrière, c'est tomber
+            self.falls.defeated([who], run.dungeon, run.zone, run.index)
         if not run.present and run.over is None:
             run.over, run.fight, run.uids = "left", None, {}
 
@@ -232,10 +249,17 @@ class Expeditions:
             run.dosed = self.belt.unpack(self.holder(run), p, items, drunk.get(p, ())) or run.dosed
         run.fight, run.uids, run.belts = None, {}, {}
         if not won:
-            run.index = run.checkpoint
+            run.defeats += 1
             for p in run.present:
                 key = (p, run.dungeon)
                 self.w.assign(self.failures, key, self.failures.get(key, 0) + 1)
+            if not run.story and run.defeats >= self.falls.r["dungeon_breaths"]:
+                run.over = "lost"
+                self.falls.defeated(sorted(run.present), run.dungeon, run.zone, run.index)
+                self.flares.over(run, False)
+                for p in run.present:
+                    self.w.assign(self.inside, p, None)
+            run.index = run.checkpoint
             return {}
         found, slot = {}, 0
         for row in spawn:
@@ -256,11 +280,13 @@ class Expeditions:
             run.over = "cleared"
             if not run.story:              # l'heure du dernier coup, et non celle du message : un serveur lent ne vole la place de personne
                 self.firsts.record(run, min(self.w.now, run.began + seconds / 3600), {p: self.sheet(p)["class_id"] for p in run.present})
+            self.flares.over(run, True)
             for p in run.present:
                 table = self.recited if run.story else self.cleared
                 self.w.assign(table, p, table.get(p, frozenset()) | {run.dungeon})
                 self.w.assign(self.inside, p, None)
                 self.hunt.served(p)
+            self.ended(run)
         elif run.rooms[run.index]["checkpoint"]:
             run.checkpoint = run.index
         # Le premier butin pose le verrou : sortir avant le boss ne le contourne pas.

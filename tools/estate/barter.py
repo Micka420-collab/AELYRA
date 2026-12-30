@@ -59,6 +59,16 @@ class Barter:
             self.w.assign(self.at, one, tid)
         return tid
 
+    def refuse(self, actor, who):
+        """Dit non à une invitation."""
+        need(self.asked.get(who, (None,))[0] == actor, "Cette invitation n’est plus valable")
+        self.w.assign(self.asked, who, None)
+
+    def withdraw(self, actor):
+        """Reprend son accord. Rien d'autre ne bouge : ce qui est posé reste posé."""
+        tid, row, _ = self._table(actor)
+        self.w.assign(self.tables, tid, {**row, "yes": tuple(p for p in row["yes"] if p != actor), "since": self.w.now})
+
     def _table(self, actor):
         tid = self.at.get(actor)
         need(tid is not None, "Aucun troc en cours")
