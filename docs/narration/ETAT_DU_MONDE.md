@@ -1,0 +1,71 @@
+# Format des quêtes et état du monde
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `design/data/quests.json` | Fiche de chaque quête, format v0.3 inchangé. Quatorze lignes ajoutées avec le statut `written_not_implemented`. |
+| `design/data/quest_scripts.json` | Étapes, dialogues, choix et variantes. Même identifiant que la fiche. |
+| `design/data/factions.json` | Convictions, limites et divisions des trois camps. |
+| `design/data/server_choices.json` | Tempête et mémoire de l'année : options, seuils et issues. |
+| `design/data/world_state.json` | Compteurs du serveur que les quêtes font évoluer. |
+| `design/data/lexicon.json` | Le mot affiché pour `{titan}` et `{titans}`. |
+
+Les lignes existantes de `quests.json` ne changent pas. `q_first`, `q_bell` et `q_care` reçoivent un script.
+
+## Une étape
+
+`count` donne le nombre d'actions attendues. `when` limite une étape, une réplique ou une option. Les clés sont `voie`, `lean`, `flag` et `not_flag`. Toutes les clés d'une condition doivent passer, et une seule valeur suffit dans chacune. Pour `not_flag`, aucune valeur ne doit être présente. Une étape dont la condition ne passe pas est sautée.
+
+`lean` est la conviction du moment (`none`, `oathkeepers`, `abyss_heirs`, `unbound`). `scene_moment` demande une ambiance que l'instance règle elle-même : le joueur n'attend jamais la nuit. `risk_notice` marque l'étape qui annonce la perte d'équipement, obligatoire avant toute zone à risque.
+
+Chaque texte a une clé stable, par exemple `q_bell.clue.share_clue.r01`. La fonction `strings` de `tools/story/check.py` les liste pour la traduction. Ne pas renuméroter une réplique déjà traduite.
+
+## Ce que le moteur de référence garantit
+
+`tools/story/engine.py` est une spécification exécutable, en mémoire. Il n'est pas branché à Unreal et n'écrit aucun fichier.
+
+- Une commande nomme l'étape visée. Un message rejoué ou en retard est refusé, sans double récompense.
+- Une option cachée est refusée même si un client l'envoie.
+- Un refus ne modifie rien.
+- Changer de voie au milieu de « Trois mensonges » ramène à la première étape de la nouvelle voie, sans bloquer.
+- L'or et le nombre d'objets ne dépendent jamais d'un choix.
+
+## État du monde nécessaire, à ne pas sauvegarder maintenant
+
+La sauvegarde persistante attend que le jeu soit assez complet. Voici ce qu'elle devra contenir.
+
+**Par personnage** : voie, conviction, marqueurs de choix, quêtes finies, étape en cours avec son compteur, clés de récompense déjà versées.
+
+**Par serveur** : les compteurs de `world_state.json`, les bulletins de chaque choix, l'issue retenue et sa date, l'avancement des réparations, l'arc en cours.
+
+**Règles à respecter le jour venu**
+
+1. Un personnage alimente un compteur une seule fois par quête, avec la même clé que sa récompense.
+2. La récompense et la contribution au monde sont validées dans la même transaction.
+3. Un bulletin se remplace jusqu'à la clôture. La clôture est unique et rejouable après une panne avec le même résultat.
+4. L'issue d'un choix est un fait historique. On ajoute des réparations, on ne réécrit pas l'issue.
+5. Un arrivant tardif joue les scènes passées en chronique, sans modifier le monde.
+
+En attendant, une session de prototype peut garder l'état en mémoire et montrer l'une des quatre issues sur demande.
+
+## Choix du serveur
+
+`resolve_choice` reçoit un bulletin par participant : son option, ou aucune, et ses points de préparation.
+
+1. Personne n'a participé : issue de serveur vide.
+2. Chaque préparation est plafonnée à 5. L'objectif est de 3 par participant. Sous 60 % de l'objectif : issue de ville mal préparée.
+3. Sinon, l'option la plus votée l'emporte, une voix par personne.
+4. Égalité ou abstention générale : issue d'égalité.
+
+L'objectif suit le nombre de participants, donc un petit serveur peut réussir. Ces nombres sont des hypothèses à régler en test avec de vrais joueurs. L'identité unique d'un votant, compte ou personnage, reste à décider avec l'anti-triche.
+
+## Vérifier
+
+```
+python -m tools.story.check
+python -m tools.story.render --check
+python -m unittest discover -s tests/story -t .
+```
+
+Le premier contrôle joue toutes les voies et tous les choix, avec chaque quête annexe faite ou non. Il échoue si une étape, une réplique ou une option ne peut jamais apparaître. Il ne juge ni le rythme, ni l'équilibrage, ni l'intégration dans Unreal.

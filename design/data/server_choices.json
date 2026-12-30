@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "records": [
+    {
+      "id": "storm_of_oaths",
+      "title": "La tempête des serments",
+      "event_id": "e_14",
+      "question": "La tempête arrache Oréa à son point d’arrêt. Que fait-on de la chaîne ?",
+      "target_per_participant": 3,
+      "contribution_cap": 5,
+      "readiness_percent": 60,
+      "vote_bound_to_faction": false,
+      "vote_change_allowed_until_close": true,
+      "empty_outcome": "district_saved",
+      "unready_outcome": "district_flooded",
+      "tie_outcome": "district_moved",
+      "options": [
+        {
+          "id": "hold_anchor",
+          "label": "Renforcer l’ancrage",
+          "lean": "oathkeepers",
+          "outcome": "district_saved",
+          "tasks": [
+            "Forger des maillons",
+            "Relayer les ancriers",
+            "Étayer les Vannes-Basses"
+          ]
+        },
+        {
+          "id": "ask_titan",
+          "label": "Parler au {titan}",
+          "lean": "unbound",
+          "outcome": "district_moved",
+          "tasks": [
+            "Relayer le chant du vent",
+            "Desserrer les colliers",
+            "Vider les maisons basses"
+          ]
+        },
+        {
+          "id": "open_way",
+          "label": "Ouvrir une voie vers le fond",
+          "lean": "abyss_heirs",
+          "outcome": "district_deep_port",
+          "tasks": [
+            "Baliser le chenal",
+            "Traduire les réponses de Halmyre",
+            "Construire les sas"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "district_saved",
+          "name": "Les Vannes tiennent",
+          "world_change": "Le quartier reste en place. L’Ancre est doublée et visible depuis le quai.",
+          "gain": "Maisons, jardins et ateliers intacts. Les ancriers travaillent au grand jour.",
+          "loss": "Un nom de plus s’efface chaque semaine jusqu’au chapitre quatre.",
+          "repair": "Rendre les noms au phare arrête l’effacement."
+        },
+        {
+          "id": "district_moved",
+          "name": "Le quartier marche",
+          "world_change": "Le {titan} se penche. Les Vannes-Basses glissent vers les hauteurs, une terrasse après l’autre.",
+          "gain": "Nouvelles terrasses, vue sur les ruines, premier échange avec le {titan}.",
+          "loss": "L’ancien marché est perdu, et la ronde des sept se dérègle.",
+          "repair": "Un marché suspendu se construit avec les contributions."
+        },
+        {
+          "id": "district_deep_port",
+          "name": "Le port des profondeurs",
+          "world_change": "Le quartier devient un port à deux étages, moitié quai, moitié sas.",
+          "gain": "Première liaison avec Halmyre et cloches de plongée.",
+          "loss": "L’eau monte dans trois rues. Quelque chose d’autre a senti la porte s’ouvrir.",
+          "repair": "Des digues intérieures sauvent les rues si la ville s’y met."
+        },
+        {
+          "id": "district_flooded",
+          "name": "Les rues noyées",
+          "world_change": "La ville n’était pas prête. Le quartier est évacué, puis noyé jusqu’aux toits.",
+          "gain": "Aucune victime. Les toits deviennent des pontons, et des courants chauds amènent une faune rare.",
+          "loss": "Les logements du quartier. Les coffres sont rendus au refuge.",
+          "repair": "Un chantier commun rouvre une rue toutes les deux semaines."
+        }
+      ]
+    },
+    {
+      "id": "year_memory",
+      "title": "Ce dont AELYRA se souviendra",
+      "event_id": "e_12",
+      "question": "Les archives des sept cités et celles de Halmyre sont réunies. Que devient la mémoire du monde ?",
+      "target_per_participant": 3,
+      "contribution_cap": 5,
+      "readiness_percent": 60,
+      "vote_bound_to_faction": false,
+      "vote_change_allowed_until_close": true,
+      "empty_outcome": "memory_shared",
+      "unready_outcome": "memory_shared",
+      "tie_outcome": "memory_shared",
+      "options": [
+        {
+          "id": "seal_memory",
+          "label": "La confier à des gardiens",
+          "lean": "oathkeepers",
+          "outcome": "memory_kept",
+          "tasks": [
+            "Classer les serments",
+            "Former des veilleurs",
+            "Protéger les noms fragiles"
+          ]
+        },
+        {
+          "id": "return_memory",
+          "label": "La rendre à Halmyre",
+          "lean": "abyss_heirs",
+          "outcome": "memory_returned",
+          "tasks": [
+            "Traduire les registres",
+            "Porter les noms au fond",
+            "Recevoir les premiers revenants"
+          ]
+        },
+        {
+          "id": "scatter_memory",
+          "label": "La disperser chez tous",
+          "lean": "unbound",
+          "outcome": "memory_shared",
+          "tasks": [
+            "Copier les cahiers",
+            "Enseigner dans les cités",
+            "Graver les routes"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "memory_kept",
+          "name": "La maison des noms",
+          "world_change": "Une archive unique s’ouvre à Oréa, tenue par un conseil.",
+          "gain": "Rien ne se perd. Les anciennes quêtes se rejouent avec leurs commentaires.",
+          "loss": "Quelqu’un décide de ce qui se lit.",
+          "repair": "Le conseil se renouvelle chaque saison, avec des sièges ouverts aux joueurs."
+        },
+        {
+          "id": "memory_returned",
+          "name": "La dette rendue",
+          "world_change": "Halmyre reçoit ses archives et raconte l’histoire à sa manière.",
+          "gain": "Une cité entière retrouve ses noms et ouvre ses portes.",
+          "loss": "Les cités d’en haut découvrent leur propre faute dans les mots des autres.",
+          "repair": "Des lectures communes confrontent les deux récits."
+        },
+        {
+          "id": "memory_shared",
+          "name": "Mille cahiers",
+          "world_change": "Chaque cité garde une part de l’histoire, et aucune ne la possède entière.",
+          "gain": "L’histoire se découvre en voyageant et en échangeant.",
+          "loss": "Des versions se contredisent, et certaines mentent.",
+          "repair": "Des enquêtes de joueurs rapprochent les cahiers."
+        }
+      ]
+    }
+  ]
+}

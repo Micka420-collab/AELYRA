@@ -129,6 +129,42 @@
       "prototype": false,
       "entry_warning": true,
       "pvp_consent": false
+    },
+    {
+      "id": "orea_quay",
+      "name": "Quai des Marées",
+      "risk": "safe",
+      "min_level": 1,
+      "max_level": 3,
+      "asset_ids": [],
+      "description": "Port d’Oréa, marché, phare et quartier des Vannes-Basses. Carte L_Quai du prototype.",
+      "prototype": true,
+      "entry_warning": false,
+      "pvp_consent": false
+    },
+    {
+      "id": "orea_heights",
+      "name": "Hauteurs d’Oréa",
+      "risk": "safe",
+      "min_level": 1,
+      "max_level": 4,
+      "asset_ids": [],
+      "description": "Galerie du phare, plaque de mue et arche des mâts. Chute sans perte.",
+      "prototype": true,
+      "entry_warning": false,
+      "pvp_consent": false
+    },
+    {
+      "id": "orea_underways",
+      "name": "Dessous d’Oréa",
+      "risk": "frontier_pve",
+      "min_level": 3,
+      "max_level": 6,
+      "asset_ids": [],
+      "description": "Galeries des ancriers dans la carapace. Instance solo ou duo, perte annoncée avant la descente.",
+      "prototype": true,
+      "entry_warning": true,
+      "pvp_consent": false
     }
   ]
 }

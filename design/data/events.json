@@ -215,6 +215,43 @@
       "max_active_per_zone": 1,
       "critical_services_affected": false,
       "unique_key": "e_12:world:year1"
+    },
+    {
+      "id": "e_13",
+      "month": 1,
+      "name": "La fête des marées",
+      "zone_id": "orea_quay",
+      "arc_id": "last_step",
+      "start_day": 1,
+      "end_day": 7,
+      "effect": "Voile de lanternes, marché de nuit, puis arrêt d’Oréa. Rejouable en chronique.",
+      "quest_ids": [
+        "q_veil_orea",
+        "q_lantern_echoes"
+      ],
+      "activation": "calendar_or_skip_if_arc_not_ready",
+      "fallback": "archive_after_arc_activation",
+      "restore": "region_baseline_on_expiry",
+      "max_active_per_zone": 1,
+      "critical_services_affected": false,
+      "unique_key": "e_13:world:year1"
+    },
+    {
+      "id": "e_14",
+      "month": 3,
+      "name": "La tempête des serments",
+      "zone_id": "orea_quay",
+      "arc_id": "last_step",
+      "start_day": 78,
+      "end_day": 84,
+      "effect": "Choix du serveur sur le sort des Vannes-Basses. Services déplacés avant la tempête, jamais fermés.",
+      "quest_ids": [],
+      "activation": "calendar_or_skip_if_arc_not_ready",
+      "fallback": "archive_after_arc_activation",
+      "restore": "server_choice_outcome",
+      "max_active_per_zone": 1,
+      "critical_services_affected": false,
+      "unique_key": "e_14:world:year1"
     }
   ]
 }

@@ -6,15 +6,20 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 ## Référentiels
 | Fichier | Lignes métier | Propriétaire proposé |
 |---|---:|---|
-| items.json | 32 | économie/inventaire |
-| zones.json | 10 | world/level design |
-| creatures.json | 13 | faune/IA |
-| npcs.json | 10 | narration |
-| quests.json | 19 | narration/quest engine |
+| items.json | 45 | économie/inventaire |
+| zones.json | 13 | world/level design |
+| creatures.json | 14 | faune/IA |
+| npcs.json | 23 | narration |
+| quests.json | 33 | narration/quest engine |
 | recipes.json | 15 | économie/artisanat |
-| events.json | 12 | world engine |
+| events.json | 14 | world engine |
 | abilities.json | 9 | combat |
 | economy.json | 1 | backend/économie |
+| quest_scripts.json | 17 | narration/quest engine |
+| factions.json | 3 | narration |
+| server_choices.json | 2 | world engine |
+| world_state.json | 15 | world engine |
+| lexicon.json | 1 | narration/localisation |
 
 Les modèles 3D référencés ne sont pas déclarés intégrés à Unreal. Les assets sans identifiant nécessitent une fiche art. Les dialogues, textes localisés, tables de probabilités et contenus complets des arcs II–IV restent à produire. Aucun taux de drop définitif ni capacité de serveur n'est fixé.
 
@@ -36,4 +41,4 @@ Simuler acquisition et destruction d'or, acheter/vendre simultanément, tenter u
 Data steward: IDs, intégrité, migrations; gameplay: abilities; world: zones/events; narrative: NPC/quests; economy: items/recipes; art: catalogue et modèles; QA indépendant: validation et scénarios. Ne pas modifier le même fichier binaire simultanément; verrouiller via workflow Git LFS/Anchorpoint vérifié. Code Mode/CLI local et catalogue JSON suffisent au prototype; MCP optionnel si bénéfice démontré.
 
 ## Vérification
-`python tools/validate_data_v03.py` contrôle les référentiels. Le workflow dédié exécute ce script en PR et push. Une validation structurelle réussie ne valide pas les mécaniques, les performances, les assets ni la sécurité du serveur.
+`python tools/validate_data_v03.py` contrôle les référentiels. `python -m tools.story.check` contrôle les scripts de quêtes et parcourt tous les choix du chapitre un ([format et état du monde](../narration/ETAT_DU_MONDE.md)). Le workflow dédié exécute ce script en PR et push. Une validation structurelle réussie ne valide pas les mécaniques, les performances, les assets ni la sécurité du serveur.

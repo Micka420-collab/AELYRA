@@ -272,6 +272,27 @@
       "texture_max_px": 2048,
       "design_status": "brief",
       "rights_review": "pending"
+    },
+    {
+      "id": "ash_guard",
+      "name": "Garde de cendre",
+      "asset_id": null,
+      "zone_id": "orea_underways",
+      "disposition": "hostile",
+      "level": 3,
+      "niche": "ancien ancrier vidé de ses souvenirs, poursuit sa ronde",
+      "telegraph": "porte la main au front avant de frapper",
+      "loot_ids": [
+        "ore_fragment"
+      ],
+      "length_m": 1.8,
+      "loot_policy": "server_weighted_pending",
+      "group_min": 1,
+      "group_target": 1,
+      "triangle_budget": 18000,
+      "texture_max_px": 1024,
+      "design_status": "brief",
+      "rights_review": "pending"
     }
   ]
 }

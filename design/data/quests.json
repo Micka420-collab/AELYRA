@@ -488,6 +488,403 @@
       "special_reward": "heart_orea_world_unique_transaction",
       "quest_item_reissue": false,
       "status": "outline_not_scripted"
+    },
+    {
+      "id": "q_veil_orea",
+      "title": "La voile d’Oréa",
+      "zone_id": "orea_quay",
+      "npc_id": "alva",
+      "requires": [
+        "q_first"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Réunir trois lanternes et assister au lever de la voile.",
+      "reward_items": [
+        "quay_lantern"
+      ],
+      "reward_gold": 15,
+      "choices": [
+        "own_name",
+        "lost_name",
+        "blank"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_veil_orea:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_quay_murmurs",
+      "title": "Les murmures du quai",
+      "zone_id": "orea_quay",
+      "npc_id": "soren",
+      "requires": [
+        "q_veil_orea"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Parler au gardien du quai, puis fouiller les anciens entrepôts.",
+      "reward_items": [
+        "jade_shard",
+        "jade_shard",
+        "quay_map"
+      ],
+      "reward_gold": 50,
+      "choices": [],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_quay_murmurs:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_tide_child",
+      "title": "L’enfant de la treizième marée",
+      "zone_id": "orea_quay",
+      "npc_id": "sylve",
+      "requires": [
+        "q_quay_murmurs",
+        "q_bell"
+      ],
+      "min_level": 2,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Suivre l’enfant revenu de la mer et décider à qui le confier.",
+      "reward_items": [
+        "tide_drawing"
+      ],
+      "reward_gold": 25,
+      "choices": [
+        "entrust_idran",
+        "entrust_ysmee",
+        "entrust_maro",
+        "keep_refuge"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_tide_child:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_three_lies",
+      "title": "Trois mensonges",
+      "zone_id": "orea_refuge",
+      "npc_id": "maelys",
+      "requires": [
+        "q_tide_child"
+      ],
+      "min_level": 2,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Découvrir ce que ta voie t’a caché et le confronter aux deux autres.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 30,
+      "choices": [],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_three_lies:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_under_orea",
+      "title": "Sous Oréa",
+      "zone_id": "orea_underways",
+      "npc_id": "brisequille",
+      "requires": [
+        "q_three_lies"
+      ],
+      "min_level": 3,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Descendre dans la carapace et trouver ce qui retient Oréa.",
+      "reward_items": [
+        "anchor_rubbing"
+      ],
+      "reward_gold": 40,
+      "choices": [
+        "fight_estran",
+        "relieve_estran",
+        "name_estran"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_under_orea:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_still_night",
+      "title": "La Nuit immobile",
+      "zone_id": "orea_quay",
+      "npc_id": "maelys",
+      "requires": [
+        "q_under_orea"
+      ],
+      "min_level": 3,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Révéler l’Ancre à la ville et dire ta conviction.",
+      "reward_items": [
+        "jade_shard"
+      ],
+      "reward_gold": 60,
+      "choices": [
+        "swear_oath",
+        "heed_abyss",
+        "break_chains",
+        "wait_and_see"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_still_night:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_captain_tea",
+      "title": "Un thé pour le capitaine",
+      "zone_id": "orea_quay",
+      "npc_id": "orsane",
+      "requires": [
+        "q_veil_orea"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Préparer le thé d’Orsane et comprendre pour qui est la seconde tasse.",
+      "reward_items": [
+        "warm_broth",
+        "captain_cup"
+      ],
+      "reward_gold": 18,
+      "choices": [
+        "tell_truth",
+        "leave_cup"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_captain_tea:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_map_collector",
+      "title": "Le collectionneur de cartes",
+      "zone_id": "orea_quay",
+      "npc_id": "tiberon",
+      "requires": [
+        "q_veil_orea"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Retrouver trois feuilles de carte et comprendre comment elles s’assemblent.",
+      "reward_items": [
+        "ore_fragment",
+        "seed_lamp"
+      ],
+      "reward_gold": 20,
+      "choices": [
+        "give_tiberon",
+        "give_nyra"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_map_collector:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_rain_roof",
+      "title": "Un toit avant la pluie",
+      "zone_id": "orea_refuge",
+      "npc_id": "tovan",
+      "requires": [
+        "q_veil_orea"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Mettre à l’abri neuf familles des Vannes-Basses.",
+      "reward_items": [
+        "rib_bread",
+        "travel_cloak"
+      ],
+      "reward_gold": 18,
+      "choices": [
+        "open_hall",
+        "host_homes"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_rain_roof:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_late_caravan",
+      "title": "La caravane qui cherchait Oréa",
+      "zone_id": "amber_paths",
+      "npc_id": "nyra",
+      "requires": [
+        "q_quay_murmurs"
+      ],
+      "min_level": 2,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Retrouver la caravane d’Ostrelle et la guider jusqu’à la ville immobile.",
+      "reward_items": [
+        "field_ration",
+        "clean_water"
+      ],
+      "reward_gold": 24,
+      "choices": [
+        "ridge",
+        "vale"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_late_caravan:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_erased_names",
+      "title": "Treize noms",
+      "zone_id": "orea_quay",
+      "npc_id": "alva",
+      "requires": [
+        "q_bell"
+      ],
+      "min_level": 2,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Retrouver trois noms effacés et décider comment les garder.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 22,
+      "choices": [
+        "engrave_all",
+        "ask_families"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_erased_names:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_what_we_tell",
+      "title": "Ce qu’on dira aux enfants",
+      "zone_id": "orea_refuge",
+      "npc_id": "hedra",
+      "requires": [
+        "q_still_night"
+      ],
+      "min_level": 3,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Choisir avec Hédra ce que les enfants d’Oréa apprendront de la Nuit immobile.",
+      "reward_items": [
+        "seed_lamp"
+      ],
+      "reward_gold": 25,
+      "choices": [
+        "tell_all",
+        "tell_hope",
+        "tell_question"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_what_we_tell:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_heights",
+      "title": "Les hauteurs d’Oréa",
+      "zone_id": "orea_heights",
+      "npc_id": "alva",
+      "requires": [
+        "q_veil_orea"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Atteindre trois points hauts et observer ce que la mer a découvert.",
+      "reward_items": [
+        "wind_seed"
+      ],
+      "reward_gold": 15,
+      "choices": [],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_heights:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_lantern_echoes",
+      "title": "Échos des lanternes",
+      "zone_id": "orea_quay",
+      "npc_id": "alva",
+      "requires": [
+        "q_veil_orea"
+      ],
+      "min_level": 1,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Écouter cinq lanternes de la fête et décider du sort de leurs échos.",
+      "reward_items": [
+        "quay_lantern"
+      ],
+      "reward_gold": 15,
+      "choices": [
+        "release_echo",
+        "keep_echo"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_lantern_echoes:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
     }
   ]
 }

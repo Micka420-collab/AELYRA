@@ -81,6 +81,110 @@
       "role": "observatrice",
       "motive": "Déchiffrer les signaux des astres.",
       "asset_status": "brief"
+    },
+    {
+      "id": "soren",
+      "name": "Soren",
+      "zone_id": "orea_quay",
+      "role": "gardien du quai et veilleur des écluses",
+      "motive": "Tenir les vannes fermées, même contre ce qu’il ne comprend pas.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "alva",
+      "name": "Alva",
+      "zone_id": "orea_quay",
+      "role": "gardienne du feu",
+      "motive": "Retrouver le frère que tout le monde, elle comprise, a oublié.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "sylve",
+      "name": "Sylve des Hauts-Fonds",
+      "zone_id": "orea_quay",
+      "role": "écoutante des racines",
+      "motive": "Traduire ce que le Titan ressent sans parler à sa place.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "brisequille",
+      "name": "Brisequille",
+      "zone_id": "orea_quay",
+      "role": "sondeur de la rade",
+      "motive": "Savoir enfin ce que sa sonde accroche depuis des années.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "kael",
+      "name": "Kaël",
+      "zone_id": "orea_quay",
+      "role": "garde du seuil",
+      "motive": "Retrouver le nom du binôme dont il porte encore le manteau.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "neria",
+      "name": "Néria",
+      "zone_id": "orea_quay",
+      "role": "garde du registre",
+      "motive": "Expliquer la ligne qui manque à ses comptes.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "mirel",
+      "name": "Mirel",
+      "zone_id": "orea_quay",
+      "role": "enfant revenu de la mer",
+      "motive": "Rentrer chez lui et transmettre la question qu’on lui a confiée.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "hedra",
+      "name": "Hédra",
+      "zone_id": "orea_quay",
+      "role": "institutrice",
+      "motive": "Comprendre pourquoi elle compte toujours un enfant de trop.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "orsane",
+      "name": "Orsane Vell",
+      "zone_id": "orea_quay",
+      "role": "capitaine du Passe-Houle",
+      "motive": "Attendre quelqu’un dont elle a perdu le nom, pas l’habitude.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "tiberon",
+      "name": "Tiberon Lasc",
+      "zone_id": "orea_quay",
+      "role": "collectionneur de cartes",
+      "motive": "Finir son mur avant que la mer ne le contredise.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "ysmee",
+      "name": "Ysmée",
+      "zone_id": "orea_quay",
+      "role": "interprète, voix des Héritiers des Abysses",
+      "motive": "Répondre à ceux qui frappent, parce qu’elle les comprend.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "maro",
+      "name": "Maro",
+      "zone_id": "orea_underways",
+      "role": "ancrier en rupture, voix des Affranchis",
+      "motive": "Réparer neuf ans passés à graisser une chaîne.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "estran",
+      "name": "Estran",
+      "zone_id": "orea_underways",
+      "role": "garde de cendre au casque rouge",
+      "motive": "Attendre la relève qu’on lui a promise.",
+      "asset_status": "brief"
     }
   ]
 }
