@@ -1,0 +1,186 @@
+[
+  {
+    "id": "wooden_bucket_02",
+    "credit": "Poly Haven",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/wooden_bucket_02",
+    "terms": "https://polyhaven.com/license",
+    "category": "Housing & Furniture",
+    "files": [
+      {
+        "name": "Seau.gltf",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wooden_bucket_02/wooden_bucket_02_2k.gltf",
+        "bytes": 5625,
+        "sha256": "2cd60c2ae8a2af103121780a119cc2eee3b02a5206c13a28035c1eafbbf2761e"
+      },
+      {
+        "name": "wooden_bucket_02.bin",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_bucket_02/wooden_bucket_02.bin",
+        "bytes": 227128,
+        "sha256": "d733864312ab54d3d7908b930e858acde4eabe332ea742e0d1d15097c09aab93"
+      },
+      {
+        "name": "T_Maree_Seau_Albedo.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_bucket_02/wooden_bucket_02_diff_2k.jpg",
+        "bytes": 2392805,
+        "sha256": "e7a30581f76571ee0db6c8a9af0a2445915f7e2328d2006545201063af909649",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "name": "T_Maree_Seau_Normal.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_bucket_02/wooden_bucket_02_nor_dx_2k.jpg",
+        "bytes": 2952301,
+        "sha256": "3bd96dbe1a1ebb86fab2e8002620f9e6bcb37e8432ee112f62c0f83940e3c4ed",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "name": "T_Maree_Seau_ORM.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_bucket_02/wooden_bucket_02_arm_2k.jpg",
+        "bytes": 3098279,
+        "sha256": "a8daccc76fcaa844f674c5c34a732bae0cb117218201bdd1a56d0a69b51127d8",
+        "pixels": [
+          2048,
+          2048
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wine_barrel_01",
+    "credit": "Poly Haven",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/wine_barrel_01",
+    "terms": "https://polyhaven.com/license",
+    "category": "Housing & Furniture",
+    "files": [
+      {
+        "name": "Fut.gltf",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wine_barrel_01/wine_barrel_01_2k.gltf",
+        "bytes": 6673,
+        "sha256": "cfff0c36ffde5ba24adf1ea499a7219a9369b870b7214d0bd1b554d758c279c9"
+      },
+      {
+        "name": "wine_barrel_01.bin",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wine_barrel_01/wine_barrel_01.bin",
+        "bytes": 385912,
+        "sha256": "d827c31afed824b923ea9168462c93ab3ad3a88c4a68b155bd35efb1a02cbf00"
+      },
+      {
+        "name": "T_Maree_Fut_Albedo.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wine_barrel_01/wine_barrel_01_diff_2k.jpg",
+        "bytes": 728748,
+        "sha256": "6a76da96d9bbe957fcab8021fc2710bf153eb98d22ff1439fa5093c7c90a7fdb",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "name": "T_Maree_Fut_Normal.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wine_barrel_01/wine_barrel_01_nor_dx_2k.jpg",
+        "bytes": 531322,
+        "sha256": "1ef5538bf10d49117a17f31fb9371f15bb722fdba42a52a173a8833d19e37f96",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "name": "T_Maree_Fut_ORM.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wine_barrel_01/wine_barrel_01_arm_2k.jpg",
+        "bytes": 579968,
+        "sha256": "a8902e757c8fe2a80a851bf419906da641fd3829f5f21e5c6cd13016ee13180b",
+        "pixels": [
+          2048,
+          2048
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rock_01",
+    "credit": "Poly Haven",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/rock_01",
+    "terms": "https://polyhaven.com/license",
+    "category": "Textures & Materials",
+    "files": [
+      {
+        "name": "T_Maree_Roche_Albedo.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_01/rock_01_diff_2k.jpg",
+        "bytes": 3020379,
+        "sha256": "fe9013368539b5604602e64bfa48bef1a2a4c452fcb6894868fb556d0b14501c",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "name": "T_Maree_Roche_Normal.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_01/rock_01_nor_dx_2k.jpg",
+        "bytes": 3002555,
+        "sha256": "f193ed312339921d694d77a6a9350671bbaa5261351f2ef7da8ebebc6ec1dbd8",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "name": "T_Maree_Roche_ORM.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_01/rock_01_arm_2k.jpg",
+        "bytes": 925560,
+        "sha256": "a954de58336738e6f963466f1453202ef7e186bd6492106c3b989c39f0d2e23c",
+        "pixels": [
+          2048,
+          2048
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rough_wood",
+    "credit": "Poly Haven",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/rough_wood",
+    "terms": "https://polyhaven.com/license",
+    "category": "Textures & Materials",
+    "files": [
+      {
+        "name": "T_Maree_Bois_Albedo.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_wood/rough_wood_diff_2k.jpg",
+        "bytes": 2223327,
+        "sha256": "0bd2b3195db9b54d55aa0f842801220ec5e1d389f5fc1e670b378bdaca3f8e7b",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "name": "T_Maree_Bois_Normal.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_wood/rough_wood_nor_dx_2k.jpg",
+        "bytes": 2437539,
+        "sha256": "816f9d2514347c89e0849c1eaf416d39728c65fd393112018ea8a97e47b6288d",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "name": "T_Maree_Bois_ORM.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_wood/rough_wood_arm_2k.jpg",
+        "bytes": 575486,
+        "sha256": "bd7597ff0d2d6682e6990a0204b67260c001cdffe01acf95e8f8b43881edb4af",
+        "pixels": [
+          2048,
+          2048
+        ]
+      }
+    ]
+  }
+]
