@@ -2,13 +2,16 @@
 
 Dans le dépôt, le plugin lit native/ et design/ sur place. Ailleurs, il les
 cherche dans son propre dossier Shared/ : cet outil le remplit. Il ne remplace
-qu'une copie qu'il a lui-même faite et que personne n'a modifiée depuis.
+qu'une copie qu'il a lui-même faite et que personne n'a modifiée depuis. Une
+copie coupée en route (disque plein, fichier tenu par Unreal) se reprend avec
+la même commande.
 
     python -m tools.unreal.pack_plugin C:/Projets/MonJeu            # crée ou met à jour Plugins/Aelyra
     python -m tools.unreal.pack_plugin C:/Projets/MonJeu --check    # dit seulement ce qui changerait
 """
 import argparse
 import json
+import os
 import re
 import shutil
 from hashlib import sha256
@@ -16,7 +19,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "engine" / "Aelyra" / "Plugins" / "Aelyra"
-SEAL = "copie-aelyra.json"
+SEAL = "copie-aelyra.json"                                   # empreinte de chaque fichier ; pendant une copie, celles d'avant et d'après
+STAGE = Path("Intermediate") / "CopieAelyra"                 # hors de Plugins/, où Unreal prendrait un second Aelyra.uplugin pour un autre plugin
 BUILT = {"Binaries", "Intermediate", "Saved", "DerivedDataCache", "Data", "Interface", "vfx"}      # dossiers que la construction remplit à la racine du plugin
 DESIGN = ("data", "interface", "vfx")                       # dossiers de design/ que lit le plugin ; les deux derniers arrivent avec leurs équipes
 INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
@@ -64,11 +68,10 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def edited(target, seal):
-    """Ce qui a changé dans la copie depuis qu'elle a été faite."""
-    here = listing(target)
-    here.pop(SEAL, None)
-    return sorted(n for n in here.keys() | seal.keys() if n not in here or n not in seal or digest(here[n]) != seal[n])
+def edited(here, states):
+    """Ce qui, dans la copie, ne correspond à aucun état laissé par cet outil."""
+    names = here.keys() | {n for state in states for n in state}
+    return sorted(n for n in names if all(here.get(n) != state.get(n) for state in states))
 
 
 def pack(project, check=False, root=ROOT, plugin=PLUGIN):
@@ -78,27 +81,51 @@ def pack(project, check=False, root=ROOT, plugin=PLUGIN):
     if project.is_relative_to(root) and not check:
         raise PackError("Ce projet est dans le dépôt : il lit déjà le plugin et ses règles sur place")
     target, files = project / "Plugins" / "Aelyra", plan(root, plugin)
-    seal = {}
-    if target.exists():
+    here = {}
+    if target.exists() and any(target.iterdir()):
         if not (target / SEAL).is_file():
             raise PackError("%s existe et ne vient pas de cet outil : rien n'est modifié" % target)
         seal = json.loads((target / SEAL).read_text("utf-8"))
-        if mine := edited(target, seal):
+        here = {n: digest(p) for n, p in listing(target).items() if n != SEAL}
+        if mine := edited(here, [seal["avant"], seal["apres"]] if "avant" in seal else [seal]):
             raise PackError("La copie a été modifiée sur place, rien n'est remplacé : " + ", ".join(mine[:8]))
     fresh = {name: digest(path) for name, path in files.items()}
-    changed = sorted(n for n in fresh.keys() | seal.keys() if fresh.get(n) != seal.get(n))
-    if check:
-        return changed
-    for name in changed:
-        place = target / name
-        if name in fresh:
-            place.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(files[name], place)
-        else:
-            place.unlink()
-    target.mkdir(parents=True, exist_ok=True)
-    (target / SEAL).write_text(json.dumps(fresh, indent=0, sort_keys=True) + "\n", encoding="utf-8")
+    changed = sorted(n for n in fresh.keys() | here.keys() if fresh.get(n) != here.get(n))
+    if not check:
+        replace(target, project / STAGE, here, fresh, changed, files)
     return changed
+
+
+def replace(target, stage, before, after, changed, files):
+    """Tout est copié à côté, puis chaque fichier prend sa place d'un coup : à tout instant, chacun est entier, dans son état d'avant ou d'après."""
+    if stage.exists():
+        shutil.rmtree(stage)  # reste d'une copie coupée
+    stage.mkdir(parents=True)
+
+    def sealed(content):
+        note = stage / SEAL
+        note.write_text(json.dumps(content, indent=0, sort_keys=True) + "\n", encoding="utf-8")
+        os.replace(note, target / SEAL)
+
+    try:
+        for name in changed:
+            if name in after:
+                (stage / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(files[name], stage / name)
+                if digest(stage / name) != after[name]:
+                    raise PackError("%s a changé pendant la copie : relancer la même commande" % name)
+        target.mkdir(parents=True, exist_ok=True)
+        if changed:
+            sealed({"avant": before, "apres": after})
+        for name in changed:
+            if name in after:
+                (target / name).parent.mkdir(parents=True, exist_ok=True)
+                os.replace(stage / name, target / name)
+            else:
+                (target / name).unlink()
+        sealed(after)
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
 
 
 def unguarded(project):
@@ -123,6 +150,8 @@ def main():
         changed = pack(a.project, a.check)
     except PackError as error:
         raise SystemExit(str(error))
+    except OSError as error:
+        raise SystemExit("Copie interrompue : %s\nFermer Unreal ou libérer de la place, puis relancer la même commande : elle reprend où elle en était." % error)
     print("%d fichier(s) %s" % (len(changed), "changeraient" if a.check else "copiés ou retirés"))
     if unguarded(a.project):
         print("Contre les horloges accélérées, reprendre dans Config/DefaultGame.ini la partie [/Script/Engine.GameNetworkManager] de engine/Aelyra/Config/DefaultGame.ini")
