@@ -104,6 +104,9 @@ def problems(rules):
         kinds = [rules.offers[p["offer"]]["kind"] for p in rules.plots.values() if p["zone_id"] in c["zone_ids"] and p["offer"] != "nook"]
         ok({"house", "guild_house", "guild_hq", "pen"} <= set(kinds), c["id"] + " : on doit pouvoir y loger, seul ou en guilde")
         ok(all(i in rules.items and rules.items[i]["rarity"] in rules.economy["shop"]["rarities"] and rules.items[i]["category"] in rules.economy["shop"]["categories"] for i in c["specialties"]), c["id"] + " : spécialité")
+        shop = rules.economy["shop"]
+        price = lambda i, mult: int(rules.items[i]["npc_reference_gold"] * mult + .5)
+        ok(all(price(i, shop["specialty_mult"]) < price(i, shop["price_mult"]) for i in c["specialties"]), c["id"] + " : une spécialité doit être vraiment moins chère")
     ok(rules.economy["shop"]["specialty_mult"] > rules.economy["supply"]["npc_buyback_max_fraction"], "acheter une spécialité pour la revendre ne doit rien rapporter")
     ok(e["extra_house_mult"][0] == 1 and e["extra_house_mult"] == sorted(e["extra_house_mult"]) and len(e["extra_house_mult"]) >= e["own_max"]["house"] == len(cities), "prix des maisons suivantes")
     sold = {p["offer"] for p in rules.plots.values()}
@@ -177,6 +180,7 @@ def rare_problems(rules, ok):
     hold = e["market_hold"]
     prices = [hold["rarity_gold"][r] for r in ("common", "uncommon", "rare", "epic", "legendary", "mythic")]
     ok(prices == sorted(prices) and prices[0] > 0 and hold["reference_mult"] >= 2 and hold["delay_h"] >= t["delay_h"], "réglages des ventes très chères")
+    ok(t["long_above_gold"] <= hold["pair_free_gold"] <= 2000 and hold["pair_days"] >= 7, "réglages des ventes répétées entre deux personnes")
     ok(b["guild_two_keys"]["rank_age_h"] >= 24 and keep["guild_small_accounts"] >= 2, "protections du trésor de guilde")
     ok(b["guard"]["release_h"] >= 24 and b["guild_two_keys"]["above_gold_per_day"] > 0, "délais de protection de la banque")
 

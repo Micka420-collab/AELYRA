@@ -121,7 +121,7 @@ class Expeditions:
             self.hunt.wear(who, 0, 1)
             if type(run.fight) is not str:
                 for uid in [u for u, name in run.uids.items() if name == who]:
-                    run.fight.withdraw(uid)
+                    self.w.after(lambda fight=run.fight, uid=uid: fight.withdraw(uid))      # le moteur ne sait pas revenir en arrière
         self._out(who)
 
     def decide(self, choice_id, outcome):
