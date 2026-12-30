@@ -17,6 +17,7 @@ struct RealmProbe {
     static std::map<Id, Hero>& heroes(Realm& r) { return r.heroes_; }
     static Rng& loot_dice(Realm& r) { return r.rng_; }
     static void hunted(Realm& r, Record& who, Loot& loot) { r.hunted(who, loot); }
+    static void send_home(Realm& r, Id id) { r.go_home(r.beasts_.at(id), r.bodies_.at(id)); }
 };
 }  // namespace aelyra
 

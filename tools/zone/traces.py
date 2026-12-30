@@ -13,6 +13,7 @@ import random
 import zlib
 from pathlib import Path
 
+from ..combat.dice import Dice
 from ..combat.engine import Rng
 from ..combat.loot import LootLedger, pick_variant
 from ..combat.reference import Reference, RuleError
@@ -63,6 +64,9 @@ def loot_cases(ref, rng):
 
 # -- grand livre -----------------------------------------------------------------
 
+SECRET = b"traces de zone, rien a cacher ici"          # des essais rejouables : aucun vrai secret de serveur
+
+
 def holdings(world):
     rows = ["%s=%d" % row for row in sorted(world.gold.items()) if row[1]]
     rows += ["%s/%s=%d" % (*key, qty) for key, qty in sorted(world.items.items()) if qty]
@@ -70,7 +74,7 @@ def holdings(world):
 
 
 def play_ledger(rules, case):
-    world, out = World(rules), []
+    world, out = World(rules, Dice(SECRET, "traces de zone")), []
     for moves in case["moves"]:
         def act(rows=moves):
             for source, target, item, amount in rows:
@@ -120,7 +124,7 @@ def play_purse(rules, case):
     kept = dict(wild)
     wild.update({PURSE[k]: v for k, v in case["rules"].items()})
     try:
-        world = World(rules)
+        world = World(rules, Dice(SECRET, "traces de zone"))
         prey = Drawn(next(k for k, r in sorted(rules.creatures.items()) if r["disposition"] == "hostile"))
         hunt, out = Hunt(world, prey), []
         for n, (hours, level, served, gold) in enumerate(case["kills"]):

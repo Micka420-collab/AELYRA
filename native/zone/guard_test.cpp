@@ -376,11 +376,40 @@ static void fair(const Library& lib) {
         check(most == 4, "un chef, deux renforts, un joueur : " + std::to_string(most) + " corps");
         // Hors de laisse, mais assez près pour que le camp reste éveillé.
         const int homes = b.count("home");
-        for (int i = 0; i < 20 * 60 && b.count("home") == homes; ++i) { b.realm.steer(me, {(lib.rules.wake + lib.rules.sleep) / 2, 0, 0}, -1, 0, 0, 0); b.turn(); }
+        for (int i = 0; i < 20 * 60 && b.count("home") == homes; ++i) {
+            b.realm.steer(me, {(lib.rules.wake + lib.rules.sleep) / 2, 0, 0}, -1, 0, 0, 0);
+            b.turn();
+        }
         check(b.count("home") == homes + 1, "le chef est rentré");
         for (int i = 0; i < 20 * 30 && b.realm.bodies().size() > 2; ++i) b.turn();
         check(b.realm.bodies().size() == 2, "renforts partis avec le combat : " + std::to_string(b.realm.bodies().size()) + " corps");
     }
+
+    // Le chef renonce pendant que ses renforts se battent encore : leurs corps partent dans le même pas, et leurs places reviennent.
+    for (int way = 0; way < 2; ++way) {
+        for (int i = 0; i < 400 && b.realm.bodies().size() < 4; ++i) {
+            Unit& hero = raw(b, me);
+            hero.hp = hero.hp_max = 1e7;
+            raw(b, chief).threat[hero.uid] += 1;
+            raw(b, chief).hp = raw(b, chief).hp_max * .5;
+            b.realm.steer(me, {4, 0, 0}, -1, 0, 0, 0);
+            b.turn();
+        }
+        check(b.realm.bodies().size() == 4, "chef et renforts en combat");
+        const int gone = b.count("vanish");
+        // Trop loin de chez lui, Combat le rappelle dès la fin de son geste. Planté sans pouvoir frapper, c'est la zone qui le rappelle.
+        for (int i = 0; !way && i < 100 && b.realm.beast(chief)->life == Life::Up; ++i) {
+            raw(b, chief).x = raw(b, chief).hx + raw(b, chief).stats.leash + 5;
+            check(b.realm.bodies().size() == 4, "renforts encore là");
+            b.turn();
+        }
+        if (way) RealmProbe::send_home(b.realm, chief);
+        check(b.realm.bodies().size() == 2, "renforts renvoyés : " + std::to_string(b.realm.bodies().size()) + " corps");
+        b.turn();
+        check(b.count("vanish") == gone + 2, "départ des renforts annoncé " + std::to_string(b.count("vanish") - gone) + " fois");
+        for (int i = 0; i < 20 * 60 && (!b.realm.beast(chief) || b.realm.beast(chief)->life != Life::Up); ++i) { b.realm.steer(me, {(lib.rules.wake + lib.rules.sleep) / 2, 0, 0}, -1, 0, 0, 0); b.turn(); }
+    }
+    check(RealmProbe::fight(b.realm).units.size() <= 5, "places réutilisées : " + std::to_string(RealmProbe::fight(b.realm).units.size()));
 }
 
 // ---------------------------------------------------------------- triche
