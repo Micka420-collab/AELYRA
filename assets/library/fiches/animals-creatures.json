@@ -1,0 +1,444 @@
+[
+ {
+  "id": "CRT-001",
+  "name": "Sylvarque",
+  "category": "Animals & Creatures",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/prototypes/sylvarque_proxy.obj",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "OBJ proxy, mètres, Z vertical",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "quadrupède de forêt, ramures basses et dos symbiotique",
+  "notes": "Proxy sans UV, matériau, squelette ni collision.",
+  "budget": null,
+  "validation": {
+   "status": "mesh_draft",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "CRT-002",
+  "name": "Mâche-Cendres",
+  "category": "Animals & Creatures",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "prédateur minéral aux mandibules doubles",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "CRT-003",
+  "name": "Veilleur d’Oubli",
+  "category": "Animals & Creatures",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "silhouette lacunaire à masques flottants",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "CRT-004",
+  "name": "Porte-Graines d’Oréa",
+  "category": "Animals & Creatures",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "six pattes, capsules dorsales dispersant graines",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "CRT-005",
+  "name": "Lichen-Voile",
+  "category": "Animals & Creatures",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "petit planeur à membranes végétales",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "CRT-006",
+  "name": "Fouisseur de Strates",
+  "category": "Animals & Creatures",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "museau en coins minéraux et longues pattes avant",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "MNT-001",
+  "name": "Griffon des courants",
+  "category": "Animals & Creatures",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "planeur dont les ailes suivent les vents du titan",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "MNT-002",
+  "name": "Grimpe-Roche",
+  "category": "Animals & Creatures",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "quatre membres à coussinets et queue stabilisatrice",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "MNT-003",
+  "name": "Bête de caravane",
+  "category": "Animals & Creatures",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "large dos de portage à harnais modulaire",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_animated_animals",
+  "name": "Ultimate Animated Animal Pack",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "Quaternius",
+  "source": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "download": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-29",
+   "proof": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+   "attribution": "Quaternius · Ultimate Animated Animal Pack"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "BLEND, FBX, glTF et OBJ",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import squelettique FBX ou glTF à tester sous UE 5.9.",
+  "deps": [
+   "Squelette quadrupède propre au modèle"
+  ],
+  "use": "Cervidés et chevaux vus de loin",
+  "notes": "Douze espèces stylisées annoncées. Évaluer les cycles de marche avant adaptation, contrôler les contacts des sabots et refaire les fourrures avant tout gros plan.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_animated_fish",
+  "name": "Fish Pack Animated",
+  "category": "Animals & Creatures",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "itch.io",
+  "source": "https://quaternius.itch.io/lowpoly-animated-fish",
+  "download": "https://quaternius.itch.io/lowpoly-animated-fish",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://quaternius.itch.io/lowpoly-animated-fish",
+   "attribution": "Quaternius · itch.io"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, OBJ, BLEND (ZIP d’environ 1 Mo)",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5 via FBX, animation par sommets à étudier",
+  "deps": [],
+  "use": "Bancs de poissons vus depuis le quai",
+  "notes": "Une seule animation de nage par modèle. Géométrie simple, à garder à distance.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ }
+]

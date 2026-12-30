@@ -1,0 +1,82 @@
+[
+ {
+  "id": "kenney_particle_pack",
+  "name": "Particle Pack",
+  "category": "Magic & VFX",
+  "origin": "tierce",
+  "author": "Kenney",
+  "provider": "Kenney",
+  "source": "https://kenney.nl/assets/particle-pack",
+  "download": "https://kenney.nl/assets/particle-pack",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kenney.nl/assets/particle-pack",
+   "attribution": "Kenney · Kenney"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "80 images de 512 × 512",
+  "resolution": "512 × 512",
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5 : Niagara, atlas à composer",
+  "deps": [],
+  "use": "Étincelles, magie et impacts des trois voies",
+  "notes": "Teintes à reprendre selon la palette d’Oréa ; pas de cercle runique standard (ORIGINALITE.md).",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "kenney_smoke_particles",
+  "name": "Smoke Particles",
+  "category": "Magic & VFX",
+  "origin": "tierce",
+  "author": "Kenney",
+  "provider": "Kenney",
+  "source": "https://kenney.nl/assets/smoke-particles",
+  "download": "https://kenney.nl/assets/smoke-particles",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kenney.nl/assets/smoke-particles",
+   "attribution": "Kenney · Kenney"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "70 images",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5 : Niagara, atlas à composer",
+  "deps": [],
+  "use": "Fumée des foyers et embruns",
+  "notes": "Teintes à reprendre selon la palette d’Oréa ; pas de cercle runique standard (ORIGINALITE.md).",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ }
+]

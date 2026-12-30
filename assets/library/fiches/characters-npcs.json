@@ -1,0 +1,227 @@
+[
+ {
+  "id": "epic_metahuman_creator",
+  "name": "MetaHuman Creator",
+  "category": "Characters & NPCs",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Epic Games",
+  "source": "https://dev.epicgames.com/documentation/metahuman/getting-started-with-metahuman-creator-in-unreal-engine?lang=en-US",
+  "download": "https://dev.epicgames.com/documentation/metahuman/getting-started-with-metahuman-creator-in-unreal-engine?lang=en-US",
+  "license": {
+   "id": "LicenseRef-Unreal-EULA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Epic Games · MetaHuman Creator"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Éditeur et ressources MetaHuman",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Documentation MetaHuman pour UE 5.9.",
+  "deps": [
+   "MetaHuman Creator Core Data",
+   "Extension MetaHuman Creator",
+   "Services Epic pour certaines opérations"
+  ],
+  "use": "Portraits de personnages importants",
+  "notes": "Tester un seul visage original et un rendu de cheveux économique. Mesurer les coûts en mémoire à plusieurs distances. Prévoir une fenêtre de maintenance si des données supplémentaires sont à installer.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "Documentation UE consultée, module local à vérifier"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_paragon_kwang",
+  "name": "Paragon: Kwang",
+  "category": "Characters & NPCs",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+  "download": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/f4c67e92-b976-4b5b-ab9f-4c25b010f6f3",
+   "attribution": "Epic Games · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Contenu Unreal Engine 4.19 à 5.9",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5, contenu du projet local uniquement",
+  "deps": [],
+  "use": "Apparence de la voie Kwang et garde du parvis",
+  "notes": "Le nom PARAGON ne peut servir ni à nommer ni à promouvoir le jeu. Visage issu de scans OTOY et 3D Scan Store. AGENTS.md écarte les personnages d’un jeu tiers et la demande veut des personnages importants originaux : prévoir un remplacement ou une refonte visible. Palier de licence (Personnel ou Professionnel) choisi à l’acquisition : à confirmer par Micka.",
+  "budget": null,
+  "validation": {
+   "status": "valide_en_jeu",
+   "note": "Contrôlé dans Unreal Editor 5.9"
+  },
+  "integration": {
+   "status": "integre",
+   "location": "/Game/ParagonKwang"
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "jeu",
+    "result": "reussi",
+    "evidence": "docs/OREA-VOIES.md",
+    "note": "Rapporté par docs/OREA-VOIES.md (39 contrôles Unreal), non rejoué lors de l’unification."
+   }
+  ]
+ },
+ {
+  "id": "fab_paragon_yin",
+  "name": "Paragon: Yin",
+  "category": "Characters & NPCs",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+  "download": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/dc21702b-7f1e-4aa5-a747-78d519f5fb51",
+   "attribution": "Epic Games · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Contenu Unreal Engine 4.19 à 5.9",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5, contenu du projet local uniquement",
+  "deps": [],
+  "use": "Apparence de la voie Yin et garde du parvis",
+  "notes": "Le nom PARAGON ne peut servir ni à nommer ni à promouvoir le jeu. Visage issu de scans OTOY et 3D Scan Store. AGENTS.md écarte les personnages d’un jeu tiers et la demande veut des personnages importants originaux : prévoir un remplacement ou une refonte visible. Palier de licence (Personnel ou Professionnel) choisi à l’acquisition : à confirmer par Micka.",
+  "budget": null,
+  "validation": {
+   "status": "valide_en_jeu",
+   "note": "Contrôlé dans Unreal Editor 5.9"
+  },
+  "integration": {
+   "status": "integre",
+   "location": "/Game/ParagonYin"
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "jeu",
+    "result": "reussi",
+    "evidence": "docs/OREA-VOIES.md",
+    "note": "Rapporté par docs/OREA-VOIES.md (39 contrôles Unreal), non rejoué lors de l’unification."
+   }
+  ]
+ },
+ {
+  "id": "quaternius_base_characters",
+  "name": "Universal Base Characters · Standard",
+  "category": "Characters & NPCs",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "itch.io",
+  "source": "https://quaternius.itch.io/universal-base-characters",
+  "download": "https://quaternius.itch.io/universal-base-characters",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://quaternius.itch.io/universal-base-characters",
+   "attribution": "Quaternius · itch.io"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "ZIP de 122 Mo, formats de la version Standard à confirmer",
+  "resolution": null,
+  "bytes": null,
+  "triangles": 13000,
+  "materials": [],
+  "engine": "UE5, squelette humanoïde à recibler",
+  "deps": [
+   "IK Rig et IK Retargeter"
+  ],
+  "use": "Corps des habitants secondaires, compatibles avec Universal Animation Library",
+  "notes": "Version Standard : 2 corps et 5 coiffures. Style simplifié, réservé aux PNJ secondaires.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_outfits_fantasy",
+  "name": "Modular Character Outfits · Fantasy Standard",
+  "category": "Characters & NPCs",
+  "origin": "tierce",
+  "author": "Quaternius",
+  "provider": "itch.io",
+  "source": "https://quaternius.itch.io/modular-character-outfits-fantasy",
+  "download": "https://quaternius.itch.io/modular-character-outfits-fantasy/purchase",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-29",
+   "proof": "https://quaternius.itch.io/modular-character-outfits-fantasy",
+   "attribution": "Quaternius · Modular Character Outfits · Fantasy Standard"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "ZIP de 256 Mo, FBX ou glTF annoncés",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Réadaptation du squelette nécessaire pour Oréa.",
+  "deps": [
+   "Squelette humanoïde",
+   "Compatibilité annoncée avec Universal Base Characters"
+  ],
+  "use": "Tenues secondaires des pêcheurs et artisans",
+  "notes": "Vérifier la sélection gratuite. Ajuster les volumes au corps, les poids aux épaules et les raccords du cou. Réserver les motifs d’or aux officiers.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ }
+]

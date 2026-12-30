@@ -1,0 +1,498 @@
+[
+ {
+  "id": "WPN-001",
+  "name": "Lame de Suture",
+  "category": "Weapons & Armor",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/prototypes/suture_blade.obj",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "OBJ proxy, mètres, Z vertical",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "lame bifide avec vide central et poignée asymétrique",
+  "notes": "Proxy sans UV, matériau, squelette ni collision.",
+  "budget": null,
+  "validation": {
+   "status": "mesh_draft",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "WPN-002",
+  "name": "Arc des Nervures",
+  "category": "Weapons & Armor",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "arc en segments articulés de bois vivant",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "WPN-003",
+  "name": "Hache de Strate",
+  "category": "Weapons & Armor",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "tranchant en deux plaques minérales superposées",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "WPN-004",
+  "name": "Bâton d’Écho",
+  "category": "Weapons & Armor",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/prototypes/echo_staff.obj",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "OBJ proxy, mètres, Z vertical",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "tête ouverte et noyau suspendu",
+  "notes": "Proxy sans UV, matériau, squelette ni collision.",
+  "budget": null,
+  "validation": {
+   "status": "mesh_draft",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "WPN-005",
+  "name": "Bouclier de Mue",
+  "category": "Weapons & Armor",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "carapace en plaques décalées",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "WPN-006",
+  "name": "Dague de Sève",
+  "category": "Weapons & Armor",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/assets/catalogue-v02.json",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": null,
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "lame courte à canal translucide",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "brief",
+   "note": "concept interne AELYRA; proposition originale à revoir"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "antique_katana_01",
+  "name": "Antique Katana 01",
+  "category": "Weapons & Armor",
+  "origin": "tierce",
+  "author": "Tal Swicegood",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/antique_katana_01",
+  "download": "https://api.polyhaven.com/files/antique_katana_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Tal Swicegood · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 1595565,
+  "triangles": 6670,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Lame décorative de l’armurerie",
+  "notes": "Dimensions 9 × 9 × 100 cm. Arme japonaise reconnaissable : décor seulement.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "isthmus_medieval_armoury",
+  "name": "Medieval Armoury · Weapons Pack",
+  "category": "Weapons & Armor",
+  "origin": "tierce",
+  "author": "Isthmus Games",
+  "provider": "itch.io",
+  "source": "https://isthmusgames.itch.io/medieval-armoury",
+  "download": "https://isthmusgames.itch.io/medieval-armoury",
+  "license": {
+   "id": "LicenseRef-Isthmus-Usage",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Isthmus Games · Medieval Armoury · Weapons Pack"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "ZIP de 415 Mo, BLEND, FBX à quatre LOD, GLB et projet UE",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [
+   "PBR"
+  ],
+  "engine": "UE 5.8.3 sous Windows selon le studio. Portage 5.9 à tester.",
+  "deps": [],
+  "use": "Étude des armes ordinaires à quatre LOD",
+  "notes": "Sept armes annoncées. Le studio déclare du contenu généré avec IA et une licence uniquement dans l’archive. Ne pas importer ni diffuser avant lecture et vérification de cette licence.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "La page annonce du contenu produit par IA et renvoie à une licence placée dans l’archive : droits illisibles avant téléchargement."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "kite_shield",
+  "name": "Kite Shield",
+  "category": "Weapons & Armor",
+  "origin": "tierce",
+  "author": "Ulan Cabanilla",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/kite_shield",
+  "download": "https://api.polyhaven.com/files/kite_shield",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Ulan Cabanilla · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 4K disponible",
+  "bytes": 14345697,
+  "triangles": 10306,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Bouclier des gardes du parvis",
+  "notes": "Dimensions 0,54 × 0,14 × 1,39 m. Héraldique à remplacer par la vague d’Oréa.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ornate_medieval_dagger",
+  "name": "Ornate Medieval Dagger",
+  "category": "Weapons & Armor",
+  "origin": "tierce",
+  "author": "Sofia Pahaoja",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/ornate_medieval_dagger",
+  "download": "https://api.polyhaven.com/files/ornate_medieval_dagger",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Sofia Pahaoja · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": 7399420,
+  "triangles": 6290,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Dague courante des marchands",
+  "notes": "Dimensions 12 × 3 × 35 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "vairek_arming_sword",
+  "name": "Realistic Arming Sword",
+  "category": "Weapons & Armor",
+  "origin": "tierce",
+  "author": "Vairek",
+  "provider": "itch.io",
+  "source": "https://vairek.itch.io/arming-sword",
+  "download": "https://vairek.itch.io/arming-sword/purchase",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-29",
+   "proof": "https://vairek.itch.io/arming-sword",
+   "attribution": "Vairek · Realistic Arming Sword"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Arming_Sword_UE.zip de 33 Mo, fiche marquée FBX",
+  "resolution": "1K, 2K et 4K, rapport 1 à 4",
+  "bytes": null,
+  "triangles": 1068,
+  "materials": [
+   "Albédo",
+   "Normale",
+   "Métal",
+   "Rugosité",
+   "Occlusion ambiante"
+  ],
+  "engine": "UE5 annoncé par l’auteur. Contrôler l’import 5.9.",
+  "deps": [],
+  "use": "Épée courante des gardes",
+  "notes": "Un seul matériau annoncé. Vérifier pivot, longueur, sens des normales et prise en main. Commencer en 2K et réserver la 4K à une comparaison rapprochée.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "wooden_handle_saber",
+  "name": "Wooden Handle Saber",
+  "category": "Weapons & Armor",
+  "origin": "tierce",
+  "author": "Ulan Cabanilla",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/wooden_handle_saber",
+  "download": "https://api.polyhaven.com/files/wooden_handle_saber",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Ulan Cabanilla · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "glTF + textures JPEG",
+  "resolution": "2K retenu, 4K disponible",
+  "bytes": 6212634,
+  "triangles": 4031,
+  "materials": [
+   "Matériaux PBR du glTF"
+  ],
+  "engine": "UE5 via glTF. Normales OpenGL dans le glTF : contrôler le canal vert à l’import.",
+  "deps": [],
+  "use": "Sabre des marins",
+  "notes": "Dimensions 3 × 12 × 94 cm.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Fiche et licence lues à la source. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ }
+]

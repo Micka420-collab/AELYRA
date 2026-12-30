@@ -1,0 +1,175 @@
+[
+ {
+  "id": "adobe_mixamo",
+  "name": "Mixamo · animations humanoïdes",
+  "category": "Animations",
+  "origin": "tierce",
+  "author": "Adobe",
+  "provider": "Adobe",
+  "source": "https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html",
+  "download": "https://www.mixamo.com/",
+  "license": {
+   "id": "LicenseRef-Adobe-Mixamo",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Adobe · Mixamo · animations humanoïdes"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Animations humanoïdes, format à confirmer lors de l’export",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Retargeting à contrôler vers le squelette du jeu.",
+  "deps": [
+   "Compte Adobe admissible",
+   "Service en ligne"
+  ],
+  "use": "Gestes secondaires des PNJ bipèdes",
+  "notes": "La FAQ autorise l’usage commercial dans les jeux. Vérifier les conditions du compte et de la redistribution avant partage. Garder les modèles privés hors du service. L’outil de rigging vise les bipèdes humanoïdes.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "Usage dans un jeu documenté, conditions du compte à vérifier"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_game_animation_sample",
+  "name": "Game Animation Sample",
+  "category": "Animations",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016?lang=en",
+  "download": "https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016?lang=en",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016?lang=en",
+   "attribution": "Epic Games · Game Animation Sample"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "Projet Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Documentation UE 5.9. Version livrée par Fab à contrôler.",
+  "deps": [
+   "Compte Epic",
+   "Motion Matching",
+   "Retargeting vers les personnages du Quai"
+  ],
+  "use": "Accélération, course, saut et franchissement",
+  "notes": "Le catalogue présente plus de 500 animations. Comparer un petit ensemble de locomotion aux clips actuels. La fiche signale une restriction d’usage avec IA. Aucun contenu envoyé à un service externe. Conserver la licence exacte et les restrictions de la fiche au moment de l’acquisition. Le résumé général Fab ne remplace pas cette vérification. Fiche marquée « Allows usage with AI : No » : ne jamais fournir ce contenu en entrée ou en données d’entraînement à une IA générative.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence standard affichée sur la fiche Fab, contrat lu le 2026-12-30. Aucun fichier acquis."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_ual2_standard",
+  "name": "Universal Animation Library 2 · Standard",
+  "category": "Animations",
+  "origin": "tierce",
+  "author": "Quaternius, avec Gonzalo Furnier",
+  "provider": "itch.io",
+  "source": "https://quaternius.itch.io/universal-animation-library-2",
+  "download": "https://quaternius.itch.io/universal-animation-library-2/purchase",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://quaternius.itch.io/universal-animation-library-2",
+   "attribution": "Quaternius, avec Gonzalo Furnier · Universal Animation Library 2 · Standard"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "ZIP de 17 Mo, GLB pour Unreal selon l’auteur",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Format Unreal annoncé pour UE5. Import sous 5.9 à valider.",
+  "deps": [
+   "Squelette humanoïde",
+   "IK Rig et IK Retargeter pour les squelettes d’Oréa"
+  ],
+  "use": "Métiers du quai et maniement des outils",
+  "notes": "Vérifier dans le lot gratuit la présence de pêche, de récolte ou de combat de mêlée avant de prévoir leur usage. Contrôler les mains sur les manches et le retour en attente.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "quaternius_ual_standard",
+  "name": "Universal Animation Library · Standard",
+  "category": "Animations",
+  "origin": "tierce",
+  "author": "Quaternius, avec Gonzalo Furnier",
+  "provider": "itch.io",
+  "source": "https://quaternius.itch.io/universal-animation-library",
+  "download": "https://quaternius.itch.io/universal-animation-library/purchase",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-29",
+   "proof": "https://quaternius.itch.io/universal-animation-library",
+   "attribution": "Quaternius, avec Gonzalo Furnier · Universal Animation Library · Standard"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "ZIP de 15 Mo, GLB pour Unreal selon l’auteur",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Format Unreal annoncé pour UE5. Import sous 5.9 à valider.",
+  "deps": [
+   "Squelette humanoïde",
+   "IK Rig et IK Retargeter pour les squelettes d’Oréa"
+  ],
+  "use": "Déplacement des habitants et gestes de conversation",
+  "notes": "La sélection gratuite couvre une partie du catalogue. Inventorier ses clips puis comparer vitesse du bassin et distance parcourue sur le pavé. Préserver les animations de combat existantes.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ }
+]

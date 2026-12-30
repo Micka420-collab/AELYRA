@@ -1,0 +1,485 @@
+[
+ {
+  "id": "belli_inventorypluginue5",
+  "name": "InventoryPluginUE5",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Alessandro Belli",
+  "provider": "GitHub",
+  "source": "https://github.com/alessandrobelli/InventoryPluginUE5",
+  "download": "https://github.com/alessandrobelli/InventoryPluginUE5",
+  "license": {
+   "id": "MIT",
+   "verified": true,
+   "verified_at": "2026-12-29",
+   "proof": "https://github.com/alessandrobelli/InventoryPluginUE5/blob/main/LICENSE",
+   "attribution": "Copyright (c) 2025 Alessandro Belli. Conserver intégralement la notice et le texte de la licence MIT avec le code redistribué."
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Code source C++ du dossier Plugins/Inventory",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.6 et 5.8 annoncés. Compilation UE 5.9 non testée.",
+  "deps": [
+   "Chaîne de compilation C++ compatible Unreal",
+   "Revue des dépendances du module"
+  ],
+  "use": "Évaluation de la réplication des piles, objets et emplacements",
+  "notes": "Étudier la réplication FastArray et les tests de transfert de pile. Préserver le système Oréa et tester les transactions concurrentes sur serveur dédié. Examiner une révision figée du code et les droits des médias séparément.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": null
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "khronos_blender_gltf_io",
+  "name": "glTF-Blender-IO",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Khronos Group et contributeurs",
+  "provider": "GitHub",
+  "source": "https://github.com/KhronosGroup/glTF-Blender-IO",
+  "download": "https://github.com/KhronosGroup/glTF-Blender-IO",
+  "license": {
+   "id": "Apache-2.0",
+   "verified": true,
+   "verified_at": "2026-12-29",
+   "proof": "https://github.com/KhronosGroup/glTF-Blender-IO/blob/main/LICENSE.txt",
+   "attribution": "Khronos Group et contributeurs · glTF-Blender-IO"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Extension Python Blender pour GLB et glTF 2.0",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Module documenté pour Blender 5.2 LTS. Vérifier l’import final dans UE 5.9.",
+  "deps": [
+   "Blender 5.2 LTS",
+   "Module io_scene_gltf2 fourni avec Blender"
+  ],
+  "use": "Inspecter les modèles glTF, animations et textures avant export vers Unreal",
+  "notes": "Conserver la version incluse dans Blender. Importer les lots externes dans un fichier de travail propre et maintenir le FBX avec métadonnées pour la livraison. La conversion de format peut modifier l’échelle, les axes, les tangentes et les courbes d’animation. Ne pas exécuter de scripts fournis avec les ressources. Vérifier hauteur en mètres, pose de repos, durée de boucle, matériaux et nombre de triangles sur un modèle avant et après conversion.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Import glTF dans Blender 5.2"
+  },
+  "integration": {
+   "status": "outil_utilise",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-29",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/OREA-QUAI.md",
+    "note": "Deux accessoires importés en mode sans interface sur le PC. Extension fournie avec Blender."
+   }
+  ]
+ },
+ {
+  "id": "ue_automation_framework",
+  "name": "Automation Test Framework",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Epic Games",
+  "source": "https://dev.epicgames.com/documentation/unreal-engine/automation-test-framework-in-unreal-engine?application_version=5.9",
+  "download": "https://dev.epicgames.com/documentation/unreal-engine/automation-test-framework-in-unreal-engine?application_version=5.9",
+  "license": {
+   "id": "LicenseRef-Unreal-EULA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Epic Games · Automation Test Framework"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Tests C++, Blueprint ou Python selon le contexte. Rapports JSON et HTML.",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Documentation UE 5.9. Activation et comportement dans Oréa à vérifier.",
+  "deps": [
+   "Functional Testing Editor pour les cartes de test",
+   "Extensions correspondant aux suites retenues"
+  ],
+  "use": "Contrôle des collisions, scénarios de quête et captures de référence",
+  "notes": "Adopter en complément des tests Python. Enregistrer un parcours reproductible du Quai et exporter les rapports avec -ReportExportPath. Un test éditeur ne prouve pas le comportement dans une version distribuée. Utiliser une horloge déterministe pour les captures et un profil éphémère. Vérifier la détection d’un écart visuel volontaire et comparer les mêmes vues avec météo et caméra fixes. Séparer résultats de l’éditeur et du client.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "Documentation UE consultée, module local à vérifier"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ue_insights_trace",
+  "name": "Unreal Insights · Timing et Memory",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Epic Games",
+  "source": "https://dev.epicgames.com/documentation/unreal-engine/timing-insights-in-unreal-engine?application_version=5.9",
+  "download": "https://dev.epicgames.com/documentation/unreal-engine/timing-insights-in-unreal-engine?application_version=5.9",
+  "license": {
+   "id": "LicenseRef-Unreal-EULA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Epic Games · Unreal Insights · Timing et Memory"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Unreal Insights et traces .utrace",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Documentation UE 5.9. Activation et comportement dans Oréa à vérifier.",
+  "deps": [
+   "Canaux CPU et GPU",
+   "Canal mémoire au démarrage pour les allocations"
+  ],
+  "use": "Comprendre le coût du Quai sous la pluie et les ralentissements en entrant dans une maison",
+  "notes": "Adopter pour les comparaisons avant et après. Séparer la capture mémoire démarrée avec -trace=default,memory,metadata,assetmetadata des relevés de temps par image. Les traces pèsent sur le disque et peuvent contenir des chemins locaux. Une trace des allocations système ne suffit pas pour mesurer la mémoire vidéo. Comparer plusieurs passages à résolution et réglages identiques, en documentant le temps CPU et GPU par image, le 95e centile et les allocations par ressource.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "Documentation UE consultée, module local à vérifier"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ue_mass_gameplay",
+  "name": "Mass Gameplay",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Epic Games",
+  "source": "https://dev.epicgames.com/documentation/unreal-engine/overview-of-mass-gameplay-in-unreal-engine?application_version=5.9",
+  "download": "https://dev.epicgames.com/documentation/unreal-engine/overview-of-mass-gameplay-in-unreal-engine?application_version=5.9",
+  "license": {
+   "id": "LicenseRef-Unreal-EULA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Epic Games · Mass Gameplay"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Extensions et processeurs d’entités UE",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Documentation UE 5.9. Activation et comportement dans Oréa à vérifier.",
+  "deps": [
+   "Mass Entity",
+   "Mass Gameplay",
+   "Intégration C++ à examiner pour des valeurs répliquées personnalisées"
+  ],
+  "use": "Limiter le coût de la foule lointaine tout en conservant des interlocuteurs identifiables",
+  "notes": "Différer la migration des quatre personnages de quête. Évaluer seulement des passants sans transactions avec des budgets séparés pour la visibilité, la simulation et la réplication. L’animation de maillages statiques instanciés est signalée comme expérimentale. La réplication des entités ne valide pas les transactions de jeu. Comparer des groupes de 25, 100 puis 200 passants. Vérifier la transition des représentations, les collisions et la stabilité de l’identité vue par deux clients.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "Documentation UE consultée, module local à vérifier"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ue_pcg_modes",
+  "name": "Procedural Content Generation",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Epic Games",
+  "source": "https://dev.epicgames.com/documentation/unreal-engine/using-pcg-generation-modes-in-unreal-engine?lang=fr",
+  "download": "https://dev.epicgames.com/documentation/unreal-engine/using-pcg-generation-modes-in-unreal-engine?lang=fr",
+  "license": {
+   "id": "LicenseRef-Unreal-EULA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Epic Games · Procedural Content Generation"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Graphes, volumes et composants PCG",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Documentation UE 5.9. Activation et comportement dans Oréa à vérifier.",
+  "deps": [
+   "Extension PCG",
+   "Partitionnement du composant pour la génération hiérarchique"
+  ],
+  "use": "Détailler les bords de rue, les talus et les sous-bois",
+  "notes": "Tester d’abord la génération dans l’éditeur sur un volume étroit. Exclure les seuils, les trajets et les surfaces de quête. Étendre ensuite aux grandes zones si le coût reste acceptable. Les données peuvent être dupliquées entre grilles. Filtrer les points hors des limites avec Cull Points Outside Actor Bounds. À graine fixe, régénérer deux fois, comparer les effectifs par cellule, parcourir les limites et vérifier les accès aux maisons.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "Documentation UE consultée, module local à vérifier"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ue_smart_objects",
+  "name": "Smart Objects",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Epic Games",
+  "source": "https://dev.epicgames.com/documentation/unreal-engine/smart-objects-in-unreal-engine-quick-start?application_version=5.9",
+  "download": "https://dev.epicgames.com/documentation/unreal-engine/smart-objects-in-unreal-engine-quick-start?application_version=5.9",
+  "license": {
+   "id": "LicenseRef-Unreal-EULA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Epic Games · Smart Objects"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Module UE, composants et données de définition",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Guide officiel UE 5.9.",
+  "deps": [
+   "Smart Objects",
+   "Gameplay Behaviors pour le scénario du guide",
+   "Navigation et montage adaptés"
+  ],
+  "use": "Réserver une enclume ou un siège entre plusieurs habitants",
+  "notes": "Tester deux artisans pour une seule enclume. Vérifier la libération de la place après interruption et la validation serveur avant tout effet économique.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "Documentation UE consultée, module local à vérifier"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ue_sound_attenuation",
+  "name": "Sound Attenuation",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Epic Games",
+  "source": "https://dev.epicgames.com/documentation/unreal-engine/sound-attenuation-in-unreal-engine?lang=en-US",
+  "download": "https://dev.epicgames.com/documentation/unreal-engine/sound-attenuation-in-unreal-engine?lang=en-US",
+  "license": {
+   "id": "LicenseRef-Unreal-EULA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Epic Games · Sound Attenuation"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Ressource UE d’atténuation sonore et composants audio",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Documentation UE 5.9. Activation et comportement dans Oréa à vérifier.",
+  "deps": [
+   "Émetteur sonore",
+   "Canal de collision pour les tests d’occlusion"
+  ],
+  "use": "Distinguer le clapot sous les planches, la forge et les intérieurs",
+  "notes": "Adopter la spatialisation native pour les sources ponctuelles. Conserver une nappe stéréo séparée et limiter les tests d’occlusion aux bruits proches. Les collisions complexes peuvent coûter cher. Une limite de maison simplifiée peut étouffer le son même devant une porte ouverte. Comparer le niveau et la direction du son de part et d’autre de la porte ouverte puis fermée sur casque et enceintes. Vérifier la lisibilité des dialogues.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "Documentation UE consultée, module local à vérifier"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ue_statetree",
+  "name": "StateTree",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Epic Games",
+  "source": "https://dev.epicgames.com/documentation/unreal-engine/overview-of-state-tree-in-unreal-engine?application_version=5.9",
+  "download": "https://dev.epicgames.com/documentation/unreal-engine/overview-of-state-tree-in-unreal-engine?application_version=5.9",
+  "license": {
+   "id": "LicenseRef-Unreal-EULA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Epic Games · StateTree"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Module UE et graphes de comportement",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Documentation officielle UE 5.9.",
+  "deps": [
+   "StateTree",
+   "Tâches et transitions adaptées au projet"
+  ],
+  "use": "Passage ultérieur des routines du Quai au moteur natif",
+  "notes": "Mesurer le temps processeur sur un groupe représentatif. Garder une seule autorité pour chaque décision et tester les interruptions par le dialogue ou la météo.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "Documentation UE consultée, module local à vérifier"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ue_water_system",
+  "name": "Water System",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Epic Games",
+  "provider": "Epic Games",
+  "source": "https://dev.epicgames.com/documentation/en-us/unreal-engine/water-system-in-unreal-engine",
+  "download": "https://dev.epicgames.com/documentation/en-us/unreal-engine/water-system-in-unreal-engine",
+  "license": {
+   "id": "LicenseRef-Unreal-EULA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "Epic Games · Water System"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Composants de surface, matériaux, maillage et courbes UE",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Documentation UE 5.9. Activation et comportement dans Oréa à vérifier.",
+  "deps": [
+   "Extension Water",
+   "Paysage à examiner pour le modelage du terrain"
+  ],
+  "use": "Rives, baies et rivières au sol",
+  "notes": "Écarter le remplacement direct de l’eau existante. Faire un essai sur une rive fixe du même projet et relever stat water puis stat watermesh. La documentation décrit les surfaces liées au paysage. Le suivi d’un Titan mobile et les raccords aux chutes d’eau nécessitent un essai dédié. Mesurer le nombre de tuiles, le coût des mises à jour et les coutures depuis la rive et sous les pontons. Vérifier les collisions et le passage de la caméra sous la surface.",
+  "budget": null,
+  "validation": {
+   "status": "a_verifier",
+   "note": "Documentation UE consultée, module local à vérifier"
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "zeux_gltfpack",
+  "name": "meshoptimizer · gltfpack",
+  "category": "Plugins & Tools",
+  "origin": "tierce",
+  "author": "Arseny Kapoulkine et contributeurs",
+  "provider": "GitHub",
+  "source": "https://github.com/zeux/meshoptimizer",
+  "download": "https://github.com/zeux/meshoptimizer/releases/tag/v1.3",
+  "license": {
+   "id": "MIT",
+   "verified": true,
+   "verified_at": "2026-12-29",
+   "proof": "https://github.com/zeux/meshoptimizer/blob/master/LICENSE.md",
+   "attribution": "Copyright (c) 2016-2026 Arseny Kapoulkine. Conserver la notice et le texte MIT en cas de redistribution du code."
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Bibliothèque C++ et outil de traitement glTF hors moteur",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Outil externe. Compatibilité des extensions glTF sous UE 5.9 non confirmée.",
+  "deps": [
+   "Version figée de gltfpack",
+   "Lecteur compatible pour les extensions glTF employées"
+  ],
+  "use": "Réduire les accessoires statiques volumineux avant import",
+  "notes": "Différer le déploiement. Mesurer un accessoire hors du jeu et comparer sa silhouette au résultat des scripts Blender déjà employés. Éviter la compression spécifique tant que le lecteur ne la valide pas. La fusion et la quantification peuvent altérer les pivots, la hiérarchie et les matériaux. Une compression spécifique requiert un décodeur compatible. Mesurer taille, triangles et temps de rendu sur le même accessoire. Rejeter si des sockets, bords de couture, pivots ou matériaux disparaissent.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": null
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ }
+]
