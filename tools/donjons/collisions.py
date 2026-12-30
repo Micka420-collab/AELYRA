@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import kit as K, kit_arene as A, kit_portes as P, kit_recit as R
+from . import enveloppe, kit as K, kit_arene as A, kit_equipe as E, kit_portes as P, kit_recit as R, kit_seuil as Z, kit_vie as V
+from .formes import pose
 
 R2 = K.RIVE
 
@@ -282,16 +283,90 @@ def gong():
     return [tranche_y(np.column_stack([1.12 * np.cos(a), 1.12 * np.sin(a)]), -0.24, 0.0)]
 
 
+# ---- la salle du gardien ----------------------------------------------------------------------------------------------------------------------
+def tube(points, rayons, n=6):
+    """Volumes convexes bout à bout le long d'un chemin : une côte, un bras d'ancre, un maillon."""
+    p = np.asarray(points, float)
+    e = np.broadcast_to(np.asarray(rayons, float), (len(p),))
+    t = np.gradient(p, axis=0)
+    t /= np.linalg.norm(t, axis=1, keepdims=True)
+    u = np.cross(t, (0.0, 1.0, 0.0) if np.abs(t[:, 1]).max() < 0.95 else (0.0, 0.0, 1.0))
+    u /= np.linalg.norm(u, axis=1, keepdims=True)
+    v = np.cross(t, u)
+    a = np.arange(n) * 2 * np.pi / n
+    c = p[:, None] + e[:, None, None] * (np.cos(a)[None, :, None] * u[:, None] + np.sin(a)[None, :, None] * v[:, None])
+    return [np.concatenate([c[i], c[i + 1]]) for i in range(len(p) - 1)]
+
+
+def ancre_murale():
+    k, g = E.ANCRE_E, pose(0, E.ANCRE_Y, 0.35, roulis=-7)
+    y = -0.46
+    a = np.radians(np.linspace(-90 - 62, -90 + 62, 5))
+    r = tube([(0, y, 1.1 * k), (0, y, 5.6 * k)], 0.34 * k) + tube(np.column_stack([2.05 * k * np.cos(a), 0 * a + y, 2.95 * k + 2.05 * k * np.sin(a)]), 0.36 * k)
+    r.append(pave(-1.75 * k, 1.75 * k, y - 0.26 * k, y + 0.14 * k, 4.75 * k, 5.15 * k))
+    return [q @ g[:3, :3].T + g[:3, 3] for q in r]
+
+
+# ---- l'entrée ------------------------------------------------------------------------------------------------------------------------------------
+def socle_seuil(secteurs=12):
+    """Une rampe par secteur, au milieu des marches, et le plateau autour du puits. Le puits est fermé par un volume du jeu."""
+    r = []
+    e = 1 / np.cos(np.pi / secteurs)
+    for i in range(secteurs):
+        a = np.array([i, i + 1]) * 2 * np.pi / secteurs
+        u = np.column_stack([np.cos(a), np.sin(a)])
+        coin = lambda rr, z: np.column_stack([u * rr, np.full(2, z)])
+        r.append(np.concatenate([coin(rr, z) for rr, z in ((Z.R_PUITS + 0.02, -0.6), (Z.R_HAUT * e, -0.6), (Z.R_HAUT * e, Z.HAUT), (Z.R_PUITS + 0.02, Z.HAUT))]))
+        r.append(np.concatenate([coin(rr, z) for rr, z in ((Z.R_HAUT * e, -0.6), (5.03 * e, -0.6), (5.03 * e, 0.09), (Z.R_HAUT * e, Z.HAUT))]))
+    return r
+
+
+def cotes_seuil():
+    r = []
+    for s, y, h in ((-1, 0.34, 1.0), (1, -0.34, 0.97)):
+        r += tube([(s * 5.00, y, -0.8), (s * 5.42, y, 1.0), (s * 5.36, y, 3.2), (s * 4.62, y, 5.5), (s * 3.05, y, 7.55 * h), (s * 0.3, y, 9.0 * h)], (0.70, 0.56, 0.50, 0.42, 0.34, 0.24))
+    return r
+
+
+def stele_seuil():
+    p = Z.contour_stele(12) + (0, Z.STELE_Z)
+    return [tranche_y(p, Z.STELE_Y - 0.06, Z.STELE_Y + 0.42), pave(-2.35, 2.35, Z.STELE_Y - 0.46, Z.STELE_Y + 1.15, -0.1, 0.46), pave(-1.95, 1.95, Z.STELE_Y - 0.22, Z.STELE_Y + 1.0, 0.4, 0.84)]
+
+
+def vantail_seuil():
+    R0 = Z.R_PUITS + 0.03
+    t = np.linspace(-np.pi / 2, np.pi / 2, 7)
+    return [prisme(np.column_stack([-R0 + R0 * np.cos(t), R0 * np.sin(t)]), -0.05, 0.05)]
+
+
+def veilleuse():
+    return [fut(0.20, -0.35, 2.35, y=-0.12, n=6)]
+
+
+def pieu_seuil(v=0, vide=False):
+    return [fut(0.12 if vide else 0.21, -0.35, 1.62 if vide else 1.95, n=6)]
+
+
+def maillon_echoue():
+    a = np.linspace(0, 2 * np.pi, 9)
+    return tube(np.column_stack([0.57 * np.cos(a), 0 * a, 1.09 * np.sin(a)]), 0.27) + [pave(-0.45, 0.45, -0.2, 0.2, -0.2, 0.2)]
+
+
 TABLE = {K.sol: sol, K.volee: volee, K.tournant: tournant, K.mur: mur, K.cote: cote, K.voute: voute, K.arc_couloir: arc_couloir, K.rebord: rebord, K.gravats: gravats,
          P.chambranle: chambranle, P.battant: battant, P.herse: herse, P.rideau: rideau, P.pilier: pilier, P.tympan: tympan,
          A.sol_arene: sol_arene, A.mur_arene: mur_arene, A.cote_arene: cote_arene, A.embrasure: embrasure, A.baie: baie,
          R.voute_percee: voute_percee, R.puits_echelle: puits_echelle, R.table: table, R.mur_craie: mur_craie, R.margelle: margelle, R.paroi_puits: paroi_puits, R.colonne: colonne,
          R.grande_chaine: grande_chaine, R.foyer: foyer, R.socle: socle, R.levier_socle: levier_socle, R.cabine: cabine, R.plaque_secrete: plaque_secrete, R.coffre: coffre,
-         R.pieu_casque: pieu_casque, R.tableau_releve: tableau_releve, R.gong: gong}
+         R.pieu_casque: pieu_casque, R.tableau_releve: tableau_releve, R.gong: gong, E.ancre_murale: ancre_murale,
+         Z.socle: socle_seuil, Z.cotes: cotes_seuil, Z.stele: stele_seuil, Z.vantail: vantail_seuil, Z.veilleuse: veilleuse, Z.pieu: pieu_seuil, Z.maillon_echoue: maillon_echoue}
 # dit en toutes lettres : rien n'est oublié, ces modules-là ne retiennent personne
 SANS = {K.clef: "au-dessus des têtes", K.nervure: "au-dessus des têtes", K.applique: "au-dessus des têtes", K.lampe_seve: "au-dessus des têtes",
         A.medaillon: "à fleur de sol, porté par le sol de l'arène", A.fuseau: "dôme, hors d'atteinte", A.oculus: "dôme, hors d'atteinte", A.gouffre: "décor lointain, derrière une barrière",
-        A.banniere: "toile", R.tenture: "toile", R.eau_puits: "eau, sous une barrière", R.levier_bras: "pièce mobile fine", R.mot_si: "papier", R.chaines_pendantes: "au-dessus des têtes"}
+        A.banniere: "toile", R.tenture: "toile", R.eau_puits: "eau, sous une barrière", R.levier_bras: "pièce mobile fine", R.mot_si: "papier", R.chaines_pendantes: "au-dessus des têtes",
+        E.cadran: "à fleur de sol, porté par le sol de l'arène", E.poste: "à fleur de sol, porté par le sol de l'arène", E.poste_lueur: "à fleur de sol, porté par le sol de l'arène",
+        E.lanterne_geante: "au-dessus des têtes", E.enseigne_casque: "au-dessus des têtes", Z.gardien_enseigne: "au-dessus des têtes", Z.veilleuse_lampe: "au-dessus des têtes",
+        Z.releve: "gravure", Z.stele_fond: "porté par la stèle", Z.stele_lieu: "gravure", Z.stele_noms: "gravure, pour les images seulement",
+        V.cascade: "eau, derrière une barrière", V.jour: "ciel, hors d'atteinte", V.mousse_pend: "mousse", V.mousse_touffe: "mousse", enveloppe.maille_roche: "roche, derrière les murs"}
 
 
 def coques(module):

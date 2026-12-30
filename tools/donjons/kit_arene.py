@@ -13,6 +13,7 @@ from .bruits import lisse, volume
 from .formes import SOL, Maille, alea, appareil, balayage, bloc, boite, centre, courbe, ecaille, grille, os_long, pavage, plan, pose, tournage
 from .kit import CASE, COULOIR, GABARIT, RIVE, arche, berniques, carapace, collier, corde, gravats, lampe_seve, pierres, rivet, sabot
 from .kit_portes import anneau_rompu, chaine, maillon
+from .regles import CORPS
 
 TRAVEE = 3.55                              # largeur nominale d'une travée d'anneau
 MARGE = 0.42                               # du rayon libre au nu du mur : la place des côtes
@@ -58,10 +59,22 @@ ANNEAUX = (2.1, 4.0, 6.0, 8.2, 10.6, 13.1, 15.4)
 SECTEUR = 30
 
 
-def sol_arene(cases, v=0, d=0):
+def anneaux(cases, portees=()):
+    """Bords des anneaux de dalles. Chez un gardien, les portées de ses attaques passent d'abord : la pierre elle-même les dit."""
+    if not portees:
+        return tuple(x * cases / 9 for x in ANNEAUX) + (rayon_mur(cases) + 0.12,)
+    fixes = sorted({round(x, 3) for x in (ANNEAUX[0] * cases / 9, rayon_mur(cases) + 0.12, *portees, *(x + CORPS for x in portees))})
+    r = [fixes[0]]
+    for a, b in zip(fixes, fixes[1:]):
+        n = max(1, round((b - a) / 2.2))
+        r += [a + (b - a) * k / n for k in range(1, n + 1)]
+    return tuple(r)
+
+
+def sol_arene(cases, v=0, d=0, portees=()):
     """Secteur de 30 degrés. Les dalles suivent des anneaux, comme les stries d'une écaille ; aucune ne dépasse de 6 mm."""
     m, r = Maille(), alea("sol_arene", cases, v)
-    bords = [x * cases / 9 for x in ANNEAUX] + [rayon_mur(cases) + 0.12]
+    bords = anneaux(cases, portees)
     al = np.radians(SECTEUR)
     # (a, r, h) : a est une longueur d'arc ramenée au rayon moyen de l'anneau, pour des dalles sans étirement
     for a, b in zip(bords, bords[1:]):
@@ -70,14 +83,15 @@ def sol_arene(cases, v=0, d=0):
         n = max(1, round(rm * al / (1.25 + 0.30 * (a > 9))))
         coupes = np.linspace(0, al * rm, n + 1) + np.concatenate([[0], r.uniform(-0.22, 0.22, n - 1) * al * rm / n, [0]]) if n > 1 else np.array([0, al * rm])
         for x0, x1 in zip(coupes, coupes[1:]):
-            zones = [(a, b)] if r.uniform() < 0.40 else [(a, a + (b - a) * (t := r.uniform(0.35, 0.65))), (a + (b - a) * t, b)]
+            cercle = b - a < 0.5                            # l'épaisseur d'un corps : une seule assise, plus sombre
+            zones = [(a, b)] if cercle or r.uniform() < 0.40 else [(a, a + (b - a) * (t := r.uniform(0.35, 0.65))), (a + (b - a) * t, b)]
             for y0, y1 in zones:
                 k = max(1, int(np.ceil((x1 - x0) / 0.9))) if d < 2 else 1
                 bas = [(x0 + (x1 - x0) * i / k, y0) for i in range(k)]
                 haut = [(x1 - (x1 - x0) * i / k, y1) for i in range(k)]
                 p = np.array(bas + [(x1, y0)] + haut + [(x0, y1)])
                 p = p[np.linalg.norm(p - np.roll(p, 1, 0), axis=1) > 1e-6]
-                bloc(m, p, carte, r.uniform(-0.010, 0.004), "Dalle", r, joint=0.009, biseau=0.012, fond=-0.035, d=d, penche=0.0012, creux=0.05)
+                bloc(m, p, carte, -0.004 if cercle else r.uniform(-0.010, 0.004), "Dalle", r, joint=0.009, biseau=0.012, fond=-0.035, d=d, penche=0.0 if cercle else 0.0012, creux=0.05, **(dict(ton=0.10) if cercle else {}))
         if d < 3:
             an = np.linspace(0, al * rm, 5)
             grille(m, carte, an, [a, b], "Dalle", h=-0.035, c=(0.12, 1.0, 0, 0))
@@ -257,8 +271,9 @@ def oculus(cases, boss=False, d=0):
     return m
 
 
-def banniere(v=0, d=0, l=1.9, h=4.6):
-    """Bannière du guet : toile indigo lourde, l'anneau rompu et ses trois lignes de marée cousus en ivoire, le bas brûlé. Accrochée en haut, à l'origine."""
+def banniere(v=0, d=0, l=1.9, h=4.6, matiere="Toile", signe=None):
+    """Bannière du guet : toile indigo lourde, l'anneau rompu et ses trois lignes de marée cousus en ivoire, le bas brûlé. Accrochée en haut, à l'origine.
+    `signe` remplace l'anneau par la silhouette d'un gardien."""
     from .formes import normales
     m, r = Maille(), alea("banniere", v)
     n, k = ((29, 33), (15, 17), (8, 8), (4, 4))[d]
@@ -276,8 +291,8 @@ def banniere(v=0, d=0, l=1.9, h=4.6):
     nn = normales(P, f)
     uv = np.column_stack([X.ravel(), P[:, 2]]) / 0.6
     c = np.column_stack([np.full(len(P), 0.62), 0.10 + 0.75 * S.ravel() ** 9, 0 * P[:, 0], 0 * P[:, 0]])
-    m.ajoute(P, f, uv, "Toile", n=nn, c=c)
-    m.ajoute(P - nn * 0.014, f[:, ::-1], uv, "Toile", n=-nn, c=c)
+    m.ajoute(P, f, uv, matiere, n=nn, c=c)
+    m.ajoute(P - nn * 0.014, f[:, ::-1], uv, matiere, n=-nn, c=c)
     # l'emblème, cousu : des bandes posées sur la toile
     def bande(pts, e):
         q = np.asarray(pts, float)
@@ -292,9 +307,17 @@ def banniere(v=0, d=0, l=1.9, h=4.6):
         fc = np.cross(p2[t2[:, 1]] - p2[t2[:, 0]], p2[t2[:, 2]] - p2[t2[:, 0]])
         t2 = t2 if fc[:, 1].sum() < 0 else t2[:, ::-1]
         m.ajoute(p2, t2, p2[:, (0, 2)] / 1.4, "Os", c=np.tile((0.75, 0.15, 0.2, 0), (2 * k2, 1)))
-    a = np.radians(np.linspace(118, 118 + 305, (40, 22, 12, 7)[d]))
-    bande(np.column_stack([0.58 * np.cos(a), 1.55 - 0.58 * np.sin(a)]), 0.12)
-    for i2, (z, w) in enumerate(((1.62, 0.40), (1.88, 0.52), (2.14, 0.36))):
+    if signe:
+        from .kit_equipe import signe as contours
+        from .lettres import triangule
+        V, T, _ = triangule([q * 0.70 for q in contours(signe, (14, 9, 6, 5)[d])])
+        q = V * (1, -1) + (0, 1.62)                          # le signe suit les plis : la toile descend quand il monte
+        p2 = surface(q[:, 0], q[:, 1] / h, 0.014)
+        m.ajoute(p2, T, V / 1.4, "Os", n=np.tile((0, -1.0, 0), (len(V), 1)), c=np.tile((0.95, 0.10, 0.2, 0), (len(V), 1)))
+    else:
+        a = np.radians(np.linspace(118, 118 + 305, (40, 22, 12, 7)[d]))
+        bande(np.column_stack([0.58 * np.cos(a), 1.55 - 0.58 * np.sin(a)]), 0.12)
+    for i2, (z, w) in enumerate(((1.62, 0.40), (1.88, 0.52), (2.14, 0.36)) if not signe else ((2.62, 0.44), (2.88, 0.58), (3.14, 0.40))):
         x = np.linspace(-w, w, (15, 9, 5, 3)[d])
         bande(np.column_stack([x + 0.05 * i2, z + 0.035 * np.sin(x * 9 + i2)]), 0.075)
     balayage(m, [(-l / 2 - 0.16, -0.06, 0.03), (l / 2 + 0.16, -0.06, 0.03)], 0.040, "Cuivre", cotes=(8, 6, 4, 3)[d])

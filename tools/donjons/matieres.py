@@ -323,8 +323,8 @@ def toile(n, graine=9):
 def garance(n, graine=12):
     """Toile rouge passée, réservée au Casque rouge : le joueur doit la remarquer parce qu'elle est seule."""
     t = toile(n, graine)
-    g = t.couleur @ np.array([0.2126, 0.7152, 0.0722])
-    t.couleur = teinte((0.0, "#2a0a08"), (0.5, "#7a1c14"), (1.0, "#b5553f"))(np.clip(g * 7.5, 0, 1))
+    g = np.log(t.couleur @ np.array([0.2126, 0.7152, 0.0722]) + 1e-4)
+    t.couleur = teinte((0.0, "#2c0a09"), (0.5, "#6f1812"), (1.0, "#a5402c"))(np.clip(0.5 + 0.13 * (g - g.mean()) / g.std(), 0, 1))
     return t
 
 

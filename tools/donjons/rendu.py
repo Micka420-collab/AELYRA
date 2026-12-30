@@ -171,15 +171,32 @@ def seve(dossier):
     return N.fin(b.outputs[0])
 
 
-def lumineux(nom, couleur, force, base=(0.02, 0.01, 0.005)):
-    N = Noeuds("M_Donjon_" + nom)
+def braise():
+    N = Noeuds("M_Donjon_Braise")
+    va = N.g.nodes.new("ShaderNodeAttribute"); va.attribute_name = "Usure"
     b = N.g.nodes.new("ShaderNodeBsdfPrincipled")
-    b.inputs["Base Color"].default_value = (*base, 1)
-    b.inputs["Roughness"].default_value = 0.25
+    b.inputs["Base Color"].default_value = (0.02, 0.01, 0.005, 1)
+    b.inputs["Roughness"].default_value = 0.6
+    b.inputs["Emission Color"].default_value = (*BRAISE["couleur"], 1)
+    N.met(b.inputs["Emission Strength"], N.fois(N.fois(va.outputs[3], N.objet("seve")), BRAISE["force"]))
+    return N.fin(b.outputs[0])
+
+
+def lampe_de_seve(dossier):
+    """Une goutte de sève pleine : rousse au bord, dorée au coeur, traversée de veines."""
+    N = Noeuds("M_Donjon_Lampe")
+    geo = N.g.nodes.new("ShaderNodeNewGeometry")
+    ma = N.g.nodes.new("ShaderNodeTexImage")
+    ma.image, ma.projection, ma.projection_blend = image(Path(dossier) / "T_Donjon_Masques.png"), "BOX", 0.35
+    N.met(ma.inputs[0], N.n("VectorMath", geo.outputs["Position"], (1 / LAMPE["veines_m"],) * 3, operation="MULTIPLY"))
+    s = N.separe(ma.outputs[0])
     lw = N.g.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.35
-    coeur = N.moins(1.0, N.fois(lw.outputs[1], 0.62))        # plus vif au centre, comme un verre plein
-    b.inputs["Emission Color"].default_value = (*couleur, 1)
-    N.met(b.inputs["Emission Strength"], N.fois(N.fois(coeur, N.objet("seve")), force))
+    vif = N.fois(N.moins(1.0, lw.outputs[1]), N.plus(0.55, N.fois(N.lisse(s[0], 0.30, 0.75), 0.65)))
+    b = N.g.nodes.new("ShaderNodeBsdfPrincipled")
+    b.inputs["Base Color"].default_value = (0.05, 0.018, 0.004, 1)
+    b.inputs["Roughness"].default_value = 0.16
+    N.met(b.inputs["Emission Color"], N.mix(vif, LAMPE["bord"], LAMPE["coeur"]))
+    N.met(b.inputs["Emission Strength"], N.fois(N.fois(N.plus(0.22, vif), N.objet("seve")), LAMPE["force"]))
     return N.fin(b.outputs[0])
 
 
@@ -253,9 +270,9 @@ def matiere(nom, dossier):
     if nom == "Jour":
         return jour()
     if nom == "Braise":
-        return lumineux("Braise", BRAISE["couleur"], BRAISE["force"])
+        return braise()
     if nom == "Lampe":
-        return lumineux("Lampe", LAMPE["couleur"], LAMPE["force"])
+        return lampe_de_seve(dossier)
     return pierre(nom, dossier)
 
 
@@ -287,7 +304,7 @@ def objet(nom, me, m=None, patine=0.3, humide=0.2, cendre=0.0, seve_=1.0):
     return o
 
 
-def lampe(genre, position, puissance, couleur=(1, 0.62, 0.30), rayon=0.12, vers=None, angle=60, fondu=0.6, appoint=False):
+def lampe(genre, position, puissance, couleur=(1, 0.62, 0.30), rayon=0.12, vers=None, angle=60, fondu=0.6, appoint=False, reflet=1.0):
     """Puissance en watts Blender. genre : POINT, SPOT ou AREA. `appoint` : ne fait ni reflet ni ombre, il débouche."""
     import bpy
     from mathutils import Vector
@@ -299,8 +316,9 @@ def lampe(genre, position, puissance, couleur=(1, 0.62, 0.30), rayon=0.12, vers=
         l.shadow_soft_size = rayon
     if genre == "SPOT":
         l.spot_size, l.spot_blend = math.radians(angle), fondu
+    l.specular_factor = 0.0 if appoint else reflet
     if appoint:
-        l.use_shadow, l.specular_factor = False, 0.0
+        l.use_shadow = False
     o = bpy.data.objects.new("lumiere", l)
     o.location = position
     if vers is not None:

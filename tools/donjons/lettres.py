@@ -110,7 +110,7 @@ def largeur(phrase, police=TITRE, haut=0.3, espace=0.0):
 
 def releve(m, anneaux, carte, epais, matiere, c, tuile=1.0, fond=-0.01, d=0, fait=None):
     """Une forme plate à contours quelconques, sortie de la surface de `epais`. La face est légèrement bombée par ses normales.
-    `fait` : une découpe déjà calculée."""
+    `fait` : une découpe déjà calculée. `fond` None : la face seule, à plat."""
     from .formes import _normale_carte, accorde
     V, T, P = fait or triangule(anneaux)
     k = len(V)
@@ -128,7 +128,7 @@ def releve(m, anneaux, carte, epais, matiere, c, tuile=1.0, fond=-0.01, d=0, fai
     n = nz + 0.42 * ho
     n /= np.linalg.norm(n, axis=1, keepdims=True)
     m.ajoute(haut, accorde(haut, T, nz), V / tuile, matiere, n=n, c=np.tile(c, (k, 1)))
-    if d < 3 and epais - fond > 1e-4:                      # les flancs
+    if d < 3 and fond is not None and epais - fond > 1e-4:                      # les flancs
         bas = carte(np.column_stack([V, np.full(k, fond)]))
         t, i = [], 0
         for a in P:
@@ -146,7 +146,7 @@ def texte(m, phrase, carte, haut=0.3, police=TITRE, epais=0.02, matiere="Seve", 
     """Écrit une ligne. `carte` : (le long, vers le haut, vers dehors) en mètres. `cale` : 0 à gauche, 0,5 centrée, 1 à droite. La hauteur est celle des capitales."""
     if d >= 3:
         return m
-    pas = (4, 2, 1)[d]
+    pas = (3 if haut > 0.2 else 2, 2 if haut > 0.2 else 1, 1)[d]    # une petite lettre se contente de courbes plus simples
     x = x - cale * largeur(phrase, police, haut, espace)
     for ch in phrase:
         an, chasse = glyphe(police, ch, pas)

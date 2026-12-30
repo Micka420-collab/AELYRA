@@ -5,23 +5,23 @@ tank tient le gardien sur le médaillon. Quatre repères géants, un par quartie
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 
-from .bruits import lisse
 from .formes import SOL, Maille, alea, balayage, boite, courbe, os_long, plan, pose, tournage
-from .kit import berniques, corde, lampe_seve, rivet
+from .kit import berniques, collier, corde, lampe_seve, rivet
 from .kit_portes import chaine, maillon
 from .lettres import releve
-from .regles import CORPS
+from .regles import CORPS, RAYON_POSTE
 
 HAUT_CUIVRE = 0.0055                       # à fleur : sous les 6 mm que la preuve de planéité admet
 OUVERTURE = 12.0                           # degrés laissés ouverts, comme l'emblème : l'anneau ne se ferme jamais
-RAYON_POSTE = 1.05
 
 
 def bande(m, r0, r1, a0, a1, d, matiere="Cuivre", c=(0.6, 0.10, 0.75, 0.0), z=HAUT_CUIVRE, flanc=True):
     """Arc plat incrusté dans le sol, de l'angle a0 à a1 (radians)."""
-    n = max(2, int((a1 - a0) * r1 / (0.45, 0.8, 1.5, 3.0)[d]) + 1)
+    n = max(2, int((a1 - a0) * r1 / (0.55, 0.9, 1.6, 3.0)[d]) + 1, int((a1 - a0) / (0.17, 0.30, 0.55, 0.80)[d]) + 1)
     a = np.linspace(a0, a1, n)
     u = np.column_stack([np.cos(a), np.sin(a)])
     j = np.arange(n - 1)
@@ -36,29 +36,29 @@ def bande(m, r0, r1, a0, a1, d, matiere="Cuivre", c=(0.6, 0.10, 0.75, 0.0), z=HA
     return m
 
 
-def cadran(rayon, marques, d=0, large=2 * CORPS / 2):
-    """Le cercle d'une attaque. Trait intérieur : là où elle s'arrête. Trait extérieur : là où un joueur est hors d'atteinte, corps compris.
-    Entre les deux, un, deux ou trois traits : le nombre que le gardien crie. L'ouverture regarde +X."""
+def cadran(rayon, marques, d=0, large=CORPS):
+    """Le cercle d'une attaque, en ivoire serti de cuivre. Trait intérieur : là où elle s'arrête. Trait extérieur : là où un joueur est
+    hors d'atteinte, corps compris. Entre les deux, un, deux ou trois barreaux : le nombre que le gardien crie. L'ouverture regarde +X."""
     m = Maille()
-    o = np.radians(OUVERTURE / 2)
+    o = np.radians(OUVERTURE / 2) * min(1.0, 6.0 / rayon)
     r0, r1 = rayon, rayon + large
+    e = 0.028 + 0.0012 * rayon                              # vu de plus loin, le trait s'épaissit
+    bande(m, r0, r1, o, 2 * np.pi - o, d, "Os", (0.95, 0.0, 0.35, 0), z=0.0015, flanc=False)
     for r in (r0, r1):
-        bande(m, r - 0.032, r + 0.032, o, 2 * np.pi - o, d)
-    if d == 3:
-        return m
-    pas = 0.17 / rayon                                      # écart entre deux traits d'un même groupe
-    groupes = max(6, int(round(2 * np.pi * rayon / 3.2)))
+        bande(m, r - e, r + e, o, 2 * np.pi - o, d)
+    pas = 0.27 / rayon                                      # écart entre deux barreaux d'un même groupe
+    groupes = max(6, int(round(2 * np.pi * rayon / 3.4)))
     for g in range(groupes):
         a = 2 * np.pi * (g + 0.5) / groupes
         for k in range(marques):
             t = a + (k - (marques - 1) / 2) * pas
             if min(t, 2 * np.pi - t) < o + 0.02:
                 continue
-            e = 0.036 / rayon
-            bande(m, r0 + 0.075, r1 - 0.075, t - e, t + e, d, flanc=False)
+            w = 0.055 / rayon
+            bande(m, r0 + e, r1 - e, t - w, t + w, d, flanc=False)
     for s in (1, -1):                                       # les deux bouts de l'anneau, en goutte
-        c, u = np.array([np.cos(s * o), np.sin(s * o)]) * (r0 + r1) / 2, np.linspace(0, 2 * np.pi, (14, 10, 6)[d], endpoint=False)
-        q = np.column_stack([c[0] + 0.15 * np.cos(u), c[1] + 0.15 * np.sin(u), np.full(len(u), HAUT_CUIVRE)])
+        c, u = np.array([np.cos(s * o), np.sin(s * o)]) * (r0 + r1) / 2, np.linspace(0, 2 * np.pi, (14, 10, 7, 5)[d], endpoint=False)
+        q = np.column_stack([c[0] + 0.25 * np.cos(u), c[1] + 0.25 * np.sin(u), np.full(len(u), HAUT_CUIVRE)])
         m.ajoute(q, [(0, i, i + 1) for i in range(1, len(u) - 1)], q[:, :2], "Cuivre", n=np.tile((0, 0, 1.0), (len(u), 1)), c=np.tile((0.7, 0.05, 0.9, 0), (len(u), 1)))
     return m
 
@@ -82,12 +82,12 @@ def signe(nom, n=14):
     if nom == "ancre":
         corps = _miroir([(0.0, -0.98), (0.30, -0.86), (0.62, -0.62), (0.80, -0.30), (0.98, -0.38), (0.86, 0.10), (0.50, -0.16), (0.63, -0.26), (0.46, -0.50), (0.13, -0.66), (0.10, 0.30), (0.46, 0.30), (0.46, 0.46), (0.09, 0.46), (0.08, 0.56), (0.0, 0.57)])
         return [corps, _arc(0, 0.76, 0.22, 0.22, 0, 360, n + 1)[:-1], _arc(0, 0.76, 0.11, 0.11, 360, 0, n + 1)[:-1]]
-    if nom == "chaine":
+    if nom == "chaine":                                     # un maillon de face, un de profil, un de face : on ne peut pas y lire un huit
         r = []
-        for cy in (-0.42, 0.42):
-            dehors = np.vstack([_arc(0, cy + 0.20, 0.38, 0.38, 0, 180, n), _arc(0, cy - 0.20, 0.38, 0.38, 180, 360, n)])
-            dedans = np.vstack([_arc(0, cy + 0.20, 0.20, 0.20, 180, 0, n), _arc(0, cy - 0.20, 0.20, 0.20, 360, 180, n)])
-            r += [dehors, dedans]
+        for cy in (-0.60, 0.60):
+            r.append(np.vstack([_arc(0, cy + 0.10, 0.36, 0.36, 0, 180, n), _arc(0, cy - 0.10, 0.36, 0.36, 180, 360, n)]))
+            r.append(np.vstack([_arc(0, cy + 0.10, 0.20, 0.20, 180, 0, n), _arc(0, cy - 0.10, 0.20, 0.20, 360, 180, n)]))
+        r.append(np.vstack([_arc(0, 0.36, 0.085, 0.085, 0, 180, n), _arc(0, -0.36, 0.085, 0.085, 180, 360, n)]))
         return r
     if nom == "lampe":
         goutte = _miroir([(0.0, -0.92), (0.20, -0.84), (0.42, -0.58), (0.50, -0.26), (0.40, 0.06), (0.20, 0.32), (0.0, 0.50)])
@@ -108,13 +108,16 @@ SIGNES = ("lampe", "chaine", "casque", "ancre")
 
 
 def poste(nom, d=0):
-    """Un poste : le signe d'un repère, incrusté au sol, le haut vers +Y. Le filet de sève s'allume quand quelqu'un s'y tient."""
+    """Un poste : le signe d'un repère, en ivoire sur un disque sombre, le haut vers +Y. Le filet de sève s'allume quand quelqu'un s'y tient."""
     m = Maille()
     o = np.radians(9)
-    bande(m, RAYON_POSTE - 0.05, RAYON_POSTE, -np.pi / 2 + o, 1.5 * np.pi - o, d)
-    carte = lambda q: np.column_stack([q[:, 0], q[:, 1], np.minimum(q[:, 2], HAUT_CUIVRE)])
-    if d < 3:
-        releve(m, [a * 0.66 for a in signe(nom, (14, 9, 6)[d])], carte, HAUT_CUIVRE, "Cuivre", (0.7, 0.05, 0.85, 0), fond=HAUT_CUIVRE, d=d)
+    n = (40, 24, 14, 10)[d]
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    q = np.column_stack([np.cos(a), np.sin(a)]) * (RAYON_POSTE - 0.04)
+    m.ajoute(np.column_stack([q, np.full(n, 0.0005)]), [(0, i, i + 1) for i in range(1, n - 1)], q, "Fer", n=np.tile((0, 0, 1.0), (n, 1)), c=np.tile((0.15, 0.55, 0, 0), (n, 1)))
+    bande(m, RAYON_POSTE - 0.06, RAYON_POSTE, -np.pi / 2 + o, 1.5 * np.pi - o, d)
+    contours = [x * 0.72 for x in signe(nom, (14, 9, 6, 5)[d])]
+    releve(m, contours, SOL, HAUT_CUIVRE, "Os", (1.0, 0.0, 0.5, 0), fond=None, d=d)
     return m
 
 
@@ -122,7 +125,7 @@ def poste_lueur(d=0):
     """Le filet de sève d'un poste, à part : le jeu l'allume."""
     m = Maille()
     o = np.radians(9)
-    return bande(m, RAYON_POSTE - 0.15, RAYON_POSTE - 0.085, -np.pi / 2 + o, 1.5 * np.pi - o, d, "Seve", (0.5, 0, 0, 1.0), flanc=False)
+    return bande(m, RAYON_POSTE - 0.19, RAYON_POSTE - 0.09, -np.pi / 2 + o, 1.5 * np.pi - o, d, "Seve", (0.5, 0, 0, 1.0), z=0.003, flanc=False)
 
 
 # ---- les repères ------------------------------------------------------------------------------------------------------------------
@@ -190,7 +193,10 @@ def ancre(h=6.2, d=0, v=0):
         e = 0.33 * k
         corde(m, np.column_stack([e * np.cos(a), y + e * 0.86 * np.sin(a), (2.35 + 1.15 * t) * k]), 0.045 * k, d)
         corde(m, [(0.30 * k, y - 0.14, 2.35 * k), (0.62 * k, y - 0.26, 1.95 * k), (0.86 * k, y - 0.20, 1.25 * k), (0.80 * k, y - 0.24, 0.62 * k)], 0.045 * k, d)
-        berniques(m, r, 10 if d == 0 else 4, lambda i: (r.uniform(-1.6, 1.6) * k, y - 0.17 * k, (2.95 - np.sqrt(max(0.1, 2.05 ** 2 - 1.5 ** 2)) + r.uniform(-0.4, 0.2)) * k), d)
+        def sur_bras(_):
+            t = np.radians(-90 + r.uniform(-46, 46))
+            return np.array([R * np.cos(t), y - 0.17 * k, 2.95 * k + R * np.sin(t)])
+        berniques(m, r, 7 if d == 0 else 3, sur_bras, d, serre=0.05)
     return m
 
 
@@ -218,19 +224,19 @@ def casque_geant(h=1.7, d=0, brise=False):
     balayage(m, np.array([(0, -0.372, 0.03), (0, -0.386, 0.12), (0, -0.40, 0.29)]) * H - (0, 0, H), 0.020 * H, "Cuivre", cotes=(7, 5, 4, 3)[d], c=(0.6, 0.1, 0.85, 0))
     # dedans : le noir, et une braise qui veille
     tournage(m, L((0.0, 0.42), (0.350, 0.32), (0.352, -0.18), (0.290, -0.29)), "Strate", cotes=max(8, n // 2), vif=9, c=(0.0, 1.0, 0, 0))
-    t = np.linspace(face[0] + 0.22, face[1] - 0.22, (16, 10, 6, 4)[d])
-    q = np.column_stack([0.318 * H * np.cos(t), 0.318 * H * np.sin(t), 0 * t])
-    k = len(t)
-    w = 0.030 * H * np.sin(np.linspace(0.12, np.pi - 0.12, k)) ** 0.7
-    P = np.concatenate([q + np.column_stack([0 * t, 0 * t, (0.070 - 1.0) * H - w]), q + np.column_stack([0 * t, 0 * t, (0.070 - 1.0) * H + w])])
+    t = np.linspace(*face, (16, 10, 6, 4)[d])
+    k, u = len(t), np.linspace(-1, 1, len(t))
+    q = np.column_stack([0.345 * H * np.cos(t), 0.345 * H * np.sin(t)])
+    P = np.concatenate([np.column_stack([q, np.full(k, (z - 1.0) * H)]) for z in (0.005, 0.070, 0.145)])
+    vif = np.concatenate([0.25 * (1 - u ** 2), (1 - np.abs(u) ** 2.6), 0.15 * (1 - u ** 2)]).clip(0, 1)
     j = np.arange(k - 1)
-    m.ajoute(P, np.concatenate([np.stack([j, j + 1, j + k + 1], 1), np.stack([j, j + k + 1, j + k], 1)]), P[:, (0, 2)], "Braise", n=np.tile(np.column_stack([np.cos(t), np.sin(t), 0 * t]), (2, 1)), c=np.tile((0.5, 0, 0, 1), (2 * k, 1)))
+    f = np.concatenate([np.concatenate([np.stack([j, j + 1, j + k + 1], 1), np.stack([j, j + k + 1, j + k], 1)]) + k * i for i in range(2)])
+    m.ajoute(P, f, P[:, (0, 2)], "Braise", n=np.tile(np.column_stack([np.cos(t), np.sin(t), 0 * t]), (3, 1)), c=np.column_stack([0 * vif + 0.5, 0 * vif, 0 * vif, vif]))
     # la crête, d'avant en arrière : une nervure
     u = np.linspace(-1, 1, (17, 11, 7, 5)[d])
     y, z = 0.415 * np.sin(u * 1.32), 0.33 + 0.62 * np.cos(u * 1.32) ** 0.62
     balayage(m, np.column_stack([0 * u, y * H, (z - 1.0) * H]), np.column_stack([np.full(len(u), 0.024 * H), (0.050 - 0.022 * u ** 2) * H]), "Cuivre", cotes=(8, 6, 4, 4)[d], haut=(1, 0, 0), c=(0.6, 0.1, 0.8, 0))
     for s in (-1, 1):                                       # charnières
-        tournage(m, [(0.0, -0.02 * H), (0.055 * H, -0.02 * H), (0.062 * H, 0.0), (0.045 * H, 0.02 * H), (0.0, 0.028 * H)], "Cuivre", cotes=(12, 8, 6, 5)[d], vif=9, c=(0.6, 0.1, 0.8, 0)) if False else None
         rivet(m, (s * 0.392 * H, 0.0, (0.21 - 1.0) * H), (s, 0, 0), 0.045 * H)
     if d < 2:
         for i in range(13):                                 # treize rivets au front
@@ -241,7 +247,11 @@ def casque_geant(h=1.7, d=0, brise=False):
 
 
 def lanterne_geante(d=0):
-    """La lampe des ancriers, haute de deux mètres, au bout de sa potence. Origine sur le nu du mur, à la hauteur de la potence ; la salle est vers -Y."""
+    """La lampe des ancriers, haute de presque trois mètres, au bout de sa potence. Origine sur le nu du mur, à la hauteur de la potence ; la salle est vers -Y."""
+    return _lanterne(d).deplacee(pose(e=LANTERNE_E))
+
+
+def _lanterne(d):
     m = Maille()
     n = 11 if d == 0 else 6
     balayage(m, courbe([(0, 0.10, -0.85), (0, -0.42, -0.42), (0, -0.92, 0.10), (0, -1.22, 0.16), (0, -1.30, -0.06)], n), np.linspace(0.12, 0.055, n), "Cuivre", cotes=(8, 6, 5, 4)[d])
@@ -250,4 +260,52 @@ def lanterne_geante(d=0):
     return m
 
 
-LANTERNE = np.array([0.0, -1.30, -1.35])                   # où brille sa flamme
+LANTERNE_E = 2.1
+LANTERNE_H = 10.4                          # hauteur de la potence
+LANTERNE = np.array([0.0, -1.30, -1.35]) * LANTERNE_E      # où brille sa flamme
+CASQUE_H, CASQUE_Z, CASQUE_Y = 3.1, 9.75, -2.25             # taille, sommet et avancée du casque géant
+CASQUE = np.array([0.0, CASQUE_Y, CASQUE_Z - 0.62 * CASQUE_H])
+FENTE = np.array([0.0, CASQUE_Y - 0.44 * CASQUE_H, CASQUE_Z - 0.93 * CASQUE_H])    # devant la braise du casque
+ANCRE_E, ANCRE_Y = 1.24, -0.22
+ANCRE = np.array([0.0, ANCRE_Y - 0.46 * ANCRE_E, 3.3 * ANCRE_E])
+
+
+def enseigne_casque(d=0):
+    """Le casque géant, pendu à une défense au-dessus de la porte qu'il garde. Origine au sol, sur le nu du mur ; la salle est vers -Y."""
+    m, r = Maille(), alea("enseigne_casque")
+    z, y = CASQUE_Z + 0.95, CASQUE_Y
+    os_long(m, [(0, 0.45, z - 1.7), (0, -0.30, z - 0.55), (0, -1.15, z + 0.22), (0, y - 0.05, z + 0.34), (0, y - 0.85, z - 0.02)], 0.34, 0.15, r, d, cotes=11, haut=(1, 0, 0), pas=0.35, tete=0.55)
+    for t in (0.0, 0.20):                                   # deux cercles serrés
+        un = Maille()
+        collier(un, (0, 0, 0), 0.25, d, h=0.07)
+        m.joint(un, pose(0, y + 0.42 + t, z + 0.33, tangage=90))
+    m.joint(chaine(3, 0.42, 0.042, d, haut=0.0, graine=2, matiere="Cuivre", large=0.62), pose(0, y, z + 0.14))
+    m.joint(casque_geant(CASQUE_H, d), pose(0, y, CASQUE_Z, lacet=0, tangage=-5))
+    return m
+
+
+def ancre_murale(d=0):
+    """L'ancre des ancriers contre le mur du quartier nu, un peu de travers : elle a servi. Origine au sol, sur le nu du mur."""
+    m = Maille()
+    m.joint(ancre(6.2 * ANCRE_E, d), pose(0, ANCRE_Y, 0.35, roulis=-7))
+    return m
+
+
+# ---- la salle de chaque gardien ---------------------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class RepereGeant:
+    signe: str                             # silhouette, au mur et au sol
+    mot: str                               # ce qu'on crie
+    cote: str                              # entree, baie, sortie, reste
+    couleur: tuple                         # teinte de sa lumière
+    son: str                               # ce qu'on entend en s'approchant : le repère marche aussi les yeux fermés
+
+
+REPERES = {
+    "Le Casque rouge": (
+        RepereGeant("lampe", "Lampe", "entree", (1.0, 0.70, 0.34), "bourdon_de_seve"),
+        RepereGeant("chaine", "Chaîne", "baie", (0.20, 0.82, 0.84), "chaine_treize_mesures"),
+        RepereGeant("casque", "Casque", "sortie", (1.0, 0.22, 0.12), "fer_vide"),
+        RepereGeant("ancre", "Ancre", "reste", (0.86, 0.92, 1.0), "bois_qui_travaille"),
+    ),
+}

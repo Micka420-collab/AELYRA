@@ -36,6 +36,24 @@ def rencontres(id_):
 
 
 @dataclass(frozen=True)
+class Combat:
+    id: str
+    donjon: str
+    rayon: float                           # disque de combat
+    creatures: tuple                       # le gardien d'abord
+    groupe: tuple                          # (seul, conseillé, plus grand)
+
+
+@lru_cache
+def combat(id_):
+    for d in lis("dungeons"):
+        for e in d["encounters"]:
+            if e["id"] == id_:
+                return Combat(id_, d["id"], float(d["arena_radius_m"]), tuple(s["creature_id"] for s in e["spawn"] for _ in range(s["count"])), (d["group_min"], d["group_target"], d["group_max"]))
+    raise KeyError(f"combat {id_} absent de dungeons.json")
+
+
+@dataclass(frozen=True)
 class Portee:
     """Une attaque mesurée depuis le corps du gardien. `rayon` : au-delà, plus `CORPS`, elle ne touche plus."""
     nom: str
@@ -64,3 +82,12 @@ def portees(creature, limite):
 def cercle_par_joueur(creature):
     """Plus grand cercle posé sous chaque joueur, ou 0 : deux postes tenus ne doivent pas se toucher."""
     return max([a["shape"].get("radius_m", 0) for a in fiche("creature_combat", creature)["attacks"] if a["shape"]["type"] == "circle_each"] or [0])
+
+
+def rayon_postes(creature, limite):
+    """Où poser les postes : hors de l'onde centrée sur le gardien, à portée du soigneur, loin du bord."""
+    ondes = [p.rayon for p in portees(creature, limite) if p.forme == "around"] or [0]
+    return max(9.5, max(ondes) + CORPS + RAYON_POSTE + 0.15)
+
+
+RAYON_POSTE = 1.05                         # le cercle d'un poste : la place d'une personne et de son arme

@@ -117,13 +117,13 @@ def mur(genre, v=0, d=0):
     return m
 
 
-def berniques(m, r, n, ou, d=0, normale=(0, -1, 0)):
+def berniques(m, r, n, ou, d=0, normale=(0, -1, 0), serre=0.11):
     """Berniques accrochées à la pierre : le relief d'Oréa, et la forme du casque des gardes."""
     for k in range(n):
         c = np.asarray(ou(k), float)
         for _ in range(int(r.integers(2, 6))):
             e = r.uniform(0.028, 0.075)
-            q = c + np.append(r.normal(0, 0.11, 1), [0, r.normal(0, 0.11)])
+            q = c + np.append(r.normal(0, serre, 1), [0, r.normal(0, serre)])
             g = pose(*q, tangage=90 + r.uniform(-12, 12), roulis=r.uniform(-15, 15), e=e)
             cote = r.integers(6, 9)
             un = Maille()
