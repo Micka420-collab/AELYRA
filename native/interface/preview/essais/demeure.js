@@ -1,6 +1,8 @@
 // Essai de « Ma demeure » : le serveur qui juge et garde l'aménagement (tools/estate/housing.py), et une vraie salle dessinée derrière l'écran.
 //
 // Les volumes de la salle sont provisoires (essais/demeure/) ; leurs largeurs et leurs profondeurs sont celles de la règle. Le jeu montre ses modèles.
+import { depense } from "../serveur.js";
+
 const LIBRE = { x: 240, y: 214, w: 966, h: 372 }, DROIT = { x: 12, y: 214, w: 416, h: 350 };      // place laissée à la salle, en points
 const copie = x => structuredClone(x);
 
@@ -17,6 +19,22 @@ function touche(p, q) {
   }
   return true;
 }
+const PERSONNE = .25, MAILLE = .2;                                  // WALKER et GRID de housing.py, en mètres
+function entre(w, p, porte, pleins) {                             // way_in : passée la porte, on atteint au moins la moitié du sol libre
+  const nx = Math.trunc((w - PERSONNE) * 2 / MAILLE) + 1, nz = Math.trunc((p - PERSONNE) * 2 / MAILLE) + 1, libre = new Uint8Array(nx * nz).fill(1), X = i => PERSONNE - w + i * MAILLE, Z = k => PERSONNE - p + k * MAILLE;
+  for (const [a, b, , d] of pleins) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), h = Math.hypot(d[0] - a[0], d[1] - a[1]), [ux, uz, vx, vz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l, (d[0] - a[0]) / h, (d[1] - a[1]) / h];
+    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+      const x = X(i) - a[0], z = Z(k) - a[1], u = x * ux + z * uz, v = x * vx + z * vz;
+      if (-PERSONNE < u && u < l + PERSONNE && -PERSONNE < v && v < h + PERSONNE) libre[i * nz + k] = 0;
+    }
+  }
+  const total = libre.reduce((n, l) => n + l, 0), reste = []; let vues = 0;
+  const visiter = (i, k) => { if (i >= 0 && k >= 0 && i < nx && k < nz && libre[i * nz + k]) { libre[i * nz + k] = 0; vues++; reste.push([i, k]); } };
+  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) if (Math.abs(X(i)) <= porte.largeur / 2 && Z(k) <= porte.degagement - p) visiter(i, k);
+  while (reste.length) { const [i, k] = reste.pop(); visiter(i + 1, k); visiter(i - 1, k); visiter(i, k + 1); visiter(i, k - 1); }
+  return vues * 2 >= total;
+}
 function juger(regles, noms, salle, lignes) {                     // rend { raison } ou { range }
   if (lignes.length > Math.min(regles.maximum, salle.maximum)) return { raison: "Trop de meubles pour cette pièce" };
   const w = salle.largeur / 2, p = salle.profondeur / 2, seuil = coins(0, -p + regles.porte.degagement / 2, regles.porte.largeur, regles.porte.degagement, 0), range = [], pleins = [], tapis = [];
@@ -29,7 +47,7 @@ function juger(regles, noms, salle, lignes) {                     // rend { rais
     if (!m.tapis && touche(boite, seuil)) return { raison: noms[id] + " bloque la porte" };
     let tour = cap % 360; if (tour < 0) tour += 360; couche.push(boite); range.push([id, x, z, tour]);
   }
-  return { range };
+  return entre(w, p, regles.porte, pleins) ? { range } : { raison: "On ne pourrait plus entrer dans la pièce" };
 }
 
 export default {
@@ -44,12 +62,15 @@ export default {
     if (typeof document !== "undefined") await this.ouvrirSalle(jeu);
   },
   revenir(jeu) {
-    for (const d of this.demeures) if (!d.guilde) { d.sac = jeu.monde.sac; d.caisse = jeu.monde.or; }
+    const jour = Math.floor(jeu.heure() / 86400);
+    for (const d of this.demeures) if (!d.guilde) { d.sac = jeu.monde.sac; d.caisse = jeu.monde.or; } else if (d.par_jour !== null) d.reste = Math.max(0, d.par_jour - (d.depense?.[0] === jour ? d.depense[1] + d.depense[2] : 0));
     const d = this.demeures[this.ici]; d.or = jeu.monde.or; jeu.feed("demeure", d); this.demander?.();
   },
   releve(jeu) {                                                   // comparé au serveur de référence
-    return { or: jeu.monde.or, sac: { ...jeu.monde.sac }, demeures: Object.fromEntries(this.demeures.map(d => [d.id, { caisse: d.guilde ? d.caisse : jeu.monde.or, sac: d.guilde ? { ...d.sac } : null, salles: Object.fromEntries(d.salles.filter(s => s.batie).map(s => [s.id, [s.murs, s.sols, copie(s.disposition)]])) }])) };
+    return { or: jeu.monde.or, sac: { ...jeu.monde.sac }, demeures: Object.fromEntries(this.demeures.map(d => [d.id, { caisse: d.guilde ? d.caisse : jeu.monde.or, depense: d.guilde ? d.depense : null, sac: d.guilde ? { ...d.sac } : null, salles: Object.fromEntries(d.salles.filter(s => s.batie).map(s => [s.id, [s.murs, s.sols, copie(s.disposition)]])) }])) };
   },
+
+  temps(jeu) { this.revenir(jeu); },
 
   repondre(jeu, verbe, args) {
     if (verbe === "preferer_meuble") { this.favoris = args[1] === "1" ? [...this.favoris, args[0]] : this.favoris.filter(i => i !== args[0]); return null; }   // simple préférence d'affichage
@@ -70,8 +91,11 @@ export default {
       if (s[ou] !== style) { if (jeu.monde.or < f.prix) return "Or insuffisant"; jeu.monde.or -= f.prix; s[ou] = style; }     // la personne paie, même chez sa guilde
     } else {
       if (!s) return "Pièce inconnue"; if (s.batie) return "Cette pièce existe déjà";
-      const caisse = d.guilde ? d.caisse : jeu.monde.or; if (caisse < s.prix) return "Or insuffisant";
-      if (d.guilde) d.caisse -= s.prix; else jeu.monde.or -= s.prix;
+      const compte = d.guilde && d.retire && depense(d.par_jour, d.depense, Math.floor(jeu.heure() / 86400), s.prix);
+      if (d.guilde && !d.retire) return "Ton rang ne permet pas de dépenser le trésor"; if (d.guilde && !compte) return "Limite de retrait du jour atteinte";
+      if ((d.guilde ? d.caisse : jeu.monde.or) < s.prix) return "Or insuffisant";
+      if (d.guilde) for (const g of this.demeures.filter(x => x.guilde)) Object.assign(g, { caisse: d.caisse - (g === d ? 0 : s.prix), depense: compte }); else jeu.monde.or -= s.prix;
+      if (d.guilde) d.caisse -= s.prix;
       Object.assign(s, { batie: true, murs: regles.murs[0].id, sols: regles.sols[0].id, disposition: [] });
     }
     this.revenir(jeu);

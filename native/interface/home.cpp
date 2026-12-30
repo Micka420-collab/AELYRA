@@ -131,6 +131,8 @@ bool Home::feed(const std::string& what, const Json& data) {
         s.may_decorate = data["decorer"].truthy(); s.may_build = data["batir"].truthy();
         if (s.id.empty() || s.name.empty() || !numbers(data, {"or", "caisse"}) || data["salles"].items.empty() || data["salles"].items.size() > size_t(kRooms)) return false;
         s.gold = static_cast<long long>(data["or"].num()); s.chest = static_cast<long long>(data["caisse"].num());
+        s.may_spend = !s.guild || data["retire"].truthy();
+        if (data["reste"].kind == Json::Number) { if (!numbers(data, {"reste"})) return false; s.spare = std::max(0LL, static_cast<long long>(data["reste"].num())); }
         for (auto& row : data["salles"].items) {
             HomeRoom r;
             if (row["id"].str().empty() || row["nom"].str().empty() || !numbers(row, {"largeur", "profondeur", "maximum", "prix"}) || row["largeur"].num() <= 0 || row["profondeur"].num() <= 0) return false;
@@ -344,10 +346,14 @@ Placed Home::spot(const std::string& item) const {
     const Layout rest = others();
     Placed best{item, 0, 0, 0};
     const Point from = aimed_ ? aim_ : Point{};
+    const Piece piece = rules_.furniture.at(item);
+    const Floor floor(rules_, r, rest);
+    const bool walk = !piece.rug && floor.open();                           // un tapis ne gêne personne ; une salle déjà fermée se rouvre à la main
     double nearest = -1;
     auto tried = [&](Placed p) {
         const double away = std::hypot(p.x - from.x, p.z - from.z);
         if ((nearest >= 0 && away >= nearest) || !blocker(rules_, r, rest, p).empty()) return;
+        if (walk) { const Box box = corners(p.x, p.z, piece.w, piece.d, p.yaw); if (!floor.open(&box)) return; }
         nearest = away; best = p;
     };
     if (flat(rules_.furniture.at(item))) {
@@ -561,6 +567,8 @@ void Home::ask_room(int index) {
         d.yes = "Abandonner"; d.no = "Rester"; d.danger = true;
     } else {
         std::string why = !home_.may_build ? "Tu n’as pas ce droit ici" : can("estate.room") ? "" : kLater;
+        if (why.empty() && !home_.may_spend) why = "Ton rang ne permet pas de dépenser le trésor";
+        if (why.empty() && home_.spare >= 0 && home_.spare < next.plan.price) why = "Limite de retrait du jour atteinte";
         if (why.empty() && home_.chest < next.plan.price) why = "Or insuffisant";
         if (!why.empty()) { notice_ = why; cue("Refuser"); return; }
         d.tag = "batir " + next.plan.id;

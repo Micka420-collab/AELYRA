@@ -35,7 +35,8 @@ def replay(stem, operations, voie="Yin", setup=lambda p: None):
 def typed(verb, args):
     """L'écran n'envoie que du texte : nombres en chiffres, oui « true », rien « ». Chaque argument reprend le genre de sa lettre dans COMMANDS."""
     form = COMMANDS[verb][2]
-    read = {"i": int, "b": "true".__eq__, "s": str, "o": lambda v: v or None, "n": lambda v: int(v) if v else None}
+    number = lambda v: int(v) if v.lstrip("-").isdigit() else v                                       # « 1e3 » reste un texte : le serveur le refuse
+    read = {"i": number, "b": "true".__eq__, "s": str, "l": json.loads, "o": lambda v: v or None, "n": lambda v: number(v) if v else None}
     return [args] if form == "l" else [read[letter](a) for letter, a in zip(form.replace("/", ""), args)]
 
 
