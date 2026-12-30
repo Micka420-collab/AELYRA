@@ -6,7 +6,8 @@ pour que les essais puissent le modifier.
 """
 from functools import lru_cache
 
-from tools.estate.game import Game
+from tools.estate.game import COMMANDS, Game
+from tools.estate.world import MAX_AMOUNT
 
 ME = "c:Yin"
 LEVELS = {"Yin": 14, "Ondine": 22, "Taro": 17, "Séléné": 12, "Basile": 9, "Mirène": 19, "Corentin": 11, "Halcyon": 24, "Lulune": 8, "Osmane": 16,
@@ -272,6 +273,13 @@ def shared():
 
 def purse(p):
     """Ce que tous les écrans savent de la personne : or, compte, niveau, sac. Donné à la page sous le nom « Commun »."""
-    w = p.game.world
+    w, b = p.game.world, p.game.bank
+    day, gold, week, total = b.sent.get(ME, (0, 0, 0, 0))
+    until = b.guarded.get(ME, 0)
+    shut = until == float("inf")
     return {"nom": ME[2:], "niveau": w.levels[ME], "or": w.gold[ME], "compte": w.gold[p.game.bank.account(ME)], "ville": p.game.cities.of(ME), "heure": round(w.now * 3600),
+            # Limite d'envoi, verrou et ventes conclues dont l'or arrive demain : plusieurs écrans les lisent et les changent.
+            "envoye": {"jour": day, "or": gold, "semaine": week, "total": total}, "verrou": {"ferme": shut, "ouverture": 0 if shut else round(until * 3600)},
+            "ventes": [{"id": s, "de": x["from"][2:], "or": x["gold"], "arrivee": round(x["due"] * 3600)} for s in b.routes.get(ME, ()) if (x := b.pending[s])["motive"] == "sale"],
+            "formes": {verb: form for verb, (_, _, form) in COMMANDS.items()}, "maximum": MAX_AMOUNT,          # pour le serveur de la page
             "sac": {i: n for (who, i), n in sorted(w.items.items()) if who == ME and n}}
