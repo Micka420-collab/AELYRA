@@ -1,0 +1,320 @@
+"""Collisions simples : pour chaque module, quelques volumes convexes.
+
+Les mêmes volumes servent trois fois : la preuve du parcours marche dessus, l'export les écrit en UCX, Unreal les reçoit.
+Il n'y a donc pas deux vérités. Repères et cotes sont ceux des modules (mètres, sol à z = 0, intérieur vers -Y).
+
+Ce qui ne retient personne n'a pas de volume : toiles, lampes, clefs, nervures, dômes d'arène.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from . import kit as K, kit_arene as A, kit_portes as P, kit_recit as R
+
+R2 = K.RIVE
+
+
+# ---- briques ------------------------------------------------------------------------------------------------------------
+def pave(x0, x1, y0, y1, z0, z1):
+    return np.array([(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], float)
+
+
+def prisme(poly, z0, z1):
+    """Colonne verticale sur un polygone du plan XY."""
+    p = np.asarray(poly, float)
+    return np.concatenate([np.column_stack([p, np.full(len(p), z)]) for z in (z0, z1)])
+
+
+def tranche_y(poly, y0, y1):
+    """Polygone du plan XZ, épais de y0 à y1."""
+    p = np.asarray(poly, float)
+    return np.concatenate([np.column_stack([p[:, 0], np.full(len(p), y), p[:, 1]]) for y in (y0, y1)])
+
+
+def fut(rayon, z0, z1, x=0.0, y=0.0, n=8):
+    a = (np.arange(n) + 0.5) * 2 * np.pi / n
+    return prisme(np.column_stack([x + rayon * np.cos(a), y + rayon * np.sin(a)]), z0, z1)
+
+
+# ---- le jeu de construction ------------------------------------------------------------------------------------------------
+def sol(v=0):
+    return [pave(-R2, R2, -R2, R2, -0.5, 0.0)]
+
+
+def volee(k, h=0.17, v=0):
+    """Une rampe qui passe par le milieu des marches : la capsule monte sans à-coups, les pieds se posent sur les marches."""
+    if k == 0:
+        return sol()
+    g, t = K.CASE / k, k * h
+    return [np.array([(x, y, z) for x in (-R2, R2) for y, z in ((-R2, -0.5), (-R2, h / 2), (R2 - g / 2, t), (R2, t), (R2, -0.5))])]
+
+
+def tournant(k, h=0.17, v=0, droite=True):
+    if k == 0:
+        return sol()
+    s = 1 if droite else -1
+    return [prisme(p * (s, 1), -0.5, (i + 1) * h) for i, p in enumerate(K.secteurs(k))]
+
+
+def mur(genre, v=0):
+    zs, a = K.GABARIT[genre]
+    haut = zs + a + 0.25 + (K.MONTEE_MAX if genre == K.RAMPE else 0)
+    base = {K.PIECE: 2.30, K.COULOIR: 2.10, K.RAMPE: 2.10}[genre]
+    return [pave(-R2, R2, -0.07, 0.5, -0.6, base), pave(-R2, R2, 0.12, 0.5, base, haut)]
+
+
+def mur_craie():
+    return mur(K.PIECE) + [pave(-1.80, 1.80, -0.18, 0.1, 0.42, 2.90)]
+
+
+def cote(genre, v=0):
+    return [fut(0.34, -0.5, K.GABARIT[genre][0] + 0.18, y=-0.06)]
+
+
+def _coins(zs, a):
+    """Retombées d'une voûte, pour la caméra et les projectiles : un volume par coin, caché derrière les nervures."""
+    r = []
+    t = 0.5
+    zt = zs + a * (1 - t ** K.GALBE)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b = [(R2, R2, zs + 0.10), (R2, R2 * t, zt), (R2 * t, R2, zt), (R2, R2, zs + a), (R2, R2 * t, zs + a), (R2 * t, R2, zs + a)]
+            r.append(np.array([(sx * x, sy * y, z) for x, y, z in b]))
+    return r
+
+
+def voute(genre, v=0):
+    zs, a = K.GABARIT[genre]
+    return [pave(-R2, R2, -R2, R2, zs + a, zs + a + 0.35)] + _coins(zs, a)
+
+
+def voute_percee():
+    zs, a = K.GABARIT[K.PIECE]
+    f = R.FUT
+    return [pave(-R2, R2, s * f if s > 0 else -R2, R2 if s > 0 else -f, zs + a, zs + a + 0.35) for s in (-1, 1)] + \
+           [pave(s * f if s > 0 else -R2, R2 if s > 0 else -f, -f, f, zs + a, zs + a + 0.35) for s in (-1, 1)] + _coins(zs, a)
+
+
+def arc_couloir(v=0):
+    return [fut(0.29, -0.5, K.GABARIT[K.COULOIR][0], x=g * 1.90) for g in (-1, 1)]
+
+
+def pilier(long=False, v=0):
+    return [fut(0.40, -0.6, K.GABARIT[K.COULOIR][0] + (K.MONTEE_MAX if long else 0) + 0.3)]
+
+
+def tympan(v=0):
+    zs, a = K.GABARIT[K.COULOIR]
+    t = 0.5
+    r = [pave(-R2, R2, -0.05, 0.12, zs + a, zs + a + K.MONTEE_MAX)]
+    for g in (-1, 1):
+        r.append(tranche_y([(g * R2, zs + 0.1), (g * R2 * t, zs + a * (1 - t ** K.GALBE)), (g * R2 * t, zs + a), (g * R2, zs + a)], -0.05, 0.12))
+    return r
+
+
+def rebord(chute=2.5, v=0):
+    return [pave(-R2, R2, -0.30, 0.05, -chute - 0.3, -0.02)] + [fut(0.08, -0.05, 1.02, x=g * 1.69, y=-0.11, n=6) for g in (-1, 1)]
+
+
+def gravats(v=0, rayon=0.9, n=14):
+    return [fut(rayon * 0.75, -0.1, 0.24)]
+
+
+# ---- passages -------------------------------------------------------------------------------------------------------------------
+def _arc(x):
+    return float(P.hauteur_porte(x))
+
+
+def chambranle(v=0, secret=False):
+    d, cle = P.DEMI, P.NAISSANCE + P.FLECHE
+    haut = sum(K.GABARIT[K.PIECE]) + 0.25
+    y0, y1 = (-0.02 if secret else -P.AVANT), P.EPAIS
+    r = [pave(-R2, R2, y0, y1, cle, haut)]
+    for g in (-1, 1):
+        r.append(pave(*sorted((g * d, g * R2)), y0, y1, -0.5, cle))
+        r.append(tranche_y([(g * d, P.NAISSANCE), (g * d, cle), (g * 1.2, cle), (g * 1.2, _arc(1.2))], y0, y1))
+        r.append(tranche_y([(g * 1.2, _arc(1.2)), (g * 1.2, cle), (g * 0.6, cle), (g * 0.6, _arc(0.6))], y0, y1))
+        if not secret:                                       # les défenses et leurs sabots
+            r.append(pave(*sorted((g * 1.60, g * R2)), -0.34, 0.0, -0.5, 3.2))
+    return r
+
+
+def _vantail(x0, x1, e, decal=0.0):
+    x = np.linspace(x0, x1, 7)
+    h = np.array([_arc(min(abs(u + decal), P.DEMI - 0.02)) for u in x]) - 0.02
+    return tranche_y(np.concatenate([[(x0, 0.0), (x1, 0.0)], np.column_stack([x, h])[::-1]]), -e, e)
+
+
+def battant(gauche=True):
+    g = 1 if gauche else -1
+    m = _vantail(0.02, P.DEMI - 0.012, 0.06, -P.DEMI)
+    m[:, 0] *= g
+    return [m]
+
+
+def herse():
+    return [_vantail(-P.DEMI + 0.02, P.DEMI - 0.02, 0.06)]
+
+
+def rideau():
+    return [_vantail(-P.DEMI + 0.02, P.DEMI - 0.02, 0.10)]
+
+
+def plaque_secrete():
+    return [_vantail(-P.DEMI + 0.02, P.DEMI - 0.02, 0.12)]
+
+
+# ---- arènes ----------------------------------------------------------------------------------------------------------------------------
+def sol_arene(cases, v=0):
+    a = np.radians(np.linspace(0, A.SECTEUR, 4))
+    rm = (A.rayon_mur(cases) + 0.12) / np.cos(np.radians(A.SECTEUR / 6))
+    return [prisme(np.concatenate([[(0.0, 0.0)], np.column_stack([rm * np.cos(a), rm * np.sin(a)])]), -0.5, 0.0)]
+
+
+def mur_arene(cases, boss=False, v=0):
+    zn, l = A.gabarit(cases, boss)[0], A.TRAVEE / 2
+    base = (3.4 if boss else 2.9) + (0.5, 0.9, -1.4, 0.3)[v] + (0.3 if v == 2 else -0.3)
+    r = [pave(-l, l, -0.08, 0.5, -0.6, base), pave(-l, l, 0.10, 0.5, base, zn + 0.3)]
+    if v == 2:
+        r.append(pave(-0.95, 1.35, -0.28, 0.1, -0.1, 0.38))
+    return r
+
+
+def cote_arene(cases, boss=False, v=0):
+    g = 0.40 if boss else 0.34
+    return [fut(g * 1.22, -0.6, A.gabarit(cases, boss)[0], y=0.08)]
+
+
+def embrasure(cases, boss=False, decalage=0):
+    o, rm, dem = decalage * K.CASE, A.rayon_mur(cases), cases * K.CASE / 2
+    y = lambda x: float(A.anneau_y(cases, o, x))
+    zn = A.gabarit(cases, boss)[0]
+    zs, a = K.GABARIT[K.COULOIR]
+    creux = min(y(-R2), y(R2), y(0))
+    r = [pave(-R2, R2, creux - 0.2, 0.0, -0.5, 0.0), pave(-R2, R2, creux - 0.02, 0.0, zs + a, zn + 0.3)]
+    t = 0.5
+    for g in (-1, 1):
+        r.append(prisme([(g * R2, y(g * R2) - 0.06), (g * A.LARGE, y(g * A.LARGE) - 0.06), (g * A.LARGE, 0.05), (g * R2, 0.05)], -0.6, zn + 0.3))
+        r.append(tranche_y([(g * R2, zs + 0.1), (g * R2 * t, zs + a * (1 - t ** K.GALBE)), (g * R2 * t, zs + a), (g * R2, zs + a)], creux - 0.02, 0.0))
+        n = np.array([g * 2.24 + o, y(g * 2.24) + dem])      # la défense et son sabot, posés sur l'anneau
+        q = np.array([g * 2.24, y(g * 2.24)]) - 0.16 * n / rm
+        r.append(fut(0.27, -0.5, 3.4, *q))
+    return r
+
+
+def baie(cases, v=0):
+    l, zn = A.TRAVEE / 2, A.gabarit(cases, True)[0]
+    return [pave(-l, l, -0.10, 0.55, -0.6, 0.95), pave(-l, l, 0.10, 0.5, zn - 0.45, zn + 0.3)] + [fut(0.15, 0.9, zn - 0.4, x=g * A.TRAVEE * 0.18, y=0.24, n=6) for g in (-1, 1)]
+
+
+# ---- pièces du récit ------------------------------------------------------------------------------------------------------------------------
+def puits_echelle():
+    r = [pave(-0.34, 0.34, R.FUT - 0.40, R.FUT - 0.28, 0.0, 11.55)]
+    a = np.arange(8) * np.pi / 4
+    for t in a:
+        c, s, e = np.cos(t), np.sin(t), (R.FUT + 0.05) * np.tan(np.pi / 8)
+        q = [(R.FUT + 0.05, -e), (R.FUT + 0.35, -e), (R.FUT + 0.35, e), (R.FUT + 0.05, e)]
+        r.append(prisme([(c * x - s * y, s * x + c * y) for x, y in q], K.GABARIT[K.PIECE][0] + 1.3, 11.7))
+    return r
+
+
+def table():
+    r = [pave(-4.70, 4.70, -0.53, 0.53, 0.68, 0.87)]
+    r += [pave(x - 0.09, x + 0.09, -0.47, 0.47, 0.0, 0.70) for x in np.linspace(-4.0, 4.0, 5)]
+    r += [pave(-4.65, 4.65, *sorted((g * 0.86, g * 1.18)), 0.0, 0.49) for g in (-1, 1)]
+    r.append(pave(4.50, 4.58, -0.31, 0.31, 0.86, 1.18))
+    return r
+
+
+def margelle(v=0):
+    return [pave(-R2, R2, -0.34, 0.09, -0.15, 0.98)]
+
+
+def paroi_puits(v=0, haut=False):
+    return [] if haut else [pave(-R2, R2, -0.6, -0.08, -26.0, -0.15)]
+
+
+def colonne(v=0):
+    return [fut(0.38, -0.5, K.GABARIT[K.PIECE][0] + 0.3)]
+
+
+def grande_chaine(n=11, v=0):
+    return [fut(1.25, -11.0, 11.0)]
+
+
+def foyer():
+    return [fut(0.58, -0.02, 1.02)]
+
+
+def socle():
+    return [fut(0.60, 0.0, 0.29), fut(0.47, 0.28, 1.03)]
+
+
+def levier_socle():
+    return [pave(-0.42, 0.42, -0.32, 0.32, 0.0, 0.24), pave(-0.28, 0.28, -0.20, 0.20, 0.22, 0.78)]
+
+
+def cabine():
+    y0, y1, l = P.EPAIS - 0.75, P.EPAIS + 2.55, 1.40
+    r = [pave(-l - 0.1, l + 0.1, y0, y1, -0.4, 0.0), pave(-l - 0.1, l + 0.1, y1 - 0.12, y1 + 0.2, 0.0, 3.7), pave(-l - 0.1, l + 0.1, P.EPAIS, y1 + 0.2, 3.6, 4.0)]
+    return r + [pave(*sorted((g * (l - 0.06), g * (l + 0.35))), P.EPAIS, y1 + 0.2, 0.0, 3.7) for g in (-1, 1)]
+
+
+def coffre():
+    return [pave(-0.58, 0.58, -0.34, 0.34, 0.0, 0.58), tranche_x([(-0.33, 0.55), (0.33, 0.55), (0.24, 0.76), (-0.24, 0.76)], -0.56, 0.56)]
+
+
+def tranche_x(poly, x0, x1):
+    p = np.asarray(poly, float)
+    return np.concatenate([np.column_stack([np.full(len(p), x), p]) for x in (x0, x1)])
+
+
+def pieu_casque(v=0):
+    return [pave(-0.17, 0.17, -0.40, 0.0, 0.0, 1.84)]
+
+
+def tableau_releve():
+    return [pave(-1.66, 1.66, -0.24, 0.0, 0.0, 2.80)]
+
+
+def gong():
+    a = (np.arange(8) + 0.5) * np.pi / 4
+    return [tranche_y(np.column_stack([1.12 * np.cos(a), 1.12 * np.sin(a)]), -0.24, 0.0)]
+
+
+TABLE = {K.sol: sol, K.volee: volee, K.tournant: tournant, K.mur: mur, K.cote: cote, K.voute: voute, K.arc_couloir: arc_couloir, K.rebord: rebord, K.gravats: gravats,
+         P.chambranle: chambranle, P.battant: battant, P.herse: herse, P.rideau: rideau, P.pilier: pilier, P.tympan: tympan,
+         A.sol_arene: sol_arene, A.mur_arene: mur_arene, A.cote_arene: cote_arene, A.embrasure: embrasure, A.baie: baie,
+         R.voute_percee: voute_percee, R.puits_echelle: puits_echelle, R.table: table, R.mur_craie: mur_craie, R.margelle: margelle, R.paroi_puits: paroi_puits, R.colonne: colonne,
+         R.grande_chaine: grande_chaine, R.foyer: foyer, R.socle: socle, R.levier_socle: levier_socle, R.cabine: cabine, R.plaque_secrete: plaque_secrete, R.coffre: coffre,
+         R.pieu_casque: pieu_casque, R.tableau_releve: tableau_releve, R.gong: gong}
+# dit en toutes lettres : rien n'est oublié, ces modules-là ne retiennent personne
+SANS = {K.clef: "au-dessus des têtes", K.nervure: "au-dessus des têtes", K.applique: "au-dessus des têtes", K.lampe_seve: "au-dessus des têtes",
+        A.medaillon: "à fleur de sol, porté par le sol de l'arène", A.fuseau: "dôme, hors d'atteinte", A.oculus: "dôme, hors d'atteinte", A.gouffre: "décor lointain, derrière une barrière",
+        A.banniere: "toile", R.tenture: "toile", R.eau_puits: "eau, sous une barrière", R.levier_bras: "pièce mobile fine", R.mot_si: "papier", R.chaines_pendantes: "au-dessus des têtes"}
+
+
+def coques(module):
+    """Volumes convexes d'un module, dans son repère."""
+    if module.fabrique in SANS:
+        return []
+    return TABLE[module.fabrique](*module.args, **module.options)
+
+
+def faces(points):
+    """Plans extérieurs d'une coque : lignes (a, b, c, d) avec a x + b y + c z + d <= 0 dedans, sans doublons."""
+    from scipy.spatial import ConvexHull
+    e = ConvexHull(points).equations
+    return np.unique(np.round(e, 6), axis=0)
+
+
+def triangles(points):
+    """Maillage fermé d'une coque, triangles tournés vers l'extérieur : c'est ce que l'export écrit en UCX."""
+    from scipy.spatial import ConvexHull
+    h = ConvexHull(points)
+    p, t = h.points, h.simplices.copy()
+    n = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+    f = (n * h.equations[:, :3]).sum(1) < 0
+    t[f] = t[f][:, ::-1]
+    garde = np.unique(t)
+    return p[garde], np.searchsorted(garde, t)

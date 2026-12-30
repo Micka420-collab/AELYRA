@@ -1,0 +1,546 @@
+"""Formes : des morceaux de maillage avec normales, UV en mètres et couleurs de sommet, empilés dans une `Maille`.
+
+Repère d'atelier : mètres, X à droite, Z en haut, main droite comme Blender. Un module de mur regarde vers -Y :
+l'intérieur de la pièce est du côté des Y négatifs.
+
+Couleur de sommet, lue par la matière maîtresse :
+    R ton du bloc (0,5 neutre) · V creux où la crasse et la patine s'installent · B arête usée · A lueur de sève.
+
+Le paramètre `d` est le niveau de détail : 0 de près, 3 de loin. Chaque forme sait s'écrire à chaque niveau.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from .bruits import lisse, volume
+from .matieres import TUILE_M
+
+EMISSIFS = ("Seve", "Braise", "Eau")                       # matières sans texture : lumière ou eau, écrites par la matière maîtresse
+
+
+class Maille:
+    def __init__(self):
+        self.lots = []
+
+    # ---- construction ----
+    def ajoute(self, p, t, uv, matiere, n=None, c=None):
+        p, t = np.asarray(p, float).reshape(-1, 3), np.asarray(t, int).reshape(-1, 3)
+        if len(t) == 0:
+            return self
+        n = normales(p, t) if n is None else np.asarray(n, float).reshape(-1, 3)
+        k = np.empty((len(p), 4))
+        k[:] = (0.5, 0.0, 0.0, 0.0)
+        if c is not None:
+            c = np.asarray(c, float)
+            k[:, :c.shape[-1]] = c
+        self.lots.append((p, n, np.asarray(uv, float).reshape(-1, 2), np.clip(k, 0, 1), t, matiere))
+        return self
+
+    def joint(self, autre, m=None):
+        """Ajoute une autre maille, déplacée par la matrice 4 x 4 `m`."""
+        for p, n, uv, c, t, mat in (autre.lots if m is None else autre.deplacee(m).lots):
+            self.lots.append((p, n, uv, c, t, mat))
+        return self
+
+    def deplacee(self, m):
+        m = np.asarray(m, float)
+        a, b = m[:3, :3], m[:3, 3]
+        inv = np.linalg.inv(a).T
+        retourne = np.linalg.det(a) < 0
+        r = Maille()
+        for p, n, uv, c, t, mat in self.lots:
+            q = n @ inv.T
+            r.lots.append((p @ a.T + b, q / np.linalg.norm(q, axis=1, keepdims=True).clip(1e-12), uv, c, t[:, ::-1] if retourne else t, mat))
+        return r
+
+    def deforme(self, f):
+        """Déplace chaque sommet par f(p) et recalcule les normales là où la forme a bougé."""
+        lots = []
+        for p, n, uv, c, t, mat in self.lots:
+            q = np.asarray(f(p), float)
+            avant, apres = normales(p, t), normales(q, t)
+            m = n + (apres - avant)                         # garde les normales voulues, suit la déformation
+            lots.append((q, m / np.linalg.norm(m, axis=1, keepdims=True).clip(1e-9), uv, c, t, mat))
+        self.lots = lots
+        return self
+
+    # ---- lecture ----
+    def tableaux(self):
+        """Un seul jeu de tableaux ; les matières sont rangées par ordre alphabétique."""
+        noms = sorted({l[5] for l in self.lots})
+        p, n, uv, c, t, m, base = [], [], [], [], [], [], 0
+        for lp, ln, lu, lc, lt, mat in sorted(self.lots, key=lambda l: noms.index(l[5])):
+            p.append(lp); n.append(ln); uv.append(lu); c.append(lc); t.append(lt + base)
+            m.append(np.full(len(lt), noms.index(mat)))
+            base += len(lp)
+        if not p:
+            return dict(p=np.zeros((0, 3)), n=np.zeros((0, 3)), uv=np.zeros((0, 2)), c=np.zeros((0, 4)), t=np.zeros((0, 3), int), m=np.zeros(0, int), matieres=[])
+        return dict(p=np.concatenate(p), n=np.concatenate(n), uv=np.concatenate(uv), c=np.concatenate(c), t=np.concatenate(t), m=np.concatenate(m), matieres=noms)
+
+    @property
+    def triangles(self):
+        return sum(len(l[4]) for l in self.lots)
+
+    def bornes(self):
+        p = np.concatenate([l[0] for l in self.lots])
+        return p.min(0), p.max(0)
+
+
+# ---- repères ------------------------------------------------------------------------------------------------------
+def pose(x=0.0, y=0.0, z=0.0, lacet=0.0, tangage=0.0, roulis=0.0, e=(1, 1, 1)):
+    """Matrice de placement. Angles en degrés : lacet autour de Z, tangage autour de X, roulis autour de Y."""
+    a, b, g = np.radians([lacet, tangage, roulis])
+    rz = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+    rx = np.array([[1, 0, 0], [0, np.cos(b), -np.sin(b)], [0, np.sin(b), np.cos(b)]])
+    ry = np.array([[np.cos(g), 0, np.sin(g)], [0, 1, 0], [-np.sin(g), 0, np.cos(g)]])
+    m = np.eye(4)
+    m[:3, :3] = rz @ rx @ ry @ np.diag(np.broadcast_to(e, 3).astype(float))
+    m[:3, 3] = x, y, z
+    return m
+
+
+def normales(p, t):
+    """Normales lisses, pesées par l'angle de chaque triangle."""
+    a, b, c = p[t[:, 0]], p[t[:, 1]], p[t[:, 2]]
+    f = np.cross(b - a, c - a)
+    f /= np.linalg.norm(f, axis=1, keepdims=True).clip(1e-12)
+    n = np.zeros_like(p)
+    for k, (o, u, v) in enumerate(((a, b, c), (b, c, a), (c, a, b))):
+        e1, e2 = u - o, v - o
+        w = np.arccos(np.clip((e1 * e2).sum(1) / (np.linalg.norm(e1, axis=1) * np.linalg.norm(e2, axis=1)).clip(1e-12), -1, 1))
+        np.add.at(n, t[:, k], f * w[:, None])
+    return n / np.linalg.norm(n, axis=1, keepdims=True).clip(1e-12)
+
+
+def alea(*cle):
+    """Générateur reproductible, propre à chaque morceau."""
+    return np.random.default_rng([abs(int(k)) if not isinstance(k, str) else sum(ord(x) * 31 ** (i % 5) for i, x in enumerate(k)) for k in cle])
+
+
+def plan(o=(0, 0, 0), u=(1, 0, 0), v=(0, 0, 1), w=(0, -1, 0)):
+    """Carte d'un plan : (a, b, h) donne o + a u + b v + h w. Par défaut, un mur vu depuis la pièce."""
+    o, u, v, w = (np.asarray(x, float) for x in (o, u, v, w))
+    return lambda q: o + q[:, :1] * u + q[:, 1:2] * v + q[:, 2:3] * w
+
+
+SOL = plan(u=(1, 0, 0), v=(0, 1, 0), w=(0, 0, 1))
+
+
+# ---- pavages : des polygones convexes, dans le sens direct ------------------------------------------------------------
+def coupe_convexe(poly, a, b, c):
+    """Garde la part de poly où a x + b y <= c."""
+    s, r = poly @ np.array([a, b]) - c, []
+    for i in range(len(poly)):
+        j = (i + 1) % len(poly)
+        if s[i] <= 0:
+            r.append(poly[i])
+        if s[i] * s[j] < 0:
+            r.append(poly[i] + (poly[j] - poly[i]) * s[i] / (s[i] - s[j]))
+    return np.array(r)
+
+
+def pavage(l, h, nombre, graine=0, relax=2, etire=1.0):
+    """Cellules de Voronoï dans le rectangle [-l/2, l/2] x [0, h], bornées exactement aux bords."""
+    from scipy.spatial import Voronoi
+    r = alea(graine, nombre, 5)
+    q = r.uniform(0, 1, (nombre, 2)) * (l, h * etire)
+    for _ in range(relax + 1):
+        miroir = np.concatenate([q, q * (-1, 1), q * (1, -1), (2 * l, 0) + q * (-1, 1), (0, 2 * h * etire) + q * (1, -1)])
+        v = Voronoi(miroir)
+        polys = [v.vertices[v.regions[v.point_region[i]]] for i in range(nombre)]
+        q = np.array([centre(p) for p in polys])
+    sortie = []
+    for p in polys:
+        p = p.clip((0, 0), (l, h * etire)) / (1, etire) - (l / 2, 0)
+        c = p.mean(0)
+        p = p[np.argsort(np.arctan2(*(p - c).T[::-1]))]
+        garde = np.linalg.norm(p - np.roll(p, 1, 0), axis=1) > 0.02
+        sortie.append(p[garde] if garde.sum() >= 3 else p)
+    return sortie
+
+
+def centre(p):
+    x, y = p.T
+    x1, y1 = np.roll(x, -1), np.roll(y, -1)
+    k = x * y1 - x1 * y
+    a = k.sum()
+    return np.array([((x + x1) * k).sum(), ((y + y1) * k).sum()]) / (3 * a) if abs(a) > 1e-9 else p.mean(0)
+
+
+def rectangle(x0, y0, x1, y1):
+    return np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], float)
+
+
+def appareil(l, h, graine=0, assises=(0.30, 0.44), longueurs=(0.45, 1.15), z0=0.0):
+    """Pierres en lits réguliers, comme les posent des maçons : hauteurs et longueurs varient, les joints montants se croisent."""
+    r, z, pierres, avant = alea(graine, 7), z0, [], []
+    while z < z0 + h - 1e-6:
+        e = r.uniform(*assises)
+        if z0 + h - z - e < assises[0] * 0.7:
+            e = z0 + h - z
+        for _ in range(12):
+            coupes, x = [], -l / 2
+            while True:
+                x += r.uniform(*longueurs)
+                if x > l / 2 - longueurs[0] * 0.6:
+                    break
+                coupes.append(x)
+            if all(min((abs(c - a) for a in avant), default=1) > 0.09 for c in coupes):
+                break
+        x = [-l / 2, *coupes, l / 2]
+        for a, b in zip(x, x[1:]):
+            if e > assises[0] * 1.35 and r.uniform() < 0.16:            # deux pierres minces au lieu d'une grande
+                t = z + e * r.uniform(0.38, 0.62)
+                pierres += [rectangle(a, z, b, t), rectangle(a, t, b, z + e)]
+            else:
+                pierres.append(rectangle(a, z, b, z + e))
+        avant, z = coupes, z + e
+    return pierres
+
+
+def opus(x0, y0, x1, y1, graine=0, mini=0.55, maxi=1.35):
+    """Dallage irrégulier : le rectangle est coupé en deux, encore et encore, jamais au milieu."""
+    r, pile, sortie = alea(graine, 9), [(x0, y0, x1, y1)], []
+    while pile:
+        a, b, c, d = pile.pop()
+        w, h = c - a, d - b
+        if max(w, h) < maxi and (max(w, h) < mini * 1.7 or r.uniform() < 0.45) or max(w, h) < mini * 1.9:
+            sortie.append(rectangle(a, b, c, d))
+            continue
+        t = r.uniform(0.34, 0.66)
+        if w > h * r.uniform(0.8, 1.25):
+            pile += [(a, b, a + w * t, d), (a + w * t, b, c, d)]
+        else:
+            pile += [(a, b, c, b + h * t), (a, b + h * t, c, d)]
+    return sortie
+
+
+def retrait(poly, k):
+    """Rentre chaque côté du polygone convexe de k (un nombre, ou un par sommet)."""
+    p = np.asarray(poly, float)
+    a, b = np.roll(p, 1, 0), np.roll(p, -1, 0)
+    u, v = p - a, b - p
+    u /= np.linalg.norm(u, axis=1, keepdims=True).clip(1e-9)
+    v /= np.linalg.norm(v, axis=1, keepdims=True).clip(1e-9)
+    nu, nv = np.stack([-u[:, 1], u[:, 0]], 1), np.stack([-v[:, 1], v[:, 0]], 1)
+    s = (nu + nv)
+    s /= (1 + (nu * nv).sum(1, keepdims=True)).clip(0.35)
+    return p + s * np.broadcast_to(np.asarray(k, float), (len(p),))[:, None]
+
+
+# ---- blocs ------------------------------------------------------------------------------------------------------------
+def bloc(m, poly, carte, h, matiere, r, joint=0.011, biseau=0.022, fond=-0.03, d=0, tuile=None, ton=None, tourne=None, haut=None, penche=0.0, creux=0.0):
+    """Une pierre taillée : le polygone, rentré du joint, monte de `fond` à `h` avec une arête cassée irrégulière."""
+    tuile = tuile or TUILE_M[matiere]
+    p = retrait(poly, joint + (r.uniform(-0.4, 1.5, len(poly)) * joint if d == 0 else 0))
+    k = len(p)
+    ton = r.uniform(0.25, 0.75) if ton is None else ton
+    a = r.uniform(0, 2 * np.pi) if tourne is None else tourne
+    dec, rot = r.uniform(0, 1, 2), np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+    uv = lambda q, e=0.0: (q @ rot.T) / tuile + dec + e
+    pente = r.normal(0, 1, 2) * penche
+    hz = lambda q, z: z + (q - p.mean(0)) @ pente
+    if d >= 2:
+        q, n = carte(np.column_stack([p, hz(p, h)])), _normale_carte(carte, p, h)
+        return m.ajoute(q, accorde(q, [(0, i, i + 1) for i in range(1, k - 1)], n), uv(p), matiere, n=n, c=np.tile((ton, 0.10, 0.10, 0), (k, 1)))
+    b = biseau * r.uniform(0.55, 1.7, k)
+    casse = r.uniform(size=k) < 0.13                        # un coin sur huit a sauté
+    b = np.minimum(np.where(casse, b * 2.8, b), 0.30 * np.linalg.norm(p - np.roll(p, 1, 0), axis=1).min())
+    i2 = retrait(p, b)
+    h1 = np.maximum(h - biseau * r.uniform(0.6, 1.5, k) - np.where(casse, 0.02, 0), fond + 0.004)
+    nh = _normale_carte(carte, i2, h)
+    dehors = _dehors(p, carte, h)
+    lots_p = [np.column_stack([p, hz(p, h1)]), np.column_stack([i2, hz(i2, h)])]
+    lots_n = [_unite(dehors * 0.75 + _normale_carte(carte, p, h) * 0.6), nh]
+    lots_uv = [uv(p), uv(i2)]
+    lots_c = [np.tile((ton, 0.55 + creux, 0.55, 0), (k, 1)), np.tile((ton, creux, 0.30, 0), (k, 1))]
+    t, j = [(k, k + i, k + i + 1) for i in range(1, k - 1)], np.arange(k)
+    s = np.roll(j, -1)
+    t += [x for i in range(k) for x in ((j[i], s[i], k + s[i]), (j[i], k + s[i], k + j[i]))]
+    if d == 0:                                             # les flancs, dans l'épaisseur du joint
+        lots_p.append(np.column_stack([p, np.full(k, fond)]))
+        lots_n.append(dehors)
+        lots_uv.append(uv(p, 0.05))
+        lots_c.append(np.tile((ton, 1.0, 0, 0), (k, 1)))
+        t += [x for i in range(k) for x in ((2 * k + j[i], 2 * k + s[i], s[i]), (2 * k + j[i], s[i], j[i]))]
+    P, n = carte(np.concatenate(lots_p)), np.concatenate(lots_n)
+    f = np.array(t[:k - 2])
+    if (np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]) @ nh.mean(0)).sum() < 0:      # carte à l'envers : tout le bloc se retourne
+        t = [x[::-1] for x in t]
+    return m.ajoute(P, t, np.concatenate(lots_uv), matiere, n=n, c=np.concatenate(lots_c))
+
+
+def _unite(v):
+    return v / np.linalg.norm(v, axis=1, keepdims=True).clip(1e-9)
+
+
+def _normale_carte(carte, p, h):
+    """Direction de la hauteur sur la carte, au point p : la normale de la surface suivie."""
+    q = np.column_stack([p, np.full(len(p), h)])
+    e = 1e-3
+    a, b = carte(q + (e, 0, 0)) - carte(q - (e, 0, 0)), carte(q + (0, e, 0)) - carte(q - (0, e, 0))
+    n = np.cross(a, b)
+    s = np.sign((n * (carte(q + (0, 0, e)) - carte(q))).sum(1, keepdims=True))
+    return _unite(n * np.where(s == 0, 1, s))
+
+
+def _dehors(p, carte, h):
+    a, b = np.roll(p, 1, 0), np.roll(p, -1, 0)
+    t = _unite(b - a)
+    o = np.stack([t[:, 1], -t[:, 0]], 1)
+    q = np.column_stack([p, np.full(len(p), h)])
+    e = 1e-3
+    return _unite(carte(q + np.column_stack([o * e, np.zeros(len(p))])) - carte(q))
+
+
+def ecaille(m, poly, carte, h, r, joint=0.02, bombe=0.035, d=0, creux=0.0, ton=None, subdivise=0.55):
+    """Une plaque de carapace : bord relevé, dos bombé, anneaux de croissance qui suivent le contour."""
+    p = retrait(poly, joint)
+    if d <= 1:                                             # de longs côtés se courbent avec la surface
+        q = []
+        for i in range(len(p)):
+            a, b = p[i], p[(i + 1) % len(p)]
+            k = int(np.ceil(np.linalg.norm(b - a) / subdivise)) if d == 0 else max(1, int(np.linalg.norm(b - a) / subdivise / 1.8))
+            q += [a + (b - a) * j / k for j in range(k)]
+        p = np.array(q)
+    k, c0 = len(p), centre(p)
+    ton = r.uniform(0.25, 0.8) if ton is None else ton
+    # la rosette : direction depuis le centre, rayon = part du chemin jusqu'au bord
+    a = np.arctan2(*(p - c0).T[::-1]) + r.uniform(0, 2 * np.pi)
+    quart = np.array([(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)])[r.integers(4)]
+    miroir = r.choice((-1, 1))
+    cercle = np.stack([np.cos(a) * miroir, np.sin(a)], 1) * 0.243
+    boucles = {0: (1.0, 0.94, 0.62, 0.28), 1: (1.0, 0.92, 0.45), 2: (1.0, 0.6), 3: (1.0,)}[d]
+    P, U, C = [], [], []
+    if d == 0:
+        P.append(np.column_stack([p, np.full(k, -0.02)])); U.append(quart + cercle); C.append(np.tile((ton, 1.0, 0, 0.0), (k, 1)))
+    for i, s in enumerate(boucles):
+        q = c0 + (p - c0) * s
+        z = h * (0.55 if i == 0 and d < 2 else 1.0) + bombe * (1 - s ** 2)
+        P.append(np.column_stack([q, np.full(k, z)]))
+        U.append(quart + cercle * s)
+        C.append(np.tile((ton, creux + (0.6 if i == 0 else 0.12 * s), 0.55 if i == 0 else (0.35 if i == 1 else 0.0), 0), (k, 1)))
+    P.append([[*c0, h + bombe]]); U.append([quart]); C.append([[ton, creux, 0.15, 0]])
+    n, t, j = len(P) - 1, [], np.arange(k)
+    s = np.roll(j, -1)
+    for b in range(n - 1):
+        t += [x for i in range(k) for x in ((b * k + j[i], b * k + s[i], (b + 1) * k + s[i]), (b * k + j[i], (b + 1) * k + s[i], (b + 1) * k + j[i]))]
+    t += [((n - 1) * k + j[i], (n - 1) * k + s[i], n * k) for i in range(k)]
+    return m.ajoute(carte(np.concatenate(P)), oriente(carte, np.concatenate(P), t), np.concatenate(U), "Ecaille", c=np.concatenate(C))
+
+
+def oriente(carte, q, t):
+    """Retourne les triangles si la carte est à l'envers : la hauteur doit sortir de la surface."""
+    t = np.asarray(t, int)
+    q = np.asarray(q, float)
+    p, e = carte(q), carte(q + (0, 0, 1e-3))
+    f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+    return t[:, ::-1] if (f * (e - p)[t[:, 0]]).sum() < 0 else t
+
+
+def grille(m, carte, u, v, matiere, h=0.0, tuile=None, c=(0.5, 0, 0, 0), decal=(0, 0)):
+    """Surface régulière : u et v sont les abscisses des lignes, h une hauteur ou une fonction de (u, v)."""
+    a, b = np.meshgrid(u, v)
+    q = np.column_stack([a.ravel(), b.ravel()])
+    z = h(q) if callable(h) else np.full(len(q), h)
+    nu, nv = len(u), len(v)
+    i = (np.arange(nv - 1)[:, None] * nu + np.arange(nu - 1)).ravel()
+    t = np.concatenate([np.stack([i, i + 1, i + nu + 1], 1), np.stack([i, i + nu + 1, i + nu], 1)])
+    q3 = np.column_stack([q, z])
+    k = c(q) if callable(c) else np.tile(c, (len(q), 1))
+    return m.ajoute(carte(q3), oriente(carte, q3, t), q / (tuile or TUILE_M.get(matiere, 1.0)) + decal, matiere, c=k)
+
+
+def boite(m, taille, matiere, o=(0, 0, 0), biseau=0.01, d=0, r=None, fil=None, ton=0.5, mat4=None, creux=0.0, tuile=None):
+    """Pavé à arêtes cassées, centré en o. `fil` : axe du bois ou de l'os (0, 1 ou 2), le plus long par défaut."""
+    s, o = np.asarray(taille, float) / 2, np.asarray(o, float)
+    fil = int(np.argmax(s)) if fil is None else fil
+    tuile = tuile or TUILE_M.get(matiere, 1.0)
+    dec = r.uniform(0, 1, 2) if r is not None else np.zeros(2)
+    b = min(biseau, *(s * 0.45)) if d < 2 else 0.0
+    P, N, U, C, T = [], [], [], [], []
+
+    def quad(q, n, c):
+        i = len(P)
+        for x, nn, cc in zip(q, n, c):
+            a = int(np.argmax(np.abs(np.mean(n, 0))))
+            autres = [k for k in range(3) if k != a]
+            v = fil if fil in autres else autres[1]
+            w = [k for k in autres if k != v][0]
+            P.append(x); N.append(nn); C.append(cc)
+            U.append((x[w] / tuile + dec[0] + 0.13 * a, x[v] / tuile + dec[1]))
+        T.append((i, i + 1, i + 2)); T.append((i, i + 2, i + 3))
+    face = {}
+    for a in range(3):
+        for g in (-1, 1):
+            u, v = (a + 1) % 3, (a + 2) % 3
+            q = []
+            for e, f in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                x = np.zeros(3)
+                x[a], x[u], x[v] = g * s[a], e * (s[u] - b), f * (s[v] - b)
+                q.append(x)
+            n = np.zeros(3); n[a] = g
+            q = q if g > 0 else q[::-1]
+            face[a, g] = n
+            quad(q, [n] * 4, [(ton, creux, 0.25, 0)] * 4)
+    if b > 0:
+        for a in range(3):                                  # douze arêtes : la normale passe d'une face à l'autre
+            u, v = (a + 1) % 3, (a + 2) % 3
+            for gu in (-1, 1):
+                for gv in (-1, 1):
+                    p = lambda t, en_u: _point(a, u, v, t * (s[a] - b), gu * (s[u] - (0 if en_u else b)), gv * (s[v] - (b if en_u else 0)))
+                    q = [p(-1, True), p(1, True), p(1, False), p(-1, False)]
+                    n = [face[u, gu]] * 2 + [face[v, gv]] * 2
+                    if gu * gv < 0:
+                        q, n = q[::-1], n[::-1]
+                    quad(q, n, [(ton, creux + 0.1, 0.9, 0)] * 4)
+        for gx in (-1, 1):
+            for gy in (-1, 1):
+                for gz in (-1, 1):
+                    g, i = np.array((gx, gy, gz)), len(P)
+                    tri = [g * np.where(np.arange(3) == a, s, s - b) for a in range(3)]
+                    tri = tri if gx * gy * gz > 0 else tri[::-1]
+                    for x in tri:
+                        P.append(x); N.append(g / np.sqrt(3)); C.append((ton, creux, 1.0, 0)); U.append(x[:2] / tuile + dec)
+                    T.append((i, i + 1, i + 2))
+    P, N = np.array(P) + o, np.array(N)
+    lot = Maille().ajoute(P, accorde(P, T, N), U, matiere, n=N, c=C)
+    return m.joint(lot, mat4)
+
+
+def accorde(p, t, n):
+    """Retourne les triangles qui tournent le dos à leurs normales."""
+    t = np.asarray(t, int).copy()
+    g = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+    dos = (g * n[t].sum(1)).sum(1) < 0
+    t[dos] = t[dos][:, ::-1]
+    return t
+
+
+def _point(a, u, v, x, y, z):
+    p = np.zeros(3)
+    p[a], p[u], p[v] = x, y, z
+    return p
+
+
+# ---- formes courbes -------------------------------------------------------------------------------------------------------
+def courbe(points, n):
+    """Courbe lisse (Catmull-Rom centripète) passant par les points, à pas réguliers."""
+    p = np.asarray(points, float)
+    if len(p) == 2:
+        return p[0] + (p[1] - p[0]) * np.linspace(0, 1, n)[:, None]
+    from scipy.interpolate import CubicSpline
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1) ** 0.5)])
+    f = CubicSpline(s, p, bc_type="natural")
+    fin = f(np.linspace(0, s[-1], 400))
+    q = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fin, axis=0), axis=1))])
+    return np.stack([np.interp(np.linspace(0, q[-1], n), q, fin[:, k]) for k in range(3)], 1)
+
+
+def balayage(m, chemin, rayons, matiere, cotes=10, haut=None, section=None, tors=0.0, bouts=True, ferme=False, relief=None, tuile=None, c=(0.5, 0, 0, 0), dec=(0, 0)):
+    """Tube le long d'un chemin. `rayons` : un nombre, (n,) ou (n, 2) pour une ellipse. `section(a)` module le rayon selon l'angle."""
+    q = np.asarray(chemin, float)
+    n = len(q)
+    ray = np.broadcast_to(np.asarray(rayons, float).reshape((-1, 1) if np.ndim(rayons) == 1 else (-1, 2) if np.ndim(rayons) == 2 else (1, 1)), (n, 2))
+    if ferme:
+        tg = np.roll(q, -1, 0) - np.roll(q, 1, 0)
+    else:
+        tg = np.gradient(q, axis=0)
+    tg = _unite(tg)
+    ref = np.asarray(haut if haut is not None else ((0, 0, 1) if abs(tg[0, 2]) < 0.9 else (0, 1, 0)), float)
+    a1 = np.empty_like(q)
+    prec = _unite((ref - tg[0] * (ref @ tg[0]))[None])[0]
+    for i in range(n):                                     # repère transporté sans torsion parasite
+        prec = prec - tg[i] * (prec @ tg[i])
+        prec /= max(np.linalg.norm(prec), 1e-9)
+        a1[i] = prec
+    a2 = np.cross(tg, a1)
+    an = np.linspace(0, 2 * np.pi, cotes + 1)
+    long = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+    if ferme:
+        q, a1, a2, ray = (np.concatenate([x, x[:1]]) for x in (q, a1, a2, ray))
+        long = np.append(long, long[-1] + np.linalg.norm(q[-1] - q[-2]))
+        n += 1
+    k = np.ones((n, cotes + 1)) if section is None else np.stack([section(an + tors * l) for l in long])
+    if relief is not None:
+        k = k * relief(long[:, None] + 0 * an, an[None] + 0 * long[:, None])
+    P = q[:, None] + (np.cos(an)[None, :, None] * a1[:, None] * ray[:, None, :1] + np.sin(an)[None, :, None] * a2[:, None] * ray[:, None, 1:2]) * k[..., None]
+    tour = 2 * np.pi * ray.mean()
+    tuile = tuile or TUILE_M.get(matiere, 1.0)
+    tours = max(1, round(tour / tuile))                    # un nombre entier de tours : pas de couture visible
+    U = np.stack([np.broadcast_to(an / (2 * np.pi) * tours, (n, cotes + 1)), np.broadcast_to(long[:, None] / tuile, (n, cotes + 1))], -1) + dec
+    i = (np.arange(n - 1)[:, None] * (cotes + 1) + np.arange(cotes)).ravel()
+    t = np.concatenate([np.stack([i, i + 1, i + cotes + 2], 1), np.stack([i, i + cotes + 2, i + cotes + 1], 1)])
+    P2 = P.reshape(-1, 3)
+    nn = normales(P2, t).reshape(n, cotes + 1, 3)          # la couture partage sa normale
+    nn[:, 0] = nn[:, -1] = _unite(nn[:, 0] + nn[:, -1])
+    if ferme:
+        nn[0] = nn[-1] = _unite(nn[0] + nn[-1])
+    co = c(long, an) if callable(c) else np.tile(c, (n * (cotes + 1), 1))
+    m.ajoute(P2, t, U.reshape(-1, 2), matiere, n=nn.reshape(-1, 3), c=np.asarray(co).reshape(n * (cotes + 1), -1))
+    if bouts and not ferme:
+        for b, g in ((0, -1), (n - 1, 1)):
+            if ray[b].max() < 0.004:
+                continue
+            z = P[b, :-1]
+            tri = [(cotes, j, (j + 1) % cotes) if g > 0 else (cotes, (j + 1) % cotes, j) for j in range(cotes)]
+            uv = np.column_stack([np.cos(an[:-1]), np.sin(an[:-1])]) * ray[b].mean() / tuile
+            m.ajoute(np.vstack([z, z.mean(0)]), tri, np.vstack([uv, (0, 0)]), matiere, n=np.tile(tg[b % len(tg)] * g, (cotes + 1, 1)), c=np.tile((0.5, 0.3, 0.3, 0), (cotes + 1, 1)))
+    return m
+
+
+def tournage(m, profil, matiere, cotes=16, o=(0, 0, 0), section=None, tuile=None, c=(0.5, 0, 0, 0), vif=0.6, arc=(0, 2 * np.pi)):
+    """Forme de révolution autour de Z. `profil` : (rayon, hauteur) de bas en haut, dehors à droite. Un angle plus vif que `vif` radians casse la normale."""
+    p = np.asarray(profil, float)
+    an = np.linspace(*arc, cotes + 1)
+    # coupe le profil aux arêtes vives
+    dir_ = np.diff(p, axis=0)
+    ang = np.arctan2(dir_[:, 1], dir_[:, 0])
+    vives = [i + 1 for i in range(len(ang) - 1) if abs(np.angle(np.exp(1j * (ang[i + 1] - ang[i])))) > vif]
+    tuile = tuile or TUILE_M.get(matiere, 1.0)
+    tours = max(1, round(2 * np.pi * p[:, 0].max() / tuile))
+    long = np.concatenate([[0], np.cumsum(np.linalg.norm(dir_, axis=1))])
+    for a, b in zip([0, *vives], [*vives, len(p) - 1]):
+        s, l = p[a:b + 1], long[a:b + 1]
+        k = np.ones(cotes + 1) if section is None else section(an)
+        P = np.stack([s[:, :1] * np.cos(an) * k, s[:, :1] * np.sin(an) * k, np.broadcast_to(s[:, 1:], (len(s), cotes + 1))], -1)
+        i = (np.arange(len(s) - 1)[:, None] * (cotes + 1) + np.arange(cotes)).ravel()
+        t = np.concatenate([np.stack([i, i + 1, i + cotes + 2], 1), np.stack([i, i + cotes + 2, i + cotes + 1], 1)])
+        P2 = P.reshape(-1, 3)
+        aire = np.linalg.norm(np.cross(P2[t[:, 1]] - P2[t[:, 0]], P2[t[:, 2]] - P2[t[:, 0]]), axis=1)
+        t = t[aire > 1e-9]
+        nn = normales(P2, t).reshape(len(s), cotes + 1, 3)
+        if abs(arc[1] - arc[0] - 2 * np.pi) < 1e-6:
+            nn[:, 0] = nn[:, -1] = _unite(nn[:, 0] + nn[:, -1])
+        for j in range(len(s)):                             # à l'axe, tous les sommets partagent la même normale
+            if s[j, 0] < 1e-6:
+                nn[j] = _unite(nn[j].sum(0)[None])[0]
+        U = np.stack([np.broadcast_to(an / (2 * np.pi) * tours, (len(s), cotes + 1)), np.broadcast_to(l[:, None] / tuile, (len(s), cotes + 1))], -1)
+        m.ajoute(P2 + np.asarray(o, float), t, U.reshape(-1, 2), matiere, n=nn.reshape(-1, 3), c=np.tile(c, (len(P2), 1)))
+    return m
+
+
+def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere="Os", haut=None, tete=1.0, creux_bas=True):
+    """Côte du Titan : section ovale, crête sur le dos, bouts renflés. `gros` et `fin` : rayons au pied et à la pointe."""
+    n0 = np.linalg.norm(np.diff(np.asarray(points, float), axis=0), axis=1).sum() / pas
+    n = max(4, int(n0 * (1, 0.6, 0.36, 0.2)[d]) + 1)
+    k = max(5, int(cotes * (1, 0.7, 0.5, 0.42)[d]))
+    q = courbe(points, n)
+    s = np.linspace(0, 1, n)
+    ray = gros + (fin - gros) * s ** 0.8
+    ray = ray * (1 + 0.42 * tete * lisse(s, 0.10, 0.0) + 0.22 * tete * lisse(s, 0.93, 1.0))
+    g = r.uniform(0, 50)
+    relief = lambda l, a: 1 + 0.055 * np.sin(l * 2.1 + g) + 0.035 * np.sin(l * 5.3 + 2 * a + g) + 0.05 * np.cos(3 * a + 0.5 * l)
+    sec = lambda a: 1 + 0.16 * np.clip(np.cos(a), 0, 1) ** 3 - 0.06 * np.cos(2 * a)
+    ton = r.uniform(0.35, 0.7)
+
+    def couleur(l, a):
+        z = np.broadcast_to((l / max(l[-1], 1e-6))[:, None], (len(l), len(a)))
+        cr = (0.55 * lisse(z, 0.10, 0.0) if creux_bas else 0 * z) + 0.12
+        return np.stack([np.full_like(z, ton), cr, np.broadcast_to(0.35 * np.clip(np.cos(a), 0, 1) ** 4, z.shape), 0 * z], -1)
+    return balayage(m, q, np.column_stack([ray, ray * plat]), matiere, cotes=k, section=sec, relief=relief if d < 3 else None, c=couleur, haut=haut, dec=tuple(r.uniform(0, 1, 2)))
+
+
+def rouille_bruit(maille, force=0.012, echelle=0.35, graine=0):
+    """Irrégularité douce de toute une pièce : plus rien n'est tout à fait droit."""
+    return maille.deforme(lambda p: p + force * np.stack([volume(p, echelle, 2, graine + k) for k in range(3)], 1))
