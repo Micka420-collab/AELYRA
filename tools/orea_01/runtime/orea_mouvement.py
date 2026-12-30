@@ -5,13 +5,17 @@ from statistics import median
 
 # Repère de la capsule, avant et droite.
 AXES = {'Fwd': (1, 0), 'Right': (0, 1), 'Bwd': (-1, 0), 'Left': (0, -1)}
+# Un profil est une famille d'animations calibrée, pas un héros. Le Voyageur porte un corps
+# de Kwang et partage son squelette : il emprunte son profil. Une voie absente de cette table
+# garde le lecteur de base, par choix et non par échec.
 REPOS = {'Kwang': 'Idle', 'Yin': 'Idle_Combat'}
+PROFILS = {'Kwang': 'Kwang', 'Yin': 'Yin', 'Voyageur': 'Kwang'}
 SAUTS = ('Jump_Start', 'Jump_Apex', 'Jump_Land')
 RACINE = '/Game/Orea/Astra/Anim/'
 
 
-def sequences(voie):
-    return [REPOS[voie], *SAUTS, *('Jog_' + d + s for d in AXES for s in ('', '_Start', '_Stop'))]
+def sequences(profil):
+    return [REPOS[profil], *SAUTS, *('Jog_' + d + s for d in AXES for s in ('', '_Start', '_Stop'))]
 
 
 def direction(vx, vy, yaw, precedent):
@@ -78,8 +82,8 @@ class Lecture:
 
 
 class Pilote:
-    def __init__(self, voie, mesures):
-        self.repos = REPOS[voie]
+    def __init__(self, profil, mesures):
+        self.repos = REPOS[profil]
         self.mesures = mesures
         self.cap = None
         self.clip = self.repos
@@ -125,21 +129,26 @@ class Animation:
         self.u = u
         self.corps = g.actor.skeletal_mesh_component
         self.voie = g.active
+        self.profil = PROFILS[self.voie]
         self.temps = g.s.now
         self.dernier = self.montage = None
         self.poids = [0., 0.]
         self.cibles = [None, None]
         self.attente = 0.
         racine = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir()))
-        fichier = racine/'Orea/Astra/Anim'/('Foulees_'+self.voie+'.json')
+        fichier = racine/'Orea/Astra/Anim'/('Foulees_'+self.profil+'.json')
         donnees = json.loads(fichier.read_text(encoding='utf-8'))
-        self.pilote = Pilote(self.voie, donnees['clips'])
+        # Le Blueprint et les séquences ne valent que pour le squelette sur lequel ils ont été calibrés.
+        squelette = self.corps.skeletal_mesh_asset.get_editor_property('skeleton')
+        if not squelette or squelette.get_path_name() != donnees.get('squelette'):
+            raise RuntimeError(self.voie + ' ne porte pas le squelette du profil ' + self.profil)
+        self.pilote = Pilote(self.profil, donnees['clips'])
         self.pieds = donnees['pieds']
         self.clips = {nom: u.load_asset(m['asset']) for nom, m in donnees['clips'].items()}
         self.clips.update({c.get_name(): c for c in g.anim[self.voie]})
-        if any(not self.clips.get(k) for k in sequences(self.voie)):
+        if any(not self.clips.get(k) for k in sequences(self.profil)):
             raise RuntimeError('Séquence manquante')
-        abp = u.load_asset(RACINE+'ABP_Astra_'+self.voie)
+        abp = u.load_asset(RACINE+'ABP_Astra_'+self.profil)
         if not abp or not abp.generated_class():
             raise RuntimeError('Blueprint de déplacement manquant')
         self.corps.set_anim_instance_class(abp.generated_class())
@@ -203,6 +212,12 @@ def suivre(g, i, vitesse, air):
     """Le contrôleur d’origine reprend la main si la copie est incomplète."""
     if getattr(g, '_astra_echec', False):
         return False
+    # Voie sans profil, ou passage de référence d'une mesure : le lecteur de base est choisi, pas subi.
+    if g.active not in PROFILS or getattr(g, 'astra_interdit', False):
+        if getattr(g, '_astra_actif', False):
+            g.last = ''
+        g._astra, g._astra_actif = None, False
+        return False
     try:
         # g.last redevient vide au retour de la galerie et au début du spécial.
         if getattr(g, '_astra', None) is None or g._astra.voie != g.active or (
@@ -210,6 +225,8 @@ def suivre(g, i, vitesse, air):
             g._astra = Animation(g)
         g._astra.suivre(g, i, vitesse, air)
         g._astra_actif = True
+        # Nombre d'images réellement conduites, relevé par les mesures.
+        g._astra_pas = getattr(g, '_astra_pas', 0)+1
         return True
     except Exception as exc:
         import unreal as u
