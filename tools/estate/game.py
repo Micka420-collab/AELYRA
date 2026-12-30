@@ -11,17 +11,22 @@ from ..combat.dice import Dice
 from ..combat.reference import Reference
 from .bank import Bank
 from .belt import Belt
+from .careful import Careful
 from .cities import Cities
 from .expedition import Expeditions
 from .feast import Feast
+from .forge import Forge
 from .guild import Guilds
 from .herd import Herd
 from .housing import Estates
 from .hunt import Hunt
 from .kitchen import Kitchen
+from .lost import Lost
 from .market import Market
 from .missions import Missions
+from .orders import Orders
 from .rarity import Tides, Trails, Wardrobe
+from .stalls import Stalls
 from .truce import Truces
 from .voice import Voice
 from .works import Works
@@ -52,7 +57,12 @@ COMMANDS = {
     "belt.pick": ("belt", "pick", "so"), "belt.use": ("belt", "use", "s"), "belt.arrive": ("belt", "arrive", ""),
     "market.sell_item": ("market", "sell_item", "sii"), "market.sell_animal": ("market", "sell_animal", "si"), "market.cancel": ("market", "cancel", "s"),
     "market.buy": ("market", "buy", "si/i"), "market.buyback": ("market", "buyback", "si"),
-    "craft.make": ("workshop", "craft", "si"), "animal.dress": ("herd", "dress", "ss"), "animal.undress": ("herd", "undress", "s"),
+    "craft.make": ("workshop", "craft", "si"), "forge.temper": ("forge", "temper", "si"), "forge.undo": ("forge", "undo", "si"),
+    "work.start": ("careful", "start", "si"), "work.play": ("careful", "play", "s"), "work.finish": ("careful", "finish", ""),
+    "stall.swap": ("stalls", "swap", "si"), "stall.gift": ("stalls", "gift", "s"), "lost.try": ("lost", "attempt", "sl"), "lost.learn": ("lost", "learn", "si"),
+    "order.seek": ("orders", "seek", "sii"), "order.make": ("orders", "make", "sii"), "order.fill": ("orders", "fill", "sii/i"),
+    "order.take": ("orders", "take", "s/i"), "order.cancel": ("orders", "cancel", "s/i"),
+    "animal.dress": ("herd", "dress", "ss"), "animal.undress": ("herd", "undress", "s"),
     "dungeon.ready": ("expeditions", "ready", "s"), "dungeon.enter": ("expeditions", "enter", "sb"), "dungeon.leave": ("expeditions", "leave", ""),
     "tide.reach": ("tides", "reach", "s"), "tide.gather": ("tides", "gather", ""), "tide.row": ("tides", "row", ""), "tide.haul": ("tides", "haul", ""),
     "works.give": ("works", "give", "si"), "gear.repair": ("hunt", "repair", ""), "market.shop": ("market", "shop", "si"),
@@ -92,6 +102,12 @@ class Game:
         self.works = Works(self.world)
         self.feast = Feast(self.world)
         ref = ref or shared_reference()
+        self.forge = Forge(self.world, self.cities, self.truces, self.workshop, (i for c in ref.classes for i in ref.starter_gear(c).values()))
+        self.careful = Careful(self.world, self.workshop, self.cities, self.estates, self.forge)
+        self.stalls = Stalls(self.world, self.cities, secret)
+        self.lost = Lost(self.world, self.cities, self.workshop, secret)
+        self.orders = Orders(self.world, self.cities, self.market, self.workshop)
+        self.forge.fee_pct = self.stalls.fee_pct
         self.expeditions = Expeditions(self.world, self.truces, ref)
         self.belt = self.expeditions.belt = Belt(self.world, self.truces, ref.combat)
         self.belt.busy = lambda who: who in self.expeditions.inside
@@ -107,8 +123,9 @@ class Game:
         self.market.bank, self.bank.market = self.bank, self.market
         # Un seul branchement donne le compte d'un personnage : celui des pistes. Tout ce qui se limite par personne passe par lui.
         account = lambda who: self.trails.account(who)
-        for part in (self.tides, self.works, self.voice):
+        for part in (self.tides, self.works, self.voice, self.forge, self.careful, self.stalls, self.lost, self.orders):
             part.account = account
+        self.bank.elsewhere = self.orders.gold_of
         self.bank.account_of = account
         self.tides.busy = self.cities.busy = lambda who: who in self.expeditions.inside
         self.bank.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())

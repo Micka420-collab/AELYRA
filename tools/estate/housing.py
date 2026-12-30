@@ -149,6 +149,10 @@ class Estates:
     def city(self, e):
         return self.cities.of_zone.get(self.w.rules.plots[e.plot]["zone_id"])
 
+    def furnished(self, owner, city, item_id):
+        """Vrai si cette personne a posé ce meuble chez elle, dans cette ville."""
+        return any(e.owner == owner and self.city(e) == city and any(row[0] == item_id for room in e.rooms.values() for row in room["layout"]) for e in self.owned.values())
+
     def house_price(self, offer, owned):
         """Chaque maison de plus coûte plus cher : la première reste à la portée de tous."""
         steps = self.r["extra_house_mult"]

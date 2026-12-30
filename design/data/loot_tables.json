@@ -545,6 +545,18 @@
       "gold_max": 18,
       "rolls": [
         {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
           "id": "mat",
           "chance": 1,
           "entries": [
@@ -628,6 +640,18 @@
       "gold_min": 18,
       "gold_max": 28,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -1010,6 +1034,18 @@
       "gold_min": 20,
       "gold_max": 35,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -1419,6 +1455,18 @@
       "gold_max": 12,
       "rolls": [
         {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
           "id": "mat",
           "chance": 1,
           "entries": [
@@ -1698,6 +1746,18 @@
       "gold_min": 18,
       "gold_max": 29,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -2045,6 +2105,18 @@
       "gold_max": 34,
       "rolls": [
         {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_deep",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
           "id": "mat",
           "chance": 1,
           "entries": [
@@ -2390,6 +2462,18 @@
       "gold_min": 25,
       "gold_max": 39,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_deep",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -2737,6 +2821,18 @@
       "gold_max": 44,
       "rolls": [
         {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_deep",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
           "id": "mat",
           "chance": 1,
           "entries": [
@@ -3014,6 +3110,18 @@
       "gold_min": 32,
       "gold_max": 49,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_great",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -3385,6 +3493,18 @@
       "gold_max": 49,
       "rolls": [
         {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_great",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
           "id": "mat",
           "chance": 1,
           "entries": [
@@ -3669,6 +3789,18 @@
       "gold_max": 48,
       "rolls": [
         {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_great",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
           "id": "mat",
           "chance": 1,
           "entries": [
@@ -3946,6 +4078,18 @@
       "gold_min": 51,
       "gold_max": 76,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_great",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -4311,6 +4455,18 @@
       "gold_max": 54,
       "rolls": [
         {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_great",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
           "id": "mat",
           "chance": 1,
           "entries": [
@@ -4514,6 +4670,18 @@
       "gold_min": 35,
       "gold_max": 54,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_great",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -5911,6 +6079,18 @@
       "gold_max": 29,
       "rolls": [
         {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
           "id": "mat",
           "chance": 1,
           "entries": [
@@ -6102,6 +6282,18 @@
       "gold_min": 18,
       "gold_max": 29,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -6295,6 +6487,18 @@
       "gold_max": 29,
       "rolls": [
         {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
           "id": "mat",
           "chance": 1,
           "entries": [
@@ -6486,6 +6690,18 @@
       "gold_min": 18,
       "gold_max": 29,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,

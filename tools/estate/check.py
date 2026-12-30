@@ -4,6 +4,7 @@ from itertools import combinations_with_replacement
 import re
 import sys
 
+from . import craft_check
 from .world import Refused, Rules
 
 ELEMENTS = ("sap", "stone", "frost", "fire", "storm", "echo")
@@ -117,7 +118,7 @@ def problems(rules):
     ok({z["risk"] for z in rules.zones.values()} <= set(t["zone_rules"]), "zone sans règle de combat entre joueurs")
     ok(t["zone_rules"]["safe"] == t["zone_rules"]["frontier_pve"] == "never" and t["default"] is False, "la protection doit être le choix par défaut")
     ok(t["entry_protection_every_s"] >= 10 * t["entry_protection_s"] > 0 and t["entry_protection_calm_s"] > 0, "la protection d’arrivée doit rester rare")
-    return bad
+    return bad + craft_check.problems(rules)
 
 
 def rare_problems(rules, ok):

@@ -1,0 +1,937 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "notes": "Tout ce qui entoure les recettes : tremper, démonter, soigner un ouvrage, troquer aux comptoirs des villes, passer commande, retrouver un procédé. tools/estate/craft_check.py prouve qu’aucun tour de ces échanges ne crée de matière ni d’or.",
+  "temper": {
+    "text": "Cinq trempes, cinq villes, dans l’ordre. Chaque trempe pose une couture de lumière. Elle bat autant de fois que la pièce a été trempée, puis se tait.",
+    "tiers": [
+      {
+        "tier": 1,
+        "city": "city_orea",
+        "npc": "celeste",
+        "component": "tide_bath",
+        "threads": 2,
+        "beats": 0,
+        "seam": "marine",
+        "name": "Le bain",
+        "text": "Faufiline laisse la lame dans l’eau une marée entière, puis la recoud au fil clair. « L’acier ne craint pas le sel, dit-elle. Il craint qu’on l’oublie. »"
+      },
+      {
+        "tier": 2,
+        "city": "city_ostrelle",
+        "npc": "anatole",
+        "component": "noon_wax",
+        "threads": 3,
+        "beats": 0,
+        "seam": "noon_gold",
+        "name": "La cire",
+        "text": "À midi pile, la lame n’a plus d’ombre. Horodatin la cire à ce moment-là. À midi une, il a déjà rangé son chiffon."
+      },
+      {
+        "tier": 3,
+        "city": "city_vesperine",
+        "npc": "aurele",
+        "component": "hold_cord",
+        "threads": 5,
+        "beats": 1,
+        "seam": "pale_hemp",
+        "name": "Les nœuds",
+        "text": "Onze nœuds, comptés à voix haute. Puis Tiendebout tire dessus de tout son poids. « Elle tient », dit le capitaine. C’est un compliment."
+      },
+      {
+        "tier": 4,
+        "city": "city_cindre",
+        "npc": "brune",
+        "component": "tight_ember",
+        "threads": 8,
+        "beats": 2,
+        "seam": "ember",
+        "name": "Le coup",
+        "text": "Enclumine Trempelame fait la queue devant sa propre forge, comme tout le monde. Quand vient ton tour, elle ne frappe qu’une fois."
+      },
+      {
+        "tier": 5,
+        "city": "city_aumelin",
+        "npc": "suzon",
+        "component": "twin_knot",
+        "threads": 12,
+        "beats": 3,
+        "seam": "twin_pearl",
+        "name": "Le nœud",
+        "text": "Tasselise tient un bout, Soucoupin tient l’autre. Viens avec quelqu’un : le nœud coûte la moitié, et vous serez deux à savoir comment il est fait."
+      }
+    ],
+    "beats": [
+      {
+        "item_level": 12,
+        "item": "beat_faint"
+      },
+      {
+        "item_level": 16,
+        "item": "beat_deep"
+      },
+      {
+        "item_level": 99,
+        "item": "beat_great"
+      }
+    ],
+    "together": {
+      "tier": 5,
+      "fee_pct": 50
+    }
+  },
+  "undo": {
+    "threads": {
+      "common": 1,
+      "uncommon": 2,
+      "rare": 5,
+      "epic": 12,
+      "legendary": 30
+    },
+    "tempered_back_pct": 50,
+    "text": "Défaire une pièce rend ses fils à une autre. Celles de ton premier jour ne se défont pas : elles t’ont vu commencer."
+  },
+  "work": {
+    "per_day": 8,
+    "batch_max": 10,
+    "hold": 8,
+    "hold_max": 12,
+    "hold_at_skill": [
+      3,
+      5
+    ],
+    "bench": "craft_bench",
+    "form_by_skill": [
+      10,
+      12,
+      13,
+      15,
+      16
+    ],
+    "again": 1,
+    "never_back": [
+      "thirteenth_tide_pearl"
+    ],
+    "moods": [
+      {
+        "id": "calm",
+        "name": "calme",
+        "weight": 4,
+        "form": 2,
+        "care": 2,
+        "text": "Elle attend ta main."
+      },
+      {
+        "id": "supple",
+        "name": "souple",
+        "weight": 2,
+        "form": 4,
+        "care": 1,
+        "text": "Elle se laisse faire. C’est l’heure de lui donner une forme."
+      },
+      {
+        "id": "bright",
+        "name": "claire",
+        "weight": 2,
+        "form": 1,
+        "care": 4,
+        "text": "On voit chaque défaut. C’est l’heure de soigner."
+      },
+      {
+        "id": "sulky",
+        "name": "têtue",
+        "weight": 2,
+        "form": 1,
+        "care": 1,
+        "text": "Elle boude. Laisse-la respirer."
+      }
+    ],
+    "restful": [
+      "supple",
+      "bright"
+    ],
+    "gestures": [
+      {
+        "id": "shape",
+        "name": "Façonner",
+        "text": "Donne de la forme, selon l’humeur."
+      },
+      {
+        "id": "polish",
+        "name": "Soigner",
+        "text": "Donne du soin, selon l’humeur."
+      },
+      {
+        "id": "rest",
+        "name": "Laisser reposer",
+        "text": "Rien aujourd’hui. L’humeur d’après sera souple ou claire."
+      }
+    ],
+    "signatures": {
+      "forge": {
+        "name": "Le coup juste",
+        "hold": 1,
+        "form": 5,
+        "care": 0,
+        "mood": false,
+        "fresh": false,
+        "text": "Un seul coup, au bon endroit. Cinq de forme."
+      },
+      "woodwork": {
+        "name": "Suivre le fil",
+        "hold": 1,
+        "form": 1,
+        "care": 0,
+        "mood": true,
+        "fresh": false,
+        "text": "Le bois savait où aller. Forme et soin de l’humeur à la fois, plus un de forme."
+      },
+      "alchemy": {
+        "name": "La goutte de trop",
+        "hold": 1,
+        "form": 3,
+        "care": 2,
+        "mood": false,
+        "fresh": false,
+        "text": "Celle qu’il ne fallait pas. Trois de forme, deux de soin."
+      },
+      "cooking": {
+        "name": "Goûter",
+        "hold": 0,
+        "form": 0,
+        "care": 0,
+        "mood": false,
+        "fresh": true,
+        "text": "Une cuillère, et tu sais. Les deux humeurs qui viennent deviennent bonnes, sans perdre de temps."
+      }
+    },
+    "grades": [
+      {
+        "id": "plain",
+        "name": "ordinaire",
+        "care": 0,
+        "back_pct": 0,
+        "practice": 0,
+        "text": "C’est fait. Ça servira."
+      },
+      {
+        "id": "careful",
+        "name": "soigné",
+        "care": 7,
+        "back_pct": 10,
+        "practice": 1,
+        "text": "On devine que quelqu’un a pris son temps."
+      },
+      {
+        "id": "signed",
+        "name": "signé",
+        "care": 12,
+        "back_pct": 18,
+        "practice": 2,
+        "text": "Tu as mis ton nom dessous. Petit, mais lisible."
+      },
+      {
+        "id": "master",
+        "name": "chef-d’œuvre",
+        "care": 17,
+        "back_pct": 25,
+        "practice": 3,
+        "text": "Tu recules d’un pas. Puis d’un autre. Personne ne parle."
+      }
+    ],
+    "cities": {
+      "city_orea": "alchemy",
+      "city_ostrelle": "cooking",
+      "city_vesperine": "woodwork",
+      "city_cindre": "forge",
+      "city_aumelin": "together"
+    },
+    "text": "L’établi ordinaire fait vite et bien. L’ouvrage soigné prend une dizaine de gestes et regarde l’humeur de la matière. Il ne rate jamais : au pire, l’objet est ordinaire."
+  },
+  "stalls": {
+    "offers_per_day": 3,
+    "requests_per_day": 1,
+    "swaps_per_day": 4,
+    "times_per_request": 3,
+    "ranks": [
+      {
+        "esteem": 40,
+        "name": "Connu au comptoir",
+        "swaps": 2,
+        "text": "On se souvient de ton visage. Deux trocs de plus par jour, dans cette ville."
+      },
+      {
+        "esteem": 160,
+        "name": "Attendu",
+        "fee_pct": 90,
+        "text": "On garde ta place. Le maître d’ici demande un dixième de moins."
+      },
+      {
+        "esteem": 400,
+        "name": "De la maison",
+        "gift": true,
+        "text": "On ne te dit plus bonjour, on te dit « ah ». Chaque semaine, la pièce de la ville est offerte."
+      }
+    ],
+    "text": "Trois trocs par jour et une demande, tirés le matin. Un comptoir ne donne jamais d’or et n’en prend pas. Ce que tu apportes en plus, la ville s’en souvient.",
+    "cities": {
+      "city_orea": {
+        "npc": "perrine",
+        "offers": [
+          {
+            "id": "st_orea_turnips",
+            "ask": {
+              "lauze_turnip": 12
+            },
+            "give": {
+              "quay_sardine": 10
+            },
+            "text": "Les sardines glissent. Les navets, non. J’ai fait mon choix."
+          },
+          {
+            "id": "st_orea_ore",
+            "ask": {
+              "ore_fragment": 12
+            },
+            "give": {
+              "keel_plate": 10
+            },
+            "text": "Avec ça, je cale les tables. Il y en a treize."
+          },
+          {
+            "id": "st_orea_berries",
+            "ask": {
+              "amber_berry": 12
+            },
+            "give": {
+              "kelp_ribbon": 10
+            },
+            "text": "L’algue, on en a jusque dans les chaussures."
+          },
+          {
+            "id": "st_orea_bronze",
+            "ask": {
+              "bell_bronze": 6
+            },
+            "give": {
+              "ash_salt": 7
+            },
+            "text": "Du bronze contre du sel. Le bronze, au moins, ne se renverse pas."
+          },
+          {
+            "id": "st_orea_seeds",
+            "ask": {
+              "wind_seed": 6
+            },
+            "give": {
+              "keel_plate": 8
+            },
+            "text": "Des graines de courant d’air. Pour les soirs où personne ne dit rien."
+          },
+          {
+            "id": "st_orea_hide",
+            "ask": {
+              "caravan_hide_tuft": 10
+            },
+            "give": {
+              "living_fiber": 12
+            },
+            "text": "C’est doux. Je vais en mettre autour des chopes."
+          }
+        ],
+        "requests": [
+          {
+            "id": "rq_orea_pies",
+            "ask": {
+              "keel_pie": 4
+            },
+            "give": {
+              "keel_plate": 8
+            },
+            "esteem": 4,
+            "text": "On m’en a commandé quatre. Je les ai portées toutes à la fois."
+          },
+          {
+            "id": "rq_orea_broth",
+            "ask": {
+              "warm_broth": 6
+            },
+            "give": {
+              "quay_sardine": 8
+            },
+            "esteem": 4,
+            "text": "Pour la table du fond. Ils attendent depuis hier, mais ils sont polis."
+          },
+          {
+            "id": "rq_orea_plinth",
+            "ask": {
+              "trophy_plinth": 1
+            },
+            "give": {
+              "living_fiber": 8
+            },
+            "esteem": 3,
+            "text": "Pour poser le pot à pourboires. Je veux qu’il ait l’air d’avoir gagné."
+          },
+          {
+            "id": "rq_orea_antidote",
+            "ask": {
+              "ash_antidote": 4
+            },
+            "give": {
+              "kelp_ribbon": 10
+            },
+            "esteem": 4,
+            "text": "Le cuisinier a goûté le Sel des Cendres. Avec une cuillère."
+          }
+        ]
+      },
+      "city_ostrelle": {
+        "npc": "zelie",
+        "offers": [
+          {
+            "id": "st_ostrelle_fiber",
+            "ask": {
+              "living_fiber": 15
+            },
+            "give": {
+              "caravan_hide_tuft": 8
+            },
+            "text": "Nos bêtes perdent leur poil à heure fixe. Il suffit d’attendre dessous."
+          },
+          {
+            "id": "st_ostrelle_sardine",
+            "ask": {
+              "quay_sardine": 12
+            },
+            "give": {
+              "caravan_milk": 6
+            },
+            "text": "Le lait de cinq heures. Celui de six heures est déjà parti."
+          },
+          {
+            "id": "st_ostrelle_sap",
+            "ask": {
+              "amber_sap": 9
+            },
+            "give": {
+              "bell_honey": 5
+            },
+            "text": "Le miel de carillon se cueille au troisième coup. Jamais au deuxième."
+          },
+          {
+            "id": "st_ostrelle_ember",
+            "ask": {
+              "cinder_core": 6
+            },
+            "give": {
+              "bell_honey": 5
+            },
+            "text": "Il fait froid à quatre heures du matin. Tu ne peux pas savoir."
+          },
+          {
+            "id": "st_ostrelle_ore",
+            "ask": {
+              "ore_fragment": 12
+            },
+            "give": {
+              "wind_seed": 6
+            },
+            "text": "Des cailloux contre du vent. Le vent est plus léger à porter."
+          },
+          {
+            "id": "st_ostrelle_kelp",
+            "ask": {
+              "kelp_ribbon": 14
+            },
+            "give": {
+              "rib_flour": 11
+            },
+            "text": "La farine est moulue du jour. Du jour d’avant, si tu arrives tard."
+          }
+        ],
+        "requests": [
+          {
+            "id": "rq_ostrelle_box",
+            "ask": {
+              "six_twelve_box": 4
+            },
+            "give": {
+              "caravan_milk": 5
+            },
+            "esteem": 2,
+            "text": "Le six heures douze part à l’heure. Le déjeuner, jamais."
+          },
+          {
+            "id": "rq_ostrelle_tea",
+            "ask": {
+              "arrival_tea": 4
+            },
+            "give": {
+              "bell_honey": 3
+            },
+            "esteem": 3,
+            "text": "Pour ceux qui arrivent. Ils arrivent toujours tous en même temps."
+          },
+          {
+            "id": "rq_ostrelle_storm",
+            "ask": {
+              "storm_tea": 6
+            },
+            "give": {
+              "caravan_hide_tuft": 7
+            },
+            "esteem": 3,
+            "text": "De quoi tenir debout jusqu’à midi. Après midi, on dort, c’est la règle."
+          },
+          {
+            "id": "rq_ostrelle_saddle",
+            "ask": {
+              "saddle_keel": 1
+            },
+            "give": {
+              "wind_seed": 3
+            },
+            "esteem": 4,
+            "text": "La mienne a connu trois bêtes. Elle les regrette toutes."
+          }
+        ]
+      },
+      "city_vesperine": {
+        "npc": "rosalie",
+        "offers": [
+          {
+            "id": "st_vesperine_flour",
+            "ask": {
+              "rib_flour": 15
+            },
+            "give": {
+              "living_fiber": 12
+            },
+            "text": "La fibre de derrière la façade. La meilleure, on n’en a pas dans la vitrine."
+          },
+          {
+            "id": "st_vesperine_glass",
+            "ask": {
+              "furnace_glass": 4
+            },
+            "give": {
+              "molt_plate": 4
+            },
+            "text": "Il nous manque deux carreaux. Ne regarde pas lesquels."
+          },
+          {
+            "id": "st_vesperine_seeds",
+            "ask": {
+              "wind_seed": 8
+            },
+            "give": {
+              "glider_down": 4
+            },
+            "text": "Le duvet tombe du haut du pont. Personne ne va demander à qui."
+          },
+          {
+            "id": "st_vesperine_sap",
+            "ask": {
+              "amber_sap": 8
+            },
+            "give": {
+              "molt_plate": 3
+            },
+            "text": "La sève colle bien. Ici, on aime ce qui colle."
+          },
+          {
+            "id": "st_vesperine_honey",
+            "ask": {
+              "bell_honey": 5
+            },
+            "give": {
+              "glider_down": 3
+            },
+            "text": "Pour les visiteurs. Ils disent que la ville est accueillante, après le miel."
+          },
+          {
+            "id": "st_vesperine_keel",
+            "ask": {
+              "keel_plate": 12
+            },
+            "give": {
+              "living_fiber": 15
+            },
+            "text": "Une plaque de plus sous le plancher. Marche normalement."
+          }
+        ],
+        "requests": [
+          {
+            "id": "rq_vesperine_course",
+            "ask": {
+              "pen_course": 1
+            },
+            "give": {
+              "glider_down": 2
+            },
+            "esteem": 5,
+            "text": "Les bêtes ont besoin de courir ailleurs que sur le pont. Surtout maintenant."
+          },
+          {
+            "id": "rq_vesperine_books",
+            "ask": {
+              "salt_bookcase": 1
+            },
+            "give": {
+              "living_fiber": 8
+            },
+            "esteem": 4,
+            "text": "Une bibliothèque tient un mur mieux qu’une promesse."
+          },
+          {
+            "id": "rq_vesperine_cheese",
+            "ask": {
+              "eleven_knot_cheese": 6
+            },
+            "give": {
+              "molt_plate": 2
+            },
+            "esteem": 5,
+            "text": "Onze nœuds dans le fromage. C’est ici que ça rassure."
+          },
+          {
+            "id": "rq_vesperine_balm",
+            "ask": {
+              "sap_balm": 4
+            },
+            "give": {
+              "living_fiber": 8
+            },
+            "esteem": 4,
+            "text": "Pour les mains de ceux qui tirent sur les cordes. Ne demande pas lesquelles."
+          }
+        ]
+      },
+      "city_cindre": {
+        "npc": "olympe",
+        "offers": [
+          {
+            "id": "st_cindre_petals",
+            "ask": {
+              "lamp_petals": 6
+            },
+            "give": {
+              "cinder_core": 5
+            },
+            "text": "La nuit, dans la file, on n’y voit rien. Merci pour les fleurs."
+          },
+          {
+            "id": "st_cindre_sardine",
+            "ask": {
+              "quay_sardine": 15
+            },
+            "give": {
+              "ash_salt": 5
+            },
+            "text": "Le sel, on en balaie chaque matin. Prends ton temps, je garde ta place."
+          },
+          {
+            "id": "st_cindre_molt",
+            "ask": {
+              "molt_plate": 5
+            },
+            "give": {
+              "furnace_glass": 3
+            },
+            "text": "Le verre est encore tiède. Il attend aussi, à sa manière."
+          },
+          {
+            "id": "st_cindre_fiber",
+            "ask": {
+              "living_fiber": 18
+            },
+            "give": {
+              "ore_fragment": 10
+            },
+            "text": "Pour les coussins. Quarante ans debout, on finit par avoir des idées."
+          },
+          {
+            "id": "st_cindre_milk",
+            "ask": {
+              "caravan_milk": 10
+            },
+            "give": {
+              "ore_fragment": 8
+            },
+            "text": "Du lait contre la toux. Contre la poussière, je ne connais que l’habitude."
+          },
+          {
+            "id": "st_cindre_plates",
+            "ask": {
+              "empty_plate": 5
+            },
+            "give": {
+              "furnace_glass": 3
+            },
+            "text": "Des assiettes vides ! On saura enfin où poser la faim."
+          }
+        ],
+        "requests": [
+          {
+            "id": "rq_cindre_soup",
+            "ask": {
+              "queue_soup": 6
+            },
+            "give": {
+              "ore_fragment": 6
+            },
+            "esteem": 4,
+            "text": "La file a faim. Elle a toujours faim. Elle est très longue."
+          },
+          {
+            "id": "rq_cindre_thaw",
+            "ask": {
+              "thaw_drops": 6
+            },
+            "give": {
+              "cinder_core": 2
+            },
+            "esteem": 4,
+            "text": "Le numéro cent douze ne bouge plus. Il dit qu’il réfléchit."
+          },
+          {
+            "id": "rq_cindre_skewers",
+            "ask": {
+              "forge_skewers": 6
+            },
+            "give": {
+              "ash_salt": 4
+            },
+            "esteem": 4,
+            "text": "Ça se mange debout, d’une main. Tout, ici, se fait debout, d’une main."
+          },
+          {
+            "id": "rq_cindre_chimes",
+            "ask": {
+              "pen_chimes": 1
+            },
+            "give": {
+              "ore_fragment": 5
+            },
+            "esteem": 4,
+            "text": "Pour savoir quand on avance, sans lever les yeux."
+          }
+        ]
+      },
+      "city_aumelin": {
+        "npc": "basile",
+        "offers": [
+          {
+            "id": "st_aumelin_eggs",
+            "ask": {
+              "stone_egg": 10
+            },
+            "give": {
+              "amber_berry": 12
+            },
+            "text": "Dix œufs, donc cinq petits déjeuners. Douze baies, donc six fois deux."
+          },
+          {
+            "id": "st_aumelin_onion",
+            "ask": {
+              "sluice_onion": 12
+            },
+            "give": {
+              "amber_berry": 10
+            },
+            "text": "On pleure mieux à deux. C’est pour ça qu’on épluche ensemble."
+          },
+          {
+            "id": "st_aumelin_ember",
+            "ask": {
+              "cinder_core": 8
+            },
+            "give": {
+              "lamp_petals": 6
+            },
+            "text": "Une lampe pour qui part, une lampe pour qui attend."
+          },
+          {
+            "id": "st_aumelin_keel",
+            "ask": {
+              "keel_plate": 14
+            },
+            "give": {
+              "amber_sap": 8
+            },
+            "text": "La théière fuit. Sa jumelle aussi, par politesse."
+          },
+          {
+            "id": "st_aumelin_ore",
+            "ask": {
+              "ore_fragment": 14
+            },
+            "give": {
+              "amber_sap": 8
+            },
+            "text": "Pour les pieds du banc. Il boite des deux côtés, alors il est droit."
+          },
+          {
+            "id": "st_aumelin_bronze",
+            "ask": {
+              "bell_bronze": 6
+            },
+            "give": {
+              "wind_seed": 6
+            },
+            "text": "Une cloche toute seule, ça s’écoute parler. J’en fonds deux."
+          }
+        ],
+        "requests": [
+          {
+            "id": "rq_aumelin_crepes",
+            "ask": {
+              "tide_crepes": 6
+            },
+            "give": {
+              "amber_berry": 6
+            },
+            "esteem": 3,
+            "text": "Une pour toi, une pour l’autre. Trois fois."
+          },
+          {
+            "id": "rq_aumelin_drops",
+            "ask": {
+              "lamp_drops": 6
+            },
+            "give": {
+              "lamp_petals": 2
+            },
+            "esteem": 4,
+            "text": "Une dans chaque œil. J’ai compté, il en manque pour trois personnes."
+          },
+          {
+            "id": "rq_aumelin_ward",
+            "ask": {
+              "ward_sap": 4
+            },
+            "give": {
+              "amber_sap": 4
+            },
+            "esteem": 3,
+            "text": "Quatre gardes, deux couples. On ne protège personne à moitié."
+          },
+          {
+            "id": "rq_aumelin_bag",
+            "ask": {
+              "bags_caravan": 1
+            },
+            "give": {
+              "amber_sap": 6
+            },
+            "esteem": 4,
+            "text": "Deux sacoches, une bête. Enfin quelqu’un qui a compris."
+          }
+        ]
+      }
+    }
+  },
+  "orders": {
+    "open_max": 5,
+    "days": 7,
+    "qty_max": 200,
+    "text": "Demander un objet, ou confier ses matières à quelqu’un du métier. L’or est mis de côté dès la commande, et l’ouvrage t’attend au comptoir. On ne paie jamais une façon plus cher que l’objet."
+  },
+  "lost": {
+    "slots": 4,
+    "tries_per_day": 3,
+    "min_skill": 3,
+    "kept": 12,
+    "teach_after_days": 30,
+    "extra": 1,
+    "text": "Quatre gestes, dans l’ordre, avec quatre matières sur huit. Chaque monde a les siens. Essaie : on te dira combien sont à leur place, et combien se sont trompées de chaise.",
+    "records": [
+      {
+        "id": "lost_tide",
+        "tier": 1,
+        "name": "L’eau d’avant",
+        "fee_gold": 80,
+        "among": [
+          "clean_water",
+          "kelp_ribbon",
+          "quay_sardine",
+          "keel_plate",
+          "ash_salt",
+          "amber_sap",
+          "sluice_onion",
+          "lamp_petals"
+        ],
+        "text": "Les anciens mettaient quatre choses dans le bain, l’une après l’autre. Faufiline a oublié lesquelles. Et l’ordre."
+      },
+      {
+        "id": "lost_noon",
+        "tier": 2,
+        "name": "Midi moins une",
+        "fee_gold": 100,
+        "among": [
+          "bell_honey",
+          "amber_sap",
+          "lamp_petals",
+          "caravan_milk",
+          "rib_flour",
+          "wind_seed",
+          "glider_down",
+          "stone_egg"
+        ],
+        "text": "Horodatin possède la recette. Ses quatre lignes se sont effacées à midi, l’une après l’autre."
+      },
+      {
+        "id": "lost_cord",
+        "tier": 3,
+        "name": "Le douzième nœud",
+        "fee_gold": 130,
+        "among": [
+          "living_fiber",
+          "caravan_hide_tuft",
+          "glider_down",
+          "molt_plate",
+          "amber_sap",
+          "rib_flour",
+          "bell_bronze",
+          "lauze_turnip"
+        ],
+        "text": "On en compte onze. Il y en avait douze. Le capitaine n’aime pas la question."
+      },
+      {
+        "id": "lost_ember",
+        "tier": 4,
+        "name": "Le feu rendu",
+        "fee_gold": 180,
+        "among": [
+          "cinder_core",
+          "furnace_glass",
+          "ore_fragment",
+          "rust_crust",
+          "ash_salt",
+          "bell_bronze",
+          "empty_plate",
+          "whistle_cap"
+        ],
+        "text": "La forge le savait, et la forge a brûlé. Il reste la liste des courses, moins les courses."
+      },
+      {
+        "id": "lost_knot",
+        "tier": 5,
+        "name": "La troisième boucle",
+        "fee_gold": 240,
+        "among": [
+          "living_fiber",
+          "amber_berry",
+          "lamp_petals",
+          "caravan_hide_tuft",
+          "glider_down",
+          "amber_sap",
+          "wind_seed",
+          "quay_sardine"
+        ],
+        "text": "Tasselise et Soucoupin n’en ont pas le même souvenir. Ils ont raison chacun leur tour."
+      }
+    ]
+  }
+}

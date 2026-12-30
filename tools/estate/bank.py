@@ -40,6 +40,7 @@ class Bank:
         self.market = None                         # posé par Game : ventes entre deux mêmes personnes
         self.kept = {}                             # porteur -> dernière semaine de garde comptée
         self.blocked = lambda a, b: False          # branché sur les blocages du salon vocal
+        self.elsewhere = lambda who: 0             # posé par Game : or mis de côté dans des commandes
         self.account_of = lambda who: who          # personnage -> compte de la personne, posé par Game
         guilds.bank = self
 
@@ -168,8 +169,8 @@ class Bank:
 
     # -- frais de garde ---------------------------------------------------------
     def fortune(self, who):
-        """Tout l'or d'une personne : bourse, compte et or en route. Le ranger ailleurs ne change pas les frais."""
-        return self.w.gold.get(who, 0) + self.w.gold.get(self.account(who), 0) + self._way(who)
+        """Tout l'or d'une personne : bourse, compte, or en route et commandes. Le ranger ailleurs ne change pas les frais."""
+        return self.w.gold.get(who, 0) + self.w.gold.get(self.account(who), 0) + self._way(who) + self.elsewhere(who)
 
     def _way(self, holder):
         return sum(self.pending[sid]["gold"] + self.pending[sid]["fee"] for sid in self.routes.get(holder, ()))

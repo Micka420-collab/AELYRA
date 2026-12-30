@@ -84,7 +84,8 @@ class Market:
         r = self.r["market_hold"]
         if "item" in row:
             item = self.w.rules.items[row["item"]]
-            return row["qty"] * (item["npc_reference_gold"] * r["reference_mult"] if item["npc_reference_gold"] else r["rarity_gold"][item["rarity"]])
+            # Une pièce sans prix vaut sa rareté, plus l'or versé aux maîtres qui l'ont trempée.
+            return row["qty"] * (item["npc_reference_gold"] * r["reference_mult"] if item["npc_reference_gold"] else r["rarity_gold"][item["rarity"]] + item.get("tempered_gold", 0) * r["reference_mult"])
         return min(r["animal_max_gold"], r["animal_gold"] + r["animal_per_generation_gold"] * (self.herd.animals[row["animal"]].generation - 1))
 
     def pair(self, buyer, owner):

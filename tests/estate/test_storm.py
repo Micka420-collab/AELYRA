@@ -37,6 +37,10 @@ class StormTest(Rare):
                 for a in (self.animal(who, sex=sex), self.animal(who, sex=sex, family="fold_hare", ready=False)):
                     if a.family == "caravan_beast":
                         self.do(who, "animal.move", a.id, pen)
+        for who in PEOPLE:                                     # des gens de métier, connus du comptoir ; un procédé retrouvé jadis s'enseigne
+            g.workshop.made.update({(who, trade): 80 for trade in ("alchemy", "cooking", "forge", "woodwork")})
+            g.stalls.esteem[(who, "city_orea")] = 400
+        g.workshop.firsts["lost:lost_tide"] = ("c:zoe", 0.0)
         uid = next(iter(RULES.uniques))
         w.now = (RULES.uniques[uid]["open_day"] - 1) * 24.0
         w.apply(g.trails.announce, uid)
@@ -63,6 +67,7 @@ class StormTest(Rare):
             if guild.hq is None and guild.ranks[first] == "founder":
                 self.do(first, "estate.buy", "plot_orea_refuge_guild_hq_01")
             guild.victories[boss] = {"count": 1}
+        g.lost.known.clear()                       # chacun a de nouveau quelque chose à chercher
         for who in PEOPLE:
             w.grant(who, 20000)
 
@@ -110,7 +115,7 @@ class StormTest(Rare):
             command = "guild.withdraw"             # sinon plus personne n'a de guilde au bout d'un instant
         if who not in g.guilds.of and rng.random() < .1:
             command = rng.choice(("guild.accept", "guild.accept", "guild.create"))
-        waiting = [c for c, on in (("belt.arrive", who in g.belt.leaving), ("dungeon.leave", who in g.expeditions.inside), ("tide.gather", g.tides.water() and g.tides.channel.get(who, ("",))[0] in g.tides.nests), ("tide.haul", g.tides.water() and g.tides.boats.get(who, ())[:2] == g.tides.water()),
+        waiting = [c for c, on in (("belt.arrive", who in g.belt.leaving), ("bank.cancel", any(row["from"] == who for row in g.bank.pending.values())), ("work.play", who in g.careful.open), ("dungeon.leave", who in g.expeditions.inside), ("tide.gather", g.tides.water() and g.tides.channel.get(who, ("",))[0] in g.tides.nests), ("tide.haul", g.tides.water() and g.tides.boats.get(who, ())[:2] == g.tides.water()),
                                    (rng.choice(("guild.sign", "guild.sign", "guild.refuse")), g.guilds.guild_of(who) and g.guilds.guild_of(who).asked)) if on]
         if waiting and rng.random() < .25:
             command = rng.choice(waiting)          # finir ce qui est commencé
@@ -136,6 +141,10 @@ class StormTest(Rare):
         stud = h.animals[male].stud if male in h.animals and h.animals[male].owner != who else None
         seen = g.tides.visible(who)
         part = g.feast.next_part(who)
+        at = g.cities.of(who) or "city_orea"
+        ready = [i for i in self.stock if i in g.forge.gear or RULES.items[i].get("tier")]
+        here = [(i, step["fee"]) for i in rng.sample(ready, 12) if RULES.items[i].get("tier", 0) < g.forge.law["max_tier"][RULES.items[i]["rarity"]] and (step := g.forge.step(who, i))["city"] == at] if command == "forge.temper" else ()
+        ordered = any_((o for o, row in g.orders.open.items() if row["owner"] != who and row["qty"] and self.able(who, row)) if command == "order.fill" else (o for o, row in g.orders.open.items() if row["owner"] == who))
         layout = [["table_coral", rng.uniform(-2, 2), rng.uniform(-1, 2), 0]] * rng.randint(0, 1)
         asked = any_(((r, row) for r, row in guild.asked.items()) if guild else (), ("r0", {"gold": 5}))
         args = {
@@ -159,6 +168,10 @@ class StormTest(Rare):
             "dungeon.ready": lambda: ("dg_absent_house",), "dungeon.enter": lambda: ("dg_absent_house", False), "tide.reach": lambda: (any_(seen),),
             "works.give": lambda: ((g.works.current() or {"id": "rien"})["id"], 5), "market.shop": lambda: (item, 1), "feast.fit": lambda: (part["id"] if part else "rien",), "feast.light": lambda: (1,),
             "trail.claim": lambda: (next(iter(RULES.uniques)),), "voice.set": lambda: (rng.random() < .8, rng.random() < .7), "voice.mute": lambda: (mate, rng.random() < .2), "voice.block": lambda: (mate, rng.random() < .1),
+            "forge.temper": lambda: any_(here, ("rien", 1)), "forge.undo": lambda: (rng.choice(ready), 1), "work.start": lambda: (rng.choice(list(RULES.recipes)), 1), "work.play": lambda: (rng.choice(("shape", "polish", "rest", "sign")),),
+            "stall.swap": lambda: (rng.choice(list(g.stalls.today(at))), 1), "stall.gift": lambda: (at,), "lost.try": lambda: ("lost_tide", rng.sample(g.lost.rows["lost_tide"]["among"], 4)), "lost.learn": lambda: ("lost_tide", g.lost.rows["lost_tide"]["fee_gold"]),
+            "order.seek": lambda: (item, rng.choice((1, 3)), rng.choice((2, 30, 5000))), "order.make": lambda: (rng.choice(list(RULES.recipes)), rng.choice((1, 2)), rng.choice((0, 3, 900))),
+            "order.fill": lambda: (ordered, 1, g.orders.open.get(ordered, {"price": 1})["price"], 4), "order.take": lambda: (ordered, 4), "order.cancel": lambda: (ordered, 4),
             "voice.talk": lambda: (rng.choice(("speech", "whisper", "shout")),), "voice.report": lambda: (any_(g.voice.heard.get(who, ()), mate),),
         }.get(command)
         if args is None:
@@ -169,6 +182,10 @@ class StormTest(Rare):
         if command in ("coffer.grow", "coffer.close"):
             args = lambda: (box.id if box else "v0",)
         return command, args()
+
+    def able(self, who, row):
+        """A de quoi livrer cette commande : l'objet, ou le métier."""
+        return self.w.count(who, row["item"]) > 0 if "item" in row else True
 
     def way(self, who, sale):
         row = self.g.market.open.get(sale)
