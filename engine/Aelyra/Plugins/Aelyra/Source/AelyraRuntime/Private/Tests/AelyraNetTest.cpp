@@ -477,17 +477,20 @@ bool FAelyraOrderTest::RunTest(const FString&)
 	TestTrue(*FString::Printf(TEXT("ralenti des deux côtés (%.0f et %.0f cm/s) sans recul (%d corrections)"), Client, Server, Move->GetCorrections() - Steady), Client < Pace * .6 && Server < Pace * .6 && Move->GetCorrections() == Steady);
 	Worlds.TickAll(60);
 
-	// Une image très longue, plus que ce qu'Unreal compte dans un pas, tombe entre deux ordres : les deux horloges la comptent pareil.
+	// Une image très longue tombe entre deux ordres. Unreal la recale lui-même, une fois : il n'en compte que 125 ms chez le joueur et
+	// jusqu'à 219 chez le serveur (p.NetServerMaxMoveDeltaTimeScalar). Nos ordres, eux, n'ajoutent aucun recul.
 	const int32 Even = Move->GetCorrections();
+	int32 Jolted = Even;
 	Unit->statuses.push_back({aelyra::St::Slow, .5, Realm->now() + .6, 0, Realm->now(), 0});
 	for (int32 Tick = 0; Tick < 90; ++Tick)
 	{
 		One.Client->AddMovementInput(FVector(-1, 0, 0));
 		Worlds.SetTickInSeconds(Tick == 12 ? .3f : 1.f / 60);
 		Worlds.TickAll();
+		if (Tick == 15) Jolted = Move->GetCorrections();
 	}
 	Worlds.TickAll(60);
-	TestTrue(*FString::Printf(TEXT("image de 300 ms sans recul (%d corrections, écart %.1f cm)"), Move->GetCorrections() - Even, Gap()), Move->GetCorrections() == Even && Gap() < 3);
+	TestTrue(*FString::Printf(TEXT("image de 300 ms : %d recalage d'Unreal, puis aucun recul (%d corrections, écart %.1f cm)"), Jolted - Even, Move->GetCorrections() - Jolted, Gap()), Jolted <= Even + 1 && Move->GetCorrections() == Jolted && Gap() < 3);
 
 	// Un client qui triche pour de bon : il retient le ralentissement jusqu'à en connaître la fin, puis annonce les deux ensemble. Le
 	// serveur laisse quand même au premier le temps qui lui revient.
