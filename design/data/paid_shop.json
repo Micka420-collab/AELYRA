@@ -1,0 +1,1056 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_for_sale",
+  "open": false,
+  "rules": {
+    "power": "none",
+    "found_in_game": false,
+    "sold_for_gold": false,
+    "tradable": false,
+    "giftable": false,
+    "lost_on_death": false,
+    "owned_by": "account",
+    "kept_if_retired": true,
+    "origin_shown": true,
+    "base_look_option": true,
+    "effects_in_combat": false,
+    "currency": "EUR",
+    "vat_included": true,
+    "same_price_for_everyone": true,
+    "virtual_currency": false,
+    "random_draw": false,
+    "limited_time": false,
+    "limited_stock": false,
+    "promotions": false,
+    "solicitation": "never",
+    "bundle_percent": 85,
+    "bundle_min_pieces": 2,
+    "terms_version": "draft-1",
+    "quote_min": 10,
+    "order_min": 30,
+    "orders_per_day_max": 10,
+    "withdrawal_days": 14,
+    "withdrawal_margin_days": 5,
+    "refund_max_days": 14,
+    "rebuy_needs_waiver": true,
+    "adult_age": 18,
+    "spending_off_by_default": true,
+    "cap_choices_cents": [
+      1000,
+      2000,
+      5000,
+      10000
+    ],
+    "cap_raise_delay_h": 72,
+    "minor_cap_max_cents": 3000,
+    "reserved_signs": [
+      {
+        "id": "molt_plates",
+        "means": "level",
+        "text": "Les plaques de mue portées sur le corps disent le niveau.",
+        "words": [
+          "mue",
+          "mues"
+        ]
+      },
+      {
+        "id": "glowing_thread",
+        "means": "exploits",
+        "text": "Un fil lumineux dans les coutures ou autour de l’arme dit les exploits.",
+        "words": [
+          "fil",
+          "fils",
+          "couture",
+          "coutures",
+          "surpiqûre",
+          "surpiqûres",
+          "broderie",
+          "broderies"
+        ],
+        "with": [
+          "lumineux",
+          "lumineuse",
+          "lumineuses",
+          "lumière",
+          "lueur",
+          "lueurs",
+          "brille",
+          "brillent",
+          "brillant",
+          "brillants",
+          "luit",
+          "luisent",
+          "luisant",
+          "éclaire",
+          "éclairent",
+          "scintille",
+          "scintillent",
+          "rayonne",
+          "rayonnent",
+          "incandescent",
+          "incandescents"
+        ]
+      },
+      {
+        "id": "knotted_cord",
+        "means": "seniority",
+        "text": "La cordelette à nœuds, à la ceinture, dit l’ancienneté.",
+        "words": [
+          "cordelette",
+          "cordelettes",
+          "corde",
+          "cordon",
+          "cordons",
+          "ficelle"
+        ],
+        "with": [
+          "cordelette",
+          "cordelettes",
+          "nœud",
+          "nœuds",
+          "nouée",
+          "nouées",
+          "noué",
+          "noués",
+          "ceinture",
+          "ceinturon"
+        ]
+      },
+      {
+        "id": "odd_button",
+        "means": "first_year",
+        "text": "Un bouton dépareillé en trop, sur un vêtement, dit la première année.",
+        "words": [
+          "bouton",
+          "boutons",
+          "boutonnière",
+          "boutonnières"
+        ]
+      },
+      {
+        "id": "titles",
+        "means": "titles",
+        "text": "Les titres s’affichent sous le nom.",
+        "words": [
+          "titre",
+          "titres",
+          "sous le nom",
+          "sous ton nom",
+          "sous son nom"
+        ]
+      }
+    ],
+    "text": "La boutique ne vend que des apparences. Rien de ce qu’elle vend ne rend plus fort, rien ne se gagne en jeu, et rien de ce qui se gagne en jeu ne s’y achète."
+  },
+  "labels": {
+    "order": "Commande avec obligation de paiement",
+    "withdraw": "Renoncer au contrat ici",
+    "withdraw_confirm": "Confirmer la rétractation",
+    "waiver_now": "Je demande à recevoir cette pièce tout de suite.",
+    "waiver_lost": "Je sais que je perds ainsi mon droit de rétractation de quatorze jours.",
+    "origin": "Vient de la boutique",
+    "closed": "La boutique est fermée."
+  },
+  "kinds": [
+    {
+      "id": "weapon",
+      "name": "Apparence d’arme",
+      "price_cents": 400,
+      "text": "Elle change le modèle d’une arme de ta classe. Portée, vitesse, dégâts et sons ne bougent pas."
+    },
+    {
+      "id": "outfit",
+      "name": "Tenue",
+      "price_cents": 900,
+      "text": "Trois pièces au plus. Le visage, les mains et la ceinture restent visibles."
+    },
+    {
+      "id": "mount",
+      "name": "Habillage de monture",
+      "price_cents": 800,
+      "text": "Il habille une monture que tu as déjà. Il ne donne ni monture, ni vitesse, ni place dans les coffres."
+    },
+    {
+      "id": "house",
+      "name": "Objet de maison",
+      "price_cents": 300,
+      "text": "Un meuble qui ne range rien et ne produit rien."
+    },
+    {
+      "id": "effect",
+      "name": "Effet",
+      "price_cents": 300,
+      "text": "Il se joue hors combat, jamais pendant."
+    }
+  ],
+  "moments": [
+    {
+      "id": "change_look",
+      "name": "En changeant de tenue",
+      "in_combat": false
+    },
+    {
+      "id": "step",
+      "name": "En marchant, hors combat",
+      "in_combat": false
+    },
+    {
+      "id": "recall",
+      "name": "En rentrant en ville",
+      "in_combat": false
+    },
+    {
+      "id": "inspect",
+      "name": "En montrant quelque chose du doigt",
+      "in_combat": false
+    },
+    {
+      "id": "dismiss_mount",
+      "name": "En renvoyant sa monture",
+      "in_combat": false
+    }
+  ],
+  "before_opening": [
+    {
+      "id": "owner_agreement",
+      "done": false,
+      "text": "Le propriétaire du projet valide les prix, la gamme et l’ouverture."
+    },
+    {
+      "id": "seller",
+      "done": false,
+      "text": "Un vendeur déclaré, avec son nom, son adresse et un contact qui répond. Le serveur les reçoit au démarrage : ils ne vont pas dans le dépôt, qui est public."
+    },
+    {
+      "id": "terms",
+      "done": false,
+      "text": "Des conditions de vente relues par un professionnel du droit."
+    },
+    {
+      "id": "mediator",
+      "done": false,
+      "text": "Un médiateur de la consommation choisi et affiché."
+    },
+    {
+      "id": "vat",
+      "done": false,
+      "text": "La TVA de chaque pays réglée : par le vendeur au guichet unique européen, ou par une plateforme qui vend à sa place."
+    },
+    {
+      "id": "payment",
+      "done": false,
+      "text": "Un prestataire de paiement, ou le porte-monnaie Steam si le jeu y est vendu."
+    },
+    {
+      "id": "withdrawal_button",
+      "done": false,
+      "text": "Le bouton « Renoncer au contrat ici » essayé de bout en bout, accusé de réception compris."
+    },
+    {
+      "id": "ages",
+      "done": false,
+      "text": "L’âge et l’accord des parents fournis par le service des comptes."
+    },
+    {
+      "id": "rating",
+      "done": false,
+      "text": "La classification PEGI demandée avec la boutique dans le dossier."
+    },
+    {
+      "id": "accounts",
+      "done": false,
+      "text": "Des comptes conservés pour de bon : un achat ne peut pas disparaître avec une partie d’essai."
+    },
+    {
+      "id": "rights",
+      "done": false,
+      "text": "La provenance de chaque modèle vendu relue par une personne."
+    }
+  ],
+  "workshops": [
+    {
+      "id": "binders",
+      "name": "Les Relieurs",
+      "zone_id": "orea_heights",
+      "craft": "reliure et papier marbré",
+      "pitch": "Ils relient l’acier comme ils relient les livres : un dos de cuir, des nerfs, une tranche dorée.",
+      "mark": "Trois nerfs et un signet coupé.",
+      "palette": {
+        "main": "#2B3350",
+        "trim": "#E6D9BF",
+        "accent": "#6B2A2B",
+        "metal": "#C79A4B"
+      },
+      "materials": [
+        "acier marbré",
+        "cuir",
+        "soie",
+        "feuille d’or"
+      ],
+      "traits": [
+        "Le dos de l’arme est un dos de livre : du cuir, des nerfs, des filets poussés au fer.",
+        "Le marbré est calculé comme à la cuve, goutte après goutte puis au peigne : deux armes n’ont jamais le même.",
+        "Un coin est corné, comme une page qu’on veut retrouver."
+      ],
+      "rejected": [
+        "Un livre ouvert à la place de la garde : on l’a vu partout, et il cognait le poignet.",
+        "Des pages qui volent autour de la lame : beau en image, illisible en combat."
+      ]
+    },
+    {
+      "id": "weavers",
+      "name": "Les Vanniers de la Vasière",
+      "zone_id": "molt_shore",
+      "craft": "osier, cordages et verre soufflé",
+      "pitch": "Ils tressent des pièges à anguilles depuis toujours. Une garde d’épée, c’est un piège à main.",
+      "mark": "Un nœud plat et un brin qui dépasse.",
+      "palette": {
+        "main": "#B98A4E",
+        "trim": "#DCD6C4",
+        "accent": "#3E6B5C",
+        "metal": "#7C8486"
+      },
+      "materials": [
+        "osier",
+        "chanvre",
+        "verre soufflé",
+        "acier ridé"
+      ],
+      "traits": [
+        "La main est prise dans une nasse : elle y entre facilement et la lâche à regret.",
+        "Le tressage s’arrête avant la fin, toujours du même côté.",
+        "L’acier garde les rides de sable d’une plage à marée basse."
+      ],
+      "rejected": [
+        "Une coque tressée sans jour : on voyait un panier, plus du tout une épée.",
+        "Des coquillages cousus : trop proche des écailles de nacre qui se gagnent en jeu."
+      ]
+    },
+    {
+      "id": "potters",
+      "name": "Le Four Bas",
+      "zone_id": "orea_underways",
+      "craft": "grès et émaux flammés",
+      "pitch": "Le four est creusé sous la ville, là où le Titan est tiède. Il rend ce qu’il veut.",
+      "mark": "Une empreinte de pouce au pied de l’anse.",
+      "palette": {
+        "main": "#7A2520",
+        "trim": "#A58A6C",
+        "accent": "#3F8C8A",
+        "metal": "#5B5650"
+      },
+      "materials": [
+        "grès",
+        "émail flammé",
+        "acier",
+        "corde"
+      ],
+      "traits": [
+        "Une anse remplace la garde, avec l’empreinte du pouce qui l’a collée.",
+        "L’émail coule du dos vers le fil et s’arrête où le feu l’a laissé.",
+        "Les stries du tour restent visibles, comme les strates du Titan."
+      ],
+      "rejected": [
+        "Des fêlures réparées à l’or : déjà vu partout. Ici, une fêlure reste une fêlure.",
+        "Une lame toute en terre : elle avait l’air de casser au premier coup."
+      ]
+    },
+    {
+      "id": "herbalists",
+      "name": "L’Herbier de Résine",
+      "zone_id": "amber_paths",
+      "craft": "plantes pressées et résine",
+      "pitch": "Ils ramassent l’été feuille par feuille et le coulent dans l’ambre avant qu’il ne passe.",
+      "mark": "Une bulle d’air prise dans la résine.",
+      "palette": {
+        "main": "#C9822B",
+        "trim": "#5E6B3A",
+        "accent": "#4B5C8A",
+        "metal": "#6E5632"
+      },
+      "materials": [
+        "résine d’ambre",
+        "plantes pressées",
+        "bronze",
+        "liège"
+      ],
+      "traits": [
+        "Les plantes gardent la position que le vent leur avait donnée.",
+        "La résine a débordé d’un seul côté et durci en goutte.",
+        "Des bandelettes de bronze tiennent les tiges, comme sur une planche d’herbier."
+      ],
+      "rejected": [
+        "Des fleurs fraîches qui poussent sur l’acier : une arme de conte, plus une arme d’Aelyra.",
+        "Une lame toute transparente : on la perdait dans l’herbe."
+      ]
+    },
+    {
+      "id": "surveyors",
+      "name": "Les Arpenteurs du Large",
+      "zone_id": "orea_observatory",
+      "craft": "instruments de mesure en laiton",
+      "pitch": "Ils mesurent un monde qui marche. Ils se trompent peu, et ils le notent.",
+      "mark": "Un trait long, un trait court, un trait manquant.",
+      "palette": {
+        "main": "#B08D4C",
+        "trim": "#E8E2D2",
+        "accent": "#51685C",
+        "metal": "#2A2C30"
+      },
+      "materials": [
+        "laiton",
+        "acier noirci",
+        "galuchat",
+        "verre poli"
+      ],
+      "traits": [
+        "La règle est juste : un trait tous les centimètres du jeu.",
+        "La garde est un pied à coulisse : deux becs, du même côté.",
+        "Une graduation manque, toujours la même. Personne n’est d’accord sur cet endroit du monde."
+      ],
+      "rejected": [
+        "Un cadran et des aiguilles : on croyait à une arme d’horloger.",
+        "Une rose des vents ronde : trop proche d’un cercle de magie."
+      ]
+    },
+    {
+      "id": "kitemakers",
+      "name": "Les Cerfs-volistes",
+      "zone_id": "vesperine",
+      "craft": "bambou, soie peinte et laque",
+      "pitch": "À Vesperine, le vent arrive en premier. Ils lui donnent des pattes et des ailes : un cerf-volant est un jouet et un insecte.",
+      "mark": "Une bride à trois brins.",
+      "palette": {
+        "main": "#B5402A",
+        "trim": "#E9DFC8",
+        "accent": "#32405E",
+        "metal": "#17130F"
+      },
+      "materials": [
+        "bambou",
+        "soie peinte",
+        "laque",
+        "acier léger"
+      ],
+      "traits": [
+        "Chaque arme est un insecte, parce qu’un cerf-volant est aussi un lucane.",
+        "La soie est tendue sur des côtes de bambou, et l’on voit les points de colle.",
+        "Un dévidoir termine l’arme. Le fil est coupé."
+      ],
+      "rejected": [
+        "Des ailes de papillon : trop fragile, trop féerique.",
+        "Un cerf-volant en losange : amusant sur une plage, sans place dans une main."
+      ]
+    }
+  ],
+  "products": [
+    {
+      "id": "shop_headband_sword",
+      "workshop": "binders",
+      "kind": "weapon",
+      "name": "Tranchefile",
+      "class": "blade",
+      "look": "Un dos de livre en cuir à cinq nerfs, des plats marbrés à la cuve, et la pointe cornée comme une page.",
+      "detail": "Deux fils de soie, cousus en haut et en bas de la poignée : c’est la tranchefile.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_engraver_axe",
+      "workshop": "binders",
+      "kind": "weapon",
+      "name": "Taille-Douce",
+      "class": "axe",
+      "look": "Un fer de presse à graver. Le tranchant court en arc, la plaque de cuivre porte encore l’encre de la dernière épreuve.",
+      "detail": "Le dessin est gravé à l’envers, comme sur une vraie plaque.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_bookmark_staff",
+      "workshop": "binders",
+      "kind": "weapon",
+      "name": "Grand Marque-Page",
+      "class": "staff",
+      "look": "Une hampe de poirier dans un étui de cuir, et un signet large de trois doigts qui pend du sommet.",
+      "detail": "Le signet est effiloché à la hauteur où l’on tient le bâton.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_clasp_bell",
+      "workshop": "binders",
+      "kind": "weapon",
+      "name": "Le Fermoir",
+      "class": "necromancer",
+      "look": "Une cloche carrée aux angles de cuir, fermée par deux fermoirs.",
+      "detail": "Le second fermoir ne ferme plus.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_sewn_bow",
+      "workshop": "binders",
+      "kind": "weapon",
+      "name": "Nerfs Tendus",
+      "class": "bow",
+      "look": "Les branches sont cousues sur nerfs, comme un cahier : on voit chaque fil passer.",
+      "detail": "Un seul point est fait dans l’autre sens.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_bound_vest",
+      "workshop": "binders",
+      "kind": "outfit",
+      "name": "Plein-Cuir",
+      "look": "Un gilet relié à la main, doublé de papier marbré, dont l’ourlet est doré comme une tranche.",
+      "detail": "Les manchettes ont des nerfs, et un signet dépasse de la doublure.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_travel_binding",
+      "workshop": "binders",
+      "kind": "mount",
+      "name": "Reliure de Voyage",
+      "look": "Deux plats de cuir sur les flancs, cinq nerfs sur le poitrail, et des gardes marbrées qu’on ne voit qu’au galop.",
+      "detail": "Les coins sont usés du côté où l’on monte.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_folio_chair",
+      "workshop": "binders",
+      "kind": "house",
+      "name": "Fauteuil In-Folio",
+      "look": "Un fauteuil dont le dossier est un livre ouvert ; les accoudoirs sont des tranches dorées.",
+      "detail": "On y a laissé une page cornée.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_trimming_table",
+      "workshop": "binders",
+      "kind": "house",
+      "name": "Table à Rogner",
+      "look": "Une presse à rogner devenue table basse, avec sa vis de bois.",
+      "detail": "Un tas de rognures reste sous le plateau.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_turned_page",
+      "workshop": "binders",
+      "kind": "effect",
+      "name": "Page Tournée",
+      "moment": "change_look",
+      "look": "Quand tu changes de tenue, une page se tourne devant toi. L’ancienne reste dessinée dessus un instant.",
+      "detail": "Le dessin est fait au trait, à l’encre.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_eelpot_sword",
+      "workshop": "weavers",
+      "kind": "weapon",
+      "name": "Garde-Nasse",
+      "class": "blade",
+      "look": "La main est prise dans une nasse d’osier ; la lame porte les rides de sable d’une plage à marée basse.",
+      "detail": "Un flotteur de verre, dans son filet, fait contrepoids.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_willow_axe",
+      "workshop": "weavers",
+      "kind": "weapon",
+      "name": "Casse-Brin",
+      "class": "axe",
+      "look": "Un fer de serpe monté sur trois manches d’osier liés, qui plient sans rompre.",
+      "detail": "Les ligatures sont refaites à trois endroits, dans trois teintes.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_float_staff",
+      "workshop": "weavers",
+      "kind": "weapon",
+      "name": "Trois Flotteurs",
+      "class": "staff",
+      "look": "Trois boules de verre dans leurs filets, à trois hauteurs, pleines d’une eau qui reste horizontale.",
+      "detail": "Une minuscule crevette habite celle du milieu.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_wicker_bell",
+      "workshop": "weavers",
+      "kind": "weapon",
+      "name": "Grelot d’Osier",
+      "class": "necromancer",
+      "look": "Une cage tressée autour d’un galet percé.",
+      "detail": "Le galet est trop gros pour la porte : on a tressé la cage autour.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_green_bow",
+      "workshop": "weavers",
+      "kind": "weapon",
+      "name": "Brin-Vert",
+      "class": "bow",
+      "look": "Un arc d’osier frais, tressé à trois brins, dont l’écorce n’a pas encore séché.",
+      "detail": "Une feuille a poussé près de la poignée.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_foreshore_gear",
+      "workshop": "weavers",
+      "kind": "outfit",
+      "name": "Pêche à Pied",
+      "look": "Un panier d’épaule, un tablier de filet et des jambières nouées jusqu’au genou.",
+      "detail": "Le bas est plus pâle, à la hauteur de la marée.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_wicker_tack",
+      "workshop": "weavers",
+      "kind": "mount",
+      "name": "Bât d’Osier",
+      "look": "Il habille d’osier la selle et les coffres que ta monture possède déjà, et n’en ajoute aucun.",
+      "detail": "Un collier de petits flotteurs tinte au pas.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_seine_hammock",
+      "workshop": "weavers",
+      "kind": "house",
+      "name": "Hamac de Senne",
+      "look": "Un filet de pêche devenu hamac, avec ses plombs et ses bouchons.",
+      "detail": "Une maille est réparée avec un lacet.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_holed_basket",
+      "workshop": "weavers",
+      "kind": "house",
+      "name": "Panier Percé",
+      "look": "Un grand panier dont le fond manque. On y range ce à quoi on ne tient pas.",
+      "detail": "Le chat du voisin y dort.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_water_rings",
+      "workshop": "weavers",
+      "kind": "effect",
+      "name": "Ronds dans l’Eau",
+      "moment": "step",
+      "look": "Chaque pas laisse un rond qui s’élargit, même sur la pierre sèche.",
+      "detail": "Deux ronds qui se touchent se répondent.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_first_firing_sword",
+      "workshop": "potters",
+      "kind": "weapon",
+      "name": "Première Fournée",
+      "class": "blade",
+      "look": "Une lame large sous un émail flammé, rouge au dos et turquoise au bord des coulures, et une anse de grès pour garder les doigts.",
+      "detail": "L’empreinte du pouce est restée au pied de l’anse.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_shard_axe",
+      "workshop": "potters",
+      "kind": "weapon",
+      "name": "Grand Tesson",
+      "class": "axe",
+      "look": "Un éclat de jarre haut comme l’avant-bras, serti dans l’acier. L’émail est à l’intérieur.",
+      "detail": "On devine encore la moitié d’une anse.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_longneck_staff",
+      "workshop": "potters",
+      "kind": "weapon",
+      "name": "Long-Col",
+      "class": "staff",
+      "look": "Le col d’une bouteille haute comme une personne, tourné en sept fois.",
+      "detail": "Les sept raccords se voient, et aucun n’est droit.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_baking_bell",
+      "workshop": "potters",
+      "kind": "weapon",
+      "name": "Cloche à Cuire",
+      "class": "necromancer",
+      "look": "Une cloche de potier en grès, noircie par les pains qu’elle a couvés.",
+      "detail": "Un peu de farine reste au creux de la poignée.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_handle_bow",
+      "workshop": "potters",
+      "kind": "weapon",
+      "name": "Grande Anse",
+      "class": "bow",
+      "look": "Deux anses de jarre dos à dos, reliées par une poignée de corde.",
+      "detail": "L’une est émaillée, l’autre a été oubliée.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_kiln_apron",
+      "workshop": "potters",
+      "kind": "outfit",
+      "name": "Tablier de Cuisson",
+      "look": "Un tablier de cuir taché d’émail, une épaule de tuiles vernissées et des gants passés dans la bretelle.",
+      "detail": "Les taches viennent de six émaux différents.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_stove_tiles",
+      "workshop": "potters",
+      "kind": "mount",
+      "name": "Carreaux de Poêle",
+      "look": "Un tapis de carreaux émaillés cousus sur la toile, jamais deux fois le même motif.",
+      "detail": "Un carreau est posé à l’envers.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_tile_stove",
+      "workshop": "potters",
+      "kind": "house",
+      "name": "Poêle de Faïence",
+      "look": "Un poêle ventru dont les carreaux racontent une recette, dans le désordre.",
+      "detail": "La dernière étape manque.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_odd_crockery",
+      "workshop": "potters",
+      "kind": "house",
+      "name": "Service Dépareillé",
+      "look": "Huit assiettes, sept tasses, six histoires.",
+      "detail": "Aucune soucoupe ne va avec rien.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_kiln_return",
+      "workshop": "potters",
+      "kind": "effect",
+      "name": "Retour de Flamme",
+      "moment": "recall",
+      "look": "Quand tu rentres en ville, tu disparais comme une pièce au four : la terre, l’émail, puis plus rien.",
+      "detail": "Un pouce reste imprimé dans l’air.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_pressed_summer_sword",
+      "workshop": "herbalists",
+      "kind": "weapon",
+      "name": "Été Pressé",
+      "class": "blade",
+      "look": "Des fougères et un chardon bleu pris dans une plaque d’ambre, que l’acier encadre comme une fenêtre.",
+      "detail": "Une goutte de résine a débordé près de la garde, et durci là.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_stopped_sap_axe",
+      "workshop": "herbalists",
+      "kind": "weapon",
+      "name": "Sève Arrêtée",
+      "class": "axe",
+      "look": "Une cognée dont le fer tient dans un bloc de résine. Une graine ailée y est prise en plein vol.",
+      "detail": "La graine tombe toujours du même côté.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_stake_staff",
+      "workshop": "herbalists",
+      "kind": "weapon",
+      "name": "Le Tuteur",
+      "class": "staff",
+      "look": "Une tige grimpe le long d’un tuteur de bronze, attachée par sept liens.",
+      "detail": "Elle l’a dépassé.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_bellflower",
+      "workshop": "herbalists",
+      "kind": "weapon",
+      "name": "Campanule",
+      "class": "necromancer",
+      "look": "Une fleur de bronze, tête en bas, dont le battant est le pistil.",
+      "detail": "Un pétale manque, et la voix n’a pas changé.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_tendril_bow",
+      "workshop": "herbalists",
+      "kind": "weapon",
+      "name": "La Vrille",
+      "class": "bow",
+      "look": "Deux vrilles de vigne qui se cherchent. La corde les retient.",
+      "detail": "Une troisième, toute petite, s’enroule sur le viseur.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_out_of_season",
+      "workshop": "herbalists",
+      "kind": "outfit",
+      "name": "Hors Saison",
+      "look": "Un plastron de résine et des manches de toile huilée où sont pressées les feuilles des quatre saisons.",
+      "detail": "L’hiver n’a qu’une feuille.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_carried_meadow",
+      "workshop": "herbalists",
+      "kind": "mount",
+      "name": "Prairie Portée",
+      "look": "Un tapis de selle semé d’herbes pressées, et des tiges sèches tressées dans la crinière.",
+      "detail": "Un trèfle s’est glissé dans la sangle.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_seasons_table",
+      "workshop": "herbalists",
+      "kind": "house",
+      "name": "Table des Quatre Saisons",
+      "look": "Un plateau de résine où une année entière est couchée à plat.",
+      "detail": "Le mois de la pluie fait une auréole.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_fern_curtain",
+      "workshop": "herbalists",
+      "kind": "house",
+      "name": "Rideau de Fougères",
+      "look": "Un rideau de lames d’ambre mince, qui verdit la pièce le matin.",
+      "detail": "Une lame est restée vide.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_wild_grass",
+      "workshop": "herbalists",
+      "kind": "effect",
+      "name": "Herbes Folles",
+      "moment": "step",
+      "look": "Des herbes sèches se couchent sous tes pas, se relèvent, puis disparaissent.",
+      "detail": "Elles se couchent toutes du même côté, sauf une.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_half_fathom_sword",
+      "workshop": "surveyors",
+      "kind": "weapon",
+      "name": "Demi-Brasse",
+      "class": "blade",
+      "look": "Une règle de laiton et d’acier noir, juste au centimètre, dont la garde est un pied à coulisse.",
+      "detail": "Le curseur a gardé la dernière mesure.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_lead_line_axe",
+      "workshop": "surveyors",
+      "kind": "weapon",
+      "name": "Coup de Sonde",
+      "class": "axe",
+      "look": "Un plomb de sonde devenu fer de hache, et la ligne enroulée autour du manche.",
+      "detail": "Il reste un peu de suif au creux du plomb, avec un grain de sable.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_ranging_staff",
+      "workshop": "surveyors",
+      "kind": "weapon",
+      "name": "Grand Jalon",
+      "class": "staff",
+      "look": "Un jalon rouge et blanc à pointe ferrée, coiffé d’une lunette qui ne vise rien.",
+      "detail": "Une bande est plus courte que les autres.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_fog_bell",
+      "workshop": "surveyors",
+      "kind": "weapon",
+      "name": "Cloche de Brume",
+      "class": "necromancer",
+      "look": "Une cloche de bouée dans son arceau, avec quatre battants libres.",
+      "detail": "Le quatrième est en bois.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_meridian_bow",
+      "workshop": "surveyors",
+      "kind": "weapon",
+      "name": "Arc de Méridien",
+      "class": "bow",
+      "look": "Un arc de cercle gradué en laiton. L’alidade sert de viseur.",
+      "detail": "Les graduations comptent à rebours.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_hundred_leagues",
+      "workshop": "surveyors",
+      "kind": "outfit",
+      "name": "Cent Lieues",
+      "look": "Un gilet à douze poches numérotées, des guêtres ferrées et un ruban de mesure en travers du torse.",
+      "detail": "La poche numéro sept est cousue.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_survey_chain",
+      "workshop": "surveyors",
+      "kind": "mount",
+      "name": "Chaîne d’Arpentage",
+      "look": "Un harnais de cent maillons égaux, avec un anneau tous les dix.",
+      "detail": "Le centième maillon est neuf.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_balcony_glass",
+      "workshop": "surveyors",
+      "kind": "house",
+      "name": "Lunette de Balcon",
+      "look": "Une lunette sur trois pieds, réglée sur le voisin d’en face.",
+      "detail": "Le voisin a la même.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_draft_globe",
+      "workshop": "surveyors",
+      "kind": "house",
+      "name": "Globe Provisoire",
+      "look": "Un globe dont une moitié est encore à la craie.",
+      "detail": "Quelqu’un a effacé une île.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_rough_guess",
+      "workshop": "surveyors",
+      "kind": "effect",
+      "name": "À Vue de Nez",
+      "moment": "inspect",
+      "look": "Quand tu montres une chose du doigt, un trait de craie la mesure et se trompe d’un rien.",
+      "detail": "Le chiffre est toujours suivi de « environ ».",
+      "state": "brief"
+    },
+    {
+      "id": "shop_stag_beetle_sword",
+      "workshop": "kitemakers",
+      "kind": "weapon",
+      "name": "Lucane",
+      "class": "blade",
+      "look": "Deux mandibules de bambou laqué gardent la main, et la soie peinte est tendue dans l’acier comme une aile.",
+      "detail": "La mandibule gauche est plus courte : elle a déjà servi.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_horn_beetle_axe",
+      "workshop": "kitemakers",
+      "kind": "weapon",
+      "name": "Dynaste",
+      "class": "axe",
+      "look": "Une corne de scarabée en bambou lamellé, lestée d’un fer noir.",
+      "detail": "La carapace s’entrouvre au repos.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_grasshopper_staff",
+      "workshop": "kitemakers",
+      "kind": "weapon",
+      "name": "Grande Sauterelle",
+      "class": "staff",
+      "look": "Deux longues pattes repliées au sommet, qui se détendent quand tu poses le bâton.",
+      "detail": "Il lui manque une antenne.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_bumblebee_bell",
+      "workshop": "kitemakers",
+      "kind": "weapon",
+      "name": "Le Bourdon",
+      "class": "necromancer",
+      "look": "Une grosse cloche rayée qui vibre au bout de sa bride, comme un cerf-volant par grand vent.",
+      "detail": "Les rayures sont cousues.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_damselfly_bow",
+      "workshop": "kitemakers",
+      "kind": "weapon",
+      "name": "La Demoiselle",
+      "class": "bow",
+      "look": "Quatre ailes de soie sur des côtes de bambou, si fines qu’on voit la main derrière.",
+      "detail": "Une aile est rapiécée.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_test_flight",
+      "workshop": "kitemakers",
+      "kind": "outfit",
+      "name": "Vol d’Essai",
+      "look": "Un harnais de voliste, deux manches de soie peinte et une traîne de papillotes nouées.",
+      "detail": "Une étiquette de lavage est peinte à la main.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_bow_tail",
+      "workshop": "kitemakers",
+      "kind": "mount",
+      "name": "Traîne de Papillotes",
+      "look": "Des papillotes de soie sur l’encolure, et une voilure pliée sur la croupe qui se gonfle au galop.",
+      "detail": "Elle prend le vent même quand il n’y en a pas.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_kite_ceiling",
+      "workshop": "kitemakers",
+      "kind": "house",
+      "name": "Plafond de Cerfs-Volants",
+      "look": "Neuf insectes de soie pendus au plafond, qui se tournent tous vers la porte quand on entre.",
+      "detail": "Le plus petit regarde ailleurs.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_wind_screen",
+      "workshop": "kitemakers",
+      "kind": "house",
+      "name": "Paravent",
+      "look": "Un vrai pare-vent : une voile de soie peinte sur trois châssis de bambou.",
+      "detail": "Il y a un trou à hauteur d’œil d’enfant.",
+      "state": "brief"
+    },
+    {
+      "id": "shop_fair_wind",
+      "workshop": "kitemakers",
+      "kind": "effect",
+      "name": "Bon Vent",
+      "moment": "dismiss_mount",
+      "look": "Quand tu renvoies ta monture, une bourrasque l’emporte au bout d’un fil.",
+      "detail": "Elle fait un signe de la patte.",
+      "state": "brief"
+    }
+  ],
+  "bundles": [
+    {
+      "id": "shop_set_binders",
+      "name": "Tout l’atelier : Les Relieurs",
+      "workshop": "binders"
+    },
+    {
+      "id": "shop_set_weavers",
+      "name": "Tout l’atelier : Les Vanniers de la Vasière",
+      "workshop": "weavers"
+    },
+    {
+      "id": "shop_set_potters",
+      "name": "Tout l’atelier : Le Four Bas",
+      "workshop": "potters"
+    },
+    {
+      "id": "shop_set_herbalists",
+      "name": "Tout l’atelier : L’Herbier de Résine",
+      "workshop": "herbalists"
+    },
+    {
+      "id": "shop_set_surveyors",
+      "name": "Tout l’atelier : Les Arpenteurs du Large",
+      "workshop": "surveyors"
+    },
+    {
+      "id": "shop_set_kitemakers",
+      "name": "Tout l’atelier : Les Cerfs-volistes",
+      "workshop": "kitemakers"
+    }
+  ]
+}

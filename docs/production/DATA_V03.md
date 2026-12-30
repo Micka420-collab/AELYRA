@@ -42,6 +42,7 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 | estate_plots.json | 37 | logement/level design |
 | rarities.json | 25 | élevage/événements |
 | voice.json | 1 | social/réseau |
+| paid_shop.json | 60 (et 6 ateliers) | boutique ([règles](BOUTIQUE.md)) |
 
 Les modèles 3D référencés ne sont pas déclarés intégrés à Unreal. Les assets sans identifiant nécessitent une fiche art. Les dialogues, textes localisés, tables de probabilités et contenus complets des arcs II–IV restent à produire. Aucun taux de drop définitif ni capacité de serveur n'est fixé.
 

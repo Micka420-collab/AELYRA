@@ -1,0 +1,143 @@
+"""Faux prestataire et boutique ouverte, pour les tests seulement. Rien d'ici ne sert dans le jeu."""
+from copy import deepcopy
+import json
+from random import Random
+from unittest import TestCase
+
+from tools.shop.catalog import Catalog, DATA, Refused, strict_json
+from tools.shop.ledger import DAY
+from tools.shop.payment import Gate, REVERSED, sign
+from tools.shop.store import Store
+
+KEY = bytes(range(7, 47))                  # clé de test, sans valeur : la vraie viendra du coffre du serveur
+SELLER = {"name": "Vendeur d'essai", "address": "1 rue de l'Essai, 00000 Nulle-Part", "contact": "essai@example.invalid", "mediator": "https://example.invalid"}
+START = 1_798_761_600                      # 1er janvier 2027, minuit, heure universelle
+RAW = strict_json(DATA.read_bytes())
+# Prix et délais fixés pour les tests : changer un prix de la vraie gamme ne doit pas les casser.
+PRICES = {"weapon": 400, "outfit": 900, "mount": 800, "house": 300, "effect": 300}
+NUMBERS = {
+    "bundle_percent": 85, "bundle_min_pieces": 2, "quote_min": 10, "order_min": 30, "orders_per_day_max": 10, "withdrawal_days": 14, "withdrawal_margin_days": 5,
+    "refund_max_days": 14, "cap_choices_cents": [1000, 2000, 5000, 10000], "cap_raise_delay_h": 72, "minor_cap_max_cents": 3000, "terms_version": "essai 1",
+}
+BUY, ME, OTHER = "Commande avec obligation de paiement", "a:moi", "a:autre"
+
+
+def opened(change=None):
+    """Copie du vrai catalogue, ouverte et approuvée comme elle le serait un jour. Le fichier, lui, reste fermé."""
+    raw = deepcopy(RAW)
+    raw.update(open=True, status="for_sale")
+    raw["rules"].update(deepcopy(NUMBERS))
+    for kind in raw["kinds"]:
+        kind["price_cents"] = PRICES[kind["id"]]
+    for row in raw["before_opening"]:
+        row["done"] = True
+    for p in raw["products"]:
+        p.update(state="approved", source="tools/shop/catalog.py", rights_review="done")
+    if change:
+        change(raw)
+    return raw
+
+
+OPEN = Catalog(opened())
+
+
+class FakeProvider:
+    """Tient ses propres comptes, signe ses messages, et peut les perdre, les répéter ou les livrer en désordre."""
+
+    def __init__(self, key=KEY):
+        self.key, self.rows, self.serial = key, {}, 0
+
+    def start(self, bill):
+        self.rows[bill["order"]] = {"order": bill["order"], "state": "Init", "cents": bill["cents"], "refunded_cents": 0, "currency": bill["currency"]}
+
+    def move(self, order, state, **changes):
+        """Change l'état d'une transaction et rend l'événement, sans l'envoyer."""
+        row = self.rows[order]
+        row["state"] = state
+        if state in REVERSED:
+            row["refunded_cents"] = row["cents"]
+        row.update(changes)
+        self.serial += 1
+        return {"event": "evt_%08d" % self.serial, **row}
+
+    def kept(self, order):
+        """Argent gardé par le prestataire pour cette commande : la vérité à laquelle la boutique est comparée."""
+        row = self.rows[order]
+        return row["cents"] - row["refunded_cents"] if row["state"] in ("Succeeded", "PartialRefund") else 0
+
+    def seal(self, event, now):
+        body = json.dumps(event).encode()
+        return str(now), sign(self.key, str(now), body), body
+
+    def report(self, orders=None):
+        return [dict(row) for i, row in self.rows.items() if orders is None or i in orders]
+
+
+class Desk:
+    """Boutique d'essai et gestes courants."""
+
+    def __init__(self, catalog=OPEN, seed=1, now=START, **options):
+        self.bits = Random(seed).getrandbits
+        self.store = Store(catalog, now, **{"gate": Gate(KEY), "seller": SELLER, "bits": self.bits, **options})
+        self.provider, self.n = FakeProvider(), 0
+        self.store.facts(ME, adult=True)
+        self.store.facts(OTHER, adult=True)
+
+    def do(self, command, *args, who=ME, key=None):
+        self.n += 1
+        return self.store.do(key or "%d:%d" % (self.store.now // DAY, self.n), who, command, *args)
+
+    def wait(self, seconds=0, days=0):
+        self.store.clock(self.store.now + seconds + days * DAY)
+
+    def order(self, item, who=ME, waiver=None):
+        """Devis puis commande ; la transaction s'ouvre chez le faux prestataire."""
+        q = self.do("shop.quote", item, who=who)
+        o = self.do("shop.order", q["quote"], q["label"], q["terms"], *([] if waiver is None else [waiver]), who=who)["order"]
+        self.provider.start(self.store.bill(o))
+        return o
+
+    def tell(self, order, state, **changes):
+        return self.store.notify(*self.provider.seal(self.provider.move(order, state, **changes), self.store.now))
+
+    def buy(self, item, who=ME, waiver=None):
+        order = self.order(item, who, waiver)
+        self.tell(order, "Succeeded")
+        return order
+
+    def give_up(self, order, who=ME):
+        self.do("shop.withdraw", order, who=who)
+        return self.do("shop.confirm", order, who=who)
+
+    def decide(self, decision, subject):
+        self.store.decide("support", decision, subject, "essai")
+
+    def pay_back(self):
+        """Le service de paiement exécute les remboursements qui n'attendent personne."""
+        rows = [r for r in self.store.refunds() if not r["review"]]
+        for r in rows:
+            self.tell(r["order"], "Refunded")
+        return len(rows)
+
+
+class Case(TestCase):
+    """Un adulte avec 100 € de plafond, face à une boutique ouverte. Chaque test finit par un audit."""
+
+    def setUp(self):
+        self.d = Desk()
+        self.s = self.d.store
+        self.d.do("shop.cap", 10000)
+
+    def tearDown(self):
+        self.assertEqual(self.s.audit(), [])
+
+    def refused(self, action, *args, text="", **options):
+        with self.assertRaises(Refused) as caught:
+            action(*args, **options)
+        self.assertIn(text, str(caught.exception))
+
+    def no(self, command, *args, text="", who=ME):
+        """La demande est refusée, avec ce motif, et rien n'a bougé."""
+        before = self.s.head(), self.s.looks(who), deepcopy(self.s.orders)
+        self.refused(self.d.do, command, *args, who=who, text=text)
+        self.assertEqual((self.s.head(), self.s.looks(who), self.s.orders), before)
