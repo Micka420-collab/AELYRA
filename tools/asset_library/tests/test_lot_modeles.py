@@ -93,7 +93,7 @@ h = random.Random(1)
 for x in (0, .5):
     bpy.ops.mesh.primitive_cylinder_add(radius=.01, depth=.5, location=(x, 0, .25), vertices=6); matiere(bpy.context.object, 'plante_01')
     for i in range(60):
-        bpy.ops.mesh.primitive_plane_add(size=.05, location=(x + h.uniform(-.1, .1), h.uniform(-.1, .1), h.uniform(.1, .5)), rotation=(h.random(), h.random(), 0)); matiere(bpy.context.object, 'plante_01')
+        bpy.ops.mesh.primitive_grid_add(x_subdivisions=4, y_subdivisions=4, size=.05, location=(x + h.uniform(-.1, .1), h.uniform(-.1, .1), h.uniform(.1, .5)), rotation=(h.random(), h.random(), 0)); matiere(bpy.context.object, 'plante_01')
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.join(); bpy.context.object.name = 'plante_01'
 bpy.ops.export_scene.gltf(filepath=str(sortie / 'plante_01.gltf'), export_format='GLTF_SEPARATE')
 ''', encoding='utf-8')
@@ -118,7 +118,7 @@ bpy.ops.export_scene.gltf(filepath=str(sortie / 'plante_01.gltf'), export_format
         base = dict(gain=[1, 1, 1], saturation=1, usage='essai')
         cls.spec = dict(lot='essai', modeles=dict(
             Caisse=dict(base, source='caisse_01', genre='opaque', objets=dict(A=['*'])),
-            Plante=dict(base, source='plante_01', genre='feuillage', objets={'': ['*']}, separer=2)))
+            Plante=dict(base, source='plante_01', genre='feuillage', objets={'': ['*']}, separer=2, triangles_max=1500)))
         chemin = cls.dossier / 'spec.json'
         chemin.write_text(json.dumps(cls.spec), encoding='utf-8')
         m.sources(cls.spec, cls.dossier, lire=lambda url, limite, hotes=None: cls.reseau[url])
@@ -140,7 +140,8 @@ bpy.ops.export_scene.gltf(filepath=str(sortie / 'plante_01.gltf'), export_format
     def test_plantes_separees_et_allegees(self):
         for lettre in 'AB':
             n = [self.bilan['modeles'][f'SM_Quai_Plante_{lettre}{s}']['triangles'] for s in ('', '_LOD1', '_LOD2')]
-            self.assertEqual(n, sorted(n, reverse=True))
+            self.assertEqual(n, sorted(set(n), reverse=True))
+            self.assertLessEqual(n[0], 1500)
             self.assertLess(self.bilan['modeles'][f'SM_Quai_Plante_{lettre}']['taille_m']['largeur'], .4)
 
     def test_apercus(self):

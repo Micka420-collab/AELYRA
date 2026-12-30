@@ -12,8 +12,10 @@ import sys
 import bpy  # avant bmesh, que le module bpy fournit
 import bmesh
 from mathutils import Vector
+from mathutils.kdtree import KDTree
 
 NIVEAUX = {1: 0.45, 2: 0.16}
+SURFACE_MIN = 0.65  # part de la surface de feuillage qu'un niveau de détail doit garder
 
 
 def seul(obj):
@@ -93,88 +95,126 @@ def ilots(bm):
     return sortie
 
 
+def rattacher(groupes, departs):
+    """Chaque îlot rejoint la plante dont une partie déjà rattachée est la plus proche, de proche en proche."""
+    points = [[v.co for v in {v for f in g for v in f.verts}] for g in groupes]
+    choix = {}
+    meilleur = {i: (math.inf, None) for i in range(len(groupes))}
+    for k, i in enumerate(departs):
+        meilleur[i] = (-1.0, k)
+    while meilleur:
+        i = min(meilleur, key=lambda j: meilleur[j][0])
+        choix[i] = k = meilleur.pop(i)[1]
+        arbre = KDTree(len(points[i]))
+        for n, c in enumerate(points[i]):
+            arbre.insert(c, n)
+        arbre.balance()
+        for j, (distance, _) in list(meilleur.items()):
+            if distance >= 0:
+                d = min(arbre.find(c)[2] for c in points[j])
+                if d < distance:
+                    meilleur[j] = (d, k)
+    return choix
+
+
 def separer(obj, attendu):
-    """Découpe un maillage qui contient plusieurs plantes côte à côte. Chaque îlot rejoint le pied le plus proche."""
+    """Découpe un maillage qui contient plusieurs plantes côte à côte."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bm.faces.ensure_lookup_table()
     groupes = ilots(bm)
-    bas = min(v.co.z for v in bm.verts)
-    haut = max(v.co.z for v in bm.verts)
-    centres = [sum((v.co for f in g for v in f.verts), Vector()) / sum(len(f.verts) for f in g) for g in groupes]
-    etendue = [(min(v.co.z for f in g for v in f.verts), max(v.co.z for f in g for v in f.verts), len(g)) for g in groupes]
-    # Une tige part du sol et porte beaucoup de faces.
-    tiges = sorted((i for i, e in enumerate(etendue) if e[0] < bas + 0.25 * (haut - bas)), key=lambda i: -(etendue[i][1] - etendue[i][0]))
+    zs = [v.co.z for v in bm.verts]
+    seuil = min(zs) + 0.25 * (max(zs) - min(zs))
     pieds = []
-    for i in tiges:
-        base = min((v.co for f in groupes[i] for v in f.verts), key=lambda c: c.z)
-        if all((base.xy - p.xy).length > 0.07 for p in pieds):
-            pieds.append(base.copy())
-        if len(pieds) == attendu:
-            break
-    if len(pieds) != attendu:
-        raise ValueError(f'{len(pieds)} pieds trouvés, {attendu} attendus')
-    pieds.sort(key=lambda p: p.x)
-    choix = {}
-    for g, c in zip(groupes, centres):
-        proche = min(range(attendu), key=lambda k: (c.xy - pieds[k].xy).length)
-        for f in g:
-            choix[f.index] = proche
+    for i, g in enumerate(groupes):
+        sommets = [v.co for f in g for v in f.verts]
+        base = min(sommets, key=lambda c: c.z)
+        if base.z < seuil:
+            pieds.append((max(c.z for c in sommets) - base.z, i, base.copy()))
+    departs = []
+    for _, i, base in sorted(pieds, key=lambda x: -x[0]):
+        if len(departs) < attendu and all((base.xy - c.xy).length > 0.07 for _, c in departs):
+            departs.append((i, base))
+    if len(departs) != attendu:
+        raise ValueError(f'{len(departs)} pieds trouvés, {attendu} attendus')
+    departs.sort(key=lambda x: x[1].x)
+    par_ilot = rattacher(groupes, [i for i, _ in departs])
+    choix = {f.index: par_ilot[i] for i, g in enumerate(groupes) for f in g}
     bm.free()
     sorties = []
     for k in range(attendu):
-        o = obj.copy()
-        o.data = obj.data.copy()
-        bpy.context.scene.collection.objects.link(o)
+        o = copie(obj, f'{obj.name}{chr(65 + k)}')
         b = bmesh.new()
         b.from_mesh(o.data)
         b.faces.ensure_lookup_table()
         bmesh.ops.delete(b, geom=[f for f in b.faces if choix[f.index] != k], context='FACES')
         b.to_mesh(o.data)
         b.free()
-        renommer(o, f'{obj.name}{chr(65 + k)}')
         sorties.append(o)
     bpy.data.objects.remove(obj, do_unlink=True)
     return sorties
 
 
-def alleger(source, nom, part):
-    """Retire des feuilles entières et agrandit les autres : la masse de la plante reste la même de loin."""
+def copie(source, nom):
     obj = source.copy()
     obj.data = source.data.copy()
     bpy.context.scene.collection.objects.link(obj)
     renommer(obj, nom)
-    but = max(24, int(triangles(source.data) * part))
+    return obj
+
+
+def surface(obj):
+    return sum(p.area for p in obj.data.polygons)
+
+
+def eclaircir(obj, but):
+    """Herbe : retire des brins entiers et élargit les autres pour garder la même masse."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     groupes = ilots(bm)
-    if len(groupes) >= 12:
-        hasard = random.Random(nom)
-        petits = [g for g in groupes if len(g) <= but * 0.15]
-        hasard.shuffle(petits)
-        reste, retires = sum(map(len, groupes)), []
-        while petits and reste > but:
-            g = petits.pop()
-            reste -= len(g)
-            retires += g
-        if retires:
-            facteur = min(1.6, math.sqrt(1 / max(part, 0.05)) ** 0.7)
-            for g in petits:
-                sommets = {v for f in g for v in f.verts}
-                pied = min((v.co for v in sommets), key=lambda c: c.length).copy()
-                for v in sommets:
-                    v.co = pied + (v.co - pied) * facteur
-            bmesh.ops.delete(bm, geom=retires, context='FACES')
+    random.Random(obj.name).shuffle(groupes)
+    reste, retires = sum(map(len, groupes)), []
+    while len(groupes) > 6 and reste > but:
+        g = groupes.pop()
+        reste -= len(g)
+        retires += g
+    facteur = min(1.35, math.sqrt((len(retires) + reste) / reste))
+    for g in groupes:
+        sommets = {v for f in g for v in f.verts}
+        pied = min((v.co for v in sommets), key=lambda c: c.length).copy()
+        for v in sommets:
+            v.co = pied + (v.co - pied) * facteur
+    bmesh.ops.delete(bm, geom=retires, context='FACES')
     bm.to_mesh(obj.data)
     bm.free()
+
+
+def reduire(obj, but):
     compte = triangles(obj.data)
-    if compte > but * 1.1:
+    if compte > but:
         seul(obj)
         m = obj.modifiers.new('Moins', 'DECIMATE')
         m.ratio = but / compte
         m.use_collapse_triangulate = True
         bpy.ops.object.modifier_apply(modifier=m.name)
-    return obj
+
+
+def alleger(source, nom, but, brins=False):
+    """Allège sans dégarnir : si la surface de feuillage tombe sous SURFACE_MIN, garde plus de triangles."""
+    total, plafond = surface(source), triangles(source.data) * 0.8
+    while True:
+        obj = copie(source, nom)
+        if brins:
+            eclaircir(obj, but)
+        else:
+            reduire(obj, but)
+        part = surface(obj) / total
+        if part >= SURFACE_MIN and obj.dimensions.z >= 0.8 * source.dimensions.z:
+            return obj
+        bpy.data.objects.remove(obj, do_unlink=True)
+        but *= 1.25
+        if but > plafond:
+            raise ValueError(f'{nom} : impossible d’alléger sans dégarnir ({part:.2f})')
 
 
 def enveloppe(obj):
@@ -263,7 +303,12 @@ def apercu(lignes, dossier, nom):
     cam.location = centre + direction * 50
     cam.rotation_euler = (-direction).to_track_quat('-Z', 'Y').to_euler()
     cam.data.type = 'ORTHO'
-    cam.data.ortho_scale = max(largeur, (abs(y) + hauteur) * 1.5) * 1.08
+    bpy.context.view_layer.update()
+    vers = cam.matrix_world.inverted()
+    coins = [vers @ (o.matrix_world @ Vector(c)) for ligne in lignes for o in ligne for c in o.bound_box]
+    xs, ys = [c.x for c in coins], [c.y for c in coins]
+    cam.location += cam.matrix_world.to_3x3() @ Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, 0))
+    cam.data.ortho_scale = max(max(xs) - min(xs), (max(ys) - min(ys)) * 1.5) * 1.06
     scene.camera = cam
     soleil = bpy.data.objects.new('soleil', bpy.data.lights.new('soleil', 'SUN'))
     soleil.data.energy, soleil.rotation_euler = 3.2, (0.8, 0.25, 0.5)
@@ -286,7 +331,8 @@ def apercu(lignes, dossier, nom):
 
 def modele(nom, r, dossier):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=str(dossier / 'sources' / r['source'] / 'geometrie.gltf'))
+    bpy.ops.import_scene.gltf(filepath=str(dossier / 'sources' / r['source'] / 'geometrie.gltf'),
+                              merge_vertices=r['genre'] == 'feuillage')
     bruts = [o for o in bpy.context.scene.objects if o.type == 'MESH']
     court = {o: o.name.removeprefix(r['source']).strip('_') for o in bruts}
     feuillage = r['genre'] == 'feuillage'
@@ -295,12 +341,23 @@ def modele(nom, r, dossier):
         pris = [o for o in bruts if any(fnmatchcase(court[o], m) for m in motifs)]
         if not pris:
             raise ValueError(f'{nom}{variante} : aucun objet pour {motifs} parmi {sorted(court.values())}')
+        if variante == 'Debris':  # pièces livrées une par une, à disperser librement
+            finis += [fusionner([o], f'SM_Quai_{nom}_{variante}{k:02d}') for k, o in enumerate(sorted(pris, key=court.get), 1)]
+            continue
         obj = fusionner(pris, f'SM_Quai_{nom}_{variante}')
         finis += separer(obj, r['separer']) if 'separer' in r else [obj]
     for o in bruts:
         bpy.data.objects.remove(o, do_unlink=True)
     sortie = dossier / 'modeles'
     sortie.mkdir(exist_ok=True)
+    for ancien in sortie.glob(f'SM_Quai_{nom}_*.glb'):
+        ancien.unlink()
+    for k, o in enumerate(finis):
+        if triangles(o.data) > r.get('triangles_max', math.inf):
+            nom_final, brut = o.name, o
+            renommer(brut, 'brut')
+            finis[k] = alleger(brut, nom_final, r['triangles_max'])
+            bpy.data.objects.remove(brut, do_unlink=True)
     lignes = [finis]
     for obj in finis:
         poser(obj, feuillage)
@@ -312,7 +369,7 @@ def modele(nom, r, dossier):
             bpy.data.objects.remove(ucx, do_unlink=True)
     if feuillage:
         for niveau, part in NIVEAUX.items():
-            ligne = [alleger(o, f'{o.name}_LOD{niveau}', part) for o in finis]
+            ligne = [alleger(o, f'{o.name}_LOD{niveau}', triangles(o.data) * part, r.get('brins', False)) for o in finis]
             for o in ligne:
                 exporter([o], sortie / f'{o.name}.glb')
             lignes.append(ligne)

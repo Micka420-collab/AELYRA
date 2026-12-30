@@ -15,13 +15,13 @@
   "Fougere": {"source": "fern_02", "genre": "feuillage", "gain": [0.95, 0.98, 0.85], "saturation": 0.9, "usage": "Fougères au pied des arbres",
    "objets": {"A": ["a"], "B": ["b"], "C": ["c"], "D": ["d"]}},
   "Herbe": {"source": "grass_medium_01", "genre": "feuillage", "gain": [0.98, 1.0, 0.85], "saturation": 0.9, "usage": "Touffes d'herbe du jardin et des joints",
-   "objets": {"HauteA": ["tall_a_LOD0"], "HauteB": ["tall_b_LOD0"], "LargeA": ["large_a_LOD0"], "LargeB": ["large_b_LOD0"], "MoyenneA": ["mid_a_LOD0"], "MoyenneB": ["mid_b_LOD0"], "PetiteA": ["small_a_LOD0"], "PetiteB": ["small_b_LOD0"]}},
+   "objets": {"HauteA": ["tall_a_LOD0"], "HauteB": ["tall_b_LOD0"], "LargeA": ["large_a_LOD0"], "LargeB": ["large_b_LOD0"], "MoyenneA": ["mid_a_LOD0"], "MoyenneB": ["mid_b_LOD0"], "PetiteA": ["small_a_LOD0"], "PetiteB": ["small_b_LOD0"]}, "brins": true},
   "Gazania": {"source": "flower_gazania", "genre": "feuillage", "gain": [1.0, 0.98, 0.92], "saturation": 1.0, "usage": "Fleurs basses des bacs",
    "objets": {"A": ["a_LOD0"], "B": ["b_LOD0"], "C": ["c_LOD0"], "D": ["d_LOD0"], "E": ["g_LOD0"]}},
   "Pervenche": {"source": "periwinkle_plant", "genre": "feuillage", "gain": [1.0, 0.98, 0.95], "saturation": 1.0, "usage": "Fleurs hautes des bacs",
-   "objets": {"A": ["01_LOD0"], "B": ["02_LOD0"], "C": ["03_LOD0"], "D": ["04_LOD0"], "E": ["05_LOD0"]}},
-  "Buisson": {"source": "shrub_04", "genre": "feuillage", "gain": [0.96, 1.0, 0.85], "saturation": 0.95, "usage": "Rameaux et buissons des bordures",
-   "objets": {"": ["*"]}, "separer": 4},
+   "objets": {"A": ["01_LOD0"], "B": ["02_LOD0"], "C": ["03_LOD0"], "D": ["04_LOD0"], "E": ["05_LOD0"]}, "triangles_max": 6000},
+  "Rameau": {"source": "shrub_04", "genre": "feuillage", "gain": [0.96, 1.0, 0.85], "saturation": 0.95, "usage": "Rameaux feuillus de 15 à 22 cm, à grouper en buisson",
+   "objets": {"": ["*"]}, "separer": 4, "triangles_max": 5000},
   "Pousse": {"source": "shrub_sorrel_01", "genre": "feuillage", "gain": [0.95, 1.0, 0.85], "saturation": 0.95, "usage": "Petites pousses entre les pavés",
    "objets": {"A": ["a"], "B": ["b"], "C": ["c"], "D": ["d"], "E": ["e"]}}
  }
