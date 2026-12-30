@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
+from tools.combat.dice import Dice
 from tools.estate.world import Refused as WorldRefused, Rules, World
 from tools.shop.catalog import Catalog, DATA, FORBIDDEN, PROBES, Refused, plain, said, shows, strict_json, total
 from tools.shop.check import DESIGN, main, problems
@@ -254,7 +255,7 @@ class BorderTest(TestCase):
 
     def test_the_game_ledger_does_not_know_paid_looks(self):
         """Une apparence n'est pas un objet : elle ne se porte pas dans un sac, ne se vend pas et ne se perd pas à la mort."""
-        world = World(Rules.load())
+        world = World(Rules.load(), Dice(b"essai", "boutique"))
         for piece in (*OPEN.products, *OPEN.bundles):
             with self.assertRaises(WorldRefused):
                 world.apply(world.move, None, "c:moi", piece, 1, "essai")
