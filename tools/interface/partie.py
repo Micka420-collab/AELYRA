@@ -120,24 +120,12 @@ def voices(p):
 
 
 def homes(p):
-    w = p.game.world
     p.do("Yin", "estate.buy", "plot_orea_refuge_house_01")
     house = p.do("Yin", "estate.buy", "plot_orea_quay_house_01")
     first = next(iter(p.game.estates.owned[house].rooms))
-    room = next(r for r in w.rules.offers["ember"]["rooms"] if r["id"] == first)
-    half_w, half_d, layout = room["width_m"] / 2, room["depth_m"] / 2, []
-    for piece in w.rules.estate["furniture"]:                  # autant de meubles que la pièce en accepte, rangés le long des murs
-        for x, z, yaw in ((-half_w + piece["d"] / 2 + .05, k * .5 - 1, 90) for k in range(5)):
-            trial = [*layout, (piece["id"], round(x if len(layout) % 2 else -x, 2), z, yaw)]
-            try:
-                p.game.estates.check_layout(room, trial)
-            except ValueError:
-                continue
-            layout = trial
-            break
-        if len(layout) >= min(7, room["furniture_max"]):
-            break
-    p.do("Yin", "estate.furnish", house, first, [list(row) for row in layout])
+    # Un salon : bibliothèque et four contre le mur du fond, le fauteuil sur son tapis, la table près de l'entrée.
+    p.do("Yin", "estate.furnish", house, first, [["sun_rug", .25, .25, 0], ["astral_chair", .25, .5, 195], ["table_coral", -1.5, -1, 15], ["salt_bookcase", -1.25, 3.567, 180],
+                                                 ["hearth_oven", 1.25, 3.317, 180], ["tide_harp", -3.25, 2.5, 225], ["quay_lantern", 1.75, 0, 0]])
     p.do("Yin", "estate.access", house, "friends")
     p.do("Yin", "estate.friend", house, "c:Séléné", True)
 
