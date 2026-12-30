@@ -101,7 +101,7 @@
       "journal": "side",
       "chapter": "ch6_ash_fever",
       "opens_week": 27,
-      "summary": "Depuis que les deux {titans} marchent côte à côte, la cendre de Cindre tombe aussi sur Oréa. Au refuge, on tousse en mesure. Séla a une recette, et pas assez de mains.",
+      "summary": "À chaque tour, Cindre s’appuie contre notre jetée, et sa cendre tombe aussi sur nos toits. Au refuge, on tousse en mesure. Séla a une recette, et pas assez de mains.",
       "fallback": "Séla prépare les doses manquantes. Les remèdes sont gratuits, toujours.",
       "failure": "Aucun échec possible. Une dose renversée se refait.",
       "steps": [
@@ -1305,7 +1305,7 @@
       "journal": "side",
       "chapter": "ch6_ash_fever",
       "opens_week": 32,
-      "summary": "Oréa et Cindre marchent flanc contre flanc. La nuit, elles se parlent. Alizée n’entend qu’une rumeur. Toi, tu entends deux voix. L’une souffre. L’autre cherche ses mots.",
+      "summary": "À chaque tour, Cindre s’arrête devant Oréa, et les deux {titans} se parlent. Alizée n’entend qu’une rumeur. Toi, tu entends deux voix. L’une souffre. L’autre cherche ses mots.",
       "when": {"voie": ["Yin"]},
       "fallback": "Changer de voie met la quête en pause sans la perdre.",
       "failure": "Une chute ramène au pied de la cheminée, sans perte.",
@@ -1318,7 +1318,7 @@
           "objective": "Monter sur la plus haute cheminée avec Alizée",
           "scene_moment": "Crépuscule",
           "dialogue": [
-            {"id": "l01", "speaker": "alizee", "text": "De là, on touche les deux. J’ai soixante-seize ans, et j’ai grimpé pour ça. Ne me demande pas comment je redescends."},
+            {"id": "l01", "speaker": "alizee", "text": "De là, on entend les deux. J’ai soixante-seize ans, et j’ai grimpé pour ça. Ne me demande pas comment je redescends."},
             {"id": "l02", "speaker": "alizee", "text": "Tu leur avais parlé d’une colline. Elles la dansent encore. Hier soir, Cindre a regardé. Elle a arrêté de tousser, une minute.", "when": {"flag": ["wind_image"]}},
             {"id": "l03", "speaker": "alizee", "text": "« Fatigué, et content qu’on lui demande. » Celle-ci est fatiguée aussi. Mais personne ne lui demande rien.", "when": {"flag": ["wind_feeling"]}},
             {"id": "l04", "speaker": "alizee", "text": "Tu leur as appris à se taire pour entendre. Ce soir, elles sont vingt sur les toits, et pas une ne parle. Écoute.", "when": {"flag": ["wind_silence"]}}
@@ -1344,7 +1344,7 @@
           "objective": "Danser entre les deux",
           "scene_moment": "Nuit",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Un pied sur Oréa, un pied sur Cindre. Tu ne traduis pas. Tu passes de l’une à l’autre ce qu’on te donne."}
+            {"id": "l01", "speaker": "narrator", "text": "Un pied sur Cindre, l’autre dans le vide, du côté d’Oréa. Tu ne traduis pas. Tu passes de l’une à l’autre ce qu’on te donne."}
           ]
         },
         {

@@ -2941,6 +2941,76 @@
       "source": "AELYRA internal proposal",
       "risk_policy": "reissuable_quest_token",
       "rights_review": "pending"
+    },
+    {
+      "id": "spare_cup",
+      "name": "Tasse de trop d’Aumelin",
+      "category": "housing",
+      "rarity": "uncommon",
+      "min_level": 1,
+      "stack_limit": 1,
+      "npc_reference_gold": null,
+      "asset_id": null,
+      "tradable": false,
+      "source": "AELYRA internal proposal",
+      "risk_policy": "reissuable_quest_token",
+      "rights_review": "pending"
+    },
+    {
+      "id": "blank_timetable",
+      "name": "Horaire sans destination",
+      "category": "housing",
+      "rarity": "uncommon",
+      "min_level": 1,
+      "stack_limit": 1,
+      "npc_reference_gold": null,
+      "asset_id": null,
+      "tradable": false,
+      "source": "AELYRA internal proposal",
+      "risk_policy": "reissuable_quest_token",
+      "rights_review": "pending"
+    },
+    {
+      "id": "queue_ticket",
+      "name": "Ticket quatre mille six",
+      "category": "housing",
+      "rarity": "uncommon",
+      "min_level": 1,
+      "stack_limit": 1,
+      "npc_reference_gold": null,
+      "asset_id": null,
+      "tradable": false,
+      "source": "AELYRA internal proposal",
+      "risk_policy": "reissuable_quest_token",
+      "rights_review": "pending"
+    },
+    {
+      "id": "painted_cat",
+      "name": "Chat peint de Rosalie",
+      "category": "housing",
+      "rarity": "uncommon",
+      "min_level": 1,
+      "stack_limit": 1,
+      "npc_reference_gold": null,
+      "asset_id": null,
+      "tradable": false,
+      "source": "AELYRA internal proposal",
+      "risk_policy": "reissuable_quest_token",
+      "rights_review": "pending"
+    },
+    {
+      "id": "door_plate",
+      "name": "Plaque de porte à ton nom",
+      "category": "housing",
+      "rarity": "uncommon",
+      "min_level": 1,
+      "stack_limit": 1,
+      "npc_reference_gold": null,
+      "asset_id": null,
+      "tradable": false,
+      "source": "AELYRA internal proposal",
+      "risk_policy": "reissuable_quest_token",
+      "rights_review": "pending"
     }
   ]
 }
