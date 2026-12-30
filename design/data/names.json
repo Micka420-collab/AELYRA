@@ -67,6 +67,39 @@
       "trace": "Le goût d’une herbe dans une soupe.",
       "quest_id": "q_soup",
       "flag": "name_mahaut"
+    },
+    {
+      "id": "mahe",
+      "number": 7,
+      "name": "Mahé",
+      "blank_page": false,
+      "npc_id": "mahe",
+      "forgotten_by": "toi",
+      "trace": "Une deuxième clé, une deuxième lanterne, un rire.",
+      "quest_id": "q_mahe",
+      "flag": "name_mahe"
+    },
+    {
+      "id": "lisane",
+      "number": 8,
+      "name": "Lisane",
+      "blank_page": true,
+      "npc_id": "lisane",
+      "forgotten_by": "Orsane, qui verse toujours deux tasses",
+      "trace": "Une ébréchure à gauche de la tasse.",
+      "quest_id": "q_second_cup",
+      "flag": "name_lisane"
+    },
+    {
+      "id": "mirel",
+      "number": 9,
+      "name": "Mirel",
+      "blank_page": true,
+      "npc_id": "mirel",
+      "forgotten_by": "Hédra, sa mère",
+      "trace": "Une toise sans nom et une étiquette cousue.",
+      "quest_id": "q_hedra_counts",
+      "flag": "name_mirel"
     }
   ]
 }

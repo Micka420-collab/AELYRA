@@ -291,6 +291,14 @@
       "asset_status": "brief"
     },
     {
+      "id": "honorine",
+      "name": "Honorine",
+      "zone_id": "silent_city",
+      "role": "courrière à la retraite, oubliée il y a quarante ans",
+      "motive": "Lire enfin les lettres au lieu de les porter.",
+      "asset_status": "brief"
+    },
+    {
       "id": "cassien",
       "name": "Cassien",
       "zone_id": "silent_city",

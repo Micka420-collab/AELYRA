@@ -7,7 +7,7 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | Semaine | Nouvelles quêtes | Événements |
 |---|---|---|
 | 1 | Premiers pas sur Oréa ★; La voile d’Oréa ★; Un thé pour le capitaine; Les hauteurs d’Oréa; Échos des lanternes; Les plis du chemin | Le souffle du Refuge; La fête des marées |
-| 2 | Les murmures du quai ★; Le Treizième Coup ★; Le collectionneur de cartes; Un toit avant la pluie; La première suture; L’atelier des Plis |  |
+| 2 | Les murmures du quai ★; Le Treizième Coup ★; Le collectionneur de cartes; Un toit avant la pluie; La première suture; L’atelier des Plis; L’autre moitié |  |
 | 3 | L’enfant de la treizième marée ★; La caravane qui cherchait Oréa; Treize noms; Le Sylvarque blessé; Un lieu à soi; Le serment du refuge |  |
 | 4 | Trois mensonges ★; Sous Oréa ★; La Nuit immobile ★; Ce qu’on dira aux enfants |  |
 | 5 | Les Noms Oubliés ★; Garder la place de droite | Les graines en voyage |
@@ -19,11 +19,11 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | 11 | Avant le vent ★; Rendre les bols; une au choix : Un maillon à soi / Treize bouées / Sept colliers / Un seul objet chacun |  |
 | 12 | La nuit des trois cordes ★ | La tempête des serments; vote du serveur : La tempête des serments |
 | 13 | Le Premier Pas ★; La Nuit des Mille Noms; La maison des victoires | Les archives ouvertes |
-| 14 |  | Les archives ouvertes |
-| 15 |  |  |
-| 16 |  |  |
-| 17 |  |  |
-| 18 |  | Mue des passages |
+| 14 | On t’attendait ★; Une ville qui vous connaît; une au choix : Craie sur les portes / L’escalier sans rue / Le guichet des deux eaux / Le Café du Lavoir | Les archives ouvertes |
+| 15 | Une chaise pour chacun ★; Il attend quelqu’un; Le gant par terre |  |
+| 16 | La deuxième clé ★; C’est ma tasse |  |
+| 17 | La maison de l’hôte ★; Un an de pain |  |
+| 18 | Le chemin du retour ★; Un enfant de trop; une au choix : Sous la chaux / Ce que le vent voulait dire / Le journal d’Ysoline | Mue des passages |
 | 19 |  | Mue des passages |
 | 20 |  |  |
 | 21 |  |  |

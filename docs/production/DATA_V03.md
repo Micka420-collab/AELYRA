@@ -7,17 +7,17 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 | Fichier | Lignes métier | Propriétaire proposé |
 |---|---:|---|
 | items.json | 54 | économie/inventaire |
-| zones.json | 27 | world/level design |
+| zones.json | 28 | world/level design |
 | creatures.json | 14 | faune/IA |
-| npcs.json | 53 | narration |
-| quests.json | 55 | narration/quest engine |
+| npcs.json | 54 | narration |
+| quests.json | 73 | narration/quest engine |
 | recipes.json | 15 | économie/artisanat |
 | events.json | 16 | world engine |
 | abilities.json | 9 | combat |
 | economy.json | 1 | backend/économie |
-| quest_scripts/ (un fichier par chapitre) | 51 | narration/quest engine |
-| chapters.json | 3 | narration |
-| names.json | 6 | narration |
+| quest_scripts/ (un fichier par chapitre) | 70 | narration/quest engine |
+| chapters.json | 4 | narration |
+| names.json | 9 | narration |
 | factions.json | 3 | narration |
 | server_choices.json | 4 | world engine |
 | world_state.json | 15 | world engine |
