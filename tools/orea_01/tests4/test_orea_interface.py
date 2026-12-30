@@ -150,8 +150,8 @@ class VueTest(unittest.TestCase):
         self.assertEqual((v['BoussoleCarte','Caps'][0],v['BoussoleCarte','Repere'][2]),(0.,0.))
         self.s.guet.piste=True
         self.vivre(.1)
-        dx,dy,vu,bord=v['BoussoleCarte','Repere']
-        self.assertTrue(abs(dx)<1e-9 and math.isclose(dy,-.86) and vu==1. and bord==1.)
+        dx,dy,etat,_=v['BoussoleCarte','Repere']
+        self.assertTrue(abs(dx)<1e-9 and math.isclose(dy,-.86) and etat==2.)
 
     def test_menu_des_voies(self):
         self.s.galerie.opened=True

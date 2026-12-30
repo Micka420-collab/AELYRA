@@ -355,8 +355,8 @@ class Vue:
         p.pointer('BoussoleCarte','Centre',(*hud.plan_uv(x,y),hud.PORTEE/hud.PLAN[2],0.),.00002)
         p.pointer('BoussoleCarte','Caps',(hud.gisement(s.pawn.get_actor_rotation().yaw)/360.,
                                           hud.gisement(s.pc.get_control_rotation().yaw)/360.,0.,0.))
-        dx=dy=vu=bord=0.
+        dx=dy=etat=0.
         if s.guet.piste:
-            dx,dy,bord=hud.repere(x,y,*s.guet.cible()[1])
-            vu=1.
-        p.pointer('BoussoleCarte','Repere',(dx,dy,vu,float(bord)),.002)
+            dx,dy,loin=hud.repere(x,y,*s.guet.cible()[1])
+            etat=2. if loin else 1.
+        p.pointer('BoussoleCarte','Repere',(dx,dy,etat,0.),.002)
