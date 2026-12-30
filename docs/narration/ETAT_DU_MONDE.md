@@ -62,8 +62,19 @@ Chaque texte a une clé stable, par exemple `q_bell.clue.share_clue.r01`. La fon
 - Une scène dont la période est passée ne se joue plus. Qui arrive tard entend la suite, sans contradiction avec ce qui se voit.
 - Sur une même piste, les deux villes ne se rencontrent jamais : `at` dit laquelle des deux se tient à la halte.
 - La fiche d'un Titan se remplit avec les quêtes. Une fiche dont personne n'a parlé n'est pas affichée, pour ne pas révéler qu'elle existe.
+- Une marche peut réécrire une partie de la fiche tant qu'elle dure : ce que l'on voit de loin, le pas, la coutume, le marché, les maisons, la barque. La fiche ne dit donc jamais le contraire de ce que montre la carte.
 
 Quand la table de la Ronde est présente, le contrôle compare les deux : mêmes villes en marche, mêmes zones, mêmes arrêts, et les paires qui ne se voient jamais sur la même piste.
+
+## Lire l'année dans un navigateur
+
+`python -m tools.story.page` construit le lecteur dans `build/lecteur`. C'est un outil de relecture, pas le jeu : on choisit une voie, on joue les quêtes, on vote, on lit les ruines et l'on écoute les croisements, sans combat ni Unreal. On peut avancer d'un coup jusqu'à un chapitre, revenir en arrière et répondre autrement.
+
+- La page n'appelle aucun service et ne garde rien quand on la ferme. Elle affiche les textes comme du texte, jamais comme du code.
+- Ses règles sont celles du moteur de référence, portées en JavaScript. Un essai joue 24 années au hasard des deux côtés et compare chaque réplique, chaque tableau de missions, chaque fiche et chaque croisement.
+- Un autre essai joue une année entière par voie en cliquant sur les vrais boutons. Il s'arrête au premier écran sans titre, au premier bouton vide et à la première donnée brute.
+- Les espaces devant « ? », « ! », « : », « ; » et à l'intérieur des guillemets sont ordinaires dans les données et insécables à l'affichage. L'interface du jeu devra faire de même.
+- Elle contient toute l'année. Ne la partager qu'avec qui peut lire la fin.
 
 ## Protéger l'histoire
 
@@ -105,5 +116,7 @@ python -m tools.story.check
 python -m tools.story.render --check
 python -m unittest discover -s tests/story -t .
 ```
+
+Les essais du lecteur demandent Node.js. Sans lui, ils sont sautés.
 
 Le premier contrôle joue toutes les voies et tous les choix, avec chaque quête annexe faite ou non, puis affiche une année de tableaux pour chaque histoire de serveur qui les change. Il échoue si une étape, une réplique, une option, une mission ou une rencontre ne peut jamais apparaître. Il ne juge ni le rythme, ni l'équilibrage, ni l'intégration dans Unreal.
