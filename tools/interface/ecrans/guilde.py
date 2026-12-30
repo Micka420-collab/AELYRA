@@ -1,5 +1,5 @@
 """Guilde : cinq onglets sur trois colonnes, une par page de téléphone. À gauche qui ou quoi, à droite la fiche et ses gestes."""
-from ..fiche import BRUME, IVOIRE, bar, canvas, field, image, overlay, row, text, walk
+from ..fiche import BRUME, IVOIRE, bar, canvas, field, image, overlay, row, text
 from ..pieces import button, detail, frame, grid, panel, purse, rail, tabs, toggle
 
 TABS, ROWS, PEOPLE, ACTIONS, TILLS, REQUESTS, COLS, LINES, MOVES, MODES = 5, 9, 8, 4, 3, 3, 5, 4, 9, 3
@@ -156,13 +156,6 @@ def founding():
                 deed("Fonder_00", B, 600))
 
 
-def roomy(screen):
-    """À 130 %, la raison d'une règle tient sur une ligne."""
-    named = {w.get("name"): w for w, _ in walk(screen["root"])}
-    named["Avis"]["wrap"] = 1180
-    return screen
-
-
 def build():
     body = [
         *tabs("Onglet", TABS, 118, 146, 160),
@@ -170,6 +163,6 @@ def build():
         purse(1372, 113),
         people(), table(), naming(), card(), truce(), treasury(), voices(), founding(),
     ]
-    return roomy(frame("Guilde", "Guilde", "UI/ICO_Blason", body, {
+    return frame("Guilde", "Guilde", "UI/ICO_Blason", body, {
         "Onglet": TABS, "Ligne": ROWS, "Proche": PEOPLE, "Action": ACTIONS, "Caisse": TILLS, "Demande": REQUESTS, "Signer": 2, "Rayon": 2, "Case": COLS * LINES,
-        "Ecrit": MOVES, "Mode": MODES, "Treve": 2, "Reglage": 2}))
+        "Ecrit": MOVES, "Mode": MODES, "Treve": 2, "Reglage": 2})

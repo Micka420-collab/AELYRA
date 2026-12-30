@@ -67,12 +67,6 @@ bool read_sale(const Json& j, const Catalog& catalog, Sale& s) {
     return s.animal() ? read_beast(j["animal"], s.beast) : catalog.items.count(s.item) && whole(j["nombre"], 1, kDeal, s.count);
 }
 
-// « demain à 14 h 05 », comme sur l'écran de la banque.
-std::string moment(long long at, long long now) {
-    const long long days = at / kDay - now / kDay, m = at % kDay / 60;
-    return (days <= 0 ? "aujourd’hui" : days == 1 ? "demain" : "dans " + plural(days, "jour", "jours")) + " à " + number(m / 60) + "\u00A0h\u00A0" + two(int(m % 60));
-}
-
 }  // namespace
 
 std::string coins(long long v) { return number(v) + "\u00A0or"; }

@@ -1251,7 +1251,7 @@
        {"type": "TextBlock", "text": "×", "font": "Croix", "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 5]}}
       ]},
       {"type": "Overlay", "name": "Avis_Bloc", "slot": {"x": 768, "y": 802, "pivot": [0.5, 0.5]}, "children": [
-       {"type": "TextBlock", "name": "Avis", "text": "", "font": "Corps", "wrap": 700, "justify": "center", "shadow": true, "color": "#FFD9A8", "shown": false}
+       {"type": "TextBlock", "name": "Avis", "text": "", "font": "Corps", "wrap": 1180, "justify": "center", "shadow": true, "color": "#FFD9A8", "shown": false}
       ]},
       {"type": "HorizontalBox", "name": "Aide", "slot": {"x": 768, "y": 832, "pivot": [0.5, 0.5], "z": 60}, "children": [
        {"type": "HorizontalBox", "name": "Aide_00", "slot": {"pad": [13, 0, 13, 0]}, "children": [

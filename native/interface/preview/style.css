@@ -40,7 +40,7 @@ html, body { margin: 0; height: 100%; background: var(--laque); color: var(--ivo
 .cran { position: absolute; top: 0; height: 1px; scroll-snap-align: start; }
 .pages [data-nom="Dialogue_Boite"] { translate: var(--suit) 0; scale: .77; }
 .pages [data-nom="Avis_Bloc"] { translate: var(--suit) 0; }
-.pages [data-nom="Avis"] { max-width: 420px !important; }
+.pages [data-nom="Avis"] { max-width: 420px !important; background: #04121Be6; padding: 6px 12px; border-radius: 8px; }
 .pages [data-nom="Fermer"] { left: calc(768px + var(--suit) + 172px) !important; top: 14px !important; }      /* la croix suit la page, au-dessus du titre */
 .pages [data-nom="Capture"] > .CanvasPanel { translate: var(--suit) 0; scale: .77; }
 .pages .suit { left: calc(768px + var(--suit) + (var(--n) - 2.5) * 84px) !important; width: 84px !important; }   /* onglets : tous sur la page visible, en icônes */

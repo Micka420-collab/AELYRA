@@ -323,14 +323,7 @@ long long Bank::most() const {
     return n;
 }
 
-std::string Bank::day(long long at) const {
-    const long long days = at / kDay - now_ / kDay, m = at % kDay / 60;
-    const std::string time = number(m / 60) + "\u00A0h\u00A0" + two(int(m % 60));
-    if (days == 0) return "aujourd’hui à " + time;
-    if (days == 1) return "demain à " + time;
-    if (days == -1) return "hier à " + time;
-    return days > 0 ? "dans " + plural(days, "jour", "jours") + " à " + time : "il y a " + plural(-days, "jour", "jours");
-}
+std::string Bank::day(long long at) const { return moment(at, now_); }
 
 long long Bank::guild_limit() const {
     if (guild_.spent >= 0) for (auto& r : terms_.ranks) if (r.id == guild_.rank) return r.per_day;
