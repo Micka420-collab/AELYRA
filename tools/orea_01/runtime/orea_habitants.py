@@ -13,17 +13,18 @@ CORPS = {'Lame': 'Kwang', 'Courant': 'Yin'}
 DOSSIERS = {k: f'/Game/Paragon{k}/Characters/Heroes/{k}/Animations/' for k in ('Kwang', 'Yin')}
 # Un geste est nommé par son intention. Chaque corps dit avec quel clip il la rend.
 CLIPS = {
-    'Kwang': {'souffler': 'Emote_DeepBreath', 'rallier': 'Emote_RallyUp', 'montrer': 'Emote_SwordPoint_M1'},
+    # Choisis sur planches d'images. « méditer » pose l'arme et s'agenouille dix-huit secondes : jamais devant le joueur.
+    'Kwang': {'méditer': 'Emote_DeepBreath', 'rallier': 'Emote_RallyUp', 'montrer': 'Emote_SwordPoint_M1'},
     'Yin': {'patienter': 'Emote_Waiting', 'inviter': 'Emote_WannaPlay', 'chasser': 'Emote_SquashBug',
-            'claquer': 'Emote_WhipCrack'},
+            'claquer': 'Emote_WhipCrack', 'contempler': 'Emote_Indie'},
 }
 # Gestes de métier de chaque service, dans les mots de orea_rythmes.POSTES. Les quatre derniers postes attendent
 # leur silhouette : leurs intentions sont prêtes, il suffira de leur donner un corps et des clips.
 METIERS = {
-    'Lame': {'Aube': ('rallier', 'souffler'), 'Jour': ('montrer', 'souffler'), 'Crépuscule': ('rallier', 'montrer'),
-             'Nuit': ('souffler',), 'Pluie': ('souffler',), 'Brume': ('rallier', 'montrer')},
+    'Lame': {'Aube': ('méditer', 'rallier'), 'Jour': ('montrer', 'rallier'), 'Crépuscule': ('rallier', 'montrer'),
+             'Nuit': ('méditer', 'montrer'), 'Pluie': ('montrer',), 'Brume': ('rallier', 'montrer')},
     'Courant': {'Aube': ('inviter', 'patienter'), 'Jour': ('inviter', 'chasser'),
-                'Crépuscule': ('patienter', 'chasser'), 'Nuit': ('patienter',), 'Pluie': ('patienter',),
+                'Crépuscule': ('contempler', 'chasser'), 'Nuit': ('contempler', 'patienter'), 'Pluie': ('patienter',),
                 'Brume': ('claquer', 'patienter')},
     'Guet': {'Aube': ('étirer',), 'Jour': ('compter', 'guetter'), 'Crépuscule': ('héler', 'guetter'),
              'Nuit': ('guetter',), 'Pluie': ('manœuvrer',), 'Brume': ('sonner', 'écouter')},
@@ -36,7 +37,8 @@ METIERS = {
 }
 # Variantes d'attente, réponse à une approche, puis pendant une conversation.
 USAGES = {
-    'Lame': {'repos': ('souffler',), 'accueil': ('rallier',), 'dialogue': ('souffler',)},
+    # Deux réponses possibles : le salut n'est pas perdu quand le garde vient de faire l'un des deux gestes.
+    'Lame': {'repos': ('rallier',), 'accueil': ('rallier', 'montrer'), 'dialogue': ('montrer', 'rallier')},
     'Courant': {'repos': ('patienter',), 'accueil': ('inviter',), 'dialogue': ('inviter',)},
     'Guet': {'repos': ('étirer',), 'accueil': ('héler',), 'dialogue': ('compter',)},
     'Phare': {'repos': ('essuyer',), 'accueil': ('saluer',), 'dialogue': ('compter',)},

@@ -71,6 +71,11 @@ class TestsTables(unittest.TestCase):
             self.assertIn(corps, REPOS)
             self.assertNotIn(REPOS[corps], h.CLIPS[corps].values())
 
+    def test_jamais_assis_devant_le_joueur(self):
+        for niveau in ('repos', 'accueil', 'dialogue'):
+            self.assertNotIn('méditer', h.gestes('Lame', niveau, 'Jour'), niveau)
+        self.assertNotIn('méditer', h.gestes('Lame', 'métier', 'Pluie'))
+
     def test_fondus(self):
         self.assertEqual(h.fondus(3.), (h.ENTREE, h.SORTIE))
         for duree in (.2, .5, 1., 1.5, 8.):
@@ -125,10 +130,12 @@ class TestsChoix(unittest.TestCase):
 
     def test_dialogue_coupe_l_accueil_et_pas_l_inverse(self):
         seance = Seance(duree=6.).passer(1., 'accueil')
-        self.assertEqual([j[1:] for j in seance.joues], [('accueil', 'rallier')])
+        self.assertEqual([n for _, n, _ in seance.joues], ['accueil'])
+        salut = seance.joues[0][2]
         seance.passer(.5, 'dialogue')
         self.assertEqual(len(seance.coupes), 1)
-        self.assertEqual(seance.joues[-1][1:], ('dialogue', 'souffler'))
+        self.assertEqual(seance.joues[-1][1], 'dialogue')
+        self.assertEqual({salut, seance.joues[-1][2]}, {'rallier', 'montrer'})
         # La parole retombe : le geste en cours va à son terme.
         seance.passer(8., 'accueil')
         self.assertEqual((len(seance.coupes), len(seance.joues)), (1, 2))
@@ -157,7 +164,7 @@ class TestsChoix(unittest.TestCase):
         for _ in range(4):
             seance.passer(5., 'accueil').passer(2.)
             # Même s'il a fait autre chose entre-temps.
-            seance.choix.dernier = 'montrer'
+            seance.choix.dernier = 'méditer'
         self.assertEqual([n for _, n, _ in seance.joues].count('accueil'), 1)
         seance.passer(h.Choix.SILENCES['accueil']).passer(5., 'accueil')
         self.assertEqual([n for _, n, _ in seance.joues].count('accueil'), 2)
@@ -428,7 +435,7 @@ class TestsHabitants(Quai):
         self.partie()
         self.passer(1.)
         self.pres(1.5)
-        self.assertEqual([c for c, *_ in self.kael.instance.joues], ['Emote_RallyUp'])
+        self.assertEqual(len(self.kael.instance.joues), 1)
         # Néria salue à son tour, pas en même temps.
         self.assertEqual(self.neria.instance.joues, [])
         self.pres(2.5)
@@ -437,7 +444,7 @@ class TestsHabitants(Quai):
         self.assertTrue(self.acteurs['Veille_Lame'].caps)
         self.guet.parle('Lame')
         self.pres(1.)
-        self.assertEqual(self.kael.instance.joues[-1][0], 'Emote_DeepBreath')
+        self.assertEqual({c for c, *_ in self.kael.instance.joues}, {'Emote_RallyUp', 'Emote_SwordPoint_M1'})
 
     def test_metier_interrompu_en_fondu(self):
         self.partie()
@@ -691,7 +698,7 @@ class TestsVignettes(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 self.v.assembler(dossier)
             Image.new('RGB', (1920, 1080), (0, 200, 0)).save(Path(dossier)/'Yin-Idle_Combat-1.png')
-            chemin, = self.v.assembler(dossier, 100)
+            chemin, = self.v.assembler(dossier, hauteur=100)
             with Image.open(chemin) as planche:
                 self.assertEqual(planche.size, (90*self.v.POSES, 126*len(self.v.CANDIDATS['Yin'])))
                 vert, gris = planche.getpixel((45, 76)), planche.getpixel((135, 76))

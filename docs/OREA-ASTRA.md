@@ -15,7 +15,7 @@ Astra est arrêté. Son travail, y compris ce qui n'était pas dans un commit, e
 | 2 · place aux attaques | emplacements `UpperBody` et `DefaultSlot` libres, l'IK s'efface pendant un geste | jouer un geste dans chaque emplacement à l'arrêt, en course, en tournant et en l'air |
 | 3 · sons | pas selon le sol, l'eau, l'armure et la vitesse, réceptions, 8 sources en boucle, bruits isolés, cloche, Primordial | importer, écouter, régler |
 | 3 · effets | brume basse, embruns, braises, poussière, gouttes des toits, traces de pas | construire les matériaux, poser les 13 acteurs, régler à l'œil |
-| 4 · habitants | gestes de Kaël et de Néria selon le service, le temps et l'approche | choisir les gestes sur planches d'images |
+| 4 · habitants | gestes de Seuillan et de Perluise selon le service, le temps et l'approche | choisir les gestes sur planches d'images |
 
 Les 110 sons actuels sont calculés et servent aux essais. De vrais enregistrements (bottes sur dalles et sur planches, eau sous un ponton, cloche) sont en cours de préparation et passent avant eux dès qu'ils arrivent : `astra_synthese.py` les prend dans le dossier reçu.
 
@@ -34,7 +34,7 @@ Tant que les assets de `/Game/Orea/Astra/` n'existent pas dans une copie du jeu,
 Copie `AelyraOrea-Claude` (carte `/Game/Orea/L_Quai`) ou copie d'Astra, hors jeu, avec `tools/orea_01/editor` dans le chemin Python. Aucun script n'enregistre `L_Quai`.
 
 1. `astra_mesures.mesurer('avant')`.
-2. `astra_vignettes.relever()` puis `astra_vignettes.lancer()` : planches des gestes de Kaël et de Néria. Ajuster `CLIPS` dans `orea_habitants.py`.
+2. `astra_vignettes.relever()` puis `astra_vignettes.lancer()` : planches des gestes de Seuillan et de Perluise. Ajuster `CLIPS` dans `orea_habitants.py`.
 3. `astra_animation.construire()` : les deux Blueprints et leurs foulées.
 4. `astra_sons.construire(dossier)` : import des sons du dossier et de leurs atténuations.
 5. `astra_ambiance.construire()`, lire `Saved/Astra/Ambiance/releve.json`, puis `astra_ambiance.poser()`. `retirer()` annule.

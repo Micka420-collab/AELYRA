@@ -7,6 +7,7 @@ Dans Unreal, L_Quai ouverte et hors jeu :
 
 Hors d'Unreal, avec Pillow :
     python astra_vignettes.py DOSSIER_DES_CAPTURES      # une planche par corps, planche-<corps>.jpg
+    python astra_vignettes.py DOSSIER 13 404 3053 1907  # la même, réduite à la vue du jeu dans l'éditeur
 
 Rien n'est enregistré : ni carte, ni asset. Les poses sont prises dans la partie, sur les deux gardes du quai. Les images
 montrent des personnages Epic : elles restent sur le poste et n'entrent pas dans le dépôt public.
@@ -166,8 +167,11 @@ def lancer(corps=tuple(CANDIDATS), suite=None):
     mesure_quai.lancer(SERIE, parcours(corps), suite)
 
 
-def assembler(dossier, hauteur=300):
-    """Une ligne par clip, de gauche à droite dans le temps. Une case grise signale une capture absente."""
+def assembler(dossier, zone=None, hauteur=300):
+    """Une ligne par clip, de gauche à droite dans le temps. Une case grise signale une capture absente.
+
+    « zone » (gauche, haut, droite, bas, en pixels) isole la vue du jeu quand la capture montre tout l'éditeur.
+    """
     from PIL import Image, ImageDraw
     dossier = Path(dossier)
     largeur, marge = round(hauteur*.9), 26
@@ -187,7 +191,7 @@ def assembler(dossier, hauteur=300):
                     trait.rectangle((*case, case[0]+largeur-2, case[1]+hauteur-1), fill=(70, 70, 74))
                     continue
                 with Image.open(fichier) as image:
-                    vue = image.convert('RGB')
+                    vue = image.convert('RGB').crop(zone or (0, 0, *image.size))
                     # Le personnage est au centre : on garde la hauteur entière et la même proportion partout.
                     demi = min(vue.width, vue.height*largeur/hauteur)/2
                     vue = vue.crop((round(vue.width/2-demi), 0, round(vue.width/2+demi), vue.height))
@@ -201,4 +205,4 @@ def assembler(dossier, hauteur=300):
 
 
 if __name__ == '__main__':
-    print(*assembler(sys.argv[1]), sep='\n')
+    print(*assembler(sys.argv[1], tuple(map(int, sys.argv[2:6])) or None), sep='\n')

@@ -127,30 +127,37 @@ def appuis(voie):
                 rapport['appuis'].append(dict(os=pieds[i]['os'], points=trace,
                                               derive_cm=mouvement.derive([pt[1:] for pt in trace])))
             traces[i] = []
-        t0 = time.perf_counter()
-        depart = p.get_actor_location()
-        image = 0
-        while depart.x-p.get_actor_location().x < 1000:
-            t = time.perf_counter()-t0
-            if t > 6. or s.pawn != p or not g._astra_actif:
-                raise RuntimeError('Parcours interrompu ou obstacle sur le quai')
-            lateral()
-            p.add_movement_input(u.Vector(-1, 0, 0), 1., False)
-            pos = g.actor.get_actor_location()
-            v = p.get_velocity()
-            stable = abs(v.x+s.base_speed) <= 5. and abs(v.y)<5 and not p.character_movement.is_falling()
-            for i, f in enumerate(pieds):
-                pied = c.get_socket_location(f['os'])
-                if stable and abs(pied.z-pos.z-f['hauteur']) < 4.:
-                    traces[i].append([t, pied.x, pied.y])
+        def passage(photos):
+            """Dix mètres de course. Une capture fige le jeu : les photos ont donc leur propre passage."""
+            p.character_movement.stop_movement_immediately()
+            p.set_actor_location(depart, False, True)
+            t0, image = time.perf_counter(), 0
+            while depart.x-p.get_actor_location().x < 1000:
+                t = time.perf_counter()-t0
+                if t > (12. if photos else 6.) or s.pawn != p or not g._astra_actif:
+                    raise RuntimeError('Parcours interrompu ou obstacle sur le quai')
+                lateral()
+                p.add_movement_input(u.Vector(-1, 0, 0), 1., False)
+                pos = g.actor.get_actor_location()
+                v = p.get_velocity()
+                stable = (abs(v.x+s.base_speed) <= 5. and abs(v.y) < 5
+                          and not p.character_movement.is_falling())
+                if photos:
+                    if stable and image < 5 and t > .55+.16*image:
+                        fichier = (sortie/('Profil'+str(image)+'.png')).as_posix()
+                        u.SystemLibrary.execute_console_command(s.world, 'Shot filename="'+fichier+'"', s.pc)
+                        image += 1
                 else:
-                    terminer(i)
-            if stable and image < 5 and t > .55+.16*image:
-                fichier = (sortie/('Profil'+str(image)+'.png')).as_posix()
-                u.SystemLibrary.execute_console_command(s.world, 'Shot filename="'+fichier+'"', s.pc)
-                image += 1
-            rapport['images'] += 1
-            yield
+                    for i, f in enumerate(pieds):
+                        pied = c.get_socket_location(f['os'])
+                        if stable and abs(pied.z-pos.z-f['hauteur']) < 4.:
+                            traces[i].append([t, pied.x, pied.y])
+                        else:
+                            terminer(i)
+                    rapport['images'] += 1
+                yield
+        depart = p.get_actor_location()
+        yield from passage(False)
         for i in range(2):
             terminer(i)
         rapport['vitesse_cm_s'] = s.base_speed
@@ -158,6 +165,7 @@ def appuis(voie):
             raise RuntimeError('Nombre insuffisant d’appuis mesurables')
         rapport['maximum_cm'] = max(a['derive_cm'] for a in rapport['appuis'])
         rapport['objectif'] = rapport['maximum_cm'] <= 3.
+        yield from passage(True)
         if len(list(sortie.glob('Profil*.png'))) < 5:
             raise RuntimeError('Captures incomplètes')
 
