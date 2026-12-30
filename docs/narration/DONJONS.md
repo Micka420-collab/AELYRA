@@ -68,7 +68,7 @@ Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour d
 
 - **Qui c’est** : La consigne d’un garde, répétée si longtemps qu’elle tient debout toute seule.
 - **Ce qu’il veut** : Qu’on vienne le relever.
-- **Comment cela se voit au combat** : Il défend la porte, jamais lui-même. Dès que quelqu’un se met à côté de lui au lieu d’en face, il ralentit.
+- **Comment cela se voit au combat** : Il défend la porte, jamais lui-même. Qui se met à côté de lui, comme pour la relève, voit presque tous ses coups passer devant.
 
 À l’entrée :
 

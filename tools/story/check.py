@@ -3,6 +3,7 @@
 Lancer depuis la racine : python -m tools.story.check
 """
 import sys
+from itertools import permutations
 
 from . import texts
 from .data import CROSSING, DATA, DUNGEON, LEANS, MEETING, MISSION, ROOT, RUIN, TITAN, VOIES, WEEKS, load_rows, load_scripts, read, table
@@ -105,6 +106,12 @@ def branches(scripts):
                   f"{qid} : une quête entière dépend d'une voie, d'une conviction ou d'une issue, rien d'autre")
             out.setdefault((script["opens_week"], next(iter(script["when"]))), []).append(qid)
     return out
+
+
+def caught_up(scripts):
+    """Quêtes de plus pour qui change de camp à la dernière occasion : l'accueil du nouveau, et ce qu'il y a déjà fait."""
+    last = max(s["opens_week"] for s in scripts.values() if any(o["lean"] for step in s["steps"] for o in step["options"]))
+    return sum(key == "lean" and week < last for week, key in branches(scripts))
 
 
 def check_calendar(data, graph):
@@ -227,10 +234,11 @@ def check_requests(data):
     check(set(asked) <= foes | gifts, f"Demande dont l'histoire n'a pas besoin : {sorted(set(asked) - foes - gifts)}")
 
 
-def picker(lean, shift):
-    """Joueur simulé : suit une conviction quand on la lui propose, varie ses autres choix."""
+def picker(lean, shift, change=None):
+    """Joueur simulé : suit une conviction quand on la lui propose, varie ses autres choix. `change` : (quête, nouveau camp)."""
     def pick(quest_id, step, options):
-        loyal = [o for o in options if o["lean"] == lean]
+        camp = change[1] if change and quest_id == change[0] else lean
+        loyal = [o for o in options if o["lean"] == camp]
         return (loyal or options)[(shift + len(quest_id)) % len(loyal or options)]["id"]
     return pick
 
@@ -256,6 +264,10 @@ def check_years(data, graph, last_week):
         check(all(diary[:last_week]), f"{who} : une semaine sans rien de neuf")
         purse.add((state.gold, len(state.items)))
     check(len(purse) == 1, "Deux joueurs aussi assidus ne gagnent pas autant")
+    turn = max((q for q, s in data["scripts"].items() if any(o["lean"] for step in s["steps"] for o in step["options"])), key=graph.week)
+    for before, after in permutations(LEANS, 2):
+        state, _ = play_year(graph, data["events"], VOIES[0], picker(before, 0, (turn, after)), results)
+        check(state.lean == after and len(state.done) == len(everyone) + sets + caught_up(data["scripts"]), f"{before} puis {after} : l'accueil du nouveau camp manque")
     main = {q for q in data["scripts"] if data["quests"][q]["mandatory"]}
     for voie in VOIES:
         state, _ = play_year(graph, data["events"], voie, picker("none", 0), results, optional=False)

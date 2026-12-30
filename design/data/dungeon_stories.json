@@ -65,7 +65,7 @@
           "name": "Le Casque rouge",
           "who": "La consigne d’un garde, répétée si longtemps qu’elle tient debout toute seule.",
           "wants": "Qu’on vienne le relever.",
-          "tell": "Il défend la porte, jamais lui-même. Dès que quelqu’un se met à côté de lui au lieu d’en face, il ralentit.",
+          "tell": "Il défend la porte, jamais lui-même. Qui se met à côté de lui, comme pour la relève, voit presque tous ses coups passer devant.",
           "enter": [
             {"id": "l01", "speaker": "narrator", "text": "Il ne dit pas « halte ». Il dit : « Relève ? » Et il attend la réponse, l’arme levée, avec un peu d’espoir."},
             {"id": "l02", "speaker": "narrator", "text": "Ce n’est pas Evrard. Evrard dîne au phare. C’est la consigne d’Evrard, qui n’a pas trouvé la sortie.", "when": {"flag": ["name_evrard"]}}

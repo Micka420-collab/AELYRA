@@ -256,7 +256,7 @@ Cette nuit, pour la première fois, des gens d’en haut tiendront la porte et d
 
 - *Récit* : Minuit passe. Tout le quai tend l’oreille. Pas un coup. On se regarde. Quelqu’un commence à s’inquiéter.
 - **Ysmée** : Ils ne frappent pas. … Ils ne frappent pas parce qu’on leur a ouvert. Ils dorment. Toute une ville qui dort, vous entendez ça ?
-- *Récit* : Sous vos pieds, le Titan ralentit. Il pose le pas suivant tout doucement, comme on traverse une chambre.
+- *Récit* : Sous vos pieds, le Titan ne marchait déjà plus. Il se débrouille quand même pour faire moins de bruit, comme on traverse une chambre.
 
 ## Quêtes secondaires
 

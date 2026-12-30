@@ -45,7 +45,8 @@ RUIN = {"id": REQUIRED, "zone_id": REQUIRED, "name": REQUIRED, "day": None, "by"
 TITAN = {"id": REQUIRED, "name": REQUIRED, "order": REQUIRED, "zone_id": None, "npc_id": REQUIRED, "crew": [], "seen": None,
          "visit": REQUIRED, "unveil": REQUIRED, "people": REQUIRED, "word": REQUIRED, "far": REQUIRED, "gait": REQUIRED,
          "custom": REQUIRED, "market": REQUIRED, "home": REQUIRED, "ferry": None, "secret": REQUIRED, "walk": REQUIRED}
-WALK = {"kind": REQUIRED, "text": REQUIRED, "weeks": [1, WEEKS], "when": None}
+# Une marche peut réécrire, tant qu'elle dure, ce que la fiche dit de la ville.
+WALK = {"kind": REQUIRED, "text": REQUIRED, "weeks": [1, WEEKS], "when": None} | dict.fromkeys(("far", "gait", "custom", "market", "home", "ferry"))
 CROSSING = {"id": REQUIRED, "titans": REQUIRED, "meet": REQUIRED, "stop": None, "call": REQUIRED, "honor": REQUIRED, "scenes": REQUIRED}
 SCENE = {"id": REQUIRED, "weeks": REQUIRED, "when": None, "at": None, "dialogue": REQUIRED}
 

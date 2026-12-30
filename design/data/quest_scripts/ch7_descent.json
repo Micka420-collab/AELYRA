@@ -1483,7 +1483,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Minuit passe. Tout le quai tend l’oreille. Pas un coup. On se regarde. Quelqu’un commence à s’inquiéter."},
             {"id": "l02", "speaker": "ysmee", "text": "Ils ne frappent pas. … Ils ne frappent pas parce qu’on leur a ouvert. Ils dorment. Toute une ville qui dort, vous entendez ça ?"},
-            {"id": "l03", "speaker": "narrator", "text": "Sous vos pieds, le {titan} ralentit. Il pose le pas suivant tout doucement, comme on traverse une chambre."}
+            {"id": "l03", "speaker": "narrator", "text": "Sous vos pieds, le {titan} ne marchait déjà plus. Il se débrouille quand même pour faire moins de bruit, comme on traverse une chambre."}
           ]
         }
       ]

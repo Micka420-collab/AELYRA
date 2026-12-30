@@ -269,8 +269,9 @@ def titan(reader, row):
     out = [f'### {row["order"]}. {row["name"]}', "", f'- **Lieu** : {place} `{row["id"]}`', f'- **Ses voix** : {crew}']
     for w in row["walk"]:
         first, last = w["weeks"]
-        cond = reader.when(w["when"]) or (f"semaines {first} à {last}" if [first, last] != [1, WEEKS] else "")
+        cond = ", ".join(x for x in (reader.when(w["when"]), f"semaines {first} à {last}" if [first, last] != [1, WEEKS] else "") if x)
         out.append(f'- **Où elle est**{f" *({cond})*" if cond else ""} : {reader.say(w["text"])}')
+        out += [f"  - {label}, alors : {reader.say(w[k])}" for k, label in KNOWN.items() if w.get(k)]
     out += [f'- **{after(row["seen"]) if row["seen"] else "Dès le premier jour"}**', *known(("far", "gait"))]
     out += [f'- **{after(row["visit"])}**', *known(AFTER_VISIT)]
     return [*out, f'- **{after(rules["word_quest"])}**, son mot : « {reader.say(row["word"])} »',

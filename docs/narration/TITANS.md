@@ -22,7 +22,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Après « La voile d’Oréa »**
   - Ses habitants : les Oréens
   - Sa coutume : On garde derrière la porte un sac tout prêt : une corde, une bougie, deux tartines. On ne sait plus pour aller où.
-  - Son marché : Au quai, on achète ce que les quatre autres déposent au Môle. Il faut courir un peu pour avoir sa monnaie.
+  - Son marché : Au quai, on achète ce que les autres villes déposent au Môle. Il faut courir un peu pour avoir sa monnaie.
   - Y habiter : Les tableaux tiennent de nouveau droit aux murs. Le matin, on se lève, on attend le pas, et l’on se cogne au lit.
 - **Après « Huit cases »**, son mot : « attends »
 - **Après « Tout va bien »**, son secret : Le sac derrière la porte était pour la relève. Un soir, on a dit aux six autres : « Relève faite. » Personne n’était descendu.
@@ -32,7 +32,16 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Lieu** : Halmyre `titan_halmyre`
 - **Ses voix** : Ilévane
 - **Où elle est** *(tant que le vote « La tempête des serments » n’est pas tranché)* : Au fond, juste sous le quai d’Oréa. Elle n’a pas bougé depuis huit cents ans.
-- **Où elle est** *(une fois le vote « La tempête des serments » tranché)* : Son dos est remonté à fleur d’eau, couvert de toits. Couchée, elle regarde un endroit du ciel où il n’y a rien.
+- **Où elle est** *(une fois le vote « La tempête des serments » tranché, semaines 13 à 39)* : Son dos est remonté à fleur d’eau, couvert de toits. Couchée, elle regarde un endroit du ciel où il n’y a rien.
+  - De loin, alors : Des toits qui sortent de l’eau, bien alignés, comme pour une visite. Les mouettes ont mis trois jours à oser s’y poser.
+- **Où elle est** *(semaines 40 à 43)* : Son dos affleure, couvert de toits. En bas, la ville dort enfin des nuits entières. Elle, elle garde les yeux ouverts.
+  - De loin, alors : Des toits à fleur d’eau, et de petites lampes qui descendent le soir. À l’aube, il en remonte autant. On compte, depuis le quai.
+  - Sa démarche, alors : Elle ne marche pas, et elle ne frappe plus : on lui a ouvert. La nuit, sous le quai, on entend toute une ville ronfler.
+  - Sa coutume, alors : On y dort à tour de rôle, et le tour est enfin arrivé. Des gens d’en haut tiennent la porte. On leur laisse le thé au chaud.
+- **Où elle est** *(semaines 44 à 52)* : Une grande patte s’est calée contre son dos. Alors elle a fermé les yeux, pour la première fois depuis huit cents ans.
+  - De loin, alors : Des toits à fleur d’eau et, tout contre eux, une lumière qui ne s’éteint plus. La nuit, on dirait que quelqu’un veille à son chevet.
+  - Sa démarche, alors : Elle dort. Si l’on se tait tous en même temps, on sent le quai monter et descendre, à peine. Les barques, elles, le savent.
+  - Sa coutume, alors : Des gens d’en haut tiennent la porte, trois heures chacun. En bas, il a fallu réapprendre les grasses matinées. C’est revenu très vite.
 - **Après « Les Portes Oubliées »**
   - De loin : On n’en voit rien. Un endroit où la sonde accroche toujours et, les nuits sans vent, de la lumière dans l’eau.
   - Sa démarche : Elle ne marche pas. Elle frappe. Un coup de plus que la marée, toutes les nuits, depuis huit cents ans.
@@ -48,7 +57,11 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 - **Lieu** : Ostrelle `titan_ostrelle`
 - **Ses voix** : Anatole, Zélie
-- **Où elle est** : Elle suit Le Sillon, à l’heure. Un jour, elle a eu de l’avance. Toute la ville en parle encore à voix basse.
+- **Où elle est** *(tant que le vote « La plaie de Cindre » n’est pas tranché)* : Elle suit Le Sillon, à l’heure. Un jour, elle a eu de l’avance. Toute la ville en parle encore à voix basse.
+- **Où elle est** *(si « Le Titan debout » ou si « Mille mains » ou si « La marée chaude »)* : Elle suit Le Sillon, à l’heure. Quand elle croise Cindre, elle s’attarde trois secondes de trop, et les rattrape avant le soir.
+- **Où elle est** *(si « La cité couchée »)* : Elle suit Le Sillon, à l’heure, avec cinq mille personnes de plus à bord. Elle n’a pas ralenti. Elle marche plus doucement.
+  - Son marché, alors : Le marché ouvre à sept heures. À côté des étals, une table où tout est gratuit, pour Cindre. Elle, elle ne ferme pas à midi.
+  - Y habiter, alors : Un seul réveil pour toute la rue, et deux familles par palier. Les disputes de voisins sont de huit heures à huit heures dix.
 - **Dès le premier jour**
   - De loin : Une montagne en escalier, droite comme une règle, avec une horloge à chaque étage. Elles sont toutes d’accord.
   - Sa démarche : Des pas égaux, à la seconde près. Les pêcheurs y règlent leur montre, et les bébés d’Oréa leur sommeil.
@@ -83,9 +96,28 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Ses voix** : Olympe, Brune
 - **Où elle est** *(tant que le vote « La plaie de Cindre » n’est pas tranché)* : Elle suit Le Sillon en toussant. À bord, personne ne relève. On dit que c’est le charbon.
 - **Où elle est** *(si « Le Titan debout »)* : Elle suit Le Sillon parce qu’elle en a envie. Elle ralentit devant ce qui lui plaît : les enfants, les feux, Oréa.
+  - De loin, alors : Un dos noir, tout propre, sans son nuage. Les gens du quai ont mis une semaine à la reconnaître.
+  - Sa démarche, alors : Un pas souple, et plus de hoquet. Parfois, elle saute une flaque. Toute la ville tient alors sa soupe à deux mains.
+  - Y habiter, alors : Des murs tièdes, un toit noir, et quelqu’un qui balaie devant ta porte. Il ne tombe plus de cendre. Ce n’était donc pas pour la cendre.
+  - Pour la rejoindre, alors : Sa barque, La Proprette, est repeinte en blanc tous les lundis. Le mardi, elle est encore blanche. On fait la queue pour voir ça.
 - **Où elle est** *(si « Mille mains »)* : Elle suit Le Sillon, portée par mille personnes. Elle ne tousse plus qu’au réveil.
+  - De loin, alors : Un dos noir, des forges allumées, et un seul petit nuage, le matin. Il ne la suit plus. Il lui dit au revoir.
+  - Sa démarche, alors : Un pas posé, celui de quelqu’un qu’on aide à marcher. À la quinte du réveil, mille voix répondent : « À tes souhaits. »
+  - Sa coutume, alors : La file mène à un registre. On y donne un petit souvenir par an, un dont on ne se sert pas. On te le raconte ensuite, pour vérifier.
+  - Pour la rejoindre, alors : Sa barque, La Proprette, est repeinte en blanc tous les lundis. Le mardi, elle a une tache, une seule. On l’a baptisée.
 - **Où elle est** *(si « La marée chaude »)* : Elle suit Le Sillon dans un nuage de vapeur. Derrière elle, les mouettes sont propres.
+  - De loin, alors : Un dos noir dans un grand nuage blanc. On l’entend siffler avant de la voir, comme une bouilloire.
+  - Sa démarche, alors : Un pas mouillé. Derrière elle, l’eau des empreintes est à la bonne température. Il faut réserver.
+  - Son marché, alors : Les forges du bas sont sous l’eau. Celles du haut vendent du verre, très cher, un peu de travers. On te demande, l’air de rien, s’il est réussi.
+  - Y habiter, alors : Des murs tièdes, une source chaude au bout de la rue, et quelqu’un qui te tend une serviette. Il fait semblant de l’avoir trouvée.
+  - Pour la rejoindre, alors : Sa barque, La Proprette, n’est plus repeinte : la vapeur la lave en chemin. Le peintre s’ennuie. Il fait des mouettes sur la coque.
 - **Où elle est** *(si « La cité couchée »)* : Couchée à l’horizon. Elle respire. Les trois autres font un détour, pour ne pas la réveiller.
+  - De loin, alors : Une colline noire et penchée, sans fumée. La nuit, des lampes vont et viennent dessus. On la soigne.
+  - Sa démarche, alors : Plus de pas. Un souffle, qu’on entend du quai quand le vent tombe. À cette heure-là, on parle plus bas.
+  - Sa coutume, alors : La file s’est reformée à Ostrelle, dans l’ordre. Chaque matin, les dix premiers reviennent soigner leur Titan, puis se remettent à la fin.
+  - Son marché, alors : Le marché se tient au pied de la pente, pour les équipes de soin. Les pelles n’y coûtent plus rien. Personne n’en parle, et tout le monde le sait.
+  - Y habiter, alors : Les maisons penchent, mais les clés tournent. On entre par la fenêtre du haut. Devant les portes, quelqu’un balaie encore, en biais.
+  - Pour la rejoindre, alors : La Proprette n’est plus repeinte le lundi. Elle porte de la soupe, des brosses, et des pansements larges comme des rues.
 - **Dès le premier jour**
   - De loin : On la voit surtout la nuit : un dos noir, des forges allumées, et un nuage qui la suit comme un chien.
   - Sa démarche : Elle tousse, elle a le hoquet, elle repart. Dans ses pas, l’eau est tiède. On y lave son linge, et on le regrette.
@@ -121,6 +153,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Ses voix** : Nacre
 - **Où elle est** *(semaines 1 à 43)* : Au large. On n’en voit que la lampe, qui fait le grand tour. Personne ne l’a jamais vue de près.
 - **Où elle est** *(semaines 44 à 52)* : Tout près, à présent. Elle a calé une patte contre un grand dos couvert de toits, et baissé sa lampe. Personne n’est encore monté à bord.
+  - De loin, alors : Une lampe grosse comme une maison et, derrière, une forme immense. On l’avait toujours prise pour la nuit.
 - **Dès le premier jour**
   - De loin : Une lampe, la nuit, au ras de l’horizon. Elle fait le même tour que les autres, mais par l’extérieur.
   - Sa démarche : On ne l’entend pas. Quand un pêcheur la salue, la lampe baisse d’un cran, comme on hoche la tête.
