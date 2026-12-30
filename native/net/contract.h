@@ -475,7 +475,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace ledger_up
 
-// Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser.
+// Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais.
 namespace ledger_down {
 
 struct Hello { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t server_ms = 0; uint64_t opened_ms = 0; };

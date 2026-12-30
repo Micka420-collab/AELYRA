@@ -34,7 +34,8 @@ impl Realm {
             return;
         }
         let Some(p) = self.people.get(who) else { return };
-        let (Some(ledger), false) = (self.ledger, p.in_flight >= self.rules.in_flight) else {
+        // Avant le réveil, nous ne savons pas encore si elle est dans le monde : elle redemandera.
+        let (Some(ledger), true) = (self.ledger, self.awake() && p.in_flight < self.rules.in_flight) else {
             self.again(who, key, self.rules.resend_ms());
             return;
         };
@@ -208,8 +209,8 @@ impl Realm {
                 let r = self.runs.entry(run.clone()).or_insert_with(|| Run { dungeon, members: Default::default(), scene: None, fetch: fresh, over: false });
                 r.members = members.into_iter().collect();
                 r.over = false;
-                if fresh {
-                    self.open_run(&run);
+                if fresh && self.awake() {
+                    self.open_run(&run); // sinon au réveil : un serveur encore muet a peut-être déjà cette salle
                 }
             }
             LedgerUp::Over { run } => self.run_over(&run),
@@ -242,9 +243,10 @@ impl Realm {
         self.send(ledger, &msg, false);
     }
 
-    /// Dit au grand livre où se trouve cette personne, vu du Royaume.
+    /// Dit au grand livre où se trouve cette personne, vu du Royaume. Avant le réveil nous n'en savons rien de sûr : une
+    /// vieille copie dirait qu'elle est sortie de son donjon.
     pub(crate) fn tell_place(&mut self, who: &str) {
-        let Some(link) = self.ledger else { return };
+        let Some(link) = self.ledger.filter(|_| self.awake()) else { return };
         let at = self.people.get(who).and_then(|p| p.seat.here()).and_then(|s| self.scenes.get(&s));
         let (region, run) = at.map_or_else(Default::default, |s| (self.rules.regions[s.region].id.clone(), s.run.clone()));
         self.send(link, &LedgerDown::Place { who: who.to_owned(), region, run }, false);

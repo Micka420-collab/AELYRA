@@ -27,6 +27,7 @@ from .views import VIEWS, Board, Follower
 HOUR = 3_600_000                                   # une heure du monde, en millisecondes
 SEAL_H, SUMS_H = 1 / 12, 1 / 60                    # un sceau toutes les cinq minutes, un compte des soldes chaque minute
 KEEP_DAYS = 3                                      # au-delà, une demande ou un fait renvoyé est refusé, jamais rejoué
+REFUSALS = 64                                      # derniers refus gardés par personne : bien plus qu'un jeu n'en a en route à la fois
 PERSON = re.compile(r"c:[A-Za-z0-9_-]{1,22}")      # comme `keys::good_who` du Royaume
 LETTERS = {**CHECKS, "f": lambda v: type(v) in (int, float) and math.isfinite(v) and 0 <= v < 1e6,
            "w": lambda v: type(v) is str and PERSON.fullmatch(v) is not None, "p": lambda v: type(v) is list and len(v) <= 100 and all(LETTERS["w"](x) for x in v),
@@ -88,6 +89,7 @@ class Books:
         self.present = set()                       # personnages dans le monde en ce moment
         self.told = {}                             # personnage -> derniers liens envoyés au Royaume
         self.noted = {}                            # personnage -> origine d'un fait -> (numéro, jour, réponse)
+        self.turned = {}                           # personnage -> clé -> réponse, pour ses derniers refus
         self.within, self.gone = {}, {}            # personnage -> donjon où on l'a vu ; donjon -> sortis pendant un combat
         self.ended = set()                         # donjons dont la fin a été dite
         self.board, self.follower, self.kept = Board(g.market), Follower(self.w), {}
@@ -139,16 +141,20 @@ class Books:
         self.away = why
 
     def _act(self, n, who, key, command, args, recall):
-        """Une demande déjà faite redit toujours sa réponse, même quand rien de neuf n'est permis : « refusé » doit rester vrai."""
+        """Une réponse ne change plus. Une demande faite le redit, même quand rien de neuf n'est permis. Une demande refusée le
+        reste : sa copie, partie avant que la personne lise « refusé », pourrait sinon passer un instant plus tard."""
         self.count["acts"] += 1
         known = key in self.w.done.get(World.day_of(key), {}).get(who, {})
-        if known or not (recall or self.stopped):
+        turned = self.turned.setdefault(who, {})
+        if known or not (recall or self.stopped or key in turned):
             answer = self._try(command, lambda: self.game.do(key, who, command, *args))
             self._after(command, who, args, answer)
-        elif recall:
-            answer = (False, None, "Entre d’abord dans le monde.")
         else:
-            answer = (False, None, "Le comptoir est fermé un moment, pour vérification.")
+            answer = turned.get(key) or (False, None, "Entre d’abord dans le monde." if recall else "Le comptoir est fermé un moment, pour vérification.")
+        if not (answer[0] or known):
+            turned[key] = answer
+            if len(turned) > REFUSALS:
+                del turned[next(iter(turned))]
         self._did(n, answer)
 
     def _ask(self, n, who, view, args):
@@ -573,6 +579,7 @@ class Books:
         self.follower.shorter(len(gone["rows"]))
         self.log("archive", rows=len(gone["rows"]), seal=gone["seals"][-1][1])
         self.kept.clear()
+        self.turned = {who: rows for who, rows in self.turned.items() if rows and who in self.present}
         for who, rows in list(self.noted.items()):
             self.noted[who] = rows = {o: r for o, r in rows.items() if r[1] >= old}
             if not rows:

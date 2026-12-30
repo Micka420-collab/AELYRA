@@ -109,6 +109,8 @@ class Socket:
             if len(buf) < start + size:
                 break
             body, kind, last = bytes(buf[start:start + size]), first & 15, first & 0x80
+            if out and kind == 8:
+                break                              # ce qui précède l'adieu compte encore : c'est là qu'on dit pourquoi
             at = start + size
             if kind > 7:
                 if not last or size > 125 or kind == 8:

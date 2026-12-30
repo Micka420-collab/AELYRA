@@ -914,7 +914,7 @@ impl Wire for LedgerUp {
     }
 }
 
-/// Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser.
+/// Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LedgerDown {
     Hello { contract: u64, server_ms: u64, opened_ms: u64 },

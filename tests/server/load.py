@@ -37,14 +37,6 @@ def used(pid):
     return (int(row[11]) + int(row[12])) / TICKS, int(row[21]) * resource.getpagesize() / 1e6
 
 
-def rows(rig, name, kind):
-    out = []
-    for line in rig.log(name).splitlines():
-        if line.startswith("{") and '"%s"' % kind in line:
-            out.append(json.loads(line))
-    return out
-
-
 def run(scene, players, zones, seconds, slots=8, beasts=300, ramp=40.0, cuts=0.1, seed=1, change=(), first=1, spread=True):
     # Tout le monde vient ici de la même adresse : la limite par adresse se mesure à part.
     with Rig(change=(*change, ('"per_address": 64, "new_per_s": 4, "new_burst": 80', '"per_address": 20000, "new_per_s": 1000, "new_burst": 5000')) if spread else change) as rig:
@@ -72,11 +64,11 @@ def run(scene, players, zones, seconds, slots=8, beasts=300, ramp=40.0, cuts=0.1
         worked, count = m.get("aelyra_handle_seconds_sum", 0), m.get("aelyra_handle_seconds_count", 0)
         out["realm"]["handle_us"] = round(1e6 * worked / max(count, 1), 2)
         out["realm"]["queue_ms"] = {q: bucket(m, "aelyra_queue_seconds", float(q)) for q in ("0.5", "0.99")}
-        out["zones"] = {n: [{k: r[k] for k in ("players", "bodies", "p50_ms", "p95_ms", "p99_ms", "worst_ms", "late", "out_kbit_s", "kills", "owed")} for r in rows(rig, n, "mesure")][-4:] for n in names}
-        out["faults"] = [r["text"] for n in names for r in rows(rig, n, "défaut")][:20]
+        out["zones"] = {n: [{k: r[k] for k in ("players", "bodies", "p50_ms", "p95_ms", "p99_ms", "worst_ms", "late", "out_kbit_s", "kills", "owed")} for r in rig.rows(n, "mesure")][-4:] for n in names}
+        out["faults"] = [r["text"] for n in names for r in rig.rows(n, "défaut")][:20]
         rig.stop("livre")
-        out["audit"] = (rows(rig, "livre", "fin") or [{"audit": "pas de fin"}])[-1]["audit"]
-        out["ledger"] = {k: v for r in rows(rig, "livre", "mesure") for k, v in r.items() if k in ("busy", "worst_ms", "acts", "facts", "asks", "refused", "errors")}
+        out["audit"] = (rig.rows("livre", "fin") or [{"audit": "pas de fin"}])[-1]["audit"]
+        out["ledger"] = {k: v for r in rig.rows("livre", "mesure") for k, v in r.items() if k in ("busy", "worst_ms", "acts", "facts", "asks", "refused", "errors")}
     return out
 
 

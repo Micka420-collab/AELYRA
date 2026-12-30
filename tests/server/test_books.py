@@ -33,13 +33,31 @@ class Once(unittest.TestCase):
 
     def test_demande_refusee_pour_chaque_defaut(self):
         d, before = self.d, dict(self.d.w.gold)
-        for key, command, *args in [("sans-date", "bank.deposit", 1), ("0:a", "bank.steal", 1), ("0:a", "world.grant", A, 9), ("0:a", "bank.deposit"), ("0:a", "bank.deposit", 1, 2),
+        for n, (key, command, *args) in enumerate([("sans-date", "bank.deposit", 1), ("0:a", "bank.steal", 1), ("0:a", "world.grant", A, 9), ("0:a", "bank.deposit"), ("0:a", "bank.deposit", 1, 2),
                                     ("0:a", "bank.deposit", True), ("0:a", "bank.deposit", 1.5), ("0:a", "bank.deposit", -5), ("0:a", "bank.deposit", 10 ** 12), ("0:a", "bank.deposit", None),
-                                    ("0:a", "bank.deposit", [1]), ("0:a", "bank.deposit", {"gold": 1}), ("5:a", "bank.deposit", 1), ("0:a", "bank.withdraw", 1)]:
-            ok, result, why = d.act(A, command, *args, key=key)
+                                    ("0:a", "bank.deposit", [1]), ("0:a", "bank.deposit", {"gold": 1}), ("5:a", "bank.deposit", 1), ("0:a", "bank.withdraw", 1)]):
+            ok, result, why = d.act(A, command, *args, key=key + str(n))
             self.assertFalse(ok, (key, command, args))
             self.assertTrue(result is None and why and "Erreur interne" not in why, why)
         self.assertEqual((dict(d.w.gold), d.b.count["errors"]), (before | {"b:" + A: 0}, 0))
+
+    def test_un_refus_ne_change_plus(self):
+        """La copie d'une demande refusée peut arriver quand elle passerait : la personne a déjà lu « refusé », donc rien ne se fait."""
+        d = self.d
+        poor = d.act(A, "bank.withdraw", 50, key="0:tôt".replace("ô", "o"))
+        self.assertFalse(poor[0])
+        d.good(d.act(A, "bank.deposit", 300))
+        self.assertEqual(d.act(A, "bank.withdraw", 50, key="0:tot"), poor)
+        self.assertTrue(d.act(A, "bank.withdraw", 50, key="0:tard")[0], "une nouvelle demande passe")
+        away = d.act(B, "bank.deposit", 1, key="0:loin", recall=True)
+        self.assertEqual((away, d.act(B, "bank.deposit", 1, key="0:loin")), ((False, None, "Entre d’abord dans le monde."),) * 2)
+        self.assertEqual(d.act(A, "bank.withdraw", 50, key="0:tard", recall=True), (True, None, ""), "déjà faite : elle le redit, même de loin")
+        for n in range(200):
+            d.act(B, "bank.withdraw", 9, key="0:%d" % n)
+        self.assertEqual((len(d.b.turned[B]), d.w.gold["b:" + A]), (64, 250))
+        d.tell("place", who=B, region="", run="")
+        d.wait(hours=25)
+        self.assertNotIn(B, d.b.turned)
 
     def test_fait_renvoye(self):
         d = self.d

@@ -174,6 +174,8 @@ struct Client {
 struct Books {
     link: Option<Link>,
     done: HashMap<(String, String), String>,
+    /// Demandes refusées : elles le restent, même si la même clé revient quand elle aurait pu passer.
+    turned: BTreeSet<(String, String)>,
     deeds: HashMap<String, u32>,
     party: HashMap<String, u64>,
     place: HashMap<String, (String, String)>,
@@ -537,12 +539,16 @@ impl Storm {
         }
     }
     fn down_send(&mut self, link: Link, bytes: Vec<u8>) {
-        if self.trace.is_some()
-            && let Some(PeerId::Host(h)) = self.pipes.get(&link).map(|p| p.peer)
+        if let Some(PeerId::Host(h)) = self.pipes.get(&link).map(|p| p.peer)
             && let Ok(msg) = ZoneDown::decode(&bytes)
             && !matches!(msg, ZoneDown::Beat { .. })
         {
             self.note(|| format!("<- z{h} {msg:?}"));
+            if let ZoneDown::Expect { who, .. } = &msg
+                && self.realm.as_ref().is_some_and(|r| !r.awake())
+            {
+                self.fail(format!("{who} est placé dans z{h} alors qu’un serveur encore muet le tient peut-être"));
+            }
         }
         let lag = self.lag();
         let now = self.now;
@@ -801,12 +807,16 @@ impl Storm {
             }
             LedgerDown::Act { n, who, key, args, recall, .. } => {
                 let deed = args.first().and_then(Value::text).unwrap_or_default().to_owned();
-                let ok = b.done.contains_key(&(who.clone(), key.clone())) || !recall;
+                let poor = self.rng.within(0, 9) == 0; // comme une bourse vide : la même demande passerait peut-être un instant plus tard
+                let one = (who, key);
+                let ok = b.done.contains_key(&one) || !(recall || poor || b.turned.contains(&one));
                 if ok {
-                    b.done.entry((who, key)).or_insert_with(|| {
+                    b.done.entry(one).or_insert_with(|| {
                         *b.deeds.entry(deed.clone()).or_default() += 1;
                         deed
                     });
+                } else {
+                    b.turned.insert(one);
                 }
                 out.push(LedgerUp::Did { n, ok, result: Value::Null, why: String::new() });
             }

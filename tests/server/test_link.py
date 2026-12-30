@@ -126,6 +126,17 @@ class Link(unittest.TestCase):
         self.assertEqual(realm.heard, [(0x8A, b"salut"), *((0x82, b) for b in bodies)])
         line.close()
 
+    def test_les_derniers_mots_avant_l_adieu(self):
+        """« Un livre plus récent tient déjà la banque », suivi aussitôt de la fin : la raison doit être lue."""
+        away = C.encode("ledger_down", "away", {"why": "plus récent"})
+        realm = FakeRealm(lambda r: r.greet(frame(away) + frame(b"", 0x88)))
+        line, rows = call(realm)
+        self.assertEqual(rows or line.hear(), [away])
+        with self.assertRaisesRegex(Lost, "fermée"):
+            line.hear()
+        line.close()
+        realm.join()
+
     def test_trames_interdites(self):
         for name, bad in {"texte": frame(b"x", 0x81), "masquée": frame(b"x", mask=True), "extension": frame(b"x", 0xC2), "suite sans début": frame(b"x", 0x80), "deux débuts": frame(b"x", 0x02) + frame(b"y", 0x82),
                           "énorme": struct.pack("!BBQ", 0x82, 127, MESSAGE + 1), "énorme en morceaux": frame(bytes(MESSAGE), 0x02) + frame(b"y", 0x80), "fin": frame(b"", 0x88), "contrôle coupé": frame(b"x", 0x09)}.items():

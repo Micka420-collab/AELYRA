@@ -454,11 +454,16 @@ impl Realm {
         s.open = true;
         s.empty_since = self.now;
         let (region, run) = (s.region, s.run.clone());
-        if run.is_empty() {
-            self.pump(region);
+        if run.is_empty() { self.pump(region) } else { self.gather(&run) }
+    }
+    /// Appelle dans la salle ouverte d'une expédition ceux qui y sont attendus : une seule fois, à sa naissance, puis selon leur demande.
+    fn gather(&mut self, run: &str) {
+        let region = self.rules.instance;
+        let Some(id) = self.runs.get(run).and_then(|r| r.scene) else { return };
+        if !self.awake() || !self.scenes.get(&id).is_some_and(|s| s.open) {
             return;
         }
-        let Some(r) = self.runs.get_mut(&run) else { return };
+        let Some(r) = self.runs.get_mut(run) else { return };
         let fetch = std::mem::take(&mut r.fetch);
         for who in r.members.clone() {
             match self.people.get(&who).map(|p| (p.seat.here().is_some(), p.eager)) {
@@ -590,9 +595,10 @@ impl Realm {
         for id in empty {
             self.close_scene(id);
         }
-        let waiting: Vec<String> = self.runs.iter().filter(|(_, r)| r.scene.is_none() && r.fetch && !r.over).map(|(id, _)| id.clone()).collect();
+        let waiting: Vec<String> = self.runs.iter().filter(|(_, r)| r.fetch && !r.over).map(|(id, _)| id.clone()).collect();
         for run in waiting {
             self.open_run(&run);
+            self.gather(&run);
         }
     }
 

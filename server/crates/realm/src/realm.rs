@@ -375,6 +375,7 @@ pub struct Realm {
     pub(crate) queues: Vec<VecDeque<String>>,
     pub(crate) low_since: Vec<Option<Ms>>,
     pub(crate) awaited: BTreeSet<String>,
+    asleep: bool,
     pub(crate) ledger: Option<Link>,
     /// Naissance du dernier grand livre écouté. Un plus ancien ne le sera plus jamais.
     pub(crate) ledger_boot: u64,
@@ -406,6 +407,7 @@ impl Realm {
             queues: vec![VecDeque::new(); regions],
             low_since: vec![None; regions],
             awaited: birth.awaited.into_iter().collect(),
+            asleep: true,
             ledger: None,
             ledger_boot: birth.ledger_boot,
             asks: BTreeMap::new(),
@@ -813,6 +815,11 @@ impl Realm {
     pub(crate) fn wake(&mut self) {
         if !self.awaited.is_empty() {
             return;
+        }
+        if std::mem::take(&mut self.asleep) {
+            for who in self.people.values().filter(|p| p.seat.here().is_some()).map(|p| p.who.clone()).collect::<Vec<_>>() {
+                self.tell_place(&who);
+            }
         }
         self.scale();
         let eager: Vec<String> = self.people.values().filter(|p| p.eager && p.client.is_some()).map(|p| p.who.clone()).collect();

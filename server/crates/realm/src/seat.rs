@@ -8,6 +8,7 @@ use aelyra_wire::*;
 
 /// Au-delà, on arrête de chercher une autre couche et on laisse la personne réessayer.
 const TRIES: u8 = 3;
+const WAKING: &str = "Le royaume se réveille. Les portes rouvrent dans un instant.";
 const NO_ROOM: &str = "Aucune place pour ton donjon en ce moment. Réessaie dans une minute.";
 
 impl Realm {
@@ -377,6 +378,9 @@ impl Realm {
 
     /// Commence un passage : la place d'arrivée est retenue d'abord, la zone de départ est priée de rendre la personne ensuite.
     pub(crate) fn travel(&mut self, who: &str, region: RegionId, to: Option<SceneId>, door: &str) -> Result<(), String> {
+        if !self.awake() {
+            return Err(WAKING.into()); // un serveur encore muet tient peut-être un corps plus récent de cette personne
+        }
         let Some(p) = self.people.get(who) else { return Err("Inconnu".into()) };
         let Seat::Here { scene } = p.seat else { return Err("Un passage est déjà en cours.".into()) };
         let epoch = p.epoch;
