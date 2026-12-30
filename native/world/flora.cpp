@@ -330,7 +330,8 @@ Mesh Flora::tree(int si, int variant, int lod, bool solid, uint64_t seed) const 
         Rng leaf(key(seed, 642, si, variant, int64_t(n * stride)));
         const Bud& g = buds[std::min(buds.size() - 1, size_t(n * stride) / size_t(t.twigs))];
         const double size = s.leaf.size * grow * leaf.range(0.75, 1.25);
-        V3 axis = splay(g.dir, leaf.range(0.25, 1.15), leaf.u() * kTau);
+        const double open = leaf.range(0.25, 1.15), around = leaf.u() * kTau;
+        V3 axis = splay(g.dir, open, around);
         if (t.crown == "weep") axis = norm3(add(axis, {0, 0, -1.3}));
         if (needle) axis = norm3(add(axis, {0, 0, 0.5}));
         const V3 root = add(g.p, mul(axis, -0.12 * size));

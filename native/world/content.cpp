@@ -390,7 +390,8 @@ void World::stage_life() {
         auto gather = [&](V2 c, double radius, int sp, int count, bool fierce, Rng& rng, std::vector<Beast>& out) {
             const double body = dmax(0.7, recipe.species[size_t(sp)].length * 0.7);
             for (int n = 0; n < count; ++n) for (int t = 0; t < 40; ++t) {
-                const V2 p = c + polar(rng.u() * kTau, radius * std::sqrt(rng.u()));
+                const double a = rng.u() * kTau, away = radius * std::sqrt(rng.u());
+                const V2 p = c + polar(a, away);
                 if (!(walk.nearest(p) & kDry) || zone.nearest(p) != zi || road_d.linear(p.x, p.y) < 5) continue;
                 if (fierce && safe8_.linear(p.x, p.y) < recipe.safe_margin) continue;
                 bool clash = false;
@@ -454,7 +455,8 @@ void World::stage_life() {
                 h.drink = h.rest = p;
                 double water = 1e9, calm = 1e9;
                 for (int t = 0; t < 220; ++t) {
-                    const V2 q = p + polar(rng.u() * kTau, 30 + 210 * rng.u());
+                    const double a = rng.u() * kTau, away = 30 + 210 * rng.u();
+                    const V2 q = p + polar(a, away);
                     const size_t m = zone.near(q);
                     if (zone.v[m] != zi || !(walk.nearest(q) & kDry) || travel.v[m] > kFar / 2) continue;
                     const double dry = dmin(double(fresh8_.v[m]), 40 + dabs(double(coast.nearest(q)))) + 0.05 * dist(p, q);

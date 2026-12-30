@@ -18,7 +18,7 @@ struct Builder {
         d.rooms.push_back(r);
         return int(d.rooms.size()) - 1;
     }
-    int passage(RoomKind k = RoomKind::Passage) { return room(k, 2 + int(rng.below(3)), 2 + int(rng.below(3))); }
+    int passage(RoomKind k = RoomKind::Passage) { const int w = 2 + int(rng.below(3)), h = 2 + int(rng.below(3)); return room(k, w, h); }
     void link(int a, int b, LinkKind k = LinkKind::Open, int arg = -1) {
         Link l;
         l.a = a; l.b = b; l.kind = k; l.arg = arg;
@@ -122,7 +122,8 @@ struct Builder {
         rng.shuffle(hosts);
         for (int i = 0; i < rules.extras && i < int(hosts.size()); ++i) {
             const int kind = i % 3;
-            const int r = room(kind == 0 ? RoomKind::Cache : (kind == 1 ? RoomKind::Lore : RoomKind::Secret), 2 + int(rng.below(2)), 2 + int(rng.below(2)));
+            const int w = 2 + int(rng.below(2)), h = 2 + int(rng.below(2));
+            const int r = room(kind == 0 ? RoomKind::Cache : (kind == 1 ? RoomKind::Lore : RoomKind::Secret), w, h);
             link(hosts[size_t(i)], r, kind == 2 ? LinkKind::Secret : LinkKind::Open);
         }
         d.encounters = rules.encounters;

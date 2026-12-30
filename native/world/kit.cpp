@@ -22,7 +22,8 @@ void courses(Builder& b, Rng& r, double x0, double x1, double z0, double z1, dou
     for (int i = 0; i < rows; ++i) {
         const double a = mix(z0, z1, double(i) / rows), e = mix(z0, z1, double(i + 1) / rows);
         b.pen = shade(kIvory, r.range(0.9, 1.05));
-        b.block({(x0 + x1) / 2 + r.range(-0.02, 0.02), r.range(-0.02, 0.02), a}, x1 - x0 + r.range(-0.03, 0.03), thick + r.range(-0.05, 0.05), e - a - 0.02, 0, 1, 0.05);
+        const double dx = r.range(-0.02, 0.02), dy = r.range(-0.02, 0.02), wide = r.range(-0.03, 0.03), deep = r.range(-0.05, 0.05);
+        b.block({(x0 + x1) / 2 + dx, dy, a}, x1 - x0 + wide, thick + deep, e - a - 0.02, 0, 1, 0.05);
     }
 }
 
@@ -107,7 +108,9 @@ void rubble(Builder& b, const Piece& p, Rng& r, int detail) {
     for (int i = 0; i < n; ++i) {
         const double k = i == 0 ? 0.62 : r.range(0.22, 0.42), a = r.u() * kTau, d = i == 0 ? 0 : r.range(0.25, 0.5);
         b.pen = shade(kIvory, r.range(0.8, 1.02));
-        b.blob({d * p.sx * dcos(a), d * p.sy * dsin(a), p.sz * k * 0.45}, {p.sx * k * 0.6, p.sy * k * 0.55, p.sz * k * 0.95}, {r.range(-1, 1), r.range(-1, 1), r.range(-0.2, 0.2)}, 7, 5, 0.55, uint32_t(r.next()));
+        const V3 lie{r.range(-1, 1), r.range(-1, 1), r.range(-0.2, 0.2)};
+        const uint32_t dents = uint32_t(r.next());
+        b.blob({d * p.sx * dcos(a), d * p.sy * dsin(a), p.sz * k * 0.45}, {p.sx * k * 0.6, p.sy * k * 0.55, p.sz * k * 0.95}, lie, 7, 5, 0.55, dents);
     }
 }
 
@@ -264,7 +267,8 @@ void build_piece(Builder& b, const Piece& p, V3 origin, int detail) {
             for (int j = 0; j < rows; ++j) for (int i = 0; i < cols; ++i) {
                 if (r.chance(0.12)) continue;
                 b.pen = shade(kPave, r.range(0.86, 1.08));
-                b.block({(i + 0.5) / cols * sx - sx / 2, (j + 0.5) / rows * sy - sy / 2, r.range(-0.03, 0.03)}, sx / cols - 0.07, sy / rows - 0.07, sz, r.range(-0.03, 0.03), 1, 0.04);
+                const double lift = r.range(-0.03, 0.03), twist = r.range(-0.03, 0.03);
+                b.block({(i + 0.5) / cols * sx - sx / 2, (j + 0.5) / rows * sy - sy / 2, lift}, sx / cols - 0.07, sy / rows - 0.07, sz, twist, 1, 0.04);
             }
             break;
         }

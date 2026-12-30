@@ -33,7 +33,17 @@ struct Mason {
         out.push_back(q);
         return int(out.size()) - 1;
     }
-    void rubble(double x, double y, double size) { put(Part::Rubble, int(rng.below(4)) << 1, x + rng.range(-0.8, 0.8), y + rng.range(-0.8, 0.8), -0.1, rng.u() * kTau, size, size * rng.range(0.6, 1), size * rng.range(0.28, 0.5)); }
+    // Un tirage par ligne : l'ordre des arguments d'un appel change d'un compilateur à l'autre, pas celui des instructions.
+    void rubble(double x, double y, double size) {
+        const int shape = int(rng.below(4)) << 1;
+        const double dx = rng.range(-0.8, 0.8), dy = rng.range(-0.8, 0.8), turn = rng.u() * kTau, wide = rng.range(0.6, 1), tall = rng.range(0.28, 0.5);
+        put(Part::Rubble, shape, x + dx, y + dy, -0.1, turn, size, size * wide, size * tall);
+    }
+    void crate(double x, double y, double size, double tall) {
+        const int shape = int(rng.below(3)) << 1;
+        const double dx = rng.range(-1, 1), turn = rng.u();
+        put(Part::Crate, shape, x + dx, y, 0, turn, size, size, tall);
+    }
     bool whole(int i) const { return i >= 0 && !(out[size_t(i)].variant & 1); }
 
     // Pile en nervure : effilée comme une côte, cerclée de cuivre quand elle a tenu.
@@ -66,7 +76,9 @@ struct Mason {
             const double t = (i + 0.5) / n, x = mix(x0, x1, t), y = mix(y0, y1, t), d = decay(x, y);
             if (d > 0.74) { if (rng.chance(0.55)) rubble(x, y, rng.range(0.8, 1.6)); continue; }
             const bool broken = d > 0.4;
-            put(Part::Wall, (broken ? 1 : 0) | (windows && !broken && (i & 1) ? 2 : 0) | int(rng.below(3)) << 2, x, y, -0.5, turn, l / n + 0.06, thick, 0.5 + h * (broken ? rng.range(0.25, 0.72) : 1));
+            const int shape = int(rng.below(3)) << 2;
+            const double left = broken ? rng.range(0.25, 0.72) : 1;
+            put(Part::Wall, (broken ? 1 : 0) | (windows && !broken && (i & 1) ? 2 : 0) | shape, x, y, -0.5, turn, l / n + 0.06, thick, 0.5 + h * left);
         }
     }
     void slab(double x, double y, double sx, double sy, double turn = 0) { if (decay(x, y) < 0.8) put(Part::Slab, int(rng.below(4)) << 1, x, y, -0.08, turn, sx, sy, 0.16); }
@@ -205,7 +217,7 @@ void World::build_ruin(Ruin& r) {
         }
         for (int k = 0; k < 14; ++k) { const V2 p = polar(kPi * 1.35 + k * 0.29, 6); m.put(Part::Stair, 0, p.x, p.y, k * 0.42, datan2(p.y, p.x) + kPi / 2, 1.8, 1.5, 0.42); }
         m.put(Part::Brazier, 1, 1.6, 0, 0, 0, 1.4, 1.4, 1.2);
-        for (int k = 0; k < 4; ++k) m.rubble(rng.range(-9, -6.5), rng.range(-6, 6) + (k % 2 ? 4 : -4), rng.range(0.9, 1.9));
+        for (int k = 0; k < 4; ++k) { const double x = rng.range(-9, -6.5), y = rng.range(-6, 6) + (k % 2 ? 4 : -4), size = rng.range(0.9, 1.9); m.rubble(x, y, size); }
         core = {-0.6, 0}; note = {0.4, 2.6}; hidden = {{8.2, 0.6}};
         front = 8.6;
     } else if (r.kind == "shrine") {
@@ -215,7 +227,7 @@ void World::build_ruin(Ruin& r) {
         for (int k = 0; k < 5; ++k) if (k != 2) m.arch(arc[size_t(k)], arc[size_t(k) + 1], 0.5, 0.9);
         m.put(Part::Basin, 1, 1.8, 0, 0, 0, 2.2, 2.2, 0.9);
         m.put(Part::Altar, 0, 4.6, 0, 0, 0, 0.7, 1.6, 1.2);
-        for (int k = 0; k < 4; ++k) m.slab(-4.5 + 2.7 * k, rng.range(-0.3, 0.3), 2.3, 2.6, rng.range(-0.1, 0.1));
+        for (int k = 0; k < 4; ++k) { const double y = rng.range(-0.3, 0.3), turn = rng.range(-0.1, 0.1); m.slab(-4.5 + 2.7 * k, y, 2.3, 2.6, turn); }
         core = {-0.6, 0}; note = {3.4, 0.9}; hidden = {{7.6, -1.6}};
         front = 8;
     } else if (r.kind == "archive") {
@@ -257,7 +269,7 @@ void World::build_ruin(Ruin& r) {
         if (m.whole(p2) && m.whole(p3)) m.put(Part::Lintel, 0, 2, 0, 4.2, kPi / 2, 11.6, 1.4, 0.4, p2, p3);
         m.wall(-7, 7.4, 9, 7.4, 3, 0.6); m.wall(-7, -7.4, 9, -7.4, 3, 0.6);
         m.put(Part::Basin, 0, -1.5, 5.2, 0, 0, 1.8, 1.8, 0.8);
-        for (int k = 0; k < 4; ++k) m.put(Part::Crate, int(rng.below(3)) << 1, -5 + rng.range(-1, 1), -5.9 + 0.4 * k, 0, rng.u(), 0.8, 0.8, 0.7);
+        for (int k = 0; k < 4; ++k) m.crate(-5, -5.9 + 0.4 * k, 0.8, 0.7);
         for (int k = 0; k < 3; ++k) m.slab(-6 + 4 * k, 0, 3.8, 5);
         core = {1.4, 0}; note = {2.6, 2.4}; hidden = {{10.6, 3.6}, {5, -5.8}};
         front = 11;
@@ -297,7 +309,7 @@ void World::build_ruin(Ruin& r) {
         m.wall(3, -5, 3, 5, 3.4, 0.7, true); m.wall(3, 5, 11, 5, 3.4, 0.7); m.wall(3, -5, 11, -5, 3.4, 0.7);
         m.put(Part::Brazier, 1, -4, 0, 0, 0, 1.6, 1.6, 1.1);
         m.put(Part::Altar, 0, 12.4, 0, 0, 0, 1, 2.6, 1.3);
-        for (int k = 0; k < 6; ++k) m.put(Part::Crate, int(rng.below(3)) << 1, -6 + rng.range(-1, 1), (k < 3 ? 9 : -9) + rng.range(-1.6, 1.6), 0, rng.u(), 0.9, 0.9, 0.8);
+        for (int k = 0; k < 6; ++k) { const double y = (k < 3 ? 9 : -9) + rng.range(-1.6, 1.6); m.crate(-6, y, 0.9, 0.8); }
         for (int k = 0; k < 4; ++k) m.slab(-14 + 4 * k, 0, 3.8, 4);
         core = {-1, 0}; note = {11.2, 0}; hidden = {{7, 2}, {8, -11.5}, {0, 13}};
         front = 22;
@@ -419,7 +431,12 @@ void World::build_town(const Place& place, const std::string& face) {
             prop(Part::Tent, p, datan2(place.p.y - p.y, place.p.x - p.x), 3.8, 3.2, 2.5, 0, int(rng.below(3)) << 1);
             used.push_back({p, 2.4});
         }
-        for (int k = 0; k < 5; ++k) { const V2 p = place.p + polar(rng.u() * kTau, 3.4 + rng.u() * 4); if (clear(p, 0.7, 3.5)) { prop(Part::Crate, p, rng.u() * kTau, 0.8, 0.8, 0.7, 0, int(rng.below(3)) << 1); used.push_back({p, 0.7}); } }
+        for (int k = 0; k < 5; ++k) {
+            const double a = rng.u() * kTau, away = 3.4 + rng.u() * 4, yaw = rng.u() * kTau;
+            const int shape = int(rng.below(3)) << 1;
+            const V2 p = place.p + polar(a, away);
+            if (clear(p, 0.7, 3.5)) { prop(Part::Crate, p, yaw, 0.8, 0.8, 0.7, 0, shape); used.push_back({p, 0.7}); }
+        }
         for (int k = 0; k < 8; ++k) { const V2 p = place.p + polar(k * kTau / 8 + 0.3, place.r * 0.8); if (clear(p, 0.4, 2.6)) { prop(Part::Sign, p, 0, 0.3, 0.3, 2.2); break; } }
         towns.push_back(t);
         return;
@@ -465,7 +482,8 @@ void World::build_town(const Place& place, const std::string& face) {
     }
     if (terraces) for (int k = 0; k < 60; ++k) {
         // Le quartier monte vers les hauteurs : maisons étagées, reliées par des escaliers.
-        const V2 p = place.p + polar(-kPi * 0.5 - 0.6 + 1.2 * rng.u(), r + 8 + 80 * rng.u());
+        const double a = -kPi * 0.5 - 0.6 + 1.2 * rng.u(), away = r + 8 + 80 * rng.u();
+        const V2 p = place.p + polar(a, away);
         const double w = rng.range(6.5, 9), d = rng.range(6, 7.5);
         if (!clear(p, 0.48 * hypot2(w, d), 0.5 * d + 3)) continue;
         if (house(p, kPi, w, d, 1 + int(rng.below(3)))) prop(Part::Stair, p + V2{0, 0.5 * d + 1.5}, kPi / 2, 3, 2, 1.2);
@@ -485,7 +503,11 @@ void World::build_town(const Place& place, const std::string& face) {
             used.push_back({p, 1.9});
         }
         for (int k = 0; k < 10; ++k) { const V2 p = place.p + polar(k * kTau / 10 + 0.1, r * 0.58); if (clear(p, 0.5, 3)) { prop(Part::Lamp, p, 0, 0.3, 0.3, 3.4); used.push_back({p, 0.5}); } }
-        for (int k = 0; k < 8; ++k) { const V2 p = place.p + polar(rng.u() * kTau, r * rng.range(0.2, 0.6)); if (clear(p, 1, 3)) { prop(k & 1 ? Part::Bench : Part::Crate, p, rng.u() * kTau, k & 1 ? 2 : 0.9, k & 1 ? 0.6 : 0.9, k & 1 ? 0.5 : 0.8); used.push_back({p, 1}); } }
+        for (int k = 0; k < 8; ++k) {
+            const double a = rng.u() * kTau, away = r * rng.range(0.2, 0.6), yaw = rng.u() * kTau;
+            const V2 p = place.p + polar(a, away);
+            if (clear(p, 1, 3)) { prop(k & 1 ? Part::Bench : Part::Crate, p, yaw, k & 1 ? 2 : 0.9, k & 1 ? 0.6 : 0.9, k & 1 ? 0.5 : 0.8); used.push_back({p, 1}); }
+        }
     }
     // Pontons et barques là où la mer est proche.
     std::vector<V2> docks;
