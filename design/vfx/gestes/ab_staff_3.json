@@ -1,0 +1,17 @@
+{
+  "garde": "garde_baton",
+  "arme": "baton",
+  "nom": "Voile de Mémoire",
+  "sens": "Une passe de voile : le bâton à deux mains ramasse l'étoffe en bas à gauche, la soulève au-dessus de la tête sur la pointe des pieds et la laisse tomber devant l'allié à 0,8 s.",
+  "reperes": {"ramasse": 0.2, "sommet": 0.52, "lacher": 0.8, "talon": 0.8},
+  "cles": [
+    {"t": 0.1, "main": [24, -46, 0.52], "arme": [-60, 50], "gauche": [-11, -6, 0.48], "bassin": [-0.02, -0.01, 0.84], "tour": [2, 8, -2], "buste": [0, 8, -2], "tete": [-20, 10, 0], "coude_g": [-150, -40]},
+    {"t": 0.2, "main": [10, -48, 0.53], "arme": [-104, 0], "gauche": [-54, -43, 0.58], "bassin": [0.02, -0.05, 0.74], "tour": [-20, 14, -6], "buste": [-14, 18, -7], "tete": [-44, 18, -4], "pied_d": [-0.2, 0.2, 0, 26, 20], "pied_g": [0.22, -0.2, 0, -34, 0], "tenir": ["arme", "bassin"]},
+    {"t": 0.38, "main": [22, 14, 0.5], "arme": [-98, 8], "gauche": [-30, 22, 0.49], "bassin": [0.03, -0.02, 0.92], "tour": [-10, 2, -2], "buste": [-6, -2, -2], "tete": [-20, -6, 0]},
+    {"t": 0.52, "main": [32, 60, 0.58], "arme": [-92, 10], "gauche": [-48, 59, 0.67], "bassin": [0.05, 0.01, 0.985], "tour": [4, -4, 1], "buste": [4, -12, 2], "tete": [0, -14, 0], "pied_d": [-0.16, 0.18, 0, 30, 46], "pied_g": [0.2, -0.16, 0, -20, 42], "coude_d": [100, 0], "coude_g": [-110, -10], "tenir": ["bassin"]},
+    {"t": 0.66, "bassin": [0.1, 0.03, 0.93], "tour": [24, 2, 2], "buste": [14, -2, 4], "tete": [0, 0, 0], "main": [54, 34, 0.6], "arme": [-60, 62], "gauche": [-34, 40, 0.6], "pied_d": [-0.18, 0.18, 0, 44, 20], "pied_g": [0.34, -0.13, 0.04, -8, 10]},
+    {"t": 0.8, "bassin": [0.13, 0.03, 0.8], "tour": [30, 8, 2], "buste": [14, 10, 4], "tete": [0, 8, 0], "main": [64, -36, 0.61], "arme": [40, 88], "gauche": [-22, -4, 0.65], "pied_d": [-0.18, 0.18, 0, 50, 14], "pied_g": [0.5, -0.14, 0, -8, 0], "coude_d": [140, -50], "coude_g": [-110, -70]},
+    {"t": 0.9, "bassin": [0.14, 0.03, 0.785], "buste": [14, 13, 4], "main": [64, -34, 0.61], "arme": [40, 86], "gauche": [-28, -28, 0.62], "tenir": ["bassin", "arme"]},
+    {"t": 1.1, "bassin": [0.08, 0.03, 0.87], "tour": [26, 5, 1], "buste": [10, 5, 1], "tete": [0, 5, 0], "main": [63, -46, 0.6], "arme": [28, 84], "gauche": [-24, -26, 0.5], "tenir": true}
+  ]
+}

@@ -13,7 +13,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 ### 1. Oréa
 
 - **Lieu** : Quai des Marées `titan_orea`
-- **Ses voix** : Soren, Barnabé, Brisequille, Tovan, Plume
+- **Ses voix** : Digueval, Cavalettre, Toisefond, Gîtelain, Pépielle
 - **Où elle est** *(tant que le vote « La tempête des serments » n’est pas tranché)* : Arrêtée depuis la fête des marées. Autour d’elle, les autres continuent de tourner.
 - **Où elle est** *(une fois le vote « La tempête des serments » tranché)* : Elle a fait un pas, un seul, le lendemain de la tempête. Elle a contourné un village, et s’est arrêtée là.
 - **Dès le premier jour**
@@ -30,7 +30,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 ### 2. Halmyre
 
 - **Lieu** : Halmyre `titan_halmyre`
-- **Ses voix** : Ilévane
+- **Ses voix** : Marésonée
 - **Où elle est** *(tant que le vote « La tempête des serments » n’est pas tranché)* : Au fond, juste sous le quai d’Oréa. Elle n’a pas bougé depuis huit cents ans.
 - **Où elle est** *(une fois le vote « La tempête des serments » tranché, semaines 13 à 39)* : Son dos est remonté à fleur d’eau, couvert de toits. Couchée, elle regarde un endroit du ciel où il n’y a rien.
   - De loin, alors : Des toits qui sortent de l’eau, bien alignés, comme pour une visite. Les mouettes ont mis trois jours à oser s’y poser.
@@ -56,7 +56,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 ### 3. Ostrelle
 
 - **Lieu** : Ostrelle `titan_ostrelle`
-- **Ses voix** : Anatole, Zélie
+- **Ses voix** : Horodatin, Matinille
 - **Où elle est** *(tant que le vote « La plaie de Cindre » n’est pas tranché)* : Elle suit Le Sillon, à l’heure. Un jour, elle a eu de l’avance. Toute la ville en parle encore à voix basse.
 - **Où elle est** *(si « Le Titan debout » ou si « Mille mains » ou si « La marée chaude »)* : Elle suit Le Sillon, à l’heure. Quand elle croise Cindre, elle s’attarde trois secondes de trop, et les rattrape avant le soir.
 - **Où elle est** *(si « La cité couchée »)* : Elle suit Le Sillon, à l’heure, avec cinq mille personnes de plus à bord. Elle n’a pas ralenti. Elle marche plus doucement.
@@ -77,7 +77,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 ### 4. Tessane
 
 - **Lieu** : Cité sans Mémoire `titan_tessane`
-- **Ses voix** : Veyra
+- **Ses voix** : Dorméline
 - **Où elle est** : Couchée sur le flanc, avec un port au creux de l’épaule.
 - **Dès le premier jour**
   - De loin : Une ville de profil. Son Titan s’est couché sur le flanc il y a trois cents ans, et les rues montent le long des murs.
@@ -93,7 +93,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 ### 5. Cindre
 
 - **Lieu** : Cindre `titan_cindre`
-- **Ses voix** : Olympe, Brune
+- **Ses voix** : Attentine, Enclumine
 - **Où elle est** *(tant que le vote « La plaie de Cindre » n’est pas tranché)* : Elle suit Le Sillon en toussant. À bord, personne ne relève. On dit que c’est le charbon.
 - **Où elle est** *(si « Le Titan debout »)* : Elle suit Le Sillon parce qu’elle en a envie. Elle ralentit devant ce qui lui plaît : les enfants, les feux, Oréa.
   - De loin, alors : Un dos noir, tout propre, sans son nuage. Les gens du quai ont mis une semaine à la reconnaître.
@@ -133,7 +133,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 ### 6. Vesperine
 
 - **Lieu** : Vesperine `titan_vesperine`
-- **Ses voix** : Rosalie, Aurèle
+- **Ses voix** : Façadine, Tiendebout
 - **Où elle est** : Elle suit Le Sillon derrière Ostrelle, la dernière. Elle ramasse ce que les autres perdent, et ne dit pas que c’est lourd.
 - **Dès le premier jour**
   - De loin : La plus basse et la plus lourde, toute en contreforts. Elle marche la dernière, et le brouillard se referme derrière elle.
@@ -150,7 +150,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 ### 7. Iléane
 
 - **Lieu** : au large, hors de la carte `titan_ileane`
-- **Ses voix** : Nacre
+- **Ses voix** : Désastride
 - **Où elle est** *(semaines 1 à 43)* : Au large. On n’en voit que la lampe, qui fait le grand tour. Personne ne l’a jamais vue de près.
 - **Où elle est** *(semaines 44 à 52)* : Tout près, à présent. Elle a calé une patte contre un grand dos couvert de toits, et baissé sa lampe. Personne n’est encore monté à bord.
   - De loin, alors : Une lampe grosse comme une maison et, derrière, une forme immense. On l’avait toujours prise pour la nuit.
@@ -168,7 +168,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 ### 8. Aumelin
 
 - **Lieu** : Aumelin `titan_aumelin`
-- **Ses voix** : Suzon, Basile
+- **Ses voix** : Tasselise, Soucoupin
 - **Où elle est** : Elle suit Le Sillon sans se presser. Elle repart toujours la dernière, au cas où il manquerait quelqu’un.
 - **Dès le premier jour**
   - De loin : Deux collines jumelles, deux clochers, deux fumées. De loin, on croit voir deux Titans qui marchent bras dessus, bras dessous.
@@ -249,14 +249,14 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 2 à 13**
 
 - *Récit* : Au tableau d’Ostrelle, une ligne toute neuve : « Oréa, retardée. » C’est la première fois en huit cents ans. Des gens la recopient pour leurs petits-enfants.
-- **Zélie** : Vous comptez repartir quand ? C’est pour le tableau.
-- **Soren** : Notez « bientôt ».
-- **Zélie** : « Bientôt » n’est pas une heure.
+- **Matinille** : Vous comptez repartir quand ? C’est pour le tableau.
+- **Digueval** : Notez « bientôt ».
+- **Matinille** : « Bientôt » n’est pas une heure.
 
 **Semaines 14 à 52**
 
 - *Récit* : Le tableau d’Ostrelle a changé : « Oréa, un pas. » La gare entière applaudit, trois secondes, puis retourne à ses départs.
-- **Anatole** : Un pas, c’est un début. Moi, j’ai commencé sur un strapontin.
+- **Horodatin** : Un pas, c’est un début. Moi, j’ai commencé sur un strapontin.
 
 **Semaines 22 à 52**
 
@@ -265,31 +265,31 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 24 à 43** *(si « Tout le monde sait »)*
 
 - *Récit* : Sur le grand tableau d’Ostrelle, on a effacé une matinée de départs pour écrire la phrase entière. Personne n’a protesté.
-- **Zélie** : Deux cents retards. Volontaires. Je les ai comptés, puis j’ai arrêté de compter. … J’ai repris depuis.
+- **Matinille** : Deux cents retards. Volontaires. Je les ai comptés, puis j’ai arrêté de compter. … J’ai repris depuis.
 
 **Semaines 24 à 43** *(si « Le tiroir fermé »)*
 
 - *Récit* : Au tableau d’Ostrelle, une ligne vide et un point d’interrogation. « On sait que vous savez quelque chose ! » crie une voix, très poliment.
-- **Soren** : Ils ont l’oreille fine. … Ne me regarde pas. Je garde un secret, et je le garde très mal.
+- **Digueval** : Ils ont l’oreille fine. … Ne me regarde pas. Je garde un secret, et je le garde très mal.
 
 **Semaines 24 à 43** *(si « La réponse envoyée »)*
 
 - *Récit* : Des lanternes passent sous Ostrelle et s’enfoncent, une par une. Toute la gare se penche. Quelqu’un leur souhaite bon voyage.
-- **Anatole** : Elles descendent droit, et bien espacées. C’est du beau travail. … Elles vont où, si on a le droit de demander ?
+- **Horodatin** : Elles descendent droit, et bien espacées. C’est du beau travail. … Elles vont où, si on a le droit de demander ?
 
 **Semaines 24 à 43** *(si « La phrase volée »)*
 
 - *Récit* : Un marchand d’Ostrelle vend la phrase volée, en trois versions. Dans la moins chère, on jure de descendre les poubelles.
-- **Zélie** : Je l’ai achetée. Je relis toujours les horaires des autres. … Il en manque la moitié, n’est-ce pas ?
+- **Matinille** : Je l’ai achetée. Je relis toujours les horaires des autres. … Il en manque la moitié, n’est-ce pas ?
 
 **Semaines 40 à 52**
 
-- **Anatole** : Onze personnes à bord ! Onze ! Vingt-deux ans que j’époussette cette banquette, et il a fallu ajouter un tabouret !
+- **Horodatin** : Onze personnes à bord ! Onze ! Vingt-deux ans que j’époussette cette banquette, et il a fallu ajouter un tabouret !
 - *Récit* : Le six heures douze descend vers la mer, plein, toutes lampes allumées. Sur le quai d’Oréa, les gens ôtent leur chapeau.
 
 **Semaines 45 à 52**
 
-- **Zélie** : « Attends », dit votre ville. « Nous descendrons », dit la mienne. Huit cents ans qu’elles se répondent, et on prenait ça pour des noms.
+- **Matinille** : « Attends », dit votre ville. « Nous descendrons », dit la mienne. Huit cents ans qu’elles se répondent, et on prenait ça pour des noms.
 - *Récit* : Au tableau, la ligne de six heures douze a retrouvé sa destination. Quelqu’un l’a écrite à la main, en s’appliquant : « Halmyre ».
 
 ### Oréa et Cindre
@@ -301,44 +301,44 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 8 à 17**
 
 - *Récit* : Cindre approche. Sur le quai, trente personnes courent décrocher leurs draps. Vingt-neuf y arrivent.
-- **Tovan** : C’est toujours le mien. Toujours. Ils visent. Je ne vois que ça.
-- *Récit* : Un paquet atterrit aux pieds de Tovan. Du savon noir, bien emballé, sans un mot.
+- **Gîtelain** : C’est toujours le mien. Toujours. Ils visent. Je ne vois que ça.
+- *Récit* : Un paquet atterrit aux pieds de Gîtelain. Du savon noir, bien emballé, sans un mot.
 
 **Semaines 18 à 32**
 
-- **Tovan** : J’ai acheté des draps gris. Voilà. Ils ne peuvent plus rien contre moi.
-- *Récit* : Ce jour-là, le vent est bon. Cindre passe sans une cendre. Tovan regarde ses draps gris, très déçu.
+- **Gîtelain** : J’ai acheté des draps gris. Voilà. Ils ne peuvent plus rien contre moi.
+- *Récit* : Ce jour-là, le vent est bon. Cindre passe sans une cendre. Gîtelain regarde ses draps gris, très déçu.
 
 **Semaines 33 à 34**
 
 - *Récit* : Cindre s’appuie contre la jetée, le temps de reprendre son souffle. Personne ne rentre la lessive. Quelqu’un met de l’eau à chauffer.
-- **Tovan** : Un drap, ça se lave. Qu’elle s’appuie. Dis-leur que c’est solide, de ce côté.
-- **Brune** : On ne s’appuie pas. On fait une pause. … C’est solide, en effet.
+- **Gîtelain** : Un drap, ça se lave. Qu’elle s’appuie. Dis-leur que c’est solide, de ce côté.
+- **Enclumine** : On ne s’appuie pas. On fait une pause. … C’est solide, en effet.
 
 **Semaines 36 à 52** *(si « Le Titan debout »)*
 
-- *Récit* : Cindre s’arrête, propre, légère. Tovan a étendu des draps blancs, exprès. Pas une cendre. On dirait quelqu’un qui a perdu un vieil ennemi.
-- **Brune** : Vous voulez que j’en secoue un peu ? Pour vous faire plaisir ?
+- *Récit* : Cindre s’arrête, propre, légère. Gîtelain a étendu des draps blancs, exprès. Pas une cendre. On dirait quelqu’un qui a perdu un vieil ennemi.
+- **Enclumine** : Vous voulez que j’en secoue un peu ? Pour vous faire plaisir ?
 
 **Semaines 36 à 52** *(si « Mille mains »)*
 
-- *Récit* : Une cendre tombe, une seule, au milieu du drap. Tovan la regarde longtemps. Il plie le drap autour, avec soin.
-- **Brune** : Elle ne tousse plus qu’au réveil. Celle-là, je crois que c’était un bonjour.
+- *Récit* : Une cendre tombe, une seule, au milieu du drap. Gîtelain la regarde longtemps. Il plie le drap autour, avec soin.
+- **Enclumine** : Elle ne tousse plus qu’au réveil. Celle-là, je crois que c’était un bonjour.
 
 **Semaines 36 à 52** *(si « La marée chaude »)*
 
 - *Récit* : Cindre souffle un nuage de vapeur. Les draps d’Oréa se soulèvent, puis retombent, propres, tièdes et repassés.
-- **Tovan** : … Je cherche ce que je pourrais leur reprocher. Laisse-moi un moment.
+- **Gîtelain** : … Je cherche ce que je pourrais leur reprocher. Laisse-moi un moment.
 
 **Semaines 36 à 52** *(si « La cité couchée »)*
 
 - *Récit* : Le vent vient de Cindre, couchée au loin. Une cendre se pose sur un drap. Personne ne la chasse. On dit : « Elle respire. »
-- **Tovan** : Je laisse la lessive dehors toute la nuit, maintenant. Comme ça, au matin, j’ai de ses nouvelles.
+- **Gîtelain** : Je laisse la lessive dehors toute la nuit, maintenant. Comme ça, au matin, j’ai de ses nouvelles.
 
 **Semaines 46 à 52**
 
-- *Récit* : Sur le quai, Tovan a tendu une corde de plus. Elle est vide. Quarante pinces attendent, et une pancarte : « Pour Cindre. »
-- **Brune** : On n’a rien à faire sécher. … Enfin, si. Quarante tabliers. Et votre trentième drap. On n’avait jamais su comment le rendre.
+- *Récit* : Sur le quai, Gîtelain a tendu une corde de plus. Elle est vide. Quarante pinces attendent, et une pancarte : « Pour Cindre. »
+- **Enclumine** : On n’a rien à faire sécher. … Enfin, si. Quarante tabliers. Et votre trentième drap. On n’avait jamais su comment le rendre.
 
 ### Oréa et Vesperine
 
@@ -349,28 +349,28 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 10 à 43**
 
 - *Récit* : Un enfant du quai crie vers Vesperine : « Tout va bien ? » Cent voix répondent d’un seul coup : « Tout va bien ! »
-- **Plume** : Ils ont répondu trop vite.
+- **Pépielle** : Ils ont répondu trop vite.
 
 **Semaines 23 à 50**
 
 - *Récit* : Vesperine passe la dernière. Un garde compte les villes, à voix haute : « … cinq, six, sept. » Il garde un doigt levé.
-- **Rosalie** : On compte, et on garde un doigt. C’est la tradition. … Non. On n’a jamais su pour qui.
+- **Façadine** : On compte, et on garde un doigt. C’est la tradition. … Non. On n’a jamais su pour qui.
 
 **Semaines 34 à 43**
 
-- *Récit* : Au pas lourd, une tuile de Vesperine tombe à l’eau. Soren la repêche et la rend. « Quelle tuile ? » lui demande-t-on, avec un grand sourire.
-- **Soren** : J’en ai onze à la maison. Un jour, je leur rapporterai le toit.
+- *Récit* : Au pas lourd, une tuile de Vesperine tombe à l’eau. Digueval la repêche et la rend. « Quelle tuile ? » lui demande-t-on, avec un grand sourire.
+- **Digueval** : J’en ai onze à la maison. Un jour, je leur rapporterai le toit.
 
 **Semaines 44 à 52**
 
 - *Récit* : Vesperine s’arrête. Une voix s’élève, et déraille : « Vous auriez… un clou ? » Un silence. Puis tout le quai se met à fouiller ses poches.
-- **Rosalie** : C’est pour un damier. Un seul suffira.
-- **Soren** : Deux cents clous, douze vis et une demande en mariage. On s’est un peu emportés.
+- **Façadine** : C’est pour un damier. Un seul suffira.
+- **Digueval** : Deux cents clous, douze vis et une demande en mariage. On s’est un peu emportés.
 
 **Semaines 51 à 52**
 
 - *Récit* : Vesperine passe la dernière. Le garde compte : « … cinq, six, sept. » Il regarde son doigt levé. « Huit. » Il le baisse, et va s’asseoir.
-- **Rosalie** : Laissez-le. Il le tenait en l’air depuis quarante ans.
+- **Façadine** : Laissez-le. Il le tenait en l’air depuis quarante ans.
 
 ### Oréa et Aumelin
 
@@ -380,49 +380,49 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 **Semaines 11 à 25**
 
-- *Récit* : Brisequille pose une caisse dans la nacelle : des chaussures gauches. Aumelin en descend une autre : des chaussures droites. Long silence.
-- **Brisequille** : J’avais une théorie. Elle était fausse. Mais alors, complètement. Et c’est encore plus beau.
-- **Basile** : La mer nous en rapporte depuis des années. On croyait que vous le faisiez exprès.
+- *Récit* : Toisefond pose une caisse dans la nacelle : des chaussures gauches. Aumelin en descend une autre : des chaussures droites. Long silence.
+- **Toisefond** : J’avais une théorie. Elle était fausse. Mais alors, complètement. Et c’est encore plus beau.
+- **Soucoupin** : La mer nous en rapporte depuis des années. On croyait que vous le faisiez exprès.
 
 **Semaines 13 à 52** *(si « Les Vannes tiennent »)*
 
-- *Récit* : Suzon a fait descendre une chaise pour l’Ancre. « On nous a dit qu’elle était restée toute seule, au milieu de la place. »
-- **Brisequille** : C’est onze tonnes de cuivre, madame. … Laissez la chaise. On ne sait jamais.
+- *Récit* : Tasselise a fait descendre une chaise pour l’Ancre. « On nous a dit qu’elle était restée toute seule, au milieu de la place. »
+- **Toisefond** : C’est onze tonnes de cuivre, madame. … Laissez la chaise. On ne sait jamais.
 
 **Semaines 13 à 52** *(si « Le quartier marche »)*
 
-- *Récit* : Aumelin s’arrête et penche la tête. Les Vannes-Basses ont monté de trois terrasses. « Vous avez déplacé les meubles ! » crie Suzon, ravie.
-- **Tovan** : Ce n’est pas nous. Nous, on était dedans.
+- *Récit* : Aumelin s’arrête et penche la tête. Les Vannes-Basses ont monté de trois terrasses. « Vous avez déplacé les meubles ! » crie Tasselise, ravie.
+- **Gîtelain** : Ce n’est pas nous. Nous, on était dedans.
 
 **Semaines 13 à 52** *(si « Le port des profondeurs »)*
 
-- *Récit* : Basile laisse filer une bouée vers les lampes du fond, avec deux tasses pleines. Plus tard, la bouée remonte. Les tasses sont vides, et lavées.
-- **Basile** : Bien élevés, en bas. Très bien élevés. On va leur envoyer le service complet.
+- *Récit* : Soucoupin laisse filer une bouée vers les lampes du fond, avec deux tasses pleines. Plus tard, la bouée remonte. Les tasses sont vides, et lavées.
+- **Soucoupin** : Bien élevés, en bas. Très bien élevés. On va leur envoyer le service complet.
 
 **Semaines 13 à 52** *(si « Les rues noyées »)*
 
-- *Récit* : Aumelin fait descendre des matelas, des soupes et quarante bottes. Par paires, forcément. Basile a déjà la liste des chambres libres.
-- **Tovan** : Personne ne dort dehors, chez moi non plus. … Combien de chambres, vous dites ? C’est pour comparer.
+- *Récit* : Aumelin fait descendre des matelas, des soupes et quarante bottes. Par paires, forcément. Soucoupin a déjà la liste des chambres libres.
+- **Gîtelain** : Personne ne dort dehors, chez moi non plus. … Combien de chambres, vous dites ? C’est pour comparer.
 
 **Semaines 26 à 41**
 
 - *Récit* : Toutes les paires sont faites, sauf une. Il reste une chaussure gauche, très ancienne, très usée. Personne n’a la droite.
-- **Suzon** : Pose-la là, près de la tasse de trop. Quelqu’un finira bien par avoir froid au pied.
+- **Tasselise** : Pose-la là, près de la tasse de trop. Quelqu’un finira bien par avoir froid au pied.
 
 **Semaines 32 à 52**
 
-- *Récit* : C’est l’heure, et la nacelle d’Aumelin ne remonte pas. « Il manque quelqu’un », dit Suzon. Un monsieur arrive en courant, sans bagage, tout rouge.
-- **Basile** : Il ne part pas. Il vient dire au revoir. C’est pour ça qu’on attend.
+- *Récit* : C’est l’heure, et la nacelle d’Aumelin ne remonte pas. « Il manque quelqu’un », dit Tasselise. Un monsieur arrive en courant, sans bagage, tout rouge.
+- **Soucoupin** : Il ne part pas. Il vient dire au revoir. C’est pour ça qu’on attend.
 
 **Semaines 42 à 52**
 
-- **Suzon** : Ce matin, une dame de Halmyre est montée à bord. Une seule chaussure, la droite. Elle a mis la gauche. Elle s’est assise, et elle a bu la tasse de trop.
-- **Basile** : Elle a dit : « C’est encore chaud. » … Je ne pleure pas. J’épluche.
+- **Tasselise** : Ce matin, une dame de Halmyre est montée à bord. Une seule chaussure, la droite. Elle a mis la gauche. Elle s’est assise, et elle a bu la tasse de trop.
+- **Soucoupin** : Elle a dit : « C’est encore chaud. » … Je ne pleure pas. J’épluche.
 
 **Semaines 49 à 52**
 
 - *Récit* : Deux enfants jouent aux noms de villes, d’un bord à l’autre. « Attends ! » crie le quai. « Avec toi ! » répond Aumelin.
-- **Tovan** : C’est toute la phrase, au fond. Le reste, c’est de l’organisation.
+- **Gîtelain** : C’est toute la phrase, au fond. Le reste, c’est de l’organisation.
 
 ### Ostrelle et Cindre
 
@@ -433,47 +433,47 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 5 à 34**
 
 - *Récit* : La passerelle touche Cindre à la seconde près. Un employé d’Ostrelle astique la rampe. Quelqu’un de Cindre s’y appuie aussitôt.
-- **Anatole** : Quarante ans qu’on la frotte. Quarante ans qu’elle est noire. Personne n’a gagné. C’est pour ça qu’on continue.
-- **Olympe** : On vous rend votre chiffon. On l’a lavé. … On l’a mouillé.
+- **Horodatin** : Quarante ans qu’on la frotte. Quarante ans qu’elle est noire. Personne n’a gagné. C’est pour ça qu’on continue.
+- **Attentine** : On vous rend votre chiffon. On l’a lavé. … On l’a mouillé.
 
 **Semaines 16 à 34**
 
-- **Zélie** : Votre Titan a toussé à dix heures quatre, puis à dix heures neuf. C’est très régulier. Vous auriez l’horaire ?
-- **Brune** : Il n’a pas toussé. C’est le charbon.
-- **Zélie** : Je note. « Dix heures quatorze, charbon. » … Dix heures quatorze. Voilà. Je vous remercie.
+- **Matinille** : Votre Titan a toussé à dix heures quatre, puis à dix heures neuf. C’est très régulier. Vous auriez l’horaire ?
+- **Enclumine** : Il n’a pas toussé. C’est le charbon.
+- **Matinille** : Je note. « Dix heures quatorze, charbon. » … Dix heures quatorze. Voilà. Je vous remercie.
 
 **Semaines 27 à 34**
 
 - *Récit* : Trois voyageurs d’Ostrelle voient la file de Cindre, et se mettent au bout. Par réflexe. Une minute plus tard, ils sourient.
-- **Olympe** : Laissez-les. Chez eux, on n’attend jamais. Ça les repose.
+- **Attentine** : Laissez-les. Chez eux, on n’attend jamais. Ça les repose.
 
 **Semaines 35 à 52** *(si « Le Titan debout »)*
 
 - *Récit* : Cindre arrive avec une minute d’avance. Dans la gare d’Ostrelle, chacun cherche sa montre, puis son chapeau, puis son calme.
-- **Zélie** : Vous n’étiez prévus qu’à l’heure pile.
-- **Brune** : On sait. On avait envie de vous voir.
-- *Récit* : Zélie cherche la bonne colonne sur son tableau. Il n’y en a pas. Elle en trace une : « Envie ».
+- **Matinille** : Vous n’étiez prévus qu’à l’heure pile.
+- **Enclumine** : On sait. On avait envie de vous voir.
+- *Récit* : Matinille cherche la bonne colonne sur son tableau. Il n’y en a pas. Elle en trace une : « Envie ».
 
 **Semaines 35 à 52** *(si « Mille mains »)*
 
-- **Olympe** : Mon voisin de file a donné sa première baignade. On la lui raconte le soir. Il demande toujours si l’eau était froide.
-- **Anatole** : Moi, j’ai envoyé un mardi de pluie. J’en avais vingt-deux ans en réserve.
+- **Attentine** : Mon voisin de file a donné sa première baignade. On la lui raconte le soir. Il demande toujours si l’eau était froide.
+- **Horodatin** : Moi, j’ai envoyé un mardi de pluie. J’en avais vingt-deux ans en réserve.
 
 **Semaines 35 à 52** *(si « La marée chaude »)*
 
 - *Récit* : La passerelle disparaît dans la vapeur. On se serre la main au jugé. « Enchanté », dit une voix. « Papa ? » répond l’autre.
-- **Zélie** : Vos bains ferment à quelle heure ?
-- **Brune** : Quand tout le monde est propre. Donc jamais.
+- **Matinille** : Vos bains ferment à quelle heure ?
+- **Enclumine** : Quand tout le monde est propre. Donc jamais.
 
 **Semaines 35 à 52** *(si « La cité couchée »)*
 
 - *Récit* : Devant Cindre couchée, Ostrelle s’arrête à l’heure, et tend la main. En face, personne ne la prend. Elle attend les dix minutes. Toutes les dix.
-- **Olympe** : On a reformé la file à bord, dans l’ordre. Devant moi, j’ai laissé une place. Une grande. C’est la sienne.
+- **Attentine** : On a reformé la file à bord, dans l’ordre. Devant moi, j’ai laissé une place. Une grande. C’est la sienne.
 
 **Semaines 46 à 52**
 
-- **Olympe** : Cindre, ça veut dire « à son tour ». Je l’ai répété toute ma vie, et je croyais dire mon adresse. Et chez vous ?
-- **Anatole** : « Nous descendrons. » Vingt-deux ans que je conduis cette phrase tous les matins. J’aurais dû la lire.
+- **Attentine** : Cindre, ça veut dire « à son tour ». Je l’ai répété toute ma vie, et je croyais dire mon adresse. Et chez vous ?
+- **Horodatin** : « Nous descendrons. » Vingt-deux ans que je conduis cette phrase tous les matins. J’aurais dû la lire.
 
 ### Ostrelle et Vesperine
 
@@ -484,12 +484,12 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 4 à 45** *(sur le pas de Ostrelle)*
 
 - *Récit* : Au bord de l’eau, un damier cloué à un tonneau. Ostrelle joue un coup, et repart. Dans deux heures, Vesperine jouera le sien.
-- **Anatole** : Nous avons les blancs. Mon grand-père disait qu’on gagnait. Les noirs, on ne les a jamais vus. Ils passent deux heures après nous, depuis toujours.
+- **Horodatin** : Nous avons les blancs. Mon grand-père disait qu’on gagnait. Les noirs, on ne les a jamais vus. Ils passent deux heures après nous, depuis toujours.
 
 **Semaines 12 à 45** *(sur le pas de Vesperine)*
 
-- *Récit* : Rosalie avance un pion, d’un doigt, sans lâcher la corde. Derrière elle, toute une ville retient ses conseils, et cela se voit.
-- **Rosalie** : Ils jouent vite, ceux d’Ostrelle. Nous, on réfléchit. On a quatre heures, c’est fait pour. … Tout va bien. On perd un peu.
+- *Récit* : Façadine avance un pion, d’un doigt, sans lâcher la corde. Derrière elle, toute une ville retient ses conseils, et cela se voit.
+- **Façadine** : Ils jouent vite, ceux d’Ostrelle. Nous, on réfléchit. On a quatre heures, c’est fait pour. … Tout va bien. On perd un peu.
 
 **Semaines 21 à 52** *(sur le pas de Ostrelle)*
 
@@ -497,26 +497,26 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 **Semaines 30 à 45** *(sur le pas de Ostrelle)*
 
-- *Récit* : Ostrelle peut gagner en un coup. Toute la gare le voit. Anatole regarde les pions noirs, usés d’un seul côté, comme si on les poussait d’un seul doigt.
-- **Anatole** : Une seule main. Toujours la même. … L’autre doit porter quelque chose de lourd.
+- *Récit* : Ostrelle peut gagner en un coup. Toute la gare le voit. Horodatin regarde les pions noirs, usés d’un seul côté, comme si on les poussait d’un seul doigt.
+- **Horodatin** : Une seule main. Toujours la même. … L’autre doit porter quelque chose de lourd.
 - *Récit* : Il avance un autre pion.
-- **Zélie** : Vous ne l’aviez pas vu ?
-- **Anatole** : Vu quoi ?
+- **Matinille** : Vous ne l’aviez pas vu ?
+- **Horodatin** : Vu quoi ?
 
 **Semaines 41 à 45** *(sur le pas de Vesperine)*
 
-- *Récit* : Rosalie retourne le damier pour resserrer un clou. Dessous, à la règle, en lettres bien droites : « On s’ennuierait, sans vous. »
+- *Récit* : Façadine retourne le damier pour resserrer un clou. Dessous, à la règle, en lettres bien droites : « On s’ennuierait, sans vous. »
 - *Récit* : Elle cherche un crayon, et n’en demande pas. Elle prend le clou, et grave sa réponse : « Nous aussi. » Le damier ne tient plus que par habitude.
 
 **Semaines 47 à 52** *(sur le pas de Ostrelle)*
 
 - *Récit* : De chaque côté du tonneau, il y a maintenant un tabouret. L’un est réglé au millimètre. L’autre est attaché avec onze nœuds.
-- **Anatole** : Un tour sur deux, je descends, et je l’attends. Zélie a écrit au tableau : « Anatole, en retard. » Toute la gare est venue me féliciter.
+- **Horodatin** : Un tour sur deux, je descends, et je l’attends. Matinille a écrit au tableau : « Horodatin, en retard. » Toute la gare est venue me féliciter.
 
 **Semaines 49 à 52** *(sur le pas de Vesperine)*
 
-- *Récit* : L’autre tour, c’est Rosalie qui descend. Elle a apporté du thé, une tasse dans chaque main. Elle regarde ses mains, puis les tasses, et n’en revient pas.
-- **Rosalie** : Il prend deux sucres. Vous saviez ? Toutes ces années, et personne ne m’avait dit que je jouais contre deux sucres.
+- *Récit* : L’autre tour, c’est Façadine qui descend. Elle a apporté du thé, une tasse dans chaque main. Elle regarde ses mains, puis les tasses, et n’en revient pas.
+- **Façadine** : Il prend deux sucres. Vous saviez ? Toutes ces années, et personne ne m’avait dit que je jouais contre deux sucres.
 
 ### Ostrelle et Aumelin
 
@@ -527,27 +527,27 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 3 à 52**
 
 - *Récit* : Au milieu de la passerelle, un banc à deux places. Un monsieur d’Ostrelle y retrouve une dame d’Aumelin. Dix minutes, toutes les deux heures.
-- **Anatole** : Vingt-deux ans que ça dure. Ils ont additionné : un an et des poussières. Ils disent que c’est encore tout neuf.
+- **Horodatin** : Vingt-deux ans que ça dure. Ils ont additionné : un an et des poussières. Ils disent que c’est encore tout neuf.
 
 **Semaines 19 à 52**
 
 - *Récit* : La passerelle remonte. La dame crie une question. Le vent en garde la moitié. On n’entend que : « … m’épouser ? »
-- **Suzon** : Il a deux heures pour trouver le début de la phrase. Le pauvre. Regardez-le. Il a déjà trouvé.
+- **Tasselise** : Il a deux heures pour trouver le début de la phrase. Le pauvre. Regardez-le. Il a déjà trouvé.
 
 **Semaines 28 à 52**
 
 - *Récit* : Le mariage commence dès que la passerelle se pose. Le discours du maire dure neuf minutes. « Voulez-vous… » La passerelle remonte. Fin de la première partie.
-- **Basile** : On a gardé les invités, le gâteau et le suspense.
+- **Soucoupin** : On a gardé les invités, le gâteau et le suspense.
 
 **Semaines 39 à 52**
 
 - *Récit* : Deuxième partie du mariage. Le maire a promis d’être bref. Il explique longuement pourquoi. « … prendre pour époux… » La passerelle remonte.
-- **Zélie** : J’ai prévu une troisième partie. Et une quatrième, en cas de rhume.
+- **Matinille** : J’ai prévu une troisième partie. Et une quatrième, en cas de rhume.
 
 **Semaines 52 à 52**
 
 - *Récit* : « Oui ! » À la dernière seconde, et à deux voix. La passerelle remonte. Pour la première fois, ils sont du même côté.
-- *Récit* : Zélie regarde sa montre. Elle la remet dans sa poche, sans rien noter.
+- *Récit* : Matinille regarde sa montre. Elle la remet dans sa poche, sans rien noter.
 
 ### Cindre et Vesperine
 
@@ -557,47 +557,47 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 **Semaines 7 à 34**
 
-- *Récit* : Cindre fait passer douze caisses de charbon. « Une erreur de livraison », dit Brune. Vesperine n’en avait justement plus. Quel hasard.
-- **Rosalie** : Tout va bien, chez nous. Mais puisque c’est là…
+- *Récit* : Cindre fait passer douze caisses de charbon. « Une erreur de livraison », dit Enclumine. Vesperine n’en avait justement plus. Quel hasard.
+- **Façadine** : Tout va bien, chez nous. Mais puisque c’est là…
 
 **Semaines 17 à 34**
 
 - *Récit* : Vesperine fait passer huit poutres neuves. « Un surplus. » Elles ont exactement la longueur du toit qui manque à la forge.
-- **Brune** : On n’a besoin de rien. Posez-les là. Non, là. C’est là que ça penche.
+- **Enclumine** : On n’a besoin de rien. Posez-les là. Non, là. C’est là que ça penche.
 
 **Semaines 29 à 34**
 
 - *Récit* : Vesperine fait passer une caisse de couvertures. Un mot est épinglé dessus : « Erreur. Gardez tout. »
-- **Brune** : Il y a une faute. … Je le leur rends au prochain tour. Corrigé.
+- **Enclumine** : Il y a une faute. … Je le leur rends au prochain tour. Corrigé.
 - *Récit* : Elle plie le mot en quatre, et le glisse dans sa poche de poitrine. Elle ne le rendra pas.
 
 **Semaines 37 à 52** *(si « Le Titan debout »)*
 
 - *Récit* : Cindre s’arrête tout contre Vesperine, du côté qui boite, et pousse un peu, de l’épaule. Pour voir si ça aide.
-- **Aurèle** : On n’avait rien demandé. … Dites-lui qu’elle peut rester. Enfin, si elle n’a rien d’autre à faire.
+- **Tiendebout** : On n’avait rien demandé. … Dites-lui qu’elle peut rester. Enfin, si elle n’a rien d’autre à faire.
 
 **Semaines 37 à 52** *(si « Mille mains »)*
 
 - *Récit* : Douze gardes de Vesperine ont signé au registre des mille. Chacun a donné un souvenir de fatigue.
-- **Brune** : Douze. Ça nous fera l’hiver. Vous en avez d’autres ?
-- **Aurèle** : Un entrepôt.
+- **Enclumine** : Douze. Ça nous fera l’hiver. Vous en avez d’autres ?
+- **Tiendebout** : Un entrepôt.
 
 **Semaines 37 à 52** *(si « La marée chaude »)*
 
 - *Récit* : Cindre fait passer des seaux d’eau chaude. Vesperine y trempe une main, puis l’autre, à tour de rôle. Toute une ville ferme les yeux.
-- **Rosalie** : Tout va bien. … Attendez. Cette fois, c’est vrai. Ça fait tout drôle.
+- **Façadine** : Tout va bien. … Attendez. Cette fois, c’est vrai. Ça fait tout drôle.
 
 **Semaines 37 à 52** *(si « La cité couchée »)*
 
 - *Récit* : Vesperine passe devant Cindre couchée. Contre son flanc, quarante étais tout neufs, posés dans la nuit. Personne ne sait par qui.
-- **Aurèle** : Une erreur de livraison. Gardez tout.
+- **Tiendebout** : Une erreur de livraison. Gardez tout.
 
 **Semaines 47 à 52**
 
-- **Brune** : Chez nous, ça veut dire « à son tour ». Et chez vous ?
-- **Aurèle** : « Tenir. »
-- *Récit* : Brune remonte ses manches, et se glisse contre le mur, à côté de lui.
-- **Brune** : À son tour de tenir. Poussez-vous un peu.
+- **Enclumine** : Chez nous, ça veut dire « à son tour ». Et chez vous ?
+- **Tiendebout** : « Tenir. »
+- *Récit* : Enclumine remonte ses manches, et se glisse contre le mur, à côté de lui.
+- **Enclumine** : À son tour de tenir. Poussez-vous un peu.
 
 ### Cindre et Aumelin
 
@@ -608,47 +608,47 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 9 à 30** *(sur le pas de Aumelin)*
 
 - *Récit* : Sur un roseau, une moufle rouge. Un petit d’Aumelin la prend, et accroche la sienne à la place. Dans deux heures, quelqu’un fera pareil.
-- **Basile** : Une paire pour deux enfants qui ne se sont jamais vus. La petite est de Cindre, ça sent le charbon. On leur en a offert une autre. Il a eu l’air peiné pour nous.
+- **Soucoupin** : Une paire pour deux enfants qui ne se sont jamais vus. La petite est de Cindre, ça sent le charbon. On leur en a offert une autre. Il a eu l’air peiné pour nous.
 
 **Semaines 20 à 30** *(sur le pas de Cindre)*
 
 - *Récit* : Au fond de la moufle, la petite de Cindre trouve un bonbon au miel, et un mot plein de fautes : « Pour ta tou. »
-- **Olympe** : Comment l’a-t-il su ? La moufle sent la cendre. … Chez nous, personne ne relève. Il a fallu une moufle.
+- **Attentine** : Comment l’a-t-il su ? La moufle sent la cendre. … Chez nous, personne ne relève. Il a fallu une moufle.
 
 **Semaines 31 à 34** *(sur le pas de Aumelin)*
 
 - *Récit* : Sur le roseau, le petit retrouve sa propre moufle. Personne n’est venu la prendre. Il accroche l’autre à côté, pour que ça fasse la paire.
-- **Basile** : Il est rentré les mains dans les poches. Il dit qu’il n’a pas froid. … Il a très froid. On ne l’a pas contredit.
+- **Soucoupin** : Il est rentré les mains dans les poches. Il dit qu’il n’a pas froid. … Il a très froid. On ne l’a pas contredit.
 
 **Semaines 38 à 47** *(sur le pas de Aumelin, si « Le Titan debout »)*
 
 - *Récit* : Sur le roseau, plus de moufle, mais un dessin : une petite fille, les bras levés, sans écharpe et sans fièvre.
-- **Basile** : Les moufles, elle les a semées en route. Il les ramasse derrière elle, de halte en halte. Il en a trois. On a arrêté de chercher à comprendre.
+- **Soucoupin** : Les moufles, elle les a semées en route. Il les ramasse derrière elle, de halte en halte. Il en a trois. On a arrêté de chercher à comprendre.
 
 **Semaines 38 à 47** *(sur le pas de Aumelin, si « Mille mains »)*
 
 - *Récit* : Dans la moufle, une lettre : « J’ai donné ma première neige à l’Ancre. Tu me prêtes la tienne ? » Le petit d’Aumelin s’assoit, et en écrit deux pages.
-- **Suzon** : Il a ajouté un ours. Il n’y a jamais eu d’ours. … Elle a demandé des nouvelles de l’ours.
+- **Tasselise** : Il a ajouté un ours. Il n’y a jamais eu d’ours. … Elle a demandé des nouvelles de l’ours.
 
 **Semaines 38 à 47** *(sur le pas de Aumelin, si « La marée chaude »)*
 
 - *Récit* : La moufle revient propre, tiède, et si petite qu’elle n’irait plus qu’à une poupée. La petite de Cindre a pris onze bains. La moufle aussi.
-- **Basile** : Il a accroché une poupée au roseau. Alors maintenant, ils sont trois à échanger.
+- **Soucoupin** : Il a accroché une poupée au roseau. Alors maintenant, ils sont trois à échanger.
 
 **Semaines 38 à 52** *(sur le pas de Aumelin, si « La cité couchée »)*
 
 - *Récit* : La petite de Cindre habite Aumelin, à présent. Le premier soir, un garçon a frappé chez elle, une moufle à la main. Elle avait l’autre.
-- **Suzon** : Elle est passée voir la dame de la file. « Ce n’est plus la peine de garder ma place, elle lui a dit. J’en ai une. »
+- **Tasselise** : Elle est passée voir la dame de la file. « Ce n’est plus la peine de garder ma place, elle lui a dit. J’en ai une. »
 
 **Semaines 48 à 52** *(sur le pas de Aumelin, si « Le Titan debout » ou si « Mille mains » ou si « La marée chaude »)*
 
 - *Récit* : Au roseau, deux moufles pendent au même fil. Personne ne vient plus les prendre. Personne n’ose les décrocher.
-- **Basile** : Ils se sont vus en bas, à Halmyre, pendant la relève. Ils n’ont rien dit. Ils ont regardé leurs mains : une moufle chacun. Et ils sont partis jouer.
+- **Soucoupin** : Ils se sont vus en bas, à Halmyre, pendant la relève. Ils n’ont rien dit. Ils ont regardé leurs mains : une moufle chacun. Et ils sont partis jouer.
 
 **Semaines 48 à 52** *(sur le pas de Aumelin, si « La cité couchée »)*
 
 - *Récit* : La nuit, la petite de Cindre frappe trois coups au mur. De l’autre côté, trois coups répondent. Puis une voix : « Tu dors ? »
-- **Basile** : Elle lui raconte Cindre, rue par rue. Il pose des questions. Tout le quartier a l’oreille au mur. On dit qu’on vérifie les briques.
+- **Soucoupin** : Elle lui raconte Cindre, rue par rue. Il pose des questions. Tout le quartier a l’oreille au mur. On dit qu’on vérifie les briques.
 
 ### Vesperine et Aumelin
 
@@ -659,30 +659,30 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 6 à 49**
 
 - *Récit* : Aumelin pose une chaise au milieu de la passerelle, pour qui arrive en dernier. Vesperine arrive toujours en dernier.
-- **Suzon** : Asseyez-vous !
-- **Rosalie** : Avec plaisir. La prochaine fois.
-- *Récit* : Suzon laisse la chaise. Cela fait onze ans qu’elle la laisse.
+- **Tasselise** : Asseyez-vous !
+- **Façadine** : Avec plaisir. La prochaine fois.
+- *Récit* : Tasselise laisse la chaise. Cela fait onze ans qu’elle la laisse.
 
 **Semaines 15 à 52**
 
 - *Récit* : Deux personnes d’Aumelin tiennent un mur de Vesperine, le temps de la passerelle. En face, deux gardes regardent leurs mains libres.
-- **Basile** : Dans les poches. C’est fait pour ça, les poches.
+- **Soucoupin** : Dans les poches. C’est fait pour ça, les poches.
 
 **Semaines 25 à 49**
 
 - *Récit* : Un enfant de Vesperine s’assoit sur la chaise, et balance les pieds. Toute la ville retient son souffle. Rien ne tombe.
-- **Rosalie** : Dix minutes. … Recommence, pour voir.
+- **Façadine** : Dix minutes. … Recommence, pour voir.
 
 **Semaines 43 à 49**
 
-- *Récit* : Rosalie s’assoit. Elle serre les accoudoirs, par habitude. Au bout d’un moment, elle lâche. La chaise tient toute seule.
-- **Rosalie** : C’est une excellente chaise.
-- *Récit* : Suzon regarde ailleurs, très fort.
+- *Récit* : Façadine s’assoit. Elle serre les accoudoirs, par habitude. Au bout d’un moment, elle lâche. La chaise tient toute seule.
+- **Façadine** : C’est une excellente chaise.
+- *Récit* : Tasselise regarde ailleurs, très fort.
 
 **Semaines 48 à 52**
 
-- **Aurèle** : Vesperine, ça veut dire « tenir ».
-- **Suzon** : Aumelin, ça veut dire « avec toi ».
+- **Tiendebout** : Vesperine, ça veut dire « tenir ».
+- **Tasselise** : Aumelin, ça veut dire « avec toi ».
 - *Récit* : Personne n’ajoute rien. Une main vient se poser sur la corde, juste à côté de la sienne.
 
 **Semaines 50 à 52** *(si « La maison des noms »)*
@@ -692,7 +692,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 50 à 52** *(si « La dette rendue »)*
 
 - *Récit* : Une lettre de Halmyre passe de main en main : « On raconte l’histoire à notre façon. Vous y arrivez en retard. Mais vous y arrivez. »
-- **Rosalie** : « Vous y arrivez. » … Je peux la garder un tour ? Je la rendrai.
+- **Façadine** : « Vous y arrivez. » … Je peux la garder un tour ? Je la rendrai.
 
 **Semaines 50 à 52** *(si « Mille cahiers »)*
 

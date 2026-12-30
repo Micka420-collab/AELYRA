@@ -38,7 +38,7 @@ class Escale(unittest.TestCase):
         self.assertEqual(g.cible()[0],'Sceau du guet')
         s.game.loot('brume')
         self.assertIn('phare',g.trace()[1])
-        self.assertEqual(g.cible()[0],'Alva')
+        self.assertEqual(g.cible()[0],'Lampyrelle')
         g.alva_remerciee=True
         self.assertIn('gardes',g.trace()[1])
         self.assertEqual(g.cible()[0],'Gardes de cendre')

@@ -28,7 +28,7 @@
       "name": "Cour d’Ambre",
       "day": 2,
       "by": "aubree",
-      "stele": "Jour 2. On a dansé sur un sol qui ne bouge pas. C’est beaucoup plus difficile. Onze chevilles. Le vieux Lambert dit qu’on repart demain.",
+      "stele": "Jour 2. On a dansé sur un sol qui ne bouge pas. C’est beaucoup plus difficile. Onze chevilles. Le vieux Partancel dit qu’on repart demain.",
       "heart": "Dans le bassin, des pas figés dans la résine. Ils tournent, se croisent, et trébuchent tous au même endroit.",
       "told": [
         {"id": "l01", "speaker": "nyra", "text": "On m’a dit que c’était un piège à voleurs. Je crois plutôt que c’était une fête. Personne ne met un piège à côté d’un buffet."}
@@ -79,7 +79,7 @@
       "name": "Relais du Pli",
       "day": 6,
       "by": "aubree",
-      "stele": "Jour 6. Le petit Colas demande si elle boude. Le vieux Lambert dit que non, elle attend quelqu’un. Autour de la table, plus personne n’a mâché.",
+      "stele": "Jour 6. Le petit Pourquoinet demande si elle boude. Le vieux Partancel dit que non, elle attend quelqu’un. Autour de la table, plus personne n’a mâché.",
       "heart": "Derrière la porte, un clou. Au clou, un sac tout prêt, sous huit cents ans de mousse. Deux tartines. Elles sonnent comme des cailloux.",
       "told": [
         {"id": "l01", "speaker": "tovan", "text": "Un sac derrière la porte ? Évidemment. J’en ai un aussi. Tout le monde en a un. … Comment ça, pour aller où ?"}
@@ -439,7 +439,7 @@
       "name": "Digue des Mues",
       "day": 34,
       "by": "aubree",
-      "stele": "Jour 34. On boit la rosée des écailles. Le vieux Lambert dit qu’on repart demain. Il le dit depuis trente-deux jours. On a ri, longtemps, sans bruit.",
+      "stele": "Jour 34. On boit la rosée des écailles. Le vieux Partancel dit qu’on repart demain. Il le dit depuis trente-deux jours. On a ri, longtemps, sans bruit.",
       "heart": "Le long de la digue, des centaines de tasses en rang, pour recueillir la rosée. Toutes de la même taille. Quelqu’un y avait veillé.",
       "told": [
         {"id": "l01", "speaker": "perrine", "text": "Des centaines de tasses, et pas une d’ébréchée. Des gens qui mouraient de faim, et qui faisaient attention à la vaisselle. Je les aurais servis à vie."}

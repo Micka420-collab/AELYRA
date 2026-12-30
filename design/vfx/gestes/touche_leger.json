@@ -1,0 +1,10 @@
+{
+  "nom": "Touché, coupe montante",
+  "sens": "Le buste part vers le haut et la droite, un appui cède, puis la garde revient.",
+  "cles": [
+    {"t": 0.02, "bassin": [-0.10, 0.03, 0.90], "tour": [-6, -4, 6], "buste": [16, -12, 10], "tete": [24, -14, 8], "main": [58, 4, 0.52], "gauche": [10, 10, 0.50], "racine": [0, 0, 0, 0]},
+    {"t": 0.09, "bassin": [-0.22, 0.08, 0.885], "tour": [10, -12, 9], "buste": [30, -20, 13], "tete": [34, -22, 12], "main": [88, 14, 0.56], "gauche": [26, 22, 0.54], "pied_d": [0.22, 0.13, 0, 6, 0], "racine": [-0.10, 0, 0, 0]},
+    {"t": 0.24, "bassin": [-0.20, 0.06, 0.85], "tour": [4, -2, 6], "buste": [20, -4, 8], "tete": [12, 0, 6], "main": [70, -22, 0.50], "gauche": [4, -16, 0.48], "racine": [-0.16, 0, 0, 0]},
+    {"t": 0.44, "bassin": [-0.08, 0.02, 0.87], "tour": [-14, 6, 2], "buste": [0, 10, 2], "tete": [0, 8, 0], "main": [32, -20, 0.44], "gauche": [-16, -10, 0.47], "racine": [-0.18, 0, 0, 0], "tenir": true}
+  ]
+}

@@ -15,6 +15,34 @@
 
 #define LOCTEXT_NAMESPACE "Aelyra"
 
+namespace
+{
+	// Un spectateur d'Unreal dit lui-même d'où il regarde, et le serveur lui envoie tout ce qui s'y passe : personne n'entre ainsi.
+	FString RefusedOption(const FString& Options) { return UGameplayStatics::HasOption(Options, TEXT("SpectatorOnly")) ? LOCTEXT("NoWatching", "Cette partie n'accepte pas de spectateur").ToString() : FString(); }
+
+	// Ce qu'un nom donne à voir : deux noms de même allure se confondent. Trop rapprocher ne coûte qu'un numéro après le nom.
+	FString Look(const FString& Name)
+	{
+		FString Out;
+		for (const TCHAR Letter : Name)
+		{
+			uint32 Code = uint32(Letter);
+			if (Code >= 'A' && Code <= 'Z') Code += 0x20;
+			else if (Code >= 0xC0 && Code <= 0xDE) Code += 0x20;
+			else if ((Code >= 0x100 && Code <= 0x137) || (Code >= 0x14A && Code <= 0x177)) Code |= 1;
+			else if ((Code >= 0x139 && Code <= 0x148) || (Code >= 0x179 && Code <= 0x17E)) Code += Code & 1;
+			else if (Code == 0x178) Code = 0xFF;
+			if (Code == 0x13A) Code = 0xED;  // un l accentué se lit comme un i accentué
+			if (Code == 'i' || Code == '1' || Code == 0x131) Code = 'l';
+			else if (Code == '0') Code = 'o';
+			else if (Code == 0x17F) Code = 'f';
+			if (Code == 0x133) Out += TEXT("lj");
+			else Out.AppendChar(TCHAR(Code));
+		}
+		return Out.Replace(TEXT("rn"), TEXT("m"), ESearchCase::CaseSensitive).Replace(TEXT("vv"), TEXT("w"), ESearchCase::CaseSensitive);
+	}
+}
+
 AAelyraGameMode::AAelyraGameMode()
 {
 	DefaultPawnClass = AAelyraCharacter::StaticClass();
@@ -34,12 +62,15 @@ FString AAelyraGameMode::CleanName(const FString& Wanted)
 		const uint32 Code = uint32(Letter);
 		const bool bSpace = Code == 0x20 || Code == 0xA0;
 		const bool bShown = (Code >= '0' && Code <= '9') || (Code >= 'A' && Code <= 'Z') || (Code >= 'a' && Code <= 'z') || Code == '\'' || Code == '-' || Code == 0x2019
-			|| (Code >= 0xC0 && Code < 0x180 && Code != 0xD7 && Code != 0xF7);
+			|| (Code >= 0xC0 && Code < 0x180 && Code != 0xD7 && Code != 0xF7 && Code != 0x149);  // sauf les signes × et ÷, et le n qui porte déjà son apostrophe
 		if (bSpace ? Out.IsEmpty() || Out.EndsWith(TEXT(" ")) : !bShown) continue;
-		Out.AppendChar(bSpace ? TEXT(' ') : Letter);
+		// Un seul dessin pour l'apostrophe et pour le D barré, qui en ont chacun deux.
+		Out.AppendChar(bSpace ? TEXT(' ') : Code == 0x2019 ? TEXT('\'') : Code == 0xD0 ? TCHAR(0x110) : Letter);
 	}
 	return Out.Left(20).TrimEnd();
 }
+
+bool AAelyraGameMode::LooksLike(const FString& One, const FString& Other) { return Look(One).Equals(Look(Other)); }
 
 // Le nom se choisit en entrant. En changer en pleine partie permettrait de se faire passer pour un autre au milieu d'un échange.
 void AAelyraGameMode::ChangeName(AController* Who, const FString& Wanted, bool bNameChange)
@@ -48,7 +79,7 @@ void AAelyraGameMode::ChangeName(AController* Who, const FString& Wanted, bool b
 	const FString Clean = CleanName(Wanted), Base = Clean.IsEmpty() ? FString(TEXT("Voyageur")) : Clean;
 	auto Taken = [&](const FString& Name)
 	{
-		return GameState && GameState->PlayerArray.ContainsByPredicate([&](const TObjectPtr<APlayerState>& Other) { return Other && Other != Who->PlayerState && Other->GetPlayerName() == Name; });
+		return GameState && GameState->PlayerArray.ContainsByPredicate([&](const TObjectPtr<APlayerState>& Other) { return Other && Other != Who->PlayerState && LooksLike(Other->GetPlayerName(), Name); });
 	};
 	FString Name = Base;
 	for (int32 Row = 2; Taken(Name); ++Row) Name = FString::Printf(TEXT("%s %d"), *Base.Left(16), Row);
@@ -67,6 +98,7 @@ void AAelyraGameMode::PreLogin(const FString& Options, const FString& Address, c
 	Returning = KeyOf(UniqueId);
 	Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
 	Returning.Reset();
+	if (ErrorMessage.IsEmpty()) ErrorMessage = RefusedOption(Options);
 }
 
 APlayerController* AAelyraGameMode::Login(UPlayer* NewPlayer, ENetRole InRemoteRole, const FString& Portal, const FString& Options, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
@@ -100,6 +132,7 @@ bool AAelyraGameMode::PlayerCanRestart_Implementation(APlayerController* Player)
 
 FString AAelyraGameMode::InitNewPlayer(APlayerController* Player, const FUniqueNetIdRepl& UniqueId, const FString& Options, const FString& Portal)
 {
+	if (const FString Refused = RefusedOption(Options); !Refused.IsEmpty()) return Refused;  // avant de couper l'ancienne connexion
 	FString Key = KeyOf(UniqueId);
 	if (Key.IsEmpty()) Key = TEXT("g_") + FGuid::NewGuid().ToString(EGuidFormats::Digits).ToLower();
 	// Après une coupure, l'ancienne connexion met jusqu'à une minute à s'éteindre : la nouvelle la remplace, sinon le joueur

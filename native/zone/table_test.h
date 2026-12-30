@@ -19,6 +19,12 @@ struct RealmProbe {
     static Rng& loot_dice(Realm& r) { return r.rng_; }
     static void hunted(Realm& r, Record& who, Loot& loot) { r.hunted(who, loot); }
     static void send_home(Realm& r, Id id) { r.go_home(r.beasts_.at(id), r.bodies_.at(id)); }
+    static Beast& beast(Realm& r, Id id) { return r.beasts_.at(id); }
+    static Remains& remains(Realm& r, Id id) { return r.remains_.at(id); }
+    static size_t claims(const Realm& r) { return r.loot_.size(); }
+    static size_t grounds(const Realm& r) { return r.grounds_.size(); }
+    static int64_t& gold(Ledger& l, const std::string& holder) { return l.gold_[holder]; }
+    static int64_t& held(Ledger& l, const std::string& holder, const std::string& item) { return l.held_[{holder, item}]; }
 };
 }  // namespace aelyra
 
@@ -27,7 +33,9 @@ using namespace aelyra;
 static int failures = 0;
 static const char* chapter = "";
 static void check(bool ok, const std::string& what) {
-    if (!ok && ++failures <= 40) std::printf("ECHEC %s : %s\n", chapter, what.c_str());
+    if (ok || ++failures > 40) return;
+    std::printf("ECHEC %s : %s\n", chapter, what.c_str());
+    std::fflush(stdout);  // l'échec se lit même si la suite s'arrête net
 }
 [[maybe_unused]] static void same(double got, double want, double gap, const std::string& what) {
     check(std::fabs(got - want) <= gap, what + " : " + std::to_string(got) + " au lieu de " + std::to_string(want));
@@ -121,3 +129,23 @@ struct Table {
         return false;
     }
 };
+
+[[maybe_unused]] static StoryState& story(Table& t, const char* key) { return RealmProbe::record(t.realm, key).story; }
+[[maybe_unused]] static Unit& raw(Table& t, Id id) { return RealmProbe::unit(t.realm, id); }
+[[maybe_unused]] static void finish(Unit& u) { u.hp = u.hp_max = 1e-3; }
+
+[[maybe_unused]] static Fixture thing(const char* key, const char* kind, const char* zone, Spot at, std::vector<std::string> steps = {}, const char* npc = "") {
+    Fixture f;
+    f.key = key;
+    f.kind = kind;
+    f.zone = zone;
+    f.npc = npc;
+    f.steps = std::move(steps);
+    f.x = at.x;
+    f.y = at.y;
+    f.z = at.z;
+    return f;
+}
+
+[[maybe_unused]] static void put(Table& t, const Fixture& f) { std::string e; check(t.realm.add(f, e), e); }
+[[maybe_unused]] static void put(Table& t, const Camp& c) { std::string e; check(t.realm.add(c, e), e); }

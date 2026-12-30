@@ -43,7 +43,7 @@ V    Vue     Molette   Zoom
 O    Orbite      N   Déplacer'''
 
 # (mode, cible, lieu, lignes) : un exemplaire de chaque texte que le jeu sait composer.
-ECRANS=[('exploration',None,'armurerie',(TETE,BARRE,'Armurerie du quai    /    Lame de l’Aube',PIED,'Pas du vent','Yin     10 / 10 PV',1.,'','')),
+ECRANS=[('exploration',None,'armurerie',(TETE,BARRE,'Armurerie du quai    /    Lame de l’Aube',PIED,'Pas du vent','Voltebrise     10 / 10 PV',1.,'','')),
     ('inventaire',None,'',(TETE,'Banque    12 or       ·       Butins    1 / 5','B    Équiper      O    Galerie      I    Fermer',
         'C   Portrait    V   Vue    P   Pluie    G   Nuages    T   Heure','','Lame de l’Aube     7.5 / 10 PV',.75,ARSENAL,SAC)),
     ('atelier',None,'',('3 / 12 meubles      ·      Grille   25 cm','K   Aurore     L   Ambre',
@@ -82,7 +82,7 @@ for _k,_nom in NOMS.items():
     _long,_court=VOIX.get(_k,(_nom,_nom.partition(',')[0]))
     CAS+=[(_court+'    ·    '+x.tache,'E   Parler      F   Suivre la piste',('parler',_k),'') for x in POSTES[_k].values()]
     CAS+=[(_long+'    ·    E   Suite',x,('parler',_k),'') for prises in ((),('brume',)) for heure in (12.,22.) for x in repliques(_k,prises,heure)]
-ECRANS+=[('exploration',c,l,(TETE,BARRE,a,b,'','Kwang     3 / 10 PV',.3,'','')) for a,b,c,l in CAS]
+ECRANS+=[('exploration',c,l,(TETE,BARRE,a,b,'','Toumandre     3 / 10 PV',.3,'','')) for a,b,c,l in CAS]
 
 
 def textes(v):
@@ -115,8 +115,8 @@ class LectureTest(unittest.TestCase):
         self.assertEqual(h.francais('Hauts-Fonds, plan 2'),'Hauts-Fonds, plan 2')
 
     def test_dialogue(self):
-        f=h.fiche('Kaël, garde du seuil    ·    E   Suite','Cherche le cuivre.',('parler','Lame'))
-        self.assertEqual((f.titre,f.sous_titre,f.texte,f.rangs,f.icone),('Kaël','Garde du seuil','Cherche le cuivre.',((('E','Suite'),),),'Parole'))
+        f=h.fiche('Seuillan, garde du seuil    ·    E   Suite','Cherche le cuivre.',('parler','Lame'))
+        self.assertEqual((f.titre,f.sous_titre,f.texte,f.rangs,f.icone),('Seuillan','Garde du seuil','Cherche le cuivre.',((('E','Suite'),),),'Parole'))
 
     def test_icones(self):
         vues={h.fiche(a,b,c,l).icone for a,b,c,l in CAS}|{h.fiche('Armurerie du quai    /    Lame','O    Examiner',None,'armurerie').icone}
@@ -150,7 +150,7 @@ class EcranTest(unittest.TestCase):
 
     def test_groupes_visibles(self):
         e=h.composer(*ECRANS[0][:1],ECRANS[0][3],None,'armurerie')
-        self.assertEqual((e.joueur,e.ville),(('Yin','10 / 10 PV',1.),('ORÉA','35 or','0 maison')))
+        self.assertEqual((e.joueur,e.ville),(('Voltebrise','10 / 10 PV',1.),('ORÉA','35 or','0 maison')))
         self.assertTrue(e.barre and e.fiche and not e.gauche and not e.droite and not e.aide)
         for mode in ('atelier','reliques'):
             e=h.composer(mode,next(x[3] for x in ECRANS if x[0]==mode))

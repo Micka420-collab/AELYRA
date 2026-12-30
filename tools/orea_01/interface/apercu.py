@@ -315,7 +315,7 @@ if __name__=='__main__':
         a.rendre(mq.VOIES)
     else:
         a.valeurs=hud.etat(hud.composer('exploration',('ORÉA    /    35 or    ·    0 maison','X  6 s   •   L  Lame de vent   •   K  Voies',
-            'Armurerie du quai    /    Lame de l’Aube','O    Examiner      B    Changer d’arme      I    Inventaire','Pas du vent','Yin     10 / 10 PV',1.,'',''),None,'armurerie'))
+            'Armurerie du quai    /    Lame de l’Aube','O    Examiner      B    Changer d’arme      I    Inventaire','Pas du vent','Voltebrise     10 / 10 PV',1.,'',''),None,'armurerie'))
         a.vivant['TechXIcone','recharge']=.0
         a.rendre(mq.EXPLORATION)
     a.toile.convert('RGB').save(sys.argv[2])

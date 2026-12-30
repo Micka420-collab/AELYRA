@@ -2,7 +2,7 @@
 
 État : le **garde de cendre** est modelé, texturé, pesé sur le squelette du jeu et exporté avec quatre niveaux de détail. **Il n'a pas encore été vu dans Unreal.** Les images existantes sont des rendus Blender. L'outil et son mode d'emploi sont dans [tools/personnages](../../tools/personnages/README.md).
 
-![Trois tenues du garde de cendre : Estran, garde, capitaine. Rendu Blender.](images/garde-de-cendre.jpg)
+![Trois tenues du garde de cendre : Le Casque rouge, garde, capitaine. Rendu Blender.](images/garde-de-cendre.jpg)
 
 ## Voies comparées
 
@@ -11,8 +11,8 @@ Budget d'achat : 0 €. Pages lues le 30 décembre 2026.
 | Voie | Droits | Verdict |
 |---|---|---|
 | Corps humain CC0 (données MPFB2), armure et matières calculées par nos scripts | CC0, usage commercial libre | **Retenue** pour les gardes et les créatures à forme humaine |
-| MetaHuman | [Gratuit sous 1 million USD de revenus](https://www.metahuman.com/license) | Meilleure voie pour les visages qui parlent (Alva). Demande un éditeur connecté à un compte Epic |
-| Paragon, sur Fab | Usage permis dans Unreal, sans le nom PARAGON | Déjà employé pour les voies Kwang et Yin. Rien à y modeler |
+| MetaHuman | [Gratuit sous 1 million USD de revenus](https://www.metahuman.com/license) | Meilleure voie pour les visages qui parlent (Lampyrelle). Demande un éditeur connecté à un compte Epic |
+| Paragon, sur Fab | Usage permis dans Unreal, sans le nom PARAGON | Déjà employé pour les voies de Toumandre (pack Kwang) et de Voltebrise (pack Yin). Rien à y modeler |
 | Quaternius, KayKit | CC0 | Style trop simple pour un premier plan, utile pour une foule |
 | Infinity Blade | [Absent de Fab](https://forums.unrealengine.com/t/2157969) d'après un sujet du forum Epic | Écartée |
 | Hunyuan3D | [La licence exclut l'Union européenne](https://scancode-licensedb.aboutcode.org/tencent-hunyuan-3d-2.0-cla.html) | Écartée |
@@ -47,7 +47,7 @@ Budget d'achat : 0 €. Pages lues le 30 décembre 2026.
 - *Visage fissuré de braise* : premier essai peint, écarté. Le feu sur la joue détournait du regard. La braise du visage est maintenant réservée aux yeux.
 - *Garde presque éteinte* : gardée, non comme modèle principal, mais comme tenue pâle prévue par les données.
 
-**Quatre tenues sur un corps.** Garde, garde pâle, casque rouge trop grand d'Estran, capitaine au ruban du guet.
+**Quatre tenues sur un corps.** Garde, garde pâle, casque rouge trop grand de Luciolin, capitaine au ruban du guet.
 
 **Sources et droits.** Corps : données MPFB2 de la communauté MakeHuman, CC0 1.0, lues dans le paquet `anny` 0.6.2. Tout le reste est calculé par les scripts de ce dépôt, écrits avec l'aide de Claude : ni image générée, ni texture scannée, ni modèle tiers. Le squelette et les animations d'essai appartiennent à Epic et restent hors du dépôt. Aucune œuvre n'a servi de modèle. Une revue humaine de ressemblance reste à faire.
 
@@ -68,4 +68,4 @@ Budget d'achat : 0 €. Pages lues le 30 décembre 2026.
 ## Suite
 
 1. Première monture : le Sylvarque (`CRT-001`), sur un squelette de quadrupède commun aux autres bêtes.
-2. Personnages de l'histoire : Alva, Soren, Sylve, Brisequille.
+2. Personnages de l'histoire : Lampyrelle, Digueval, Racinore, Toisefond.

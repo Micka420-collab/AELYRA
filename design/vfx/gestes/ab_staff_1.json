@@ -1,0 +1,18 @@
+{
+  "garde": "garde_baton",
+  "arme": "baton",
+  "nom": "Pulsation d'Écho",
+  "sens": "La mesure à un temps : le bâton monte derrière l'épaule, passe au-dessus de la tête et s'arrête net vers la cible à 0,4 s, puis vibre deux fois comme un archet.",
+  "coupes": {"mesure": [0.27, 0.4]},
+  "reperes": {"leve": 0.2, "lacher": 0.4, "echo_1": 0.5, "echo_2": 0.6},
+  "cles": [
+    {"t": 0.13, "bassin": [-0.12, 0.03, 0.9], "tour": [34, 0, 2], "buste": [14, -4, 3], "tete": [2, 2, 0], "main": [76, -2, 0.54], "arme": [30, 96], "gauche": [-6, -4, 0.56], "pied_g": [0.26, -0.1, 0.03, -6, 20]},
+    {"t": 0.25, "bassin": [-0.08, 0.02, 0.905], "tour": [30, -4, 2], "buste": [18, -10, 3], "tete": [0, 6, 0], "main": [62, 40, 0.55], "arme": [26, 142], "gauche": [0, 2, 0.6], "pied_d": [-0.22, 0.17, 0, 48, 12], "pied_g": [0.4, -0.1, 0.06, -4, 4], "tenir": ["arme"]},
+    {"t": 0.33, "bassin": [0.1, 0.01, 0.86], "tour": [6, 4, 0], "buste": [4, 2, 0], "tete": [0, 8, 0], "main": [40, 34, 0.6], "arme": [14, 98], "gauche": [-34, -20, 0.52], "pied_g": [0.52, -0.11, 0, -4, 0]},
+    {"t": 0.4, "bassin": [0.2, 0, 0.835], "tour": [-16, 9, -2], "buste": [-14, 9, -2], "tete": [0, 6, 0], "main": [24, -6, 0.66], "arme": [4, 10], "gauche": [-100, -24, 0.55], "pied_d": [-0.2, 0.16, 0, 40, 34]},
+    {"t": 0.45, "bassin": [0.21, 0, 0.83], "tour": [-18, 10, -2], "buste": [-17, 10, -3], "main": [25, -11, 0.65], "arme": [4, 2], "gauche": [-112, -24, 0.56]},
+    {"t": 0.52, "bassin": [0.19, 0, 0.84], "tour": [-14, 8, -2], "buste": [-13, 7, -2], "main": [26, -4, 0.62], "arme": [4, 17]},
+    {"t": 0.6, "bassin": [0.19, 0, 0.84], "buste": [-14, 8, -2], "main": [26, -7, 0.63], "arme": [4, 9], "gauche": [-112, -27, 0.55]},
+    {"t": 0.85, "bassin": [0.12, 0.01, 0.87], "tour": [2, 5, 0], "buste": [-2, 4, 0], "tete": [0, 4, 0], "main": [42, -20, 0.58], "arme": [12, 38], "gauche": [-66, -36, 0.46], "pied_d": [-0.18, 0.16, 0, 46, 16], "pied_g": [0.52, -0.11, 0, -6, 0], "tenir": true}
+  ]
+}
