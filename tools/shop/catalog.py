@@ -20,6 +20,8 @@ PRICE_MIN = 300                            # en dessous, les frais fixes d'un pa
 STATES = ("brief", "concept_review", "mesh_draft", "tech_review", "game_test", "approved")
 PER_WORKSHOP = {"weapon": 5, "outfit": 1, "mount": 1, "house": 2, "effect": 1}
 WORKSHOPS = 6
+NAME_MAX, SET_MAX, TEXT_MAX = 24, 48, 84   # ce qui tient à l'écran : nom d'une pièce, nom d'un ensemble, texte d'une carte
+ID_MAX = 32                                # ce qui tient dans un message du serveur de jeu, en octets ; il accepte aussi 500 apparences par compte, la gamme en a 60
 BEFORE_OPENING = ("owner_agreement", "seller", "terms", "mediator", "vat", "payment", "withdrawal_button", "ages", "rating", "accounts", "rights")
 
 # Ce qu'une pièce payante ne dit jamais d'elle-même.
@@ -117,6 +119,10 @@ def phrase(value):
     return letters(value) and value == " ".join(value.split())
 
 
+def short(longest):
+    return lambda v: phrase(v) and len(v) <= longest
+
+
 ident, flag = matches(r"[a-z]+(_[a-z]+)*"), lambda v: type(v) is bool
 price, color, path = between(PRICE_MIN, 5000, EURO), matches(r"#[0-9A-F]{6}"), matches(r"[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*(\.[a-z0-9]+)?", 120)
 
@@ -125,7 +131,7 @@ def product(row):
     """Forme d'une pièce, selon sa sorte. Prix, statistique, rareté, date de fin : ces clés n'existent pas."""
     kind = row.get("kind") if type(row) is dict else None
     return {
-        "id": matches(r"shop(_[a-z]+)+"), "workshop": ident, "kind": one_of(*PER_WORKSHOP), "name": phrase, "look": phrase, "detail": phrase,
+        "id": matches(r"shop(_[a-z]+)+", ID_MAX), "workshop": ident, "kind": one_of(*PER_WORKSHOP), "name": short(NAME_MAX), "look": short(TEXT_MAX), "detail": short(TEXT_MAX),
         "state": one_of(*STATES), "source?": path, "rights_review?": one_of("pending", "done"), "retired?": True,
         **({"class": ident} if kind == "weapon" else {"moment": ident} if kind == "effect" else {}),
     }
@@ -157,7 +163,7 @@ SHAPE = {
         "palette": {"main": color, "trim": color, "accent": color, "metal": color}, "materials": [phrase], "traits": [phrase], "rejected": [phrase],
     }],
     "products": [product],
-    "bundles": [{"id": matches(r"shop_set_[a-z]+"), "name": phrase, "workshop": ident}],
+    "bundles": [{"id": matches(r"shop_set_[a-z]+", ID_MAX), "name": short(SET_MAX), "workshop": ident}],
 }
 
 

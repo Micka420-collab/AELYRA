@@ -100,6 +100,8 @@ class ShapeTest(TestCase):
             put("products", 0, "retired", value=False), put("products", 0, "name", value="Tranche\u200bfile"), put("products", 0, "name", value="Tr\u0430nchefile"), put("products", 0, "name", value=" Tranchefile"),
             put("rules", value=None), put("rules", value=[]), put("products", value={}), put("products", value=[]), put("products", 0, value=None), put("products", 0, value="shop_headband_sword"),
             put("products", 1, "id", value="shop_headband_sword"), put("bundles", 0, "workshop", value="nobody"),
+            put("products", 0, "name", value="T" * 25), put("products", 0, "look", value="T" * 85), put("products", 0, "detail", value="T" * 85), put("products", 0, "id", value="shop_" + "a" * 28),
+            put("bundles", 0, "name", value="T" * 49), put("bundles", 0, "id", value="shop_set_" + "a" * 24),
         ):
             self.broken(change)
 

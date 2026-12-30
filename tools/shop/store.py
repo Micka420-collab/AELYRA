@@ -24,6 +24,7 @@ STATUS = {
     "refunded": "Remboursée", "disputed": "Paiement contesté auprès de la banque", "cancelled": "Annulée par la boutique",
 }
 PARENT = "La boutique demande l’accord d’un parent"
+MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
 
 # La seule liste de demandes qu'un client peut faire : méthode, une lettre par argument, écrit ou lit seulement.
 # s texte, i entier, b booléen, l liste de textes. Les lettres après « / » sont facultatives.
@@ -50,6 +51,17 @@ def iso(at):
 
 def euros(cents):
     return "%d €" % (cents // 100) if cents % 100 == 0 else "%d,%02d €" % divmod(cents, 100)
+
+
+def price(cents):
+    """Prix tel que l'écran le montre : il n'a rien à calculer ni à arrondir."""
+    return euros(cents) + " TTC"
+
+
+def last_day(until):
+    """Dernier jour écrit en toutes lettres. Il est fini partout sur Terre quand le serveur ferme : la phrase est vraie dans tous les fuseaux."""
+    day = datetime.fromtimestamp(until - 2 * DAY, timezone.utc)
+    return "%s %s %d" % ("1er" if day.day == 1 else day.day, MONTHS[day.month - 1], day.year)
 
 
 @dataclass
@@ -255,20 +267,27 @@ class Store(Ledger):
         a = self._account(account)
         if not self.open or not (a.adult is True or a.parent):
             return {"open": False, "text": PARENT if self.open else self.catalog.labels["closed"]}
-        shop, taken = self.catalog, self._taken(account)
+        shop, owned, taken = self.catalog, set(self.looks(account)), self._taken(account)
+        worn = set(self.wardrobe.shown(self.wardrobe.playing.get(account)).values())
         sets = [b for b in shop.bundles if shop.on_sale(b) and len(set(shop.parts(b)) - taken) >= self.rules["bundle_min_pieces"]]
         return {
             "open": True, "text": self.rules["text"], "currency": self.rules["currency"], "budget": self._budget(account),
             "cap_choices": [c for c in self.rules["cap_choices_cents"] if a.adult is True or c <= self.rules["minor_cap_max_cents"]],
-            "products": [{"id": i, "workshop": p["workshop"], "kind": p["kind"], "name": p["name"], "look": p["look"], "detail": p["detail"], "cents": shop.price(i), "taken": i in taken}
+            "products": [{"id": i, "workshop": p["workshop"], "kind": p["kind"], "class": p.get("class"), "name": p["name"], "look": p["look"], "detail": p["detail"],
+                          "cents": shop.price(i), "price": price(shop.price(i)), "owned": i in owned, "pending": i in taken - owned, "worn": i in worn}
                          for i, p in shop.products.items() if shop.on_sale(i)],
-            "bundles": [{"id": b, "name": o.name, "pieces": [line[0] for line in o.lines], "cents": o.cents} for b in sets for o in [shop.offer(b, taken)]],
+            "bundles": [{"id": b, "name": o.name, "pieces": [line[0] for line in o.lines], "cents": o.cents, "price": price(o.cents)} for b in sets for o in [shop.offer(b, taken)]],
         }
 
     def _waiver(self, account, offer):
         """Phrases à accepter pour racheter une pièce déjà rendue. Sinon rien : le droit de changer d'avis ne se perd pas par défaut."""
         again = {piece for piece, _, _ in offer.lines} & set(self._account(account).returned)
         return (self.catalog.labels["waiver_now"], self.catalog.labels["waiver_lost"]) if again else ()
+
+    def _legal(self, offer, waiver):
+        """Phrases à montrer telles quelles au-dessus du bouton de commande."""
+        return ["Prix total, TVA comprise : %s." % euros(offer.cents), "Vendu par %(name)s, %(address)s. Contact : %(contact)s. Médiateur : %(mediator)s." % self.seller,
+                "Cet achat est définitif : tu as déjà rendu une de ces pièces." if waiver else "Tu as %d jours pour changer d’avis, même après avoir porté la pièce." % self.rules["withdrawal_days"]]
 
     def quote(self, account, item):
         """Devis : le seul endroit où un prix se calcule. Un devis remplace le précédent."""
@@ -278,8 +297,8 @@ class Store(Ledger):
         q = Quote(str(self._bits(64)), offer, self.now + self.rules["quote_min"] * 60)
         self.assign(self.quotes, account, q)
         return {
-            "quote": q.id, "item": item, "name": offer.name, "lines": [{"id": i, "name": n, "cents": c} for i, n, c in offer.lines],
-            "cents": offer.cents, "currency": self.rules["currency"], "vat_included": self.rules["vat_included"], "expires": iso(q.expires), "label": self.catalog.labels["order"],
+            "quote": q.id, "item": item, "name": offer.name, "lines": [{"id": i, "name": n, "cents": c, "price": price(c)} for i, n, c in offer.lines],
+            "cents": offer.cents, "price": price(offer.cents), "legal": self._legal(offer, waiver), "currency": self.rules["currency"], "vat_included": self.rules["vat_included"], "expires": iso(q.expires), "label": self.catalog.labels["order"],
             "terms": self.rules["terms_version"], "waiver": list(waiver), "withdrawal_days": 0 if waiver else self.rules["withdrawal_days"], "seller": dict(self.seller), "budget": self._budget(account),
         }
 
@@ -525,9 +544,11 @@ class Store(Ledger):
     def owned(self, account):
         """« Mes achats » : apparences, commandes et bouton de rétractation tant qu'il est ouvert."""
         def row(o):
-            free = not self._bar(o)
-            return {"order": o.id, "at": iso(o.created), "name": o.name, "pieces": o.names, "cents": o.cents, "currency": o.currency, "status": self._status(o),
-                    "withdraw": self.catalog.labels["withdraw"] if free else None, "withdraw_before": iso(self._until(o)) if free and o.phase == LIVE else None}
+            free, until = not self._bar(o), self._until(o)
+            timed = free and o.phase == LIVE
+            return {"order": o.id, "at": iso(o.created), "name": o.name, "pieces": o.names, "cents": o.cents, "price": price(o.cents), "currency": o.currency,
+                    "state": o.why or o.phase, "status": self._status(o), "withdraw": self.catalog.labels["withdraw"] if free else None, "withdraw_asked": free and o.asked_at is not None,
+                    "withdraw_before": iso(until) if timed else None, "withdraw_text": "Tu peux changer d’avis jusqu’au %s inclus." % last_day(until) if timed else None}
         return {"looks": self.looks(account), "orders": [row(o) for o in self._mine(account)]}
 
     def receipt(self, account, order_id):

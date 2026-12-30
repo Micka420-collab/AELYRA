@@ -1,12 +1,13 @@
 """Boutique : plafonds, âges, achats, rétractations, garde-robe et décisions d'une personne."""
 from copy import deepcopy
+from datetime import datetime, timezone
 from unittest import TestCase
 from unittest.mock import patch
 
 from tools.shop.catalog import Catalog, Refused
 from tools.shop.ledger import DAY, Ledger, MAX_REQUESTS
 from tools.shop.payment import Gate
-from tools.shop.store import CLOSED, LIVE, Store, WAITING, euros, iso
+from tools.shop.store import CLOSED, LIVE, Store, WAITING, euros, iso, last_day
 from tests.shop.fake import BUY, Case, Desk, KEY, ME, OPEN, OTHER, RAW, SELLER, START, opened
 
 SWORD, AXE, STAFF, BELL, BOW, VEST = ("shop_stag_beetle_sword", "shop_horn_beetle_axe", "shop_grasshopper_staff", "shop_bumblebee_bell", "shop_damselfly_bow", "shop_test_flight")
@@ -315,10 +316,50 @@ class BuyTest(Case):
         self.d.buy(SWORD)
         page = self.d.do("shop.browse")
         self.assertEqual((len(page["products"]), len(page["bundles"])), (60, 6))
-        self.assertEqual([p["id"] for p in page["products"] if p["taken"]], [SWORD])
+        self.assertEqual([[p["id"] for p in page["products"] if p[k]] for k in ("owned", "pending", "worn")], [[SWORD], [], []])
         bundle = next(b for b in page["bundles"] if b["id"] == SET)
-        self.assertEqual((bundle["cents"], set(bundle["pieces"])), (3500, set(PARTS) - {SWORD}))
+        self.assertEqual((bundle["cents"], bundle["price"], set(bundle["pieces"])), (3500, "35 € TTC", set(PARTS) - {SWORD}))
         self.assertEqual(page["budget"]["spent_cents"], 400)
+
+    def test_the_screen_has_nothing_to_compute(self):
+        self.s.wardrobe.enter(ME, "c:moi", "blade")
+        self.d.buy(SWORD)
+        self.d.order(AXE)
+        self.d.do("shop.wear", SWORD)
+        rows = {p["id"]: p for p in self.d.do("shop.browse")["products"]}
+        self.assertEqual([(rows[i]["owned"], rows[i]["pending"], rows[i]["worn"], rows[i]["class"], rows[i]["price"]) for i in (SWORD, AXE, STAFF, VEST)],
+                         [(True, False, True, "blade", "4 € TTC"), (False, True, False, "axe", "4 € TTC"), (False, False, False, "staff", "4 € TTC"), (False, False, False, None, "9 € TTC")])
+        self.s.wardrobe.enter(ME, "c:autre", "blade")                # un autre personnage du compte ne porte pas la même chose
+        self.assertFalse(any(p["worn"] for p in self.d.do("shop.browse")["products"]))
+        q = self.d.do("shop.quote", SET)
+        self.assertEqual((q["price"], {row["price"] for row in q["lines"]}), ("32 € TTC", {"3 € TTC", "4 € TTC", "8 € TTC", "9 € TTC"}))
+        self.assertEqual(q["legal"], ["Prix total, TVA comprise : 32 €.", "Vendu par Vendeur d'essai, 1 rue de l'Essai, 00000 Nulle-Part. Contact : essai@example.invalid. Médiateur : https://example.invalid.",
+                                      "Tu as 14 jours pour changer d’avis, même après avoir porté la pièce."])
+
+    def test_my_purchases_are_written_in_words(self):
+        order, waiting = self.d.buy(SWORD), self.d.order(AXE)
+        rows = {r["order"]: r for r in self.d.do("shop.owned")["orders"]}
+        self.assertEqual([rows[order][k] for k in ("price", "state", "status", "withdraw", "withdraw_asked", "withdraw_before", "withdraw_text")],
+                         ["4 € TTC", "live", "Payée", "Renoncer au contrat ici", False, "2027-01-21T00:00:00Z", "Tu peux changer d’avis jusqu’au 19 janvier 2027 inclus."])
+        self.assertEqual([rows[waiting][k] for k in ("state", "withdraw", "withdraw_before", "withdraw_text")], ["waiting", "Renoncer au contrat ici", None, None])
+        self.d.do("shop.withdraw", order)
+        self.assertTrue(self.d.do("shop.owned")["orders"][0]["withdraw_asked"])
+        self.d.do("shop.confirm", order)
+        row = self.d.do("shop.owned")["orders"][0]
+        self.assertEqual([row[k] for k in ("state", "status", "withdraw", "withdraw_asked", "withdraw_text")], ["withdrawn", "Tu y as renoncé ; 4 € te sont rendus", None, False, None])
+
+    def test_the_last_day_is_true_in_every_time_zone(self):
+        self.assertEqual([last_day(START + days * DAY) for days in (2, 3, 33, 61, 214)], ["1er janvier 2027", "2 janvier 2027", "1er février 2027", "1er mars 2027", "1er août 2027"])
+        for hour in range(24):
+            d = Desk(now=START + hour * 3600)
+            d.do("shop.cap", 1000)
+            order = d.buy(SWORD)
+            until = d.store._until(d.store.orders[order])
+            for zone in range(-12, 15):                              # le jour écrit est fini là-bas avant que le serveur ferme
+                day = datetime.fromtimestamp(until - 1 + zone * 3600, timezone.utc)
+                written = datetime.fromtimestamp(until - 2 * DAY, timezone.utc)
+                self.assertGreater(day.date(), written.date(), (hour, zone))
+            self.assertGreaterEqual(until - 2 * DAY - d.store.now, 17 * DAY)        # et il laisse plus que les quatorze jours de la loi
 
 
 class WithdrawTest(Case):

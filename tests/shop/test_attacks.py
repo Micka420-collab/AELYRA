@@ -117,7 +117,8 @@ class AttackTest(Case):
     def test_returning_one_piece_through_a_bundle(self):
         self.d.give_up(self.d.buy(SET))
         for item in OPEN.parts(SET):
-            self.assertEqual(self.d.do("shop.quote", item)["waiver"], YES)
+            q = self.d.do("shop.quote", item)
+            self.assertEqual((q["waiver"], q["legal"][2]), (YES, "Cet achat est définitif : tu as déjà rendu une de ces pièces."))
 
     def test_double_refund(self):
         order = self.d.buy(SWORD)

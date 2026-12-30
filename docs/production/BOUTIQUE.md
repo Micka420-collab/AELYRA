@@ -105,21 +105,23 @@ Toutes passent par `Store.do(clé, compte, commande, …)`. Une demande refusée
 
 **La clé** s'écrit `jour:suite`, par exemple `20819:7f3a`. Le jour est `heure universelle en secondes // 86400`. Pour renvoyer une demande restée sans réponse, le client garde la même clé : il reçoit le même résultat. Les trois lectures (`browse`, `owned`, `receipt`) n'en ont pas besoin.
 
-Les heures rendues sont universelles, par exemple `2027-01-21T00:00:00Z` : l'écran les convertit. Le mois du plafond change lui aussi à minuit, heure universelle.
+Les heures rendues sont universelles, par exemple `2027-01-21T00:00:00Z` : l'écran les convertit. Le dernier jour pour changer d'avis est aussi écrit en toutes lettres, et vrai dans tous les fuseaux horaires. Le mois du plafond change lui aussi à minuit, heure universelle.
 
 | Commande | Arguments | Rend | Refus à prévoir à l'écran |
 |---|---|---|---|
-| `shop.browse` | aucun | pièces, ensembles, plafonds à choisir, budget du mois, ou une phrase si la boutique est fermée | aucun |
+| `shop.browse` | aucun | pièces (classe, prix écrit, `owned`, `pending`, `worn`), ensembles, plafonds à choisir, budget du mois, ou une phrase si la boutique est fermée | aucun |
 | `shop.cap` | cents, parmi les plafonds proposés, ou 0 | budget, hausse en attente | Choisis un des plafonds proposés · La boutique demande l'accord d'un parent |
-| `shop.quote` | pièce ou ensemble | lignes, total, vendeur, conditions, délai de rétractation, texte du bouton, accords à demander | Choisis d'abord combien tu veux dépenser au plus chaque mois · Tu as déjà cette pièce, ou ta commande est en cours · Cette pièce n'est pas en vente · Il te manque trop peu de pièces de cet atelier |
+| `shop.quote` | pièce ou ensemble | lignes, total écrit, phrases à montrer (`legal`), vendeur, conditions, délai de rétractation, texte du bouton, accords à demander | Choisis d'abord combien tu veux dépenser au plus chaque mois · Tu as déjà cette pièce, ou ta commande est en cours · Cette pièce n'est pas en vente · Il te manque trop peu de pièces de cet atelier |
 | `shop.order` | devis, texte du bouton, version des conditions, accords s'ils sont demandés | commande, somme, heure limite | Ce devis a expiré · Les conditions de vente ont changé · Trop de commandes aujourd'hui · Les achats de ce compte sont suspendus |
-| `shop.owned` | aucun | apparences, commandes, bouton de rétractation | aucun |
+| `shop.owned` | aucun | apparences, commandes (prix écrit, état, phrase d'état), bouton de rétractation et dernier jour écrit | aucun |
 | `shop.receipt` | commande | reçu complet | Commande inconnue |
 | `shop.withdraw` | commande | ce qui part, ce qui est rendu | Le délai pour changer d'avis est passé · Cette commande est déjà close |
 | `shop.confirm` | commande | accusé de réception daté | Tu as demandé cette pièce tout de suite, en renonçant à changer d'avis |
 | `shop.wear` | pièce | apparences portées | Pas pendant un combat · Cette pièce n'est pas à toi · Cette apparence va à une autre arme que la tienne · Cet objet se pose dans la maison, il ne se porte pas |
 | `shop.remove` | pièce | apparences portées | Tu ne portes pas cette pièce |
 | `shop.base_looks` | vrai ou faux | le choix enregistré | aucun |
+
+**L'écran n'a rien à calculer.** Chaque somme arrive en centimes et déjà écrite, par exemple « 4 € TTC ». Un nom de pièce tient en 24 caractères, un texte en 84. L'image d'une pièce porte son identifiant : `shop_headband_sword.png`. Si le prix d'un devis n'est plus celui de la vitrine, c'est celui du devis qui compte : l'écran le montre et redemande un accord.
 
 Un dépassement de plafond dit ce qu'il reste, par exemple « Il te reste 2 € sur le plafond de ce mois ». Quand la boutique est fermée, plafond, devis et commande répondent « La boutique est fermée. » Lire ses achats, se rétracter et porter ses pièces restent possibles.
 
