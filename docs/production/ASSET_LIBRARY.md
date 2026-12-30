@@ -11,7 +11,7 @@ Un catalogue unique, des licences lues à la source et des fichiers vérifiés p
 | Crédits du jeu, produits automatiquement | `assets/library/CREDITS.md` |
 | Reçus : nom, taille et SHA-256 de chaque fichier acquis | `assets/library/recus/<id>.json` et `assets/library/orea/sources-quai.json` |
 | Outil et tests | `tools/asset_library/` |
-| Préparation de la VM | `deploy/asset-library/` |
+| Préparation de la VM | `deploy/proxmox/`, qui appelle `deploy/asset-library/` |
 
 `assets/library/orea/catalogue.json` et `assets/catalogue-v02.json` restent en place, car leurs outils les lisent. Le validateur refuse toute divergence avec les fiches. La douzième catégorie, Licenses & Credits, correspond au registre et aux crédits.
 
@@ -90,11 +90,11 @@ Une coupure pendant la publication laisse l'ancienne version lisible. Une versio
 
 Conforme à [COLLABORATION.md](COLLABORATION.md) : VM dédiée, aucun accès des collaborateurs ou des agents à l'hyperviseur, sauvegarde hors de la VM.
 
-1. Créer une VM Debian dédiée, avec un disque séparé pour `/srv/aelyra-assets`. Installer Tailscale avec l'étiquette `tag:aelyra-assets`, puis activer MagicDNS et les certificats HTTPS.
-2. Copier `deploy/asset-library/` dans la VM. Lancer `./preparer-vm.sh` pour lire les commandes prévues, puis `./preparer-vm.sh --appliquer` en root. Samba refuse toute adresse hors de Tailscale, et systemd pose le même refus avant lui. Vérifier ensuite que le port 445 répond depuis le poste de publication par Tailscale, et pas depuis le réseau local.
-3. Choisir le mot de passe du compte `aelyra-publication` avec `smbpasswd -a aelyra-publication`.
-4. Fusionner `tailscale-grants.hujson` dans la politique Tailscale. Retirer d'abord toute règle générale qui ouvre tout le réseau.
-5. Sauvegarder `/srv/aelyra-assets` hors de la VM. Restaurer une copie et lancer `verifier` dessus : c'est la preuve que la sauvegarde fonctionne.
+1. Fusionner `tailscale-grants.hujson` dans la politique Tailscale : ses étiquettes doivent exister avant la machine. Retirer d'abord toute règle générale qui ouvre tout le réseau. Activer MagicDNS et les certificats HTTPS.
+2. Depuis la console de Proxmox, suivre [deploy/proxmox](../../deploy/proxmox/README.md) : `releve`, `reglages`, `creer ressources` (ou `adopter` pour une machine Debian déjà là), `preparer`, `connecter`, `mot-de-passe`. Samba refuse toute adresse hors de Tailscale, et systemd pose le même refus avant lui.
+3. Vérifier que le port 445 répond depuis le poste de publication par Tailscale, et pas depuis le réseau local.
+4. Lancer `parefeu` et `sauvegardes`, puis `essai-restauration ressources` le lendemain de la première sauvegarde.
+5. Restaurer une fois une copie de `/srv/aelyra-assets` et lancer `verifier` dessus : c'est la preuve que les fichiers eux-mêmes reviennent intacts.
 
 ### À chaque publication
 
@@ -136,7 +136,7 @@ Chaque ressource récupérée arrive avec un fichier `_CREDIT.txt`, à garder av
 
 ## Limites connues
 
-- Aucun serveur n'a été contacté et rien n'est déployé. La configuration Samba a été essayée avec un vrai `smbd` sur des interfaces simulées : elle répond sur l'adresse Tailscale et pas sur le réseau local. Le script de VM et le refus posé dans systemd n'ont pas été exécutés sur une vraie machine.
+- Aucun serveur n'a été contacté et rien n'est déployé. La configuration Samba a été essayée avec un vrai `smbd` sur des interfaces simulées : elle répond sur l'adresse Tailscale et pas sur le réseau local. L'installation complète a tourné deux fois dans une vraie machine virtuelle Ubuntu 24.04, sans Tailscale ; ni Debian 13 ni un vrai Proxmox n'ont été essayés.
 - L'acquisition Poly Haven est testée avec des réponses réelles de l'API, enregistrées et réduites. Le téléchargement complet reste à lancer sur un poste qui a accès au site.
 - Les lots du quai, de feuillages et de façades 01 ont été téléchargés et contrôlés sur le poste, pas encore essayés dans Unreal.
 - Les résultats « réussi en jeu » reprennent les documents du quai et des voies. Ils n'ont pas été rejoués.

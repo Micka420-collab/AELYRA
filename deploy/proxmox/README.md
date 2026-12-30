@@ -1,0 +1,64 @@
+# AELYRA sur Proxmox
+
+Trois machines virtuelles Debian 13, séparées, créées et entretenues depuis la console de l'hyperviseur par un seul outil. Le guide pas à pas pour Micka est à part ; ce fichier s'adresse à qui relit ou modifie l'outil.
+
+| Machine | Rôle | Proposé | Vu des joueurs |
+|---|---|---|---|
+| `aelyra-ressources` | bibliothèque de ressources, surveillance | 2 cœurs, 2 Go, 16 Go + 100 Go de données | rien |
+| `aelyra-jeu` | le Royaume et le grand livre | 4 cœurs, 4 Go, 24 Go | rien pour l'instant |
+| `aelyra-voix` | relais vocal | 2 cœurs, 1 Go, 12 Go | UDP 7100 |
+
+Ces tailles sont des propositions, pas des mesures avec des joueurs. `reglages` les réduit si le serveur est petit et refuse de prendre la mémoire dont l'hyperviseur a besoin.
+
+## Commandes
+
+Sans `--appliquer`, une commande montre ce qu'elle ferait et ne change rien. Relancer une commande est sans danger.
+
+```sh
+./aelyra_proxmox.py releve                              # version, processeur, mémoire, disques ; aucune adresse ni nom de machine
+./aelyra_proxmox.py reglages --appliquer                # écrit /etc/aelyra-proxmox/machines.json, hors du dépôt
+./aelyra_proxmox.py creer [ressources jeu voix] --appliquer
+./aelyra_proxmox.py adopter ressources VMID --appliquer # à la place de creer, pour une Debian déjà là
+./aelyra_proxmox.py preparer ressources --appliquer
+./aelyra_proxmox.py connecter ressources --appliquer    # donne un lien Tailscale à ouvrir ; relancer après l'avoir accepté
+./aelyra_proxmox.py mot-de-passe --appliquer
+./aelyra_proxmox.py parefeu --appliquer                 # puis, avant trois minutes : parefeu --confirmer --appliquer
+./aelyra_proxmox.py sauvegardes --appliquer
+./aelyra_proxmox.py essai-restauration ressources --appliquer
+./aelyra_proxmox.py avant jeu --appliquer               # instantané ; revenir jeu [NOM] --appliquer pour y retourner
+./aelyra_proxmox.py etat
+```
+
+Livrer une version du serveur, depuis un commit propre :
+
+```sh
+./fabriquer-livraison.sh jeu DOSSIER                    # sur le poste de construction
+./aelyra_proxmox.py livrer --jeu ARCHIVE --appliquer    # sur l'hyperviseur ; --voix ARCHIVE pour livrer les deux ensemble
+```
+
+Une version qui ne répond pas est remplacée d'elle-même par la précédente. Jeu et voix partagent `server/contract.json` : l'outil refuse d'en livrer un seul si leurs contrats diffèrent, et les fait reculer ensemble. Pour revenir plus tard à la version d'avant sans toucher au reste : `qm guest exec 211 -- /usr/local/sbin/aelyra-livrer --retour`.
+
+`relier-voix ADRESSE_PUBLIQUE` donne sa clé au relais et ouvre le passage entre les deux machines. Leurs adresses internes doivent rester fixes : les réserver dans la box, ou les écrire dans `machines.json`. Sinon, relancer cette commande.
+
+## Ce qui protège
+
+- L'outil ne touche qu'aux machines qui portent son étiquette. Une création interrompue garde l'étiquette `aelyra-en-cours` : `creer` la refait.
+- L'image Debian et la clé des paquets Tailscale sont comparées à leurs empreintes publiées.
+- Aucun port d'administration n'est ouvert : l'hyperviseur parle aux machines par l'agent QEMU. SSH ne répond que par Tailscale, et la politique fournie le ferme.
+- Deux pare-feu, un dans chaque machine et un devant elle. Une machine compromise n'atteint ni la maison, ni l'hyperviseur, sauf pour les noms et l'heure.
+- Le pare-feu général laisse les accès de l'hyperviseur ouverts et s'éteint seul après trois minutes sans confirmation.
+- Les clés naissent dans la machine qui s'en sert. Aucune n'est affichée, écrite sur l'hyperviseur ou présente ici.
+- La voix n'est ni sauvegardée, ni photographiée avec sa mémoire.
+- **Aucun joueur n'est sauvegardé.** Le Royaume garde de quoi redémarrer et les signalements ; il n'y a pas de base de données.
+
+## Surveillance
+
+Chaque machine contrôle ses services, son disque et son pare-feu toutes les minutes. Prometheus, dans la machine des ressources, relit ces points par Tailscale et `surveillance/alertes.yml` les traduit en phrases. La page `https://aelyra-ressources.<réseau>.ts.net/etat/` les affiche. Personne n'est prévenu par message : il faut l'ouvrir, ou lancer `etat`.
+
+## Ce qui a été essayé, et ce qui ne l'a pas été
+
+`python -m unittest discover -s deploy/proxmox/tests` fait tourner l'outil contre un faux Proxmox qui refuse toute option inconnue, coupe chaque commande de la création une fois, puis relance.
+
+Le 30 décembre 2026, l'outil a aussi piloté de vraies machines QEMU par leur agent, sous **Ubuntu 24.04** : création, installation, seconde installation, livraison du vrai serveur (commit `3c0f8fa6d24b`, encore hors de `main`), version défectueuse avec retour automatique, archive abîmée, coupure brutale puis redémarrage. La machine de la voix a été installée et reliée au jeu, sans son programme. Pour refaire l'essai, donner à `tests/faux_pve.py` un dossier `FAUX_VM` contenant `racine.img`, `vmlinuz` et `initrd`, avec `AELYRA_ESSAI=1` dans la machine.
+
+Pas encore essayé : un vrai Proxmox, Debian 13, la connexion Tailscale, une vraie sauvegarde restaurée, des joueurs. Le programme du relais vocal n'existe pas encore : sa machine peut être préparée, pas remplie.

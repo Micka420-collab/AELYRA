@@ -1,0 +1,39 @@
+groups:
+  - name: aelyra
+    rules:
+      - alert: MachineInjoignable
+        expr: up == 0
+        for: 5m
+        annotations: {phrase: "La machine {{ $labels.machine }} ne répond plus depuis cinq minutes."}
+      - alert: PointMauvais
+        expr: aelyra_point == 0
+        for: 5m
+        annotations: {phrase: "{{ $labels.machine }} : le point « {{ $labels.point }} » est mauvais."}
+      - alert: ControleArrete
+        expr: time() - node_textfile_mtime_seconds{file=~".*aelyra.prom"} > 300
+        for: 5m
+        annotations: {phrase: "{{ $labels.machine }} : le contrôle de santé ne tourne plus."}
+      - alert: DisqueBientotPlein
+        expr: predict_linear(node_filesystem_avail_bytes{fstype=~"ext4|xfs"}[6h], 3 * 86400) < 0
+        for: 1h
+        annotations: {phrase: "{{ $labels.machine }} : à ce rythme, le disque {{ $labels.mountpoint }} sera plein dans trois jours."}
+      - alert: MemoireBasse
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.1
+        for: 10m
+        annotations: {phrase: "{{ $labels.machine }} : moins de 10 % de mémoire libre."}
+      - alert: ProcesseurSature
+        expr: avg by (machine) (rate(node_cpu_seconds_total{mode="idle"}[5m])) < 0.1
+        for: 15m
+        annotations: {phrase: "{{ $labels.machine }} : processeur presque plein depuis un quart d'heure."}
+      - alert: MesuresAbsentes
+        expr: aelyra_mesures_lues == 0
+        for: 3m
+        annotations: {phrase: "{{ $labels.machine }} : le programme ne donne plus ses mesures."}
+      - alert: VoixCoupee
+        expr: aelyra_voice_link_up == 0
+        for: 1m
+        annotations: {phrase: "Le relais vocal a perdu le Royaume."}
+      - alert: VoixDebordee
+        expr: rate(aelyra_voice_unsent[5m]) > 0
+        for: 5m
+        annotations: {phrase: "Le relais vocal n'arrive plus à tout envoyer."}

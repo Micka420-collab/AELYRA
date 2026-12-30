@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Installe une version d'un programme, ou revient à la précédente.
+
+aelyra-livrer <archive.tar.gz> <sha256>    installe, démarre, contrôle ; revient seul à l'ancienne si la nouvelle ne va pas
+aelyra-livrer --retour                     revient à la version d'avant
+aelyra-livrer --version                    dit ce qui tourne
+
+L'archive contient livraison.json : {"role", "commit", "contrat"}. Chaque version vit dans son dossier, jamais modifié.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.request
+import zlib
+from pathlib import Path
+
+ROLE = Path('/etc/aelyra/role').read_text().strip()
+BASE = Path(os.environ.get('AELYRA_BASE', '/opt/aelyra')) / ROLE
+ACTUEL, AVANT, VERSIONS = BASE / 'actuel', BASE / 'precedente', BASE / 'versions'
+SERVICES = {'jeu': ['aelyra-royaume.service', 'aelyra-livre.service'], 'voix': ['aelyra-voix.service']}
+SANTE = {'jeu': ('http://127.0.0.1:7103/mesures', ('aelyra_awake 1', 'aelyra_ledger_up 1')), 'voix': ('http://127.0.0.1:7110/sante', ())}
+GARDEES = 3
+DELAI = float(os.environ.get('AELYRA_DELAI', 90))
+LIMITE = 2 << 30
+
+
+def arret(phrase):
+    sys.exit(f'Refus : {phrase}')
+
+
+def pointe(lien, vers):
+    """Change un lien d'un seul coup : une coupure laisse l'ancien ou le nouveau, jamais rien."""
+    neuf = lien.with_name(lien.name + '.neuf')
+    neuf.unlink(missing_ok=True)
+    neuf.symlink_to(vers)
+    os.replace(neuf, lien)
+
+
+def cible(lien):
+    return lien.resolve() if lien.is_symlink() and lien.exists() else None
+
+
+def fiche(dossier):
+    return json.loads((dossier / 'livraison.json').read_text('utf-8'))
+
+
+def en_forme():
+    """Bonne santé trois fois de suite, sans redémarrage entre-temps."""
+    url, attendues = SANTE[ROLE]
+    ouvre = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+    fin, suite = time.monotonic() + DELAI, 0
+    while time.monotonic() < fin:
+        try:
+            with ouvre(url, timeout=3) as r:
+                lignes = r.read(1 << 20).decode('utf-8', 'replace').splitlines()
+            bon = all(a in lignes for a in attendues)
+        except OSError:
+            bon = False
+        suite = suite + 1 if bon else 0
+        if suite == 3:
+            return True
+        if subprocess.run(['systemctl', 'is-failed', '--quiet', *SERVICES[ROLE]]).returncode == 0:
+            return False  # systemd a renoncé : inutile de faire attendre les joueurs
+        time.sleep(1)
+    return False
+
+
+def demarre():
+    subprocess.run(['systemctl', 'reset-failed', *SERVICES[ROLE]], capture_output=True)
+    r = subprocess.run(['systemctl', 'enable', *SERVICES[ROLE]], capture_output=True, text=True)
+    r = r if r.returncode else subprocess.run(['systemctl', 'restart', *SERVICES[ROLE]], capture_output=True, text=True)
+    if r.returncode:
+        print(r.stderr.strip())
+    if r.returncode == 0 and en_forme():
+        return True
+    for s in SERVICES[ROLE]:  # dire pourquoi, avant qu'un retour n'efface la trace
+        j = subprocess.run(['journalctl', '--no-pager', '-n', '12', '-o', 'cat', '-u', s], capture_output=True, text=True).stdout.strip()
+        print(f'--- {s}\n{j}')
+    return False
+
+
+def deballe(archive, empreinte):
+    with open(archive, 'rb') as f:
+        if hashlib.file_digest(f, 'sha256').hexdigest() != empreinte:
+            arret('l’archive reçue n’a pas la bonne empreinte')
+    dossier = VERSIONS / empreinte[:16]
+    if dossier.exists():
+        return dossier
+    provisoire = VERSIONS / f'.{empreinte[:16]}.neuf'
+    shutil.rmtree(provisoire, ignore_errors=True)
+    provisoire.mkdir(parents=True)
+    try:
+        with tarfile.open(archive, 'r:*') as t:
+            membres = t.getmembers()
+            if sum(m.size for m in membres) > LIMITE:
+                arret('archive trop grosse')
+            t.extractall(provisoire, members=membres, filter='data')  # ni lien vers l'extérieur, ni chemin absolu, ni setuid
+        f = fiche(provisoire)
+        if f.get('role') != ROLE or not re.fullmatch('[0-9a-f]{7,64}', str(f.get('commit'))) or not re.fullmatch('[0-9a-f]{64}', str(f.get('contrat'))):
+            arret('livraison.json ne convient pas à cette machine')
+    except (tarfile.TarError, OSError, ValueError, EOFError, zlib.error) as e:
+        shutil.rmtree(provisoire, ignore_errors=True)
+        arret(f'archive illisible : {e}')
+    except SystemExit:
+        shutil.rmtree(provisoire, ignore_errors=True)
+        raise
+    for racine, dossiers, fichiers in os.walk(provisoire):
+        for nom in dossiers + fichiers:
+            os.chown(os.path.join(racine, nom), 0, 0, follow_symlinks=False)
+    provisoire.chmod(0o755)
+    os.replace(provisoire, dossier)
+    return dossier
+
+
+def menage():
+    gardes = {cible(ACTUEL), cible(AVANT)}
+    autres = sorted((d for d in VERSIONS.iterdir() if d.is_dir() and d.resolve() not in gardes), key=lambda d: d.stat().st_mtime, reverse=True)
+    for d in autres[max(0, GARDEES - len(gardes - {None})):]:
+        shutil.rmtree(d)
+
+
+def passe_a(dossier):
+    ancienne = cible(ACTUEL)
+    pointe(ACTUEL, dossier)
+    if demarre():
+        if ancienne and ancienne != dossier.resolve():
+            pointe(AVANT, ancienne)
+        menage()
+        print(f'En service : {fiche(dossier)["commit"][:12]}')
+        return 0
+    if ancienne is None or ancienne == dossier.resolve():
+        subprocess.run(['systemctl', 'disable', '--now', *SERVICES[ROLE]], capture_output=True)
+        if ancienne is None:
+            ACTUEL.unlink()
+        print('Cette version ne démarre pas, et il n’y en a pas d’autre. Services arrêtés.')
+        return 1
+    pointe(ACTUEL, ancienne)
+    revenue = demarre()
+    print('La nouvelle version ne va pas : ' + ('retour à l’ancienne, qui tourne.' if revenue else 'retour à l’ancienne, qui ne répond pas non plus. À regarder.'))
+    return 1
+
+
+def principal(a):
+    os.umask(0o022)  # les programmes doivent pouvoir lire leur version, d'où que vienne cet appel
+    if ROLE not in SERVICES:
+        arret('cette machine ne reçoit pas de programme')
+    if a == ['--version']:
+        print(json.dumps(fiche(cible(ACTUEL)) if cible(ACTUEL) else {}))
+        return 0
+    VERSIONS.mkdir(parents=True, exist_ok=True)
+    if a == ['--retour']:
+        if not cible(AVANT):
+            arret('pas de version précédente')
+        return passe_a(cible(AVANT))
+    if len(a) == 2 and re.fullmatch('[0-9a-f]{64}', a[1]):
+        return passe_a(deballe(*a))
+    arret(__doc__)
+
+
+if __name__ == '__main__':
+    sys.exit(principal(sys.argv[1:]))

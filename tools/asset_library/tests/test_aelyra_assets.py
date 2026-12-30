@@ -1025,7 +1025,9 @@ class Deploiement(unittest.TestCase):
 
     def test_droits_tailscale(self):
         regles = [l for l in self.lire('tailscale-grants.hujson') if '"ip":' in l]
-        self.assertEqual(len(regles), 2)
+        self.assertEqual(len(regles), 3)
+        # La troisième règle ne donne que la lecture des mesures : ni partage, ni administration.
+        self.assertEqual([l.split('"ip":')[1] for l in regles if '"src": ["tag:aelyra-assets"]' in l], [' ["tcp:9100"]},'])
         for l in regles:
             self.assertNotIn('*', l)
             self.assertEqual('tcp:445' in l, '"src": ["tag:aelyra-publication"]' in l)
