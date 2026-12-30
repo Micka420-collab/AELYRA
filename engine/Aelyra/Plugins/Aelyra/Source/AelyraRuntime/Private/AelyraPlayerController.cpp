@@ -203,9 +203,11 @@ void AAelyraPlayerController::Interact()
 {
 	const AAelyraBody* Mine = Hero();
 	if (!Mine) return;
+	const FString& Aimed = FocusFinder->Current.Target;
 	if (!Mine->GetCombat()->bAlive) Profile->Request(TEXT("rise"), {});
+	// Devant autre chose que ce qui est ouvert, la touche passe à cette chose ; sinon elle referme.
+	else if (!Aimed.IsEmpty() && Profile->With.ToString() != Aimed) Profile->Request(TEXT("use"), {Aimed});
 	else if (!Profile->With.IsNone()) Profile->Request(TEXT("close"), {});
-	else if (!FocusFinder->Current.Target.IsEmpty()) Profile->Request(TEXT("use"), {FocusFinder->Current.Target});
 }
 
 TArray<FAelyraEntry> AAelyraPlayerController::Entries() const

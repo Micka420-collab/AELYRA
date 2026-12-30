@@ -33,6 +33,14 @@ namespace
 		return nullptr;
 	}
 
+	// FTestWorlds n'avance le compteur d'images que dans TickAll ; sans lui, un monde ne bouge plus ses acteurs.
+	void TickApart(UE::Net::FTestWorlds& Worlds, bool bServerLost, bool bClientLost)
+	{
+		if (bServerLost) Worlds.TickServerAndDrop(); else Worlds.TickServer();
+		if (bClientLost) Worlds.TickClientsAndDrop(); else Worlds.TickClients();
+		++GFrameCounter;
+	}
+
 	// Rejoint, puis attend que le corps du client existe et soit entré dans la zone.
 	bool Join(FAutomationTestBase& Test, UE::Net::FTestWorlds& Worlds, FPair& Out)
 	{
@@ -121,8 +129,7 @@ bool FAelyraPredictionTest::RunTest(const FString&)
 	// Esquive : partie sans attendre, à la même distance des deux côtés.
 	const FVector From = One.Client->GetActorLocation();
 	TestTrue(TEXT("esquive demandée"), One.Client->GetCombat()->Dodge(FVector(-1, 0, 0)));
-	Worlds.TickClients();
-	Worlds.TickClients();
+	for (int32 Early = 0; Early < 2; ++Early) { Worlds.TickClients(); ++GFrameCounter; }
 	TestTrue(TEXT("le client part avant la réponse du serveur"), FVector::Dist2D(From, One.Client->GetActorLocation()) > 5 && FVector::Dist2D(From, One.Server->GetActorLocation()) < 1);
 	Worlds.TickAll(int32((Rules.dodge_duration + .4) * 60));
 	TestNearlyEqual(TEXT("distance d'esquive chez le client"), FVector::Dist2D(From, One.Client->GetActorLocation()), Rules.dodge_distance * AelyraNative::Meter, 25.0);
@@ -138,12 +145,10 @@ bool FAelyraPredictionTest::RunTest(const FString&)
 		One.Client->AddMovementInput(FVector(FMath::Cos(Turn), FMath::Sin(Turn), 0));
 		One.Client->GetMovement()->Sprint((Tick / 120) % 2 == 1);
 		if (Tick % 97 == 0) One.Client->GetCombat()->Dodge(FVector(FMath::Cos(Turn + 1), FMath::Sin(Turn + 1), 0));
-		if (Tick % 11 == 3) Worlds.TickServerAndDrop(); else Worlds.TickServer();
-		if (Tick % 13 == 5) Worlds.TickClientsAndDrop(); else Worlds.TickClients();
+		TickApart(Worlds, Tick % 11 == 3, Tick % 13 == 5);
 		Worst = FMath::Max(Worst, Gap());
 		Travelled += FVector::Dist2D(Last, One.Client->GetActorLocation());
 		Last = One.Client->GetActorLocation();
-		if (Tick % 150 == 0) AddInfo(FString::Printf(TEXT("pas %d : client %s, serveur %s, marche %.0f, course %.2f, élan %d, sol %d, vie %.0f"), Tick, *Last.ToCompactString(), *One.Server->GetActorLocation().ToCompactString(), One.Client->GetCombat()->WalkSpeed, One.Client->GetCombat()->SprintRate, One.Client->GetMovement()->IsLunging(), One.Client->GetMovement()->IsMovingOnGround(), One.Client->GetCombat()->Health));
 	}
 	One.Client->GetMovement()->Sprint(false);
 	Worlds.TickAll(90);

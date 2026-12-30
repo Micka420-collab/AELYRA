@@ -230,6 +230,8 @@ FAelyraReply UAelyraRealmSubsystem::Request(AAelyraBody* Body, const FString& Ve
 	std::vector<std::string> Words;
 	for (const FString& Arg : Args) Words.push_back(ToStd(Arg));
 	const aelyra::Reply Reply = Realm->request(Body->GetCombat()->Id, ToStd(Verb), Words);
+	// Tout de suite : se relever déplace le corps, et le prochain pas doit partir de là.
+	if (Reply.ok) Play();
 	return {Reply.ok, ToString(Reply.why), ToName(Reply.what)};
 }
 
@@ -345,7 +347,7 @@ void UAelyraRealmSubsystem::Show(const aelyra::Note& Note)
 	}
 	if (!Body) return;
 	if (Note.kind == "refit" || Note.kind == "join") Body->GetCombat()->Refit();
-	if (Note.kind == "rise" || (Note.kind == "home" && Note.flag)) Teleport(Body, ToVector(Realm->body(Note.who)->at));
+	if (Note.kind == "rise" || (Note.kind == "home" && Note.flag)) Teleport(Body, ToVector(Note.at));
 	// L'esquive est déjà partie dans le flux de déplacement ; les autres élans naissent ici.
 	if (Note.kind == "lunge" && Note.what != "dodge") Body->GetMovement()->Lunge(FVector(Note.at.x, Note.at.y, 0) * Meter, float(Note.amount));
 	if (Note.kind == "door" || Note.kind == "open")

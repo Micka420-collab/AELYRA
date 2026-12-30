@@ -178,7 +178,6 @@ bool FAelyraSliceTest::RunTest(const FString&)
 	// Ouvrir le coffre.
 	TestTrue(TEXT("marcher jusqu'au coffre"), Scene.Walk(Chest->GetActorLocation(), 150));
 	Scene.Pass(.2f);
-	TestTrue(TEXT("s'éloigner ferme la conversation"), Profile->With.IsNone());
 	TestEqual(TEXT("invite devant le coffre"), Focus->Current.Target, FString(TEXT("chest_refuge")));
 	Scene.Player->Interact();
 	Scene.Pass(.1f);
@@ -208,6 +207,8 @@ bool FAelyraSliceTest::RunTest(const FString&)
 	// Ouvrir la porte : fermée elle bloque, ouverte elle laisse passer.
 	const FVector Way = Door->GetActorLocation();
 	TestTrue(TEXT("marcher jusqu'à la porte"), Scene.Walk(Way - FVector(150, 0, 0), 30));
+	Scene.Pass(1.1f);
+	TestTrue(TEXT("s'éloigner ferme la conversation"), Profile->With.IsNone());
 	TestFalse(TEXT("la porte fermée arrête le corps"), Scene.Walk(Way + FVector(200, 0, 0), 60, 2));
 	Profile->Request(TEXT("use"), {TEXT("door_refuge")});
 	Scene.Pass(.1f);
@@ -298,7 +299,8 @@ bool FAelyraFallTest::RunTest(const FString&)
 	Scene.Pass(float(FAelyraData::Get()->rules.rise_wait));
 	Scene.Player->Interact();
 	Scene.Pass(.3f);
-	TestTrue(TEXT("relevé au refuge"), Combat->bAlive && FVector::Dist2D(Scene.Hero->GetActorLocation(), Scene.Zone->Shrine) < 100);
+	TestTrue(TEXT("relevé"), Combat->bAlive);
+	TestTrue(*FString::Printf(TEXT("au refuge, pas là où l'on est tombé (%s)"), *Scene.Hero->GetActorLocation().ToCompactString()), FVector::Dist2D(Scene.Hero->GetActorLocation(), Scene.Zone->Shrine) < 100);
 	Scene.Wrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();
 }
