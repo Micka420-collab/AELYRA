@@ -1,7 +1,12 @@
 {
   "schema_version": 1,
   "status": "proposal_not_playtested",
-  "codec_note": "Opus 24 kb/s par voix : hypothèse de budget, pas une mesure.",
+  "codec": {
+    "name": "opus",
+    "kbps": 24,
+    "slice_ms": 20,
+    "note": "Débit demandé au codec. Avec une voix de synthèse, native/voice en produit 21,7 kb/s en moyenne ; à mesurer avec de vraies voix."
+  },
   "rules": {
     "default_on": false,
     "push_to_talk": true,

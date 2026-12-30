@@ -4,11 +4,21 @@ Chaque programme est celui qui servira en ligne, sauf l'hôte de zone, qui tourn
 Ce qu'on vérifie est ce qu'une personne entendrait dans son casque : on y mesure le son, on ne lit pas seulement un nom affiché.
 Rien n'est construit ici : voir docs/production/VOIX.md.
 """
+from contextlib import suppress
+import json
 import math
 import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
 import time
 import unittest
+from urllib.error import HTTPError
+from urllib.request import urlopen
 
+from tests.server.rig import BIN, ROOT, free_port
 from tests.voice.rig import MISSING, Rig, now
 from tools.estate.world import Rules
 
@@ -26,8 +36,11 @@ def loud(mode, far, risk="safe", walls=0):
     return (1 if far <= full else ((reach - far) / (reach - full)) ** 2) * RULES["wall_mult"] ** walls
 
 
-@unittest.skipIf(MISSING, "à construire d'abord, voir docs/production/VOIX.md : " + ", ".join(MISSING))
-class Whole(unittest.TestCase):
+BUILT = unittest.skipIf(MISSING, "à construire d'abord, voir docs/production/VOIX.md : " + ", ".join(MISSING))
+
+
+class Bench(unittest.TestCase):
+    """Un monde neuf pour chaque essai, et de quoi mesurer ce qu'on y entend."""
     zones, change = {"z1": {}}, ()
 
     def setUp(self):
@@ -97,6 +110,9 @@ class Whole(unittest.TestCase):
                 pass
         time.sleep(.1)                            # le relais l'apprend du Royaume au même instant que le jeu
 
+
+@BUILT
+class Whole(Bench):
     # -- ce qu'on entend ------------------------------------------------------------------------
     def test_la_distance(self):
         a, b = self.join(1), self.join(2, (2, 0), seek=[123])
@@ -269,13 +285,14 @@ class Whole(unittest.TestCase):
         self.assertEqual(sum(not s["mine"] and not s["on"] for s in b.talker.sounds), 0, "la voix s'est coupée")
 
     def test_rien_ne_reste(self):
-        """Le relais n'écrit rien : ni son, ni nom, ni adresse. Il s'arrête vite, et sa mémoire ne peut pas se lire."""
+        """Le relais n'écrit rien : ni son, ni nom, ni adresse. Une panne n'écrit pas sa mémoire, et il s'arrête vite."""
         a, b = self.join(1), self.join(2, (2, 0), seek=[123])
         a.talker.press()
         self.hears(b, a, 1, "une conversation")
         pid = self.rig.running["voix"].pid
-        files = [os.readlink("/proc/%d/fd/%s" % (pid, fd)) for fd in os.listdir("/proc/%d/fd" % pid)] if os.access("/proc/%d/fd" % pid, os.R_OK) else []
-        self.assertLessEqual({f for f in files if f.startswith("/") and not f.startswith("/dev/")}, {str(self.rig.dir / "voix.log")})
+        with suppress(PermissionError):           # seul root voit ses fichiers ouverts : voir Alone
+            files = {os.readlink("/proc/%d/fd/%s" % (pid, fd)) for fd in os.listdir("/proc/%d/fd" % pid)}
+            self.assertEqual({f for f in files if f.startswith("/") and not f.startswith("/dev/")}, {str(self.rig.dir / "voix.log")})
         with open("/proc/%d/limits" % pid) as f:
             core = next(line for line in f if line.startswith("Max core file size")).split()
         self.assertEqual(core[4:6], ["0", "0"], "une panne écrirait la mémoire sur le disque")
@@ -289,13 +306,10 @@ class Whole(unittest.TestCase):
             self.assertNotIn(str(secret), text)
 
 
-@unittest.skipIf(MISSING, "à construire d'abord, voir docs/production/VOIX.md : " + ", ".join(MISSING))
-class Walls(Whole):
+@BUILT
+class Walls(Bench):
     """La même zone, avec deux murs en travers."""
     zones = {"z1": {"walls": [4, 6]}}
-    for name in [n for n in dir(Whole) if n.startswith("test_")]:
-        locals()[name] = None
-    del name
 
     def test_les_murs(self):
         a, b = self.join(1, (2, 0)), self.join(2, (3, 0), seek=[123])
@@ -304,3 +318,53 @@ class Walls(Whole):
         for x, walls in ((5, 1), (8, 2)):
             self.walk(b, x)
             self.hears(b, a, loud("speech", self.apart(a, b), walls=walls), "derrière %d mur(s)" % walls)
+
+
+@BUILT
+class Alone(unittest.TestCase):
+    """Le relais seul, sans Royaume, sous un compte ordinaire."""
+
+    def test_un_voisin_ne_lit_pas_sa_memoire(self):
+        """Sa mémoire contient des voix : même un programme du même compte ne la lit pas. Root lit tout, d'où un autre compte ici."""
+        who = {"user": 65534, "group": 65534, "extra_groups": []} if os.getuid() == 0 else {}
+        with tempfile.TemporaryDirectory(prefix="aelyra-seul-") as d:
+            home, watch = Path(d), free_port()
+            shutil.copy(BIN / "aelyra-voiced", home)
+            for name in ("voice", "zones", "estate"):
+                shutil.copy(ROOT / "design" / "data" / (name + ".json"), home)
+            (home / "voice-voix.key").write_text("5a" * 32)
+            (home / "voix.json").write_text(json.dumps({"realm": "127.0.0.1:%d" % free_port(), "name": "localhost", "id": "voix", "keys": ".", "design": ".",
+                                                        "listen": "127.0.0.1:0", "address": "127.0.0.1:7100", "admin": "127.0.0.1:%d" % watch}))
+            for p in (home, *home.iterdir()):
+                p.chmod(0o700)
+                if who:
+                    os.chown(p, who["user"], who["group"])
+
+            def reads(pid, what):
+                look = "import sys; open('/proc/%s/%s' % (sys.argv[1], sys.argv[2]), 'rb').read(1)"
+                done = subprocess.run([sys.executable, "-c", look, str(pid), what], cwd="/", capture_output=True, text=True, **who)
+                self.assertTrue(done.returncode == 0 or "PermissionError" in done.stderr, done.stderr)
+                return done.returncode == 0
+
+            plain = subprocess.Popen(["sleep", "60"], cwd="/", **who)
+            relay = subprocess.Popen([home / "aelyra-voiced", home / "voix.json"], cwd="/", stderr=subprocess.DEVNULL, **who)
+            try:
+                for _ in range(100):
+                    with suppress(OSError):
+                        try:
+                            urlopen("http://127.0.0.1:%d/sante" % watch, timeout=2)
+                        except HTTPError as e:                    # un HTTPError est aussi un OSError
+                            e.close()
+                            self.assertEqual(e.code, 503, "sans Royaume, il se dit fermé")
+                            break
+                    time.sleep(.05)
+                else:
+                    self.fail("il n'a pas démarré")
+                self.assertTrue(reads(plain.pid, "environ"), "le témoin : un programme ordinaire du même compte se lit")
+                for what in ("environ", "mem", "maps"):
+                    self.assertFalse(reads(relay.pid, what), what)
+            finally:
+                for p in (plain, relay):
+                    p.terminate()
+                    code = p.wait(10)
+            self.assertEqual(code, 0)
