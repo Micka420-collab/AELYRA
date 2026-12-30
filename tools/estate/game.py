@@ -61,7 +61,7 @@ COMMANDS = {
     "barter.refuse": ("barter", "refuse", "s"), "barter.withdraw": ("barter", "withdraw", ""),
     "barter.post": ("barter", "post", "sisi"), "barter.take": ("barter", "take", "s/i"), "barter.cancel": ("barter", "cancel", "s"),
     "craft.make": ("workshop", "craft", "si"), "animal.dress": ("herd", "dress", "ss"), "animal.undress": ("herd", "undress", "s"),
-    "dungeon.ready": ("expeditions", "ready", "s"), "dungeon.unready": ("expeditions", "unready", ""), "dungeon.enter": ("expeditions", "enter", "sb"), "dungeon.leave": ("expeditions", "leave", ""),
+    "dungeon.ready": ("expeditions", "ready", "s/s"), "dungeon.unready": ("expeditions", "unready", ""), "dungeon.enter": ("expeditions", "enter", "sb/s"), "dungeon.leave": ("expeditions", "leave", ""),
     "fall.reach": ("falls", "reach", "s"), "fall.untie": ("falls", "untie", "s"),
     "flare.fire": ("flares", "fire", "ss"), "flare.welcome": ("flares", "welcome", "s"), "flare.douse": ("flares", "douse", ""),
     "flare.answer": ("flares", "answer", "s"), "flare.hush": ("flares", "hush", ""), "flare.come": ("flares", "come", ""),

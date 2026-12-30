@@ -27,6 +27,7 @@ class Run:
         self.over = None                   # « cleared », « left » ou « lost »
         self.began = at                    # heure du combat en cours
         self.fallen, self.drunk = {}, {}   # personnage -> chutes, et fioles bues, Infusion comprise, depuis l'entrée ; None dès qu'un combat joué dehors ne l'a pas dit
+        self.oath = None                   # serment juré par tout le groupe à la porte
         self.defeats = 0                   # défaites de cette expédition : le donjon finit par rejeter le groupe
 
 
@@ -34,7 +35,7 @@ class Expeditions:
     def __init__(self, world, truces, ref):
         self.w, self.truces, self.ref = world, truces, ref
         self.runs, self.inside = {}, {}
-        self.consents = {}                         # personnage -> (donjon, groupe, heure limite)
+        self.consents = {}                         # personnage -> (donjon, groupe, heure limite, serment ou None)
         truces.moved = self.moved
         self.locks, self.failures = {}, {}
         self.cleared, self.recited = {}, {}        # personnage -> donjons finis ; finis en mode récit
@@ -46,6 +47,7 @@ class Expeditions:
         self.outcomes = {}                         # choix de serveur -> issue, une fois pour toutes
         self.firsts = Firsts(world, ref)
         self.ended = lambda run: None              # posé par Game : donjon fini, une fois, dans la même opération que la récompense
+        self.oaths = lambda dungeon_id: ()         # posé par Game : serments qu'on peut jurer devant cette porte
         self.temper = lambda run, stats: stats     # posé par Game : statistiques avec lesquelles on se bat dans cette expédition
         self.entering = lambda who: None           # posé par Game : ferme ce qu'on ne fait pas dans un donjon
         self.sheet = None                          # posé par le serveur : personnage -> statistiques validées par Reference.character
@@ -65,28 +67,30 @@ class Expeditions:
         return self.ref.encounters(dungeon_id, by and self.outcomes[by["choice_id"]])
 
     # -- demandes du client -----------------------------------------------------
-    def ready(self, actor, dungeon_id):
-        """Accepte d'entrer avec son groupe actuel. Sans cet accord, personne ne peut y emmener quelqu'un."""
+    def ready(self, actor, dungeon_id, oath=None):
+        """Accepte d'entrer avec son groupe actuel, sous ce serment ou sans serment. Sans cet accord, personne ne peut y emmener quelqu'un."""
         need(dungeon_id in self.ref.dungeons, "Donjon inconnu")
+        need(oath is None or oath in self.oaths(dungeon_id), "Personne ne peut jurer cela ici")
         party = self.truces.party_of.get(actor)
         need(party is not None, "Tu n’as pas de groupe")
-        self.w.assign(self.consents, actor, (dungeon_id, party, self.w.now + READY_H))
+        self.w.assign(self.consents, actor, (dungeon_id, party, self.w.now + READY_H, oath))
 
     def unready(self, actor):
         """Retire son accord."""
         self.w.assign(self.consents, actor, None)
 
     def _agrees(self, who, dungeon_id):
-        dungeon, party, until = self.consents.get(who, (None, None, 0))
+        dungeon, party, until, _ = self.consents.get(who, (None, None, 0, None))
         return dungeon == dungeon_id and party == self.truces.party_of.get(who) and self.w.now < until
 
-    def enter(self, actor, dungeon_id, story):
+    def enter(self, actor, dungeon_id, story, oath=None):
         d = self.ref.dungeons.get(dungeon_id)
         need(d is not None, "Donjon inconnu")
         rooms = self.rooms(dungeon_id)
         need(rooms is not None, "La ville n’a pas encore décidé de ce qu’il y aurait ici")
         members = [actor] if story else self._party(actor)
         need(not self.barred(dungeon_id, members), "Cette porte demande le niveau %d à chaque personne" % d["door"].get("min_level", 0))
+        need(oath is None or not story and oath in self.oaths(dungeon_id), "Personne ne peut jurer cela ici")
         zone = self.truces.entered.get(actor, (None,))[0]
         need(zone in d["entrance_zone_ids"], "L’entrée n’est pas dans cette zone")
         need(self.truces.calm(actor, 10), "Impossible en combat")
@@ -99,8 +103,10 @@ class Expeditions:
         need(d["group_min"] <= len(members) <= d["group_max"], "Il faut être de %d à %d" % (d["group_min"], d["group_max"]))
         need(all(self.truces.entered.get(p, (None,))[0] == zone for p in members), "Tout le groupe doit être devant l’entrée")
         need(all(self._agrees(p, dungeon_id) for p in members if p != actor), "Chaque personne du groupe doit se dire prête")
+        need(all(self.consents[p][3] == oath for p in members if p != actor), "Le groupe n’a pas juré la même chose")
         need(all(self.truces.calm(p, 10) for p in members), "Quelqu’un du groupe est encore en combat")
         run = Run(self.w.serial("d"), dungeon_id, tuple(members), story, self.w.now, rooms, zone)
+        run.oath = oath
         # Le butin se décide à l'entrée : on peut aider tous les jours, être payé une fois.
         run.paid = frozenset() if story else frozenset(p for p in members if not self.locked(p, dungeon_id))
         self.w.assign(self.runs, run.id, run)
@@ -134,8 +140,8 @@ class Expeditions:
         members = self._party(actor)
         danger, missing = self.danger(dungeon_id, members)
         return {"dungeon": dungeon_id, "door": d["door"], "level": d["recommended_level"], "size": (d["group_min"], d["group_target"], d["group_max"]),
-                "herald": d["herald"], "danger": danger, "warning": self.ref.raw["dungeons"]["danger"][danger], "missing": missing, "barred": self.barred(dungeon_id, members), "open": self.rooms(dungeon_id) is not None,
-                "party": [{"who": p, "level": self.w.levels.get(p, 1), "class": self.sheet(p)["class_id"], "ready": p == actor or self._agrees(p, dungeon_id),
+                "herald": d["herald"], "danger": danger, "warning": self.ref.raw["dungeons"]["danger"][danger], "missing": missing, "barred": self.barred(dungeon_id, members), "open": self.rooms(dungeon_id) is not None, "oaths": tuple(self.oaths(dungeon_id)),
+                "party": [{"who": p, "level": self.w.levels.get(p, 1), "class": self.sheet(p)["class_id"], "ready": p == actor or self._agrees(p, dungeon_id), "oath": self.consents[p][3] if self._agrees(p, dungeon_id) else None,
                            "paid": not self.locked(p, dungeon_id)} for p in members],
                 "stone": self.firsts.stone(dungeon_id), "breaths": self.falls.r["dungeon_breaths"], "risk": self.falls.risk(actor, d["zone_id"])}
 

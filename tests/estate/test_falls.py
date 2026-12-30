@@ -410,6 +410,50 @@ class TallyTest(FallBase):
         self.assertEqual([f.units[u].hp_max for u in self.run_.uids], [7])
 
 
+class OathTest(FallBase):
+    """Un serment ne lie que ceux qui ont dit oui à celui-là."""
+    def setUp(self):
+        super().setUp()
+        self.go(WILD, A, B, C)
+        for p in (A, B, C):
+            self.g.truces.set_party(p, "g")
+
+    def test_nobody_swears_what_the_door_does_not_offer(self):
+        self.assertEqual(self.x.omen(A, HOUSE)["oaths"], ())
+        self.no(B, "dungeon.ready", HOUSE, "dry", text="Personne ne peut jurer cela ici")
+        self.no(A, "dungeon.enter", HOUSE, False, "dry", text="Personne ne peut jurer cela ici")
+        self.x.oaths = lambda dungeon_id: ("dry",) if dungeon_id == HOUSE else ()
+        self.no(B, "dungeon.ready", HOUSE, "alone", text="Personne ne peut jurer cela ici")
+        self.no(B, "dungeon.ready", "dg_oath_registry", "dry", text="Personne ne peut jurer cela ici")
+        self.no(A, "dungeon.enter", HOUSE, True, "dry", text="Personne ne peut jurer cela ici")       # pas en mode récit
+
+    def test_everyone_swears_the_same_thing(self):
+        self.x.oaths = lambda dungeon_id: ("dry", "whole")
+        self.do(B, "dungeon.ready", HOUSE, "dry")
+        for said in ((), ("whole",)):
+            self.do(C, "dungeon.ready", HOUSE, *said)
+            for oath in ((), ("dry",), ("whole",)):
+                self.no(A, "dungeon.enter", HOUSE, False, *oath, text="Le groupe n’a pas juré la même chose")
+        self.do(C, "dungeon.ready", HOUSE, "dry")
+        self.assertEqual([p["oath"] for p in self.x.omen(A, HOUSE)["party"]], [None, "dry", "dry"])
+        for oath in ((), ("whole",)):                             # on ne change pas le serment des autres, et on ne l'enlève pas
+            self.no(A, "dungeon.enter", HOUSE, False, *oath, text="Le groupe n’a pas juré la même chose")
+        self.assertEqual(self.x.runs[self.do(A, "dungeon.enter", HOUSE, False, "dry")].oath, "dry")
+
+    def test_an_old_word_is_worth_nothing(self):
+        self.x.oaths = lambda dungeon_id: ("dry",)
+        self.do(B, "dungeon.ready", HOUSE, "dry")
+        self.do(C, "dungeon.ready", HOUSE, "dry")
+        self.w.advance(5 / 60)
+        self.assertEqual([p["oath"] for p in self.x.omen(A, HOUSE)["party"]], [None] * 3)
+        self.no(A, "dungeon.enter", HOUSE, False, "dry", text="Chaque personne du groupe doit se dire prête")
+
+    def test_without_an_oath_nothing_changes(self):
+        for p in (B, C):
+            self.do(p, "dungeon.ready", HOUSE)
+        self.assertIsNone(self.x.runs[self.do(A, "dungeon.enter", HOUSE, False)].oath)
+
+
 class DungeonFallTest(FallBase):
     def setUp(self):
         super().setUp()
