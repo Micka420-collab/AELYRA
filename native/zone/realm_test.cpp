@@ -503,12 +503,14 @@ static void burden(const Library& lib) {
             u->alive = true;
             if (i % 20 == 0) b.realm.cast(p, u->stats.abilities.front().id, b.prey(p));
         }
+        // Quarante coups de hache le déséquilibreraient sans cesse : il ne finirait jamais le geste qu'on mesure.
+        if (Id chief = b.prey(party[0])) RealmProbe::unit(b.realm, chief).stats.poise_max = 1e9;
         rays = 0;
         b.turn();
         worst = std::max(worst, rays);
     }
-    for (auto& n : b.seen) circles += n.kind == "cast";
-    check(circles > 0 && worst > 0, "le chef a frappé");
+    for (auto& n : b.seen) circles += n.kind == "ability" && n.what == "ca_breaker_rain";
+    check(circles > 0 && worst > 0, "le chef a frappé chacun d'eux");
     check(worst <= crowd * 8, "rayons au pire pas : " + std::to_string(worst));
 
     // Une projection qui remplace un élan en cours est toujours annoncée à l'hôte.
