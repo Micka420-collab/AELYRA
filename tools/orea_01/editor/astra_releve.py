@@ -46,6 +46,18 @@ def dupliquer():
     garde(u, COPIE)
 
 
+def entrer(g, voie, delai=5.):
+    """Valide la voie, puis rend la main jusqu'à ce que le héros soit en place.
+    Selon la version du quai, le service répond dans l'appel ou à une image suivante.
+    """
+    g.commit()
+    fin = time.perf_counter()+delai
+    while g.opened or g.active != voie:
+        if time.perf_counter() > fin:
+            raise RuntimeError('Entrée refusée : '+voie)
+        yield
+
+
 def appuis(voie):
     """Séquence latérale à vitesse stabilisée, un fichier JSON par passage, aucune sauvegarde de joueur."""
     import unreal as u
@@ -69,7 +81,7 @@ def appuis(voie):
         if not s.galerie.opened or s.game.path is not None:
             raise RuntimeError('Menu requis et session en mémoire uniquement')
         s.galerie.select(tuple(s.galerie.roles).index(voie))
-        s.galerie.commit()
+        yield from entrer(s.galerie, voie)
         p = s.pawn
         rot = u.Rotator(yaw=180., pitch=0., roll=0.)
         p.set_actor_location(u.Vector(-14300, -218, 7919), False, True)
