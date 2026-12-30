@@ -81,9 +81,9 @@ class Belt:
         self.w.note(self.leaving, who, None)
 
     def offer(self, who, chapter):
-        """Séla donne une dose par semaine à qui a fini son chapitre. On n'en porte qu'une."""
+        """Soignerude donne une dose par semaine à qui a fini son chapitre. On n'en porte qu'une."""
         rule, item_id = self.r["once"]["sela_dose"], "sela_dose"
-        need(type(chapter) is int and chapter >= rule["after_chapter"], "Séla ne te connaît pas encore")
+        need(type(chapter) is int and chapter >= rule["after_chapter"], "Soignerude ne te connaît pas encore")
         need(self.w.count(who, item_id) == 0, "Tu en as déjà une")
         need(self.w.now - self.gifts.get(who, float("-inf")) >= rule["gift_every_h"], "Reviens la semaine prochaine")
         self.w.assign(self.gifts, who, self.w.now)

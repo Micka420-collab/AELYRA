@@ -20,7 +20,7 @@ Avant un combat, une personne choisit une fiole et un remède. S'y ajoutent une 
 | Élixir de Courant vif | 15 % plus rapide, gestes et course, pendant 15 s |
 | Élixir de Carapace | Bouclier de 25 % pendant 15 s |
 | Larme d'Oréa | Rend 60 % et retire tous les maux. Une par personne et par jour. Vient de quatre boss, dans 2 % des cas |
-| La Dose de Séla | Relève un équipier à 40 %, à 3 m. Une par donjon et par groupe |
+| La Dose de Soignerude | Relève un équipier à 40 %, à 3 m. Une par donjon et par groupe |
 
 | Remède | Retire |
 |---|---|
@@ -33,7 +33,7 @@ Aucun remède ne retire un étourdissement.
 
 **Gardes.** Six gardes, une par affinité : 8 % de dégâts en moins de cette affinité pendant 20 minutes. Une seule à la fois.
 
-**La Dose de Séla** se reçoit, elle ne s'achète pas : une par semaine après son chapitre, une seule à la fois dans le sac.
+**La Dose de Soignerude** se reçoit, elle ne s'achète pas : une par semaine après son chapitre, une seule à la fois dans le sac.
 
 **Sur la route.** Les Gouttes-lampes et l'Encre de piste durent dix minutes. Le Sable du retour ramène au dernier refuge traversé, en dix secondes sans bouger ni prendre de coup, une fois par heure. Il ne marche ni en donjon, ni là où l'on se bat entre joueurs.
 
@@ -51,7 +51,7 @@ Réussite moyenne, premier essai, onze donjons, le raid à part. Le reste du ré
 | Garde à 15 % (refusée) | 47 % | 98 % | 75 % | 51 % | 80 % |
 | Garde à 8 % (retenue) | 42 % | 96 % | 77 % | 44 % | 60 % |
 
-Les fioles qui remplacent l'Infusion donnent à peu près la même réussite qu'elle : on choisit une façon de jouer, pas une victoire. La Dose de Séla aide surtout un trio sans soigneur, qui passe à 52 %.
+Les fioles qui remplacent l'Infusion donnent à peu près la même réussite qu'elle : on choisit une façon de jouer, pas une victoire. La Dose de Soignerude aide surtout un trio sans soigneur, qui passe à 52 %.
 
 Une année simulée avec 100 personnes artificielles et les nouvelles recettes : 93 % de l'or créé ressort, dix chantiers sur douze finissent, aucun écart dans le grand livre. Ces personnes cuisinent et fabriquent, mais **ne boivent pas encore** leurs fioles : la demande réelle reste à mesurer.
 
@@ -65,4 +65,4 @@ Une année simulée avec 100 personnes artificielles et les nouvelles recettes :
 | Hors donjon | `belt.carried(personnage)` avant le combat, `belt.drank(personnage, objet)` à chaque fiole bue, l'Infusion comprise |
 | Statistiques | `Game.prepare(personnage, statistiques)` ajoute repas et garde, une fois, à l'entrée du combat |
 | Déplacement | `belt.stirred(personnage)` dès que le personnage bouge |
-| Histoire | `belt.offer(personnage, chapitre)` quand Séla donne sa dose |
+| Histoire | `belt.offer(personnage, chapitre)` quand Soignerude donne sa dose |
