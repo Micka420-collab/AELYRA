@@ -63,10 +63,10 @@ Compléter une espèce demande donc environ un an à un joueur seul et très ass
 
 - **Alcôve** gratuite pour chaque personnage, puis des maisons à acheter, une par ville au plus, et jusqu'à deux enclos. Les trois premières gardent les prix du prototype du quai (135, 195 et 275 or). La deuxième maison coûte deux fois son prix, puis quatre, huit et douze.
 - **Guilde** : maison commune, trois enclos au plus, et un **quartier général** en trois tailles (campement, hall, bastion).
-- **Modifier sa maison** : pièces à ajouter, murs et sols au choix, meubles placés librement. Un aménagement est accepté en entier ou refusé avec la raison : mur dépassé, meubles qui se touchent, porte bloquée.
+- **Modifier sa maison** : pièces à ajouter, murs et sols au choix, meubles placés librement. Un aménagement est accepté en entier ou refusé avec la raison : mur dépassé, meubles qui se touchent, porte bloquée, passage trop étroit pour entrer.
 - **Visites** : privé, amis, guilde ou public.
 - **Salle des victoires** : une victoire revient à une guilde si elle formait plus de la moitié du groupe. On y lit le groupe de la première fois, le nombre de victoires et le meilleur temps. Vendre le quartier général n'efface rien.
-- Terrains instanciés : ils ne manquent jamais. Aucun loyer, aucune saisie, la moitié du prix rendue à la vente.
+- Terrains instanciés : ils ne manquent jamais. Aucun loyer, aucune saisie, la moitié du prix rendue à la vente. Les meubles reviennent au sac, et avec eux les objets d'enclos qui n'ont jamais servi.
 
 ## Villes sur les titans
 

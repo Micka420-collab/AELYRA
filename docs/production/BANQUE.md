@@ -35,20 +35,23 @@ Toutes passent par `Game.do(clé, personnage, commande, …)`. Une demande refus
 | `bank.guard` | vrai ou faux | C'est déjà fait |
 | `bank.send` | personnage, or, frais lus à l'écran, motif | Destinataire introuvable · Les frais ont changé · Limite d'envoi atteinte · Trop d'envois en route |
 | `bank.cancel` | envoi | Cet envoi est déjà arrivé |
-| `coffer.open` | `me` ou `guild`, nom | Tu as déjà tous tes coffres |
+| `coffer.open` | `me` ou `guild`, nom, puis le prix lu à l'écran | Tu as déjà tous tes coffres · Le prix a changé |
 | `coffer.put`, `coffer.take` | coffre, objet, quantité | Ce coffre est plein · Tu n'as pas accès à ce coffre · Cet objet est lié · Tu as assez pris aujourd'hui |
 | `coffer.share` | coffre, personne ou rang, `look`, `put`, `take` ou rien | Trop de personnes ont accès |
-| `coffer.grow`, `coffer.close` | coffre | Déjà sa plus grande taille · Vide d'abord ce coffre |
+| `coffer.grow` | coffre, puis le prix lu à l'écran | Déjà sa plus grande taille · Le prix a changé |
+| `coffer.close` | coffre | Vide d'abord ce coffre |
 | `guild.withdraw` | or | Au-delà de la limite, passer par `guild.ask` |
 | `guild.ask` | or | Personne d'autre ne peut signer |
 | `guild.sign` | demande, montant lu à l'écran | Le montant a changé · Il faut l'accord d'une autre personne |
 | `guild.refuse` | demande | Cette demande n'est plus valable |
 
+Le prix lu à l'écran est facultatif, aussi pour `estate.buy` et `estate.upgrade`. Un écran doit toujours l'envoyer : deux demandes de suite ne coûtent alors jamais plus que ce qu'il a montré.
+
 Motifs d'envoi : `gift`, `debt`, `loot_share`, `craft_order`, `guild_help`.
 
-Refus ajoutés depuis la première version : « Ton rang est trop récent pour une telle somme », « Une personne qui signait vient de partir : attends trois jours », « Le compte de son propriétaire est verrouillé », « Un prix aussi haut s'ouvre au niveau 8, comme les envois ».
+Refus ajoutés depuis la première version : « Ton rang est trop récent pour une telle somme », « Une personne qui signait vient de partir : attends trois jours », « Le compte de son propriétaire est verrouillé », « Un prix aussi haut s'ouvre au niveau 8, comme les envois », « Ce qui dépasse la valeur habituelle passe ta limite d'envoi », « Impossible depuis un donjon ».
 
-**Lectures pour l'interface** : `market.held(personnage)` donne l'or de ventes encore en route. `bank.statement(personnage)`, `bank.left(personnage)`, `bank.fee(or)`, `bank.custody_due(porteur)`, `bank.locked(personnage)`, `bank.of(porteur)`, `bank.right(personnage, coffre)`, `bank.content(personnage, coffre)`, `bank.ledger(personnage, coffre)`. Le serveur ne rend un relevé qu'à la personne concernée. `bank.signals()` est réservé à l'équipe du jeu.
+**Lectures pour l'interface** : `market.held(vente, acheteur)` donne ce qui arrivera comme un envoi, à montrer avant d'acheter ; sans acheteur, c'est ce que voit qui vend. `herd.objects_left(enclos)` compte les objets encore utiles d'un enclos. `bank.statement(personnage)`, `bank.left(personnage)`, `bank.fee(or)`, `bank.custody_due(porteur)`, `bank.locked(personnage)`, `bank.of(porteur)`, `bank.right(personnage, coffre)`, `bank.content(personnage, coffre)`, `bank.ledger(personnage, coffre)`. Le serveur ne rend un relevé qu'à la personne concernée. `bank.signals()` est réservé à l'équipe du jeu.
 
 ## Faits du serveur
 
@@ -69,9 +72,11 @@ Refus ajoutés depuis la première version : « Ton rang est trop récent pour u
 - **Journal scellé.** Chaque sceau contient l'empreinte du précédent. Une ligne réécrite se voit, y compris dans une archive.
 - **Vol de compte.** Verrou, délai d'un jour vers un inconnu, annulation, limite par jour et par semaine.
 - **Hasard du serveur.** `Game(règles, graine, secret, référence)` reçoit un secret tiré par `secrets.token_bytes(32)` au lancement. Il sert à tous les tirages, ne quitte jamais le serveur et ne s'écrit dans aucun journal.
-- **Vol de guilde.** Deux personnes pour un gros retrait. Une guilde ne se dissout pas avant d'avoir vidé et fermé ses coffres.
+- **Vol de guilde.** Deux personnes pour un gros retrait : deux comptes, pas deux personnages. Une guilde ne se dissout pas avant d'avoir vidé et fermé ses coffres.
 - **Vie privée.** Une personne bloquée lit « Destinataire introuvable », comme pour un nom qui n'existe pas.
-- **Vente d'or.** Quatre signaux pour l'équipe : beaucoup d'expéditeurs, or venu de jeunes personnages, or qui ne fait que passer, ventes très chères répétées à la même personne. Aucun ne punit seul.
+- **Ventes répétées.** Entre deux mêmes personnes, ce qui est payé au-dessus de la valeur s'additionne sur sept jours. Au-delà de 1 500 or, la suite arrive comme un envoi : même niveau, même limite, même délai. La première vente d'un objet que le port ne cote pas, ou d'un animal, garde son prix ordinaire. Une guilde compte avec la personne qui la dirige.
+- **La ville reste dehors.** Depuis un donjon, ni banque, ni marché, ni marchand, ni trésor de guilde, même si la porte est en ville.
+- **Vente d'or.** Cinq signaux pour l'équipe : beaucoup d'expéditeurs, or venu de jeunes personnages, or qui ne fait que passer, ventes très chères répétées à la même personne, prix qui s'additionnent entre deux personnes. Aucun ne punit seul.
 
 **Limites.** Le sceau prouve une réécriture si l'empreinte est aussi gardée hors du serveur : quelqu'un qui tient toute la machine peut tout refaire. Les signaux n'ont jamais vu de vraie fraude. Rien ne remplace un audit de sécurité avant l'ouverture.
 
@@ -94,6 +99,7 @@ Description seulement : aucune sauvegarde n'est écrite, conformément à la dé
 | Rangs de guilde | personnage | rang, depuis quand |
 | Destinataires connus | personnage, destinataire | rien d'autre |
 | Arrivées récentes | personnage, heure | expéditeur, or. Sept jours |
+| Ventes entre deux personnes | compte qui paie, compte qui vend | heure, objet, or au-dessus de la valeur, vendeur. Sept jours |
 | Verrous | personnage | fermé, ou heure d'ouverture |
 | Semaine de garde | porteur | dernière semaine comptée |
 | Coffres | coffre | propriétaire, nom, taille |
