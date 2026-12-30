@@ -47,7 +47,7 @@ def check_ability(ref, out, ab, label):
 
 # Chance la plus haute d'un objet précis par créature vaincue. Au-delà, ce n'est plus rare : une faute de frappe se voit ici.
 GEAR_MOST = {"uncommon": .1, "rare": .1, "epic": .04, "legendary": .005, "mythic": 0}
-MOST = {"gear": GEAR_MOST, "mount_skin": {**GEAR_MOST, "legendary": .03}, "resource": {"epic": .04, "legendary": .005}, "material": {}, "consumable": {"epic": .04}}
+MOST = {"gear": GEAR_MOST, "mount_skin": {**GEAR_MOST, "legendary": .03}, "resource": {"epic": .04, "legendary": .005}, "material": {}, "ingredient": {}, "consumable": {"epic": .04}}
 GOLD_MOST = 80
 
 

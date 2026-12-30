@@ -32,6 +32,7 @@ class Belt:
         need(slot in SLOTS, "Emplacement inconnu")
         if item_id is not None:
             need(self.rows.get(item_id, {}).get("slot") == slot, "Cela ne va pas là")
+            self.w.grown(actor, item_id)
             need(item_id == self.r["item_id"] or self.w.count(actor, item_id) > 0, "Tu n’en as pas")
         self.w.assign(self.picked, (actor, slot), None if item_id == self.r["item_id"] else item_id)
 
@@ -39,6 +40,7 @@ class Belt:
         """Boit une garde ou un objet de route."""
         ward, road = self.r["wards"]["items"].get(item_id), self.r["travel"].get(item_id)
         need(ward or road, "Cela ne s’utilise pas ainsi")
+        self.w.grown(actor, item_id)
         need(self.truces.calm(actor, 10), "Impossible en combat")
         need(self.w.count(actor, item_id) > 0, "Tu n’en as pas")
         if road and "channel_s" in road:

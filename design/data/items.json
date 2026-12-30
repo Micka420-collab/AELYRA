@@ -1069,7 +1069,7 @@
     {
       "id": "amber_berry",
       "name": "Baies d’ambre",
-      "category": "resource",
+      "category": "ingredient",
       "rarity": "common",
       "min_level": 1,
       "stack_limit": 99,
@@ -1083,7 +1083,7 @@
     {
       "id": "whistle_cap",
       "name": "Champignon siffleur",
-      "category": "resource",
+      "category": "ingredient",
       "rarity": "common",
       "min_level": 1,
       "stack_limit": 99,
@@ -1097,7 +1097,7 @@
     {
       "id": "quay_sardine",
       "name": "Sardine du quai",
-      "category": "resource",
+      "category": "ingredient",
       "rarity": "common",
       "min_level": 1,
       "stack_limit": 99,
@@ -1111,7 +1111,7 @@
     {
       "id": "lauze_turnip",
       "name": "Navet de Lauze",
-      "category": "resource",
+      "category": "ingredient",
       "rarity": "common",
       "min_level": 1,
       "stack_limit": 99,
@@ -1125,7 +1125,7 @@
     {
       "id": "sluice_onion",
       "name": "Oignon des Vannes",
-      "category": "resource",
+      "category": "ingredient",
       "rarity": "common",
       "min_level": 1,
       "stack_limit": 99,
@@ -1139,7 +1139,7 @@
     {
       "id": "kelp_ribbon",
       "name": "Ruban d’algue",
-      "category": "resource",
+      "category": "ingredient",
       "rarity": "common",
       "min_level": 1,
       "stack_limit": 99,
@@ -1153,7 +1153,7 @@
     {
       "id": "rib_flour",
       "name": "Farine de Nervurier",
-      "category": "resource",
+      "category": "ingredient",
       "rarity": "common",
       "min_level": 1,
       "stack_limit": 99,
@@ -1167,7 +1167,7 @@
     {
       "id": "bell_honey",
       "name": "Miel de carillon",
-      "category": "resource",
+      "category": "ingredient",
       "rarity": "uncommon",
       "min_level": 1,
       "stack_limit": 99,
@@ -1181,7 +1181,7 @@
     {
       "id": "caravan_milk",
       "name": "Lait de caravane",
-      "category": "resource",
+      "category": "ingredient",
       "rarity": "common",
       "min_level": 1,
       "stack_limit": 99,
@@ -1195,7 +1195,7 @@
     {
       "id": "stone_egg",
       "name": "Œuf de grimpeur",
-      "category": "resource",
+      "category": "ingredient",
       "rarity": "common",
       "min_level": 1,
       "stack_limit": 99,
@@ -1209,7 +1209,7 @@
     {
       "id": "lamp_petals",
       "name": "Pétales de fleur-lampe",
-      "category": "resource",
+      "category": "ingredient",
       "rarity": "uncommon",
       "min_level": 1,
       "stack_limit": 99,

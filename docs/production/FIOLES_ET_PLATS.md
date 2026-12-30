@@ -41,6 +41,14 @@ Aucun remède ne retire un étourdissement.
 
 Vingt-quatre plats, un seul actif. Aucun nouveau plat ne dépasse le meilleur ancien, et le total d'un plat reste sous 9 %. Certains demandent de la compagnie : l'Assiette de plus rend le goût du dernier plat partagé, le Gâteau à deux poignées se pose à deux, et la Soupe de la file ou les Deux tartines se partagent selon leurs portions. Le Bouillon de lampes éclaire autour de soi.
 
+## Où trouver les ingrédients
+
+- **Au port** : farine de Nervurier, navet de Lauze, oignon des Vannes, champignon siffleur, sardine du quai, ruban d'algue, baies d'ambre, lait de caravane, œuf de grimpeur. Catégorie `ingredient` dans `items.json`.
+- **Sur les créatures** : les pétales de fleur-lampe viennent de la Cosse cracheuse, le miel de carillon du Fouisseur de Strates, qui déterre les ruches. Trois chances sur dix, un ou deux à la fois. Le port n'en vend pas.
+- **Chaque recette est possible.** `python -m tools.estate.check` part de ce que l'on trouve vraiment (port, créatures, récompenses, animaux), avance de recette en recette, et refuse celles qui restent bloquées. Un prix de référence ne compte pas comme une source.
+
+**Niveau.** Une fiole, une garde, un objet de route ou un plat demande le niveau écrit sur sa fiche. Un plat partagé le demande à qui le sert, pas à ses invités.
+
 ## Ce que cela change dans les donjons
 
 Réussite moyenne, premier essai, onze donjons, le raid à part. Le reste du réglage n'a pas bougé.

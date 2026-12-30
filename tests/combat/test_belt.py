@@ -138,6 +138,18 @@ class FlaskTest(unittest.TestCase):
         self.assertAlmostEqual(near.hp, .4 * near.hp_max)
         self.assertEqual(p.potions, 0)
 
+    def test_someone_raised_starts_clean(self):
+        """Ni mal, ni geste, ni élan d'avant la chute ; l'équipe voit qui a bu et qui se relève."""
+        f, p, c, near = belted("sela_dose", mates=1)
+        f._die(near, c)
+        f._status(c, p, "rot", 5, 30)
+        near.statuses, near.action, near.dash, near.busy_until = dict(p.statuses), {"id": "x"}, {"dx": 1}, 99
+        f.events.clear()
+        self.assertTrue(f.potion(p.uid, None, near.uid)[0])
+        self.assertFalse(near.has("rot"))
+        self.assertEqual((near.action, near.dash, near.busy_until), (None, None, f.now))
+        self.assertEqual([(e["kind"], e["uid"], e.get("item"), e.get("by")) for e in f.events], [("drink", p.uid, "sela_dose", None), ("revive", near.uid, None, p.uid)])
+
     def test_the_dose_never_raises_an_opponent(self):
         f, p, _, foe = belted("sela_dose", mates=1)
         f.versus, foe.alive, foe.hp = lambda a, b: True, False, 0
