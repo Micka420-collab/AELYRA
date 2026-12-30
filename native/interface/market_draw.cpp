@@ -25,7 +25,6 @@ std::string age(long long s) {
     if (s < 3600) return number(s / 60) + "\u00A0min";
     return s < kDay ? number(s / 3600) + "\u00A0h" : number(s / kDay) + "\u00A0j";
 }
-std::string signed_percent(long long by) { return (by > 0 ? "+" : "") + number(by) + "\u00A0%"; }
 std::string decimal(double v, int digits) {
     const long long scale = digits == 2 ? 100 : 10, n = std::llround(v * double(scale));
     std::string rest = digits == 2 ? two(int(n % 100)) : std::to_string(n % 10);
@@ -93,7 +92,7 @@ void Market::draw_buy() {
         view_.text(w + "_Coursier", way ? "+" + number(way) + " coursier" : "");
         long long by = 0;
         const bool known = gap(s, by);
-        view_.text(w + "_Ecart", known ? signed_percent(by) : "–");
+        view_.text(w + "_Ecart", known ? apart(by) : "–");
         view_.style(w + "_Ecart", !known || !by ? "Egal" : by < 0 ? "Plus" : "Moins");
         view_.text(w + "_Vendeur", s.seller);
         view_.text(w + "_Ville", city_name(s.city) + (s.city == city_ ? ", ici" : way ? "" : ", à portée"));
@@ -177,8 +176,8 @@ void Market::draw_sell() {
         const Beast& b = *beast(listed("Bete")[size_t(herd.index(i))]);
         draw_mark(w + "_Fond", "Bete", i, herd.at == herd.index(i));
         view_.text(w + "_Nom", b.called());
-        view_.text(w + "_Sous", (b.name.empty() ? "" : b.species + " · ") + (b.female ? "femelle" : "mâle") + " · niveau\u00A0" + number(b.level) +
-                                    (b.expecting ? " · attend un petit" : b.dressed ? " · équipé" : b.bound ? " · lié à toi" : ""));
+        view_.text(w + "_Sous", (b.name.empty() ? "" : b.species + " · ") + (b.female ? "femelle" : "mâle") + " · " +
+                                    (b.away ? "au relais" : b.expecting ? "attend un petit" : b.dressed ? "équipé" : b.bound ? "lié à toi" : "niveau\u00A0" + number(b.level)));   // ce qui empêche de vendre d'abord
     }
     draw_rail(view_, animals_ ? herd : bag, "RailMien", kBag * 70 - 6 - 60);
     const bool none = animals_ ? !herd.count : !bag.count;
@@ -210,8 +209,8 @@ void Market::draw_sell() {
     if (lot) view_.text("Prix_Unite", each(price_, count_) + "\u00A0or pièce");
     typed("Vente_Prix", price_);
     view_.style("Montant_00_Fond", lit("Montant", 0) ? "Vif" : "Normal");
-    static const char* const names[kAdvice] = {"Le moins cher", "Au milieu", "Référence"};
-    view_.text("Conseil_Titre", b ? "Des prix demandés pour la même espèce :" : "Des prix pour t’aider, tirés des ventes en cours :");
+    static const char* const names[kAdvice] = {"Au plus bas", "Au milieu", "Référence", "Sans délai"};
+    view_.text("Conseil_Titre", "Des prix pour t’aider :");
     for (int i = 0; i < kAdvice; ++i) {
         const std::string w = Focus::name("Conseil", i);
         const long long price = advice(i);
@@ -395,7 +394,7 @@ void Market::draw_choice() {
     view_.shown("Action_00", !id.empty());
     view_.shown("Fiche_Vide", id.empty() && !selling);
     view_.shown("Pairs", selling && !id.empty());
-    std::string note, action;
+    std::string note, action, tone = "Calme";
     if (id.empty()) {
         view_.text("Fiche_Vide", tab_ == Tab::Buy ? "La fiche d’une vente s’affiche ici." : tab_ == Tab::Counter ? "La fiche d’un objet s’affiche ici." : tab_ == Tab::Mine ? "Ce que tu mets en vente se retrouve ici." : "La fiche de l’objet à fabriquer s’affiche ici.");
         draw_detail(view_, "Fiche", catalog_, nullptr);
@@ -408,8 +407,9 @@ void Market::draw_choice() {
             if (s.count > 1) facts.push_back({"À l’unité", each(s.price, s.count) + "\u00A0or", 0});
             long long by = 0;
             const bool known = gap(s, by);
-            facts.push_back({"Valeur de référence", known ? coins(catalog_.item(s.item).price) + (by ? "  (" + signed_percent(by) + ")" : "") : "inconnue", known && by ? by < 0 ? 1 : -1 : 0});
-            if (tab_ == Tab::Buy && held(s.item)) facts.push_back({"Déjà dans ton sac", number(held(s.item)), 0});
+            facts.push_back({"Valeur de référence", known ? coins(catalog_.item(s.item).price) + (by ? "  (" + apart(by) + ")" : "") : "inconnue", known && by ? by < 0 ? 1 : -1 : 0});
+            if (s.dear > 0) d.text.clear();                                       // la raison prend la place de ce qui n'aide pas à juger le prix
+            else if (tab_ == Tab::Buy && held(s.item)) facts.push_back({"Déjà dans ton sac", number(held(s.item)), 0});
             d.facts.insert(d.facts.begin(), facts.begin(), facts.end());
         }
         if (tab_ == Tab::Buy) {
@@ -417,13 +417,21 @@ void Market::draw_choice() {
             if (!s.animal()) d.text = "Vendeur : " + s.seller + ", à " + city_name(s.city) + "." + (d.text.empty() ? "" : " ") + d.text;
             account({{"Prix", coins(s.price), 0}, {"Coursier", way ? "depuis " + city_name(s.city) + ", " + coins(way) : s.city == city_ ? "aucun, sur place" : "aucun, villes voisines", 0}}, "Total", coins(s.price + way));
             action = "Acheter, " + coins(s.price + way);
-            if (gold_ >= s.price + way) note = "Il te restera " + coins(gold_ - s.price - way) + ".";
+            note = "Il te restera " + coins(gold_ - s.price - way) + ".";
+            if (s.dear > 0) {
+                tone = "Attention";
+                note = (repeated(s) ? "Avec cet achat, tu auras payé à ce vendeur plus de " + coins(rules_.usual.free) + " au-dessus de la valeur en " + plural(rules_.usual.days, "jour", "jours") : "Prix bien au-dessus de l’habitude") + " : " + counted(s);
+            }
         } else {
             if (s.mine) account({{"Prix demandé", coins(s.price), 0}, {"Part du port, " + percent(bps()), "−" + coins(fee(s.price)), 0}}, "Pour toi", coins(s.price - fee(s.price)));
             else account({{"Prix demandé", coins(s.price), 0}}, "Pour", s.seller);
             action = "Reprendre";
             const std::string later = s.mine ? tired(s.price, own_) : "";
-            note = later.empty() ? "Elle reste en vente tant que tu veux." : "Seulement " + later;
+            note = later.empty() ? "Elle reste en vente tant que tu veux." : "Seulement " + later + raised();
+            if (s.mine && s.dear > 0) {
+                tone = hopeless(s.dear) ? "Alerte" : "Attention";
+                note = beyond(s.dear, s.price, true) + (later.empty() ? "" : " " + note);
+            }
         }
         draw_detail(view_, "Fiche", catalog_, &d);
     } else if (tab_ == Tab::Counter) {
@@ -441,7 +449,7 @@ void Market::draw_choice() {
             if (count < have) note = "Sa bourse du jour n’en prend pas plus de\u00A0" + number(count) + ".";
         } else {
             const Shelf& s = *shelf(id);
-            account({{"Valeur de référence", coins(item.price), 0}, {s.special ? "Spécialité de la ville" : "Remise", s.price < item.price ? signed_percent(std::llround(100.0 * double(s.price) / double(item.price)) - 100) : "aucune", s.price < item.price ? 1 : 0}}, "À l’unité", coins(s.price));
+            account({{"Valeur de référence", coins(item.price), 0}, {s.special ? "Spécialité de la ville" : "Remise", s.price < item.price ? apart(std::llround(100.0 * double(s.price) / double(item.price)) - 100) : "aucune", s.price < item.price ? 1 : 0}}, "À l’unité", coins(s.price));
             action = "Acheter au port";
             const long long most = std::min(rules_.shop_max, gold_ / s.price);
             note = "Ta bourse en paie " + number(most) + (most == rules_.shop_max ? " d’un coup." : ".");
@@ -449,6 +457,7 @@ void Market::draw_choice() {
         draw_detail(view_, "Fiche", catalog_, &d);
     } else if (selling) {
         draw_detail(view_, "Fiche", catalog_, nullptr);
+        const long long over = excess();
         const Beast* b = animals_ ? beast(id) : nullptr;
         const auto others = peers(b ? "" : id, b ? b->family : "");
         view_.text("Pairs_Texte", others.empty() ? "" : plural(static_cast<long long>(others.size()), "vente", "ventes") + (b ? " de la même espèce" : ", prix à l’unité"));
@@ -456,7 +465,7 @@ void Market::draw_choice() {
         if (others.empty()) view_.text("Pairs_Vide", b ? "Personne ne vend cette espèce. À toi de donner le ton." : "Personne n’en vend. À toi de donner le ton.");
         for (int i = 0; i < kPeers; ++i) {
             const std::string w = Focus::name("Pair", i);
-            const bool on = i < int(others.size());
+            const bool on = i < int(others.size()) && i < (over ? 4 : kPeers);   // la raison prend la place des dernières
             view_.shown(w, on);
             if (!on) continue;
             const Sale& s = *others[size_t(i)];
@@ -467,7 +476,8 @@ void Market::draw_choice() {
         const long long part = fee(price_);
         account({{"Dépôt, payé maintenant", coins(rules_.deposit), 0}, {"Prix demandé", price_ ? coins(price_) : "–", 0}, {"Part du port, " + percent(bps()), price_ ? "−" + coins(part) : "–", bps() > rules_.fee_bps ? -1 : 0}}, "Pour toi", price_ ? coins(price_ - part) : "–");
         action = "Mettre en vente";
-        note = "Versé dans ta bourse une fois vendu.";
+        note = over ? beyond(over, price_, false) : "Versé dans ta bourse une fois vendu.";
+        if (over) tone = hopeless(over) ? "Alerte" : "Attention";
     } else {
         const Recipe& r = *recipe(id);
         const Can c = can(r);
@@ -483,7 +493,7 @@ void Market::draw_choice() {
     }
     const std::string& said = why.empty() ? note : why;
     view_.shown("Raison", !id.empty() && !said.empty());
-    if (!id.empty() && !said.empty()) { view_.text("Raison", said); view_.style("Raison", why.empty() ? "Calme" : "Alerte"); }
+    if (!id.empty() && !said.empty()) { view_.text("Raison", said); view_.style("Raison", why.empty() ? tone : "Alerte"); }
     if (!id.empty()) draw_button(view_, "Action_00", action, why.empty(), lit("Action", 0));
 }
 

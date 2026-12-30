@@ -1,5 +1,6 @@
 import random
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from tests.interface import parite
@@ -33,6 +34,11 @@ def acheteur(p, lid):
 
 def service(p):
     p.game.world.apply(p.game.hunt.served, partie.ME)
+
+
+def mine(p):
+    """Mes animaux qui ne sont pas en vente."""
+    return [a for a in p.game.herd.animals.values() if a.owner == partie.ME and a.listed is None]
 
 
 EVENTS = {"voyage": voyage, "croisement": croisement, "acheteur": acheteur, "service": service}
@@ -213,6 +219,83 @@ class Marche(unittest.TestCase):
             p.game.world.levels[partie.ME] = 7
         play([["market.buy", f"s{n + 1}", "700", way]], young)
         self.assertIn("Un prix aussi haut s’ouvre au niveau 8, comme les envois", seen)
+
+    def test_the_highest_ordinary_price_of_everything(self):
+        """Chaque objet qui se vend, puis des animaux jusqu'au plafond : le prix habituel ne retient rien, une pièce de plus si."""
+        ages, w, steps, held = (1, 2, 12, 40), partie.shared().game.world, [], []
+        things = [i for i, row in w.rules.items.items() if row["tradable"]]
+
+        def ready(p):
+            p.give("Yin", 4000, [(i, 3) for i in things])
+            for n, a in zip(ages, mine(p)[-len(ages):]):
+                a.generation = n
+        for verb, thing, *count in [("market.sell_item", i, n) for i in things for n in (1, 3)] + [("market.sell_animal", a.id) for a in mine(partie.shared())[-len(ages):]]:
+            for over in (0, 1):
+                steps += [[verb, thing, *map(str, count), over], ["market.cancel", f"s{w._serial + 1 + len(held)}"]]
+                held.append(over)
+        p = partie.build()
+        ready(p)
+        for step in steps[::2]:
+            thing, count = step[1], [int(n) for n in step[2:-1]]
+            step[-1] = str(step[-1] + p.game.market.usual({"item": thing, "qty": count[0]} if count else {"animal": thing}))
+        self.assertEqual(parite.compare(self, "marche", steps, state, setup=ready), 0)
+        rows = parite.replay("marche", steps, setup=ready)[::2]
+        self.assertEqual([row["etat"]["ventes"][-1][-1] for row in rows], held)
+
+    def test_buyer_level_announced_to_the_seller(self):
+        """`temoins.niveaux`, que l'essai du code C++ compare à l'écran : à ce niveau l'achat passe, juste en dessous il est refusé, et 0 veut dire que personne ne peut payer."""
+        p, seen = partie.build(), set()
+        g, w = p.game, p.game.world
+        top = marche.rules(g)["envoi"]["niveau_max"]
+        p.give("Yin", 10 ** 6)
+        p.give("Vadim", 0, [("ore_fragment", 200)])
+
+        def buy(over, level):
+            w.levels[partie.ME] = level
+            for book in (g.bank.sent, g.market.traded):
+                book.clear()                                   # chaque achat est le premier de la semaine
+            price = g.market.usual({"item": "ore_fragment", "qty": 1}) + over
+            lid = p.do("Vadim", "market.sell_item", "ore_fragment", 1, price)
+            try:
+                p.do("Yin", "market.buy", lid, price, 100)
+            except Refused as e:
+                p.do("Vadim", "market.cancel", lid)
+                return seen.add(str(e))
+            return True
+        levels = marche.witnesses(g)["niveaux"]
+        self.assertTrue({0, 8, 9, top} <= {level for _, level in levels})
+        for over, level in levels:
+            with self.subTest(surplus=over, niveau=level):
+                self.assertTrue(buy(over, level) if level else not buy(over, top))
+                self.assertFalse(buy(over, (level or top) - 1))
+        self.assertEqual(seen, {"Ce qui dépasse la valeur habituelle passe ta limite d’envoi", "Un prix aussi haut s’ouvre au niveau 8, comme les envois"})
+
+    def test_an_animal_waits_at_the_relay(self):
+        """Il ne se vend pas, et aucun autre ne s'achète avant qu'il ait une place ; les objets, si."""
+        def ready(p):
+            mine(p)[0].away = True
+        g, seen = partie.shared().game, set()
+        beast = next(lid for lid, row in g.market.open.items() if "animal" in row)
+        thing = next(lid for lid, row in g.market.open.items() if row.get("item") and row["owner"] != partie.ME and g.market.held(lid, partie.ME) == 0 and row["price"] < 300)
+        steps = [["market.sell_animal", mine(partie.shared())[0].id, "100"], ["market.sell_animal", mine(partie.shared())[1].id, "100"]]
+        steps += [["market.buy", lid, str(g.market.open[lid]["price"]), "100"] for lid in (beast, thing)]
+        self.assertEqual(parite.compare(self, "marche", steps, state, setup=ready, seen=seen), 2)
+        self.assertEqual(seen, {"Il t’attend au relais : fais-lui d’abord une place à l’écurie ou dans un enclos", "Un animal t’attend au relais : accueille-le d’abord"})
+        world = partie.build()
+        self.assertFalse(marche.state(world.game)["relais"] or any(a["relais"] for a in marche.animals(world.game)))
+        ready(world)
+        self.assertTrue(marche.state(world.game)["relais"])
+        self.assertEqual([a["relais"] for a in marche.animals(world.game)].count(True), 1)
+
+    def test_refusals_told_before_with_the_words_of_the_server(self):
+        """La raison qui éteint le bouton est celle que donnerait le serveur, mot pour mot."""
+        root = Path(__file__).resolve().parents[2]
+        screen, server = ((root / path).read_text("utf-8").replace("\\u00A0", " ") for path in ("native/interface/market.cpp", "tools/estate/market.py"))
+        server += "".join((root / "tools" / "estate" / f"{name}.py").read_text("utf-8") for name in ("bank", "herd"))
+        for words in ("Un animal t’attend au relais : accueille-le d’abord", "Il t’attend au relais : fais-lui d’abord une place à l’écurie ou dans un enclos", "Un prix aussi haut s’ouvre au niveau ", ", comme les envois",
+                      "Ce qui dépasse la valeur habituelle passe ta limite d’envoi", "Attends d’abord la naissance", "Retire d’abord son équipement et son apparence", "Il t’a suivi dans l’histoire : il ne se vend pas"):
+            self.assertIn(words, server)
+            self.assertIn(words, screen)
 
     def test_next_skill_level(self):
         """Le palier annoncé est bien le nombre de recettes qui ouvre le niveau suivant."""

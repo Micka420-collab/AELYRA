@@ -10,6 +10,8 @@
 
 namespace aelyra::ui {
 
+std::string percent(long long bps);                                              // 300 donne « 3 % »
+
 // Certificat d'un animal, donné par le serveur (Herd.certificate) avant tout achat.
 struct Beast {
     struct Gene { std::string name; int a = 0, b = 0; };
@@ -19,13 +21,14 @@ struct Beast {
     int level = 1, generation = 1, litters = 0, places = 1, cargo = 0, gene_max = 10;
     double inbreeding = 0, speed = 0, breath = 0, calm = 0;                      // speed nul : un compagnon, qui ne se monte pas
     bool female = false, adult = true, unique = false;
-    bool expecting = false, dressed = false, bound = false;                      // les miens : ce qui empêche de vendre
+    bool away = false, expecting = false, dressed = false, bound = false;        // les miens : ce qui empêche de vendre
     const std::string& called() const { return name.empty() ? species : name; }
 };
 
 struct Sale {
     std::string id, seller, city, item;                                          // item vide : un animal
     long long count = 1, price = 0, since = 0;                                   // price : le lot entier
+    long long dear = -1;                                                         // or qui comptera comme un envoi, dit par le serveur ; −1 : il ne l'a pas dit
     bool mine = false, keep = false;                                             // à moi ; je peux la reprendre (la mienne ou celle de ma guilde)
     Beast beast;
     bool animal() const { return item.empty(); }
@@ -36,10 +39,21 @@ struct Recipe { std::string id, job, item; long long makes = 1, gold = 0; int sk
 struct Craft { int level = 1; long long done = 0, next = 0; };                   // next : recettes faites qui ouvrent le niveau suivant
 struct Shelf { std::string item; long long price = 0; bool special = false; };
 
+// Prix le plus haut qui reste ordinaire, comme Market.usual dans tools/estate/market.py. Au-delà, l'or suit les règles d'un envoi.
+struct Usual {
+    long long times = 0, animal = 0, generation = 0, animal_max = 0, wait = 0, free = 0;   // times : fois la valeur de référence ; wait : en secondes ; free : or permis entre deux mêmes personnes
+    int days = 0;                                                                // pendant ces jours
+    std::array<long long, 6> rarity{};                                           // par pièce, pour ce que le port ne cote pas
+    bool known() const { return times > 0; }
+};
+struct Sending { int level = 0, level_max = 0; long long per_level = 0; };       // niveau qui ouvre les envois, niveau le plus haut du jeu, or par niveau et par jour
+
 struct MarketRules {
     long long deposit = 0, fee_bps = 0, tired_after = 0, tired_bps = 0, item_way = 0, animal_way = 0, sales_max = 0, shop_max = 1, craft_max = 1, amount_max = 0;
     double buyback = 0;                                                          // part de la valeur de référence rendue par le port
     int known_days = 0;                                                          // durée pendant laquelle un service rendu ouvre sa bourse
+    Usual usual;                                                                 // vides si le serveur ne les donne pas : l'écran ne prévient alors de rien
+    Sending sending;
     std::vector<City> cities;
     std::map<std::string, Recipe> recipes;
 };
@@ -48,7 +62,7 @@ struct Till { long long left = 0, day = 0, week = 0; bool known = true; };      
 class Market final : public Board {
 public:
     enum class Tab : uint8_t { Buy, Counter, Sell, Mine, Craft, End };
-    static constexpr int kTabs = 5, kSales = 10, kAisles = 8, kRarities = 6, kColumns = 5, kShelf = 10, kSide = 6, kBack = 6, kBag = 7, kBeasts = 7, kPeers = 7, kAdvice = 3,
+    static constexpr int kTabs = 5, kSales = 10, kAisles = 8, kRarities = 6, kColumns = 5, kShelf = 10, kSide = 6, kBack = 6, kBag = 7, kBeasts = 7, kPeers = 7, kAdvice = 4,
                          kJobs = 5, kRecipes = 9, kNeeds = 4, kCities = 5, kWares = 3, kLines = 3;
 
     explicit Market(const Catalog& catalog);
@@ -64,11 +78,13 @@ public:
     void place(const std::string& city, const std::map<std::string, long long>& met) { city_ = city; met_ = met; stale_ = true; }   // met : villes qui touchent celle-ci, et jusqu'à quand
     void counter(const std::vector<Shelf>& shelf, const Till& till) { shelf_ = shelf; till_ = till; stale_ = true; }
     void concluded(long long week) { sold_ = week; }
+    void sending(long long left) { left_ = left; left_day_ = now_ ? now_ / 86400 : -1; }   // ce que je peux encore envoyer aujourd'hui ; −1 : inconnu
+    void relay(bool waiting) { relay_ = waiting; }                               // un animal attend au relais : aucun autre ne s'achète
     void stable(const std::vector<Beast>& beasts, int free);                     // les miens, hors vente, et les places libres à l'écurie
     void crafts(const std::map<std::string, Craft>& crafts) { crafts_ = crafts; stale_ = true; }
     void board(const std::vector<Sale>& sales);
     void put(const Sale& sale);                                                  // une vente vient d'être posée
-    void gone(const std::string& id);                                            // une vente est finie ou reprise
+    void gone(const std::string& id, long long gold = 0, long long due = 0);     // une vente est finie ou reprise ; gold : ce qu'elle me rapporte, due : heure où il arrive, 0 s'il est déjà là
 
     void open(Tab tab, const std::string& item = "");                            // depuis le sac ou un marchand : l'onglet, et l'objet à y montrer
     Tab tab() const { return tab_; }
@@ -78,6 +94,7 @@ public:
     long long fee(long long price) const { return share(price, bps()); }         // part du port sur une vente conclue maintenant
     long long price() const { return price_; }
     long long quantity() const { return count_; }
+    long long usual(const std::string& item, long long count, int generation = 1) const;   // item vide : un animal ; 0 : règle inconnue
 
 protected:
     void settle() override;
@@ -122,6 +139,7 @@ private:
     bool filtered() const { return aisle_ || rare_ || !search_.empty(); }
     bool in_form() const;
     std::string blocked() const;                                                 // raison de ne pas pouvoir ce que propose le bouton, vide sinon
+    std::string barred(const Sale& sale) const;                                  // raison de ne pas pouvoir acheter
 
     // lectures
     const Sale* sale(const std::string& id) const;
@@ -139,8 +157,16 @@ private:
     long long advice(int index) const;                                           // prix du lot conseillé, 0 si rien ne permet d'en donner un
     static long long share(long long price, long long bps) { return (price * bps + 9999) / 10000; }
     std::string tired(long long price, long long open) const;                    // ce que rendra cette vente si les autres partent avant, vide si le tarif ne peut pas changer
+    std::string raised() const { return " (" + percent(rules_.tired_bps) + " pour le port)."; }
     long long bps() const { return sold_ < rules_.tired_after ? rules_.fee_bps : rules_.tired_bps; }
     std::string name_of(const Sale& sale) const;
+    bool repeated(const Sale& sale) const;                                       // ce sont mes achats à ce vendeur qui comptent, pas le prix de celui-ci
+    std::string counted(const Sale& sale) const;                                 // ce que cet achat prend sur ma limite d'envoi
+    long long excess() const;                                                    // ce qui dépasse le prix habituel dans la vente que l'on prépare
+    int reach(long long excess) const;                                           // niveau qu'il faut pour payer cela en un jour ; 0 : règle inconnue
+    bool hopeless(long long excess) const { return rules_.sending.level_max && reach(excess) > rules_.sending.level_max; }
+    std::string late(const std::string& from) const;                             // « le lendemain de la vente »
+    std::string beyond(long long excess, long long price, bool open) const;      // ce que devient l'or d'un prix très haut
     bool gap(const Sale& sale, long long& percent) const;                        // écart avec la valeur de référence
 
     // market_draw.cpp : dessin
@@ -170,6 +196,8 @@ private:
     std::string city_;
     int level_ = 1, room_ = 0;
     long long gold_ = 0, sold_ = 0, own_ = 0;                                    // own_ : mes ventes en cours
+    long long left_ = -1, left_day_ = -1;                                        // envoi : ce qui reste, et le jour où le serveur l'a dit
+    bool relay_ = false;
 
     Tab tab_ = Tab::Buy;
     Order order_ = Order::Age;
@@ -191,7 +219,7 @@ private:
 };
 
 std::string coins(long long value);                                              // « 1 200 or »
-std::string percent(long long bps);                                              // 300 donne « 3 % »
+std::string apart(long long by);                                                 // écart en %, « +50 % », puis « ×83 » à partir de dix fois la valeur
 std::string each(long long price, long long count);                              // prix à l'unité, « 3,3 »
 std::string times(const std::string& name, long long count);                     // « Éclat d'écho ×12 »
 

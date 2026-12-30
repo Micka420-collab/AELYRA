@@ -1,11 +1,16 @@
 """Marché d'essai : les ventes, le comptoir et l'atelier de la partie commune, avec les règles de tools/estate/market.py et workshop.py.
 
 `regles` ne change jamais, `etat` et `ventes` viennent du serveur à chaque réponse. `serveur` ne sert qu'à la page d'essai, qui
-rejoue les mêmes calculs ; tests/interface/test_marche.py les compare à Game.do.
+rejoue les mêmes calculs ; tests/interface/test_marche.py les compare à Game.do. `temoins` ne sert qu'aux essais du code C++.
 """
+import json
+from types import SimpleNamespace as Vide
+
 from tools.estate import market
+from tools.estate.bank import Bank
 from tools.estate.world import MAX_AMOUNT
 from tools.interface import partie
+from tools.story.data import DATA
 
 ECRAN = "Marche"
 
@@ -57,7 +62,7 @@ def animals(game):
     out = []
     for a in game.herd.animals.values():
         if a.owner == partie.ME and a.listed is None:
-            out.append({**certificate(game, a.id), "enclos": a.pen is not None, "attend": a.pregnancy is not None, "porte": bool(a.gear) or a.skin is not None, "lie": a.bound})
+            out.append({**certificate(game, a.id), "enclos": a.pen is not None, "relais": a.away, "attend": a.pregnancy is not None, "porte": bool(a.gear) or a.skin is not None, "lie": a.bound})
     return out
 
 
@@ -70,7 +75,7 @@ def rules(game):
         # Au-delà de la valeur habituelle, ce qui dépasse suit les règles d'un envoi : même niveau, même limite, et l'or arrive le lendemain.
         "habituel": {"fois": hold["reference_mult"], "rarete": hold["rarity_gold"], "animal": hold["animal_gold"], "generation": hold["animal_per_generation_gold"], "animal_max": hold["animal_max_gold"],
                      "delai": seconds(hold["delay_h"]), "libre": hold["pair_free_gold"], "jours": hold["pair_days"]},
-        "envoi": {"niveau": send["min_level"], "par_niveau": send["daily_per_level_gold"], "jours": send["days_per_week"]},
+        "envoi": {"niveau": send["min_level"], "par_niveau": send["daily_per_level_gold"], "jours": send["days_per_week"], "niveau_max": json.loads((DATA / "combat.json").read_text("utf-8"))["base"]["level_max"]},
         "rachat_part": e["supply"]["npc_buyback_max_fraction"], "voisin_jours": e["neighbour"]["days"],
         "villes": [{"id": c["id"], "nom": c["name"], "texte": c["trade"], "lieux": [zones[z]["name"] for z in c["zone_ids"]], "zones": c["zone_ids"], "specialites": c["specialties"]} for c in cities],
         "recettes": [{"id": r["id"], "metier": r["profession"], "objet": r["output_item"], "nombre": r["output_qty"], "or": r["fee_gold"], "metier_min": r["min_skill"],
@@ -101,6 +106,15 @@ def server(game):
             "rachete": list(game.market.bought_back.get(me, (None, 0, None, 0))), "conclues": list(game.market.concluded.get(me, (None, 0))), "service": seconds(game.hunt.services[me]) if me in game.hunt.services else None}
 
 
+def witnesses(game):
+    """Ce que répondent Market.usual et Bank.left dans beaucoup de cas : les essais y comparent les calculs de l'écran."""
+    m, bank, top = game.market, game.bank, rules(game)["envoi"]["niveau_max"]
+    left = lambda n: Bank.left(Vide(r=bank.r, w=Vide(now=0, levels={"a": n}), sent={}), "a")
+    reach = lambda gold: next((n for n in range(bank.r["transfer"]["min_level"], top + 1) if left(n) >= gold), 0)      # le premier niveau qui peut l'envoyer, 0 : aucun
+    beast = lambda n: market.Market.usual(Vide(r=m.r, w=m.w, herd=Vide(animals={"a": Vide(generation=n)})), {"animal": "a"})
+    return {"objets": {i: [[n, m.usual({"item": i, "qty": n})] for n in (1, 3, 64, 999)] for i in game.world.rules.items}, "animaux": [[n, beast(n)] for n in range(1, 41)], "niveaux": [[n, reach(n)] for n in range(1, 3800, 59)]}
+
+
 def build(places, voie):
     game = partie.shared().game
-    return {"regles": rules(game), "etat": state(game), "ventes": [sale(game, lid) for lid in game.market.open], "serveur": server(game), "heure": round(game.world.now * 3600)}
+    return {"regles": rules(game), "etat": state(game), "ventes": [sale(game, lid) for lid in game.market.open], "serveur": server(game), "temoins": witnesses(game), "heure": round(game.world.now * 3600)}
