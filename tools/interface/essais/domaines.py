@@ -22,7 +22,7 @@ def registry(rules):
         "terrains": [{"id": p["id"], "ville": home[p["zone_id"]], "zone": p["zone_id"], "offre": p["offer"], "l": p["width_m"], "p": p["depth_m"]} for p in rules.plots.values()],
         "regles": {"maisons": e["extra_house_mult"], "au_plus": most, "remise": e["refund_ratio"], "amis": e["friends_max"], "acces": e["access"],
                    "membres_sans_qg": e["guild"]["members_max_without_hq"], "rabais": round(1 - rules.economy["shop"]["specialty_mult"], 4),
-                   "rangs": [{"id": r["id"], "nom": r["name"], "batir": "build" in r["permissions"], "vendre": "promote" in r["permissions"]} for r in e["guild"]["ranks"]]},
+                   "rangs": [{"id": r["id"], "nom": r["name"], "batir": "build" in r["permissions"], "vendre": "promote" in r["permissions"], "retire": "withdraw" in r["permissions"], "par_jour": r["withdraw_per_day"]} for r in e["guild"]["ranks"]]},
     }
 
 
@@ -32,11 +32,11 @@ def guild(offer):
 
 def holding(game, e):
     """Un lieu possédé, tel que le serveur l'enverrait à son propriétaire ou à un membre de la guilde."""
-    here = [a for a in game.herd.animals.values() if a.pen == e.id]
+    here = game.herd.inside(e.id)
     pen = game.herd.pens.get(e.id)
     return {"id": e.id, "terrain": e.plot, "offre": e.offer, "guilde": e.owner.startswith("g:"), "paye": e.paid, "acces": e.access,
             "amis": sorted(f[2:] for f in e.friends), "pieces": list(e.rooms), "meubles": sum(len(r["layout"]) for r in e.rooms.values()),
-            "animaux": len(here), "places": sum(game.herd.family(a)["places"] for a in here), "objets": len(pen.objects) if pen else 0}
+            "animaux": len(here), "places": sum(game.herd.family(a)["places"] for a in here), "objets": game.herd.objects_left(e.id) if pen else 0}
 
 
 def holdings(game, who):
@@ -49,7 +49,7 @@ def holdings(game, who):
 def side(game, who):
     """La guilde vue de cette personne, ou rien."""
     g = game.guilds.guild_of(who)
-    return g and {"nom": g.name, "rang": g.ranks[who], "or": game.world.gold[g.holder], "membres": len(g.ranks), "exposees": len(g.display)}
+    return g and {"nom": g.name, "rang": g.ranks[who], "or": game.world.gold[g.holder], "membres": len(g.ranks), "exposees": len(g.display), "depense": list(g.withdrawn.get(who, (0, 0, 0)))}
 
 
 def build(places, voie):
@@ -64,6 +64,9 @@ def build(places, voie):
             for item_id, *_ in r["layout"]:
                 bag = furniture.setdefault(e.id, {})
                 bag[item_id] = bag.get(item_id, 0) + 1
+        for item_id in game.herd.unused(e.id) if e.id in game.herd.pens else ():         # un objet d'enclos qui n'a jamais servi
+            bag = furniture.setdefault(e.id, {})
+            bag[item_id] = bag.get(item_id, 0) + 1
     return {
         "registre": registry(world.rules),
         "etat": {"nom": common["nom"], "or": common["or"], "ville": common["ville"] or "", "guilde": side(game, me), "domaines": holdings(game, me)},

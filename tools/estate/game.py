@@ -35,7 +35,7 @@ COMMANDS = {
     "animal.evolve": ("herd", "evolve", "ss"), "animal.revert": ("herd", "revert", "s"), "animal.equip": ("herd", "equip", "ss"),
     "animal.unequip": ("herd", "unequip", "ss"), "animal.breed": ("herd", "breed", "ss/bn"), "animal.birth": ("herd", "birth", "s"),
     "animal.stud": ("herd", "offer_stud", "sn"), "animal.release": ("herd", "release", "s"), "pen.object": ("herd", "place_object", "ss"),
-    "estate.buy": ("estates", "buy", "s"), "estate.upgrade": ("estates", "upgrade", "s"), "estate.room": ("estates", "add_room", "ss"),
+    "estate.buy": ("estates", "buy", "s/n"), "estate.upgrade": ("estates", "upgrade", "s/n"), "estate.room": ("estates", "add_room", "ss"),
     "estate.sell": ("estates", "sell", "s"), "estate.style": ("estates", "style", "ssss"), "estate.furnish": ("estates", "furnish", "ssl"),
     "estate.access": ("estates", "set_access", "ss"), "estate.friend": ("estates", "set_friend", "ssb"),
     "guild.create": ("guilds", "create", "s"), "guild.invite": ("guilds", "invite", "s"), "guild.accept": ("guilds", "accept", "s"),
@@ -45,8 +45,8 @@ COMMANDS = {
     "guild.ask": ("guilds", "ask", "i"), "guild.sign": ("guilds", "sign", "si"), "guild.refuse": ("guilds", "refuse", "s"),
     "bank.deposit": ("bank", "deposit", "i"), "bank.withdraw": ("bank", "withdraw", "i"), "bank.guard": ("bank", "guard", "b"),
     "bank.send": ("bank", "send", "siis"), "bank.cancel": ("bank", "cancel", "s"),
-    "coffer.open": ("bank", "open", "ss"), "coffer.put": ("bank", "put", "ssi"), "coffer.take": ("bank", "take", "ssi"),
-    "coffer.share": ("bank", "share", "sso"), "coffer.grow": ("bank", "grow", "s"), "coffer.close": ("bank", "close", "s"),
+    "coffer.open": ("bank", "open", "ss/n"), "coffer.put": ("bank", "put", "ssi"), "coffer.take": ("bank", "take", "ssi"),
+    "coffer.share": ("bank", "share", "sso"), "coffer.grow": ("bank", "grow", "s/n"), "coffer.close": ("bank", "close", "s"),
     "truce.damage": ("truces", "set_damage", "sb"), "meal.eat": ("kitchen", "eat", "s"),
     "market.sell_item": ("market", "sell_item", "sii"), "market.sell_animal": ("market", "sell_animal", "si"), "market.cancel": ("market", "cancel", "s"),
     "market.buy": ("market", "buy", "si/i"), "market.buyback": ("market", "buyback", "si"),
@@ -98,13 +98,13 @@ class Game:
         self.trails = Trails(self.world, self.herd, secret)
         self.voice = Voice(self.world, self.truces)
         self.bank = Bank(self.world, self.guilds, self.cities)
-        self.market.bank = self.bank
+        self.market.bank, self.bank.market = self.bank, self.market
         # Un seul branchement donne le compte d'un personnage : celui des pistes. Tout ce qui se limite par personne passe par lui.
         account = lambda who: self.trails.account(who)
         for part in (self.tides, self.works, self.voice):
             part.account = account
         self.bank.account_of = account
-        self.tides.busy = lambda who: who in self.expeditions.inside
+        self.tides.busy = self.cities.busy = lambda who: who in self.expeditions.inside
         self.bank.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
 
     def do(self, key, actor, command, *args):

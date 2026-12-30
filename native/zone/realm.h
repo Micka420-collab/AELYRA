@@ -250,7 +250,7 @@ private:
     void dress(Unit& unit, const Stats& stats);
     Reply refit(Hero& hero, const Build& next, const std::vector<Transfer>& moves, const char* what);
     void pockets(Hero& hero);
-    bool progress(Record& record, const std::string& quest, const std::string& step, const std::string& option, std::string& error);
+    bool progress(Record& record, const std::string quest, const std::string step, const std::string& option, std::string& error);
     bool advance(Hero& hero, const Fixture& fixture);
     bool at_person(const std::string& quest, const StoryStep& step) const;
     bool within(const Body& body, const Spot& at, double radius) const;
