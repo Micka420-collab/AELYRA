@@ -153,16 +153,17 @@
  },
  {
   "id": "LicenseRef-AELYRA",
-  "name": "Création AELYRA",
-  "url": "https://github.com/Micka420-collab/AELYRA/blob/main/README.md",
-  "commercial_use": null,
-  "attribution_required": null,
-  "redistribution": "inconnue",
+  "name": "Création AELYRA, tous droits réservés",
+  "url": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+  "commercial_use": true,
+  "attribution_required": false,
+  "redistribution": "collaborateurs",
   "conditions": [
-   "Le fichier LICENSE du dépôt annonce MIT, le README annonce qu’aucune licence open source n’est accordée. Décision de Micka attendue."
+   "Aucune réutilisation hors du projet sans accord écrit du titulaire des droits.",
+   "Les versions publiées sous licence MIT avant ce changement le restent pour qui les a obtenues."
   ],
-  "checked_at": null,
-  "basis": "Contradiction relevée dans le dépôt.",
+  "checked_at": "2026-12-30",
+  "basis": "Décision de Micka du 2026-12-30, fichier LICENSE du dépôt.",
   "sites": [
    "github.com/Micka420-collab/AELYRA"
   ]

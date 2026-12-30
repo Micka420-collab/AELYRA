@@ -11,6 +11,14 @@ from typing import NamedTuple
 AZERTY={'Ampersand':'One','E_AccentAigu':'Two','Quote':'Three'}
 
 
+def vivant(o):
+    """Vrai si l'objet d'Unreal existe encore. Une fois sa mémoire reprise par le moteur,
+    `is_valid` ne rend pas False : il lève TypeError."""
+    import unreal
+    try:return o is not None and unreal.SystemLibrary.is_valid(o)
+    except TypeError:return False
+
+
 def touches(noms):
     """Noms lus par le jeu, quel que soit le clavier."""
     return {AZERTY.get(n,n) for n in noms}

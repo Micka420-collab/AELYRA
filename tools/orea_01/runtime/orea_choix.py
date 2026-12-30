@@ -3,6 +3,7 @@ import math,time
 import unreal as u
 from orea_voies import VOIES,vise,cible_menu
 from orea_hud import zone_menu
+from orea_vue import vivant
 
 IVOIRE=(.99,.92,.75,1.)
 OR=(1.,.71,.31,1.)
@@ -410,12 +411,12 @@ class Galerie:
                 p.launch_character(u.Vector(f.x*1130.,f.y*1130.,165.),True,True)
             else:p.launch_character(u.Vector(0,0,895.),False,True)
         else:
-            if not u.SystemLibrary.is_valid(target):return
+            if not vivant(target):return
             self.special=s.now+.71
             self.last=''
             before=target.current_hp
             target.apply_damage(float(v.degats),p,target.get_actor_location(),u.Vector(0,0,0))
-            self.last_damage=before-max(0.,target.current_hp) if u.SystemLibrary.is_valid(target) else before
+            self.last_damage=before-max(0.,target.current_hp) if vivant(target) else before
         s.tell(msg,1.6)
 
     def barre(self):
@@ -428,5 +429,5 @@ class Galerie:
 
     def close(self):
         for w in self.widgets:
-            if u.SystemLibrary.is_valid(w) and self.vp.is_widget_added(w):self.vp.remove_widget(w)
+            if vivant(w) and self.vp.is_widget_added(w):self.vp.remove_widget(w)
         self.widgets.clear()
