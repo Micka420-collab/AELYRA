@@ -79,6 +79,7 @@ private:
     std::vector<std::pair<Act, std::string>> help_;
 };
 
+long long stride(long long range);           // un vingtième de cette étendue, en chiffre rond : 1, 2, 5, 10, 20, 50…
 std::string duration(long long seconds);      // « 3 h 20 », « 2 j 4 h », « moins d'une minute »
 
 }  // namespace aelyra::ui

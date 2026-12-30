@@ -48,6 +48,7 @@ def build(seed=7):
         p.give(name, 0, [(i, 1) for i in wearable[k::7]] + [("ore_fragment", 90), ("jade_shard", 6), ("amber_sap", 40), ("echo_shard", 5), ("heal_draught", 12), (furniture[k % len(furniture)], 2)])
     if w.gold[ME] < 3000:
         p.give("Yin", 3000 - w.gold[ME])
+    w.apply(g.bank.keep, ME)                                   # première connexion de la semaine
 
     guild(p)
     homes(p)
@@ -56,8 +57,10 @@ def build(seed=7):
     market(p)
     w.apply(g.hunt.wear, ME, 2.5, 1)
     g.truces.enter(ME, "orea_quay")
+    counter(p)
     w.advance(5.5)
     w.apply(g.bank.deliver)
+    today(p)
     if bad := w.audit():
         raise RuntimeError("Partie d'essai incohérente : " + ", ".join(bad))
     return p
@@ -134,6 +137,7 @@ def herd(p):
 def bank(p):
     w = p.game.world
     p.do("Yin", "bank.deposit", 1450)
+    w.apply(p.game.bank.keep, ME)                              # une semaine a passé pendant la vie de la guilde
     vid = p.do("Yin", "coffer.open", "me", "Réserve du quai")
     p.do("Yin", "coffer.put", vid, "ore_fragment", 40)
     p.do("Yin", "coffer.put", vid, "keel_plate", 12)
@@ -147,6 +151,34 @@ def bank(p):
     w.advance(2)
     w.apply(p.game.bank.deliver)
     p.do("Yin", "bank.send", "c:Basile", 75, p.game.bank.fee(75), "gift")
+
+
+def counter(p):
+    """La veille au soir : un envoi vers quelqu'un de nouveau, un autre repris, des coffres prêtés, une personne qui a bloqué Yin."""
+    b = p.game.bank
+    p.do("Vadim", "voice.block", ME, True)
+    p.do("Yin", "bank.send", "c:Mirène", 120, b.fee(120), "craft_order")
+    p.do("Yin", "bank.cancel", p.do("Yin", "bank.send", "c:Ondine", 40, b.fee(40), "debt"))
+    p.do("Halcyon", "bank.deposit", 700)
+    p.do("Halcyon", "bank.send", ME, 300, b.fee(300), "guild_help")
+    shared = next(c.id for c in b.coffers.values() if c.owner.startswith("g:"))
+    for who, item, qty in (("Osmane", "ore_fragment", 40), ("Halcyon", "heal_draught", 5), ("Ondine", "jade_shard", 3)):
+        p.do(who, "coffer.put", shared, item, qty)
+    lent = p.do("Taro", "coffer.open", "me", "Cale de Taro")
+    for item, qty in (("ore_fragment", 24), ("echo_shard", 2)):
+        p.do("Taro", "coffer.put", lent, item, qty)
+    p.do("Taro", "coffer.share", lent, ME, "take")
+    shown = p.do("Mirène", "coffer.open", "me", "Vitrine de Mirène")
+    p.do("Mirène", "coffer.put", shown, "jade_shard", 1)
+    p.do("Mirène", "coffer.share", shown, ME, "look")
+
+
+def today(p):
+    """Ce matin : un envoi vers quelqu'un de déjà servi, un retrait, un emprunt au coffre commun."""
+    b = p.game.bank
+    p.do("Yin", "bank.send", "c:Basile", 60, b.fee(60), "gift")
+    p.do("Yin", "bank.withdraw", 150)
+    p.do("Yin", "coffer.take", next(c.id for c in b.coffers.values() if c.owner.startswith("g:")), "ore_fragment", 12)
 
 
 def market(p):
