@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """AELYRA • icônes d'objets, lot 1 : armes, armures, reliques et outils (65 pièces).
 
 Un petit atelier paramétrique (lames, plaques sculptées, tours, balayages, étoffes, bottes,
