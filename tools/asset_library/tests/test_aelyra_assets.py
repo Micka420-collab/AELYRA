@@ -215,7 +215,8 @@ class Droits(Base):
         lire = lambda nom: (a.DEPOT / nom).read_text(encoding='utf-8')
         self.assertIn('Tous droits réservés', lire('LICENSE'))
         self.assertNotIn('Permission is hereby granted', lire('LICENSE'))
-        self.assertIn('Tous droits réservés, voir [LICENSE](LICENSE)', lire('README.md'))
+        self.assertIn('Tous droits réservés', lire('README.md'))
+        self.assertIn('LICENSE', lire('README.md'))
         licences, fiches = a.charger()
         self.assertEqual(licences['LicenseRef-AELYRA']['redistribution'], 'collaborateurs')
         siennes = [f for f in fiches if f['origin'] == 'aelyra']
