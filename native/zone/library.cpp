@@ -1,11 +1,26 @@
 #include "zone/library.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace aelyra {
 namespace {
 
-bool finite(double v) { return std::isfinite(v) && std::fabs(v) < 1e6; }
+constexpr double kMost = 1e6;  // au-delà, une longueur, une durée ou un nombre est une faute de frappe
+
+bool finite(double v) { return std::isfinite(v) && std::fabs(v) < kMost; }
+bool positive(double v) { return finite(v) && v > 0; }
+
+// Seuls ces genres d'objets s'ouvrent comme une conversation, et peuvent donc proposer un choix.
+bool speaks(const std::string& kind) { return kind == "npc" || kind == "chest" || kind == "clue"; }
+
+// Une position mal écrite vaudrait zéro sans rien dire, et une liste absente ferait oublier une étape.
+bool sound_place(const Json& j, std::initializer_list<const char*> numbers, std::initializer_list<const char*> lists) {
+    for (const char* key : {"x", "y"}) if (const Json* v = j.find(key); !v || v->kind != Json::Number) return false;
+    for (const char* key : numbers) if (const Json* v = j.find(key); v && v->kind != Json::Number) return false;
+    for (const char* key : lists) if (const Json* v = j.find(key); v && v->kind != Json::Array) return false;
+    return true;
+}
 
 bool index(const Json& table, const char* name, std::map<std::string, const Json*>& out, std::string& error) {
     for (auto& row : table["records"].items) {
@@ -87,6 +102,7 @@ bool Library::valid(const Fixture& f, std::string& error) const {
         if (q) for (auto& step : q->steps) if (step.id == s.substr(dot + 1)) found = &step;
         if (!found) return fail("étape inconnue : " + s);
         if (found->zone != f.zone) return fail("étape d'une autre zone : " + s);
+        if (!found->options.empty() && (!speaks(f.kind) || found->npc != f.npc)) return fail("cette étape propose un choix, à poser sur une personne, un coffre ou un indice : " + s);
     }
     return true;
 }
@@ -159,7 +175,27 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
         for (auto& piece : kit) if (!slots.count(piece.second) || slots[piece.second] != piece.first || !items.count(piece.second)) { error = "Équipement de départ invalide : " + piece.second; return false; }
     }
     voies.clear();
-    for (auto& v : data["classes"]["voies"].items) voies[v["quai_key"].str()] = v["id"].str();
+    innate.clear();
+    for (auto& v : data["classes"]["voies"].items) {
+        voies[v["quai_key"].str()] = v["id"].str();
+        for (const char* key : {"x", "l"}) if (!v[key]["id"].str().empty()) innate.insert(v[key]["id"].str());
+    }
+    // Combat remplace un nombre absent par zéro : sans ce contrôle, le serveur démarrerait et personne ne pourrait entrer.
+    const Rules& law = reference.rules;
+    if (voies.empty() || !positive(law.hp) || !positive(law.power) || !positive(law.endurance_max) || !positive(law.dodge_duration) || !positive(law.dodge_distance) || !positive(law.potion_ratio) || law.level_max < 1 || law.tick_hz < 1) {
+        error = "combat : réglage absent ou nul";
+        return false;
+    }
+    for (auto& kit : starters) for (auto& voie : voies) for (int level : {1, law.level_max}) {
+        Build build;
+        build.class_id = kit.first;
+        build.voie = voie.second;
+        build.level = level;
+        Stats out;
+        std::string why;
+        if (!reference.character(build, out, why)) { error = kit.first + ", " + voie.first + " : " + why; return false; }
+        if (!positive(out.hp) || !positive(out.power) || !positive(out.speed) || out.abilities.empty()) { error = kit.first + ", " + voie.first + " : valeurs inutilisables"; return false; }
+    }
     potion = data["combat"]["potion"]["item_id"].str();
     if (!items.count(potion)) { error = "combat : potion inconnue"; return false; }
     starting_gold = int64_t(data["economy"]["starting_gold"].num());
@@ -175,7 +211,7 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     std::string missing;
     auto need = [&](const Json& at, const char* key) {
         const Json* v = at.find(key);
-        if (!v || v->kind != Json::Number || !std::isfinite(v->number)) { sound = false; missing += std::string(" ") + key; return 0.0; }
+        if (!v || v->kind != Json::Number || !finite(v->number) || v->number < 0) { sound = false; missing += std::string(" ") + key; return 0.0; }
         return v->number;
     };
     rules = RealmRules();
@@ -189,7 +225,9 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     rules.height = need(r["interact"], "height_m");
     rules.slack = need(r["interact"], "slack_m");
     rules.reach_height = need(r["reach"], "height_m");
-    rules.door_angle = need(r["door"], "angle_deg");
+    const Json* angle = r["door"].find("angle_deg");  // seul réglage qui peut être négatif : le sens d'ouverture
+    if (!angle || angle->kind != Json::Number || !(std::fabs(angle->number) <= 180)) { sound = false; missing += " angle_deg"; }
+    else rules.door_angle = angle->number;
     rules.door_swing = need(r["door"], "swing_s");
     rules.door_hinge = need(r["door"], "hinge_m");
     rules.chest_open = need(r["chest"], "open_s");
@@ -197,7 +235,8 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     rules.talk = need(r["npc"], "talk_s");
     rules.npc_turn = need(r["npc"], "turn_deg_per_s");
     const Json& move = r["move"];
-    for (auto& s : move["sprint"].fields) rules.sprint[s.first] = s.second.num(1);
+    for (auto& s : move["sprint"].fields) rules.sprint[s.first] = need(move["sprint"], s.first.c_str());
+    need(move["sprint"], "default");
     rules.sprint_combat = need(move, "sprint_in_combat");
     rules.combat = need(move, "combat_s");
     rules.jump = need(move, "jump_mps");
@@ -215,13 +254,24 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     rules.wake = need(r["camp"], "wake_m");
     rules.sleep = need(r["camp"], "sleep_m");
     rules.scan = need(r["camp"], "scan_s");
+    rules.stuck = need(r["camp"], "stuck_s");
     rules.requests_per_s = need(r["requests"], "per_s");
     rules.requests_burst = need(r["requests"], "burst");
     rules.args_max = int(need(r["requests"], "args_max"));
     rules.arg_bytes_max = int(need(r["requests"], "arg_bytes_max"));
-    if (!sound) { error = "realm : réglage absent ou invalide :" + missing; return false; }
+    const Json &wild = data["economy"]["wild"], &near_by = data["economy"]["neighbour"];
+    hunt.purse = need(wild, "purse_base_gold");
+    hunt.per_level = need(wild, "purse_per_level_gold");
+    hunt.after = need(wild, "after_purse_mult");
+    hunt.days = need(wild, "purse_days_per_week");
+    hunt.kills = int64_t(need(wild, "materials_full_kills"));
+    hunt.tired = need(wild, "after_kills_mult");
+    hunt.known_days = need(near_by, "days");
+    hunt.known_below = int(need(near_by, "below_level"));
+    hunt.stranger = need(near_by, "stranger_mult");
+    if (!sound) { error = "realm ou economy : réglage absent ou invalide :" + missing; return false; }
     for (const char* kind : {"loot", "remains", "door", "chest", "npc", "clue", "area"}) if (!rules.kinds.count(kind)) { error = std::string("realm : genre absent, ") + kind; return false; }
-    if (rules.sleep <= rules.wake || rules.scan <= 0 || rules.requests_per_s <= 0 || rules.requests_burst < 1 || rules.rise_ratio <= 0 || rules.rise_ratio > 1) { error = "realm : réglage incohérent"; return false; }
+    if (rules.sleep <= rules.wake || rules.scan <= 0 || rules.requests_per_s <= 0 || rules.requests_burst < 1 || rules.args_max < 3 || rules.arg_bytes_max < 16 || rules.chest_stacks < 1 || rules.stuck <= 0 || rules.rise_ratio <= 0 || rules.rise_ratio > 1) { error = "realm : réglage incohérent"; return false; }
 
     places.clear();
     for (auto& p : data["places"]["records"].items) {
@@ -229,6 +279,10 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
         out.id = p["id"].str();
         out.name = p["name"].str();
         const Json& spawn = p["spawn"];
+        if (!sound_place(spawn, {"z", "yaw_deg"}, {}) || !finite(spawn["x"].num()) || !finite(spawn["y"].num()) || !finite(spawn["z"].num())) { error = "places : arrivée invalide, " + out.id; return false; }
+        for (const char* list : {"fixtures", "camps"}) if (const Json* v = p.find(list); v && v->kind != Json::Array) { error = std::string("places : ") + list + " n'est pas une liste, " + out.id; return false; }
+        for (auto& j : p["fixtures"].items) if (!sound_place(j, {"z", "yaw_deg", "radius_m", "gold"}, {"steps", "items"})) { error = "places : objet mal écrit, " + j["key"].str(); return false; }
+        for (auto& j : p["camps"].items) if (!sound_place(j, {"z", "radius_m", "respawn_s", "count", "level"}, {})) { error = "places : camp mal écrit, " + j["key"].str(); return false; }
         out.x = spawn["x"].num(); out.y = spawn["y"].num(); out.z = spawn["z"].num(); out.yaw = spawn["yaw_deg"].num();
         std::map<std::string, bool> seen;
         for (auto& j : p["fixtures"].items) out.fixtures.push_back(read_fixture(j));
@@ -244,6 +298,17 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
         for (auto& v : q.reward_variants) given.insert(given.end(), v.items.begin(), v.items.end());
         for (auto& i : given) if (!items.count(i)) { error = q.id + " : récompense inconnue, " + i; return false; }
         if (q.reward_gold < 0 || q.reward_gold > Ledger::kMaxAmount) { error = q.id + " : or invalide"; return false; }
+        // Un nom mal écrit fermerait la suite de l'histoire sans aucun message.
+        auto lost = [&](const std::string& where, const std::string& what) { error = where + " : référence inconnue, " + what; return false; };
+        if (!folk.count(q.npc)) return lost(q.id, q.npc);
+        if (!zones.count(q.zone)) return lost(q.id, q.zone);
+        for (auto& before : q.needs) if (!story.quest(before)) return lost(q.id, before);
+        for (auto& s : q.steps) {
+            const std::string at = q.id + "." + s.id;
+            if (!zones.count(s.zone)) return lost(at, s.zone);
+            if (!s.npc.empty() && !folk.count(s.npc)) return lost(at, s.npc);
+            if (!s.foe.empty() && !creatures.count(s.foe)) return lost(at, s.foe);
+        }
     }
     return true;
 }

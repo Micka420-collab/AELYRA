@@ -60,13 +60,18 @@ struct Beast {
     Spot home;
     Life life = Life::Up;
     double until = 0, loot_mult = 1, speed = 0;
-    std::set<std::string> helpers;  // personnages qui l'ont blessée
+    std::set<std::string> helpers;  // personnages qui l'ont combattue, ou qui ont soigné l'un d'eux
+    Spot anchor;                    // où elle était quand elle a bougé ou frappé pour la dernière fois
+    double stirred = 0;
 };
 
 // Sol posé par une technique et encore actif. À relire à chaque pas : qui arrive en cours de route doit le voir aussi.
 struct Pool { Id by = 0; Spot at; double radius = 0, until = 0; bool follows = false, heals = false; std::string affinity; };
 
 struct Remains { Spot at; double until = 0; std::map<std::string, Loot> shares; };  // part de chacun, par personnage
+
+// Or de chasse déjà reçu et créatures vaincues, par jour et par semaine du calendrier.
+struct Purse { int64_t day = -1, gold = 0, kills = 0, week = -1, week_gold = 0; double crumb = 0; };
 
 // Ce que le serveur garde d'un personnage tant qu'il tourne. Rien n'est écrit sur disque.
 struct Record {
@@ -78,8 +83,11 @@ struct Record {
     std::map<std::string, std::set<std::string>> touched;                  // « quête.étape » -> lieux déjà faits
     std::set<std::string> taken;                                           // butins uniques déjà ramassés
     uint32_t revision = 1;                                                 // change à chaque modification
-    // État de combat au départ : quitter puis revenir ne soigne pas et ne vide aucune recharge.
-    double health = 1, endurance = -1, potion_ready = 0;
+    Purse purse;
+    double served = -1e18;                                                 // dernière quête terminée, heure du calendrier
+    // État au départ, à l'heure de cette zone : quitter puis revenir ne soigne pas, ne vide aucune recharge et n'efface aucun délai.
+    double health = 1, endurance = -1, potion_ready = 0, fought = -99, tokens = -1, refilled = 0;
+    bool down = false;                                                     // parti à terre : revient au lieu où l'on se relève
     std::map<std::string, double> cooldowns;
     Id online = 0;
 
@@ -94,6 +102,7 @@ struct Hero {
     Record* record = nullptr;
     std::string with;               // objet ouvert ou personne à qui l'on parle
     double fought = -99, fell = -1, tokens = 0, refilled = 0, aimed = -1;
+    bool stale = false;             // niveau changé : valeurs à recalculer dès la fin du geste en cours
 };
 
 struct Sheet { std::string key, name, class_id, voie; int level = 1; };
@@ -106,6 +115,7 @@ struct Host {
     std::function<bool(const Spot& from, const Spot& to)> clear;  // rien de solide entre deux points
     std::function<bool(const Spot& from, const Fixture& to)> sees;  // même question vers un objet, qui ne se cache pas lui-même ; vide : `clear`
     std::function<Spot(const Spot&)> ground;                   // point du sol le plus proche où se tenir
+    std::function<double(const Spot&)> floor;                  // hauteur du sol juste sous un point ; vide : celle du point
 };
 
 class Realm {
@@ -122,10 +132,13 @@ public:
     void remove(const std::string& fixture);
     Spot shrine;                                               // où l'on se relève
     StoryWorld world;                                          // semaine et choix tranchés, tenus par le serveur
+    double epoch = 0;                                          // heure du calendrier à l'ouverture, en secondes : le jour des bourses de chasse
 
     // -- personnages. Rend 0 en cas de refus.
     Id join(const Sheet& sheet, const Spot& at, bool driven, std::string& error);
-    void leave(Id hero);
+    void leave(Id body);                                       // aussi pour une créature dont l'hôte a perdu le corps
+    // Nouveau niveau, décidé par le serveur seul. Ne descend jamais ; vaut aussi pour un personnage absent.
+    bool raise(const std::string& key, int level, std::string& error);
 
     // -- déplacement. L'hôte rapporte ce que SA simulation a accepté, jamais ce qu'un client prétend.
     void steer(Id body, const Spot& at, double fx, double fy, double vx, double vy);
@@ -168,7 +181,8 @@ public:
     static const std::vector<Verb>& verbs();
 
 private:
-    struct Den { Id beast = 0; double ready = 0; };
+    friend struct RealmProbe;                                  // essais seulement
+    struct Den { Id beast = 0; double ready = 0; std::string variant; };  // la variante reste tirée tant qu'on ne l'a pas vaincue
     struct Lair { Camp camp; bool awake = false; std::vector<Den> dens; };
     struct Door { bool open = false; double until = 0; };
 
@@ -207,6 +221,9 @@ private:
     const Unit* fighter(const Body& body) const { return body.uid ? const_cast<Combat&>(fight_).find(body.uid) : nullptr; }
     bool across(const Spot& from, const Spot& to) const { return !host_.clear || host_.clear(from, to); }
     double height(double x, double y, const Unit& source);
+    double guess(double x, double y, const Unit& source) const;
+    double claim(int uid, double x, double y, double z);
+    void plant(int uid);
     bool mends(int uid, double x, double y) const;             // un sol de cette personne, à cet endroit, soigne
     void mark(int uid, double x, double y, double z) { grounds_[{uid, {x, y}}] = {z, now()}; }
     bool level(const Spot& a, const Spot& b) const;            // une pente se franchit, un étage non
@@ -216,6 +233,8 @@ private:
     void go_home(Beast& beast, Body& body);
     void adopt(int uid);
     void fallen(int uid);
+    Hero* behind(int uid);                                     // personnage qui agit, lui-même ou par son invocation
+    void hunted(Record& record, Loot& loot);
     void translate();
     void scan();
     void lives();
@@ -223,6 +242,7 @@ private:
     bool deliver(Record& record, const Loot& loot, const char* why, std::string& error);
 
     Build build(const Record& record) const;                   // ce que la personne porte et sait faire
+    void dress(Unit& unit, const Stats& stats);
     Reply refit(Hero& hero, const Build& next, const std::vector<Transfer>& moves, const char* what);
     void pockets(Hero& hero);
     bool progress(Record& record, const std::string& quest, const std::string& step, const std::string& option, std::string& error);

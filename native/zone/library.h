@@ -4,6 +4,7 @@
 // une réplique ou une portée sans la faire voyager sur le réseau.
 #pragma once
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -25,12 +26,20 @@ struct RealmRules {
     std::map<std::string, double> sprint;   // par classe ; « default » pour les autres
     double sprint_combat = 1, combat = 0, jump = 0, return_mult = 1, return_timeout = 0;
     double rest_after = 0, rest_ratio = 0, rise_wait = 0, rise_auto = 0, rise_ratio = 1;
-    double corpse = 0, remains_hold = 0, share = 0, respawn = 0, wake = 0, sleep = 0, scan = 1;
+    double corpse = 0, remains_hold = 0, share = 0, respawn = 0, wake = 0, sleep = 0, scan = 1, stuck = 0;
     double requests_per_s = 0, requests_burst = 0;
     int args_max = 0, arg_bytes_max = 0;
     int64_t chest_stacks = 0;
 
     double sprint_of(const std::string& class_id) const;
+};
+
+// Bourse de chasse : l'or des créatures sauvages, par jour et par semaine (economy.json).
+struct HuntRules {
+    double purse = 0, per_level = 0, after = 0, days = 0, tired = 1;  // `after` et `tired` : part d'or et de matières une fois la bourse pleine ou la fatigue venue
+    int64_t kills = 0;                      // créatures par jour avant la fatigue
+    double known_days = 0, stranger = 1;    // qui n'a rendu aucun service depuis `known_days` n'a droit qu'à la part `stranger`
+    int known_below = 0;                    // sauf en dessous de ce niveau
 };
 
 // Objet posé dans une zone. `key` est son nom stable, le même pour tous les joueurs.
@@ -69,6 +78,7 @@ public:
     StoryBook story;
     LootBook loot;
     RealmRules rules;
+    HuntRules hunt;
     std::map<std::string, Item> items;
     std::map<std::string, Folk> folk;
     std::map<std::string, Area> zones;
@@ -78,6 +88,7 @@ public:
     std::map<std::string, std::map<std::string, std::string>> starters;  // classe -> emplacement -> objet de départ
     std::map<std::string, std::string> voies;                         // nom de l'histoire (« Kwang ») -> identifiant du combat (« kwang »)
     std::vector<Place> places;
+    std::set<std::string> innate;                                     // techniques des voies : ni rang ni mutation
     std::string potion;                                               // objet bu par la potion
     int64_t starting_gold = 0, respec_gold = 0;                      // respec_gold : par niveau
     std::vector<int64_t> rank_gold;                                   // prix pour atteindre chaque rang

@@ -32,6 +32,6 @@
   "rest": {"after_s": 6, "hp_ratio_per_s": 0.04},
   "rise": {"wait_s": 5, "auto_s": 60, "hp_ratio": 0.5, "text": "Une défaite en zone sûre ou de frontière ne coûte rien ici : les pertes du GDD §06 attendent le Sceau et la sauvegarde."},
   "remains": {"corpse_s": 8, "hold_s": 60, "share_m": 60, "text": "Ce qui reste à terre à la fin du délai rejoint le sac : rien ne se perd."},
-  "camp": {"respawn_s": 45, "wake_m": 60, "sleep_m": 80, "scan_s": 1},
+  "camp": {"respawn_s": 45, "wake_m": 60, "sleep_m": 80, "scan_s": 1, "stuck_s": 10, "text": "Au-delà de stuck_s sans bouger ni frapper alors qu’on l’attaque, une créature renonce et rentre : aucun butin depuis un perchoir."},
   "requests": {"per_s": 10, "burst": 20, "args_max": 4, "arg_bytes_max": 80}
 }
