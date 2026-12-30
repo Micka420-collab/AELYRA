@@ -50,7 +50,21 @@ class TradeTest(ResaleCase):
         self.d.wait(1)
         self.assertEqual((self.x.sales[sale].phase, self.d.gold(ME), self.d.w.burned, self.d.till.escrow()), (SOLD, 2405, 45, {}), "10 % détruits")
         self.assertEqual((self.s.looks(ME), self.s.looks(OTHER), self.x.deeds[self.copy(order)].hands), ([], [SWORD], 2))
-        self.assertEqual([who for _, who in self.x.history(self.copy(order))], [ME, OTHER], "l'historique, pour l'équipe seulement")
+        self.assertEqual(self.x.history(self.copy(order)), [(START, ME), (self.s.now, OTHER)], "l'historique, pour l'équipe seulement")
+        self.assertEqual((self.d.till.slips, self.d.game.bank.dear), ({"v1.1": ("paid", "c:autre", 0)}, {}))
+
+    def test_a_dear_sale_is_watched_like_the_others(self):
+        """La banque garde la trace des grosses ventes, pour voir deux personnes qui se passent toujours le même objet."""
+        self.d.owns(SWORD)
+        self.d.sell(SWORD, 1500)
+        self.d.take(SWORD, 1500)
+        self.d.wait(days=7)
+        self.assertEqual(self.d.game.bank.dear, {"c:moi": ((self.d.w.now, "c:autre", 1500),)})
+
+    def test_someone_without_a_coin_can_sell_but_not_buy(self):
+        till = self.d.till
+        self.d.w.levels["c:sans-or"] = 8
+        self.assertEqual((till.purse("c:sans-or"), till.bar("c:sans-or"), till.bar("c:sans-or", 90)), (0, None, "Il te manque 90 or au Comptoir"))
 
     def test_the_first_owner_may_buy_it_again(self):
         self.d.owns(SWORD)
@@ -340,6 +354,12 @@ class RuleTest(ResaleCase):
         self.d.wait(1)                                               # trente jours après l'achat : trop ancien pour dire un prix
         self.assertEqual((self.x.usual(SWORD), self.x.bounds(SWORD)), (None, (90, 1500)))
 
+    def test_the_middle_price_of_an_odd_or_even_count(self):
+        for amounts, usual in ((range(10, 100, 10), 50), (range(10, 90, 10), 40), (range(10, 80, 10), None)):
+            self.x.past[SWORD] = tuple((self.s.now, a) for a in amounts)
+            self.assertEqual(self.x.usual(SWORD), usual)
+        self.x.past = {}
+
     def test_only_the_last_twenty_sales_say_the_price(self):
         rows = tuple((self.s.now, amount) for amount in [1000] * 20 + [100] * 20)
         self.x.past[SWORD] = rows[-20:]
@@ -352,9 +372,14 @@ class RuleTest(ResaleCase):
         self.x.past = {}
 
     def test_a_price_never_falls_so_low_that_fees_take_all(self):
+        self.d.owns(SWORD)
         self.x.past[SWORD] = tuple((self.s.now, 2) for _ in range(8))
         self.assertEqual(self.x.bounds(SWORD), (2, 6))
-        self.assertEqual(2 - self.x.fee(2), 1)
+        self.d.sell(SWORD, 2)
+        self.d.take(SWORD, 2)
+        self.assertEqual(self.s.audit(), [])
+        self.d.wait(days=7)
+        self.assertEqual((self.d.gold(ME), self.d.w.burned), (2001, 1))
         self.x.past = {}
 
     def test_malformed_requests(self):
@@ -504,6 +529,14 @@ class DisputeTest(ResaleCase):
         self.d.decide("accept", order)
         self.d.decide("thaw", ME)
 
+    def test_the_team_cancels_an_order_already_resold(self):
+        """Annuler rend l'argent. Si la pièce a déjà rapporté de l'or, une personne doit le savoir avant que l'argent parte."""
+        order = self.listed(lambda: self.d.sell(SWORD), lambda: self.d.take(SWORD), lambda: self.d.wait(days=7))
+        self.d.decide("cancel", order)
+        self.assertEqual(([row["review"] for row in self.s.refunds()], self.d.pay_back(), self.s.looks(OTHER)), (["déjà revendue pour 405 or"], 0, [SWORD]))
+        self.d.decide("accept", order)
+        self.assertEqual((self.d.pay_back(), self.s.refunds(), self.s.to_review()["orders"]), (1, [], {}))
+
     def test_a_bundle_partly_resold(self):
         order = self.d.buy(SET)
         self.d.wait(days=31)
@@ -533,6 +566,16 @@ class DisputeTest(ResaleCase):
         self.assertEqual((self.s.looks(THIRD), self.d.gold(OTHER), self.s.orders[order].review), ([SWORD], 2090, "déjà revendue pour 405 or"))
         self.d.decide("accept", order)
         self.d.decide("thaw", ME)
+
+    def test_only_what_the_first_buyer_earned_is_told(self):
+        order = self.d.owns(SWORD)
+        for who, amount, buyer in ((ME, 450, OTHER), (OTHER, 600, THIRD)):
+            self.d.sell(SWORD, amount, who)
+            self.d.take(SWORD, amount, buyer)
+            self.d.wait(days=30)
+        self.d.tell(order, "Refunded")
+        self.assertEqual((self.s.orders[order].review, self.s.looks(THIRD)), ("déjà revendue pour 405 or", [SWORD]))
+        self.d.decide("accept", order)
 
     def test_the_gold_of_a_frozen_account_waits_for_a_person(self):
         self.d.buy(SET)
@@ -798,6 +841,7 @@ class UpkeepTest(ResaleCase):
         self.d.buy(SET)
         self.d.do("shop.cap", 10000, who=THIRD)
         self.d.buy(SWORD, THIRD)
+        self.d.buy(BELL, THIRD)
         self.d.wait(days=31)
         for piece in (SWORD, AXE, STAFF):
             self.d.sell(piece, 100)

@@ -7,7 +7,8 @@ from unittest.mock import patch
 from tools.shop.catalog import Catalog, Refused
 from tools.shop.ledger import DAY, Ledger, MAX_REQUESTS
 from tools.shop.payment import Gate
-from tools.shop.store import CLOSED, LIVE, Store, WAITING, euros, iso, last_day
+from tools.shop.store import CLOSED, LIVE, Store, WAITING
+from tools.shop.words import euros, first_day, gold, iso, last_day, many
 from tests.shop.fake import BUY, Case, Desk, KEY, ME, OPEN, OTHER, RAW, SELLER, SHUT, START, opened
 
 SWORD, AXE, STAFF, BELL, BOW, VEST = ("shop_stag_beetle_sword", "shop_horn_beetle_axe", "shop_grasshopper_staff", "shop_bumblebee_bell", "shop_damselfly_bow", "shop_test_flight")
@@ -347,6 +348,16 @@ class BuyTest(Case):
         self.d.do("shop.confirm", order)
         row = self.d.do("shop.owned")["orders"][0]
         self.assertEqual([row[k] for k in ("state", "status", "withdraw", "withdraw_asked", "withdraw_text")], ["withdrawn", "Tu y as renoncé ; 4 € te sont rendus", None, False, None])
+
+    def test_the_first_day_is_true_in_every_time_zone(self):
+        """L'attente est finie dès ce jour-là, même où il commence le plus tôt : quatorze heures avant l'heure universelle."""
+        dawn = START + 10 * 3600                                     # le 2 janvier commence aux îles de la Ligne
+        self.assertEqual([first_day(dawn + s) for s in (-DAY, -1, 0, 1)], ["1er janvier 2027", "2 janvier 2027", "2 janvier 2027", "3 janvier 2027"])
+
+    def test_numbers_are_written_as_people_read_them(self):
+        self.assertEqual([gold(n) for n in (0, 1, 999, 1000, 1234567)], ["0 or", "1 or", "999 or", "1\u202f000 or", "1\u202f234\u202f567 or"])
+        self.assertEqual([many(n, "vente") for n in (0, 1, 2, 30)], ["0 vente", "1 vente", "2 ventes", "30 ventes"])
+        self.assertEqual([euros(n) for n in (0, 5, 99, 100, 451, 1200)], ["0 €", "0,05 €", "0,99 €", "1 €", "4,51 €", "12 €"])
 
     def test_the_last_day_is_true_in_every_time_zone(self):
         self.assertEqual([last_day(START + days * DAY) for days in (2, 3, 33, 61, 214)], ["1er janvier 2027", "2 janvier 2027", "1er février 2027", "1er mars 2027", "1er août 2027"])

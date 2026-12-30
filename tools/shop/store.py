@@ -539,11 +539,13 @@ class Store(Ledger):
         self.change(o, review=None, accepted=True)
 
     def _cancel(self, order_id):
-        """Défaut, achat d'un mineur, paiement douteux : les pièces partent, tout l'argent est dû."""
+        """Défaut, achat d'un mineur, paiement douteux : les pièces partent, tout l'argent est dû.
+
+        Si l'une d'elles a déjà rapporté de l'or, le remboursement attend une seconde décision : l'alerte dit combien."""
         o = self.orders.get(order_id)
         need(o is not None and o.phase != CLOSED, "Rien à annuler")
-        self._close(o, "cancelled")
         self.change(o, review=None)
+        self._close(o, "cancelled")
 
     def _write_off(self, order_id):
         """L'argent est déjà revenu au joueur par un autre chemin : il n'est pas rendu une seconde fois."""
