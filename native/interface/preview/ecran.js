@@ -41,7 +41,16 @@ export class Ecran {
     if (w.opacity !== undefined) e.style.opacity = w.opacity;
     if (w.shown === false) e.classList.add("absent");
     if (w.styles) this.style(e, Object.keys(w.styles)[0]);
+    if (w.enter || w.pulse) this.bouger(e, w);
     return e;
+  }
+  // Entrée et battement : les règles CSS repartent d'elles-mêmes quand le widget reparaît. Mêmes temps que pose() dans layout.cpp.
+  bouger(e, w) {
+    const { after = 0, ms = 0, x = 0, y = 0, scale = 1 } = w.enter || {}, p = w.slot?.pivot, joue = [];
+    if (ms) { joue.push(`entre ${ms}ms cubic-bezier(.215,.61,.355,1) ${after}ms backwards`); e.style.setProperty("--dx", pt(x)); e.style.setProperty("--dy", pt(y)); e.style.setProperty("--de", scale); }
+    if (w.pulse) { joue.push(`pouls ${w.pulse.ms}ms ease-in-out ${after + ms}ms infinite`); e.style.setProperty("--bas", w.pulse.low ?? 1); }
+    if (p) e.style.transformOrigin = `${50 - 100 * p[0]}% ${50 - 100 * p[1]}%`;   // grandit depuis son propre milieu
+    e.classList.add("bouge"); e.style.animation = joue.join(", ");
   }
   slot(e, s, parent) {
     const st = e.style;

@@ -48,6 +48,14 @@ namespace
 		float Zoom = 1;
 	};
 
+	// Une pièce animée. Since : heure où elle a paru, négative tant qu'elle est cachée.
+	struct FMove
+	{
+		int32 Part = 0;
+		double Since = -1;
+		bool bDone = false;
+	};
+
 	FLinearColor Linear(const ui::Paint& P)
 	{
 		auto Byte = [](float V) { return uint8(FMath::RoundToInt(FMath::Clamp(V, 0.0f, 1.0f) * 255)); };
@@ -105,6 +113,7 @@ struct FAelyraEcranBody
 	std::unique_ptr<ui::Screen> Screen;
 	ui::Layout Sheet;
 	TArray<FPart> Parts;
+	TArray<FMove> Moves;
 	int32 Stick = INDEX_NONE;                                    // texte que le manche droit fait défiler
 	int32 Map = INDEX_NONE;                                      // carte que la main, la molette et le manche droit parcourent
 
@@ -113,7 +122,7 @@ struct FAelyraEcranBody
 	FVector2D From = FVector2D::ZeroVector;
 	std::string Load;                                            // image de ce que la pièce pressée laisse emporter
 
-	FTSTicker::FDelegateHandle Holding, Turning, Fading, Writing;
+	FTSTicker::FDelegateHandle Holding, Turning, Fading, Writing, Moving;
 	bool bFlushing = false;
 	bool bWaiting = false;                                       // ouvert mais encore invisible : ses images arrivent
 	bool bLeaving = false;                                       // fermé pour le joueur ; le jeu attend que la touche se relève
@@ -127,7 +136,8 @@ struct FAelyraEcranBody
 
 	bool IsBlind() const { return bWaiting || bLeaving; }
 	bool IsAsking() const { const ui::Change* Shown = Screen->view().find("Dialogue", ui::Prop::Shown); return Shown && Shown->a; }
-	~FAelyraEcranBody() { for (auto* Handle : {&Holding, &Turning, &Fading, &Writing}) FTSTicker::RemoveTicker(*Handle); }
+	~FAelyraEcranBody() { for (auto* Handle : {&Holding, &Turning, &Fading, &Writing, &Moving}) FTSTicker::RemoveTicker(*Handle); }
+	bool IsSeen(int32 Part) const { for (; Part >= 0; Part = Node(Part).parent) if (!Parts[Part].bShown) return false; return true; }
 	const std::string& Name(int32 Part) const { return Sheet.nodes[size_t(Part)].name; }
 	const ui::Node& Node(int32 Part) const { return Sheet.nodes[size_t(Part)]; }
 	const ui::Font* Letter(int32 Part) const { const auto Found = Sheet.fonts.find(Node(Part).font); return Found == Sheet.fonts.end() ? nullptr : &Found->second; }
@@ -178,6 +188,7 @@ void UAelyraEcran::Build()
 		State.Tint = N.has_tint ? Linear(N.tint) : FLinearColor::White;
 		if (N.stick && Body->Stick == INDEX_NONE) Body->Stick = Part;
 		if (N.explore && Body->Map == INDEX_NONE) Body->Map = Part;
+		if (N.motion.moves()) Body->Moves.Add({Part});
 		Inner[Part] = Outer[Part] = Make(Part);
 		Attach(Part);
 		if (N.clip) Inner[Part]->SetClipping(EWidgetClipping::ClipToBounds);
@@ -370,6 +381,7 @@ void UAelyraEcran::Restyle()
 	if (!Body.IsValid() || !Host.IsValid() || Body->Style == Host->GetStyle()) return;
 	Body->Style = Host->GetStyle();
 	for (int32 Part = 0; Part < Body->Parts.Num(); ++Part) { Dress(Part); Paint(Part); Show(Part); }
+	Stir();                                                      // « mouvements réduits » vient peut-être de changer
 }
 
 void UAelyraEcran::Show(int32 Part)
@@ -450,6 +462,7 @@ void UAelyraEcran::Look(int32 Part, const std::string& Name)
 
 void UAelyraEcran::Apply()
 {
+	bool bStirs = false;
 	for (const ui::Change& C : Body->Screen->view().take())
 	{
 		const auto Found = Body->Sheet.named.find(C.widget);
@@ -467,7 +480,7 @@ void UAelyraEcran::Apply()
 			else if (UAelyraEcranField* Field = Cast<UAelyraEcranField>(Inner[Part])) Field->Write(ToString(C.text));
 			break;
 		case ui::Prop::Shown:
-			if (State.bShown != (C.a != 0)) { State.bShown = C.a != 0; Show(Part); }
+			if (State.bShown != (C.a != 0)) { State.bShown = C.a != 0; Show(Part); bStirs = true; }
 			break;
 		case ui::Prop::Style: Look(Part, C.text); break;
 		case ui::Prop::Image:
@@ -497,6 +510,7 @@ void UAelyraEcran::Apply()
 		case ui::Prop::Count: break;
 		}
 	}
+	if (bStirs) Stir();
 }
 
 void UAelyraEcran::Flush()
@@ -581,6 +595,9 @@ void UAelyraEcran::Conceal()
 	Body->bWaiting = Body->bLeaving = false;
 	FTSTicker::RemoveTicker(Body->Fading);
 	FTSTicker::RemoveTicker(Body->Writing);
+	FTSTicker::RemoveTicker(Body->Moving);
+	Body->Moving.Reset();
+	for (FMove& Move : Body->Moves) Move.Since = -1;             // la prochaine ouverture rejoue les entrées
 	for (UWidget* Widget : Inner)
 		if (UAelyraEcranImage* Image = Cast<UAelyraEcranImage>(Widget)) { Image->Texture = nullptr; Image->Picture.bDraw = false; Image->Refresh(); }
 }
@@ -589,6 +606,7 @@ void UAelyraEcran::FadeIn()
 {
 	Body->bWaiting = false;
 	FTSTicker::RemoveTicker(Body->Fading);
+	Stir();
 	if (!Host.IsValid() || Host->IsCalm()) { SetRenderOpacity(1); return; }
 	Body->Fading = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, Start = FPlatformTime::Seconds()](float)
 	{
@@ -596,6 +614,45 @@ void UAelyraEcran::FadeIn()
 		SetRenderOpacity(FMath::Clamp(Done, 0.0f, 1.0f));
 		return Done < 1;
 	}));
+}
+
+void UAelyraEcran::Stir()
+{
+	if (Body->Moves.IsEmpty() || Body->IsBlind()) return;        // encore invisible : FadeIn repassera
+	const double Now = FPlatformTime::Seconds();
+	bool bAny = false;
+	for (FMove& Move : Body->Moves)
+	{
+		if (!Body->IsSeen(Move.Part)) { Move.Since = -1; continue; }
+		if (Move.Since < 0) { Move.Since = Now; Move.bDone = false; }
+		bAny |= !Move.bDone;
+	}
+	if (!bAny || !Sway() || Body->Moving.IsValid()) return;      // la première image tout de suite : rien ne paraît à sa place avant d'entrer
+	Body->Moving = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this](float)
+	{
+		if (Sway()) return true;
+		Body->Moving.Reset();
+		return false;
+	}));
+}
+
+bool UAelyraEcran::Sway()
+{
+	const bool bCalm = !Host.IsValid() || Host->IsCalm();
+	const double Now = FPlatformTime::Seconds();
+	bool bMoving = false;
+	for (FMove& Move : Body->Moves)
+	{
+		if (Move.Since < 0 || (Move.bDone && !bCalm)) continue;
+		const ui::Pose To = bCalm ? ui::Pose() : ui::pose(Body->Node(Move.Part).motion, (Now - Move.Since) * 1000);
+		UWidget* Widget = Outer[Move.Part];                       // la boîte de taille entière : l'état du widget garde son propre rendu
+		Widget->SetRenderOpacity(To.opacity);
+		Widget->SetRenderTranslation(FVector2D(To.x, To.y));
+		Widget->SetRenderScale(FVector2D(To.scale, To.scale));
+		Move.bDone = To.done;
+		bMoving |= !To.done;
+	}
+	return bMoving;
 }
 
 void UAelyraEcran::Turn()

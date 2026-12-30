@@ -75,7 +75,7 @@ private:
     std::string toll() const;                                     // ce qu'une portée prend à chaque parent
     std::string form_name(const Beast& a) const;
     std::string ancestor(const std::string& zone, int index) const;
-    Cell check(const Beast& a, int rule) const;
+    Cell judge(const Beast& a, int rule) const;
 
     bool send(const Offer& offer);
     std::string thanks(const Request& order) const;               // ce que l'écran dira quand le serveur aura accepté

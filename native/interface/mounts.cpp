@@ -431,7 +431,7 @@ std::string Mounts::toll() const {
     return out;
 }
 
-Mounts::Cell Mounts::check(const Beast& a, int rule) const {
+Mounts::Cell Mounts::judge(const Beast& a, int rule) const {
     const HerdRules& r = book_.rules;
     if (rule == 0) {
         if (!book_.adult(a, now())) return {"encore jeune", false};
@@ -1011,7 +1011,7 @@ void Mounts::draw_couple(const Beast& a) {
         view_.text(w + "_Nom", i == 0 ? names[0] + number(r.breed_level) : i < 3 ? names[i] : r.gauges[size_t(i - 3)].name + ", dès " + number(int(r.gauges[size_t(i - 3)].need)));
         for (int j = 0; j < 2; ++j) {
             const std::string who = w + (j ? "_Pere" : "_Mere");
-            const Cell c = pair[size_t(j)] ? check(*pair[size_t(j)], i) : Cell{"", false};
+            const Cell c = pair[size_t(j)] ? judge(*pair[size_t(j)], i) : Cell{"", false};
             view_.shown(who + "Ok", pair[size_t(j)] != nullptr);
             view_.image(who + "Ok", c.ok ? "UI/ICO_Coche" : "UI/ICO_Cadenas");
             view_.text(who, c.text); view_.style(who, c.ok ? "Bon" : "Mauvais");
@@ -1158,7 +1158,7 @@ void Mounts::draw_pen(const Place& p) {
         if (l.gauges[kSatiety] < r.hungry) add(1, b);
         if (b.due >= 0) add(2, b, now() >= b.due ? ", c’est l’heure" : ", " + hours(b.due - now()));
         bool ready = !stable;
-        for (int i = 0; ready && i < kChecks; ++i) ready = check(b, i).ok;
+        for (int i = 0; ready && i < kChecks; ++i) ready = judge(b, i).ok;
         if (ready) add(3, b);
     }
     static constexpr const char* waits[kWaits] = {"À récolter", "Ont faim", "Vont naître", "Prêts pour un petit"};
