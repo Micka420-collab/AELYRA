@@ -23,7 +23,51 @@
         "cooldown",
         "target"
       ],
-      "status": "balance_seed"
+      "status": "balance_seed",
+      "class_id": "blade",
+      "slot": 1,
+      "description": "Coup rapide qui remplit la Cadence.",
+      "affinity": null,
+      "shape": {
+        "type": "cone",
+        "angle_deg": 80
+      },
+      "recover_s": 0.5,
+      "poise": 6,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [],
+      "mutations": [
+        {
+          "id": "ab_sword_1_a",
+          "name": "Fil large",
+          "text": "Touche plus large, un peu moins fort.",
+          "mods": [
+            {
+              "path": "shape.angle_deg",
+              "op": "set",
+              "value": 150
+            },
+            {
+              "path": "power_pct",
+              "op": "mul",
+              "value": 0.92
+            }
+          ]
+        },
+        {
+          "id": "ab_sword_1_b",
+          "name": "Fil tendu",
+          "text": "Coûte moins d’endurance.",
+          "mods": [
+            {
+              "path": "resource_cost",
+              "op": "add",
+              "value": -4
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "ab_sword_2",
@@ -46,7 +90,70 @@
         "cooldown",
         "target"
       ],
-      "status": "balance_seed"
+      "status": "balance_seed",
+      "class_id": "blade",
+      "slot": 2,
+      "description": "Après une garde réussie, contre et coupe l’attaque adverse.",
+      "affinity": null,
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.5,
+      "poise": 22,
+      "gauge_gain": 2,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "interrupt"
+        }
+      ],
+      "combo": {
+        "after": [
+          "ab_sword_3"
+        ],
+        "window_s": 3,
+        "text": "Après une garde : +40 % de dégâts.",
+        "mods": [
+          {
+            "path": "power_pct",
+            "op": "mul",
+            "value": 1.4
+          }
+        ]
+      },
+      "requires": "recent_guard",
+      "mutations": [
+        {
+          "id": "ab_sword_2_a",
+          "name": "Contre-couture",
+          "text": "Ouvre une plaie qui saigne.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "status",
+                "status": "bleed",
+                "value": 20,
+                "duration_s": 6,
+                "on": "hit"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ab_sword_2_b",
+          "name": "Retour de lame",
+          "text": "Se recharge plus vite.",
+          "mods": [
+            {
+              "path": "cooldown_s",
+              "op": "mul",
+              "value": 0.65
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "ab_sword_3",
@@ -69,7 +176,53 @@
         "cooldown",
         "target"
       ],
-      "status": "balance_seed"
+      "status": "balance_seed",
+      "class_id": "blade",
+      "slot": 3,
+      "description": "Bloque l’essentiel des coups de face. Au dernier instant, la garde est parfaite.",
+      "affinity": null,
+      "shape": {
+        "type": "self"
+      },
+      "recover_s": 0.15,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "guard",
+          "value": 0.7,
+          "duration_s": 1.4,
+          "on": "self"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_sword_3_a",
+          "name": "Garde longue",
+          "text": "Tient une demi-seconde de plus.",
+          "mods": [
+            {
+              "path": "effects.guard.duration_s",
+              "op": "add",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "id": "ab_sword_3_b",
+          "name": "Garde vive",
+          "text": "Revient deux secondes plus tôt.",
+          "mods": [
+            {
+              "path": "cooldown_s",
+              "op": "add",
+              "value": -2
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "ab_bow_1",
@@ -92,7 +245,48 @@
         "cooldown",
         "target"
       ],
-      "status": "balance_seed"
+      "status": "balance_seed",
+      "class_id": "bow",
+      "slot": 1,
+      "description": "Tir net qui remplit le Souffle.",
+      "affinity": null,
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.35,
+      "poise": 6,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [],
+      "mutations": [
+        {
+          "id": "ab_bow_1_a",
+          "name": "Trait perçant",
+          "text": "Traverse les ennemis alignés.",
+          "mods": [
+            {
+              "path": "shape",
+              "op": "set",
+              "value": {
+                "type": "line",
+                "width_m": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "ab_bow_1_b",
+          "name": "Trait souple",
+          "text": "Tir plus rapide.",
+          "mods": [
+            {
+              "path": "cast_s",
+              "op": "set",
+              "value": 0.38
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "ab_bow_2",
@@ -115,7 +309,65 @@
         "cooldown",
         "target"
       ],
-      "status": "balance_seed"
+      "status": "balance_seed",
+      "class_id": "bow",
+      "slot": 2,
+      "description": "Un fil collant ralentit la cible.",
+      "affinity": "sap",
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.3,
+      "poise": 6,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "slow",
+          "value": 0.45,
+          "duration_s": 4,
+          "on": "hit"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_bow_2_a",
+          "name": "Fil noué",
+          "text": "Immobilise d’abord la cible.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "status",
+                "status": "root",
+                "value": 1,
+                "duration_s": 1,
+                "on": "hit"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ab_bow_2_b",
+          "name": "Sève brûlante",
+          "text": "Ronge la cible.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "status",
+                "status": "rot",
+                "value": 18,
+                "duration_s": 5,
+                "on": "hit"
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "ab_bow_3",
@@ -138,7 +390,51 @@
         "cooldown",
         "target"
       ],
-      "status": "balance_seed"
+      "status": "balance_seed",
+      "class_id": "bow",
+      "slot": 3,
+      "description": "Une volée s’abat sur une zone.",
+      "affinity": null,
+      "shape": {
+        "type": "circle",
+        "radius_m": 3
+      },
+      "recover_s": 0.4,
+      "poise": 12,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [],
+      "mutations": [
+        {
+          "id": "ab_bow_3_a",
+          "name": "Volée ample",
+          "text": "Zone plus large.",
+          "mods": [
+            {
+              "path": "shape.radius_m",
+              "op": "add",
+              "value": 1.2
+            }
+          ]
+        },
+        {
+          "id": "ab_bow_3_b",
+          "name": "Volée serrée",
+          "text": "Frappe plus fort, plus étroit.",
+          "mods": [
+            {
+              "path": "power_pct",
+              "op": "mul",
+              "value": 1.35
+            },
+            {
+              "path": "shape.radius_m",
+              "op": "add",
+              "value": -0.8
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "ab_staff_1",
@@ -161,7 +457,50 @@
         "cooldown",
         "target"
       ],
-      "status": "balance_seed"
+      "status": "balance_seed",
+      "class_id": "staff",
+      "slot": 1,
+      "description": "Trait d’écho qui remplit la Résonance.",
+      "affinity": "echo",
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.45,
+      "poise": 6,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [],
+      "mutations": [
+        {
+          "id": "ab_staff_1_a",
+          "name": "Écho double",
+          "text": "Frappe plus fort, coûte plus cher.",
+          "mods": [
+            {
+              "path": "power_pct",
+              "op": "mul",
+              "value": 1.2
+            },
+            {
+              "path": "resource_cost",
+              "op": "add",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "id": "ab_staff_1_b",
+          "name": "Longue onde",
+          "text": "Porte quatre mètres plus loin.",
+          "mods": [
+            {
+              "path": "range_m",
+              "op": "add",
+              "value": 4
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "ab_staff_2",
@@ -184,7 +523,56 @@
         "cooldown",
         "target"
       ],
-      "status": "balance_seed"
+      "status": "balance_seed",
+      "class_id": "staff",
+      "slot": 2,
+      "description": "Referme les blessures d’un allié ou les siennes.",
+      "affinity": "sap",
+      "shape": {
+        "type": "ally"
+      },
+      "recover_s": 0.3,
+      "poise": 0,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "heal",
+          "pct": 215
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_staff_2_a",
+          "name": "Fil de vie",
+          "text": "Continue de soigner.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "status",
+                "status": "regen",
+                "value": 35,
+                "duration_s": 6,
+                "on": "ally"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ab_staff_2_b",
+          "name": "Suture prompte",
+          "text": "Incantation plus brève.",
+          "mods": [
+            {
+              "path": "cast_s",
+              "op": "set",
+              "value": 0.35
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "ab_staff_3",
@@ -207,7 +595,2362 @@
         "cooldown",
         "target"
       ],
-      "status": "balance_seed"
+      "status": "balance_seed",
+      "class_id": "staff",
+      "slot": 3,
+      "description": "Un voile absorbe les dégâts à la place d’un allié.",
+      "affinity": "echo",
+      "shape": {
+        "type": "ally"
+      },
+      "recover_s": 0.3,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "shield",
+          "pct": 280,
+          "duration_s": 8,
+          "on": "ally"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_staff_3_a",
+          "name": "Voile dense",
+          "text": "Absorbe davantage.",
+          "mods": [
+            {
+              "path": "effects.shield.pct",
+              "op": "mul",
+              "value": 1.3
+            }
+          ]
+        },
+        {
+          "id": "ab_staff_3_b",
+          "name": "Voile vif",
+          "text": "Presque instantané.",
+          "mods": [
+            {
+              "path": "cast_s",
+              "op": "set",
+              "value": 0.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_sword_4",
+      "weapon_item": "iron_suture",
+      "name": "Pas cousu",
+      "min_level": 4,
+      "range_m": 5,
+      "cast_s": 0,
+      "resource_cost": 15,
+      "cooldown_s": 8,
+      "power_pct": 95,
+      "effect": "dash_damage",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "blade",
+      "slot": 4,
+      "description": "Traverse la ligne adverse et entaille tout sur le passage.",
+      "affinity": null,
+      "shape": {
+        "type": "line",
+        "width_m": 1.4
+      },
+      "recover_s": 0.3,
+      "poise": 6,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "dash",
+          "distance_m": 5
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_sword_4_a",
+          "name": "Double point",
+          "text": "Frappe nettement plus fort.",
+          "mods": [
+            {
+              "path": "power_pct",
+              "op": "mul",
+              "value": 1.6
+            }
+          ]
+        },
+        {
+          "id": "ab_sword_4_b",
+          "name": "Fil long",
+          "text": "Va deux mètres plus loin.",
+          "mods": [
+            {
+              "path": "range_m",
+              "op": "add",
+              "value": 2
+            },
+            {
+              "path": "effects.dash.distance_m",
+              "op": "add",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_sword_5",
+      "weapon_item": "iron_suture",
+      "name": "Point d’arrêt",
+      "min_level": 5,
+      "range_m": 2.4,
+      "cast_s": 0,
+      "resource_cost": 18,
+      "cooldown_s": 12,
+      "power_pct": 70,
+      "effect": "interrupt",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "blade",
+      "slot": 5,
+      "description": "Interrompt une incantation et étourdit brièvement.",
+      "affinity": null,
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.5,
+      "poise": 30,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "status",
+          "status": "stun",
+          "value": 1,
+          "duration_s": 0.8,
+          "on": "hit"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_sword_5_a",
+          "name": "Nœud serré",
+          "text": "Étourdit plus longtemps.",
+          "mods": [
+            {
+              "path": "effects.stun.duration_s",
+              "op": "add",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "id": "ab_sword_5_b",
+          "name": "Point préventif",
+          "text": "Affaiblit aussi la cible.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "status",
+                "status": "weaken",
+                "value": 0.15,
+                "duration_s": 6,
+                "on": "hit"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_sword_6",
+      "weapon_item": "iron_suture",
+      "name": "Ourlet tournant",
+      "min_level": 6,
+      "range_m": 3,
+      "cast_s": 0.2,
+      "resource_cost": 20,
+      "cooldown_s": 7,
+      "power_pct": 150,
+      "effect": "area_damage",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "blade",
+      "slot": 6,
+      "description": "Balaye autour de soi et fait saigner.",
+      "affinity": null,
+      "shape": {
+        "type": "around",
+        "radius_m": 3
+      },
+      "recover_s": 0.5,
+      "poise": 12,
+      "gauge_gain": 0,
+      "gauge_cost": 2,
+      "effects": [
+        {
+          "type": "status",
+          "status": "bleed",
+          "value": 15,
+          "duration_s": 5,
+          "on": "hit"
+        }
+      ],
+      "combo": {
+        "after": [
+          "ab_sword_4"
+        ],
+        "window_s": 2.5,
+        "text": "Après Pas cousu : +35 % de dégâts.",
+        "mods": [
+          {
+            "path": "power_pct",
+            "op": "mul",
+            "value": 1.35
+          }
+        ]
+      },
+      "mutations": [
+        {
+          "id": "ab_sword_6_a",
+          "name": "Grand ourlet",
+          "text": "Rayon plus large.",
+          "mods": [
+            {
+              "path": "shape.radius_m",
+              "op": "add",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "ab_sword_6_b",
+          "name": "Couture vive",
+          "text": "Le saignement est doublé.",
+          "mods": [
+            {
+              "path": "effects.bleed.value",
+              "op": "mul",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_sword_7",
+      "weapon_item": "iron_suture",
+      "name": "Serrer le fil",
+      "min_level": 8,
+      "range_m": 8,
+      "cast_s": 0,
+      "resource_cost": 20,
+      "cooldown_s": 18,
+      "power_pct": 0,
+      "effect": "taunt_shield",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "blade",
+      "slot": 7,
+      "description": "Attire les ennemis proches et s’entoure d’un bouclier.",
+      "affinity": null,
+      "shape": {
+        "type": "around",
+        "radius_m": 8
+      },
+      "recover_s": 0.5,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "taunt",
+          "value": 1,
+          "duration_s": 4,
+          "on": "hit"
+        },
+        {
+          "type": "shield",
+          "pct": 180,
+          "duration_s": 6,
+          "on": "self"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_sword_7_a",
+          "name": "Fil d’ancre",
+          "text": "Bouclier renforcé.",
+          "mods": [
+            {
+              "path": "effects.shield.pct",
+              "op": "mul",
+              "value": 1.4
+            }
+          ]
+        },
+        {
+          "id": "ab_sword_7_b",
+          "name": "Fil de rappel",
+          "text": "Se recharge plus vite.",
+          "mods": [
+            {
+              "path": "cooldown_s",
+              "op": "mul",
+              "value": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_sword_8",
+      "weapon_item": "iron_suture",
+      "name": "Treizième Point",
+      "min_level": 10,
+      "range_m": 2.6,
+      "cast_s": 0.6,
+      "resource_cost": 20,
+      "cooldown_s": 30,
+      "power_pct": 560,
+      "effect": "finisher",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "blade",
+      "slot": 8,
+      "description": "Dépense toute la Cadence dans une seule estocade.",
+      "affinity": null,
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.5,
+      "poise": 45,
+      "gauge_gain": 0,
+      "gauge_cost": 5,
+      "effects": [],
+      "combo": {
+        "after": [
+          "ab_sword_2",
+          "ab_sword_5"
+        ],
+        "window_s": 3,
+        "text": "Après Riposte ou Point d’arrêt : +25 % de dégâts.",
+        "mods": [
+          {
+            "path": "power_pct",
+            "op": "mul",
+            "value": 1.25
+          }
+        ]
+      },
+      "mutations": [
+        {
+          "id": "ab_sword_8_a",
+          "name": "Estocade cousue",
+          "text": "Rend vulnérable.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "status",
+                "status": "vulnerable",
+                "value": 0.12,
+                "duration_s": 6,
+                "on": "hit"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ab_sword_8_b",
+          "name": "Dernier fil",
+          "text": "Sans incantation.",
+          "mods": [
+            {
+              "path": "cast_s",
+              "op": "set",
+              "value": 0.2
+            },
+            {
+              "path": "power_pct",
+              "op": "mul",
+              "value": 0.9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_axe_1",
+      "weapon_item": "tide_axe",
+      "name": "Coup de Strate",
+      "min_level": 1,
+      "range_m": 2.6,
+      "cast_s": 0.15,
+      "resource_cost": 14,
+      "cooldown_s": 1.4,
+      "power_pct": 130,
+      "effect": "damage",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "axe",
+      "slot": 1,
+      "description": "Frappe lente et lourde qui ouvre la Faille.",
+      "affinity": "stone",
+      "shape": {
+        "type": "cone",
+        "angle_deg": 100
+      },
+      "recover_s": 0.75,
+      "poise": 16,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [],
+      "mutations": [
+        {
+          "id": "ab_axe_1_a",
+          "name": "Poids mort",
+          "text": "Ébranle davantage.",
+          "mods": [
+            {
+              "path": "poise",
+              "op": "mul",
+              "value": 1.5
+            }
+          ]
+        },
+        {
+          "id": "ab_axe_1_b",
+          "name": "Manche court",
+          "text": "Récupération plus brève.",
+          "mods": [
+            {
+              "path": "recover_s",
+              "op": "add",
+              "value": -0.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_axe_2",
+      "weapon_item": "tide_axe",
+      "name": "Fendre la gangue",
+      "min_level": 2,
+      "range_m": 2.6,
+      "cast_s": 0.5,
+      "resource_cost": 16,
+      "cooldown_s": 7,
+      "power_pct": 160,
+      "effect": "armor_break",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "axe",
+      "slot": 2,
+      "description": "Brise l’armure de la cible.",
+      "affinity": "stone",
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.5,
+      "poise": 26,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "fracture",
+          "value": 0.35,
+          "duration_s": 8,
+          "on": "hit"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_axe_2_a",
+          "name": "Gangue ouverte",
+          "text": "Brise davantage d’armure.",
+          "mods": [
+            {
+              "path": "effects.fracture.value",
+              "op": "add",
+              "value": 0.15
+            }
+          ]
+        },
+        {
+          "id": "ab_axe_2_b",
+          "name": "Coup sec",
+          "text": "Frappe plus vite.",
+          "mods": [
+            {
+              "path": "cast_s",
+              "op": "set",
+              "value": 0.25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_axe_3",
+      "weapon_item": "tide_axe",
+      "name": "Peau de roche",
+      "min_level": 3,
+      "range_m": 0,
+      "cast_s": 0,
+      "resource_cost": 18,
+      "cooldown_s": 14,
+      "power_pct": 0,
+      "effect": "shield",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "axe",
+      "slot": 3,
+      "description": "Une croûte de pierre absorbe les coups.",
+      "affinity": "stone",
+      "shape": {
+        "type": "self"
+      },
+      "recover_s": 0.2,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "shield",
+          "pct": 190,
+          "duration_s": 6,
+          "on": "self"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_axe_3_a",
+          "name": "Croûte épaisse",
+          "text": "Bouclier renforcé.",
+          "mods": [
+            {
+              "path": "effects.shield.pct",
+              "op": "mul",
+              "value": 1.3
+            }
+          ]
+        },
+        {
+          "id": "ab_axe_3_b",
+          "name": "Mue rapide",
+          "text": "Se recharge plus vite.",
+          "mods": [
+            {
+              "path": "cooldown_s",
+              "op": "mul",
+              "value": 0.75
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_axe_4",
+      "weapon_item": "tide_axe",
+      "name": "Bond de faille",
+      "min_level": 4,
+      "range_m": 7,
+      "cast_s": 0,
+      "resource_cost": 20,
+      "cooldown_s": 11,
+      "power_pct": 95,
+      "effect": "leap_damage",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "axe",
+      "slot": 4,
+      "description": "Saute sur une zone et ralentit ceux qui s’y trouvent.",
+      "affinity": "stone",
+      "shape": {
+        "type": "circle",
+        "radius_m": 2.5
+      },
+      "recover_s": 0.45,
+      "poise": 18,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "leap"
+        },
+        {
+          "type": "status",
+          "status": "slow",
+          "value": 0.35,
+          "duration_s": 3,
+          "on": "hit"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_axe_4_a",
+          "name": "Cratère",
+          "text": "Zone plus large.",
+          "mods": [
+            {
+              "path": "shape.radius_m",
+              "op": "add",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "ab_axe_4_b",
+          "name": "Long bond",
+          "text": "Porte trois mètres plus loin.",
+          "mods": [
+            {
+              "path": "range_m",
+              "op": "add",
+              "value": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_axe_5",
+      "weapon_item": "tide_axe",
+      "name": "Contrecoup",
+      "min_level": 5,
+      "range_m": 3,
+      "cast_s": 0.1,
+      "resource_cost": 18,
+      "cooldown_s": 13,
+      "power_pct": 80,
+      "effect": "interrupt",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "axe",
+      "slot": 5,
+      "description": "Repousse et interrompt tous les ennemis de face.",
+      "affinity": "stone",
+      "shape": {
+        "type": "cone",
+        "angle_deg": 130
+      },
+      "recover_s": 0.5,
+      "poise": 28,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "knockback",
+          "distance_m": 3
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_axe_5_a",
+          "name": "Onde sèche",
+          "text": "Repousse plus loin.",
+          "mods": [
+            {
+              "path": "effects.knockback.distance_m",
+              "op": "add",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "ab_axe_5_b",
+          "name": "Contre-poids",
+          "text": "Frappe plus fort.",
+          "mods": [
+            {
+              "path": "power_pct",
+              "op": "mul",
+              "value": 1.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_axe_6",
+      "weapon_item": "tide_axe",
+      "name": "Éboulement",
+      "min_level": 6,
+      "range_m": 8,
+      "cast_s": 0.6,
+      "resource_cost": 22,
+      "cooldown_s": 9,
+      "power_pct": 175,
+      "effect": "line_damage",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "axe",
+      "slot": 6,
+      "description": "Une ligne de pierre se soulève devant soi.",
+      "affinity": "stone",
+      "shape": {
+        "type": "line",
+        "width_m": 2.2
+      },
+      "recover_s": 0.5,
+      "poise": 22,
+      "gauge_gain": 0,
+      "gauge_cost": 2,
+      "effects": [],
+      "combo": {
+        "after": [
+          "ab_axe_2"
+        ],
+        "window_s": 3,
+        "text": "Après Fendre la gangue : +30 % de dégâts.",
+        "mods": [
+          {
+            "path": "power_pct",
+            "op": "mul",
+            "value": 1.3
+          }
+        ]
+      },
+      "mutations": [
+        {
+          "id": "ab_axe_6_a",
+          "name": "Coulée",
+          "text": "Plus longue et plus large.",
+          "mods": [
+            {
+              "path": "range_m",
+              "op": "add",
+              "value": 2
+            },
+            {
+              "path": "shape.width_m",
+              "op": "add",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "ab_axe_6_b",
+          "name": "Glissement",
+          "text": "Ralentit fortement.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "status",
+                "status": "slow",
+                "value": 0.5,
+                "duration_s": 3,
+                "on": "hit"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_axe_7",
+      "weapon_item": "tide_axe",
+      "name": "Veine ouverte",
+      "min_level": 8,
+      "range_m": 0,
+      "cast_s": 0,
+      "resource_cost": 15,
+      "cooldown_s": 25,
+      "power_pct": 0,
+      "effect": "lifesteal",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "axe",
+      "slot": 7,
+      "description": "Pendant quelques secondes, les coups soignent.",
+      "affinity": null,
+      "shape": {
+        "type": "self"
+      },
+      "recover_s": 0.2,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "lifesteal",
+          "value": 0.3,
+          "duration_s": 6,
+          "on": "self"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_axe_7_a",
+          "name": "Veine profonde",
+          "text": "Soigne davantage.",
+          "mods": [
+            {
+              "path": "effects.lifesteal.value",
+              "op": "add",
+              "value": 0.12
+            }
+          ]
+        },
+        {
+          "id": "ab_axe_7_b",
+          "name": "Sang chaud",
+          "text": "Accélère aussi les coups.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "status",
+                "status": "haste",
+                "value": 0.15,
+                "duration_s": 6,
+                "on": "self"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_axe_8",
+      "weapon_item": "tide_axe",
+      "name": "Éclat de la Fracture",
+      "min_level": 10,
+      "range_m": 5,
+      "cast_s": 1,
+      "resource_cost": 25,
+      "cooldown_s": 35,
+      "power_pct": 480,
+      "effect": "area_finisher",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "axe",
+      "slot": 8,
+      "description": "Dépense toute la Faille et fait céder le sol.",
+      "affinity": "stone",
+      "shape": {
+        "type": "around",
+        "radius_m": 5
+      },
+      "recover_s": 0.5,
+      "poise": 60,
+      "gauge_gain": 0,
+      "gauge_cost": 5,
+      "effects": [
+        {
+          "type": "status",
+          "status": "stun",
+          "value": 1,
+          "duration_s": 1.5,
+          "on": "hit"
+        }
+      ],
+      "combo": {
+        "after": [
+          "ab_axe_4"
+        ],
+        "window_s": 3,
+        "text": "Après Bond de faille : incantation réduite de moitié.",
+        "mods": [
+          {
+            "path": "cast_s",
+            "op": "mul",
+            "value": 0.5
+          }
+        ]
+      },
+      "mutations": [
+        {
+          "id": "ab_axe_8_a",
+          "name": "Réplique",
+          "text": "Laisse un sol qui blesse.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "zone",
+                "radius_m": 4,
+                "duration_s": 5,
+                "tick_s": 1,
+                "damage_pct": 40,
+                "heal_pct": 0,
+                "at": "self"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ab_axe_8_b",
+          "name": "Séisme",
+          "text": "Rayon plus large.",
+          "mods": [
+            {
+              "path": "shape.radius_m",
+              "op": "add",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_staff_4",
+      "weapon_item": "echo_staff",
+      "name": "Contretemps",
+      "min_level": 4,
+      "range_m": 6,
+      "cast_s": 0,
+      "resource_cost": 15,
+      "cooldown_s": 10,
+      "power_pct": 0,
+      "effect": "blink",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "staff",
+      "slot": 4,
+      "description": "Se déplace d’un battement et laisse un écho qui ralentit.",
+      "affinity": "echo",
+      "shape": {
+        "type": "self"
+      },
+      "recover_s": 0.2,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "zone",
+          "radius_m": 2.5,
+          "duration_s": 3,
+          "tick_s": 0.5,
+          "damage_pct": 0,
+          "heal_pct": 0,
+          "at": "self",
+          "status": "slow",
+          "status_value": 0.45,
+          "status_duration_s": 1
+        },
+        {
+          "type": "dash",
+          "distance_m": 6
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_staff_4_a",
+          "name": "Grand contretemps",
+          "text": "Va plus loin.",
+          "mods": [
+            {
+              "path": "effects.dash.distance_m",
+              "op": "add",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "id": "ab_staff_4_b",
+          "name": "Écho piégé",
+          "text": "L’écho blesse.",
+          "mods": [
+            {
+              "path": "effects.zone.damage_pct",
+              "op": "set",
+              "value": 40
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_staff_5",
+      "weapon_item": "echo_staff",
+      "name": "Note brisée",
+      "min_level": 5,
+      "range_m": 14,
+      "cast_s": 0,
+      "resource_cost": 16,
+      "cooldown_s": 12,
+      "power_pct": 60,
+      "effect": "interrupt",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "staff",
+      "slot": 5,
+      "description": "Coupe une incantation et affaiblit la cible.",
+      "affinity": "echo",
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.5,
+      "poise": 20,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "status",
+          "status": "weaken",
+          "value": 0.15,
+          "duration_s": 5,
+          "on": "hit"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_staff_5_a",
+          "name": "Dissonance",
+          "text": "Affaiblit davantage.",
+          "mods": [
+            {
+              "path": "effects.weaken.value",
+              "op": "add",
+              "value": 0.1
+            }
+          ]
+        },
+        {
+          "id": "ab_staff_5_b",
+          "name": "Silence",
+          "text": "Se recharge plus vite.",
+          "mods": [
+            {
+              "path": "cooldown_s",
+              "op": "mul",
+              "value": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_staff_6",
+      "weapon_item": "echo_staff",
+      "name": "Nappe d’échos",
+      "min_level": 6,
+      "range_m": 12,
+      "cast_s": 0.5,
+      "resource_cost": 22,
+      "cooldown_s": 10,
+      "power_pct": 0,
+      "effect": "zone",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "staff",
+      "slot": 6,
+      "description": "Un sol vibrant blesse les ennemis et soigne les alliés.",
+      "affinity": "echo",
+      "shape": {
+        "type": "circle",
+        "radius_m": 3.5
+      },
+      "recover_s": 0.5,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 2,
+      "effects": [
+        {
+          "type": "zone",
+          "radius_m": 3.5,
+          "duration_s": 6,
+          "tick_s": 1,
+          "damage_pct": 55,
+          "heal_pct": 35,
+          "at": "target"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_staff_6_a",
+          "name": "Nappe profonde",
+          "text": "Soigne deux fois plus.",
+          "mods": [
+            {
+              "path": "effects.zone.heal_pct",
+              "op": "mul",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "ab_staff_6_b",
+          "name": "Nappe vive",
+          "text": "Blesse davantage.",
+          "mods": [
+            {
+              "path": "effects.zone.damage_pct",
+              "op": "mul",
+              "value": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_staff_7",
+      "weapon_item": "echo_staff",
+      "name": "Chœur de sève",
+      "min_level": 8,
+      "range_m": 8,
+      "cast_s": 0.6,
+      "resource_cost": 25,
+      "cooldown_s": 20,
+      "power_pct": 0,
+      "effect": "group_heal",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "staff",
+      "slot": 7,
+      "description": "Soigne tous les alliés proches, puis les régénère.",
+      "affinity": "sap",
+      "shape": {
+        "type": "allies_around",
+        "radius_m": 8
+      },
+      "recover_s": 0.5,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "heal",
+          "pct": 140
+        },
+        {
+          "type": "status",
+          "status": "regen",
+          "value": 35,
+          "duration_s": 6,
+          "on": "ally"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_staff_7_a",
+          "name": "Grand chœur",
+          "text": "Porte plus loin.",
+          "mods": [
+            {
+              "path": "shape.radius_m",
+              "op": "add",
+              "value": 4
+            }
+          ]
+        },
+        {
+          "id": "ab_staff_7_b",
+          "name": "Canon",
+          "text": "Régénération doublée.",
+          "mods": [
+            {
+              "path": "effects.regen.value",
+              "op": "mul",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_staff_8",
+      "weapon_item": "echo_staff",
+      "name": "Mémoire retrouvée",
+      "min_level": 10,
+      "range_m": 14,
+      "cast_s": 1.2,
+      "resource_cost": 30,
+      "cooldown_s": 75,
+      "power_pct": 0,
+      "effect": "revive",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "staff",
+      "slot": 8,
+      "description": "Rend son nom à un allié tombé et soigne le groupe.",
+      "affinity": "sap",
+      "shape": {
+        "type": "ally"
+      },
+      "recover_s": 0.5,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 5,
+      "effects": [
+        {
+          "type": "revive",
+          "hp_ratio": 0.45
+        },
+        {
+          "type": "group_heal",
+          "pct": 260,
+          "radius_m": 14
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_staff_8_a",
+          "name": "Nom entier",
+          "text": "L’allié revient avec plus de vie.",
+          "mods": [
+            {
+              "path": "effects.revive.hp_ratio",
+              "op": "add",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "id": "ab_staff_8_b",
+          "name": "Souvenir clair",
+          "text": "Incantation plus brève.",
+          "mods": [
+            {
+              "path": "cast_s",
+              "op": "set",
+              "value": 0.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bell_1",
+      "weapon_item": "name_bell",
+      "name": "Glas court",
+      "min_level": 1,
+      "range_m": 13,
+      "cast_s": 0.4,
+      "resource_cost": 8,
+      "cooldown_s": 1,
+      "power_pct": 82,
+      "effect": "damage",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "necromancer",
+      "slot": 1,
+      "description": "Un coup de cloche qui arrache une syllabe à la cible.",
+      "affinity": "echo",
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.45,
+      "poise": 6,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [],
+      "mutations": [
+        {
+          "id": "ab_bell_1_a",
+          "name": "Glas grave",
+          "text": "Ébranle davantage.",
+          "mods": [
+            {
+              "path": "poise",
+              "op": "mul",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "ab_bell_1_b",
+          "name": "Glas pressé",
+          "text": "Récupération plus brève.",
+          "mods": [
+            {
+              "path": "recover_s",
+              "op": "add",
+              "value": -0.12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bell_2",
+      "weapon_item": "name_bell",
+      "name": "Nom rayé",
+      "min_level": 2,
+      "range_m": 13,
+      "cast_s": 0.2,
+      "resource_cost": 10,
+      "cooldown_s": 5,
+      "power_pct": 20,
+      "effect": "damage_over_time",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "necromancer",
+      "slot": 2,
+      "description": "Ronge la cible tant que son nom reste rayé.",
+      "affinity": "echo",
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.5,
+      "poise": 0,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "rot",
+          "value": 26,
+          "duration_s": 8,
+          "on": "hit"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_bell_2_a",
+          "name": "Rature longue",
+          "text": "Dure plus longtemps.",
+          "mods": [
+            {
+              "path": "effects.rot.duration_s",
+              "op": "add",
+              "value": 4
+            }
+          ]
+        },
+        {
+          "id": "ab_bell_2_b",
+          "name": "Double rature",
+          "text": "Affaiblit aussi.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "status",
+                "status": "weaken",
+                "value": 0.1,
+                "duration_s": 8,
+                "on": "hit"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bell_3",
+      "weapon_item": "name_bell",
+      "name": "Rappel d’écho",
+      "min_level": 3,
+      "range_m": 10,
+      "cast_s": 0.8,
+      "resource_cost": 20,
+      "cooldown_s": 8,
+      "power_pct": 0,
+      "effect": "summon",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "necromancer",
+      "slot": 3,
+      "description": "Rappelle l’écho d’un oublié. Près d’un ennemi tombé, il revient plus solide.",
+      "affinity": "echo",
+      "shape": {
+        "type": "self"
+      },
+      "recover_s": 0.5,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 1,
+      "effects": [
+        {
+          "type": "summon",
+          "creature_id": "name_echo",
+          "max": 2,
+          "duration_s": 25,
+          "corpse_range_m": 12,
+          "corpse_bonus": 0.5
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_bell_3_a",
+          "name": "Écho tenace",
+          "text": "L’écho reste plus longtemps.",
+          "mods": [
+            {
+              "path": "effects.summon.duration_s",
+              "op": "add",
+              "value": 15
+            }
+          ]
+        },
+        {
+          "id": "ab_bell_3_b",
+          "name": "Rappel bref",
+          "text": "Incantation plus brève.",
+          "mods": [
+            {
+              "path": "cast_s",
+              "op": "set",
+              "value": 0.35
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bell_4",
+      "weapon_item": "name_bell",
+      "name": "Voile d’absence",
+      "min_level": 4,
+      "range_m": 5,
+      "cast_s": 0,
+      "resource_cost": 15,
+      "cooldown_s": 12,
+      "power_pct": 0,
+      "effect": "vanish",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "necromancer",
+      "slot": 4,
+      "description": "S’efface un instant et réapparaît plus loin.",
+      "affinity": "echo",
+      "shape": {
+        "type": "self"
+      },
+      "recover_s": 0.2,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "invulnerable",
+          "value": 1,
+          "duration_s": 0.6,
+          "on": "self"
+        },
+        {
+          "type": "dash",
+          "distance_m": 5
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_bell_4_a",
+          "name": "Longue absence",
+          "text": "Protège plus longtemps.",
+          "mods": [
+            {
+              "path": "effects.invulnerable.duration_s",
+              "op": "add",
+              "value": 0.35
+            }
+          ]
+        },
+        {
+          "id": "ab_bell_4_b",
+          "name": "Absence froide",
+          "text": "Rend un peu de vie.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "status",
+                "status": "regen",
+                "value": 40,
+                "duration_s": 4,
+                "on": "self"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bell_5",
+      "weapon_item": "name_bell",
+      "name": "Étreinte des oubliés",
+      "min_level": 5,
+      "range_m": 12,
+      "cast_s": 0.3,
+      "resource_cost": 18,
+      "cooldown_s": 14,
+      "power_pct": 45,
+      "effect": "root",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "necromancer",
+      "slot": 5,
+      "description": "Des mains d’écho retiennent les ennemis et coupent leurs gestes.",
+      "affinity": "echo",
+      "shape": {
+        "type": "circle",
+        "radius_m": 3
+      },
+      "recover_s": 0.5,
+      "poise": 22,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "status",
+          "status": "root",
+          "value": 1,
+          "duration_s": 2,
+          "on": "hit"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_bell_5_a",
+          "name": "Foule muette",
+          "text": "Zone plus large.",
+          "mods": [
+            {
+              "path": "shape.radius_m",
+              "op": "add",
+              "value": 1.5
+            }
+          ]
+        },
+        {
+          "id": "ab_bell_5_b",
+          "name": "Longue étreinte",
+          "text": "Retient plus longtemps.",
+          "mods": [
+            {
+              "path": "effects.root.duration_s",
+              "op": "add",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bell_6",
+      "weapon_item": "name_bell",
+      "name": "Moisson de noms",
+      "min_level": 6,
+      "range_m": 13,
+      "cast_s": 0.6,
+      "resource_cost": 16,
+      "cooldown_s": 9,
+      "power_pct": 150,
+      "effect": "drain",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "necromancer",
+      "slot": 6,
+      "description": "Arrache la vie de la cible et la rend au lanceur.",
+      "affinity": "echo",
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.5,
+      "poise": 8,
+      "gauge_gain": 0,
+      "gauge_cost": 1,
+      "effects": [
+        {
+          "type": "drain",
+          "ratio": 0.8
+        }
+      ],
+      "combo": {
+        "after": [
+          "ab_bell_2"
+        ],
+        "window_s": 5,
+        "text": "Après Nom rayé : +35 % de dégâts.",
+        "mods": [
+          {
+            "path": "power_pct",
+            "op": "mul",
+            "value": 1.35
+          }
+        ]
+      },
+      "mutations": [
+        {
+          "id": "ab_bell_6_a",
+          "name": "Moisson pleine",
+          "text": "Frappe plus fort.",
+          "mods": [
+            {
+              "path": "power_pct",
+              "op": "mul",
+              "value": 1.25
+            }
+          ]
+        },
+        {
+          "id": "ab_bell_6_b",
+          "name": "Moisson partagée",
+          "text": "Soigne aussi les alliés proches.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "group_heal",
+                "pct": 70,
+                "radius_m": 8
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bell_7",
+      "weapon_item": "name_bell",
+      "name": "Offrande d’écho",
+      "min_level": 8,
+      "range_m": 16,
+      "cast_s": 0.2,
+      "resource_cost": 15,
+      "cooldown_s": 15,
+      "power_pct": 0,
+      "effect": "detonate",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "necromancer",
+      "slot": 7,
+      "description": "Chaque écho rappelé éclate en emportant ce qui l’entoure.",
+      "affinity": "echo",
+      "shape": {
+        "type": "self"
+      },
+      "recover_s": 0.5,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "detonate",
+          "pct": 190,
+          "radius_m": 3.5
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_bell_7_a",
+          "name": "Offrande large",
+          "text": "Éclate plus loin.",
+          "mods": [
+            {
+              "path": "effects.detonate.radius_m",
+              "op": "add",
+              "value": 1.5
+            }
+          ]
+        },
+        {
+          "id": "ab_bell_7_b",
+          "name": "Offrande rendue",
+          "text": "Rend 2 Noms.",
+          "mods": [
+            {
+              "path": "gauge_refund",
+              "op": "set",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bell_8",
+      "weapon_item": "name_bell",
+      "name": "Treize Coups",
+      "min_level": 10,
+      "range_m": 7,
+      "cast_s": 0.5,
+      "resource_cost": 25,
+      "cooldown_s": 45,
+      "power_pct": 0,
+      "effect": "zone_finisher",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "necromancer",
+      "slot": 8,
+      "description": "Treize coups de cloche frappent autour du lanceur.",
+      "affinity": "echo",
+      "shape": {
+        "type": "self"
+      },
+      "recover_s": 0.5,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 5,
+      "effects": [
+        {
+          "type": "zone",
+          "radius_m": 6,
+          "duration_s": 6.5,
+          "tick_s": 0.5,
+          "damage_pct": 42,
+          "heal_pct": 0,
+          "at": "follow"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_bell_8_a",
+          "name": "Glas partagé",
+          "text": "Soigne aussi les alliés.",
+          "mods": [
+            {
+              "path": "effects.zone.heal_pct",
+              "op": "set",
+              "value": 22
+            }
+          ]
+        },
+        {
+          "id": "ab_bell_8_b",
+          "name": "Grand glas",
+          "text": "Porte plus loin.",
+          "mods": [
+            {
+              "path": "effects.zone.radius_m",
+              "op": "add",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bow_4",
+      "weapon_item": "rib_bow",
+      "name": "Pas de courant",
+      "min_level": 4,
+      "range_m": 6,
+      "cast_s": 0,
+      "resource_cost": 14,
+      "cooldown_s": 8,
+      "power_pct": 0,
+      "effect": "disengage",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "bow",
+      "slot": 4,
+      "description": "Bondit en arrière et charge le prochain tir.",
+      "affinity": null,
+      "shape": {
+        "type": "self"
+      },
+      "recover_s": 0.15,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "dash",
+          "distance_m": -6
+        },
+        {
+          "type": "status",
+          "status": "empower",
+          "value": 0.45,
+          "duration_s": 5,
+          "on": "self"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_bow_4_a",
+          "name": "Rafale",
+          "text": "Le prochain tir frappe plus fort encore.",
+          "mods": [
+            {
+              "path": "effects.empower.value",
+              "op": "add",
+              "value": 0.25
+            }
+          ]
+        },
+        {
+          "id": "ab_bow_4_b",
+          "name": "Vent arrière",
+          "text": "Accélère la course.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "status",
+                "status": "speed",
+                "value": 0.3,
+                "duration_s": 3,
+                "on": "self"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bow_5",
+      "weapon_item": "rib_bow",
+      "name": "Trait muet",
+      "min_level": 5,
+      "range_m": 18,
+      "cast_s": 0,
+      "resource_cost": 16,
+      "cooldown_s": 13,
+      "power_pct": 55,
+      "effect": "interrupt",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "bow",
+      "slot": 5,
+      "description": "Une flèche sans bruit coupe l’incantation.",
+      "affinity": null,
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.5,
+      "poise": 24,
+      "gauge_gain": 1,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "interrupt"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_bow_5_a",
+          "name": "Trait lourd",
+          "text": "Étourdit la cible.",
+          "mods": [
+            {
+              "path": "effects",
+              "op": "append",
+              "value": {
+                "type": "status",
+                "status": "stun",
+                "value": 1,
+                "duration_s": 0.7,
+                "on": "hit"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ab_bow_5_b",
+          "name": "Trait prompt",
+          "text": "Se recharge plus vite.",
+          "mods": [
+            {
+              "path": "cooldown_s",
+              "op": "mul",
+              "value": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bow_6",
+      "weapon_item": "rib_bow",
+      "name": "Marque du vent",
+      "min_level": 6,
+      "range_m": 18,
+      "cast_s": 0,
+      "resource_cost": 14,
+      "cooldown_s": 16,
+      "power_pct": 0,
+      "effect": "mark",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "bow",
+      "slot": 6,
+      "description": "La cible marquée subit plus de dégâts de tous.",
+      "affinity": "storm",
+      "shape": {
+        "type": "target"
+      },
+      "recover_s": 0.25,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "vulnerable",
+          "value": 0.12,
+          "duration_s": 10,
+          "on": "hit"
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_bow_6_a",
+          "name": "Marque profonde",
+          "text": "La cible subit davantage encore.",
+          "mods": [
+            {
+              "path": "effects.vulnerable.value",
+              "op": "add",
+              "value": 0.05
+            }
+          ]
+        },
+        {
+          "id": "ab_bow_6_b",
+          "name": "Marque durable",
+          "text": "Dure plus longtemps.",
+          "mods": [
+            {
+              "path": "effects.vulnerable.duration_s",
+              "op": "add",
+              "value": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bow_7",
+      "weapon_item": "rib_bow",
+      "name": "Nuée de graines",
+      "min_level": 8,
+      "range_m": 12,
+      "cast_s": 0.4,
+      "resource_cost": 20,
+      "cooldown_s": 12,
+      "power_pct": 0,
+      "effect": "zone",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "bow",
+      "slot": 7,
+      "description": "Des graines éclatent et ralentissent ceux qui passent.",
+      "affinity": "sap",
+      "shape": {
+        "type": "circle",
+        "radius_m": 3
+      },
+      "recover_s": 0.3,
+      "poise": 0,
+      "gauge_gain": 0,
+      "gauge_cost": 2,
+      "effects": [
+        {
+          "type": "zone",
+          "radius_m": 3,
+          "duration_s": 6,
+          "tick_s": 0.5,
+          "damage_pct": 32,
+          "heal_pct": 0,
+          "at": "target",
+          "status": "slow",
+          "status_value": 0.4,
+          "status_duration_s": 1
+        }
+      ],
+      "mutations": [
+        {
+          "id": "ab_bow_7_a",
+          "name": "Nuée ample",
+          "text": "Zone plus large.",
+          "mods": [
+            {
+              "path": "effects.zone.radius_m",
+              "op": "add",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "ab_bow_7_b",
+          "name": "Nuée longue",
+          "text": "Dure plus longtemps.",
+          "mods": [
+            {
+              "path": "effects.zone.duration_s",
+              "op": "add",
+              "value": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ab_bow_8",
+      "weapon_item": "rib_bow",
+      "name": "Œil du cyclone",
+      "min_level": 10,
+      "range_m": 22,
+      "cast_s": 0.9,
+      "resource_cost": 25,
+      "cooldown_s": 32,
+      "power_pct": 470,
+      "effect": "line_finisher",
+      "server_validates": [
+        "ownership",
+        "alive",
+        "zone",
+        "range",
+        "line_of_sight",
+        "resource",
+        "cooldown",
+        "target"
+      ],
+      "status": "balance_seed",
+      "class_id": "bow",
+      "slot": 8,
+      "description": "Dépense tout le Souffle dans un tir qui perce la mêlée.",
+      "affinity": "storm",
+      "shape": {
+        "type": "line",
+        "width_m": 2.5
+      },
+      "recover_s": 0.5,
+      "poise": 45,
+      "gauge_gain": 0,
+      "gauge_cost": 5,
+      "effects": [],
+      "combo": {
+        "after": [
+          "ab_bow_4"
+        ],
+        "window_s": 4,
+        "text": "Après Pas de courant : incantation réduite de moitié.",
+        "mods": [
+          {
+            "path": "cast_s",
+            "op": "mul",
+            "value": 0.5
+          }
+        ]
+      },
+      "mutations": [
+        {
+          "id": "ab_bow_8_a",
+          "name": "Cyclone large",
+          "text": "Ligne plus large.",
+          "mods": [
+            {
+              "path": "shape.width_m",
+              "op": "add",
+              "value": 1.5
+            }
+          ]
+        },
+        {
+          "id": "ab_bow_8_b",
+          "name": "Œil calme",
+          "text": "Rend 2 Souffles.",
+          "mods": [
+            {
+              "path": "gauge_refund",
+              "op": "set",
+              "value": 2
+            }
+          ]
+        }
+      ]
     }
   ]
 }

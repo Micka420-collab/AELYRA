@@ -306,6 +306,273 @@
       "fee_gold": 12,
       "min_skill": 5,
       "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_bell",
+      "profession": "forge",
+      "output_item": "name_bell",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "bell_bronze",
+          "qty": 3
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 5,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_tide_axe",
+      "profession": "forge",
+      "output_item": "tide_axe",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "ore_fragment",
+          "qty": 8
+        },
+        {
+          "item_id": "keel_plate",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 5,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_keel_axe",
+      "profession": "forge",
+      "output_item": "keel_axe",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "ore_fragment",
+          "qty": 10
+        },
+        {
+          "item_id": "keel_plate",
+          "qty": 6
+        }
+      ],
+      "fee_gold": 9,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_phoenix_saber",
+      "profession": "forge",
+      "output_item": "phoenix_saber",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "ore_fragment",
+          "qty": 8
+        },
+        {
+          "item_id": "cinder_core",
+          "qty": 5
+        }
+      ],
+      "fee_gold": 9,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_coral_staff",
+      "profession": "woodwork",
+      "output_item": "coral_staff",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 10
+        },
+        {
+          "item_id": "keel_plate",
+          "qty": 4
+        },
+        {
+          "item_id": "amber_sap",
+          "qty": 3
+        }
+      ],
+      "fee_gold": 9,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_drowned_bell",
+      "profession": "forge",
+      "output_item": "drowned_bell",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "bell_bronze",
+          "qty": 7
+        },
+        {
+          "item_id": "amber_sap",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 9,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_gull_bow",
+      "profession": "woodwork",
+      "output_item": "gull_bow",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 12
+        },
+        {
+          "item_id": "wind_seed",
+          "qty": 3
+        }
+      ],
+      "fee_gold": 9,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_keel_coat",
+      "profession": "forge",
+      "output_item": "keel_coat",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "keel_plate",
+          "qty": 8
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 5
+        }
+      ],
+      "fee_gold": 8,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_keel_boots",
+      "profession": "forge",
+      "output_item": "keel_boots",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "keel_plate",
+          "qty": 5
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 4
+        }
+      ],
+      "fee_gold": 7,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_registry_bell",
+      "profession": "forge",
+      "output_item": "registry_bell",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "bell_bronze",
+          "qty": 10
+        },
+        {
+          "item_id": "mask_fragment",
+          "qty": 4
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 14,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_choir_staff",
+      "profession": "woodwork",
+      "output_item": "choir_staff",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 14
+        },
+        {
+          "item_id": "mask_fragment",
+          "qty": 4
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 14,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_seam_cleaver",
+      "profession": "forge",
+      "output_item": "seam_cleaver",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "ore_fragment",
+          "qty": 14
+        },
+        {
+          "item_id": "mask_fragment",
+          "qty": 4
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 14,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_current_bow",
+      "profession": "woodwork",
+      "output_item": "current_bow",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 14
+        },
+        {
+          "item_id": "wind_seed",
+          "qty": 4
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 14,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
     }
   ]
 }

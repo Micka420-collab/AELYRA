@@ -1,0 +1,325 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "rarity_mult": {
+    "common": 1.0,
+    "uncommon": 1.05,
+    "rare": 1.1,
+    "epic": 1.16,
+    "legendary": 1.22,
+    "mythic": 1.0
+  },
+  "slot_weight": {
+    "weapon": 1.0,
+    "chest": 0.6,
+    "feet": 0.4,
+    "offhand": 0.15
+  },
+  "notes": "Puissance bornée par le niveau d’objet et la rareté. Un mythique ne donne aucun avantage de combat (GDD §05). sap_dagger attend la classe à dagues.",
+  "records": [
+    {
+      "id": "iron_suture",
+      "slot": "weapon",
+      "class_id": "blade",
+      "item_level": 1
+    },
+    {
+      "id": "dawn_blade",
+      "slot": "weapon",
+      "class_id": "blade",
+      "item_level": 1,
+      "quai_arme": "aube"
+    },
+    {
+      "id": "phoenix_saber",
+      "slot": "weapon",
+      "class_id": "blade",
+      "item_level": 3,
+      "quai_arme": "phenix"
+    },
+    {
+      "id": "seam_cleaver",
+      "slot": "weapon",
+      "class_id": "blade",
+      "item_level": 5
+    },
+    {
+      "id": "oath_needle",
+      "slot": "weapon",
+      "class_id": "blade",
+      "item_level": 9
+    },
+    {
+      "id": "thirteenth_stitch",
+      "slot": "weapon",
+      "class_id": "blade",
+      "item_level": 12,
+      "legendary_effect": {
+        "ability_id": "ab_sword_8",
+        "text": "Treizième Point rend 2 Cadences et saigne la cible.",
+        "mods": [
+          {
+            "path": "gauge_refund",
+            "op": "set",
+            "value": 2
+          },
+          {
+            "path": "effects",
+            "op": "append",
+            "value": {
+              "type": "status",
+              "status": "bleed",
+              "value": 30,
+              "duration_s": 6,
+              "on": "hit"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "tide_axe",
+      "slot": "weapon",
+      "class_id": "axe",
+      "item_level": 1,
+      "quai_arme": "marees"
+    },
+    {
+      "id": "keel_axe",
+      "slot": "weapon",
+      "class_id": "axe",
+      "item_level": 3
+    },
+    {
+      "id": "strata_axe",
+      "slot": "weapon",
+      "class_id": "axe",
+      "item_level": 5
+    },
+    {
+      "id": "faultline_axe",
+      "slot": "weapon",
+      "class_id": "axe",
+      "item_level": 9
+    },
+    {
+      "id": "mountain_sleep",
+      "slot": "weapon",
+      "class_id": "axe",
+      "item_level": 12,
+      "legendary_effect": {
+        "ability_id": "ab_axe_3",
+        "text": "Peau de roche dure 3 s de plus et protège aussi les alliés proches.",
+        "mods": [
+          {
+            "path": "effects.shield.duration_s",
+            "op": "add",
+            "value": 3
+          },
+          {
+            "path": "shape",
+            "op": "set",
+            "value": {
+              "type": "allies_around",
+              "radius_m": 6
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "echo_staff",
+      "slot": "weapon",
+      "class_id": "staff",
+      "item_level": 1
+    },
+    {
+      "id": "coral_staff",
+      "slot": "weapon",
+      "class_id": "staff",
+      "item_level": 3
+    },
+    {
+      "id": "choir_staff",
+      "slot": "weapon",
+      "class_id": "staff",
+      "item_level": 5
+    },
+    {
+      "id": "tidal_memory",
+      "slot": "weapon",
+      "class_id": "staff",
+      "item_level": 9
+    },
+    {
+      "id": "eight_centuries",
+      "slot": "weapon",
+      "class_id": "staff",
+      "item_level": 12,
+      "legendary_effect": {
+        "ability_id": "ab_staff_6",
+        "text": "Nappe d’échos couvre un mètre de plus et dure 3 s de plus.",
+        "mods": [
+          {
+            "path": "effects.zone.radius_m",
+            "op": "add",
+            "value": 1
+          },
+          {
+            "path": "effects.zone.duration_s",
+            "op": "add",
+            "value": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "name_bell",
+      "slot": "weapon",
+      "class_id": "necromancer",
+      "item_level": 1
+    },
+    {
+      "id": "drowned_bell",
+      "slot": "weapon",
+      "class_id": "necromancer",
+      "item_level": 3
+    },
+    {
+      "id": "registry_bell",
+      "slot": "weapon",
+      "class_id": "necromancer",
+      "item_level": 5
+    },
+    {
+      "id": "hollow_toll",
+      "slot": "weapon",
+      "class_id": "necromancer",
+      "item_level": 9
+    },
+    {
+      "id": "last_name",
+      "slot": "weapon",
+      "class_id": "necromancer",
+      "item_level": 12,
+      "legendary_effect": {
+        "ability_id": "ab_bell_3",
+        "text": "Rappel d’écho peut maintenir un écho supplémentaire.",
+        "mods": [
+          {
+            "path": "effects.summon.max",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "rib_bow",
+      "slot": "weapon",
+      "class_id": "bow",
+      "item_level": 1
+    },
+    {
+      "id": "gull_bow",
+      "slot": "weapon",
+      "class_id": "bow",
+      "item_level": 3
+    },
+    {
+      "id": "current_bow",
+      "slot": "weapon",
+      "class_id": "bow",
+      "item_level": 5
+    },
+    {
+      "id": "squall_bow",
+      "slot": "weapon",
+      "class_id": "bow",
+      "item_level": 9
+    },
+    {
+      "id": "skyline_thread",
+      "slot": "weapon",
+      "class_id": "bow",
+      "item_level": 12,
+      "legendary_effect": {
+        "ability_id": "ab_bow_4",
+        "text": "Pas de courant se recharge deux fois plus vite.",
+        "mods": [
+          {
+            "path": "cooldown_s",
+            "op": "mul",
+            "value": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "travel_cloak",
+      "slot": "chest",
+      "class_id": null,
+      "item_level": 1
+    },
+    {
+      "id": "keel_coat",
+      "slot": "chest",
+      "class_id": null,
+      "item_level": 3
+    },
+    {
+      "id": "gallery_mantle",
+      "slot": "chest",
+      "class_id": null,
+      "item_level": 5
+    },
+    {
+      "id": "watcher_mantle",
+      "slot": "chest",
+      "class_id": null,
+      "item_level": 9
+    },
+    {
+      "id": "still_night",
+      "slot": "chest",
+      "class_id": null,
+      "item_level": 12
+    },
+    {
+      "id": "woven_boots",
+      "slot": "feet",
+      "class_id": null,
+      "item_level": 1
+    },
+    {
+      "id": "keel_boots",
+      "slot": "feet",
+      "class_id": null,
+      "item_level": 3
+    },
+    {
+      "id": "gallery_boots",
+      "slot": "feet",
+      "class_id": null,
+      "item_level": 5
+    },
+    {
+      "id": "watcher_boots",
+      "slot": "feet",
+      "class_id": null,
+      "item_level": 9
+    },
+    {
+      "id": "last_step_boots",
+      "slot": "feet",
+      "class_id": null,
+      "item_level": 12
+    },
+    {
+      "id": "molt_shield",
+      "slot": "offhand",
+      "class_id": "blade",
+      "item_level": 3
+    }
+  ]
+}

@@ -1,0 +1,315 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "rules": {
+    "class_change": "out_of_combat_only",
+    "voie_locks_class": false,
+    "class_locks_faction": false,
+    "notes": "La classe est une école d’arme. Elle se change hors combat, comme le GDD §04 l’autorise pour un build. La voie (Kwang, Yin, Voyageur) reste un choix séparé et garde ses deux techniques du quai."
+  },
+  "records": [
+    {
+      "id": "blade",
+      "name": "Bretteur des Plis",
+      "starter_weapon": "iron_suture",
+      "roles": [
+        "protection",
+        "damage"
+      ],
+      "gauge": {
+        "id": "cadence",
+        "name": "Cadence",
+        "max": 5
+      },
+      "hp_mult": 1.2,
+      "power_mult": 1.06,
+      "armor": 32,
+      "speed_mps": 5.0,
+      "description": "Épée. Lit les coups, garde, riposte, puis achève.",
+      "abilities": [
+        "ab_sword_1",
+        "ab_sword_2",
+        "ab_sword_3",
+        "ab_sword_4",
+        "ab_sword_5",
+        "ab_sword_6",
+        "ab_sword_7",
+        "ab_sword_8"
+      ],
+      "status": "balance_seed"
+    },
+    {
+      "id": "axe",
+      "name": "Brise-Strate",
+      "starter_weapon": "tide_axe",
+      "roles": [
+        "damage",
+        "protection"
+      ],
+      "gauge": {
+        "id": "rift",
+        "name": "Faille",
+        "max": 5
+      },
+      "hp_mult": 1.15,
+      "power_mult": 1.0,
+      "armor": 30,
+      "speed_mps": 4.7,
+      "description": "Hache. Lent et massif, casse les armures et la posture.",
+      "abilities": [
+        "ab_axe_1",
+        "ab_axe_2",
+        "ab_axe_3",
+        "ab_axe_4",
+        "ab_axe_5",
+        "ab_axe_6",
+        "ab_axe_7",
+        "ab_axe_8"
+      ],
+      "status": "balance_seed"
+    },
+    {
+      "id": "staff",
+      "name": "Tisse-Écho",
+      "starter_weapon": "echo_staff",
+      "roles": [
+        "healing",
+        "support",
+        "damage"
+      ],
+      "gauge": {
+        "id": "resonance",
+        "name": "Résonance",
+        "max": 5
+      },
+      "hp_mult": 0.95,
+      "power_mult": 0.95,
+      "armor": 12,
+      "speed_mps": 4.8,
+      "description": "Bâton de magie. Soigne, protège et couvre le sol d’échos.",
+      "abilities": [
+        "ab_staff_1",
+        "ab_staff_2",
+        "ab_staff_3",
+        "ab_staff_4",
+        "ab_staff_5",
+        "ab_staff_6",
+        "ab_staff_7",
+        "ab_staff_8"
+      ],
+      "status": "balance_seed"
+    },
+    {
+      "id": "necromancer",
+      "name": "Nécromancien des Noms",
+      "starter_weapon": "name_bell",
+      "roles": [
+        "damage",
+        "support"
+      ],
+      "gauge": {
+        "id": "names",
+        "name": "Noms",
+        "max": 5
+      },
+      "hp_mult": 0.95,
+      "power_mult": 0.92,
+      "armor": 12,
+      "speed_mps": 4.8,
+      "description": "Cloche. Raye les noms des vivants et rappelle l’écho des oubliés.",
+      "abilities": [
+        "ab_bell_1",
+        "ab_bell_2",
+        "ab_bell_3",
+        "ab_bell_4",
+        "ab_bell_5",
+        "ab_bell_6",
+        "ab_bell_7",
+        "ab_bell_8"
+      ],
+      "status": "balance_seed"
+    },
+    {
+      "id": "bow",
+      "name": "Archer des Courants",
+      "starter_weapon": "rib_bow",
+      "roles": [
+        "damage",
+        "support"
+      ],
+      "gauge": {
+        "id": "breath",
+        "name": "Souffle",
+        "max": 5
+      },
+      "hp_mult": 0.95,
+      "power_mult": 0.97,
+      "armor": 16,
+      "speed_mps": 5.2,
+      "description": "Arc. Garde la distance, marque la proie, perce la mêlée.",
+      "abilities": [
+        "ab_bow_1",
+        "ab_bow_2",
+        "ab_bow_3",
+        "ab_bow_4",
+        "ab_bow_5",
+        "ab_bow_6",
+        "ab_bow_7",
+        "ab_bow_8"
+      ],
+      "status": "balance_seed"
+    }
+  ],
+  "voies": [
+    {
+      "id": "kwang",
+      "quai_key": "Kwang",
+      "name": "Gardien de la foudre",
+      "speed_mult": 1.0,
+      "x": {
+        "id": "ab_voie_kwang_x",
+        "name": "Second souffle",
+        "range_m": 0,
+        "cast_s": 0,
+        "resource_cost": 0,
+        "cooldown_s": 14,
+        "power_pct": 0,
+        "shape": {
+          "type": "self"
+        },
+        "recover_s": 0.4,
+        "poise": 0,
+        "gauge_gain": 0,
+        "gauge_cost": 0,
+        "affinity": null,
+        "effects": [
+          {
+            "type": "heal_max_hp",
+            "ratio": 0.3
+          }
+        ],
+        "description": "Récupère 30 % des PV maximaux."
+      },
+      "l": {
+        "id": "ab_voie_kwang_l",
+        "name": "Tonnerre",
+        "range_m": 4,
+        "cast_s": 0,
+        "resource_cost": 0,
+        "cooldown_s": 7,
+        "power_pct": 300,
+        "shape": {
+          "type": "target"
+        },
+        "recover_s": 0.4,
+        "poise": 20,
+        "gauge_gain": 0,
+        "gauge_cost": 0,
+        "affinity": "storm",
+        "effects": [],
+        "description": "Frappe de foudre à courte portée."
+      }
+    },
+    {
+      "id": "yin",
+      "quai_key": "Yin",
+      "name": "Danseuse du vent",
+      "speed_mult": 1.15,
+      "x": {
+        "id": "ab_voie_yin_x",
+        "name": "Pas du vent",
+        "range_m": 4,
+        "cast_s": 0,
+        "resource_cost": 0,
+        "cooldown_s": 6,
+        "power_pct": 0,
+        "shape": {
+          "type": "self"
+        },
+        "recover_s": 0.4,
+        "poise": 0,
+        "gauge_gain": 0,
+        "gauge_cost": 0,
+        "affinity": null,
+        "effects": [
+          {
+            "type": "dash",
+            "distance_m": 4
+          }
+        ],
+        "description": "Bond en avant."
+      },
+      "l": {
+        "id": "ab_voie_yin_l",
+        "name": "Lame de vent",
+        "range_m": 8,
+        "cast_s": 0,
+        "resource_cost": 0,
+        "cooldown_s": 4,
+        "power_pct": 200,
+        "shape": {
+          "type": "target"
+        },
+        "recover_s": 0.4,
+        "poise": 20,
+        "gauge_gain": 0,
+        "gauge_cost": 0,
+        "affinity": "storm",
+        "effects": [],
+        "description": "Lame d’air à distance."
+      }
+    },
+    {
+      "id": "voyageur",
+      "quai_key": "Voyageur",
+      "name": "Éclaireur des marées",
+      "speed_mult": 1.05,
+      "x": {
+        "id": "ab_voie_voyageur_x",
+        "name": "Marée haute",
+        "range_m": 0,
+        "cast_s": 0,
+        "resource_cost": 0,
+        "cooldown_s": 8,
+        "power_pct": 0,
+        "shape": {
+          "type": "self"
+        },
+        "recover_s": 0.4,
+        "poise": 0,
+        "gauge_gain": 0,
+        "gauge_cost": 0,
+        "affinity": null,
+        "effects": [
+          {
+            "type": "status",
+            "status": "airborne",
+            "value": 1,
+            "duration_s": 0.7,
+            "on": "self"
+          }
+        ],
+        "description": "Bond vertical qui passe au-dessus des attaques au sol."
+      },
+      "l": {
+        "id": "ab_voie_voyageur_l",
+        "name": "Déferlante",
+        "range_m": 5,
+        "cast_s": 0,
+        "resource_cost": 0,
+        "cooldown_s": 5,
+        "power_pct": 200,
+        "shape": {
+          "type": "target"
+        },
+        "recover_s": 0.4,
+        "poise": 20,
+        "gauge_gain": 0,
+        "gauge_cost": 0,
+        "affinity": "frost",
+        "effects": [],
+        "description": "Vague courte devant soi."
+      }
+    }
+  ]
+}

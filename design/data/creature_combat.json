@@ -1,0 +1,1000 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "notes": "hp et power valent pour le niveau 1, puis suivent la croissance de combat.json. Les créatures passives n’ont pas de fiche : leur récolte reste non létale.",
+  "records": [
+    {
+      "enrage": null,
+      "id": "ash_guard",
+      "hp": 55,
+      "power": 10,
+      "armor": 8,
+      "poise_max": 40,
+      "speed_mps": 3.4,
+      "radius_m": 0.5,
+      "aggro_m": 9,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_guard_slash",
+          "name": "Taille de cendre",
+          "range_m": 2.4,
+          "cast_s": 0.7,
+          "cooldown_s": 2,
+          "power_pct": 110,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 90
+          },
+          "telegraph": "porte la main au front, puis lève la lame",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_guard_lunge",
+          "name": "Fente braisée",
+          "range_m": 5,
+          "cast_s": 1.0,
+          "cooldown_s": 8,
+          "power_pct": 170,
+          "shape": {
+            "type": "line",
+            "width_m": 1.2
+          },
+          "telegraph": "main au front, recule d’un pas, pointe basse",
+          "poise": 18,
+          "effects": [
+            {
+              "type": "dash",
+              "distance_m": 4
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Garde de cendre",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "pale",
+          "name": "Garde pâle",
+          "weight": 8,
+          "trait": "Sa braise est presque éteinte. Frappe plus fort, tombe plus vite.",
+          "hp_mult": 0.85,
+          "power_mult": 1.25,
+          "speed_mult": 1.05,
+          "loot_mult": 1.5
+        },
+        {
+          "id": "captain",
+          "name": "Capitaine de cendre",
+          "weight": 3,
+          "trait": "Porte encore un ruban du guet.",
+          "hp_mult": 1.8,
+          "power_mult": 1.25,
+          "speed_mult": 1,
+          "loot_mult": 3
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "keel_crab",
+      "hp": 62,
+      "power": 10,
+      "armor": 26,
+      "poise_max": 46,
+      "speed_mps": 2.6,
+      "radius_m": 0.6,
+      "aggro_m": 7,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {
+        "stone": 1.25
+      },
+      "attacks": [
+        {
+          "id": "ca_crab_pinch",
+          "name": "Pince de quille",
+          "range_m": 2,
+          "cast_s": 0.6,
+          "cooldown_s": 1.8,
+          "power_pct": 105,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 70
+          },
+          "telegraph": "grande pince ouverte",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_crab_slam",
+          "name": "Double frappe",
+          "range_m": 3,
+          "cast_s": 1.1,
+          "cooldown_s": 9,
+          "power_pct": 150,
+          "shape": {
+            "type": "around",
+            "radius_m": 3
+          },
+          "telegraph": "frappe deux fois le sol",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.3,
+              "duration_s": 2,
+              "on": "hit"
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Crabe de quille",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "pearl",
+          "name": "Crabe nacré",
+          "weight": 4,
+          "trait": "Carapace nacrée, recherchée par les artisans.",
+          "hp_mult": 1.25,
+          "power_mult": 1,
+          "speed_mult": 1.1,
+          "loot_mult": 3
+        },
+        {
+          "id": "moss",
+          "name": "Crabe moussu",
+          "weight": 18,
+          "trait": "Une mousse épaisse amortit les coups.",
+          "hp_mult": 1.3,
+          "power_mult": 0.9,
+          "speed_mult": 0.9,
+          "loot_mult": 1.2
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "suture_mite",
+      "hp": 36,
+      "power": 9,
+      "armor": 2,
+      "poise_max": 18,
+      "speed_mps": 4.6,
+      "radius_m": 0.3,
+      "aggro_m": 8,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_mite_leap",
+          "name": "Bond de suture",
+          "range_m": 4,
+          "cast_s": 0.6,
+          "cooldown_s": 2.2,
+          "power_pct": 115,
+          "shape": {
+            "type": "target"
+          },
+          "telegraph": "abdomen contracté",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "dash",
+              "distance_m": 3
+            }
+          ],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Acarien de Suture",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "amber",
+          "name": "Acarien d’ambre",
+          "weight": 12,
+          "trait": "Gorgé de sève.",
+          "hp_mult": 1.4,
+          "power_mult": 1,
+          "speed_mult": 0.85,
+          "loot_mult": 1.6
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "drowned_ringer",
+      "hp": 60,
+      "power": 11,
+      "armor": 6,
+      "poise_max": 34,
+      "speed_mps": 2.8,
+      "radius_m": 0.5,
+      "aggro_m": 13,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_ringer_wave",
+          "name": "Onde de glas",
+          "range_m": 12,
+          "cast_s": 1.3,
+          "cooldown_s": 4,
+          "power_pct": 150,
+          "shape": {
+            "type": "line",
+            "width_m": 1.8
+          },
+          "telegraph": "cloche tournoyante",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_ringer_toll",
+          "name": "Heure noyée",
+          "range_m": 11,
+          "cast_s": 1.6,
+          "cooldown_s": 13,
+          "power_pct": 120,
+          "shape": {
+            "type": "circle",
+            "radius_m": 3
+          },
+          "telegraph": "cloche levée à deux mains",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "status",
+              "status": "slow",
+              "value": 0.4,
+              "duration_s": 3,
+              "on": "hit"
+            }
+          ],
+          "priority": 2,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Sonneur noyé",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "thirteenth",
+          "name": "Sonneur du treizième coup",
+          "weight": 2,
+          "trait": "Sonne une heure qui n’existe pas.",
+          "hp_mult": 1.6,
+          "power_mult": 1.3,
+          "speed_mult": 1,
+          "loot_mult": 4
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "strata_burrower",
+      "hp": 85,
+      "power": 11,
+      "armor": 18,
+      "poise_max": 50,
+      "speed_mps": 3.2,
+      "radius_m": 0.6,
+      "aggro_m": 7,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_burrow_bite",
+          "name": "Morsure de strate",
+          "range_m": 2.2,
+          "cast_s": 0.6,
+          "cooldown_s": 2,
+          "power_pct": 110,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 80
+          },
+          "telegraph": "poussière soulevée",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_burrow_burst",
+          "name": "Surgissement",
+          "range_m": 8,
+          "cast_s": 1.2,
+          "cooldown_s": 10,
+          "power_pct": 165,
+          "shape": {
+            "type": "circle",
+            "radius_m": 2.4
+          },
+          "telegraph": "le sol se bombe sous la cible",
+          "poise": 20,
+          "effects": [
+            {
+              "type": "leap"
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Fouisseur de Strates",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "crystal",
+          "name": "Fouisseur cristallin",
+          "weight": 5,
+          "trait": "Des cristaux poussent entre ses plaques.",
+          "hp_mult": 1.3,
+          "power_mult": 1.1,
+          "speed_mult": 0.95,
+          "loot_mult": 2.5
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "ash_maw",
+      "hp": 125,
+      "power": 12,
+      "armor": 16,
+      "poise_max": 70,
+      "speed_mps": 4.2,
+      "radius_m": 0.8,
+      "aggro_m": 11,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {
+        "frost": 1.35,
+        "fire": 0.6
+      },
+      "attacks": [
+        {
+          "id": "ca_maw_bite",
+          "name": "Mandibules",
+          "range_m": 2.6,
+          "cast_s": 0.6,
+          "cooldown_s": 2,
+          "power_pct": 115,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 90
+          },
+          "telegraph": "mandibules ouvertes",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": "fire",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_maw_charge",
+          "name": "Charge de cendre",
+          "range_m": 10,
+          "cast_s": 1.2,
+          "cooldown_s": 9,
+          "power_pct": 200,
+          "shape": {
+            "type": "line",
+            "width_m": 2
+          },
+          "telegraph": "mandibules vibrantes",
+          "poise": 25,
+          "effects": [
+            {
+              "type": "dash",
+              "distance_m": 9
+            },
+            {
+              "type": "status",
+              "status": "burn",
+              "value": 20,
+              "duration_s": 4,
+              "on": "hit"
+            }
+          ],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": "fire",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Mâche-Cendres",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "obsidian",
+          "name": "Mâche-Cendres d’obsidienne",
+          "weight": 4,
+          "trait": "Carapace noire, éclats tranchants.",
+          "hp_mult": 1.4,
+          "power_mult": 1.15,
+          "speed_mult": 0.95,
+          "loot_mult": 3
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "stray_mask",
+      "hp": 85,
+      "power": 10,
+      "armor": 4,
+      "poise_max": 28,
+      "speed_mps": 4.4,
+      "radius_m": 0.35,
+      "aggro_m": 12,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_mask_dive",
+          "name": "Fondre",
+          "range_m": 7,
+          "cast_s": 0.8,
+          "cooldown_s": 3,
+          "power_pct": 130,
+          "shape": {
+            "type": "line",
+            "width_m": 1
+          },
+          "telegraph": "bascule en arrière",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "dash",
+              "distance_m": 6
+            }
+          ],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Masque errant",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        },
+        {
+          "id": "gilded",
+          "name": "Masque doré",
+          "weight": 5,
+          "trait": "Vient d’un visage célèbre.",
+          "hp_mult": 1.2,
+          "power_mult": 1.1,
+          "speed_mult": 1.15,
+          "loot_mult": 3
+        }
+      ]
+    },
+    {
+      "enrage": null,
+      "id": "erased_scribe",
+      "hp": 125,
+      "power": 10,
+      "armor": 8,
+      "poise_max": 40,
+      "speed_mps": 2.6,
+      "radius_m": 0.5,
+      "aggro_m": 14,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_scribe_line",
+          "name": "Ligne raturée",
+          "range_m": 12,
+          "cast_s": 1.0,
+          "cooldown_s": 3,
+          "power_pct": 125,
+          "shape": {
+            "type": "line",
+            "width_m": 1.4
+          },
+          "telegraph": "plume pointée",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_scribe_mend",
+          "name": "Recopie",
+          "range_m": 12,
+          "cast_s": 2.0,
+          "cooldown_s": 12,
+          "power_pct": 0,
+          "shape": {
+            "type": "ally"
+          },
+          "telegraph": "lettres qui montent du sol",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "heal",
+              "pct": 420
+            }
+          ],
+          "priority": 3,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": [
+        {
+          "id": "base",
+          "name": "Scribe effacé",
+          "weight": 100,
+          "trait": "Apparence habituelle.",
+          "hp_mult": 1,
+          "power_mult": 1,
+          "speed_mult": 1,
+          "loot_mult": 1
+        }
+      ]
+    },
+    {
+      "enrage": {
+        "after_s": 170,
+        "every_s": 10,
+        "power_mult": 1.12,
+        "text": "Les rayonnages tremblent : il n’archive plus, il efface."
+      },
+      "id": "faceless_archivist",
+      "hp": 2700,
+      "power": 12.5,
+      "armor": 14,
+      "poise_max": 420,
+      "speed_mps": 3.0,
+      "radius_m": 0.9,
+      "aggro_m": 16,
+      "leash_m": 30,
+      "boss": true,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_arch_page",
+          "name": "Tranche de page",
+          "range_m": 3,
+          "cast_s": 0.7,
+          "cooldown_s": 2.2,
+          "power_pct": 120,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 120
+          },
+          "telegraph": "registre à plat",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_arch_shelf",
+          "name": "Rayonnage",
+          "range_m": 14,
+          "cast_s": 1.3,
+          "cooldown_s": 8,
+          "power_pct": 190,
+          "shape": {
+            "type": "line",
+            "width_m": 2.6
+          },
+          "telegraph": "une allée de lettres s’allume",
+          "poise": 20,
+          "effects": [],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_arch_seal",
+          "name": "Classement forcé",
+          "range_m": 14,
+          "cast_s": 2.4,
+          "cooldown_s": 20,
+          "power_pct": 260,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "registre ouvert, pages figées",
+          "poise": 10,
+          "effects": [],
+          "priority": 4,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [
+        {
+          "id": "ph_arch_index",
+          "hp_below": 0.5,
+          "text": "Il appelle ses masques.",
+          "summon": [
+            {
+              "creature_id": "stray_mask",
+              "count": 2
+            }
+          ],
+          "power_mult": 1.1,
+          "haste": 0.1
+        }
+      ],
+      "variants": []
+    },
+    {
+      "enrage": {
+        "after_s": 200,
+        "every_s": 10,
+        "power_mult": 1.12,
+        "text": "Tous les masques crient en même temps."
+      },
+      "id": "forget_watcher",
+      "hp": 3700,
+      "power": 14,
+      "armor": 16,
+      "poise_max": 520,
+      "speed_mps": 3.2,
+      "radius_m": 1.1,
+      "aggro_m": 18,
+      "leash_m": 30,
+      "boss": true,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_watch_sweep",
+          "name": "Balayage des masques",
+          "range_m": 3.6,
+          "cast_s": 0.8,
+          "cooldown_s": 2.4,
+          "power_pct": 120,
+          "shape": {
+            "type": "cone",
+            "angle_deg": 150
+          },
+          "telegraph": "épaules basses",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": null,
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_watch_rain",
+          "name": "Pluie d’oubli",
+          "range_m": 14,
+          "cast_s": 1.5,
+          "cooldown_s": 8,
+          "power_pct": 185,
+          "shape": {
+            "type": "circle_each",
+            "radius_m": 2.6
+          },
+          "telegraph": "des cercles pâles sous chacun",
+          "poise": 10,
+          "effects": [],
+          "priority": 2,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_watch_wave",
+          "name": "Onde d’oubli",
+          "range_m": 9,
+          "cast_s": 1.9,
+          "cooldown_s": 16,
+          "power_pct": 290,
+          "shape": {
+            "type": "around",
+            "radius_m": 9
+          },
+          "telegraph": "les masques s’alignent",
+          "poise": 30,
+          "effects": [
+            {
+              "type": "status",
+              "status": "weaken",
+              "value": 0.15,
+              "duration_s": 6,
+              "on": "hit"
+            }
+          ],
+          "priority": 3,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        },
+        {
+          "id": "ca_watch_theft",
+          "name": "Vol de nom",
+          "range_m": 16,
+          "cast_s": 2.6,
+          "cooldown_s": 24,
+          "power_pct": 300,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "un masque prend ton visage",
+          "poise": 10,
+          "effects": [],
+          "priority": 5,
+          "interruptible": true,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [
+        {
+          "id": "ph_watch_faces",
+          "hp_below": 0.66,
+          "text": "Deux visages se détachent.",
+          "summon": [
+            {
+              "creature_id": "stray_mask",
+              "count": 2
+            }
+          ],
+          "power_mult": 1.08,
+          "haste": 0.08
+        },
+        {
+          "id": "ph_watch_bare",
+          "hp_below": 0.33,
+          "text": "Il retire son dernier masque.",
+          "summon": [
+            {
+              "creature_id": "erased_scribe",
+              "count": 1
+            }
+          ],
+          "power_mult": 1.12,
+          "haste": 0.1
+        }
+      ],
+      "variants": []
+    },
+    {
+      "enrage": null,
+      "id": "name_echo",
+      "hp": 55,
+      "power": 6,
+      "armor": 6,
+      "poise_max": 30,
+      "speed_mps": 4.6,
+      "radius_m": 0.4,
+      "aggro_m": 14,
+      "leash_m": 30,
+      "boss": false,
+      "affinity_taken": {},
+      "attacks": [
+        {
+          "id": "ca_echo_strike",
+          "name": "Geste ancien",
+          "range_m": 2.2,
+          "cast_s": 0.4,
+          "cooldown_s": 1.4,
+          "power_pct": 60,
+          "shape": {
+            "type": "target"
+          },
+          "telegraph": "se penche",
+          "poise": 10,
+          "effects": [],
+          "priority": 1,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": true,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0
+        }
+      ],
+      "phases": [],
+      "variants": []
+    }
+  ]
+}

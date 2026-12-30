@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "records": [
+    {
+      "id": "dg_memory_gallery",
+      "zone_id": "memory_gallery",
+      "name": "Galerie des Murmures",
+      "recommended_level": 8,
+      "group_min": 1,
+      "group_target": 3,
+      "group_max": 4,
+      "solo_policy": "allowed_unscaled",
+      "scaling": {
+        "above_target_hp": 0.3,
+        "above_target_power": 0.05,
+        "below_target": "none"
+      },
+      "defeat": "respawn_at_checkpoint",
+      "potions_per_encounter": 1,
+      "time_limit_s": null,
+      "arena_radius_m": 16,
+      "intent": "On peut entrer seul, sans aide ni réduction. À niveau conseillé, un joueur seul échoue ; un joueur très équipé et adroit peut réussir.",
+      "encounters": [
+        {
+          "id": "enc_threshold",
+          "name": "Le seuil",
+          "spawn": [
+            {
+              "creature_id": "stray_mask",
+              "count": 3
+            }
+          ],
+          "checkpoint": false
+        },
+        {
+          "id": "enc_copyists",
+          "name": "Les copistes",
+          "spawn": [
+            {
+              "creature_id": "erased_scribe",
+              "count": 1
+            },
+            {
+              "creature_id": "stray_mask",
+              "count": 2
+            }
+          ],
+          "checkpoint": true
+        },
+        {
+          "id": "enc_archivist",
+          "name": "L’Archiviste sans visage",
+          "spawn": [
+            {
+              "creature_id": "faceless_archivist",
+              "count": 1
+            }
+          ],
+          "checkpoint": true
+        },
+        {
+          "id": "enc_echoing_hall",
+          "name": "La salle qui répète",
+          "spawn": [
+            {
+              "creature_id": "erased_scribe",
+              "count": 2
+            },
+            {
+              "creature_id": "stray_mask",
+              "count": 2
+            }
+          ],
+          "checkpoint": true
+        },
+        {
+          "id": "enc_watcher",
+          "name": "Le Veilleur d’Oubli",
+          "spawn": [
+            {
+              "creature_id": "forget_watcher",
+              "count": 1
+            }
+          ],
+          "checkpoint": true
+        }
+      ]
+    }
+  ]
+}

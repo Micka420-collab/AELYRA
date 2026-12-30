@@ -1,0 +1,800 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "rules": {
+    "personal_loot": true,
+    "roll_authority": "server",
+    "claim_key": "creature_instance:character",
+    "forbidden_rarities": [
+      "mythic"
+    ],
+    "smart_loot_own_class": 0.6,
+    "notes": "Chaque joueur a son propre tirage. pity garantit une pièce après N échecs pour ce palier."
+  },
+  "records": [
+    {
+      "id": "lt_ash_guard",
+      "creature_id": "ash_guard",
+      "gold_min": 1,
+      "gold_max": 2,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.55,
+          "entries": [
+            {
+              "item_id": "cinder_core",
+              "weight": 3,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "ore_fragment",
+              "weight": 5,
+              "min_qty": 1,
+              "max_qty": 2
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "phoenix_saber",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "coral_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "drowned_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gull_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_coat",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_keel_crab",
+      "creature_id": "keel_crab",
+      "gold_min": 0,
+      "gold_max": 2,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.75,
+          "entries": [
+            {
+              "item_id": "keel_plate",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 2
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "phoenix_saber",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "coral_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "drowned_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gull_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_coat",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_suture_mite",
+      "creature_id": "suture_mite",
+      "gold_min": 0,
+      "gold_max": 1,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.5,
+          "entries": [
+            {
+              "item_id": "amber_sap",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_drowned_ringer",
+      "creature_id": "drowned_ringer",
+      "gold_min": 1,
+      "gold_max": 3,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.6,
+          "entries": [
+            {
+              "item_id": "bell_bronze",
+              "weight": 3,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "amber_sap",
+              "weight": 2,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.03,
+          "entries": [
+            {
+              "item_id": "phoenix_saber",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "coral_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "drowned_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gull_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_coat",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_strata_burrower",
+      "creature_id": "strata_burrower",
+      "gold_min": 1,
+      "gold_max": 3,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.7,
+          "entries": [
+            {
+              "item_id": "ore_fragment",
+              "weight": 4,
+              "min_qty": 1,
+              "max_qty": 3
+            },
+            {
+              "item_id": "molt_plate",
+              "weight": 2,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.03,
+          "entries": [
+            {
+              "item_id": "phoenix_saber",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "coral_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "drowned_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gull_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_coat",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_ash_maw",
+      "creature_id": "ash_maw",
+      "gold_min": 2,
+      "gold_max": 5,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.8,
+          "entries": [
+            {
+              "item_id": "ore_fragment",
+              "weight": 3,
+              "min_qty": 1,
+              "max_qty": 3
+            },
+            {
+              "item_id": "ash_salt",
+              "weight": 4,
+              "min_qty": 1,
+              "max_qty": 2
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.04,
+          "entries": [
+            {
+              "item_id": "phoenix_saber",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "coral_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "drowned_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gull_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_coat",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_stray_mask",
+      "creature_id": "stray_mask",
+      "gold_min": 1,
+      "gold_max": 3,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.12,
+          "entries": [
+            {
+              "item_id": "mask_fragment",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.02,
+          "entries": [
+            {
+              "item_id": "phoenix_saber",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "coral_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "drowned_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gull_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_coat",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_erased_scribe",
+      "creature_id": "erased_scribe",
+      "gold_min": 2,
+      "gold_max": 4,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 0.2,
+          "entries": [
+            {
+              "item_id": "mask_fragment",
+              "weight": 3,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "memory_thread",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "gear",
+          "chance": 0.03,
+          "entries": [
+            {
+              "item_id": "phoenix_saber",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "coral_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "drowned_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gull_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_coat",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lt_faceless_archivist",
+      "creature_id": "faceless_archivist",
+      "gold_min": 12,
+      "gold_max": 18,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "memory_thread",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "echo_shard",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "mask_fragment",
+              "weight": 2,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "rare",
+          "chance": 0.35,
+          "entries": [
+            {
+              "item_id": "seam_cleaver",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "strata_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "choir_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "registry_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "current_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gallery_mantle",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ],
+      "pity": {
+        "roll_id": "rare",
+        "after_failures": 4
+      }
+    },
+    {
+      "id": "lt_forget_watcher",
+      "creature_id": "forget_watcher",
+      "gold_min": 18,
+      "gold_max": 28,
+      "rolls": [
+        {
+          "id": "mat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "echo_shard",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 2
+            },
+            {
+              "item_id": "memory_thread",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 2
+            }
+          ]
+        },
+        {
+          "id": "rare",
+          "chance": 0.45,
+          "entries": [
+            {
+              "item_id": "seam_cleaver",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "strata_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "choir_staff",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "registry_bell",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "current_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gallery_mantle",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "epic",
+          "chance": 0.1,
+          "entries": [
+            {
+              "item_id": "oath_needle",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "faultline_axe",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "tidal_memory",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "hollow_toll",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "squall_bow",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "watcher_mantle",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "watcher_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "legendary",
+          "chance": 0.01,
+          "entries": [
+            {
+              "item_id": "thirteenth_stitch",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "mountain_sleep",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "eight_centuries",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "last_name",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "skyline_thread",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "still_night",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            },
+            {
+              "item_id": "last_step_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        }
+      ],
+      "pity": {
+        "roll_id": "epic",
+        "after_failures": 14
+      }
+    }
+  ]
+}
