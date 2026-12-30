@@ -2,7 +2,7 @@
 import random
 import unittest
 
-from server.ledger.books import COMMANDS, FACTS
+from server.ledger.books import COMMANDS, FACTS, HOUR
 from server.ledger.views import VIEWS
 from server.wire import Bad
 from tools.estate.bank import Bank
@@ -570,6 +570,108 @@ class Guard(unittest.TestCase):
     def test_dates_des_cles(self):
         self.assertIsNone(World.day_of("x:1"))
         self.assertEqual(World.day_of("12:7f3a"), 12)
+
+
+class Voices(unittest.TestCase):
+    """Ce que le grand livre tient de la voix : réglages, silences, signalements. Jamais un son, jamais qui a entendu qui."""
+
+    def setUp(self):
+        self.d = Desk()
+        self.crowd = ["c:t%d" % n for n in range(12)]
+        self.d.join(A, B, C, D, *self.crowd)
+        self.d.tell("online", who="c:ada2", name="Ada bis", account="compte de " + A)
+        self.d.seen.clear()
+
+    def shut(self, who):
+        """La dernière chose dite au Royaume sur la voix de cette personne."""
+        rows = [m for name, m in self.d.seen if name == "shut" and m["who"] == who]
+        return rows[-1] if rows else None
+
+    def alarms(self):
+        rows = [m["text"] for name, m in self.d.seen if name == "alarm"]
+        self.d.seen.clear()
+        return rows
+
+    def report(self, who, speaker=A, ago=10_000, **more):
+        return self.d.act(who, "voice.report", speaker, self.d.now - ago, **more)
+
+    def test_reglages_dits_au_royaume(self):
+        d = self.d
+        d.good(d.act(A, "voice.set", True, True))
+        d.good(d.act(A, "voice.mute", B, True))
+        d.good(d.act(A, "voice.block", C, True))
+        want = {"who": A, "muted": [B], "blocked": [C], "voice": True, "foes": True, "silent_ms": 0}
+        self.assertEqual(self.shut(A), want)
+        d.seen.clear()
+        d.tell("online", who=A, name="Ada", account="compte de " + A)
+        self.assertEqual(self.shut(A), want, "redit à chaque arrivée")
+        d.good(d.act(A, "voice.set", False, True))
+        self.assertEqual(self.shut(A), want | {"voice": False, "foes": False}, "fermer la voix retire aussi l’accord donné aux adversaires")
+        self.assertEqual(self.shut(B), None, "la personne coupée n’en sait rien")
+
+    def test_cinq_inconnus_coupent_une_heure_et_l_equipe_est_prevenue_une_fois(self):
+        d = self.d
+        for who in self.crowd[:4]:
+            self.assertEqual(self.report(who), (True, True, ""))
+            self.assertEqual((self.alarms(), d.game.voice.silenced), ([], {}))
+        self.assertEqual(self.report(self.crowd[4], key="0:cinq"), (True, True, ""), "le cinquième n’apprend pas qu’il est le cinquième")
+        for who in (A, "c:ada2"):
+            self.assertEqual(self.shut(who)["silent_ms"], d.now + HOUR, "tous les personnages du compte")
+        said = self.alarms()
+        self.assertEqual(len(said), 1)
+        self.assertIn("Une personne doit relire", said[0])
+        self.assertFalse(any(who in said[0] for who in self.crowd), "l’alarme ne dit pas qui a signalé")
+        again = d.act(self.crowd[4], "voice.report", A, d.now - 10_000, key="0:cinq")
+        self.assertEqual((again, self.alarms()), ((True, False, ""), []), "la même demande renvoyée ne compte pas deux fois")
+        self.assertEqual(d.game.voice.heard, {}, "personne ne garde la liste de qui a entendu qui")
+        self.assertEqual((d.w.audit(), d.b.count["errors"]), ([], 0))
+
+    def test_sans_recu_valable_rien_ne_compte(self):
+        d = self.d
+        far = (False, None, "Tu ne l’as pas entendue récemment")
+        self.assertEqual(self.report(B, recall=True, key="0:faux"), far, "le Royaume n’a pas reconnu le reçu")
+        self.assertEqual(self.report(B, key="0:faux"), far, "un refus ne change plus")
+        self.assertEqual(self.report(B, ago=121_000), far, "deux minutes, pas plus")
+        ahead = self.report(B, ago=-3_000)
+        self.assertEqual(ahead, (True, True, ""), "l’heure du relais avance un peu sur la nôtre : ce n’est pas une fraude")
+        for args in [(), (A,), (None, 0), (A, "hier"), (A, True), (A, 1.5), (A, -1), (A, 2 ** 62), (A, -2 ** 62), ("personne", d.now), ("", d.now), ([], d.now), (A, d.now, "near"), (C, d.now, 1, 2, 3)]:
+            ok, _, why = d.act(C, "voice.report", *args)
+            self.assertTrue(ok or why and "Erreur interne" not in why, (args, why))
+        self.assertEqual((d.game.voice.heard, d.game.voice.silenced, d.b.count["errors"]), ({}, {}, 0))
+
+    def test_une_personne_de_l_equipe_decide(self):
+        d = self.d
+        for who in self.crowd[:5]:
+            self.report(who)
+        self.alarms()
+        d.tell("quiet", who=A, hours=0)
+        self.assertEqual([self.shut(who)["silent_ms"] for who in (A, "c:ada2")], [0, 0])
+        self.assertEqual(self.alarms(), ["Voix de c:ada : rendue."])
+        self.assertEqual(self.report(self.crowd[5]), (True, True, ""))
+        self.assertEqual((d.game.voice.silenced, self.alarms()), ({}, []), "les signalements relus ne recoupent pas la voix qu’on vient de rendre")
+        d.tell("quiet", who="c:ada2", hours=48)
+        self.assertEqual([self.shut(who)["silent_ms"] for who in (A, "c:ada2")], [d.now + 48 * HOUR] * 2)
+        self.assertIn("48 h", self.alarms()[0])
+        d.tell("quiet", who=A, hours=9999)
+        self.assertIn("hors des limites", self.alarms()[0])
+        self.assertEqual(list(d.game.voice.silenced.values()), [d.w.now + 48], "rien n’a changé")
+        d.tell("quiet", who="c:inconnue", hours=1)
+        self.assertIn("inconnu", self.alarms()[0])
+        self.assertEqual((d.w.audit(), d.b.count["errors"]), ([], 0))
+
+    def test_ma_page_de_voix_ne_montre_que_moi(self):
+        d = self.d
+        empty = {"on": False, "foes": False, "level": RULES.voice["rules"]["new_character_level"], "muted": [], "blocked": [], "silent_ms": 0}
+        self.assertEqual(d.good(d.ask(A, "voice")), empty, "coupée par défaut")
+        d.good(d.act(A, "voice.set", True, False))
+        d.good(d.act(A, "voice.mute", B, True))
+        d.good(d.act(A, "voice.block", C, True))
+        self.assertEqual(d.good(d.ask(A, "voice")), empty | {"on": True, "muted": [[B, "Bao"]], "blocked": [[C, "Cleo"]]})
+        self.assertEqual([d.good(d.ask(who, "voice")) for who in (B, C)], [empty] * 2, "ni la personne coupée ni la personne bloquée ne l’apprend")
+        d.tell("quiet", who=A, hours=2)
+        self.assertEqual(d.good(d.ask(A, "voice"))["silent_ms"], d.now + 2 * HOUR)
+        d.wait(hours=3)
+        self.assertEqual(d.good(d.ask(A, "voice"))["silent_ms"], 0)
 
 
 if __name__ == "__main__":

@@ -149,7 +149,8 @@ class Books:
         turned, blame = self.turned.setdefault(who, {}), command == "voice.report"
         if known or not (recall or self.stopped or key in turned):
             answer = self._try(command, lambda: self._report(key, who, *args) if blame else self.game.do(key, who, command, *args))
-            self._after(command, who, args, answer)
+            if not (blame and known):              # l'équipe a déjà été prévenue de ce signalement
+                self._after(command, who, args, answer)
             if blame and answer[0]:                # le Royaume note ce qui est neuf ; « c'était le cinquième » ne sort pas d'ici
                 answer = (True, not known, "")
         else:
