@@ -6,11 +6,27 @@ Cette branche contient le code, les contrôles du lot et les références des re
 
 ## Parcours en jeu
 
-Sous les arches, appuyer sur E pour ramasser le Cœur du quai, puis avancer avec Z et parler à Sylve. Sur le fût au pied des caisses, un cachet de cuivre figure un phare entre deux vagues. Appuyer sur E pour examiner le cerclage et sur F pour changer le suivi de piste. Ramasser le sceau sous la dernière arche et le montrer à Alva. La cible devient alors les gardes de cendre. V change de vue. P commande une éclaircie ou une averse. T fait évoluer le moment de la journée.
+Sous les arches, appuyer sur E pour ramasser le Cœur du quai, puis avancer avec Z jusqu’aux caisses. Sur le fût à leur pied, un cachet de cuivre figure un phare entre deux vagues. Appuyer sur E pour examiner le cerclage et sur F pour changer le suivi de piste. Ramasser le sceau sous la dernière arche et le montrer à Alva, qui répond depuis la fenêtre du phare. La cible devient alors les gardes de cendre. V change de vue. P commande une éclaircie ou une averse. T fait évoluer le moment de la journée.
 
-Soren, Alva, Sylve et Brisequille restent à leurs postes. Chacun a six occupations selon l’heure et la météo. Les routines ajustent le regard, la vitesse de lecture du geste, le titre et une réplique. Le passage par les quatre moments du jour et sous la pluie a été observé en jeu. La brume dense a été contrôlée par test unitaire. Les déplacements autonomes restent à réaliser.
+Kaël et Néria gardent la banque. Chacun a six occupations selon l’heure et la météo, comme Alva, Soren, Sylve et Brisequille, dont les modèles provisoires ont quitté la carte (voir [Distribution](#distribution)). Les routines ajustent le regard, la vitesse de lecture du geste, le titre et une réplique. Le passage par les quatre moments du jour et sous la pluie a été observé en jeu. La brume dense a été contrôlée par test unitaire. Les déplacements autonomes restent à réaliser.
 
 Les parties ordinaires commencent avec 35 pièces et se déroulent en mémoire. Les anciens profils de développement sont préservés. Seuls les essais avec un chemin explicite utilisent la lecture et l’écriture sur disque.
+
+## Distribution
+
+Le 30 décembre 2026, dix personnages et quatre animaux au modèle provisoire sont sortis de la carte. Les fichiers des modèles restent dans le projet, et les rôles restent dans le code.
+
+| Sur le quai | Apparence |
+|---|---|
+| Kwang, Yin et le Voyageur | Les trois voies, d’après l’écran de référence. Le Voyageur porte l’armure d’acier et le bandeau violet, et tient l’arme choisie dans son arsenal |
+| Kaël et Néria | Gardes de la banque, dans une tenue à eux |
+| Alva | Une voix à la fenêtre du phare, pour garder la piste du sceau |
+| Trois gardes de cendre | Rivaux du quai, à remplacer par un modèle terminé |
+| Goéland | Seul animal conservé |
+
+En réserve : Alva, Soren, Sylve, Brisequille, Maëlys, une sentinelle, un veilleur, l’intendante, l’herboriste, le boulanger, le cerf, le renard, le loup et le papillon. Leurs réglages sont dans `tools/orea_01/editor/reserve/Quai-personnages.t3d`, un fichier texte sans maillage ni texture. La banque et les étals gardent leurs fonctions.
+
+Dans Unreal, carte ouverte et hors jeu, `personnages.distribuer()` applique la distribution et `personnages.remettre()` repose les acteurs de la réserve. L’aller et le retour ont été essayés sur la carte : 21 acteurs sur 21 retrouvent la même place, les mêmes matières et les mêmes réglages. Le chemin de la réserve ne doit pas contenir d’espace. Pour rendre son corps à un rôle, remplacer d’abord le maillage dans `guetteurs.py`, puis reposer le poste avec `affecter()` : le jeu reconnaît le corps et la voix seule s’efface.
 
 ## Ressources et reproduction
 
@@ -48,7 +64,7 @@ Dans le projet existant, le contenu de `runtime` correspond au dossier `Content/
 - Le tonneau passe de 10 820 à 1 132 triangles, le seau de 7 252 à 756 et le cachet de 2 178 à 514. Les contrôles d’UV sans recouvrement concernent le canal technique UV1, le canal de rendu conserve ses projections.
 - Deux traces distinctes touchent le fût et le seau. Les tests de proximité des quatre postes ont retrouvé leurs volumes. Examiner l’indice deux fois n’ajoute aucun butin. Après deux prises, le personnage dispose de 240 pièces. Achat de la Maison de la Braise pour 135 pièces, ouverture de la caméra de décoration, dépôt et retrait des 105 pièces, du cristal et du sceau vérifiés en PIE.
 - Le lancement de CompileAllBlueprints limité aux ressources du projet a compilé 50 Blueprints avec zéro erreur et zéro avertissement. Temps du module de compilation de 28,35 s. Aucun exécutable autonome n’a été produit.
-- Les 66 tests unitaires sont passés sous Windows et Linux. Après correction des délais et de la position de départ, le [parcours automatisé](../logs/orea/Quai-Maree.json) a réussi les 18 contrôles dans Unreal. Le test utilise des repositionnements. La marche continue reste à tester.
+- Au 30 décembre 2026, 79 tests unitaires sont passés sous Linux et le [parcours automatisé](../logs/orea/Quai-Maree.json) a réussi 43 contrôles sur 43 dans Unreal, dont l’absence de tout modèle provisoire. Le 29 décembre, le même parcours comptait 18 contrôles. Le test utilise des repositionnements. La marche continue reste à tester.
 - Les trois foyers utilisent désormais une copie masquée du matériau animé. Le test contrôle le matériau en jeu et le mode de fusion dans les trois maisons. Les avertissements de matériau incompatible et de composant audio détruit ont disparu sur cette exécution. Le contrôle visuel des flammes en gros plan reste à faire.
 - Avant la correction des foyers, le même cadre fixe sous la pluie a été mesuré dans l’éditeur à 1 526 × 862 sur RTX 3070 Ti. Avant, 59,50 et 59,64 images/s. Après, 57,81, 58,07 et 57,74 images/s. Les cinq fenêtres durent environ 6,8 s chacune. Les prises de vue sont exclues des mesures. Le coût observé est de 2,8 % sur cette vue. Une machine modeste reste à mesurer.
 - Un avertissement de saturation de la file de marquage des ombres virtuelles hors Nanite apparaît au démarrage du jeu. Les trois réglages expérimentaux ont été restaurés. Examiner en priorité les volumes des maisons et la couverture des personnages dans le profilage suivant.

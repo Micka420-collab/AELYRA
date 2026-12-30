@@ -185,7 +185,7 @@
           "npc_id": "garance",
           "objective": "Écouter les conseils de Garance",
           "dialogue": [
-            {"id": "l01", "speaker": "garance", "text": "Un Lynx des Astres. Ma grand-mère en a vu un, une fois, de dos. Elle en a parlé jusqu’à sa mort. Elle a toujours précisé : « de dos »."},
+            {"id": "l01", "speaker": "garance", "text": "Un Lynx des Astres. Ma grand-mère en a vu un, une fois, de dos. Elle l’appelait Compte-Tours. Elle en a parlé jusqu’à sa mort, et elle a toujours précisé : « de dos »."},
             {"id": "l02", "speaker": "garance", "text": "Laisse la selle d’Honorine ici, elle grince. Lui, il entend pousser l’herbe.", "when": {"flag": ["mount_old_saddle"]}},
             {"id": "l03", "speaker": "garance", "text": "Laisse ta belle selle ici. Personne n’a jamais sellé une bête pareille, et ce n’est pas ce soir qu’on commence.", "when": {"flag": ["mount_new_saddle"]}},
             {"id": "l04", "speaker": "garance", "text": "Ton petit, celui de l’éternuement, pleure à la barrière. Il voudrait venir. Je lui ai dit que c’était une réunion de grands.", "when": {"flag": ["brood_named"]}},

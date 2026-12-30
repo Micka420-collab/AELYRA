@@ -12,7 +12,7 @@
 | `design/data/server_choices.json` | Tempête et mémoire de l'année : options, seuils et issues. |
 | `design/data/world_state.json` | Compteurs du serveur que les quêtes font évoluer. |
 | `design/data/lexicon.json` | Le mot affiché pour `{titan}` et `{titans}`. |
-| `design/data/dungeon_stories.json` | Salles, boss, détails de la semaine et secrets des douze donjons. La difficulté et le butin sont dans `dungeons.json`. |
+| `design/data/dungeon_stories.json` | Salles, boss, détails de la semaine et secrets des douze donjons. La difficulté et le butin sont dans `dungeons.json`, sous le même nom. |
 | `design/data/missions.json` | Missions du tableau hebdomadaire, avec les règles du tableau en tête de fichier. |
 | `design/data/meetings.json` | Rencontres qui remplacent l'imprévu d'une mission déjà vécue. |
 | `design/data/ruins.json` | Stèle, cœur et voix des 36 ruines, avec les règles du carnet en tête de fichier. Les lieux et les noms viennent de la carte. |
@@ -40,6 +40,31 @@ Chaque texte a une clé stable, par exemple `q_bell.clue.share_clue.r01`. La fon
 - Changer de voie au milieu de « Trois mensonges » ramène à la première étape de la nouvelle voie, sans bloquer.
 - L'or et le nombre d'objets ne dépendent jamais d'un choix.
 
+## Les donjons et leurs boss
+
+Un donjon porte le même nom dans l'histoire et dans `dungeons.json`, avec un sous-titre à afficher en dessous (`subtitle`). Un boss a un seul identifiant et une seule fiche de combat, mais parfois deux noms :
+
+- `quest_name` est le nom de la quête, où l'on affronte la personne elle-même. C'est celui de `creatures.json`.
+- `name` est le nom de chaque semaine ensuite, où l'on affronte ce qui en est resté.
+- Quand `quest_name` est absent, `name` sert toujours. Le contrôle refuse tout autre écart.
+
+`tell` dit comment le boss se bat. Pour le Casque rouge, le Gardien de la chaîne, le Chœur noyé, l'Écho de la balise et le Premier Coup, le combat joue déjà cette règle. Pour les dix autres, il en reprend les mots et les gestes annoncés, mais pas la règle. Une proposition simple pour chacun, à écrire dans le champ `trait` de `creature_combat.json` et à régler en combat :
+
+| Boss | Ce que le récit annonce | Règle proposée |
+|---|---|---|
+| `forget_watcher` | Il efface un allié. Ce que l'on nomme revient. | Une personne de l'équipe disparaît aux yeux des autres jusqu'à ce que quelqu'un vienne à trois mètres d'elle. |
+| `thousand_faces` | L'équipe doit se partager les noms. | Une interruption ne compte que si elle vient d'une autre personne que la précédente. |
+| `slope_mother` | Chaque œuf calé l'apaise. | Des œufs roulent vers le bord. Se placer dessus les arrête, et chaque œuf arrêté réduit sa puissance. |
+| `lock_warden` | On ouvre plus de choses qu'il n'a de mains. | Trois leviers et deux mains : tenir les trois en même temps le laisse sans garde. |
+| `absent_host` | Il grandit à chaque assiette refusée. | Une assiette partagée à deux ne blesse personne. Une assiette évitée le renforce. |
+| `oath_clerk` | Il retire un mot et le geste qui va avec. | Une compétence se verrouille jusqu'à ce que deux personnes utilisent la même en moins d'une seconde. |
+| `rust_knot` | Il ne pousse que si personne ne le regarde. | Il se soigne quand aucune personne debout n'est tournée vers lui. |
+| `furnace_foreman` | Il refait ses gestes dans l'ordre. | Ses attaques suivent un ordre fixe, toujours le même, au lieu d'être choisies. |
+| `last_vigil` | Un pas en avant, un pas en arrière, jamais trois. | Elle ne quitte pas son poste et ne poursuit personne au-delà de deux pas. |
+| `bridge_keeper` | Il retire la planche où l'on va poser le pied. | Chaque planche tombée laisse un trou pour le reste du combat. |
+
+Seul, une règle qui demande deux personnes se joue autrement : l'assiette et le mot se rendent avec une esquive réussie, l'allié effacé n'existe pas, et l'interruption compte toujours.
+
 ## Le tableau des missions
 
 `tools/story/missions.py` affiche chaque semaine le même tableau pour tout le serveur. Il ne tire rien au hasard : à graine, semaine, issues et tableaux passés identiques, il rend le même résultat.
@@ -59,11 +84,22 @@ Chaque texte a une clé stable, par exemple `q_bell.clue.share_clue.r01`. La fon
 
 - Il rend, dans l'ordre, la première scène qu'au moins une personne présente n'a pas entendue. S'il n'en reste pas, il ne rend rien, et le jeu se tait.
 - Une scène est la même pour toute la passerelle. Elle ne dépend donc jamais d'une voie, d'une conviction ou d'un choix personnel.
-- Une scène dont la période est passée ne se joue plus. Qui arrive tard entend la suite, sans contradiction avec ce qui se voit.
+- Une scène se ferme dès qu'une autre a changé ce que l'on y voit : la chaussure seule disparaît quand quelqu'un l'a mise. Qui arrive tard entend la suite, et ne fait jamais revenir en arrière le reste de la passerelle.
 - Sur une même piste, les deux villes ne se rencontrent jamais : `at` dit laquelle des deux se tient à la halte.
 - La fiche d'un Titan se remplit avec les quêtes. Une fiche dont personne n'a parlé n'est pas affichée, pour ne pas révéler qu'elle existe.
+- Une marche peut réécrire une partie de la fiche tant qu'elle dure : ce que l'on voit de loin, le pas, la coutume, le marché, les maisons, la barque. La fiche ne dit donc jamais le contraire de ce que montre la carte.
 
 Quand la table de la Ronde est présente, le contrôle compare les deux : mêmes villes en marche, mêmes zones, mêmes arrêts, et les paires qui ne se voient jamais sur la même piste.
+
+## Lire l'année dans un navigateur
+
+`python -m tools.story.page` construit le lecteur dans `build/lecteur`. C'est un outil de relecture, pas le jeu : on choisit une voie, on joue les quêtes, on vote, on lit les ruines et l'on écoute les croisements, sans combat ni Unreal. On peut avancer d'un coup jusqu'à un chapitre, revenir en arrière et répondre autrement.
+
+- La page n'appelle aucun service et ne garde rien quand on la ferme. Elle affiche les textes comme du texte, jamais comme du code.
+- Ses règles sont celles du moteur de référence, portées en JavaScript. Un essai joue 24 années au hasard des deux côtés et compare chaque réplique, chaque tableau de missions, chaque fiche et chaque croisement.
+- Un autre essai joue une année entière par voie en cliquant sur les vrais boutons. Il s'arrête au premier écran sans titre, au premier bouton vide et à la première donnée brute.
+- Les espaces devant « ? », « ! », « : », « ; » et à l'intérieur des guillemets sont ordinaires dans les données et insécables à l'affichage. L'interface du jeu devra faire de même.
+- Elle contient toute l'année. Ne la partager qu'avec qui peut lire la fin.
 
 ## Protéger l'histoire
 
@@ -105,5 +141,7 @@ python -m tools.story.check
 python -m tools.story.render --check
 python -m unittest discover -s tests/story -t .
 ```
+
+Les essais du lecteur demandent Node.js. Sans lui, ils sont sautés.
 
 Le premier contrôle joue toutes les voies et tous les choix, avec chaque quête annexe faite ou non, puis affiche une année de tableaux pour chaque histoire de serveur qui les change. Il échoue si une étape, une réplique, une option, une mission ou une rencontre ne peut jamais apparaître. Il ne juge ni le rythme, ni l'équilibrage, ni l'intégration dans Unreal.

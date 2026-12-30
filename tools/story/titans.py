@@ -15,17 +15,19 @@ from .data import VOIES, WEEKS
 from .engine import State, World, matches
 from .explore import check, world_at
 
-KINDS = {"ring": "Sur Le Sillon", "still": "Arrêtée", "lying": "Couchée", "sunken": "Sous la mer", "offshore": "Au large"}
+KINDS = {"ring": "Sur Le Sillon", "still": "Arrêtée", "lying": "Couchée", "sunken": "Sous la mer", "surface": "À fleur d’eau",
+         "offshore": "Au large"}
 MEET = {"mole", "hand", "trace"}
 AFTER_VISIT = ("people", "custom", "market", "home", "ferry")
 ANYONE = State(voie=VOIES[0])
 LAST_CHAPTER = WEEKS - 9  # chaque paire doit encore avoir quelque chose à dire dans les dix dernières semaines
 
 
-def card(titan, done, rules):
+def card(titan, done, rules, world):
     """Fiche qui se remplit : de loin d'abord, la ville après une visite, le mot et le secret quand l'histoire les rend.
 
     None tant que personne n'en parle : une fiche vide révélerait déjà qu'il y a quelque chose à trouver.
+    La marche du moment peut en réécrire une partie : une ville guérie ne tousse plus, une ville couchée n'a plus de file.
     """
     if titan["seen"] and titan["seen"] not in done:
         return None
@@ -33,7 +35,8 @@ def card(titan, done, rules):
     known += AFTER_VISIT if titan["visit"] in done else ()
     known += ["word"] if rules["word_quest"] in done else ()
     known += ["secret"] if titan["unveil"] in done else ()
-    return {key: titan[key] for key in known if titan[key]}
+    today = titan | {key: text for key, text in walk(titan, world).items() if key in titan and text}
+    return {key: today[key] for key in known if today[key]}
 
 
 def now(rows, world):
@@ -94,10 +97,10 @@ def check_cards(data, graph):
         check([graph.week(q) for q in path] == sorted(graph.week(q) for q in path), f"{name} : le secret passe avant la visite")
         check(t["walk"] and all(row["kind"] in KINDS and set(row["when"] or ()) <= {"outcome", "undecided"} for row in t["walk"]),
               f"{name} : marche inconnue, ou qui dépend d'une seule personne")
-        early = ["far", "gait"] if not t["seen"] else []
+        check(all(t[k] for row in t["walk"] for k in row if k in t and row[k]), f"{name} : une marche réécrit ce que la fiche ne dit pas")
+        early = ["text", "far", "gait"] if not t["seen"] else []
         early += AFTER_VISIT if graph.week(t["visit"]) <= graph.week(hidden["quest"]) else ()
-        early = [t[k] or "" for k in early] + [row["text"] for row in t["walk"] if not t["seen"]]
-        check(not any(hidden["word"] in text for text in early), f'{name} : dit trop tôt « {hidden["word"]} »')
+        check(not any(hidden["word"] in (row.get(k) or "") for row in (t, *t["walk"]) for k in early), f'{name} : dit trop tôt « {hidden["word"]} »')
     for label, text in rules["terms"].items():
         texts.check_text(f"titans.terms.{label}", text, data["lexicon"]["tokens"], 48)
 
