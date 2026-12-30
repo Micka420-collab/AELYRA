@@ -1,7 +1,7 @@
 """Joue le Royaume devant le grand livre : heure, présences, demandes et faits. Chaque message passe par le contrat, comme en vrai."""
 from tools.estate.world import Rules
 
-from server.ledger.books import HOUR, Books
+from server.ledger.books import COMMANDS, HOUR, Books
 from server.wire import Contract
 
 CONTRACT, RULES = Contract(), Rules.load()
@@ -39,6 +39,12 @@ class Desk:
     def act(self, who, command, *args, key=None):
         self.n += 1
         return self.did(self.tell("act", n=self.n, who=who, key=key or self.key(), command=command, args=list(args)))
+
+    def agree(self, dungeon, *people):
+        """Chaque équipier accepte ce donjon, là où les règles le demandent."""
+        for who in people:
+            if "dungeon.ready" in COMMANDS:
+                self.good(self.act(who, "dungeon.ready", dungeon))
 
     def ask(self, who, view, *args):
         self.n += 1

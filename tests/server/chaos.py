@@ -22,11 +22,11 @@ SLOTS = {                                          # commande -> de quoi remplir
     "bank.deposit": "gold", "bank.withdraw": "gold", "bank.guard": "flag", "bank.send": "person gold fee motive", "bank.cancel": "sent",
     "coffer.open": "side name", "coffer.put": "coffer item few", "coffer.take": "coffer item few", "coffer.share": "coffer person right", "coffer.grow": "coffer", "coffer.close": "coffer",
     "truce.damage": "scope flag", "meal.eat": "meal", "market.sell_item": "item few gold", "market.sell_animal": "animal gold", "market.cancel": "listing", "market.buy": "listing price courier",
-    "market.buyback": "item few", "market.shop": "item few", "craft.make": "recipe few", "dungeon.enter": "dungeon flag", "dungeon.leave": "", "tide.reach": "nest", "tide.gather": "", "tide.row": "",
+    "market.buyback": "item few", "market.shop": "item few", "craft.make": "recipe few", "dungeon.ready": "dungeon", "dungeon.enter": "dungeon flag", "dungeon.leave": "", "tide.reach": "nest", "tide.gather": "", "tide.row": "",
     "tide.haul": "", "works.give": "work gold", "gear.repair": "", "feast.fit": "part_boat", "feast.light": "few", "trail.claim": "unique", "voice.set": "flag flag", "voice.mute": "person flag",
     "voice.block": "person flag", "voice.talk": "mode", "voice.hush": "", "voice.report": "person",
 }
-assert set(SLOTS) == set(COMMANDS)
+assert set(COMMANDS) <= set(SLOTS), set(COMMANDS) - set(SLOTS)
 
 
 class Chaos:

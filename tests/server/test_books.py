@@ -157,6 +157,7 @@ class Dungeon(unittest.TestCase):
         d.join(A, B, C, level=40, zone="memory_gallery")
         for who in (A, B, C):
             d.tell("party", who=who, party=7)
+        d.agree(self.ROOM, B, C)
         self.run_ = d.good(d.fact(A, "do", "dungeon.enter", [self.ROOM, False]))
         self.run = d.b.x.runs[self.run_]
         for who in (A, B, C):
