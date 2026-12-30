@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Version légère d'une forme sculptée : réduction, recalage sur la forme fine, coupe en régions et dépliage."""
 from __future__ import annotations
 

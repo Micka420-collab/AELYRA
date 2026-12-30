@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """AELYRA • les pièces d'interface plates : boutons, cadres, onglets, liserés, icônes d'or.
 
 À quoi il sert : déclare ses propres planches, au même format que `planches.py` du kit, et les

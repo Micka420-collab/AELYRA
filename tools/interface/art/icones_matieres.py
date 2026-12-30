@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """AELYRA • icônes d'objets, lot 3 : ressources, vivres, matières, quêtes, nourriture,
 évolutions et apparences de monture, plus la bourse d'or (`or.png`).
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Oréa • le livre du journal de voyage et la table de taverne, en deux images superposables.
 
     python livre.py --kit DOSSIER_DU_KIT --travail DOSSIER --sortie DOSSIER \\
