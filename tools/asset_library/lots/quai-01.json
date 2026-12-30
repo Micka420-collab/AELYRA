@@ -13,7 +13,7 @@
   "Neige": {"source": "snow_02", "definition": "2k", "carreau_m": 2.0, "relief_conseille_m": 0.05, "gain": [1.36, 1.38, 1.4], "saturation": 1.0, "redresser": true, "usage": "Replats des montagnes, à répéter à plus grande échelle au loin"},
   "EcorceErable": {"source": "trident_maple_bark", "definition": "2k", "carreau_m": 1.8, "relief_conseille_m": 0.02, "gain": [1.1, 1.06, 1.0], "saturation": 0.9, "usage": "Troncs des érables"},
   "EcorceResineux": {"source": "pine_bark", "definition": "2k", "carreau_m": 2.0, "relief_conseille_m": 0.03, "gain": [0.95, 0.98, 0.95], "saturation": 0.8, "usage": "Troncs des épicéas"},
-  "Ardoise": {"source": "roof_slates_03", "definition": "2k", "carreau_m": 3.0, "relief_conseille_m": 0.02, "gain": [0.82, 0.95, 1.12], "saturation": 1.1, "usage": "Toits bleu ardoise d'Oréa"},
+  "Ardoise": {"source": "grey_roof_tiles_02", "definition": "2k", "carreau_m": 1.5, "relief_conseille_m": 0.02, "gain": [0.82, 0.95, 1.12], "saturation": 1.1, "usage": "Toits bleu ardoise d'Oréa"},
   "Toile": {"source": "rough_linen", "definition": "2k", "carreau_m": 0.27, "relief_conseille_m": 0.001, "gain": [1.0, 1.0, 1.0], "saturation": 0.0, "usage": "Auvents : trame neutre, la rayure se teinte dans le matériau"}
  }
 }
