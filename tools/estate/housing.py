@@ -4,7 +4,7 @@ Les terrains sont instanciés : aucun n'est jamais épuisé, personne ne paie de
 loyer et rien n'est saisi. Une maison appartient à une ville : elle voyage avec
 son titan et attend son propriétaire. On peut en avoir une par ville. Un aménagement est accepté en entier ou refusé.
 """
-from math import cos, isfinite, radians, sin
+from math import cos, radians, sin
 
 from .herd import Pen
 from .world import need
@@ -100,7 +100,7 @@ class Estates:
         else:
             limit = self.r["own_max"][kind]
         need(len(same) < limit, "Tu possèdes déjà ce type de domaine")
-        self.w.pay(owner, None, price, "estate_buy")
+        self._pay(actor, owner, price, "estate_buy")
         e = Estate(self.w.serial("e"), plot_id, offer["id"], owner, price)
         for room in offer.get("rooms", ()):
             if room["price_gold"] == 0:
@@ -111,6 +111,11 @@ class Estates:
         if kind == "guild_hq":
             self.w.put(self.guilds.guilds[owner[2:]], "hq", e.id)
         return e.id
+
+    def _pay(self, actor, owner, gold, why):
+        if owner.startswith("g:"):                 # bâtir avec le trésor entame la même limite qu'un retrait
+            self.guilds.spend(actor, self.guilds.guilds[owner[2:]], gold)
+        self.w.pay(owner, None, gold, why)
 
     def city(self, e):
         return self.cities.of_zone.get(self.w.rules.plots[e.plot]["zone_id"])
@@ -128,7 +133,7 @@ class Estates:
         e = self.mine(actor, eid, "build")
         after = next((o for o in self.w.rules.offers.values() if o.get("upgrade_from") == e.offer), None)
         need(after is not None, "Ce domaine a déjà sa plus grande taille")
-        self.w.pay(e.owner, None, after["price_gold"], "estate_upgrade")
+        self._pay(actor, e.owner, after["price_gold"], "estate_upgrade")
         e.offer, e.paid = after["id"], e.paid + after["price_gold"]
         return e.offer
 
@@ -136,7 +141,7 @@ class Estates:
         e = self.mine(actor, eid, "build")
         room = self._room(e, room_id)
         need(room_id not in e.rooms, "Cette pièce existe déjà")
-        self.w.pay(e.owner, None, room["price_gold"], "estate_room")
+        self._pay(actor, e.owner, room["price_gold"], "estate_room")
         e.paid += room["price_gold"]
         e.rooms[room_id] = self._bare()
 
@@ -149,7 +154,7 @@ class Estates:
         """Rend le terrain contre une part du prix. Les meubles reviennent au propriétaire."""
         e = self.mine(actor, eid, "promote")
         need(e.offer != "nook", "L’alcôve est à toi pour toujours")
-        need(not any(a.pen == eid for a in self.herd.animals.values()), "Déplace d’abord les animaux")
+        need(not self.herd.inside(eid), "Déplace d’abord les animaux")
         for room in e.rooms.values():
             for item_id, *_ in room["layout"]:
                 self.w.move(None, e.owner, item_id, 1, "unfurnish")
@@ -181,7 +186,7 @@ class Estates:
         out, solid, rugs = [], [], []
         for row in layout:
             need(type(row) in (list, tuple) and len(row) == 4 and type(row[0]) is str and
-                 all(type(v) in (int, float) and isfinite(v) and abs(v) <= 1000 for v in row[1:]), "Aménagement illisible")
+                 all(type(v) in (int, float) and abs(v) <= 1000 for v in row[1:]), "Aménagement illisible")
             item_id, x, z, yaw = row[0], *(round(float(v), 3) for v in row[1:])
             piece = self.w.rules.furniture.get(item_id)
             need(piece is not None, "Ce n’est pas un meuble")

@@ -154,6 +154,8 @@ struct Unit {
     double dash_x = 0, dash_y = 0, dash_until = -1;
     double dealt = 0, healed = 0, taken = 0;
     bool alive = true, dashing = false, acting = false;
+    bool gone = false;  // sortie du combat ou place rendue, et non tombée : aucune technique ne la rappelle
+    int caller = 0;     // créature dont une phase l'a fait venir : elle repart quand celle-ci renonce
     // L'hôte fournit lui-même x, y, fx et fy, et reste seul juge de la vitesse permise. Le moteur ne déplace, ne tourne et ne
     // pousse plus cette unité ; il décide encore quand son élan (dash_x, dash_y, dash_until) se termine.
     bool driven = false;
@@ -209,7 +211,7 @@ public:
     // Rend la place d'une unité morte au prochain ajout, entre deux pas. Faux si elle vit, si elle est déjà rendue, ou si un
     // état, un sol, un geste ou une invocation se réfère encore à elle : redemander plus tard. Son uid pourra resservir.
     bool release(int uid);
-    // Fait sortir une unité vivante sans la tuer : ni mort, ni cadavre, ni butin. Ses invocations partent avec elle.
+    // Fait sortir une unité sans la tuer : ni mort, ni cadavre, ni butin. Ses invocations partent avec elle. Événement « leave ».
     void withdraw(int uid);
     int outcome() const;  // 0 en cours, 1 victoire, 2 défaite
     double now() const { return tick * dt_; }

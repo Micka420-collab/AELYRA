@@ -63,6 +63,7 @@ class Unit:
         self.power = float(stats["power"])
         self.radius = stats.get("radius", .4)
         self.alive = True
+        self.gone = False           # sortie du combat, et non tombée : aucune technique ne la rappelle
         self.wish = (0.0, 0.0)
         self.endurance = 100.0
         self.spent_at = -99.0
@@ -92,6 +93,7 @@ class Unit:
         self.echoes = []            # canon : reprises à venir (heure, visé, force)
         self.sung_at, self.hush_ready = -1.0, 0.0
         self.owner = None
+        self.caller = None          # créature dont une phase l'a fait venir : elle repart quand celle-ci renonce
         self.expires = None
         self.intents = 0
         self.dealt = self.healed = self.taken = 0.0
@@ -192,9 +194,9 @@ class Combat:
         unit = self._accept(uid)
         if unit is None or not finite(dx) or not finite(dy):
             return False, "refusé"
-        n = math.sqrt(min(dx * dx + dy * dy, 1e12)) if abs(dx) < 1e6 and abs(dy) < 1e6 else None
-        if n is None:
+        if abs(dx) >= 1e6 or abs(dy) >= 1e6:
             return False, "refusé"
+        n = math.sqrt(dx * dx + dy * dy)
         unit.wish = (dx / n, dy / n) if n > 1 else (float(dx), float(dy))
         return True, "ok"
 
@@ -290,7 +292,7 @@ class Combat:
         if shape == "ally":
             target = target or unit
             revives = any(e["type"] == "revive" for e in ab["effects"])
-            if not self.friendly(unit, target) or not (target.alive or (revives and target.kind == "player")):
+            if not self.friendly(unit, target) or not (target.alive or (revives and target.kind == "player" and not target.gone)):
                 return False, "cible invalide"
         elif shape == "target":
             if target is None or not target.alive or not self.hurts(unit, target):
@@ -447,7 +449,7 @@ class Combat:
             self._heal(unit, unit, dealt * e["ratio"])
         elif kind == "revive":
             for t in targets:
-                if not t.alive and t.kind == "player":
+                if not t.alive and not t.gone and t.kind == "player":
                     t.alive, t.hp = True, t.hp_max * e["hp_ratio"]
                     t.statuses.clear()
                     t.action = t.dash = None
@@ -729,6 +731,8 @@ class Combat:
         old, until = t.statuses.get(kind), self.now + duration
         if old and old.value > value and old.until > self.now:
             return  # un effet plus faible ne remplace pas un effet plus fort
+        if old and kind in HARD_CONTROL:
+            until = max(until, old.until)      # un second étourdissement, plus court, ne libère jamais plus tôt
         row = Status(kind, value, until, unit.uid, self.now)
         if old:
             row.next_tick = min(row.next_tick, old.next_tick)  # renouveler ne retarde pas la prochaine morsure
@@ -750,6 +754,26 @@ class Combat:
         for u in self.units.values():
             u.threat.pop(t.uid, None)
         self.emit("death", uid=t.uid, by=killer.uid if killer else None)
+
+    def withdraw(self, uid):
+        """Fait sortir une unité sans la tuer : ni mort, ni cadavre, ni butin. Personne ne peut la rappeler."""
+        gone = self.units.get(uid)
+        if gone is None or gone.gone:
+            return
+        fallen, gone.alive, gone.gone = not gone.alive, False, True
+        if fallen:
+            return
+        gone.action = gone.dash = None
+        gone.statuses.clear()
+        gone.echoes.clear()
+        gone.threat.clear()
+        gone.shield = 0.0
+        for u in self.units.values():
+            u.threat.pop(uid, None)
+        self.emit("leave", uid=uid)
+        for u in list(self.units.values()):
+            if u.alive and u.owner == uid:
+                self.withdraw(u.uid)
 
     # -- créatures ------------------------------------------------------------
     def _choose_target(self, unit):
@@ -783,7 +807,7 @@ class Combat:
                     for _ in range(row["count"]):
                         n += 1
                         side = 1 if n % 2 else -1
-                        self.add_creature(self.ref.creature(row["creature_id"], power_mult=1), unit.x, unit.y + side * (2 + n // 2), unit.team)
+                        self.add_creature(self.ref.creature(row["creature_id"], power_mult=1), unit.x, unit.y + side * (2 + n // 2), unit.team).caller = unit.uid
         rage = unit.stats["enrage"]
         if unit.threat and unit.engaged is None:
             unit.engaged = self.now
@@ -803,6 +827,9 @@ class Combat:
             unit.threat.clear()
             unit.statuses.clear()
             self.emit("reset", uid=unit.uid)
+            for u in list(self.units.values()):
+                if u.alive and u.caller == unit.uid:
+                    self.withdraw(u.uid)
             return
         target = self._choose_target(unit)
         if target is None:

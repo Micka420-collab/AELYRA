@@ -123,7 +123,8 @@
       "time_limit_s": null,
       "arena_radius_m": 16,
       "entrance_zone_ids": [
-        "orea_underways"
+        "orea_underways",
+        "orea_quay"
       ],
       "loot_lock_h": 20,
       "story_mode": null,
@@ -842,7 +843,8 @@
       "time_limit_s": null,
       "arena_radius_m": 15,
       "entrance_zone_ids": [
-        "halmyre_gate"
+        "halmyre_gate",
+        "halmyre_roofs"
       ],
       "loot_lock_h": 20,
       "story_mode": {

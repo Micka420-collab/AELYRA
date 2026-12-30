@@ -154,6 +154,7 @@ class DungeonTest(Rare):
             self.w.levels[who] = 14
             self.g.truces.enter(who, "silent_city")
             self.g.truces.set_party(who, "p4")
+            self.do(who, "dungeon.ready", "dg_absent_house")
         rid = self.do(party[0], "dungeon.enter", "dg_absent_house", False)
         full = self.w.apply(self.x.begin, rid)
         hp = max(u.hp_max for u in full.units.values() if u.kind != "player")
