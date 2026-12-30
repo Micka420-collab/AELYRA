@@ -60,6 +60,7 @@ class Effets(unittest.TestCase):
         self.refused({"coup": {"couches": [{**layer, "copies": 5000}]}}, "faux")
         self.refused({"coup": {"couches": [{"forme": "panneau", "matiere": "pierre", "ou": "pointe", "vie": 0.2}]}}, "ne va que sur un solide")
         self.refused({"coup": {"couches": [{**layer, "matiere": "dechirure"}]}}, "ne va que sur : arc")
+        self.refused({"coup": {"couches": [{**layer, "matiere": "couture"}]}}, "se disputent une case")
 
 
 if __name__ == "__main__":
