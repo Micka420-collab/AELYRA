@@ -107,13 +107,15 @@ Le jeu commence comme ça, le soir de ton arrivée. Il y a trois réponses. Ouvr
 
 > « Une ville qui marche a toujours besoin de gens éveillés. »
 
-| | Ta classe | Ce qu’on dit de toi |
-|:-:|:--|:--|
-| <img src="docs/readme/objet-iron-suture.webp" width="56" alt="Épée"> | **Bretteur des Plis** | Lit les coups, garde, riposte, puis achève. |
-| <img src="docs/readme/objet-strata-axe.webp" width="56" alt="Hache"> | **Brise-Strate** | Lent et massif, casse les armures et la posture. |
-| <img src="docs/readme/objet-echo-staff.webp" width="56" alt="Bâton de magie"> | **Tisse-Écho** | Soigne, protège et couvre le sol d’échos. |
-| <img src="docs/readme/objet-name-bell.webp" width="56" alt="Cloche"> | **Nécromancien des Noms** | Raye les noms des vivants et rappelle l’écho des oubliés. |
-| <img src="docs/readme/objet-rib-bow.webp" width="56" alt="Arc"> | **Archer des Courants** | Garde la distance, marque la proie, perce la mêlée. |
+Ton arme fait ta classe, et voici ce qu’on dit de toi.
+
+<table>
+<tr><td width="100" align="center"><img src="docs/readme/objet-iron-suture.webp" width="72" alt="Épée"></td><td><b>Bretteur des Plis</b><br>Lit les coups, garde, riposte, puis achève.</td></tr>
+<tr><td width="100" align="center"><img src="docs/readme/objet-strata-axe.webp" width="72" alt="Hache"></td><td><b>Brise-Strate</b><br>Lent et massif, casse les armures et la posture.</td></tr>
+<tr><td width="100" align="center"><img src="docs/readme/objet-echo-staff.webp" width="72" alt="Bâton de magie"></td><td><b>Tisse-Écho</b><br>Soigne, protège et couvre le sol d’échos.</td></tr>
+<tr><td width="100" align="center"><img src="docs/readme/objet-name-bell.webp" width="72" alt="Cloche"></td><td><b>Nécromancien des Noms</b><br>Raye les noms des vivants et rappelle l’écho des oubliés.</td></tr>
+<tr><td width="100" align="center"><img src="docs/readme/objet-rib-bow.webp" width="72" alt="Arc"></td><td><b>Archer des Courants</b><br>Garde la distance, marque la proie, perce la mêlée.</td></tr>
+</table>
 
 **12 donjons.** Onze te laissent entrer sans compagnie. Aucun ne devient plus facile pour autant.
 
@@ -152,6 +154,8 @@ Elles font le tour d’Oréa en quatre heures, en temps réel. À chaque heure p
 <p align="center"><sub>Calculé par le code du jeu. Une seconde ici, six minutes dans le jeu.</sub></p>
 
 Le jeu n’est pas ouvert, mais cette horloge tourne déjà, sur l’heure réelle. Regarde la tienne : si les minutes sont entre 1 et 10, deux passerelles sont posées en ce moment.
+
+<sub>Là où l’heure est décalée de trente minutes, comme en Inde ou aux Marquises, c’est entre 31 et 40. Au Népal, entre 46 et 55.</sub>
 
 <table>
 <tr><th align="left" scope="row">Ostrelle</th><td>Le marché ouvre à sept heures et ferme à midi, au milieu d’une phrase s’il le faut. On finit la phrase le lendemain.</td></tr>
@@ -202,11 +206,11 @@ Recharge la page, [retourne sur le quai](#le-quai), et ne quitte pas des yeux la
 ## Où en est le jeu, vraiment
 
 <p align="center">
-  <img src="docs/readme/capture-banque.webp" width="400" alt="La place de la banque : une façade à colombages, des jardinières fleuries et une rose des vents en mosaïque.">
-  <img src="docs/readme/capture-etal.webp" width="400" alt="Un étal de fioles au bord du quai, des lanternes, un coffre et des montagnes enneigées au loin.">
+  <img src="docs/readme/capture-banque.webp" width="400" alt="La façade de la banque : un balcon fleuri, une bannière au soleil d’or et deux lanternes allumées.">
+  <img src="docs/readme/capture-ponton.webp" width="400" alt="Le bord du ponton : une boussole dorée flotte au-dessus d’un tonneau, devant un bac de fleurs. Un étal à droite, des montagnes enneigées au loin.">
 </p>
 
-<p align="center"><sub>Deux vraies captures, recadrées : le quai d’Oréa dans l’éditeur Unreal, le 30 décembre 2026.</sub></p>
+<p align="center"><sub>Deux vraies captures, recadrées : le quai d’Oréa dans l’éditeur Unreal, le 30 décembre 2026. La boussole se ramasse déjà.</sub></p>
 
 <table>
 <tr><th align="left" scope="row">Tourne déjà</th><td>Le quai d’Oréa, dans l’éditeur Unreal, sur notre poste. On s’y promène de jour, de nuit et sous la pluie, on y suit une première piste et on y achète une maison.</td></tr>

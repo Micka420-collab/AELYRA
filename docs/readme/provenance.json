@@ -56,23 +56,23 @@
     "captures": {
       "nature": "capture",
       "mention": "Deux vraies captures",
-      "origine": "Éditeur Unreal 5.9, carte du quai d'Oréa, 30 décembre 2026. Recadrées et réduites, sans autre retouche.",
+      "origine": "Éditeur Unreal 5.9, carte du quai d'Oréa, 30 décembre 2026. Recadrées et réduites, sans autre retouche. Aucun personnage visible.",
       "licence": "Tous droits réservés. Ressources de tiers visibles : assets/library/CREDITS.md.",
-      "outil": "Unreal Editor 5.9"
+      "outil": "Unreal Editor 5.9, puis atelier du README, dossier « captures »"
     }
   },
   "fichiers": {
     "capture-banque.webp": {
       "id": "ael-readme-capture-banque-webp",
       "famille": "captures",
-      "octets": 123770,
-      "sha256": "9e5cfbaba3232b916b15b01c6a7de9084cdf31832daf6d37f15922e0e9373eb5"
+      "octets": 46000,
+      "sha256": "c92e5a9f7c6217b8d90eb8d8cf6d47793157c750480eab215e81d11375c614d0"
     },
-    "capture-etal.webp": {
-      "id": "ael-readme-capture-etal-webp",
+    "capture-ponton.webp": {
+      "id": "ael-readme-capture-ponton-webp",
       "famille": "captures",
-      "octets": 41660,
-      "sha256": "4ca30d227fef36124f75dfa28d56f94124c53db4e8a06f0ba97307d280964e5c"
+      "octets": 82684,
+      "sha256": "19c7b6065be9f293fc40343a87ab6130ee6f3d2878e13ef3865577d9cb0e90ba"
     },
     "carte-telephone.avif": {
       "id": "ael-readme-carte-telephone-avif",

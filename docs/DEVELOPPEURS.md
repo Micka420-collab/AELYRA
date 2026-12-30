@@ -86,13 +86,13 @@ Chaque fichier de [`docs/readme`](readme) a sa ligne dans [`provenance.json`](re
 | La Ronde | Dessinée par le code du jeu, [`tools/world/ronde.py`](../tools/world/ronde.py), avec les cartes du jeu et la police [Alegreya](https://fonts.google.com/specimen/Alegreya) (OFL) |
 | Les objets et les lanternes | Icônes originales du jeu, produites par `tools/interface/art` |
 | Le garde de cendre | Rendu Blender de [l'atelier des personnages](../tools/personnages/README.md) |
-| Les deux captures | Éditeur Unreal, le 30 décembre 2026, recadrées et réduites, sans autre retouche |
+| Les deux captures | Éditeur Unreal, le 30 décembre 2026, recadrées et réduites, sans autre retouche. Le cadre ne montre aucun personnage. Les matières de tiers qui s'y voient sont créditées dans [`CREDITS.md`](../assets/library/CREDITS.md) |
 
 Une image d'ambiance n'est jamais présentée comme une capture, et la légende le dit.
 
 ### La modifier
 
-- **Un nombre** : il est compté dans `design/data`. Si les données changent, `python -m tools.readme --corrige` met la page à jour.
+- **Un nombre** : il est compté dans `design/data`. La page peut en dire moins que le jeu, jamais plus. Ajouter une recette ou une quête ne bloque donc aucune PR : l'essai le signale, et `python -m tools.readme --corrige` met la page à jour quand on veut. En retirer une oblige à le faire. Deux nombres doivent rester exacts, parce que trop petits ils tromperaient aussi : les régions où l'on peut t'attaquer, et les villes qui marchent.
 - **Une citation** : elle est mot pour mot dans les données. `python -m tools.readme` dit laquelle ne l'est plus.
 - **Le commentaire caché** : la réponse « Cinq » mène à ses lignes par leur numéro. Ajouter une ligne plus haut décale le lien, et `--corrige` le recale.
 - **Une image** : les scripts qui les refont sont dans les fichiers du projet, dossier `readme/atelier`, avec leur mode d'emploi. Puis `python -m tools.readme --corrige` met à jour les empreintes.
@@ -103,4 +103,5 @@ Une image d'ambiance n'est jamais présentée comme une capture, et la légende 
 - **Thème choisi à la main.** Quand un lecteur impose le thème clair ou sombre, GitHub réécrit chaque `<source>` qui contient `prefers-color-scheme: dark`, avec l'espace, et perd le reste de la condition. Une condition composée s'écrit donc sans l'espace, `prefers-color-scheme:dark`.
 - **Image animée jouée une seule fois.** ffmpeg ignore la longue durée de la dernière image. Elle est écrite après coup dans le fichier : le quai s'arrête dix heures sur ses quatre personnes.
 - **Couleurs d'un AVIF.** Le filtre `av1_metadata` de ffmpeg vide la description du flux. ffmpeg relit encore le fichier, un navigateur le refuse. Les couleurs s'écrivent dans le conteneur, et l'essai vérifie que la description est là.
+- **Icône dans un tableau.** Sur un téléphone, GitHub réduit une image de tableau jusqu'à 7 pixels pour faire de la place au texte. La case doit porter une largeur, celle de l'image plus 28, ce qu'un tableau Markdown ne sait pas dire : écrire le tableau en HTML.
 - **Mouvement réduit.** Un lecteur qui coupe les animations reçoit des images fixes. La page se lit aussi sans aucune image.

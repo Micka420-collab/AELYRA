@@ -23,7 +23,7 @@ BALISES = {
     "p": {"align"}, "h1": {"align"}, "a": {"href"}, "b": set(), "br": set(), "sub": set(),
     "picture": set(), "source": {"media", "type", "srcset"}, "img": {"src", "width", "alt"},
     "details": {"name"}, "summary": set(),
-    "table": set(), "tr": set(), "th": {"align", "scope"}, "td": set(),
+    "table": set(), "tr": set(), "th": {"align", "scope"}, "td": {"align", "width"},
 }
 MOUVEMENT, TELEPHONE = "(prefers-reduced-motion: reduce)", "(max-width: 600px)"
 # GitHub réécrit la première forme quand le lecteur impose un thème. Il ne voit pas la seconde.
@@ -32,6 +32,7 @@ SOMBRE, SOMBRE_COMPOSE = "(prefers-color-scheme: dark)", "(prefers-color-scheme:
 POIDS_FICHIER = 1_300_000
 POIDS_PAGE = {"ordinateur": 4_200_000, "téléphone": 2_400_000}
 LIGNE_CACHEE = 40       # un téléphone montre environ 42 signes de source par ligne
+MARGE_CASE = 28         # ce que GitHub ajoute autour du contenu d'une case de tableau : marges et bordure
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,8 @@ class Image:
     ligne: int
     fin: int                                        # position dans le texte, juste après la balise
     sources: tuple[dict[str, str], ...] = ()
+    largeur: str = ""                               # telle qu'elle est écrite : « 72 » ou « 100% »
+    case: str | None = None                         # largeur écrite sur la case de tableau qui la contient
 
     def fichiers(self) -> list[str]:
         return [s["srcset"] for s in self.sources] + [self.src]
@@ -79,6 +82,7 @@ class _Balises(HTMLParser):
         self.commentaires: list[tuple[int, int, str]] = []
         self.inconnues: list[str] = []
         self._sources: list[dict[str, str]] | None = None
+        self._case: str | None = None
         self.feed(texte)
 
     def handle_starttag(self, tag, attrs):
@@ -92,15 +96,20 @@ class _Balises(HTMLParser):
             self._sources = []
         elif tag == "source" and self._sources is not None:
             self._sources.append(attributs)
+        elif tag == "td":
+            self._case = attributs.get("width", "")
         elif tag == "img":
             fin = self.debuts[ligne - 1] + colonne + len(self.get_starttag_text())
-            self.images.append(Image(attributs.get("src", ""), attributs.get("alt"), ligne, fin, tuple(self._sources or ())))
+            self.images.append(Image(attributs.get("src", ""), attributs.get("alt"), ligne, fin, tuple(self._sources or ()),
+                                     attributs.get("width", ""), self._case))
         elif tag == "a":
             self.liens.append((attributs.get("href", ""), ligne))
 
     def handle_endtag(self, tag):
         if tag == "picture":
             self._sources = None
+        elif tag == "td":
+            self._case = None
 
     def handle_comment(self, data):
         ligne, _ = self.getpos()
@@ -132,6 +141,9 @@ class Page:
     @classmethod
     def lire(cls, racine: Path = RACINE) -> "Page":
         return cls((racine / "README.md").read_text(encoding="utf-8"), racine)
+
+    def ligne(self, position: int) -> int:
+        return self.texte.count("\n", 0, position) + 1
 
     def mots(self, debut: int = 0, fin: int | None = None) -> str:
         """Le texte sans balises, espaces insécables ramenées à des espaces simples."""
@@ -179,6 +191,17 @@ class Page:
     def textes_des_images(self) -> list[str]:
         return [f"ligne {i.ligne} : {i.src} n'a pas de description pour ceux qui ne la voient pas"
                 for i in self.images if i.alt is None or (not i.alt.strip() and self.famille(i.src)["nature"] != "objet")]
+
+    def cases(self) -> list[str]:
+        """Sur un téléphone, GitHub écrase une image de tableau dont la case n'a pas de largeur : jusqu'à 7 pixels."""
+        out, lignes = [], self.texte.split("\n")
+        for image in self.images:
+            if lignes[image.ligne - 1].lstrip().startswith("|"):
+                out.append(f"ligne {image.ligne} : {image.src} est dans un tableau Markdown, qui ne sait pas donner de largeur à une case")
+            elif image.case is not None and not (image.case.isdecimal() and image.largeur.isdecimal()
+                                                 and int(image.case) >= int(image.largeur) + MARGE_CASE):
+                out.append(f"ligne {image.ligne} : la case de {image.src} doit avoir une largeur, celle de l'image plus {MARGE_CASE}")
+        return out
 
     def choix(self) -> list[str]:
         """Chaque lecteur reçoit la bonne image : jour ou nuit, grande ou petite, animée ou fixe."""
@@ -244,7 +267,8 @@ class Page:
 
     def droits(self) -> list[str]:
         out = [f"la page doit dire ou lier « {m} »" for m in ("Tous droits réservés", 'href="LICENSE"', 'href="assets/library/CREDITS.md"') if m not in self.texte]
-        return out + [f"la page ne doit pas citer {m}" for m in ("MIT", "Kwang", "Yin", "Paragon") if re.search(rf"\b{m}\b", self.texte)]
+        interdits = {"MIT": 0, "Kwang": re.I, "Yin": re.I, "Paragon": re.I}         # « mit » est aussi un verbe
+        return out + [f"la page ne doit pas citer {m}" for m, casse in interdits.items() if re.search(rf"\b{m}\b", self.texte, casse)]
 
     # ---- les fichiers
 
@@ -308,5 +332,5 @@ class Page:
         return out
 
 
-CONTROLES = (Page.balises, Page.cibles, Page.textes_des_images, Page.choix, Page.legendes, Page.cache, Page.droits,
+CONTROLES = (Page.balises, Page.cibles, Page.textes_des_images, Page.cases, Page.choix, Page.legendes, Page.cache, Page.droits,
              Page.fichiers, Page.animations, Page.dessins, Page.legerete)

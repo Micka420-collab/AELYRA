@@ -1,6 +1,7 @@
 """Ce que la page d'accueil affirme sur le jeu, comparé à `design/data`.
 
 Un chiffre de la page n'est jamais une promesse en l'air : il est compté ici, dans les données du jeu.
+La page peut en dire moins que le jeu, jamais plus : une recette ajoutée ne bloque personne, une recette retirée se voit.
 """
 from __future__ import annotations
 
@@ -8,7 +9,8 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
-from typing import Callable
+from typing import Callable, Iterator
+import unicodedata
 
 from tools.world.ronde import Ronde
 
@@ -54,11 +56,26 @@ def simple(texte: str) -> str:
     return re.sub(r"[ \u00a0\u202f]+", " ", texte)
 
 
+def lu(mot: str) -> int | None:
+    """Le nombre que dit un mot de la page, en chiffres ou en lettres."""
+    mot = mot.lower()
+    return int(mot) if mot.isdecimal() else LETTRES.index(mot) if mot in LETTRES else None
+
+
+def adresse(texte: str) -> str:
+    """Le texte tel qu'un nom de fichier le porterait : sans accent, sans majuscule, avec des tirets."""
+    return re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode().lower())
+
+
 @dataclass(frozen=True)
 class Nombre:
-    """Un nombre de la page : la phrase où il se trouve, et la façon de le compter."""
+    """Un nombre de la page : la phrase où il se trouve, et la façon de le compter.
+
+    `exact` : trop petit, il tromperait autant que trop grand. Une région dangereuse que la page tait, par exemple.
+    """
     motif: str
     compte: Callable[[Donnees], int]
+    exact: bool = False
 
     def ecrit(self, valeur: int, modele: str) -> str:
         if modele.isdigit():
@@ -71,7 +88,7 @@ NOMBRES = (
     Nombre(r"\*\*(\w+) ruines\*\*, et une pierre gravée dans chacune", lambda d: sum(bool(f["stele"]) for f in d.fiches("ruins"))),
     Nombre(r"\*\*(\w+) montures\*\*", lambda d: len(d.fiches("mounts", role="mount"))),
     Nombre(r"\*\*(\w+) régions\.\*\*", lambda d: len(d.fiches("zones"))),
-    Nombre(r"que dans (\w+) d’entre elles, et seulement si tu as dit oui", lambda d: sum(f["risk"] in ("opt_in_pvp", "arena") for f in d.fiches("zones"))),
+    Nombre(r"que dans (\w+) d’entre elles, et seulement si tu as dit oui", lambda d: sum(f["risk"] in ("opt_in_pvp", "arena") for f in d.fiches("zones")), exact=True),
     Nombre(r"dans l’une des (\w+) villes", lambda d: len(d.villes())),
     Nombre(r"\*\*(\w+) recettes\*\*", lambda d: len(d.fiches("recipes"))),
     Nombre(r"\*\*(\w+) robes par espèce\.\*\*", lambda d: d.souches() * (d.souches() + 1) // 2),
@@ -82,8 +99,18 @@ NOMBRES = (
     Nombre(r"quêtes, (\w+) missions", lambda d: len(d.fiches("missions"))),
     Nombre(r"missions, (\w+) donjons", lambda d: len(d.fiches("dungeons"))),
     Nombre(r"et (\w+) votes où tout le serveur", lambda d: len(d.fiches("server_choices"))),
-    Nombre(r"## (\w+) villes marchent encore", lambda d: d["titans"]["rules"]["walkers"]),
+    Nombre(r"## (\w+) villes marchent encore", lambda d: d["titans"]["rules"]["walkers"], exact=True),
 )
+
+# Une ligne du tableau des classes : l'arme, le nom, puis ce qu'on dit d'elle.
+CLASSE = re.compile(r'<tr><td[^>]*><img [^>]*alt="([^"]+)"></td><td><b>([^<]+)</b><br>([^<]+)</td></tr>')
+
+# La phrase sur les minutes, selon le décalage de l'heure locale. Aucun pays n'en a d'autre aujourd'hui.
+PLAGES = {
+    0: r"si les minutes sont entre (\d+) et (\d+), deux passerelles sont posées en ce moment",
+    30: r"décalée de trente minutes, comme en Inde ou aux Marquises, c’est entre (\d+) et (\d+)",
+    45: r"Au Népal, entre (\d+) et (\d+)",
+}
 
 # Mot pour mot dans les données, ponctuation comprise.
 CITATIONS = {
@@ -105,15 +132,35 @@ APPUIS = (
 )
 
 
-def nombres(page: Page, donnees: Donnees) -> list[str]:
-    out = []
+def _lectures(page: Page, donnees: Donnees) -> Iterator[tuple[Nombre, re.Match | None, int]]:
+    """Chaque nombre attendu, l'endroit de la page qui le dit s'il n'y en a qu'un, et ce que comptent les données."""
     for n in NOMBRES:
-        trouve, juste = re.findall(n.motif, page.texte), n.compte(donnees)
-        if len(trouve) != 1:
+        trouves = list(re.finditer(n.motif, page.texte))
+        yield n, trouves[0] if len(trouves) == 1 else None, n.compte(donnees)
+
+
+def nombres(page: Page, donnees: Donnees) -> list[str]:
+    """Ce que la page promet en trop, et ce qu'elle a cessé de dire."""
+    out = []
+    for n, ici, juste in _lectures(page, donnees):
+        dit = lu(ici[1]) if ici else None
+        if dit is None:
             out.append(f"la page doit dire une fois, et une seule : {n.motif}")
-        elif trouve[0].lower() != n.ecrit(juste, trouve[0]).lower():
-            out.append(f"la page dit « {trouve[0]} », design/data en compte {juste} : {n.motif}")
+        elif dit > juste or (n.exact and dit != juste):
+            out.append(f"la page dit « {ici[1]} », design/data en compte {juste} : {ici[0]}")
     return out
+
+
+def retards(page: Page, donnees: Donnees) -> list[tuple[int, str]]:
+    """Ce que le jeu a de plus que la page, et la ligne à reprendre. Rien n'y est faux, donc rien n'est bloqué."""
+    out = []
+    for n, ici, juste in _lectures(page, donnees):
+        dit = lu(ici[1]) if ici else None
+        if dit is not None and dit < juste and not n.exact:
+            out.append((page.ligne(ici.start()), f"la page dit « {ici[1]} », le jeu en compte {juste} : {ici[0]}"))
+    lignes = {m[2]: page.ligne(m.start()) for m in CLASSE.finditer(page.texte)}
+    return out + [(max(lignes.values(), default=1), f"le tableau des classes ne montre pas encore : {classe['name']}")
+                  for classe in donnees.fiches("classes") if classe["name"] not in lignes]
 
 
 def corrige(page: Page, donnees: Donnees) -> str:
@@ -137,13 +184,15 @@ def citations(page: Page, donnees: Donnees) -> list[str]:
 
 
 def tableaux(page: Page, donnees: Donnees, ronde: Ronde) -> list[str]:
-    """Les cinq classes et les quatre villes, avec la phrase que leur donnent les données."""
+    """Les classes et les villes que la page montre existent, avec la phrase que leur donnent les données."""
     out, mots = [], page.mots()
-    for classe in donnees.fiches("classes"):
-        arme, _, dit = classe["description"].partition(". ")
-        for attendu in (f"**{classe['name']}** | {dit}", f'alt="{arme}"'):
-            if simple(attendu) not in simple(page.texte):
-                out.append(f"le tableau des classes doit dire : {attendu}")
+    dites = {c["name"]: simple(c["description"]) for c in donnees.fiches("classes")}
+    lignes = CLASSE.findall(page.texte)
+    if not lignes or len(lignes) != len(re.findall(r"<td[^>]*><img ", page.texte)):
+        out.append("le tableau des classes ne se lit plus : une icône, un nom, une phrase par ligne")
+    for arme, nom, phrase in lignes:
+        if simple(f"{arme}. {phrase}") != dites.get(nom):
+            out.append(f"{nom} : la page dit « {arme}. {phrase} », design/data dit « {dites.get(nom)} »")
     for marcheur in ronde.walkers:
         titan = next(t for t in donnees.fiches("titans") if t["id"].endswith(marcheur.city.removeprefix("city_")))
         if simple(f"{titan['name']} {titan['market']}") not in mots:
@@ -151,8 +200,17 @@ def tableaux(page: Page, donnees: Donnees, ronde: Ronde) -> list[str]:
     return out
 
 
+def plages(page: Page) -> dict[int, tuple[int, int]]:
+    """Pour chaque décalage de l'heure locale, les minutes entre lesquelles la page promet deux passerelles."""
+    mots = page.mots()
+    return {decalage: (int(m[1]), int(m[2])) for decalage, motif in PLAGES.items() if (m := re.search(motif, mots))}
+
+
 def rendez_vous(page: Page, ronde: Ronde) -> list[str]:
-    """L'horloge : quatre heures, deux passerelles par heure, dix minutes et demie, et la phrase sur les minutes."""
+    """L'horloge : quatre heures, deux passerelles par heure, dix minutes et demie, et la phrase sur les minutes.
+
+    La minute qu'on lit à Bombay ou à Katmandou n'est pas celle de Paris : la page donne donc trois plages.
+    """
     mots, out = page.mots(), []
     tour = 4 * 3600
     rencontres = ronde.meetings(0, tour)
@@ -160,10 +218,14 @@ def rendez_vous(page: Page, ronde: Ronde) -> list[str]:
         out.append(f"la page dit quatre heures, la Ronde fait {ronde.lap / 3600:g} h")
     if any(abs(m.end - m.start - 630) > .5 for m in rencontres) or "tu as dix minutes et demie" not in mots:
         out.append("la page dit dix minutes et demie, une passerelle ne reste plus ce temps-là")
-    dit = re.search(r"si les minutes sont entre (\d+) et (\d+), deux passerelles sont posées", mots)
-    if not dit:
-        return out + ["la phrase sur les minutes a disparu"]
-    debut, fin = int(dit[1]) * 60, int(dit[2]) * 60 + 59
+    dites = plages(page)
+    if set(dites) != set(PLAGES):
+        return out + ["la page ne dit plus à quelles minutes regarder, ici, en Inde et au Népal"]
+    for decalage, plage in dites.items():
+        voulue = tuple(minute + decalage for minute in dites[0])
+        if plage != voulue:
+            out.append(f"là où l'heure est décalée de {decalage} minutes, la page dit {plage} et non {voulue}")
+    debut, fin = dites[0][0] * 60, dites[0][1] * 60 + 59
     for heure in range(4):
         for instant in range(heure * 3600 + debut, heure * 3600 + fin + 1, 7):
             if sum(m.start <= instant <= m.end for m in rencontres) != 2:
@@ -176,12 +238,18 @@ def rendez_vous(page: Page, ronde: Ronde) -> list[str]:
 
 
 def secrets(page: Page, donnees: Donnees, ronde: Ronde) -> list[str]:
-    """Aucun personnage nommé, et seulement les villes que l'on voit marcher."""
+    """Aucun personnage nommé, et seulement les villes que l'on voit marcher.
+
+    Dans une phrase, un nom se reconnaît à sa majuscule : un personnage nommé « Ocre » ne doit pas bloquer la page
+    parce qu'elle parle d'un manteau ocre. Dans une adresse ou un nom de fichier, la casse et les accents ne comptent pas.
+    """
     visibles = {donnees["titans"]["rules"]["still"].removeprefix("titan_")} | {w.city.removeprefix("city_") for w in ronde.walkers}
     noms = {f["name"] for f in donnees.fiches("npcs")} | {f["name"] for f in donnees.fiches("names")}
     noms |= {t["name"] for t in donnees.fiches("titans") if t["id"].removeprefix("titan_") not in visibles}
     noms |= {v["quai_key"] for v in donnees["classes"]["voies"]}
-    return [f"la page dévoile « {nom} »" for nom in sorted(noms) if re.search(rf"\b{re.escape(nom)}\b", page.texte, flags=re.I)]
+    adresses = adresse(" ".join([f for i in page.images for f in i.fichiers()] + [lien for lien, _ in page.liens]))
+    return [f"la page dévoile « {nom} »" for nom in sorted(noms)
+            if re.search(rf"\b{re.escape(nom)}\b", page.texte) or re.search(rf"\b{re.escape(adresse(nom))}\b", adresses)]
 
 
 def controles(page: Page, donnees: Donnees | None = None) -> list[str]:
