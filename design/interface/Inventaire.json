@@ -69,7 +69,7 @@
         {"type": "TextBlock", "name": "Trier_Texte", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
        ]}
       ]},
-      {"type": "HorizontalBox", "name": "Bourse", "slot": {"x": 1372, "y": 100, "pivot": [1, 0]}, "children": [
+      {"type": "HorizontalBox", "name": "Bourse", "slot": {"x": 1372, "y": 113, "pivot": [1, 0]}, "children": [
        {"type": "TextBlock", "name": "Bourse_Or", "text": "", "font": "Section", "slot": {"halign": "right", "valign": "center"}},
        {"type": "Image", "image": "UI/ICO_Pieces", "w": 28, "h": 28, "slot": {"halign": "center", "valign": "center", "pad": [8, 2, 0, 0]}}
       ]},
