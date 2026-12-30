@@ -861,7 +861,7 @@
           "objective": "Fermer le premier marché avec Fantin",
           "dialogue": [
             {"id": "l01", "speaker": "fantin", "text": "J’ai tout donné. Je remonte avec onze parapluies, un bocal de silence et une invitation à un baptême. C’est ma meilleure journée."},
-            {"id": "l02", "speaker": "zelie", "text": "Et la loutre te suit. Non, je ne la facture pas. Je n’ai pas trouvé la colonne."}
+            {"id": "l02", "speaker": "zelie", "text": "Et Parapluie te suit. C’est la loutre. Non, je ne la facture pas. Je n’ai pas trouvé la colonne."}
           ]
         }
       ]

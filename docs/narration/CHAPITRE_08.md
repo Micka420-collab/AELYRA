@@ -492,13 +492,13 @@ Depuis que les balises brillent, une bête descend de la crête, la nuit. Elle n
 
 - **Donnée par** : Garance, Crête des Astres, dès la semaine 41
 - **Conditions** : niveau 19, quête précédente : Deux nids, une clôture, Les étoiles qui ne bougent pas
-- **Récompenses** : 48 or, Fibre de Nervure, Graine des Courants, récompense spéciale `mount_star_lynx_first`
+- **Récompenses** : 48 or, Fibre de Nervure, Graine des Courants, récompense spéciale : Compte-Tours `mount_star_lynx_first`
 - **Secours** : Le lynx repasse chaque nuit claire. Garance garde le thermos.
 - **En cas d’échec** : Une chute ramène aux Pâtures. Le lynx ne s’enfuit pas. Il soupire.
 
 **1. Écouter les conseils de Garance**
 
-- **Garance** : Un Lynx des Astres. Ma grand-mère en a vu un, une fois, de dos. Elle en a parlé jusqu’à sa mort. Elle a toujours précisé : « de dos ».
+- **Garance** : Un Lynx des Astres. Ma grand-mère en a vu un, une fois, de dos. Elle l’appelait Compte-Tours. Elle en a parlé jusqu’à sa mort, et elle a toujours précisé : « de dos ».
 - **Garance** *(après « Garder la vieille selle »)* : Laisse la selle d’Honorine ici, elle grince. Lui, il entend pousser l’herbe.
 - **Garance** *(après « Lui en faire une neuve »)* : Laisse ta belle selle ici. Personne n’a jamais sellé une bête pareille, et ce n’est pas ce soir qu’on commence.
 - **Garance** *(après « Le nommer tout de suite »)* : Ton petit, celui de l’éternuement, pleure à la barrière. Il voudrait venir. Je lui ai dit que c’était une réunion de grands.
@@ -867,7 +867,7 @@ Dans la Galerie, une main a laissé sur un mur une trace sans nom. C’est le d�
 
 - **Donnée par** : Idran, Galerie des Murmures, dès la semaine 47
 - **Conditions** : niveau 20, quête précédente : Les Sept Serments, La Nuit des Mille Noms
-- **Récompenses** : récompense spéciale `heart_orea_world_unique_transaction`
+- **Récompenses** : récompense spéciale : Cœur d’Oréa `heart_orea_world_unique_transaction`
 - **Secours** : La piste reste ouverte toute l’année. Si le Cœur a déjà trouvé quelqu’un, l’histoire se joue quand même jusqu’au bout.
 - **En cas d’échec** : Une chute ramène à la dernière trace lue. La gardienne ne poursuit personne.
 - **Le journal se réécrit ensuite** : La première garde de cendre était la fondatrice de l’Ordre de la Foudre. Elle gardait une écaille d’Oréa, tombée le jour de l’Ancre, et qui bat encore.
@@ -1091,7 +1091,7 @@ La voile de la première fête est trop usée pour remonter. Céleste refuse de 
 
 - **Donnée par** : Céleste, Quai des Marées, dès la semaine 51
 - **Conditions** : niveau 21, quête précédente : Huit dans le ciel, neuf dans l’eau, C’est libre ?
-- **Récompenses** : 50 or, Fibre de Nervure, Éclat de jade, récompense spéciale `skin_year_one_coat`
+- **Récompenses** : 50 or, Fibre de Nervure, Éclat de jade, récompense spéciale : Manteau de l’année un `skin_year_one_coat`
 - **Secours** : Céleste garde ton patron épinglé jusqu’à la fin de l’année.
 - **En cas d’échec** : Aucun échec possible. Un point de travers fait plus vrai.
 

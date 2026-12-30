@@ -457,7 +457,7 @@ Zélie a descendu trois chariots de marchandises. Halmyre n’a ni monnaie, ni h
 
 - **Donnée par** : Zélie Aubrun, Halmyre, dès la semaine 37
 - **Conditions** : niveau 18, quête précédente : Vous êtes la relève ?
-- **Récompenses** : 46 or, Parapluie jamais ouvert, récompense spéciale `mount_silt_otter_first`
+- **Récompenses** : 46 or, Parapluie jamais ouvert, récompense spéciale : Parapluie `mount_silt_otter_first`
 - **Secours** : Le marché rouvre à chaque marée basse.
 - **En cas d’échec** : Aucun échec possible. Un colis mouillé se vend moins cher.
 
@@ -487,7 +487,7 @@ Zélie a descendu trois chariots de marchandises. Halmyre n’a ni monnaie, ni h
 **5. Fermer le premier marché avec Fantin**
 
 - **Fantin** : J’ai tout donné. Je remonte avec onze parapluies, un bocal de silence et une invitation à un baptême. C’est ma meilleure journée.
-- **Zélie** : Et la loutre te suit. Non, je ne la facture pas. Je n’ai pas trouvé la colonne.
+- **Zélie** : Et Parapluie te suit. C’est la loutre. Non, je ne la facture pas. Je n’ai pas trouvé la colonne.
 
 ### Le pont qui crie
 

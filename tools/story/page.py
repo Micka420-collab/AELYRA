@@ -85,6 +85,7 @@ def payload(data):
     }
     used = {i for part in (out["quests"], out["missions"]) for row in part for i in [*row["items"], *(x for v in row.get("variants", ()) for x in v["items"])]}
     out["items"] = {i: data["items"][i]["name"] for i in sorted(used)}
+    out["gifts"] = {i: [r["kind"], r["name"]] for i, r in data["story_requests"].items() if r["kind"] != "creature"}
     out["why"] = {key(w): reader.when(w) for w in conditions([out[k] for k in ("quests", "missions", "meetings", "dungeons", "ruins", "crossings")])}
     for row in out["missions"] + out["dungeons"] + out["ruins"]:
         for old in ("zone_id", "npc_id", "min_level", "reward_items", "opens_week", "story_quests"):

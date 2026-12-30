@@ -108,26 +108,26 @@
     {
       "id": "mount_cliff_mounter_first",
       "kind": "mount",
-      "name": "Première monture des falaises",
-      "need": "Monture ordinaire de son espèce, liée au personnage, non échangeable."
+      "name": "Caillou",
+      "need": "Le Grimpe-Roche d’Honorine. Monture ordinaire de son espèce, liée au personnage, non échangeable."
     },
     {
       "id": "mount_cinder_ram_first",
       "kind": "mount",
-      "name": "Bélier de braise de Cindre",
-      "need": "Monture ordinaire de son espèce, liée au personnage, non échangeable."
+      "name": "Braisille",
+      "need": "L’agneau des cendres né dans la fonte. Monture ordinaire de son espèce, liée au personnage, non échangeable."
     },
     {
       "id": "mount_silt_otter_first",
       "kind": "mount",
-      "name": "Loutre du marché sous la mer",
-      "need": "Monture ordinaire de son espèce, liée au personnage, non échangeable."
+      "name": "Parapluie",
+      "need": "La loutre du marché sous la mer. Monture ordinaire de son espèce, liée au personnage, non échangeable."
     },
     {
       "id": "mount_star_lynx_first",
       "kind": "mount",
-      "name": "Lynx aux neuf points",
-      "need": "Monture ordinaire de son espèce, liée au personnage, non échangeable. Neuf points sur le dos, sans explication."
+      "name": "Compte-Tours",
+      "need": "Le Lynx des Astres. Monture ordinaire de son espèce, liée au personnage, non échangeable. Neuf points sur le dos, sans explication."
     },
     {
       "id": "heart_orea_world_unique_transaction",

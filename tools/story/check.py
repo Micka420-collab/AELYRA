@@ -32,7 +32,7 @@ def conditions(script):
 def load():
     data = {name: table(name) for name in TABLES}
     data.update(scripts=load_scripts(), world=table("world_state"), choices=table("server_choices"),
-                dungeons=load_rows("dungeon_stories", DUNGEON), fights=table("dungeons"), missions=load_rows("missions", MISSION),
+                dungeons=load_rows("dungeon_stories", DUNGEON), fights=table("dungeons"), mounts=read(DATA / "rarities.json")["story_mounts"], missions=load_rows("missions", MISSION),
                 meetings=load_rows("meetings", MEETING), mission_rules=read(DATA / "missions.json")["rules"],
                 ruins=load_rows("ruins", RUIN), ruin_rules=read(DATA / "ruins.json")["rules"],
                 titans=load_rows("titans", TITAN), titan_rules=read(DATA / "titans.json")["rules"],
@@ -231,8 +231,9 @@ def check_requests(data):
     check(foes <= {i for i, r in asked.items() if r["kind"] == "creature"} | set(data["creatures"]),
           f'Adversaire sans fiche ni demande : {sorted(foes - set(asked) - set(data["creatures"]))}')
     check(gifts <= {i for i, r in asked.items() if r["kind"] != "creature"}, f"Récompense spéciale sans demande : {sorted(gifts - set(asked))}")
-    renamed = [i for i, r in asked.items() if i in data["creatures"] and data["creatures"][i]["name"] != r["name"]]
-    check(not renamed, f"Créature demandée sous un autre nom : {sorted(renamed)}")
+    known = {row["id"]: row["name"] for row in (*data["creatures"].values(), *data["mounts"])}
+    renamed = [i for i, r in asked.items() if known.get(i, r["name"]) != r["name"]]
+    check(not renamed, f"Demande sous un autre nom : {sorted(renamed)}")
     check(set(asked) <= foes | gifts, f"Demande dont l'histoire n'a pas besoin : {sorted(set(asked) - foes - gifts)}")
 
 

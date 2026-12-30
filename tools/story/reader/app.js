@@ -27,6 +27,7 @@
   const say = text => text.replace(/\{(\w+)\}/g, (_, k) => D.tokens[word][k]);
   const why = when => (when ? say(D.why[JSON.stringify(when)]) : '');
   const count = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
+  const gift = id => { const [kind, name] = D.gifts[id]; return { mount: `une monture : ${name}`, skin: `une tenue : ${name}`, unique: `${name}, s’il n’a encore trouvé personne` }[kind]; };
   const goods = ids => [...new Set(ids)].map(i => D.items[i] + (ids.filter(x => x === i).length > 1 ? ` × ${ids.filter(x => x === i).length}` : '')).join(', ');
   const world = (week = year.week) => E.worldAt(D, year.results, week);
   const chapter = week => D.chapters.find(c => c.weeks[0] <= week && week <= c.weeks[1]);
@@ -124,7 +125,7 @@
         e.step.when && h('p', { class: 'note why' }, `Cette étape t’est propre : ${why(e.step.when)}`),
         e.lines.map(line), others(e.hidden), options(e.options, e.picked, o => pick(e, o)), e.reply && h('div', { class: 'reply' }, e.reply.map(line)))),
       end && h('section', { class: 'gain fresh', tabindex: -1 }, h('h3', {}, 'Quête terminée'),
-        h('p', {}, [q.gold && `${q.gold} or`, end.gained.length > 0 && goods(end.gained), q.special && 'une récompense unique'].filter(Boolean).join(', ') || 'Aucune récompense, et c’est voulu.'),
+        h('p', {}, [q.gold && `${q.gold} or`, end.gained.length > 0 && goods(end.gained), q.special && gift(q.special)].filter(Boolean).join(', ') || 'Aucune récompense, et c’est voulu.'),
         end.after && h('p', {}, h('em', {}, `Ton journal se réécrit : ${say(end.after)}`)))];
   }
 

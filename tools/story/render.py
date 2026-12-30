@@ -87,7 +87,8 @@ def quest(reader, qid):
     out.append(f'- **Conditions** : niveau {row["min_level"]}, quête précédente : {need}')
     gains = [f'{row["reward_gold"]} or'] if row["reward_gold"] else []
     gains += [reader.items(row["reward_items"])] if row["reward_items"] else []
-    gains += [f'récompense spéciale `{row["special_reward"]}`'] if row["special_reward"] else []
+    if row["special_reward"]:
+        gains.append(f'récompense spéciale : {data["story_requests"][row["special_reward"]]["name"]} `{row["special_reward"]}`')
     out.append(f'- **Récompenses** : {", ".join(gains) or "aucune"}')
     out += [f'- **En plus, {reader.when(v["when"])}** : {reader.items(v["items"])}' for v in script["reward_variants"]]
     out += [f'- **Secours** : {script["fallback"]}', f'- **En cas d’échec** : {script["failure"]}']
