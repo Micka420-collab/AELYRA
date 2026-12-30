@@ -1522,7 +1522,7 @@
       {"type": "CanvasPanel", "slot": {"x": 538, "y": 48, "w": 460, "h": 84}, "children": [
        {"type": "Image", "image": "UI/FenetreTitre", "slot": {"x": 0, "y": 0, "w": 460, "h": 84}},
        {"type": "Image", "image": "UI/ICO_Coffre", "slot": {"x": 86, "y": 19, "w": 42, "h": 42}},
-       {"type": "TextBlock", "text": "Le Comptoir des Marées", "font": "Titre", "shadow": true, "slot": {"x": 272, "y": 38, "pivot": [0.5, 0.5]}}
+       {"type": "TextBlock", "text": "Comptoir des Marées", "font": "Titre", "shadow": true, "slot": {"x": 272, "y": 38, "pivot": [0.5, 0.5]}}
       ]},
       {"type": "Overlay", "name": "Fermer", "slot": {"x": 1388, "y": 104, "w": 40, "h": 40}, "hit": true, "children": [
        {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},

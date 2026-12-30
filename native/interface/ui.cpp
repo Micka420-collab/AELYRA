@@ -29,6 +29,12 @@ std::vector<Change> View::take() {
 
 void View::forget() { kept_.clear(); dirty_.clear(); }
 
+void View::recall(const std::string& field, const std::string& seen) {
+    const auto key = std::make_pair(field, Prop::Text);
+    const auto it = kept_.find(key);
+    if (it != kept_.end() && it->second.text != seen && std::find(dirty_.begin(), dirty_.end(), key) == dirty_.end()) dirty_.push_back(key);
+}
+
 const Change* View::find(const std::string& widget, Prop prop) const {
     auto it = kept_.find({widget, prop});
     return it == kept_.end() ? nullptr : &it->second;

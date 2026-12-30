@@ -81,7 +81,7 @@ def profile(i):
 
 def picture():
     split = BODY + ROWS["image"][0] * ROW + 14
-    return canvas("PageImage", *heading("Profil d’ensemble", X[0], TOP), *[profile(i) for i in range(PROFILES)],
+    return canvas("PageImage", heading("Profil d’ensemble", X[0], TOP)[0], *[profile(i) for i in range(PROFILES)],
                   *heading("Détail", X[1], TOP), *[line("Detail", i, X[1], BODY + 2 + i * ROW) for i in range(ROWS["image"][0])],
                   *heading("Affichage", X[1], split), *[line("Ecran", i, X[1], split + 36 + i * ROW) for i in range(ROWS["image"][1])],
                   text("Petit", name="Machine", justify="center").at(X[1], split + 36 + ROWS["image"][1] * ROW + 4, W, 22).hidden()).at(0, 0, 1536, 864)

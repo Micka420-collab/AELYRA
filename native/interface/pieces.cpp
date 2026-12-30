@@ -131,7 +131,8 @@ bool Board::mouse(Mouse event, const std::string& widget) {
     }
     if (dialog_.open) {
         if (event != Mouse::Click) return false;
-        if (widget == "Dialogue_Oui") answer_dialog(true);
+        if (dialog_.blank && (widget == "Dialogue_Oui" || widget == "Dialogue_Moins" || widget == "Dialogue_Plus")) { dialog_.blank = false; dialog_.at = 2; cue("Survol"); }
+        else if (widget == "Dialogue_Oui") answer_dialog(true);
         else if (widget == "Dialogue_Non") answer_dialog(false);
         else if (widget == "Dialogue_Moins" || widget == "Dialogue_Plus") {
             dialog_.at = 2;
@@ -171,11 +172,13 @@ void Board::type(const std::string& field, const std::string& text) {
     if (field == "Dialogue_Nombre") {
         if (!dialog_.open || !dialog_.counts()) return;
         long long v = 0;
-        for (char c : cut(text, 48)) if (c >= '0' && c <= '9' && v < 1000000000000LL) v = v * 10 + (c - '0');
+        dialog_.blank = true;                         // un champ vidé reste vide : le nombre suivant s'y écrit seul
+        for (char c : cut(text, 48)) if (c >= '0' && c <= '9' && v < 1000000000000LL) { v = v * 10 + (c - '0'); dialog_.blank = false; }
         dialog_.value = std::max(dialog_.low, std::min(dialog_.high, v));
         dialog_.at = 2;
     } else if (!dialog_.open) wrote(field, cut(text, 200));
     refresh();
+    view_.recall(field, text);                        // « 400 » ramené à 40 : le champ doit le montrer
 }
 
 void Board::confirm(Dialog dialog) {
@@ -196,6 +199,7 @@ void Board::answer_dialog(bool yes) {
 
 bool Board::ask_dialog(Act action) {
     Dialog& d = dialog_;
+    if (d.blank && action != Act::Back && action != Act::Alt2) { d.blank = false; d.at = 2; cue("Survol"); return true; }   // la quantité se montre avant de pouvoir se valider
     auto step = [&](long long by) { d.value = std::max(d.low, std::min(d.high, d.value + by)); d.at = 2; cue("Survol"); return true; };
     switch (action) {
         case Act::Back: answer_dialog(false); return true;
@@ -223,7 +227,7 @@ void Board::draw_dialog() {
     view_.text("Dialogue_Texte", d.text);
     view_.shown("Dialogue_Quantite", d.counts());
     if (d.counts()) {
-        view_.text("Dialogue_Nombre", number(d.value));
+        view_.text("Dialogue_Nombre", d.blank ? "" : number(d.value));
         view_.style("Dialogue_Nombre_Fond", d.at == 2 ? "Vif" : "Normal");
     }
     const std::string note = dialog_note(d.tag, d.value);

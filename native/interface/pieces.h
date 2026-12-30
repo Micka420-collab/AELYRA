@@ -31,7 +31,7 @@ struct Dialog {
     std::string tag, title, text, yes = "Confirmer", no = "Annuler";
     long long low = 0, high = 0, value = 0;      // high > low : quantité à choisir
     bool danger = false;                         // le choix de départ est « Annuler »
-    bool open = false;
+    bool open = false, blank = false;            // blank : la personne a vidé le champ, rien n'est encore écrit
     int at = 0;                                  // 0 oui, 1 non, 2 quantité
     bool counts() const { return high > low; }
 };

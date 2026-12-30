@@ -195,4 +195,4 @@ def build():
             *[canvas(name, *parts).at(0, 0, 1536, 864) if name == "VueCompte" else canvas(name, *parts).at(0, 0, 1536, 864).hidden() for name, parts in views]]
     pools = {"Onglet": 4, "Caisse": 4, "Releve": STATEMENT, "Palier": STEPS, "Carnet": CONTACTS, "Motif": MOTIVES, "EnvoiLigne": 7, "Route": ROUTES, "Recu": ARRIVALS, "Coffre": COFFERS,
              "Contenu": COLS * ROWS, "Sac": COLS * ROWS, "Volet": 3, "Trace": LINES, "Personne": PEOPLE, "Droit": 3 * PEOPLE, "Acces": ACCESS}
-    return frame("Banque", "Le Comptoir des Marées", "UI/ICO_Coffre", body, pools)
+    return frame("Banque", "Comptoir des Marées", "UI/ICO_Coffre", body, pools)

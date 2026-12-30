@@ -245,6 +245,17 @@ void counter(const Shop& shop, std::mt19937& dice) {
         m.type("Dialogue_Nombre", "7");
         check(text(m, "Dialogue_Note") == "Total : " + coins(price * 7), "total du port, " + id);
         verify(m, c.sheet, "port " + id);
+        if (first && special == 1) {                                  // ce que lit la personne et ce que garde l'écran restent d'accord
+            auto rewritten = [&] { for (const Change& x : m.view().take()) if (x.widget == "Dialogue_Nombre" && x.prop == Prop::Text) return x.text; return std::string("rien"); };
+            m.type("Dialogue_Nombre", "999999999"); const std::string most = number(m.dialog().high);
+            check(m.dialog().value == m.dialog().high && rewritten() == most, "nombre trop grand ramené au plus");
+            m.type("Dialogue_Nombre", "999999999"); check(rewritten() == most, "le même nombre trop grand est ramené encore");
+            m.type("Dialogue_Nombre", most); check(rewritten() == "rien", "un nombre juste n'est pas récrit");
+            m.type("Dialogue_Nombre", ""); check(text(m, "Dialogue_Nombre").empty() && m.dialog().value == m.dialog().low, "un champ vidé reste vide");
+            m.act(Act::Accept); check(m.dialog().open && m.requests().empty() && text(m, "Dialogue_Nombre") == "1", "Entrée sur un champ vide montre la quantité, sans valider");
+            m.type("Dialogue_Nombre", ""); m.mouse(Mouse::Click, "Dialogue_Oui"); check(m.dialog().open && m.requests().empty(), "un clic non plus");
+            m.type("Dialogue_Nombre", "7");
+        }
         const Request r = agree(m);
         check(r.verb == "market.shop" && r.args == Args({id, "7"}), "demande au port, " + id);
         m.act(Act::Down);

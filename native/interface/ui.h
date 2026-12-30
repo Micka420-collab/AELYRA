@@ -42,6 +42,7 @@ public:
 
     std::vector<Change> take();        // ce qui a changé depuis le dernier appel
     void forget();                     // l'écran est reconstruit : tout sera renvoyé
+    void recall(const std::string& field, const std::string& seen);   // renvoie le texte d'un champ où la personne lit autre chose
     const Change* find(const std::string& widget, Prop prop) const;
     const std::map<std::pair<std::string, Prop>, Change>& all() const { return kept_; }
 
