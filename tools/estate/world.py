@@ -17,6 +17,7 @@ DATA = Path(__file__).resolve().parents[2] / "design" / "data"
 TABLES = ("items", "zones", "creatures", "recipes")
 FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions")
 MAX_AMOUNT = 10 ** 9
+MAX_REQUESTS = 5000                        # demandes réussies par personnage et par jour : borne la mémoire qu'un client peut occuper
 
 
 class Refused(ValueError):
@@ -78,7 +79,7 @@ class World:
         self.seals = [(0, "")]                 # empreintes en chaîne du journal : (lignes couvertes, empreinte)
         self.log = []                          # journal, ajout seul
         self.levels = {}                       # personnage -> niveau, tenu par le serveur
-        self.done = {}                         # clé de demande -> (empreinte, résultat)
+        self.done = {}                         # jour de la clé -> personnage -> clé -> (empreinte, résultat)
         self.oldest_day = 0                    # les clés datées d'avant ce jour sont oubliées, donc refusées
         self._undo = None
         self._serial = 0
@@ -99,18 +100,23 @@ class World:
         La clé vient du client ; elle est rangée par acteur pour que personne ne
         puisse deviner ou occuper celle d'un autre. Sous la forme « jour:suite »,
         où « jour » est le jour du serveur, elle pourra être oubliée sans risque.
+        Un client passe par `Game.do`, qui n'accepte que cette forme.
         """
         need(type(key) is str and 0 < len(key) <= 80, "Clé de demande invalide")
         need(type(actor) is str and actor.startswith("c:"), "Acteur invalide")
-        print_ = (getattr(action, "__qualname__", ""), repr(args))
-        seen = self.done.get((actor, key))
+        print_ = sha256(repr((getattr(action, "__qualname__", ""), args)).encode()).digest()      # taille fixe, quelle que soit la demande
+        day = self.day_of(key)
+        mine = self.done.get(day, {}).get(actor, {})
+        seen = mine.get(key)
         if seen:
             need(seen[0] == print_, "Clé déjà utilisée pour une autre demande")
             return seen[1]
-        day = self.day_of(key)
-        need(day is None or self.oldest_day <= day <= self.now // 24 + 1, "Demande trop ancienne")
+        if day is not None:
+            need(self.oldest_day <= day, "Demande trop ancienne")
+            need(day <= self.now // 24 + 1, "Demande datée du futur")
+            need(len(mine) < MAX_REQUESTS, "Trop de demandes aujourd'hui")
         result = self.apply(action, actor, *args)
-        self.done[(actor, key)] = (print_, result)
+        self.done.setdefault(day, {}).setdefault(actor, {})[key] = (print_, result)
         return result
 
     @staticmethod
@@ -124,10 +130,7 @@ class World:
         Une clé sans date n'est jamais oubliée : l'oublier permettrait de la rejouer."""
         whole(days)
         self.oldest_day = max(self.oldest_day, int(self.now // 24) - days)
-        old = [k for k in self.done if (d := self.day_of(k[1])) is not None and d < self.oldest_day]
-        for k in old:
-            del self.done[k]
-        return len(old)
+        return sum(len(keys) for d in [d for d in self.done if d is not None and d < self.oldest_day] for keys in self.done.pop(d).values())
 
     def apply(self, action, *args):
         """Même garantie d'atomicité, pour les faits que le serveur constate lui-même."""

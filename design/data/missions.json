@@ -27,12 +27,18 @@
       "ash_ravine",
       "molt_shore",
       "suture_border",
-      "star_ridge"
+      "star_ridge",
+      "ostrelle",
+      "cindre",
+      "vesperine",
+      "aumelin",
+      "titan_furrow"
     ],
     "places": {
-      "city": ["orea_quay", "orea_refuge", "orea_heights", "echo_arena", "silent_city", "ostrelle", "cindre", "vesperine", "low_sluices"],
+      "city": ["orea_quay", "orea_refuge", "orea_heights", "echo_arena", "silent_city", "ostrelle", "cindre", "vesperine", "aumelin", "low_sluices"],
+      "walking": ["ostrelle", "cindre", "vesperine", "aumelin"],
       "harbour": ["orea_quay", "low_sluices"],
-      "road": ["amber_paths", "flank_pastures", "seed_fold", "ash_ravine", "lauze_valley"],
+      "road": ["amber_paths", "flank_pastures", "seed_fold", "ash_ravine", "lauze_valley", "titan_furrow"],
       "wild": ["molt_shore", "suture_border", "star_ridge", "cut_bridge", "halmyre_roofs", "breach", "orea_observatory"],
       "below": ["orea_underways", "memory_gallery", "oath_registry", "cindre_forges", "halmyre_gate"],
       "deep": ["halmyre"]
@@ -3554,6 +3560,329 @@
       ],
       "done": [
         {"id": "l01", "speaker": "aurele", "text": "Trois gardes, trois salières. J’ai aussi une question. Je m’exerce. … Comment tu vas ? Voilà. C’était l’exercice. Comment tu vas ?"}
+      ]
+    },
+    {
+      "id": "m_lone_glove",
+      "title": "Il en manque toujours un",
+      "kind": "trade",
+      "zone_id": "aumelin",
+      "npc_id": "basile",
+      "weeks": [3, 52],
+      "count": 3,
+      "objective": "Retrouver trois gants, et la main qui va avec",
+      "reward_items": ["living_fiber"],
+      "offer": [
+        {"id": "l01", "speaker": "basile", "text": "Au marché, tout se vend par paire. Et chaque soir, il reste trois gants tout seuls. Ils ne se plaignent pas. C’est ça qui me fend le cœur."}
+      ],
+      "twist": "Le troisième gant est à une dame qui n’a qu’une main. Elle n’ose pas dire au marchand qu’elle voudrait n’en payer qu’un.",
+      "answers": [
+        {
+          "id": "split_pair",
+          "label": "Chercher quelqu’un à qui il ne faut que l’autre",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Un vieux rémouleur lève la main gauche. La seule. Ils achètent une paire, un gant chacun, et vont manger une gaufre à deux."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "basile", "text": "La dame au gant et le rémouleur achètent tout ensemble, à présent. Des gants, des bas, des boucles d’oreilles. Ils font des économies, et ils rient beaucoup."}
+          ]
+        },
+        {
+          "id": "send_vesperine",
+          "label": "Lui parler du marché de Vesperine",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Là-bas, on vend les gants à l’unité : l’autre main est toujours prise. Elle saute dans la première barque. Elle est fâchée de ne pas l’avoir su plus tôt."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "basile", "text": "La dame au gant va à Vesperine tous les mois. Elle y tient un bout de mur, de sa bonne main. On ne lui a rien demandé. Elle a vu."}
+          ]
+        }
+      ],
+      "done": [
+        {"id": "l01", "speaker": "basile", "text": "Trois gants, trois mains. Le compte est bon. Cette nuit, je vais dormir sur mes deux oreilles. Par paire."}
+      ]
+    },
+    {
+      "id": "m_quay_eight",
+      "title": "Quatre minutes de ménage",
+      "kind": "repair",
+      "zone_id": "ostrelle",
+      "npc_id": "anatole",
+      "weeks": [4, 39],
+      "count": 4,
+      "objective": "Nettoyer quatre banquettes pendant l’arrêt du terminus",
+      "reward_items": ["ore_fragment"],
+      "offer": [
+        {"id": "l01", "speaker": "anatole", "text": "On s’arrête quatre minutes. C’est juste assez pour quatre banquettes. Personne ne s’assoit dessus, remarquez. Ce n’est pas une raison."}
+      ],
+      "twist": "Sous la quatrième banquette, une miette. Fraîche. Anatole la regarde comme on regarde un phare.",
+      "answers": [
+        {
+          "id": "follow_crumb",
+          "label": "Suivre les miettes",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elles mènent à un écolier, caché pour sécher l’arithmétique. « C’est toujours vide, ici. » Anatole lui fait réciter la table de huit. À l’heure."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "anatole", "text": "J’ai un passager clandestin, le mardi. Huit ans. Il récite ses tables entre les arrêts. J’ai écrit au tableau : « Vide, ou presque. »"}
+          ]
+        },
+        {
+          "id": "leave_biscuit",
+          "label": "Faire comme si de rien n’était, et laisser un biscuit",
+          "reply": [
+            {"id": "l01", "speaker": "anatole", "text": "Un biscuit. Sur la banquette du fond. … Ce n’est pas prévu à l’horaire. Posez-le là."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "anatole", "text": "Le biscuit avait disparu le lendemain. J’en remets un chaque soir. Cela fait onze biscuits et, hier, un merci, écrit dans la buée."}
+          ]
+        }
+      ],
+      "done": [
+        {"id": "l01", "speaker": "anatole", "text": "Quatre banquettes, quatre minutes. Il nous reste quatre secondes. On pourrait… s’asseoir ?"}
+      ]
+    },
+    {
+      "id": "m_soup_ladle",
+      "title": "La louche de midi",
+      "kind": "deliver",
+      "zone_id": "cindre",
+      "npc_id": "olympe",
+      "weeks": [5, 33],
+      "objective": "Faire remonter la soupe jusqu’au bout de la file",
+      "reward_items": ["warm_broth"],
+      "offer": [
+        {"id": "l01", "speaker": "olympe", "text": "À midi, la soupe part du bas et remonte jusqu’à moi. Quatre mille personnes, une louche. À l’arrivée, il en reste une cuillère. Elle est excellente, la cuillère."}
+      ],
+      "twist": "À mi-chemin, le {titan} a le hoquet. La louche s’envole. Quatre mille personnes ouvrent la bouche, au cas où.",
+      "answers": [
+        {
+          "id": "catch_hat",
+          "label": "La rattraper avec le chapeau du voisin",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu rattrapes presque tout. Le voisin remet son chapeau sans un mot. Une carotte lui descend sur le front. Il a l’air ravi."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "olympe", "text": "On me demande des nouvelles du chapeau. Toute la file trouve que la soupe avait meilleur goût, ce jour-là."}
+          ]
+        },
+        {
+          "id": "second_pot",
+          "label": "Faire partir une deuxième marmite du haut",
+          "reply": [
+            {"id": "l01", "speaker": "olympe", "text": "Par le haut ? La soupe, par le haut ? … J’en ai eu une louche entière. Je me suis assise. Enfin, presque."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "olympe", "text": "Depuis la deuxième marmite, les deux soupes se croisent au numéro deux mille. On y fait la fête tous les midis. On ne sait plus qui attend quoi."}
+          ]
+        }
+      ],
+      "done": [
+        {"id": "l01", "speaker": "olympe", "text": "Elle est chaude. D’habitude, quand elle arrive, elle est… patiente. Oui. C’est le mot."}
+      ]
+    },
+    {
+      "id": "m_painted_street",
+      "title": "Repeindre le décor",
+      "kind": "repair",
+      "zone_id": "vesperine",
+      "npc_id": "rosalie",
+      "weeks": [6, 42],
+      "count": 3,
+      "objective": "Repeindre trois fenêtres de la rue des visiteurs",
+      "reward_items": ["jade_shard"],
+      "offer": [
+        {"id": "l01", "speaker": "rosalie", "text": "Trois fenêtres à rafraîchir. Du bleu, un rideau, un pot de géraniums. Ne peignez pas ce qu’il y a derrière. Il n’y a rien derrière. Tout va bien."}
+      ],
+      "twist": "Derrière la troisième fenêtre peinte, quelqu’un gratte. Une petite voix demande, tout bas : « Vous pouvez m’en faire une vraie ? »",
+      "answers": [
+        {
+          "id": "cut_hole",
+          "label": "Percer un petit trou au milieu du géranium",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Un œil apparaît dans la fleur. Il regarde passer les visiteurs tout l’après-midi. On félicite Rosalie pour le réalisme."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "rosalie", "text": "On me complimente beaucoup pour le géranium. Il cligne. J’ai dit que c’était une technique. J’en ai fait quatre autres, pour ses cousins."}
+          ]
+        },
+        {
+          "id": "paint_inside",
+          "label": "Passer de l’autre côté, et lui peindre la mer",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu peins de son côté du mur : la mer, une barque, une mouette trop grosse. Il s’assoit devant. Il dit que ça sent le sel."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "rosalie", "text": "Il y a la queue, chez le petit, pour voir la mer. On y tient le mur chacun son tour. C’est devenu la plus belle place de la rue."}
+          ]
+        }
+      ],
+      "done": [
+        {"id": "l01", "speaker": "rosalie", "text": "Très joli. On dirait une rue où tout va bien. … C’est une rue où tout va bien. C’est ce que j’ai dit."}
+      ]
+    },
+    {
+      "id": "m_wet_letters",
+      "title": "Courrier flottant",
+      "kind": "collect",
+      "zone_id": "titan_furrow",
+      "npc_id": "barnabe",
+      "weeks": [3, 52],
+      "min_level": 6,
+      "count": 5,
+      "objective": "Repêcher cinq lettres dans un pas d’eau",
+      "reward_items": ["clean_water"],
+      "offer": [
+        {"id": "l01", "speaker": "barnabe", "text": "Mon sac est tombé dans un pas d’eau. Cinq lettres. C’est large comme une place, et je nage comme une enclume. Si la cloche sonne, tu sors."}
+      ],
+      "twist": "La cinquième n’a pas de nom. Juste : « À la dame du balcon jaune, qui passe à quatre heures. » Sur la berge, un berger devient très rouge.",
+      "answers": [
+        {
+          "id": "deliver_it",
+          "label": "La porter au balcon, par la nacelle",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "La dame lit, se penche, et lance quelque chose. C’est un pot de géraniums. Il rate le berger de peu. « C’est oui ! » crie-t-il."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "barnabe", "text": "Le berger du Sillon a onze pots de géraniums, maintenant. Et un casque. Il dit que ça se passe très bien."}
+          ]
+        },
+        {
+          "id": "teach_wave",
+          "label": "Lui apprendre à faire signe",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "À quatre heures, il lève le bras. Au balcon, la dame lève le sien. Elle l’avait déjà levé hier. Et avant-hier. Depuis trois ans."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "barnabe", "text": "Tu te souviens du berger ? À quatre heures, il lève le bras, et toute la ville répond. Il ne sait plus quelle main est la bonne. Si. Il sait."}
+          ]
+        }
+      ],
+      "done": [
+        {"id": "l01", "speaker": "barnabe", "text": "Cinq lettres. Trempées, mais lisibles. J’ai lu l’enveloppe. Seulement l’enveloppe. … Et un peu le début."}
+      ]
+    },
+    {
+      "id": "m_bell_and_ducks",
+      "title": "Attention au pied",
+      "kind": "defend",
+      "zone_id": "titan_furrow",
+      "npc_id": "nyra",
+      "weeks": [4, 52],
+      "min_level": 6,
+      "party": 2,
+      "objective": "Vider un pas d’eau avant que le {titan} n’y remette le pied",
+      "reward_items": ["rib_bread", "living_fiber"],
+      "offer": [
+        {"id": "l01", "speaker": "nyra", "text": "Un {titan} repose presque toujours le pied dans le même trou. Et le trou est plein de canards. Une personne à la cloche, une dans l’eau. Choisissez."}
+      ],
+      "twist": "Tout le monde est sorti, sauf un caneton. Il fixe l’énorme patte qui descend. Il a l’air de la trouver très bien.",
+      "answers": [
+        {
+          "id": "carry_duckling",
+          "label": "Plonger à deux pour le chercher",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Vous plongez ensemble, vous ressortez ensemble. La patte se pose. La vague vous ramène sur la berge, un caneton sur la tête de quelqu’un."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "nyra", "text": "Le caneton vous cherche, depuis l’autre fois. Il a suivi trois caravanes, un notaire et une brouette. Je lui ai dit que vous repasseriez."}
+          ]
+        },
+        {
+          "id": "stamp_too",
+          "label": "Sonner, et taper du pied, vous aussi",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Vous tapez du pied, en mesure. Le caneton aussi. Là-haut, l’énorme patte hésite, puis se pose un peu à côté. Exprès."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "nyra", "text": "Il y a une empreinte de travers, sur Le Sillon. Un {titan} a fait un écart. Les savants cherchent pourquoi. Sur ma carte, j’ai dessiné un canard."}
+          ]
+        }
+      ],
+      "done": [
+        {"id": "l01", "speaker": "nyra", "text": "Personne n’a été mouillé. Enfin, si. Vous. C’est un très bon résultat."}
+      ]
+    },
+    {
+      "id": "m_two_handles",
+      "title": "Les deux poignées",
+      "kind": "train",
+      "zone_id": "aumelin",
+      "npc_id": "suzon",
+      "weeks": [3, 52],
+      "party": 2,
+      "count": 5,
+      "objective": "Tenir la porte d’Aumelin à deux, pour cinq arrivées",
+      "reward_items": ["jade_shard", "rib_bread"],
+      "offer": [
+        {"id": "l01", "speaker": "suzon", "text": "Basile a mal au dos, moi au coude. Il faut deux personnes pour les poignées. C’est simple : on tourne ensemble, on sourit ensemble, on ne se vexe pas."}
+      ],
+      "twist": "Le cinquième s’arrête sur le seuil, son bonnet à la main. « Je suis tout seul, dit-il. On m’a dit qu’il fallait être deux. »",
+      "answers": [
+        {
+          "id": "walk_in_with",
+          "label": "Lâcher la poignée, et entrer à côté de lui",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "La porte se referme, il faut tout recommencer. Vous entrez à trois, en vous marchant sur les pieds. Il remet son bonnet. À l’envers."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "suzon", "text": "Le garçon au bonnet attend derrière la porte, maintenant. Quand quelqu’un arrive sans personne, il dit : « Je vous accompagne. »"}
+          ]
+        },
+        {
+          "id": "give_handle",
+          "label": "Lui confier une des deux poignées",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il est trop petit. Il monte sur une caisse, il tourne, la porte s’ouvre. Il n’entre plus : il fait entrer les autres."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "suzon", "text": "On a engagé le petit à la poignée de droite. Basile dit qu’il ne prend pas sa retraite. Il prend du recul."}
+          ]
+        }
+      ],
+      "done": [
+        {"id": "l01", "speaker": "suzon", "text": "Cinq arrivées, et personne tout seul. Ça paraît facile, dit comme ça. Asseyez-vous. Ensemble, voyons."}
+      ]
+    },
+    {
+      "id": "m_sneezing_wardrobe",
+      "title": "Une armoire en dix minutes",
+      "kind": "deliver",
+      "zone_id": "ostrelle",
+      "npc_id": "zelie",
+      "weeks": [5, 52],
+      "min_level": 3,
+      "party": 4,
+      "objective": "Faire passer une armoire d’une ville à l’autre pendant que la main est tendue",
+      "reward_items": ["rib_bread", "ore_fragment", "living_fiber"],
+      "offer": [
+        {"id": "l01", "speaker": "zelie", "text": "La main est tendue dix minutes. L’armoire pèse autant qu’un âne. Quatre personnes, une passerelle, aucun retard. Vous avez le droit d’éternuer une fois."}
+      ],
+      "twist": "Au milieu de la passerelle, l’armoire éternue.",
+      "answers": [
+        {
+          "id": "open_it",
+          "label": "Ouvrir, malgré la pendule",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Une petite fille, un chat, une lampe. « Je ne déménage pas. » On négocie : sa nouvelle fenêtre verra passer l’ancienne maison, toutes les deux heures."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "zelie", "text": "La petite de l’armoire fait signe à son ancienne maison, toutes les deux heures. L’ancienne maison répond. On y a mis une lampe, exprès."}
+          ]
+        },
+        {
+          "id": "carry_on",
+          "label": "Ne rien dire, et presser le pas",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "De l’autre côté, l’armoire s’ouvre toute seule. « On est arrivés ? » demande une petite voix. Elle avait pris un sandwich pour le voyage."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "zelie", "text": "L’armoire a repassé la passerelle, dans l’autre sens, avec la petite dedans. Elle rend visite. Elle demande s’il existe un abonnement."}
+          ]
+        }
+      ],
+      "done": [
+        {"id": "l01", "speaker": "zelie", "text": "Neuf minutes cinquante-deux. Une armoire, un éternuement. Je l’écris. C’est très beau, écrit."}
       ]
     }
   ]

@@ -1606,9 +1606,9 @@
         "after_s": 380,
         "every_s": 12,
         "power_mult": 1.12,
-        "text": "Il compte de plus en plus vite."
+        "text": "Il récite le règlement de plus en plus vite."
       },
-      "id": "link_counter",
+      "id": "red_helm",
       "hp": 2300,
       "power": 13,
       "armor": 22,
@@ -1704,7 +1704,7 @@
         },
         {
           "id": "ca_counter_miss",
-          "name": "Le maillon manquant",
+          "name": "Relève ?",
           "range_m": 16,
           "cast_s": 2.6,
           "cooldown_s": 24,
@@ -1712,7 +1712,7 @@
           "shape": {
             "type": "everyone"
           },
-          "telegraph": "recompte à voix haute",
+          "telegraph": "attend une réponse, l’arme levée",
           "poise": 10,
           "effects": [],
           "priority": 5,

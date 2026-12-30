@@ -739,14 +739,14 @@
       "rights_review": "pending"
     },
     {
-      "id": "link_counter",
-      "name": "Le Compteur de maillons",
+      "id": "red_helm",
+      "name": "Le Casque rouge",
       "asset_id": null,
       "zone_id": "orea_underways",
       "disposition": "boss",
       "level": 5,
-      "niche": "compte la chaîne depuis huit siècles, et se trompe d’un",
-      "telegraph": "s’arrête de compter",
+      "niche": "répète la consigne d’un garde qui n’est plus là, et attend la relève",
+      "telegraph": "redresse le casque",
       "loot_ids": [
         "rust_crust",
         "bell_bronze"
