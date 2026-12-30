@@ -210,6 +210,19 @@ class Droits(Base):
                 licences, fiches = a.charger(self.depot)
                 self.assertFalse(any(a.publiable(f, licences) for f in fiches if f['license']['id'] == cle))
 
+    def test_creations_aelyra_reservees(self):
+        """LICENSE, README et registre disent la même chose : tous droits réservés."""
+        lire = lambda nom: (a.DEPOT / nom).read_text(encoding='utf-8')
+        self.assertIn('Tous droits réservés', lire('LICENSE'))
+        self.assertNotIn('Permission is hereby granted', lire('LICENSE'))
+        self.assertIn('Tous droits réservés, voir [LICENSE](LICENSE)', lire('README.md'))
+        licences, fiches = a.charger()
+        self.assertEqual(licences['LicenseRef-AELYRA']['redistribution'], 'collaborateurs')
+        siennes = [f for f in fiches if f['origin'] == 'aelyra']
+        self.assertTrue(siennes)
+        self.assertEqual({f['license']['id'] for f in siennes}, {'LicenseRef-AELYRA'})
+        self.assertFalse(any(a.publiable(f, licences) for f in siennes))
+
     def test_sites_trop_larges(self):
         for site in ('www.fab.com', 'github.com', 'pypi.org', 'auteur.itch.io', 'dev.epicgames.com/page', 'sonniss.com/x', 'www.mixamo.com/x'):
             with self.subTest(site):

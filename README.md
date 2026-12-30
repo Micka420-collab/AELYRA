@@ -21,4 +21,4 @@ Stack proposée : Unreal Engine 5 / C++ / Blueprints, backend Rust/PostgreSQL, G
 
 ## Statut et droits
 
-Concepts générés, non contractuels ; aucun screenshot réel. Nom, licences et droits commerciaux à vérifier. Aucune licence open source accordée à ce stade. Dépôt public à la date d'initialisation ; passage en privé recommandé avant production.
+Concepts générés, non contractuels ; aucun screenshot réel. Nom, licences et droits commerciaux à vérifier. Tous droits réservés, voir [LICENSE](LICENSE) : aucune licence open source n'est accordée. Les ressources de tiers gardent leur propre licence, voir [les crédits](assets/library/CREDITS.md). Dépôt public à la date d'initialisation ; passage en privé recommandé avant production.
