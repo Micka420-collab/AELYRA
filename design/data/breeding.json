@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "rules": {
+    "aptitudes": [
+      {
+        "id": "pace",
+        "name": "Allure",
+        "text": "Vitesse sur route."
+      },
+      {
+        "id": "breath",
+        "name": "Souffle",
+        "text": "Durée du galop, du vol plané ou de l’escalade."
+      },
+      {
+        "id": "burden",
+        "name": "Portage",
+        "text": "Emplacements de bagages."
+      },
+      {
+        "id": "calm",
+        "name": "Sang-froid",
+        "text": "Résiste à la peur et désarçonne moins."
+      }
+    ],
+    "allele_max": 10,
+    "aptitude_bonus_max": 0.25,
+    "gauges": {
+      "satiety": {
+        "name": "Appétit",
+        "start": 60,
+        "floor": 20,
+        "per_h": -0.6,
+        "text": "Remonte avec la nourriture."
+      },
+      "rest": {
+        "name": "Repos",
+        "start": 80,
+        "floor": 0,
+        "per_h": 2.0,
+        "text": "Baisse en voyage, remonte à l’enclos."
+      },
+      "trust": {
+        "name": "Confiance",
+        "start": 10,
+        "floor": 0,
+        "per_h": 0,
+        "text": "Se gagne par les soins. Ne baisse jamais seule."
+      },
+      "spark": {
+        "name": "Éveil",
+        "start": 0,
+        "floor": 0,
+        "per_h": -0.2,
+        "text": "Vient du parcours, du carillon et des voyages."
+      }
+    },
+    "care": {
+      "per_day": 3,
+      "trust": 9,
+      "spark": 2
+    },
+    "hungry_growth_mult": 0.5,
+    "hungry_below": 40,
+    "breed": {
+      "satiety": 60,
+      "rest": 60,
+      "trust": 70,
+      "spark": 50,
+      "cooldown_h": 48,
+      "cost": {
+        "rest": 40,
+        "spark": 50
+      },
+      "kinship_max": 0.125,
+      "pedigree_depth": 5,
+      "twin_chance": 0.06,
+      "mutation_chance": 0.06,
+      "mutation_up": 0.6,
+      "fee_gold": 6
+    },
+    "marks": {
+      "max": 3,
+      "inherit_chance": 0.3,
+      "inherited_max": 2
+    },
+    "tame": {
+      "attempts_per_day": 3
+    },
+    "stable_places": 6,
+    "ride": {
+      "trust": 50,
+      "rest_per_h": 12,
+      "spark_per_h": 3
+    },
+    "release": "returns_to_the_wild_no_reward",
+    "death": "never",
+    "lost_when_neglected": false
+  },
+  "marks": [
+    {
+      "id": "mk_storm",
+      "name": "Empreinte d’orage",
+      "deed": "storm_crossed",
+      "count": 5,
+      "effect": {
+        "rest_cost_mult": 0.9
+      },
+      "text": "A traversé cinq tempêtes. Des éclats clairs courent sur l’échine."
+    },
+    {
+      "id": "mk_long_road",
+      "name": "Empreinte de la longue route",
+      "deed": "km_travelled",
+      "count": 100,
+      "effect": {
+        "breath_mult": 1.05
+      },
+      "text": "A parcouru cent kilomètres. Les pattes portent des anneaux de poussière."
+    },
+    {
+      "id": "mk_gallery",
+      "name": "Empreinte des Murmures",
+      "deed": "gallery_cleared",
+      "count": 3,
+      "effect": {
+        "spark_mult": 1.1
+      },
+      "text": "A attendu trois fois devant la Galerie. Un masque pâle paraît sur le front."
+    },
+    {
+      "id": "mk_summit",
+      "name": "Empreinte des hauteurs",
+      "deed": "summits_reached",
+      "count": 10,
+      "effect": {
+        "breath_mult": 1.05
+      },
+      "text": "A vu dix sommets. Le regard reflète l’horizon."
+    },
+    {
+      "id": "mk_lullaby",
+      "name": "Empreinte de la berceuse",
+      "deed": "festival_days",
+      "count": 7,
+      "effect": {
+        "trust_mult": 1.1
+      },
+      "text": "A dormi au son de la fête des marées. Fredonne la nuit."
+    }
+  ],
+  "objects": [
+    {
+      "id": "pen_trough",
+      "gauge": "satiety",
+      "per_h": 0.4,
+      "life_h": 720
+    },
+    {
+      "id": "pen_shelter",
+      "gauge": "rest",
+      "per_h": 1.5,
+      "life_h": 1080
+    },
+    {
+      "id": "pen_course",
+      "gauge": "spark",
+      "per_h": 0.9,
+      "life_h": 480
+    },
+    {
+      "id": "pen_chimes",
+      "gauge": "trust",
+      "per_h": 0.12,
+      "life_h": 480
+    }
+  ],
+  "lures": [
+    {
+      "id": "calm_lure",
+      "bonus": 0
+    },
+    {
+      "id": "song_lure",
+      "bonus": 0.25
+    }
+  ],
+  "notes": "Aucun animal ne meurt et aucun n’est perdu par absence. Aucune monture ne se vend en argent réel."
+}

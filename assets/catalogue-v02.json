@@ -1,0 +1,245 @@
+{
+  "version": "0.2",
+  "assets": [
+    {
+      "id": "WPN-001",
+      "name": "Lame de Suture",
+      "category": "weapon",
+      "brief": "lame bifide avec vide central et poignée asymétrique",
+      "status": "mesh_draft",
+      "prototype": "prototypes/suture_blade.obj",
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "WPN-002",
+      "name": "Arc des Nervures",
+      "category": "weapon",
+      "brief": "arc en segments articulés de bois vivant",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "WPN-003",
+      "name": "Hache de Strate",
+      "category": "weapon",
+      "brief": "tranchant en deux plaques minérales superposées",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "WPN-004",
+      "name": "Bâton d’Écho",
+      "category": "weapon",
+      "brief": "tête ouverte et noyau suspendu",
+      "status": "mesh_draft",
+      "prototype": "prototypes/echo_staff.obj",
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "WPN-005",
+      "name": "Bouclier de Mue",
+      "category": "weapon",
+      "brief": "carapace en plaques décalées",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "WPN-006",
+      "name": "Dague de Sève",
+      "category": "weapon",
+      "brief": "lame courte à canal translucide",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "CRT-001",
+      "name": "Sylvarque",
+      "category": "creature",
+      "brief": "quadrupède de forêt, ramures basses et dos symbiotique",
+      "status": "mesh_draft",
+      "prototype": "prototypes/sylvarque_proxy.obj",
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "CRT-002",
+      "name": "Mâche-Cendres",
+      "category": "creature",
+      "brief": "prédateur minéral aux mandibules doubles",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "CRT-003",
+      "name": "Veilleur d’Oubli",
+      "category": "creature",
+      "brief": "silhouette lacunaire à masques flottants",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "CRT-004",
+      "name": "Porte-Graines d’Oréa",
+      "category": "creature",
+      "brief": "six pattes, capsules dorsales dispersant graines",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "CRT-005",
+      "name": "Lichen-Voile",
+      "category": "creature",
+      "brief": "petit planeur à membranes végétales",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "CRT-006",
+      "name": "Fouisseur de Strates",
+      "category": "creature",
+      "brief": "museau en coins minéraux et longues pattes avant",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "MNT-001",
+      "name": "Griffon des courants",
+      "category": "mount",
+      "brief": "planeur dont les ailes suivent les vents du titan",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "MNT-002",
+      "name": "Grimpe-Roche",
+      "category": "mount",
+      "brief": "quatre membres à coussinets et queue stabilisatrice",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "MNT-003",
+      "name": "Bête de caravane",
+      "category": "mount",
+      "brief": "large dos de portage à harnais modulaire",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "ITM-001",
+      "name": "Sceau de Renaissance",
+      "category": "item",
+      "brief": "anneau rompu et noyau prismatique",
+      "status": "mesh_draft",
+      "prototype": "prototypes/rebirth_seal.obj",
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "ITM-002",
+      "name": "Lanterne des Souvenirs",
+      "category": "item",
+      "brief": "cage ajourée de strates suspendues",
+      "status": "mesh_draft",
+      "prototype": "prototypes/memory_lantern.obj",
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "ITM-003",
+      "name": "Gourde de Mue",
+      "category": "item",
+      "brief": "réservoir souple protégé par des plaques",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "ITM-004",
+      "name": "Antidote des Cendres",
+      "category": "item",
+      "brief": "flacon facetté et bouchon asymétrique",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "ITM-005",
+      "name": "Cœur d’Oréa",
+      "category": "item",
+      "brief": "relique stratifiée, lumière intérieure en fentes",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "ENV-001",
+      "name": "Abri de Nervure",
+      "category": "building",
+      "brief": "maison légère sur appuis articulés",
+      "status": "mesh_draft",
+      "prototype": "prototypes/rib_shelter.obj",
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "ENV-002",
+      "name": "Pont de Suture",
+      "category": "environment",
+      "brief": "segments courts attachés aux plis du titan",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "ENV-003",
+      "name": "Borne de Migration",
+      "category": "environment",
+      "brief": "repère tripode à cadrans décalés",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    },
+    {
+      "id": "ENV-004",
+      "name": "Atelier d’Écho",
+      "category": "building",
+      "brief": "poste de travail en modules suspendus",
+      "status": "brief",
+      "prototype": null,
+      "provenance": "concept interne AELYRA; proposition originale à revoir",
+      "rights_review": "pending"
+    }
+  ]
+}

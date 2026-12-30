@@ -1,0 +1,24 @@
+{
+ "schema_version": 1,
+ "status": "proposal_not_playtested",
+ "notes": "Couleurs et atmosphère de chaque milieu. L'aperçu et Unreal lisent la même table : une zone se reconnaît à sa lumière avant de lire son nom.",
+ "layers": ["grass", "earth", "rock", "shell", "sand", "mud", "ash", "paving"],
+ "biomes": [
+  {"id": "quay", "mood": "Pierre claire, cuivre vert, cordages et goélands", "grass": "#93a865", "earth": "#a08a68", "rock": "#c3b698", "sand": "#dccba3", "fog": "#cfdcdc", "sky": "#6fa3b8", "light": "#ffe6c0", "haze": 0.55},
+  {"id": "heights", "mood": "Terrasses de calcaire, érables et maisons étagées", "grass": "#9dba68", "earth": "#a18c66", "rock": "#cbbfa2", "sand": "#d9c8a0", "fog": "#d9e0d2", "sky": "#7eaec2", "light": "#ffe9c6", "haze": 0.4},
+  {"id": "refuge", "mood": "Sous-bois doré, lampes et toits en carapace", "grass": "#8fb35e", "earth": "#8d7453", "rock": "#bcae8f", "sand": "#d3c096", "fog": "#dfe0c0", "sky": "#86b0b6", "light": "#ffe3b0", "haze": 0.5},
+  {"id": "meadow", "mood": "Herbages hauts, clôtures et troupeaux", "grass": "#b3c866", "earth": "#9c8355", "rock": "#c2b592", "sand": "#d8c79a", "fog": "#e6e6c4", "sky": "#8fbcc8", "light": "#fff0c8", "haze": 0.35},
+  {"id": "amber", "mood": "Ambriers penchés sur des coulées de sève", "grass": "#b4a955", "earth": "#8a6640", "rock": "#b59c74", "sand": "#d2b27a", "fog": "#ecd29a", "sky": "#94a9a6", "light": "#ffcf86", "haze": 0.6},
+  {"id": "crown", "mood": "Pelouses rases en plein vent, au-dessus de tout", "grass": "#a5b878", "earth": "#988667", "rock": "#c9bfa8", "sand": "#d5c8a6", "fog": "#dfe8ec", "sky": "#6b9bbd", "light": "#fff2d8", "haze": 0.3},
+  {"id": "fold", "mood": "Vallée humide, fougères géantes et graines au vent", "grass": "#6f9c4c", "earth": "#6f5f41", "rock": "#9a9474", "sand": "#b9ac7c", "fog": "#bcd6ae", "sky": "#7ba79c", "light": "#e8f2b8", "haze": 0.85},
+  {"id": "gallery", "mood": "Arbres à pages, silence et dalles gravées", "grass": "#b5ad8c", "earth": "#8f816c", "rock": "#cfc4ac", "sand": "#d8ccb0", "fog": "#d9d2de", "sky": "#8d8fb2", "light": "#f1e4ff", "haze": 0.75},
+  {"id": "ash", "mood": "Ravin noir, braises et bois morts", "grass": "#6b5f4a", "earth": "#4b4240", "rock": "#5a5150", "sand": "#75685f", "fog": "#b99a86", "sky": "#8d7f80", "light": "#ffb98a", "haze": 0.9},
+  {"id": "molt", "mood": "Grève pâle couverte de plaques géantes", "grass": "#a5a47a", "earth": "#97876b", "rock": "#a3967e", "sand": "#dcd0b2", "fog": "#d6dcdc", "sky": "#86a3b0", "light": "#ffeed2", "haze": 0.6},
+  {"id": "suture", "mood": "Roche ouverte, ronces rouges, gouffres et lanternes sombres", "grass": "#75604e", "earth": "#5f4640", "rock": "#7b6458", "sand": "#8d7263", "fog": "#8e6a72", "sky": "#5a4a66", "light": "#ff9d86", "haze": 1.0},
+  {"id": "star", "mood": "Crête nue, cierges bleus, le ciel tout près", "grass": "#8a9486", "earth": "#7f7a70", "rock": "#a7a6a6", "sand": "#b7b2a8", "fog": "#b6c6e2", "sky": "#4f6fa8", "light": "#e6eeff", "haze": 0.45},
+  {"id": "bridgehead", "mood": "Bout du monde, culée brisée et vent de face", "grass": "#8f9a6c", "earth": "#857560", "rock": "#aba08a", "sand": "#c4b797", "fog": "#c8d4da", "sky": "#6f93ab", "light": "#fff0dc", "haze": 0.55},
+  {"id": "sluices", "mood": "Vannes, canaux et saules, l'eau partout", "grass": "#86a064", "earth": "#75694f", "rock": "#a59d85", "sand": "#c0b48e", "fog": "#c4d6cf", "sky": "#739aa2", "light": "#f5efcf", "haze": 0.8},
+  {"id": "roofs", "mood": "Toits de cuivre sortis de la mer, brume froide", "grass": "#6f8a72", "earth": "#6c6a5a", "rock": "#7f9288", "sand": "#aeb09a", "fog": "#9fc2c0", "sky": "#54808e", "light": "#d6f4ea", "haze": 1.0},
+  {"id": "arena", "mood": "Cercle de sable et gradins d'os", "grass": "#a3a266", "earth": "#a98a5e", "rock": "#c6b896", "sand": "#dfc692", "fog": "#e2dcc0", "sky": "#86abb8", "light": "#ffe8bc", "haze": 0.35}
+ ]
+}
