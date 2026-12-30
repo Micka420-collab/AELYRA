@@ -17,18 +17,33 @@ struct GuildRules {
     long long price = 0, two_keys = 0;                            // fonder ; or par jour au-delà duquel il faut deux personnes
     int seats = 0, name_min = 0, name_max = 0, truce_delay = 0;   // places sans quartier général ; lettres d'un nom ; secondes avant que la protection tombe
     double share = 0;                                             // part du groupe qui donne une victoire à la guilde
+    long long season = 0;                                         // secondes avant qu'un rang neuf signe
+    int piles = 0;                                                // piles qu'une personne sort du coffre par jour ; 0 : inconnu
     std::string truce_text, voice_text;
     int voice_level = 1, voice_window = 0, voice_reports = 0;     // niveau, secondes pour signaler une voix entendue, signalements par jour
     std::map<std::string, std::string> bosses;
 };
-struct GuildMember { std::string id, rank; int level = 0; long long since = 0; int online = -1; std::string class_id; };   // online −1, level 0 : inconnu
+struct GuildMember {
+    std::string id, rank;
+    int level = 0;                                                // 0 : inconnu
+    long long since = 0;
+    int online = -1;                                              // −1 : inconnu
+    std::string class_id;
+    long long signs = 0;                                          // heure à partir de laquelle ce rang signe et retire une grosse somme ; 0 : depuis toujours, ou inconnue
+    bool twin = false;                                            // un autre de mes personnages : une seule personne ne signe pas deux fois
+};
 struct GuildGuest { std::string id; long long until = 0; };
 struct GuildRequest { std::string id, who; long long gold = 0, until = 0; };
 struct GuildMove { long long at = 0, amount = 0; std::string who, item, why, with; };   // item vide : de l'or. with : qui a signé
 struct Victory { std::string boss; long long first = 0, count = 0; double best = 0; std::vector<std::string> party; };
 struct GuildState {
     std::string id, name, quarters;                               // quarters : nom du quartier général, vide s'il n'y en a pas
-    long long gold = 0, custody = 0, taken_day = 0, taken = 0;    // custody : frais de garde de la semaine. taken : retiré par moi ce jour-là
+    long long gold = 0, custody = 0, coming = 0;                  // custody : frais de garde de la semaine. coming : or d'une vente, encore en route
+    long long taken_day = 0, taken = 0, built = 0;                // or sorti par moi ce jour-là, dans ma bourse ou pour bâtir
+    long long piles_day = 0, piles = 0;                           // piles que j'ai sorties du coffre ce jour-là
+    long long watched = 0;                                        // qui signait vient de partir : au-delà de deux clés, rien ne sort seul avant cette heure
+    bool locked = false;                                          // mon compte est verrouillé, jusqu'à `opens` ; 0 : tant que je ne demande rien
+    long long opens = 0;
     int seats = 0, plinths = 0, estates = 0, animals = 0, coffers = 0;
     std::vector<GuildMember> members;
     std::vector<GuildGuest> guests;
@@ -40,7 +55,7 @@ struct GuildState {
 };
 struct GuildInvite { std::string id, name; int members = 0, seats = 0; long long until = 0; };
 struct Mate { std::string id; int level = 0; bool hurts = false; std::string class_id; };   // hurts : Truces.may_hurt entre elle et moi, en ce moment
-struct Truce { std::array<long long, 2> open = {0, 0}; long long fighting_until = 0; std::string zone; bool allowed = false; };   // équipe, guilde : 0 protégé
+struct Truce { std::array<long long, 2> open = {0, 0}; long long fighting_until = 0; std::string zone; bool allowed = false; long long shield = 0; };   // équipe, guilde : 0 protégé. shield : fin de la protection d'arrivée
 struct VoiceMode { std::string id, name; double metres = 0; bool allowed = true; };
 struct Speaker { std::string id, mode; int level = 0; double gain = 0; long long heard = 0; };   // mode vide : ne parle pas en ce moment
 struct VoiceState {
@@ -78,6 +93,11 @@ public:
     int tab() const { return tab_; }
     std::string chosen() const;                                   // personne, victoire ou invitation dont on lit la fiche
 
+    // Mêmes calculs que tools/estate/guild.py, comparés à lui sur des centaines de guildes (tests/guild.cpp).
+    std::vector<std::string> signers(const std::string& who, bool later = false) const;   // qui peut signer pour elle ; later : qui ne le peut pas encore, le plus proche d'abord
+    long long drawable() const;                                   // or que je peux retirer seul, tout de suite
+    long long takeable(const std::string& item) const;            // exemplaires que je peux encore prendre au coffre aujourd'hui
+
 protected:
     void answered(const Demand& sent, bool ok, const std::string& reason) override;
     void settle() override;
@@ -91,7 +111,8 @@ protected:
     void tick() override;
 
 private:
-    struct Deed { std::string text, why; bool shown = true; };    // un bouton et, s'il est impossible, la raison
+    // Un bouton et, s'il est impossible, la raison : courte à côté de lui, entière quand on appuie quand même.
+    struct Deed { std::string text, why; bool shown = true; std::string full{}; };
 
     bool joined() const { return !guild_.id.empty(); }
     bool table() const { return joined() && (tab_ == Members || tab_ == Trophies); }
@@ -102,8 +123,15 @@ private:
     const Rank& mine() const;
     int order(const std::string& rank) const;
     std::string need(const char* right) const;                    // vide si mon rang le permet, sinon le rang qu'il faut
-    std::vector<std::string> signers(const std::string& who) const;
-    long long drawable() const;                                   // or que je peux sortir seul, tout de suite
+    bool locked() const { return guild_.locked && (!guild_.opens || now_ < guild_.opens); }
+    bool shut(Deed& deed) const;                                  // éteint par mon rang, ou par le verrou de mon compte
+    long long spent() const { return guild_.taken_day == now_ / 86400 ? guild_.taken + guild_.built : 0; }
+    long long drawn() const { return guild_.taken_day == now_ / 86400 ? guild_.taken : 0; }
+    long long piles_left() const;                                 // −1 : je n'ai pas de limite
+    std::string accord(const std::string& who) const;             // « Ondine peut signer maintenant, Halcyon demain vers 9 h. »
+    std::string consequence(const std::string& who, const std::string& to) const;   // dite avant de changer un rang ; to vide : exclure
+    std::string bounds() const;                                   // ce qui limite un retrait maintenant
+    std::string when(long long at) const;                         // « demain vers 9 h »
     std::string rights(const Rank& rank, const std::string& lead = "") const;   // « Droits du rang Recrue : déposer… », ou ce début et la liste en bref
     const Victory* victory(const std::string& boss) const;
     int plinth(const std::string& boss) const;                    // −1 : pas exposée
@@ -121,6 +149,7 @@ private:
     std::string shelf_item() const;
     void question(const std::string& title, const std::string& text, const std::string& yes, std::vector<std::string> request, bool danger = false, long long high = 0, long long value = 1);
     bool refuse(const std::string& why);
+    bool refuse(const Deed& deed) { return refuse(deed.full.empty() ? deed.why : deed.full); }
     bool here(const std::string& zone) const { return device_ == Device::Touch || focus_.on(zone); }   // au doigt, rien ne montre un autre groupe
 
     Deed deed(int index) const;                                   // les boutons de la fiche de droite

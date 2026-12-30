@@ -1,5 +1,5 @@
 """Guilde : cinq onglets sur trois colonnes, une par page de téléphone. À gauche qui ou quoi, à droite la fiche et ses gestes."""
-from ..fiche import BRUME, IVOIRE, bar, canvas, field, image, overlay, row, text
+from ..fiche import BRUME, IVOIRE, bar, canvas, field, image, overlay, row, text, walk
 from ..pieces import button, detail, frame, grid, panel, purse, rail, tabs, toggle
 
 TABS, ROWS, PEOPLE, ACTIONS, TILLS, REQUESTS, COLS, LINES, MOVES, MODES = 5, 9, 8, 4, 3, 3, 5, 4, 9, 3
@@ -116,7 +116,8 @@ def move(i):
 def treasury():
     return view("VueTresor", column(A), column(B), column(C),
                 text("Section", "Trésor").at(A + 6, HEAD, 120, 38), text("Petit", name="Tresor_Garde", justify="right").at(A + 130, HEAD + 6, 236, 22),
-                row(None, image("UI/ICO_Pieces", w=34, h=34).align("center", "center").pad(0, 4, 10, 0), text("Banniere", name="Tresor_Or").align("left", "center")).at(A, 253, W, 46),
+                row(None, image("UI/ICO_Pieces", w=34, h=34).align("center", "center").pad(0, 4, 10, 0), text("Banniere", name="Tresor_Or").align("left", "center"),
+                    text("Petit", name="Tresor_Route", justify="right", overflow="ellipsis").grow().align("fill", "center").pad(10, 4, 6, 0)).at(A, 253, W, 46),
                 *[deed(f"Caisse_{i:02}", A, 302 + 48 * i) for i in range(TILLS)],
                 image("UI/Filet").at(A, 449, W, 9), text("Section", "Demandes de retrait").at(A + 6, 458, 250, 38), text("Petit", name="Demande_Compte", justify="right").at(A + 258, 464, 108, 22),
                 canvas("Demande").at(A - 6, 492, W, REQUESTS * ASK + 2).hit(), *[request(i) for i in range(REQUESTS)], *rail("RailDemandes", A + W + 5, 496, REQUESTS * ASK - 6, 40),
@@ -155,6 +156,16 @@ def founding():
                 deed("Fonder_00", B, 600))
 
 
+def roomy(screen):
+    """À 130 % : la raison d'une règle tient sur une ligne, et une question montre deux lignes, un nombre et sa note au-dessus des boutons."""
+    named = {w.get("name"): w for w, _ in walk(screen["root"])}
+    named["Avis"]["wrap"] = 1180
+    window = named["Dialogue"]["children"][1].at(488, 247, 560, 370)
+    for piece, place in zip(window["children"], ((0, 0, 560, 370), (40, 34, 480, 260), (38, 286, 236, 52), (286, 286, 236, 52))):
+        piece.at(*place)
+    return screen
+
+
 def build():
     body = [
         *tabs("Onglet", TABS, 118, 146, 160),
@@ -162,6 +173,6 @@ def build():
         purse(1372, 113),
         people(), table(), naming(), card(), truce(), treasury(), voices(), founding(),
     ]
-    return frame("Guilde", "Guilde", "UI/ICO_Blason", body, {
+    return roomy(frame("Guilde", "Guilde", "UI/ICO_Blason", body, {
         "Onglet": TABS, "Ligne": ROWS, "Proche": PEOPLE, "Action": ACTIONS, "Caisse": TILLS, "Demande": REQUESTS, "Signer": 2, "Rayon": 2, "Case": COLS * LINES,
-        "Ecrit": MOVES, "Mode": MODES, "Treve": 2, "Reglage": 2})
+        "Ecrit": MOVES, "Mode": MODES, "Treve": 2, "Reglage": 2}))
