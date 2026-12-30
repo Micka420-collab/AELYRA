@@ -1,6 +1,6 @@
 // Essai de la guilde : la page rejoue tools/estate/guild.py, truce.py et voice.py, avec les mêmes raisons de refus.
 // `faire` accepte n'importe quel personnage : le panneau d'essai fait agir les autres par les mêmes règles.
-import { lire } from "./formes.js";
+import { lire } from "../formes.js";
 class Refus extends Error {}
 const faut = (ok, texte) => { if (!ok) throw new Refus(texte); };
 // Un nom de guilde : un seul alphabet, et sans lettres jumelles pour la comparaison (clean_name et folded de tools/estate/guild.py).
