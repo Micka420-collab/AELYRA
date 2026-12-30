@@ -118,6 +118,7 @@ struct Host {
     std::function<bool(const Spot& from, const Fixture& to)> sees;  // même question vers un objet, qui ne se cache pas lui-même ; vide : `clear`
     std::function<Spot(const Spot&)> ground;                   // point du sol le plus proche où se tenir
     std::function<double(const Spot&)> floor;                  // hauteur du sol juste sous un point ; vide : celle du point
+    std::function<uint32_t()> dice;                            // hasard que personne ne peut prévoir, relu à chaque pas ; vide : la suite de `seed`, pour rejouer un essai
 };
 
 class Realm {
@@ -238,6 +239,7 @@ private:
     void fallen(int uid);
     Hero* behind(int uid);                                     // personnage qui agit, lui-même ou par son invocation
     void hunted(Record& record, Loot& loot);
+    void stir();
     void translate();
     void scan();
     void lives();

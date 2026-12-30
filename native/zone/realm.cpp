@@ -3,6 +3,11 @@
 #include <algorithm>
 #include <cmath>
 
+// En calcul rapide, le compilateur suppose qu'une valeur n'est jamais NaN et retire les contrôles qui la cherchent.
+#if defined(__FAST_MATH__) || defined(_M_FP_FAST)
+#error "La zone se compile en calcul flottant précis : pas de -ffast-math ni de /fp:fast"
+#endif
+
 namespace aelyra {
 namespace {
 
@@ -323,7 +328,9 @@ void Realm::steer(Id id, const Spot& at, double fx, double fy, double vx, double
 
 void Realm::walk(Id id, double dx, double dy) {
     const Body* b = body(id);
-    if (b && b->kin == Kin::Hero && !b->driven) fight_.move(b->uid, dx, dy);
+    if (!b || b->kin != Kin::Hero || b->driven || !sane(dx) || !sane(dy)) return;
+    const double length = std::max(1.0, std::hypot(dx, dy));  // une direction, jamais une vitesse
+    fight_.move(b->uid, dx / length, dy / length);
 }
 
 // Même calcul que Combat::advance pour une unité que l'hôte déplace ; la course s'y ajoute hors incantation.
@@ -961,7 +968,15 @@ void Realm::lives() {
     }), leaving_.end());
 }
 
+// Un tirage tiré du précédent se devine : qui a vu assez de coups critiques saurait quand vaincre pour tomber sur le bon butin.
+void Realm::stir() {
+    if (!host_.dice) return;
+    fight_.rng = Rng(host_.dice());
+    rng_ = Rng(host_.dice());
+}
+
 void Realm::step() {
+    stir();
     for (auto& row : bodies_) push(row.second);
     if (now() >= next_scan_) {
         scan();
