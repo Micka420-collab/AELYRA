@@ -42,6 +42,59 @@
   "tests": []
  },
  {
+  "id": "brown_mud_leaves_01",
+  "name": "Brown Mud Leaves 01",
+  "category": "Textures & Materials",
+  "origin": "tierce",
+  "author": "Rob Tuytel",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/brown_mud_leaves_01",
+  "download": "https://api.polyhaven.com/files/brown_mud_leaves_01",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rob Tuytel · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "JPEG et PNG : couleur, normale DirectX, ORM, relief",
+  "resolution": "4K et 2K retenus, 8K disponible",
+  "bytes": null,
+  "triangles": null,
+  "materials": [
+   "Couleur",
+   "Normale (DX)",
+   "ORM",
+   "Hauteur"
+  ],
+  "engine": "UE5 : couleur en sRGB, normale DirectX et masque ORM en linéaire.",
+  "deps": [],
+  "use": "Joints et terre moussue",
+  "notes": "Carreau réel 1,3 m.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
+ },
+ {
   "id": "clay_plaster",
   "name": "Clay Plaster",
   "category": "Textures & Materials",
@@ -314,6 +367,112 @@
   "tests": []
  },
  {
+  "id": "grey_roof_tiles_02",
+  "name": "Grey Roof Tiles 02",
+  "category": "Textures & Materials",
+  "origin": "tierce",
+  "author": "Rob Tuytel",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/grey_roof_tiles_02",
+  "download": "https://api.polyhaven.com/files/grey_roof_tiles_02",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rob Tuytel · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "JPEG et PNG : couleur, normale DirectX, ORM, relief",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": null,
+  "triangles": null,
+  "materials": [
+   "Couleur",
+   "Normale (DX)",
+   "ORM",
+   "Hauteur"
+  ],
+  "engine": "UE5 : couleur en sRGB, normale DirectX et masque ORM en linéaire.",
+  "deps": [],
+  "use": "Toits bleu ardoise",
+  "notes": "Carreau réel 1,5 m. Teinte étalonnée, raccord repris.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
+ },
+ {
+  "id": "marble_cliff_05",
+  "name": "Marble Cliff 05",
+  "category": "Textures & Materials",
+  "origin": "tierce",
+  "author": "Amal Kumar",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/marble_cliff_05",
+  "download": "https://api.polyhaven.com/files/marble_cliff_05",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Amal Kumar · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "JPEG et PNG : couleur, normale DirectX, ORM, relief",
+  "resolution": "4K retenu, 8K disponible",
+  "bytes": null,
+  "triangles": null,
+  "materials": [
+   "Couleur",
+   "Normale (DX)",
+   "ORM",
+   "Hauteur"
+  ],
+  "engine": "UE5 : couleur en sRGB, normale DirectX et masque ORM en linéaire.",
+  "deps": [],
+  "use": "Falaises et montagnes du fond",
+  "notes": "Carreau réel 20 m.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
+ },
+ {
   "id": "medieval_wall_01",
   "name": "Medieval Wall 01",
   "category": "Textures & Materials",
@@ -402,6 +561,59 @@
   "tests": []
  },
  {
+  "id": "moss_wood",
+  "name": "Moss Wood",
+  "category": "Textures & Materials",
+  "origin": "tierce",
+  "author": "Rob Tuytel",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/moss_wood",
+  "download": "https://api.polyhaven.com/files/moss_wood",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rob Tuytel · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "JPEG et PNG : couleur, normale DirectX, ORM, relief",
+  "resolution": "4K retenu, 8K disponible",
+  "bytes": null,
+  "triangles": null,
+  "materials": [
+   "Couleur",
+   "Normale (DX)",
+   "ORM",
+   "Hauteur"
+  ],
+  "engine": "UE5 : couleur en sRGB, normale DirectX et masque ORM en linéaire.",
+  "deps": [],
+  "use": "Mousse du bois de quai",
+  "notes": "Mélangée aux planches par le relief.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
+ },
+ {
   "id": "mossy_cobblestone",
   "name": "Mossy Cobblestone",
   "category": "Textures & Materials",
@@ -444,6 +656,59 @@
    "location": null
   },
   "tests": []
+ },
+ {
+  "id": "pine_bark",
+  "name": "Pine Bark",
+  "category": "Textures & Materials",
+  "origin": "tierce",
+  "author": "Dimitrios Savva",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/pine_bark",
+  "download": "https://api.polyhaven.com/files/pine_bark",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Dimitrios Savva · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "JPEG et PNG : couleur, normale DirectX, ORM, relief",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": null,
+  "triangles": null,
+  "materials": [
+   "Couleur",
+   "Normale (DX)",
+   "ORM",
+   "Hauteur"
+  ],
+  "engine": "UE5 : couleur en sRGB, normale DirectX et masque ORM en linéaire.",
+  "deps": [],
+  "use": "Troncs des résineux",
+  "notes": "Carreau réel 2 m.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
  },
  {
   "id": "plastered_stone_wall",
@@ -578,6 +843,112 @@
     "result": "reussi",
     "evidence": "docs/OREA-QUAI.md",
     "note": "Pierres sculptées de la rue et du parvis. Trois surfaces pilotées par la pluie sur l’allée. Résultat rapporté par le document, non rejoué lors de l’unification."
+   }
+  ]
+ },
+ {
+  "id": "rock_tile_floor",
+  "name": "Rock Tile Floor",
+  "category": "Textures & Materials",
+  "origin": "tierce",
+  "author": "Charlotte Baglioni",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/rock_tile_floor",
+  "download": "https://api.polyhaven.com/files/rock_tile_floor",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Charlotte Baglioni · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "JPEG et PNG : couleur, normale DirectX, ORM, relief",
+  "resolution": "4K retenu, 8K disponible",
+  "bytes": null,
+  "triangles": null,
+  "materials": [
+   "Couleur",
+   "Normale (DX)",
+   "ORM",
+   "Hauteur"
+  ],
+  "engine": "UE5 : couleur en sRGB, normale DirectX et masque ORM en linéaire.",
+  "deps": [],
+  "use": "Dalles du quai",
+  "notes": "Carreau réel 1,96 m.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
+ },
+ {
+  "id": "rough_linen",
+  "name": "Rough Linen",
+  "category": "Textures & Materials",
+  "origin": "tierce",
+  "author": "colormass, Rico Cilliers",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/rough_linen",
+  "download": "https://api.polyhaven.com/files/rough_linen",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "colormass, Rico Cilliers · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "JPEG et PNG : couleur, normale DirectX, ORM, relief",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": null,
+  "triangles": null,
+  "materials": [
+   "Couleur",
+   "Normale (DX)",
+   "ORM",
+   "Hauteur"
+  ],
+  "engine": "UE5 : couleur en sRGB, normale DirectX et masque ORM en linéaire.",
+  "deps": [],
+  "use": "Toile des auvents",
+  "notes": "Carreau réel 0,27 m. Grise, à teinter.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
    }
   ]
  },
@@ -812,6 +1183,112 @@
    "location": null
   },
   "tests": []
+ },
+ {
+  "id": "snow_02",
+  "name": "Snow 02",
+  "category": "Textures & Materials",
+  "origin": "tierce",
+  "author": "Rob Tuytel",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/snow_02",
+  "download": "https://api.polyhaven.com/files/snow_02",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Rob Tuytel · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "JPEG et PNG : couleur, normale DirectX, ORM, relief",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": null,
+  "triangles": null,
+  "materials": [
+   "Couleur",
+   "Normale (DX)",
+   "ORM",
+   "Hauteur"
+  ],
+  "engine": "UE5 : couleur en sRGB, normale DirectX et masque ORM en linéaire.",
+  "deps": [],
+  "use": "Neige des sommets",
+  "notes": "Carreau réel 2 m. Normale redressée et raccord repris.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
+ },
+ {
+  "id": "trident_maple_bark",
+  "name": "Trident Maple Bark",
+  "category": "Textures & Materials",
+  "origin": "tierce",
+  "author": "Charlotte Baglioni",
+  "provider": "Poly Haven",
+  "source": "https://polyhaven.com/a/trident_maple_bark",
+  "download": "https://api.polyhaven.com/files/trident_maple_bark",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://polyhaven.com/license",
+   "attribution": "Charlotte Baglioni · Poly Haven · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "JPEG et PNG : couleur, normale DirectX, ORM, relief",
+  "resolution": "2K retenu, 8K disponible",
+  "bytes": null,
+  "triangles": null,
+  "materials": [
+   "Couleur",
+   "Normale (DX)",
+   "ORM",
+   "Hauteur"
+  ],
+  "engine": "UE5 : couleur en sRGB, normale DirectX et masque ORM en linéaire.",
+  "deps": [],
+  "use": "Troncs des érables",
+  "notes": "Carreau réel 1,8 m.",
+  "budget": null,
+  "validation": {
+   "status": "technique_verifiee",
+   "note": "Préparé dans le lot du quai 01. Non essayé dans Unreal."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": [
+   {
+    "date": "2026-12-30",
+    "kind": "outil",
+    "result": "reussi",
+    "evidence": "docs/production/LOT-QUAI-01.md",
+    "note": "Préparation et contrôle hors du jeu. Non essayé dans Unreal."
+   }
+  ]
  },
  {
   "id": "weathered_brown_planks",

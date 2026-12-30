@@ -41,7 +41,7 @@ Un catalogue unique, des licences lues à la source et des fichiers vérifiés p
 
 ## Commandes
 
-Python 3.11 ou supérieur, sans dépendance, à la racine du dépôt.
+Python 3.11 ou supérieur, à la racine du dépôt. Le catalogue n'a pas de dépendance ; les lots de décors demandent Pillow, et Blender pour les modèles : [LOT-QUAI-01.md](LOT-QUAI-01.md).
 
 ```sh
 python tools/asset_library/aelyra_assets.py valider
@@ -118,5 +118,6 @@ L'outil refuse le HTTP en clair, les redirections et tout fichier dont l'emprein
 
 - Aucun serveur n'a été contacté et rien n'est déployé. Le script de VM et la configuration Samba n'ont pas été exécutés sur une vraie machine.
 - L'acquisition Poly Haven est testée avec des réponses réelles de l'API, enregistrées et réduites. Le téléchargement complet reste à lancer sur un poste qui a accès au site.
+- Le lot du quai 01 a été téléchargé et contrôlé sur le poste, pas encore essayé dans Unreal.
 - Les résultats « réussi en jeu » reprennent les documents du quai et des voies. Ils n'ont pas été rejoués.
 - Les reçus SHA-256 des trois matériaux de façade sont restés sur le poste de développement.
