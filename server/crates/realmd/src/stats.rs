@@ -36,7 +36,7 @@ impl Spread {
         self.steps[STEPS.partition_point(|s| *s < us)].fetch_add(1, Relaxed);
         self.total_ns.fetch_add(d.as_nanos() as u64, Relaxed);
     }
-    fn write(&self, name: &str, help: &str, out: &mut String) {
+    pub fn write(&self, name: &str, help: &str, out: &mut String) {
         let _ = writeln!(out, "# HELP {name} {help}\n# TYPE {name} histogram");
         let mut n = 0;
         for (step, count) in STEPS.iter().zip(&self.steps) {

@@ -246,7 +246,7 @@ impl World {
         assert_eq!(air.station.relay.audit(), Vec::<String>::new());
         for output in out {
             match output {
-                Output::Do(Do::Open { seat, key }) => assert!(air.seats.insert(seat, key).is_none(), "la place {seat} était déjà ouverte"),
+                Output::Do(Do::Open { seat, key, .. }) => assert!(air.seats.insert(seat, key).is_none(), "la place {seat} était déjà ouverte"),
                 Output::Do(Do::Close { seat }) => assert!(air.seats.remove(&seat).is_some(), "la place {seat} n'était pas ouverte"),
                 Output::Do(Do::Post { .. }) => {} // des murs à compter, que personne n'essaie ici
                 Output::Do(Do::Talk { seat, msg }) => {
@@ -606,6 +606,22 @@ fn un_relais_perdu_rend_toutes_les_places_et_le_suivant_en_donne_d_autres() {
 }
 
 #[test]
+fn un_relais_d_une_autre_version_est_renvoye_sans_rien_apprendre() {
+    let mut w = World::mute();
+    w.enter(1);
+    w.mood(1, |m| m.voice = true);
+    assert_eq!(w.show(1, w.permit(1, ALL, HOUR as i64)), [Err(VoiceOff::Away)], "elle attend un relais");
+    let link = w.link();
+    w.run(Event::Voice { link });
+    let here = VoiceUp::Here { contract: CONTRACT ^ 1, boot: START, address: "voix.dehors".into(), port: 7101, inner: "voix.dedans".into(), inner_port: 7201 };
+    let mut out = vec![];
+    w.realm.handle(w.now, Event::FromVoice { link, msg: here }, &mut out);
+    let said = |a: &Action| if let Action::Send { to, bytes, .. } = a { to.contains(&link).then(|| VoiceDown::decode(bytes).unwrap()) } else { None };
+    assert!(matches!(&out.iter().filter_map(said).collect::<Vec<_>>()[..], [VoiceDown::Away { .. }]));
+    assert!(out.iter().any(|a| matches!(a, Action::Close { link: l } if *l == link)) && !w.realm.has_relay() && w.realm.voices() == 0);
+}
+
+#[test]
 fn un_relais_fige_est_quitte_et_se_tait_de_lui_meme() {
     let mut w = World::open();
     w.voiced(&[1, 2]);
@@ -653,6 +669,14 @@ fn un_serveur_de_zone_coupe_garde_sa_place_et_un_mort_la_perd() {
     w.now += 10;
     w.zone("z1");
     assert!(post(&w).key != first.key && w.airs.values().all(|a| !a.seats.contains_key(&first.seat)));
+    // Le relais meurt pendant une autre coupure : à son retour, la zone apprend que sa place ne vaut plus rien.
+    let host = w.cut("z1");
+    let link = *w.airs.keys().next().unwrap();
+    w.airs.remove(&link);
+    w.run(Event::Down { link });
+    assert!(host.place.is_some());
+    w.back(host);
+    assert!(w.hosts.values().all(|h| h.place.is_none()));
 }
 
 #[test]

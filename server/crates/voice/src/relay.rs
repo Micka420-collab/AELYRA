@@ -21,6 +21,10 @@ pub type Seat = u32;
 const TOUR: Ms = 10;
 /// Sans nouvelle tranche depuis ce temps, la phrase est finie, même si sa fin s'est perdue en route.
 const GAP: Ms = 300;
+/// Une tranche dure vingt millisecondes. Elle en coûte dix-neuf, pour les horloges qui avancent.
+const SLICE: Ms = 19;
+/// Voix qu'un réseau qui se débouche peut livrer d'un coup. Plus vieille, elle ne vaudrait plus rien.
+const RUSH: Ms = 500;
 /// Une position plus vieille ne dit plus où se trouve quelqu'un.
 const STALE: Ms = 2000;
 /// Les murs se redemandent à ce rythme, et seulement entre une voix et ceux qu'elle peut atteindre.
@@ -54,10 +58,12 @@ pub enum Event {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
-    /// Une place s'ouvre ou se ferme : la coquille accepte, ou oublie, ce qui est scellé avec cette clé.
+    /// Une place s'ouvre ou se ferme : la coquille accepte, ou oublie, ce qui est scellé avec cette clé. `post` : celle d'un
+    /// serveur de zone, qui a bien plus à dire qu'une personne.
     Open {
         seat: Seat,
         key: [u8; 32],
+        post: bool,
     },
     Close {
         seat: Seat,
@@ -143,6 +149,8 @@ struct Person {
     ears: u8,
     talk: Option<Talk>,
     seen: Window,
+    /// Jusqu'où la voix reçue remplit le temps. Trop loin devant, ce n'est plus quelqu'un qui parle.
+    filled: Ms,
     fresh: Vec<Clip>,
     held: VoiceHeld,
     held_at: Ms,
@@ -246,7 +254,7 @@ pub struct Tally {
     pub sounds: u64,
     /// Tranches retenues par une règle : cri trop long, voix coupée, personne nulle part.
     pub held: u64,
-    /// Tranches qui ne sont pas du son comme le jeu en produit.
+    /// Tranches qui ne sont pas du son comme le jeu en produit, ou qui vont plus vite que le temps.
     pub odd: u64,
     pub clips: u64,
     pub phrases: u64,
@@ -406,7 +414,7 @@ impl Relay {
                 if self.posts.get(&seat).is_none_or(|w| w.key != key) {
                     self.leave(seat, out);
                     self.posts.insert(seat, Watch { key, ..Watch::default() });
-                    out.push(Action::Open { seat, key });
+                    out.push(Action::Open { seat, key, post: true });
                 }
             }
             VoiceDown::Leave { seat } => self.leave(seat, out),
@@ -432,7 +440,7 @@ impl Relay {
                 self.leave(other, out); // une seule place par personne
             }
             self.sit(seat, key, who.into());
-            out.push(Action::Open { seat, key });
+            out.push(Action::Open { seat, key, post: false });
         }
         let Some(&ix) = self.seats.get(&seat) else { return };
         let place = self.rules.zones.get(&zone).copied().unwrap_or(self.rules.unknown);
@@ -478,6 +486,7 @@ impl Relay {
             ears: 0, // rien n'est envoyé tant que son jeu n'a pas dit ce qu'il veut entendre
             talk: None,
             seen: Window::default(),
+            filled: 0,
             fresh: vec![],
             held: VoiceHeld::Free,
             held_at: 0,
@@ -616,6 +625,11 @@ impl Relay {
             // La tranche d'avant voyage deux fois : perdue seule, elle arrive avec celle-ci.
             for (at, end, opus) in [(at.wrapping_sub(1), false, before), (at, end, opus)] {
                 if (end || !opus.is_empty()) && p.seen.fresh(at) {
+                    if p.filled > now + RUSH {
+                        self.tally.odd += 1; // plus de voix que de temps : chacun de ses auditeurs la recevrait
+                        continue;
+                    }
+                    p.filled = p.filled.max(now) + SLICE;
                     p.fresh.push(Clip { at, end, opus });
                     self.work = true;
                 }

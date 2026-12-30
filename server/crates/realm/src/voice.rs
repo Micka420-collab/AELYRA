@@ -274,7 +274,7 @@ impl Realm {
 
     /// Les canaux ouverts à cette personne en ce moment, ou ce qui lui manque.
     fn heard_on(&self, p: &Person) -> Result<VoiceOpen, VoiceOff> {
-        let permit = p.voice.permit.as_ref().filter(|m| m.until > self.now && p.client.is_some()).ok_or(VoiceOff::Closed)?;
+        let permit = p.voice.permit.as_ref().filter(|m| m.until > self.now).ok_or(VoiceOff::Closed)?;
         let open = &permit.open;
         if !(open.near || open.party || open.guild) {
             Err(VoiceOff::Closed)
@@ -377,6 +377,9 @@ impl Realm {
             let want = self.heard_on(p).ok();
             if want.is_some() != p.voice.open() {
                 bad.push(format!("{} : une place de voix, ou non ?", p.who));
+            }
+            if p.voice.permit.is_some() && p.client.is_none() {
+                bad.push(format!("{} : un permis de voix sans connexion", p.who));
             }
             if p.voice.aired != p.voice.open() && p.seat.scene().is_some() {
                 bad.push(format!("la zone de {} ne sait pas si elle doit dire où", p.who));

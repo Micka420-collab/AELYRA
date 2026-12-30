@@ -367,7 +367,7 @@ impl Storm {
                     let wait = if unwelcome { self.rng.within(5000, 30_000) } else { self.rng.within(200, 3000) };
                     self.push(wait, Air_(Ev::Dial { a }));
                 }
-                Output::Do(Do::Open { seat, key }) => {
+                Output::Do(Do::Open { seat, key, .. }) => {
                     if self.airs[a].seats.insert(seat, key).is_some() {
                         self.fail(format!("relais {a} : la place {seat} s’ouvre deux fois"));
                     }
