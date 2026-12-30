@@ -1,0 +1,630 @@
+#include "../market.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "kit.h"
+
+namespace aelyra::ui::test {
+
+namespace {
+
+using Args = std::vector<std::string>;
+using Tab = Market::Tab;
+
+long long whole(const Json& j) { return static_cast<long long>(j.num()); }
+bool has(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
+
+// Répond oui à la question ouverte et rend la seule demande qui doit partir.
+Request agree(Market& m) {
+    m.mouse(Mouse::Click, "Dialogue_Oui");
+    const auto r = m.requests();
+    check(r.size() == 1, "une seule demande après la question, " + std::to_string(r.size()) + " parties");
+    return r.empty() ? Request{} : r[0];
+}
+void refused(Market& m, const std::string& reason, const std::string& when) {
+    m.act(Act::Accept);
+    check(!m.dialog().open && m.requests().empty(), when + " : rien ne part");
+    check(has(text(m, "Avis"), reason) && has(text(m, "Raison"), reason), when + " : « " + text(m, "Raison") + " » au lieu de « " + reason + " »");
+}
+// Groupes où l'on arrive avec les seules flèches.
+std::set<std::string> walk(Market& m, std::mt19937& dice) {
+    std::set<std::string> seen;
+    for (int i = 0; i < 6000; ++i) { m.act(Act(dice() % 4)); seen.insert(m.focus().current()); }
+    return seen;
+}
+void go(Market& m, Tab tab) { for (int i = 0; i < Market::kTabs && m.tab() != tab; ++i) m.act(Act::NextTab); check(m.tab() == tab, "onglet atteint au clavier"); }
+// Choisit une ligne d'une liste avec les flèches, depuis le début.
+bool pick(Market& m, const std::string& zone, const std::string& id) {
+    const auto& rows = m.listed(zone);
+    const auto it = std::find(rows.begin(), rows.end(), id);
+    if (it == rows.end()) return false;
+    m.act(Act::Home);
+    while (!m.focus().on(zone, int(it - rows.begin()))) {
+        const int cols = m.focus().zone(zone).cols, at = m.focus().zone(zone).at, to = int(it - rows.begin());
+        if (!m.act(to / cols > at / cols ? Act::Down : to % cols < at % cols ? Act::Left : Act::Right) || !m.focus().on(zone)) return false;
+    }
+    return m.chosen() == id;
+}
+
+struct Shop {
+    const Case& c;
+    std::map<std::string, Sale> sales;                        // relues ici, sans passer par l'écran
+    std::map<std::string, long long> bag;
+    std::string city;
+    long long gold = 0, now = 0;
+    int level = 1;
+
+    explicit Shop(const Case& given) : c(given) {
+        for (auto& row : c.data["ventes"].items) {
+            Sale s;
+            s.id = row["id"].str(); s.item = row["objet"].str(); s.city = row["ville"].str(); s.seller = row["vendeur"].str(); s.price = whole(row["prix"]); s.since = whole(row["depuis"]);
+            s.count = s.animal() ? 1 : whole(row["nombre"]); s.mine = row["a_moi"].truthy(); s.keep = s.mine || row["reprise"].truthy();
+            s.beast.places = s.animal() ? int(whole(row["animal"]["places"])) : 0; s.beast.name = row["animal"]["nom"].str(); s.beast.species = row["animal"]["espece"].str();
+            sales[s.id] = s;
+        }
+        const Json& e = c.data["etat"];
+        for (auto& [id, n] : e["sac"].fields) bag[id] = whole(n);
+        city = e["ville"].str(); gold = whole(e["or"]); level = int(whole(e["niveau"])); now = whole(c.data["heure"]);
+    }
+    void open(Market& m) const {
+        check(m.feed("regles", c.data["regles"]) && m.feed("ventes", c.data["ventes"]) && m.feed("etat", c.data["etat"]), "marché : données lisibles");
+        m.clock(now);
+    }
+    long long way(const Sale& s) const { return s.city == city ? 0 : whole(c.data["regles"]["coursier"][s.animal() ? "animal" : "objet"]); }
+    double value(const Sale& s) const { return s.animal() ? 0 : double(c.catalog.item(s.item).price); }
+};
+
+void buying(const Shop& shop, std::mt19937& dice) {
+    const Case& c = shop.c;
+    Market m(c.catalog);
+    shop.open(m);
+    m.place(shop.city, {}); m.hero(shop.level, 1000000); m.stable({}, 50); m.refresh();
+    std::set<std::string> others;
+    for (auto& [id, s] : shop.sales) if (!s.mine) others.insert(id);
+    const auto& rows = m.listed("Vente");
+    check(others.size() > 60 && std::set<std::string>(rows.begin(), rows.end()) == others, "acheter : toutes les ventes des autres, et jamais les siennes");
+    check(m.focus().on("Vente", 0), "la première vente est choisie à l'ouverture");
+    const auto seen = walk(m, dice);
+    for (const char* z : {"Vente", "Rayon", "Rarete", "Colonne", "Action"}) check(seen.count(z) == 1, std::string("acheter : au clavier, ") + z);
+
+    // Chaque vente s'atteint et se demande au prix et au coursier affichés.
+    std::set<std::string> reached;
+    shop.open(m); m.place(shop.city, {}); m.hero(shop.level, 1000000); m.stable({}, 50); m.open(Tab::Buy); m.act(Act::Home);
+    int far = 0, beasts = 0;
+    for (size_t i = 0; i < others.size(); ++i) {
+        const std::string id = m.chosen();
+        reached.insert(id);
+        const Sale& s = shop.sales.at(id);
+        const long long way = shop.way(s);
+        far += way > 0; beasts += s.animal();
+        const std::string row = Focus::name("Vente", m.focus().zone("Vente").at - m.focus().zone("Vente").top);
+        check(text(m, row + "_Prix") == number(s.price) && text(m, row + "_Unite") == each(s.price, s.count) && has(text(m, row + "_Vendeur"), s.seller), "ligne de la vente " + id);
+        check(way ? has(text(m, row + "_Coursier"), number(way)) : text(m, row + "_Coursier").empty(), "coursier à part sur la ligne " + id);
+        check(text(m, "Total_Valeur") == coins(s.price + way), "total de la vente " + id);
+        verify(m, c.sheet, "vente " + id);
+        m.act(Act::Accept);
+        check(m.dialog().open && !m.dialog().danger && has(m.dialog().title, coins(s.price + way)), "question de la vente " + id + " : " + m.dialog().title);
+        check(!way || (has(text(m, "Dialogue_Note"), coins(s.price)) && has(text(m, "Dialogue_Note"), coins(way))), "prix et coursier dans la question " + id);
+        verify(m, c.sheet, "question " + id);
+        const Request r = agree(m);
+        check(r.verb == "market.buy" && r.args == Args({id, std::to_string(s.price), std::to_string(way)}), "demande de la vente " + id);
+        m.act(Act::Down);
+    }
+    check(reached == others, "acheter : chaque vente atteinte aux flèches");
+    check(far > 5 && beasts > 0, "des ventes lointaines et des animaux dans les essais");
+
+    // Tri : l'ordre affiché suit la colonne, dans les deux sens.
+    auto key = [&](int column, const std::string& id) -> double {
+        const Sale& s = shop.sales.at(id);
+        if (column == 1) return double(s.price) / double(s.count);
+        if (column == 2) return double(s.price);
+        if (column == 3) return shop.value(s) > 0 ? std::round(100 * double(s.price) / (shop.value(s) * double(s.count)) - 100) : 1e18;
+        return -double(s.since);
+    };
+    for (int column = 0; column < Market::kColumns; ++column) for (int turn = 0; turn < 2; ++turn) {
+        m.mouse(Mouse::Click, Focus::name("Colonne", column));
+        const bool down = has(text(m, Focus::name("Colonne", column) + "_Nom"), "↓");
+        check(down || has(text(m, Focus::name("Colonne", column) + "_Nom"), "↑"), "la colonne triée porte une flèche");
+        const auto list = m.listed("Vente");
+        check(list.size() == others.size(), "trier ne perd aucune vente");
+        for (size_t i = 1; i < list.size(); ++i) {
+            if (!column) {
+                const Sale &x = shop.sales.at(list[i - 1]), &y = shop.sales.at(list[i]);
+                auto name = [&](const Sale& s) { return fold(s.animal() ? s.beast.name.empty() ? s.beast.species : s.beast.name : c.catalog.item(s.item).name); };
+                check(down ? name(x) >= name(y) : name(x) <= name(y), "tri par nom");
+                continue;
+            }
+            const double x = key(column, list[i - 1]), y = key(column, list[i]);
+            if (column == 3 && (x > 1e17 || y > 1e17)) { check(y > 1e17, "sans valeur connue, à la fin"); continue; }
+            check(down ? x >= y - 1e-9 : x <= y + 1e-9, "tri par colonne " + std::to_string(column));
+        }
+        verify(m, c.sheet, "tri " + std::to_string(column));
+    }
+    std::set<std::string> sorted;
+    for (int i = 0; i < Market::kColumns; ++i) { m.act(Act::Alt1); for (int k = 0; k < Market::kColumns; ++k) if (has(text(m, Focus::name("Colonne", k) + "_Nom"), " ↑")) sorted.insert(std::to_string(k)); }
+    check(sorted.size() == size_t(Market::kColumns), "une touche passe par tous les tris");
+
+    // Filtres : le nombre annoncé est celui que l'on trouve en cochant.
+    auto count = [&](const std::string& w) { const std::string t = text(m, w + "_Compte"); return t.empty() ? 0 : std::atoi(t.c_str()); };
+    int shared = 0;
+    for (int i = 0; i < Market::kAisles; ++i) {
+        const std::string w = Focus::name("Rayon", i);
+        const int said = count(w);
+        m.mouse(Mouse::Click, w);
+        check(int(m.listed("Vente").size()) == said, "rayon " + text(m, w + "_Nom") + " : " + std::to_string(said) + " annoncées");
+        check(m.listed("Vente").empty() == on(m, "Ventes_Vide"), "un rayon vide le dit");
+        if (i) shared += said;
+        verify(m, c.sheet, "rayon " + std::to_string(i));
+    }
+    check(shared == int(others.size()), "chaque vente est dans un seul rayon : " + std::to_string(shared));
+    m.mouse(Mouse::Click, "Rayon_00");
+    for (int i = 0; i < Market::kRarities; ++i) {
+        const std::string w = Focus::name("Rarete", i);
+        const int said = count(w);
+        m.mouse(Mouse::Click, w);
+        check(int(m.listed("Vente").size()) == said && style(m, w + "_Case") == "Cochee", "rareté " + text(m, w + "_Nom"));
+        m.mouse(Mouse::Click, w);
+    }
+    const int two = count("Rarete_00") + count("Rarete_02");
+    m.mouse(Mouse::Click, "Rarete_00"); m.mouse(Mouse::Click, "Rarete_02");
+    check(int(m.listed("Vente").size()) == two && two > 0, "deux raretés s'ajoutent");
+    m.type("Recherche", "zzz");
+    check(m.listed("Vente").empty() && on(m, "Ventes_Vide") && !on(m, "Action_00") && m.chosen().empty(), "rien trouvé : liste vide expliquée, aucun bouton");
+    verify(m, c.sheet, "aucune vente");
+    m.act(Act::Accept); check(m.requests().empty() && !m.dialog().open, "rien à demander sur une liste vide");
+    m.act(Act::Alt3);
+    check(m.listed("Vente").size() == others.size() && text(m, "Recherche").empty(), "une touche efface tous les filtres");
+    const Sale& known = shop.sales.at(*others.begin());
+    m.type("Recherche", known.seller);
+    check(!m.listed("Vente").empty() && m.listed("Vente").size() < others.size(), "la recherche trouve un vendeur");
+    m.act(Act::Back); check(!m.closing() && m.listed("Vente").size() == others.size(), "Échap efface d'abord la recherche");
+    m.act(Act::Back); check(m.closing(), "puis ferme"); m.opened();
+
+    // Raisons écrites avant de demander.
+    auto beast = std::find_if(shop.sales.begin(), shop.sales.end(), [](const auto& s) { return s.second.animal() && !s.second.mine; });
+    m.act(Act::Home);
+    check(pick(m, "Vente", beast->first), "un animal se choisit");
+    check(has(text(m, "Fiche_Genre"), "niveau") && on(m, "Fiche_Ligne_02"), "le certificat se lit avant l'achat");
+    m.stable({}, beast->second.beast.places - 1); m.refresh();
+    refused(m, "Ton écurie est pleine", "écurie pleine");
+    m.stable({}, 9);
+    m.hero(shop.level, beast->second.price + shop.way(beast->second) - 1); m.refresh();
+    refused(m, "Il te manque 1\u00A0or", "bourse trop légère d'une pièce");
+    m.hero(shop.level, beast->second.price + shop.way(beast->second)); m.refresh();
+    m.act(Act::Accept); check(m.dialog().open && has(text(m, "Dialogue_Note"), "restera 0\u00A0or"), "tout juste assez");
+
+    // La vente change ou finit pendant que l'on réfléchit.
+    Sale dearer = m.dialog().open ? beast->second : Sale{};
+    dearer.price += 7; dearer.beast.name = "Autre"; dearer.beast.species = "Autre";
+    m.put(dearer); m.refresh();
+    check(agree(m).args[1] == std::to_string(beast->second.price), "le prix envoyé reste celui que l'on a lu");
+    m.answer("market.buy", false, "Le prix a changé");
+    check(text(m, "Avis") == "Le prix a changé" && on(m, "Avis"), "la raison du serveur s'affiche");
+    m.hero(shop.level, 1000000); m.refresh();
+    m.act(Act::Accept); check(m.dialog().open, "question rouverte");
+    m.gone(beast->first); m.refresh();
+    check(!m.dialog().open && text(m, "Avis") == "Cette vente est terminée" && !m.chosen().empty() && m.chosen() != beast->first, "vente partie pendant la question");
+    verify(m, c.sheet, "vente partie");
+    m.act(Act::Accept); check(agree(m).verb == "market.buy", "la suivante se demande"); m.answer("market.buy", true, "");
+    check(on(m, "Avis") && !text(m, "Avis").empty(), "un achat accepté se dit");
+
+    // Deux titans se croisent : le coursier est gratuit, puis redevient payant à l'heure dite, sans autre rafraîchissement.
+    std::string there;
+    for (auto& [id, s] : shop.sales) if (!s.mine && !s.animal() && s.city != shop.city) { there = id; break; }
+    m.place(shop.city, {{shop.sales.at(there).city, shop.now + 3600}}); m.refresh();
+    check(m.courier(shop.sales.at(there)) == 0 && has(text(m, "Lieu_Texte"), "pas de coursier"), "croisement : aucun coursier");
+    m.clock(shop.now + 60); check(has(text(m, "Lieu_Texte"), "59\u00A0min"), "le temps qui reste s'écoule : " + text(m, "Lieu_Texte"));
+    m.clock(shop.now + 3600); check(m.courier(shop.sales.at(there)) == shop.way(shop.sales.at(there)) && !has(text(m, "Lieu_Texte"), "pas de coursier"), "croisement fini : le coursier se paie");
+    verify(m, c.sheet, "croisement fini");
+}
+
+void counter(const Shop& shop, std::mt19937& dice) {
+    const Case& c = shop.c;
+    Market m(c.catalog);
+    shop.open(m);
+    go(m, Tab::Counter);
+    const auto seen = walk(m, dice);
+    for (const char* z : {"Etal", "Rachat", "Action"}) check(seen.count(z) == 1, std::string("comptoir : au clavier, ") + z);
+    m.open(Tab::Counter); m.act(Act::Home);
+    const auto& shelf = c.data["etat"]["etal"].items;
+    check(m.listed("Etal").size() == shelf.size() && !shelf.empty(), "tout l'étal est montré");
+    m.hero(shop.level, 1000000000000LL); m.refresh();
+    size_t special = 0;
+    bool first = true;
+    for (size_t i = 0; i < shelf.size(); ++i) {
+        const std::string id = m.listed("Etal")[i];
+        check(m.focus().on("Etal", int(i)) && m.chosen() == id, "étal : ligne suivante");
+        const auto row = std::find_if(shelf.begin(), shelf.end(), [&](const Json& j) { return j["objet"].str() == id; });
+        const long long price = whole((*row)["prix"]);
+        if ((*row)["specialite"].truthy()) { check(first, "les spécialités de la ville d'abord"); ++special; } else first = false;
+        check(text(m, "Total_Valeur") == coins(price), "prix de l'étal, " + id);
+        m.act(Act::Accept);
+        check(m.dialog().counts() && m.dialog().high == whole(c.data["regles"]["achat_max"]), "au plus ce que le port vend d'un coup");
+        m.type("Dialogue_Nombre", "7");
+        check(text(m, "Dialogue_Note") == "Total : " + coins(price * 7), "total du port, " + id);
+        verify(m, c.sheet, "port " + id);
+        const Request r = agree(m);
+        check(r.verb == "market.shop" && r.args == Args({id, "7"}), "demande au port, " + id);
+        m.act(Act::Down);
+    }
+    check(special == 3, "trois spécialités par ville");
+    m.hero(shop.level, 0); m.refresh();
+    refused(m, "Il te manque", "acheter au port sans or");
+
+    // Rachat : jamais plus que la bourse du jour ni que le sac, jamais moins d'une pièce.
+    const double part = c.data["regles"]["rachat_part"].num();
+    auto pays = [&](const std::string& id, long long n) { return static_cast<long long>(double(c.catalog.item(id).price) * double(n) * part); };
+    for (const long long left : {17LL, 3LL, 1LL, 100000LL}) {
+        m.counter({}, {left, 100000, 500000, true}); m.refresh();
+        check(on(m, "Etal_Vide") && m.focus().on("Rachat"), "étal vide : on passe à son sac");
+        int sold = 0, stuck = 0;
+        for (auto& id : m.listed("Rachat")) {
+            const long long have = shop.bag.at(id);
+            check(pick(m, "Rachat", id), "rachat : " + id + " au clavier");
+            m.act(Act::Accept);
+            long long most = 0;
+            for (long long n = 1; n <= have; ++n) if (pays(id, n) >= 1 && pays(id, n) <= left) most = n;
+            if (!m.dialog().open) { ++stuck; check(!most && !text(m, "Avis").empty() && on(m, "Raison"), "rachat refusé à tort : " + id); m.act(Act::Up); continue; }
+            ++sold;
+            check(m.dialog().low >= 1 && pays(id, m.dialog().low) >= 1 && m.dialog().high == most, "rachat de " + id + " : au plus " + std::to_string(most) + ", proposé " + std::to_string(m.dialog().high));
+            check(m.dialog().danger == (c.catalog.item(id).rarity != "common"), "vendre au port un objet rare se confirme deux fois");
+            m.act(Act::End);
+            check(text(m, "Dialogue_Note") == "Tu reçois " + coins(pays(id, std::max(m.dialog().low, m.dialog().value))), "or reçu pour " + id);
+            verify(m, c.sheet, "rachat " + id);
+            const Request r = agree(m);
+            check(r.verb == "market.buyback" && r.args == Args({id, std::to_string(most)}), "demande de rachat " + id);
+        }
+        check(sold > 0 && (left > 100 || stuck > 0), "rachats acceptés et refusés avec " + std::to_string(left) + " or");
+    }
+    Json nothing = c.data["regles"];
+    for (auto& f : nothing.fields) if (f.first == "rachat_part") f.second.number = 0;
+    check(m.feed("regles", nothing), "un port qui ne rachète rien reste lisible");
+    refused(m, "Il en faut davantage", "part nulle, sans tourner en rond");
+    m.feed("regles", c.data["regles"]);
+    m.counter({}, {0, 17, 0, false}); m.refresh();
+    refused(m, m.chosen().empty() ? "" : text(m, "Raison"), "bourse du port vide");
+    check(has(text(m, "Raison"), "n’a plus d’or") || has(text(m, "Raison"), "davantage"), "bourse du port vide : " + text(m, "Raison"));
+    check(has(text(m, "Bourse_Texte"), "te connaît mal"), "un inconnu apprend comment ouvrir la bourse");
+    m.bag({}); m.refresh();
+    check(on(m, "Rachat_Vide") && on(m, "Etal_Vide") && m.chosen().empty() && !on(m, "Action_00"), "comptoir et sac vides");
+    verify(m, c.sheet, "comptoir vide");
+
+    // À la souris et au doigt : emporter d'un côté à l'autre.
+    shop.open(m); m.open(Tab::Counter);
+    check(!m.grab("Etal_00").empty() && m.grab("Etal_60").empty(), "on n'emporte que ce qui existe");
+    check(m.drop("Etal_00", "Rachat_03") && m.dialog().open && m.dialog().tag == "port", "de l'étal vers le sac : acheter");
+    m.act(Act::Back);
+    check(!m.drop("Etal_00", "Etal_02") && !m.drop("Etal_00", "") && !m.dialog().open, "posé au même endroit : rien");
+    m.counter({}, {100000, 100000, 100000, true}); m.refresh();
+    check(m.drop("Rachat_00", "Etal") && m.dialog().open && m.dialog().tag == "rachat", "du sac vers l'étal : vendre");
+    m.act(Act::Back); check(m.requests().empty(), "annuler ne demande rien");
+}
+
+void selling(const Shop& shop, std::mt19937& dice) {
+    const Case& c = shop.c;
+    Market m(c.catalog);
+    shop.open(m);
+    go(m, Tab::Sell);
+    const auto seen = walk(m, dice);
+    for (const char* z : {"Mien", "Genre", "Quantite", "Montant", "Conseil", "Action"}) check(seen.count(z) == 1, std::string("vendre : au clavier, ") + z);
+    shop.open(m); m.open(Tab::Sell);
+    const std::vector<std::string> goods = m.listed("Mien");
+    check(!goods.empty(), "de quoi vendre dans le sac");
+    for (auto& id : goods) check(c.catalog.item(id).tradable, "ne montre que ce qui se vend : " + id);
+
+    // Pour chaque objet : tout le lot, au prix le plus bas ou à la valeur connue, et la somme reçue calculée avant.
+    int from_sales = 0, from_value = 0, none = 0;
+    for (auto& id : goods) {
+        check(pick(m, "Mien", id), "vendre : " + id + " au clavier");
+        const long long have = shop.bag.at(id);
+        double best = 0;
+        for (auto& [key, s] : shop.sales) if (!s.mine && s.item == id && (!best || double(s.price) / double(s.count) < best)) best = double(s.price) / double(s.count);
+        const long long value = c.catalog.item(id).price;
+        check(m.quantity() == have, "tout le lot proposé : " + id);
+        if (best > 0) { ++from_sales; check(std::llabs(m.price() - std::llround(best * double(have))) <= 1, "prix le plus bas du moment : " + id); }
+        else if (value) { ++from_value; check(m.price() == value * have, "à défaut, la valeur connue : " + id); }
+        else { ++none; check(m.price() == 0, "sans repère, aucun prix soufflé : " + id); }
+        verify(m, c.sheet, "vendre " + id);
+        m.type("Vente_Prix", "1 234");
+        check(m.price() == 1234 && text(m, "Total_Valeur") == coins(1234 - m.fee(1234)), "le prix s'écrit avec ses espaces");
+        m.act(Act::Accept); check(m.focus().on("Montant"), "Entrée passe au prix");
+        while (!m.focus().on("Action")) if (!m.act(Act::Down)) break;
+        m.act(Act::Accept);
+        check(m.dialog().open && has(m.dialog().title, coins(1234)) && has(text(m, "Dialogue_Note"), coins(1234 - m.fee(1234))) && has(m.dialog().text, coins(whole(c.data["regles"]["depot"]))), "prix, dépôt et somme reçue dans la question");
+        verify(m, c.sheet, "question de vente " + id);
+        const Request r = agree(m);
+        check(r.verb == "market.sell_item" && r.args == Args({id, std::to_string(have), "1234"}), "demande de vente " + id);
+        m.act(Act::Back); check(m.focus().on("Mien"), "Échap ramène au sac");
+    }
+    check(from_sales > 0 && from_value > 0, "des suggestions tirées des ventes et de la valeur connue");
+
+    // Quantité et prix au clavier, à la souris et à l'écrit.
+    std::string pile;
+    for (auto& id : goods) if (shop.bag.at(id) >= 12 && c.catalog.item(id).price) { pile = id; break; }
+    if (pile.empty()) { auto more = shop.bag; pile = goods[0]; more[pile] = 40; m.bag(more); m.refresh(); }
+    check(pick(m, "Mien", pile), "une pile à partager");
+    const long long lot = m.quantity();
+    m.type("Vente_Prix", std::to_string(lot * 10));
+    m.type("Vente_Nombre", "4"); check(m.quantity() == 4 && m.price() == 40, "partager le lot garde le prix à l'unité");
+    m.mouse(Mouse::Click, "Quantite_Plus"); check(m.quantity() == 5 && m.price() == 50, "un de plus");
+    m.act(Act::Left); m.act(Act::Left); check(m.quantity() == 3, "flèche gauche : un de moins");
+    m.act(Act::Home); m.act(Act::Left); check(m.quantity() == 1, "jamais moins d'un aux flèches");
+    m.mouse(Mouse::Click, "Tout"); check(m.quantity() == lot, "tout le lot");
+    m.type("Vente_Nombre", "99999999999999999999"); check(m.quantity() == lot, "jamais plus que le sac");
+    m.mouse(Mouse::Click, "Montant_Moins"); check(m.price() == lot * 10 - 1, "une pièce de moins");
+    m.type("Vente_Prix", "99999999999999999999"); check(m.price() == whole(c.data["regles"]["montant_max"]), "prix plafonné comme sur le serveur");
+    verify(m, c.sheet, "prix plafonné");
+    m.act(Act::Accept); check(m.editing() == "Vente_Prix", "Entrée ouvre la saisie du prix");
+    m.type("Vente_Prix", "abc"); check(m.price() == 0, "un prix illisible vaut zéro");
+    while (!m.focus().on("Action")) if (!m.act(Act::Down)) break;
+    refused(m, "Fixe d’abord ton prix", "sans prix");
+    m.type("Vente_Prix", "50"); m.type("Vente_Nombre", "0");
+    refused(m, "Choisis une quantité", "sans quantité");
+    m.mouse(Mouse::Click, "Tout"); m.mouse(Mouse::Click, "Conseil_02");
+    check(m.price() == c.catalog.item(pile).price * lot || !c.catalog.item(pile).price, "la valeur connue s'applique d'un geste");
+
+    // Conseils : le moins cher, le milieu à partir de trois ventes comparables.
+    std::vector<Sale> trio;
+    for (int i = 0; i < 3; ++i) { Sale s; s.id = "t" + std::to_string(i); s.seller = "Autre"; s.city = shop.city; s.item = pile; s.count = 2; s.price = 20 + 30 * i; trio.push_back(s); }
+    m.board({trio[0], trio[1]}); m.refresh();
+    m.type("Vente_Nombre", "4"); m.mouse(Mouse::Click, "Conseil_00"); check(m.price() == 40, "le moins cher, rapporté au lot");
+    m.mouse(Mouse::Click, "Conseil_01"); check(m.price() == 40 && !text(m, "Avis").empty(), "deux ventes ne font pas un milieu");
+    m.board(trio); m.refresh(); m.mouse(Mouse::Click, "Conseil_01"); check(m.price() == 100, "le prix du milieu : " + number(m.price()));
+    check(on(m, "Pair_02") && !on(m, "Pair_03") && text(m, "Pair_00_Unite") == "10\u00A0or", "les ventes comparables sont montrées");
+
+    // Part du port, arrondie contre le vendeur, et fatigue annoncée après trente ventes.
+    const long long rest = whole(c.data["regles"]["part_bps"]), tired = whole(c.data["regles"]["fatigue"]["part_bps"]), after = whole(c.data["regles"]["fatigue"]["ventes"]);
+    for (const long long week : {0LL, after - 1, after, after + 5}) {
+        m.concluded(week); m.refresh();
+        const long long bps = week < after ? rest : tired;
+        for (const long long price : {1LL, 33LL, 34LL, 100LL, 999LL, 1000000000LL}) check(m.fee(price) == (price * bps + 9999) / 10000, "part du port sur " + std::to_string(price));
+        check(has(text(m, "CompteLigne_02_Nom"), percent(bps)) && has(text(m, "Fatigue_Texte"), percent(tired)) && has(text(m, "Fatigue_Compte"), number(week)), "fatigue annoncée à " + std::to_string(week) + " ventes");
+        verify(m, c.sheet, "fatigue");
+    }
+    m.hero(shop.level, 0); m.refresh();
+    m.mouse(Mouse::Click, "Action_00"); check(!m.dialog().open && has(text(m, "Raison"), "Il te manque 1\u00A0or"), "pas de quoi payer le dépôt");
+    m.hero(shop.level, shop.gold);
+    std::vector<Sale> many;
+    const long long most = whole(c.data["regles"]["ventes_max"]);
+    for (int i = 0; i < most; ++i) { Sale s = trio[0]; s.id = "m" + std::to_string(i); s.mine = s.keep = true; many.push_back(s); }
+    m.board(many); m.refresh(); m.mouse(Mouse::Click, "Action_00");
+    check(!m.dialog().open && has(text(m, "Raison"), number(most) + " ventes en cours"), "trop de ventes en cours : " + text(m, "Raison"));
+    many.pop_back(); m.board(many); m.refresh(); m.mouse(Mouse::Click, "Action_00"); check(m.dialog().open, "une place libérée suffit"); m.act(Act::Back);
+
+    // Mes animaux : certificat, prix, et ce qui empêche de vendre.
+    std::vector<Beast> herd(4);
+    const char* const names[] = {"Libre", "Grosse", "Sellée", "Fidèle"};
+    for (size_t i = 0; i < herd.size(); ++i) { herd[i].id = "b" + std::to_string(i); herd[i].family = "x"; herd[i].species = "Bête"; herd[i].name = names[i]; herd[i].robe = "Sable"; herd[i].genes = {{"Allure", 3, 7}}; }
+    herd[1].expecting = herd[2].dressed = herd[3].bound = true;
+    m.stable(herd, 0); m.board({}); m.act(Act::Alt1); m.refresh();
+    check(m.listed("Bete").size() == 4 && on(m, "Offre_Certificat") && !on(m, "Offre_Quantite") && m.focus().zone("Quantite").count == 0, "un animal se vend seul, sans quantité");
+    for (size_t i = 0; i < herd.size(); ++i) {
+        check(pick(m, "Bete", herd[i].id) && m.price() == 0, "sans vente comparable, aucun prix soufflé");
+        m.type("Vente_Prix", "500");
+        m.act(Act::Accept); while (!m.focus().on("Action")) if (!m.act(Act::Down)) break;
+        if (i) refused(m, i == 1 ? "naissance" : i == 2 ? "équipement" : "suivi dans l’histoire", names[i]);
+        else { m.act(Act::Accept); const Request r = agree(m); check(r.verb == "market.sell_animal" && r.args == Args({"b0", "500"}), "demande de vente d'un animal"); }
+        verify(m, c.sheet, std::string("animal ") + names[i]);
+        m.act(Act::Back);
+    }
+    m.stable({}, 0); m.refresh();
+    check(on(m, "Mien_Vide") && on(m, "Offre_Vide") && !on(m, "Action_00"), "aucun animal : dit pourquoi");
+    m.act(Act::Alt1); m.bag({}); m.refresh();
+    check(on(m, "Mien_Vide") && m.focus().zone("Montant").count == 0, "sac vide : dit pourquoi");
+    verify(m, c.sheet, "rien à vendre");
+}
+
+void mine(const Shop& shop) {
+    const Case& c = shop.c;
+    Market m(c.catalog);
+    shop.open(m);
+    go(m, Tab::Mine);
+    size_t own = 0;
+    for (auto& [id, s] : shop.sales) own += s.keep;
+    check(m.listed("Mienne").size() == own, "toutes mes ventes");
+    for (auto& [id, s] : shop.sales) if (s.keep) {
+        check(pick(m, "Mienne", id), "ma vente au clavier " + id);
+        m.act(Act::Accept);
+        check(m.dialog().open && has(text(m, "Dialogue_Note"), "n’est pas rendu"), "le dépôt perdu est dit");
+        const Request r = agree(m);
+        check(r.verb == "market.cancel" && r.args == Args({id}), "reprendre " + id);
+    }
+    // Une vente de guilde se reprend sans être à soi, un animal attend une place, et le rang se compte à l'unité.
+    const std::string item = "amber_sap";
+    auto make = [&](const char* id, long long n, long long price, bool own_one, bool keep) { Sale s; s.id = id; s.seller = own_one ? "Moi" : "Guilde des Quais"; s.city = shop.city; s.item = item; s.count = n; s.price = price; s.mine = own_one; s.keep = keep; return s; };
+    Sale beast = make("a", 1, 300, true, true); beast.item.clear(); beast.beast.species = "Bête"; beast.beast.places = 2;
+    m.board({make("moi", 10, 100, true, true), make("guilde", 10, 200, false, true), make("autre", 5, 40, false, false), beast});
+    m.stable({}, 1); m.act(Act::Home); m.refresh();
+    check(m.listed("Mienne").size() == 3, "mes ventes et celles que je peux reprendre pour ma guilde");
+    pick(m, "Mienne", "moi");
+    check(text(m, Focus::name("Mienne", m.focus().zone("Mienne").at) + "_Rang") == "1\u00A0moins chère", "une vente moins chère à l'unité");
+    pick(m, "Mienne", "guilde"); check(text(m, "Total_Valeur") == "Guilde des Quais", "ce que rapporte une vente de guilde ne va pas dans ma bourse");
+    pick(m, "Mienne", "a"); refused(m, "Ton écurie est pleine", "reprendre un animal sans place");
+    m.stable({}, 2); m.refresh(); m.act(Act::Alt3); check(m.dialog().open && agree(m).args[0] == "a", "place faite, il revient");
+    verify(m, c.sheet, "mes ventes");
+    m.board({}); m.refresh();
+    check(on(m, "Miennes_Vide") && has(text(m, "Miennes_Vide"), "Vendre"), "aucune vente : dit quoi faire");
+    verify(m, c.sheet, "aucune vente à moi");
+}
+
+void crafting(const Shop& shop, std::mt19937& dice) {
+    const Case& c = shop.c;
+    const auto& book = c.data["regles"]["recettes"].items;
+    std::map<std::string, const Json*> by_id;
+    for (auto& r : book) by_id[r["id"].str()] = &r;
+    Market m(c.catalog);
+    shop.open(m);
+    go(m, Tab::Craft);
+    const auto seen = walk(m, dice);
+    for (const char* z : {"Recette", "Metier", "Faisable", "Matiere", "Action"}) check(seen.count(z) == 1, std::string("atelier : au clavier, ") + z);
+    std::map<std::string, Craft> masters;
+    for (auto& [id, j] : c.data["etat"]["metiers"].fields) masters[id] = {99, 0, 0};
+    const long long cap = whole(c.data["regles"]["fabrique_max"]);
+
+    auto trial = [&](const std::map<std::string, long long>& bag, const std::map<std::string, Craft>& jobs, int level, long long gold, const std::string& when) {
+        m.bag(bag); m.crafts(jobs); m.hero(level, gold); m.open(Tab::Craft);
+        const std::vector<std::string> list = m.listed("Recette");
+        check(list.size() == book.size(), when + " : toutes les recettes");
+        int able = 0;
+        for (auto& id : list) {
+            const Json& r = *by_id.at(id);
+            long long times = cap;
+            for (auto& n : r["matieres"].items) { auto it = bag.find(n.items[0].str()); times = std::min(times, it == bag.end() ? 0 : it->second / whole(n.items[1])); }
+            if (whole(r["or"]) > 0) times = std::min(times, gold / whole(r["or"]));
+            if (level < c.catalog.item(r["objet"].str()).min_level || jobs.at(r["metier"].str()).level < whole(r["metier_min"])) times = 0;
+            check(pick(m, "Recette", id), when + " : " + id + " au clavier");
+            check(text(m, "Total_Valeur") == number(times * whole(r["nombre"])), when + " : " + id + ", " + text(m, "Total_Valeur") + " au lieu de " + number(times * whole(r["nombre"])));
+            verify(m, c.sheet, when + " " + id);
+            m.act(Act::Accept);
+            check(m.dialog().open == (times > 0), when + " : question pour " + id);
+            if (!times) { check(on(m, "Raison") && !text(m, "Avis").empty() && m.requests().empty(), when + " : raison pour " + id); continue; }
+            ++able;
+            check(times == 1 ? !m.dialog().counts() : m.dialog().high == times, when + " : au plus " + std::to_string(times) + " fois " + id);
+            m.act(Act::End);
+            check(has(text(m, "Dialogue_Note"), coins(whole(r["or"]) * times)), when + " : or demandé pour " + id);
+            verify(m, c.sheet, when + ", question " + id);
+            const Request q = agree(m);
+            check(q.verb == "craft.make" && q.args == Args({id, std::to_string(times)}), when + " : demande de " + id);
+        }
+        return able;
+    };
+    check(trial(shop.bag, masters, 60, 1000000, "maître") > 0, "de quoi fabriquer dans le sac d'essai");
+    std::map<std::string, long long> plenty;
+    for (auto& [id, item] : c.catalog.items) plenty[id] = 100000;
+    check(trial(plenty, masters, 60, 1000000000, "réserve pleine") == int(book.size()), "tout se fabrique, jamais plus que le serveur n'accepte");
+    trial(plenty, masters, 1, 3, "débutant");
+    std::map<std::string, Craft> novice;
+    for (auto& [id, j] : masters) novice[id] = {1, 0, 5};
+    trial(plenty, novice, 60, 1000000000, "métiers au premier niveau");
+    check(trial({}, masters, 60, 1000000, "sac vide") == 0, "sans matière, rien");
+    m.act(Act::Alt1); check(m.listed("Recette").empty() && on(m, "Recettes_Vide") && !on(m, "Plan"), "seulement les faisables : aucune, et c'est dit");
+    verify(m, c.sheet, "aucune recette faisable");
+    m.act(Act::Alt1); check(m.listed("Recette").size() == book.size(), "toutes de nouveau");
+    size_t split = 0;
+    for (int i = 1; i < Market::kJobs; ++i) { m.mouse(Mouse::Click, Focus::name("Metier", i)); split += m.listed("Recette").size(); verify(m, c.sheet, "métier"); }
+    check(split == book.size(), "chaque recette a son métier");
+
+    // D'une matière qui manque à l'endroit où la trouver.
+    m.feed("etat", c.data["etat"]); m.open(Tab::Craft);
+    std::set<std::string> shelf;
+    for (auto& row : c.data["etat"]["etal"].items) shelf.insert(row["objet"].str());
+    int port = 0, market = 0;
+    for (auto& r : book) for (size_t i = 0; i < r["matieres"].items.size(); ++i) {
+        const std::string need = r["matieres"].items[i].items[0].str();
+        m.open(Tab::Craft); pick(m, "Recette", r["id"].str());
+        m.mouse(Mouse::Click, Focus::name("Matiere", int(i)));
+        if (shelf.count(need)) { ++port; check(m.tab() == Tab::Counter && m.chosen() == need, "le port en vend : " + need); }
+        else {
+            ++market;
+            check(m.tab() == Tab::Buy && text(m, "Recherche") == c.catalog.item(need).name, "à chercher chez les autres : " + need);
+            for (auto& id : m.listed("Vente")) check(fold(c.catalog.item(shop.sales.at(id).item).name + shop.sales.at(id).seller) != "", "vente trouvée");
+        }
+    }
+    check(port > 0 && market > 0, "matières du port et matières des autres");
+}
+
+void outside(const Shop& shop, std::mt19937& dice) {
+    const Case& c = shop.c;
+    Market m(c.catalog);
+    shop.open(m);
+    m.place("", {}); m.refresh();
+    for (const Tab tab : {Tab::Buy, Tab::Counter, Tab::Sell}) {
+        go(m, tab);
+        check(on(m, "PageDehors") && !on(m, "Droite") && !on(m, "Cherche") && m.focus().on("Ville"), "hors des villes, le marché dit où aller");
+        check(on(m, "Ville_04") && !text(m, "Ville_00_Lieux").empty(), "les cinq villes et leurs lieux");
+        const auto seen = walk(m, dice);
+        check(seen == std::set<std::string>{"Ville"}, "rien d'autre ne se choisit");
+        m.type("Recherche", "hache"); m.act(Act::Alt2); check(m.editing().empty(), "rien à chercher ici");
+        m.act(Act::Accept);
+        const auto r = m.requests();
+        check(r.size() == 1 && r[0].verb == "ouvrir_ecran" && r[0].args == Args({"Carte"}), "une ville ouvre la carte");
+        verify(m, c.sheet, "hors des villes");
+    }
+    go(m, Tab::Mine); check(!on(m, "PageDehors") && on(m, "PageMiennes") && on(m, "Droite"), "mes ventes se consultent partout");
+    go(m, Tab::Craft); check(!on(m, "PageDehors") && !m.listed("Recette").empty(), "l'atelier suit le joueur");
+    pick(m, "Recette", m.listed("Recette")[0]); m.mouse(Mouse::Click, "Matiere_00"); check(m.tab() == Tab::Buy && on(m, "PageDehors"), "chercher une matière loin des villes dit où aller");
+    check(!m.feed("montrer", Json()) && m.requests().empty(), "demande d'ouverture illisible refusée");
+    m.place(shop.city, {}); m.open(Tab::Sell, "amber_sap");
+    check(m.tab() == Tab::Sell && (m.chosen() == "amber_sap" || !shop.bag.count("amber_sap")), "ouvrir sur un objet du sac");
+}
+
+}  // namespace
+
+void market(const Case& c) {
+    check(c.pool("Onglet") == Market::kTabs && c.pool("Vente") == Market::kSales && c.pool("Mienne") == Market::kSales && c.pool("Rayon") == Market::kAisles && c.pool("Rarete") == Market::kRarities &&
+              c.pool("Colonne") == Market::kColumns && c.pool("Etal") == Market::kShelf && c.pool("Rachat") == Market::kSide * Market::kBack && c.pool("Mien") == Market::kSide * Market::kBag &&
+              c.pool("Bete") == Market::kBeasts && c.pool("Pair") == Market::kPeers && c.pool("Conseil") == Market::kAdvice && c.pool("Metier") == Market::kJobs && c.pool("Recette") == Market::kRecipes &&
+              c.pool("Matiere") == Market::kNeeds && c.pool("Ville") == Market::kCities && c.pool("CompteLigne") == Market::kLines && c.pool("PlanLigne") == Market::kLines,
+          "marché : mêmes nombres de lignes dans la fiche et le C++");
+    check(each(10, 3) == "3,3" && each(1, 3) == "0,33" && each(2000, 3) == "667" && each(12, 4) == "3" && each(1, 1000) == "0,01", "prix à l'unité");
+    check(percent(300) == "3\u00A0%" && percent(250) == "2,5\u00A0%" && percent(2005) == "20,05\u00A0%", "pourcentages");
+
+    // Sans donnée, puis avec des données illisibles : l'écran tient, et rien ne change.
+    const Shop shop(c);
+    Market m(c.catalog);
+    m.refresh();
+    for (int i = 0; i < Market::kTabs; ++i) { verify(m, c.sheet, "marché vide"); m.act(Act::Accept); m.act(Act::NextTab); }
+    m.requests();
+    shop.open(m);
+    const std::vector<std::string> before = m.listed("Vente");
+    auto broken = [&](const char* what, const Json& whole_data, const char* field, const Json& value) {
+        Json bad = whole_data;
+        for (auto& f : bad.fields) if (f.first == field) f.second = value;
+        check(!m.feed(what, bad), std::string("marché : ") + what + " refuse " + field);
+    };
+    Json negative, words, list;
+    negative.kind = Json::Number; negative.number = -5; words.kind = Json::String; words.text = "beaucoup"; list.kind = Json::Array;
+    for (const char* f : {"or", "niveau", "conclues", "bourse", "ecurie"}) broken("etat", c.data["etat"], f, words);
+    for (const char* f : {"or", "conclues"}) broken("etat", c.data["etat"], f, negative);
+    for (const char* f : {"depot", "part_bps", "ventes_max", "rachat_part", "coursier", "fatigue"}) broken("regles", c.data["regles"], f, words);
+    for (const char* f : {"id", "vendeur", "prix", "nombre", "depuis"}) broken("vente", c.data["ventes"].items[0], f, Json());
+    broken("etat", c.data["etat"], "ville", words);
+    check(!m.feed("ventes", Json()) && !m.feed("finie", Json()) && !m.feed("regles", Json()) && !m.feed("etat", Json()) && m.listed("Vente") == before, "données illisibles : rien ne change");
+    check(m.feed("ventes", list) && on(m, "Ventes_Vide") && has(text(m, "Ventes_Vide"), "Personne"), "marché désert : le dit");
+
+    std::mt19937 dice(c.seed);
+    buying(shop, dice);
+    counter(shop, dice);
+    selling(shop, dice);
+    mine(shop);
+    crafting(shop, dice);
+    outside(shop, dice);
+
+    // Gestes au hasard, pendant que le monde bouge : ce qui part reste toujours dans les règles.
+    Market v(c.catalog);
+    shop.open(v);
+    long long now = shop.now;
+    std::map<std::string, int> sent;
+    std::map<std::string, long long> bag = shop.bag;
+    const long long top = whole(c.data["regles"]["montant_max"]);
+    shake(v, c, dice, 6000, "marché au hasard", {"", "hache", "Sève", "zzz", "rare", "é", "1", "12", "250", "-4", "999999999999999999"}, [&] {
+        for (auto& r : v.requests()) {
+            ++sent[r.verb];
+            auto n = [&](size_t i) { return std::atoll(r.args[i].c_str()); };
+            if (r.verb == "market.buy") check(r.args.size() == 3 && n(1) >= 1 && n(2) >= 0, "achat valable");
+            else if (r.verb == "market.sell_item") check(r.args.size() == 3 && n(1) >= 1 && n(2) >= 1 && n(2) <= top, "vente valable");
+            else if (r.verb == "market.sell_animal") check(r.args.size() == 2 && n(1) >= 1 && n(1) <= top, "vente d'animal valable");
+            else if (r.verb == "market.shop") check(n(1) >= 1 && n(1) <= whole(c.data["regles"]["achat_max"]), "achat au port valable");
+            else if (r.verb == "market.buyback") check(n(1) >= 1, "rachat valable");
+            else if (r.verb == "craft.make") check(n(1) >= 1 && n(1) <= whole(c.data["regles"]["fabrique_max"]), "fabrication valable");
+            else check(r.verb == "market.cancel" || r.verb == "ouvrir_ecran", "demande connue : " + r.verb);
+        }
+        check(v.chosen().empty() || v.dialog().open || on(v, "Action_00") || !on(v, "Droite"), "un choix a son bouton");
+        const unsigned r = unsigned(dice() % 120);
+        if (r == 0) v.place(dice() % 2 ? shop.city : "", {});
+        else if (r == 1) v.place(shop.city, {{"city_ostrelle", now + 900}});
+        else if (r == 2) { bag = dice() % 3 ? shop.bag : std::map<std::string, long long>{}; v.bag(bag); }
+        else if (r == 3) v.hero(1 + int(dice() % 60), static_cast<long long>(dice() % 3000));
+        else if (r == 4 && !v.listed("Vente").empty()) v.gone(v.listed("Vente")[dice() % v.listed("Vente").size()]);
+        else if (r == 5) v.feed("ventes", c.data["ventes"]);
+        else if (r == 6) v.feed("etat", c.data["etat"]);
+        else if (r == 7) v.concluded(static_cast<long long>(dice() % 40));
+        else if (r < 20) { v.clock(now += dice() % 1800); return; }
+        else return;
+        v.refresh();
+    });
+    check(sent.size() >= 5, "au hasard, presque toutes les demandes partent : " + std::to_string(sent.size()));
+}
+
+}  // namespace aelyra::ui::test

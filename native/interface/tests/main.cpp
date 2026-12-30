@@ -19,6 +19,7 @@ namespace aelyra::ui::test {
 void estates(const Case& c);
 void inventory(const Case& c);
 void journal(const Case& c);
+void market(const Case& c);
 
 namespace {
 
@@ -29,6 +30,7 @@ constexpr Entry kCases[] = {
     {"Domaines", estates},
     {"Inventaire", inventory},
     {"Journal", journal},
+    {"Marche", market},
 };
 
 std::string read(const std::string& path) {

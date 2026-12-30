@@ -27,8 +27,9 @@ def replay(stem, operations, voie="Yin"):
     return json.loads(run.stdout)
 
 
-def compare(case, stem, operations, state, voie="Yin", typed=lambda verb, args: args, setup=lambda p: None):
-    """`state(partie)` rend ce que `releve` rend côté page. `typed` remet les arguments au type attendu par Game.do."""
+def compare(case, stem, operations, state, voie="Yin", typed=lambda verb, args: args, setup=lambda p: None, events=None):
+    """`state(partie)` rend ce que `releve` rend côté page. `typed` remet les arguments au type attendu par Game.do.
+    `events` : verbe → fonction(partie, *arguments), pour ce que le serveur constate sans demande du joueur."""
     p = partie.build()                                         # un monde neuf, le même que celui des données d'essai
     setup(p)
     answers = replay(stem, operations, voie)
@@ -37,6 +38,9 @@ def compare(case, stem, operations, state, voie="Yin", typed=lambda verb, args: 
         if verb == "temps":
             p.game.world.advance(args[0] / 3600)
             p.game.world.apply(p.game.bank.deliver)
+            reason = None
+        elif verb in (events or {}):
+            events[verb](p, *args)
             reason = None
         else:
             try:
