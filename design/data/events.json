@@ -252,6 +252,40 @@
       "max_active_per_zone": 1,
       "critical_services_affected": false,
       "unique_key": "e_14:world:year1"
+    },
+    {
+      "id": "e_15",
+      "month": 8,
+      "name": "La plaie de Cindre",
+      "zone_id": "cindre_wound",
+      "arc_id": "ash_fever",
+      "start_day": 232,
+      "end_day": 238,
+      "effect": "Choix du serveur sur l’Ancre rouillée de Cindre. Les soins restent ouverts pendant tout l’événement.",
+      "quest_ids": [],
+      "activation": "calendar_or_skip_if_arc_not_ready",
+      "fallback": "archive_after_arc_activation",
+      "restore": "server_choice_outcome",
+      "max_active_per_zone": 1,
+      "critical_services_affected": false,
+      "unique_key": "e_15:world:year1"
+    },
+    {
+      "id": "e_16",
+      "month": 12,
+      "name": "La seconde fête des marées",
+      "zone_id": "orea_quay",
+      "arc_id": "dead_stars",
+      "start_day": 358,
+      "end_day": 364,
+      "effect": "La voile remonte, avec treize lanternes nommées. Le quai porte les traces des quatre choix du serveur.",
+      "quest_ids": [],
+      "activation": "calendar_or_skip_if_arc_not_ready",
+      "fallback": "archive_after_arc_activation",
+      "restore": "region_baseline_on_expiry",
+      "max_active_per_zone": 1,
+      "critical_services_affected": false,
+      "unique_key": "e_16:world:year1"
     }
   ]
 }

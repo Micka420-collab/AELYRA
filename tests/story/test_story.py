@@ -2,29 +2,36 @@ import copy
 import unittest
 
 from tools.story import check as checks
-from tools.story.engine import LEANS, VOIES, State, Story, StoryError, resolve_choice
+from tools.story import texts
+from tools.story.data import StoryError, dumps, fill_script, load_scripts, strip_script
+from tools.story.engine import LEANS, VOIES, State, Story, World, resolve_choice
 
 DATA = checks.load()
 STORY = Story(DATA["quests"], DATA["scripts"])
-MAIN = [q for q in ("q_first", "q_veil_orea", "q_quay_murmurs", "q_bell", "q_tide_child",
-                    "q_three_lies", "q_under_orea", "q_still_night")]
+LATE = World()
+CHAPTER_ONE = ["q_first", "q_veil_orea", "q_quay_murmurs", "q_bell", "q_tide_child",
+               "q_three_lies", "q_under_orea", "q_still_night"]
 
 
-def play(state, quest_id, picks=None, trace=None):
-    state = STORY.start(state, quest_id)
+def play(state, quest_id, picks=(), trace=None, world=LATE):
+    def pick(_, step, options):
+        ids = [o["id"] for o in options]
+        return next((i for i in ids if i in picks), ids[0])
+    state = STORY.start(state, quest_id, world)
     while quest_id not in state.done:
         step = STORY.step(state, quest_id)
         if trace is not None:
             trace.append(step["id"])
-        options = [o["id"] for o in STORY.options(state, quest_id)]
-        pick = next((o for o in options if o in (picks or ())), options[0]) if options else None
-        state = STORY.report(state, quest_id, step["id"], pick)
+        option = pick(quest_id, step, STORY.options(state, quest_id, world)) if step["options"] else None
+        state = STORY.report(state, quest_id, step["id"], option, world)
     return state
 
 
-def chapter(voie, picks=(), extra=()):
-    state = State(voie=voie, level=3)
-    for quest_id in MAIN:
+def chapter_one(voie, picks=(), extra=(), until=None):
+    state = State(voie=voie, level=60)
+    for quest_id in CHAPTER_ONE:
+        if quest_id == until:
+            break
         if quest_id == "q_under_orea":
             for side in extra:
                 state = play(state, side, picks)
@@ -33,42 +40,76 @@ def chapter(voie, picks=(), extra=()):
 
 
 class Donnees(unittest.TestCase):
-    def test_validation_et_parcours_exhaustif(self):
-        checks.run(DATA)
+    def test_validation_complete(self):
+        stats = checks.run(DATA)
+        self.assertEqual(stats["années simulées"], len(checks.histories(DATA["choices"])))
 
-    def broken(self, edit, message):
+    def broken(self, edit, message, run=checks.run):
         data = copy.deepcopy(DATA)
         edit(data)
         with self.assertRaisesRegex(StoryError, message):
-            checks.run(data)
+            run(data)
 
     def test_chaque_controle_detecte_son_erreur(self):
         def step(d, q, i): return d["scripts"][q]["steps"][i]
+        def line(d, **change): step(d, "q_bell", 0)["dialogue"][0].update(change)
         cases = [
             (lambda d: step(d, "q_bell", 0).update(npc_id="inconnu"), "PNJ inconnu"),
             (lambda d: step(d, "q_bell", 0).update(zone_id="nulle_part"), "zone inconnue"),
             (lambda d: step(d, "q_under_orea", 0).update(risk_notice=False), "risque non annoncé"),
             (lambda d: d["quests"]["q_bell"].update(choices=["share_clue"]), "choix différents"),
-            (lambda d: step(d, "q_bell", 0)["dialogue"][0].update(text="x" * 181), "181 caractères"),
-            (lambda d: step(d, "q_bell", 0)["dialogue"][0].update(text="{dragon}"), "jeton inconnu"),
-            (lambda d: step(d, "q_bell", 0)["dialogue"][0].update(when={"flag": ["jamais"]}), "jamais posé"),
-            (lambda d: step(d, "q_bell", 0)["dialogue"][0].update(when={"lune": ["pleine"]}), "condition mal formée"),
-            (lambda d: step(d, "q_bell", 0)["dialogue"][0].update(when={"flag": ["spoke_oath"]}), "réplique inatteignable"),
-            (lambda d: step(d, "q_three_lies", 1).update(when={"flag": ["spoke_oath"]}), "étape inatteignable"),
+            (lambda d: d["quests"]["q_bell"].update(status="outline_not_scripted"), "Statut et script en désaccord"),
+            (lambda d: line(d, text="x" * 181), "181 caractères"),
+            (lambda d: line(d, text="{dragon}"), "jeton inconnu"),
+            (lambda d: line(d, text="Il a dit « non."), "guillemets non fermés"),
+            (lambda d: line(d, text="Tu es enfin arrivé."), "genre du personnage"),
+            (lambda d: line(d, text=step(d, "q_veil_orea", 0)["dialogue"][0]["text"]), "même réplique"),
+            (lambda d: line(d, when={"flag": ["jamais"]}), "jamais posé"),
+            (lambda d: line(d, when={"lune": ["pleine"]}), "condition mal formée"),
+            (lambda d: line(d, when={"flag": ["spoke_oath"]}), "posé seulement plus tard"),
+            (lambda d: line(d, when={"outcome": ["district_saved"]}), "avant le choix du serveur"),
+            (lambda d: step(d, "q_three_lies", 1).update(when={"flag": ["clue_kept"], "not_flag": ["clue_kept"]}), "étape inatteignable"),
             (lambda d: d["scripts"]["q_still_night"]["reward_variants"].pop(), "0 variantes"),
             (lambda d: d["items"]["banner_oath"].update(rarity="legendary"), "valeur différente"),
             (lambda d: d["world"].pop("chain_evidence"), "variable de monde inconnue"),
             (lambda d: d["choices"]["storm_of_oaths"].update(vote_bound_to_faction=True), "vote doit rester libre"),
-            (lambda d: d["choices"]["storm_of_oaths"].update(tie_outcome="district_saved",
-                                                             empty_outcome="nulle_part"), "issue inconnue"),
-            (lambda d: d["quests"]["q_veil_orea"].update(requires=["q_still_night"]), "impossible à atteindre"),
+            (lambda d: d["choices"]["storm_of_oaths"].update(tie_outcome="district_saved", empty_outcome="nulle_part"), "issue inconnue"),
+            (lambda d: d["quests"]["q_veil_orea"].update(requires=["q_still_night"]), "tournent en rond"),
+            (lambda d: d["scripts"]["q_bell"].update(opens_week=9), "semaine hors du chapitre"),
+            (lambda d: d["scripts"]["q_quay_murmurs"].update(opens_week=4), "s'ouvre avant son prérequis"),
+            (lambda d: d["scripts"]["q_oath_join"].update(when={"lean": ["unbound"]}), "exactement une quête"),
+            (lambda d: d["quests"]["q_oath_join"].update(reward_gold=999), "récompenses inégales"),
+            (lambda d: d["quests"]["q_lauze"].update(requires=["q_oath_join"]), "que tout le monde ne peut pas faire"),
+            (lambda d: d["names"]["briac"].update(flag="name_personne"), "aucune quête ne rend ce nom"),
         ]
         for edit, message in cases:
             with self.subTest(message=message):
                 self.broken(edit, message)
 
-    def test_le_nom_primordial_tient_dans_tous_les_dialogues(self):
-        checks.check_texts(DATA["scripts"], DATA["lexicon"]["alternatives"])
+    def test_un_silence_est_detecte(self):
+        def edit(data):
+            for x in data["scripts"]["q_bell"]["steps"][0]["dialogue"]:
+                x["when"] = {"voie": ["Kwang"]}
+        self.broken(edit, "aucune réplique pour Yin")
+
+    def test_le_nom_primordial_tient_dans_tous_les_textes(self):
+        texts.check_scripts(DATA["scripts"], DATA["lexicon"]["alternatives"])
+
+    def test_les_fichiers_sont_dans_leur_forme_stable(self):
+        for path in sorted((checks.DATA / "quest_scripts").glob("*.json")):
+            raw = checks.read(path)
+            again = {**raw, "records": [strip_script(fill_script(r)) for r in raw["records"]]}
+            self.assertEqual(path.read_text(encoding="utf-8"), dumps(again), path.name)
+
+    def test_une_faute_de_frappe_dans_une_cle_est_refusee(self):
+        row = strip_script(DATA["scripts"]["q_first"])
+        with self.assertRaisesRegex(StoryError, "clé inconnue"):
+            fill_script({**row, "sumary": "oups"})
+        with self.assertRaisesRegex(StoryError, "steps manquant"):
+            fill_script({k: v for k, v in row.items() if k != "steps"})
+
+    def test_chargement_repetable(self):
+        self.assertEqual(load_scripts(), DATA["scripts"])
 
 
 class Journal(unittest.TestCase):
@@ -86,6 +127,14 @@ class Journal(unittest.TestCase):
         self.assertEqual(visibles, ["Parler au gardien du quai", "Fouiller les anciens entrepôts"])
         self.assertEqual(sorted(row["reward_items"]), ["jade_shard", "jade_shard", "quay_map"])
 
+    def test_le_journal_oublie_mahe_puis_se_souvient(self):
+        avant = State(voie="Yin")
+        self.assertIn("Mahé", STORY.journal(avant, "q_first"))
+        fini = play(avant, "q_first")
+        self.assertNotIn("Mahé", STORY.journal(fini, "q_first"))
+        rendu = State(voie="Yin", done=fini.done, flags=frozenset({"name_mahe"}))
+        self.assertIn("Mahé", STORY.journal(rendu, "q_first"))
+
 
 class Parcours(unittest.TestCase):
     def test_chaque_voie_decouvre_son_propre_mensonge(self):
@@ -94,9 +143,8 @@ class Parcours(unittest.TestCase):
                    "Voyageur": ({"linked_charts", "eighth_port"}, "linked_chart")}
         propres = set().union(*(e for e, _ in attendu.values()))
         for voie, (etapes, objet) in attendu.items():
-            state, trace = State(voie=voie, level=3), []
-            for quest_id in MAIN[:6]:
-                state = play(state, quest_id, trace=trace)
+            trace = []
+            state = play(chapter_one(voie, until="q_three_lies"), "q_three_lies", trace=trace)
             self.assertEqual(set(trace) & propres, etapes)
             self.assertIn(objet, state.items)
 
@@ -106,15 +154,22 @@ class Parcours(unittest.TestCase):
         self.assertEqual({lean for lean, _ in choix.values()}, set(LEANS))
         for voie in VOIES:
             for option, (lean, banniere) in choix.items():
-                fin = chapter(voie, [option])
+                fin = chapter_one(voie, [option])
                 self.assertEqual((fin.lean, fin.items[-1]), (lean, banniere))
 
+    def test_chaque_conviction_ouvre_sa_propre_quete(self):
+        ouvre = {"swear_oath": "q_oath_join", "heed_abyss": "q_abyss_join",
+                 "break_chains": "q_free_join", "wait_and_see": "q_witness_join"}
+        for option, attendue in ouvre.items():
+            libres = set(STORY.available(chapter_one("Yin", [option]), World(week=7)))
+            self.assertEqual(libres & set(ouvre.values()), {attendue})
+
     def test_la_confiance_accordee_ne_verrouille_pas_la_conviction(self):
-        self.assertEqual(chapter("Yin", ["entrust_idran", "break_chains"]).lean, "unbound")
+        self.assertEqual(chapter_one("Yin", ["entrust_idran", "break_chains"]).lean, "unbound")
 
     def test_estran_retrouve_son_nom_seulement_si_on_l_a_cherche(self):
-        self.assertNotIn("estran_named", chapter("Kwang", ["name_estran"]).flags)
-        self.assertIn("estran_named", chapter("Kwang", ["name_estran"], ["q_erased_names"]).flags)
+        self.assertNotIn("estran_named", chapter_one("Kwang", ["name_estran"]).flags)
+        self.assertIn("estran_named", chapter_one("Kwang", ["name_estran"], ["q_erased_names"]).flags)
 
 
 class Autorite(unittest.TestCase):
@@ -140,23 +195,27 @@ class Autorite(unittest.TestCase):
             STORY.start(fin, "q_first")
 
     def test_option_cachee_refusee(self):
-        state = chapter_until_estran()
+        state = STORY.start(chapter_one("Kwang", until="q_under_orea"), "q_under_orea")
+        while STORY.step(state, "q_under_orea")["id"] != "estran":
+            state = STORY.report(state, "q_under_orea", STORY.step(state, "q_under_orea")["id"])
         with self.assertRaisesRegex(StoryError, "Choix indisponible"):
             STORY.report(state, "q_under_orea", "estran", "name_estran")
 
-    def test_niveau_requis(self):
-        state = play(play(play(play(State(voie="Yin"), "q_first"), "q_veil_orea"), "q_quay_murmurs"), "q_bell")
-        with self.assertRaisesRegex(StoryError, "Niveau insuffisant"):
-            STORY.start(state, "q_tide_child")
+    def test_niveau_et_semaine_requis(self):
+        state = State(voie="Yin", level=1, done=frozenset({"q_quay_murmurs", "q_bell"}))
+        self.assertEqual(STORY.refusal(state, "q_tide_child"), "Niveau insuffisant")
+        state = State(voie="Yin", level=60, done=frozenset({"q_bell"}))
+        self.assertEqual(STORY.refusal(state, "q_tracks", World(week=4)), "Quête pas encore ouverte")
+        self.assertIsNone(STORY.refusal(state, "q_tracks", World(week=5)))
+        for semaine in (0, 53, True, 1.5):
+            with self.assertRaises(StoryError):
+                World(week=semaine)
 
     def test_changer_de_voie_ne_bloque_jamais(self):
         for depart in VOIES:
             for arrivee in VOIES:
                 for avance in range(4):
-                    state = State(voie=depart, level=3)
-                    for quest_id in MAIN[:5]:
-                        state = play(state, quest_id)
-                    state = STORY.start(state, "q_three_lies")
+                    state = STORY.start(chapter_one(depart, until="q_three_lies"), "q_three_lies")
                     for _ in range(avance):
                         state = STORY.report(state, "q_three_lies", STORY.step(state, "q_three_lies")["id"])
                     state = STORY.change_voie(state, arrivee)
@@ -164,16 +223,6 @@ class Autorite(unittest.TestCase):
                         self.assertTrue(STORY.lines(state, "q_three_lies"))
                         state = STORY.report(state, "q_three_lies", STORY.step(state, "q_three_lies")["id"])
                     self.assertEqual(state.items.count("memory_thread"), 1)
-
-
-def chapter_until_estran():
-    state = State(voie="Kwang", level=3)
-    for quest_id in MAIN[:6]:
-        state = play(state, quest_id)
-    state = STORY.start(state, "q_under_orea")
-    while STORY.step(state, "q_under_orea")["id"] != "estran":
-        state = STORY.report(state, "q_under_orea", STORY.step(state, "q_under_orea")["id"])
-    return state
 
 
 class Tempete(unittest.TestCase):

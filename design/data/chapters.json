@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "records": [
+    {
+      "id": "ch1_still_night",
+      "number": 1,
+      "title": "La Nuit immobile",
+      "weeks": [1, 4],
+      "levels": [1, 3],
+      "summary": "Oréa s’arrête pendant la fête des marées. Sous la ville, quelqu’un tient la bride.",
+      "question": "Qui a arrêté le {titan} ?"
+    },
+    {
+      "id": "ch2_forgotten_names",
+      "number": 2,
+      "title": "Les Noms Oubliés",
+      "weeks": [5, 9],
+      "levels": [2, 5],
+      "summary": "Des gens ont disparu des mémoires. En suivant leurs noms, on trouve une huitième cité et un chancelier qui croyait payer seul.",
+      "question": "Que vaut une paix quand on ne sait pas qui l’a payée ?"
+    }
+  ]
+}

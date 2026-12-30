@@ -27,7 +27,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_explore",
@@ -52,7 +52,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_craft",
@@ -77,7 +77,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_guard",
@@ -102,7 +102,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_bell",
@@ -130,7 +130,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": true,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_tracks",
@@ -155,7 +155,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_care",
@@ -183,7 +183,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_repair",
@@ -208,7 +208,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_home",
@@ -233,7 +233,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_cinders",
@@ -258,7 +258,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_doors",
@@ -283,7 +283,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_price",
@@ -309,7 +309,7 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
-      "status": "outline_not_scripted"
+      "status": "written_not_implemented"
     },
     {
       "id": "q_oaths",
@@ -789,7 +789,8 @@
       "kind": "side",
       "objective": "Retrouver trois noms effacés et décider comment les garder.",
       "reward_items": [
-        "memory_thread"
+        "memory_thread",
+        "name_lantern"
       ],
       "reward_gold": 22,
       "choices": [
@@ -801,7 +802,7 @@
       "reward_key": "q_erased_names:character:v1",
       "resume": "checkpoint_server",
       "special_reward": null,
-      "quest_item_reissue": false,
+      "quest_item_reissue": true,
       "status": "written_not_implemented"
     },
     {
@@ -884,6 +885,324 @@
       "resume": "checkpoint_server",
       "special_reward": null,
       "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_kael_partner",
+      "title": "Garder la place de droite",
+      "zone_id": "orea_quay",
+      "npc_id": "kael",
+      "requires": [
+        "q_tracks"
+      ],
+      "min_level": 2,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Retrouver le nom du garde qui montait la garde avec Kaël.",
+      "reward_items": [
+        "rib_bread",
+        "name_lantern"
+      ],
+      "reward_gold": 20,
+      "choices": [
+        "keep_post",
+        "take_partner"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_kael_partner:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_estran_relief",
+      "title": "Le premier qui rit a perdu",
+      "zone_id": "orea_quay",
+      "npc_id": "alva",
+      "requires": [
+        "q_under_orea",
+        "q_erased_names"
+      ],
+      "min_level": 4,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Ramener à Alva le frère dont elle ne se souvient pas.",
+      "reward_items": [
+        "blue_helmet",
+        "name_lantern"
+      ],
+      "reward_gold": 28,
+      "choices": [
+        "bring_lighthouse",
+        "build_halfway"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_estran_relief:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_next_round",
+      "title": "La tournée est déjà payée",
+      "zone_id": "orea_quay",
+      "npc_id": "perrine",
+      "requires": [
+        "q_lantern_echoes"
+      ],
+      "min_level": 3,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Découvrir qui offre à boire à tout le port depuis dix ans.",
+      "reward_items": [
+        "warm_broth",
+        "name_lantern"
+      ],
+      "reward_gold": 20,
+      "choices": [
+        "read_out",
+        "pay_round"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_next_round:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_oath_join",
+      "title": "La question avant le serment",
+      "zone_id": "orea_refuge",
+      "npc_id": "idran",
+      "requires": [
+        "q_still_night"
+      ],
+      "min_level": 4,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Tenir une nuit de ronde avec les Gardiens et leur laisser ta question.",
+      "reward_items": [
+        "oath_key"
+      ],
+      "reward_gold": 26,
+      "choices": [
+        "ask_who",
+        "ask_price",
+        "ask_none"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_oath_join:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_abyss_join",
+      "title": "Frapper trois fois",
+      "zone_id": "orea_quay",
+      "npc_id": "ysmee",
+      "requires": [
+        "q_still_night"
+      ],
+      "min_level": 4,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Apprendre à frapper sous le quai, puis attendre la réponse.",
+      "reward_items": [
+        "abyss_shell"
+      ],
+      "reward_gold": 26,
+      "choices": [
+        "promise_hear",
+        "promise_come",
+        "promise_nothing"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_abyss_join:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_free_join",
+      "title": "Le premier collier",
+      "zone_id": "orea_quay",
+      "npc_id": "maro",
+      "requires": [
+        "q_still_night"
+      ],
+      "min_level": 4,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Ouvrir avec Maro un collier de cuivre oublié sous la ville.",
+      "reward_items": [
+        "free_rivet"
+      ],
+      "reward_gold": 26,
+      "choices": [
+        "show_collar",
+        "melt_collar",
+        "keep_collar"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_free_join:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_witness_join",
+      "title": "Le cahier à trois colonnes",
+      "zone_id": "orea_refuge",
+      "npc_id": "maelys",
+      "requires": [
+        "q_still_night"
+      ],
+      "min_level": 4,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Recueillir la parole des trois camps et choisir ce que deviendra le cahier.",
+      "reward_items": [
+        "witness_quill"
+      ],
+      "reward_gold": 26,
+      "choices": [
+        "open_desk",
+        "three_copies",
+        "carry_book"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_witness_join:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_lauze",
+      "title": "Un mariage sous l’ombre",
+      "zone_id": "lauze_valley",
+      "npc_id": "remonde",
+      "requires": [
+        "q_price"
+      ],
+      "min_level": 5,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Descendre dans la vallée de Lauze et décider de ce qu’elle doit savoir.",
+      "reward_items": [
+        "lauze_ribbon"
+      ],
+      "reward_gold": 40,
+      "choices": [
+        "tell_valley",
+        "prepare_valley",
+        "spare_valley"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_lauze:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_chancellor_portrait",
+      "title": "La deuxième chambre",
+      "zone_id": "orea_refuge",
+      "npc_id": "neria",
+      "requires": [
+        "q_price"
+      ],
+      "min_level": 5,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Comprendre pourquoi Orven chauffe une chambre où il n’entre jamais.",
+      "reward_items": [
+        "seed_lamp"
+      ],
+      "reward_gold": 26,
+      "choices": [
+        "tell_orven",
+        "keep_portrait"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_chancellor_portrait:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_audience",
+      "title": "L’audience du quai",
+      "zone_id": "orea_quay",
+      "npc_id": "maelys",
+      "requires": [
+        "q_lauze"
+      ],
+      "min_level": 5,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Entendre les témoins et donner ton avis sur le sort d’Orven.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 45,
+      "choices": [
+        "keep_orven",
+        "dismiss_orven",
+        "send_lauze"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_audience:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_pearl_glint",
+      "title": "La nacre qui hésite",
+      "zone_id": "orea_quay",
+      "npc_id": "brisequille",
+      "requires": [
+        "q_under_orea"
+      ],
+      "min_level": 5,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Comprendre pourquoi une nacre s’alourdit à marée basse.",
+      "reward_items": [
+        "pearl_case"
+      ],
+      "reward_gold": 26,
+      "choices": [
+        "tell_fishers",
+        "keep_secret"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_pearl_glint:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
       "status": "written_not_implemented"
     }
   ]

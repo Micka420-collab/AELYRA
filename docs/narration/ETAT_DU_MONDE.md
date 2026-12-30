@@ -4,22 +4,24 @@
 
 | Fichier | Rôle |
 |---|---|
-| `design/data/quests.json` | Fiche de chaque quête, format v0.3 inchangé. Quatorze lignes ajoutées avec le statut `written_not_implemented`. |
-| `design/data/quest_scripts.json` | Étapes, dialogues, choix et variantes. Même identifiant que la fiche. |
+| `design/data/quests.json` | Fiche de chaque quête, format v0.3 inchangé. Le statut `written_not_implemented` signale une quête scénarisée. |
+| `design/data/quest_scripts/` | Étapes, dialogues, choix et variantes, un fichier par chapitre. Même identifiant que la fiche. Un champ absent garde sa valeur par défaut, définie dans `tools/story/data.py`. |
+| `design/data/chapters.json` | Semaines, niveaux et question de chaque chapitre. |
+| `design/data/names.json` | Les disparus, la trace qu'ils ont laissée et la quête qui rend leur nom. |
 | `design/data/factions.json` | Convictions, limites et divisions des trois camps. |
 | `design/data/server_choices.json` | Tempête et mémoire de l'année : options, seuils et issues. |
 | `design/data/world_state.json` | Compteurs du serveur que les quêtes font évoluer. |
 | `design/data/lexicon.json` | Le mot affiché pour `{titan}` et `{titans}`. |
 
-Les lignes existantes de `quests.json` ne changent pas. `q_first`, `q_bell` et `q_care` reçoivent un script.
+Les lignes v0.3 de `quests.json` gardent leur contenu. Seul leur statut change quand elles reçoivent un script.
 
 ## Une étape
 
-`count` donne le nombre d'actions attendues. `when` limite une étape, une réplique ou une option. Les clés sont `voie`, `lean`, `flag` et `not_flag`. Toutes les clés d'une condition doivent passer, et une seule valeur suffit dans chacune. Pour `not_flag`, aucune valeur ne doit être présente. Une étape dont la condition ne passe pas est sautée.
+`count` donne le nombre d'actions attendues. `when` limite une étape, une réplique ou une option. Les clés sont `voie`, `lean`, `outcome` (issue d'un choix du serveur), `flag` et `not_flag`. Toutes les clés d'une condition doivent passer, et une seule valeur suffit dans chacune. Pour `not_flag`, aucune valeur ne doit être présente. Une étape dont la condition ne passe pas est sautée.
 
 `lean` est la conviction du moment (`none`, `oathkeepers`, `abyss_heirs`, `unbound`). `scene_moment` demande une ambiance que l'instance règle elle-même : le joueur n'attend jamais la nuit. `risk_notice` marque l'étape qui annonce la perte d'équipement, obligatoire avant toute zone à risque.
 
-Chaque texte a une clé stable, par exemple `q_bell.clue.share_clue.r01`. La fonction `strings` de `tools/story/check.py` les liste pour la traduction. Ne pas renuméroter une réplique déjà traduite.
+Chaque texte a une clé stable, par exemple `q_bell.clue.share_clue.r01`. La fonction `strings` de `tools/story/texts.py` les liste pour la traduction. Ne pas renuméroter une réplique déjà traduite.
 
 ## Ce que le moteur de référence garantit
 

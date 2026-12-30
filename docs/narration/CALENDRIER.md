@@ -1,0 +1,62 @@
+# Calendrier de l’année un
+
+Ce livret est produit par `python -m tools.story.render` depuis `design/data`. Corriger les données, puis relancer la commande. Les textes sont écrits, la mise en jeu dans Unreal reste à faire.
+
+Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : une seule quête du groupe s’ouvre, selon la voie, la conviction ou l’issue d’un vote.
+
+| Semaine | Nouvelles quêtes | Événements |
+|---|---|---|
+| 1 | Premiers pas sur Oréa ★; La voile d’Oréa ★; Un thé pour le capitaine; Les hauteurs d’Oréa; Échos des lanternes; Les plis du chemin | Le souffle du Refuge; La fête des marées |
+| 2 | Les murmures du quai ★; Le Treizième Coup ★; Le collectionneur de cartes; Un toit avant la pluie; La première suture; L’atelier des Plis |  |
+| 3 | L’enfant de la treizième marée ★; La caravane qui cherchait Oréa; Treize noms; Le Sylvarque blessé; Un lieu à soi; Le serment du refuge |  |
+| 4 | Trois mensonges ★; Sous Oréa ★; La Nuit immobile ★; Ce qu’on dira aux enfants |  |
+| 5 | Les Noms Oubliés ★; Garder la place de droite | Les graines en voyage |
+| 6 | Les Portes Oubliées ★; Le premier qui rit a perdu; La tournée est déjà payée | Les graines en voyage |
+| 7 | Le Prix de l’Immobilité ★; Les Cendres respirent; une au choix : La question avant le serment / Frapper trois fois / Le premier collier / Le cahier à trois colonnes |  |
+| 8 | Un mariage sous l’ombre ★; La deuxième chambre |  |
+| 9 | L’audience du quai ★; La nacre qui hésite | Le Treizième Coup |
+| 10 |  | Le Treizième Coup |
+| 11 |  |  |
+| 12 |  | La tempête des serments; vote du serveur : La tempête des serments |
+| 13 |  | Les archives ouvertes |
+| 14 |  | Les archives ouvertes |
+| 15 |  |  |
+| 16 |  |  |
+| 17 |  |  |
+| 18 |  | Mue des passages |
+| 19 |  | Mue des passages |
+| 20 |  |  |
+| 21 |  |  |
+| 22 |  | La nuit des lanternes |
+| 23 |  | La nuit des lanternes; vote du serveur : La phrase entière |
+| 24 |  |  |
+| 25 |  |  |
+| 26 |  | Les Cendres se lèvent |
+| 27 |  | Les Cendres se lèvent |
+| 28 |  |  |
+| 29 |  |  |
+| 30 |  |  |
+| 31 |  | Camp de suture |
+| 32 |  | Camp de suture |
+| 33 |  |  |
+| 34 |  | La plaie de Cindre; vote du serveur : La plaie de Cindre |
+| 35 |  | La pluie des plaques |
+| 36 |  | La pluie des plaques |
+| 37 |  |  |
+| 38 |  |  |
+| 39 |  |  |
+| 40 |  | Les signaux du ciel |
+| 41 |  |  |
+| 42 |  |  |
+| 43 |  |  |
+| 44 |  | Le vent des serments |
+| 45 |  | Le vent des serments |
+| 46 |  |  |
+| 47 |  |  |
+| 48 |  | La dernière chronique |
+| 49 |  | La dernière chronique; vote du serveur : Ce dont AELYRA se souviendra |
+| 50 |  |  |
+| 51 |  |  |
+| 52 |  | La seconde fête des marées |
+
+★ quête principale

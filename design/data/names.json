@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "records": [
+    {
+      "id": "alva",
+      "number": 1,
+      "name": "Alva",
+      "blank_page": true,
+      "npc_id": "alva",
+      "forgotten_by": "tout le monde, elle comprise",
+      "trace": "Son prénom gravé au dos d’un sceau de cuivre.",
+      "quest_id": "q_erased_names",
+      "flag": "name_alva"
+    },
+    {
+      "id": "briac",
+      "number": 2,
+      "name": "Briac",
+      "blank_page": true,
+      "npc_id": "briac",
+      "forgotten_by": "Kaël, son binôme de garde",
+      "trace": "Un manteau trop grand, et une pierre usée à deux endroits.",
+      "quest_id": "q_kael_partner",
+      "flag": "name_briac"
+    },
+    {
+      "id": "evrard",
+      "number": 3,
+      "name": "Evrard",
+      "blank_page": true,
+      "npc_id": "estran",
+      "forgotten_by": "Alva, sa sœur",
+      "trace": "Deux casques volés ensemble, un rouge, un bleu.",
+      "quest_id": "q_estran_relief",
+      "flag": "name_evrard"
+    },
+    {
+      "id": "fantin",
+      "number": 4,
+      "name": "Fantin",
+      "blank_page": true,
+      "npc_id": "fantin",
+      "forgotten_by": "Perrine et tout le port, qui boit chez lui",
+      "trace": "Un carnet de dettes où il ne réclame rien.",
+      "quest_id": "q_next_round",
+      "flag": "name_fantin"
+    }
+  ]
+}

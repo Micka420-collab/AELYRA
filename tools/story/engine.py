@@ -8,28 +8,27 @@ même quand une commande est refusée.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-import json
-from pathlib import Path
 from types import MappingProxyType
 
-ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "design" / "data"
-VOIES = ("Kwang", "Yin", "Voyageur")
-LEANS = ("none", "oathkeepers", "abyss_heirs", "unbound")
-CONDITIONS = ("voie", "lean", "flag", "not_flag")
+from .data import LEANS, VOIES, WEEKS, StoryError, load_scripts, table
+
+CONDITIONS = ("voie", "lean", "outcome", "flag", "not_flag")
 
 
-class StoryError(ValueError):
-    """Commande refusée. L'état du joueur n'a pas changé."""
+@dataclass(frozen=True)
+class World:
+    """Ce que le serveur sait : la semaine en cours et les choix déjà tranchés."""
+    week: int = WEEKS
+    outcomes: tuple = ()  # paires (choix, issue)
 
+    def __post_init__(self):
+        if type(self.week) is not int or not 1 <= self.week <= WEEKS:
+            raise StoryError("Semaine invalide")
+        if len(dict(self.outcomes)) != len(self.outcomes):
+            raise StoryError("Un choix du serveur a deux issues")
 
-def table(name, data=DATA):
-    raw = json.loads((Path(data) / f"{name}.json").read_text(encoding="utf-8"))
-    rows = raw["records"]
-    out = {row["id"]: row for row in rows}
-    if len(out) != len(rows):
-        raise StoryError(f"{name} : identifiant en double")
-    return out
+    def decided(self, choice_id):
+        return choice_id in dict(self.outcomes)
 
 
 @dataclass(frozen=True)
@@ -40,14 +39,14 @@ class Progress:
 
 @dataclass(frozen=True)
 class State:
-    """État d'un personnage. `active` et `world` sont des tuples triés, donc comparables."""
+    """État d'un personnage. Les tuples sont triés, donc deux états égaux se comparent."""
     voie: str
     level: int = 1
     lean: str = "none"
     flags: frozenset = frozenset()
     done: frozenset = frozenset()
     active: tuple = ()
-    world: tuple = ()
+    contributions: tuple = ()
     items: tuple = ()
     gold: int = 0
 
@@ -61,7 +60,7 @@ class State:
         return dict(self.active).get(quest_id)
 
 
-def matches(when, state):
+def matches(when, state, world=World()):
     """Toutes les clés doivent passer. Dans une clé, une seule valeur suffit,
     sauf `not_flag` où aucune ne doit être présente."""
     if not when:
@@ -69,10 +68,15 @@ def matches(when, state):
     unknown = set(when) - set(CONDITIONS)
     if unknown:
         raise StoryError(f"Condition inconnue : {sorted(unknown)}")
-    return ((state.voie in when["voie"] if "voie" in when else True)
-            and (state.lean in when["lean"] if "lean" in when else True)
-            and (bool(state.flags & set(when["flag"])) if "flag" in when else True)
-            and not (state.flags & set(when.get("not_flag", ()))))
+    if "voie" in when and state.voie not in when["voie"]:
+        return False
+    if "lean" in when and state.lean not in when["lean"]:
+        return False
+    if "outcome" in when and not {o for _, o in world.outcomes} & set(when["outcome"]):
+        return False
+    if "flag" in when and not state.flags & set(when["flag"]):
+        return False
+    return not state.flags & set(when.get("not_flag", ()))
 
 
 class Story:
@@ -81,17 +85,17 @@ class Story:
         self.scripts = MappingProxyType(dict(scripts))
 
     @classmethod
-    def load(cls, data=DATA):
-        return cls(table("quests", data), table("quest_scripts", data))
+    def load(cls):
+        return cls(table("quests"), load_scripts())
 
-    def available(self, state):
-        return [q for q in self.scripts if self.refusal(state, q) is None]
+    def available(self, state, world=World()):
+        return [q for q in self.scripts if self.refusal(state, q, world) is None]
 
-    def refusal(self, state, quest_id):
+    def refusal(self, state, quest_id, world=World()):
         """Raison du refus, ou None si la quête peut commencer."""
         if quest_id not in self.scripts or quest_id not in self.quests:
             return "Quête inconnue"
-        row = self.quests[quest_id]
+        row, script = self.quests[quest_id], self.scripts[quest_id]
         if quest_id in state.done:
             return "Quête déjà terminée"
         if state.progress(quest_id):
@@ -100,13 +104,19 @@ class Story:
             return "Étape précédente manquante"
         if state.level < row["min_level"]:
             return "Niveau insuffisant"
+        if script["opens_week"] > world.week:
+            return "Quête pas encore ouverte"
+        if not all(world.decided(c) for c in script["requires_choice"]):
+            return "Le serveur n'a pas encore tranché"
+        if not matches(script["when"], state, world):
+            return "Cette quête suit un autre choix"
         return None
 
-    def start(self, state, quest_id):
-        reason = self.refusal(state, quest_id)
+    def start(self, state, quest_id, world=World()):
+        reason = self.refusal(state, quest_id, world)
         if reason:
             raise StoryError(reason)
-        return self._goto(state, quest_id, 0)
+        return self._goto(state, quest_id, 0, world)
 
     def step(self, state, quest_id):
         progress = state.progress(quest_id)
@@ -114,37 +124,49 @@ class Story:
             raise StoryError("Quête non commencée")
         return next(s for s in self.scripts[quest_id]["steps"] if s["id"] == progress.step)
 
-    def lines(self, state, quest_id):
-        return [x for x in self.step(state, quest_id)["dialogue"] if matches(x["when"], state)]
+    def lines(self, state, quest_id, world=World()):
+        return [x for x in self.step(state, quest_id)["dialogue"] if matches(x["when"], state, world)]
 
-    def options(self, state, quest_id):
-        return [o for o in self.step(state, quest_id)["options"] if matches(o["when"], state)]
+    def options(self, state, quest_id, world=World()):
+        return [o for o in self.step(state, quest_id)["options"] if matches(o["when"], state, world)]
 
-    def report(self, state, quest_id, step_id, option_id=None):
+    def journal(self, state, quest_id, world=World()):
+        """Texte du journal. Une quête finie peut se réécrire selon ce qui s'est passé depuis."""
+        script = self.scripts[quest_id]
+        if quest_id in state.done:
+            for note in script["summary_after"]:
+                if matches(note["when"], state, world):
+                    return note["text"]
+        return script["summary"]
+
+    def report(self, state, quest_id, step_id, option_id=None, world=World()):
         """Valide une unité de progression sur l'étape courante.
 
         L'appelant nomme l'étape attendue. Un message rejoué ou en retard vise une
         étape déjà franchie et se fait refuser, sans double récompense.
         """
         step = self.step(state, quest_id)
+        voies = (self.scripts[quest_id]["when"] or {}).get("voie")
+        if voies and state.voie not in voies:
+            raise StoryError("Quête en pause : elle appartient à une autre voie")
         if step["id"] != step_id:
             raise StoryError("Étape déjà franchie ou pas encore atteinte")
         if step["options"]:
-            option = next((o for o in self.options(state, quest_id) if o["id"] == option_id), None)
+            option = next((o for o in self.options(state, quest_id, world) if o["id"] == option_id), None)
             if option is None:
                 raise StoryError("Choix indisponible")
             state = replace(state, flags=state.flags | set(option["sets"]),
                             lean=option["lean"] or state.lean,
-                            world=_add(state.world, option["world"]))
+                            contributions=_add(state.contributions, option["world"]))
         elif option_id is not None:
             raise StoryError("Cette étape n'attend aucun choix")
         progress = state.progress(quest_id)
         if progress.count + 1 < step["count"]:
             return self._put(state, quest_id, Progress(step_id, progress.count + 1))
         steps = self.scripts[quest_id]["steps"]
-        return self._goto(state, quest_id, steps.index(step) + 1)
+        return self._goto(state, quest_id, steps.index(step) + 1, world)
 
-    def change_voie(self, state, voie):
+    def change_voie(self, state, voie, world=World()):
         """Changer de voie ramène à la première étape propre à la voie quittée.
 
         Sans cette règle, un joueur resterait bloqué sur une étape qu'il ne voit plus.
@@ -153,35 +175,36 @@ class Story:
         for quest_id, progress in state.active:
             steps = self.scripts[quest_id]["steps"]
             index = next(i for i, s in enumerate(steps) if s["id"] == progress.step)
-            if not matches(steps[index]["when"], state):
+            if not matches(steps[index]["when"], state, world):
                 while index and steps[index - 1]["when"]:
                     index -= 1
-                state = self._goto(state, quest_id, index)
+                state = self._goto(state, quest_id, index, world)
         return state
 
-    def _goto(self, state, quest_id, index):
+    def _goto(self, state, quest_id, index, world):
         for step in self.scripts[quest_id]["steps"][index:]:
-            if matches(step["when"], state):
+            if matches(step["when"], state, world):
                 return self._put(state, quest_id, Progress(step["id"]))
-        return self._finish(state, quest_id)
+        return self._finish(state, quest_id, world)
 
     @staticmethod
     def _put(state, quest_id, progress):
         active = dict(state.active)
         active[quest_id] = progress
-        return replace(state, active=tuple(sorted(active.items())))
+        return replace(state, active=tuple(sorted(active.items(), key=lambda kv: kv[0])))
 
-    def _finish(self, state, quest_id):
+    def _finish(self, state, quest_id, world):
         row, script = self.quests[quest_id], self.scripts[quest_id]
         rewards = list(row["reward_items"])
         for variant in script["reward_variants"]:
-            if matches(variant["when"], state):
+            if matches(variant["when"], state, world):
                 rewards += variant["items"]
         active = dict(state.active)
         active.pop(quest_id, None)
-        return replace(state, active=tuple(sorted(active.items())), done=state.done | {quest_id},
+        return replace(state, active=tuple(sorted(active.items(), key=lambda kv: kv[0])),
+                       done=state.done | {quest_id}, flags=state.flags | set(script["sets"]),
                        gold=state.gold + row["reward_gold"], items=state.items + tuple(rewards),
-                       world=_add(state.world, script["world"]))
+                       contributions=_add(state.contributions, script["world"]))
 
 
 def _add(world, delta):
