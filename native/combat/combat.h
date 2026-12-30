@@ -80,6 +80,22 @@ struct Build {
     std::map<std::string, int> ranks;
 };
 
+enum class Sip { Heal, Regen, Share, Shield, Status, Cleanse, Revive };
+
+struct Gulp {
+    Sip type = Sip::Heal;
+    St status = St::None;
+    double ratio = 0, alone = 0, radius = 0, range = 0, value = 0, duration = 0;
+    std::vector<St> cures;  // états qu'un remède enlève
+};
+
+// Ce qui se porte à la ceinture : une fiole ou un remède.
+struct Flask {
+    std::string id;
+    bool remedy = false;
+    std::vector<Gulp> effects;
+};
+
 struct Rules {
     int tick_hz = 20;
     double hp, power, growth, own_power, own_hp;
@@ -93,6 +109,9 @@ struct Rules {
     std::vector<double> diminish;
     double threat_damage, threat_heal, threat_protection;
     double potion_ratio, potion_cooldown;
+    std::string potion_item;               // fiole portée quand on n'a rien choisi
+    int remedies = 1;                      // remèdes permis par combat
+    std::vector<Flask> belt;
     double versus_damage, versus_control;
     double duel_forget = 10, duel_recovery_after = 0, duel_recovery_loss = 0, duel_recovery_min = 1;
     double cap_reduction, cap_vulnerable, cap_weaken, cap_haste, cap_slow;
@@ -144,12 +163,13 @@ struct Action {
 };
 
 struct Unit {
-    int uid = 0, team = 0, gauge = 0, potions = 0, owner = 0, rages = 0, intents = 0;
+    int uid = 0, team = 0, gauge = 0, potions = 0, remedies = 0, owner = 0, rages = 0, intents = 0;
     Role role = Role::Player;
     Stats stats;
     double x = 0, y = 0, hx = 0, hy = 0, fx = 1, fy = 0, wx = 0, wy = 0;
     double hp = 0, hp_max = 0, power = 0, endurance = 100, spent_at = -99, busy_until = 0;
-    double shield = 0, shield_until = 0, guarded_at = -99, duel_since = -99, duel_last = -99, potion_ready = 0;
+    double shield = 0, shield_until = 0, guarded_at = -99, duel_since = -99, duel_last = -99, potion_ready = 0, remedy_ready = 0;
+    std::string flask, remedy;  // ce que porte la ceinture
     double poise = 0, poise_hit = -99, staggered_until = 0, haste = 0, engaged = -1, expires = -1;
     double dash_x = 0, dash_y = 0, dash_until = -1;
     double dealt = 0, healed = 0, taken = 0;
@@ -197,13 +217,15 @@ class Combat {
 public:
     Combat(const Reference& ref, uint32_t seed, double arena_radius = 0);
 
-    Unit& add_player(const Stats& stats, double x, double y, int potions = 1);
+    // `flask` et `remedy` : choisis avant le combat. Le serveur vérifie qu'ils sont dans le sac. Vide : l'ordinaire, et rien.
+    Unit& add_player(const Stats& stats, double x, double y, int potions = 1, const std::string& flask = {}, const std::string& remedy = {});
     Unit& add_creature(const Stats& stats, double x, double y, int team = 1);
 
     // Intentions. L'appelant doit avoir vérifié que la connexion possède `uid`.
     Result move(int uid, double dx, double dy);
     Result dodge(int uid, double dx, double dy);
-    Result potion(int uid);
+    // Boit la fiole de la ceinture, ou le remède si on le nomme. Rien n'est perdu quand l'effet serait nul.
+    Result potion(int uid, const std::string& item = {}, int target = 0);
     Result cast(int uid, const std::string& ability, int target = 0, const std::pair<double, double>* point = nullptr);
 
     void step();
@@ -256,6 +278,11 @@ private:
     std::vector<Unit*> reach(Unit& u, const Action& a);
     void resolve(Unit& u, const Action& a);
     void effect(Unit& u, const Action& a, const Effect& e, const std::vector<Unit*>& targets, double dealt, bool hostile);
+    void stand(Unit& u, Unit& t, double ratio);
+    std::vector<St> ills(const Unit& u, const Gulp& g) const;
+    Unit* sharer(Unit& u, const Gulp& g);
+    const char* useless(Unit& u, const Gulp& g, const Unit* who);
+    void drink(Unit& u, const Gulp& g, Unit* who);
     void summon(Unit& u, const Effect& e);
     bool strike(Unit& u, Unit& t, const Ability& ab, double boost, double& amount);
     void on_hit(Unit& u, Unit& t, const Ability& ab);

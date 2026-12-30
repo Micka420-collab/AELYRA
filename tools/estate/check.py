@@ -15,6 +15,22 @@ def varieties(family):
     return list(combinations_with_replacement([s["id"] for s in family["strains"]], 2))
 
 
+def obtainable(rules):
+    """Tout ce qu'une personne peut vraiment avoir : au port, sur une créature, en récompense, auprès d'un animal, puis de recette en recette."""
+    shop, tide = rules.economy["shop"], rules.rarities["tide"]
+    out = {i for i, r in rules.items.items() if r["npc_reference_gold"] and r["rarity"] in shop["rarities"] and r["category"] in shop["categories"]}
+    out |= {e["item_id"] for t in rules.raw["loot_tables"]["records"] for roll in t["rolls"] for e in roll["entries"]}
+    out |= {i for kind in ("quests", "missions") for r in rules.raw[kind]["records"] for i in r["reward_items"]}
+    out |= {f["product"]["item_id"] for f in rules.families.values()} | {tide["item_id"], tide["story_item"]}
+    left = list(rules.recipes.values())
+    while True:
+        ready = [r for r in left if all(i["item_id"] in out for i in r["inputs"])]
+        if not ready:
+            return out, [r["id"] for r in left]
+        out |= {r["output_item"] for r in ready}
+        left = [r for r in left if r not in ready]
+
+
 def problems(rules):
     bad = []
 
@@ -61,11 +77,13 @@ def problems(rules):
     ok(not aptitudes & {"power", "hp", "armor", "damage"}, "une aptitude touche au combat")
 
     # Tout objet utile doit pouvoir s'obtenir.
-    made = {r["output_item"] for r in rules.recipes.values()}
+    found, stuck = obtainable(rules)
+    for recipe in stuck:
+        ok(False, "%s : recette impossible, il manque %s" % (recipe, ", ".join(i["item_id"] for i in rules.recipes[recipe]["inputs"] if i["item_id"] not in found)))
     for item_id in (*rules.feeds, *rules.meals, *rules.objects, *rules.lures, *rules.gear, m["evolution"]["revert_item"], m["strains"]["pollen_item"],
                     *(t.format(element=x) for t in m["evolution"]["items"] for x in ELEMENTS)):
         ok(item_id in rules.items, item_id + " : objet absent")
-        ok(item_id in made or rules.items.get(item_id, {}).get("npc_reference_gold"), item_id + " : introuvable")
+        ok(item_id in found, item_id + " : introuvable")
 
     # Nourriture
     cap = rules.food["rules"]["bonus_cap"]
@@ -186,7 +204,7 @@ def rare_problems(rules, ok):
     hold = e["market_hold"]
     prices = [hold["rarity_gold"][r] for r in ("common", "uncommon", "rare", "epic", "legendary", "mythic")]
     ok(prices == sorted(prices) and prices[0] > 0 and hold["reference_mult"] >= 2 and hold["delay_h"] >= t["delay_h"], "réglages des ventes très chères")
-    ok(t["long_above_gold"] <= hold["pair_free_gold"] <= 2000 and hold["pair_days"] >= 7, "réglages des ventes répétées entre deux personnes")
+    ok(t["long_above_gold"] <= hold["pair_free_gold"] <= 2000 and hold["pair_days"] >= 7 and 1 <= hold["pair_first_sales"] <= 3, "réglages des ventes répétées entre deux personnes")
     ok(b["guild_two_keys"]["rank_age_h"] >= 24 and keep["guild_small_accounts"] >= 2, "protections du trésor de guilde")
     ok(b["guard"]["release_h"] >= 24 and b["guild_two_keys"]["above_gold_per_day"] > 0, "délais de protection de la banque")
 
