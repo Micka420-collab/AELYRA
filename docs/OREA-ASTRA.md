@@ -118,6 +118,8 @@ La PR 19 fait répondre le service du quai à une image suivante : `commit()` et
 
 Vérifié sans Unreal sur quatre versions du quai : la base de cette branche, `main` au commit `f5813d5`, la PR 19 au commit `661776e`, et l'ensemble réuni avec l'interface de `claude/project-thread-f0lldt`. Aucune mesure n'a été faite dans l'éditeur.
 
+Les essais lancent `mesurer()` et `appuis()` en entier avec un moteur simulé, et ouvrent la vraie galerie avec le module d'Astra absent, illisible, en erreur ou incomplet. Nombre d'essais attendu : 109 sur cette branche, 155 après fusion de `main`, 240 avec en plus la PR 19 et l'interface. La mission du 30 décembre annonce cinq essais de moins dans chaque cas, car elle a été écrite avant cet ajout.
+
 ## Index local des binaires
 
 875 fichiers de production et de travail. Comparaison SHA-256 avec les copies du 30 décembre. Les chemins sont relatifs au dépôt archivé pour assets, au projet original pour Content. Origine technique uniquement. Aucun transfert des binaires. Les packs indépendants Fab et Paragon, caches, captures de test et fichiers de secours sont hors de cet index. Tout droit incertain reste traité comme tiers.
