@@ -29,6 +29,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aelyra") TMap<FName, FAelyraLook> Looks;
 
 	const FAelyraLook* Find(FName Kind, FName What) const;
-	// Joue l'entrée qui convient sur ce corps. Charge les ressources en arrière-plan la première fois.
+	// Joue l'entrée qui convient sur ce corps. Charge les ressources en arrière-plan la première fois ; la zone les garde ensuite.
 	void Play(ACharacter* Body, const FAelyraCue& Cue) const;
 };

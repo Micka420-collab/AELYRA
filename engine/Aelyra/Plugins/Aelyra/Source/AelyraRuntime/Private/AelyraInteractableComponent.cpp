@@ -41,6 +41,11 @@ void UAelyraInteractableComponent::GetLifetimeReplicatedProps(TArray<FLifetimePr
 void UAelyraInteractableComponent::BeginPlay()
 {
 	Super::BeginPlay();
+	if (GetNetMode() != NM_Client && !GetOwner()->GetIsReplicated())
+	{
+		UE_LOG(LogAelyra, Warning, TEXT("%s porte un objet utilisable mais ne se réplique pas : corrigé pour cette partie, à cocher dans son Blueprint (Replicates)"), *GetNameSafe(GetOwner()));
+		GetOwner()->SetReplicates(true);
+	}
 	OnRep_Key();
 	if (bOpen) OnState.Broadcast();
 }

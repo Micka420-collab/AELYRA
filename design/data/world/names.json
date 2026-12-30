@@ -1,0 +1,33 @@
+{
+ "schema_version": 1,
+ "status": "proposal_not_playtested",
+ "notes": "Banque de mots des lieux-dits. Le générateur choisit la tête selon la forme du terrain, puis un complément du biome ou un adjectif accordé.",
+ "heads": {
+  "crest": [["Crête", "f"], ["Échine", "f"], ["Dos", "m"], ["Arête", "f"], ["Épaule", "f"]],
+  "vale": [["Creux", "m"], ["Vallon", "m"], ["Pli", "m"], ["Combe", "f"], ["Berceau", "m"]],
+  "slope": [["Versant", "m"], ["Pente", "f"], ["Côte", "f"], ["Rampe", "f"], ["Flanc", "m"]],
+  "flat": [["Plateau", "m"], ["Terrasse", "f"], ["Clairière", "f"], ["Lande", "f"], ["Replat", "m"]],
+  "shore": [["Grève", "f"], ["Anse", "f"], ["Estran", "m"], ["Pointe", "f"], ["Crique", "f"]],
+  "water": [["Rive", "f"], ["Gué", "m"], ["Source", "f"], ["Ruisseau", "m"], ["Mare", "f"]],
+  "cliff": [["Falaise", "f"], ["Gorge", "f"], ["Entaille", "f"], ["Paroi", "f"], ["Brèche", "f"]]
+ },
+ "tails": {
+  "quay": ["des Amarres", "du Sel blanc", "des Filets", "aux Goélands", "des Ancriers"],
+  "heights": ["des Mâts", "du Vent haut", "des Cloches", "des Voiles", "aux Hampes"],
+  "refuge": ["des Nervures", "du Repos", "des Lampes", "du Pain chaud", "des Veilleurs"],
+  "meadow": ["des Longues Herbes", "aux Tortues", "du Foin", "des Abeilles", "des Clôtures"],
+  "amber": ["d’Ambre", "de la Sève lente", "des Marcheurs", "aux Lanternes", "des Trois Haltes"],
+  "crown": ["de la Couronne", "des Lentilles", "du Ciel ouvert", "du Premier Regard"],
+  "arena": ["des Échos", "du Cercle"],
+  "fold": ["des Mousses", "aux Cosses", "des Semences", "des Ailes", "de l’Eau verte", "aux Fougères", "des Racines"],
+  "gallery": ["des Voix basses", "des Noms perdus", "du Papier", "des Murmures", "aux Masques", "de l’Oubli"],
+  "molt": ["des Mues", "aux Écailles", "des Plaques", "du Vieux Cuir", "des Flaques", "des Partants"],
+  "ash": ["des Cendres", "du Sel gris", "des Fours", "de la Braise", "aux Fumerolles", "des Scories"],
+  "suture": ["des Coutures", "du Fil rouge", "des Deux Bords", "de la Cicatrice", "des Aiguilles", "du Nœud"],
+  "star": ["des Astres", "du Couchant", "de la Nuit claire", "des Guetteurs", "du Vent froid", "des Vertèbres"],
+  "bridgehead": ["des Pontiers", "des Haubans", "du Vide", "des Piles", "de l’Autre Rive"],
+  "sluices": ["des Vannes", "des Écluses", "des Lavandières", "du Limon", "des Basses Eaux"],
+  "roofs": ["des Coupoles", "des Hauts-Fonds", "du Clocher", "des Tuiles noyées", "aux Anguilles"]
+ },
+ "adjectives": [["muet", "muette"], ["perdu", "perdue"], ["dormant", "dormante"], ["creux", "creuse"], ["fendu", "fendue"], ["ancien", "ancienne"], ["tiède", "tiède"], ["sourd", "sourde"], ["incliné", "inclinée"], ["oublié", "oubliée"], ["clair", "claire"], ["sombre", "sombre"], ["patient", "patiente"], ["ébréché", "ébréchée"]]
+}

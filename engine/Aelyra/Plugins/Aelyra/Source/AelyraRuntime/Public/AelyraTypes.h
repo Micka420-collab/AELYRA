@@ -40,8 +40,10 @@ struct FAelyraCast
 	// Où le coup tombera, au sol : de quoi le dessiner avant qu'il ne parte, et sortir du cercle.
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") TArray<FVector_NetQuantize10> Marks;
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Radius = 0;  // cm
+	// Direction du coup au sol, longueur 1. Figée au début du geste : le corps peut tourner, pas la zone frappée.
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FVector_NetQuantizeNormal Way = FVector_NetQuantizeNormal(ForceInitToZero);
 
-	bool operator==(const FAelyraCast& O) const { return Ability == O.Ability && FMath::IsNearlyEqual(End, O.End, .02f) && Marks == O.Marks; }
+	bool operator==(const FAelyraCast& O) const { return Ability == O.Ability && FMath::IsNearlyEqual(End, O.End, .02f) && Marks == O.Marks && Way == O.Way; }
 };
 
 // Sol qui agit : brûlure, soin, ralentissement. Tenu par le corps qui l'a posé ; qui arrive en cours de route le reçoit aussi.
@@ -81,6 +83,7 @@ struct FAelyraCue
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Absorbed = 0;
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bFlag = false;  // coup critique, garde parfaite ou enchaînement
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FVector_NetQuantize10 At = FVector_NetQuantize10(ForceInitToZero);  // « aim » seulement : point du sol visé
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FVector_NetQuantizeNormal Way = FVector_NetQuantizeNormal(ForceInitToZero);  // « cast » et « ability » : direction du coup
 };
 
 USTRUCT(BlueprintType)
@@ -141,6 +144,7 @@ struct FAelyraAbilityView
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Gauge = 0;
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bReady = false;
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bAimed = false;  // se pose au sol
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bAlly = false;   // pour soi ou pour un autre joueur, à terre s'il s'agit de relever
 };
 
 USTRUCT(BlueprintType)

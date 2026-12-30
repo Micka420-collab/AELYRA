@@ -10,4 +10,8 @@ class AELYRARUNTIME_API AAelyraGameMode : public AGameModeBase
 public:
 	AAelyraGameMode();
 	virtual FString InitNewPlayer(APlayerController* Player, const FUniqueNetIdRepl& UniqueId, const FString& Options, const FString& Portal) override;
+	virtual void ChangeName(AController* Who, const FString& Wanted, bool bNameChange) override;
+
+	// Nom montrable : sans caractère invisible, vingt lettres au plus.
+	static FString CleanName(const FString& Wanted);
 };
