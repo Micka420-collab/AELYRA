@@ -5,7 +5,7 @@
 from tools.story.data import DATA, read, table
 
 RARITIES = {"common": "Commun", "uncommon": "Peu commun", "rare": "Rare", "epic": "Épique", "legendary": "Légendaire", "mythic": "Mythique"}
-CATEGORIES = {"weapon": "arme", "armor": "armure", "consumable": "consommable", "resource": "ressource", "material": "matière", "relic": "relique",
+CATEGORIES = {"weapon": "arme", "armor": "armure", "consumable": "consommable", "resource": "ressource", "material": "matière", "ingredient": "ingrédient", "relic": "relique",
               "tool": "outil", "quest": "objet de quête", "housing": "mobilier", "pen": "enclos", "feed": "fourrage", "mount_gear": "harnachement",
               "mount_evolution": "mue", "mount_skin": "apparence de monture"}
 EFFECTS = {"hp": "Vie", "armor": "Armure", "speed": "Vitesse", "power": "Puissance",
