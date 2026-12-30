@@ -22,7 +22,7 @@ from tools.interface import donnees, fiche
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE, PAGE = ROOT / "native" / "interface", ROOT / "native" / "interface" / "preview"
 EXPORTS = tuple(re.findall(r"^(?:\w+\*? )+\*?((?:aw|ui)_\w+)\(", (NATIVE / "web_api.cpp").read_text("utf-8"), re.M))
-ORDER = ("journal", "inventaire", "demeure", "marche", "banque", "montures", "guilde", "carte", "reglages")   # ordre des boutons de la page
+ORDER = ("journal", "inventaire", "demeure", "domaines", "marche", "banque", "montures", "guilde", "carte", "reglages")   # ordre des boutons de la page
 FACES = (("Alegreya-Medium", 500, "normal"), ("Alegreya-Italic", 500, "italic"), ("Alegreya-Bold", 700, "normal"))
 # Marges d'étirement des cadres du kit, données par le fil Unreal : gauche, haut, droite, bas, en fraction de l'image.
 KIT_SLICES = {"Cadre": [.25, .25, .25, .25], "Avis": [.42, 0, .42, 0], "Touche": [.4, .4, .4, .4]}
