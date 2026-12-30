@@ -81,6 +81,422 @@
       "role": "observatrice",
       "motive": "Déchiffrer les signaux des astres.",
       "asset_status": "brief"
+    },
+    {
+      "id": "soren",
+      "name": "Soren",
+      "zone_id": "orea_quay",
+      "role": "gardien du quai et veilleur des écluses",
+      "motive": "Tenir les vannes fermées, même contre ce qu’il ne comprend pas.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "alva",
+      "name": "Alva",
+      "zone_id": "orea_quay",
+      "role": "gardienne du feu",
+      "motive": "Retrouver le frère que tout le monde, elle comprise, a oublié.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "sylve",
+      "name": "Sylve des Hauts-Fonds",
+      "zone_id": "orea_quay",
+      "role": "écoutante des racines",
+      "motive": "Traduire ce que le Titan ressent sans parler à sa place.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "brisequille",
+      "name": "Brisequille",
+      "zone_id": "orea_quay",
+      "role": "sondeur de la rade",
+      "motive": "Savoir enfin ce que sa sonde accroche depuis des années.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "kael",
+      "name": "Kaël",
+      "zone_id": "orea_quay",
+      "role": "garde du seuil",
+      "motive": "Retrouver le nom du binôme dont il porte encore le manteau.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "neria",
+      "name": "Néria",
+      "zone_id": "orea_quay",
+      "role": "garde du registre",
+      "motive": "Expliquer la ligne qui manque à ses comptes.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "mirel",
+      "name": "Mirel",
+      "zone_id": "orea_quay",
+      "role": "enfant revenu de la mer",
+      "motive": "Rentrer chez lui et transmettre la question qu’on lui a confiée.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "hedra",
+      "name": "Hédra",
+      "zone_id": "orea_quay",
+      "role": "institutrice",
+      "motive": "Comprendre pourquoi elle compte toujours un enfant de trop.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "orsane",
+      "name": "Orsane Vell",
+      "zone_id": "orea_quay",
+      "role": "capitaine du Passe-Houle",
+      "motive": "Attendre quelqu’un dont elle a perdu le nom, pas l’habitude.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "tiberon",
+      "name": "Tiberon Lasc",
+      "zone_id": "orea_quay",
+      "role": "collectionneur de cartes",
+      "motive": "Finir son mur avant que la mer ne le contredise.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "ysmee",
+      "name": "Ysmée",
+      "zone_id": "orea_quay",
+      "role": "interprète, voix des Héritiers des Abysses",
+      "motive": "Répondre à ceux qui frappent, parce qu’elle les comprend.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "maro",
+      "name": "Maro",
+      "zone_id": "orea_underways",
+      "role": "ancrier en rupture, voix des Affranchis",
+      "motive": "Réparer neuf ans passés à graisser une chaîne.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "estran",
+      "name": "Estran",
+      "zone_id": "orea_underways",
+      "role": "garde de cendre au casque rouge",
+      "motive": "Attendre la relève qu’on lui a promise.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "mahe",
+      "name": "Mahé",
+      "zone_id": "orea_refuge",
+      "role": "partage la route du personnage depuis l’enfance",
+      "motive": "Finir les beignets de la fête, et savoir qui devait l’accompagner.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "perrine",
+      "name": "Perrine",
+      "zone_id": "orea_quay",
+      "role": "serveuse de la Treizième Chope",
+      "motive": "Savoir qui est le patron, depuis que plus personne ne la paie.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "plume",
+      "name": "Plume",
+      "zone_id": "orea_quay",
+      "role": "enfant du quai, neuf ans",
+      "motive": "Savoir qui lui a appris à siffler.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "celeste",
+      "name": "Céleste",
+      "zone_id": "orea_quay",
+      "role": "voilière du port",
+      "motive": "Savoir pour qui elle garde une place près de l’eau.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "alizee",
+      "name": "Alizée",
+      "zone_id": "orea_heights",
+      "role": "doyenne des danseuses du vent",
+      "motive": "Avouer aux élèves ce qu’elle leur a appris à taire.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "ondree",
+      "name": "Ondrée",
+      "zone_id": "orea_refuge",
+      "role": "maîtresse d’armes de l’Ordre de la Foudre",
+      "motive": "Garder l’Ordre debout sans garder son mensonge.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "remonde",
+      "name": "Rémonde",
+      "zone_id": "lauze_valley",
+      "role": "doyenne de la vallée de Lauze",
+      "motive": "Marier sa petite-fille dimanche, quoi qu’il arrive.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "garance",
+      "name": "Garance",
+      "zone_id": "flank_pastures",
+      "role": "éleveuse du Flanc",
+      "motive": "Prouver qu’une monture se choisit à deux.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "briac",
+      "name": "Briac",
+      "zone_id": "silent_city",
+      "role": "boulanger, autrefois garde du seuil",
+      "motive": "Ne plus jamais se lever pour une ronde.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "fantin",
+      "name": "Fantin",
+      "zone_id": "silent_city",
+      "role": "patron de la Treizième Chope, mauvais commerçant",
+      "motive": "Offrir une tournée à des gens dont il a oublié le nom.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "ilda",
+      "name": "Ilda Marche",
+      "zone_id": "silent_city",
+      "role": "première garde du registre d’Oréa",
+      "motive": "Finir la ligne qu’elle avait commencée.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "mahaut",
+      "name": "Mahaut",
+      "zone_id": "silent_city",
+      "role": "cantinière des Vannes-Basses",
+      "motive": "Récupérer ses bols.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "lisane",
+      "name": "Lisane",
+      "zone_id": "silent_city",
+      "role": "seconde du Passe-Houle",
+      "motive": "Comprendre pourquoi elle rêve d’un bateau qui boit du thé.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "honorine",
+      "name": "Honorine",
+      "zone_id": "silent_city",
+      "role": "courrière à la retraite, oubliée il y a quarante ans",
+      "motive": "Lire enfin les lettres au lieu de les porter.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "cassien",
+      "name": "Cassien",
+      "zone_id": "silent_city",
+      "role": "charpentier de marine",
+      "motive": "Arriver à l’heure, une fois dans sa vie.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "anselme",
+      "name": "Anselme",
+      "zone_id": "silent_city",
+      "role": "éclusier, père de Plume",
+      "motive": "Fermer une porte qu’il croit avoir laissée ouverte.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "aldine",
+      "name": "Aldine",
+      "zone_id": "cindre",
+      "role": "aide au dispensaire, treize ans, fille d’Orven",
+      "motive": "Être la seule à se souvenir de tout, et ne plus la seule à le porter.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "odrel",
+      "name": "Odrel",
+      "zone_id": "cindre_wound",
+      "role": "ancrier devenu garde de cendre, ami de Maro",
+      "motive": "Finir sa journée de travail.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "host",
+      "name": "Tessane",
+      "zone_id": "silent_city",
+      "role": "l’hôte sans visage de la ville couchée",
+      "motive": "Que personne ne reparte sans avoir mangé.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "zelie",
+      "name": "Zélie Aubrun",
+      "zone_id": "ostrelle",
+      "role": "meneuse de caravanes d’Ostrelle",
+      "motive": "Tenir ses horaires, donc ses promesses.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "clerk",
+      "name": "Le Greffier",
+      "zone_id": "oath_registry",
+      "role": "copiste des serments, six fois centenaire",
+      "motive": "Retirer des promesses tout ce qui fait mal.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "severin",
+      "name": "Séverin",
+      "zone_id": "oath_registry",
+      "role": "meneur des Scellés",
+      "motive": "Brûler les archives avant qu’elles ne brûlent quelqu’un.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "caspar",
+      "name": "Caspar Dru",
+      "zone_id": "orea_quay",
+      "role": "meneur des Créanciers",
+      "motive": "Faire payer huit cents ans de loyer.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "josse",
+      "name": "Josse",
+      "zone_id": "orea_quay",
+      "role": "meneuse des Bâtisseurs",
+      "motive": "Poser une ville par terre et voir si elle tient.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "brune",
+      "name": "Brune Fauvel",
+      "zone_id": "cindre",
+      "role": "maîtresse de forge de Cindre",
+      "motive": "Demander de l’aide, ce que personne ne lui a appris.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "foreman",
+      "name": "Contremaître Grièche",
+      "zone_id": "cindre_forges",
+      "role": "chef du Haut-Fourneau muet",
+      "motive": "Que les feux ne s’arrêtent pas, même pour une bonne raison.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "ilevane",
+      "name": "Ilévane",
+      "zone_id": "halmyre",
+      "role": "voix de Halmyre",
+      "motive": "Annoncer la relève à celles et ceux qui n’y croient plus.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "ovelle",
+      "name": "Ovelle",
+      "zone_id": "halmyre",
+      "role": "mère d’Ysmée et d’Ilévane, qui a gardé Mirel tout un hiver",
+      "motive": "Compter ses enfants, et tomber juste.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "lubin",
+      "name": "Lubin",
+      "zone_id": "halmyre",
+      "role": "frère de Séverin, seule relève venue en huit siècles",
+      "motive": "Pouvoir dire « ils arrivent » sans mentir.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "last_watcher",
+      "name": "La Dernière Veilleuse",
+      "zone_id": "halmyre_gate",
+      "role": "garde de la porte, la plus ancienne de service",
+      "motive": "Ne pas s’asseoir avant qu’on la remplace.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "bridge_keeper",
+      "name": "Le Gardien du pont",
+      "zone_id": "cut_bridge",
+      "role": "voyageur resté sur un pont coupé",
+      "motive": "Empêcher qu’on recoupe ce qu’il a refusé de couper.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "ysoline",
+      "name": "Ysoline",
+      "zone_id": "cut_bridge",
+      "role": "ancêtre du Voyageur, connue par son journal",
+      "motive": "Que quelqu’un finisse la phrase qu’elle a laissée ouverte.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "aurele",
+      "name": "Aurèle",
+      "zone_id": "vesperine",
+      "role": "capitaine du pont de Vesperine",
+      "motive": "Tenir. C’est tout ce que Vesperine a promis.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "barnabe",
+      "name": "Barnabé",
+      "zone_id": "orea_quay",
+      "role": "facteur du Sillon, pour quatre villes qui marchent",
+      "motive": "Arriver une fois avant l’adresse.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "suzon",
+      "name": "Suzon",
+      "zone_id": "aumelin",
+      "role": "tient la poignée de gauche à la porte d’Aumelin",
+      "motive": "Savoir pour qui l’on pose une tasse de trop.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "basile",
+      "name": "Basile",
+      "zone_id": "aumelin",
+      "role": "tient la poignée de droite à la porte d’Aumelin",
+      "motive": "Que personne n’entre sans quelqu’un.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "anatole",
+      "name": "Anatole",
+      "zone_id": "ostrelle",
+      "role": "conducteur du six heures douze",
+      "motive": "Avoir quelqu’un à bord avant la retraite.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "olympe",
+      "name": "Olympe",
+      "zone_id": "cindre",
+      "role": "première de la file de Cindre",
+      "motive": "Être debout quand on appellera son numéro.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "rosalie",
+      "name": "Rosalie",
+      "zone_id": "vesperine",
+      "role": "guide de la rue des visiteurs",
+      "motive": "Montrer toute la ville, sauf le mur.",
+      "asset_status": "brief"
     }
   ]
 }

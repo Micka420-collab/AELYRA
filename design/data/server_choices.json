@@ -1,0 +1,370 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "records": [
+    {
+      "id": "storm_of_oaths",
+      "title": "La tempête des serments",
+      "event_id": "e_14",
+      "question": "La tempête arrache Oréa à son point d’arrêt. Que fait-on de la chaîne ?",
+      "target_per_participant": 3,
+      "contribution_cap": 5,
+      "readiness_percent": 60,
+      "vote_bound_to_faction": false,
+      "vote_change_allowed_until_close": true,
+      "empty_outcome": "district_saved",
+      "unready_outcome": "district_flooded",
+      "tie_outcome": "district_moved",
+      "ballot": {
+        "quest_id": "q_storm",
+        "step_id": "vote",
+        "options": {
+          "vote_hold": "hold_anchor",
+          "vote_ask": "ask_titan",
+          "vote_open": "open_way",
+          "vote_abstain": null
+        }
+      },
+      "options": [
+        {
+          "id": "hold_anchor",
+          "label": "Renforcer l’ancrage",
+          "lean": "oathkeepers",
+          "outcome": "district_saved",
+          "tasks": [
+            "Forger des maillons",
+            "Relayer les ancriers",
+            "Étayer les Vannes-Basses"
+          ]
+        },
+        {
+          "id": "ask_titan",
+          "label": "Parler au {titan}",
+          "lean": "unbound",
+          "outcome": "district_moved",
+          "tasks": [
+            "Relayer le chant du vent",
+            "Desserrer les colliers",
+            "Vider les maisons basses"
+          ]
+        },
+        {
+          "id": "open_way",
+          "label": "Ouvrir une voie vers le fond",
+          "lean": "abyss_heirs",
+          "outcome": "district_deep_port",
+          "tasks": [
+            "Baliser le chenal",
+            "Traduire les réponses de Halmyre",
+            "Construire les sas"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "district_saved",
+          "name": "Les Vannes tiennent",
+          "world_change": "Le quartier reste en place. L’Ancre est doublée et visible depuis le quai.",
+          "gain": "Maisons, jardins et ateliers intacts. Les ancriers travaillent au grand jour.",
+          "loss": "Un nom de plus s’efface chaque semaine jusqu’au chapitre quatre.",
+          "repair": "Rendre les noms au phare arrête l’effacement."
+        },
+        {
+          "id": "district_moved",
+          "name": "Le quartier marche",
+          "world_change": "Le {titan} se penche. Les Vannes-Basses glissent vers les hauteurs, une terrasse après l’autre.",
+          "gain": "Nouvelles terrasses, vue sur les ruines, premier échange avec le {titan}.",
+          "loss": "L’ancien marché est perdu, et la ronde des sept se dérègle.",
+          "repair": "Un marché suspendu se construit avec les contributions."
+        },
+        {
+          "id": "district_deep_port",
+          "name": "Le port des profondeurs",
+          "world_change": "Le quartier devient un port à deux étages, moitié quai, moitié sas.",
+          "gain": "Première liaison avec Halmyre et cloches de plongée.",
+          "loss": "L’eau monte dans trois rues. Quelque chose d’autre a senti la porte s’ouvrir.",
+          "repair": "Des digues intérieures sauvent les rues si la ville s’y met."
+        },
+        {
+          "id": "district_flooded",
+          "name": "Les rues noyées",
+          "world_change": "La ville n’était pas prête. Le quartier est évacué, puis noyé jusqu’aux toits.",
+          "gain": "Aucune victime. Les toits deviennent des pontons, et des courants chauds amènent une faune rare.",
+          "loss": "Les logements du quartier. Les coffres sont rendus au refuge.",
+          "repair": "Un chantier commun rouvre une rue toutes les deux semaines."
+        }
+      ]
+    },
+    {
+      "id": "lantern_reading",
+      "title": "La phrase entière",
+      "event_id": "e_06",
+      "question": "Les lanternes portent les morceaux du vieux serment. Que fait-on de la phrase entière ?",
+      "target_per_participant": 3,
+      "contribution_cap": 5,
+      "readiness_percent": 60,
+      "vote_bound_to_faction": false,
+      "vote_change_allowed_until_close": true,
+      "empty_outcome": "oath_sealed",
+      "unready_outcome": "oath_leaked",
+      "tie_outcome": "oath_leaked",
+      "ballot": {
+        "quest_id": "q_lantern_night",
+        "step_id": "vote",
+        "options": {
+          "vote_read": "read_aloud",
+          "vote_seal": "seal_again",
+          "vote_send": "send_to_halmyre",
+          "vote_silent": null
+        }
+      },
+      "options": [
+        {
+          "id": "read_aloud",
+          "label": "La lire à voix haute",
+          "lean": "unbound",
+          "outcome": "oath_public",
+          "tasks": [
+            "Copier la phrase pour chaque quartier",
+            "Installer des crieurs",
+            "Prévenir les familles d’abord"
+          ]
+        },
+        {
+          "id": "seal_again",
+          "label": "La garder sous clé, le temps de préparer la relève",
+          "lean": "oathkeepers",
+          "outcome": "oath_sealed",
+          "tasks": [
+            "Vérifier chaque mot",
+            "Former des gardiens de copie",
+            "Écrire le plan de relève"
+          ]
+        },
+        {
+          "id": "send_to_halmyre",
+          "label": "L’envoyer d’abord à Halmyre",
+          "lean": "abyss_heirs",
+          "outcome": "oath_sent",
+          "tasks": [
+            "Traduire en halmyrien",
+            "Lester les lanternes",
+            "Relayer les coups"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "oath_public",
+          "name": "Tout le monde sait",
+          "world_change": "La phrase est lue sur le quai, puis dans les autres cités.",
+          "gain": "Des volontaires se présentent sans qu’on les appelle.",
+          "loss": "Le marché ferme trois jours. Des familles refusent de dormir au-dessus de Halmyre.",
+          "repair": "Des veillées de quartier remettent les voisins autour d’une table."
+        },
+        {
+          "id": "oath_sealed",
+          "name": "Le tiroir fermé",
+          "world_change": "Le conseil garde la phrase et prépare la relève sans l’annoncer.",
+          "gain": "Pas de panique. Les bateaux partent à l’heure.",
+          "loss": "Halmyre ignore qu’on a retrouvé la phrase, et la ville sent qu’on lui cache quelque chose.",
+          "repair": "Chaque témoin peut confier la phrase à une personne de son choix."
+        },
+        {
+          "id": "oath_sent",
+          "name": "La réponse envoyée",
+          "world_change": "Les lanternes descendent au fond avant que la ville ne sache lire.",
+          "gain": "Halmyre sait qu’on vient. Les coups s’espacent, la porte respire mieux.",
+          "loss": "Oréa l’apprend par ses pêcheurs, et le prend mal.",
+          "repair": "Une assemblée publique répond à toutes les questions, même les mauvaises."
+        },
+        {
+          "id": "oath_leaked",
+          "name": "La phrase volée",
+          "world_change": "Une moitié de phrase s’échappe et circule, mal recopiée.",
+          "gain": "Trois versions se vendent au marché. L’une est presque juste.",
+          "loss": "On jure sur des mots faux, et des gens partent au mauvais endroit.",
+          "repair": "Une enquête de quartier rassemble les morceaux et rend la bonne phrase."
+        }
+      ]
+    },
+    {
+      "id": "cindre_wound",
+      "title": "La plaie de Cindre",
+      "event_id": "e_15",
+      "question": "L’Ancre de Cindre a rouillé dans la chair du {titan}. La fièvre vient de là. Que fait-on de l’Ancre ?",
+      "target_per_participant": 3,
+      "contribution_cap": 5,
+      "readiness_percent": 60,
+      "vote_bound_to_faction": false,
+      "vote_change_allowed_until_close": true,
+      "empty_outcome": "cindre_sworn",
+      "unready_outcome": "cindre_fallen",
+      "tie_outcome": "cindre_sworn",
+      "ballot": {
+        "quest_id": "q_cindre_vote",
+        "step_id": "vote",
+        "options": {
+          "vote_pull": "pull_anchor",
+          "vote_swear": "swear_anew",
+          "vote_tide": "graft_tide",
+          "vote_rest": null
+        }
+      },
+      "options": [
+        {
+          "id": "pull_anchor",
+          "label": "L’arracher",
+          "lean": "unbound",
+          "outcome": "cindre_freed",
+          "tasks": [
+            "Tresser les câbles",
+            "Refroidir la plaie",
+            "Vider les rues hautes"
+          ]
+        },
+        {
+          "id": "swear_anew",
+          "label": "La refaire, avec des volontaires",
+          "lean": "oathkeepers",
+          "outcome": "cindre_sworn",
+          "tasks": [
+            "Couler un cuivre propre",
+            "Tenir la liste des volontaires",
+            "Partager la charge"
+          ]
+        },
+        {
+          "id": "graft_tide",
+          "label": "Laver la plaie avec l’eau de Halmyre",
+          "lean": "abyss_heirs",
+          "outcome": "cindre_tided",
+          "tasks": [
+            "Remonter l’eau du fond",
+            "Creuser les rigoles",
+            "Veiller le {titan}"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "cindre_freed",
+          "name": "Le {titan} debout",
+          "world_change": "L’Ancre sort. Le {titan} de Cindre se lève et reprend la marche, libre.",
+          "gain": "La fièvre tombe en une nuit. Les forges tournent au charbon de bois.",
+          "loss": "Plus rien ne retient sa part de la Fracture, sinon ce que les vivants feront.",
+          "repair": "Une chaîne de veilleurs prend le relais du cuivre."
+        },
+        {
+          "id": "cindre_sworn",
+          "name": "Mille mains",
+          "world_change": "L’Ancre est refondue. Mille volontaires lui donnent chacun un petit souvenir par an.",
+          "gain": "Personne n’est plus oublié. La charge est si légère qu’on en plaisante.",
+          "loss": "Il faudra trouver mille volontaires, chaque année, sans mentir.",
+          "repair": "Un registre public dit à chacun ce qu’il a donné, et le lui raconte."
+        },
+        {
+          "id": "cindre_tided",
+          "name": "La marée chaude",
+          "world_change": "L’eau de Halmyre lave la plaie. Des sources chaudes naissent dans la ville.",
+          "gain": "Les malades guérissent au bain. Halmyre et Cindre se parlent chaque jour.",
+          "loss": "La moitié basse des forges est sous l’eau.",
+          "repair": "Les forgerons apprennent à travailler le verre et la vapeur."
+        },
+        {
+          "id": "cindre_fallen",
+          "name": "La cité couchée",
+          "world_change": "Le {titan} de Cindre se couche. La ville est évacuée à temps, puis s’incline.",
+          "gain": "Aucune victime. Ostrelle accueille tout le monde, avec des horaires.",
+          "loss": "Cindre n’est plus qu’une rampe de cendre tiède.",
+          "repair": "Le {titan} respire encore. Des équipes le soignent, plaque après plaque."
+        }
+      ]
+    },
+    {
+      "id": "year_memory",
+      "title": "Ce dont AELYRA se souviendra",
+      "event_id": "e_12",
+      "question": "Les archives des sept cités et celles de Halmyre sont réunies. Que devient la mémoire du monde ?",
+      "target_per_participant": 3,
+      "contribution_cap": 5,
+      "readiness_percent": 60,
+      "vote_bound_to_faction": false,
+      "vote_change_allowed_until_close": true,
+      "empty_outcome": "memory_shared",
+      "unready_outcome": "memory_shared",
+      "tie_outcome": "memory_shared",
+      "ballot": {
+        "quest_id": "q_memory_vote",
+        "step_id": "vote",
+        "options": {
+          "vote_keep": "seal_memory",
+          "vote_return": "return_memory",
+          "vote_share": "scatter_memory",
+          "vote_blank": null
+        }
+      },
+      "options": [
+        {
+          "id": "seal_memory",
+          "label": "La confier à des gardiens",
+          "lean": "oathkeepers",
+          "outcome": "memory_kept",
+          "tasks": [
+            "Classer les serments",
+            "Former des veilleurs",
+            "Protéger les noms fragiles"
+          ]
+        },
+        {
+          "id": "return_memory",
+          "label": "La rendre à Halmyre",
+          "lean": "abyss_heirs",
+          "outcome": "memory_returned",
+          "tasks": [
+            "Traduire les registres",
+            "Porter les noms au fond",
+            "Recevoir les premiers revenants"
+          ]
+        },
+        {
+          "id": "scatter_memory",
+          "label": "La disperser chez tous",
+          "lean": "unbound",
+          "outcome": "memory_shared",
+          "tasks": [
+            "Copier les cahiers",
+            "Enseigner dans les cités",
+            "Graver les routes"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "memory_kept",
+          "name": "La maison des noms",
+          "world_change": "Une archive unique s’ouvre à Oréa, tenue par un conseil.",
+          "gain": "Rien ne se perd. Les anciennes quêtes se rejouent avec leurs commentaires.",
+          "loss": "Quelqu’un décide de ce qui se lit.",
+          "repair": "Le conseil se renouvelle chaque saison, avec des sièges ouverts aux joueurs."
+        },
+        {
+          "id": "memory_returned",
+          "name": "La dette rendue",
+          "world_change": "Halmyre reçoit ses archives et raconte l’histoire à sa manière.",
+          "gain": "Une cité entière retrouve ses noms et ouvre ses portes.",
+          "loss": "Les cités d’en haut découvrent leur propre faute dans les mots des autres.",
+          "repair": "Des lectures communes confrontent les deux récits."
+        },
+        {
+          "id": "memory_shared",
+          "name": "Mille cahiers",
+          "world_change": "Chaque cité garde une part de l’histoire, et aucune ne la possède entière.",
+          "gain": "L’histoire se découvre en voyageant et en échangeant.",
+          "loss": "Des versions se contredisent, et certaines mentent.",
+          "repair": "Des enquêtes de joueurs rapprochent les cahiers."
+        }
+      ]
+    }
+  ]
+}

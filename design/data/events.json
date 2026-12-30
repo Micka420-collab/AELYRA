@@ -102,7 +102,9 @@
       "start_day": 153,
       "end_day": 159,
       "effect": "Fête artisanale et récits de joueurs.",
-      "quest_ids": [],
+      "quest_ids": [
+        "q_lantern_night"
+      ],
       "activation": "calendar_or_skip_if_arc_not_ready",
       "fallback": "archive_after_arc_activation",
       "restore": "region_baseline_on_expiry",
@@ -208,13 +210,92 @@
       "start_day": 336,
       "end_day": 342,
       "effect": "Bilan, archives rejouables, retour à l'état stable.",
-      "quest_ids": [],
+      "quest_ids": [
+        "q_memory_vote"
+      ],
       "activation": "calendar_or_skip_if_arc_not_ready",
       "fallback": "archive_after_arc_activation",
       "restore": "region_baseline_on_expiry",
       "max_active_per_zone": 1,
       "critical_services_affected": false,
       "unique_key": "e_12:world:year1"
+    },
+    {
+      "id": "e_13",
+      "month": 1,
+      "name": "La fête des marées",
+      "zone_id": "orea_quay",
+      "arc_id": "last_step",
+      "start_day": 1,
+      "end_day": 7,
+      "effect": "Voile de lanternes, marché de nuit, puis arrêt d’Oréa. Rejouable en chronique.",
+      "quest_ids": [
+        "q_veil_orea",
+        "q_lantern_echoes"
+      ],
+      "activation": "calendar_or_skip_if_arc_not_ready",
+      "fallback": "archive_after_arc_activation",
+      "restore": "region_baseline_on_expiry",
+      "max_active_per_zone": 1,
+      "critical_services_affected": false,
+      "unique_key": "e_13:world:year1"
+    },
+    {
+      "id": "e_14",
+      "month": 3,
+      "name": "La tempête des serments",
+      "zone_id": "orea_quay",
+      "arc_id": "last_step",
+      "start_day": 78,
+      "end_day": 84,
+      "effect": "Choix du serveur sur le sort des Vannes-Basses. Services déplacés avant la tempête, jamais fermés.",
+      "quest_ids": [
+        "q_storm"
+      ],
+      "activation": "calendar_or_skip_if_arc_not_ready",
+      "fallback": "archive_after_arc_activation",
+      "restore": "server_choice_outcome",
+      "max_active_per_zone": 1,
+      "critical_services_affected": false,
+      "unique_key": "e_14:world:year1"
+    },
+    {
+      "id": "e_15",
+      "month": 8,
+      "name": "La plaie de Cindre",
+      "zone_id": "cindre_wound",
+      "arc_id": "ash_fever",
+      "start_day": 232,
+      "end_day": 238,
+      "effect": "Choix du serveur sur l’Ancre rouillée de Cindre. Les soins restent ouverts pendant tout l’événement.",
+      "quest_ids": [
+        "q_cindre_vote"
+      ],
+      "activation": "calendar_or_skip_if_arc_not_ready",
+      "fallback": "archive_after_arc_activation",
+      "restore": "server_choice_outcome",
+      "max_active_per_zone": 1,
+      "critical_services_affected": false,
+      "unique_key": "e_15:world:year1"
+    },
+    {
+      "id": "e_16",
+      "month": 12,
+      "name": "La seconde fête des marées",
+      "zone_id": "orea_quay",
+      "arc_id": "dead_stars",
+      "start_day": 358,
+      "end_day": 364,
+      "effect": "La voile remonte, avec treize lanternes nommées. Le quai porte les traces des quatre choix du serveur.",
+      "quest_ids": [
+        "q_second_veil"
+      ],
+      "activation": "calendar_or_skip_if_arc_not_ready",
+      "fallback": "archive_after_arc_activation",
+      "restore": "region_baseline_on_expiry",
+      "max_active_per_zone": 1,
+      "critical_services_affected": false,
+      "unique_key": "e_16:world:year1"
     }
   ]
 }

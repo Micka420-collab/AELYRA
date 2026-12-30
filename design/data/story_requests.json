@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "records": [
+    {
+      "id": "keel_crab",
+      "kind": "creature",
+      "name": "Crabe de quille",
+      "need": "Sonne le clocher noyé et ronge les cordages. N’attaque que si on le provoque."
+    },
+    {
+      "id": "drowned_ringer",
+      "kind": "creature",
+      "name": "Sonneur noyé",
+      "need": "Habitant de Halmyre qui frappe pour qu’on lui ouvre. Recule si on lui répond."
+    },
+    {"id": "stray_mask", "kind": "creature", "name": "Masque errant", "need": "Visage décroché de la Galerie. Cherche une tête, pas une proie."},
+    {"id": "red_helm", "kind": "creature", "name": "Le Casque rouge", "need": "Ralentit quand on se place à côté de lui au lieu d’en face."},
+    {"id": "faceless_archivist", "kind": "creature", "name": "L’Archiviste sans visage", "need": "Range ce qui bouge. Punit une équipe trop serrée."},
+    {"id": "chain_warden", "kind": "creature", "name": "Le Gardien de la chaîne", "need": "Perd un maillon à chaque prénom reconnu."},
+    {
+      "id": "slope_mother",
+      "kind": "creature",
+      "name": "La Mère de la Pente",
+      "need": "Renverse le sol. Se calme quand on cale ses œufs. Ne meurt pas."
+    },
+    {
+      "id": "lock_warden",
+      "kind": "creature",
+      "name": "Le Portier du sas",
+      "need": "Ferme ce qui s’ouvre. Se bat en ouvrant plus de choses qu’il n’a de mains."
+    },
+    {"id": "drowned_choir", "kind": "creature", "name": "Le Chœur noyé", "need": "Frappe en canon. Seul le silence de toute l’équipe l’arrête."},
+    {"id": "absent_host", "kind": "creature", "name": "L’Habit vide", "need": "Grandit à chaque assiette refusée, guérit à chaque assiette vidée."},
+    {"id": "oath_clerk", "kind": "creature", "name": "La Rature", "need": "Retire un geste à l’équipe. On le reprend en le disant ensemble."},
+    {"id": "rust_knot", "kind": "creature", "name": "Le Nœud de rouille", "need": "Ne pousse que si personne ne le regarde."},
+    {
+      "id": "furnace_foreman",
+      "kind": "creature",
+      "name": "L’Armure de coulée",
+      "need": "Refait ses gestes de travail dans le même ordre, à gauche d’abord."
+    },
+    {
+      "id": "last_vigil",
+      "kind": "creature",
+      "name": "La Dernière Veilleuse",
+      "need": "Un pas en avant, un pas en arrière. Ne poursuit jamais. Ne meurt pas."
+    },
+    {
+      "id": "bridge_keeper",
+      "kind": "creature",
+      "name": "Le Gardien du pont",
+      "need": "Son cri durcit le brouillard. Retire les planches, ne vise jamais les gens. Ne meurt pas."
+    },
+    {
+      "id": "beacon_echo",
+      "kind": "creature",
+      "name": "L’Écho de la balise",
+      "need": "Renvoie un temps plus tard, et plus fort, tout ce qu’on répète."
+    },
+    {
+      "id": "first_knock",
+      "kind": "creature",
+      "name": "Le Coup sans réponse",
+      "need": "Grandit à chaque coup reçu. S’épuise quand on répond à son rythme."
+    },
+    {
+      "id": "first_ash_guard",
+      "kind": "creature",
+      "name": "La première garde",
+      "need": "Enseigne une leçon à la fois et attend qu’on l’ait comprise. Ne meurt pas."
+    },
+    {"id": "pod_spitter", "kind": "creature", "name": "Cosse cracheuse", "need": "Plante qui se gonfle avant de tirer. Se dégonfle si l’on recule."},
+    {"id": "cinder_wisp", "kind": "creature", "name": "Follet de braise", "need": "Rougit, puis blanchit avant d’éclater. Cherche une lanterne vide."},
+    {"id": "slag_shell", "kind": "creature", "name": "Carapace de scorie", "need": "Ferme ses plaques et attend. On l’ennuie plus qu’on ne la force."},
+    {
+      "id": "hollow_molt",
+      "kind": "creature",
+      "name": "Mue creuse",
+      "need": "Peau vide que le vent fait marcher. Se pose quand on cesse de la frapper."
+    },
+    {"id": "pool_lurker", "kind": "creature", "name": "Guetteur des flaques", "need": "Des bulles montent avant qu’il ne saisisse qui se penche."},
+    {
+      "id": "stitch_widow",
+      "kind": "creature",
+      "name": "Veuve des Sutures",
+      "need": "Recoud la faille avec un fil qui brille. Collectionne les boutons."
+    },
+    {
+      "id": "tide_warden",
+      "kind": "creature",
+      "name": "Veilleur de marée",
+      "need": "Frappe le toit de sa hampe avant d’attaquer. Attend une relève de quatre personnes."
+    },
+    {"id": "gale_ray", "kind": "creature", "name": "Raie des Bourrasques", "need": "Se cambre avant de plonger."},
+    {"id": "star_husk", "kind": "creature", "name": "Cosse d’Étoile", "need": "Sa fente s’illumine avant la lumière. Se referme, ne meurt pas."},
+    {
+      "id": "bridge_wright",
+      "kind": "creature",
+      "name": "Pontier resté",
+      "need": "Lève son maillet, puis le baisse. Démonte encore le pont, faute de contrordre."
+    },
+    {
+      "id": "mount_cliff_mounter_first",
+      "kind": "mount",
+      "name": "Première monture des falaises",
+      "need": "Monture ordinaire de son espèce, liée au personnage, non échangeable."
+    },
+    {
+      "id": "mount_cinder_ram_first",
+      "kind": "mount",
+      "name": "Bélier de braise de Cindre",
+      "need": "Monture ordinaire de son espèce, liée au personnage, non échangeable."
+    },
+    {
+      "id": "mount_silt_otter_first",
+      "kind": "mount",
+      "name": "Loutre du marché sous la mer",
+      "need": "Monture ordinaire de son espèce, liée au personnage, non échangeable."
+    },
+    {
+      "id": "mount_star_lynx_first",
+      "kind": "mount",
+      "name": "Lynx aux neuf points",
+      "need": "Monture ordinaire de son espèce, liée au personnage, non échangeable. Neuf points sur le dos, sans explication."
+    },
+    {
+      "id": "heart_orea_world_unique_transaction",
+      "kind": "unique",
+      "name": "Cœur d’Oréa",
+      "need": "Un seul par monde. Attribution en une seule transaction du serveur, après q_heart."
+    },
+    {
+      "id": "skin_year_one_coat",
+      "kind": "skin",
+      "name": "Manteau de l’année un",
+      "need": "Apparence sans puissance, liée au personnage, donnée à toute personne qui finit la semaine 51."
+    }
+  ]
+}

@@ -6,15 +6,29 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 ## Référentiels
 | Fichier | Lignes métier | Propriétaire proposé |
 |---|---:|---|
-| items.json | 32 | économie/inventaire |
-| zones.json | 10 | world/level design |
-| creatures.json | 13 | faune/IA |
-| npcs.json | 10 | narration |
-| quests.json | 19 | narration/quest engine |
+| items.json | 81 | économie/inventaire |
+| zones.json | 30 | world/level design |
+| creatures.json | 14 | faune/IA |
+| npcs.json | 62 | narration |
+| quests.json | 160 | narration/quest engine |
 | recipes.json | 15 | économie/artisanat |
-| events.json | 12 | world engine |
+| events.json | 16 | world engine |
 | abilities.json | 9 | combat |
 | economy.json | 1 | backend/économie |
+| quest_scripts/ (un fichier par chapitre) | 160 | narration/quest engine |
+| chapters.json | 8 | narration |
+| names.json | 13 | narration |
+| factions.json | 3 | narration |
+| server_choices.json | 4 | world engine |
+| world_state.json | 15 | world engine |
+| dungeon_stories.json | 12 | narration (combat, difficulté et butin dans dungeons.json) |
+| missions.json | 93 | narration (tableau de la semaine, règles en tête du fichier) |
+| meetings.json | 50 | narration (rencontres qui remplacent l'imprévu d'une mission déjà faite) |
+| ruins.json | 36 | narration (stèles, cœurs et indices ; les lieux sont dans la carte) |
+| titans.json | 8 | narration (fiches des huit cités ; trajets et horaires sont dans la Ronde) |
+| crossings.json | 10 | narration (scènes quand deux villes se croisent) |
+| story_requests.json | 34 | narration vers combat, montures et apparences |
+| lexicon.json | 1 | narration/localisation |
 
 Les modèles 3D référencés ne sont pas déclarés intégrés à Unreal. Les assets sans identifiant nécessitent une fiche art. Les dialogues, textes localisés, tables de probabilités et contenus complets des arcs II–IV restent à produire. Aucun taux de drop définitif ni capacité de serveur n'est fixé.
 
@@ -36,4 +50,4 @@ Simuler acquisition et destruction d'or, acheter/vendre simultanément, tenter u
 Data steward: IDs, intégrité, migrations; gameplay: abilities; world: zones/events; narrative: NPC/quests; economy: items/recipes; art: catalogue et modèles; QA indépendant: validation et scénarios. Ne pas modifier le même fichier binaire simultanément; verrouiller via workflow Git LFS/Anchorpoint vérifié. Code Mode/CLI local et catalogue JSON suffisent au prototype; MCP optionnel si bénéfice démontré.
 
 ## Vérification
-`python tools/validate_data_v03.py` contrôle les référentiels. Le workflow dédié exécute ce script en PR et push. Une validation structurelle réussie ne valide pas les mécaniques, les performances, les assets ni la sécurité du serveur.
+`python tools/validate_data_v03.py` contrôle les référentiels. `python -m tools.story.check` contrôle les scripts de quêtes et parcourt tous les choix, puis joue une année entière par histoire de serveur ([format et état du monde](../narration/ETAT_DU_MONDE.md)). Le workflow dédié exécute ce script en PR et push. Une validation structurelle réussie ne valide pas les mécaniques, les performances, les assets ni la sécurité du serveur.

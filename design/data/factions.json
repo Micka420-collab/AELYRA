@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "records": [
+    {
+      "id": "oathkeepers",
+      "name": "Gardiens du Serment",
+      "voice_npc_id": "idran",
+      "banner_item": "banner_oath",
+      "belief": "Les anciens ont enfermé un danger. On garde la chaîne tant qu’on ne sait pas lequel.",
+      "right_about": "La Fracture est toujours vivante, et la ronde des sept la contient.",
+      "wrong_about": "Ils savent que des gens sont enfermés avec elle, et ils l’ont caché.",
+      "cost": "Oréa reste entravée, et l’Ancre continue de prendre des souvenirs.",
+      "internal_split": "Les Veilleurs veulent ouvrir les archives. Les Scellés veulent brûler ce qu’il en reste.",
+      "storm_option": "hold_anchor"
+    },
+    {
+      "id": "abyss_heirs",
+      "name": "Héritiers des Abysses",
+      "voice_npc_id": "ysmee",
+      "banner_item": "banner_abyss",
+      "belief": "On a promis une relève au peuple d’en bas. Il l’attend depuis huit cents ans.",
+      "right_about": "Halmyre s’est sacrifiée pour les autres cités et a été effacée des livres.",
+      "wrong_about": "Ouvrir trop vite libère aussi ce que Halmyre retient.",
+      "cost": "Les basses terres seront noyées, avec ceux qui y vivent aujourd’hui.",
+      "internal_split": "Les Passeurs veulent sauver les vivants. Les Créanciers veulent faire payer la dette.",
+      "storm_option": "open_way"
+    },
+    {
+      "id": "unbound",
+      "name": "Affranchis",
+      "voice_npc_id": "maro",
+      "banner_item": "banner_unbound",
+      "belief": "Personne n’a demandé leur avis aux {titans}. On les détache, et on apprend à vivre autrement.",
+      "right_about": "Les {titans} souffrent, et la ronde les tue lentement.",
+      "wrong_about": "Sans la ronde, plus rien ne tient la Fracture. Il faudrait un autre moyen, et il n’existe pas encore.",
+      "cost": "Les cités perdent leur abri. Les vieilles terres ne sont plus habitables, il faut en inventer de nouvelles.",
+      "internal_split": "Les Marcheurs veulent accompagner les {titans}. Les Bâtisseurs veulent poser les villes au sol.",
+      "storm_option": "ask_titan"
+    }
+  ]
+}
