@@ -44,10 +44,10 @@ class Base(unittest.TestCase):
         def deep(o):
             return {k: copy.deepcopy(v) for k, v in o.__dict__.items()}
         return (dict((k, v) for k, v in self.w.gold.items() if v), dict((k, v) for k, v in self.w.items.items() if v), self.w.minted, self.w.burned, len(self.w.log),
-                self.w.rng.state, {k: deep(a) for k, a in self.h.animals.items()}, {k: deep(p) for k, p in self.h.pens.items()},
+                self.w.rng.state, dict(self.g.expeditions.ledger.claims), dict(self.g.expeditions.ledger.failures), {k: deep(a) for k, a in self.h.animals.items()}, {k: deep(p) for k, p in self.h.pens.items()},
                 {k: deep(e) for k, e in self.g.estates.owned.items()}, {k: deep(x) for k, x in self.g.guilds.guilds.items()}, dict(self.g.guilds.of), copy.deepcopy(self.g.market.open), dict(self.w.made), dict(self.w.born),
                 {k: deep(c) for k, c in self.g.bank.coffers.items()}, *(repr(sorted(getattr(part, name).items(), key=repr)) for part, names in (
-                    (self.g.bank, "pending routes sent known arrivals guarded kept"), (self.g.feast, "boats lanterns"), (self.g.missions, "paid"), (self.g.cities, "met"),
+                    (self.g.bank, "pending routes sent known arrivals dear guarded kept"), (self.g.feast, "boats lanterns"), (self.g.missions, "paid"), (self.g.cities, "met"),
                     (self.g.market, "concluded bought_back listed"), (self.g.hunt, "today worn"), (self.g.expeditions, "outcomes")) for name in names.split()))
 
     def give(self, who, *items):
@@ -505,7 +505,7 @@ class EstateTest(Base):
         self.give(A, ("table_coral", 30), ("sun_rug", 5))
         for layout, text in (([["table_coral", 4.4, 0, 0]], "mur"), ([["table_coral", 0, 0, 0], ["table_coral", .5, .2, 45]], "touche"),
                              ([["table_coral", 0, -3.3, 0]], "porte"), ([["amber_mash", 0, 0, 0]], "meuble"), ([["table_coral", float("nan"), 0, 0]], "illisible"),
-                             ([["table_coral", True, 0, 0]], "illisible"), ([["table_coral", 0, 0]], "illisible"), ([[["x"], 0, 0, 0]], "illisible"), ([["table_coral", 0, 0, 0]] * 13, "Trop")):
+                             ([["table_coral", True, 0, 0]], "mal formée"), ([["table_coral", 0, 0]], "illisible"), ([[["x"], 0, 0, 0]], "mal formée"), ([["table_coral", 10 ** 400, 0, 0]], "mal formée"), ([["table_coral", 5000, 0, 0]], "illisible"), ([["table_coral", 0, 0, 0]] * 13, "Trop")):
             self.no(A, "estate.furnish", e, "main", layout, text=text)
         self.no(A, "estate.furnish", e, "loft", [], text="construite")
         self.do(A, "estate.furnish", e, "main", [["sun_rug", 0, -3.1, 0]])     # un tapis peut couvrir l'entrée
@@ -561,6 +561,8 @@ class GuildTest(Base):
         self.do(A, "guild.promote", B, "founder")
         self.assertEqual(self.g.guilds.guilds[gid].ranks, {A: "officer", B: "founder"})
         self.do(A, "guild.leave")
+        self.no(B, "guild.disband", text="trois jours")
+        self.w.advance(72)
         self.do(B, "guild.disband")
         self.assertEqual(self.w.gold["g:" + gid], 0)
 
@@ -772,9 +774,13 @@ class TruceTest(Base):
         self.assertFalse(self.t.may_hurt(A, B))
         self.w.advance(16 / 3600)
         self.assertTrue(self.t.may_hurt(A, B))
+        self.w.advance(self.t.r["entry_protection_every_s"] / 3600)
+        self.t.enter(B, "orea_refuge")
         self.t.enter(B, "suture_border", True)
         self.assertFalse(self.t.may_hurt(A, B))
-        self.t.struck(B)
+        self.t.struck(None, B)
+        self.assertFalse(self.t.may_hurt(A, B), "recevoir un coup ne retire pas la protection")
+        self.t.struck(B, A)
         self.assertTrue(self.t.may_hurt(A, B))
 
     def test_combat_engine_obeys(self):

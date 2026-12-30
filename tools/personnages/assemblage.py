@@ -1,0 +1,96 @@
+"""Réunit les pièces légères en un seul maillage : sommets, normales, UV, matières et poids."""
+from __future__ import annotations
+
+from dataclasses import dataclass, fields, replace
+
+import numpy as np
+
+from .cuisson import Jeu
+from .maillage import fusionne
+from .pieces import Miroir
+from .poids import limite
+
+
+@dataclass
+class Assemblage:
+    v: np.ndarray
+    n: np.ndarray
+    uv: np.ndarray
+    t: np.ndarray
+    matiere: np.ndarray       # indice du jeu de textures, par triangle
+    piece: np.ndarray         # indice dans `noms`, par triangle
+    zone: np.ndarray          # par triangle : 0 face visible, 1 chant, 2 revers, 3 lèvre intérieure
+    os: np.ndarray            # (n, 4) indices d'os
+    w: np.ndarray             # (n, 4) poids
+    noms: list[str]
+    jeux: list[str]
+    noms_os: list[str]
+
+    def garde(self, triangles: np.ndarray) -> "Assemblage":
+        """Sous-ensemble de triangles, sommets inutiles retirés."""
+        return self.avec(self.t[triangles], self.matiere[triangles], self.piece[triangles], self.zone[triangles])
+
+    def avec(self, t, matiere, piece, zone) -> "Assemblage":
+        """Mêmes sommets, autres triangles : normales, UV et poids sont repris tels quels."""
+        u, inv = np.unique(t, return_inverse=True)
+        return replace(self, v=self.v[u], n=self.n[u], uv=self.uv[u], t=inv.reshape(-1, 3), matiere=matiere, piece=piece, zone=zone,
+                       os=self.os[u], w=self.w[u])
+
+    def enregistre(self, chemin):
+        np.savez(chemin, **{f.name: np.asarray(getattr(self, f.name)) for f in fields(self)})
+
+    @classmethod
+    def ouvre(cls, chemin) -> "Assemblage":
+        z = np.load(chemin)
+        listes = ("noms", "jeux", "noms_os")
+        return cls(**{f.name: [str(x) for x in z[f.name]] if f.name in listes else z[f.name] for f in fields(cls)})
+
+    def sans(self, *prefixes) -> "Assemblage":
+        exclus = [i for i, n in enumerate(self.noms) if n.startswith(prefixes)]
+        return self.garde(~np.isin(self.piece, exclus))
+
+
+def assemble(pieces, jeux: list[Jeu], noms_os: list[str]) -> Assemblage:
+    place = {x.piece.nom: (k, x) for k, j in enumerate(jeux) for x in j.tranches}
+    r = {k: [] for k in ("v", "n", "uv", "t", "matiere", "piece", "zone", "os", "w")}
+    dec = 0
+    for ip, p in enumerate(pieces):
+        source = p.source if isinstance(p, Miroir) else p
+        k, x = place[source.nom]
+        l = p.applique(x.leger) if isinstance(p, Miroir) else x.leger
+        zone = l.zone[l.t[:, 0]]
+        if hasattr(source, "epaisseur"):
+            zone = np.where((zone == 1) & (l.param[l.t][..., 1].min(1) > source.epaisseur * 0.999), 3, zone)
+        poses = getattr(p, "poses", None) or [(np.eye(3), np.zeros(3))]
+        for ipose, (rot, o) in enumerate(poses):
+            v, n = l.v @ rot.T + o, l.n @ rot.T
+            if hasattr(p, "poids_poses"):
+                w = {a: np.full(len(v), b) for a, b in p.poids_poses[ipose].items()}
+            elif p.os is not None:
+                w = p.os(v)
+            else:
+                w = {a: b[p.indice_bas] for a, b in p.poids_bas.items()}
+            i, w = limite(w, len(v), noms_os)
+            r["v"].append(v); r["n"].append(n); r["uv"].append(x.uv); r["t"].append(l.t + dec)
+            r["matiere"].append(np.full(len(l.t), k)); r["piece"].append(np.full(len(l.t), ip)); r["zone"].append(zone)
+            r["os"].append(i); r["w"].append(w)
+            dec += len(v)
+    c = {k: np.concatenate(v) for k, v in r.items()}
+    return Assemblage(**c, noms=[p.nom for p in pieces], jeux=[j.nom for j in jeux], noms_os=list(noms_os))
+
+
+def scenes_occlusion(pieces, optionnelles=(), pas=0.35):
+    """Le corps ne doit pas porter l'ombre de l'arme, qui bouge, ni celle des pièces en option."""
+    arme = [p for p in pieces if getattr(p, "scene", "tout") == "arme"]
+    main = [p for p in pieces if p.nom == "main_r"]
+    corps = [p for p in pieces if p not in arme]
+    f = lambda q: (lambda m: (m.v, m.t))(fusionne([p.dense(pas) for p in q]))
+    r = {"tout": f(corps), "arme": f(arme + main)}
+    if optionnelles:
+        r["option"] = f(corps + list(optionnelles))
+    # un maillon de chaîne est cuit seul, dans son propre repère
+    ch = [p for p in pieces if hasattr(p, "poses")]
+    if ch:
+        m = ch[0].haute
+        r["maillon"] = (m.v, m.t)
+    return r

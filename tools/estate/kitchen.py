@@ -16,7 +16,7 @@ class Kitchen:
         """Mange. Un festin profite aussi aux équipiers proches qui n'ont rien mangé."""
         meal = self.w.rules.meals.get(item_id)
         need(meal is not None, "Cela ne se mange pas")
-        need(self.w.now - self.truces.fighting.get(actor, -9) >= 10 / 3600, "Impossible en combat")
+        need(self.truces.calm(actor, 10), "Impossible en combat")
         self.w.move(actor, None, item_id, 1, "eat")
         end = self.w.now + meal["minutes"] / 60
         self.w.assign(self.active, actor, (item_id, end))

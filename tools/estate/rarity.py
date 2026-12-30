@@ -32,7 +32,9 @@ class Tides:
         self.nests = {}                            # jeton -> (marée, basse mer, ancre)
         self.stock = {}                            # (marée, basse mer) -> nacres réservées à la barque
         self.opened = {}                           # (marée, basse mer) -> nacres prévues en tout
-        self.taken = {}                            # (personnage, marée) -> nacres prises
+        self.taken = {}                            # (compte, marée) -> nacres prises
+        self.account = lambda who: who             # posé par Game : personnage -> compte
+        self.busy = lambda who: False              # posé par Game : est dans un donjon
         self.channel = {}                          # personnage -> (jeton, heure de fin)
         self.boats = {}                            # personnage -> (marée, basse mer, heure de fin)
         self.told = {}                             # personnage -> nacres de Lisane reçues
@@ -82,18 +84,20 @@ class Tides:
         return [t for t, (n, k, anchor) in self.nests.items() if (n, k) == self.water() and self.near(who, anchor, self.r["reveal_m"])]
 
     # -- récolte sur les toits --------------------------------------------------
-    def _allowed(self, who):
+    def _allowed(self, who, zones=None):
         now = self.water()
         need(now is not None, "La mer est haute")
+        need(zones is None or self.truces.entered.get(who, (None,))[0] in zones, "Il n’y a pas de barque ici")
+        need(not self.busy(who), "Impossible depuis un donjon")
         need(self.w.levels.get(who, 1) >= self.r["min_level"], "Niveau insuffisant")
-        need(self.taken.get((who, now[0]), 0) < self.r["per_person"], "Laisse les autres : c’est assez pour cette marée")
+        need(self.taken.get((self.account(who), now[0]), 0) < self.r["per_person"], "Laisse les autres : c’est assez pour cette marée")
         return now
 
     def reach(self, actor, token):
         """Commence à décrocher une nacre. Un coup reçu interrompt."""
         self._allowed(actor)
         need(token in self.visible(actor), "Il n’y a pas de nacre ici")
-        need(self.w.now - self.truces.fighting.get(actor, -9) >= self.r["out_of_combat_s"] * SECOND, "Impossible en combat")
+        need(self.truces.calm(actor, self.r["out_of_combat_s"]), "Impossible en combat")
         self.w.assign(self.channel, actor, (token, self.w.now + self.r["gather_s"] * SECOND))
 
     def gather(self, actor):
@@ -107,13 +111,18 @@ class Tides:
         self._take(actor, now[0], self.pouch(actor))
 
     # -- récolte en barque ------------------------------------------------------
+    def _aboard(self, who):
+        now = self._allowed(who, self.r["boat_zone_ids"])
+        need(self.truces.calm(who, self.r["out_of_combat_s"]), "Impossible en combat")
+        return now
+
     def row(self, actor):
-        now = self._allowed(actor)
+        now = self._aboard(actor)
         need(actor not in self.boats or self.boats[actor][:2] != now, "Ta perche est déjà à l’eau")
         self.w.assign(self.boats, actor, (*now, self.w.now + self.r["boat_min"] / 60))
 
     def haul(self, actor):
-        now = self._allowed(actor)
+        now = self._aboard(actor)
         n, k, end = self.boats.get(actor, (0, 0, 0))
         need((n, k) == now, "Tu n’as pas de perche à l’eau")
         need(self.w.now >= end - 1e-9, "Laisse-lui le temps de venir")
@@ -125,7 +134,8 @@ class Tides:
         return True
 
     def _take(self, who, tide, holder):
-        self.w.assign(self.taken, (who, tide), self.taken.get((who, tide), 0) + 1)
+        mine = (self.account(who), tide)
+        self.w.assign(self.taken, mine, self.taken.get(mine, 0) + 1)
         self.w.move(None, holder, self.r["item_id"], 1, "tide")
         self.w.put(self, "found", self.found + 1)
 
