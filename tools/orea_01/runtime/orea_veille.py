@@ -67,9 +67,21 @@ def repliques(role,prises,heure):
             'Suis le chemin du levant pour les affronter.')
 
 
+def habiter(guet):
+    """Gestes d'Astra, ou False : chaque habitant garde alors sa boucle d'origine."""
+    try:
+        from orea_habitants import Habitants
+        return Habitants(guet.s,guet.pnj,guet.voix)
+    except Exception as exc:
+        import unreal as u
+        u.log_warning('Astra • gestes des habitants absents • '+str(exc)[:120])
+        return False
+
+
 class Guet:
     def __init__(self,session):
         self.s=session
+        self.habitants=None
         self.pnj={}
         self.voix=set()
         self.rythmes={k:Rythme(k) for k in NOMS}
@@ -101,10 +113,11 @@ class Guet:
         emote=u.load_asset(base+'Animations/Emote_Laugh')
         if not emote or emote.get_editor_property('skeleton')!=c.skeletal_mesh_asset.get_editor_property('skeleton'):return
         self.prochain_rire=self.s.now+30.
-        self.repos=c.get_editor_property('animation_data').get_editor_property('anim_to_play')
-        c.play_animation(emote,False)
-        c.set_play_rate(1.)
-        self.retour=self.s.now+emote.get_play_length()
+        if not (self.habitants and self.habitants.moment('Lame',emote)):
+            self.repos=c.get_editor_property('animation_data').get_editor_property('anim_to_play')
+            c.play_animation(emote,False)
+            c.set_play_rate(1.)
+            self.retour=self.s.now+emote.get_play_length()
         son=u.load_asset(base+'Sounds/SoundWaves/Kwang_Effort_Laugh_01')
         if son:
             self.rire=u.GameplayStatics.spawn_sound_at_location(self.s.world,son,self.pnj['Lame'][0].get_actor_location(),volume_multiplier=.25)
@@ -118,6 +131,7 @@ class Guet:
         self.tour=0.
         ciel=self.s.ciel
         phase,brume=ciel.clock.phase,ciel.clock.mist()
+        if self.habitants is None:self.habitants=habiter(self)
         for k,(a,cx,cy,origine) in self.pnj.items():
             if not u.SystemLibrary.is_valid(a):continue
             dx,dy=x-cx,cy-y
@@ -131,10 +145,16 @@ class Guet:
                 self.retour=0.
                 self.rire=None
                 vitesse=rythme.vitesse
-            if vitesse is not None:a.skeletal_mesh_component.set_play_rate(vitesse)
+            if self.habitants and self.habitants.avancer(k,dt,rythme,vitesse,phase):pass
+            elif vitesse is not None:a.skeletal_mesh_component.set_play_rate(vitesse)
             yaw=rythme.cap(origine,a.get_actor_rotation().yaw,dx,dy,dt)
             if yaw is not None:
                 a.set_actor_rotation(u.Rotator(yaw=yaw,pitch=0,roll=0),False)
+
+    def fermer(self,monde_fini=False):
+        """Rend chaque habitant à sa boucle d'origine. Le guet ne les reprend plus ensuite."""
+        habitants,self.habitants=self.habitants,False
+        if habitants:habitants.fermer(monde_fini)
 
     def parle(self,k):
         prises,heure=self.s.game.data['prises'],self.s.ciel.clock.hour

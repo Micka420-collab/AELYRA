@@ -8,8 +8,6 @@ import itertools
 import json
 import os
 from pathlib import Path
-import shutil
-import subprocess
 import sys
 import tempfile
 from types import ModuleType, SimpleNamespace as Bloc
@@ -269,7 +267,7 @@ class TestsLecteur(Heros):
         with self.assertRaisesRegex(ValueError, 'duel'):
             m.comparer(rapport('avant', 'base'), apres)
 
-    def passage(self, phase, incident=None, raccord=True, retard=0, muet=()):
+    def passage(self, phase, incident=None, raccord=True, retard=0, muet=(), projet='projet'):
         """Joue mesurer() en entier : horloge simulée, une image toutes les 10 ms.
         `retard` est le nombre d'images avant la réponse du service. `muet` nomme ce qui reste sans
         réponse : 'technique' pour toutes, 'technique 1' pour la première seulement.
@@ -308,7 +306,7 @@ class TestsLecteur(Heros):
         g.cast = lambda slot: demander('technique', lambda: setattr(g, 'special', s.now+.7))
         jeu = ModuleType('orea_play')
         jeu._session, jeu._failed, jeu.install = s, None, lambda: None
-        projet = self.contenu/'projet'
+        projet = self.contenu/projet
         (projet/'Saved/Logs').mkdir(parents=True, exist_ok=True)
         (projet/'Saved/Logs/AelyraOrea.log').write_text('LogInit: OS: Windows, GPU: Essai\n', 'utf8')
         def commande(monde, texte, pc):
@@ -354,6 +352,16 @@ class TestsLecteur(Heros):
         self.assertEqual(set(m.comparer(avant, apres)), set(m.VUES))
         with self.assertRaises(ValueError):
             m.comparer(avant, dict(avant, phase='apres'))
+
+    def test_carte_mesuree(self):
+        """Le rapport nomme la carte du projet où il est pris : deux copies ne se comparent pas."""
+        releve = editeur('astra_releve')
+        m, chez_astra = self.passage('avant', projet='AelyraOrea-Astra')
+        _, chez_nous = self.passage('apres', projet='AelyraOrea-Claude')
+        for r, carte in ((chez_astra, releve.COPIE), (chez_nous, releve.NIVEAU)):
+            self.assertEqual({v['conditions']['carte'] for v in r['vues'].values()}, {carte}, r.get('erreur'))
+        with self.assertRaisesRegex(ValueError, 'Conditions différentes'):
+            m.comparer(chez_astra, chez_nous)
 
     def test_service_differe(self):
         """Le service peut répondre quelques images après la demande : le passage attend, sans rien fausser."""
@@ -520,21 +528,9 @@ class TestsAppuis(Heros):
 
 
 class TestsRaccord(Heros):
-    """La vraie galerie, raccord posé, avec ses propres commit() et follow()."""
+    """La vraie galerie, avec ses propres commit() et follow()."""
     def galerie(self):
         source = (RACINE/'runtime/orea_choix.py').read_text('utf-8')
-        if 'suivre_astra' not in source:
-            if not shutil.which('git'):
-                self.skipTest('git absent')
-            copie = self.contenu/'raccord/tools/orea_01/runtime/orea_choix.py'
-            copie.parent.mkdir(parents=True, exist_ok=True)
-            copie.write_text(source, 'utf-8', newline='\n')
-            patchs = (RACINE/'raccords/astra.patch').read_bytes().replace(b'\r\n', b'\n')
-            fait = subprocess.run(['git', 'apply', '-'], input=patchs, cwd=self.contenu/'raccord',
-                                  env=dict(os.environ, GIT_CEILING_DIRECTORIES=str(self.contenu)),
-                                  capture_output=True)
-            self.assertEqual(fait.returncode, 0, fait.stderr)
-            source = copie.read_text('utf-8')
         module = ModuleType('orea_choix')
         exec(compile(source, 'orea_choix.py', 'exec'), module.__dict__)
         return module
@@ -565,7 +561,8 @@ class TestsRaccord(Heros):
             corps = acteur.skeletal_mesh_component = Corps('')
             corps.skeletal_mesh_asset = Bloc(get_editor_property=lambda _, v=voie: self.os[
                 'Yin' if v == 'Yin' else 'Kwang'])
-            corps.set_play_rate = lambda _: None
+            corps.rythmes = []      # seul le lecteur de base règle un rythme de lecture
+            corps.set_play_rate = corps.rythmes.append
         g = module.Galerie(s)
         g.fov, g.cursor = 90., False
         g.armer = g.visible = lambda *_: None
@@ -588,8 +585,8 @@ class TestsRaccord(Heros):
     def test_vraies_selections(self):
         module = self.galerie()
         u, (g, reponses) = self.u, self.quai(module)
-        lus = []
-        for voie in ('Kwang', 'Voyageur', 'Yin', 'Voyageur', 'Kwang'):
+        lus, lecteurs = [], []
+        for voie in ('Kwang', 'Voyageur', 'Yin', 'Voyageur', 'Kwang', 'Kwang'):
             # Un repli subi avec la voie précédente ne condamne pas la suivante.
             g._astra_echec = True
             self.entrer(module, g, reponses, voie)
@@ -598,9 +595,13 @@ class TestsRaccord(Heros):
                 self.assertEqual((voie, g._astra_actif, g._astra_echec), ('Voyageur', False, False))
                 continue
             self.assertTrue(g._astra_actif, u.log_warning.call_args)
+            self.assertEqual(g.actor.skeletal_mesh_component.rythmes, [], 'le lecteur de base joue par-dessus')
             self.assertEqual((g._astra.voie, g._astra.profil), (voie, mouvement.PROFILS[voie]))
             lus.append(voie)
+            lecteurs.append(g._astra)
         self.assertLessEqual({'Kwang', 'Yin'}, set(lus))
+        # Reprendre la même voie repart aussi d'un lecteur neuf.
+        self.assertEqual(len({id(a) for a in lecteurs}), len(lecteurs))
 
     def test_module_en_panne(self):
         """Absent, illisible, en erreur ou incomplet : le quai s'ouvre et garde son lecteur."""
@@ -623,6 +624,79 @@ class TestsRaccord(Heros):
                     lecture = g.roles[voie].skeletal_mesh_component.play_animation = MagicMock()
                     self.entrer(module, g, reponses, voie)
                     lecture.assert_called_with(g.anim[voie][1], True)
+                    self.assertEqual((g._astra, g._astra_actif), (None, False))
+
+
+class TestsGarde(unittest.TestCase):
+    """Où les scripts d'essai ont le droit de tourner, et ce qu'ils ne peuvent jamais enregistrer."""
+    PORT = 'UnrealEditor AelyraOrea.uproject -ModelContextProtocolPort=8001'
+
+    def setUp(self):
+        self.m = editeur('astra_releve')
+
+    def lancer(self, projet, carte, commande='', carte_ouverte=None, appel=None, jeu=False):
+        u = MagicMock()
+        u.Paths.convert_relative_path_to_full.return_value = str(Path.home()/'projects'/projet)
+        u.SystemLibrary.get_command_line.return_value = commande
+        sous = u.get_editor_subsystem.return_value
+        sous.is_in_play_in_editor.return_value = jeu
+        ouverte = carte_ouverte or carte
+        sous.get_editor_world.return_value.get_path_name.return_value = ouverte+'.'+ouverte.rsplit('/', 1)[-1]
+        try:
+            with patch.object(Path, 'is_file', return_value=True), patch.dict(sys.modules, unreal=u):
+                return u, (appel or (lambda: self.m.garde(u, carte)))()
+        except RuntimeError as exc:
+            return u, str(exc)
+
+    def test_deux_copies(self):
+        m = self.m
+        _, (rep, _, _) = self.lancer('AelyraOrea-Astra', m.COPIE, self.PORT)
+        self.assertEqual((rep.name, m.carte_de(rep)), ('AelyraOrea-Astra', m.COPIE))
+        # Dans l'autre copie, la carte de travail est le quai lui-même, sans port imposé.
+        _, (rep, _, _) = self.lancer('AelyraOrea-Claude', m.COPIE, carte_ouverte=m.NIVEAU)
+        self.assertEqual((rep.name, m.carte_de(rep)), ('AelyraOrea-Claude', m.NIVEAU))
+
+    def test_refus(self):
+        m = self.m
+        for projet, carte, commande, ouverte, jeu, motif in (
+                ('AelyraOrea', m.COPIE, self.PORT, None, False, 'copie prévue'),
+                ('AelyraCpp', m.COPIE, self.PORT, m.NIVEAU, False, 'copie prévue'),
+                ('AelyraOrea-Claude-outils', m.COPIE, self.PORT, m.NIVEAU, False, 'copie prévue'),
+                ('AelyraOrea-Astra', m.COPIE, '', None, False, 'Port de la copie'),
+                ('AelyraOrea-Astra', m.COPIE, self.PORT, m.NIVEAU, False, 'Carte attendue '+m.COPIE),
+                ('AelyraOrea-Claude', m.COPIE, '', m.COPIE, False, 'Carte attendue '+m.NIVEAU),
+                ('AelyraOrea-Claude', m.COPIE, '', '/Game/Autre', False, 'Carte attendue '+m.NIVEAU),
+                ('AelyraOrea-Claude', m.COPIE, '', m.NIVEAU, True, 'hors jeu')):
+            with self.subTest(projet=projet, ouverte=ouverte, jeu=jeu):
+                _, recu = self.lancer(projet, carte, commande, ouverte, jeu=jeu)
+                self.assertIn(motif, recu)
+
+    def test_mesures_gardees(self):
+        """Les mesures passent par la même garde."""
+        m = editeur('astra_mesures')
+        def verifier():
+            with patch.dict(sys.modules, astra_releve=self.m):
+                return m.verifier(sys.modules['unreal'])
+        _, recu = self.lancer('AelyraOrea', self.m.COPIE, self.PORT, appel=verifier)
+        self.assertIn('copie prévue', recu)
+        _, (rep, _) = self.lancer('AelyraOrea-Claude', self.m.COPIE, carte_ouverte=self.m.NIVEAU, appel=verifier)
+        self.assertEqual(rep.name, 'AelyraOrea-Claude')
+
+    def test_quai_jamais_enregistre(self):
+        """La duplication est le seul enregistrement de carte, et l'autre copie du jeu la refuse d'entrée."""
+        for commande in ('', self.PORT):
+            u, recu = self.lancer('AelyraOrea-Claude', self.m.NIVEAU, commande, appel=self.m.dupliquer)
+            self.assertIn('Aucune carte ne se duplique', recu)
+            u.EditorLoadingAndSavingUtils.save_map.assert_not_called()
+        ecritures = ('save_map', 'save_current_level', 'save_all_dirty_levels', 'save_dirty_packages', 'save_packages')
+        for chemin in sorted((RACINE/'editor').glob('astra_*.py')):
+            source = chemin.read_text('utf-8')
+            if chemin.name == 'astra_releve.py':
+                debut = source.index('def dupliquer'); fin = source.index('\ndef ', debut)
+                self.assertEqual(source[debut:fin].count('save_map('), 1)
+                self.assertLess(source.index('garde(u, NIVEAU)', debut), source.index('save_map(', debut))
+                source = source[:debut]+source[fin:]
+            self.assertFalse([e for e in ecritures if e+'(' in source], chemin.name)
 
 
 class Panne(BaseException):

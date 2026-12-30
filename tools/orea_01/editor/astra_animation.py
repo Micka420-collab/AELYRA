@@ -29,7 +29,9 @@ def graphe(profil, clips, pieds):
         chemin = clips[nom]['asset']
         if not chemin.startswith('/') or any(c in chemin for c in '"\n\r'):
             raise ValueError('Chemin de séquence incorrect')
-        cadence = ' :`PlayRate` (`self.AstraCadence`)' if nom.startswith('Jog_') and boucle else ''
+        # Le repos suit aussi la cadence : 1 pour les héros, l'allure du poste pour les habitants.
+        rythme = boucle and (nom.startswith('Jog_') or nom == REPOS[profil])
+        cadence = ' :`PlayRate` (`self.AstraCadence`)' if rythme else ''
         lignes.append(f'  (bind Pas{index} (`SequencePlayer` :`Sequence` "{chemin}" '
                       f':`bLoopAnimation` {str(boucle).lower()}{cadence}))')
         poses.append(f':`BlendPose_{index}` Pas{index}')

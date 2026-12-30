@@ -1,4 +1,4 @@
-"""Entrées manuelles dans l'éditeur de la copie. Aucune opération à l'import."""
+"""Entrées manuelles dans l'éditeur d'une copie du jeu. Aucune opération à l'import."""
 from pathlib import Path
 import hashlib
 import json
@@ -8,15 +8,29 @@ import traceback
 
 NIVEAU = '/Game/Orea/L_Quai'
 COPIE = '/Game/Orea/Astra/L_Astra_L_Quai'
+# Projets où ces scripts ont le droit de tourner, et la carte où chacun travaille. AelyraOrea-Claude a déjà le
+# quai et les trois héros : ses essais se jouent sur L_Quai, que rien ici ne peut enregistrer.
+CHANTIERS = {'AelyraOrea-Astra': COPIE, 'AelyraOrea-Claude': NIVEAU}
+
+
+def carte_de(projet):
+    """Carte de travail d'un projet, là où COPIE est demandée."""
+    return CHANTIERS.get(projet.name, COPIE)
 
 
 def garde(u, carte):
     rep = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
-    attendu = (Path.home()/'projects/AelyraOrea-Astra').resolve()
-    if rep != attendu or not (rep/'AelyraOrea.uproject').is_file():
+    nom = next((n for n in CHANTIERS if rep == (Path.home()/'projects'/n).resolve()), None)
+    if not nom or not (rep/'AelyraOrea.uproject').is_file():
         raise RuntimeError('Ce projet ne correspond pas à la copie prévue')
-    if not re.search(r'(?i)(?:^|\s)-ModelContextProtocolPort=8001(?:\s|$)', u.SystemLibrary.get_command_line()):
-        raise RuntimeError('Port de la copie absent de la commande')
+    if nom == 'AelyraOrea-Astra':
+        if not re.search(r'(?i)(?:^|\s)-ModelContextProtocolPort=8001(?:\s|$)', u.SystemLibrary.get_command_line()):
+            raise RuntimeError('Port de la copie absent de la commande')
+    elif carte != COPIE:
+        # Demander l'original, c'est vouloir le dupliquer : cela ne se fait que dans la copie d'Astra.
+        raise RuntimeError('Aucune carte ne se duplique dans ' + nom)
+    if carte == COPIE:
+        carte = CHANTIERS[nom]
     ed = u.get_editor_subsystem(u.UnrealEditorSubsystem)
     lev = u.get_editor_subsystem(u.LevelEditorSubsystem)
     if lev.is_in_play_in_editor() or not ed.get_editor_world():

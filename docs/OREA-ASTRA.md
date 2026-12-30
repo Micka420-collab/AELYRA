@@ -2,6 +2,59 @@
 
 Branche `astra/orea-animations-effets-audio` issue de `dev/orea-quai-des-marees`, base `1a5025e9a175da2e5167c26aae3031d689a4851d02a450d6006b9c98abcff768`. PR 4 ouverte, PR 3 de correction CI ouverte au contrôle. Aucun changement de règles, aucun coût, aucun profil joueur enregistré.
 
+## État au 30 décembre à 19 h 50
+
+Astra est arrêté. Son travail, y compris ce qui n'était pas dans un commit, est repris sur la branche `claude/project-thread-pb0ml1`, réunie avec `main` (`d52a036`). Les parties plus bas racontent les étapes précédentes, avec leurs chiffres de l'époque.
+
+**Rien de ce qui suit n'a encore été construit ni joué dans Unreal.** Tout est essayé avec un moteur simulé.
+
+| Lot | Écrit et essayé hors d'Unreal | Reste à faire dans Unreal |
+|---|---|---|
+| 0 · référence | parcours d'origine : 39 contrôles réussis dans la copie d'Astra | la mesure `avant` des trois vues, qui a échoué |
+| 1 · déplacement | course, départs, arrêts et sauts dans le graphe, cadence calée sur la foulée, pieds posés par IK | construire deux Blueprints d'animation, mesurer la glisse des pieds, mesurer `apres` |
+| 2 · place aux attaques | emplacements `UpperBody` et `DefaultSlot` libres, l'IK s'efface pendant un geste | jouer un geste dans chaque emplacement à l'arrêt, en course, en tournant et en l'air |
+| 3 · sons | pas selon le sol, l'eau, l'armure et la vitesse, réceptions, 8 sources en boucle, bruits isolés, cloche, Primordial | importer, écouter, régler |
+| 3 · effets | brume basse, embruns, braises, poussière, gouttes des toits, traces de pas | construire les matériaux, poser les 13 acteurs, régler à l'œil |
+| 4 · habitants | gestes de Kaël et de Néria selon le service, le temps et l'approche | choisir les gestes sur planches d'images |
+
+Les 110 sons actuels sont calculés et servent aux essais. De vrais enregistrements (bottes sur dalles et sur planches, eau sous un ponton, cloche) sont en cours de préparation et passent avant eux dès qu'ils arrivent : `astra_synthese.py` les prend dans le dossier reçu.
+
+### Comment le jeu s'en sert
+
+- `orea_port.py` tient l'air du quai (vent, sol mouillé, gouttières), les sons (`orea_sons.py`) et les effets (`orea_ambiance.py`). `Session` le crée en dernier, l'avance à chaque image et le ferme. Une partie absente ou en panne est retirée seule, avec une ligne de journal, et le quai continue.
+- `orea_choix.py` appelle `orea_mouvement.suivre` avant le lecteur de base, qui reprend la main si quelque chose manque. Le raccord qui attendait dans `raccords/astra.patch` est maintenant dans le fichier, et le patch est retiré.
+- `orea_veille.py` confie les gestes à `orea_habitants.py`. Sans les Blueprints d'animation, chaque habitant garde sa boucle.
+- `orea_ciel.py` reste seul maître de la pluie et de son volume.
+- `Sons.primordial(arret=False)` joue le pas du Primordial, et `arret=True` celui après lequel il ne repart pas. Rien ne l'appelle : ce moment appartient à l'histoire.
+
+Tant que les assets de `/Game/Orea/Astra/` n'existent pas dans une copie du jeu, le quai se comporte comme avant, avec au plus quelques avertissements au journal.
+
+### Construire dans Unreal, dans cet ordre
+
+Copie `AelyraOrea-Claude` (carte `/Game/Orea/L_Quai`) ou copie d'Astra, hors jeu, avec `tools/orea_01/editor` dans le chemin Python. Aucun script n'enregistre `L_Quai`.
+
+1. `astra_mesures.mesurer('avant')`.
+2. `astra_vignettes.relever()` puis `astra_vignettes.lancer()` : planches des gestes de Kaël et de Néria. Ajuster `CLIPS` dans `orea_habitants.py`.
+3. `astra_animation.construire()` : les deux Blueprints et leurs foulées.
+4. `astra_sons.construire(dossier)` : import des sons du dossier et de leurs atténuations.
+5. `astra_ambiance.construire()`, lire `Saved/Astra/Ambiance/releve.json`, puis `astra_ambiance.poser()`. `retirer()` annule.
+6. `essai_maree.py`, `astra_releve.appuis(voie)` pour les trois voies, puis `astra_mesures.mesurer('apres')` et `comparer()`.
+
+### Essais
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path tools/orea_01/runtime).Path
+python -B -m unittest discover -s tools/orea_01/tests4
+```
+
+433 essais, dont 5 sautés quand numpy, scipy, numba ou le moteur sonore du fil musique manquent. Les contacts de pieds sont éprouvés sur des foulées simulées à 20, 60 et 144 images par seconde : sur le plat, aucun pas manqué ni doublé, et moins de 50 ms de retard. En montant un escalier au pas, le retard peut atteindre environ 220 ms.
+
+### Points d'Unreal à vérifier en premier
+
+- Son : noms des propriétés d'atténuation à l'import, matière rendue par le triangle touché, arrêt et disparition des composants, position des os quand le corps est caché.
+- Effets : nœuds de matériau posés par Python, import des `.glb`, coût réel. Hors d'Unreal, le HLSL compile et reste à 3 cm du calcul Python.
+- Habitants : `set_anim_class`, position dans un clip, clips additifs.
+
 ## Reprise du 30 décembre à 18 h 46
 
 Base locale après intégration de `origin/main` (`f5813d5`) dans la branche Astra, commit `1b22ea9`. Les notes plus bas décrivent l’état antérieur. Les PR 3 et 4 ont depuis rejoint main. La PR de cette mission vise main.
@@ -61,13 +114,7 @@ Branche [astra/sauvegarde-orea](https://github.com/Micka420-collab/AELYRA/tree/a
 
 ## Lots
 
-| Lot | État | Preuve |
-|---|---|---|
-| 0 · référence | partiel | registre des packs et vérification de la base, aucun nouveau parcours Unreal |
-| 1 · déplacement | partiel, non testé dans Unreal | logique Python, générateur de graphes, lecture de montages, relevé de contact, raccord vérifié sur la base |
-| 2 · combat et techniques | non commencé | aucun changement des dégâts, délais, techniques ou coûts |
-| 3 · son et ambiance | non commencé | pistes de recherche seulement |
-| 4 · habitants | non commencé | gestes actuels conservés |
+Voir l’état en tête de ce document.
 
 ## Tests réellement exécutés
 
@@ -100,8 +147,8 @@ Le fichier [sources.json](../assets/library/orea/astra/sources.json) consigne le
 - `tools/orea_01/editor/astra_animation.py` vise deux AnimBlueprint locaux et deux fichiers de calibration, avec un slot de montage et deux chaînes IK. Le graphe généré doit être compilé dans la copie avant utilisation.
 - `tools/orea_01/editor/astra_releve.py` contient les gardes de projet, la duplication de carte et le relevé latéral des appuis. `astra_mesures.py` instrumente les trois vues.
 - `tools/orea_01/tests4/test_orea_mouvement.py` couvre la logique indépendante du moteur.
-- `tools/orea_01/raccords/astra.patch` ajoute dans la seule copie de orea_choix.py un import facultatif, la remise à zéro par voie et un appel avant le lecteur existant. Ce dernier reste le repli en cas d’échec. Aucune modification nécessaire dans orea_play.py. Le Voyageur conserve son Blueprint.
-- Aucun asset créé dans /Game/Orea/Astra/ à cette étape. Aucune capture de cette campagne. Ajouter chemins, tailles, empreintes et captures après création et validation.
+- Le raccord, alors livré dans `raccords/astra.patch`, ajoutait dans la seule copie de orea_choix.py un import facultatif, la remise à zéro par voie et un appel avant le lecteur existant. Ce dernier reste le repli en cas d’échec. Aucune modification nécessaire dans orea_play.py. Le Voyageur conserve son Blueprint.
+- Aucun asset créé dans /Game/Orea/Astra/ à cette étape, hors la carte d’essai. Aucune capture de cette campagne. Ajouter chemins, tailles, empreintes et captures après création et validation.
 
 ## Problèmes connus, décisions et reprise
 

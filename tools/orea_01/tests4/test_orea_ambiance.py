@@ -1,0 +1,943 @@
+"""Effets légers du port : formules des matériaux exécutées pour de vrai, maillages, pose et conduite en jeu.
+
+Les formules HLSL sont relues dans le fichier de l'éditeur et calculées ici par un petit interprète. Un essai qui
+passe parle donc du texte envoyé à Unreal, et non d'une copie en Python. Ce n'est pas une image du jeu.
+"""
+import json
+import math
+import re
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace as N
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'editor'))
+import astra_ambiance as ed
+import orea_ambiance as jeu
+from orea_ciel import PROFILES
+from orea_rules import HOUSES
+from orea_sons import Air
+
+
+# Interprète HLSL -----------------------------------------------------------------------------------
+class Vec:
+    """Vecteur HLSL : opérations composante par composante et lectures comme .xy ou .rgb."""
+    def __init__(self,*c):self.__dict__['c']=tuple(float(v) for v in c)
+    def __getattr__(self,k):
+        rangs=['xyzw'.find(q) if q in 'xyzw' else 'rgba'.find(q) for q in k]
+        if min(rangs)<0 or max(rangs)>=len(self.c):raise AttributeError(k)
+        pris=tuple(self.c[i] for i in rangs)
+        return pris[0] if len(pris)==1 else Vec(*pris)
+    def _avec(self,o,f):
+        if isinstance(o,Vec):
+            if len(o.c)!=len(self.c):raise TypeError('tailles différentes')
+            return Vec(*(f(a,b) for a,b in zip(self.c,o.c)))
+        return Vec(*(f(a,o) for a in self.c))
+    def __add__(s,o):return s._avec(o,lambda a,b:a+b)
+    def __sub__(s,o):return s._avec(o,lambda a,b:a-b)
+    def __mul__(s,o):return s._avec(o,lambda a,b:a*b)
+    def __truediv__(s,o):return s._avec(o,lambda a,b:a/b)
+    def __rsub__(s,o):return s._avec(o,lambda a,b:b-a)
+    def __rtruediv__(s,o):return s._avec(o,lambda a,b:b/a)
+    def __neg__(s):return Vec(*(-a for a in s.c))
+    __radd__,__rmul__=__add__,__mul__
+
+
+def partout(f):
+    """Applique une fonction de nombres à des vecteurs, les nombres seuls étant répétés."""
+    def g(*a):
+        n=max((len(v.c) for v in a if isinstance(v,Vec)),default=0)
+        if not n:return f(*a)
+        return Vec(*(f(*(v.c[i] if isinstance(v,Vec) else v for v in a)) for i in range(n)))
+    return g
+
+
+def constructeur(n):
+    def f(*a):
+        plat=[c for v in a for c in (v.c if isinstance(v,Vec) else (v,))]
+        if len(plat)!=n:raise TypeError(f'float{n} reçoit {len(plat)} composantes')
+        return Vec(*plat)
+    return f
+
+
+def racine(v):
+    if v<0.:raise ValueError('racine d’un nombre négatif')
+    return math.sqrt(v)
+
+
+borne=lambda v:min(1.,max(0.,v))
+scalaire=lambda a,b:sum(x*y for x,y in zip(a.c,b.c))
+norme=lambda a:math.sqrt(scalaire(a,a))
+def lisse(a,b,v):
+    t=borne((v-a)/(b-a))
+    return t*t*(3.-2.*t)
+
+
+FONCTIONS=dict(float2=constructeur(2),float3=constructeur(3),float4=constructeur(4),
+               sin=partout(math.sin),cos=partout(math.cos),exp=partout(math.exp),sqrt=partout(racine),
+               abs=partout(abs),floor=partout(math.floor),frac=partout(lambda v:v-math.floor(v)),
+               fmod=partout(math.fmod),clamp=partout(lambda v,a,b:min(b,max(a,v))),min=partout(min),max=partout(max),saturate=partout(borne),
+               lerp=partout(lambda a,b,t:a+(b-a)*t),step=partout(lambda a,v:float(v>=a)),smoothstep=partout(lisse),
+               dot=scalaire,length=norme,normalize=lambda a:a/norme(a),
+               cross=lambda a,b:Vec(a.c[1]*b.c[2]-a.c[2]*b.c[1],a.c[2]*b.c[0]-a.c[0]*b.c[2],a.c[0]*b.c[1]-a.c[1]*b.c[0]))
+
+
+def traduire(texte):
+    """Du HLSL en ligne droite vers Python : déclarations, affectations et un seul retour."""
+    lignes=[]
+    for ligne in filter(None,(l.strip() for l in texte.replace('\n',' ').split(';'))):
+        ligne=re.sub(r'^float[234]?\s+(?=\w+\s*=)','',ligne)
+        if ligne.startswith('return '):ligne='_rendu='+ligne[7:]
+        lignes.append(ligne)
+    return compile('\n'.join(lignes),'formule','exec')
+
+
+_codes={}
+
+
+def calculer(nom,sortie,**valeurs):
+    code=_codes.setdefault((nom,sortie),traduire(ed.formule(nom,sortie)))
+    ici={k:valeurs[k] for k in ed.entrees(nom,sortie)}
+    exec(code,dict(FONCTIONS,__builtins__={}),ici)
+    return ici['_rendu']
+
+
+COINS=((0.,0.),(1.,0.),(1.,1.),(0.,1.))
+
+
+class Carte:
+    """Une carte d'un effet à un instant : ses quatre coins en cm et ce que le pixel reçoit."""
+    def __init__(self,nom,ligne,pivot,camera,temps,**reglages):
+        x,y,z,g,k=ligne
+        self.nom,self.ancre=nom,Vec(*(a+b for a,b in zip(pivot,(x,y,z))))
+        v=dict(ed.EFFETS[nom]['nombres'],**{c:Vec(*q,1.) for c,q in ed.EFFETS[nom]['couleurs'].items()})
+        v.update(C=Vec(*camera),T=temps,G=Vec(g,k),**reglages)
+        self.valeurs=v
+        self.sommet(1)
+        self.etat=calculer(nom,'etat',**v)
+        self.alpha=self.etat.x
+        self._coins=None
+    def sommet(self,i):
+        a,b=COINS[i]
+        w=self.ancre+Vec((a*2.-1.)*ed.DEMI,0.,(1.-b*2.)*ed.DEMI)
+        self.valeurs.update(UV=Vec(a,b),W=w)
+        return w
+    @property
+    def coins(self):
+        if self._coins is None:self._coins=[self.sommet(i)+calculer(self.nom,'mouvement',**self.valeurs) for i in range(4)]
+        return self._coins
+    @property
+    def centre(self):return (self.coins[0]+self.coins[2])*.5
+    @property
+    def largeur(self):return norme(self.coins[1]-self.coins[0])
+    @property
+    def hauteur(self):return norme(self.coins[3]-self.coins[0])
+    def pixel(self,u,v,fond=1e6,ici=100.):
+        return calculer(self.nom,'alpha',**dict(self.valeurs,UV=Vec(u,v),E=self.etat,Fond=fond,Ici=ici))
+
+
+def scene(nom,camera,temps,toits=None,un_sur=1,**reglages):
+    pivot,lignes=ed.cartes(nom,toits)
+    reglages={'Force':1.,**reglages}
+    return [Carte(nom,l,pivot,camera,temps,**reglages) for l in lignes[::un_sur]]
+
+
+# Points de vue : dans l'allée, au garde-corps, près d'un foyer, et loin au-dessus du port.
+VUES={'Brume':((-15600.,-200.,7970.),(-18300.,1600.,7970.),(-15100.,400.,9500.)),
+      'Embruns':((-15100.,1500.,7970.),(-18000.,1100.,7990.)),
+      'Braises':((20.,320.,80.),(-160.,60.,40.)),
+      'Poussiere':((-15600.,-200.,7970.),(-14200.,-60.,8100.)),
+      'Gouttes':((-15600.,100.,7970.),(-14300.,1000.,7970.)),
+      'Pas':((200.,250.,140.),(-60.,-90.,300.))}
+INSTANTS=(3.37,58.23,401.7)
+CAS={'Pas':[dict(Age=age,Eau=eau,Force=f) for age in (0.,.06,.19,.41,.69) for eau in (0.,1.) for f in (.3,1.)]}
+
+
+class Formules(unittest.TestCase):
+    def test_rien_ne_sort_des_bornes(self):
+        """Unreal cache un maillage d'après ses bornes de départ : l'effet doit y tenir en entier."""
+        for nom in ed.EFFETS:
+            bas,haut=ed.bornes(ed.sommets(nom)[0])
+            pivot=ed.cartes(nom)[0]
+            for camera in VUES[nom]:
+                for temps in INSTANTS:
+                    for r in CAS.get(nom,[dict(Vent=v) if nom=='Embruns' else {} for v in (0.,1.)]):
+                        for c in scene(nom,camera,temps,**r):
+                            self.assertTrue(0.<=c.alpha<=1.,(nom,c.alpha))
+                            if c.alpha<=.003:continue
+                            for p in c.coins:
+                                for i in range(3):
+                                    self.assertTrue(bas[i]-1.<=p.c[i]-pivot[i]<=haut[i]+1.,
+                                                    (nom,camera,temps,r,'xyz'[i],p.c[i]-pivot[i],bas[i],haut[i]))
+
+    def test_force_nulle_ne_remplit_aucun_pixel(self):
+        for nom in ed.EFFETS:
+            for c in scene(nom,VUES[nom][0],5.,Force=0.,**({'Age':.1} if nom=='Pas' else {})):
+                self.assertEqual(c.alpha,0.)
+                self.assertLess(c.largeur+c.hauteur,1e-6)
+                self.assertLess(norme(c.centre-c.ancre),1e-6)
+
+    def test_les_deux_cartes_bornes_restent_invisibles(self):
+        for nom in ed.EFFETS:
+            for temps in INSTANTS:
+                for c in scene(nom,VUES[nom][0],temps,**({'Age':.1,'Eau':1.} if nom=='Pas' else {}))[-2:]:
+                    self.assertEqual((c.alpha,round(c.largeur,6)),(0.,0.))
+
+    def test_chaque_effet_se_voit(self):
+        for nom in ed.EFFETS:
+            vus=max(sum(c.alpha>.02 for c in scene(nom,VUES[nom][0],t,**(CAS['Pas'][5] if nom=='Pas' else {})))
+                    for t in INSTANTS)
+            self.assertGreaterEqual(vus,{'Brume':12,'Embruns':12,'Braises':6,'Poussiere':6,'Gouttes':20,'Pas':6}[nom],nom)
+
+    def test_la_densite_retire_des_cartes(self):
+        for nom in ('Brume','Embruns','Braises','Poussiere','Gouttes'):
+            compte=lambda d:sum(c.alpha>.004 for t in INSTANTS for c in scene(nom,VUES[nom][0],t,Densite=d))
+            plein,demi,rien=compte(1.),compte(.5),compte(0.)
+            self.assertLess(demi,.8*plein,nom)
+            self.assertGreater(demi,.2*plein,nom)
+            self.assertLessEqual(rien,1,nom)
+
+    def test_la_carte_fait_face_a_la_camera(self):
+        camera=VUES['Brume'][0]
+        for c in scene('Brume',camera,7.):
+            if c.alpha<.01:continue
+            a,b=c.coins[1]-c.coins[0],c.coins[3]-c.coins[0]
+            vue=c.centre-Vec(*camera)
+            vue=vue/norme(vue)
+            self.assertLess(abs(scalaire(a,vue))/norme(a),.01)
+            self.assertLess(abs(scalaire(b,vue))/norme(b),.01)
+            self.assertGreater(c.coins[0].z,c.coins[3].z,'le haut de l’image reste en haut')
+
+    def test_camera_a_la_verticale(self):
+        for c in scene('Pas',(0.,0.,500.),0.,Age=.1,Eau=0.):
+            self.assertTrue(all(math.isfinite(v) for p in c.coins for v in p.c))
+
+    def test_brume_reste_basse_et_hors_des_maisons(self):
+        for camera in VUES['Brume']:
+            for t in INSTANTS:
+                for c in scene('Brume',camera,t):
+                    if c.alpha<=0.:continue
+                    self.assertLess(c.centre.z-ed.SOL,100.)
+                    self.assertTrue(-820.<=c.centre.y<=1730. and -18450.<=c.centre.x<=-11750.)
+
+    def test_brume_s_efface_devant_la_camera(self):
+        """Traverser un banc ne doit jamais remplir l'écran d'un coup."""
+        proches=0
+        for i in range(24):
+            camera=(-15600.+33.*i,300.,7900.)
+            for c in scene('Brume',camera,20.+.3*i):
+                if c.alpha>0.:self.assertGreater(norme(c.centre-Vec(*camera)),169.)
+                proches+=c.alpha==0.
+        self.assertGreater(proches,0)
+
+    def test_mouvement_continu(self):
+        """D'une image à l'autre, une carte visible glisse. Elle ne saute que si elle est éteinte."""
+        for nom,vite in (('Brume',12.),('Embruns',16.),('Braises',6.),('Poussiere',3.),('Gouttes',16.)):
+            avant=None
+            for i in range(100):
+                ici=scene(nom,VUES[nom][0],30.+i/60.,un_sur=7)
+                if avant:
+                    for a,b in zip(avant,ici):
+                        if min(a.alpha,b.alpha)>.05:self.assertLess(norme(a.centre-b.centre),vite,nom)
+                avant=ici
+
+    def test_les_embruns_montent_plus_haut_par_grand_vent(self):
+        sommet=lambda v:max(c.centre.z for t in range(26) for c in scene('Embruns',VUES['Embruns'][0],t*.5,un_sur=2,Vent=v)
+                            if c.alpha>.05)
+        calme,tempete=sommet(.1),sommet(1.)
+        self.assertGreater(tempete,calme+40.)
+        # Ils passent la main courante, à 1,4 m du sol, sans jamais devenir un geyser.
+        self.assertGreater(tempete,ed.SOL+110.)
+        self.assertLess(tempete,ed.SOL+320.)
+
+    def test_une_vague_court_le_long_du_quai(self):
+        """Les pieux sont frappés l'un après l'autre, d'ouest en est, à la même vitesse. Rien ne jaillit partout."""
+        _,lignes=ed.cartes('Embruns')
+        pieux=[lignes[i:i+13] for i in range(0,len(lignes)-2,13)]
+        self.assertEqual((len(pieux),{len({l[4] for l in p}) for p in pieux}),(15,{1}))
+        def coup(p,debut):
+            """Premier instant où la gerbe d'un pieu se voit."""
+            x=ed.cartes('Embruns')[0][0]+p[0][0]
+            for i in range(80):
+                for l in p:
+                    c=Carte('Embruns',l,ed.cartes('Embruns')[0],(x,1300.,7970.),debut+i*.1,Force=1.,Vent=1.)
+                    if c.alpha>.1:return debut+i*.1
+        a=coup(pieux[2],7.2*(2+pieux[2][0][4])-.2)
+        b=coup(pieux[4],a-.3)
+        self.assertAlmostEqual((b-a)%7.2,((pieux[4][0][4]-pieux[2][0][4])*7.2)%7.2,delta=.31)
+        self.assertGreater((b-a)%7.2,1.5)
+
+    def test_goutte_enfle_tombe_puis_fait_un_anneau(self):
+        toits=[(-15600.,300.,8040.,2.25)]
+        etapes=[]
+        for i in range(600):
+            c=scene('Gouttes',(-15600.,700.,7950.),i/60.,toits)[0]
+            if c.alpha<.05:continue
+            chute=8040.-c.centre.z
+            self.assertLess(chute,225.1)
+            if c.etat.y==1.:
+                etapes.append('anneau')
+                self.assertAlmostEqual(c.coins[0].z,c.coins[2].z,2)
+                self.assertAlmostEqual(chute,224.2,1)
+            else:etapes.append('bord' if chute<.1 else 'chute')
+        suite=[e for e,p in zip(etapes,[None]+etapes) if e!=p]
+        self.assertIn('bord,chute,anneau',','.join(suite))
+        self.assertEqual({a+b for a,b in zip(suite,suite[1:])},{'bordchute','chuteanneau','anneaubord'})
+
+    def test_braises_refroidissent_en_montant(self):
+        for t in INSTANTS:
+            for c in scene('Braises',VUES['Braises'][0],t):
+                if c.alpha<=.01:continue
+                self.assertLess(c.centre.z,125.)
+                self.assertTrue(abs(c.centre.x)<55. and abs(c.centre.y)<40.)
+        chaud=calculer('Braises','couleur',E=Vec(1.,1.,0.,0.))
+        froid=calculer('Braises','couleur',E=Vec(1.,0.,0.,0.))
+        self.assertGreater(chaud.x,3.*froid.x)
+        self.assertGreater(chaud.y/chaud.x,3.*froid.y/froid.x)
+
+    def test_poussiere_suit_les_rayons(self):
+        """Les grains brillent dans des colonnes penchées comme le soleil, pas partout."""
+        c=scene('Poussiere',VUES['Poussiere'][0],4.)
+        self.assertTrue(any(q.alpha==0. for q in c[:-2]) and any(q.alpha>.05 for q in c))
+        def eclaire(x,y,z,s):
+            v=dict(C=Vec(x-90.,y,z),T=0.,G=Vec(.5,.5),UV=Vec(.5,.5),W=Vec(x,y,z),Force=1.,Densite=1.,Soleil=Vec(*s,1.))
+            return calculer('Poussiere','etat',**v).x
+        # Un même grain se rallume ailleurs quand le soleil change : la direction compte vraiment.
+        change=sum(abs(eclaire(-15600.+40.*i,-225.,8050.,(.5,.4,-.77))-eclaire(-15600.+40.*i,-225.,8050.,(-.6,.1,-.79)))>.05
+                   for i in range(-20,21))
+        self.assertGreater(change,5)
+
+    def test_soleil_rasant_ne_casse_pas_les_colonnes(self):
+        for s in ((1.,0.,0.),(.7,.7,.1),(0.,0.,-1.)):
+            for c in scene('Poussiere',VUES['Poussiere'][0],4.,Soleil=Vec(*s,1.)):
+                self.assertTrue(all(math.isfinite(v) for v in c.etat.c))
+
+    def test_pas_eau_ou_poussiere(self):
+        vue=VUES['Pas'][0]
+        eau=scene('Pas',vue,0.,Age=.12,Eau=1.)
+        sec=scene('Pas',vue,0.,Age=.12,Eau=0.)
+        self.assertGreater(eau[0].alpha,.1)
+        self.assertEqual(sec[0].alpha,0.,'pas d’anneau d’eau sur un sol sec')
+        taille=lambda l:sum(c.largeur for c in l[1:-2])/11.
+        self.assertLess(taille(eau),2.)
+        self.assertGreater(taille(sec),6.)
+        self.assertGreater(max(c.centre.z for c in eau),max(c.centre.z for c in sec)-6.)
+        tours=sorted(math.atan2(c.centre.y,c.centre.x) for c in sec[1:-2])
+        ecarts=[b-a for a,b in zip(tours,tours[1:]+[tours[0]+2*math.pi])]
+        self.assertLess(max(ecarts),1.1,'le nuage s’ouvre tout autour du pied')
+        for e in (0.,1.):
+            self.assertTrue(all(c.alpha<.02 for c in scene('Pas',vue,0.,Age=ed.DUREE,Eau=e)))
+            self.assertTrue(all(c.alpha==0. for c in scene('Pas',vue,0.,Age=9.,Eau=e)))
+
+    def test_bord_des_cartes_transparent(self):
+        for nom in ed.EFFETS:
+            c=next(c for t in INSTANTS for c in scene(nom,VUES[nom][0],t,**(dict(Age=.12) if nom=='Pas' else {}))
+                   if c.alpha>.02)
+            for i in range(9):
+                for u,v in ((i/8.,0.),(i/8.,1.),(0.,i/8.),(1.,i/8.)):self.assertEqual(c.pixel(u,v),0.,nom)
+            self.assertGreater(max(c.pixel(.1*i,.1*j) for i in range(11) for j in range(11)),0.,nom)
+
+    def test_fondu_contre_le_decor(self):
+        for nom,e in ed.EFFETS.items():
+            if not e['profondeur']:continue
+            c=next(c for t in INSTANTS for c in scene(nom,VUES[nom][0],t) if c.alpha>.05 and c.etat.y<1.)
+            self.assertEqual(c.pixel(.5,.5,fond=100.,ici=100.),0.)
+            self.assertLess(c.pixel(.5,.5,fond=110.,ici=100.),.5*c.pixel(.5,.5,fond=900.,ici=100.))
+
+    def test_texte_accepte_par_unreal(self):
+        """Pas d'accent ni de commentaire dans le HLSL, une seule sortie, et des entrées toutes déclarées."""
+        for nom,e in ed.EFFETS.items():
+            for sortie in ('mouvement','etat','alpha','couleur'):
+                f=ed.formule(nom,sortie)
+                self.assertTrue(f.isascii(),(nom,sortie))
+                self.assertEqual((f.count('return '),f.count('//'),f.count('(')-f.count(')')),(1,0,0),(nom,sortie))
+                self.assertTrue(ed.entrees(nom,sortie),(nom,sortie))
+            self.assertEqual({k for s in ('mouvement','etat','alpha','couleur') for k in ed.entrees(nom,s)}
+                             &{*e['nombres'],*e['couleurs']},{*e['nombres'],*e['couleurs']},nom)
+            self.assertEqual('Fond' in ed.entrees(nom,'alpha'),e['profondeur'])
+
+
+# Maillages -----------------------------------------------------------------------------------------
+def lire_glb(octets):
+    magie,version,total=struct.unpack_from('<III',octets)
+    assert (magie,version,total)==(0x46546C67,2,len(octets))
+    n,genre=struct.unpack_from('<II',octets,12)
+    assert genre==0x4E4F534A and n%4==0
+    doc=json.loads(octets[20:20+n])
+    m,genre=struct.unpack_from('<II',octets,20+n)
+    corps=octets[28+n:]
+    assert genre==0x004E4942 and m==len(corps)==doc['buffers'][0]['byteLength']
+    def acces(i):
+        a=doc['accessors'][i]
+        v=doc['bufferViews'][a['bufferView']]
+        k={'SCALAR':1,'VEC2':2,'VEC3':3}[a['type']]
+        l=struct.unpack_from('<%d%s'%(a['count']*k,{5126:'f',5123:'H'}[a['componentType']]),corps,v['byteOffset'])
+        return [l[j:j+k] for j in range(0,len(l),k)]
+    return doc,acces
+
+
+class Maillages(unittest.TestCase):
+    def test_fichier_relu(self):
+        for nom in ed.EFFETS:
+            pos,uv0,uv1=ed.sommets(nom)
+            doc,acces=lire_glb(ed.glb('SM_'+nom,pos,uv0,uv1))
+            p=doc['meshes'][0]['primitives'][0]
+            lus=acces(p['attributes']['POSITION'])
+            # Unreal remet les axes dans l'ordre est, sud, haut et repasse en centimètres.
+            for a,(x,y,z) in zip(pos,lus):
+                for v,w in zip(a,(x*100.,z*100.,y*100.)):self.assertAlmostEqual(v,w,2)
+            self.assertEqual([tuple(v) for v in acces(p['attributes']['TEXCOORD_0'])],uv0)
+            self.assertEqual([tuple(v) for v in acces(p['attributes']['TEXCOORD_1'])],uv1)
+            a=doc['accessors'][p['attributes']['POSITION']]
+            for i in range(3):
+                self.assertEqual((a['min'][i],a['max'][i]),(min(v[i] for v in lus),max(v[i] for v in lus)))
+            indices=[v[0] for v in acces(p['indices'])]
+            self.assertEqual((len(indices),max(indices)),(len(pos)//4*6,len(pos)-1))
+            self.assertTrue(all(v['byteOffset']%4==0 for v in doc['bufferViews']))
+
+    def test_tirages_exacts_en_demi_precision(self):
+        """Unreal range les UV sur 16 bits par défaut : un tirage arrondi bougerait les quatre coins autrement."""
+        for nom in ed.EFFETS:
+            for g,k in ed.sommets(nom)[2]:
+                self.assertEqual(struct.unpack('<2e',struct.pack('<2e',g,k)),(g,k),nom)
+
+    def test_construction_reproductible_et_legere(self):
+        total=0
+        for nom in ed.EFFETS:
+            self.assertEqual(ed.sommets(nom),ed.sommets(nom))
+            total+=len(ed.sommets(nom)[0])//2*{'Braises':3,'Pas':ed.RESERVE}.get(nom,1)
+        self.assertLess(total,2000)
+
+    def test_plan_de_pose(self):
+        acteurs=ed.plan()
+        noms=[a for a,*_ in acteurs]
+        self.assertEqual((len(noms),len(set(noms))),(13,13))
+        attendus={jeu.etiquette(n) for n in ('Brume','Embruns','Poussiere','Gouttes')}
+        attendus|={jeu.etiquette('Braises_'+k) for k in jeu.FOYERS}|{jeu.etiquette('Pas',i) for i in range(jeu.RESERVE)}
+        self.assertEqual(set(noms),attendus)
+        self.assertFalse(set(noms)&{'Ambiance_'+k for k in HOUSES},'les lampes gardent leurs étiquettes')
+        self.assertEqual((set(ed.FOYERS),ed.DUREE,ed.RESERVE),(set(jeu.FOYERS),jeu.DUREE,jeu.RESERVE))
+        self.assertEqual(ed.plan({'MaisonSauge':(1.,2.,3.)})[6][2],(1.,2.,3.))
+
+    def test_gouttes_au_bord_des_toits(self):
+        for x,y,z,h in ed.bords_de_repli():
+            proche=min(math.hypot(x-a,y-b)-math.hypot(c,d) for a,b,_,c,d,*_ in ed.TOITS.values())
+            self.assertLess(proche,1.)
+            self.assertTrue(1.<h<4. and z-100.*h>7750.)
+
+
+# Éditeur simulé ------------------------------------------------------------------------------------
+class Bidon:
+    """Objet Unreal minimal : propriétés écrites et relues, le reste échoue."""
+    def __init__(self,**p):self.__dict__['p']=p
+    def set_editor_property(self,k,v):self.p[k]=v
+    def get_editor_property(self,k):return self.p[k]
+    def modify(self):pass
+
+
+class Editeur:
+    """Ce que construire() et poser() demandent à Unreal, avec un importateur qui relit vraiment le .glb."""
+    def __init__(self,dossier,carte='/Game/Orea/L_Quai'):
+        self.dossier,self.carte,self.jeu=Path(dossier),carte,False
+        self.assets,self.acteurs,self.sauves,self.avis=dict(),[],[],[]
+        self.retourner=self.lumiere=False
+        self.casse=''
+        e=self
+        class Vector(N):
+            def __init__(s,x=0.,y=0.,z=0.):super().__init__(x=x,y=y,z=z)
+            def to_tuple(s):return s.x,s.y,s.z
+        class StaticMesh(Bidon):
+            def get_path_name(s):return s.chemin
+            def get_name(s):return s.chemin.split('/')[-1]
+            def get_num_triangles(s,_):return len(s.indices)//3
+            def get_bounds(s):
+                bas,haut=ed.bornes(s.pos)
+                return N(origin=Vector(*((a+b)/2 for a,b in zip(bas,haut))),
+                         box_extent=Vector(*((b-a)/2 for a,b in zip(bas,haut))))
+            def get_static_mesh_description(s,_):
+                i=lambda k:k.p['id_value']
+                return N(get_vertex_instance_count=lambda:len(s.pos),get_vertex_instance_vertex=lambda k:k,
+                         get_vertex_position=lambda k:Vector(*s.pos[i(k)]),
+                         get_vertex_instance_uv=lambda k,n:N(x=s.uv[n][i(k)][0],y=s.uv[n][i(k)][1]))
+            def set_material(s,i,m):s.p['materiau']=m
+        class Material(Bidon):
+            def get_path_name(s):return s.chemin
+            def get_name(s):return s.chemin.split('/')[-1]
+        class Composant(Bidon):
+            def set_mobility(s,v):s.p['mobilite']=v
+            def set_static_mesh(s,m):s.p['maillage']=m
+            def set_collision_profile_name(s,n):s.p['collision']=n
+            def set_cast_shadow(s,v):s.p['ombre']=v
+        class StaticMeshActor(Bidon):
+            def __init__(s,lieu):
+                super().__init__(tags=[])
+                s.lieu,s.nom,s.static_mesh_component=lieu,'',Composant()
+            @property
+            def tags(s):return s.p['tags']
+            def get_actor_label(s):return s.nom
+            def set_actor_label(s,n):s.nom=n
+            def set_folder_path(s,_):pass
+            def set_actor_enable_collision(s,v):s.p['solide']=v
+            def set_actor_location_and_rotation(s,l,r,*_):s.lieu,s.p['rotation']=l,r
+            def set_actor_scale3d(s,v):s.p['echelle']=v
+            def set_actor_hidden_in_game(s,v):s.p['cache']=v
+        class Acteurs:
+            def get_all_level_actors(_):return list(e.acteurs)
+            def spawn_actor_from_class(_,classe,lieu,_r):
+                e.acteurs.append(classe(lieu))
+                return e.acteurs[-1]
+            def destroy_actor(_,a):e.acteurs.remove(a)
+        class Maillage:
+            def get_lod_build_settings(_,m,__):return m.p['reglages']
+            def set_lod_build_settings(_,m,__,b):
+                if b.p['generate_lightmap_u_vs']:m.uv[1]=[(0.,0.)]*len(m.pos)
+            def set_nanite_settings(_,m,n,__):m.p['nanite_settings']=n
+            def get_num_uv_channels(_,m,__):return len(m.uv)
+        def importer(taches):
+            for t in taches:
+                doc,acces=lire_glb(Path(t.p['filename']).read_bytes())
+                p=doc['meshes'][0]['primitives'][0]
+                m=StaticMesh(reglages=Bidon(generate_lightmap_u_vs=True),nanite_settings=Bidon(enabled=True))
+                m.chemin=t.p['destination_path']+'/'+t.p['destination_name']
+                m.pos=[(x*100.,z*100.,y*100.) for x,y,z in acces(p['attributes']['POSITION'])]
+                m.uv=[acces(p['attributes']['TEXCOORD_0']),acces(p['attributes']['TEXCOORD_1'])]
+                if e.retourner:m.uv[0]=[(a,1.-b) for a,b in m.uv[0]]
+                m.indices=acces(p['indices'])
+                e.assets[m.chemin]=m
+        def creer(nom,chemin,_classe,_fabrique):
+            m=Material()
+            m.chemin=chemin+'/'+nom
+            m.noeuds,m.sorties=[],{}
+            e.assets[m.chemin]=m
+            return m
+        class Edition:
+            def delete_all_material_expressions(_,m):m.noeuds,m.sorties=[],{}
+            def create_material_expression(_,m,classe,x,y):
+                m.noeuds.append(Bidon(classe=classe,liens={}))
+                return m.noeuds[-1]
+            def connect_material_expressions(_,a,sortie,b,entree):
+                noms=[k.p['input_name'] for k in b.p.get('inputs',[])]
+                if noms and entree not in noms:return False
+                b.p['liens'][entree]=a
+                return True
+            def connect_material_property(_,f,_s,prop):
+                f_materiau=next(m for m in e.assets.values() if f in getattr(m,'noeuds',()))
+                f_materiau.sorties[prop]=f
+                return True
+            def recompile_material(_,m):pass
+            def get_statistics(_,m):
+                complet=all(set(f.p['liens'])=={k.p['input_name'] for k in f.p['inputs']} for f in m.noeuds if 'code' in f.p)
+                bon=complet and e.casse not in (m.get_name(),)
+                return Bidon(num_vertex_shader_instructions=90 if bon else 0,num_pixel_shader_instructions=60 if bon else 0)
+        def sauver(a,_):
+            e.sauves.append(a.get_path_name())
+            return True
+        class Enum:
+            def __getattr__(s,k):return k
+        class Ecran:
+            def __init__(s,_):pass
+            def __enter__(s):return s
+            def __exit__(s,*_):return False
+        classes=dict(UnrealEditorSubsystem=N(get_editor_world=lambda:N(get_path_name=lambda:e.carte+'.'+e.carte.split('/')[-1])),
+                     LevelEditorSubsystem=N(is_in_play_in_editor=lambda:e.jeu),EditorActorSubsystem=Acteurs(),
+                     StaticMeshEditorSubsystem=Maillage())
+        self.u=N(Vector=Vector,StaticMesh=StaticMesh,Material=Material,StaticMeshActor=StaticMeshActor,
+                 Rotator=lambda **k:N(**k),LinearColor=lambda *c:c,CustomInput=Bidon,AssetImportTask=Bidon,
+                 VertexInstanceID=Bidon,MaterialFactoryNew=lambda:None,ScopedEditorTransaction=Ecran,
+                 Paths=N(project_dir=lambda:str(self.dossier),convert_relative_path_to_full=lambda p:p),
+                 get_editor_subsystem=lambda k:classes[k],
+                 EditorAssetLibrary=N(does_asset_exist=lambda c:c in e.assets,save_loaded_asset=sauver),
+                 load_asset=lambda c:e.assets.get(c),
+                 AssetToolsHelpers=N(get_asset_tools=lambda:N(import_asset_tasks=importer,create_asset=creer)),
+                 MaterialEditingLibrary=Edition(),
+                 SystemLibrary=N(line_trace_single=lambda *_:None),
+                 log=lambda t:None,log_warning=self.avis.append,
+                 **{k:k for k in classes},
+                 **{k:Enum() for k in ('BlendMode','MaterialShadingModel','MaterialProperty','CustomMaterialOutputType',
+                                       'ComponentMobility','TraceTypeQuery','DrawDebugTrace')},
+                 **{'MaterialExpression'+k:k for k in ('WorldPosition','TextureCoordinate','CameraPositionWS','Time',
+                    'SceneDepth','PixelDepth','ScalarParameter','VectorParameter','Custom','VertexInterpolator')})
+
+
+class Construction(unittest.TestCase):
+    def setUp(self):
+        t=tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        projet=Path(t.name)/'projects'/'AelyraOrea-Claude'
+        projet.mkdir(parents=True)
+        (projet/'AelyraOrea.uproject').write_text('{}')
+        self.maison=Path(t.name)
+        self.e=Editeur(projet)
+        for p in (patch.dict(sys.modules,unreal=self.e.u),patch.object(ed.Path,'home',lambda:self.maison)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_construire_puis_poser_deux_fois(self):
+        r=ed.construire()
+        self.assertEqual((set(r['effets']),r['manques']),(set(ed.EFFETS),[]))
+        self.assertTrue(all(f['sommets_relus']>0 for f in r['effets'].values()))
+        self.assertEqual((set(r['toits_estimes']),set(r['foyers_estimes'])),(set(ed.TOITS),set(ed.FOYERS)))
+        poses=ed.poser()
+        self.assertEqual((len(poses),len(self.e.acteurs)),(13,13))
+        self.assertEqual(ed.poser(),poses)
+        self.assertEqual(len(self.e.acteurs),13,'relancer ne double rien')
+        for a in self.e.acteurs:
+            c=a.static_mesh_component.p
+            self.assertTrue(a.p['cache'])
+            self.assertEqual((c['collision'],c['ombre'],c['mobilite'],a.p['echelle'].to_tuple()),
+                             ('NoCollision',False,'MOVABLE',(1.,1.,1.)))
+            self.assertFalse(c['maillage'].p['nanite_settings'].p['enabled'])
+            self.assertFalse(c['maillage'].p['reglages'].p['generate_lightmap_u_vs'])
+        self.assertTrue(self.e.sauves and all(s.startswith('/Game/Orea/Astra/') for s in self.e.sauves))
+        self.assertEqual((ed.retirer(),self.e.acteurs,ed.retirer()),(13,[],0))
+
+    def test_retirer_ne_touche_que_les_effets(self):
+        lampe=self.e.u.StaticMeshActor(None)
+        lampe.p['tags']=['Ambiance_MaisonSauge']
+        self.e.acteurs.append(lampe)
+        ed.construire()
+        ed.poser()
+        ed.retirer()
+        self.assertEqual(self.e.acteurs,[lampe])
+
+    def test_materiaux_complets(self):
+        ed.construire()
+        for nom,e in ed.EFFETS.items():
+            m=self.e.assets[ed.MAT+'/M_Astra_'+nom]
+            self.assertEqual(m.p['blend_mode'],'BLEND_'+e['mode'])
+            self.assertEqual(m.p['shading_model'],'MSM_UNLIT')
+            self.assertEqual(set(m.sorties),{'MP_WORLD_POSITION_OFFSET','MP_EMISSIVE_COLOR','MP_OPACITY'})
+            self.assertEqual({n.p['parameter_name'] for n in m.noeuds if 'parameter_name' in n.p},
+                             {*e['nombres'],*e['couleurs']})
+            self.assertEqual([n.p['default_value'] for n in m.noeuds if n.p.get('parameter_name')=='Force'],[0.],
+                             'sans le jeu, rien ne se voit')
+            self.assertIs(self.e.assets[ed.VFX+'/SM_Astra_'+nom].p['materiau'],m)
+
+    def test_axe_v_retourne_refuse(self):
+        self.e.retourner=True
+        with self.assertRaisesRegex(RuntimeError,'UV inattendus'):ed.construire()
+
+    def test_materiau_en_panne_refuse(self):
+        self.e.casse='M_Astra_Gouttes'
+        with self.assertRaisesRegex(RuntimeError,'Gouttes.*compile'):ed.construire()
+        with self.assertRaises(FileNotFoundError):ed.poser()
+
+    def test_autre_projet_autre_carte_ou_partie_en_cours(self):
+        self.e.carte='/Game/Orea/L_Autre'
+        with self.assertRaisesRegex(RuntimeError,'quai'):ed.construire()
+        self.e.carte='/Game/Orea/Astra/L_Astra_L_Quai'
+        self.assertTrue(ed.garde(self.e.u))
+        self.e.jeu=True
+        with self.assertRaisesRegex(RuntimeError,'partie'):ed.poser()
+        self.e.jeu=False
+        self.maison=Path('/ailleurs')
+        with self.assertRaisesRegex(RuntimeError,'Projet'):ed.retirer()
+
+    def test_toits_mesures(self):
+        """Un auvent plat à 80,4 m d'altitude, débordant d'un mètre, au-dessus d'un sol à 78 m."""
+        u=self.e.u
+        nom='Vigie_Salines2'
+        x,y,z,dx,dy,h,cap=ed.TOITS[nom]
+        toit,arbre=u.StaticMeshActor(None),u.StaticMeshActor(None)
+        toit.nom=nom
+        self.e.acteurs+=[toit,arbre]
+        def tracer(_m,a,b,_c,_cx,ignores,*_):
+            """Un arbre au-dessus de tout, puis le toit sur 150 cm de profondeur, puis le sol."""
+            for objet,niveau,la in ((arbre,8300.,True),(toit,8040.,abs(a.y-y)<150.),(None,7806.,True)):
+                if la and objet not in ignores and b.z<=niveau<=a.z:
+                    champs=[None]*18
+                    champs[5],champs[9]=u.Vector(a.x,a.y,niveau),objet
+                    return N(to_tuple=lambda:champs)
+        u.SystemLibrary.line_trace_single=tracer
+        pts,estimes=ed.mesurer_toits(u,None)
+        self.assertNotIn(nom,estimes)
+        self.assertEqual(len(estimes),len(ed.TOITS)-1)
+        mesures=[p for p in pts if abs(p[2]-8037.)<.01]
+        self.assertGreaterEqual(len(mesures),8)
+        for _,py,_,chute in mesures:
+            self.assertTrue(146.<abs(py-y)<153.,py-y)
+            self.assertAlmostEqual(chute,2.31,2)
+
+
+# Jeu simulé ----------------------------------------------------------------------------------------
+class Lieu:
+    def __init__(self,x=0.,y=0.,z=0.):self.x,self.y,self.z=x,y,z
+
+
+class Matiere:
+    def __init__(self):self.nombres,self.couleurs,self.appels={}, {}, 0
+    def set_scalar_parameter_value(self,k,v):
+        self.nombres[k]=v
+        self.appels+=1
+    def set_vector_parameter_value(self,k,v):
+        self.couleurs[k]=v
+        self.appels+=1
+
+
+class Acteur:
+    def __init__(self,lieu,refuse=False):
+        self.lieu,self.cache,self.bascules=Lieu(*lieu),True,0
+        self.origine=object()
+        a=self
+        class C:
+            materiau=self.origine
+            def get_material(c,i):return c.materiau
+            def create_dynamic_material_instance(c,i,source):
+                assert source is a.origine
+                c.materiau=None if refuse else Matiere()
+                return c.materiau
+            def set_material(c,i,m):c.materiau=m
+        self.static_mesh_component=C()
+    def get_actor_location(self):return self.lieu
+    def set_actor_location(self,l,balayer,teleporter):self.lieu=l
+    def set_actor_hidden_in_game(self,v):
+        self.bascules+=v!=self.cache
+        self.cache=v
+    @property
+    def m(self):return self.static_mesh_component.materiau
+
+
+def partie(sans=()):
+    objets={t:Acteur(p) for t,_,p in ed.plan() if t not in sans}
+    objets['Ciel_Soleil']=N(get_actor_rotation=lambda:N(roll=0.,pitch=-50.,yaw=40.))
+    corps=N(lieu=Lieu(-15600.,-222.,7896.),capsule_component=N(get_scaled_capsule_half_height=lambda:88.))
+    corps.get_actor_location=lambda:corps.lieu
+    ciel=N(last=dict(jeu.MIDI),base=dict(sun=3.66),clock=N(hour=12.))
+    return N(objects=objets,pawn=corps,ciel=ciel,indoor=None)
+
+
+class Conduite(unittest.TestCase):
+    def setUp(self):
+        self.avis=[]
+        faux=N(Vector=Lieu,LinearColor=lambda *c:c,log_warning=self.avis.append)
+        p=patch.dict(sys.modules,unreal=faux)
+        p.start()
+        self.addCleanup(p.stop)
+        self.s=partie()
+        self.air=Air()
+
+    def jouer(self,e,secondes,grade='Épique',**air):
+        for k,v in air.items():setattr(self.air,k,v)
+        for _ in range(round(secondes*60)):e.avancer(1/60,self.air,grade)
+
+    def a(self,nom):return self.s.objects[jeu.PREFIXE+nom]
+
+    def test_tout_est_cache_au_depart(self):
+        e=jeu.Effets(self.s)
+        self.assertEqual((e.bilan()['presents'],e.bilan()['visibles'],e.absents),(13,[],[]))
+        self.assertTrue(all(a.cache for t,a in self.s.objects.items() if t.startswith(jeu.PREFIXE)))
+
+    def test_le_jeu_ne_regle_que_des_parametres_connus(self):
+        e=jeu.Effets(self.s)
+        self.s.ciel.clock.hour=6.
+        self.jouer(e,4.,vent=.9,mouille=.6,gouttiere=.8,pluie=.2,brume=.4)
+        self.s.pawn.lieu=Lieu(-15546.,-1400.,7896.)
+        self.s.indoor='MaisonBraise'
+        self.jouer(e,2.)
+        for i in range(6):e.pas(Lieu(0.,0.,7818.),'Terre',.9,i%2)
+        self.s.pawn.lieu=Lieu(-15600.,-222.,7896.)
+        self.s.indoor=None
+        self.jouer(e,4.,mouille=0.,pluie=0.,brume=0.)
+        for t,nom,_ in ed.plan():
+            m=self.s.objects[t].m
+            self.assertLessEqual(set(m.nombres),set(ed.EFFETS[nom]['nombres']),t)
+            self.assertLessEqual(set(m.couleurs),set(ed.EFFETS[nom]['couleurs']),t)
+
+    def test_brume_a_l_aube_au_banc_et_apres_la_pluie(self):
+        f=jeu.force_brume
+        self.assertEqual(f(0.,12.,0.,0.,.4),0.)
+        self.assertGreater(f(0.,6.4,0.,0.,.4),.4)
+        self.assertGreater(f(1.,12.,0.,0.,.4),.9)
+        self.assertGreater(f(0.,12.,1.,0.,.4),.3)
+        self.assertEqual(f(0.,12.,1.,1.,.4),0.,'la pluie bat la vapeur au sol')
+        self.assertLess(f(.6,12.,0.,0.,1.),f(.6,12.,0.,0.,0.))
+        e=jeu.Effets(self.s)
+        self.jouer(e,3.,brume=0.,mouille=0.)
+        self.assertTrue(self.a('Brume').cache)
+        self.jouer(e,6.,brume=1.)
+        self.assertFalse(self.a('Brume').cache)
+        self.assertGreater(self.a('Brume').m.nombres['Force'],.9)
+        self.jouer(e,8.,brume=0.)
+        self.assertTrue(self.a('Brume').cache)
+
+    def test_embruns_au_bord_et_par_vent(self):
+        e=jeu.Effets(self.s)
+        self.jouer(e,4.,vent=.1)
+        self.assertTrue(self.a('Embruns').cache)
+        self.jouer(e,4.,vent=.8)
+        self.assertFalse(self.a('Embruns').cache)
+        self.s.pawn.lieu=Lieu(-15600.,-1500.,7896.)
+        self.jouer(e,6.)
+        self.assertTrue(self.a('Embruns').cache)
+
+    def test_poussiere_en_plein_soleil_sur_sol_sec(self):
+        e=jeu.Effets(self.s)
+        self.jouer(e,4.)
+        a=self.a('Poussiere')
+        self.assertFalse(a.cache)
+        self.assertAlmostEqual(sum(v*v for v in a.m.couleurs['Soleil'][:3]),1.,5)
+        self.assertLess(a.m.couleurs['Soleil'][2],-.7)
+        self.jouer(e,6.,mouille=.6)
+        self.assertTrue(a.cache)
+        self.jouer(e,4.,mouille=0.)
+        self.assertFalse(a.cache)
+        self.s.ciel.last=dict(jeu.MIDI,sun=.195*3.66)
+        self.jouer(e,6.)
+        self.assertTrue(a.cache,'pas de grain au soleil la nuit')
+
+    def test_gouttes_tant_que_le_toit_ruisselle(self):
+        e=jeu.Effets(self.s)
+        self.jouer(e,4.,gouttiere=1.)
+        m=self.a('Gouttes').m
+        self.assertEqual(m.nombres['Densite'],1.)
+        self.jouer(e,1.,gouttiere=.3)
+        self.assertLess(m.nombres['Densite'],.45)
+        self.assertGreater(m.nombres['Force'],.95,'elles se raréfient sans pâlir')
+        self.jouer(e,6.,gouttiere=0.)
+        self.assertTrue(self.a('Gouttes').cache)
+
+    def test_un_seul_foyer_a_la_fois(self):
+        e=jeu.Effets(self.s)
+        self.s.pawn.lieu=Lieu(-12759.,-1300.,7896.)
+        self.s.indoor='MaisonSauge'
+        self.jouer(e,4.)
+        self.assertEqual(e.bilan()['visibles'],['Braises_MaisonSauge'])
+
+    def test_profils(self):
+        self.assertEqual(set(jeu.REGLAGES),set(PROFILES))
+        for nom in ('Brume','Embruns','Braises','Poussiere','Gouttes','Pas'):
+            suite=[jeu.REGLAGES[p][nom] for p in PROFILES]
+            self.assertEqual(suite,sorted(suite),nom)
+        self.assertLessEqual(max(r['Pas'] for r in jeu.REGLAGES.values()),jeu.RESERVE)
+        e=jeu.Effets(self.s)
+        self.jouer(e,5.,'Faible',vent=.9,brume=1.)
+        self.assertTrue(self.a('Embruns').cache and self.a('Poussiere').cache)
+        self.assertEqual(self.a('Brume').m.nombres['Densite'],.35)
+        self.jouer(e,5.,'Origine')
+        self.assertEqual(self.a('Brume').m.nombres['Densite'],1.,'sans profil choisi, tout est montré')
+
+    def test_peu_d_ecritures_quand_rien_ne_change(self):
+        e=jeu.Effets(self.s)
+        self.jouer(e,12.,vent=.6,brume=.5)
+        avant=e.bilan()['reglages']
+        self.jouer(e,30.)
+        self.assertEqual(e.bilan()['reglages'],avant)
+
+    def test_teinte_suit_le_ciel(self):
+        jour,nuit=jeu.voile({}),jeu.voile(dict(sun=.71,sky=.76,sun_color=(.24,.45,1.),sky_color=(.36,.55,1.),
+                                               fog_color=(.067,.126,.305)))
+        self.assertLess(jeu.clarte(nuit),.35*jeu.clarte(jour))
+        self.assertGreater(nuit[2],3.*nuit[0])
+        e=jeu.Effets(self.s)
+        self.jouer(e,6.,brume=1.)
+        self.assertAlmostEqual(self.a('Brume').m.couleurs['Teinte'][0],jour[0],1)
+        self.s.ciel.last=dict(sun=.71,sky=.76,sun_color=(.24,.45,1.),sky_color=(.36,.55,1.),fog_color=(.067,.126,.305))
+        self.jouer(e,1.)
+        self.assertAlmostEqual(self.a('Brume').m.couleurs['Teinte'][2],nuit[2],1)
+
+    def test_ce_que_laisse_un_pas(self):
+        self.assertEqual(jeu.trace('Pierre',.5,.9)[0],'Eau')
+        self.assertEqual(jeu.trace('Terre',.7,0.)[0],'Poussiere')
+        self.assertIsNone(jeu.trace('Pierre',.6,0.))
+        self.assertIsNone(jeu.trace('Bois',.8,0.))
+        self.assertEqual(jeu.trace('Bois',1.,0.)[0],'Poussiere')
+        for sol in ('Pierre','Bois','Terre'):
+            for f in (0.,.3,.9,1.):
+                for m in (0.,.1,.5,1.):
+                    q=jeu.trace(sol,f,m)
+                    self.assertTrue(q is None or 0.<=q[1]<=1.)
+
+    def test_pas_pose_au_sol_puis_efface(self):
+        e=jeu.Effets(self.s)
+        self.jouer(e,.2)
+        e.pas(Lieu(-15610.,-230.,7819.),'Pierre',.7,.8)
+        a=self.a('Pas_0')
+        self.assertFalse(a.cache)
+        self.assertEqual((a.lieu.x,a.lieu.y,a.lieu.z),(-15610.,-230.,7809.))
+        self.assertEqual((a.m.nombres['Eau'],a.m.nombres['Age']),(1.,0.))
+        self.jouer(e,.3)
+        self.assertAlmostEqual(a.m.nombres['Age'],.3,2)
+        self.jouer(e,.5)
+        self.assertTrue(a.cache)
+        appels=a.m.appels
+        self.jouer(e,1.)
+        self.assertEqual(a.m.appels,appels,'une trace finie ne coûte plus rien')
+
+    def test_pas_sur_une_marche(self):
+        """Un pied loin du bas de la capsule garde sa propre hauteur."""
+        e=jeu.Effets(self.s)
+        e.pas(Lieu(0.,0.,7860.),'Pierre',.7,.8)
+        self.assertEqual(self.a('Pas_0').lieu.z,7852.)
+
+    def test_pas_suit_la_vraie_capsule(self):
+        """Une autre voie peut avoir une capsule plus haute : la trace reste au sol."""
+        self.s.pawn.capsule_component=N(get_scaled_capsule_half_height=lambda:96.)
+        e=jeu.Effets(self.s)
+        e.pas(Lieu(0.,0.,7812.),'Pierre',.7,.8)
+        self.assertEqual(self.a('Pas_0').lieu.z,7801.)
+
+    def test_reserve_tournante(self):
+        e=jeu.Effets(self.s)
+        self.jouer(e,.2,'Moyen')
+        for i in range(9):e.pas(Lieu(i,0.,7819.),'Pierre',.7,.8)
+        vus=[i for i in range(6) if not self.a(f'Pas_{i}').cache]
+        self.assertEqual(vus,[0,1,2])
+        self.assertEqual([self.a(f'Pas_{i}').lieu.x for i in vus],[6,7,8])
+        self.assertEqual(e.bilan()['pas'],9)
+
+    def test_acteurs_absents_ou_en_panne(self):
+        self.s=partie(sans=[t for t,*_ in ed.plan()])
+        e=jeu.Effets(self.s)
+        self.jouer(e,2.,vent=1.,brume=1.,gouttiere=1.)
+        e.pas(Lieu(),'Pierre',1.,1.)
+        self.assertEqual((e.bilan()['presents'],e.bilan()['visibles']),(0,[]))
+        e.fermer()
+        self.assertEqual(self.avis,[])
+        self.s=partie(sans=['Ambiance_AstraPas_0'])
+        self.s.objects['Ambiance_AstraBrume']=Acteur((0.,0.,0.),refuse=True)
+        e=jeu.Effets(self.s)
+        self.assertEqual((sorted(e.absents),len(self.avis)),(['Brume','Pas_0'],1))
+        self.jouer(e,2.,brume=1.)
+        e.pas(Lieu(),'Pierre',1.,1.)
+        self.assertFalse(self.a('Pas_1').cache)
+
+    def test_fermer_rend_la_carte(self):
+        depart={t:(a.lieu.x,a.lieu.y,a.lieu.z) for t,a in self.s.objects.items() if isinstance(a,Acteur)}
+        e=jeu.Effets(self.s)
+        self.jouer(e,4.,vent=1.,brume=1.,gouttiere=1.)
+        e.pas(Lieu(5.,5.,7819.),'Terre',1.,1.)
+        e.fermer()
+        for t,p in depart.items():
+            a=self.s.objects[t]
+            self.assertTrue(a.cache,t)
+            self.assertIs(a.static_mesh_component.materiau,a.origine)
+            self.assertEqual((a.lieu.x,a.lieu.y,a.lieu.z),p)
+        e.fermer()
+        e.avancer(1.,self.air)
+        e.pas(Lieu(),'Terre',1.,1.)
+        self.assertTrue(all(self.s.objects[t].cache for t in depart))
+        self.assertEqual(jeu.Effets(self.s).bilan()['presents'],13,'une nouvelle partie repart de zéro')
+
+    def test_fermer_quand_le_monde_n_existe_plus(self):
+        e=jeu.Effets(self.s)
+        self.jouer(e,4.,brume=1.)
+        a=self.a('Brume')
+        bascules=a.bascules
+        e.fermer(True)
+        self.assertEqual((a.bascules,e.bilan()['presents']),(bascules,0))
+
+    def test_une_panne_a_la_fermeture_n_arrete_pas_les_autres(self):
+        e=jeu.Effets(self.s)
+        def casse(*_):raise RuntimeError('acteur détruit')
+        self.a('Brume').set_actor_location=casse
+        self.jouer(e,4.,vent=1.,brume=1.)
+        e.fermer()
+        self.assertTrue(self.a('Embruns').cache)
+        self.assertEqual(len(self.avis),1)
+
+
+if __name__=='__main__':
+    unittest.main()

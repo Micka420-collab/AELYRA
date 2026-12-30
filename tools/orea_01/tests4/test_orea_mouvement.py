@@ -73,6 +73,15 @@ class TestsPas(unittest.TestCase):
         self.assertEqual(pas(0, False), 'Jump_Land')
         self.assertEqual(pas(0, False), 'Idle')
 
+    def test_repos_des_heros_a_l_allure_du_clip(self):
+        # Le graphe lit la cadence au repos aussi : elle doit y valoir 1, même juste après une course.
+        for vitesse in (0, 250, 600, 0, 0, 900, 0):
+            for _ in range(12):
+                pas = self.p.avancer(.05, vitesse, 0, 0, 0, False)
+                if pas.nom == 'Idle':
+                    self.assertEqual(pas.vitesse, 1.)
+        self.assertEqual(pas.nom, 'Idle')
+
     def test_interruption(self):
         self.assertEqual(self.p.avancer(.02, 20, 0, 0, 0, False, 'Attaque').nom, 'Attaque')
         self.assertEqual(self.p.avancer(.02, 0, 0, 0, 0, False).nom, 'Jog_Fwd_Stop')
@@ -90,7 +99,10 @@ class TestsPas(unittest.TestCase):
         clips = {k: {'asset': '/Game/'+k} for k in sequences('Kwang')}
         texte = editeur('astra_animation').graphe('Kwang', clips, [{'os': 'foot_l'}, {'os': 'foot_r'}])
         self.assertEqual(texte.count('SequencePlayer'), len(clips))
-        self.assertEqual(texte.count('self.AstraCadence'), 4)
+        # Les quatre courses et le repos suivent la cadence, jamais le saut ni les départs.
+        self.assertEqual(texte.count('self.AstraCadence'), 5)
+        cadences = {k: 'AstraCadence' in ligne for k, ligne in zip(sequences('Kwang'), texte.splitlines()[1:])}
+        self.assertEqual({k for k, suit in cadences.items() if suit}, {'Idle', *('Jog_'+d for d in AXES)})
         self.assertEqual(texte.count('bAlwaysUpdateSourcePose'), 2)
         self.assertEqual(texte.count('UseCachedPose'), 2)
         self.assertIn('ResetChildOnActivate', texte)

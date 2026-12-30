@@ -1,6 +1,11 @@
 """Oréa • galerie des voies et présentation du héros en PIE."""
 import math,time
 import unreal as u
+try:
+    from orea_mouvement import suivre as suivre_astra
+except Exception as exc:
+    suivre_astra = None
+    u.log_warning('Astra • déplacement initial conservé • ' + str(exc))
 from orea_voies import VOIES,vise,cible_menu
 from orea_hud import zone_menu
 
@@ -246,6 +251,9 @@ class Galerie:
         self.wash.set_field_of_view(self.fov)
         self.wash=None
         self.active=k
+        self._astra = None
+        self._astra_actif = False
+        self._astra_echec = False
         self.falling=False
         self.since=0.
         self.opened=False
@@ -361,6 +369,8 @@ class Galerie:
         elif self.since>s.now:i=4
         elif speed>12:i=1
         else:i=0
+        if suivre_astra and suivre_astra(self, i, vel, airborne):
+            return
         if i!=self.last:
             c.play_animation(self.anim[self.active][i],i in (0,1,3))
             self.last=i

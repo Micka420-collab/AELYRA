@@ -7,6 +7,7 @@ Ce n'est pas Unreal : elle ne reproduit que les contrats dont dépend le code du
   - une propriété de type structure rend une vue sur la valeur du composant, pas une copie.
 """
 import math
+import tempfile
 from types import SimpleNamespace as N
 
 import faux_unreal
@@ -66,7 +67,8 @@ class Enumeration:
 
 
 for _nom in ('TextJustify','SlateVisibility','VerticalAlignment','HorizontalAlignment','CollisionResponseType',
-             'CollisionChannel','CollisionEnabled','FirstPersonPrimitiveType','AttachmentRule','PhysBodyOp'):
+             'CollisionChannel','CollisionEnabled','FirstPersonPrimitiveType','AttachmentRule','PhysBodyOp',
+             'TraceTypeQuery','DrawDebugTrace'):
     globals()[_nom]=Enumeration(_nom)
 
 
@@ -129,6 +131,23 @@ def load_asset(chemin):
     return None if chemin in ABSENTS else _assets.setdefault(chemin,Asset(chemin))
 
 
+# Dossier Content du projet. Vide par défaut : les sons d'Astra n'y sont pas, et le quai s'ouvre sans eux.
+CONTENU=tempfile.gettempdir()+'/orea-sans-contenu'
+
+
+class Paths:
+    project_content_dir=staticmethod(lambda:CONTENU)
+    convert_relative_path_to_full=staticmethod(lambda chemin:chemin)
+
+
+class EditorAssetLibrary:
+    """Pendant une partie, l'éditeur refuse de répondre : « The Editor is currently in a play mode »."""
+    @staticmethod
+    def does_asset_exist(chemin):
+        log_error('EditorAssetLibrary appelée pendant une partie')
+        return False
+
+
 class Component(Objet):
     def __init__(self,**p):
         super().__init__(**p)
@@ -136,6 +155,7 @@ class Component(Objet):
         self.static_mesh,self.skeletal_mesh_asset=Asset('vide'),Asset('SK_Origine')
         self.anime=self.blocage=None
         self.rythme=1.
+        self.os={}
     def is_visible(self):return self.visible
     def set_visibility(self,v,enfants=False):self.visible=v
     def set_hidden_in_game(self,v,enfants=False):self.cache=v
@@ -149,6 +169,7 @@ class Component(Objet):
     def play_animation(self,a,boucle):self.anime=(a.get_name() if a else None,boucle)
     def set_play_rate(self,v):self.rythme=v
     def get_num_materials(self):return 0
+    def get_socket_location(self,os):return Vector(*self.os.get(os,Vector()))
     def set_collision_response_to_all_channels(self,r):self.blocage=r
     def _reglage(self,*a):pass
     set_collision_response_to_channel=set_collision_enabled=set_position=play=stop=_reglage
@@ -220,13 +241,13 @@ class Character(Actor):
         self.mesh=Component()
         self.character_movement=N(max_walk_speed=436.,stop_movement_immediately=lambda:None,is_falling=lambda:False)
         self.capsule_component=N(get_scaled_capsule_half_height=lambda:96.)
-        self.classe,self.saisie,self.elans=classe,True,[]
+        self.classe,self.saisie,self.elans,self.vitesse=classe,True,[],Vector()
         self.barre=self.composants[WidgetComponent]=WidgetComponent()
     @property
     def current_hp(self):return self.p['Current HP']
     def apply_damage(self,d,*a):self.p['Current HP']=max(0.,min(10.,self.current_hp-d))
     def get_class(self):return N(get_name=lambda:self.classe)
-    def get_velocity(self):return Vector()
+    def get_velocity(self):return Vector(*self.vitesse)
     def has_authority(self):return True
     def get_actor_forward_vector(self):
         a=math.radians(self.cap.yaw)
@@ -276,12 +297,29 @@ def get_editor_subsystem(classe):return classe()
 
 
 class Son:
-    def __init__(self):self.arrete,self.volume=False,None
-    def set_volume_multiplier(self,v):self.volume=v
-    def stop(self):self.arrete=True
+    """Composant audio. Un son qui se détruit seul n'est plus utilisable une fois coupé."""
+    def __init__(self,nom='',lieu=None,volume=None,hauteur=1.,debut=0.,reglage=None,seul=True):
+        self.nom,self.lieu,self.volume,self.hauteur,self.debut=nom,lieu,volume,hauteur,debut
+        self.reglage,self.seul,self.arrete,self.valide=reglage,seul,False,True
+    def _vif(self):
+        if not self.valide:raise RuntimeError('composant détruit : '+self.nom)
+    def set_volume_multiplier(self,v):
+        self._vif()
+        self.volume=v
+    def is_playing(self):
+        self._vif()
+        return not self.arrete
+    def stop(self):
+        self._vif()
+        self.arrete=True
+    def finir(self):
+        """Le moteur arrive au bout du son, ou le reprend."""
+        self.arrete=True
+        self.valide=not self.seul
 
 
-SONS=[]
+SONS=[]      # ce qui se garde en main
+BREFS=[]     # ce qui part et finit seul
 
 
 class GameplayStatics:
@@ -294,16 +332,43 @@ class GameplayStatics:
     @staticmethod
     def is_game_paused(w):return False
     @staticmethod
-    def spawn_sound2d(*a,**k):
-        SONS.append(Son())
+    def spawn_sound2d(monde,son,volume_multiplier=1.):
+        SONS.append(Son(son.get_name(),None,volume_multiplier))
         return SONS[-1]
-    spawn_sound_at_location=spawn_sound2d
+    @staticmethod
+    def spawn_sound_at_location(monde,son,lieu,rotation=None,volume_multiplier=1.,hauteur=1.,debut=0.,
+                                reglage=None,concurrence=None,seul=True):
+        SONS.append(Son(son.get_name(),Vector(*lieu),volume_multiplier,hauteur,debut,reglage,seul))
+        return SONS[-1]
+    @staticmethod
+    def play_sound_at_location(monde,son,lieu,rotation,volume=1.,hauteur=1.,debut=0.,reglage=None):
+        BREFS.append(Son(son.get_name(),Vector(*lieu),volume,hauteur,debut,reglage))
 
 
 AFFICHES=[]
 
 
+class HitResult:
+    """Résultat d'un tracé. Le rang des champs suit BreakHitResult, lu dans les en-têtes de la 5.9."""
+    def __init__(self,z,maillage,materiau,face=0):
+        self.z,self.face=z,face
+        self.composant=N(static_mesh=Asset(maillage),
+                         get_material_from_collision_face_index=lambda i:(Asset(materiau) if materiau else None,0))
+    def to_tuple(self):
+        lieu=Vector(0,0,self.z)
+        return (True,False,.5,30.,lieu,lieu,Vector(0,0,1),Vector(0,0,1),None,None,self.composant,'','',0,0,self.face,
+                lieu,lieu)
+
+
+SOL=None     # f(x, y, haut, bas) rend un HitResult, ou None si rien n'est touché
+TRACES=[]
+
+
 class SystemLibrary:
+    @staticmethod
+    def line_trace_single(monde,haut,bas,canal,complexe,ignores,dessin,soi):
+        TRACES.append((haut,bas,canal,complexe,tuple(ignores)))
+        return SOL(haut.x,haut.y,haut.z,bas.z) if SOL else None
     @staticmethod
     def is_valid(o):return o is not None and getattr(o,'valide',True)
     @staticmethod

@@ -31,6 +31,13 @@ def vitesse_depart(p):
 def show(world,msg):
     u.SystemLibrary.print_string(world,msg,True,False,u.LinearColor(1,.79,.47,1),.6,'OreaAction')
 
+def ouvrir_port(s):
+    """Sons et effets du port. Absents ou en panne, ils laissent le quai s'ouvrir sans eux."""
+    try:
+        from orea_port import Port
+        return Port(s)
+    except Exception as exc:u.log_warning('OREA port silencieux '+str(exc))
+
 class Interface:
     """Interface de secours, en cadres simples. Elle sert si les Widget Blueprints manquent."""
     def __init__(self,pc):
@@ -143,7 +150,7 @@ class Session:
     def __init__(self,world,pc,path):
         self.world=world
         self.pc=pc
-        self.atelier=self.collection=self.ciel=self.guet=self.galerie=self.ui=None
+        self.atelier=self.collection=self.ciel=self.guet=self.galerie=self.ui=self.port=None
         # Ce que la partie emprunte au joueur, et que « fermer » lui rend quoi qu'il arrive.
         self.fige=set()
         self.detourne=False
@@ -218,6 +225,7 @@ class Session:
         self.ciel=Ciel(self)
         self.guet=Guet(self)
         self.galerie=Galerie(self)
+        self.port=ouvrir_port(self)
         self.tell('A E L Y R A     /     Allée des Nomades',3.)
         u.log('OREA session '+str(world.get_name())+' '+str(list(self.objects)))
     def demander(self,op,*args,suite):
@@ -250,6 +258,10 @@ class Session:
         etapes=[]
         try:etapes+=() if world_ended else self.restitution()
         except Exception as exc:u.log_error('OREA restitution '+str(exc))
+        # Changer de carte détruit aussi ce monde : ses sons et ses effets sont déjà partis avec lui.
+        fini=world_ended or not u.SystemLibrary.is_valid(self.world)
+        if self.port:etapes.append(('port',lambda:self.port.fermer(fini)))
+        if self.guet:etapes.append(('habitants',lambda:self.guet.fermer(fini)))
         if self.ciel:
             etapes+=[('cadence',lambda:u.log('OREA cadence '+str(self.ciel.report()))),
                      ('ciel',lambda:self.ciel.close(world_ended=world_ended))]
@@ -301,7 +313,13 @@ class Session:
         try:self.ui=Interface(self.pc)
         except Exception:u.log_warning('OREA HUD simplifié '+traceback.format_exc())
     def vivre(self,dt):
-        """Mouvements de l'interface. Une panne d'affichage n'arrête jamais la partie."""
+        """Vie du port, puis mouvements de l'interface. Une panne de l'un ou de l'autre n'arrête jamais la partie."""
+        try:
+            if self.port:self.port.avancer(dt)
+        except Exception as exc:
+            # Il ne bouge plus, et « fermer » coupera ce qu'il tient encore.
+            self.port.avancer=lambda dt:None
+            u.log_warning('OREA port arrêté '+str(exc))
         if not self.ui:return
         try:self.ui.vivre(dt)
         except Exception:

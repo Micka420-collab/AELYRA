@@ -1,4 +1,4 @@
-"""Oréa • mesures PIE dans la copie Astra exclusivement, hors sauvegarde des joueurs."""
+"""Oréa • mesures PIE dans une copie du jeu exclusivement, hors sauvegarde des joueurs."""
 from pathlib import Path
 import math
 import statistics
@@ -72,7 +72,7 @@ def verifier(u):
 def mesurer(phase):
     import unreal as u
     import orea_play as jeu
-    from astra_releve import entrer
+    from astra_releve import entrer, carte_de
     projet, level = verifier(u)
     if phase not in ('avant', 'apres'):
         raise ValueError(phase)
@@ -126,7 +126,7 @@ def mesurer(phase):
                 raise RuntimeError('État météo incorrect')
             vue = s.pc.get_viewport_size()
             pos = p.get_actor_location()
-            conditions = dict(carte=CARTE, position=[round(v, 1) for v in (pos.x, pos.y, pos.z)],
+            conditions = dict(carte=carte_de(projet), position=[round(v, 1) for v in (pos.x, pos.y, pos.z)],
                               yaw=yaw, pluie=pluie, profil=s.ciel.grade, taille=list(vue),
                               gpu=gpu, heure=s.ciel.clock.hour)
             mesures = []
