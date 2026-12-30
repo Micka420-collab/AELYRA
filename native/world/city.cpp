@@ -1,7 +1,9 @@
 #include "city.h"
 
+#include "fields.h"
+#include "text.h"
+
 #include <algorithm>
-#include <cstdarg>
 #include <cstdio>
 
 namespace aelyra::world {
@@ -13,24 +15,7 @@ constexpr int kX0 = -214, kY0 = -174, kNx = 429, kNy = 424;                // gr
 V2 place(V2 o, double yaw, double x, double y) { double s, c; sincos(yaw, s, c); return {o.x + x * c - y * s, o.y + x * s + y * c}; }
 // Lacet d'une façade (elle regarde +y) tournée vers `to`.
 double facing(V2 from, V2 to) { return datan2(to.y - from.y, to.x - from.x) - kPi / 2; }
-const char* const kPartNames[] = {"pier", "arch", "wall", "slab", "stair", "hoop", "rubble", "lintel", "altar", "brazier", "basin", "kiln", "shelf", "channel", "rib", "cache",
-    "house", "stall", "boat", "dock", "lamp", "fence", "tent", "mast", "well", "crate", "bench", "anchor", "sign", "walkway"};
 uint64_t name_key(const std::string& s) { Print p; p.text(s.c_str()); return p.h; }
-
-void put(std::string& o, const char* format, ...) __attribute__((format(printf, 2, 3)));
-void put(std::string& o, const char* format, ...) {
-    char line[512];
-    va_list args;
-    va_start(args, format);
-    std::vsnprintf(line, sizeof line, format, args);
-    va_end(args);
-    o += line;
-}
-void quote(std::string& o, const std::string& s) {
-    o += '"';
-    for (char c : s) { if (c == '"' || c == '\\') o += '\\'; o += c; }
-    o += '"';
-}
 
 }  // namespace
 
@@ -39,8 +24,8 @@ bool City::inside(V2 p, double margin) const {
     return x < 1 && y < 1 && dpow(x, power) + dpow(y, power) <= 1;
 }
 double City::deck(V2 p) const {
-    if (dabs(p.x) <= pier_width / 2 && p.y >= pier_root - 8 && p.y <= pier_reach) return 0;
-    if (dabs(p.x - berth.x) <= 6 && p.y >= berth.y + 8 && p.y <= -half_y + 8) return 0;
+    if (aloft && dabs(p.x) <= pier_width / 2 && p.y >= pier_root - 8 && p.y <= pier_reach) return 0;
+    if (aloft && dabs(p.x - berth.x) <= 6 && p.y >= berth.y + 8 && p.y <= -half_y + 8) return 0;
     for (auto& r : ramps) {
         const V2 a{r.a.x, r.a.y}, b{r.b.x, r.b.y}, along = unit_of(b - a);
         const double t = dot(p - a, along) / dist(a, b);
@@ -85,13 +70,13 @@ bool City::room(const Box& b, double level, const std::vector<Box>& taken, doubl
         const V2 q = place(b.p, b.yaw, u * b.w, v * b.d);
         if (!inside(q, 3.4) || deck(q) != level) return false;
         // Le pied de la terrasse haute reste libre : on y passe, et son mur se voit.
-        if (level == 0 && q.x < ux1 + 2.5 && q.x > ux0 && q.y > uy0 - 2.5 && q.y < uy1 + 2.5) return false;
+        if (aloft && level == 0 && q.x < ux1 + 2.5 && q.x > ux0 && q.y > uy0 - 2.5 && q.y < uy1 + 2.5) return false;
         if (level > 0 && (q.x > ux1 - 2.2 || q.y < uy0 + 2.2 || q.y > uy1 - 2.2)) return false;
     }
     if (!street_clear(b, 0.4)) return false;
     const Solid shape{b.p, 0, b.w, b.d, b.yaw, 0, 1};
     for (auto& s : squares) if (gap_to(shape, s.p) < s.r) return false;
-    if (gap_to(shape, {0, pier_root}) < 16 || gap_to(shape, {berth.x, -half_y}) < 12) return false;
+    if (aloft && (gap_to(shape, {0, pier_root}) < 16 || gap_to(shape, {berth.x, -half_y}) < 12)) return false;
     for (auto& r : ramps) {
         const V2 a{r.a.x, r.a.y}, e{r.b.x, r.b.y}, way = unit_of(e - a);
         const Box slope{(a + e) * 0.5, dist(a, e) + 9, r.width, datan2(way.y, way.x)};
@@ -104,6 +89,7 @@ bool City::room(const Box& b, double level, const std::vector<Box>& taken, doubl
 
 std::vector<City::Edge> City::edges() const {
     std::vector<Edge> out;
+    if (!aloft) return out;
     const auto add = [&](V2 a, V2 b, double za, double zb) { out.push_back({{a.x, a.y, za}, {b.x, b.y, zb}}); };
     // Le bord du plateau, à la hauteur du sol qu'il longe.
     const std::vector<V2> rim = outline(144);
@@ -331,7 +317,7 @@ void City::build(uint64_t seed) {
         for (double a = 0; a < 6; a += 1.57) if (deck(p + polar(a, r + 0.5)) != level) return false;
         if (!on_street && !street_clear(b, 0.3)) return false;
         for (auto& r2 : ramps) if (seg_dist(p, {r2.a.x, r2.a.y}, {r2.b.x, r2.b.y}) < r2.width / 2 + r + 2) return false;
-        if (dist(p, {0, pier_root - 4}) < 13 + r || dist(p, {berth.x, -half_y + 4}) < 8 + r) return false;
+        if (aloft && (dist(p, {0, pier_root - 4}) < 13 + r || dist(p, {berth.x, -half_y + 4}) < 8 + r)) return false;
         for (auto& t : taken) if (!apart(b, t, 0.5)) return false;
         return true;
     };
@@ -375,7 +361,7 @@ void City::build(uint64_t seed) {
         for (int k = 0; k < 8; ++k) both(s.p + polar(kTau * k / 8 + 0.2, s.r * 0.93), 0.35, true, [&](V2 q, bool) { prop(Part::Lamp, q, 0, 0.3, 0.3, 3.8); });
     }
     // Caisses et tonneaux près des quais.
-    for (int k = 0; k < 60; ++k) {
+    for (int k = 0; k < (aloft ? 60 : 0); ++k) {
         const double a = rng.u() * kTau, away = 9 + 20 * rng.u(), yaw = rng.u() * kTau, big = rng.range(0.7, 1.2);
         const V2 at = k & 1 ? V2{0, pier_root - 8} : V2{berth.x, -half_y + 8};
         const int shape = int(rng.below(3)) << 1;
@@ -409,9 +395,8 @@ std::vector<Check> City::prove() const {
     for (auto& p : plots) need(p.id, place(p.p, p.yaw, 0, p.d / 2 + 1.6));
     for (auto& s : spots) need(s.id, place(s.p, s.yaw, 0, 2.4));
     for (auto& s : squares) need(s.id, s.p + polar(1.1, s.r * 0.6));
-    for (int s = -1; s <= 1; s += 2) need(s < 0 ? "nacelle arrière" : "nacelle avant", {s * (pier_width / 2 - 1), lift.y});
-    need("ponton", {0, pier_reach - 2});
-    need("barque", {berth.x, berth.y + 9.5});
+    if (aloft) for (int s = -1; s <= 1; s += 2) need(s < 0 ? "nacelle arrière" : "nacelle avant", {s * (pier_width / 2 - 1), lift.y});
+    if (aloft) { need("ponton", {0, pier_reach - 2}); need("barque", {berth.x, berth.y + 9.5}); }
     if (has_door) need("porte", door - V2{4, 0});
     for (auto& r : ramps) need("rampe", {mix(r.a.x, r.b.x, 1.08), mix(r.a.y, r.b.y, 1.08)});
     // Les terrains tiennent entiers sur le plateau, à plat, sans se toucher.
@@ -434,84 +419,127 @@ std::vector<Check> City::prove() const {
     std::snprintf(line, sizeof line, "%s : %d maisons, toutes ouvertes sur une rue", name.c_str(), homes);
     out.push_back({id + "_homes", line, shut == 0 && homes >= 40, double(shut)});
     std::snprintf(line, sizeof line, "%s : %d terrains à plat, entiers, portail sur la rue", name.c_str(), int(plots.size()));
-    out.push_back({id + "_plots", line, misplaced == 0 && plots.size() >= 6, double(misplaced)});
+    if (aloft) out.push_back({id + "_plots", line, misplaced == 0 && plots.size() >= 6, double(misplaced)});
     std::snprintf(line, sizeof line, "%s : %d m² où marcher", name.c_str(), area);
-    out.push_back({id + "_space", line, area > 40000, double(area)});
+    out.push_back({id + "_space", line, area > (aloft ? 40000 : 15000), double(area)});
     return out;
 }
 
+namespace {
+// Deux fois le même identifiant dans une liste : l'un des deux serait construit en trop, sans que rien ne le montre.
+template <class List> bool twice(const List& list, const std::string& id) {
+    for (auto& v : list) if (v.id == id) return true;
+    return false;
+}
+}  // namespace
+
+bool load_city(const Json& j, const Json& plots, City& c, std::string& error) {
+    c.id = j["id"].str(); c.zone = j["zone"].str(); c.plan = j["plan"].str();
+    const Fields f{"cities.json : " + (c.id.empty() ? std::string("ville sans identifiant") : c.id), error};
+    if (c.id.empty() || c.zone.empty()) return f.refuse("id et zone sont attendus");
+    const Json &shape = j["outline"], &rule = j["homes"], &up = j["upper"];
+    // Le plateau doit tenir dans la grille d'un mètre qui prouve les trajets à pied.
+    if (!f.pair(shape, "half_m", 40, kX0 + kNx - 2, c.half_x, c.half_y) || !f.number(shape, "power", 2, 12, c.power)) return false;
+    if (c.half_y > -kY0 - 2) return f.refuse("half_m : ville trop large");
+    const auto at = [&](const Json& v, const char* key, V2& out) { return f.point(v, key, c.half_x, c.half_y, out); };
+    if (c.aloft) {
+        const Json& r = up["rect_m"];
+        if (r.items.size() != 4) return f.refuse("rect_m : quatre nombres sont attendus");
+        if (!f.number(up, "z_m", 0, 40, c.upper) || !f.value(r.items[0], "rect_m", -400, 400, c.ux0) || !f.value(r.items[1], "rect_m", -400, 400, c.ux1) ||
+            !f.value(r.items[2], "rect_m", -400, 400, c.uy0) || !f.value(r.items[3], "rect_m", -400, 400, c.uy1)) return false;
+        if (c.ux0 >= c.ux1 || c.uy0 >= c.uy1) return f.refuse("rect_m : la terrasse est à l'envers");
+    }
+    // Ces nombres font avancer les boucles qui posent les maisons et les lampes.
+    double f0, f1;
+    if (!f.range(rule, "width_m", 3, 30, c.w_lo, c.w_hi) || !f.range(rule, "depth_m", 3, 30, c.d_lo, c.d_hi) || !f.range(rule, "floors", 1, 6, f0, f1) ||
+        !f.number(rule, "gap_m", 0.3, 20, c.gap) || !f.number(rule, "setback_m", 0, 10, c.setback) || !f.number(j, "lamp_step_m", 4, 200, c.lamp_step)) return false;
+    c.floors_lo = int(f0); c.floors_hi = int(f1); c.pairs = rule["pairs"].truthy(); c.mirror = rule["mirror"].truthy();
+    for (auto& t : j["trees"].items) c.trees.push_back(t.str());
+    for (auto& s : j["squares"].items) {
+        Square q; q.id = s["id"].str(); q.name = s["name"].str(); q.open = s["open"].truthy();
+        if (!at(s["p"], "p", q.p) || !f.number(s, "r_m", 6, 80, q.r)) return false;
+        if (q.id.empty() || twice(c.squares, q.id)) return f.refuse("place sans identifiant, ou en double : " + q.id);
+        c.squares.push_back(q);
+    }
+    for (auto& s : j["streets"].items) {
+        Street q; q.id = s["id"].str(); q.name = s["name"].str();
+        if (!f.number(s, "width_m", 3, 30, q.width)) return false;
+        for (auto& p : s["points"].items) { V2 v; if (!at(p, "points", v)) return false; q.pts.push_back(v); }
+        if (q.pts.size() < 2) return f.refuse("rue sans longueur : " + q.id);
+        if (q.id.empty() || twice(c.streets, q.id)) return f.refuse("rue sans identifiant, ou en double : " + q.id);
+        c.streets.push_back(q);
+    }
+    for (auto& s : j["ramps"].items) {
+        Ramp q; q.stairs = s["stairs"].truthy();
+        if (!f.number(s, "width_m", 2, 30, q.width)) return false;
+        for (int e = 0; e < 2; ++e) {
+            const Json& v = s[e ? "b" : "a"];
+            V3& out = e ? q.b : q.a;
+            if (v.items.size() != 3) return f.refuse("rampe : trois nombres par bout sont attendus");
+            if (!f.value(v.items[0], "rampe", -c.half_x, c.half_x, out.x) || !f.value(v.items[1], "rampe", -c.half_y, c.half_y, out.y) || !f.value(v.items[2], "rampe", 0, 40, out.z)) return false;
+        }
+        const double run = dist({q.a.x, q.a.y}, {q.b.x, q.b.y});
+        if (run < 1 || dabs(q.b.z - q.a.z) / run > 0.62) return f.refuse("rampe trop raide");
+        c.ramps.push_back(q);
+    }
+    for (auto& s : j["spots"].items) {
+        Spot q; q.id = s["id"].str(); q.name = s["name"].str();
+        if (!at(s["p"], "p", q.p) || !f.yaw(s, "yaw_deg", q.yaw)) return false;
+        if (q.id.empty() || twice(c.spots, q.id)) return f.refuse("guichet sans identifiant, ou en double : " + q.id);
+        c.spots.push_back(q);
+    }
+    for (auto& s : j["props"].items) {
+        Prop q; q.kind = 255;
+        for (size_t k = 0; k < kPartCount; ++k) if (s["part"].str() == kPartNames[k]) q.kind = uint8_t(k);
+        if (q.kind == 255) return f.refuse("objet inconnu : " + s["part"].str());
+        if (!at(s["p"], "p", q.p) || !f.yaw(s, "yaw_deg", q.yaw)) return false;
+        c.props.push_back(q);
+    }
+    const auto monument = [&](const Json& m, Landmark& k) {
+        k.kind = m["kind"].str(); k.name = m["name"].str();
+        return k.kind.empty() || (at(m["p"], "p", k.p) && f.number(m, "r_m", 1, 40, k.r) && f.number(m, "h_m", 2, 150, k.h));
+    };
+    if (!monument(j["landmark"], c.landmark) || !monument(j["second"], c.second)) return false;
+    c.has_door = j.find("door") && j["door"].kind == Json::Array;
+    if (c.has_door && !at(j["door"], "door", c.door)) return false;
+    for (auto& s : j["plots"].items) {
+        Plot p;
+        p.id = s["id"].str();
+        const Json* row = nullptr;
+        for (auto& r : plots["records"].items) if (r["id"].str() == p.id && r["zone_id"].str() == c.zone) row = &r;
+        if (!row) return f.refuse("terrain inconnu : " + p.id);
+        if (twice(c.plots, p.id)) return f.refuse("terrain en double : " + p.id);
+        p.type = (*row)["type"].str();
+        if (!at(s["p"], "p", p.p) || !f.yaw(s, "yaw_deg", p.yaw) || !f.number(*row, "width_m", 4, 200, p.w) || !f.number(*row, "depth_m", 4, 200, p.d)) return false;
+        p.z = c.deck(p.p);
+        c.plots.push_back(p);
+    }
+    // Aucun terrain de la ville ne doit manquer au plan.
+    for (auto& r : plots["records"].items) if (r["zone_id"].str() == c.zone && !twice(c.plots, r["id"].str())) return f.refuse("terrain sans place : " + r["id"].str());
+    return !c.squares.empty() && !c.streets.empty() ? true : f.refuse("ni place ni rue");
+}
+
+// Un plan par Titan et un Titan par plan : ni oubli, ni doublon, ni zone échangée.
 bool load_cities(const Json& table, const Json& plots, const Ronde& ronde, std::vector<City>& out, std::string& error) {
-    const auto two = [&](const Json& j, V2& v) { if (j.items.size() != 2) return false; v = {j.items[0].num(), j.items[1].num()}; return true; };
-    const auto pair = [&](const Json& j, double& a, double& b) { V2 v; if (!two(j, v)) return false; a = v.x; b = v.y; return true; };
     for (auto& j : table["cities"].items) {
         City c;
-        c.id = j["id"].str(); c.zone = j["zone"].str(); c.plan = j["plan"].str();
-        const int w = ronde.find(c.id);
-        const auto refuse = [&](const char* what) { error = "cities.json : " + c.id + ", " + what; return false; };
-        if (w < 0) return refuse("aucun Titan ne porte cette ville");
-        c.name = ronde.walkers[size_t(w)].name;
+        const std::string& id = j["id"].str();
+        const Walker* titan = nullptr;
+        for (auto& w : ronde.walkers) if (w.city == id) titan = &w;
+        if (!titan) { error = "cities.json : aucun Titan ne porte « " + id + " »"; return false; }
+        if (twice(out, id)) { error = "cities.json : " + id + ", ville en double"; return false; }
+        c.name = titan->name;
         c.pier_root = ronde.pier_root; c.pier_reach = ronde.pier_reach; c.pier_width = ronde.pier_width; c.lift = ronde.lift; c.berth = ronde.berth;
-        const Json &shape = j["outline"], &rule = j["homes"], &up = j["upper"];
-        if (!pair(shape["half_m"], c.half_x, c.half_y)) return refuse("contour illisible");
-        c.power = shape["power"].num(4);
-        c.upper = up["z_m"].num(12);
-        if (up["rect_m"].items.size() != 4) return refuse("terrasse illisible");
-        c.ux0 = up["rect_m"].items[0].num(); c.ux1 = up["rect_m"].items[1].num(); c.uy0 = up["rect_m"].items[2].num(); c.uy1 = up["rect_m"].items[3].num();
-        double f0, f1;
-        if (!pair(rule["width_m"], c.w_lo, c.w_hi) || !pair(rule["depth_m"], c.d_lo, c.d_hi) || !pair(rule["floors"], f0, f1)) return refuse("règle des maisons illisible");
-        c.floors_lo = int(f0); c.floors_hi = int(f1);
-        c.gap = rule["gap_m"].num(1.6); c.setback = rule["setback_m"].num(1); c.pairs = rule["pairs"].truthy(); c.mirror = rule["mirror"].truthy();
-        c.lamp_step = j["lamp_step_m"].num(22);
-        for (auto& t : j["trees"].items) c.trees.push_back(t.str());
-        for (auto& s : j["squares"].items) { Square q; q.id = s["id"].str(); q.name = s["name"].str(); q.r = s["r_m"].num(); q.open = s["open"].truthy(); if (!two(s["p"], q.p) || q.r < 6) return refuse("place illisible"); c.squares.push_back(q); }
-        for (auto& s : j["streets"].items) {
-            Street q; q.id = s["id"].str(); q.name = s["name"].str(); q.width = s["width_m"].num(6);
-            for (auto& p : s["points"].items) { V2 v; if (!two(p, v)) return refuse("rue illisible"); q.pts.push_back(v); }
-            if (q.pts.size() < 2 || q.width < 3) return refuse("rue trop courte ou trop étroite");
-            c.streets.push_back(q);
-        }
-        for (auto& s : j["ramps"].items) {
-            Ramp q; q.width = s["width_m"].num(6); q.stairs = s["stairs"].truthy();
-            const auto &a = s["a"].items, &b = s["b"].items;
-            if (a.size() != 3 || b.size() != 3) return refuse("rampe illisible");
-            q.a = {a[0].num(), a[1].num(), a[2].num()}; q.b = {b[0].num(), b[1].num(), b[2].num()};
-            if (dabs(q.b.z - q.a.z) / dist({q.a.x, q.a.y}, {q.b.x, q.b.y}) > 0.62) return refuse("rampe trop raide");
-            c.ramps.push_back(q);
-        }
-        for (auto& s : j["spots"].items) { Spot q; q.id = s["id"].str(); q.name = s["name"].str(); q.yaw = s["yaw_deg"].num() * kPi / 180; if (!two(s["p"], q.p)) return refuse("guichet illisible"); c.spots.push_back(q); }
-        for (auto& s : j["props"].items) {
-            Prop q; q.yaw = s["yaw_deg"].num() * kPi / 180; q.kind = 255;
-            for (size_t k = 0; k < sizeof kPartNames / sizeof *kPartNames; ++k) if (s["part"].str() == kPartNames[k]) q.kind = uint8_t(k);
-            if (!two(s["p"], q.p) || q.kind == 255) return refuse("objet illisible");
-            c.props.push_back(q);
-        }
-        const auto monument = [&](const Json& m, Landmark& k) { k.kind = m["kind"].str(); k.name = m["name"].str(); k.r = m["r_m"].num(6); k.h = m["h_m"].num(40); return k.kind.empty() || two(m["p"], k.p); };
-        if (!monument(j["landmark"], c.landmark) || !monument(j["second"], c.second)) return refuse("monument illisible");
-        c.has_door = two(j["door"], c.door);
-        for (auto& s : j["plots"].items) {
-            Plot p;
-            p.id = s["id"].str(); p.yaw = s["yaw_deg"].num() * kPi / 180;
-            for (auto& r : plots["records"].items) if (r["id"].str() == p.id && r["zone_id"].str() == c.zone) { p.type = r["type"].str(); p.w = r["width_m"].num(); p.d = r["depth_m"].num(); }
-            if (!two(s["p"], p.p) || p.w <= 0) return refuse(("terrain inconnu : " + p.id).c_str());
-            p.z = c.deck(p.p);
-            c.plots.push_back(p);
-        }
-        // Aucun terrain de la ville ne doit manquer au plan.
-        for (auto& r : plots["records"].items) if (r["zone_id"].str() == c.zone) {
-            bool found = false;
-            for (auto& p : c.plots) found = found || p.id == r["id"].str();
-            if (!found) return refuse(("terrain sans place : " + r["id"].str()).c_str());
-        }
-        if (c.squares.empty() || c.streets.empty()) return refuse("ni place ni rue");
+        if (!load_city(j, plots, c, error)) return false;
+        if (c.zone != titan->zone) { error = "cities.json : " + id + ", zone " + c.zone + " au lieu de " + titan->zone; return false; }
         out.push_back(std::move(c));
     }
-    for (auto& w : ronde.walkers) { bool found = false; for (auto& c : out) found = found || c.id == w.city; if (!found) { error = "cities.json : " + w.city + " n'a pas de plan"; return false; } }
+    for (auto& w : ronde.walkers) if (!twice(out, w.city)) { error = "cities.json : " + w.city + ", aucun plan"; return false; }
     return true;
 }
 
 std::string describe(const std::vector<City>& cities) {
     std::string o = "[";
-    const auto deg = [](double yaw) { double a = yaw * 180 / kPi; a -= std::floor(a / 360) * 360; return a; };
     for (size_t n = 0; n < cities.size(); ++n) {
         const City& c = cities[n];
         o += n ? ",\n{\"id\":" : "\n{\"id\":"; quote(o, c.id); o += ",\"zone\":"; quote(o, c.zone); o += ",\"name\":"; quote(o, c.name);
@@ -530,21 +558,20 @@ std::string describe(const std::vector<City>& cities) {
         o += "],\n\"ramps\":[";
         for (size_t i = 0; i < c.ramps.size(); ++i) { const Ramp& r = c.ramps[i]; put(o, "%s{\"a\":[%g,%g,%g],\"b\":[%g,%g,%g],\"width_m\":%g,\"stairs\":%s}", i ? "," : "", r.a.x, r.a.y, r.a.z, r.b.x, r.b.y, r.b.z, r.width, r.stairs ? "true" : "false"); }
         o += "],\n\"spots\":[";
-        for (size_t i = 0; i < c.spots.size(); ++i) { o += i ? ",{\"id\":" : "{\"id\":"; quote(o, c.spots[i].id); o += ",\"name\":"; quote(o, c.spots[i].name); put(o, ",\"p\":[%.2f,%.2f,%g],\"yaw_deg\":%.1f}", c.spots[i].p.x, c.spots[i].p.y, c.deck(c.spots[i].p), deg(c.spots[i].yaw)); }
+        for (size_t i = 0; i < c.spots.size(); ++i) { o += i ? ",{\"id\":" : "{\"id\":"; quote(o, c.spots[i].id); o += ",\"name\":"; quote(o, c.spots[i].name); put(o, ",\"p\":[%.2f,%.2f,%g],\"yaw_deg\":%.1f}", c.spots[i].p.x, c.spots[i].p.y, c.deck(c.spots[i].p), degrees(c.spots[i].yaw)); }
         o += "],\n\"landmarks\":[";
         bool first = true;
         for (const Landmark* m : {&c.landmark, &c.second}) if (!m->kind.empty()) { o += first ? "{\"kind\":" : ",{\"kind\":"; first = false; quote(o, m->kind); o += ",\"name\":"; quote(o, m->name); put(o, ",\"p\":[%g,%g,%g],\"r_m\":%g,\"h_m\":%g}", m->p.x, m->p.y, c.deck(m->p), m->r, m->h); }
         o += "],\n\"door\":";
         if (c.has_door) put(o, "[%g,%g]", c.door.x, c.door.y); else o += "null";
         put(o, ",\"pier\":{\"root_m\":%g,\"reach_m\":%g,\"width_m\":%g,\"lifts\":[[%g,%g],[%g,%g]]},\"berth\":[%g,%g],\n\"plots\":[", c.pier_root, c.pier_reach, c.pier_width, c.lift.x, c.lift.y, -c.lift.x, c.lift.y, c.berth.x, c.berth.y);
-        for (size_t i = 0; i < c.plots.size(); ++i) { const Plot& p = c.plots[i]; o += i ? ",{\"id\":" : "{\"id\":"; quote(o, p.id); o += ",\"type\":"; quote(o, p.type); put(o, ",\"p\":[%.2f,%.2f,%g],\"yaw_deg\":%.1f,\"width_m\":%g,\"depth_m\":%g}", p.p.x, p.p.y, p.z, deg(p.yaw), p.w, p.d); }
+        for (size_t i = 0; i < c.plots.size(); ++i) { const Plot& p = c.plots[i]; o += i ? ",{\"id\":" : "{\"id\":"; quote(o, p.id); o += ",\"type\":"; quote(o, p.type); put(o, ",\"p\":[%.2f,%.2f,%g],\"yaw_deg\":%.1f,\"width_m\":%g,\"depth_m\":%g}", p.p.x, p.p.y, p.z, degrees(p.yaw), p.w, p.d); }
         o += "],\n\"gates\":[";
         const std::vector<City::Gate> gates = c.gates();
         for (size_t i = 0; i < gates.size(); ++i) put(o, "%s{\"id\":\"%s\",\"opens\":\"%s\",\"a\":[%g,%g],\"b\":[%g,%g]}", i ? "," : "", gates[i].id, gates[i].opens, gates[i].a.x, gates[i].a.y, gates[i].b.x, gates[i].b.y);
-        o += "],\n\"pieces\":[";
-        for (size_t i = 0; i < c.pieces.size(); ++i) { const Piece& p = c.pieces[i]; put(o, "%s{\"part\":\"%s\",\"variant\":%d,\"p\":[%.2f,%.2f,%.2f],\"yaw_deg\":%.1f,\"size_m\":[%.2f,%.2f,%.2f]}", i ? ",\n" : "", kPartNames[p.kind], p.variant, double(p.x), double(p.y), double(p.z), deg(p.yaw), double(p.sx), double(p.sy), double(p.sz)); }
-        o += "],\n\"trees\":[";
-        for (size_t i = 0; i < c.grove.size(); ++i) { const CityTree& t = c.grove[i]; o += i ? ",{\"species\":" : "{\"species\":"; quote(o, t.species); put(o, ",\"p\":[%.2f,%.2f,%g],\"yaw_deg\":%.1f,\"scale\":%.2f}", t.p.x, t.p.y, t.p.z, deg(t.yaw), t.scale); }
+        o += "],\n\"pieces\":"; put_pieces(o, c.pieces);
+        o += ",\n\"trees\":[";
+        for (size_t i = 0; i < c.grove.size(); ++i) { const CityTree& t = c.grove[i]; o += i ? ",{\"species\":" : "{\"species\":"; quote(o, t.species); put(o, ",\"p\":[%.2f,%.2f,%g],\"yaw_deg\":%.1f,\"scale\":%.2f}", t.p.x, t.p.y, t.p.z, degrees(t.yaw), t.scale); }
         o += "],\n\"edges\":[";
         const std::vector<City::Edge> e = c.edges();
         for (size_t i = 0; i < e.size(); ++i) put(o, "%s[%.2f,%.2f,%.2f,%.2f,%.2f,%.2f]", i ? "," : "", e[i].a.x, e[i].a.y, e[i].a.z, e[i].b.x, e[i].b.y, e[i].b.z);

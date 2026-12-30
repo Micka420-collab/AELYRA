@@ -24,6 +24,7 @@ struct City {
     // Règle de construction des maisons du décor.
     double w_lo = 8, w_hi = 11, d_lo = 7, d_hi = 9, gap = 1.6, setback = 1, lamp_step = 22;
     int floors_lo = 1, floors_hi = 3;
+    bool aloft = true;                                                     // faux pour un village : ni ponton, ni barque, ni terrasse
     bool pairs = false, mirror = false;                                    // maisons mitoyennes ; plan en miroir de part et d'autre de x
     std::vector<std::string> trees;
     double pier_root = 150, pier_reach = 245, pier_width = 24;
@@ -45,7 +46,7 @@ struct City {
     bool inside(V2 p, double margin = 0) const;
     // Hauteur du sol de la ville, ou kNowhere dans le vide. Sur une rampe, la pente ; sur le ponton, zéro.
     double deck(V2 p) const;
-    bool on_upper(V2 p) const { return p.x >= ux0 && p.x <= ux1 && p.y >= uy0 && p.y <= uy1; }
+    bool on_upper(V2 p) const { return aloft && p.x >= ux0 && p.x <= ux1 && p.y >= uy0 && p.y <= uy1; }
     std::vector<V2> outline(int points) const;
     struct Edge { V3 a, b; };                                              // parapet, à hauteur de hanche
     std::vector<Edge> edges() const;
@@ -64,6 +65,8 @@ private:
     std::vector<uint8_t> reach() const;
 };
 
+// Un plan de ville ou de village. `plots` peut être vide pour un village sans terrain à vendre.
+bool load_city(const Json& plan, const Json& plots, City& out, std::string& error);
 bool load_cities(const Json& table, const Json& plots, const Ronde& ronde, std::vector<City>& out, std::string& error);
 std::string describe(const std::vector<City>& cities);
 
