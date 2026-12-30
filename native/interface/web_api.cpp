@@ -16,7 +16,7 @@ namespace {
 Catalog catalog;
 std::map<std::string, std::unique_ptr<Screen>> screens;
 Screen* now = nullptr;
-std::string in, out, error;
+std::string in, out, error, scene;
 
 void num(double v) {
     if (!std::isfinite(v)) v = 0;
@@ -63,6 +63,7 @@ int ui_open() {
     now = it->second.get();
     now->opened();
     now->reopen();
+    scene.clear();
     return 1;
 }
 // Le texte vaut « quoi\n{json} ».
@@ -113,6 +114,8 @@ const char* ui_poll() {
         for (auto& q : now->cues()) { sep('['); str(q); }
         out += "],\"edit\":";
         str(now->editing());
+        const std::string world = now->scene();
+        if (world != scene) { scene = world; out += ",\"scene\":" + (world.empty() ? "null" : world); }
         out += ",\"closing\":";
         out += now->closing() ? "true}" : "false}";
     } else out += "],\"requests\":[],\"cues\":[],\"edit\":\"\",\"closing\":false}";

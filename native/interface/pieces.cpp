@@ -143,14 +143,15 @@ bool Board::mouse(Mouse event, const std::string& widget) {
     }
     if (event == Mouse::WheelUp || event == Mouse::WheelDown) {
         if (!pooled) zone = widget;                   // le fond d'une liste porte le nom de son groupe
-        if (!focus_.scroll(zone, event == Mouse::WheelUp ? -1 : 1)) return false;
+        const int by = event == Mouse::WheelUp ? -1 : 1;
+        if (!focus_.scroll(zone, by) && (pooled || !wheel(widget, by))) return false;
         hover_.clear();
         refresh();
         return true;
     }
     notice_.clear();
     bool used = false;
-    if (widget == "Fermer" && event == Mouse::Click) { close(); used = true; }
+    if (widget == "Fermer" && event == Mouse::Click) { leave(); used = true; }
     else {
         if (!pooled) { zone = widget; slot = 0; }
         const Zone& z = focus_.zone(zone);

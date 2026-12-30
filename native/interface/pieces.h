@@ -53,7 +53,9 @@ protected:
     virtual bool second(const std::string&, int) { return false; }              // clic droit, appui long ou Alt1 sur une case
     virtual bool key(Act) { return false; }                                     // gestes propres à l'écran, avant les communs
     virtual bool click(const std::string&) { return false; }                    // widget seul, hors de tout groupe
-    virtual bool back() { close(); return true; }
+    virtual void leave() { close(); }                                           // la croix ; un écran peut poser une question avant
+    virtual bool back() { leave(); return true; }
+    virtual bool wheel(const std::string&, int) { return false; }               // molette sur un widget seul : −1 vers le haut, 1 vers le bas
     virtual void moved(const std::string&, int) {}                              // le choix vient de changer
     virtual void wrote(const std::string&, const std::string&) {}               // champ de saisie
     virtual void confirmed(const std::string&, long long) {}                    // réponse oui : étiquette et quantité

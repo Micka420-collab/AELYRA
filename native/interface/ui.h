@@ -104,6 +104,7 @@ public:
     virtual bool slide(const std::string&, double) { return false; }  // réglette touchée, entre 0 et 1
     virtual void answer(const std::string& verb, bool ok, const std::string& reason);
     virtual void refresh() = 0;
+    virtual std::string scene() const { return ""; }                  // ce que montre le monde derrière l'écran, en JSON, pour la page d'essai
     // Données au format des essais et du navigateur. Unreal appelle les fonctions typées de chaque écran.
     // Rend faux, sans rien changer, si `what` ou une valeur est inconnue.
     virtual bool feed(const std::string& what, const Json& data) = 0;

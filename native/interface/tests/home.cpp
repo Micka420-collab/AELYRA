@@ -1,0 +1,360 @@
+#include "../home.h"
+
+#include <cmath>
+
+#include "kit.h"
+
+namespace aelyra::ui::test {
+
+namespace {
+
+bool near(double a, double b) { return std::fabs(a - b) < 1e-9; }
+bool same(const Layout& a, const Layout& b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i) if (a[i].item != b[i].item || !near(a[i].x, b[i].x) || !near(a[i].z, b[i].z) || !near(a[i].yaw, b[i].yaw)) return false;
+    return true;
+}
+HomeRules rules_of(const Json& d) {
+    HomeRules r;
+    for (auto& m : d["meubles"].items) r.furniture[m["id"].str()] = {m["w"].num(), m["d"].num(), m["tapis"].truthy()};
+    r.door_w = d["porte"]["largeur"].num(); r.door_clear = d["porte"]["degagement"].num(); r.most = int(d["maximum"].num());
+    return r;
+}
+
+// Le jugement du C++ est celui de tools/estate/housing.py, raison et arrondis compris.
+void trials(const Case& c, const HomeRules& rules) {
+    int good = 0, bad = 0;
+    for (auto& t : c.data["dispositions"].items) {
+        const Room room{"", "", t["salle"]["largeur"].num(), t["salle"]["profondeur"].num(), int(t["salle"]["maximum"].num()), 0};
+        const Verdict v = check_layout(rules, c.catalog, room, read_layout(t["lignes"]));
+        const std::string what = "disposition " + std::to_string(good + bad) + " : « " + v.reason + " » au lieu de « " + t["raison"].str() + " »";
+        check(v.reason == t["raison"].str(), what);
+        check(!v.ok() || same(v.layout, read_layout(t["range"])), what + ", autre rangement");
+        ++(v.ok() ? good : bad);
+        if (!v.ok()) continue;
+        Json back;
+        check(JsonReader::parse(write_layout(v.layout), back) && same(read_layout(back), v.layout), "une disposition écrite se relit : " + write_layout(v.layout));
+    }
+    check(good >= 150 && bad >= 100, "au moins 300 dispositions, bonnes et mauvaises : " + std::to_string(good) + " et " + std::to_string(bad));
+    check(near(round3(.0625), .062) && near(round3(.1875), .188) && near(round3(-.0625), -.062) && near(round3(2.0005), 2.001) && near(round3(-1.0004), -1), "arrondi au pair, comme Python");
+    check(near(turned(-90), 270) && near(turned(720), 0) && near(turned(359.5), 359.5), "cap ramené entre 0 et 360");
+}
+
+void arrows(Home& v, Act a, int times) { for (int i = 0; i < times; ++i) v.act(a); }
+
+}  // namespace
+
+void home(const Case& c) {
+    const Sheet& sheet = c.sheet;
+    const Json &rules_data = c.data["regles"], &first = c.data["demeures"].items.at(0);
+    check(c.pool("Case") == Home::kCases && c.pool("Onglet") == Home::kTabs && c.pool("Salle") == Home::kRooms && c.pool("Outil") == Home::kTools && c.pool("Geste") == Home::kActs,
+          "demeure : mêmes nombres de cases dans la fiche et le C++");
+    const HomeRules rules = rules_of(rules_data);
+    trials(c, rules);
+
+    Home v(c.catalog);
+    v.refresh();
+    check(v.scene().empty() && on(v, "Case_Vide"), "sans demeure, rien à montrer");
+    check(v.feed("regles", rules_data) && v.feed("demeure", first), "demeure lisible");
+    check(!v.feed("demeure", Json()) && !v.feed("regles", Json()) && !v.feed("viser", Json()), "données illisibles refusées");
+    Json half = first; half.set("salles", Json());
+    check(!v.feed("demeure", half) && v.room() && v.draft().size() == 7, "une demeure sans salle est refusée sans rien changer");
+    verify(v, sheet, "demeure ouverte");
+    const Room& plan = v.room()->plan;
+    check(text(v, "Salle_00_Compte") == "7\u00A0meubles sur 12", "compteur : " + text(v, "Salle_00_Compte"));
+    check(style(v, "Valider_00_Fond") == "Eteint", "rien à valider au départ");
+    v.act(Act::Alt1);
+    check(v.requests().empty() && text(v, "Avis") == "Rien à valider", "valider sans changement ne demande rien");
+    auto last_ok = [&] { return check_layout(rules, c.catalog, plan, v.draft()).ok(); };
+
+    // Au clavier seul : chaque objet possédé s'atteint, se pose, puis tout s'annule.
+    std::set<std::string> owned, seen;
+    for (auto& [id, n] : first["sac"].fields) if (n.num() > 0 && rules.furniture.count(id)) owned.insert(id);
+    for (auto& p : v.draft()) owned.insert(p.item);
+    const Layout start = v.draft();
+    int posed = 0;
+    for (int t = 0; t < 3; ++t) {
+        const int count = v.focus().zone("Case").count;
+        check(count > 0 && !on(v, "Case_Vide"), "onglet " + std::to_string(t) + " garni");
+        v.act(Act::Home);
+        for (int i = 0; i < count; ++i) {
+            check(v.focus().on("Case", i), "case suivante");
+            verify(v, sheet, "case " + std::to_string(i));
+            const bool here = on(v, Focus::name("Geste", 2));
+            for (auto& id : owned) if (c.catalog.item(id).name == text(v, "Fiche_Nom")) seen.insert(id);
+            if (!here) {
+                const std::string name = text(v, "Fiche_Nom");
+                v.act(Act::Accept);
+                check(v.holding() && v.held().yaw >= 0 && c.catalog.item(v.held().item).name == name, "le meuble choisi vient en main : " + name);
+                check(v.verdict().ok(), "une place libre est proposée pour " + name + " : " + v.verdict().reason);
+                verify(v, sheet, "en main " + name);
+                v.act(Act::Accept);
+                check(!v.holding() && v.draft().size() == start.size() + 1 && last_ok(), "posé : " + name);
+                verify(v, sheet, "posé " + name);
+                v.act(Act::PageUp);
+                check(v.draft() == start, "annulé : " + name);
+                ++posed;
+                while (v.focus().zone("Case").at > i) v.act(Act::Left);
+                while (v.focus().zone("Case").at < i) v.act(Act::Right);
+            }
+            if (i + 1 < count) v.act(Act::Right);
+        }
+        v.act(Act::NextTab);
+    }
+    check(seen == owned, "au clavier : " + std::to_string(seen.size()) + " meubles atteints sur " + std::to_string(owned.size()));
+    check(posed > 6, "au clavier : " + std::to_string(posed) + " meubles posés");
+    check(v.requests().empty(), "poser et annuler ne demande rien au serveur");
+
+    // Murs, sols, outils, panneau : tout s'atteint aux flèches.
+    std::set<std::string> zones;
+    v.act(Act::PrevTab);
+    std::mt19937 walk(3);
+    for (int i = 0; i < 900; ++i) { v.act(Act(walk() % 4)); zones.insert(v.focus().current()); }
+    for (const char* z : {"Case", "Outil", "Geste", "Valider", "Salle"}) check(zones.count(z) == 1, std::string("aux flèches : ") + z);
+
+    // Pousser contre un mur s'arrête au contact ; revenir quitte le mur ; la vue change ce que veut dire « à droite ».
+    auto fresh = [&] { v.house(HomeState()); v.feed("demeure", first); v.requests(); v.cues(); };
+    fresh();
+    check(v.show("astral_chair") && text(v, "Fiche_Nom") == c.catalog.item("astral_chair").name, "montrer un meuble posé");
+    v.act(Act::Accept);
+    check(v.holding(), "déplacer");
+    while (std::fabs(v.held().yaw - 90) > 1e-9) v.act(Act::PrevTab);
+    arrows(v, Act::Right, 40);
+    const double wall = plan.w / 2 - rules.furniture.at("astral_chair").d / 2;
+    check(v.held().x <= wall && v.held().x > wall - .0011, "au contact du mur : " + std::to_string(v.held().x));
+    check(v.verdict().reason.find("dépasse") == std::string::npos, "l'aimant garde le meuble dans la salle");
+    v.act(Act::Alt1); v.act(Act::Left);
+    check(v.held().x < wall - .001 && near(std::remainder(v.held().x, .05), 0), "un petit pas revient sur la grille fine");
+    v.act(Act::Alt1); v.act(Act::Left);
+    check(near(std::remainder(v.held().x, .25), 0), "un grand pas revient sur la grille");
+    for (int quarter = 0; quarter < 4; ++quarter) {
+        const Placed was = v.held();
+        v.act(Act::Up);
+        const double dx = v.held().x - was.x, dz = v.held().z - was.z;
+        const bool right[4] = {dz > 0, dx > 0, dz < 0, dx < 0};
+        check(v.camera().quarter == quarter && right[quarter], "« vers le fond » suit la vue " + std::to_string(quarter));
+        v.act(Act::Down);
+        v.act(Act::PageUp);
+    }
+    check(v.camera().quarter == 0, "quatre quarts de tour");
+    v.act(Act::Back);
+    check(!v.holding() && v.draft() == start, "reposer remet le meuble où il était");
+
+    // Sans aimant, un meuble peut sortir : la phrase le dit, le poser est refusé.
+    v.act(Act::Accept); v.act(Act::Alt2);
+    check(near(v.grid(), 0), "aimant coupé");
+    arrows(v, Act::Right, 60);
+    check(v.verdict().reason == c.catalog.item("astral_chair").name + " dépasse du mur", "hors des murs : " + v.verdict().reason);
+    check(text(v, "Etat_Texte") == v.verdict().reason && style(v, "Etat_Texte") == "Refus" && style(v, "Valider_00_Fond") == "Eteint", "la gêne se lit en mots et en couleur");
+    v.act(Act::Accept);
+    check(v.holding() && text(v, "Avis") == v.verdict().reason && v.draft() == start, "un meuble mal placé reste en main");
+    v.act(Act::Alt2); v.act(Act::Back);
+
+    // Viser à la souris : choisir, prendre, suivre, gêner, poser.
+    int table = -1, lamp = -1;
+    for (size_t i = 0; i < start.size(); ++i) { if (start[i].item == "table_coral") table = int(i); if (start[i].item == "quay_lantern") lamp = int(i); }
+    v.aim(start[size_t(lamp)].x, start[size_t(lamp)].z, lamp);
+    v.mouse(Mouse::Click, "Monde");
+    check(!v.holding() && v.sights()[size_t(lamp)].chosen, "un premier clic choisit le meuble visé");
+    v.mouse(Mouse::Click, "Monde");
+    check(v.holding(), "un second clic le prend");
+    v.aim(start[size_t(table)].x, start[size_t(table)].z, -1); v.refresh();
+    check(!v.verdict().ok() && v.verdict().reason.find("touche un autre meuble") != std::string::npos && v.sights()[size_t(table)].blocks, "la table gêne, et se montre");
+    v.mouse(Mouse::Click, "Monde");
+    check(v.holding(), "place prise : le meuble reste en main");
+    v.mouse(Mouse::WheelDown, "Monde");
+    check(near(v.held().yaw, 15), "la molette tourne le meuble en main");
+    v.aim(3.1, -2.3, -1); v.mouse(Mouse::Click, "Monde");
+    check(!v.holding() && near(v.draft()[size_t(lamp)].x, 3) && near(v.draft()[size_t(lamp)].z, -2.25), "posé sur la grille, là où l'on vise");
+    verify(v, sheet, "posé à la souris");
+    v.aim(3.1, -2.35, lamp); check(v.lift(lamp), "saisi par le bord");
+    v.aim(3.1, -2.35, -1); check(v.held() == v.draft()[size_t(lamp)], "un meuble saisi ne saute pas sous la souris");
+    v.mouse(Mouse::Second, "Monde"); check(!v.holding(), "un clic droit repose");
+    v.aim(0, -plan.d / 2 + .5, -1); v.show("quay_lantern"); v.act(Act::Accept);
+    v.aim(0, -plan.d / 2 + .5, -1); v.refresh();
+    check(v.verdict().reason.find("bloque la porte") != std::string::npos, "la porte reste libre");
+    v.act(Act::Back);
+
+    // Une bannière se colle au mur visé et lui tourne le dos.
+    check(v.show("banner_unbound"), "bannière dans le sac");
+    v.act(Act::Accept);
+    v.aim(-plan.w / 2 + .1, 1, -1);
+    check(near(v.held().yaw, 270) && v.held().x < -plan.w / 2 + .06 && v.verdict().ok(), "bannière adossée à gauche");
+    v.aim(1.5, plan.d / 2, -1);
+    check(near(v.held().yaw, 180) && v.held().z > plan.d / 2 - .06, "bannière adossée au fond");
+    v.act(Act::Back);
+    const std::string cell = Focus::name("Case", v.focus().zone("Case").at % Home::kCases);
+    v.aim(-4, -2, -1);
+    check(!v.grab(cell).empty() && v.drop(cell, "Monde") && !v.holding() && v.draft().size() == start.size() + 1, "glissée du catalogue jusqu'au mur");
+    check(v.grab("Salle_00").empty() && !v.drop(cell, "Outil_00"), "rien d'autre ne se glisse");
+
+    // Valider : une seule demande, qui porte toute la disposition.
+    const int n = v.changes();
+    check(n == 2 && text(v, "Etat_Texte") == "2\u00A0changements à valider", "changements comptés : " + text(v, "Etat_Texte"));
+    v.requests();
+    v.act(Act::Alt1);
+    auto r = v.requests();
+    check(r.size() == 1 && r[0].verb == "estate.furnish" && r[0].args.size() == 3 && r[0].args[0] == first["id"].str() && r[0].args[1] == plan.id, "une seule demande d'aménagement");
+    Json sent;
+    check(JsonReader::parse(r[0].args[2], sent) && same(read_layout(sent), v.draft()), "la demande porte toute la disposition");
+    v.answer("estate.furnish", false, "Il manque : Lampe");
+    check(text(v, "Avis") == "Il manque : Lampe" && v.changes() == n, "un refus du serveur garde le brouillon");
+    Json after = first;
+    {
+        Json rooms = after["salles"], main = rooms.items[0], bag = after["sac"];
+        main.set("disposition", sent); rooms.items[0] = main; after.set("salles", rooms);
+        Json less = bag["banner_unbound"]; less.number -= 1; bag.set("banner_unbound", less); after.set("sac", bag);
+    }
+    check(v.feed("demeure", after), "nouvel état du serveur"); v.answer("estate.furnish", true, "");
+    check(!v.changes() && text(v, "Avis").find("8\u00A0meubles") != std::string::npos && style(v, "Valider_00_Fond") == "Eteint", "tout est validé : " + text(v, "Avis"));
+    verify(v, sheet, "validé");
+
+    // Quitter ou changer de salle avec un brouillon pose la question, et « Rester » est le choix de départ.
+    fresh();
+    v.show("table_coral"); v.act(Act::Alt3);
+    check(v.draft().size() == start.size() - 1 && v.left("table_coral") == static_cast<long long>(first["sac"]["table_coral"].num()) + 1, "ranger rend le meuble au sac");
+    for (int way = 0; way < 2; ++way) {
+        if (way) v.mouse(Mouse::Click, "Fermer"); else v.act(Act::Back);
+        check(v.dialog().open && v.dialog().danger && v.dialog().at == 1 && !v.closing(), "quitter demande confirmation");
+        verify(v, sheet, "question de sortie");
+        v.act(Act::Accept);
+        check(!v.closing() && v.changes() == 1, "rester garde le brouillon");
+    }
+    v.act(Act::Back); v.act(Act::Left); v.act(Act::Accept);
+    check(v.closing() && !v.changes(), "abandonner ferme et oublie le brouillon");
+    v.opened(); v.act(Act::Back);
+    check(v.closing(), "sans changement, l'écran se ferme sans question");
+    v.opened();
+
+    // L'historique est borné, et se rejoue dans les deux sens.
+    v.show("quay_lantern");
+    for (int i = 0; i < Home::kHistory + 9; ++i) { v.act(Act::Accept); v.act(i % 2 ? Act::Left : Act::Right); v.act(Act::Accept); check(last_ok(), "brouillon permis"); }
+    const Layout far = v.draft();
+    int undone = 0;
+    while (style(v, "Outil_00_Fond") != "Eteint" && undone < 99) { v.act(Act::PageUp); ++undone; }
+    check(undone == Home::kHistory, "historique borné : " + std::to_string(undone));
+    while (undone-- > 0) v.act(Act::PageDown);
+    check(v.draft() == far && style(v, "Outil_01_Fond") == "Eteint", "tout se rétablit");
+    v.act(Act::PageDown);
+    check(text(v, "Avis") == "Aucune action à rétablir", "bout de l'historique annoncé");
+
+    // Salles : bâtir annonce le prix et y mène ; sans or, la raison du serveur.
+    fresh();
+    const Json& loft = first["salles"].items.at(1);
+    v.mouse(Mouse::Click, "Salle_01");
+    check(v.dialog().open && v.dialog().text.find(number(static_cast<long long>(loft["prix"].num()))) != std::string::npos, "prix de la salle annoncé : " + v.dialog().text);
+    verify(v, sheet, "question de la salle");
+    v.act(Act::Accept);
+    r = v.requests();
+    check(r.size() == 1 && r[0].verb == "estate.room" && r[0].args == std::vector<std::string>({first["id"].str(), loft["id"].str()}), "salle demandée");
+    Json grown = first;
+    { Json rooms = grown["salles"]; Json yes; yes.kind = Json::Bool; yes.flag = true; rooms.items[1].set("batie", yes); rooms.items[1].set("murs", rules_data["murs"].items[0]["id"]); rooms.items[1].set("sols", rules_data["sols"].items[0]["id"]); grown.set("salles", rooms); }
+    v.feed("demeure", grown); v.answer("estate.room", true, "");
+    check(v.room()->plan.id == loft["id"].str() && v.draft().empty(), "la salle neuve s'ouvre, vide");
+    verify(v, sheet, "salle neuve");
+    v.show("rib_chest"); v.act(Act::Accept); v.act(Act::Accept);
+    v.mouse(Mouse::Click, "Salle_00");
+    check(v.dialog().open && v.dialog().danger, "changer de salle avec un brouillon demande confirmation");
+    v.act(Act::Left); v.act(Act::Accept);
+    check(v.room()->plan.id == plan.id && !v.changes(), "retour à la première salle");
+    Json poor = first, few = first["or"]; few.number = 3; poor.set("or", few); poor.set("caisse", few);
+    v.feed("demeure", poor); v.mouse(Mouse::Click, "Salle_01");
+    check(!v.dialog().open && text(v, "Avis") == "Or insuffisant", "salle trop chère : refus expliqué");
+
+    // Murs et sols : le prix montré est celui de la finition, et l'aperçu ne coûte rien.
+    fresh();
+    while (style(v, "Onglet_03_Fond") != "Choisi") v.act(Act::NextTab);
+    const size_t finishes = rules_data["murs"].items.size() + rules_data["sols"].items.size();
+    check(size_t(v.focus().zone("Case").count) == finishes, "toutes les finitions");
+    int free = 0, paid = 0;
+    for (size_t i = 0; i < finishes; ++i) {
+        const bool walls = i < rules_data["murs"].items.size();
+        const Json& f = walls ? rules_data["murs"].items[i] : rules_data["sols"].items[i - rules_data["murs"].items.size()];
+        const bool worn = f["id"].str() == first["salles"].items[0][walls ? "murs" : "sols"].str();
+        check((walls ? v.look().walls : v.look().floors) == f["id"].str() && v.look().preview == !worn, "aperçu de " + f["nom"].str());
+        v.act(Act::Accept);
+        if (worn) { check(!v.dialog().open && !text(v, "Avis").empty() && v.requests().empty(), "finition déjà posée"); ++free; }
+        else {
+            check(v.dialog().open && (v.dialog().text + v.dialog().yes).find(number(static_cast<long long>(f["prix"].num())) + "\u00A0or") != std::string::npos, "prix annoncé : " + v.dialog().text);
+            v.act(Act::Accept);
+            r = v.requests();
+            check(r.size() == 1 && r[0].verb == "estate.style" && r[0].args == std::vector<std::string>({first["id"].str(), plan.id, walls ? "walls" : "floors", f["id"].str()}), "finition demandée");
+            ++paid;
+        }
+        verify(v, sheet, "finition " + f["nom"].str());
+        v.act(Act::Right);
+    }
+    check(free == 2 && paid == int(finishes) - 2, "finitions neuves gratuites, les autres payées");
+
+    // Sac trop court, salle pleine, droit manquant, coffre de guilde vide.
+    fresh();
+    v.show("rib_chest"); v.act(Act::Accept); v.act(Act::Accept);
+    Json bare = first, none; none.kind = Json::Object; bare.set("sac", none);
+    v.feed("demeure", bare); v.act(Act::Alt1);
+    check(v.requests().empty() && text(v, "Avis") == "Il manque : " + c.catalog.item("rib_chest").name, "meuble vendu entre-temps : " + text(v, "Avis"));
+    fresh();
+    for (int guard = 0; guard < 60 && int(v.draft().size()) < plan.most; ++guard) { v.act(guard % 7 == 6 ? Act::NextTab : Act::Right); if (v.focus().on("Case") && !on(v, "Geste_02") && on(v, "Geste_01")) { v.act(Act::Accept); if (v.holding()) v.act(Act::Accept); } }
+    check(int(v.draft().size()) == plan.most && last_ok(), "salle remplie : " + std::to_string(v.draft().size()));
+    for (int guard = 0; guard < 60 && (on(v, "Geste_02") || !v.focus().on("Case") || style(v, "Onglet_03_Fond") == "Choisi"); ++guard) v.act(guard % 9 == 8 ? Act::NextTab : Act::Right);
+    v.act(Act::Accept);
+    check(!v.holding() && text(v, "Avis") == "Trop de meubles pour cette pièce", "salle pleine : " + text(v, "Avis"));
+    Json guest = first, no; no.kind = Json::Bool; guest.set("decorer", no); guest.set("batir", no);
+    v.house(HomeState()); v.feed("demeure", guest); v.act(Act::Accept);
+    check(!v.holding() && text(v, "Avis") == "Tu n’as pas ce droit ici" && style(v, "Geste_00_Fond") == "Eteint", "droit manquant : " + text(v, "Avis"));
+    v.mouse(Mouse::Click, "Salle_01"); check(!v.dialog().open, "bâtir demande le droit de bâtir");
+    bool guild = false;
+    for (auto& d : c.data["demeures"].items) {
+        check(v.feed("demeure", d), "demeure " + d["nom"].str());
+        for (int t = 0; t < Home::kTabs; ++t) { verify(v, sheet, d["nom"].str() + ", onglet " + std::to_string(t)); check((v.focus().zone("Case").count == 0) == on(v, "Case_Vide"), "un onglet vide le dit"); v.act(Act::NextTab); }
+        guild = guild || d["guilde"].truthy();
+    }
+    check(guild, "une demeure de guilde parmi les essais");
+
+    // Recherche et favoris.
+    fresh();
+    v.act(Act::Alt2); check(v.editing() == "Recherche", "la recherche prend la main");
+    v.type("Recherche", "bannière"); check(v.focus().zone("Case").count >= 4, "chercher « bannière »");
+    v.type("Recherche", "zzz"); check(on(v, "Case_Vide"), "recherche sans résultat");
+    v.act(Act::Back); check(!v.closing() && text(v, "Recherche").empty(), "Échap efface d'abord la recherche");
+    v.show("trophy_plinth"); v.requests();
+    v.act(Act::Right); v.act(Act::Left); while (!v.focus().on("Geste")) v.act(v.focus().on("Case") ? Act::Up : v.focus().on("Outil") ? Act::Right : Act::Up);
+    v.act(Act::Up); if (!v.focus().on("Geste")) v.act(Act::Down);
+    while (v.focus().on("Geste") && v.focus().zone("Geste").at < 1) v.act(Act::Down);
+    v.act(Act::Accept);
+    r = v.requests();
+    check(r.size() == 1 && r[0].verb == "preferer_meuble" && r[0].args == std::vector<std::string>({"trophy_plinth", "1"}), "favori gardé par l'hôte");
+    verify(v, sheet, "favori");
+
+    // Ce que lit le monde : un texte JSON valable, et les mêmes meubles que le brouillon.
+    fresh();
+    v.show("sun_rug"); v.act(Act::Accept); arrows(v, Act::Left, 2);
+    Json world;
+    check(JsonReader::parse(v.scene(), world) && world["meubles"].items.size() == v.draft().size() && near(world["salle"]["largeur"].num(), plan.w), "scène lisible");
+    int held = 0;
+    for (auto& m : world["meubles"].items) if (m["tenu"].truthy()) { ++held; check(near(m["x"].num(), v.held().x) && m["choisi"].truthy(), "le meuble en main est à sa place du moment"); }
+    check(held == 1, "un seul meuble en main");
+    v.act(Act::Back);
+
+    std::mt19937 dice(c.seed);
+    auto roll = [&](double m) { return (double(dice() % 2001) / 1000 - 1) * m; };
+    shake(v, c, dice, 3000, "demeure au hasard", {"", "bannière", "tapis", "zzz", "é"}, [&] {
+        const Room& now = v.room()->plan;
+        check(check_layout(rules, c.catalog, now, v.draft()).ok(), "le brouillon reste toujours permis");
+        for (auto& id : owned) check(v.left(id) >= 0, "jamais plus de meubles que possédés : " + id);
+        check(v.look().walls.size() && v.sights().size() <= size_t(now.most) + 1, "monde cohérent");
+        const unsigned k = unsigned(dice() % 24);
+        if (k < 9) { v.aim(roll(now.w / 2 + .5), roll(now.d / 2 + .5), int(dice() % 14) - 2); v.refresh(); }
+        else if (k == 9) v.aim_away();
+        else if (k == 10) { v.lift(int(dice() % 14) - 1); v.refresh(); }
+        else if (k == 11 && dice() % 6 == 0) v.feed("demeure", dice() % 3 ? first : grown);
+        const auto asked = v.requests();
+        for (auto& q : asked) {
+            if (q.verb != "estate.furnish") continue;
+            Json rows;
+            check(JsonReader::parse(q.args[2], rows) && check_layout(rules, c.catalog, now, read_layout(rows)).ok(), "une disposition demandée est toujours permise");
+        }
+        for (auto& [w, change] : v.view().all()) if (w.second == Prop::Text && w.first == "Avis") check(change.text.find("  ") == std::string::npos, "phrase propre");
+    });
+}
+
+}  // namespace aelyra::ui::test
