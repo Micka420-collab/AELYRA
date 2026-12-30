@@ -95,6 +95,13 @@ class Reglages(unittest.TestCase):
         for text in words:
             self.assertNotRegex(text.lower(), r"\d+\s*(images|fps|i/s)|fluide|garanti", text)
 
+    def test_short_texts_hold_in_their_card(self):
+        """Deux lignes au plus dans une carte, même en très grand texte : environ 42 signes par ligne."""
+        t = self.table
+        groups = {g["id"] for g in t["groupes"] if g["onglet"] not in ("image", "commandes")}
+        for text in [n["texte"] for n in t["niveaux"]] + [r["aide"] for r in t["reglages"] if r["groupe"] in groups]:
+            self.assertLessEqual(len(text), 84, text)
+
     def test_the_subtitle_sample_is_a_real_line(self):
         sample = self.table["exemple"]
         lines = "".join(p.read_text("utf-8") for p in (ROOT / "design/data/quest_scripts").rglob("*.json"))

@@ -34,6 +34,7 @@ export default {
   demarrer(jeu, donnees) {
     this.d = donnees;
     jeu.feed("table", donnees.table);
+    if (globalThis.document) donnees.table.onglets.forEach((_, i) => { const o = jeu.widget(`Onglet_0${i}`); o.classList.add("suit"); o.style.setProperty("--n", i); });
     this.brancher(jeu, donnees.machine);
   },
   brancher(jeu, nom) {                                      // une autre machine : ses limites et ses valeurs de départ

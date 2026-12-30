@@ -80,7 +80,7 @@ bool Settings::table(const Json& t) {
         s.kind = kind == "bascule" ? Setting::Kind::Toggle : kind == "reglette" ? Setting::Kind::Range : Setting::Kind::Choice;
         s.low = int(r["min"].num()); s.high = int(r["max"].num()); s.step = std::max(1, int(r["pas"].num(1)));
         s.quality = r["valeurs"].str() == "niveaux"; s.screen = r["valeurs"].str() == "machine";
-        for (auto& v : r["valeurs"].items) s.values.push_back({v["id"].str(), v["nom"].str(), "", v["unreal"].str()});
+        for (auto& v : r["valeurs"].items) s.values.push_back({v["id"].str(), v["nom"].str(), r["precisions"][v["id"].str()].str(), v["unreal"].str()});
         if (s.quality) for (auto& l : levels) s.values.push_back({l.id, l.name, r["precisions"][l.id].str(), l.id});
         const Json& d = r["depend"];
         s.needs = d["cle"].str(); s.needs_text = d["raison"].str(); s.needs_lock = d["bloque"].truthy(); s.needs_except = d.find("sauf") != nullptr;
@@ -149,7 +149,9 @@ bool Settings::values(const std::map<std::string, std::string>& now) {
         if (!s) return false;
         if (s->kind == Setting::Kind::Range ? !whole(v, s->low, s->high, n) : s->screen ? !is_screen(v) : !has(ids(*s), v)) return false;
     }
+    const bool fresh = now_values_.empty();
     for (auto& [key, v] : now) now_values_[key] = v;
+    if (fresh && capture_ < 0 && !dialog().open) home();         // le profil en cours n'était pas encore connu
     return true;
 }
 
@@ -689,7 +691,7 @@ void Settings::draw_profiles() {
         view_.text(w + "_Texte", l.text);
         view_.shown(w + "_Coche", chosen);
         view_.text(w + "_Etat", !chosen ? "" : adjusted(now) ? "Choisi, détail modifié" : "Choisi");
-        view_.style(w + "_Fond", chosen ? (lit("Profil", i) ? "ChoisiVif" : "Choisi") : lit("Profil", i) ? "Vif" : "Normal");
+        view_.style(w + "_Lueur", chosen ? (lit("Profil", i) ? "ChoisiVif" : "Choisi") : lit("Profil", i) ? "Vif" : "Normal");
     }
 }
 
@@ -733,7 +735,7 @@ void Settings::draw_rows(const std::string& zone, int count, int run, bool card)
         view_.shown(w, s != nullptr);
         if (!s) continue;
         const bool here = zone_ == zone && at_ == i && device_ != Device::Touch;
-        view_.style(w + "_Fond", here ? (focus_.on(zone) ? "Choisi" : "ChoisiLoin") : lit(zone, i) ? "Survol" : "Normal");
+        view_.style(w + "_Lueur", here ? (focus_.on(zone) ? "Choisi" : "ChoisiLoin") : lit(zone, i) ? "Survol" : "Normal");
         view_.text(w + "_Nom", s->name);
         view_.style(w + "_Nom", blocked(*s).empty() ? "Normal" : "Eteint");
         view_.shown(w + "_Marque", !value(s->key).empty() && value(s->key) != origin(s->key));
@@ -755,7 +757,8 @@ void Settings::draw_acts(const std::string& zone) {
             const std::string look = fixed ? "Fixe" : twice ? "Conflit" : empty ? "Vide" : "Normal";
             view_.text(w + "_Texte", fixed ? a.stick : (twice ? "! " : "") + label(key, value(key)));
             view_.style(w + "_Texte", look);
-            view_.style(w + "_Fond", lit(zone, i * 2 + column) ? "Vif" : fixed || empty ? "Vide" : "Normal");
+            view_.style(w + "_Fond", fixed || empty ? "Vide" : "Normal");
+            view_.shown(w + "_Lueur", lit(zone, i * 2 + column));
         }
     }
 }
@@ -806,6 +809,12 @@ void Settings::draw_panel() {
         if (now != was && !was.empty()) d.facts.push_back({s->quality ? "Dans ton profil" : "Au départ", label(key, was), 0});
         d.text = s->help;
         for (auto& v : s->values) if (v.id == now && !v.text.empty()) d.text += "\n" + v.text;
+        const std::vector<std::string> all = ids(*s);
+        if (s->kind == Setting::Kind::Choice && !s->quality && all.size() > 1) {
+            std::vector<std::string> names;
+            for (auto& v : all) names.push_back(label(key, v));
+            d.text += "\nAu choix : " + joined(names, names.size()) + ".";
+        }
         d.warning = blocked(*s);
         if (d.warning.empty() && !s->needs.empty() && has(s->needs_values, value(s->needs)) == s->needs_except) d.warning = s->needs_text;
         auto no = machine_.impossible.find(key);
