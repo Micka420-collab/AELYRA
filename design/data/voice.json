@@ -7,6 +7,17 @@
     "push_to_talk": true,
     "recording": "never",
     "transcription": "opt_in_on_listener_device_only",
+    "channels": [
+      "near",
+      "party",
+      "guild"
+    ],
+    "minors": {
+      "open_from": 15,
+      "below": "parent",
+      "unknown": "closed",
+      "note": "Décision du projet, 2026-12-30. L’âge ne se règle qu’ici : le service des comptes en tire un permis, et le reste du jeu ne connaît jamais l’âge."
+    },
     "modes": [
       {
         "id": "whisper",

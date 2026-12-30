@@ -156,7 +156,7 @@ class StormTest(Rare):
             "dungeon.ready": lambda: ("dg_absent_house",), "dungeon.enter": lambda: ("dg_absent_house", False), "tide.reach": lambda: (any_(seen),),
             "works.give": lambda: ((g.works.current() or {"id": "rien"})["id"], 5), "market.shop": lambda: (item, 1), "feast.fit": lambda: (part["id"] if part else "rien",), "feast.light": lambda: (1,),
             "trail.claim": lambda: (next(iter(RULES.uniques)),), "voice.set": lambda: (rng.random() < .8, rng.random() < .7), "voice.mute": lambda: (mate, rng.random() < .2), "voice.block": lambda: (mate, rng.random() < .1),
-            "voice.talk": lambda: (rng.choice(("speech", "whisper", "shout")),), "voice.report": lambda: (any_(g.voice.heard.get(who, ()), mate),),
+            "voice.talk": lambda: (rng.choice(("speech", "whisper", "shout")), *rng.choice(((), ("near",), ("party",), ("guild",)))), "voice.report": lambda: (any_(g.voice.heard.get(who, ()), mate),),
         }.get(command)
         if args is None:
             letters = COMMANDS[command][2]

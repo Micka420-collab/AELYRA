@@ -57,7 +57,7 @@ COMMANDS = {
     "feast.fit": ("feast", "fit", "s"), "feast.light": ("feast", "light", "i"),
     "trail.claim": ("trails", "claim", "s"),
     "voice.set": ("voice", "set_voice", "bb"), "voice.mute": ("voice", "set_mute", "sb"), "voice.block": ("voice", "set_block", "sb"),
-    "voice.talk": ("voice", "talk", "s"), "voice.hush": ("voice", "hush", ""), "voice.report": ("voice", "report", "s"),
+    "voice.talk": ("voice", "talk", "s/s"), "voice.hush": ("voice", "hush", ""), "voice.report": ("voice", "report", "s"),
 }
 CHECKS = {
     "s": lambda v: type(v) is str and 0 < len(v) <= 80, "i": lambda v: type(v) is int and abs(v) <= MAX_AMOUNT, "b": lambda v: type(v) is bool,
