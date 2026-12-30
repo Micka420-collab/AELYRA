@@ -1,0 +1,19 @@
+{
+ "lot": "feuillages-01",
+ "cote": 2048,
+ "date": "2026-12-30",
+ "modeles": {
+  "ErableRouge": {"source": "LeafSet027", "page": "https://ambientcg.com/a/LeafSet027", "genre": "feuillage", "gain": [1, 1, 1], "saturation": 1,
+   "zip": {"bytes": 35349680, "sha256": "1635897233180dfa048f3fca02780cb507996786d917da4c29c7baef29f31554"},
+   "usage": "Rameaux des érables rouges du quai", "forme": "rameau", "queue": "bas", "teinte": [[52, 7, 9], [158, 26, 20], [226, 92, 40]],
+   "feuille_m": 0.105, "cellule_m": 0.42, "opposees": true, "ecorce": [0.30, 0.20, 0.17], "graine": 11, "longueurs_m": [0.65, 0.85, 1.0, 1.2]},
+  "Hetre": {"source": "LeafSet024", "page": "https://ambientcg.com/a/LeafSet024", "genre": "feuillage", "gain": [0.86, 0.9, 0.7], "saturation": 1.05,
+   "zip": {"bytes": 48645223, "sha256": "afc5e98c728d8550bc609218eb7b92c3e5aa47c4d449337efc479d1b95f55f06"},
+   "usage": "Rameaux verts des grands arbres", "forme": "rameau", "queue": "bas", "teinte": null,
+   "feuille_m": 0.075, "cellule_m": 0.42, "opposees": false, "ecorce": [0.33, 0.28, 0.23], "graine": 23, "longueurs_m": [0.65, 0.85, 1.0, 1.2]},
+  "Lierre": {"source": "LeafSet029", "page": "https://ambientcg.com/a/LeafSet029", "genre": "feuillage", "gain": [0.72, 0.78, 0.66], "saturation": 0.85,
+   "zip": {"bytes": 33141693, "sha256": "210898ba5061b6c275636f55900e1812619e99c934ec05f021af21b86e543313"},
+   "usage": "Lianes pendantes des murs, des arches et de la carapace", "forme": "liane", "queue": "gauche", "teinte": null,
+   "feuille_m": 0.065, "cellule_m": 0.42, "opposees": false, "ecorce": [0.30, 0.24, 0.17], "graine": 37, "longueurs_m": [1.0, 3.0, 8.0]}
+ }
+}

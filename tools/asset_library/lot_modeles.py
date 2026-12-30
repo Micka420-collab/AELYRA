@@ -176,7 +176,7 @@ def manifeste(spec, dossier):
                 usage=r['usage'], genre=r['genre'], bytes=chemin.stat().st_size, sha256=empreinte(chemin),
                 triangles=principal['triangles'], taille_m=dict(largeur=x[0], hauteur=x[1], profondeur=x[2]),
                 collisions=sorted(n for n in contenu if n.startswith('UCX_')), matieres=principal['matieres'],
-                nanite=r['genre'] == 'opaque', licence='CC0-1.0', source='https://polyhaven.com/a/' + r['source'],
+                nanite=r['genre'] == 'opaque', licence='CC0-1.0', source=r.get('page', 'https://polyhaven.com/a/' + r['source']),
                 provenance=recu['provenance'])
     ecrire_atomique(dossier / 'modeles.json', ecrire_json(bilan))
     return bilan
@@ -201,7 +201,7 @@ def controler(spec, dossier):
             erreurs.append(f'{nom} : {e}')
             continue
         principal = contenu[nom]
-        if not 12 <= principal['triangles'] <= TRIANGLES_MAX[m['genre']]:
+        if not (4 if '_LOD' in nom else 12) <= principal['triangles'] <= TRIANGLES_MAX[m['genre']]:
             erreurs.append(f'{nom} : {principal["triangles"]} triangles')
         if not {'NORMAL', 'POSITION', 'TEXCOORD_0'} <= set(principal['attributs']):
             erreurs.append(f'{nom} : normales ou UV absentes')
@@ -209,7 +209,7 @@ def controler(spec, dossier):
             erreurs.append(f'{nom} : matériau inconnu')
         if abs(principal['bas'][1]) > 0.002 and m['genre'] == 'opaque':
             erreurs.append(f'{nom} : le pivot n’est pas au sol')
-        if not 0.02 <= max(m['taille_m'].values()) <= 8:
+        if not 0.02 <= max(m['taille_m'].values()) <= 9:
             erreurs.append(f'{nom} : échelle douteuse {m["taille_m"]}')
         ucx = [n for n in contenu if n != nom]
         if any(not re.fullmatch(f'UCX_{nom}_[0-9]{{2}}', n) for n in ucx) or bool(ucx) != (m['genre'] == 'opaque'):
@@ -233,7 +233,7 @@ def controler(spec, dossier):
         elif m['genre'] == 'feuillage' and nom + '_LOD2' not in bilan['modeles']:
             erreurs.append(f'{nom} : niveaux de détail absents')
     for nom, m in bilan['matieres'].items():
-        if set(m['textures']) != {'Couleur', 'Normale', 'ORM'}:
+        if set(m['textures']) - {'Translucidite'} != {'Couleur', 'Normale', 'ORM'}:
             erreurs.append(f'{nom} : cartes {sorted(m["textures"])}')
         for f in m['textures'].values():
             chemin = dossier / 'textures-modeles' / chemin_relatif(f['fichier'])
