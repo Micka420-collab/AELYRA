@@ -9,6 +9,7 @@
 #include "AelyraRealmSubsystem.generated.h"
 
 class AAelyraBody;
+class AAelyraCharacter;
 class UAelyraInteractableComponent;
 class UAelyraProfileComponent;
 namespace aelyra { class Library; class Realm; struct Note; struct Spot; }
@@ -33,6 +34,8 @@ public:
 	virtual TStatId GetStatId() const override;
 
 	// -- serveur : joueurs
+	// Vrai si la zone n'est pas encore ouverte : elle appellera ce personnage dès qu'elle le sera.
+	bool Expect(AAelyraCharacter* Body);
 	bool Join(AAelyraBody* Body, const FAelyraSheet& Sheet, UAelyraProfileComponent* Profile, FString& Why);
 	void Leave(AAelyraBody* Body);
 	bool UseAbility(AAelyraBody* Body, FName Ability, AAelyraBody* Target, const FVector* Point, FString& Why);
@@ -63,8 +66,10 @@ protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 private:
+	void Open(UWorld& InWorld);
 	TSharedPtr<const aelyra::Library> Library;
 	TPimplPtr<aelyra::Realm> Realm;
+	TArray<TWeakObjectPtr<AAelyraCharacter>> Early;  // pris en main avant l'ouverture de la zone
 	TMap<uint32, TWeakObjectPtr<AAelyraBody>> Bodies;
 	TMap<uint32, TWeakObjectPtr<UAelyraProfileComponent>> Profiles;
 	TMap<FName, TWeakObjectPtr<UAelyraInteractableComponent>> Things;

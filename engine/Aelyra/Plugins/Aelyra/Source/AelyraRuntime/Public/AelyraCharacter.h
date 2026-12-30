@@ -17,6 +17,7 @@ public:
 	virtual void UnPossessed() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual FText Title() const override;
+	void Enter();
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Aelyra") TObjectPtr<USpringArmComponent> Arm;

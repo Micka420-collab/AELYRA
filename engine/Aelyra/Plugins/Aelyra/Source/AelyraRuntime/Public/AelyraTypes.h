@@ -20,13 +20,13 @@ enum class EAelyraKind : uint8
 };
 
 USTRUCT(BlueprintType)
-struct FAelyraStatus
+struct FAelyraStatusRow
 {
 	GENERATED_BODY()
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") EAelyraStatus Kind = EAelyraStatus::None;
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Until = 0;  // heure du serveur
 
-	bool operator==(const FAelyraStatus& O) const { return Kind == O.Kind && FMath::IsNearlyEqual(Until, O.Until, .02f); }
+	bool operator==(const FAelyraStatusRow& O) const { return Kind == O.Kind && FMath::IsNearlyEqual(Until, O.Until, .02f); }
 };
 
 // Geste en cours, pour la barre d'incantation et l'annonce des coups de créature.

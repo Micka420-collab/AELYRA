@@ -45,6 +45,7 @@ void AAelyraPlayerController::AcknowledgePossession(APawn* Body)
 void AAelyraPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
+	if (!GetLocalPlayer()) return;  // personne au clavier : essai automatique
 	UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(InputComponent);
 	UEnhancedInputLocalPlayerSubsystem* Local = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
 	if (!Input || !Local)

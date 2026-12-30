@@ -1,5 +1,6 @@
 #include "AelyraRealmSubsystem.h"
 
+#include "AelyraCharacter.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraCreature.h"
 #include "AelyraData.h"
@@ -43,9 +44,22 @@ TStatId UAelyraRealmSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_ST
 void UAelyraRealmSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	const TArray<TWeakObjectPtr<AAelyraCharacter>> Waiting = MoveTemp(Early);
 	if (InWorld.GetNetMode() == NM_Client) return;
 	Library = FAelyraData::Share();
-	if (!Library) return;
+	if (Library) Open(InWorld);
+	for (const TWeakObjectPtr<AAelyraCharacter>& Body : Waiting) if (Body.IsValid()) Body->Enter();
+}
+
+bool UAelyraRealmSubsystem::Expect(AAelyraCharacter* Body)
+{
+	if (Realm || GetWorldRef().HasBegunPlay()) return false;
+	Early.AddUnique(Body);
+	return true;
+}
+
+void UAelyraRealmSubsystem::Open(UWorld& InWorld)
+{
 	aelyra::Host Host;
 	Host.drives = true;
 	Host.clear = [this](const aelyra::Spot& From, const aelyra::Spot& To) { return Sees(From, ToVector(To), nullptr); };
@@ -67,9 +81,9 @@ void UAelyraRealmSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		if (!Settle(Settings->Place, Why)) UE_LOG(LogAelyra, Error, TEXT("Lieu « %s » refusé : %s"), *Settings->Place.ToString(), *Why);
 	}
 	// Objets posés par la carte avant le démarrage de la zone.
-	TArray<TWeakObjectPtr<UAelyraInteractableComponent>> Waiting;
-	Things.GenerateValueArray(Waiting);
-	for (const TWeakObjectPtr<UAelyraInteractableComponent>& Thing : Waiting) if (Thing.IsValid()) Register(Thing.Get());
+	TArray<TWeakObjectPtr<UAelyraInteractableComponent>> Placed;
+	Things.GenerateValueArray(Placed);
+	for (const TWeakObjectPtr<UAelyraInteractableComponent>& Thing : Placed) if (Thing.IsValid()) Register(Thing.Get());
 }
 
 void UAelyraRealmSubsystem::Deinitialize()

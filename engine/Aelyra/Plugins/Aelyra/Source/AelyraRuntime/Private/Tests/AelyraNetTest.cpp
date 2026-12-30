@@ -129,7 +129,9 @@ bool FAelyraPredictionTest::RunTest(const FString&)
 	TestTrue(*FString::Printf(TEXT("même arrivée des deux côtés (écart %.1f cm)"), Gap()), Gap() < 6);
 
 	// Paquets perdus et retardés pendant course et esquives : l'écart se referme toujours.
-	double Worst = 0;
+	double Worst = 0, Travelled = 0;
+	FVector Last = One.Client->GetActorLocation();
+	const int32 Corrected = One.Client->GetMovement()->GetCorrections();
 	for (int32 Tick = 0; Tick < 900; ++Tick)
 	{
 		const double Turn = Tick * .01;
@@ -139,10 +141,14 @@ bool FAelyraPredictionTest::RunTest(const FString&)
 		if (Tick % 11 == 3) Worlds.TickServerAndDrop(); else Worlds.TickServer();
 		if (Tick % 13 == 5) Worlds.TickClientsAndDrop(); else Worlds.TickClients();
 		Worst = FMath::Max(Worst, Gap());
+		Travelled += FVector::Dist2D(Last, One.Client->GetActorLocation());
+		Last = One.Client->GetActorLocation();
+		if (Tick % 150 == 0) AddInfo(FString::Printf(TEXT("pas %d : client %s, serveur %s, marche %.0f, course %.2f, élan %d, sol %d, vie %.0f"), Tick, *Last.ToCompactString(), *One.Server->GetActorLocation().ToCompactString(), One.Client->GetCombat()->WalkSpeed, One.Client->GetCombat()->SprintRate, One.Client->GetMovement()->IsLunging(), One.Client->GetMovement()->IsMovingOnGround(), One.Client->GetCombat()->Health));
 	}
 	One.Client->GetMovement()->Sprint(false);
 	Worlds.TickAll(90);
-	AddInfo(FString::Printf(TEXT("écart le plus grand avec pertes : %.0f cm ; à l'arrêt : %.1f cm"), Worst, Gap()));
+	AddInfo(FString::Printf(TEXT("%.0f m parcourus, écart le plus grand avec pertes : %.0f cm ; à l'arrêt : %.1f cm ; corrections : %d"), Travelled / 100, Worst, Gap(), One.Client->GetMovement()->GetCorrections() - Corrected));
+	TestTrue(TEXT("le client a vraiment couru"), Travelled > 5000);
 	TestTrue(*FString::Printf(TEXT("écart refermé à l'arrêt (%.1f cm)"), Gap()), Gap() < 6);
 	TestTrue(*FString::Printf(TEXT("jamais plus de 3 m d'écart (%.0f cm)"), Worst), Worst < 300);
 
@@ -156,6 +162,7 @@ bool FAelyraPredictionTest::RunTest(const FString&)
 		Worlds.TickAll();
 	}
 	const double Reached = FVector::Dist2D(Start, One.Server->GetActorLocation());
+	TestTrue(TEXT("le serveur l'a laissé marcher"), Reached > Pace);
 	TestTrue(*FString::Printf(TEXT("vitesse truquée refusée par le serveur : %.0f cm en 2 s pour %.0f permis"), Reached, Pace * 2), Reached < Pace * 2 * 1.1);
 	return !HasAnyErrors();
 }

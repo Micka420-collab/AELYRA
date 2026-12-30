@@ -78,7 +78,7 @@ void UAelyraCombatComponent::Mirror(const UAelyraRealmSubsystem& Zone)
 		AELYRA_SET(bAlive, Beast && Beast->life != aelyra::Life::Down);
 		AELYRA_SET(Health, bAlive ? HealthMax : 0.f);
 		AELYRA_SET(Shield, 0.f);
-		AELYRA_SET(Statuses, TArray<FAelyraStatus>());
+		AELYRA_SET(Statuses, TArray<FAelyraStatusRow>());
 		AELYRA_SET(Casting, FAelyraCast());
 		AELYRA_SET(bFighting, false);
 		if (Before != Health + HealthMax + Shield + (bAlive ? 1.f : 0.f)) OnRep_Vitals();
@@ -98,7 +98,7 @@ void UAelyraCombatComponent::Mirror(const UAelyraRealmSubsystem& Zone)
 		for (const aelyra::Ability& Ability : Unit->stats.abilities) Known.Add(AelyraNative::ToName(Ability.id));
 		AELYRA_SET(Abilities, MoveTemp(Known));
 	}
-	TArray<FAelyraStatus> States;
+	TArray<FAelyraStatusRow> States;
 	for (const aelyra::StatusRow& Row : Unit->statuses) if (Row.until > Realm->now()) States.Add({EAelyraStatus(uint8(Row.kind)), Zone.WorldTime(Row.until)});
 	AELYRA_SET(Statuses, MoveTemp(States));
 	FAelyraCast Now;
@@ -142,7 +142,7 @@ float UAelyraCombatComponent::CooldownLeft(FName Ability) const
 bool UAelyraCombatComponent::HasStatus(EAelyraStatus Status) const
 {
 	const float Now = ServerTime();
-	return Statuses.ContainsByPredicate([&](const FAelyraStatus& S) { return S.Kind == Status && S.Until > Now; });
+	return Statuses.ContainsByPredicate([&](const FAelyraStatusRow& S) { return S.Kind == Status && S.Until > Now; });
 }
 
 bool UAelyraCombatComponent::UseAbility(FName Ability, AActor* Target) { return Ask(Ability, Target, false, FVector::ZeroVector); }

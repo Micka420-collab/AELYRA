@@ -40,6 +40,7 @@ namespace
 			Zone = UAelyraRealmSubsystem::Get(World);
 			if (!Test.TestTrue(TEXT("la zone s'ouvre"), Zone && Zone->GetRealm())) { Test.AddError(FAelyraData::Error()); return false; }
 			Player = World->SpawnActor<AAelyraPlayerController>();
+			if (Player) Player->SetAsLocalPlayerController();  // sans cela, sans écran, personne ne serait au clavier
 			Hero = World->SpawnActor<AAelyraCharacter>(FVector(0, 0, 200), FRotator::ZeroRotator);
 			if (!Test.TestTrue(TEXT("joueur créé"), Player && Hero)) return false;
 			UAelyraProfileComponent* Profile = Player->GetProfile();
@@ -93,7 +94,7 @@ bool FAelyraDataTest::RunTest(const FString&)
 	TestTrue(TEXT("des classes"), Data->starters.size() >= 5);
 	TestTrue(TEXT("des quêtes"), Data->story.quests().size() > 20);
 	TestEqual(TEXT("vingt pas par seconde"), Data->reference.rules.tick_hz, 20);
-	TestFalse(TEXT("nom lisible"), FAelyraData::NpcName(TEXT("tovan")).ToString() == TEXT("tovan"));
+	TestTrue(TEXT("nom lisible"), FAelyraData::NpcName(TEXT("maelys")).ToString().Equals(TEXT("Maëlys")));
 	return !HasAnyErrors();
 }
 
@@ -152,7 +153,7 @@ bool FAelyraSliceTest::RunTest(const FString&)
 	UAelyraFocusComponent* Focus = Scene.Player->GetFocusFinder();
 	const aelyra::Library* Data = FAelyraData::Get();
 	TestTrue(TEXT("profil recopié"), Profile->Revision > 0 && Profile->Gold == Data->starting_gold && Profile->Class == TEXT("axe"));
-	TestEqual(TEXT("dix techniques"), Profile->AbilityViews().Num(), 10);
+	TestTrue(TEXT("techniques du niveau 1"), Profile->AbilityViews().Num() > 0 && Profile->AbilityViews().Num() == int32(Scene.Unit()->stats.abilities.size()));
 
 	// Parler.
 	const AAelyraFixture* Tovan = Scene.Find(TEXT("npc_tovan"));

@@ -29,7 +29,7 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Kind;     // classe ou créature
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Variant;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Level = 1;
-	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraStatus> Statuses;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraStatusRow> Statuses;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FAelyraCast Casting;
 	UPROPERTY(Replicated) uint32 Id = 0;                                           // jamais réutilisé tant que la zone vit
 
