@@ -13,6 +13,7 @@ import unreal as u
 import orea_hud as hud
 import orea_maquette as mq
 from orea_voies import VOIES
+from orea_vue import vivant
 
 DOSSIER='/Game/Orea/Interface/'
 RELIQUES='/Game/Orea/Icones/ICO_'
@@ -72,7 +73,7 @@ class Planche:
         return w
 
     def fermer(self):
-        if self.racine and u.SystemLibrary.is_valid(self.racine) and self.vp.is_widget_added(self.racine):
+        if vivant(self.racine) and self.vp.is_widget_added(self.racine):
             self.vp.remove_widget(self.racine)
         self.racine=None
         self.elements.clear()
@@ -254,7 +255,7 @@ class Barres:
         o=self.s.pawn.get_actor_location()
         for g in self.gardes:
             a,barres,vue=g
-            if not u.SystemLibrary.is_valid(a):continue
+            if not vivant(a):continue
             v=a.get_actor_location()
             d=math.dist((v.x,v.y,v.z),(o.x,o.y,o.z))*.01
             voir=d<(self.LOIN if vue else self.PRES) and self.s.pc.line_of_sight_to(a)

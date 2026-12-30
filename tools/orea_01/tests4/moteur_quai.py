@@ -305,7 +305,11 @@ AFFICHES=[]
 
 class SystemLibrary:
     @staticmethod
-    def is_valid(o):return o is not None and getattr(o,'valide',True)
+    def is_valid(o):
+        """« valide » : True, False une fois détruit, None quand le moteur a repris sa mémoire. Relevé dans Unreal 5.9."""
+        v=getattr(o,'valide',True)
+        if v is None:raise TypeError("SystemLibrary: Failed to convert parameter 'object'")
+        return o is not None and v
     @staticmethod
     def print_string(w,texte,*a):AFFICHES.append(texte)
 
