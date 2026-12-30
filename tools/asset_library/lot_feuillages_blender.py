@@ -78,12 +78,17 @@ def brin(r, feuilles, bois, h, origine, largeur, boites, cote_px):
     rayon = 0.0021 if liane else 0.0028
     bois.tube([axe(t / 12) for t in range(13)], [rayon * (1 if liane else 1 - 0.65 * t / 12) for t in range(13)], 8, lambda x, y: (x, y))
     attaches = []  # position, angle, échelle
-    pas = r['feuille_m'] * (0.52 if liane else 0.62)
+    pas = r['feuille_m'] * (0.30 if liane else 0.62 if r['opposees'] else 0.42)
     t, cote = 0.04 if liane else 0.16, 1
     while t < 0.99:
         for s in ((1, -1) if r['opposees'] else (cote,)):
             angle = s * h.uniform(0.85, 1.45) * (1 - 0.35 * t)
-            attaches.append((axe(t), angle, h.uniform(0.75, 1.05) * (0.8 if liane else 1)))
+            queue = axe(t)
+            if liane:  # le lierre porte ses feuilles au bout d'un pétiole, à distance de la tige
+                queue = queue + Vector((math.sin(angle), math.cos(angle) * 0.5, 0)) * h.choice((0.012, 0.03, 0.055, 0.08))
+                bois.tube([axe(t), axe(t).lerp(queue, 0.5) + Vector((0, 0.004, 0)), queue], [0.0011, 0.0009, 0.0007], 6, lambda x, y: (x, y))
+                angle = s * h.uniform(0.3, 2.3)
+            attaches.append((queue, angle, h.uniform(0.7, 1.05)))
             if not liane and t < 0.8:  # petit rameau latéral
                 long = c * 0.26 * h.uniform(0.75, 1.05) * (1 - 0.35 * t)
                 dirige = Vector((math.sin(angle * 0.8), math.cos(angle * 0.8), 0))
@@ -269,8 +274,8 @@ def rameau(nom, longueur, r, graine, mat, niveau):
         rayon = 0.0045 + 0.004 * longueur
         tas.tube([axe(t / pas * 0.92) for t in range(pas + 1)], [rayon * (1 - 0.7 * t / pas) for t in range(pas + 1)], cotes,
                  lambda x, y: ecorce_uv(x, y * 0.98), normale)
-    total = 9 + round(longueur * 8)
-    garde = (1, 0.6, 0.34)[niveau]
+    total = 13 + round(longueur * 9)
+    garde = (1, 0.62, 0.4)[niveau]
     n = max(4, round(total * garde))
     taille0 = r['cellule_m'] * (1, 1.22, 1.55)[niveau]
     for i in range(n):
@@ -282,7 +287,7 @@ def rameau(nom, longueur, r, graine, mat, niveau):
         sens = avant * math.cos(ecart) + Vector((0, 1, 0)) * math.sin(ecart) + Vector((0, 0, h.uniform(-0.12, 0.38)))
         face = Vector((h.uniform(-0.35, 0.35), h.uniform(-0.55, 0.55), 1))
         carte(tas, axe(t), sens, face, taille0 * h.uniform(0.72, 1.0) * (1.08 - 0.25 * t), h.randrange(4),
-              *((1, 2), (1, 2), (1, 1))[niveau], h.uniform(0.05, 0.22), normale)
+              *((1, 3), (1, 1), (1, 1))[niveau], h.uniform(0.05, 0.22), normale)
     return tas.objet(nom, mat)
 
 
@@ -338,7 +343,7 @@ def rameaux(nom, r, dossier):
             ligne.append(o)
         lignes.append(ligne)
     print(nom, [[triangles(o.data) for o in ligne] for ligne in lignes], flush=True)
-    apercu(lignes[:1] if faire is liane else lignes, dossier, nom)
+    apercu([ligne[:1] for ligne in lignes] if faire is liane else lignes, dossier, nom)
 
 
 if __name__ == '__main__':
