@@ -574,8 +574,12 @@ def tourne(chemin, plans, studios, cadence=30, finit=None, ouvriers=4, ralenti=1
     h, l = studios[0].haut, studios[0].larg
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{l}x{h}", "-r", str(cadence), "-i", "-",
            "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(chemin)]
-    with ProcessPoolExecutor(ouvriers, mp_context=mp.get_context("fork")) as ex, subprocess.Popen(cmd, stdin=subprocess.PIPE) as ff:
-        for im in ex.map(_une, travaux, chunksize=2):
-            ff.stdin.write(im.tobytes())
+    # les ouvriers héritent du tuyau vers ffmpeg : ils doivent s'arrêter avant lui, sinon il attend la fin du film pour toujours
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as ff:
+        with ProcessPoolExecutor(ouvriers, mp_context=mp.get_context("fork")) as ex:
+            for im in ex.map(_une, travaux, chunksize=2):
+                ff.stdin.write(im.tobytes())
         ff.stdin.close()
+        if ff.wait():
+            raise RuntimeError("ffmpeg n'a pas pu écrire le film")
     return len(travaux)
