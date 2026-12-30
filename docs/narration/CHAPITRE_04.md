@@ -314,9 +314,10 @@ Les Vannes-Basses ont tenu. Depuis, chaque lundi, quelqu’un trouve une croix d
 - ➤ **Donner à chacun le nom d’un voisin**
   - **Soren** : J’ai tiré Brisequille. Il a tiré mon nom aussi. On est bien embêtés. Il va falloir qu’on se parle.
 
-**5. Revenir le lundi suivant**
+**5. Revenir le lundi suivant** (donjon `dg_low_sluices`)
 
 - *Récit* : Lundi. Aucune croix. Au milieu de la place, l’Ancre a faim, et plus personne ne lui répond.
+- *Récit* : À son pied, les pavés ont cédé. Un puits bien rond, qui descend. Au fond, des prénoms parlent tout bas, serrés les uns contre les autres.
 
 ### L’escalier sans rue
 
@@ -353,6 +354,10 @@ Le quartier a grimpé en une nuit. Des rues finissent dans le vide, les voisins 
 - ➤ **La laisser vide, pour le Titan**
   - **Tovan** : Hier, il a penché la tête de ce côté. Je crois qu’il regardait la même chose que nous. Va pour le Titan.
 
+**5. Regarder sous la dernière planche** (donjon `dg_low_sluices`)
+
+- **Tovan** : En grimpant, le quartier a laissé ses caves derrière lui. Cette nuit, quelque chose y a emménagé. Avec des volets, des paniers et une robe de mariée.
+
 ### Le guichet des deux eaux
 
 Le port des profondeurs a deux étages. Néria tamponne les arrivées d’en haut. En bas, quelqu’un tamponne aussi, et l’empreinte de ses doigts est trop longue.
@@ -387,9 +392,10 @@ Le port des profondeurs a deux étages. Néria tamponne les arrivées d’en hau
 - ➤ **Une personne par marée, le temps d’apprendre**
   - **Néria** : Ils attendront. Ils savent faire. … C’est affreux, ce que je viens de dire. J’ajoute des chaises.
 
-**5. Rencontrer la personne de l’autre guichet**
+**5. Rencontrer la personne de l’autre guichet** (donjon `dg_low_sluices`)
 
 - *Récit* : Elle retire ses gants de plongée. Dessous, des mains ordinaires, pleines d’encre bleue. Elle signe. Elle barre ses sept.
+- *Récit* : Puis elle montre un sas, celui d’avant le port, et secoue la tête très lentement. Celui-là, personne ne l’a demandé.
 
 ### Le Café du Lavoir
 
@@ -425,9 +431,10 @@ Les Vannes-Basses sont sous l’eau. Sur le toit du lavoir, Perrine a déjà ouv
 - ➤ **Les afficher au café, sans les noms**
   - **Perrine** : Chacun viendra chercher la sienne et lira celles des autres. On va manquer de mouchoirs, et vendre beaucoup de café.
 
-**5. Voir la première rue sortir de l’eau** (Aube)
+**5. Voir la première rue sortir de l’eau** (Aube, donjon `dg_low_sluices`)
 
 - *Récit* : On a pompé toute la semaine. Au matin, une rue émerge, luisante. Quelqu’un la balaie déjà, par principe.
+- *Récit* : Sous la rue, le clocher continue de chanter tout seul. Trois personnes descendent voir. Elles remontent vite, les yeux brillants, sans pouvoir expliquer.
 
 ### Il attend quelqu’un
 
