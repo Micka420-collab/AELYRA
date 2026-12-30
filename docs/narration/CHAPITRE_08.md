@@ -92,6 +92,7 @@ Chaque fois qu’on allume la balise d’Oréa, quelque chose la souffle. Dans l
 
 **5. Choisir ce que dira la balise d’Oréa**
 
+- *Récit* : Au large, la huitième relève la tête. Le jour où elle est sortie de l’eau, elle fixait un endroit vide, entre deux étoiles. Il n’est plus vide.
 - **Nacre** : La flamme tient, maintenant. Six cités nous regardent. Elles attendent la phrase d’après depuis huit cents ans. Laquelle ?
 - ➤ **« C’était faux. »**
   - **Nacre** : Deux mots. … Regarde. Ostrelle ne répond pas. Cindre non plus. Elles lisent. Laissons-les lire.

@@ -330,7 +330,8 @@
           "npc_id": "nacre",
           "objective": "Choisir ce que dira la balise d’Oréa",
           "dialogue": [
-            {"id": "l01", "speaker": "nacre", "text": "La flamme tient, maintenant. Six cités nous regardent. Elles attendent la phrase d’après depuis huit cents ans. Laquelle ?"}
+            {"id": "l01", "speaker": "narrator", "text": "Au large, la huitième relève la tête. Le jour où elle est sortie de l’eau, elle fixait un endroit vide, entre deux étoiles. Il n’est plus vide."},
+            {"id": "l02", "speaker": "nacre", "text": "La flamme tient, maintenant. Six cités nous regardent. Elles attendent la phrase d’après depuis huit cents ans. Laquelle ?"}
           ],
           "options": [
             {
