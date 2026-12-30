@@ -1,0 +1,1069 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "rules": {
+    "name": "La Mue",
+    "text": "De loin, on voit ton chemin. De près, on peut le lire.",
+    "combat_power": "none",
+    "real_money": "never",
+    "luck": "never",
+    "tradable": false,
+    "lost_on_death": "never",
+    "always_seen": ["name", "level", "rank", "tier"],
+    "may_hide": ["title", "seniority", "guild"],
+    "grow_days": 7,
+    "grow_text": "Le niveau ouvre une plaque, le temps la fait pousser : sept jours chacune, une à la fois, que l’on joue ou non.",
+    "growth": [
+      {"id": "bud", "from": 0, "scale": 0.4, "name": "En bourgeon"},
+      {"id": "half", "from": 0.5, "scale": 0.7, "name": "À mi-taille"},
+      {"id": "full", "from": 1, "scale": 1, "name": "Entière"}
+    ],
+    "words_quest": "q_rhyme",
+    "words_text": "Après « Huit cases », le mot de chaque Titan s’éclaire dans la phrase de sa plaque. Il reste à les remettre dans l’ordre.",
+    "in_front": "Une tenue passe devant les plaques. Quatre ne se cachent jamais : l’avant-bras droit, qui porte le compte, les tibias, la tête, et la neuvième, sur le cœur.",
+    "visible_with_any_outfit": 5,
+    "model": {
+      "bodies": ["kwang", "yin", "voyageur"],
+      "never_hides": ["visage", "mains", "ceinture"],
+      "triangles_max": 9000,
+      "atlas_px": 2048,
+      "materials_max": 1,
+      "wear": "jamais abîmées : elles repoussent",
+      "distance": "outfits.json",
+      "status": "à mesurer dans Unreal"
+    },
+    "readable": {"at_m": 20, "screen_px": 1080, "horizontal_fov": 90, "smallest_px2": 30},
+    "groups": {
+      "eleven": [
+        "dg_memory_gallery",
+        "dg_underways",
+        "dg_low_sluices",
+        "dg_absent_house",
+        "dg_oath_registry",
+        "dg_rusted_anchor",
+        "dg_mute_furnace",
+        "dg_halmyre_gate",
+        "dg_cut_bridge",
+        "dg_dead_beacon",
+        "dg_breach"
+      ]
+    },
+    "raid_small_group": 6,
+    "finished": ["quest", "dungeon", "recited", "mission", "event", "crossing", "ruin", "trail", "birth"],
+    "finished_text": "Ce qui compte comme « finir quelque chose », pour les nœuds et pour les pièces des villes. Fabriquer et donner n’y sont pas : l’or ne fait pas l’ancienneté."
+  },
+  "signs": [
+    {"id": "molt_plates", "says": "le niveau", "draws": "Des plaques de mue portées sur le corps."},
+    {"id": "glowing_thread", "says": "les exploits", "draws": "Un fil lumineux dans les coutures, dans les plaques ou autour de l’arme."},
+    {"id": "knotted_cord", "says": "l’ancienneté", "draws": "Une cordelette à nœuds à la ceinture."},
+    {"id": "odd_button", "says": "la première année", "draws": "Un bouton dépareillé en trop."},
+    {"id": "city_patches", "says": "les villes connues", "draws": "De petites pièces cousues en rang sur la manche gauche."},
+    {"id": "wet_steps", "says": "le titre Pleine mer", "draws": "Des pas mouillés derrière quelqu’un, loin de l’eau."},
+    {"id": "titles", "says": "les titres gagnés", "draws": "Un titre sous le nom."}
+  ],
+  "plates": [
+    {
+      "id": "plate_orea",
+      "level": 3,
+      "titan_id": "titan_orea",
+      "name": "Huit encoches",
+      "text": "Huit encoches à remplir. Attends les autres : elles viennent à pied.",
+      "zone": "forearm_r",
+      "place": "Autour de l’avant-bras droit, du poignet au coude. Rien ne la couvre jamais.",
+      "draws": "Une écaille d’ambre pâle, longue comme la main, courbée autour du bras. Huit encoches en rang sur le bord extérieur.",
+      "traits": [
+        "Une encoche pleine par plaque entière : à trois mètres, on peut les compter.",
+        "Le bord du poignet est lisse, la main tourne sans frotter.",
+        "Elle tient par une lanière de sac, celle que tout Oréa garde derrière la porte."
+      ],
+      "size_cm": {"height": 22, "width": 11, "depth": 3},
+      "target_cm2": {"front": 110, "side": 190, "back": 110},
+      "materials": ["os", "cuir"],
+      "colors": {"main": "#d8b36a", "trim": "#f3e2b8"},
+      "triangles": 700,
+      "rejected": "Le niveau gravé en chiffres : un nombre se lit, il ne se reconnaît pas.",
+      "noticed": [
+        {"id": "n1", "speaker": "soren", "text": "Une seule encoche de pleine ? Moi, j’ai commencé avec zéro. … Enfin non. Avec deux bottes gauches."}
+      ]
+    },
+    {
+      "id": "plate_aumelin",
+      "level": 6,
+      "titan_id": "titan_aumelin",
+      "name": "Une de chaque côté",
+      "text": "Deux jambières. L’une marche avec toi, l’autre marche avec elle.",
+      "zone": "shins",
+      "place": "Sur les deux tibias, du cou-de-pied au genou.",
+      "draws": "Deux plaques galbées. Le dessin commence sur une jambe et finit sur l’autre : il n’est entier que les pieds joints.",
+      "traits": [
+        "Elles vont toujours par deux, jamais l’une sans l’autre.",
+        "Le genou reste libre : la plaque s’arrête un doigt en dessous.",
+        "Le dessin est celui d’une porte à deux poignées."
+      ],
+      "size_cm": {"height": 30, "width": 11, "depth": 4},
+      "target_cm2": {"front": 420, "side": 300, "back": 120},
+      "materials": ["os", "corde"],
+      "colors": {"main": "#8fa06a", "trim": "#f0c4b4"},
+      "triangles": 1000,
+      "rejected": "Une seule jambière, pour l’asymétrie : à Aumelin, rien ne va tout seul.",
+      "noticed": [
+        {"id": "n1", "speaker": "basile", "text": "Joins les pieds, pour voir. … Voilà ! Le dessin est entier. Tasselise, viens ! C’est nous, sur ses jambes !"}
+      ]
+    },
+    {
+      "id": "plate_ostrelle",
+      "level": 10,
+      "titan_id": "titan_ostrelle",
+      "name": "Cinq marches",
+      "text": "Cinq marches. La dernière est de trop : nous descendrons quand même.",
+      "zone": "thigh_l",
+      "place": "Sur l’extérieur de la cuisse gauche, quatre doigts sous la ceinture. Le fourreau passe devant.",
+      "draws": "Cinq lames qui se recouvrent, chacune plus courte que celle du dessus, comme un escalier vu de côté.",
+      "traits": [
+        "Les lames glissent l’une sur l’autre quand le genou se lève.",
+        "Les bords sont droits, à la règle : aucune autre plaque ne l’est.",
+        "La cinquième ne protège rien. On la garde."
+      ],
+      "size_cm": {"height": 31, "width": 17, "depth": 5},
+      "target_cm2": {"front": 240, "side": 420, "back": 120},
+      "materials": ["os", "cuivre"],
+      "colors": {"main": "#5f7f9c", "trim": "#e9e2cf"},
+      "triangles": 900,
+      "rejected": "La jupe d’armure complète : elle cachait la ceinture, donc l’ancienneté.",
+      "noticed": [
+        {"id": "n1", "speaker": "anatole", "text": "Cinq marches, et la cinquième ne mène nulle part. C’est la plus belle. Vous avez deux minutes ? Moi non plus."}
+      ]
+    },
+    {
+      "id": "plate_cindre",
+      "level": 13,
+      "titan_id": "titan_cindre",
+      "name": "Encore tiède",
+      "text": "Noire, mate, tiède. Elle attend de refroidir, à son tour, sans doubler personne.",
+      "zone": "shoulder_r",
+      "place": "Sur l’épaule droite, côté arme. Elle s’arrête au milieu du bras.",
+      "draws": "Une seule plaque noire et mate, sans un reflet. Des cernes serrés, et une fine ligne de cendre claire dans chaque creux.",
+      "traits": [
+        "C’est la plus légère : le bras qui frappe ne doit rien sentir.",
+        "Elle boit la lumière. À côté, l’ambre paraît plus clair.",
+        "Un numéro de file, rayé, sous le bord."
+      ],
+      "size_cm": {"height": 17, "width": 19, "depth": 7},
+      "target_cm2": {"front": 210, "side": 260, "back": 210},
+      "materials": ["os", "cendre"],
+      "colors": {"main": "#2e2b2a", "trim": "#b9ada3"},
+      "triangles": 600,
+      "rejected": "La braise qui rougeoie : la lumière est réservée au fil des exploits.",
+      "noticed": [
+        {"id": "n1", "speaker": "olympe", "text": "Elle est encore tiède. Vous l’avez eue quand ? … Je ne dis pas que j’étais avant vous. Je pose la question."}
+      ]
+    },
+    {
+      "id": "plate_vesperine",
+      "level": 16,
+      "titan_id": "titan_vesperine",
+      "name": "Le contrefort",
+      "text": "L’épaule lourde, toute en contreforts. Elle sert à tenir. Elle ne dit pas quoi.",
+      "zone": "shoulder_l",
+      "place": "Sur l’épaule gauche, celle qui ne tient pas l’arme. Elle descend plus bas que la droite.",
+      "draws": "Trois arcs qui s’appuient l’un sur l’autre, et reportent le poids vers le dos. Le seul endroit du corps qui paraît lourd.",
+      "traits": [
+        "Une épaule légère, une épaule lourde : on reconnaît la démarche de Vesperine.",
+        "Jamais plus haute que l’oreille : le visage reste libre de trois quarts.",
+        "Un des arcs est fendu, et il tient."
+      ],
+      "size_cm": {"height": 27, "width": 24, "depth": 12},
+      "target_cm2": {"front": 380, "side": 460, "back": 400},
+      "materials": ["os", "fer"],
+      "colors": {"main": "#6d6480", "trim": "#c9b27a"},
+      "triangles": 1400,
+      "rejected": "Deux épaulières pareilles : on perdait la boiterie, et c’est elle que l’on reconnaît.",
+      "noticed": [
+        {"id": "n1", "speaker": "aurele", "text": "C’est lourd, hein. On ne s’y fait pas. On s’arrange pour que ça ne se voie pas. … Ça se voit. Tant mieux."}
+      ]
+    },
+    {
+      "id": "plate_tessane",
+      "level": 18,
+      "titan_id": "titan_tessane",
+      "name": "Les toits couchés",
+      "text": "Des toits couchés sur ton flanc. Derrière chacune de leurs fenêtres, on dort.",
+      "zone": "flank_r",
+      "place": "Sur le flanc droit, de l’aisselle à la taille, au-dessus de la ceinture.",
+      "draws": "Une plaque qui a poussé couchée : ses cernes sont verticaux. De petits toits en sortent à l’horizontale, vers l’arrière.",
+      "traits": [
+        "Seule plaque dont les cernes sont debout : la cité, elle, est tombée sur le côté.",
+        "Les toits dépassent dans le dos, à hauteur de coude, et ne touchent jamais le bras.",
+        "Une cheminée pointe vers le bas. L’hiver, elle fume quand même un peu."
+      ],
+      "size_cm": {"height": 29, "width": 16, "depth": 9},
+      "target_cm2": {"front": 90, "side": 380, "back": 240},
+      "materials": ["os", "bois"],
+      "colors": {"main": "#c7b9a0", "trim": "#7d6a58"},
+      "triangles": 1300,
+      "rejected": "La crête au milieu du dos : la hache, le bâton et l’arc y sont déjà.",
+      "noticed": [
+        {"id": "n1", "speaker": "veyra", "text": "Ne vous appuyez pas de ce côté, quelqu’un dort. … Je plaisante. … Appuyez-vous doucement, alors."}
+      ]
+    },
+    {
+      "id": "plate_ileane",
+      "level": 20,
+      "titan_id": "titan_ileane",
+      "name": "Deux battants",
+      "text": "Un col à deux battants, entrouvert. Quelqu’un tient la porte derrière toi.",
+      "zone": "nape",
+      "place": "Derrière la nuque, posé sur le haut du dos. Il ne dépasse jamais la mâchoire.",
+      "draws": "Deux lames hautes, écartées de quatre doigts, comme une porte que l’on n’a pas refermée. De dos, on voit le jour entre les deux.",
+      "traits": [
+        "Des gonds, huilés. Ils ne servent pas, et ils ne grincent pas.",
+        "De face, on ne voit que deux bords clairs, de chaque côté du cou.",
+        "Le battant droit est un peu plus usé : c’est celui que l’on pousse."
+      ],
+      "size_cm": {"height": 23, "width": 36, "depth": 9},
+      "target_cm2": {"front": 160, "side": 220, "back": 620},
+      "materials": ["os", "cuivre"],
+      "colors": {"main": "#33475c", "trim": "#dfe6e2"},
+      "triangles": 1200,
+      "rejected": "Le grand col fermé, comme un trône : il cachait le visage dès que l’on tournait la tête.",
+      "noticed": [
+        {"id": "n1", "speaker": "last_watcher", "text": "Entrouverte. C’est bien. Fermée, on n’entre pas. Grande ouverte, il y a un courant d’air. J’ai huit cents ans de pratique."}
+      ]
+    },
+    {
+      "id": "plate_halmyre",
+      "level": 22,
+      "titan_id": "titan_halmyre",
+      "name": "La treizième penche",
+      "text": "Douze lames droites. La treizième penche, comme on penche la tête vers une sœur.",
+      "zone": "head",
+      "place": "De la nuque au sommet du front, posée sur les cheveux. Rien devant les yeux ni les oreilles.",
+      "draws": "Treize lames fines, en éventail serré, de la couleur d’un toit mouillé. La plus haute fait sept centimètres.",
+      "traits": [
+        "On peut les compter, et tout le monde le fait.",
+        "La treizième, devant, penche à gauche, du côté du cœur.",
+        "Elle suit la coiffure : les cheveux passent entre les lames."
+      ],
+      "size_cm": {"height": 12, "width": 9, "depth": 30},
+      "target_cm2": {"front": 150, "side": 330, "back": 240},
+      "materials": ["os", "coquille"],
+      "colors": {"main": "#4f7d86", "trim": "#e6dfe6"},
+      "triangles": 1300,
+      "rejected": "La couronne : personne ne règne, à Oréa. On fait la queue.",
+      "noticed": [
+        {"id": "n1", "speaker": "ilevane", "text": "Treize, et il y en a une qui penche. … Ma mère me recoiffait la même mèche, tous les matins. Laisse-la comme ça."}
+      ]
+    },
+    {
+      "id": "plate_own",
+      "level": 24,
+      "titan_id": null,
+      "name": "La neuvième",
+      "text": "Aucun Titan ne l’a laissée tomber. Elle n’a pas d’encoche. Elle vient de toi.",
+      "zone": "heart",
+      "place": "Sur le cœur, à gauche du buste, par-dessus la tenue.",
+      "draws": "Une mue claire et fine, grande comme la paume, presque transparente. Ses cernes sont les lignes de ton pouce.",
+      "traits": [
+        "Il n’y en a pas deux pareilles au monde : le dessin du pouce est tiré une fois, pour toi.",
+        "De loin, une tache claire au milieu du buste. De près, une empreinte.",
+        "Elle suit la respiration, et rien d’autre ne bouge."
+      ],
+      "size_cm": {"height": 16, "width": 14, "depth": 2},
+      "target_cm2": {"front": 190, "side": 60, "back": 0},
+      "materials": ["mue"],
+      "colors": {"main": "#efe6d2", "trim": "#d8c9a6"},
+      "triangles": 300,
+      "pattern": {"kind": "whorl", "seed": "server", "bits": 24, "ridges": 22},
+      "rejected": "Une neuvième encoche sur l’avant-bras : les huit autres viennent des Titans, celle-là ne se compte pas avec.",
+      "noticed": [
+        {"id": "n1", "speaker": "mirel", "text": "Tu perds ta peau ? Moi, c’est les dents. Il y en a deux que la mer n’a pas rendues."}
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage_new",
+      "from_level": 1,
+      "name": "Linge neuf",
+      "text": "Tout est droit, propre, un peu raide. Il reste un pli au milieu du dos.",
+      "draws": "Toile écrue, coutures droites, ourlets nets, un pli de repassage dans le dos. Les coudes sont encore clairs.",
+      "parts": {
+        "tête": "cheveux attachés d’une ficelle",
+        "torse": "toile unie",
+        "bras": "manches entières",
+        "jambes": "toile, sans genouillère",
+        "cape": "aucune",
+        "arme": "manche neuf, sans une marque"
+      }
+    },
+    {
+      "id": "stage_worn",
+      "from_level": 10,
+      "name": "Linge porté",
+      "text": "Les coudes ont pris ta forme. Quelqu’un a repris un ourlet, sans rien dire.",
+      "draws": "Teinte passée aux épaules, coudes doublés de cuir, un ourlet repris d’un autre fil. La toile suit le corps.",
+      "parts": {
+        "tête": "mèches libres, une attache de corde",
+        "torse": "toile et cuir",
+        "bras": "coudes doublés",
+        "jambes": "genoux renforcés",
+        "cape": "courte, unie",
+        "arme": "manche regarni de corde"
+      }
+    },
+    {
+      "id": "stage_told",
+      "from_level": 18,
+      "name": "Linge raconté",
+      "text": "Chaque reprise a son histoire. On commence toujours par la mauvaise.",
+      "draws": "Des pièces d’autres vêtements aux endroits usés, et une doublure brodée qui se voit quand on marche.",
+      "parts": {
+        "tête": "tresse nouée de fils dépareillés",
+        "torse": "quatre étoffes différentes",
+        "bras": "revers brodés",
+        "jambes": "cuir patiné",
+        "cape": "longue, doublée",
+        "arme": "garde polie par la main"
+      }
+    }
+  ],
+  "ranks": [
+    {
+      "id": "linen",
+      "feats": 0,
+      "rarity": "common",
+      "name": "Fil de lin",
+      "text": "Celui de la première suture. Il tient. On ne lui demande rien d’autre.",
+      "stitch": "point droit",
+      "color": "#cbbfa4",
+      "inlay_percent": 0,
+      "light": null,
+      "noticed": []
+    },
+    {
+      "id": "copper",
+      "feats": 2,
+      "rarity": "uncommon",
+      "name": "Fil de cuivre",
+      "text": "Il accroche la lumière quand tu bouges, et les manches des autres.",
+      "stitch": "point de croix",
+      "color": "#b8713f",
+      "inlay_percent": 4,
+      "light": null,
+      "noticed": [
+        {"id": "n1", "speaker": "celeste", "text": "Du cuivre, sur une couture droite. Qui t’a cousu ça ? … Non, c’est bien. C’est très bien. Je demandais l’adresse, c’est tout."}
+      ]
+    },
+    {
+      "id": "amber",
+      "feats": 4,
+      "rarity": "rare",
+      "name": "Fil d’ambre",
+      "text": "De loin, il brille. De près, il y a quelque chose dedans, et ça bouge.",
+      "stitch": "point de chaînette",
+      "color": "#e0a23c",
+      "inlay_percent": 8,
+      "light": {"kind": "still", "text": "Un reflet doux, toujours le même, qui n’éclaire rien autour."},
+      "noticed": [
+        {"id": "n1", "speaker": "nyra", "text": "De l’ambre au poignet. Je pourrais te suivre rien qu’au reflet. … Je ne le fais pas. Je dis que je pourrais."}
+      ]
+    },
+    {
+      "id": "pearl",
+      "feats": 7,
+      "rarity": "epic",
+      "name": "Fil de nacre",
+      "text": "Il change de couleur selon la personne qui te regarde.",
+      "stitch": "point d’écaille",
+      "color": "#dcd3e6",
+      "inlay_percent": 14,
+      "light": {
+        "kind": "running",
+        "every_s": 12,
+        "lasts_s": 1.5,
+        "text": "Au repos, une lueur court le long de la couture, de l’épaule au poignet, puis s’éteint."
+      },
+      "noticed": [
+        {"id": "n1", "speaker": "ondree", "text": "Mes élèves ont vu ta manche. Ils sont sortis s’entraîner sous la pluie. … Repasse demain. J’ai deux feignants qui dormaient."}
+      ]
+    },
+    {
+      "id": "star",
+      "feats": 12,
+      "rarity": "legendary",
+      "name": "Fil d’étoile",
+      "text": "Il n’a pas de couleur. C’est la nuit, autour, qui en a une.",
+      "stitch": "point d’étoile",
+      "color": "#f4f1e4",
+      "inlay_percent": 20,
+      "light": {
+        "kind": "running",
+        "every_s": 8,
+        "lasts_s": 2.5,
+        "text": "Au repos, la lueur part du poignet, fait le tour des coutures et revient s’éteindre dans la main."
+      },
+      "noticed": [
+        {"id": "n1", "speaker": "plume", "text": "Ta couture s’allume toute seule ! … Refais-le. … Refais-le. … Non mais refais-le, j’ai cligné."}
+      ]
+    }
+  ],
+  "light": {
+    "place": "Dans les coutures, au poignet de l’arme, et dans les cernes des plaques : il part du bord et gagne le cœur, rang après rang.",
+    "in_combat": "still",
+    "in_story_scene": "off",
+    "reduced_effects": "still",
+    "ground_shape": "never",
+    "danger_hue_gap": 20,
+    "without_color": "Le point de couture change à chaque rang : on les distingue même sans les couleurs."
+  },
+  "feats": [
+    {
+      "id": "feat_first",
+      "name": "Première descente",
+      "hint": "Finis un donjon, à pleine difficulté. Avec qui tu veux.",
+      "rarity": "common",
+      "source": {"kind": "dungeon", "ids": "eleven", "count": 1},
+      "unit": ["donjon", "donjons"],
+      "title_id": "title_low_ceiling"
+    },
+    {
+      "id": "feat_five",
+      "name": "Cinq descentes",
+      "hint": "Finis cinq donjons différents, à pleine difficulté.",
+      "rarity": "uncommon",
+      "source": {"kind": "dungeon", "ids": "eleven", "count": 5},
+      "unit": ["donjon", "donjons"],
+      "title_id": "title_creaking_step"
+    },
+    {
+      "id": "feat_eleven",
+      "name": "Toutes les portes",
+      "hint": "Finis les onze donjons. La Nuit des Mille Noms se compte à part.",
+      "rarity": "rare",
+      "source": {"kind": "dungeon", "ids": "eleven", "count": 11},
+      "unit": ["donjon", "donjons"],
+      "title_id": "title_master_key"
+    },
+    {
+      "id": "feat_unbroken",
+      "name": "Sans un genou à terre",
+      "hint": "Finis trois donjons différents sans une seule défaite, de l’entrée à la sortie.",
+      "rarity": "rare",
+      "source": {"kind": "unbroken", "ids": "eleven", "count": 3},
+      "unit": ["donjon", "donjons"],
+      "title_id": "title_still_standing"
+    },
+    {
+      "id": "feat_alone",
+      "name": "Toi et ta lampe",
+      "hint": "Finis un donjon sans personne avec toi, à pleine difficulté.",
+      "rarity": "rare",
+      "source": {"kind": "alone", "ids": "eleven", "count": 1},
+      "unit": ["donjon", "donjons"],
+      "title_id": "title_good_company"
+    },
+    {
+      "id": "feat_raid",
+      "name": "Mille et un noms",
+      "hint": "Finis La Nuit des Mille Noms. Elle se fait à plusieurs, et on compte les présents.",
+      "rarity": "rare",
+      "source": {"kind": "dungeon", "ids": ["dg_thousand_names"], "count": 1},
+      "unit": ["donjon", "donjons"],
+      "title_id": "title_thousand_names"
+    },
+    {
+      "id": "feat_alone_registry",
+      "name": "Le Greffe, sans aide",
+      "hint": "Finis Le Greffe des Serments sans personne avec toi.",
+      "rarity": "epic",
+      "source": {"kind": "alone", "ids": ["dg_oath_registry"], "count": 1},
+      "unit": ["donjon", "donjons"],
+      "title_id": "title_small_print"
+    },
+    {
+      "id": "feat_alone_furnace",
+      "name": "Le Fourneau, sans aide",
+      "hint": "Finis Le Haut-Fourneau muet sans personne avec toi.",
+      "rarity": "epic",
+      "source": {"kind": "alone", "ids": ["dg_mute_furnace"], "count": 1},
+      "unit": ["donjon", "donjons"],
+      "title_id": "title_short_breath"
+    },
+    {
+      "id": "feat_alone_gate",
+      "name": "Le Couloir, sans aide",
+      "hint": "Finis Le Couloir des veilles sans personne avec toi.",
+      "rarity": "epic",
+      "source": {"kind": "alone", "ids": ["dg_halmyre_gate"], "count": 1},
+      "unit": ["donjon", "donjons"],
+      "title_id": "title_no_relief"
+    },
+    {
+      "id": "feat_alone_bridge",
+      "name": "Le Pont, sans aide",
+      "hint": "Finis Le Pont qui crie sans personne avec toi.",
+      "rarity": "epic",
+      "source": {"kind": "alone", "ids": ["dg_cut_bridge"], "count": 1},
+      "unit": ["donjon", "donjons"],
+      "title_id": "title_louder"
+    },
+    {
+      "id": "feat_alone_beacon",
+      "name": "Le Phare, sans aide",
+      "hint": "Finis Le Phare mort sans personne avec toi.",
+      "rarity": "epic",
+      "source": {"kind": "alone", "ids": ["dg_dead_beacon"], "count": 1},
+      "unit": ["donjon", "donjons"],
+      "title_id": "title_beacon"
+    },
+    {
+      "id": "feat_six",
+      "name": "Six contre mille",
+      "hint": "Finis La Nuit des Mille Noms à six, ou à moins.",
+      "rarity": "legendary",
+      "source": {"kind": "six", "ids": ["dg_thousand_names"], "count": 1},
+      "unit": ["donjon", "donjons"],
+      "title_id": "title_six"
+    }
+  ],
+  "champion": {
+    "title_id": "title_high_sea",
+    "past_title_id": "title_high_sea_past",
+    "tide_days": 28,
+    "dungeons_min": 3,
+    "text": "Toutes les quatre semaines, la personne qui a fini sans aide le plus de donjons différents porte « Pleine mer » jusqu’à la marée suivante.",
+    "tie": "À égalité, le plus petit temps total l’emporte, chaque donjon compté à son meilleur temps.",
+    "empty": "Si personne n’en a fini trois, le titre reste libre. La mer attend.",
+    "steps": {
+      "draws": "Ses pas restent mouillés derrière elle, et le ciel s’y reflète, même au troisième étage. Ils sèchent en quatre secondes.",
+      "only_in": "safe",
+      "in_combat": "off",
+      "lasts_s": 4,
+      "steps_max": 8,
+      "size_cm": [28, 11],
+      "why": "En ville seulement : dehors, la trace dirait à tout le monde où cette personne se cache."
+    }
+  },
+  "knots": {
+    "days_needed": 3,
+    "tide_days": 28,
+    "place": "À la ceinture, devant, à gauche. Aucune tenue ne la couvre.",
+    "text": "Un nœud par marée vécue. Il suffit de finir quelque chose trois jours différents dans la marée. Une marée manquée ne se rattrape pas.",
+    "first_text": "Le premier nœud est couleur d’ambre pour qui était là pendant la toute première marée du serveur.",
+    "size_cm": {"cord": 8, "per_knot": 1.6, "width": 1.2, "knots_per_turn": 13},
+    "triangles_per_knot": 40,
+    "colors": {"cord": "#c9b48a", "first": "#e0a23c"}
+  },
+  "ages": [
+    {
+      "id": "age_shore",
+      "knots": 0,
+      "name": "Pieds secs",
+      "text": "Pas un nœud. Tout le monde a commencé par ne pas savoir où était le port.",
+      "noticed": []
+    },
+    {
+      "id": "age_first",
+      "knots": 1,
+      "name": "Premier nœud",
+      "text": "Une marée entière. Le nœud est mal fait, et c’est le seul qu’on ne refait jamais.",
+      "noticed": [
+        {"id": "n1", "speaker": "brisequille", "text": "Ton nœud est à l’envers. … Non, ne le défais pas. Le mien l’est aussi. Depuis quarante ans."}
+      ]
+    },
+    {
+      "id": "age_three",
+      "knots": 3,
+      "name": "Trois marées",
+      "text": "On ne t’explique plus où est la Treizième Chope. On te demande si elle est ouverte.",
+      "noticed": [
+        {"id": "n1", "speaker": "perrine", "text": "Trois nœuds ? Alors tu ne regardes plus la carte. « Comme hier », c’est ça ? … Moi aussi. J’ai mal aux pieds, comme hier."}
+      ]
+    },
+    {
+      "id": "age_six",
+      "knots": 6,
+      "name": "Six marées",
+      "text": "Une demi-année. Les mouettes te reconnaissent, et ce n’est pas bon signe.",
+      "noticed": [
+        {"id": "n1", "speaker": "orsane", "text": "Six nœuds. Sur mon bateau, à six, on choisit son hamac. … Pas celui du fond. Celui du fond, je le garde."}
+      ]
+    },
+    {
+      "id": "age_year",
+      "knots": 13,
+      "name": "L’année entière",
+      "text": "Treize marées, sans en manquer une. On te demande comment c’était, avant.",
+      "noticed": [
+        {"id": "n1", "speaker": "maelys", "text": "Treize nœuds. Quand j’ai un doute sur une date, je n’ouvre plus le registre. Je regarde ta ceinture."}
+      ]
+    },
+    {
+      "id": "age_two",
+      "knots": 26,
+      "name": "Deux fois le tour",
+      "text": "La cordelette fait deux fois le tour. On te raconte tes propres histoires.",
+      "noticed": [
+        {"id": "n1", "speaker": "mahe", "text": "Deux fois le tour. Tu te rends compte ? … Moi non plus. J’ai compté trois fois, je croyais que c’était ma ceinture."}
+      ]
+    }
+  ],
+  "patches": {
+    "place": "Sur la manche gauche, en partant du poignet, dans l’ordre de ton voyage.",
+    "size_cm": 3.5,
+    "triangles": 12,
+    "text": "Une pièce de tissu par ville où tu as rendu service. Deux personnes n’ont presque jamais le même rang.",
+    "records": [
+      {
+        "id": "patch_orea",
+        "titan_id": "titan_orea",
+        "source": {"kind": "city", "ids": ["orea_quay", "orea_refuge", "orea_heights"], "count": 1},
+        "sign": "sign_orea",
+        "main": "#3d466b",
+        "trim": "#d9a24a"
+      },
+      {
+        "id": "patch_halmyre",
+        "titan_id": "titan_halmyre",
+        "source": {"kind": "city", "ids": ["halmyre", "halmyre_gate", "halmyre_roofs"], "count": 1},
+        "sign": "sign_knocks",
+        "main": "#2c4f57",
+        "trim": "#cfd9d2"
+      },
+      {
+        "id": "patch_ostrelle",
+        "titan_id": "titan_ostrelle",
+        "source": {"kind": "city", "ids": ["ostrelle"], "count": 1},
+        "sign": "sign_ostrelle",
+        "main": "#3e5a7a",
+        "trim": "#e9e2cf"
+      },
+      {
+        "id": "patch_tessane",
+        "titan_id": "titan_tessane",
+        "source": {"kind": "city", "ids": ["silent_city"], "count": 1},
+        "sign": "sign_tessane",
+        "main": "#c7b9a0",
+        "trim": "#5a4a3a"
+      },
+      {
+        "id": "patch_cindre",
+        "titan_id": "titan_cindre",
+        "source": {"kind": "city", "ids": ["cindre", "cindre_forges", "cindre_wound"], "count": 1},
+        "sign": "sign_cindre",
+        "main": "#5a5350",
+        "trim": "#d9733a"
+      },
+      {
+        "id": "patch_vesperine",
+        "titan_id": "titan_vesperine",
+        "source": {"kind": "city", "ids": ["vesperine", "flank_pastures"], "count": 1},
+        "sign": "sign_vesperine",
+        "main": "#4d4560",
+        "trim": "#c9b27a"
+      },
+      {
+        "id": "patch_ileane",
+        "titan_id": "titan_ileane",
+        "source": {"kind": "quest", "ids": ["q_council"], "count": 1},
+        "sign": "sign_ileane",
+        "main": "#33475c",
+        "trim": "#dfe6e2"
+      },
+      {
+        "id": "patch_aumelin",
+        "titan_id": "titan_aumelin",
+        "source": {"kind": "city", "ids": ["aumelin"], "count": 1},
+        "sign": "sign_aumelin",
+        "main": "#6f8152",
+        "trim": "#f0c4b4"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "id": "title_low_ceiling",
+      "name": "Baisse la tête",
+      "text": "Le plafond des donjons est bas. On ne l’apprend qu’une fois.",
+      "hint": "Finis un donjon à pleine difficulté.",
+      "rarity": "common",
+      "source": {"kind": "feat", "ids": ["feat_first"], "count": 1}
+    },
+    {
+      "id": "title_creaking_step",
+      "name": "Connaît l’escalier",
+      "text": "Cinq donjons. On sait désormais quelle marche grince.",
+      "hint": "Finis cinq donjons différents.",
+      "rarity": "uncommon",
+      "source": {"kind": "feat", "ids": ["feat_five"], "count": 1}
+    },
+    {
+      "id": "title_master_key",
+      "name": "Passe-partout",
+      "text": "Onze portes, et pas une clé.",
+      "hint": "Finis les onze donjons.",
+      "rarity": "rare",
+      "source": {"kind": "feat", "ids": ["feat_eleven"], "count": 1}
+    },
+    {
+      "id": "title_still_standing",
+      "name": "Toujours debout",
+      "text": "Trois donjons sans tomber. On te demande où tu ranges tes genouillères.",
+      "hint": "Finis trois donjons sans une seule défaite.",
+      "rarity": "rare",
+      "source": {"kind": "feat", "ids": ["feat_unbroken"], "count": 1}
+    },
+    {
+      "id": "title_good_company",
+      "name": "En bonne compagnie",
+      "text": "Toi, ta lampe, et le bruit de tes propres pas.",
+      "hint": "Finis un donjon sans personne avec toi.",
+      "rarity": "rare",
+      "source": {"kind": "feat", "ids": ["feat_alone"], "count": 1}
+    },
+    {
+      "id": "title_thousand_names",
+      "name": "Un nom de plus",
+      "text": "Mille noms dans la nuit, et le tien à la suite.",
+      "hint": "Finis La Nuit des Mille Noms.",
+      "rarity": "rare",
+      "source": {"kind": "feat", "ids": ["feat_raid"], "count": 1}
+    },
+    {
+      "id": "title_small_print",
+      "name": "Lit les petites lignes",
+      "text": "Le Greffe, sans aide. Tu as même lu l’article trois.",
+      "hint": "Finis Le Greffe des Serments sans personne avec toi.",
+      "rarity": "epic",
+      "source": {"kind": "feat", "ids": ["feat_alone_registry"], "count": 1}
+    },
+    {
+      "id": "title_short_breath",
+      "name": "Souffle court",
+      "text": "Le Haut-Fourneau, sans aide. À la fin, vous respiriez au même rythme.",
+      "hint": "Finis Le Haut-Fourneau muet sans personne avec toi.",
+      "rarity": "epic",
+      "source": {"kind": "feat", "ids": ["feat_alone_furnace"], "count": 1}
+    },
+    {
+      "id": "title_no_relief",
+      "name": "Veille sans relève",
+      "text": "Le Couloir des veilles, sans aide. Personne n’est venu te dire d’aller dormir.",
+      "hint": "Finis Le Couloir des veilles sans personne avec toi.",
+      "rarity": "epic",
+      "source": {"kind": "feat", "ids": ["feat_alone_gate"], "count": 1}
+    },
+    {
+      "id": "title_louder",
+      "name": "Crie plus fort",
+      "text": "Le Pont, sans aide. Il a eu le dernier mot, mais de peu.",
+      "hint": "Finis Le Pont qui crie sans personne avec toi.",
+      "rarity": "epic",
+      "source": {"kind": "feat", "ids": ["feat_alone_bridge"], "count": 1}
+    },
+    {
+      "id": "title_beacon",
+      "name": "Rallume-phares",
+      "text": "Le Phare mort, sans aide. Il te doit une lumière.",
+      "hint": "Finis Le Phare mort sans personne avec toi.",
+      "rarity": "epic",
+      "source": {"kind": "feat", "ids": ["feat_alone_beacon"], "count": 1}
+    },
+    {
+      "id": "title_six",
+      "name": "Le petit nombre",
+      "text": "Six, contre mille. Vous en parlez encore. Les mille aussi.",
+      "hint": "Finis La Nuit des Mille Noms à six, ou à moins.",
+      "rarity": "legendary",
+      "source": {"kind": "feat", "ids": ["feat_six"], "count": 1}
+    },
+    {
+      "id": "title_by_a_thread",
+      "name": "Tient à un fil",
+      "text": "Les douze exploits. Tire dessus : rien ne vient.",
+      "hint": "Atteins le Fil d’étoile.",
+      "rarity": "legendary",
+      "source": {"kind": "feat", "ids": "all", "count": 12}
+    },
+    {
+      "id": "title_own_skin",
+      "name": "Bien dans sa peau",
+      "text": "Huit morceaux de Titans, et un de toi. L’ensemble tient très bien.",
+      "hint": "Laisse pousser les neuf plaques jusqu’au bout.",
+      "rarity": "legendary",
+      "source": {"kind": "plate", "ids": "all", "count": 9}
+    },
+    {
+      "id": "title_high_sea",
+      "name": "Pleine mer",
+      "text": "Cette marée, personne n’est allé plus loin sans aide. La suivante, on verra.",
+      "hint": "Sur une marée, finis sans aide plus de donjons différents que tout le monde.",
+      "rarity": "legendary",
+      "source": {"kind": "holder", "ids": "all", "count": 1},
+      "living": true
+    },
+    {
+      "id": "title_high_sea_past",
+      "name": "A tenu la mer",
+      "text": "Une marée entière, personne n’est allé plus loin.",
+      "hint": "Porte « Pleine mer » pendant une marée.",
+      "rarity": "epic",
+      "source": {"kind": "champion", "ids": "all", "count": 1}
+    },
+    {
+      "id": "title_first_in",
+      "name": "Ouvre la marche",
+      "text": "La porte était fermée depuis toujours. Tu as poussé.",
+      "hint": "Finis un donjon que personne n’avait encore fini sur ce serveur.",
+      "rarity": "legendary",
+      "source": {"kind": "first", "ids": "all", "count": 1}
+    },
+    {
+      "id": "title_first_evening",
+      "name": "Là au premier soir",
+      "text": "La voile n’était pas encore montée que tu étais déjà sur le quai.",
+      "hint": "Finis quelque chose trois jours différents pendant la première marée du serveur.",
+      "rarity": "epic",
+      "source": {"kind": "knot", "ids": ["1"], "count": 1}
+    },
+    {
+      "id": "title_thirteen_knots",
+      "name": "Treize nœuds",
+      "text": "Une année à Oréa. La cordelette commence à peser.",
+      "hint": "Vis treize marées.",
+      "rarity": "rare",
+      "source": {"kind": "knot", "ids": "all", "count": 13}
+    },
+    {
+      "id": "title_all_cities",
+      "name": "Huit adresses",
+      "text": "Tu as rendu service dans les huit cités. On t’écrit partout, Cavalettre se plaint.",
+      "hint": "Rends service dans les huit cités.",
+      "rarity": "epic",
+      "source": {"kind": "patch", "ids": "all", "count": 8}
+    },
+    {
+      "id": "title_knocks",
+      "name": "Frappe avant d’entrer",
+      "text": "Trois portes, trois façons de demander pardon du dérangement.",
+      "hint": "Termine « Les Portes Oubliées ».",
+      "rarity": "uncommon",
+      "source": {"kind": "quest", "ids": ["q_doors"], "count": 1}
+    },
+    {
+      "id": "title_rain",
+      "name": "Écoute la pluie",
+      "text": "Un toit qui tient, trente personnes dessous, et toi qui guettes la goutte.",
+      "hint": "Termine « Un toit avant la pluie ».",
+      "rarity": "common",
+      "source": {"kind": "quest", "ids": ["q_rain_roof"], "count": 1}
+    },
+    {
+      "id": "title_bowls",
+      "name": "Rend les bols",
+      "text": "Propres. Écuelline les a comptés deux fois.",
+      "hint": "Termine « Rendre les bols ».",
+      "rarity": "uncommon",
+      "source": {"kind": "quest", "ids": ["q_soup"], "count": 1}
+    },
+    {
+      "id": "title_to_thirteen",
+      "name": "Compte jusqu’à treize",
+      "text": "Tout le monde s’arrête à douze. Pas toi.",
+      "hint": "Termine « Le Treizième Coup ».",
+      "rarity": "common",
+      "source": {"kind": "quest", "ids": ["q_bell"], "count": 1}
+    },
+    {
+      "id": "title_next_number",
+      "name": "Numéro suivant",
+      "text": "Tu as pris place dans la file de Cindre. Tu n’as pas dit ton numéro.",
+      "hint": "Termine « La file ».",
+      "rarity": "common",
+      "source": {"kind": "quest", "ids": ["q_the_line"], "count": 1}
+    },
+    {
+      "id": "title_reserved_seat",
+      "name": "Place réservée",
+      "text": "À Tessane, une assiette t’attend. Elle est chaude, et ça t’inquiète un peu.",
+      "hint": "Termine « On t’attendait ».",
+      "rarity": "uncommon",
+      "source": {"kind": "quest", "ids": ["q_known_by_name"], "count": 1}
+    },
+    {
+      "id": "title_relief",
+      "name": "De la relève",
+      "text": "Une nuit, des gens d’en bas ont dormi parce que tu veillais.",
+      "hint": "Termine « La première garde ».",
+      "rarity": "rare",
+      "source": {"kind": "quest", "ids": ["q_relay"], "count": 1}
+    },
+    {
+      "id": "title_in_time",
+      "name": "Écrit à temps",
+      "text": "Une lettre à ouvrir avant, pas après. C’est déjà mieux que les précédentes.",
+      "hint": "Va au bout de la voie de Toumandre.",
+      "rarity": "rare",
+      "source": {"kind": "quest", "ids": ["q_kwang_last_oath"], "count": 1}
+    },
+    {
+      "id": "title_silence",
+      "name": "Garde le silence",
+      "text": "Une chanson finie laisse un silence. Tu sais quoi en faire : rien, un moment.",
+      "hint": "Va au bout de la voie de Voltebrise.",
+      "rarity": "rare",
+      "source": {"kind": "quest", "ids": ["q_yin_silence"], "count": 1}
+    },
+    {
+      "id": "title_last_corner",
+      "name": "Dernier coin de carte",
+      "text": "Il manquait un coin à la première carte. C’est réglé, à ta façon.",
+      "hint": "Va au bout de la voie d’Arpemonde.",
+      "rarity": "rare",
+      "source": {"kind": "quest", "ids": ["q_traveller_first_map"], "count": 1}
+    },
+    {
+      "id": "title_old_tongue",
+      "name": "Parle la vieille langue",
+      "text": "Huit mots, avec l’accent d’une cour de récréation.",
+      "hint": "Termine « Huit cases ».",
+      "rarity": "uncommon",
+      "source": {"kind": "quest", "ids": ["q_rhyme"], "count": 1}
+    },
+    {
+      "id": "title_wet_feet",
+      "name": "Les pieds dans l’eau",
+      "text": "La nuit des trois cordes. Depuis, tes bottes font un drôle de bruit.",
+      "hint": "Donne ta voix la nuit de la tempête.",
+      "rarity": "rare",
+      "source": {"kind": "vote", "ids": ["storm_of_oaths"], "count": 1}
+    },
+    {
+      "id": "title_four_voices",
+      "name": "Quatre voix",
+      "text": "Quatre fois, la ville a choisi. Quatre fois, ta voix était dans le tas.",
+      "hint": "Donne ta voix aux quatre grands votes de l’année.",
+      "rarity": "epic",
+      "source": {"kind": "vote", "ids": "all", "count": 4}
+    },
+    {
+      "id": "title_reads_stones",
+      "name": "Lit les pierres",
+      "text": "Dix-huit stèles. Tu commences à reconnaître l’écriture.",
+      "hint": "Lis dix-huit stèles.",
+      "rarity": "uncommon",
+      "source": {"kind": "ruin", "ids": "all", "count": 18}
+    },
+    {
+      "id": "title_follows_tracks",
+      "name": "Suit les traces",
+      "text": "Une piste entière, sans la perdre. La bête, elle, te regardait faire.",
+      "hint": "Suis jusqu’au bout la piste d’une monture unique.",
+      "rarity": "rare",
+      "source": {"kind": "trail", "ids": "all", "count": 1}
+    },
+    {
+      "id": "title_waves",
+      "name": "Fait signe de loin",
+      "text": "Cinq croisements. Tu agites le bras avant tout le monde.",
+      "hint": "Sois là à cinq rencontres différentes entre deux villes.",
+      "rarity": "common",
+      "source": {"kind": "crossing", "ids": "all", "count": 5}
+    },
+    {
+      "id": "title_helpful",
+      "name": "Rend service",
+      "text": "Vingt services. On ne te demande plus si tu as le temps.",
+      "hint": "Rends vingt services différents.",
+      "rarity": "uncommon",
+      "source": {"kind": "mission", "ids": "all", "count": 20}
+    },
+    {
+      "id": "title_cradle",
+      "name": "Veille-berceau",
+      "text": "Trois espèces, trois nuits blanches, et du foin dans les poches.",
+      "hint": "Veille les naissances de trois espèces différentes.",
+      "rarity": "uncommon",
+      "source": {"kind": "birth", "ids": "all", "count": 3}
+    },
+    {
+      "id": "title_all_hands",
+      "name": "Touche-à-tout",
+      "text": "Quinze recettes. Il reste de la colle sur la quinzième.",
+      "hint": "Réussis quinze recettes différentes.",
+      "rarity": "uncommon",
+      "source": {"kind": "recipe", "ids": "all", "count": 15}
+    },
+    {
+      "id": "title_brick",
+      "name": "Une brique au mur",
+      "text": "Ton nom est gravé quelque part à Oréa. Pas droit.",
+      "hint": "Fais graver ton nom sur un Grand Travail.",
+      "rarity": "common",
+      "source": {"kind": "work", "ids": "all", "count": 1}
+    },
+    {
+      "id": "title_boat",
+      "name": "Barque prête",
+      "text": "Coque, voile, guirlande, proue, nom peint. Il ne manque que la mer.",
+      "hint": "Grée ta barque en entier pour la seconde fête.",
+      "rarity": "rare",
+      "source": {"kind": "boat", "ids": "all", "count": 1}
+    },
+    {
+      "id": "title_knows_ground",
+      "name": "Connaît le sol",
+      "text": "Cinquante chutes. Tu en parles comme d’un ami.",
+      "hint": "Tombe cinquante fois. Relève-toi autant.",
+      "rarity": "common",
+      "source": {"kind": "fall", "ids": "all", "count": 50}
+    },
+    {
+      "id": "title_barefoot",
+      "name": "Rentre en chaussettes",
+      "text": "Ta plus belle tenue est restée là-bas. Tête haute, pieds froids : tu es là.",
+      "hint": "Perds une tenue pour de bon. Personne ne te le souhaite.",
+      "rarity": "uncommon",
+      "source": {"kind": "outfit_lost", "ids": "all", "count": 1}
+    }
+  ],
+  "moments": [
+    {
+      "id": "moment_plate",
+      "when": "une plaque de Titan est entière",
+      "seconds": 4,
+      "seen_within_m": 20,
+      "text": "Tu remontes ta manche droite. Une encoche se remplit, du poignet vers le coude. Au loin, un Titan souffle, et la poussière se soulève d’un doigt.",
+      "sound": "Un craquement sec, comme de la glace dans un verre, puis un souffle très grave, très loin."
+    },
+    {
+      "id": "moment_own",
+      "when": "la neuvième plaque est entière",
+      "seconds": 5,
+      "seen_within_m": 20,
+      "text": "Tu poses la main sur ton cœur, et quelque chose y reste. C’est clair, c’est fin, à la taille de ta paume. Les lignes, dessus, sont celles de ton pouce.",
+      "sound": "Rien, d’abord. Puis un battement, un seul. On ne sait pas s’il est à toi ou au Titan."
+    },
+    {
+      "id": "moment_thread",
+      "when": "le fil change de rang",
+      "seconds": 3,
+      "seen_within_m": 20,
+      "text": "Un fil se tire tout seul le long de ta manche, point après point. Il fait un nœud au poignet, et se coupe net.",
+      "sound": "Un fil qui passe dans la toile, trois fois, puis le petit bruit des dents qui le coupent."
+    },
+    {
+      "id": "moment_knot",
+      "when": "un nœud se fait",
+      "seconds": 3,
+      "seen_within_m": 5,
+      "text": "La mer se retire d’un pas. À ta ceinture, la cordelette se noue toute seule, et serre.",
+      "sound": "Le ressac qui recule, puis une corde que l’on tend."
+    }
+  ],
+  "moment_rules": {
+    "skippable": true,
+    "never": ["en combat", "dans un donjon", "pendant une scène d’histoire"],
+    "wait": "Le moment attend le prochain endroit calme. Il ne se perd pas."
+  }
+}

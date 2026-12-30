@@ -581,6 +581,7 @@ class Herd:
             a.ancestral, a.pen, a.bound = y["ancestral"], m.pen, y["bound"]
             out.append(a.id)
         m.pregnancy = None
+        self.w.fact(actor, "birth", m.family)
         return out
 
     def release(self, actor, aid):

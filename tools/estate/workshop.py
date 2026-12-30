@@ -24,4 +24,5 @@ class Workshop:
         self.w.move(None, actor, item["id"], recipe["output_qty"] * count, "craft")
         key = (actor, recipe["profession"])
         self.w.assign(self.made, key, self.made.get(key, 0) + count)
+        self.w.fact(actor, "recipe", recipe_id)
         return item["id"]

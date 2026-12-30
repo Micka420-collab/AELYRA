@@ -4,10 +4,11 @@ from random import Random
 import unittest
 
 from tests.estate.test_estate import A, B, C, RULES
-from tests.estate.test_rarity import REF, Rare
+from tests.estate.test_rarity import PEARL, REF, Rare
 from tools.combat.bots import make
 from tools.estate.game import COMMANDS
 from tools.estate.world import Refused
+from tools.story.engine import State, World as Tale
 
 D, E = "c:dan", "c:eve"
 PEOPLE = (A, B, C, D, E)
@@ -37,6 +38,11 @@ class StormTest(Rare):
                 for a in (self.animal(who, sex=sex), self.animal(who, sex=sex, family="fold_hare", ready=False)):
                     if a.family == "caravan_beast":
                         self.do(who, "animal.move", a.id, pen)
+            for quest in ("q_pearl_hunt", "q_relay", "q_rhyme"):
+                g.evolution.tell(who, "quest", quest)
+            w.grant(who, 0, [(PEARL, 13)])             # des nacres d'une marée d'avant, que le compte des marées connaît
+        g.tides.found = g.tides.opened[(0, 0)] = 13 * len(PEOPLE)
+        g.outfits.story = lambda who: (State("Voyageur", flags=frozenset({"relay_watch"})), Tale())
         uid = next(iter(RULES.uniques))
         w.now = (RULES.uniques[uid]["open_day"] - 1) * 24.0
         w.apply(g.trails.announce, uid)
@@ -75,6 +81,8 @@ class StormTest(Rare):
                 g.truces.enter(who, rng.choice(("orea_refuge", "orea_refuge", "orea_quay", "orea_heights", ROAD, "silent_city", "silent_city", *sea)), confirmed=True)
             if rng.random() < .1:
                 w.apply(g.hunt.wear, who, rng.random())
+            if rng.random() < .1:                      # une chute, puis le baluchon : repris, ou perdu
+                w.apply(rng.choice((g.outfits.recover, g.outfits.lose, g.outfits.lose)), who, w.apply(g.outfits.fall, who))
             if rng.random() < .03:
                 g.truces.struck(who, rng.choice([None, *(p for p in PEOPLE if p != who)]))
         if rng.random() < .2:
@@ -110,7 +118,9 @@ class StormTest(Rare):
             command = "guild.withdraw"             # sinon plus personne n'a de guilde au bout d'un instant
         if who not in g.guilds.of and rng.random() < .1:
             command = rng.choice(("guild.accept", "guild.accept", "guild.create"))
-        waiting = [c for c, on in (("belt.arrive", who in g.belt.leaving), ("dungeon.leave", who in g.expeditions.inside), ("tide.gather", g.tides.water() and g.tides.channel.get(who, ("",))[0] in g.tides.nests), ("tide.haul", g.tides.water() and g.tides.boats.get(who, ())[:2] == g.tides.water()),
+        waiting = [c for c, on in (("belt.arrive", who in g.belt.leaving), ("dungeon.leave", who in g.expeditions.inside),
+                                   ("tide.reach", who not in g.tides.channel and g.tides.visible(who)),
+                                   ("tide.gather", g.tides.water() and g.tides.channel.get(who, ("",))[0] in g.tides.nests), ("tide.haul", g.tides.water() and g.tides.boats.get(who, ())[:2] == g.tides.water()),
                                    (rng.choice(("guild.sign", "guild.sign", "guild.refuse")), g.guilds.guild_of(who) and g.guilds.guild_of(who).asked)) if on]
         if waiting and rng.random() < .25:
             command = rng.choice(waiting)          # finir ce qui est commencé
@@ -138,6 +148,9 @@ class StormTest(Rare):
         part = g.feast.next_part(who)
         layout = [["table_coral", rng.uniform(-2, 2), rng.uniform(-1, 2), 0]] * rng.randint(0, 1)
         asked = any_(((r, row) for r, row in guild.asked.items()) if guild else (), ("r0", {"gold": 5}))
+        outfit = any_(o for p, o in g.outfits.owned if p == who)
+        torn = any_((o for p, o in g.outfits.trouble if p == who and g.outfits.state(p, o) == "lost"), outfit)
+        mend = lambda o: g.outfits.r["mend"]["gold"][g.outfits.rows[o]["rarity"]] if o in g.outfits.rows else 40
         args = {
             "animal.tame": lambda: ("caravan_beast", "song_lure"), "animal.name": lambda: (animal, "Petit Quai"), "animal.feed": lambda: (animal, any_(h.family(a)["diet"]) if a else "rien"),
             "animal.move": lambda: (animal, rng.choice((None, pen))), "animal.evolve": lambda: (animal, rng.choice("ab")), "animal.equip": lambda: (animal, rng.choice(list(RULES.gear))),
@@ -159,6 +172,9 @@ class StormTest(Rare):
             "dungeon.ready": lambda: ("dg_absent_house",), "dungeon.enter": lambda: ("dg_absent_house", False), "tide.reach": lambda: (any_(seen),),
             "works.give": lambda: ((g.works.current() or {"id": "rien"})["id"], 5), "market.shop": lambda: (item, 1), "feast.fit": lambda: (part["id"] if part else "rien",), "feast.light": lambda: (1,),
             "trail.claim": lambda: (next(iter(RULES.uniques)),), "voice.set": lambda: (rng.random() < .8, rng.random() < .7), "voice.mute": lambda: (mate, rng.random() < .2), "voice.block": lambda: (mate, rng.random() < .1),
+            "outfit.wear": lambda: (outfit, any_(x["id"] for x in g.outfits.rows[outfit]["looks"]) if outfit in g.outfits.rows else "rien"), "outfit.open": lambda: (outfit,),
+            "outfit.sew": lambda: ("outfit_lit_window", rng.choice((200, 200, 150))), "outfit.mend": lambda: (torn, mend(torn)), "outfit.tier": lambda: (rng.choice(g.evolution.r["plates"])["id"],),
+            "title.wear": lambda: (rng.choice((None, *g.evolution.titles)),), "look.show": lambda: (rng.choice(("title", "seniority", "guild", "level")), rng.random() < .5),
             "voice.talk": lambda: (rng.choice(("speech", "whisper", "shout")),), "voice.report": lambda: (any_(g.voice.heard.get(who, ()), mate),),
         }.get(command)
         if args is None:

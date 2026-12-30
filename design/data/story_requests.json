@@ -136,10 +136,10 @@
       "need": "Un seul par monde. Attribution en une seule transaction du serveur, après q_heart."
     },
     {
-      "id": "skin_year_one_coat",
-      "kind": "skin",
+      "id": "outfit_year_one_coat",
+      "kind": "outfit",
       "name": "Manteau de l’année un",
-      "need": "Apparence sans puissance, liée au personnage, donnée à toute personne qui finit la semaine 51."
+      "need": "Tenue sans puissance, liée au personnage, pour toute personne qui finit « L’habit de l’an un ». Elle est écrite dans outfits.json."
     }
   ]
 }
