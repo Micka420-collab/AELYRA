@@ -37,7 +37,7 @@
         },
         {
           "id": "read_board",
-          "weeks": [24, 52],
+          "weeks": [24, 43],
           "when": {"outcome": ["oath_public"]},
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Sur le grand tableau d’Ostrelle, on a effacé une matinée de départs pour écrire la phrase entière. Personne n’a protesté."},
@@ -46,7 +46,7 @@
         },
         {
           "id": "blank_row",
-          "weeks": [24, 52],
+          "weeks": [24, 43],
           "when": {"outcome": ["oath_sealed"]},
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Au tableau d’Ostrelle, une ligne vide et un point d’interrogation. « On sait que vous savez quelque chose ! » crie une voix, très poliment."},
@@ -55,7 +55,7 @@
         },
         {
           "id": "bon_voyage",
-          "weeks": [24, 52],
+          "weeks": [24, 43],
           "when": {"outcome": ["oath_sent"]},
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Des lanternes passent sous Ostrelle et s’enfoncent, une par une. Toute la gare se penche. Quelqu’un leur souhaite bon voyage."},
@@ -64,7 +64,7 @@
         },
         {
           "id": "cheap_copy",
-          "weeks": [24, 52],
+          "weeks": [24, 43],
           "when": {"outcome": ["oath_leaked"]},
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Un marchand d’Ostrelle vend la phrase volée, en trois versions. Dans la moins chère, on jure de descendre les poubelles."},
@@ -99,7 +99,7 @@
       "scenes": [
         {
           "id": "sheets",
-          "weeks": [8, 34],
+          "weeks": [8, 17],
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Cindre approche. Sur le quai, trente personnes courent décrocher leurs draps. Vingt-neuf y arrivent."},
             {"id": "l02", "speaker": "tovan", "text": "C’est toujours le mien. Toujours. Ils visent. Je ne vois que ça."},
@@ -108,7 +108,7 @@
         },
         {
           "id": "grey_sheets",
-          "weeks": [18, 34],
+          "weeks": [18, 32],
           "dialogue": [
             {"id": "l01", "speaker": "tovan", "text": "J’ai acheté des draps gris. Voilà. Ils ne peuvent plus rien contre moi."},
             {"id": "l02", "speaker": "narrator", "text": "Ce jour-là, le vent est bon. Cindre passe sans une cendre. Tovan regarde ses draps gris, très déçu."}
@@ -230,7 +230,7 @@
       "scenes": [
         {
           "id": "right_feet",
-          "weeks": [11, 52],
+          "weeks": [11, 25],
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Brisequille pose une caisse dans la nacelle : des chaussures gauches. Aumelin en descend une autre : des chaussures droites. Long silence."},
             {"id": "l02", "speaker": "brisequille", "text": "J’avais une théorie. Elle était fausse. Mais alors, complètement. Et c’est encore plus beau."},
@@ -275,7 +275,7 @@
         },
         {
           "id": "last_shoe",
-          "weeks": [26, 52],
+          "weeks": [26, 41],
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Toutes les paires sont faites, sauf une. Il reste une chaussure gauche, très ancienne, très usée. Personne n’a la droite."},
             {"id": "l02", "speaker": "suzon", "text": "Pose-la là, près de la tasse de trop. Quelqu’un finira bien par avoir froid au pied."}
@@ -399,7 +399,7 @@
       "scenes": [
         {
           "id": "old_game",
-          "weeks": [4, 52],
+          "weeks": [4, 45],
           "at": "titan_ostrelle",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Au bord de l’eau, un damier cloué à un tonneau. Ostrelle joue un coup, et repart. Dans deux heures, Vesperine jouera le sien."},
@@ -408,7 +408,7 @@
         },
         {
           "id": "one_finger",
-          "weeks": [12, 52],
+          "weeks": [12, 45],
           "at": "titan_vesperine",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Rosalie avance un pion, d’un doigt, sans lâcher la corde. Derrière elle, toute une ville retient ses conseils, et cela se voit."},
@@ -425,7 +425,7 @@
         },
         {
           "id": "not_seen",
-          "weeks": [30, 52],
+          "weeks": [30, 45],
           "at": "titan_ostrelle",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Ostrelle peut gagner en un coup. Toute la gare le voit. Anatole regarde les pions noirs, usés d’un seul côté, comme si on les poussait d’un seul doigt."},
@@ -437,7 +437,7 @@
         },
         {
           "id": "under_board",
-          "weeks": [41, 52],
+          "weeks": [41, 45],
           "at": "titan_vesperine",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Rosalie retourne le damier pour resserrer un clou. Dessous, à la règle, en lettres bien droites : « On s’ennuierait, sans vous. »"},
@@ -451,6 +451,15 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "De chaque côté du tonneau, il y a maintenant un tabouret. L’un est réglé au millimètre. L’autre est attaché avec onze nœuds."},
             {"id": "l02", "speaker": "anatole", "text": "Un tour sur deux, je descends, et je l’attends. Zélie a écrit au tableau : « Anatole, en retard. » Toute la gare est venue me féliciter."}
+          ]
+        },
+        {
+          "id": "two_sugars",
+          "weeks": [49, 52],
+          "at": "titan_vesperine",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "L’autre tour, c’est Rosalie qui descend. Elle a apporté du thé, une tasse dans chaque main. Elle regarde ses mains, puis les tasses, et n’en revient pas."},
+            {"id": "l02", "speaker": "rosalie", "text": "Il prend deux sucres. Vous saviez ? Toutes ces années, et personne ne m’avait dit que je jouais contre deux sucres."}
           ]
         }
       ]
@@ -595,7 +604,7 @@
       "scenes": [
         {
           "id": "mittens",
-          "weeks": [9, 34],
+          "weeks": [9, 30],
           "at": "titan_aumelin",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Sur un roseau, une moufle rouge. Un petit d’Aumelin la prend, et accroche la sienne à la place. Dans deux heures, quelqu’un fera pareil."},
@@ -604,7 +613,7 @@
         },
         {
           "id": "cough_along",
-          "weeks": [20, 34],
+          "weeks": [20, 30],
           "at": "titan_cindre",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Au fond de la moufle, la petite de Cindre trouve un bonbon au miel, et un mot plein de fautes : « Pour ta tou. »"},
@@ -622,7 +631,7 @@
         },
         {
           "id": "three_mittens",
-          "weeks": [38, 52],
+          "weeks": [38, 47],
           "when": {"outcome": ["cindre_freed"]},
           "at": "titan_aumelin",
           "dialogue": [
@@ -632,7 +641,7 @@
         },
         {
           "id": "first_snow",
-          "weeks": [38, 52],
+          "weeks": [38, 47],
           "when": {"outcome": ["cindre_sworn"]},
           "at": "titan_aumelin",
           "dialogue": [
@@ -642,7 +651,7 @@
         },
         {
           "id": "shrunk_mitten",
-          "weeks": [38, 52],
+          "weeks": [38, 47],
           "when": {"outcome": ["cindre_tided"]},
           "at": "titan_aumelin",
           "dialogue": [
@@ -691,7 +700,7 @@
       "scenes": [
         {
           "id": "chair",
-          "weeks": [6, 52],
+          "weeks": [6, 49],
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Aumelin pose une chaise au milieu de la passerelle, pour qui arrive en dernier. Vesperine arrive toujours en dernier."},
             {"id": "l02", "speaker": "suzon", "text": "Asseyez-vous !"},
@@ -709,7 +718,7 @@
         },
         {
           "id": "sitting_child",
-          "weeks": [25, 52],
+          "weeks": [25, 49],
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Un enfant de Vesperine s’assoit sur la chaise, et balance les pieds. Toute la ville retient son souffle. Rien ne tombe."},
             {"id": "l02", "speaker": "rosalie", "text": "Dix minutes. … Recommence, pour voir."}
@@ -717,7 +726,7 @@
         },
         {
           "id": "excellent_chair",
-          "weeks": [43, 52],
+          "weeks": [43, 49],
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Rosalie s’assoit. Elle serre les accoudoirs, par habitude. Au bout d’un moment, elle lâche. La chaise tient toute seule."},
             {"id": "l02", "speaker": "rosalie", "text": "C’est une excellente chaise."},
