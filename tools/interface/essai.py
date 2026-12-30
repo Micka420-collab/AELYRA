@@ -41,8 +41,8 @@ def compile_wasm(target):
 class Art:
     """Convertit les images du jeu en images de page : partie utile seulement, format léger."""
 
-    def __init__(self, out, kit, images):
-        self.out, self.done, self.lost = Path(out) / "img", {}, []
+    def __init__(self, out, kit, images, parts):
+        self.out, self.done, self.lost, self.parts = Path(out) / "img", {}, [], parts
         self.folders = {"UI": [Path(images) / "textures", Path(kit) / "textures"], "Cartes": [Path(images) / "textures"], "Icones": [Path(images) / "icones"]}
         self.sheets = {}
         for f in self.folders["UI"]:
@@ -65,9 +65,9 @@ class Art:
         if info.get("cadre"):
             fx, fy = info["utile"][0] / info["cadre"][2], info["utile"][1] / info["cadre"][3]
             im = im.crop((0, 0, round(im.width * fx), round(im.height * fy)))
-        elif group == "Cartes" and name != "monde":
-            im = im.crop((0, 0, round(im.height * 0.925), im.height))
-        limit = 2048 if name in ("Livre", "Table") else 1024 if group == "Cartes" else 160 if group == "Icones" else 900
+        elif group == "Cartes" and name in self.parts:
+            im = im.crop([round(f * s) for f, s in zip(self.parts[name], im.size * 2)])
+        limit = 2048 if name in ("Livre", "Table", "monde") else 1024 if group == "Cartes" else 160 if group == "Icones" else 900
         if max(im.size) > limit:
             k = limit / max(im.size)
             im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
@@ -115,9 +115,10 @@ def build(out, kit, images):
         shutil.rmtree(out)
     out.mkdir(parents=True)
     sheets = {s["screen"]: s for s in map(fiche.load, fiche.SCREENS)}
-    files = donnees.build(donnees.Places(images))
+    places = donnees.Places(images)
+    files = donnees.build(places)
     donnees.write(out / "donnees", files)
-    art = Art(out, kit, images)
+    art = Art(out, kit, images, places.parts)
     for key in wanted(sheets, files):
         art.add(key)
     with tempfile.TemporaryDirectory() as tmp:

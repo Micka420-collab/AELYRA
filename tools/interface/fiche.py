@@ -164,6 +164,8 @@ def check(screen):
             raise FicheError(f"{where} : {w['type']} contient un seul widget")
         if w.get("slider") and not w.get("hit"):
             raise FicheError(f"{where} : une réglette doit recevoir la souris")
+        if w.get("explore") and not (w.get("hit") and w.get("clip")):
+            raise FicheError(f"{where} : une carte à explorer reçoit la souris et coupe ce qui dépasse")
         if w["type"] in ("TextBlock", "EditableText") and w["font"] not in TEXTS:
             raise FicheError(f"{where} : style de texte inconnu {w['font']}")
         slot, parent = w.get("slot", {}), path[-1]["type"] if path else None

@@ -57,4 +57,5 @@ html, body { margin: 0; height: 100%; background: var(--laque); color: var(--ivo
 #ecrans button { min-height: 44px; background: none; color: var(--ivoire); border: 1px solid #8a6a3c80; border-radius: 8px; font: inherit; cursor: pointer; }
 #ecrans button[aria-current=true] { color: var(--jade); border-color: var(--jade); }
 #fantome { position: fixed; width: 60px; height: 60px; transform: translate(-50%, -50%); pointer-events: none; z-index: 9; filter: drop-shadow(0 6px 10px #000a); }
-[data-reglette] { touch-action: none; }
+[data-reglette], [data-carte], [data-carte] [data-hit] { touch-action: none; }
+[data-carte] { cursor: grab; } [data-carte]:active { cursor: grabbing; }
