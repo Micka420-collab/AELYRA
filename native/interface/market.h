@@ -185,7 +185,6 @@ private:
     double each_ = 0;                                                            // prix à l'unité voulu, gardé quand la quantité change
     std::vector<std::string> order_args_;                                        // demande qui attend la confirmation, telle qu'elle a été montrée
     std::string subject_, done_;                                                 // objet de la question ; ce que l'on dira si le serveur accepte
-    long long minute_ = -1;
 };
 
 std::string coins(long long value);                                              // « 1 200 or »

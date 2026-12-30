@@ -6,6 +6,7 @@ TABS, ROWS, PEOPLE, ACTIONS, TILLS, REQUESTS, COLS, LINES, MOVES, MODES = 5, 9, 
 A, B, C, W = 144, 576, 1008, 372                               # bord gauche et largeur utile des trois colonnes
 WIDE = B + W - A                                                # le tableau occupe les deux premières
 TOP, BAR, ROW, MAN, ASK, MOVE, MODE = 254, 696, 46, 54, 46, 52, 46   # BAR : rangée de boutons au bas des panneaux
+GENS = TOP + 10                                                 # le halo de la première ligne reste sous le titre
 REFUS = "#FFB39E"
 
 
@@ -37,14 +38,14 @@ def person(i):
                   text("Ligne", name=f"{n}_Nom", overflow="ellipsis").at(44, 0, 194, 26), text("Petit", name=f"{n}_Note", overflow="ellipsis").at(44, 24, 226, 22),
                   text("Petit", name=f"{n}_Etat", justify="right", overflow="ellipsis").at(w - 130, 3, 118, 22).states(Normal=dict(color=BRUME), Vif=dict(color="#8FE0A8"), Alerte=dict(color=REFUS)),
                   canvas(f"{n}_Jauge", image("UI/Jauge").at(0, 0, 92, 12), bar(f"{n}_Volume", "UI/JaugePleine", 86, 6).at(3, 3, 86, 6)).at(w - 104, 30, 92, 12).hidden()
-                  ).at(A, TOP + i * MAN, w, MAN - 6).hit()
+                  ).at(A, GENS + i * MAN, w, MAN - 6).hit()
 
 
 def people():
     return view("VueGens", column(A), text("Section", name="Gens_Titre").at(A + 6, 221, 220, 30), text("Petit", name="Gens_Compte", justify="right").at(A + 222, 226, 144, 22),
-                canvas("Proche").at(A - 6, TOP - 6, W, PEOPLE * MAN + 6).hit(), *[person(i) for i in range(PEOPLE)],
-                *rail("RailGens", A + W + 5, TOP, PEOPLE * MAN),
-                text("Corps", name="Gens_Vide", wrap=320, justify="center").at(A + 26, TOP + 110, 320, 150).hidden())
+                canvas("Proche").at(A - 6, GENS - 6, W, PEOPLE * MAN + 6).hit(), *[person(i) for i in range(PEOPLE)],
+                *rail("RailGens", A + W + 5, GENS, PEOPLE * MAN),
+                text("Corps", name="Gens_Vide", wrap=320, justify="center").at(A + 26, GENS + 110, 320, 150).hidden())
 
 
 def line(i):

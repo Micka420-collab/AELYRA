@@ -138,6 +138,6 @@ def frame(name, title, icon, body, pools, x=96, y=92, w=1344, h=704, backdrop=No
     model = canvas("Maquette", image("UI/Fenetre").at(x, y, w, h),
                    *body,
                    canvas(None, image("UI/FenetreTitre").at(0, 0, 460, 84), image(icon).at(86, 19, 42, 42),       # l'icône dans son médaillon
-                          text("Banniere", title, shadow=True)._slot({"x": 272, "y": 38, "pivot": [0.5, 0.5]})).at(768 - 230, y - 44, 460, 84),
+                          text("Titre" if len(title) > 17 else "Banniere", title, shadow=True)._slot({"x": 272, "y": 38, "pivot": [0.5, 0.5]})).at(768 - 230, y - 44, 460, 84),
                    close(x + w - 52, y + 12), notice(avis), hints(), dialog())
     return screen(name, model, backdrop or AT_REST, {**pools, "Aide": 6})

@@ -492,7 +492,6 @@ void Market::draw_place() {
 
 // Tout ce qui dépend de l'heure, et rien d'autre : tick() ne rappelle que cette fonction.
 void Market::draw_times() {
-    minute_ = now_ / 60;
     std::string near;
     long long until = 0;
     int count = 0;

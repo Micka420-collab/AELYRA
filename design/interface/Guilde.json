@@ -56,8 +56,8 @@
        {"type": "Image", "image": "UI/Cadre", "opacity": 0.92, "slot": {"x": 118, "y": 206, "w": 424, "h": 552}},
        {"type": "TextBlock", "name": "Gens_Titre", "text": "", "font": "Section", "slot": {"x": 150, "y": 221, "w": 220, "h": 30}},
        {"type": "TextBlock", "name": "Gens_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 366, "y": 226, "w": 144, "h": 22}},
-       {"type": "CanvasPanel", "name": "Proche", "slot": {"x": 138, "y": 248, "w": 372, "h": 438}, "hit": true},
-       {"type": "CanvasPanel", "name": "Proche_00", "slot": {"x": 144, "y": 254, "w": 372, "h": 48}, "hit": true, "children": [
+       {"type": "CanvasPanel", "name": "Proche", "slot": {"x": 138, "y": 258, "w": 372, "h": 438}, "hit": true},
+       {"type": "CanvasPanel", "name": "Proche_00", "slot": {"x": 144, "y": 264, "w": 372, "h": 48}, "hit": true, "children": [
         {"type": "Image", "name": "Proche_00_Fond", "image": "UI/Choix", "slot": {"x": -6, "y": -2, "w": 382, "h": 52}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Proche_00_Icone", "image": "UI/ICO_Groupe", "slot": {"x": 4, "y": 9, "w": 30, "h": 30}},
         {"type": "TextBlock", "name": "Proche_00_Nom", "text": "", "font": "Ligne", "overflow": "ellipsis", "slot": {"x": 44, "y": 0, "w": 194, "h": 26}},
@@ -68,7 +68,7 @@
          {"type": "ProgressBar", "name": "Proche_00_Volume", "image": "UI/JaugePleine", "w": 86, "h": 6, "slot": {"x": 3, "y": 3, "w": 86, "h": 6}}
         ]}
        ]},
-       {"type": "CanvasPanel", "name": "Proche_01", "slot": {"x": 144, "y": 308, "w": 372, "h": 48}, "hit": true, "children": [
+       {"type": "CanvasPanel", "name": "Proche_01", "slot": {"x": 144, "y": 318, "w": 372, "h": 48}, "hit": true, "children": [
         {"type": "Image", "name": "Proche_01_Fond", "image": "UI/Choix", "slot": {"x": -6, "y": -2, "w": 382, "h": 52}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Proche_01_Icone", "image": "UI/ICO_Groupe", "slot": {"x": 4, "y": 9, "w": 30, "h": 30}},
         {"type": "TextBlock", "name": "Proche_01_Nom", "text": "", "font": "Ligne", "overflow": "ellipsis", "slot": {"x": 44, "y": 0, "w": 194, "h": 26}},
@@ -79,7 +79,7 @@
          {"type": "ProgressBar", "name": "Proche_01_Volume", "image": "UI/JaugePleine", "w": 86, "h": 6, "slot": {"x": 3, "y": 3, "w": 86, "h": 6}}
         ]}
        ]},
-       {"type": "CanvasPanel", "name": "Proche_02", "slot": {"x": 144, "y": 362, "w": 372, "h": 48}, "hit": true, "children": [
+       {"type": "CanvasPanel", "name": "Proche_02", "slot": {"x": 144, "y": 372, "w": 372, "h": 48}, "hit": true, "children": [
         {"type": "Image", "name": "Proche_02_Fond", "image": "UI/Choix", "slot": {"x": -6, "y": -2, "w": 382, "h": 52}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Proche_02_Icone", "image": "UI/ICO_Groupe", "slot": {"x": 4, "y": 9, "w": 30, "h": 30}},
         {"type": "TextBlock", "name": "Proche_02_Nom", "text": "", "font": "Ligne", "overflow": "ellipsis", "slot": {"x": 44, "y": 0, "w": 194, "h": 26}},
@@ -90,7 +90,7 @@
          {"type": "ProgressBar", "name": "Proche_02_Volume", "image": "UI/JaugePleine", "w": 86, "h": 6, "slot": {"x": 3, "y": 3, "w": 86, "h": 6}}
         ]}
        ]},
-       {"type": "CanvasPanel", "name": "Proche_03", "slot": {"x": 144, "y": 416, "w": 372, "h": 48}, "hit": true, "children": [
+       {"type": "CanvasPanel", "name": "Proche_03", "slot": {"x": 144, "y": 426, "w": 372, "h": 48}, "hit": true, "children": [
         {"type": "Image", "name": "Proche_03_Fond", "image": "UI/Choix", "slot": {"x": -6, "y": -2, "w": 382, "h": 52}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Proche_03_Icone", "image": "UI/ICO_Groupe", "slot": {"x": 4, "y": 9, "w": 30, "h": 30}},
         {"type": "TextBlock", "name": "Proche_03_Nom", "text": "", "font": "Ligne", "overflow": "ellipsis", "slot": {"x": 44, "y": 0, "w": 194, "h": 26}},
@@ -101,7 +101,7 @@
          {"type": "ProgressBar", "name": "Proche_03_Volume", "image": "UI/JaugePleine", "w": 86, "h": 6, "slot": {"x": 3, "y": 3, "w": 86, "h": 6}}
         ]}
        ]},
-       {"type": "CanvasPanel", "name": "Proche_04", "slot": {"x": 144, "y": 470, "w": 372, "h": 48}, "hit": true, "children": [
+       {"type": "CanvasPanel", "name": "Proche_04", "slot": {"x": 144, "y": 480, "w": 372, "h": 48}, "hit": true, "children": [
         {"type": "Image", "name": "Proche_04_Fond", "image": "UI/Choix", "slot": {"x": -6, "y": -2, "w": 382, "h": 52}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Proche_04_Icone", "image": "UI/ICO_Groupe", "slot": {"x": 4, "y": 9, "w": 30, "h": 30}},
         {"type": "TextBlock", "name": "Proche_04_Nom", "text": "", "font": "Ligne", "overflow": "ellipsis", "slot": {"x": 44, "y": 0, "w": 194, "h": 26}},
@@ -112,7 +112,7 @@
          {"type": "ProgressBar", "name": "Proche_04_Volume", "image": "UI/JaugePleine", "w": 86, "h": 6, "slot": {"x": 3, "y": 3, "w": 86, "h": 6}}
         ]}
        ]},
-       {"type": "CanvasPanel", "name": "Proche_05", "slot": {"x": 144, "y": 524, "w": 372, "h": 48}, "hit": true, "children": [
+       {"type": "CanvasPanel", "name": "Proche_05", "slot": {"x": 144, "y": 534, "w": 372, "h": 48}, "hit": true, "children": [
         {"type": "Image", "name": "Proche_05_Fond", "image": "UI/Choix", "slot": {"x": -6, "y": -2, "w": 382, "h": 52}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Proche_05_Icone", "image": "UI/ICO_Groupe", "slot": {"x": 4, "y": 9, "w": 30, "h": 30}},
         {"type": "TextBlock", "name": "Proche_05_Nom", "text": "", "font": "Ligne", "overflow": "ellipsis", "slot": {"x": 44, "y": 0, "w": 194, "h": 26}},
@@ -123,7 +123,7 @@
          {"type": "ProgressBar", "name": "Proche_05_Volume", "image": "UI/JaugePleine", "w": 86, "h": 6, "slot": {"x": 3, "y": 3, "w": 86, "h": 6}}
         ]}
        ]},
-       {"type": "CanvasPanel", "name": "Proche_06", "slot": {"x": 144, "y": 578, "w": 372, "h": 48}, "hit": true, "children": [
+       {"type": "CanvasPanel", "name": "Proche_06", "slot": {"x": 144, "y": 588, "w": 372, "h": 48}, "hit": true, "children": [
         {"type": "Image", "name": "Proche_06_Fond", "image": "UI/Choix", "slot": {"x": -6, "y": -2, "w": 382, "h": 52}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Proche_06_Icone", "image": "UI/ICO_Groupe", "slot": {"x": 4, "y": 9, "w": 30, "h": 30}},
         {"type": "TextBlock", "name": "Proche_06_Nom", "text": "", "font": "Ligne", "overflow": "ellipsis", "slot": {"x": 44, "y": 0, "w": 194, "h": 26}},
@@ -134,7 +134,7 @@
          {"type": "ProgressBar", "name": "Proche_06_Volume", "image": "UI/JaugePleine", "w": 86, "h": 6, "slot": {"x": 3, "y": 3, "w": 86, "h": 6}}
         ]}
        ]},
-       {"type": "CanvasPanel", "name": "Proche_07", "slot": {"x": 144, "y": 632, "w": 372, "h": 48}, "hit": true, "children": [
+       {"type": "CanvasPanel", "name": "Proche_07", "slot": {"x": 144, "y": 642, "w": 372, "h": 48}, "hit": true, "children": [
         {"type": "Image", "name": "Proche_07_Fond", "image": "UI/Choix", "slot": {"x": -6, "y": -2, "w": 382, "h": 52}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Proche_07_Icone", "image": "UI/ICO_Groupe", "slot": {"x": 4, "y": 9, "w": 30, "h": 30}},
         {"type": "TextBlock", "name": "Proche_07_Nom", "text": "", "font": "Ligne", "overflow": "ellipsis", "slot": {"x": 44, "y": 0, "w": 194, "h": 26}},
@@ -145,11 +145,11 @@
          {"type": "ProgressBar", "name": "Proche_07_Volume", "image": "UI/JaugePleine", "w": 86, "h": 6, "slot": {"x": 3, "y": 3, "w": 86, "h": 6}}
         ]}
        ]},
-       {"type": "Image", "name": "RailGens", "image": "UI/Rail", "slot": {"x": 524, "y": 254, "w": 6, "h": 432}, "shown": false},
-       {"type": "CanvasPanel", "slot": {"x": 521, "y": 254, "w": 12, "h": 432}, "children": [
+       {"type": "Image", "name": "RailGens", "image": "UI/Rail", "slot": {"x": 524, "y": 264, "w": 6, "h": 432}, "shown": false},
+       {"type": "CanvasPanel", "slot": {"x": 521, "y": 264, "w": 12, "h": 432}, "children": [
         {"type": "Image", "name": "RailGens_Curseur", "image": "UI/Curseur", "slot": {"x": 0, "y": 0, "w": 12, "h": 60}, "shown": false}
        ]},
-       {"type": "TextBlock", "name": "Gens_Vide", "text": "", "font": "Corps", "wrap": 320, "justify": "center", "slot": {"x": 170, "y": 364, "w": 320, "h": 150}, "shown": false}
+       {"type": "TextBlock", "name": "Gens_Vide", "text": "", "font": "Corps", "wrap": 320, "justify": "center", "slot": {"x": 170, "y": 374, "w": 320, "h": 150}, "shown": false}
       ]},
       {"type": "CanvasPanel", "name": "VueTable", "slot": {"x": 0, "y": 0, "w": 1536, "h": 864}, "shown": false, "children": [
        {"type": "Image", "image": "UI/Cadre", "opacity": 0.92, "slot": {"x": 118, "y": 206, "w": 856, "h": 552}},
