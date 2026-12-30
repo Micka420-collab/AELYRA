@@ -483,6 +483,7 @@ namespace
 			Local = NewObject<ULocalPlayer>(GEngine, GEngine->LocalPlayerClass);
 			Scene.World->GetGameInstance()->AddLocalPlayer(Local, FPlatformUserId::CreateFromInternalId(0));
 			Scene.Player->SetPlayer(Local);
+			Scene.Player->ClientRestart(Scene.Hero);  // en jeu, la personne est là avant son personnage : le moteur le fait alors lui-même
 			Choices = ULocalPlayer::GetSubsystem<UAelyraReglages>(Local);
 			Pass(.1f);
 		}
