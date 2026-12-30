@@ -156,6 +156,32 @@ def pas(phase, appui, longueur, leve, elan=1.0) -> tuple[np.ndarray, np.ndarray,
     return x, z, pose
 
 
+def ecarte(manque, regle, bornes=(0.0, 90.0), pas=3.0) -> float:
+    """Plus petit écart entre `bornes` qui dégage un membre. `manque(x)` : hauteur de son point le plus bas, à rendre positive.
+
+    `regle` : dernier écart trouvé, pour chercher d'abord tout près. Si rien ne dégage, rend l'écart qui fait le mieux.
+    """
+    if manque(bornes[0]) >= 0:
+        return bornes[0]
+    x = np.unique(np.clip(np.concatenate([[regle], np.arange(bornes[0], bornes[1] + pas, pas)]), *bornes))
+    h = np.array([manque(k) for k in x])
+    if (h < 0).all():
+        return float(x[h.argmax()])
+    i = int(np.argmax(h >= 0))
+    a, b = x[max(i - 1, 0)], x[i]
+    for _ in range(12):
+        c = 0.5 * (a + b)
+        a, b = (a, c) if manque(c) >= 0 else (c, b)
+    return float(b)
+
+
+def enveloppe(x, cadence, large=0.05) -> np.ndarray:
+    """Lisse une suite d'écarts sans jamais passer dessous : le membre se dégage un peu avant et revient un peu après."""
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+    n = max(1, round(large * cadence))
+    return np.maximum(gaussian_filter1d(maximum_filter1d(np.asarray(x, float), 4 * n + 1, axis=0, mode="nearest"), n, axis=0, mode="nearest"), x)
+
+
 # ---- squelette ---------------------------------------------------------------------------------------------------------
 class Pantin:
     """Pose un squelette : `tours` tourne ou décale un os dans ses propres axes, `mondes` impose sa place globale."""

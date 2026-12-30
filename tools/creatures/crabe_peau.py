@@ -173,7 +173,8 @@ def detail_tole(P, N, att):
     e = -U._contour_tole(q)
     face = d > 1.66 + U.leve(q)
     h = 0.05 * fbm(np.column_stack([q, 0 * d]), 2.8, 3, GRAINE + 401) + _dome(r, 0.62, 0.30) * face - 0.05 * np.exp(-((r - 0.75) / 0.12) ** 2)
-    en, nu = entailles(q[:, 0], q[:, 1], ((-8, -7), (8, 7)), 16, GRAINE + 402, (1.6, 6.5), (0.05, 0.11))
+    en, nu = entailles(q[:, 0], q[:, 1], ((-8, -7), (8, 7)), 11, GRAINE + 402, (1.6, 6.5), (0.04, 0.08), 0.5)
+    nu = nu * lisse(fbm(P, 1.1, 3, GRAINE + 403), -0.15, 0.15)
     return h + en, dict(qx=q[:, 0], qy=q[:, 1], d=np.maximum(e, 0), rivet=lisse(r, 0.66, 0.58) * face, pres_rivet=np.exp(-(r / 1.1) ** 2), rayure=nu, face=face.astype(float))
 
 
@@ -537,7 +538,7 @@ def tole(c: Contexte, rivets=None) -> Couche:
     k.pose(0.92 * marque * tient * lisse(c.bruit(1.1, 4, 8), -0.45, -0.1), nuance(c, IVOIRE, 20), 0.5, 0.0)
     k.pose(0.55 * c["pres_rivet"] * (1 - c["rivet"]) * lisse(c.bruit(0.9, 3, 9), -0.3, 0.2), rouille(c, 7), 0.88, 0.05)
     k.pose(0.60 * c["rivet"], melange(rouille(c, 9), (0.18, 0.15, 0.13), lisse(c.bosse, 0.0, 0.5)), 0.6, 0.5)
-    k.pose(0.85 * lisse(c["rayure"], 0.4, 0.8) * c["face"], (0.45, 0.42, 0.39), 0.38, 0.9)
+    k.pose(0.75 * lisse(c["rayure"], 0.4, 0.8) * c["face"], melange((0.085, 0.040, 0.020), (0.230, 0.190, 0.160), lisse(c.bruit(0.7, 3, 11), -0.1, 0.3)), 0.55, 0.6)
     k.pose(0.8 * c.vif * lisse(c.bruit(1.2, 3, 10), -0.2, 0.2), (0.42, 0.36, 0.31), 0.42, 0.85)
     return salit(k, 0.9)
 

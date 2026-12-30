@@ -80,6 +80,109 @@ def studio(cible=0.3, ampleur=1.0, nom="studio"):
     return sc
 
 
+def quai(cible=0.3, heure="soir"):
+    """Un quai mouillé pour présenter une bête : dalles, flaques, pieux flous au loin. Décor de rendu, pas celui du jeu."""
+    import bpy
+    sc = bpy.context.scene
+    w = bpy.data.worlds.new("ciel")
+    sc.world = w
+    w.use_nodes = True
+    g = w.node_tree
+    N = lambda t, **k: _regle(g.nodes.new(t), **k)
+    co, se, ra = N("ShaderNodeTexCoord"), N("ShaderNodeSeparateXYZ"), N("ShaderNodeValToRGB")
+    g.links.new(co.outputs["Generated"], se.inputs[0])
+    g.links.new(se.outputs[2], ra.inputs[0])
+    teintes = {"soir": ((0.0, (0.30, 0.20, 0.15)), (0.06, (0.62, 0.40, 0.26)), (0.22, (0.24, 0.30, 0.38)), (0.75, (0.060, 0.095, 0.150))),
+               "donjon": ((0.0, (0.010, 0.012, 0.016)), (0.10, (0.030, 0.036, 0.046)), (0.45, (0.016, 0.022, 0.032)), (0.9, (0.004, 0.006, 0.010)))}[heure]
+    cr = ra.color_ramp
+    cr.elements[0].position, cr.elements[0].color = teintes[0][0], (*teintes[0][1], 1)
+    cr.elements[1].position, cr.elements[1].color = teintes[-1][0], (*teintes[-1][1], 1)
+    for p, c in teintes[1:-1]:
+        cr.elements.new(p).color = (*c, 1)
+    g.links.new(ra.outputs[0], g.nodes["Background"].inputs[0])
+    g.nodes["Background"].inputs[1].default_value = 1.0
+    # dalles : brique large, joints creux, flaques lisses par grandes taches
+    sol = bpy.data.meshes.new("sol")
+    sol.from_pydata([(-40, -40, 0), (40, -40, 0), (40, 40, 0), (-40, 40, 0)], [], [(0, 1, 2, 3)])
+    o = bpy.data.objects.new("sol", sol)
+    sc.collection.objects.link(o)
+    m = bpy.data.materials.new("dalles")
+    m.use_nodes = True
+    sol.materials.append(m)
+    g = m.node_tree
+    b = g.nodes["Principled BSDF"]
+    pos = N("ShaderNodeNewGeometry")
+    tourne = N("ShaderNodeMapping")
+    tourne.inputs["Rotation"].default_value = (0, 0, math.radians(17))
+    g.links.new(pos.outputs[0], tourne.inputs[0])
+    br = N("ShaderNodeTexBrick", offset=0.43, squash=1.0)
+    for k, v in {"Scale": 1.0, "Mortar Size": 0.011, "Mortar Smooth": 0.35, "Bias": 0.0, "Brick Width": 0.92, "Row Height": 0.48}.items():
+        br.inputs[k].default_value = v
+    br.inputs["Color1"].default_value, br.inputs["Color2"].default_value = (0.070, 0.068, 0.062, 1), (0.128, 0.120, 0.104, 1)
+    br.inputs["Mortar"].default_value = (0.016, 0.017, 0.013, 1)
+    g.links.new(tourne.outputs[0], br.inputs["Vector"])
+
+    def bruit(echelle, detail, rug=0.6):
+        n = N("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Roughness"].default_value = echelle, detail, rug
+        g.links.new(tourne.outputs[0], n.inputs["Vector"])
+        return n
+    gros, fin, eau = bruit(3.2, 8), bruit(34, 6, 0.7), bruit(0.85, 5, 0.5)
+    mx = N("ShaderNodeMix", data_type="RGBA", blend_type="OVERLAY")
+    mx.inputs["Factor"].default_value = 0.65
+    g.links.new(br.outputs[0], mx.inputs[6])
+    g.links.new(gros.outputs[0], mx.inputs[7])
+    flaque = N("ShaderNodeMapRange", interpolation_type="SMOOTHSTEP")
+    flaque.inputs["From Min"].default_value, flaque.inputs["From Max"].default_value = 0.50, 0.60
+    g.links.new(eau.outputs[0], flaque.inputs[0])
+    mouille = N("ShaderNodeMix", data_type="RGBA")
+    g.links.new(flaque.outputs[0], mouille.inputs["Factor"])
+    g.links.new(mx.outputs[2], mouille.inputs[6])
+    sombre = N("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY")
+    sombre.inputs["Factor"].default_value = 1.0
+    sombre.inputs[7].default_value = (0.45, 0.46, 0.48, 1)
+    g.links.new(mx.outputs[2], sombre.inputs[6])
+    g.links.new(sombre.outputs[2], mouille.inputs[7])
+    g.links.new(mouille.outputs[2], b.inputs["Base Color"])
+    ru = N("ShaderNodeMapRange")
+    ru.inputs["To Min"].default_value, ru.inputs["To Max"].default_value = 0.62, 0.07
+    g.links.new(flaque.outputs[0], ru.inputs[0])
+    g.links.new(ru.outputs[0], b.inputs["Roughness"])
+    h = N("ShaderNodeMath", operation="MULTIPLY_ADD")                    # joints creusés, grain de la pierre
+    h.inputs[1].default_value = -1.0
+    g.links.new(br.outputs["Fac"], h.inputs[0])
+    h2 = N("ShaderNodeMath", operation="MULTIPLY_ADD")
+    h2.inputs[1].default_value = 0.35
+    g.links.new(fin.outputs[0], h2.inputs[0])
+    g.links.new(gros.outputs[0], h2.inputs[2])
+    g.links.new(h2.outputs[0], h.inputs[2])
+    bo = N("ShaderNodeBump")
+    bo.inputs["Distance"].default_value = 0.012
+    sec = N("ShaderNodeMapRange")                                         # l'eau lisse ce qu'elle couvre
+    sec.inputs["To Min"].default_value, sec.inputs["To Max"].default_value = 0.8, 0.06
+    g.links.new(flaque.outputs[0], sec.inputs[0])
+    g.links.new(sec.outputs[0], bo.inputs["Strength"])
+    g.links.new(h.outputs[0], bo.inputs["Height"])
+    g.links.new(bo.outputs[0], b.inputs["Normal"])
+    if heure == "soir":
+        bois = bpy.data.materials.new("pieux")
+        bois.use_nodes = True
+        p = bois.node_tree.nodes["Principled BSDF"]
+        p.inputs["Base Color"].default_value, p.inputs["Roughness"].default_value = (0.040, 0.032, 0.026, 1), 0.7
+        for x, y, r_, l in ((-3.1, 4.6, 0.17, 1.5), (-1.2, 5.6, 0.15, 1.15), (1.6, 5.2, 0.18, 1.75), (3.4, 6.4, 0.16, 1.3), (0.3, 7.4, 0.17, 1.6), (-5.2, 6.8, 0.19, 1.9), (5.6, 5.4, 0.18, 1.5)):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=r_, depth=l, location=(x, y, l / 2), rotation=(0.02 * x, 0.015 * y, 0))
+            bpy.context.object.data.materials.append(bois)
+        l = bpy.data.lights.new("soleil", "SUN")
+        l.energy, l.angle, l.color = 5.0, math.radians(2.0), (1.0, 0.72, 0.46)
+        s = bpy.data.objects.new("soleil", l)
+        s.rotation_euler = (math.radians(60), 0, math.radians(-28))
+        sc.collection.objects.link(s)
+        lampe("ciel", (3.0, -2.6, 2.2), (0, 0, cible), 3.0, 110, (0.62, 0.78, 1.0))
+        lampe("contre", (-1.2, 3.6, 2.4), (0, 0, cible), 1.2, 120, (1.0, 0.74, 0.50))
+    bpy.context.view_layer.update()
+    return sc
+
+
 def vise(angle, hauteur, distance, cible=(0.0, 0.0, 0.28), focale=70, ouverture=None):
     """Caméra tournée de `angle` degrés autour de la bête (0 = de face) et levée de `hauteur` degrés."""
     a, h = math.radians(angle), math.radians(hauteur)
@@ -88,4 +191,4 @@ def vise(angle, hauteur, distance, cible=(0.0, 0.0, 0.28), focale=70, ouverture=
     return camera(tuple(p), tuple(c), focale, ouverture)
 
 
-__all__ = ["MENTION", "LUEUR", "legende", "materiau", "pose", "studio", "vise", "neuf", "tire", "lampe"]
+__all__ = ["MENTION", "LUEUR", "legende", "materiau", "pose", "studio", "quai", "vise", "neuf", "tire", "lampe"]
