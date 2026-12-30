@@ -124,6 +124,8 @@ Les huit cités vont s’asseoir ensemble pour la première fois depuis le serme
 **2. Accueillir les envoyés** (× 5)
 
 - *Récit* : Iléane envoie son portier, qui vérifie les gonds. Aumelin envoie deux personnes, qui se tiennent la main et demandent une seule chaise.
+- **Suzon** *(après « La boire, avant qu’elle ne refroidisse »)* : Vous aviez bu la tasse de trop, un matin. Alors maintenant, on en pose deux de trop. On ne sait jamais. Vous aviez l’air d’avoir soif.
+- **Basile** *(après « La laisser pleine, pour quelqu’un »)* : Vous aviez laissé une tasse pleine, pour quelqu’un. On la refait tous les matins. Elle est encore chaude. Suzon l’a apportée.
 - **Zélie** *(après « Le rouvrir, avec Josué pour annoncer les passages »)* : Je viens à pied, par le pont. Il y avait un pont ! Trois cents ans qu’on fait le détour, et un monsieur a crié mon nom à l’arrivée.
 - **Zélie** *(après « Garder le secret, pour le jour où une ville devra fuir »)* : J’arrive à l’heure, malgré le détour. Un jour, quelqu’un m’expliquera pourquoi vous souriez quand je dis « le détour ».
 - **Brune** *(après « Les enfants, même s’ils sautent un pas sur huit »)* : Les enfants donnent toujours le pas, chez nous. Trois cents personnes qui sautent un pas sur huit, toutes les nuits. De loin, on croirait une fête.
@@ -154,7 +156,7 @@ Les huit cités vont s’asseoir ensemble pour la première fois depuis le serme
 **5. Regarder Ilévane s’asseoir**
 
 - *Récit* : Ilévane fait le tour de la huitième chaise, et s’assoit. Le bois craque, pour la première fois. Toute la salle se remet à respirer.
-- *Récit* : Dehors, un Titan quitte la ronde. Il entre dans la rade jusqu’au ventre, et cale une patte contre le dos de la huitième. Elle ferme les yeux.
+- *Récit* : Dehors, la lampe du large se rapproche. C’est Iléane, que personne n’avait vue de près. Elle cale une patte contre le dos de la huitième, qui ferme les yeux.
 
 ### Huit dans le ciel, neuf dans l’eau
 
@@ -333,9 +335,9 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - *Récit* *(si « Le tiroir fermé »)* : La phrase n’a jamais été affichée. Ce n’est plus la peine. Le marchand de châtaignes l’a imprimée sur ses cornets.
 - *Récit* *(si « La réponse envoyée »)* : Des lanternes remontent du fond. Au dos, il y avait toujours une question. Ce soir, il n’y a qu’un mot : « Santé. »
 - *Récit* *(si « La phrase volée »)* : Quatre couples dansent sous une banderole : « Chacun son amour. » La phrase est fausse. Personne n’a envie de la corriger.
-- *Récit* *(si « Le {titan} debout »)* : Au large, Cindre est revenue pour la fête. Personne ne l’avait appelée. Sur son dos, trois cents personnes dansent du même pied.
-- *Récit* *(si « Mille mains »)* : Cindre marche tout contre Oréa. Mille personnes y portent un ruban de cuivre. Elles ont oublié pourquoi. On le leur raconte, elles sont ravies.
-- *Récit* *(si « La marée chaude »)* : Cindre marche tout contre Oréa, dans un nuage de vapeur. Les forgerons débarquent en peignoir. C’est devenu leur habit de gala.
+- *Récit* *(si « Le {titan} debout »)* : Au Môle, Cindre s’est arrêtée bien avant l’heure. Personne ne l’avait appelée. Sur son dos, trois cents personnes dansent du même pied.
+- *Récit* *(si « Mille mains »)* : Cindre s’est arrêtée au bout de la jetée. Mille personnes y portent un ruban de cuivre. Elles ont oublié pourquoi. On le leur raconte, elles sont ravies.
+- *Récit* *(si « La marée chaude »)* : Cindre s’est arrêtée au bout de la jetée, dans un nuage de vapeur. Les forgerons débarquent en peignoir. C’est devenu leur habit de gala.
 - *Récit* *(si « La cité couchée »)* : À l’horizon, Cindre dort. On lui a passé une guirlande autour de l’oreille. Elle respire. La guirlande monte, puis descend.
 - *Récit* *(si « La maison des noms »)* : Au bout du quai, une maison neuve, toutes fenêtres allumées. Quelqu’un en sort, une boîte dans les bras, et marche très lentement.
 - *Récit* *(si « La dette rendue »)* : Au bout du quai, une conteuse de Halmyre raconte notre année à sa façon. On y est très en retard, et très attendus.
@@ -355,7 +357,12 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - **Hédra** *(après « La porter à l’école, pour la classe d’Hédra »)* : La plaque des quarante jours est dans ma classe. Quand un petit trouve le temps long, il va poser son pouce dessus, et il revient.
 - **Hédra** *(après « Y graver ton nom »)* : Page quatre, nouvelle version : « Ils avaient tous dit oui. » Dessous, les petits ont recopié les deux mille noms. Le tien est le dernier. Il est très bien écrit.
 - **Hédra** *(après « La garder pour celle qui n’a pas signé »)* : Page quatre, nouvelle version : « Ils avaient tous dit oui, sauf une. » Un petit a noté dans la marge : « Elle avait faim. » Il a eu vingt sur vingt.
-- **Elyon** *(après « La laisser ici, tournée vers la mer »)* : La plaque que tu avais laissée debout sur la grève n’y est plus. Oréa est repassée par là. Je crois qu’elle l’a reprise.
+- **Elyon** *(après « La laisser ici, tournée vers la mer »)* : La plaque que tu avais laissée debout sur la grève n’y est plus. Oréa a remué la queue, cette nuit. Je crois qu’elle l’a reprise.
+- **Barnabé** *(après « À Ostrelle, où tout arrive à l’heure »)* : Huit heures deux, ce matin, devant ta porte. J’y étais. À l’heure. Une fois en un an, et il n’y avait personne pour le voir. Je te le dis, c’est tout.
+- **Barnabé** *(après « À Cindre, où l’on n’a jamais froid »)* : Ta boîte en fer, à Cindre, est pleine de petits mots de voisins. Aucun n’est signé. Ils ont tous écrit la même chose : « Je n’ai pas balayé. »
+- **Barnabé** *(après « À Vesperine, où quelqu’un tient les murs »)* : À Vesperine, quelqu’un tient ta porte quand tu n’es pas là. Au sens propre. Il te salue. Il demande si tu rentres tard.
+- **Barnabé** *(après « À Aumelin, où l’on répond à travers les murs »)* : À Aumelin, ton voisin de mur a éternué toute la semaine. Exprès. Personne ne lui répondait. Rentre un peu.
+- **Barnabé** *(après « Sur Oréa, qui ne marche plus »)* : Un an que ton adresse m’attend sans bouger. J’ai pris du ventre. Mais ce soir, on dit qu’elle va repartir. J’ai remis mes chaussures.
 - **Alva** *(après « La poser au phare, où chacun pourra l’écouter »)* : Ta nacre est sous ma lampe. Elle ne bat plus, mais on l’entend penser. Les gosses font la queue jusqu’à la vingtième marche.
 - **Lisane** *(après « La rendre à la mer »)* : Tu te rappelles la nacre que tu as rendue ? On m’a écrit d’en bas. Elle est dans une chambre d’enfant. Elle sert de veilleuse.
 - **Céleste** *(après « Les noms dehors »)* : On te lit, de dos. J’ai vu trois personnes te suivre jusqu’ici pour finir la phrase.
@@ -413,7 +420,7 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 
 - *Récit* : La voile monte. Treize lanternes, et trois cents autres. Il y a huit lumières dans le ciel, et neuf dans l’eau.
 - *Récit* : La cloche sonne douze coups, pour la marée haute. Puis plus rien. Tout le monde a lâché son verre pour tenir la main d’à côté.
-- *Récit* : Et le treizième. Cette fois, c’est vous qui le frappez. Tout le quai, du pied, ensemble. Oréa ne s’arrête pas.
+- *Récit* : Et le treizième. Cette fois, c’est vous qui le frappez. Tout le quai, du pied, ensemble. Sous la ville, un pied immense vous répond.
 - *Récit* *(Kwang)* : Tu attendais ce silence. Il ne vient pas. À la place, sous tes bottes, il y a ce que tu avais juré de protéger, et qui n’a plus besoin qu’on la retienne.
 - *Récit* *(Yin)* : Le vent se lève, tiède, d’en dessous. L’année dernière, il disait presque ton prénom. Ce soir, il le dit en entier.
 - *Récit* *(Voyageur)* : L’aiguille de ta boussole fait un tour complet, hésite, et s’arrête sur Mahé.
@@ -643,6 +650,8 @@ Vesperine ferme la marche. En huit cents ans, elle n’a rien demandé à person
 - *Récit* : Ici, chacun tient quelque chose. Une corde, une poutre, un volet. On parle, on rit, on mange de l’autre main. Personne ne lâche.
 - *Récit* : À l’école, les enfants récitent la table de huit, le dos contre la cloison. À la récréation, c’est l’autre classe qui prend la cloison.
 - *Récit* : Le Titan boite. Il marche le dernier, et referme le cercle derrière les autres. À chaque pas, il retient son souffle, et la ville aussi.
+- **Aurèle** *(après « T’appuyer contre le mur, comme par hasard »)* : Rosalie m’a parlé de vous. Cinq minutes, contre son mur, comme par hasard. Elle s’est assise. Elle raconte ça comme un voyage.
+- **Aurèle** *(après « La féliciter pour le chat »)* : Rosalie m’a parlé de vous. Vous aviez aimé son chat. Elle en a peint onze autres. On ne sait plus où mettre les soucoupes.
 
 **3. Lire le registre des demandes d’aide**
 

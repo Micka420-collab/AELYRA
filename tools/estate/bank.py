@@ -6,6 +6,8 @@ n'est jamais à deux endroits, et une demande rejouée ne refait rien.
 
 La banque ne prête pas, ne verse pas d'intérêts et n'autorise aucun découvert.
 """
+from heapq import heappop, heappush
+
 from .guild import clean_name
 from .world import need, whole
 
@@ -28,6 +30,8 @@ class Bank:
         self.w, self.guilds, self.cities, self.r = world, guilds, cities, world.rules.economy["bank"]
         self.coffers = {}
         self.pending = {}                          # envoi -> {"from","to","gold","fee","motive","at","due"}
+        self.routes = {}                           # personnage -> ses envois en route
+        self.clock = []                            # tas (heure, envoi) ; une entrée périmée est ignorée
         self.sent = {}                             # personnage -> (jour, or du jour, semaine, or de la semaine)
         self.known = {}                            # personnage -> destinataires déjà servis
         self.arrivals = {}                         # personnage -> envois reçus ces derniers jours (heure, de qui, or)
@@ -83,14 +87,21 @@ class Bank:
         need(motive in t["motives"], "Motif inconnu")
         need(self.fee(gold) == fee, "Les frais ont changé")
         need(gold <= self.left(actor), "Limite d’envoi atteinte")
-        need(sum(row["from"] == actor for row in self.pending.values()) < t["pending_max"], "Trop d’envois en route")
+        need(len(self.routes.get(actor, ())) < t["pending_max"], "Trop d’envois en route")
         sid, now = self.w.serial("t"), self.w.now
         slow = gold > t["long_above_gold"] or target not in self.known.get(actor, ())
         self.w.pay(self.account(actor), "t:" + sid, gold + fee, "transfer_out")
         self._count(actor, gold)
-        self.w.assign(self.pending, sid, {"from": actor, "to": target, "gold": gold, "fee": fee, "motive": motive, "at": now,
-                                          "due": now + t["long_delay_h" if slow else "delay_h"]})
+        due = now + t["long_delay_h" if slow else "delay_h"]
+        self.w.assign(self.pending, sid, {"from": actor, "to": target, "gold": gold, "fee": fee, "motive": motive, "at": now, "due": due})
+        self.w.assign(self.routes, actor, (*self.routes.get(actor, ()), sid))
+        heappush(self.clock, (due, sid))
         return sid
+
+    def _close(self, sid):
+        who = self.pending[sid]["from"]
+        self.w.assign(self.pending, sid, None)
+        self.w.assign(self.routes, who, tuple(x for x in self.routes[who] if x != sid) or None)
 
     def _count(self, who, gold):
         day, week = int(self.w.now // 24), int(self.w.now // 168)
@@ -102,26 +113,31 @@ class Bank:
         row = self.pending.get(sid)
         need(row is not None and row["from"] == actor and self.w.now < row["due"], "Cet envoi est déjà arrivé")
         self.w.pay("t:" + sid, self.account(actor), row["gold"] + row["fee"], "transfer_back")
-        self.w.assign(self.pending, sid, None)
+        self._close(sid)
 
     def deliver(self):
         """Fait du serveur, à chaque battement : remet les envois arrivés à l'heure. Le rejouer ne remet rien deux fois."""
-        done = [sid for sid, row in self.pending.items() if self.w.now >= row["due"]]
+        done = {}                                  # sans doublon : un envoi annulé en cours de route laisse une entrée au tas
+        while self.clock and self.clock[0][0] <= self.w.now:
+            entry = heappop(self.clock)
+            self.w.undo(lambda entry=entry: heappush(self.clock, entry))
+            if entry[1] in self.pending and self.pending[entry[1]]["due"] == entry[0]:
+                done[entry[1]] = None
         since = self.w.now - 24 * self.r["watch"]["days"]
         for sid in done:
             row = self.pending[sid]
             self.w.pay("t:" + sid, self.account(row["to"]), row["gold"], "transfer_in")
             self.w.pay("t:" + sid, None, row["fee"], "transfer_fee")
-            self.w.assign(self.pending, sid, None)
+            self._close(sid)
             self.w.assign(self.known, row["from"], self.known.get(row["from"], frozenset()) | {row["to"]})
             recent = tuple(x for x in self.arrivals.get(row["to"], ()) if x[0] > since)
             self.w.assign(self.arrivals, row["to"], (*recent, (self.w.now, row["from"], row["gold"])))
-        return done
+        return list(done)
 
     # -- frais de garde ---------------------------------------------------------
     def fortune(self, who):
         """Tout l'or d'une personne : bourse, compte et envois en route. Le ranger ailleurs ne change pas les frais."""
-        way = sum(row["gold"] + row["fee"] for row in self.pending.values() if row["from"] == who)
+        way = sum(self.pending[sid]["gold"] + self.pending[sid]["fee"] for sid in self.routes.get(who, ()))
         return self.w.gold.get(who, 0) + self.w.gold.get(self.account(who), 0) + way
 
     def custody_due(self, holder):
@@ -264,7 +280,7 @@ class Bank:
             if sum(x[2] for x in rows if self.w.levels.get(x[1], 1) < r["young_below_level"]) >= r["young_gold"]:
                 why.append("young_senders")
             fresh = sum(x[2] for x in rows if x[0] > self.w.now - r["pass_through_h"])
-            gone = sum(row["gold"] for row in self.pending.values() if row["from"] == who) + \
+            gone = sum(self.pending[sid]["gold"] for sid in self.routes.get(who, ())) + \
                 sum(x[2] for other in self.arrivals.values() for x in other if x[1] == who and x[0] > self.w.now - r["pass_through_h"])
             if fresh >= r["pass_through_min_gold"] and gone >= fresh * r["pass_through_ratio"]:
                 why.append("pass_through")

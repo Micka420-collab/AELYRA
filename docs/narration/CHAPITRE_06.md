@@ -217,7 +217,7 @@ Le Haut-Fourneau est éteint, et la fièvre monte encore. L’Ancre de Cindre do
 
 ### Le Refuge des Cendres
 
-Depuis que les deux Titans marchent côte à côte, la cendre de Cindre tombe aussi sur Oréa. Au refuge, on tousse en mesure. Séla a une recette, et pas assez de mains.
+À chaque tour, Cindre s’appuie contre notre jetée, et sa cendre tombe aussi sur nos toits. Au refuge, on tousse en mesure. Séla a une recette, et pas assez de mains.
 
 - **Donnée par** : Séla, Refuge des Nervures, dès la semaine 27
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
@@ -634,7 +634,7 @@ Le Greffe a rendu à l’Ordre de la Foudre une lettre de huit cents ans, jamais
 
 ### Deux voix dans le vent
 
-Oréa et Cindre marchent flanc contre flanc. La nuit, elles se parlent. Alizée n’entend qu’une rumeur. Toi, tu entends deux voix. L’une souffre. L’autre cherche ses mots.
+À chaque tour, Cindre s’arrête devant Oréa, et les deux Titans se parlent. Alizée n’entend qu’une rumeur. Toi, tu entends deux voix. L’une souffre. L’autre cherche ses mots.
 
 - **Donnée par** : Alizée, Cindre, dès la semaine 32
 - **Réservée** : Yin
@@ -645,7 +645,7 @@ Oréa et Cindre marchent flanc contre flanc. La nuit, elles se parlent. Alizée 
 
 **1. Monter sur la plus haute cheminée avec Alizée** (Crépuscule)
 
-- **Alizée** : De là, on touche les deux. J’ai soixante-seize ans, et j’ai grimpé pour ça. Ne me demande pas comment je redescends.
+- **Alizée** : De là, on entend les deux. J’ai soixante-seize ans, et j’ai grimpé pour ça. Ne me demande pas comment je redescends.
 - **Alizée** *(après « Il rêve d’une colline où il s’est assis une fois. »)* : Tu leur avais parlé d’une colline. Elles la dansent encore. Hier soir, Cindre a regardé. Elle a arrêté de tousser, une minute.
 - **Alizée** *(après « Il est fatigué, et content qu’on lui demande. »)* : « Fatigué, et content qu’on lui demande. » Celle-ci est fatiguée aussi. Mais personne ne lui demande rien.
 - **Alizée** *(après « Ne rien dire, et leur apprendre à écouter »)* : Tu leur as appris à se taire pour entendre. Ce soir, elles sont vingt sur les toits, et pas une ne parle. Écoute.
@@ -658,7 +658,7 @@ Oréa et Cindre marchent flanc contre flanc. La nuit, elles se parlent. Alizée 
 
 **3. Danser entre les deux** (Nuit)
 
-- *Récit* : Un pied sur Oréa, un pied sur Cindre. Tu ne traduis pas. Tu passes de l’une à l’autre ce qu’on te donne.
+- *Récit* : Un pied sur Cindre, l’autre dans le vide, du côté d’Oréa. Tu ne traduis pas. Tu passes de l’une à l’autre ce qu’on te donne.
 
 **4. Dire à la ville ce que tu as entendu**
 

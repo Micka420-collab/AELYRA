@@ -1048,7 +1048,9 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Derrière vous, là où Oréa s’était arrêtée, la mer se creuse. Un dos en sort, couvert de toits. Une huitième montagne, couchée."},
             {"id": "l02", "speaker": "narrator", "text": "Elle ne vous regarde pas. Elle regarde le ciel, entre deux étoiles, à un endroit où il n’y a rien."},
-            {"id": "l03", "speaker": "maelys", "text": "Huit. On était huit."}
+            {"id": "l03", "speaker": "nyra", "text": "C’est l’endroit. Exactement l’endroit. Tu avais dit : « réveiller quelqu’un ». … Je retire tout ce que j’ai écrit sur l’eau.", "when": {"flag": ["tiptoe_wake"]}},
+            {"id": "l04", "speaker": "nyra", "text": "C’est l’endroit. Tu avais dit : « marcher sur quelqu’un ». Huit cents ans qu’ils faisaient attention, et nous, on regardait l’heure.", "when": {"flag": ["tiptoe_tread"]}},
+            {"id": "l05", "speaker": "maelys", "text": "Huit. On était huit."}
           ]
         }
       ]

@@ -5,7 +5,7 @@ Ce document contient toutes les révélations. Il part du récit de Micka, du GD
 | À lire | Contenu |
 |---|---|
 | [CALENDRIER.md](CALENDRIER.md) | Ce qui s'ouvre chaque semaine |
-| [Chapitre 1](CHAPITRE_01.md), [2](CHAPITRE_02.md), [3](CHAPITRE_03.md), [4](CHAPITRE_04.md), [5](CHAPITRE_05.md), [6](CHAPITRE_06.md), [7](CHAPITRE_07.md), [8](CHAPITRE_08.md) | 153 quêtes, avec leurs dialogues et leurs choix |
+| [Chapitre 1](CHAPITRE_01.md), [2](CHAPITRE_02.md), [3](CHAPITRE_03.md), [4](CHAPITRE_04.md), [5](CHAPITRE_05.md), [6](CHAPITRE_06.md), [7](CHAPITRE_07.md), [8](CHAPITRE_08.md) | 159 quêtes, avec leurs dialogues et leurs choix |
 | [DONJONS.md](DONJONS.md) | L'histoire des douze donjons |
 | [MISSIONS.md](MISSIONS.md) | Le tableau hebdomadaire et ses rencontres |
 | [RUINES.md](RUINES.md) | Les quarante jours gravés dans les 36 ruines |
@@ -88,7 +88,7 @@ Une personne compte pour une voix, et le vote ne dépend pas de la faction. La p
 
 ## Ce qui change d'une personne à l'autre
 
-- Un personnage joue 118 quêtes dans l'année sur les 153 écrites. Les autres suivent une voie, une conviction ou une issue différente.
+- Un personnage joue 124 quêtes dans l'année sur les 159 écrites. Les autres suivent une voie, une conviction ou une issue différente.
 - Chaque choix de quête est rappelé plus tard par quelqu'un. Un contrôle automatique refuse un choix que rien ne rappelle.
 - Treize noms sont à rendre. Chacun dépend d'une quête, et la seconde fête des marées compte les lanternes.
 - L'or et le nombre d'objets sont les mêmes pour toutes les branches : personne ne choisit pour la récompense.
