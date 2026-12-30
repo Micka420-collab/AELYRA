@@ -34,6 +34,9 @@ Le personnage bouge chez son joueur sans attendre, et le serveur refait chacun d
 - **Ce que le joueur décide** (course, esquive) voyage dans ses pas. Tous les pas d'une esquive la portent avec son numéro : si le premier paquet se perd, le suivant la fait partir. Le serveur la juge une seule fois ; s'il refuse, il le dit et le joueur l'efface.
 - **Ce que les règles décident** (ralenti d'une incantation, entrave, projection, charge) part du serveur sous forme d'ordre numéroté. Le joueur l'applique au début d'un pas, et ce pas en porte le numéro. Le serveur l'applique donc au même pas que lui, sans recul visible malgré le retard du réseau.
 - **Contre la triche** : un joueur qui ne répond pas à un ordre a 0,35 seconde, puis le serveur l'applique seul. Une allure inventée chez le client ne change rien chez le serveur. Au-delà de 0,35 seconde d'aller-retour, un ordre peut donc provoquer un petit recul.
+- **Les ordres gardent leur écart.** Un ralentissement de 0,3 seconde dure 0,3 seconde des deux côtés, même si le début et la fin arrivent ensemble. Un client modifié ne peut rogner qu'environ 0,1 seconde, la marge laissée aux joueurs dont les images sautent. Un ralentissement plus court que cela peut donc lui échapper.
+- **Une projection va au bout.** Une esquive demandée en plein vol est refusée, et un client qui n'envoie plus aucun pas est projeté comme les autres.
+- **Contre une horloge accélérée**, Unreal a un contrôle, éteint par défaut. Le projet du dépôt l'allume dans `Config/DefaultGame.ini` ; un autre projet doit reprendre cette partie. Le plugin et l'outil de copie préviennent si elle manque.
 
 Le serveur place lui-même la caméra de chaque joueur : un client ne peut pas se faire envoyer ce qui se passe ailleurs sur la carte.
 
@@ -50,7 +53,7 @@ Le serveur place lui-même la caméra de chaque joueur : un client ne peut pas s
 
 ZQSD pour marcher, Espace pour sauter, Maj pour courir, A pour esquiver, E pour agir, Tab pour changer de cible, clic gauche et 1 à 8 pour les techniques, X et L pour celles de la voie, W pour la potion.
 
-X et L répondent dès le niveau 1. Une technique d'aide ne vise jamais une créature : elle va au joueur choisi ou, à défaut, à celui que l'on regarde, un joueur à terre d'abord ; sans personne, elle est pour soi.
+X et L répondent dès le niveau 1. Une technique d'aide ne vise jamais une créature : elle va au joueur choisi ou, à défaut, à celui que l'on regarde ; sans personne, ou si un mur ou un étage les sépare, elle est pour soi. Un joueur à terre ne compte que pour la technique qui relève, et il passe alors avant les autres. À l'inverse, choisir un joueur pour le soigner n'empêche pas de frapper : le coup va à la créature devant soi.
 
 ## Essayer
 
@@ -74,6 +77,8 @@ Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` 
 - Les données ne disent pas combien d'expérience rapporte un combat ou une quête. Le niveau ne monte donc pas tout seul.
 - Pas encore de groupes, de duels, de montures, d'usure ni de ramassage dans la zone. La fatigue de chasse et la bourse y sont.
 - Un joueur qui quitte en plein combat disparaît aussitôt.
-- Une même personne n'a qu'un corps : sa dernière connexion remplace la précédente. Cela suppose un service en ligne qui vérifie les identités ; sans lui, un client modifié peut se faire passer pour un autre.
+- Une même personne n'a qu'un corps : sa dernière connexion remplace la précédente. Cela suppose un service en ligne qui vérifie les identités ; sans lui, un client modifié peut se faire passer pour un autre. Celui qui tient la partie sur sa propre machine garde son personnage : une seconde connexion avec son identité est refusée.
+- Un joueur coupé retrouve son nom et sa place, même si la partie est pleine.
+- Un nom de joueur s'écrit en lettres latines, accentuées ou non, avec chiffres, espace, apostrophe et trait d'union, 20 caractères au plus. Les autres alphabets sont retirés tant qu'aucun contrôle ne distingue leurs lettres jumelles.
 - Les installations d'Unreal venues du lanceur Epic ne savent pas construire de serveur dédié. Il faudra le moteur compilé depuis ses sources.
 - La charge est mesurée hors d'Unreal : 100 joueurs et 300 créatures demandent 0,8 ms par pas en médiane sur une machine de développement. Le coût du réseau et des corps dans Unreal reste à mesurer.

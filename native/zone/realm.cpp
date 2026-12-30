@@ -159,7 +159,7 @@ std::vector<Spot> Realm::marks(Id id) const {
     return out;
 }
 
-bool Realm::level(const Spot& a, const Spot& b) const { return std::fabs(a.z - b.z) <= rules_.reach_height + .5 * flat(a, b); }
+bool Realm::level(const Spot& a, const Spot& b) const { return rules_.level(a.z - b.z, flat(a, b)); }
 
 // Combat raisonne à plat. La hauteur d'un point visé ou d'un sol posé est retenue ici, au moment où il apparaît.
 double Realm::height(double x, double y, const Unit& source) {
@@ -284,8 +284,11 @@ void Realm::drop(Id id) {
     dismiss(it->second.uid);
     note("vanish", it->second);
     if (it->second.uid) {
-        fight_.withdraw(it->second.uid);
-        retire(it->second.uid);
+        const int uid = it->second.uid;
+        fight_.withdraw(uid);
+        // Ses sols partent avec lui : sans corps pour les porter, ils blesseraient sans que personne ne les voie.
+        fight_.zones.erase(std::remove_if(fight_.zones.begin(), fight_.zones.end(), [uid](const Zone& z) { return z.source == uid; }), fight_.zones.end());
+        retire(uid);
     }
     bodies_.erase(it);
 }

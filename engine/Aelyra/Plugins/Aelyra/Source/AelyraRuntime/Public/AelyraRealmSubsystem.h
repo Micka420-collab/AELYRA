@@ -63,6 +63,9 @@ public:
 	const TMap<FName, TWeakObjectPtr<UAelyraInteractableComponent>>& GetThings() const { return Things; }
 	UAelyraInteractableComponent* FindThing(FName Key) const;
 
+	// Même étage et rien entre les deux, selon la règle du serveur. Points au sol ; un client s'en sert pour ne pas demander en vain.
+	bool Reaches(const FVector& From, const FVector& To) const;
+
 	// -- là où il y a un écran : ce qui se joue pour chaque fait. Gardé en mémoire, sinon tout se rechargerait à chaque coup.
 	const UAelyraPresentation* GetLooks() const { return Looks; }
 	void Keep(UObject* Asset) { if (Asset) Loaded.Add(Asset); }

@@ -13,8 +13,14 @@ namespace
 	constexpr uint8 FLAG_Dodge = FSavedMove_Character::FLAG_Custom_1;
 
 	// Délai laissé à un joueur pour appliquer un ordre dans ses pas. Au-delà, le serveur l'applique seul : un client modifié ne
-	// repousse donc jamais plus longtemps un ralentissement, une entrave ou une projection.
+	// repousse donc jamais plus longtemps un ralentissement, une entrave ou une projection. Un ordre reçu n'attend pas plus non plus.
 	constexpr double Patience = .35;
+
+	// Deux ordres gardent entre eux l'écart que le serveur leur a donné, compté en temps de pas vécu : la même horloge des deux
+	// côtés, que ni la latence ni les images par seconde ne décalent. Sans cela, un client modifié appliquerait ensemble un
+	// ralentissement et l'ordre qui le lève. La marge du joueur rattrape le retard d'une image ; celle du serveur est plus large,
+	// pour ne jamais refuser ce qu'un joueur honnête vient d'appliquer.
+	constexpr double GapShare = .97, GapSlack = .05, GapSlackServer = .1;
 
 	// La direction voyage sur un octet : les deux côtés partent de la même valeur arrondie, jamais de leur état local.
 	uint8 PackYaw(const FVector& Direction) { return FRotator::CompressAxisToByte(Direction.Rotation().Yaw); }
@@ -57,10 +63,8 @@ public:
 
 	virtual void SetMoveFor(ACharacter* C, float InDeltaTime, FVector const& NewAccel, FNetworkPredictionData_Client_Character& ClientData) override
 	{
-		// Un ordre reçu prend effet ici, au début d'un pas neuf : jamais au milieu d'un pas, jamais pendant un rejeu.
-		UAelyraMovementComponent* Move = C->GetCharacterMovement<UAelyraMovementComponent>();
-		if (Move) Move->TakeAll();
 		Super::SetMoveFor(C, InDeltaTime, NewAccel, ClientData);
+		const UAelyraMovementComponent* Move = C->GetCharacterMovement<UAelyraMovementComponent>();
 		if (!Move) return;
 		bSprint = Move->bSprint;
 		Gait = Move->Gait;
@@ -160,11 +164,14 @@ bool UAelyraMovementComponent::IsRemote() const
 
 void UAelyraMovementComponent::Allow(float Walk, float SprintRate)
 {
-	const double Now = GetWorld()->GetTimeSeconds();
-	while (!Orders.IsEmpty() && Now - Orders[0].Key > Patience)
+	const double Now = GetWorld()->GetTimeSeconds(), Since = Now - Allowed;
+	Allowed = Now;
+	while (!Orders.IsEmpty() && Now - Orders[0].Key > Patience) TakeNext();
+	// Un joueur qui n'envoie plus aucun pas n'est plus déplacé par le moteur au bout d'une seconde. Une projection l'emporte quand même.
+	if (Gait.LungeTime > 0 && IsRemote() && GetOwner()->GetRemoteRole() == ROLE_AutonomousProxy && HasPredictionData_Server())
 	{
-		Take(Orders[0].Value);
-		Orders.RemoveAt(0);
+		const FNetworkPredictionData_Server_Character* Server = GetPredictionData_Server_Character();
+		if (Server->bForcedUpdateDurationExceeded && !Server->bLastRequestNeedsForcedUpdates) ForcePositionUpdate(float(FMath::Clamp(Since, 0., .25)));
 	}
 	if (Walk == Given.Walk && SprintRate == Given.Sprint) return;
 	FAelyraOrder Order;
@@ -186,14 +193,17 @@ void UAelyraMovementComponent::Lunge(const FVector& Push, float Duration)
 
 void UAelyraMovementComponent::Give(FAelyraOrder Order)
 {
+	const double Now = GetWorld()->GetTimeSeconds();
 	Order.Number = uint8(Given.Number + 1);
+	Order.After = GivenAt >= 0 ? float(Now - GivenAt) : 0.f;
+	GivenAt = Now;
 	Given = Order;
 	if (!IsRemote())
 	{
 		Orders.Reset();
 		return Take(Order);
 	}
-	Orders.Emplace(GetWorld()->GetTimeSeconds(), Order);
+	Orders.Emplace(Now, Order);
 	ClientOrder(Order);
 }
 
@@ -206,29 +216,34 @@ void UAelyraMovementComponent::Forget()
 	Gait.LungeTime = 0;
 	Gait.bDodge = Gait.bDodging = false;
 	LastDodge = 0;
+	GivenAt = GetWorld()->GetTimeSeconds();
+	Taken = Clock;
 	Take(Stop);  // sans attendre le joueur : plus personne ne relancerait un ordre resté en suspens
 	if (IsRemote() && !GetOwner()->IsActorBeingDestroyed()) ClientOrder(Stop);
 }
 
 void UAelyraMovementComponent::ClientOrder_Implementation(const FAelyraOrder& Order)
 {
-	if (GetOwnerRole() != ROLE_Authority) Orders.Emplace(0., Order);
+	if (GetOwnerRole() != ROLE_Authority) Orders.Emplace(GetWorld()->GetTimeSeconds(), Order);
 }
 
 // Les numéros tournent sur un octet : seul leur écart compte.
 void UAelyraMovementComponent::Obey(uint8 Upto)
 {
-	while (!Orders.IsEmpty() && int8(uint8(Upto - Orders[0].Value.Number)) >= 0)
-	{
-		Take(Orders[0].Value);
-		Orders.RemoveAt(0);
-	}
+	while (!Orders.IsEmpty() && int8(uint8(Upto - Orders[0].Value.Number)) >= 0 && IsDue(GapSlackServer)) TakeNext();
 }
 
-void UAelyraMovementComponent::TakeAll()
+bool UAelyraMovementComponent::IsDue(double Slack) const
 {
-	for (const TPair<double, FAelyraOrder>& Row : Orders) Take(Row.Value);
-	Orders.Reset();
+	return Clock - Taken >= Orders[0].Value.After * GapShare - Slack || GetWorld()->GetTimeSeconds() - Orders[0].Key > Patience;
+}
+
+void UAelyraMovementComponent::TakeNext()
+{
+	const FAelyraOrder Order = Orders[0].Value;
+	Orders.RemoveAt(0);
+	Taken = Clock;
+	Take(Order);
 }
 
 void UAelyraMovementComponent::Take(const FAelyraOrder& Order)
@@ -251,6 +266,20 @@ void UAelyraMovementComponent::BeginLunge(const FVector& Push, float Duration, b
 
 // ---------------------------------------------------------------- un pas
 
+// Un ordre reçu prend effet ici, avant que le moteur ne lise la touche de saut et ne prépare son pas : le serveur, lui aussi,
+// l'applique avant de juger le saut. Jamais au milieu d'un pas, jamais pendant un rejeu.
+void UAelyraMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	if (GetOwnerRole() == ROLE_AutonomousProxy)
+	{
+		while (!Orders.IsEmpty() && IsDue(GapSlack)) TakeNext();
+		// Le moteur borne de même la durée d'un pas : une image trop longue ne compte pas plus chez l'un que chez l'autre.
+		const FNetworkPredictionData_Client_Character* Client = GetPredictionData_Client_Character();
+		Clock += FMath::Min(DeltaTime, Client ? Client->MaxMoveDeltaTime : DeltaTime);
+	}
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+}
+
 void UAelyraMovementComponent::Face(const FVector& Point, float Duration)
 {
 	const FVector Way = UpdatedComponent ? (Point - UpdatedComponent->GetComponentLocation()).GetSafeNormal2D() : FVector::ZeroVector;
@@ -271,6 +300,7 @@ FRotator UAelyraMovementComponent::ComputeOrientToMovementRotation(const FRotato
 void UAelyraMovementComponent::UpdateCharacterStateBeforeMovement(float DeltaSeconds)
 {
 	Super::UpdateCharacterStateBeforeMovement(DeltaSeconds);
+	if (CharacterOwner->HasAuthority()) Clock += DeltaSeconds;
 	const aelyra::Library* Data = FAelyraData::Get();
 	if (Gait.bDodge && Data)
 	{
@@ -278,10 +308,12 @@ void UAelyraMovementComponent::UpdateCharacterStateBeforeMovement(float DeltaSec
 		bool bAllowed = true;
 		if (CharacterOwner->HasAuthority())
 		{
-			// Les règles ont le dernier mot : endurance, recharge, entrave.
+			// Les règles ont le dernier mot : endurance, recharge, entrave. Un élan en cours aussi : une esquive ne l'efface pas.
 			UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
-			bAllowed = Zone && Zone->Dodge(CastChecked<AAelyraBody>(CharacterOwner), Way);
+			bAllowed = Gait.LungeTime <= DeltaSeconds && Zone && Zone->Dodge(CastChecked<AAelyraBody>(CharacterOwner), Way);
+			// Refusée, elle n'a rien coûté : la touche répond de nouveau tout de suite.
 			if (!bAllowed && !CharacterOwner->IsLocallyControlled()) ClientDodgeRefused(Gait.Dodge);
+			else if (!bAllowed && Combat) Combat->ForgetDodge();
 		}
 		const aelyra::Rules& Rules = Data->reference.rules;
 		if (bAllowed) BeginLunge(Way * Rules.dodge_distance / Rules.dodge_duration * AelyraNative::Meter, float(Rules.dodge_duration), true);

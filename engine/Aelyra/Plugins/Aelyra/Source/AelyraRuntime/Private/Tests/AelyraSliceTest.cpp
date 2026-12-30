@@ -119,6 +119,8 @@ bool FAelyraDataTest::RunTest(const FString&)
 	// Noms de joueurs : ni caractère invisible, ni sens de lecture renversé, ni longueur sans fin.
 	TestTrue(TEXT("nom gardé tel quel"), AAelyraGameMode::CleanName(TEXT("Maëlys d'Oréa")).Equals(TEXT("Maëlys d'Oréa")));
 	TestTrue(TEXT("caractères cachés retirés"), AAelyraGameMode::CleanName(FString(TEXT(" To")) + TCHAR(0x200B) + TCHAR(0x202E) + TCHAR(0x0A) + TCHAR(0x0301) + TEXT("van  Lu ")).Equals(TEXT("Tovan Lu")));
+	TestTrue(TEXT("remplissage invisible retiré : deux joueurs n'affichent pas le même nom"), AAelyraGameMode::CleanName(FString(TEXT("Micka")) + TCHAR(0x3164)).Equals(TEXT("Micka")) && AAelyraGameMode::CleanName(FString::ChrN(5, TCHAR(0x3164))).IsEmpty());
+	TestTrue(TEXT("lettres jumelles d'un autre alphabet retirées"), AAelyraGameMode::CleanName(FString::ChrN(1, TCHAR(0x041C)) + TEXT("icka")).Equals(TEXT("icka")));
 	TestEqual(TEXT("vingt lettres au plus"), AAelyraGameMode::CleanName(FString::ChrN(300, TEXT('a'))).Len(), 20);
 	TestTrue(TEXT("rien de montrable"), AAelyraGameMode::CleanName(TEXT("\t   ")).IsEmpty());
 	return !HasAnyErrors();
@@ -165,6 +167,19 @@ bool FAelyraMoveTest::RunTest(const FString&)
 	Scene.Pass(float(Rules.dodge_duration) + .3f);
 	TestNearlyEqual(TEXT("distance d'esquive"), FVector::Dist2D(From, Hero->GetActorLocation()), Rules.dodge_distance * AelyraNative::Meter, 25.0);
 	TestTrue(TEXT("dans la bonne direction"), Hero->GetActorLocation().Y > From.Y + 100);
+
+	// Refusée par les règles alors que l'écran la croyait permise : elle ne coûte rien, et la touche répond dès la fin de l'entrave.
+	Scene.Pass(1.5f);
+	const FVector Bound = Hero->GetActorLocation();
+	const double Kept = Scene.Unit()->endurance, Now = Scene.Zone->GetRealm()->now();
+	Scene.Edit(Hero)->statuses.push_back({aelyra::St::Root, 1, Now + .2, 0, Now, 0});
+	TestTrue(TEXT("esquive demandée sans savoir"), Hero->GetCombat()->Dodge(FVector(0, -1, 0)));
+	Scene.Pass(.1f);
+	TestTrue(TEXT("entravé : ni pas ni endurance perdue"), FVector::Dist2D(Bound, Hero->GetActorLocation()) < 1 && Scene.Unit()->endurance >= Kept);
+	Scene.Pass(.3f);
+	TestTrue(TEXT("libre : la touche répond tout de suite"), Hero->GetCombat()->Dodge(FVector(0, -1, 0)));
+	Scene.Pass(float(Rules.dodge_duration) + .3f);
+	TestNearlyEqual(TEXT("et l'esquive est entière"), FVector::Dist2D(Bound, Hero->GetActorLocation()), Rules.dodge_distance * AelyraNative::Meter, 25.0);
 	Scene.Wrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();
 }
@@ -313,12 +328,19 @@ bool FAelyraFallTest::RunTest(const FString&)
 	if (!Scene.Open(*this)) return false;
 	UAelyraCombatComponent* Combat = Scene.Hero->GetCombat();
 	Scene.Hero->TeleportTo(FVector(2500, 0, 100), FRotator::ZeroRotator);
+	Scene.Pass(1.5f);
+	const AAelyraCreature* Foe = Scene.Nearest();
+	if (!TestNotNull(TEXT("un camp réveillé"), Foe)) return false;
+	Scene.Hero->TeleportTo(Foe->GetActorLocation() + FVector(-150, 0, 40), FRotator::ZeroRotator);
+	bool bHurt = false;
 	for (float Spent = 0; Spent < 120 && Combat->bAlive; Spent += Frame)
 	{
-		// Une créature de quai n'attaque pas la première : la provoquer, puis se laisser faire.
-		if (Spent < 6) { Scene.Player->SetTarget(Scene.Nearest()); Scene.Player->UseSlot(0); }
+		// Une créature de quai n'attaque pas la première : la provoquer d'un seul coup, puis se laisser faire.
+		if (!bHurt) { Scene.Player->SetTarget(Scene.Nearest()); Scene.Player->UseSlot(0); }
 		Scene.Wrapper.TickTestWorld(Frame);
+		for (TActorIterator<AAelyraCreature> It(Scene.World); It && !bHurt; ++It) bHurt = It->GetCombat()->Health < It->GetCombat()->HealthMax;
 	}
+	TestTrue(TEXT("créature provoquée"), bHurt);
 	if (!TestFalse(TEXT("rester sans se défendre finit par tuer"), Combat->bAlive)) return false;
 	// À terre, rien ne part, même si un client modifié insiste.
 	FString Why;
@@ -362,7 +384,8 @@ bool FAelyraFallTest::RunTest(const FString&)
 
 	// Le même personnage revient par une autre connexion alors que l'ancienne n'est pas encore tombée.
 	const AAelyraCharacter* Again = Scene.Add(TEXT("essai"), FVector(200, 0, 100));
-	TestTrue(TEXT("un personnage n'a qu'un corps : le dernier arrivé"), Again->GetCombat()->Id != 0 && Combat->Id == 0 && !Scene.Zone->GetRealm()->body(Now));
+	TestTrue(TEXT("un personnage n'a qu'un corps : le dernier arrivé"), Again->GetCombat()->Id != 0 && !IsValid(Scene.Hero) && !Scene.Zone->GetRealm()->body(Now));
+	TestTrue(TEXT("l'ancien joueur n'a plus de personnage"), Scene.Player->GetProfile()->Sheet.Key.IsEmpty());
 	const AAelyraPlayerController* Holder = Cast<AAelyraPlayerController>(Again->GetController());
 	TestTrue(TEXT("il garde son or et son niveau"), Holder && Holder->GetProfile()->Gold == Gold && Again->GetCombat()->Level == 3);
 	Scene.Wrapper.ForwardErrorMessages(this);
@@ -379,7 +402,7 @@ bool FAelyraHelpTest::RunTest(const FString&)
 	const TArray<FName> First = Combat->Abilities;
 	TestTrue(TEXT("au niveau 1 : une technique de classe, et X et L pour la voie"), First.Num() == 3 && !Combat->AbilityAt(0).IsNone() && Combat->AbilityAt(1).IsNone()
 		&& Combat->AbilityAt(8) == TEXT("ab_voie_kwang_x") && Combat->AbilityAt(9) == TEXT("ab_voie_kwang_l") && Combat->AbilityAt(10).IsNone() && Combat->AbilityAt(-1).IsNone());
-	auto Hurt = [&](const AAelyraBody* Body) { aelyra::Unit* Unit = Scene.Edit(Body); Unit->hp = Unit->hp_max * .4; Unit->cooldowns.clear(); };
+	auto Hurt = [&](const AAelyraBody* Body) { aelyra::Unit* Unit = Scene.Edit(Body); Unit->hp = Unit->hp_max * .4; Unit->endurance = FAelyraData::Get()->reference.rules.endurance_max; Unit->cooldowns.clear(); };
 	auto Share = [&](const AAelyraBody* Body) { const aelyra::Unit* Unit = Scene.Edit(Body); return Unit->hp / Unit->hp_max; };
 	Hurt(Scene.Hero);
 	Scene.Player->UseSlot(8);
@@ -393,35 +416,81 @@ bool FAelyraHelpTest::RunTest(const FString&)
 	TestTrue(TEXT("les techniques gagnées s'ajoutent à la fin"), bSame);
 
 	// Une aide ne part jamais sur une créature, même visée.
+	const FName Suture(TEXT("ab_staff_2"));
 	int32 Mend = INDEX_NONE;
 	float Cast = 0;
 	for (const FAelyraAbilityView& View : Scene.Player->GetProfile()->AbilityViews())
-		for (int32 Slot = 0; Slot < 8; ++Slot) if (View.bAlly && Combat->AbilityAt(Slot) == View.Id) { Mend = Slot; Cast = View.Cast; }
-	if (!TestTrue(TEXT("le bâton a une technique d'aide"), Mend != INDEX_NONE)) return false;
+		for (int32 Slot = 0; Slot < 8; ++Slot) if (View.bAlly && !View.bRevives && View.Id == Suture && Combat->AbilityAt(Slot) == Suture) { Mend = Slot; Cast = View.Cast; }
+	if (!TestTrue(TEXT("le bâton a un soin, qui ne relève pas"), Mend != INDEX_NONE)) return false;
 	Scene.Hero->TeleportTo(FVector(1500, 0, 100), FRotator::ZeroRotator);
 	Scene.Pass(1.5f);
 	AAelyraCreature* Foe = Scene.Nearest();
 	if (!TestNotNull(TEXT("une créature en face"), Foe)) return false;
 	TestFalse(TEXT("sauvage, donc pas une alliée"), Foe->IsAlly());
 	Scene.Player->SetTarget(Foe);
-	Hurt(Scene.Hero);
-	Scene.Player->UseSlot(Mend);
-	Scene.Pass(Cast + .3f);
-	TestTrue(*FString::Printf(TEXT("soigné soi-même malgré la créature visée (%.0f %%)"), Share(Scene.Hero) * 100), Share(Scene.Hero) > .42 && Combat->CooldownLeft(Combat->AbilityAt(Mend)) > 0);
+	// Lance le soin une fois l'écran à jour, et rend ce que chacun y a gagné. Au repos, tout le monde regagne aussi 4 % par seconde.
+	TArray<const AAelyraBody*> All = {Scene.Hero};
+	auto Heal = [&]
+	{
+		for (const AAelyraBody* Body : All) Hurt(Body);
+		Scene.Pass(.1f);
+		TArray<double> Before;
+		for (const AAelyraBody* Body : All) Before.Add(Share(Body));
+		Scene.Player->UseSlot(Mend);
+		Scene.Pass(Cast + .3f);
+		for (int32 Row = 0; Row < All.Num(); ++Row) Before[Row] = Share(All[Row]) - Before[Row];
+		return Before;
+	};
+	TArray<double> Won = Heal();
+	TestTrue(*FString::Printf(TEXT("soigné soi-même malgré la créature visée (+%.0f %%)"), Won[0] * 100), Won[0] > .15 && Combat->CooldownLeft(Suture) > 0);
 
 	// Un autre joueur sous le regard : l'aide va vers lui.
 	Scene.Hero->TeleportTo(FVector(0, 400, 100), FRotator::ZeroRotator);
-	const AAelyraCharacter* Mate = Scene.Add(TEXT("autre"), FVector(400, 400, 100));
+	AAelyraCharacter* Mate = Scene.Add(TEXT("autre"), FVector(400, 400, 100));
 	if (!TestTrue(TEXT("un second joueur dans la zone"), Mate->GetCombat()->Id != 0)) return false;
 	Scene.Player->SetTarget(nullptr);
 	Scene.Player->SetControlRotation(FRotator::ZeroRotator);
 	Scene.Pass(1);
-	Hurt(Scene.Hero);
-	Hurt(Mate);
-	const double Own = Share(Scene.Hero);
-	Scene.Player->UseSlot(Mend);
-	Scene.Pass(Cast + .3f);
-	TestTrue(*FString::Printf(TEXT("l'autre joueur est soigné (%.0f %%), pas soi (%.0f %%)"), Share(Mate) * 100, Share(Scene.Hero) * 100), Share(Mate) > Share(Scene.Hero) + .02 && Share(Scene.Hero) < Own + .03);
+	All.Add(Mate);
+	Won = Heal();
+	TestTrue(*FString::Printf(TEXT("l'autre joueur est soigné (+%.0f %%), pas soi (+%.0f %%)"), Won[1] * 100, Won[0] * 100), Won[1] > .15 && Won[0] < .08);
+
+	// Un joueur à terre ne reçoit pas de soin : il ne le prend pas au blessé debout à côté de lui, même choisi comme cible.
+	AAelyraCharacter* Down = Scene.Add(TEXT("a_terre"), FVector(250, 400, 100));
+	if (!TestTrue(TEXT("un troisième joueur dans la zone"), Down->GetCombat()->Id != 0)) return false;
+	for (const bool bChosen : {false, true})
+	{
+		Scene.Edit(Down)->alive = false;
+		Scene.Edit(Down)->hp = 0;
+		Scene.Player->SetTarget(bChosen ? Down : nullptr);
+		Scene.Pass(.1f);
+		if (!TestFalse(TEXT("il est à terre pour tout le monde"), Down->GetCombat()->bAlive)) return false;
+		Won = Heal();
+		TestTrue(*FString::Printf(TEXT("le blessé debout est soigné malgré le joueur à terre (+%.0f %%)"), Won[1] * 100), Won[1] > .15 && Won[0] < .08);
+	}
+	Scene.Player->SetTarget(nullptr);
+
+	// Derrière un mur, le serveur refuserait : le soin revient à son lanceur au lieu de ne pas partir.
+	Scene.Hero->TeleportTo(FVector(700, 400, 100), FRotator::ZeroRotator);
+	Mate->TeleportTo(FVector(1100, 400, 100), FRotator::ZeroRotator);
+	Scene.Pass(.2f);
+	Won = Heal();
+	TestTrue(*FString::Printf(TEXT("ami caché par un mur : soigné soi-même (+%.0f %%, l'autre +%.0f %%)"), Won[0] * 100, Won[1] * 100), Won[0] > .15 && Won[1] < .08);
+
+	// Un joueur choisi pour l'aider n'empêche pas de frapper la créature devant soi, et reste choisi.
+	Foe = Scene.Nearest();
+	if (!TestNotNull(TEXT("une créature à frapper"), Foe)) return false;
+	Scene.Hero->TeleportTo(Foe->GetActorLocation() + FVector(-300, 0, 40), FRotator::ZeroRotator);
+	Scene.Player->SetTarget(Mate);
+	bool bStruck = false;
+	for (float Spent = 0; Spent < 4 && !bStruck; Spent += Frame)
+	{
+		Scene.Player->UseSlot(0);
+		Scene.Wrapper.TickTestWorld(Frame);
+		for (TActorIterator<AAelyraCreature> It(Scene.World); It && !bStruck; ++It) bStruck = It->GetCombat()->Health < It->GetCombat()->HealthMax;
+	}
+	TestTrue(TEXT("créature frappée malgré le joueur choisi"), bStruck);
+	TestTrue(TEXT("le joueur reste choisi"), Scene.Player->GetTarget() == Mate);
 	Scene.Wrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();
 }

@@ -5,7 +5,7 @@ import unittest
 from hashlib import sha256
 from pathlib import Path
 
-from tools.unreal.pack_plugin import PLUGIN, ROOT, SEAL, PackError, pack, plan
+from tools.unreal.pack_plugin import PLUGIN, ROOT, SEAL, PackError, pack, plan, unguarded
 
 
 class Pack(unittest.TestCase):
@@ -62,6 +62,18 @@ class Pack(unittest.TestCase):
         (self.copy / "Source" / "Neuf.h").write_text("//", "utf-8")
         with self.assertRaisesRegex(PackError, "Neuf.h"):
             pack(self.project)
+
+    def test_signale_un_projet_sans_controle_des_horloges(self):
+        self.assertFalse(unguarded(ROOT / "engine" / "Aelyra"), "le projet du dépôt est protégé")
+        self.assertTrue(unguarded(self.project), "aucun réglage")
+        ini = self.project / "Config" / "DefaultGame.ini"
+        ini.parent.mkdir()
+        for text, open_door in (("=True", False), (" = true ", False), ("=1", False), ("=False", True), ("=0", True)):
+            ini.write_text("[/Script/Engine.GameNetworkManager]\nbMovementTimeDiscrepancyDetection%s\n" % text, "utf-8")
+            self.assertEqual(unguarded(self.project), open_door, text)
+        for text in ("; bMovementTimeDiscrepancyDetection=True\n", "[/Script/Autre.Reglage]\nbMovementTimeDiscrepancyDetection=True\n"):
+            ini.write_text(text, "utf-8")
+            self.assertTrue(unguarded(self.project), text)
 
     def test_chaque_regle_native_est_compilee_par_le_plugin(self):
         """Un .cpp ajouté dans native/combat, story ou zone et oublié dans Private/Native ne casserait qu'à l'édition de liens, sur le PC."""

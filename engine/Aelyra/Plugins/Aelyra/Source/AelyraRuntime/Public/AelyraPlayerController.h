@@ -43,6 +43,7 @@ public:
 
 	virtual void PostInitializeComponents() override;
 	virtual void SpawnPlayerCameraManager() override;
+	virtual void ServerCamera_Implementation(FName NewMode) override;
 
 protected:
 	virtual void SetupInputComponent() override;
@@ -58,7 +59,7 @@ private:
 
 	AAelyraBody* Hero() const;
 	TArray<AAelyraBody*> Foes() const;
-	AAelyraBody* Friend(float Range) const;
+	AAelyraBody* Friend(float Range, bool bRevives) const;
 	FVector Heading(const FVector2D& Input) const;
 	bool Aim(float Range, FVector& Out) const;
 
