@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 
 #include "zone/realm.h"
 #include "zone/tables.h"
@@ -17,6 +18,7 @@ struct RealmProbe {
     static std::map<Id, Hero>& heroes(Realm& r) { return r.heroes_; }
     static Rng& loot_dice(Realm& r) { return r.rng_; }
     static void hunted(Realm& r, Record& who, Loot& loot) { r.hunted(who, loot); }
+    static void send_home(Realm& r, Id id) { r.go_home(r.beasts_.at(id), r.bodies_.at(id)); }
 };
 }  // namespace aelyra
 
@@ -61,6 +63,11 @@ struct Table {
             if (!u->alive) continue;
             const Body* b = realm.body(realm.id_of(u->uid));
             check(b && b->uid == u->uid, "combattant sans corps");
+            // Le dernier geste montre une technique que le combattant possède encore, ou une copie qui vit avec lui.
+            const auto& move = u->action.ability;
+            const auto& known = u->stats.abilities;
+            const std::less<const Ability*> before;
+            check(!move || move.use_count() > 0 || (!known.empty() && !before(move.get(), known.data()) && before(move.get(), known.data() + known.size())), "geste sur une technique effacée");
         }
         std::set<int> once;
         for (int uid : RealmProbe::leaving(realm)) check(once.insert(uid).second, "place rendue deux fois");

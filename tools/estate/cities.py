@@ -13,6 +13,7 @@ class Cities:
         self.r = {c["id"]: c for c in world.rules.estate["cities"]}
         self.home = world.rules.estate["cities"][0]["id"]
         self.of_zone = {z: c["id"] for c in self.r.values() for z in c["zone_ids"]}
+        self.busy = lambda who: False              # posé par Game : est dans un donjon
         self.met = {}                              # deux villes, triées -> heure de fin du croisement
 
     def of(self, who):
@@ -20,7 +21,12 @@ class Cities:
         at = self.truces.entered.get(who)
         return self.home if at is None else self.of_zone.get(at[0])
 
+    def outside(self, who):
+        need(not self.busy(who), "Impossible depuis un donjon")
+
     def here(self, who):
+        """Ville où cette personne peut faire ses affaires. Un donjon dont la porte est en ville n'en fait pas partie."""
+        self.outside(who)
         city = self.of(who)
         need(city is not None, "Il faut être dans une ville")
         return city

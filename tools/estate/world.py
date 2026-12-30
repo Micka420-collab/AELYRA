@@ -134,9 +134,9 @@ class World:
         """Même garantie d'atomicité, pour les faits que le serveur constate lui-même."""
         if self._undo is not None:
             raise RuntimeError("Transaction imbriquée")
-        self._undo, mark, rng, serial = [], len(self.log), self.rng.state, self._serial
+        self._undo, self._after, mark, rng, serial = [], [], len(self.log), self.rng.state, self._serial
         try:
-            return action(*args)
+            result = action(*args)
         except BaseException:
             for step in reversed(self._undo):
                 step()
@@ -145,6 +145,9 @@ class World:
             raise
         finally:
             self._undo = None
+        for step in self._after:
+            step()
+        return result
 
     def within(self, action, *args):
         """Dans l'opération en cours s'il y en a une, sinon dans la sienne. Pour les faits que le serveur constate à tout moment."""
@@ -152,6 +155,12 @@ class World:
 
     def note(self, table, key, value):
         self.within(self.assign, table, key, value)
+
+    def after(self, step):
+        """À faire une fois l'opération réussie, et seulement alors : pour ce qui ne sait pas revenir en arrière. Ne doit pas échouer."""
+        if self._undo is None:
+            raise RuntimeError("Modification hors transaction")
+        self._after.append(step)
 
     def undo(self, step):
         """Déclare comment défaire une modification. Interdit hors transaction."""
