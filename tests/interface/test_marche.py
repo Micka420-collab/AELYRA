@@ -7,13 +7,7 @@ from tools.estate.world import Refused
 from tools.interface import partie
 from tools.interface.essais import marche
 
-WHOLE = {"market.buy": (1, 2), "market.sell_item": (1, 2), "market.sell_animal": (1,), "market.shop": (1,), "market.buyback": (1,), "craft.make": (1,)}
 ROAD = "star_ridge"
-
-
-def typed(verb, args):
-    """L'écran envoie des textes ; le serveur attend des entiers."""
-    return [int(a) if i in WHOLE.get(verb, ()) else a for i, a in enumerate(args)]
 
 
 def state(p):
@@ -92,7 +86,7 @@ def random_day(seed, count):
             EVENTS[verb](p, *args)
         else:
             try:
-                p.do("Yin", verb, *typed(verb, args))
+                p.do("Yin", verb, *parite.typed(verb, args))
             except Refused:
                 pass
     return out
@@ -102,7 +96,7 @@ class Marche(unittest.TestCase):
     def test_same_rules_as_the_server(self):
         for seed in (1, 2, 3):
             with self.subTest(seed=seed):
-                self.assertGreater(parite.compare(self, "marche", random_day(seed, 260), state, typed=typed, facts=EVENTS), 60)
+                self.assertGreater(parite.compare(self, "marche", random_day(seed, 260), state, facts=EVENTS), 60)
 
     def test_every_refusal_is_met(self):
         """Les trente ventes de la semaine, les vingt ventes ouvertes et la bourse vide sont vraiment atteintes."""
@@ -111,12 +105,12 @@ class Marche(unittest.TestCase):
         week = [step for i in range(30) for step in (["market.sell_item", "living_fiber", "1", "100"], ["acheteur", lids[i]])]
         answers = parite.replay("marche", many)
         self.assertEqual([a["raison"] for a in answers[-3:]], ["Tu as trop de ventes en cours"] * 3)
-        parite.compare(self, "marche", many, state, typed=typed, facts=EVENTS)
-        parite.compare(self, "marche", week, state, typed=typed, facts=EVENTS)
+        parite.compare(self, "marche", many, state, facts=EVENTS)
+        parite.compare(self, "marche", week, state, facts=EVENTS)
         sold = parite.replay("marche", week)
         gains = [b["etat"]["or"] - a["etat"]["or"] for a, b in zip(sold[::2], sold[1::2])]
         self.assertEqual((gains[0], gains[-1]), (97, 80), "le port prend 3 %, puis 20 % après trente ventes")
-        parite.compare(self, "marche", [["market.buyback", "ore_fragment", "6"]] * 9 + [["temps", 86400], ["market.buyback", "ore_fragment", "6"]] * 7, state, typed=typed, facts=EVENTS)
+        parite.compare(self, "marche", [["market.buyback", "ore_fragment", "6"]] * 9 + [["temps", 86400], ["market.buyback", "ore_fragment", "6"]] * 7, state, facts=EVENTS)
 
     def test_animals_that_do_not_sell_and_recipes_out_of_reach(self):
         """Un monde où Yin débute et où ses animaux attendent un petit, sont équipés ou l'ont suivie dans l'histoire."""
@@ -133,7 +127,7 @@ class Marche(unittest.TestCase):
         steps += [["craft.make", r, "1"] for r in partie.shared().game.world.rules.recipes]
         world = beginner()
         with mock.patch.object(partie, "shared", lambda: world), mock.patch.object(partie, "build", beginner):
-            parite.compare(self, "marche", steps, state, typed=typed, facts=EVENTS)
+            parite.compare(self, "marche", steps, state, facts=EVENTS)
             met = {a["raison"] for a in parite.replay("marche", steps)}
         for reason in ("Attends d’abord la naissance", "Retire d’abord son équipement et son apparence", "Il t’a suivi dans l’histoire : il ne se vend pas", "Cet animal est en vente",
                        "Cette vente est terminée", "Recette inconnue", "Niveau insuffisant pour cette recette", "Ton métier n’est pas assez avancé"):
