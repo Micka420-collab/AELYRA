@@ -23,8 +23,8 @@
     {"id": "voix", "onglet": "son", "colonne": 1, "nom": "Voix"},
     {"id": "lecture", "onglet": "accessibilite", "colonne": 0, "nom": "Lire"},
     {"id": "confort", "onglet": "accessibilite", "colonne": 1, "nom": "Confort"},
-    {"id": "langue", "onglet": "jeu", "colonne": 0, "nom": "Langue"},
-    {"id": "reperes", "onglet": "jeu", "colonne": 1, "nom": "Repères"},
+    {"id": "langue", "onglet": "jeu", "colonne": 0, "nom": "Langue et repères"},
+    {"id": "action", "onglet": "jeu", "colonne": 1, "nom": "En jeu"},
     {"id": "deplacement", "onglet": "commandes", "colonne": 0, "nom": "Se déplacer"},
     {"id": "combat", "onglet": "commandes", "colonne": 0, "nom": "Combattre"},
     {"id": "monde", "onglet": "commandes", "colonne": 0, "nom": "Explorer"},
@@ -62,10 +62,14 @@
     {"cle": "contraste", "groupe": "lecture", "nom": "Contraste renforcé", "aide": "Textes plus clairs, fond plus sombre, et un trait net autour de ton choix.", "genre": "bascule", "defaut": "non", "unreal": []},
     {"cle": "couleurs", "groupe": "lecture", "nom": "Couleurs adaptées", "aide": "Décale les couleurs que ton œil confond. La couleur n’est jamais le seul signe.", "genre": "choix", "valeurs": [{"id": "aucune", "nom": "Aucune", "unreal": "EColorVisionDeficiency::NormalVision"}, {"id": "protanopie", "nom": "Protanopie (rouge)", "unreal": "EColorVisionDeficiency::Protanope"}, {"id": "deuteranopie", "nom": "Deutéranopie (vert)", "unreal": "EColorVisionDeficiency::Deuteranope"}, {"id": "tritanopie", "nom": "Tritanopie (bleu)", "unreal": "EColorVisionDeficiency::Tritanope"}], "precisions": {"protanopie": "Pour un œil qui voit mal le rouge.", "deuteranopie": "Pour un œil qui voit mal le vert.", "tritanopie": "Pour un œil qui voit mal le bleu."}, "defaut": "aucune", "unreal": ["UWidgetBlueprintLibrary::SetColorVisionDeficiencyType"]},
     {"cle": "mouvements", "groupe": "confort", "nom": "Réduire les mouvements", "aide": "Coupe les tremblements de la caméra et les animations des écrans.", "genre": "bascule", "defaut": "non", "unreal": []},
-    {"cle": "courir", "groupe": "confort", "nom": "Courir", "aide": "Tenir la touche, ou l’enfoncer une fois pour partir et une fois pour ralentir.", "genre": "choix", "valeurs": [{"id": "maintenir", "nom": "En maintenant"}, {"id": "basculer", "nom": "En basculant"}], "defaut": "maintenir", "unreal": []},
-    {"cle": "sous_titres_grands", "groupe": "confort", "nom": "Sous-titres agrandis", "aide": "Des sous-titres plus gros, sur un fond plus sombre.", "genre": "bascule", "defaut": "non", "depend": {"cle": "sous_titres", "valeurs": ["oui"], "bloque": true, "raison": "Active d’abord les sous-titres, dans l’onglet Son."}, "unreal": []},
+    {"cle": "effets_flashs", "groupe": "confort", "nom": "Éclairs des sorts", "aide": "« Doux » remplace les éclats vifs et rapides par des lueurs lentes.", "genre": "choix", "valeurs": [{"id": "normal", "nom": "Normaux"}, {"id": "reduit", "nom": "Doux"}], "defaut": "normal", "unreal": []},
+    {"cle": "effets_secousse", "groupe": "confort", "nom": "Secousses de la caméra", "aide": "Force des tremblements quand un coup porte ou qu’un titan marche.", "genre": "reglette", "min": 0, "max": 100, "pas": 5, "unite": "%", "defaut": "100", "depend": {"cle": "mouvements", "valeurs": ["non"], "bloque": true, "raison": "« Réduire les mouvements » coupe déjà les secousses."}, "unreal": []},
     {"cle": "langue", "groupe": "langue", "nom": "Langue des textes", "aide": "Langue des dialogues, des quêtes et des écrans.", "genre": "choix", "valeurs": [{"id": "fr", "nom": "Français"}], "defaut": "fr", "seul": "Le jeu n’est écrit qu’en français pour le moment.", "unreal": ["UKismetInternationalizationLibrary::SetCurrentCulture"]},
-    {"cle": "aide_touches", "groupe": "reperes", "nom": "Aide des touches", "aide": "Rappelle les touches utiles au bas de chaque écran.", "genre": "bascule", "defaut": "oui", "unreal": []}
+    {"cle": "aide_touches", "groupe": "langue", "nom": "Aide des touches", "aide": "Rappelle les touches utiles au bas de chaque écran.", "genre": "bascule", "defaut": "oui", "unreal": []},
+    {"cle": "sous_titres_grands", "groupe": "langue", "nom": "Sous-titres agrandis", "aide": "Des sous-titres plus gros, sur un fond plus sombre.", "genre": "bascule", "defaut": "non", "depend": {"cle": "sous_titres", "valeurs": ["oui"], "bloque": true, "raison": "Active d’abord les sous-titres, dans l’onglet Son."}, "unreal": []},
+    {"cle": "courir", "groupe": "action", "nom": "Courir", "aide": "Tenir la touche, ou l’enfoncer une fois pour partir et une fois pour ralentir.", "genre": "choix", "valeurs": [{"id": "maintenir", "nom": "En maintenant"}, {"id": "basculer", "nom": "En basculant"}], "defaut": "maintenir", "unreal": []},
+    {"cle": "effets_danger", "groupe": "action", "nom": "Zones de danger", "aide": "« Très visibles » : contour épais et hachures, à lire sans se fier à la couleur.", "genre": "choix", "valeurs": [{"id": "normal", "nom": "Normales"}, {"id": "contraste", "nom": "Très visibles"}], "defaut": "normal", "unreal": []},
+    {"cle": "effets_allies", "groupe": "action", "nom": "Effets des alliés", "aide": "Allège les sorts des autres. Soins et dangers restent toujours montrés.", "genre": "choix", "valeurs": [{"id": "complets", "nom": "Complets"}, {"id": "discrets", "nom": "Discrets"}, {"id": "essentiels", "nom": "Essentiels"}], "defaut": "complets", "unreal": []}
   ],
   "actions": [
     {"id": "avancer", "groupe": "deplacement", "nom": "Avancer", "touche": "Z", "bouton": "", "bouton_fixe": "Stick gauche"},

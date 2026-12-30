@@ -64,10 +64,10 @@ void reach(const Case& c) {
         {"profil", "images_max", {{"Profil", 5}, {"Detail", 6}, {"Ecran", 5}}},
         {"son_general", "sous_titres", {{"OptionG", 3}, {"OptionD", 3}}},
         {"touche.avancer", "touche.parler", {{"ActeG", 28}, {"ActeD", 28}}},
-        {"taille_texte", "sous_titres_grands", {{"OptionG", 3}, {"OptionD", 3}}},
-        {"langue", "aide_touches", {{"OptionG", 1}, {"OptionD", 1}}}};
+        {"taille_texte", "effets_secousse", {{"OptionG", 3}, {"OptionD", 3}}},
+        {"langue", "effets_allies", {{"OptionG", 3}, {"OptionD", 3}}}};
     Host h(c, "reference");
-    h.live["images_max"] = "60"; h.live["sous_titres"] = "non"; h.live["touche.parler"] = "M"; h.live["sous_titres_grands"] = "oui"; h.live["aide_touches"] = "non";
+    h.live["images_max"] = "60"; h.live["sous_titres"] = "non"; h.live["touche.parler"] = "M"; h.live["sous_titres_grands"] = "oui"; h.live["aide_touches"] = "non"; h.live["effets_secousse"] = "50"; h.live["effets_allies"] = "discrets";
     h.s.values(h.live);
     h.s.refresh();
     const Values before = h.live;
@@ -242,6 +242,15 @@ void values(const Case& c) {
     check(h.kept["couleurs"] == "tritanopie", "aux flèches, la liste s'arrête au bout");
     h.act(Act::Accept);
     check(h.kept["couleurs"] == "aucune", "Entrée reprend au début");
+    h.show("effets_secousse");
+    h.act(Act::Left);
+    check(h.kept["effets_secousse"] == "95", "la force des secousses se règle");
+    h.show("mouvements");
+    h.act(Act::Accept);
+    h.since();
+    h.show("effets_secousse");
+    h.act(Act::Left);
+    check(h.kept["mouvements"] == "oui" && h.since().empty() && on(h.s, "Avis"), "sans mouvements, plus de secousses à régler, et l'écran le dit");
     h.show("langue");
     h.since();
     h.act(Act::Accept);
@@ -345,8 +354,8 @@ void restore(const Case& c) {
         {"profil", {{"profil", "4"}, {"ombres", "0"}, {"echelle", "75"}, {"synchro", "oui"}, {"images_max", "60"}}},
         {"son_general", {{"son_general", "10"}, {"son_joueurs", "0"}, {"sous_titres", "non"}}},
         {"touche.avancer", {{"touche.avancer", "M"}, {"bouton.carte", ""}, {"touche.parler", "Add"}}},
-        {"contraste", {{"contraste", "oui"}, {"taille_texte", "130"}, {"courir", "basculer"}}},
-        {"langue", {{"aide_touches", "non"}}}};
+        {"contraste", {{"contraste", "oui"}, {"taille_texte", "130"}, {"effets_flashs", "reduit"}}},
+        {"langue", {{"aide_touches", "non"}, {"courir", "basculer"}}}};
     Host h(c, "reference");
     for (auto& t : tabs) for (auto& [key, v] : t.second) h.live[key] = v;
     h.kept = h.live;
