@@ -694,7 +694,7 @@
           "objective": "Rentrer ensemble",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Au retour, il s’arrête encore devant chaque relais. Mais il repart plus vite."},
-            {"id": "l02", "speaker": "garance", "text": "Il t’a choisi une allure. Ne le remercie pas trop, il ferait semblant de ne pas comprendre."}
+            {"id": "l02", "speaker": "garance", "text": "Il a choisi ton allure. Ne le remercie pas trop, il ferait semblant de ne pas comprendre."}
           ]
         }
       ]
@@ -889,7 +889,7 @@
               "label": "« Non. Et ça me fait peur. »",
               "sets": ["mahe_doubted"],
               "reply": [
-                {"id": "r01", "speaker": "mahe", "text": "Moi aussi. J’ai passé trois mois à me demander si je t’avais inventé. Au moins, on est deux à avoir peur."}
+                {"id": "r01", "speaker": "mahe", "text": "Moi aussi. J’ai passé trois mois à me demander si tu existais. Au moins, on est deux à avoir peur."}
               ]
             }
           ]
@@ -1037,7 +1037,7 @@
           "dungeon_id": "dg_absent_house",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "L’habit vide se lève de table. Il grandit à chaque assiette qu’on refuse."},
-            {"id": "l02", "speaker": "narrator", "text": "Il prend la voix de gens qui t’ont oublié. Il ne ment pas une seule fois. C’est cela qui fait mal."},
+            {"id": "l02", "speaker": "narrator", "text": "Il prend la voix de gens qui ne savent plus ton nom. Il ne ment pas une seule fois. C’est cela qui fait mal."},
             {"id": "l03", "speaker": "narrator", "text": "Il tombe enfin. Il ne reste qu’un tablier, et, dessous, une toute petite voix."}
           ]
         },

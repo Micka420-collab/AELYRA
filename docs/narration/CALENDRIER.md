@@ -24,14 +24,14 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | 16 | La deuxième clé ★; C’est ma tasse |  |
 | 17 | La maison de l’hôte ★; Un an de pain |  |
 | 18 | Le chemin du retour ★; Un enfant de trop; une au choix : Sous la chaux / Ce que le vent voulait dire / Le journal d’Ysoline | Mue des passages |
-| 19 |  | Mue des passages |
-| 20 |  |  |
-| 21 |  |  |
-| 22 |  | La nuit des lanternes |
-| 23 |  | La nuit des lanternes; vote du serveur : La phrase entière |
-| 24 |  |  |
-| 25 |  |  |
-| 26 |  | Les Cendres se lèvent |
+| 19 | Huit cases ★ | Mue des passages |
+| 20 | La porte qui veut tout ★; C’est libre ? |  |
+| 21 | Un mot par nuit ★; Une lampe tous les vingt pas |  |
+| 22 | La nuit des lanternes ★ | La nuit des lanternes |
+| 23 | une au choix : Ceux qui veulent brûler / Huit cents ans de loyer / Une maison qui ne bouge pas / La ligne raturée | La nuit des lanternes; vote du serveur : La phrase entière |
+| 24 | Ce que la ville en a fait ★; La treizième marée |  |
+| 25 | Huit épingles; Quarante jours |  |
+| 26 | Un Titan tousse ★; Deux nids, une clôture | Les Cendres se lèvent |
 | 27 |  | Les Cendres se lèvent |
 | 28 |  |  |
 | 29 |  |  |

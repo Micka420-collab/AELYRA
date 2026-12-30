@@ -146,7 +146,7 @@ Mahé dit que vous vous connaissez depuis toujours. Tu n’as que sa parole, une
 - ➤ **« Non. Raconte-moi la cinquième histoire. »**
   - **Mahé** : Elle est en cours. C’est celle où tu reviens avec deux clés. Je ne connais pas la fin.
 - ➤ **« Non. Et ça me fait peur. »**
-  - **Mahé** : Moi aussi. J’ai passé trois mois à me demander si je t’avais inventé. Au moins, on est deux à avoir peur.
+  - **Mahé** : Moi aussi. J’ai passé trois mois à me demander si tu existais. Au moins, on est deux à avoir peur.
 
 **7. Dire son prénom**
 
@@ -176,7 +176,7 @@ Pour que chacun puisse choisir de partir, il faut parler à l’hôte. Sa maison
 **3. Affronter l’hôte sans visage** (donjon `dg_absent_house`)
 
 - *Récit* : L’habit vide se lève de table. Il grandit à chaque assiette qu’on refuse.
-- *Récit* : Il prend la voix de gens qui t’ont oublié. Il ne ment pas une seule fois. C’est cela qui fait mal.
+- *Récit* : Il prend la voix de gens qui ne savent plus ton nom. Il ne ment pas une seule fois. C’est cela qui fait mal.
 - *Récit* : Il tombe enfin. Il ne reste qu’un tablier, et, dessous, une toute petite voix.
 
 **4. Décider du sort de la table**
@@ -470,7 +470,7 @@ Un Grimpe-Roche est descendu de la crête après la tempête. Il porte une selle
 **6. Rentrer ensemble**
 
 - *Récit* : Au retour, il s’arrête encore devant chaque relais. Mais il repart plus vite.
-- **Garance** : Il t’a choisi une allure. Ne le remercie pas trop, il ferait semblant de ne pas comprendre.
+- **Garance** : Il a choisi ton allure. Ne le remercie pas trop, il ferait semblant de ne pas comprendre.
 
 ### Le gant par terre
 

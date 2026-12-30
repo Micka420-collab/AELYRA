@@ -30,7 +30,7 @@ Mahé et toi arrivez à Oréa le soir de la fête des marées. Tovan vous ouvre 
 - **Tovan** : Ce soir, c’est la fête des marées. Avant la musique, une question que je pose à tous.
 - **Tovan** : Qu’est-ce que tu faisais, avant de monter sur le dos d’un Titan ?
 - ➤ **« Je dessinais des chemins. »**
-  - **Mahé** : Des chemins où on s’est perdus deux fois.
+  - **Mahé** : Des chemins où on a fait demi-tour deux fois.
   - **Tovan** : Alors regarde bien celui d’ici. Il change de place chaque matin.
 - ➤ **« Je réparais ce que les autres jettent. »**
   - **Mahé** : Ma chaise tient encore. Un miracle.
@@ -335,7 +335,7 @@ Sous les trappes du quai, il y a la carapace. Et dans la carapace, quelque chose
 **10. Remonter au quai**
 
 - **Brisequille** : Tu as la tête de quelqu’un qui a vu le fond. Assieds-toi. Dis-moi ton nom, pour vérifier.
-- **Brisequille** *(après « L’appeler par son nom, gravé chez Alva »)* : Le casque rouge t’a suivi jusqu’à l’échelle. Il regarde le phare comme on regarde une maison.
+- **Brisequille** *(après « L’appeler par son nom, gravé chez Alva »)* : Le casque rouge marche derrière toi jusqu’à l’échelle. Il regarde le phare comme on regarde une maison.
 
 ### La Nuit immobile
 

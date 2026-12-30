@@ -44,7 +44,7 @@
               "id": "explorer",
               "label": "« Je dessinais des chemins. »",
               "reply": [
-                {"id": "r01", "speaker": "mahe", "text": "Des chemins où on s’est perdus deux fois."},
+                {"id": "r01", "speaker": "mahe", "text": "Des chemins où on a fait demi-tour deux fois."},
                 {"id": "r02", "speaker": "tovan", "text": "Alors regarde bien celui d’ici. Il change de place chaque matin."}
               ]
             },
@@ -690,7 +690,7 @@
           "objective": "Remonter au quai",
           "dialogue": [
             {"id": "l01", "speaker": "brisequille", "text": "Tu as la tête de quelqu’un qui a vu le fond. Assieds-toi. Dis-moi ton nom, pour vérifier."},
-            {"id": "l02", "speaker": "brisequille", "text": "Le casque rouge t’a suivi jusqu’à l’échelle. Il regarde le phare comme on regarde une maison.", "when": {"flag": ["estran_named"]}}
+            {"id": "l02", "speaker": "brisequille", "text": "Le casque rouge marche derrière toi jusqu’à l’échelle. Il regarde le phare comme on regarde une maison.", "when": {"flag": ["estran_named"]}}
           ]
         }
       ]

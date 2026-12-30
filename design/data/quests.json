@@ -2057,6 +2057,464 @@
       "special_reward": null,
       "quest_item_reissue": false,
       "status": "written_not_implemented"
+    },
+    {
+      "id": "q_rhyme",
+      "title": "Huit cases",
+      "zone_id": "orea_quay",
+      "npc_id": "mirel",
+      "requires": [
+        "q_return_road"
+      ],
+      "min_level": 12,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Sauter la marelle d’Halmyre avec Mirel et comprendre ce que disent les enfants.",
+      "reward_items": [
+        "memory_thread"
+      ],
+      "reward_gold": 62,
+      "choices": [
+        "apologize",
+        "ask_why"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_rhyme:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_registry_door",
+      "title": "La porte qui veut tout",
+      "zone_id": "ostrelle",
+      "npc_id": "zelie",
+      "requires": [
+        "q_rhyme"
+      ],
+      "min_level": 12,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Réunir huit voix devant la porte du Greffe des Serments, à Ostrelle.",
+      "reward_items": [
+        "repair_kit"
+      ],
+      "reward_gold": 62,
+      "choices": [
+        "ysmee_speaks",
+        "mirel_speaks"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_registry_door:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_place_by_water",
+      "title": "C’est libre ?",
+      "zone_id": "orea_quay",
+      "npc_id": "celeste",
+      "requires": [
+        "q_return_road"
+      ],
+      "min_level": 12,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Amener Cassien, éternel retardataire, jusqu’à la place que Céleste lui garde.",
+      "reward_items": [
+        "living_fiber",
+        "name_lantern"
+      ],
+      "reward_gold": 38,
+      "choices": [
+        "forward_clocks",
+        "let_late"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_place_by_water:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_oath_clerk",
+      "title": "Un mot par nuit",
+      "zone_id": "oath_registry",
+      "npc_id": "zelie",
+      "requires": [
+        "q_registry_door"
+      ],
+      "min_level": 13,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Descendre dans le Greffe et arrêter la main qui efface le serment.",
+      "reward_items": [
+        "oath_copy"
+      ],
+      "reward_gold": 66,
+      "choices": [
+        "stop_clerk",
+        "new_task"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_oath_clerk:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_whose_father",
+      "title": "Une lampe tous les vingt pas",
+      "zone_id": "orea_quay",
+      "npc_id": "plume",
+      "requires": [
+        "q_return_road"
+      ],
+      "min_level": 12,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Découvrir qui a posé les lampes du quai et ramener l’éclusier Anselme à sa fille.",
+      "reward_items": [
+        "parrot_perch",
+        "name_lantern"
+      ],
+      "reward_gold": 38,
+      "choices": [
+        "tell_lock",
+        "tell_lamps"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_whose_father:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_lantern_night",
+      "title": "La nuit des lanternes",
+      "zone_id": "orea_refuge",
+      "npc_id": "maelys",
+      "requires": [
+        "q_oath_clerk"
+      ],
+      "min_level": 13,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Porter les huit mots jusqu’au refuge, puis donner ta voix.",
+      "reward_items": [
+        "quay_lantern"
+      ],
+      "reward_gold": 66,
+      "choices": [
+        "vote_read",
+        "vote_seal",
+        "vote_send",
+        "vote_silent"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_lantern_night:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_oath_split",
+      "title": "Ceux qui veulent brûler",
+      "zone_id": "oath_registry",
+      "npc_id": "severin",
+      "requires": [
+        "q_oath_clerk"
+      ],
+      "min_level": 13,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Retenir Séverin et les Scellés avant qu’ils ne brûlent le Greffe.",
+      "reward_items": [
+        "split_seal"
+      ],
+      "reward_gold": 40,
+      "choices": [
+        "burn_book",
+        "write_warning"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_oath_split:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_abyss_split",
+      "title": "Huit cents ans de loyer",
+      "zone_id": "orea_quay",
+      "npc_id": "caspar",
+      "requires": [
+        "q_oath_clerk"
+      ],
+      "min_level": 13,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Répondre à la facture que Caspar Dru présente à Oréa.",
+      "reward_items": [
+        "debt_ledger"
+      ],
+      "reward_gold": 40,
+      "choices": [
+        "owe_time",
+        "owe_names"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_abyss_split:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_free_split",
+      "title": "Une maison qui ne bouge pas",
+      "zone_id": "lauze_valley",
+      "npc_id": "josse",
+      "requires": [
+        "q_oath_clerk"
+      ],
+      "min_level": 13,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Bâtir avec Josse la première maison posée au sol.",
+      "reward_items": [
+        "ground_brick"
+      ],
+      "reward_gold": 40,
+      "choices": [
+        "keep_house",
+        "open_house"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_free_split:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_witness_split",
+      "title": "La ligne raturée",
+      "zone_id": "orea_refuge",
+      "npc_id": "maelys",
+      "requires": [
+        "q_oath_clerk"
+      ],
+      "min_level": 13,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Découvrir ce que Maëlys a rayé de sa propre chronique.",
+      "reward_items": [
+        "erased_line"
+      ],
+      "reward_gold": 40,
+      "choices": [
+        "restore_line",
+        "margin_line"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_witness_split:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_morning_oath",
+      "title": "Ce que la ville en a fait",
+      "zone_id": "orea_refuge",
+      "npc_id": "maelys",
+      "requires": [
+        "q_lantern_night"
+      ],
+      "min_level": 13,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Traverser Oréa le matin où tout le monde sait, ou croit savoir.",
+      "reward_items": [
+        "rib_chest"
+      ],
+      "reward_gold": 66,
+      "choices": [
+        "invite_council",
+        "promise_repair",
+        "hold_trade"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_morning_oath:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_pearl_hunt",
+      "title": "La treizième marée",
+      "zone_id": "orea_quay",
+      "npc_id": "orsane",
+      "requires": [
+        "q_pearl_glint",
+        "q_second_cup"
+      ],
+      "min_level": 13,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Récolter les premières nacres de la treizième marée, sans vider le nid.",
+      "reward_items": [
+        "jade_shard",
+        "jade_shard"
+      ],
+      "reward_gold": 40,
+      "choices": [
+        "from_boat",
+        "on_roofs"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_pearl_hunt:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_mahe_walk",
+      "title": "Huit épingles",
+      "zone_id": "orea_refuge",
+      "npc_id": "mahe",
+      "requires": [
+        "q_return_road"
+      ],
+      "min_level": 13,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Ouvrir la malle de Mahé avec la deuxième clé de Tovan.",
+      "reward_items": [
+        "pinned_map"
+      ],
+      "reward_gold": 40,
+      "choices": [
+        "make_amends",
+        "next_pin"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_mahe_walk:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": true,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_molt_rings",
+      "title": "Quarante jours",
+      "zone_id": "molt_shore",
+      "npc_id": "elyon",
+      "requires": [
+        "q_rhyme"
+      ],
+      "min_level": 12,
+      "group_min": 1,
+      "kind": "survey",
+      "objective": "Lire l’âge d’Oréa dans une plaque de mue, sur la Grève des Mues.",
+      "reward_items": [
+        "molt_plate"
+      ],
+      "reward_gold": 36,
+      "choices": [
+        "bring_ring",
+        "leave_ring"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_molt_rings:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_two_titans",
+      "title": "Un Titan tousse",
+      "zone_id": "orea_quay",
+      "npc_id": "brune",
+      "requires": [
+        "q_morning_oath"
+      ],
+      "min_level": 14,
+      "group_min": 1,
+      "kind": "story",
+      "objective": "Accueillir l’envoyée de Cindre et préparer l’expédition.",
+      "reward_items": [
+        "field_ration",
+        "ash_salt"
+      ],
+      "reward_gold": 68,
+      "choices": [
+        "bring_care",
+        "bring_tools",
+        "bring_songs"
+      ],
+      "mandatory": true,
+      "repeatable": false,
+      "reward_key": "q_two_titans:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
+    },
+    {
+      "id": "q_mount_brood",
+      "title": "Deux nids, une clôture",
+      "zone_id": "flank_pastures",
+      "npc_id": "garance",
+      "requires": [
+        "q_first_mount"
+      ],
+      "min_level": 12,
+      "group_min": 1,
+      "kind": "side",
+      "objective": "Veiller une naissance aux Pâtures du Flanc et apprendre comment une lignée commence.",
+      "reward_items": [
+        "living_fiber",
+        "amber_sap"
+      ],
+      "reward_gold": 38,
+      "choices": [
+        "name_now",
+        "name_later"
+      ],
+      "mandatory": false,
+      "repeatable": false,
+      "reward_key": "q_mount_brood:character:v1",
+      "resume": "checkpoint_server",
+      "special_reward": null,
+      "quest_item_reissue": false,
+      "status": "written_not_implemented"
     }
   ]
 }
