@@ -15,7 +15,7 @@ SHEETS = ROOT / "design" / "interface"
 
 class Unreal(unittest.TestCase):
     def test_every_native_file_is_compiled_in_the_module(self):
-        wanted = {f"interface/{p.name}" for p in NATIVE.glob("*.cpp") if p.name != "web_api.cpp"} | {"interface/host/host.cpp"}
+        wanted = {f"interface/{p.name}" for p in NATIVE.glob("*.cpp") if p.name != "web_api.cpp"} | {"interface/host/host.cpp", "interface/host/preferences.cpp"}
         found = set()
         for path in (MODULE / "Private" / "Native").glob("Interface_*.cpp"):
             found |= set(re.findall(r'#include "(interface/[\w/]+\.cpp)"', path.read_text("utf-8")))

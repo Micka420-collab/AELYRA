@@ -29,7 +29,8 @@ struct Setting {
 
 struct GameAction { std::string id, group, name, help, key, pad, stick; };   // stick : commande de manette qui ne change pas
 
-// Ce que l'hôte sait de l'appareil. `impossible` : réglage → valeur → raison, en français.
+// Ce que l'hôte sait de l'appareil. `impossible` : réglage ou touche → valeur → raison, en français. À la valeur vide, la raison
+// ferme tout le réglage : il se voit, avec sa raison, et ne se change pas.
 struct Machine {
     std::string card, native;
     int memory_gb = 0;
@@ -96,6 +97,7 @@ private:
     std::string next(const Setting& s, int way, bool wrap, std::string& why) const;
     std::string blocked(const Setting& s) const;                  // raison de ne pas pouvoir changer
     std::string refused(const std::string& key, const std::string& value) const;
+    std::string closed(const std::string& key) const { return refused(key, ""); }
     std::string label(const std::string& key, const std::string& value) const;
     std::string named(const std::string& key) const;              // nom du réglage ou de l'action
     std::string clash(const std::string& key, const std::string& value) const;     // autre action sur la même touche

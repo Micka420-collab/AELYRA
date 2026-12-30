@@ -6,6 +6,7 @@
     "Profils : niveaux Scalability d’Unreal, 0 à 4, corrigés par le brouillon DefaultScalability (30/12/2026), pas encore mesuré. Les textes décrivent ce brouillon.",
     "Touches : jeu actuel et arène de combat. Boutons de manette : proposition jamais essayée en jeu.",
     "unreal : nom public d’Unreal 5, à relire dans la 5.9 au branchement. Liste vide : le jeu doit créer de quoi l’appliquer.",
+    "touches.azerty : sur un clavier français, Unreal nomme la rangée des chiffres d’après ses signes. La même place porte le même nom ici, et l’hôte écoute les deux.",
     "Ce fichier est dans tables/ parce que Windows confond reglages.json et la fiche Reglages.json."
   ],
   "confirmation_s": 15,
@@ -106,6 +107,7 @@
     "souris": {"LeftMouseButton": "Clic gauche", "RightMouseButton": "Clic droit", "MiddleMouseButton": "Clic milieu", "ThumbMouseButton": "Souris 4", "ThumbMouseButton2": "Souris 5"},
     "manette": {"Gamepad_FaceButton_Bottom": "A", "Gamepad_FaceButton_Right": "B", "Gamepad_FaceButton_Left": "X", "Gamepad_FaceButton_Top": "Y", "Gamepad_LeftShoulder": "LB", "Gamepad_RightShoulder": "RB", "Gamepad_LeftThumbstick": "L3", "Gamepad_RightThumbstick": "R3", "Gamepad_DPad_Up": "Croix ↑", "Gamepad_DPad_Down": "Croix ↓", "Gamepad_DPad_Left": "Croix ←", "Gamepad_DPad_Right": "Croix →", "Gamepad_Special_Left": "Vue"},
     "combinaison": {"Gamepad_LeftTrigger": "LT", "Gamepad_RightTrigger": "RT"},
+    "azerty": {"Ampersand": "One", "E_AccentAigu": "Two", "Quote": "Three", "Apostrophe": "Four", "LeftParantheses": "Five", "Hyphen": "Six", "E_AccentGrave": "Seven", "Underscore": "Eight", "C_Cedille": "Nine", "A_AccentGrave": "Zero"},
     "annuler": ["Escape", "Gamepad_Special_Right"]
   },
   "exemple": {"personnage": "maelys", "texte": "Prends-la. Elle n’éclaire pas les murs. Elle éclaire ce qu’on a oublié d’y voir."}
