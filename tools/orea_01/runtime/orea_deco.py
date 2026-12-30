@@ -150,8 +150,7 @@ class Atelier:
     def _start_view(self):
         if not self.camera:return
         self._position_camera()
-        pc=self.s.pc
-        pc.set_view_target_with_blend(self.camera,.22)
+        self.s.regarder(self.camera,.22)
         self.camera_active=True
         self.visible=self.s.pawn.mesh.is_visible()
         if self.visible:self.s.pawn.mesh.set_visibility(False,False)
@@ -214,15 +213,10 @@ class Atelier:
         self.s.confirm=None
         self.camera_active=False
         self.visible=False
-        self.move_lock=False
-        self.look_lock=False
         try:
             if not self.preview_mat:self.preview_mat=u.load_asset('/Game/Orea/Mat/M_Apercu')
             self.s.pawn.character_movement.stop_movement_immediately()
-            self.s.pc.set_ignore_move_input(True)
-            self.move_lock=True
-            self.s.pc.set_ignore_look_input(True)
-            self.look_lock=True
+            self.s.figer(True)
             self._draft(force=True)
             self._start_view()
             self._render()
@@ -237,11 +231,10 @@ class Atelier:
         if not self.enabled:return
         self.enabled=False
         if self.camera_active:
-            self.s.pc.set_view_target_with_blend(self.s.pawn,.22)
+            self.s.regarder(None,.22)
             if self.visible:self.s.pawn.mesh.set_visibility(True,False)
             self.camera_active=False
-        if self.move_lock:self.s.pc.set_ignore_move_input(False)
-        if self.look_lock:self.s.pc.set_ignore_look_input(False)
+        self.s.figer(False)
         self._hide(self.ghost)
         self.refresh(self.key)
         if self.s.ui:self.s.ui.render(('',)*len(self.s.ui.rows))
@@ -321,18 +314,31 @@ class Atelier:
         except ValueError as exc:
             self.error=str(exc)
 
-    def _commit(self,config,msg,history=True):
+    def _commit(self,config,msg,history=True,suite=None):
+        """Envoie le plan. L'atelier attend la confirmation, puis « suite » termine l'action."""
         old=self.config
         if config==old:
             self._say('Aucun changement')
-            return False
+            return
         if old['items']!=config['items']:
             validate(config,self.key)
             self._check_player(config['items'])
-        ok,reply=self.game.furnish(self.key,config)
-        if not ok:
-            self._say(reply)
-            return False
+        key=self.key
+        self.s.demander('furnish',key,config,
+                        suite=lambda ok,reply:self._confirmer(key,old,msg,history,suite,ok,reply))
+
+    def _suivre(self,key,ok,reply):
+        """Vrai si l'atelier est toujours ouvert sur cette maison et la commande acceptée."""
+        ouvert=self.enabled and self.key==key
+        if ok:
+            if ouvert:return True
+            self.refresh(key)
+        elif ouvert:self._say(reply)
+        else:self.s.tell(reply)
+        return False
+
+    def _confirmer(self,key,old,msg,history,suite,ok,reply):
+        if not self._suivre(key,ok,reply):return
         if history:
             self.undo=(self.undo+[old])[-32:]
             self.redo=[]
@@ -340,7 +346,7 @@ class Atelier:
         self.refresh(self.key)
         self._say(msg)
         self._draft(force=True)
-        return True
+        if suite:suite()
 
     def _finish(self):
         self.preview=False
@@ -355,16 +361,14 @@ class Atelier:
             self._say(self.error)
             return
         verb='déplacé' if self.index is not None else 'posé'
-        if self._commit({**self.config,'items':self.proposal},CATALOG[self.kind].nom+' • '+verb):
-            self._finish()
+        self._commit({**self.config,'items':self.proposal},CATALOG[self.kind].nom+' • '+verb,suite=self._finish)
 
     def _remove(self):
         if self.index is None:
             self._say('Sélectionne un meuble avec X')
             return
         remaining=revised(self.config['items'],self.index,None)
-        if self._commit({**self.config,'items':remaining},'Meuble retiré'):
-            self._finish()
+        self._commit({**self.config,'items':remaining},'Meuble retiré',suite=self._finish)
 
     def _history(self,forward):
         source,target=(self.redo,self.undo) if forward else (self.undo,self.redo)
@@ -372,10 +376,11 @@ class Atelier:
             self._say('Aucune action à rétablir' if forward else 'Aucune action à annuler')
             return
         old=self.config
-        if self._commit(source[-1],'Modification rétablie' if forward else 'Modification annulée',False):
+        def suite():
             source.pop()
             target.append(old)
             self._finish()
+        self._commit(source[-1],'Modification rétablie' if forward else 'Modification annulée',False,suite)
 
     def _property(self,field):
         old=self.config[field]
@@ -395,25 +400,28 @@ class Atelier:
             msg=('Lumière • '+LIGHTS[val] if field=='light' else 'Finitions • '+STYLES[val])
         selected=self.index
         active=self.preview
-        if self._commit({**self.config,field:val},msg):
+        def suite():
             if selected is not None:
                 self.index=selected
                 self._draft(force=True)
             elif self.kind not in self._list():self._browse()
             elif not active:self._finish()
+        self._commit({**self.config,field:val},msg,suite=suite)
 
     def _plan(self,step):
         idx=(self.plan+step)%3
-        ok,msg=self.game.activate(self.key,idx)
-        if ok:
+        key=self.key
+        def suite(ok,msg):
+            if not self._suivre(key,ok,msg):return
             self.index=None
             self.undo=[]
             self.redo=[]
             self.plan=idx
-            self.refresh(self.key)
+            self.refresh(key)
             self._draft(force=True)
             self._finish()
-        self._say(msg)
+            self._say(msg)
+        self.s.demander('activate',key,idx,suite=suite)
 
     def _motion(self,dt,pressed,held,shift):
         step=('Right' in pressed)-('Left' in pressed),('Up' in pressed)-('Down' in pressed)
@@ -546,6 +554,9 @@ class Atelier:
             self.close()
             return
         self.clock+=dt
+        if self.game.occupe:
+            # Le plan envoyé ne change plus avant la réponse. Fermer reste toujours possible.
+            pressed,held=pressed&{'M'},set()
         try:
             self._actions(dt,pressed,held)
         except (OSError,ValueError) as exc:

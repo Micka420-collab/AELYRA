@@ -135,6 +135,7 @@ bool Mounts::feed(const std::string& what, const Json& data) {
 }
 
 void Mounts::renew() {
+    book_.gather();
     std::set<std::string> ids;
     std::string born;
     for (auto& a : book_.beasts) {
@@ -173,7 +174,7 @@ void Mounts::list() {
     std::vector<std::pair<const Beast*, double>> found;
     for (auto& a : book_.beasts) {
         const Family& f = book_.family(a);
-        if (words.empty() || contains(fold(a.name + " " + f.name + " " + book_.robe(a) + (a.female ? " femelle " : " mâle ") + where(a.pen)), words)) found.push_back({&a, sort_ == Sort::Need ? need(a) : 0});
+        if (words.empty() || contains(fold(a.name + " " + f.name + " " + book_.robe(a) + (a.female ? " femelle " : " mâle ") + where(book_.home(a))), words)) found.push_back({&a, sort_ == Sort::Need ? need(a) : 0});
     }
     std::stable_sort(found.begin(), found.end(), [&](const auto& p, const auto& q) {
         const Beast &x = *p.first, &y = *q.first;
@@ -183,11 +184,13 @@ void Mounts::list() {
         const std::string f = fold(x.name), g = fold(y.name);
         return f != g ? f < g : x.id < y.id;
     });
-    for (int p = 0; p < int(book_.places.size()); ++p) {
+    const int lots = int(book_.places.size()), first_place = lots && book_.places.back().relay() ? lots - 1 : 0;   // qui attend au relais passe en premier
+    for (int k = 0; k < lots; ++k) {
+        const int p = (first_place + k) % lots;
         const Place& at = book_.places[size_t(p)];
         const size_t head = rows_.size();
         rows_.push_back({p, ""});
-        for (auto& [a, lack] : found) if (a->pen == at.id || (p == 0 && !book_.place(a->pen))) rows_.push_back({p, a->id});
+        for (auto& [a, lack] : found) if (const std::string home = book_.home(*a); home == at.id || (p == 0 && !book_.place(home))) rows_.push_back({p, a->id});
         if (!words.empty() && rows_.size() == head + 1) rows_.pop_back();     // une recherche ne montre que les lieux où elle trouve
     }
     const std::string zone = focus_.current();
@@ -300,13 +303,13 @@ void Mounts::enter() {
 // ---------------------------------------------------------------- Choix ouvert par-dessus la page
 
 const Place* Mounts::place() const {
-    if (const Beast* a = beast()) return book_.place(a->pen);
+    if (const Beast* a = beast()) return book_.place(book_.home(*a));
     return rows_.empty() ? nullptr : book_.place(where_);
 }
 
 std::string Mounts::where(const std::string& pen) const {
     const Place* p = book_.place(pen);
-    return !p ? "" : p->id.empty() ? p->name : p->kind + ", " + p->name;
+    return !p ? "" : p->bare() ? p->name : p->kind + ", " + p->name;
 }
 
 void Mounts::open(Pick pick, int slot) {
@@ -359,7 +362,7 @@ void Mounts::fill() {
             if (!a->skin.empty()) options_.insert(options_.begin(), "");
             break;
         case Pick::Move:
-            for (auto& to : book_.places) if (to.id != a->pen) options_.push_back(to.id);
+            for (auto& to : book_.places) if (to.id != book_.home(*a) && !to.relay()) options_.push_back(to.id);
             break;
         case Pick::Stud: options_ = {"prix", "retirer"}; break;
         case Pick::Thing:
@@ -400,7 +403,7 @@ Mounts::Offer Mounts::mating(const Beast* m, const Beast* f) const {
     }
     const bool paid = !f->master.empty();
     o.verb = "animal.breed";
-    o.args = {m->id, f->id, pollen_ ? "1" : "0", paid ? std::to_string(f->stud) : ""};
+    o.args = {m->id, f->id, pollen_ ? "true" : "false", paid ? std::to_string(f->stud) : ""};
     o.name = "Accoupler, " + gold(book_.rules.fee + (paid ? f->stud : 0));
     return o;
 }
@@ -443,7 +446,7 @@ Mounts::Cell Mounts::check(const Beast& a, int rule) const {
 }
 
 double Mounts::drift(const Beast& a, int gauge) const {
-    if (!a.listed.empty()) return 0;
+    if (!a.listed.empty() || a.away) return 0;
     const Place* pen = a.pen.empty() ? nullptr : book_.place(a.pen);
     double own = book_.rules.gauges[size_t(gauge)].per_h * (gauge == kRest && !pen ? book_.rules.stable_rest : 1), gains = 0;
     if (pen) for (auto& t : pen->things) {
@@ -488,7 +491,7 @@ Mounts::Offer Mounts::gesture(int index) const {
         const int ready = int(l.product + 1e-9);
         const std::string name = catalog_.item(f.product).name;
         o.detail = ready ? number(ready) + " × " + name : !book_.adult(*a, now()) ? "Encore trop jeune" : a->pen.empty() ? "Seul un enclos en donne" : "Prochaine à " + number(int(l.product * 100)) + "\u00A0%";
-    } else if (index == 3) o.detail = where(a->pen);
+    } else if (index == 3) o.detail = a->away ? "Lui faire une place" : where(a->pen);
     else if (index == 4) o.detail = a->name.empty() ? "Pas encore de nom" : "Son nom : " + a->name;
     else if (index == 5) {
         o.verb = "animal.stud"; o.args.push_back("");
@@ -498,8 +501,9 @@ Mounts::Offer Mounts::gesture(int index) const {
         const bool bare = std::all_of(a->gear.begin(), a->gear.end(), [](const std::string& g) { return g.empty(); }) && a->skin.empty();
         o.detail = !a->unique.empty() ? "Unique, reste avec toi" : a->due >= 0 ? "Attends la naissance" : bare ? "Rendre à la nature" : "Retire d’abord son équipement";
     }
-    o.why = book_.why(o.verb.empty() ? "animal.name" : o.verb, o.args, now());   // « animal.name » : les seuls droits
+    o.why = index == 3 && a->away ? "" : book_.why(o.verb.empty() ? "animal.name" : o.verb, o.args, now());   // « animal.name » : les seuls droits
     if (sold) o.detail = "En vente au marché";
+    else if (a->away && !o.why.empty() && index != 6) o.detail = "Attend au relais";                         // relâcher reste permis, et garde ses propres raisons
     return o;
 }
 
@@ -531,6 +535,7 @@ Mounts::Offer Mounts::option(const std::string& id) const {
         case Pick::Move: {
             const Place& to = *book_.place(id);
             o.name = to.name; o.icon = to.id.empty() ? "UI/ICO_Maison" : "UI/ICO_Portique"; o.verb = "animal.move"; o.args = {a->id, id};
+            if (!to.open) { o.detail = to.kind; break; }
             o.detail = (to.id.empty() ? "" : to.kind + ", ") + number(to.used) + (to.used > 1 ? " places prises" : " place prise") + " sur " + number(to.places) + ". " +
                        (to.id.empty() ? "Ni objets ni récolte." : to.things.empty() ? "Aucun objet posé." : plural(static_cast<long long>(to.things.size()), "objet posé.", "objets posés."));
             break;
@@ -646,7 +651,7 @@ std::string Mounts::dialog_note(const std::string& tag, long long value) {
     if (tag == "animal.stud") return "Un éleveur te paiera " + gold(value) + " par saillie";
     if (tag != "animal.breed") return "";
     const long long stud = pending_.args[3].empty() ? 0 : std::strtoll(pending_.args[3].c_str(), nullptr, 10);
-    const std::string pollen = pending_.args[2] == "1" ? " et 1 " + catalog_.item(book_.rules.pollen).name : "";
+    const std::string pollen = pending_.args[2] == "true" ? " et 1 " + catalog_.item(book_.rules.pollen).name : "";
     return "Total : " + gold(book_.rules.fee + stud) + (stud ? ", dont " + gold(stud) + " de saillie" + (pollen.empty() ? "" : ",") : "") + pollen;
 }
 
@@ -685,7 +690,7 @@ bool Mounts::press(const std::string& zone, int index) {
     if (zone == "Nommer") {
         const std::string name = trim(name_);
         const size_t n = letters(name);
-        if (n < size_t(book_.rules.name_low) || n > size_t(book_.rules.name_high)) { notice_ = "Un nom compte de " + number(book_.rules.name_low) + " à " + number(book_.rules.name_high) + " lettres"; cue("Refuser"); return true; }
+        if (n < size_t(book_.rules.name_low) || n > size_t(book_.rules.name_high)) { notice_ = "Un nom compte de " + number(book_.rules.name_low) + " à " + number(book_.rules.name_high) + " signes"; cue("Refuser"); return true; }
         Offer o;
         o.verb = "animal.name"; o.args = {who_, name};
         return send(o);
@@ -693,7 +698,8 @@ bool Mounts::press(const std::string& zone, int index) {
     if (zone == "Poser" || (zone == "Objet" && again())) {
         const Place* p = place();
         if (!p) return false;
-        if (p->id.empty()) { ask("ouvrir_ecran", {"Domaines"}); cue("Page"); }
+        if (p->bare()) { ask("ouvrir_ecran", {"Domaines"}); cue("Page"); }
+        else if (!p->open) { notice_ = book_.why("pen.object", {p->id}, now()); cue("Refuser"); }
         else open(Pick::Thing);
         return true;
     }
@@ -802,7 +808,7 @@ bool Mounts::drop(const std::string& from, const std::string& to) {
     std::string a, b; int i = 0, j = 0;
     if (grab(from).empty() || !Focus::parse(from, a, i) || !Focus::parse(to, b, j) || b != "Ligne" || !focus_.zone(b).holds(j)) return false;
     const Row &what = rows_[size_t(focus_.zone(a).index(i))], &into = rows_[size_t(focus_.zone(b).index(j))];
-    if (what.place == into.place) return false;
+    if (what.place == into.place || book_.places[size_t(into.place)].relay()) return false;
     Offer o;
     o.verb = "animal.move"; o.args = {what.beast, book_.places[size_t(into.place)].id};
     send(o);
@@ -853,9 +859,9 @@ void Mounts::draw_rows() {
         view_.shown(w + "_Bete", !r.beast.empty());
         if (r.beast.empty()) {
             const Place& p = book_.places[size_t(r.place)];
-            view_.image(w + "_Icone", p.guild ? "UI/ICO_Banniere" : p.id.empty() ? "UI/ICO_Maison" : "UI/ICO_Portique");
+            view_.image(w + "_Icone", p.relay() ? "UI/ICO_Pause" : p.guild ? "UI/ICO_Banniere" : p.id.empty() ? "UI/ICO_Maison" : "UI/ICO_Portique");
             view_.text(w + "_Titre", p.name);
-            view_.text(w + "_Places", number(p.used) + " / " + number(p.places));
+            view_.text(w + "_Places", p.relay() ? plural(p.used, "attend", "attendent") : number(p.used) + " / " + number(p.places));
             continue;
         }
         const Beast& a = *book_.mine(r.beast);
@@ -883,6 +889,7 @@ void Mounts::draw_animal(const Beast& a) {
     view_.image("Portrait", "Animaux/" + a.family);
     std::string state, sign = "UI/ICO_Oeuf";
     if (!a.listed.empty()) { state = "En vente au marché"; sign = "UI/ICO_Balance"; }
+    else if (a.away) { state = "Attend au relais une place"; sign = "UI/ICO_Pause"; }
     else if (a.due >= 0) state = now() >= a.due ? "Le petit peut naître" : "Attend un petit, " + hours(a.due - now());
     else if (l.growth < f.growth) { state = "Encore jeune, " + number(int(100 * l.growth / f.growth)) + "\u00A0% de sa taille"; sign = "UI/ICO_Souffle"; }
     else if (!a.unique.empty()) { state = "Unique sur ce serveur"; sign = "UI/ICO_Etoile"; }
@@ -1012,14 +1019,16 @@ void Mounts::draw_couple(const Beast& a) {
     }
     const bool paid = d && !d->master.empty();
     const Place* pen = m && !m->pen.empty() ? book_.place(m->pen) : nullptr;
-    draw_check("Commun_00", pen && (paid || (d && d->pen == m->pen)), !m ? "La mère vivra la portée dans un enclos" : !pen ? "La mère doit être dans un enclos" : paid ? "La mère est dans un enclos" : d && d->pen == m->pen ? "Ils partagent le même enclos" : "Ils doivent partager un enclos", m);
+    draw_check("Commun_00", pen && pen->open && (paid || (d && d->pen == m->pen)), !m ? "La mère vivra la portée dans un enclos" : !pen ? "La mère doit être dans un enclos" : !pen->open ? "Ton rang ne t’ouvre plus cet enclos" : paid ? "La mère est dans un enclos" : d && d->pen == m->pen ? "Ils partagent le même enclos" : "Ils doivent partager un enclos", m);
     draw_check("Commun_01", m && d && kin <= r.kinship_max, (m && d ? "Parenté " + percent(kin) + ", au plus " : "Parenté d’au plus ") + percent(r.kinship_max), m && d);
     const long long cost = r.fee + (paid ? d->stud : 0);
     draw_check("Commun_02", book_.gold >= cost, (paid ? gold(cost) + " : portée " + number(r.fee) + ", saillie " + number(d->stud) : gold(cost) + " pour la portée") + ", tu as " + number(book_.gold));
-    const int size = book_.family(a).places, free = pen ? pen->places - pen->used : 0;
-    draw_check("Commun_03", pen && free >= size, "À naître : " + plural(size, "place", "places") + " par petit" + (m ? ", " + number(free) + (free > 1 ? " libres" : " libre") : " dans l’enclos de la mère"), m);
-
     const bool waits = m && m->due >= 0;
+    const Place* nest = waits ? book_.place(book_.home(*m)) : pen;                   // une mère qui attend peut mettre bas à l'écurie, jamais au relais
+    if (nest && nest->relay()) nest = nullptr;
+    const int size = book_.family(a).places, free = nest ? std::max(0, nest->places - nest->used) : 0;
+    draw_check("Commun_03", nest && free >= size, waits && !nest ? "À naître : d’abord une place à la mère" : "À naître : " + plural(size, "place", "places") + " par petit" + (nest ? ", " + number(free) + (free > 1 ? " libres" : " libre") : " dans l’enclos de la mère"), m);
+
     view_.shown("Chances", m && d && !waits);
     view_.shown("Naissance", waits || !m || !d);
     view_.shown("Naissance_Temps", waits);
@@ -1027,16 +1036,16 @@ void Mounts::draw_couple(const Beast& a) {
         const double span = book_.family(*m).gestation, left = std::max(0.0, m->due - now());
         view_.text("Naissance_Titre", left > 0 ? up(call(*m)) + " attend un petit" : "La naissance n’attend que toi");
         view_.value("Naissance_Barre", span > 0 ? 1 - left / span : 1);
-        view_.text("Naissance_Texte", (left > 0 ? "Encore " + hours(left) + ". " : "") + "Il faudra " + plural(size, "place libre", "places libres") + " par petit dans son enclos, " + (free > 0 ? "il en reste " + number(free) : "il n’en reste aucune") + ". Rien ne presse : une naissance attend sans rien perdre.");
+        view_.text("Naissance_Texte", (left > 0 ? "Encore " + hours(left) + ". " : "") + (!nest ? "Rien ne naît au relais : fais d’abord une place à la mère. " : "Il faudra " + plural(size, "place libre", "places libres") + " par petit " + (nest->bare() ? "à l’écurie" : "dans son enclos") + ", " + (free > 0 ? "il en reste " + number(free) : "il n’en reste aucune") + ". ") + "Rien ne presse : une naissance attend sans rien perdre.");
     } else if (m && d) draw_chances(*m, *d);
     else {
         view_.text("Naissance_Titre", m ? "Il manque un père" : "Il manque une mère");
         view_.text("Naissance_Texte", m ? "Apprivoise un mâle de cette espèce, achète-le au marché, ou attends qu’un éleveur propose le sien." : "Apprivoise une femelle de cette espèce ou achète-la au marché.");
     }
     const Offer o = mating(m, d);
-    const std::string reason = why(o);
+    const std::string reason = why(o), whose = m && m->guild ? "à la guilde" : "à toi";         // ils ont le maître de leur mère
     draw_button(view_, "Couple_00", o.name, reason.empty(), lit("Couple", 0));
-    view_.text("Couple_Texte", !reason.empty() ? reason + "." : waits ? "Les petits rejoignent l’enclos de leur mère, à ton nom." : "Chacun y laisse " + toll() + " et une de ses portées. Les petits sont à toi.");
+    view_.text("Couple_Texte", !reason.empty() ? reason + "." : waits ? "Les petits restent auprès de leur mère, " + whose + "." : "Chacun y laisse " + toll() + " et une de ses portées. Les petits sont " + whose + ".");
 }
 
 void Mounts::draw_chances(const Beast& m, const Beast& d) {
@@ -1119,16 +1128,17 @@ void Mounts::draw_lineage(const Beast& a) {
 
 void Mounts::draw_pen(const Place& p) {
     const HerdRules& r = book_.rules;
-    const bool stable = p.id.empty();
+    const bool stable = p.bare(), relay = p.relay();              // stable : l'écurie, ou le relais où le temps s'arrête
     view_.text("Enclos_Nom", p.name);
-    view_.text("Enclos_Genre", stable ? "Ouverte à tous, sans frais" : p.kind + (p.guild ? ", à la guilde" : ""));
-    view_.text("Enclos_Places", plural(p.used, "place prise", "places prises") + " sur " + number(p.places));
+    view_.text("Enclos_Genre", relay ? "Le temps s’y arrête" : stable ? "Ouverte à tous, sans frais" : p.kind + (p.guild ? ", à la guilde" : ""));
+    view_.text("Enclos_Places", relay ? plural(p.used, "animal t’attend", "animaux t’attendent") : plural(p.used, "place prise", "places prises") + " sur " + number(p.places));
+    view_.shown("Enclos_Jauge", !relay);                          // le relais n'a pas de places comptées
     view_.value("Enclos_Barre", p.places > 0 ? double(p.used) / p.places : 0);
     std::vector<const PenThing*> live;
     for (auto& t : p.things) if (book_.left(p, t, now()) > 0) live.push_back(&t);
     for (int i = 0; i < kGauges; ++i) {
         const GaugeRule& g = r.gauges[size_t(i)];
-        const double nature = g.per_h * (i == kRest && stable ? r.stable_rest : 1);
+        const double nature = relay ? 0 : g.per_h * (i == kRest && stable ? r.stable_rest : 1);
         double things = 0;
         for (auto* t : live) if (auto it = r.objects.find(t->item); it != r.objects.end() && it->second.gauge == i) things += it->second.per_h;
         const std::string w = Focus::name("Bilan", i);
@@ -1136,12 +1146,13 @@ void Mounts::draw_pen(const Place& p) {
         view_.text(w + "_Nom", g.name);
         cell("_Nature", nature); cell("_Objets", things); cell("_Total", nature + things);
     }
-    view_.text("Enclos_Texte", stable ? "À l’écurie, un animal se repose à " + percent(r.stable_rest) + " de sa vitesse, ne donne aucune récolte et ne peut pas concevoir de petit. Seul un enclos le permet."
+    view_.text("Enclos_Texte", relay ? "Un animal sans place attend ici, sans rien perdre ni gagner. Tant qu’il attend, tu ne peux ni t’en occuper, ni en accueillir un autre."
+                                      : stable ? "À l’écurie, un animal se repose à " + percent(r.stable_rest) + " de sa vitesse, ne donne aucune récolte et ne peut pas concevoir de petit. Seul un enclos le permet."
                                       : "Pareil pour chaque animal du lieu. Un enclos vide n’use pas ses objets. La confiance vient surtout de tes soins.");
     std::array<std::string, kWaits> lists;
     auto add = [&](int i, const Beast& b, const std::string& more = "") { lists[size_t(i)] += (lists[size_t(i)].empty() ? "" : ", ") + (b.name.empty() ? "Sans nom" : b.name) + more; };
     for (auto& b : book_.beasts) {
-        if (b.pen != p.id || !b.listed.empty()) continue;
+        if (book_.home(b) != p.id || !b.listed.empty()) continue;
         const Life l = book_.life(b, now());
         if (l.product + 1e-9 >= 1) add(0, b);
         if (l.gauges[kSatiety] < r.hungry) add(1, b);
@@ -1154,7 +1165,7 @@ void Mounts::draw_pen(const Place& p) {
     for (int i = 0; i < kWaits; ++i) {
         const std::string w = Focus::name("Attend", i), &who = lists[size_t(i)];
         view_.text(w + "_Nom", waits[i]);
-        view_.text(w + "_Texte", !who.empty() ? who : stable && (i == 0 || i == 3) ? "seulement dans un enclos" : i == 2 ? "aucun petit" : "personne");
+        view_.text(w + "_Texte", !who.empty() ? who : relay && i != 2 ? "une fois à sa place" : stable && (i == 0 || i == 3) ? "seulement dans un enclos" : i == 2 ? "aucun petit" : "personne");
         view_.style(w + "_Texte", who.empty() ? "Vide" : "Plein");
     }
     view_.text("Objets_Titre", stable ? "Objets" : "Objets posés, " + number(static_cast<long long>(live.size())) + " sur " + number(p.objects));
@@ -1174,7 +1185,7 @@ void Mounts::draw_pen(const Place& p) {
         view_.text(k + "_Texte", hours(left));
     }
     view_.shown("Objets_Vide", stable);
-    if (stable) view_.text("Objets_Vide", "Rien ne se pose à l’écurie. Dans un enclos à toi, une mangeoire, un abri, un parcours ou un carillon travaillent pour tes animaux.");
+    if (stable) view_.text("Objets_Vide", std::string(relay ? "Rien ne se pose au relais." : "Rien ne se pose à l’écurie.") + " Dans un enclos à toi, une mangeoire, un abri, un parcours ou un carillon travaillent pour tes animaux.");
     const PenThing* t = !stable && z.at < int(live.size()) ? live[size_t(z.at)] : nullptr;
     view_.shown("Objet_Fiche", !stable);
     if (!stable) {
@@ -1184,7 +1195,7 @@ void Mounts::draw_pen(const Place& p) {
         view_.text("Objet_Texte", t ? r.gauges[size_t(rule.gauge)].name + " " + change(rule.per_h) + " par h pour chaque animal, encore " + hours(book_.left(p, *t, now())) + "." : "Un objet posé ici servira à tous les animaux du lieu.");
     }
     const bool full = int(live.size()) >= p.objects;
-    draw_button(view_, "Poser_00", stable ? "Voir tes domaines" : full ? "Plus de place pour un objet" : "Poser un objet", stable || !full, lit("Poser", 0));
+    draw_button(view_, "Poser_00", stable ? "Voir tes domaines" : !p.open ? "Ton rang ne le permet plus" : full ? "Plus de place pour un objet" : "Poser un objet", stable || (p.open && !full), lit("Poser", 0));
 }
 
 void Mounts::draw_choices() {
@@ -1197,11 +1208,11 @@ void Mounts::draw_choices() {
         case Pick::Food: title = "Nourrir " + call(*a); text = book_.rules.gauges[kSatiety].name + " " + number(int(book_.life(*a, now()).gauges[kSatiety])) + " sur 100. Voici tout ce qu’" + he(*a) + " mange."; break;
         case Pick::Gear: title = kPieces[slot_].title; text = "Son niveau : " + number(book_.level(*a)) + ". L’ancienne pièce revient dans ton sac."; none = kPieces[slot_].none; break;
         case Pick::Skin: title = kPieces[kGear].title; text = "Une apparence se voit, sans rien changer à ses capacités."; none = kPieces[kGear].none; break;
-        case Pick::Move: title = "Où emmener " + call(*a) + "\u00A0?"; text = up(he(*a)) + " occupe " + plural(book_.family(*a).places, "place", "places") + ". Aujourd’hui : " + where(a->pen) + "."; none = "Tu n’as pas encore d’enclos. L’écran des domaines en propose."; break;
+        case Pick::Move: title = "Où emmener " + call(*a) + "\u00A0?"; text = up(he(*a)) + " occupe " + plural(book_.family(*a).places, "place", "places") + ". Aujourd’hui : " + where(book_.home(*a)) + "."; none = "Tu n’as pas encore d’enclos. L’écran des domaines en propose."; break;
         case Pick::Stud: title = "La saillie " + of(call(*a)); text = "Proposée aux éleveurs du serveur à " + gold(a->stud) + "."; break;
         case Pick::Mother: title = "Choisir la mère"; text = a->female ? "Toutes tes femelles." : "Tes femelles de cette espèce."; none = "Tu n’as aucune femelle de cette espèce."; break;
         case Pick::Father: title = "Choisir le père"; text = a->female ? "Tes mâles de cette espèce, et ceux que d’autres proposent." : "Tous tes mâles."; none = "Aucun mâle de cette espèce, ni chez toi ni proposé par un éleveur."; break;
-        case Pick::Name: title = "Nommer " + call(*a); text = "De " + number(book_.rules.name_low) + " à " + number(book_.rules.name_high) + " lettres, chiffres, espaces, tirets ou apostrophes."; break;
+        case Pick::Name: title = "Nommer " + call(*a); text = "De " + number(book_.rules.name_low) + " à " + number(book_.rules.name_high) + " signes : lettres d’un seul alphabet, chiffres, espaces, tirets ou apostrophes."; break;
         default: break;
     }
     if (pick_ == Pick::Thing) { title = "Que poser ici\u00A0?"; text = "Il sert à tout le lieu et ne se reprend pas."; }

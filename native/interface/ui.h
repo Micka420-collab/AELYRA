@@ -119,6 +119,7 @@ public:
     // Réponse du serveur, dans l'ordre des demandes. L'écran reçoit la demande partie, jamais la question ouverte entre-temps.
     void answer(const std::string& verb, bool ok, const std::string& reason);
     virtual void refresh() = 0;
+    virtual std::string scene() const { return ""; }                  // ce que montre le monde derrière l'écran, en JSON, pour la page d'essai
     // Données au format des essais et du navigateur. Unreal appelle les fonctions typées de chaque écran.
     // Rend faux, sans rien changer, si `what` ou une valeur est inconnue.
     virtual bool feed(const std::string& what, const Json& data) = 0;
@@ -134,7 +135,7 @@ public:
     std::string editing() { std::string r; r.swap(editing_); return r; }   // champ auquel l'hôte doit donner la main
     bool closing() const { return closing_; }
     void opened() { closing_ = false; rest(); refresh(); }
-    void left() { rest(); refresh(); }                                           // l'hôte cache l'écran : plus aucune question ni écoute en cours
+    void away() { rest(); refresh(); }                                // l'hôte cache l'écran : plus aucune question ni écoute en cours
 
 protected:
     bool can(const std::string& verb) const { return verbs_.empty() || verbs_.count(verb); }

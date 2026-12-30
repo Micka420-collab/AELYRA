@@ -49,7 +49,7 @@ def line(i):
     n = f"Ligne_{i:02}"
     return tiled("Ligne", i, LX, LY + i * STEP, LW, STEP - 6,
                  canvas(f"{n}_Lieu", image(color="#D9A45A4D").at(0, STEP - 8, LW, 1), image("UI/ICO_Maison", name=f"{n}_Icone").at(6, 11, 28, 28),
-                        text("Section", name=f"{n}_Titre", overflow="ellipsis").at(44, 8, 214, 32), text("Corps", name=f"{n}_Places", justify="right").at(262, 13, 74, 26)).at(0, 0, LW, STEP - 6),
+                        text("Section", name=f"{n}_Titre", overflow="ellipsis").at(44, 8, 214, 32), text("Corps", name=f"{n}_Places", justify="right").at(232, 13, 104, 26)).at(0, 0, LW, STEP - 6),
                  canvas(f"{n}_Bete", image(color="#04121B", name=f"{n}_A").at(2, 3, 6, 22), image(color="#04121B", name=f"{n}_B").at(2, 25, 6, 22),
                         *portrait(f"{n}_Portrait", 14, 3, 58, 44),
                         text("Ligne", name=f"{n}_Nom", overflow="ellipsis").at(84, 1, 178, 26), text("Petit", name=f"{n}_Genre", overflow="ellipsis").at(84, 25, 220, 22),
@@ -212,7 +212,7 @@ def thing(i):
 def pen():
     cols = (150, 236, 322)
     return canvas("PageEnclos", text("Titre", name="Enclos_Nom", overflow="ellipsis").at(0, -4, 424, 42), text("Petit", name="Enclos_Genre", overflow="ellipsis").at(0, 36, 424, 22),
-                  text("Corps", name="Enclos_Places").at(0, 70, 424, 26), image("UI/Jauge").at(0, 98, 424, 16), bar("Enclos_Barre", "UI/JaugePleine", 408, 8).at(8, 102, 408, 8),
+                  text("Corps", name="Enclos_Places").at(0, 70, 424, 26), canvas("Enclos_Jauge", image("UI/Jauge").at(0, 0, 424, 16), bar("Enclos_Barre", "UI/JaugePleine", 408, 8).at(8, 4, 408, 8)).at(0, 98, 424, 16),
                   text("Section", "Ce que donne ce lieu, par heure").at(0, 138, 424, 34),
                   *[text("Petit", t, justify="right", color=OR).at(x, 178, 92, 22) for t, x in zip(("Nature", "Objets", "En tout"), cols)],
                   *[w for i in range(4) for w in (text("Corps", name=f"Bilan_{i:02}_Nom").at(0, 206 + i * 32, 150, 26),

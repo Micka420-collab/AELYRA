@@ -124,7 +124,7 @@ def build(out, kit, images):
     for name, value in (("fiches.json", sheets), ("art.json", {"images": art.done})):
         (out / name).write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")), "utf-8")
     fonts(out, kit, images)
-    for f in ("index.html", "style.css", "ecran.js", "essai.js"):
+    for f in ("index.html", "style.css", "ecran.js", "essai.js", "formes.js"):
         shutil.copy(PAGE / f, out / f)
     shutil.copytree(PAGE / "essais", out / "essais")
     known = [n for n in ORDER if (PAGE / "essais" / f"{n}.js").exists()]

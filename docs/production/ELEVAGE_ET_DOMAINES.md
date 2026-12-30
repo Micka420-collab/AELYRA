@@ -42,6 +42,8 @@ Les Éclats se fabriquent ou tombent sur les monstres ; les Cœurs se fabriquent
 
 Chaque aptitude (allure, souffle, portage, sang-froid) a deux allèles de 1 à 10. Le petit en reçoit un de chaque parent, avec 6 % de chances de mutation par allèle. Les proches parents ne s'accouplent pas, et un lien plus lointain réduit un peu les aptitudes. Les **empreintes** sont propres à AELYRA : un souvenir vécu avec son maître (cinq tempêtes traversées, dix sommets) marque l'animal et peut passer à ses petits.
 
+Un animal sans place attend au relais. Il faut lui en faire une avant de s'en occuper, d'en apprivoiser ou d'en acheter un autre. Quand quelqu'un quitte une guilde, ses animaux quittent aussi les enclos de la guilde.
+
 Aucun animal ne meurt et aucun ne se perd par absence. Mal nourri, il grandit seulement moins vite. Aucune monture ne donne d'avantage en combat et aucune ne se vend en argent réel.
 
 ### Une année simulée
@@ -61,10 +63,10 @@ Compléter une espèce demande donc environ un an à un joueur seul et très ass
 
 - **Alcôve** gratuite pour chaque personnage, puis des maisons à acheter, une par ville au plus, et jusqu'à deux enclos. Les trois premières gardent les prix du prototype du quai (135, 195 et 275 or). La deuxième maison coûte deux fois son prix, puis quatre, huit et douze.
 - **Guilde** : maison commune, trois enclos au plus, et un **quartier général** en trois tailles (campement, hall, bastion).
-- **Modifier sa maison** : pièces à ajouter, murs et sols au choix, meubles placés librement. Un aménagement est accepté en entier ou refusé avec la raison : mur dépassé, meubles qui se touchent, porte bloquée.
+- **Modifier sa maison** : pièces à ajouter, murs et sols au choix, meubles placés librement. Un aménagement est accepté en entier ou refusé avec la raison : mur dépassé, meubles qui se touchent, porte bloquée, passage trop étroit pour entrer.
 - **Visites** : privé, amis, guilde ou public.
 - **Salle des victoires** : une victoire revient à une guilde si elle formait plus de la moitié du groupe. On y lit le groupe de la première fois, le nombre de victoires et le meilleur temps. Vendre le quartier général n'efface rien.
-- Terrains instanciés : ils ne manquent jamais. Aucun loyer, aucune saisie, la moitié du prix rendue à la vente.
+- Terrains instanciés : ils ne manquent jamais. Aucun loyer, aucune saisie, la moitié du prix rendue à la vente. Les meubles reviennent au sac, et avec eux les objets d'enclos qui n'ont jamais servi.
 
 ## Villes sur les titans
 
@@ -85,7 +87,8 @@ Un seul repas actif, bonus de 8 % au plus, hors combat. Ne pas manger n'enlève 
 ## Dégâts entre coéquipiers
 
 - Jamais de dégâts entre joueurs dans une zone `safe` ou `frontier_pve`.
-- Dans une zone `opt_in_pvp` ou `arena`, l'entrée demande une confirmation et protège 15 secondes, sauf si on attaque.
+- Dans une zone `opt_in_pvp` ou `arena`, l'entrée demande une confirmation et protège 15 secondes, sauf si on attaque. Cette protection revient au plus toutes les cinq minutes, et jamais juste après un combat.
+- Un coup met les deux personnes en combat : celle qui frappe et celle qui reçoit. Le serveur appelle `truces.watch(événements, noms)` ou `truces.struck(qui, cible)`.
 - Deux équipiers, ou deux membres d'une guilde, ne se blessent que si **chacun** l'a activé. S'ils partagent les deux liens, les deux réglages comptent.
 - Activer prend 10 secondes hors combat. Se protéger à nouveau est immédiat.
 - Quitter un groupe ou une guilde laisse 60 secondes de trêve, pour empêcher la trahison surprise.
@@ -99,6 +102,8 @@ Objets et animaux se vendent entre joueurs : 1 or d'annonce, 3 % de frais, un ci
 ## Protection contre la triche
 
 - Une seule porte d'entrée, `Game.do`, avec une liste fermée de commandes et des arguments vérifiés. Récompenses, voyages, victoires, niveaux et zones n'ont pas de commande : le serveur les constate.
+- **Donjon à plusieurs.** Chaque personne du groupe se dit prête (`dungeon.ready`, valable cinq minutes). Quitter la zone, c'est quitter le donjon ; partir en plein combat compte comme une défaite pour l'équipement.
+- **Noms de guilde.** Un seul alphabet par nom, et deux noms qui se ressemblent à l'œil sont le même nom.
 - Chaque action réussit en entier ou ne laisse aucune trace, y compris dans le tirage au sort. Rejouer la même demande rend le même résultat : impossible de doubler un achat ou de retirer une portée au sort.
 - Un objet lié ne passe ni par le marché ni par le coffre de guilde. Un membre ne peut ni vendre, ni emporter, ni relâcher un animal de guilde.
 - Les tests jouent 6 000 demandes au hasard avec trois joueurs et comparent l'or et les objets au journal.

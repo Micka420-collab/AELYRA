@@ -27,7 +27,7 @@
         {"type": "Image", "color": "#D9A45A4D", "slot": {"x": 0, "y": 48, "w": 344, "h": 1}},
         {"type": "Image", "name": "Ligne_00_Icone", "image": "UI/ICO_Maison", "slot": {"x": 6, "y": 11, "w": 28, "h": 28}},
         {"type": "TextBlock", "name": "Ligne_00_Titre", "text": "", "font": "Section", "overflow": "ellipsis", "slot": {"x": 44, "y": 8, "w": 214, "h": 32}},
-        {"type": "TextBlock", "name": "Ligne_00_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 262, "y": 13, "w": 74, "h": 26}}
+        {"type": "TextBlock", "name": "Ligne_00_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 232, "y": 13, "w": 104, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Ligne_00_Bete", "slot": {"x": 0, "y": 0, "w": 344, "h": 50}, "children": [
         {"type": "Image", "name": "Ligne_00_A", "color": "#04121B", "slot": {"x": 2, "y": 3, "w": 6, "h": 22}},
@@ -47,7 +47,7 @@
         {"type": "Image", "color": "#D9A45A4D", "slot": {"x": 0, "y": 48, "w": 344, "h": 1}},
         {"type": "Image", "name": "Ligne_01_Icone", "image": "UI/ICO_Maison", "slot": {"x": 6, "y": 11, "w": 28, "h": 28}},
         {"type": "TextBlock", "name": "Ligne_01_Titre", "text": "", "font": "Section", "overflow": "ellipsis", "slot": {"x": 44, "y": 8, "w": 214, "h": 32}},
-        {"type": "TextBlock", "name": "Ligne_01_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 262, "y": 13, "w": 74, "h": 26}}
+        {"type": "TextBlock", "name": "Ligne_01_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 232, "y": 13, "w": 104, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Ligne_01_Bete", "slot": {"x": 0, "y": 0, "w": 344, "h": 50}, "children": [
         {"type": "Image", "name": "Ligne_01_A", "color": "#04121B", "slot": {"x": 2, "y": 3, "w": 6, "h": 22}},
@@ -67,7 +67,7 @@
         {"type": "Image", "color": "#D9A45A4D", "slot": {"x": 0, "y": 48, "w": 344, "h": 1}},
         {"type": "Image", "name": "Ligne_02_Icone", "image": "UI/ICO_Maison", "slot": {"x": 6, "y": 11, "w": 28, "h": 28}},
         {"type": "TextBlock", "name": "Ligne_02_Titre", "text": "", "font": "Section", "overflow": "ellipsis", "slot": {"x": 44, "y": 8, "w": 214, "h": 32}},
-        {"type": "TextBlock", "name": "Ligne_02_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 262, "y": 13, "w": 74, "h": 26}}
+        {"type": "TextBlock", "name": "Ligne_02_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 232, "y": 13, "w": 104, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Ligne_02_Bete", "slot": {"x": 0, "y": 0, "w": 344, "h": 50}, "children": [
         {"type": "Image", "name": "Ligne_02_A", "color": "#04121B", "slot": {"x": 2, "y": 3, "w": 6, "h": 22}},
@@ -87,7 +87,7 @@
         {"type": "Image", "color": "#D9A45A4D", "slot": {"x": 0, "y": 48, "w": 344, "h": 1}},
         {"type": "Image", "name": "Ligne_03_Icone", "image": "UI/ICO_Maison", "slot": {"x": 6, "y": 11, "w": 28, "h": 28}},
         {"type": "TextBlock", "name": "Ligne_03_Titre", "text": "", "font": "Section", "overflow": "ellipsis", "slot": {"x": 44, "y": 8, "w": 214, "h": 32}},
-        {"type": "TextBlock", "name": "Ligne_03_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 262, "y": 13, "w": 74, "h": 26}}
+        {"type": "TextBlock", "name": "Ligne_03_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 232, "y": 13, "w": 104, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Ligne_03_Bete", "slot": {"x": 0, "y": 0, "w": 344, "h": 50}, "children": [
         {"type": "Image", "name": "Ligne_03_A", "color": "#04121B", "slot": {"x": 2, "y": 3, "w": 6, "h": 22}},
@@ -107,7 +107,7 @@
         {"type": "Image", "color": "#D9A45A4D", "slot": {"x": 0, "y": 48, "w": 344, "h": 1}},
         {"type": "Image", "name": "Ligne_04_Icone", "image": "UI/ICO_Maison", "slot": {"x": 6, "y": 11, "w": 28, "h": 28}},
         {"type": "TextBlock", "name": "Ligne_04_Titre", "text": "", "font": "Section", "overflow": "ellipsis", "slot": {"x": 44, "y": 8, "w": 214, "h": 32}},
-        {"type": "TextBlock", "name": "Ligne_04_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 262, "y": 13, "w": 74, "h": 26}}
+        {"type": "TextBlock", "name": "Ligne_04_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 232, "y": 13, "w": 104, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Ligne_04_Bete", "slot": {"x": 0, "y": 0, "w": 344, "h": 50}, "children": [
         {"type": "Image", "name": "Ligne_04_A", "color": "#04121B", "slot": {"x": 2, "y": 3, "w": 6, "h": 22}},
@@ -127,7 +127,7 @@
         {"type": "Image", "color": "#D9A45A4D", "slot": {"x": 0, "y": 48, "w": 344, "h": 1}},
         {"type": "Image", "name": "Ligne_05_Icone", "image": "UI/ICO_Maison", "slot": {"x": 6, "y": 11, "w": 28, "h": 28}},
         {"type": "TextBlock", "name": "Ligne_05_Titre", "text": "", "font": "Section", "overflow": "ellipsis", "slot": {"x": 44, "y": 8, "w": 214, "h": 32}},
-        {"type": "TextBlock", "name": "Ligne_05_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 262, "y": 13, "w": 74, "h": 26}}
+        {"type": "TextBlock", "name": "Ligne_05_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 232, "y": 13, "w": 104, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Ligne_05_Bete", "slot": {"x": 0, "y": 0, "w": 344, "h": 50}, "children": [
         {"type": "Image", "name": "Ligne_05_A", "color": "#04121B", "slot": {"x": 2, "y": 3, "w": 6, "h": 22}},
@@ -147,7 +147,7 @@
         {"type": "Image", "color": "#D9A45A4D", "slot": {"x": 0, "y": 48, "w": 344, "h": 1}},
         {"type": "Image", "name": "Ligne_06_Icone", "image": "UI/ICO_Maison", "slot": {"x": 6, "y": 11, "w": 28, "h": 28}},
         {"type": "TextBlock", "name": "Ligne_06_Titre", "text": "", "font": "Section", "overflow": "ellipsis", "slot": {"x": 44, "y": 8, "w": 214, "h": 32}},
-        {"type": "TextBlock", "name": "Ligne_06_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 262, "y": 13, "w": 74, "h": 26}}
+        {"type": "TextBlock", "name": "Ligne_06_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 232, "y": 13, "w": 104, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Ligne_06_Bete", "slot": {"x": 0, "y": 0, "w": 344, "h": 50}, "children": [
         {"type": "Image", "name": "Ligne_06_A", "color": "#04121B", "slot": {"x": 2, "y": 3, "w": 6, "h": 22}},
@@ -167,7 +167,7 @@
         {"type": "Image", "color": "#D9A45A4D", "slot": {"x": 0, "y": 48, "w": 344, "h": 1}},
         {"type": "Image", "name": "Ligne_07_Icone", "image": "UI/ICO_Maison", "slot": {"x": 6, "y": 11, "w": 28, "h": 28}},
         {"type": "TextBlock", "name": "Ligne_07_Titre", "text": "", "font": "Section", "overflow": "ellipsis", "slot": {"x": 44, "y": 8, "w": 214, "h": 32}},
-        {"type": "TextBlock", "name": "Ligne_07_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 262, "y": 13, "w": 74, "h": 26}}
+        {"type": "TextBlock", "name": "Ligne_07_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 232, "y": 13, "w": 104, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Ligne_07_Bete", "slot": {"x": 0, "y": 0, "w": 344, "h": 50}, "children": [
         {"type": "Image", "name": "Ligne_07_A", "color": "#04121B", "slot": {"x": 2, "y": 3, "w": 6, "h": 22}},
@@ -187,7 +187,7 @@
         {"type": "Image", "color": "#D9A45A4D", "slot": {"x": 0, "y": 48, "w": 344, "h": 1}},
         {"type": "Image", "name": "Ligne_08_Icone", "image": "UI/ICO_Maison", "slot": {"x": 6, "y": 11, "w": 28, "h": 28}},
         {"type": "TextBlock", "name": "Ligne_08_Titre", "text": "", "font": "Section", "overflow": "ellipsis", "slot": {"x": 44, "y": 8, "w": 214, "h": 32}},
-        {"type": "TextBlock", "name": "Ligne_08_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 262, "y": 13, "w": 74, "h": 26}}
+        {"type": "TextBlock", "name": "Ligne_08_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 232, "y": 13, "w": 104, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Ligne_08_Bete", "slot": {"x": 0, "y": 0, "w": 344, "h": 50}, "children": [
         {"type": "Image", "name": "Ligne_08_A", "color": "#04121B", "slot": {"x": 2, "y": 3, "w": 6, "h": 22}},
@@ -207,7 +207,7 @@
         {"type": "Image", "color": "#D9A45A4D", "slot": {"x": 0, "y": 48, "w": 344, "h": 1}},
         {"type": "Image", "name": "Ligne_09_Icone", "image": "UI/ICO_Maison", "slot": {"x": 6, "y": 11, "w": 28, "h": 28}},
         {"type": "TextBlock", "name": "Ligne_09_Titre", "text": "", "font": "Section", "overflow": "ellipsis", "slot": {"x": 44, "y": 8, "w": 214, "h": 32}},
-        {"type": "TextBlock", "name": "Ligne_09_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 262, "y": 13, "w": 74, "h": 26}}
+        {"type": "TextBlock", "name": "Ligne_09_Places", "text": "", "font": "Corps", "justify": "right", "slot": {"x": 232, "y": 13, "w": 104, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Ligne_09_Bete", "slot": {"x": 0, "y": 0, "w": 344, "h": 50}, "children": [
         {"type": "Image", "name": "Ligne_09_A", "color": "#04121B", "slot": {"x": 2, "y": 3, "w": 6, "h": 22}},
@@ -1047,8 +1047,10 @@
        {"type": "TextBlock", "name": "Enclos_Nom", "text": "", "font": "Titre", "overflow": "ellipsis", "slot": {"x": 0, "y": -4, "w": 424, "h": 42}},
        {"type": "TextBlock", "name": "Enclos_Genre", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 0, "y": 36, "w": 424, "h": 22}},
        {"type": "TextBlock", "name": "Enclos_Places", "text": "", "font": "Corps", "slot": {"x": 0, "y": 70, "w": 424, "h": 26}},
-       {"type": "Image", "image": "UI/Jauge", "slot": {"x": 0, "y": 98, "w": 424, "h": 16}},
-       {"type": "ProgressBar", "name": "Enclos_Barre", "image": "UI/JaugePleine", "w": 408, "h": 8, "slot": {"x": 8, "y": 102, "w": 408, "h": 8}},
+       {"type": "CanvasPanel", "name": "Enclos_Jauge", "slot": {"x": 0, "y": 98, "w": 424, "h": 16}, "children": [
+        {"type": "Image", "image": "UI/Jauge", "slot": {"x": 0, "y": 0, "w": 424, "h": 16}},
+        {"type": "ProgressBar", "name": "Enclos_Barre", "image": "UI/JaugePleine", "w": 408, "h": 8, "slot": {"x": 8, "y": 4, "w": 408, "h": 8}}
+       ]},
        {"type": "TextBlock", "text": "Ce que donne ce lieu, par heure", "font": "Section", "slot": {"x": 0, "y": 138, "w": 424, "h": 34}},
        {"type": "TextBlock", "text": "Nature", "font": "Petit", "justify": "right", "color": "#F5DCAE", "slot": {"x": 150, "y": 178, "w": 92, "h": 22}},
        {"type": "TextBlock", "text": "Objets", "font": "Petit", "justify": "right", "color": "#F5DCAE", "slot": {"x": 236, "y": 178, "w": 92, "h": 22}},

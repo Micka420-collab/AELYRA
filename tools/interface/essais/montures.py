@@ -3,13 +3,16 @@
 `epreuves` contient les réponses du serveur de référence à des centaines de demandes, toutes annulées ensuite. Les essais
 natifs y comparent ce que le C++ prévoit : raisons de refus, jauges plus tard, parenté, chances de robes, statistiques.
 """
+from copy import copy
 from itertools import product
 
+from tools.estate.game import COMMANDS
 from tools.estate.world import MAX_AMOUNT, Refused
 from tools.interface import partie
 
 ECRAN = "Montures"
 ME = partie.ME
+ANSWERED = {"pen.object", *(v for v in COMMANDS if v.startswith("animal."))} - {"animal.tame"}                 # apprivoiser se fait dans le monde, pas ici
 FIXED = {"fed_max": 95, "stable_rest": .5, "name_low": 2, "name_high": 20, "stud_max": MAX_AMOUNT}      # écrits en dur dans tools/estate
 
 
@@ -25,7 +28,7 @@ def row(g, a):
     return {"id": a.id, "name": a.name, "family": a.family, "sex": a.sex, "master": None if mine or a.owner.startswith("g:") else a.owner[2:],
             "guild": a.owner.startswith("g:"), "locked": not (mine or g.guilds.allowed(ME, "promote", a.owner[2:])),
             "coat": list(a.coat), "genes": {k: list(v) for k, v in a.genes.items()}, "marks": dict(a.marks), "gauges": dict(a.gauges), "at": a.at, "growth": a.growth, "xp": a.xp,
-            "form": a.form, "ancestral": a.ancestral, "gear": dict(a.gear), "skin": a.skin, "pen": a.pen, "litters": a.litters, "ready": a.ready,
+            "form": a.form, "ancestral": a.ancestral, "gear": dict(a.gear), "skin": a.skin, "pen": a.pen, "away": a.away, "litters": a.litters, "ready": a.ready,
             "due": a.pregnancy[0] if a.pregnancy else None, "cared": list(a.cared), "product": a.product, "listed": a.listed, "stud": a.stud, "bound": a.bound, "unique": a.unique,
             "parents": list(a.parents), "generation": a.generation, "inbreeding": a.inbreeding}
 
@@ -39,9 +42,10 @@ def places(g):
     out = [{"id": None, "name": "Écurie", "kind": "Écurie", "guild": False, "places": h.r["stable_places"], "used": h.r["stable_places"] - h._room(ME), "objects": 0, "at": w.now, "things": []}]
     for e in g.estates.owned.values():
         offer = w.rules.offers[e.offer]
-        if offer["kind"] == "pen" and g.estates.may(ME, e, "pens"):
+        mine = offer["kind"] == "pen" and g.estates.may(ME, e, "pens")
+        if mine or offer["kind"] == "pen" and any(a.owner == ME for a in h.inside(e.id)):       # un rang retiré n'efface pas tes animaux
             pen = h.pens[e.id]
-            out.append({"id": e.id, "name": w.rules.zones[w.rules.plots[e.plot]["zone_id"]]["name"], "kind": offer["name"], "guild": e.owner.startswith("g:"), "places": offer["places"],
+            out.append({"id": e.id, "name": w.rules.zones[w.rules.plots[e.plot]["zone_id"]]["name"], "kind": offer["name"], "guild": e.owner.startswith("g:"), "closed": not mine, "places": offer["places"],
                         "used": offer["places"] - h._pen_room(e.id), "objects": offer["objects_max"], "at": pen.at,
                         "things": [{"id": n, "item": item, "life": life} for n, (item, life) in pen.objects.items()]})
     return out
@@ -127,12 +131,42 @@ def coats(g, mother, father, pollen):
     return law
 
 
+def shelter(g, ask):
+    """Le relais et l'enclos fermé, que la partie d'essai ne montre pas : Yin a quitté une guilde, et un rang lui a été retiré.
+
+    L'état est composé, puis remis en place ; les raisons, elles, viennent du serveur de référence."""
+    h, house = g.herd, [e for e in g.estates.owned.values() if e.id in g.herd.pens and e.owner == ME]
+    house.sort(key=lambda e: any(a.pregnancy for a in h.inside(e.id)))               # une mère qui attend un petit part au relais, pas dans l'enclos fermé
+    closed = house[0]
+    others = sorted((a for a in yours(g) if a.pen != closed.id), key=lambda a: a.pregnancy is None)
+    kept = [(a, a.pen, a.away) for a in others[:3]]
+    for a, *_ in kept:
+        a.pen, a.away = None, True
+    closed.owner = "g:ailleurs"
+    try:
+        animals = yours(g)
+        inside = [a for a in animals if a.pen == closed.id]
+        rows = [[verb, [a.id, *more]] for a in [x for x, *_ in kept] + inside[:2] for verb, more in (
+            ("animal.care", ()), ("animal.feed", (h.family(a)["diet"][0],)), ("animal.collect", ()), ("animal.move", (None,)), ("animal.move", (closed.id,)), ("animal.move", (house[-1].id,)), ("animal.evolve", ("a",)),
+            ("animal.revert", ()), ("animal.equip", ("plain_saddle",)), ("animal.dress", ("skin_sunday",)), ("animal.release", ()), ("animal.birth", ()))]
+        rows += [["pen.object", [closed.id, i]] for i in g.world.rules.objects]
+        rows += [["animal.breed", [m.id, f.id, False, None]] for m in animals for f in animals if f.sex == "M" and f.family == m.family]
+        rows += [["animal.breed", [m.id, f.id, False, f.stud]] for m in animals for f in studs(g) if f.family == m.family]
+        tell = lambda v: "" if v is None else str(v).lower() if type(v) is bool else str(v)
+        return {"betes": [row(g, a) for a in animals], "lieux": places(g), "gestes": [[verb, [tell(v) for v in args], dry(g, 0, ask[verb], ME, *args) or ""] for verb, args in rows]}
+    finally:
+        closed.owner = ME
+        for a, pen, away in kept:
+            a.pen, a.away = pen, away
+
+
 def trials(g):
     h, w = g.herd, g.world
     mine, males = yours(g), studs(g)
     ask = {"animal.care": h.care, "animal.feed": h.feed, "animal.collect": h.collect, "animal.move": h.stable, "animal.evolve": h.evolve, "animal.revert": h.revert, "animal.equip": h.equip,
-           "animal.dress": h.dress, "animal.release": h.release, "animal.birth": h.birth, "pen.object": h.place_object}
+           "animal.dress": h.dress, "animal.release": h.release, "animal.birth": h.birth, "animal.breed": h.breed, "pen.object": h.place_object}
     skins = [r for r in w.rules.skins if w.count(ME, r)][:2] + ["skin_links"]
+    refuge = shelter(g, ask)
     choices = {"animal.care": [()], "animal.feed": [(i,) for i in w.rules.feeds], "animal.collect": [()], "animal.move": [(p,) for p in h.pens if h.pens[p] and g.estates.owned[p].owner == ME],
                "animal.evolve": [("a",), ("b",)], "animal.revert": [()], "animal.equip": [(i,) for i in w.rules.gear], "animal.dress": [(s,) for s in skins], "animal.release": [()], "animal.birth": [()]}
     gestures = []
@@ -154,7 +188,13 @@ def trials(g):
             if stats := h.ride_stats(a):
                 rides.append([a.id, form or "", stats["speed_mult"], stats["breath_s"], stats["cargo_slots"], stats["calm"]])
         a.form = was
-    return {"plus_tard": {str(hours): later(g, mine + males, hours) for hours in (2.5, 60, 900)}, "gestes": gestures, "couples": couples, "voyages": rides, "niveaux": {a.id: h.level(a) for a in mine}}
+    return {"plus_tard": {str(hours): later(g, mine + males, hours) for hours in (2.5, 60, 900)}, "gestes": gestures, "couples": couples, "voyages": rides, "niveaux": {a.id: h.level(a) for a in mine}, "relais": refuge}
+
+
+def draws(w, count):
+    """Les tirages à venir. Le vrai serveur ne les dit jamais : ils sont là pour que la page d'essai joue son rôle, au nombre près."""
+    ahead = copy(w.rng)
+    return [ahead.next() for _ in range(count)]
 
 
 def build(where, voie):
@@ -164,5 +204,5 @@ def build(where, voie):
     unborn = {a.id: [{**y, "coat": list(y["coat"]), "genes": {k: list(v) for k, v in y["genes"].items()}, "parents": list(y["parents"])} for y in a.pregnancy[1]] for a in mine if a.pregnancy}
     return {"regles": rules(w), "etat": {"or": common["or"], "sac": common["sac"], "betes": [row(g, a) for a in mine], "saillies": [row(g, a) for a in males], "lieux": places(g), "lignees": kin(g, mine + males)},
             # Ce que seul le serveur sait : la page d'essai en a besoin pour jouer son rôle, l'écran ne le reçoit jamais.
-            "serveur": {"maintenant": w.now, "tirage": w.rng.state, "serie": w._serial, "rang": len(g.herd.pedigree), "a_naitre": unborn},
+            "serveur": {"maintenant": w.now, "tirage": w.rng.state, "tirages": draws(w, 3000), "formes": {verb: form for verb, (_, _, form) in COMMANDS.items() if verb in ANSWERED}, "serie": w._serial, "rang": len(g.herd.pedigree), "a_naitre": unborn},
             "epreuves": trials(g), "heure": common["heure"]}

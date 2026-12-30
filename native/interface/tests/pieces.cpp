@@ -97,7 +97,7 @@ void reopening(const Catalog& catalog) {
         s.refresh();
         s.mouse(Mouse::Enter, "Case_01"); s.mouse(Mouse::Click, "Case_01");
         check(s.dialog().open && on(s, "Dialogue"), "question ouverte");
-        if (leave) s.left(); else s.opened();
+        if (leave) s.away(); else s.opened();
         check(!s.dialog().open && !on(s, "Dialogue") && !on(s, "Avis"), "l'écran se rouvre sans l'ancienne question");
         s.act(Act::Accept);
         check(s.requests().empty() && s.dialog().open, "Entrée repose la question au lieu d'y répondre");

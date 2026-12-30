@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <set>
 #include <tuple>
 
 #include "ui.h"
@@ -128,6 +129,13 @@ const Place* HerdBook::place(const std::string& id) const {
     for (auto& p : places) if (p.id == id) return &p;
     return nullptr;
 }
+void HerdBook::gather() {
+    places.erase(std::remove_if(places.begin(), places.end(), [](const Place& p) { return p.relay(); }), places.end());
+    Place relay;
+    relay.id = kRelay; relay.name = "Relais";
+    for (auto& a : beasts) relay.used += a.away;
+    if (relay.used) places.push_back(relay);
+}
 long long HerdBook::held(const std::string& item) const { auto it = bag.find(item); return it == bag.end() ? 0 : it->second; }
 std::string HerdBook::missing(const std::string& item) const { return held(item) > 0 ? "" : "Il manque : " + catalog.item(item).name; }
 
@@ -137,27 +145,37 @@ double HerdBook::left(const Place& p, const PenThing& t, double now) const {
 
 Life HerdBook::life(const Beast& a, double now) const {
     Life out{a.gauges, a.growth, a.product};
-    const double hours = now - a.at;
-    if (hours <= 0 || !a.listed.empty()) return out;                                      // en vente, le temps s'arrête pour lui
+    if (now <= a.at || a.away || !a.listed.empty()) return out;                           // au relais ou en vente, le temps s'arrête pour lui
     const Family& f = family(a);
     const Place* pen = a.pen.empty() ? nullptr : place(a.pen);
-    Four gains{};
-    if (pen) for (auto& t : pen->things) {
-        auto it = rules.objects.find(t.item);
-        if (it != rules.objects.end()) gains[size_t(it->second.gauge)] += it->second.per_h * std::min(t.life, now - pen->at);
+    const double span = now - (pen ? pen->at : a.at);
+    double spark = 1, at = a.at;
+    for (auto& m : a.marks) { auto it = rules.marks.find(m.first); if (it != rules.marks.end()) spark *= it->second.spark; }
+    std::set<double> ends = {span};                                                       // entre deux objets qui s'usent, tout change à vitesse constante
+    if (pen) for (auto& t : pen->things) if (t.life > 0 && t.life < span) ends.insert(t.life);
+    for (const double end : ends) {
+        const double until = now - (span - end), hours = until - at;
+        if (hours <= 0) continue;
+        Four rates{};
+        if (pen) for (auto& t : pen->things) {
+            auto it = rules.objects.find(t.item);
+            if (it != rules.objects.end() && t.life >= end) rates[size_t(it->second.gauge)] += it->second.per_h;
+        }
+        rates[kSpark] *= spark;
+        double fed = 0;                                                                   // heures passées au-dessus du seuil de faim
+        for (size_t i = 0; i < size_t(kGauges); ++i) {
+            const GaugeRule& g = rules.gauges[i];
+            const double old = out.gauges[i], slope = g.per_h * (int(i) == kRest && !pen ? rules.stable_rest : 1) + rates[i];
+            out.gauges[i] = std::min(100.0, std::max(std::min(g.floor, old), old + slope * hours));
+            if (int(i) != kSatiety) continue;
+            const double cross = slope != 0 ? std::min(hours, std::max(0.0, (rules.hungry - old) / slope)) : 0;
+            fed = slope < 0 ? cross : slope > 0 ? hours - cross : old >= rules.hungry ? hours : 0;
+        }
+        const double before = out.growth;
+        out.growth += fed + (hours - fed) * rules.hungry_mult;
+        if (pen) out.product = std::min(f.store, out.product + std::max(0.0, out.growth - std::max(before, f.growth)) / f.every);   // seul le temps vécu adulte produit
+        at = until;
     }
-    for (auto& m : a.marks) { auto it = rules.marks.find(m.first); if (it != rules.marks.end()) gains[kSpark] *= it->second.spark; }
-    const double old = a.gauges[kSatiety];
-    for (size_t i = 0; i < size_t(kGauges); ++i) {
-        const GaugeRule& g = rules.gauges[i];
-        const double natural = g.per_h * hours * (int(i) == kRest && !pen ? rules.stable_rest : 1);
-        out.gauges[i] = std::min(100.0, std::max(std::min(g.floor, a.gauges[i]), a.gauges[i] + natural + gains[i]));
-    }
-    const double fresh = out.gauges[kSatiety], high = std::max(old, fresh), low = std::min(old, fresh);
-    const double fed = low >= rules.hungry ? 1 : high < rules.hungry ? 0 : (high - rules.hungry) / (high - low);
-    const double grown = hours * (fed + (1 - fed) * rules.hungry_mult);
-    out.growth = a.growth + grown;
-    if (a.growth >= f.growth && pen) out.product = std::min(f.store, a.product + grown / f.every);
     return out;
 }
 
@@ -251,6 +269,8 @@ std::array<double, kRobes> HerdBook::odds(const Beast& m, const Beast& f, bool p
 
 // ---------------------------------------------------------------- Raisons du serveur, prévues
 
+constexpr const char* kWaiting = "Il t’attend au relais : fais-lui d’abord une place à l’écurie ou dans un enclos";
+
 std::string HerdBook::unfit(const Beast& a, bool female, double now) const {
     if (a.female != female) return "Il faut une femelle et un mâle";
     if (!adult(a, now) || level(a) < rules.breed_level) return "Ils doivent être adultes et de niveau " + std::to_string(rules.breed_level);
@@ -267,7 +287,8 @@ std::string HerdBook::why(const std::string& verb, const std::vector<std::string
     auto arg = [&](size_t i) -> std::string { return i < args.size() ? args[i] : ""; };
     if (verb == "pen.object") {
         const Place* p = arg(0).empty() ? nullptr : place(arg(0));
-        if (!p) return "Enclos inconnu";
+        if (!p || p->relay()) return "Enclos inconnu";
+        if (!p->open) return "Cet enclos n’est pas à toi";
         if (!rules.objects.count(arg(1))) return "Cet objet ne sert pas dans un enclos";
         int busy = 0;
         for (auto& t : p->things) busy += left(*p, t, now) > 0;
@@ -277,6 +298,7 @@ std::string HerdBook::why(const std::string& verb, const std::vector<std::string
     if (!a) return beast(arg(0)) ? "Cet animal n’est pas à toi" : "Animal inconnu";
     if ((verb == "animal.release" || verb == "animal.stud") && !a->decides) return "Cet animal n’est pas à toi";
     if (!a->listed.empty()) return "Cet animal est en vente";
+    if (a->away && verb != "animal.move" && verb != "animal.release") return kWaiting;
     const Family& f = family(*a);
     if (verb == "animal.care") return cares_left(*a, now) > 0 ? "" : "Cet animal a eu assez de soins aujourd’hui";
     if (verb == "animal.feed") {
@@ -288,8 +310,9 @@ std::string HerdBook::why(const std::string& verb, const std::vector<std::string
     if (verb == "animal.collect") return life(*a, now).product + 1e-9 >= 1 ? "" : "Rien à récolter pour l’instant";
     if (verb == "animal.move") {
         const Place* to = place(arg(1));
-        if (!to) return "Enclos inconnu";
+        if (!to || to->relay()) return "Enclos inconnu";
         if (to->id.empty()) return a->guild ? "Un animal de guilde reste à l’enclos" : to->places - to->used < f.places ? "Ton écurie est pleine" : "";
+        if (!to->open) return "Cet enclos n’est pas à toi";
         if (a->guild && !to->guild) return "Un animal de guilde reste chez sa guilde";
         if (a->pen == to->id) return "Il y est déjà";
         return to->places - to->used < f.places ? "Cet enclos est plein" : "";
@@ -327,14 +350,16 @@ std::string HerdBook::why(const std::string& verb, const std::vector<std::string
         return at && at->places - at->used < f.places ? "Fais d’abord de la place" : "";
     }
     if (verb == "animal.breed") {
-        const bool paid = !arg(3).empty(), pollen = arg(2) == "1";
+        const bool paid = !arg(3).empty(), pollen = arg(2) == "true";
         const Beast* s = paid ? beast(arg(1)) : mine(arg(1));
         if (paid && (!s || s->stud <= 0 || !s->listed.empty())) return "Ce mâle n’est pas proposé";
         if (!s) return beast(arg(1)) ? "Cet animal n’est pas à toi" : "Animal inconnu";
         if (!s->listed.empty()) return "Cet animal est en vente";
+        if (!paid && s->away) return kWaiting;
         if (paid && std::to_string(s->stud) != arg(3)) return "Le prix de la saillie a changé";
         if (a->family != s->family) return "Ils sont d’espèces différentes";
         if (a->pen.empty()) return "La femelle doit être dans un enclos";
+        if (const Place* at = place(a->pen); !at || !at->open) return "Cet enclos n’est pas à toi";
         if (!paid && a->pen != s->pen) return "Ils doivent partager un enclos";
         for (const std::string& reason : {unfit(*a, true, now), unfit(*s, false, now)}) if (!reason.empty()) return reason;
         if (kinship(a->id, s->id) > rules.kinship_max) return "Ils sont trop proches parents";
@@ -354,7 +379,7 @@ bool read_beast(const Json& row, const HerdRules& rules, Beast& out) {
     const Family& f = it->second;
     out.female = row["sex"].str() == "F";
     out.master = row["master"].str(); out.guild = row["guild"].truthy(); out.decides = !row["locked"].truthy();
-    out.form = row["form"].str(); out.skin = row["skin"].str(); out.pen = row["pen"].str(); out.listed = row["listed"].str(); out.unique = row["unique"].str(); out.bound = row["bound"].truthy();
+    out.form = row["form"].str(); out.skin = row["skin"].str(); out.pen = row["pen"].str(); out.listed = row["listed"].str(); out.unique = row["unique"].str(); out.bound = row["bound"].truthy(); out.away = row["away"].truthy();
     if (!out.form.empty() && rank_of(f.forms, out.form) < 0) return false;
     if (row["coat"].items.size() != 2 || row["parents"].items.size() != 2) return false;
     for (size_t i = 0; i < 2; ++i) { out.coat[i] = rank_of(f.strains, row["coat"].items[i].str()); if (out.coat[i] < 0) return false; }
@@ -379,11 +404,11 @@ bool read_beast(const Json& row, const HerdRules& rules, Beast& out) {
 
 bool read_place(const Json& row, Place& out) {
     out = Place();
-    out.id = row["id"].str(); out.name = row["name"].str(); out.kind = row["kind"].str(); out.guild = row["guild"].truthy();
+    out.id = row["id"].str(); out.name = row["name"].str(); out.kind = row["kind"].str(); out.guild = row["guild"].truthy(); out.open = !row["closed"].truthy();
     for (const char* key : {"places", "used", "objects", "at"}) if (!amount(row[key])) return false;
     out.places = int(row["places"].number); out.used = int(row["used"].number); out.objects = int(row["objects"].number); out.at = row["at"].number;
     for (auto& t : row["things"].items) { if (t["item"].str().empty() || !amount(t["life"])) return false; out.things.push_back({t["id"].str(), t["item"].str(), t["life"].number}); }
-    return !out.name.empty();
+    return !out.name.empty() && !out.relay();
 }
 
 }  // namespace aelyra::ui::herd

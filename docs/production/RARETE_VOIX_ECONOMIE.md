@@ -8,8 +8,8 @@ Une matière que l'on ne peut obtenir que pendant la première année.
 
 - Treize marées, une tous les 28 jours, du jour 28 au jour 364. Quatre basses eaux de deux heures par marée, réparties sur la journée pour tous les fuseaux horaires.
 - Sur les Toits de Halmyre, zone où l'on se bat entre joueurs. Le nombre de perles suit la population : 12, plus une pour dix personnes actives.
-- Trois perles par personne et par marée au plus. Une perle ramassée reste en danger jusqu'à la rive.
-- 35 % des perles sont réservées à la barque : quarante minutes de rame, sans combat. Une personne qui ne veut pas se battre peut donc en gagner.
+- Trois perles par compte et par marée au plus, quel que soit le nombre de personnages. Une perle ramassée reste en danger jusqu'à la rive.
+- 35 % des perles sont réservées à la barque : quarante minutes de rame, sans combat, depuis Halmyre, sa Porte ou ses Toits. Une personne qui ne veut pas se battre peut donc en gagner.
 - Les emplacements sont tirés avec un secret du serveur. Le jeu ne les envoie qu'à 25 mètres, ce qui bloque les cartes toutes faites et les logiciels de triche qui lisent la mémoire.
 - L'histoire garde ses propres perles, liées à la quête : personne ne perd le scénario pour avoir manqué une marée.
 
@@ -26,9 +26,11 @@ Une matière que l'on ne peut obtenir que pendant la première année.
 
 - Coupée par défaut. On l'active, puis on parle en maintenant une touche. Rien n'est enregistré.
 - Murmure à 4 mètres, voix à 16, cri à 34. Le cri dure cinq secondes, revient toutes les vingt, et n'existe pas dans les lieux sûrs.
-- Des adversaires ne s'entendent que si les deux l'ont accepté. Couper et bloquer sont immédiats.
+- Des adversaires ne s'entendent que si les deux l'ont accepté. Deux personnes sont adversaires dès que l'une est dans une zone de combat entre joueurs et qu'aucun lien ne les protège. Couper et bloquer sont immédiats.
 - Douze voix au plus à la fois, les plus proches d'abord.
-- Cinq signalements de personnes qui ont réellement entendu et ne sont pas liées entre elles imposent une heure de silence, puis un regard humain.
+- Cinq signalements de personnes qui ont réellement entendu et ne sont pas liées entre elles imposent une heure de silence, puis un regard humain. Un compte vaut un signalement, le silence suit le compte, et une nouvelle coupure demande de nouveaux signalements.
+
+**Coût.** `voice.mixes(personnes)` calcule tout le monde en un passage, avec les voisins seulement. À quatre calculs par seconde sur ce conteneur : 5 % d'un cœur pour 1 000 personnes dispersées, 52 % pour 400 personnes au même endroit. Appeler `voice.mix` personne par personne coûte environ deux fois plus dans une foule.
 
 Ce lot décide qui entend qui. Le transport du son reste à choisir, et le réglage de la portée demande des essais dans le jeu.
 
@@ -37,8 +39,8 @@ Ce lot décide qui entend qui. Le transport du son reste à choisir, et le régl
 L'or entre par les quêtes, la chasse, les donjons et le marchand. Il sort par les achats ordinaires, l'usure, les annonces, les domaines et les Grands Travaux.
 
 - **Chasse** : une bourse d'or par jour (8, plus 1 par niveau), puis seulement des matières. Après 400 ennemis, les matières se raréfient aussi.
-- **Usure** : l'équipement se répare. Trop usé, il ferme les donjons, jamais le reste du jeu.
-- **Grands Travaux** : un chantier par mois change un lieu. Une personne donne au plus un dixième, un cinquième sur un petit serveur. Les noms sont gravés par ordre alphabétique, sans montant ni classement.
+- **Usure** : l'équipement s'use en donjon, à chaque chute et à la chasse (48 secondes par ennemi vaincu, ou la durée réelle si le serveur la donne). Il se répare. Trop usé, il ferme les donjons, jamais le reste du jeu.
+- **Grands Travaux** : un chantier par mois change un lieu. Un compte donne au plus un dixième, un cinquième sur un petit serveur. Les noms sont gravés par ordre alphabétique, sans montant ni classement.
 
 ### Une année simulée
 

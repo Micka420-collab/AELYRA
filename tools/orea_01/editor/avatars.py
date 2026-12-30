@@ -5,9 +5,11 @@ from rive import q,local
 ASSETS={
     'Kwang':('/Game/ParagonKwang/Characters/Heroes/Kwang/Meshes/KwangRosewood',
              '/Game/ParagonKwang/Characters/Heroes/Kwang/Animations/Idle'),
-    'Yin':('/Game/ParagonYin/Characters/Heroes/Yin/Skins/WindGauntlet/Meshes/Yin_WindGauntlet',
+    # Apparences de l'écran de référence : tenue turquoise pour Yin, bandeau violet pour le Voyageur.
+    'Yin':('/Game/ParagonYin/Characters/Heroes/Yin/Meshes/Yin',
            '/Game/ParagonYin/Characters/Heroes/Yin/Animations/Idle_Combat'),
-    'Voyageur':('/Game/Orea/Acteurs/SK_RouteAube/SK_RouteAube','/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle')}
+    'Voyageur':('/Game/ParagonKwang/Characters/Heroes/Kwang/Meshes/Kwang_GDC',
+                '/Game/ParagonKwang/Characters/Heroes/Kwang/Animations/Idle')}
 
 def setup():
     q.ensure()
@@ -28,6 +30,7 @@ def setup():
             c=a.skeletal_mesh_component
             c.modify()
             c.set_mobility(u.ComponentMobility.MOVABLE)
+            if c.skeletal_mesh_asset!=mesh:c.set_editor_property('override_materials',[])
             c.set_skeletal_mesh_asset(mesh)
             c.set_animation_mode(u.AnimationMode.ANIMATION_SINGLE_NODE)
             clips=c.get_editor_property('animation_data')

@@ -32,10 +32,6 @@ def fact(p, what, value=None):
                 a.pen = None
 
 
-def typed(verb, args):
-    return [*args[:2], args[2] == "true"] if verb == "estate.friend" else args
-
-
 class Domaines(unittest.TestCase):
     def replay(self, operations):
         """Joue la même suite des deux côtés, compare chaque raison et chaque état, et rend les raisons de refus."""
@@ -46,7 +42,7 @@ class Domaines(unittest.TestCase):
                 fact(p, *args)
             else:
                 try:
-                    p.do("Yin", verb, *typed(verb, args))
+                    p.do("Yin", verb, *parite.typed(verb, args))
                     reason = ""
                 except Refused as e:
                     reason = str(e)

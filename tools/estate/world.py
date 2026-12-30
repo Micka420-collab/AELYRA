@@ -11,8 +11,6 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from ..combat.engine import Rng
-
 DATA = Path(__file__).resolve().parents[2] / "design" / "data"
 TABLES = ("items", "zones", "creatures", "recipes")
 FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions")
@@ -68,8 +66,8 @@ class Rules:
 
 
 class World:
-    def __init__(self, rules, seed=1):
-        self.rules, self.rng = rules, Rng(seed)
+    def __init__(self, rules, dice):
+        self.rules, self.rng = rules, dice     # hasard du serveur, voir combat/dice.py
         self.now = 0.0
         self.gold = defaultdict(int)
         self.items = defaultdict(int)          # (porteur, objet) -> quantité
@@ -122,7 +120,7 @@ class World:
     @staticmethod
     def day_of(key):
         head, dated, _ = key.partition(":")
-        return int(head) if dated and head.isascii() and head.isdigit() else None
+        return int(head) if dated and len(head) <= 9 and head.isascii() and head.isdigit() else None
 
     def forget(self, days=3):
         """Oublie les demandes datées de plus de `days` jours, à lancer une fois par jour. Les rejouer est alors refusé, jamais exécuté.
@@ -136,9 +134,9 @@ class World:
         """Même garantie d'atomicité, pour les faits que le serveur constate lui-même."""
         if self._undo is not None:
             raise RuntimeError("Transaction imbriquée")
-        self._undo, mark, rng, serial = [], len(self.log), self.rng.state, self._serial
+        self._undo, self._after, mark, rng, serial = [], [], len(self.log), self.rng.state, self._serial
         try:
-            return action(*args)
+            result = action(*args)
         except BaseException:
             for step in reversed(self._undo):
                 step()
@@ -147,6 +145,22 @@ class World:
             raise
         finally:
             self._undo = None
+        for step in self._after:
+            step()
+        return result
+
+    def within(self, action, *args):
+        """Dans l'opération en cours s'il y en a une, sinon dans la sienne. Pour les faits que le serveur constate à tout moment."""
+        return self.apply(action, *args) if self._undo is None else action(*args)
+
+    def note(self, table, key, value):
+        self.within(self.assign, table, key, value)
+
+    def after(self, step):
+        """À faire une fois l'opération réussie, et seulement alors : pour ce qui ne sait pas revenir en arrière. Ne doit pas échouer."""
+        if self._undo is None:
+            raise RuntimeError("Modification hors transaction")
+        self._after.append(step)
 
     def undo(self, step):
         """Déclare comment défaire une modification. Interdit hors transaction."""
@@ -161,6 +175,8 @@ class World:
         def back():
             obj.__dict__.clear()
             obj.__dict__.update(old)
+            if hasattr(obj, "restored"):
+                obj.restored()
         self.undo(back)
 
     def put(self, obj, name, value):

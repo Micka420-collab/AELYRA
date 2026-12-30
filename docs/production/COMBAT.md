@@ -23,7 +23,8 @@ Chaque classe a huit techniques, apprises du niveau 1 au niveau 10. Les techniqu
 - **Garde parfaite.** Parer au dernier instant annule le coup, ébranle l'attaquant et ouvre la Riposte des Plis.
 - **Posture.** Les coups lourds et les interruptions remplissent une barre. Pleine, l'ennemi est ouvert quelques secondes.
 - **Accords.** Certaines techniques réagissent à l'état posé par un autre joueur. Jouer à plusieurs apporte plus que l'addition des dégâts.
-- **Boss.** Phases, renforts et emballement. Un boss résiste aux contrôles, qui abîment sa posture à la place.
+- **Boss.** Phases, renforts et emballement. Un boss résiste aux contrôles, qui abîment sa posture à la place. S'il abandonne le combat et rentre chez lui, ses renforts repartent avec lui.
+- **Étourdissements.** Un second étourdissement ne libère jamais plus tôt que le premier.
 - **Entre joueurs.** Interdit par défaut. Le serveur décide à chaque coup, selon la zone et l'accord des coéquipiers : voir [les règles](ELEVAGE_ET_DOMAINES.md#dégâts-entre-coéquipiers).
 
 ## Améliorer ses techniques
@@ -100,11 +101,13 @@ Taux de victoire moyen contre les quatre autres classes, 60 duels par paire, 75 
 
 Un duel dure environ une minute, et presque tous finissent. Trois changements : les robots savent garder leurs distances, chaque classe a son réglage entre joueurs (`versus.classes`), et les soins faiblissent dans un combat trop long (`versus.recovery`). Un soin au sol ne soigne plus l'adversaire.
 
+**Les échos du nécromancien ne frappent jamais un autre joueur.** C'est un choix : l'équilibre ci-dessus est mesuré ainsi. S'il change, les duels se remesurent, et les coups d'un écho devront compter comme ceux de son maître.
+
 **Ce qui reste.** Les moyennes sont égales, pas les paires : la hache bat l'épée neuf fois sur dix, et l'épée bat le bâton neuf fois sur dix. Avec des débutants, l'épée gagne encore 71 à 76 % de ses duels. À revoir avec de vraies personnes.
 
 ## Butin
 
-Tirage personnel, côté serveur, une seule réclamation par ennemi vaincu. Sur 20 000 victoires simulées, le Veilleur d'Oubli donne une pièce rare dans 45 % des cas, épique dans 13 % et légendaire dans 1 %. Une garantie limite les longues séries sans pièce épique.
+Tirage personnel, côté serveur, une seule réclamation par ennemi vaincu. Le tirage dépend du secret du serveur et de la rencontre : il est le même si le serveur doit recommencer un règlement, et personne ne peut le connaître d'avance. `tools.combat.check` refuse une chance ou une bourse hors norme, par exemple une faute de frappe. Sur 20 000 victoires simulées, le Veilleur d'Oubli donne une pièce rare dans 45 % des cas, épique dans 13 % et légendaire dans 1 %. Une garantie limite les longues séries sans pièce épique.
 
 ## Vérifier
 
@@ -116,11 +119,13 @@ python -m tools.combat.simulate --runs 40
 python -m tools.combat.balance duels --runs 60
 python -m tools.combat.balance donjons --runs 20
 
+python -m tools.combat.traces --draw 60 --seed 1 --out au_hasard.json   # combats tirés au hasard, à rejouer en C++
+
 g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.cpp -o trace_test
 ./trace_test design/data tests/combat/traces.json
 ```
 
-`tests/combat/traces.json` enregistre dix combats complets, dont un duel entre coéquipiers et six boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
+`tests/combat/traces.json` enregistre dix combats complets, dont un duel entre coéquipiers et six boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
 
 ## L'arène dans le navigateur
 
@@ -147,7 +152,7 @@ Après un changement : `python -m tools.combat.check`, puis `python -m tools.com
 | `versus`, `friends` | Qui peut blesser, qui peut soigner |
 | `Unit::driven` | L'hôte déplace l'unité ; le moteur garde les règles |
 | `Unit::focus` | Cible retenue, pour l'affichage et la recherche de chemin |
-| `withdraw(uid)` | Sortie sans mort ni butin |
+| `withdraw(uid)` | Sortie sans mort ni butin, définitive : personne ne peut rappeler quelqu'un qui est parti |
 | `release(uid)` | Rend la place d'une unité morte, sans quoi la mémoire grandit |
 
 Vides par défaut, ils ne changent rien aux traces.

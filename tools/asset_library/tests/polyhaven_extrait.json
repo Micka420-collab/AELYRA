@@ -1,0 +1,90 @@
+{
+ "kite_shield": {
+  "gltf": {
+   "2k": {
+    "gltf": {
+     "size": 6826,
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/kite_shield/kite_shield_2k.gltf",
+     "md5": "a23476647d58cc91dadf32e83ff0e7bc",
+     "include": {
+      "textures/kite_shield_clamps_trim_arm_2k.jpg": {
+       "size": 1816942,
+       "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/kite_shield/kite_shield_clamps_trim_arm_2k.jpg",
+       "md5": "c7a5ea496d9629f2ee1f6dfad4103340"
+      },
+      "textures/kite_shield_clamps_trim_diff_2k.jpg": {
+       "size": 1511094,
+       "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/kite_shield/kite_shield_clamps_trim_diff_2k.jpg",
+       "md5": "22d7364864e8c7343d4271bd22dd26d2"
+      },
+      "textures/kite_shield_clamps_trim_nor_gl_2k.jpg": {
+       "size": 1803159,
+       "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/kite_shield/kite_shield_clamps_trim_nor_gl_2k.jpg",
+       "md5": "d490755bed376da3381880bada315149"
+      },
+      "textures/kite_shield_body_diff_2k.jpg": {
+       "size": 2898082,
+       "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/kite_shield/kite_shield_body_diff_2k.jpg",
+       "md5": "7f8a732f5d389e386bd3c5dc8b21fbc6"
+      },
+      "textures/kite_shield_body_arm_2k.jpg": {
+       "size": 2258581,
+       "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/kite_shield/kite_shield_body_arm_2k.jpg",
+       "md5": "a64ca98fec6fbe412840c35bc3fd7418"
+      },
+      "textures/kite_shield_body_nor_gl_2k.jpg": {
+       "size": 3761209,
+       "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/kite_shield/kite_shield_body_nor_gl_2k.jpg",
+       "md5": "5fca3f3a5430fbd8b822d7cdf8e9d1ba"
+      },
+      "kite_shield.bin": {
+       "size": 289804,
+       "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/kite_shield/kite_shield.bin",
+       "md5": "98ad5003efb79db22fa25035fb216565"
+      }
+     }
+    }
+   }
+  }
+ },
+ "clay_plaster": {
+  "Diffuse": {
+   "2k": {
+    "jpg": {
+     "size": 1621557,
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_diff_2k.jpg",
+     "md5": "8e16660ba21ffad2e5fb93282b28015b"
+    }
+   }
+  },
+  "nor_dx": {
+   "2k": {
+    "jpg": {
+     "size": 3202797,
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_nor_dx_2k.jpg",
+     "md5": "d583a62673ffd6098e50c2d4f654bdd8"
+    }
+   }
+  },
+  "arm": {
+   "2k": {
+    "jpg": {
+     "size": 1449174,
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_arm_2k.jpg",
+     "md5": "45214e98f5ccd2a9525b679ef47fbce3"
+    }
+   }
+  }
+ },
+ "approaching_storm": {
+  "hdri": {
+   "4k": {
+    "exr": {
+     "size": 21240772,
+     "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/4k/approaching_storm_4k.exr",
+     "md5": "dc3ac291411fb3eccfe32674d16dc709"
+    }
+   }
+  }
+ }
+}

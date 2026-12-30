@@ -83,7 +83,7 @@ void sums(Bench& b) {
         if (!m || !f) { check(false, "couple inconnu"); continue; }
         const std::string pair = m->name + " et " + f->name;
         check(std::fabs(book.kinship(m->id, f->id) - t["kinship"].num()) < 1e-12, "parenté de " + pair);
-        const Args args = {m->id, f->id, t["pollen"].truthy() ? "1" : "0", t["price"].kind == Json::Number ? std::to_string(static_cast<long long>(t["price"].num())) : ""};
+        const Args args = {m->id, f->id, t["pollen"].truthy() ? "true" : "false", t["price"].kind == Json::Number ? std::to_string(static_cast<long long>(t["price"].num())) : ""};
         for (size_t i = 0; i < 2; ++i) {
             const std::string got = book.why("animal.breed", args, b.now + (i ? 60 : 0)), want = t["why"].items[i].str();
             check(got == want, "accoupler " + pair + " : « " + got + " » au lieu de « " + want + " »");
@@ -377,7 +377,7 @@ void breeding(Bench& b, Json state) {
             if (m.due >= 0) { check(on(v, "Naissance") && !on(v, "Chances"), "une gestation remplace les chances"); continue; }
             check(on(v, "Chances") && v.focus().zone("Robe").count == kRobes, "vingt et une chances affichées");
             const std::string price = f.master.empty() ? "" : std::to_string(f.stud);
-            const std::string why = book.why("animal.breed", {m.id, f.id, "0", price}, b.now);
+            const std::string why = book.why("animal.breed", {m.id, f.id, "false", price}, b.now);
             const auto r = b.press("Couple", 0);
             check(r.empty(), "un couple se confirme");
             // Chaque condition cochée se retrouve dans la raison, et l'inverse.
@@ -390,7 +390,7 @@ void breeding(Bench& b, Json state) {
             check(v.dialog().open && text(v, "Dialogue_Note").find(number(total)) != std::string::npos && text(v, "Couple_00_Texte").find(number(total)) != std::string::npos, "le total est dit avant et pendant");
             b.look("question du couple");
             v.act(Act::Accept);
-            check(is(v.requests(), "animal.breed", {m.id, f.id, "0", price}), "accoupler");
+            check(is(v.requests(), "animal.breed", {m.id, f.id, "false", price}), "accoupler");
             v.answer("animal.breed", true, "");                    // le même couple revient depuis l'autre parent
             ++asked; paid += !price.empty();
         }
@@ -399,7 +399,7 @@ void breeding(Bench& b, Json state) {
 
     // Le pollen change les chances et la demande ; il faut en avoir.
     std::string she;
-    for (auto& a : book.beasts) if (a.female) for (auto& f : book.studs) if (she.empty() && f.family == a.family && book.why("animal.breed", {a.id, f.id, "1", std::to_string(f.stud)}, b.now).empty()) she = a.id;
+    for (auto& a : book.beasts) if (a.female) for (auto& f : book.studs) if (she.empty() && f.family == a.family && book.why("animal.breed", {a.id, f.id, "true", std::to_string(f.stud)}, b.now).empty()) she = a.id;
     check(!she.empty(), "une femelle prête pour un mâle proposé");
     v.show(she); v.turn(2);
     const Beast stud = *book.beast(v.mate());
@@ -410,7 +410,7 @@ void breeding(Bench& b, Json state) {
     for (auto& row : moved.find("saillies")->items) if (row["id"].str() == stud.id) row.set("stud", amount(double(stud.stud + 500)));
     v.feed("etat", moved);
     v.act(Act::Accept);
-    check(is(v.requests(), "animal.breed", {she, stud.id, "1", stud.master.empty() ? "" : std::to_string(stud.stud)}), "le prix envoyé est celui de la question");
+    check(is(v.requests(), "animal.breed", {she, stud.id, "true", stud.master.empty() ? "" : std::to_string(stud.stud)}), "le prix envoyé est celui de la question");
     moved.find("sac")->fields.erase(std::remove_if(moved.find("sac")->fields.begin(), moved.find("sac")->fields.end(), [&](const auto& kv) { return kv.first == book.rules.pollen; }), moved.find("sac")->fields.end());
     v.feed("etat", moved); v.show(she); v.turn(2);
     check(style(v, "Pollen_00_Case") == "Non", "sans pollen, la case se décoche");
@@ -424,6 +424,13 @@ void breeding(Bench& b, Json state) {
     v.show(mother); v.turn(2);
     check(on(v, "Naissance_Temps") && style(v, "Couple_00_Fond") == "Eteint", "elle attend");
     check(b.press("Couple", 0).empty() && text(v, "Avis") == "Ce n’est pas encore l’heure", "trop tôt");
+    Json barn = state;                                           // déplacée à l'écurie, elle y met bas : les places comptées sont celles de l'écurie
+    pick(barn, "betes", [&](const Json& a) { return a["id"].str() == mother; })->set("pen", Json());
+    barn.find("lieux")->items[0].set("places", amount(99));
+    v.feed("etat", barn); v.show(mother); v.turn(2); b.look("elle attend à l'écurie");
+    const Place* stable = book.place("");
+    check(text(v, "Naissance_Texte").find("à l’écurie, il en reste " + std::to_string(stable->places - stable->used)) != std::string::npos && style(v, "Commun_03_Texte") != "Mauvais", "les places de l'écurie : " + text(v, "Naissance_Texte"));
+    v.feed("etat", state);
     v.clock(static_cast<long long>((due - 1) * 3600)); b.look("une heure avant");
     check(text(v, "Couple_00_Texte").find("1\u00A0h") != std::string::npos, "une heure avant : " + text(v, "Couple_00_Texte"));
     v.clock(static_cast<long long>(std::ceil(due * 3600)) + 1); b.look("à l'heure");
@@ -477,7 +484,7 @@ void answers(Bench& b, const Json& state) {
     v.show(ripe); v.turn(1); b.go("Forme", form);
     twice("muer", [&] { b.go("Muer", 0); v.act(Act::Accept); agree(); }, book.mine(ripe)->name + " devient " + book.family(*book.mine(ripe)).forms[size_t(form)].name + ".");
     std::string she;
-    for (auto& a : book.beasts) if (a.female) for (auto& f : book.studs) if (she.empty() && f.family == a.family && book.why("animal.breed", {a.id, f.id, "0", std::to_string(f.stud)}, now).empty()) she = a.id;
+    for (auto& a : book.beasts) if (a.female) for (auto& f : book.studs) if (she.empty() && f.family == a.family && book.why("animal.breed", {a.id, f.id, "false", std::to_string(f.stud)}, now).empty()) she = a.id;
     v.show(she); v.turn(2);
     twice("accoupler", [&] { b.go("Couple", 0); v.act(Act::Accept); agree(); }, book.mine(she)->name + " attend un petit.");
 
@@ -485,11 +492,70 @@ void answers(Bench& b, const Json& state) {
     v.clock(clock += 60);
     b.go("Couple", 0);
     v.act(Act::Accept); check(v.dialog().open, "question ouverte");
-    v.left(); check(!v.dialog().open && !on(v, "Avis"), "l'écran caché, la question se ferme"); v.opened();
+    v.away(); check(!v.dialog().open && !on(v, "Avis"), "l'écran caché, la question se ferme"); v.opened();
     v.show(dirty); v.turn(0); b.go("Geste", 1); v.act(Act::Accept); check(on(v, "Choisir"), "choix ouvert");
-    v.left(); v.opened(); check(!on(v, "Choisir") && v.focus().on("Geste", 1), "l'écran rouvert retrouve la page, sans panneau"); b.look("rouvert");
+    v.away(); v.opened(); check(!on(v, "Choisir") && v.focus().on("Geste", 1), "l'écran rouvert retrouve la page, sans panneau"); b.look("rouvert");
     v.feed("etat", state);
     v.clock(static_cast<long long>(b.c.data["heure"].num()));
+}
+
+// ---------------------------------------------------------------- Au relais, et l'enclos qu'un rang ne permet plus
+
+void shelter(Bench& b, const Json& state) {
+    Mounts& v = b.v;
+    const HerdBook& book = v.book();
+    const Json& trial = b.c.data["epreuves"]["relais"];
+    Json moved = state;
+    moved.set("betes", trial["betes"]); moved.set("lieux", trial["lieux"]);
+    check(v.feed("etat", moved), "relais : état lisible");
+    int waiting = 0, locked = 0;
+    for (auto& t : trial["gestes"].items) {
+        const Args args = texts(t.items[1]);
+        const std::string got = book.why(t.items[0].str(), args, b.now), want = t.items[2].str();
+        check(got == want, "relais, " + t.items[0].str() + said(args) + " : « " + got + " » au lieu de « " + want + " »");
+        waiting += want.find("Il t’attend au relais") == 0; locked += want == "Cet enclos n’est pas à toi";
+    }
+    check(waiting > 20 && locked > 4, "des refus au relais et devant l'enclos fermé : " + std::to_string(waiting) + ", " + std::to_string(locked));
+
+    const Place* relay = book.place(kRelay);
+    check(relay && relay->used == 3 && v.visit(kRelay) && v.page() == Mounts::kPen && v.focus().on("Ligne", 0), "le relais vient en tête de liste");
+    b.look("relais");
+    check(!on(v, "Objet_00") && is(b.press("Poser", 0), "ouvrir_ecran", {"Domaines"}), "le relais renvoie aux domaines");
+    std::string first;
+    int expecting = 0;
+    for (auto& a : book.beasts) {
+        if (!a.away) continue;
+        if (first.empty()) first = a.id;
+        v.show(a.id); v.turn(0); b.look("au relais");
+        check(on(v, "Bandeau") && text(v, "Bandeau_Texte") == "Attend au relais une place", "le portrait le dit : " + a.name);
+        const Life now = book.life(a, b.now), later = book.life(a, b.now + 500);
+        check(now.gauges == later.gauges && now.growth == later.growth && now.product == later.product, "au relais, le temps s'arrête");
+        for (int g : {0, 1, 2, 4, 5}) check(b.press("Geste", g).empty() && !on(v, "Choisir") && text(v, "Avis") == spaced(book.why("animal.care", {a.id}, b.now)), "rien avant de lui faire une place");
+        b.press("Geste", 3); b.look("faire une place");
+        const auto options = v.options();
+        check(on(v, "Choisir") && std::count(options.begin(), options.end(), "") == 1 && std::count(options.begin(), options.end(), kRelay) == 0, "on lui propose l'écurie et les enclos, jamais le relais");
+        const bool bare = std::all_of(a.gear.begin(), a.gear.end(), [](const std::string& g) { return g.empty(); }) && a.skin.empty() && a.due < 0;
+        v.act(Act::Back); v.turn(0); b.look("relâcher au relais");
+        check(bare == book.why("animal.release", {a.id}, b.now).empty() && text(v, "Geste_06_Texte") != "Attend au relais", "relâcher reste permis au relais, et dit sa vraie raison : " + text(v, "Geste_06_Texte"));
+        for (int page = 1; page < Mounts::kTabs; ++page) { v.turn(page); b.look("au relais, page " + std::to_string(page)); }
+        if (a.due >= 0) { v.turn(2); check(text(v, "Naissance_Texte").find("Rien ne naît au relais") != std::string::npos, "une mère au relais doit d'abord avoir une place"); ++expecting; }
+    }
+    check(expecting == 1, "une mère attend au relais");
+    // Une place libre : la demande part.
+    Json roomy = moved;
+    roomy.find("lieux")->items[0].set("places", amount(99));
+    v.feed("etat", roomy); v.show(first); v.turn(0); b.press("Geste", 3);
+    const auto options = v.options();
+    check(is(b.press("Choix", int(std::find(options.begin(), options.end(), "") - options.begin())), "animal.move", {first, ""}), "du relais à l'écurie");
+    // L'enclos fermé garde ses animaux à l'écran, mais n'accepte ni objet ni visiteur.
+    for (auto& p : book.places) {
+        if (p.open) continue;
+        v.visit(p.id); b.look("enclos fermé");
+        check(b.press("Poser", 0).empty() && !on(v, "Choisir") && text(v, "Avis") == "Cet enclos n’est pas à toi", "rien à poser dans un enclos fermé");
+        check(std::any_of(book.beasts.begin(), book.beasts.end(), [&](const Beast& a) { return a.pen == p.id; }), "ses animaux restent visibles");
+    }
+    v.feed("etat", state);
+    check(!book.place(kRelay), "sans personne au relais, il disparaît");
 }
 
 // ---------------------------------------------------------------- Vides, extrêmes, guilde
@@ -593,6 +659,7 @@ void mounts(const Case& c) {
     requests(b, c.data["etat"]);
     breeding(b, c.data["etat"]);
     answers(b, c.data["etat"]);
+    shelter(b, c.data["etat"]);
     edges(b, c.data["etat"]);
 
     std::mt19937 dice(c.seed);
@@ -604,6 +671,7 @@ void mounts(const Case& c) {
         const unsigned r = unsigned(dice() % 60);
         if (r == 0) b.v.feed("etat", c.data["etat"]);
         else if (r == 1) { Json few = c.data["etat"]; few.find("betes")->items.resize(dice() % 4); b.v.feed("etat", few); }
+        else if (r == 7) { Json moved = c.data["etat"]; moved.set("betes", c.data["epreuves"]["relais"]["betes"]); moved.set("lieux", c.data["epreuves"]["relais"]["lieux"]); b.v.feed("etat", moved); }
         else if (r < 6) { clock += static_cast<long long>(dice() % 90000); b.v.clock(clock); }
         else if (r == 6) b.v.answer("animal.birth", false, "Fais d’abord de la place");
     });

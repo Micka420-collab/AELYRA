@@ -4,6 +4,7 @@
 // chaque pas est refait avec la même allure et le même élan. L'esquive naît chez le joueur : elle voyage dans ses pas. Tout le
 // reste naît sur le serveur (ralenti d'une incantation, projection, charge) : il part sous forme d'ordre numéroté, le joueur
 // l'applique au début d'un pas, et ce pas porte le numéro. Le serveur l'applique au même pas, ou de lui-même passé un court délai.
+// Deux ordres gardent leur écart : un joueur ne peut pas appliquer d'un coup un ralentissement et sa fin.
 //
 // Un élan est une vitesse imposée pendant un temps donné, sans source de root motion : celles d'Unreal ne démarrent pas au même
 // instant des deux côtés quand elles se suivent.
@@ -24,6 +25,7 @@ struct FAelyraOrder
 	UPROPERTY() float Sprint = 1;    // multiplicateur
 	UPROPERTY() FVector_NetQuantize10 Push = FVector_NetQuantize10(ForceInitToZero);  // cm/s
 	UPROPERTY() float Duration = 0;  // zéro : pas d'élan
+	UPROPERTY() float After = 0;     // secondes écoulées depuis l'ordre précédent
 };
 
 struct FAelyraMoveData : public FCharacterNetworkMoveData
@@ -84,6 +86,7 @@ public:
 	UFUNCTION(Client, Reliable) void ClientOrder(const FAelyraOrder& Order);
 
 	virtual void BeginPlay() override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual float GetMaxSpeed() const override;
 	virtual bool CanAttemptJump() const override;
 	virtual void CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration) override;
@@ -105,8 +108,12 @@ private:
 	uint8 bSprint : 1;
 	FAelyraGait Gait;
 	float LungeShare = 0;                // part de ce pas couverte par l'élan
-	TArray<TPair<double, FAelyraOrder>> Orders;  // donnés, pas encore appliqués, et l'heure où ils ont été donnés
+	TArray<TPair<double, FAelyraOrder>> Orders;  // pas encore appliqués, et l'heure où ils ont été donnés ou reçus
 	FAelyraOrder Given;                  // serveur : dernier ordre donné
+	double GivenAt = -1;                 // serveur : son heure
+	double Allowed = 0;                  // serveur : heure du dernier pas de zone
+	double Clock = 0;                    // temps de pas vécu depuis le début, le même chez le joueur et chez le serveur
+	double Taken = 0;                    // `Clock` au dernier ordre appliqué
 	uint8 LastDodge = 0;                 // serveur : dernière esquive jugée, acceptée ou non
 	uint8 SentOrder = 0;                 // client : dernier ordre annoncé au serveur
 	double FaceUntil = 0;
@@ -119,7 +126,8 @@ private:
 	void Give(FAelyraOrder Order);
 	void Obey(uint8 Upto);
 	void Take(const FAelyraOrder& Order);
-	void TakeAll();
+	void TakeNext();
+	bool IsDue(double Slack) const;      // le premier ordre en attente a laissé au précédent le temps qui lui revient
 	void BeginLunge(const FVector& Push, float Duration, bool bIsDodge);
 	FVector Exit() const;                // vitesse au sortir d'un élan
 	UFUNCTION(Client, Reliable) void ClientDodgeRefused(uint8 Number);

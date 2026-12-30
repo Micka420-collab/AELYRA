@@ -15,6 +15,7 @@ namespace aelyra::ui::herd {                                      // des noms co
 inline constexpr int kGauges = 4, kAptitudes = 4, kStrains = 6, kForms = 4, kGear = 3;
 inline constexpr int kRobes = kStrains * (kStrains + 1) / 2;       // six robes pures et quinze mêlées
 enum Gauge : int { kSatiety, kRest, kTrust, kSpark };
+inline constexpr const char* kRelay = "relais";                     // où attend un animal sans place : le serveur n'en fait pas un lieu
 using Four = std::array<double, 4>;
 using Coat = std::array<int, 2>;                                   // rangs des deux souches, de 0 à 5
 
@@ -64,7 +65,7 @@ struct HerdRules {
 
 struct Beast {
     std::string id, name, family, form, skin, pen, listed, unique, master, mother, father;   // master : éleveur, si ce n'est pas toi
-    bool female = false, bound = false, guild = false, decides = true;                       // decides : droit de le proposer ou de le relâcher
+    bool female = false, bound = false, guild = false, away = false, decides = true;         // away : au relais ; decides : droit de le proposer ou de le relâcher
     Coat coat{};
     std::array<std::array<int, 2>, kAptitudes> genes{};
     std::map<std::string, bool> marks;                             // vrai : vécue ; faux : héritée
@@ -79,8 +80,10 @@ struct Place {                                                     // l'écurie 
     std::string id, name, kind;
     int places = 0, used = 0, objects = 0;
     double at = 0;
-    bool guild = false;
+    bool guild = false, open = true;                               // open : ton rang te laisse t'en servir
     std::vector<PenThing> things;
+    bool relay() const { return id == kRelay; }
+    bool bare() const { return id.empty() || relay(); }            // ni objets, ni récolte, ni portée
 };
 struct Kin { std::string mother, father, name, family; int order = 0; bool female = false, known = false; Coat coat{}; };   // known : encore au monde
 
@@ -100,6 +103,8 @@ struct HerdBook {
     const Beast* beast(const std::string& id) const;               // les tiens d'abord ; nul si inconnu
     const Beast* mine(const std::string& id) const;
     const Place* place(const std::string& id) const;
+    std::string home(const Beast& a) const { return a.away ? kRelay : a.pen; }   // le lieu où il est
+    void gather();                                                 // ajoute le relais si quelqu'un y attend, le retire sinon
     const Family& family(const Beast& a) const { return rules.family(a.family); }
     long long held(const std::string& item) const;
 

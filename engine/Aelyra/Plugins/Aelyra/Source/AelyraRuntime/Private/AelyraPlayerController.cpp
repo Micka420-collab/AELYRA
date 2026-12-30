@@ -45,6 +45,10 @@ void AAelyraPlayerController::SpawnPlayerCameraManager()
 	if (PlayerCameraManager) PlayerCameraManager->bUseClientSideCameraUpdates = false;
 }
 
+// Un client peut demander une caméra fixe : le serveur continuerait de lui envoyer l'endroit d'où il est parti. Ni ce mode ni les
+// autres ne servent ici.
+void AAelyraPlayerController::ServerCamera_Implementation(FName) {}
+
 void AAelyraPlayerController::AcknowledgePossession(APawn* Body)
 {
 	Super::AcknowledgePossession(Body);
@@ -168,20 +172,25 @@ TArray<AAelyraBody*> AAelyraPlayerController::Foes() const
 	return Out;
 }
 
-// Joueur qu'une aide vise : celui sous le regard, un joueur à terre d'abord.
-AAelyraBody* AAelyraPlayerController::Friend(float Range) const
+// Joueur qu'une aide vise : celui sous le regard. Un joueur à terre passe d'abord si la technique relève, et ne compte pas sinon.
+AAelyraBody* AAelyraPlayerController::Friend(float Range, bool bRevives) const
 {
 	const AAelyraBody* Mine = Hero();
-	if (!Mine) return nullptr;
+	const UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
+	if (!Mine || !Zone) return nullptr;
 	AAelyraBody* Best = nullptr;
-	double High = .9;  // à moins de 25 degrés du regard ; un joueur à terre passe devant tous les autres
+	double High = .9;  // à moins de 25 degrés du regard
 	const FVector From = Mine->GetActorLocation(), Eyes = GetControlRotation().Vector().GetSafeNormal2D();
 	for (TActorIterator<AAelyraCharacter> It(GetWorld()); It; ++It)
 	{
 		const FVector Gap = It->GetActorLocation() - From;
 		const double Facing = FVector::DotProduct(Gap.GetSafeNormal2D(), Eyes);
-		const double Score = Facing + (It->GetCombat()->bAlive ? 0 : 1);
-		if (*It == Mine || !It->GetCombat()->Id || Facing < .9 || Gap.Size2D() > Range || Score <= High) continue;
+		const bool bDown = !It->GetCombat()->bAlive;
+		const double Score = Facing + (bDown ? 1 : 0);
+		if (*It == Mine || !It->GetCombat()->Id || Facing < .9 || Gap.Size2D() > Range || Score <= High || (bDown && !bRevives)) continue;
+		// Derrière un mur ou à un autre étage, le serveur refuserait : autant se soigner soi-même. Mais relever ne se fait pas sur
+		// soi, et un refus vaut mieux que la recharge perdue.
+		if (!bRevives && !Zone->Reaches(Mine->Feet(), It->Feet())) continue;
 		High = Score;
 		Best = *It;
 	}
@@ -224,11 +233,18 @@ void AAelyraPlayerController::UseSlot(int32 Slot)
 	{
 		// Une aide ne vise jamais une créature. Sans personne en vue, elle est pour soi.
 		AAelyraBody* Chosen = Cast<AAelyraCharacter>(Target.Get());
-		Mine->GetCombat()->UseAbility(Id, Chosen ? Chosen : Friend(View->Range));
+		if (Chosen && !Chosen->GetCombat()->bAlive && !View->bRevives) Chosen = nullptr;
+		Mine->GetCombat()->UseAbility(Id, Chosen ? Chosen : Friend(View->Range, View->bRevives));
 		return;
 	}
 	if (!GetTarget()) NextTarget();
 	AAelyraBody* Foe = GetTarget();
+	// Un joueur choisi pour l'aider reste choisi, mais les coups vont à la créature devant soi.
+	if (const AAelyraCreature* Beast = Cast<AAelyraCreature>(Foe); Foe && (!Beast || Beast->IsAlly()))
+	{
+		const TArray<AAelyraBody*> Near = Foes();
+		Foe = Near.IsEmpty() ? nullptr : Near[0];
+	}
 	FVector Point;
 	// Une zone vise la cible si elle est à portée, sinon le sol sous le regard. Sans cible, un coup part devant soi.
 	if (Foe && (!View || !View->bAimed || FVector::Dist2D(Foe->Feet(), Mine->Feet()) <= View->Range)) Mine->GetCombat()->UseAbility(Id, Foe);

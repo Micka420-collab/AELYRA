@@ -18,6 +18,8 @@
     "disable": "immediate",
     "former_ally_s": 60,
     "entry_protection_s": 15,
+    "entry_protection_every_s": 300,
+    "entry_protection_calm_s": 60,
     "text": "Deux coéquipiers ne se blessent que si chacun l’a activé. Couper la protection prend dix secondes hors combat, la remettre est immédiat."
   },
   "houses": [
@@ -484,7 +486,7 @@
         "vesperine"
       ],
       "specialties": [
-        "rib_bread",
+        "pen_shelter",
         "rib_chest",
         "astral_chair"
       ],

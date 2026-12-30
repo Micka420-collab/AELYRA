@@ -105,7 +105,7 @@ Une personne compte pour une voix, et le vote ne dépend pas de la faction. La p
 
 ## Ce qui change d'une personne à l'autre
 
-- Un personnage joue 125 quêtes dans l'année sur les 160 écrites. Les autres suivent une voie, une conviction ou une issue différente.
+- Un personnage joue 125 quêtes dans l'année sur les 160 écrites. Les autres suivent une voie, une conviction ou une issue différente. Qui change de camp à la semaine 18, la dernière fois où c'est possible, en joue 127 : l'accueil et la première mission de son nouveau camp s'y ajoutent.
 - Chaque choix de quête est rappelé plus tard par quelqu'un. Un contrôle automatique refuse un choix que rien ne rappelle.
 - Treize noms sont à rendre. Chacun dépend d'une quête, et la seconde fête des marées compte les lanternes.
 - L'or et le nombre d'objets sont les mêmes pour toutes les branches : personne ne choisit pour la récompense.

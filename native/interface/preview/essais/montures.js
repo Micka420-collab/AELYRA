@@ -1,4 +1,6 @@
 // Essai des montures : soins, harnais, mues, enclos et naissances selon tools/estate/herd.py, tirages au sort compris.
+import { lire, malNomme } from "../formes.js";
+
 class Refus extends Error {}
 const exige = (vrai, raison) => { if (!vrai) throw new Refus(raison); };
 const JAUGES = ["satiety", "rest", "trust", "spark"];
@@ -38,14 +40,21 @@ export default {
     const net = v => Math.floor(v * 1e4 + .5) / 1e4, { betes, saillies, lieux } = this.etat;
     return {
       or: jeu.monde.or, sac: jeu.monde.sac, tirage: this.srv.tirage, serie: this.srv.serie,
-      animaux: Object.fromEntries([...betes, ...saillies].map(a => [a.id, [a.name, a.sex, a.coat, a.genes, a.marks, JAUGES.map(g => net(a.gauges[g])), net(a.growth), a.xp, a.form, a.gear, a.skin, a.pen, a.litters, net(a.ready),
+      animaux: Object.fromEntries([...betes, ...saillies].map(a => [a.id, [a.name, a.sex, a.coat, a.genes, a.marks, JAUGES.map(g => net(a.gauges[g])), net(a.growth), a.xp, a.form, a.gear, a.skin, a.pen, a.away, a.litters, net(a.ready),
         a.due === null ? null : net(a.due), a.cared, net(a.product), a.stud, a.parents, a.generation, net(a.inbreeding), a.ancestral, a.bound]])),
       enclos: Object.fromEntries(lieux.filter(p => p.id).map(p => [p.id, [net(p.at), p.used, p.things.map(t => [t.id, t.item, net(t.life)])]])),
     };
   },
   panneau(jeu, boite) {
-    boite.innerHTML = `<div class="rang"><button data-h="1">Une heure plus tard</button><button data-h="24">Un jour plus tard</button><button id="caisse">Recevoir une caisse d’éleveur</button></div>`;
+    boite.innerHTML = `<div class="rang"><button data-h="1">Une heure plus tard</button><button data-h="24">Un jour plus tard</button><button id="caisse">Recevoir une caisse d’éleveur</button></div>
+      <div class="rang"><button id="relais">Quitter une guilde : un animal part au relais</button></div>`;
     for (const b of boite.querySelectorAll("[data-h]")) b.onclick = () => { jeu.avancer(3600 * +b.dataset.h); jeu.dire(+b.dataset.h > 1 ? "Un jour a passé." : "Une heure a passé."); };
+    boite.querySelector("#relais").onclick = () => {        // comme Herd.sent_away
+      const a = this.etat.betes.find(x => x.pen && !x.guild && !x.away);
+      if (!a) return jeu.dire("Aucun animal ne vit plus dans un enclos.");
+      this.temps(jeu); this.poser(a); Object.assign(a, { pen: null, stud: null, away: true });
+      this.revenir(jeu); jeu.montrer(); jeu.dire(`${a.name || "Un animal"} attend maintenant au relais.`);
+    };
     boite.querySelector("#caisse").onclick = () => {
       const { sac } = jeu.monde, utiles = [...Object.keys(this.r.repas), ...Object.keys(this.r.objets), ...Object.keys(this.r.harnais), ...Object.keys(this.r.articles).filter(i => /^molt_(shard|heart)_/.test(i)), this.r.m.evolution.revert_item, this.r.m.strains.pollen_item];
       for (const id of utiles) sac[id] = (sac[id] || 0) + (this.r.repas[id] ? 10 : 1);
@@ -55,47 +64,54 @@ export default {
 
   // -------------------------------------------------------------- Le temps, comme Herd.settle et Herd._pass_time
   effet(a, nom) { return Object.keys(a.marks).reduce((v, m) => v * (this.r.marques[m].effect[nom] ?? 1), 1); },
-  vieillir(a, gains) {
-    const { b } = this.r, maintenant = this.srv.maintenant, heures = maintenant - a.at;
+  vieillir(a, vitesses, fin) {                              // à vitesse constante : regarder mille fois ou une seule donne le même animal
+    const { b } = this.r, heures = fin - a.at, espece = this.r.especes[a.family], eveil = this.effet(a, "spark_mult"), faim = b.hungry_below;
     if (heures <= 0) return;
-    const avant = a.gauges.satiety, eveil = this.effet(a, "spark_mult"), espece = this.r.especes[a.family];
+    let nourri = 0;
     for (const [cle, g] of Object.entries(b.gauges)) {
-      const nature = cle !== "rest" || a.pen ? g.per_h * heures : g.per_h * heures / 2, gain = (gains[cle] || 0) * (cle === "spark" ? eveil : 1);
-      a.gauges[cle] = Math.min(100, Math.max(Math.min(g.floor, a.gauges[cle]), a.gauges[cle] + nature + gain));
+      const avant = a.gauges[cle], pente = g.per_h * (cle === "rest" && !a.pen ? this.r.fixe.stable_rest : 1) + (vitesses[cle] || 0) * (cle === "spark" ? eveil : 1);
+      a.gauges[cle] = Math.min(100, Math.max(Math.min(g.floor, avant), avant + pente * heures));
+      if (cle !== "satiety") continue;
+      const passe = pente ? Math.min(heures, Math.max(0, (faim - avant) / pente)) : 0;
+      nourri = pente < 0 ? passe : pente > 0 ? heures - passe : avant >= faim ? heures : 0;
     }
-    const apres = a.gauges.satiety, faim = b.hungry_below;
-    const nourri = Math.min(avant, apres) >= faim ? 1 : Math.max(avant, apres) < faim ? 0 : Math.abs(Math.max(avant, apres) - faim) / Math.abs(avant - apres);
-    const allure = nourri + (1 - nourri) * b.hungry_growth_mult, adulte = this.adulte(a);
-    a.growth += heures * allure;
-    if (adulte && a.pen) a.product = Math.min(espece.product.store_max, a.product + heures * allure / espece.product.every_h);
-    a.at = maintenant;
+    const avant = a.growth;
+    a.growth += nourri + (heures - nourri) * b.hungry_growth_mult;
+    if (a.pen) a.product = Math.min(espece.product.store_max, a.product + Math.max(0, a.growth - Math.max(avant, espece.growth_h)) / espece.product.every_h);
+    a.at = fin;
   },
   poser(a) {
-    const lieu = a.pen && this.etat.lieux.find(p => p.id === a.pen);
-    if (!lieu) { this.vieillir(a, {}); return; }
-    const heures = this.srv.maintenant - lieu.at, gains = {};
+    const { maintenant } = this.srv, lieu = a.pen && this.etat.lieux.find(p => p.id === a.pen);
+    if (a.away) { a.at = maintenant; return; }
+    if (!lieu) { this.vieillir(a, {}, maintenant); return; }
+    const heures = maintenant - lieu.at;
     if (heures <= 0) return;
-    for (const t of lieu.things) { const o = this.r.objets[t.item]; gains[o.gauge] = (gains[o.gauge] || 0) + o.per_h * Math.min(t.life, heures); }
-    for (const x of this.etat.betes) if (x.pen === a.pen) this.vieillir(x, gains);
+    const bouts = [...new Set(lieu.things.map(t => t.life).filter(v => v > 0 && v < heures))].sort((x, y) => x - y).concat(heures).map(bout => {
+      const vitesses = {};
+      for (const t of lieu.things) if (t.life >= bout) { const o = this.r.objets[t.item]; vitesses[o.gauge] = (vitesses[o.gauge] || 0) + o.per_h; }
+      return [maintenant - (heures - bout), vitesses];
+    });
+    for (const x of this.etat.betes) if (x.pen === a.pen) for (const [fin, vitesses] of bouts) this.vieillir(x, vitesses, fin);
     for (const t of lieu.things) t.life = Math.max(0, t.life - heures);
-    lieu.at = this.srv.maintenant;
+    lieu.at = maintenant;
   },
   poserLieu(lieu) { const ici = this.etat.betes.find(a => a.pen === lieu.id); if (ici) this.poser(ici); else lieu.at = this.srv.maintenant; },
 
   // -------------------------------------------------------------- Lecture
   adulte(a) { return a.growth >= this.r.especes[a.family].growth_h; },
   niveau(a) { return Math.min(this.r.m.level_max, Math.max(1, Math.trunc((a.xp / this.r.m.xp_square) ** .5))); },
-  ecurie() { return this.r.b.stable_places - this.etat.betes.filter(a => !a.guild && !a.pen && !a.listed).reduce((n, a) => n + this.r.especes[a.family].places, 0); },
+  ecurie() { return this.r.b.stable_places - this.etat.betes.filter(a => !a.guild && !a.pen && !a.listed && !a.away).reduce((n, a) => n + this.r.especes[a.family].places, 0); },
   reste(id) { return this.etat.lieux.find(p => p.id === id).places - this.etat.betes.filter(a => a.pen === id).reduce((n, a) => n + this.r.especes[a.family].places, 0); },
-  mien(id, decide = false) {
+  mien(id, decide = false, relais = false) {
     const a = this.etat.betes.find(x => x.id === id);
     if (!a) exige(this.etat.saillies.some(x => x.id === id), "Animal inconnu");
     exige(a && !(decide && a.locked), "Cet animal n’est pas à toi");
     exige(!a.listed, "Cet animal est en vente");
+    exige(relais || !a.away, "Il t’attend au relais : fais-lui d’abord une place à l’écurie ou dans un enclos");
     this.poser(a);
     return a;
   },
-  enclos(id) { const p = id && this.etat.lieux.find(x => x.id === id); exige(p, "Enclos inconnu"); return p; },
+  enclos(id) { const p = id && this.etat.lieux.find(x => x.id === id); exige(p, "Enclos inconnu"); exige(!p.closed, "Cet enclos n’est pas à toi"); return p; },
   parente(x, y) {
     const memo = new Map(), arbre = this.etat.lignees;
     const va = (a, b, n) => {
@@ -111,7 +127,7 @@ export default {
   },
 
   // -------------------------------------------------------------- Gestes
-  tire() { let x = this.srv.tirage; x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; this.srv.tirage = x; return x / 4294967296; },
+  tire() { return this.d.serveur.tirages[(this.srv.tirage++ - this.d.serveur.tirage) % this.d.serveur.tirages.length]; },   // le hasard du serveur est secret : la page en reçoit la suite
   gagne(a, gains) {
     if ("trust" in gains) for (const m of Object.keys(a.marks)) gains.trust *= this.r.marques[m].effect.trust_mult ?? 1;
     for (const [cle, v] of Object.entries(gains)) a.gauges[cle] = Math.min(100, Math.max(0, a.gauges[cle] + v));
@@ -143,8 +159,8 @@ export default {
 
   gestes: {
     "animal.name"(jeu, [id, nom]) {
-      const net = nom.normalize("NFC"), lettres = [...net], { name_low, name_high } = this.r.fixe;
-      exige(lettres.length >= name_low && lettres.length <= name_high && net === net.trim().split(/\s+/u).join(" ") && lettres.every(c => /[\p{L}\p{N}]/u.test(c) || " -’'".includes(c)) && lettres.some(c => /\p{L}/u.test(c)), "Nom invalide");
+      const net = nom.normalize("NFC"), tort = malNomme(net, this.r.fixe.name_low, this.r.fixe.name_high);
+      exige(!tort, tort);
       this.mien(id).name = net;
     },
     "animal.care"(jeu, [id]) {
@@ -166,7 +182,7 @@ export default {
       this.rendre(jeu, a, this.r.especes[a.family].product.item_id, n); a.product -= n;
     },
     "animal.move"(jeu, [id, vers]) {
-      const a = this.mien(id), taille = this.r.especes[a.family].places;
+      const a = this.mien(id, false, true), taille = this.r.especes[a.family].places;
       if (!vers) {
         exige(!a.guild, "Un animal de guilde reste à l’enclos");
         exige(this.ecurie() >= taille, "Ton écurie est pleine");
@@ -177,7 +193,7 @@ export default {
         exige(a.pen !== vers, "Il y est déjà");
         exige(this.reste(vers) >= taille, "Cet enclos est plein");
       }
-      a.pen = vers || null;
+      a.pen = vers || null; a.away = false;
     },
     "animal.evolve"(jeu, [id, voie]) {
       const a = this.mien(id), regle = this.r.m.evolution, la = this.r.formes[a.form], palier = la ? la.tier + 1 : 1;
@@ -207,14 +223,14 @@ export default {
     },
     "animal.undress"(jeu, [id]) { this.devetir(jeu, this.mien(id)); },
     "animal.stud"(jeu, [id, prix]) {
-      const a = this.mien(id, true), n = prix === "" ? null : Number(prix);
+      const a = this.mien(id, true);
       exige(a.sex === "M", "Seul un mâle peut être proposé");
       exige(!a.bound, "Il t’a suivi dans l’histoire : ses saillies ne se vendent pas");
-      exige(n === null || (Number.isInteger(n) && n >= 1 && n <= this.r.fixe.stud_max), "Quantité invalide");
-      a.stud = n;
+      exige(prix === null || prix >= 1, "Quantité invalide");
+      a.stud = prix;
     },
     "animal.release"(jeu, [id]) {
-      const a = this.mien(id, true);
+      const a = this.mien(id, true, true);
       exige(!a.unique, "Il n’y en a qu’un sur ce serveur : il reste avec toi");
       exige(!Object.keys(a.gear).length && !a.skin && a.due === null, "Retire d’abord son équipement et attends les naissances");
       this.etat.betes.splice(this.etat.betes.indexOf(a), 1);
@@ -227,8 +243,8 @@ export default {
       exige(p.things.length < p.objects, "Il n’y a plus de place pour un objet");
       this.prendre(jeu, objet); p.things.push({ id: `o${++this.srv.serie}`, item: objet, life: r.life_h });
     },
-    "animal.breed"(jeu, [mere, pere, pollen, saillie]) {
-      const m = this.mien(mere), prix = saillie === "" || saillie === undefined ? null : Number(saillie), c = this.r.b.breed;
+    "animal.breed"(jeu, [mere, pere, pollen = false, prix = null]) {
+      const m = this.mien(mere), c = this.r.b.breed;
       let f;
       if (prix === null) f = this.mien(pere);
       else {
@@ -239,15 +255,16 @@ export default {
       }
       exige(m.family === f.family, "Ils sont d’espèces différentes");
       exige(m.pen, "La femelle doit être dans un enclos");
+      this.enclos(m.pen);
       exige(prix !== null || m.pen === f.pen, "Ils doivent partager un enclos");
       this.fertile(m, "F"); this.fertile(f, "M");
       const parente = this.parente(m.id, f.id);
       exige(parente <= c.kinship_max, "Ils sont trop proches parents");
       this.payer(jeu, c.fee_gold);
       if (prix !== null && f.master) this.payer(jeu, prix);
-      if (pollen === "1") this.prendre(jeu, this.r.m.strains.pollen_item);
+      if (pollen) this.prendre(jeu, this.r.m.strains.pollen_item);
       const petits = [];
-      for (let n = this.tire() < c.twin_chance ? 2 : 1; n > 0; n--) petits.push(this.concevoir(m, f, parente, pollen === "1"));
+      for (let n = this.tire() < c.twin_chance ? 2 : 1; n > 0; n--) petits.push(this.concevoir(m, f, parente, pollen));
       m.due = this.srv.maintenant + this.r.especes[m.family].gestation_h; this.srv.a_naitre[m.id] = petits;
       for (const a of [m, f]) { a.litters++; a.ready = this.srv.maintenant + c.cooldown_h; this.gagne(a, Object.fromEntries(Object.entries(c.cost).map(([k, v]) => [k, -v]))); }
     },
@@ -259,7 +276,7 @@ export default {
         const sex = this.tire() < .5 ? "F" : "M", id = `a${++this.srv.serie}`, maintenant = this.srv.maintenant;
         this.etat.betes.push({
           ...structuredClone(y), id, name: null, family: m.family, sex, master: null, guild: m.guild, locked: m.locked, gauges: Object.fromEntries(Object.entries(this.r.b.gauges).map(([k, g]) => [k, g.start])),
-          at: maintenant, growth: 0, xp: 0, form: null, gear: {}, skin: null, pen: m.pen, litters: 0, ready: 0, due: null, cared: [0, 0], product: 0, listed: null, stud: null, unique: null,
+          at: maintenant, growth: 0, xp: 0, form: null, gear: {}, skin: null, pen: m.pen, away: false, litters: 0, ready: 0, due: null, cared: [0, 0], product: 0, listed: null, stud: null, unique: null,
         });
         this.etat.lignees[id] = { mother: y.parents[0], father: y.parents[1], order: this.srv.rang++ };
       }
@@ -275,9 +292,11 @@ export default {
   repondre(jeu, verbe, args) {
     const geste = this.gestes[verbe];
     if (!geste) return undefined;
+    const lus = lire(this.srv.formes[verbe], args, this.r.fixe.stud_max);
+    if (!lus) return "Demande mal formée";
     this.temps(jeu);
     const avant = structuredClone({ etat: this.etat, srv: this.srv, or: jeu.monde.or, sac: jeu.monde.sac });
-    try { geste.call(this, jeu, args); } catch (e) {
+    try { geste.call(this, jeu, lus); } catch (e) {
       if (!(e instanceof Refus)) throw e;
       this.etat = avant.etat; this.srv = avant.srv; jeu.monde.or = avant.or; jeu.monde.sac = avant.sac;             // un refus ne laisse aucune trace
       this.etat.sac = avant.sac;

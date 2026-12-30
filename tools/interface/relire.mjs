@@ -1,7 +1,8 @@
 // Relit une page d'essai dans Chromium : captures, textes qui débordent, textes qui se chevauchent, images et widgets manquants.
 //
-//   node tools/interface/relire.mjs PAGE [--ecran Nom] [--taille 1536x864] [--image fichier.png] [--script fichier.js] [--gestes N]
+//   node tools/interface/relire.mjs PAGE [--ecran Nom] [--taille 1536x864] [--image fichier.png] [--script fichier.js] [--gestes N] [--texte 1.15]
 //
+// `--texte` : taille du texte, 1.15 et 1.3 étant les deux crans des réglages.
 // `--script` : corps d'une fonction async (essai, jeu, gestes) lancée après l'ouverture, pour amener l'écran dans un état précis.
 // `--gestes N` : N gestes au hasard, l'écran relu après chacun. Sort 1 si un défaut est trouvé. Playwright doit être installé.
 import { createServer } from "node:http";
@@ -54,6 +55,7 @@ const relire = () => p.evaluate(() => {
   }
   return defauts;
 });
+if (option.texte) { await p.evaluate(t => document.documentElement.style.setProperty("--texte", t), option.texte); await p.waitForTimeout(150); }
 const defauts = new Set(await relire());
 if (option.script) { await p.evaluate(`(async (essai, jeu, gestes) => {${readFileSync(option.script, "utf8")}})(window.essai, window.essai.jeu, window.essai.geste)`); await p.waitForTimeout(250); for (const d of await relire()) defauts.add(d); }
 if (option.image) { await p.waitForTimeout(200); await p.screenshot({ path: option.image }); }
@@ -64,6 +66,6 @@ for (let i = 0; i < +(option.gestes || 0); i++) {
 const manque = await p.evaluate(() => [...window.essai.ecran.missing]);
 const widgets = manque.filter(m => !m.includes("/")), images = manque.filter(m => m.includes("/"));
 for (const d of [...erreurs, ...defauts, ...widgets.map(m => `widget ou style inconnu : ${m}`)]) console.log(d);
-console.log(`${option.ecran || "premier écran"} en ${w} × ${h} : ${erreurs.length + defauts.size + widgets.length} défaut(s), ${images.length} image(s) absente(s)${images.length ? " : " + images.filter(i => !i.startsWith("Icones/")).join(", ") : ""}`);
+console.log(`${option.ecran || "premier écran"} en ${w} × ${h}${option.texte ? `, texte × ${option.texte}` : ""} : ${erreurs.length + defauts.size + widgets.length} défaut(s), ${images.length} image(s) absente(s)${images.length ? " : " + images.filter(i => !i.startsWith("Icones/")).join(", ") : ""}`);
 await nav.close(); serveur.close();
 process.exit(erreurs.length + defauts.size + widgets.length ? 1 : 0);
