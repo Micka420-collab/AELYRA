@@ -44,7 +44,7 @@ def choice(cell, x, y, w, h=42):
     """Choix unique : une case et un mot. La coche dit ce qui est choisi, le champ allumé où l'on est : les deux se voient ensemble."""
     return canvas(cell, image("UI/Champ", name=f"{cell}_Fond").at(0, 0, w, h).states(
                       Normal=dict(image="UI/Champ", opacity=0.7, tint="#FFFFFF"), Vif=dict(image="UI/ChampVif", opacity=1, tint="#FFFFFF"), Choisi=dict(image="UI/Champ", opacity=1, tint="#D8FFF4")),
-                  image("UI/Case", name=f"{cell}_Case").at(10, (h - 24) / 2, 24, 24), text("Corps", name=f"{cell}_Nom", overflow="ellipsis").at(44, (h - 26) / 2, w - 50, 30)).at(x, y, w, h).hit()
+                  image("UI/CaseNuit", name=f"{cell}_Case").at(10, (h - 24) / 2, 24, 24), text("Corps", name=f"{cell}_Nom", overflow="ellipsis").at(44, (h - 26) / 2, w - 50, 30)).at(x, y, w, h).hit()
 
 
 def account():
@@ -152,7 +152,7 @@ def coffers():
         def right(k):
             b = f"Droit_{i * 3 + k:02}"
             return canvas(b, image("UI/ChoixSurvol", name=f"{b}_Fond").at(0, 0, 64, 38).states(
-                              Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1)), image("UI/Case", name=f"{b}_Case").at(20, 7, 24, 24).states(Normale=dict(opacity=1), Eteinte=dict(opacity=0.35))).at(176 + k * 78, y, 64, 38).hit()
+                              Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1)), image("UI/CaseNuit", name=f"{b}_Case").at(20, 7, 24, 24).states(Normale=dict(opacity=1), Eteinte=dict(opacity=0.35))).at(176 + k * 78, y, 64, 38).hit()
         return [canvas(n, text("Corps", name=f"{n}_Nom", overflow="ellipsis").at(4, 5, 166, 30).states(Avec=dict(color=IVOIRE), Sans=dict(color="#9FB2B5"))).at(0, y, 172, 38), *[right(k) for k in range(3)]]
     heads = canvas("Partage_Tetes", *[text("Petit", label, justify="center").at(170 + k * 78, 0, 76, 26) for k, label in enumerate(("Voir", "Déposer", "Prendre"))]).at(0, 0, W, 24)
     sharing = canvas("VoletPartage", heads, canvas("Droit").at(-8, 26, ROW + 16, PEOPLE * 42 + 8).hit(), *[w for i in range(PEOPLE) for w in person(i)], *rail("RailDroit", ROW + 4, 30, PEOPLE * 42),

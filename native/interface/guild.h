@@ -136,7 +136,6 @@ private:
     const Victory* victory(const std::string& boss) const;
     int plinth(const std::string& boss) const;                    // −1 : pas exposée
     const std::vector<std::string>& wanted() const;               // les socles tels que je les ai demandés, même avant la réponse
-    const Demand* pending(const std::string& verb) const;         // dernière demande de ce genre qui peut encore recevoir sa réponse
     const Speaker* speaker(const std::string& id) const;
     bool recent(const Speaker* s) const { return s && now_ - s->heard <= rules_.voice_window; }
 

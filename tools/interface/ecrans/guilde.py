@@ -157,12 +157,9 @@ def founding():
 
 
 def roomy(screen):
-    """À 130 % : la raison d'une règle tient sur une ligne, et une question montre deux lignes, un nombre et sa note au-dessus des boutons."""
+    """À 130 %, la raison d'une règle tient sur une ligne."""
     named = {w.get("name"): w for w, _ in walk(screen["root"])}
     named["Avis"]["wrap"] = 1180
-    window = named["Dialogue"]["children"][1].at(488, 247, 560, 370)
-    for piece, place in zip(window["children"], ((0, 0, 560, 370), (40, 34, 480, 260), (38, 286, 236, 52), (286, 286, 236, 52))):
-        piece.at(*place)
     return screen
 
 

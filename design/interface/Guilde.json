@@ -402,7 +402,8 @@
        {"type": "TextBlock", "name": "Tresor_Garde", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 274, "y": 224, "w": 236, "h": 22}},
        {"type": "HorizontalBox", "slot": {"x": 144, "y": 253, "w": 372, "h": 46}, "children": [
         {"type": "Image", "image": "UI/ICO_Pieces", "w": 34, "h": 34, "slot": {"halign": "center", "valign": "center", "pad": [0, 4, 10, 0]}},
-        {"type": "TextBlock", "name": "Tresor_Or", "text": "", "font": "Banniere", "slot": {"halign": "left", "valign": "center"}}
+        {"type": "TextBlock", "name": "Tresor_Or", "text": "", "font": "Banniere", "slot": {"halign": "left", "valign": "center"}},
+        {"type": "TextBlock", "name": "Tresor_Route", "text": "", "font": "Petit", "justify": "right", "overflow": "ellipsis", "slot": {"grow": 1, "halign": "fill", "valign": "center", "pad": [10, 4, 6, 0]}}
        ]},
        {"type": "CanvasPanel", "name": "Caisse_00_Rang", "slot": {"x": 144, "y": 302, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Caisse_00", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
@@ -883,7 +884,7 @@
        {"type": "TextBlock", "text": "×", "font": "Croix", "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 5]}}
       ]},
       {"type": "Overlay", "name": "Avis_Bloc", "slot": {"x": 768, "y": 770, "pivot": [0.5, 0.5]}, "children": [
-       {"type": "TextBlock", "name": "Avis", "text": "", "font": "Corps", "wrap": 700, "justify": "center", "shadow": true, "color": "#FFD9A8", "shown": false}
+       {"type": "TextBlock", "name": "Avis", "text": "", "font": "Corps", "wrap": 1180, "justify": "center", "shadow": true, "color": "#FFD9A8", "shown": false}
       ]},
       {"type": "HorizontalBox", "name": "Aide", "slot": {"x": 768, "y": 832, "pivot": [0.5, 0.5], "z": 60}, "children": [
        {"type": "HorizontalBox", "name": "Aide_00", "slot": {"pad": [13, 0, 13, 0]}, "children": [

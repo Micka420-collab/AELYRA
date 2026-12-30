@@ -12,7 +12,7 @@ namespace {
 constexpr const char* kTabNames[Guild::kTabs][2] = {{"Équipe", "UI/ICO_Groupe"}, {"Membres", "UI/ICO_Banniere"}, {"Trésor", "UI/ICO_Coffre"}, {"Trophées", "UI/ICO_Coupe"}, {"Voix", "UI/ICO_Parole"}};
 constexpr const char* kScopes[2] = {"party", "guild"};
 constexpr const char* kRankIcons[] = {"UI/ICO_Etoile", "UI/ICO_Blason", "UI/ICO_Losange", "UI/ICO_Cercle"};
-constexpr long long kDay = 86400, kNever = 9000000000000000LL, kLost = 15;   // kLost : secondes sans réponse avant d'oublier une demande
+constexpr long long kDay = 86400, kNever = 9000000000000000LL;
 
 // Ce qu'un droit permet, à l'infinitif. Le retrait se dit avec sa limite.
 constexpr const char* kRights[][2] = {{"invite", "inviter"}, {"kick", "exclure"}, {"promote", "changer les rangs"}, {"withdraw", ""}, {"build", "bâtir et prendre au coffre"},
@@ -288,12 +288,8 @@ int Guild::plinth(const std::string& boss) const {
     const auto it = std::find(guild_.shown.begin(), guild_.shown.end(), boss);
     return it == guild_.shown.end() ? -1 : int(it - guild_.shown.begin());
 }
-const Demand* Guild::pending(const std::string& verb) const {
-    const Demand* last = waiting(verb);
-    return last && std::llabs(now_ - last->at) < kLost ? last : nullptr;
-}
 const std::vector<std::string>& Guild::wanted() const {
-    const Demand* last = pending("guild.exhibit");
+    const Demand* last = waiting("guild.exhibit");
     return last ? last->args : placed_ ? *placed_ : guild_.shown;
 }
 
@@ -767,7 +763,7 @@ bool Guild::press(const std::string& zone, int i) {
     if (zone == "Reglage") {
         if (!voice_.on && level_ < rules_.voice_level) return refuse("La voix s’ouvre au niveau\u00A0" + number(rules_.voice_level));
         if (i && !voice_.on) return refuse("Active d’abord la voix");
-        const Demand* last = pending("voice.set");
+        const Demand* last = waiting("voice.set");
         if (i && last && last->args[0] == "false") return refuse(kWait);   // la voix vient d'être coupée : ne pas la rouvrir
         ask("voice.set", i ? std::vector<std::string>{"true", voice_.foes ? "false" : "true"} : std::vector<std::string>{voice_.on ? "false" : "true", "false"});
         cue("Valider");

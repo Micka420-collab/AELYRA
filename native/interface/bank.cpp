@@ -1003,7 +1003,7 @@ void Bank::draw_send() {
         if (!why.holds(i)) continue;
         view_.text(w + "_Nom", word(terms_.motives[size_t(why.index(i))]));
         view_.style(w + "_Fond", lit("Motif", i) ? "Vif" : why.index(i) == motive_ ? "Choisi" : "Normal");
-        view_.image(w + "_Case", why.index(i) == motive_ ? "UI/CaseCochee" : "UI/Case");
+        view_.image(w + "_Case", why.index(i) == motive_ ? "UI/CaseNuitCochee" : "UI/CaseNuit");
     }
     draw_recap();
     draw_routes();
@@ -1131,7 +1131,7 @@ void Bank::draw_new() {
         const std::string w = Focus::name("Pour", i);
         view_.text(w + "_Nom", whose[i]);
         view_.style(w + "_Fond", lit("Pour", i) ? "Vif" : for_guild_ == (i == 1) ? "Choisi" : "Normal");
-        view_.image(w + "_Case", for_guild_ == (i == 1) ? "UI/CaseCochee" : "UI/Case");
+        view_.image(w + "_Case", for_guild_ == (i == 1) ? "UI/CaseNuitCochee" : "UI/CaseNuit");
     }
     view_.typed("NomCoffre", name_);
     view_.style("Nom_00_Fond", lit("Nom", 0) ? "Vif" : "Normal");
@@ -1241,7 +1241,7 @@ void Bank::draw_pane(const Coffer* c) {
             for (int k = 0; k < 3; ++k) {
                 const std::string b = Focus::name("Droit", i * 3 + k);
                 row("Droit", i * 3 + k);
-                view_.image(b + "_Case", int(people_[at].right) > k ? "UI/CaseCochee" : "UI/Case");
+                view_.image(b + "_Case", int(people_[at].right) > k ? "UI/CaseNuitCochee" : "UI/CaseNuit");
                 view_.style(b + "_Case", shut() && (k || people_[at].right == Right::None) ? "Eteinte" : "Normale");
             }
         }

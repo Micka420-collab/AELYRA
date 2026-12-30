@@ -598,7 +598,7 @@ void estates(const Case& c) {
         if (n > 0) check(has(question(left, {{"finitions", n}}), lost), "aussi pour le quartier général : " + v.dialog().text);
     }
     check(question(pen, {{"animaux", 1}}).empty() && has(text(v, "Avis"), "Déplace d’abord l’animal"), "un enclos occupé ne se vend pas");
-    { Json s = start, rows = s["domaines"]; for (auto& h : rows.items) if (h["id"].str() == pen) h.set("neufs", value("1")); s.set("domaines", rows); check(!v.feed("etat", s), "plus d'objets neufs que d'objets : état refusé"); }
+    { Json s = start, rows = s["domaines"]; for (auto& h : rows.items) if (h["id"].str() == pen) h.set("neufs", value(std::to_string(int(h["objets"].num()) + 1))); s.set("domaines", rows); check(!v.feed("etat", s), "plus d'objets neufs que d'objets : état refusé"); }
 
     std::mt19937 dice(c.seed);
     v.feed("etat", start);

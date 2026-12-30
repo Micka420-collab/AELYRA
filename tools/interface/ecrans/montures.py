@@ -9,7 +9,7 @@ ROWS, TABS, GESTURES, HARNESS, FORMS, PARENTS, CHECKS, COMMON, ROBES, ELDERS, TH
 LX, LW, LY, STEP = 122, 344, 206, 56
 X, Y, W, H = 500, 206, 916, 556                      # la page, à droite de la liste
 SOFT, ALERT, GOOD, DIM = "#D9E6E8", "#FFB39E", "#8FE0A8", "#93A5A8"
-SHOWN = dict(Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1), ChoisiLoin=dict(image="UI/Choix", opacity=0.55))
+SHOWN = dict(Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1), ChoisiLoin=dict(image="UI/Choix", opacity=0.6))
 
 
 def halo(name, w, h, m=3):
@@ -170,7 +170,7 @@ def couple():
     odds = canvas("Chances", text("Section", "Robes du petit").at(0, -2, 170, 34), text("Petit", name="Robes_Compte", justify="right", overflow="ellipsis").at(170, 6, 256, 22),
                   *[robe_cell(i) for i in range(ROBES)],
                   text("Corps", name="Robe_Texte", overflow="ellipsis").at(0, 212, w, 24), text("Petit", name="Heritage", overflow="ellipsis").at(0, 238, w, 22), text("Petit", name="Portee", wrap=w, lines=2).at(0, 260, w, 46),
-                  canvas("Pollen_00", image("UI/Case", name="Pollen_00_Case").at(0, 0, 28, 28).states(Non=dict(image="UI/Case"), Oui=dict(image="UI/CaseCochee")),
+                  canvas("Pollen_00", image("UI/CaseNuit", name="Pollen_00_Case").at(0, 0, 28, 28).states(Non=dict(image="UI/CaseNuit"), Oui=dict(image="UI/CaseNuitCochee")),
                          text("Petit", name="Pollen_00_Texte", wrap=w - 38, lines=2).at(38, 3, w - 38, 52).states(Normal=dict(color=SOFT), Vif=dict(color="#FFFFFF"), Eteint=dict(color=DIM))).at(0, 306, w, 52).hit()).at(486, 132, w, 352)
     due = canvas("Naissance", image("UI/Halo", opacity=0.35, tint="#67D8C4").at(115, 0, 200, 200), image("UI/ICO_Oeuf").at(155, 40, 120, 120),
                  text("Section", name="Naissance_Titre", wrap=w, justify="center").at(0, 200, w, 34), canvas("Naissance_Temps", image("UI/Jauge").at(0, 0, 320, 18), bar("Naissance_Barre", "UI/JaugePleine", 304, 10).at(8, 4, 304, 10)).at(55, 246, 320, 18),

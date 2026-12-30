@@ -61,49 +61,49 @@
       {"type": "CanvasPanel", "name": "PageAcheter", "slot": {"x": 0, "y": 0, "w": 1536, "h": 864}, "shown": false, "children": [
        {"type": "TextBlock", "text": "Rayons", "font": "Petit", "color": "#F5DCAE", "slot": {"x": 128, "y": 206, "w": 160, "h": 22}},
        {"type": "CanvasPanel", "name": "Rayon_00", "slot": {"x": 124, "y": 232, "w": 178, "h": 34}, "hit": true, "children": [
-        {"type": "Image", "name": "Rayon_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rayon_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Rayon_00_Icone", "image": "UI/ICO_Sac", "slot": {"x": 2, "y": 5, "w": 24, "h": 24}},
         {"type": "TextBlock", "name": "Rayon_00_Nom", "text": "", "font": "Corps", "slot": {"x": 31, "y": 3, "w": 106, "h": 29}, "styles": {"Normal": {"color": "#F3EDDF"}, "Actif": {"color": "#F5DCAE"}}},
         {"type": "TextBlock", "name": "Rayon_00_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 138, "y": 5, "w": 38, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Rayon_01", "slot": {"x": 124, "y": 266, "w": 178, "h": 34}, "hit": true, "children": [
-        {"type": "Image", "name": "Rayon_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rayon_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Rayon_01_Icone", "image": "UI/ICO_Sac", "slot": {"x": 2, "y": 5, "w": 24, "h": 24}},
         {"type": "TextBlock", "name": "Rayon_01_Nom", "text": "", "font": "Corps", "slot": {"x": 31, "y": 3, "w": 106, "h": 29}, "styles": {"Normal": {"color": "#F3EDDF"}, "Actif": {"color": "#F5DCAE"}}},
         {"type": "TextBlock", "name": "Rayon_01_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 138, "y": 5, "w": 38, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Rayon_02", "slot": {"x": 124, "y": 300, "w": 178, "h": 34}, "hit": true, "children": [
-        {"type": "Image", "name": "Rayon_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rayon_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Rayon_02_Icone", "image": "UI/ICO_Sac", "slot": {"x": 2, "y": 5, "w": 24, "h": 24}},
         {"type": "TextBlock", "name": "Rayon_02_Nom", "text": "", "font": "Corps", "slot": {"x": 31, "y": 3, "w": 106, "h": 29}, "styles": {"Normal": {"color": "#F3EDDF"}, "Actif": {"color": "#F5DCAE"}}},
         {"type": "TextBlock", "name": "Rayon_02_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 138, "y": 5, "w": 38, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Rayon_03", "slot": {"x": 124, "y": 334, "w": 178, "h": 34}, "hit": true, "children": [
-        {"type": "Image", "name": "Rayon_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rayon_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Rayon_03_Icone", "image": "UI/ICO_Sac", "slot": {"x": 2, "y": 5, "w": 24, "h": 24}},
         {"type": "TextBlock", "name": "Rayon_03_Nom", "text": "", "font": "Corps", "slot": {"x": 31, "y": 3, "w": 106, "h": 29}, "styles": {"Normal": {"color": "#F3EDDF"}, "Actif": {"color": "#F5DCAE"}}},
         {"type": "TextBlock", "name": "Rayon_03_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 138, "y": 5, "w": 38, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Rayon_04", "slot": {"x": 124, "y": 368, "w": 178, "h": 34}, "hit": true, "children": [
-        {"type": "Image", "name": "Rayon_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rayon_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Rayon_04_Icone", "image": "UI/ICO_Sac", "slot": {"x": 2, "y": 5, "w": 24, "h": 24}},
         {"type": "TextBlock", "name": "Rayon_04_Nom", "text": "", "font": "Corps", "slot": {"x": 31, "y": 3, "w": 106, "h": 29}, "styles": {"Normal": {"color": "#F3EDDF"}, "Actif": {"color": "#F5DCAE"}}},
         {"type": "TextBlock", "name": "Rayon_04_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 138, "y": 5, "w": 38, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Rayon_05", "slot": {"x": 124, "y": 402, "w": 178, "h": 34}, "hit": true, "children": [
-        {"type": "Image", "name": "Rayon_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rayon_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Rayon_05_Icone", "image": "UI/ICO_Sac", "slot": {"x": 2, "y": 5, "w": 24, "h": 24}},
         {"type": "TextBlock", "name": "Rayon_05_Nom", "text": "", "font": "Corps", "slot": {"x": 31, "y": 3, "w": 106, "h": 29}, "styles": {"Normal": {"color": "#F3EDDF"}, "Actif": {"color": "#F5DCAE"}}},
         {"type": "TextBlock", "name": "Rayon_05_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 138, "y": 5, "w": 38, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Rayon_06", "slot": {"x": 124, "y": 436, "w": 178, "h": 34}, "hit": true, "children": [
-        {"type": "Image", "name": "Rayon_06_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rayon_06_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Rayon_06_Icone", "image": "UI/ICO_Sac", "slot": {"x": 2, "y": 5, "w": 24, "h": 24}},
         {"type": "TextBlock", "name": "Rayon_06_Nom", "text": "", "font": "Corps", "slot": {"x": 31, "y": 3, "w": 106, "h": 29}, "styles": {"Normal": {"color": "#F3EDDF"}, "Actif": {"color": "#F5DCAE"}}},
         {"type": "TextBlock", "name": "Rayon_06_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 138, "y": 5, "w": 38, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Rayon_07", "slot": {"x": 124, "y": 470, "w": 178, "h": 34}, "hit": true, "children": [
-        {"type": "Image", "name": "Rayon_07_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rayon_07_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 36}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "name": "Rayon_07_Icone", "image": "UI/ICO_Sac", "slot": {"x": 2, "y": 5, "w": 24, "h": 24}},
         {"type": "TextBlock", "name": "Rayon_07_Nom", "text": "", "font": "Corps", "slot": {"x": 31, "y": 3, "w": 106, "h": 29}, "styles": {"Normal": {"color": "#F3EDDF"}, "Actif": {"color": "#F5DCAE"}}},
         {"type": "TextBlock", "name": "Rayon_07_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 138, "y": 5, "w": 38, "h": 26}}
@@ -111,67 +111,67 @@
        {"type": "Image", "image": "UI/Filet", "slot": {"x": 124, "y": 514, "w": 172, "h": 9}},
        {"type": "TextBlock", "text": "Raretés", "font": "Petit", "color": "#F5DCAE", "slot": {"x": 128, "y": 528, "w": 160, "h": 22}},
        {"type": "CanvasPanel", "name": "Rarete_00", "slot": {"x": 124, "y": 556, "w": 178, "h": 30}, "hit": true, "children": [
-        {"type": "Image", "name": "Rarete_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rarete_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "image": "UI/Alveole", "slot": {"x": 2, "y": 3, "w": 24, "h": 24}},
         {"type": "Image", "name": "Rarete_00_Case", "image": "UI/ICO_Coche", "slot": {"x": 6, "y": 7, "w": 16, "h": 16}, "styles": {"Normal": {"opacity": 0}, "Cochee": {"opacity": 1}}},
         {"type": "TextBlock", "name": "Rarete_00_Nom", "text": "", "font": "Corps", "color": "#D9E6E8", "slot": {"x": 31, "y": 1, "w": 118, "h": 29}},
         {"type": "TextBlock", "name": "Rarete_00_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 146, "y": 3, "w": 30, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Rarete_01", "slot": {"x": 124, "y": 587, "w": 178, "h": 30}, "hit": true, "children": [
-        {"type": "Image", "name": "Rarete_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rarete_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "image": "UI/Alveole", "slot": {"x": 2, "y": 3, "w": 24, "h": 24}},
         {"type": "Image", "name": "Rarete_01_Case", "image": "UI/ICO_Coche", "slot": {"x": 6, "y": 7, "w": 16, "h": 16}, "styles": {"Normal": {"opacity": 0}, "Cochee": {"opacity": 1}}},
         {"type": "TextBlock", "name": "Rarete_01_Nom", "text": "", "font": "Corps", "color": "#8FE0A8", "slot": {"x": 31, "y": 1, "w": 118, "h": 29}},
         {"type": "TextBlock", "name": "Rarete_01_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 146, "y": 3, "w": 30, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Rarete_02", "slot": {"x": 124, "y": 618, "w": 178, "h": 30}, "hit": true, "children": [
-        {"type": "Image", "name": "Rarete_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rarete_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "image": "UI/Alveole", "slot": {"x": 2, "y": 3, "w": 24, "h": 24}},
         {"type": "Image", "name": "Rarete_02_Case", "image": "UI/ICO_Coche", "slot": {"x": 6, "y": 7, "w": 16, "h": 16}, "styles": {"Normal": {"opacity": 0}, "Cochee": {"opacity": 1}}},
         {"type": "TextBlock", "name": "Rarete_02_Nom", "text": "", "font": "Corps", "color": "#7FC4F5", "slot": {"x": 31, "y": 1, "w": 118, "h": 29}},
         {"type": "TextBlock", "name": "Rarete_02_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 146, "y": 3, "w": 30, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Rarete_03", "slot": {"x": 124, "y": 649, "w": 178, "h": 30}, "hit": true, "children": [
-        {"type": "Image", "name": "Rarete_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rarete_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "image": "UI/Alveole", "slot": {"x": 2, "y": 3, "w": 24, "h": 24}},
         {"type": "Image", "name": "Rarete_03_Case", "image": "UI/ICO_Coche", "slot": {"x": 6, "y": 7, "w": 16, "h": 16}, "styles": {"Normal": {"opacity": 0}, "Cochee": {"opacity": 1}}},
         {"type": "TextBlock", "name": "Rarete_03_Nom", "text": "", "font": "Corps", "color": "#CFA5F2", "slot": {"x": 31, "y": 1, "w": 118, "h": 29}},
         {"type": "TextBlock", "name": "Rarete_03_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 146, "y": 3, "w": 30, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Rarete_04", "slot": {"x": 124, "y": 680, "w": 178, "h": 30}, "hit": true, "children": [
-        {"type": "Image", "name": "Rarete_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rarete_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "image": "UI/Alveole", "slot": {"x": 2, "y": 3, "w": 24, "h": 24}},
         {"type": "Image", "name": "Rarete_04_Case", "image": "UI/ICO_Coche", "slot": {"x": 6, "y": 7, "w": 16, "h": 16}, "styles": {"Normal": {"opacity": 0}, "Cochee": {"opacity": 1}}},
         {"type": "TextBlock", "name": "Rarete_04_Nom", "text": "", "font": "Corps", "color": "#F7C56B", "slot": {"x": 31, "y": 1, "w": 118, "h": 29}},
         {"type": "TextBlock", "name": "Rarete_04_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 146, "y": 3, "w": 30, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Rarete_05", "slot": {"x": 124, "y": 711, "w": 178, "h": 30}, "hit": true, "children": [
-        {"type": "Image", "name": "Rarete_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Rarete_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -1, "w": 194, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Image", "image": "UI/Alveole", "slot": {"x": 2, "y": 3, "w": 24, "h": 24}},
         {"type": "Image", "name": "Rarete_05_Case", "image": "UI/ICO_Coche", "slot": {"x": 6, "y": 7, "w": 16, "h": 16}, "styles": {"Normal": {"opacity": 0}, "Cochee": {"opacity": 1}}},
         {"type": "TextBlock", "name": "Rarete_05_Nom", "text": "", "font": "Corps", "color": "#FF9C8A", "slot": {"x": 31, "y": 1, "w": 118, "h": 29}},
         {"type": "TextBlock", "name": "Rarete_05_Compte", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 146, "y": 3, "w": 30, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Colonne_00", "slot": {"x": 376, "y": 204, "w": 100, "h": 28}, "hit": true, "children": [
-        {"type": "Image", "name": "Colonne_00_Fond", "image": "UI/Choix", "slot": {"x": -7, "y": -2, "w": 114, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Colonne_00_Fond", "image": "UI/Choix", "slot": {"x": -7, "y": -2, "w": 114, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 100, "h": 28}, "children": [
          {"type": "TextBlock", "name": "Colonne_00_Nom", "text": "Objet", "font": "Petit", "slot": {"halign": "left", "valign": "center"}, "styles": {"Normal": {"color": "#D9E6E8"}, "Actif": {"color": "#F5DCAE"}}}
         ]}
        ]},
        {"type": "CanvasPanel", "name": "Colonne_01", "slot": {"x": 550, "y": 204, "w": 98, "h": 28}, "hit": true, "children": [
-        {"type": "Image", "name": "Colonne_01_Fond", "image": "UI/Choix", "slot": {"x": -7, "y": -2, "w": 112, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Colonne_01_Fond", "image": "UI/Choix", "slot": {"x": -7, "y": -2, "w": 112, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 98, "h": 28}, "children": [
          {"type": "TextBlock", "name": "Colonne_01_Nom", "text": "À l’unité", "font": "Petit", "slot": {"halign": "right", "valign": "center"}, "styles": {"Normal": {"color": "#D9E6E8"}, "Actif": {"color": "#F5DCAE"}}}
         ]}
        ]},
        {"type": "CanvasPanel", "name": "Colonne_02", "slot": {"x": 666, "y": 204, "w": 74, "h": 28}, "hit": true, "children": [
-        {"type": "Image", "name": "Colonne_02_Fond", "image": "UI/Choix", "slot": {"x": -7, "y": -2, "w": 88, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Colonne_02_Fond", "image": "UI/Choix", "slot": {"x": -7, "y": -2, "w": 88, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 74, "h": 28}, "children": [
          {"type": "TextBlock", "name": "Colonne_02_Nom", "text": "Prix", "font": "Petit", "slot": {"halign": "right", "valign": "center"}, "styles": {"Normal": {"color": "#D9E6E8"}, "Actif": {"color": "#F5DCAE"}}}
         ]}
        ]},
        {"type": "CanvasPanel", "name": "Colonne_03", "slot": {"x": 752, "y": 204, "w": 62, "h": 28}, "hit": true, "children": [
-        {"type": "Image", "name": "Colonne_03_Fond", "image": "UI/Choix", "slot": {"x": -7, "y": -2, "w": 76, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Colonne_03_Fond", "image": "UI/Choix", "slot": {"x": -7, "y": -2, "w": 76, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 62, "h": 28}, "children": [
          {"type": "TextBlock", "name": "Colonne_03_Nom", "text": "Écart", "font": "Petit", "slot": {"halign": "right", "valign": "center"}, "styles": {"Normal": {"color": "#D9E6E8"}, "Actif": {"color": "#F5DCAE"}}}
         ]}
@@ -180,14 +180,14 @@
         {"type": "TextBlock", "text": "Vendeur", "font": "Petit", "slot": {"halign": "left", "valign": "center"}}
        ]},
        {"type": "CanvasPanel", "name": "Colonne_04", "slot": {"x": 946, "y": 204, "w": 82, "h": 28}, "hit": true, "children": [
-        {"type": "Image", "name": "Colonne_04_Fond", "image": "UI/Choix", "slot": {"x": -7, "y": -2, "w": 96, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Colonne_04_Fond", "image": "UI/Choix", "slot": {"x": -7, "y": -2, "w": 96, "h": 32}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 82, "h": 28}, "children": [
          {"type": "TextBlock", "name": "Colonne_04_Nom", "text": "Depuis", "font": "Petit", "slot": {"halign": "right", "valign": "center"}, "styles": {"Normal": {"color": "#D9E6E8"}, "Actif": {"color": "#F5DCAE"}}}
         ]}
        ]},
        {"type": "CanvasPanel", "name": "Vente", "slot": {"x": 314, "y": 232, "w": 744, "h": 516}, "hit": true},
        {"type": "CanvasPanel", "name": "Vente_00", "slot": {"x": 320, "y": 236, "w": 712, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Vente_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Vente_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Vente_00_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -204,7 +204,7 @@
         {"type": "TextBlock", "name": "Vente_00_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 640, "y": 0, "w": 68, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Vente_01", "slot": {"x": 320, "y": 287, "w": 712, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Vente_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Vente_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Vente_01_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -221,7 +221,7 @@
         {"type": "TextBlock", "name": "Vente_01_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 640, "y": 0, "w": 68, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Vente_02", "slot": {"x": 320, "y": 338, "w": 712, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Vente_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Vente_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Vente_02_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -238,7 +238,7 @@
         {"type": "TextBlock", "name": "Vente_02_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 640, "y": 0, "w": 68, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Vente_03", "slot": {"x": 320, "y": 389, "w": 712, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Vente_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Vente_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Vente_03_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -255,7 +255,7 @@
         {"type": "TextBlock", "name": "Vente_03_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 640, "y": 0, "w": 68, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Vente_04", "slot": {"x": 320, "y": 440, "w": 712, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Vente_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Vente_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Vente_04_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -272,7 +272,7 @@
         {"type": "TextBlock", "name": "Vente_04_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 640, "y": 0, "w": 68, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Vente_05", "slot": {"x": 320, "y": 491, "w": 712, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Vente_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Vente_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Vente_05_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -289,7 +289,7 @@
         {"type": "TextBlock", "name": "Vente_05_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 640, "y": 0, "w": 68, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Vente_06", "slot": {"x": 320, "y": 542, "w": 712, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Vente_06_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Vente_06_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Vente_06_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -306,7 +306,7 @@
         {"type": "TextBlock", "name": "Vente_06_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 640, "y": 0, "w": 68, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Vente_07", "slot": {"x": 320, "y": 593, "w": 712, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Vente_07_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Vente_07_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Vente_07_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -323,7 +323,7 @@
         {"type": "TextBlock", "name": "Vente_07_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 640, "y": 0, "w": 68, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Vente_08", "slot": {"x": 320, "y": 644, "w": 712, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Vente_08_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Vente_08_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Vente_08_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -340,7 +340,7 @@
         {"type": "TextBlock", "name": "Vente_08_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 640, "y": 0, "w": 68, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Vente_09", "slot": {"x": 320, "y": 695, "w": 712, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Vente_09_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Vente_09_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 728, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Vente_09_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -366,7 +366,7 @@
        {"type": "TextBlock", "text": "Le port vend", "font": "Section", "slot": {"x": 128, "y": 195, "w": 300, "h": 37}},
        {"type": "CanvasPanel", "name": "Etal", "slot": {"x": 118, "y": 232, "w": 452, "h": 516}, "hit": true},
        {"type": "CanvasPanel", "name": "Etal_00", "slot": {"x": 124, "y": 236, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Etal_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Etal_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Etal_00_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -378,7 +378,7 @@
         {"type": "TextBlock", "name": "Etal_00_Reference", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 280, "y": 23, "w": 134, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Etal_01", "slot": {"x": 124, "y": 287, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Etal_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Etal_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Etal_01_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -390,7 +390,7 @@
         {"type": "TextBlock", "name": "Etal_01_Reference", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 280, "y": 23, "w": 134, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Etal_02", "slot": {"x": 124, "y": 338, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Etal_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Etal_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Etal_02_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -402,7 +402,7 @@
         {"type": "TextBlock", "name": "Etal_02_Reference", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 280, "y": 23, "w": 134, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Etal_03", "slot": {"x": 124, "y": 389, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Etal_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Etal_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Etal_03_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -414,7 +414,7 @@
         {"type": "TextBlock", "name": "Etal_03_Reference", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 280, "y": 23, "w": 134, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Etal_04", "slot": {"x": 124, "y": 440, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Etal_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Etal_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Etal_04_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -426,7 +426,7 @@
         {"type": "TextBlock", "name": "Etal_04_Reference", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 280, "y": 23, "w": 134, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Etal_05", "slot": {"x": 124, "y": 491, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Etal_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Etal_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Etal_05_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -438,7 +438,7 @@
         {"type": "TextBlock", "name": "Etal_05_Reference", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 280, "y": 23, "w": 134, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Etal_06", "slot": {"x": 124, "y": 542, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Etal_06_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Etal_06_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Etal_06_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -450,7 +450,7 @@
         {"type": "TextBlock", "name": "Etal_06_Reference", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 280, "y": 23, "w": 134, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Etal_07", "slot": {"x": 124, "y": 593, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Etal_07_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Etal_07_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Etal_07_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -462,7 +462,7 @@
         {"type": "TextBlock", "name": "Etal_07_Reference", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 280, "y": 23, "w": 134, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Etal_08", "slot": {"x": 124, "y": 644, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Etal_08_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Etal_08_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Etal_08_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -474,7 +474,7 @@
         {"type": "TextBlock", "name": "Etal_08_Reference", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 280, "y": 23, "w": 134, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Etal_09", "slot": {"x": 124, "y": 695, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Etal_09_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Etal_09_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Etal_09_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -865,14 +865,14 @@
       ]},
       {"type": "CanvasPanel", "name": "PageVendre", "slot": {"x": 0, "y": 0, "w": 1536, "h": 864}, "shown": false, "children": [
        {"type": "CanvasPanel", "name": "Genre_00", "slot": {"x": 124, "y": 198, "w": 200, "h": 36}, "hit": true, "children": [
-        {"type": "Image", "name": "Genre_00_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 214, "h": 46}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Genre_00_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 214, "h": 46}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 200, "h": 36}, "children": [
          {"type": "Image", "name": "Genre_00_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Actif": {"image": "UI/OngletActif", "opacity": 1}, "Eteint": {"image": "UI/Onglet", "opacity": 0.4}}},
          {"type": "TextBlock", "name": "Genre_00_Nom", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 2]}}
         ]}
        ]},
        {"type": "CanvasPanel", "name": "Genre_01", "slot": {"x": 338, "y": 198, "w": 200, "h": 36}, "hit": true, "children": [
-        {"type": "Image", "name": "Genre_01_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 214, "h": 46}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Genre_01_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 214, "h": 46}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 200, "h": 36}, "children": [
          {"type": "Image", "name": "Genre_01_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Actif": {"image": "UI/OngletActif", "opacity": 1}, "Eteint": {"image": "UI/Onglet", "opacity": 0.4}}},
          {"type": "TextBlock", "name": "Genre_01_Nom", "text": "", "font": "Corps", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 2]}}
@@ -1301,7 +1301,7 @@
        ]},
        {"type": "CanvasPanel", "name": "Bete", "slot": {"x": 118, "y": 242, "w": 426, "h": 490}, "hit": true},
        {"type": "CanvasPanel", "name": "Bete_00", "slot": {"x": 124, "y": 246, "w": 414, "h": 62}, "hit": true, "children": [
-        {"type": "Image", "name": "Bete_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Bete_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 5, "w": 52, "h": 52}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "image": "UI/ICO_Patte", "slot": {"halign": "fill", "valign": "fill", "pad": [9, 9, 9, 9]}}
@@ -1310,7 +1310,7 @@
         {"type": "TextBlock", "name": "Bete_00_Sous", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 68, "y": 33, "w": 340, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Bete_01", "slot": {"x": 124, "y": 316, "w": 414, "h": 62}, "hit": true, "children": [
-        {"type": "Image", "name": "Bete_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Bete_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 5, "w": 52, "h": 52}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "image": "UI/ICO_Patte", "slot": {"halign": "fill", "valign": "fill", "pad": [9, 9, 9, 9]}}
@@ -1319,7 +1319,7 @@
         {"type": "TextBlock", "name": "Bete_01_Sous", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 68, "y": 33, "w": 340, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Bete_02", "slot": {"x": 124, "y": 386, "w": 414, "h": 62}, "hit": true, "children": [
-        {"type": "Image", "name": "Bete_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Bete_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 5, "w": 52, "h": 52}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "image": "UI/ICO_Patte", "slot": {"halign": "fill", "valign": "fill", "pad": [9, 9, 9, 9]}}
@@ -1328,7 +1328,7 @@
         {"type": "TextBlock", "name": "Bete_02_Sous", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 68, "y": 33, "w": 340, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Bete_03", "slot": {"x": 124, "y": 456, "w": 414, "h": 62}, "hit": true, "children": [
-        {"type": "Image", "name": "Bete_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Bete_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 5, "w": 52, "h": 52}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "image": "UI/ICO_Patte", "slot": {"halign": "fill", "valign": "fill", "pad": [9, 9, 9, 9]}}
@@ -1337,7 +1337,7 @@
         {"type": "TextBlock", "name": "Bete_03_Sous", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 68, "y": 33, "w": 340, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Bete_04", "slot": {"x": 124, "y": 526, "w": 414, "h": 62}, "hit": true, "children": [
-        {"type": "Image", "name": "Bete_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Bete_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 5, "w": 52, "h": 52}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "image": "UI/ICO_Patte", "slot": {"halign": "fill", "valign": "fill", "pad": [9, 9, 9, 9]}}
@@ -1346,7 +1346,7 @@
         {"type": "TextBlock", "name": "Bete_04_Sous", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 68, "y": 33, "w": 340, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Bete_05", "slot": {"x": 124, "y": 596, "w": 414, "h": 62}, "hit": true, "children": [
-        {"type": "Image", "name": "Bete_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Bete_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 5, "w": 52, "h": 52}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "image": "UI/ICO_Patte", "slot": {"halign": "fill", "valign": "fill", "pad": [9, 9, 9, 9]}}
@@ -1355,7 +1355,7 @@
         {"type": "TextBlock", "name": "Bete_05_Sous", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 68, "y": 33, "w": 340, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Bete_06", "slot": {"x": 124, "y": 666, "w": 414, "h": 62}, "hit": true, "children": [
-        {"type": "Image", "name": "Bete_06_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Bete_06_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 430, "h": 71}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 5, "w": 52, "h": 52}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "image": "UI/ICO_Patte", "slot": {"halign": "fill", "valign": "fill", "pad": [9, 9, 9, 9]}}
@@ -1421,7 +1421,7 @@
         ]},
         {"type": "TextBlock", "name": "Conseil_Titre", "text": "", "font": "Petit", "slot": {"x": 604, "y": 440, "w": 416, "h": 26}},
         {"type": "CanvasPanel", "name": "Conseil_00", "slot": {"x": 604, "y": 472, "w": 134, "h": 66}, "hit": true, "children": [
-         {"type": "Image", "name": "Conseil_00_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 148, "h": 76}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+         {"type": "Image", "name": "Conseil_00_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 148, "h": 76}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
          {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 134, "h": 66}, "children": [
           {"type": "Image", "name": "Conseil_00_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Actif": {"image": "UI/OngletActif", "opacity": 1}, "Eteint": {"image": "UI/Onglet", "opacity": 0.4}}},
           {"type": "VerticalBox", "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 2]}, "children": [
@@ -1431,7 +1431,7 @@
          ]}
         ]},
         {"type": "CanvasPanel", "name": "Conseil_01", "slot": {"x": 745, "y": 472, "w": 134, "h": 66}, "hit": true, "children": [
-         {"type": "Image", "name": "Conseil_01_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 148, "h": 76}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+         {"type": "Image", "name": "Conseil_01_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 148, "h": 76}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
          {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 134, "h": 66}, "children": [
           {"type": "Image", "name": "Conseil_01_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Actif": {"image": "UI/OngletActif", "opacity": 1}, "Eteint": {"image": "UI/Onglet", "opacity": 0.4}}},
           {"type": "VerticalBox", "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 2]}, "children": [
@@ -1441,7 +1441,7 @@
          ]}
         ]},
         {"type": "CanvasPanel", "name": "Conseil_02", "slot": {"x": 886, "y": 472, "w": 134, "h": 66}, "hit": true, "children": [
-         {"type": "Image", "name": "Conseil_02_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 148, "h": 76}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+         {"type": "Image", "name": "Conseil_02_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 148, "h": 76}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
          {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 134, "h": 66}, "children": [
           {"type": "Image", "name": "Conseil_02_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Actif": {"image": "UI/OngletActif", "opacity": 1}, "Eteint": {"image": "UI/Onglet", "opacity": 0.4}}},
           {"type": "VerticalBox", "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 2]}, "children": [
@@ -1468,7 +1468,7 @@
        {"type": "TextBlock", "text": "Depuis", "font": "Petit", "justify": "right", "slot": {"x": 958, "y": 206, "w": 70, "h": 26}},
        {"type": "CanvasPanel", "name": "Mienne", "slot": {"x": 118, "y": 232, "w": 932, "h": 516}, "hit": true},
        {"type": "CanvasPanel", "name": "Mienne_00", "slot": {"x": 124, "y": 236, "w": 908, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Mienne_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Mienne_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Mienne_00_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1484,7 +1484,7 @@
         {"type": "TextBlock", "name": "Mienne_00_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 834, "y": 0, "w": 70, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Mienne_01", "slot": {"x": 124, "y": 287, "w": 908, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Mienne_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Mienne_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Mienne_01_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1500,7 +1500,7 @@
         {"type": "TextBlock", "name": "Mienne_01_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 834, "y": 0, "w": 70, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Mienne_02", "slot": {"x": 124, "y": 338, "w": 908, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Mienne_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Mienne_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Mienne_02_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1516,7 +1516,7 @@
         {"type": "TextBlock", "name": "Mienne_02_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 834, "y": 0, "w": 70, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Mienne_03", "slot": {"x": 124, "y": 389, "w": 908, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Mienne_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Mienne_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Mienne_03_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1532,7 +1532,7 @@
         {"type": "TextBlock", "name": "Mienne_03_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 834, "y": 0, "w": 70, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Mienne_04", "slot": {"x": 124, "y": 440, "w": 908, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Mienne_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Mienne_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Mienne_04_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1548,7 +1548,7 @@
         {"type": "TextBlock", "name": "Mienne_04_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 834, "y": 0, "w": 70, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Mienne_05", "slot": {"x": 124, "y": 491, "w": 908, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Mienne_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Mienne_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Mienne_05_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1564,7 +1564,7 @@
         {"type": "TextBlock", "name": "Mienne_05_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 834, "y": 0, "w": 70, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Mienne_06", "slot": {"x": 124, "y": 542, "w": 908, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Mienne_06_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Mienne_06_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Mienne_06_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1580,7 +1580,7 @@
         {"type": "TextBlock", "name": "Mienne_06_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 834, "y": 0, "w": 70, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Mienne_07", "slot": {"x": 124, "y": 593, "w": 908, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Mienne_07_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Mienne_07_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Mienne_07_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1596,7 +1596,7 @@
         {"type": "TextBlock", "name": "Mienne_07_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 834, "y": 0, "w": 70, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Mienne_08", "slot": {"x": 124, "y": 644, "w": 908, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Mienne_08_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Mienne_08_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Mienne_08_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1612,7 +1612,7 @@
         {"type": "TextBlock", "name": "Mienne_08_Depuis", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 834, "y": 0, "w": 70, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Mienne_09", "slot": {"x": 124, "y": 695, "w": 908, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Mienne_09_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Mienne_09_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 924, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Mienne_09_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1635,7 +1635,7 @@
       ]},
       {"type": "CanvasPanel", "name": "PageAtelier", "slot": {"x": 0, "y": 0, "w": 1536, "h": 864}, "shown": false, "children": [
        {"type": "CanvasPanel", "name": "Metier_00", "slot": {"x": 124, "y": 196, "w": 72, "h": 52}, "hit": true, "children": [
-        {"type": "Image", "name": "Metier_00_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 86, "h": 62}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Metier_00_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 86, "h": 62}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 72, "h": 52}, "children": [
          {"type": "Image", "name": "Metier_00_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Actif": {"image": "UI/OngletActif", "opacity": 1}, "Eteint": {"image": "UI/Onglet", "opacity": 0.4}}},
          {"type": "VerticalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
@@ -1645,7 +1645,7 @@
         ]}
        ]},
        {"type": "CanvasPanel", "name": "Metier_01", "slot": {"x": 201, "y": 196, "w": 70, "h": 52}, "hit": true, "children": [
-        {"type": "Image", "name": "Metier_01_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 84, "h": 62}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Metier_01_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 84, "h": 62}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 70, "h": 52}, "children": [
          {"type": "Image", "name": "Metier_01_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Actif": {"image": "UI/OngletActif", "opacity": 1}, "Eteint": {"image": "UI/Onglet", "opacity": 0.4}}},
          {"type": "VerticalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
@@ -1655,7 +1655,7 @@
         ]}
        ]},
        {"type": "CanvasPanel", "name": "Metier_02", "slot": {"x": 276, "y": 196, "w": 102, "h": 52}, "hit": true, "children": [
-        {"type": "Image", "name": "Metier_02_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 116, "h": 62}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Metier_02_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 116, "h": 62}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 102, "h": 52}, "children": [
          {"type": "Image", "name": "Metier_02_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Actif": {"image": "UI/OngletActif", "opacity": 1}, "Eteint": {"image": "UI/Onglet", "opacity": 0.4}}},
          {"type": "VerticalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
@@ -1665,7 +1665,7 @@
         ]}
        ]},
        {"type": "CanvasPanel", "name": "Metier_03", "slot": {"x": 383, "y": 196, "w": 84, "h": 52}, "hit": true, "children": [
-        {"type": "Image", "name": "Metier_03_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 98, "h": 62}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Metier_03_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 98, "h": 62}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 84, "h": 52}, "children": [
          {"type": "Image", "name": "Metier_03_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Actif": {"image": "UI/OngletActif", "opacity": 1}, "Eteint": {"image": "UI/Onglet", "opacity": 0.4}}},
          {"type": "VerticalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
@@ -1675,7 +1675,7 @@
         ]}
        ]},
        {"type": "CanvasPanel", "name": "Metier_04", "slot": {"x": 472, "y": 196, "w": 72, "h": 52}, "hit": true, "children": [
-        {"type": "Image", "name": "Metier_04_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 86, "h": 62}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Metier_04_Cadre", "image": "UI/Choix", "slot": {"x": -7, "y": -5, "w": 86, "h": 62}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 0, "y": 0, "w": 72, "h": 52}, "children": [
          {"type": "Image", "name": "Metier_04_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 0.85}, "Actif": {"image": "UI/OngletActif", "opacity": 1}, "Eteint": {"image": "UI/Onglet", "opacity": 0.4}}},
          {"type": "VerticalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
@@ -1686,7 +1686,7 @@
        ]},
        {"type": "TextBlock", "name": "Metier_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 128, "y": 256, "w": 260, "h": 26}},
        {"type": "CanvasPanel", "name": "Faisable_00", "slot": {"x": 392, "y": 253, "w": 152, "h": 32}, "hit": true, "children": [
-        {"type": "Image", "name": "Faisable_00_Fond", "image": "UI/Choix", "slot": {"x": -4, "y": -1, "w": 160, "h": 34}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Faisable_00_Fond", "image": "UI/Choix", "slot": {"x": -4, "y": -1, "w": 160, "h": 34}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "TextBlock", "text": "Faisables", "font": "Petit", "justify": "right", "slot": {"x": 0, "y": 3, "w": 88, "h": 26}},
         {"type": "Overlay", "name": "Faisable_00_Bascule", "hit": true, "slot": {"x": 96, "y": 2, "w": 54, "h": 28}, "children": [
          {"type": "Image", "name": "Faisable_00_Bascule_Etat", "image": "UI/Bascule", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Non": {"image": "UI/Bascule"}, "Oui": {"image": "UI/BasculeActive"}}}
@@ -1694,7 +1694,7 @@
        ]},
        {"type": "CanvasPanel", "name": "Recette", "slot": {"x": 118, "y": 284, "w": 452, "h": 465}, "hit": true},
        {"type": "CanvasPanel", "name": "Recette_00", "slot": {"x": 124, "y": 288, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Recette_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Recette_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Recette_00_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1706,7 +1706,7 @@
         {"type": "TextBlock", "name": "Recette_00_Manque", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 234, "y": 23, "w": 180, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Recette_01", "slot": {"x": 124, "y": 339, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Recette_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Recette_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Recette_01_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1718,7 +1718,7 @@
         {"type": "TextBlock", "name": "Recette_01_Manque", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 234, "y": 23, "w": 180, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Recette_02", "slot": {"x": 124, "y": 390, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Recette_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Recette_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Recette_02_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1730,7 +1730,7 @@
         {"type": "TextBlock", "name": "Recette_02_Manque", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 234, "y": 23, "w": 180, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Recette_03", "slot": {"x": 124, "y": 441, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Recette_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Recette_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Recette_03_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1742,7 +1742,7 @@
         {"type": "TextBlock", "name": "Recette_03_Manque", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 234, "y": 23, "w": 180, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Recette_04", "slot": {"x": 124, "y": 492, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Recette_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Recette_04_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Recette_04_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1754,7 +1754,7 @@
         {"type": "TextBlock", "name": "Recette_04_Manque", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 234, "y": 23, "w": 180, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Recette_05", "slot": {"x": 124, "y": 543, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Recette_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Recette_05_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Recette_05_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1766,7 +1766,7 @@
         {"type": "TextBlock", "name": "Recette_05_Manque", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 234, "y": 23, "w": 180, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Recette_06", "slot": {"x": 124, "y": 594, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Recette_06_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Recette_06_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Recette_06_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1778,7 +1778,7 @@
         {"type": "TextBlock", "name": "Recette_06_Manque", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 234, "y": 23, "w": 180, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Recette_07", "slot": {"x": 124, "y": 645, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Recette_07_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Recette_07_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Recette_07_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1790,7 +1790,7 @@
         {"type": "TextBlock", "name": "Recette_07_Manque", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 234, "y": 23, "w": 180, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Recette_08", "slot": {"x": 124, "y": 696, "w": 420, "h": 47}, "hit": true, "children": [
-        {"type": "Image", "name": "Recette_08_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+        {"type": "Image", "name": "Recette_08_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 436, "h": 56}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
         {"type": "Overlay", "slot": {"x": 4, "y": 2, "w": 43, "h": 43}, "children": [
          {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
          {"type": "Image", "name": "Recette_08_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1812,7 +1812,7 @@
         {"type": "TextBlock", "name": "Plan_Sous", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 604, "y": 245, "w": 416, "h": 26}},
         {"type": "Image", "image": "UI/Filet", "slot": {"x": 604, "y": 276, "w": 416, "h": 9}},
         {"type": "CanvasPanel", "name": "Matiere_00", "slot": {"x": 604, "y": 300, "w": 416, "h": 56}, "hit": true, "children": [
-         {"type": "Image", "name": "Matiere_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 432, "h": 65}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+         {"type": "Image", "name": "Matiere_00_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 432, "h": 65}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
          {"type": "Overlay", "slot": {"x": 4, "y": 4, "w": 48, "h": 48}, "children": [
           {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
           {"type": "Image", "name": "Matiere_00_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1824,7 +1824,7 @@
          {"type": "Image", "name": "Matiere_00_Etat", "image": "UI/ICO_Coche", "slot": {"x": 386, "y": 18, "w": 22, "h": 22}}
         ]},
         {"type": "CanvasPanel", "name": "Matiere_01", "slot": {"x": 604, "y": 362, "w": 416, "h": 56}, "hit": true, "children": [
-         {"type": "Image", "name": "Matiere_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 432, "h": 65}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+         {"type": "Image", "name": "Matiere_01_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 432, "h": 65}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
          {"type": "Overlay", "slot": {"x": 4, "y": 4, "w": 48, "h": 48}, "children": [
           {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
           {"type": "Image", "name": "Matiere_01_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1836,7 +1836,7 @@
          {"type": "Image", "name": "Matiere_01_Etat", "image": "UI/ICO_Coche", "slot": {"x": 386, "y": 18, "w": 22, "h": 22}}
         ]},
         {"type": "CanvasPanel", "name": "Matiere_02", "slot": {"x": 604, "y": 424, "w": 416, "h": 56}, "hit": true, "children": [
-         {"type": "Image", "name": "Matiere_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 432, "h": 65}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+         {"type": "Image", "name": "Matiere_02_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 432, "h": 65}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
          {"type": "Overlay", "slot": {"x": 4, "y": 4, "w": 48, "h": 48}, "children": [
           {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
           {"type": "Image", "name": "Matiere_02_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},
@@ -1848,7 +1848,7 @@
          {"type": "Image", "name": "Matiere_02_Etat", "image": "UI/ICO_Coche", "slot": {"x": 386, "y": 18, "w": 22, "h": 22}}
         ]},
         {"type": "CanvasPanel", "name": "Matiere_03", "slot": {"x": 604, "y": 486, "w": 416, "h": 56}, "hit": true, "children": [
-         {"type": "Image", "name": "Matiere_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 432, "h": 65}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.4}}},
+         {"type": "Image", "name": "Matiere_03_Fond", "image": "UI/Choix", "slot": {"x": -8, "y": -4, "w": 432, "h": 65}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
          {"type": "Overlay", "slot": {"x": 4, "y": 4, "w": 48, "h": 48}, "children": [
           {"type": "Image", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}},
           {"type": "Image", "name": "Matiere_03_Icone", "image": "Icones/or", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}},

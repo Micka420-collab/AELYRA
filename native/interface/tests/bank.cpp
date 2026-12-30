@@ -515,9 +515,9 @@ void bank(const Case& c) {
     v.type("Destinataire", friendly); v.type("Somme", "60");
     check(has(text(v, "EnvoiLigne_05_Valeur"), "aujourd’hui"), "une personne déjà servie attend une heure");
     v.act(Act::Down); v.act(Act::Accept); check(v.focus().on("Motif"), "du montant au motif");
-    check(style(v, "Motif_00_Fond") == "Vif" && image(v, "Motif_00_Case") == "UI/CaseCochee", "on voit que l'on est sur le motif déjà coché");
-    v.act(Act::Right); check(style(v, "Motif_00_Fond") == "Choisi" && style(v, "Motif_01_Fond") == "Vif" && image(v, "Motif_01_Case") == "UI/Case", "la coche reste quand la sélection s'en va");
-    v.act(Act::Accept); check(image(v, "Motif_01_Case") == "UI/CaseCochee" && image(v, "Motif_00_Case") == "UI/Case", "motif choisi");
+    check(style(v, "Motif_00_Fond") == "Vif" && image(v, "Motif_00_Case") == "UI/CaseNuitCochee", "on voit que l'on est sur le motif déjà coché");
+    v.act(Act::Right); check(style(v, "Motif_00_Fond") == "Choisi" && style(v, "Motif_01_Fond") == "Vif" && image(v, "Motif_01_Case") == "UI/CaseNuit", "la coche reste quand la sélection s'en va");
+    v.act(Act::Accept); check(image(v, "Motif_01_Case") == "UI/CaseNuitCochee" && image(v, "Motif_00_Case") == "UI/CaseNuit", "motif choisi");
     v.mouse(Mouse::Click, "Envoi_00"); v.act(Act::Accept); asked(v, "bank.send", {"c:" + friendly, "60", "2", "debt"}, "envoyer à une personne connue");
 
     // Limites : jour, semaine, compte, envois en route, niveau. Aucune ne laisse partir une demande perdue d'avance.

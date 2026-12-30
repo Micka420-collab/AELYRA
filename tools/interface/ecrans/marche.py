@@ -17,7 +17,7 @@ SENSE = dict(Egal=dict(color=IVOIRE), Plus=dict(color=PLUS), Moins=dict(color=MO
 def back(n, w, h, dx=8, up=4, down=5, part="Fond"):
     """Cadre écrit par Market::draw_mark : plein là où est la sélection, pâle sur une ligne choisie quand la sélection est ailleurs."""
     return image("UI/Choix", name=f"{n}_{part}").at(-dx, -up, w + 2 * dx, h + up + down).states(
-        Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1), ChoisiLoin=dict(image="UI/Choix", opacity=0.4))
+        Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1), ChoisiLoin=dict(image="UI/Choix", opacity=0.6))
 
 
 def chip(n, w, h, *content):
