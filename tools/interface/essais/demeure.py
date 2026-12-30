@@ -1,4 +1,4 @@
-"""Demeures d'essai : celles que Yin peut aménager dans la partie commune, et des dispositions jugées par le serveur de référence."""
+"""Demeures d'essai : celles que Nérissane peut aménager dans la partie commune, et des dispositions jugées par le serveur de référence."""
 import random
 
 from tools.estate.housing import LAYOUT_MAX

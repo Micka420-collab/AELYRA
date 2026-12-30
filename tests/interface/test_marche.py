@@ -88,7 +88,7 @@ def random_day(seed, count):
             EVENTS[verb](p, *args)
         else:
             try:
-                p.do("Yin", verb, *parite.typed(verb, args))
+                p.do("Nérissane", verb, *parite.typed(verb, args))
             except Refused:
                 pass
     return out
@@ -105,7 +105,7 @@ class Marche(unittest.TestCase):
         many = [["market.sell_item", "ore_fragment", "1", "9"]] * 21
         lids = [f"s{partie.shared().game.world._serial + 1 + i}" for i in range(60)]
         week = [step for i in range(30) for step in (["market.sell_item", "heal_draught", "5", "100"], ["acheteur", lids[i]])]
-        stocked = lambda p: p.give("Yin", 0, [("heal_draught", 150)])
+        stocked = lambda p: p.give("Nérissane", 0, [("heal_draught", 150)])
         answers = parite.replay("marche", many)
         self.assertEqual([a["raison"] for a in answers[-3:]], ["Tu as trop de ventes en cours"] * 3)
         parite.compare(self, "marche", many, state, facts=EVENTS)
@@ -122,8 +122,8 @@ class Marche(unittest.TestCase):
                 p = partie.build()
                 g, gains = p.game, []
                 g.market.concluded[partie.ME] = (int(g.world.now // 168), sold)
-                p.give("Yin", 0, [("heal_draught", 5 * opened)])                      # un prix ordinaire : l’or arrive tout de suite
-                for lid in [p.do("Yin", "market.sell_item", "heal_draught", 5, 100) for _ in range(opened)]:
+                p.give("Nérissane", 0, [("heal_draught", 5 * opened)])                      # un prix ordinaire : l’or arrive tout de suite
+                for lid in [p.do("Nérissane", "market.sell_item", "heal_draught", 5, 100) for _ in range(opened)]:
                     before = g.world.gold[partie.ME]
                     acheteur(p, lid)
                     gains.append(g.world.gold[partie.ME] - before)
@@ -141,7 +141,7 @@ class Marche(unittest.TestCase):
         self.assertEqual(columns, 2)
 
     def test_animals_that_do_not_sell_and_recipes_out_of_reach(self):
-        """Un monde où Yin débute et où ses animaux attendent un petit, sont équipés ou l'ont suivie dans l'histoire."""
+        """Un monde où Nérissane débute et où ses animaux attendent un petit, sont équipés ou l'ont suivie dans l'histoire."""
         real, me = partie.build, partie.ME
 
         def beginner():
@@ -169,7 +169,7 @@ class Marche(unittest.TestCase):
             self.assertEqual({i for i, r in shelf.items() if r["specialite"]}, set(city["specialties"]) & set(shelf))
             for item in p.game.world.rules.items:
                 try:
-                    paid = p.do("Yin", "market.shop", item, 1)
+                    paid = p.do("Nérissane", "market.shop", item, 1)
                 except Refused:
                     self.assertNotIn(item, shelf)
                 else:
@@ -177,21 +177,21 @@ class Marche(unittest.TestCase):
 
     def test_limits_written_in_the_code_of_the_server(self):
         p, r = partie.build(), marche.rules(partie.shared().game)
-        p.give("Yin", 10 ** 6, [("clean_water", 500), ("rib_bread", 500), ("ore_fragment", 100)])
+        p.give("Nérissane", 10 ** 6, [("clean_water", 500), ("rib_bread", 500), ("ore_fragment", 100)])
         for verb, thing, most in (("market.shop", "clean_water", r["achat_max"]), ("craft.make", "r_ration", r["fabrique_max"])):
-            p.do("Yin", verb, thing, most)
+            p.do("Nérissane", verb, thing, most)
             with self.assertRaisesRegex(Refused, "Quantité invalide"):
-                p.do("Yin", verb, thing, most + 1)
-        p.do("Yin", "market.sell_item", "ore_fragment", 1, r["montant_max"])
+                p.do("Nérissane", verb, thing, most + 1)
+        p.do("Nérissane", "market.sell_item", "ore_fragment", 1, r["montant_max"])
         with self.assertRaisesRegex(Refused, "Demande mal formée"):
-            p.do("Yin", "market.sell_item", "ore_fragment", 1, r["montant_max"] + 1)
+            p.do("Nérissane", "market.sell_item", "ore_fragment", 1, r["montant_max"] + 1)
 
     def test_very_dear_sales(self):
         """Ce qui dépasse la valeur habituelle suit les règles d'un envoi, et l'or arrive au compte le lendemain."""
         def quiet(p):                                          # plus aucun envoi en route : seul l'or des ventes changera le compte
             p.game.world.advance(72)
             p.game.world.apply(p.game.bank.deliver)
-            for who in ("Yin", "Vadim", "Jorne", "Ondine"):
+            for who in ("Nérissane", "Vadim", "Jorne", "Ondine"):
                 p.give(who, 60000, [("ore_fragment", 200)])
             p.do("Vadim", "market.sell_item", "ore_fragment", 1, 700)
             p.do("Vadim", "market.sell_item", "ore_fragment", 1, 800)

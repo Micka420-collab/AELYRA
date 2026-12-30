@@ -186,7 +186,7 @@ def most(w, action, high):
 
 def trials(rules, count=TRIALS):
     """Des guildes au hasard (rangs, anciennetés, heures, montants, verrous), et ce que Guilds accepte de moi dans chacune."""
-    dice, out, names = random.Random(41), [], ("Ondine", "Taro", "Halcyon", "Mirène", "Basile")
+    dice, out, names = random.Random(41), [], ("Ondine", "Taro", "Halcyon", "Mirène", "Bastorin")
     things = [i for i in ("ore_fragment", "jade_shard", "tide_axe") if i in rules.items]
     g = Game(rules, seed=5)
     w, do, age = g.world, g.guilds, rules.economy["bank"]["guild_two_keys"]["rank_age_h"]

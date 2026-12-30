@@ -78,7 +78,7 @@ class Tried(Exception):
 
 
 def attempt(p, prepare, command, *args, look=lambda result: None):
-    """Réponse du serveur à une demande de Yin dans un état préparé. `look` lit ce qu'elle a donné, puis tout est défait."""
+    """Réponse du serveur à une demande de Nérissane dans un état préparé. `look` lit ce qu'elle a donné, puis tout est défait."""
     def play():
         prepare()
         look(getattr(p.game.bank, command)(partie.ME, *args))
@@ -152,7 +152,7 @@ def witnesses(count=200):
             w.assign(b.known, me, frozenset(["c:Taro"] if known else []))
             w.assign(b.routes, me, tuple(f"x{i}" for i in range(way)))
             for i in range(way):
-                w.assign(b.pending, f"x{i}", {"from": me, "to": "c:Basile", "gold": 1, "fee": 1, "motive": "gift", "at": hour, "due": hour + 1})
+                w.assign(b.pending, f"x{i}", {"from": me, "to": "c:Bastorin", "gold": 1, "fee": 1, "motive": "gift", "at": hour, "due": hour + 1})
             w.assign(w.gold, b.account(me), account)
             seen["reste"] = b.left(me)
         said = attempt(p, ready, "send", "c:Taro", gold, fee, "gift", look=lambda sid: seen.update(delai=b.pending[sid]["due"] - hour))

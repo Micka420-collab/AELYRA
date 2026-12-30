@@ -1,4 +1,4 @@
-"""Montures d'essai : l'élevage de Yin dans la partie commune, avec les règles brutes de design/data.
+"""Montures d'essai : l'élevage de Nérissane dans la partie commune, avec les règles brutes de design/data.
 
 `epreuves` contient les réponses du serveur de référence à des centaines de demandes, toutes annulées ensuite. Les essais
 natifs y comparent ce que le C++ prévoit : raisons de refus, jauges plus tard, parenté, chances de robes, statistiques.
@@ -130,7 +130,7 @@ def coats(g, mother, father, pollen):
 
 
 def shelter(g, ask):
-    """Le relais et l'enclos fermé, que la partie d'essai ne montre pas : Yin a quitté une guilde, et un rang lui a été retiré.
+    """Le relais et l'enclos fermé, que la partie d'essai ne montre pas : Nérissane a quitté une guilde, et un rang lui a été retiré.
 
     L'état est composé, puis remis en place ; les raisons, elles, viennent du serveur de référence."""
     h, house = g.herd, [e for e in g.estates.owned.values() if e.id in g.herd.pens and e.owner == ME]

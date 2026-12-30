@@ -23,7 +23,7 @@ def fact(p, what, value=None):
     if what == "aller":
         g.truces.enter(partie.ME, value or "flank_pastures")
     elif what == "or":
-        p.give("Yin", int(value))
+        p.give("Nérissane", int(value))
     elif what == "tresor":
         w.grant(g.guilds.guild_of(partie.ME).holder, int(value))
     elif what == "rang":
@@ -47,7 +47,7 @@ class Domaines(unittest.TestCase):
                 fact(p, *args)
             else:
                 try:
-                    p.do("Yin", verb, *parite.typed(verb, args))
+                    p.do("Nérissane", verb, *parite.typed(verb, args))
                     reason = ""
                 except Refused as e:
                     reason = str(e)
@@ -98,26 +98,27 @@ class Domaines(unittest.TestCase):
     def test_a_sale_gives_back_only_what_never_served(self):
         """Un enclos vendu rend ses objets encore neufs, et perd les autres ; les murs et les sols payés à part sont perdus. Les nombres donnés à l'écran sont ceux de la vente."""
         def setup(p):
-            p.give("Yin", 900, [("pen_trough", 2), ("pen_chimes", 1)])
-            p.do("Yin", "estate.upgrade", "e6")
-            p.do("Yin", "pen.object", "e6", "pen_trough")
+            p.give("Nérissane", 900, [("pen_trough", 2), ("pen_chimes", 1)])
+            p.do("Nérissane", "estate.upgrade", "e6")
+            p.do("Nérissane", "pen.object", "e6", "pen_trough")
             p.game.world.advance(10)                            # les animaux de l'enclos s'en servent
             for item in ("pen_chimes", "pen_trough"):
-                p.do("Yin", "pen.object", "e6", item)
-            p.do("Yin", "estate.style", "e5", "main", "walls", "nacre")
+                p.do("Nérissane", "pen.object", "e6", item)
+            p.do("Nérissane", "estate.style", "e5", "main", "walls", "nacre")
 
         p = partie.build()
+        worn = p.game.herd.objects_left("e6")                   # déjà en place, et déjà employés
         setup(p)
         w, before = p.game.world, dict(p.game.world.items)
         pen, house = (next(d for d in domaines.holdings(p.game, partie.ME) if d["id"] == e) for e in ("e6", "e5"))
-        self.assertEqual((pen["objets"], pen["neufs"], house["finitions"], house["neufs"]), (3, 2, 1, 0))
+        self.assertEqual((pen["objets"], pen["neufs"], house["finitions"], house["neufs"]), (worn + 3, 2, 1, 0))
         fact(p, "animaux")
-        self.assertEqual(p.game.herd.objects_left("e6"), 3)
-        p.do("Yin", "estate.sell", "e6")
+        self.assertEqual(p.game.herd.objects_left("e6"), worn + 3)
+        p.do("Nérissane", "estate.sell", "e6")
         back = {i: n - before.get((who, i), 0) for (who, i), n in w.items.items() if who == partie.ME and n != before.get((who, i), 0)}
         self.assertEqual(back, {"pen_trough": 1, "pen_chimes": 1})
         purse = w.gold[partie.ME]
-        p.do("Yin", "estate.sell", "e5")
+        p.do("Nérissane", "estate.sell", "e5")
         self.assertEqual(w.gold[partie.ME] - purse, int(house["paye"] * w.rules.estate["refund_ratio"]))      # rien pour le mur de nacre
         self.replay([["fait", "animaux"], ["estate.sell", "e6"], ["estate.sell", "e5"]], setup)
 
@@ -139,9 +140,9 @@ class Domaines(unittest.TestCase):
         for city in rules.estate["cities"]:
             for item in city["specialties"]:
                 p = partie.build()
-                p.give("Yin", 5000)
+                p.give("Nérissane", 5000)
                 p.game.truces.enter(partie.ME, city["zone_ids"][0])
-                price = p.do("Yin", "market.shop", item, 1)
+                price = p.do("Nérissane", "market.shop", item, 1)
                 self.assertEqual(item in shown[city["id"]], price < rules.items[item]["npc_reference_gold"], item)
         self.assertNotIn("rib_bread", shown["city_vesperine"])
 
@@ -151,12 +152,12 @@ class Domaines(unittest.TestCase):
         herd, count = p.game.herd, lambda: next(d["objets"] for d in domaines.holdings(p.game, partie.ME) if d["id"] == pen)
         most = p.game.world.rules.offers[p.game.estates.owned[pen].offer]["objects_max"]
         herd.pens[pen].objects = {}
-        p.give("Yin", 0, [("pen_trough", most + 1)])
+        p.give("Nérissane", 0, [("pen_trough", most + 1)])
         for _ in range(most):
-            p.do("Yin", "pen.object", pen, "pen_trough")
+            p.do("Nérissane", "pen.object", pen, "pen_trough")
         self.assertEqual(count(), most)
         with self.assertRaises(Refused):
-            p.do("Yin", "pen.object", pen, "pen_trough")
+            p.do("Nérissane", "pen.object", pen, "pen_trough")
         life = p.game.world.rules.objects["pen_trough"]["life_h"]
         p.game.world.advance(life - 1)
         self.assertEqual(count(), most)
@@ -164,7 +165,7 @@ class Domaines(unittest.TestCase):
         before = dict(herd.pens[pen].objects)
         self.assertEqual(count(), 0)
         self.assertEqual(herd.pens[pen].objects, before)
-        p.do("Yin", "pen.object", pen, "pen_trough")
+        p.do("Nérissane", "pen.object", pen, "pen_trough")
         self.assertEqual((count(), len(herd.pens[pen].objects)), (1, 1))
         fact(p, "animaux")                                      # un enclos vide ne les use pas
         p.game.world.advance(life + 1)

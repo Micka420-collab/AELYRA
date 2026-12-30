@@ -67,7 +67,7 @@ class Montures(unittest.TestCase):
                 self.assertGreater(parite.compare(self, "montures", operations, state), 90)
 
     def test_waiting_at_the_relay_and_locked_out(self):
-        """Yin a quitté une guilde : deux de ses animaux attendent au relais. Et un rang retiré lui ferme un enclos où elle en a d'autres."""
+        """Nérissane a quitté une guilde : deux de ses animaux attendent au relais. Et un rang retiré lui ferme un enclos où elle en a d'autres."""
         away = [a.id for a in montures.yours(START) if a.pen == self.pens[0]][:2] + [a.id for a in montures.yours(START) if a.pen is None][:1]
 
         def apart(p):

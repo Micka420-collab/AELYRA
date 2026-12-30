@@ -269,6 +269,8 @@
     "UI/Cartouche": {"asset": "T_UI_Cartouche", "size": [256, 64], "slices": [0.17, 0.46, 0.17, 0.46], "bleed": [11, 9, 11, 9]},
     "UI/Case": {"asset": "T_UI_Case", "size": [40, 40], "bleed": [8, 8, 8, 8]},
     "UI/CaseCochee": {"asset": "T_UI_CaseCochee", "size": [40, 40], "bleed": [8, 8, 8, 8]},
+    "UI/CaseNuit": {"asset": "T_UI_CaseNuit", "size": [40, 40], "bleed": [8, 8, 8, 8]},
+    "UI/CaseNuitCochee": {"asset": "T_UI_CaseNuitCochee", "size": [40, 40], "bleed": [8, 8, 8, 8]},
     "UI/Champ": {"asset": "T_UI_Champ", "size": [256, 64], "slices": [0.18, 0.46, 0.18, 0.46], "bleed": [10, 12, 10, 12]},
     "UI/ChampVif": {"asset": "T_UI_ChampVif", "size": [256, 64], "slices": [0.18, 0.46, 0.18, 0.46], "bleed": [10, 12, 10, 12]},
     "UI/Choix": {"asset": "T_UI_Choix", "size": [320, 80], "slices": [0.2, 0.46, 0.2, 0.46], "bleed": [19, 17, 19, 17]},

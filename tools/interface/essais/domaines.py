@@ -112,7 +112,7 @@ def trials(count=TRIALS):
                "depense": list(team.withdrawn.get(me, (0, 0, 0))), "or": w.gold[me], "tresor": w.gold[team.holder], "ville": game.cities.of(me) or "", "lieux": owned, "verbe": verb, "lieu": place}
         purses = w.gold[me] + w.gold[team.holder]
         try:
-            p.do("Yin", verb, place)
+            p.do("Nérissane", verb, place)
             row["raison"], row["prix"] = "", purses - w.gold[me] - w.gold[team.holder]
             limit, (_, taken, built) = rank["withdraw_per_day"], team.withdrawn.get(me, (0, 0, 0))
             row["reste"] = None if limit is None else limit - taken - built
@@ -121,7 +121,7 @@ def trials(count=TRIALS):
             if verb == "estate.buy" and game.cities.of(me) != game.cities.of_zone.get(rules.plots[place]["zone_id"]):
                 game.truces.enter(me, rules.plots[place]["zone_id"])
                 try:
-                    p.do("Yin", verb, place)
+                    p.do("Nérissane", verb, place)
                     row["ensuite"] = ""
                 except Refused as e:
                     row["ensuite"] = str(e)
