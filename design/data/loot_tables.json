@@ -319,6 +319,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "pantry",
+          "chance": 0.3,
+          "entries": [
+            {
+              "item_id": "bell_honey",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 2
+            }
+          ]
         }
       ]
     },
@@ -4775,6 +4787,18 @@
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "pantry",
+          "chance": 0.3,
+          "entries": [
+            {
+              "item_id": "lamp_petals",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 2
             }
           ]
         }

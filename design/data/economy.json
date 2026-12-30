@@ -157,7 +157,8 @@
       "feed",
       "pen",
       "housing",
-      "mount_gear"
+      "mount_gear",
+      "ingredient"
     ],
     "price_mult": 1.0,
     "specialty_mult": 0.9,

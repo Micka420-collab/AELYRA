@@ -26,6 +26,7 @@ class Kitchen:
         """Mange. Un festin profite aussi aux équipiers proches qui n'ont rien mangé."""
         meal = self.w.rules.meals.get(item_id)
         need(meal is not None, "Cela ne se mange pas")
+        self.w.grown(actor, item_id)               # celui qui sert ; à sa table, chacun est invité
         need(self.truces.calm(actor, 10), "Impossible en combat")
         shared, dish = meal.get("shared"), item_id
         if meal.get("again"):                      # l'assiette de plus : on retrouve le goût du dernier plat partagé

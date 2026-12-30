@@ -1,10 +1,13 @@
 """Ceinture côté serveur : ce qui est bu est payé une fois, ce qui ne l'est pas revient, et rien ne marche là où il ne faut pas."""
+import copy
 import unittest
+from unittest.mock import patch
 
 from tests.estate.test_estate import A, B, C, RULES
 from tests.estate.test_rarity import REF, Rare
 from tools.combat.bots import make
-from tools.estate.world import Refused
+from tools.estate import check
+from tools.estate.world import Refused, Rules
 
 HOUSE = "dg_absent_house"
 ROAD = next(z["id"] for z in RULES.zones.values() if z["risk"] == "frontier_pve")
@@ -201,6 +204,38 @@ class PickTest(BeltBase):
         self.do(A, "belt.pick", "remedy", None)
         self.do(A, "belt.pick", "flask", "heal_draught")
         self.assertEqual(self.k.picked, {})
+
+    def test_each_thing_asks_its_level(self):
+        """Ce que le marché annonce avant l'achat, le serveur le tient : ceinture, garde, route et repas."""
+        things = [("belt.pick", (r["slot"],), i) for i, r in self.k.rows.items()] + [("belt.use", (), i) for i in (*self.k.r["wards"]["items"], *self.k.r["travel"])] + [("meal.eat", (), i) for i in RULES.meals]
+        tested = 0
+        for command, before, item_id in things:
+            level = RULES.items[item_id]["min_level"]
+            if level == 1:
+                continue
+            tested += 1
+            self.give(A, (item_id, 1))
+            self.w.levels[A] = level - 1
+            self.no(A, command, *before, item_id, text="Il faut le niveau %d" % level)
+            self.assertEqual((self.have(A, item_id), self.k.picked, self.g.kitchen.active), (1, {}, {}))
+            self.w.levels[A] = level
+            if item_id not in ("two_handle_cake", "extra_plate"):             # ceux-là demandent aussi quelqu'un
+                self.do(A, command, *before, item_id)
+                self.k.picked.clear()
+                self.g.kitchen.active.clear()
+        self.assertGreaterEqual(tested, 10)
+
+    def test_a_guest_eats_at_any_level(self):
+        """Le niveau est demandé à qui sert le plat, pas à ses invités."""
+        dish = next(m["id"] for m in RULES.meals.values() if m.get("shared"))
+        self.give(A, (dish, 1))
+        for who in (A, B):
+            self.g.truces.set_party(who, "p")
+        self.g.kitchen.near = lambda a, b, m: True
+        self.w.levels[B] = 1
+        with patch.dict(RULES.items[dish], min_level=self.w.levels[A]):
+            self.no(B, "meal.eat", dish, text="niveau")
+            self.assertEqual(self.do(A, "meal.eat", dish), (A, B))
 
     def test_between_players_only_the_ordinary_flask(self):
         self.pick(A, flask="shell_brew", remedy="thaw_drops")
@@ -423,6 +458,32 @@ class TableTest(BeltBase):
             self.assertTrue(all(v <= best[k] for k, v in m["effects"].items()), m["id"])
             self.assertLessEqual(sum(m["effects"].values()), .09)
             self.assertTrue(m["effects"] or m.get("again"), m["id"])
+
+    def test_every_recipe_can_be_made(self):
+        found, stuck = check.obtainable(RULES)
+        self.assertEqual(stuck, [])
+        given = {i for i, r in RULES.items.items() if r["category"] in ("consumable", "feed", "ingredient", "resource", "material")} - found
+        self.assertEqual(given, {"sela_dose"})                    # Soignerude la donne, elle-même
+
+    def test_check_sees_an_ingredient_without_a_source(self):
+        """Un prix de référence n'est pas une source : il faut que le port vende, ou que quelqu'un donne."""
+        raw = copy.deepcopy(RULES.raw)
+        raw["economy"]["shop"]["categories"].remove("ingredient")
+        self.assertTrue(any("r_ash_loaf : recette impossible, il manque rib_flour" == p for p in check.problems(Rules(raw))))
+        raw = copy.deepcopy(RULES.raw)
+        for t in raw["loot_tables"]["records"]:
+            t["rolls"] = [r for r in t["rolls"] if r["id"] != "pantry"]
+        bad = check.problems(Rules(raw))
+        for item_id in ("bell_honey", "lamp_petals"):
+            self.assertTrue(any(item_id in p for p in bad), item_id)
+
+    def test_the_port_sells_the_ordinary_larder_only(self):
+        self.g.truces.enter(A, "orea_quay")
+        self.w.grant(A, 50)
+        self.do(A, "market.shop", "rib_flour", 3)
+        self.assertEqual(self.have(A, "rib_flour"), 3)
+        for item_id in ("bell_honey", "lamp_petals", "ore_fragment"):
+            self.no(A, "market.shop", item_id, 1, text="pas")
 
     def test_no_recipe_makes_gold_at_the_counter(self):
         """Tout acheter au port puis revendre au comptoir perd toujours de l'or."""
