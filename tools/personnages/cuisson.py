@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Cuisson analytique : le maillage léger est déplié, puis chaque pixel interroge la pièce d'origine.
 
 Aucune projection approximative d'un modèle dense sur un modèle léger : une plaque connaît sa forme exacte

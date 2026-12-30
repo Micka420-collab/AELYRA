@@ -6,6 +6,7 @@
 import { ACT, MOUSE, Ecran, Moteur } from "./ecran.js";
 import { wasm } from "./moteur.js";
 import { essais } from "./essais.js";
+import { demander } from "./serveur.js";
 
 const $ = id => document.getElementById(id), vue = $("vue");
 const json = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url} : ${r.status}`); return r.json(); };
@@ -38,7 +39,7 @@ function montrer() {
     if (!r.requests.length) { if (vers) ouvrir(vers); return; }
     for (const [verbe, ...args] of r.requests) {
       if (verbe === "ouvrir_ecran") { if (essais.some(e => e.ecran === args[0])) { vers = args[0]; jeu.vise = args.slice(1); } else dire(`Le jeu ouvrirait ici l’écran « ${args[0]} ».`); continue; }
-      const raison = essai.repondre(jeu, verbe, args);
+      const raison = demander(essai, jeu, verbe, args);
       if (raison === undefined) throw new Error(`demande sans réponse : ${verbe}`);
       if (raison !== null) moteur.answer(verbe, !raison, raison);
     }

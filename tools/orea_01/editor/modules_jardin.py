@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Extraction locale de modules de la maison Fab, sans images ni redistribution de contenus."""
 from pathlib import Path
 import struct,json,sys,hashlib

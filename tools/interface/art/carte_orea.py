@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Oréa • carte illustrée du port, page droite du journal de voyage.
 
 Un diorama modelé aux positions réelles du niveau (Positions-quai.json) est rendu en vue

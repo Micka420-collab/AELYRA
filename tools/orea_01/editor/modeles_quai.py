@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Normalisation géométrique des deux accessoires de Poly Haven, pour Blender en arrière-plan."""
 from pathlib import Path
 import json, sys, hashlib, math

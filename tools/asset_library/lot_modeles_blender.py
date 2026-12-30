@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Géométrie d'un lot, dans Blender en arrière-plan : échelle, pivot, niveaux de détail, collisions, GLB et aperçus.
 
     blender --background --factory-startup --python-exit-code 1 --python lot_modeles_blender.py -- SPEC DOSSIER [Nom ...]
