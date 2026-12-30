@@ -17,7 +17,7 @@ from tools.combat.bots import build  # noqa: E402
 from tools.combat.reference import Reference  # noqa: E402
 
 TABLES = ("items", "abilities", "creatures", "classes", "equipment", "creature_combat", "combat")
-PRESETS = ((1, None), (5, "uncommon"), (8, "rare"), (10, "epic"), (12, "legendary"))
+PRESETS = ((1, None), (5, "uncommon"), (8, "rare"), (10, "epic"), (12, "legendary"), (15, "epic"), (18, "epic"), (20, "legendary"))
 EXPORTS = ("aw_alloc", "aw_free", "aw_text", "aw_table", "aw_load", "aw_begin", "aw_player", "aw_creature", "aw_move",
            "aw_dodge", "aw_potion", "aw_cast", "aw_step", "aw_abilities", "aw_state")
 

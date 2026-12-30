@@ -175,21 +175,34 @@ const ORNAMENTS = {
   storm: (x, y, s, i) => path(`M${x + 4 * s} ${y - 54 * s}L${x - 18 * s} ${y - 14 * s}L${x - 2 * s} ${y - 16 * s}L${x - 10 * s} ${y + 14 * s}L${x + 20 * s} ${y - 28 * s}L${x + 4 * s} ${y - 26 * s}Z`, i % 2 ? '#5b8df0' : '#8fb8ff'),
   echo: (x, y, s, i) => [22, 14, 6].map((r, k) => `<circle cx="${x}" cy="${y - 18 * s}" r="${r * s}" fill="${k === 2 ? '#f3ecff' : 'none'}" stroke="${k ? '#d9c8f5' : '#b69be0'}" stroke-width="${3.4 * s}"/>`).join(''),
 };
+// Motifs des apparences rares, découpés à la forme du corps.
+const around = (step, f) => { let out = ''; for (let y = 70, r = 0; y < 380; y += step, r++) for (let x = 20 + (r % 2) * step / 2, i = 0; x < 600; x += step, i++) out += f(x, y, (r * 7 + i * 3) % 5); return out; };
+const MOTIFS = {
+  rings: (e, g) => around(92, (x, y, k) => [34, 23, 12].map((r, i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${i === 1 ? g : e}" stroke-width="${i === 1 ? 4 : 5}"/>`).join('')),
+  scales: (e, g) => around(38, (x, y, k) => `<path d="M${x - 19} ${y}a19 24 0 0 0 38 0" fill="${k === 0 ? g : 'none'}" stroke="${e}" stroke-width="4"/>`),
+  points: (e, g) => around(58, (x, y, k) => `<circle cx="${x + k * 5}" cy="${y - k * 4}" r="${11 + k * 1.6}" fill="${g}" opacity=".32"/><circle cx="${x + k * 5}" cy="${y - k * 4}" r="${4 + k * .7}" fill="${g}"/>`),
+  eyes: (e, g) => around(78, (x, y, k) => `<path d="M${x - 24} ${y}q24 -24 48 0q-24 24 -48 0Z" fill="${e}"/><circle cx="${x + k * 2 - 4}" cy="${y}" r="8.5" fill="#17131f"/><circle cx="${x + k * 2 - 2}" cy="${y - 3}" r="3" fill="${g}"/>`),
+  stitches: (e, g) => around(70, (x, y, k) => `<path d="M${x - 35} ${y}h70M${x} ${y - 35}v70" stroke="${e}" stroke-width="5" stroke-dasharray="13 9" fill="none"/><circle cx="${x + 35}" cy="${y + 35}" r="6" fill="${k % 2 ? g : e}"/>`),
+  strokes: (e, g) => around(46, (x, y, k) => `<path d="M${x - 20} ${y + 6 - k * 2}l${26 + k * 5} -${5 + k * 2}" stroke="${k === 2 ? g : e}" stroke-width="${5 + k % 2 * 2}" stroke-linecap="round" fill="none"/>`),
+  cracks: (e, g) => around(96, (x, y, k) => `<path d="M${x - 46} ${y - 12}l26 14l12 -22l24 26l30 -12M${x + 16} ${y + 6}l-8 34l16 20" stroke="${e}" stroke-width="8" fill="none" stroke-linejoin="round"/><path d="M${x - 46} ${y - 12}l26 14l12 -22l24 26l30 -12M${x + 16} ${y + 6}l-8 34l16 20" stroke="${g}" stroke-width="3" fill="none" stroke-linejoin="round"/>`),
+};
 let serial = 0;
-function drawAnimal(family, c1, c2, form) {
+function drawAnimal(family, c1, c2, form, skin) {
+  if (skin) [c1, c2] = [skin.base, skin.edge];
   const s = SHAPES[family](), id = 'k' + (++serial), dark = mix(c1, '#0a0a18', .34), whole = s.body.join('');
   const shade = `<clipPath id="${id}"><path d="${whole}"/></clipPath>`;
   let far = '', near = '';
+  if (skin) far = `<circle cx="${s.back[1][0] + 30}" cy="${s.back[1][1] + 40}" r="150" fill="${skin.glow}" opacity=".28"/>`;
   if (form) {
     const o = ORNAMENTS[form.element], big = form.tier === 2;
     (big ? s.back : s.back.slice(1, 3)).forEach(([x, y], i) => { near += o(x, y + 14, big ? .95 + (i % 2) * .25 : .72, i); });
-    if (big) { near += o(s.head[0], s.head[1], .8, 1) + o(s.end[0], s.end[1], .62, 0); far = `<circle cx="${s.back[1][0] + 30}" cy="${s.back[1][1] + 40}" r="176" fill="${{ sap: '#95c45c', stone: '#a5a4ab', frost: '#bfe8f7', fire: '#f28a3c', storm: '#8fb8ff', echo: '#cdb7f2' }[form.element]}" opacity=".5"/>`; }
+    if (big) { near += o(s.head[0], s.head[1], .8, 1) + o(s.end[0], s.end[1], .62, 0); far += `<circle cx="${s.back[1][0] + 30}" cy="${s.back[1][1] + 40}" r="176" fill="${{ sap: '#95c45c', stone: '#a5a4ab', frost: '#bfe8f7', fire: '#f28a3c', storm: '#8fb8ff', echo: '#cdb7f2' }[form.element]}" opacity=".5"/>`; }
   }
   const eye = p => p ? `<circle cx="${p[0]}" cy="${p[1]}" r="${s.eyeR || 6.5}" fill="#17131f"/><circle cx="${p[0] + 2}" cy="${p[1] - 2.4}" r="2.1" fill="#fff"/>` : '';
   return `<defs>${shade}</defs>${far}${s.float ? oval(300, GROUND + 4, 96, 9, '#000000', 'opacity=".16"') : oval(300, GROUND + 2, 212, 13, '#000000', 'opacity=".2"')}
 ${s.back0 ? s.back0(c1, c2) : ''}${s.limbs ? s.limbs(c1) : ''}${s.tail ? path(s.tail, mix(c1, '#0a0a18', .12)) : ''}${s.far.map(d => path(d, dark)).join('')}
 ${(s.ears || []).map(e => path(`M${e.map(p => p.join(' ')).join('L')}Z`, mix(c1, '#0a0a18', .22), `stroke="${mix(c1, '#0a0a18', .22)}" stroke-width="8" stroke-linejoin="round"`)).join('')}
-${s.body.map(d => path(d, c1)).join('')}<g clip-path="url(#${id})">${s.marks(c1, c2)}<path d="M0 ${s.float ? 250 : 262}C200 ${s.float ? 290 : 312} 420 300 600 ${s.float ? 190 : 210}V420H0Z" fill="#0a0a18" opacity=".17"/></g>
+${s.body.map(d => path(d, c1)).join('')}<g clip-path="url(#${id})">${skin ? MOTIFS[skin.motif](skin.edge, skin.glow) : s.marks(c1, c2)}<path d="M0 ${s.float ? 250 : 262}C200 ${s.float ? 290 : 312} 420 300 600 ${s.float ? 190 : 210}V420H0Z" fill="#0a0a18" opacity=".17"/></g>
 ${s.near.map(d => path(d, mix(c1, '#0a0a18', .06))).join('')}${s.beak ? path(s.beak, '#e8a33a') : ''}${s.over ? s.over(c1, c2) : ''}${eye(s.eye)}${eye(s.eye2)}${near}`;
 }
-if (typeof module !== 'undefined') module.exports = { SHAPES, ORNAMENTS, drawAnimal };
+if (typeof module !== 'undefined') module.exports = { SHAPES, ORNAMENTS, MOTIFS, drawAnimal };
