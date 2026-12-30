@@ -13,7 +13,7 @@ pub struct Config {
     pub design: PathBuf,
     /// Ce que le Royaume écrit : serveurs vivants, date d'ouverture du monde, journaux.
     pub data: PathBuf,
-    /// Un fichier par service : `zone-<nom>.key`, `ledger-<nom>.key`. Jamais dans Git.
+    /// Un fichier par service : `zone-<nom>.key`, `ledger-<nom>.key`, `voice-<nom>.key`. Jamais dans Git.
     pub keys: PathBuf,
     /// Clé publique du service des comptes. Le Royaume ne détient jamais la clé qui fabrique les passeports.
     pub passports: PathBuf,

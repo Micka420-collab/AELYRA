@@ -24,7 +24,7 @@ SLOTS = {                                          # commande -> de quoi remplir
     "truce.damage": "scope flag", "meal.eat": "meal", "market.sell_item": "item few gold", "market.sell_animal": "animal gold", "market.cancel": "listing", "market.buy": "listing price courier",
     "market.buyback": "item few", "market.shop": "item few", "craft.make": "recipe few", "dungeon.ready": "dungeon", "dungeon.enter": "dungeon flag", "dungeon.leave": "", "tide.reach": "nest", "tide.gather": "", "tide.row": "",
     "tide.haul": "", "works.give": "work gold", "gear.repair": "", "feast.fit": "part_boat", "feast.light": "few", "trail.claim": "unique", "voice.set": "flag flag", "voice.mute": "person flag",
-    "voice.block": "person flag", "voice.talk": "mode", "voice.hush": "", "voice.report": "person",
+    "voice.block": "person flag", "voice.talk": "mode canal", "voice.hush": "", "voice.report": "person",
 }
 assert set(COMMANDS) <= set(SLOTS), set(COMMANDS) - set(SLOTS)
 
@@ -66,7 +66,7 @@ class Chaos:
             "coffer": lambda: mine(g.bank.coffers), "right": lambda: r.choice([None, "look", "put", "take"]), "scope": lambda: r.choice(["party", "guild"]), "meal": lambda: r.choice(list(RULES.meals)),
             "listing": lambda: mine(g.market.open), "courier": lambda: 200, "recipe": lambda: r.choice(list(RULES.recipes)), "dungeon": lambda: r.choice(list(self.d.b.x.ref.dungeons)),
             "nest": lambda: r.choice(last(g.tides.nests)), "work": lambda: (g.works.current() or {"id": "rien"})["id"], "part_boat": lambda: r.choice(g.feast.steps), "unique": lambda: r.choice(list(RULES.uniques)),
-            "mode": lambda: r.choice(list(g.voice.modes)),
+            "mode": lambda: r.choice(list(g.voice.modes)), "canal": lambda: r.choice(g.voice.r["channels"]),
         }
         words = [*self.people, "ore_fragment", "ash_maw", "plate_breaker", "0:z1:a:1", *list(self.d.b.town.quests)[:20], *self.d.b.town.choices, *RULES.events, *RULES.uniques, *[m["id"] for m in RULES.raw["missions"]["records"][:9]]]
         self.values = {"s": lambda: r.choice([*words, *RULES.zones]), "w": lambda: r.choice(self.people), "i": lambda: r.choice([0, 1, 3, 40]), "b": lambda: r.random() < .5, "f": lambda: r.choice([0.0, .5, 3]),

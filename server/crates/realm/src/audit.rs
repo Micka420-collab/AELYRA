@@ -86,6 +86,7 @@ impl Realm {
                 Peer::Client(who) => self.people.get(who).and_then(|p| p.client) == Some(*link),
                 Peer::Zone(id) => self.zones.get(id).and_then(|z| z.link) == Some(*link),
                 Peer::Ledger => true,
+                Peer::Voice => self.relay.link == Some(*link) || self.timers.iter().any(|(_, t)| *t == Timer::Silence { link: *link }),
             };
             check!(held, "le lien {link} n’appartient à personne");
         }
@@ -94,6 +95,7 @@ impl Realm {
             check!(self.scenes.values().filter(|s| s.zone == z.id).count() <= z.slots.max(1) || !z.ready, "{} tient trop de scènes", z.id);
         }
         check!(beats == 2, "{beats} battements au lieu de deux");
+        self.audit_voice(&mut bad);
         bad
     }
 }

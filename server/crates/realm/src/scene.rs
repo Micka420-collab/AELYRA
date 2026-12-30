@@ -81,6 +81,7 @@ impl Realm {
         for who in people {
             self.lost(&who);
         }
+        self.drop_post(id);
     }
 
     /// Retire une scène. Rend les personnes qui s'y trouvaient, à replacer.
@@ -239,6 +240,7 @@ impl Realm {
         }
         self.awaited.remove(id);
         self.tell_zones();
+        self.give_post(id);
         self.wake();
         // Ceux dont le jeu a perdu son serveur de zone pendant la coupure attendent encore.
         for who in self.people.values().filter(|p| p.eager && p.client.is_some() && !matches!(p.seat, Seat::Queued { .. })).map(|p| p.who.clone()).collect::<Vec<_>>() {
@@ -322,6 +324,7 @@ impl Realm {
                     // Son ticket est perdu pour nous : il servira s'il est déjà parti, sinon la personne en redemandera un.
                     _ => Seat::Coming { scene, ticket: [0; 16], key: [0; 32], sure: true, again: false },
                 };
+                p.voice.aired = ties.voice;
                 if let Some(s) = self.scenes.get_mut(&scene) {
                     s.people.insert(who.clone());
                     if let Some(run) = self.runs.get_mut(&s.run) {
@@ -331,6 +334,7 @@ impl Realm {
                 self.write(&who, epoch, state);
                 self.await_answer(&who, self.rules.times.ticket + self.rules.times.answer);
                 self.adopt_party(&who, &ties);
+                self.agree(&who, &ties);
                 self.tell_place(&who);
             } else {
                 self.stale(id, &who, epoch);
@@ -374,11 +378,25 @@ impl Realm {
             (Seat::Coming { .. }, Stage::Held) => self.arrived(id, &who, epoch),
             (Seat::Going { .. }, _) => {
                 self.await_answer(&who, self.rules.times.leave);
-                self.to_zone(id, &ZoneDown::Release { who, epoch, now: false });
+                self.to_zone(id, &ZoneDown::Release { who: who.clone(), epoch, now: false });
             }
             (Seat::Here { .. }, _) => {}
         }
+        if stage != Stage::Parked && self.sits_in(id, &who) {
+            self.agree(&who, &ties);
+        }
         true
+    }
+
+    /// Un changement de groupe, de guilde ou de voix a pu se perdre avec le lien. S'il manque à la zone, on le lui redit.
+    fn agree(&mut self, who: &str, told: &Bonds) {
+        self.retune(who);
+        let ties = self.bonds(who);
+        if ties != *told {
+            self.tell_ties(who, ties);
+        } else if let Some(p) = self.people.get_mut(who) {
+            p.voice.aired = told.voice;
+        }
     }
 
     // -- couches ---------------------------------------------------------------------------

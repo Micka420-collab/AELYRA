@@ -40,7 +40,14 @@ impl Realm {
             return;
         };
         // Hors du monde, rien de neuf ne se fait. Mais c'est peut-être la suite d'une demande faite avant une coupure.
-        let recall = p.seat.here().is_none() && !matches!(p.seat, Seat::Coming { again: true, .. });
+        let outside = p.seat.here().is_none() && !matches!(p.seat, Seat::Coming { again: true, .. });
+        let (args, recall) = match command.as_str() {
+            // Sans reçu valable, rien de neuf non plus.
+            "voice.report" => self.receipt(who, &args).map_or((args, true), |seen| (seen, false)),
+            // Un groupe s'entend depuis la file d'attente : on doit pouvoir y couper quelqu'un.
+            "voice.set" | "voice.mute" | "voice.block" => (args, false),
+            _ => (args, outside),
+        };
         self.tally.acts += 1;
         let n = self.ask(Asker::Act { who: who.to_owned(), key: key.clone() });
         self.send(ledger, &LedgerDown::Act { n, who: who.to_owned(), key, command, args, recall }, false);
@@ -200,10 +207,12 @@ impl Realm {
                 self.join_guild(&who, &guild);
                 self.tell_bonds(&who);
             }
-            LedgerUp::Shut { who, muted, blocked } => {
+            LedgerUp::Shut { who, muted, blocked, voice, foes, silent_ms } => {
                 if let Some(p) = self.people.get_mut(&who) {
                     (p.muted, p.blocked) = (muted.into_iter().collect(), blocked.into_iter().collect());
+                    (p.voice.on, p.voice.foes, p.voice.silent) = (voice, foes, silent_ms);
                 }
+                self.retune(&who);
             }
             LedgerUp::Run { run, dungeon, members, fresh } => {
                 let r = self.runs.entry(run.clone()).or_insert_with(|| Run { dungeon, members: Default::default(), scene: None, fetch: fresh, over: false });

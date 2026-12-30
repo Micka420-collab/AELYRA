@@ -1,5 +1,6 @@
 //! Le Royaume en service, et les quelques commandes qui fabriquent ses clés.
 use aelyra_realmd::{config::Config, keys, start};
+use aelyra_wire::{VoiceChannel, VoiceOpen};
 use std::path::Path;
 
 const HELP: &str = "\
@@ -7,7 +8,10 @@ aelyra-realmd <réglages.json>                              démarre le Royaume
 aelyra-realmd cle <fichier>                                fabrique la clé d’un service, à copier chez lui
 aelyra-realmd emetteur <clé privée> <clé publique>         fabrique la paire de clés des passeports
 aelyra-realmd passeport <clé privée> <compte> <c:perso> <nom> <heures>
-                                                           signe un passeport, pour le développement";
+                                                           signe un passeport, pour le développement
+aelyra-realmd permis <clé privée> <compte> <canaux> <heures>
+                                                           signe un permis de voix, pour le développement
+                                                           canaux : near, party, guild, séparés par des virgules, ou aucun";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -19,6 +23,7 @@ fn main() {
             std::fs::write(public, keys::hex(&open)).map_err(|e| format!("{public} : {e}"))
         }),
         ["passeport", private, account, who, name, hours] => passport(private, account, who, name, hours),
+        ["permis", private, account, open, hours] => permit(private, account, open, hours),
         [config] if !config.starts_with('-') => serve(Path::new(config)),
         _ => Err(HELP.into()),
     };
@@ -29,13 +34,30 @@ fn main() {
 }
 
 fn passport(private: &str, account: &str, who: &str, name: &str, hours: &str) -> Result<(), String> {
-    let issuer = keys::Issuer::new(&keys::read_secret(Path::new(private))?)?;
-    let hours: f64 = hours.parse().ok().filter(|h| (0.0..=48.0).contains(h)).ok_or("durée : de 0 à 48 heures")?;
-    let now = aelyra_realmd::clock::wall() as u64;
-    let bytes = issuer.passport(account, who, name, now + (hours * 3_600_000.0) as u64).map_err(|e| e.to_string())?;
+    let (issuer, now, until) = desk(private, hours)?;
+    let bytes = issuer.passport(account, who, name, until).map_err(|e| e.to_string())?;
     keys::passport(&issuer.public(), &bytes, now)?;
     println!("{}", keys::hex(&bytes));
     Ok(())
+}
+fn permit(private: &str, account: &str, channels: &str, hours: &str) -> Result<(), String> {
+    let (issuer, now, until) = desk(private, hours)?;
+    let asked: Vec<&str> = channels.split(',').filter(|c| !matches!(*c, "" | "aucun")).collect();
+    if let Some(unknown) = asked.iter().find(|c| VoiceChannel::ALL.iter().all(|v| v.name() != **c)) {
+        return Err(format!("canal inconnu : {unknown}"));
+    }
+    let has = |c: VoiceChannel| asked.contains(&c.name());
+    let open = VoiceOpen { near: has(VoiceChannel::Near), party: has(VoiceChannel::Party), guild: has(VoiceChannel::Guild) };
+    let bytes = issuer.permit(account, open, until).map_err(|e| e.to_string())?;
+    keys::permit(&issuer.public(), &bytes, now)?;
+    println!("{}", keys::hex(&bytes));
+    Ok(())
+}
+fn desk(private: &str, hours: &str) -> Result<(keys::Issuer, u64, u64), String> {
+    let issuer = keys::Issuer::new(&keys::read_secret(Path::new(private))?)?;
+    let hours: f64 = hours.parse().ok().filter(|h| (0.0..=48.0).contains(h)).ok_or("durée : de 0 à 48 heures")?;
+    let now = aelyra_realmd::clock::wall() as u64;
+    Ok((issuer, now, now + (hours * 3_600_000.0) as u64))
 }
 
 fn serve(path: &Path) -> Result<(), String> {

@@ -55,6 +55,7 @@ pub struct Stats {
     pub turned_away: Count,
     pub bad_hello: Count,
     pub bad_passport: Count,
+    pub bad_permit: Count,
     pub bad_key: Count,
     pub malformed: Count,
     pub flooded: Count,
@@ -79,6 +80,7 @@ impl Stats {
             ("connections_turned_away", "Connexions refusées à l’entrée, trop nombreuses ou trop rapprochées", &self.turned_away),
             ("hello_bad", "Poignées de main ratées", &self.bad_hello),
             ("passport_bad", "Passeports refusés", &self.bad_passport),
+            ("voice_permit_bad", "Permis de voix refusés", &self.bad_permit),
             ("service_key_bad", "Preuves de service refusées", &self.bad_key),
             ("malformed", "Connexions fermées pour un message illisible", &self.malformed),
             ("flooded", "Connexions fermées pour un débit de messages anormal", &self.flooded),
@@ -110,6 +112,8 @@ impl Stats {
         gauge("waiting", "Joueurs en file", "gauge", &one(r.waiting()));
         gauge("awake", "1 quand tous les serveurs attendus ont parlé", "gauge", &one(r.awake() as usize));
         gauge("ledger_up", "1 quand le grand livre répond", "gauge", &one(r.has_ledger() as usize));
+        gauge("voice_up", "1 quand le relais vocal est là", "gauge", &one(r.has_relay() as usize));
+        gauge("voices", "Joueurs qui ont ouvert leur voix", "gauge", &one(r.voices()));
         let zones: Vec<_> = r.zones().map(|z| (format!("{{zone=\"{}\"}}", z.id), z)).collect();
         gauge("zone_up", "1 quand ce serveur de zone est prêt", "gauge", &zones.iter().map(|(l, z)| (l.clone(), z.ready as u8 as f64)).collect::<Vec<_>>());
         gauge(

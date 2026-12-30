@@ -4,6 +4,7 @@ use crate::{
     dice::Dice,
     rate::Bucket,
     rules::{RegionId, Rules},
+    voice::{Permit, Relay, Singer},
 };
 use aelyra_wire::*;
 use std::{
@@ -36,6 +37,10 @@ pub enum Event {
     Ledger {
         link: Link,
     },
+    /// Le relais vocal.
+    Voice {
+        link: Link,
+    },
     FromClient {
         link: Link,
         msg: ClientUp,
@@ -47,6 +52,15 @@ pub enum Event {
     FromLedger {
         link: Link,
         msg: LedgerUp,
+    },
+    FromVoice {
+        link: Link,
+        msg: VoiceUp,
+    },
+    /// Une personne demande la voix. `None` : la coquille n'a pas reconnu son permis.
+    Permit {
+        link: Link,
+        permit: Option<Permit>,
     },
     Down {
         link: Link,
@@ -180,8 +194,9 @@ pub struct Person {
     pub guild_open: Ms,
     pub muted: BTreeSet<String>,
     pub blocked: BTreeSet<String>,
+    pub voice: Singer,
     pub in_flight: u32,
-    pub(crate) buckets: [Bucket; 10],
+    pub(crate) buckets: [Bucket; 11],
     pub(crate) heard: VecDeque<(Ms, Arc<str>, Arc<str>)>,
 }
 
@@ -197,6 +212,7 @@ pub(crate) enum Class {
     Join,
     Report,
     Ping,
+    Voice,
     Strike,
 }
 
@@ -273,6 +289,7 @@ pub(crate) enum Peer {
     Client(String),
     Zone(String),
     Ledger,
+    Voice,
 }
 
 #[derive(Clone, Debug)]
@@ -317,6 +334,10 @@ pub(crate) enum Timer {
     },
     Retry {
         region: RegionId,
+    },
+    /// Fin d'un permis de voix.
+    Permit {
+        who: String,
     },
     Scale,
     Clock,
@@ -382,6 +403,7 @@ pub struct Realm {
     pub(crate) asks: BTreeMap<u64, Asker>,
     pub(crate) world: BTreeMap<String, Value>,
     pub(crate) ears: BTreeMap<u32, (String, Arc<str>)>,
+    pub(crate) relay: Relay,
     pub(crate) timers: BTreeSet<(Ms, Timer)>,
     pub(crate) out: Vec<Action>,
     pub tally: Tally,
@@ -390,12 +412,14 @@ pub struct Realm {
 impl Realm {
     pub fn new(rules: Arc<Rules>, birth: Birth) -> Self {
         let regions = rules.regions.len();
+        let mut dice = Dice::new(&birth.seed);
         let mut realm = Self {
             now: birth.now,
             opened: birth.opened,
             // Les numéros repartent toujours au-dessus de ceux d'avant : une époque plus haute est une époque plus récente.
             count: birth.now << 20,
-            dice: Dice::new(&birth.seed),
+            relay: Relay::new(dice.block()),
+            dice,
             links: BTreeMap::new(),
             zones: BTreeMap::new(),
             scenes: BTreeMap::new(),
@@ -471,6 +495,7 @@ impl Realm {
             Event::Client { link, passport } => self.client_up(link, passport),
             Event::Zone { link, id } => self.zone_up(link, id),
             Event::Ledger { link } => self.ledger_up(link),
+            Event::Voice { link } => self.relay_up(link),
             Event::FromClient { link, msg } => {
                 if let Some(Peer::Client(who)) = self.links.get(&link).cloned() {
                     self.from_client(&who, link, msg);
@@ -486,6 +511,18 @@ impl Realm {
                     self.from_ledger(link, msg);
                 }
             }
+            Event::FromVoice { link, msg } => {
+                if self.links.get(&link) == Some(&Peer::Voice) {
+                    self.from_relay(link, msg);
+                }
+            }
+            Event::Permit { link, permit } => {
+                if let Some(Peer::Client(who)) = self.links.get(&link).cloned()
+                    && self.admit(&who, link, Class::Voice, &ClientUp::Voice { permit: vec![] })
+                {
+                    self.permit(&who, permit);
+                }
+            }
             Event::Down { link } => self.down(link),
             Event::Drain { zone, on } => self.drain(&zone, on),
             Event::Announce { text } => {
@@ -495,6 +532,7 @@ impl Realm {
             Event::Expel { who, until } => self.expel(&who, until),
             Event::Tick => {}
         }
+        self.tune_up();
         out.append(&mut self.out);
     }
 
@@ -523,6 +561,7 @@ impl Realm {
                     self.ears.remove(&n);
                 }
                 Timer::Retry { region } => self.pump(region),
+                Timer::Permit { who } => self.retune(&who),
                 Timer::Scale => {
                     self.scale();
                     self.arm(self.rules.scaling.every, Timer::Scale);
@@ -580,9 +619,9 @@ impl Realm {
     }
 
     // -- personnes ------------------------------------------------------------------
-    fn buckets(&self) -> [Bucket; 10] {
+    fn buckets(&self) -> [Bucket; 11] {
         let l = &self.rules.limits;
-        [&l.act, &l.ask, &l.say, &l.trade, &l.party, &l.enter, &l.join, &l.report, &l.ping, &self.strike_rate()].map(|r| Bucket::full(r, self.now))
+        [&l.act, &l.ask, &l.say, &l.trade, &l.party, &l.enter, &l.join, &l.report, &l.ping, &l.voice, &self.strike_rate()].map(|r| Bucket::full(r, self.now))
     }
     fn strike_rate(&self) -> crate::rules::Rate {
         crate::rules::Rate { per_s: self.rules.strikes as f64 / 60.0, burst: self.rules.strikes as f64 }
@@ -599,6 +638,7 @@ impl Realm {
             Class::Join => l.join,
             Class::Report => l.report,
             Class::Ping => l.ping,
+            Class::Voice => l.voice,
             Class::Strike => self.strike_rate(),
         }
     }
@@ -638,6 +678,7 @@ impl Realm {
                 guild_open: 0,
                 muted: BTreeSet::new(),
                 blocked: BTreeSet::new(),
+                voice: Singer::default(),
                 in_flight: 0,
                 buckets: self.buckets(),
                 heard: VecDeque::new(),
@@ -716,9 +757,6 @@ impl Realm {
     }
 
     fn from_client(&mut self, who: &str, link: Link, msg: ClientUp) {
-        if let Some(p) = self.people.get_mut(who) {
-            p.seen = self.now;
-        }
         let class = match &msg {
             ClientUp::Hello { .. } | ClientUp::Leave => None,
             ClientUp::Enter => Some(Class::Enter),
@@ -730,25 +768,12 @@ impl Realm {
             ClientUp::Party { .. } => Some(Class::Party),
             ClientUp::Report { .. } => Some(Class::Report),
             ClientUp::Ping { .. } => Some(Class::Ping),
+            ClientUp::Voice { .. } => Some(Class::Voice),
         };
-        if let Some(class) = class
-            && let Err(wait) = self.allow(who, class)
-        {
-            self.tally.refused += 1;
-            if self.allow(who, Class::Strike).is_err() {
-                self.signal(who, "débit", format!("{} demandes refusées en une minute", self.rules.strikes));
-                self.send(link, &ClientDown::Closed { why: End::Flood, text: "Trop de demandes à la fois.".into() }, false);
-                self.cut(link);
-                return;
-            }
-            // Une réponse par demande refusée, sinon l'interface attendrait pour rien. Une demande au grand livre a pu être
-            // faite avant une coupure : pour elle, « renvoie », jamais « refusé ».
-            let why = format!("Doucement : réessaie dans {wait} s.");
-            match msg {
-                ClientUp::Act { key, .. } => self.again(who, key, wait * 1000),
-                ClientUp::Ask { n, .. } => self.tell(who, &ClientDown::Answer { n, ok: false, result: Value::Null, why }),
-                _ => self.tell(who, &ClientDown::Refused { what: msg.name().into(), why }),
-            }
+        if let Some(p) = self.people.get_mut(who) {
+            p.seen = self.now;
+        }
+        if class.is_some_and(|class| !self.admit(who, link, class, &msg)) {
             return;
         }
         match msg {
@@ -765,7 +790,29 @@ impl Realm {
             ClientUp::Party { act, who: other } => self.party(who, act, &other),
             ClientUp::Report { who: other, blame, text } => self.report(who, &other, blame, &text),
             ClientUp::Ping { t } => self.send(link, &ClientDown::Pong { t, server_ms: self.now }, false),
+            ClientUp::Voice { .. } => {} // la coquille vérifie le permis et envoie `Event::Permit`
         }
+    }
+
+    /// Vrai si cette demande tient dans le débit permis. Sinon, y répond, et coupe qui insiste.
+    fn admit(&mut self, who: &str, link: Link, class: Class, msg: &ClientUp) -> bool {
+        let Err(wait) = self.allow(who, class) else { return true };
+        self.tally.refused += 1;
+        if self.allow(who, Class::Strike).is_err() {
+            self.signal(who, "débit", format!("{} demandes refusées en une minute", self.rules.strikes));
+            self.send(link, &ClientDown::Closed { why: End::Flood, text: "Trop de demandes à la fois.".into() }, false);
+            self.cut(link);
+            return false;
+        }
+        // Une réponse par demande refusée, sinon l'interface attendrait pour rien. Une demande au grand livre a pu être
+        // faite avant une coupure : pour elle, « renvoie », jamais « refusé ».
+        let why = format!("Doucement : réessaie dans {wait} s.");
+        match msg {
+            ClientUp::Act { key, .. } => self.again(who, key.clone(), wait * 1000),
+            ClientUp::Ask { n, .. } => self.tell(who, &ClientDown::Answer { n: *n, ok: false, result: Value::Null, why }),
+            _ => self.tell(who, &ClientDown::Refused { what: msg.name().into(), why }),
+        }
+        false
     }
 
     pub(crate) fn down(&mut self, link: Link) {
@@ -774,17 +821,20 @@ impl Realm {
                 if let Some(p) = self.people.get_mut(&who).filter(|p| p.client == Some(link)) {
                     p.client = None;
                     p.eager = false;
+                    p.voice.hang_up(); // la prochaine connexion remontrera son permis
                     let queued = if let Seat::Queued { region, .. } = p.seat { Some(region) } else { None };
                     if let Some(region) = queued {
                         p.seat = Seat::Out;
                         self.queues[region].retain(|w| *w != who);
                     }
                     self.arm(self.rules.absent, Timer::Absent { who: who.clone() });
+                    self.retune(&who);
                     self.party_changed_for(&who);
                 }
             }
             Some(Peer::Zone(id)) => self.zone_down(&id, link),
             Some(Peer::Ledger) => self.ledger_down(link),
+            Some(Peer::Voice) => self.relay_down(link),
             None => {}
         }
     }
@@ -793,6 +843,7 @@ impl Realm {
         let (seen, limit) = match self.links.get(&link) {
             Some(Peer::Client(who)) => (self.people.get(who).map_or(0, |p| p.seen), self.rules.times.silence),
             Some(Peer::Zone(id)) => (self.zones.get(id).map_or(0, |z| if z.ready { z.beat_at } else { z.up_at }), self.rules.times.zone_silence),
+            Some(Peer::Voice) => (self.relay_seen(link), self.rules.times.zone_silence),
             _ => return,
         };
         if self.now < seen + limit {
@@ -806,6 +857,7 @@ impl Realm {
                     z.mute = z.mute.saturating_add(1);
                 }
             }
+            Some(Peer::Voice) => self.tally.resets += 1,
             _ => self.send(link, &ClientDown::Closed { why: End::Silent, text: "Plus de nouvelles de ton jeu.".into() }, false),
         }
         self.cut(link);
@@ -820,6 +872,7 @@ impl Realm {
             for who in self.people.values().filter(|p| p.seat.here().is_some()).map(|p| p.who.clone()).collect::<Vec<_>>() {
                 self.tell_place(&who);
             }
+            self.air();
         }
         self.scale();
         let eager: Vec<String> = self.people.values().filter(|p| p.eager && p.client.is_some()).map(|p| p.who.clone()).collect();

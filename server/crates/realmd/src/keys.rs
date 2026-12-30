@@ -1,8 +1,9 @@
 //! Clés des services et passeports des joueurs.
 //!
 //! Un service prouve sa clé sans jamais l'envoyer, et le Royaume prouve la sienne en retour. Un joueur présente un
-//! passeport signé par le service des comptes : le Royaume sait le vérifier, il ne sait pas en fabriquer.
-use aelyra_realm::{Ms, Passport};
+//! passeport signé par le service des comptes : le Royaume sait le vérifier, il ne sait pas en fabriquer. Le permis de voix se
+//! signe avec la même clé, sous une autre étiquette : l'un ne peut pas passer pour l'autre.
+use aelyra_realm::{Ms, Passport, Permit};
 use aelyra_wire::*;
 use aws_lc_rs::{
     hmac,
@@ -15,9 +16,10 @@ use std::{
 };
 
 pub type Key = [u8; 32];
-/// Un passeport valable plus longtemps serait une erreur du service des comptes.
+/// Un passeport ou un permis valable plus longtemps serait une erreur du service des comptes.
 const LONGEST: Ms = 48 * 3_600_000;
 const PASSPORT: &[u8] = b"aelyra/1 passport\0";
+const PERMIT: &[u8] = b"aelyra/1 permis de voix\0";
 
 pub fn random<const N: usize>() -> Result<[u8; N], String> {
     let mut out = [0; N];
@@ -106,7 +108,7 @@ pub fn proven(key: &Key, side: Side, role: Role, id: &str, challenge: &[u8; 32],
     hmac::verify(&hmac::Key::new(hmac::HMAC_SHA256, key), &said(side, role, id, challenge, nonce), mac).is_ok()
 }
 
-// -- passeports --------------------------------------------------------------------------
+// -- passeports et permis de voix --------------------------------------------------------
 
 /// Identifiant de personnage, tel que le grand livre l'accepte : « c: », puis de quoi l'écrire dans un journal.
 pub fn good_who(who: &str) -> bool {
@@ -131,21 +133,43 @@ impl Issuer {
         self.0.public_key().as_ref().to_vec()
     }
     pub fn passport(&self, account: &str, who: &str, name: &str, expires_ms: Ms) -> Result<Vec<u8>, Bad> {
-        let blank = Gate::Passport { account: account.into(), who: who.into(), name: name.into(), expires_ms, signature: [0; 64] };
+        self.sign(PASSPORT, &Gate::Passport { account: account.into(), who: who.into(), name: name.into(), expires_ms, signature: [0; 64] })
+    }
+    /// Les canaux de voix ouverts à un compte. Le service des comptes connaît l'âge et l'accord d'un parent ; le permis n'en dit rien.
+    pub fn permit(&self, account: &str, open: VoiceOpen, expires_ms: Ms) -> Result<Vec<u8>, Bad> {
+        self.sign(PERMIT, &Gate::Permit { account: account.into(), open, expires_ms, signature: [0; 64] })
+    }
+    /// La signature occupe toujours les 64 derniers octets.
+    fn sign(&self, label: &[u8], blank: &Gate) -> Result<Vec<u8>, Bad> {
         let mut bytes = blank.encode()?;
         let body = bytes.len() - 64;
-        let signed = [PASSPORT, &bytes[..body]].concat();
+        let signed = [label, &bytes[..body]].concat();
         bytes[body..].copy_from_slice(self.0.sign(&signed).as_ref());
         Ok(bytes)
     }
 }
 
-/// Lit un passeport. Rien n'est cru avant que la signature ne soit vérifiée.
+/// Rien n'est cru avant que la signature ne soit vérifiée.
+fn signed(public: &[u8], label: &[u8], bytes: &[u8]) -> Result<Gate, &'static str> {
+    let body = bytes.len().checked_sub(64).ok_or("message trop court")?;
+    let said = [label, &bytes[..body]].concat();
+    UnparsedPublicKey::new(&ED25519, public).verify(&said, &bytes[body..]).map_err(|_| "signature refusée")?;
+    Gate::decode(bytes).map_err(|_| "message illisible")
+}
+
+pub fn permit(public: &[u8], bytes: &[u8], now: Ms) -> Result<Permit, &'static str> {
+    let Gate::Permit { account, open, expires_ms, .. } = signed(public, PERMIT, bytes)? else { return Err("ce n’est pas un permis") };
+    if expires_ms <= now {
+        return Err("permis périmé");
+    }
+    if expires_ms > now + LONGEST {
+        return Err("permis valable trop longtemps");
+    }
+    Ok(Permit { account, open, until: expires_ms })
+}
+
 pub fn passport(public: &[u8], bytes: &[u8], now: Ms) -> Result<Passport, &'static str> {
-    let body = bytes.len().checked_sub(64).ok_or("passeport illisible")?;
-    let signed = [PASSPORT, &bytes[..body]].concat();
-    UnparsedPublicKey::new(&ED25519, public).verify(&signed, &bytes[body..]).map_err(|_| "signature refusée")?;
-    let Ok(Gate::Passport { account, who, name, expires_ms, .. }) = Gate::decode(bytes) else { return Err("passeport illisible") };
+    let Gate::Passport { account, who, name, expires_ms, .. } = signed(public, PASSPORT, bytes)? else { return Err("ce n’est pas un passeport") };
     if expires_ms <= now {
         return Err("passeport périmé");
     }
@@ -199,6 +223,32 @@ mod tests {
         ] {
             assert_eq!(passport(&i.public(), &i.passport(account, who, name, NOW + 1).unwrap(), NOW), Err("passeport au nom impossible"), "{account} {who} {name}");
         }
+    }
+
+    #[test]
+    fn un_permis_de_voix_ne_vaut_que_ce_qu_il_dit() {
+        let (i, open) = (issuer(), VoiceOpen { near: false, party: true, guild: true });
+        let good = i.permit("compte", open.clone(), NOW + 1000).unwrap();
+        assert!(good.len() <= 256, "il doit tenir dans le message qui le porte : {}", good.len());
+        assert_eq!(permit(&i.public(), &good, NOW).unwrap(), Permit { account: "compte".into(), open: open.clone(), until: NOW + 1000 });
+        assert_eq!(permit(&i.public(), &good, NOW + 1000), Err("permis périmé"));
+        assert_eq!(permit(&issuer().public(), &good, NOW), Err("signature refusée"));
+        assert_eq!(permit(&i.public(), &i.permit("compte", open.clone(), NOW + LONGEST + 1).unwrap(), NOW), Err("permis valable trop longtemps"));
+        // Le nom de compte le plus long tient aussi.
+        assert!(i.permit(&"x".repeat(64), open, NOW + 1).unwrap().len() <= 256);
+        for at in 0..good.len() {
+            for bit in 0..8 {
+                let mut bad = good.clone();
+                bad[at] ^= 1 << bit;
+                assert!(permit(&i.public(), &bad, NOW).is_err(), "octet {at}, bit {bit}");
+            }
+        }
+        for n in 0..good.len() {
+            assert!(permit(&i.public(), &good[..n], NOW).is_err());
+        }
+        // Un passeport n'est pas un permis, et un permis n'est pas un passeport.
+        let who = i.passport("compte", "c:lisane", "Lisane", NOW + 1000).unwrap();
+        assert!(permit(&i.public(), &who, NOW).is_err() && passport(&i.public(), &good, NOW).is_err());
     }
 
     #[test]

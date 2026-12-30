@@ -269,7 +269,7 @@ async fn le_chiffrement_est_moderne_et_le_certificat_verifie() {
             scene: 0,
             stage: Stage::Parked,
             zone: String::new(),
-            ties: Bonds { party: 0, leads: false, guild: String::new(), party_open_ms: 0, guild_open_ms: 0 },
+            ties: Bonds { party: 0, leads: false, guild: String::new(), party_open_ms: 0, guild_open_ms: 0, voice: false },
             state: state.clone(),
         })
         .collect();

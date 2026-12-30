@@ -68,6 +68,7 @@ pub struct Limits {
     pub join: Rate,
     pub report: Rate,
     pub ping: Rate,
+    pub voice: Rate,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -318,6 +319,7 @@ impl Rules {
                 join: rate("join")?,
                 report: rate("report")?,
                 ping: rate("ping")?,
+                voice: rate("voice")?,
             },
             strikes: whole(&net, "strikes", at)? as u32,
             in_flight: whole(&net, "in_flight", at)? as u32,

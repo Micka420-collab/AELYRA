@@ -155,6 +155,7 @@ impl Realm {
         if let Some(s) = self.scenes.get_mut(&scene) {
             s.people.insert(who.to_owned());
         }
+        self.retune(who);
         self.send_expect(who, door);
     }
 
@@ -170,8 +171,9 @@ impl Realm {
     /// Envoie, ou renvoie, l'annonce d'une arrivée telle qu'elle est notée.
     pub(crate) fn send_expect(&mut self, who: &str, door: &str) {
         let ties = self.bonds(who);
-        let Some(p) = self.people.get(who) else { return };
+        let Some(p) = self.people.get_mut(who) else { return };
         let Seat::Coming { scene, ticket, key, .. } = p.seat else { return };
+        p.voice.aired = ties.voice;
         let (epoch, name, state_epoch, state) = (p.epoch, p.name.clone(), p.state_epoch, p.state.clone());
         let Some(zone) = self.scene_zone(scene).map(str::to_owned) else { return };
         let lives_ms = self.rules.times.ticket as u32;
@@ -235,6 +237,7 @@ impl Realm {
             self.to_zone(&zone, &ZoneDown::Forget { who: who.to_owned(), epoch });
         }
         self.tally.arrivals += 1;
+        self.retune(who);
         self.tell_placed(who, scene);
         self.tell_place(who);
         self.party_changed_for(who);
@@ -259,6 +262,7 @@ impl Realm {
         let now = self.now;
         let Some(p) = self.people.get_mut(who) else { return Seat::Out };
         let seat = std::mem::replace(&mut p.seat, Seat::Out);
+        self.relay.untuned.insert(who.to_owned());
         if let Seat::Queued { region, .. } = &seat {
             self.queues[*region].retain(|w| w != who);
         }
@@ -548,5 +552,6 @@ impl Realm {
             }
             p.zone = zone.to_owned();
         }
+        self.retune(who);
     }
 }

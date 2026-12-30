@@ -225,6 +225,7 @@ impl Realm {
             guild: p.map(|p| p.guild.clone()).unwrap_or_default(),
             party_open_ms: p.map_or(0, |p| p.party_open),
             guild_open_ms: p.map_or(0, |p| p.guild_open),
+            voice: p.is_some_and(|p| p.voice.open()),
         }
     }
     /// Groupe, guilde et réglages de trêve : la zone et le grand livre les reçoivent, jamais les autres joueurs.
@@ -232,6 +233,14 @@ impl Realm {
         let ties = self.bonds(who);
         if let Some(link) = self.ledger {
             self.send(link, &LedgerDown::Party { who: who.to_owned(), party: ties.party }, false);
+        }
+        self.retune(who);
+        self.tell_ties(who, ties);
+    }
+    /// La zone seule : elle tient ou attend cette personne.
+    pub(crate) fn tell_ties(&mut self, who: &str, ties: Bonds) {
+        if let Some(p) = self.people.get_mut(who) {
+            p.voice.aired = ties.voice;
         }
         if let Some(zone) = self.people.get(who).and_then(|p| p.seat.scene()).and_then(|s| self.scenes.get(&s)).map(|s| s.zone.clone()) {
             self.to_zone(&zone, &ZoneDown::Ties { who: who.to_owned(), ties });
@@ -243,6 +252,7 @@ impl Realm {
         if old == guild {
             return;
         }
+        self.retune(who);
         if let Some(g) = self.guilds.get_mut(&old) {
             g.remove(who);
             if g.is_empty() {

@@ -18,9 +18,11 @@ pub mod rules;
 mod scene;
 mod seat;
 mod social;
+mod voice;
 
 pub use realm::*;
 pub use social::clean;
+pub use voice::{Permit, Singer};
 
 /// Millisecondes depuis 1970, ou depuis le début d'une simulation.
 pub type Ms = u64;

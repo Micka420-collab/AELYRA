@@ -10,7 +10,7 @@ use crate::{
     slow::Slow,
     stats::Stats,
 };
-use aelyra_realm::{Event, Link};
+use aelyra_realm::{Event, Link, Permit};
 use aelyra_wire::*;
 use bytes::Bytes;
 use futures_util::{Sink, SinkExt, Stream, StreamExt};
@@ -39,6 +39,8 @@ const SERVICE_BYTES: usize = 64 << 20;
 const SERVICE_OUTBOX: usize = 256 << 20;
 /// Avant sa preuve, un service n'a rien à dire de plus long.
 const PROOF_BYTES: usize = 256;
+/// Permis de voix différents qu'une même connexion peut montrer. Un jeu honnête en montre un par jour.
+const PERMITS: u8 = 16;
 
 // -- qui entre --------------------------------------------------------------------------
 
@@ -166,6 +168,14 @@ pub async fn listen(gate: Arc<Gate>, kind: Kind, listener: TcpListener, tls: Opt
     }
 }
 
+/// Vérifier une signature coûte : le même permis de voix ne se vérifie qu'une fois, et une connexion n'en montre pas sans fin.
+#[derive(Default)]
+struct Permits {
+    last: Vec<u8>,
+    good: Option<Permit>,
+    read: u8,
+}
+
 struct Peer {
     kind: Kind,
     link: Link,
@@ -263,6 +273,7 @@ impl Gate {
         let event = match role {
             Role::Zone => Event::Zone { link, id },
             Role::Ledger => Event::Ledger { link },
+            Role::Voice => Event::Voice { link },
         };
         Some((ws, peer, event))
     }
@@ -283,6 +294,7 @@ impl Gate {
     async fn read<E>(&self, stream: impl Stream<Item = Result<Message, E>>, peer: &Peer) {
         let mut stream = pin!(stream);
         let (mut left, mut at) = (self.doors.frames_burst, Instant::now());
+        let mut permits = Permits::default();
         while let Some(Ok(msg)) = stream.next().await {
             if peer.kind == Kind::Players {
                 let now = Instant::now();
@@ -304,9 +316,13 @@ impl Gate {
             self.stats.heard_bytes.add(bytes.len() as u64);
             let link = peer.link;
             let event = match peer.role {
-                None => ClientUp::decode(&bytes).map(|msg| Event::FromClient { link, msg }),
+                None => ClientUp::decode(&bytes).map(|msg| match msg {
+                    ClientUp::Voice { permit } => Event::Permit { link, permit: self.permit(&mut permits, permit) },
+                    msg => Event::FromClient { link, msg },
+                }),
                 Some(Role::Zone) => ZoneUp::decode(&bytes).map(|msg| Event::FromZone { link, msg }),
                 Some(Role::Ledger) => LedgerUp::decode(&bytes).map(|msg| Event::FromLedger { link, msg }),
+                Some(Role::Voice) => VoiceUp::decode(&bytes).map(|msg| Event::FromVoice { link, msg }),
             };
             match event {
                 Ok(event) => {
@@ -317,6 +333,17 @@ impl Gate {
                 Err(_) => return self.unreadable(peer),
             }
         }
+    }
+    fn permit(&self, known: &mut Permits, bytes: Vec<u8>) -> Option<Permit> {
+        if bytes != known.last {
+            known.read = known.read.saturating_add(1);
+            let good = (known.read <= PERMITS).then(|| keys::permit(&self.passports, &bytes, crate::clock::wall() as u64).ok()).flatten();
+            (known.last, known.good) = (bytes, good);
+        }
+        if known.good.is_none() {
+            self.stats.bad_permit.one();
+        }
+        known.good.clone()
     }
     fn unreadable(&self, peer: &Peer) {
         self.stats.malformed.one();
