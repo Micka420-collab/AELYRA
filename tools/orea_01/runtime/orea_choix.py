@@ -2,6 +2,7 @@
 import math,time
 import unreal as u
 from orea_voies import VOIES,vise,cible_menu
+from orea_hud import zone_menu
 
 IVOIRE=(.99,.92,.75,1.)
 OR=(1.,.71,.31,1.)
@@ -10,6 +11,13 @@ PALE=(.65,.78,.85,1.)
 NUIT=(.005,.014,.032,.93)
 FOND=(.012,.037,.060,.96)
 ROLES=tuple(VOIES)
+# Famille d'animations de chaque doublure. Le Voyageur porte l'armure d'acier et le bandeau
+# violet de Kwang : il partage son squelette, et tient l'arme choisie dans son arsenal.
+FAMILLE={'Kwang':'Kwang','Yin':'Yin','Voyageur':'Kwang'}
+# Place du héros choisi, puis des deux autres, en retrait à la porte de la banque.
+CENTRE=(-13905.,-560.,7806.)
+FLANCS=((-14042.,-670.,7805.4,-12.),(-13768.,-670.,7805.4,12.))
+RANGS=('Voyageur','Kwang','Yin')
 CLIPS={
     'Kwang':('Idle','Jog_Fwd','Jump_Start','Jump_Apex','Jump_Land','PrimaryAttack_A_Slow','PrimaryAttack_B_Slow','Ability_RMB'),
     'Yin':('Idle_Combat','Jog_Fwd','Jump_Start','Jump_Apex','Jump_Land','Primary_Attack_A_Slow','Primary_Attack_B_Slow','E_Ability_Attack_A')}
@@ -36,14 +44,25 @@ class Galerie:
         self.last_attack=0.
         self.anim={}
         self.roles={k:s.objects['Avatar_'+k] for k in ROLES if 'Avatar_'+k in s.objects}
+        self.lame=s.objects.get('Avatar_Arme')
+        self.main=None
+        self.gardes=[a for a in (s.objects.get('Veille_Lame'),s.objects.get('Veille_Courant')) if a]
         self.ready=len(self.roles)==len(ROLES) and bool(s.collection.camera)
         self.last_damage=0.
         self.memo={}
         self.falling=False
         self.stance=None
+        self.pret=False
         self.voie0=None
         self.hover=None
         self.click=None
+        self.souris=False
+        self.wash=None
+
+    @property
+    def menu(self):
+        """Écran des voies en Widget Blueprint, ou None avec l'interface de secours."""
+        return getattr(self.s.ui,'menu',None)
 
     def panel(self,name,ax,ay,x,y,w,h,sz=13,color=IVOIRE,bg=NUIT,center=False):
         pc=self.s.pc
@@ -73,12 +92,15 @@ class Galerie:
         self.widgets.append(pane)
 
     def label(self,key,txt):
+        if self.menu:
+            if key=='go':self.menu.annoncer(txt)
+            return
         if self.memo.get(key)!=txt:
             self.rows[key][1].set_text(txt)
             self.memo[key]=txt
 
     def layout(self):
-        if self.rows:return
+        if self.rows or self.menu:return
         self.panel('title',.5,0,0,22,423,58,18,OR,NUIT,True)
         self.panel('rule',.5,0,0,80,423,2,1,OR,(.66,.35,.08,.91))
         self.panel('left',0,.5,34,-149,305,46,12,PALE,FOND)
@@ -103,6 +125,15 @@ class Galerie:
     def select(self,i):
         self.index=i%len(ROLES)
         key=ROLES[self.index]
+        if self.menu:self.menu.choisir(key)
+        else:self.lister(key)
+        self.preview=self.roles[key]
+        self.troupe(key)
+        self.angle=0.
+        self.pose()
+
+    def lister(self,key):
+        """Textes et couleurs de l'interface de secours."""
         v=VOIES[key]
         for j,k in enumerate(ROLES):
             b,t=self.rows[k]
@@ -110,7 +141,6 @@ class Galerie:
             b.set_brush_color(u.LinearColor(*((.036,.15,.176,.99) if active else NUIT)))
             t.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(*(OR if active else IVOIRE))))
             self.label(k,f'0{j+1}     {k}'+('   ◆' if active else '')+'\n         '+VOIES[k].classe)
-            self.roles[k].set_actor_hidden_in_game(not active)
         self.label('left',f'V O I E S      /      0{self.index+1}   ·   03')
         self.label('name',key)
         self.label('top','A R T S    D E    C O M B A T')
@@ -118,16 +148,45 @@ class Galerie:
         self.label('x',f'X    {v.technique}    ·    {v.delai} s\n\n{v.effet}')
         self.label('l',f'L    {v.frappe}    ·    {v.recharge} s\n\n{v.degats} dégâts   /   portée {v.portee} m')
         self.label('go','ENTRÉE     •     Entrer dans Oréa')
-        self.preview=self.roles[key]
-        c=self.preview.skeletal_mesh_component
-        c.play_animation(c.get_editor_property('animation_data').get_editor_property('anim_to_play'),True)
-        c.set_play_rate(1.)
-        self.angle=0.
-        self.pose()
+
+    def troupe(self,key):
+        """Les trois héros attendent ensemble : le choisi au centre, les autres à leur place."""
+        for j,k in enumerate(k for k in RANGS if k!=key):
+            x,y,z,cap=FLANCS[j]
+            self.roles[k].set_actor_location_and_rotation(u.Vector(x,y,z),u.Rotator(yaw=cap,roll=0,pitch=0),False,True)
+        for j,k in enumerate(RANGS):
+            a=self.roles[k]
+            c=a.skeletal_mesh_component
+            if not self.pret or k==key:
+                c.play_animation(c.get_editor_property('animation_data').get_editor_property('anim_to_play'),True)
+                c.set_play_rate(1.)
+                c.set_position(.55*j,False)
+            a.set_actor_hidden_in_game(False)
+        self.pret=True
+        self.armer(True)
+
+    def armer(self,visible):
+        """L'arme équipée passe dans la main du Voyageur. L'épée sculptée avec son armure s'efface."""
+        a=self.lame
+        if not a:return
+        k=self.s.collection.worn or self.s.game.data['arme']
+        if visible and self.main!=k:
+            nom=self.s.collection.modele(k)
+            asset=u.load_asset('/Game/Orea/Reliques/'+nom+'/'+nom)
+            corps=self.roles['Voyageur'].skeletal_mesh_component
+            if not asset:return
+            if self.main is None:
+                snap=u.AttachmentRule.SNAP_TO_TARGET
+                a.attach_to_component(corps,'weapon_r',snap,snap,u.AttachmentRule.KEEP_WORLD,False)
+                a.set_actor_relative_rotation(u.MathLibrary.make_rot_from_zx(u.Vector(0.,-1.,0.),u.Vector(1.,0.,0.)),False,True)
+                corps.hide_bone_by_name('weapon_r',u.PhysBodyOp.PBO_NONE)
+            a.static_mesh_component.set_static_mesh(asset)
+            self.main=k
+        a.set_actor_hidden_in_game(not visible)
 
     def pose(self):
         cam=self.s.collection.camera
-        pos=u.Vector(-13905,-560,7806)
+        pos=u.Vector(*CENTRE)
         self.preview.set_actor_location_and_rotation(pos,u.Rotator(yaw=self.angle,roll=0,pitch=0),False,True)
         cam.set_actor_location_and_rotation(u.Vector(pos.x,pos.y+self.distance,pos.z+114.),u.Rotator(yaw=-90.,roll=0,pitch=-3.),False,True)
 
@@ -137,64 +196,79 @@ class Galerie:
         self.layout()
         self.click=None
         self.hover=None
+        if self.menu:self.menu.survoler(None)
         self.cursor=s.pc.show_mouse_cursor
+        self.souris=True
         s.pawn.disable_input(s.pc)
         u.WidgetLibrary.set_input_mode_game_and_ui_ex(s.pc,hide_cursor_during_capture=False)
         s.pc.show_mouse_cursor=True
         self.visible(True)
         s.pawn.character_movement.stop_movement_immediately()
-        s.pc.set_ignore_move_input(True)
-        s.pc.set_ignore_look_input(True)
+        s.figer(True)
         self.opened=True
         self.first=False
-        self.wash=s.collection.camera.get_component_by_class(u.CameraComponent)
-        self.fov=self.wash.field_of_view
+        lentille=s.collection.camera.get_component_by_class(u.CameraComponent)
+        self.fov=lentille.field_of_view
+        self.wash=lentille
         self.wash.set_field_of_view(71.)
         s.collection.ranger()
         if s.ui:
             s.ui.badge(None)
             s.ui.render(())
         s.pawn.mesh.set_hidden_in_game(True,False)
+        self.pret=False
+        for a in self.gardes:a.set_actor_hidden_in_game(True)
         self.select(ROLES.index(self.active) if self.active else 0)
-        s.pc.set_view_target_with_blend(s.collection.camera,0.)
+        s.regarder(s.collection.camera,0.)
 
     def commit(self):
         s=self.s
         k=ROLES[self.index]
-        if k in CLIPS and k not in self.anim:
-            root='/Game/Paragon'+k+'/Characters/Heroes/'+k+'/Animations/'
-            clips=[u.load_asset(root+x) for x in CLIPS[k]]
+        if k not in self.anim:
+            nom=FAMILLE[k]
+            root='/Game/Paragon'+nom+'/Characters/Heroes/'+nom+'/Animations/'
+            clips=[u.load_asset(root+x) for x in CLIPS[nom]]
             sk=self.preview.skeletal_mesh_component.skeletal_mesh_asset.get_editor_property('skeleton')
             if not all(x and x.get_editor_property('skeleton')==sk for x in clips):
                 self.label('go','Animation indisponible')
                 return
             self.anim[k]=clips
-        ok,msg=s.game.voie(k)
-        if not ok:
-            self.label('go',msg)
-            return
+        s.demander('voie',k,suite=lambda ok,msg:self.entrer(k) if ok else self.label('go',msg))
+
+    def entrer(self,k):
+        """La voie est confirmée : le menu se ferme et le héros prend la place du joueur."""
+        s=self.s
+        if not self.opened:return
         self.visible(False)
         for a in self.roles.values():a.set_actor_hidden_in_game(True)
+        for a in self.gardes:a.set_actor_hidden_in_game(False)
+        self.armer(False)
         self.wash.set_field_of_view(self.fov)
+        self.wash=None
         self.active=k
         self.falling=False
         self.since=0.
         self.opened=False
         self.last=''
-        self.actor=None if k=='Voyageur' else self.roles[k]
+        self.actor=self.roles[k]
         self.special=self.swing=0.
-        s.pc.set_view_target_with_blend(s.pawn,0.)
-        s.pc.show_mouse_cursor=self.cursor
-        u.WidgetLibrary.set_input_mode_game_only(s.pc)
-        s.pawn.enable_input(s.pc)
-        s.pc.set_ignore_move_input(False)
-        s.pc.set_ignore_look_input(False)
+        s.regarder(None,0.)
+        for _,rendre in self.rendre_souris():rendre()
+        self.souris=False
+        s.figer(False)
         s.overview=s.first=s.intro=s.hidden=False
         s.zoom=344.
         s.refresh=0.
         self.bind()
         self.follow()
         s.tell(k+'    •    '+VOIES[k].classe,2.4)
+
+    def rendre_souris(self):
+        """Étapes séparées : pendant une panne, chacune est tentée même si la précédente échoue."""
+        pc,p=self.s.pc,self.s.pawn
+        return (('curseur',lambda:setattr(pc,'show_mouse_cursor',self.cursor)),
+                ('mode de saisie',lambda:u.WidgetLibrary.set_input_mode_game_only(pc)),
+                ('commandes du héros',lambda:p.enable_input(pc)))
 
     def bind(self):
         s=self.s
@@ -221,6 +295,14 @@ class Galerie:
             self.open()
             return True
         if not self.opened:return False
+        if not (self.menu or self.rows):
+            # L'interface a lâché en plein menu : celle de secours prend la suite.
+            self.layout()
+            self.lister(ROLES[self.index])
+        if s.game.occupe:
+            # La voie envoyée reste celle à l'écran jusqu'à la réponse.
+            self.pose()
+            return True
         for j,k in enumerate(('One','Two','Three')):
             if k in pressed or 'NumPad'+k in pressed:self.select(j)
         if 'Left' in pressed or 'Up' in pressed:self.select(self.index-1)
@@ -231,12 +313,14 @@ class Galerie:
         m=u.WidgetLayoutLibrary.get_mouse_position_on_viewport(s.world)
         size=u.WidgetLayoutLibrary.get_viewport_size(s.world)
         dpi=max(.01,u.WidgetLayoutLibrary.get_viewport_scale(s.world))
-        point=cible_menu(m.x,m.y,size.x/dpi,size.y/dpi)
+        point=(zone_menu if self.menu else cible_menu)(m.x,m.y,size.x/dpi,size.y/dpi)
         if point!=self.hover:
             self.hover=point
-            for key in ROLES:
-                self.rows[key][0].set_render_opacity(1. if point in (key,None,'valider') or key==ROLES[self.index] else .88)
-            self.rows['go'][0].set_brush_color(u.LinearColor(*((1.,.84,.41,1.) if point=='valider' else (.95,.63,.21,1.))))
+            if self.menu:self.menu.survoler(point)
+            else:
+                for key in ROLES:
+                    self.rows[key][0].set_render_opacity(1. if point in (key,None,'valider') or key==ROLES[self.index] else .88)
+                self.rows['go'][0].set_brush_color(u.LinearColor(*((1.,.84,.41,1.) if point=='valider' else (.95,.63,.21,1.))))
         if 'LeftMouseButton' in pressed:self.click=point
         if self.click and 'LeftMouseButton' not in held:
             clicked,self.click=self.click,None
@@ -258,6 +342,8 @@ class Galerie:
         if hidden!=self.stance or self.last=='':
             a.set_actor_hidden_in_game(hidden)
             self.stance=hidden
+            if self.active=='Voyageur':self.armer(not hidden)
+        elif self.active=='Voyageur' and not hidden and self.main!=s.collection.worn:self.armer(True)
         v=p.get_actor_location()
         v.z-=p.capsule_component.get_scaled_capsule_half_height()
         a.set_actor_location_and_rotation(v,u.Rotator(yaw=p.get_actor_rotation().yaw-90.,pitch=0,roll=0),False,True)
@@ -303,9 +389,18 @@ class Galerie:
                 if vise(key,d.x,d.y,d.z,f.x,f.y) and s.pc.line_of_sight_to(a) and a.get_editor_property('Current HP')>0:
                     targets.append((d.x*d.x+d.y*d.y,a))
             if not targets:return s.tell('Aucun garde de cendre en vue.')
-        ok,msg=s.game.technique(slot)
-        if not ok:return s.tell(msg,1.)
+        cible=min(targets,key=lambda t:t[0])[1] if targets else None
+        s.demander('technique',slot,suite=lambda ok,msg:self.agir(slot,key,cible,msg) if ok else s.tell(msg,1.))
+
+    def agir(self,slot,key,target,msg):
+        """Le service a accepté la technique. Le héros a pu tomber et le garde disparaître entre-temps."""
+        s=self.s
+        v=VOIES[key]
+        p=s.pawn
         self.actions[slot]=time.monotonic()+(v.delai if slot=='X' else v.recharge)
+        hp=float(p.get_editor_property('Current HP'))
+        mx=float(p.get_editor_property('Max HP'))
+        if hp<=0:return
         if slot=='X':
             if key=='Kwang':
                 # Le Blueprint d'Oréa applique une variation signée via son interface de combat.
@@ -315,7 +410,7 @@ class Galerie:
                 p.launch_character(u.Vector(f.x*1130.,f.y*1130.,165.),True,True)
             else:p.launch_character(u.Vector(0,0,895.),False,True)
         else:
-            target=min(targets,key=lambda t:t[0])[1]
+            if not u.SystemLibrary.is_valid(target):return
             self.special=s.now+.71
             self.last=''
             before=target.current_hp

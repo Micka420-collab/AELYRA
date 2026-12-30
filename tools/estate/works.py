@@ -6,7 +6,9 @@ class Works:
     def __init__(self, world):
         self.w, self.r = world, world.rules.economy["works"]
         self.projects = {p["id"]: p for p in self.r["projects"]}
-        self.goal, self.raised, self.gifts = {}, {}, {}
+        self.goal, self.raised, self.gifts = {}, {}, {}      # gifts : par personnage, pour graver les noms
+        self.given = {}                            # (chantier, compte) -> or : la part la plus grande se compte par personne
+        self.account = lambda who: who             # posé par Game
 
     def current(self):
         """Chantier du mois ; les mois comptent trente jours, le dernier va jusqu'à la fin de l'année."""
@@ -30,13 +32,14 @@ class Works:
         """Donne au chantier du mois. Une personne seule ne peut pas acheter la ville."""
         p = self.current()
         need(p is not None and p["id"] == work_id and work_id in self.goal, "Ce chantier n’est pas ouvert")
-        done, goal, mine = self.raised.get(work_id, 0), self.goal[work_id], self.gifts.get((work_id, actor), 0)
+        done, goal, mine = self.raised.get(work_id, 0), self.goal[work_id], self.given.get((work_id, self.account(actor)), 0)
         need(done < goal, "Ce chantier est terminé")
         gold = min(whole(gold), goal - done)               # on ne prend jamais plus que nécessaire
         need(mine + gold <= self.share(work_id), "Laisse aussi les autres y contribuer")
         self.w.pay(actor, None, gold, "works")
         self.w.assign(self.raised, work_id, done + gold)
-        self.w.assign(self.gifts, (work_id, actor), mine + gold)
+        self.w.assign(self.given, (work_id, self.account(actor)), mine + gold)
+        self.w.assign(self.gifts, (work_id, actor), self.gifts.get((work_id, actor), 0) + gold)
         return gold
 
     def finished(self, work_id):

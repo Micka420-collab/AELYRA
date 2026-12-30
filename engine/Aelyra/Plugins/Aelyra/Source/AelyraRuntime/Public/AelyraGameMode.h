@@ -9,9 +9,17 @@ class AELYRARUNTIME_API AAelyraGameMode : public AGameModeBase
 	GENERATED_BODY()
 public:
 	AAelyraGameMode();
+	virtual void PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage) override;
+	virtual APlayerController* Login(UPlayer* NewPlayer, ENetRole InRemoteRole, const FString& Portal, const FString& Options, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage) override;
 	virtual FString InitNewPlayer(APlayerController* Player, const FUniqueNetIdRepl& UniqueId, const FString& Options, const FString& Portal) override;
 	virtual void ChangeName(AController* Who, const FString& Wanted, bool bNameChange) override;
+	virtual int32 GetNumPlayers() override;
+	virtual bool PlayerCanRestart_Implementation(APlayerController* Player) override;
 
-	// Nom montrable : sans caractère invisible, vingt lettres au plus.
+	// Nom montrable : lettres latines, chiffres, espace, apostrophe et trait d'union, vingt signes au plus.
 	static FString CleanName(const FString& Wanted);
+
+private:
+	FString Returning;  // personnage dont on examine l'arrivée
+	static FString KeyOf(const FUniqueNetIdRepl& Person);
 };

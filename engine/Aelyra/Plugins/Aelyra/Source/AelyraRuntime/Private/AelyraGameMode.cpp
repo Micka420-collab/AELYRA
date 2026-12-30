@@ -23,18 +23,19 @@ AAelyraGameMode::AAelyraGameMode()
 	bPauseable = false;  // sinon n'importe quel joueur arrêterait le monde de tous
 }
 
+// Une liste de ce qui passe, jamais de ce qui est interdit : Unicode a trop de caractères invisibles, d'accents qui s'empilent et
+// de lettres jumelles, de quoi porter le même nom qu'un autre à l'écran. Restent les lettres latines, accentuées ou non, les
+// chiffres, l'espace, l'apostrophe et le trait d'union.
 FString AAelyraGameMode::CleanName(const FString& Wanted)
 {
 	FString Out;
 	for (const TCHAR Letter : Wanted)
 	{
 		const uint32 Code = uint32(Letter);
-		// Commandes, accents empilés, espaces invisibles et inversions du sens de lecture : de quoi imiter le nom d'un autre ou
-		// casser un écran.
-		// Les demi-codes (émojis) partent aussi, faute de pouvoir couper le nom entre deux.
-		const bool bHidden = Code < 0x20 || (Code >= 0x7F && Code < 0xA0) || Code == 0xAD || (Code >= 0x300 && Code < 0x370) || (Code >= 0x2000 && Code <= 0x206F) || (Code >= 0xD800 && Code <= 0xF8FF) || Code >= 0xFE00;
-		const bool bSpace = Code == 0x20 || Code == 0xA0 || Code == 0x3000;
-		if (bHidden || (bSpace && (Out.IsEmpty() || Out.EndsWith(TEXT(" "))))) continue;
+		const bool bSpace = Code == 0x20 || Code == 0xA0;
+		const bool bShown = (Code >= '0' && Code <= '9') || (Code >= 'A' && Code <= 'Z') || (Code >= 'a' && Code <= 'z') || Code == '\'' || Code == '-' || Code == 0x2019
+			|| (Code >= 0xC0 && Code < 0x180 && Code != 0xD7 && Code != 0xF7);
+		if (bSpace ? Out.IsEmpty() || Out.EndsWith(TEXT(" ")) : !bShown) continue;
 		Out.AppendChar(bSpace ? TEXT(' ') : Letter);
 	}
 	return Out.Left(20).TrimEnd();
@@ -54,21 +55,71 @@ void AAelyraGameMode::ChangeName(AController* Who, const FString& Wanted, bool b
 	Super::ChangeName(Who, Name, false);
 }
 
+// ---------------------------------------------------------------- arrivées
+
+// La clé du personnage vient de l'identité donnée par le service en ligne, jamais du nom choisi. L'identité elle-même n'entre ni
+// dans le journal ni dans les règles : seulement son empreinte. Sans service qui la vérifie, un client peut mentir dessus.
+FString AAelyraGameMode::KeyOf(const FUniqueNetIdRepl& Person) { return Person.IsValid() ? TEXT("p_") + FMD5::HashAnsiString(*Person.ToString()) : FString(); }
+
+// Une partie pleine doit laisser revenir quelqu'un qui en fait déjà partie : sa place lui est comptée pendant qu'on l'examine.
+void AAelyraGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
+{
+	Returning = KeyOf(UniqueId);
+	Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
+	Returning.Reset();
+}
+
+APlayerController* AAelyraGameMode::Login(UPlayer* NewPlayer, ENetRole InRemoteRole, const FString& Portal, const FString& Options, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
+{
+	Returning = KeyOf(UniqueId);
+	APlayerController* Player = Super::Login(NewPlayer, InRemoteRole, Portal, Options, UniqueId, ErrorMessage);
+	Returning.Reset();
+	return Player;
+}
+
+int32 AAelyraGameMode::GetNumPlayers()
+{
+	int32 Count = Super::GetNumPlayers();
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		APlayerController* Player = It->Get();
+		if (!Player || !Player->PlayerState || MustSpectate(Player)) continue;
+		const UAelyraProfileComponent* Profile = Player->FindComponentByClass<UAelyraProfileComponent>();
+		// Une clé vide : remplacé par une connexion plus récente, la sienne finit de se fermer.
+		if (Profile && (Profile->Sheet.Key.IsEmpty() || (Profile->Sheet.Key == Returning && Cast<UNetConnection>(Player->Player)))) --Count;
+	}
+	return Count;
+}
+
+// Remplacé par une connexion plus récente, un joueur ne redemande pas un corps pendant que la sienne se ferme.
+bool AAelyraGameMode::PlayerCanRestart_Implementation(APlayerController* Player)
+{
+	const UAelyraProfileComponent* Profile = Player ? Player->FindComponentByClass<UAelyraProfileComponent>() : nullptr;
+	return (!Profile || !Profile->Sheet.Key.IsEmpty()) && Super::PlayerCanRestart_Implementation(Player);
+}
+
 FString AAelyraGameMode::InitNewPlayer(APlayerController* Player, const FUniqueNetIdRepl& UniqueId, const FString& Options, const FString& Portal)
 {
-	// La clé du personnage vient de l'identité donnée par le service en ligne, jamais du nom choisi. L'identité elle-même n'entre ni
-	// dans le journal ni dans les règles : seulement son empreinte. Sans service qui la vérifie, un client peut mentir dessus.
-	const FString Key = UniqueId.IsValid() ? TEXT("p_") + FMD5::HashAnsiString(*UniqueId.ToString()) : TEXT("g_") + FGuid::NewGuid().ToString(EGuidFormats::Digits).ToLower();
+	FString Key = KeyOf(UniqueId);
+	if (Key.IsEmpty()) Key = TEXT("g_") + FGuid::NewGuid().ToString(EGuidFormats::Digits).ToLower();
 	// Après une coupure, l'ancienne connexion met jusqu'à une minute à s'éteindre : la nouvelle la remplace, sinon le joueur
-	// resterait dehors tout ce temps.
+	// resterait dehors tout ce temps. Celui qui tient la partie, lui, n'a pas de connexion à couper : il garde son personnage.
 	TArray<APlayerController*> Stale;
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{
 		APlayerController* Other = It->Get();
-		const UAelyraProfileComponent* Theirs = Other && Other != Player && Cast<UNetConnection>(Other->Player) ? Other->FindComponentByClass<UAelyraProfileComponent>() : nullptr;
-		if (Theirs && Theirs->Sheet.Key == Key) Stale.Add(Other);
+		const UAelyraProfileComponent* Theirs = Other && Other != Player ? Other->FindComponentByClass<UAelyraProfileComponent>() : nullptr;
+		if (!Theirs || Theirs->Sheet.Key != Key) continue;
+		if (Other->IsLocalController()) return LOCTEXT("Playing", "Ce personnage est déjà en jeu").ToString();
+		if (Cast<UNetConnection>(Other->Player)) Stale.Add(Other);
 	}
-	for (APlayerController* Old : Stale) if (GameSession) GameSession->KickPlayer(Old, LOCTEXT("Elsewhere", "Tu t'es connecté ailleurs"));
+	for (APlayerController* Old : Stale)
+	{
+		// Unreal le garde dans la liste des joueurs jusqu'à la fin de sa connexion : son nom et son personnage sont libres dès maintenant.
+		if (Old->PlayerState) Old->PlayerState->SetPlayerName(FString());
+		if (GameSession) GameSession->KickPlayer(Old, LOCTEXT("Elsewhere", "Tu t'es connecté ailleurs"));
+		if (UAelyraProfileComponent* Theirs = Old->FindComponentByClass<UAelyraProfileComponent>()) Theirs->Sheet.Key.Reset();
+	}
 
 	const FString Error = Super::InitNewPlayer(Player, UniqueId, Options, Portal);
 	UAelyraProfileComponent* Profile = Player ? Player->FindComponentByClass<UAelyraProfileComponent>() : nullptr;

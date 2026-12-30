@@ -27,11 +27,11 @@ LINE = {"id": REQUIRED, "speaker": REQUIRED, "text": REQUIRED, "when": None}
 VARIANT = {"when": REQUIRED, "items": REQUIRED}
 JOURNAL_NOTE = {"text": REQUIRED, "when": None}
 
-DUNGEON = {"id": REQUIRED, "title": REQUIRED, "zone_id": REQUIRED, "opens_week": REQUIRED, "story_quests": REQUIRED,
+DUNGEON = {"id": REQUIRED, "title": REQUIRED, "subtitle": REQUIRED, "zone_id": REQUIRED, "opens_week": REQUIRED, "story_quests": REQUIRED,
            "npc_id": REQUIRED, "hook": REQUIRED, "replay": REQUIRED, "solo": REQUIRED, "group": REQUIRED, "honor": REQUIRED,
            "rooms": REQUIRED, "bosses": REQUIRED, "echoes": REQUIRED, "secrets": REQUIRED}
 ROOM = {"id": REQUIRED, "name": REQUIRED, "play": REQUIRED, "foe_id": None, "when": None, "dialogue": REQUIRED}
-BOSS = {"id": REQUIRED, "name": REQUIRED, "who": REQUIRED, "wants": REQUIRED, "tell": REQUIRED, "when": None,
+BOSS = {"id": REQUIRED, "name": REQUIRED, "quest_name": None, "who": REQUIRED, "wants": REQUIRED, "tell": REQUIRED, "when": None,
         "enter": REQUIRED, "half": REQUIRED, "end": REQUIRED}
 SECRET = {"room_id": REQUIRED, "word": REQUIRED, "text": REQUIRED, "when": None}
 
@@ -45,7 +45,8 @@ RUIN = {"id": REQUIRED, "zone_id": REQUIRED, "name": REQUIRED, "day": None, "by"
 TITAN = {"id": REQUIRED, "name": REQUIRED, "order": REQUIRED, "zone_id": None, "npc_id": REQUIRED, "crew": [], "seen": None,
          "visit": REQUIRED, "unveil": REQUIRED, "people": REQUIRED, "word": REQUIRED, "far": REQUIRED, "gait": REQUIRED,
          "custom": REQUIRED, "market": REQUIRED, "home": REQUIRED, "ferry": None, "secret": REQUIRED, "walk": REQUIRED}
-WALK = {"kind": REQUIRED, "text": REQUIRED, "weeks": [1, WEEKS], "when": None}
+# Une marche peut réécrire, tant qu'elle dure, ce que la fiche dit de la ville.
+WALK = {"kind": REQUIRED, "text": REQUIRED, "weeks": [1, WEEKS], "when": None} | dict.fromkeys(("far", "gait", "custom", "market", "home", "ferry"))
 CROSSING = {"id": REQUIRED, "titans": REQUIRED, "meet": REQUIRED, "stop": None, "call": REQUIRED, "honor": REQUIRED, "scenes": REQUIRED}
 SCENE = {"id": REQUIRED, "weeks": REQUIRED, "when": None, "at": None, "dialogue": REQUIRED}
 

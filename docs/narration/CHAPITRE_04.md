@@ -442,7 +442,7 @@ Un Grimpe-Roche est descendu de la crête après la tempête. Il porte une selle
 
 - **Donnée par** : Garance, Pâtures du Flanc, dès la semaine 15
 - **Conditions** : niveau 10, quête précédente : Un enclos sans porte, Le Premier Pas
-- **Récompenses** : 36 or, Fibre de Nervure, récompense spéciale `mount_cliff_mounter_first`
+- **Récompenses** : 36 or, Fibre de Nervure, récompense spéciale : Caillou `mount_cliff_mounter_first`
 - **Secours** : Garance accompagne le trajet si la bête refuse trois fois d’avancer.
 - **En cas d’échec** : La bête ne peut ni mourir ni se perdre. Une chute la fait revenir te chercher, avec un soupir.
 

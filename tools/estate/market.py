@@ -19,6 +19,7 @@ class Market:
         self.concluded = {}                        # vendeur -> (semaine, ventes conclues)
         self.bought_back = {}                      # personnage -> (jour, or reçu, semaine, or reçu dans la semaine)
         self.welcome = lambda who: 1               # part de la bourse ouverte, voir hunt.py
+        self.bank = None                           # posé par Game : tient l'or des ventes très chères
 
     def _list(self, owner, payer, row):
         city = self.cities.here(payer)
@@ -77,11 +78,25 @@ class Market:
         r = self.r["market_fatigue"]
         return self.r["market_fee_bps"] if self.sales(owner) < r["sales_per_week"] else r["after_fee_bps"]
 
+    def usual(self, row):
+        """Prix le plus haut qui reste ordinaire pour cette vente. Au-delà, l'or arrive comme un gros envoi."""
+        r = self.r["market_hold"]
+        if "item" in row:
+            item = self.w.rules.items[row["item"]]
+            return row["qty"] * (item["npc_reference_gold"] * r["reference_mult"] if item["npc_reference_gold"] else r["rarity_gold"][item["rarity"]])
+        return min(r["animal_max_gold"], r["animal_gold"] + r["animal_per_generation_gold"] * (self.herd.animals[row["animal"]].generation - 1))
+
+    def held(self, lid):
+        """Ce qui dépasse le prix ordinaire : à montrer aux deux personnes avant de vendre ou d'acheter. Zéro : rien de spécial."""
+        row = self._row(lid)
+        return max(0, row["price"] - self.usual(row))
+
     def buy(self, actor, lid, price, courier=0):
         """Achète au prix que le joueur a vu, coursier compris ; s'il a changé, rien ne se passe."""
         row = self._row(lid)
         need(row["owner"] != actor, "C’est ta propre vente")
         need(row["price"] == price, "Le prix a changé")
+        need("item" in row or not self.herd.waiting(actor), "Un animal t’attend au relais : accueille-le d’abord")
         way = self.cities.courier(actor, row)
         need(way <= courier or way == 0, "Un coursier demande %d pièces d’or depuis cette ville" % way)
         if way:
@@ -89,7 +104,12 @@ class Market:
         week, sales = int(self.w.now // 168), self.sales(row["owner"])
         fee = (price * self.fee_bps(row["owner"]) + 9999) // 10000
         self.w.assign(self.concluded, row["owner"], (week, sales + 1))
-        self.w.pay(actor, row["owner"], price - fee, "market_sale")
+        extra = self.held(lid)
+        if extra:
+            self.bank.hold(actor, row["owner"], price - fee, extra)
+        else:
+            self.w.pay(actor, row["owner"], price - fee, "market_sale")
+        self.bank.sold(actor, row["owner"], price)
         self.w.pay(actor, None, fee, "market_fee")
         self._deliver(lid, row, actor)
 

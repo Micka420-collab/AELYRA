@@ -461,6 +461,9 @@ static void cheats(const Library& lib) {
     s.wait(.2);
     auto left = s.realm.pools();
     check(left.size() == 1 && left[0].at.z == 4 && left[0].at.x == 0, "sol resté en haut");
+    // Son auteur parti, il n'agit plus : aucun corps ne le montrerait.
+    s.realm.leave(me);
+    check(s.realm.pools().empty(), "sol parti avec son auteur");
 
     // Une créature qui ne peut atteindre son agresseur renonce : rien à gagner depuis un perchoir.
     Host drives;

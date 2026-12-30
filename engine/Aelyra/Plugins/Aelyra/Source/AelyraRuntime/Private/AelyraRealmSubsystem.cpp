@@ -15,6 +15,8 @@
 #include "Components/CapsuleComponent.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/GameNetworkManager.h"
 #include "GameFramework/GameStateBase.h"
 #include "NavigationSystem.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -83,6 +85,11 @@ void UAelyraRealmSubsystem::Open(UWorld& InWorld)
 	Realm = MakePimpl<aelyra::Realm>(*Library, uint32((*Dice)()), MoveTemp(Host));
 	Realm->epoch = double(FDateTime::UtcNow().ToUnixTimestamp());  // le jour des bourses de chasse
 	Offset = InWorld.GetTimeSeconds();
+
+	// Sans ce contrôle, un client modifié qui accélère son horloge marche plus vite que permis. Il est éteint par défaut dans Unreal,
+	// et se règle dans le DefaultGame.ini du projet, que ce plugin ne remplace pas.
+	if (InWorld.GetNetMode() != NM_Standalone && !GetDefault<AGameNetworkManager>()->bMovementTimeDiscrepancyDetection)
+		UE_LOG(LogAelyra, Warning, TEXT("bMovementTimeDiscrepancyDetection est éteint : un client peut accélérer son horloge (voir docs/production/JEU_UNREAL.md)"));
 
 	const UAelyraSettings* Settings = GetDefault<UAelyraSettings>();
 	if (!Settings->Place.IsNone())
@@ -190,7 +197,14 @@ bool UAelyraRealmSubsystem::Join(AAelyraBody* Body, const FAelyraSheet& Sheet, U
 	if (!Realm) { Why = TEXT("Zone fermée : ") + FAelyraData::Error(); return false; }
 	TArray<AAelyraBody*> Stale;
 	for (const auto& Row : Profiles) if (Row.Value.IsValid() && Row.Value.Get() != Profile && Row.Value->Sheet.Key == Sheet.Key) Stale.Add(Find(Row.Key));
-	for (AAelyraBody* Old : Stale) Leave(Old);
+	for (AAelyraBody* Old : Stale)
+	{
+		if (!Old) continue;
+		Leave(Old);
+		// Il n'est plus à personne : son joueur ne doit ni le voir rester planté là, ni en redemander un autre.
+		if (UAelyraProfileComponent* Theirs = Old->GetController() ? Old->GetController()->FindComponentByClass<UAelyraProfileComponent>() : nullptr) Theirs->Sheet.Key.Reset();
+		Old->Destroy();
+	}
 	if (!GetDefault<UAelyraSettings>()->Place.IsNone()) Teleport(Body, Shrine);
 	std::string Reason;
 	Realm->shrine = ToSpot(Shrine);
@@ -283,6 +297,12 @@ bool UAelyraRealmSubsystem::Sees(const aelyra::Spot& From, const FVector& To, co
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(AelyraSees), false, Ignored);
 	const FVector Up(0, 0, ChestHeight);
 	return !GetWorldRef().LineTraceTestByChannel(ToVector(From) + Up, To + Up, ECC_Visibility, Query);
+}
+
+bool UAelyraRealmSubsystem::Reaches(const FVector& From, const FVector& To) const
+{
+	const aelyra::Library* Data = FAelyraData::Get();
+	return Data && Data->rules.level((From.Z - To.Z) / Meter, FVector::Dist2D(From, To) / Meter) && Sees(ToSpot(From), To, nullptr);
 }
 
 aelyra::Spot UAelyraRealmSubsystem::Ground(const aelyra::Spot& Near) const

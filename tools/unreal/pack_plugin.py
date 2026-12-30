@@ -101,6 +101,19 @@ def pack(project, check=False, root=ROOT, plugin=PLUGIN):
     return changed
 
 
+def unguarded(project):
+    """Vrai si le projet laisse un client accélérer son horloge. Unreal livre ce contrôle éteint, et il se règle hors du plugin."""
+    ini = Path(project) / "Config" / "DefaultGame.ini"
+    text = ini.read_text("utf-8-sig", "replace") if ini.is_file() else ""
+    section, safe = "", False
+    for line in map(str.strip, text.splitlines()):
+        if line.startswith("["):
+            section = line.lower()
+        elif section == "[/script/engine.gamenetworkmanager]" and (found := re.fullmatch(r"bMovementTimeDiscrepancyDetection\s*=\s*(\w+)", line, re.I)):
+            safe = found[1].lower() in ("true", "1", "yes", "on")  # le dernier l'emporte
+    return not safe
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("project", type=Path)
@@ -111,6 +124,8 @@ def main():
     except PackError as error:
         raise SystemExit(str(error))
     print("%d fichier(s) %s" % (len(changed), "changeraient" if a.check else "copiés ou retirés"))
+    if unguarded(a.project):
+        print("Contre les horloges accélérées, reprendre dans Config/DefaultGame.ini la partie [/Script/Engine.GameNetworkManager] de engine/Aelyra/Config/DefaultGame.ini")
 
 
 if __name__ == "__main__":

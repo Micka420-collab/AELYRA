@@ -32,6 +32,8 @@ struct RealmRules {
     int64_t chest_stacks = 0;
 
     double sprint_of(const std::string& class_id) const;
+    // Une pente se franchit, un étage non : `rise` mètres de haut pour `flat` mètres à plat.
+    bool level(double rise, double flat) const { return (rise < 0 ? -rise : rise) <= reach_height + .5 * flat; }
 };
 
 // Bourse de chasse : l'or des créatures sauvages, par jour et par semaine (economy.json).

@@ -1,0 +1,1282 @@
+[
+ {
+  "id": "bigsoundbank_0100",
+  "name": "Forest",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/forest-s0100.html",
+  "download": "https://bigsoundbank.com/forest-s0100.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/forest-s0100.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV 48 kHz 16 bits stéréo",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Ambiance de forêt, 55 s",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_0124",
+  "name": "Rain and Thunder #1",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/rain-and-storm-s0124.html",
+  "download": "https://bigsoundbank.com/rain-and-storm-s0124.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-29",
+   "proof": "https://bigsoundbank.com/licenses.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV stéréo, 43 s",
+  "resolution": "44,1 kHz, 16 bits",
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Tester en deux ressources Sound Wave sous UE 5.9.",
+  "deps": [],
+  "use": "Pluie sous les arches et tonnerre distant",
+  "notes": "Isoler le tonnerre de fin pour empêcher sa répétition régulière. Atténuer la pluie à l’entrée des maisons et comparer le mixage avec les dialogues.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": null
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_0129",
+  "name": "Sword",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/sword-s0129.html",
+  "download": "https://bigsoundbank.com/sword-s0129.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/sword-s0129.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Coup d’épée, 1 s",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_0154",
+  "name": "Strong wind #4",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/strong-wind-4-s0154.html",
+  "download": "https://bigsoundbank.com/strong-wind-4-s0154.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/strong-wind-4-s0154.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV stéréo 44,1 kHz 16 bits, 52 s, 8,8 Mo",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5 : boucle à préparer, atténuation spatiale",
+  "deps": [],
+  "use": "Vent de tempête, perturbations perçues par Yin",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_0548",
+  "name": "An arrow on a target",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/an-arrow-on-a-target-s0548.html",
+  "download": "https://bigsoundbank.com/an-arrow-on-a-target-s0548.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/an-arrow-on-a-target-s0548.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV 48 kHz 16 bits",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Flèche qui touche sa cible, 5 s",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_0549",
+  "name": "Archery",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/archery-s0549.html",
+  "download": "https://bigsoundbank.com/archery-s0549.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/archery-s0549.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV 48 kHz 16 bits",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Tir à l’arc, deux prises, 1 s",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_0573",
+  "name": "Whoosh #2",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/whoosh-2-s0573.html",
+  "download": "https://bigsoundbank.com/whoosh-2-s0573.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/whoosh-2-s0573.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV 48 kHz 16 bits",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Coups dans l’air, 13 s",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_0854",
+  "name": "Steps in the short grass",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/steps-in-the-short-grass-s0854.html",
+  "download": "https://bigsoundbank.com/steps-in-the-short-grass-s0854.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/steps-in-the-short-grass-s0854.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV 48 kHz 16 bits mono",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Pas dans l’herbe, 31 s à découper",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_1444",
+  "name": "Pontoon, marina",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/pontoon-marina-s1444.html",
+  "download": "https://bigsoundbank.com/pontoon-marina-s1444.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/pontoon-marina-s1444.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV stéréo 48 kHz 24 bits, 2 min 24 s, 40,4 Mo",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5 : boucle à préparer, atténuation spatiale",
+  "deps": [],
+  "use": "Grincement et clapot des pontons",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_1446",
+  "name": "Small waves and beach #1",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/small-waves-and-beach-1-s1446.html",
+  "download": "https://bigsoundbank.com/small-waves-and-beach-1-s1446.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-29",
+   "proof": "https://bigsoundbank.com/licenses.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV stéréo ORTF, 4 min 10 s",
+  "resolution": "48 kHz, 24 bits",
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Créer une ressource Sound Wave et tester la boucle sous UE 5.9.",
+  "deps": [],
+  "use": "Ressac discret sous les pontons",
+  "notes": "Captation de vagues à quelques mètres. Extraire une boucle avec fondu et vérifier la transition vers les ruelles. Conserver la stéréo sur la nappe et tester une source mono pour le clapot local.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": null
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_1515",
+  "name": "Steps on a Wooden Floor #1",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/steps-on-a-wooden-floor-1-s1515.html",
+  "download": "https://bigsoundbank.com/steps-on-a-wooden-floor-1-s1515.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/steps-on-a-wooden-floor-1-s1515.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV 48 kHz 24 bits",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Pas sur le bois, 38 s : quai et maisons",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_1851",
+  "name": "Horse gallop, passage, tall grass",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/detail-1851-horse-gallop-passage-tall-grass.html",
+  "download": "https://bigsoundbank.com/detail-1851-horse-gallop-passage-tall-grass.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/detail-1851-horse-gallop-passage-tall-grass.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV 48 kHz 24 bits",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Galop de monture, 14 s",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_1854",
+  "name": "Horse Walking on a Path",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/horse-walking-on-a-path-s1854.html",
+  "download": "https://bigsoundbank.com/horse-walking-on-a-path-s1854.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/horse-walking-on-a-path-s1854.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Pas de monture, 48 s à découper",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_2573",
+  "name": "Gulls on the Harbor",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/gulls-on-the-harbor-s2573.html",
+  "download": "https://bigsoundbank.com/gulls-on-the-harbor-s2573.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/gulls-on-the-harbor-s2573.html",
+   "attribution": "Joseph Sardin · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV stéréo 48 kHz 24 bits, 1 min 55 s, 32,1 Mo",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5 : boucle à préparer, atténuation spatiale",
+  "deps": [],
+  "use": "Mouettes du port de jour",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "bigsoundbank_3216",
+  "name": "Footsteps on Gravels #4",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Joseph Sardin, Axeline T.",
+  "provider": "BigSoundBank",
+  "source": "https://bigsoundbank.com/footsteps-on-gravels-4-s3216.html",
+  "download": "https://bigsoundbank.com/footsteps-on-gravels-4-s3216.html",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://bigsoundbank.com/footsteps-on-gravels-4-s3216.html",
+   "attribution": "Joseph Sardin, Axeline T. · BigSoundBank.com"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV 48 kHz 24 bits",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Pas sur gravier, 24 s à découper",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_baracsi_fantasy_music",
+  "name": "Free Fantasy Music Pack",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Donat Baracsi",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/2423c639-983b-4378-903c-d4b1428924e8",
+  "download": "https://www.fab.com/listings/2423c639-983b-4378-903c-d4b1428924e8",
+  "license": {
+   "id": "CC-BY-4.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/2423c639-983b-4378-903c-d4b1428924e8",
+   "attribution": "Donát Baracsi · Free Fantasy Music Pack · CC BY 4.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Audio",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.15 à 5.5 annoncés ; audio",
+  "deps": [],
+  "use": "10 musiques orchestrales calmes pour villes et exploration",
+  "notes": "La fiche affiche CC BY 4.0, mais sa description dit « no attribution » puis demande un crédit : on crédite dans tous les cas.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche : « Creative Commons (CC-BY) », lien vers le texte 4.0, relu le 2026-12-30. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_cinematsic_starter",
+  "name": "Fantasy Music Starter Pack v 2.0",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Cinematsic",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/09bdff8c-c268-41af-b55b-c1879faf9f21",
+  "download": "https://www.fab.com/listings/09bdff8c-c268-41af-b55b-c1879faf9f21",
+  "license": {
+   "id": "CC-BY-4.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/09bdff8c-c268-41af-b55b-c1879faf9f21",
+   "attribution": "Cinematsic · Fantasy Music Starter Pack · CC BY 4.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Audio",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.x à 5.6 annoncés ; audio",
+  "deps": [],
+  "use": "10 musiques orchestrales, plus de 22 minutes",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche : « Creative Commons (CC-BY) », lien vers le texte 4.0, relu le 2026-12-30. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_juanjo_dark_dungeon",
+  "name": "Dark Dungeon Ambient Music (Ultra Pack 1)",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "juanjo_sound",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/717f210d-4aa7-4ea6-806c-aa802852f85d",
+  "download": "https://www.fab.com/listings/717f210d-4aa7-4ea6-806c-aa802852f85d",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/717f210d-4aa7-4ea6-806c-aa802852f85d",
+   "attribution": "juanjo_sound · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4 et 5 selon la fiche",
+  "deps": [],
+  "use": "50 ambiances musicales de donjon, de 2 à 9 minutes",
+  "notes": "N’en retenir que quelques pistes.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_kajiya_ambience",
+  "name": "Essential Ambience SFX",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Sound Kajiya",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/c4e9f60e-f1c1-433c-8b1b-fb5867da0d64",
+  "download": "https://www.fab.com/listings/c4e9f60e-f1c1-433c-8b1b-fb5867da0d64",
+  "license": {
+   "id": "LicenseRef-Fab-Standard",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/c4e9f60e-f1c1-433c-8b1b-fb5867da0d64",
+   "attribution": "Sound Kajiya · Fab"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "Unreal Engine",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.27 à 5.8 annoncés ; 5.9 à essayer",
+  "deps": [],
+  "use": "96 ambiances courtes, surtout en boucle : forêt, eau, foule, intérieurs",
+  "notes": "Gratuit au palier Personnel ; payant au palier Professionnel.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_quendel_city_nature",
+  "name": "Free City & Nature Sounds",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Gregor Quendel",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/15f8225f-057b-4536-af62-7a43ec328632",
+  "download": "https://www.fab.com/listings/15f8225f-057b-4536-af62-7a43ec328632",
+  "license": {
+   "id": "CC-BY-4.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/15f8225f-057b-4536-af62-7a43ec328632",
+   "attribution": "Gregor Quendel · Free City & Nature Sounds · CC BY 4.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "WAV 44,1 kHz 16 bits",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 5.5 annoncé ; fichiers WAV",
+  "deps": [],
+  "use": "46 ambiances : 23 nature, 14 foule, 9 ville",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche : « Creative Commons (CC-BY) », lien vers le texte 4.0, relu le 2026-12-30. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "fab_zac_fantasy_music",
+  "name": "Fantasy Music Collection FREE",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Wiktoria Zac",
+  "provider": "Fab",
+  "source": "https://www.fab.com/listings/8c34c78c-8177-4673-86ef-361b3a62d796",
+  "download": "https://www.fab.com/listings/8c34c78c-8177-4673-86ef-361b3a62d796",
+  "license": {
+   "id": "CC-BY-4.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.fab.com/listings/8c34c78c-8177-4673-86ef-361b3a62d796",
+   "attribution": "Wiktoria Zac · Fantasy Music Collection FREE · CC BY 4.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": false
+  },
+  "format": "Audio 44,1 kHz 16 bits",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE 4.25 à 5.8 annoncés ; audio",
+  "deps": [],
+  "use": "Une boucle de combat, une d’exploration, une de ville et une piste de donjon",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche : « Creative Commons (CC-BY) », lien vers le texte 4.0, relu le 2026-12-30. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "kenney_interface_sounds",
+  "name": "Interface Sounds",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Kenney",
+  "provider": "Kenney",
+  "source": "https://kenney.nl/assets/interface-sounds",
+  "download": "https://kenney.nl/assets/interface-sounds",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kenney.nl/assets/interface-sounds",
+   "attribution": "Kenney · Kenney"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Audio",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "100 sons d’interface : menus, inventaire, hôtel des ventes",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "kenney_music_jingles",
+  "name": "Music Jingles",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Kenney",
+  "provider": "Kenney",
+  "source": "https://kenney.nl/assets/music-jingles",
+  "download": "https://kenney.nl/assets/music-jingles",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kenney.nl/assets/music-jingles",
+   "attribution": "Kenney · Kenney"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Audio",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "85 jingles : quête finie, niveau gagné, butin rare",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "kenney_rpg_audio",
+  "name": "RPG Audio",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Kenney",
+  "provider": "Kenney",
+  "source": "https://kenney.nl/assets/rpg-audio",
+  "download": "https://kenney.nl/assets/rpg-audio",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kenney.nl/assets/rpg-audio",
+   "attribution": "Kenney · Kenney"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "50 sons",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5 : import après conversion en WAV si nécessaire",
+  "deps": [],
+  "use": "Pas, tissu, portes et pièces",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "kenney_ui_audio",
+  "name": "UI Audio",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Kenney",
+  "provider": "Kenney",
+  "source": "https://kenney.nl/assets/ui-audio",
+  "download": "https://kenney.nl/assets/ui-audio",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://kenney.nl/assets/ui-audio",
+   "attribution": "Kenney · Kenney"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Audio",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "50 sons de boutons",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "lentikula_healing_impacts",
+  "name": "Healing Spell Impacts",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "lentikula",
+  "provider": "itch.io",
+  "source": "https://lentikula.itch.io/healing-spell-impacts",
+  "download": "https://lentikula.itch.io/healing-spell-impacts",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://lentikula.itch.io/healing-spell-impacts",
+   "attribution": "lentikula · itch.io"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Audio",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "15 sons de soin",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "lentikula_spell_impacts",
+  "name": "Basic Spell Impacts",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "lentikula",
+  "provider": "itch.io",
+  "source": "https://lentikula.itch.io/freecc0-basic-spell-impacts-sfx",
+  "download": "https://lentikula.itch.io/freecc0-basic-spell-impacts-sfx",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://lentikula.itch.io/freecc0-basic-spell-impacts-sfx",
+   "attribution": "lentikula · itch.io"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV 48 kHz 24 bits",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "20 impacts de magie : foudre, feu, glace, eau",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "oga_creature_sfx_80",
+  "name": "80 CC0 creature SFX",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "rubberduck",
+  "provider": "OpenGameArt",
+  "source": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "download": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://opengameart.org/content/80-cc0-creature-sfx",
+   "attribution": "rubberduck · OpenGameArt"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Audio",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "80 cris de créatures et monstres",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "oga_creature_sfx_80_2",
+  "name": "80 CC0 creature SFX #2",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "rubberduck",
+  "provider": "OpenGameArt",
+  "source": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "download": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+   "attribution": "rubberduck · OpenGameArt"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "Audio",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "80 autres cris de créatures",
+  "notes": null,
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Champ « License(s) : CC0 » lu sur la page. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "oga_old_tower_inn",
+  "name": "Medieval: The Old Tower Inn",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "RandomMind",
+  "provider": "OpenGameArt",
+  "source": "https://opengameart.org/content/medieval-the-old-tower-inn",
+  "download": "https://opengameart.org/content/medieval-the-old-tower-inn",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://opengameart.org/content/medieval-the-old-tower-inn",
+   "attribution": "RandomMind · OpenGameArt"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "MP3 de 2,5 Mo et boucle WAV de 8,8 Mo",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5 : MetaSounds ou Sound Cue",
+  "deps": [],
+  "use": "Musique de l’auberge",
+  "notes": "Morceau générique déjà employé ailleurs : provisoire avant une composition propre à AELYRA.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "oga_sailors_chant",
+  "name": "A Sailor’s Chant",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Thimras",
+  "provider": "OpenGameArt",
+  "source": "https://opengameart.org/content/a-sailors-chant",
+  "download": "https://opengameart.org/content/a-sailors-chant",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://opengameart.org/content/a-sailors-chant",
+   "attribution": "Thimras · OpenGameArt"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "OGG de 3,7 Mo",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "UE5 : MetaSounds ou Sound Cue",
+  "deps": [],
+  "use": "Chant des marins pendant la fête des marées",
+  "notes": "Contient une voix : écouter les paroles avant usage.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "sonniss_gdc_2026",
+  "name": "GDC 2026 Game Audio Bundle",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Sonniss et studios participants",
+  "provider": "Sonniss",
+  "source": "https://gdc.sonniss.com/",
+  "download": "https://gdc.sonniss.com/",
+  "license": {
+   "id": "LicenseRef-Sonniss-GDC",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://sonniss.com/gdc-bundle-license/",
+   "attribution": "Sonniss et studios participants · Sonniss"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": true
+  },
+  "format": "WAV",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Plus de 347 sons professionnels ; choisir une sélection",
+  "notes": "7,47 Go en cinq archives. Ne pas tout conserver.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Licence et prix lus sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ }
+]

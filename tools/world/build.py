@@ -1,7 +1,7 @@
 """Réunit les tables du dépôt et compile le générateur de monde.
 
     python -m tools.world.build tables sortie.json
-    python -m tools.world.build native sortie [--sanitize]
+    python -m tools.world.build native sortie [--sanitize] [--compiler clang++]
     pip install ziglang==0.17.1 && python -m tools.world.build wasm sortie.wasm
     python -m tools.world.build preview dossier [--three three-0.180.0.tgz] [--engine moteur.wasm]
 """
@@ -27,9 +27,9 @@ TABLES = {
     "flora": "world/flora.json", "biomes": "world/biomes.json", "mannequins": "world/mannequins.json",
     "zones": "zones.json", "creatures": "creatures.json", "combat": "creature_combat.json", "mounts": "mounts.json",
     "plots": "estate_plots.json", "items": "items.json", "dungeons": "dungeons.json", "dungeon_stories": "dungeon_stories.json",
-    "ruins": "ruins.json", "ronde": "world/ronde.json", "cities": "world/cities.json",
+    "ruins": "ruins.json", "ronde": "world/ronde.json", "cities": "world/cities.json", "land": "world/land.json",
 }
-CORE = ("anatomy", "terrain", "recipe", "world", "content", "builds", "dungeon", "flora", "surface", "kit", "beast", "export", "ronde", "city")
+CORE = ("anatomy", "terrain", "recipe", "world", "content", "builds", "dungeon", "flora", "surface", "kit", "beast", "export", "ronde", "city", "land", "halts", "land_io")
 FLAGS = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", "-fno-exceptions", "-fno-rtti", "-ffp-contract=off"]
 EXPORTS = (
     "aw_alloc aw_free aw_begin aw_error aw_stage_name aw_stage aw_describe aw_text_size aw_height aw_slope aw_zone aw_level aw_chunk "
@@ -127,7 +127,7 @@ def main(argv: list[str]) -> int:
     if argv[0] == "tables":
         write_tables(target)
     elif argv[0] == "native":
-        native(target, "--sanitize" in argv[2:])
+        native(target, "--sanitize" in argv[2:], str(option(argv, "--compiler") or "c++"))
     else:
         wasm(target)
     print(f"{target} : {target.stat().st_size // 1024} Ko")

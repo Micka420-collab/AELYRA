@@ -2,9 +2,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 
-#include "city.h"
 #include "export.h"
+#include "fields.h"
+#include "land.h"
 
 using namespace aelyra;
 using namespace aelyra::world;
@@ -39,6 +41,7 @@ int usage() {
         "  --kit DOSSIER     écrit les modules, arbres et mannequins en GLB\n"
         "  --dungeons N      prouve N donjons supplémentaires\n"
         "  --ronde-trace N   écrit N positions de chaque Titan, à comparer avec tools/world/ronde.py, et s'arrête\n"
+        "  --titans          ne vérifie que les tables, la Ronde et les villes, sans construire l'île ni les terres\n"
         "  --quiet           n'affiche que l'empreinte\n");
     return 2;
 }
@@ -120,6 +123,16 @@ void trace(const Ronde& r, int count) {
     }
 }
 
+// Affiche les contrôles et dit si tous passent. Un refus va toujours sur la sortie d'erreur.
+bool report(const std::vector<Check>& checks, bool quiet) {
+    bool good = true;
+    for (auto& c : checks) {
+        good = good && c.ok;
+        if (!quiet || !c.ok) std::fprintf(c.ok ? stdout : stderr, "%s %-24s %8.2f  %s\n", c.ok ? "ok    " : "REFUS ", c.id.c_str(), c.value, c.text.c_str());
+    }
+    return good;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -128,11 +141,12 @@ int main(int argc, char** argv) {
     uint64_t seed = 0;
     int search = 1, extra = 0, instants = 0;
     double step = 1;
-    bool quiet = false;
+    bool quiet = false, titans_only = false;
     std::vector<std::pair<std::string, std::string>> faces;
     for (int i = 2; i < argc; ++i) {
         const std::string a = argv[i];
         if (a == "--quiet") { quiet = true; continue; }
+        if (a == "--titans") { titans_only = true; continue; }
         if (i + 1 >= argc) return usage();
         const std::string v = argv[++i];
         if (a == "--seed") seed = std::strtoull(v.c_str(), nullptr, 10);
@@ -149,6 +163,7 @@ int main(int argc, char** argv) {
     if (!slurp(argv[1], source)) { std::fprintf(stderr, "illisible : %s\n", argv[1]); return 2; }
     Json tables;
     if (!JsonReader::parse(source, tables)) { std::fprintf(stderr, "JSON invalide : %s\n", argv[1]); return 2; }
+    if (!all_finite(tables, "", error)) { std::fprintf(stderr, "tables refusées : %s\n", error.c_str()); return 2; }
     if (!seed) seed = uint64_t(tables["recipe"]["seed"].num(1));
     // Les Titans en marche et leurs villes ne dépendent pas de la graine cherchée : ce sont des lieux connus de tous.
     Ronde ronde;
@@ -158,12 +173,17 @@ int main(int argc, char** argv) {
     if (!load_cities(tables["cities"], tables["plots"], ronde, cities, error)) { std::fprintf(stderr, "%s\n", error.c_str()); return 2; }
     std::vector<Check> known = ronde.prove();
     for (auto& c : cities) { c.build(uint64_t(tables["recipe"]["seed"].num(1))); for (auto& k : c.prove()) known.push_back(k); }
-    bool solid = true;
-    for (auto& c : known) { solid = solid && c.ok; if (!quiet || !c.ok) std::fprintf(c.ok ? stdout : stderr, "%s %-24s %8.2f  %s\n", c.ok ? "ok    " : "REFUS ", c.id.c_str(), c.value, c.text.c_str()); }
-    if (!solid) return 1;
+    if (!report(known, quiet)) return 1;
+    if (titans_only) {
+        const std::unique_ptr<World> none(new World);   // les terres sont seulement lues, pas construites
+        const std::unique_ptr<Land> lands(new Land);
+        if (lands->begin(tables, *none)) return 0;
+        std::fprintf(stderr, "%s\n", lands->error.c_str());
+        return 2;
+    }
 
     for (int t = 0; t < search; ++t, ++seed) {
-        World* w = new World;  // plusieurs dizaines de mégaoctets : pas sur la pile
+        const std::unique_ptr<World> w(new World);  // plusieurs dizaines de mégaoctets : pas sur la pile
         Recipe probe;
         if (!probe.load(tables, error)) { std::fprintf(stderr, "recette refusée : %s\n", error.c_str()); return 2; }
         w->variant.assign(probe.town_variants.size(), 0);
@@ -188,10 +208,15 @@ int main(int argc, char** argv) {
                 last = s.p;
             }
             std::fprintf(stderr, "graine %llu refusée\n", (unsigned long long)seed);
-            delete w;
             continue;
         }
         std::printf("graine %llu empreinte %016llx\n", (unsigned long long)seed, (unsigned long long)w->fingerprint());
+        const std::unique_ptr<Land> land(new Land);
+        if (!land->begin(tables, *w)) { std::fprintf(stderr, "%s\n", land->error.c_str()); return 2; }
+        land->run();
+        if (!land->error.empty()) std::fprintf(stderr, "terres, graine %llu : %s\n", (unsigned long long)seed, land->error.c_str());
+        if (!report(land->prove(), quiet) || !land->error.empty()) { std::fprintf(stderr, "graine %llu refusée\n", (unsigned long long)seed); continue; }
+        std::printf("terres empreinte %016llx\n", (unsigned long long)land->fingerprint());
         for (int i = 0; i < extra; ++i) {
             const Dungeon d = make_dungeon(w->recipe.dungeons[size_t(i) % w->recipe.dungeons.size()], key(seed, 999, i));
             if (!d.proof.ok()) { std::fprintf(stderr, "donjon refusé : %s graine %llu\n", d.id.c_str(), (unsigned long long)d.seed); return 1; }
@@ -199,7 +224,7 @@ int main(int argc, char** argv) {
         Flora flora;
         std::vector<Mannequin> beasts;
         if (!flora.load(tables["flora"], w->recipe, error) || !load_mannequins(tables["mannequins"], beasts, error)) { std::fprintf(stderr, "%s\n", error.c_str()); return 2; }
-        if (!out.empty() && !(spill(out + "/ronde.json", describe(ronde)) && spill(out + "/cities.json", describe(cities)))) return 1;
+        if (!out.empty() && !(spill(out + "/ronde.json", describe(ronde)) && spill(out + "/cities.json", describe(cities)) && spill(out + "/land.json", describe(*land)))) return 1;
         if (!out.empty() && !(spill(out + "/world.json", describe(*w)) && spill(out + "/budgets.json", describe(measure_budget(*w, flora))) && layers(*w, out, step) && points(*w, flora, out))) return 1;
         if (!kit_dir.empty() && !kit(*w, flora, beasts, kit_dir)) return 1;
         return 0;
