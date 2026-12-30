@@ -193,9 +193,18 @@ def check_lines(graph, quest_id, where, lines, reached, shape):
             check(any(matches(line["when"], *scene) for scene in scenes([line["when"]])),
                   f'{where}.{line["id"]} : réplique inatteignable')
     if lines and all(x["when"] for x in lines):
-        for state, world in scenes([x["when"] for x in lines]):
-            check(any(matches(x["when"], state, world) for x in lines),
-                  f"{where} : aucune réplique pour {state.voie}, {state.lean}, {sorted(state.flags)}, {world.outcomes}")
+        def silent(some):
+            return next((scene for scene in scenes([x["when"] for x in some])
+                         if not any(matches(x["when"], *scene) for x in some)), None)
+
+        # Des répliques qui lisent les mêmes axes et couvrent tous les cas suffisent à le prouver.
+        # Sans elles, il faut croiser tous les axes de l'étape, ce qui coûte leur produit.
+        groups = {}
+        for line in lines:
+            groups.setdefault(frozenset(graph.reads(quest_id, [line["when"]])), []).append(line)
+        if all(silent(group) for group in groups.values()) and (scene := silent(lines)):
+            state, world = scene
+            raise StoryError(f"{where} : aucune réplique pour {state.voie}, {state.lean}, {sorted(state.flags)}, {world.outcomes}")
 
 
 def play_quest(story, state, quest_id, world, pick):

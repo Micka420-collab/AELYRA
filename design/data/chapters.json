@@ -64,6 +64,15 @@
       "levels": [17, 19],
       "summary": "On descend enfin à Halmyre. On y est attendu depuis huit cents ans.",
       "question": "Que dit-on à ceux qu’on a fait attendre ?"
+    },
+    {
+      "id": "ch8_what_we_remember",
+      "number": 8,
+      "title": "Ce dont on se souvient",
+      "weeks": [40, 52],
+      "levels": [15, 22],
+      "summary": "Huit cités, une porte, une année à raconter. La voile remonte, avec treize lanternes.",
+      "question": "Que garde-t-on ?"
     }
   ]
 }
