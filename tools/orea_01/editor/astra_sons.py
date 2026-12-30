@@ -132,7 +132,9 @@ def brancher_sorties(u,lot):
         if nom not in trouves:trouves[nom]=commun(u,nom)
         if not trouves[nom]:continue
         son=u.load_asset(RACINE+cle)
-        if son.get_editor_property('SoundSubmixObject')!=trouves[nom]:
+        # Le mélange choisi reste sans effet tant que cette case n'est pas cochée.
+        if son.get_editor_property('SoundSubmixObject')!=trouves[nom] or not son.get_editor_property('bEnableBaseSubmix'):
+            son.set_editor_property('bEnableBaseSubmix',True)
             son.set_editor_property('SoundSubmixObject',trouves[nom])
             enregistrer(u,son)
     return sorted(n for n,v in trouves.items() if v)

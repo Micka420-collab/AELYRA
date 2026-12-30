@@ -444,7 +444,7 @@ class Editeur:
         self.dossier,self.carte,self.jeu=Path(dossier),carte,False
         self.assets,self.acteurs,self.sauves,self.avis=dict(),[],[],[]
         self.retourner=self.lumiere=False
-        self.casse=''
+        self.casse=self.range=''
         e=self
         class Vector(N):
             def __init__(s,x=0.,y=0.,z=0.):super().__init__(x=x,y=y,z=z)
@@ -494,6 +494,7 @@ class Editeur:
             def get_lod_build_settings(_,m,__):return m.p['reglages']
             def set_lod_build_settings(_,m,__,b):
                 if b.p['generate_lightmap_u_vs']:m.uv[1]=[(0.,0.)]*len(m.pos)
+            def get_nanite_settings(_,m):return m.p['nanite_settings']
             def set_nanite_settings(_,m,n,__):m.p['nanite_settings']=n
             def get_num_uv_channels(_,m,__):return len(m.uv)
         def importer(taches):
@@ -501,7 +502,8 @@ class Editeur:
                 doc,acces=lire_glb(Path(t.p['filename']).read_bytes())
                 p=doc['meshes'][0]['primitives'][0]
                 m=StaticMesh(reglages=Bidon(generate_lightmap_u_vs=True),nanite_settings=Bidon(enabled=True))
-                m.chemin=t.p['destination_path']+'/'+t.p['destination_name']
+                m.chemin=t.p['destination_path']+'/'+e.range+t.p['destination_name']
+                t.p['imported_object_paths']=[m.chemin+'.'+t.p['destination_name']]
                 m.pos=[(x*100.,z*100.,y*100.) for x,y,z in acces(p['attributes']['POSITION'])]
                 m.uv=[acces(p['attributes']['TEXCOORD_0']),acces(p['attributes']['TEXCOORD_1'])]
                 if e.retourner:m.uv[0]=[(a,1.-b) for a,b in m.uv[0]]
@@ -532,6 +534,11 @@ class Editeur:
                 complet=all(set(f.p['liens'])=={k.p['input_name'] for k in f.p['inputs']} for f in m.noeuds if 'code' in f.p)
                 bon=complet and e.casse not in (m.get_name(),)
                 return Bidon(num_vertex_shader_instructions=90 if bon else 0,num_pixel_shader_instructions=60 if bon else 0)
+        def renommer(avant,apres):
+            if apres in e.assets:return False
+            m=e.assets[apres]=e.assets.pop(avant)
+            m.chemin=apres
+            return True
         def sauver(a,_):
             e.sauves.append(a.get_path_name())
             return True
@@ -549,8 +556,8 @@ class Editeur:
                  VertexInstanceID=Bidon,MaterialFactoryNew=lambda:None,ScopedEditorTransaction=Ecran,
                  Paths=N(project_dir=lambda:str(self.dossier),convert_relative_path_to_full=lambda p:p),
                  get_editor_subsystem=lambda k:classes[k],
-                 EditorAssetLibrary=N(does_asset_exist=lambda c:c in e.assets,save_loaded_asset=sauver),
-                 load_asset=lambda c:e.assets.get(c),
+                 EditorAssetLibrary=N(does_asset_exist=lambda c:c in e.assets,save_loaded_asset=sauver,rename_asset=renommer),
+                 load_asset=lambda c:e.assets.get(c.partition('.')[0]),
                  AssetToolsHelpers=N(get_asset_tools=lambda:N(import_asset_tasks=importer,create_asset=creer)),
                  MaterialEditingLibrary=Edition(),
                  SystemLibrary=N(line_trace_single=lambda *_:None),
@@ -615,6 +622,13 @@ class Construction(unittest.TestCase):
             self.assertEqual([n.p['default_value'] for n in m.noeuds if n.p.get('parameter_name')=='Force'],[0.],
                              'sans le jeu, rien ne se voit')
             self.assertIs(self.e.assets[ed.VFX+'/SM_Astra_'+nom].p['materiau'],m)
+
+    def test_import_range_dans_un_sous_dossier(self):
+        self.e.range='StaticMeshes/'
+        r=ed.construire()
+        self.assertEqual(set(r['effets']),set(ed.EFFETS))
+        self.assertFalse([k for k in self.e.assets if 'StaticMeshes' in k])
+        self.assertEqual(len(ed.poser()),13)
 
     def test_axe_v_retourne_refuse(self):
         self.e.retourner=True

@@ -513,10 +513,16 @@ def importer(u,nom,fichier,manques):
     tache=mettre(u.AssetImportTask(),filename=str(fichier),destination_path=VFX,destination_name=asset,automated=True,
                  save=False,replace_existing=True)
     u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([tache])
-    m=u.load_asset(VFX+'/'+asset) if u.EditorAssetLibrary.does_asset_exist(VFX+'/'+asset) else None
+    ed=u.EditorAssetLibrary
+    m=u.load_asset(VFX+'/'+asset) if ed.does_asset_exist(VFX+'/'+asset) else None
     if not isinstance(m,u.StaticMesh):
+        # Selon ses réglages, l'import glTF range le maillage dans un sous-dossier ou lui donne le nom du nœud.
         lus=[str(p) for p in tache.get_editor_property('imported_object_paths')]
-        raise RuntimeError('Maillage absent '+asset+' ; importés : '+', '.join(lus))
+        trouves=[p for p in lus if p.startswith(VFX+'/') and isinstance(u.load_asset(p),u.StaticMesh)]
+        if m or len(trouves)!=1:raise RuntimeError('Maillage absent '+asset+' ; importés : '+', '.join(lus))
+        if not ed.rename_asset(trouves[0].partition('.')[0],VFX+'/'+asset):
+            raise RuntimeError('Renommage refusé : '+trouves[0])
+        m=u.load_asset(VFX+'/'+asset)
     sms=u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
     # Des UV de lumière générés écraseraient le second jeu d'UV, qui porte les tirages.
     b=sms.get_lod_build_settings(m,0)
@@ -525,7 +531,7 @@ def importer(u,nom,fichier,manques):
             recompute_tangents=False)
     sms.set_lod_build_settings(m,0,b)
     # Nanite n'affiche pas un matériau translucide.
-    nanite=m.get_editor_property('nanite_settings')
+    nanite=sms.get_nanite_settings(m)
     nanite.set_editor_property('enabled',False)
     sms.set_nanite_settings(m,nanite,True)
     essayer(m,manques,allow_cpu_access=False)

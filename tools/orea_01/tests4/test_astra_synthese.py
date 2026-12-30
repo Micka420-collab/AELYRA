@@ -149,7 +149,7 @@ class Objet:
         return self.v.get(k)
 
 
-class Onde(Objet):champs=('bLooping','NumChannels','Duration','SoundSubmixObject')
+class Onde(Objet):champs=('bLooping','NumChannels','Duration','SoundSubmixObject','bEnableBaseSubmix')
 class Fabrique(Objet):champs=('bAutoCreateCue',)
 class Tache(Objet):champs=('filename','destination_path','destination_name','automated','save','replace_existing','factory')
 class Attenuation(Objet):champs=('Attenuation',)
@@ -265,6 +265,7 @@ class TestsImport(unittest.TestCase):
         self.assertIs(self.e.assets[RACINE+'ATT_Astra_Lieu'].v['Attenuation'],commun)
         self.assertEqual(self.e.assets[RACINE+'S_Astra_Pas_Bois_01'].v['SoundSubmixObject'],'effets')
         self.assertEqual(self.e.assets[RACINE+'S_Astra_Foyer'].v['SoundSubmixObject'],'ambiance')
+        self.assertTrue(all(self.e.assets[RACINE+k].v['bEnableBaseSubmix'] for k in ('S_Astra_Pas_Bois_01','S_Astra_Foyer')))
         self.assertFalse([k for k in self.e.ecrits if not k.startswith(RACINE)])
 
     def test_paquet_sali_ailleurs(self):
