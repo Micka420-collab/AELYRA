@@ -1,22 +1,36 @@
-# ORÉA · SAUGE 01 — reprise pour Claude
+# Oréa • Maison Sauge 02
 
-Prototype modulaire original AELYRA, 31 décembre 2026. Géométrie procédurale Blender, sans pack tiers, crédit IA ou contenu Fab. Droits commerciaux et direction artistique à valider avant production.
+La priorité visuelle est la vue depuis le ponton à hauteur de joueur. Sur la silhouette de la maison, vérifier la rosace, la marquise et les ardoises décalées. Au seuil, vérifier les ombres des consoles, la finition des ferrures, la végétation et la lecture du médaillon de porte. À l'intérieur, vérifier le retour de lumière sur les solives et le foyer.
 
-## Génération locale
-Depuis un dossier de travail vide hors du dépôt, exécuter avec Blender 4.3.2 en donnant le chemin absolu du script de cette branche.
+Ce kit original AELYRA, créé par géométrie procédurale le 31 décembre 2026, comporte 52 modèles et 116 instances. Aucun fichier de jeu tiers, crédit de génération ou plugin requis. Validation artistique et droits commerciaux à revoir avant production. Les références illustrées restent séparées des rendus de contrôle.
+
+## Reproduire sur une copie de travail
+
+Utiliser un dossier vide hors du dépôt et les scripts de cette branche. Blender 4.3.2 et Node 24 ont servi pour les essais. Lancer chaque commande dans un processus distinct, jamais dans une session de travail ouverte. La génération réinitialise la scène. Les sorties restent locales.
 
 ```powershell
-blender -b -t 7 --python-exit-code 1 -P "C:\chemin\AELYRA\tools\orea_01\sauge\maison.py"
+$kit = "C:\chemin\AELYRA\tools\orea_01\sauge"
+blender -b -t 8 --python-exit-code 1 -P "$kit\maison.py"
+Set-Location Sauge_export
+blender -b -t 8 --python-exit-code 1 -P "$kit\controle.py"
+blender -b Maison-Sauge.blend -t 4 --python-exit-code 1 -P "$kit\inventaire.py"
+node "$kit\controle_atelier.cjs"
+blender -b Maison-Sauge.blend -t 8 --python-exit-code 1 -P "$kit\vue.py" -- 112 1210 Facade Salle Seuil
 ```
 
-Le script réinitialise la scène Blender du processus. Utiliser uniquement en arrière-plan. Il refuse de remplacer un dossier Sauge_export existant. Ne pas versionner les sorties.
+Le générateur refuse de remplacer un dossier Sauge_export. Choisir un nouveau répertoire parent pour relancer. Le script de rendu remplace les PNG portant le nom des vues choisies. Pour un aperçu rapide, utiliser les arguments 8 640 Facade. Les valeurs sont le nombre maximal d'échantillons, la largeur en pixels et les vues.
 
-- Maison-Sauge.blend contient les instances partageant leurs données de maillage.
-- FBX contient 34 modèles avec pivots locaux. Budget provisoire de la maison assemblée 100 000 triangles. Tester les UV, collisions, LOD et performances dans le moteur avant intégration.
-- layout.json contient 79 lignes [modèle, x, y, z, angle Z en radians, groupe]. Origine au seuil, mètres, +Y vers le fond, Z vertical. Pièce de 9,648 × 7,628 m. Conserver les axes relatifs à l’import et vérifier à l’échelle 100 cm/m. Vérifier la première baie et le sens des charnières avant placement en série.
-- Maison-Sauge.html est un atelier WebGL local. Choisir la pièce dans la liste. Pas de 10 cm et rotation de 15°. Le plan exporté ajoute deux champs facultatifs, indice de teinte puis masquage. Ce fichier ne doit jamais être accepté tel quel par le serveur. Aucun import de plan en jeu.
+## Intégration par Claude
 
-## Contrôle
-Comparer les vues avec et sans toiture. La rosace de marée doit être ronde, le faîtage horizontal et le seuil libre. Tester la porte et sa poignée ensemble. La poignée reste une pièce autonome lors des translations manuelles. Comparer les finitions ambre et indigo avec la façade à volets patinés et les jardinières.
+- Les FBX utilisent les pivots locaux. La pièce mesure 9,648 × 7,628 m. Origine au seuil, axe +Y vers le fond, Z vertical, en mètres. Contrôler la conversion des axes et des centimètres avec la dalle avant de placer le reste.
+- layout.json contient [modèle, x, y, z, angle Z en radians, groupe]. Le modèle correspond à SM_Sauge_ suivi du nom. Les instances partagent le même maillage. Triangles par modèle dans triangles.json. L'inventaire local donne aussi les bornes, zones, tailles, matériaux et empreintes des exports.
+- Les matériaux procéduraux de Maison-Sauge.blend requièrent une cuisson des textures ou une reconstruction dans Unreal. Les FBX conservent les emplacements de matériaux. Le quai, l'eau, les cordages, le décor lointain, l'érable et les lumières sont une scène de présentation ajoutée par vue.py. Ils sont exclus du budget de la maison.
+- Dans Maison-Sauge.html, ouvrir la vue intérieure, choisir un élément, déplacer par pas de 10 cm, tourner de 15°, teinter ou masquer. Le battant unique entraîne sa poignée. Les meubles composés restent des pièces libres. Le plan exporté peut comporter trois champs supplémentaires, teinte, masquage et ouverture de la porte. L'atelier local ne recharge pas le plan et n'écrit aucune sauvegarde de joueur. Ne jamais utiliser un plan client comme autorité serveur.
 
-Prototype de volumes et de couleurs. Le toit et la charpente sont des assemblages fixes en interne. Pas de textures finales, d’IK, de collisions validées, de logique réseau ou de sauvegarde. Aucun changement de carte, de règle immobilière ou de fichier d’une autre mission.
+## Contrôles et limites
+
+Le générateur de cette version produit 93 948 triangles assemblés, sous le budget local de 100 000. Le test réimporte les 52 FBX, contrôle le nombre de triangles, leurs surfaces, les coordonnées finies, les UV dans leur domaine et non aplatis, le pivot de porte, la largeur de dalle et l'alignement du conduit. Le test Node couvre les transformations du battant et de la poignée, le masquage et l'annulation, sans afficher WebGL.
+
+Les biseaux de la jardinière et du tapis ont été réduits après détection de triangles dégénérés ou d'UV aplatis. La toiture a été allégée en conservant les rangées décalées. Deux finitions de façade peuvent être comparées par teinte dans l'atelier. Le feu est une géométrie statique. La cheminée peut être masquée par le faîtage selon le point de vue. Les fenêtres sont émissives.
+
+À vérifier avant intégration dans le jeu : recouvrement des îlots UV, finitions et usure, collisions et dégagements, LOD, matériaux, exécution WebGL complète, éclairage, coût réel dans Unreal et raccord au système de logement. Aucun changement de carte, de règle immobilière ou de réseau.
