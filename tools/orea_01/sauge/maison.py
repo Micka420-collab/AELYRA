@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 import bpy as b,math as m,random,json,os
 from mathutils import Vector
 from math import sin,cos,pi
