@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Contrôle 2D des UV par axes séparateurs, avec tolérance de 1e-7 unité UV."""
 import bpy
 import math
