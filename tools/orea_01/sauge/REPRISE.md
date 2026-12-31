@@ -14,6 +14,7 @@ blender -b -t 8 --python-exit-code 1 -P "$kit\maison.py"
 Set-Location Sauge_export
 blender -b -t 8 --python-exit-code 1 -P "$kit\controle.py"
 blender -b Maison-Sauge.blend -t 4 --python-exit-code 1 -P "$kit\inventaire.py"
+blender -b Maison-Sauge.blend -t 1 --python-exit-code 1 -P "$kit\controle_uv.py"
 node "$kit\controle_atelier.cjs"
 blender -b Maison-Sauge.blend -t 8 --python-exit-code 1 -P "$kit\vue.py" -- 112 1210 Facade Salle Seuil
 ```
@@ -29,8 +30,8 @@ Le générateur refuse de remplacer un dossier Sauge_export. Choisir un nouveau 
 
 ## Contrôles et limites
 
-Le générateur de cette version produit 93 948 triangles assemblés, sous le budget local de 100 000. Le test réimporte les 52 FBX, contrôle le nombre de triangles, leurs surfaces, les coordonnées finies, les UV dans leur domaine et non aplatis, le pivot de porte, la largeur de dalle et l'alignement du conduit. Le test Node couvre les transformations du battant et de la poignée, le masquage et l'annulation, sans afficher WebGL.
+Le générateur de cette version produit 93 948 triangles assemblés, sous le budget local de 100 000. Le test réimporte les 52 FBX, contrôle le nombre de triangles, leurs surfaces, les coordonnées finies, les UV dans leur domaine et non aplatis, le pivot de porte, la largeur de dalle et l'alignement du conduit. Le contrôle des recouvrements sur les 52 maillages Blender utilise les axes séparateurs avec une tolérance de 1e-7 unité UV. Aucun recouvrement détecté. Le test Node couvre les transformations du battant et de la poignée, le masquage et l'annulation, sans afficher WebGL.
 
 Les biseaux de la jardinière et du tapis ont été réduits après détection de triangles dégénérés ou d'UV aplatis. La toiture a été allégée en conservant les rangées décalées. Deux finitions de façade peuvent être comparées par teinte dans l'atelier. Le feu est une géométrie statique. La cheminée peut être masquée par le faîtage selon le point de vue. Les fenêtres sont émissives.
 
-À vérifier avant intégration dans le jeu : recouvrement des îlots UV, finitions et usure, collisions et dégagements, LOD, matériaux, exécution WebGL complète, éclairage, coût réel dans Unreal et raccord au système de logement. Aucun changement de carte, de règle immobilière ou de réseau.
+À vérifier avant intégration dans le jeu : UV après import moteur, finitions et usure, collisions et dégagements, LOD, matériaux, exécution WebGL complète, éclairage, coût réel dans Unreal et raccord au système de logement. Aucun changement de carte, de règle immobilière ou de réseau.
