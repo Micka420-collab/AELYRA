@@ -5,9 +5,9 @@ from mathutils import Vector
 from math import pi,cos,sin
 S=b.context.scene;S.render.engine='CYCLES';S.cycles.use_denoising=False
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-S.cycles.samples=int(args[0]) if args else 12;S.cycles.max_bounces=4;S.cycles.adaptive_threshold=.033;S.cycles.sample_clamp_indirect=3
+S.cycles.samples=int(args[0]) if args else 12;S.cycles.max_bounces=4;S.cycles.adaptive_threshold=.022;S.cycles.sample_clamp_indirect=3
 S.render.resolution_x=int(args[1]) if len(args)>1 else 1200
-S.render.resolution_y=round(S.render.resolution_x*.6);S.render.resolution_percentage=100
+S.render.resolution_y=round(S.render.resolution_x*.5625);S.render.resolution_percentage=100
 S.view_settings.look='AgX - Medium High Contrast'
 S.render.image_settings.file_format='PNG'
 U=random.uniform;random.seed(54)
@@ -25,6 +25,12 @@ def cube(pos,d,mat,bevel=.004):
  for v in mesh.vertices:v.co=Vector(tuple(x*y for x,y in zip(v.co,d)))
  o=b.data.objects.new(mat,mesh);S.collection.objects.link(o);o.location=pos
  o.data.materials.append(b.data.materials[mat])
+ if mat in ('Quai','Noyer','Fer','Charpente') and b.data.images.get('Matieres.png'):
+  uv=mesh.uv_layers.new(name='Matiere');shift=random.uniform(.092,.392)
+  for face in mesh.polygons:
+   for j in face.loop_indices:
+    p=mesh.vertices[mesh.loops[j].vertex_index].co
+    uv.data[j].uv=(shift+.157*p.y/max(.01,d[1]),.755+.46*p.x/d[0]) if d[0]>d[2] else (.244+.26*p.x/d[0],.754+.47*p.z/d[2])
  if bevel:
   mod=o.modifiers.new('Bords','BEVEL');mod.width=bevel;mod.segments=2
  return o
@@ -33,21 +39,33 @@ def sky():
  t=nt.nodes.new('ShaderNodeTexCoord');sep=nt.nodes.new('ShaderNodeSeparateXYZ');nt.links.new(t.outputs['Normal'],sep.inputs[0])
  ab=nt.nodes.new('ShaderNodeMath');ab.operation='ABSOLUTE';nt.links.new(sep.outputs[2],ab.inputs[0])
  r=nt.nodes.new('ShaderNodeValToRGB');nt.links.new(ab.outputs[0],r.inputs[0])
- r.color_ramp.elements[0].color=(2.45,2.14,1.85,1);r.color_ramp.elements[1].color=(.14,.28,.53,1);r.color_ramp.elements[1].position=.45
+ r.color_ramp.elements[0].color=(2.45,2.14,1.85,1);r.color_ramp.elements[1].color=(.175,.315,.52,1);r.color_ramp.elements[1].position=.45
  nt.links.new(r.outputs[0],nt.nodes['Background'].inputs[0]);nt.nodes['Background'].inputs[1].default_value=.59
+ noise=nt.nodes.new('ShaderNodeTexNoise');nt.links.new(t.outputs['Normal'],noise.inputs[0]);noise.inputs['Scale'].default_value=7;noise.inputs['Detail'].default_value=7;noise.inputs['Roughness'].default_value=.69
+ cloud=nt.nodes.new('ShaderNodeValToRGB');nt.links.new(noise.outputs[0],cloud.inputs[0])
+ cloud.color_ramp.elements[0].position=.35;cloud.color_ramp.elements[0].color=(.59,.67,.85,1)
+ cloud.color_ramp.elements[1].position=.65;cloud.color_ramp.elements[1].color=(1.74,1.49,1.34,1)
+ mix=nt.nodes.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=.83
+ nt.links.new(r.outputs[0],mix.inputs[1]);nt.links.new(cloud.outputs[0],mix.inputs[2])
+ nt.links.new(mix.outputs[0],nt.nodes['Background'].inputs[0])
 sky()
-light('SUN',(-8,-7,3),5.7,(1,.74,.5),.057,(0,0,0))
+light('SUN',(-9,-5,2.4),5.36,(1,.83,.68),.057,(0,0,0))
 for s in [-1,1]:
- light('POINT',(1.17*s,-.69,1.73),38,(1,.37,.09),.16)
- light('AREA',(3.22*s,.36,1.72),120,(1,.63,.35),1.45,(3.22*s,3,1))
+ light('POINT',(3.22*s,.41,1.33),19,(1,.49,.21),.09)
+ light('POINT',(1.17*s,-.6,1.73),41,(1,.37,.09),.16)
+ light('AREA',(3.22*s,.49,1.72),120,(1,.63,.35),1.45,(3.22*s,3,1))
  light('AREA',(3.22*s,7.37,1.72),145,(1,.66,.41),1.45,(3.22*s,4,1))
 light('POINT',(-1.86,6.6,.46),48,(1,.23,.05),.28)
 light('POINT',(-2.2,3,1.13),17,(1,.4,.11),.067)
 light('POINT',(-2.55,6.56,1.76),40,(1,.36,.15),.14)
 light('AREA',(0,3.8,3.35),115,(1,.74,.53),4,(0,3,0))
-mat=b.data.materials['Noyer'].copy();mat.name='Quai';bs=mat.node_tree.nodes.get('Principled BSDF');bs.inputs['Coat Weight'].default_value=.54;bs.inputs['Coat Roughness'].default_value=.12
+mat=b.data.materials['Noyer'].copy();mat.name='Quai';bs=mat.node_tree.nodes.get('Principled BSDF');bs.inputs['Coat Weight'].default_value=.8;bs.inputs['Coat Roughness'].default_value=.068
+for node in mat.node_tree.nodes:
+ if node.type=='TEX_NOISE':node.inputs['Scale'].default_value*=.44
+ if node.type=='BUMP':node.inputs['Distance'].default_value*=.34
+light('AREA',(-7,-3,3.8),440,(1,.78,.56),4.8,(0,-5,-.4))
 for j in range(43):
- for i in range(3):cube(((i-1)*6.5+1.6*(j%3-1),-10+j*.307,-.556+U(-.004,.004)),(6.492,.296,.13),'Quai',.006)
+ for i in range(5):cube(((i-2)*4.46+.76*(j%4-2),-10+j*.307,-.556+U(-.004,.004)),(4.451,.297,.13),'Quai',.005)
 cube((0,5,-.57),(15,10,.14),'Noyer')
 for s in [-1,1]:
  for j in range(8):
@@ -55,23 +73,30 @@ for s in [-1,1]:
   cube((s*6.86,y,.67),(.23,.23,.06),'Fer')
  for z in [.18,.52]:cube((s*6.86,0,z),(.14,19,.13),'Noyer')
 sea=b.data.materials['Ardoise'].copy();sea.name='Mer';bs=sea.node_tree.nodes.get('Principled BSDF');bs.inputs['Coat Weight'].default_value=.86
+for node in sea.node_tree.nodes:
+ if node.type=='TEX_NOISE':node.inputs['Scale'].default_value*=.23
+ if node.type=='BUMP':node.inputs['Strength'].default_value=.59
 cube((0,0,-1.34),(900,900,.12),'Mer',0)
 # Set dressing for the render only
 def coil(x,y):
- b.ops.mesh.primitive_cylinder_add(vertices=24,radius=.175,depth=1.15,location=(x,y,.04))
+ b.ops.mesh.primitive_cylinder_add(vertices=24,radius=.214,depth=1.15,location=(x,y,.04))
  post=b.context.object;post.data.materials.append(b.data.materials['Cedre'])
+ deck=post.data;layer=deck.uv_layers.new(name='Matiere')
+ for j,loop in enumerate(deck.loops):
+  p=deck.vertices[loop.vertex_index].co
+  layer.data[j].uv=(.25+.215*sin(4*math.atan2(p.y,p.x)),.75+.39*p.z)
  bevel=post.modifiers.new('Bord','BEVEL');bevel.width=.018;bevel.segments=3
  for z in [.48,-.41]:
-  b.ops.mesh.primitive_cylinder_add(vertices=24,radius=.181,depth=.056,location=(x,y,z))
+  b.ops.mesh.primitive_cylinder_add(vertices=24,radius=.218,depth=.056,location=(x,y,z))
   b.context.object.data.materials.append(b.data.materials['Fer'])
  for j in range(3):
   rope=b.data.curves.new('Amarre','CURVE');rope.dimensions='3D';rope.bevel_depth=.016;rope.bevel_resolution=1
   spline=rope.splines.new('POLY');spline.points.add(959)
   for i,p in enumerate(spline.points):
-   t=i*pi/120;f=t*22+2*pi*j/3;rad=.201+.015*cos(f)
+   t=i*pi/120;f=t*22+2*pi*j/3;rad=.242+.015*cos(f)
    p.co=(x+rad*cos(t),y+rad*sin(t),.11+.0088*t+.015*sin(f),1)
   obj=b.data.objects.new('Amarre',rope);S.collection.objects.link(obj);rope.materials.append(b.data.materials['Miel'])
-coil(-2.2,-6.3);coil(5.96,-3.18)
+coil(-1.15,-7.76)
 # The tree stands next to the boardwalk, off the right edge of the frame.
 def branch(p,q,r):
  d=Vector(q)-Vector(p)
@@ -90,7 +115,7 @@ def maple(p,size,tilt):
  for k in range(10):
   fs.append((offset,offset+1+k,offset+1+(k+1)%10));colors.append(color)
 for i in range(6):
- p=(9.15,-4,4.5+.23*i);q=(U(4.01,6.42),U(-6,-2.36),U(4.42,5.82));branch(p,q,.043)
+ p=(9.15,-4,4.5+.23*i);q=(U(5.41,7.42),U(-6,-2.36),U(4.42,5.82));branch(p,q,.043)
  for k in range(125):maple(Vector(p).lerp(Vector(q),U(.3,.96))+Vector((U(-.42,.42),U(-.49,.49),U(-.42,.45))),U(.071,.145),U(-1.5,1.5))
  for j in range(4):
   end=Vector(q)+Vector((U(-1.28,.43),U(-1,1),U(-.46,.85)))
@@ -106,15 +131,72 @@ for face,col in zip(me.polygons,colors):face.material_index=col
 S.collection.objects.link(b.data.objects.new('Erable',me))
 for row in range(3):
  mat=b.data.materials.new('Falaise');mat.use_nodes=True;shader=mat.node_tree.nodes.get('Principled BSDF')
- shader.inputs['Base Color'].default_value=(.105,.145,.2,1);shader.inputs['Emission Color'].default_value=(.34,.4,.51,1);shader.inputs['Emission Strength'].default_value=1.58-.41*row
+ shader.inputs['Base Color'].default_value=(.105,.145,.2,1);shader.inputs['Emission Color'].default_value=(.405,.444,.512,1);shader.inputs['Emission Strength'].default_value=1.95-.21*row
  vs=[];fs=[]
- for i in range(321):
-  t=2*pi*i/320;rad=150-35*row;z=rad*(.021+.025*(2-row)+.029*sin(t*9+row*2)+.014*cos(t*19+row)+.004*sin(47*t)+U(0,.006))
+ for i in range(2201):
+  t=2*pi*i/2200;rad=150-35*row;z=rad*(.021+.012*(2-row)+.021*sin(t*9+row*2)+.014*cos(t*19+row)+.004*sin(47*t)+sum(.004*sin((73*2**n)*t+row)/(1.65**n) for n in range(6))+U(0,.002))
   for h in [-5,z]:vs.append((rad*cos(t),rad*sin(t),h))
   if i:fs.append((2*i-2,2*i,2*i+1,2*i-1))
  me=b.data.meshes.new('Falaises');me.from_pydata(vs,[],fs);me.materials.append(mat);S.collection.objects.link(b.data.objects.new('Falaises',me))
+# Rivets de ponton et amarres.
+verts=[];polys=[]
+for j in range(32):
+ for i in range(-2,3):
+  x=i*4.46+.76*(j%4-2)
+  for s in [-1,1]:
+   for t in [-1,1]:
+    a=len(verts)
+    for k in range(8):
+     verts.append((x+2.151*s+.014*cos(k*pi/4),-10+j*.307+.096*t+.014*sin(k*pi/4),-.487))
+    polys.append(tuple(range(a,a+8)))
+mesh=b.data.meshes.new('Clous');mesh.from_pydata(verts,[],polys);mesh.materials.append(b.data.materials['Fer'])
+S.collection.objects.link(b.data.objects.new('Clous',mesh))
+def skiff(x,y,t):
+ # Sections successives entre étrave et étambot, deux voiles sous tension.
+ def point(u,v,z):
+  return x+cos(t)*u-sin(t)*v,y+sin(t)*u+cos(t)*v,z
+ def surface(label,vs,fs,k):
+  m=b.data.meshes.new(label);m.from_pydata(vs,[],fs)
+  m.materials.append(b.data.materials[k]);S.collection.objects.link(b.data.objects.new(label,m))
+ vs=[];fs=[]
+ for j in range(13):
+  u=(j-6)/6
+  w=.012+.63*(1-u*u)
+  h=-.873+.244*u*u
+  for a,z in [(-w,h),(-w*.54,-1.34),(0,-1.46),(w*.54,-1.34),(w,h)]:
+   vs.append(point(2.24*u,a,z))
+  if j:
+   for l in range(5):
+    q=(l+1)%5;i=j*5;fs.append((i+l,i+q,i-5+q,i-5+l))
+ surface('Carène',vs,fs,'Charpente')
+ for sign,d,h in [(-1,1.34,2.1),(1,1.76,3.14)]:
+  vs=[];fs=[]
+  for j in range(11):
+   f=j/10
+   for k in range(9):
+    u=k/8
+    vs.append(point(sign*(.082+(.01+d*(1-f))*u),.35*sin(pi*u)*(1-f),h*f+(-.524+.155*u-.13*sin(pi*u))*(1-f)))
+    if j and k:
+     a=j*9+k;fs.append((a-10,a-9,a,a-1))
+  surface('Voile',vs,fs,'Lin')
+  branch(point(sign*(d+.135),0,-.705),point(0,0,h),.014)
+ branch(point(0,0,-.89),point(0,0,3.4),.048)
+ surface('Flamme', [point(0,0,3.18),point(0,0,3.41),point(.74,.08,3.25)],[(0,1,2)],'Garance')
+skiff(-38,32,-.32)
 b.ops.object.camera_add();c=b.context.object;S.camera=c
-views={'Facade':((7.6,-14.5,1.68),(0,1.4,2.46),33),'Seuil':((1.77,-5.64,1.43),(0,-.2,1.36),35),'Salle':((.05,1.16,1.49),(-2.49,5.37,1.36),28)}
+c.data.dof.use_dof=True;c.data.dof.aperture_fstop=3.5
+views={'Facade':((5.76,-15.86,1.65),(-.41,.12,2.55),39),'Seuil':((1.77,-5.64,1.43),(0,-.2,1.36),35),'Salle':((.05,1.16,1.49),(-2.49,5.37,1.36),28)}
+# Réduction du bruit en préservant les contours sur les vues de contrôle.
+S.use_nodes=True
+compo=S.node_tree
+if 'CompositorNodeBilateralblur' in dir(b.types):
+ filtre=compo.nodes.new('CompositorNodeBilateralblur')
+ filtre.iterations=1;filtre.sigma_color=.075;filtre.sigma_space=1.6
+ rendu=next(n for n in compo.nodes if n.type=='R_LAYERS')
+ sortie=next(n for n in compo.nodes if n.type=='COMPOSITE')
+ for socket in filtre.inputs[:2]:compo.links.new(rendu.outputs[0],socket)
+ compo.links.new(filtre.outputs[0],sortie.inputs[0])
 for n in args[2:] or views:
  pos,target,lens=views[n];c.location=pos;c.data.lens=lens;c.rotation_euler=(Vector(target)-c.location).to_track_quat('-Z','Y').to_euler()
+ c.data.dof.focus_distance=(Vector(target)-c.location).length
  S.render.filepath=os.path.abspath('Sauge-'+n+'.png');b.ops.render.render(write_still=True)

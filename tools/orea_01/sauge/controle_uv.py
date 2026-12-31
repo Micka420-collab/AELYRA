@@ -38,7 +38,7 @@ def overlaps(mesh):
 
 
 meshes = [m for m in bpy.data.meshes if m.users and m.uv_layers]
-assert len(meshes) == 52
+assert len(meshes) == 57
 errors = {m.name: n for m in meshes if (n := overlaps(m))}
 assert not errors, errors
-print("OK - 52 modèles, aucun recouvrement UV détecté")
+print("OK - 57 modèles, aucun recouvrement UV détecté")

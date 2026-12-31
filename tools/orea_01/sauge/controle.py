@@ -6,7 +6,7 @@ plan=json.loads(Path('layout.json').read_text())
 tri=json.loads(Path('triangles.json').read_text())
 files=list(Path('FBX').glob('SM_Sauge_*.fbx'))
 assert len(files)==len(tri)==len({r[0] for r in plan})
-assert len(tri)==52 and len(plan)==116 and sum(tri[r[0]] for r in plan)<=100000
+assert len(tri)==57 and len(plan)==131 and sum(tri[r[0]] for r in plan)<=100000
 def row(n):return next(r for r in plan if r[0]==n)
 assert row('Cheminee')[1:3]==row('Atre')[1:3]
 assert all(math.isfinite(x) for r in plan for x in r[1:5])
@@ -16,6 +16,8 @@ for path in sorted(files):
  b.ops.import_scene.fbx(filepath=str(path.resolve()),use_image_search=False)
  a,=b.context.selected_objects
  me=a.data;me.calc_loop_triangles()
+ assert len(me.uv_layers)==2,n
+ assert all(-.0001<=c<=1.0001 for uv in me.uv_layers[1].data for c in uv.uv),n
  assert len(me.loop_triangles)==tri[n],n
  uv=me.uv_layers.active.data
  for face in me.loop_triangles:

@@ -3,6 +3,11 @@ const fs=require('node:fs'),vm=require('node:vm')
 const page=fs.readFileSync('Maison-Sauge.html','utf8')
 const source=page.split('<script>')[1].split('</script>')[0]
 const checks=`
+if (Object.keys(G).length!==57 || L.length!==131) throw Error("Catalogue")
+for(const [id,[coords,faces,uv]] of Object.entries(G)){
+ if(faces.length%4 || coords.length%3 || uv.length!==faces.length*1.5) throw Error(id)
+ if(uv.some(c=>!Number.isFinite(c)||c<0||c>1)) throw Error("UV "+id)
+}
 refresh=()=>{}
 const h=L.find(x=>x[0]=='Poignee')
 i=L.findIndex(x=>x[0]=='Porte')
