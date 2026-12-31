@@ -3,11 +3,18 @@ const fs=require('node:fs'),vm=require('node:vm')
 const page=fs.readFileSync('Maison-Sauge.html','utf8')
 const source=page.split('<script>')[1].split('</script>')[0]
 const checks=`
-if (Object.keys(G).length!==57 || L.length!==131) throw Error("Catalogue")
+if (Object.keys(G).length!==67 || L.length!==146) throw Error("Catalogue")
 for(const [id,[coords,faces,uv]] of Object.entries(G)){
  if(faces.length%4 || coords.length%3 || uv.length!==faces.length*1.5) throw Error(id)
  if(uv.some(c=>!Number.isFinite(c)||c<0||c>1)) throw Error("UV "+id)
 }
+const lamp=L.find(row=>row[0]==='Lanterne')
+const on=lights(L,false)
+if(on.length!==48||on.filter((x,j)=>j%4===3&&x>0).length!==10)throw Error('Éclairage')
+const moved=lamp.slice();moved[1]+=1
+if(Math.abs(lights([moved],false)[0]-lamp[1]-1)>1e-5)throw Error('Déplacement lumière')
+moved[7]=true
+if(lights([moved],true).some(Boolean))throw Error('Lumière masquée')
 refresh=()=>{}
 const h=L.find(x=>x[0]=='Poignee')
 i=L.findIndex(x=>x[0]=='Porte')
@@ -23,4 +30,4 @@ edit(p=>p[7]=true);if(!h[7])throw Error('Poignée visible')
 `
 new vm.Script(source)
 vm.runInNewContext(source.split('function save()')[0]+checks,{structuredClone},{timeout:5000})
-console.log('OK - pivot, fermeture, déplacements, rotation, masquage, annulation')
+console.log('OK - lumières, pivot, fermeture, déplacements, rotation, masquage, annulation')

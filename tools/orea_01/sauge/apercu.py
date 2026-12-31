@@ -6,7 +6,7 @@ import struct
 import bpy
 
 root = Path.cwd()
-target = root / 'Sauge-03.glb'
+target = root / 'Sauge-04.glb'
 if target.exists():
     raise FileExistsError(target)
 atlas = bpy.data.images.get('Matieres.png')
@@ -42,7 +42,10 @@ tints = {
     'Patine': [.32,.99,.87], 'Nuit': [.41,.48,.62], 'Canard': [.64,.77,.8],
     'Noyer': [.91,.98,1], 'Granit': [.56,.54,.56],
 }
-image_view = block(atlas.packed_file.data)
+bot = bpy.data.images.get('Botanique.png')
+if not bot or not bot.packed_file:
+    raise RuntimeError("Placer Botanique.png à côté de maison.py et régénérer le kit")
+image_views = [block(im.packed_file.data) for im in (atlas, bot)]
 for mat in bpy.data.materials:
     name = mat.name
     pbr = dict(metallicFactor=.77 if name in ('Fer', 'Laiton') else 0,
@@ -51,6 +54,9 @@ for mat in bpy.data.materials:
     entry = dict(name=name, doubleSided=True, pbrMetallicRoughness=pbr)
     if name in tints:
         pbr.update(baseColorTexture=dict(index=0, texCoord=1), baseColorFactor=tints[name]+[1])
+    if name == 'Botanique':
+        pbr.update(baseColorTexture=dict(index=1, texCoord=1), baseColorFactor=[1,1,1,1])
+        entry.update(alphaMode='MASK', alphaCutoff=.38)
     if name == 'Verre':
         pbr.update(baseColorFactor=[.1,.145,.16,.29], roughnessFactor=.19)
         entry['alphaMode'] = 'BLEND'
@@ -91,11 +97,23 @@ for obj in objects:
     q = obj.rotation_euler.to_quaternion()
     node['rotation'] = [q.x,q.z,-q.y,q.w]
     nodes.append(node)
-assert len(nodes)==131 and len(meshes)==57 and total<=100000
-doc = dict(asset=dict(version='2.0', generator='AELYRA Sauge 03'), scene=0,
+assert len(nodes)==146 and len(meshes)==67 and total<=100000
+# Intensité artistique pour le GLB de consultation. Aucun étalonnage photométrique.
+ext = 'KHR_lights_punctual'
+lights = []
+for obj in bpy.context.scene.objects:
+    if obj.type != 'LIGHT' or obj.data.type != 'POINT':
+        continue
+    idx = len(lights)
+    lights.append(dict(name=obj.name, type='point', color=list(obj.data.color),
+                       intensity=obj.data.energy*1.35, range=4.5))
+    nodes.append(dict(name=obj.name, translation=yup(obj.location),
+                      extensions={ext: dict(light=idx)}))
+assert len(lights)==10
+doc = dict(extensionsUsed=[ext], extensions={ext: dict(lights=lights)}, asset=dict(version='2.0', generator='AELYRA Sauge 04'), scene=0,
            scenes=[dict(nodes=list(range(len(nodes))))], nodes=nodes,
-           meshes=meshes, materials=materials, textures=[dict(source=0)],
-           images=[dict(bufferView=image_view, mimeType='image/png')],
+           meshes=meshes, materials=materials, textures=[dict(source=i) for i in range(2)],
+           images=[dict(bufferView=image_view, mimeType='image/png') for image_view in image_views],
            buffers=[dict(byteLength=len(bin_data))], bufferViews=views, accessors=accessors)
 header = json.dumps(doc, separators=(',',':')).encode()
 header += b' '*(-len(header)%4)
@@ -104,4 +122,4 @@ with target.open('xb') as f:
     for tag, data in [(b'JSON',header),(b'BIN\0',bin_data)]:
         f.write(struct.pack('<I4s',len(data),tag))
         f.write(data)
-print('OK GLB',len(nodes),len(meshes),total)
+print('OK GLB',len(nodes)-len(lights),len(meshes),total,len(lights),'lights')

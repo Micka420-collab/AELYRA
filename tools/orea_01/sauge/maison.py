@@ -9,17 +9,19 @@ os.chdir(destination)
 random.seed(8)
 b.ops.wm.read_factory_settings(use_empty=True)
 S=b.context.scene
-palette='402820 734028 94603c c4b398 827873 35424e 315654 292729 ad7840 f6a944 627232 733829 edd5b3 303946 384653 884730 384e26 643c28 b98c53 39271f 82853a 8266ae 988c7c 574335 9a5d40'.split()
+palette='402820 734028 94603c c4b398 827873 35424e 315654 292729 ad7840 f6a944 627232 733829 edd5b3 303946 384653 884730 384e26 643c28 b98c53 39271f 82853a 8266ae 988c7c 574335 9a5d40 48652a'.split()
 M=[]
 for i,h in enumerate(palette):
- a=b.data.materials.new(['Charpente','Cedre','Chene','Enduit','Calcaire','Ardoise','Patine','Fer','Laiton','Feu','Feuille','Garance','Lin','Nuit','Canard','Tuile','Sauge','Noyer','Miel','Terre','Herbe','Violette','Granit','Verre','TerreCuite'][i]); a.use_nodes=True
+ a=b.data.materials.new(['Charpente','Cedre','Chene','Enduit','Calcaire','Ardoise','Patine','Fer','Laiton','Feu','Feuille','Garance','Lin','Nuit','Canard','Tuile','Sauge','Noyer','Miel','Terre','Herbe','Violette','Granit','Verre','TerreCuite','Botanique'][i]); a.use_nodes=True
  a.diffuse_color=tuple((x/255)**2.2 for x in bytes.fromhex(h))+(1,)
  bs=a.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=a.diffuse_color;bs.inputs['Roughness'].default_value=.55;bs.inputs['Metallic'].default_value=.7 if i in (7,8) else 0
  if i==9:bs.inputs['Emission Color'].default_value=(1,.36,.065,1);bs.inputs['Emission Strength'].default_value=3
  M.append(a)
 parts={};layout=[];group='Structure'
 from mathutils import Euler
+uv_bot={}
 def part(n):
+ uv_bot.clear()
  global name,verts,faces,ids
  name=n;verts=[];faces=[];ids=[]
 def poly(v,f,k):
@@ -45,6 +47,9 @@ def finish(edge=.006):
  layer=me.uv_layers.new(name='Matiere')
  for f in me.polygons:
   k=mats[f.material_index]
+  if k==25:
+   for li in f.loop_indices:layer.data[li].uv=uv_bot[me.loops[li].vertex_index]
+   continue
   ox=.5 if k in (3,4,22) else 0
   oy=0 if k in (4,5,13,14,22) else .5
   idx=list(f.vertices)
@@ -242,29 +247,54 @@ def leaf(p,q,w,k):
        [(0,1,3),(1,2,3),(0,3,4),(4,3,5),(2,6,3),(3,6,5)],k)
   return
  poly([p,mid+side,ridge,mid-side,q],[(0,1,2),(0,2,3),(1,4,2),(2,4,3)],k)
-part('Sauge')
-for i in range(85):
- x=U(-.84,.84);y=U(-.18,.18);h=U(.12,.396);p=(x,y,0)
- for j in range(5):leaf(p,(x+U(-.23,.23),y+U(-.27,.18),h*U(.45,1.1)),U(.018,.056),random.choice([10,16,20]))
- if i%2:continue
- q=(x+.055,y-.08,h+.098);rod(p,q,.006,16,4)
- for j in range(6):
-  t=j*pi/3;leaf(q,(q[0]+.064*cos(t),q[1]-.027+.023*sin(t),q[2]+.057*sin(t)+.02),.023,21 if i%4 else 12)
- box(*q,.033,.033,.035,18,shape=5)
-finish(0)
+bot=Path(__file__).resolve().with_name('Botanique.png')
+def pousse(kind,p,d,width,angle):
+ # Six facettes courbes, pli central et débordement naturel hors du bac.
+ if not bot.is_file():
+  leaf(p,Vector(p)+Vector(d),width*.23,16)
+  return
+ side=Vector((cos(angle),sin(angle),0))
+ front=Vector((sin(angle),-cos(angle),0))
+ offset=len(verts);v=[];f=[]
+ flip=random.randrange(2)
+ for j in range(4):
+  t=j/3
+  for i in range(3):
+   a=i*.5
+   u=1-a if flip else a
+   uv_bot[offset+len(v)]=(.5*(kind%2)+.004+.492*u,.5*(1-kind//2)+.004+.492*t)
+   v.append(Vector(p)+Vector(d)*t+side*((a-.5)*width)+front*(width*(.145*sin(t*pi)+.067*(i==1)*t)))
+   if i and j:
+    k=j*3+i;f.append((k-4,k-3,k,k-1))
+ poly(v,f,25)
+def touffe(x,y,z,r,h,flowers,count):
+ for j in range(count):
+  a=j*2.39996+U(-.26,.26);u,v=cos(a),sin(a)
+  spread=r*(j/count)**.68
+  length=h*(1-.39*j/count)*U(.86,1.15)
+  p=(x+u*spread*.21,y+v*spread*.21,z)
+  pousse(random.choice(flowers) if j<count*.76 else 3,p,(u*spread,v*spread,length),length*U(.63,1.08),a+pi*.5)
+ for j in range(17):
+  a=j*2.39996
+  leaf((x,y,z),(x+cos(a)*r*1.23,y+sin(a)*r*1.23,z+h*U(.18,.61)),U(.009,.021),16)
+for ident,arr in [('Sauge',[1,2,1,1,2]),('Eglantines',[2,1,1,2,3])]:
+ part(ident)
+ for j,k in enumerate(arr):
+  x=(j-2)*.369
+  touffe(x,U(-.086,.1),0,.227,U(.342,.535),[k,k,1],10)
+  pousse(0,(x,-.15,0),(U(-.14,.11),-.23,U(.11,.23)),.26,U(-.34,.34))
+ finish(0)
 part('Lierre')
-for j in range(7):
- x=U(-.78,.78);p=(x,0,0)
- for i in range(random.randint(4,13)):
-  q=(p[0]+U(-.055,.055),-.034-.014*sin(i),p[2]-.066)
-  rod(p,q,.012,16,4)
-  for s in [-1,1]:leaf(q,(q[0]+s*U(.07,.16),q[1]-U(.03,.095),q[2]-U(.04,.12)),U(.031,.076),random.choice([20,16,10]))
-  p=q
+for i in range(9):
+ x=(i-4)*.123
+ length=U(.21,.76)*(.9+.28*cos(i*2))
+ for j in range(2):
+  pousse(0,(x,-.038*j,.045),(U(-.157,.143),U(-.173,-.042),-length*(1-j*.4)),U(.21,.398),U(-.77,.77))
 finish(0)
 for s in [-1,1]:
  put('Console',s*1.17,-.42,1.41);put('Lanterne',s*1.17,-.42,1.445)
- put('Jardiniere',s*3.22,-.58,.22);put('Sauge',s*3.22,-.58,.72,pi if s<0 else 0)
- put('Lierre',s*3.22,-.88,.72)
+ put('Jardiniere',s*3.22,-.58,.22);put('Sauge' if s<0 else 'Eglantines',s*3.22,-.58,.72)
+ put('Lierre',s*3.22,-.866,.754)
 for s in [-1,1]:put('Lanterne',s*3.22,.125,.927,0,'Sejour')
 part('Marche')
 for i in range(3):
@@ -320,18 +350,16 @@ for s in [-1,1]:
 finish()
 for s in [-1,1]:
  put('Corbeaux',s*3.22,-.31)
- put('Lierre',s*3.91,-.44,3.3)
+ put('Lierre',s*3.91,-.49,3.3)
 part('Rosier')
 for j in range(3):
  p=(0,0,0)
- for i in range(22):
-  q=(.088*sin(i*.36+j*2)+j*.086,-.02*cos(i*.4),i*.144+.144)
-  rod(p,q,.017,16,5)
-  for sign in [-1,1]:
-   leaf(q,(q[0]+sign*U(.1,.24),q[1]-U(.046,.13),q[2]+U(-.19,.04)),U(.05,.094),random.choice([20,16,10]))
-  if not (j+i)%4:
-   r=Vector(q)+Vector((0,-.086,0))
-   for l in range(5):leaf(r,r+Vector((.056*cos(l*1.257),-.03,.056*sin(l*1.257))),.024,12)
+ for i in range(14):
+  q=(.11*sin(i*.69+j*2)+j*.086,-.05*cos(i*.53),i*.25+.25)
+  rod(p,q,.021,16,5)
+  pousse(0,p,(U(-.212,.177),-.075,U(.34,.62)),U(.277,.457),U(-.81,.81))
+  if not (j+2*i)%5:
+   pousse(2,q,(U(-.17,.155),-.19,.222),.244,U(-.93,.74))
   p=q
 finish(0);put(name,4.59,-.41,-.49)
 part('TerreCuite')
@@ -347,26 +375,14 @@ def tour(profil,k,n=24):
 tour([(0,.13),(.025,.15),(.105,.18),(.214,.202),(.305,.17),(.351,.127),(.375,.163),(.413,.162),(.416,.131),(.389,.116)],24)
 for z in [.21,.243]:box(0,0,z,.412,.412,.011,4,shape=24)
 finish(0)
-part('Lavandes')
-for i in range(28):
- t=i*2.399;u=cos(t);v=sin(t);h=U(.25,.545)
- p=(u*.061,v*.061,0);q=(u*U(.12,.25),v*U(.12,.28),h)
- rod(p,q,.006,16,3)
- for j in range(5):
-  start=Vector(p).lerp(Vector(q),j*.145)
-  leaf(start,start+Vector((u*U(.06,.18),v*.139,U(.067,.214))),.022,random.choice([10,16,20]))
- # Bractées alternées et fleurs latérales autour de la tige
- end=Vector(q)+Vector((u*.052,v*.052,.154))
- rod(q,end,.004,16,3)
- for j in range(12):
-  angle=t+2.4*j
-  base=Vector(q).lerp(end,j/12)
-  length=.035-.0018*j
-  tip=base+Vector((length*cos(angle),length*sin(angle),.028))
-  leaf(base,tip,.014 if j<8 else .01,12 if i%5==0 else 21)
+part('Gres')
+tour([(0,.151),(.03,.16),(.11,.208),(.213,.228),(.311,.217),(.444,.152),(.487,.181),(.519,.178),(.522,.151),(.495,.142)],6)
+for z,r in [(.14,.43),(.308,.44),(.497,.367)]:box(0,0,z,r,r,.013,8,shape=24)
 finish(0)
-for x,y,z in [(1.862,-1.276,-.49),(-1.809,-.737,-.49),(-1.957,-1.237,-.49),(1.102,-.343,-.01)]:
- put('TerreCuite',x,y,z);put('Lavandes',x,y,z+.387,x)
+for ident,r,h,ks in [('Lavandes',.212,.574,[1]),('Fougere',.287,.426,[3]),('Roses',.205,.381,[2,2,1])]:
+ part(ident);touffe(0,0,0,r,h,ks,15);finish(0)
+for x,y,z,pot,bunch in [(1.862,-1.276,-.49,'TerreCuite','Roses'),(-1.809,-.737,-.49,'Gres','Lavandes'),(-1.957,-1.237,-.49,'TerreCuite','Fougere'),(1.102,-.343,-.01,'Gres','Lavandes'),(4.66,-1.12,-.49,'TerreCuite','Fougere')]:
+ put(pot,x,y,z);put(bunch,x,y,z+(.492 if pot=='Gres' else .387),x)
 part('Fut')
 tour([(0,.292),(.14,.329),(.532,.376),(.93,.322),(1.039,.292)],1)
 for z,r in [(.031,.32),(.234,.363),(.78,.367),(.992,.317)]:
@@ -392,14 +408,75 @@ for j in range(22):
  x=j*.124;p=(x,0,.437*x+.072*sin(x*5))
  if j:rod(last,p,.022,10,5)
  last=p
- for i in range(7):
-  q=Vector(p)+Vector((U(-.14,.11),U(-.145,-.013),U(-.27,.15)))
-  leaf(p,q,U(.034,.076),random.choice([10,16,20]))
- if j%2==0:
-  for i in range(6):
-   t=i*pi/3
-   leaf(Vector(p),(x+.081*cos(t),-.076,p[2]+.086*sin(t)),.033,12)
+ for i in range(2):
+  pousse(0,p,(U(-.31,.13),U(-.153,-.016),U(-.428,-.15)),U(.19,.42),U(-.73,.63))
+ if j%2==0:pousse(2,p,(.085,-.156,.208),.247,U(-1.1,.68))
 finish(0);put(name,-3.284,-.357,3.124)
+# Panier à lattes et brins alternés autour des montants.
+part('Corbeille')
+for i in range(24):
+ t=i*pi/12
+ rod((.204*cos(t),.204*sin(t),0),(.295*cos(t),.295*sin(t),.338),.017,2,5)
+for j in range(15):
+ vs=[];fs=[]
+ for i in range(48):
+  a=i*pi/24
+  z=.013+j*.022
+  r=.201+.279*z+.012*cos(i*pi*.5+j*pi)
+  for dr,dz in [(-.006,-.012),(.006,-.008),(.006,.008),(-.006,.012)]:
+   vs.append(((r+dr)*cos(a),(r+dr)*sin(a),z+dz))
+  for k in range(4):
+   l=(k+1)%4;h=i*4;g=(i+1)%48*4
+   fs.append((h+k,g+k,g+l,h+l))
+ poly(vs,fs,[18,2,2,1][j%4])
+box(0,0,.031,.414,.414,.035,1,shape=24)
+for j in range(16):
+ a=j*pi/16;c=a+pi/16
+ rod((.283*cos(a),0,.313+.314*sin(a)),(.283*cos(c),0,.313+.314*sin(c)),.026,18,6)
+finish(0);put(name,-5.24,-.56,.226,.36)
+part('Recolte')
+box(0,0,.257,.508,.508,.05,19,shape=24)
+for i in range(15):
+ a=2*pi*i/10 if i<10 else 2*pi*i/5+.31
+ r=.21 if i<10 else .105
+ x,y,z=r*cos(a),r*sin(a),.325+(.033 if i>=10 else 0)+U(-.014,.016)
+ start=len(verts)
+ tour([(-.058,.026),(-.036,.051),(.009,.065),(.051,.049),(.061,.026),(.052,.009)],random.choice([11,11,18,10]),9)
+ for j in range(start,len(verts)):verts[j]=Vector(verts[j])+Vector((x,y,z))
+ rod((x,y,z+.05),(x+.015,y,z+.093),.009,0)
+ leaf((x,y,z+.077),(x+.066,y-.036,z+.095),.021,16)
+finish(0);put(name,-5.24,-.56,.226,.36)
+put('Lanterne',5.622,-1.244,.226,.226)
+# Aussière en trois torons suivant le même enroulement.
+part('Aussiere')
+for j in range(3):
+ vs=[];fs=[]
+ for i in range(401):
+  a=i*2*pi/100;twist=a*12+j*2*pi/3
+  r=.261+.012*cos(twist)+.008*sin(a*2)
+  z=.028+.0087*a+.012*sin(twist)
+  for k in range(4):
+   f=k*pi/2
+   vs.append(((r+.016*cos(f))*cos(a),(r+.016*cos(f))*sin(a),z+.016*sin(f)))
+   if i:
+    l=i*4;h=(k+1)%4;fs.append((l-4+k,l+k,l+h,l-4+h))
+ poly(vs,fs,[18,2,18][j])
+finish(0);put(name,5.61,-2.14,-.49)
+# Filet souple rabattu sur la face de la caisse avec deux diagonales croisées.
+part('Filet')
+def filet(i,j):
+ x=.092*i-.237
+ y=-.19-.082*min(j,3)-.033*sin(pi*max(0,j-3)/10)
+ z=.742+.009*cos(3*i)-.065*max(0,j-3)-.071*sin(i*pi/5)*j/13
+ return x,y,z
+for j in range(13):
+ for i in range(6):
+  if (i+j)%2:continue
+  for k in [i-1,i+1]:
+   if 0<=k<=5:rod(filet(i,j),filet(k,j+1),.01,18,4)
+for i in [0,5]:
+ for j in range(13):rod(filet(i,j),filet(i,j+1),.014,2,5)
+finish(0);put(name,5.622,-1.244,-.49,-.12)
 part('Chenet')
 for i in [-1,1]:
  box(.37*i,0,.13,.048,.048,.26,7)
@@ -430,6 +507,28 @@ part('Flacon')
 for z,d,h,k in [(.11,.145,.22,6),(.26,.065,.09,6),(.31,.075,.05,8)]:box(0,0,z,d,d,h,k,shape=12)
 done(-3.33,3,.83)
 part('Bougie');box(0,0,.1,.091,.091,.2,12,shape=12);box(0,0,.235,.047,.047,.07,9,shape=6);done(-2.21,3,.83)
+part('Theiere')
+tour([(0,.084),(.035,.104),(.094,.13),(.17,.11),(.192,.071),(.218,.085),(.226,.072)],6,20)
+for z,r in [(.03,.105),(.219,.085),(.239,.043),(.268,.021)]:
+ box(0,0,z,2*r,2*r,.017 if z<.23 else .03,8,shape=16)
+for j in range(12):
+ a=-pi/2+pi*j/12;c=a+pi/12
+ rod((.085+.113*cos(a),0,.122+.084*sin(a)),(.085+.113*cos(c),0,.122+.084*sin(c)),.016,8,5)
+rod((-.084,0,.068),(-.176,0,.129),.059,6,9)
+rod((-.176,0,.129),(-.223,0,.216),.042,6,9)
+box(-.223,0,.218,.048,.048,.013,8,shape=12)
+finish(0);put(name,-2.604,2.978,.83,.57)
+part('Tasse')
+tour([(0,.039),(.021,.055),(.084,.066),(.097,.066),(.097,.059),(.026,.043)],12,16)
+box(0,0,.071,.115,.115,.004,19,shape=16)
+for j in range(8):
+ t=j*pi/8;u=t+pi/8
+ rod((.055+.043*sin(t),0,.057+.029*cos(t)),(.055+.043*sin(u),0,.057+.029*cos(u)),.011,8,5)
+finish(0)
+for s in [-1,1]:put(name,-2.76,3+s*.28,.878,.34*s)
+put('TerreCuite',-3.63,3.98,0);put('Roses',-3.63,3.98,.389,-.5)
+put('Gres',-.68,6.51,0);put('Fougere',-.68,6.51,.497,.5)
+put('Bougie',-1.11,6.735,1.42)
 part('Bibliotheque')
 for s in [-1,1]:box(.84*s,0,1.1,.09,.43,2.2,0)
 for i in range(6):box(0,0,.06+.42*i,1.74,.44,.07,2)
@@ -559,6 +658,8 @@ template=r"""<!doctype html><meta charset=utf-8><title>Oréa • Maison Sauge</t
 <canvas id="v"></canvas><aside><small>A E L Y R A　 /　 ORÉA</small><h1>Maison Sauge</h1>
 <button onclick="inside=!inside;el=inside?1.12:.45;draw()">Intérieur / Extérieur</button><button onclick="door()">Porte</button>
 <p>Glisse pour tourner la vue.<br>Molette pour zoomer.</p>
+<label>Jour <input type="range" min="0" max="100" value="44" oninput="night=this.value/100;draw()"> Soir</label>
+<p><label>Feux <input type="range" min="0" max="150" value="100" oninput="power=this.value/100;draw()"></label></p>
 <small>PIÈCE ACTIVE</small><select id="sel" onchange="i=+this.value;draw()"></select>
 <div id="controls"></div>
 <button onclick="edit(a=>a[4]+=Math.PI/12)">Rotation 15°</button><button onclick="edit(a=>a[6]=((a[6]||0)+1)%5)">Teinte</button>
@@ -569,6 +670,18 @@ template=r"""<!doctype html><meta charset=utf-8><title>Oréa • Maison Sauge</t
 <p>Étude 3D • placement libre sans collisions. Session temporaire.</p></aside>
 <script>
 const [G,initial,P]=DATA;
+let night=.44,power=1
+function lights(rows,cut){
+ const lamps=[]
+ for(let [name,x,y,z,t,g,h,off] of rows){
+  if(off||cut&&g==='Toit')continue
+  const source={Lanterne:[.285,.88],Bougie:[.242,.29],Braise:[.18,1.67]}[name]
+  if(!source)continue
+  lamps.push(x,y-3.8,z+source[0]-(cut?1:2.6),source[1])
+  if(lamps.length===48)break
+ }
+ return new Float32Array(lamps.concat(Array(48-lamps.length).fill(0)))
+}
 let L=structuredClone(initial),i=0,hist=[],inside=false,az=.39,el=.27,zoom=6.9
 function edit(f){
  const before=structuredClone(L),d=L.findIndex(a=>a[0]=='Porte'),h=L.findIndex(a=>a[0]=='Poignee')
@@ -589,35 +702,44 @@ for(let j=1;j<=3;j++)for(let s of [-1,1])controls.innerHTML+='<button onclick="e
 function refresh(){sel.innerHTML=L.map((a,j)=>'<option value="'+j+'">'+(j+1)+' · '+a[0]+' / '+a[5]+'</option>').join('');sel.value=i;document.getElementById('dup').disabled=L[i][0]=='Porte';draw()}
 const gl=v.getContext('webgl'),pr=gl.createProgram()
 function shader(k,s){let a=gl.createShader(k);gl.shaderSource(a,s);gl.compileShader(a);if(!gl.getShaderParameter(a,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(a));gl.attachShader(pr,a)}
-shader(gl.VERTEX_SHADER,`attribute vec3 p,c,n,st;uniform vec3 pos,R,U,D,tint;uniform mat3 rot;varying mediump vec3 col,tex,shade;void main(){vec3 x=rot*p+pos;gl_Position=vec4(dot(x,R),dot(x,U),dot(x,D),1.);tex=st;col=c;float light=.65+.5*max(0.,dot(rot*n,normalize(vec3(-.6,-.6,1.))));shade=tint*light;}`)
-shader(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D atlas;uniform float ready;varying mediump vec3 col,tex,shade;void main(){vec3 a=texture2D(atlas,tex.xy).rgb;vec3 color=mix(col,a,ready*tex.z);gl_FragColor=vec4(color*shade,1.);}')
+shader(gl.VERTEX_SHADER,`attribute vec3 p,c,n,st;uniform vec3 pos,R,U,D,tint;uniform mat3 rot;uniform float night;varying mediump vec3 col,tex,shade,x,normal;void main(){x=rot*p+pos;gl_Position=vec4(dot(x,R),dot(x,U),dot(x,D),1.);tex=st;col=c;normal=rot*n;float light=.65+.5*max(0.,dot(normal,normalize(vec3(-.6,-.6,1.))));shade=tint*mix(vec3(1.,.96,.89),vec3(.27,.35,.53),night)*light;}`)
+shader(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D atlas,herbier;uniform float ready,power;uniform vec4 lamps[12];varying mediump vec3 col,tex,shade,x,normal;void main(){vec3 a=texture2D(atlas,tex.xy).rgb;vec4 b=texture2D(herbier,tex.xy);if(tex.z>1.5 && b.a<.38)discard;vec3 color=tex.z>1.5?b.rgb:mix(col,a,ready*max(0.,tex.z));float fire=0.;float glass=step(tex.z,-1.5);for(int i=0;i<12;i++){vec3 delta=lamps[i].xyz-x;float d=dot(delta,delta);float incidence=max(0.,dot(normal,delta)*inversesqrt(.015+d));fire+=lamps[i].w*(.18+.82*max(glass,incidence))/(.105+d);}vec3 warm=power*vec3(1.,.54,.21);vec3 lit=color*(shade+warm*.54*fire);lit+=warm*(glass*.146*fire+step(tex.z,-.5)*(1.-glass));gl_FragColor=vec4(lit,1.);}')
 gl.linkProgram(pr)
 if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr))
 gl.useProgram(pr);gl.enable(gl.DEPTH_TEST)
-const tile=gl.createTexture(),art=new Image()
-gl.bindTexture(gl.TEXTURE_2D,tile)
-gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
-for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
-gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]))
-art.onload=()=>{
- gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,art)
- gl.uniform1f(gl.getUniformLocation(pr,'ready'),1)
- draw()
+function loadTexture(unit,sampler,uri){
+ const tile=gl.createTexture(),art=new Image()
+ gl.activeTexture(gl.TEXTURE0+unit)
+ gl.bindTexture(gl.TEXTURE_2D,tile)
+ gl.uniform1i(gl.getUniformLocation(pr,sampler),unit)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+ for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,unit?0:255]))
+ art.onload=()=>{
+  gl.activeTexture(gl.TEXTURE0+unit)
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,art)
+  if(!unit)gl.uniform1f(gl.getUniformLocation(pr,'ready'),1)
+  draw()
+ }
+ if(uri)art.src=uri
 }
-const uri='MATIERES_DATA';if(uri)art.src=uri
+loadTexture(0,'atlas','MATIERES_DATA')
+loadTexture(1,'herbier','PLANTES_DATA')
 let B={},C=P.map(h=>h.match(/../g).map(x=>parseInt(x,16)/255))
 for(let [name,[p,f,uv]] of Object.entries(G)){
  let arr=[],buf=gl.createBuffer()
  for(let j=0;j<f.length;j+=4){
  let [a,b,c]=f.slice(j,j+3).map(k=>p.slice(k*3,k*3+3)),u=b.map((x,k)=>x-a[k]),w=c.map((x,k)=>x-a[k]),n=[0,1,2].map(k=>u[(k+1)%3]*w[(k+2)%3]-u[(k+2)%3]*w[(k+1)%3]);n=n.map(x=>x/(Math.hypot(...n)||1))
- const k=f[j+3],amount=k===6 ? .36 : [0,1,2,3,4,5,13,14,17,22].includes(k) ? .67 : 0
+ const k=f[j+3],amount=k===23 ? -2 : k===9 ? -1 : k===25 ? 2 : k===6 ? .36 : [0,1,2,3,4,5,13,14,17,22].includes(k) ? .67 : 0
  for(let l=0;l<3;l++){let offset=j*1.5+2*l;arr.push(...[a,b,c][l],...C[k],...n,uv[offset],uv[offset+1],amount)}}
  gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);B[name]=[buf,arr.length/12]}
 let loc=k=>gl.getUniformLocation(pr,k),set=(k,...x)=>gl.uniform3f(loc(k),...x)
 function draw(){
  v.width=v.clientWidth*1.5;v.height=v.clientHeight*1.5;gl.viewport(0,0,v.width,v.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  let a=Math.cos(az),b=Math.sin(az),e=Math.cos(el),f=Math.sin(el),r=v.height/v.width/zoom
+ gl.uniform1f(loc('night'),night);gl.uniform1f(loc('power'),power)
+ gl.uniform4fv(loc('lamps[0]'),lights(L,inside))
  set('R',a*r,b*r,0);set('U',-b*f/zoom,a*f/zoom,e/zoom);set('D',-b*e/40,a*e/40,-f/40)
  info.textContent=L[i].slice(1,4).map(x=>x.toFixed(2)).join(' • ')+' m'+(L[i][7]?' • masqué':'')
  L.forEach(([name,x,y,z,t,g,h,off],j)=>{
@@ -633,6 +755,7 @@ v.onwheel=e=>{zoom=Math.min(24,Math.max(2,zoom+e.deltaY*.005));draw()};onresize=
 path=Path(__file__).resolve().with_name('Matieres.png')
 uri='data:image/png;base64,'+base64.b64encode(path.read_bytes()).decode('ascii') if path.is_file() else ''
 template=template.replace('MATIERES_DATA',uri)
+template=template.replace('PLANTES_DATA','data:image/png;base64,'+base64.b64encode(bot.read_bytes()).decode('ascii') if bot.is_file() else '')
 Path("Maison-Sauge.html").write_text(template.replace("DATA;",json.dumps([geo,layout,palette],separators=(',',':'))+";"),encoding="utf-8")
 # Procedural surface detail, Blender only. FBX uses the base slots.
 def surface(mat,i):
@@ -665,7 +788,7 @@ def surface(mat,i):
  if i==15:
   bs.inputs['Emission Color'].default_value=(1,.093,.003,1);bs.inputs['Emission Strength'].default_value=.93
  if i==9:
-  link(ramp,0,bs,'Emission Color');bs.inputs['Emission Strength'].default_value=2.35
+  link(ramp,0,bs,'Emission Color');bs.inputs['Emission Strength'].default_value=6.7
  if i==23:
   mix=node('MixShader',180,250)
   glass=node('BsdfTransparent',-50,900)
@@ -697,11 +820,37 @@ path=Path(__file__).resolve().with_name('Matieres.png')
 atlas=None
 if path.is_file():
  atlas=b.data.images.load(str(path));atlas.pack();atlas.filepath='//Matieres.png'
-for i,mat in enumerate(M):surface(mat,i)
+for i,mat in enumerate(M[:25]):surface(mat,i)
+if bot.is_file():
+ foliage=b.data.images.load(str(bot));foliage.pack();foliage.filepath='//Botanique.png'
+ tree=M[25].node_tree
+ uv=tree.nodes.new('ShaderNodeUVMap');uv.uv_map='Matiere';uv.location=(-910,0)
+ photo=tree.nodes.new('ShaderNodeTexImage');photo.image=foliage;photo.location=(-700,0)
+ test=tree.nodes.new('ShaderNodeMath');test.operation='GREATER_THAN';test.inputs[1].default_value=.38;test.location=(-343,-260)
+ bs=tree.nodes['Principled BSDF']
+ tree.links.new(uv.outputs[0],photo.inputs[0]);tree.links.new(photo.outputs[0],bs.inputs['Base Color'])
+ tree.links.new(photo.outputs[1],test.inputs[0]);tree.links.new(test.outputs[0],bs.inputs['Alpha'])
+ bs.inputs['Roughness'].default_value=.72
+
 
 for n,x,y,z,t,g in layout:
  a=parts[n].copy();S.collection.objects.link(a);a.location=(x,y,z);a.rotation_euler.z=t;a['zone']=g
 for a in parts.values():b.data.objects.remove(a,do_unlink=True)
+lumieres=[]
+def foyer(label,p,watts,color,r):
+ data=b.data.lights.new(label,'POINT');data.energy=watts;data.color=color;data.shadow_soft_size=r
+ light=b.data.objects.new(label,data);light.location=p;S.collection.objects.link(light)
+ lumieres.append(dict(name=label,position_m=p,power_blender=watts,rgb_linear=color,radius_m=r))
+for sign,side in [(-1,'Ouest'),(1,'Est')]:
+ foyer('Baie_'+side,(3.22*sign,.048,1.39),26,(1,.46,.165),.114)
+ foyer('Porche_'+side,(1.17*sign,-.6,1.73),56,(1,.399,.121),.15)
+foyer('Quai',(5.6,-1.4,.513),38,(1,.393,.123),.16)
+foyer('Atre',(-1.86,6.585,.46),62,(1,.23,.05),.28)
+foyer('Repas',(-2.2,3,1.13),9,(1,.4,.11),.067)
+foyer('Manteau',(-1.11,6.72,1.716),6,(1,.428,.16),.052)
+foyer('Lanterne',(-2.55,6.56,1.76),40,(1,.36,.15),.14)
+foyer('Chambre',(1.27,6.55,.988),8,(1,.43,.143),.056)
+Path('lumieres.json').write_text(json.dumps(lumieres,indent=2))
 stats={n:len(a[1])//4 for n,a in geo.items()}
 print('SAUGE',len(parts),len(layout),sum(stats[row[0]] for row in layout))
 Path('triangles.json').write_text(json.dumps(stats,indent=2))

@@ -5,7 +5,7 @@ from mathutils import Vector
 from math import pi,cos,sin
 S=b.context.scene;S.render.engine='CYCLES';S.cycles.use_denoising=False
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-S.cycles.samples=int(args[0]) if args else 12;S.cycles.max_bounces=4;S.cycles.adaptive_threshold=.022;S.cycles.sample_clamp_indirect=3
+S.cycles.samples=int(args[0]) if args else 12;S.cycles.transparent_max_bounces=24;S.cycles.max_bounces=5;S.cycles.adaptive_threshold=.022;S.cycles.sample_clamp_indirect=3
 S.render.resolution_x=int(args[1]) if len(args)>1 else 1200
 S.render.resolution_y=round(S.render.resolution_x*.5625);S.render.resolution_percentage=100
 S.view_settings.look='AgX - Medium High Contrast'
@@ -39,8 +39,8 @@ def sky():
  t=nt.nodes.new('ShaderNodeTexCoord');sep=nt.nodes.new('ShaderNodeSeparateXYZ');nt.links.new(t.outputs['Normal'],sep.inputs[0])
  ab=nt.nodes.new('ShaderNodeMath');ab.operation='ABSOLUTE';nt.links.new(sep.outputs[2],ab.inputs[0])
  r=nt.nodes.new('ShaderNodeValToRGB');nt.links.new(ab.outputs[0],r.inputs[0])
- r.color_ramp.elements[0].color=(2.45,2.14,1.85,1);r.color_ramp.elements[1].color=(.175,.315,.52,1);r.color_ramp.elements[1].position=.45
- nt.links.new(r.outputs[0],nt.nodes['Background'].inputs[0]);nt.nodes['Background'].inputs[1].default_value=.59
+ r.color_ramp.elements[0].color=(2.62,2.28,2.055,1);r.color_ramp.elements[1].color=(.185,.389,.72,1);r.color_ramp.elements[1].position=.45
+ nt.links.new(r.outputs[0],nt.nodes['Background'].inputs[0]);nt.nodes['Background'].inputs[1].default_value=.337
  noise=nt.nodes.new('ShaderNodeTexNoise');nt.links.new(t.outputs['Normal'],noise.inputs[0]);noise.inputs['Scale'].default_value=7;noise.inputs['Detail'].default_value=7;noise.inputs['Roughness'].default_value=.69
  cloud=nt.nodes.new('ShaderNodeValToRGB');nt.links.new(noise.outputs[0],cloud.inputs[0])
  cloud.color_ramp.elements[0].position=.35;cloud.color_ramp.elements[0].color=(.59,.67,.85,1)
@@ -49,21 +49,16 @@ def sky():
  nt.links.new(r.outputs[0],mix.inputs[1]);nt.links.new(cloud.outputs[0],mix.inputs[2])
  nt.links.new(mix.outputs[0],nt.nodes['Background'].inputs[0])
 sky()
-light('SUN',(-9,-5,2.4),5.36,(1,.83,.68),.057,(0,0,0))
+light('SUN',(-9,-5,2.4),4.28,(1,.747,.522),.057,(0,0,0))
 for s in [-1,1]:
- light('POINT',(3.22*s,.41,1.33),19,(1,.49,.21),.09)
- light('POINT',(1.17*s,-.6,1.73),41,(1,.37,.09),.16)
  light('AREA',(3.22*s,.49,1.72),120,(1,.63,.35),1.45,(3.22*s,3,1))
  light('AREA',(3.22*s,7.37,1.72),145,(1,.66,.41),1.45,(3.22*s,4,1))
-light('POINT',(-1.86,6.6,.46),48,(1,.23,.05),.28)
-light('POINT',(-2.2,3,1.13),17,(1,.4,.11),.067)
-light('POINT',(-2.55,6.56,1.76),40,(1,.36,.15),.14)
 light('AREA',(0,3.8,3.35),115,(1,.74,.53),4,(0,3,0))
 mat=b.data.materials['Noyer'].copy();mat.name='Quai';bs=mat.node_tree.nodes.get('Principled BSDF');bs.inputs['Coat Weight'].default_value=.8;bs.inputs['Coat Roughness'].default_value=.068
 for node in mat.node_tree.nodes:
  if node.type=='TEX_NOISE':node.inputs['Scale'].default_value*=.44
  if node.type=='BUMP':node.inputs['Distance'].default_value*=.34
-light('AREA',(-7,-3,3.8),440,(1,.78,.56),4.8,(0,-5,-.4))
+light('AREA',(-7,-3,3.8),520,(1,.78,.56),4.8,(0,-5,-.4))
 for j in range(43):
  for i in range(5):cube(((i-2)*4.46+.76*(j%4-2),-10+j*.307,-.556+U(-.004,.004)),(4.451,.297,.13),'Quai',.005)
 cube((0,5,-.57),(15,10,.14),'Noyer')
@@ -131,7 +126,7 @@ for face,col in zip(me.polygons,colors):face.material_index=col
 S.collection.objects.link(b.data.objects.new('Erable',me))
 for row in range(3):
  mat=b.data.materials.new('Falaise');mat.use_nodes=True;shader=mat.node_tree.nodes.get('Principled BSDF')
- shader.inputs['Base Color'].default_value=(.105,.145,.2,1);shader.inputs['Emission Color'].default_value=(.405,.444,.512,1);shader.inputs['Emission Strength'].default_value=1.95-.21*row
+ shader.inputs['Base Color'].default_value=(.105,.145,.2,1);shader.inputs['Emission Color'].default_value=(.405,.444,.512,1);shader.inputs['Emission Strength'].default_value=.69-.109*row
  vs=[];fs=[]
  for i in range(2201):
   t=2*pi*i/2200;rad=150-35*row;z=rad*(.021+.012*(2-row)+.021*sin(t*9+row*2)+.014*cos(t*19+row)+.004*sin(47*t)+sum(.004*sin((73*2**n)*t+row)/(1.65**n) for n in range(6))+U(0,.002))
@@ -185,7 +180,8 @@ def skiff(x,y,t):
 skiff(-38,32,-.32)
 b.ops.object.camera_add();c=b.context.object;S.camera=c
 c.data.dof.use_dof=True;c.data.dof.aperture_fstop=3.5
-views={'Facade':((5.76,-15.86,1.65),(-.41,.12,2.55),39),'Seuil':((1.77,-5.64,1.43),(0,-.2,1.36),35),'Salle':((.05,1.16,1.49),(-2.49,5.37,1.36),28)}
+light('AREA',(4.76,-4,4.2),264,(.56,.74,1),4.4,(2,-.25,1.4))
+views={'Jardin':((-1.14,-3.598,1.18),(-3.59,-.41,.844),49),'Facade':((5.76,-15.86,1.65),(-.41,.12,2.55),39),'Seuil':((1.77,-5.64,1.43),(0,-.2,1.36),35),'Salle':((.05,1.16,1.49),(-2.49,5.37,1.36),28)}
 # Réduction du bruit en préservant les contours sur les vues de contrôle.
 S.use_nodes=True
 compo=S.node_tree
@@ -195,7 +191,9 @@ if 'CompositorNodeBilateralblur' in dir(b.types):
  rendu=next(n for n in compo.nodes if n.type=='R_LAYERS')
  sortie=next(n for n in compo.nodes if n.type=='COMPOSITE')
  for socket in filtre.inputs[:2]:compo.links.new(rendu.outputs[0],socket)
- compo.links.new(filtre.outputs[0],sortie.inputs[0])
+ halo=compo.nodes.new('CompositorNodeGlare')
+ halo.glare_type='FOG_GLOW';halo.quality='HIGH';halo.threshold=1.42;halo.size=7;halo.mix=-.68
+ compo.links.new(filtre.outputs[0],halo.inputs[0]);compo.links.new(halo.outputs[0],sortie.inputs[0])
 for n in args[2:] or views:
  pos,target,lens=views[n];c.location=pos;c.data.lens=lens;c.rotation_euler=(Vector(target)-c.location).to_track_quat('-Z','Y').to_euler()
  c.data.dof.focus_distance=(Vector(target)-c.location).length
