@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Relever les dimensions et le budget réels du kit local, sans enregistrer la scène."""
 from pathlib import Path
 from collections import Counter
