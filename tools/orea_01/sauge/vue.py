@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Run from the export directory with the generated blend file open in background."""
 import bpy as b,math,random,sys,os
 from mathutils import Vector
