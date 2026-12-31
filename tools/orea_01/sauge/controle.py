@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Contrôle d'un export local dans un processus Blender vide."""
 import bpy as b,json,math
 from pathlib import Path
