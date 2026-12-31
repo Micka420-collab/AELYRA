@@ -8,34 +8,46 @@ os.chdir(destination)
 random.seed(8)
 b.ops.wm.read_factory_settings(use_empty=True)
 S=b.context.scene
-palette='48271e 84452a b37746 e5c595 98816e 284656 447176 202427 d6a452 f6a944 506835 913f30 edd5b3 314958 416578 b95544 536655 795238 b58a61 705347'.split()
+palette='402820 734028 94603c c4b398 827873 35424e 315654 292729 ad7840 f6a944 627232 733829 edd5b3 303946 384653 884730 384e26 643c28 b98c53 39271f 82853a 8266ae 988c7c'.split()
 M=[]
 for i,h in enumerate(palette):
- a=b.data.materials.new(['Charpente','Cedre','Chene','Enduit','Calcaire','Ardoise','Patine','Fer','Laiton','Feu','Feuille','Garance','Lin','Nuit','Canard','Tuile','Sauge','Noyer','Miel','Terre'][i]); a.use_nodes=True
+ a=b.data.materials.new(['Charpente','Cedre','Chene','Enduit','Calcaire','Ardoise','Patine','Fer','Laiton','Feu','Feuille','Garance','Lin','Nuit','Canard','Tuile','Sauge','Noyer','Miel','Terre','Herbe','Violette','Granit'][i]); a.use_nodes=True
  a.diffuse_color=tuple((x/255)**2.2 for x in bytes.fromhex(h))+(1,)
  bs=a.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=a.diffuse_color;bs.inputs['Roughness'].default_value=.55;bs.inputs['Metallic'].default_value=.7 if i in (7,8) else 0
  if i==9:bs.inputs['Emission Color'].default_value=(1,.36,.065,1);bs.inputs['Emission Strength'].default_value=3
  M.append(a)
 parts={};layout=[];group='Structure'
+from mathutils import Euler
 def part(n):
- global name,objs
- name=n;objs=[]
-def box(x,y,z,w,d,h,k,r=(0,0,0),shape=0):
- if shape:b.ops.mesh.primitive_cylinder_add(vertices=shape,radius=1,depth=2)
- else:b.ops.mesh.primitive_cube_add()
- a=b.context.object;a.location=(x,y,z);a.scale=(w/2,d/2,h/2);a.rotation_euler=r;a.data.materials.append(M[k]);objs.append(a);a.select_set(False)
+ global name,verts,faces,ids
+ name=n;verts=[];faces=[];ids=[]
+def poly(v,f,k):
+ a=len(verts);verts.extend(v)
+ for face in f:
+  faces.append(tuple(a+i for i in face));ids.append(k)
+def box(x,y,z,w,d,h,k,r=(0,0,0),shape=0,top=1):
+ n=shape or 4
+ ring=[(cos(i*2*pi/n),sin(i*2*pi/n)) for i in range(n)] if shape else [(-1,-1),(1,-1),(1,1),(-1,1)]
+ mat=Euler(r).to_matrix();p=Vector((x,y,z))
+ v=[p+mat@Vector((i*w*s/2,j*d*s/2,t*h/2)) for t,s in [(-1,1),(1,top)] for i,j in ring]
+ poly(v,[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],k)
 def rod(p,q,w,k,n=0):
  v=Vector(q)-Vector(p);box(*((Vector(p)+Vector(q))/2),w,w,v.length,k,v.to_track_quat('Z','Y').to_euler(),n)
-def finish():
- b.ops.object.select_all(action='DESELECT')
- for o in objs:o.select_set(True)
- a=objs[0];b.context.view_layer.objects.active=a
- if len(objs)>1:b.ops.object.join()
- b.ops.object.transform_apply(location=True,rotation=True,scale=True)
- a.name='SM_Sauge_'+name;parts[name]=a
- be=a.modifiers.new('Chanfrein','BEVEL');be.width=.009;be.segments=1;be.limit_method='ANGLE';be.use_clamp_overlap=False
- b.ops.object.modifier_apply(modifier=be.name)
- b.ops.object.mode_set(mode='EDIT');b.ops.mesh.select_all(action='SELECT');b.ops.uv.smart_project(island_margin=.003);b.ops.object.mode_set(mode='OBJECT')
+def finish(edge=.006):
+ me=b.data.meshes.new(name)
+ me.from_pydata(verts,[],faces);me.update()
+ mats=sorted(set(ids))
+ for k in mats:me.materials.append(M[k])
+ for f,i in zip(me.polygons,ids):f.material_index=mats.index(i)
+ a=b.data.objects.new('SM_Sauge_'+name,me);S.collection.objects.link(a)
+ b.ops.object.select_all(action='DESELECT');a.select_set(True);b.context.view_layer.objects.active=a
+ parts[name]=a
+ if name=='Toiture':edge=0
+ if name=='Tapis':edge=.002
+ if edge:
+  be=a.modifiers.new('Chanfrein','BEVEL');be.width=edge;be.segments=1;be.limit_method='ANGLE';be.use_clamp_overlap=True
+  b.ops.object.modifier_apply(modifier=be.name)
+ b.ops.object.mode_set(mode='EDIT');b.ops.mesh.select_all(action='SELECT');b.ops.uv.smart_project(island_margin=.002);b.ops.object.mode_set(mode='OBJECT')
  a.select_set(False)
 def put(n,x=0,y=0,z=0,t=0,g=None):
  layout.append([n,x,y,z,t,g or group])
@@ -43,16 +55,21 @@ def done(*args):finish();put(name,*args)
 W=9.648;D=7.628;w=W/2
 part('Dalle')
 box(0,D/2,-.25,W+.35,D+.35,.36,4)
-for i in range(32):box(0,(i+.5)*D/32,-.035,W,D/32-.003,.07,random.choice([1,17,2]))
+for i in range(32):
+ for j in range(3):box((j-1)*W/3,(i+.5)*D/32,-.035,W/3-.004,D/32-.003,.07,random.choice([1,17,2]))
 done()
 part('Pan');box(0,0,1.7,W/3,.18,3.4,3);finish()
 part('Baie')
 for s in [-1,1]:
  box(s*1.14,0,1.7,.936,.18,3.4,3)
  box(s*.70,-.06,1.72,.11,.29,1.86,0)
-for z,h in [(.42,.84),(3,.8)]:box(0,0,z,1.36,.18,h,3)
+for z,h in [(.42,.84),(3,.8)]:box(0,0,z,1.344,.18,h,3)
 for z in [.84,2.6]:box(0,0,z,1.68,.44,.12,2)
 box(0,0,1.72,1.31,.03,1.7,9)
+for i in range(-2,3):
+ for j in range(4):
+  x=i*.28;z=1.03+j*.399
+  if -2<i<2:rod((x-.14,-.098,z),(x,-.098,z+.197),.015,7);rod((x,-.098,z+.197),(x+.14,-.098,z),.015,7)
 for i in range(-1,2):box(i*.32,-.05,1.72,.045,.15,1.73,7)
 for z in [1.32,1.86,2.32]:box(0,-.05,z,1.34,.15,.05,7)
 finish()
@@ -69,6 +86,10 @@ for z in [.23,1.98]:box(.72,-.06,z,1.43,.05,.1,7)
 box(.72,-.07,1.53,.5,.055,.5,8,(0,pi/4,0));box(.72,-.11,1.53,.39,.04,.39,6,(0,pi/4,0))
 for i in range(8):
  t=i*pi/4;rod((.72,-.14,1.53),(.72+.23*cos(t),-.14,1.53+.23*sin(t)),.03,8)
+for x in [.07,.24,1.2,1.37]:
+ for z in [.23,1.98]:box(x,-.097,z,.044,.044,.034,8,(pi/2,0,0),10)
+for x in [.038,1.402]:box(x,-.073,1.17,.048,.045,2.32,0)
+box(.72,-.175,1.53,.094,.094,.055,8,(pi/2,0,0),16)
 done(-.72,0,0,0,'Entree')
 part('Poignee');box(0,0,0,.11,.11,.18,8,(pi/2,0,0),12);finish();put('Poignee',.56,-.1,1.04,0,'Entree')
 for back in (False,True):
@@ -97,10 +118,18 @@ part('Pignon')
 for i in range(35):
  x=(i-17)*.276;h=2.74-abs(x)*.54;box(x,0,h/2,.276,.17,h,3)
 for i in [-3,-2,-1,0,1,2,3]:
+ if not i:continue
  x=i*1.24;h=2.72-abs(x)*.54;box(x,-.1,h/2,.15,.16,h,0)
 for d,k,y in [(1.26,0,-.21),(1.08,8,-.25),(.97,9,-.3)]:box(0,y,1.16,d,d,.1,k,(pi/2,0,0),32)
+for s in [-1,1]:
+ rod((s*.7,-.155,.21),(s*2.7,-.155,1.25),.113,0)
+ for j in range(5):box(s*(1.55+j*.24),-.15,.37,.075,.1,.76,0)
 for i in range(12):
  t=i*pi/6;rod((0,-.38,1.16),(.5*cos(t),-.38,1.16+.5*sin(t)),.04,7)
+for i in range(40):
+ t=i*pi/20
+ rod((.39*cos(t),-.403,1.16+.39*sin(t)),(.39*cos(t+pi/20),-.403,1.16+.39*sin(t+pi/20)),.024,8)
+box(0,-.415,1.16,.22,.22,.052,8,(pi/2,0,0),24)
 finish();put('Pignon',0,-.09,3.4);put('Pignon',0,D+.09,3.4,pi)
 part('Toiture')
 for s in [-1,1]:
@@ -108,7 +137,10 @@ for s in [-1,1]:
  box(s*2.7,D/2,4.71,6.17,D+1.25,.17,0,(0,t,0))
  for j in range(17):
   x=(j+.52)*.32
-  for i in range(21):box(s*x,-.5+i*.43,6.32-x*.54,.42,.424,.083,random.choice([5,13,5,14]),(0,t+s*.105,0))
+  for i in range(21+j%2):
+   depth=.43 if not j%2 or 0<i<21 else .215
+   y=-.5+i*.43-.215*(j%2)+(.1075 if i==0 and j%2 else -.1075 if i==21 else 0)
+   box(s*x,y,6.32-x*.54+random.uniform(-.008,.008),.424,depth-.004,.071,random.choice([5,13,5,14]),(0,t+s*.128,0))
  for y in [-.81,D+.81]:
   rod((0,y,6.33),(s*5.54,y,3.34),.22,1);rod((0,y-.1,6.35),(s*5.54,y-.1,3.36),.055,8)
 box(0,D/2,6.43,.29,.29,D+1.8,6,(pi/2,0,0),10)
@@ -116,26 +148,126 @@ done()
 part('Cheminee')
 for i in range(10): box(0,0,.11+i*.22,.77,.73,.219,random.choice([3,4]))
 for z in [1.85,2.23]:box(0,0,z,1,.95,.16,0)
-done(-2.9,6.6,4.46)
+done(-1.86,7,5.02)
 group='Jardin'
 part('Lanterne')
-box(0,0,.25,.25,.25,.42,9)
-for s in [-1,1]:
- for v in [-1,1]:box(.13*s,.13*v,.25,.033,.033,.46,7)
-for z in [0,.48]:box(0,0,z,.35,.35,.07,7)
-for i in range(5):box(0,0,.52+i*.04,.4-i*.078,.4-i*.078,.05,8 if i==4 else 6)
+for z,d,h,k in [(.02,.31,.05,7),(.07,.245,.04,8),(.29,.215,.41,9),(.51,.28,.05,7),(.55,.36,.04,8),(.72,.07,.12,8)]:
+ box(0,0,z,d,d,h,k,shape=8)
+box(0,0,.625,.405,.405,.14,6,shape=8,top=.2)
+for i in range(8):
+ t=i*pi/4;box(.117*cos(t),.117*sin(t),.29,.019,.019,.43,7)
+for z in [.14,.44]:box(0,0,z,.244,.244,.021,8,shape=8)
+finish(.002)
+part('Console')
+box(0,.208,.13,.14,.22,.54,0)
+box(0,0,0,.31,.44,.07,0)
+rod((0,.14,-.27),(0,-.17,-.015),.055,7)
 finish()
 part('Jardiniere')
-box(0,0,.22,1.92,.58,.44,1)
-for z in [.08,.39]:box(0,0,z,1.96,.6,.06,7)
-for i in range(48):
- x=random.uniform(-.88,.88);y=random.uniform(-.2,.2);z=random.uniform(.52,.92);rod((x,0,.4),(x,y,z),.031,10,5);box(x,y,z,.125,.1,.25,10,(random.random(),.45,0),6)
- if i%2:box(x,y,z+.13,.118,.118,.11,random.choice([11,12,15]),shape=7)
-finish()
-for s in [-1,1]:put('Lanterne',s*1.18,-.34,1.38);put('Jardiniere',s*3.22,-.53,0)
+for j in range(4):box(0,0,.066+.115*j,1.9,.56,.11,17)
+for z in [.09,.41]:box(0,0,z,1.94,.59,.041,7)
+for x in [-.84,-.43,0,.43,.84]:
+ box(x,-.29,.24,.064,.045,.45,0)
+ for z in [.09,.41]:box(x,-.32,z,.035,.035,.038,8,(pi/2,0,0),8)
+box(0,0,.47,1.95,.59,.05,2)
+box(0,0,.499,1.81,.48,.015,19)
+finish(.002)
+U=random.uniform
+def leaf(p,q,w,k):
+ p,q=Vector(p),Vector(q);v=q-p;side=v.cross(Vector((.17,-1,.27))).normalized()*w
+ mid=p+.47*v;ridge=mid+Vector((0,-w*.45,w*.35))
+ poly([p,mid+side,ridge,mid-side,q],[(0,1,2),(0,2,3),(1,4,2),(2,4,3)],k)
+part('Sauge')
+for i in range(85):
+ x=U(-.84,.84);y=U(-.18,.18);h=U(.12,.49);p=(x,y,0)
+ for j in range(5):leaf(p,(x+U(-.23,.23),y+U(-.27,.18),h*U(.45,1.1)),U(.018,.056),random.choice([10,16,20]))
+ if i%2:continue
+ q=(x+.055,y-.08,h+.098);rod(p,q,.006,16,4)
+ for j in range(6):
+  t=j*pi/3;leaf(q,(q[0]+.064*cos(t),q[1]-.027+.023*sin(t),q[2]+.057*sin(t)+.02),.023,21 if i%4 else 12)
+ box(*q,.033,.033,.035,18,shape=5)
+finish(0)
+part('Lierre')
+for j in range(8):
+ x=U(-.78,.78);p=(x,0,0)
+ for i in range(random.randint(4,13)):
+  q=(p[0]+U(-.055,.055),-.034-.014*sin(i),p[2]-.083)
+  rod(p,q,.012,16,4)
+  for s in [-1,1]:leaf(q,(q[0]+s*U(.07,.16),q[1]-U(.03,.095),q[2]-U(.04,.12)),U(.031,.076),random.choice([20,16,10]))
+  p=q
+finish(0)
+for s in [-1,1]:
+ put('Console',s*1.17,-.42,1.41);put('Lanterne',s*1.17,-.42,1.445)
+ put('Jardiniere',s*3.22,-.58,.22);put('Sauge',s*3.22,-.58,.72)
+ put('Lierre',s*3.22,-.88,.72)
 part('Marche')
-for i in range(3):box(0,-.24-i*.43,-.11-i*.14,2.7+i*.17,.46,.2,4)
-done()
+for i in range(3):
+ h=.48-i*.16
+ for j in range(3):box((j-1)*(.87+i*.09),-.36-i*.42,-.49+h/2,.864+i*.09,.43,h,4)
+finish(.018);put(name)
+part('Socle')
+for i in range(4):
+ for j in range(14):
+  x=(j-6.5)*.718
+  if abs(x)<1.36:continue
+  box(x,-.22,-.365+.237*i,.71,.24,.23,random.choice([4,22]))
+for s in [-1,1]:
+ for j in range(10):
+  for i in range(4):box(s*4.974,(j+.5)*D/10,-.365+i*.237,.2,D/10-.008,.23,random.choice([4,22]))
+ box(s*3.23,-.224,.49,3.54,.35,.094,4)
+ box(s*4.974,D/2,.49,.33,D,.094,4)
+finish(.012);put(name)
+part('Marquise')
+for s in [-1,1]:
+ rod((s*1.48,-.17,2.1),(s*1.48,-.96,2.72),.13,0)
+ box(s*1.48,-.64,2.72,.16,1.25,.17,0)
+ for i in range(5):box(s*(.19+.38*i),-.64,3.22-.089*i,.423,1.45,.077,6,(0,s*.23,0))
+ rod((0,-1.34,3.22),(s*1.93,-1.34,2.764),.132,0)
+ rod((0,-1.416,3.23),(s*1.93,-1.416,2.774),.029,8)
+ box(s*1.89,-1.34,2.68,.083,.083,.29,8,shape=8,top=.5)
+box(0,-1.204,2.78,3.81,.133,.16,0)
+box(0,-1.285,2.78,3.68,.036,.022,8)
+box(0,-1.38,2.99,.319,.105,.319,8,(0,pi/4,0));box(0,-1.448,2.99,.236,.065,.236,6,(0,pi/4,0))
+finish();put(name)
+part('Rive')
+for s in [-1,1]:
+ for y in [-.4, D+.4]:
+  box(5.32*s,y,3.32,.161,.98,.18,0)
+  rod((4.92*s,y,2.65),(5.4*s,y,3.32),.14,0)
+ for k in range(13):
+  y=k*.7-.35;box(5.19*s,y,3.31,.69,.14,.16,0)
+ box(5.47*s,D/2,3.35,.17,D+1.62,.24,0)
+ box(5.57*s,D/2,3.4,.061,D+1.66,.054,8)
+ for j in range(10):
+  rod((s*(.23+j*.5),-.975,6.17-j*.27),(s*(.23+j*.5),-.975,6.065-j*.27),.048,8,6)
+finish();put(name,0,0,0,0,'Toit')
+part('Corbeaux')
+for s in [-1,1]:
+ x=s*.67
+ box(x,-.29,.19,.12,.58,.085,0);rod((x,0,-.17),(x,-.49,.18),.085,0)
+finish()
+for s in [-1,1]:
+ put('Corbeaux',s*3.22,-.31)
+ put('Lierre',s*3.91,-.44,3.3)
+part('Rosier')
+for j in range(3):
+ p=(0,0,0)
+ for i in range(22):
+  q=(.088*sin(i*.36+j*2)+j*.086,-.02*cos(i*.4),i*.144+.144)
+  rod(p,q,.017,16,5)
+  for sign in [-1,1]:
+   leaf(q,(q[0]+sign*U(.1,.24),q[1]-U(.046,.13),q[2]+U(-.19,.04)),U(.05,.094),random.choice([20,16,10]))
+  if not (j+i)%4:
+   r=Vector(q)+Vector((0,-.086,0))
+   for l in range(5):leaf(r,r+Vector((.056*cos(l*1.257),-.03,.056*sin(l*1.257))),.024,12)
+  p=q
+finish(0);put(name,4.59,-.41,-.49)
+part('Chenet')
+for i in [-1,1]:
+ box(.37*i,0,.13,.048,.048,.26,7)
+ box(.37*i,0,.29,.082,.082,.09,8,shape=8)
+for z in [.07,.2]:box(0,0,z,1.08,.042,.034,7)
+finish();put(name,-1.86,6.64,0,0,'Sejour')
 group='Sejour'
 def legs(w,d,h):
  for s in [-1,1]:
@@ -172,10 +304,10 @@ for i in range(4):
 part('Atre')
 for s in [-1,1]:
  for j in range(5):box(.73*s,0,.127+j*.26,.33,.7,.25,4)
-box(0,0,1.34,1.95,.85,.16,0);box(0,.16,2.39,1.32,.46,1.95,4)
+box(0,0,1.34,1.95,.85,.16,0);box(0,.16,3.36,1.32,.46,3.98,4)
 for j in range(5):box((j-2)*.22,0,.13,.21,.21,.56,1,(pi/2,0,0),9)
 done(-1.86,7)
-put('Lanterne',-1.86,6.83,1.42)
+put('Lanterne',-2.56,6.8,1.455)
 group='Cuisine'
 part('Buffet');box(0,0,.49,1.85,.68,.98,1);box(0,0,1,1.96,.79,.09,4)
 for s in [-1,1]:
@@ -195,6 +327,83 @@ part('Coffre');box(0,0,.34,1.36,.74,.68,1)
 for x in [-.5,.5]:box(x,0,.35,.08,.76,.7,7)
 box(0,-.39,.53,.18,.06,.2,8);done(2.85,1.48)
 part('Couvercle');box(0,-.38,.08,1.4,.76,.16,2);done(2.85,1.86,.68)
+group='Sejour'
+part('Voute')
+box(0,.35,.64,1.22,.13,1.28,7)
+box(0,-.04,.034,1.97,1.1,.068,4)
+for j in range(11):
+ a=(j+.5)*pi/11
+ box(.676*cos(a),-.315,.738+.46*sin(a),.218,.218,.14+.05*sin(a),22 if j%2 else 4,(0,-a,0))
+for s in [-1,1]:
+ for z in [.123,1.225]:
+  box(.73*s,-.035,z,.422,.8,.123,22)
+for j in range(8):
+ box(0,.095,1.54+j*.235,1.3,.414,.229,4 if j%2 else 22)
+finish(.008);put(name,-1.86,7)
+part('Braise')
+for j in range(26):
+ x=U(-.46,.46);h=.39-abs(x)*.44+U(-.107,.11);y=U(-.254,.035)
+ skew=U(-.09,.09);sway=U(.027,.051);phase=U(-.4,.4)
+ for k in range(7):
+  t=k/6;angle=pi*2*t;rad=.076*(1-t**1.36)+.004
+  cx=x+skew*t+sway*sin(angle+phase)*t
+  cy=y+.032*sin(angle)
+  start=len(verts)
+  for l in range(6):
+   a=pi*l/3
+   verts.append((cx+rad*cos(a),cy+.6*rad*sin(a),h*t))
+  if k:
+   for l in range(6):
+    q=(l+1)%6;faces.append((start-6+l,start-6+q,start+q,start+l));ids.append(9 if k<6 else 15)
+  else:faces.append(tuple(reversed(range(start,start+6))));ids.append(9)
+ faces.append(tuple(range(start,start+6)));ids.append(15)
+finish(0);put(name,-1.86,7,.17)
+part('Cadran')
+for d,y,k in [(.75,0,0),(.66,-.045,8),(.61,-.063,6)]:
+ box(0,y,0,d,d,.055,k,(pi/2,0,0),36)
+for j in range(8):
+ a=j*pi/4;l=.27 if j%2==0 else .15
+ box(.5*l*cos(a),-.1,.5*l*sin(a),.074,.039,l,8,(0,pi/2-a,0),4,.028)
+box(0,-.131,0,.089,.089,.049,8,(pi/2,0,0),12)
+finish(0);put(name,-1.86,6.855,2.24)
+part('Lambris')
+for j in range(12):box(-.787+j*.143,0,.465,.139,.058,.93,17 if j%3 else 1)
+for z in [.112,.93]:box(0,-.027,z,1.72,.096,.092,0)
+box(0,-.035,1,1.72,.108,.055,2)
+finish()
+for j in range(4):put(name,-4.736,.97+j*1.72,0,pi/2)
+part('Vaisselier')
+for z in [0,.45]:
+ box(0,0,z,1.65,.32,.052,17)
+ for s in [-1,1]:
+  rod((s*.63,.106,z-.23),(s*.63,-.114,z),.046,0)
+for s in [-1,1]:box(s*.63,.118,.165,.086,.073,.87,0)
+finish();put(name,-4.55,5.84,1.69,pi/2,'Cuisine')
+part('Pot')
+for z,w,h,k,c in [(.025,.114,.05,14,1.44),(.103,.164,.11,14,.91),(.18,.15,.046,14,.68),(.205,.118,.021,8,1),(.219,.085,.014,7,1)]:
+ box(0,0,z,w,w,h,k,shape=16,top=c)
+finish(0)
+for j in range(6):put(name,-4.51,5.23+j*.239,1.716+.45*(j%2),0,'Cuisine')
+for j in range(3):put('Flacon',-4.52,5.23+j*.478,2.166,0,'Cuisine')
+put('Pot',-1.42,6.74,1.42)
+part('LivreOuvert')
+for s in [-1,1]:
+ box(.118*s,0,.036,.242,.31,.023,11,(0,-s*.134,0))
+ for j in range(3):box(.11*s,0,.053+j*.009,.222,.29,.008,12,(0,-s*(.16+j*.05),0))
+ for j in range(10):box(.114*s,-.108+j*.022,.08,.134,.003,.001,19,(0,-s*.26,0))
+finish(0);put(name,-3.15,3.21,.83,-.2)
+part('Tentures')
+box(0,0,0,1.98,.039,.039,8,(0,pi/2,0),10)
+for s in [-1,1]:
+ for j in range(11):
+  x=(.497+.031*j)*s
+  box(x,.04*sin(j*1.49),-.94,.046,.048,1.867+.042*cos(j),14 if j%3 else 6)
+ box(.65*s,-.031,-1.53,.39,.118,.064,8)
+finish(0)
+for s in [-1,1]:put(name,3.216*s,D-.232,2.731)
+part('Solives')
+for j in range(5):box(0,.66+j*1.52,3.325,W,.184,.198,0)
+finish();put(name,0,0,0,0,'Toit')
 os.makedirs('FBX',exist_ok=True)
 geo={}
 for n,a in parts.items():
@@ -203,7 +412,7 @@ for n,a in parts.items():
  me=a.data;me.calc_loop_triangles()
  geo[n]=[[round(c,4) for v in me.vertices for c in v.co],[c for tri in me.loop_triangles for c in (*tri.vertices,M.index(me.materials[tri.material_index]))]]
 json.dump(layout,open('layout.json','w'),indent=1)
-assert len(parts)==34 and len(layout)==79
+assert len(set(a[0] for a in layout))==len(parts)
 assert all(a.data.uv_layers and len(a.data.polygons) for a in parts.values())
 template=r"""<!doctype html><meta charset=utf-8><title>Oréa • Maison Sauge</title>
 <style>body{margin:0;background:radial-gradient(ellipse at 38% 50%,#526265,#102029 70%);color:#ffebc5;font:16px Georgia}canvas{width:calc(100% - 290px);height:100vh;touch-action:none}aside{position:absolute;right:0;top:0;width:245px;background:#102029ed;padding:20px;height:calc(100vh - 40px);overflow:auto;border-left:1px solid #ad8b59}h1{font-weight:400}small{color:#ddbf86;letter-spacing:2px}button,select{background:#203b3e;color:inherit;padding:9px;border:1px solid #997548;margin:3px;border-radius:6px;cursor:pointer}select{width:96%}button:hover{background:#387369}p{line-height:1.55;color:#b8d2cf}</style>
@@ -214,18 +423,30 @@ template=r"""<!doctype html><meta charset=utf-8><title>Oréa • Maison Sauge</t
 <div id="controls"></div>
 <button onclick="edit(a=>a[4]+=Math.PI/12)">Rotation 15°</button><button onclick="edit(a=>a[6]=((a[6]||0)+1)%5)">Teinte</button>
 <button onclick="edit(a=>a[7]=!a[7])">Masquer / Afficher</button>
-<button onclick="edit(a=>{let c=a.slice();c[1]+=.5;i=L.push(c)-1})">Dupliquer</button>
+<button id="dup" onclick="edit(a=>{if(a[0]=='Porte')return;let c=a.slice();c[1]+=.5;i=L.push(c)-1})">Dupliquer</button>
 <button onclick="if(hist.length){[L,i]=hist.pop();refresh()}">Annuler</button>
 <p id="info"></p><button onclick="save()">Exporter le plan JSON</button>
 <p>Étude 3D • placement libre sans collisions. Session temporaire.</p></aside>
 <script>
 const [G,initial,P]=DATA;
 let L=structuredClone(initial),i=0,hist=[],inside=false,az=.53,el=.45,zoom=8.5
-function edit(f){hist.push([structuredClone(L),i]);f(L[i]);refresh()}
-function door(){edit(()=>{let a=L.find(x=>x[0]=='Porte'),h=L.find(x=>x[0]=='Poignee');let t=a[4]>.1?-Math.PI/2:Math.PI/2,x=h[1]-a[1],y=h[2]-a[2];h[1]=a[1]+x*Math.cos(t)-y*Math.sin(t);h[2]=a[2]+x*Math.sin(t)+y*Math.cos(t);a[4]+=t;h[4]+=t})}
+function edit(f){
+ const before=structuredClone(L),d=L.findIndex(a=>a[0]=='Porte'),h=L.findIndex(a=>a[0]=='Poignee')
+ hist.push([before,i]);f(L[i])
+ const old=before[d],a=L[d],b=L[h],t=a[4]-old[4]
+ if(t||a[1]!=old[1]||a[2]!=old[2]||a[3]!=old[3]){
+  const x=b[1]-old[1],y=b[2]-old[2]
+  b[1]=a[1]+x*Math.cos(t)-y*Math.sin(t)
+  b[2]=a[2]+x*Math.sin(t)+y*Math.cos(t)
+  b[3]+=a[3]-old[3];b[4]+=t
+ }
+ if(a[7]!==old[7])b[7]=a[7]
+ refresh()
+}
+function door(){edit(()=>{const a=L.find(row=>row[0]=='Porte');a[8]=!a[8];a[4]+=(a[8]?1:-1)*Math.PI/2})}
 function save(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(L)]));a.download='Sauge.json';a.click()}
 for(let j=1;j<=3;j++)for(let s of [-1,1])controls.innerHTML+='<button onclick="edit(a=>a['+j+']+='+s+'*.1)">'+'XYZ'[j-1]+(s<0?' −': ' +')+'</button>'
-function refresh(){sel.innerHTML=L.map((a,j)=>'<option value="'+j+'">'+(j+1)+' · '+a[0]+' / '+a[5]+'</option>').join('');sel.value=i;draw()}
+function refresh(){sel.innerHTML=L.map((a,j)=>'<option value="'+j+'">'+(j+1)+' · '+a[0]+' / '+a[5]+'</option>').join('');sel.value=i;document.getElementById('dup').disabled=L[i][0]=='Porte';draw()}
 const gl=v.getContext('webgl'),pr=gl.createProgram()
 function shader(k,s){let a=gl.createShader(k);gl.shaderSource(a,s);gl.compileShader(a);if(!gl.getShaderParameter(a,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(a));gl.attachShader(pr,a)}
 shader(gl.VERTEX_SHADER,`attribute vec3 p,c,n; uniform vec3 pos,R,U,D,tint;uniform mat3 rot;varying vec3 col;void main(){vec3 x=rot*p+pos;gl_Position=vec4(dot(x,R),dot(x,U),dot(x,D),1.);col=c*tint*(.58+.6*max(0.,dot(rot*n,normalize(vec3(-.6,-.6,1.)))));}`)
@@ -255,7 +476,44 @@ v.onwheel=e=>{zoom=Math.min(24,Math.max(2,zoom+e.deltaY*.005));draw()};onresize=
 </script>
 """
 Path("Maison-Sauge.html").write_text(template.replace("DATA;",json.dumps([geo,layout,palette],separators=(',',':'))+";"),encoding="utf-8")
+# Procedural surface detail, Blender only. FBX uses the base slots.
+def surface(mat,i):
+ nt=mat.node_tree;bs=nt.nodes.get('Principled BSDF')
+ def node(kind,x,y):
+  o=nt.nodes.new('ShaderNode'+kind);o.location=(x,y);return o
+ def link(a,out,c,inp):nt.links.new(a.outputs[out],c.inputs[inp])
+ wood=i in [0,1,2,6,17,18,23];metal=i in (7,8)
+ tex=node('TexCoord',-1200,0);coord=node('VectorMath',-1000,0);coord.operation='MULTIPLY'
+ coord.inputs[1].default_value=((.55,14,19) if i in (2,17,23) else (17,15,.76)) if wood else (1,1,1)
+ link(tex,'Object',coord,0)
+ def noise(scale,y):
+  o=node('TexNoise',-770,y);link(coord,0,o,0);o.inputs['Scale'].default_value=scale;o.inputs['Detail'].default_value=5;o.inputs['Roughness'].default_value=.68;return o
+ coarse=noise(1.65 if wood else 4,340);fine=noise(10 if wood else 88,-90)
+ blend=node('MixRGB',-510,280);blend.inputs[0].default_value=.36;link(coarse,0,blend,1);link(fine,0,blend,2)
+ ramp=node('ValToRGB',-295,450);link(blend,0,ramp,0)
+ for e,t,mul in zip(ramp.color_ramp.elements,[.345,.65],[.19,1.63]):
+  if i==3:mul=.6+mul*.43
+  e.position=t;e.color=tuple(min(1,c*mul) for c in mat.diffuse_color[:3])+(1,)
+ link(ramp,0,bs,'Base Color')
+ bump=node('Bump',-255,-65);link(fine,0,bump,'Height');bump.inputs['Strength'].default_value=.43
+ bump.inputs['Distance'].default_value=.001 if metal else .003 if wood else .008
+ link(bump,0,bs,'Normal')
+ rough=node('MapRange',-250,-350);link(coarse,0,rough,0)
+ rough.inputs[1].default_value=.38;rough.inputs[2].default_value=.61
+ rough.inputs[3].default_value=.075 if i==23 else .23 if wood or metal else .38
+ rough.inputs[4].default_value=.45 if i==23 else .76
+ link(rough,0,bs,'Roughness')
+ if i==23:bs.inputs['Coat Weight'].default_value=.64;bs.inputs['Coat Roughness'].default_value=.09
+ if i==15:
+  bs.inputs['Emission Color'].default_value=(1,.093,.003,1);bs.inputs['Emission Strength'].default_value=.93
+ if i==9:
+  link(ramp,0,bs,'Emission Color');bs.inputs['Emission Strength'].default_value=1.65
+for i,mat in enumerate(M):surface(mat,i)
+
 for n,x,y,z,t,g in layout:
  a=parts[n].copy();S.collection.objects.link(a);a.location=(x,y,z);a.rotation_euler.z=t;a['zone']=g
 for a in parts.values():b.data.objects.remove(a,do_unlink=True)
+stats={n:len(a[1])//4 for n,a in geo.items()}
+print('SAUGE',len(parts),len(layout),sum(stats[row[0]] for row in layout))
+Path('triangles.json').write_text(json.dumps(stats,indent=2))
 b.ops.wm.save_as_mainfile(filepath=os.path.abspath('Maison-Sauge.blend'))
