@@ -6,7 +6,7 @@ plan=json.loads(Path('layout.json').read_text())
 tri=json.loads(Path('triangles.json').read_text())
 files=list(Path('FBX').glob('SM_Sauge_*.fbx'))
 assert len(files)==len(tri)==len({r[0] for r in plan})
-assert len(tri)==67 and len(plan)==146 and sum(tri[r[0]] for r in plan)<=100000
+assert len(tri)==70 and len(plan)==150 and sum(tri[r[0]] for r in plan)<=100000
 lights=json.loads(Path('lumieres.json').read_text())
 assert len(lights)==len({l['name'] for l in lights})==10
 assert all(len(l['position_m'])==3 and l['radius_m']>0 and l['power_blender']>0 for l in lights)

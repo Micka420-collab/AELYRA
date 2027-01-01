@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm')
 const page=fs.readFileSync('Maison-Sauge.html','utf8')
 const source=page.split('<script>')[1].split('</script>')[0]
 const checks=`
-if (Object.keys(G).length!==67 || L.length!==146) throw Error("Catalogue")
+if (Object.keys(G).length!==70 || L.length!==150) throw Error("Catalogue")
 for(const [id,[coords,faces,uv]] of Object.entries(G)){
  if(faces.length%4 || coords.length%3 || uv.length!==faces.length*1.5) throw Error(id)
  if(uv.some(c=>!Number.isFinite(c)||c<0||c>1)) throw Error("UV "+id)

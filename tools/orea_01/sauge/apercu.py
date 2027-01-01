@@ -6,7 +6,7 @@ import struct
 import bpy
 
 root = Path.cwd()
-target = root / 'Sauge-04.glb'
+target = root / 'Sauge-05.glb'
 if target.exists():
     raise FileExistsError(target)
 atlas = bpy.data.images.get('Matieres.png')
@@ -45,7 +45,10 @@ tints = {
 bot = bpy.data.images.get('Botanique.png')
 if not bot or not bot.packed_file:
     raise RuntimeError("Placer Botanique.png à côté de maison.py et régénérer le kit")
-image_views = [block(im.packed_file.data) for im in (atlas, bot)]
+extra = bpy.data.images.get('Rivage.png')
+if not extra or not extra.packed_file:
+    raise RuntimeError("Placer Rivage.png à côté de maison.py et régénérer le kit")
+image_views = [block(im.packed_file.data) for im in (atlas, bot, extra)]
 for mat in bpy.data.materials:
     name = mat.name
     pbr = dict(metallicFactor=.77 if name in ('Fer', 'Laiton') else 0,
@@ -54,8 +57,8 @@ for mat in bpy.data.materials:
     entry = dict(name=name, doubleSided=True, pbrMetallicRoughness=pbr)
     if name in tints:
         pbr.update(baseColorTexture=dict(index=0, texCoord=1), baseColorFactor=tints[name]+[1])
-    if name == 'Botanique':
-        pbr.update(baseColorTexture=dict(index=1, texCoord=1), baseColorFactor=[1,1,1,1])
+    if name in ('Botanique','Rivage'):
+        pbr.update(baseColorTexture=dict(index=1 if name=='Botanique' else 2, texCoord=1), baseColorFactor=[1,1,1,1])
         entry.update(alphaMode='MASK', alphaCutoff=.38)
     if name == 'Verre':
         pbr.update(baseColorFactor=[.1,.145,.16,.29], roughnessFactor=.19)
@@ -97,7 +100,7 @@ for obj in objects:
     q = obj.rotation_euler.to_quaternion()
     node['rotation'] = [q.x,q.z,-q.y,q.w]
     nodes.append(node)
-assert len(nodes)==146 and len(meshes)==67 and total<=100000
+assert len(nodes)==150 and len(meshes)==70 and total<=100000
 # Intensité artistique pour le GLB de consultation. Aucun étalonnage photométrique.
 ext = 'KHR_lights_punctual'
 lights = []
@@ -110,9 +113,9 @@ for obj in bpy.context.scene.objects:
     nodes.append(dict(name=obj.name, translation=yup(obj.location),
                       extensions={ext: dict(light=idx)}))
 assert len(lights)==10
-doc = dict(extensionsUsed=[ext], extensions={ext: dict(lights=lights)}, asset=dict(version='2.0', generator='AELYRA Sauge 04'), scene=0,
+doc = dict(extensionsUsed=[ext], extensions={ext: dict(lights=lights)}, asset=dict(version='2.0', generator='AELYRA Sauge 05'), scene=0,
            scenes=[dict(nodes=list(range(len(nodes))))], nodes=nodes,
-           meshes=meshes, materials=materials, textures=[dict(source=i) for i in range(2)],
+           meshes=meshes, materials=materials, textures=[dict(source=i) for i in range(3)],
            images=[dict(bufferView=image_view, mimeType='image/png') for image_view in image_views],
            buffers=[dict(byteLength=len(bin_data))], bufferViews=views, accessors=accessors)
 header = json.dumps(doc, separators=(',',':')).encode()

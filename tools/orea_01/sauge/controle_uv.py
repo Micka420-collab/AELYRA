@@ -38,7 +38,7 @@ def overlaps(mesh):
 
 
 meshes = [m for m in bpy.data.meshes if m.users and m.uv_layers]
-assert len(meshes) == 67
+assert len(meshes) == 70
 import json
 from pathlib import Path
 for source in json.loads(Path('lumieres.json').read_text()):
@@ -48,4 +48,4 @@ for source in json.loads(Path('lumieres.json').read_text()):
     assert abs(obj.data.energy-source['power_blender'])<1e-5
 errors = {m.name: n for m in meshes if (n := overlaps(m))}
 assert not errors, errors
-print("OK - 67 modèles, aucun recouvrement UV détecté")
+print("OK - 70 modèles, aucun recouvrement UV détecté")

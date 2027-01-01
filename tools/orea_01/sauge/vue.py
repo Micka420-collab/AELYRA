@@ -39,8 +39,8 @@ def sky():
  t=nt.nodes.new('ShaderNodeTexCoord');sep=nt.nodes.new('ShaderNodeSeparateXYZ');nt.links.new(t.outputs['Normal'],sep.inputs[0])
  ab=nt.nodes.new('ShaderNodeMath');ab.operation='ABSOLUTE';nt.links.new(sep.outputs[2],ab.inputs[0])
  r=nt.nodes.new('ShaderNodeValToRGB');nt.links.new(ab.outputs[0],r.inputs[0])
- r.color_ramp.elements[0].color=(2.62,2.28,2.055,1);r.color_ramp.elements[1].color=(.185,.389,.72,1);r.color_ramp.elements[1].position=.45
- nt.links.new(r.outputs[0],nt.nodes['Background'].inputs[0]);nt.nodes['Background'].inputs[1].default_value=.337
+ r.color_ramp.elements[0].color=(3.41,2.138,1.261,1);r.color_ramp.elements[1].color=(.102,.31,.752,1);r.color_ramp.elements[1].position=.39
+ nt.links.new(r.outputs[0],nt.nodes['Background'].inputs[0]);nt.nodes['Background'].inputs[1].default_value=.369
  noise=nt.nodes.new('ShaderNodeTexNoise');nt.links.new(t.outputs['Normal'],noise.inputs[0]);noise.inputs['Scale'].default_value=7;noise.inputs['Detail'].default_value=7;noise.inputs['Roughness'].default_value=.69
  cloud=nt.nodes.new('ShaderNodeValToRGB');nt.links.new(noise.outputs[0],cloud.inputs[0])
  cloud.color_ramp.elements[0].position=.35;cloud.color_ramp.elements[0].color=(.59,.67,.85,1)
@@ -49,16 +49,25 @@ def sky():
  nt.links.new(r.outputs[0],mix.inputs[1]);nt.links.new(cloud.outputs[0],mix.inputs[2])
  nt.links.new(mix.outputs[0],nt.nodes['Background'].inputs[0])
 sky()
-light('SUN',(-9,-5,2.4),4.28,(1,.747,.522),.057,(0,0,0))
+light('SUN',(-10,-4.9,2.87),5.06,(1,.723,.488),.069,(0,0,0))
 for s in [-1,1]:
  light('AREA',(3.22*s,.49,1.72),120,(1,.63,.35),1.45,(3.22*s,3,1))
  light('AREA',(3.22*s,7.37,1.72),145,(1,.66,.41),1.45,(3.22*s,4,1))
 light('AREA',(0,3.8,3.35),115,(1,.74,.53),4,(0,3,0))
 mat=b.data.materials['Noyer'].copy();mat.name='Quai';bs=mat.node_tree.nodes.get('Principled BSDF');bs.inputs['Coat Weight'].default_value=.8;bs.inputs['Coat Roughness'].default_value=.068
+nt=mat.node_tree
+water=nt.nodes.new('ShaderNodeTexNoise');water.inputs['Scale'].default_value=1.86
+water.inputs['Detail'].default_value=5;water.inputs['Distortion'].default_value=.54
+tc=nt.nodes.new('ShaderNodeTexCoord');nt.links.new(tc.outputs['Object'],water.inputs['Vector'])
+ramp=nt.nodes.new('ShaderNodeValToRGB')
+ramp.color_ramp.elements[0].position=.418;ramp.color_ramp.elements[1].position=.619
+nt.links.new(water.outputs[0],ramp.inputs[0]);nt.links.new(ramp.outputs[0],bs.inputs['Coat Weight'])
 for node in mat.node_tree.nodes:
- if node.type=='TEX_NOISE':node.inputs['Scale'].default_value*=.44
- if node.type=='BUMP':node.inputs['Distance'].default_value*=.34
-light('AREA',(-7,-3,3.8),520,(1,.78,.56),4.8,(0,-5,-.4))
+ if node.type=='TEX_NOISE':node.inputs['Scale'].default_value*=.69
+ if node.type=='BUMP':node.inputs['Distance'].default_value*=.27
+# Contre-jour venant de la passe et gouttes sur les planches.
+light('AREA',(-7,1.3,4.1),1360,(1,.685,.396),3.29,(0,-2.5,-.4))
+light('AREA',(-7,-3,3.8),720,(1,.78,.56),4.8,(0,-5,-.4))
 for j in range(43):
  for i in range(5):cube(((i-2)*4.46+.76*(j%4-2),-10+j*.307,-.556+U(-.004,.004)),(4.451,.297,.13),'Quai',.005)
 cube((0,5,-.57),(15,10,.14),'Noyer')
@@ -111,11 +120,11 @@ def maple(p,size,tilt):
   fs.append((offset,offset+1+k,offset+1+(k+1)%10));colors.append(color)
 for i in range(6):
  p=(9.15,-4,4.5+.23*i);q=(U(5.41,7.42),U(-6,-2.36),U(4.42,5.82));branch(p,q,.043)
- for k in range(125):maple(Vector(p).lerp(Vector(q),U(.3,.96))+Vector((U(-.42,.42),U(-.49,.49),U(-.42,.45))),U(.071,.145),U(-1.5,1.5))
+ for k in range(24):maple(Vector(p).lerp(Vector(q),U(.3,.96))+Vector((U(-.42,.42),U(-.49,.49),U(-.42,.45))),U(.071,.145),U(-1.5,1.5))
  for j in range(4):
   end=Vector(q)+Vector((U(-1.28,.43),U(-1,1),U(-.46,.85)))
   branch(q,end,.021)
-  for k in range(134):maple(end+Vector((U(-.82,.82),U(-.8,.8),U(-.44,.44))),U(.055,.144),U(-1.66,1.66))
+  for k in range(19):maple(end+Vector((U(-.82,.82),U(-.8,.8),U(-.44,.44))),U(.055,.144),U(-1.66,1.66))
 for j in range(88):maple((U(1,6.5),U(-7,-.9),-.481),U(.032,.086),.021)
 me=b.data.meshes.new('Erable');me.from_pydata(vs,[],fs)
 for rgb in [(.33,.031,.009,1),(.62,.094,.017,1),(.145,.012,.007,1)]:
@@ -124,6 +133,21 @@ for rgb in [(.33,.031,.009,1),(.62,.094,.017,1),(.145,.012,.007,1)]:
  bs.inputs['Emission Color'].default_value=rgb;bs.inputs['Emission Strength'].default_value=.21;me.materials.append(leaf)
 for face,col in zip(me.polygons,colors):face.material_index=col
 S.collection.objects.link(b.data.objects.new('Erable',me))
+# Les rameaux masqués partagent la planche du petit érable.
+if b.data.materials.get('Rivage'):
+ tree=b.data.materials['Rivage']
+ vs=[];fs=[];uvs=[]
+ for j in range(119):
+  origin=Vector((U(5.38,7.78),U(-5.4,-3.21),U(4.6,6.52)))
+  d=Vector((U(-.9,-.17),U(-.35,.35),U(-.88,-.43)))
+  side=Vector((U(.34,.693),U(-.47,.47),-.276))
+  q=len(vs)
+  vs.extend([origin-side,origin+side,origin+side+d,origin-side+d])
+  fs.append((q,q+1,q+2,q+3));uvs.extend([(.004,.504),(.496,.504),(.496,.996),(.004,.996)])
+ me=b.data.meshes.new('Rameaux');me.from_pydata(vs,[],fs);me.materials.append(tree)
+ uv=me.uv_layers.new(name='Matiere')
+ for j,u in enumerate(uvs):uv.data[j].uv=u
+ S.collection.objects.link(b.data.objects.new('Rameaux',me))
 for row in range(3):
  mat=b.data.materials.new('Falaise');mat.use_nodes=True;shader=mat.node_tree.nodes.get('Principled BSDF')
  shader.inputs['Base Color'].default_value=(.105,.145,.2,1);shader.inputs['Emission Color'].default_value=(.405,.444,.512,1);shader.inputs['Emission Strength'].default_value=.69-.109*row
@@ -180,8 +204,8 @@ def skiff(x,y,t):
 skiff(-38,32,-.32)
 b.ops.object.camera_add();c=b.context.object;S.camera=c
 c.data.dof.use_dof=True;c.data.dof.aperture_fstop=3.5
-light('AREA',(4.76,-4,4.2),264,(.56,.74,1),4.4,(2,-.25,1.4))
-views={'Jardin':((-1.14,-3.598,1.18),(-3.59,-.41,.844),49),'Facade':((5.76,-15.86,1.65),(-.41,.12,2.55),39),'Seuil':((1.77,-5.64,1.43),(0,-.2,1.36),35),'Salle':((.05,1.16,1.49),(-2.49,5.37,1.36),28)}
+light('AREA',(4.76,-4,4.2),339,(.56,.74,1),4.4,(2,-.25,1.4))
+views={'Quai':((3.26,-5.08,.97),(5.118,-1.16,.232),39),'Jardin':((-1.86,-5.066,1.158),(-3.971,-.729,.606),44),'Facade':((6.01,-16.13,2.08),(-.32,.12,2.49),39),'Seuil':((1.77,-5.64,1.43),(0,-.2,1.36),35),'Salle':((.05,1.16,1.49),(-2.49,5.37,1.36),28)}
 # Réduction du bruit en préservant les contours sur les vues de contrôle.
 S.use_nodes=True
 compo=S.node_tree
