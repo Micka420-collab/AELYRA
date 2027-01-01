@@ -24,12 +24,12 @@ L’acteur est un assemblage de présentation sans collisions. Ses dix lumières
 ## Ouvrir la version livrée
 
 - Dans l’archive privée, ouvrir Sauge_export/Maison-Sauge.blend pour les matériaux Blender et les instances liées.
-- Sauge_export/Sauge-05.glb intègre trois textures, les placements, les teintes et deux canaux UV. Cet aperçu emploie des matériaux simplifiés. Le relief procédural, le ciel, le soleil et les éclairages de présentation et le décor de présentation se trouvent dans le flux Blender.
+- Sauge_export/Sauge-05.glb intègre trois textures, les placements, les teintes et deux canaux UV. Cet aperçu emploie des matériaux simplifiés. Blender ajoute le relief procédural. Le script vue.py crée le ciel, le soleil, les éclairages complémentaires et le décor de présentation.
 - Dans Sauge_export/Maison-Sauge.html, basculer en vue intérieure et choisir une pièce dans la liste. Les commandes déplacent de 10 cm, tournent de 15°, changent la teinte ou masquent la sélection. Le battant entraîne sa poignée. Les meubles composés restent des pièces libres. Le plan JSON exporté peut comporter trois champs supplémentaires, la teinte, le masquage et l’ouverture de la porte. L’atelier local ne recharge pas le plan et n’écrit aucune sauvegarde de joueur. Ne jamais utiliser un plan client comme autorité serveur.
 
 ## Régénérer dans un répertoire vide hors du dépôt
 
-Les fichiers Matieres.png, Botanique.png et Rivage.png sont fournis dans l’archive privée uniquement. Placer les deux à côté de maison.py. Sans ces planches, le générateur utilise des matériaux et des feuilles de repli. La création du GLB nécessite les trois planches. Ne pas publier les sorties binaires.
+Les fichiers Matieres.png, Botanique.png et Rivage.png sont fournis dans l’archive privée uniquement. Placer les trois PNG à côté de maison.py. Sans ces planches, le générateur utilise des matériaux et des feuilles de repli. La création du GLB nécessite les trois planches. Ne pas publier les sorties binaires.
 
 Lancer chaque commande dans un processus distinct. La génération réinitialise la scène du processus et refuse de remplacer un dossier Sauge_export existant. Les scripts ont été testés sur Blender 4.3.2 et Node 24.
 
@@ -54,7 +54,7 @@ Le rendu remplace les PNG portant le nom des vues choisies. Pour un essai rapide
 
 Les scripts Unreal vérifient le nom du projet de travail AelyraOrea-Astra et utilisent uniquement ses dossiers Astra. Sur cette machine les fichiers sont déjà importés. La procédure ci-dessous sert à la reconstruction dans une copie propre avec les extensions Python et Editor Scripting déjà actives. Attendre un créneau libre avant de lancer Unreal. Laisser les processus des autres agents intacts.
 
-1. Copier le répertoire FBX et les JSON issus du même export dans Saved/Sauge-05/Kit avec les trois PNG de matières. Copier les quatre scripts unreal_*.py dans Saved/Sauge-05. Les noms et les empreintes des fichiers sont contrôlés par le script d’import.
+1. Copier le répertoire FBX et les JSON issus du même export dans Saved/Sauge-05/Kit avec les trois PNG de matières. Copier les quatre scripts dont le nom commence par unreal_ dans Saved/Sauge-05. Les noms et les empreintes des fichiers sont contrôlés par le script d’import.
 2. Exécuter unreal_sauge.py en commandlet Python, puis unreal_matieres.py avec le rendu actif. Les chemins cibles sont /Game/Orea/Astra/Sauge05 et /Game/Orea/Astra/Mat/Sauge05. Exécuter unreal_controle.py dans un autre processus pour relire les ressources depuis le disque. Exécuter unreal_assemblage.py deux fois, pour la construction puis la vérification à froid. Il vérifie un Blueprint déjà présent sans le remplacer. Chaque commande ci-dessous suppose que $projet et $editeur sont les chemins absolus du .uproject et de UnrealEditor-Cmd.exe.
 
 ```powershell
@@ -96,7 +96,7 @@ Géométrie originale générée pour AELYRA. Trois planches privées de 1 254 �
 | Botanique.png | 8af96e6542798793a4cde182b74b79588cd07e8186c08c62beadb6ec59ce04a1 |
 | Rivage.png | 2926f2d779e653703dcc6834eb098fe4f686d473f86e222a3c845af0861a2508 |
 
-Chaque quadrant mesure environ 627 pixels de côté. Les propriétés physiques sont simulées dans Blender et restent à valider avant production, tout comme les droits commerciaux. Aucun modèle de jeu tiers incorporé.
+Chaque quadrant mesure environ 627 pixels de côté. Les propriétés optiques sont simulées dans Blender. Leur validation et celle des droits commerciaux restent à faire avant production. Aucun modèle de jeu tiers incorporé.
 
 Le contrôle FBX vérifie la largeur de la dalle, le pivot de la porte, l’origine du conduit, le nombre et l’aire des triangles ainsi que les deux canaux UV. Aucun recouvrement détecté sur le canal 0 des 70 maillages Blender, avec une tolérance de 1e-7 unité UV. Le test Node vérifie la position et le masquage des sources lumineuses, les tableaux, le déplacement de la poignée, la rotation, l’ouverture, la fermeture, le masquage et l’annulation sans afficher WebGL. Le GLB a été réimporté dans une scène vide.
 
