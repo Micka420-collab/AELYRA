@@ -1,0 +1,28 @@
+{
+  "mission": "La page d'accueil du dépôt",
+  "priorite": 6,
+  "responsable": "Refaire un README incroyable",
+  "etat": "Testé avec limitations",
+  "visible": false,
+  "preuves": [
+    {
+      "controle": "Readme validation"
+    },
+    {
+      "relecture": 40,
+      "par": "Relire tout le code d'AELYRA"
+    }
+  ],
+  "limites": [
+    "L'outil d'origine du tableau de la cité reste à préciser."
+  ],
+  "suite": [
+    "Montrer de vraies captures du quai photoréaliste dès qu'elles existent, et remettre les nombres à jour."
+  ],
+  "dossiers": [
+    "README.md",
+    "docs/readme",
+    "tools/readme",
+    "tests/readme"
+  ]
+}
