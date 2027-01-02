@@ -64,7 +64,7 @@ def atlas(taille=2048, graine=11) -> np.ndarray:
             touffes = g.uniform(0.12, 0.88, 7)
             for k in range(nb):
                 prof = (k + 1) / nb
-                u0 = np.clip(g.normal(0.5, 0.26), 0.02, 0.98)
+                u0 = g.beta(1.45, 1.45) * 0.96 + 0.02                # les bords s'effilent : des cheveux tassés au bord y traçaient un trait, et la mèche devenait une planche
                 but = touffes[np.argmin(np.abs(touffes - u0))]
                 serre = g.uniform(*{"dense": (0.08, 0.55), "barbe": (-0.25, 0.20), "poil": (0.0, 0.3)}.get(genre, (0.25, 0.85)))
                 fin = 1 - g.power(3.0) * (1 - tenue) if g.random() < 0.8 else g.uniform(tenue * 0.6, 1)
@@ -237,19 +237,23 @@ def racines(v, t, densite, nombre, graine=1, tirages=14, lis=None):
 
 
 # ---- la pousse -------------------------------------------------------------------------------------------
-def pousse(p, n, champ: Champ, direction, longueur, segments, ecart, raideur=0.6, poids=0.0, bruit=0.12, graine=3, colle=0.0, onde=(0.0, 1.0), disperse=0.4):
-    """Trajets (m, segments + 1, 3). `direction(p, n, s)` : coiffage voulu ; `ecart(s)` : distance à la peau ; `colle` : retour vers la peau."""
+def pousse(p, n, champ: Champ, direction, longueur, segments, ecart, raideur=0.6, poids=0.0, bruit=0.12, graine=3, colle=0.0, onde=(0.0, 1.0), disperse=0.4, serre=0.0, souple=0.0):
+    """Trajets (m, segments + 1, 3). `direction(p, n, s)` : coiffage voulu ; `ecart(s)` : distance à la peau ; `colle` : retour vers la peau.
+
+    `serre` : de 0 à 1, des pas plus courts à la racine, là où le crâne tourne ; `souple` : arrondit les coudes du trajet."""
     g = np.random.default_rng(graine)
     m = len(p)
     L = np.broadcast_to(np.asarray(longueur, float), (m,))
-    pas = (L / segments)[:, None]
+    w = np.linspace(1 - serre, 1 + serre, segments)
+    w = w / w.sum()
+    fait = np.concatenate([[0.0], np.cumsum(w)])
     ecs = np.broadcast_to(np.asarray(g.uniform(1 - disperse, 1 + disperse, m)), (m,))
     d = unitaire(direction(p, n, 0.0) + 0.55 * n)
     q = p - 0.12 * n
     tr = [q.copy()]
     derive = g.normal(0, bruit, (m, 3))
     for i in range(1, segments + 1):
-        s = i / segments
+        s, pas = fait[i], (L * w[i - 1])[:, None]
         nn = champ.pente(q + 0.01)
         but = direction(q, nn, s)
         but = but - np.minimum((but * nn).sum(1, keepdims=True), 0) * nn
@@ -263,8 +267,14 @@ def pousse(p, n, champ: Champ, direction, longueur, segments, ecart, raideur=0.6
         d = unitaire(q - tr[-1])
         tr.append(q.copy())
     tr = np.stack(tr, 1)
+    if souple:
+        d = gaussian_filter1d(tr, souple, axis=1, mode="nearest") - tr
+        tr = tr + d * np.clip(np.arange(segments + 1) / 2.0, 0, 1)[None, :, None]
+        plat = tr[:, 2:].reshape(-1, 3)
+        e = champ.lit(plat)
+        tr[:, 2:] = (plat + champ.pente(plat) * np.clip(0.15 - e, 0, 1.0)[:, None]).reshape(m, -1, 3)
     if onde[0]:
-        s = np.linspace(0, 1, segments + 1)
+        s = fait
         ph = g.uniform(0, 2 * np.pi, m)
         lat = unitaire(np.cross(tr[:, -1] - tr[:, 0], n))
         tr += (onde[0] * np.sin(2 * np.pi * s[None] * (L / onde[1])[:, None] + ph[:, None]) * np.clip(s * 3, 0, 1))[..., None] * lat[:, None]
@@ -310,7 +320,8 @@ def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.7
     a = g.normal(0, penche, m)[:, None, None]
     o = np.cross(b, t)
     b2, o2 = b * np.cos(a) + o * np.sin(a), o * np.cos(a) - b * np.sin(a)
-    s = np.linspace(0, 1, k)
+    s = np.concatenate([np.zeros((m, 1)), np.cumsum(np.linalg.norm(np.diff(tr, axis=1), axis=2), axis=1)], 1)
+    s = s / np.maximum(s[:, -1:], 1e-6)                         # l'image suit la longueur vraie : des pas inégaux ne l'étirent pas
     l = L[:, None] * np.interp(s, [0, 0.35, 1], [racine, 1.0, pointe])
     bords = (-0.5, 0.0, 0.5) if trois else (-0.5, 0.5)
     nc = len(bords)
@@ -324,11 +335,11 @@ def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.7
     u = np.stack([(u0 + marge) + (e + 0.5) * (u1 - u0 - 2 * marge) for e in bords], 1)
     uv = np.empty((m, k, nc, 2))
     uv[..., 0] = u[:, None]
-    uv[..., 1] = ((vmin + s * (vmax - vmin)) * V_MECHES * 0.995)[None, :, None]
+    uv[..., 1] = ((vmin + s * (vmax - vmin)) * V_MECHES * 0.995)[..., None]
     i = np.arange(m * k * nc).reshape(m, k, nc)
     f = np.stack([i[:, :-1, :-1], i[:, :-1, 1:], i[:, 1:, 1:], i[:, 1:, :-1]], -1).reshape(-1, 4)
     nu = np.broadcast_to((0.5 + nuance * (g.random(m) - 0.5))[:, None, None], (m, k, nc))
-    return Meches(x.reshape(-1, 3), f, uv.reshape(-1, 2), nrm.reshape(-1, 3), nu.reshape(-1).copy(), np.broadcast_to(s[None, :, None], (m, k, nc)).reshape(-1).copy())
+    return Meches(x.reshape(-1, 3), f, uv.reshape(-1, 2), nrm.reshape(-1, 3), nu.reshape(-1).copy(), np.broadcast_to(s[..., None], (m, k, nc)).reshape(-1).copy())
 
 
 def lumiere(M: Meches, rayon=0.75, opacite=0.75) -> np.ndarray:
@@ -485,7 +496,7 @@ def natte(depart, champ, longueur=30.0, rayon=1.25, graine=7, vers_=(0, 0.6, -0.
     return M, c
 
 
-def long(v, t, vis: Visage, champ, nombre=760, longueur=30.0, raie=1.5, genre="dense", graine=8, onde=(0.0, 1.0)) -> Meches:
+def long(v, t, vis: Visage, champ, nombre=660, longueur=30.0, raie=1.5, genre="dense", graine=8, onde=(0.0, 1.0)) -> Meches:
     """Cheveux lâchés, raie décalée, qui tombent sur les épaules (le champ doit contenir les vêtements).
 
     Des mèches étroites, de tons voisins : deux fois plus larges, elles pendent comme des planches."""
@@ -515,8 +526,8 @@ def long(v, t, vis: Visage, champ, nombre=760, longueur=30.0, raie=1.5, genre="d
 
     z = (p[:, 2] - c[2]) / 11.0
     L = np.clip(longueur + 9.0 * z, 9, None) * g.uniform(0.86, 1.08, len(p))
-    tr = pousse(p, n, champ, d, L, 12, lambda s: 0.25 + 0.5 * min(2.5 * s, 1.0), raideur=0.55, poids=0.35, bruit=0.05, graine=graine, colle=0.5, onde=onde)
-    return _deux(tr, 1.9 * g.uniform(0.75, 1.25, len(p)), genre, lis, champ, c, graine, penche=0.16, pointe=0.85, trois=False, nuance=0.35, galbe=0.25)
+    tr = pousse(p, n, champ, d, L, 13, lambda s: 0.25 + 0.5 * min(2.5 * s, 1.0), raideur=0.55, poids=0.35, bruit=0.05, graine=graine, colle=0.5, onde=onde, serre=0.55, souple=0.9)
+    return _deux(tr, 1.9 * g.uniform(0.75, 1.25, len(p)), genre, lis, champ, c, graine, penche=0.16, pointe=0.85, trois=False, nuance=0.28, galbe=0.12, vmin=0.05)
 
 
 def tresses(v, t, vis: Visage, champ, noeud, rangs=11, rayon=0.42) -> Meches:

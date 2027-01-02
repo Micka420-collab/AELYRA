@@ -345,25 +345,6 @@ def liens(m: Mesures, champ: Champ, z: float, large=1.7, bouts=(25.0, 20.0)) -> 
     return reunit("liens", *pieces)
 
 
-def sacoche(m: Mesures, champ: Champ, z: float, angle=-62.0, taille=(7.5, 3.4, 8.5), descend=9.0) -> Coque:
-    """Sacoche de cuir pendue à la ceinture, avec son rabat."""
-    from .vestiaire import rayon_libre
-    w = np.radians(angle)
-    d = np.array([np.sin(w), -np.cos(w), 0.0])
-    c = m.milieu(z) - [0, 0, descend]
-    zs = np.linspace(-taille[2], taille[2], 5)
-    r = max(rayon_libre(champ, (c + [0, 0, k])[None], d[None], 0.4, m.depart(z + k, d[None]))[0] for k in zs)
-    lat = np.array([np.cos(w), np.sin(w), 0.0])
-    R = np.column_stack([lat, d, [0, 0, 1.0]])
-    if np.linalg.det(R) < 0:
-        R[:, 0] *= -1
-    corps = boite("sac", (taille[0], taille[1], taille[2]), 0.45)
-    corps.x[:, 1] *= 1 + 0.18 * np.clip(-corps.x[:, 2] / taille[2], -1, 1)
-    rabat = boite("rabat", (taille[0] * 1.06, taille[1] * 1.16, taille[2] * 0.52), 0.42)
-    rabat.x[:, 2] += taille[2] * 0.56
-    return reunit("sacoche", corps.deplace(R, c + (r + taille[1]) * d), rabat.deplace(R, c + (r + taille[1]) * d))
-
-
 # ---- sur la tête et au cou ---------------------------------------------------------------------------------
 def crane(tete: np.ndarray, incline=0.0):
     """Centre et repère du crâne : (centre, avant, gauche, haut). `incline` : pente vers l'arrière, en degrés."""
@@ -568,19 +549,35 @@ def boucle(c, r, z, large=4.2, epais=0.38, rayon=0.30):
 
 
 # ---- cols et poignets ----------------------------------------------------------------------------------------
-def col(bord, m: Mesures, champ: Champ, haut=3.0, ep=0.24, rabat=0.0, baille=1.3, pointe=0.5, fronce=0.0, ecart=0.55, pas=1.0, nom="col"):
+def col(bord, m: Mesures, champ: Champ, haut=3.0, ep=0.24, rabat=0.0, baille=1.3, pointe=0.5, fronce=0.0, ecart=0.55, pas=1.0, clos=False, galbe=0.0, nom="col"):
     """Col monté sur une encolure. `bord` : ses points, du devant gauche au devant droit en passant par la nuque.
 
-    `rabat` : longueur rabattue ; `baille` : ce que les bouts s'écartent du cou ; `fronce` : ruché. Renvoie (coque, hauteur de 0 à 1, rang du bord).
+    `rabat` : longueur rabattue ; `baille` : ce que les bouts s'écartent du cou ; `fronce` : ruché ; `clos` : une collerette sans
+    ouverture, dont le premier et le dernier point du bord sont les mêmes ; `galbe` : ce qu'elle bouffe entre ses deux coutures.
+    Renvoie (coque, hauteur de 0 à 1, rang du bord).
     """
     from .patrons import longueur, repartit
     from .vestiaire import rayon_libre
     n = max(int(longueur(bord) / (pas if not fronce else 0.35)), 16)
-    b = gaussian_filter1d(repartit(bord, n), 1.5 / (pas if not fronce else 0.35), axis=0, mode="nearest")
+    large, b = 1.5 / (pas if not fronce else 0.35), repartit(bord, n)
+    if clos:                                                    # le tour se lisse en rond : aucune marche à la jonction
+        b = gaussian_filter1d(b[:-1], large, axis=0, mode="wrap")
+        b = np.concatenate([b, b[:1]])
+    else:
+        b = gaussian_filter1d(b, large, axis=0, mode="nearest")
     s = np.linspace(0, 1, n + 1)
-    dist = np.minimum(s, 1 - s) * longueur(b)
+    dist = np.full(n + 1, 99.0) if clos else np.minimum(s, 1 - s) * longueur(b)
     c0, c1 = m.os("neck_01"), m.os("head")
-    pli = fronce * np.sin(2 * np.pi * s * longueur(b) / 1.25 + 0.8 * np.sin(9 * s)) if fronce else np.zeros(n + 1)
+    ondes = longueur(b) / (2.3 if clos else 1.25)
+    pli = np.zeros(n + 1)
+    if fronce:
+        pli = fronce * np.sin(2 * np.pi * s * (round(ondes) if clos else ondes) + 0.8 * np.sin(2 * np.pi * s if clos else 9 * s))
+
+    def lisse(x):
+        if not clos:
+            return gaussian_filter1d(x, 1.2, mode="nearest")
+        x = gaussian_filter1d(x[:-1], 1.2, mode="wrap")
+        return np.append(x, x[0])
 
     def rang(t, plus=0.0):
         zz = b[:, 2] + haut * t - 0.25 * (t == 0)
@@ -589,7 +586,7 @@ def col(bord, m: Mesures, champ: Champ, haut=3.0, ep=0.24, rabat=0.0, baille=1.3
         rb = np.linalg.norm(d, axis=1)
         d = d / rb[:, None]
         rn = rayon_libre(champ, cen, d, ecart, 18.0)
-        rr = gaussian_filter1d(rn + np.maximum(rb - rn, 0) * (1 - t) ** 1.5, 1.2, mode="nearest") + baille * np.exp(-(dist / 3.2) ** 2) * t + pli * (0.25 + t)
+        rr = lisse(rn + np.maximum(rb - rn, 0) * (1 - t) ** 1.5) + baille * np.exp(-(dist / 3.2) ** 2) * t + (pli * (0.25 + t) if not clos else pli * np.sin(np.pi * t)) + galbe * np.sin(np.pi * t)
         return cen * [1, 1, 0] + zz[:, None] * [0, 0, 1.0] + d * (np.maximum(rr, rn) + plus)[:, None], d
 
     ts = [0.0, 0.25, 0.5, 0.75, 0.94]

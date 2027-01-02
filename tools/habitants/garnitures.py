@@ -135,7 +135,17 @@ class Brin:
     gros: bool                    # encore visible au deuxième niveau de détail
     bloc: np.ndarray              # (n,) ce qui se soulève d'une pièce : un bouton ne se plie pas
     w: np.ndarray | None = None   # poids imposés, sinon ceux de l'étoffe
-    ombre: np.ndarray | None = None
+    libre: bool = False           # posé dans l'espace et non sur une étoffe : `d` est alors sa place (une boucle d'oreille)
+
+
+@dataclass
+class Point:
+    """Un endroit de la tenue, ou de la tête, où accrocher un objet rigide ; ses axes : côté, dehors, haut."""
+    rang: int
+    p: np.ndarray                 # (3,)
+    R: np.ndarray                 # (3, 3) en colonnes
+    w: np.ndarray                 # (os,) poids
+    s: np.ndarray | None = None   # triangle qui le porte ; rien pour la tête
 
 
 @dataclass
@@ -296,6 +306,8 @@ class Mercier:
             tour = 2 * np.pi * float(r.max())
             ech = min(5.6 / max(ab[-1], 1e-6), 1.0)
             tex = c.uv(np.repeat(0.06 + ab * ech / 6.4, seg + 1), np.tile(0.1 + 0.8 * psi / (2 * np.pi) * min(tour / 5.0, 1.0), k))
+        elif nom == "perles":                                   # chaque perle se dessine devant, et en miroir derrière ; entre elles, on voit le jour
+            tex = PLAN[nom].uv(np.repeat(ab / mercerie.LONG, seg + 1), np.tile(1 - np.abs(1 - psi / np.pi), k))
         else:
             tex = PLAN[nom].uv(np.repeat(ab / (2 * np.pi * float(r.mean()) * mercerie.LONG) * tendu, seg + 1), np.tile(psi / (2 * np.pi), k))
         i = np.arange(k * (seg + 1)).reshape(k, seg + 1)
@@ -329,12 +341,37 @@ class Mercier:
         m = len(chemin)
         self.tube(a.rang, p + n * 0.12 + chemin, np.repeat(s, m, 0), np.repeat(b, m, 0), rayon, teinte, nom, base=np.repeat(p, m, 0), w=None if w is None else np.repeat(np.atleast_2d(w), m, 0), **k)
 
+    def coque(self, pt: Point, q, nom, teinte=NEUTRE, gros=True, w=None, double=False):
+        """Un petit objet modelé (`formes.Coque`, cm) dans le repère d'un point. `nom` : une matière de la planche, ou l'un de ses dessins."""
+        t = np.concatenate([q.f[:, [0, 1, 2]], q.f[:, [0, 2, 3]]])
+        x = q.x
+        _, i = np.unique(np.round(x, 3), axis=0, return_inverse=True)
+        i = i.reshape(-1)
+        j = i[t]
+        t = t[(j[:, 0] != j[:, 1]) & (j[:, 1] != j[:, 2]) & (j[:, 2] != j[:, 0])]
+        f = np.cross(x[t[:, 1]] - x[t[:, 0]], x[t[:, 2]] - x[t[:, 0]])
+        n = np.zeros((i.max() + 1, 3))
+        for k in range(3):
+            np.add.at(n, i[t[:, k]], f)
+        n = unitaire(n[i] + 1e-12)
+        u = q.uv - q.uv.min(0)
+        if nom in mercerie.CASES:
+            u = u / np.maximum(np.ptp(q.uv, axis=0), 1e-6)
+            tex = PLAN[nom].uv(u[:, 0], 1 - u[:, 1])
+        else:
+            u = 0.06 + u * np.minimum(5.6 / np.maximum(np.ptp(q.uv, axis=0), 1e-6), 1.0) / 6.4
+            tex = PLAN[nom].uv(u[:, 0], u[:, 1])
+        m, libre = len(x), pt.s is None
+        d, s = x @ pt.R.T, np.zeros((m, 3), int) if libre else np.repeat(pt.s[None], m, 0)
+        W = np.repeat(np.atleast_2d(pt.w if w is None else w), m, 0) if w is None or np.ndim(w) == 1 else w
+        self.brins.append(Brin(pt.rang, s, np.full((m, 3), 1 / 3), d + (pt.p if libre else 0), unitaire(n @ pt.R.T), tex, t, teinte, gros, np.zeros(m, int), W, libre))
+
     # ---- le tout ------------------------------------------------------------------------------------------------
     def morceau(self, couches: list[Couche], legers: dict, marge=3.5) -> Morceau | None:
         """Tout en un maillage ; uv1.x vaut 1 pour ce qui se voit encore au deuxième niveau. `legers` : triangles allégés par couche, pour s'y poser exactement."""
         from tools.personnages.rayons import Tireur
         sol = {}
-        for k in {b.rang for b in self.brins}:
+        for k in {b.rang for b in self.brins if not b.libre}:
             c = couches[k]
             if k not in legers or not len(legers[k]):
                 continue
@@ -344,6 +381,11 @@ class Mercier:
             sol[k] = (Tireur(c.x.astype(np.float64), c.soude[legers[k]]), vu.astype(float), c.jour if c.jour is not None else np.ones(len(c.x)), normales(c.x, c.ts))
         fin = None
         for br in self.brins:
+            if br.libre:
+                col = np.column_stack([np.tile(np.sqrt(np.clip(br.teinte, 0, 1)), (len(br.d), 1)), np.ones(len(br.d))])
+                m = Morceau(br.d, br.n, br.uv, np.tile([float(br.gros), 0.0], (len(br.d), 1)), col, br.w, br.t).compact()
+                fin = m if fin is None else fin + m
+                continue
             if br.rang not in sol:
                 continue
             tir, vu, jour, nc = sol[br.rang]

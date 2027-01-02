@@ -73,10 +73,11 @@ def peint(e, graine):
                     col *= 1 - (0.5 * k)[..., None] * np.array([0.0, 0.10, 0.10])
                 # l'ongle : une plaque arrondie, posée dans sa gouttière
                 la, lo = 0.74 * demi, 0.86 * min(1.12 * demi * 2 * 0.62, 1.25)
-                zone = doigt & (s > L - 2.2 * lo - 0.3) & (up > 0.05)
-                k = np.clip(gaussian_filter(zone.astype(float), 2.0) * 1.1, 0, 1)[..., None]
-                col += k * (0.35 * col + 0.65 * (0.5 * flou[z] + 0.5 * moy) - col)      # efface l'ongle flou de la photo
-                r_ *= 1 - 0.8 * k[..., 0]
+                zone = doigt & (s > L - 2.5 * lo - 0.3) & (up > 0.0)
+                k = np.clip(gaussian_filter(zone.astype(float), 2.0) * 1.15, 0, 1)[..., None]
+                grain = col - np.dstack([gaussian_filter(col[..., i], 1.6) for i in range(3)])
+                col += k * (0.45 * flou[z] + 0.55 * moy + 0.6 * grain - col)            # efface l'ongle flou de la photo, garde son grain
+                r_ *= 1 - 0.9 * k[..., 0]
                 v = (s - (L - 0.10 - lo / 2)) / (lo / 2)                       # -1 à la racine, 1 au bord libre
                 u = h / (la * (1 - 0.10 * np.clip(v, 0, 1)))
                 rond = (np.abs(u) ** 3.2 + np.abs(v) ** 3.6) ** (1 / 3.4)     # 1 sur le contour
@@ -113,9 +114,9 @@ def peint(e, graine):
                     w_ -= (w_ @ dos)[..., None] * dos
                     dist = np.linalg.norm(w_, axis=-1).min(1)
                     veine = np.zeros(m.shape)
-                    veine[y, xx] = np.exp(-(dist / 0.13) ** 2) * k0[y, xx]
-                    r_ += 0.085 * min(fort, 1.0) * veine
-                    col *= 1 - (0.5 * min(fort, 1.0) * veine)[..., None] * np.array([0.20, 0.10, 0.02])
+                    veine[y, xx] = np.exp(-(dist / 0.16) ** 2) * k0[y, xx]
+                    r_ += 0.17 * min(fort, 1.0) * veine
+                    col *= 1 - (0.75 * min(fort, 1.0) * veine)[..., None] * np.array([0.26, 0.13, 0.03])
         return c, rel, rug
 
     return f

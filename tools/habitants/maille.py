@@ -191,14 +191,55 @@ class Morceau:
         return Morceau(self.v[u], self.n[u], self.uv[u], self.uv1[u], self.c[u], self.w[u], inv.reshape(-1, 3), {k: x[u] for k, x in self.forme.items()})
 
 
+def redresse(p, x, t, mini=0.06, tours=4) -> np.ndarray:
+    """Retourne l'arête des triangles sans surface dans l'image : trois points d'une couture droite, courbée sur le corps, y dessinaient une écaille grise.
+
+    `p` : place de chaque point à plat (patron ou texture), à n'importe quelle échelle."""
+    t = np.array(t)
+    if not len(t):
+        return t
+
+    def plat(q):
+        u, w = p[q[..., 1]] - p[q[..., 0]], p[q[..., 2]] - p[q[..., 0]]
+        return 0.5 * (u[..., 0] * w[..., 1] - u[..., 1] * w[..., 0])
+
+    def vrai(q):
+        return 0.5 * np.linalg.norm(np.cross(x[q[..., 1]] - x[q[..., 0]], x[q[..., 2]] - x[q[..., 0]]), axis=-1)
+
+    seuil = mini * float(np.median(np.abs(plat(t)) / np.maximum(vrai(t), 1e-9)))
+    for _ in range(tours):
+        mauvais = np.flatnonzero(np.abs(plat(t)) < seuil * vrai(t))
+        if not len(mauvais):
+            break
+        aretes = {(int(f[k]), int(f[(k + 1) % 3])): i for i, f in enumerate(t) for k in range(3)}
+        fait = set()
+        for i in mauvais:
+            f = t[i]
+            k = int(np.argmax([np.linalg.norm(p[f[(j + 1) % 3]] - p[f[j]]) for j in range(3)]))
+            a, c_, b = int(f[k]), int(f[(k + 1) % 3]), int(f[(k + 2) % 3])       # a → c : la plus longue ; b est dessus
+            j = aretes.get((c_, a))
+            if j is None or j in fait or i in fait:
+                continue
+            d = int(next(s for s in t[j] if s not in (a, c_)))
+            n1, n2, sens = np.array([a, d, b]), np.array([d, c_, b]), np.sign(plat(t[j]))
+            if min(sens * plat(n1) - seuil * vrai(n1), sens * plat(n2) - seuil * vrai(n2)) > 0:
+                t[i], t[j] = n1, n2
+                fait |= {i, j}
+        if not fait:
+            break
+    return t
+
+
 def leger(c: Couche, n, erreur: float, normale: float, garde_tri=None) -> np.ndarray:
     """Triangles de patron allégés de la couche."""
     t = c.t if garde_tri is None else c.t[garde_tri]
-    return simplifie(c.x[c.soude], n[c.soude], np.full(3, normale), t, erreur) if len(t) else t
+    return redresse(c.p, c.x[c.soude], simplifie(c.x[c.soude], n[c.soude], np.full(3, normale), t, erreur)) if len(t) else t
 
 
-def replie(c: Couche, n, t, profond=1.1):
-    """Ourlets : chaque bord libre est retourné vers l'intérieur. Renvoie (positions, normales, source, triangles) à ajouter."""
+def replie(c: Couche, n, t, profond=1.1, plans=()):
+    """Ourlets : chaque bord libre est retourné vers l'intérieur. Renvoie (positions, normales, source, triangles, décalages) à ajouter.
+
+    `plans` : patrons ou images à plat (q, 2), en cm ; pour chacun, le décalage qui fait continuer l'étoffe sur l'envers au lieu d'étirer son bord."""
     libres_s = aretes_libres(c.ts)
     bord = np.zeros(len(c.x), bool)
     bord[libres_s.ravel()] = True
@@ -227,6 +268,13 @@ def replie(c: Couche, n, t, profond=1.1):
     som = np.zeros((len(c.x), 3))
     np.add.at(som, su, dirs)
     dirs = unitaire(som[su])
+    roule, suite = np.concatenate([np.zeros(len(u)), np.full(len(u), 0.3), np.full(len(u), 0.3 + profond)]), []
+    for plan in plans:
+        g = np.zeros((len(u), 2))
+        for k in range(2):
+            d, a = plan[tiers] - plan[et[:, k]], unitaire(plan[et[:, 1]] - plan[et[:, 0]])
+            np.add.at(g, inv[:, k], unitaire(d - (d * a).sum(1, keepdims=True) * a))
+        suite.append(np.tile(unitaire(g), (3, 1)) * roule[:, None])
     ep = max(c.epais * 1.4, 0.22)
     r0 = x[u]
     r1 = x[u] - q[u] * ep + dirs * 0.12
@@ -236,7 +284,7 @@ def replie(c: Couche, n, t, profond=1.1):
     tri = np.concatenate([np.column_stack([b, a, a + m]), np.column_stack([b, a + m, b + m]), np.column_stack([b + m, a + m, a + 2 * m]), np.column_stack([b + m, a + 2 * m, b + 2 * m])])
     V = np.concatenate([r0, r1, r2])
     N = np.concatenate([unitaire(q[u] - dirs), unitaire(-q[u] - 0.6 * dirs), -q[u]])
-    return V, N, np.concatenate([u, u, u]), tri
+    return V, N, np.concatenate([u, u, u]), tri, suite
 
 
 # ---- rangement du dépliage ------------------------------------------------------------------------------------------

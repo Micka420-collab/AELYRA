@@ -137,16 +137,21 @@ def tour_du_cou(c: Couche, o):
     return np.concatenate([l[0]] + [x[1:] for x in l[1:]]), False
 
 
-def col(e, c: Couche, o, style, saute=0, **k) -> Assise:
-    """Monte un col sur l'encolure de `c`. `saute` : points laissés à chaque bout."""
+def col(e, c: Couche, o, style, saute=0, clos=False, **k) -> Assise:
+    """Monte un col sur l'encolure de `c`. `saute` : points laissés à chaque bout ; `clos` : une collerette qui fait tout le tour."""
     i, ferme = tour_du_cou(c, o)
-    if ferme:                                                   # une encolure ronde s'ouvre devant
+    if clos and not ferme:
+        raise ValueError("une collerette close demande une encolure fermée")
+    if clos:                                                    # sa couture passe sur la nuque
+        i = np.roll(i, -int(np.argmax(c.x[i][:, 1])))
+        i = np.append(i, i[0])
+    elif ferme:                                                 # une encolure ronde s'ouvre devant
         j = int(np.argmin(c.x[i][:, 1]))
         i = np.roll(i, -j)
         saute = max(saute, 1)
     i = i[saute:len(i) - saute] if saute else i
     p = c.x[i]
-    q, h, rg = formes.col(p, e.m, e.champ, **k)
+    q, h, rg = formes.col(p, e.m, e.champ, clos=clos, **k)
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
     f = np.interp(rg, s / s[-1], np.arange(len(i)))
     b = np.minimum(f.astype(int), len(i) - 2)
@@ -497,6 +502,134 @@ def ceinture(e, z, style, large=4.2, epais=0.38, incline=0.0, bout=17.0, metal="
 
     e.apres.append(coudre)
     return a
+
+
+# ---- ce qui pend à la ceinture --------------------------------------------------------------------------------------------
+def _dans_la_ceinture(e, c, lat, d, u, demi=1.5):
+    """Ce que la ceinture ou la longe occupe devant le passant : (bas, haut, dehors) dans le repère (d, z)."""
+    L = [k for k in e.couches if k.nom in ("ceinturon", "longe")]
+    if not L:
+        return None
+    P = np.concatenate([k.x for k in L]) - c
+    k = (np.abs(P @ lat - u) < demi) & (P @ d > 0) & (np.abs(P[:, 2]) < 5.0)
+    if k.sum() < 4:
+        return None
+    return P[k, 2].min(), P[k, 2].max(), (P[k] @ d).max()
+
+
+def besace(e, z, style, angle=-62.0, taille=(7.2, 3.1, 7.6), descend=12.5, ferme="bois", fil=LIN, outils=()) -> Assise:
+    """Sacoche de cuir pendue à la ceinture par deux passants : corps à soufflet, rabat cousu au fil poissé, bûchette et ganse.
+
+    `outils` : ce qui dépasse du sac (voir `_outil`).
+    """
+    a = np.radians(angle)
+    d, lat, h = np.array([np.sin(a), -np.cos(a), 0.0]), -np.array([np.cos(a), np.sin(a), 0.0]), np.array([0, 0, 1.0])
+    R = np.column_stack([lat, d, h])
+    tx, ty, tz = taille
+    c = e.m.milieu(z)
+    bas = c - [0, 0, descend]
+    U, V = np.meshgrid(np.linspace(-0.85, 0.85, 7) * tx, np.linspace(-0.9, 1.0, 9) * tz, indexing="ij")
+    o = bas + U.ravel()[:, None] * lat + V.ravel()[:, None] * h
+    r = rayon_libre(e.champ, o, np.repeat(d[None], len(o), 0), 0.25, 30.0)
+    r = min(r.max(), np.median(r) + 2.0)
+    porte = _dans_la_ceinture(e, c, lat, d, 0.0, tx)
+    if porte is not None:                                       # elle pend droit sous la ceinture : c'est l'étoffe qui cède
+        r = min(r, porte[2] + 1.6)
+        e.presse(bas + r * d, R, (tx, tz))
+
+    # le corps : plat contre la hanche, gonflé vers le bas, pincé sur les côtés par le soufflet
+    sac = formes.boite("sac", (tx, ty, tz), 0.42, n=9)
+    x = sac.x
+    k = np.clip(x[:, 2] / tz, -1, 1)
+    prof = lambda t: 0.98 - 0.30 * np.clip(t, 0, 1) ** 1.5 + 0.10 * np.clip(-t, 0, 1)                      # épaisseur selon la hauteur
+    x[:, 1] *= prof(k) * np.where(x[:, 1] < 0, 0.80, 1.0)
+    x[:, 0] *= 1 - 0.11 * np.clip(1 - (x[:, 1] / (0.8 * ty)) ** 2, 0, 1) * np.abs(x[:, 0] / tx) ** 10 + 0.03 * np.clip(-k, 0, 1)
+    x += np.column_stack([0 * k, 0.10 * np.sin(x[:, 0] * 0.9 + 1.0) * np.cos(x[:, 2] * 0.7), 0 * k])        # le cuir a pris la forme de ce qu'il porte
+    centre = bas + (r + 0.8 * ty) * d
+    poids_h = e.peseur.pese((bas + r * d + tz * h)[None], "tronc", 24)
+    w = 0.65 * poids_h + 0.35 * e.peseur.pans((bas + (r + ty) * d - 3.0 * h)[None], poids_h)
+    fc = e.monte(sac.deplace(R, centre), style, np.repeat(w, len(x), 0), ep=0.05)
+
+    # le rabat : du dos du sac, par-dessus, jusqu'aux deux tiers de la façade
+    ep, long_ = 0.26, tz * 1.28
+    face = lambda u, t: ty * prof(t) * np.clip(1 - np.abs(t) ** 4.76 - np.minimum(np.abs(u), 0.94) ** 4.76, 0.02, 1) ** 0.21
+    nu, nv = 17, 20
+    us, vs = np.linspace(-1, 1, nu), np.linspace(0, 1, nv)
+    P = np.zeros((nu, nv, 3))
+    for i, u in enumerate(us):
+        q = [(-0.55 * ty, tz - 1.6), (-0.50 * ty, tz - 0.2), (-0.20 * ty, tz + 0.42), (0.25 * ty, tz + 0.36)]
+        for t in np.linspace(0.86, 1 - long_ * (1 + 0.07 * (1 - u * u)) / tz, 12):
+            q.append((face(u, t) + 0.30, t * tz))
+        q = np.array(q)
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+        t = vs * s[-1]
+        coin = np.clip((t - (s[-1] - 3.4)) / 3.4, 0, 1)
+        P[i, :, 0] = u * (tx * 1.045 - 3.2 * (1 - np.sqrt(1 - coin ** 2)) * 0.9)
+        P[i, :, 1], P[i, :, 2] = np.interp(t, s, q[:, 0]), np.interp(t, s, q[:, 1])
+    P[..., 1] -= 0.35 * np.clip(np.abs(P[..., 0]) / tx - 0.9, 0, 1) / 0.145
+    P = gaussian_filter(P, (0.5, 0.7, 0), mode="nearest")
+    du, dv = np.gradient(P, axis=0), np.gradient(P, axis=1)
+    N = unitaire(np.cross(du, dv))
+    N = N * (1.0 if (N[nu // 2, -3] @ [0, 1, 0]) > 0 else -1.0)
+    X, NN = (np.pad(q, ((1, 1), (1, 1), (0, 0)), mode="edge") for q in (P + ep * N, N))
+    bord = np.ones(X.shape[:2], bool)
+    bord[1:-1, 1:-1] = False
+    X[bord] -= NN[bord] * (ep + 0.16)
+    rabat = nappe_vers("rabat", X @ R.T + centre, NN @ R.T)
+    fr = e.assise(e.monte(rabat, style, np.repeat(w, X.shape[0] * X.shape[1], 0), ep=0.05))
+    LU, LV = fr.taille[0]
+
+    # les deux passants : ils sortent de derrière la ceinture, tombent devant elle et se cousent sur le rabat
+    passants, haut = [], centre + h * tz
+    for u in (-0.56, 0.56):
+        b = _dans_la_ceinture(e, c, lat, d, u * tx)
+        zb, zh, hors = b if b is not None else (-1.0, 1.0, r)
+        fond = max(rayon_libre(e.champ, (c + u * tx * lat + zh * h)[None], d[None], 0.15, 30.0)[0], hors - 2.2)
+        tb = (haut - c) @ h
+        q = np.array([(fond, zh - 0.9), (fond + 0.10, zh + 0.15), (0.5 * (fond + hors), zh + 0.55), (hors + 0.22, zh - 0.05), (hors + 0.34, 0.5 * (zh + zb)), (hors + 0.26, zb - 0.2),
+                      (0.5 * (hors + r + 1.05 * ty) + 0.1, 0.5 * (zb + tb) + 0.3), (r + 1.02 * ty, tb + 0.80), (r + 1.42 * ty, tb + 0.30), (r + 1.62 * ty, tb - 0.75), (r + 1.72 * ty, tb - 2.3)])
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+        t = np.linspace(0, s[-1], 30)
+        q = gaussian_filter1d(np.column_stack([np.interp(t, s, q[:, j]) for j in range(2)]), 1.1, axis=0, mode="nearest")
+        l = c + u * tx * lat + q[:, :1] * d + q[:, 1:] * h
+        loc = (l - centre) @ R                                   # sur le sac, le passant se couche sur le cuir du rabat
+        k = loc[:, 2] < tz + 0.2
+        loc[k, 1] = np.maximum(loc[k, 1], np.interp(loc[k, 2], P[nu // 4, ::-1, 2], P[nu // 4, ::-1, 1]) + ep + 0.04) if k.any() else loc[k, 1]
+        l = centre + loc @ R.T
+        pc = e.poids_dessous(l, z, 3.5)
+        m = np.clip((l[:, 2] - haut[2]) / max((c[2] + zb) - haut[2], 0.8), 0, 1)[:, None]
+        tg = unitaire(np.gradient(l, axis=0))
+        nn = unitaire(np.cross(np.repeat(lat[None], len(l), 0), tg))
+        nn = nn * np.sign((nn * d).sum(1).mean() or 1.0)
+        kk, e2 = 1.05, 0.24
+        profil = [(-kk, 0.0), (-kk, e2 * 0.8), (-kk * 0.85, e2), (0.0, e2 * 1.05), (kk * 0.85, e2), (kk, e2 * 0.8), (kk, 0.0)]
+        p3 = np.stack([l + lat * f + nn * g_ for f, g_ in profil], 1)
+        passants.append(e.assise(e.monte(nappe_vers("passant", p3, np.repeat(nn[:, None], len(profil), 1)), style, np.repeat(pc * m + w * (1 - m), len(profil), 0), ep=0.05)))
+
+    def coudre(M):
+        clair, sombre = fonce(eclaircit(style["teinte"], 0.45), 0.95), fonce(style["teinte"], 0.55)
+        dd = 0.55
+        tour = [(dd, 2.2), (dd, LV - 1.1), (1.3, LV - 0.62), (LU - 1.3, LV - 0.62), (LU - dd, LV - 1.1), (LU - dd, 2.2)]
+        M.bande(fr, 0, suit(np.array(tour), 0.7, 60.0), "sellier", clair, h=0.02, pas=1.0)
+        for q in passants:
+            Lp, lp = q.taille[0]
+            for y in (0.34, lp - 0.34):
+                M.bande(q, 0, np.array([(3.0, y), (Lp - 0.3, y)]), "sellier", clair, h=0.02, pas=1.2)
+            M.bande(q, 0, np.array([(Lp - 0.45, 0.35), (Lp - 0.45, lp - 0.35)]), "sellier", clair, h=0.02)
+        # une bûchette passée dans une ganse : elle se ferme d'une main
+        ctr = np.array([LU / 2, LV - 2.0])
+        M.olive(fr, 0, ctr, long_=3.3, r=0.44, matiere=ferme, h=0.14, angle=0.0, pointu=0.45)
+        p, n, u, v = fr.repere(0, ctr, 8)
+        bas_ = -1.0 if v[0] @ h > 0 else 1.0
+        for s in (-1, 1):
+            t = np.linspace(0, 1, 9)
+            ch = np.outer(s * 0.35 * np.sin(np.pi * np.clip(t * 1.1, 0, 1)) + s * 0.10, u[0]) + np.outer(t * 3.1 * bas_ - 0.3 * bas_, v[0]) + np.outer(0.35 * np.sin(np.pi * np.clip(t * 1.6, 0, 1)) + 0.05 - 0.28 * t, n[0])
+            M.pend(fr, 0, ctr, ch, 0.13, sombre, seg=5)
+        for s, l in ((0.35, 5.5), (-0.30, 4.2)):                 # les bouts de la ganse pendent
+            pendant(M, e, fr, 0, np.array([LU / 2 + s, LV - 1.1]), l, 0.12, sombre, cote=0.25 * np.sign(s))
+
+    e.apres.append(coudre)
+    return fc
 
 
 # ---- agrafes, châles et fichus -------------------------------------------------------------------------------------------------

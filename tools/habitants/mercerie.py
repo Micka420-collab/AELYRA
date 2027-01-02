@@ -20,12 +20,13 @@ MARGE = 8
 
 # hauteurs des bandes (cm), de haut en bas de la planche
 HAUTEURS = {"avant": .5, "sellier": .6, "surjet": .9, "croix": .8, "chainette": .6, "feston": 1.0, "vague": 3.0, "galon": 2.0, "cordon": 1.0,
-            "laniere": .8, "frange": 6.5, "effiloche": 1.4, "ruban": 1.6, "dentelle": 2.6}
+            "laniere": .8, "frange": 6.5, "effiloche": 1.4, "ruban": 1.6, "dentelle": 2.6, "perles": .9, "mesure": 1.5}
 MATIERES = ("laiton", "fer", "os", "bois", "corne", "cuir", "ambre", "nacre")          # carrés de 6,4 cm
 CASES = {"bouton_os": (2.0, 2.0), "bouton_bois": (2.0, 2.0), "bouton_corne": (2.0, 2.0), "bouton_laiton": (2.0, 2.0), "noeud_cuir": (2.0, 2.0),
          "oeillet_fil": (1.2, 1.2), "oeillet_laiton": (1.2, 1.2), "trou": (.8, .8), "boutonniere": (2.4, 1.0), "croisillon": (2.4, 2.4),
          "reprise0": (4.0, 4.0), "reprise1": (4.0, 4.0), "reprise2": (4.0, 4.0), "bouts0": (3.0, 3.0), "bouts1": (3.0, 3.0), "bouts2": (3.0, 3.0),
-         "cire0": (2.0, 3.0), "cire1": (2.0, 3.0), "ecailles0": (3.0, 3.0), "ecailles1": (3.0, 3.0)}
+         "cire0": (2.0, 3.0), "cire1": (2.0, 3.0), "ecailles0": (3.0, 3.0), "ecailles1": (3.0, 3.0),
+         "insigne": (4.4, 4.4), "etiquette": (3.0, 4.4), "plume": (13.0, 2.4), "feuille": (3.2, 1.6), "fleur": (2.4, 2.4), "epi": (6.0, 1.6)}
 
 
 @dataclass(frozen=True)
@@ -161,7 +162,8 @@ class Dessin:
 
 
 def _nuage(g, forme, s, boucle=False):
-    b = gaussian_filter(g.normal(size=forme), s, mode=("nearest", "wrap") if boucle else "nearest")
+    """Bruit lisse. `boucle` : vrai pour une bande qui se répète en longueur, "wrap" pour un carré sans bord."""
+    b = gaussian_filter(g.normal(size=forme), s, mode=boucle if isinstance(boucle, str) else ("nearest", "wrap") if boucle else "nearest")
     return b / (b.std() + 1e-9)
 
 
@@ -295,6 +297,28 @@ def bande(nom: str) -> Dessin:
         for i in range(n(.20)):
             x = LONG * i / n(.20)
             d.fil((x, .10), (x + .10, .46), .020, .86, tors=.4, bout=0)
+    elif nom == "mesure":                                        # le ruban des tailleurs : un trait par pouce de main, un grand tous les cinq
+        y, x = np.mgrid[0:d.H_, 0:d.W] / d.e
+        trame = np.sin(2 * np.pi * x / (LONG / n(.10)))
+        u = np.mod(x / (LONG / 20), 1.0) * 5
+        petit = np.clip((.045 - np.abs(np.mod(u + .5, 1) - .5) * LONG / 100) / .03, 0, 1) * (y < h * .48)
+        grand = np.clip((.06 - np.abs(np.mod(u / 5 + .5, 1) - .5) * LONG / 20) / .03, 0, 1) * (y < h * .80)
+        t = np.maximum(petit, grand) * (y > .1)
+        bord = np.minimum(y, h - y)
+        ton = (.82 + .05 * trame + .04 * _nuage(g, x.shape, 18, True)) * (1 - .25 * np.exp(-((bord - .13) / .03) ** 2))
+        d.plein((.03 + .006 * trame - .012 * np.exp(-((bord - .13) / .04) ** 2)).astype(np.float32), (ton[..., None] * (1 - .86 * t[..., None] * np.array([.8, .95, 1.0]))).astype(np.float32), .8)
+    elif nom == "perles":                                        # enfilées serré, une petite sur quatre
+        x, i = 0.0, 0
+        pas = [(.86, .42)] * 3 + [(.52, .25)]                    # (longueur, rayon)
+        ech = LONG / (16 * sum(p for p, _ in pas))
+        d.fil((0, m), (LONG, m), .05, .5, bout=0, tors=.5)
+        for _ in range(16):
+            for p, r in pas:
+                c, r = (x + .5 * p * ech, m), r * ech
+                ton = .84 + g.normal(0, .05)
+                d.disque(c, r, lambda q, a, b, r=r: np.sqrt(np.clip(r * r - q * q, 0, 1)) * .9 - .10 * np.exp(-((a - c[0]) ** 2 + (b - c[1]) ** 2) / .002),
+                         lambda q, a, b, r=r, ton=ton: (ton * (1 - .45 * (q / r) ** 6))[..., None] * np.ones(3), .30)
+                x += p * ech
     else:
         raise KeyError(nom)
     return d
@@ -305,14 +329,14 @@ def matiere(nom: str, l=6.4, h=None) -> Dessin:
     d = Dessin(l, h or l, False, 300 + MATIERES.index(nom))
     g, f = d.g, (d.H_, d.W)
     y, x = np.mgrid[0:f[0], 0:f[1]] / d.e
-    a, b, c = _nuage(g, f, 2.0), _nuage(g, f, 9), _nuage(g, f, 40)
+    a, b, c = (_nuage(g, f, k, "wrap") for k in (2.0, 9, 40))
     rayures = np.zeros(f, np.float32)
     if nom in ("laiton", "fer"):
         for _ in range(260):
             p, t, k = g.uniform(0, l, 2), g.uniform(0, np.pi), g.uniform(.2, 1.6)
             q = np.round((np.stack([p, p + k * np.array([np.cos(t), np.sin(t)])]) * d.e)).astype(int)
             cv2.line(rayures, tuple(q[0].tolist()), tuple(q[1].tolist()), float(g.uniform(.3, 1)), 1, cv2.LINE_AA)
-        coups = np.clip(_nuage(g, f, 14), -1, 1)
+        coups = np.clip(_nuage(g, f, 14, "wrap"), -1, 1)
         base = np.array([.60, .42, .18] if nom == "laiton" else [.34, .33, .32])
         terni = np.clip(.5 + .5 * c + .25 * b, 0, 1)[..., None]
         col = base * (1 - .45 * terni) + (np.array([.16, .13, .07]) if nom == "laiton" else np.array([.17, .10, .06])) * .45 * terni
@@ -423,11 +447,12 @@ def case(nom: str) -> Dessin:
                 d.fil(c + [x0, v], c + [x1, v], .058, .92, h0=.045 * s, bout=0, tors=.5)
     elif nom.startswith("bouts"):                                # fils qui dépassent
         for _ in range(3 + int(nom[-1])):
-            p, t = c + g.normal(0, .25, 2), g.uniform(0, 6.3)
+            p, t, k = c + g.normal(0, .25, 2), g.uniform(0, 6.3), g.normal(0, 1.5)
             L = [p]
-            for _ in range(11):
-                t += g.normal(0, .55)
-                L.append(np.clip(L[-1] + .17 * np.array([np.cos(t), np.sin(t)]), .06, l - .06))
+            for _ in range(int(g.uniform(26, 44))):
+                k = .90 * k + g.normal(0, 1.1)                   # la courbure change doucement : le fil se tortille
+                t += .05 * k
+                L.append(np.clip(L[-1] + .05 * np.array([np.cos(t), np.sin(t)]), .06, l - .06))
             d.trait(L, .022, ton=.86, tors=.6, rug=.9)
     elif nom.startswith("cire"):                                 # gouttes figées
         for _ in range(4):
@@ -435,12 +460,89 @@ def case(nom: str) -> Dessin:
             for t in np.linspace(0, 1, 26):
                 q = r * (.75 + .7 * t ** 3)
                 d.disque((x + .05 * np.sin(4 * t), y0 + (y1 - y0) * t), q, lambda e, a, b, q=q: .8 * np.sqrt(np.clip(q * q - e * e, 0, 1)), (.74, .66, .50), .30)
-    elif nom.startswith("ecailles"):
-        for _ in range(16):
-            p, r, t = g.uniform(.3, l - .3, 2), g.uniform(.12, .21), g.uniform(0, 6.3)
-            irise = np.array([.50, .56, .60]) + .12 * np.sin(np.array([0, 2.1, 4.2]) + g.uniform(0, 6.3))
-            pente = g.uniform(.02, .08) * np.array([np.cos(t), np.sin(t)])
-            d.disque(p, r, lambda e, a, b: .03 + (a - p[0]) * pente[0] * 3 + (b - p[1]) * pente[1] * 3 + .006 * np.sin(70 * e), lambda e, a, b: irise * (.75 + .25 * np.sin(70 * e))[..., None], .16, .35)
+    elif nom.startswith("ecailles"):                             # elles collent par paquets, l'une sur l'autre
+        for _ in range(7):
+            o, t0 = g.uniform(.5, l - .5, 2), g.uniform(0, 6.3)
+            for _ in range(g.integers(1, 5)):
+                p, r, t = o + g.normal(0, .16, 2), g.uniform(.10, .18), t0 + g.normal(0, .5)
+                p = np.clip(p, r + .05, l - r - .05)
+                gris = np.array([.47, .50, .51]) * g.uniform(.75, 1.1) + .035 * np.sin(np.array([0, 2.1, 4.2]) + g.uniform(0, 6.3))
+                pente = g.uniform(.02, .08) * np.array([np.cos(t), np.sin(t)])
+                d.disque(p, r, lambda e, a, b: .03 + (a - p[0]) * pente[0] * 3 + (b - p[1]) * pente[1] * 3 + .005 * np.sin(70 * e), lambda e, a, b: gris * (.82 + .18 * np.sin(70 * e))[..., None], .18, .25)
+    elif nom == "insigne":                                       # la garde du seuil : une arche, sa lanterne, et la vague d'Oréa dessous
+        m = matiere("laiton", 4.4)
+        d.z, d.c, d.r, d.m = m.z, m.c, m.r, m.m
+        y, x = np.mgrid[0:d.H_, 0:d.W] / d.e - 2.2
+        r, a = np.hypot(x, y), np.arctan2(y, x)
+        rond = lambda q, e: np.sqrt(np.clip(1 - (q / e) ** 2, 0, 1))
+        o = np.exp(-((r - 1.92) / .11) ** 2) * (.72 + .28 * np.sin(30 * a + 9 * r)) + .55 * np.exp(-((r - 1.62) / .035) ** 2)
+        pied = .86
+        voute = np.where(y < -.18, np.abs(np.hypot(x, y + .18) - .80), np.where(y < pied, np.abs(np.abs(x) - .80), 9.0))
+        joint = 1 - .55 * np.exp(-((np.mod(np.where(y < -.18, np.arctan2(y + .18, x) * .80, y), .30) - .15) / .022) ** 2)
+        o = np.maximum(o, rond(voute, .17) * joint)              # les claveaux
+        o = np.maximum(o, .9 * np.exp(-((np.abs(x) - .80) / .26) ** 8) * np.exp(-((y - pied) / .075) ** 4))
+        o = np.maximum(o, .6 * np.exp(-(x / .03) ** 2) * (y > -.80) * (y < -.30))
+        o = np.maximum(o, rond(np.hypot(x / .19, (y + .06) / .26), 1.0) * (.75 + .25 * np.cos(x * 34)))
+        o = np.maximum(o, .85 * np.exp(-((y - 1.20 - .10 * np.sin(x * 6.3)) / .070) ** 2) * np.clip((1.45 - r) * 8, 0, 1))
+        d.z = np.where(r < 2.1, d.z + .11 * o, -9.0).astype(np.float32)
+        d.c *= (.50 + .72 * np.clip(o, 0, 1))[..., None].astype(np.float32)
+        d.r += (.14 * (1 - np.clip(o, 0, 1))).astype(np.float32)
+    elif nom == "etiquette":                                     # le compte du jour, marqué au fer
+        m = matiere("cuir", l, h)
+        y, x = np.mgrid[0:d.H_, 0:d.W] / d.e
+        u, v = np.abs(x - l / 2), np.abs(y - h / 2)
+        ici = (u < l / 2 - .12) & (v < h / 2 - .12) & (u + np.maximum(h / 2 - y, 0) * .8 < l / 2 + h / 2 * .8 - .75)
+        d.z, d.c, d.r = np.where(ici, m.z + .06, -9.0).astype(np.float32), m.c, m.r
+        brule = np.zeros_like(x)
+        for k in range(4):
+            brule = np.maximum(brule, np.clip((.055 - np.abs(x - .85 - .36 * k - .03 * np.sin(9 * y))) / .03, 0, 1) * (np.abs(y - 2.15) < .48))
+        brule = np.maximum(brule, np.clip((.05 - np.abs((x - 1.4) * .62 - (y - 2.15) * .9) / 1.1) / .03, 0, 1) * (np.abs(x - 1.4) < .8))
+        brule = np.maximum(brule, np.clip((.05 - np.abs(y - 3.35 - .14 * np.sin(x * 6))) / .03, 0, 1) * (u < 1.05))
+        d.z -= (.03 * brule * ici).astype(np.float32)
+        d.c *= (1 - .85 * brule)[..., None].astype(np.float32)
+        d.disque((l / 2, .62), .17, 1.0, (.02, .016, .013), .95)
+        d.z[d.z > .9] = -.05
+    elif nom == "plume":                                         # une rémige de mouette de brume
+        axe = lambda t: np.array([.25 + 12.4 * t, 1.25 - .55 * np.sin(np.pi * .9 * t)])
+        for s_, large in ((-1, .62), (1, .98)):
+            fente = g.uniform(.45, .9, 3)
+            for t in np.linspace(.20, .985, 210):
+                b = large * np.sin(np.pi * min(1, (t - .18) / .84) ** .62) ** .75
+                if np.abs(t - fente).min() < .006 or b < .05:
+                    continue
+                p = axe(t)
+                e = p + [.62 * b + .10, s_ * b]
+                sombre = .88 - .50 * np.clip((t - .62) / .2, 0, 1) * (s_ > 0) - .06 * (s_ < 0)
+                d.trait([p, .5 * (p + e) + [-.03, s_ * .05], np.clip(e, .03, [l - .03, h - .03])], .030, ton=sombre + g.normal(0, .03), tors=0, rug=.7)
+        t = np.linspace(0, .97, 40)
+        for a_, b_ in zip(t[:-1], t[1:]):
+            d.fil(axe(a_), axe(b_), .075 * (1 - .75 * a_) + .012, .80, h0=.06, bout=0, tors=0, rug=.35)
+    elif nom in ("feuille", "fleur"):
+        y, x = np.mgrid[0:d.H_, 0:d.W] / d.e
+        if nom == "feuille":
+            t = np.clip(x / l, 0, 1)
+            b = .70 * np.sin(np.pi * t ** .75) ** .9
+            v = (y - h / 2 - .08 * np.sin(3 * t)) / np.maximum(b, 1e-3)
+            ner = np.exp(-(v * b / .035) ** 2) + .55 * np.exp(-((np.mod(x - .9 * np.abs(v) * b, .36) - .18) / .030) ** 2)
+            d.z = np.where((np.abs(v) < 1 - .08 * np.sin(x * 21) ** 2) & (t > .01), .05 - .03 * ner + .03 * (1 - v * v), -9.0).astype(np.float32)
+            d.c = np.repeat((.66 + .22 * ner + .05 * _nuage(g, x.shape, 9))[..., None], 3, -1).astype(np.float32)
+        else:
+            r, a = np.hypot(x - l / 2, y - h / 2), np.arctan2(y - h / 2, x - l / 2)
+            k = np.abs(np.cos(3.5 * a + .25 * np.sin(2 * a)))
+            bord = .55 + .55 * k ** .45
+            d.z = np.where(r < bord, .05 + .05 * np.sin(np.pi * np.clip(r / bord, 0, 1)) * k, -9.0).astype(np.float32)
+            d.c = np.repeat((.62 + .28 * np.clip(r / bord, 0, 1) - .10 * np.cos(28 * a) ** 2)[..., None], 3, -1).astype(np.float32)
+            for _ in range(46):                                  # le cœur
+                p = np.array([l / 2, h / 2]) + g.normal(0, .12, 2)
+                d.disque(p, .055, lambda e, a, b: .13 + .4 * np.sqrt(np.clip(.055 ** 2 - e * e, 0, 1)), (.34, .24, .10), .8)
+    elif nom == "epi":                                           # un épi de blé des serres
+        d.fil((.05, h / 2), (l - 1.2, h / 2), .045, .72, h0=0, bout=0, tors=0)
+        for i, x in enumerate(np.linspace(1.5, l - 1.25, 11)):
+            for s_ in (-1, 1):
+                p, q = np.array([x, h / 2 + .03 * s_]), np.array([x + .50, h / 2 + s_ * .30])
+                for t in np.linspace(.1, 1, 7):
+                    d.disque(p + (q - p) * t, .135 * np.sin(np.pi * (.12 + .82 * t)) + .02, lambda e, a, b: .10 + np.sqrt(np.clip(.16 ** 2 - e * e, 0, 1)) * .6, (.80, .78, .72), .7)
+                d.fil(q, q + [.75, s_ * .32], .016, .88, h0=.05, bout=0, tors=0)
     return d
 
 

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .habitant import Habitant
-from .maille import Morceau, _composantes, simplifie
+from .maille import Morceau, _composantes, redresse, simplifie
 from .squelette import NOMS, RANG
 
 
@@ -65,7 +65,7 @@ def _allege(m: Morceau, erreur: float, poids_n: float) -> Morceau:
     if erreur <= 0 or not len(m.t):
         return m
     t = simplifie(m.v, np.column_stack([m.n, m.uv * 6.0]), np.array([poids_n] * 3 + [poids_n] * 2), _soude(m, m.t), erreur)
-    return Morceau(m.v, m.n, m.uv, m.uv1, m.c, m.w, t, m.forme).compact() if len(t) else m
+    return Morceau(m.v, m.n, m.uv, m.uv1, m.c, m.w, redresse(m.uv, m.v, t), m.forme).compact() if len(t) else m
 
 
 def _bandes(m: Morceau, il, garde, rangs: int) -> np.ndarray:

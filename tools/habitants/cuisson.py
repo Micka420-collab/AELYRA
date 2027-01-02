@@ -63,7 +63,7 @@ def _etale(img, plein, tours=14):
         if m.all():
             break
         den = cv2.blur(m, (3, 3))
-        num = cv2.blur(img * m[..., None], (3, 3))
+        num = cv2.blur(img * m[..., None], (3, 3)).reshape(img.shape)          # une image à un seul canal perd le sien
         nouveau = (m < 0.5) & (den > 1e-4)
         img[nouveau] = num[nouveau] / den[nouveau][:, None]
         m[nouveau] = 1
@@ -79,6 +79,8 @@ def motif(nom: str, u, v, ourlet):
     d = lambda x, w=0.06: np.clip(0.5 - x / w, 0, 1)            # bord net, adouci sur un demi-millimètre
     bande = lambda x, p, l: d(np.abs((x + p / 2) % p - p / 2) - l / 2)
     if nom == "":
+        return np.zeros_like(u)
+    if nom == "fronces":                                        # un relief, pas une couleur (voir cuit_etoffes)
         return np.zeros_like(u)
     if nom == "rayures":
         return bande(u, 5.2, 2.0)
@@ -189,8 +191,8 @@ def allege(couches: list[Couche], erreur=0.10, normale=0.55, marge_vue=3.5) -> d
     return pieces
 
 
-def cuit_etoffes(pieces: dict, T=2048, graine=0, salissure=1.0):
-    """Range et cuit toutes les pièces portées, telles que `allege` les rend. Renvoie (Morceau, Atlas)."""
+def cuit_etoffes(pieces: dict, T=2048, graine=0, salissure=1.0, usure=None):
+    """Range et cuit toutes les pièces portées, telles que `allege` les rend. `usure` : la main qui patine et tache (voir usure.py). Renvoie (Morceau, Atlas)."""
     g = np.random.default_rng(graine)
     pieces = list(pieces.values())
     # îlots et rangement
@@ -232,7 +234,8 @@ def cuit_etoffes(pieces: dict, T=2048, graine=0, salissure=1.0):
     jour[plein] = interpole(J, td, tri_d, bar_d, plein)
     saillie = np.zeros((T, T))
     saillie[plein] = interpole(np.concatenate([courbure(c.x, c.ts)[c.soude] for c, *_ in pieces]), td, tri_d, bar_d, plein)
-    haut_[plein] = interpole(X[:, 2], td, tri_d, bar_d, plein)
+    lieu = interpole(X, td, tri_d, bar_d, plein)                # où se trouve chaque point sur la personne debout
+    haut_[plein] = lieu[:, 2]
     uu, vv = np.zeros((T, T)), np.zeros((T, T))
     uu[plein], vv[plein] = interpole(P[:, 0], td, tri_d, bar_d, plein), interpole(P[:, 1], td, tri_d, bar_d, plein)
     # coutures et ourlets
@@ -259,6 +262,10 @@ def cuit_etoffes(pieces: dict, T=2048, graine=0, salissure=1.0):
             r += 0.045 * np.sin(2 * np.pi * (sl / 2.1 + 0.25 * np.sin(sl / 4))) * np.exp(-((dl - 1.6) / 0.8) ** 2)
         z = (slice(y0, y1), slice(x0, x1))
         ici = (piece[z] == k) & plein[z]
+        if c.motif == "fronces":                                # les plis serrés d'une coulisse, trop fins pour le maillage
+            pli = np.sin(2 * np.pi * (uu[z] / 0.74 + 0.30 * np.sin(uu[z] / 2.3) + 0.12 * np.sin(1.9 * vv[z] + uu[z])))
+            r += 0.050 * pli
+            saillie[z] = np.where(ici, saillie[z] + 0.55 * pli, saillie[z])
         relief[z] = np.where(ici, r, relief[z])
         libre_d[z] = np.where(ici, dl if c.ourlet else 1e3, libre_d[z])
         couture_d[z] = np.where(ici, dc if c.ourlet else 1e3, couture_d[z])
@@ -308,8 +315,10 @@ def cuit_etoffes(pieces: dict, T=2048, graine=0, salissure=1.0):
         s = np.clip((52 - haut_[m]) / 52, 0, 1) ** 1.6 * np.clip(0.55 + 0.35 * moyen[m] + 0.25 * large[m], 0, 1.2) * salissure
         s = np.clip(s * (1.25 if c.etoffe == "cuir" else 0.9), 0, 0.78)
         b = b * (1 - s)[:, None] + BOUE * s[:, None]
-        b = b * (0.70 + 0.30 * jour[m])[:, None]
         r = e.rugosite + 0.05 * moyen[m] + 0.10 * s + (0.16 * crete + 0.08 * np.clip(large[m], -1, 1) if cuir else 0.0)
+        if usure is not None:
+            b, r = usure(c, lieu[m[plein]], nd[m], b, r, large[m], moyen[m], fin[m])
+        b = b * (0.70 + 0.30 * jour[m])[:, None]
         if c.metal:
             im_ = np.zeros((T, T), bool)
             ids = np.zeros(len(P), np.int32)
@@ -327,16 +336,18 @@ def cuit_etoffes(pieces: dict, T=2048, graine=0, salissure=1.0):
     for k, (c, n, tri, t) in enumerate(pieces):
         e = ETOFFES[c.etoffe]
         v, nn, src, tt = c.x[c.soude], n[c.soude], np.arange(len(c.p)), t
+        gl, gp = np.zeros((len(c.p), 2)), np.zeros((len(c.p), 2))
         if c.ourlet:
-            h = replie(c, n, t)
+            h = replie(c, n, t, plans=(PX[k] / ech, c.p))
             if h is not None:
-                v2, n2, s2, t2 = h
+                v2, n2, s2, t2, (g1, g2) = h
+                gl, gp = np.concatenate([gl, g1]), np.concatenate([gp, g2])
                 tt = np.concatenate([t, t2 + len(v)])
                 v, nn, src = np.concatenate([v, v2]), np.concatenate([nn, n2]), np.concatenate([src, s2])
-        uvk = uv[dec[k]:dec[k + 1]][src]
+        uvk = uv[dec[k]:dec[k + 1]][src] + gl * [ech / T, -ech / T]
         col = np.column_stack([np.full(len(v), (e.rang * 16 + 8) / 255), np.full(len(v), (c.fente * 64 + 32) / 255), np.ones(len(v)), np.ones(len(v))])
         W_ = c.os[c.soude][src]
-        m = Morceau(v, nn, uvk, c.p[src] / e.cote, col, W_, tt).compact()
+        m = Morceau(v, nn, uvk, (c.p[src] + gp) / e.cote, col, W_, tt).compact()
         M = m if M is None else M + m
     return M, atlas
 
@@ -555,9 +566,10 @@ def cuit_peau(v, n, f, fuv, vt, garde, source, peinture: Peinture, jour, W=1024,
     if peinture.mains is not None:
         champ3 = lambda q: (lambda r: (r.__setitem__(plein, interpole(np.asarray(q, float)[coins], t, tri, bar, plein)), r)[1])(np.zeros((H, W, 3)))
         c, rel, rug = peinture.mains(champ3(v), unitaire(champ3(n) + 1e-9), plein, lit, c, rel, rug)
+    c = _etale(c * (0.72 + 0.28 * jr)[..., None], plein)        # au-delà des coutures, la couleur retouchée continue : sinon un trait se dessine
+    rel = _etale(rel[..., None], plein)[..., 0]
     gy, gx = np.gradient(rel * 2.4 + 0.012 * fin)
     nt = unitaire(np.dstack([-gx, gy, np.ones((H, W))]))
-    c = c * (0.72 + 0.28 * jr)[..., None]
     rug = rug * (1 - laine) + 0.88 * laine
     atlas = Atlas(np.clip(c, 0, 1), _etale(nt, plein) * VERS_BAS, _etale(np.dstack([jr, rug, np.zeros((H, W))]), plein), ech)
     return coins, np.column_stack([px[:, 0] / W, 1 - px[:, 1] / H]), t, atlas

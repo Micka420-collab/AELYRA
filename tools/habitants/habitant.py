@@ -13,7 +13,7 @@ from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates, m
 from scipy.spatial import cKDTree
 
 from . import cheveux as poil
-from . import facons, formes, mains, vestiaire, visage
+from . import facons, formes, mains, signes, vestiaire, visage
 from .accessoires import lire
 from .champ import Champ, normales, triangles
 from .corps import NB_CORPS, Base, Corps, Silhouette
@@ -24,6 +24,7 @@ from .garnitures import Assise, Mercier
 from .maille import Couche, Morceau, de_coque, de_vetement, eclaire, proche, simplifie
 from .mesures import Mesures
 from .squelette import ETOFFE, NOMS, RANG, Carrure, poids_pans, unitaire
+from .usure import Usure
 
 MATIERES = {"lin": LIN, "toile": LIN, "sergé": LIN, "laine": LAINE, "tricot": TRICOT, "cuir": CUIR, "ciré": TOILE_CIREE}
 
@@ -237,6 +238,7 @@ class Essayage:
             if i < noue and p["piece"] in ("chemise", "tunique", "robe", "gilet", "manteau"):        # la corde serre tout ce qu'elle entoure
                 p.setdefault("ceinture", {"manteau": 7.0, "gilet": 4.0}.get(p["piece"], 2.5))
             getattr(self, "_" + p["piece"])(p)
+        signes.pose(self, r.get("signes", []))
         self.mercier = Mercier(sum(r["id"].encode()))
         for f in self.apres:
             f(self.mercier)
@@ -269,7 +271,7 @@ class Essayage:
     def monte(self, q, style, w, ep=0.05, lisse=0) -> Couche:
         """Ajoute une pièce en volume ; `w` : poids par point de la coque."""
         st = dict(style)
-        if st.get("motif") not in ("rayures", "fines", "carreaux", "travers"):
+        if st.get("motif") not in ("rayures", "fines", "carreaux", "travers", "fronces"):
             st["motif"] = ""
         c = de_coque(q, **st)
         c.os = facons.soude(q, w)
@@ -304,6 +306,34 @@ class Essayage:
             neuf = r0 + (cumul + 0.5 * k.epais) * (1 - s) + s * np.maximum(r[m] - r0, 0.0)
             k.x[m, :2] = c[:2] + q[m, :2] * (neuf / r[m])[:, None]
             cumul += 1.6 * k.epais + 0.05
+        self.champ = self.champ_nu.copie()
+        for k, ep in self.poses:
+            self.champ.feuille(k.x, k.ts, ep)
+
+    def presse(self, o, R, demi, fondu=(4.0, 5.0), creux=0.9):
+        """Ce qui pend à la ceinture plaque l'étoffe derrière lui. `o` : milieu de son dos ; `R` : (côté, dehors, haut) ; `demi` : sa taille.
+
+        Les plis restent, mais aplatis dans `creux` centimètres ; l'étoffe ne rentre jamais dans le corps.
+        """
+        doux = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
+        bras = [i for i, k in enumerate(NOMS) if k.split("_")[0] in ("upperarm", "lowerarm", "hand")]
+        for j, (k, _) in enumerate(self.poses):
+            q = (k.x - o) @ R
+            f = doux(1 - (np.abs(q[:, 0]) - demi[0]) / fondu[0]) * doux(1 - (np.abs(q[:, 2]) - demi[1]) / fondu[1])
+            m = np.flatnonzero((f > 0) & (np.abs(q[:, 1]) < 16) & (k.os[:, bras].sum(1) < 0.4))
+            if not len(m):
+                continue
+            plein = q[m][f[m] > 0.5, 1]
+            haut = float(plein.max()) if len(plein) else 0.0
+            if haut < -0.2:
+                continue
+            but = -0.22 - creux * (haut - q[m, 1]) / max(haut - float(plein.min()), 1.0)
+            recul = np.maximum(q[m, 1] - but, 0) * f[m]
+            x, part = k.x[m], np.zeros(len(m))
+            for t in np.linspace(0.125, 1, 8):                  # autant que le corps le permet, et pas plus loin que le premier contact
+                libre = self.champ_nu.lit(x - (t * recul)[:, None] * R[:, 1]) > 0.30 + 0.30 * min(j, 4)
+                part = np.where(libre & (part > t - 0.13), t, part)
+            k.x[m] = x - (part * recul)[:, None] * R[:, 1]
         self.champ = self.champ_nu.copie()
         for k, ep in self.poses:
             self.champ.feuille(k.x, k.ts, ep)
@@ -465,7 +495,7 @@ class Essayage:
         if f["corsage"]:
             facons.corsage(self, a, dict(st, teinte=teinte(f["corsage"]), teinte2=None), "devant", z0 - 1.2, self.m.taille() + 2.5, st)
         if f["chemisette"]:
-            facons.col(self, c, a.o, dict(st, etoffe="lin", teinte=teinte(f["chemisette"]), teinte2=None), haut=2.4, ep=0.12, fronce=0.20, baille=0.9, ecart=0.45, nom="chemisette")
+            facons.col(self, c, a.o, dict(st, etoffe="lin", teinte=teinte(f["chemisette"]), teinte2=None, motif="fronces"), haut=1.8, ep=0.16, fronce=0.07, galbe=0.30, baille=0.0, ecart=0.35, clos=True, nom="chemisette")
         self._encolure_bordee(a, st, f)
         if f["broche"]:
             facons.fibule(self, a, "devant", (0.0, z0 - 2.6), R=1.5, matiere=f["broche"])
@@ -683,11 +713,7 @@ class Essayage:
 
     def _sacoche(self, p):
         st = self._style(p, "cuir", "fauve")
-        g = formes.sacoche(self.m, self.champ, self.m.taille() + p.pop("z", 0.0), **p)
-        c = de_coque(g)
-        h = c.x[c.x[:, 2] > c.x[:, 2].max() - 2].mean(0)[None]
-        w = self.peseur.pans(np.array([[h[0, 0], h[0, 1], h[0, 2] - 12]]), self.peseur.pese(h, "tronc", 24))
-        self._coque(g, st, w=np.repeat(0.35 * w + 0.65 * self.peseur.pese(h, "tronc", 24), len(c.x), 0))
+        facons.besace(self, self.m.taille() + p.pop("z", 0.0), st, **p)
 
 
 # ---- cheveux, sourcils, cils -------------------------------------------------------------------------------------------------
@@ -966,7 +992,7 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
         v2[tete] += d[tete]
         formes_v[nom] = v2
     vues = allege(e.couches)
-    M_et, A_et = cuit_etoffes(vues, T=T, graine=g, salissure=r.get("salissure", 1.0))
+    M_et, A_et = cuit_etoffes(vues, T=T, graine=g, salissure=r.get("salissure", 1.0), usure=Usure(e, g))
     dit("étoffes", len(M_et.t), "triangles,", round(A_et.echelle, 1), "px/cm")
     M_ga = e.mercier.morceau(e.couches, {i: p[3] for i, p in vues.items()})
     dit("garnitures", 0 if M_ga is None else len(M_ga.t), "triangles")
@@ -974,7 +1000,9 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
     jambes = e.w[:NB_CORPS, [RANG[f"{k}_{c}"] for k in ("thigh", "calf") for c in "lr"]].sum(1) > 0.5
     pantalon = any(c.nom == "braies" for c in e.couches)        # une robe se soulève, un pantalon dans des bottes ne montre rien
     g1, g2 = proche(e.vb, vu, 2.6), proche(e.vb, vu, 12.0) & jambes & (not pantalon)
-    garde_v = (g1 | g2) & (e.vb[:, 2] > e.pied_cache) & ~cache_
+    gorge = e.w[:NB_CORPS, [RANG[k] for k in ("neck_01", "spine_03", "clavicle_l", "clavicle_r")]].sum(1) > 0.5
+    g3 = proche(e.vb, vu, 5.0) & gorge                          # le regard plonge dans une encolure
+    garde_v = (g1 | g2 | g3) & (e.vb[:, 2] > e.pied_cache) & ~cache_
     lev = at.bouche & (e.w[:NB_CORPS, RANG["head"]] > 0.5)
     garde = (garde_v[at.f].any(1)) | lev[at.f].all(1)
     n = normales(e.vb, at.t)
