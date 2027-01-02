@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Oréa | Maison Sauge 07. Fabrique tout ce qu'Unreal importe : textures vérifiées, un FBX par pièce, plan de pose et lumières.
+
+    blender -b --factory-startup -P fabrique.py -- SORTIE [pièce …]      (ou : python fabrique.py SORTIE, avec le module bpy)
+
+Rien n'est écrit dans le dépôt. `kit.json` liste chaque fichier avec son empreinte : l'import refuse un fichier abîmé."""
+import hashlib
+import json
+from math import cos, radians, sin
+from pathlib import Path
+import sys
+import time
+
+ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI))
+
+import numpy as np
+
+import atelier
+import controle
+import maison
+import peint
+import textures
+from toile import tourne
+
+GENRES = {n: m["genre"] for n, m in atelier.TABLE["matieres"].items()}
+VERRE = ("verre", "fumee")
+# Feux et lampes : ancre -> (candelas, portée en cm, rayon en cm, ombre portée, teinte linéaire)
+FEUX = {"feu": (34, 620, 16, True, (1., .40, .13)), "flamme": (7, 330, 2, False, (1., .46, .16)), "couronne": (26, 620, 30, True, (1., .47, .17))}
+
+
+def empreinte(chemin):
+    return hashlib.sha256(Path(chemin).read_bytes()).hexdigest()
+
+
+def lumieres(poses):
+    """Une lumière par flamme posée ; les huit bougies du lustre n'en font qu'une."""
+    out = []
+    for nom, x, y, z, a, groupe in poses:
+        t = maison.toile(nom)
+        R, place = tourne((0, 0, 1), radians(a)), np.array([x, y, z])
+        bougies = [p for k, (p, _) in t.ancres.items() if k.startswith("flamme_")]
+        sources = [("feu" if k == "feu" else "flamme", p) for k, (p, _) in t.ancres.items() if k in ("feu", "flamme")]
+        if len(bougies) > 3:
+            sources.append(("couronne", np.mean(bougies, 0) + np.array([0, 0, .10])))
+        elif bougies:
+            sources.append(("flamme", np.mean(bougies, 0)))
+        for genre, p in sources:
+            cd, portee, rayon, ombre, teinte = FEUX[genre]
+            out.append({"nom": f"{nom}_{len(out)}", "groupe": groupe, "position_m": (R @ np.array(p) + place + np.array([0, 0, .03])).round(4).tolist(),
+                        "candelas": cd, "portee_cm": portee, "rayon_cm": rayon, "ombre": ombre, "teinte": list(teinte)})
+    return out
+
+
+def main(sortie, choix=()):
+    t0 = time.time()
+    sortie = Path(sortie).resolve()
+    if ICI.parents[2] in (sortie, *sortie.parents):
+        raise SystemExit("Choisir un dossier hors du dépôt : les binaires n'y entrent pas.")
+    fbx, tex = sortie / "FBX", sortie / "Textures"
+    fbx.mkdir(parents=True, exist_ok=True)
+    textures.assure(tex)
+    if not all((tex / f"T_Sauge07_{n}_ORM.png").exists() for n in atelier.TABLE["peints"]):
+        peint.peins(tex)
+    fixes = [(n, 0, 0, 0, 0, "Bati") for l in maison.FIXES.values() for n in l] + [(n, 0, 0, 0, 0, "Mezzanine") for l in maison.ETAGE.values() for n in l]
+    poses = fixes + [tuple(p) for p in maison.POSES]
+    noms = list(dict.fromkeys(p[0] for p in poses)) + [n for n in maison.EN_PLUS if n not in {p[0] for p in poses}]
+    if choix:
+        noms = [n for n in noms if n in choix]
+    atelier.table_rase()
+    M = atelier.Matieres(tex)
+    # L'ombre de contact du bâti se lit sur la maison montée ; celle des meubles, sur la pièce seule.
+    monte = [n for n in noms if n in {f[0] for f in fixes}]
+    ombre = dict(zip(monte, atelier.ombres([(maison.toile(n), np.eye(3), (0, 0, 0)) for n in monte], .06))) if monte else {}
+    kit = {"modeles": {}, "poses": [list(p) for p in poses], "lumieres": lumieres(maison.POSES), "ancres": {}}
+    for nom in noms:
+        t = maison.toile(nom)
+        d = controle.verifie(t, flotte=False)
+        if d:
+            raise SystemExit(nom + " : " + " ; ".join(d))
+        souffle(t)
+        o = ombre.get(nom)
+        if o is None:
+            P = t.tout()[0]
+            o = atelier.ombres([(t, np.eye(3), (0, 0, 0))], max(.006, float((P.max(0) - P.min(0)).max()) / 90))[0]
+        plein, verre = separe(t, o)
+        for moitie, suffixe in ((plein, ""), (verre, "_Verre")):
+            if moitie is None:
+                continue
+            m, om = moitie
+            m.nom = nom + suffixe
+            m.creux = t.creux if (suffixe == "" or plein is None) else []
+            ob = atelier.objet(m, M, ombre=om)
+            slots = [x.name for x in ob.data.materials]
+            f = atelier.exporte(ob, m, fbx)
+            P = m.tout()[0]
+            kit["modeles"][m.nom] = {"fbx": "FBX/" + f.name, "sha256": empreinte(f), "triangles": m.triangles, "matieres": slots, "collisions": len(m.creux), "nanite": suffixe == "",
+                                     "bas_cm": (P.min(0) * 100).round(2).tolist(), "haut_cm": (P.max(0) * 100).round(2).tolist()}
+            me = ob.data
+            atelier.bpy.data.objects.remove(ob, do_unlink=True)
+            atelier.bpy.data.meshes.remove(me)
+        kit["ancres"][nom] = {k: [*map(float, p), float(a)] for k, (p, a) in t.ancres.items()}
+        print(f"{nom:20} {t.triangles:7} triangles, {len(t.creux):2} collisions, {time.time() - t0:5.0f} s", flush=True)
+    kit["textures"] = {f.name: empreinte(f) for f in sorted(tex.glob("T_Sauge07_*")) if f.suffix in (".jpg", ".png")}
+    (sortie / "kit.json").write_text(json.dumps(kit, ensure_ascii=False, indent=1), "utf-8")
+    print("triangles", sum(m["triangles"] for m in kit["modeles"].values()), "pièces", len(kit["modeles"]), "secondes", round(time.time() - t0))
+
+
+def souffle(t):
+    """Une flamme bouge plus à la pointe : `use` y devient la hauteur, que la matière lit."""
+    i = 0
+    for p, f, c in zip(t.P, t.F, t.C):
+        if all(m == "Flamme" for m in t.M[i:i + len(f)]):
+            z = p[:, 2]
+            c[:, 0] = (z - z.min()) / max(float(np.ptp(z)), 1e-6)
+        i += len(f)
+
+
+def separe(t, o):
+    """Le verre et la fumée, translucides, partent dans un modèle à part : Nanite ne prend que l'opaque."""
+    if not any(GENRES[m] in VERRE for m in set(t.M)):
+        return (t, o), None
+    vieux = t.C
+    t.C = [np.concatenate([c, p[:, None]], 1) for c, p in zip(vieux, np.split(o, np.cumsum([len(p) for p in t.P])[:-1]))]
+    moities = t.separe(lambda m: GENRES[m] not in VERRE)
+    t.C = vieux
+    out = []
+    for m in moities:
+        if m is None:
+            out.append(None)
+            continue
+        om = np.concatenate([c[:, 3] for c in m.C])
+        m.C = [c[:, :3] for c in m.C]
+        m.ancres = t.ancres
+        out.append((m, om))
+    return out
+
+
+if __name__ == "__main__":
+    a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    if not a:
+        raise SystemExit(__doc__)
+    main(a[0], a[1:])

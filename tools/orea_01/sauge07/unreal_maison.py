@@ -1,0 +1,578 @@
+"""Oréa | Maison Sauge 07. L'entrée dans Unreal 5.9 : textures, matières, modèles, maison assemblée, carte d'essai, captures et cadence.
+
+Dans l'éditeur de la copie de travail, hors jeu, avec le dossier produit par fabrique.py :
+
+    py "C:/…/sauge07/unreal_maison.py" "C:/…/kit" [étape …]
+
+Étapes, dans l'ordre : textures matieres modeles maison carte vues jeu. Sans choix, tout sauf `vues` et `jeu`, qui prennent la main sur l'éditeur.
+Tout est créé sous /Game/Orea/Maisons/Sauge07 ; rien d'autre n'est modifié, enregistré ni supprimé, et L_Quai n'est jamais ouverte.
+Un fichier dont l'empreinte diffère de kit.json est refusé avant l'import. Le bilan est écrit dans Saved/Sauge07/bilan.json."""
+import hashlib
+import importlib
+import json
+import math
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+ICI = Path(__file__).resolve().parent
+if str(ICI) not in sys.path:
+    sys.path.insert(0, str(ICI))
+
+PROJET = "AelyraOrea-Claude"
+DOSSIER = "/Game/Orea/Maisons/Sauge07"
+MODELES, CARTE = DOSSIER + "/Modeles", DOSSIER + "/L_EssaiSauge07"
+INTERCHANGE = "Interchange.FeatureFlags.Import.FBX"
+ETAPES = ("textures", "matieres", "modeles", "maison", "carte", "vues", "jeu")
+ACTEURS = {                                                       # blueprint -> groupes de pose
+    "BP_MaisonSauge07": ("Bati", "Mezzanine"),
+    "BP_Sauge07_Jardin": ("Jardin", "Lierre"),
+    "BP_Sauge07_Interieur": ("Exemple",),
+}
+# Vues : œil et cible en mètres dans le repère de la maison, focale en millimètres, décalage d'exposition.
+VUES = {
+    "cible": ((1.1, -9.3, 1.55), (.25, 0, 1.98), 25.5, 0.), "face": ((0, -12.5, 1.35), (0, 0, 2.6), 35, 0.), "porte": ((-1.5, -3.9, 1.35), (.2, 0, 1.45), 35, 0.),
+    "rosace": ((.9, -3.8, 3.3), (0, 0, 4.1), 45, 0.), "baie": ((3.9, -2.7, 1.5), (3.1, 0, 1.5), 38, 0.), "toit": ((7.5, -7.5, 7.5), (0, 2.5, 4.0), 35, 0.),
+    "dos": ((7.5, 15, 2.2), (0, 7, 2.6), 32, 0.), "dedans": ((3.9, .55, 1.62), (-2.2, 5.4, 1.35), 20, 1.2), "foyer": ((-1.2, 4.4, 1.4), (-1.9, 7.2, 1.2), 28, 1.2),
+    "etage": ((1.2, 7.1, 4.35), (-1.8, 1.5, 3.2), 20, 1.2),
+}
+lib = u.EditorAssetLibrary
+bilan = {"termine": False, "etapes": [], "erreurs": [], "avertissements": []}
+
+
+def note(texte):
+    bilan["etapes"].append(f"{time.strftime('%H:%M:%S')} {texte}")
+    u.log("[sauge07] " + texte)
+
+
+def averti(texte):
+    bilan["avertissements"].append(texte)
+    u.log_warning("[sauge07] " + texte)
+
+
+def dossier_bilan():
+    d = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "Sauge07"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def ecrit():
+    (dossier_bilan() / "bilan.json").write_text(json.dumps(bilan, ensure_ascii=False, indent=1), "utf-8")
+
+
+def garde_fou():
+    projet = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
+    if projet.name != PROJET:
+        raise RuntimeError(f"Mauvaise copie de travail : {projet.name}")
+    if u.get_editor_subsystem(u.LevelEditorSubsystem).is_in_play_in_editor():
+        raise RuntimeError("Partie en cours")
+
+
+def lit_kit(chemin):
+    """Le plan de pose, après contrôle de chaque fichier."""
+    src = Path(chemin).resolve()
+    kit = json.loads((src / "kit.json").read_text("utf-8"))
+    attendus = {m["fbx"]: m["sha256"] for m in kit["modeles"].values()} | {"Textures/" + n: h for n, h in kit["textures"].items()}
+    for nom, voulu in attendus.items():
+        f = (src / nom).resolve()
+        if src not in f.parents:
+            raise ValueError("Chemin refusé : " + nom)
+        if hashlib.sha256(f.read_bytes()).hexdigest() != voulu:
+            raise ValueError("Fichier incomplet ou modifié : " + nom)
+    return src, kit
+
+
+def importe(taches):
+    lot = []
+    for fichier, dossier, nom, options in taches:
+        t = u.AssetImportTask()
+        for k, v in dict(filename=str(fichier), destination_path=dossier, destination_name=nom, automated=True, replace_existing=True,
+                         replace_existing_settings=True, save=False, options=options).items():
+            if v is not None:
+                t.set_editor_property(k, v)
+        lot.append(t)
+    u.AssetToolsHelpers.get_asset_tools().import_asset_tasks(lot)
+    manque = [n for _, d, n, _ in taches if not lib.does_asset_exist(f"{d}/{n}")]
+    if manque:
+        raise RuntimeError("Non importé : " + ", ".join(manque[:8]))
+
+
+# -- textures ---------------------------------------------------------------------------------------------------------
+def textures(src, kit, mat):
+    C = u.TextureCompressionSettings
+    genres = {"Couleur": (True, C.TC_BC7), "Normale": (False, C.TC_NORMALMAP), "ORM": (False, C.TC_MASKS), "Masque": (False, C.TC_MASKS)}
+    noms = {}
+    for f in kit["textures"]:
+        tige = Path(f).stem
+        jeu, carte = tige[len("T_Sauge07_"):].rsplit("_", 1)
+        if carte not in genres:
+            raise ValueError("Texture inconnue : " + f)
+        noms[jeu, carte] = (f, tige)
+    importe([(src / "Textures" / f, mat.TEXTURES, tige, None) for f, tige in noms.values()])
+    for (jeu, carte), (_, tige) in noms.items():
+        t = u.load_asset(f"{mat.TEXTURES}/{tige}")
+        srgb, compression = genres[carte]
+        t.set_editor_property("compression_settings", compression)
+        t.set_editor_property("srgb", srgb)                          # après la compression, qui peut le changer
+        t.set_editor_property("lod_group", u.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP if carte == "Normale" else u.TextureGroup.TEXTUREGROUP_WORLD)
+        if carte == "Normale":
+            t.set_editor_property("flip_green_channel", False)       # déjà en convention DirectX
+        l, h = t.blueprint_get_size_x(), t.blueprint_get_size_y()
+        if l & (l - 1) or h & (h - 1):                                # sans puissance de deux, pas de niveaux de détail
+            t.set_editor_property("power_of_two_mode", u.TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO)
+        lib.save_loaded_asset(t, False)
+    note(f"{len(noms)} textures")
+
+
+def charge_textures(kit, mat):
+    tx = {}
+    for f in kit["textures"]:
+        jeu, carte = Path(f).stem[len("T_Sauge07_"):].rsplit("_", 1)
+        tx[jeu, carte] = u.load_asset(f"{mat.TEXTURES}/{Path(f).stem}")
+        if tx[jeu, carte] is None:
+            raise RuntimeError("Texture absente : " + f)
+    return tx
+
+
+# -- matières -----------------------------------------------------------------------------------------------------------
+def matieres(kit, mat):
+    table = json.loads((ICI / "matieres.json").read_text("utf-8"))
+    tx = charge_textures(kit, mat)
+    mat.collection()
+    lib.save_asset(mat.MATIERES + "/MPC_Sauge07", False)
+    maitres = mat.maitresses(tx)
+    besoins = sorted({(m, lieu_de(table, m, fiche["lieu"])) for fiche in kit["modeles"].values() for m in fiche["matieres"]})
+    for nom, lieu in besoins:
+        mat.instance(table, nom, lieu, maitres, tx)
+    note(f"{len(maitres)} matières maîtresses, {len(besoins)} instances")
+
+
+def lieu_de(table, matiere, lieu):
+    """Le feu, le verre, la cire et la fumée ne connaissent pas la pluie : une seule instance leur suffit."""
+    genre = table["matieres"][matiere]["genre"]
+    if genre in ("feu", "verre", "cire", "fumee"):
+        return ""
+    if lieu == "_Vent" and genre != "etoffe":
+        return ""
+    return lieu
+
+
+# -- modèles ---------------------------------------------------------------------------------------------------------------
+def options_fbx():
+    o = u.FbxImportUI()
+    for k, v in dict(import_as_skeletal=False, import_mesh=True, import_materials=False, import_textures=False, import_animations=False, automated_import_should_detect_type=False,
+                     mesh_type_to_import=u.FBXImportType.FBXIT_STATIC_MESH).items():
+        o.set_editor_property(k, v)
+    s = o.get_editor_property("static_mesh_import_data")
+    for k, v in dict(combine_meshes=True, auto_generate_collision=False, generate_lightmap_u_vs=False, one_convex_hull_per_ucx=True, remove_degenerates=False,
+                     vertex_color_import_option=u.VertexColorImportOption.REPLACE, normal_import_method=u.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS,
+                     build_nanite=False).items():
+        s.set_editor_property(k, v)
+    return o
+
+
+def boite(maille):
+    b = maille.get_bounding_box()
+    return [[getattr(p, k) for k in "xyz"] for p in (b.min, b.max)]
+
+
+def signes(kit):
+    """Le sens des axes, lu sur les modèles eux-mêmes : chaque boîte doit retomber sur celle du kit."""
+    for sx, sy in ((1, -1), (-1, 1), (1, 1), (-1, -1)):
+        ecart = 0
+        for nom, m in kit["modeles"].items():
+            (ax, ay, az), (bx, by, bz) = m["bas_cm"], m["haut_cm"]
+            voulu = [sorted((sx * ax, sx * bx)), sorted((sy * ay, sy * by)), [az, bz]]
+            lu = list(zip(*boite(u.load_asset(f"{MODELES}/SM_Sauge07_{nom}"))))
+            ecart = max(ecart, max(abs(a - b) for v, l in zip(voulu, lu) for a, b in zip(v, l)))
+            if ecart > .6:
+                break
+        if ecart <= .6:
+            if sx * sy != -1:
+                raise RuntimeError("Le repère importé n'est pas celui d'Unreal")
+            return sx, sy
+    raise RuntimeError("Les boîtes importées ne correspondent pas au kit")
+
+
+def modeles(src, kit, mat):
+    table = json.loads((ICI / "matieres.json").read_text("utf-8"))
+    avant = u.SystemLibrary.get_console_variable_bool_value(INTERCHANGE)
+    u.SystemLibrary.execute_console_command(None, INTERCHANGE + " 0")
+    try:
+        importe([(src / m["fbx"], MODELES, "SM_Sauge07_" + nom, options_fbx()) for nom, m in kit["modeles"].items()])
+    finally:
+        u.SystemLibrary.execute_console_command(None, f"{INTERCHANGE} {int(avant)}")
+    sms = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+    total = 0
+    for nom, m in kit["modeles"].items():
+        maille = u.load_asset(f"{MODELES}/SM_Sauge07_{nom}")
+        tri = maille.get_num_triangles(0)
+        if abs(tri - m["triangles"]) > max(4, m["triangles"] * .002):
+            raise RuntimeError(f"{nom} : {tri} triangles au lieu de {m['triangles']}")
+        total += tri
+        fentes = [str(s.material_slot_name) for s in maille.static_materials]
+        if sorted(fentes) != sorted(m["matieres"]):
+            raise RuntimeError(f"{nom} : matières {fentes}")
+        for i, f in enumerate(fentes):
+            mi = u.load_asset(f"{mat.MATIERES}/MI_Sauge07_{f}{lieu_de(table, f, m['lieu'])}")
+            if mi is None:
+                raise RuntimeError(f"{nom} : matière absente, {f}")
+            maille.set_material(i, mi)
+        if sms.get_convex_collision_count(maille) != m["collisions"]:
+            raise RuntimeError(f"{nom} : {sms.get_convex_collision_count(maille)} collisions au lieu de {m['collisions']}")
+        reglages = sms.get_lod_build_settings(maille, 0)
+        for k, v in dict(recompute_normals=False, recompute_tangents=True, use_mikk_t_space=True, generate_lightmap_u_vs=False, use_full_precision_u_vs=True, remove_degenerates=False).items():
+            reglages.set_editor_property(k, v)
+        sms.set_lod_build_settings(maille, 0, reglages)
+        if m["nanite"]:
+            n = maille.get_editor_property("nanite_settings")
+            n.set_editor_property("enabled", True)
+            sms.set_nanite_settings(maille, n, True)
+        lib.save_loaded_asset(maille, False)
+    sx, sy = signes(kit)
+    bilan["signes"], bilan["triangles_source"] = [sx, sy], total
+    note(f"{len(kit['modeles'])} modèles, {total} triangles de départ, axes {sx} {sy}")
+
+
+# -- assemblage ----------------------------------------------------------------------------------------------------------------
+def lieu_ue(p, s):
+    return u.Vector(s[0] * p[0] * 100, s[1] * p[1] * 100, p[2] * 100)
+
+
+class Assemblage:
+    """Un blueprint d'acteur neuf, rempli composant par composant. Une version précédente est vidée puis reprise, ses références restent."""
+
+    def __init__(self, nom):
+        self.ss = u.get_engine_subsystem(u.SubobjectDataSubsystem)
+        self.fn = u.SubobjectDataBlueprintFunctionLibrary
+        chemin = f"{DOSSIER}/{nom}"
+        if lib.does_asset_exist(chemin):
+            self.bp = u.load_asset(chemin)
+            racine = self.racine()
+            vieux = [h for h, o in self.composants() if isinstance(o, u.SceneComponent) and h != racine and "Sauge07" in [str(t) for t in o.get_editor_property("component_tags")]]
+            if vieux:
+                self.ss.delete_subobjects(racine, vieux, self.bp)
+        else:
+            f = u.BlueprintFactory()
+            f.set_editor_property("parent_class", u.Actor)
+            self.bp = u.AssetToolsHelpers.get_asset_tools().create_asset(nom, DOSSIER, u.Blueprint, f)
+        self.parent, self.n = self.racine(), 0
+
+    def composants(self):
+        vus, out = set(), []
+        for h in self.ss.k2_gather_subobject_data_for_blueprint(self.bp):
+            o = self.fn.get_object_for_blueprint(self.fn.get_data(h), self.bp)
+            if o and o.get_path_name() not in vus:
+                vus.add(o.get_path_name())
+                out.append((h, o))
+        return out
+
+    def racine(self):
+        return next(h for h, o in self.composants() if isinstance(o, u.SceneComponent))
+
+    def ajoute(self, classe, nom, place, lacet=0., etiquettes=()):
+        h, souci = self.ss.add_new_subobject(u.AddNewSubobjectParams(parent_handle=self.parent, new_class=classe, blueprint_context=self.bp, skip_mark_blueprint_modified=True))
+        o = self.fn.get_object_for_blueprint(self.fn.get_data(h), self.bp)
+        if not isinstance(o, classe):
+            raise RuntimeError(f"{nom} : {souci}")
+        self.ss.rename_subobject(h, u.Text(f"{nom}_{self.n:03d}"))
+        self.n += 1
+        o.set_editor_property("component_tags", [u.Name(x) for x in ("Sauge07", *etiquettes)])
+        o.set_editor_property("relative_location", place)
+        o.set_editor_property("relative_rotation", u.Rotator(yaw=lacet))
+        return o
+
+    def fini(self):
+        u.BlueprintEditorLibrary.compile_blueprint(self.bp)
+        if not lib.save_loaded_asset(self.bp, False):
+            raise RuntimeError("Blueprint non enregistré : " + self.bp.get_name())
+        return self.bp
+
+
+def maison(kit, s):
+    lumieres = 0
+    for nom, groupes in ACTEURS.items():
+        a = Assemblage(nom)
+        for piece, x, y, z, lacet, groupe in kit["poses"]:
+            if groupe not in groupes or piece == "Porte":              # la porte est un acteur à part : c'est elle que le jeu ouvre
+                continue
+            for suffixe in ("", "_Verre"):
+                m = kit["modeles"].get(piece + suffixe)
+                if m is None:
+                    continue
+                o = a.ajoute(u.StaticMeshComponent, piece + suffixe, lieu_ue((x, y, z), s), lacet * s[0] * s[1], (groupe,))
+                o.set_editor_property("static_mesh", u.load_asset(f"{MODELES}/SM_Sauge07_{piece}{suffixe}"))
+                o.set_collision_profile_name("BlockAll" if m["collisions"] else "NoCollision")
+                if suffixe:
+                    o.set_editor_property("cast_shadow", False)
+                if groupe in ("Jardin", "Lierre") or m["lieu"] == "_Vent":
+                    o.set_editor_property("world_position_offset_disable_distance", 4500)
+        for l in kit["lumieres"]:
+            if l["groupe"] not in groupes:
+                continue
+            o = a.ajoute(u.PointLightComponent, "Lumiere_" + l["nom"], lieu_ue(l["position_m"], s), 0., ("Lumiere", l["groupe"]))
+            for k, v in dict(mobility=u.ComponentMobility.MOVABLE, intensity_units=u.LightUnits.CANDELAS, intensity=l["candelas"], source_radius=l["rayon_cm"], soft_source_radius=l["rayon_cm"] * 1.5,
+                             attenuation_radius=l["portee_cm"], cast_shadows=l["ombre"], max_draw_distance=6000, max_distance_fade_range=900, volumetric_scattering_intensity=.6,
+                             light_function_material=u.load_asset(DOSSIER + "/Matieres/M_Sauge07_Vacille")).items():
+                o.set_editor_property(k, v)
+            o.set_light_color(u.LinearColor(*l["teinte"], 1))
+            lumieres += 1
+        if nom == "BP_MaisonSauge07" and "Fumee" in kit["modeles"] or nom == "BP_MaisonSauge07" and "Fumee_Verre" in kit["modeles"]:
+            f = "Fumee_Verre" if "Fumee_Verre" in kit["modeles"] else "Fumee"
+            p = kit["ancres"]["Cheminee"]["fumee_0"]
+            o = a.ajoute(u.StaticMeshComponent, "Fumee", lieu_ue(p[:3], s), 0., ("Fumee",))
+            o.set_editor_property("static_mesh", u.load_asset(f"{MODELES}/SM_Sauge07_{f}"))
+            o.set_collision_profile_name("NoCollision")
+            o.set_editor_property("cast_shadow", False)
+        a.fini()
+        note(f"{nom} : {a.n} composants")
+    bilan["lumieres"] = lumieres
+
+
+# -- carte d'essai --------------------------------------------------------------------------------------------------------------------
+def regle(o, **k):
+    """Pose des réglages en signalant ceux que cette version d'Unreal ne connaît pas."""
+    for n, v in k.items():
+        try:
+            o.set_editor_property(n, v)
+        except Exception as e:                                                  # un réglage d'éclairage refusé n'arrête pas l'essai
+            averti(f"{type(o).__name__}.{n} refusé : {str(e)[:120]}")
+
+
+def regarde(oeil, cible, s):
+    a, b = lieu_ue(oeil, s), lieu_ue(cible, s)
+    return a, u.MathLibrary.find_look_at_rotation(a, b)
+
+
+def carte(kit, s, mat):
+    """Une carte à nous, vide de tout le reste : la maison sur son ponton mouillé, la mer, un soleil bas du sud-ouest."""
+    niveaux, acteurs = u.get_editor_subsystem(u.LevelEditorSubsystem), u.get_editor_subsystem(u.EditorActorSubsystem)
+    sales = [p.get_name() for p in u.EditorLoadingAndSavingUtils.get_dirty_map_packages()]
+    if [n for n in sales if n != CARTE]:
+        raise RuntimeError("Une autre carte n'est pas enregistrée : " + ", ".join(sales))
+    if lib.does_asset_exist(CARTE):
+        niveaux.load_level(CARTE)
+        for a in acteurs.get_all_level_actors():
+            if "Sauge07_Essai" in [str(t) for t in a.tags]:
+                acteurs.destroy_actor(a)
+    elif not niveaux.new_level(CARTE):
+        raise RuntimeError("Carte d'essai refusée")
+
+    def pose(classe, nom, lieu=u.Vector(), rot=u.Rotator(), *tags):
+        a = acteurs.spawn_actor_from_object(classe, lieu, rot) if isinstance(classe, u.Object) and not isinstance(classe, u.Class) else acteurs.spawn_actor_from_class(classe, lieu, rot)
+        if a is None:
+            raise RuntimeError("Acteur refusé : " + nom)
+        a.set_actor_label(nom)
+        a.set_editor_property("tags", [u.Name(x) for x in ("Sauge07_Essai", *tags)])
+        return a
+
+    for nom in ACTEURS:
+        pose(u.load_asset(f"{DOSSIER}/{nom}"), nom, tags_de(nom))
+    porte = next(p for p in kit["poses"] if p[0] == "Porte")
+    a = pose(u.load_asset(f"{MODELES}/SM_Sauge07_Porte"), "Porte", lieu_ue(porte[1:4], s), u.Rotator(yaw=porte[4] * s[0] * s[1]), "Porte_EssaiSauge07", "Battant=-96,0")
+    a.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+    pose(u.load_asset(f"{MODELES}/SM_Sauge07_Ponton"), "Ponton")
+    # Le soleil passe par-dessus l'épaule gauche du visiteur, bas et doré.
+    d = u.Vector(s[0] * .58, s[1] * .72, -.36)
+    soleil = pose(u.DirectionalLight, "Soleil", u.Vector(0, 0, 900), u.MathLibrary.make_rot_from_x(d))
+    c = soleil.light_component
+    c.set_mobility(u.ComponentMobility.MOVABLE)
+    regle(c, intensity=7.5, use_temperature=True, temperature=4300., light_source_angle=1.6, atmosphere_sun_light=True, volumetric_scattering_intensity=1.2)
+    pose(u.SkyAtmosphere, "Atmosphere")
+    ciel = pose(u.SkyLight, "Ciel", u.Vector(0, 0, 1200))
+    ciel.light_component.set_mobility(u.ComponentMobility.MOVABLE)
+    regle(ciel.light_component, real_time_capture=True, intensity=1.15)
+    pose(u.VolumetricCloud, "Nuages")
+    brume = pose(u.ExponentialHeightFog, "Brume", u.Vector(0, 0, -80))
+    regle(brume.component, fog_density=.012, fog_height_falloff=.18, enable_volumetric_fog=True, volumetric_fog_scattering_distribution=.55)
+    mer = pose(u.load_asset("/Engine/BasicShapes/Plane"), "Mer", u.Vector(0, 0, -190))
+    mer.set_actor_scale3d(u.Vector(4000, 4000, 1))
+    mer.static_mesh_component.set_material(0, matiere_mer(mat))
+    # Exposition : mesurée, mais bornée, pour que deux essais se comparent.
+    pp = pose(u.PostProcessVolume, "Image")
+    pp.set_editor_property("unbound", True)
+    r = pp.get_editor_property("settings")
+    regle(r, override_auto_exposure_min_brightness=True, auto_exposure_min_brightness=.6, override_auto_exposure_max_brightness=True, auto_exposure_max_brightness=3.2,
+          override_bloom_intensity=True, bloom_intensity=.55, override_vignette_intensity=True, vignette_intensity=.25, override_local_exposure_highlight_contrast_scale=True,
+          local_exposure_highlight_contrast_scale=.75, override_local_exposure_shadow_contrast_scale=True, local_exposure_shadow_contrast_scale=.8)
+    pp.set_editor_property("settings", r)
+    for nom, (oeil, cible, focale, ev) in VUES.items():
+        ou, sens = regarde(oeil, cible, s)
+        cam = pose(u.CameraActor, "Vue_" + nom, ou, sens, "Vue")
+        regle(cam.camera_component, field_of_view=math.degrees(2 * math.atan(18 / focale)), constrain_aspect_ratio=True, aspect_ratio=16 / 9)
+        if ev:
+            q = cam.camera_component.get_editor_property("post_process_settings")
+            regle(q, override_auto_exposure_bias=True, auto_exposure_bias=ev)
+            cam.camera_component.set_editor_property("post_process_settings", q)
+    depart = pose(u.PlayerStart, "Depart", lieu_ue((0, -5.5, .5), s), u.MathLibrary.make_rot_from_x(u.Vector(0, -s[1] * -1, 0)))
+    if not niveaux.save_current_level():
+        raise RuntimeError("Carte d'essai non enregistrée")
+    note("Carte d'essai enregistrée")
+    return depart
+
+
+def tags_de(nom):
+    return u.Vector()                                                            # les trois blueprints ont la même origine : le seuil
+
+
+def matiere_mer(mat):
+    """Une eau calme, pour l'essai seulement : deux houles croisées sur un fond sombre."""
+    g = mat.Graphe("M_Sauge07_MerEssai", shading_model=u.MaterialShadingModel.MSM_DEFAULT_LIT)
+    n = g.code("""float2 p = P.xy * .01; float2 d = 0;
+for (int i = 0; i < 7; i++) { float a = i * 1.37 + .4, f = .22 * pow(1.72, i), k = .055 * pow(.80, i); float2 v = float2(cos(a), sin(a)); d += v * cos(dot(p, v) * f * 6.283 + T * (.5 + .35 * i)) * k; }
+return normalize(float3(-d, 1));""", "Houle", P=g.place(), T=g.temps())
+    g.sort(n, u.MaterialProperty.MP_NORMAL)
+    g.sort(g.teinte("Teinte", (.018, .030, .036)), u.MaterialProperty.MP_BASE_COLOR), g.sort(g.scalaire("Rug0", .09), u.MaterialProperty.MP_ROUGHNESS)
+    return g.fini()
+
+
+# -- captures et cadence ---------------------------------------------------------------------------------------------------------------------
+def averse(mat, valeur):
+    """La pluie de la carte d'essai : la collection de la maison, telle que le jeu la règle."""
+    c = mat.collection()
+    liste = list(c.get_editor_property("scalar_parameters"))
+    for p in liste:
+        if str(p.get_editor_property("parameter_name")) == "Averse":
+            p.set_editor_property("default_value", valeur)
+    c.set_editor_property("scalar_parameters", liste)
+
+
+class Serie:
+    """Enchaîne des pas à chaque image de l'éditeur, sans jamais l'arrêter : attendre, capturer, jouer, mesurer."""
+
+    def __init__(self, pas, fin=None):
+        self.pas, self.fin, self.i, self.jusque, self.mesure = list(pas), fin, 0, 0, None
+        self.prise = u.register_slate_post_tick_callback(self.image)
+
+    def image(self, dt):
+        try:
+            if self.mesure is not None:
+                nom, durees, n = self.mesure
+                durees.append(dt * 1000)
+                if len(durees) < n:
+                    return
+                d = sorted(durees)
+                bilan.setdefault("cadence", {})[nom] = {"images": n, "images_par_seconde": round(1000 * n / sum(d), 1), "moyenne_ms": round(sum(d) / n, 2),
+                                                          "mediane_ms": round(d[n // 2], 2), "p95_ms": round(d[int(n * .95)], 2), "max_ms": round(d[-1], 2)}
+                self.mesure = None
+                ecrit()
+            if time.monotonic() < self.jusque:
+                return
+            if self.i >= len(self.pas):
+                return self.arrete()
+            geste, *k = self.pas[self.i]
+            self.i += 1
+            if geste == "attendre":
+                self.jusque = time.monotonic() + k[0]
+            elif geste == "mesure":
+                self.mesure = (k[0], [], k[1])
+            else:
+                geste(*k)
+        except Exception as e:
+            bilan["erreurs"].append(f"pas {self.i} : {e}")
+            u.log_error(f"[sauge07] {e}")
+            self.arrete()
+
+    def arrete(self):
+        u.unregister_slate_post_tick_callback(self.prise)
+        ecrit()
+        if self.fin:
+            self.fin()
+        note("Série terminée")
+        bilan["termine"] = not bilan["erreurs"]
+        ecrit()
+
+
+def camera(nom):
+    return next(a for a in u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors() if a.get_actor_label() == "Vue_" + nom)
+
+
+def vues(noms=None, suffixe=""):
+    """Captures de l'éditeur, en 1920 × 1080, depuis les caméras de la carte."""
+    d = dossier_bilan() / "captures"
+    d.mkdir(exist_ok=True)
+    pas = [("attendre", 6.)]
+    for n in noms or VUES:
+        f = str(d / f"editeur-{n}{suffixe}.png")
+        pas += [(lambda n=n, f=f: u.AutomationLibrary.take_high_res_screenshot(1920, 1080, f, camera(n)),), ("attendre", 7.)]
+    return pas
+
+
+def joue():
+    """La vraie partie : départ, captures du jeu et cadence, avec puis sans la maison."""
+    niveaux = u.get_editor_subsystem(u.LevelEditorSubsystem)
+    d = (dossier_bilan() / "captures").as_posix()
+
+    def monde():
+        return u.get_editor_subsystem(u.UnrealEditorSubsystem).get_game_world()
+
+    def dis(commande):
+        u.SystemLibrary.execute_console_command(monde(), commande)
+
+    def vers(nom):
+        m = monde()
+        cam = next(a for a in u.GameplayStatics.get_all_actors_with_tag(m, "Vue") if a.get_actor_label() == "Vue_" + nom)
+        u.GameplayStatics.get_player_controller(m, 0).set_view_target_with_blend(cam)
+
+    def montre(vu):
+        m = monde()
+        for a in u.GameplayStatics.get_all_actors_with_tag(m, "Sauge07_Essai"):
+            if a.get_actor_label() in (*ACTEURS, "Porte"):
+                a.set_actor_hidden_in_game(not vu)
+                for c in a.get_components_by_class(u.SceneComponent):
+                    if isinstance(c, u.LightComponent):
+                        c.set_visibility(vu)
+
+    pas = [(niveaux.editor_request_begin_play,), ("attendre", 8.), (dis, "t.MaxFPS 0"), (dis, "r.VSync 0")]
+    for n in ("cible", "dedans"):
+        pas += [(vers, n), ("attendre", 5.), ("mesure", f"{n}-avec", 400)]
+    pas += [(montre, False), (vers, "cible"), ("attendre", 4.), ("mesure", "cible-sans", 400), (montre, True), ("attendre", 2.)]
+    for n in ("cible", "porte", "dedans"):
+        pas += [(vers, n), ("attendre", 4.), (dis, f'HighResShot 1920x1080 filename="{d}/jeu-{n}.png"'), ("attendre", 4.)]
+    return pas + [(niveaux.editor_request_end_play,), ("attendre", 3.)]
+
+
+def main(chemin, choix=()):
+    garde_fou()
+    mat = importlib.reload(importlib.import_module("unreal_matieres"))
+    choix = choix or ETAPES[:5]
+    inconnus = [e for e in choix if e not in ETAPES]
+    if inconnus:
+        raise ValueError("Étape inconnue : " + ", ".join(inconnus))
+    vieux = dossier_bilan() / "bilan.json"
+    if vieux.exists() and "textures" not in choix:
+        bilan.update({k: v for k, v in json.loads(vieux.read_text("utf-8")).items() if k not in ("erreurs", "termine")}, erreurs=[])
+    try:
+        src, kit = lit_kit(chemin)
+        if "textures" in choix:
+            textures(src, kit, mat)
+        if "matieres" in choix:
+            matieres(kit, mat)
+        if "modeles" in choix:
+            modeles(src, kit, mat)
+        s = signes(kit)
+        if "maison" in choix:
+            maison(kit, s)
+        if "carte" in choix:
+            carte(kit, s, mat)
+        suite = []
+        if "vues" in choix:
+            suite += [(averse, mat, 1.)] + vues() + [(averse, mat, 0.)]
+        if "jeu" in choix:
+            suite += [(averse, mat, 1.)] + joue() + [(averse, mat, 0.)]
+        if suite:
+            return Serie(suite)
+        bilan["termine"] = True
+    except Exception as e:
+        bilan["erreurs"].append(str(e))
+        raise
+    finally:
+        ecrit()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        raise SystemExit(__doc__)
+    SERIE = main(sys.argv[1], tuple(sys.argv[2:]))

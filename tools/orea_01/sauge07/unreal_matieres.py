@@ -1,0 +1,351 @@
+"""Oréa | Maison Sauge 07. Les matières dans Unreal 5.9 : même recette que l'aperçu (atelier.py), plus la pluie, le vent, le feu et la fumée.
+
+Chaque matière maîtresse est écrite nœud par nœud ; un lien refusé arrête tout. Les instances `MI_Sauge07_<matière>[_Bati|_Dehors|_Vent]`
+ne diffèrent que par leurs nombres et leurs textures. La pluie vient du paramètre `Averse` (0 à 1) ou, pour toute la maison d'un coup,
+de la collection `MPC_Sauge07` (`Averse`, `Vent`, `Nuit`)."""
+import unreal as u
+
+DOSSIER = "/Game/Orea/Maisons/Sauge07"
+MATIERES = DOSSIER + "/Matieres"
+TEXTURES = DOSSIER + "/Textures"
+COLLECTION = (("Averse", 0.), ("Vent", 1.), ("Nuit", 0.))
+
+# Usure : V.r ombre de contact, V.g arêtes ou vent, V.b saleté, H hasard de la pièce.
+COMMUN = """
+float ao = V.r, arete = V.g * Arete, sale = V.b;
+float grain = dot(T, float3(.2126, .7152, .0722));
+float k = saturate(arete * 1.35 - .28) * saturate(grain * 2.2 + .35);
+float crasse = max(sale, (1 - ao) * Fond);
+float abri = Abri * step(abs(L.x), 482) * step(abs(abs(L.y) - 385), 380);
+float eau = saturate(max(Av, AvC)) * Pluie * (1 - abri) * lerp(.35, 1, smoothstep(.05, .6, N.z)) * lerp(.55, 1, ao);
+"""
+COULEUR = COMMUN + """
+float3 c = Teinte * lerp(float3(1, 1, 1), T * Inverse, Force);
+float3 q = P / 170.0;
+float tache = .5 + .5 * sin(q.x * 2.1 + 1.7 * sin(q.y * 1.3 + q.z)) * sin(q.y * 1.9 + 1.3 * sin(q.z * 1.7 + q.x));
+c *= ((1 - Variation) + 2 * Variation * H) * lerp(float3(1, .985, .96), float3(1, 1, 1), 0) * lerp(1 - Macro, 1 + Macro, tache);
+PEINTURE
+c = lerp(c, Use, k * .8 * (1 - Peint));
+c = lerp(c, Sale, crasse * .9);
+c *= lerp(1, lerp(.52, .9, Metal), eau);
+return saturate(c);"""
+SURFACE = COMMUN + """
+float rug = lerp(Rug0, Rug1, O.g) - k * .14 * (1 - Peint) + crasse * .25;
+rug = lerp(saturate(rug), .10 + .28 * O.g, eau * .85);
+return float3(max(rug, .04), Metal * (1 - crasse), lerp(1, O.r, .8) * lerp(1, ao, .6));"""
+ECAILLES = """float part = saturate(V.g * 1.15 + .06 - M.r - .3) * 3;
+c = lerp(c, Nu, saturate(part));"""
+RELIEF = """float e = saturate(max(Av, AvC)) * Pluie * saturate(N.z);
+return normalize(float3(Nt.xy * Relief * (1 - .45 * e), max(Nt.z, .05)));"""
+# Le vent court sur la rue : une même rafale passe d'une plante à l'autre, et chaque feuille garde son propre tremblement.
+SOUFFLE = """float2 d = normalize(float2(.82, .57));
+float x = dot(P.xy, d) * .004;
+float rafale = .55 + .45 * sin(T * .47 - x * 1.9 + 1.7 * sin(T * .19 - x));
+float ph = H * 41 + dot(P, float3(.021, .017, .013));
+float lent = sin(T * 1.15 - x * 6 + ph * .35), vif = sin(T * 5.3 + ph * 3.1) * .22 + sin(T * 8.9 + ph * 5.7) * .1;
+float g = V.g * V.g * Vent * VentC * rafale;
+return float3(d * (lent * .7 + .45 + vif), vif * .6 - .12 * abs(lent)) * g;"""
+FLAMME = """float3 n = normalize(N), v = normalize(C);
+float coeur = pow(saturate(dot(n, v)), 1.6), h = V.g;
+float3 c = lerp(float3(1, .16, .015), float3(1, .58, .17), saturate(coeur * 1.3 - h * .35));
+c = lerp(c, float3(1, .82, .48), saturate(coeur * 1.6 - .75) * (1 - h * .6));
+c = lerp(float3(.05, .12, .55) * .25, c, smoothstep(.0, .2, h));
+float s = .86 + .10 * sin(T * 9.1 + H * 40) + .06 * sin(T * 23.7 + H * 77);
+return c * Lumiere * s;"""
+DANSE = """float h = V.g * V.g, a = H * 40 + P.x * .7;
+return float3(sin(T * 6.1 + a) + .5 * sin(T * 13.3 + a * 2), cos(T * 5.3 + a) + .5 * sin(T * 11.9 + a), .8 * sin(T * 9.7 + a)) * h * Vent;"""
+BRAISE = """float g = dot(T, float3(.2126, .7152, .0722));
+float s = .75 + .25 * sin(Ti * .9 + H * 20 + dot(P, float3(.05, .04, .06)));
+return Teinte * g * g * 6 * Lumiere * s;"""
+FUMEE = """float bord = 1 - smoothstep(.25, 1, V.b), h = V.g;
+float n = saturate(A * 1.5 - .25) * saturate(B * 1.6 - .2);
+return float3(saturate(n * 2.1) * bord * smoothstep(0, .05, h) * pow(1 - h, 1.35) * Densite, 0, 0);"""
+VOLUTE = """float h = V.g;
+float a = T * .55 + H * 6;
+return float3(sin(a - h * 5) + .5 * sin(a * 2.3 - h * 9), cos(a * .8 - h * 4), 0) * h * Vent * VentC;"""
+
+
+def existant_ou(nom, classe, fabrique, dossier=MATIERES):
+    chemin = f"{dossier}/{nom}"
+    a = u.load_asset(chemin) if u.EditorAssetLibrary.does_asset_exist(chemin) else None
+    if a is None:
+        a = u.AssetToolsHelpers.get_asset_tools().create_asset(nom, dossier, classe, fabrique)
+    if not isinstance(a, classe):
+        raise RuntimeError(f"{chemin} n'est pas du type attendu")
+    return a
+
+
+def collection():
+    c = existant_ou("MPC_Sauge07", u.MaterialParameterCollection, u.MaterialParameterCollectionFactoryNew())
+    if [str(x.get_editor_property("parameter_name")) for x in c.get_editor_property("scalar_parameters")] != [n for n, _ in COLLECTION]:
+        liste = []
+        for nom, v in COLLECTION:
+            p = u.CollectionScalarParameter()
+            p.set_editor_property("parameter_name", nom)
+            p.set_editor_property("default_value", v)
+            liste.append(p)
+        c.set_editor_property("scalar_parameters", liste)
+    return c
+
+
+class Graphe:
+    def __init__(self, nom, **proprietes):
+        self.lib, self.nom, self.y, self.faits = u.MaterialEditingLibrary, nom, -900, {}
+        self.m = existant_ou(nom, u.Material, u.MaterialFactoryNew())
+        self.lib.delete_all_material_expressions(self.m)
+        for k, v in proprietes.items():
+            self.m.set_editor_property(k, v)
+
+    def noeud(self, classe, x=-700, **proprietes):
+        n = self.lib.create_material_expression(self.m, classe, x, self.y)
+        if n is None:
+            raise RuntimeError(f"{self.nom} : nœud refusé, {classe}")
+        self.y += 150
+        for k, v in proprietes.items():
+            n.set_editor_property(k, v)
+        return n
+
+    def une_fois(self, cle, fait):
+        if cle not in self.faits:
+            self.faits[cle] = fait()
+        return self.faits[cle]
+
+    def lie(self, de, vers, entree):
+        n, sortie = de
+        if not self.lib.connect_material_expressions(n, sortie, vers, entree):
+            raise RuntimeError(f"{self.nom} : lien refusé, {sortie or 'sortie'} vers {entree}")
+
+    def sort(self, de, propriete):
+        n, sortie = de
+        if not self.lib.connect_material_property(n, sortie, propriete):
+            raise RuntimeError(f"{self.nom} : sortie refusée, {propriete}")
+
+    def scalaire(self, nom, valeur=0.):
+        return self.une_fois(nom, lambda: (self.noeud(u.MaterialExpressionScalarParameter, -1300, parameter_name=nom, default_value=valeur), ""))
+
+    def teinte(self, nom, valeur=(1, 1, 1)):
+        def fait():
+            n = self.noeud(u.MaterialExpressionVectorParameter, -1300, parameter_name=nom, default_value=u.LinearColor(*valeur, 1))
+            return n, "RGB"
+        return self.une_fois(nom, fait)
+
+    def commune(self, nom):
+        return self.une_fois("MPC_" + nom, lambda: (self.noeud(u.MaterialExpressionCollectionParameter, -1300, collection=collection(), parameter_name=nom), ""))
+
+    def image(self, nom, defaut, genre, coord=None):
+        def fait():
+            n = self.noeud(u.MaterialExpressionTextureSampleParameter2D, -1300, parameter_name=nom, texture=defaut, sampler_type=genre)
+            if coord:
+                self.lie(coord, n, "UVs")
+            return n
+        return self.une_fois(nom, fait)
+
+    def usure(self, sortie):
+        n = self.une_fois("usure", lambda: self.noeud(u.MaterialExpressionVertexColor, -1300))
+        if sortie == "A":
+            return n, "A"
+
+        def rvb():                                                            # la sortie groupée n'a pas de nom stable : on la recompose
+            a = self.noeud(u.MaterialExpressionAppendVector, -1100)
+            self.lie((n, "R"), a, "A"), self.lie((n, "G"), a, "B")
+            b = self.noeud(u.MaterialExpressionAppendVector, -1000)
+            self.lie((a, ""), b, "A"), self.lie((n, "B"), b, "B")
+            return b, ""
+        return self.une_fois("usure3", rvb)
+
+    def temps(self):
+        return self.une_fois("temps", lambda: (self.noeud(u.MaterialExpressionTime, -1300), ""))
+
+    def place(self):
+        return self.une_fois("place", lambda: (self.noeud(u.MaterialExpressionWorldPosition, -1300), ""))
+
+    def local(self):
+        def fait():
+            n = self.noeud(u.MaterialExpressionTransformPosition, -1100)
+            n.set_editor_property("transform_source_type", u.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+            n.set_editor_property("transform_type", u.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+            self.lie(self.place(), n, "")
+            return n, ""
+        return self.une_fois("local", fait)
+
+    def normale_sommet(self):
+        return self.une_fois("normale", lambda: (self.noeud(u.MaterialExpressionVertexNormalWS, -1300), ""))
+
+    def regard(self):
+        return self.une_fois("regard", lambda: (self.noeud(u.MaterialExpressionCameraVectorWS, -1300), ""))
+
+    def code(self, texte, titre, **entrees):
+        liste = []
+        for nom in entrees:
+            e = u.CustomInput()
+            e.set_editor_property("input_name", nom)
+            liste.append(e)
+        n = self.noeud(u.MaterialExpressionCustom, -500, code=texte, description=titre, inputs=liste, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3)
+        for nom, de in entrees.items():
+            self.lie(de, n, nom)
+        return n, ""
+
+    def canal(self, de, lettre):
+        n = self.noeud(u.MaterialExpressionComponentMask, -250, **{x: x == lettre for x in "rgba"})
+        self.lie(de, n, "")
+        return n, ""
+
+    def fini(self):
+        rendu = self.lib.recompile_material(self.m)
+        if rendu:
+            raise RuntimeError(f"{self.nom} ne compile pas : {'; '.join(str(x) for x in rendu)}")
+        u.EditorAssetLibrary.save_loaded_asset(self.m, False)
+        return self.m
+
+
+P = u.MaterialProperty
+
+
+def _entrees(g, tx, peint=False):
+    """Ce que lisent toutes les matières pleines. `tx` : textures par défaut du graphe."""
+    S = u.MaterialSamplerType
+    c, o = g.image("Couleur", tx["Couleur"], S.SAMPLERTYPE_COLOR), g.image("ORM", tx["ORM"], S.SAMPLERTYPE_MASKS)
+    e = dict(V=g.usure("RGB"), T=(c, "RGB"), O=(o, "RGB"), N=g.normale_sommet(), L=g.local(), H=g.usure("A"), P=g.place(),
+             Av=g.scalaire("Averse"), AvC=g.commune("Averse"), Pluie=g.scalaire("Pluie"), Abri=g.scalaire("Abri"), Arete=g.scalaire("Arete", 1.), Fond=g.scalaire("Fond", .5),
+             Teinte=g.teinte("Teinte"), Use=g.teinte("Use"), Sale=g.teinte("Sale"), Inverse=g.teinte("Inverse"), Force=g.scalaire("Force", 1.), Variation=g.scalaire("Variation"),
+             Macro=g.scalaire("Macro", .06), Rug0=g.scalaire("Rug0", .5), Rug1=g.scalaire("Rug1", .9), Metal=g.scalaire("Metal"), Peint=g.scalaire("Peint"))
+    if peint:
+        e["M"] = (g.image("Masque", tx["Masque"], S.SAMPLERTYPE_MASKS), "RGB")
+        e["Nu"] = g.teinte("Nu")
+    return e
+
+
+def _habille(g, e, tx, peint=False):
+    couleur = g.code(COULEUR.replace("PEINTURE", ECAILLES if peint else ""), "Couleur", **e)
+    surface = g.code(SURFACE, "Rugosité, métal, ombre", **{k: v for k, v in e.items() if k not in ("M", "Nu", "P", "Teinte", "Use", "Sale", "Inverse", "Force", "Variation", "Macro", "H")})
+    nt = g.image("Normale", tx["Normale"], u.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+    relief = g.code(RELIEF, "Relief", Nt=(nt, "RGB"), Relief=g.scalaire("Relief", 1.), N=e["N"], Av=e["Av"], AvC=e["AvC"], Pluie=e["Pluie"])
+    g.sort(couleur, P.MP_BASE_COLOR), g.sort(relief, P.MP_NORMAL)
+    for lettre, sortie in (("r", P.MP_ROUGHNESS), ("g", P.MP_METALLIC), ("b", P.MP_AMBIENT_OCCLUSION)):
+        g.sort(g.canal(surface, lettre), sortie)
+    return couleur
+
+
+def _vent(g):
+    g.sort(g.code(SOUFFLE, "Vent", V=g.usure("RGB"), H=g.usure("A"), P=g.place(), T=g.temps(), Vent=g.scalaire("Vent"), VentC=g.commune("Vent")), P.MP_WORLD_POSITION_OFFSET)
+
+
+def _fois(g, a, b):
+    n = g.noeud(u.MaterialExpressionMultiply, -250)
+    g.lie(a, n, "A"), g.lie(b, n, "B")
+    return n, ""
+
+
+def maitresses(tx):
+    """`tx[jeu, carte]` : textures importées. Rend {genre: matière}."""
+    M, B = u.MaterialShadingModel, u.BlendMode
+    bois, peinte, feuille, lin = ({c: tx[j, c] for c in ("Couleur", "Normale", "ORM", "Masque") if (j, c) in tx} for j in ("rough_wood", "wood_peeling_paint_weathered", "feuille", "rough_linen"))
+    r = {}
+    g = Graphe("M_Sauge07_Plein", shading_model=M.MSM_DEFAULT_LIT)
+    _habille(g, _entrees(g, bois), bois)
+    r["opaque"] = g.fini()
+    g = Graphe("M_Sauge07_Peint", shading_model=M.MSM_DEFAULT_LIT)
+    _habille(g, _entrees(g, peinte, True), peinte, True)
+    r["peint"] = g.fini()
+    for genre, nom, defaut in (("etoffe", "M_Sauge07_Etoffe", lin), ("feuille", "M_Sauge07_Feuille", feuille)):
+        g = Graphe(nom, shading_model=M.MSM_TWO_SIDED_FOLIAGE, two_sided=True)
+        c = _habille(g, _entrees(g, defaut), defaut)
+        g.sort(_fois(g, c, g.scalaire("Lueur", .35)), P.MP_SUBSURFACE_COLOR)
+        _vent(g)
+        r[genre] = g.fini()
+    g = Graphe("M_Sauge07_Cire", shading_model=M.MSM_SUBSURFACE)
+    c = g.code("return Teinte * ((1 - Variation) + 2 * Variation * H) * lerp(.7, 1, V.r);", "Cire", Teinte=g.teinte("Teinte"), Variation=g.scalaire("Variation"), H=g.usure("A"), V=g.usure("RGB"))
+    g.sort(c, P.MP_BASE_COLOR), g.sort(_fois(g, c, g.teinte("Chair", (1, .55, .25))), P.MP_SUBSURFACE_COLOR)
+    g.sort(g.scalaire("Rug0", .4), P.MP_ROUGHNESS), g.sort(g.scalaire("Opacite", .45), P.MP_OPACITY)
+    r["cire"] = g.fini()
+    # Verre : la lumière du dehors prend sa couleur en entrant, et la lampe du dedans en sortant.
+    g = Graphe("M_Sauge07_Verre", shading_model=M.MSM_THIN_TRANSLUCENT, blend_mode=B.BLEND_TRANSLUCENT, two_sided=True,
+               translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    passe = g.code("return Teinte * ((1 - Variation) + 2 * Variation * H) * (1 - .6 * V.b) * lerp(.75, 1, V.r);", "Teinte du verre", Teinte=g.teinte("Teinte"), Variation=g.scalaire("Variation"),
+                   H=g.usure("A"), V=g.usure("RGB"))
+    mince = g.noeud(u.MaterialExpressionThinTranslucentMaterialOutput, -250)
+    g.lie(passe, mince, "")
+    g.sort(_fois(g, passe, g.scalaire("Corps", .05)), P.MP_BASE_COLOR)
+    onde = g.code("float3 q = P * .09 + H * 50; return normalize(float3(sin(q.x + 2 * sin(q.z * .7)) * .03, sin(q.z + 2 * sin(q.x * .6)) * .03, 1));", "Verre soufflé", P=g.place(), H=g.usure("A"))
+    g.sort(onde, P.MP_NORMAL)
+    g.sort(g.code("return float3(lerp(Rug0, Rug1, saturate(V.b + .3 * H)), 0, 0);", "Poli", V=g.usure("RGB"), H=g.usure("A"), Rug0=g.scalaire("Rug0", .05), Rug1=g.scalaire("Rug1", .2)), P.MP_ROUGHNESS)
+    g.sort(g.scalaire("Opacite", .12), P.MP_OPACITY)
+    lueur = g.code("return Teinte * lerp(float3(1, 1, 1), float3(1, .62, .3), .5) * (Lueur * NuitC + Lampe);", "Lueur de la pièce", Teinte=g.teinte("Teinte"), Lueur=g.scalaire("Lueur"), Lampe=g.scalaire("Lampe"), NuitC=g.commune("Nuit"))
+    g.sort(lueur, P.MP_EMISSIVE_COLOR)
+    r["verre"] = g.fini()
+    g = Graphe("M_Sauge07_Flamme", shading_model=M.MSM_UNLIT)
+    g.sort(g.code(FLAMME, "Flamme", N=g.normale_sommet(), C=g.regard(), V=g.usure("RGB"), H=g.usure("A"), T=g.temps(), Lumiere=g.scalaire("Lumiere", 14.)), P.MP_EMISSIVE_COLOR)
+    g.sort(g.code(DANSE, "Danse", V=g.usure("RGB"), H=g.usure("A"), P=g.place(), T=g.temps(), Vent=g.scalaire("Vent", .35)), P.MP_WORLD_POSITION_OFFSET)
+    r["flamme"] = g.fini()
+    g = Graphe("M_Sauge07_Braise", shading_model=M.MSM_UNLIT)
+    t = g.image("Couleur", bois["Couleur"], u.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    g.sort(g.code(BRAISE, "Braise", T=(t, "RGB"), H=g.usure("A"), P=g.place(), Ti=g.temps(), Teinte=g.teinte("Teinte"), Lumiere=g.scalaire("Lumiere", 4.)), P.MP_EMISSIVE_COLOR)
+    r["braise"] = g.fini()
+    g = Graphe("M_Sauge07_Fumee", shading_model=M.MSM_DEFAULT_LIT, blend_mode=B.BLEND_TRANSLUCENT, two_sided=True,
+               translucency_lighting_mode=u.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    vus = []
+    for i, (tu, tv, vx, vy) in enumerate(((1.1, 1.3, .013, .11), (1.9, 2.1, -.021, .17))):
+        uv = g.noeud(u.MaterialExpressionTextureCoordinate, -1500, u_tiling=tu, v_tiling=tv)
+        pan = g.noeud(u.MaterialExpressionPanner, -1400, speed_x=vx, speed_y=vy)
+        g.lie((uv, ""), pan, "Coordinate")
+        vus.append((g.noeud(u.MaterialExpressionTextureSample, -1200, texture=tx["fumee", "Couleur"], sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR), "R"))
+        g.lie((pan, ""), vus[-1][0], "UVs")
+    op = g.code(FUMEE, "Volutes", A=vus[0], B=vus[1], V=g.usure("RGB"), Densite=g.scalaire("Densite", .62))
+    g.sort(g.canal(op, "r"), P.MP_OPACITY), g.sort(g.teinte("Teinte", (.52, .5, .47)), P.MP_BASE_COLOR), g.sort(g.scalaire("Rug0", 1.), P.MP_ROUGHNESS)
+    g.sort(g.code(VOLUTE, "Dérive", V=g.usure("RGB"), H=g.usure("A"), T=g.temps(), Vent=g.scalaire("Vent", 26.), VentC=g.commune("Vent")), P.MP_WORLD_POSITION_OFFSET)
+    r["fumee"] = g.fini()
+    g = Graphe("M_Sauge07_Vacille", material_domain=u.MaterialDomain.MD_LIGHT_FUNCTION)
+    g.sort(g.code("float s = .84 + .09 * sin(T * 7.3) * sin(T * 2.1 + 1) + .07 * sin(T * 17.9 + 2 * sin(T * 3.7)); return float3(s, s, s);", "Le feu vacille", T=g.temps()), P.MP_EMISSIVE_COLOR)
+    r["vacille"] = g.fini()
+    return r
+
+
+def lineaire(c):
+    return [x / 255 / 12.92 if x / 255 <= .04045 else ((x / 255 + .055) / 1.055) ** 2.4 for x in c]
+
+
+# Ce que change le lieu : à l'abri, sur le bâti (sec dedans, mouillé dehors), au jardin, ou étoffe pendue au vent.
+LIEUX = {"": {}, "_Bati": {"Pluie": 1, "Abri": 1}, "_Dehors": {"Pluie": 1, "Abri": 0}, "_Vent": {"Arete": 0}}
+VENT = {"_Dehors": 3.2, "": .5, "_Bati": 1.5, "_Vent": 1.6}
+
+
+def instance(table, nom, lieu, maitres, tx):
+    fiche = table["matieres"][nom]
+    genre = fiche["genre"]
+    if genre == "feu":
+        genre = "braise" if fiche["jeu"] else "flamme"
+    elif "peinture" in fiche:
+        genre = "peint"
+    lib = u.MaterialEditingLibrary
+    mi = existant_ou(f"MI_Sauge07_{nom}{lieu}", u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
+    lib.set_material_instance_parent(mi, maitres[genre])
+    nombres, teintes, jeu = {}, {}, fiche["jeu"]
+    if genre not in ("flamme", "fumee"):
+        teintes["Teinte"] = [1, 1, 1] if fiche.get("propre") else lineaire(fiche["teinte"])
+        nombres["Variation"] = fiche["variation"]
+    if genre in ("opaque", "peint", "etoffe", "feuille"):
+        source = table["jeux"].get(jeu) or table["peints"][jeu]
+        teintes.update(Use=lineaire(fiche["use"]), Sale=lineaire(fiche["sale"]), Inverse=[1, 1, 1] if fiche.get("propre") else [1 / m for m in source["moyenne"]])
+        nombres.update(Force=1 if fiche.get("propre") else fiche["force"], Rug0=fiche["rugosite"][0], Rug1=fiche["rugosite"][1], Metal=fiche["metal"], Relief=fiche["relief"],
+                       Arete=0 if genre == "feuille" else 1, Fond=.2 if genre == "feuille" else .5, Macro=0 if fiche.get("propre") else .06, Peint=1 if genre == "peint" else 0)
+        nombres.update(LIEUX[lieu])
+        if genre == "peint":
+            teintes["Nu"] = lineaire(fiche["peinture"])
+    if genre == "feuille":
+        nombres["Vent"] = VENT[lieu]
+    if genre == "etoffe":
+        nombres.update(Vent=VENT["_Vent"] if lieu == "_Vent" else 0, Lueur=.45 if lieu == "_Vent" else .08)
+    if genre == "verre":
+        nombres.update(Rug0=fiche["rugosite"][0], Rug1=fiche["rugosite"][1], Opacite=.10 if nom == "Verre" else .22, Corps=.03 if nom == "Verre" else .12, Lueur=.35, Lampe=fiche.get("lumiere", 0))
+    if genre in ("flamme", "braise"):
+        nombres["Lumiere"] = fiche["lumiere"]
+    for k, v in nombres.items():
+        lib.set_material_instance_scalar_parameter_value(mi, k, float(v))
+    for k, v in teintes.items():
+        lib.set_material_instance_vector_parameter_value(mi, k, u.LinearColor(*map(float, v), 1.))
+    if jeu and genre != "fumee":
+        for carte in ("Couleur",) if genre == "braise" else ("Couleur", "Normale", "ORM") + (("Masque",) if genre == "peint" else ()):
+            lib.set_material_instance_texture_parameter_value(mi, carte, tx[jeu, carte])
+    lib.update_material_instance(mi)
+    u.EditorAssetLibrary.save_loaded_asset(mi, False)
+    return mi
