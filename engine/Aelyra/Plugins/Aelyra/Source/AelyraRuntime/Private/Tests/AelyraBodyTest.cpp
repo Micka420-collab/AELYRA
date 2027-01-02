@@ -12,6 +12,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "HAL/PlatformTime.h"
 #include "Templates/UnrealTemplate.h"
 
 using namespace AelyraTests;
@@ -332,6 +333,71 @@ bool FAelyraBodyTest::RunTest(const FString&)
 	TestTrue(*FString::Printf(TEXT("%d techniques jouées"), Count), Count >= 46);
 	TestTrue(*FString::Printf(TEXT("l'arme suit sa fiche à %.2f degrés près"), Askew), Askew < 1);
 	AddInfo(FString::Printf(TEXT("%d techniques : os à %.2f cm près, arme à %.2f degrés, main à %.0f m/s au plus"), Count, Apart, Askew, Fastest / 100));
+	Scene.Wrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+// Ce que coûtent trente joueurs à l'écran, tous au plus près et sans aucun allègement : zone, déplacements, pieds, gestes, os. Sans
+// carte graphique : le dessin de l'image n'est pas compté.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraCrowdTest, "Aelyra.Charge", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraCrowdTest::RunTest(const FString&)
+{
+	USkeletalMesh* Mesh = Model();
+	FStage Scene;
+	if (!TestNotNull(TEXT("mannequin du moteur"), Mesh) || !Scene.Open(*this)) return false;
+	constexpr int32 Crowd = 30;
+	struct FTime { double Middle = 0, Worst = 0; };
+	// Durée d'une image : au milieu, et celle que cinq images sur cent dépassent.
+	const auto Measure = [&](float Seconds, auto Each)
+	{
+		TArray<double> Took;
+		for (; Seconds > 0; Seconds -= Frame)
+		{
+			Each();
+			const double From = FPlatformTime::Seconds();
+			Scene.Wrapper.TickTestWorld(Frame);
+			Took.Add((FPlatformTime::Seconds() - From) * 1000);
+		}
+		Took.Sort();
+		return FTime{Took[Took.Num() / 2], Took[Took.Num() * 95 / 100]};
+	};
+	Scene.Pass(.5f);
+	const FTime Alone = Measure(2, [] {});
+	TArray<AAelyraCharacter*> Bodies;
+	TArray<FVector> Homes;
+	for (int32 N = 0; N < Crowd; ++N)
+	{
+		Homes.Add(FVector(-2000 + 400 * (N % 6), 800 + 400 * (N / 6), 100));
+		Bodies.Add(Scene.Add(FString::Printf(TEXT("foule%d"), N), Homes.Last()));
+		if (!TestNotNull(TEXT("chacun son geste"), Dress(Bodies.Last(), Mesh))) return false;
+	}
+	Scene.Pass(1);
+	const FTime Still = Measure(2, [] {});
+	float Clock = 0;
+	const auto Walk = [&]
+	{
+		Clock += Frame;
+		for (int32 N = 0; N < Crowd; ++N) Bodies[N]->AddMovementInput(FRotator(0, 90 * Clock + 37 * N, 0).Vector());
+	};
+	const FTime Walking = Measure(4, Walk);
+	int32 Frames = 0, Struck = 0;
+	const FTime Fighting = Measure(4, [&]
+	{
+		Walk();
+		// Chacun frappe dès qu'il le peut, sans que tous partent à la même image.
+		if (AAelyraCharacter* Body = Bodies[Frames++ % Crowd])
+		{
+			Scene.Edit(Body)->endurance = 100;
+			Struck += Body->GetCombat()->UseAbilityAt(Body->GetCombat()->AbilityAt(0), Body->Feet() + Body->GetActorForwardVector() * 200);
+		}
+	});
+	for (int32 N = 0; N < Crowd; ++N) TestTrue(TEXT("chacun a marché, et vit"), Bodies[N]->GetCombat()->bAlive && FVector::Dist2D(Bodies[N]->GetActorLocation(), Homes[N]) > 30);
+	TestTrue(*FString::Printf(TEXT("%d coups demandés"), Struck), Struck > Crowd);
+	const double Cost = (Fighting.Middle - Alone.Middle) / Crowd;
+	AddInfo(FString::Printf(TEXT("une image, au milieu puis au pire de vingt : seul %.2f et %.2f ms ; %d debout %.2f et %.2f ms ; en marche %.2f et %.2f ms ; en combat %.2f et %.2f ms, soit %.3f ms par personne"),
+		Alone.Middle, Alone.Worst, Crowd, Still.Middle, Still.Worst, Walking.Middle, Walking.Worst, Fighting.Middle, Fighting.Worst, Cost));
+	// Large exprès : un PC occupé ralentit tout. Il ne crie que si le coût change d'ordre de grandeur.
+	TestTrue(*FString::Printf(TEXT("%.3f ms par personne en combat"), Cost), Cost < 1);
 	Scene.Wrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();
 }
