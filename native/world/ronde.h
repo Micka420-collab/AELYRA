@@ -62,6 +62,8 @@ struct Walker {
     std::string id, city, zone, name, gait;
     int lane = 0, quarter = 0;
     double stride = 250, jitter = 0, ramp = 50, meet_ramp = 50, bob = 1, roll = 0, deck = 400, length = 1400, half_width = 190, wheelbase = 340;
+    // Le contour qu'aucune terrasse, aucun toit ni aucun ponton ne dépasse : `reach` à bâbord et à tribord sur `broad` mètres de long, puis la cité s'amincit jusqu'à `tip` au bout du museau et de la queue.
+    double reach[2] = {245, 245}, broad = 800, tip = 110;
     bool coughs = false;
     Track tracks[2];                        // 0 à gauche, 1 à droite
     std::vector<Hip> hips;                  // côté droit, de l'avant vers l'arrière ; le côté gauche est son miroir
