@@ -29,6 +29,17 @@ class Journal(unittest.TestCase):
         self.assertEqual(j["mesures"], ["Aelyra.Corps : 46 techniques : os à 0.00 cm près", "Aelyra.Terrain : esquive : 400 cm"])
         self.assertNotIn("quelqu'un", json.dumps(j, ensure_ascii=False))
 
+    def test_names_no_folder_of_the_machine(self):
+        faux = copy.deepcopy(BON)
+        faux["tests"].append(essai("Aelyra.Mur", dit("faux ! [C:\\Users\\Jean Petit\\jeu\\Mur.cpp(33)]", "Error"), dit("carte D:/Jean/a b/Quai.umap lue"), state="Fail", errors=1))
+        j = journal.resume(faux, "1a2b3c4d")
+        self.assertEqual(j["échecs"], [{"essai": "Aelyra.Mur", "dit": ["faux ! [Mur.cpp(33)]"]}])
+        self.assertIn("Aelyra.Mur : carte Quai.umap lue", j["mesures"])
+        for dite, gardee in {r"\\serveur\jean\x.uasset absent": "x.uasset absent", "/home/jean/y.json absent": "y.json absent", r"dans C:\Users\Jean": "dans …",
+                             r"de C:\Users\Jean\ à D:\b\c.dll": "de … à c.dll", "/Game/Orea/SK_A.SK_A": "/Game/Orea/SK_A.SK_A",
+                             "12/40 essais à 3.5 m/s, a:b/c": "12/40 essais à 3.5 m/s, a:b/c", "voir https://exemple.org/home/b": "voir https://exemple.org/home/b"}.items():
+            self.assertEqual(journal.sans_chemin(dite), gardee)
+
     def test_never_says_success_for_less(self):
         def sans(**autre):
             return {**copy.deepcopy(BON), **autre}
