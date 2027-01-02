@@ -1,0 +1,9 @@
+{
+  "nom": "Au repos, à l'épée",
+  "arme": "epee",
+  "sens": "Debout, poids réparti, la lame basse traîne derrière la jambe droite ; les épaules respirent.",
+  "cles": [
+    {"t": 0, "bassin": [0, 0, 0.955], "tour": [4, 1, 0], "buste": [-3, 2, 0], "tete": [0, 2, 0], "main": [84, -66, 0.66], "coude_d": [165, -35], "gauche": [-84, -66, 0.66], "coude_g": [-165, -35], "arme": [162, -32], "prise": 0, "pied_d": [-0.03, 0.105, 0, 12, 0], "pied_g": [0.05, -0.1, 0, -9, 0], "tenir": true},
+    {"t": 1.7, "bassin": [0, 0.004, 0.95], "buste": [-3, 3.2, 0], "tete": [0, 1.4, 0], "arme": [163, -31], "tenir": true}
+  ]
+}

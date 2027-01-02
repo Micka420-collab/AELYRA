@@ -3,12 +3,18 @@
 #include "AelyraBody.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraData.h"
+#include "AelyraGameMode.h"
 #include "AelyraInteractableComponent.h"
 #include "AelyraNative.h"
 #include "AelyraRealmSubsystem.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Net/Core/PushModel/PushModel.h"
 #include "Net/UnrealNetwork.h"
+
+THIRD_PARTY_INCLUDES_START
+#include "aim/aim.h"
+THIRD_PARTY_INCLUDES_END
 
 using namespace AelyraNative;
 
@@ -34,6 +40,8 @@ void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Voie, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Lean, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Level, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Points, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, PointsNext, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Flags, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Done, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Active, Mine);
@@ -41,9 +49,13 @@ void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Remains, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Week, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Outcomes, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Trades, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Work, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, WorksLeft, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, With, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Subjects, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Revision, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, bChoosing, Mine);
 }
 
 #define AELYRA_SET(Name, Value) \
@@ -88,7 +100,8 @@ void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
 	const aelyra::Hero* Hero = Body ? Realm.hero(Body->GetCombat()->Id) : nullptr;
 	if (!Hero) return;
 	const aelyra::Record& Record = *Hero->record;
-	const bool bFresh = Seen != Record.revision;
+	const int32 Rested = Realm.library.crafts.left(Record.craft, Realm.today());
+	const bool bFresh = Seen != Record.revision || WorksLeft != Rested;
 	if (bFresh)
 	{
 		Seen = Record.revision;
@@ -114,6 +127,11 @@ void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
 		AELYRA_SET(Voie, ToName(Record.story.voie));
 		AELYRA_SET(Lean, ToName(Record.story.lean));
 		AELYRA_SET(Level, int32(Record.level));
+		const aelyra::GrowthBook& Growth = Realm.library.growth;
+		const bool bLast = Record.level >= Growth.cap();
+		const int64 From = Growth.needed(Record.level);
+		AELYRA_SET(Points, bLast ? 0 : int32(Growth.held(Record.growth, Record.level) - From));
+		AELYRA_SET(PointsNext, bLast ? 0 : int32(Growth.needed(Record.level + 1) - From));
 		AELYRA_SET(Flags, Names(Record.story.flags));
 		AELYRA_SET(Done, Names(Record.story.done));
 		AELYRA_SET(Taken, Names(Record.taken));
@@ -135,6 +153,31 @@ void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
 		TArray<FAelyraOutcome> Decided;
 		for (const auto& Row : Realm.world.outcomes) Decided.Add({ToName(Row.first), ToName(Row.second)});
 		AELYRA_SET(Outcomes, MoveTemp(Decided));
+		TArray<FAelyraTrade> Hands;
+		for (const auto& Row : Realm.library.crafts.trades())
+		{
+			const auto Made = Record.craft.made.find(Row.first), Fame = Record.craft.fame.find(Row.first);
+			FAelyraTrade& One = Hands.AddDefaulted_GetRef();
+			One.Trade = ToName(Row.first);
+			One.Level = aelyra::CraftBook::skill(Record.craft, Row.first);
+			if (Made != Record.craft.made.end()) One.Made = int64(Made->second);
+			if (Fame != Record.craft.fame.end()) One.Masters = int64(Fame->second);
+		}
+		AELYRA_SET(Trades, MoveTemp(Hands));
+		const aelyra::Work& Open = Record.craft.work;
+		FAelyraWork Table;
+		Table.Recipe = ToName(Open.recipe);
+		Table.Count = int64(Open.count);
+		Table.Need = Open.need;
+		Table.Hold = Open.hold;
+		Table.Form = Open.form;
+		Table.Care = Open.care;
+		Table.Mood = ToName(Open.mood);
+		Table.Next = ToName(Open.next);
+		Table.Last = ToName(Open.last);
+		Table.bSigned = Open.sign;
+		AELYRA_SET(Work, MoveTemp(Table));
+		AELYRA_SET(WorksLeft, Rested);
 		AELYRA_SET(Revision, int32(Record.revision));
 		if (IsLocal()) OnRep_Revision();
 	}
@@ -157,8 +200,6 @@ void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
 	}
 }
 
-#undef AELYRA_SET
-
 // ---------------------------------------------------------------- demandes
 
 void UAelyraProfileComponent::Request(const FString& Verb, const TArray<FString>& Args) { ServerRequest(Verb, Args); }
@@ -178,6 +219,33 @@ void UAelyraProfileComponent::ServerRequest_Implementation(const FString& Verb, 
 	const FAelyraReply Reply = Zone->Request(GetBody(), Verb, Args);
 	ClientReply(Verb, Reply.bOk, Reply.Why, Reply.What);
 }
+
+void UAelyraProfileComponent::Enter(FName Founder, FName ChosenVoie, const FString& Name, const TArray<uint8>& Look) { ServerEnter(Founder.ToString(), ChosenVoie.ToString(), Name, Look); }
+
+bool UAelyraProfileComponent::ServerEnter_Validate(const FString& Founder, const FString& ChosenVoie, const FString& Name, const TArray<uint8>& Look)
+{
+	return Founder.Len() <= 32 && ChosenVoie.Len() <= 32 && Name.Len() <= 128 && Look.Num() <= int32(aelyra::kLookBytes);
+}
+
+void UAelyraProfileComponent::ServerEnter_Implementation(const FString& Founder, const FString& ChosenVoie, const FString& Name, const TArray<uint8>& Look)
+{
+	AAelyraGameMode* Game = GetWorld()->GetAuthGameMode<AAelyraGameMode>();
+	FString Why;
+	FName What;
+	// Un mot inconnu reste un texte : en faire un FName remplirait pour toujours la mémoire du serveur.
+	const FName Body(*Founder, FNAME_Find), Path(*ChosenVoie, FNAME_Find);
+	const bool bOk = Game && Game->Admit(Cast<APlayerController>(GetOwner()), Body, Path, Name, Look, Why, What);
+	Answer(TEXT("enter"), bOk, Why, What);
+}
+
+void UAelyraProfileComponent::SetChoosing(bool bNow)
+{
+	if (bChoosing == bNow) return;
+	AELYRA_SET(bChoosing, bool(bNow));
+	if (IsLocal()) OnRep_Revision();
+}
+
+#undef AELYRA_SET
 
 void UAelyraProfileComponent::ClientReply_Implementation(const FString& Verb, bool bOk, const FString& Why, FName What) { OnReply.Broadcast(Verb, bOk, Why, What); }
 
@@ -289,31 +357,37 @@ TArray<FAelyraTopic> UAelyraProfileComponent::Talk() const
 	return Out;
 }
 
+bool UAelyraProfileComponent::Figure() const
+{
+	const aelyra::Library* Data = FAelyraData::Get();
+	if (!Data || Revision == 0) return false;
+	if (SkillsRevision == Revision && Skills) return true;
+	// Même calcul que le serveur : rangs, mutations et équipement compris.
+	aelyra::Build Build;
+	Build.class_id = ToStd(Class);
+	if (const auto Row = Data->voies.find(ToStd(Voie)); Row != Data->voies.end()) Build.voie = Row->second;
+	Build.level = Level;
+	for (const FAelyraWorn& Piece : Worn) Build.gear[ToStd(Piece.Slot)] = ToStd(Piece.Item);
+	for (const FAelyraRank& Rank : Ranks)
+	{
+		Build.ranks[ToStd(Rank.Ability)] = Rank.Rank;
+		if (!Rank.Mutation.IsNone()) Build.mutations[ToStd(Rank.Ability)] = ToStd(Rank.Mutation);
+	}
+	TSharedPtr<aelyra::Stats> Fresh = MakeShared<aelyra::Stats>();
+	std::string Why;
+	if (!Data->reference.character(Build, *Fresh, Why)) return false;
+	Skills = Fresh;
+	SkillsRevision = Revision;
+	return true;
+}
+
+const aelyra::Ability* UAelyraProfileComponent::Known(FName Ability) const { return Figure() ? Skills->ability(ToStd(Ability)) : nullptr; }
+
 TArray<FAelyraAbilityView> UAelyraProfileComponent::AbilityViews() const
 {
 	TArray<FAelyraAbilityView> Out;
-	const aelyra::Library* Data = FAelyraData::Get();
 	const AAelyraBody* Body = GetBody();
-	if (!Data || !Body || Revision == 0) return Out;
-	if (SkillsRevision != Revision || !Skills)
-	{
-		// Même calcul que le serveur : rangs, mutations et équipement compris.
-		aelyra::Build Build;
-		Build.class_id = ToStd(Class);
-		if (const auto Row = Data->voies.find(ToStd(Voie)); Row != Data->voies.end()) Build.voie = Row->second;
-		Build.level = Level;
-		for (const FAelyraWorn& Piece : Worn) Build.gear[ToStd(Piece.Slot)] = ToStd(Piece.Item);
-		for (const FAelyraRank& Rank : Ranks)
-		{
-			Build.ranks[ToStd(Rank.Ability)] = Rank.Rank;
-			if (!Rank.Mutation.IsNone()) Build.mutations[ToStd(Rank.Ability)] = ToStd(Rank.Mutation);
-		}
-		TSharedPtr<aelyra::Stats> Fresh = MakeShared<aelyra::Stats>();
-		std::string Why;
-		if (!Data->reference.character(Build, *Fresh, Why)) return Out;
-		Skills = Fresh;
-		SkillsRevision = Revision;
-	}
+	if (!Body || !Figure()) return Out;
 	const UAelyraCombatComponent* Combat = Body->GetCombat();
 	for (const aelyra::Ability& Ability : Skills->abilities)
 	{
@@ -321,7 +395,7 @@ TArray<FAelyraAbilityView> UAelyraProfileComponent::AbilityViews() const
 		View.Id = ToName(Ability.id);
 		View.Name = ToText(Ability.name);
 		View.Affinity = ToName(Ability.affinity);
-		View.Range = float((Ability.range > 0 ? Ability.range : Ability.radius) * Meter);
+		View.Range = float(aelyra::aim::reach(Ability) * Meter);
 		View.Cast = float(Ability.cast);
 		View.Cooldown = float(Ability.cooldown);
 		View.Remaining = Combat->CooldownLeft(View.Id);
@@ -330,7 +404,7 @@ TArray<FAelyraAbilityView> UAelyraProfileComponent::AbilityViews() const
 		View.bAimed = Ability.shape == aelyra::Shape::Circle;
 		View.bAlly = Ability.shape == aelyra::Shape::Ally;
 		for (const aelyra::Effect& Effect : Ability.effects) View.bRevives |= Effect.type == aelyra::Fx::Revive;
-		View.bReady = Combat->bAlive && View.Remaining <= 0 && Combat->Endurance >= View.Endurance && Combat->Gauge >= View.Gauge && !Combat->IsCasting();
+		View.bReady = Combat->CanUse(Ability);
 	}
 	return Out;
 }

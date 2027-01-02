@@ -23,19 +23,20 @@ def ref():
     return REF
 
 
-def fight(party, spawns, seed, arena=16, hp_mult=1.0, power_mult=1.0, limit=LIMIT_S, human=0.0):
-    """party : liste de (classe, niveau, rareté, adresse)."""
+def fight(party, spawns, seed, arena=16, hp_mult=1.0, power_mult=1.0, limit=LIMIT_S, human=0.0, team=True):
+    """party : liste de (classe, niveau, rareté, adresse), avec en plus un patron conseillé de la Trame si la personne a posé ses points."""
     r = ref()
     f = Combat(r, seed, arena=arena)
     bots = []
-    for i, (cls, level, rarity, skill) in enumerate(party):
-        u = f.add_player(make(r, cls, level, rarity), -9, (i - (len(party) - 1) / 2) * 2)
-        bots.append(Bot(f, u, skill, seed + i, human=human))
+    for i, (cls, level, rarity, skill, *sewn) in enumerate(party):
+        u = f.add_player(make(r, cls, level, rarity, *sewn), -9, (i - (len(party) - 1) / 2) * 2)
+        bots.append(Bot(f, u, skill, seed + i, human=human, team=team))
     n = 0
     for creature_id, count in spawns:
         for _ in range(count):
             n += 1
-            f.add_creature(r.creature(creature_id, hp_mult=hp_mult, power_mult=power_mult), 3 + n % 2, (n // 2) * (3 if n % 2 else -3))
+            name, _, age = creature_id.partition("/")          # « keel_crab/doyen » : un âge précis
+            f.add_creature(r.creature(name, age=age or "adult", hp_mult=hp_mult, power_mult=power_mult), 3 + n % 2, (n // 2) * (3 if n % 2 else -3))
     while f.outcome() is None and f.now < limit:
         for b in bots:
             b.think()
@@ -46,7 +47,7 @@ def fight(party, spawns, seed, arena=16, hp_mult=1.0, power_mult=1.0, limit=LIMI
 
 def dungeon_run(args):
     """Un donjon entier. `tries` : nombre de défaites permises plus une, avec retour au dernier point de passage."""
-    party, dungeon_id, seed, human, tries = (*args, 0.0, 1)[:5] if len(args) == 3 else (*args, 1)[:5]
+    party, dungeon_id, seed, human, tries, team = (*args, 0.0, 1, True)[:6] if len(args) == 3 else (*args, *(1, True)[len(args) - 4:])
     dungeon_id, _, outcome = dungeon_id.partition("/")         # « dg_low_sluices/district_moved » : une version précise
     d, rooms = ref().dungeons[dungeon_id], ref().encounters(dungeon_id, outcome or None)
     hp, power = ref().group_scaling(dungeon_id, len(party))
@@ -56,7 +57,7 @@ def dungeon_run(args):
         if enc["checkpoint"]:
             start = i
         out = fight(party, [(s["creature_id"], s["count"]) for s in enc["spawn"]], seed * 101 + i + lost * 7001, d["arena_radius_m"],
-                    hp, power, human=human)
+                    hp, power, human=human, team=team)
         total += out["time"]
         if not out["win"] and lost + 1 < tries:
             lost, i = lost + 1, start

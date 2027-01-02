@@ -1,0 +1,35 @@
+{
+  "mission": "La Maison Sauge et le logement",
+  "priorite": 1,
+  "responsable": "Perfectionner la Maison Sauge et le logement",
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Maison Sauge"
+    },
+    {
+      "page": "docs/production/MAISON_SAUGE_07.md",
+      "dit": "Elle n'est pas encore posée sur le quai ni essayée dans un jeu compilé"
+    }
+  ],
+  "limites": [
+    "La rampe arrêtait le héros au palier : l'escalier est refait, pas encore rejoué dans Unreal.",
+    "Vu dans Unreal et pas encore corrigé : du jour passe par le toit, les ombres sont trop noires et les lanternes trop jaunes.",
+    "Environ 3 millions de triangles, prévus pour Nanite ; aucune version allégée.",
+    "Aucun écran n'est branché sur les souvenirs de la maison."
+  ],
+  "annonce": [
+    "Importée, mesurée et parcourue dans l'éditeur Unreal le 2 janvier 2027, sur sa propre carte : réussi, sauf l'escalier."
+  ],
+  "suite": [
+    "Corriger le toit, les ombres et l'usure, puis rejouer la maison entière dans Unreal et déposer le journal.",
+    "La poser sur le quai, dans la même fusion que la carte."
+  ],
+  "dossiers": [
+    "docs/production/MAISON_SAUGE_07.md",
+    "docs/production/MAISON_VIVANTE.md",
+    "logs/orea/MaisonSauge07.json",
+    "tools/orea_01/sauge07"
+  ]
+}

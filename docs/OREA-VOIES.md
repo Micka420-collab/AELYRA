@@ -1,5 +1,7 @@
 # Oréa · Le choix de la voie
 
+> Depuis le 30 décembre 2026, Toumandre, Voltebrise et Arpemonde sont des habitants que l'on suit, plus des personnages que l'on joue : le joueur est l'un des cinq héros, et sa voie dit lequel des trois tient sa corde. L'écran décrit ici et ses modèles servent aux essais techniques, le temps de la transition. L'histoire des trois est dans [ARC_ANNEE_1.md](narration/ARC_ANNEE_1.md).
+
 Test du 30 décembre 2026 dans AelyraOrea, Unreal Editor 5.9, carte `/Game/Orea/L_Quai`. Le parcours du [quai](OREA-QUAI.md) commence désormais par le choix du personnage.
 
 ## Prendre en main un personnage
@@ -8,9 +10,9 @@ Cliquer sur une voie, utiliser les flèches ou les touches 1 à 3. Q et D font p
 
 | Voie | Déplacement | X | L contre un garde de cendre |
 |---|---|---|---|
-| Toumandre · Gardien de la foudre | Vitesse de base | Second souffle, +30 % des PV maximaux, 14 s | Tonnerre, 3 dégâts à 4 m, 7 s |
-| Voltebrise · Danseuse du vent | +15 % | Pas du vent, bond avant, 6 s | Lame de vent, 2 dégâts à 8 m, 4 s |
-| Arpemonde · Éclaireur des marées | +5 % | Marée haute, bond vertical, 8 s | Déferlante, 2 dégâts à 5 m, 5 s |
+| Toumandre · Voie de la foudre | Vitesse de base | Second souffle, +30 % des PV maximaux, 14 s | Tonnerre, 3 dégâts à 4 m, 7 s |
+| Voltebrise · Voie du vent | +15 % | Pas du vent, bond avant, 6 s | Lame de vent, 2 dégâts à 8 m, 4 s |
+| Arpemonde · Voie des marées | +5 % | Marée haute, bond vertical, 8 s | Déferlante, 2 dégâts à 5 m, 5 s |
 
 Les distances indiquées sont des portées maximales. La frappe choisit le rival visible le plus proche dans un cône frontal. Une tentative sans cible ne consomme pas la recharge. Les deux délais suivent les touches en cas de changement de voie. Le service local valide les voies et les délais. La simulation Unreal garde la responsabilité des cibles, des PV et des mouvements. Les parties ordinaires restent en mémoire.
 

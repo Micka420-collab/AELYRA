@@ -332,7 +332,7 @@
     },
     {
       "id": "host",
-      "name": "Tessane",
+      "name": "L’hôte",
       "zone_id": "silent_city",
       "role": "l’hôte sans visage de la ville couchée",
       "motive": "Que personne ne reparte sans avoir mangé.",
@@ -406,7 +406,7 @@
       "id": "ovelle",
       "name": "Bercelaine",
       "zone_id": "halmyre",
-      "role": "mère d’Ysonée et de Marésonée, qui a gardé Ricochel tout un hiver",
+      "role": "mère d’Ysonée et de Marésonée, qui a gardé Ricochel au début de l’hiver",
       "motive": "Compter ses enfants, et tomber juste.",
       "asset_status": "brief"
     },
@@ -496,6 +496,30 @@
       "zone_id": "vesperine",
       "role": "guide de la rue des visiteurs",
       "motive": "Montrer toute la ville, sauf le mur.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "toumandre",
+      "name": "Toumandre",
+      "zone_id": "orea_refuge",
+      "role": "garde de l’Ordre de la Foudre, tient la corde de qui suit la foudre",
+      "motive": "Savoir de quoi son Ordre garde les Titans.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "voltebrise",
+      "name": "Voltebrise",
+      "zone_id": "orea_heights",
+      "role": "danseuse du vent, tient la corde de qui suit le vent",
+      "motive": "Dire tout haut ce qu’elle entend, même quand elle se trompe.",
+      "asset_status": "brief"
+    },
+    {
+      "id": "arpemonde",
+      "name": "Arpemonde",
+      "zone_id": "orea_quay",
+      "role": "éclaireur des marées, tient la corde de qui suit la mer",
+      "motive": "Aller voir l’endroit où sa famille a écrit « rien ».",
       "asset_status": "brief"
     }
   ]

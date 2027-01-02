@@ -36,6 +36,7 @@ int keep(Mesh m) { g->mesh = std::move(m); return int(g->mesh.vertices()); }
 uint64_t join(uint32_t lo, uint32_t hi) { return (uint64_t(hi) << 32) | lo; }
 bool sound(double v) { return v - v == 0; }
 bool done() { return g && g->stage == g->world.stage_count(); }
+bool hour(double ms) { return ms >= 0 && ms <= 1e15; }   // refuse aussi ce qui n'est pas un nombre
 template <class T> bool has(const std::vector<T>& v, int i) { return i >= 0 && size_t(i) < v.size(); }
 float byte(double v) { return float(std::floor(255 * sat(v) + 0.5)); }
 
@@ -321,5 +322,18 @@ int aw_closed(int week) { if (!done()) return 0; const std::vector<int> c = g->w
 // Dans le jeu, seul le serveur appelle ceci, avec sa clé. L'aperçu passe une clé d'exemple.
 int aw_finds(uint32_t a, uint32_t b, int rotation) { if (!done()) return 0; const std::vector<int> c = g->world.active_finds(a, b, rotation); g->ints.assign(c.begin(), c.end()); return int(c.size()); }
 const int32_t* aw_ints() { return g ? g->ints.data() : nullptr; }
+
+// La nuit, à une heure du serveur en millisecondes UTC : les mêmes réponses que lui, sans rien lui demander. Un jour du jeu dure
+// 1 440 000 ms et commence à minuit. Une heure qui n'en est pas une, ou une zone inconnue, rend 0 : le plein jour.
+int aw_watch(double ms) { return done() && hour(ms) ? int(g->world.recipe.nights.watch(night::Ms(ms))) : 0; }
+int aw_prowling(int zone, double ms) { return done() && hour(ms) && has(g->world.recipe.zones, zone) ? g->world.recipe.nights.prowling(g->world.seed, g->world.recipe.zones[size_t(zone)].id, night::Ms(ms)) : 0; }
+// Les bêtes de meute dehors : sept flottants chacune (meute, place dans la file, lunes, x, y, sens de la marche en x et en y), à lire dans aw_floats.
+int aw_prowlers(double ms) {
+    if (!done() || !hour(ms)) return 0;
+    g->outline.clear();
+    const std::vector<Prowler> all = g->world.prowlers(night::Ms(ms));
+    for (auto& b : all) for (double v : {double(b.pack), double(b.den), double(b.moons), b.step.at.x, b.step.at.y, b.step.dx, b.step.dy}) g->outline.push_back(float(v));
+    return int(all.size());
+}
 
 }  // extern "C"

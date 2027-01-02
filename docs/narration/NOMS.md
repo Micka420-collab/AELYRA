@@ -6,13 +6,15 @@ Chaque nom est inventé pour AELYRA. Un nom trouvé ailleurs est écarté, même
 
 Ce livret sert à la traduction, qui doit refaire chaque jeu de mots dans sa langue. Il dévoile tout.
 
-## Les trois héros
+## Les trois que l’on suit
+
+On ne les joue pas. La voie du joueur dit lequel des trois tient sa corde ; les clés `Kwang`, `Yin` et `Voyageur` restent dans le code.
 
 | Nom | Remplace | Qui | Ce qu’on y entend |
 |---|---|---|---|
-| **Toumandre** | Kwang | Gardien de la foudre | « Toum » veut dire « frapper » dans la langue ancienne, et l’on y entend « entendre ». Il frappe à l’épée, et l’on frappe sous sa ville. |
-| **Voltebrise** | Yin | Danseuse du vent | Une volte et la brise : le vent se retourne et rapporte la voix qu’on faisait taire. |
-| **Arpemonde** | Voyageur | Éclaireur des marées | Arpenter et le monde : ce monde se mesure encore à pied. |
+| **Toumandre** | Kwang | garde de l’Ordre de la Foudre, tient la corde de qui suit la foudre | « Toum » veut dire « frapper » dans la langue ancienne, et l’on y entend « entendre ». Il frappe à l’épée, et l’on frappe sous sa ville. |
+| **Voltebrise** | Yin | danseuse du vent, tient la corde de qui suit le vent | Une volte et la brise : le vent se retourne et rapporte la voix qu’on faisait taire. |
+| **Arpemonde** | Voyageur | éclaireur des marées, tient la corde de qui suit la mer | Arpenter et le monde : ce monde se mesure encore à pied. |
 
 ## Les habitants
 
@@ -66,7 +68,7 @@ Ce livret sert à la traduction, qui doit refaire chaque jeu de mots dans sa lan
 | **Enclumine Trempelame** | Brune Fauvel | maîtresse de forge de Cindre | L’enclume, et tremper la lame. |
 | **Contremaître Coulefonte** | Grièche | chef du Haut-Fourneau muet | Il coule la fonte. |
 | **Marésonée** | Ilévane | voix de Halmyre | La marée a sonné. Même finale qu’Ysonée, sa sœur. |
-| **Bercelaine** | Ovelle | mère d’Ysonée et de Marésonée, qui a gardé Ricochel tout un hiver | Bercer, et la porcelaine : elle berce les enfants des autres et ne laisse rien se casser. |
+| **Bercelaine** | Ovelle | mère d’Ysonée et de Marésonée, qui a gardé Ricochel au début de l’hiver | Bercer, et la porcelaine : elle berce les enfants des autres et ne laisse rien se casser. |
 | **Enjamonde** | Ysoline | ancêtre d’Arpemonde, connue par son journal | Enjamber le monde : elle a refusé de couper le dernier pont. |
 | **Tiendebout** | Aurèle | capitaine du pont de Vesperine | Il tient debout, et un mur avec lui. |
 | **Cavalettre** | Barnabé | facteur du Sillon, pour quatre villes qui marchent | Il cavale avec ses lettres après des villes qui marchent. |
@@ -111,7 +113,7 @@ Une finale est réservée à chaque tradition. Le contrôle refuse un nom qui la
 - **-monde**, les voyageurs : Arpemonde et Enjamonde.
 - **-sonée**, deux sœurs séparées par la mer : Ysonée et Marésonée.
 
-Cartemond, qui n’a jamais quitté son bureau, porte un « monde » sans son « e ». Les noms des huit Titans, lus dans l’ordre, forment une phrase dans la langue ancienne : aucun ne change. Restent aussi les noms de fonction ou de ville : Le Casque rouge, Le Greffier, La Dernière Veilleuse, Le Gardien du pont, Tessane.
+Cartemond, qui n’a jamais quitté son bureau, porte un « monde » sans son « e ». Les noms des huit Titans, lus dans l’ordre, forment une phrase dans la langue ancienne : aucun ne change. Restent aussi les noms de fonction ou de ville : Le Casque rouge, Le Greffier, La Dernière Veilleuse, Le Gardien du pont, L’hôte.
 
 ## Ce qui a été cherché, et ce qui ne l’a pas été
 

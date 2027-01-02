@@ -65,6 +65,19 @@ La demeure se décore dans la vraie salle, sans fenêtre. Trois pièces de `Scre
 
 Tant que la souris ou le doigt tient un meuble, la caméra ne le suit pas : le sol fuirait sous lui.
 
+### Mouvements
+
+Deux gestes suffisent, écrits dans la fiche, jamais dans le C++ de l'écran :
+
+- `widget.enter(after, ms, x, y, scale)` : le widget arrive en fondu, depuis un décalage ou une échelle, à chaque fois qu'il redevient visible. `after` échelonne les arrivées.
+- `widget.pulse(ms, low)` : il respire entre une opacité basse et pleine, une seconde au moins par battement.
+
+Un widget animé n'a ni opacité, ni rotation, ni état qui en porte une : le mettre dans un `overlay` qui, lui, est animé. Le calcul est dans `layout.cpp` (`pose`), commun aux deux hôtes. « Mouvements réduits » supprime les deux. Dans Unreal, un minuteur ne tourne que tant que quelque chose bouge. `relire.mjs --vif 1` laisse jouer les entrées ; sans lui, la page est relue immobile.
+
+### Écran posé sur le jeu
+
+Une annonce passe au-dessus du jeu sans prendre la main. `fiche.overlay_screen` fait une fiche sans décor, sans fermeture ni souris, marquée `floats` : l'hôte l'affiche sous les fenêtres et ne lui donne jamais les gestes.
+
 ### Accessibilité
 
 - Une couleur ne porte jamais seule une information : signe, forme ou mot en plus.
@@ -78,7 +91,7 @@ Tant que la souris ou le doigt tient un meuble, la caméra ne le suit pas : le s
 
 ## Dans Unreal
 
-**État : écrit et relu, jamais compilé contre Unreal 5.9.** `UAelyraEcrans` (sous-système du joueur local) ouvre et ferme les écrans ; `UAelyraEcran` construit la fiche en widgets UMG et applique les changements. Le jeu fournit aujourd'hui les données du journal et de l'inventaire ; Réglages n'attend rien du serveur ; les autres écrans attendent que leurs commandes existent sur le serveur C++.
+**État : compilé dans Unreal 5.9, jamais encore affiché à l'écran.** `UAelyraEcrans` (sous-système du joueur local) ouvre et ferme les écrans ; `UAelyraEcran` construit la fiche en widgets UMG et applique les changements. Le jeu fournit aujourd'hui les données du journal et de l'inventaire ; Réglages n'attend rien du serveur ; les autres écrans attendent que leurs commandes existent sur le serveur C++.
 
 - **Fichiers livrés**, copiés par `pack_plugin.py` depuis `design/interface` : fiches, `tables/`, `catalogue.json`, `images.json` et `polices/`. La construction s'arrête si l'un des trois derniers manque.
 - **Catalogue et images** : `python -m tools.interface.images --kit DOSSIER --images DOSSIER` écrit `catalogue.json` (noms et textes tirés de `design/data`) et `images.json` (taille, débord, étirement, nom de texture). `--verifier` échoue si une image demandée manque, si une image ne sert plus ou si le catalogue n'est plus à jour. À relancer après tout changement de `design/data`.
@@ -88,7 +101,7 @@ Tant que la souris ou le doigt tient un meuble, la caméra ne le suit pas : le s
 - **Réglages** : `UAelyraReglages` (sous-système du joueur local) lit la table, applique à Unreal et garde les choix dans `GameUserSettings.ini`, section `Aelyra.Reglages`. Il n'écrit qu'à la fermeture de l'écran ou du jeu, et seulement ce qui vient d'être réglé ; il relit ces lignes à chaque ouverture, car deux joueurs locaux les partagent. Une ligne abîmée rend la valeur de départ. Les règles sont dans `native/interface/host/preferences`, comparées à `reglages.py` par `host_test.cpp`. L'écran s'ouvre par Échap, Menu ou P (P seule dans l'éditeur, où Échap arrête l'essai), et par `Open("Reglages")` depuis un Blueprint.
 - **Niveaux d'image** : `engine/Aelyra/Config/DefaultScalability.ini` tient ce que promettent les textes de la table (herbe clairsemée, ombre simple…), là où les niveaux d'Epic feraient autre chose. Aucune valeur n'est mesurée. `pack_plugin.py` ne le copie pas : un autre projet doit le reprendre dans son propre dossier `Config`.
 - **Rendre un réglage actif** : dans `AelyraReglages.cpp`, l'appliquer et le passer de `Later` à `Applied`. Tant qu'il est dans `Later`, il se voit fermé, avec sa raison. Le reste du jeu lit une valeur avec `GetValue` ou `IsOn`, et s'abonne à `OnApplied`.
-- **Touches** : le jeu déclare chaque geste avec la touche de départ de la table ; `UAelyraReglages` le reconnaît à cette touche, puis récrit le contexte avec celle que la personne a choisie. Un nouveau geste devient donc réglable sans autre code, s'il est dans le contexte `Keys` du contrôleur. Les signes de la rangée des chiffres d'un AZERTY (`touches.azerty`) valent le chiffre : les deux dispositions marchent ensemble. Un texte qui nomme une touche la demande à `GetKeyLabel("interagir")`, comme le fait `AelyraHUD` : écrite en dur, elle serait fausse au premier changement.
+- **Touches** : le jeu déclare chaque geste avec la touche de départ de la table ; `UAelyraReglages` le reconnaît à cette touche, puis récrit le contexte avec celle que la personne a choisie. Un nouveau geste devient donc réglable sans autre code : `AAelyraPlayerController` confie son contexte aux réglages dès qu'il l'a rempli. Les signes de la rangée des chiffres d'un AZERTY (`touches.azerty`) valent le chiffre : les deux dispositions marchent ensemble. Un texte qui nomme une touche la demande à `GetKeyLabel("interagir", bPad)`, comme le fait `AelyraHUD` avec l'appareil qui a servi en dernier (`UsesPad`) : écrite en dur, elle serait fausse au premier changement.
 - **Noms** : `FName` oublie la casse dans un jeu empaqueté. Les identifiants passent par `AelyraNative::ToStd` et `Spelled`, jamais par `ToString()`.
 
 ## Vérifier

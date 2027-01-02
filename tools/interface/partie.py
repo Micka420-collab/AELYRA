@@ -4,6 +4,7 @@ Tout passe par `Game.do`, donc par les vraies règles : un écran ne peut pas mo
 Les personnages sont inventés. La même graine donne toujours le même monde ; `build()` en rend un neuf à chaque appel,
 pour que les essais puissent le modifier.
 """
+from contextlib import contextmanager
 from functools import lru_cache
 
 from tools.estate.game import COMMANDS, Game
@@ -16,7 +17,7 @@ GUILD = ("Nérissane", "Ondine", "Taro", "Séléné", "Bastorin", "Mirène", "Co
 PARTY = ("Nérissane", "Ondine", "Taro", "Séléné")
 GIFTS = {"Séléné": 35, "Mirène": 120, "Halcyon": 400, "Osmane": 60}          # or déposé au trésor en arrivant dans la guilde
 AROUND = {"Nérissane": (0, 0), "Ondine": (1.2, 1), "Taro": (-5, 4), "Écume": (-2, -8), "Vadim": (7, -3), "Aliénor des Digues": (6, 5), "Jorne": (7, 8)}   # sur le quai, en mètres
-BAG = (("tide_axe", 1), ("ore_fragment", 64), ("living_fiber", 112), ("amber_sap", 37), ("jade_shard", 9), ("echo_shard", 4), ("heal_draught", 14), ("clean_water", 20),
+BAG = (("tide_axe", 1), ("tide_axe_t2", 1), ("loose_thread", 14), ("noon_wax", 2), ("beat_faint", 1), ("ore_fragment", 64), ("living_fiber", 112), ("amber_sap", 37), ("jade_shard", 9), ("echo_shard", 4), ("heal_draught", 14), ("clean_water", 20),
        ("rib_bread", 6), ("quay_stew", 3), ("storm_tea", 2), ("repair_kit", 3), ("ash_antidote", 5), ("calm_lure", 4), ("song_lure", 1), ("amber_mash", 18), ("current_grain", 7),
        ("lichen_bale", 9), ("hearth_feast", 2), ("saddle_keel", 1), ("bags_caravan", 1), ("charm_calm", 1), ("wind_charm", 1), ("thirteenth_tide_pearl", 1), ("keel_plate", 21),
        ("quay_map", 1), ("molt_canteen", 1), ("pen_trough", 1), ("memory_thread", 6), ("cinder_core", 12))
@@ -27,7 +28,7 @@ class Partie:
 
     def __init__(self, seed=7):
         self.game = Game(seed=seed, secret=b"partie d'essai, aucun secret ici")
-        self.n = 0
+        self.n, self.far = 0, 1000
 
     def do(self, who, command, *args):
         self.n += 1
@@ -36,16 +37,24 @@ class Partie:
     def give(self, who, gold=0, items=()):
         self.game.world.grant(f"c:{who}", gold, [i for i in items if i[0] in self.game.world.rules.items])
 
+    @contextmanager
+    def apart(self):
+        """Des identifiants numérotés dès 1001 : ce qui se passe ici ne décale aucun numéro des autres écrans."""
+        w = self.game.world
+        serial, w._serial = w._serial, self.far
+        yield
+        self.far, w._serial = w._serial, serial
+
 
 def build(seed=7):
     p = Partie(seed)
     g, w = p.game, p.game.world
-    w.advance(24 * 40 + 15)
+    w.advance(24 * 28 + 15)
     w.levels.update({f"c:{n}": lv for n, lv in LEVELS.items()})
     for name, lv in LEVELS.items():
         p.give(name, 400 + 90 * lv)
     furniture = [r["id"] for r in w.rules.estate["furniture"]]
-    wearable = [r["id"] for r in w.rules.items.values() if r["category"] in ("weapon", "armor") and r["min_level"] <= 16 and r["tradable"]]
+    wearable = [r["id"] for r in w.rules.items.values() if r["category"] in ("weapon", "armor") and r["min_level"] <= 16 and r["tradable"] and "tier" not in r]
     p.give("Nérissane", 1310, [*BAG, *((i, 1 + k % 3) for k, i in enumerate(furniture)), *((i, 1) for i in wearable[::4])])
     for k, name in enumerate(LEVELS):
         p.give(name, 0, [(i, 1) for i in wearable[k::7]] + [("ore_fragment", 90), ("jade_shard", 6), ("amber_sap", 40), ("echo_shard", 5), ("heal_draught", 12), (furniture[k % len(furniture)], 2)])
@@ -53,6 +62,8 @@ def build(seed=7):
         p.give("Nérissane", 3000 - w.gold[ME])
     w.apply(g.bank.keep, ME)                                   # première connexion de la semaine
 
+    with p.apart():
+        lineage(p)
     guild(p)
     homes(p)
     herd(p)
@@ -132,23 +143,92 @@ def homes(p):
     p.do("Nérissane", "estate.friend", house, "c:Séléné", True)
 
 
-def herd(p):
+def beast(p, who, family, name, sex, xp, gauges, coat=None):
+    """Un animal adulte rencontré autrefois. `gauges` : appétit, repos, confiance, éveil."""
+    g = p.game
+
+    def born():
+        a = g.herd.wild(family, f"c:{who}")
+        a.name, a.sex, a.xp = name, sex, xp
+        a.gauges.update(zip(("satiety", "rest", "trust", "spark"), map(float, gauges)))
+        if coat:
+            a.coat = tuple(f"{family}_s{n}" for n in coat)
+        return a
+    return p.game.world.apply(born)
+
+
+def lineage(p):
+    """Douze jours d'élevage, avant la guilde : deux générations de bêtes de caravane, la seconde avec une saillie payée à Halcyon."""
     g, w = p.game, p.game.world
-    p.do("Nérissane", "estate.buy", "plot_flank_pastures_pen_01")
-    pen = next(e.id for e in g.estates.owned.values() if e.owner == ME and e.offer == "pen_small")
-    names = ("Brindille", "Ressac", "Cannelle", "Vieux-Port", "Orage", "Praline", "Tison", "Mousse")
-    kinds = ("caravan_beast", "caravan_beast", "fold_hare", "sylvarque", "sylvarque", "amber_skater")
-    known = [f for f in w.rules.families if w.rules.families[f]["ride"]]
-    kinds = [k if k in known else known[i % len(known)] for i, k in enumerate(kinds)]
-    for k, family in enumerate(kinds):
-        def born():
-            a = g.herd.wild(family, ME)
-            a.sex, a.name, a.xp = "FM"[k % 2], names[k], [900, 5200, 14000, 26000, 400, 2600][k]
-            a.gauges.update(satiety=[88, 71, 34, 92, 60, 78][k], rest=[90, 82, 55, 77, 40, 85][k], trust=[95, 84, 61, 90, 33, 72][k], spark=[86, 80, 48, 81, 52, 66][k])
-            return a
-        a = w.apply(born)
-        if k < 2 and g.herd._pen_room(pen) >= g.herd.family(a)["places"]:
-            p.do("Nérissane", "animal.move", a.id, pen)
+    end, r = w.now + 24 * 12, w.rules.breeding["rules"]
+    pen = p.do("Nérissane", "estate.buy", "plot_flank_pastures_pen_01")
+    p.give("Nérissane", w.rules.offers["pen_medium"]["price_gold"], [("pen_trough", 1), ("pen_course", 1), ("amber_mash", 4)])
+    p.do("Nérissane", "estate.upgrade", pen)
+    for thing in ("pen_trough", "pen_course"):
+        p.do("Nérissane", "pen.object", pen, thing)
+
+    def birth(mother, father, name, sex, *stud):
+        p.give("Nérissane", r["breed"]["fee_gold"] + sum(stud[1:]))
+        p.do("Nérissane", "animal.breed", mother.id, father.id, *stud)
+        w.advance(g.herd.family(mother)["gestation_h"])
+        young = g.herd.animals[p.do("Nérissane", "animal.birth", mother.id)[0]]
+        p.do("Nérissane", "animal.name", young.id, name)
+        young.sex = sex                                        # fixé, pour que l'histoire tienne quel que soit le tirage
+        for day in range(4):                                   # quatre jours de soins : adulte, confiant et de niveau 5
+            for _ in range(r["care"]["per_day"]):
+                p.do("Nérissane", "animal.care", young.id)
+            if day % 2:
+                p.do("Nérissane", "animal.feed", young.id, "amber_mash")
+            w.advance(24)
+        return young
+
+    mother = beast(p, "Nérissane", "caravan_beast", "Brindille", "F", 900, (88, 90, 95, 86), (1, 2))
+    father = beast(p, "Nérissane", "caravan_beast", "Ressac", "M", 5200, (81, 82, 84, 80), (3, 1))
+    for a, deed in ((father, "storm_crossed"), (mother, "festival_days")):
+        w.apply(g.herd.lived, a.id, deed, next(m["count"] for m in w.rules.marks.values() if m["deed"] == deed))
+        p.do("Nérissane", "animal.move", a.id, pen)
+    first = birth(mother, father, "Tison", "F")
+    stud = beast(p, "Halcyon", "caravan_beast", "Gros-Temps", "M", 3100, (90, 95, 92, 88), (4, 2))
+    p.do("Halcyon", "animal.stud", stud.id, 45)
+    birth(first, stud, "Mousse", "M", False, 45)
+    w.advance(end - w.now)
+
+
+def herd(p):
+    """L'élevage de Nérissane aujourd'hui : une naissance qui vient, un couple prêt, d'autres qui ne le sont pas, et les mâles des voisins."""
+    g, w = p.game, p.game.world
+    pens = [next(e.id for e in g.estates.owned.values() if e.owner == ME and w.rules.offers[e.offer]["kind"] == "pen")]
+    p.give("Nérissane", w.rules.offers["pen_small"]["price_gold"] + w.rules.offers["pen_medium"]["price_gold"] + w.rules.breeding["rules"]["breed"]["fee_gold"],
+           [(i, 1) for i in ("molt_shard_storm", "molt_shard_stone", "first_skin", "pen_shelter", "pen_course", "saddle_woven", "bags_fiber", "skin_sunday", "skin_links")] + [("lineage_pollen", 2)])
+    pens.append(p.do("Nérissane", "estate.buy", "plot_orea_heights_pen_01"))
+    p.do("Nérissane", "estate.upgrade", pens[1])
+    with p.apart():
+        p.do("Nérissane", "pen.object", pens[1], "pen_course")
+    known = {a.name: a for a in g.herd.animals.values() if a.owner == ME}
+    for name in ("Brindille", "Ressac"):
+        def ready():
+            w.touch(a)
+            g.herd.settle(a)
+            a.gauges.update(satiety=88.0, rest=90.0, spark=86.0)
+        a = known[name]
+        w.apply(ready)
+    p.do("Nérissane", "animal.evolve", known["Ressac"].id, "a")
+    for thing in ("saddle_woven", "bags_fiber"):
+        p.do("Nérissane", "animal.equip", known["Ressac"].id, thing)
+    p.do("Nérissane", "animal.breed", known["Brindille"].id, known["Ressac"].id)
+    p.do("Nérissane", "animal.stud", known["Ressac"].id, 40)
+    p.do("Nérissane", "animal.move", known["Mousse"].id, pens[1])
+    for name, family, sex, xp, gauges, coat, pen in (("Cannelle", "fold_hare", "F", 14000, (95, 90, 91, 78), (3, 2), 1), ("Virgule", "fold_hare", "M", 1700, (93, 86, 80, 74), (1, 4), 1),
+                                                     ("Zénith", "current_glider", "F", 2300, (84, 77, 74, 41), (2, 3), 1), ("Vieux-Port", "sylvarque", "M", 26000, (92, 77, 90, 81), None, None),
+                                                     ("Orage", "sylvarque", "F", 400, (60, 40, 33, 52), None, None), ("Praline", "amber_skater", "M", 2600, (78, 85, 72, 66), None, None)):
+        a = beast(p, "Nérissane", family, name, sex, xp, gauges, coat)
+        if pen is not None:
+            p.do("Nérissane", "animal.move", a.id, pens[pen])
+    with p.apart():
+        beast(p, "Nérissane", "mist_gull", "Ponton", "F", 90, (71, 80, 52, 20))
+        for who, family, name, xp, gauges, coat, price in (("Mirène", "fold_hare", "Zigzag", 2900, (96, 92, 88, 90), (4, 4), 60), ("Vadim", "sylvarque", "Ronce", 4400, (91, 88, 95, 83), (3, 1), 85),
+                                                           ("Osmane", "current_glider", "Contrevent", 6100, (90, 94, 81, 84), (4, 1), 220)):
+            p.do(who, "animal.stud", beast(p, who, family, name, "M", xp, gauges, coat).id, price)
 
 
 def bank(p):
@@ -261,7 +341,7 @@ def shared():
 
 def purse(p):
     """Ce que tous les écrans savent de la personne : or, compte, niveau, sac. Donné à la page sous le nom « Commun »."""
-    w, b = p.game.world, p.game.bank
+    w, b, e = p.game.world, p.game.bank, p.game.evolution
     day, gold, week, total = b.sent.get(ME, (0, 0, 0, 0))
     until = b.guarded.get(ME, 0)
     shut = until == float("inf")
@@ -270,4 +350,6 @@ def purse(p):
             "envoye": {"jour": day, "or": gold, "semaine": week, "total": total}, "verrou": {"ferme": shut, "ouverture": 0 if shut else round(until * 3600)},
             "ventes": [{"id": s, "de": x["from"][2:], "or": x["gold"], "arrivee": round(x["due"] * 3600)} for s in b.routes.get(ME, ()) if (x := b.pending[s])["motive"] == "sale"],
             "formes": {verb: form for verb, (_, _, form) in COMMANDS.items()}, "maximum": MAX_AMOUNT,          # pour le serveur de la page
+            # Une recette réussie pour la première fois rapporte des points, et le niveau suit : les écrans voient la même montée que le serveur.
+            "progression": {"points": e.points_of(ME), "recettes": sorted(e.done(ME, "recipe")), "gain": e.gains["recipe"]["points"], "carre": e.x["rules"]["square"], "dernier": e.x["rules"]["cap_level"]},
             "sac": {i: n for (who, i), n in sorted(w.items.items()) if who == ME and n}}

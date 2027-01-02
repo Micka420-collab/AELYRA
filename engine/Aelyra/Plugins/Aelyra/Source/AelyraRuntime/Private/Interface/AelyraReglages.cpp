@@ -46,6 +46,7 @@ namespace
 		{"echelle", Image}, {"synchro", Image}, {"images_max", Image}, {"fenetre", Display}, {"resolution", Display},
 		{"son_general", Sound}, {"couleurs", Colors},
 		{"taille_texte", Screens}, {"contraste", Screens}, {"mouvements", Screens}, {"aide_touches", Screens},
+		{"courir", 0},                                           // le contrôleur le lit à chaque pression
 		{"langue", 0}};                                          // une seule langue : rien à appliquer
 	// Pourquoi les autres attendent.
 	const std::map<std::string, const char*> Later = {
@@ -53,7 +54,7 @@ namespace
 		{"son_personnages", "les dialogues ne sont pas encore joués."}, {"son_joueurs", "la voix de proximité n’existe pas encore."},
 		{"sous_titres", "les dialogues ne sont pas encore joués, leur texte s’affiche toujours."},
 		{"sous_titres_grands", "les sous-titres du jeu n’ont qu’une taille."}, {"effets_flashs", "les sorts n’ont qu’une version."},
-		{"effets_secousse", "la caméra ne tremble pas encore."}, {"courir", "on court en maintenant la touche."},
+		{"effets_secousse", "la caméra ne tremble pas encore."},
 		{"effets_danger", "les zones n’ont qu’un dessin."}, {"effets_allies", "les effets des alliés ne sont pas encore séparés."}};
 
 	std::string Because(const std::string& Why) { return Why.empty() ? std::string(ui::kLater) + "." : std::string(ui::kLater) + " : " + Why; }
@@ -145,10 +146,10 @@ void UAelyraReglages::Deinitialize()
 
 FString UAelyraReglages::GetValue(const FString& Key) const { return bReady ? ToString(Body->Prefs.value(ToStd(Key))) : FString(); }
 bool UAelyraReglages::IsOn(const FString& Key) const { return bReady && Body->Prefs.value(ToStd(Key)) == "oui"; }
-FString UAelyraReglages::GetKeyLabel(const FString& Action) const
+FString UAelyraReglages::GetKeyLabel(const FString& Action, bool bPad) const
 {
 	if (!bReady) return FString();
-	for (const char* Column : {"touche.", "bouton."})
+	for (const char* Column : {bPad ? "bouton." : "touche.", bPad ? "touche." : "bouton."})
 		if (const std::string Name = Body->Prefs.label(Body->Prefs.value(Column + ToStd(Action))); !Name.empty()) return ToString(Name);
 	return TEXT("sans touche");
 }

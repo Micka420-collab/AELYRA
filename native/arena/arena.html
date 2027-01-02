@@ -25,7 +25,7 @@ canvas{display:block}#stage{position:fixed;inset:0;width:100%;height:100%;touch-
 .classes button{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:6px 10px 12px;text-align:center;line-height:1.2}
 .classes button[aria-pressed=true]{background:var(--nacre);color:#12292c;border-color:var(--nacre)}
 .classes canvas{width:100%;height:112px}.classes b{display:block;font-size:18px}.classes span{font-size:15px;display:block;margin-top:4px}
-.set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.set{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 label{display:grid;gap:4px;font-weight:700}
 select{background:var(--panel);border:2px solid var(--line);border-radius:10px;height:46px;padding:0 10px;font-size:16px;font-weight:500;width:100%}
 .tech{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 34px}
@@ -98,6 +98,7 @@ select{background:var(--panel);border:2px solid var(--line);border-radius:10px;h
   <div class="set">
     <label for="voie">Voie<select id="voie"></select></label>
     <label for="preset">Niveau et équipement<select id="preset"></select></label>
+    <label for="tree">Arbre de la Trame<select id="tree"></select></label>
     <label for="place">Combat<select id="place"></select></label>
     <label for="mates">Groupe<select id="mates"><option value="0">Seul</option><option value="1">Avec un soigneur artificiel</option><option value="2">Avec soigneur et protecteur artificiels</option></select></label>
   </div>
@@ -123,7 +124,7 @@ async function boot(){
   const stub=new Proxy({},{get:()=>()=>0});
   const {instance}=await WebAssembly.instantiate(Uint8Array.from(atob(WASM),c=>c.charCodeAt(0)),{wasi_snapshot_preview1:stub});
   W=instance.exports;W._initialize?.();
-  for(const t of ['items','abilities','creatures','classes','equipment','creature_combat','combat']) put(t,(n,nl)=>put(JSON.stringify(D[t]),(p,l)=>W.aw_table(n,nl,p,l)));
+  for(const t of ['items','abilities','creatures','classes','equipment','creature_combat','talents','combat']) put(t,(n,nl)=>put(JSON.stringify(D[t]),(p,l)=>W.aw_table(n,nl,p,l)));
   if(!W.aw_load()) throw Error(text(W.aw_text()));
 }
 const E={
@@ -148,7 +149,12 @@ const PLACES=[
  {name:'Boss : la Première Garde (niveau 20, pensée pour quatre)',waves:[[['first_ash_guard',1]]],group:1},
  ...DUNGEONS.map(d=>({name:'Donjon : '+d.name+' (niveau '+d.recommended_level+')',dungeon:d,group:1,names:d.encounters.map(e=>e.name),waves:d.encounters.map(e=>e.spawn.map(s=>[s.creature_id,s.count]))})),
  ...DUNGEONS.filter(d=>d.id!=='dg_memory_gallery').map(d=>{const e=d.encounters.at(-1);return{name:'Boss : '+CRE[e.spawn[0].creature_id].name+' (niveau '+d.recommended_level+')',dungeon:{...d},group:1,names:[e.name],waves:[e.spawn.map(s=>[s.creature_id,s.count])]}})];
-let S={cls:'blade',voie:'kwang',preset:0,place:0,mates:0,ranks:{},mut:{}};
+// La Trame : un arbre conseillé suivi jusqu'au niveau choisi, écrit comme un client l'envoie au serveur.
+const SEWN=Object.fromEntries(D.talents.records.map(t=>[t.class_id,t])), STITCH=Object.fromEntries(D.talents.records.flatMap(t=>t.nodes.map(n=>[n.id,n])));
+// L'arbre apporté par trame.html, quand l'arène est ouverte depuis elle. Le moteur le vérifie à l'entrée, comme les autres.
+let OWN=null;
+const sewn=(cls,i,lv)=>{const t=SEWN[cls],p=t.patterns[i];if(i===-2&&OWN?.cls===cls)return OWN.level===lv?OWN.code:'';if(!p)return'';const r={};for(const n of p.path.slice(0,lv-1))r[n]=(r[n]||0)+1;return t.nodes.map(n=>r[n.id]||0).join('')};
+let S={cls:'blade',voie:'kwang',preset:0,place:0,mates:0,tree:0,ranks:{},mut:{}};
 try{const o=JSON.parse(localStorage.getItem('aelyra-arene')||'null');if(o&&CLS[o.cls]&&PLACES[o.place]&&D.presets[o.cls][o.preset]&&o.ranks&&o.mut&&D.classes.voies.some(v=>v.id===o.voie))S={...S,...o}}catch{}
 const save=()=>{try{localStorage.setItem('aelyra-arene',JSON.stringify(S))}catch{}};
 const R=D.combat.ranks, preset=()=>D.presets[S.cls][S.preset];
@@ -160,11 +166,13 @@ function menu(){
   $('classes').innerHTML=Object.values(CLS).map(c=>`<button data-c="${c.id}" aria-pressed="${c.id===S.cls}"><canvas></canvas><b>${esc(c.name)}</b><span>${esc(c.description)}</span></button>`).join('');
   for(const b of $('classes').children){b.onclick=()=>{S.cls=b.dataset.c;usePreset();menu()};portrait(b.firstChild,b.dataset.c)}
   fill('preset',D.presets[S.cls].map((p,i)=>[i,'Niveau '+p.level+(p.rarity?', '+RAR[p.rarity]:', départ')]));
-  $('voie').value=S.voie;$('preset').value=S.preset;$('place').value=S.place;$('mates').value=S.mates;
+  const own=OWN?.cls===S.cls&&OWN.level===preset().level;if(S.tree===-2&&!own)S.tree=0;
+  fill('tree',[...(own?[[-2,'Ton arbre, '+OWN.points+(OWN.points>1?' points':' point')]]:[]),...SEWN[S.cls].patterns.map((p,i)=>[i,p.name]),[-1,'Aucun point placé']]);
+  $('voie').value=S.voie;$('preset').value=S.preset;$('tree').value=S.tree;$('place').value=S.place;$('mates').value=S.mates;
   const lv=preset().level,left=total()-spent();
   $('points').textContent=left+' point'+(left>1?'s':'')+' sur '+total()+' à dépenser';
   const gear=Object.values(preset().gear);
-  $('look').textContent=gear.length?'Équipement : '+gear.map(i=>ITEM[i].name).join(', ')+'.':'Équipement de départ.';
+  $('look').textContent=(gear.length?'Équipement : '+gear.map(i=>ITEM[i].name).join(', ')+'. ':'Équipement de départ. ')+(SEWN[S.cls].patterns[S.tree]?'Arbre : '+SEWN[S.cls].patterns[S.tree].text:'');
   $('tech').innerHTML=CLS[S.cls].abilities.map((id,i)=>{const a=ABI[id],known=a.min_level<=lv,r=S.ranks[id]||1,can=known&&r>=R.mutation_ranks[0];
     return `<div class="${known?'':'off'}"><canvas data-i="${id}" width="88" height="88" style="width:44px;height:44px"></canvas><div><b>${i+1}. ${esc(a.name)}</b><small>${esc(a.description)}${known?'':' Niveau '+a.min_level+'.'}</small></div>`+
     (known?`<div class="rank"><button data-d="-1" data-a="${id}" aria-label="Baisser ${esc(a.name)}" ${r<2?'disabled':''}>−</button><span>Rang ${r}</span><button data-d="1" data-a="${id}" aria-label="Améliorer ${esc(a.name)}" ${r>=R.max||R.point_cost[r]>left?'disabled':''}>+</button></div>`:'<div></div>')+
@@ -177,7 +185,7 @@ $('tech').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const id
   menu();$('tech').querySelector(`[data-a="${id}"][data-d="${b.dataset.d}"]`)?.focus()};
 $('tech').onchange=e=>{const id=e.target.dataset.m;if(!id)return;if(e.target.value)S.mut[id]=e.target.value;else delete S.mut[id];save()};
 fill('voie',D.classes.voies.map(v=>[v.id,v.name]));fill('place',PLACES.map((p,i)=>[i,p.name]));
-for(const k of ['voie','preset','place','mates'])$(k).onchange=e=>{S[k]=k==='voie'?e.target.value:+e.target.value;if(k==='preset')usePreset();menu()};
+for(const k of ['voie','preset','tree','place','mates'])$(k).onchange=e=>{S[k]=k==='voie'?e.target.value:+e.target.value;if(k==='preset')usePreset();menu()};
 $('help').textContent=matchMedia('(pointer:coarse)').matches
  ?'Le cercle à gauche déplace le personnage. Les boutons à droite lancent les techniques sur la cible entourée ; touche un ennemi pour en changer. Esquive quand une zone rouge se remplit sous tes pieds.'
  :'Déplacement : Z Q S D ou les flèches. Techniques : touches 1 à 8, X et L pour ta voie. Espace : esquive. R : fiole de soin. Tab ou clic : changer de cible. Échap : pause. Les techniques au sol suivent la souris. Esquive quand une zone rouge se remplit sous tes pieds.';
@@ -185,11 +193,11 @@ $('help').textContent=matchMedia('(pointer:coarse)').matches
 // ---- combat
 let G=null,cur=null,prev=null,acc=0,last=0,view={s:30,w:0,h:0,x:0,y:0},floats=[],bursts=[],mouse=null,target=0,queue=null,stick=[0,0],shake=0,say=0,whyT=0;
 const keys=new Set;
-const buildOf=(cls,voie,p,ranks,mut)=>({class_id:cls,voie,level:p.level,gear:p.gear,ranks,mutations:mut});
+const buildOf=(cls,voie,p,ranks,mut,tree=0)=>({class_id:cls,voie,level:p.level,gear:p.gear,ranks,mutations:mut,talents:sewn(cls,tree,p.level)});
 function wave(n){
   const P=PLACES[S.place],mates=S.mates;
   W.aw_begin((Math.random()*2**32)>>>0,16);
-  const me=E.player(buildOf(S.cls,S.voie,preset(),S.ranks,S.mut),-9,0);
+  const me=E.player(buildOf(S.cls,S.voie,preset(),S.ranks,S.mut,S.tree),-9,0);
   if(!me){$('err').textContent=E.why();return false}
   const bots=[];
   if(mates>0)bots.push(mate('staff',-10,2.5));
@@ -229,20 +237,24 @@ function inside(f,a,u){const b=a.ab,r=u.r+.3,vx=u.x-f.x,vy=u.y-f.y,d=hyp(vx,vy),
 function brain(b){
   const u=U(b.uid);if(!u.alive||cur.t<b.next)return;b.next=cur.t+.15;const F=foes();if(!F.length)return W.aw_move(b.uid,0,0);
   const ok=(id,t,p)=>!(id in u.no)&&E.cast(b.uid,id,t,p);
+  b.meet=null;const walk=(x,y)=>W.aw_move(b.uid,...(b.meet||[x,y]));
   for(const f of F)if(f.act){const k=f.uid+f.act.ab.id+f.act.start;b.seen[k]??=Math.random()<.75;if(!b.seen[k])continue;
     if(f.act.ab.interruptible&&cur.t-f.act.start>.35&&ok(b.cls==='staff'?'ab_staff_5':b.cls==='axe'?'ab_axe_5':'ab_sword_5',f.uid))return;
+    if(f.act.ab.shape==='share'){const m=U(f.act.target);if(m?.alive){const g=gap(u,m);b.meet=g>f.act.ab.radius*.6?[(m.x-u.x)/g,(m.y-u.y)/g]:[0,0]}}
+    if(f.act.ab.shape==='brunt'&&f.act.target===u.uid&&f.act.end-cur.t<(b.cls==='blade'?.35:1.2)&&ok(b.cls==='blade'?'ab_sword_3':b.cls==='axe'?'ab_axe_3':'ab_staff_3',b.cls==='staff'?u.uid:0,[f.x,f.y]))return;
     if(f.act.end-cur.t<.35&&inside(f,f.act,u)){if(b.cls==='blade'&&ok('ab_sword_3',0,[f.x,f.y]))return;const g=gap(u,f)||1;if(W.aw_dodge(b.uid,-(u.y-f.y)/g,(u.x-f.x)/g))return}}
   if(u.hp<.4*u.max&&W.aw_potion(b.uid))return;
   const hush=cur.t-G.struck>.8&&F.some(f=>f.sings); // la personne s’est tue devant le chœur : on se tait aussi
   const rest=F.filter(x=>FIGHT[x.key]?.trait?.type!=='door'),t=[...(rest.length?rest:F)].sort((x,y)=>(x.boss-y.boss)||gap(u,x)-gap(u,y))[0],calls=!rest.length||hush,d=gap(u,t),dir=[(t.x-u.x)/(d||1),(t.y-u.y)/(d||1)];
   if(b.cls==='staff'){
     const near=[...F].sort((x,y)=>gap(u,x)-gap(u,y))[0],g=gap(u,near),edge=hyp(u.x,u.y)>14;
-    if(g<4){const a=[(u.x-near.x)/(g||1),(u.y-near.y)/(g||1)];W.aw_move(b.uid,...(edge?[-a[1],a[0]]:a))}else W.aw_move(b.uid,...(d>9.5?dir:[0,0]));
+    if(g<4){const a=[(u.x-near.x)/(g||1),(u.y-near.y)/(g||1)];walk(...(edge?[-a[1],a[0]]:a))}else walk(...(d>9.5?dir:[0,0]));
     const al=cur.units.filter(o=>o.team===0&&o.role==='player'),down=al.find(o=>!o.alive),live=al.filter(o=>o.alive).sort((x,y)=>x.hp/x.max-y.hp/y.max),low=live[0],q=low.hp/low.max;
+    const torn=al.find(o=>o.alive&&G.torn?.[o.uid]);if(torn&&(ok('ab_staff_2',torn.uid)||ok('ab_staff_7')))return;
     if(down&&ok('ab_staff_8',down.uid))return;if(live.filter(o=>o.hp<.75*o.max).length>1&&ok('ab_staff_7'))return;
     if(q<.7&&ok('ab_staff_2',low.uid))return;if(q<.85&&!low.shield&&ok('ab_staff_3',low.uid))return;
     if(calls)return;if(ok('ab_staff_6',0,d<=12?[t.x,t.y]:null))return;ok('ab_staff_1',t.uid);
-  }else{W.aw_move(b.uid,...(d>u.r+t.r+.9?dir:[0,0]));
+  }else{walk(...(d>u.r+t.r+.9?dir:[0,0]));
     if(b.cls==='blade'&&d<7&&ok('ab_sword_7'))return;if(calls)return;if(b.cls==='axe'&&u.hp<.75*u.max&&ok('ab_axe_3'))return;
     for(const id of b.cls==='blade'?['ab_sword_8','ab_sword_2','ab_voie_kwang_l','ab_sword_6','ab_sword_1']:['ab_axe_8','ab_axe_2','ab_voie_kwang_l','ab_axe_6','ab_axe_1'])
       if(d-t.r<=2.4&&ok(id,/_8$|_2$|_l$/.test(id)&&id!=='ab_axe_8'?t.uid:0,[t.x,t.y]))return}}
@@ -269,9 +281,14 @@ function event(e){
   else if(e.k==='link')pop(u,'Maillon brisé','#ffe08a',28);
   else if(e.k==='hush'){pop(u,'Silence','#bfe9ff',30);announce('Le chœur se tait.')}
   else if(e.k==='accord')pop(u,'Accord','#8ff0e4',26);
+  else if(e.k==='stitch'&&me)pop(u,STITCH[e.id]?.name||'','#e9c766',20);
+  else if(e.k==='wound'){(G.torn??={})[e.uid]=1;pop(u,'Plaie !','#ff8a73',28);if(me)announce('Une plaie s’ouvre : remonte ta vie avant la fin.')}
+  else if(e.k==='sewn'){if(G.torn)delete G.torn[e.uid];pop(u,'Refermée','#8fe3b8',22)}
+  else if(e.k==='ward')announce('Le rempart monte : frappez tous !');else if(e.k==='ward_broken'){pop(u,'Rempart brisé','#ffe08a',32);announce('Le rempart cède.')}
   else if(e.k==='phase')announce(e.id);else if(e.k==='enrage')announce(e.id||'Le combat s’emballe');
   else if(e.k==='death'&&me)announce('Tu es tombé');
   if(e.k==='ability'){const a=(u.role==='player'?ABI[e.id]:FIGHT[u.key]?.attacks.find(x=>x.id===e.id));if(me&&a?.power>0)G.struck=cur.t;if(a)bursts.push({u:{x:u.x,y:u.y,fx:u.fx,fy:u.fy},s:a.shape,r:a.range_m,c:u.team?'#ff7350':u.role==='player'?TINT[u.key]:'#b9a6ef',a:0,to:u.team?null:near(u)})}
+  if(e.k==='land')bursts.push({u:{x:u.x,y:u.y},s:{type:'around',radius_m:ABI[e.id]?.shape.radius_m||2},c:TINT[u.key]||'#ff7350',a:0});
   if(e.k==='burst')bursts.push({u,s:{type:'around',radius_m:e.n},c:'#b9a6ef',a:0})}
 const near=u=>{const t=U(target);return u.uid===G.me&&t?{x:t.x,y:t.y}:(f=>f&&{x:f.x,y:f.y})(foes().sort((a,b)=>gap(a,u)-gap(b,u))[0])};
 const announce=t=>{$('say').textContent=t;$('say').style.opacity=1;say=performance.now()+2600};
@@ -298,9 +315,9 @@ function hudInit(){
 const sx=(e,v)=>e.style.transform=`scaleX(${Math.max(0,Math.min(1,v))})`;
 function hud(){
   const me=U(G.me),t=U(target),big=cur.units.find(u=>u.boss&&u.alive)||(t?.alive?t:null);
-  sx($('hp'),me.hp/me.max);sx($('sh'),me.shield/me.max);sx($('en'),me.end/100);
+  sx($('hp'),me.hp/me.max);sx($('sh'),me.shield/me.max);sx($('en'),me.end/me.emax);
   [...$('gauge').children].forEach((g,i)=>g.className=i<me.gauge?'on':'');
-  for(const id in G.btn){const b=G.btn[id],u=b.lastChild;let cd=id==='potion'?me.potion_cd:me.cd[id]||0,no=id==='dodge'?me.end<25:id==='potion'?!me.potions:me.no[id];
+  for(const id in G.btn){const b=G.btn[id],u=b.lastChild;let cd=id==='potion'?me.potion_cd:me.cd[id]||0,no=id==='dodge'?me.end<me.dodge:id==='potion'?!me.potions:me.no[id];
     if(id==='potion'&&!me.potions)cd=0;const s=cd>.05?(cd<1?cd.toFixed(1).replace('.',','):Math.ceil(cd)):'';if(u.textContent!=s)u.textContent=s;b.classList.toggle('no',!!no&&no!=='occupé')}
   G.bots.forEach((b,i)=>{const u=U(b.uid);sx($('party').children[i].querySelector('i'),u.hp/u.max)});
   $('boss').hidden=!big;if(big){$('bname').textContent=big.name+', niveau '+big.level;sx($('bhp'),big.hp/big.max);sx($('bpo'),big.stagger>0?1:big.poise_max?big.poise/big.poise_max:0);
@@ -312,6 +329,7 @@ const C=$('stage'),g=C.getContext('2d'),K=.72;
 const size=()=>{const r=Math.min(2,devicePixelRatio||1);view.w=innerWidth;view.h=innerHeight;C.width=view.w*r;C.height=view.h*r;view.r=r;view.s=Math.max(20,Math.min(view.w/(view.w<760?15:30),view.h/18))};
 size();addEventListener('resize',size);
 const P2=(x,y)=>[(x-view.x)*view.s+view.w/2,(y-view.y)*view.s*K+view.h*.46];
+// ---- figures : dessins repris tels quels par trame.html
 const blob=(c,pts,f)=>{c.fillStyle=f;c.beginPath();pts.forEach((p,i)=>i?p.length>2?c.quadraticCurveTo(...p):c.lineTo(...p):c.moveTo(...p));c.closePath();c.fill()};
 const disc=(c,x,y,r,f,ry=r)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,r,ry,0,0,7);c.fill()};
 const pen=(c,pts,w,s)=>{c.strokeStyle=s;c.lineWidth=w;c.lineCap=c.lineJoin='round';c.beginPath();pts.forEach((p,i)=>i?p.length>2?c.quadraticCurveTo(...p):c.lineTo(...p):c.moveTo(...p));c.stroke()};
@@ -389,6 +407,7 @@ const BEAST={
  lock_warden(c,t){for(const s of[-1,1])pen(c,[[s*.35,-.5],[s*.4,0]],.32,'#7a5a2c');blob(c,[[-.85,-.35],[-.95,-1.9,0,-2],[.95,-1.9,.85,-.35]],'#b98a3e');blob(c,[[-.85,-.35],[-.95,-1.9,-.3,-1.97],[-.55,-1.1,-.45,-.35]],'#0003');const y=-1.15+Math.sin(t*2)*.08;disc(c,.05,-1.15,.55,'#12343a');c.save();c.beginPath();c.ellipse(.05,-1.15,.48,.48,0,0,7);c.clip();blob(c,[[-.6,y],[-.2,y-.12,.05,y],[.3,y+.12,.7,y],[.7,-.5],[-.6,-.5]],'#3b9aa3');c.restore();c.strokeStyle='#7a5a2c';c.lineWidth=.08;c.beginPath();c.arc(.05,-1.15,.55,0,7);c.stroke();for(let i=0;i<8;i++)disc(c,.05+Math.cos(i*.785)*.66,-1.15+Math.sin(i*.785)*.66,.05,'#ffe0a0');disc(c,.05,-2.25,.34,'#8f6a30');blob(c,[[-.42,-2.38],[-.3,-2.75,.05,-2.75],[.4,-2.75,.52,-2.38]],'#23324a');pen(c,[[-.1,-2.24],[.3,-2.2]],.09,'#bfe9ff');pen(c,[[.85,-1.45],[1.35,-1.6+Math.sin(t*3)*.1]],.2,'#b98a3e');blob(c,[[1.2,-1.6],[1.55,-1.6],[1.5,-1.95],[1.25,-1.95]],'#c0392b')},
  drowned_choir(c,t){for(let i=0;i<12;i++){const a=i*.5236+t*.12;blob(c,[[Math.cos(a)*.55,-2+Math.sin(a)*.55],[Math.cos(a-.2)*1.3,-2+Math.sin(a-.2)*1.3],[Math.cos(a+.2)*1.3,-2+Math.sin(a+.2)*1.3]],['#3f7f8fcc','#c98a7dcc','#e9c766cc'][i%3])}for(const[x,h,k]of[[-.85,1.35,'#1f5a63'],[.85,1.35,'#1f5a63'],[-.42,1.65,'#2f6f73'],[.45,1.65,'#2f6f73'],[0,2,'#3b858a']]){const o=.05+Math.abs(Math.sin(t*3+x*3))*.07;blob(c,[[x-.42,.02],[x-.35,-h*.8,x-.12,-h],[x+.12,-h],[x+.35,-h*.8,x+.42,.02],[x,-.12]],k);blob(c,[[x-.42,.02],[x-.35,-h*.8,x-.12,-h],[x,-h],[x-.2,-h*.5,x-.15,-.05]],'#0003');disc(c,x,-h-.16,.24,'#dfe8ee');disc(c,x+.05,-h-.09,.07,'#12343a',o);for(const s of[-.06,.14])pen(c,[[x+s-.03,-h-.22],[x+s+.04,-h-.22]],.03,'#12343a')}for(let i=0;i<5;i++){const k=(t*.3+i*.2)%1;disc(c,-.8+i*.4,-.2-k*2.6,.05,'#bfe9ff88')}},
  wrath_mask(c,t){const y=Math.sin(t*4)*.09;c.translate(0,y-.35);blob(c,[[-.45,-1],[0,-1.4,.5,-1],[.5,-.35,.05,.05],[-.45,-.35,-.45,-1]],'#c0392b');blob(c,[[-.45,-1],[-.2,-1.25],[-.2,-.3],[.05,.05],[-.45,-.35,-.45,-1]],'#0003');pen(c,[[-.25,-.95],[-.02,-.75]],.1,'#2c1418');pen(c,[[.4,-.95],[.16,-.75]],.1,'#2c1418');blob(c,[[-.2,-.3],[.08,-.5],[.35,-.3],[.08,-.18]],'#f3e7d3');for(const s of[-1,1])blob(c,[[.03+s*.25,-1.15],[.03+s*.55,-1.65],[.03+s*.45,-1.05]],'#e9c766')}};
+// ---- fin des figures
 function drawUnit(u,x,y,t){
   const s=view.s*1.12,[px,py]=P2(x,y);disc(g,px,py,u.r*view.s*1.25,'#0005',u.r*view.s*.7);
   if(u.uid===target){g.strokeStyle='#ffd9a0';g.lineWidth=2.5;g.setLineDash([7,5]);g.beginPath();g.ellipse(px,py,(u.r+.35)*view.s,(u.r+.35)*view.s*K,0,0,7);g.stroke();g.setLineDash([])}
@@ -408,7 +427,10 @@ function drawUnit(u,x,y,t){
 // Tracé d’une forme de technique au sol, dans le repère du monde.
 function area(shape,o){const [x,y]=P2(o.x,o.y);g.save();g.translate(x,y);g.scale(view.s,view.s*K);g.beginPath();const a=Math.atan2(o.dy,o.dx);
   if(shape==='cone'){g.moveTo(0,0);g.arc(0,0,o.r,a-o.half,a+o.half);g.closePath()}else if(shape==='line'){g.rotate(a);g.rect(0,-o.w/2,o.r,o.w)}else g.arc(0,0,o.r,0,7);g.restore()}
-function warn(u,x,y){const a=u.act,b=a.ab,p=Math.min(1,Math.max(0,(cur.t+acc-a.start)/Math.max(.05,a.end-a.start)));if(!['cone','line','circle','around','circle_each'].includes(b.shape))return;
+function warn(u,x,y){const a=u.act,b=a.ab,p=Math.min(1,Math.max(0,(cur.t+acc-a.start)/Math.max(.05,a.end-a.start)));
+  if(b.shape==='share'||b.shape==='brunt'){const m=U(a.target);if(!m)return;const c=b.shape==='share'?'#8ff0e4':'#ffe08a',o={x:m.x,y:m.y,r:b.shape==='share'?b.radius:m.r+.9};
+    area('circle',o);g.fillStyle=c+'2b';g.fill();g.strokeStyle=c;g.lineWidth=4;g.stroke();area('circle',{...o,r:o.r*(1-p)});g.stroke();return}
+  if(!['cone','line','circle','around','circle_each'].includes(b.shape))return;
   const all=b.shape==='circle_each'?a.marks.map(m=>({x:m[0],y:m[1],r:b.radius})):[b.shape==='circle'?{x:a.px,y:a.py,r:b.radius}:{x,y,dx:a.dx,dy:a.dy,r:b.shape==='around'?b.radius:b.range,w:b.width,half:Math.acos(b.cos)}];
   for(const o of all){area(b.shape,o);g.fillStyle=u.team?'#ff553033':'#8ff0e422';g.fill();g.strokeStyle=u.team?'#ff7350':'#8ff0e4';g.lineWidth=2;g.stroke();
     area(b.shape,{...o,r:o.r*p});g.fillStyle=u.team?'#ff553066':'#8ff0e433';g.fill()}}
@@ -476,6 +498,13 @@ const J=$('stick');let jid=null;const jm=e=>{if(e.pointerId!==jid)return;const r
 J.onpointerdown=e=>{jid=e.pointerId;J.setPointerCapture(jid);jm(e)};J.onpointermove=jm;J.onpointerup=J.onpointercancel=e=>{if(e.pointerId===jid){jid=null;stick=[0,0];J.firstElementChild.style.transform=''}};
 $('go').onclick=()=>{$('err').textContent='';wave(0)};
 if(!Object.keys(S.ranks).length)usePreset();menu();requestAnimationFrame(frame);
+// trame.html ouvre l'arène dans un cadre et lui donne une classe, un niveau et un arbre.
+addEventListener('message',e=>{const m=e.data?.trame;if(parent===self||e.source!==parent||!m||!CLS[m.cls]||!/^[0-3]{0,40}$/.test(m.code))return;
+  const i=D.presets[m.cls].findIndex(p=>p.level===m.level);if(i<0)return;
+  OWN={cls:m.cls,level:m.level,code:m.code,points:+m.points||0};S.cls=m.cls;S.preset=i;S.tree=-2;
+  // Un lieu à la mesure du héros : le donjon le plus dur qu'il puisse viser, avec deux compagnons ; le quai tant qu'il débute.
+  const fit=PLACES.reduce((b,p,k)=>p.names?.length>1&&p.dungeon.recommended_level<=m.level&&(b<0||p.dungeon.recommended_level>PLACES[b].dungeon.recommended_level)?k:b,-1);
+  S.place=fit<0?0:fit;S.mates=fit<0?0:2;usePreset();menu()});
 boot().then(()=>{$('go').disabled=false;$('go').textContent='Entrer dans l’arène'},e=>{$('go').hidden=true;$('err').textContent='Ce navigateur a refusé le moteur WebAssembly : '+e.message});
 window.arena={state:()=>cur,fight:()=>G,press}; // lecture pour les essais automatiques
 }

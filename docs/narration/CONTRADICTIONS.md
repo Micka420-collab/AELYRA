@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|
 | 1 | Nom des créatures | GDD, données et prototype : Titans | Récit de Micka : Primordiaux | « Titan » dans la bouche des habitants, « Primordial » dans les vieux textes | Deux valeurs dans `lexicon.json` pour les dialogues |
 | 2 | Récompense des Murmures du quai | Image du journal : 500 or | Départ à 35 ou 40 or, quêtes de 10 à 80 or, maisons de 135 à 300 or | 50 or, avec les deux éclats et le plan de l'image. À 500 or, une seule quête paie n'importe quelle maison | `reward_gold` dans `quests.json` |
-| 3 | Noms des trois héros | Le prototype reprend les noms et les modèles des packs Paragon | `ORIGINALITE.md` demande des personnages propres à AELYRA | Toumandre, Voltebrise et Arpemonde, et un nom inventé pour chaque habitant : voir [NOMS.md](NOMS.md) | Tranché par Micka le 30 décembre 2026. Les identifiants `Kwang`, `Yin` et `Voyageur` ne changent pas |
+| 3 | Noms des trois héros | Le prototype reprend les noms et les modèles des packs Paragon | `ORIGINALITE.md` demande des personnages propres à AELYRA | Toumandre, Voltebrise et Arpemonde, et un nom inventé pour chaque habitant : voir [NOMS.md](NOMS.md) | Tranché par Micka le 30 décembre 2026, en deux temps : des noms inventés, puis « c'est des PNJ, pas des persos de joueurs ». On joue l'un des cinq héros de l'Arène, et l'on suit l'un des trois. Les identifiants `Kwang`, `Yin` et `Voyageur` ne changent pas |
 | 4 | Première année | GDD : quatre livres (Dernier Pas, Cité sans Mémoire, Fièvre, Étoiles Mortes) | Récit : une année sur Oréa et la mémoire | Les quatre livres restent, avec Halmyre et la mémoire comme fil commun. Les livres III et IV, que le GDD laissait à écrire, le sont | `ARC_ANNEE_1.md`, puis les chapitres |
 
 ## Récit
@@ -32,8 +32,8 @@
 
 | # | Sujet | D'un côté | De l'autre | Choix provisoire |
 |---|---|---|---|---|
-| 13 | Origine et voie | GDD et `q_first` : explorateur, artisan ou garde | Prototype et images : trois héros | Deux choix distincts. L'origine colore un dialogue, la voie change des étapes |
-| 14 | Le mot « voie » | L'objectif de `q_first` dit « choisir une voie » pour l'origine | Le prototype l'emploie pour le personnage | Ligne existante laissée telle quelle. À reformuler |
+| 13 | Héros, voie et origine | GDD et `q_first` : explorateur, artisan ou garde | Prototype et images : trois héros. Arène : cinq classes | Trois choix distincts. Le héros donne l'arme et le passé (`founders.json`), la voie dit qui tient la corde et change des étapes, l'origine colore un dialogue |
+| 14 | Le mot « voie » | L'objectif de `q_first` disait « choisir une voie » pour l'origine | Le prototype l'employait pour le personnage | Réglé le 2 janvier 2027. « Voie » ne désigne plus que l'élément, foudre, vent ou marées. L'écran demande « Qui tiendra ta corde ? », et l'objectif de `q_first` est réécrit |
 | 15 | Choix de tout le serveur | GDD : rien d'essentiel ne dépend du nombre de joueurs | Récit : tout le serveur doit participer | Objectif proportionnel aux présents et issue prévue pour un serveur vide |
 | 16 | Date du Treizième Coup | `e_03` le place aux jours 63 à 69 | Il ouvre l'histoire au chapitre un | `q_bell` est jouable dès le début, `e_03` devient sa rediffusion |
 | 17 | Lanternes | `e_06` : nuit des lanternes, jour 153 | Récit : lanternes à la fête des marées, jour 1 | Deux fêtes différentes |
@@ -43,3 +43,6 @@
 | 21 | Arme de Voltebrise | Prototype : fouet | Image de la voie : lame | Les dialogues ne nomment pas son arme |
 | 22 | Gardien du quai | Image du journal : « le gardien du quai » | Prototype : Digueval, veilleur des écluses | Digueval tient les deux rôles |
 | 23 | Gardes de cendre | Prototype : ennemis à vaincre, dont un au casque rouge | Rien n'explique leur origine | Anciens ancriers vidés de leurs souvenirs. Le Casque rouge est Luciolin, le frère de Lampyrelle |
+| 28 | Achat de puissance contre argent réel | GDD : « Pas de pay-to-win », « Pas d’achat de puissance contre argent réel » | Demande de Micka : une boutique payante, dont les objets se revendent entre joueurs en monnaie du jeu | Tranché par Micka le 2 janvier 2027 : l'or de ces reventes n'achète que de l'apparence et du décor, l'équipement se gagne en jouant. Les diamants se gagnent en jouant ou s'achètent en euros, et leur vitrine ne contient elle aussi que de l'apparence et du décor. La phrase du GDD reste donc vraie. Détail dans `docs/production/BOUTIQUE.md`, avec le lot de la boutique. Aucun signe de niveau, d'ancienneté ou d'exploit n'est à vendre |
+| 29 | Niveau maximal | GDD : « Les niveaux 1–60 sont une hypothèse, à valider par playtest ». `combat.json` : 60 | Aucun contenu de la première année ne dépasse le niveau 22 | 24 pour l'année un, dans `experience.json`. Les niveaux 25 à 60 restent libres pour les années suivantes |
+| 30 | Tenue perdue à la mort | Demande de Micka : une apparence gagnée en jeu se perd à la mort, jamais une apparence achetée | Une perte définitive pousserait les plus forts à laisser leurs plus belles tenues au coffre | La tenue portée reste sur place. Qui la retrouve la reprend, sinon Faufiline la recoud contre de l'or et quelques jours. Celles de l'armoire ne risquent rien |

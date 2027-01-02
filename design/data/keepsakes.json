@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "notes": "Trophées, découvertes et vie de la maison. Rien ici ne rend plus fort, ne se vend, ne s’achète en euros ni n’expire. Les emplacements des maisons sans modèle 3D sont des propositions, à revoir avec chaque modèle. Textes écrits pour AELYRA, aucun modèle ni image fourni.",
+  "map_proof": "map:discoveries",
+  "kinds": [
+    {"id": "dungeon", "name": "Donjon fini", "size": "small", "group": "trophy"},
+    {"id": "boss", "name": "Victoire de guilde", "size": "large", "group": "trophy"},
+    {"id": "unique", "name": "Monture unique accueillie", "size": "large", "group": "trophy"},
+    {"id": "trail", "name": "Piste suivie jusqu’au bout", "size": "small", "group": "discovery"},
+    {"id": "family", "name": "Espèce accueillie", "size": "small", "group": "discovery"},
+    {"id": "zone", "name": "Lieu découvert", "size": "small", "group": "discovery"}
+  ],
+  "fixture_kinds": [
+    {"id": "mantel", "name": "Manteau de cheminée", "holds": "small"},
+    {"id": "wall", "name": "Mur des souvenirs", "holds": "large"},
+    {"id": "map", "name": "Carte des découvertes", "holds": "map"},
+    {"id": "doorframe", "name": "Chambranle", "holds": "notches"}
+  ],
+  "supports": {
+    "trophy_plinth": {"holds": "large", "places": 1},
+    "salt_bookcase": {"holds": "small", "places": 4},
+    "table_coral": {"holds": "small", "places": 2}
+  },
+  "fixtures": {
+    "nook": {"main": {"wall": 2, "map": 1, "doorframe": 1}},
+    "ember": {"main": {"mantel": 3, "wall": 3, "map": 1, "doorframe": 1}},
+    "sage": {"main": {"mantel": 3, "wall": 4, "map": 1, "doorframe": 1}},
+    "mist": {"main": {"mantel": 3, "wall": 5, "map": 1, "doorframe": 1}},
+    "wagon": {"main": {"mantel": 3, "wall": 5, "map": 1, "doorframe": 1}},
+    "depot": {"main": {"mantel": 3, "wall": 5, "map": 1, "doorframe": 1}},
+    "chimney": {"main": {"mantel": 3, "wall": 3, "map": 1, "doorframe": 1}},
+    "glass": {"main": {"mantel": 3, "wall": 4, "map": 1, "doorframe": 1}},
+    "watch": {"main": {"mantel": 3, "wall": 4, "map": 1, "doorframe": 1}},
+    "lamp": {"main": {"mantel": 3, "wall": 5, "map": 1, "doorframe": 1}},
+    "pair": {"main": {"mantel": 3, "wall": 4, "map": 1, "doorframe": 1}},
+    "bench": {"main": {"mantel": 3, "wall": 5, "map": 1, "doorframe": 1}},
+    "guild_house": {"main": {"mantel": 3, "wall": 8, "map": 1, "doorframe": 1}},
+    "hq_camp": {"main": {"wall": 6, "map": 1, "doorframe": 1}},
+    "hq_hall": {"main": {"mantel": 3, "wall": 10, "map": 1, "doorframe": 1}},
+    "hq_bastion": {"main": {"mantel": 3, "wall": 16, "map": 1, "doorframe": 1}}
+  },
+  "regions": [
+    {"id": "orea_town", "name": "Oréa, la ville", "zone_ids": ["orea_refuge", "orea_quay", "orea_heights", "orea_observatory", "orea_underways", "low_sluices"]},
+    {"id": "orea_back", "name": "Le dos d’Oréa", "zone_ids": ["amber_paths", "flank_pastures", "seed_fold", "memory_gallery", "echo_arena", "ash_ravine", "molt_shore", "suture_border", "star_ridge", "cut_bridge"]},
+    {"id": "walking_towns", "name": "Les villes en marche", "zone_ids": ["ostrelle", "oath_registry", "cindre", "cindre_forges", "cindre_wound", "vesperine", "aumelin"]},
+    {"id": "furrow_lands", "name": "Le pays du Sillon", "zone_ids": ["lauze_valley", "titan_furrow", "silent_city"]},
+    {"id": "under_tide", "name": "Sous la marée", "zone_ids": ["halmyre", "halmyre_gate", "halmyre_roofs", "breach"]}
+  ],
+  "guestbook": {
+    "max": 30,
+    "signs": [
+      {"id": "spare_cup", "name": "Tasse de trop", "text": "On était bien, ici."},
+      {"id": "lit_lamp", "name": "Lampe au carreau", "text": "Laisse allumé, je reviens."},
+      {"id": "held_hand", "name": "Main tendue", "text": "Appelle, et je viens."},
+      {"id": "sage_sprig", "name": "Brin de sauge", "text": "Que la maison pousse."},
+      {"id": "amber_drop", "name": "Goutte d’ambre", "text": "Un moment à garder."},
+      {"id": "packed_bag", "name": "Sac prêt", "text": "Je pars quand tu pars."},
+      {"id": "slow_step", "name": "Pas lent", "text": "Prends tout ton temps."},
+      {"id": "quay_knot", "name": "Nœud de quai", "text": "Ici, on tient bon."}
+    ]
+  },
+  "notches": {"per_home": 24, "per_person": 3, "round_every": 10},
+  "growth": {"days": [0, 3, 10, 30, 90], "lively_from": 5},
+  "journal": {
+    "max": 12,
+    "kinds": [
+      {"id": "settled", "name": "Emménagement"},
+      {"id": "room", "name": "Pièce bâtie"},
+      {"id": "shown", "name": "Premier souvenir exposé"},
+      {"id": "signed", "name": "Première signature"},
+      {"id": "notch", "name": "Encoche d’un niveau rond"}
+    ]
+  }
+}

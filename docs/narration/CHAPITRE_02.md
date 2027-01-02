@@ -31,11 +31,12 @@ Depuis l’arrêt, les noms écrits glissent. L’encre quitte les bornes, les a
 - *Récit* : Une gourde brodée, accrochée à une branche. Le fil a gardé la place des lettres. Pas les lettres.
 - *Récit* : Une balise de caravane. Les noms ont coulé le long du poteau, jusqu’à terre, et la terre les a bus.
 
-**3. Vérifier ton propre nom**
+**3. Relire tout ce qui porte un nom, à commencer par le tien**
 
-- *Récit* *(Toumandre)* : Ton nom est gravé près de la garde de ta lame. Les lettres penchent, toutes ensemble, comme des gens qui écoutent.
-- *Récit* *(Voltebrise)* : Le vent vient du large. L’encre, elle, va vers le large. Pour une fois, ce n’est pas lui qui pousse.
-- *Récit* *(Arpemonde)* : Tes plans tiennent bon. Ta famille dessinait à la pointe sèche, sans encre. Quelqu’un, chez toi, savait.
+- *Récit* : Ton nom, tu l’as écrit toi-même sur la borne, au fusain. Il est encore là. Il penche, comme quelqu’un qui écoute.
+- **Toumandre** *(avec Toumandre)* : C’est la lettre qui m’a demandé de t’attendre. « Nous serons deux. » … Il y avait une signature. Énorme, je crois.
+- **Voltebrise** *(avec Voltebrise)* : On m’a écrit, pour toi. « Nous serons deux. » En dessous, l’encre s’en va vers le large. Et ce n’est pas le vent qui pousse.
+- **Arpemonde** *(avec Arpemonde)* : La lettre qui m’envoyait te chercher. « Nous serons deux. » J’ai recompté, le soir de la fête. Un. J’ai cru que je comptais mal.
 
 **4. Écarter les acariens qui mangent l’encre** (× 3)
 
@@ -58,7 +59,7 @@ Les noms d’Oréa descendent dans la Galerie des Murmures. Trois portes en gard
 - **Donnée par** : Sanlaisse, Galerie des Murmures, dès la semaine 6
 - **Conditions** : niveau 5, quête précédente : Les Noms Oubliés
 - **Récompenses** : 45 or, Éclat d’Écho
-- **Secours** : La Galerie s’ouvre en solitaire à la mesure d’une seule personne. Sanlaisse tient la lanterne si tu perds la tienne.
+- **Secours** : Après deux chutes, Sanlaisse entre avec toi et tient la lanterne. La Galerie se fait alors à la mesure d’une seule personne.
 - **En cas d’échec** : Une chute ramène à la dernière porte franchie. Les portes ouvertes le restent.
 
 **1. Retrouver Sanlaisse devant la Galerie** (risque annoncé)
@@ -74,9 +75,9 @@ Les noms d’Oréa descendent dans la Galerie des Murmures. Trois portes en gard
 **3. Traverser la salle des prénoms**
 
 - *Récit* : Il neige. Ce sont des prénoms, minuscules. Ils tombent du plafond et fondent sur ta manche.
-- *Récit* *(Toumandre)* : Un flocon se pose sur ta garde. « Veillandin, présent. » Il fond avant que tu répondes.
-- *Récit* *(Voltebrise)* : Ils tombent en mesure. Quelqu’un, là-haut, les chantait avant de les lâcher.
-- *Récit* *(Arpemonde)* : Plusieurs portent ton nom de famille. Tu tends la main. Ils font un détour.
+- **Toumandre** *(avec Toumandre)* : « Veillandin, présent. » C’est un garde qui répond à l’appel. … Présent, Veillandin.
+- **Voltebrise** *(avec Voltebrise)* : Ils tombent en mesure. Quelqu’un, là-haut, les chante avant de les lâcher. … On dirait une berceuse.
+- **Arpemonde** *(avec Arpemonde)* : Trois sont de ma famille. J’ai tendu la main, ils ont fait un détour. Nous avons toujours fait des détours.
 
 **4. Éclairer la porte sans serrure**
 
@@ -158,6 +159,7 @@ Lauze prépare un mariage. Quatre cent douze personnes, une fanfare, et, au-dess
 
 **1. Descendre dans la vallée**
 
+- *Récit* : Tu marches vite. À mi-pente, tu t’arrêtes pour attendre quelqu’un. Il n’y a personne derrière toi. Tu repars plus lentement, sans savoir pourquoi.
 - *Récit* : Une pancarte : « Lauze, 412 habitants ». Quelqu’un a barré 411 la semaine dernière.
 - *Récit* : Au pied du Titan, des enfants ont pendu une balançoire à une écaille. Elle est juste à la bonne hauteur.
 
@@ -208,7 +210,7 @@ La ville juge Scellérac sur le quai. Il n’a demandé qu’une chose : qu’un
 - **Seuillan** : On garde cette ville à deux depuis dix ans. Je voudrais savoir lequel de vos treize crans était mon ami.
 - **Dimancelle** *(après « Lui dire toute la vérité »)* : Je viens de Lauze. On a su, on a dansé, on a fait les malles. On aurait aimé choisir plus tôt.
 - **Dimancelle** *(après « Organiser un départ, sans dire pourquoi »)* : Je viens de Lauze. On nous a fait faire un bel exercice de départ. J’aimerais bien connaître le reste.
-- **Dimancelle** *(après « Les laisser danser, et chercher une autre solution »)* : Je viens de Lauze. Vous parlez de nous depuis ce matin. Quelqu’un va-t-il me dire pourquoi ?
+- **Dimancelle** *(après « Les laisser danser, et chercher une autre solution »)* : Je viens de Lauze. Vous parlez de nous depuis ce matin, et personne ne me regarde en face. Quelqu’un va-t-il me le dire, à moi ?
 - *Récit* : Une femme lève la main, puis la baisse. Elle venait réclamer quelqu’un. Elle ne sait plus qui. Personne ne rit.
 
 **3. Écouter Scellérac**
@@ -257,7 +259,7 @@ Seuillan porte un manteau trop grand depuis la nuit de la fête. Il a un binôme
 
 **3. Comparer les soldes avec Perluise**
 
-- **Perluise** : Poste du seuil : deux soldes versées chaque mois, une seule signature. Je paie un fantôme depuis l’automne, et il ne réclame rien.
+- **Perluise** : Livre du Comptoir des Marées, poste du seuil : deux soldes chaque mois, une seule signature. Je paie un fantôme depuis l’automne, et il ne réclame rien.
 - **Perluise** : Avant, il signait. Regarde en biais. L’encre est partie, mais la plume a laissé son creux.
 
 **4. Passer un fusain sur la signature**
@@ -334,6 +336,7 @@ Au pied de l’échelle des Dessous, un garde au casque rouge attend. Lampyrelle
 
 - **Renversine** : Assieds-toi, c’est payé. Ne me demande pas par qui. Ici, c’est toujours déjà payé.
 - **Renversine** : Je sers dans cette salle depuis six ans. Et ce matin, au réveil, une question toute bête : qui m’a embauchée ?
+- **Renversine** : Le soir de la fête, j’étais sur le quai avec un plateau plein. Trois personnes m’ont tendu une pièce. Aucune ne savait plus à qui.
 
 **2. Lire l’ardoise derrière le comptoir**
 
@@ -484,7 +487,7 @@ Mailleroc ne demande aucun serment. Il a une lime, un vieux plan des Dessous, et
 **1. Retrouver Mailleroc derrière l’atelier**
 
 - **Mailleroc** : Un serment, c’est une chaîne avec de la grammaire. Ici on ne jure rien. On vient, on aide, on repart quand on veut.
-- **Mailleroc** : Sous la ville, il reste des colliers de cuivre serrés sur les tendons du Titan. Ils ne retiennent plus rien. Ils font juste mal.
+- **Mailleroc** : Sous la ville, il reste des colliers de cuivre serrés sur les tendons du Titan. On dit qu’ils ne retiennent plus rien. Moi, je sais qu’ils font mal.
 
 **2. Descendre par la trappe des ancriers** (risque annoncé)
 
@@ -570,7 +573,7 @@ Perluise a trouvé une anomalie dans les comptes de la chancellerie : Scellérac
 **3. Retourner le cadre posé contre le mur**
 
 - *Récit* : Une petite fille au front buté. Au dos, de la main de Scellérac : « Rémanelle, sept ans, refuse de sourire. »
-- *Récit* : Le premier cran de la chaîne date du lendemain du dernier trait. L’Ancre avait bien pris son prix. Elle a commencé par le plus cher.
+- *Récit* : Le premier cran de la chaîne date du lendemain du dernier trait. Au treizième, en une seule nuit, l’Ancre a pris son prix : treize noms. Elle a commencé par le plus cher.
 
 **4. Décider quoi faire du portrait**
 
@@ -616,13 +619,13 @@ La sonde de Toisefond a remonté une nacre qui n’a rien à faire dans la rade.
 
 - **Toisefond** : Si on le dit, j’aurai cinquante barques au-dessus de ma sonde demain matin. Si on se tait, j’aurai l’air malin.
 - ➤ **Prévenir les pêcheurs, et fixer des règles**
-  - **Toisefond** : Une nacre par barque et par marée. Et on frappe avant de plonger. Je vais le peindre sur une planche.
+  - **Toisefond** : Trois nacres par barque et par marée. Et on frappe avant de plonger. Je vais le peindre sur une planche.
 - ➤ **Garder le secret, le temps de comprendre**
   - **Toisefond** : Alors on n’a rien vu. On a pêché des bottes. Deux bottes. Répète.
 
 ### Un enclos sans porte
 
-Crinolande loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le sien n’a pas de porte. Elle dit que c’est la bête qui signe le bail.
+Crinolande vend des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le sien n’a pas de porte. Elle dit que c’est la bête qui signe.
 
 - **Donnée par** : Crinolande, Pâtures du Flanc, dès la semaine 8
 - **Conditions** : niveau 3, quête précédente : Le Sylvarque blessé
@@ -632,7 +635,7 @@ Crinolande loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le s
 
 **1. Rencontrer Crinolande aux Pâtures du Flanc**
 
-- **Crinolande** : Un enclos, ça se loue au mois. Le mien n’a pas de porte. Si la bête reste, c’est qu’elle est d’accord.
+- **Crinolande** : Un enclos, ça s’achète une fois, et ça se mérite tous les matins. Le mien n’a pas de porte. Si la bête reste, c’est qu’elle est d’accord.
 - **Crinolande** *(après « Le laisser repartir »)* : Sanlaisse m’a raconté, pour le Sylvarque. Tu l’as laissé partir. Il est passé hier, il a bu, il m’a regardée, il est reparti. Poli.
 - **Crinolande** *(après « L’observer quelques jours »)* : Sanlaisse m’a raconté, pour le Sylvarque. Six jours sans corde, et il est parti quand il a voulu. C’est le bon ordre.
 
@@ -650,8 +653,9 @@ Crinolande loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le s
 
 **4. Attendre que quelqu’un vienne** (Crépuscule)
 
-- *Récit* : Une Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée.
-- **Crinolande** : Voilà. Tu as un enclos. Enfin, elle a un enclos, et tu as le droit d’y entrer.
+- *Récit* *(sauf après « Marcher à côté d’elle » ou après « Lui demander si tu peux monter »)* : Une Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée.
+- *Récit* *(après « Marcher à côté d’elle » ou après « Lui demander si tu peux monter »)* : Ta Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée, comme devant ta porte.
+- **Crinolande** : Voilà. Elle a un enclos, et tu as le droit d’y entrer. Le jour où tu en voudras un à toi, tu sais où je suis.
 
 **5. Peindre le panneau de l’enclos**
 
@@ -676,7 +680,7 @@ Crinolande loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le s
 **1. Suivre la guide**
 
 - **Façadine** : Bienvenue à Vesperine. Tout va bien. À gauche, une fontaine. À droite, un mur. Le mur n’est pas au programme.
-- **Façadine** : Nous marchons les derniers. C’est un honneur. Il faut bien que quelqu’un ferme la porte derrière les autres.
+- **Façadine** : Nous marchons presque les derniers. C’est un honneur. Il faut bien que quelqu’un tienne la porte aux autres.
 
 **2. Regarder de plus près une rue parfaite** (× 3)
 
@@ -707,7 +711,7 @@ Cavalettre a du courrier pour toi, et nulle part où le porter. Quatre villes te
 **1. Écouter la demande du facteur**
 
 - **Cavalettre** : J’ai une lettre pour toi, et pas d’adresse. C’est une facture, je crois. Ça ne fait rien. Tout le monde a le droit de recevoir une facture.
-- **Cavalettre** : Va dormir chez les quatre. Une nuit chacune. On ne connaît pas une ville tant qu’on n’y a pas mal dormi.
+- **Cavalettre** : Le refuge ne compte pas, Gîtelain refuse le courrier. Va dormir chez les quatre, une nuit chacune. On ne connaît pas une ville tant qu’on n’y a pas mal dormi.
 
 **2. Dormir à Ostrelle** (Nuit)
 

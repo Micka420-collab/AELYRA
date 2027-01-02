@@ -44,7 +44,8 @@ public:
 	bool Rescue(AAelyraBody* Body);
 	bool UseAbility(AAelyraBody* Body, FName Ability, AAelyraBody* Target, const FVector* Point, FString& Why);
 	bool Dodge(AAelyraBody* Body, const FVector& Direction);
-	bool DrinkPotion(AAelyraBody* Body, FString& Why);
+	// La fiole ou le remède de la ceinture. Le choix se fait par une demande : « belt », flask ou remedy, puis l'objet.
+	bool Drink(AAelyraBody* Body, bool bRemedy, FString& Why);
 	FAelyraReply Request(AAelyraBody* Body, const FString& Verb, const TArray<FString>& Args);
 	// Fait constaté par un autre système du serveur : donjon terminé, escorte arrivée. Franchit l'étape si elle est en cours.
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Aelyra") bool Witness(AAelyraBody* Body, FName Quest, FName Step);
@@ -64,7 +65,8 @@ public:
 	UAelyraInteractableComponent* FindThing(FName Key) const;
 
 	// Même étage et rien entre les deux, selon la règle du serveur. Points au sol ; un client s'en sert pour ne pas demander en vain.
-	bool Reaches(const FVector& From, const FVector& To) const;
+	// Un tir monte sur un rempart : à moins de `Shot` centimètres en ligne droite, l'étage ne compte plus.
+	bool Reaches(const FVector& From, const FVector& To, double Shot = 0) const;
 
 	// -- là où il y a un écran : ce qui se joue pour chaque fait. Gardé en mémoire, sinon tout se rechargerait à chaque coup.
 	const UAelyraPresentation* GetLooks() const { return Looks; }

@@ -1,0 +1,32 @@
+name: Maison Sauge
+on:
+  push:
+    branches: [main]
+    paths: ['tools/orea_01/sauge07/**', '.github/workflows/maison-sauge.yml']
+  pull_request:
+    paths: ['tools/orea_01/sauge07/**', '.github/workflows/maison-sauge.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  maison:
+    # Sans Blender ni Unreal : la maison se bâtit en numpy, un visiteur la parcourt, puis son entrée dans Unreal se rejoue sur un moteur feint.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      matrix:
+        essais: [test_maison.py Pieces, test_maison.py Plan, test_maison.py TracesDeVie UsureCommune, test_import.py]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --require-hashes -r tools/orea_01/sauge07/requirements.txt
+      - name: Compilateur des nuances d'Unreal
+        if: matrix.essais == 'test_import.py'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends glslang-tools
+      - run: python tools/orea_01/sauge07/tests/${{ matrix.essais }}

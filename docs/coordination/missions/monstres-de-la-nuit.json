@@ -1,0 +1,45 @@
+{
+  "mission": "Les monstres de la nuit",
+  "priorite": 5,
+  "responsable": "Faire apparaître des monstres plus durs la nuit",
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Zone validation"
+    },
+    {
+      "controle": "World validation"
+    },
+    {
+      "page": "docs/production/NUIT.md",
+      "dit": "227 km en deux nuits, aucune bête à plus de 2,2 m de sa place"
+    },
+    {
+      "relecture": 51,
+      "par": "Relire tout le code d'AELYRA"
+    }
+  ],
+  "limites": [
+    "Rien ne se voit encore dans Unreal : ni meute en marche, ni cri, ni annonce de la nuit.",
+    "Dureté réglée avec des joueurs artificiels, jamais avec de vraies personnes.",
+    "Mesures à refaire quand l'arbre de compétences sera dans main.",
+    "Aucun serveur ne joue la marée : les meutes des Toits de Halmyre ne la fuient pas."
+  ],
+  "suite": [
+    "Montrer la nuit dans l'aperçu de la carte : meutes en marche, yeux, lunes du danger.",
+    "Montrer dans Unreal les meutes, leur cri et l'annonce de la nuit, et déposer le journal de l'essai dans logs.",
+    "Refaire les mesures avec l'arbre de compétences."
+  ],
+  "dossiers": [
+    "native/night",
+    "tools/night",
+    "tests/night",
+    "design/data/night.json",
+    "native/world/night.cpp",
+    "native/zone/wilds.h",
+    "tests/world/test_night.py",
+    ".github/workflows/night-validation.yml",
+    "docs/production/NUIT.md"
+  ]
+}

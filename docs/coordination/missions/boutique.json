@@ -1,0 +1,27 @@
+{
+  "mission": "La boutique d'apparences",
+  "priorite": 5,
+  "responsable": "Créer la boutique de skins payants",
+  "etat": "Testé avec limitations",
+  "visible": false,
+  "preuves": [
+    {
+      "controle": "Shop validation"
+    }
+  ],
+  "limites": [
+    "Modèle en Python, en mémoire : rien n'est branché au jeu, à un vrai paiement ni à une sauvegarde.",
+    "Les prix en euros et les bornes en or sont des propositions, tirées d'une année simulée avec des personnes artificielles.",
+    "La boutique est fermée : onze conditions restent à remplir avant de l'ouvrir."
+  ],
+  "suite": [
+    "Relier la boutique au serveur du jeu, avec la reprise des achats à chaque démarrage.",
+    "Dessiner ses écrans et modéliser les premières épées."
+  ],
+  "dossiers": [
+    "tools/shop",
+    "tests/shop",
+    "design/data/paid_shop.json",
+    "docs/production/BOUTIQUE.md"
+  ]
+}

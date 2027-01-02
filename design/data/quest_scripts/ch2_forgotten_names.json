@@ -42,11 +42,12 @@
           "id": "own_name",
           "kind": "observe",
           "zone_id": "seed_fold",
-          "objective": "Vérifier ton propre nom",
+          "objective": "Relire tout ce qui porte un nom, à commencer par le tien",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Ton nom est gravé près de la garde de ta lame. Les lettres penchent, toutes ensemble, comme des gens qui écoutent.", "when": {"voie": ["Kwang"]}},
-            {"id": "l02", "speaker": "narrator", "text": "Le vent vient du large. L’encre, elle, va vers le large. Pour une fois, ce n’est pas lui qui pousse.", "when": {"voie": ["Yin"]}},
-            {"id": "l03", "speaker": "narrator", "text": "Tes plans tiennent bon. Ta famille dessinait à la pointe sèche, sans encre. Quelqu’un, chez toi, savait.", "when": {"voie": ["Voyageur"]}}
+            {"id": "l04", "speaker": "narrator", "text": "Ton nom, tu l’as écrit toi-même sur la borne, au fusain. Il est encore là. Il penche, comme quelqu’un qui écoute."},
+            {"id": "l01", "speaker": "toumandre", "text": "C’est la lettre qui m’a demandé de t’attendre. « Nous serons deux. » … Il y avait une signature. Énorme, je crois.", "when": {"voie": ["Kwang"]}},
+            {"id": "l02", "speaker": "voltebrise", "text": "On m’a écrit, pour toi. « Nous serons deux. » En dessous, l’encre s’en va vers le large. Et ce n’est pas le vent qui pousse.", "when": {"voie": ["Yin"]}},
+            {"id": "l03", "speaker": "arpemonde", "text": "La lettre qui m’envoyait te chercher. « Nous serons deux. » J’ai recompté, le soir de la fête. Un. J’ai cru que je comptais mal.", "when": {"voie": ["Voyageur"]}}
           ]
         },
         {
@@ -126,7 +127,7 @@
           "npc_id": "neria",
           "objective": "Comparer les soldes avec Perluise",
           "dialogue": [
-            {"id": "l01", "speaker": "neria", "text": "Poste du seuil : deux soldes versées chaque mois, une seule signature. Je paie un fantôme depuis l’automne, et il ne réclame rien."},
+            {"id": "l01", "speaker": "neria", "text": "Livre du Comptoir des Marées, poste du seuil : deux soldes chaque mois, une seule signature. Je paie un fantôme depuis l’automne, et il ne réclame rien."},
             {"id": "l02", "speaker": "neria", "text": "Avant, il signait. Regarde en biais. L’encre est partie, mais la plume a laissé son creux."}
           ]
         },
@@ -179,8 +180,8 @@
       "chapter": "ch2_forgotten_names",
       "opens_week": 6,
       "summary": "Les noms d’Oréa descendent dans la Galerie des Murmures. Trois portes en gardent l’entrée. La dernière n’a pas de serrure, seulement une question.",
-      "group_target": 2,
-      "fallback": "La Galerie s’ouvre en solitaire à la mesure d’une seule personne. Sanlaisse tient la lanterne si tu perds la tienne.",
+      "group_target": 3,
+      "fallback": "Après deux chutes, Sanlaisse entre avec toi et tient la lanterne. La Galerie se fait alors à la mesure d’une seule personne.",
       "failure": "Une chute ramène à la dernière porte franchie. Les portes ouvertes le restent.",
       "world": {"chain_evidence": 1},
       "steps": [
@@ -213,9 +214,9 @@
           "objective": "Traverser la salle des prénoms",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Il neige. Ce sont des prénoms, minuscules. Ils tombent du plafond et fondent sur ta manche."},
-            {"id": "l02", "speaker": "narrator", "text": "Un flocon se pose sur ta garde. « Veillandin, présent. » Il fond avant que tu répondes.", "when": {"voie": ["Kwang"]}},
-            {"id": "l03", "speaker": "narrator", "text": "Ils tombent en mesure. Quelqu’un, là-haut, les chantait avant de les lâcher.", "when": {"voie": ["Yin"]}},
-            {"id": "l04", "speaker": "narrator", "text": "Plusieurs portent ton nom de famille. Tu tends la main. Ils font un détour.", "when": {"voie": ["Voyageur"]}}
+            {"id": "l02", "speaker": "toumandre", "text": "« Veillandin, présent. » C’est un garde qui répond à l’appel. … Présent, Veillandin.", "when": {"voie": ["Kwang"]}},
+            {"id": "l03", "speaker": "voltebrise", "text": "Ils tombent en mesure. Quelqu’un, là-haut, les chante avant de les lâcher. … On dirait une berceuse.", "when": {"voie": ["Yin"]}},
+            {"id": "l04", "speaker": "arpemonde", "text": "Trois sont de ma famille. J’ai tendu la main, ils ont fait un détour. Nous avons toujours fait des détours.", "when": {"voie": ["Voyageur"]}}
           ]
         },
         {
@@ -382,7 +383,8 @@
           "objective": "S’accouder au comptoir de la Treizième Chope",
           "dialogue": [
             {"id": "l01", "speaker": "perrine", "text": "Assieds-toi, c’est payé. Ne me demande pas par qui. Ici, c’est toujours déjà payé."},
-            {"id": "l02", "speaker": "perrine", "text": "Je sers dans cette salle depuis six ans. Et ce matin, au réveil, une question toute bête : qui m’a embauchée ?"}
+            {"id": "l02", "speaker": "perrine", "text": "Je sers dans cette salle depuis six ans. Et ce matin, au réveil, une question toute bête : qui m’a embauchée ?"},
+            {"id": "l03", "speaker": "perrine", "text": "Le soir de la fête, j’étais sur le quai avec un plateau plein. Trois personnes m’ont tendu une pièce. Aucune ne savait plus à qui."}
           ]
         },
         {
@@ -795,7 +797,7 @@
           "objective": "Retrouver Mailleroc derrière l’atelier",
           "dialogue": [
             {"id": "l01", "speaker": "maro", "text": "Un serment, c’est une chaîne avec de la grammaire. Ici on ne jure rien. On vient, on aide, on repart quand on veut."},
-            {"id": "l02", "speaker": "maro", "text": "Sous la ville, il reste des colliers de cuivre serrés sur les tendons du {titan}. Ils ne retiennent plus rien. Ils font juste mal."}
+            {"id": "l02", "speaker": "maro", "text": "Sous la ville, il reste des colliers de cuivre serrés sur les tendons du {titan}. On dit qu’ils ne retiennent plus rien. Moi, je sais qu’ils font mal."}
           ]
         },
         {
@@ -967,6 +969,7 @@
           "zone_id": "lauze_valley",
           "objective": "Descendre dans la vallée",
           "dialogue": [
+            {"id": "l03", "speaker": "narrator", "text": "Tu marches vite. À mi-pente, tu t’arrêtes pour attendre quelqu’un. Il n’y a personne derrière toi. Tu repars plus lentement, sans savoir pourquoi."},
             {"id": "l01", "speaker": "narrator", "text": "Une pancarte : « Lauze, 412 habitants ». Quelqu’un a barré 411 la semaine dernière."},
             {"id": "l02", "speaker": "narrator", "text": "Au pied du {titan}, des enfants ont pendu une balançoire à une écaille. Elle est juste à la bonne hauteur."}
           ]
@@ -1082,7 +1085,7 @@
           "objective": "Retourner le cadre posé contre le mur",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Une petite fille au front buté. Au dos, de la main de Scellérac : « Rémanelle, sept ans, refuse de sourire. »"},
-            {"id": "l02", "speaker": "narrator", "text": "Le premier cran de la chaîne date du lendemain du dernier trait. L’Ancre avait bien pris son prix. Elle a commencé par le plus cher."}
+            {"id": "l02", "speaker": "narrator", "text": "Le premier cran de la chaîne date du lendemain du dernier trait. Au treizième, en une seule nuit, l’Ancre a pris son prix : treize noms. Elle a commencé par le plus cher."}
           ]
         },
         {
@@ -1146,7 +1149,7 @@
             {"id": "l01", "speaker": "kael", "text": "On garde cette ville à deux depuis dix ans. Je voudrais savoir lequel de vos treize crans était mon ami."},
             {"id": "l02", "speaker": "remonde", "text": "Je viens de Lauze. On a su, on a dansé, on a fait les malles. On aurait aimé choisir plus tôt.", "when": {"flag": ["lauze_told"]}},
             {"id": "l03", "speaker": "remonde", "text": "Je viens de Lauze. On nous a fait faire un bel exercice de départ. J’aimerais bien connaître le reste.", "when": {"flag": ["lauze_prepared"]}},
-            {"id": "l04", "speaker": "remonde", "text": "Je viens de Lauze. Vous parlez de nous depuis ce matin. Quelqu’un va-t-il me dire pourquoi ?", "when": {"flag": ["lauze_spared"]}},
+            {"id": "l04", "speaker": "remonde", "text": "Je viens de Lauze. Vous parlez de nous depuis ce matin, et personne ne me regarde en face. Quelqu’un va-t-il me le dire, à moi ?", "when": {"flag": ["lauze_spared"]}},
             {"id": "l05", "speaker": "narrator", "text": "Une femme lève la main, puis la baisse. Elle venait réclamer quelqu’un. Elle ne sait plus qui. Personne ne rit."}
           ]
         },
@@ -1281,7 +1284,7 @@
               "label": "Prévenir les pêcheurs, et fixer des règles",
               "sets": ["pearl_shared"],
               "reply": [
-                {"id": "r01", "speaker": "brisequille", "text": "Une nacre par barque et par marée. Et on frappe avant de plonger. Je vais le peindre sur une planche."}
+                {"id": "r01", "speaker": "brisequille", "text": "Trois nacres par barque et par marée. Et on frappe avant de plonger. Je vais le peindre sur une planche."}
               ]
             },
             {
@@ -1301,7 +1304,7 @@
       "journal": "side",
       "chapter": "ch2_forgotten_names",
       "opens_week": 8,
-      "summary": "Crinolande loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le sien n’a pas de porte. Elle dit que c’est la bête qui signe le bail.",
+      "summary": "Crinolande vend des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le sien n’a pas de porte. Elle dit que c’est la bête qui signe.",
       "fallback": "Crinolande prête les outils et le fourrage à qui n’en a pas.",
       "failure": "Aucun échec possible. Une bête qui s’en va revient le lendemain, par curiosité.",
       "steps": [
@@ -1312,7 +1315,7 @@
           "npc_id": "garance",
           "objective": "Rencontrer Crinolande aux Pâtures du Flanc",
           "dialogue": [
-            {"id": "l01", "speaker": "garance", "text": "Un enclos, ça se loue au mois. Le mien n’a pas de porte. Si la bête reste, c’est qu’elle est d’accord."},
+            {"id": "l01", "speaker": "garance", "text": "Un enclos, ça s’achète une fois, et ça se mérite tous les matins. Le mien n’a pas de porte. Si la bête reste, c’est qu’elle est d’accord."},
             {"id": "l02", "speaker": "garance", "text": "Sanlaisse m’a raconté, pour le Sylvarque. Tu l’as laissé partir. Il est passé hier, il a bu, il m’a regardée, il est reparti. Poli.", "when": {"flag": ["sylvarque_free"]}},
             {"id": "l03", "speaker": "garance", "text": "Sanlaisse m’a raconté, pour le Sylvarque. Six jours sans corde, et il est parti quand il a voulu. C’est le bon ordre.", "when": {"flag": ["sylvarque_watched"]}}
           ]
@@ -1348,8 +1351,9 @@
           "objective": "Attendre que quelqu’un vienne",
           "scene_moment": "Crépuscule",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Une Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée."},
-            {"id": "l02", "speaker": "garance", "text": "Voilà. Tu as un enclos. Enfin, elle a un enclos, et tu as le droit d’y entrer."}
+            {"id": "l01", "speaker": "narrator", "text": "Une Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée.", "when": {"not_flag": ["friend_beside", "friend_riding"]}},
+            {"id": "l03", "speaker": "narrator", "text": "Ta Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée, comme devant ta porte.", "when": {"flag": ["friend_beside", "friend_riding"]}},
+            {"id": "l02", "speaker": "garance", "text": "Voilà. Elle a un enclos, et tu as le droit d’y entrer. Le jour où tu en voudras un à toi, tu sais où je suis."}
           ]
         },
         {
@@ -1399,7 +1403,7 @@
           "objective": "Suivre la guide",
           "dialogue": [
             {"id": "l01", "speaker": "rosalie", "text": "Bienvenue à Vesperine. Tout va bien. À gauche, une fontaine. À droite, un mur. Le mur n’est pas au programme."},
-            {"id": "l02", "speaker": "rosalie", "text": "Nous marchons les derniers. C’est un honneur. Il faut bien que quelqu’un ferme la porte derrière les autres."}
+            {"id": "l02", "speaker": "rosalie", "text": "Nous marchons presque les derniers. C’est un honneur. Il faut bien que quelqu’un tienne la porte aux autres."}
           ]
         },
         {
@@ -1463,7 +1467,7 @@
           "objective": "Écouter la demande du facteur",
           "dialogue": [
             {"id": "l01", "speaker": "barnabe", "text": "J’ai une lettre pour toi, et pas d’adresse. C’est une facture, je crois. Ça ne fait rien. Tout le monde a le droit de recevoir une facture."},
-            {"id": "l02", "speaker": "barnabe", "text": "Va dormir chez les quatre. Une nuit chacune. On ne connaît pas une ville tant qu’on n’y a pas mal dormi."}
+            {"id": "l02", "speaker": "barnabe", "text": "Le refuge ne compte pas, Gîtelain refuse le courrier. Va dormir chez les quatre, une nuit chacune. On ne connaît pas une ville tant qu’on n’y a pas mal dormi."}
           ]
         },
         {

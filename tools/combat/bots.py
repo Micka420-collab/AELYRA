@@ -10,8 +10,13 @@ ils hésitent entre deux gestes, voient les blessures avec retard, lisent moins
 bien une mêlée confuse, coupent la même attaque à deux ou comptent l'un sur
 l'autre. En duel, les tireurs gardent aussi leurs distances. Les valeurs
 ci-dessous sont des hypothèses, à recaler sur de vraies parties.
+
+`team` dit s'ils répondent ensemble aux coups d'équipe : se rejoindre pour partager,
+encaisser à la place des autres, soigner une plaie, briser un rempart. À faux, chacun
+joue pour soi : même adresse, même équipement, aucune entraide.
 """
-from .engine import Rng, gap, unit_vector
+from . import temper
+from .engine import SURE_SHAPES, Rng, gap, unit_vector
 
 INTERRUPT = {"blade": "ab_sword_5", "axe": "ab_axe_5", "staff": "ab_staff_5", "necromancer": "ab_bell_5", "bow": "ab_bow_5"}
 MELEE = ("blade", "axe")
@@ -32,7 +37,8 @@ VOIE = {"blade": "kwang", "axe": "kwang", "staff": "voyageur", "necromancer": "y
 
 
 class Bot:
-    def __init__(self, fight, unit, skill, seed, duel=False, human=0.0):
+    def __init__(self, fight, unit, skill, seed, duel=False, human=0.0, team=True):
+        self.team, self.meet = team, None
         self.f, self.u, self.skill, self.duel, self.human = fight, unit, skill, duel, human
         self.cls = unit.stats["class_id"]
         self.rng = Rng(seed * 7919 + unit.uid * 104729 + 1)
@@ -68,7 +74,10 @@ class Bot:
                         self.plan(foe, act, stop)
                     elif self.use(stop, foe):
                         return True
-            if act["ability"]["shape"]["type"] in ("everyone", "ally") or left > (self.early(foe, act) if self.human else .3):
+            kind = act["ability"]["shape"]["type"]
+            if kind == "brunt" and act["target"] == u.uid and self.team and self.brace(foe, left):
+                return True
+            if kind in SURE_SHAPES or kind == "ally" or left > (self.early(foe, act) if self.human else .3):
                 continue
             if u not in f._reach(foe, act):
                 continue
@@ -79,6 +88,57 @@ class Bot:
             if f.dodge(u.uid, *side)[0]:
                 return True
         return False
+
+    def brace(self, foe, left):
+        """Un coup de rempart arrive sur soi : garde au dernier instant, sinon tout ce qui protège."""
+        u = self.u
+        if self.cls == "blade":
+            return left <= .3 and self.use("ab_sword_3", None, (foe.x, foe.y))
+        return left <= 1.2 and ((self.cls == "axe" and self.use("ab_axe_3")) or (self.cls == "bow" and u.shield <= 0 and self.use("ab_bow_4")) or
+                                (self.cls == "staff" and u.shield <= 0 and self.use("ab_staff_3", u)))
+
+    def orders(self, friends, foes):
+        """Répond aux coups d'équipe. Rend la cible à frapper en priorité, ou rien."""
+        self.meet = None
+        if not self.team:
+            return None
+        first = None
+        for foe in foes:
+            act = foe.action
+            if not act or act["ability"].get("team_min", 1) < 2 or not self.hears((foe.uid, act["id"], act["start"])):
+                continue
+            ab, kind = act["ability"], act["ability"]["shape"]["type"]
+            if kind == "share":
+                mark = self.f.units.get(act["target"])
+                if mark and mark.alive:
+                    self.meet = (mark, .6 * ab["shape"]["radius_m"])
+            if "ward" in ab:
+                first = foe
+        return first
+
+    def tend(self, friends, foes):
+        """Soigneur : une plaie ouverte ou un allié visé par un coup de rempart passent avant tout."""
+        if self.cls != "staff" or not self.team:
+            return False
+        torn = [x for x in friends if x.wounds and self.hears((x.uid, "wound", x.wounds[0][0]))]
+        if torn:
+            x = min(torn, key=lambda x: (x.wounds[0][0], x.uid))
+            if self.use("ab_staff_2", x) or self.use("ab_staff_7") or self.use("ab_staff_3", x) or (self.u.gauge >= 5 and self.use("ab_staff_8", x)):
+                return True
+        for foe in foes:
+            act = foe.action
+            if act and act["ability"]["shape"]["type"] == "brunt" and self.hears((foe.uid, act["id"], act["start"])):
+                x = self.f.units.get(act["target"])
+                if x and x.alive and x.shield <= 0 and self.use("ab_staff_3", x):
+                    return True
+        return False
+
+    def hears(self, what):
+        """Un coup d'équipe s'annonce longtemps, en grand, et l'équipe se parle : on le manque moins qu'un coup ordinaire."""
+        key = ("team", *what)
+        if key not in self.seen:
+            self.seen[key] = self.rng.next() < .5 + .5 * self.skill
+        return self.seen[key]
 
     def plan(self, foe, act, stop):
         """Décide une fois quand couper, sans savoir ce que feront les autres : deux coupures peuvent tomber ensemble, ou aucune."""
@@ -191,11 +251,15 @@ class Bot:
         everyone = [x for x in f.units.values() if x.kind == "player" and x.team == u.team]
         friends, fallen = [x for x in everyone if x.alive], [x for x in everyone if not x.alive]
         self.look(friends)
+        first = None if self.duel else self.orders(friends, foes)
+        if not self.duel and self.tend(friends, foes):
+            return
         if self.support(friends, fallen, foes):
             return
         # Les renforts d'abord, sauf hors de portée de mêlée.
         small = [x for x in foes if not x.boss]
         target = min(small, key=lambda x: (x.hp + 25 * gap(u, x), x.uid)) if small else foes[0]
+        target = first or target
         if self.human and self.duel:            # en duel, on vise la personne plutôt que ses échos
             target = min((x for x in foes if x.kind == "player"), key=lambda x: gap(u, x), default=target)
         dist = gap(u, target)
@@ -210,10 +274,11 @@ class Bot:
             if ab is None or ability_id == again or not self.can(ability_id):
                 continue
             shape = ab["shape"]["type"]
-            if ability_id == "ab_bell_7" and sum(x.owner == u.uid and x.alive for x in f.units.values()) < 2:
-                continue
-            if ability_id == "ab_bell_3" and u.gauge < 5 and sum(x.owner == u.uid and x.alive for x in f.units.values()) >= 2:
-                continue
+            if ability_id in ("ab_bell_3", "ab_bell_7"):        # ses échos : deux, ou trois avec la Trame
+                room = next(e["max"] for e in u.stats["abilities"]["ab_bell_3"]["effects"] if e["type"] == "summon")
+                full = sum(x.owner == u.uid and x.alive for x in f.units.values()) >= room
+                if not full if ability_id == "ab_bell_7" else full and u.gauge < 5:
+                    continue
             if ability_id == "ab_bell_2" and target.has("rot"):
                 continue
             if ability_id == "ab_bell_8" and dist > 5:
@@ -228,6 +293,10 @@ class Bot:
 
     def walk(self, target, dist, foes):
         f, u = self.f, self.u
+        if self.meet:                           # se rejoindre passe avant sa place habituelle
+            mark, near = self.meet
+            f.move(u.uid, *(unit_vector(mark.x - u.x, mark.y - u.y) if mark is not u and gap(u, mark) > near else (0, 0)))
+            return
         to = unit_vector(target.x - u.x, target.y - u.y)
         if self.cls in MELEE:
             f.move(u.uid, *(to if dist > u.radius + target.radius + .9 else (0, 0)))
@@ -274,11 +343,23 @@ def gear_for(ref, class_id, rarity, level=None):
     return gear
 
 
-def build(ref, class_id, level, rarity):
+def tempered(ref, gear, tiers):
+    """La même tenue, chaque pièce trempée `tiers` fois, ou autant qu'elle le supporte."""
+    rules = ref.raw["equipment"]["temper"]
+    return {slot: temper.name(i, min(tiers, temper.most(rules, ref.items[i]))) for slot, i in gear.items()}
+
+
+def build(ref, class_id, level, rarity, pattern=None):
+    """`rarity` : « rare », ou « rare+3 » pour la même tenue trempée trois fois.
+
+    `pattern` : patron conseillé de la Trame, suivi jusqu'à ce niveau. Sans lui, aucun point n'est posé.
+    """
     ranks, mutations = spend_points(ref, class_id, level)
-    return {"class_id": class_id, "voie": VOIE[class_id], "level": level, "gear": gear_for(ref, class_id, rarity, level),
-            "ranks": ranks, "mutations": mutations}
+    rarity, _, tiers = rarity.partition("+")
+    out = {"class_id": class_id, "voie": VOIE[class_id], "level": level, "gear": tempered(ref, gear_for(ref, class_id, rarity, level), int(tiers or 0)),
+           "ranks": ranks, "mutations": mutations}
+    return {**out, "talents": ref.trame.follow(class_id, pattern, level)} if pattern else out
 
 
-def make(ref, class_id, level, rarity):
-    return ref.character(**build(ref, class_id, level, rarity))
+def make(ref, class_id, level, rarity, pattern=None):
+    return ref.character(**build(ref, class_id, level, rarity, pattern))

@@ -139,7 +139,7 @@ void sharing(const Case& c) {
 void carry(const Case& c) {
     const std::string ore = "ore_fragment", first = "eight_centuries";
     std::vector<std::string> many;
-    for (auto& [id, item] : c.catalog.items) if (item.tradable && item.stack == 1 && id != first && many.size() < 40) many.push_back(id);
+    for (auto& [id, item] : c.catalog.items) if (item.tradable && item.stack == 1 && id != first && icon(id) == "Icones/" + id && many.size() < 40) many.push_back(id);      // ici l'image dit l'objet : une pièce trempée emprunte celle d'une autre
     check(many.size() == 40 && c.catalog.items.count(first) == 1, "assez d'objets pour défiler");
     std::map<std::string, long long> bag;
     for (auto& id : many) bag[id] = 1;
@@ -173,14 +173,14 @@ void prices(const Case& c) {
     check(v.dialog().open && has(v.dialog().text, number(whole(rules["tailles"].items[0].items[1])) + " or"), "prix de l'agrandissement");
     grow(next); v.act(Act::Accept);
     check(!v.dialog().open && has(text(v, "Avis"), "Le prix a changé") && has(text(v, "Avis"), number(second)), "agrandi entre-temps : " + text(v, "Avis")); nothing(v, "agrandir à un autre prix");
-    v.mouse(Mouse::Click, "Regler_00"); check(has(v.dialog().text, number(second) + " or"), "la question suivante dit le nouveau prix"); v.act(Act::Accept); asked(v, "coffer.grow", {"a"}, "agrandir au prix montré");
+    v.mouse(Mouse::Click, "Regler_00"); check(has(v.dialog().text, number(second) + " or"), "la question suivante dit le nouveau prix"); v.act(Act::Accept); asked(v, "coffer.grow", {"a", std::to_string(second)}, "agrandir au prix montré");
     v.answer("coffer.grow", false, ""); v.mouse(Mouse::Click, "Regler_00"); v.coffers({}); v.refresh(); v.act(Act::Accept);
     check(has(text(v, "Avis"), "changé"), "coffre fermé entre-temps"); nothing(v, "agrandir un coffre fermé");
 
     // Coffres de guilde : le prix suit tous ceux de la guilde, même ceux que ce rang ne voit pas.
     Json hidden = state;
     Json none; none.kind = Json::Array; hidden.set("coffres", none);
-    auto guild = [&](int count, bool builds = true) { GuildPurse g; g.name = "Les Veilleurs"; g.rank = "officer"; g.gold = 9000; g.builds = builds; g.any = true; g.coffers = count; v.guild(g); v.refresh(); };
+    auto guild = [&](int count) { GuildPurse g; g.name = "Les Veilleurs"; g.rank = "founder"; g.gold = 9000; g.builds = true; g.any = true; g.coffers = count; g.spent = 0; v.guild(g); v.refresh(); };   // un rang sans limite
     const auto& costs = rules["guilde"].items;
     check(v.feed("etat", hidden), "aucun coffre visible");
     v.show(Bank::kStore); v.refresh(); v.mouse(Mouse::Click, "Ouvrir_00"); v.mouse(Mouse::Click, "Pour_01");
@@ -189,9 +189,189 @@ void prices(const Case& c) {
     check(v.dialog().open && has(v.dialog().text, number(whole(costs[2])) + " or"), "un prix caché se confirme : " + v.dialog().text);
     guild(3); v.act(Act::Accept);
     check(has(text(v, "Avis"), "Le prix a changé") && has(text(v, "Avis"), number(whole(costs[3]))), "un autre officier a ouvert un coffre entre-temps : " + text(v, "Avis")); nothing(v, "ouvrir à un autre prix");
-    v.mouse(Mouse::Click, "Creer_00"); v.act(Act::Accept); check(v.requests().size() == 1, "au prix montré, la demande part");
+    v.mouse(Mouse::Click, "Creer_00"); v.act(Act::Accept); asked(v, "coffer.open", {"guild", "Coffre de guilde 2", std::to_string(whole(costs[3]))}, "au prix montré, la demande part");
+    // Le serveur seul savait : son refus dit le nouveau prix dès que l'état l'apporte, et un autre refus reste mot pour mot.
+    v.answer("coffer.open", false, "Le prix a changé"); check(text(v, "Avis") == spaced("Le prix a changé. Rien n’a été payé."), "prix refusé, nouveau prix inconnu : " + text(v, "Avis"));
+    guild(1); v.mouse(Mouse::Click, "Creer_00"); v.act(Act::Accept); check(v.requests().size() == 1, "ouvrir encore");
+    guild(2); v.answer("coffer.open", false, "Le prix a changé"); check(text(v, "Avis") == spaced("Le prix a changé\u00A0: " + number(whole(costs[2])) + "\u00A0or. Rien n’a été payé."), "prix refusé, nouveau prix connu : " + text(v, "Avis"));
+    check(has(text(v, "Creer_00_Texte"), number(whole(costs[2]))), "le bouton montre le nouveau prix");
+    v.mouse(Mouse::Click, "Creer_00"); v.act(Act::Accept); v.requests(); v.answer("coffer.open", false, "Limite de retrait du jour atteinte"); check(text(v, "Avis") == "Limite de retrait du jour atteinte", "les autres refus, tels quels");
     guild(int(costs.size())); v.mouse(Mouse::Click, "Creer_00"); check(has(text(v, "Avis"), "tous ses coffres"), "plus aucun coffre à ouvrir"); nothing(v, "tous les coffres ouverts");
     Json bad = state; bad.find("guilde")->set("coffres", Json()); check(!v.feed("etat", bad), "une guilde sans compte de coffres est refusée");
+}
+
+Json count(long long n) { Json v; v.kind = Json::Number; v.number = double(n); return v; }
+Json flag(bool on) { Json v; v.kind = Json::Bool; v.flag = on; return v; }
+Json word(const std::string& s) { Json v; v.kind = Json::String; v.text = s; return v; }
+Json row(std::vector<std::pair<std::string, Json>> fields) { Json v; v.kind = Json::Object; v.fields = std::move(fields); return v; }
+Json list(std::vector<Json> items) { Json v; v.kind = Json::Array; v.items = std::move(items); return v; }
+std::string plain(std::string s) {                                // espaces ordinaires : le serveur n'écrit pas la typographie
+    for (const std::string hard : {"\u00A0", "\u202F"}) for (size_t at = s.find(hard); at != std::string::npos; at = s.find(hard)) s.replace(at, hard.size(), " ");
+    return s;
+}
+
+// L'or d'une vente très chère : une arrivée dans « En route », jamais un envoi que l'on reprend.
+void income(const Case& c) {
+    Bank v(c.catalog);
+    Json state = c.data["etat"];
+    const long long now = whole(c.data["heure"]);
+    const auto& way = state["route"].items;
+    auto sale = [&](const std::string& id, const std::string& from, long long gold, long long due) { return row({{"id", word(id)}, {"de", word(from)}, {"or", count(gold)}, {"arrivee", count(due)}}); };
+    state.set("ventes", list({sale("t900", "Vadim", 1140, now + 86400)}));
+    check(v.feed("regles", c.data["regles"]) && v.feed("etat", state), "une vente en route se lit"); v.clock(now);
+    check(plain(text(v, "Argent_Note")) == "Vente très chère : 1 140 or arriveront sur ton compte demain à 2 h 42.", "le compte annonce l'or qui arrive : " + text(v, "Argent_Note"));
+    check(has(text(v, "Garde_Quoi"), "en route"), "les frais de garde comptent cet or"); verify(v, c.sheet, "vente en route, compte");
+    v.show(Bank::kSend); v.refresh();
+    const std::string last = Focus::name("Route", int(way.size()));
+    check(on(v, "Route_00_Envoi") && !on(v, "Route_00_Vente") && on(v, last + "_Vente") && !on(v, last + "_Envoi"), "la vente suit les envois, sans bouton « Reprendre »");
+    check(text(v, last + "_VenteNom") == "Vente à Vadim" && plain(text(v, last + "_VenteOr")) == "+1 140 or" && plain(text(v, last + "_VenteQuand")) == "arrive dans 1 j sur ton compte", "vente en route : " + text(v, last + "_VenteQuand"));
+    check(plain(text(v, "Route_Compte")) == std::to_string(way.size()) + " envois sur 10", "une vente n'est pas un envoi de plus : " + text(v, "Route_Compte")); verify(v, c.sheet, "vente en route");
+    v.mouse(Mouse::Click, last); check(!v.dialog().open && has(text(v, "Avis"), "gros envoi") && has(helped(v), "Pourquoi ce délai"), "un clic explique le délai : " + text(v, "Avis")); nothing(v, "une vente ne se reprend pas");
+    v.mouse(Mouse::Click, "Route_00"); check(v.dialog().open && has(helped(v), "Reprendre"), "un envoi se reprend toujours"); v.act(Act::Back);
+    v.clock(now + 86399); check(plain(text(v, last + "_VenteQuand")) == "arrive à l’instant sur ton compte", "à une seconde près : " + text(v, last + "_VenteQuand")); v.clock(now);
+
+    // « Voir les envois », depuis Sécurité, mène à ce qui se reprend, même après être passé sur la vente.
+    v.mouse(Mouse::Click, last); v.show(Bank::kSafety); v.refresh(); check(has(plain(text(v, "Secours_00_Texte")), std::to_string(way.size()) + " envois"), "seuls les envois se reprennent"); v.mouse(Mouse::Click, "Secours_00"); check(v.focus().on("Route", 0), "le premier envoi");
+    v.transfers({}); v.show(Bank::kSafety); v.refresh(); check(!on(v, "Secours"), "une vente seule n'a rien à reprendre");
+    v.show(Bank::kSend); v.refresh(); check(on(v, "Route_00_Vente") && !on(v, "Route_Vide"), "une vente seule"); reach(v, c.sheet, "une vente seule");
+
+    state.set("ventes", list({sale("t900", "Vadim", 1140, now + 86400), sale("t901", "Aliénor des Digues", 900, now + 3600)}));
+    v.feed("etat", state); v.show(Bank::kAccount); v.refresh(); check(plain(text(v, "Argent_Note")) == "Ventes très chères : 2 040 or arriveront sur ton compte, au plus tard demain à 2 h 42.", "deux ventes : " + text(v, "Argent_Note"));
+    state.set("ventes", list({row({{"id", word("t900")}, {"de", word("Vadim")}, {"or", count(-1)}, {"arrivee", count(now)}})})); check(!v.feed("etat", state), "une vente négative est refusée");
+    Json old = c.data["etat"]; old.set("ventes", Json()); check(v.feed("etat", old) && has(text(v, "Argent_Note"), "gratuits"), "sans vente, la note ordinaire");
+    v.statement({{now, 1140, "market_sale"}}); v.refresh(); check(text(v, "Releve_00_Nom") == "Vente très chère", "l'or arrivé a un nom dans le relevé : " + text(v, "Releve_00_Nom"));
+
+    // Une guilde presque vide : une ligne dit pourquoi son trésor est compté ici.
+    check(!has(text(v, "Garde_Regle"), "guilde"), "sans trésor compté, la règle ordinaire");
+    Json lone = c.data["etat"]; lone.set("garde", row({{"fortune", count(43311)}, {"du", count(1079)}, {"tresor", count(40000)}}));
+    v.feed("etat", lone);
+    check(plain(text(v, "Garde_Regle")) == "Ta guilde réunit moins de 3 personnes : les 40 000 or de son trésor comptent avec les tiens." && has(text(v, "Garde_Quoi"), "guilde") && plain(text(v, "Garde_Du")) == "1 079 or", "trésor compté : " + text(v, "Garde_Regle"));
+    verify(v, c.sheet, "trésor d'une guilde presque vide");
+}
+
+// Le trésor de la guilde : le droit de le dépenser, la limite du jour, et ce qu'il en restera.
+void treasury(const Case& c) {
+    Bank v(c.catalog);
+    const long long now = whole(c.data["heure"]), day = now / 86400;
+    v.feed("regles", c.data["regles"]); v.clock(now);
+    auto form = [&](std::vector<std::pair<std::string, Json>> with) {   // la guilde de l'essai, un officier à 300 or par jour, et ces changements
+        Json state = c.data["etat"];
+        for (auto& [key, value] : with) state.find("guilde")->set(key, value);
+        check(v.feed("etat", state), "guilde lisible");
+        v.show(Bank::kStore); v.refresh(); v.mouse(Mouse::Click, "Ouvrir_00"); v.mouse(Mouse::Click, "Pour_01");
+    };
+    auto spent = [&](long long on, long long out, long long built) { return std::pair<std::string, Json>("depense", list({count(on), count(out), count(built)})); };
+    form({});
+    check(plain(text(v, "NouveauLigne_04_Valeur")) == "300 sur 300 or" && style(v, "Creer_00_Fond") == "Normal", "la limite du jour se lit avant d'ouvrir : " + text(v, "NouveauLigne_04_Valeur")); verify(v, c.sheet, "coffre de guilde");
+    v.mouse(Mouse::Click, "Creer_00"); check(v.dialog().open && has(text(v, "Dialogue_Note"), "épuisée"), "la question dit que la limite sera épuisée : " + text(v, "Dialogue_Note")); verify(v, c.sheet, "question d'un coffre de guilde");
+    v.act(Act::Accept); asked(v, "coffer.open", {"guild", "Coffre de guilde 2", "300"}, "ouvrir au prix montré");
+    form({spent(day, 1, 0)}); v.mouse(Mouse::Click, "Creer_00");
+    check(!v.dialog().open && style(v, "Creer_00_Fond") == "EteintVif" && plain(text(v, "Avis")) == "Limite de retrait du jour atteinte : il te reste 299 or", "un or retiré suffit : " + text(v, "Avis")); nothing(v, "au-delà de la limite"); verify(v, c.sheet, "limite du jour atteinte");
+    v.clock(now + 86400); check(style(v, "Creer_00_Fond") == "Vif", "le lendemain, le bouton se rallume"); v.clock(now);
+    form({spent(day, 100, 300)}); check(plain(text(v, "NouveauLigne_04_Valeur")) == "0 sur 300 or", "jamais un reste négatif : " + text(v, "NouveauLigne_04_Valeur"));
+    form({{"coffres", count(2)}}); check(has(plain(text(v, "Nouveau_Note")), "atteinte : 300 or pour ton rang"), "attendre ne servirait à rien : " + text(v, "Nouveau_Note"));
+    form({{"retire", flag(false)}}); v.mouse(Mouse::Click, "Creer_00"); check(text(v, "Avis") == "Ton rang ne permet pas de dépenser le trésor" && !on(v, "NouveauLigne_04"), "sans droit de retrait : " + text(v, "Avis")); nothing(v, "sans droit de retrait");
+    form({{"rang", word("founder")}}); check(!on(v, "NouveauLigne_04"), "un rang sans limite n'a pas de reste"); v.mouse(Mouse::Click, "Creer_00"); check(v.dialog().open && !on(v, "Dialogue_Note"), "ni d'avertissement"); v.act(Act::Back);
+    form({{"coffres", count(0)}, spent(day, 0, 300)}); v.mouse(Mouse::Click, "Creer_00"); asked(v, "coffer.open", {"guild", "Coffre de guilde", "0"}, "un coffre gratuit n'entame rien");
+
+    // La limite s'épuise pendant la question : rien ne part. Ce que le flux ne dit pas ne se devine pas : le serveur répondra.
+    form({}); v.mouse(Mouse::Click, "Creer_00"); { Json state = c.data["etat"]; state.find("guilde")->set("depense", spent(day, 200, 0).second); v.feed("etat", state); }
+    check(has(text(v, "Dialogue_Note"), "épuisée") && v.dialog().open, "la question reste ouverte"); v.act(Act::Accept); check(has(text(v, "Avis"), "Limite de retrait du jour atteinte"), "limite épuisée entre-temps : " + text(v, "Avis")); nothing(v, "limite épuisée entre-temps");
+    v.clock(now + 60); form({{"depense", Json()}, {"retire", Json()}}); check(!on(v, "NouveauLigne_04"), "dépense inconnue : aucun reste affiché"); v.mouse(Mouse::Click, "Creer_00"); check(v.dialog().open && !on(v, "Dialogue_Note"), "ni de promesse"); v.act(Act::Accept); check(v.requests().size() == 1, "la demande part");
+    Json bad = c.data["etat"]; bad.find("guilde")->set("depense", list({count(day), count(5)})); check(!v.feed("etat", bad), "un compte de dépenses incomplet est refusé");
+}
+
+// Compte verrouillé : agrandir, fermer et donner un droit attendent ; tout retirer à quelqu'un reste permis.
+void locked(const Case& c) {
+    Bank v(c.catalog);
+    const long long now = whole(c.data["heure"]);
+    v.feed("regles", c.data["regles"]); v.feed("etat", c.data["etat"]); v.clock(now);
+    Coffer mine = box("m", Coffer::Owner::Me, Right::Own, 40), lent = box("t", Coffer::Owner::Other, Right::Take, 40, {{"ore_fragment", 5}});
+    mine.shared = {{"c:Zoé", Right::Put}};
+    for (int k = 0; k < 2; ++k) {                                  // verrou fermé, puis ouverture demandée : même refus jusqu'à l'heure
+        Guard g; g.shut = !k; g.opens = k ? now + 100 : 0;
+        v.coffers({mine, lent}); v.guard(g); v.show_coffer("m", Bank::kShare); v.refresh();
+        check(style(v, "Regler_00_Fond") == "Eteint" && style(v, "Regler_01_Fond") == "Eteint" && has(text(v, "Regler_Note"), "Ton compte est verrouillé"), "agrandir et fermer s'éteignent : " + text(v, "Regler_Note"));
+        for (const char* b : {"Regler_00", "Regler_01"}) { v.mouse(Mouse::Click, b); check(text(v, "Avis") == "Ton compte est verrouillé" && !v.dialog().open, std::string(b) + " sous verrou : " + text(v, "Avis")); nothing(v, b); }
+        check(has(text(v, "Partage_Note"), "Voir") && style(v, "Droit_00_Case") == "Normale" && style(v, "Droit_01_Case") == "Eteinte" && style(v, "Droit_02_Case") == "Eteinte" && style(v, "Droit_03_Case") == "Eteinte", "seule la case qui retire tout reste vive");
+        for (const char* b : {"Droit_01", "Droit_02", "Droit_03"}) { v.mouse(Mouse::Click, b); check(text(v, "Avis") == "Ton compte est verrouillé" && !v.dialog().open, std::string(b) + " sous verrou : " + text(v, "Avis")); nothing(v, b); }
+        verify(v, c.sheet, "partage sous verrou");
+        v.mouse(Mouse::Click, "Droit_00"); asked(v, "coffer.share", {"m", "c:Zoé", ""}, "tout retirer sous verrou"); v.answer("coffer.share", true, "");
+        v.show(Bank::kStore); v.refresh(); v.mouse(Mouse::Click, "Ouvrir_00"); check(style(v, "Creer_00_Fond") == "Normal", "ouvrir un coffre reste permis"); v.act(Act::Back);
+    }
+    v.clock(now + 100); v.show_coffer("m", Bank::kShare); check(style(v, "Regler_00_Fond") == "Normal" && style(v, "Droit_01_Case") == "Normale" && !has(text(v, "Partage_Note"), "verrouillé"), "à l'heure dite, tout revient"); v.clock(now);
+    v.guard({}); v.refresh();
+
+    // Le verrou se ferme ailleurs pendant une question : rien ne part.
+    Guard shut; shut.shut = true;
+    v.mouse(Mouse::Click, "Regler_00"); check(v.dialog().open, "agrandir demande"); v.guard(shut); v.refresh(); v.act(Act::Accept); check(text(v, "Avis") == "Ton compte est verrouillé", "verrou fermé pendant la question : " + text(v, "Avis")); nothing(v, "verrou fermé pendant la question");
+    v.guard({}); v.refresh(); v.mouse(Mouse::Click, "Droit_02"); check(v.dialog().open, "laisser prendre demande"); v.guard(shut); v.refresh(); v.act(Act::Accept); nothing(v, "droit donné sous verrou"); v.guard({});
+
+    // Le coffre prêté d'un compte verrouillé : on y dépose, on n'y prend pas, jusqu'à l'ouverture.
+    lent.lock = shut; v.coffers({mine, lent}); v.bag({{"ore_fragment", 9}}); v.show_coffer("t"); v.refresh();
+    check(text(v, "Choix_CoffreLigne") == "Le compte de son propriétaire est verrouillé." && style(v, "Prendre_00_Fond") == "Eteint" && style(v, "Deposer_00_Fond") == "Normal", "compte du propriétaire verrouillé : " + text(v, "Choix_CoffreLigne")); verify(v, c.sheet, "propriétaire verrouillé");
+    v.mouse(Mouse::Click, "Prendre_00"); check(text(v, "Avis") == "Le compte de son propriétaire est verrouillé", "mot pour mot"); nothing(v, "prendre chez un compte verrouillé");
+    check(!has(text(v, "Choix_CoffreLigne"), "verrouillé"), "une raison ne s'écrit qu'une fois : " + text(v, "Choix_CoffreLigne")); check(!has(text(v, "Choix_CoffreLigne"), "Encore"), "et rien ne promet ce que le verrou refuse");
+    lent.lock = {false, now + 100}; v.coffers({mine, lent}); v.show_coffer("t"); v.refresh(); check(style(v, "Prendre_00_Fond") == "Eteint", "l'ouverture est demandée, pas encore faite"); v.clock(now + 100); check(style(v, "Prendre_00_Fond") == "Normal", "le bouton se rallume à l'heure, sans autre rafraîchissement");
+}
+
+// L'écran annonce ce que la règle de référence répondrait, dans des centaines d'états tirés au bord des limites (tools/interface/essais/banque.py).
+void sweep(const Case& c) {
+    Bank v(c.catalog);
+    const long long now = whole(c.data["heure"]);
+    const Json &rules = c.data["regles"], &told = c.data["temoins"];
+    int sent = 0, kept = 0;
+    // Accepté : la demande part, telle quelle. Refusé : rien ne part, et l'avis commence par les mots du serveur.
+    auto same = [&](const std::string& said, const std::string& verb, const Args& args, const std::string& what) {
+        if (v.dialog().open) { v.act(Act::Right); v.act(Act::Accept); }
+        const auto r = v.requests();
+        const std::string seen = plain(text(v, "Avis")), wanted = said == "Or insuffisant" ? "Il manque " : said == "Tu as déjà tous tes coffres" ? "La guilde a déjà tous ses coffres" : said;
+        if (said.empty()) { check(r.size() == 1 && r[0].verb == verb && r[0].args == args, what + " : le serveur accepte, l'écran dit « " + seen + " »"); v.answer(verb, false, ""); ++sent; }
+        else { check(r.empty() && seen.compare(0, wanted.size(), wanted) == 0, what + " : le serveur dit « " + said + " », l'écran « " + seen + " »"); ++kept; }
+    };
+    v.feed("regles", rules); v.clock(now);
+    for (auto& t : told["tresor"].items) {
+        const auto& x = t.items;                                   // limite, retire, bâtit, jour, or retiré, or bâti, coffres, trésor, réponse
+        Json book = rules, state = c.data["etat"];
+        for (auto& r : book.find("rangs")->items) if (r["id"].str() == state["guilde"]["rang"].str()) r.set("par_jour", x[0]);
+        Json& g = *state.find("guilde");
+        g.set("retire", flag(x[1].num() > 0)); g.set("batit", flag(x[2].num() > 0)); g.set("depense", list({x[3], x[4], x[5]})); g.set("coffres", x[6]); g.set("or", x[7]);
+        check(v.feed("regles", book) && v.feed("etat", state), "témoin lisible");
+        v.show(Bank::kStore); v.refresh(); v.mouse(Mouse::Click, "Ouvrir_00"); v.mouse(Mouse::Click, "Pour_01"); v.type("NomCoffre", "Cale haute"); v.mouse(Mouse::Click, "Creer_00");
+        const auto& costs = rules["coffres"]["guilde"].items;
+        const size_t n = std::min(costs.size() - 1, size_t(whole(x[6])));
+        same(x[8].str(), "coffer.open", {"guild", "Cale haute", std::to_string(whole(costs[n]))}, "ouvrir, limite " + (x[0].kind == Json::Null ? "aucune" : number(whole(x[0]))) + ", déjà " + number(whole(x[4]) + whole(x[5])) + ", prix " + number(whole(costs[n])));
+    }
+    v.feed("regles", rules);
+    for (auto& t : told["regler"].items) {
+        const auto& x = t.items;                                   // geste, verrou fermé, ouverture, places, or, plein, droit, prix, réponse
+        const std::string verb = "coffer." + x[0].str(), right = x[6].str();
+        Json state = c.data["etat"];
+        Json& box = state.find("coffres")->items[0];
+        state.set("or", x[4]); state.set("verrou", row({{"ferme", flag(x[1].num() > 0)}, {"ouverture", x[2]}}));
+        box.set("places", x[3]);
+        if (x[5].num() == 0) box.set("contenu", row({}));
+        box.set("partage", row({{"c:Séléné", word(right.empty() ? "take" : right == "put" ? "look" : "put")}}));
+        const std::string id = box["id"].str();
+        check(v.feed("etat", state) && v.show_coffer(id, Bank::kShare), "témoin lisible");
+        v.mouse(Mouse::Click, x[0].str() == "grow" ? "Regler_00" : x[0].str() == "close" ? "Regler_01" : right.empty() ? "Droit_00" : right == "take" ? "Droit_02" : "Droit_01");
+        same(x[8].str(), verb, x[0].str() == "grow" ? Args{id, std::to_string(whole(x[7]))} : x[0].str() == "close" ? Args{id} : Args{id, "c:Séléné", right}, verb + " " + right + ", " + number(whole(x[3])) + " places, " + number(whole(x[4])) + " or");
+    }
+    for (auto& t : told["envoi"].items) {
+        const auto& x = t.items;                                   // niveau, jour, or, semaine, total, compte, connu, en route, somme, frais, reste, délai, réponse
+        Json state = c.data["etat"];
+        std::vector<Json> going;
+        for (int i = 0; i < int(whole(x[7])); ++i) going.push_back(row({{"id", word("x" + std::to_string(i))}, {"a", word("Bastorin")}, {"motif", word("gift")}, {"or", count(1)}, {"frais", count(1)}, {"depart", count(now)}, {"arrivee", count(now + 3600)}}));
+        state.set("niveau", x[0]); state.set("envoye", row({{"jour", x[1]}, {"or", x[2]}, {"semaine", x[3]}, {"total", x[4]}})); state.set("compte", x[5]); state.set("route", list(going));
+        state.set("connus", x[6].num() > 0 ? list({word("Taro")}) : list({}));
+        check(v.feed("etat", state), "témoin lisible");
+        v.show(Bank::kSend); v.type("Destinataire", "Taro"); v.type("Somme", std::to_string(whole(x[8])));
+        check(std::min(v.left_today(), v.left_week()) == whole(x[10]) && v.fee(whole(x[8])) == whole(x[9]), "reste à envoyer et frais : " + number(whole(x[10])) + ", " + number(whole(x[9])));
+        if (x[12].str().empty()) check(has(text(v, "EnvoiLigne_05_Valeur"), whole(x[11]) == 86400 ? "demain" : "aujourd’hui"), "heure d'arrivée : " + text(v, "EnvoiLigne_05_Valeur"));
+        v.mouse(Mouse::Click, "Envoi_00");
+        same(x[12].str(), "bank.send", {"c:Taro", std::to_string(whole(x[8])), std::to_string(whole(x[9])), "gift"}, "envoyer " + number(whole(x[8])));
+    }
+    check(sent > 150 && kept > 200, "assez de témoins : " + std::to_string(sent) + " demandes parties, " + std::to_string(kept) + " refus");
 }
 
 // La somme se tape comme on veut ; elle ne se récrit que lorsqu'elle dépasse ou que l'on quitte le champ.
@@ -230,7 +410,7 @@ void bank(const Case& c) {
     check(!v.feed("etat", Json()) && !v.feed("regles", Json()) && !v.feed("regles", c.data["etat"]), "données illisibles refusées");
     const Json& state = c.data["etat"];
     check(v.feed("regles", c.data["regles"]) && v.feed("etat", state), "règles et état lisibles");
-    aim(c); sharing(c); carry(c); prices(c); typing(c);
+    aim(c); sharing(c); carry(c); prices(c); typing(c); income(c); treasury(c); locked(c); sweep(c);
     const long long now = whole(c.data["heure"]), gold = whole(state["or"]), account = whole(state["compte"]);
     v.clock(now);
     verify(v, sheet, "banque ouverte");
@@ -335,9 +515,9 @@ void bank(const Case& c) {
     v.type("Destinataire", friendly); v.type("Somme", "60");
     check(has(text(v, "EnvoiLigne_05_Valeur"), "aujourd’hui"), "une personne déjà servie attend une heure");
     v.act(Act::Down); v.act(Act::Accept); check(v.focus().on("Motif"), "du montant au motif");
-    check(style(v, "Motif_00_Fond") == "Vif" && image(v, "Motif_00_Case") == "UI/CaseCochee", "on voit que l'on est sur le motif déjà coché");
-    v.act(Act::Right); check(style(v, "Motif_00_Fond") == "Choisi" && style(v, "Motif_01_Fond") == "Vif" && image(v, "Motif_01_Case") == "UI/Case", "la coche reste quand la sélection s'en va");
-    v.act(Act::Accept); check(image(v, "Motif_01_Case") == "UI/CaseCochee" && image(v, "Motif_00_Case") == "UI/Case", "motif choisi");
+    check(style(v, "Motif_00_Fond") == "Vif" && image(v, "Motif_00_Case") == "UI/CaseNuitCochee", "on voit que l'on est sur le motif déjà coché");
+    v.act(Act::Right); check(style(v, "Motif_00_Fond") == "Choisi" && style(v, "Motif_01_Fond") == "Vif" && image(v, "Motif_01_Case") == "UI/CaseNuit", "la coche reste quand la sélection s'en va");
+    v.act(Act::Accept); check(image(v, "Motif_01_Case") == "UI/CaseNuitCochee" && image(v, "Motif_00_Case") == "UI/CaseNuit", "motif choisi");
     v.mouse(Mouse::Click, "Envoi_00"); v.act(Act::Accept); asked(v, "bank.send", {"c:" + friendly, "60", "2", "debt"}, "envoyer à une personne connue");
 
     // Limites : jour, semaine, compte, envois en route, niveau. Aucune ne laisse partir une demande perdue d'avance.
@@ -437,7 +617,7 @@ void bank(const Case& c) {
     // Agrandir et fermer : prix de la fiche, avertissement, et raisons.
     v.show_coffer("a"); v.refresh();
     check(has(text(v, "Regler_00_Texte"), "60") && style(v, "Regler_01_Fond") == "Eteint", "prix d'agrandissement, fermeture impossible tant qu'il est plein");
-    v.mouse(Mouse::Click, "Regler_00"); check(v.dialog().open && has(v.dialog().text, "60") && has(v.dialog().text, "80"), "agrandir : " + v.dialog().text); v.act(Act::Accept); asked(v, "coffer.grow", {"a"}, "agrandir");
+    v.mouse(Mouse::Click, "Regler_00"); check(v.dialog().open && has(v.dialog().text, "60") && has(v.dialog().text, "80"), "agrandir : " + v.dialog().text); v.act(Act::Accept); asked(v, "coffer.grow", {"a", "60"}, "agrandir");
     v.mouse(Mouse::Click, "Regler_01"); check(text(v, "Avis") == "Vide d’abord ce coffre", "vider avant de fermer"); nothing(v, "fermer un coffre plein");
     v.coffers({box("f", Coffer::Owner::Me, Right::Own, 240)}); v.refresh();
     v.mouse(Mouse::Click, "Regler_00"); check(text(v, "Avis") == "Ce coffre a déjà sa plus grande taille", "taille maximale");
@@ -451,14 +631,14 @@ void bank(const Case& c) {
     check(on(v, "Nouveau") && !on(v, "Tiroir") && v.focus().on("Nom") && !text(v, "NomCoffre").empty(), "formulaire d'un coffre, nom proposé"); verify(v, sheet, "nouveau coffre"); reach(v, sheet, "nouveau coffre", [&] { if (!on(v, "Nouveau")) v.mouse(Mouse::Click, "Ouvrir_00"); });
     v.type("NomCoffre", "ab"); v.mouse(Mouse::Click, "Creer_00"); check(has(text(v, "Avis"), "3 à 24"), "nom trop court"); nothing(v, "nom trop court");
     v.type("NomCoffre", " Épices et thés "); v.mouse(Mouse::Click, "Creer_00"); check(v.dialog().open && has(v.dialog().text, "200\u00A0or"), "prix du deuxième coffre : " + v.dialog().text); v.act(Act::Accept);
-    asked(v, "coffer.open", {"me", "Épices et thés"}, "ouvrir un deuxième coffre");
+    asked(v, "coffer.open", {"me", "Épices et thés", "200"}, "ouvrir un deuxième coffre");
     Json next = state;
     { Json fresh = rows[0]; Json id; id.kind = Json::String; id.text = "v999"; fresh.set("id", id); next.find("coffres")->items.push_back(fresh); }
     v.feed("etat", next); v.answer("coffer.open", true, "");
     check(v.coffer()->id == "v999" && on(v, "Tiroir"), "le coffre ouvert est choisi");
     v.mouse(Mouse::Click, "Ouvrir_00"); v.mouse(Mouse::Click, "Pour_01"); check(has(text(v, "NomCoffre"), "guilde") && has(text(v, "Creer_00_Texte"), "300"), "coffre de guilde, à son prix"); v.act(Act::Back); check(on(v, "Tiroir"), "retour au coffre");
     v.coffers({}); v.refresh(); check(on(v, "Coffre_Vide") && on(v, "Tiroir_Vide") && !on(v, "Regler_00"), "aucun coffre : expliqué"); verify(v, sheet, "aucun coffre"); v.show(Bank::kStore); check(v.focus().on("Ouvrir"), "aucun coffre : on propose d'en ouvrir un"); reach(v, sheet, "aucun coffre"); v.show(Bank::kStore);
-    v.act(Act::Accept); v.act(Act::Down); v.act(Act::Accept); asked(v, "coffer.open", {"me", "Mon coffre"}, "le premier coffre est gratuit : pas de question"); v.feed("etat", state);
+    v.act(Act::Accept); v.act(Act::Down); v.act(Act::Accept); asked(v, "coffer.open", {"me", "Mon coffre", "0"}, "le premier coffre est gratuit : pas de question"); v.feed("etat", state);
 
     // Partage, droit par droit.
     const std::string mine = rows[0]["id"].str(), who = rows[0]["partage"].fields[0].first;
@@ -487,22 +667,29 @@ void bank(const Case& c) {
     // Gestes au hasard : jamais une demande mal formée, ni une somme différente de celle affichée.
     v.feed("etat", state);
     std::mt19937 dice(c.seed);
-    static const std::map<std::string, size_t> forms = {{"bank.deposit", 1}, {"bank.withdraw", 1}, {"bank.guard", 1}, {"bank.send", 4}, {"bank.cancel", 1}, {"coffer.open", 2}, {"coffer.put", 3}, {"coffer.take", 3},
-                                                        {"coffer.share", 3}, {"coffer.grow", 1}, {"coffer.close", 1}};
+    static const std::map<std::string, size_t> forms = {{"bank.deposit", 1}, {"bank.withdraw", 1}, {"bank.guard", 1}, {"bank.send", 4}, {"bank.cancel", 1}, {"coffer.open", 3}, {"coffer.put", 3}, {"coffer.take", 3},
+                                                        {"coffer.share", 3}, {"coffer.grow", 2}, {"coffer.close", 1}};
     std::map<std::string, int> heard;
     std::string title;
+    Guard guard;                                                  // verrou et heure du moment : sous verrou, rien ne part que le serveur refuserait
+    long long hour = now;
+    Json selling = state;
+    selling.set("ventes", list({row({{"id", word("t900")}, {"de", word("Vadim")}, {"or", count(1140)}, {"arrivee", count(now + 80000)}})}));
+    set[2].lock.shut = true;
     shake(v, c, dice, 15000, "banque au hasard", {"", "Bastorin", "12", "999999999999", "é", "ore", "Un nom de coffre", "zzz", "   "}, [&] {
         for (auto& r : v.requests()) {
             ++heard[r.verb];
             const auto form = forms.find(r.verb);
             check(form != forms.end() && r.args.size() == form->second, "demande bien formée : " + r.verb);
             for (size_t i = 0; form != forms.end() && i < r.args.size(); ++i) check(!r.args[i].empty() || (r.verb == "coffer.share" && i == 2), "argument vide : " + r.verb);
+            static const std::set<std::string> stopped = {"bank.send", "bank.withdraw", "coffer.take", "coffer.grow", "coffer.close"};
+            if (guard.shut || hour < guard.opens) check(!stopped.count(r.verb) && (r.verb != "coffer.share" || r.args[2].empty()), "sous verrou, demande perdue d'avance : " + r.verb);
             if (r.verb == "bank.send") check(std::to_string(v.fee(std::atoll(r.args[1].c_str()))) == r.args[2] && has(title, number(std::atoll(r.args[1].c_str()))), "somme et frais confirmés");
         }
         title = v.dialog().open ? v.dialog().title : "";
-        if (dice() % 60 == 0) { Guard g; g.shut = dice() % 6 == 0; g.opens = dice() % 3 ? 0 : now + 5000; v.guard(g); v.refresh(); }
+        if (dice() % 60 == 0) { Guard g; g.shut = dice() % 6 == 0; g.opens = dice() % 3 ? 0 : now + 5000; v.guard(guard = g); v.refresh(); }
         else if (dice() % 80 == 0) { v.coffers(dice() % 2 ? set : std::vector<Coffer>()); v.refresh(); }
-        else if (dice() % 80 == 0) v.feed("etat", dice() % 4 ? state : away);
+        else if (dice() % 80 == 0) { v.feed("etat", dice() % 4 ? dice() % 2 ? state : selling : away); guard = {}; }
         else if (dice() % 25 == 0) {                              // un formulaire rempli ou un bouton précis, que le hasard seul trouve trop rarement
             static const std::pair<const char*, Bank::Tab> spots[] = {{"Envoi_00", Bank::kSend}, {"Route_00", Bank::kSend}, {"Regler_00", Bank::kStore}, {"Regler_01", Bank::kStore}, {"Ouvrir_00", Bank::kStore},
                                                                       {"Droit_02", Bank::kStore}, {"Prendre_00", Bank::kStore}, {"Deposer_00", Bank::kStore}, {"Verrou_00", Bank::kSafety}};
@@ -516,7 +703,7 @@ void bank(const Case& c) {
             title = v.dialog().open ? v.dialog().title : "";
             if (dice() % 2) v.act(Act::Accept);
         }
-        else if (dice() % 30 == 0) v.clock(now + static_cast<long long>(dice() % 700000));
+        else if (dice() % 30 == 0) v.clock(hour = now + static_cast<long long>(dice() % 700000));
     });
     check(heard.size() >= 8, "le hasard atteint la plupart des demandes : " + std::to_string(heard.size()));
     if (heard.size() < 8) for (auto& [verb, n] : heard) check(false, verb + " " + std::to_string(n));

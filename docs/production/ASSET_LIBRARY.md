@@ -118,6 +118,8 @@ Conforme à [COLLABORATION.md](COLLABORATION.md) : VM dédiée, aucun accès des
 4. Lancer `parefeu` et `sauvegardes`, puis `essai-restauration ressources` le lendemain de la première sauvegarde.
 5. Restaurer une fois une copie de `/srv/aelyra-assets` et lancer `verifier` dessus : c'est la preuve que les fichiers eux-mêmes reviennent intacts.
 
+**Sans Tailscale.** Si tout se passe à la maison, donner le réseau local à l'outil (`reseau_local`, voir [deploy/proxmox](../../deploy/proxmox/README.md)) et sauter les étapes 1 et 3 : le partage chiffré `\\ADRESSE\aelyra-assets` s'ouvre à ce seul réseau, avec le compte `aelyra-publication`. Il n'y a alors pas de lecture en HTTPS : `--cible` et `--depuis` prennent ce chemin.
+
 ### À chaque publication
 
 Depuis le poste de Micka, partage SMB monté :
@@ -149,6 +151,8 @@ Sans `--appliquer`, la commande liste seulement. Avec, les fichiers sont supprim
 
 Lecture seule en HTTPS sur le réseau Tailscale, sans mot de passe ni jeton. Le compte d'écriture n'est jamais donné à un agent.
 
+Sans Tailscale, un agent qui travaille sur le poste de Micka lit le partage avec la session Windows de Micka, qui peut aussi y écrire. Les empreintes signalent alors tout fichier changé, et la sauvegarde permet de revenir en arrière.
+
 ```sh
 export AELYRA_BIBLIOTHEQUE=https://NOM_DE_LA_VM.exemple.ts.net     # une fois par poste, jamais dans le dépôt ; ou --depuis
 python tools/asset_library/aelyra_assets.py chercher lanterne --categorie "mobilier et décorations" --json
@@ -161,7 +165,7 @@ Chaque ressource récupérée arrive avec un fichier `_CREDIT.txt`, à garder av
 
 ## Limites connues
 
-- Aucun serveur n'a été contacté et rien n'est déployé. La configuration Samba a été essayée avec un vrai `smbd` sur des interfaces simulées : elle répond sur l'adresse Tailscale et pas sur le réseau local. L'installation complète a tourné deux fois dans une vraie machine virtuelle Ubuntu 24.04, sans Tailscale ; ni Debian 13 ni un vrai Proxmox n'ont été essayés.
+- Depuis le 2 janvier 2027, la machine des ressources tourne sur un vrai Proxmox 9.2 avec Debian 13, sans Tailscale. Depuis un poste de la maison, seul le port 445 répond parmi ceux essayés. Aucune ressource n'y est encore publiée. La configuration Samba avec Tailscale a été essayée avec un vrai `smbd` sur des interfaces simulées : elle répond sur l'adresse Tailscale et pas sur le réseau local.
 - L'acquisition Poly Haven est testée avec des réponses réelles de l'API, enregistrées et réduites. Le téléchargement complet reste à lancer sur un poste qui a accès au site.
 - Les lots du quai, de feuillages et de façades 01 ont été téléchargés et contrôlés sur le poste, pas encore essayés dans Unreal.
 - Les résultats « réussi en jeu » reprennent les documents du quai et des voies. Ils n'ont pas été rejoués.

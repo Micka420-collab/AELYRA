@@ -1,0 +1,24 @@
+{
+  "mission": "L'atelier des personnages et le garde de cendre",
+  "priorite": 2,
+  "responsable": "Modeler les personnages et créatures",
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Personnages"
+    }
+  ],
+  "limites": [
+    "Jamais vu dans Unreal : les images existantes sont des rendus Blender.",
+    "Le visage est un masque et le tabard suit les os, sans étoffe simulée.",
+    "La boucle de cheville dépasse du bord de la jambière ; les mains, le bord du casque, les cordages et le dos de la cuirasse restent à corriger."
+  ],
+  "suite": [
+    "Corriger ces points, puis l'importer dans Unreal et déposer le journal de l'essai dans le dépôt."
+  ],
+  "dossiers": [
+    "tools/personnages",
+    "docs/production/PERSONNAGES.md"
+  ]
+}

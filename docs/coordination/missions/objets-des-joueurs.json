@@ -1,0 +1,32 @@
+{
+  "mission": "Les potions, les plats, les armes et les armures",
+  "priorite": 5,
+  "responsable": "Dessiner potions, nourriture et objets",
+  "etat": "En développement",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Objets des joueurs"
+    },
+    {
+      "page": "docs/production/OBJETS.md",
+      "dit": "cela fait 95 objets différents"
+    }
+  ],
+  "limites": [
+    "Jamais vus dans Unreal : les images existantes sont des rendus Blender, et le script d'import reste à écrire.",
+    "95 des 161 objets ont un défaut connu, compté et nommé dans les essais.",
+    "Seules les armes des cinq héros sont finies ; quatre ont encore des creux trop propres dans leurs textures."
+  ],
+  "ailleurs": "la suite se prépare dans l'atelier des objets, pas encore sur GitHub",
+  "suite": [
+    "Recuire les textures de la hache, du bâton, de la cloche et de l'arc.",
+    "Écrire l'import, puis essayer les armes des héros dans Unreal.",
+    "Refaire les 37 autres armes au même niveau, puis corriger les objets au défaut connu."
+  ],
+  "dossiers": [
+    "design/objets",
+    "docs/production/OBJETS.md",
+    "tools/objets"
+  ]
+}

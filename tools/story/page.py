@@ -57,6 +57,15 @@ def quest(row, script):
             "steps": [{k: s[k] for k in keep} | {"zone": s["zone_id"], "npc": s["npc_id"]} for s in script["steps"]]}
 
 
+def start(data, reader):
+    """Le choix du personnage, avec les textes de l'écran du jeu : cinq héros, puis les trois qui peuvent tenir la corde."""
+    book = data["founders"]
+    return {"heroes": [{"id": r["id"], "name": data["classes"][r["id"]], "at": r["place"], "line": r["line"], "past": r["story"]} for r in book["records"]],
+            "guides": [{"id": voie, "name": name, "at": data["voies"][voie]["name"], "line": v["line"], "story": v["story"]}
+                       for (voie, name), v in zip(reader.guides.items(), book["voies"], strict=True)],
+            "title": book["screen"]["voie"]["title"], "hint": book["screen"]["voie"]["hint"], "enter": book["screen"]["enter"]}
+
+
 def payload(data):
     """Tout ce que la page affiche, et rien d'autre."""
     reader, closing, rules = Reader(data), closing_weeks(data["choices"], data["events"]), data["ruin_rules"]
@@ -67,7 +76,7 @@ def payload(data):
         "events": [{"week": week_of(e["start_day"]), "name": e["name"]} for e in data["events"].values()],
         "zones": {i: z["name"] for i, z in data["zones"].items()},
         "npcs": {i: [reader.npc(i, True), n["name"]] for i, n in data["npcs"].items()},
-        "heroes": [[voie, name, data["classes"][voie]] for voie, name in data["heroes"].items()],
+        "start": start(data, reader),
         "names": [renamed(n, name="name", flag="flag", by="forgotten_by", quest="quest_id") for n in data["names"].values()],
         "quests": [quest(data["quests"][i], s) for i, s in data["scripts"].items()],
         "choices": [{"id": i, "title": c["title"], "question": c["question"], "closes": closing[i], "quest": c["ballot"]["quest_id"], "step": c["ballot"]["step_id"],

@@ -1,0 +1,41 @@
+{
+  "statut": "Réussi",
+  "moteur": "Unreal 5.9, essais automatiques de l'éditeur, sans image",
+  "commit": "4156fd90",
+  "contrôles": [
+    "Aelyra.Atelier",
+    "Aelyra.Combat",
+    "Aelyra.Corps",
+    "Aelyra.Defaite",
+    "Aelyra.Deplacement",
+    "Aelyra.Donnees",
+    "Aelyra.Hote",
+    "Aelyra.Manette",
+    "Aelyra.Reseau.Cadences",
+    "Aelyra.Reseau.Entrer",
+    "Aelyra.Reseau.Ordres",
+    "Aelyra.Reseau.Prediction",
+    "Aelyra.Reseau.Sols",
+    "Aelyra.Reseau.Tranche",
+    "Aelyra.Soins",
+    "Aelyra.Terrain",
+    "Aelyra.Touches",
+    "Aelyra.Tranche"
+  ],
+  "échecs": [],
+  "mesures": [
+    "Aelyra.Combat : axe : 6.4 s, vie 104 / 115",
+    "Aelyra.Combat : blade : 5.5 s, vie 93 / 120",
+    "Aelyra.Combat : bow : 8.4 s, vie 69 / 100",
+    "Aelyra.Combat : necromancer : 8.8 s, vie 72 / 95",
+    "Aelyra.Combat : staff : 6.5 s, vie 64 / 95",
+    "Aelyra.Corps : marche : glissement 0.00 cm, pointe dans le sol 0.0 cm, 26 pas",
+    "Aelyra.Corps : 46 techniques : os à 0.00 cm près, arme à 0.00 degrés, main à 39 m/s au plus",
+    "Aelyra.Reseau.Prediction : 110 m parcourus, écart le plus grand avec pertes : 44 cm ; à l'arrêt : 0.0 cm ; corrections : 4",
+    "Aelyra.Terrain : en descendant l'escalier : 400 cm, 0 images en l'air",
+    "Aelyra.Terrain : en montant l'escalier : 400 cm, 0 images en l'air",
+    "Aelyra.Terrain : en montant la rampe : 400 cm, 0 images en l'air",
+    "Aelyra.Terrain : en descendant la rampe : 400 cm, 0 images en l'air",
+    "Aelyra.Terrain : pas 470 cm/s ; rampe 470 et 470 ; escalier 470 et 470"
+  ]
+}

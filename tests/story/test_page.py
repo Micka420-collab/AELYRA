@@ -140,7 +140,7 @@ class Lecteur(unittest.TestCase):
     @unittest.skipUnless(NODE, "Node.js absent")
     def test_une_annee_se_joue_clic_par_clic(self):
         """Une année par voie avec les vrais boutons : chaque écran a un titre, des mots partout, et aucune donnée brute."""
-        loyal, changed = quests_per_player()
+        (loyal, changed), starts = quests_per_player(), []
         with tempfile.TemporaryDirectory() as folder:
             build(Path(folder))
             runs = [subprocess.Popen([NODE, str(Path(__file__).with_name("click.js"))], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -156,7 +156,12 @@ class Lecteur(unittest.TestCase):
                 self.assertIn(year["facts"]["quêtes finies"], (loyal, changed))
                 self.assertEqual(year["facts"]["ruines lues"], len(DATA["ruins"]))
                 self.assertTrue(year["titles"])
+                starts += year["starts"]
                 self.assertEqual(year["jumps"], [c["weeks"][0] for c in list(DATA["chapters"].values())[1:]] + [52])
+
+        # Cinq héros, trois guides : les quinze départs, sans en oublier un.
+        heroes, guides = DATA["classes"].values(), [v["hero_name"] for v in DATA["voies"].values()]
+        self.assertEqual(sorted(starts), sorted(f"{hero}, {guide}" for hero in heroes for guide in guides))
 
     def test_chaque_condition_a_une_explication(self):
         def walk(value):

@@ -1,6 +1,8 @@
 """Donjons, nacre, apparences, montures uniques, artisanat et voix : règles et tentatives de triche."""
 from collections import Counter
 import hashlib
+import json
+from pathlib import Path
 import unittest
 
 from tools.combat.bots import Bot, make
@@ -35,14 +37,15 @@ class Rare(Base):
     def photo(self):
         table = lambda o, *names: tuple(repr(sorted(getattr(o, n).items(), key=repr)) for n in names)
         return super().photo() + table(self.t, "nests", "stock", "taken", "channel", "boats", "told") + table(self.x, "inside", "locks", "failures") + \
-            table(self.g.trails, "steps", "entrants", "published") + table(self.g.workshop, "made") + table(self.g.market, "bought_back") + table(self.v, "on", "foes", "talking", "muted", "reports")
+            table(self.g.trails, "steps", "entrants", "published") + table(self.g.workshop, "made", "firsts") + table(self.g.market, "bought_back", "traded") + table(self.v, "on", "foes", "talking", "muted", "reports") + \
+            table(self.g.careful, "open", "days", "fame") + table(self.g.stalls, "esteem", "used", "gifts") + table(self.g.orders, "open", "mine") + table(self.g.signs, "met", "people", "hung") + table(self.g.lost, "known", "days", "notes")
 
 
 class DungeonTest(Rare):
     def setUp(self):
         super().setUp()
         self.level = 14
-        self.x.sheet = lambda who: make(REF, "axe", self.level, "legendary")
+        self.x.sheet = lambda who: make(REF, "axe", self.level, "legendary", "axe_husk_rift")      # à ce niveau, chacun a ses points posés
         for who in (A, B, C):
             self.g.truces.enter(who, "silent_city")
 
@@ -385,6 +388,23 @@ class LookTest(Rare):
         m.pen = f.pen = None
         young = m.pregnancy[1]
         self.assertTrue(all(y["bound"] for y in young))
+
+
+class OpenTest(unittest.TestCase):
+    """Ce qui s'ouvre à une date ne mène que là où l'histoire a déjà conduit les gens."""
+    def level(self, day):
+        rows = json.loads((Path(__file__).resolve().parents[2] / "design/data/chapters.json").read_text("utf-8"))["records"]
+        return max(r["levels"][1] for r in rows if r["weeks"][0] <= (day + 6) // 7)
+
+    def test_a_trail_never_runs_ahead_of_the_story(self):
+        for u in RULES.uniques.values():
+            for zone in u["trail_zone_ids"]:
+                self.assertLessEqual(RULES.zones[zone]["min_level"], self.level(u["open_day"]), (u["id"], zone))
+        self.assertGreaterEqual(RULES.uniques["unique_half_turn"]["open_day"], 7 * 49 + 1)    # la Lisière s'ouvre en semaine 50
+
+    def test_the_boat_leaves_from_a_quay_open_to_everyone(self):
+        quays = [RULES.zones[z] for z in RULES.rarities["tide"]["boat_zone_ids"]]
+        self.assertTrue(any(z["risk"] == "safe" and z["min_level"] <= 12 for z in quays))
 
 
 class TrailTest(Rare):

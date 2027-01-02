@@ -48,6 +48,12 @@ struct Json1 {
     void point(const char* k, V3 p) { list(k, {p.x, p.y, p.z}); }
 };
 
+std::string hex(uint64_t f) {
+    std::string h;
+    for (int i = 60; i >= 0; i -= 4) h += "0123456789abcdef"[(f >> i) & 15];
+    return h;
+}
+
 const char* risk_name(Risk r) { return r == Risk::Safe ? "safe" : r == Risk::Frontier ? "frontier" : r == Risk::Pvp ? "pvp" : "arena"; }
 
 void pieces(Json1& j, const std::vector<Piece>& list) {
@@ -81,7 +87,7 @@ std::string describe(const World& w) {
     auto zone = [&](int z) { return z < 0 ? std::string() : r.zones[size_t(z)].id; };
     j.open('{');
     j.kv("format", "aelyra.world/1"); j.kv("map", r.id); j.kv("name", r.name); j.kv("seed", std::to_string(w.seed));
-    { std::string h; const char* d = "0123456789abcdef"; const uint64_t f = w.fingerprint(); for (int i = 60; i >= 0; i -= 4) h += d[(f >> i) & 15]; j.kv("fingerprint", h); }
+    j.kv("fingerprint", hex(w.fingerprint()));
     j.kn("size_m", r.size); j.list("tide", {r.tide_low, r.tide_high});
     j.key("axes"); j.text("x est, y sud, z haut, mètres, origine au centre ; yaw en radians, de x vers y");
     j.key("faces"); j.open('{');
@@ -213,6 +219,15 @@ std::string describe(const World& w) {
     j.key("subareas"); j.open('[');
     for (auto& s : w.subareas) { j.open('{'); j.kv("id", s.id); j.kv("name", s.name); j.kv("feature", s.feature); j.kv("zone", zone(s.zone)); j.list("p", {s.p.x, s.p.y}); j.kn("r", s.r, 0); j.close('}'); }
     j.close(']');
+    // Les meutes de la nuit : `loop` est un chemin fermé, au sol, en [x, y, z]. Quand elles sortent et où elles en sont : native/night/night.h.
+    j.key("night"); j.open('{'); j.kv("fingerprint", hex(w.night_fingerprint()));
+    j.key("packs"); j.open('[');
+    for (auto& p : w.packs) {
+        j.open('{'); j.kv("id", p.id); j.kv("zone", zone(p.zone)); j.kv("beside", p.beside); j.kn("level", p.level, 0); j.kn("length", p.length, 1);
+        j.key("loop"); j.open('['); for (auto& q : p.loop) { j.open('['); j.num(q.x); j.num(q.y); j.num(q.z); j.close(']'); } j.close(']');
+        j.close('}');
+    }
+    j.close(']'); j.close('}');
     j.key("dungeons"); j.open('[');
     for (auto& d : w.dungeons) j.raw(describe(d));
     j.close(']');

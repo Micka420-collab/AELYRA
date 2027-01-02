@@ -1,9 +1,10 @@
 // Relit une page d'essai dans Chromium : captures, textes qui débordent, textes qui se chevauchent, images et widgets manquants.
 //
-//   node tools/interface/relire.mjs PAGE [--ecran Nom] [--taille 1536x864] [--image fichier.png] [--script fichier.js] [--gestes N] [--texte 1.15]
+//   node tools/interface/relire.mjs PAGE [--ecran Nom] [--taille 1536x864] [--image fichier.png] [--script fichier.js] [--gestes N] [--texte 1.15] [--vif 1]
 //
 // `--texte` : taille du texte, 1.15 et 1.3 étant les deux crans des réglages.
 // `--script` : corps d'une fonction async (essai, jeu, gestes) lancée après l'ouverture, pour amener l'écran dans un état précis.
+// `--vif 1` : laisse jouer les entrées en scène. Sans lui, mouvements réduits : tout est à sa place dès l'ouverture.
 // `--gestes N` : N gestes au hasard, l'écran relu après chacun. Sort 1 si un défaut est trouvé. Playwright doit être installé.
 import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
@@ -22,11 +23,13 @@ const serveur = createServer((q, r) => {
   if (!f.startsWith(racine) || !existsSync(f)) { r.writeHead(404).end(); return; }
   r.writeHead(200, { "content-type": TYPES[extname(f)] || "text/plain" }).end(readFileSync(f));
 }).listen(0);
-const nav = await pw.chromium.launch(), p = await nav.newPage({ viewport: { width: w, height: h } }), erreurs = [];
+const nav = await pw.chromium.launch(), p = await nav.newPage({ viewport: { width: w, height: h }, reducedMotion: option.vif ? "no-preference" : "reduce" }), erreurs = [];
 p.on("pageerror", e => erreurs.push(`erreur : ${e.message}`));
 p.on("console", m => m.type() === "error" && !/404/.test(m.text()) && erreurs.push(`console : ${m.text()}`));
 await p.goto(`http://localhost:${serveur.address().port}/#${option.ecran || ""}`);
 await p.waitForFunction(() => document.documentElement.dataset.pret, null, { timeout: 15000 }).catch(() => erreurs.push("la page ne s'ouvre pas"));
+const montre = await p.evaluate(() => window.essai?.module.ecran);
+if (option.ecran && montre !== option.ecran) { console.log(`aucun écran « ${option.ecran} » dans cette page : elle montre « ${montre} »`); process.exit(2); }
 
 // Un texte déborde s'il sort de sa case, de son parent à taille fixe ou de l'écran. Deux textes se chevauchent si leurs lignes se touchent.
 const relire = () => p.evaluate(() => {

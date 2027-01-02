@@ -1,0 +1,32 @@
+{
+  "mission": "Les cinq héros de l'Arène",
+  "priorite": 2,
+  "responsable": "Modeler les personnages et créatures",
+  "etat": "En développement",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Personnages"
+    },
+    {
+      "page": "docs/production/HEROS.md",
+      "dit": "sans point d'étoffe dans le corps au repos"
+    }
+  ],
+  "limites": [
+    "Aucun modèle n'est terminé, et aucun n'est dans Unreal.",
+    "Le Bretteur est habillé et essayé à l'arrêt, dans Blender seulement.",
+    "Les quatre autres héros ne sont pas commencés."
+  ],
+  "ailleurs": "la suite se prépare dans l'atelier des personnages, pas encore sur GitHub",
+  "suite": [
+    "Prouver sur un corps qui marche, court, saute, esquive et attaque que ni la cape ni l'équipement ne le traversent.",
+    "Finir les matières des vêtements du Bretteur et lui mettre la Lame de Suture en main.",
+    "Commencer les quatre autres héros."
+  ],
+  "dossiers": [
+    "design/data/looks.json",
+    "tools/heros",
+    "docs/production/HEROS.md"
+  ]
+}

@@ -65,7 +65,7 @@ class BaseHumaine:
                 if len(t) == 4 and not ligne.startswith("#"):
                     idx.append(int(t[0]))
                     dep.append([float(x) for x in t[1:]])
-        return np.asarray(idx, dtype=np.int64), np.asarray(dep, dtype=np.float64)
+        return np.asarray(idx, dtype=np.int64), np.asarray(dep, dtype=np.float64).reshape(-1, 3)
 
     def morphologie(self, reglages: dict[str, float]) -> np.ndarray:
         """Sommets (cm, repère de l'atelier) après application des cibles pondérées."""

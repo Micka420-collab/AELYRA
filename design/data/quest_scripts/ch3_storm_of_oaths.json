@@ -34,6 +34,8 @@
             {"id": "l01", "speaker": "zelie", "text": "Ostrelle a juré de descendre. Chez nous, c’est une chanson à boire. Descendre où ? Après deux verres, personne ne demande."},
             {"id": "l02", "speaker": "brune", "text": "Cindre a juré d’attendre son tour. Huit cents ans qu’on attend en forgeant. Si on m’avait dit que c’était une file, j’aurais poussé."},
             {"id": "l03", "speaker": "nacre", "text": "Vesperine a juré de tenir. Tenir quoi, ce n’est pas écrit. Mais dans la marge, quelqu’un a dessiné une porte."},
+            {"id": "l05", "speaker": "suzon", "text": "Aumelin a juré d’y aller avec quelqu’un. Avec qui, on ne sait plus. Alors on vient à deux, partout, au cas où ce serait l’autre."},
+            {"id": "l06", "speaker": "narrator", "text": "Devant le siège d’Iléane, une bougie neuve, la mèche encore blanche. Personne n’est jamais venu du large pour l’allumer."},
             {"id": "l04", "speaker": "narrator", "text": "Devant le siège de Tessane, personne. La bougie s’allume toute seule, puis s’éteint, comme si quelqu’un avait failli venir."}
           ]
         },
@@ -56,7 +58,8 @@
           "objective": "Remettre les sièges dans l’ordre de la marche",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Oréa, Ostrelle, Tessane, Cindre, Vesperine, Iléane, Aumelin. Cela fait un cercle. Et un trou, juste après Oréa."},
-            {"id": "l02", "speaker": "narrator", "text": "Sous la poussière, au centre, une dalle ronde. Les cités tournent autour de quelque chose, et ce quelque chose est en dessous."}
+            {"id": "l02", "speaker": "narrator", "text": "Sous la table, sous la poussière, une dalle ronde. Les cités tournent autour de quelque chose, et ce quelque chose est en dessous."},
+            {"id": "l03", "speaker": "idran", "text": "C’est la Fracture. On m’a appris que notre ronde la contient. On ne m’a jamais dit ce qu’elle contient, elle."}
           ]
         },
         {
@@ -295,7 +298,8 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Les pêcheurs rentrent les barques par les rues, sur l’épaule. On dirait une procession."},
             {"id": "l02", "speaker": "narrator", "text": "Seuillan cloue les volets du poste. Il en fait deux fois plus du côté droit, sans s’en rendre compte."},
-            {"id": "l03", "speaker": "narrator", "text": "Ardoiselle fait réciter aux petits le chemin du refuge. En chanson, pour qu’ils le sachent même en pleurant."}
+            {"id": "l03", "speaker": "narrator", "text": "Ardoiselle fait réciter aux petits le chemin du refuge. En chanson, pour qu’ils le sachent même en pleurant."},
+            {"id": "l04", "speaker": "narrator", "text": "Gîtelain monte deux couvertures dans ta chambre. Il en redescend une, s’arrête au milieu de l’escalier, et la remonte."}
           ]
         },
         {
@@ -362,7 +366,7 @@
           "kind": "interact",
           "zone_id": "orea_underways",
           "npc_id": "maro",
-          "objective": "Desserrer trois tendons",
+          "objective": "Desserrer trois colliers de cuivre",
           "count": 3,
           "when": {"flag": ["ready_titan"]},
           "risk_notice": true,
@@ -395,7 +399,7 @@
           "count": 3,
           "when": {"flag": ["ready_people"]},
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Première maison. Une armoire normande, un étage, un escalier trop étroit. On sort l’armoire par la fenêtre, et la fenêtre avec."},
+            {"id": "l01", "speaker": "narrator", "text": "Première maison. Une armoire de noces, un étage, un escalier trop étroit. On sort l’armoire par la fenêtre, et la fenêtre avec."},
             {"id": "l02", "speaker": "narrator", "text": "Deuxième maison. La grand-mère descend seule, en robe du dimanche. « Si je dois être inondée, que ce soit propre. »"},
             {"id": "l03", "speaker": "narrator", "text": "Troisième maison. Plus rien à porter. Une petite est revenue dire au revoir au robinet."}
           ]
@@ -996,8 +1000,8 @@
           "objective": "Sortir avec Relisène le matin d’après",
           "scene_moment": "Aube",
           "dialogue": [
-            {"id": "l01", "speaker": "maelys", "text": "L’Ancre a tenu, et il a marché quand même. Il l’a traînée avec lui. Un pas, un seul. On entendait le cuivre.", "when": {"outcome": ["district_saved"]}},
-            {"id": "l02", "speaker": "maelys", "text": "On lui a parlé, et il s’est penché pour écouter. Les Vannes-Basses ont glissé vers le haut, terrasse après terrasse.", "when": {"outcome": ["district_moved"]}},
+            {"id": "l01", "speaker": "maelys", "text": "L’Ancre a tenu. Toute la nuit, on a entendu le cuivre travailler. Viens voir ce que ça donne, au jour.", "when": {"outcome": ["district_saved"]}},
+            {"id": "l02", "speaker": "maelys", "text": "Il s’est penché, comme on écoute. Les Vannes-Basses ont glissé vers le haut, terrasse après terrasse.", "when": {"outcome": ["district_moved"]}},
             {"id": "l03", "speaker": "maelys", "text": "On a ouvert. La mer est entrée dans les Vannes-Basses, poliment, par la porte. Il y a des lampes au fond.", "when": {"outcome": ["district_deep_port"]}},
             {"id": "l04", "speaker": "maelys", "text": "On n’était pas prêts. Les Vannes-Basses sont sous l’eau jusqu’aux toits. Personne n’est mort. J’ai vérifié trois fois.", "when": {"outcome": ["district_flooded"]}}
           ]
@@ -1021,7 +1025,8 @@
           "objective": "Sentir le premier pas",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Le sol se soulève, très doucement. Toutes les tasses de la ville tintent ensemble."},
-            {"id": "l02", "speaker": "narrator", "text": "Personne ne crie. On écoute. Le pied cherche, hésite, puis se pose."}
+            {"id": "l02", "speaker": "narrator", "text": "Personne ne crie. On écoute. Le pied cherche, hésite, puis se pose."},
+            {"id": "l03", "speaker": "narrator", "text": "Le cuivre crie. L’Ancre vient avec lui, doublée, brillante, comme une laisse qu’on emporte.", "when": {"outcome": ["district_saved"]}}
           ]
         },
         {
@@ -1034,8 +1039,9 @@
             {"id": "l01", "speaker": "narrator", "text": "À côté. Le pied s’est posé à côté de Lauze. L’empreinte contourne le village, et la balançoire se balance encore."},
             {"id": "l02", "speaker": "remonde", "text": "On était en haut de la colline, avec les malles. On l’a vu hésiter. Il cherchait où nous étions.", "when": {"flag": ["lauze_told"]}},
             {"id": "l03", "speaker": "remonde", "text": "Votre exercice nous avait tous mis dehors. On l’a vu passer au-dessus de nous. Je vous en veux encore, et je ne l’oublierai jamais.", "when": {"flag": ["lauze_prepared"]}},
-            {"id": "l04", "speaker": "remonde", "text": "On dansait encore. L’ombre est passée, et le soleil est revenu. On n’a compris qu’après.", "when": {"flag": ["lauze_spared"]}},
-            {"id": "l05", "speaker": "orven", "text": "Il a fait attention. Il aurait toujours fait attention. Il suffisait de… Je n’ai jamais pensé à demander."}
+            {"id": "l04", "speaker": "remonde", "text": "On dansait encore. L’ombre est passée, et le soleil est revenu. On n’a voulu comprendre qu’après.", "when": {"flag": ["lauze_spared"]}},
+            {"id": "l05", "speaker": "orven", "text": "Il a fait attention. Il aurait toujours fait attention. Il suffisait de… Je n’ai jamais pensé à demander.", "when": {"not_flag": ["orven_lauze"]}},
+            {"id": "l06", "speaker": "orven", "text": "Je suis remonté de Lauze ce matin. J’étais dessous. Il a fait attention. Je n’ai jamais pensé à demander.", "when": {"flag": ["orven_lauze"]}}
           ]
         },
         {
@@ -1131,8 +1137,8 @@
       "journal": "side",
       "chapter": "ch3_storm_of_oaths",
       "opens_week": 13,
-      "summary": "Au bout du refuge, une grande salle porte cent clous et aucun cadre. Gîtelain cherche une guilde pour l’habiter, ou quelqu’un qui en aura une un jour.",
-      "fallback": "La salle se visite sans guilde. Le bail attend, sans frais, qu’une équipe existe.",
+      "summary": "Au bout du refuge, une salle haute porte cent clous et aucun cadre. Gîtelain cherche une guilde pour l’habiter, ou quelqu’un qui en aura une un jour.",
+      "fallback": "La salle se visite sans guilde. Elle attend, sans frais, qu’une équipe existe.",
       "failure": "Aucun échec possible.",
       "steps": [
         {
@@ -1140,7 +1146,7 @@
           "kind": "talk",
           "zone_id": "orea_refuge",
           "npc_id": "tovan",
-          "objective": "Visiter la grande salle avec Gîtelain",
+          "objective": "Visiter la salle aux cent clous avec Gîtelain",
           "dialogue": [
             {"id": "l01", "speaker": "tovan", "text": "Une guilde vivait ici. Des gens bruyants, d’après le parquet. Il reste cent clous, et pas un seul cadre."},
             {"id": "l02", "speaker": "tovan", "text": "Une maison garde tes affaires. Une salle comme celle-ci garde ce que vous avez fait ensemble. Ça prend plus de place."}

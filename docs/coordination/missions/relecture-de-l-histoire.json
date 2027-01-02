@@ -1,0 +1,25 @@
+{
+  "mission": "La relecture de l'histoire et ses détails cachés",
+  "priorite": 4,
+  "responsable": "Relire et sublimer l'histoire d'AELYRA",
+  "etat": "Testé avec limitations",
+  "visible": false,
+  "preuves": [
+    {
+      "controle": "Story validation"
+    },
+    {
+      "relecture": 83,
+      "par": "Écrire l'histoire et les quêtes d'AELYRA"
+    }
+  ],
+  "limites": [
+    "Les corrections se rejouent par identifiants : elles devront l'être sur main après chaque pull request de l'histoire qui n'est pas encore entrée.",
+    "L'accueil du scénario a été estimé avec cinq lecteurs simulés, pas avec de vrais joueurs.",
+    "Les Vannes-Basses ont quatre gardiens dans l'histoire et un seul dans la table de combat, jusqu'à la prochaine pull request du combat."
+  ],
+  "suite": [
+    "Rejouer les corrections sur main après chaque pull request de l'histoire (ses corrections, puis ses grandes scènes), puis refaire livrets, traces et catalogue des écrans.",
+    "Vérifier dans main, à leur entrée, les six points repris par la mission de l'histoire."
+  ]
+}

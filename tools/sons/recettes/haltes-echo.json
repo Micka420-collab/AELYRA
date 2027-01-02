@@ -1,0 +1,163 @@
+[
+ {
+  "nom": "goutte_citerne_01",
+  "geste": "une goutte ronde et grave tombe dans une citerne",
+  "source": "brut/fsd50k/410335.wav",
+  "debut": 0.585,
+  "fin": 0.83,
+  "coupe_bas": 260,
+  "souffle": 8,
+  "seuil_db": 24,
+  "sortie_sec_ms": 25,
+  "lieu": {
+   "source": "brut/radio-aporee/haltes/aporee_44865_50983/CISTERNAMARVAO.wav",
+   "impact": 147.446,
+   "duree_s": 9.0,
+   "nom": "la citerne du château de Marvão"
+  },
+  "echo_db": 0,
+  "duree_s": 6.5,
+  "sortie_ms": 3000
+ },
+ {
+  "nom": "goutte_citerne_02",
+  "geste": "une goutte claire tombe dans une citerne",
+  "source": "brut/fsd50k/197900.wav",
+  "debut": 0.108,
+  "fin": 0.24,
+  "coupe_bas": 700,
+  "souffle": 8,
+  "seuil_db": 24,
+  "sortie_sec_ms": 25,
+  "lieu": {
+   "source": "brut/radio-aporee/haltes/aporee_44865_50983/CISTERNAMARVAO.wav",
+   "impact": 162.206,
+   "duree_s": 9.0,
+   "nom": "la citerne du château de Marvão"
+  },
+  "echo_db": 0,
+  "duree_s": 6.5,
+  "sortie_ms": 3000
+ },
+ {
+  "nom": "goutte_citerne_03",
+  "geste": "un petit objet tombe dans l’eau d’une citerne",
+  "source": "brut/fsd50k/272392.wav",
+  "debut": 0.43,
+  "fin": 0.8,
+  "coupe_bas": 350,
+  "souffle": 8,
+  "seuil_db": 24,
+  "sortie_sec_ms": 25,
+  "lieu": {
+   "source": "brut/radio-aporee/haltes/aporee_44865_50983/CISTERNAMARVAO.wav",
+   "impact": 100.314,
+   "duree_s": 9.0,
+   "nom": "la citerne du château de Marvão"
+  },
+  "echo_db": 0,
+  "duree_s": 6.5,
+  "sortie_ms": 3000
+ },
+ {
+  "nom": "goutte_citerne_04",
+  "geste": "une goutte nette tombe dans une citerne",
+  "source": "brut/fsd50k/273870.wav",
+  "debut": 0.0,
+  "fin": 0.2,
+  "coupe_bas": 500,
+  "souffle": 8,
+  "seuil_db": 24,
+  "sortie_sec_ms": 25,
+  "lieu": {
+   "source": "brut/radio-aporee/haltes/aporee_44865_50983/CISTERNAMARVAO.wav",
+   "impact": 82.45,
+   "duree_s": 9.0,
+   "nom": "la citerne du château de Marvão"
+  },
+  "echo_db": 0,
+  "duree_s": 6.5,
+  "sortie_ms": 3000
+ },
+ {
+  "nom": "rire_puits_01",
+  "geste": "le même rire que rire_01, remonté d’un puits",
+  "source": "brut/fsd50k/235099.wav",
+  "debut": 0.06,
+  "fin": 1.58,
+  "coupe_bas": 180,
+  "souffle": 8,
+  "seuil_db": 28,
+  "loin_m": 10,
+  "sortie_sec_ms": 80,
+  "lieu": {
+   "source": "brut/radio-aporee/haltes/aporee_44865_50983/CISTERNAMARVAO.wav",
+   "impact": 147.446,
+   "duree_s": 9.0,
+   "nom": "la citerne du château de Marvão",
+   "raccourci": 0.5,
+   "coupe_bas": 180
+  },
+  "echo_db": -6,
+  "duree_s": 5.0,
+  "sortie_ms": 2000
+ },
+ {
+  "nom": "rire_puits_02",
+  "geste": "le même rire que rire_02, remonté d’un puits",
+  "source": "brut/fsd50k/241500.wav",
+  "debut": 0.08,
+  "fin": 1.33,
+  "coupe_bas": 180,
+  "souffle": 8,
+  "seuil_db": 28,
+  "loin_m": 10,
+  "sortie_sec_ms": 80,
+  "lieu": {
+   "source": "brut/radio-aporee/haltes/aporee_44865_50983/CISTERNAMARVAO.wav",
+   "impact": 147.446,
+   "duree_s": 9.0,
+   "nom": "la citerne du château de Marvão",
+   "raccourci": 0.5,
+   "coupe_bas": 180
+  },
+  "echo_db": -6,
+  "duree_s": 5.0,
+  "sortie_ms": 2000
+ },
+ {
+  "nom": "rire_puits_03",
+  "geste": "le même rire que rire_03, remonté d’un puits",
+  "source": "brut/fsd50k/190627.wav",
+  "debut": 0.08,
+  "fin": 0.8,
+  "coupe_bas": 180,
+  "souffle": 8,
+  "seuil_db": 28,
+  "loin_m": 10,
+  "sortie_sec_ms": 80,
+  "lieu": {
+   "source": "brut/radio-aporee/haltes/aporee_44865_50983/CISTERNAMARVAO.wav",
+   "impact": 147.446,
+   "duree_s": 9.0,
+   "nom": "la citerne du château de Marvão",
+   "raccourci": 0.5,
+   "coupe_bas": 180
+  },
+  "echo_db": -6,
+  "duree_s": 5.0,
+  "sortie_ms": 2000
+ },
+ {
+  "nom": "reponse_citerne_01",
+  "geste": "l’écho seul de la citerne, à charger dans un effet de convolution",
+  "lieu": {
+   "source": "brut/radio-aporee/haltes/aporee_44865_50983/CISTERNAMARVAO.wav",
+   "impact": 147.446,
+   "duree_s": 9.0,
+   "nom": "la citerne du château de Marvão"
+  },
+  "duree_s": 9.0,
+  "sortie_ms": 2500
+ }
+]

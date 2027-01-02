@@ -1,0 +1,34 @@
+{
+  "mission": "La musique et les ambiances",
+  "priorite": 4,
+  "responsable": "Créer la musique et les ambiances",
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Musique et sons"
+    }
+  ],
+  "limites": [
+    "Rien ne joue encore dans Unreal : le chef d'orchestre est écrit et essayé hors du jeu, il manque son branchement.",
+    "Deux zones et un donjon sur douze ont leur musique complète.",
+    "Seize signaux courts n'ont pas été écoutés, et le choix du héros, le combat en forêt et le Casque rouge ont changé depuis leur écoute."
+  ],
+  "branche": "claude/project-thread-kehcsz",
+  "annonce": [
+    "44 musiques et cinq ambiances, dont 33 choisies ou gardées par Micka : l'arrivée à Oréa, le choix des héros, le quai, les Sentiers d'Ambre et le premier donjon.",
+    "Un chef d'orchestre en C++ qui suit la vraie marche des Titans, la nuit, le combat, les gardiens et l'équipe, et un contrôle qui trouve les notes mal entendues."
+  ],
+  "suite": [
+    "Faire relire la pull request du chef d'orchestre.",
+    "Brancher le chef d'orchestre dans Unreal, avec la mission du C++.",
+    "Le Pont coupé, puis les autres zones et les onze autres donjons."
+  ],
+  "dossiers": [
+    "native/audio",
+    "tools/audio",
+    "tests/audio",
+    "design/audio",
+    "docs/production/MUSIQUE.md"
+  ]
+}

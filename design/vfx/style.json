@@ -29,7 +29,8 @@
     "brume": {"sens": "vapeur et embruns", "coeur": "#000000", "teinte": "#c9d8df", "encre": "#000000"},
     "nuit": {"sens": "fumée d'encre du Nécromancien", "coeur": "#8a6cff", "teinte": "#2a2338", "encre": "#000000"},
     "pierre": {"sens": "dalle ivoire du quai", "coeur": "#ffd98a", "teinte": "#8d8272", "encre": "#2e261c"},
-    "ardoise": {"sens": "pierre profonde de la Fracture", "coeur": "#ffc24a", "teinte": "#4c4a50", "encre": "#141216"},
+    "ardoise": {"sens": "pierre profonde de la Fracture", "coeur": "#ffb056", "teinte": "#7d7a74", "encre": "#262421"},
+    "ambre": {"sens": "lumière qui dort entre les couches de la terre", "coeur": "#fff0cf", "teinte": "#ffa93f", "encre": "#4a1f06"},
     "sang": {"sens": "plaie, sans rouge réaliste", "coeur": "#ffd0c8", "teinte": "#c02848", "encre": "#2a0410"},
     "pourri": {"sens": "nom qui s'efface", "coeur": "#e8ffd8", "teinte": "#86b06a", "encre": "#142008"},
     "soin": {"sens": "vie rendue", "coeur": "#fffbe0", "teinte": "#9fe07a", "encre": "#163a12"}

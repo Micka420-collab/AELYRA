@@ -1,0 +1,239 @@
+[
+ {
+  "lot": "effets",
+  "titre": "Effets d'attaque",
+  "pour": "Créer les effets et animations d'attaque",
+  "catalogues": [
+   "prets/effets.json",
+   "prets/effets2.json",
+   "prets/effets3.json"
+  ],
+  "sons": [
+   "prets/effets",
+   "prets/effets2",
+   "prets/effets3"
+  ],
+  "notes": [
+   "Un seul geste par fichier, mono, attaque à 3 ms du début.",
+   "Même niveau perçu dans une famille, crête vraie à -1 dBTP au plus.",
+   "maille_01 à 06 : le tintement tombe environ 0,2 s après le début.",
+   "cuir_tord_01 à 03 : crédit obligatoire à D W, aujourd'hui DWOBoyle (CC BY 3.0 au moment de la collecte, CC BY 4.0 sur la page lue le 30 décembre 2026).",
+   "eboulis_01 à 04 et roche_casse_04 à 06 : crédit obligatoire à Matt Rogalsky (CC BY 3.0).",
+   "grave_01 : crédit obligatoire à Vincent Duseigne (CC BY 3.0).",
+   "grave_01 à 04 : même niveau sous 120 Hz, et non même sonie, car la sonie compte à peine l'extrême grave.",
+   "roche_casse_07 et 08 : deux blocs plus sourds, fond de moteur de carrière réduit.",
+   "arc_lache_01 à 04 et fleche_touche_01 et 02 : vrais arcs et vraies flèches ; arc_lache_05 et 06 : gros élastiques lâchés ; fleche_touche_04 à 06 : couteaux et lames plantés ; fleche_passe : baguettes et bambou qui fendent l'air.",
+   "bol_chante_01 à 04 : une note tenue, sans attaque, l'archet ou le doigt la fait enfler ; bol_chante_05 : timbale frottée, sans note claire.",
+   "Mesurés et contrôlés, pas encore écoutés par une personne."
+  ]
+ },
+ {
+  "lot": "ambiances",
+  "titre": "Ambiances en boucle",
+  "pour": "Créer la musique et les ambiances",
+  "catalogues": [
+   "prets/ambiances.json",
+   "prets/foules.json"
+  ],
+  "sons": [
+   "prets/ambiances",
+   "prets/foules"
+  ],
+  "notes": [
+   "Boucles stéréo : le dernier échantillon enchaîne sur le premier.",
+   "Mesurées et contrôlées, pas encore écoutées par une personne."
+  ]
+ },
+ {
+  "lot": "voix",
+  "titre": "Voix chantée seule, sans paroles",
+  "pour": "Créer la musique et les ambiances",
+  "catalogues": [
+   "prets/voix.json"
+  ],
+  "sons": [
+   "prets/voix"
+  ],
+  "notes": [
+   "Deux chanteuses adultes : voix1 et voix2. Aucune voix d'enfant libre n'a été trouvée.",
+   "« ou » et « a », notes do4, do5 et fa5, sans vibrato (droite) ou avec un vibrato doux (vibree).",
+   "Accordées sur le la 440, -20 LUFS, prise sèche, une note par fichier.",
+   "Crédit obligatoire (CC BY 4.0) : VocalSet, Julia Wilkins, Prem Seetharaman, Alison Wahl et Bryan Pardo. Voir CREDITS.md.",
+   "Mesurées et contrôlées, pas encore écoutées par une personne."
+  ]
+ },
+ {
+  "lot": "scenes",
+  "titre": "Gestes et matières pour les scènes animées",
+  "pour": "Créer les scènes animées du jeu",
+  "catalogues": [
+   "prets/scenes.json"
+  ],
+  "sons": [
+   "prets/scenes"
+  ],
+  "notes": [
+   "Une prise par fichier, coupée et nettoyée. Les enregistrements entiers sont dans originaux/scenes, originaux/nature et originaux/yellowstone.",
+   "Pas de bottes de cuir sur pierre : port/S_Astra_Pas_Pierre_01 à 12.",
+   "bourdon_02 : crédit obligatoire à Vincent Duseigne (CC BY 3.0).",
+   "baton_pierre : prise en ville ; la rumeur est coupée sous 330 Hz et réduite au-dessus.",
+   "cascade_loin : vraie cascade, puis absorption de l'air sur 800 mètres (ISO 9613-1), aucune autre transformation.",
+   "coeur : enregistré au stéthoscope, presque tout sous 100 Hz ; sur de petits haut-parleurs, il faut le doubler plus haut.",
+   "Mesurés et contrôlés, pas encore écoutés par une personne."
+  ]
+ },
+ {
+  "lot": "port",
+  "titre": "Pas des héros et port d'Oréa",
+  "pour": "Reprendre et finir le travail d'Astra",
+  "catalogues": [
+   "prets/port-pas.json",
+   "prets/port-armure.json",
+   "prets/port-reception.json",
+   "prets/port-boucles.json",
+   "prets/port-bois.json",
+   "prets/port-amarre.json",
+   "prets/port-lanterne.json",
+   "prets/port-goutte.json",
+   "prets/port-cloche.json"
+  ],
+  "sons": [
+   "prets/port-pas",
+   "prets/port-armure",
+   "prets/port-reception",
+   "prets/port-boucles",
+   "prets/port-isoles",
+   "prets/port-isoles",
+   "prets/port-isoles",
+   "prets/port-isoles",
+   "prets/port-isoles"
+  ],
+  "notes": [
+   "Un pas par fichier : le talon, puis la pointe. Mono, attaque à 3 ms du début, même niveau perçu dans une famille.",
+   "Pierre et Bois : la même personne, les mêmes bottes, sur des dalles puis sur des planches creuses. Les douze pas gardés sont les plus différents entre eux.",
+   "Mouille : dix pas d'une même course sur des pierres mouillées, fond réduit de 6 dB.",
+   "Terre 01 à 06 : terre et gravier, un pas lent et long ; 07 à 10 : gravier, micro au ras du pied, plus courts.",
+   "Tout est en CC0 ou dans le domaine public : aucun crédit obligatoire.",
+   "S_Astra_Pas_Armure_01 à 10 : un vrai harnais (sangles et boucles), une seule prise, rien sous 350 Hz, donc aucun bruit de semelle. À poser par-dessus le pas, environ 12 dB plus bas.",
+   "S_Astra_Reception_Pierre et _Bois, 01 à 03 : les deux bottes des pas, à 19 ou 31 ms l'une de l'autre, posées sur un vrai choc de bottes de cuir pour le poids ; trois prises superposées, citées dans « couches ». Terre_01 : un homme saute d'une charrette sur du gravier ; Terre_02 : réception sur un sol de forêt ; Terre_03 : bottes sur de la terre, superposées.",
+   "S_Astra_Ressac_Ponton, S_Astra_Ressac_Quai, S_Astra_Foyer et S_Astra_Greement : boucles mono de 51, 57, 41 et 45 s, la fin est déjà fondue dans le début ; une seule voie de la prise, pour un vrai mono.",
+   "S_Astra_Ressac_Ponton : les claques d'eau isolées sont retenues de moitié ; S_Astra_Foyer : vrai foyer de maison, micro tout près.",
+   "S_Astra_Bois_Corde_01 à 10 : du vrai bois qui grince par à-coups (planches, plancher, porte, enseigne, quai de Tromsø) ; un passage par fichier, fond réduit de 10 dB.",
+   "S_Astra_Amarre_01 à 08 : l'amarre d'un vrai ponton de Tromsø qui se tend, puis un canot qui touche un quai ; deux prises superposées, citées dans « couches ».",
+   "S_Astra_Lanterne_01 à 08 : une vraie charnière rouillée, puis la cage d'une vraie lanterne, 10 dB plus bas ; deux prises superposées.",
+   "S_Astra_Goutte_01 à 08 : des gouttes dans un seau plein, une seule prise ; 09 et 10 : une autre prise.",
+   "S_Astra_Cloche_01 et 02 : une cloche de navire frappée une fois ; 03 : la même, deux coups rapprochés.",
+   "Mesurés et contrôlés, pas encore écoutés par une personne."
+  ]
+ },
+ {
+  "lot": "forge",
+  "titre": "La forge : marteau, enclume, soufflet, trempe",
+  "pour": "Créer la musique et les ambiances",
+  "catalogues": [
+   "prets/forge.json",
+   "prets/forge-boucle.json"
+  ],
+  "sons": [
+   "prets/forge",
+   "prets/forge-boucle"
+  ],
+  "notes": [
+   "Un geste par fichier, attaque à 3 ms du début. Même niveau perçu dans une famille, crête vraie à -1 dBTP au plus.",
+   "marteau_rouge, marteau_jaune, marteau_blanc : la même barre de fer, de plus en plus chaude, donc de plus en plus molle sous le marteau. Une enclume de 100 kg.",
+   "enclume_nue : fer froid ; le marteau rebondit en 02, 03 et 04. enclume_doux, enclume_moyen, enclume_fort : une autre enclume, qui chante, trois places de frappe par force.",
+   "soufflet : un vrai soufflet à main devant une cheminée. soufflet_aspire puis, une demi-seconde après, soufflet_souffle font un cycle entier. La prise d'air râle un peu. Crédit obligatoire : lebosqui, CC BY 4.0.",
+   "foyer_forge_01 : boucle mono de 20 s, charbon qui brûle, -28 LUFS.",
+   "trempe_entiere_01 : huit secondes, de l'entrée dans l'eau aux dernières bulles ; les versions courtes sont effets/trempe_01 et 02.",
+   "Mesurés et contrôlés, pas encore écoutés par une personne."
+  ]
+ },
+ {
+  "lot": "craquements",
+  "titre": "Craquements de bois, de porte et d’arbre",
+  "pour": "Créer la musique et les ambiances",
+  "catalogues": [
+   "prets/craquements.json"
+  ],
+  "sons": [
+   "prets/craquements"
+  ],
+  "notes": [
+   "Un craquement par fichier, mono, même niveau perçu dans une famille, crête vraie à -1 dBTP au plus. Aucun crédit exigé : tout est CC0.",
+   "craquement_plancher : lames de plancher, une même prise de son. craquement_bois : un vieux plancher, plus grave. chaise_grince : une chaise.",
+   "craquement_charpente : bois lent et sourd, rien au-dessus de 5 kHz dans l'original ; bon pour un mur, une cale ou une pièce voisine.",
+   "tension : un tabouret de bois qui se plaint. Le juge automatique y entend d'abord une corde qui se tend. De vraies cordes d'amarrage : port/S_Astra_Amarre_01 à 08.",
+   "arbre : de vrais troncs pliés par le vent ; le vent a été réduit, il en reste un peu.",
+   "Mesurés et contrôlés, pas encore écoutés par une personne."
+  ]
+ },
+ {
+  "lot": "interface",
+  "titre": "Gestes de l’interface : papier, or, cuir, étoffe, bois, clés",
+  "pour": "Créer la musique et les ambiances",
+  "catalogues": [
+   "prets/interface.json"
+  ],
+  "sons": [
+   "prets/interface"
+  ],
+  "notes": [
+   "Que de vrais objets, pris de près : aucun bip, aucun son de synthèse. Un geste par fichier, même niveau perçu dans une famille, crête vraie à -1 dBTP au plus. Aucun crédit exigé : tout est CC0.",
+   "Carnet, carte et quêtes : page, parchemin, papier, plume. Or : piece_gagnee pour un gain, pieces_etouffees pour la poche, bourse_prise, bourse_secouee, bourse_posee pour une dépense.",
+   "Inventaire : cuir_pris, cuir_pose, cuir_craque, tissu, etoffe_claque, equiper_metal, tiroir_ouvre, tiroir_ferme, cles. Choix dans une liste : bois_pose, neuf prises. Jeux et hasard : des, petit_bois_tombe.",
+   "Le cuir est une ceinture et une chaussure ; le tissu, un gros coton. Les vestes modernes essayées d'abord sonnaient comme du plastique et sont écartées.",
+   "Mesurés et contrôlés, pas encore écoutés par une personne."
+  ]
+ },
+ {
+  "lot": "haltes",
+  "titre": "Écran de choix des héros : verres, sifflement, rire, cailloux, puits, feuilles, mouettes",
+  "pour": "Créer la musique et les ambiances",
+  "catalogues": [
+   "prets/haltes.json",
+   "prets/haltes-boucles.json"
+  ],
+  "sons": [
+   "prets/haltes",
+   "prets/haltes-boucles"
+  ],
+  "notes": [
+   "Un geste par fichier, même niveau perçu dans une famille, crête vraie à -1 dBTP au plus. Crédit obligatoire pour trois sources : dhi67540 (cailloux), clt008 (puits_01), dobroide (puits_03).",
+   "verre : du vrai cristal, six coups qui sonnent deux secondes. verre_bref : six tintements courts, pris sur d’autres verres à vin.",
+   "siffle : des airs au hasard, justes à un quart de ton près ; aucun air connu reconnu dans les notes relevées. Pour la marche, poser dessus port/S_Astra_Pas_Terre.",
+   "rire : trois prises au choix. De vrais rires, pas joués. rire_01 et rire_02 viennent de la même voix (hauteur mesurée 356 et 368 Hz), une femme selon sa page ; rire_03 d’une autre (245 Hz), un homme selon la sienne. Choisir une fois, garder partout.",
+   "rire_puits_01 à 03 : les mêmes rires placés dans l’écho mesuré de la citerne du château de Marvão. C’est un montage de deux vraies prises, et le catalogue le dit.",
+   "puits : une pierre et une petite pièce dans le puits de King’s College à Aberdeen, puis un caillou dans la vieille citerne du château de Reina, en Espagne. goutte_citerne : quatre vraies gouttes dans l’écho de la même citerne, en stéréo.",
+   "reponse_citerne_01 : l’écho seul, à charger dans un effet de convolution pour faire sonner n’importe quel son dans cette citerne. Ce n’est pas un son à jouer.",
+   "feuilles : de petites feuilles sèches frôlées de la main. volette : un papier très léger, dix à douze battements par seconde. Aucune vraie samare trouvée en vol.",
+   "mouettes_ressac_01 : boucle de 72 s, plage du Cap Blanc-Nez. Le ressac est régulier, pas tout à fait calme. Le juge automatique y entend parfois une voix : ce sont les mouettes, leurs harmoniques sont espacés de 600 Hz, et aucun mot n’y a été trouvé.",
+   "Mesurés et contrôlés, pas encore écoutés par une personne."
+  ]
+ },
+ {
+  "lot": "arrivee",
+  "titre": "Arrivée à Oréa : foule de fête, acclamations, enfants sur le ponton, voix qui tirent la corde",
+  "pour": "Créer les scènes animées du jeu",
+  "catalogues": [
+   "prets/arrivee.json",
+   "prets/arrivee-couches.json",
+   "prets/arrivee-boucles.json"
+  ],
+  "sons": [
+   "prets/arrivee",
+   "prets/arrivee-couches",
+   "prets/arrivee-boucles"
+  ],
+  "notes": [
+   "Crédit obligatoire : Corsica_S, Tomlija et Sirderf (acclamation) ; Leoctiurs, bennychico11, ckvoiceover, beyercreative et RICHERlandTV (hisser) ; mrbriandesign (enfants_cris_01, enfants_cri_bref) ; pfranzen (enfants_courent). Le reste est CC0 ou domaine public.",
+   "foule_fete_01 : une place de Pise un samedi soir d’octobre, 132 s, très régulière. foule_fete_02 : une rue d’Aarau, en Suisse, la nuit qui précède la fête de la ville, 168 s ; un moteur passe au loin vers 92 et 104 s. Ni musique, ni mot reconnu par l’outil de transcription.",
+   "acclamation : trois ou quatre vrais groupes réunis, en stéréo. Le son part d’un coup, reste plein deux secondes, et a perdu 20 dB vers trois secondes.",
+   "hisser : douze personnes enregistrées seules puis réunies, trois proches et neuf plus loin, toutes parties dans le même dixième de seconde. Dix-sept personnes différentes en tout, deux femmes seulement. La seule vraie équipe trouvée, des pêcheurs du Kerala qui tirent leur filet, chante des paroles : elle n’a pas été gardée.",
+   "enfants_jeu_01 : une dizaine d’enfants jouent dans une grande construction de bois, à Hakone, au Japon ; prise faite avec deux micros dans les oreilles, donc très large au casque. Aucune phrase reconnue.",
+   "enfants_courent : un vrai groupe court dans sa cour d’école, à Rennes ; dessous, à -9 dB et moins, de petits pas sur du bois. C’est un assemblage, et le catalogue le dit.",
+   "enfants_cri_bref : pour le compte tapé des pieds. Aucun enregistrement libre d’enfants qui comptent « huit » en français n’a été trouvé : c’est un cri de groupe de 0,7 s, sans mot.",
+   "Voix d’enfants : des groupes anonymes seulement. Aucun prénom, aucun enfant isolé ; à garder ainsi dans le montage.",
+   "Le rire de Vadrille reste haltes/rire_02, sauf si Micka en choisit un autre sur la page d’écoute."
+  ]
+ }
+]

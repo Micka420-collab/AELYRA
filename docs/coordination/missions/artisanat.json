@@ -1,0 +1,62 @@
+{
+  "mission": "L'artisanat et l'amélioration des armes",
+  "priorite": 5,
+  "responsable": "Créer l'artisanat et l'amélioration d'armes",
+  "etat": "Testé avec limitations",
+  "visible": false,
+  "preuves": [
+    {
+      "controle": "Estate validation"
+    },
+    {
+      "controle": "Combat validation"
+    },
+    {
+      "controle": "Zone validation"
+    },
+    {
+      "page": "docs/production/ARTISANAT.md",
+      "dit": "compare chaque réponse, chaque refus et l'état complet après chaque pas"
+    }
+  ],
+  "limites": [
+    "Dans le moteur C++ du jeu, on fabrique, on démonte, on trempe et on soigne un ouvrage ; personne ne l'a encore compilé ni essayé dans Unreal, et aucun écran du jeu ne le montre.",
+    "Dans ce moteur, le ramassage n'existe pas encore : les matières n'y viennent que du butin, et les commandes, les comptoirs et les procédés perdus n'y sont pas.",
+    "À deux, un équipement trempé à fond fait passer la réussite des donjons de 75 à 93 %.",
+    "La trempe et l'arbre de compétences n'ont pas encore été mesurés ensemble.",
+    "Équilibre et économie mesurés avec des joueurs artificiels, jamais avec de vraies personnes.",
+    "Un objet fabriqué ne porte pas le nom de son auteur."
+  ],
+  "suite": [
+    "Écrire l'écran « Atelier » du jeu, avec la mission des écrans, puis compiler et essayer l'établi dans Unreal.",
+    "Mesurer la trempe avec l'arbre de compétences, une fois la PR 62 dans main."
+  ],
+  "dossiers": [
+    "design/data/crafts.json",
+    "docs/production/ARTISANAT.md",
+    "native/combat/temper.h",
+    "native/zone/craft.cpp",
+    "native/zone/craft.h",
+    "native/zone/craft_test.cpp",
+    "native/zone/workshop.cpp",
+    "tests/combat/test_temper.py",
+    "tests/estate/test_crafts.py",
+    "tests/estate/test_etabli.py",
+    "tests/estate/test_holders.py",
+    "tests/shop/test_craft.py",
+    "tests/zone/ateliers.json",
+    "tests/zone/test_ateliers.py",
+    "tools/combat/temper.py",
+    "tools/estate/careful.py",
+    "tools/estate/craft_check.py",
+    "tools/estate/craft_odds.py",
+    "tools/estate/economy_craft.py",
+    "tools/estate/etabli",
+    "tools/estate/forge.py",
+    "tools/estate/lost.py",
+    "tools/estate/orders.py",
+    "tools/estate/signs.py",
+    "tools/estate/stalls.py",
+    "tools/zone/ateliers.py"
+  ]
+}

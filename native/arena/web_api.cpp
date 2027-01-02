@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "../combat/combat.h"
+#include "../combat/talents.h"
 
 using namespace aelyra;
 
@@ -18,7 +19,8 @@ Reference ref;
 std::unique_ptr<Combat> fight;
 std::string text, out;
 
-const char* kShape[] = {"target", "self", "ally", "everyone", "cone", "line", "circle", "around", "allies_around", "circle_each"};
+const char* kShape[] = {"target", "self", "ally", "everyone", "cone", "line", "circle", "around", "allies_around", "circle_each", "share", "brunt", "farthest"};
+static_assert(int(Shape::Farthest) + 1 == int(sizeof kShape / sizeof *kShape), "une forme sans nom");
 const char* kRole[] = {"player", "creature", "summon"};
 const char* kStatus[] = {"slow", "root", "stun", "bleed", "rot", "burn", "weaken", "vulnerable", "fracture", "guard", "invulnerable", "airborne", "haste", "speed", "regen", "taunt", "lifesteal", "empower", "none"};
 
@@ -59,6 +61,19 @@ void ability(const Ability& a) {
     out += '}';
 }
 
+bool read_build(const char* json, int n, Build& b) {
+    Json j;
+    if (!JsonReader::parse(std::string(json, size_t(n)), j)) { text = "Demande illisible"; return false; }
+    b.class_id = j["class_id"].str();
+    b.voie = j["voie"].str();
+    b.level = int(j["level"].num());
+    for (auto& g : j["gear"].fields) b.gear[g.first] = g.second.str();
+    for (auto& r : j["ranks"].fields) b.ranks[r.first] = int(r.second.num());
+    for (auto& m : j["mutations"].fields) b.mutations[m.first] = m.second.str();
+    b.talents = j["talents"].str();
+    return true;
+}
+
 }  // namespace
 
 extern "C" {
@@ -72,17 +87,26 @@ int aw_load() { return ref.load(tables, text); }
 void aw_begin(uint32_t seed, double arena) { fight = std::make_unique<Combat>(ref, seed, arena); }
 
 int aw_player(const char* json, int n, double x, double y) {
-    Json j;
-    if (!fight || !JsonReader::parse(std::string(json, size_t(n)), j)) { text = "Demande illisible"; return 0; }
     Build b;
-    b.class_id = j["class_id"].str();
-    b.voie = j["voie"].str();
-    b.level = int(j["level"].num());
-    for (auto& g : j["gear"].fields) b.gear[g.first] = g.second.str();
-    for (auto& r : j["ranks"].fields) b.ranks[r.first] = int(r.second.num());
-    for (auto& m : j["mutations"].fields) b.mutations[m.first] = m.second.str();
     Stats s;
-    return ref.character(b, s, text) ? fight->add_player(s, x, y).uid : 0;
+    return fight && read_build(json, n, b) && ref.character(b, s, text) ? fight->add_player(s, x, y).uid : 0;
+}
+
+// La fiche d'un personnage, sans combat. Vide quand les règles refusent : aw_text dit alors pourquoi.
+const char* aw_sheet(const char* json, int n) {
+    Build b;
+    Stats s;
+    out.clear();
+    if (!read_build(json, n, b) || !ref.character(b, s, text)) return out.c_str();
+    const Woven none, &woven = s.talents ? *s.talents : none;
+    out = "{";
+    field("hp", s.hp); field("power", s.power); field("speed", s.speed); field("armor", s.armor); field("endurance", s.endurance_max);
+    field("crit", ref.rules.crit_chance + woven.stat(Stat::CritChance)); field("dodge", ref.rules.dodge_cost + woven.stat(Stat::DodgeCost));
+    field("talents", Trame::tidy(b.talents));
+    key("abilities"); out += '[';
+    for (auto& a : s.abilities) { sep('['); ability(a); }
+    out += "]}";
+    return out.c_str();
 }
 
 int aw_creature(const char* json, int n, double x, double y) {
@@ -127,7 +151,7 @@ const char* aw_state() {
         field("uid", u.uid); field("team", u.team); field("role", std::string(kRole[int(u.role)]));
         field("key", u.stats.key); field("name", u.stats.name); field("variant", u.stats.variant); field("level", u.stats.level);
         field("x", u.x); field("y", u.y); field("fx", u.fx); field("fy", u.fy); field("r", u.stats.radius);
-        field("hp", u.hp); field("max", u.hp_max); field("end", u.endurance); field("gauge", u.gauge); field("gmax", u.stats.gauge_max);
+        field("hp", u.hp); field("max", u.hp_max); field("end", u.endurance); field("emax", u.stats.endurance_max); field("dodge", fight->dodge_cost(u)); field("gauge", u.gauge); field("gmax", u.stats.gauge_max);
         field("shield", u.shield_until > now ? u.shield : 0); field("alive", u.alive); field("boss", u.stats.boss);
         field("poise", u.poise); field("poise_max", u.stats.poise_max); field("stagger", std::max(0.0, u.staggered_until - now));
         field("potions", u.potions); field("potion_cd", std::max(0.0, u.potion_ready - now)); field("owner", u.owner);

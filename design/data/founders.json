@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "status": "written_not_implemented",
+  "notes": "Textes du choix du personnage. L’écran lit line, story, style, place et oath. titan, step et trace servent à la mise en scène. Le joueur n’est jamais accordé au masculin ni au féminin, Vadrille non plus.",
+  "records": [
+    {
+      "id": "blade",
+      "stop_id": "stop_nets",
+      "hour": "sunset",
+      "line": "Un coup fait toujours un pli avant de partir. Je lis les plis.",
+      "story": "On t’a appris à coudre avant de t’apprendre à te battre. C’est le même métier : on regarde le pli, on attend, on pique une seule fois. Ton épée était en deux morceaux, et personne n’en voulait. Tu l’as recousue au fil de laiton, pendant que Vadrille tenait la lampe et donnait son avis. Elle coupe bien. Elle tire aussi un peu vers la mer, comme s’il lui manquait un point, et qu’elle savait où il est.",
+      "style": "Tu laisses venir, tu pares au dernier instant, tu rends le coup. Chaque échange bien lu remplit la Cadence, et la Cadence achève.",
+      "place": "La Halte des Filets, au soleil couchant",
+      "oath": "Ce que j’ouvre, je le recouds. Même si ce n’est pas moi qui l’ai déchiré.",
+      "titan": "Oréa longe la mer, à contre-jour. Ses fenêtres s’allument une à une.",
+      "step": "Les filets rouges se gonflent, puis retombent tous ensemble.",
+      "trace": "Une lampe allumée pend à un piquet, à hauteur de main. Personne ne la tient."
+    },
+    {
+      "id": "axe",
+      "stop_id": "stop_scree",
+      "hour": "noon",
+      "line": "Toute pierre a déjà choisi où elle cédera. J’écoute, et je frappe là.",
+      "story": "Chez toi, on n’attaque pas la roche. On pose l’oreille, on attend qu’elle dise où, et on frappe une fois. Un matin, loin de la côte, tu as fendu un bloc plein d’eau de mer. Elle était tiède. Elle montait et descendait, comme une marée. Vadrille y a trempé son pain et l’a trouvée trop salée. Toi, tu as mal dormi. Depuis, quand tu poses l’oreille par terre, tu l’entends encore, très bas. Et quelqu’un frappe.",
+      "style": "Peu de coups, mais chacun compte. Tu fends les armures, tu encaisses, tu avances. Quand la Faille s’ouvre, c’est le sol qui cède.",
+      "place": "La Halte des Éboulis, en plein midi",
+      "oath": "Je pose l’oreille avant de frapper. Et s’il y a quelqu’un dessous, je creuse.",
+      "titan": "Oréa passe juste au-dessus. L’ombre d’un pied traverse l’éboulis, et le héros ne lève pas la tête.",
+      "step": "Les cailloux sautent d’un doigt, et se reposent ailleurs.",
+      "trace": "Un bloc ouvert en deux, plein d’eau. Au bord, un quignon mordu, encore trempé."
+    },
+    {
+      "id": "staff",
+      "stop_id": "stop_wells",
+      "hour": "dawn",
+      "line": "Où as-tu mal ? Non, pas ta réponse. Celle de l’écho.",
+      "story": "Dans ta vallée, tout ce qu’on dit revient. On y parle peu, et toujours gentiment. C’est là que tu as appris à soigner : on dit un mot à la blessure, et l’écho continue quand tu t’endors. Vadrille, au bord du puits, crie des bêtises pour les entendre deux fois. Hier soir, le puits a répondu avant la question. Une voix patiente, très bas. Vadrille a ri. Toi, tu as tendu l’oreille : elle comptait.",
+      "style": "Tu soignes, tu protèges, et ce que tu lances revient. La Résonance monte avec les tiens. On te cherche des yeux avant chaque combat.",
+      "place": "La Halte des Puits, à l’aube",
+      "oath": "Je réponds à toutes les voix. Surtout à celles qui parlent bas.",
+      "titan": "Oréa sort de la brume, très loin. On entend son pas avant de la voir.",
+      "step": "L’eau du puits fait un seul rond, parti du milieu.",
+      "trace": "Un rire remonte du puits, longtemps après. Il n’y a personne d’autre sur la margelle."
+    },
+    {
+      "id": "necromancer",
+      "stop_id": "stop_wedding",
+      "hour": "night",
+      "line": "Rayer, ce n’est pas effacer. Dessous, le nom se lit encore.",
+      "story": "On t’a confié le carnet des gens dont plus personne ne parle. Tu écris leur nom, tu le barres pour qu’il ne s’en aille pas, et ta cloche les fait revenir un moment. Ils s’assoient. Ils demandent l’heure. Vadrille a voulu une ligne aussi, pour rire, en lettres énormes. Tu as dit non, puis tu as prêté l’encre. Ta cloche sonne toujours un coup de plus que toi. Tu ne l’as dit à personne.",
+      "style": "Tu barres le nom de tes ennemis, et leur force part avec. Les échos des oubliés se battent à tes côtés. Si l’on te serre de trop près, tu t’effaces.",
+      "place": "La Halte de la Noce, la nuit",
+      "oath": "Personne ne s’en ira sans que quelqu’un sache encore son nom.",
+      "titan": "Oréa passe au fond de la nuit : trois cents lumières qui marchent sur l’horizon.",
+      "step": "Les verres de la grande table tintent, du premier au dernier.",
+      "trace": "À la table de la noce, une seule assiette a servi. Son carton est écrit en lettres énormes, et tourné vers l’autre côté."
+    },
+    {
+      "id": "bow",
+      "stop_id": "stop_pass",
+      "hour": "morning",
+      "line": "Je ne vise pas la cible. Je vise le vent qui y va.",
+      "story": "Tu as grandi sous des érables qui lâchent leurs graines en tournant. Elles prennent un courant que personne ne voit, et elles arrivent toujours quelque part. Tu as appris à faire pareil, avec une flèche. Vadrille va les ramasser, et il en manque toujours une. Au large d’Oréa, il y a un endroit que le vent contourne. Il n’y a rien, là-bas. Tu as tiré dedans, pour voir. Tu attends encore le bruit.",
+      "style": "Tu gardes la distance, tu marques ta proie, tu bondis en arrière. Retiens ton Souffle assez longtemps, et la flèche traverse toute la mêlée.",
+      "place": "Le Col des Cornes, un matin de vent",
+      "oath": "J’irai voir où va le vent. Et je rapporterai la flèche.",
+      "titan": "Oréa marche en contrebas. On voit le dessus : les toits, les cascades, et le linge qui sèche.",
+      "step": "Des graines d’érable montent le long de la falaise, puis le vent les reprend.",
+      "trace": "Des flèches rapportées, plantées en rang dans la mousse. Dans le carquois, une place reste vide."
+    }
+  ],
+  "voies": [
+    {
+      "id": "kwang",
+      "npc_id": "toumandre",
+      "line": "La foudre ne cherche pas les plus forts. Elle cherche qui reste debout.",
+      "story": "Ce dessin sur mon bras, c’est la foudre qui l’a laissé. Mon ordre y a vu un signe. Moi, un mois sans pouvoir tenir une cuillère. Nous gardons les {titans} depuis huit cents ans. De quoi ? La dernière fois que j’ai posé la question, j’ai lavé l’escalier. Si je tiens ta corde, tu apprendras à te relever, et à frapper de tout près. En échange, tu demanderas avec moi. À deux, l’escalier va plus vite."
+    },
+    {
+      "id": "yin",
+      "npc_id": "voltebrise",
+      "line": "Le vent n’a pas de force. Il a de l’élan. Donne ta main, et saute.",
+      "story": "Chez les danseuses du vent, la première leçon dure un an. C’est : tais-toi. J’ai eu la meilleure note. J’entends les portes, les noms, quelqu’un qui pleure trois rues plus bas. Il m’arrive de me tromper. Cela non plus, on ne doit pas le dire. Si je tiens ta corde, tu iras vite, et tu frapperas de loin. En échange, le jour où j’entendrai quelque chose et où je me tairai, pousse-moi."
+    },
+    {
+      "id": "voyageur",
+      "npc_id": "arpemonde",
+      "line": "La mer efface les chemins deux fois par jour. Tant mieux : on les refait.",
+      "story": "Ma famille dessine le monde depuis toujours. Nos cartes sont exactes, sauf une. Au large, il y a un blanc, et quelqu’un a écrit « rien » au milieu, en appuyant très fort. Si je tiens ta corde, tu passeras au-dessus des vagues, et tu en garderas une pour tes ennemis. En échange, un jour, on ira voir ce rien ensemble. J’ai une boussole. Elle est cassée. Elle l’était déjà quand je l’ai achetée."
+    }
+  ],
+  "screen": {
+    "voie": {
+      "title": "Qui tiendra ta corde ?",
+      "hint": "Sur un {titan}, personne ne marche seul. Quelqu’un tient ta corde, t’apprend son élément, et compte sur toi. Tu pourras en changer plus tard."
+    },
+    "enter": "Deux jours de marche, deux sacs, et Vadrille qui siffle faux. Devant vous, Oréa avance, un pas toutes les huit secondes, comme depuis huit cents ans. Ce soir, c’est la fête."
+  }
+}
+

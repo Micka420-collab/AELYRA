@@ -20,6 +20,7 @@ class Hunt:
         self.services = {}                         # personnage -> dernière quête ou dernier donjon terminé
         self.picked = {}                           # personnage -> (jour, matières cueillies)
         self.crumbs = {}                           # fractions d'or gardées pour plus tard
+        self.beaten = lambda who, creature_id: None        # posé par Game : une fois par personne qui a droit au butin
 
     def _day(self, who):
         day = int(self.w.now // 24)
@@ -45,18 +46,22 @@ class Hunt:
         room = self.purse(who) * self.r["purse_days_per_week"] - (got if week == int(self.w.now // 168) else 0)
         return max(0, min(self.purse(who) - self._day(who)[1], room))
 
-    def slain(self, who, class_id, creature_id, instance, seconds=None):
+    def slain(self, who, class_id, creature_id, instance, seconds=None, variant="base", age="adult"):
         """Le moteur a constaté la victoire : une créature paie une seule fois par personne, et use l'équipement.
 
-        `seconds` : durée du combat pour cette personne, ou la durée habituelle si le serveur ne la connaît pas."""
+        `seconds` : durée du combat pour cette personne, ou la durée habituelle si le serveur ne la connaît pas.
+        `variant`, `age` : ceux que le serveur avait tirés pour cette créature."""
         seconds = self.fix["kill_s"] if seconds is None else seconds
         need(type(seconds) in (int, float) and 0 <= seconds < 86400, "Durée invalide")
         row = self.w.rules.creatures.get(creature_id)
         need(row is not None and row["disposition"] in ("hostile", "neutral", "boss"), "Créature inconnue")
+        bonus = self.ledger.bonus(creature_id, variant, age)
+        need(bonus is not None, "Créature inconnue")
         key = "w:%s" % instance
         if (key, who) in self.ledger.claims:
             return 0, ()
-        gold, items = self.ledger.claim(key, who, creature_id, class_id)
+        gold, items = self.ledger.claim(key, who, creature_id, class_id, *bonus)
+        self.beaten(who, creature_id)
         day, earned, kills = self._day(who)
         gold = self._pay(who, gold)
         if self.w.rng.at("kept|%s|%s" % (key, who)).next() >= self.share(who, kills):
@@ -98,6 +103,8 @@ class Hunt:
     # -- usure ------------------------------------------------------------------
     def wear(self, who, hours, defeats=0):
         self.w.assign(self.worn, who, min(self.fix["worn_max_hours"], self.worn.get(who, 0.0) + hours + defeats * self.fix["defeat_hours"]))
+        if defeats:
+            self.w.fact(who, "fall", defeats)
 
     def fell(self, who):
         """Le serveur a constaté une défaite hors donjon."""

@@ -4,7 +4,7 @@ Ce livret est produit par `python -m tools.story.render` depuis `design/data`. C
 
 Ce livret dévoile tout. En jeu, chaque ruine a une stèle à lire et un cœur à trouver, et rien ne dit dans quel ordre les lire. Les stèles racontent les 40 jours où Oréa a attendu, il y a huit cents ans. Une seule pierre est vide : ses jours reviennent dans la quête « Le sac derrière la porte ».
 
-Aucune ruine ne prononce le mot « Halmyre » : les pierres qui le disaient ont été effacées. Chaque stèle est signée d’un escargot à demi-coquille. Deux sœurs se partagent la même marque, et la seconde moitié ne se trouve que sur les toits sortis de l’eau. Toumandre, Voltebrise et Arpemonde remarquent chacun quatre détails que les autres ne voient pas.
+Aucune ruine ne prononce le mot « Halmyre » : les pierres qui le disaient ont été effacées. Chaque stèle est signée d’un escargot à demi-coquille. Deux sœurs se partagent la même marque, et la seconde moitié ne se trouve que sur les toits sortis de l’eau. Toumandre, Voltebrise et Arpemonde apprennent chacun à lire quatre détails que les autres ne voient pas.
 
 Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 
@@ -28,7 +28,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 - **Stèle** : Jour 3. De la tour, je ne vois que la mer. Elle, elle fixe un endroit précis. Comme on regarde une porte.
 - **Au cœur** : Face au large, un banc de pierre. Devant, deux creux polis. Quelqu’un est resté là très longtemps, sans bouger les pieds.
 - **Ce qu’en dit Taisebrise** : Le vent entre dans cette tour et n’en ressort pas. C’est pour ça qu’on la dit sourde. Je n’y danse jamais. On dirait que la place est prise.
-- **Seulement Voltebrise** : Elle n’est pas sourde. Elle retient son souffle, depuis si longtemps qu’elle a oublié pourquoi.
+- **Seulement avec Voltebrise** : Elle n’est pas sourde. Elle retient son souffle, depuis si longtemps qu’elle a oublié pourquoi.
 
 ## Jour 4 : Abreuvoir des Anciens
 
@@ -71,7 +71,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 - **Stèle** : Jour 9. Chaque soir, la capitaine compte tout le monde. Deux mille. Elle ne se couche pas avant d’avoir trouvé le compte.
 - **Au cœur** : Au mur, des traits, par paquets de dix. Deux mille. Quelqu’un les a recomptés du bout du doigt, si souvent que la pierre est creusée.
 - **Ce qu’en dit Estocandre** : Deux mille traits, et pas une erreur. Voilà quelqu’un qui savait tenir une garde. J’aurais aimé lui serrer la main.
-- **Seulement Toumandre** : Au bas du mur, une entaille d’épée, à hauteur de hanche. Ton ordre t’a appris à la faire. Elle veut dire : « Tout le monde est rentré. »
+- **Seulement avec Toumandre** : Au bas du mur, une entaille d’épée, à hauteur de hanche. Toumandre t’a appris à la faire. Elle veut dire : « Tout le monde est rentré. »
 
 ## Jour 10 : Four sans Porte
 
@@ -86,7 +86,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 - **Stèle** : Jour 11. La conduite a cassé : on l’avait bâtie penchée. Tout ce qu’on a construit, on l’a construit pour quelqu’un qui marche.
 - **Au cœur** : Sous la cassure, une rigole creusée à la cuillère, et une pancarte de pierre : « Provisoire. » L’eau y passe encore.
 - **Ce qu’en dit Mailleroc** : Ça fait huit cents ans que ce provisoire tient. Moi, je n’ai jamais rien fait d’aussi définitif.
-- **Seulement Arpemonde** : Sous la pancarte, un signe de ta route : « Eau bonne. Ne pas s’attarder. » La deuxième phrase a été barrée, et bien barrée.
+- **Seulement avec Arpemonde** : Sous la pancarte, un signe de craie qu’Arpemonde t’a appris : « Eau bonne. Ne pas s’attarder. » La deuxième phrase a été barrée, et bien barrée.
 
 ## Jour 12 : Vigie des Cendres
 
@@ -101,7 +101,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 - **Stèle** : Jour 13. La nuit, on parle bas. Pas de peur. Par politesse. On ne crie pas à côté de quelqu’un qui écoute.
 - **Au cœur** : Au fond de la nef, la pierre est usée à hauteur d’oreille. Des milliers de gens se sont appuyés là pour entendre ce qu’elle entendait.
 - **Ce qu’en dit Racinore** : Quand on me demande ce qu’on y entend, je réponds : « De l’eau. » Ce n’est pas un mensonge. C’est juste très incomplet.
-- **Seulement Voltebrise** : Colle ton oreille. Tout en bas, quelque chose respire en même temps que le Titan. Avec une seconde de retard.
+- **Seulement avec Voltebrise** : Colle ton oreille, comme Voltebrise te l’a montré. Tout en bas, quelque chose respire en même temps que le Titan. Avec une seconde de retard.
 
 ## Jour 14 : Rayon effacé
 
@@ -116,7 +116,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 - **Stèle** : Jour 15. J’ai lu mes pierres tout haut, dans le trou, pour qu’elle les entende d’en bas. On m’a prise pour une folle. Puis on a fait la queue.
 - **Au cœur** : Dans le pupitre, un trou rond qui plonge droit dans la carapace. On y passe la main. L’air est tiède, et il descend.
 - **Ce qu’en dit Taisebrise** : Personne n’a jamais compris à quoi sert ce pupitre. Aucun livre n’y tient. Un jour, une petite y a mis la bouche. Elle avait compris, elle.
-- **Seulement Voltebrise** : Le trou a gardé la dernière phrase. Le vent te la rend, un peu froissée : « … et toi, tu manges, au moins ? »
+- **Seulement avec Voltebrise** : Le trou a gardé la dernière phrase. Le vent te la rend, un peu froissée : « … et toi, tu manges, au moins ? »
 
 ## Jour 16 : Bastion des Recousus
 
@@ -124,7 +124,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 - **Stèle** : Jour 16. On s’est battus pour un sac de farine. Le sac s’est ouvert. Tout le monde était blanc, et personne n’avait gagné.
 - **Au cœur** : Dans l’enceinte, une table, et deux bancs face à face. Les murs sont couverts d’entailles. La table n’en a pas une seule.
 - **Ce qu’en dit Digueval** : Les meurtrières donnent vers l’intérieur. Ce bastion ne protégeait pas des gens du dehors. Il protégeait du voisin.
-- **Seulement Toumandre** : Cinq pans, cinq gardes tournées vers le centre. Tu connais ces pas. À l’Ordre, on t’a dit que c’était une danse.
+- **Seulement avec Toumandre** : Cinq pans, cinq gardes tournées vers le centre. Toumandre t’a appris ces pas. On lui avait dit que c’était une danse.
 
 ## Jour 17 : Cour des Deux Bords
 
@@ -151,16 +151,16 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 
 - **Lieu** : Vannes-Basses, niveau 6 `ruin_sluices_02`
 - **Stèle** : Jour 20. Au lavoir, plus personne ne parle de repartir. On parle d’en bas. On se demande ce qu’ils mangent, et s’ils ont froid aux pieds.
-- **Au cœur** : Sous la pierre à laver, une liste de pointures, de la plus petite à la plus grande. En tête : « Pour en bas. On ne sait pas. On tricote tout. »
+- **Au cœur** : Gravée au fronton du lavoir, une liste de pointures, de la plus petite à la plus grande. En tête : « Pour en bas. On ne sait pas. On tricote tout. »
 - **Ce qu’en dit Perluise** : Une liste de pointures, sans un nom. C’est le seul registre de la ville que je n’ai pas osé corriger.
 
 ## Jour 21 : Écluse mère
 
 - **Lieu** : Vannes-Basses, niveau 6 `ruin_sluices_01`
 - **Stèle** : Jour 21. On a descendu une corde par la grande vanne. Elle est remontée avec un nœud en plus. Un nœud en escargot. C’est notre père qui l’a inventé.
-- **Au cœur** : Sur la vanne, le sillon de la corde. À côté, quelqu’un a gravé le nœud, étape par étape, pour être sûr de ne jamais l’oublier.
+- **Au cœur** : Tout en haut de la vanne, le sillon de la corde. À côté, quelqu’un a gravé le nœud, étape par étape, pour être sûr de ne jamais l’oublier.
 - **Ce qu’en dit Digueval** : Ce nœud n’est pas au règlement. J’ai voulu le défaire, pour voir. J’ai fini par ajouter un article.
-- **Seulement Arpemonde** : Tu défais des nœuds depuis l’enfance. Celui-là dit deux choses à la fois : « Je suis là », et « Ne tire pas ».
+- **Seulement avec Arpemonde** : C’est le nœud d’Arpemonde, celui dont personne ne sait plus rien. Il dit deux choses à la fois : « Je suis là », et « Ne tire pas ».
 
 ## Jour 22 : Fanal de la Grève
 
@@ -175,7 +175,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 - **Stèle** : Jour 23. Les voisins sont venus par le pont demander pourquoi on ne marche plus. On a dit : c’est notre tour. Ils ont regardé leurs chaussures.
 - **Au cœur** : Sur la première pile, deux mains gravées se serrent. Sur la suivante, il n’y en a qu’une. Elle est restée ouverte.
 - **Ce qu’en dit Cartemond** : Ce pont, ce sont les miens qui l’ont coupé. La scie est au musée, avec une belle étiquette. Personne ne m’avait parlé des mains.
-- **Seulement Arpemonde** : Sous l’arche, la craie de ta route : « Passage sûr, on vous attend. » Elle s’efface à la première pluie. Quelqu’un la repasse encore.
+- **Seulement avec Arpemonde** : Sous l’arche, un signe de craie. Arpemonde te l’a appris : « Passage sûr, on vous attend. » Il s’efface à la première pluie. Quelqu’un le repasse encore.
 
 ## Jour 24 : Baraque des Pontiers
 
@@ -204,7 +204,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 - **Stèle** : Jour 27. De la crête, on voit les six autres tourner sans nous. La capitaine a dit : « Qu’elles tournent. Nous, on attend. »
 - **Au cœur** : Six sièges regardent l’horizon. Le septième regarde vers le bas. C’est le plus usé.
 - **Ce qu’en dit Désastride** : J’ai cru longtemps que le septième siège était posé à l’envers. Je l’avais redressé. … Je vais aller le remettre.
-- **Seulement Toumandre** : Contre le septième siège, la marque d’un fourreau. La personne qui s’asseyait là ne posait jamais son épée. Elle ne s’appuyait jamais non plus.
+- **Seulement avec Toumandre** : Contre le septième siège, la marque d’un fourreau. La personne qui s’asseyait là ne posait jamais son épée. Elle ne s’appuyait jamais non plus.
 
 ## Jour 28 : Balise du Couchant
 
@@ -223,7 +223,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 ## Jour 30 : Paupière de Pierre
 
 - **Lieu** : Observatoire d’Oréa, niveau 1 `ruin_observatory_01`
-- **Stèle** : Jour 30. Plus de grain. Un veilleur répète un signal que je ne connais pas. Je lui ai demandé si c’était vrai. Il a dit : « Pas encore. »
+- **Stèle** : Jour 30. Plus de grain. Un veilleur s’exerce à annoncer une bonne nouvelle. Je lui ai demandé si elle était vraie. Il a dit : « Pas encore. »
 - **Au cœur** : La paupière se soulève à deux mains. Dessous, un miroir de cuivre, poli d’un seul côté : celui qui regarde vers le bas.
 - **Ce qu’en dit Désastride** : Les nuits de grand vent, les vieux volets battent tout seuls. Toujours la même phrase. Un veilleur l’a tant répétée que le bois s’en souvient.
 
@@ -268,14 +268,14 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 - **Stèle** : Je ne sais plus pour qui est ce sac. Je change les chaussettes au printemps.
 - **Au cœur** : La plus grande pierre de la grève. Devant, elle est lisse comme un œuf. Au dos, cette seule phrase, de la même main que les autres, mais vieillie.
 - **Ce qu’en dit Sanlaisse** : Personne ne sait plus qui partait, d’ici. Mais regarde le bas : des milliers de mains l’ont usée. On ne caresse pas une pierre vide.
-- **Seulement Toumandre** : Dans un angle, une lettre commencée à la pointe de l’épée. Une seule. Elle n’a pas été effacée. Elle a été abandonnée.
-- **Seulement Voltebrise** : Pose la joue. Deux mille souffles, tout bas, disent le même mot, chacun son tour : « Moi. »
-- **Seulement Arpemonde** : La pierre est tournée vers l’eau, pas vers la route. Chez toi, on marque ainsi les départs. Jamais les arrivées.
+- **Seulement avec Toumandre** : Dans un angle, une lettre commencée à la pointe de l’épée. Une seule. Elle n’a pas été effacée. Elle a été abandonnée.
+- **Seulement avec Voltebrise** : Pose la joue. Deux mille souffles, tout bas, disent le même mot, chacun son tour : « Moi. »
+- **Seulement avec Arpemonde** : La pierre est tournée vers l’eau, pas vers la route. Arpemonde te l’a dit : on marque ainsi les départs. Jamais les arrivées.
 
 ## Les jours rendus par « Le sac derrière la porte »
 
 - Jour 36. J’ai raconté la bulle. La capitaine m’a crue. Elle a demandé, tout haut, qui voulait descendre. J’ai gravé mon nom la première.
-- Jour 37. Cent quarante noms. Le vieux Partancel a signé deux fois, pour être sûr.
+- Jour 37. Cent quarante noms. Le vieux Partancel a voulu signer deux fois, pour être sûr.
 - Jour 38. Neuf cents. On prépare des sacs. Une corde, une bougie, des chaussettes. Deux tartines : une pour soi, une pour la personne qu’on relève.
 - Jour 39. Il n’y a plus de pain, sauf dans les sacs. Personne n’y a touché. Même les petits.
 - Jour 40. Mille neuf cent quatre-vingt-dix-neuf noms. On descend à l’aube. Il ne manque que la capitaine. Elle nous regarde dormir.

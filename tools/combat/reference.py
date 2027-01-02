@@ -5,11 +5,13 @@ viennent de design/data et ne sont jamais modifiées après lecture.
 """
 import copy
 
+from . import temper
+
 # Champs qui grandissent avec le rang d'une technique.
 SCALED = ("pct", "damage_pct", "heal_pct")
 SCALED_STATUS = ("bleed", "rot", "burn", "regen")
 TABLES = ("items", "abilities", "creatures", "classes", "equipment", "creature_combat",
-          "loot_tables", "dungeons", "recipes")
+          "loot_tables", "dungeons", "recipes", "talents")
 SLOTS = ("weapon", "chest", "feet", "offhand")
 
 
@@ -77,7 +79,10 @@ class Reference:
             if len(index) != len(rows):
                 raise RuleError(name + " : identifiant en double")
             setattr(self, name, index)
+        from .talents import Trame                  # ici, car talents.py a lui-même besoin de ce module
+        self.trame = Trame(tables["talents"])
         self.voies = {v["id"]: v for v in tables["classes"]["voies"]}
+        self.ages = {a["id"]: a for a in tables["creature_combat"]["ages"]["records"]}
         self.loot_by_creature = {r["creature_id"]: r for r in self.loot_tables.values()}
 
     @classmethod
@@ -93,6 +98,12 @@ class Reference:
     # -- progression -------------------------------------------------------
     def curve(self, level):
         return 1 + self.combat["base"]["level_growth"] * (level - 1)
+
+    def answer(self, level):
+        """Ce que les créatures gagnent parce que les personnages ont une Trame : rien au début, puis un peu par niveau."""
+        rule = self.combat["answer"]
+        more = max(0, level - rule["after_level"])
+        return 1 + rule["hp_per_level"] * more, 1 + rule["power_per_level"] * more
 
     def points(self, level):
         return self.combat["ranks"]["points_per_level"] * (level - 1)
@@ -141,7 +152,7 @@ class Reference:
     def starter_gear(self, class_id):
         return {"weapon": self.classes[class_id]["starter_weapon"], "chest": "travel_cloak", "feet": "woven_boots"}
 
-    def character(self, class_id, voie=None, level=1, gear=None, ranks=None, mutations=None):
+    def character(self, class_id, voie=None, level=1, gear=None, ranks=None, mutations=None, talents=None):
         """Valide une construction et rend ses statistiques. Lève RuleError si elle triche."""
         if class_id not in self.classes:
             raise RuleError("Classe inconnue")
@@ -150,21 +161,23 @@ class Reference:
         base = self.combat["base"]
         if type(level) is not int or not 1 <= level <= base["level_max"]:
             raise RuleError("Niveau invalide")
+        from .talents import dress, technique
         cls = self.classes[class_id]
         gear = dict(self.starter_gear(class_id) if gear is None else gear)
         ranks, mutations = dict(ranks or {}), dict(mutations or {})
         eq = self.raw["equipment"]
         weapon_part, armor_part, extra = 0.0, 0.0, {}
         for slot, item_id in gear.items():
-            row = self.equipment.get(item_id)
-            if slot not in SLOTS or row is None or row["slot"] != slot:
+            base_id, tier = temper.split(item_id)
+            row = self.equipment.get(base_id)
+            if slot not in SLOTS or row is None or row["slot"] != slot or tier > temper.most(eq["temper"], self.items[base_id]):
                 raise RuleError("Emplacement invalide : " + str(item_id))
             if row["class_id"] not in (None, class_id):
                 raise RuleError("Cette pièce appartient à une autre classe")
-            item = self.items[item_id]
+            item = self.items[base_id]
             if item["min_level"] > level:
                 raise RuleError("Niveau insuffisant pour " + item["name"])
-            value = self.curve(row["item_level"]) * eq["rarity_mult"][item["rarity"]] * eq["slot_weight"][slot]
+            value = self.curve(row["item_level"]) * eq["rarity_mult"][item["rarity"]] * eq["slot_weight"][slot] * temper.gain(eq["temper"], tier)
             if slot == "weapon":
                 weapon_part = value
             else:
@@ -175,6 +188,11 @@ class Reference:
             raise RuleError("Une arme de classe est nécessaire")
         if not set(ranks) <= set(cls["abilities"]) or not set(mutations) <= set(cls["abilities"]):
             raise RuleError("Technique d'une autre classe")
+        woven = None
+        if talents is not None:
+            sewn = self.trame.decode(class_id, talents)
+            self.trame.check(class_id, level, sewn)
+            woven = self.trame.weave(class_id, sewn)
         abilities = {}
         for ability_id in cls["abilities"]:
             if self.abilities[ability_id]["min_level"] > level:
@@ -183,6 +201,8 @@ class Reference:
                 continue
             abilities[ability_id] = self.ability(ability_id, ranks.get(ability_id, 1),
                                                  mutations.get(ability_id), extra.get(ability_id, ()))
+            if woven:
+                abilities[ability_id] = technique(abilities[ability_id], woven)
         if self.spent(ranks) > self.points(level):
             raise RuleError("Points de technique insuffisants")
         own = self.curve(level)
@@ -192,33 +212,50 @@ class Reference:
             speed *= v["speed_mult"]
             abilities[v["x"]["id"]], abilities[v["l"]["id"]] = copy.deepcopy(v["x"]), copy.deepcopy(v["l"])
         share_p, share_h = base["own_share_power"], base["own_share_hp"]
-        return {
-            "class_id": class_id, "voie": voie, "level": level,
+        sheet = {
+            "class_id": class_id, "voie": voie, "level": level, "learned": {"ranks": ranks, "mutations": mutations},
             "hp": base["hp"] * cls["hp_mult"] * (share_h * own + (1 - share_h) * armor_part),
             "power": base["power"] * cls["power_mult"] * (share_p * own + (1 - share_p) * weapon_part),
-            "armor": cls["armor"], "speed": speed, "gauge_max": cls["gauge"]["max"],
-            "protection": cls["roles"][0] == "protection", "abilities": abilities,
+            "armor": cls["armor"], "speed": speed, "endurance_max": self.combat["endurance"]["max"], "gauge_max": cls["gauge"]["max"],
+            "protection": cls["roles"][0] == "protection", "sturdy": "protection" in cls["roles"], "abilities": abilities,
         }
+        return dress(sheet, woven) if woven else sheet
 
-    def creature(self, creature_id, variant="base", level=None, hp_mult=1.0, power_mult=1.0):
+    def creature(self, creature_id, variant="base", level=None, hp_mult=1.0, power_mult=1.0, age="adult"):
         row, fight = self.creatures[creature_id], self.creature_combat.get(creature_id)
         if fight is None:
             raise RuleError("Créature sans fiche de combat")
         found = next((v for v in fight["variants"] if v["id"] == variant), None)
         if found is None and variant != "base":
             raise RuleError("Variante inconnue")
+        old = self.ages.get(age)
+        if old is None or fight["boss"] and age != "adult":
+            raise RuleError("Âge inconnu")
+        size, level = old["size"], max(1, (level or row["level"]) + old["level"])
         v = found or {"hp_mult": 1, "power_mult": 1, "speed_mult": 1, "name": row["name"]}
-        grow = self.curve(level or row["level"])
+        grow = self.curve(level)
+        tougher, stronger = self.answer(level)
         trait = fight.get("trait")
         if trait and "ratio" in trait:
             trait = {**trait, "ratio": trait["ratio"] * power_mult}      # le mode récit adoucit aussi l'écho
         return {
-            "creature_id": creature_id, "variant": variant, "name": v["name"], "level": level or row["level"],
-            "hp": fight["hp"] * grow * v["hp_mult"] * hp_mult,
-            "power": fight["power"] * grow * v["power_mult"] * power_mult,
-            "armor": fight["armor"], "speed": fight["speed_mps"] * v["speed_mult"], "radius": fight["radius_m"],
-            "poise_max": fight["poise_max"], "aggro": fight["aggro_m"], "leash": fight["leash_m"],
+            "creature_id": creature_id, "variant": variant, "age": age, "size": size, "name": old["name"].format(name=v["name"]), "level": level,
+            "hp": fight["hp"] * grow * v["hp_mult"] * old["hp_mult"] * hp_mult * tougher,
+            "power": fight["power"] * grow * v["power_mult"] * old["power_mult"] * power_mult * stronger,
+            "armor": fight["armor"], "speed": fight["speed_mps"] * v["speed_mult"] * old["speed_mult"], "radius": fight["radius_m"] * size,
+            "poise_max": fight["poise_max"] * old["poise_mult"], "aggro": fight["aggro_m"], "leash": fight["leash_m"],
             "boss": fight["boss"], "enrage": fight["enrage"], "affinity_taken": fight["affinity_taken"], "phases": fight["phases"], "trait": trait,
             "neutral": row["disposition"] == "neutral",
-            "abilities": {a["id"]: copy.deepcopy(a) for a in fight["attacks"]},
+            "abilities": {a["id"]: self._sized(a, size, old["cast_mult"]) for a in fight["attacks"]},
         }
+
+    def _sized(self, attack, size, cast):
+        """Un coup à la mesure de la créature : portée de corps à corps, largeur et rayon au sol, temps de préparation."""
+        out = copy.deepcopy(attack)
+        out["cast_s"] *= cast
+        if out["range_m"] <= self.raw["creature_combat"]["ages"]["melee_m"]:
+            out["range_m"] *= size
+        for key in ("width_m", "radius_m"):
+            if key in out["shape"]:
+                out["shape"][key] *= size
+        return out

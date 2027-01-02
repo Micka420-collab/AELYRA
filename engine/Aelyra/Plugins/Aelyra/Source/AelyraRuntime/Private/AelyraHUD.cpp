@@ -37,11 +37,24 @@ void AAelyraHUD::DrawHUD()
 	const float Bottom = Canvas->ClipY, Middle = Canvas->ClipX / 2;
 	const FLinearColor Dim(.75f, .75f, .75f), Gilt(1, .82f, .45f);
 	const UAelyraReglages* Reglages = ULocalPlayer::GetSubsystem<UAelyraReglages>(Player->GetLocalPlayer());
-	auto Key = [Reglages](const FString& Action) { return Reglages ? Reglages->GetKeyLabel(Action) : FString(); };      // celle que la personne a choisie
+	// Celle que la personne a choisie, sur l'appareil qu'elle a en main.
+	auto Key = [Reglages, Player](const FString& Action) { return Reglages ? Reglages->GetKeyLabel(Action, Player->UsesPad()) : FString(); };
 
 	Bar(24, Bottom - 74, 280, 20, Combat->Health / FMath::Max(1.f, Combat->HealthMax), FLinearColor(.62f, .1f, .1f), FString::Printf(TEXT("Vie %.0f / %.0f"), Combat->Health, Combat->HealthMax));
 	Bar(24, Bottom - 50, 280, 16, Combat->Endurance / FMath::Max(1.f, Combat->EnduranceMax), FLinearColor(.1f, .45f, .25f), FString::Printf(TEXT("Endurance %.0f"), Combat->Endurance));
-	Bar(24, Bottom - 30, 280, 14, float(Combat->Gauge) / FMath::Max(1, Combat->GaugeMax), FLinearColor(.55f, .42f, .1f), FString::Printf(TEXT("%s  %d / %d   potions %d"), *Profile->Voie.ToString(), Combat->Gauge, Combat->GaugeMax, Combat->Potions));
+	Bar(24, Bottom - 30, 280, 14, float(Combat->Gauge) / FMath::Max(1, Combat->GaugeMax), FLinearColor(.55f, .42f, .1f), FString::Printf(TEXT("%s  %d / %d"), *Profile->Voie.ToString(), Combat->Gauge, Combat->GaugeMax));
+	const FAelyraBelt& Belt = Combat->Belt;
+	auto Sip = [&](const TCHAR* Action, FName Item, int32 Count, bool bLeft, float Ready, float Left)
+	{
+		if (Item.IsNone()) return;
+		const float Wait = Ready - Combat->ServerTime();
+		const FString Press = Key(Action), Lead = Press.IsEmpty() ? FString() : Press + TEXT(" : ");
+		const FString Rest = Wait > 0 ? FString::Printf(TEXT("  %.0f s"), Wait) : FString();
+		DrawText(FString::Printf(TEXT("%s%s x%d%s"), *Lead, *FAelyraData::ItemName(Item).ToString(), Count, *Rest), bLeft && Wait <= 0 ? FLinearColor::White : Dim, Left, Bottom - 94, GEngine->GetSmallFont());
+	};
+	Sip(TEXT("potion"), Belt.Flask, Belt.Flasks, Belt.bFlask, Belt.FlaskReady, 24);
+	Sip(TEXT("remede"), Belt.Remedy, Belt.Remedies, Belt.bRemedy, Belt.RemedyReady, 244);
+	if (!Belt.Ward.IsNone()) DrawText(FString::Printf(TEXT("Garde : %s, %.0f min"), *Belt.Ward.ToString(), FMath::CeilToFloat((Belt.WardUntil - Combat->ServerTime()) / 60)), Gilt, 24, Bottom - 112, GEngine->GetSmallFont());
 
 	float X = Middle - 5 * 92;
 	const TCHAR* Slots[] = {TEXT("technique_1"), TEXT("technique_2"), TEXT("technique_3"), TEXT("technique_4"), TEXT("technique_5"), TEXT("technique_6"), TEXT("technique_7"), TEXT("technique_8"), TEXT("voie_x"), TEXT("voie_l")};
@@ -59,15 +72,19 @@ void AAelyraHUD::DrawHUD()
 	{
 		const UAelyraCombatComponent* Theirs = Foe->GetCombat();
 		Bar(Middle - 170, 28, 340, 22, Theirs->Health / FMath::Max(1.f, Theirs->HealthMax), FLinearColor(.62f, .1f, .1f), FString::Printf(TEXT("%s  niv. %d   %.0f / %.0f"), *Foe->Title().ToString(), Theirs->Level, Theirs->Health, Theirs->HealthMax));
+		// La posture : pleine, la créature s'ouvre.
+		const bool bOpen = Theirs->IsOpen();
+		Bar(Middle - 170, 52, 340, 12, bOpen ? 1.f : Theirs->Poise / 100.f, bOpen ? FLinearColor(.95f, .8f, .35f) : FLinearColor(.3f, .42f, .5f), bOpen ? TEXT("ouverte") : FString());
 		if (Theirs->IsCasting())
 		{
 			const float Span = FMath::Max(.01f, Theirs->Casting.End - Theirs->Casting.Start);
-			Bar(Middle - 170, 52, 340, 14, (Theirs->ServerTime() - Theirs->Casting.Start) / Span, FLinearColor(.75f, .5f, .1f), TEXT("prépare un coup"));
+			Bar(Middle - 170, 66, 340, 14, (Theirs->ServerTime() - Theirs->Casting.Start) / Span, FLinearColor(.75f, .5f, .1f), TEXT("prépare un coup"));
 		}
 	}
 
 	float Y = 28;
-	Line(FString::Printf(TEXT("%s   niveau %d   %lld or"), *Body->Title().ToString(), Profile->Level, Profile->Gold), 24, Y, Gilt);
+	const FString Learned = Profile->PointsNext ? FString::Printf(TEXT(" (%d / %d)"), Profile->Points, Profile->PointsNext) : FString();
+	Line(FString::Printf(TEXT("%s   niveau %d%s   %lld or"), *Body->Title().ToString(), Profile->Level, *Learned, Profile->Gold), 24, Y, Gilt);
 	for (const FAelyraQuestView& Quest : Profile->Journal())
 	{
 		if (Quest.Status != EAelyraQuestStatus::Active) continue;
@@ -82,10 +99,13 @@ void AAelyraHUD::DrawHUD()
 		const UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
 		const UAelyraInteractableComponent* Thing = Zone ? Zone->FindThing(Profile->With) : nullptr;
 		DrawRect(FLinearColor(0, 0, 0, .6f), Middle - 330, Y - 10, 660, 210);
+		int32 Row = 0;                                           // une réponse se choisit avec la touche de la technique du même rang
+		auto Answers = [&] { for (const FAelyraEntry& Entry : Player->Entries()) Line(FString::Printf(TEXT("%s : %s"), *(Row < 8 ? Key(Slots[Row++]) : FString()), *Entry.Label.ToString()), Middle - 300, Y, Gilt); };
 		if (Thing && Thing->Kind == EAelyraKind::Chest)
 		{
 			Line(TEXT("Ton coffre"), Middle - 310, Y, Gilt, 1.2f);
 			Line(FString::Printf(TEXT("%lld or déposé, %d objets"), Profile->Account, Profile->Vault.Num()), Middle - 310, Y);
+			Answers();
 			for (const FAelyraStack& Stack : Profile->Vault) Line(FString::Printf(TEXT("%s x%lld"), *FAelyraData::ItemName(Stack.Item).ToString(), Stack.Count), Middle - 300, Y, Dim);
 		}
 		else
@@ -93,8 +113,7 @@ void AAelyraHUD::DrawHUD()
 			if (Thing) Line(Thing->Title().ToString(), Middle - 310, Y, Gilt, 1.2f);
 			for (const FAelyraTopic& Topic : Profile->Talk())
 				for (const FAelyraLine& Said : Topic.Lines) Line(Said.Text.ToString(), Middle - 310, Y);
-			int32 Row = 0;                                       // une réponse se choisit avec la touche de la technique du même rang
-			for (const FAelyraEntry& Entry : Player->Entries()) Line(FString::Printf(TEXT("%s : %s"), *(Row < 8 ? Key(Slots[Row++]) : FString()), *Entry.Label.ToString()), Middle - 300, Y, Gilt);
+			Answers();
 		}
 		Line(FString::Printf(TEXT("%s : fermer"), *Key(TEXT("interagir"))), Middle - 310, Y, Dim);
 	}

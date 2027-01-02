@@ -122,6 +122,8 @@ def qm(e):
                 r = reseau_agent(vmid, {'execute': 'guest-' + A[0]}, 5)
                 return print(json.dumps(r))
             if A[0] == 'network-get-interfaces':
+                if (Path(os.environ['FAUX_PVE']) / 'sans-dhcp').exists() and vm['ipconfig0'] == 'ip=dhcp':
+                    return print(json.dumps([{'name': 'eth0', 'ip-addresses': [{'ip-address-type': 'ipv6', 'ip-address': '2001:db8::1'}]}]))
                 return print(json.dumps([{'name': 'lo', 'ip-addresses': [{'ip-address-type': 'ipv4', 'ip-address': '127.0.0.1'}]},
                                          {'name': 'eth0', 'ip-addresses': [{'ip-address-type': 'ipv4', 'ip-address': f'192.0.2.{int(vmid) % 250}'}]}]))
             return None
@@ -182,6 +184,10 @@ def qm(e):
         if VRAIE:
             allume(vmid, vm)
         vm['_etat'] = 'running'
+    elif verbe == 'reboot':
+        options(A, {'timeout'})
+        if vm['_etat'] != 'running':
+            non(f'VM {vmid} not running')
     elif verbe in ('stop', 'shutdown'):
         options(A, {'timeout', 'forceStop'} if verbe == 'shutdown' else set())
         if VRAIE:

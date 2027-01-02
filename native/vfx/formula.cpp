@@ -25,6 +25,7 @@ const int MAX_STACK = 24;
 const int MAX_NEST = 24;    // parenthèses
 
 float finite(float x) { return std::isfinite(x) ? x : 0.f; }
+float bounded(float x) { return std::fabs(x) <= FAR_OUT ? x : std::isfinite(x) ? std::copysign(FAR_OUT, x) : 0.f; }
 float fract(float x) { return x - std::floor(x); }
 
 int arity(uint8_t code) {
@@ -212,7 +213,10 @@ bool FormulaBook::compile(const std::string& text, const Macros& macros, Formula
         depth += 1 - arity(o.code);
         if (depth > MAX_STACK || depth < 1) { error = "formule trop profonde"; return false; }
     }
-    if (code.size() == 1 && code[0].code == PUSH) { out = Formula(); out.value = code[0].value; return true; }
+    if (code.size() == 1 && code[0].code == PUSH) {
+        if (std::fabs(code[0].value) > FAR_OUT) { error = "est une valeur démesurée"; return false; }
+        out = Formula(); out.value = code[0].value; return true;
+    }
     out.first = static_cast<uint32_t>(ops_.size());
     out.count = static_cast<uint16_t>(code.size());
     out.value = 0;
@@ -236,7 +240,7 @@ float FormulaBook::eval(const Formula& f, const float* vars) const {
         else if (op->code == LOAD) stack[top++] = vars[op->arg];
         else { top -= arity(op->code); stack[top] = finite(apply(op->code, stack + top)); ++top; }
     }
-    return finite(stack[0]);
+    return bounded(stack[0]);
 }
 
 }  // namespace vfx

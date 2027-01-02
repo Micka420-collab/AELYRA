@@ -1,0 +1,41 @@
+{
+  "mission": "Les déplacements et les combats en C++ dans Unreal",
+  "priorite": 3,
+  "responsable": "Programmer mouvements et combats en C++",
+  "etat": "Testé avec limitations",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Zone validation"
+    },
+    {
+      "page": "docs/production/JEU_UNREAL.md",
+      "dit": "100 joueurs et 300 créatures demandent 0,8 ms par pas en médiane"
+    },
+    {
+      "moteur": "logs/orea/Plugin-Aelyra.json",
+      "le": "2027-01-02"
+    }
+  ],
+  "limites": [
+    "Les 46 gestes sont calculés et joués sur un vrai squelette d'Unreal, mais sur le mannequin d'essai du moteur : aucun des cinq héros n'y est encore.",
+    "Aucun effet, aucun son et aucune cape ne sont branchés.",
+    "Près d'un mur, une arme longue y entre encore sur 2 images sur 100 pendant un coup, contre 21 sans la règle.",
+    "L'outil qui branche le module dans la copie du jeu est prêt, mais n'a pas encore été joué sur le quai : les essais tournent sur un sol d'essai.",
+    "Rien n'est enregistré sur disque, comme décidé."
+  ],
+  "suite": [
+    "Jouer les combats sur le vrai quai d'Oréa, avec des captures du jeu et des mesures.",
+    "Animer les capes avec le tissu des modèles, sans qu'elles traversent les jambes.",
+    "Brancher l'arbre de compétences quand il sera dans main."
+  ],
+  "dossiers": [
+    "native/zone",
+    "tools/zone",
+    "tests/zone",
+    "engine/Aelyra",
+    "tools/unreal",
+    "tests/unreal",
+    "docs/production/JEU_UNREAL.md"
+  ]
+}

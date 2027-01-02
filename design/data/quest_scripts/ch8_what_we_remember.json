@@ -7,10 +7,10 @@
       "journal": "main",
       "chapter": "ch8_what_we_remember",
       "opens_week": 40,
-      "summary": "Dans le ciel d’Oréa, huit étoiles ne se lèvent pas, ne se couchent pas et n’éclairent plus. Désastride les étudie depuis trente ans. Puis des gens de Halmyre sont montés prendre l’air. Ils ont levé la tête, et ils les ont appelées par leur nom.",
+      "summary": "Dans le ciel d’Oréa, huit étoiles ne se lèvent pas, ne se couchent pas et n’éclairent plus. Désastride les étudie depuis trente ans. Puis des gens de Halmyre ont passé leur première nuit en haut. Ils ont levé la tête, et ils les ont appelées par leur nom.",
       "summary_after": [
         {
-          "text": "Les étoiles mortes sont huit balises, une par cité. Elles servaient à se retrouver dans le noir, et à se dire bonsoir. Sept se sont rallumées. Celle d’Oréa résiste."
+          "text": "Les étoiles mortes sont huit balises, une par cité. Elles servaient à se retrouver dans le noir, et à se dire bonsoir. Ce soir-là, sept se sont rallumées. Celle d’Oréa a résisté."
         }
       ],
       "fallback": "Désastride observe toutes les nuits. Le ciel se rallume une deuxième fois pour qui arrive après.",
@@ -24,6 +24,7 @@
           "objective": "Retrouver Désastride à sa lunette",
           "dialogue": [
             {"id": "l01", "speaker": "nacre", "text": "Huit étoiles immobiles et éteintes. J’ai écrit onze livres dessus. Onze. Et depuis ce matin, je sais qu’ils sont tous faux."},
+            {"id": "l05", "speaker": "nacre", "text": "Immobiles, tant qu’on marchait du même pas. Depuis l’arrêt, quatre d’entre elles tournent. J’ai noté : « dérive de la lunette ». C’était nous, la dérive."},
             {"id": "l02", "speaker": "nacre", "text": "J’avais monté ta vitre de Cindre sur ma lunette. La bulle fait voir un peu à côté. Et à côté, c’est évident : ce sont des lampes.", "when": {"flag": ["glass_nacre"]}},
             {"id": "l03", "speaker": "nacre", "text": "Tu as tenu la première garde, devant la porte. Alors tu sais ce que vaut une petite lumière, vers trois heures du matin.", "when": {"flag": ["relay_watch"]}},
             {"id": "l04", "speaker": "nacre", "text": "Tu as tenu la liste toute une nuit, pour qu’il n’y ait pas de trou. J’ai une liste, moi aussi. Huit lignes. Que des trous.", "when": {"flag": ["relay_quay"]}}
@@ -36,7 +37,7 @@
           "npc_id": "ovelle",
           "objective": "Écouter Bercelaine lire le ciel",
           "dialogue": [
-            {"id": "l01", "speaker": "ovelle", "text": "Oh, vous les avez gardées ! Là, c’est la lampe d’Ostrelle. Là, Cindre. Et celle-ci, c’est la vôtre. Elle est éteinte. Vous êtes brouillés avec tout le monde ?"},
+            {"id": "l01", "speaker": "ovelle", "text": "Oh, vous les avez gardées ! Là, c’est la lampe d’Ostrelle. Là, Cindre. Et celle-ci, c’est la vôtre. Toutes éteintes. Vous êtes brouillés avec tout le monde ?"},
             {"id": "l02", "speaker": "narrator", "text": "Chaque cité avait planté une balise sur le dos de son {titan}. Pour se retrouver dans le noir. Pour se dire bonsoir."}
           ]
         },
@@ -51,7 +52,7 @@
             {"id": "l02", "speaker": "narrator", "text": "Cindre : « C’était donc ça. On l’avait prise pour une cheminée. Elle n’a jamais voulu tirer. »"},
             {"id": "l03", "speaker": "narrator", "text": "Tessane : « Elle est au milieu de la table depuis toujours. On posait le sel dessus. »"},
             {"id": "l04", "speaker": "narrator", "text": "Iléane s’en servait pour caler une porte. Aumelin s’en servait de banc, pour deux."},
-            {"id": "l05", "speaker": "narrator", "text": "Vesperine : « La nôtre ? Elle est allumée. On l’allume tous les soirs. Personne ne nous a dit que la vitre était sale. »"}
+            {"id": "l05", "speaker": "narrator", "text": "Vesperine : « L’éteindre ? On n’a jamais su lâcher quoi que ce soit. On l’allume tous les soirs. Personne ne nous a dit que la vitre était sale. »"}
           ]
         },
         {
@@ -112,7 +113,7 @@
       "chapter": "ch8_what_we_remember",
       "opens_week": 40,
       "summary": "Au-dessus de la Crête des Astres, trois signaux reviennent chaque nuit dans le même ordre. Désastride n’a plus qu’une page dans son cahier. Elle ne peut en consigner qu’un seul.",
-      "fallback": "Désastride décrit les trois signaux à qui arrive par temps couvert.",
+      "fallback": "Désastride décrit les trois signaux à qui arrive par temps couvert, ou trop tard pour le premier.",
       "failure": "Une chute ramène au camp de Désastride.",
       "steps": [
         {
@@ -269,7 +270,7 @@
           "text": "Il y a huit cents ans, Oréa a menti : « Relève faite. Tout va bien. » Les six autres cités ont éteint leurs lampes. Elles n’avaient pas oublié Halmyre. On leur avait dit que c’était réglé."
         }
       ],
-      "group_target": 2,
+      "group_target": 3,
       "fallback": "Désastride monte avec toi après deux chutes. La rencontre s’adapte à une seule personne.",
       "failure": "Une chute ramène au pied de la tour. Les étages parcourus restent ouverts.",
       "steps": [
@@ -319,7 +320,9 @@
           "objective": "Lire le dernier message d’Oréa",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "« Relève faite. Tout va bien. Éteignez vos lampes. »"},
-            {"id": "l02", "speaker": "narrator", "text": "Tu connais cette écriture. La fondatrice a si fort appuyé sur le mot « bien » que la plume s’est cassée dessus.", "when": {"voie": ["Kwang"]}},
+            {"id": "l02", "speaker": "toumandre", "text": "C’est l’écriture de la fondatrice. Je l’ai copiée cent fois, en punition. Elle a tellement appuyé sur « bien » que la plume s’est cassée.", "when": {"voie": ["Kwang"]}},
+            {"id": "l04", "speaker": "voltebrise", "text": "« Tout va bien. » C’est ce qu’on dit quand on a reçu l’ordre de se taire. J’ai reconnu la musique.", "when": {"voie": ["Yin"]}},
+            {"id": "l05", "speaker": "arpemonde", "text": "« Bien. » En appuyant très fort. Comme « rien », sur ma carte. … C’est la même main.", "when": {"voie": ["Voyageur"]}},
             {"id": "l03", "speaker": "nacre", "text": "C’était faux. Et les six autres l’ont cru. Elles n’ont pas oublié Halmyre. On leur a dit que c’était fait, et elles ont soufflé leurs lampes."}
           ]
         },
@@ -360,7 +363,7 @@
           "objective": "Attendre la première réponse",
           "scene_moment": "Nuit",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Une heure de noir. Puis Vesperine, la dernière du cercle, répond la première. Un éclat long, deux brefs. Désastride cherche dans le vieux cahier."},
+            {"id": "l01", "speaker": "narrator", "text": "Une heure de noir. Puis Vesperine, qui ferme la marche, répond la première. Un éclat long, deux brefs. Désastride cherche dans le vieux cahier."},
             {"id": "l02", "speaker": "nacre", "text": "C’est « bonsoir ». … C’est tout. C’est juste « bonsoir »."}
           ]
         }
@@ -371,7 +374,7 @@
       "journal": "side",
       "chapter": "ch8_what_we_remember",
       "opens_week": 43,
-      "summary": "L’Ordre de la Foudre a menti à six cités, et la preuve brille en haut de la crête. Estocandre pourrait le dissoudre. Elle préfère faire ce que la fondatrice n’a pas su faire : écrire à temps.",
+      "summary": "L’Ordre de la Foudre a menti à six cités, et la preuve brille en haut de la crête. Estocandre pourrait le dissoudre. Toumandre pourrait partir. Ils préfèrent faire ce que la fondatrice n’a pas su faire : écrire à temps.",
       "when": {"voie": ["Kwang"]},
       "fallback": "Changer de voie met la quête en pause sans la perdre.",
       "failure": "Un assaut perdu recommence. Estocandre ne compte toujours pas les points.",
@@ -385,7 +388,8 @@
           "dialogue": [
             {"id": "l01", "speaker": "ondree", "text": "« Tout va bien. » De la main de notre fondatrice. Mes élèves m’ont demandé si l’Ordre existait encore. J’ai répondu : demain, sept heures, comme d’habitude."},
             {"id": "l02", "speaker": "ondree", "text": "Tu lui avais répondu : « Relève prise. » Son portrait est dans la cuisine, maintenant. Les élèves lui disent bonjour. Elle a l’air moins raide.", "when": {"flag": ["page_relief"]}},
-            {"id": "l03", "speaker": "ondree", "text": "Tu lui avais répondu que nous aurions attendu quarante jours, nous aussi. C’est vrai. Et le quarante et unième ? J’y pense toutes les nuits.", "when": {"flag": ["page_forty"]}}
+            {"id": "l03", "speaker": "ondree", "text": "Tu lui avais répondu que nous aurions attendu quarante jours, nous aussi. C’est vrai. Et le quarante et unième ? J’y pense toutes les nuits.", "when": {"flag": ["page_forty"]}},
+            {"id": "l04", "speaker": "toumandre", "text": "Moi, ils m’ont demandé si je restais. J’ai dit que je finissais l’escalier."}
           ]
         },
         {
@@ -404,10 +408,10 @@
           "id": "bout",
           "kind": "fight",
           "zone_id": "orea_refuge",
-          "npc_id": "ondree",
-          "objective": "Croiser le fer avec Estocandre, comme au premier jour",
+          "npc_id": "toumandre",
+          "objective": "Croiser le fer avec Toumandre, pour de bon",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Cette fois, elle ne cherche pas à savoir si tu tiens debout. Elle s’appuie sur ta garde, de tout son poids, une seconde. Tu tiens."}
+            {"id": "l01", "speaker": "narrator", "text": "Toute l’année, il a retenu ses coups. Ce matin, il ne retient plus rien. À la fin, il s’appuie sur toi, de tout son poids, une seconde. Tu tiens."}
           ]
         },
         {
@@ -415,9 +419,10 @@
           "kind": "choice",
           "zone_id": "orea_refuge",
           "npc_id": "ondree",
-          "objective": "Écrire la dernière ligne",
+          "objective": "Écrire ce qui manque",
           "dialogue": [
-            {"id": "l01", "speaker": "ondree", "text": "Une lettre pour qui portera l’éclair après nous. J’ai écrit « Bonjour », et je bloque depuis mardi. Fais-moi la fin."}
+            {"id": "l01", "speaker": "ondree", "text": "Une lettre pour qui portera l’éclair après nous. J’ai écrit « Bonjour », et je bloque depuis mardi."},
+            {"id": "l02", "speaker": "toumandre", "text": "Moi, j’ai écrit « Cordialement ». Il ne manque que le milieu."}
           ],
           "options": [
             {
@@ -425,7 +430,8 @@
               "label": "« Si tu sais faire mieux, n’attends pas notre permission. »",
               "sets": ["letter_better"],
               "reply": [
-                {"id": "r01", "speaker": "ondree", "text": "Notre permission. Huit cents ans qu’on attendait la sienne. … Je date, je signe, et sur l’enveloppe je mets : « À ouvrir avant. »"}
+                {"id": "r01", "speaker": "ondree", "text": "Notre permission. Huit cents ans qu’on attendait la sienne. … Je date, je signe, et sur l’enveloppe je mets : « À ouvrir avant. »"},
+                {"id": "r02", "speaker": "toumandre", "text": "« N’attends pas. » Dans un Ordre qui retient. … Il va falloir repeindre."}
               ]
             },
             {
@@ -433,7 +439,8 @@
               "label": "« On a fait de notre mieux. Il reste de la soupe. »",
               "sets": ["letter_soup"],
               "reply": [
-                {"id": "r01", "speaker": "ondree", "text": "Dans quel état, la soupe ? … Non, laisse. C’est la première phrase de l’Ordre qui donne envie de pousser la porte."}
+                {"id": "r01", "speaker": "ondree", "text": "Dans quel état, la soupe ? … Non, laisse. C’est la première phrase de l’Ordre qui donne envie de pousser la porte."},
+                {"id": "r02", "speaker": "toumandre", "text": "J’ai fini l’escalier. Je fais la soupe."}
               ]
             }
           ]
@@ -445,7 +452,7 @@
       "journal": "side",
       "chapter": "ch8_what_we_remember",
       "opens_week": 43,
-      "summary": "Les {titans} revoient les lampes des autres. Et la nuit, pour la première fois en huit cents ans, leur chanson n’a plus de trou. Taisebrise a peur de ce qui vient après une chanson finie.",
+      "summary": "Les {titans} revoient les lampes des autres. Et la nuit, pour la première fois en huit cents ans, leur chanson n’a plus de trou. Taisebrise a peur de ce qui vient après une chanson finie. Voltebrise, elle, recompte les notes.",
       "when": {"voie": ["Yin"]},
       "fallback": "Changer de voie met la quête en pause sans la perdre.",
       "failure": "Une chute des mâts ramène au dernier palier, sans perte.",
@@ -460,7 +467,8 @@
           "dialogue": [
             {"id": "l01", "speaker": "alizee", "text": "Huit notes. Huit. J’ai compté sur mes doigts, comme une débutante. Il ne manque personne. Et moi, je ne sais plus quoi enseigner."},
             {"id": "l02", "speaker": "alizee", "text": "À Cindre, tu avais dit : « Elle est fatiguée de compter. » Écoute-la, cette nuit. Elle ne compte plus. Elle chante faux. C’est merveilleux.", "when": {"flag": ["voice_tired"]}},
-            {"id": "l03", "speaker": "alizee", "text": "À Cindre, tu avais dit qu’on lui racontait une histoire pour qu’elle dorme. Elles se la racontent toutes, maintenant. Elle est très longue.", "when": {"flag": ["voice_story"]}}
+            {"id": "l03", "speaker": "alizee", "text": "À Cindre, tu avais dit qu’on lui racontait une histoire pour qu’elle dorme. Elles se la racontent toutes, maintenant. Elle est très longue.", "when": {"flag": ["voice_story"]}},
+            {"id": "l04", "speaker": "voltebrise", "text": "J’en ai compté neuf. Taisebrise dit huit. Alors je me suis trompée. … Tu vois ? Je le dis sans mourir."}
           ]
         },
         {
@@ -480,10 +488,11 @@
           "id": "dance",
           "kind": "interact",
           "zone_id": "orea_heights",
-          "objective": "Danser dans ce silence",
+          "npc_id": "voltebrise",
+          "objective": "Danser dans ce silence avec Voltebrise",
           "scene_moment": "Nuit",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Pas de vent, pas de voix, rien à traduire. Tu danses quand même. C’est la première fois que personne n’en a besoin."}
+            {"id": "l01", "speaker": "narrator", "text": "Pas de vent, pas de voix, rien à traduire. Voltebrise danse quand même, et te tend la main. C’est la première fois que personne n’en a besoin."}
           ]
         },
         {
@@ -493,7 +502,8 @@
           "npc_id": "alizee",
           "objective": "Nommer ce silence",
           "dialogue": [
-            {"id": "l01", "speaker": "alizee", "text": "Je leur ai appris un silence qui cachait. Toi, un silence qui écoute. Et celui-ci ? Il me faut un mot pour le tableau."}
+            {"id": "l01", "speaker": "alizee", "text": "J’ai appris aux petites un silence qui cache. Ensuite, un silence qui écoute. Et celui-ci ? Il me faut un mot pour le tableau."},
+            {"id": "l02", "speaker": "voltebrise", "text": "Ne me regarde pas. Je me suis tue toute ma vie. Je ne suis pas objective."}
           ],
           "options": [
             {
@@ -501,7 +511,8 @@
               "label": "« Le repos. »",
               "sets": ["silence_rest"],
               "reply": [
-                {"id": "r01", "speaker": "alizee", "text": "Le repos. Je l’inscris au programme, entre l’équilibre et les sauts. Je donnerai le cours moi-même. Assise."}
+                {"id": "r01", "speaker": "alizee", "text": "Le repos. Je l’inscris au programme, entre l’équilibre et les sauts. Je donnerai le cours moi-même. Assise."},
+                {"id": "r02", "speaker": "voltebrise", "text": "« Le repos. » Un an que j’apprends à parler, et le dernier mot, c’est de se taire. … D’accord. Celui-là, je l’aime bien."}
               ]
             },
             {
@@ -509,7 +520,8 @@
               "label": "Ne pas lui donner de nom, et le garder encore un peu",
               "sets": ["silence_unnamed"],
               "reply": [
-                {"id": "r01", "speaker": "narrator", "text": "Taisebrise ouvre la bouche, puis la referme. Vous restez là-haut, sans un mot, jusqu’à ce que le jour vienne demander ce que vous faites."}
+                {"id": "r01", "speaker": "narrator", "text": "Taisebrise ouvre la bouche, puis la referme. Vous restez là-haut, sans un mot, jusqu’à ce que le jour vienne demander ce que vous faites."},
+                {"id": "r02", "speaker": "voltebrise", "text": "Il fait jour. … Pas de nom, alors ? Tant mieux. Personne ne pourra l’enseigner de travers."}
               ]
             }
           ]
@@ -521,7 +533,7 @@
       "journal": "side",
       "chapter": "ch8_what_we_remember",
       "opens_week": 43,
-      "summary": "À une heure de marche du pont, il y a une petite maison, avec une chaise devant la fenêtre. De cette fenêtre, on voit le brouillard. On entend aussi, très bien, quelqu’un qui crie.",
+      "summary": "À une heure de marche du pont, il y a une petite maison, avec une chaise devant la fenêtre. De cette fenêtre, on voit le brouillard, et l’on entend très bien quelqu’un crier. Arpemonde est devant la porte depuis ce matin. Il n’ose pas.",
       "when": {"voie": ["Voyageur"]},
       "fallback": "Changer de voie met la quête en pause sans la perdre.",
       "failure": "Une chute ramène à la culée du pont.",
@@ -531,23 +543,26 @@
           "kind": "talk",
           "zone_id": "ostrelle",
           "npc_id": "tiberon",
-          "objective": "Pousser la porte avec Cartemond",
+          "objective": "Pousser la porte avec Cartemond et Arpemonde",
           "dialogue": [
-            {"id": "l01", "speaker": "tiberon", "text": "La maison d’Enjamonde. Ne touchez à… Non. Touchez. C’est chez vous."},
+            {"id": "l01", "speaker": "tiberon", "text": "La maison d’Enjamonde. Ne touchez à… Non. Touchez, Arpemonde. C’est chez vous."},
             {"id": "l02", "speaker": "tiberon", "text": "Rappeloin annonce les passages, à présent. Il a crié votre nom avant même que l’on vous voie. Il dit qu’il s’entraîne.", "when": {"flag": ["bridge_open"]}},
-            {"id": "l03", "speaker": "tiberon", "text": "Personne ne nous a vus passer. Rappeloin a crié exprès. Il fait cela remarquablement. J’ai encore les oreilles qui sifflent.", "when": {"flag": ["bridge_hidden"]}}
+            {"id": "l03", "speaker": "tiberon", "text": "Personne ne nous a vus passer. Rappeloin a crié exprès. Il fait cela remarquablement. J’ai encore les oreilles qui sifflent.", "when": {"flag": ["bridge_hidden"]}},
+            {"id": "l04", "speaker": "arpemonde", "text": "Je l’ai cherchée sur douze cartes. Elle était à une heure de marche du pont. … Tu peux pousser la porte ? J’ai les mains froides."}
           ]
         },
         {
           "id": "house",
           "kind": "search",
           "zone_id": "ostrelle",
+          "npc_id": "arpemonde",
           "objective": "Fouiller la maison",
           "count": 3,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Une chaise, une longue-vue, deux tasses. Elle préparait la deuxième tous les matins, au cas où le brouillard se lèverait."},
             {"id": "l02", "speaker": "narrator", "text": "Un carnet de cris. Elle les a tous notés, avec des étoiles. « Mardi. Très bon. Un peu long sur la fin. » Quarante ans de cris."},
-            {"id": "l03", "speaker": "narrator", "text": "Au mur, une carte. Huit cités, un pont. Et, plus loin que la porte de Halmyre, là où les cartes s’arrêtent, deux mots : « Ici, quelqu’un. »"}
+            {"id": "l03", "speaker": "narrator", "text": "Au mur, une carte. Huit cités, un pont. Et, plus loin que la porte de Halmyre, là où les cartes s’arrêtent, deux mots : « Ici, quelqu’un. »"},
+            {"id": "l04", "speaker": "arpemonde", "text": "« Rien », en appuyant très fort. « Ici, quelqu’un », à peine appuyé. … Je préfère la deuxième écriture."}
           ]
         },
         {
@@ -568,15 +583,17 @@
           "npc_id": "tiberon",
           "objective": "Signer la carte",
           "dialogue": [
-            {"id": "l01", "speaker": "tiberon", "text": "Il ne manque que la signature. Huit siècles de cartes fausses, dans votre famille, et voici la première qui ne cache rien."}
+            {"id": "l01", "speaker": "tiberon", "text": "Il ne manque que la signature. Huit siècles de cartes fausses, dans la famille d’Arpemonde, et voici la première qui ne cache rien."},
+            {"id": "l02", "speaker": "arpemonde", "text": "J’ai le fusain, et je tremble. Ça ferait une côte de plus. Fais-le, toi. Tu as une belle écriture, et aucun ancêtre dans l’affaire."}
           ],
           "options": [
             {
               "id": "sign_ysoline",
-              "label": "Écrire « Enjamonde », et ton nom dessous",
+              "label": "Écrire « Enjamonde », et vos deux noms dessous",
               "sets": ["map_ysoline"],
               "reply": [
-                {"id": "r01", "speaker": "tiberon", "text": "Dessous ! Dans votre famille, on signe toujours par-dessus. … Je la prête. Vous m’entendez ? Moi, Cartemond Jamaipli, je la prête."}
+                {"id": "r01", "speaker": "tiberon", "text": "Dessous ! Dans cette famille, on signe toujours par-dessus. … Je la prête. Vous m’entendez ? Moi, Cartemond Jamaipli, je la prête."},
+                {"id": "r02", "speaker": "arpemonde", "text": "C’est la première fois que je signe une carte sans m’excuser."}
               ]
             },
             {
@@ -584,7 +601,8 @@
               "label": "Laisser le coin vide, pour qui ira voir",
               "sets": ["map_open"],
               "reply": [
-                {"id": "r01", "speaker": "tiberon", "text": "« Ici, quelqu’un. » Et une place pour le nom de qui ira frapper à la porte. Je ne me sens pas bien. C’est trop beau. Tenez le cadre."}
+                {"id": "r01", "speaker": "tiberon", "text": "« Ici, quelqu’un. » Et une place pour le nom de qui ira frapper à la porte. Je ne me sens pas bien. C’est trop beau. Tenez le cadre."},
+                {"id": "r02", "speaker": "arpemonde", "text": "Un coin vide, et pas le mot « rien ». Ma grand-mère aurait pleuré. Moi, c’est le fusain."}
               ]
             }
           ]
@@ -700,7 +718,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "idran", "text": "Le huitième siège était tourné vers le mur. Je l’ai retourné moi-même. Il n’a même pas grincé. C’est ce qui m’a fait le plus de peine."},
             {"id": "l02", "speaker": "idran", "text": "Cindre envoie l’ancien garde qui a signé la millième ligne. Il ne sait plus pourquoi il a signé. Il dit qu’il devait avoir une bonne raison.", "when": {"flag": ["hands_guard"]}},
-            {"id": "l03", "speaker": "idran", "text": "Au registre de Cindre, la millième ligne est la tienne. Je raconte ton souvenir à qui le demande. On me le demande souvent.", "when": {"flag": ["hands_self"]}}
+            {"id": "l03", "speaker": "idran", "text": "Au registre de Cindre, la millième ligne est la tienne. Ton souvenir, je le garde au chaud. Tu me le redemandes quand tu veux. Je ne l’embellis presque pas.", "when": {"flag": ["hands_self"]}}
           ]
         },
         {
@@ -711,6 +729,7 @@
           "count": 5,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Iléane envoie son portier, qui vérifie les gonds. Aumelin envoie deux personnes, qui se tiennent la main et demandent une seule chaise."},
+            {"id": "l15", "speaker": "narrator", "text": "Ostrelle arrive à l’heure. Tessane apporte sa vaisselle. Vesperine tient la porte à tout le monde. Cindre pose une marmite au milieu de la table."},
             {"id": "l02", "speaker": "suzon", "text": "Vous aviez bu la tasse de trop, un matin. Alors maintenant, on en pose deux de trop. On ne sait jamais. Vous aviez l’air d’avoir soif.", "when": {"flag": ["extra_drunk"]}},
             {"id": "l03", "speaker": "basile", "text": "Vous aviez laissé une tasse pleine, pour quelqu’un. On la refait tous les matins. Elle est encore chaude. Tasselise l’a apportée.", "when": {"flag": ["extra_kept"]}},
             {"id": "l04", "speaker": "zelie", "text": "Je viens à pied, par le pont. Il y avait un pont ! Trois cents ans qu’on fait le détour, et un monsieur a crié mon nom à l’arrivée.", "when": {"flag": ["bridge_open"]}},
@@ -898,7 +917,7 @@
           "objective": "Demander des nouvelles des Scellés",
           "dialogue": [
             {"id": "l01", "speaker": "severin", "text": "Je monte la garde avec Allumain. Il parle en dormant. « Ils arrivent, ils arrivent. » Je lui réponds : « Je suis là. » Et il se tait.", "when": {"flag": ["severin_watch"]}},
-            {"id": "l02", "speaker": "severin", "text": "J’ai lu le livre aux petits de Halmyre. Ils connaissaient la fin mieux que moi. Ils ont corrigé ma prononciation.", "when": {"flag": ["severin_reads"]}},
+            {"id": "l02", "speaker": "severin", "text": "Les petits de Halmyre ont eu tout le livre, à voix haute. Ils connaissaient la fin mieux que moi. Ils ont corrigé ma prononciation.", "when": {"flag": ["severin_reads"]}},
             {"id": "l03", "speaker": "severin", "text": "Les Scellés, c’est terminé. Nous étions cinq, et deux dormaient pendant les réunions. Le sceau noir tient une pile de papiers."}
           ]
         },
@@ -1066,7 +1085,7 @@
           "npc_id": "maro",
           "objective": "Décider de ce que deviendra le métal",
           "dialogue": [
-            {"id": "l01", "speaker": "maro", "text": "Huit cents ans de cuivre, et plus personne à attacher. J’en fais quoi ? Et ne me dis pas : un souvenir. J’ai déjà le dos."}
+            {"id": "l01", "speaker": "maro", "text": "Huit cents ans de cuivre, et plus personne à attacher. J’en fais quoi ? Et ne me dis pas : un souvenir. Comme souvenir, j’ai déjà mon dos."}
           ],
           "options": [
             {
@@ -1190,10 +1209,14 @@
           "scene_moment": "Nuit",
           "dialogue": [
             {"id": "l01", "speaker": "nacre", "text": "Dans le ciel : huit. Dans l’eau : neuf. J’ai recompté jusqu’à ce que ma plume se couche. Elle ne vient d’aucun {titan}. Elle vient de dessous."},
+            {"id": "l06", "speaker": "toumandre", "text": "Une lumière sans {titan}. L’Ordre n’a aucune consigne pour ça. … Tant mieux. On va devoir demander.", "when": {"voie": ["Kwang"]}},
+            {"id": "l07", "speaker": "voltebrise", "text": "Neuf. … Dans leur chanson, j’avais compté neuf notes. Personne ne m’a crue. Moi non plus.", "when": {"voie": ["Yin"]}},
+            {"id": "l08", "speaker": "arpemonde", "text": "Là où toutes les cartes de ma famille disent « rien ». … C’est un « rien » très bien éclairé.", "when": {"voie": ["Voyageur"]}},
             {"id": "l02", "speaker": "nacre", "text": "Le bout de la crête, ce rien que ton lynx regardait jusqu’à l’aube ? C’est l’endroit exact d’où on la voit le mieux.", "when": {"flag": ["lynx_followed"]}},
             {"id": "l03", "speaker": "nacre", "text": "Ton lynx était revenu les pattes trempées d’eau de mer. Il était allé voir de près. Les chats ne préviennent jamais.", "when": {"flag": ["lynx_waited"]}},
             {"id": "l04", "speaker": "nacre", "text": "Le deuxième signal, celui qui hésitait, celui qu’on n’a pas consigné ? C’était elle. J’ai barré « poussière » dans onze livres.", "when": {"flag": ["stars_steady"]}},
-            {"id": "l05", "speaker": "nacre", "text": "Le signal qui hésitait. Tu lui avais donné ma dernière page. C’était elle. Elle nous parlait depuis le début, et tu l’avais entendue.", "when": {"flag": ["stars_shy"]}}
+            {"id": "l05", "speaker": "nacre", "text": "Le signal qui hésitait. Tu lui avais donné ma dernière page. C’était elle. Elle nous parlait depuis le début, et tu l’avais entendue.", "when": {"flag": ["stars_shy"]}},
+            {"id": "l09", "speaker": "mahe", "text": "Neuf lumières, et je n’ai que huit épingles. Non, je n’en rachète pas. Pas avant de savoir où on la plante.", "when": {"flag": ["trip_sorry", "trip_next"]}}
           ]
         },
         {
@@ -1440,6 +1463,7 @@
       "spawn_budget": 4,
       "fallback": "La piste reste ouverte toute l’année. Si le Cœur a déjà trouvé quelqu’un, l’histoire se joue quand même jusqu’au bout.",
       "failure": "Une chute ramène à la dernière trace lue. La gardienne ne poursuit personne.",
+      "sets": ["first_guard_relieved"],
       "steps": [
         {
           "id": "idran",
@@ -1488,7 +1512,7 @@
           "kind": "interact",
           "zone_id": "orea_underways",
           "npc_id": "idran",
-          "objective": "Ouvrir le coffret et faire valider l’attribution",
+          "objective": "Ouvrir le coffret de la première garde",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "« Quand j’ai planté la chaîne, une écaille est tombée. Une seule, de l’intérieur. Elle bat encore. Je n’ai jamais osé la lui rendre. »"},
             {"id": "l02", "speaker": "narrator", "text": "Il n’existe qu’un Cœur. S’il est encore là, il bat au fond du coffret. S’il a déjà trouvé quelqu’un, le velours en garde la forme, et il est tiède."}
@@ -1511,7 +1535,7 @@
       "journal": "side",
       "chapter": "ch8_what_we_remember",
       "opens_week": 47,
-      "summary": "Dans la grande salle, un seul clou sert, sur cent. Gîtelain a retrouvé la liste de l’ancienne guilde : neuf noms, et une dixième ligne laissée libre. Le neuvième nom lui dit quelque chose.",
+      "summary": "Dans la grande salle, un seul clou sert, sur cent. Gîtelain a ressorti la liste de l’ancienne guilde : neuf noms, et une dixième ligne laissée libre. Depuis peu, sous la dixième, une vieille encre remonte.",
       "fallback": "La salle reste ouverte, avec ou sans guilde. Gîtelain garde le marteau.",
       "failure": "Aucun échec possible. Un clou tordu se redresse.",
       "steps": [
@@ -1524,7 +1548,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "tovan", "text": "On n’a toujours que la corne au mur. Ça impressionne. Les gens entrent, ils saluent, ils ressortent. Personne ne s’assoit.", "when": {"flag": ["hall_horn"]}},
             {"id": "l02", "speaker": "tovan", "text": "On n’a toujours que la chope tordue au mur. Tout le monde veut s’asseoir dessous. Il va falloir racheter des bancs.", "when": {"flag": ["hall_mug"]}},
-            {"id": "l03", "speaker": "tovan", "text": "Neuvième nom : « Missivelle, courrière. Chante fort. » Je me suis dit qu’il ne devait pas y en avoir deux."}
+            {"id": "l03", "speaker": "tovan", "text": "Dixième ligne. Sous « place pour qui arrivera », une encre remonte : « Missivelle, courrière. Chante fort. » Il ne doit pas y en avoir deux."}
           ]
         },
         {
@@ -1709,8 +1733,8 @@
       "id": "q_pearl_last",
       "journal": "side",
       "chapter": "ch8_what_we_remember",
-      "opens_week": 49,
-      "summary": "Depuis la relève, la porte n’hésite plus. Sur les toits de Halmyre, les nacres se décrochent et ne repoussent pas. Bastingale arme le Passe-Houle une dernière fois. Après cette marée, il n’y en aura plus jamais.",
+      "opens_week": 52,
+      "summary": "Depuis la relève, la porte n’hésite plus. Sur les toits de Halmyre, les nacres battent plus lentement à chaque marée. Bastingale arme le Passe-Houle une dernière fois : après celle-ci, il n’y en aura plus jamais.",
       "fallback": "Le Passe-Houle reste à quai jusqu’à la fin de l’année. La marée se rejoue en chronique.",
       "failure": "Une nacre qui tombe à l’eau rentre chez elle.",
       "steps": [
@@ -1769,7 +1793,7 @@
               "label": "La rendre à la mer",
               "sets": ["pearl_sea"],
               "reply": [
-                {"id": "r01", "speaker": "lisane", "text": "Elle descend. … Elle bat encore. Dix brasses. Vingt. Trente. Voilà. Quelqu’un l’a prise dans ses mains."}
+                {"id": "r01", "speaker": "lisane", "text": "Elle descend. … Tiens. Elle s’est remise à battre. Dix brasses. Vingt. Trente. Voilà. Quelqu’un l’a prise dans ses mains."}
               ]
             }
           ]
@@ -1814,7 +1838,7 @@
           "objective": "Lire l’anneau de cette année",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Sur la Grève des Mues, la plaque de l’année vient de tomber. Au bord, un anneau tout froissé. Puis un autre, large, clair, régulier."},
-            {"id": "l02", "speaker": "nyra", "text": "Large comme ma main. Elle n’en avait jamais fait un pareil. Elle a grandi. Huit cents ans qu’elle ne grandissait plus, et cette année, elle a grandi."}
+            {"id": "l02", "speaker": "nyra", "text": "Large comme ma main. Elle n’en avait pas fait un pareil depuis le tout premier. Elle a grandi. Huit cents ans qu’elle ne grandissait plus, et cette année, elle a grandi."}
           ]
         },
         {
@@ -1884,7 +1908,7 @@
           "count": 5,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "« Jour 36. J’ai raconté la bulle. La capitaine m’a crue. Elle a demandé, tout haut, qui voulait descendre. J’ai gravé mon nom la première. »"},
-            {"id": "l02", "speaker": "narrator", "text": "« Jour 37. Cent quarante noms. Le vieux Partancel a signé deux fois, pour être sûr. »"},
+            {"id": "l02", "speaker": "narrator", "text": "« Jour 37. Cent quarante noms. Le vieux Partancel a voulu signer deux fois, pour être sûr. »"},
             {"id": "l03", "speaker": "narrator", "text": "« Jour 38. Neuf cents. On prépare des sacs. Une corde, une bougie, des chaussettes. Deux tartines : une pour soi, une pour la personne qu’on relève. »"},
             {"id": "l04", "speaker": "narrator", "text": "« Jour 39. Il n’y a plus de pain, sauf dans les sacs. Personne n’y a touché. Même les petits. »"},
             {"id": "l05", "speaker": "narrator", "text": "« Jour 40. Mille neuf cent quatre-vingt-dix-neuf noms. On descend à l’aube. Il ne manque que la capitaine. Elle nous regarde dormir. »"}
@@ -1897,10 +1921,13 @@
           "npc_id": "hedra",
           "objective": "Comprendre pourquoi il n’y a pas de jour 41",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Deux mille personnes se sont réveillées avec un sac fait, sans savoir pour où."},
+            {"id": "l01", "speaker": "narrator", "text": "À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Toute une ville s’est réveillée avec un sac fait, sans savoir pour où."},
             {"id": "l02", "speaker": "hedra", "text": "Elles les ont posés derrière la porte. Au cas où cela leur reviendrait. … Et elles ont appris à leurs enfants à changer les tartines."},
             {"id": "l03", "speaker": "hedra", "text": "Mon livre dit, page quatre : « Nos ancêtres les ont oubliés. » Ils avaient tous dit oui. Tous. Il me faut une autre page quatre."},
-            {"id": "l04", "speaker": "narrator", "text": "Dans l’angle, la lettre abandonnée. Tu sais de qui elle est. Elle a pris l’épée, elle a commencé son nom, et elle a regardé les petits dormir.", "when": {"voie": ["Kwang"]}}
+            {"id": "l09", "speaker": "narrator", "text": "Celle qui les regardait dormir, tu sais où elle a fini sa garde : sous Oréa, la main dans une trace sans nom. Sermendois lui a dit : « Repos, madame. »", "when": {"flag": ["first_guard_relieved"]}},
+            {"id": "l04", "speaker": "toumandre", "text": "Une lettre, dans l’angle, à la pointe de l’épée. C’est elle. Elle a commencé à signer. Puis elle a dû regarder les petits dormir.", "when": {"voie": ["Kwang"]}},
+            {"id": "l05", "speaker": "voltebrise", "text": "Deux mille personnes ont oublié la même chose, le même matin. Et pas une n’a crié. J’entends encore le silence que ça a fait.", "when": {"voie": ["Yin"]}},
+            {"id": "l06", "speaker": "arpemonde", "text": "Deux mille sacs, et pas une seule carte. Ma grand-mère disait : un sac sans carte, c’est qu’on sait très bien où l’on va.", "when": {"voie": ["Voyageur"]}}
           ]
         },
         {
@@ -1937,7 +1964,8 @@
               "label": "La garder pour celle qui n’a pas signé",
               "sets": ["stone_open"],
               "reply": [
-                {"id": "r01", "speaker": "hedra", "text": "« Pour la capitaine, si elle change d’avis. » C’est un petit qui a trouvé la phrase. On laisse le ciseau au pied de la pierre. Le plus petit."}
+                {"id": "r01", "speaker": "hedra", "text": "« Pour la capitaine, si elle change d’avis. » C’est un petit qui a trouvé la phrase. On laisse le ciseau au pied de la pierre. Le plus petit."},
+                {"id": "r09", "speaker": "narrator", "text": "Tu ne dis rien. Elle avait changé d’avis depuis longtemps : il y a une entaille de scie sur le centième maillon, et sa main juste à côté.", "when": {"flag": ["first_guard_relieved"]}}
               ]
             }
           ]
@@ -1965,8 +1993,8 @@
           "text": "La belle voix était un coup frappé à une porte, il y a huit cents ans, et resté sans réponse. On lui a répondu. Au bout du couloir, il y a une deuxième porte, et des gens derrière, qui la tiennent fermée."
         }
       ],
-      "group_target": 2,
-      "fallback": "La rencontre s’adapte à une seule personne. Les huit cités tiennent le couloir.",
+      "group_target": 3,
+      "fallback": "Marésonée t’accompagne après deux chutes. Les huit cités tiennent le couloir.",
       "failure": "Une chute ramène au couloir des veilles. Quelqu’un a gardé ta place, et te la rend.",
       "steps": [
         {
@@ -1981,10 +2009,10 @@
             {"id": "l02", "speaker": "ilevane", "text": "Tu lui avais dit : « Attends. » Elle attend. Elle rallume sa lampe toutes les heures, pour qu’on sache qu’elle n’est pas partie.", "when": {"flag": ["ninth_wait"]}},
             {"id": "l03", "speaker": "ilevane", "text": "Tu lui avais dit : « On arrive. » Elle a répondu ce matin : « On a rangé. »", "when": {"flag": ["ninth_come"]}},
             {"id": "l04", "speaker": "ilevane", "text": "Tu lui avais dit : « Pardon. » Depuis, sa lampe est posée contre la porte. On voit la lumière passer dessous.", "when": {"flag": ["ninth_sorry"]}},
-            {"id": "l05", "speaker": "zelie", "text": "C’est l’année d’Ostrelle. Quatre mille personnes, en rang, à l’heure. J’ai prévu trois pauses, et un deuxième mur, au cas où.", "when": {"flag": ["turn_year"]}},
+            {"id": "l05", "speaker": "zelie", "text": "C’est l’année d’Ostrelle, alors c’est moi qui range les huit cités. Quatre mille personnes, en rang, à l’heure. J’ai prévu trois pauses, et un deuxième mur.", "when": {"flag": ["turn_year"]}},
             {"id": "l06", "speaker": "aurele", "text": "Huit par garde, une personne de chaque ville. Cette nuit, toutes les gardes sont venues d’un coup. Personne ne se connaît, et tout le monde se tutoie.", "when": {"flag": ["turn_mixed"]}},
             {"id": "l07", "speaker": "anselme", "text": "Un verrou, ça se ferme en deux fois. Tu l’avais vérifié pour moi, à l’écluse. Celui-ci, je vais l’ouvrir pareil. En deux fois.", "when": {"flag": ["anselme_lock"]}},
-            {"id": "l08", "speaker": "anselme", "text": "J’ai pendu une lampe tous les vingt pas. De l’autre côté du seuil aussi. On retrouve toujours le chemin, avec vingt pas.", "when": {"flag": ["anselme_lamps"]}},
+            {"id": "l08", "speaker": "anselme", "text": "J’ai pendu une lampe tous les vingt pas, jusqu’au seuil. J’en ai gardé pour l’autre côté. On retrouve toujours le chemin, avec vingt pas.", "when": {"flag": ["anselme_lamps"]}},
             {"id": "l09", "speaker": "odrel", "text": "J’ai apporté la cloche. Quand ce sera fini, je sonne. Un coup, et tout le monde rentre manger. Pas avant.", "when": {"flag": ["odrel_bell"]}},
             {"id": "l10", "speaker": "odrel", "text": "On avait fini mon travail à trois, tu te rappelles ? Là, on est quatre mille. On sera rentrés pour la soupe.", "when": {"flag": ["odrel_shared"]}},
             {"id": "l11", "speaker": "lubin", "text": "J’ai pris le sac qui était derrière la porte. Cette fois, j’ai demandé la permission. On m’a répondu : « Enfin ! »", "when": {"flag": ["stone_signed", "stone_open"]}}
@@ -2053,6 +2081,7 @@
             {"id": "l01", "speaker": "narrator", "text": "La fente se resserre, jusqu’à n’être plus qu’un trait. Au bout du couloir, il y a une deuxième porte. Fermée. De la lumière passe dessous."},
             {"id": "l02", "speaker": "narrator", "text": "Un coup, tout petit, à hauteur d’enfant. Et des souffles, derrière, beaucoup de souffles. Des gens poussent sur cette porte, pour qu’elle ne s’ouvre pas."},
             {"id": "l03", "speaker": "ilevane", "text": "Ils la tiennent. Comme nous. Depuis aussi longtemps que nous. … Contre nous."},
+            {"id": "l05", "speaker": "last_watcher", "text": "Les grands poussent. Et tout en bas, on frappe quand même, un petit coup. Soixante et un ans que j’entends quelqu’un désobéir, et j’écrivais : « Rien à signaler. »"},
             {"id": "l04", "speaker": "narrator", "text": "On ne force pas une porte derrière laquelle des gens ont peur. Mais le bois est vieux. On y perce un trou, tout juste assez large pour une lettre."}
           ]
         }
@@ -2294,7 +2323,7 @@
       "journal": "side",
       "chapter": "ch8_what_we_remember",
       "opens_week": 51,
-      "summary": "La voile de la première fête est trop usée pour remonter. Faufiline refuse de la jeter. Elle a taillé un patron dedans. Un habit par personne, cousu dans la toile qui a tout vu, et seulement cette année.",
+      "summary": "La voile de la première fête est trop usée pour remonter. Faufiline refuse de la jeter. Elle a taillé un patron dedans, et Tardemain s’occupe des boutons. Un habit par personne, cousu dans la toile qui a tout vu, et seulement cette année.",
       "fallback": "Faufiline garde ton patron épinglé jusqu’à la fin de l’année.",
       "failure": "Aucun échec possible. Un point de travers fait plus vrai.",
       "steps": [
@@ -2316,7 +2345,7 @@
           "objective": "Choisir les morceaux de toile",
           "count": 3,
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Un carré taché de cire. La lanterne qui avait une tête à tomber dans l’eau est restée accrochée là toute la nuit."},
+            {"id": "l01", "speaker": "narrator", "text": "Un carré taché de cire. La lanterne qui avait une tête à tomber dans l’eau a goutté là, deux secondes avant le treizième coup."},
             {"id": "l02", "speaker": "narrator", "text": "Un ourlet plein de sel. C’est la tempête. La voile avait claqué jusqu’au matin, toute seule, comme si elle appelait quelqu’un."},
             {"id": "l03", "speaker": "narrator", "text": "Le morceau où tu avais écrit ton nom. Il y manquait une lettre. Elle est revenue.", "when": {"flag": ["sail_own"]}},
             {"id": "l04", "speaker": "narrator", "text": "Le morceau où tu avais écrit le nom de quelqu’un. Dans le noir, l’encre brille encore un peu.", "when": {"flag": ["sail_lost"]}},
@@ -2331,7 +2360,8 @@
           "count": 2,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Tout le port passe. Seuillan coud comme il monte la garde : droit, et trop serré. Ricochel ajoute une poche secrète, et le dit à tout le monde."},
-            {"id": "l02", "speaker": "narrator", "text": "Tardemain arrive à deux heures dix. Il a taillé les boutons lui-même. Il y en a treize pour douze trous. Le treizième, on le coud à l’intérieur."}
+            {"id": "l02", "speaker": "narrator", "text": "Tardemain arrive à deux heures dix. Il a taillé les boutons lui-même. Il y en a treize pour douze trous. Le treizième, on le coud à l’intérieur."},
+            {"id": "l03", "speaker": "narrator", "text": "Cavalettre coud un point de la part de ta rue. Les voisins ont tiré au sort à qui tiendrait le fil. Tout le monde a triché.", "when": {"flag": ["home_ostrelle", "home_cindre", "home_vesperine", "home_aumelin", "home_orea"]}}
           ]
         },
         {
@@ -2372,7 +2402,7 @@
       "summary": "Toute l’année, des équipes ont remonté un mot du fond de chaque donjon. Une écriture d’enfant, une encre qui tache encore. Ricochel les a épinglés sur la porte du phare. Il en a douze. Il dit qu’il en manque un.",
       "summary_after": [
         {
-          "text": "Les douze mots venaient d’en face. Partout où l’on descendait assez bas, des enfants, de l’autre côté, nous entendaient marcher. Ils ont écrit aussi petit qu’ils pouvaient, et ils ont poussé."
+          "text": "Les douze mots venaient d’en face. Partout où l’on s’enfonçait assez loin, des enfants, de l’autre côté, nous entendaient marcher. Ils ont écrit aussi petit qu’ils pouvaient, et ils ont poussé."
         }
       ],
       "fallback": "Les mots restent épinglés à la porte du phare. Ricochel les recompte tous les soirs.",
@@ -2409,7 +2439,7 @@
           "objective": "Demander à Marésonée d’où ils viennent",
           "risk_notice": true,
           "dialogue": [
-            {"id": "l01", "speaker": "ilevane", "text": "Ils vous entendaient marcher. Chaque fois que quelqu’un descendait assez bas, ils glissaient un mot. Un seul, le plus petit possible. Pour ne pas faire peur."},
+            {"id": "l01", "speaker": "ilevane", "text": "Ils vous entendaient marcher. Chaque fois que quelqu’un allait assez loin, ils laissaient un mot. Un seul, le plus petit possible. Pour ne pas faire peur."},
             {"id": "l02", "speaker": "ilevane", "text": "Je sais ce que c’est, d’entendre marcher au-dessus. Nous, nous mettions les beaux habits. Eux, ils ont taillé un crayon."}
           ]
         },
@@ -2575,7 +2605,7 @@
             {"id": "l32", "speaker": "ondree", "text": "Notre lettre est au mur. Depuis, il y a vraiment de la soupe dans la salle d’armes. Je ne sais pas comment on en est arrivés là. C’est très bien.", "when": {"flag": ["letter_soup"]}},
             {"id": "l33", "speaker": "alizee", "text": "J’ai donné mon premier cours de repos. Elles se sont toutes endormies. J’ai mis la note la plus haute.", "when": {"flag": ["silence_rest"]}},
             {"id": "l34", "speaker": "alizee", "text": "Une petite m’a demandé comment s’appelait ce silence. J’ai mis un doigt sur ma bouche. Elle a compris. Elle est très forte.", "when": {"flag": ["silence_unnamed"]}},
-            {"id": "l35", "speaker": "tiberon", "text": "La carte est accrochée dans les huit cités. « Enjamonde, et vous dessous. » On me la demande. Je la prête. J’en suis malade de joie.", "when": {"flag": ["map_ysoline"]}},
+            {"id": "l35", "speaker": "tiberon", "text": "La carte est accrochée dans les huit cités. « Enjamonde », et vos deux noms dessous. On me la demande. Je la prête. J’en suis malade de joie.", "when": {"flag": ["map_ysoline"]}},
             {"id": "l36", "speaker": "tiberon", "text": "Le coin de la carte est toujours vide. Chaque matin, quelqu’un vient le regarder avec ses chaussures de marche. J’ai mis un crayon à côté.", "when": {"flag": ["map_open"]}},
             {"id": "l37", "speaker": "idran", "text": "La femme du Greffe a son tour. Première ligne, première année. J’ai mis une bougie. Personne d’autre n’a le droit de souffler dessus.", "when": {"flag": ["order_turn"]}},
             {"id": "l38", "speaker": "idran", "text": "Une question neuve au mur, ce matin : « Et ceux d’après, qui les attend ? » Je l’ai mise tout en haut.", "when": {"flag": ["order_questions"]}},
@@ -2625,6 +2655,42 @@
           ]
         },
         {
+          "id": "rope_storm",
+          "kind": "interact",
+          "zone_id": "orea_quay",
+          "npc_id": "toumandre",
+          "objective": "Reprendre la corde avec Toumandre",
+          "when": {"voie": ["Kwang"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "toumandre", "text": "Cette fois, mets ta main au-dessus de la mienne. On ne tire pas. … Tu sais quand."},
+            {"id": "l02", "speaker": "toumandre", "text": "Ta corde, je la lâche quand ? … Jamais ? Bon. Alors tiens la mienne aussi. Je suis lourd."}
+          ]
+        },
+        {
+          "id": "rope_wind",
+          "kind": "interact",
+          "zone_id": "orea_quay",
+          "npc_id": "voltebrise",
+          "objective": "Donner le signal à Voltebrise",
+          "when": {"voie": ["Yin"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "voltebrise", "text": "L’année dernière, sur cette corde, je disais : ne retiens rien. Cette année, c’est toi qui donnes le signal. Tout haut."},
+            {"id": "l02", "speaker": "voltebrise", "text": "Ta corde ? Je l’ai lâchée, tu sais. Tu n’as rien senti. C’est le plus beau compliment que je puisse te faire."}
+          ]
+        },
+        {
+          "id": "rope_tide",
+          "kind": "interact",
+          "zone_id": "orea_quay",
+          "npc_id": "arpemonde",
+          "objective": "Faire le nœud d’Arpemonde",
+          "when": {"voie": ["Voyageur"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "arpemonde", "text": "Fais le nœud, toi. Il dit : « Je suis là. » J’ai mis un an à le lire. Ma famille, huit cents."},
+            {"id": "l02", "speaker": "arpemonde", "text": "Si je me perds, je tire. Tu viendras ? … Par le bon côté, si possible."}
+          ]
+        },
+        {
           "id": "veil",
           "kind": "observe",
           "zone_id": "orea_quay",
@@ -2633,10 +2699,11 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "La voile monte. Treize lanternes, et trois cents autres. Il y a huit lumières dans le ciel, et neuf dans l’eau."},
             {"id": "l02", "speaker": "narrator", "text": "La cloche sonne douze coups, pour la marée haute. Puis plus rien. Tout le monde a lâché son verre pour tenir la main d’à côté."},
+            {"id": "l07", "speaker": "mahe", "text": "Tiens-moi ça. … Non. On le tient à deux."},
             {"id": "l03", "speaker": "narrator", "text": "Et le treizième. Cette fois, c’est vous qui le frappez. Tout le quai, du pied, ensemble. Sous la ville, un pied immense vous répond."},
-            {"id": "l04", "speaker": "narrator", "text": "Tu attendais ce silence. Il ne vient pas. À la place, sous tes bottes, il y a ce que tu avais juré de protéger, et qui n’a plus besoin qu’on la retienne.", "when": {"voie": ["Kwang"]}},
-            {"id": "l05", "speaker": "narrator", "text": "Le vent se lève, tiède, d’en dessous. L’année dernière, il disait presque ton prénom. Ce soir, il le dit en entier.", "when": {"voie": ["Yin"]}},
-            {"id": "l06", "speaker": "narrator", "text": "L’aiguille de ta boussole fait un tour complet, hésite, et s’arrête sur Vadrille.", "when": {"voie": ["Voyageur"]}}
+            {"id": "l04", "speaker": "narrator", "text": "Toumandre, à genoux, la main à plat, attend le silence de l’an dernier. Il ne vient pas. Alors il lâche la corde. Il n’y a plus rien à retenir.", "when": {"voie": ["Kwang"]}},
+            {"id": "l05", "speaker": "voltebrise", "text": "Ne te tais pas. Écoute quand même. … En dessous. Quelqu’un répond.", "when": {"voie": ["Yin"]}},
+            {"id": "l06", "speaker": "narrator", "text": "La boussole d’Arpemonde fait un tour complet, hésite, et s’arrête sur Vadrille. « Elle n’est pas cassée, dit-il. Elle n’a jamais montré le nord. »", "when": {"voie": ["Voyageur"]}}
           ]
         },
         {

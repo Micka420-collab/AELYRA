@@ -1,6 +1,6 @@
 // Essai du marché : tools/estate/market.py, cities.py et workshop.py rejoués ici, mêmes calculs et mêmes raisons de refus.
 // tests/interface/test_marche.py compare chaque réponse à celle du serveur de référence.
-import { compterEnvoi, resteAEnvoyer } from "../serveur.js";
+import { compterEnvoi, premiereRecette, resteAEnvoyer } from "../serveur.js";
 const JOUR = 86400, SEMAINE = 7 * JOUR, MAX = 1e9;
 const entier = (v, bas = 1, haut = MAX) => Number.isInteger(v) && v >= bas && v <= haut;
 
@@ -33,7 +33,7 @@ export default {
   // -- ce qui se vend très au-dessus de sa valeur : usual, between, over et held de Market
   habituel(v) {
     const h = this.r.habituel, i = v.objet && this.valeur.get(v.objet);
-    return i ? v.nombre * (i.price ? i.price * h.fois : h.rarete[i.rarity]) : Math.min(h.animal_max, h.animal + h.generation * (v.animal.generation - 1));
+    return i ? v.nombre * (i.price ? i.price * h.fois : h.rarete[i.rarity] + (i.tempered_gold || 0) * h.fois) : Math.min(h.animal_max, h.animal + h.generation * (v.animal.generation - 1));
   },
   echanges(jeu, paire) { return (this.s.echanges[paire] || []).filter(([a]) => a > jeu.heure() - this.r.habituel.jours * JOUR); },
   paire(v, acheteur) { return `c:${acheteur}|${this.s.personnes[v.id]}`; },
@@ -78,7 +78,7 @@ export default {
       ecurie: this.libre(), etal: this.etalage(jeu), metiers: this.metiers, animaux: this.animaux, envoi: resteAEnvoyer(jeu, this.r.envoi), relais: this.d.etat.relais };
   },
   releve(jeu) {
-    return { or: jeu.monde.or, sac: jeu.monde.sac, ville: jeu.monde.ville, conclues: this.conclues(jeu), bourse: this.bourse(jeu), ecurie: this.libre(), etal: this.etalage(jeu), metiers: this.metiers, animaux: this.animaux.map(a => a.id).sort(),
+    return { or: jeu.monde.or, niveau: jeu.monde.niveau, sac: jeu.monde.sac, ville: jeu.monde.ville, conclues: this.conclues(jeu), bourse: this.bourse(jeu), ecurie: this.libre(), etal: this.etalage(jeu), metiers: this.metiers, animaux: this.animaux.map(a => a.id).sort(),
       envoi: resteAEnvoyer(jeu, this.r.envoi), attendues: jeu.monde.ventes,
       ventes: [...this.ventes.values()].map(v => [v.id, v.objet || v.animal.id, v.nombre || 1, v.prix, v.vendeur, v.ville, this.coursier_ou(jeu, v), v.retenu]) };
   },
@@ -91,9 +91,9 @@ export default {
       const ici = jeu.monde.ville, [autre, heures] = args, fin = jeu.heure() + heures * 3600;
       this.rencontres = [...(this.rencontres || []).filter(([a, b]) => !(a === ici && b === autre) && !(a === autre && b === ici)), [ici, autre, fin]]; this.croisements[autre] = fin;
     } else if (quoi === "acheteur") {                       // quelqu'un achète une de mes ventes
-      const v = this.ventes.get(args[0]), part = Math.ceil(v.prix * this.part(jeu) / 10000), retenu = this.conclure(jeu, v, "Vadim");
-      if (retenu) jeu.monde.ventes = [...jeu.monde.ventes, { id: `t${this.s.serie}`, de: "Vadim", or: v.prix - part, arrivee: jeu.heure() + this.r.habituel.delai }];
-      this.s.conclues = [Math.floor(jeu.heure() / SEMAINE), this.conclues(jeu) + 1]; if (!retenu) jeu.monde.or += v.prix - part; this.ventes.delete(v.id); jeu.feed("finie", { id: v.id });
+      const v = this.ventes.get(args[0]), or = v.prix - Math.ceil(v.prix * this.part(jeu) / 10000), arrivee = this.conclure(jeu, v, "Vadim") ? jeu.heure() + this.r.habituel.delai : 0;
+      if (arrivee) jeu.monde.ventes = [...jeu.monde.ventes, { id: `t${this.s.serie}`, de: "Vadim", or, arrivee }]; else jeu.monde.or += or;
+      this.s.conclues = [Math.floor(jeu.heure() / SEMAINE), this.conclues(jeu) + 1]; this.ventes.delete(v.id); jeu.feed("finie", { id: v.id, or, arrivee });
     } else if (quoi === "service") this.s.service = jeu.heure();
     else return undefined;
     this.revenir(jeu);
@@ -130,7 +130,8 @@ export default {
       prendre(i.id, n(1)); this.ouvrir(jeu, { objet: i.id, nombre: n(1), prix: n(2) });
     } else if (verbe === "market.sell_animal") {
       const a = this.animaux.find(x => x.id === args[0]), vendu = [...this.ventes.values()].find(v => v.animal?.id === args[0]);
-      if (!a) return !vendu ? "Animal inconnu" : vendu.a_moi ? "Cet animal est en vente" : "Cet animal n’est pas à toi";
+      if (!a) return !vendu && !this.s.ailleurs.includes(args[0]) ? "Animal inconnu" : vendu?.a_moi ? "Cet animal est en vente" : "Cet animal n’est pas à toi";
+      if (a.relais) return "Il t’attend au relais : fais-lui d’abord une place à l’écurie ou dans un enclos";
       if (a.attend) return "Attends d’abord la naissance";
       if (a.porte) return "Retire d’abord son équipement et son apparence";
       if (a.lie) return "Il t’a suivi dans l’histoire : il ne se vend pas";
@@ -145,8 +146,8 @@ export default {
       this.fermer(jeu, v);
     } else if (verbe === "market.shop") {
       const i = this.valeur.get(args[0]);
-      if (!this.vendu(i)) return "Le marchand n’en a pas";
       if (!monde.ville) return "Il faut être dans une ville";
+      if (!this.vendu(i)) return "Le marchand n’en a pas";
       if (!entier(n(1), 1, r.achat_max)) return "Quantité invalide";
       const total = this.etalage(jeu).find(e => e.objet === i.id).prix * n(1);
       if (monde.or < total) return "Or insuffisant";
@@ -174,6 +175,7 @@ export default {
       for (const [id, q] of k.matieres) prendre(id, q * n(1));
       monde.or -= k.or * n(1); donner(k.objet, k.nombre * n(1));
       metier.faites += n(1); metier.niveau = 1 + Math.trunc(Math.sqrt(metier.faites / 5)); metier.palier = 5 * metier.niveau ** 2;
+      premiereRecette(jeu, k.id);
     } else return undefined;
     this.revenir(jeu);
     return "";
@@ -205,8 +207,9 @@ export default {
       if (jeu.monde.ville && autre) { fait("croisement", autre.id, 3); jeu.dire(`${autre.nom} touche la ville : plus de coursier depuis là-bas.`); } else jeu.dire("Aucun titan ne passe par ici.");
     };
     boite.querySelector("#acheteur").onclick = () => {
-      const v = [...this.ventes.values()].find(x => x.a_moi);
-      if (v) { fait("acheteur", v.id); jeu.dire("Une de tes ventes a trouvé preneur."); } else jeu.dire("Tu n’as rien en vente.");
+      const miennes = [...this.ventes.values()].filter(x => x.a_moi), { par_niveau, niveau_max } = this.r.envoi;
+      const v = miennes.filter(x => x.retenu <= par_niveau * niveau_max).at(-1);                  // la dernière posée, si quelqu'un peut la payer
+      if (v) fait("acheteur", v.id); else jeu.dire(miennes.length ? "Personne ne peut payer ces prix." : "Tu n’as rien en vente.");
     };
     boite.querySelector("#jour").onclick = () => jeu.avancer(JOUR);
     boite.querySelector("#quete").onclick = () => { fait("service"); jeu.dire("Le port ouvre sa bourse en entier."); };
