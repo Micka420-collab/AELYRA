@@ -80,6 +80,7 @@ struct Record {
     int level = 1;
     std::map<std::string, std::map<std::string, int>> ranks;               // classe -> technique -> rang
     std::map<std::string, std::map<std::string, std::string>> mutations;
+    std::map<std::string, std::string> talents;                            // classe -> son arbre (combat/talents.h). Ni objet ni or : rien ne le prend, pas même la mort
     StoryState story;
     std::map<std::string, std::set<std::string>> touched;                  // « quête.étape » -> lieux déjà faits
     std::set<std::string> taken;                                           // butins uniques déjà ramassés
@@ -136,6 +137,7 @@ public:
     Spot shrine;                                               // où l'on se relève
     StoryWorld world;                                          // semaine et choix tranchés, tenus par le serveur
     double epoch = 0;                                          // heure du calendrier à l'ouverture, en secondes : le jour des bourses de chasse
+    bool sealed = false;                                       // donjon commencé ou terrain de combat entre joueurs, dit par l'hôte : les arbres n'y changent pas
 
     // -- personnages. Rend 0 en cas de refus.
     Id join(const Sheet& sheet, const Spot& at, bool driven, std::string& error);
@@ -247,6 +249,7 @@ private:
     bool deliver(Record& record, const Loot& loot, const char* why, std::string& error);
 
     Build build(const Record& record) const;                   // ce que la personne porte et sait faire
+    static void learned(Build& build, const Record& record);
     void dress(Unit& unit, const Stats& stats);
     Reply refit(Hero& hero, const Build& next, const std::vector<Transfer>& moves, const char* what);
     void pockets(Hero& hero);
@@ -267,6 +270,7 @@ private:
     Reply rank(Hero&, const std::vector<std::string>&);
     Reply mutate(Hero&, const std::vector<std::string>&);
     Reply respec(Hero&, const std::vector<std::string>&);
+    Reply weave(Hero&, const std::vector<std::string>&);
     Reply rise(Hero&, const std::vector<std::string>&);
     Reply close(Hero&, const std::vector<std::string>&);
     Reply transfer(Hero&, const std::vector<std::string>&, bool in);

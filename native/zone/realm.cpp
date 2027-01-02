@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "combat/talents.h"
+
 // En calcul rapide, le compilateur suppose qu'une valeur n'est jamais NaN et retire les contrôles qui la cherchent.
 #if defined(__FAST_MATH__) || defined(_M_FP_FAST)
 #error "La zone se compile en calcul flottant précis : pas de -ffast-math ni de /fp:fast"
@@ -72,6 +74,7 @@ const std::vector<Realm::Verb>& Realm::verbs() {
         {"rank", 1, 1, &Realm::rank},          // technique
         {"mutate", 1, 2, &Realm::mutate},      // technique, mutation ; sans mutation : la retire
         {"respec", 0, 0, &Realm::respec},
+        {"weave", 2, 2, &Realm::weave},        // classe, arbre entier ; arbre vide : reprend tous les points
         {"rise", 0, 0, &Realm::rise},
         {"close", 0, 0, &Realm::close},
     };
@@ -352,6 +355,18 @@ double Realm::pace(Id id, bool sprint) const {
 
 // ---------------------------------------------------------------- personnages
 
+// Ce que la personne a appris dans cette école. Chaque classe garde le sien quand on en change.
+void Realm::learned(Build& b, const Record& r) {
+    const auto take = [&](const auto& shelf, auto& out) {
+        auto it = shelf.find(b.class_id);
+        if (it == shelf.end()) out.clear();
+        else out = it->second;
+    };
+    take(r.ranks, b.ranks);
+    take(r.mutations, b.mutations);
+    take(r.talents, b.talents);
+}
+
 Build Realm::build(const Record& r) const {
     Build b;
     b.class_id = r.class_id;
@@ -359,10 +374,7 @@ Build Realm::build(const Record& r) const {
     b.voie = voie == library.voies.end() ? "" : voie->second;
     b.level = r.level;
     for (auto& piece : ledger.content(r.worn())) b.gear[library.slots.at(piece.first)] = piece.first;
-    auto ranks = r.ranks.find(r.class_id);
-    if (ranks != r.ranks.end()) b.ranks = ranks->second;
-    auto mutations = r.mutations.find(r.class_id);
-    if (mutations != r.mutations.end()) b.mutations = mutations->second;
+    learned(b, r);
     return b;
 }
 
@@ -732,6 +744,11 @@ Hero* Realm::behind(int uid) {
 }
 
 void Realm::translate() {
+    // Un sol ouvert par un point de la Trame prend la hauteur de qui s'y tenait, relevée avant que les événements ne retirent un corps.
+    for (auto& z : fight_.zones) {
+        const Body* under = z.under && !grounds_.count({z.source, {z.x, z.y}}) ? body(id_of(z.under)) : nullptr;
+        if (under) mark(z.source, z.x, z.y, under->at.z);
+    }
     std::vector<Event> events;
     events.swap(fight_.events);
     for (auto& e : events) {
@@ -1008,7 +1025,7 @@ void Realm::rise(Hero& hero) {
     if (!u) return;
     u->alive = true;
     u->hp = u->hp_max * rules_.rise_ratio;
-    u->endurance = library.reference.rules.endurance_max;
+    u->endurance = u->stats.endurance_max;
     u->statuses.clear();
     u->acting = u->dashing = false;
     u->busy_until = u->staggered_until = now();
@@ -1285,6 +1302,7 @@ void Realm::dress(Unit& u, const Stats& stats) {
     u.hp = u.alive ? std::max(1.0, stats.hp * ratio) : 0;
     u.power = stats.power;
     u.gauge = std::min(u.gauge, stats.gauge_max);
+    u.endurance = std::min(u.endurance, stats.endurance_max);
 }
 
 // Vérifie la construction, paie, puis change les valeurs du combattant. Rien ne bouge si une règle refuse.
@@ -1295,18 +1313,20 @@ Reply Realm::refit(Hero& hero, const Build& next, const std::vector<Transfer>& m
     if (!library.reference.character(next, stats, error)) return no(error);
     if (!ledger.apply(moves, error)) return no(error);
     Unit* u = fight_.find(bodies_[hero.id].uid);
-    if (next.class_id != u->stats.key) {
-        // Rien de l'ancienne école ne passe à la nouvelle : ni jauge, ni bouclier, ni invocation, ni bienfait qu'on s'est donné.
+    Record& r = *hero.record;
+    const std::string woven = Trame::tidy(next.talents);
+    if (next.class_id != r.class_id || woven != r.talents[r.class_id]) {
+        // Rien de l'ancienne école, ni de l'ancien arbre, ne passe au nouveau : ni jauge, ni bouclier, ni invocation, ni bienfait qu'on s'est donné.
         u->gauge = 0;
         u->shield = 0;
         u->statuses.erase(std::remove_if(u->statuses.begin(), u->statuses.end(), [&](const StatusRow& s) { return s.source == u->uid; }), u->statuses.end());
         dismiss(u->uid);
     }
     dress(*u, stats);
-    Record& r = *hero.record;
     r.class_id = next.class_id;
     r.ranks[r.class_id] = next.ranks;
     r.mutations[r.class_id] = next.mutations;
+    r.talents[r.class_id] = woven;
     ++r.revision;
     note("refit", bodies_[hero.id]).what = r.class_id;
     return yes(what);
@@ -1331,10 +1351,7 @@ Reply Realm::equip(Hero& hero, const std::vector<std::string>& args) {
     if (slot->second == "weapon" && owner != r.class_id) {
         // L'arme fait la classe : les pièces de l'ancienne école retournent au sac.
         next.class_id = owner;
-        auto ranks = r.ranks.find(owner);
-        auto mutations = r.mutations.find(owner);
-        next.ranks = ranks == r.ranks.end() ? std::map<std::string, int>() : ranks->second;
-        next.mutations = mutations == r.mutations.end() ? std::map<std::string, std::string>() : mutations->second;
+        learned(next, r);
         std::vector<std::string> foreign;
         for (auto& piece : next.gear) {
             const std::string& cls = library.wearer.at(piece.second);
@@ -1398,6 +1415,16 @@ Reply Realm::respec(Hero& hero, const std::vector<std::string>&) {
     next.ranks.clear();
     next.mutations.clear();
     return refit(hero, next, {{r.bag(), "", "", library.respec_gold * r.level, "respec"}}, "respec");
+}
+
+// Change l'arbre de la classe en main, d'un coup et gratuitement. La classe est redite : un arbre écrit pour une autre ne veut pas dire la même chose.
+Reply Realm::weave(Hero& hero, const std::vector<std::string>& args) {
+    if (args[0] != hero.record->class_id) return no("Cet arbre est celui d’une autre école");
+    if (sealed) return no("La Trame ne se recoud pas ici");
+    Build next = build(*hero.record);
+    if (Trame::tidy(args[1]) == next.talents) return no("Ton arbre est déjà ainsi");
+    next.talents = args[1];
+    return refit(hero, next, {}, "weave");
 }
 
 Reply Realm::rise(Hero& hero, const std::vector<std::string>&) {
