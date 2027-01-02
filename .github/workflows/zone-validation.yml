@@ -51,10 +51,9 @@ jobs:
           printf '%s\n' native/combat/combat.cpp native/combat/reference.cpp native/story/story.cpp native/zone/*.cpp |
             xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS -c "$1" -o "$RUNNER_TEMP/o/$(basename "$1" .cpp).o"' sh {}
           cd "$RUNNER_TEMP/o"
-          for main in realm_test guard_test rules_test promises_test belt_test trace_test bench; do
-            $CXX $FLAGS combat.o reference.o story.o ledger.o loot.o library.o realm.o $main.o -o "$RUNNER_TEMP/$main"
+          for main in realm_test guard_test rules_test promises_test belt_test craft_test night_test trace_test bench; do
+            $CXX $FLAGS combat.o reference.o story.o ledger.o loot.o craft.o library.o realm.o workshop.o $main.o -o "$RUNNER_TEMP/$main"
           done
-          $CXX $FLAGS combat.o reference.o story.o ledger.o loot.o library.o realm.o night_test.o -o "$RUNNER_TEMP/night_test"
           cd "$GITHUB_WORKSPACE"
           $CXX $FLAGS native/night/trace_test.cpp -o "$RUNNER_TEMP/night_trace_test"
       - name: La tranche complète, avec les cinq classes
@@ -67,8 +66,10 @@ jobs:
         run: '"$RUNNER_TEMP/promises_test" design/data'
       - name: Ceinture, fioles, remèdes et gardes
         run: '"$RUNNER_TEMP/belt_test" design/data'
-      - name: Butin, échanges et bourse comme en Python
-        run: '"$RUNNER_TEMP/trace_test" design/data tests/zone/traces.json'
+      - name: Atelier, trempe et ouvrage soigné
+        run: '"$RUNNER_TEMP/craft_test" design/data'
+      - name: Butin, échanges, bourse et atelier comme en Python
+        run: '"$RUNNER_TEMP/trace_test" design/data tests/zone/traces.json tests/zone/ateliers.json'
       - name: La nuit dans la zone, une règle, un essai
         run: '"$RUNNER_TEMP/night_test" design/data'
       - name: La nuit comme en Python

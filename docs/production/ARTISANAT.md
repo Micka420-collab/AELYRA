@@ -1,6 +1,6 @@
 # Artisanat, trempe des armes et commerce dans les villes
 
-Règles écrites et essayées en Python ; la règle de combat est portée en C++ et vérifiée. **Rien n'est encore branché dans Unreal ni sur le serveur en ligne**, et aucun chiffre ne vient de vraies personnes : ce sont des joueurs artificiels. Une version se joue dans un navigateur, avec les mêmes règles ; la chasse, le port et les autres joueurs y sont inventés.
+Règles écrites et essayées en Python. La fabrication, le démontage, la trempe et l'ouvrage soigné sont aussi dans le moteur du jeu en C++, qui rend les mêmes réponses. **Aucun écran du jeu ne les montre encore, et rien n'a été essayé dans Unreal ni sur le serveur en ligne.** Aucun chiffre ne vient de vraies personnes : ce sont des joueurs artificiels. Une version se joue dans un navigateur, avec les mêmes règles ; la chasse, le port et les autres joueurs y sont inventés.
 
 ## Ce qui existait, ce qui s'ajoute
 
@@ -196,6 +196,27 @@ Une pièce trempée est un objet à part entière, `tide_axe_t3`, fabriqué au c
 
 Rien n'est sauvegardé d'un lancement du serveur à l'autre, comme décidé pour tout le projet.
 
+## Dans le moteur du jeu
+
+`native/zone`, le moteur en C++ que le jeu utilise dans Unreal, sait fabriquer, défaire, tremper et mener un ouvrage soigné. Les comptoirs, les commandes, les enseignes et les procédés perdus n'y sont pas encore. Ses demandes portent les mêmes noms qu'au serveur de référence, pour qu'un seul écran parle aux deux.
+
+| Demande | Devant qui | Ce qu'elle porte |
+|---|---|---|
+| `craft.make` | un établi | recette, fournées |
+| `forge.undo` | un établi | pièce du sac, combien |
+| `forge.temper` | la personne qui fait cette trempe | pièce, prix annoncé, et `worn` si on la porte |
+| `work.start` | un établi | recette, fournées |
+| `work.play` | un établi | `shape`, `polish`, `rest` ou `sign` |
+| `work.finish` | un établi | rien |
+
+- **Il faut être là** : à portée, debout, et pas en plein combat. Un établi est un objet posé du genre `bench`, qui sert à tous les métiers.
+- **Une pièce portée se trempe sans l'enlever.** Elle reste en main, et le personnage est refait aussitôt avec sa nouvelle force.
+- **Tout ou rien.** Ce qui est pris, payé et rendu par une demande passe en un seul échange. Les matières d'un ouvrage attendent sur la table, à part du sac, et elles y restent si l'on part.
+- **Les mêmes réponses qu'en Python**, pour 2 314 demandes bonnes ou mauvaises, avec l'état complet après chacune (`tests/zone/ateliers.json`).
+- **Ce que la zone ne sait pas encore** ne rend jamais l'atelier moins cher : elle n'a ni groupes, ni estime, ni meubles. On y paie donc la trempe plein tarif, et son propre établi n'y donne pas son geste de plus.
+
+Le premier lieu du jeu a un établi au refuge, et Faufiline sur le quai, de l'autre côté de la porte.
+
 ## Où changer chaque réglage
 
 | Pour changer | Fichier | Clé |
@@ -216,13 +237,15 @@ Rien n'est sauvegardé d'un lancement du serveur à l'autre, comme décidé pour
 python -m tools.estate.check                        # aucun tour d'achat, de recette, de troc ou de démontage ne crée d'or
 python -m tools.estate.craft_odds 1                 # chances exactes de l'ouvrage soigné, pour les recettes de niveau 1
 python -m unittest tests.estate.test_crafts tests.estate.test_etabli
+python -m tools.zone.ateliers                       # les demandes et réponses que le moteur en C++ doit rendre aussi ; --write après un changement voulu
+python -m unittest tests.zone.test_ateliers         # chaque recette, chaque trempe, chaque refus et chaque réglage y sont joués
 python -m unittest tests.shop.test_craft            # l'établi et la boutique dans la même partie : aucun or ne passe de l'un à l'autre
 python -m tools.combat.balance duels --trempes 5    # ou donjons : tout le monde a trempé ses pièces
 python -m tools.estate.economy 100 365              # une année de cent personnes, artisans compris
 python -m tools.estate.etabli.build DOSSIER         # construit la version jouable (fonttools et brotli en plus)
 ```
 
-`test_etabli` envoie les mêmes demandes au hasard au serveur Python et aux règles de la version jouable, et compare chaque réponse, chaque refus et l'état complet après chaque pas.
+`test_etabli` envoie les mêmes demandes au hasard au serveur Python et aux règles de la version jouable, et compare chaque réponse, chaque refus et l'état complet après chaque pas. Le moteur en C++ a ses propres essais, `native/zone/craft_test.cpp`, lancés par `.github/workflows/zone-validation.yml` avec trois compilations différentes.
 
 ## Ce qui reste à voir avec de vraies personnes
 

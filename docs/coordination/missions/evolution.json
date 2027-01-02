@@ -1,0 +1,33 @@
+{
+  "mission": "L'évolution visible, les tenues et l'expérience : les règles",
+  "priorite": 4,
+  "responsable": "Écrire l'histoire et les quêtes d'AELYRA",
+  "etat": "Testé avec limitations",
+  "visible": false,
+  "preuves": [
+    {
+      "controle": "Evolution validation"
+    },
+    {
+      "page": "docs/production/EVOLUTION.md",
+      "dit": "Modèle de serveur en mémoire, testé en Python"
+    }
+  ],
+  "limites": [
+    "Aucune plaque, aucun fil et aucune tenue n'est modélisé, et rien n'est dans Unreal.",
+    "Le niveau ne monte pas encore dans le serveur de zone en C++.",
+    "Une année simulée avec des joueurs artificiels, jamais avec de vraies personnes."
+  ],
+  "suite": [
+    "Faire monter le niveau dans le serveur de zone en C++.",
+    "Modéliser les plaques et les premières tenues, puis essayer leurs treize gestes image par image."
+  ],
+  "dossiers": [
+    "design/data/evolution.json",
+    "design/data/experience.json",
+    "design/data/outfits.json",
+    "docs/production/EVOLUTION.md",
+    "tests/evolution",
+    "tools/evolution"
+  ]
+}

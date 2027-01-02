@@ -27,6 +27,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 from .fiches import RACINE
@@ -35,6 +36,7 @@ from .garde import NOM
 GARDE = Path(tempfile.gettempdir()) / "aelyra-repetition"       # paquets et journaux, gardés d'une fois sur l'autre
 SANS_EFFET = ("actions/checkout", "actions/setup-python")       # ce que ces actions préparent existe déjà ici
 SYSTEME = re.compile(r"\bapt(-get)? ")
+SAUTES = re.compile(r"^(?:OK|FAILED) \(.*?skipped=(\d+)", re.M)   # ce que dit unittest à la fin d'une suite
 # GitHub part d'une machine vide : ni jeton ni réglage d'ici ne passe aux essais, seulement de quoi atteindre les paquets
 PASSE = re.compile(r"PATH|HOME|USER|LANG|LC_\w+|TZ|TMPDIR|PIP_\w+|SSL_CERT_\w+|\w+_CA_BUNDLE|NODE_EXTRA_CA_CERTS|(https?|no|all)_proxy|(HTTPS?|NO|ALL)_PROXY")
 VERT, ROUGE, INCOMPLET = "vert", "ROUGE", "à voir sur GitHub"
@@ -153,20 +155,48 @@ def python(t: Travail, racine: Path, tmp: Path) -> Path:
     return place / "bin"
 
 
+ARRET, LANCES = threading.Event(), set()      # LANCES : le chef de chaque groupe de programmes en cours
+
+
+def tue(chef: int) -> None:
+    """L'étape, et tout ce qu'elle a lancé."""
+    try:
+        os.killpg(chef, signal.SIGKILL)
+    except ProcessLookupError:
+        pass                                # elle vient de finir
+
+
+def arrete(*_) -> None:
+    """Arrêtée de l'extérieur, la répétition emporte ce qu'elle a lancé : sans elle, ces compilations gêneraient les autres pour rien."""
+    for appel in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(appel, signal.SIG_IGN)
+    ARRET.set()
+    for chef in list(LANCES):
+        tue(chef)
+    raise SystemExit("Arrêtée, avec tout ce qu'elle avait lancé.")
+
+
 def lance(texte: str, options: list[str], dossier: Path, env: dict, secondes: float) -> tuple[int, str]:
     p = subprocess.Popen(["bash", "--noprofile", "--norc", *options, "-c", texte], cwd=dossier, env=env, text=True, errors="replace",
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+    LANCES.add(p.pid)
+    if ARRET.is_set():                      # l'arrêt est tombé entre les deux lignes d'avant
+        tue(p.pid)
     try:
         sortie = p.communicate(timeout=secondes)[0]
         return p.returncode, sortie
     except subprocess.TimeoutExpired:
-        os.killpg(p.pid, signal.SIGKILL)    # avec tout ce que l'étape a lancé
+        tue(p.pid)
         return 124, p.communicate()[0] + "\nTrop long : arrêté."
+    finally:
+        LANCES.discard(p.pid)
 
 
 def joue(t: Travail, racine: Path) -> tuple[str, list[str]]:
     """Le verdict d'un travail, et ce qui l'explique."""
-    dehors, tmp = [], Path(tempfile.mkdtemp(prefix="aelyra-ci-"))
+    if ARRET.is_set():
+        return INCOMPLET, ["arrêtée avant lui"]
+    dehors, sautes, tmp = [], 0, Path(tempfile.mkdtemp(prefix="aelyra-ci-"))
     try:
         connus = {"runner.temp": tmp, "runner.os": "Linux", "github.run_number": 813, "github.workspace": racine}
         env = {cle: v for cle, v in os.environ.items() if PASSE.fullmatch(cle)}
@@ -191,6 +221,7 @@ def joue(t: Travail, racine: Path) -> tuple[str, list[str]]:
             propre = env | {cle: remplace(v, t.cas, connus) for cle, v in (e.get("env") or {}).items()}
             options = ["-eo", "pipefail"] if e.get("shell") == "bash" else ["-e"]
             code, sortie = lance(remplace(e["run"], t.cas, connus), options, racine / e.get("working-directory", t.dossier), propre, fin - time.monotonic())
+            sautes += sum(map(int, SAUTES.findall(sortie)))
             if code:
                 journal = GARDE / "journaux" / f"{re.sub(r'[^\w.-]+', '_', t.nom)}.txt"
                 journal.parent.mkdir(parents=True, exist_ok=True)
@@ -200,7 +231,7 @@ def joue(t: Travail, racine: Path) -> tuple[str, list[str]]:
                 return ROUGE, [f"étape « {titre} »", *extrait(sortie), f"journal : {journal}"]
             if (tmp / "env").exists():
                 env |= dict(ligne.split("=", 1) for ligne in (tmp / "env").read_text(encoding="utf-8").splitlines() if "=" in ligne)
-        return (INCOMPLET if dehors else VERT), dehors
+        return (INCOMPLET if dehors else VERT), dehors + [f"{sautes} essais sautés ici : voir pourquoi avant de compter dessus"] * (sautes > 0)
     except Inconnu as erreur:
         return INCOMPLET, [str(erreur)]
     finally:
@@ -223,9 +254,18 @@ def git(*demande: str) -> str:
     return fini.stdout.strip()
 
 
+def chez_nous(pull_requests: list[int]) -> None:
+    """Le dépôt est public : chacun peut ouvrir une pull request depuis sa propre copie, et la rejouer serait exécuter son code ici."""
+    notres = {ligne.split("\t")[0] for ligne in git("ls-remote", "origin", "refs/heads/*").splitlines()}
+    for n in pull_requests:
+        if git("rev-parse", f"refs/remotes/pr/{n}") not in notres:
+            raise SystemExit(f"PR {n} : sa tête n'est celle d'aucune branche de ce dépôt, son code ne sera pas exécuté ici.")
+
+
 def reunion(pull_requests: list[int]) -> str:
     """Le commit d'essai : main d'aujourd'hui, ton dernier commit, puis ces pull requests. Il n'appartient à aucune branche."""
     git("fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main", *(f"+refs/pull/{n}/head:refs/remotes/pr/{n}" for n in pull_requests))
+    chez_nous(pull_requests)
     signature = {f"GIT_{qui}_{quoi}": v for qui in ("AUTHOR", "COMMITTER") for quoi, v in (("NAME", "Répétition"), ("EMAIL", "repetition@invalid"))}
     commit = git("rev-parse", "origin/main")
     for nom, tete in [("ton dernier commit", "HEAD"), *((f"la PR {n}", f"refs/remotes/pr/{n}") for n in pull_requests)]:
@@ -261,7 +301,10 @@ def main(demande: list[str] | None = None) -> int:
         if choix.liste or not prevus:
             print("\n".join(f"  {t.nom}" for t in prevus))
             return 0
-        return verdict(prevus, dossier, max(1, choix.j))
+        rendu = verdict(prevus, dossier, max(1, choix.j))
+        if laisses := git("-C", str(dossier), "status", "--porcelain", "--untracked-files=all"):
+            print(f"Laissé dans le dossier commun : un autre travail a pu passer grâce à ces fichiers, que GitHub ne lui donnerait pas.\n{laisses}")
+        return rendu
     finally:
         git("worktree", "remove", "--force", str(dossier))
 
@@ -288,4 +331,6 @@ def verdict(prevus: list[Travail], dossier: Path, ensemble: int) -> int:
 
 
 if __name__ == "__main__":
+    for appel in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(appel, arrete)
     sys.exit(main())

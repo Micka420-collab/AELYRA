@@ -1,4 +1,4 @@
-// Objet utilisable tout fait, en volumes simples : personne, coffre, porte, butin. Sert à essayer un lieu avant ses décors.
+// Objet utilisable tout fait, en volumes simples : personne, coffre, porte, établi, butin. Sert à essayer un lieu avant ses décors.
 //
 // Une vraie carte garde ses propres acteurs et leur ajoute UAelyraInteractableComponent.
 #pragma once

@@ -56,6 +56,9 @@ CASES = [
          party=[("blade", 20, "legendary"), ("staff", 20, "legendary"), ("bow", 20, "legendary"), ("necromancer", 20, "legendary")], spawn=[("thousand_faces", 1)]),
     dict(id="team_clerk", seed=17, arena=16, seconds=70, skill=.45,
          party=[("axe", 14, "epic"), ("staff", 14, "epic"), ("bow", 14, "epic")], spawn=[("oath_clerk", 1)]),
+    # Quatre âges : portée, largeur et préparation des coups suivent la taille.
+    dict(id="ages_camp", seed=29, arena=16, seconds=45, skill=.7,
+         party=[("blade", 9, "rare"), ("staff", 9, "rare"), ("bow", 9, "rare")], spawn=[("ash_maw/doyen", 1), ("slag_shell/elder", 1), ("cinder_wisp/young", 2)]),
     # Des pièces trempées, chacune jusqu'où sa rareté le permet.
     dict(id="tempered_duo", seed=53, arena=16, seconds=30, skill=.7,
          party=[("blade", 9, "epic+5"), ("staff", 9, "rare+4"), ("bow", 3, "uncommon+3"), ("axe", 2, "common+1")], spawn=[("chain_warden", 1), ("half_name", 2)]),
@@ -73,7 +76,8 @@ def setup(ref, case):
     n = 0
     for creature_id, count in case["spawn"]:
         for _ in range(count):
-            fight.add_creature(ref.creature(creature_id), 3, n * 2)
+            name, _, age = creature_id.partition("/")          # « keel_crab/doyen » : un âge précis
+            fight.add_creature(ref.creature(name, age=age or "adult"), 3, n * 2)
             n += 1
     return fight, units
 
@@ -107,6 +111,8 @@ def drawn(ref, n, seed):
         case = dict(id="drawn_%d_%d" % (seed, i), seed=rng.randint(1, 2 ** 31), arena=rng.choice((None, 9, 16)), seconds=20, skill=.6,
                     party=[(rng.choice(sorted(ref.classes)), *rng.choice(((rng.randint(1, 24), "common"), (rng.randint(5, 24), "rare+%d" % rng.randint(0, 5)), (rng.randint(12, 24), "legendary+%d" % rng.randint(0, 5))))) for _ in range(rng.randint(1, 4))],
                     spawn=[(rng.choice(beasts), rng.randint(1, 2)) for _ in range(rng.randint(1, 3))])
+        if rng.random() < .5:
+            case["spawn"] = [(c if ref.creature_combat[c]["boss"] else c + "/" + rng.choice(sorted(ref.ages)), n) for c, n in case["spawn"]]
         if rng.random() < .3:
             case["versus"] = "all"
         if rng.random() < .7:

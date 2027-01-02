@@ -35,7 +35,8 @@ def fight(party, spawns, seed, arena=16, hp_mult=1.0, power_mult=1.0, limit=LIMI
     for creature_id, count in spawns:
         for _ in range(count):
             n += 1
-            f.add_creature(r.creature(creature_id, hp_mult=hp_mult, power_mult=power_mult), 3 + n % 2, (n // 2) * (3 if n % 2 else -3))
+            name, _, age = creature_id.partition("/")          # « keel_crab/doyen » : un âge précis
+            f.add_creature(r.creature(name, age=age or "adult", hp_mult=hp_mult, power_mult=power_mult), 3 + n % 2, (n // 2) * (3 if n % 2 else -3))
     while f.outcome() is None and f.now < limit:
         for b in bots:
             b.think()

@@ -352,24 +352,34 @@ bool Reference::character(const Build& b, Stats& out, std::string& error) const 
     return true;
 }
 
-bool Reference::creature(const std::string& id, const std::string& variant, int level, double hp_mult, double power_mult, Stats& out, std::string& error) const {
+bool Reference::creature(const std::string& id, const std::string& variant, int level, double hp_mult, double power_mult, Stats& out, std::string& error,
+                         const std::string& age) const {
     const Json *look = row("creatures", id), *fight = row("creature_combat", id);
     if (!look || !fight) { error = "Créature sans fiche de combat"; return false; }
     const Json* v = nullptr;
     for (auto& r : (*fight)["variants"].items) if (r["id"].str() == variant) v = &r;
     if (!v && variant != "base") { error = "Variante inconnue"; return false; }
+    const Json& ages = data_.at("creature_combat")["ages"];
+    const Json* old = nullptr;
+    for (auto& r : ages["records"].items) if (r["id"].str() == age) old = &r;
+    if (!old || ((*fight)["boss"].truthy() && age != "adult")) { error = "Âge inconnu"; return false; }
     out = Stats();
     out.key = id;
+    out.age = age;
+    out.size = (*old)["size"].num(1);
     out.variant = variant;
-    out.name = v ? (*v)["name"].str() : (*look)["name"].str();
-    out.level = level > 0 ? level : int((*look)["level"].num(1));
+    out.name = (*old)["name"].str();
+    const size_t gap = out.name.find("{name}");
+    if (gap == std::string::npos) { error = "Âge sans nom"; return false; }
+    out.name.replace(gap, 6, v ? (*v)["name"].str() : (*look)["name"].str());
+    out.level = std::max(1, (level > 0 ? level : int((*look)["level"].num(1))) + int((*old)["level"].num()));
     double grow = curve(out.level);
-    out.hp = (*fight)["hp"].num() * grow * (v ? (*v)["hp_mult"].num(1) : 1) * hp_mult;
-    out.power = (*fight)["power"].num() * grow * (v ? (*v)["power_mult"].num(1) : 1) * power_mult;
-    out.speed = (*fight)["speed_mps"].num() * (v ? (*v)["speed_mult"].num(1) : 1);
+    out.hp = (*fight)["hp"].num() * grow * (v ? (*v)["hp_mult"].num(1) : 1) * (*old)["hp_mult"].num(1) * hp_mult;
+    out.power = (*fight)["power"].num() * grow * (v ? (*v)["power_mult"].num(1) : 1) * (*old)["power_mult"].num(1) * power_mult;
+    out.speed = (*fight)["speed_mps"].num() * (v ? (*v)["speed_mult"].num(1) : 1) * (*old)["speed_mult"].num(1);
     out.armor = (*fight)["armor"].num();
-    out.radius = (*fight)["radius_m"].num();
-    out.poise_max = (*fight)["poise_max"].num();
+    out.radius = (*fight)["radius_m"].num() * out.size;
+    out.poise_max = (*fight)["poise_max"].num() * (*old)["poise_mult"].num(1);
     out.aggro = (*fight)["aggro_m"].num();
     out.leash = (*fight)["leash_m"].num();
     out.boss = (*fight)["boss"].truthy();
@@ -408,6 +418,11 @@ bool Reference::creature(const std::string& id, const std::string& variant, int 
     for (auto& j : (*fight)["attacks"].items) {
         Ability a;
         if (!parse_ability(j, a, error)) return false;
+        // Un coup à la mesure de la créature : la marque au sol est celle qui touche.
+        a.cast *= (*old)["cast_mult"].num(1);
+        if (a.range <= ages["melee_m"].num()) a.range *= out.size;
+        a.width *= out.size;
+        a.radius *= out.size;
         out.abilities.push_back(std::move(a));
     }
     std::sort(out.abilities.begin(), out.abilities.end(), [](const Ability& a, const Ability& b) {
