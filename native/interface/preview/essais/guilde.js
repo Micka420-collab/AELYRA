@@ -76,7 +76,7 @@ export default {
       return loin >= portee ? rien : [Math.round(Math.min(1, (portee - loin) / (portee - plein)) ** 2 * 1e4) / 1e4, loin];
     };
     if (!v.active[qui]) return {};
-    const lignes = Object.keys(v.parle).map(x => [x, ...force(x)]).filter(([, f]) => f > .01).sort((a, b) => b[1] - a[1] || a[2] - b[2] || (a[0] < b[0] ? -1 : 1)).slice(0, r.speakers_max).map(l => l.slice(0, 2));
+    const lignes = Object.keys(v.parle).map(x => [x, ...force(x)]).filter(([, f]) => f > r.faintest).sort((a, b) => b[1] - a[1] || a[2] - b[2] || (a[0] < b[0] ? -1 : 1)).slice(0, r.speakers_max).map(l => l.slice(0, 2));
     if (qui === this.moi) { for (const x in v.entendu) if (h - v.entendu[x] > r.report_window_s) delete v.entendu[x]; for (const [x] of lignes) v.entendu[x] = h; }
     return Object.fromEntries(lignes);
   },
@@ -252,7 +252,7 @@ export default {
     if (oui && adversaires) v.adversaires[qui] = true; else delete v.adversaires[qui];
   },
   marquer(table, qui, cible, oui) {
-    faut(cible.startsWith("c:") && cible !== qui, "Personne inconnue");
+    faut(cible.startsWith("c:") && !(oui && cible === qui), "Personne inconnue");
     const liste = (table[qui] || []).filter(x => x !== cible); if (oui) liste.push(cible);
     faut(liste.length <= 500, "Ta liste est pleine"); if (liste.length) table[qui] = liste; else delete table[qui];
   },

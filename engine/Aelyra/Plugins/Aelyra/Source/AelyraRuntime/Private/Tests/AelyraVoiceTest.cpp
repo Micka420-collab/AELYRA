@@ -283,7 +283,7 @@ bool FAelyraVoiceWallsTest::RunTest(const FString&)
 	Put(World, FVector(700, 0, 200), FVector(10, 400, 300));
 	TestEqual(TEXT("deux murs"), Count(), 2);
 	for (int32 More = 0; More < 6; ++More) Put(World, FVector(720 + 30 * More, 0, 200), FVector(5, 400, 300));
-	TestEqual(TEXT("cinq au plus : au-delà, rien ne passe"), Count(), 5);
+	TestEqual(TEXT("quatre au plus : au-delà, rien ne passe"), Count(), 4);
 	return true;
 }
 

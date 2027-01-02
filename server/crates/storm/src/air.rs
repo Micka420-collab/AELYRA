@@ -102,6 +102,10 @@ pub(crate) struct Air {
     seats: HashMap<u32, Key>,
     /// Vie du Royaume qui a donné la clé des reçus en cours.
     proof_life: u64,
+    /// Ce qu'il sait : la zone et l'époque de chacun, les zones qui voient les murs, et entre qui elles les ont comptés.
+    stands: HashMap<String, (u32, u64)>,
+    sees: BTreeSet<u32>,
+    counted: BTreeSet<(u64, u64)>,
 }
 
 /// Le jeu d'une personne, pour la voix seulement.
@@ -123,8 +127,13 @@ pub(crate) struct Headset {
 struct Phrase {
     channel: VoiceChannel,
     mode: VoiceMode,
-    left: u8,
+    /// Tranches avant le premier mot, le temps que le micro s'ouvre, puis celles à dire. Aucune : la touche n'a été qu'effleurée.
+    opens: u16,
+    left: u16,
+    age: u16,
     since: Ms,
+    /// Sa zone compte les murs : rien ne s'entend avant sa réponse.
+    sees: bool,
     before: Vec<u8>,
 }
 
@@ -248,7 +257,9 @@ impl Storm {
                                 }
                                 other => format!("relais {a} <- {other:?}"),
                             });
+                            let stand = if let VoiceDown::Person { who, post, epoch, .. } = &msg { Some((who.clone(), (*post, *epoch))) } else { None };
                             self.air(a, Input::Realm(msg));
+                            self.airs[a].stands.extend(stand); // ce qu'il vient de remettre datait d'avant
                         }
                         Err(why) => self.fail(format!("message illisible pour le relais vocal : {why}")),
                     }
@@ -278,6 +289,7 @@ impl Storm {
             Ev::Heard { c, place, msg } => self.headset(c, place, msg),
             Ev::Look { h, place, pairs } => {
                 if self.hosts[h].paused.is_none() && self.zone_place(h) == Some(place) {
+                    self.airs[place.0].counted.extend(pairs.iter().map(|p| (p.a, p.b)));
                     let rows = pairs.into_iter().map(|p| VoiceWall { a: p.a, b: p.b, walls: (p.a % 2) as u8 }).collect();
                     self.to_air(place, |a, seat, key| Ev::Post { a, seat, key, msg: PostUp::Walls { rows } });
                 }
@@ -308,6 +320,9 @@ impl Storm {
             alone: 0,
             seats: HashMap::new(),
             proof_life: 0,
+            stands: HashMap::new(),
+            sees: BTreeSet::new(),
+            counted: BTreeSet::new(),
         });
         self.push(50, Air_(Ev::Dial { a }));
     }
@@ -426,10 +441,14 @@ impl Storm {
     /// Une zone dit où sont ceux qui ont ouvert leur voix. Tous se tiennent à portée les uns des autres.
     pub(crate) fn spots(&mut self, h: usize) {
         let Some(place) = self.zone_place(h) else { return };
+        let sees = h.is_multiple_of(2);
+        if let Some(air) = self.airs.get_mut(place.0).filter(|_| sees) {
+            air.sees.insert(place.1);
+        }
         let living = self.hosts[h].toy.as_ref().map(|t| t.living()).unwrap_or_default();
         let step = |who: &str| who.get(3..).and_then(|n| n.parse().ok()).unwrap_or(0.0f32) * 0.4;
         let rows = living.iter().filter(|l| l.voice).map(|l| VoiceSpot { epoch: l.epoch, x: step(&l.who), y: 0.0, z: 0.0 }).collect();
-        self.to_air(place, |a, seat, key| Ev::Post { a, seat, key, msg: PostUp::Spots { sees: h.is_multiple_of(2), rows } });
+        self.to_air(place, |a, seat, key| Ev::Post { a, seat, key, msg: PostUp::Spots { sees, rows } });
     }
 
     // -- les jeux -----------------------------------------------------------------------------
@@ -464,9 +483,15 @@ impl Storm {
         if self.clients[c].headset.phrase.is_none() && self.rng.chance(0.08) {
             let channel = VoiceChannel::ALL[self.rng.below(3) as usize];
             let mode = if self.rng.chance(0.8) { VoiceMode::Speech } else { VoiceMode::ALL[self.rng.below(3) as usize] };
-            let left = self.rng.within(3, 14) as u8;
+            // D'ordinaire quelques mots, et un micro qui s'ouvre vite. Parfois un long récit, un casque lent, une touche effleurée.
+            let left = match self.rng.below(20) {
+                0 => 0,
+                1 => self.rng.within(300, 350),
+                _ => self.rng.within(3, 14),
+            } as u16;
+            let opens = if self.rng.chance(0.1) { self.rng.within(5, 100) } else { self.rng.within(1, 4) } as u16;
             self.score.phrases += 1;
-            self.clients[c].headset.phrase = Some(Phrase { channel, mode, left, since: now, before: vec![] });
+            self.clients[c].headset.phrase = Some(Phrase { channel, mode, opens, left, age: 0, since: now, sees: false, before: vec![] });
             self.push(0, Air_(Ev::Slice { c }));
         }
         if self.rng.chance(0.002)
@@ -475,16 +500,39 @@ impl Storm {
             self.report(c, name, life);
         }
     }
-    /// Une tranche de la phrase en cours.
+    /// Une tranche de la phrase en cours, ou de l'attente avant le premier mot.
     fn slice(&mut self, c: usize) {
+        let walled = |h: &Host| h.toy.as_ref().is_some_and(|t| t.living().iter().any(|l| l.who == self.clients[c].who));
+        let sees = self.hosts.iter().step_by(2).any(walled);
+        let now = self.now;
         let set = &mut self.clients[c].headset;
         let (Some(place), Some(phrase)) = (set.place, &mut set.phrase) else {
             set.phrase = None;
             return;
         };
+        phrase.age += 1;
+        if phrase.age <= phrase.opens {
+            // La touche prévient, et le redit dix fois par seconde tant que le micro s'ouvre.
+            let (channel, mode, end, at) = (phrase.channel, phrase.mode, phrase.age == phrase.opens && phrase.left == 0, set.at.wrapping_add(1));
+            let speak = end || phrase.age % 5 == 1;
+            if end {
+                set.phrase = None;
+            } else {
+                self.push(20, Air_(Ev::Slice { c }));
+            }
+            if speak {
+                self.to_air(place, |a, seat, key| Ev::Talk { a, seat, key, msg: TalkUp::Sound { at, channel, mode, end, opus: vec![], before: vec![] } });
+            }
+            return;
+        }
+        if phrase.before.is_empty() {
+            (phrase.since, phrase.sees) = (now, sees);
+        }
         phrase.left -= 1;
+        // Question et réponse de la zone peuvent traîner deux secondes et demie chacune : seul un long récit est sûr de s'entendre.
+        let sure = phrase.channel != VoiceChannel::Near || !phrase.sees || now > phrase.since + 5500;
         let (channel, mode, end, since) = (phrase.channel, phrase.mode, phrase.left == 0, phrase.since);
-        let opus = vec![TOC, c as u8, channel as u8, phrase.left];
+        let opus = vec![TOC, c as u8, channel as u8, phrase.left as u8];
         let before = std::mem::replace(&mut phrase.before, opus.clone());
         set.at = set.at.wrapping_add(1);
         let msg = TalkUp::Sound { at: set.at, channel, mode, end, opus, before };
@@ -498,7 +546,7 @@ impl Storm {
         self.to_air(place, |a, seat, key| Ev::Talk { a, seat, key, msg });
         if !end {
             self.push(20, Air_(Ev::Slice { c }));
-        } else if since > self.calm_at + self.cfg.calm / 2 && mode == VoiceMode::Speech {
+        } else if sure && since > self.calm_at + self.cfg.calm / 2 && mode == VoiceMode::Speech {
             self.push(6000, Air_(Ev::Check { s: c, channel, from: since, to: self.now }));
         }
     }
@@ -660,6 +708,14 @@ impl Storm {
                 match self.still(c, s, channel) {
                     Some(at) => self.score.voice_late = self.score.voice_late.max(self.now - at),
                     None => self.fail(format!("c:p{c} entend c:p{s} ({}) sans en avoir le droit", channel.name())),
+                }
+                if channel == VoiceChannel::Near {
+                    let air = &self.airs[a];
+                    let stand = |c: usize| air.stands.get(&self.clients[c].who).copied().unwrap_or_default();
+                    let ((post, mine), (_, his)) = (stand(c), stand(s));
+                    if air.sees.contains(&post) && !air.counted.contains(&(mine.min(his), mine.max(his))) {
+                        self.fail(format!("c:p{c} entend c:p{s} avant que la zone ait compté les murs"));
+                    }
                 }
             }
             for n in names {

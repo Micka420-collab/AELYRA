@@ -27,7 +27,7 @@ public:
 	void Found(TArray<FAelyraMicrophoneName>& Out, uint32& Seen) const;
 
 private:
-	static constexpr uint64 Mute = 1500;        // un micro ouvert qui n'apporte plus rien depuis ce temps a été débranché
+	static constexpr uint64 Mute = 1500;        // un micro ouvert qui n'apporte plus rien depuis ce temps a été débranché. Le double pour son premier son
 
 	aelyra::voice::Headset& Headset;
 	FEventRef Bell{EEventMode::AutoReset};

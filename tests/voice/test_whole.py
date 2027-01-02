@@ -90,6 +90,7 @@ class Bench(unittest.TestCase):
         row = listener.talker.speaker(speaker.me["who"], s)
         if want > .01:
             self.assertTrue(row and row["talking"], say)
+            self.assertGreater(s["voices"], 0, say)
             self.assertAlmostEqual(row["force"], want, delta=.03, msg="%s : l'affichage" % say)
         else:
             self.assertFalse(row and row["talking"], say)
@@ -100,7 +101,8 @@ class Bench(unittest.TestCase):
         a = listener.talker.fresh(.6)
         b = listener.talker.fresh(seconds)
         self.assertEqual((b["power"] < .001, listener.talker.talking(b)), (True, set()), say)
-        self.assertLessEqual(b["got"] - a["got"], 1, say + " : des paquets arrivent quand même")   # au plus un pouls
+        self.assertEqual(b["voices"], a["voices"], say + " : une voix ou un nom arrivent quand même")
+        self.assertLessEqual(b["got"] - a["got"], 3, say + " : trop de paquets")   # un pouls, la question qui prouve l'adresse, la réponse
 
     def befriend(self, a, b):
         a.party("invite", b.me["who"])

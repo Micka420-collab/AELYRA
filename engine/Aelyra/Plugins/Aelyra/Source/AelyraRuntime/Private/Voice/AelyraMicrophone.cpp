@@ -131,9 +131,12 @@ Mic FAelyraMicrophone::Start(Audio::FAudioCapture& Capture)
 		HeardAt = AelyraVoiceNow();
 		if (Sound && Frames > 0 && Channels > 0) Headset.sound(static_cast<const float*>(Sound), size_t(Frames), size_t(Channels), Rate);
 	};
-	HeardAt = AelyraVoiceNow();
 	const uint32 Chunk = uint32(FMath::Clamp(Info.PreferredSampleRate, 8000, 192000)) / 100;  // dix millisecondes
-	if (Capture.OpenAudioCaptureStream(Params, MoveTemp(Take), Chunk) && Capture.StartStream()) return Mic::Fine;
+	if (Capture.OpenAudioCaptureStream(Params, MoveTemp(Take), Chunk) && Capture.StartStream())
+	{
+		HeardAt = AelyraVoiceNow() + Mute;      // l'ouverture a pu durer, et un casque sans fil met parfois deux secondes de plus à donner son premier son
+		return Mic::Fine;
+	}
 	Capture.CloseStream();
 	return Mic::Refused;
 }

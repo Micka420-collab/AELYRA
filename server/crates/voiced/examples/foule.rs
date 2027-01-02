@@ -133,7 +133,15 @@ async fn live(plan: Arc<Plan>, n: usize, gate: Arc<Barrier>, clock: Arc<tokio::s
                 let Ok(size) = size else { continue };
                 let now = Instant::now();
                 let Ok(clear) = session.open(&mut buf[..size]) else { continue };
-                let Ok(TalkDown::Mix { clips, .. }) = TalkDown::decode(clear) else { continue };
+                let clips = match TalkDown::decode(clear) {
+                    Ok(TalkDown::Mix { clips, .. }) => clips,
+                    Ok(TalkDown::Check { token: asked }) => {
+                        token = asked; // sans réponse, le relais croirait cette adresse morte
+                        send(&socket, &mut session, &TalkUp::Pulse { t: 1, token, ears: 7 }).await;
+                        continue;
+                    }
+                    _ => continue,
+                };
                 if now >= span.from && now < span.to {
                     got.packets += 1;
                     got.bytes += size as u64 + 28; // avec les en-têtes IP et UDP

@@ -22,7 +22,7 @@ namespace net = aelyra::net;
 
 namespace
 {
-	constexpr int32 Most = 5;              // à 0,35 par mur, le relais n'envoie plus rien
+	constexpr int32 Most = 4;              // au-delà, plus rien ne passe : voice.json, wall_mult et faintest
 	constexpr int32 Rays = 200;            // par image : une place bondée attend une image de plus, le serveur jamais
 	constexpr double Step = 40;            // un pas de côté, en centimètres
 	constexpr uint64 Retry = 2000, Silent = 10000;

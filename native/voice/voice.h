@@ -42,7 +42,8 @@ public:
     bool tick(uint64_t now);       // toutes les dix millisecondes environ. Vrai : le micro ne donne plus rien, la phrase s'arrête là
 
     // -- la personne
-    void press(uint64_t now, net::VoiceChannel channel, net::VoiceMode mode, bool held = true);   // sans effet tant que `link` n'est pas Ready
+    // La touche prévient le relais avant que le micro ne donne rien. Sans effet tant que `link` n'est pas Ready.
+    void press(uint64_t now, net::VoiceChannel channel, net::VoiceMode mode, bool held = true);
     void release() { mouth.release(); }
     void cut(uint64_t now);        // tout de suite : fenêtre quittée, micro débranché
     void listen(uint64_t now, uint8_t channels);              // 1 autour, 2 groupe, 4 guilde. Zéro : n'entendre personne
@@ -60,11 +61,13 @@ private:
     struct Ear;
 
     std::optional<Seal> seal_;
+    uint32_t spent_ = 0;           // dernier compte de la place d'avant : avec la même clé, la suivante repart plus loin
     uint8_t channels_ = 7;
     uint16_t at_ = 0;              // compte des tranches, qui ne recule jamais tant que dure la place
     std::string before_;           // la tranche d'avant, pour l'envoyer deux fois quand le réseau en perd
     std::string last_;             // la fin de la phrase, à redire une fois
-    uint64_t last_at_ = 0;
+    uint64_t last_at_ = 0, said_at_ = 0;   // `said_at_` : la dernière annonce d'une phrase
+    bool coming_ = false;                  // une phrase annoncée, sans un mot encore
     // Le pouls : il prouve notre adresse, garde ouvert le passage de la box, et mesure le trajet.
     uint64_t pulse_at_ = 0, wait_ = 0, answer_at_ = 0, mic_at_ = 0, press_at_ = 0, swept_at_ = 0;
     uint16_t t_ = 0, since_ = 0;   // heure du dernier pouls ; celle à partir de laquelle un refus parle de cette phrase
@@ -75,6 +78,7 @@ private:
 
     template <class M> void send(const M& message);
     void pulse(uint64_t now, uint64_t token);
+    void announce(uint64_t now, bool coming);
     void speak(uint64_t now);
     void on(uint64_t now, const net::talk_down::Check& m);
     void on(uint64_t now, const net::talk_down::Pulse& m);

@@ -27,12 +27,22 @@ const SLICE: Ms = 19;
 const RUSH: Ms = 500;
 /// Une position plus vieille ne dit plus où se trouve quelqu'un.
 const STALE: Ms = 2000;
-/// Les murs se redemandent à ce rythme, et seulement entre une voix et ceux qu'elle peut atteindre.
+/// Les murs se redemandent à ce rythme, et seulement entre une voix et ceux qu'elle peut atteindre. Si personne n'a bougé d'un
+/// pas, seule une porte a pu changer : quatre fois moins souvent.
 const LOOK: Ms = 500;
+const STEP: f64 = 0.5;
+/// Une question à la fois. Sans réponse après ce temps, elle s'est perdue, ou la zone est débordée.
+const RETRY: Ms = 2000;
+/// Une voix que l'on entend déjà garde ce temps au plus les murs d'il y a quelques pas.
+const HOLD: Ms = 3000;
+/// Un compte de murs s'oublie après ce temps.
+const KEEP: Ms = 30_000;
 /// Un numéro de voix ne désigne pas quelqu'un d'autre avant ce délai.
 const REST: Ms = 30_000;
-/// Un volume plus faible ne s'envoie pas.
-const FAINT: f64 = 0.01;
+/// Phrases nouvelles d'une même personne : cinq d'avance, puis une par cinquième de seconde. Chacune oblige à revoir tous ceux
+/// d'alentour : un jeu modifié qui en ouvrirait une à chaque tranche le ferait payer à tout le monde.
+const BREATH: Ms = 200;
+const QUICK: Ms = 5 * BREATH;
 /// Octets d'un message : avec l'en-tête et le sceau, il passe entier dans le plus petit paquet IPv6 (1280 octets).
 const ROOM: usize = 1180;
 const CLIPS: usize = 12;
@@ -101,8 +111,9 @@ struct Talk {
     mode: VoiceMode,
     since: Ms,
     last: Ms,
-    /// Numéro de sa première tranche.
+    /// Numéro de sa première tranche, dans le compte de son jeu, puis dans celui que reçoivent les autres.
     first: u16,
+    base: u64,
     /// La dernière tranche est arrivée : la phrase se ferme après la tournée qui la remet.
     over: bool,
 }
@@ -152,6 +163,9 @@ struct Person {
     seen: Window,
     /// Jusqu'où la voix reçue remplit le temps. Trop loin devant, ce n'est plus quelqu'un qui parle.
     filled: Ms,
+    /// Jusqu'où ses phrases remplissent ce qu'on lui accorde, puis le premier numéro jamais remis à personne.
+    phrases: Ms,
+    given: u64,
     fresh: Vec<Clip>,
     held: VoiceHeld,
     held_at: Ms,
@@ -240,13 +254,38 @@ struct Watch {
     sees: bool,
     asks: Vec<VoicePair>,
 }
+/// Les murs entre deux personnes. Seule leur zone sait les compter, et sa réponse ne vaut que pour là où elles étaient. Tant
+/// qu'on ne sait pas, on n'entend pas : ni la voix, ni le nom, ni le reçu.
+#[derive(Default)]
 struct Wall {
     count: u8,
+    at: [[f64; 3]; 2],
+    /// Dernière question, dernière réponse. Zéro : jamais.
     asked: Ms,
+    told: Ms,
+}
+impl Wall {
+    /// Ce compte a été fait là où elles sont encore.
+    fn here(&self, at: &[[f64; 3]; 2]) -> bool {
+        self.told != 0 && self.at.iter().zip(at).all(|(old, new)| between(*old, *new) <= STEP)
+    }
+    /// Le compte, s'il vaut encore, et s'il faut le redemander. `heard` : cette voix s'entend déjà, marcher ne la coupe pas.
+    fn read(&self, at: &[[f64; 3]; 2], heard: bool, now: Ms) -> (Option<u8>, bool) {
+        let here = self.here(at);
+        let known = here || heard && self.told != 0 && now <= self.told + HOLD;
+        let wait = match (self.told < self.asked, known) {
+            (true, _) => RETRY,
+            (_, false) => 0,
+            _ => LOOK * if here { 4 } else { 1 },
+        };
+        (known.then_some(self.count), self.asked == 0 || now >= self.asked + wait)
+    }
 }
 struct Shout {
     since: Ms,
     over: bool,
+    /// Au moins un mot en est parti.
+    said: bool,
 }
 
 /// Des nombres, jamais des noms.
@@ -489,6 +528,8 @@ impl Relay {
             talk: None,
             seen: Window::default(),
             filled: 0,
+            phrases: 0,
+            given: 0,
             fresh: vec![],
             held: VoiceHeld::Free,
             held_at: 0,
@@ -513,6 +554,13 @@ impl Relay {
     fn leave(&mut self, seat: Seat, out: &mut Vec<Action>) {
         if self.posts.remove(&seat).is_some() {
             out.push(Action::Close { seat });
+            // Plus personne ne dit où sont ceux qu'elle tenait : ils ne sont plus nulle part, et ceux qui les entendaient sont revus.
+            for ix in 0..self.people.len() {
+                if let Some(p) = self.person_mut(ix).filter(|p| p.post == seat) {
+                    p.spot = None;
+                    self.mark(ix);
+                }
+            }
         }
         let Some(ix) = self.seats.remove(&seat) else { return };
         self.hush(ix); // ceux qui l'entendaient seront revus avant la prochaine tranche
@@ -579,12 +627,20 @@ impl Relay {
         }
     }
     fn counted(&mut self, seat: Seat, rows: Vec<VoiceWall>) {
+        let now = self.now;
         for VoiceWall { a, b, walls } in rows {
-            let held = |e: &u64| self.epochs.get(e).copied().filter(|ix| self.person(*ix).is_some_and(|p| p.post == seat));
-            let (Some(one), Some(two)) = (held(&a), held(&b)) else { continue };
+            let pair = (a.min(b), a.max(b));
+            let held = |e: u64| {
+                let ix = *self.epochs.get(&e)?;
+                Some((ix, self.person(ix).filter(|p| p.post == seat)?.here(now)?))
+            };
+            let (Some((one, here)), Some((two, there))) = (held(pair.0), held(pair.1)) else { continue };
             // Seulement ce que nous avons demandé : une réponse ne crée rien.
-            if let Some(w) = self.walls.get_mut(&(a.min(b), a.max(b))).filter(|w| w.count != walls) {
-                w.count = walls;
+            let Some(w) = self.walls.get_mut(&pair) else { continue };
+            let at = [here, there];
+            let news = w.count != walls || !w.here(&at);
+            (w.count, w.at, w.told) = (walls, at, now.max(1));
+            if news {
                 self.mark(one);
                 self.mark(two);
             }
@@ -614,20 +670,36 @@ impl Relay {
             self.tally.odd += 1;
             return;
         }
-        // Une tranche en retard, ou une fin seule, n'ouvre pas une phrase de plus.
-        let open = p.talk.as_ref().filter(|t| !t.over);
-        if p.seen.late(at) && open.is_none_or(|t| after(t.first, at)) {
+        // Une tranche d'avant la phrase en cours, une tranche en retard ou une fin seule n'ouvrent pas une phrase de plus.
+        let (open, empty, late) = (p.talk.as_ref().filter(|t| !t.over), opus.is_empty() && before.is_empty(), p.seen.late(at));
+        if open.map_or(late, |t| after(t.first, at) || empty && !end && late) {
             return;
         }
-        let bare = open.is_none() && opus.is_empty() && before.is_empty();
-        let held = (!bare).then(|| self.admit(ix, channel, mode, if before.is_empty() { at } else { at.wrapping_sub(1) }));
-        if end && let Some(shout) = self.people.get(ix).and_then(Option::as_deref).and_then(|p| self.shouts.get_mut(&p.who)) {
-            shout.over = true; // la touche est relâchée, même si le cri ne portait plus
+        // Une tranche vide annonce une phrase : la touche vient de descendre, le micro s'ouvre encore. Son jeu apprend tout de suite
+        // si elle est permise, et la zone compte les murs avant le premier mot. Personne n'entend encore rien.
+        let held = (open.is_some() || !(empty && end)).then(|| self.admit(ix, channel, mode, if before.is_empty() { at } else { at.wrapping_sub(1) }));
+        let loud = self.rules.modes[mode as usize].cooldown > 0;
+        if (end || loud)
+            && let Some(p) = self.people.get_mut(ix).and_then(Option::as_deref_mut)
+            && let Some(shout) = self.shouts.get_mut(&p.who)
+        {
+            shout.over |= end; // la touche est relâchée, même si le cri ne portait plus
+            if loud && !empty && !shout.said && held == Some(VoiceHeld::Free) {
+                // Un cri commence à son premier mot : ni un micro lent, ni une touche effleurée ne coûtent son souffle.
+                (shout.since, shout.said) = (now, true);
+                if let Some(talk) = &mut p.talk {
+                    talk.since = now;
+                }
+            }
+        }
+        if empty && end && held == Some(VoiceHeld::Free) && self.person(ix).is_some_and(|p| p.talk.as_ref().is_some_and(|t| t.base == p.given)) {
+            return self.hush(ix); // elle n'a rien dit : personne ne l'apprend
         }
         let (Some(held), Some(p)) = (held, self.people.get_mut(ix).and_then(Option::as_deref_mut)) else { return };
         (p.held, p.held_at) = (held, now);
         let news = p.told != held;
         if held == VoiceHeld::Free {
+            let (first, base) = p.talk.as_ref().map_or((at, 0), |t| (t.first, t.base));
             // La tranche d'avant voyage deux fois : perdue seule, elle arrive avec celle-ci.
             for (at, end, opus) in [(at.wrapping_sub(1), false, before), (at, end, opus)] {
                 if (end || !opus.is_empty()) && p.seen.fresh(at) {
@@ -636,7 +708,9 @@ impl Relay {
                         continue;
                     }
                     p.filled = p.filled.max(now) + SLICE;
-                    p.fresh.push(Clip { at, end, opus });
+                    let at = base + at.wrapping_sub(first) as u64;
+                    p.given = p.given.max(at + 1);
+                    p.fresh.push(Clip { at: at as u16, end, opus });
                     self.work = true;
                 }
             }
@@ -674,10 +748,10 @@ impl Relay {
             if rule.cooldown > 0 {
                 match self.shouts.get(&p.who) {
                     _ if !p.place.shout => return VoiceHeld::Place,
-                    Some(s) if !s.over && now <= s.since + rule.longest => since = s.since, // le même cri, après un trou du réseau
-                    Some(s) if now < s.since + rule.cooldown => return VoiceHeld::Breath,
+                    Some(s) if s.said && !s.over && now <= s.since + rule.longest => since = s.since, // le même cri, après un trou du réseau
+                    Some(s) if s.said && now < s.since + rule.cooldown => return VoiceHeld::Breath,
                     _ => {
-                        self.shouts.insert(p.who.clone(), Shout { since: now, over: false });
+                        self.shouts.insert(p.who.clone(), Shout { since: now, over: false, said: false });
                     }
                 }
             }
@@ -691,9 +765,18 @@ impl Relay {
             talk.last = now;
             return VoiceHeld::Free;
         }
+        if let Some(p) = self.person_mut(ix) {
+            if p.phrases > now + QUICK - BREATH {
+                return VoiceHeld::Breath;
+            }
+            p.phrases = p.phrases.max(now) + BREATH;
+        }
         self.hush(ix);
         let Some(p) = self.person_mut(ix) else { return VoiceHeld::Closed };
-        p.talk = Some(Talk { channel, mode, since, last: now, first, over: false });
+        // Ce que reçoivent les autres se numérote à l'heure du relais, sans jamais reculer. Le compte de son jeu, lui, avance aussi
+        // quand elle parle à son groupe : il dirait à n'importe quel voisin combien de temps.
+        p.given = p.given.max(now / 20 + 1);
+        p.talk = Some(Talk { channel, mode, since, last: now, first, base: p.given, over: false });
         if let Some(round) = p.circles[channel as usize].clone().and_then(|c| self.circles.get_mut(&c)) {
             round.voices.push(ix);
         }
@@ -773,7 +856,7 @@ impl Relay {
         }
         let rest = self.rules.modes.iter().map(|m| m.cooldown).max().unwrap_or(0);
         self.shouts.retain(|_, s| now < s.since + rest);
-        self.walls.retain(|_, w| now < w.asked + 10 * LOOK);
+        self.walls.retain(|_, w| now < w.asked + KEEP);
     }
 
     /// Refait la liste des voix qu'entend cette personne.
@@ -831,11 +914,14 @@ impl Relay {
             who: &'a str,
             from: usize,
             gain: f64,
-            bonus: f64,
-            epoch: u64,
+            /// Déjà parmi celles qu'on garde ; et un mot, au moins, en est parvenu.
+            kept: bool,
+            heard: bool,
+            at: (u64, [f64; 3]),
         }
         let order = |a: &Row, b: &Row| b.rank.total_cmp(&a.rank).then(a.far.total_cmp(&b.far)).then(a.who.cmp(b.who));
-        let (Some(here), room) = (me.here(now), most - found.len()) else { return found };
+        let rank = |gain: f64, kept: bool| gain * if kept { rules.hysteresis } else { 1.0 };
+        let (Some(here), Some(watch), room) = (me.here(now), posts.get_mut(&me.post), most - found.len()) else { return found };
         let mut near: Vec<Row> = vec![];
         for &from in voices(Near) {
             let Some((p, talk)) = him(from) else { continue };
@@ -847,30 +933,34 @@ impl Relay {
             }
             let far = between(here, there);
             let gain = loud(mode, p.place.mult, far);
-            if gain > FAINT {
-                let bonus = if kept.iter().any(|h| h.channel == Near && h.who == p.who) { rules.hysteresis } else { 1.0 };
-                near.push(Row { rank: gain * bonus, far, who: &p.who, from, gain, bonus, epoch: p.epoch });
+            if gain > rules.faintest {
+                let old = kept.iter().find(|h| h.channel == Near && h.who == p.who);
+                let (kept, heard) = (old.is_some(), old.is_some_and(|h| h.sent > 0));
+                near.push(Row { rank: rank(gain, kept), far, who: &p.who, from, gain, kept, heard, at: (p.epoch, there) });
             }
         }
         near.sort_unstable_by(order);
-        let mut best: Vec<Row> = vec![];
-        let mut watch = posts.get_mut(&me.post).filter(|w| w.sees);
+        let (mut best, mut unsure): (Vec<Row>, _) = (vec![], 0);
         for mut row in near {
             if best.len() >= room && best.get(room.wrapping_sub(1)).is_none_or(|last| order(last, &row).is_lt()) {
                 break; // même sans mur, celle-ci ne passerait pas devant les voix gardées
             }
-            if let Some(watch) = &mut watch {
-                let (a, b) = (me.epoch.min(row.epoch), me.epoch.max(row.epoch));
-                // Tant que la zone n'a pas répondu, un mur : mieux vaut trop bas un instant que trop fort à travers un mur.
-                let wall = walls.entry((a, b)).or_insert(Wall { count: 1, asked: 0 });
-                if wall.asked == 0 || now >= wall.asked + LOOK {
+            if watch.sees {
+                let mine = (me.epoch, here);
+                let ((a, one), (b, two)) = if mine.0 < row.at.0 { (mine, row.at) } else { (row.at, mine) };
+                let wall = walls.entry((a, b)).or_default();
+                let (count, ask) = wall.read(&[one, two], row.heard, now);
+                unsure += count.is_none() as usize;
+                // Dans une foule derrière des murs, les plus proches d'abord : jamais plus de questions ouvertes que de places.
+                if ask && (count.is_some() || unsure <= most) {
                     wall.asked = now.max(1);
                     watch.asks.push(VoicePair { a, b });
                 }
-                row.gain = round(row.gain * rules.wall_mult.powi(wall.count.into()));
-                row.rank = row.gain * row.bonus;
+                let Some(count) = count else { continue };
+                row.gain = round(row.gain * rules.wall_mult.powi(count.into()));
+                row.rank = rank(row.gain, row.kept);
             }
-            if row.gain > FAINT {
+            if row.gain > rules.faintest {
                 best.insert(best.partition_point(|other| order(other, &row).is_lt()), row);
             }
         }

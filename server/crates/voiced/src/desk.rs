@@ -4,17 +4,24 @@
 //! place ouverte par le Royaume, un paquet disparaît, et rien ne dit même qu'un relais écoute ici.
 //!
 //! Une adresse se prouve. Quelqu'un peut écrire l'adresse d'un autre sur ses propres paquets, pour lui faire envoyer douze voix.
-//! À toute adresse nouvelle, le relais envoie donc une question scellée, plus courte que ce qu'il a reçu, et n'envoie du son que
-//! là d'où revient la réponse. En attendant, il continue vers l'ancienne : changer de réseau coûte un aller-retour.
+//! À toute adresse nouvelle, le relais envoie donc une question scellée, plus courte que ce qu'il a reçu, et n'envoie du son
+//! qu'une fois la réponse revenue. En attendant, il continue vers l'ancienne : changer de réseau coûte un aller-retour.
+//!
+//! Et elle se prouve encore, toutes les cinq secondes : on peut avoir été quelque part et ne plus y être. Seule la réponse compte,
+//! jamais l'adresse écrite sur un paquet. Elle prouve l'endroit où la question est allée, d'où qu'elle revienne : un curieux qui
+//! recopie les paquets d'un voisin, et les envoie avant lui, ne détourne donc rien et ne rend personne sourd.
 use crate::session::{self, MOST, Refusal, Session};
 use aelyra_voice::{Action, Card, Input, Ms, Output, Station, rules::Rules};
 use aelyra_wire::*;
 use aws_lc_rs::hmac;
 use std::{collections::HashMap, net::SocketAddr};
 
-/// Une question par place au plus dans ce temps.
+/// Une question au plus dans ce temps à une adresse nouvelle.
 const ASK: Ms = 200;
-/// Un jeu donne signe de vie toutes les cinq secondes. Après trois oublis, plus rien ne part vers cette adresse.
+/// Une adresse prouvée l'est pour ce temps. Puis la question revient, et encore chaque seconde tant que rien ne répond.
+const PROOF: Ms = 5000;
+const AGAIN: Ms = 1000;
+/// Sans réponse depuis ce temps, plus rien ne part vers elle.
 const DEAD: Ms = 15_000;
 /// Paquets d'une personne : cinquante tranches par seconde, ses signes de vie, et de la marge. Puis ceux d'un serveur de zone.
 const PERSON: Rate = Rate { per_s: 75.0, burst: 30.0 };
@@ -48,20 +55,35 @@ pub struct Unsent {
     pub broken: u64,
 }
 
+/// Une adresse, et la question qui y est partie.
 struct Path {
     at: SocketAddr,
-    heard: Ms,
-}
-struct Trial {
-    at: SocketAddr,
+    /// L'heure de sa dernière preuve.
+    proved: Ms,
+    /// La question qui attend sa réponse, ou zéro.
     token: u64,
     asked: Ms,
+}
+impl Path {
+    /// La question à reposer maintenant à une adresse déjà prouvée, s'il est temps.
+    fn due(&mut self, now: Ms, draw: impl FnOnce() -> u64) -> Option<u64> {
+        let wait = if self.token == 0 { self.proved + PROOF } else { self.asked + AGAIN };
+        if now < wait {
+            return None;
+        }
+        if self.token == 0 {
+            self.token = draw();
+        }
+        self.asked = now;
+        Some(self.token)
+    }
 }
 struct Guest {
     line: Session,
     post: bool,
+    /// L'adresse prouvée, et celle qui attend de l'être.
     path: Option<Path>,
-    trial: Option<Trial>,
+    trial: Option<Path>,
     left: f64,
     at: Ms,
 }
@@ -75,7 +97,11 @@ impl Guest {
         ok
     }
     fn alive(&self, now: Ms) -> Option<SocketAddr> {
-        self.path.as_ref().filter(|p| now < p.heard + DEAD).map(|p| p.at)
+        self.path.as_ref().filter(|p| now < p.proved + DEAD).map(|p| p.at)
+    }
+    /// Scelle une question pour ce bout.
+    fn ask(&mut self, token: u64, packet: &mut Vec<u8>) -> bool {
+        if self.post { self.line.seal(&PostDown::Check { token }, packet) } else { self.line.seal(&TalkDown::Check { token }, packet) }
     }
 }
 
@@ -156,6 +182,10 @@ impl Desk {
             self.unsent.nowhere += 1;
             return;
         };
+        let due = guest.path.as_mut().and_then(|p| p.due(self.now, || draw(&self.dice, &mut self.drawn)));
+        if due.is_some_and(|token| guest.ask(token, &mut self.packet)) {
+            send(to, &self.packet);
+        }
         if guest.line.seal(msg, &mut self.packet) {
             send(to, &self.packet);
         } else {
@@ -209,28 +239,27 @@ impl Desk {
                 Err(_) => return self.refused.garbled += 1,
             }
         };
-        if let Some(token) = Self::route(guest, now, from, echo, || draw(&self.dice, &mut self.drawn)) {
-            let sealed =
-                if guest.post { guest.line.seal(&PostDown::Check { token }, &mut self.packet) } else { guest.line.seal(&TalkDown::Check { token }, &mut self.packet) };
-            if sealed {
-                send(from, &self.packet);
-            }
+        let due = Self::route(guest, now, from, echo, || draw(&self.dice, &mut self.drawn));
+        if due.is_some_and(|token| guest.ask(token, &mut self.packet)) {
+            send(from, &self.packet);
         }
         self.input(now, input, send);
     }
 
-    /// D'où vient ce paquet, qu'il soit déjà prouvé ou non ? Rend la question à poser à cette adresse, s'il en faut une.
+    /// Note ce que ce paquet prouve, et d'où il vient. Rend la question à poser à cette adresse, s'il en faut une.
     fn route(guest: &mut Guest, now: Ms, from: SocketAddr, echo: u64, draw: impl FnOnce() -> u64) -> Option<u64> {
+        if echo != 0 {
+            if let Some(path) = guest.path.as_mut().filter(|p| p.token == echo) {
+                (path.proved, path.token) = (now, 0);
+            } else if let Some(trial) = guest.trial.take_if(|t| t.token == echo) {
+                guest.path = Some(Path { proved: now, token: 0, ..trial });
+            }
+        }
         if let Some(path) = guest.path.as_mut().filter(|p| p.at == from) {
-            path.heard = now;
             guest.trial = None;
-            return None;
+            return path.due(now, draw);
         }
         match &mut guest.trial {
-            Some(trial) if trial.at == from && trial.token == echo => {
-                (guest.path, guest.trial) = (Some(Path { at: from, heard: now }), None);
-                None
-            }
             Some(trial) if now < trial.asked + ASK => None,
             Some(trial) if trial.at == from => {
                 trial.asked = now; // la question ou sa réponse s'est perdue : la même, encore une fois
@@ -238,7 +267,7 @@ impl Desk {
             }
             _ => {
                 let token = draw();
-                guest.trial = Some(Trial { at: from, token, asked: now });
+                guest.trial = Some(Path { at: from, proved: 0, token, asked: now });
                 Some(token)
             }
         }

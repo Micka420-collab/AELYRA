@@ -98,7 +98,9 @@ class Voice:
         self.reports = {}                          # compte signalé -> signalements encore récents
         self.filed = {}                            # compte qui signale -> heures de ses signalements
         self.silenced = {}                         # compte -> heure où sa voix revient
+        self.reviewed = {}                         # compte -> heure où une personne de l'équipe a relu ses signalements
         self.account = lambda who: who             # posé par Game : personnage -> compte
+        self.folk = lambda who: (who,)             # posé par le serveur : tous les personnages connus de son compte
         self.allowed = lambda who: self.r["channels"]      # canaux que le permis de ce compte ouvre, tenu par le serveur : `opened`
         self.walls = lambda a, b: 0                # murs entre deux personnes, compté par le serveur
 
@@ -121,9 +123,10 @@ class Voice:
     def _mark(self, table, actor, who, on):
         """Une liste garde le personnage désigné, et vaut de compte à compte : changer de personnage n'y change rien.
 
-        Elle ne dit donc jamais quels personnages vont ensemble."""
+        Elle ne dit donc jamais quels personnages vont ensemble. Retirer quelqu'un marche toujours, même si l'on apprend
+        après coup que ce personnage était le sien."""
         me = self.account(actor)
-        need(who.startswith("c:") and self.account(who) != me, "Personne inconnue")
+        need(who.startswith("c:") and not (on and self.account(who) == me), "Personne inconnue")
         now = table.get(me, frozenset())
         now = now | {who} if on else now - {who}
         need(len(now) <= 500, "Ta liste est pleine")
@@ -219,7 +222,12 @@ class Voice:
             return float(self._together(speaker, listener))
         here, source = self.place.get(listener), self._source(speaker)
         loud = self._loud(source, here)[0] if here and source else 0.0
-        return round(loud * self.r["wall_mult"] ** self.walls(speaker, listener), 4) if loud and self._permits(speaker, listener) else 0.0
+        return self._through(loud, speaker, listener) if loud and self._permits(speaker, listener) else 0.0
+
+    def _through(self, loud, speaker, listener):
+        """Ce qui reste de cette voix derrière les murs. Presque rien vaut rien : on n'envoie pas un murmure que personne ne comprendrait."""
+        volume = round(loud * self.r["wall_mult"] ** self.walls(speaker, listener), 4)
+        return volume if volume > self.r["faintest"] else 0.0
 
     def mixes(self, listeners):
         """Une passe complète : la portée de chaque voix n'est calculée qu'une fois."""
@@ -248,7 +256,7 @@ class Voice:
                 if sources[s] is None:
                     continue
                 loud, far = self._loud(sources[s], here)
-                if loud > .01:
+                if loud > self.r["faintest"]:
                     near.append((-loud * (bonus if s in kept else 1), far, s, loud))
         near.sort()
         room, found = self.r["speakers_max"] - len(rows), []
@@ -256,8 +264,8 @@ class Voice:
             if len(found) >= room and (not room or (bound, far, s) >= found[room - 1][:3]):
                 break                              # même sans mur, celle-ci ne passerait pas devant les voix gardées
             if self._permits(s, listener):
-                volume = round(loud * self.r["wall_mult"] ** self.walls(s, listener), 4)
-                if volume > .01:
+                volume = self._through(loud, s, listener)
+                if volume:
                     insort(found, (-volume * (bonus if s in kept else 1), far, s, volume))
         found = sorted((-volume, far, s) for _, far, s, volume in found[:room])
         if found:
@@ -291,15 +299,11 @@ class Voice:
         need(len(filed) < self.r["reports_per_day"], "Trop de signalements aujourd’hui")
         rows = tuple(r for r in self.reports.get(them, ()) if self.w.now - r[2] < window)
         need(all(r[0] != me for r in rows), "Tu l’as déjà signalée")
-        # Une guilde ou un groupe entier compte pour une seule voix, même s'il vient de se séparer : pas de meute.
-        t = self.truces
-        ties = frozenset([("p", g) for g in (t.party_of.get(actor), *t.recent(t.parted, actor, window)) if g is not None] +
-                         [("g", g) for g in (t.guilds.of.get(actor), *t.recent(t.guilds.left, actor, window)) if g is not None])
-        rows += ((me, ties, self.w.now),)
+        rows += ((me, self._ties(actor, window), self.w.now),)
         self.w.assign(self.filed, me, filed + (self.w.now,))
         self.w.assign(self.reports, them, rows)
-        # Un signalement ne sert qu'une fois : après une coupure, il en faut cinq nouveaux.
-        cut = self.silenced.get(them, float("-inf")) - self.r["silence_h"]
+        # Un signalement ne sert qu'une fois : après une coupure ou une relecture, il en faut cinq nouveaux, de cinq autres personnes.
+        cut = max(self.silenced.get(them, float("-inf")) - self.r["silence_h"], self.reviewed.get(them, float("-inf")))
         if len(independent([r for r in rows if r[2] > cut])) >= self.r["reports_to_silence"]:
             self.w.assign(self.silenced, them, self.w.now + self.r["silence_h"])
             if who not in self.channel:            # la coupure ne vaut qu'autour de soi
@@ -307,13 +311,23 @@ class Voice:
             return True                            # une personne de l'équipe doit relire
         return False
 
+    def _ties(self, who, window):
+        """Groupes et guildes de cette personne, avec ceux qu'elle vient de quitter : une guilde entière compte pour une seule voix.
+
+        Ceux de tous ses personnages : sinon, des amis signaleraient chacun sous un personnage que rien ne relie aux autres."""
+        t = self.truces
+        return frozenset(tie for p in self.folk(who) for kind, now, left in (("p", t.party_of, t.parted), ("g", t.guilds.of, t.guilds.left))
+                         for tie in ((kind, g) for g in (now.get(p), *t.recent(left, p, window)) if g is not None))
+
     def decide(self, who, hours):
         """Une personne de l'équipe a relu : voix coupée autour de ce compte pour tant d'heures, ou rendue avec zéro.
 
-        Les signalements relus ne comptent plus. Sinon, le suivant recouperait aussitôt une voix qu'on vient de rendre."""
+        Les signalements relus ne comptent plus : le suivant recouperait aussitôt une voix qu'on vient de rendre. Mais ils restent
+        notés jusqu'à leur fin. Effacés, les cinq mêmes personnes pourraient la recouper dans la minute, autant de fois qu'elles
+        veulent."""
         need(0 <= hours <= self.r["team_silence_max_h"], "Durée hors des limites")
         them = self.account(who)
-        self.w.assign(self.reports, them, None)
+        self.w.assign(self.reviewed, them, self.w.now if them in self.reports else None)
         self.w.assign(self.silenced, them, self.w.now + hours if hours else None)
         if hours and who not in self.channel:
             self.w.assign(self.talking, who, None)
@@ -329,6 +343,8 @@ class Voice:
         for account, until in list(self.silenced.items()):
             if until <= self.w.now and account not in self.reports:
                 self.w.assign(self.silenced, account, None)
+        for account in [a for a in self.reviewed if a not in self.reports]:
+            self.w.assign(self.reviewed, account, None)
         for listener in list(self.heard):          # une personne partie ne passe plus par `mix`
             self._recall(listener)
 

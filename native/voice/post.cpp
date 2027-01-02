@@ -16,7 +16,7 @@ struct Post::Ear {
     uint64_t now;
     void operator()(const net::post_down::Check& m) { post.pulse(now, m.token); }
     void operator()(const net::post_down::Look& m) {
-        const size_t room = kAsked - std::min(kAsked, post.asked.size());  // une question oubliée revient une demi-seconde plus tard
+        const size_t room = kAsked - std::min(kAsked, post.asked.size());  // une question oubliée revient deux secondes plus tard
         post.asked.insert(post.asked.end(), m.pairs.begin(), m.pairs.begin() + std::ptrdiff_t(std::min(room, m.pairs.size())));
     }
 };
@@ -35,9 +35,9 @@ void Post::pulse(uint64_t now, uint64_t token) {
 }
 
 bool Post::open(uint64_t now, uint32_t seat, const Key& key) {
-    if (seal_ && seal_->is(seat, key)) return false;     // un nouveau départ reprendrait des comptes déjà servis
+    if (seal_ && seal_->is(seat, key)) return false;
     close();
-    seal_.emplace(key, seat, Seal::Post);
+    seal_.emplace(key, seat, Seal::Post, uint32_t(now));
     pulse(now, 0);
     return true;
 }

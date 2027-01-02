@@ -9,6 +9,10 @@
 //! dans le nonce à côté du compte, les sépare. L'en-tête est scellé avec le message. Un compte ne sert qu'une fois : le même
 //! paquet renvoyé, même d'une autre adresse, ne vaut plus rien.
 //!
+//! Le compte d'un jeu part de son heure, en millisecondes, et non de zéro. Un jeu qui ferme sa place puis la rouvre avec la même
+//! clé, au changement de carte par exemple, reprendrait sinon des comptes déjà servis : le relais le croirait rejoué, et deux
+//! messages différents partageraient un nonce. Arrivé au bout, le compte repasse par zéro ; « plus récent » se lit donc en tournant.
+//!
 //! Le même fichier sert au relais, aux essais et aux robots de charge. Celui du jeu est en C++, dans `native/voice`.
 use aelyra_wire::{Bad, Wire};
 use aws_lc_rs::aead::{Aad, CHACHA20_POLY1305, LessSafeKey, Nonce, UnboundKey};
@@ -37,6 +41,8 @@ const SEAL: usize = 16;
 /// Le plus petit paquet lu par le relais : aussi long que la question qu'il pose à une adresse neuve. Il ne peut donc servir à
 /// personne pour en envoyer plus qu'il n'en reçoit.
 pub const LEAST: usize = 30;
+/// Une clé scelle au plus la moitié des comptes possibles : ceux d'avant et ceux d'après ne se confondent jamais.
+const SPAN: u32 = 1 << 31;
 /// Le plus gros paquet, dans les deux sens. Avec l'en-tête UDP et IPv6, il passe entier dans le plus petit réseau permis (1280).
 pub const MOST: usize = 1205;
 
@@ -63,19 +69,22 @@ fn number(packet: &[u8], at: usize) -> Option<u32> {
 /// Comptes déjà reçus. Au-delà de cent vingt-huit paquets de retard, soit plus d'une seconde de voix, un paquet est perdu.
 #[derive(Clone, Copy, Debug, Default)]
 struct Window {
+    /// Le plus récent, et lui suivi des cent vingt-sept d'avant. Sans aucun bit, rien n'est encore arrivé.
     top: u32,
     bits: u128,
 }
 impl Window {
+    /// Son retard sur le plus récent, ou rien s'il est plus récent encore.
+    fn behind(&self, n: u32) -> Option<u32> {
+        Some(self.top.wrapping_sub(n)).filter(|d| self.bits != 0 && *d < SPAN)
+    }
     fn knows(&self, n: u32) -> bool {
-        n == 0 || n <= self.top && (self.top - n >= 128 || self.bits >> (self.top - n) & 1 == 1)
+        self.behind(n).is_some_and(|d| d >= 128 || self.bits >> d & 1 == 1)
     }
     fn take(&mut self, n: u32) {
-        if n > self.top {
-            self.bits = self.bits.checked_shl(n - self.top).unwrap_or(0) | 1;
-            self.top = n;
-        } else {
-            self.bits |= 1 << (self.top - n);
+        match self.behind(n) {
+            Some(d) => self.bits |= 1u128.checked_shl(d).unwrap_or(0),
+            None => (self.top, self.bits) = (n, self.bits.checked_shl(n.wrapping_sub(self.top)).unwrap_or(0) | 1),
         }
     }
 }
@@ -87,6 +96,8 @@ pub struct Session {
     /// Écrite dans l'en-tête de ce qui va vers le relais.
     seat: u32,
     sent: u32,
+    /// Ce qu'il reste à cette clé.
+    left: u32,
     window: Window,
     // Ce qu'il faut pour compter les pertes en route.
     base: u32,
@@ -96,7 +107,7 @@ pub struct Session {
 impl Session {
     fn new(key: &[u8; 32], seat: u32, says: Kind, hears: Kind) -> Option<Self> {
         let key = LessSafeKey::new(UnboundKey::new(&CHACHA20_POLY1305, key).ok()?);
-        Some(Self { key, says, hears, seat, sent: 0, window: Window::default(), base: 0, got: 0, lost: None })
+        Some(Self { key, says, hears, seat, sent: 0, left: SPAN, window: Window::default(), base: 0, got: 0, lost: None })
     }
     /// Le côté du relais. `post` : la place d'un serveur de zone.
     pub fn relay(key: &[u8; 32], seat: u32, post: bool) -> Option<Self> {
@@ -107,6 +118,11 @@ impl Session {
     pub fn game(key: &[u8; 32], seat: u32, post: bool) -> Option<Self> {
         let (says, hears) = if post { (Kind::PostUp, Kind::PostDown) } else { (Kind::PersonUp, Kind::PersonDown) };
         Self::new(key, seat, says, hears)
+    }
+    /// Le compte part d'ici : l'heure de ce bout, en millisecondes. Il doit avancer moins vite qu'elle.
+    pub fn starting(mut self, at: u32) -> Self {
+        self.sent = at;
+        self
     }
 
     fn nonce(kind: Kind, count: u32) -> Nonce {
@@ -122,7 +138,8 @@ impl Session {
     }
     fn write(&mut self, msg: &impl Wire, packet: &mut Vec<u8>) -> Result<(), Bad> {
         packet.clear();
-        let count = self.sent.checked_add(1).ok_or(Bad::Number)?; // jamais deux fois le même compte : la clé a fini de servir
+        let left = self.left.checked_sub(1).ok_or(Bad::Number)?; // jamais deux fois le même compte : la clé a fini de servir
+        let count = self.sent.wrapping_add(1);
         packet.push(self.says as u8);
         if self.says.up() {
             packet.extend_from_slice(&self.seat.to_le_bytes());
@@ -136,7 +153,7 @@ impl Session {
         let (header, body) = packet.split_at_mut(head);
         let tag = self.key.seal_in_place_separate_tag(Self::nonce(self.says, count), Aad::from(&*header), body).map_err(|_| Bad::Number)?;
         packet.extend_from_slice(tag.as_ref());
-        self.sent = count;
+        (self.sent, self.left) = (count, left);
         Ok(())
     }
 
@@ -155,6 +172,9 @@ impl Session {
         }
         let (header, body) = packet.split_at_mut(head);
         let clear = self.key.open_in_place(Self::nonce(self.hears, count), Aad::from(&*header), body).map_err(|_| Refusal::Seal)?;
+        if self.window.bits == 0 {
+            self.base = count.wrapping_sub(1); // les pertes se comptent à partir du premier arrivé
+        }
         self.window.take(count);
         self.got = self.got.saturating_add(1);
         Ok(clear)
@@ -163,7 +183,7 @@ impl Session {
     /// Part des paquets perdus en route depuis la dernière question, sur 255, adoucie. L'autre côté s'en sert pour envoyer
     /// chaque tranche deux fois quand le réseau est mauvais.
     pub fn lost(&mut self) -> u8 {
-        let due = self.window.top - self.base;
+        let due = self.window.top.wrapping_sub(self.base);
         if due >= 8 {
             let now = 1.0 - (self.got as f32 / due as f32).min(1.0); // un paquet en retard compte dans la mesure suivante
             self.lost = Some(self.lost.map_or(now, |old| (old + now) / 2.0));
@@ -248,7 +268,7 @@ mod tests {
     #[test]
     fn deux_paquets_ne_partagent_jamais_un_compte() {
         let (mut game, _) = pair(false);
-        game.sent = u32::MAX - 1;
+        game.left = 1;
         let mut packet = vec![];
         assert!(game.seal(&pulse(1), &mut packet));
         assert!(!game.seal(&pulse(2), &mut packet), "la clé est usée : il faut une autre place");
@@ -257,6 +277,68 @@ mod tests {
         let clip = VoiceClip { voice: 1, gain: 255, at: 0, end: false, opus: vec![0; 200] };
         assert!(!relay.seal(&TalkDown::Mix { clips: vec![clip.clone(); 6], names: vec![] }, &mut packet));
         assert!(relay.seal(&TalkDown::Mix { clips: vec![clip; 5], names: vec![] }, &mut packet) && relay.sent == 1 && packet.len() <= MOST);
+    }
+
+    #[test]
+    fn une_place_rouverte_avec_la_meme_cle_ne_reprend_aucun_compte() {
+        let (_, mut relay) = pair(false);
+        let mut counts = std::collections::BTreeSet::new();
+        // La carte change trois fois en une minute : le jeu rouvre sa place, avec la clé qu'il a toujours.
+        for hour in [7_000u32, 21_000, 60_000] {
+            let mut game = Session::game(&KEY, 77, false).unwrap().starting(hour);
+            for t in 0..40 {
+                let mut packet = sealed(&mut game, &pulse(t));
+                assert!(counts.insert(number(&packet, 5).unwrap()), "deux paquets sous le même compte");
+                assert!(relay.open(&mut packet).is_ok(), "ouverte à {hour}, paquet {t}");
+            }
+            if hour == 7_000 {
+                assert_eq!(relay.lost(), 0, "les sept mille comptes d'avant le premier paquet ne se sont pas perdus en route");
+            }
+        }
+        // Partie de zéro, comme avant, elle resterait muette.
+        let mut late = Session::game(&KEY, 77, false).unwrap();
+        assert_eq!(relay.open(&mut sealed(&mut late, &pulse(0))), Err(Refusal::Replay));
+        // Les comptes sautés entre deux départs ne sont pas des paquets perdus sur le réseau tout entier, mais ils se voient.
+        assert!(relay.lost() > 0);
+    }
+
+    #[test]
+    fn le_compte_repasse_par_zero_sans_rien_perdre() {
+        let (_, mut relay) = pair(false);
+        let mut game = Session::game(&KEY, 77, false).unwrap().starting(u32::MAX - 150);
+        let packets: Vec<_> = (0..400).map(|t| sealed(&mut game, &pulse(t))).collect();
+        for two in (0..400usize).collect::<Vec<_>>().chunks(2) {
+            for i in two.iter().rev() {
+                assert!(relay.open(&mut packets[*i].clone()).is_ok(), "paquet {i}");
+            }
+        }
+        assert!(packets.iter().all(|p| relay.open(&mut p.clone()) == Err(Refusal::Replay)));
+        assert_eq!(relay.lost(), 0);
+    }
+
+    /// La fenêtre face à une mémoire sans limite : mêmes réponses, à toutes les distances, même au demi-tour du compteur.
+    #[test]
+    fn la_fenetre_ne_se_trompe_ni_ne_deborde() {
+        let (mut x, far) = (9u64, [0, 1, 2, 63, 64, 126, 127, 128, 129, 1 << 20, SPAN - 1, SPAN, SPAN + 1, u32::MAX - 127, u32::MAX]);
+        for start in [0, 1, 5, SPAN - 3, SPAN, u32::MAX - 2, u32::MAX] {
+            let (mut window, mut taken, mut top) = (Window::default(), std::collections::BTreeSet::new(), None);
+            for _ in 0..4000 {
+                x = x.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                let (dice, near) = ((x >> 33) as usize, (x >> 40) as u32 % 200);
+                let from = top.unwrap_or(start);
+                let n: u32 = if dice.is_multiple_of(9) { from.wrapping_add(far[dice / 9 % far.len()]) } else { from.wrapping_add(near).wrapping_sub(150) };
+                let old = top.is_some_and(|t: u32| t.wrapping_sub(n) < SPAN && (t.wrapping_sub(n) >= 128 || taken.contains(&n)));
+                assert_eq!(window.knows(n), old, "{n} après {top:?}");
+                if !old {
+                    window.take(n);
+                    if top.is_none_or(|t| t.wrapping_sub(n) >= SPAN) {
+                        top = Some(n);
+                        taken.retain(|k| n.wrapping_sub(*k) < 128);
+                    }
+                    taken.insert(n);
+                }
+            }
+        }
     }
 
     #[test]

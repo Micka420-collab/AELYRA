@@ -186,6 +186,11 @@ void UAelyraReglages::Enter()
 
 void UAelyraReglages::Leave()
 {
+	if (UAelyraVoiceSubsystem* Voice = UAelyraVoiceSubsystem::Get(this))    // la jauge et l'écoute de soi finissent avec l'écran qui les montre
+	{
+		Voice->Measure(false);
+		Voice->Listen(false);
+	}
 	if (!bReady) return;
 	if (Body->Prefs.abandon()) Body->Waiting |= Everything;
 	Settle();

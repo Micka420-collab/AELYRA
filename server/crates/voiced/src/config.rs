@@ -84,7 +84,7 @@ mod tests {
     use super::*;
 
     const GOOD: &str = r#"{"realm": "royaume.lan:7102", "name": "royaume.lan", "ca": "ca.pem", "id": "voix", "keys": "keys", "design": "/data",
-        "listen": "[::]:7100", "address": "voix.exemple.fr:7100", "inner": "10.0.0.12:7100", "admin": "127.0.0.1:7110"}"#;
+        "listen": "[::]:7100", "address": "voix.exemple.fr:7100", "inner": "192.0.2.12:7100", "admin": "127.0.0.1:7110"}"#;
 
     fn load(text: &str) -> Result<Card, String> {
         serde_json::from_str::<Config>(text).map_err(|e| e.to_string())?.card(5)
@@ -93,9 +93,9 @@ mod tests {
     #[test]
     fn les_reglages_donnes_en_exemple_se_lisent() {
         let card = load(GOOD).unwrap();
-        assert_eq!(card, Card { boot: 5, address: ("voix.exemple.fr".into(), 7100), inner: ("10.0.0.12".into(), 7100) });
+        assert_eq!(card, Card { boot: 5, address: ("voix.exemple.fr".into(), 7100), inner: ("192.0.2.12".into(), 7100) });
         // Sans adresse interne, une seule sert à tous. Une adresse IPv6 s'écrit entre crochets.
-        let card = load(&GOOD.replace(r#""inner": "10.0.0.12:7100", "#, "").replace("voix.exemple.fr:7100", "[2001:db8::1]:7100")).unwrap();
+        let card = load(&GOOD.replace(r#""inner": "192.0.2.12:7100", "#, "").replace("voix.exemple.fr:7100", "[2001:db8::1]:7100")).unwrap();
         assert_eq!((card.address.clone(), card.inner), (("2001:db8::1".into(), 7100), card.address));
         assert!(load(&GOOD.replace(r#""ca": "ca.pem", "#, "").replace("royaume.lan:7102", "127.0.0.1:7102")).is_ok());
     }
@@ -110,7 +110,7 @@ mod tests {
             ("voix.exemple.fr:7100", "voix.exemple.fr:0", "address"),
             ("voix.exemple.fr:7100", "voix exemple:7100", "address"),
             ("voix.exemple.fr:7100", "[voix]:7100", "address"),
-            ("10.0.0.12:7100", ":7100", "inner"),
+            ("192.0.2.12:7100", ":7100", "inner"),
             ("\"id\"", "\"autre\"", "autre"),
         ] {
             assert!(GOOD.contains(from), "{from}");

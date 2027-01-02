@@ -736,6 +736,15 @@ class Voices(unittest.TestCase):
         self.assertEqual(d.game.voice.heard, {}, "personne ne garde la liste de qui a entendu qui")
         self.assertEqual((d.w.audit(), d.b.count["errors"]), ([], 0))
 
+    def test_une_guilde_ne_compte_qu_une_fois_meme_sous_ses_autres_personnages(self):
+        d = self.d
+        for who in self.crowd[:5]:
+            main = who.replace("c:", "c:main-")
+            d.tell("online", who=main, name=main[2:], account="compte de " + who)
+            d.game.guilds.of[main] = "g1"
+            self.assertEqual(self.report(who), (True, True, ""))
+        self.assertEqual((d.game.voice.silenced, self.alarms(), d.b.count["errors"]), ({}, [], 0))
+
     def test_sans_recu_valable_rien_ne_compte(self):
         d = self.d
         far = (False, None, "Tu ne l’as pas entendue récemment")
@@ -759,6 +768,8 @@ class Voices(unittest.TestCase):
         self.assertEqual(self.alarms(), ["Voix de c:ada : rendue."])
         self.assertEqual(self.report(self.crowd[5]), (True, True, ""))
         self.assertEqual((d.game.voice.silenced, self.alarms()), ({}, []), "les signalements relus ne recoupent pas la voix qu’on vient de rendre")
+        for who in self.crowd[:5]:
+            self.assertEqual(self.report(who), (False, None, "Tu l’as déjà signalée"), "et les mêmes personnes ne recommencent pas")
         d.tell("quiet", who="c:ada2", hours=48)
         self.assertEqual([self.shut(who)["silent_ms"] for who in (A, "c:ada2")], [d.now + 48 * HOUR] * 2)
         self.assertIn("48 h", self.alarms()[0])

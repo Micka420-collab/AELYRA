@@ -126,6 +126,8 @@ class Match:
             p.press, why = (mode, channel), "free"
         except Refused as e:
             why = HELD[str(e)]
+        if self.r.random() < .5:                   # la touche prévient avant le premier mot : rien n'y change, ni le droit, ni qui entend
+            self.say("talk", p.seat, C.encode("talk_up", "sound", {"at": (p.at + 1) % 65536, "channel": channel, "mode": mode, "end": False, "opus": b"", "before": b""}))
         self.slice(who, mode, channel)
         return why
 

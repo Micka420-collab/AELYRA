@@ -105,6 +105,7 @@ class Books:
         g.kitchen.near = lambda a, b, metres: self.near is not None and b in self.near
         g.tides.near = lambda who, anchor, metres: self.near is not None      # la zone a mesuré la distance avant de transmettre
         g.trails.account = self.pseudonym
+        g.voice.folk = lambda who: self.folk.get(self.pseudonym(who)) or (who,)
 
     # -- messages --------------------------------------------------------------------
     def hear(self, name, m):

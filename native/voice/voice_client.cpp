@@ -99,11 +99,13 @@ void write_wav(const std::string& path, const std::vector<float>& pcm, uint32_t 
 
 // Un sens du réseau : ce qui part maintenant arrive plus tard, dans un autre ordre, ou jamais.
 struct Way {
+    static constexpr size_t kPlain = 30;           // la question du relais, et son pouls : plus long, un paquet porte une voix ou un nom
     std::multimap<uint64_t, std::string> flying;   // microsecondes
     double delay = 0, jitter = 0, loss = 0;
-    uint64_t count = 0;
+    uint64_t count = 0, voices = 0;
     void send(uint64_t now, std::string packet, Dice& dice) {
         ++count;
+        voices += packet.size() > kPlain;
         if (dice.part() < loss) return;
         flying.emplace(now + uint64_t(1000 * (delay - jitter * std::log(1 - dice.part()))), std::move(packet));
     }
@@ -245,7 +247,7 @@ struct Client : Host {
         const auto& h = v->health;
         std::ostringstream s;
         s << "{\"kind\":\"state\",\"at\":" << ms << ",\"link\":" << quote(kLinks[v->link]) << ",\"held\":" << quote(kHeld[size_t(v->held)]) << ",\"open\":" << (v->open ? "true" : "false")
-          << ",\"trip\":" << v->trip << ",\"lost_up\":" << v->lost_up << ",\"lost_down\":" << v->lost_down << ",\"sent\":" << up.count << ",\"got\":" << down.count << ",\"unsent\":" << quiet
+          << ",\"trip\":" << v->trip << ",\"lost_up\":" << v->lost_up << ",\"lost_down\":" << v->lost_down << ",\"sent\":" << up.count << ",\"got\":" << down.count << ",\"voices\":" << down.voices << ",\"unsent\":" << quiet
           << ",\"power\":" << power({seek_in.end() - std::ptrdiff_t(std::min(seek_in.size(), kWindow)), seek_in.end()}) << ",\"heard\":{";
         for (size_t i = 0; i < seek.size(); ++i) s << (i ? "," : "") << '"' << seek[i] << "\":" << force(seek[i]);
         s << "},\"speakers\":[";

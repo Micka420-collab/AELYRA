@@ -109,7 +109,7 @@ Un reçu de signalement ne survit pas à un redémarrage du Royaume, qui tient l
 
 Le micro, le réseau et le son ont chacun leur fil : ouvrir une carte son ou chercher une adresse peut prendre une seconde, et le jeu n'attend jamais.
 
-**Un mur**, c'est un objet qui coupe la ligne entre deux têtes, et aussi les deux lignes décalées de 40 centimètres de chaque côté. Un poteau ou un tronc ne compte donc pas : le son en fait le tour. Les corps ne comptent jamais. Au cinquième mur, aucune voix ne passe plus.
+**Un mur**, c'est un objet qui coupe la ligne entre deux têtes, et aussi les deux lignes décalées de 40 centimètres de chaque côté. Un poteau ou un tronc ne compte donc pas : le son en fait le tour. Les corps ne comptent jamais. Au quatrième mur, aucune voix ne passe plus.
 
 **S'écouter, sans serveur ni réseau** : un casque, `aelyra.voix.echo 1` dans la console du jeu, puis tenir T et parler. Ma voix revient un peu après, par le même chemin que celle d'un autre. `aelyra.voix.echo 0` arrête.
 
@@ -230,7 +230,7 @@ aelyra-voiced /etc/aelyra/voix.json
 {
   "realm": "royaume.interne:7002", "name": "royaume", "ca": "ca.pem",
   "id": "voix", "keys": "cles", "design": "design/data",
-  "listen": "0.0.0.0:7100", "address": "voix.exemple.fr:7100", "inner": "10.0.0.5:7100",
+  "listen": "0.0.0.0:7100", "address": "voix.exemple.fr:7100", "inner": "192.0.2.5:7100",
   "admin": "127.0.0.1:7110"
 }
 ```

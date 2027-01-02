@@ -861,11 +861,28 @@ class HearingTest(Rare):
             all_at_once = self.v.mixes(crowd)
             for who in crowd:
                 full = sorted((-self.v.gain(s, who), s) for s in self.v.talking)
-                full = [(-g, s) for g, s in full if -g > .01]
+                full = [(-g, s) for g, s in full if g]
                 got = self.v.mix(who)
                 self.assertEqual(all_at_once[who], got)
                 self.assertEqual([g for _, g in got], [g for g, _ in full][:self.v.r["speakers_max"]])
                 self.assertTrue(all(self.v.gain(s, who) == g for s, g in got))
+
+    def test_almost_nothing_is_nothing(self):
+        """Quatre murs arrêtent tout, même tout près, et le bout de la portée ne coûte pas un paquet."""
+        self.hear(A, B)
+        self.g.truces.enter(A, "seed_fold")
+        faintest = self.v.r["faintest"]
+        for mode in self.v.modes.values():
+            self.v.talking[A] = (mode["id"], self.w.now)
+            reach, full = mode["range_m"], mode["full_m"]
+            edge = reach - (reach - full) * faintest ** .5         # là où il reste juste cette part de la voix
+            for far, walls, heard in ((0, 0, 1), (0, 3, 1), (0, 4, 0), (edge - .2, 0, 1), (edge + .01, 0, 0), (edge - .2, 1, 0)):
+                with self.subTest(mode=mode["id"], far=far, walls=walls):
+                    self.v.walls = lambda a, b, n=walls: n
+                    self.v.place[A], self.v.place[B] = ("z", 0.0, 0.0), ("z", far, 0.0)
+                    gain = self.v.gain(A, B)
+                    self.assertEqual((gain > faintest, gain > 0), (bool(heard),) * 2)
+                    self.assertEqual(self.v.mix(B), [(A, gain)] if heard else [])
 
     def test_far_away_people_are_not_even_looked_at(self):
         crowd = ["c:v%d" % i for i in range(300)]
@@ -915,6 +932,18 @@ class HearingTest(Rare):
         self.assertEqual(self.v.blocked, {"ana": {"c:b2"}}, "seul le personnage désigné est noté")
         self.w.grant(B, 5000)
         self.no(A, "voice.block", "c:a2", True, text="inconnue")
+
+    def test_a_mark_put_on_oneself_by_mistake_comes_off(self):
+        """On bloque un personnage jamais vu, puis on apprend que c'est le sien : la ligne doit pouvoir s'enlever."""
+        known = {A: "ana"}
+        self.g.trails.account = lambda who: known.get(who, who)
+        for command in ("voice.mute", "voice.block"):
+            self.do(A, command, "c:a2", True)
+        known["c:a2"] = "ana"
+        for command in ("voice.mute", "voice.block"):
+            self.no(A, command, "c:a2", True, text="inconnue")
+            self.do(A, command, "c:a2", False)
+        self.assertEqual((self.v.muted, self.v.blocked), ({}, {}))
 
     def test_a_talkative_guild_leaves_room_for_neighbours(self):
         party, guild, near = (["c:%s%02d" % (k, i) for i in range(n)] for k, n in (("p", 3), ("g", 14), ("v", 6)))
@@ -987,6 +1016,52 @@ class HearingTest(Rare):
         for who in people[4:]:
             self.w.apply(self.g.guilds.leave, who)
         self.assertEqual([self.do(who, "voice.report", A) for who in people], [False] * 6)
+
+    def test_a_guild_counts_once_whoever_speaks_for_it(self):
+        """Signaler sous un autre de ses personnages, libre de toute guilde, ne fait pas cinq voix d'une seule."""
+        people = self.reporters(5)
+        team = {who: ["c:main%d" % i, who] for i, who in enumerate(people)}
+        owner = {p: who for who, folk in team.items() for p in folk}
+        self.g.trails.account = lambda who: owner.get(who, who)
+        for where, room in ((self.g.truces.party_of, "meute"), (self.g.guilds.of, "g1")):
+            self.v.folk = lambda who: team.get(owner.get(who), (who,))
+            where.update(dict.fromkeys((folk[0] for folk in team.values()), room))
+            self.assertEqual([self.do(who, "voice.report", A) for who in people], [False] * 5, room)
+            where.clear()
+            self.v.reports.clear()
+            self.v.filed.clear()
+        # Sans rien en commun, avoir plusieurs personnages n'enlève la voix de personne.
+        self.assertEqual([self.do(who, "voice.report", A) for who in people], [False] * 4 + [True])
+
+    def test_the_same_people_cannot_undo_the_teams_decision(self):
+        people = self.reporters(12)
+        self.assertEqual([self.do(who, "voice.report", A) for who in people[:5]], [False] * 4 + [True])
+        for _ in range(4):
+            self.w.apply(self.v.decide, A, 0)
+            self.w.apply(self.v.forget)
+            self.do(A, "voice.talk", "speech")
+            for who in people[:5]:
+                self.v.mix(who)
+                self.no(who, "voice.report", A, text="déjà")
+            self.assertGreater(self.v.gain(A, people[0]), 0)
+            self.w.advance(1 / 60)
+        # Cinq autres personnes, si : la décision ne protège personne pour la suite.
+        for who in people[5:]:
+            self.v.mix(who)
+        self.assertEqual([self.do(who, "voice.report", A) for who in people[5:10]], [False] * 4 + [True])
+        self.w.advance(self.v.r["reports_window_h"] + .01)
+        self.w.apply(self.v.forget)
+        self.assertEqual((self.v.reports, self.v.reviewed, self.v.silenced), ({}, {}, {}))
+
+    def test_a_shorter_silence_by_the_team_still_uses_up_the_reports(self):
+        people = self.reporters(6)
+        for who in people[:5]:
+            self.do(who, "voice.report", A)
+        self.w.apply(self.v.decide, A, .25)
+        self.w.advance(.26)
+        self.do(A, "voice.talk", "speech")
+        self.v.mix(people[5])
+        self.assertFalse(self.do(people[5], "voice.report", A))
 
     def test_old_reports_fade(self):
         people = self.reporters(5)

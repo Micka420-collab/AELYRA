@@ -10,6 +10,7 @@ constexpr uint64_t kPulse = 5000, kPulseTalking = 1000;  // un pouls par seconde
 constexpr uint64_t kFirstCall = 100, kLastCall = 1000;   // le relais apprend notre place un peu après nous : on insiste
 constexpr uint64_t kSilent = 12000;                      // deux pouls sans réponse, et de la marge
 constexpr uint64_t kMicOpens = 3000, kMicStops = 250;    // un micro qui ne donne rien : à l'ouverture, puis en pleine phrase
+constexpr uint64_t kComing = 100;                        // tant qu'il s'ouvre, l'annonce se répète : sans elle, le relais oublierait
 
 }  // namespace
 
@@ -28,9 +29,10 @@ template <class M> void Voice::send(const M& message) {
 }
 
 void Voice::open(uint64_t now, uint32_t seat, const Key& key) {
-    if (seal_ && seal_->is(seat, key)) return;           // un nouveau départ reprendrait des comptes déjà servis
+    if (seal_ && seal_->is(seat, key)) return;           // la même place, redite : rien ne s'interrompt
     close();
-    seal_.emplace(key, seat);
+    const uint32_t clock = uint32_t(now);
+    seal_.emplace(key, seat, Seal::Person, int32_t(spent_ - clock) > 0 ? spent_ : clock);
     // Le compte des tranches suit l'heure. Ceux qui nous entendent encore sous le même numéro, après une coupure, verraient sinon
     // nos premiers mots comme des doubles de ceux d'avant.
     at_ = uint16_t(now / kSliceMs);
@@ -42,10 +44,12 @@ void Voice::close() {
     mouth.cut();
     mouth.out.clear();
     ears.clear();
+    if (seal_) spent_ = seal_->sent();
     seal_.reset();
     out.clear();
     before_.clear();
     last_.clear();
+    coming_ = false;
     ready_ = false;
     twice_ = true;
     lost_ = 0;
@@ -101,7 +105,25 @@ void Voice::press(uint64_t now, net::VoiceChannel channel, net::VoiceMode mode, 
     if (!mouth.open()) mic_at_ = 0;
     asked_ = false;
     mouth.press(channel, mode, held);
-    speak(now);
+    speak(now);                                          // la fin de la phrase d'avant, si une autre touche était tenue
+    if (!mouth.open()) return;
+    announce(now, true);
+    pulse(now, 0);                                       // juste après : la réponse dira si cette phrase est permise
+    since_ = t_;
+    asked_ = true;
+}
+
+// Une tranche vide. Le relais apprend qu'une phrase vient : il dit tout de suite si elle est permise, et la zone compte les murs
+// avant le premier mot. Ou bien qu'elle ne viendra pas, si la touche remonte avant que le micro n'ait rien donné.
+void Voice::announce(uint64_t now, bool coming) {
+    net::talk_up::Sound m;
+    m.at = at_;                                          // le numéro de la première tranche à venir
+    m.channel = mouth.channel();
+    m.mode = mouth.mode();
+    m.end = !coming;
+    send(m);
+    coming_ = coming;
+    said_at_ = now;
 }
 
 void Voice::cut(uint64_t now) {
@@ -134,17 +156,14 @@ void Voice::speak(uint64_t now) {
         before_ = s.opus;
         m.opus = std::move(s.opus);
         send(m);
-        if (s.first) {
-            pulse(now, 0);         // après la première tranche : la réponse dira si cette phrase est permise
-            since_ = t_;
-            asked_ = true;
-        }
+        coming_ = false;
         if (s.end) {
             last_ = net::encode(m);
             last_at_ = now;
         }
     }
     mouth.out.clear();
+    if (coming_ && !mouth.open()) announce(now, false);
 }
 
 bool Voice::tick(uint64_t now) {
@@ -154,7 +173,9 @@ bool Voice::tick(uint64_t now) {
     }
     if (!seal_) return false;
     const bool deaf = mouth.open() && now > (mic_at_ ? mic_at_ + kMicStops : press_at_ + kMicOpens);
-    if (deaf) cut(now);
+    // Touche levée avant que le micro ne s'ouvre : il n'y a rien à finir, et ce qu'il donnerait maintenant n'était pas pour nous.
+    if (deaf || (mouth.open() && !mouth.talking() && !mic_at_)) cut(now);
+    if (coming_ && now >= said_at_ + kComing) announce(now, true);
     if (!last_.empty() && now >= last_at_ + kSliceMs) {
         // Perdue, la fin laisserait la voix ouverte un tiers de seconde chez les autres.
         if (std::string packet = seal_->shut(last_); !packet.empty()) out.push_back(std::move(packet));

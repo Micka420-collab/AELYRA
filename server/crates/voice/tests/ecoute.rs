@@ -187,6 +187,11 @@ impl Bench {
         let msg = TalkUp::Sound { at, channel, mode, end, opus: opus.to_vec(), before: before.to_vec() };
         self.event(Event::Talk { seat: self.seat(who), msg, lost: 0 });
     }
+    /// La touche descend : rien n'est encore dit.
+    fn announce(&mut self, who: &str, channel: VoiceChannel, mode: VoiceMode) {
+        let at = self.games[&self.seat(who)].at.wrapping_add(1);
+        self.raw(who, at, channel, mode, false, &[], &[]);
+    }
     /// Une tranche arrivée juste après une tournée : elle attend la suivante chez le relais.
     fn waiting(&mut self, who: &str, channel: VoiceChannel, mode: VoiceMode) {
         self.wait(20);
@@ -227,7 +232,7 @@ fn names(list: &[&str]) -> Vec<String> {
 fn plus_on_est_loin_moins_on_entend_puis_plus_rien() {
     let mut b = Bench::new();
     b.join("ana", 0.0).join("bob", 3.0).join("cyr", 10.0).join("dan", 14.0).join("eve", 15.0).join("fay", 16.0).join("gil", 300.0);
-    assert_eq!(b.reaches("ana", Near, Speech), names(&["bob", "cyr", "dan"]), "sous un centième du volume, plus un paquet");
+    assert_eq!(b.reaches("ana", Near, Speech), names(&["bob", "cyr", "dan"]), "sous deux centièmes du volume, plus un paquet");
     b.say("ana", Near, Speech);
     let gain = |b: &mut Bench, who| b.got(who)[0].3;
     // Volume = (portée restante / portée utile)², et le jeu en reçoit la racine sur 255.
@@ -253,7 +258,7 @@ fn personne_ne_s_entend_soi_meme_ni_ne_sait_qui_l_ecoute() {
 #[test]
 fn en_lieu_sur_la_voix_porte_moins_et_l_on_ne_crie_pas() {
     let mut b = Bench::new();
-    b.join("ana", 0.0).join("bob", 11.0).join("cyr", 13.0);
+    b.join("ana", 0.0).join("bob", 10.5).join("cyr", 13.0);
     for who in ["ana", "bob", "cyr"] {
         b.tell(who, |r| r.zone = REFUGE);
     }
@@ -318,6 +323,87 @@ fn parler_normalement_finit_un_cri() {
     b.say("ana", Near, Speech);
     assert!(b.reaches("ana", Near, Shout).is_empty(), "sinon un cri durerait cinq secondes de cris, et non cinq secondes");
     assert_eq!(b.held("ana"), VoiceHeld::Breath);
+}
+
+#[test]
+fn un_cri_annonce_puis_ravale_ne_coute_pas_son_souffle() {
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 30.0);
+    let packets = b.games[&b.seat("bob")].packets;
+    for _ in 0..3 {
+        b.announce("ana", Near, Shout);
+        b.wait(60);
+        b.raw("ana", 1, Near, Shout, true, &[], &[]); // la touche remonte avant que le micro n'ait rien donné
+        b.wait(200);
+    }
+    assert_eq!((b.relay.talking(), b.games[&b.seat("bob")].packets), (0, packets), "personne n’a rien su");
+    assert_eq!(b.reaches("ana", Near, Shout), names(&["bob"]));
+    // Un vrai cri, lui, coûte : ni un trou du réseau, ni une fausse annonce n'effacent ce qui a été crié.
+    b.wait(800);
+    b.announce("ana", Near, Shout);
+    let at = b.games[&b.seat("ana")].at + 1;
+    b.raw("ana", at, Near, Shout, true, &[], &[]);
+    b.wait(20);
+    assert!(b.reaches("ana", Near, Shout).is_empty());
+    assert_eq!(b.held("ana"), VoiceHeld::Breath);
+}
+
+#[test]
+fn une_annonce_en_retard_ne_coupe_pas_la_phrase_suivante() {
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 3.0);
+    // La touche, effleurée en chuchotant : son annonce traîne en route, et la phrase d'après a déjà commencé.
+    let late = b.games[&b.seat("ana")].at.wrapping_add(1);
+    for _ in 0..3 {
+        b.say("ana", Near, Speech);
+    }
+    let phrases = b.relay.tally.phrases;
+    b.raw("ana", late, Near, Whisper, false, &[], &[]);
+    b.say("ana", Near, Speech);
+    assert_eq!((b.relay.tally.phrases, b.held("ana")), (phrases, VoiceHeld::Free));
+}
+
+#[test]
+fn un_cri_commence_a_son_premier_mot() {
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 30.0);
+    // Un casque sans fil met deux secondes et demie à s'ouvrir : la touche est tenue, rien n'est encore dit.
+    for _ in 0..25 {
+        b.announce("ana", Near, Shout);
+        b.wait(100);
+        b.at("ana", 0.0);
+        b.at("bob", 30.0);
+    }
+    let heard: usize = (0..300)
+        .map(|_| {
+            b.say("ana", Near, Shout);
+            b.at("ana", 0.0);
+            b.at("bob", 30.0);
+            b.hears("bob").len()
+        })
+        .sum();
+    assert!((250..=252).contains(&heard), "le cri garde ses cinq secondes : {heard} tranches");
+    // Et parler autrement, sans avoir crié un mot, ne coûte rien non plus.
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 3.0);
+    b.announce("ana", Near, Shout);
+    b.say("ana", Near, Speech);
+    assert_eq!((b.hears("bob"), b.reaches("ana", Near, Shout)), (names(&["bob"]).iter().map(|_| "ana".to_string()).collect(), names(&["bob"])));
+}
+
+#[test]
+fn la_fin_d_une_phrase_arrivee_apres_l_annonce_de_la_suivante_n_y_change_rien() {
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 3.0);
+    b.say("ana", Near, Speech);
+    // Elle passe d'une touche à l'autre : l'annonce du cri double la fin de la phrase d'avant, que le réseau a retardée.
+    let at = b.games[&b.seat("ana")].at;
+    b.games.get_mut(&b.seat("ana")).unwrap().at += 1;
+    b.announce("ana", Near, Shout);
+    b.raw("ana", at + 1, Near, Speech, true, &VOICE, &[]);
+    b.wait(20);
+    assert_eq!(b.reaches("ana", Near, Shout), names(&["bob"]), "sinon le cri serait fini avant d’avoir commencé");
+    assert_eq!(b.held("ana"), VoiceHeld::Free);
 }
 
 #[test]
@@ -482,7 +568,7 @@ fn la_fin_d_une_phrase_ne_va_jamais_aux_auditeurs_de_la_suivante() {
     // Un paquet en retard, et tout arrive à la fois : la fin d'une phrase dite tout près, puis le début d'une autre à la guilde.
     b.slice("ana", Near, Speech, false);
     b.wait(20);
-    let first = b.games[&b.seat("ana")].at;
+    let first = b.games[&b.seat("bob")].got[0].4;
     // Une voix lointaine vient de faire partir une tournée : la suivante n'est due que dans dix millisecondes.
     b.slice("dan", Near, Speech, false);
     b.event(Event::Tick);
@@ -618,6 +704,23 @@ fn une_position_perdue_ou_d_une_autre_zone_ne_compte_pas() {
 }
 
 #[test]
+fn une_zone_qui_ferme_son_poste_ne_laisse_personne_quelque_part() {
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 1.0);
+    assert_eq!(b.reaches("ana", Near, Speech), names(&["bob"]));
+    b.realm(VoiceDown::Leave { seat: 1 });
+    assert!(b.reaches("ana", Near, Speech).is_empty());
+    assert_eq!(b.held("ana"), VoiceHeld::Nowhere, "son jeu le lui dit tout de suite, sans attendre que sa place soit trop vieille");
+    // Une autre zone les reprend : ils se réentendent dès qu'elle dit où ils sont.
+    b.realm(VoiceDown::Post { seat: 2, key: [2; 32] });
+    for (who, x) in [("ana", 0.0), ("bob", 1.0)] {
+        b.tell(who, |r| r.post = 2);
+        b.spot(2, false, b.rows[who].epoch, [x, 0.0, 0.0]);
+    }
+    assert_eq!((b.reaches("ana", Near, Speech), b.held("ana")), (names(&["bob"]), VoiceHeld::Free));
+}
+
+#[test]
 fn deux_etages_comptent_dans_la_distance() {
     let mut b = Bench::new();
     b.join("ana", 0.0).join("bob", 0.0);
@@ -629,19 +732,33 @@ fn deux_etages_comptent_dans_la_distance() {
     assert!(b.reaches("ana", Near, Speech).is_empty(), "une position absurde n’est proche de personne");
 }
 
-#[test]
-fn les_murs_etouffent_et_l_inconnu_aussi() {
-    let mut b = Bench::new();
-    b.join("ana", 0.0).join("bob", 3.0).join("cyr", 300.0);
-    for who in ["ana", "bob", "cyr"] {
-        let (epoch, x) = (b.rows[who].epoch, if who == "cyr" { 300.0 } else { 3.0 });
-        b.spot(1, true, epoch, [x, 0.0, 0.0]);
+/// Une zone qui voit les murs : elle dit où sont ces personnes.
+fn place(b: &mut Bench, spots: &[(&str, f32)]) {
+    for (who, x) in spots {
+        b.spot(1, true, b.rows[*who].epoch, [*x, 0.0, 0.0]);
     }
-    b.say("ana", Near, Speech);
+}
+/// La zone répond à tout ce qu'on lui a demandé, et rend le nombre de questions.
+fn count(b: &mut Bench, walls: impl Fn(u64, u64) -> u8) -> usize {
+    let rows: Vec<VoiceWall> = b.looks.drain(..).map(|(_, p)| VoiceWall { a: p.a, b: p.b, walls: walls(p.a, p.b) }).collect();
+    let asked = rows.len();
+    b.event(Event::Post { seat: 1, msg: PostUp::Walls { rows } });
+    asked
+}
+
+#[test]
+fn les_murs_etouffent_et_l_inconnu_se_tait() {
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 3.0).join("cyr", 300.0).join("dan", 15.0);
+    place(&mut b, &[("ana", 0.0), ("bob", 3.0), ("cyr", 300.0), ("dan", 15.0)]); // à quinze mètres, la voix est déjà trop faible
+    let packets = b.games[&b.seat("bob")].packets;
+    for _ in 0..30 {
+        b.say("ana", Near, Speech);
+    }
     let pair = VoicePair { a: b.rows["ana"].epoch, b: b.rows["bob"].epoch };
     assert_eq!(b.looks, [(1, pair.clone())], "on ne demande que les murs utiles, une fois");
+    assert_eq!(b.games[&b.seat("bob")].packets, packets, "sans réponse, ni voix, ni nom, ni reçu");
     let wall = |gain: f64| (gain.sqrt() * 255.0).round() as u8;
-    assert_eq!(b.got("bob")[0].3, wall(0.35), "sans réponse, un mur");
     let answer = |b: &mut Bench, seat, walls| {
         let rows = vec![VoiceWall { a: pair.a, b: pair.b, walls }];
         b.event(Event::Post { seat, msg: PostUp::Walls { rows } });
@@ -649,18 +766,128 @@ fn les_murs_etouffent_et_l_inconnu_aussi() {
         b.say("ana", Near, Speech);
         b.got("bob").iter().map(|c| c.3).find(|gain| *gain > 0)
     };
-    assert_eq!(answer(&mut b, 1, 0), Some(255));
+    assert_eq!(answer(&mut b, 1, 0), Some(255), "aussitôt la réponse, aussitôt la voix");
     assert_eq!(answer(&mut b, 1, 2), Some(wall(0.1225)));
-    assert_eq!(answer(&mut b, 1, 5), None, "cinq murs : plus rien");
+    assert_eq!(answer(&mut b, 1, 3), Some(wall(0.0429)));
+    assert_eq!(answer(&mut b, 1, 4), None, "quatre murs : plus rien");
     assert_eq!(answer(&mut b, 1, 255), None);
     b.realm(VoiceDown::Post { seat: 2, key: [2; 32] });
     assert_eq!(answer(&mut b, 2, 0), None, "la réponse d’une autre zone ne compte pas");
     assert_eq!(answer(&mut b, 1, 1), Some(wall(0.35)));
-    b.looks.clear();
-    for _ in 0..50 {
-        b.say("ana", Near, Speech);
+    // Plus de zone : plus personne autour, sans attendre que les positions vieillissent.
+    b.realm(VoiceDown::Leave { seat: 1 });
+    b.got("bob");
+    b.say("ana", Near, Speech);
+    assert_eq!(b.hears("bob"), names(&[]));
+}
+
+#[test]
+fn la_touche_previent_et_le_premier_mot_ne_se_perd_pas() {
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 3.0);
+    place(&mut b, &[("ana", 0.0), ("bob", 3.0)]);
+    let packets = b.games[&b.seat("bob")].packets;
+    b.announce("ana", Near, Speech);
+    b.wait(40);
+    assert_eq!((count(&mut b, |_, _| 0), b.relay.talking()), (1, 1), "la question part dès que la touche descend");
+    for _ in 0..5 {
+        b.announce("ana", Near, Speech); // le micro tarde : elle le redit
+        b.wait(100);
     }
-    assert!((1..=3).contains(&b.looks.len()), "deux fois par seconde au plus : {}", b.looks.len());
+    assert_eq!(b.games[&b.seat("bob")].packets, packets, "rien n’est dit : ni voix, ni nom, ni reçu");
+    b.say("ana", Near, Speech);
+    let got = b.got("bob");
+    assert_eq!((got.len(), got[0].3, b.looks.len()), (1, 255, 0), "le premier mot arrive entier, sans attendre la zone");
+    // Un refus se sait aussi avant le premier mot.
+    let realm = b.now + 1_000_000;
+    b.tell("ana", |r| r.silent_ms = realm + 60_000);
+    b.wait(1100);
+    b.announce("ana", Near, Speech);
+    b.wait(20);
+    assert_eq!((b.held("ana"), b.relay.talking()), (VoiceHeld::Silenced, 0));
+}
+
+#[test]
+fn les_murs_se_redemandent_quand_on_bouge_et_une_question_a_la_fois() {
+    // Une seconde de voix, tranche par tranche ; la zone redit les positions et répond, ou non. Rend les questions posées.
+    let speak = |b: &mut Bench, seconds: u32, x: &mut f32, step: f32, answers: bool| -> usize {
+        let mut asked = 0;
+        for i in 0..seconds * 50 {
+            if i % 12 == 0 {
+                *x += step;
+                place(b, &[("ana", 0.0), ("bob", *x)]);
+            }
+            b.say("ana", Near, Speech);
+            asked += if answers { count(b, |_, _| 0) } else { std::mem::take(&mut b.looks).len() };
+        }
+        asked
+    };
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 1.0);
+    let mut x = 1.0;
+    speak(&mut b, 1, &mut x, 0.0, true);
+    assert!((4..=5).contains(&speak(&mut b, 10, &mut x, 0.0, true)), "personne ne bouge : une porte, toutes les deux secondes");
+    assert!((16..=20).contains(&speak(&mut b, 10, &mut x, 0.3, true)), "quelqu’un marche : deux fois par seconde");
+    b.got("bob");
+    // La zone ne répond plus : pas une question de plus sans attendre, et la voix entendue continue un moment.
+    let asked = speak(&mut b, 6, &mut x, -0.3, false);
+    assert!((3..=4).contains(&asked), "sans réponse, toutes les deux secondes : {asked}");
+    let heard = b.got("bob").iter().filter(|c| c.3 > 0).count();
+    assert!((125..=175).contains(&heard), "en marchant, elle s’entend trois secondes au plus sur le dernier compte : {heard} tranches");
+}
+
+#[test]
+fn un_compte_de_murs_ne_vaut_que_la_ou_il_a_ete_fait() {
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 2.0);
+    let phrase = |b: &mut Bench, bob: f32, walls: Option<u8>| {
+        b.wait(6000);
+        place(b, &[("ana", 0.0), ("bob", bob)]);
+        b.looks.clear();
+        b.got("bob");
+        let mut heard = vec![];
+        for _ in 0..25 {
+            b.say("ana", Near, Speech);
+            if let Some(walls) = walls {
+                count(b, |_, _| walls);
+            }
+            heard.push(!b.hears("bob").is_empty());
+        }
+        b.slice("ana", Near, Speech, true);
+        b.wait(20);
+        heard
+    };
+    assert_eq!(phrase(&mut b, 2.0, Some(0)).iter().filter(|h| !**h).count(), 1, "la première fois, le temps d’une réponse");
+    assert!(phrase(&mut b, 2.0, Some(0)).iter().all(|h| *h), "au même endroit, le premier mot passe");
+    assert!(phrase(&mut b, 2.4, None).iter().all(|h| *h), "un demi-pas n’y change rien");
+    assert!(phrase(&mut b, 4.0, None).iter().all(|h| !h), "trois pas plus loin, on ne sait plus : rien, pas même un instant");
+    assert!(phrase(&mut b, 4.0, Some(4)).iter().all(|h| !h));
+    assert!(phrase(&mut b, 2.0, Some(200)).iter().all(|h| !h), "revenu là où l’on entendait, derrière une porte fermée depuis");
+}
+
+#[test]
+fn une_foule_derriere_des_murs_ne_noie_pas_la_zone() {
+    let mut b = Bench::new();
+    b.join("moi", 0.0);
+    let who: Vec<String> = (0..60).map(|i| format!("v{i:02}")).collect();
+    let mut spots = vec![("moi", 0.0)];
+    for (i, who) in who.iter().enumerate() {
+        b.join(who, 500.0);
+        b.pulse(who, 0); // elles parlent, sans écouter
+        spots.push((who, 1.0 + i as f32 * 0.1));
+    }
+    place(&mut b, &spots);
+    let free = b.rows["v57"].epoch;
+    for round in 0..8 {
+        who.iter().for_each(|who| b.slice(who, Near, Speech, false));
+        b.wait(20);
+        let asked = count(&mut b, |a, c| if free == a.max(c) { 0 } else { 9 });
+        assert_eq!(asked, if round < 5 { 12 } else { 0 }, "tour {round} : douze questions ouvertes au plus, les plus proches d’abord");
+    }
+    b.got("moi");
+    who.iter().for_each(|who| b.slice(who, Near, Speech, false));
+    b.wait(20);
+    assert_eq!(b.hears("moi"), names(&["v57"]), "la seule sans mur finit par s’entendre, derrière cinquante-sept voix murées");
 }
 
 #[test]
@@ -701,8 +928,12 @@ fn une_voix_sans_mur_prend_la_place_d_une_voix_muree() {
         b.wait(20);
         b.hears("moi")
     };
-    assert_eq!(speak(&mut b), who[..12], "un mur devant chacune tant que la zone n’a rien dit : les plus proches");
+    assert_eq!(speak(&mut b), names(&[]), "la zone n’a rien dit");
+    count(&mut b, |_, _| 1);
+    assert_eq!(speak(&mut b), who[..12], "un mur devant chacune : les plus proches");
     let (me, last) = (b.rows["moi"].epoch, b.rows["v12"].epoch);
+    b.wait(600); // la treizième n'avait pas sa place : ses murs se demandent seulement si elle peut compter
+    b.looks.clear();
     b.event(Event::Post { seat: 1, msg: PostUp::Walls { rows: vec![VoiceWall { a: me, b: last, walls: 0 }] } });
     b.got("moi");
     let mut want = who.clone();
@@ -788,7 +1019,9 @@ fn une_voix_entendue_ne_clignote_pas_devant_une_voisine() {
 fn une_tranche_perdue_se_retrouve_dans_la_suivante() {
     let mut b = Bench::new();
     b.join("ana", 0.0).join("bob", 1.0);
-    let at = |b: &mut Bench| b.got("bob").iter().map(|c| c.4).collect::<Vec<_>>();
+    // Les numéros remis suivent l'heure du relais. Seuls leurs écarts viennent du jeu.
+    let mut base = None;
+    let mut at = |b: &mut Bench| b.got("bob").iter().map(|c| c.4.wrapping_sub(*base.get_or_insert(c.4)) + 1).collect::<Vec<_>>();
     b.raw("ana", 1, Near, Speech, false, &VOICE, &[]);
     b.raw("ana", 2, Near, Speech, false, &VOICE, &VOICE);
     b.raw("ana", 2, Near, Speech, false, &VOICE, &VOICE); // le réseau double parfois un paquet
@@ -800,8 +1033,8 @@ fn une_tranche_perdue_se_retrouve_dans_la_suivante() {
     assert_eq!(at(&mut b), [3, 4]);
     b.raw("ana", 6, Near, Speech, true, &VOICE, &VOICE);
     b.wait(20);
-    let got = b.got("bob");
-    assert_eq!(got.iter().map(|c| (c.4, c.5)).collect::<Vec<_>>(), [(5, false), (6, true)]);
+    assert_eq!(b.games[&b.seat("bob")].got.iter().map(|c| c.5).collect::<Vec<_>>(), [false, true]);
+    assert_eq!(at(&mut b), [5, 6]);
     // La fin est passée : une tranche en retard ne rouvre pas la phrase.
     b.raw("ana", 5, Near, Speech, false, &VOICE, &VOICE);
     b.wait(20);
@@ -813,7 +1046,9 @@ fn une_tranche_perdue_se_retrouve_dans_la_suivante() {
         c.raw("ana", n, Near, Speech, false, &VOICE, &[]);
     }
     c.wait(20);
-    assert_eq!(at(&mut c), [65_534, 65_535, 0, 1]);
+    base = None;
+    let mut at = |b: &mut Bench| b.got("bob").iter().map(|c| c.4.wrapping_sub(*base.get_or_insert(c.4))).collect::<Vec<_>>();
+    assert_eq!(at(&mut c), [0, 1, 2, 3]);
 }
 
 #[test]
@@ -881,6 +1116,80 @@ fn personne_ne_parle_plus_vite_que_le_temps() {
         b.at("ana", 0.0);
     }
     assert_eq!(b.relay.tally.odd, odd);
+}
+
+#[test]
+fn changer_de_ton_a_chaque_tranche_ne_coute_pas_une_tournee_a_tous() {
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 1.0);
+    let mut clock = 0;
+    let mut go = |b: &mut Bench, seconds: u64, every: u64| {
+        let before = b.relay.tally.phrases;
+        for i in 0..seconds * 50 {
+            if i % every == 0 {
+                clock += 1;
+            }
+            b.at("ana", 0.0);
+            b.at("bob", 1.0);
+            b.say("ana", Near, if clock % 2 == 0 { Speech } else { Whisper });
+        }
+        b.relay.tally.phrases - before
+    };
+    assert_eq!(go(&mut b, 10, 12), 42, "une main nerveuse : quatre phrases par seconde, et toutes passent");
+    b.got("bob");
+    let opened = go(&mut b, 10, 1);
+    assert!((50..=56).contains(&opened), "un jeu modifié : cinq par seconde, et la marge, pas {opened}");
+    assert_eq!(b.held("ana"), VoiceHeld::Breath);
+    b.wait(1000);
+    b.at("ana", 0.0);
+    b.at("bob", 1.0);
+    assert_eq!(b.reaches("ana", Near, Speech), names(&["bob"]), "une seconde de calme, et la voix revient");
+}
+
+#[test]
+fn un_voisin_ne_sait_pas_combien_on_parle_ailleurs() {
+    // Deux mondes où seul change ce qu'ana dit à son groupe, et chuchote à bob. cyr reçoit les mêmes paquets, à l'octet près.
+    let world = |elsewhere: bool| {
+        let mut b = Bench::new();
+        b.join("ana", 0.0).join("bob", 1.0).join("cyr", 10.0);
+        for who in ["ana", "bob"] {
+            b.tell(who, |r| r.ties.party = 5);
+        }
+        let mut heard = vec![];
+        for round in 0..6 {
+            for (channel, mode, near) in [(Near, Speech, true), (Party, Speech, false), (Near, Whisper, false)] {
+                for (who, x) in [("ana", 0.0), ("bob", 1.0), ("cyr", 10.0)] {
+                    b.at(who, x);
+                }
+                let slices = 20 + 7 * round;
+                for i in 1..=slices {
+                    if near || elsewhere {
+                        b.slice("ana", channel, mode, i == slices);
+                    }
+                    b.wait(20);
+                }
+                b.wait(400);
+            }
+            heard.extend(b.got("cyr").into_iter().map(|c| (c.0, c.3, c.4, c.5)));
+        }
+        heard
+    };
+    let (quiet, busy) = (world(false), world(true));
+    assert!(quiet.len() > 200);
+    assert_eq!(quiet, busy);
+    // Après onze minutes de silence, le numéro a fait plus d'un demi-tour. Le relais, lui, ne recule pas.
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 1.0);
+    for _ in 0..3 {
+        b.now += 12 * 60_000;
+        b.event(Event::Tick);
+        b.at("ana", 0.0);
+        b.at("bob", 1.0);
+        b.say("ana", Near, Speech);
+        b.say("ana", Near, Speech);
+        let got: Vec<u16> = b.got("bob").into_iter().filter(|c| c.3 > 0).map(|c| c.4).collect();
+        assert!(got.len() == 2 && got[1].wrapping_sub(got[0]) == 1, "{got:?}");
+    }
 }
 
 #[test]
@@ -1019,7 +1328,7 @@ fn hears(b: &Bench, t: &Truth, rules: &Rules, me: &str, him: &str, now: Ms) -> b
     let far = ((a[0] - c[0]).powi(2) + (a[1] - c[1]).powi(2) + (a[2] - c[2]).powi(2)).sqrt();
     let (m, k) = (&rules.modes[*mode as usize], place(s).mult);
     let left = (m.reach * k - far) / (m.reach * k - m.full * k);
-    far < m.reach * k && (far <= m.full * k || left * left > 0.010_05)
+    far < m.reach * k && (far <= m.full * k || left * left > rules.faintest + 0.000_05)
 }
 
 fn flip(list: &mut BTreeSet<u64>, account: u64) {
@@ -1033,16 +1342,18 @@ fn au_hasard_personne_n_entend_trop_ni_trop_peu() {
     // Six tas de graines à la fois : la même épreuve, six fois plus vite.
     let counts =
         std::thread::scope(|s| (0..6).map(|i| s.spawn(move || crowd(i * 4..i * 4 + 4))).collect::<Vec<_>>().into_iter().map(|t| t.join().unwrap()).collect::<Vec<_>>());
-    let [heard, close, quiet] = [0, 1, 2].map(|i| counts.iter().map(|c| c[i]).sum::<u64>());
-    println!("{heard} voix entendues, dont {close} autour ; {quiet} voix tues");
+    let [heard, close, quiet, breath] = [0, 1, 2, 3].map(|i| counts.iter().map(|c| c[i]).sum::<u64>());
+    println!("{heard} voix entendues, dont {close} autour ; {quiet} voix tues ; {breath} phrases de trop");
     assert!(heard > 20_000 && close > 5_000 && quiet > 500_000, "trop peu de cas : {heard}, {close}, {quiet}");
+    assert!(breath < 3_000, "elles doivent rester rares : {breath}");
 }
 
-/// Onze personnes qui bougent, parlent, voyagent et se fâchent. Rend le nombre de voix entendues, dont autour, et de voix tues.
-fn crowd(seeds: std::ops::Range<u64>) -> [u64; 3] {
+/// Onze personnes qui bougent, parlent, voyagent et se fâchent. Rend le nombre de voix entendues, dont autour, de voix tues, et de
+/// phrases retenues parce qu'elles se suivaient trop vite.
+fn crowd(seeds: std::ops::Range<u64>) -> [u64; 4] {
     let zones = [REFUGE, WILD, ROOFS];
     let rules = rules();
-    let (mut heard, mut quiet, mut close) = (0u64, 0u64, 0u64);
+    let (mut heard, mut quiet, mut close, mut breath) = (0u64, 0u64, 0u64, 0u64);
     for seed in seeds {
         let (mut b, mut d) = (Bench::new(), Dice(seed));
         let mut t = Truth { spot: BTreeMap::new(), talk: BTreeMap::new(), ears: BTreeMap::new() };
@@ -1136,6 +1447,12 @@ fn crowd(seeds: std::ops::Range<u64>) -> [u64; 3] {
             }
             b.now += 11;
             b.event(Event::Tick);
+            // Qui change de canal à chaque pas finit par devoir reprendre son souffle : sa voix est retenue, et son jeu le sait.
+            for who in &all {
+                if b.games[&b.rows[who].seat].held == Some(VoiceHeld::Breath) {
+                    breath += t.talk.remove(who).is_some() as u64;
+                }
+            }
             for me in &all {
                 let got: BTreeSet<String> = b.hears(me).into_iter().collect();
                 for him in &all {
@@ -1155,5 +1472,95 @@ fn crowd(seeds: std::ops::Range<u64>) -> [u64; 3] {
             b.wait(gap);
         }
     }
-    [heard, close, quiet]
+    [heard, close, quiet, breath]
+}
+
+/// Un immeuble : deux murs entre deux pièces voisines, on s'y entend encore ; quatre entre deux autres, plus rien ne passe. Chacun
+/// change de pièce à l'improviste, et la zone répond en retard, ou oublie une question.
+#[test]
+fn au_hasard_aucun_mot_ne_passe_un_mur_que_la_zone_n_a_pas_compte() {
+    let counts = std::thread::scope(|s| {
+        let runs: Vec<_> = (0..6).map(|seed| s.spawn(move || building(seed))).collect();
+        runs.into_iter().map(|t| t.join().unwrap()).collect::<Vec<_>>()
+    });
+    let [words, starts, late] = [0, 1, 2].map(|i| counts.iter().map(|c| c[i]).sum::<u64>());
+    println!("{words} tranches entendues, {starts} débuts de phrase, {late} entendues juste après qu’un mur est venu s’y mettre");
+    assert!(words > 50_000 && starts > 1_000 && late > 100, "trop peu de cas : {words}, {starts}, {late}");
+}
+fn building(seed: u64) -> [u64; 3] {
+    const MANY: usize = 8;
+    let (mut b, mut d) = (Bench::new(), Dice(900 + seed));
+    let who: Vec<String> = (0..MANY).map(|i| format!("p{i}")).collect();
+    who.iter().for_each(|who| _ = b.join(who, 0.0));
+    let epochs: Vec<u64> = who.iter().map(|who| b.rows[who].epoch).collect();
+    let (mut room, mut moved, mut since, mut mute) = ([0i32; MANY], [b.now; MANY], [None::<Ms>; MANY], [0; MANY]);
+    let (mut due, mut lost, mut last) = (vec![], BTreeSet::new(), [[0; MANY]; MANY]);
+    // Pour chaque paire, la dernière fois que rien n'empêchait de s'entendre.
+    let mut clear = [[b.now; MANY]; MANY];
+    let [mut words, mut starts, mut late] = [0u64; 3];
+    place(&mut b, &who.iter().map(|who| (&**who, 0.0)).collect::<Vec<_>>());
+    for step in 1..5000u64 {
+        b.now += 5;
+        let now = b.now;
+        let ready: Vec<VoicePair> = due.extract_if(.., |(at, _)| *at <= now).map(|(_, p)| p).collect();
+        let index = |epoch: u64| epochs.iter().position(|e| *e == epoch).unwrap();
+        let rows = ready.into_iter().map(|p| VoiceWall { a: p.a, b: p.b, walls: (room[index(p.a)] - room[index(p.b)]).unsigned_abs() as u8 * 2 }).collect();
+        b.event(Event::Post { seat: 1, msg: PostUp::Walls { rows } });
+        for i in (0..MANY).filter(|i| step % 4 == *i as u64 % 4) {
+            let toggle = d.below(if since[i].is_some() { 150 } else { 60 }) == 0;
+            if toggle {
+                since[i] = if since[i].is_some() { None } else { Some(now) };
+                mute[i] = now + d.below(2) * d.below(250); // une phrase sur deux s'annonce avant ses premiers mots
+            }
+            if since[i].is_some() && now < mute[i] {
+                b.announce(&who[i], Near, Speech);
+            } else if toggle || since[i].is_some() {
+                b.slice(&who[i], Near, Speech, since[i].is_none());
+            }
+        }
+        b.event(Event::Tick);
+        for (_, p) in std::mem::take(&mut b.looks) {
+            // Une question sur vingt se perd, mais jamais deux fois de suite la même.
+            if d.below(20) == 0 && lost.insert((p.a, p.b)) {
+                continue;
+            }
+            lost.remove(&(p.a, p.b));
+            due.push((now + 5 + d.below(300), p));
+        }
+        for me in 0..MANY {
+            for (name, _, _, gain, _, _) in b.got(&who[me]) {
+                let him = who.iter().position(|w| *w == name).unwrap();
+                if gain == 0 {
+                    continue;
+                }
+                let open = (room[me] - room[him]).abs() <= 1;
+                if now > last[me][him] + 600 {
+                    starts += 1;
+                    assert!(open, "graine {seed} : {name} s’entend soudain à travers quatre murs");
+                }
+                assert!(open || now <= clear[me][him] + 3300, "graine {seed} : {name} s’entend toujours, {} ms après", now - clear[me][him]);
+                (words, late) = (words + 1, late + !open as u64);
+                last[me][him] = now;
+            }
+            for him in (0..MANY).filter(|him| *him != me) {
+                let open = (room[me] - room[him]).abs() <= 1;
+                if open {
+                    clear[me][him] = now;
+                }
+                let calm = now - moved[me].max(moved[him]) > 2700 && since[him].is_some_and(|at| now > at + 2700);
+                assert!(!(open && calm) || now <= last[me][him] + 60, "graine {seed} : {} ne s’entend plus alors que rien ne l’arrête", who[him]);
+            }
+        }
+        if step % 50 == 0 {
+            for i in 0..MANY {
+                let next = d.below(5) as i32;
+                if d.below(12) == 0 && next != room[i] {
+                    (room[i], moved[i]) = (next, now);
+                }
+            }
+            let spots: Vec<(&str, f32)> = who.iter().zip(room).map(|(who, room)| (&**who, room as f32 * 3.0)).collect();
+            place(&mut b, &spots);
+        }
+    }
+    [words, starts, late]
 }

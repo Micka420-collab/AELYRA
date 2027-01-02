@@ -8,6 +8,7 @@
 #include <fstream>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -119,7 +120,7 @@ struct Vowel {
 struct Facing {
     Seal seal;
     std::vector<net::talk_up::Pulse> pulses;
-    std::vector<net::talk_up::Sound> sounds;
+    std::vector<net::talk_up::Sound> sounds, comings;   // les tranches, et les annonces d'une phrase qui vient
     int bad = 0;
     explicit Facing(const Key& key, uint32_t seat) : seal(key, seat, Seal::RelayOfPerson) {}
     void take(std::vector<std::string>& packets) {
@@ -130,7 +131,7 @@ struct Facing {
         packets.clear();
     }
     void keep(const net::talk_up::Pulse& p) { pulses.push_back(p); }
-    void keep(const net::talk_up::Sound& s) { sounds.push_back(s); }
+    void keep(const net::talk_up::Sound& s) { (s.opus.empty() && s.before.empty() && !s.end ? comings : sounds).push_back(s); }
     template <class M> std::string say(const M& m) { return seal.shut(net::encode(m)); }
     std::string held(net::VoiceHeld h, uint8_t lost = 0) {
         net::talk_down::Pulse p;

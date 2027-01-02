@@ -31,7 +31,7 @@ void Headset::open(uint32_t seat, const Key& key, const std::string& address, ui
         voice_.close();
         if (!there) {
             if (dialed_) host_.hang_up();
-            dialed_ = false;
+            dialed_ = sought_ = false;
             dial_at_ = 0;
         }
         seat_ = want;
@@ -60,7 +60,7 @@ void Headset::release(net::VoiceChannel channel) {
     order([this, channel](uint64_t) { if (hold_ && voice_.mouth.channel() == channel) voice_.release(); });
 }
 
-void Headset::cut() { order([this](uint64_t now) { voice_.cut(now); }); }
+void Headset::cut() { order([this](uint64_t now) { voice_.cut(now); meter_ = false; }); }
 void Headset::listen(uint8_t channels) { order([this, channels](uint64_t now) { voice_.listen(now, channels); }); }
 void Headset::gain(float mine) { order([this, mine](uint64_t) { voice_.mouth.gain(mine); }); }
 void Headset::volume(float all) { order([this, all](uint64_t) { voice_.ears.volume(all); }); }
@@ -129,13 +129,16 @@ void Headset::listen_to_mic(uint64_t now) {
 
 // Vrai si l'on vient de chercher une prise : l'heure a pu tourner, le tour recommence.
 bool Headset::connect(uint64_t now) {
-    if (!seat_) return false;
-    if (voice_.link() == Voice::Ready) dial_at_ = now + kRedial;
-    if (now < dial_at_) return false;
+    if (sought_ || (seat_ && voice_.link() == Voice::Ready)) {   // l'attente se compte depuis la fin de la recherche
+        sought_ = false;
+        dial_at_ = now + (dialed_ ? kRedial : kRetry);
+    }
+    // Jamais micro ouvert : chercher une adresse peut durer des secondes, et rien ne le fermerait pendant ce temps.
+    if (!seat_ || mic_ || now < dial_at_) return false;
     if (dialed_) host_.hang_up();
-    show(now);                              // chercher l'adresse peut durer : le jeu sait déjà qu'on essaie
+    show(now);                              // le jeu sait déjà qu'on essaie
     dialed_ = host_.dial(seat_->address, seat_->port);
-    dial_at_ = now + (dialed_ ? kRedial : kRetry);
+    sought_ = true;
     return true;
 }
 

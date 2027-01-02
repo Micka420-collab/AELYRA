@@ -57,6 +57,7 @@
       "arena"
     ],
     "wall_mult": 0.35,
+    "faintest": 0.02,
     "speakers_max": 12,
     "near_min": 4,
     "opponents": "both_opt_in",

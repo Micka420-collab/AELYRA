@@ -30,6 +30,8 @@ pub struct Rules {
     /// Pour qui aucune zone n'a encore présenté : un lieu sûr, comme dans `Voice._risk`.
     pub unknown: Place,
     pub wall_mult: f64,
+    /// Un volume plus faible ne s'envoie pas : ni la voix, ni le nom.
+    pub faintest: f64,
     pub speakers_max: usize,
     /// Places que le groupe et la guilde laissent toujours aux voix proches.
     pub near_min: usize,
@@ -89,6 +91,7 @@ impl Rules {
             zones: known,
             unknown: place("safe")?,
             wall_mult: real(r, "wall_mult")?,
+            faintest: real(r, "faintest")?,
             speakers_max: r["speakers_max"].as_u64().unwrap_or(0) as usize,
             near_min: r["near_min"].as_u64().unwrap_or(0) as usize,
             hysteresis: real(r, "hysteresis")?,
@@ -98,6 +101,7 @@ impl Rules {
         need((1..=12).contains(&rules.speakers_max), "voice.json : de une à douze voix à la fois")?;
         need((1..rules.speakers_max).contains(&rules.near_min), "voice.json : des places pour les voix proches, mais pas toutes")?;
         need(rules.wall_mult > 0.0 && rules.wall_mult <= 1.0 && rules.hysteresis >= 1.0, "voice.json : mur ou marge impossible")?;
+        need((0.001..=0.1).contains(&rules.faintest), "voice.json : la voix la plus faible s’arrête entre un millième et un dixième")?;
         Ok(rules)
     }
 }
@@ -129,6 +133,7 @@ mod tests {
             ("\"range_m\": 16", "\"range_m\": 4"),
             ("\"max_s\": 5", "\"max_s\": 0"),
             ("\"wall_mult\": 0.35", "\"wall_mult\": 1.5"),
+            ("\"faintest\": 0.02", "\"faintest\": 0"),
             ("\"speakers_max\": 12", "\"speakers_max\": 13"),
             ("\"near_min\": 4", "\"near_min\": 0"),
             ("\"near_min\": 4", "\"near_min\": 12"),

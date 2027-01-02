@@ -311,27 +311,111 @@ fn un_jeu_trop_bavard_se_prive_tout_seul() {
     assert!(!r.packet(bob.from, &hello).is_empty());
 }
 
+/// Un moment de la vie du relais : ana parle au groupe, répond à tout comme un vrai jeu, et `other` fait ce qu'il veut. Rend ce
+/// qui est parti vers chaque adresse, avec l'heure.
+fn live(r: &mut Rig, ana: &mut Game, ms: Ms, mut other: impl FnMut(&mut Rig, Ms, &[Parcel]) -> Vec<Parcel>) -> Vec<(Ms, SocketAddr, usize)> {
+    let (start, mut seen, mut last) = (r.now, vec![], vec![]);
+    while r.now < start + ms {
+        let t = r.now - start;
+        if t.is_multiple_of(1000) {
+            let server_ms = r.now + 999_000;
+            r.realm(VoiceDown::Beat { n: 0, server_ms }); // sans le Royaume, tout serait fermé
+        }
+        let packet = ana.sound();
+        let mut sent = r.packet(ana.from, &packet);
+        if t.is_multiple_of(5000) {
+            let pulse = ana.pulse();
+            sent.extend(r.packet(ana.from, &pulse));
+        }
+        sent.extend(other(r, t, &last));
+        sent.extend(r.wait(20));
+        let home = ana.from;
+        for (_, packet) in sent.iter().filter(|(to, _)| *to == home) {
+            if let TalkDown::Check { .. } = ana.read(packet) {
+                let answer = ana.pulse();
+                seen.extend(r.packet(ana.from, &answer).iter().map(|(to, p)| (t, *to, p.len())));
+            }
+        }
+        seen.extend(sent.iter().map(|(to, p)| (t, *to, p.len())));
+        last = sent;
+    }
+    seen
+}
+
 #[test]
 fn sans_signe_de_vie_plus_rien_ne_part() {
     let (mut r, mut ana, mut bob) = two();
-    let heard = |r: &mut Rig, ana: &mut Game| {
-        let packet = ana.sound();
-        [r.packet(ana.from, &packet), r.wait(20)].concat().iter().any(|(to, _)| *to == at(2))
-    };
-    let start = r.now;
-    while r.now < start + 14_900 {
-        assert!(heard(&mut r, &mut ana), "encore {} ms", r.now - start);
-        // Le Royaume bat pendant ce temps : sans lui, tout serait fermé.
-        let server_ms = r.now + 999_000;
-        r.realm(VoiceDown::Beat { n: 0, server_ms });
-        r.wait(80);
-    }
-    r.wait(200);
-    assert!(!heard(&mut r, &mut ana));
-    // Son jeu revient, par la même adresse : elle est à prouver de nouveau, ou déjà connue, mais jamais perdue.
+    let seen = live(&mut r, &mut ana, 20_000, |_, _, _| vec![]);
+    let voice = |seen: &[(Ms, SocketAddr, usize)]| seen.iter().filter(|(_, to, len)| *to == at(2) && *len > LEAST).map(|(t, ..)| *t).collect::<Vec<_>>();
+    let heard = voice(&seen);
+    assert!(heard.len() > 740 && (14_900..=15_000).contains(heard.last().unwrap()), "{:?}", heard.last());
+    // Le relais a demandé, encore et encore, sans noyer personne ; puis il s'est tu.
+    let asked = seen.iter().filter(|(_, to, len)| *to == at(2) && *len == LEAST).count();
+    assert!((8..=11).contains(&asked), "{asked}");
+    assert!(voice(&live(&mut r, &mut ana, 2000, |_, _, _| vec![])).is_empty());
+    // Son jeu revient, par la même adresse : un aller-retour, et il entend de nouveau.
     let hello = bob.pulse();
-    r.packet(bob.from, &hello);
-    assert!(heard(&mut r, &mut ana));
+    let asked = r.packet(bob.from, &hello);
+    assert!(matches!(bob.read(&asked[0].1), TalkDown::Check { .. }) && asked.len() == 1);
+    let answer = bob.pulse();
+    r.packet(bob.from, &answer);
+    assert!(voice(&live(&mut r, &mut ana, 1000, |_, _, _| vec![])).len() > 45);
+}
+
+#[test]
+fn une_adresse_quittee_ne_recoit_bientot_plus_rien() {
+    let (mut r, mut ana, mut bob) = two();
+    // Bob était là, et l'a prouvé. Il est parti, mais continue d'écrire cette adresse sur ses paquets : la voix irait à qui y est.
+    let gone = bob.from;
+    let seen = live(&mut r, &mut ana, 40_000, |r, t, _| if t.is_multiple_of(1000) { r.packet(gone, &bob.pulse()) } else { vec![] });
+    let voice = seen.iter().filter(|(_, to, len)| *to == gone && *len > LEAST).map(|(t, ..)| *t).max();
+    assert!(voice.is_some_and(|last| last <= 15_000), "{voice:?}");
+    let after = seen.iter().filter(|(t, to, _)| *to == gone && *t > 15_000).count();
+    assert!(after <= 25, "une question par seconde, et rien d’autre : {after}");
+}
+
+#[test]
+fn une_copie_plus_rapide_ne_rend_pas_sourd() {
+    let (mut r, mut ana, mut bob) = two();
+    let thief = at(66);
+    // Un voisin de réseau recopie chaque paquet de bob et l'envoie le premier, de chez lui. Le vrai n'est plus alors qu'un double.
+    let both = |r: &mut Rig, packet: &[u8], home: SocketAddr| [r.packet(thief, packet), r.packet(home, packet)].concat();
+    let seen = live(&mut r, &mut ana, 40_000, |r, t, last| {
+        let (home, mut sent) = (bob.from, vec![]);
+        if t.is_multiple_of(5000) {
+            sent.extend(both(r, &bob.pulse(), home));
+        }
+        for (_, packet) in last.iter().filter(|(to, _)| *to == home) {
+            if let TalkDown::Check { .. } = bob.read(packet) {
+                sent.extend(both(r, &bob.pulse(), home));
+            }
+        }
+        sent
+    });
+    let heard = seen.iter().filter(|(_, to, len)| *to == at(2) && *len > LEAST).count();
+    assert!(heard >= 1990, "bob entend tout : {heard}");
+    assert!(seen.iter().all(|(_, to, len)| *to != thief || *len == LEAST), "le voisin ne reçoit que des questions scellées");
+}
+
+#[test]
+fn changer_de_reseau_reste_possible_pres_d_un_curieux() {
+    let (mut r, mut ana, mut bob) = two();
+    let (thief, home) = (at(66), at(30));
+    bob.from = home;
+    // Sur son nouveau réseau, quelqu'un envoie chaque copie avant lui. La réponse prouve quand même l'adresse où la question est allée.
+    let mut asked = vec![];
+    for i in 0..20 {
+        let packet = bob.pulse();
+        let first = if i == 0 { home } else { thief };
+        let sent = [r.packet(first, &packet), r.packet(home, &packet), r.wait(20)].concat();
+        for (to, packet) in sent.iter().filter(|(to, _)| *to == home) {
+            bob.read(packet);
+            asked.push(*to);
+        }
+    }
+    let packet = ana.sound();
+    let sent = [r.packet(ana.from, &packet), r.wait(20)].concat();
+    assert_eq!(sent.iter().map(|(to, _)| *to).collect::<Vec<_>>(), [home], "{asked:?}");
 }
 
 #[test]

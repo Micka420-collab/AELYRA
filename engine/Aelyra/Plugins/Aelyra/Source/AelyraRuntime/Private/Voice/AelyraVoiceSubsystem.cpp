@@ -51,6 +51,7 @@ void UAelyraVoiceSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 void UAelyraVoiceSubsystem::Deinitialize()
 {
+	SetTickableTickType(ETickableTickType::Never);   // l'objet reste en mémoire jusqu'au prochain ramasse-miettes, sans monde où vivre
 	if (Focus.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(Focus);
 	for (const TSharedPtr<FAelyraVoiceLine, ESPMode::ThreadSafe>& One : {Line, Alone}) if (One) One->Stop();
 	Line.Reset();
@@ -86,12 +87,14 @@ FAelyraVoiceLine* UAelyraVoiceSubsystem::Need()
 void UAelyraVoiceSubsystem::Open(uint32 Seat, const std::array<uint8, 32>& Secret, const std::string& Address, uint16 Port)
 {
 	State.Off = EAelyraVoiceOff::Away;   // place donnée : si rien ne répond, ce n'est plus un réglage
+	Drawn.reset();
 	if (FAelyraVoiceLine* To = Need()) To->Headset.open(Seat, Secret, Address, Port);
 }
 
 void UAelyraVoiceSubsystem::Close(EAelyraVoiceOff Reason)
 {
 	State.Off = Reason;
+	Drawn.reset();
 	if (Line) Line->Headset.close();
 	Show();
 }
@@ -201,6 +204,12 @@ AActor* UAelyraVoiceSubsystem::BodyOf(const FString& Who) const
 
 void UAelyraVoiceSubsystem::Tick(float)
 {
+	// Une autre carte, ou le retour à l'accueil : une phrase ouverte d'une pression ne suit pas, et la jauge non plus.
+	if (const APlayerController* Player = GetGameInstance()->GetFirstLocalPlayerController(); Holder.IsStale() || Holder.Get() != Player)
+	{
+		Holder = Player;
+		Cut();
+	}
 	Play(Line, LineSound);
 	Play(Alone, AloneSound);
 	// Une touche perdue sans un mot : un écran s'est ouvert, le personnage a changé.
@@ -245,6 +254,7 @@ void UAelyraVoiceSubsystem::Aim()
 	const std::shared_ptr<const Headset::View> View = Line->Headset.view();
 	for (const Speaker& One : View->speakers)
 	{
+		if (!One.talking) continue;
 		const auto Found = Bodies.find(One.who);
 		const AActor* Body = One.channel != net::VoiceChannel::Near || Found == Bodies.end() ? nullptr : Found->second.Get();
 		Line->Headset.aim(One.who, Body ? PanOf(Body->GetActorLocation() - Eyes, Turn.Yaw) : 0);
@@ -256,6 +266,9 @@ void UAelyraVoiceSubsystem::Show()
 	static const std::shared_ptr<const Headset::View> Nothing = std::make_shared<const Headset::View>();
 	const FAelyraVoiceLine* From = Mine();
 	const std::shared_ptr<const Headset::View> View = From ? From->Headset.view() : Nothing;
+	if (Line && Line->Microphone) Line->Microphone->Found(State.Microphones, Listed);
+	if (View == Drawn) return;    // une vue vaut trois images, ou davantage
+	Drawn = View;
 	State.Link = EAelyraVoiceLink(View->link);
 	State.Held = EAelyraVoiceHeld(View->held);
 	State.bOpen = View->open;
@@ -276,7 +289,6 @@ void UAelyraVoiceSubsystem::Show()
 		Heard.Force = One.force;
 		Heard.Level = One.level;
 	}
-	if (Line && Line->Microphone) Line->Microphone->Found(State.Microphones, Listed);
 
 	const uint8 Facts[] = {uint8(State.Link), uint8(State.Off), uint8(State.Held), uint8(State.bOpen), uint8(State.bOpening), uint8(State.Channel), uint8(State.Mode), uint8(State.Microphone)};
 	uint32 Now = FCrc::MemCrc32(Facts, int32(sizeof Facts), Listed);

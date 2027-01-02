@@ -41,7 +41,7 @@ public:
 	// À redire quand l'époque ou `ties.voice` de cette personne change. Un corps n'a qu'une époque ; `bVoice` faux : il n'en a plus ici.
 	void Follow(AActor* Body, const FString& Who, uint64 Epoch, bool bVoice);
 
-	// Murs entre deux têtes, cinq au plus : au-delà, aucune voix ne passe. Un poteau ou un tronc n'est pas un mur, le son en fait le
+	// Murs entre deux têtes, quatre au plus : au-delà, aucune voix ne passe. Un poteau ou un tronc n'est pas un mur, le son en fait le
 	// tour. `Budget` perd un à chaque rayon.
 	int32 Walls(const AActor& One, const AActor& Other, int32& Budget) const;
 

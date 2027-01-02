@@ -109,6 +109,7 @@ public:
 
 	// -- la touche. À redire à chaque image tant qu'elle est tenue : si le jeu la perd sans le dire, le micro se ferme quand même
 	UFUNCTION(BlueprintCallable, Category = "Aelyra|Voix") void Talk(EAelyraVoiceChannel Channel, bool bDown);
+	// Plus de micro, tout de suite, jauge comprise. À appeler dès que le signe à l'écran ne se voit plus : un écran s'ouvre.
 	UFUNCTION(BlueprintCallable, Category = "Aelyra|Voix") void Cut();
 
 	// -- réglages. Les écrans les gardent, et les redonnent au démarrage
@@ -165,6 +166,8 @@ private:
 	double Down[3] = {};       // dernière image où chaque touche était tenue ; zéro, levée
 	double AskedAt = -1000;
 	uint32 Shown = 0, Listed = 0;
+	std::shared_ptr<const void> Drawn;         // la vue déjà recopiée dans `State`
+	TWeakObjectPtr<const APlayerController> Holder;
 	FDelegateHandle Focus;
 
 	FAelyraVoiceLine* Mine() const { return Alone ? Alone.Get() : Line.Get(); }   // celle qui reçoit mes touches

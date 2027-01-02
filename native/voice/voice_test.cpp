@@ -76,6 +76,8 @@ static void forgeries() {
     expect(me.open(told, out) && out == "salut" && !me.open(told, out), "dans l'autre sens aussi");
     expect(me.shut("").empty() && me.shut(std::string(Seal::kMost - 24, 'x')).empty(), "vide ou trop long : rien ne part");
     expect(me.shut(std::string(Seal::kMost - 25, 'x')).size() == Seal::kMost, "le plus long passe");
+    Seal worn(key, 77, Seal::Person, 0, 2);
+    expect(!worn.shut("un").empty() && !worn.shut("deux").empty() && worn.shut("trois").empty(), "clé usée : il faut une autre place");
     Dice dice(5);
     for (int i = 0; i < 200000; ++i) {
         std::string junk(dice.below(80), 0);
@@ -100,6 +102,21 @@ static void order() {
     for (int i = 1; i <= 100; ++i) if (i % 4) { std::string packet = sent[size_t(i - 1)]; far.open(packet, out); } else ++lost;
     near(far.lost(), .25, .03, "un quart de pertes");
     expect(lost == 25, "compte de l'essai");
+
+    // Le compte part de l'heure : il repasse par zéro tous les quarante-neuf jours.
+    Seal late(key, 1, Seal::Person, UINT32_MAX - 200), peer(key, 1, Seal::RelayOfPerson);
+    sent.clear();
+    for (int i = 1; i <= 400; ++i) sent.push_back(late.shut(std::to_string(i)));
+    const auto hears = [&](int n) { return peer.open(sent[size_t(n - 1)], out) && out == std::to_string(n); };
+    expect(hears(190) && hears(1 + 190 - 128) && !hears(190 - 128), "juste avant zéro");
+    expect(hears(210) && hears(199) && hears(200) && hears(201) && hears(202) && !hears(200) && !hears(190), "en le passant, chacun une fois");
+    expect(hears(400) && !hears(210) && !hears(1) && !hears(400), "et après");
+    peer.lost();
+    for (int i = 1; i <= 100; ++i) if (i % 2) { const std::string packet = late.shut("x"); peer.open(packet, out); } else late.shut("x");
+    expect(peer.lost() > .05f, "les pertes se comptent encore");
+    Seal fresh(key, 1, Seal::Person, 700000), there(key, 1, Seal::RelayOfPerson);
+    for (int i = 0; i < 40; ++i) there.open(fresh.shut("x"), out);
+    expect(there.lost() == 0, "les comptes d'avant le premier paquet ne se sont pas perdus en route");
 }
 
 // ---------------------------------------------------------------- codec et fréquence
@@ -396,6 +413,77 @@ static void same_seat() {
     expect(t.v.out.empty() && !t.v.mouth.open() && t.v.link() == Voice::Closed, "sans place, le micro ne s'ouvre pas et rien ne part");
 }
 
+// Une même clé ne scelle jamais deux messages sous le même compte : qui les verrait passer y lirait, puis écrirait à notre place.
+static void reopened() {
+    Table t;
+    std::set<std::string> heads;
+    size_t sent = 0;
+    const auto pass = [&](uint64_t ms) {
+        for (uint64_t end = t.now + ms; t.now < end; t.now += 10) {
+            if (t.v.mouth.open()) { const auto pcm = t.note.take(480); t.v.capture(t.now, pcm.data(), pcm.size()); }
+            t.v.tick(t.now);
+            for (auto& p : t.v.out) { heads.insert(p.substr(0, 9)); ++sent; }   // genre, place, compte
+            t.relay.take(t.v.out);
+        }
+    };
+    for (uint64_t gap : {500, 10, 0, 0}) {
+        t.v.receive(t.now, t.relay.held(VoiceHeld::Free));
+        t.v.press(t.now, VoiceChannel::Near, VoiceMode::Speech);
+        pass(gap == 10 ? 1000 : 300);
+        for (int i = 0; i < (gap ? 40 : 900); ++i) t.v.listen(t.now, uint8_t(1 + i % 2));   // un déluge, plus rapide que l'heure
+        for (auto& p : t.v.out) { heads.insert(p.substr(0, 9)); ++sent; }
+        t.relay.take(t.v.out);
+        t.v.close();
+        t.now += gap;
+        t.v.open(t.now, 7, key_of(1));
+        pass(gap ? 50 : 10);
+    }
+    expect(heads.size() == sent && sent > 200, "un compte a servi deux fois : " + std::to_string(sent - heads.size()) + " sur " + std::to_string(sent));
+    expect(!t.relay.bad && t.relay.sounds.size() > 80, "et le relais entend tout, sans attendre que le compte rattrape l'ancien");
+}
+
+// La touche prévient le relais avant que le micro ne donne rien : il dit tout de suite si la phrase est permise, et la zone
+// compte les murs avant le premier mot.
+static void coming() {
+    Table t;
+    t.welcome();
+    auto &sounds = t.relay.sounds, &comings = t.relay.comings;
+    t.v.press(t.now, VoiceChannel::Near, VoiceMode::Shout);
+    t.relay.take(t.v.out);
+    expect(comings.size() == 1 && comings[0].channel == VoiceChannel::Near && comings[0].mode == VoiceMode::Shout && sounds.empty() && t.relay.pulses.size() == 1, "dès la touche, avant tout son");
+    t.hear(t.relay.held(VoiceHeld::Breath));
+    expect(!t.v.mouth.open() && t.v.held() == VoiceHeld::Breath && sounds.size() == 1 && sounds[0].end && sounds[0].opus.empty(), "refusée avant le premier mot, et rien n'en est parti");
+
+    // Un casque sans fil met du temps à s'ouvrir : l'annonce se répète, sinon le relais croirait la phrase finie.
+    sounds.clear(), comings.clear();
+    t.v.press(t.now, VoiceChannel::Near, VoiceMode::Speech);
+    t.pass(1000, false);
+    expect(comings.size() >= 10 && comings.size() <= 11 && sounds.empty(), "dix fois par seconde : " + std::to_string(comings.size()));
+    t.pass(20);
+    const size_t said = comings.size();
+    t.pass(180);
+    expect(comings.size() == said && sounds.size() == 10 && sounds[0].at == comings[0].at && sounds[0].at == comings.back().at, "puis les mots, sous le numéro annoncé, et plus une annonce");
+    t.v.cut(t.now);
+    t.pass(100);
+
+    // Une touche effleurée, le micro pas encore ouvert : rien ne part, même s'il s'ouvre après coup.
+    sounds.clear(), comings.clear();
+    t.v.press(t.now, VoiceChannel::Near, VoiceMode::Speech);
+    t.v.release();
+    t.pass(20, false);
+    expect(!t.v.mouth.open() && comings.size() == 1 && sounds.size() == 1 && sounds[0].end && sounds[0].opus.empty(), "touche effleurée : la phrase ne viendra pas");
+    t.pass(1000);
+    expect(sounds.size() == 1, "et rien ne suit");
+
+    // Une autre touche avant le premier mot : une autre phrase, sous le même numéro.
+    sounds.clear(), comings.clear();
+    t.v.press(t.now, VoiceChannel::Near, VoiceMode::Speech);
+    t.v.press(t.now, VoiceChannel::Party, VoiceMode::Speech);
+    t.pass(100);
+    expect(comings.size() == 2 && comings[1].channel == VoiceChannel::Party && comings[1].at == comings[0].at && sounds.size() == 5 && sounds[0].channel == VoiceChannel::Party && sounds[0].at == comings[0].at, "une autre touche avant le premier mot");
+    expect(!t.relay.bad, "tout se lisait");
+}
+
 static void talking() {
     Table t;
     t.welcome();
@@ -480,7 +568,7 @@ static void broken_mic() {
     t.pass(2900, false);
     expect(t.v.mouth.open(), "un micro met parfois du temps à s'ouvrir");
     t.pass(200, false);
-    expect(!t.v.mouth.open() && t.relay.sounds.empty(), "aucun son : on renonce, sans rien envoyer");
+    expect(!t.v.mouth.open() && t.relay.sounds.size() == 1 && t.relay.sounds[0].end && t.relay.sounds[0].opus.empty(), "aucun son : on renonce, et le relais le sait");
     t.v.press(t.now, VoiceChannel::Near, VoiceMode::Speech);
     t.pass(500);
     t.pass(300, false);
@@ -571,6 +659,9 @@ static void post() {
     p.close();
     p.tick(now + 50000);
     expect(p.out.empty() && !p.is_open() && p.asked.empty(), "place perdue : plus rien");
+    p.open(now + 50000, 9, key);
+    take();
+    expect(!bad && tokens.size() == 4, "rendue avec la même clé : aucun compte ne ressert, le relais entend");
 }
 
 int main(int argc, char** argv) {
@@ -587,6 +678,8 @@ int main(int argc, char** argv) {
     act("propreté du son", clean_sound);
     act("appeler le relais", calling);
     act("la même place, puis une autre", same_seat);
+    act("place rouverte", reopened);
+    act("la touche prévient", coming);
     act("parler", talking);
     act("voix refusée", refusals);
     act("micro en panne", broken_mic);

@@ -29,6 +29,8 @@ struct Desk : Host {
     std::vector<uint64_t> dials;
     std::string where;
     bool reachable = true, deaf = false, mic = false, rude = false, mute = false;   // `deaf` : le relais ne répond plus ; `mute` : le micro non plus
+    uint64_t search = 0;                     // ce que dure la recherche d'une adresse : pendant ce temps, rien d'autre n'avance
+    bool overheard = false;                  // micro ouvert pendant une recherche
     Voice::Link seen = Voice::Closed;        // ce que le jeu voit pendant qu'on cherche l'adresse
     int opened = 0, rate = kRate;
     size_t channels = 1;
@@ -36,7 +38,14 @@ struct Desk : Host {
     std::vector<float> left, right;
     Headset set{*this, opus_encoder(), opus_decoder};
 
-    bool dial(const std::string& address, uint16_t port) override { seen = set.view()->link; dials.push_back(now); where = address + ":" + std::to_string(port); return reachable; }
+    bool dial(const std::string& address, uint16_t port) override {
+        seen = set.view()->link;
+        dials.push_back(now);
+        overheard |= mic;
+        now += search;
+        where = address + ":" + std::to_string(port);
+        return reachable;
+    }
     void hang_up() override { where.clear(); }
     void send(std::string_view packet) override { sent.emplace_back(packet); if (echo && !deaf) echo->take(now, packet); }
     bool receive(std::string& packet) override { return echo && !deaf && echo->give(now, packet); }
@@ -179,6 +188,50 @@ static void lost_relay() {
     expect(d.set.view()->link == Voice::Ready && !d.mic && d.opened == 1, "il revient : le micro, lui, attend la touche");
 }
 
+// Le fil de la voix attend la réponse, et c'est lui qui ferme le micro : jamais l'un pendant l'autre.
+static void slow_address() {
+    Desk d;
+    d.reachable = false;
+    d.search = 3000;
+    d.set.meter(true);
+    d.pass(100);
+    d.set.open(7, d.key, "voix.exemple", 7100);
+    d.pass(5000);
+    expect(d.mic && d.dials.empty(), "jauge ouverte : on ne cherche pas encore");
+    d.set.meter(false);
+    d.pass(10);
+    expect(!d.mic && d.dials.empty(), "elle se ferme tout de suite");
+    d.pass(30000);
+    size_t close = 0;
+    for (size_t i = 1; i < d.dials.size(); ++i) close += d.dials[i] - d.dials[i - 1] < d.search + Headset::kRetry;
+    expect(d.dials.size() >= 5 && !close && !d.overheard, "puis deux secondes de vie entre deux recherches : " + std::to_string(d.dials.size()));
+
+    // On parle, et le Royaume donne une place ailleurs : le micro se ferme avant toute recherche.
+    Desk e;
+    e.sit();
+    e.set.press(VoiceChannel::Near, VoiceMode::Speech);
+    e.pass(200);
+    expect(e.mic, "on parle");
+    e.search = 3000;
+    e.reachable = false;
+    e.set.open(7, e.key, "ailleurs.exemple", 7100);
+    e.pass(20000);
+    expect(!e.mic && e.dials.size() > 2 && !e.overheard, "une autre adresse, introuvable : le micro n'attend pas");
+    e.search = 0;
+    e.reachable = true;
+    e.set.open(7, e.key, "encore.exemple", 7100);
+    e.pass(20);
+    expect(e.where == "encore.exemple:7100", "une adresse neuve se cherche aussitôt");
+
+    Desk f;
+    f.reachable = false;
+    f.set.open(7, f.key, "voix.exemple", 7100);
+    f.set.turn(f.now);
+    f.set.open(7, f.key, "ailleurs.exemple", 7100);
+    f.set.turn(f.now);
+    expect(f.dials.size() == 2, "même quand une recherche vient de finir : " + std::to_string(f.dials.size()));
+}
+
 static void seats() {
     Desk d;
     d.sit();
@@ -266,6 +319,12 @@ static void gauge() {
     d.set.meter(false);
     d.pass(50);
     expect(!d.mic, "refermée avec les réglages");
+    d.set.meter(true);
+    d.pass(50);
+    expect(d.mic, "rouverte");
+    d.set.cut();
+    d.pass(1000);
+    expect(!d.mic, "fenêtre quittée : elle se ferme comme le reste, et attend qu'on la redemande");
 }
 
 static void tastes() {
@@ -371,7 +430,7 @@ static void four_threads() {
 }
 
 int main(int argc, char** argv) {
-    const std::map<std::string, std::function<void()>> all = {{"s'écouter", hearing_oneself}, {"rien avant la touche", nothing_before_the_key}, {"touches", keys}, {"relais perdu", lost_relay}, {"places", seats},
+    const std::map<std::string, std::function<void()>> all = {{"s'écouter", hearing_oneself}, {"rien avant la touche", nothing_before_the_key}, {"touches", keys}, {"relais perdu", lost_relay}, {"adresse lente", slow_address}, {"places", seats},
                                                               {"micro refusé", broken_mic}, {"micro lent", slow_mic}, {"jauge", gauge}, {"réglages", tastes}, {"pause", a_pause}, {"quatre fils", four_threads}};
     for (auto& row : all) if (argc < 2 || row.first == argv[1]) act(row.first.c_str(), row.second);
     std::printf(failures ? "%d ÉCHECS\n" : "tout passe\n", failures);

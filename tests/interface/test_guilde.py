@@ -126,6 +126,11 @@ class Guilde(unittest.TestCase):
             return dice.choice(mine if dice.random() < .6 else theirs)
         self.assertGreater(self.play([one() for _ in range(260)]), 40)
 
+    def test_a_voice_at_the_end_of_its_reach(self):
+        """Presque rien vaut rien : la page cesse de montrer une voix au même pas que la règle."""
+        near = [["@Nérissane marcher", "0", "0"], ["@Ondine voice.set", "true", "false"], ["voice.set", "true", "false"], ["@Ondine voice.talk", "speech"]]
+        self.play(near + [["@Ondine marcher", str(x / 10), "0"] for x in range(95, 125)])
+
     def test_real_blows(self):
         """À la frontière, chaque coup dépend des deux choix, du temps d'arrivée, du dernier coup et des liens."""
         dice = random.Random(23)

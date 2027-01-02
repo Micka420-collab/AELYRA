@@ -26,7 +26,8 @@ namespace aelyra::voice {
 // Tout est appelé depuis le fil de la voix.
 struct Host {
     virtual ~Host() = default;
-    virtual bool dial(const std::string& address, uint16_t port) = 0;  // une prise neuve. Peut tarder : le nom se cherche sur le réseau
+    // Une prise neuve. Peut tarder : le nom se cherche sur le réseau. Jamais appelé pendant que le micro est ouvert.
+    virtual bool dial(const std::string& address, uint16_t port) = 0;
     virtual void hang_up() = 0;
     virtual void send(std::string_view packet) = 0;
     virtual bool receive(std::string& packet) = 0;                     // faux : plus rien pour l'instant
@@ -38,7 +39,7 @@ enum class Mic : uint8_t { Fine, Refused, Missing };                   // le der
 class Headset {
 public:
     static constexpr uint64_t kRedial = 10000;                         // sans réponse depuis ce temps, l'adresse ou le réseau ont pu changer
-    static constexpr uint64_t kRetry = 2000;                           // aucune prise : on réessaie
+    static constexpr uint64_t kRetry = 2000;                           // aucune prise : on réessaie, tant après la fin de la recherche
     static constexpr uint64_t kShow = 50;                              // entre deux vues
 
     // Ce que le jeu peut montrer.
@@ -66,7 +67,7 @@ public:
     // `hold` : tenir la touche. Sinon une pression ouvre et la suivante ferme, et une minute de silence ferme aussi.
     void press(net::VoiceChannel channel, net::VoiceMode mode, bool hold = true);
     void release(net::VoiceChannel channel);                           // lever une autre touche que celle de la phrase ne fait rien
-    void cut();                                                        // tout de suite : fenêtre quittée, retour à l'accueil
+    void cut();                                                        // plus de micro, tout de suite, jauge comprise : fenêtre quittée, autre carte
     void listen(uint8_t channels);                                     // 1 autour, 2 groupe, 4 guilde. Zéro : n'entendre personne
     void gain(float mine);                                             // réglage de mon micro, de 0 à 4
     void volume(float all);                                            // voix des autres, de 0 à 2
@@ -104,7 +105,7 @@ private:
 
     // Le fil de la voix, et lui seul.
     std::optional<Seat> seat_;
-    bool dialed_ = false, hold_ = true, meter_ = false, mic_ = false;
+    bool dialed_ = false, sought_ = false, hold_ = true, meter_ = false, mic_ = false;   // `sought_` : une recherche vient de finir
     Mic mic_state_ = Mic::Fine;
     uint64_t dial_at_ = 0, tick_at_ = 0, show_at_ = 0;
     std::vector<Order> doing_;

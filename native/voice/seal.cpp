@@ -40,12 +40,13 @@ constexpr uint8_t kSays[] = {1, 3, 2, 4}, kHears[] = {2, 4, 1, 3};
 
 }  // namespace
 
-Seal::Seal(const Key& key, uint32_t seat, Side side) : key_(key), seat_(seat), says_(kSays[side]), hears_(kHears[side]) {}
+Seal::Seal(const Key& key, uint32_t seat, Side side, uint32_t start, uint32_t most) : key_(key), seat_(seat), sent_(start), left_(most), says_(kSays[side]), hears_(kHears[side]) {}
 Seal::~Seal() { mono::crypto_wipe(key_.data(), key_.size()); }
 
 std::string Seal::shut(std::string_view message) {
     const size_t start = head(says_);
-    if (message.empty() || start + message.size() + kTag > kMost || sent_ == UINT32_MAX) return {};
+    if (message.empty() || start + message.size() + kTag > kMost || !left_) return {};
+    --left_;
     ++sent_;
     std::string packet;
     packet.reserve(start + message.size() + kTag);
@@ -73,7 +74,8 @@ bool Seal::open(std::string_view packet, std::string& message) {
         message.clear();
         return false;
     }
-    if (count > top_) {
+    if (seen_.none()) base_ = count - 1;                                   // les pertes se comptent à partir du premier arrivé
+    if (newer(count)) {
         seen_ <<= std::min<size_t>(count - top_, seen_.size());
         top_ = count;
     }

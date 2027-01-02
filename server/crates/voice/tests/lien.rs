@@ -10,7 +10,7 @@ struct Post {
 impl Post {
     fn new() -> Self {
         let rules = Rules::read(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../design/data")).unwrap();
-        let card = Card { boot: 7, address: ("voix.essai".into(), 7100), inner: ("10.0.0.2".into(), 7100) };
+        let card = Card { boot: 7, address: ("voix.essai".into(), 7100), inner: ("192.0.2.2".into(), 7100) };
         Self { station: Station::new(rules, card), now: 1000 }
     }
     fn feed(&mut self, input: Input) -> Vec<Output> {
@@ -34,7 +34,7 @@ fn hello(contract: u64) -> VoiceDown {
     VoiceDown::Hello { contract, server_ms: 1_000_000, proof: [9; 32] }
 }
 fn here() -> Output {
-    Output::Realm(VoiceUp::Here { contract: CONTRACT, boot: 7, address: "voix.essai".into(), port: 7100, inner: "10.0.0.2".into(), inner_port: 7100 })
+    Output::Realm(VoiceUp::Here { contract: CONTRACT, boot: 7, address: "voix.essai".into(), port: 7100, inner: "192.0.2.2".into(), inner_port: 7100 })
 }
 fn ana() -> VoiceDown {
     VoiceDown::Person {
