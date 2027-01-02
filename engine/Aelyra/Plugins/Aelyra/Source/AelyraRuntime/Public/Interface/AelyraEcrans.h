@@ -23,7 +23,7 @@ class USoundBase;
 class UTexture2D;
 struct FAelyraEcransBody;
 namespace aelyra { struct Json; }
-namespace aelyra::ui { struct Catalog; struct Font; struct Layout; struct Picture; }
+namespace aelyra::ui { class Screen; struct Catalog; struct Font; struct Layout; struct Picture; }
 
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "AELYRA : écrans"))
 class AELYRARUNTIME_API UAelyraEcranSettings : public UDeveloperSettings
@@ -86,6 +86,11 @@ public:
 	void Ask(UAelyraEcran& From, const FString& Verb, const TArray<FString>& Args);
 	bool IsScreenKey(const FKey& Key) const { return !ScreenOf(Key).IsNone(); }
 	void KeyPressed(const FKey& Key) { if (IsScreenKey(Key)) Toggle(ScreenOf(Key)); }
+#if !UE_BUILD_SHIPPING
+	// Pour Aelyra.Vitrine : ouvre un écran avec ce que la page d'essai a enregistré dans Folder, sans serveur ni profil. Sans nom, referme.
+	bool Exhibit(const FString& Folder, FName Screen);
+	int32 Weigh(int64& Bytes) const;                             // images chargées de l'écran ouvert, et leur mémoire
+#endif
 
 private:
 	TPimplPtr<FAelyraEcransBody> Body;
@@ -101,12 +106,17 @@ private:
 	bool bOwed = false;                                          // un écran s'est fermé sans contrôleur : le prochain rend la main au jeu
 	int32 Coming = 0, Era = 0;                                   // images attendues ; Era change à chaque fermeture
 	FTSTicker::FDelegateHandle Clock, Binding;
+	FString Stage;                                               // enregistrement montré par Exhibit ; vide en jeu
+	int64 StageHour = 0;                                         // son heure du monde, moins celle de l'appareil
 
 	bool Bind();                                                 // branche les touches, puis le profil, dès que chacun est prêt
 	FName ScreenOf(const FKey& Key) const;
 	UFUNCTION() void Restyle();                                  // un réglage a changé l'allure des écrans
 	void Unbind();
 	bool Fill();                                                 // donne à l'écran ouvert l'état connu du joueur
+#if !UE_BUILD_SHIPPING
+	bool FillStage(aelyra::ui::Screen& Page);
+#endif
 	void Locate();                                               // place du héros, zone sûre ou non
 	void Trail();                                                // chemin jusqu'au but de la quête suivie
 	void Forget();                                               // une quête finie n'est plus suivie

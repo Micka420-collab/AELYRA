@@ -104,6 +104,16 @@ Une annonce passe au-dessus du jeu sans prendre la main. `fiche.overlay_screen` 
 - **Touches** : le jeu déclare chaque geste avec la touche de départ de la table ; `UAelyraReglages` le reconnaît à cette touche, puis récrit le contexte avec celle que la personne a choisie. Un nouveau geste devient donc réglable sans autre code : `AAelyraPlayerController` confie son contexte aux réglages dès qu'il l'a rempli. Les signes de la rangée des chiffres d'un AZERTY (`touches.azerty`) valent le chiffre : les deux dispositions marchent ensemble. Un texte qui nomme une touche la demande à `GetKeyLabel("interagir", bPad)`, comme le fait `AelyraHUD` avec l'appareil qui a servi en dernier (`UsesPad`) : écrite en dur, elle serait fausse au premier changement.
 - **Noms** : `FName` oublie la casse dans un jeu empaqueté. Les identifiants passent par `AelyraNative::ToStd` et `Spelled`, jamais par `ToString()`.
 
+### Vitrine : chaque écran photographié dans le vrai moteur
+
+Sept écrans n'ont pas encore de données dans le jeu. La vitrine les montre quand même dans Unreal, avec les données de la page d'essai, pour juger leur dessin et mesurer leur coût sans attendre le serveur.
+
+1. `node tools/interface/vitrine.mjs PAGE DOSSIER` ouvre chaque écran de la page d'essai, enregistre ce qu'il a reçu (`<Écran>.json`) et le photographie (`page/<Écran>.png`).
+2. Dans une partie lancée depuis l'éditeur ou un jeu de développement, `Aelyra.Vitrine DOSSIER [Écran…] [quitter]` rejoue ces données dans les mêmes écrans. Exemple, sans toucher au clavier : `-game -windowed -ResX=1920 -ResY=1080 -ExecCmds="r.VSync 0, t.MaxFPS 0, Aelyra.Vitrine C:/vitrine quitter"`.
+3. `Saved/Vitrine` reçoit une photo par écran et `mesures.json` : durée d'une image du monde seul, puis avec chaque écran (valeur du milieu sur 120 images), nombre d'images chargées et leur mémoire. Les deux photos d'un écran, page et moteur, se comparent alors une à une.
+
+Une photo de vitrine montre le vrai affichage avec de fausses données : le dire sous l'image. Aucune demande ne part vers le serveur, le profil et les réglages de la personne ne sont ni lus ni changés, et la commande n'existe pas dans le jeu publié.
+
 ## Vérifier
 
 ```

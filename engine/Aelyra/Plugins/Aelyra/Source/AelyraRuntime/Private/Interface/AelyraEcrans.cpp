@@ -212,19 +212,20 @@ bool UAelyraEcrans::Open(FName Screen)
 	APlayerController* Now = Player.Get();
 	if (!Now) return false;
 	if (Screen == Current) return true;
+	const bool bStaged = !Stage.IsEmpty();                       // une vitrine : ni profil, ni serveur, ni réglages touchés
 	const bool bOwn = Screen == SettingsId;                      // des préférences de l'appareil : le serveur n'y est pour rien
-	if (!bOwn && Screen != JournalId && Screen != InventoryId)
+	if (!bStaged && !bOwn && Screen != JournalId && Screen != InventoryId)
 	{
 		UE_LOG(LogAelyra, Warning, TEXT("Écran %s : le jeu ne lui fournit pas encore de données"), *Screen.ToString());
 		return false;
 	}
-	if (bOwn ? !Reglages || !Reglages->IsReady() : !Profile.IsValid() || Profile->Revision == 0 || !FAelyraData::Get()) return false;   // rien à montrer : l'écran en cours reste ouvert
+	if (!bStaged && (bOwn ? !Reglages || !Reglages->IsReady() : !Profile.IsValid() || Profile->Revision == 0 || !FAelyraData::Get())) return false;   // rien à montrer : l'écran en cours reste ouvert
 	UAelyraEcran* Widget = Made.FindRef(Screen);
 	if (!Widget)
 	{
 		Widget = CreateWidget<UAelyraEcran>(Now);
 		if (!Widget || !Widget->Setup(Screen, *this)) return false;
-		if (bOwn && !Reglages->Prepare(static_cast<ui::Settings&>(Widget->GetScreen()))) return false;
+		if (bOwn && !bStaged && !Reglages->Prepare(static_cast<ui::Settings&>(Widget->GetScreen()))) return false;
 		std::vector<std::string> Known = {"suivre_quete", "ouvrir_ecran", "regler", "essayer", "capturer"};    // traitées ici même, dans Ask
 		for (const aelyra::Realm::Verb& Verb : aelyra::Realm::verbs()) Known.push_back(Verb.name);
 		Widget->GetScreen().verbs(Known);
@@ -234,7 +235,7 @@ bool UAelyraEcrans::Open(FName Screen)
 	if (!Current.IsNone()) return false;                         // quelqu'un a ouvert un autre écran en apprenant cette fermeture
 	Current = Screen;
 	Body->bWalked = false;
-	if (bOwn) Reglages->Enter();
+	if (bOwn && !bStaged) Reglages->Enter();
 	if (!Fill())
 	{
 		Current = NAME_None;
@@ -263,7 +264,7 @@ void UAelyraEcrans::Close()
 	if (Current.IsNone()) return;
 	FTSTicker::RemoveTicker(Clock);
 	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
-	const bool bOwn = Current == SettingsId;
+	const bool bOwn = Current == SettingsId && Stage.IsEmpty();
 	Current = NAME_None;
 	++Era;
 	Coming = 0;
@@ -312,6 +313,9 @@ void UAelyraEcrans::Track(FName Quest)
 
 bool UAelyraEcrans::Fill()
 {
+#if !UE_BUILD_SHIPPING
+	if (const TObjectPtr<UAelyraEcran> Shown = Made.FindRef(Current); Shown && !Stage.IsEmpty()) return FillStage(Shown->GetScreen());
+#endif
 	if (Current == SettingsId)
 	{
 		const TObjectPtr<UAelyraEcran> Own = Made.FindRef(Current);
@@ -368,13 +372,14 @@ void UAelyraEcrans::Beat()
 	const UWorld* World = Player.IsValid() ? Player->GetWorld() : nullptr;
 	// Contrôleur disparu, écran retiré par quelqu'un d'autre, ou touche jamais relâchée : le jeu reprend la main, un essai revient.
 	if (!Widget || !World || !Widget->IsInViewport() || Widget->IsStuck()) { Close(); return; }
-	if (Current == SettingsId)                                   // l'heure de l'appareil : un essai d'affichage finit même sans serveur
+	if (!Stage.IsEmpty()) Widget->GetScreen().clock(StageHour + static_cast<long long>(FPlatformTime::Seconds()));
+	else if (Current == SettingsId)                              // l'heure de l'appareil : un essai d'affichage finit même sans serveur
 	{
 		if (Reglages && Reglages->PadChanged() && Fill()) Widget->GetScreen().refresh();
 		Widget->GetScreen().clock(static_cast<long long>(FPlatformTime::Seconds()));
 	}
 	else if (const AGameStateBase* Game = World->GetGameState()) Widget->GetScreen().clock(static_cast<long long>(Game->GetServerWorldTimeSeconds()));
-	if (Current == JournalId) Locate();
+	if (Current == JournalId && Stage.IsEmpty()) Locate();
 	Widget->Flush();
 }
 
@@ -426,6 +431,7 @@ void UAelyraEcrans::Forget()
 
 void UAelyraEcrans::Changed()
 {
+	if (!Stage.IsEmpty()) return;
 	Forget();
 	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
 	if (!Widget || Current == SettingsId || !Fill()) return;
@@ -437,6 +443,7 @@ void UAelyraEcrans::Changed()
 
 void UAelyraEcrans::Ask(UAelyraEcran& From, const FString& Verb, const TArray<FString>& Args)
 {
+	if (!Stage.IsEmpty()) { From.GetScreen().answer(ToStd(Verb), false, "Données d’essai : aucun serveur ne répond"); return; }
 	if (From.GetId() == SettingsId)
 	{
 		if (Verb == TEXT("capturer")) { From.Listen(Args.Num() == 1 ? Args[0] : FString()); return; }
