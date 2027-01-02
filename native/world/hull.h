@@ -19,6 +19,7 @@ struct RimSpot {
     double d = 0;       // distance au bord : positive sur la carapace, négative dehors
     double z = 0;       // altitude du bord
     double lip = 0;     // avancée du surplomb à cet endroit, en mètres
+    double edge = 0;    // la même sans les côtes ni les sillons : elle s'éteint aux deux bouts du bord
     double groove = 0;  // 0 à 1 : sillon entre deux côtes, où l'eau descend
     double belly = 0;   // 0 à 1 : bombé de la côte
 };
@@ -72,6 +73,7 @@ public:
     std::vector<Eye> eyes() const;
     V3 head(V3 q) const;                            // du repère de la tête (recul, droite, haut) au monde
     V3 lo{0, 0, 0}, hi{0, 0, 0};                    // boîte de la tête, du cou et des membres
+    void box(V3& a, V3& z) const;                   // la même, rebord compris : ce que la grille doit couvrir
     uint32_t seed = 1;
 
 private:
@@ -100,14 +102,21 @@ public:
     void sample(const Hull& hull, double spacing, double floor);
     double at(V3 p) const;                 // interpolé
     float top(int i, int j) const;         // altitude de la nappe du haut, ou -1e6
-    double lift(double x, double y) const; // la même, entre les nœuds : exacte jusqu'au bord du surplomb
+    double lift(double x, double y, double* bottom = nullptr) const; // la même, entre les nœuds : exacte jusqu'au bord du surplomb ; `bottom` : le dessous de cette même couche
     bool empty() const { return d.empty(); }
     V3 node(int i, int j, int k) const { return {lo.x + i * cell, lo.y + j * cell, lo.z + k * cell}; }
 };
 
+// Ce que le sol fin recouvre, une valeur par colonne de la grille : la nappe du haut (-1e6 : rien ne la recouvre), l'altitude
+// que la peau ne dépasse pas, et ce dont elle monte pour rejoindre une terrasse au bord du vide.
+struct Cover { std::vector<float> top, lid, rise; std::vector<uint8_t> sheet; };  // sheet : 1 là où le sol se dessine
+
 struct NetVertex { V3 p, n; Skin skin; double ao = 1; };
 struct Net { std::vector<NetVertex> v; std::vector<uint32_t> idx; };
-// Filets de surface : un sommet par case traversée, une facette par arête franchie.
-Net weave(const Hull& hull, const Field& field);
+// Filets de surface : un sommet par case traversée, une facette par arête franchie. `buried` : 255 là où le sol passe dessus.
+Net weave(const Hull& hull, Field field, const Cover& cover, std::vector<uint8_t>& buried);
+// Une barbe de mousse : elle pend de `p`, contre la peau qui regarde vers `out`.
+struct Beard { V3 p; V2 out; double length = 8, width = 2; };
+std::vector<Beard> beards(const Net& net, uint32_t seed);
 
 }  // namespace aelyra::world

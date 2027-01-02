@@ -5,11 +5,17 @@ from tools.interface.catalogue import table
 ECRAN = "Domaines"
 
 
+def cheaper(rules, item_id):
+    """Vrai si la remise se voit : le comptoir arrondit à l'or entier, et le Pain de Nervure reste à 5 or."""
+    full = rules.items[item_id]["npc_reference_gold"]
+    return max(1, int(full * rules.economy["shop"]["specialty_mult"] + .5)) < full
+
+
 def registry(rules):
     """Ce qui ne change jamais : lieux, terrains, offres et limites."""
     e, zones = rules.estate, table("zones")
     wild = [z for z in dict.fromkeys(p["zone_id"] for p in rules.plots.values()) if not any(z in c["zone_ids"] for c in e["cities"])]
-    places = [{"id": c["id"], "nom": c["name"], "trait": c["trade"], "specialites": c["specialties"], "zones": c["zone_ids"], "libre": False} for c in e["cities"]]
+    places = [{"id": c["id"], "nom": c["name"], "trait": c["trade"], "specialites": [i for i in c["specialties"] if cheaper(rules, i)], "zones": c["zone_ids"], "libre": False} for c in e["cities"]]
     places += [{"id": z, "nom": zones[z]["name"], "trait": "", "specialites": [], "zones": [z], "libre": True} for z in wild]
     home = {z: p["id"] for p in places for z in p["zones"]}
     offers = [{"id": o["id"], "nom": o["name"], "sorte": o["kind"], "guilde": guild(o), "prix": o["price_gold"], "suite_de": o.get("upgrade_from", ""), "a_vie": o["id"] == "nook",

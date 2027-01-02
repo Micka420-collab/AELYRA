@@ -117,6 +117,9 @@ def tombe(s: Solide, depart: np.ndarray, vitesse, rotation, duree, cadence, raid
     x = depart[:3, 3] + r @ s.centre
     xs, rs, charge = _integre(np.ascontiguousarray(s.points - s.centre), np.diag(s.inertie).copy(), x, r, np.asarray(vitesse, float),
                               np.radians(np.asarray(rotation, float)), float(duree), 1 / 9600, int(cadence), raideur, perte, mu, roule, GRAVITE)
-    if not np.isfinite(xs).all():
+    # un corps lâché ne remonte jamais au-dessus de ce que son élan de départ lui permet ; sinon le sol lui a donné de l'énergie
+    w = np.radians(np.asarray(rotation, float))
+    plafond = x[2] + (np.sum(np.square(vitesse)) + w @ r @ s.inertie @ r.T @ w) / (2 * GRAVITE)
+    if not (np.isfinite(xs).all() and np.isfinite(rs).all()) or xs[:, 2].max() > plafond + 1.0:
         raise RuntimeError("la chute a divergé : baisser la raideur")
     return np.stack([pose4(a, b - a @ s.centre) for a, b in zip(rs, xs)]), charge
