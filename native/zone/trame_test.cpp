@@ -311,6 +311,10 @@ static void swapped(const Library& lib) {
         check(most > lib.reference.rules.endurance_max && raw(t, me).endurance == most, "souffle plein : " + std::to_string(raw(t, me).endurance));
         accepted(weave(t, me, "axe", ""), "reprendre ses points");
         check(raw(t, me).endurance == lib.reference.rules.endurance_max, "souffle de trop : " + std::to_string(raw(t, me).endurance));
+        // Et changer d'arbre ne rend pas celui qu'on vient de dépenser.
+        fresh(t, me).endurance = 12;
+        accepted(weave(t, me, "axe", "3"), "un point reposé");
+        check(raw(t, me).endurance == 12, "souffle rendu par un changement d'arbre : " + std::to_string(raw(t, me).endurance));
     }
     {   // Changer d'arbre, d'école, ou partir et revenir ne rend pas un point plus tôt. Ici, une esquive donne un bouclier toutes les cinq secondes.
         Table t(lib, 3, {}, nullptr);
@@ -389,7 +393,7 @@ static std::string grow(const Library& lib, const std::string& cls, int level, R
     const Trame::Tree& tree = *trame.tree(cls);
     std::vector<int> ranks(tree.nodes.size());
     std::string error, code;
-    for (int tries = trame.points(level) * 4; tries > 0; --tries) {
+    for (int tries = trame.points(level) * 12; tries > 0; --tries) {
         int& rank = ranks[size_t(rng.next() * double(ranks.size()))];
         ++rank;
         if (rank > 3 || !trame.check(tree, level, ranks, error)) --rank;
@@ -419,7 +423,7 @@ static void storm(const Library& lib, uint32_t seed, std::array<int, 6>& tally) 
     int moves = 0;
     t.realm.ledger.journal = [&](double, const Transfer&) { ++moves; };
     const std::vector<std::string> nasty = {"x", "4", "-1", "1111111111111111111111111111111111", "0000000001", "3333333333", "00000000000000000000000000000000001", "1\xff", "33131313131"};
-    for (int step = 0; step < 6000 && failures < 20; ++step) {
+    for (int step = 0; step < 12000 && failures < 20; ++step) {
         const char* key = pick(std::vector<const char*>{"lune", "brume", "sel"});
         Known& who = known[key];
         const double dice = rng.next();
@@ -432,7 +436,8 @@ static void storm(const Library& lib, uint32_t seed, std::array<int, 6>& tally) 
             if (first) give(t, key, "", 100000);
         } else if (dice < .2) {
             const Unit& u = raw(t, who.id);
-            const std::string cls = rng.next() < .9 ? who.cls : pick(classes), code = rng.next() < .7 ? grow(lib, who.cls, who.level, rng) : pick(nasty);
+            const std::string cls = rng.next() < .9 ? who.cls : pick(classes);
+            const std::string code = rng.next() < .7 ? grow(lib, who.cls, who.level, rng) : pick(nasty);
             std::vector<int> ranks;
             std::string why;
             const Trame::Tree& tree = *lib.reference.trame->tree(who.cls);
@@ -458,22 +463,25 @@ static void storm(const Library& lib, uint32_t seed, std::array<int, 6>& tally) 
             t.realm.leave(who.id);
             who.id = 0;
             ++tally[3];
-        } else if (dice < .262) {
+        } else if (dice < (t.realm.sealed ? .29 : .262)) {  // un lieu fermé ne le reste pas longtemps
             t.realm.sealed = !t.realm.sealed;
-        } else if (dice < .27) {
+        } else if (dice < .3) {
             who.near = !who.near;
             t.realm.steer(who.id, who.near ? Spot{rng.next() * 2 - 1, rng.next() * 2 - 1, 0} : Spot{300, 0, 0}, 1, 0, 0, 0);
-        } else if (dice < .3) {
+        } else if (dice < .31) {
             if (who.near) raw(t, who.id).hp = std::min(raw(t, who.id).hp, 1.);
         } else if (dice < .33) {
             if (t.realm.request(who.id, "rise", {}).ok) { who.near = false; ++tally[4]; }
         } else if (dice < .36) {
-            t.realm.dodge(who.id, rng.next() - .5, rng.next() - .5);
-        } else {
+            const double x = rng.next() - .5, y = rng.next() - .5;  // un tirage par instruction : l'ordre des arguments change d'un compilateur à l'autre
+            t.realm.dodge(who.id, x, y);
+        } else if (who.near || dice < .5) {  // à l'écart, on se bat peu : il faut du calme pour recoudre son arbre
             const auto& list = raw(t, who.id).stats.abilities;
             const Spot at{rng.next() * 4 - 2, 0, 0};
+            const std::string id = list[size_t(rng.next() * double(list.size()))].id;
+            const bool foe = rng.next() < .7 && who.near, aimed = rng.next() < .5;
             fresh(t, who.id).busy_until = raw(t, who.id).busy_until;
-            t.realm.cast(who.id, list[size_t(rng.next() * double(list.size()))].id, rng.next() < .7 && who.near ? t.prey(who.id) : who.id, rng.next() < .5 ? &at : nullptr);
+            t.realm.cast(who.id, id, foe ? t.prey(who.id) : who.id, aimed ? &at : nullptr);
         }
         t.turn();
         tally[5] += t.count("stitch");

@@ -259,6 +259,7 @@ public:
 
     void step();
     const char* ready(const Unit& unit, const std::string& ability) const;  // nullptr si la technique est prête
+    double dodge_cost(const Unit& unit) const;  // endurance que demande une esquive, Trame comprise
     // Rend la place d'une unité morte au prochain ajout, entre deux pas. Faux si elle vit, si elle est déjà rendue, ou si un
     // état, un sol, un geste ou une invocation se réfère encore à elle : redemander plus tard. Son uid pourra resservir.
     bool release(int uid);

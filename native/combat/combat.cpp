@@ -199,12 +199,14 @@ Result Combat::move(int uid, double dx, double dy) {
     return {true, "ok"};
 }
 
+double Combat::dodge_cost(const Unit& u) const { return c_.dodge_cost + stat(u, Stat::DodgeCost); }
+
 Result Combat::dodge(int uid, double dx, double dy) {
     Unit* u = accept(uid);
     if (!u || !sane(dx) || !sane(dy)) return {false, "refusé"};
     if (u->has(St::Stun) || u->has(St::Root) || u->dashing) return {false, "entravé"};
     if (now() < lookup(u->cooldowns, "dodge", 0)) return {false, "recharge"};
-    const double cost = c_.dodge_cost + stat(*u, Stat::DodgeCost);
+    const double cost = dodge_cost(*u);
     if (u->endurance < cost) return {false, "endurance"};
     Vec d = unit_vector(dx, dy);
     if (d == Vec(0, 0)) d = {-u->fx, -u->fy};

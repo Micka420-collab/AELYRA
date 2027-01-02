@@ -270,6 +270,24 @@ bool Reference::load(const std::map<std::string, std::string>& tables, std::stri
         if (!pick(a["status"].str(), kStatuses, out.status)) { error = out.id + " : état inconnu"; return false; }
         accords.push_back(out);
     }
+    // Chaque classe a son arbre, et chaque point trouve sa place dans sa technique : mieux vaut s'arrêter ici que le jour où
+    // quelqu'un le pose.
+    for (auto& cls : data_["classes"]["records"].items) {
+        const std::string& id = cls["id"].str();
+        const Trame::Tree* tree = trame->tree(id);
+        if (!tree) { error = "talents : aucun arbre pour " + id; return false; }
+        std::map<std::string, Json> sewn;
+        const auto woven = trame->weave(*tree, std::vector<int>(tree->nodes.size(), 1), sewn);
+        for (auto& mods : sewn) {
+            const Json* source = row("abilities", mods.first);
+            if (!source) { error = "talents : technique absente, " + mods.first; return false; }
+            Json whole = *source;
+            Ability read;
+            if (!apply_mods(whole, mods.second, error)) { error = "talents : " + mods.first + " : " + error; return false; }
+            craft(whole, *woven);
+            if (!parse_ability(whole, read, error)) return false;
+        }
+    }
     return true;
 }
 
@@ -314,11 +332,10 @@ bool Reference::character(const Build& b, Stats& out, std::string& error) const 
     std::shared_ptr<const Woven> woven;
     std::map<std::string, Json> sewn;  // ce que la Trame change dans chaque technique
     if (!b.talents.empty()) {
-        const Trame::Tree* tree = trame->tree(b.class_id);
+        const Trame::Tree& tree = *trame->tree(b.class_id);  // `load` a vérifié que chaque classe a le sien
         std::vector<int> knots;
-        if (!tree) return fail("Classe sans Trame");
-        if (!trame->decode(*tree, b.talents, knots, error) || !trame->check(*tree, b.level, knots, error)) return false;
-        woven = trame->weave(*tree, knots, sewn);
+        if (!trame->decode(tree, b.talents, knots, error) || !trame->check(tree, b.level, knots, error)) return false;
+        woven = trame->weave(tree, knots, sewn);
     }
 
     out = Stats();
