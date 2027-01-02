@@ -1,0 +1,27 @@
+name: Diamonds validation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  diamonds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Dépôt au format SHA-256 : checkout v6.0.3 est la première version qui le prend en charge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m tools.diamonds.check
+      - run: python -m unittest discover -s tests/diamonds -t .
+      - name: Chaque règle retirée doit être remarquée par un essai
+        run: python -m tests.diamonds.broken_rules
+      - name: Une année de diamants, en réduction
+        run: python -m tools.diamonds.year 6 60

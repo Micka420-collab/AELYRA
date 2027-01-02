@@ -1,0 +1,405 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_open",
+  "open": false,
+  "motto": "Une parole tenue durcit. On appelle ça un diamant.",
+  "rules": {
+    "power": "none",
+    "random_draw": false,
+    "expires": false,
+    "price_can_rise": false,
+    "limited_time": false,
+    "giftable": false,
+    "tradable": false,
+    "to_gold": false,
+    "lost_on_death": false,
+    "owned_by": "account",
+    "bundles": false,
+    "sold_to": "adults",
+    "price_shown_in_euros": true,
+    "presence_reward": false,
+    "price_cents": 100,
+    "voucher_max": 100,
+    "dry_h": 72,
+    "word_every_h": 24,
+    "words_kept": 3,
+    "least_new_percent": 50,
+    "return_days": 14,
+    "return_margin_days": 4,
+    "watch_percent": 80,
+    "news": 50
+  },
+  "parts": [
+    {"id": "no_defeat", "text": "Aucun combat perdu"},
+    {"id": "no_fall", "text": "Personne ne tombe"},
+    {"id": "no_drink", "text": "Personne ne boit de fiole"},
+    {"id": "one_less", "text": "Une personne de moins que prévu"},
+    {"id": "alone", "text": "Une seule personne"},
+    {"id": "in_time", "text": "Tous les combats en moins de {temps}"}
+  ],
+  "words": [
+    {"id": "one_breath", "name": "D’un seul souffle", "text": "Aucun combat perdu, de la porte au dernier coup.", "parts": ["no_defeat"], "weekly": false},
+    {"id": "all_standing", "name": "Tous debout", "text": "Personne ne tombe, pas même une fois.", "parts": ["no_fall"], "weekly": false},
+    {"id": "closed_flask", "name": "Fioles fermées", "text": "Personne ne boit une seule fiole.", "parts": ["no_drink"], "weekly": false},
+    {"id": "empty_chair", "name": "Une place vide", "text": "Une personne de moins que prévu, du début à la fin.", "parts": ["one_less"], "weekly": false},
+    {"id": "before_relief", "name": "Avant la relève", "text": "Tous les combats en moins de {temps}. La marche ne compte pas.", "parts": ["in_time"], "weekly": false},
+    {"id": "alone", "name": "En solitaire", "text": "Une seule personne, du début à la fin.", "parts": ["alone"], "weekly": false},
+    {"id": "word_of_honor", "name": "Parole d’honneur", "text": "Personne ne tombe, personne ne boit, et tous les combats en moins de {temps}.", "parts": ["no_fall", "no_drink", "in_time"], "weekly": false},
+    {"id": "fasting", "name": "À jeun", "text": "Aucun combat perdu, et personne ne boit de fiole.", "parts": ["no_defeat", "no_drink"], "weekly": true},
+    {"id": "no_looking_back", "name": "Sans se retourner", "text": "Une personne de moins que prévu, et aucun combat perdu.", "parts": ["no_defeat", "one_less"], "weekly": true},
+    {"id": "elbow_to_elbow", "name": "Coude à coude", "text": "Une personne de moins que prévu, et personne ne tombe.", "parts": ["no_fall", "one_less"], "weekly": true},
+    {"id": "at_a_run", "name": "Au pas de course", "text": "Personne ne tombe, et tous les combats en moins de {temps}.", "parts": ["no_fall", "in_time"], "weekly": true},
+    {"id": "dry_throat", "name": "La gorge sèche", "text": "Une personne de moins que prévu, et personne ne boit de fiole.", "parts": ["no_drink", "one_less"], "weekly": true},
+    {"id": "tea_can_wait", "name": "Le thé attendra", "text": "Personne ne boit de fiole, et tous les combats en moins de {temps}.", "parts": ["no_drink", "in_time"], "weekly": true},
+    {"id": "late_guests", "name": "Les absents ont tort", "text": "Une personne de moins que prévu, et tous les combats en moins de {temps}.", "parts": ["one_less", "in_time"], "weekly": true},
+    {"id": "against_all_odds", "name": "Contre toute attente", "text": "Une personne de moins que prévu, personne ne tombe, et personne ne boit de fiole.", "parts": ["no_fall", "no_drink", "one_less"], "weekly": true}
+  ],
+  "bands": [
+    {"least_percent": 85, "diamonds": 0},
+    {"least_percent": 70, "diamonds": 1},
+    {"least_percent": 55, "diamonds": 2},
+    {"least_percent": 40, "diamonds": 3},
+    {"least_percent": 28, "diamonds": 4},
+    {"least_percent": 15, "diamonds": 6},
+    {"least_percent": 5, "diamonds": 8},
+    {"least_percent": 0, "diamonds": 0}
+  ],
+  "measured": {"by": "python -m tools.diamonds.measure --write", "on": "2027-01-02", "runs": 40, "players": "artificial"},
+  "doors": [
+    {"id": "dg_underways", "strength_percent": 100, "in_time_s": {"full": 100, "less": 140}, "success": {"one_breath": [100, 100], "all_standing": [100, 98], "closed_flask": [100, 100], "empty_chair": [100, 100], "before_relief": [35, 30], "alone": [100, 81], "word_of_honor": [32, 30], "fasting": [100, 100], "no_looking_back": [100, 100], "elbow_to_elbow": [100, 100], "at_a_run": [35, 30], "dry_throat": [100, 100], "tea_can_wait": [32, 30], "late_guests": [2, 10], "against_all_odds": [100, 98]}},
+    {"id": "dg_memory_gallery", "strength_percent": 100, "in_time_s": {"full": 200, "less": 310}, "success": {"one_breath": [100, 92], "all_standing": [92, 50], "closed_flask": [100, 100], "empty_chair": [100, 100], "before_relief": [40, 22], "alone": [6, 6], "word_of_honor": [35, 15], "fasting": [100, 80], "no_looking_back": [100, 95], "elbow_to_elbow": [100, 88], "at_a_run": [38, 20], "dry_throat": [100, 98], "tea_can_wait": [35, 15], "late_guests": [38, 35], "against_all_odds": [100, 85]}},
+    {"id": "dg_absent_house", "strength_percent": 100, "in_time_s": {"full": 160, "less": 250}, "success": {"one_breath": [95, 68], "all_standing": [62, 48], "closed_flask": [100, 98], "empty_chair": [100, 98], "before_relief": [40, 22], "alone": [62, 6], "word_of_honor": [30, 12], "fasting": [98, 62], "no_looking_back": [90, 45], "elbow_to_elbow": [88, 40], "at_a_run": [35, 20], "dry_throat": [100, 88], "tea_can_wait": [40, 18], "late_guests": [52, 25], "against_all_odds": [82, 38]}},
+    {"id": "dg_low_sluices", "strength_percent": 100, "in_time_s": {"full": 180, "less": 280}, "success": {"one_breath": [98, 70], "all_standing": [90, 32], "closed_flask": [100, 98], "empty_chair": [100, 98], "before_relief": [50, 38], "alone": [12, 0], "word_of_honor": [42, 22], "fasting": [95, 70], "no_looking_back": [95, 65], "elbow_to_elbow": [92, 65], "at_a_run": [42, 25], "dry_throat": [100, 98], "tea_can_wait": [50, 38], "late_guests": [90, 50], "against_all_odds": [92, 62]}},
+    {"id": "dg_oath_registry", "strength_percent": 100, "in_time_s": {"full": 160, "less": 250}, "success": {"one_breath": [98, 82], "all_standing": [85, 57], "closed_flask": [100, 100], "empty_chair": [100, 98], "before_relief": [22, 22], "alone": [38, 0], "word_of_honor": [28, 12], "fasting": [95, 75], "no_looking_back": [95, 88], "elbow_to_elbow": [95, 82], "at_a_run": [22, 22], "dry_throat": [100, 100], "tea_can_wait": [28, 12], "late_guests": [42, 40], "against_all_odds": [82, 68]}},
+    {"id": "dg_rusted_anchor", "strength_percent": 100, "in_time_s": {"full": 230, "less": 370}, "success": {"one_breath": [100, 95], "all_standing": [68, 45], "closed_flask": [100, 98], "empty_chair": [100, 92], "before_relief": [38, 28], "alone": [38, 12], "word_of_honor": [30, 12], "fasting": [98, 78], "no_looking_back": [90, 57], "elbow_to_elbow": [90, 57], "at_a_run": [32, 20], "dry_throat": [100, 98], "tea_can_wait": [38, 20], "late_guests": [60, 10], "against_all_odds": [90, 52]}},
+    {"id": "dg_mute_furnace", "strength_percent": 100, "in_time_s": {"full": 210, "less": 320}, "success": {"one_breath": [98, 72], "all_standing": [88, 42], "closed_flask": [100, 82], "empty_chair": [100, 92], "before_relief": [38, 15], "alone": [0, 0], "word_of_honor": [38, 15], "fasting": [95, 50], "no_looking_back": [95, 55], "elbow_to_elbow": [95, 55], "at_a_run": [38, 12], "dry_throat": [100, 92], "tea_can_wait": [38, 18], "late_guests": [20, 5], "against_all_odds": [98, 57]}},
+    {"id": "dg_halmyre_gate", "strength_percent": 100, "in_time_s": {"full": 220, "less": 340}, "success": {"one_breath": [92, 30], "all_standing": [62, 10], "closed_flask": [90, 68], "empty_chair": [95, 62], "before_relief": [35, 8], "alone": [0, 0], "word_of_honor": [32, 12], "fasting": [75, 32], "no_looking_back": [62, 18], "elbow_to_elbow": [62, 15], "at_a_run": [32, 2], "dry_throat": [95, 45], "tea_can_wait": [40, 12], "late_guests": [42, 2], "against_all_odds": [62, 15]}},
+    {"id": "dg_cut_bridge", "strength_percent": 100, "in_time_s": {"full": 230, "less": 350}, "success": {"one_breath": [90, 50], "all_standing": [62, 15], "closed_flask": [100, 85], "empty_chair": [100, 90], "before_relief": [42, 12], "alone": [0, 0], "word_of_honor": [28, 12], "fasting": [85, 50], "no_looking_back": [90, 48], "elbow_to_elbow": [82, 48], "at_a_run": [35, 5], "dry_throat": [100, 88], "tea_can_wait": [32, 22], "late_guests": [38, 18], "against_all_odds": [95, 42]}},
+    {"id": "dg_dead_beacon", "strength_percent": 100, "in_time_s": {"full": 330, "less": 3600}, "success": {"one_breath": [90, 52], "all_standing": [72, 25], "closed_flask": [100, 85], "empty_chair": [0, 2], "before_relief": [42, 28], "alone": [38, 6], "word_of_honor": [32, 22], "fasting": [95, 68], "no_looking_back": [0, 0], "elbow_to_elbow": [0, 0], "at_a_run": [42, 20], "dry_throat": [2, 0], "tea_can_wait": [35, 28], "late_guests": [0, 2], "against_all_odds": [2, 0]}},
+    {"id": "dg_breach", "strength_percent": 100, "in_time_s": {"full": 150, "less": 180}, "success": {"one_breath": [85, 57], "all_standing": [40, 18], "closed_flask": [98, 82], "empty_chair": [100, 100], "before_relief": [55, 20], "alone": [100, 75], "word_of_honor": [32, 10], "fasting": [80, 57], "no_looking_back": [100, 72], "elbow_to_elbow": [98, 65], "at_a_run": [32, 12], "dry_throat": [100, 95], "tea_can_wait": [57, 28], "late_guests": [52, 25], "against_all_odds": [92, 60]}},
+    {"id": "dg_thousand_names", "strength_percent": 100, "in_time_s": {"full": 250, "less": 300}, "success": {"one_breath": [82, 42], "all_standing": [48, 2], "closed_flask": [100, 80], "empty_chair": [100, 88], "before_relief": [38, 10], "alone": [0, 0], "word_of_honor": [22, 0], "fasting": [92, 42], "no_looking_back": [90, 48], "elbow_to_elbow": [25, 2], "at_a_run": [22, 2], "dry_throat": [100, 72], "tea_can_wait": [40, 2], "late_guests": [42, 15], "against_all_odds": [42, 2]}}
+  ],
+  "weeks": [
+    ["dg_underways", "at_a_run"],
+    ["dg_memory_gallery", "tea_can_wait"],
+    ["dg_low_sluices", "fasting"],
+    ["dg_underways", "late_guests"],
+    ["dg_memory_gallery", "at_a_run"],
+    ["dg_low_sluices", "no_looking_back"],
+    ["dg_underways", "tea_can_wait"],
+    ["dg_memory_gallery", "late_guests"],
+    ["dg_low_sluices", "elbow_to_elbow"],
+    ["dg_absent_house", "against_all_odds"],
+    ["dg_oath_registry", "against_all_odds"],
+    ["dg_low_sluices", "at_a_run"],
+    ["dg_absent_house", "fasting"],
+    ["dg_oath_registry", "tea_can_wait"],
+    ["dg_low_sluices", "late_guests"],
+    ["dg_absent_house", "no_looking_back"],
+    ["dg_oath_registry", "at_a_run"],
+    ["dg_low_sluices", "against_all_odds"],
+    ["dg_absent_house", "elbow_to_elbow"],
+    ["dg_rusted_anchor", "no_looking_back"],
+    ["dg_oath_registry", "late_guests"],
+    ["dg_absent_house", "tea_can_wait"],
+    ["dg_mute_furnace", "fasting"],
+    ["dg_rusted_anchor", "elbow_to_elbow"],
+    ["dg_absent_house", "at_a_run"],
+    ["dg_mute_furnace", "no_looking_back"],
+    ["dg_rusted_anchor", "against_all_odds"],
+    ["dg_absent_house", "late_guests"],
+    ["dg_halmyre_gate", "dry_throat"],
+    ["dg_cut_bridge", "fasting"],
+    ["dg_mute_furnace", "elbow_to_elbow"],
+    ["dg_dead_beacon", "fasting"],
+    ["dg_halmyre_gate", "no_looking_back"],
+    ["dg_cut_bridge", "elbow_to_elbow"],
+    ["dg_dead_beacon", "tea_can_wait"],
+    ["dg_halmyre_gate", "against_all_odds"],
+    ["dg_breach", "fasting"],
+    ["dg_thousand_names", "no_looking_back"],
+    ["dg_cut_bridge", "at_a_run"],
+    ["dg_breach", "elbow_to_elbow"],
+    ["dg_thousand_names", "tea_can_wait"],
+    ["dg_halmyre_gate", "late_guests"],
+    ["dg_breach", "against_all_odds"],
+    ["dg_thousand_names", "fasting"],
+    ["dg_dead_beacon", "at_a_run"],
+    ["dg_breach", "tea_can_wait"],
+    ["dg_thousand_names", "elbow_to_elbow"],
+    ["dg_cut_bridge", "no_looking_back"],
+    ["dg_mute_furnace", "late_guests"],
+    ["dg_thousand_names", "against_all_odds"],
+    ["dg_rusted_anchor", "at_a_run"],
+    ["dg_breach", "late_guests"]
+  ],
+  "place": {"id": "lapidary_bench", "name": "L’établi lapidaire", "zone_id": "vesperine", "npc_id": null, "text": "On y pose une parole tenue. On en repart avec une pierre, ou avec ce qu’elle vaut."},
+  "objects": [
+    {
+      "id": "vow_cape",
+      "name": "Cape des paroles tenues",
+      "text": "Un point brodé par parole tenue. Achetée sans en tenir une seule, elle reste nue.",
+      "kind": "worn",
+      "price": 30,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Cape longue en drap ivoire. Chaque parole tenue y brode son propre motif. Le tissu ne traverse ni les jambes, ni la selle, ni l’arme, à l’arrêt comme à la course.",
+      "traits": [
+        "Motifs brodés interrompus exprès, un par porte",
+        "Bord en strates ivoire, sauge puis indigo",
+        "Anneaux d’attache asymétriques, usés d’un seul côté"
+      ],
+      "rejected": [
+        "Cape à écusson : trop proche d’une cape de guilde",
+        "Cape qui brille : la lumière reste aux exploits de première victoire"
+      ]
+    },
+    {
+      "id": "vow_window",
+      "name": "Vitrail des paroles",
+      "text": "Un carreau par parole tenue. Le matin, il les raconte sur le mur d’en face.",
+      "kind": "home",
+      "price": 24,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Fenêtre murale, vide au départ. Chaque parole tenue pose un carreau teint selon sa porte. La lumière du jour projette le dessin dans la pièce, et il tourne avec les heures.",
+      "traits": [
+        "Plomb en anneaux asymétriques",
+        "Verre ambre, sauge et indigo, avec ses bulles",
+        "Le dessin complet montre le pas d’un titan, jamais refermé"
+      ],
+      "rejected": [
+        "Vitrail déjà rempli : il ne dirait rien de la personne",
+        "Mosaïque au sol : on marcherait dessus sans la voir"
+      ]
+    },
+    {
+      "id": "shelf_titan",
+      "name": "Titan d’étagère",
+      "text": "Il marche sur ton étagère au pas du vrai. S’il se couche, va voir dehors.",
+      "kind": "home",
+      "price": 20,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Titan gros comme une main, copie de celui qui porte ta ville. Il suit sa vraie ronde : il marche, s’arrête et se couche en même temps que lui.",
+      "traits": [
+        "Carapace en strates d’ivoire et de sauge",
+        "Ville minuscule dont les lampes s’allument à l’heure",
+        "Pas inégaux, avec un petit bruit de bois"
+      ],
+      "rejected": [
+        "Statuette immobile : elle n’apprend rien du monde",
+        "Titan en cage : les titans sont libres"
+      ]
+    },
+    {
+      "id": "pet_cloud",
+      "name": "Nuage de compagnie",
+      "text": "Il te suit, arrose les fleurs au passage, et boude quand tu montes en selle.",
+      "kind": "carried",
+      "price": 15,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Nuage gros comme un pain. Il flotte derrière l’épaule, prend la couleur du ciel, pleut sur les plantes et attend dehors. Il s’efface pendant les combats.",
+      "traits": [
+        "Filaments qui se déplient puis s’effacent",
+        "Ventre ambre au couchant, indigo la nuit",
+        "Gouttes rares, jamais un rideau de pluie"
+      ],
+      "rejected": [
+        "Nuage à visage : trop proche d’une mascotte",
+        "Nuage d’orage : il gênerait la lecture d’un combat"
+      ]
+    },
+    {
+      "id": "first_day_mirror",
+      "name": "Miroir du premier jour",
+      "text": "Tu t’y vois comme à ton arrivée : mêmes habits, même sac, même air perdu.",
+      "kind": "home",
+      "price": 14,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Miroir mural. Il montre ton personnage tel qu’à sa création, dans ta pose du moment. Tes invités s’y voient aussi, chacun à son premier jour.",
+      "traits": [
+        "Tain d’ambre fendu en anneaux",
+        "Cadre en strates, la plus vieille au centre",
+        "Buée au premier regard du matin"
+      ],
+      "rejected": [
+        "Miroir qui rajeunit : il parlerait d’âge, pas de chemin",
+        "Portrait peint : il resterait figé"
+      ]
+    },
+    {
+      "id": "nested_hat",
+      "name": "Chapeau déjà habité",
+      "text": "Un oiseau y niche. Il aime la pluie, la musique, et très peu la course.",
+      "kind": "worn",
+      "price": 12,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Grand chapeau de feutre avec un nid sur le bord. L’oiseau rentre la tête quand tu cours, chante près des musiciens et s’envole avant les combats.",
+      "traits": [
+        "Feutre sauge fait de chutes de voile",
+        "Nid de mousse et de laine, avec une petite cuillère",
+        "Oiseau ivoire au chant toujours interrompu"
+      ],
+      "rejected": [
+        "Chapeau à plumes : vu partout",
+        "Oiseau sur l’épaule : ce serait un compagnon"
+      ]
+    },
+    {
+      "id": "yesterday_pane",
+      "name": "La Vitre d’hier",
+      "text": "Derrière elle, il fait toujours le temps d’hier. Et hier, tu étais là aussi.",
+      "kind": "home",
+      "price": 12,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Fenêtre qui montre le vrai dehors avec un jour de retard : la pluie, la lumière et le passage des titans de la veille.",
+      "traits": [
+        "Verre soufflé, un peu ondulé",
+        "Montant ivoire, gond plus vieux que le reste",
+        "Une strate de poussière dorée, côté hier"
+      ],
+      "rejected": [
+        "Vitre de demain : elle annoncerait le temps, ce serait un avantage",
+        "Paysage choisi dans une liste : ce ne serait qu’un papier peint"
+      ]
+    },
+    {
+      "id": "remembering_case",
+      "name": "Étui qui se souvient",
+      "text": "Il grave tout seul la silhouette du dernier boss que tu as vaincu.",
+      "kind": "worn",
+      "price": 10,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Étui de dos ou de hanche, pour les cinq armes. Après une victoire, le cuir dessine en creux le dernier boss vaincu. Il ne cache jamais l’arme.",
+      "traits": [
+        "Cuir ivoire gravé en creux, sans brillance",
+        "La gravure d’avant reste dessous, plus pâle",
+        "Attaches en anneaux dépareillés"
+      ],
+      "rejected": [
+        "Tableau de chasse chiffré : il pousserait à répéter",
+        "Crâne ou griffe : trop proche du butin de boss"
+      ]
+    },
+    {
+      "id": "sketching_notebook",
+      "name": "Carnet qui dessine seul",
+      "text": "Il croque les lieux que tu découvres. Il rate toutes les mains.",
+      "kind": "carried",
+      "price": 10,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Carnet porté à la hanche ou posé chez toi. À chaque lieu découvert, une page se dessine d’elle-même. On le feuillette seul ou avec ses invités.",
+      "traits": [
+        "Papier ivoire, encre indigo",
+        "Croquis interrompus, jamais encadrés",
+        "Une goutte d’ambre pour marquer la page"
+      ],
+      "rejected": [
+        "Appareil à images : hors de l’époque du monde",
+        "Carte qui se complète : elle aiderait à explorer"
+      ]
+    },
+    {
+      "id": "bottled_tide",
+      "name": "Marée en bouteille",
+      "text": "Elle monte et descend avec la vraie. Surtout, ne l’ouvre pas.",
+      "kind": "home",
+      "price": 8,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Bouteille couchée sur son socle. L’eau y suit la marée du Quai, avec une barque grosse comme un ongle qui s’échoue à marée basse.",
+      "traits": [
+        "Liège marqué d’anneaux inégaux",
+        "Eau sauge, écume ivoire",
+        "Un trait d’ambre sur le verre, à chaque marée"
+      ],
+      "rejected": [
+        "Bateau en bouteille : objet connu partout",
+        "Tempête en bouteille : image déjà prise ailleurs"
+      ]
+    },
+    {
+      "id": "oath_voice",
+      "name": "Une voix du Serment",
+      "text": "Boîte à musique d’une seule voix, celle de ta classe. À cinq, c’est l’orchestre.",
+      "kind": "home",
+      "price": 8,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Elle joue la partie de ta classe dans le thème du jeu, et rien d’autre. Posées dans la même pièce, les boîtes s’attendent, puis s’accordent.",
+      "traits": [
+        "Coffret en strates d’ivoire",
+        "Lames inégales, visibles pendant qu’elles jouent",
+        "Filaments qui vibrent au son puis s’effacent"
+      ],
+      "rejected": [
+        "Boîte qui joue tout le thème : on n’aurait plus besoin des autres",
+        "Voix tirée au sort : rien ici ne dépend du hasard"
+      ]
+    },
+    {
+      "id": "chatty_kettle",
+      "name": "La Bouilloire bavarde",
+      "text": "Elle siffle un air pour chaque invité, et s’en souvient la fois d’après.",
+      "kind": "home",
+      "price": 6,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Bouilloire de cuisine. Chaque visiteur a son air, toujours le même. Le tien est un peu faux : elle te connaît trop bien.",
+      "traits": [
+        "Cuivre patiné de sauge",
+        "Bec en anneau interrompu",
+        "Vapeur en filaments, qui dessine deux notes"
+      ],
+      "rejected": [
+        "Bouilloire qui parle : une voix lasse vite",
+        "Service à thé complet : trop sage pour un objet rare"
+      ]
+    },
+    {
+      "id": "visit_plant",
+      "name": "La Plante des visites",
+      "text": "Une feuille par personne qui passe ta porte. Elle ne compte jamais deux fois.",
+      "kind": "home",
+      "price": 6,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Plante en pot. Elle gagne une feuille par visiteur différent, jusqu’à quarante. Une feuille dit un nom seulement si cette personne l’a voulu.",
+      "traits": [
+        "Feuilles ivoire nervurées d’indigo",
+        "Tige en strates, une par saison",
+        "Goutte d’ambre à chaque nouvelle feuille"
+      ],
+      "rejected": [
+        "Livre d’or : il faudrait écrire, donc surveiller ce qui s’écrit",
+        "Plante qui fane sans visite : elle punirait l’absence"
+      ]
+    },
+    {
+      "id": "extra_chair",
+      "name": "La Chaise de plus",
+      "text": "Il y en a toujours une de plus que d’invités. Personne ne sait d’où elle sort.",
+      "kind": "home",
+      "price": 5,
+      "earned_only": false,
+      "state": "brief",
+      "does": "Chaise de bois clair. Quand toutes les places d’une pièce sont prises, une autre apparaît à côté, jusqu’à huit, puis s’efface après le départ.",
+      "traits": [
+        "Bois tourné en strates, pieds inégaux mais stables",
+        "Assise ivoire, usée au bon endroit",
+        "Arrivée en filaments, départ sans bruit"
+      ],
+      "rejected": [
+        "Banc qui s’allonge : moins drôle",
+        "Trône : il dirait un rang"
+      ]
+    }
+  ]
+}

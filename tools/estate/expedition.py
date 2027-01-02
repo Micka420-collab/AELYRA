@@ -27,6 +27,8 @@ class Run:
         self.over = None                   # « cleared », « left » ou « lost »
         self.began = at                    # heure du combat en cours
         self.fallen, self.drunk = {}, {}   # personnage -> chutes, et fioles bues, Infusion comprise, depuis l'entrée ; None dès qu'un combat joué dehors ne l'a pas dit
+        self.fought = 0.0                  # secondes de combat depuis l'entrée, défaites comprises ; None dès qu'une panne en a caché une partie
+        self.begun = 0                     # combats commencés depuis l'entrée, même fuis ou coupés par une panne
         self.oath = None                   # serment juré par tout le groupe à la porte
         self.defeats = 0                   # défaites de cette expédition : le donjon finit par rejeter le groupe
 
@@ -212,6 +214,7 @@ class Expeditions:
         spawn = run.rooms[run.index]["spawn"]
         self.w.touch(run)
         run.began = self.w.now
+        run.begun += 1
         run.belts = self.belt.pack(self.holder(run), sorted(run.present), run.dosed)
         if outside:
             run.fight, run.uids = self.w.serial("f"), {}
@@ -239,7 +242,7 @@ class Expeditions:
         for p, items in sorted(run.belts.items()):
             self.belt.unpack(self.holder(run), p, items, ())
         run.fight, run.uids, run.belts = None, {}, {}
-        run.fallen = run.drunk = None
+        run.fallen = run.drunk = run.fought = None
 
     def settle(self, rid, fight=None, won=None, seconds=None, drunk=None, tally=None):
         """Lit l'issue dans le moteur, puis avance, recule ou récompense.
@@ -266,6 +269,8 @@ class Expeditions:
             drunk = {who: [i for i, left in ((u.flask, u.potions), (u.remedy, u.remedies)) if left < 1] for who, u in units.items()}
         d = self.ref.dungeons[run.dungeon]
         self.w.touch(run)
+        if run.fought is not None:
+            run.fought += seconds
         if tally is None:
             run.fallen = run.drunk = None
         elif run.fallen is not None:
