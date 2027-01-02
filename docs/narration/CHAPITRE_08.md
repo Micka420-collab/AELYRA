@@ -1255,7 +1255,7 @@ Ardoiselle a demandé à sa classe ce qu’il y a derrière la porte, à la mais
 
 **5. Comprendre pourquoi il n’y a pas de jour 41**
 
-- *Récit* : À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Deux mille personnes se sont réveillées avec un sac fait, sans savoir pour où.
+- *Récit* : À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Toute une ville s’est réveillée avec un sac fait, sans savoir pour où.
 - **Ardoiselle** : Elles les ont posés derrière la porte. Au cas où cela leur reviendrait. … Et elles ont appris à leurs enfants à changer les tartines.
 - **Ardoiselle** : Mon livre dit, page quatre : « Nos ancêtres les ont oubliés. » Ils avaient tous dit oui. Tous. Il me faut une autre page quatre.
 - *Récit* *(Toumandre)* : Dans l’angle, la lettre abandonnée. Tu sais de qui elle est. Elle a pris l’épée, elle a commencé son nom, et elle a regardé les petits dormir.

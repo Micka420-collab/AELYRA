@@ -1899,7 +1899,7 @@
           "npc_id": "hedra",
           "objective": "Comprendre pourquoi il n’y a pas de jour 41",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Deux mille personnes se sont réveillées avec un sac fait, sans savoir pour où."},
+            {"id": "l01", "speaker": "narrator", "text": "À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Toute une ville s’est réveillée avec un sac fait, sans savoir pour où."},
             {"id": "l02", "speaker": "hedra", "text": "Elles les ont posés derrière la porte. Au cas où cela leur reviendrait. … Et elles ont appris à leurs enfants à changer les tartines."},
             {"id": "l03", "speaker": "hedra", "text": "Mon livre dit, page quatre : « Nos ancêtres les ont oubliés. » Ils avaient tous dit oui. Tous. Il me faut une autre page quatre."},
             {"id": "l04", "speaker": "narrator", "text": "Dans l’angle, la lettre abandonnée. Tu sais de qui elle est. Elle a pris l’épée, elle a commencé son nom, et elle a regardé les petits dormir.", "when": {"voie": ["Kwang"]}}

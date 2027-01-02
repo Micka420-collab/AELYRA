@@ -1348,8 +1348,9 @@
           "objective": "Attendre que quelqu’un vienne",
           "scene_moment": "Crépuscule",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Une Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée."},
-            {"id": "l02", "speaker": "garance", "text": "Voilà. Tu as un enclos. Enfin, elle a un enclos, et tu as le droit d’y entrer."}
+            {"id": "l01", "speaker": "narrator", "text": "Une Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée.", "when": {"not_flag": ["friend_beside", "friend_riding"]}},
+            {"id": "l03", "speaker": "narrator", "text": "Ta Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée, comme devant ta porte.", "when": {"flag": ["friend_beside", "friend_riding"]}},
+            {"id": "l02", "speaker": "garance", "text": "Voilà. Elle a un enclos, et tu as le droit d’y entrer. Le jour où tu en voudras un à toi, tu sais où je suis."}
           ]
         },
         {

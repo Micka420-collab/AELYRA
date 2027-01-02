@@ -650,8 +650,9 @@ Crinolande vend des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le s
 
 **4. Attendre que quelqu’un vienne** (Crépuscule)
 
-- *Récit* : Une Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée.
-- **Crinolande** : Voilà. Tu as un enclos. Enfin, elle a un enclos, et tu as le droit d’y entrer.
+- *Récit* *(sauf après « Marcher à côté d’elle » ou après « Lui demander si tu peux monter »)* : Une Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée.
+- *Récit* *(après « Marcher à côté d’elle » ou après « Lui demander si tu peux monter »)* : Ta Bête de caravane passe la tête. Elle goûte, elle souffle, puis elle se couche en travers de l’entrée, comme devant ta porte.
+- **Crinolande** : Voilà. Elle a un enclos, et tu as le droit d’y entrer. Le jour où tu en voudras un à toi, tu sais où je suis.
 
 **5. Peindre le panneau de l’enclos**
 

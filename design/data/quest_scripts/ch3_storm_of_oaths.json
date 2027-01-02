@@ -999,7 +999,7 @@
           "scene_moment": "Aube",
           "dialogue": [
             {"id": "l01", "speaker": "maelys", "text": "L’Ancre a tenu. Toute la nuit, on a entendu le cuivre travailler. Viens voir ce que ça donne, au jour.", "when": {"outcome": ["district_saved"]}},
-            {"id": "l02", "speaker": "maelys", "text": "On lui a parlé, et il s’est penché pour écouter. Les Vannes-Basses ont glissé vers le haut, terrasse après terrasse.", "when": {"outcome": ["district_moved"]}},
+            {"id": "l02", "speaker": "maelys", "text": "Il s’est penché, comme on écoute. Les Vannes-Basses ont glissé vers le haut, terrasse après terrasse.", "when": {"outcome": ["district_moved"]}},
             {"id": "l03", "speaker": "maelys", "text": "On a ouvert. La mer est entrée dans les Vannes-Basses, poliment, par la porte. Il y a des lampes au fond.", "when": {"outcome": ["district_deep_port"]}},
             {"id": "l04", "speaker": "maelys", "text": "On n’était pas prêts. Les Vannes-Basses sont sous l’eau jusqu’aux toits. Personne n’est mort. J’ai vérifié trois fois.", "when": {"outcome": ["district_flooded"]}}
           ]

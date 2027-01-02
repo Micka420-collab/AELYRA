@@ -180,7 +180,7 @@ Le matin d’après, Oréa fait un pas. Un seul, le premier depuis trois mois. E
 **1. Sortir avec Relisène le matin d’après** (Aube)
 
 - **Relisène** *(si « Les Vannes tiennent »)* : L’Ancre a tenu. Toute la nuit, on a entendu le cuivre travailler. Viens voir ce que ça donne, au jour.
-- **Relisène** *(si « Le quartier marche »)* : On lui a parlé, et il s’est penché pour écouter. Les Vannes-Basses ont glissé vers le haut, terrasse après terrasse.
+- **Relisène** *(si « Le quartier marche »)* : Il s’est penché, comme on écoute. Les Vannes-Basses ont glissé vers le haut, terrasse après terrasse.
 - **Relisène** *(si « Le port des profondeurs »)* : On a ouvert. La mer est entrée dans les Vannes-Basses, poliment, par la porte. Il y a des lampes au fond.
 - **Relisène** *(si « Les rues noyées »)* : On n’était pas prêts. Les Vannes-Basses sont sous l’eau jusqu’aux toits. Personne n’est mort. J’ai vérifié trois fois.
 

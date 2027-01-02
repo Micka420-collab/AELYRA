@@ -151,14 +151,14 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 
 - **Lieu** : Vannes-Basses, niveau 6 `ruin_sluices_02`
 - **Stèle** : Jour 20. Au lavoir, plus personne ne parle de repartir. On parle d’en bas. On se demande ce qu’ils mangent, et s’ils ont froid aux pieds.
-- **Au cœur** : Sous la pierre à laver, une liste de pointures, de la plus petite à la plus grande. En tête : « Pour en bas. On ne sait pas. On tricote tout. »
+- **Au cœur** : Gravée au fronton du lavoir, une liste de pointures, de la plus petite à la plus grande. En tête : « Pour en bas. On ne sait pas. On tricote tout. »
 - **Ce qu’en dit Perluise** : Une liste de pointures, sans un nom. C’est le seul registre de la ville que je n’ai pas osé corriger.
 
 ## Jour 21 : Écluse mère
 
 - **Lieu** : Vannes-Basses, niveau 6 `ruin_sluices_01`
 - **Stèle** : Jour 21. On a descendu une corde par la grande vanne. Elle est remontée avec un nœud en plus. Un nœud en escargot. C’est notre père qui l’a inventé.
-- **Au cœur** : Sur la vanne, le sillon de la corde. À côté, quelqu’un a gravé le nœud, étape par étape, pour être sûr de ne jamais l’oublier.
+- **Au cœur** : Tout en haut de la vanne, le sillon de la corde. À côté, quelqu’un a gravé le nœud, étape par étape, pour être sûr de ne jamais l’oublier.
 - **Ce qu’en dit Digueval** : Ce nœud n’est pas au règlement. J’ai voulu le défaire, pour voir. J’ai fini par ajouter un article.
 - **Seulement Arpemonde** : Tu défais des nœuds depuis l’enfance. Celui-là dit deux choses à la fois : « Je suis là », et « Ne tire pas ».
 
@@ -223,7 +223,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 ## Jour 30 : Paupière de Pierre
 
 - **Lieu** : Observatoire d’Oréa, niveau 1 `ruin_observatory_01`
-- **Stèle** : Jour 30. Plus de grain. Un veilleur répète un signal que je ne connais pas. Je lui ai demandé si c’était vrai. Il a dit : « Pas encore. »
+- **Stèle** : Jour 30. Plus de grain. Un veilleur s’exerce à annoncer une bonne nouvelle. Je lui ai demandé si elle était vraie. Il a dit : « Pas encore. »
 - **Au cœur** : La paupière se soulève à deux mains. Dessous, un miroir de cuivre, poli d’un seul côté : celui qui regarde vers le bas.
 - **Ce qu’en dit Désastride** : Les nuits de grand vent, les vieux volets battent tout seuls. Toujours la même phrase. Un veilleur l’a tant répétée que le bois s’en souvient.
 

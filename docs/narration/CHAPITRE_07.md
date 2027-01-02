@@ -378,7 +378,7 @@ La moitié des forges est sous l’eau chaude. On y vient de partout soigner sa 
 
 ### La ville qui penche
 
-Cindre s’est couchée. La ville est vide, et elle penche. Enclumine est revenue dormir chez elle, la première nuit. Elle a glissé de son lit jusque chez les voisins.
+Cindre s’est couchée. La ville est presque vide, et elle penche. Enclumine est revenue dormir chez elle, la première nuit. Elle a glissé de son lit jusque chez les voisins.
 
 - **Donnée par** : Enclumine Trempelame, Cindre, dès la semaine 35
 - **Réservée** : si « La cité couchée »

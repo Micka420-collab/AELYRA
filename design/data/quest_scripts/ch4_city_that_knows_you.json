@@ -256,7 +256,7 @@
       "summary": "Le quartier a grimpé en une nuit. Des rues finissent dans le vide, les voisins ont changé de voisins, et le marché est tombé à la mer.",
       "when": {"outcome": ["district_moved"]},
       "requires_choice": ["storm_of_oaths"],
-      "fallback": "Gîtelain fournit planches et cordes sans compter. Après deux chutes sous les vannes, Digueval descend avec toi.",
+      "fallback": "Gîtelain fournit planches et cordes sans compter. Après deux chutes sous les vannes, le quartier ne te laisse plus descendre sans escorte.",
       "failure": "Une chute ramène à la terrasse la plus basse. Les passerelles posées restent en place.",
       "steps": [
         {
@@ -344,7 +344,7 @@
       "when": {"outcome": ["district_deep_port"]},
       "requires_choice": ["storm_of_oaths"],
       "spawn_budget": 4,
-      "fallback": "Perluise traduit les formulaires avec le lexique d’Ysonée. Après deux chutes sous les vannes, Digueval descend avec toi.",
+      "fallback": "Perluise traduit les formulaires avec le lexique d’Ysonée. Après deux chutes sous les vannes, le port ne te laisse plus descendre sans escorte.",
       "failure": "Une chute ramène au sas. Les formulaires traduits le restent.",
       "steps": [
         {
@@ -355,7 +355,7 @@
           "objective": "Prendre son tour au guichet",
           "risk_notice": true,
           "dialogue": [
-            {"id": "l01", "speaker": "neria", "text": "Arrivées d’en haut, tampon rouge. Arrivées d’en bas, tampon bleu. Et celui-ci, mouillé, avec une main. Cinq doigts. Trop longs."}
+            {"id": "l01", "speaker": "neria", "text": "Arrivées d’en haut, tampon rouge. Arrivées d’en bas, tampon bleu, valable une marée. Et celui-ci, mouillé, avec une main. Cinq doigts. Trop longs."}
           ]
         },
         {
@@ -433,8 +433,8 @@
       "when": {"outcome": ["district_flooded"]},
       "requires_choice": ["storm_of_oaths"],
       "spawn_budget": 3,
-      "fallback": "Renversine garde les objets repêchés sous une bâche. Après deux chutes sous les vannes, Digueval descend avec toi.",
-      "failure": "Une chute ramène au toit du lavoir. L’eau est froide, rien de plus.",
+      "fallback": "Renversine garde les objets repêchés sous une bâche. Après deux chutes sous les vannes, les toits ne te laissent plus descendre sans escorte.",
+      "failure": "Une chute ramène au toit du lavoir. On en sort trempé, rien de plus.",
       "steps": [
         {
           "id": "perrine",
@@ -640,8 +640,8 @@
           "objective": "Rejoindre Crinolande devant l’enclos",
           "dialogue": [
             {"id": "l01", "speaker": "garance", "text": "Il est arrivé sellé, brossé, les coussinets cirés. Il refuse mon foin et il refuse mes caresses. Il attend quelqu’un, et ce n’est pas moi."},
-            {"id": "l02", "speaker": "garance", "text": "Il s’est couché devant ton enclos, sous ton nom. Il ne sait pas lire. Je dis ça, je ne dis rien.", "when": {"flag": ["pen_alone"]}},
-            {"id": "l03", "speaker": "garance", "text": "Il s’est couché devant ton enclos, sous le mot « amis ». Il a mieux compris le panneau que le livreur de foin.", "when": {"flag": ["pen_shared"]}}
+            {"id": "l02", "speaker": "garance", "text": "Il s’est couché devant l’enclos, sous ton nom. Il ne sait pas lire. Je dis ça, je ne dis rien.", "when": {"flag": ["pen_alone"]}},
+            {"id": "l03", "speaker": "garance", "text": "Il s’est couché devant l’enclos, sous le mot « amis ». Il a mieux compris le panneau que le livreur de foin.", "when": {"flag": ["pen_shared"]}}
           ]
         },
         {

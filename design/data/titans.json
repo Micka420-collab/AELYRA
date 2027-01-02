@@ -36,7 +36,7 @@
       "custom": "On garde derrière la porte un sac tout prêt : une corde, une bougie, deux tartines. On ne sait plus pour aller où.",
       "market": "Au quai, on achète ce que les autres villes déposent au Môle. Il faut courir un peu pour avoir sa monnaie.",
       "home": "Les tableaux tiennent de nouveau droit aux murs. Le matin, on se lève, on attend le pas, et l’on se cogne au lit.",
-      "secret": "Le sac derrière la porte était pour la relève. Un soir, on a dit aux six autres : « Relève faite. » Personne n’était descendu.",
+      "secret": "Un soir, sa balise a dit aux six autres : « Relève faite. Tout va bien. Éteignez vos lampes. » Personne n’était descendu.",
       "walk": [
         {
           "kind": "still",
@@ -46,7 +46,14 @@
         {
           "kind": "still",
           "text": "Elle a fait un pas, un seul, le lendemain de la tempête. Elle a contourné un village, et s’est arrêtée là.",
+          "weeks": [13, 48],
           "when": {"outcome": ["district_saved", "district_moved", "district_deep_port", "district_flooded"]}
+        },
+        {
+          "kind": "still",
+          "text": "Un pas, un seul, depuis la tempête. Elle n’a plus bougé. Le soir, on voit des gens vérifier leur sac sur le pas des portes.",
+          "weeks": [49, 52],
+          "custom": "On garde derrière la porte un sac tout prêt : une corde, une bougie, deux tartines. On sait de nouveau pour qui est la seconde."
         }
       ]
     },
@@ -65,14 +72,15 @@
       "far": "On n’en voit rien. Un endroit où la sonde accroche toujours et, les nuits sans vent, de la lumière dans l’eau.",
       "gait": "Elle ne marche pas. Elle frappe. Un coup de plus que la marée, toutes les nuits, depuis huit cents ans.",
       "custom": "Là-bas, on dort à tour de rôle. On se dit bonsoir à toute heure, puisque c’est toujours le soir de quelqu’un.",
-      "market": "On y troque plus qu’on n’y vend : une perle contre un parapluie, une chanson contre un pain qui a vu le soleil.",
+      "market": "On n’y vend rien, on troque : une perle contre un parapluie, une chanson contre un pain qui a vu le soleil.",
       "home": "Une lampe à chaque carreau, et jamais de rideaux. Les voisins d’en face sont des poissons. Ils sont discrets.",
       "secret": "Elle n’est pas tombée. Elle est descendue la première pour tenir la porte, et elle a laissé les lampes allumées pour ses sœurs.",
       "walk": [
         {
           "kind": "sunken",
-          "text": "Au fond, juste sous le quai d’Oréa. Elle n’a pas bougé depuis huit cents ans.",
-          "when": {"undecided": ["storm_of_oaths"]}
+          "text": "Quelque part au fond. La table des Sept dit qu’elle est descendue la première. Elle ne dit pas où.",
+          "when": {"undecided": ["storm_of_oaths"]},
+          "gait": "Personne ne l’a jamais vue marcher. Dans la salle des Sept, son siège était tourné contre le mur."
         },
         {
           "kind": "surface",
@@ -132,7 +140,7 @@
           "kind": "ring",
           "text": "Elle suit Le Sillon, à l’heure, avec cinq mille personnes de plus à bord. Elle n’a pas ralenti. Elle marche plus doucement.",
           "when": {"outcome": ["cindre_fallen"]},
-          "market": "Le marché ouvre à sept heures. À côté des étals, une table où tout est gratuit, pour Cindre. Elle, elle ne ferme pas à midi.",
+          "market": "Le marché ouvre à sept heures. À côté des étals, une table où tout est gratuit, pour Cindre. Cette table-là ne ferme pas à midi.",
           "home": "Un seul réveil pour toute la rue, et deux familles par palier. Les disputes de voisins sont de huit heures à huit heures dix."
         }
       ]
@@ -180,6 +188,13 @@
         {
           "kind": "ring",
           "text": "Elle suit Le Sillon en toussant. À bord, personne ne relève. On dit que c’est le charbon.",
+          "weeks": [1, 27],
+          "when": {"undecided": ["cindre_wound"]}
+        },
+        {
+          "kind": "ring",
+          "text": "Elle suit Le Sillon en toussant. Ce n’était pas le charbon. À bord, on ne contourne plus le puits de cendre : on s’y penche.",
+          "weeks": [28, 52],
           "when": {"undecided": ["cindre_wound"]}
         },
         {
@@ -212,7 +227,7 @@
         },
         {
           "kind": "lying",
-          "text": "Couchée à l’horizon. Elle respire. Les trois autres font un détour, pour ne pas la réveiller.",
+          "text": "Couchée à l’horizon. Elle respire. Les trois autres passent au pas de loup, pour ne pas la réveiller.",
           "when": {"outcome": ["cindre_fallen"]},
           "far": "Une colline noire et penchée, sans fumée. La nuit, des lampes vont et viennent dessus. On la soigne.",
           "gait": "Plus de pas. Un souffle, qu’on entend du quai quand le vent tombe. À cette heure-là, on parle plus bas.",

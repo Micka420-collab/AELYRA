@@ -395,7 +395,7 @@
       "journal": "side",
       "chapter": "ch7_descent",
       "opens_week": 35,
-      "summary": "Cindre s’est couchée. La ville est vide, et elle penche. Enclumine est revenue dormir chez elle, la première nuit. Elle a glissé de son lit jusque chez les voisins.",
+      "summary": "Cindre s’est couchée. La ville est presque vide, et elle penche. Enclumine est revenue dormir chez elle, la première nuit. Elle a glissé de son lit jusque chez les voisins.",
       "when": {"outcome": ["cindre_fallen"]},
       "requires_choice": ["cindre_wound"],
       "fallback": "Les brosses et les seaux restent au pied de la pente.",

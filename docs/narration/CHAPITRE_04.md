@@ -329,7 +329,7 @@ Le quartier a grimpé en une nuit. Des rues finissent dans le vide, les voisins 
 - **Réservée** : si « Le quartier marche »
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
 - **Récompenses** : 40 or, Fragment de Strate, Éclat de jade
-- **Secours** : Gîtelain fournit planches et cordes sans compter. Après deux chutes sous les vannes, Digueval descend avec toi.
+- **Secours** : Gîtelain fournit planches et cordes sans compter. Après deux chutes sous les vannes, le quartier ne te laisse plus descendre sans escorte.
 - **En cas d’échec** : Une chute ramène à la terrasse la plus basse. Les passerelles posées restent en place.
 
 **1. Retrouver Gîtelain sur la première terrasse** (risque annoncé)
@@ -368,12 +368,12 @@ Le port des profondeurs a deux étages. Perluise tamponne les arrivées d’en h
 - **Réservée** : si « Le port des profondeurs »
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
 - **Récompenses** : 40 or, Fragment de Strate, Éclat de jade
-- **Secours** : Perluise traduit les formulaires avec le lexique d’Ysonée. Après deux chutes sous les vannes, Digueval descend avec toi.
+- **Secours** : Perluise traduit les formulaires avec le lexique d’Ysonée. Après deux chutes sous les vannes, le port ne te laisse plus descendre sans escorte.
 - **En cas d’échec** : Une chute ramène au sas. Les formulaires traduits le restent.
 
 **1. Prendre son tour au guichet** (risque annoncé)
 
-- **Perluise** : Arrivées d’en haut, tampon rouge. Arrivées d’en bas, tampon bleu. Et celui-ci, mouillé, avec une main. Cinq doigts. Trop longs.
+- **Perluise** : Arrivées d’en haut, tampon rouge. Arrivées d’en bas, tampon bleu, valable une marée. Et celui-ci, mouillé, avec une main. Cinq doigts. Trop longs.
 
 **2. Traduire trois formulaires venus d’en bas** (× 3)
 
@@ -408,8 +408,8 @@ Les Vannes-Basses sont sous l’eau. Sur le toit du lavoir, Renversine a déjà 
 - **Réservée** : si « Les rues noyées »
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
 - **Récompenses** : 40 or, Fragment de Strate, Éclat de jade
-- **Secours** : Renversine garde les objets repêchés sous une bâche. Après deux chutes sous les vannes, Digueval descend avec toi.
-- **En cas d’échec** : Une chute ramène au toit du lavoir. L’eau est froide, rien de plus.
+- **Secours** : Renversine garde les objets repêchés sous une bâche. Après deux chutes sous les vannes, les toits ne te laissent plus descendre sans escorte.
+- **En cas d’échec** : Une chute ramène au toit du lavoir. On en sort trempé, rien de plus.
 
 **1. S’asseoir au Café du Lavoir** (risque annoncé)
 
@@ -452,8 +452,8 @@ Un Grimpe-Roche est descendu de la crête après la tempête. Il porte une selle
 **1. Rejoindre Crinolande devant l’enclos**
 
 - **Crinolande** : Il est arrivé sellé, brossé, les coussinets cirés. Il refuse mon foin et il refuse mes caresses. Il attend quelqu’un, et ce n’est pas moi.
-- **Crinolande** *(après « Écrire ton nom »)* : Il s’est couché devant ton enclos, sous ton nom. Il ne sait pas lire. Je dis ça, je ne dis rien.
-- **Crinolande** *(après « Écrire « Ouvert aux amis »)* : Il s’est couché devant ton enclos, sous le mot « amis ». Il a mieux compris le panneau que le livreur de foin.
+- **Crinolande** *(après « Écrire ton nom »)* : Il s’est couché devant l’enclos, sous ton nom. Il ne sait pas lire. Je dis ça, je ne dis rien.
+- **Crinolande** *(après « Écrire « Ouvert aux amis »)* : Il s’est couché devant l’enclos, sous le mot « amis ». Il a mieux compris le panneau que le livreur de foin.
 
 **2. Examiner la selle**
 

@@ -975,7 +975,7 @@ Au retour :
 - **Seulement** : si « Le port des profondeurs »
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Perluise** : Trois arrivées d’en bas, tampon bleu. C’est leur premier jour. Évite les mouettes, et ne leur dis pas que le soleil se couche. Laisse-les voir.
+- **Perluise** : Trois arrivées d’en bas, tampon bleu. C’est leur premier jour. Évite les mouettes, et ne leur dis pas que le soleil se couche. Laisse-les voir. Retour à la marée du soir.
 
 **L’imprévu.** Au bout du quai, l’une des trois s’arrête. Il pleut. Elle lève la tête, ferme les yeux, et demande tout bas : « C’est cassé ? »
 
@@ -999,7 +999,7 @@ Au retour :
 - **Seulement** : si « Les rues noyées »
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Renversine** : Midi, huit clients, et la marée vient de passer. Prends la barque. Ce qui se mange, ce qui brûle, ce qui se raconte. Dans cet ordre.
+- **Renversine** : Midi, huit clients, et la marée vient de passer. Prends la barque, et contourne le chantier des pompes. Ce qui se mange, ce qui brûle, ce qui se raconte. Dans cet ordre.
 
 **L’imprévu.** Au bout de ta gaffe, une vieille enseigne, peinte à la main : « Chez Renversine ». Avant la tempête, elle n’a pourtant jamais eu de café à elle.
 
@@ -2144,7 +2144,7 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
 - ➤ **Lui proposer un bout de chemin**
   - *Récit* : Elle réfléchit. « Si je bouge, elle va me chercher. » Elle te donne un biscuit. Tu comprends qu’elle attend depuis ce matin, et que cela lui plaît.
 
-**Sur les routes.** Dans une empreinte pleine d’eau, un maître nageur fait la leçon à douze enfants. Très loin, une cloche sonne.
+**Dans le Sillon.** Dans une empreinte pleine d’eau, un maître nageur fait la leçon à douze enfants. Très loin, une cloche sonne.
 
 - ➤ **Aider à sortir tout le monde**
   - *Récit* : En onze secondes, tout le monde est dehors, en rang, une serviette sur la tête. La patte se pose, et repart. « Bien, dit le maître nageur. On y retourne. »
@@ -2191,7 +2191,7 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
 - ➤ **Se mettre au milieu et écouter**
   - *Récit* : Au milieu, c’est magnifique. Tu le leur dis. Ils viennent vérifier tous les deux, et la musique s’arrête. Ils réfléchissent au problème.
 - ➤ **Battre la mesure**
-  - *Récit* : Ils te suivent, de mauvaise grâce. À la fin, ils jouent ensemble. On dirait deux personnes à qui l’on a pris quelque chose, et rendu mieux.
+  - *Récit* : Ils te suivent, de mauvaise grâce. À la fin, ils jouent ensemble. On dirait deux personnes à qui l’on avait pris quelque chose, et qui le retrouvent en mieux.
 
 **En ville.** Une mouette a volé un sandwich. Elle le rapporte. Elle le pose devant toi, et elle attend des excuses.
 
@@ -2259,7 +2259,7 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
 **Sous terre.** Un bout de bougie brûle dans une niche. Dessous, on a gravé : « Si elle est éteinte, rallumez. Si elle brûle, merci. »
 
 - ➤ **Dire « de rien »**
-  - *Récit* : La flamme se redresse. C’est sûrement un courant d’air. Il n’y a pas d’air, ici.
+  - *Récit* : La flamme se redresse. C’est sûrement un courant d’air. Il n’y en a jamais eu, ici.
 - ➤ **Ajouter un peu de cire**
   - *Récit* : La cire a toutes les couleurs. Des centaines de gens ont ajouté la leur. C’est la bougie la plus laide et la plus vieille du monde.
 
@@ -2298,7 +2298,7 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
 - ➤ **Continuer à compter**
   - *Récit* : « Quarante-deux, quarante-trois… » Elle compte avec toi, de l’autre côté du mur. Vous arrivez en bas sur le même chiffre. Victoire.
 
-**Au port, si « Les Vannes tiennent ».** L’Ancre doublée ronronne sous les pavés. Une dame a posé sa chaise juste au-dessus. « Ça masse », dit-elle.
+**Au port, semaines 13 à 47, si « Les Vannes tiennent ».** L’Ancre doublée ronronne sous les pavés. Une dame a posé sa chaise juste au-dessus. « Ça masse », dit-elle.
 
 - ➤ **S’asseoir aussi**
   - *Récit* : Ça masse. En te levant, tu as oublié le nom de ta première maîtresse d’école. La dame te le rappelle. C’était elle.
@@ -2312,7 +2312,7 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
 - ➤ **Proposer un rideau**
   - *Récit* : On pose un rideau. Au bout d’une heure, une main l’écarte : « Vous n’auriez pas du beurre ? »
 
-**Au port, si « Le port des profondeurs ».** Un habitant de Halmyre s’est perdu. Il tient son plan à l’envers, et il salue chaque réverbère, très bas, avec respect.
+**Au port, semaines 14 à 52, si « Le port des profondeurs ».** Un habitant de Halmyre s’est perdu. Il tient son plan à l’envers, et il salue chaque réverbère, très bas, avec respect.
 
 - ➤ **Saluer le réverbère aussi**
   - *Récit* : Il respire mieux. « On m’avait dit que personne ne le faisait, ici. » Derrière vous, un monsieur hésite, et ôte son chapeau devant la lampe.
@@ -2375,7 +2375,7 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
 - ➤ **Appeler un serrurier**
   - *Récit* : Il arrive, il s’agenouille, il soupire. Il a laissé sa trousse chez lui. Et ses clés dedans.
 
-**Sur les routes, en terre sauvage.** Une corde en travers du chemin. Au bout, trois enfants et un péage : « Une histoire, ou demi-tour. »
+**Sur les routes.** Une corde en travers du chemin. Au bout, trois enfants et un péage : « Une histoire, ou demi-tour. »
 
 - ➤ **Payer**
   - *Récit* : Tu racontes. Ils délibèrent. « C’est trop, disent-ils. On vous rend la monnaie. » Ils t’en racontent une petite.
@@ -2424,7 +2424,7 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
 - ➤ **Effacer la ligne**
   - *Récit* : Ils fixent l’endroit vide. « Et la théière, on la met où, maintenant ? » Ils ont l’air affolés. Tu redessines la ligne, plus courte.
 
-**Sur les routes, en terre sauvage.** Une empreinte de pas, grande comme une place de village. Quelqu’un y a planté des choux.
+**Dans le Sillon.** Une empreinte de pas, grande comme une place de village. Quelqu’un y a planté des choux.
 
 - ➤ **Arroser**
   - *Récit* : Une dame sort d’une cabane, au niveau du gros orteil. « Merci ! C’est la meilleure terre du pays. Il faut juste partir à temps. »
@@ -2456,7 +2456,7 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
 
 - ➤ **Goûter aussi**
   - *Récit* : On te donne un gâteau d’algue. C’est salé. Tout le monde guette ta réaction. Tu dis « oh ! ». C’était la bonne réponse.
-- ➤ **Et si les poissons sont en retard ?**
+- ➤ **« Et si les poissons sont en retard ? »**
   - *Récit* : On se regarde. Personne n’y avait pensé. Dans le doute, on goûte deux fois.
 
 **À Halmyre.** Tu veux payer ta soupe. La marchande regarde la pièce des deux côtés. « C’est joli. C’est qui ? »
@@ -2469,18 +2469,18 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
 **À Halmyre, semaines 39 à 52.** Dans cette rue, tout le monde chuchote. Une dame te montre une fenêtre, un doigt sur les lèvres.
 
 - ➤ **Chuchoter la question**
-  - *Récit* : « La garde dort, souffle-t-elle. C’est la première fois. On ne veut pas rater ça. »
+  - *Récit* : « La garde dort, souffle-t-elle. On n’a pas encore l’habitude. On ne veut pas rater ça. »
 - ➤ **Marcher tout doucement**
   - *Récit* : On t’approuve de la tête, de porte en porte. Au bout de la rue, un tout petit ronflement. Un monsieur s’essuie les yeux.
 
-**En ville, semaines 1 à 48.** Derrière une porte ouverte, un sac tout prêt. « Vous partez ? » La dame rit. « Non ! On en a toujours un. On change les tartines le lundi. »
+**À Oréa, semaines 1 à 48.** Derrière une porte ouverte, un sac tout prêt. « Vous partez ? » La dame rit. « Non ! On en a toujours un. On change les tartines le lundi. »
 
 - ➤ **« Pour aller où ? »**
   - *Récit* : Elle ouvre la bouche, et la referme. Elle appelle son mari. Il ne sait pas non plus. Tu les laisses assis devant le sac, côte à côte.
 - ➤ **« Chez moi aussi, il y en a un. »**
   - *Récit* : « Deux tartines ? » Deux tartines. « Chaussettes trop grandes ? » Trop grandes. Vous hochez la tête, comme si l’un de vous deux savait pourquoi.
 
-**En ville, semaines 50 à 52.** Derrière une porte, un clou, et plus de sac. « Mon fils est descendu prendre son tour, dit la dame. Avec les deux tartines. »
+**À Oréa, semaines 50 à 52.** Derrière une porte, un clou, et plus de sac. « Mon fils est descendu prendre son tour, dit la dame. Avec les deux tartines. »
 
 - ➤ **« Deux ? Il avait si faim que ça ? »**
   - *Récit* : « La deuxième n’est pas pour lui. » Elle l’a dit très vite, et très fière. Puis elle va remuer une casserole qui n’en avait pas besoin.
