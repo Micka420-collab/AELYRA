@@ -12,19 +12,22 @@
       "controle": "Zone validation"
     },
     {
+      "controle": "Interface validation"
+    },
+    {
       "page": "docs/production/COMPETENCES.md",
-      "dit": "Les règles, les cinq arbres, le serveur de zone et la page d'essai fonctionnent et sont testés ensemble."
+      "dit": "Les règles, les cinq arbres, le serveur de zone, la page d'essai et l'écran du jeu fonctionnent et sont testés ensemble, hors d'Unreal."
     }
   ],
   "limites": [
     "Équilibre mesuré avec des joueurs artificiels, jamais avec de vraies personnes.",
-    "Le code du plugin n'est pas encore compilé dans Unreal avec les arbres.",
-    "L'arbre se compose dans une page d'essai : il n'a pas encore d'écran dans le jeu, et les quinze signes des maîtres-points n'y sont pas dessinés.",
+    "L'écran des compétences et son essai « Aelyra.Competences » ne sont ni compilés ni affichés dans Unreal : l'écran n'a tourné que dans sa page d'essai et face au vrai serveur de zone.",
+    "Les quinze signes des maîtres-points ne se voient pas encore sur le personnage.",
     "Rien n'est enregistré sur disque, comme décidé : les points tiennent tant que le serveur tourne."
   ],
   "suite": [
-    "Compiler le plugin dans Unreal, puis y tenir compte de l'arbre pour l'endurance affichée, l'aperçu d'une pièce et le profil du client.",
-    "Faire l'écran de l'arbre, puis les quinze signes des maîtres-points.",
+    "Compiler l'écran dans Unreal, y jouer « Aelyra.Competences », puis le montrer en images du jeu.",
+    "Dessiner les quinze signes des maîtres-points sur le personnage, avec la mission des effets.",
     "Faire jouer de vraies personnes, puis revoir les écarts entre les classes."
   ],
   "dossiers": [
@@ -39,6 +42,20 @@
     "native/arena/trame.html",
     "native/arena/essai_trame.mjs",
     "engine/Aelyra/Plugins/Aelyra/Source/AelyraRuntime/Private/Native/Aelyra_talents.cpp",
+    "native/combat/pattern.h",
+    "native/interface/loom.h",
+    "native/interface/loom.cpp",
+    "native/interface/tests/loom.cpp",
+    "native/interface/host/loom_test.cpp",
+    "tools/interface/trame.py",
+    "tools/interface/ecrans/competences.py",
+    "tools/interface/essais/competences.py",
+    "tools/interface/art/metier.py",
+    "tools/interface/art/poutres.py",
+    "tests/interface/test_competences.py",
+    "design/interface/Competences.json",
+    "engine/Aelyra/Plugins/Aelyra/Source/AelyraRuntime/Private/Native/Interface_loom.cpp",
+    "engine/Aelyra/Plugins/Aelyra/Source/AelyraRuntime/Private/Tests/AelyraLoomTest.cpp",
     "docs/production/COMPETENCES.md"
   ]
 }

@@ -4,7 +4,7 @@
 
 Chaque niveau gagné donne un point, que l'on coud dans l'arbre de sa classe. Un point rend le personnage plus fort ou change sa façon de se battre, et **rien ne le reprend, pas même la mort**.
 
-**État : testé avec limitations.** Les règles, les cinq arbres, le serveur de zone et la page d'essai fonctionnent et sont testés ensemble. L'équilibre est mesuré avec des joueurs artificiels, jamais avec de vraies personnes. Le plugin Unreal contient le code, mais cette version n'y a pas encore été compilée, et l'écran du jeu reste à faire.
+**État : testé avec limitations.** Les règles, les cinq arbres, le serveur de zone, la page d'essai et l'écran du jeu fonctionnent et sont testés ensemble, hors d'Unreal. L'équilibre est mesuré avec des joueurs artificiels, jamais avec de vraies personnes. Dans Unreal, l'écran et son essai sont écrits, mais pas encore compilés.
 
 ## Ce que vit le joueur
 
@@ -188,6 +188,7 @@ Après un changement : `tools.combat.trame`, `tools.combat.balance`, puis `tools
 
 | Besoin | Où |
 |---|---|
+| L'écran du jeu | `Loom`, touche C, ou LT et croix droite : voir [INTERFACES.md](INTERFACES.md) |
 | Changer l'arbre | Ordre `weave` du serveur de zone : classe, arbre entier. Vide : reprend tous les points |
 | Arbre de chaque école | `Record::talents`, classe vers patron, relu quand `revision` change |
 | Points gagnés | `Trame::points(niveau)` ; posés : somme des chiffres du patron |
@@ -199,6 +200,7 @@ Après un changement : `tools.combat.trame`, `tools.combat.balance`, puis `tools
 ## Limites connues
 
 - Mesuré avec des joueurs artificiels. Trois écarts demandent de vraies personnes : la hache bat l'épée plus de huit fois sur dix avec ou sans arbre ; l'arbre du soigneur aide un trio plus que les autres ; six débutants finissent le raid plus souvent qu'avant.
-- Une personne qui ne pose aucun point finit encore les donjons en trio, mais le raid lui devient très dur. L'écran devra signaler les points libres.
-- Dans Unreal, trois endroits calculent encore une fiche sans l'arbre : l'endurance affichée, l'aperçu d'une pièce et le profil du client. L'écran de l'arbre et les quinze signes des maîtres-points restent à faire.
+- Une personne qui ne pose aucun point finit encore les donjons en trio, mais le raid lui devient très dur. L'écran des compétences montre les points libres ; l'inventaire et le journal ne les rappellent pas encore.
+- Dans Unreal, l'écran et son essai `Aelyra.Competences` ne sont pas encore compilés.
+- Les quinze signes des maîtres-points ne se voient pas encore sur le personnage.
 - Les étages des niveaux 30, 45 et 60 ne sont pas dessinés.

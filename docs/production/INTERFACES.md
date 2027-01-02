@@ -1,6 +1,6 @@
 # Interfaces d'AELYRA
 
-Les écrans du jeu, hors HUD d'exploration et choix de la voie : journal, inventaire, demeure, domaines, marché, banque, montures, guilde, carte et réglages.
+Les écrans du jeu, hors HUD d'exploration et choix de la voie : journal, inventaire, demeure, domaines, marché, banque, montures, guilde, carte, compétences et réglages.
 
 ## Principe
 
@@ -65,6 +65,23 @@ La demeure se décore dans la vraie salle, sans fenêtre. Trois pièces de `Scre
 
 Tant que la souris ou le doigt tient un meuble, la caméra ne le suit pas : le sol fuirait sous lui.
 
+### Compétences : coudre son arbre
+
+`Loom` (`loom.h`) montre l'arbre décrit dans [COMPETENCES.md](COMPETENCES.md). Touche C.
+
+| Où | Quoi |
+|---|---|
+| `native/combat/pattern.h` | les règles d'un arbre, partagées par le serveur et l'écran : lire un patron, savoir pourquoi un point est fermé, avec la même phrase |
+| `design/interface/catalogue.json` | les cinq arbres, recopiés de `talents.json` par `tools/interface/catalogue.py` |
+| `tools/interface/trame.py` | la géométrie : où tombe chaque point sur l'arme, où passe chaque fil |
+| `tools/interface/art/metier.py`, `poutres.py` | les cinq armes couchées, les médaillons, les cordons et les trente-quatre signes |
+
+- **On compose, puis on valide.** Ajouter ou retirer un point ne change qu'un brouillon ; `Valider` envoie l'arbre entier par `weave`. Un changement pas encore validé se voit, et fermer l'écran demande d'abord si l'on part sans lui.
+- **L'écran ne laisse valider que ce que le serveur accepte.** Retirer un point qui en porte d'autres est refusé sur place, avec la raison. `native/interface/host/loom_test.cpp` joue l'écran contre la vraie zone C++ : réponses en retard, coupures, combats, chutes, niveaux gagnés pendant que l'on compose.
+- **Les autres écoles se regardent**, sans se changer : chaque arme garde son arbre.
+- `woven(Weave)` reçoit l'école portée, le niveau et l'arbre de chaque école. Un brouillon en cours survit à un niveau gagné ; il disparaît si l'école change.
+- `relire.mjs --survol Point` passe la souris sur chaque point : les 165 fiches se relisent ainsi aux trois tailles de texte.
+
 ### Mouvements
 
 Deux gestes suffisent, écrits dans la fiche, jamais dans le C++ de l'écran :
@@ -91,7 +108,7 @@ Une annonce passe au-dessus du jeu sans prendre la main. `fiche.overlay_screen` 
 
 ## Dans Unreal
 
-**État : compilé dans Unreal 5.9, jamais encore affiché à l'écran.** `UAelyraEcrans` (sous-système du joueur local) ouvre et ferme les écrans ; `UAelyraEcran` construit la fiche en widgets UMG et applique les changements. Le jeu fournit aujourd'hui les données du journal et de l'inventaire ; Réglages n'attend rien du serveur ; les autres écrans attendent que leurs commandes existent sur le serveur C++.
+**État : compilé dans Unreal 5.9, jamais encore affiché à l'écran.** `UAelyraEcrans` (sous-système du joueur local) ouvre et ferme les écrans ; `UAelyraEcran` construit la fiche en widgets UMG et applique les changements. Le jeu fournit aujourd'hui les données du journal et de l'inventaire ; celles des compétences sont branchées, sans avoir encore été compilées ; Réglages n'attend rien du serveur ; les autres écrans attendent que leurs commandes existent sur le serveur C++.
 
 - **Fichiers livrés**, copiés par `pack_plugin.py` depuis `design/interface` : fiches, `tables/`, `catalogue.json`, `images.json` et `polices/`. La construction s'arrête si l'un des trois derniers manque.
 - **Catalogue et images** : `python -m tools.interface.images --kit DOSSIER --images DOSSIER` écrit `catalogue.json` (noms et textes tirés de `design/data`) et `images.json` (taille, débord, étirement, nom de texture). `--verifier` échoue si une image demandée manque, si une image ne sert plus ou si le catalogue n'est plus à jour. À relancer après tout changement de `design/data`.
