@@ -2,7 +2,7 @@
 
 Chaque fonction publique fabrique une pièce et rend une `Toile`, en mètres. Aucun appel à Blender ici.
 La cité marche : les étagères ont un garde-corps de laiton, les chandeliers un pied lourd, et rien ne tient par miracle."""
-from math import ceil, cos, pi, sin
+from math import ceil, cos, pi, radians, sin
 
 import numpy as np
 
@@ -2379,7 +2379,35 @@ def Girouette():
 
 
 # -- vues et catalogue --------------------------------------------------------------------------------
-PIECES = {f.__name__: f for f in (
+def _assiette(nom, graine, fond, decor):
+    """Assiette dressée contre le fond d'un vaisselier : elle pose sur son bord, penchée de 13 degrés."""
+    u = Toile(nom, graine)
+    galbe(u, [(0, .0045), (.058, .0045), (.062, .0), (.067, .0), (.069, .004), (.098, .0155), (.1125, .0190), (.1140, .0212), (.1120, .0228), (.096, .0195), (.068, .0092), (.058, .0078), (0, .0076)], (0, 0, 0), fond, 48, use=.25, sale=.12)
+    for r, z, e in ((.1115, .0228, .0015), (.090, .0184, .0009), (.060, .0083, .0009)):
+        a = np.linspace(0, TAU, 65)[:-1]
+        tube(u, np.stack([np.cos(a) * r, np.sin(a) * r, np.full(64, z)], 1), e, decor, 6, ferme=True, use=.3)
+    for k in range(8):                                                          # huit feuilles peintes, comme la rose des vents
+        a = k * TAU / 8
+        d, n = vec(cos(a), sin(a), 0), vec(-sin(a), cos(a), 0)
+        l = .046 if k % 2 == 0 else .030
+        q = np.array([d * .006, d * l * .5 + n * .0052, d * l, d * l * .5 - n * .0052]) + vec(0, 0, .0084)
+        u.pose(q, np.array([(0, 3, 2, 1)]), q[np.array([(0, 3, 2, 1)])][..., :2], decor, .2, .1, None, False)
+    t = Toile(nom, graine)
+    p = radians(77)
+    R = np.array([[1, 0, 0], [0, cos(p), -sin(p)], [0, sin(p), cos(p)]])
+    return t.coud(u, R, (0, -.010, .1125 * sin(p)))
+
+
+def Assiette():
+    return _assiette("Assiette", 751, "Faience", "Gres")
+
+
+def AssietteB():
+    return _assiette("AssietteB", 752, "Gres", "Faience")
+
+
+PIECES = {f.__name__: f for f in (Assiette, AssietteB,
+   
     SocleTrophee, EtagereSouvenirs, Vitrine, Cloche, CarteMurale, TableauDecouvertes, Journal, PoteauDesJours,
     TropheePince, TropheeBrume, TropheePlume, TropheeBoussole, TropheeEclat, TropheeCloche, TropheeMasque,
     Chaudron, Cremaillere, Casseroles, Vaisselle, Theiere, Tasse, Pain, Bocaux, Mortier,

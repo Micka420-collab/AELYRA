@@ -140,6 +140,13 @@ class Toile:
         self.n += autre.n
         return self
 
+    def echelle(self, k):
+        """La pièce agrandie k fois ; la matière garde son grain."""
+        self.P, self.T = [p * k for p in self.P], [l * k for l in self.T]
+        self.creux = [(tuple(x * k for x in c), tuple(x * k for x in d), a, b, r) for c, d, a, b, r in self.creux]
+        self.ancres = {n: (tuple(x * k for x in p), a) for n, (p, a) in self.ancres.items()}
+        return self
+
     def miroir(self):
         """La pièce vue dans un miroir, de gauche à droite : points, faces, collisions et ancres."""
         self.P = [p * vec(-1, 1, 1) for p in self.P]

@@ -651,8 +651,8 @@ def Ardoises():
         for sens in (-1, 1):
             s, rang = pan.long + .040, 0
             while s > .10:
-                pureau = .145 + .035 * (s / pan.long)
-                long = pureau * 2.15
+                pureau = .165 + .045 * (s / pan.long)
+                long = pureau * 2.05
                 haut = max(s - long, -.02)
                 (x, z), d, n = pan.pente(max((s + haut) / 2, .02), sens)
                 R = np.array([np.cross((d[0], 0, d[1]), (n[0], 0, n[1])), (d[0], 0, d[1]), (n[0], 0, n[1])])
@@ -664,10 +664,10 @@ def Ardoises():
                         _pose_ardoise(t, x - R[2, 0] * .020, c + n_ * (.10 + h(0, .014)), z - R[2, 2] * .020, R, .20, s - haut - h(.01, .05), s / pan.long, 0., h(.017, .024))
                     y = a + (h(.02, .14) if rang % 2 else 0)
                     if rang % 2:
-                        _pose_ardoise(t, x, a + .06, z, R, .115, s - haut, s / pan.long)
+                        _pose_ardoise(t, x, a + .06, z, R, .135, s - haut, s / pan.long)
                     while y < b - .001:
-                        l = h(.165, .265)
-                        l = b - y if b - y - l < .09 else l
+                        l = h(.20, .34)
+                        l = b - y if b - y - l < .11 else l
                         c = y + l / 2
                         dans = pan is LONGUE and sens < 0 and abs(c - CONDUIT[1]) < CONDUIT[3] / 2 + .04 and abs(x + d[0] * (s - haut) * .7 - CONDUIT[0]) < CONDUIT[2] / 2
                         if not dans:
@@ -710,7 +710,7 @@ def _pose_ardoise(t, x, c, z, R, l, long, bas, noue=0., ep=None):
     Rz = np.stack([R[0] * cos(ar) + R[1] * sin(ar), R[1] * cos(ar) - R[0] * sin(ar), R[2]])
     leve = h(.028, .046)
     releve = np.stack([Rz[0], unit(Rz[1] + Rz[2] * leve), unit(Rz[2] - Rz[1] * leve)])
-    ardoise(t, q + R[1] * glisse, releve, l, long, ep or h(.008, .015), casse=.07 + .10 * (bas > .93), sale=vert)
+    ardoise(t, q + R[1] * glisse, releve, l, long, ep or h(.009, .018), casse=.07 + .10 * (bas > .93), sale=vert)
 
 
 def Cheminee():

@@ -1232,10 +1232,10 @@ def _bac(t, sale_bas=.4):
     for y, ep in ((-l / 2 + e / 2 + .004, e), (l / 2 - e / 2 - .002, e)):   # faces : deux planches à joint ouvert
         z = .006
         for w in ((.128, .132) if y < 0 else (.131, .129)):
-            planche(t, (-L / 2 + .012, y, z + w / 2), (L / 2 - .012, y, z + w / 2), w, ep, "Volet", (0, -1 if y < 0 else 1, 0), .6, .16, .0035, .55, .10)
+            planche(t, (-L / 2 + .012, y, z + w / 2), (L / 2 - .012, y, z + w / 2), w, ep, "Charpente", (0, -1 if y < 0 else 1, 0), .6, .16, .0035, .55, .10)
             z += w + .003
     for x in (-L / 2 + .012 + e / 2 + .016, L / 2 - .012 - e / 2 - .016):   # bouts, pris entre les faces
-        planche(t, (x, -l / 2 + e + .002, .136), (x, l / 2 - e, .136), .250, e, "Volet", (1 if x > 0 else -1, 0, 0), .6, .1, .0035, .5, .2)
+        planche(t, (x, -l / 2 + e + .002, .136), (x, l / 2 - e, .136), .250, e, "Charpente", (1 if x > 0 else -1, 0, 0), .6, .1, .0035, .5, .2)
     for y in (-.075, .005, .083):                                           # fond à claire-voie, l'eau s'écoule
         planche(t, (-L / 2 + .03, y, .018), (L / 2 - .03, y, .018), .074, .018, "Solive", (0, 0, 1), .5, .3, .003, .2, .6)
     for sx in (-1, 1):                                                       # tasseaux d'angle
@@ -1293,31 +1293,115 @@ def Jardiniere():
     return t
 
 
+def paquerettes(t, o, large, haut, n, devant=True, r=(.017, .024)):
+    """Touffe de marguerites blanches, tiges grêles et feuilles en spatule."""
+    h = t.h
+    o = vec(o)
+    for i in range(n):
+        a = h(pi, TAU) if devant else h(0, TAU)
+        d = h(0, 1) ** .5
+        p = o + vec(cos(a) * d * large[0] * .5, sin(a) * d * large[1] * .4, 0)
+        fin = o + vec(cos(a) * d * large[0], sin(a) * d * large[1], haut * (h(.72, 1.) - .32 * d * d))
+        L = courbe([p, p * .5 + fin * .5 + vec(0, 0, haut * .14), fin], 3)
+        tige(t, L, .0013, "Tige", 4, (0, .6))
+        for k in range(5):
+            lame(t, L[k % 3], _horiz(k * 2.4 + i, .7), (0, 0, 1), h(.034, .056), .014, "Herbe" if k % 2 else "LierreJeune", (.2, .5, .8, 1., .7, .1), 4, 3, .2, .45, 0, 0, (.1, .4))
+        marguerite(t, fin, vec(cos(a) * .5, sin(a) * .5 - (.35 if devant else 0), 1), h(*r), "FleurNacre", "FleurAmbre", 12, 1, (.6, .7))
+
+
 def JardinierePlantee():
+    """Le bac en fleurs : lavande au fond, marguerites devant, lierre qui retombe, un brin presque jusqu'au sol."""
     t = Toile("JardinierePlantee", 977)
     _bac(t)
-    h = t.h
-    for x, y, r, z, e, p in ((-.50, .030, .15, .18, 3, 4), (-.27, .045, .14, .21, 2, 3), (-.03, .035, .16, .23, 3, 4), (.23, .045, .14, .19, 2, 3), (.47, .025, .15, .21, 3, 4)):
+    for x, r, z in ((-.50, .19, .27), (-.26, .18, .31), (-.01, .19, .28), (.25, .18, .32), (.49, .19, .27)):
         s = Toile("s", 980 + int(x * 100))                                   # les touffes s'aplatissent entre le mur et la rue
-        touffe_sauge(s, (0, 0, 0), r, z, p, 3, .068, e, .15, 7, 5, tendre=.35)
+        touffe_lavande(s, (0, 0, 0), r, z, 46, 44)
         for q in s.P:
-            q[:, 1] = np.minimum(q[:, 1] * .74, .147 - y + .035)
-        t.coud(s, None, (x, y - .035, .236))
+            q[:, 1] = np.minimum(q[:, 1] * .80, .147 - .035)
+        t.coud(s, None, (x, .035, .236))
+    for x, n in ((-.44, 9), (-.10, 8), (.14, 7), (.42, 13), (.56, 9)):
+        paquerettes(t, (x, -.055, .228), (.15, .13), .20 + .05 * (x > .3), n)
     devant = lambda M: np.where((M[:, 2:3] < .285) & (M[:, 1:2] > -.1555), np.c_[M[:, 0], np.full(len(M), -.1555), M[:, 2]], M) if M[:, 1].mean() < -.150 else M
-    for x, l, dx in ((-.60, .30, -.02), (-.50, .46, .03), (-.28, .20, -.03), (-.21, .34, .02), (.13, .26, .03), (.24, .42, -.03), (.55, .22, .02), (.60, .50, -.02)):
-        guirlande(t, [(x, -.07, .225), (x + dx * .3, -.125, .288), (x + dx * .5, -.166, .283), (x + dx * .8, -.178, .22), (x + dx, -.176, .20 - l * .5), (x + dx * 1.6, -.182, .22 - l)], .042, .025, devant, (0, 1))
-    for i in range(15):                                                      # soucis et pâquerettes entre les sauges
-        x = (-.24, .20, .60, -.60)[i % 4] + h(-.07, .07)
-        x = max(-.59, min(.59, x))
-        p = vec(x, h(-.095, -.02), .226)
-        souci = i % 4 in (0, 1)
-        fin = p + vec(h(-.04, .04), h(-.07, .0), h(.09, .17))
-        L = courbe([p, p * .45 + fin * .55 + vec(0, .01, .01), fin], 3)
-        tige(t, L, .0015 if souci else .0011, "Tige", 5, (0, .6))
-        for k in range(5):
-            c = L[1 + k % 4]
-            lame(t, c, _horiz(k * 2.4, .7), (0, 0, 1), h(.035, .055), .014, "LierreJeune" if souci else "Herbe", (.2, .5, .8, 1., .7, .1), 4, 3, .2, .45, 0, 0, (.1, .4))
-        marguerite(t, fin, vec(h(-.4, .4), -.6, 1), h(.022, .028) if souci else h(.014, .019), "FleurAmbre" if souci else "FleurNacre", "FleurAmbre", 13 if souci else 12, 3 if souci else 1, (.6, .7))
+    for x, l, dx in ((-.60, .30, -.02), (-.50, .46, .03), (-.34, .22, -.03), (-.21, .34, .02), (-.02, .18, .03), (.13, .26, .03), (.30, .40, -.03), (.42, .58, .02), (.52, .84, .02), (.58, .96, -.03), (.62, .62, -.02)):
+        k = np.linspace(.0, 1, max(3, int(l / .16)))[1:]
+        guirlande(t, [(x, -.07, .225), (x + dx * .3, -.125, .288), (x + dx * .5, -.166, .283), (x + dx * .8, -.178, .22)] + [(x + dx * (.8 + q) + .012 * sin(q * 9 + x * 20), -.180, .22 - l * q) for q in k], .044, .023, devant, (0, 1))
+    return t
+
+
+def _jarre(t, cotes=64):
+    """Jarre de terre ventrue, lèvre roulée, deux filets à l'épaule, tachée de calcaire."""
+    fin = [(0, .004), (.118, .0), (.128, .008), (.140, .050), (.172, .130), (.196, .215), (.200, .275), (.186, .335), (.160, .382), (.150, .402), (.160, .416), (.172, .428), (.174, .440), (.164, .450), (.146, .448), (.138, .434), (.136, .405), (.150, .370), (.0, .366)]
+    t_ = potier(t, fin, "TerreCuite", cotes, [(2.2, .14, .011), (5.1, .10, .008)], sale=lambda A: .55 * np.clip(1 - A[..., 2] / .10, 0, 1) + .30 * np.exp(-((A[..., 2] - .40) / .012) ** 2))
+    for z, r in ((.318, .1925), (.330, .1885)):
+        b = np.linspace(0, TAU, 57)[:-1]
+        tube(t, np.stack([np.cos(b) * r, np.sin(b) * r, z + .0014 * np.sin(b * 3 + z * 70)], 1), .0026, "TerreCuite", 5, ferme=True, use=.6, sale=.2)
+    terre_ronde(t, vec(0, 0, .404), .132)
+    t.volume((0, 0, .225), (.33, .33, .45))
+    return t_
+
+
+def JarreLavande():
+    """La grande jarre du seuil : lavande haute et quelques marguerites."""
+    t = Toile("JarreLavande", 991)
+    _jarre(t)
+    touffe_lavande(t, (0, 0, .410), .27, .36, 92, 84)
+    paquerettes(t, (0, -.03, .405), (.17, .17), .17, 9, False)
+    return t
+
+
+def JarreFleurs():
+    """La même jarre, débordante de marguerites, avec trois brins de lavande et du lierre au bord."""
+    t = Toile("JarreFleurs", 993)
+    _jarre(t)
+    paquerettes(t, (0, 0, .405), (.25, .25), .31, 46, False, (.020, .029))
+    touffe_lavande(t, (.02, .07, .410), .15, .38, 26, 30)
+    for a, l in ((4.15, .26), (5.5, .18), (2.75, .15)):
+        o, b = _horiz(a), _horiz(a + .12)
+        guirlande(t, [o * .11 + vec(0, 0, .41), o * .165 + vec(0, 0, .470), o * .200 + vec(0, 0, .450), b * .222 + vec(0, 0, .36), b * .224 + vec(0, 0, .41 - l)], .036, .023, None, (0, .9))
+    return t
+
+
+def LierrePoteau():
+    """Lierre taillé en colonne, pour un poteau : le même plant, ramené au cordeau entre le volet et le coin."""
+    t = Lierre(3)
+    t.nom = "LierrePoteau"
+    serre = lambda x: .30 * np.tanh(x / .36)
+    k = 0
+    for i, (p, f) in enumerate(zip(t.P, t.F)):
+        if set(t.M[k:k + len(f)]) <= {"Lierre", "LierreJeune"}:
+            x = p[:, 0].mean()
+            p[:, 0] += serre(x) - x                                          # une feuille glisse sans se déformer
+        else:
+            p[:, 0] = serre(p[:, 0])
+        k += len(f)
+    return t
+
+
+def Grimpante():
+    """Rosier blanc mené sous la rive gauche : il monte de l'égout vers le corbeau, puis retombe sur le porche.
+
+    Origine au coin gauche de la sablière. Le mur est en y = 0, la plante monte vers +X."""
+    t = Toile("Grimpante", 997)
+    h = t.h
+    mur = lambda M: np.minimum(M, vec(9, -.004, 9))
+    maitre = [(0, -.03, .02), (.35, -.05, .22), (.70, -.04, .36), (1.05, -.06, .62), (1.45, -.05, .90), (1.80, -.07, 1.24), (2.06, -.05, 1.50)]
+    bas = [(.50, -.04, .28), (.95, -.06, .26), (1.40, -.05, .20), (1.85, -.07, .16), (2.30, -.08, .10)]
+    for L0, r in ((maitre, .010), (bas, .007)):
+        L = courbe(L0, 8)
+        tige(t, L, np.linspace(r, .003, len(L)), "TigeBois", 7, (0, .05), .2)
+        for i in range(3, len(L) - 1, 2):
+            for _ in range(2):
+                a = h(-2.6, -.4) if h() < .62 else h(.3, 2.8)
+                l = h(.16, .40)
+                d = vec(cos(a), 0, sin(a))
+                q = L[i]
+                guirlande(t, [q, q + d * l * .4 + vec(0, -h(.03, .09), .03), q + d * l * .8 + vec(0, -h(.04, .12), .0), q + d * l + vec(0, -h(.03, .10), -.05)], h(.050, .068), .040, mur, (.05, .7), .3)
+                if h() < .62:
+                    c = q + d * l * h(.45, .95) + vec(0, -h(.10, .15), h(-.02, .03))
+                    for k in range(int(h(1, 3.99))):
+                        p = c + vec(h(-.06, .06), h(-.02, .01), h(-.05, .05))
+                        tige(t, [q + d * l * .5, c * .6 + p * .4 + vec(0, .03, 0), p], .0014, "Tige", 4, (.1, .7))
+                        rose_simple(t, p, vec(h(-.5, .5), -1, h(-.1, .6)), h(.026, .036), (.6, .8))
     return t
 
 
@@ -1809,7 +1893,7 @@ def Lierre4():
 
 PIECES = {f.__name__: f for f in (
     SaugeA, SaugeB, SaugeC, Fougere, Lavande, Eglantine, Herbes, MousseA, MousseB, FeuillesMortes, Jardiniere, JardinierePlantee,
-    PotA, PotB, PotC, PotPlanteA, PotPlanteB, Lierre0, Lierre1, Lierre2, Lierre3, Lierre4,
+    PotA, PotB, PotC, PotPlanteA, PotPlanteB, JarreLavande, JarreFleurs, LierrePoteau, Grimpante, Lierre0, Lierre1, Lierre2, Lierre3, Lierre4,
     Tonneau, Seau, Arrosoir, Caisse, Corbeille, HerbesSechees, Buches, Balai)}
 
 

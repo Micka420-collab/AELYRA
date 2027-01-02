@@ -89,11 +89,10 @@ class Plan:
 def _dehors(p):
     """La façade vit : jardinières, pots, lanternes, panier et caisse, feuilles d'érable poussées par le vent."""
     j = "Jardin"
-    for s in (-1, 1):
-        p.pose(j, "JardinierePlantee", s * 3.216, -.47, .52)
+    p.pose(j, "JardinierePlantee", -3.216, -.47, .52).pose(j, "JardinierePlantee", 3.216, -.47, .52)
     sur, dans = -.163, SOL
-    for x, y, z, pot, plante, a in ((-1.16, -.56, sur, "PotC", "Lavande", 20), (1.17, -.55, sur, "PotB", "Lavande", 140), (-1.80, -.66, dans, "PotA", "Eglantine", 200),
-                                    (1.86, -.72, dans, "PotC", "Eglantine", 75), (2.32, -.62, dans, "PotB", "SaugeA", 260), (-2.30, -.60, dans, "PotC", "SaugeC", 10)):
+    p.pose(j, "JarreLavande", -1.34, -.60, sur, 20).pose(j, "JarreFleurs", 1.44, -.62, sur, 140).pose(j, "JarreLavande", 1.98, -.78, dans, 250)
+    for x, y, z, pot, plante, a in ((-1.92, -.70, dans, "PotC", "SaugeC", 200), (-2.36, -.62, dans, "PotA", "Eglantine", 10), (2.44, -.60, dans, "PotC", "SaugeA", 75)):
         p.pose(j, pot, x, y, z, a, terre=(plante, a))
     for x, y, a in ((-5.35, 1.0, 30), (-5.45, 2.3, 130), (-5.35, 5.1, 220)):
         p.pose(j, "PotC", x, y, dans, a, terre=(("SaugeB", "Fougere", "SaugeA")[int(a) % 3], a))
@@ -104,9 +103,9 @@ def _dehors(p):
         p.pose(j, "FeuillesMortes", x, y, dans + .002, a)
     for x, y, a, n in ((-1.50, -.80, 0, "MousseB"), (1.62, -1.08, 90, "MousseA"), (-1.72, -1.10, 30, "MousseA"), (3.0, -.40, 0, "MousseB"), (-3.3, -.40, 10, "MousseA"), (4.35, -.42, 0, "MousseB"), (-4.3, -.41, 5, "MousseB")):
         p.pose(j, n, x, y, dans, a)
-    p.pose("Lierre", "Lierre3", 4.72, -.375, .285).pose("Lierre", "Lierre1", -2.52, -.365, SABLIERE[0] + .10)
+    p.pose("Lierre", "LierrePoteau", 4.62, -.375, .285).pose("Lierre", "Grimpante", -4.55, -.345, SABLIERE[0] + .12)
     for cote in ("gauche", "droite"):
-        p.ancre("Bati", "Marquise", "lanterne_" + cote, "Applique", 0, (0, 0, .02), lanterne="Lanterne")
+        p.ancre("Bati", "Marquise", "lanterne_" + cote, "GrandeApplique", 0, (0, 0, .12), lanterne="GrandeLanterne")
     p.pose("Bati", "GirouetteAxe", 0, corps.ARRIERE + .07, LONGUE.faite + .66, 0, girouette=("Girouette", 35))
 
 
@@ -129,7 +128,8 @@ def _dedans(p):
     p.pose(e, "Table", 2.35, 2.78, 0, 0, centre="Bougeoir", place_0=("Vaisselle", 180), place_1="Pain")
     p.pose(e, "Chaise", 1.98, 2.10, 0, 184).pose(e, "ChaiseB", 2.74, 3.46, 0, -3).pose(e, "ChaiseC", 2.86, 1.98, 0, 158)
     # Le mur du fond : buffet, vaisselier, casseroles.
-    p.pose(e, "Buffet", .86, 7.35).pose(e, "Vaisselier", .86, 7.60, .965)
+    p.pose(e, "Buffet", .86, 7.35).pose(e, "Vaisselier", .86, 7.60, .965, **{f"assiette_{k}": "AssietteB" if k in (1, 6) else "Assiette" for k in range(8) if k != 3})
+    p.pose(e, "Vaisselle", 1.34, 7.22, .965, 190).pose(e, "Tasse", 1.02, 7.20, .965, 40).pose(e, "Tasse", .90, 7.25, .965, 250).pose(e, "Bocaux", .82, 7.24, .965, 4)
     p.pose(e, "Mortier", .40, 7.28, .965, 20).pose(e, "Casseroles", -.24, 7.60, 2.00)
     # La chambre, sous la mezzanine.
     p.pose(e, "Lit", 3.72, 6.50, 0, -90, matelas="Matelas", oreiller_0="Oreiller", oreiller_1="OreillerB")
@@ -165,7 +165,7 @@ def _dedans(p):
     p.pose(e, "Lutrin", -2.35, 2.72, 0, 12, journal="Journal")
     p.pose(e, "PoteauDesJours", 1.30, .03, 0, 180).pose(e, "TapisRond", 0, 1.35, .002, 40).pose(e, "Balai", -4.62, 5.05, 0, 90).pose(e, "Sac", 2.02, 7.30, 0, 15)
     # Aux fenêtres, des rideaux de lin ; aux solives, des herbes et des lanternes ; sous la croisée, le lustre.
-    for c, y, a in ((-3.216, .15, 180), (3.216, .15, 180), (-3.216, P - .15, 0), (3.216, P - .15, 0)):
+    for c, y, a in ((-3.216, .15, 180), (3.216, .15, 180), (3.216, P - .15, 0)):              # au fond à gauche, la cheminée prend la place
         R = tourne((0, 0, 1), radians(a))
         p.pose(e, "Tringle", c, y, 2.42, a)
         for s, n in ((-1, "Rideau"), (1, "RideauMiroir")):
@@ -177,8 +177,8 @@ def _dedans(p):
     p.pose(e, "Lustre", 0, CROISEE, LONGUE.faite - 1.22)
     # Le nid sous le toit.
     h, g = corps.ETAGE, "ExempleEtage"
-    p.pose(g, "Matelas", -2.75, 6.30, h, 90).pose(g, "Couette", -2.80, 6.30, h + .20, 90).pose(g, "Oreiller", -3.50, 6.20, h + .20, 90)
-    p.pose(g, "PileLivres", -1.62, 7.20, h, 25, dessus="LanternePosee").pose(g, "TapisRond", .9, 6.1, h + .002, 0).pose(g, "Fauteuil", 1.15, 6.62, h, -28, assise="CoussinB")
+    p.pose(g, "Matelas", -3.06, 5.72, h, 90).pose(g, "Couette", -3.11, 5.72, h + .20, 90).pose(g, "Oreiller", -3.80, 5.64, h + .20, 90)
+    p.pose(g, "PileLivres", -1.72, 5.95, h, 25, dessus="LanternePosee").pose(g, "TapisRond", .9, 6.1, h + .002, 0).pose(g, "Fauteuil", 1.15, 6.62, h, -28, assise="CoussinB")
     p.pose(g, "Coffre", 2.55, 7.15, h, 0, charniere="Couvercle")
 
 

@@ -294,6 +294,7 @@ def Porte():
     bords = np.linspace(.01, larg, n + 1) + np.array([0] + [t.h(-.02, .02) for _ in range(n - 1)] + [0])
     for a, b in zip(bords[:-1], bords[1:]):                                                       # planches bouvetées, chants abattus
         planche(t, ((a + b) / 2, -.018, .012), ((a + b) / 2, -.018, haut), b - a - .004, ep, "Porte", (0, -1, 0), .9, .18, .006, .45, .12)
+    planche(t, (larg / 2, .0035, .02), (larg / 2, .0035, haut - .008), larg - .016, .007, "Porte", (0, 1, 0), .2, .7, .001, .1, .6)     # voliges serrées derrière : le jour ne passe pas
     for z, h in ((.20, .20), (1.14, .17), (2.10, .18)):                                           # traverses et écharpes du côté de la pièce
         planche(t, (.06, .018, z), (larg - .05, .018, z), h, .038, "Porte", (0, 1, 0), .7, .2, .010, .5, .08)
     for a, b in (((.16, .018, .30), (larg - .16, .018, 1.05)), ((.16, .018, 1.23), (larg - .16, .018, 2.01))):
@@ -406,6 +407,8 @@ def Marquise():
             cheville(t, (x, -.428, z), (0, -1, 0), .015, .014)
     w, zb = PORTE[0] / 2 + .05, PORTE[1]                                                         # linteau cintré : il cache les coins hauts du vantail
     k = np.linspace(-1, 1, 15)
+    for s in (-1, 1):                                                                            # feuillures : elles couvrent le jeu du vantail
+        poutre(t, (s * (PORTE[0] / 2 + .012), -.120, .0), (s * (PORTE[0] / 2 + .012), -.120, PORTE[1] + .02), .085, .034, "Charpente", (0, -1, 0), .006, .7, fente=False, use=.45, sale=.2)
     for dy, bas, e in ((-.335, .150, .07), (-.295, .125, .05)):
         arc = np.stack([k * w, np.full(15, dy), zb - bas * np.abs(k) ** 2.1 - .012], 1)
         haut_ = np.stack([k * w, np.full(15, dy), np.full(15, zb + .14)], 1)

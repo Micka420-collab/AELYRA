@@ -1430,7 +1430,20 @@ def Chandelle():
     return t
 
 
-PIECES = {"Matelas": Matelas, "Oreiller": Oreiller, "OreillerB": OreillerB, "Couette": Couette, "Plaid": Plaid, "Tapis": Tapis, "TapisRond": TapisRond,
+def GrandeLanterne():
+    """La lanterne de la façade : le même dessin, une fois et demie plus grand."""
+    t = Lanterne().echelle(1.45)
+    t.nom = "GrandeLanterne"
+    return t
+
+
+def GrandeApplique():
+    t = Applique().echelle(1.30)
+    t.nom = "GrandeApplique"
+    return t
+
+
+PIECES = {"GrandeLanterne": GrandeLanterne, "GrandeApplique": GrandeApplique, "Matelas": Matelas, "Oreiller": Oreiller, "OreillerB": OreillerB, "Couette": Couette, "Plaid": Plaid, "Tapis": Tapis, "TapisRond": TapisRond,
           "Rideau": Rideau, "RideauMiroir": RideauMiroir, "Tringle": Tringle, "Tenture": Tenture, "Coussin": Coussin, "CoussinB": CoussinB, "Torchon": Torchon, "Sac": Sac,
           "Lanterne": Lanterne, "LanternePosee": LanternePosee, "Applique": Applique, "Lustre": Lustre, "Bougeoir": Bougeoir, "Chandelle": Chandelle}
 
