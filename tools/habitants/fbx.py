@@ -11,7 +11,8 @@ from .habitant import Habitant
 from .maille import Morceau, _composantes
 from .squelette import ETOFFE, NOMS, PARENTS, RANG, quatre
 
-MATIERES = {"etoffe": "M_Habitant_Etoffe", "peau": "M_Habitant_Peau", "poils": "M_Habitant_Poils", "yeux": "M_Habitant_Yeux"}
+MATIERES = {"etoffe": "M_Habitant_Etoffe", "peau": "M_Habitant_Peau", "poils": "M_Habitant_Poils", "yeux": "M_Habitant_Yeux",
+            "garnitures": "M_Habitant_Garnitures"}
 
 
 def _scene():

@@ -21,9 +21,11 @@ class Coque:
     x: np.ndarray            # (n, 3) cm
     f: np.ndarray            # (m, 4) quadrilatères, orientés vers l'extérieur
     uv: np.ndarray           # (n, 2) cm
+    grille: np.ndarray | None = None      # une chaussure garde ses coupes (angles, rangs, 3), et où commence chaque partie
+    rangs: dict | None = None
 
     def miroir(self, nom=None) -> "Coque":
-        return Coque(nom or self.nom, self.x * [-1, 1, 1], self.f[:, ::-1], self.uv * [-1, 1])
+        return Coque(nom or self.nom, self.x * [-1, 1, 1], self.f[:, ::-1], self.uv * [-1, 1], self.grille, self.rangs)
 
     def deplace(self, rot=np.eye(3), t=(0, 0, 0), ech=1.0) -> "Coque":
         return Coque(self.nom, (self.x * ech) @ np.asarray(rot).T + np.asarray(t, float), self.f, self.uv * (ech if np.isscalar(ech) else 1.0))
@@ -219,22 +221,31 @@ def chausse(m: Mesures, faces, tige=12.0, cuir=0.45, jeu=0.35, revers=0.0, point
         rab.append(hautb + dirh * 0.35 + [0, 0, 0.45])
         p = np.concatenate([np.stack(rab, 1), p], 1)
     dessus = nappe(nom, p, ferme_u=True, retourne=True)
+    rab_ = p.shape[1] - len(plans) - len(cap)                   # rangs du rabat, puis tige, talon, avant du pied, bout
+    dessus.grille, dessus.rangs = p, dict(tige=rab_, talon=rab_ + n_t, avant=rab_ + sum(c[0] != "p" for c in chemin), bout=p.shape[1] - len(cap), fin=p.shape[1])
     # semelle : contour du pied vu de dessus, débordant un peu
     b = p[..., :2][p[..., 2] < 3.0]
     hull = b[ConvexHull(b).vertices]
     hull = hull[np.argsort(np.arctan2(hull[:, 1] - hull[:, 1].mean(), hull[:, 0] - hull[:, 0].mean()))]
     from .patrons import repartit
-    cont = repartit(np.concatenate([hull, hull[:1]]), 48)[:-1]
-    cont = gaussian_filter1d(cont, 1.0, axis=0, mode="wrap")
+    cont = repartit(np.concatenate([hull, hull[:1]]), 96)[:-1]
+    cont = gaussian_filter1d(cont, 2.0, axis=0, mode="wrap")
     mil = cont.mean(0)
     # cambrure : le côté intérieur se creuse
     creux = np.exp(-((cont[:, 1] - (a[1] - 5.0)) / 4.5) ** 2) * (cont[:, 0] < mil[0]) * 1.1
     cont = cont + np.column_stack([creux, np.zeros(len(cont))])
     dehors = unitaire(np.column_stack([np.gradient(cont[:, 1]), -np.gradient(cont[:, 0])]))
     dehors *= np.sign(((cont - mil) * dehors).sum(1, keepdims=True))
-    anneaux = [np.column_stack([mil + (cont - mil) * 0.02, np.zeros(len(cont))]), np.column_stack([cont + dehors * 0.25, np.zeros(len(cont))]),
-               np.column_stack([cont + dehors * 0.45, np.full(len(cont), 0.25)]), np.column_stack([cont + dehors * 0.45, np.full(len(cont), 0.95)]),
-               np.column_stack([cont + dehors * 0.20, np.full(len(cont), 1.15)]), np.column_stack([cont - dehors * 0.9, np.full(len(cont), 1.2)])]
+    # le talon se détache de la semelle : entre lui et l'avant du pied, le cuir ne touche pas le sol
+    y0, y1 = cont[:, 1].min(), cont[:, 1].max()
+    l_pied = y1 - y0
+    monte = lambda y: 0.62 * np.clip((y1 - 0.27 * l_pied - y) / 0.35, 0, 1) * np.clip((y - (y0 + 0.40 * l_pied)) / (0.16 * l_pied), 0, 1)
+    arche = monte(cont[:, 1])
+    cran = np.exp(-((cont[:, 1] - (y1 - 0.27 * l_pied)) / 0.5) ** 2)
+    rg = lambda o, z: np.column_stack([cont + dehors * np.broadcast_to(o, (len(cont),))[:, None], np.broadcast_to(z, (len(cont),))])
+    fond = mil + (cont - mil) * 0.02
+    anneaux = [np.column_stack([fond, np.full(len(cont), 0.35)]), rg(-0.9, 0.0 + arche), rg(0.18 - 0.35 * cran, 0.0 + arche), rg(0.34 - 0.30 * cran, 0.18 + 0.8 * arche),
+               rg(0.34, 0.86), rg(0.62, 0.90), rg(0.70, 1.00), rg(0.62, 1.12), rg(0.10, 1.16), rg(-0.9, 1.20)]
     q = np.stack(anneaux, 1)
     sem = nappe("semelle", q, ferme_u=True)
     # orientation : la paroi doit regarder dehors
@@ -498,28 +509,156 @@ def echarpe(m: Mesures, champ: Champ, tours=1.6, large=7.0, epais=1.5, bouts=(38
     return reunit("echarpe", *pieces)
 
 
-def ceinturon(m: Mesures, champ: Champ, z: float, large=4.2, epais=0.35, boucle=True, incline=0.8) -> Coque:
-    """Ceinture de cuir et sa boucle de laiton."""
-    c = tour_de_taille(m, champ, z, epais * 0.5 + 0.1, 96, incline)
-    mil = c.mean(0)
-    o = unitaire((c - mil) * [1, 1, 0])
-    haut = np.array([0, 0, 1.0])
-    # le cuir s'évase avec ce qu'il serre : trois tours, au bas, au milieu et au haut de la bande
-    r = np.stack([np.linalg.norm((tour_de_taille(m, champ, z + k * large, epais * 0.5 + 0.22, 96, incline) - mil)[:, :2], axis=1) for k in (-0.5, -0.25, 0.0, 0.25, 0.5)])
-    r = gaussian_filter1d(r, 1.5, axis=1, mode="wrap")
-    r = np.maximum(r, 0.6 * r.max(0))
-    prof = np.array([[-0.5, 0], [-0.46, 0.5], [-0.2, 0.5], [0.2, 0.5], [0.46, 0.5], [0.5, 0], [0.46, -0.5], [-0.46, -0.5]])
-    ray = lambda a: np.stack([np.interp(a, (-0.5, -0.25, 0.0, 0.25, 0.5), r[:, i]) for i in range(len(c))])
-    p = np.stack([mil * [1, 1, 0] + c * [0, 0, 1] + large * a * haut + (ray(a) + epais * b)[:, None] * o for a, b in prof])
+def ceinturon(c, r, z, large=4.2, epais=0.38, bout=17.0) -> Coque:
+    """Ceinture de cuir : la bande, son bout qui dépasse de la boucle, et le passant.
+
+    `c` : centre ; `r` (hauteurs, tours) : rayon de ce qu'elle serre, du bas au haut de la bande ; `z` : sa hauteur par angle.
+    """
+    n = r.shape[1]
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    o = np.column_stack([np.sin(th), -np.cos(th), np.zeros(n)])
+    hs = np.linspace(-0.5, 0.5, len(r))
+    ray = lambda a: np.stack([np.interp(a, hs, r[:, i]) for i in range(n)])
+    prof = np.array([[-0.5, 0.15], [-0.47, 0.8], [-0.40, 1.0], [0.0, 1.06], [0.40, 1.0], [0.47, 0.8], [0.5, 0.15], [0.44, 0.0], [-0.44, 0.0]])
+    place = lambda a, b: c * [1, 1, 0] + (z + large * a)[:, None] * [0, 0, 1.0] + (ray(a) + epais * b)[:, None] * o
+    p = np.stack([place(a, b) for a, b in prof])
     p = np.concatenate([p, p[:, :1]], 1)
-    pieces = [nappe("cuir", p, ferme_u=True, retourne=True)]
-    if boucle:
-        k = int(np.argmin(c[:, 1]))
-        n = o[k]
-        lat = np.cross(haut, n)
-        a = np.linspace(0, 2 * np.pi, 24, endpoint=False)
-        e = lambda x: np.sign(x) * np.abs(x) ** 0.55
-        cadre = c[k] + n * (epais + 0.25) + (large * 0.62 * e(np.cos(a)))[:, None] * lat + (large * 0.66 * e(np.sin(a)))[:, None] * haut
-        pieces.append(tube("boucle", cadre, 0.32, 8, ferme=True))
-        pieces.append(tube("ardillon", np.linspace(c[k] + n * (epais + 0.5) - lat * large * 0.6, c[k] + n * (epais + 0.45) + lat * large * 0.6, 5), 0.2, 6))
-    return reunit("ceinturon", *pieces)
+    bande = nappe("cuir", p, ferme_u=True, retourne=True)
+    # le bout : de la boucle vers la hanche gauche, posé sur la bande, pointe arrondie
+    rm = float(r.mean())
+    k = int(np.ceil(bout / rm / (2 * np.pi) * n))
+    i = np.arange(0, k + 1)
+    s = i / max(k, 1)
+    fin = np.sqrt(np.clip(1 - np.clip((s - 0.90) / 0.10, 0, 1) ** 2, 0, 1)) * 0.995 + 0.005
+    sur = epais * (1.02 + 0.55 * np.clip(s / 0.10, 0, 1)) + 0.25 * np.clip((s - 0.45) / 0.55, 0, 1) ** 2
+    q = np.stack([c * [1, 1, 0] + (z[i % n] + large * 0.94 * a * fin - 0.35 * s ** 2)[:, None] * [0, 0, 1.0] + (ray(0.0)[i % n] + sur + epais * 0.8 * (b - 0.5) * np.minimum(fin * 3, 1))[:, None] * o[i % n] for a, b in prof])
+    queue = nappe("bout", q, ferme_u=True, retourne=True)
+    # le passant, une boucle de cuir
+    j = int(round(5.2 / rm / (2 * np.pi) * n))
+    la = np.linspace(-0.55, 0.55, 5) / rm
+    w0 = th[j]
+    tour = []
+    for w in la:
+        oo = np.array([np.sin(w0 + w), -np.cos(w0 + w), 0.0])
+        rr = float(np.interp(w0 + w, th, ray(0.0)))
+        m = np.array([[-0.56, 0.1], [-0.58, 1.3], [-0.50, 2.15], [0.0, 2.3], [0.50, 2.15], [0.58, 1.3], [0.56, 0.1]])
+        tour.append(c * [1, 1, 0] + (z[j] + large * m[:, :1]) * [0, 0, 1.0] + (rr + epais * m[:, 1:]) * oo)
+    passant = nappe("passant", np.stack(tour, 0))
+    return reunit("ceinturon", bande, queue, passant)
+
+
+def boucle(c, r, z, large=4.2, epais=0.38, rayon=0.30):
+    """Ce qu'il faut pour forger la boucle sur la ceinture : (cadre fermé, ardillon), deux lignes dans l'espace."""
+    n = r.shape[1]
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    rm = r[len(r) // 2]
+    e = lambda x: np.sign(x) * np.abs(x) ** 0.55
+
+    def pose(s, h, d):
+        """s cm le long de la ceinture, h cm de haut, d cm au-dessus du cuir."""
+        w = np.asarray(s, float) / float(rm.mean())
+        rr = np.interp(np.mod(w, 2 * np.pi), np.r_[th, 2 * np.pi], np.r_[rm, rm[0]])
+        zz = np.interp(np.mod(w, 2 * np.pi), np.r_[th, 2 * np.pi], np.r_[z, z[0]])
+        return c * [1, 1, 0] + np.column_stack([np.sin(w) * (rr + epais + d), -np.cos(w) * (rr + epais + d), zz + h])
+
+    a = np.linspace(0, 2 * np.pi, 33)
+    cadre = pose(2.5 * e(np.cos(a)) - 0.6, large * 0.68 * e(np.sin(a)), 0.30 + 0.45 * (np.cos(a) > 0.3))
+    t = np.linspace(0, 1, 9)
+    return cadre, pose(-2.9 + 4.9 * t, 0 * t, 0.25 + 0.95 * np.sin(np.pi * np.clip(t * 1.05, 0, 1)) ** 0.7 + 0.35 * t)
+
+
+# ---- cols et poignets ----------------------------------------------------------------------------------------
+def col(bord, m: Mesures, champ: Champ, haut=3.0, ep=0.24, rabat=0.0, baille=1.3, pointe=0.5, fronce=0.0, ecart=0.55, pas=1.0, nom="col"):
+    """Col monté sur une encolure. `bord` : ses points, du devant gauche au devant droit en passant par la nuque.
+
+    `rabat` : longueur rabattue ; `baille` : ce que les bouts s'écartent du cou ; `fronce` : ruché. Renvoie (coque, hauteur de 0 à 1, rang du bord).
+    """
+    from .patrons import longueur, repartit
+    from .vestiaire import rayon_libre
+    n = max(int(longueur(bord) / (pas if not fronce else 0.35)), 16)
+    b = gaussian_filter1d(repartit(bord, n), 1.5 / (pas if not fronce else 0.35), axis=0, mode="nearest")
+    s = np.linspace(0, 1, n + 1)
+    dist = np.minimum(s, 1 - s) * longueur(b)
+    c0, c1 = m.os("neck_01"), m.os("head")
+    pli = fronce * np.sin(2 * np.pi * s * longueur(b) / 1.25 + 0.8 * np.sin(9 * s)) if fronce else np.zeros(n + 1)
+
+    def rang(t, plus=0.0):
+        zz = b[:, 2] + haut * t - 0.25 * (t == 0)
+        cen = c0 + (c1 - c0) * ((zz - c0[2]) / (c1[2] - c0[2]))[:, None]
+        d = (b - cen) * [1, 1, 0]
+        rb = np.linalg.norm(d, axis=1)
+        d = d / rb[:, None]
+        rn = rayon_libre(champ, cen, d, ecart, 18.0)
+        rr = gaussian_filter1d(rn + np.maximum(rb - rn, 0) * (1 - t) ** 1.5, 1.2, mode="nearest") + baille * np.exp(-(dist / 3.2) ** 2) * t + pli * (0.25 + t)
+        return cen * [1, 1, 0] + zz[:, None] * [0, 0, 1.0] + d * (np.maximum(rr, rn) + plus)[:, None], d
+
+    ts = [0.0, 0.25, 0.5, 0.75, 0.94]
+    dehors = [rang(t)[0] for t in ts]
+    faite, d = rang(1.0)
+    dedans = [rang(t, -ep)[0] for t in ts[::-1]]
+    if rabat:
+        # Le rabat tombe brin par brin depuis le pli : il descend le long du montant, puis se couche sur l'épaule.
+        l = rabat * (1 + pointe * np.exp(-(dist / 3.5) ** 2))
+        pas_ = l.max() / 30
+        x, t, trace, normales = faite + d * 0.30 + [0, 0, 0.10], 0.45 * d + [0, 0, -0.85], [], []
+        for k in range(31):
+            trace.append(x)
+            v = champ.pente(x)
+            e = champ.lit(x)
+            sol = np.clip(1.0 - 1.4 * (e - 0.3), 0, 1)[:, None]               # près de l'étoffe, le rabat en prend la pente
+            t = unitaire(0.60 * unitaire(t) + 0.40 * (0.04 * d + [0, 0, -1.0]))
+            t = t - sol * np.minimum((t * v).sum(1), 0)[:, None] * v
+            t = unitaire(gaussian_filter1d(t, 1.2, axis=0, mode="nearest"))
+            normales.append(unitaire(d * 0.5 + [0, 0, 0.5] if k == 0 else np.cross(np.gradient(x, axis=0), t) * (1 if (np.cross(np.gradient(x, axis=0), t) * d).sum() > 0 else -1)))
+            x = x + t * pas_
+            for _ in range(4):
+                e = champ.lit(x)
+                if not (e < 0.30).any():
+                    break
+                x = x + np.clip(0.30 - e, 0, 0.4)[:, None] * champ.pente(x)
+            x = gaussian_filter1d(x, 0.7, axis=0, mode="nearest")
+        trace, normales = np.array(trace), np.array(normales)
+        dessous, dessus = [], []
+        for q in (0.0, 0.10, 0.28, 0.48, 0.68, 0.86, 1.0):
+            f = q * l / pas_
+            i = np.minimum(f.astype(int), 29)
+            f = (f - i)[:, None]
+            j = np.arange(n + 1)
+            x = trace[i, j] * (1 - f) + trace[i + 1, j] * f
+            dessous.append(x)
+            dessus.append(x + ep * unitaire(normales[i, j] * (1 - f) + normales[i + 1, j] * f))
+        rangs = dehors[:4] + dessous[1:] + dessus[::-1][:-1] + [faite + d * 0.20 + [0, 0, ep]] + dedans
+        haut_ = ts[:4] + [1.0] * (len(rangs) - 4 - len(ts)) + ts[::-1]
+        p = np.stack(rangs, 1)
+    else:
+        p = np.stack(dehors + [faite - d * ep * 0.5 + [0, 0, 0.06]] + dedans, 1)
+        haut_ = ts + [1.0] + ts[::-1]
+        k = np.arange(p.shape[1])
+        for j, v in ((0, 1), (-1, -2)):                         # les deux bouts se ferment
+            bouche = 0.5 * (p[j][k] + p[j][k[::-1]]) + 0.35 * ep * unitaire(p[j] - p[v])
+            p = np.concatenate([bouche[None], p]) if j == 0 else np.concatenate([p, bouche[None]])
+    nu = p.shape[0]
+    rg = np.clip(np.arange(nu) - (0 if rabat else 1), 0, n) / n
+    return nappe(nom, p), np.tile(haut_, nu), np.repeat(rg, len(haut_))
+
+
+def manchette(m: Mesures, champ: Champ, cote: str, large=3.6, ep=0.22, au_bout=1.0, leve=0.12, serre=True, n=40, nom="poignet") -> Coque:
+    """Poignet rapporté, ou revers de manche. `au_bout` : où il finit, en cm au-delà du poignet ; `leve` : espace sous lui."""
+    from scipy.ndimage import maximum_filter1d
+    from .vestiaire import rayon_libre
+    _, k, w, _ = m.bras(cote)
+    axe = unitaire(w - k)
+    e1 = unitaire(np.cross(axe, [0, 1.0, 0]))
+    e2 = np.cross(axe, e1)
+    ph = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    d = np.cos(ph)[:, None] * e1 + np.sin(ph)[:, None] * e2
+    o = w + axe * au_bout
+    ts = np.linspace(0, 1, 5)
+    R = np.stack([rayon_libre(champ, o - axe * large * t, d, leve, 13.0) for t in ts])
+    R = gaussian_filter1d(maximum_filter1d(R, 5, axis=1, mode="wrap"), 2.2, axis=1, mode="wrap")
+    if serre:
+        R = np.maximum(R, 0.5 * (R + R.max(0)))
+    ray = lambda t: np.stack([np.interp(t, ts, R[:, i]) for i in range(n)])
+    rangs = [(0.86, 0.02), (0.985, 0.05), (1.0, 0.55), (0.985, 0.95), (0.9, 1.0), (0.7, 1.0), (0.5, 1.0), (0.3, 1.0), (0.1, 1.0), (0.015, 0.95), (0.0, 0.55), (0.015, 0.1), (0.15, 0.0), (0.45, 0.0)]
+    p = np.stack([o - axe * large * t + d * (ray(t) + ep * q)[:, None] for t, q in rangs], 1)
+    return nappe(nom, p, ferme_u=True)

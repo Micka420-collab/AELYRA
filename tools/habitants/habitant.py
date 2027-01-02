@@ -9,17 +9,18 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates, maximum_filter1d
 from scipy.spatial import cKDTree
 
 from . import cheveux as poil
-from . import formes, vestiaire
+from . import facons, formes, mains, vestiaire, visage
 from .accessoires import lire
 from .champ import Champ, normales, triangles
 from .corps import NB_CORPS, Base, Corps, Silhouette
-from .cuisson import Atlas, Peinture, Traits, cuit_etoffes, cuit_peau, hexa
+from .cuisson import Atlas, Peinture, Traits, allege, cuit_etoffes, cuit_peau, hexa
 from .dessous import ROBES, cache
 from .etoffe import CUIR, LAINE, LIN, TOILE_CIREE, TRICOT
+from .garnitures import Assise, Mercier
 from .maille import Couche, Morceau, de_coque, de_vetement, eclaire, proche, simplifie
 from .mesures import Mesures
 from .squelette import ETOFFE, NOMS, RANG, Carrure, poids_pans, unitaire
@@ -212,6 +213,10 @@ class Essayage:
         self.m = Mesures(self.v, self.w, self.repos)
         self.vb = self.v[:NB_CORPS]
         self.champ = Champ.autour(self.vb, 15, 0.6).solide(self.vb, at.f)
+        self.champ_nu = self.champ.copie()
+        self.poses: list[tuple[Couche, float]] = []             # ce que sentent les étoffes suivantes
+        self.apres: list = []                                   # ce qui se coudra une fois tout en place
+        self._assises: dict[int, Assise] = {}
         self.peseur = Peseur(self.vb, self.w[:NB_CORPS], self.repos)
         self.tete = self.vb[self.w[:NB_CORPS, RANG["head"]] > 0.5]
         self.couches: list[Couche] = []
@@ -232,6 +237,9 @@ class Essayage:
             if i < noue and p["piece"] in ("chemise", "tunique", "robe", "gilet", "manteau"):        # la corde serre tout ce qu'elle entoure
                 p.setdefault("ceinture", {"manteau": 7.0, "gilet": 4.0}.get(p["piece"], 2.5))
             getattr(self, "_" + p["piece"])(p)
+        self.mercier = Mercier(sum(r["id"].encode()))
+        for f in self.apres:
+            f(self.mercier)
 
     def _torse_lisse(self, tours=14):
         """Le tissu tombe sur un torse sans détail : on lisse le buste en gardant son volume."""
@@ -247,6 +255,78 @@ class Essayage:
         for i in range(2 * tours):
             x += ((0.60 if i % 2 == 0 else -0.62) * k)[:, None] * ((m @ x) / np.maximum(d, 1)[:, None] - x)
         self.v[:NB_CORPS] = x
+
+    # ---- ce dont les façons ont besoin ---------------------------------------------------------------------
+    def _pese_sur(self, c: Couche, ep: float):
+        self.poses.append((c, ep))
+        self.champ.feuille(c.x, c.ts, ep)
+
+    def assise(self, c: Couche, ouvrage=None) -> Assise:
+        if id(c) not in self._assises:
+            self._assises[id(c)] = Assise(c, next(i for i, k in enumerate(self.couches) if k is c), ouvrage)
+        return self._assises[id(c)]
+
+    def monte(self, q, style, w, ep=0.05, lisse=0) -> Couche:
+        """Ajoute une pièce en volume ; `w` : poids par point de la coque."""
+        st = dict(style)
+        if st.get("motif") not in ("rayures", "fines", "carreaux", "travers"):
+            st["motif"] = ""
+        c = de_coque(q, **st)
+        c.os = facons.soude(q, w)
+        if lisse:
+            c.os = _lisse_poids(c.ts, c.os, lisse)
+        self.couches.append(c)
+        self._pese_sur(c, ep)
+        return c
+
+    def serre(self, z, large, incline=0.0, reste=0.16, fondu=3.5):
+        """Une ceinture à la hauteur z écrase tout ce qui a été mis avant elle ; les fronces restent, au-dessus et au-dessous."""
+        n = 120
+        th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+        d = np.column_stack([np.sin(th), -np.cos(th), 0 * th])
+        c = self.m.milieu(z)
+        zs = np.arange(z - large / 2 - fondu - abs(incline) - 1, z + large / 2 + fondu + abs(incline) + 1.01, 1.0)
+        R0 = np.stack([vestiaire.rayon_libre(self.champ_nu, c * [1, 1, 0] + [0, 0, q], d, 0.0, self.m.depart(q, d)) for q in zs])
+        R0 = gaussian_filter(R0, (1.0, 2.0), mode=("nearest", "wrap"))
+        bras = [i for i, k in enumerate(NOMS) if k.split("_")[0] in ("upperarm", "lowerarm", "hand")]
+        cumul = 0.05
+        for k, _ in self.poses:
+            q = k.x - c
+            r = np.hypot(q[:, 0], q[:, 1])
+            a = np.mod(np.arctan2(q[:, 0], -q[:, 1]), 2 * np.pi)
+            h = np.abs(k.x[:, 2] - z + incline * np.sin(a))
+            m = (h < large / 2 + fondu) & (k.os[:, bras].sum(1) < 0.4) & (r < self.m.depart(z, np.column_stack([np.sin(a), -np.cos(a)])) + 4)
+            if not m.any():
+                continue
+            s = np.clip((h[m] - large / 2) / fondu, 0, 1)
+            s = reste + (1 - reste) * s * s * (3 - 2 * s)
+            r0 = map_coordinates(np.concatenate([R0, R0[:, :1]], 1), [k.x[m, 2] - zs[0], a[m] / (2 * np.pi) * n], order=1, mode="nearest")
+            neuf = r0 + (cumul + 0.5 * k.epais) * (1 - s) + s * np.maximum(r[m] - r0, 0.0)
+            k.x[m, :2] = c[:2] + q[m, :2] * (neuf / r[m])[:, None]
+            cumul += 1.6 * k.epais + 0.05
+        self.champ = self.champ_nu.copie()
+        for k, ep in self.poses:
+            self.champ.feuille(k.x, k.ts, ep)
+
+    def poids_dessous(self, x, z, demi) -> np.ndarray:
+        """Poids de l'étoffe la plus proche : ce qui serre un manteau bouge avec lui, jamais contre lui."""
+        L = [k for k, _ in self.poses if k.nom in ("chemise", "tunique", "robe", "jupe", "gilet", "manteau", "braies")]
+        P, W = np.concatenate([k.x for k in L]), np.concatenate([k.os for k in L])
+        m = np.abs(P[:, 2] - z) < demi + 2
+        d, i = cKDTree(P[m]).query(x, k=12)
+        p = 1 / (d + 0.3) ** 2
+        return (W[m][i] * (p / p.sum(1, keepdims=True))[..., None]).sum(1)
+
+    def _facon(self, p, **defaut) -> dict:
+        """Retire de la pièce ce qui regarde sa façon ; la fiche l'emporte sur l'usage."""
+        f = dict(defaut)
+        f.update(p.pop("facon", {}))
+        return f
+
+    def _demi_cou(self) -> float:
+        z = self.repos[RANG["neck_01"]][2] + 2.0
+        k = (np.abs(self.vb[:, 2] - z) < 1.2) & (self.w[:NB_CORPS, RANG["neck_01"]] + self.w[:NB_CORPS, RANG["head"]] > 0.35)
+        return float(np.percentile(np.abs(self.vb[k, 0]), 97)) if k.any() else 6.0
 
     def z(self, os, plus=0.0):
         return float(self.repos[RANG[os]][2] + plus)
@@ -277,7 +357,8 @@ class Essayage:
         w /= np.maximum(poids, 1)[:, None]
         c.os = _lisse_poids(c.ts, w, 8)
         self.couches.append(c)
-        self.champ.feuille(c.x, c.ts, c.epais if ep is None else ep)
+        self._pese_sur(c, c.epais if ep is None else ep)
+        self.assise(c, g.ouvrage)
         return c
 
     def _coque(self, g, style, w=None, zone="tout", lisse=4, feuille=True, **k):
@@ -285,55 +366,170 @@ class Essayage:
         c.os = w if w is not None else _lisse_poids(c.ts, self.peseur.pese(c.x, zone, 16), lisse)
         self.couches.append(c)
         if feuille:
-            self.champ.feuille(c.x, c.ts, 0.05)
+            self._pese_sur(c, 0.05)
         return c
 
     # pièces ------------------------------------------------------------------------------------
     def _bottes(self, p):
+        f = self._facon(p, lacets=p.get("tige", 12.0) < 13, brides=(0.30, 0.82) if p.get("tige", 12.0) >= 18 else ())
         st = self._style(p, "cuir", "brou")
         d, s = formes.chausse(self.m, self.at.f, **p)
         sem = dict(st, teinte=tuple(0.55 * x for x in st["teinte"]))
         self.pied_cache = float(d.x[:, 2].max()) - 2.5          # plus rien du pied ne se voit
         self.m.enfile("l", d.x); self.m.enfile("r", d.miroir().x)
         for a, b in ((d, s), (d.miroir(), s.miroir())):
-            self._coque(a, st, zone="jambe_l" if a.x[:, 0].mean() > 0 else "jambe_r")
-            self._coque(b, sem, zone="jambe_l" if b.x[:, 0].mean() > 0 else "jambe_r", feuille=False)
+            z = "jambe_l" if a.x[:, 0].mean() > 0 else "jambe_r"
+            ca, cb = self._coque(a, st, zone=z), self._coque(b, sem, zone=z, feuille=False)
+            k = facons.Cordonnier(self, a, b, self.assise(ca), self.assise(cb), st, d.grille, z == "jambe_r")
+            k.coutures()
+            if f["lacets"]:
+                k.lacets(**(f["lacets"] if isinstance(f["lacets"], dict) else {}))
+            for h in f["brides"]:                               # part de la tige, du haut vers la cheville
+                k.bride(d.rangs["tige"] + h * (d.rangs["talon"] - d.rangs["tige"]))
 
     _chaussures = _bottes
 
     def _haut(self, p, nom, etoffe, couleur, pan):
         st = self._style(p, etoffe, couleur)
         z = lambda n: n if n.startswith("manche") else "tronc"
-        return self._pose(vestiaire.haut(self.m, self.champ, nom=nom, matiere=MATIERES[st["etoffe"]], **p), st, z, pan=pan)
+        g = vestiaire.haut(self.m, self.champ, nom=nom, matiere=MATIERES[st["etoffe"]], **p)
+        c = self._pose(g, st, z, pan=pan)
+        if st.get("motif") == "galon":
+            facons.galon(self, self.assise(c), st)
+        return c, self.assise(c), st
+
+    def _manches(self, p, f, st):
+        """Poignets montés au bout des manches longues, ourlet roulé pour les autres."""
+        if p.get("poignet", 1) is not None and p.get("manche", 1.0) > 0.75 and f.get("poignets"):
+            facons.poignets(self, st, bouton=f.get("bouton"), fil=facons.eclaircit(st["teinte"], 0.3))
 
     def _chemise(self, p):
+        tricot = p.get("etoffe") == "tricot"
+        f = self._facon(p, col="roule" if tricot else "droit", bouton="bouton_os", nombre=4, patte=0 if tricot else 23.0, poignets=not tricot)
         p.setdefault("bas", self.z("thigh_l", -4)); p.setdefault("pas", 1.1)
-        self._haut(p, "chemise", "lin", "ecru", p["bas"] < self.z("thigh_l", -8))
+        q = max(6.4, self._demi_cou() + 0.7)
+        p.setdefault("encolure", (q, 4.8, 1.2) if f["col"] else (q + 1.0, 6.5, 1.5))
+        if f["col"] in ("droit", "rabattu"):
+            p.setdefault("fendu", 4.5)
+        if f["poignets"]:
+            p.setdefault("raccourci", 2.4)
+        k = dict(p)
+        c, a, st = self._haut(p, "chemise", "lin", "ecru", p["bas"] < self.z("thigh_l", -8))
+        if f["col"] == "roule":
+            facons.col_roule(self, c, a.o, st)
+        elif f["col"]:
+            q = facons.col(self, c, a.o, st, haut=2.8 if f["col"] == "droit" else 3.0, rabat=0.0 if f["col"] == "droit" else 4.2, ep=0.16, baille=f.get("baille", 1.6), ecart=0.35)
+            self.apres.append(lambda M: facons.surpique(M, q, "avant", facons.eclaircit(st["teinte"], 0.3), d=0.4, cotes="b" if f["col"] == "droit" else ""))
+        if f["patte"]:
+            haut = self.z("neck_01", -1.0) - k["encolure"][1] - k.get("fendu", 0.0) + 0.8
+            facons.boutonnage(self, a, st, "devant", haut, f["patte"], f["nombre"], f["bouton"], fil=facons.eclaircit(st["teinte"], 0.3))
+        self._manches(k, f, st)
 
     def _tunique(self, p):
+        f = self._facon(p, fendu=10.0, lacet="brou", poignets=False, bord="feston")
         p.setdefault("bas", self.z("thigh_l", -20)); p.setdefault("pas", 1.1); p.setdefault("ceinture", 2.0)
-        self._haut(p, "tunique", "lin", "guede", True)
+        q = max(6.4, self._demi_cou() + 0.9)
+        p.setdefault("encolure", (q, 5.0, 1.2))
+        if f["fendu"]:
+            p.setdefault("fendu", f["fendu"])
+        k = dict(p)
+        c, a, st = self._haut(p, "tunique", "lin", "guede", True)
+        self._encolure_bordee(a, st, f)
+        if f["fendu"] and f["lacet"]:
+            z0 = self.z("neck_01", -1.0) - k["encolure"][1]
+            facons.lacage(self, a, ("devant", 1.75), ("devant", -1.75), np.linspace(z0 - k["fendu"] + 1.0, z0 - 0.9, max(int(k["fendu"] / 2.6), 3)), teinte(f["lacet"]), fil=facons.eclaircit(st.get("teinte2") or st["teinte"], 0.2))
+        self._manches(k, f, st)
+
+    def _encolure_bordee(self, a, st, f):
+        """Un point de broderie court le long de l'encolure, et de la fente s'il y en a une."""
+        if not f.get("bord"):
+            return
+        fil = facons.eclaircit(st.get("teinte2") or st["teinte"], 0.25)
+        av = dict(a.o.par_nom["devant"].cotes)
+        noms = [n for n in ("cou_p", "fente_p", "fente_b", "fente_n", "cou_n", "cou") if n in av]
+
+        def coudre(M):
+            M.bande(a, "devant", facons.chemin(a, "devant", noms, 0.55), f["bord"], fil, h=0.03, pas=0.9)
+            M.bande(a, "dos", facons.chemin(a, "dos", ["cou"], 0.55), f["bord"], fil, h=0.03, pas=0.9)
+
+        self.apres.append(coudre)
 
     def _robe(self, p):
-        p.setdefault("bas", self.z("foot_l", 8)); p.setdefault("pas", 1.3); p.setdefault("evase", 16); p.setdefault("aisance", 18); p.setdefault("ceinture", 2.0); p.setdefault("encolure", (10, 8, 2))
-        self._haut(p, "robe", "lin", "ocre", True)
+        f = self._facon(p, chemisette="creme", corsage=None, poignets=False, bord="feston", broche=None)
+        p.setdefault("bas", self.z("foot_l", 8)); p.setdefault("pas", 1.3); p.setdefault("evase", 16); p.setdefault("aisance", 18); p.setdefault("ceinture", 2.0)
+        q = max(7.0, self._demi_cou() + 1.6)
+        p.setdefault("encolure", (q, 6.4, 1.6))
+        k = dict(p)
+        c, a, st = self._haut(p, "robe", "lin", "ocre", True)
+        z0 = self.z("neck_01", -1.0) - k["encolure"][1]
+        if f["corsage"]:
+            facons.corsage(self, a, dict(st, teinte=teinte(f["corsage"]), teinte2=None), "devant", z0 - 1.2, self.m.taille() + 2.5, st)
+        if f["chemisette"]:
+            facons.col(self, c, a.o, dict(st, etoffe="lin", teinte=teinte(f["chemisette"]), teinte2=None), haut=2.4, ep=0.12, fronce=0.20, baille=0.9, ecart=0.45, nom="chemisette")
+        self._encolure_bordee(a, st, f)
+        if f["broche"]:
+            facons.fibule(self, a, "devant", (0.0, z0 - 2.6), R=1.5, matiere=f["broche"])
+        self._manches(k, f, st)
 
     def _manteau(self, p):
-        for k, x in dict(pas=1.3, ouvert=True, aisance=32, bas=self.z("calf_l", 6), evase=10, epaule=4.5, encolure=(9.5, 9, 1.5), large_manche=8, poignet=None).items():
+        f = self._facon(p, col=5.5, fermeture="olive", bouton="bouton_corne", nombre=4, revers=7.0, poches=True)
+        for k, x in dict(pas=1.3, ouvert=True, aisance=32, bas=self.z("calf_l", 6), evase=10, epaule=4.5, large_manche=8, poignet=None).items():
             p.setdefault(k, x)
-        self._haut(p, "manteau", "laine", "ardoise", True)
+        q = max(7.6, self._demi_cou() + 1.9)
+        p.setdefault("encolure", (q, 6.5, 1.5))
+        k = dict(p)
+        c, a, st = self._haut(p, "manteau", "laine", "ardoise", True)
+        fil, z0 = facons.eclaircit(st["teinte"], 0.25), self.z("neck_01", -1.0) - k["encolure"][1]
+        if f["col"]:
+            q = facons.col(self, c, a.o, st, haut=3.4, rabat=f["col"], ep=0.34, baille=2.4, pointe=0.55, ecart=0.45)
+            self.apres.append(lambda M: M.bande(q, 0, np.array([(0.4, q.taille[0][1] * 0.46), (q.taille[0][0] - 0.4, q.taille[0][1] * 0.46)]), "sellier", fil, h=0.02))
+        if f["revers"] and k.get("manche", 1.0) > 0.75:
+            facons.poignets(self, st, large=f["revers"], bouton=f["bouton"] if f["fermeture"] == "boutons" else None, fil=fil, au_bout=0.2, serre=False, ep=0.34, leve=0.18, revers=True)
+        vs = np.linspace(z0 - 3.0, self.m.taille() + 7.0, f["nombre"])
+        if f["fermeture"] == "olive":
+            facons.brandebourgs(self, a, vs)
+        elif f["fermeture"] == "boutons":
+            for s in (1, -1):
+                facons.rangee(self, a, "devant_l" if s > 0 else "devant_r", s * 4.2, vs, f["bouton"], r=0.95, ouvre=0.0)
+        if f["poches"]:
+            for s, n in ((1, "devant_l"), (-1, "devant_r")):
+                facons.poche(self, a, st, n, (s * 15.0, self.m.taille() - 19.0), 14.5, 15.0, rabat=5.5, bouton=f["bouton"], fil=fil)
+        for n in ("devant_l", "devant_r"):
+            self.apres.append(lambda M, n=n: M.bande(a, n, a.cote(n, "bord", dedans=0.9, bouts=1.5), "sellier", fil, h=0.02, pas=1.8))
 
     def _gilet(self, p):
+        f = self._facon(p, fermeture="boutons", bouton="bouton_corne", nombre=5, poches=False)
         for k, x in dict(pas=1.0, sans_manche=True, ouvert=True, aisance=22, evase=2, epaule=-2.2, aisselle=5.0, encolure=(8.0, 9, 1.5), bas=self.z("thigh_l", 3)).items():
             p.setdefault(k, x)
-        self._haut(p, "gilet", "laine", "rouille", False)
+        k = dict(p)
+        c, a, st = self._haut(p, "gilet", "laine", "rouille", False)
+        fil, z0 = facons.eclaircit(st["teinte"], 0.3), self.z("neck_01", -1.0) - k["encolure"][1]
+        cuir = st["etoffe"] == "cuir"
+        vs = np.linspace(max(k["bas"] + 4.0, self.m.taille() - 6.0), z0 - 1.8, f["nombre"])
+        if f["fermeture"] == "lacet":
+            facons.lacage(self, a, ("devant_l", 1.9), ("devant_r", -1.9), vs, teinte(f.get("lacet", "brou")), oeillet="oeillet_laiton" if cuir else "oeillet_fil", fil=fil)
+        elif f["fermeture"]:
+            facons.croisure(self, a, st, vs, k["bas"] + 0.3, z0 - 0.3, f["bouton"], fil)
+        if f["poches"]:
+            for s, n in ((1, "devant_l"), (-1, "devant_r")):
+                facons.poche(self, a, st, n, (s * 11.5, self.m.taille() - 1.0), 9.0, 7.5, fil=fil, bombe=0.25)
+        for n in ("devant_l", "devant_r"):
+            self.apres.append(lambda M, n=n: M.bande(a, n, facons.chemin(a, n, ["cou"], 0.7), "sellier", fil, h=0.02, pas=1.4))
 
     def _braies(self, p):
         st = self._style(p, "lin", "brou")
+        f = self._facon(p, genoux=None, reprises=0)
         p.setdefault("pas", 1.1)
         serre = p.get("serre_bas")
         g = vestiaire.braies(self.m, self.champ, matiere=MATIERES[st["etoffe"]], **p)
-        self._pose(g, st, lambda n: "jambe_" + n[-1], retouche=(lambda c: _defroisse(c, self.champ, 9.0)) if serre else None)
+        c = self._pose(g, st, lambda n: "jambe_" + n[-1], retouche=(lambda c: _defroisse(c, self.champ, 9.0)) if serre else None)
+        zg = self.z("calf_l")
+        for s in f["genoux"] or ():                             # « l », « r » : le côté usé
+            facons.rapiece(self, self.assise(c), dict(st, teinte=facons.eclaircit(facons.fonce(st["teinte"], 0.9), 0.14), motif=""), f"av_{s}", (0.0, zg + 1.0), 13.0, 15.0, facons.eclaircit(st["teinte"], 0.5), graine=ord(s))
+        g_ = np.random.default_rng(len(self.couches))
+        for k in range(f["reprises"]):
+            s = "lr"[k % 2]
+            facons.reprise(self, self.assise(c), f"av_{s}", (g_.uniform(-3, 3), zg + g_.uniform(-14, 18)), facons.eclaircit(st["teinte"], 0.3))
 
     def _jupe(self, p):
         st = self._style(p, "lin", "garance")
@@ -341,20 +537,45 @@ class Essayage:
         self._pose(vestiaire.jupe(self.m, self.champ, matiere=MATIERES[st["etoffe"]], **p), st, lambda n: "tronc", pan=True)
 
     def _tablier(self, p):
+        cuir = p.get("etoffe") == "cuir"
+        f = self._facon(p, poche=True, torchon=False)
         st = self._style(p, "toile", "creme")
         p.setdefault("pas", 1.1)
-        self._pose(vestiaire.tablier(self.m, self.champ, **p), st, lambda n: "tronc", pan=True)
+        bav, zt = p.get("bavette", 0.0), (self.m.taille() + 0.5) if p.get("z_haut") is None else p["z_haut"]
+        c = self._pose(vestiaire.tablier(self.m, self.champ, **p), st, lambda n: "tronc", pan=True)
+        a, fil = self.assise(c), facons.eclaircit(st["teinte"], 0.45) if cuir else facons.fonce(st["teinte"], 0.72)
+        if bav:
+            facons.bretelle_cou(self, a, dict(st, motif=""), "tablier", (11.5 - 1.3, zt + bav - 1.2), 2.4 if cuir else 2.0, attache="anneau" if cuir else "bouton_os", fil=fil)
+        if f["poche"]:
+            facons.poche(self, a, dict(st, motif=""), "tablier", (9.0, zt - 15.0), 15.0, 14.0, fil=fil, bombe=0.35)
+        for n in ("p", "n", "ourlet"):
+            self.apres.append(lambda M, n=n: M.bande(a, "tablier", a.cote("tablier", n, dedans=1.1, bouts=0.8), "sellier" if cuir else "avant", fil, h=0.02, pas=2.2))
         g = formes.liens(self.m, self.champ, self.m.taille() - 0.6 if p.get("z_haut") is None else p["z_haut"] - 1.1)
         c = self._coque(g, dict(st, motif="", fente=0), zone="tronc", lisse=4, feuille=False)
         c.os = _lisse_poids(c.ts, self.peseur.pans(c.x, c.os), 12)
 
     def _chale(self, p):
+        f = self._facon(p, frange=True, broche="laiton")
         st = dict(self._style(p, "laine", "garance"), bas_seul=False)
-        self._pose(vestiaire.chale(self.m, self.champ, **p), st, lambda n: "epaules")
+        c = self._pose(vestiaire.chale(self.m, self.champ, **p), st, lambda n: "epaules")
+        if f["frange"]:
+            facons.frange_de(self, self.assise(c), "chale", ["bas"], teinte=facons.eclaircit(st.get("teinte2") or st["teinte"], 0.1))
+        if f["broche"]:                                         # là où les deux pans se croisent
+            s = np.unique(c.soude[np.abs(np.abs(c.p[:, 0]) - 40.0) < 14.0])
+            dev = s[c.x[s, 1] < np.percentile(c.x[s, 1], 12)]
+            o = c.x[dev].mean(0) * [0, 1, 1] - [0, 6.0, 0]
+            i = int(np.argmin(np.linalg.norm(c.x - o, axis=1)))
+            facons.fibule(self, self.assise(c), "chale", c.p[np.flatnonzero(c.soude == i)[0]], R=2.2, matiere=f["broche"])
 
     def _pelerine(self, p):
+        f = self._facon(p, col=4.5, agrafe="os")
         st = dict(self._style(p, "laine", "mousse"), bas_seul=False)
-        self._pose(vestiaire.pelerine(self.m, self.champ, **p), st, lambda n: "epaules")
+        c = self._pose(vestiaire.pelerine(self.m, self.champ, **p), st, lambda n: "epaules")
+        a = self.assise(c)
+        if f["col"]:
+            facons.col(self, c, a.o, st, haut=2.8, rabat=f["col"], ep=0.32, baille=1.8, pointe=0.35, ecart=0.45)
+        if f["agrafe"]:
+            facons.agrafe_cape(self, a, matiere=f["agrafe"])
 
     def _fichu(self, p):
         st = dict(self._style(p, "lin", "garance"), bas_seul=False)
@@ -362,7 +583,8 @@ class Essayage:
         c = de_vetement(g, **st)
         c.os = _un_os(len(c.x), "head")
         self.couches.append(c)
-        self.champ.feuille(c.x, c.ts, 0.2)
+        self._pese_sur(c, 0.2)
+        facons.noeud_fichu(self, st, self.tete)
         self.coiffe = True
 
     def _tete(self, g, st, **k):
@@ -380,17 +602,29 @@ class Essayage:
 
     def _echarpe(self, p):
         st = self._style(p, "tricot", "garance")
-        self._coque(formes.echarpe(self.m, self.champ, **p), st, zone="epaules", lisse=10)
+        q = formes.echarpe(self.m, self.champ, **p)
+        c = self._coque(q, st, zone="epaules", lisse=10)
+        a = self.assise(c)
+        U, V = a.taille[0]
+
+        def franges(M):                                         # les deux bouts de la bande, brin par brin
+            for l in (np.array([(0.05, 0.35), (U - 0.05, 0.35)]), np.array([(U - 0.05, V - 0.35), (0.05, V - 0.35)])):
+                M.frange(a, 0, l, "frange", facons.eclaircit(st["teinte"], 0.15), 7.0, self.champ, tombe=3.0)
+
+        self.apres.append(franges)
 
     def _ceinturon(self, p):
         st = self._style(p, "cuir", "tourbe")
-        c = self._coque(formes.ceinturon(self.m, self.champ, self.m.taille() + p.pop("z", 0.0), **p), st, zone="tronc", lisse=14)
-        c.metal = tuple(i for i in np.unique(c.ilot) if i != c.ilot[0])
+        facons.ceinture(self, self.m.taille() + p.pop("z", 0.0), st, **p)
 
     def _longe(self, p):
         st = self._style(p, "corde", "chaume")
-        g = formes.longe(self.m, self.champ, self.m.taille() + p.pop("z", 0.0), **p)
+        z, tours, ray = self.m.taille() + p.pop("z", 0.0), p.get("tours", 2), p.get("rayon", 0.75)
+        self.serre(z, 1.9 * ray * tours, reste=0.30, fondu=2.6)
+        g = formes.longe(self.m, self.champ, z, **p)
         c = self._coque(g, st, zone="tronc", lisse=6, feuille=False)
+        pres = np.clip(1 - (np.abs(c.x[:, 2] - z) - 3.0) / 4.0, 0, 1)[:, None]
+        c.os = c.os * (1 - pres) + self.poids_dessous(c.x, z, 5.0) * pres
         # les bouts qui pendent suivent les os d'étoffe : ils balancent avec la marche, jamais dans la jambe
         c.os = _lisse_poids(c.ts, self.peseur.pans(c.x, c.os), 30)
 
@@ -570,7 +804,7 @@ def _traits(e: Essayage, g) -> tuple:
     col = np.array(POILS[nom])
     s = np.array(POILS[r.get("sourcils", {}).get("teinte", nom)]) if r.get("sourcils") else col
     fonce = s * (0.55 if nom in ("blond", "roux", "chatain") else 0.85)
-    L = [Traits(*poil.sourcils(vis, e.champ_tete, **{k: x for k, x in (r.get("sourcils") or {}).items() if k != "teinte"}, graine=g % 97), tuple(fonce), 0.045, 0.95)]
+    L = [Traits(*poil.sourcils(vis, e.champ_tete, **{k: x for k, x in (r.get("sourcils") or {}).items() if k != "teinte"}, graine=g % 97, nombre=420), tuple(fonce), 0.034, 0.62)]
     bas = lambda p, n: np.column_stack([-0.03 * p[:, 0], np.full(len(p), -0.1), np.full(len(p), -1.0)])
     if b or pr.get("ombre_barbe"):
         k = pr.get("ombre_barbe", 1.0) if not b else 1.0
@@ -582,6 +816,8 @@ def _traits(e: Essayage, g) -> tuple:
             L.append(Traits(*poil.duvet(v, t, fr, 1300, 0.9, lambda p, n: haut - p, 17), tuple(col), 0.030, 0.75))
     if c.get("style") == "crepu":
         L.append(Traits(*poil.duvet(v, t, vis.crane, 2600, 0.5, lambda p, n: np.random.default_rng(3).normal(size=p.shape), 19), tuple(col), 0.060, 0.9))
+    if pr.get("couperose"):
+        L.append(visage.couperose(e, pr["couperose"], g))
     if pr.get("fougere"):
         L += _fougere(e)
     return tuple(L)
@@ -695,23 +931,12 @@ def _yeux(e: Essayage, formes_v: dict[str, np.ndarray]) -> tuple[Morceau, list]:
     return M + Morceau(pv, pn, uv, uv * 0, col, _un_os(len(pv), "head"), t, fm).compact(), boules
 
 
-def _cils(e: Essayage, formes_v) -> Morceau:
-    """Cils, plus courts chez les hommes, les enfants et les anciens."""
-    co = e.r["corps"]
-    f = 1.0 - 0.50 * co.get("sexe", 0) - 0.25 * (e.r["carrure"] == "enfant") - 0.25 * (co.get("age", .5) > .8)
-    a = lire(e.at.mh / "eyelashes/eyelashes02/eyelashes02.mhclo")
-    x = a.pose(e.v)
-    k = np.stack([a.f, a.fuv], -1).reshape(-1, 2)
-    u, inv = np.unique(k, axis=0, return_inverse=True)
-    inv = inv.reshape(-1, 4)
-    t = np.concatenate([inv[:, [0, 1, 2]], inv[:, [0, 2, 3]]])
-    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 2] != t[:, 0])]
-    v = x[u[:, 0]]
-    uv = a.vt[u[:, 1]] * [0.25, 1 - poil.V_MECHES]
-    n = np.tile([0, -0.9, 0.43], (len(v), 1))
-    loin = np.clip(e.champ_tete.lit(v), 0, 2.0)
-    v = v - (loin * (1 - max(f, 0.35)))[:, None] * e.champ_tete.pente(v)
-    return Morceau(v, n, uv, uv * 0, np.tile([0.0, 0.0, 0.0, 1.0], (len(v), 1)), _un_os(len(v), "head"), t, {nom: (a.pose(w) - x)[u[:, 0]] for nom, w in formes_v.items()})
+def _finesse(e: Essayage) -> np.ndarray:
+    """Part de l'image de peau que mérite chaque sommet : 1 pour le visage et presque autant pour les mains."""
+    w = e.w[:NB_CORPS]
+    som = lambda *noms: w[:, [i for i, n in enumerate(NOMS) if n.split("_")[0] in noms]].sum(1)
+    r = 0.5 + 0.5 * som("head") + 0.42 * som("hand", "thumb", "index", "middle", "ring", "pinky") + 0.22 * som("neck") - 0.2 * som("thigh", "calf", "foot", "ball")
+    return np.where(e.at.bouche, 0.3, r)
 
 
 # ---- tout ensemble ----------------------------------------------------------------------------------------------------------------
@@ -740,11 +965,15 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
         d = c2.v - e.corps.v
         v2[tete] += d[tete]
         formes_v[nom] = v2
-    M_et, A_et = cuit_etoffes(e.couches, T=T, graine=g, salissure=r.get("salissure", 1.0))
+    vues = allege(e.couches)
+    M_et, A_et = cuit_etoffes(vues, T=T, graine=g, salissure=r.get("salissure", 1.0))
     dit("étoffes", len(M_et.t), "triangles,", round(A_et.echelle, 1), "px/cm")
+    M_ga = e.mercier.morceau(e.couches, {i: p[3] for i, p in vues.items()})
+    dit("garnitures", 0 if M_ga is None else len(M_ga.t), "triangles")
     # peau visible
     jambes = e.w[:NB_CORPS, [RANG[f"{k}_{c}"] for k in ("thigh", "calf") for c in "lr"]].sum(1) > 0.5
-    g1, g2 = proche(e.vb, vu, 2.6), proche(e.vb, vu, 12.0) & jambes
+    pantalon = any(c.nom == "braies" for c in e.couches)        # une robe se soulève, un pantalon dans des bottes ne montre rien
+    g1, g2 = proche(e.vb, vu, 2.6), proche(e.vb, vu, 12.0) & jambes & (not pantalon)
     garde_v = (g1 | g2) & (e.vb[:, 2] > e.pied_cache) & ~cache_
     lev = at.bouche & (e.w[:NB_CORPS, RANG["head"]] > 0.5)
     garde = (garde_v[at.f].any(1)) | lev[at.f].all(1)
@@ -757,27 +986,28 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
     pr = r.get("peau", {})
     pe = Peinture(vis.crane * (0.0 if (r.get("cheveux") or {}).get("style") == "tresses" else 1.0) * (0.35 if (r.get("cheveux") or {}).get("clair") else 1.0), np.clip(vis.barbe + vis.moustache, 0, 1),
                   POILS[(r.get("cheveux") or {}).get("teinte", "brun")], force_barbe=min(0.62, 0.25 + 0.2 * b.get("longueur", 0)) if b else 0.6 * pr.get("ombre_barbe", 0.0), traits=_traits(e, g), taches=_taches(e),
-                  hale=pr.get("hale", 0.15), sale=pr.get("sale", 0.06), bas=_bas(e))
+                  hale=pr.get("hale", 0.15), sale=pr.get("sale", 0.06), bas=_bas(e), grains=visage.grains(e, g), rides=visage.rides(e, g), paupieres=visage.paupieres(e),
+                  finesse=_finesse(e), mains=mains.peint(e, g))
     coins, uv, t, A_p = cuit_peau(e.vb, n, at.f, at.fuv, at.base.vt, garde, at.image_peau(pr.get("image", "young_caucasian_male")), pe, jour, graine=g, rouge=rouge)
     px = uv * [1024, 2048]
     a, b2 = t[:, 0], t[:, 1]
     grain = 3.2 * float(np.median(np.linalg.norm(px[a] - px[b2], axis=1) / np.maximum(np.linalg.norm(e.vb[coins[a]] - e.vb[coins[b2]], axis=1), 1e-3)))    # pixels par carreau de pores
-    visage = e.w[coins, RANG["head"]] > 0.6
-    t1 = simplifie(e.vb[coins], n[coins], np.full(3, 0.35), t[visage[t].all(1)], 0.012)
-    t2 = simplifie(e.vb[coins], n[coins], np.full(3, 0.35), t[~visage[t].all(1)], 0.05)
+    face = e.w[coins, RANG["head"]] > 0.6
+    t1 = simplifie(e.vb[coins], n[coins], np.full(3, 0.35), t[face[t].all(1)], 0.012)
+    t2 = simplifie(e.vb[coins], n[coins], np.full(3, 0.35), t[~face[t].all(1)], 0.05)
     t = np.concatenate([t1, t2])
     fm = {nom: (w[:NB_CORPS] - e.vb)[coins] for nom, w in formes_v.items()}
     M_p = Morceau(vb[coins], n[coins], uv, uv * [1024 / grain, 2048 / grain], np.column_stack([np.ones(len(coins)), jour[coins], np.zeros(len(coins)), np.ones(len(coins))]),
                   e.w[:NB_CORPS][coins], t, fm).compact()
     dit("peau", len(M_p.t), "triangles")
-    m = _poils(e)
+    m = _poils(e) + poil.sourcils_meches(vis, e.champ_tete, **{k: x for k, x in (r.get("sourcils") or {}).items() if k != "teinte"}, graine=g % 89)
     tt = triangles(m.f)
-    c = np.column_stack([m.nuance, m.bout, np.ones(len(m.x)), np.ones(len(m.x))])
-    M_c = Morceau(m.x, m.n, np.column_stack([m.uv[:, 0], 1 - m.uv[:, 1]]), m.uv * 0, c, _poids_cheveux(e, m.x), tt, {})
-    M_c = M_c + _cils(e, formes_v)
+    c = np.column_stack([m.nuance, poil.lumiere(m), np.ones(len(m.x)), np.ones(len(m.x))])
+    M_c = Morceau(m.x, m.n, np.column_stack([m.uv[:, 0], 1 - m.uv[:, 1]]), np.column_stack([m.bout, m.bout * 0]), c, _poids_cheveux(e, m.x), tt, visage.mimique(e, m.x, formes_v))
+    M_c = M_c + visage.cils(e, formes_v)
     M_y, boules = _yeux(e, formes_v)
     dit("poils", len(M_c.t), "yeux", len(M_y.t))
-    h = Habitant(r["id"], e.car, dict(etoffe=M_et, peau=M_p, poils=M_c, yeux=M_y), dict(etoffe=A_et, peau=A_p), POILS[(r.get("cheveux") or {}).get("teinte", "brun")],
+    h = Habitant(r["id"], e.car, dict(etoffe=M_et, peau=M_p, poils=M_c, yeux=M_y, **({"garnitures": M_ga} if M_ga is not None else {})), dict(etoffe=A_et, peau=A_p), POILS[(r.get("cheveux") or {}).get("teinte", "brun")],
                  dict(hauteur=float(e.vb[:, 2].max()), oeil=e.vis.oeil.tolist(), secondes=round(time.time() - t0, 1)))
     return h
 

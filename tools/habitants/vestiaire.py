@@ -31,6 +31,7 @@ class Vetement:
     pieces: list[str]
     matiere: Matiere
     drape: Drape
+    ouvrage: Ouvrage | None = None
 
 
 def coud(o: Ouvrage, nom: str, matiere: Matiere, champ: Champ, cordons=(), etapes=CALME, epingles=None, plaques=(), fronce=3.4, **k) -> Vetement:
@@ -42,7 +43,7 @@ def coud(o: Ouvrage, nom: str, matiere: Matiere, champ: Champ, cordons=(), etape
     for points, distance in plaques:
         d.plaque(points(o), distance)
     d.lance(etapes, **k)
-    return Vetement(nom, d.x, o.tri, o.coins, o.patron, o.soude, o.groupe_coin, [p.nom for p in o.pieces], matiere, d)
+    return Vetement(nom, d.x, o.tri, o.coins, o.patron, o.soude, o.groupe_coin, [p.nom for p in o.pieces], matiere, d, o)
 
 
 # ---- poses de départ ------------------------------------------------------------------------------
@@ -106,12 +107,13 @@ def encolure_ronde(demi: float, creux: float, n: int = 20) -> np.ndarray:
 # ---- le haut du corps --------------------------------------------------------------------------------
 def haut(m: Mesures, champ: Champ, nom="chemise", matiere=LIN, pas=1.0, aisance=22.0, bas=None, evase=4.0, epaule=4.0,
          encolure=(8.5, 7.5, 1.5), manche=1.0, poignet=20.0, large_manche=4.0, ceinture=None, ouvert=False, fente=0.0,
-         etapes=CALME, sans_manche=False, aisselle=3.0) -> Vetement:
+         etapes=CALME, sans_manche=False, aisselle=3.0, fendu=0.0, raccourci=0.0) -> Vetement:
     """Chemise, tunique, robe ou gilet, selon les longueurs.
 
     `aisance` : ce qu'on ajoute au tour de poitrine ; `bas` : hauteur de l'ourlet ; `epaule` : débord de l'épaule ;
     `encolure` : demi-largeur, creux devant, creux derrière ; `manche` : 1 = jusqu'au poignet, 0,5 = au coude ;
-    `ceinture` : aisance laissée à la taille par la corde (None : pas de corde) ; `ouvert` : fendu devant, comme un manteau.
+    `ceinture` : aisance laissée à la taille par la corde (None : pas de corde) ; `ouvert` : fendu devant, comme un manteau ;
+    `fendu` : longueur de la fente d'encolure ; `raccourci` : ce que la manche laisse à un poignet rapporté.
     """
     e, k, w, (r_haut, r_coude, r_poignet) = m.bras("l")
     z_ais = e[2] - r_haut - 4.5 - aisselle
@@ -134,11 +136,17 @@ def haut(m: Mesures, champ: Champ, nom="chemise", matiere=LIN, pas=1.0, aisance=
         if ouvert and avant:
             continue
         cou = encolure_ronde(lar, creux) + [0, z_cou]
+        tour_cou = [("cou", cou)]
+        if avant and fendu:                                  # deux lisières à un centimètre, arrondies au bas
+            j, y = 0.5, z_cou - creux
+            tour_cou = [("cou_p", np.concatenate([cou[cou[:, 0] > j + 0.4], [[j, y]]])), ("fente_p", [(j, y), (j, y - fendu)]),
+                        ("fente_b", [(j, y - fendu), (0.0, y - fendu - 0.6), (-j, y - fendu)]), ("fente_n", [(-j, y - fendu), (-j, y)]),
+                        ("cou_n", np.concatenate([[[-j, y]], cou[cou[:, 0] < -j - 0.4]]))]
         cotes = [("ourlet", [(-d_bas, bas), (d_bas, bas)]),
                  (f"flanc_{g}", courbe((d_bas, bas), (d_ais, z_ais), 0.0)),
                  (f"bras_{g}", courbe((d_ais, z_ais), (x_ep, z_ep), 1.6)),
                  (f"epaule_{g}", [(x_ep, z_ep), (lar, z_cou)]),
-                 ("cou", cou),
+                 *tour_cou,
                  (f"epaule_{d}", [(-lar, z_cou), (-x_ep, z_ep)]),
                  (f"bras_{d}", courbe((-x_ep, z_ep), (-d_ais, z_ais), 1.6)),
                  (f"flanc_{d}", courbe((-d_ais, z_ais), (-d_bas, bas), 0.0))]
@@ -158,7 +166,7 @@ def haut(m: Mesures, champ: Champ, nom="chemise", matiere=LIN, pas=1.0, aisance=
     if not sans_manche:
         cap = longueur(courbe((d_ais, z_ais), (x_ep, z_ep), 1.6))
         l_bras = np.linalg.norm(k - e) + np.linalg.norm(w - k)
-        l_manche = max((l_bras - epaule) * manche, 10.0)
+        l_manche = max((l_bras - epaule) * manche - raccourci, 10.0)
         h_cap = 5.0
         w_haut = 2 * np.sqrt(max(cap ** 2 - h_cap ** 2, 25.0)) * 0.99
         r_bas = r_poignet if manche > 0.75 else r_coude

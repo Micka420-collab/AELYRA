@@ -136,25 +136,14 @@ def gestes(carrures, noms, corps, prises, sortie, n=3) -> dict:
 
 
 # ---- ce qui sert à tous ------------------------------------------------------------------------------------------
-def image_poils(mh, T=2048) -> np.ndarray:
-    """Atlas des mèches ; les cils du corps CC0 occupent la bande du bas."""
-    from . import cheveux as C
-    a = C.atlas(T)
-    m = cv2.imread(str(Path(mh) / "eyelashes/eyelashes02/eyelashes02.png"), cv2.IMREAD_UNCHANGED)
-    b = T - int(T * C.V_MECHES)
-    c = cv2.resize(m, (T // 4, b), interpolation=cv2.INTER_AREA)[..., 3] / 255.0
-    a[T - b:] = 0
-    a[T - b:, :T // 4] = np.dstack([c * 0 + .3, c * 0 + .5, c * 0 + .5, c])
-    return a
-
-
 def communs(mh, sortie) -> dict:
     """Atlas des poils et des yeux, puis neuf carreaux d'étoffe et de peau à empiler."""
+    from .cheveux import atlas
     from .habitant import image_yeux
     from .tissus import ETOFFES, carreau
     d = Path(sortie) / "communs"
     d.mkdir(parents=True, exist_ok=True)
-    _png(d / "T_Hab_Poils.png", image_poils(mh))
+    _png(d / "T_Hab_Poils.png", atlas(2048))
     _png(d / "T_Hab_Yeux.png", image_yeux(mh))
     r = {}
     for nom, e in sorted(ETOFFES.items(), key=lambda x: x[1].rang):

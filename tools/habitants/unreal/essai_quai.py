@@ -84,6 +84,7 @@ class Essai:
         with open(os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir()), "Orea", "Habitants", "Habitants.json"), encoding="utf-8") as f:
             fiche = json.load(f)
         P = orea_foule.Partition.lit(os.path.join(JEU, "orea_foule_fete_epique.json"))
+        self.importes = [i for i in P.ids if i in fiche["personnes"]]
         for k, i in enumerate(P.ids):
             if i not in fiche["personnes"]:
                 self.r["notes"].append("pas importé : " + i)
@@ -105,6 +106,17 @@ class Essai:
             a.set_actor_label(f"Hab_Borne_{k}")
         if not self.poses:
             raise RuntimeError("aucun habitant importé : faire d'abord l'étape 2")
+
+    def reliefs(self):
+        """Les cartes de relief des six essais ont le vert à l'envers : creux et bosses s'y éclairent par le bas. L'éditeur les retourne."""
+        n = 0
+        for i in self.importes:
+            for p in ("Etoffe", "Peau"):
+                t = u.load_asset(f"/Game/Orea/Habitants/Personnes/{i}/T_Hab_{i}_{p}_N")
+                if t is not None and t.get_editor_property("flip_green_channel") is not True:
+                    t.set_editor_property("flip_green_channel", True)
+                    n += 1
+        self.r["reliefs_retournes"] = n
 
     def enleve(self):
         for a in self.poses:
@@ -366,6 +378,7 @@ class Essai:
         self.debut = time.monotonic()
         try:
             self.pose()
+            self.reliefs()
             jeu.install()
             self.poignee = u.register_slate_post_tick_callback(self.image)
             self.perf.set_editor_property(FREIN, False)

@@ -71,9 +71,9 @@ def _allege(m: Morceau, erreur: float, poids_n: float) -> Morceau:
 def _bandes(m: Morceau, il, garde, rangs: int) -> np.ndarray:
     """Chaque bande de cheveux réduite à `rangs` rangs de deux points, du même côté que l'original."""
     i = np.flatnonzero(garde[il])
-    g = np.round(m.c[i, 1] * 1024).astype(np.int64)
+    g = np.round(m.uv1[i, 0] * 1024).astype(np.int64)          # de la racine à la pointe
     i = i[np.lexsort((i, g, il[i]))]
-    g, c = np.round(m.c[i, 1] * 1024).astype(np.int64), il[i]
+    g, c = np.round(m.uv1[i, 0] * 1024).astype(np.int64), il[i]
     neuf = np.r_[True, (c[1:] != c[:-1]) | (g[1:] != g[:-1])]
     deb = np.flatnonzero(neuf)
     fin = np.r_[deb[1:], len(i)] - 1
@@ -107,7 +107,7 @@ def _meches(m: Morceau, part: float, large: float, graine: int, erreur: float) -
     # largeur : chaque rang de la bande s'écarte de son milieu
     v = m.v.copy()
     i = np.flatnonzero(garde[il])
-    cle = il[i].astype(np.int64) * 4096 + np.round(m.c[i, 1] * 1024).astype(np.int64)
+    cle = il[i].astype(np.int64) * 4096 + np.round(m.uv1[i, 0] * 1024).astype(np.int64)
     _, inv = np.unique(cle, return_inverse=True)
     n = np.bincount(inv)
     mil = np.column_stack([np.bincount(inv, v[i, k]) for k in range(3)]) / n[:, None]
@@ -136,6 +136,9 @@ def niveau(h: Habitant, k: int) -> dict[str, Morceau]:
             dents = m.c[:, 2] > 0.5
             t = m.t if z.dents else m.t[~dents[m.t].any(1)]
             m = _allege(Morceau(m.v, m.n, m.uv, m.uv1, m.c, m.w, t, m.forme).compact(), z.yeux, 0.1)
+        elif nom == "garnitures":                               # boucles, boutons et cordons restent au deuxième niveau ; les coutures, non
+            t = m.t[(m.uv1[m.t, 0] > 0.5).all(1)] if k == 1 else m.t[:0]
+            m = Morceau(m.v, m.n, m.uv, m.uv1, m.c, m.w, t, m.forme)
         else:
             cils = m.c[:, 2] < 0.5
             t = m.t if z.cils else m.t[~cils[m.t].any(1)]

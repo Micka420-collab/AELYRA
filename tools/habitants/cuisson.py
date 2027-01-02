@@ -8,11 +8,12 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 
 from .champ import normales
-from .maille import Couche, Morceau, aretes_libres, balaye, courbure, interpole, leger, proche, range_rectangles, replie, tangentes
+from .maille import Couche, Morceau, aire_plane, aretes_libres, balaye, courbure, interpole, leger, proche, range_formes, range_rectangles, replie, tangentes
 from .squelette import unitaire
 from .tissus import ETOFFES
 
 BOUE = np.array([0.105, 0.080, 0.058])
+VERS_BAS = np.array([1.0, -1.0, 1.0])       # les calculs montent avec v ; une carte DirectX descend avec les lignes de l'image
 
 
 def srgb(x):
@@ -173,11 +174,10 @@ def _distance(forme, pts, aretes, ech):
 
 
 # ---- étoffes ----------------------------------------------------------------------------------------------------------
-def cuit_etoffes(couches: list[Couche], T=2048, erreur=0.10, normale=0.55, marge_vue=3.5, graine=0, salissure=1.0):
-    """Allège, range et cuit toutes les pièces portées. Renvoie (Morceau, Atlas)."""
-    g = np.random.default_rng(graine)
-    pieces = []
-    for c in couches:
+def allege(couches: list[Couche], erreur=0.10, normale=0.55, marge_vue=3.5) -> dict:
+    """Ce qui se voit de chaque couche : rang → (couche, normales, triangles vus, triangles allégés)."""
+    pieces = {}
+    for i, c in enumerate(couches):
         n = normales(c.x, c.ts)
         vu = proche(c.x, c.vu, marge_vue) if c.vu is not None else np.ones(len(c.x), bool)
         if c.cache is not None:
@@ -185,7 +185,14 @@ def cuit_etoffes(couches: list[Couche], T=2048, erreur=0.10, normale=0.55, marge
         tri = vu[c.ts].any(1)
         if not tri.any():
             continue
-        pieces.append((c, n, tri, leger(c, n, erreur, normale, tri)))
+        pieces[i] = (c, n, tri, leger(c, n, erreur, normale, tri))
+    return pieces
+
+
+def cuit_etoffes(pieces: dict, T=2048, graine=0, salissure=1.0):
+    """Range et cuit toutes les pièces portées, telles que `allege` les rend. Renvoie (Morceau, Atlas)."""
+    g = np.random.default_rng(graine)
+    pieces = list(pieces.values())
     # îlots et rangement
     ilots = []
     for k, (c, n, tri, tl) in enumerate(pieces):
@@ -314,7 +321,7 @@ def cuit_etoffes(couches: list[Couche], T=2048, erreur=0.10, normale=0.55, marge
             met[m] = metal * 1.0
         coul[m], rug[m] = b, r
     orm = np.dstack([jour, np.clip(rug, 0.05, 1), met])
-    atlas = Atlas(_etale(np.clip(coul, 0, 1), plein), unitaire(_etale(nt, plein)), _etale(orm, plein), ech)
+    atlas = Atlas(_etale(np.clip(coul, 0, 1), plein), unitaire(_etale(nt, plein)) * VERS_BAS, _etale(orm, plein), ech)
     # maillage
     M = None
     for k, (c, n, tri, t) in enumerate(pieces):
@@ -346,14 +353,23 @@ class Traits:
     force: float = 0.85
 
 
-def _trace(traits: Traits, x, px, t, W, H, graine):
-    """Dessine les poils dans l'image dépliée. Renvoie (couverture, nuance)."""
+@dataclass
+class Grains:
+    """Petites taches rondes : rousseur, vieillesse, grains de beauté. Centres et rayons en cm ; `teinte` multiplie la peau."""
+    p: np.ndarray
+    r: np.ndarray
+    teinte: tuple
+    force: np.ndarray
+
+
+def _vers_image(p, x, px, t):
+    """Où tombent des points de la peau dans l'image dépliée : (pixels, cm → pixels (n, 2, 3), pixels par cm)."""
     from scipy.spatial import cKDTree
     c = x[t].mean(1)
-    _, k = cKDTree(c).query(traits.p, k=min(6, len(c)))
+    _, k = cKDTree(c).query(p, k=min(6, len(c)))
     a, b, e = x[t[k, 0]], x[t[k, 1]], x[t[k, 2]]
     n = np.cross(b - a, e - a)
-    w = traits.p[:, None] - a
+    w = p[:, None] - a
     j = np.stack([b - a, e - a], -1)                            # (n, k, 3, 2)
     inv = np.linalg.pinv(j, rcond=1e-4)
     uv = np.einsum("nkij,nkj->nki", inv, w)
@@ -363,10 +379,14 @@ def _trace(traits: Traits, x, px, t, W, H, graine):
     r = np.arange(len(m))
     k, inv = k[r, m], inv[r, m]
     q0, q1, q2 = px[t[k, 0]], px[t[k, 1]], px[t[k, 2]]
-    J = np.stack([q1 - q0, q2 - q0], -1) @ inv                  # cm → pixels
+    J = np.stack([q1 - q0, q2 - q0], -1) @ inv
+    return q0 + np.einsum("nij,nj->ni", J, p - x[t[k, 0]]), J, float(np.median(np.linalg.norm(J, axis=(1, 2)))) / np.sqrt(2)
+
+
+def _trace(traits: Traits, x, px, t, W, H, graine):
+    """Dessine les poils dans l'image dépliée. Renvoie (couverture, nuance)."""
+    o, J, ech = _vers_image(traits.p, x, px, t)
     d = np.einsum("nij,nj->ni", J, traits.d)
-    o = q0 + np.einsum("nij,nj->ni", J, traits.p - x[t[k, 0]])
-    ech = float(np.median(np.linalg.norm(J, axis=(1, 2)))) / np.sqrt(2)
     l = np.linalg.norm(d, axis=1, keepdims=True)
     d = d / np.maximum(l, 1e-6) * np.minimum(l, 1.6 * ech) * traits.l[:, None]
     g = np.random.default_rng(graine)
@@ -385,6 +405,23 @@ def _trace(traits: Traits, x, px, t, W, H, graine):
     return al, np.clip(nu / np.maximum(al, 0.05), 0, 1)
 
 
+def _seme(grains: Grains, x, px, t, W, H, graine) -> np.ndarray:
+    """Couverture (H, W) des taches rondes, aux bords un peu irréguliers."""
+    o, _, ech = _vers_image(grains.p, x, px, t)
+    g, S, al = np.random.default_rng(graine), 2, np.zeros((H * 2, W * 2), np.float32)
+    for c, r, f in zip(o, grains.r * ech * S, grains.force):
+        for _ in range(3):
+            q = np.round((c * S + g.normal(0, 0.28 * r, 2)) * 16).astype(int)
+            m = max(int(round(r * g.uniform(0.62, 0.95) * 16)), 8)
+            x0, y0 = max(int(c[0] * S - 2 * r - 4), 0), max(int(c[1] * S - 2 * r - 4), 0)
+            bout = al[y0:int(c[1] * S + 2 * r + 5), x0:int(c[0] * S + 2 * r + 5)]
+            if bout.size:
+                z = np.zeros_like(bout)
+                cv2.circle(z, tuple((q - [x0 * 16, y0 * 16]).tolist()), m, float(f), -1, cv2.LINE_AA, 4)
+                np.maximum(bout, z, out=bout)
+    return gaussian_filter(cv2.resize(al, (W, H), interpolation=cv2.INTER_AREA), 0.6)
+
+
 @dataclass
 class Peinture:
     """Ce qu'on ajoute à la peau : ombre des cheveux, de la barbe, rougeurs, saleté. Par sommet du corps."""
@@ -397,6 +434,11 @@ class Peinture:
     traits: tuple = ()
     taches: tuple = ()            # (par sommet 0-1, teinte, force) : fusain, farine, encre
     bas: tuple | None = None      # (par sommet 0-1, teinte) : bas tricotés sous une robe
+    grains: tuple = ()
+    rides: tuple = ()             # (Traits, creux) : la couleur s'assombrit au fond, le relief suit
+    paupieres: np.ndarray | None = None      # où effacer le maquillage de la photo
+    finesse: np.ndarray | None = None        # finesse voulue de l'image, par sommet : le visage et les mains d'abord
+    mains: object = None                     # retouche calculée en trois dimensions (voir mains.py)
 
 
 def _teint(c, plein):
@@ -409,7 +451,7 @@ def _teint(c, plein):
     b = g * max(med[1] / med[2] / vb, 1.0) ** 0.7
     k = np.array([1.0, g, b])
     apres = float((med * k) @ [0.2126, 0.7152, 0.0722])
-    return c * k * (max(lum, 0.048) / apres)                      # aucune peau ne renvoie moins de 4 à 5 % de la lumière
+    return c * k * ((lum if lum > 0.13 else 0.5 * lum + 0.065) / apres)      # mesurées, les peaux les plus sombres renvoient 7 à 9 % de la lumière
 
 
 def cuit_peau(v, n, f, fuv, vt, garde, source, peinture: Peinture, jour, W=1024, H=2048, graine=0, rouge=None):
@@ -430,12 +472,24 @@ def cuit_peau(v, n, f, fuv, vt, garde, source, peinture: Peinture, jour, W=1024,
     il = _composantes(len(u), t)
     ids = np.unique(il)
     boite = [(spx[il == i].min(0), spx[il == i].max(0)) for i in ids]
-    ech, pos, tour = range_rectangles(np.array([b - a for a, b in boite]), W, H, marge=5)
+    f_ = np.ones(len(ids))
+    if peinture.finesse is not None:                            # chaque îlot reçoit la finesse que son morceau de corps mérite
+        x3 = v[coins]
+        a3 = 0.5 * np.linalg.norm(np.cross(x3[t[:, 1]] - x3[t[:, 0]], x3[t[:, 2]] - x3[t[:, 0]]), axis=1)
+        a2 = aire_plane(spx, t)
+        k_ = np.searchsorted(ids, il[t[:, 0]])
+        som = lambda q: np.bincount(k_, q, len(ids))
+        f_ = som(a3 * peinture.finesse[coins][t].mean(1)) / np.maximum(som(a3), 1e-6) / np.sqrt(np.maximum(som(a2), 1e-3) / np.maximum(som(a3), 1e-6))
+    ilots = []
+    for i, (a, _), q in zip(ids, boite, f_):
+        m = np.flatnonzero(il == i)
+        rang = np.zeros(len(il), int)
+        rang[m] = np.arange(len(m))
+        ilots.append(((spx[m] - a) * q, rang[t[il[t[:, 0]] == i]]))
+    ech, places = range_formes(ilots, W, H)
     px = np.zeros_like(spx)
-    for i, (a, b), p, r in zip(ids, boite, pos, tour):
-        m = il == i
-        d = spx[m] - a
-        px[m] = (np.column_stack([(b - a)[1] - d[:, 1], d[:, 0]]) if r else d) * ech + p
+    for i, p in zip(ids, places):
+        px[il == i] = p
     tri, bar = balaye(px, t, W, H, 2.0)
     plein = tri >= 0
     sm = np.zeros((H, W, 2), np.float32)
@@ -449,18 +503,29 @@ def cuit_peau(v, n, f, fuv, vt, garde, source, peinture: Peinture, jour, W=1024,
     fin, moyen = _bruit(g, (H, W), 2.0), _bruit(g, (H, W), 14)
     # grain de peau : les petits creux de la photo deviennent du relief
     rel = gaussian_filter(lum, 0.7) - gaussian_filter(lum, 6.0)
-    rel = np.clip(rel / (gaussian_filter(lum, 20) + 1e-3), -0.16, 0.16)
+    rel = rel / (gaussian_filter(lum, 20) + 1e-3)
+    rel = np.clip(rel * min(1.0, 0.026 / max(float(rel[plein].std()), 1e-4)), -0.12, 0.12)      # une photo plus bruitée ne fait pas une peau de cuir
+    if peinture.paupieres is not None:
+        m = np.clip(lit(peinture.paupieres), 0, 1)[..., None]
+        bas_ = np.dstack([gaussian_filter(c[..., k], 7) for k in range(3)])
+        c = c * (1 + m * (np.clip(np.median(c[plein], axis=0) * 0.97 / np.maximum(bas_, 1e-4), 0.85, 2.0) - 1))
+    creux = np.zeros((H, W))
+    for z, (tr, f) in enumerate(peinture.rides):
+        al, nu = _trace(tr, v[coins], px, t, W, H, graine + 7 * z)
+        creux = np.maximum(creux, gaussian_filter(al * (0.55 + 0.45 * nu), 1.1) * f * plein)
+    rel = rel - 0.20 * creux
     che, bar_ = lit(peinture.cheveux), lit(peinture.barbe)
     masque = np.clip(che + bar_, 0, 1)
-    gy, gx = np.gradient(rel * (1 - 0.7 * masque) * 2.4 + 0.012 * fin)
-    nt = np.dstack([-gx, gy, np.ones((H, W))])
-    nt = unitaire(nt)
     pt = np.array(peinture.teinte)
-    k = np.clip(che * (0.62 + 0.10 * fin + 0.05 * moyen), 0, 0.86)[..., None]
-    c = c * (1 - k) + (0.30 * c + 0.55 * pt) * k
+    k = np.clip(che * (0.78 + 0.10 * fin + 0.05 * moyen), 0, 0.94)[..., None]
+    c = c * (1 - k) + (0.14 * c + 0.70 * pt) * k
     if peinture.force_barbe > 0:
         k = np.clip(bar_ * peinture.force_barbe * (0.75 + 0.28 * fin), 0, 0.85)[..., None]
         c = c * (1 - k) + (0.35 * c + 0.45 * pt) * k
+    c = c * (1 - creux[..., None] * np.array([0.20, 0.34, 0.38]))
+    for z, gr in enumerate(peinture.grains):
+        al = (_seme(gr, v[coins], px, t, W, H, graine + 13 * z) * plein)[..., None]
+        c = c * (1 - al * (1 - np.array(gr.teinte)))
     poil_ = np.zeros((H, W))
     for z, tr in enumerate(peinture.traits):
         al, nu = _trace(tr, v[coins], px, t, W, H, graine + 31 * z)
@@ -485,7 +550,14 @@ def cuit_peau(v, n, f, fuv, vt, garde, source, peinture: Peinture, jour, W=1024,
         c = c * (1 - k) + np.array(peinture.bas[1]) * (1 + 0.10 * fin + 0.10 * moyen)[..., None] * k
     jr = lit(jour)
     jr[~plein] = 1
+    rel = rel * (1 - 0.7 * masque)
+    rug = np.clip(0.50 - 0.5 * rel + 0.04 * moyen + 0.12 * np.maximum(masque, poil_), 0.3, 0.9)
+    if peinture.mains is not None:
+        champ3 = lambda q: (lambda r: (r.__setitem__(plein, interpole(np.asarray(q, float)[coins], t, tri, bar, plein)), r)[1])(np.zeros((H, W, 3)))
+        c, rel, rug = peinture.mains(champ3(v), unitaire(champ3(n) + 1e-9), plein, lit, c, rel, rug)
+    gy, gx = np.gradient(rel * 2.4 + 0.012 * fin)
+    nt = unitaire(np.dstack([-gx, gy, np.ones((H, W))]))
     c = c * (0.72 + 0.28 * jr)[..., None]
-    rug = np.clip(0.50 - 0.5 * rel + 0.04 * moyen + 0.12 * np.maximum(masque, poil_), 0.3, 0.9) * (1 - laine) + 0.88 * laine
-    atlas = Atlas(np.clip(c, 0, 1), _etale(nt, plein), _etale(np.dstack([jr, rug, np.zeros((H, W))]), plein), ech)
+    rug = rug * (1 - laine) + 0.88 * laine
+    atlas = Atlas(np.clip(c, 0, 1), _etale(nt, plein) * VERS_BAS, _etale(np.dstack([jr, rug, np.zeros((H, W))]), plein), ech)
     return coins, np.column_stack([px[:, 0] / W, 1 - px[:, 1] / H]), t, atlas

@@ -240,6 +240,77 @@ def replie(c: Couche, n, t, profond=1.1):
 
 
 # ---- rangement du dépliage ------------------------------------------------------------------------------------------
+def aire_plane(p, t) -> np.ndarray:
+    """Aire des triangles d'un plan."""
+    a, b = p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]
+    return 0.5 * np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
+
+
+def range_formes(ilots, W: int, H: int, marge: int = 4, cel: int = 8, essais: int = 9):
+    """Emboîte des îlots selon leur vraie silhouette, pas selon leur rectangle : une main se glisse contre un front.
+
+    `ilots` : (points (n, 2) partant de zéro, triangles) ; renvoie (échelle, pixels de chaque îlot).
+    """
+    import cv2
+    w, h = W // cel, H // cel
+    boites = np.array([p.max(0) for p, _ in ilots])
+    aires = np.array([aire_plane(p, t).sum() for p, t in ilots])
+    ordre = np.argsort(-aires - 0.35 * boites.prod(1))
+
+    def silhouette(i, ech):
+        p, t = ilots[i]
+        q = p * ech + marge
+        m = np.zeros((int((boites[i, 1] * ech + 2 * marge) // cel) + 1, int((boites[i, 0] * ech + 2 * marge) // cel) + 1), np.uint8)
+        k = np.round(q / cel * 16 - 8).astype(np.int32)
+        for s in t:
+            cv2.fillConvexPoly(m, k[s], 1, cv2.LINE_8, 4)
+        n = 2 * int(np.ceil(marge / cel)) + 1
+        return cv2.dilate(m, np.ones((n, n), np.uint8))
+
+    def place(ech):
+        pris = np.zeros((h, w), np.float32)
+        r_ = [None] * len(ilots)
+        for i in ordre:
+            m, meilleur = silhouette(i, ech), None
+            for k in range(4):
+                r = np.rot90(m, k)                              # vers la gauche, image comprise
+                a, b = r.shape
+                if a > h or b > w:
+                    continue
+                gene = cv2.filter2D(pris, cv2.CV_32F, r.astype(np.float32), anchor=(0, 0), borderType=cv2.BORDER_CONSTANT)[:h - a + 1, :w - b + 1]
+                y, x = np.nonzero(gene < 0.5)
+                if len(y):
+                    j = int(np.argmin(y * 1000 + x))
+                    note = (y[j] + a, y[j], x[j])
+                    if meilleur is None or note < meilleur[0]:
+                        meilleur = note, k, y[j], x[j], r
+            if meilleur is None:
+                return None
+            _, k, y, x, r = meilleur
+            pris[y:y + r.shape[0], x:x + r.shape[1]] = np.maximum(pris[y:y + r.shape[0], x:x + r.shape[1]], r)
+            r_[i] = tourne(ilots[i][0] * ech + marge, (m.shape[1] * cel, m.shape[0] * cel), k) + [x * cel, y * cel]
+        return r_
+
+    haut = np.sqrt(0.92 * W * H / max(aires.sum(), 1e-9))
+    bas, bon = 0.45 * haut, None
+    for _ in range(essais):
+        m = 0.5 * (bas + haut)
+        r = place(m)
+        if r is None:
+            haut = m
+        else:
+            bas, bon = m, (m, r)
+    if bon is None:
+        raise ValueError("les îlots ne tiennent pas dans l'image")
+    return bon
+
+
+def tourne(d, boite, k) -> np.ndarray:
+    """Coordonnées `d` d'un îlot de taille `boite` après `k` quarts de tour, comme `np.rot90` sur l'image."""
+    x, y = d[:, 0], d[:, 1]
+    return np.column_stack([(x, y), (y, boite[0] - x), (boite[0] - x, boite[1] - y), (boite[1] - y, x)][k])
+
+
 def range_rectangles(tailles: np.ndarray, W: int, H: int, marge: int = 6, essais=26):
     """Place des rectangles (cm) dans W × H pixels : (px par cm, positions, tournés). Ligne d'horizon, du plus haut au plus bas."""
     def place(ech):
