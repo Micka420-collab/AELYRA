@@ -39,6 +39,7 @@ RAMBARDE=((-18420.,1816.),(-11780.,1850.))
 # Ce que la pluie peut toucher : tout le quai et les toits de ses maisons, relevés tous les PAS_ABRI centimètres.
 ZONE=((-18800.,-2400.,7208.),(-11400.,2100.,10208.))
 PAS_ABRI=12.5
+GARDE_ABRI=40.        # cm au-dessus d'un pavé : plus bas, ce que la pluie touche est une caisse, pas un toit
 PLAT=4.              # cm d'écart entre voisins au-delà desquels une gouttelette flotterait
 # Repères des trois foyers, sous les blasons des cheminées. L'éditeur les remplace par la flamme mesurée.
 FOYERS={'MaisonBrume':(-16726.,-1660.,7850.),'MaisonBraise':(-15546.,-1757.,7850.),
@@ -264,6 +265,22 @@ float4 toit=Texture2DSampleLevel(Abri,AbriSampler,lu,0.);
 float touche=@Z0+(toit.r*65280.+toit.g*255.)*(@DZ/65535.);
 '''
 
+# Part de ciel au-dessus d'un pavé, pour le matériau que maree.py construit : 1 dehors, 0 sous un toit ou un auvent.
+# Les quatre mesures voisines se mêlent, sinon le bord sec suivrait les carreaux du relevé.
+A_DECOUVERT='''
+float2 p=(W.xy-float2(@X0,@Y0))/@PAS-.5;
+float2 q=floor(p);
+float2 f=p-q;
+float ouvert=0.;
+'''+''.join('''
+float2 lu#=(q+float2(@COIN))*@PAS/float2(@DX,@DY);
+float4 toit#=Texture2DSampleLevel(Abri,AbriSampler,lu#,0.);
+float haut#=@Z0+(toit#.r*65280.+toit#.g*255.)*(@DZ/65535.);
+float mesure#=step(abs(lu#.x-.5),.5)*step(abs(lu#.y-.5),.5);
+ouvert=ouvert+@PART*(1.-mesure#*step(W.z+@GARDE,haut#));
+'''.replace('#',str(i)).replace('@COIN',coin).replace('@PART',part) for i,(coin,part) in enumerate((
+    ('.5,.5','(1.-f.x)*(1.-f.y)'),('1.5,.5','f.x*(1.-f.y)'),('.5,1.5','(1.-f.x)*f.y'),('1.5,1.5','f.x*f.y'))))+'return ouvert;'
+
 # La pluie suit la caméra et ne se répète jamais : chaque chute change de place. G.y vaut 0 pour un filet seul et
 # proche, 1 pour une nappe de quatorze filets, à plus de quatre mètres. Un filet mesure ce qu'une goutte parcourt en
 # un trente-cinquième de seconde. Il ne descend jamais sous un pixel de large : il pâlit à la place.
@@ -375,16 +392,21 @@ EFFETS={
 DUREE=.70            # la même que dans orea_ambiance.py
 
 
+def remplir(texte):
+    """Met les mesures du quai à la place des repères « @ » d'une formule."""
+    (x0,y0,z0),(x1,y1,z1)=ZONE
+    for cle,v in (('@DEMI',DEMI),('@SOL',SOL),('@DUREE',DUREE),('@X0',x0),('@Y0',y0),('@Z0',z0),('@DX',x1-x0),
+                  ('@DY',y1-y0),('@DZ',z1-z0),('@PAS',PAS_ABRI),('@GARDE',GARDE_ABRI)):texte=texte.replace(cle,repr(float(v)))
+    if '@' in texte:raise ValueError('Repère non remplacé : '+texte[texte.index('@'):][:12])
+    return texte.strip()
+
+
 def formule(nom,sortie):
     """Texte HLSL complet d'un effet : 'mouvement', 'etat', 'alpha' ou 'couleur'."""
     e=EFFETS[nom]
     texte={'mouvement':TETE+e['corps']+FACE+e['pose']+POSE,'etat':TETE+e['corps']+ETAT,
            'alpha':e['alpha'],'couleur':e['couleur']}[sortie]
-    (x0,y0,z0),(x1,y1,z1)=ZONE
-    for cle,v in (('@DEMI',DEMI),('@SOL',SOL),('@DUREE',DUREE),('@X0',x0),('@Y0',y0),('@Z0',z0),('@DX',x1-x0),
-                  ('@DY',y1-y0),('@DZ',z1-z0)):texte=texte.replace(cle,repr(float(v)))
-    if '@' in texte:raise ValueError('Repère non remplacé '+nom)
-    return texte.strip()
+    return remplir(texte)
 
 
 def entrees(nom,sortie):

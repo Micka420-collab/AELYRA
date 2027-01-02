@@ -583,6 +583,27 @@ class Releve(unittest.TestCase):
         octets=bytes(random.Random(4).randrange(256) for _ in range(4*7*5))
         self.assertEqual(lire_png(ed.png(7,5,octets)),(7,5,octets))
 
+    def test_le_pave_reste_sec_sous_un_toit(self):
+        """Ronds et flaques s'arrêtent au bord de l'auvent, en un fondu d'un carreau du relevé."""
+        code=traduire(ed.remplir(ed.A_DECOUVERT))
+        def ouvert(x,y,z=ed.SOL):
+            ici=dict(W=Vec(x,y,z),Abri=RELIEF,AbriSampler=None)
+            exec(code,dict(FONCTIONS,__builtins__={}),ici)
+            return ici['_rendu']
+        x0,x1,y0,y1,toit=AUVENT
+        milieu=(y0+y1)/2.
+        self.assertEqual([ouvert((x0+x1)/2.,milieu),ouvert(x0+20.,milieu),ouvert((x0+x1)/2.,y1-20.)],[0.]*3)
+        for p in ((x0-20.,milieu),(x1+20.,milieu),((x0+x1)/2.,y1+20.),(-15600.,-222.),(-15000.,MER+50.),(-25000.,0.),(-15000.,9000.)):
+            self.assertAlmostEqual(ouvert(*p),1.,msg=p)
+        # Le dessus de l'auvent est sous le ciel, le dessous d'un étal ne l'est pas.
+        self.assertAlmostEqual(ouvert((x0+x1)/2.,milieu,toit),1.)
+        self.assertEqual(ouvert((ETAL[0]+ETAL[1])/2.,80.),0.)
+        bord=[ouvert(x0-20.+i,milieu) for i in range(41)]
+        self.assertEqual(bord,sorted(bord,reverse=True))
+        entre=[v for v in bord if .001<v<.999]
+        self.assertTrue(8<=len(entre)<=14,len(entre))
+        self.assertTrue(all(abs(a-b)<.1 for a,b in zip(bord,bord[1:])),'pas de marche nette')
+
 
 class Maillages(unittest.TestCase):
     def test_fichier_relu(self):
