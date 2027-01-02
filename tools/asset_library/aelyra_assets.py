@@ -20,6 +20,9 @@ from urllib.error import HTTPError
 from urllib.parse import quote, unquote, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # l'outil est aussi chargé depuis d'autres dossiers
+import qualite  # noqa: E402
+
 DEPOT = Path(__file__).resolve().parents[2]
 CATEGORIES = {
     'Textures & Materials': 'textures-materials',
@@ -65,6 +68,7 @@ MAX_FICHIER = 128 * 1024**2
 MAX_RESSOURCE = 512 * 1024**2
 MAX_INDEX = 32 * 1024**2
 RESERVES = {'con', 'prn', 'aux', 'nul', *(f'com{i}' for i in range(1, 10)), *(f'lpt{i}' for i in range(1, 10))}
+ADRESSE = 'AELYRA_BIBLIOTHEQUE'  # variable d'environnement : où lire la bibliothèque publiée, hors du dépôt public
 CREDIT = '_CREDIT.txt'  # posé par recuperer à côté des fichiers rendus : nom réservé
 # Fichiers que Windows ou macOS créent seuls dans un partage ouvert, et dossier système d'un disque Linux.
 BRUIT = {'thumbs.db', 'desktop.ini', '.ds_store'}
@@ -190,6 +194,18 @@ def charger(depot=DEPOT):
     for chemin in sorted((racine / 'fiches').glob('*.json')):
         fiches += lire_json(chemin.read_bytes())
     return licences, fiches
+
+
+def categorie(nom):
+    """Nom officiel d'une catégorie, donnée en français, en anglais ou par le nom de son fichier."""
+    for officiel, fichier in CATEGORIES.items():
+        if _plat(nom) in (_plat(officiel), fichier, _plat(qualite.FRANCAIS[officiel])):
+            return officiel
+    raise Erreur(f'catégorie inconnue {nom!r}. Choix : ' + ', '.join(qualite.FRANCAIS[c] for c in CATEGORIES))
+
+
+def regles_qualite(depot=DEPOT):
+    return lire_json((depot / 'assets/library/qualite.json').read_bytes())
 
 
 def _dans(hote, domaines):
@@ -372,6 +388,16 @@ def valider(depot=DEPOT):
         return sorted(erreurs)
     erreurs += _coherence(depot, vus)
     try:
+        regles = regles_qualite(depot)
+        mauvaises = qualite.controler_regles(regles, set(CATEGORIES), {f['id'] for f in fiches})
+    except (OSError, Erreur) as e:
+        mauvaises = [f'qualite.json : {e}']
+    erreurs += mauvaises
+    for f in fiches if not mauvaises else []:
+        b = qualite.bilan(regles, f)
+        if f['integration']['status'] == 'integre' and b['verdict'] == 'trop_basse':
+            erreurs.append(f'{f["id"]} : dans le jeu en {b["taille_k"]:g}K, sous la cible de {b["min_k"]}K')
+    try:
         lire_recus(depot, licences, fiches)
     except (Erreur, KeyError, TypeError, AttributeError) as e:
         erreurs.append(f'reçus : {e}')
@@ -444,7 +470,10 @@ def rechercher(fiches, texte='', **filtres):
     """Recherche sans accents ni casse. Tous les mots doivent être présents."""
     mots = _plat(texte).split()
     lus = {'categorie': lambda f: (f['category'], CATEGORIES[f['category']]), 'licence': lambda f: (f['license']['id'],),
-           'validation': lambda f: (f['validation']['status'],), 'integration': lambda f: (f['integration']['status'],)}
+           'validation': lambda f: (f['validation']['status'],), 'integration': lambda f: (f['integration']['status'],),
+           'classe': lambda f: ((f.get('target') or {}).get('classe'),)}
+    if filtres.get('categorie'):
+        filtres['categorie'] = categorie(filtres['categorie'])
     return [f for f in fiches
             if all(not v or v in lus[k](f) for k, v in filtres.items())
             and all(m in _plat(' '.join(str(f[c]) for c in ('id', 'name', 'category', 'author', 'use', 'notes'))) for m in mots)]
@@ -461,6 +490,11 @@ def publiable(fiche, licences):
         return False
     return (fiche['license']['verified'] is True and l['commercial_use'] is True and l['redistribution'] == 'libre'
             and not fiche['ai']['generated'] and fiche['validation']['status'] in AVEC_LICENCE)
+
+
+def viser(regles, fiches):
+    """Ajoute à chaque fiche sa cible de texture, calculée et jamais recopiée dans les fiches."""
+    return [dict(f, target=qualite.cible(regles, f)) for f in fiches]
 
 
 def controler_recu(recu, par_id, licences):
@@ -747,7 +781,7 @@ def preparer(stock, depot=DEPOT):
     # Les crédits comptent dans l'empreinte : une retouche de leur texte donne une nouvelle version.
     index = ecrire_json(dict(schema=2, credits=hashlib.sha256(credits).hexdigest(), licences=list(licences.values()), resources=[
         dict(f, files=[{k: x[k] for k in ('name', 'bytes', 'sha256')} for x in recus.get(f['id'], {}).get('files', [])])
-        for f in sorted(fiches, key=lambda f: f['id'])]))
+        for f in viser(regles_qualite(depot), sorted(fiches, key=lambda f: f['id']))]))
     return hashlib.sha256(index).hexdigest(), index, credits, sources
 
 
@@ -1030,6 +1064,30 @@ class Lecteur:
         return base
 
 
+# --- Qualité ---------------------------------------------------------------------------------------
+def bilan_qualite(regles, fiches, stock=None):
+    racine = Path(stock).resolve(strict=True) if stock else None
+    mesures = {}
+    for f in fiches if racine else []:
+        base = sans_lien(racine, dossier_stock(racine, f))
+        if base.is_dir():
+            mesures[f['id']] = qualite.mesuree(base)
+    return [qualite.bilan(regles, f, mesures.get(f['id'])) for f in fiches]
+
+
+def tableau_qualite(bilans, details):
+    lignes = ['| Catégorie | Fiches | Conformes | Trop basses | Trop hautes | À mesurer | Sans cible |', '|---|---|---|---|---|---|---|']
+    for c in CATEGORIES:
+        siens = [b['verdict'] for b in bilans if b['categorie'] == c]
+        if siens:
+            lignes.append(f'| {qualite.FRANCAIS[c]} | {len(siens)} | ' + ' | '.join(str(siens.count(v)) for v in qualite.VERDICTS) + ' |')
+    for b in details:
+        taille = 'taille inconnue' if b['taille_k'] is None else f'{b["taille_k"]:g}K, lu dans {"les fichiers" if b["source"] == "fichiers" else "la fiche"}'
+        but = f', cible {b["min_k"]}K à {b["max_k"]}K' if b['classe'] else ''
+        lignes.append(f'{b["id"]} : {taille}{but}' + (f', existe en {b["disponible_k"]:g}K' if b['disponible_k'] else ''))
+    return '\n'.join(lignes)
+
+
 # --- Commandes -------------------------------------------------------------------------------------
 def main(argv=None):
     for flux in (sys.stdout, sys.stderr):
@@ -1041,9 +1099,13 @@ def main(argv=None):
     s.add_parser('credits', help='Régénérer CREDITS.md')
     c = s.add_parser('chercher', help='Trouver des fiches')
     c.add_argument('texte', nargs='*')
-    for o in ('categorie', 'licence', 'validation', 'integration'):
+    for o in ('categorie', 'classe', 'licence', 'validation', 'integration'):
         c.add_argument('--' + o)
-    c.add_argument('--depuis', help='Adresse HTTPS ou dossier de la bibliothèque publiée')
+    c.add_argument('--depuis', default=os.environ.get(ADRESSE), help=f'Adresse HTTPS ou dossier de la bibliothèque publiée. Par défaut, {ADRESSE}, sinon les fiches du dépôt')
+    c.add_argument('--json', action='store_true')
+    c = s.add_parser('qualite', help='Comparer la taille des textures aux cibles du projet')
+    c.add_argument('--stock', type=Path, help='Mesurer les fichiers de ce stock, au lieu de croire la fiche')
+    c.add_argument('--verdict', choices=qualite.VERDICTS)
     c.add_argument('--json', action='store_true')
     c = s.add_parser('acquerir', help='Télécharger des ressources Poly Haven et écrire leurs reçus')
     c.add_argument('ids', nargs='+')
@@ -1065,7 +1127,7 @@ def main(argv=None):
     c.add_argument('cible', type=Path)
     c = s.add_parser('recuperer', help='Copier une ressource publiée, empreintes vérifiées')
     c.add_argument('id')
-    c.add_argument('--depuis', required=True)
+    c.add_argument('--depuis', default=os.environ.get(ADRESSE), required=ADRESSE not in os.environ, help=f'Par défaut, la valeur de {ADRESSE}')
     c.add_argument('--dest', type=Path, required=True)
     c.add_argument('--version', help='Figer une version précise')
     o = p.parse_args(argv)
@@ -1080,14 +1142,19 @@ def main(argv=None):
         elif o.cmd == 'credits':
             ecrire_atomique(DEPOT / 'assets/library/CREDITS.md', rendre_credits(*charger()).encode())
         elif o.cmd == 'chercher':
-            fiches = Lecteur(o.depuis).index['resources'] if o.depuis else charger()[1]
-            trouvees = rechercher(fiches, ' '.join(o.texte), categorie=o.categorie, licence=o.licence,
+            fiches = Lecteur(o.depuis).index['resources'] if o.depuis else viser(regles_qualite(), charger()[1])
+            trouvees = rechercher(fiches, ' '.join(o.texte), categorie=o.categorie, classe=o.classe, licence=o.licence,
                                   validation=o.validation, integration=o.integration)
             if o.json:
                 print(json.dumps(trouvees, ensure_ascii=False, indent=1))
             else:
                 for f in trouvees:
                     print(f'{f["id"]:34} {f["license"]["id"]:26} {f["validation"]["status"]:19} {f["name"]}')
+        elif o.cmd == 'qualite':
+            fiches = charger()[1]
+            bilans = bilan_qualite(regles_qualite(), fiches, o.stock)
+            choisis = [b for b in bilans if not o.verdict or b['verdict'] == o.verdict]
+            print(json.dumps(choisis, ensure_ascii=False, indent=1) if o.json else tableau_qualite(bilans, choisis if o.verdict else []))
         elif o.cmd == 'acquerir':
             for cle in o.ids:
                 print(acquerir(DEPOT, o.stock, cle))

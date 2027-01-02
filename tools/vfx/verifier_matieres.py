@@ -72,8 +72,12 @@ def compiler(choix=None, retouche=None):
 
 def main(choix=None):
     rendu = compiler(choix)
+    par_cause = {}  # une seule faute dans un fichier partagé refuse des dizaines de paires : la dire une fois
     for faute in rendu["fautes"]:
-        print("REFUSÉE", faute[:600])
+        paire, _, cause = faute.partition("\n")
+        par_cause.setdefault(cause[:600], []).append(paire)
+    for cause, paires in par_cause.items():
+        print("REFUSÉE", ", ".join(paires[:6]) + (f" et {len(paires) - 6} autres" if len(paires) > 6 else ""), cause, sep="\n")
     print(f"{rendu['paires']} paires forme et matière compilées, {len(rendu['fautes'])} refusées")
     if rendu["fautes"] or rendu.get("gl") or rendu["paires"] < 100:
         raise SystemExit(1)

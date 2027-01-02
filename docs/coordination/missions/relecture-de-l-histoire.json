@@ -1,0 +1,11 @@
+{
+  "mission": "La relecture de l'histoire et ses détails cachés",
+  "priorite": 4,
+  "responsable": "Relire et sublimer l'histoire d'AELYRA",
+  "etat": "En développement",
+  "visible": false,
+  "ailleurs": "pas encore sur GitHub",
+  "suite": [
+    "Envoyer au fil de l'histoire les scènes à réécrire."
+  ]
+}

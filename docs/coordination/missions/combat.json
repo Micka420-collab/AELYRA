@@ -1,0 +1,31 @@
+{
+  "mission": "Les classes et les règles du combat",
+  "priorite": 3,
+  "responsable": "Concevoir combat, élevage et guildes",
+  "etat": "Testé avec limitations",
+  "visible": false,
+  "preuves": [
+    {
+      "controle": "Combat validation"
+    },
+    {
+      "page": "docs/production/COMBAT.md",
+      "dit": "une référence en Python et un portage C++17"
+    }
+  ],
+  "limites": [
+    "Équilibre mesuré avec des joueurs artificiels, jamais avec de vraies personnes.",
+    "En duel, la hache bat encore l'épée neuf fois sur dix."
+  ],
+  "branche": "claude/project-thread-pkxqmx",
+  "suite": [
+    "Faire relire la PR 42 : donjons, première victoire, troc, mort et fusées de détresse."
+  ],
+  "dossiers": [
+    "native/combat",
+    "native/arena",
+    "tools/combat",
+    "tests/combat",
+    "docs/production/COMBAT.md"
+  ]
+}

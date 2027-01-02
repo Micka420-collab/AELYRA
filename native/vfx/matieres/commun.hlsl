@@ -5,6 +5,8 @@
 #define VFX_TEX(n) Texture2D n, SamplerState n##Sampler
 #define VFX_PASSE(n) n, n##Sampler
 #define VFX_LIRE(n, uv) n.Sample(n##Sampler, uv)
+#define VFX_LIRE_NIVEAU(n, uv, niveau) n.SampleLevel(n##Sampler, uv, niveau)
+#define VFX_LIRE_PENTES(n, uv, px, py) n.SampleGrad(n##Sampler, uv, px, py)
 
 static const float VFX_PI = 3.14159265;
 
@@ -24,6 +26,9 @@ float3 vfx_pivote(float3 p, float3 axe, float a) { // Rodrigues
     return p * c + cross(axe, p) * s + axe * dot(axe, p) * (1. - c);
 }
 
+// Un trait plus fin qu'un pixel clignote : il s'élargit jusqu'au pixel et perd autant de lumière. x, demie et pixel dans la même unité.
+float vfx_brin(float x, float demie, float pixel) { float l = max(demie, pixel * .62); return exp(-x * x / (l * l)) * demie / l; }
+
 // Largeur d'un croissant, 0 aux deux bouts, 1 au plus large, plus pleine vers la tête.
 float vfx_ventre(float u) { return saturate(pow(saturate(u), .95) * pow(saturate(1. - u), .32) * 1.78); }
 
@@ -31,6 +36,19 @@ float vfx_ventre(float u) { return saturate(pow(saturate(u), .95) * pow(saturate
 float3 vfx_teinte(float e, float3 encre, float3 teinte, float3 coeur) {
     float3 c = lerp(encre, teinte, vfx_lisse(.02, .42, e));
     return lerp(c, coeur, vfx_lisse(.55, 1.15, e));
+}
+
+// Lumière d'une matière chaude : elle rougeoie avant de dorer. Sans ce détour, un or qui s'éteint tourne au vert olive.
+float3 vfx_braise(float e, float3 teinte, float3 coeur) {
+    float3 c = lerp(teinte * float3(.90, .30, .10), teinte * float3(1.18, .80, .60), vfx_lisse(.04, .50, e));
+    return lerp(c, coeur, vfx_lisse(.55, 1.30, e));
+}
+
+// Roche d'après son ton (strates.png, clivage.png) : ardoise sombre, pierre, ocre, ivoire.
+float3 vfx_roche(float ton, float3 teinte, float3 encre) {
+    float3 c = lerp(encre * 1.2, teinte, vfx_lisse(.10, .50, ton));
+    c = lerp(c, teinte * float3(1.45, .92, .48), vfx_lisse(.40, .48, ton) * vfx_lisse(.66, .57, ton) * .50);
+    return lerp(c, teinte * .9 + float3(.26, .235, .19), vfx_lisse(.60, .92, ton));
 }
 
 // Position d'un grain lancé, freiné par l'air, qui rebondit une fois au sol. bas : vers le sol, dans le repère de la couche.
