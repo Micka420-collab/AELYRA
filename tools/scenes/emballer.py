@@ -52,7 +52,7 @@ def marques(fiche):
     sc, r = arrivee.Scene(fiche), []
     for nom, (_, jeu, fin) in sc.roles.items():
         vus = []
-        for t in (0., 20., 47., 53., 79., 91., 112.):
+        for t in sorted({0., 20., 47., 53., 79., 91., 112., *np.arange(0, fiche["duree"], .75)}):
             if fin and t >= fin:
                 break
             p = np.asarray(jeu(t)[0].get("ici", (0, 0, 0)), float)
@@ -123,8 +123,10 @@ def emballer(fiche, matieres, cuit, son, paquet):
          "sons": bandes(son, c["scene"], p / "sons"), "marques": marques(fiche), "photos": fiche["photos"]}
     r["empreinte"] = hashlib.sha256(json.dumps(r, sort_keys=True).encode()).hexdigest()
     (p / "scene.json").write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
-    for f in ("construire_scene.py", "capturer_scene.py"):
+    for f in ("construire_scene.py", "capturer_scene.py", "LISEZMOI.md"):
         shutil.copyfile(Path(__file__).parent / "unreal" / f, p / f)
+    shutil.copyfile(Path(son) / "CREDITS.md", p / "CREDITS.md")
+    (p / "etat.json").write_text(json.dumps({"scene": c["scene"], "empreinte": r["empreinte"], "faux_editeur": "onze essais réussis", "vrai_editeur": "jamais lancé"}, ensure_ascii=False, indent=1) + "\n", "utf-8")
     return r
 
 

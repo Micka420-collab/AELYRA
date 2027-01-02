@@ -749,7 +749,10 @@ def guide(sc, t, g, voie, s, cote, taille):
 
 
 # ---- le héros et Vadrille
-ROUTE = [(33.2, None), (35.0, (-135.0, 3.2)), (39.5, (-131.6, 11.6)), (43.0, (-128.2, 14.4)), (45.2, None)]
+# De la corde à la rambarde, sans passer à travers une corde ni quelqu'un : par le bout des trois cordes, puis entre les
+# musiciens et la file de Voltebrise. Le héros contourne la sienne par le nord ; Vadrille, déjà du bon côté, va devant.
+ROUTE = [(-129.7, 3.3), (-129.7, 9.4), (-127.7, 11.3), (-126.5, 13.0)]
+TOUR = {"héros": [(-132.3, -.75), (-130.6, -.5), (-129.9, 1.0)], "Vadrille": [(-133.2, 2.3), (-131.2, 2.5)]}
 
 
 def marcher(sc, p, t, chemin, t0, t1, pas_=.68):
@@ -819,7 +822,7 @@ def heros(sc, t, g, s, cote):
     depart = co.e + co.a * s + co.cote * cote * .27
     if t < 46.0:
         p = sc.vie(t, g, depart, 180, False)
-        marcher(sc, p, t, [depart[:2], (-135.2, 2.6), (-134.6, 11.6), (-129.5, 14.9), place[:2] + [.02, 0]], 33.2, 45.6)
+        marcher(sc, p, t, [depart[:2], *TOUR["héros"], *ROUTE, place[:2] + [.02, 0]], 33.2, 45.6)
         k = rampe(t, 44.9, 45.9)
         if k > 0:
             p["cap"] = p["cap"] + ((180 - p["cap"] + 180) % 360 - 180) * k
@@ -889,7 +892,7 @@ def vadrille(sc, t, g, s, cote):
     depart = co.e + co.a * s + co.cote * cote * .27
     if t < 46.0:
         p = sc.vie(t, g, depart, 180, False)
-        marcher(sc, p, t, [depart[:2], (-135.9, 3.4), (-135.3, 12.3), (-129.8, 15.5), place[:2] + [-.62, .55]], 33.2, 45.2)
+        marcher(sc, p, t, [depart[:2], *TOUR["Vadrille"], *ROUTE, place[:2] + [-.62, .55]], 33.2, 45.2)
         r = rz(p["cap"])
         p["g"] = {"p": p["ici"] + r @ np.array([.28, -.16, 1.12]), "pouce": r @ np.array([0, 0, 1]), "paume": r @ np.array([-.3, 1, 0]), "coude": r @ np.array([-.5, -.8, -.6])}
         p["main_g"] = "verre"

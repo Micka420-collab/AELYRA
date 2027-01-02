@@ -124,15 +124,15 @@
   ],
   "lignes": [
     {"ligne": "l01", "phrases": [[34.0, 41.0]]},
-    {"ligne": "l10", "phrases": [[49.6, 53.8], [51.4, 53.8]], "dit_par": "vadrille", "a_l_ecran": true},
+    {"ligne": "l10", "phrases": [[49.6, 53.8], [51.4, 53.8]], "dit_par": "Vadrille", "a_l_ecran": true},
     {"ligne": "l02", "phrases": [[56.6, 64.0], [58.6, 64.0], [80.5, 86.0]]},
     {"ligne": "l03", "phrases": [[90.0, 94.8], [91.2, 94.8], [92.4, 94.8]]},
-    {"ligne": "l04", "phrases": [[95.0, 96.4], [96.5, 97.6], [97.7, 100.0]], "dit_par": "seuillan", "a_l_ecran": true},
+    {"ligne": "l04", "phrases": [[95.0, 96.4], [96.5, 97.6], [97.7, 100.0]], "dit_par": "Seuillan", "a_l_ecran": true},
     {"ligne": "l05", "phrases": [[101.8, 105.0], [102.8, 105.0]]},
-    {"ligne": "l06", "phrases": [[106.0, 110.0]], "si": {"voie": "kwang"}},
-    {"ligne": "l07", "phrases": [[106.0, 110.0]], "si": {"voie": "yin"}},
-    {"ligne": "l08", "phrases": [[106.0, 110.0]], "si": {"voie": "voyageur"}},
-    {"ligne": "l09", "phrases": [[110.8, 115.0]], "dit_par": "alva", "a_l_ecran": true}
+    {"ligne": "l06", "phrases": [[106.0, 110.0]], "dit_par": "Toumandre", "si": {"voie": "kwang"}},
+    {"ligne": "l07", "phrases": [[106.0, 110.0]], "dit_par": "Voltebrise", "si": {"voie": "yin"}},
+    {"ligne": "l08", "phrases": [[106.0, 110.0]], "dit_par": "Arpemonde", "si": {"voie": "voyageur"}},
+    {"ligne": "l09", "phrases": [[110.8, 115.0]], "dit_par": "Lampyrelle", "a_l_ecran": true}
   ],
   "disparus": {
     "instant": 80.0,
