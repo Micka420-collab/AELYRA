@@ -262,7 +262,7 @@ Depuis qu’on parle à la neuvième lumière, la belle voix ne dort plus. Elle 
 - **Donnée par** : La Dernière Veilleuse, Lisière de la Fracture, dès la semaine 50
 - **Conditions** : niveau 22, quête précédente : Que garde-t-on ?
 - **Récompenses** : 98 or, Éclat d’Écho, Fil de Mémoire
-- **Secours** : La rencontre s’adapte à une seule personne. Les huit cités tiennent le couloir.
+- **Secours** : Marésonée t’accompagne après deux chutes. Les huit cités tiennent le couloir.
 - **En cas d’échec** : Une chute ramène au couloir des veilles. Quelqu’un a gardé ta place, et te la rend.
 - **Le journal se réécrit ensuite** : La belle voix était un coup frappé à une porte, il y a huit cents ans, et resté sans réponse. On lui a répondu. Au bout du couloir, il y a une deuxième porte, et des gens derrière, qui la tiennent fermée.
 
@@ -946,9 +946,9 @@ Dans la grande salle, un seul clou sert, sur cent. Gîtelain a ressorti la liste
 
 ### La dernière treizième marée
 
-Depuis la relève, la porte n’hésite plus. Sur les toits de Halmyre, les nacres se décrochent et ne repoussent pas. Bastingale arme le Passe-Houle une dernière fois. Après cette marée, il n’y en aura plus jamais.
+Depuis la relève, la porte n’hésite plus. Sur les toits de Halmyre, les nacres battent plus lentement à chaque marée. Bastingale arme le Passe-Houle une dernière fois : après celle-ci, il n’y en aura plus jamais.
 
-- **Donnée par** : Bastingale Fendécume, Quai des Marées, dès la semaine 49
+- **Donnée par** : Bastingale Fendécume, Quai des Marées, dès la semaine 52
 - **Conditions** : niveau 21, quête précédente : La treizième marée, Huit dans le ciel, neuf dans l’eau
 - **Récompenses** : 52 or, Éclat de jade × 2
 - **Secours** : Le Passe-Houle reste à quai jusqu’à la fin de l’année. La marée se rejoue en chronique.

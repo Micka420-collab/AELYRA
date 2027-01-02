@@ -1977,7 +1977,7 @@
       "min_level": 10,
       "group_min": 1,
       "kind": "side",
-      "objective": "Apprendre les règles de la Frontière des Sutures sans jamais poser ton gant.",
+      "objective": "Passer la Frontière des Sutures avec Estocandre, et apprendre quand ne pas poser ton gant.",
       "reward_items": [
         "repair_kit"
       ],

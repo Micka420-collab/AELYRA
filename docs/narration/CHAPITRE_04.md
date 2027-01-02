@@ -133,7 +133,7 @@ Vadrille dit que vous vous connaissez depuis toujours. Tu n’as que sa parole, 
 - **Lampyrelle** *(après « Écrire le nom de quelqu’un que tu as perdu »)* : Voilà le nom que tu avais perdu. Et à côté, un autre, énorme, effacé. Ce soir-là, tu en as perdu un deuxième.
 - **Lampyrelle** *(après « Laisser un blanc »)* : Tu avais laissé un blanc. Regarde qui écrivait à côté : des lettres énormes. Elles débordent dans ton blanc.
 - **Lampyrelle** *(après « Le ramener au phare dès ce soir »)* : Parle moins fort. Luciolin dort à l’étage. Il ronfle au pas cadencé.
-- **Lampyrelle** *(après « Lui faire une chambre à mi-hauteur »)* : Luciolin monte toujours sa marche par jour. Il m’a fait passer un mot : « La vue s’améliore. »
+- **Lampyrelle** *(après « Lui faire une chambre à mi-hauteur »)* : Luciolin monte toujours sa marche par jour. Hier, il m’a dit : « La vue s’améliore. »
 
 **5. Rallumer la deuxième lanterne**
 
@@ -161,7 +161,7 @@ Pour que chacun puisse choisir de partir, il faut parler à l’hôte. Sa maison
 - **Donnée par** : Vadrille, Cité sans Mémoire, dès la semaine 17
 - **Conditions** : niveau 11, quête précédente : La deuxième clé
 - **Récompenses** : 65 or, Fil de Mémoire
-- **Secours** : La maison s’adapte à une seule personne. Vadrille tient la porte à chaque essai.
+- **Secours** : Après deux chutes, Vadrille entre avec toi, et la maison se fait à la mesure d’une seule personne.
 - **En cas d’échec** : Une chute ramène sur le seuil. Les chambres traversées restent ouvertes.
 
 **1. Entrer dans la maison avec Vadrille** (risque annoncé)
@@ -290,7 +290,7 @@ Les Vannes-Basses ont tenu. Depuis, chaque lundi, quelqu’un trouve une croix d
 - **Réservée** : si « Les Vannes tiennent »
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
 - **Récompenses** : 40 or, Fragment de Strate, Éclat de jade
-- **Secours** : Digueval refait la tournée des portes chaque matin.
+- **Secours** : Digueval refait la tournée des portes chaque matin. Après deux chutes sous les vannes, il descend avec toi.
 - **En cas d’échec** : Une chute ramène à la place. Les portes déjà lues le restent.
 
 **1. Faire la tournée des portes avec Digueval** (risque annoncé)
@@ -329,7 +329,7 @@ Le quartier a grimpé en une nuit. Des rues finissent dans le vide, les voisins 
 - **Réservée** : si « Le quartier marche »
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
 - **Récompenses** : 40 or, Fragment de Strate, Éclat de jade
-- **Secours** : Gîtelain fournit planches et cordes sans compter.
+- **Secours** : Gîtelain fournit planches et cordes sans compter. Après deux chutes sous les vannes, Digueval descend avec toi.
 - **En cas d’échec** : Une chute ramène à la terrasse la plus basse. Les passerelles posées restent en place.
 
 **1. Retrouver Gîtelain sur la première terrasse** (risque annoncé)
@@ -368,7 +368,7 @@ Le port des profondeurs a deux étages. Perluise tamponne les arrivées d’en h
 - **Réservée** : si « Le port des profondeurs »
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
 - **Récompenses** : 40 or, Fragment de Strate, Éclat de jade
-- **Secours** : Perluise traduit les formulaires avec le lexique d’Ysonée.
+- **Secours** : Perluise traduit les formulaires avec le lexique d’Ysonée. Après deux chutes sous les vannes, Digueval descend avec toi.
 - **En cas d’échec** : Une chute ramène au sas. Les formulaires traduits le restent.
 
 **1. Prendre son tour au guichet** (risque annoncé)
@@ -408,7 +408,7 @@ Les Vannes-Basses sont sous l’eau. Sur le toit du lavoir, Renversine a déjà 
 - **Réservée** : si « Les rues noyées »
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
 - **Récompenses** : 40 or, Fragment de Strate, Éclat de jade
-- **Secours** : Renversine garde les objets repêchés sous une bâche.
+- **Secours** : Renversine garde les objets repêchés sous une bâche. Après deux chutes sous les vannes, Digueval descend avec toi.
 - **En cas d’échec** : Une chute ramène au toit du lavoir. L’eau est froide, rien de plus.
 
 **1. S’asseoir au Café du Lavoir** (risque annoncé)
@@ -484,23 +484,24 @@ Un Grimpe-Roche est descendu de la crête après la tempête. Il porte une selle
 
 ### Le gant par terre
 
-À la Frontière des Sutures, on ne se bat entre voyageurs que si les deux l’ont voulu. Estocandre y envoie ses élèves apprendre à ne pas poser leur gant.
+Passé la Frontière des Sutures, les voyageurs se battent entre eux, et l’on y perd ce qu’on porte. Nul n’y entre par surprise : on pose son gant au pied du pont. Estocandre apprend à ses élèves quand ne pas le poser.
 
 - **Donnée par** : Estocandre, Refuge des Nervures, dès la semaine 15
 - **Conditions** : niveau 10, quête précédente : Le serment du refuge, Le Premier Pas
 - **Récompenses** : 36 or, Trousse de Suture
 - **Secours** : Estocandre refait la leçon dans la cour du refuge, sans passer la Frontière.
-- **En cas d’échec** : Tant que le gant n’est pas posé, personne ne peut t’attaquer.
+- **En cas d’échec** : De ce côté du pont, personne ne peut t’attaquer. De l’autre, une défaite coûte ce qu’on porte.
 
 **1. Recevoir la règle d’Estocandre**
 
 - **Estocandre** : Passé la Frontière, des gens se battent entre eux. Pour un filon, pour l’honneur, pour tuer le temps. On y perd ce qu’on porte.
-- **Estocandre** : Une seule règle, et le terrain la fait respecter : tant que tu n’as pas posé ton gant, personne ne peut te toucher.
+- **Estocandre** : Une seule règle, et le pont la fait respecter : on n’entre qu’en posant son gant. Tant qu’il pend à ta ceinture, personne ne peut te toucher.
+- **Estocandre** : Une fois le gant posé, tu as le temps de reprendre ton souffle. Pas davantage. Ce que tu veux garder, laisse-le au coffre avant de venir.
 
 **2. Regarder deux duels sans intervenir** (× 2, risque annoncé)
 
-- *Récit* : Premier duel. Deux gants par terre, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain.
-- *Récit* : Deuxième duel. Un seul gant. L’autre secoue la tête, salue et s’en va. Personne ne se moque.
+- *Récit* : Premier duel. Deux gants au pied du pont, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain.
+- *Récit* : Deuxième duel. Un seul gant au pied du pont. L’autre regarde en face, secoue la tête, salue et s’en va. Personne ne se moque.
 - **Estocandre** : Tu viens de voir un combat gagné. Le deuxième.
 
 **3. Croiser le fer avec Estocandre et son élève**
@@ -517,7 +518,7 @@ Un Grimpe-Roche est descendu de la crête après la tempête. Il porte une selle
 
 **5. Rendre le gant**
 
-- **Estocandre** : Propre. Tu ne l’as pas posé de la journée. C’est la seule note que je donne, et tu viens de l’avoir.
+- **Estocandre** : Propre. Tu l’as posé une fois, en sachant pourquoi, et tu l’as repris. C’est la seule note que je donne, et tu viens de l’avoir.
 
 ### C’est ma tasse
 

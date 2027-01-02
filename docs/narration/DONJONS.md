@@ -28,7 +28,7 @@ Un boss peut porter deux noms. Dans la quête, on affronte la personne elle-mêm
 Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour de la chaîne. Personne ne leur a dit qu’ils pouvaient rentrer.
 
 - **Lieu** : Dessous d’Oréa, dès la semaine 4, après « Sous Oréa »
-- **Équipe conseillée par l’histoire** : 2
+- **Équipe conseillée par l’histoire** : 3
 - **Pourquoi y retourner** : À la Treizième Chope, Toisefond raconte votre descente. Dans sa version, les gardes sont douze, la chaîne mord, et le casque rouge touche le plafond. On y retourne pour vérifier. Il a un peu raison.
 - **Titre gagné** : La Treizième Ronde
 - **Avant d’entrer seul·e**, Toisefond : En solitaire ? J’ai connu quelqu’un qui l’a fait. Je le raconte encore. Il aimerait bien que j’arrête.
@@ -107,7 +107,7 @@ Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour d
 Les noms d’Oréa descendent dans la Galerie. Quelqu’un doit les ramasser avant qu’une vieille consigne ne les efface pour de bon.
 
 - **Lieu** : Galerie des Murmures, dès la semaine 6, après « Les Portes Oubliées »
-- **Équipe conseillée par l’histoire** : 2
+- **Équipe conseillée par l’histoire** : 3
 - **Pourquoi y retourner** : Chaque semaine, il neige de nouveaux prénoms. Et chaque semaine, le Veilleur se rassoit, se relève et demande sa consigne. Tant qu’on ne lui en donne pas une autre, il reprend la première.
 - **Titre gagné** : Nom bien accroché
 - **Avant d’entrer seul·e**, Sanlaisse : Sans personne pour te rappeler ton nom ? Alors écris-le dans ta main. Dans les deux. J’ai déjà perdu une main, une fois, pendant une heure.
@@ -435,7 +435,7 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 À Tessane, une maison a mille chambres d’amis. Certains soirs, l’habit vide se relève et remet la table pour tout le monde. Il ne demande plus si l’on a faim.
 
 - **Lieu** : Cité sans Mémoire, dès la semaine 17, après « La maison de l’hôte »
-- **Équipe conseillée par l’histoire** : 2
+- **Équipe conseillée par l’histoire** : 3
 - **Pourquoi y retourner** : Tessane a appris à laisser partir. Mais les soirs où personne ne vient, l’habit se lève sans elle, et dresse mille couverts. Elle en a honte. Elle préfère qu’on vienne le fatiguer.
 - **Titre gagné** : Sans dessert
 - **Avant d’entrer seul·e**, Dorméline : Sans compagnie ? C’est ce qu’il préfère. Il aura une seule personne à garder. Mange avant d’y aller.
@@ -506,7 +506,7 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 Le Greffe des Serments est rangé. Trop. Les mots que le Greffier a rayés pendant six cents ans n’ont pas disparu. Ils sont derrière les étagères, noirs, pointus, vexés.
 
 - **Lieu** : Greffe des Serments, dès la semaine 21, après « Un mot par nuit »
-- **Équipe conseillée par l’histoire** : 2
+- **Équipe conseillée par l’histoire** : 3
 - **Pourquoi y retourner** : Six cents ans à un mot par nuit, cela fait deux cent dix-neuf mille mots rayés. On en ramène une poignée par semaine. Le Greffier tient le compte. Il a peur d’eux. C’est lui qui les a faits.
 - **Titre gagné** : Mot de trop
 - **Avant d’entrer seul·e**, Matinille : En solitaire, il faut lire et se battre en même temps. J’ai prévu quarante minutes. Je t’en mets soixante.
@@ -577,7 +577,7 @@ Le Greffe des Serments est rangé. Trop. Les mots que le Greffier a rayés penda
 Au milieu de Cindre, un puits descend dans la chair du Titan. Une Ancre y a rouillé trois cents ans, parce que tout le monde signait « idem ». Il reste de la rouille à ôter.
 
 - **Lieu** : Plaie de Cindre, dès la semaine 28, après « Idem »
-- **Équipe conseillée par l’histoire** : 2
+- **Équipe conseillée par l’histoire** : 3
 - **Pourquoi y retourner** : La rouille, c’est ce qui pousse quand on ne descend plus. Alors on descend, chacun son jour, même les gens d’Oréa. Le nœud se reforme tant qu’il en reste une miette. Il en reste toujours une miette.
 - **Titre gagné** : Entre deux souffles
 - **Avant d’entrer seul·e**, Enclumine : Sans personne ? Chez nous, on a fait ça pendant trois cents ans : chacun dans son coin. Tu as vu le résultat. Vas-y si tu veux.
@@ -645,7 +645,7 @@ Au milieu de Cindre, un puits descend dans la chair du Titan. Une Ancre y a roui
 La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un Titan, et elle a gardé la faim. La nuit, elle rallume un tuyau, juste un, pour voir si quelqu’un écoute.
 
 - **Lieu** : Haut-Fourneau muet, dès la semaine 31, après « Zéro sac »
-- **Équipe conseillée par l’histoire** : 2
+- **Équipe conseillée par l’histoire** : 3
 - **Pourquoi y retourner** : Toutes les semaines, un tuyau se rallume. Coulefonte descend l’éteindre. Il demande du monde : « Je la connais par cœur. C’est bien le problème. Elle aussi. »
 - **Titre gagné** : Couvre-feu
 - **Avant d’entrer seul·e**, Contremaître : Seulement toi ? Prends mon casque. Non, prends mon casque. J’ai arrêté de descendre avec une seule personne le jour où j’ai remonté deux bottes.
@@ -716,7 +716,7 @@ La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un Titan
 La Dernière Veilleuse s’est assise. Elle ne donne pas sa place pour autant. Qui veut prendre la garde doit d’abord traverser son couloir, et tenir trois minutes devant elle.
 
 - **Lieu** : Porte de Halmyre, dès la semaine 37, après « Celle qui ne s’assoit pas »
-- **Équipe conseillée par l’histoire** : 2
+- **Équipe conseillée par l’histoire** : 3
 - **Pourquoi y retourner** : « Je me suis assise. Je n’ai pas dit que je laissais ma place à n’importe qui. » Chaque semaine, elle fait passer l’examen aux nouvelles relèves. Elle le fait aussi repasser aux anciennes. Elle aime beaucoup ça.
 - **Titre gagné** : Deux pas suffisent
 - **Avant d’entrer seul·e**, La Dernière Veilleuse : Personne avec toi ? J’ai tenu soixante et un ans comme ça. Je ne te le souhaite pas. Montre-moi quand même.
@@ -787,7 +787,7 @@ La Dernière Veilleuse s’est assise. Elle ne donne pas sa place pour autant. Q
 Le dernier pont entre deux Titans n’est jamais tombé. Rappeloin a crié trois cents ans pour qu’on le croie. Il n’a plus besoin de le faire. Il a encore envie.
 
 - **Lieu** : Pont coupé, dès la semaine 38, après « Le pont qui crie »
-- **Équipe conseillée par l’histoire** : 2
+- **Équipe conseillée par l’histoire** : 3
 - **Pourquoi y retourner** : Rappeloin a du coffre, un public, et trois cents ans de métier. Il refait le grand cri chaque semaine, avec des améliorations. « Cette fois, dit-il, j’ai ajouté une chute. » On ne sait pas s’il parle du texte.
 - **Titre gagné** : Pas tombé, le pont
 - **Avant d’entrer seul·e**, Le Gardien du pont : Une représentation privée ? … Mais je n’ai jamais fait ça ! Asseyez-vous ! Enfin, courez ! Oh là là, je suis ému !
@@ -856,7 +856,7 @@ Le dernier pont entre deux Titans n’est jamais tombé. Rappeloin a crié trois
 Dans la balise d’Oréa, une lueur a répété le même mensonge pendant huit cents ans. On l’a fait taire. Mais un écho, ça revient, dès que quelqu’un lui fournit la phrase.
 
 - **Lieu** : Crête des Astres, dès la semaine 42, après « Tout va bien »
-- **Équipe conseillée par l’histoire** : 2
+- **Équipe conseillée par l’histoire** : 3
 - **Pourquoi y retourner** : L’Écho renaît quand on dit « tout va bien » sans le penser. Donc tous les soirs. Désastride a proposé d’interdire la phrase. On a essayé une journée. Les gens se sont mis à répondre pour de vrai. C’était très long.
 - **Titre gagné** : Dernier mot
 - **Avant d’entrer seul·e**, Désastride : Sans renfort ? Il te renverra tout. Tes coups, tes soupirs, tes tics. On en apprend beaucoup. On n’est pas toujours ravi.
@@ -925,7 +925,7 @@ Dans la balise d’Oréa, une lueur a répété le même mensonge pendant huit c
 Le Premier Coup s’est tu. Mais on a frappé pendant huit cents ans, de chaque côté de deux portes. Dans le couloir de la Fracture, tous les autres attendent encore qu’on leur réponde.
 
 - **Lieu** : Lisière de la Fracture, dès la semaine 50, après « Le premier coup »
-- **Équipe conseillée par l’histoire** : 2
+- **Équipe conseillée par l’histoire** : 3
 - **Pourquoi y retourner** : Il y a eu des millions de coups sans réponse. Le premier était le plus vieux, pas le dernier. Les huit cités y retournent chaque semaine, et répondent à un de plus. On a fait le calcul. On ira quand même.
 - **Titre gagné** : Quelqu’un a ouvert
 - **Avant d’entrer seul·e**, La Dernière Veilleuse : Là-dedans, sans personne ? Même moi, je ne l’ai pas fait. … Attends. Prends ma lampe. Tu me la rendras. C’est un ordre.

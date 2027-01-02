@@ -162,7 +162,7 @@
       "summary_after": [
         {"text": "Au fond du puits de cendre, une Ancre a rouillé dans la chair du {titan}. Elle y est depuis trois cents ans."}
       ],
-      "group_target": 2,
+      "group_target": 3,
       "fallback": "Enclumine passe devant toi si la descente échoue deux fois.",
       "failure": "Une chute ramène au bord du puits. Le nœud ne repousse pas en une nuit.",
       "steps": [
@@ -1091,8 +1091,8 @@
       "summary_after": [
         {"text": "Cindre se chauffait à la fièvre de son {titan}. Le Haut-Fourneau muet est éteint."}
       ],
-      "group_target": 2,
-      "fallback": "Enclumine garde l’entrée du Haut-Fourneau. On y revient quand on veut.",
+      "group_target": 3,
+      "fallback": "Enclumine garde l’entrée du Haut-Fourneau, et descend avec toi après deux chutes. On y revient quand on veut.",
       "failure": "Une chute ramène à la grille. Les tuyaux fermés le restent.",
       "steps": [
         {

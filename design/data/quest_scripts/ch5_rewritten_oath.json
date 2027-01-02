@@ -287,8 +287,8 @@
       "chapter": "ch5_rewritten_oath",
       "opens_week": 21,
       "summary": "Derrière la porte, quelqu’un recopie les serments chaque nuit depuis six cents ans. Chaque nuit, il y manque un mot de plus.",
-      "group_target": 2,
-      "fallback": "Le Greffe se parcourt seul, avec l’aide de Matinille. Les copies lues restent ouvertes.",
+      "group_target": 3,
+      "fallback": "Après deux chutes, Matinille entre avec toi. Les copies lues restent ouvertes.",
       "failure": "Une chute ramène à la porte. Le Greffier attend. Il a l’habitude.",
       "steps": [
         {
@@ -1012,9 +1012,8 @@
         {
           "id": "rule",
           "kind": "observe",
-          "zone_id": "halmyre_roofs",
+          "zone_id": "orea_quay",
           "objective": "Observer les toits découverts par la marée",
-          "risk_notice": true,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Des tuiles, des cheminées, une girouette en forme de {titan}. Sous chaque nacre, treize coups, une pause. Elles battent toutes ensemble."},
             {"id": "l02", "speaker": "lisane", "text": "On prend celles qui se décrochent sans tirer. Si elle résiste, c’est qu’elle tient quelque chose. On la laisse."}
@@ -1027,7 +1026,7 @@
           "npc_id": "orsane",
           "objective": "Choisir où récolter",
           "dialogue": [
-            {"id": "l01", "speaker": "orsane", "text": "Sur les toits, d’autres équipes viennent aussi, et certaines ont posé leur gant. Depuis le bateau, c’est plus long, mais personne ne te fera d’ennuis."}
+            {"id": "l01", "speaker": "orsane", "text": "Sur les toits, on ne monte qu’en posant son gant, et les autres équipes ont posé le leur. Depuis le bateau, c’est plus long, mais personne ne te fera d’ennuis."}
           ],
           "options": [
             {
@@ -1043,7 +1042,7 @@
               "label": "Sur les toits, au milieu des autres équipes",
               "sets": ["hunt_roofs"],
               "reply": [
-                {"id": "r01", "speaker": "orsane", "text": "Garde ton gant à la ceinture, et personne n’a le droit de te toucher. Si tu le poses, c’est toi qui l’as voulu."}
+                {"id": "r01", "speaker": "orsane", "text": "Alors pose ton gant sur le plat-bord. Là-haut, ce que tu portes est à qui te le prend. Ne monte qu’avec ce que tu peux perdre."}
               ]
             }
           ]

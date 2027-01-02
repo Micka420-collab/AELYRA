@@ -27,7 +27,7 @@ Il reste une promesse à tenir, la plus vieille de toutes. La tempête a laissé
 - **Cavalettre** *(si « Le Titan debout », après « À Cindre, où l’on n’a jamais froid »)* : Cindre marche si léger que je ne l’entends plus venir. J’ai cherché ton adresse trois jours. Elle était derrière moi.
 - **Cavalettre** *(si « Mille mains », après « À Cindre, où l’on n’a jamais froid »)* : Trois lettres dans ta boîte, à Cindre. Toutes du registre des mille. Ils demandent si tu aurais un petit souvenir dont tu ne te sers pas.
 - **Cavalettre** *(si « La marée chaude », après « À Cindre, où l’on n’a jamais froid »)* : Ta rue, à Cindre, a une source chaude, maintenant. J’ai livré ton courrier en peignoir. Ne le répète pas.
-- **Cavalettre** *(si « La cité couchée », après « À Cindre, où l’on n’a jamais froid »)* : Ta maison de Cindre penche, mais elle est toujours à toi. La clé tourne. On entre par la fenêtre du haut, et l’on glisse jusqu’à son lit.
+- **Cavalettre** *(si « La cité couchée », après « À Cindre, où l’on n’a jamais froid »)* : Ta chambre de Cindre penche, mais elle est toujours à toi. La clé tourne. On entre par la fenêtre du haut, et l’on glisse jusqu’à son lit.
 - **Relisène** : À nous, maintenant. « Nous descendrons. » On l’a dit il y a huit cents ans. J’ai noté la date d’aujourd’hui, et je l’ai soulignée.
 - **Relisène** *(après « Mettre une grande table sur le quai, et écouter toutes les questions »)* : Les questions de la grande table sont dans mon sac. Une seule est restée sans réponse : « Et si c’est trop tard ? »
 - **Relisène** *(après « Ouvrir une liste de volontaires, avec une date »)* : Tu avais voulu une liste, avec une date. La date, c’est aujourd’hui. J’espérais presque qu’on se soit trompés de jour.

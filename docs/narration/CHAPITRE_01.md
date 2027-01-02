@@ -280,7 +280,7 @@ Sous les trappes du quai, il y a la carapace. Et dans la carapace, quelque chose
 - **Donnée par** : Toisefond, Dessous d’Oréa, dès la semaine 4
 - **Conditions** : niveau 3, quête précédente : Trois mensonges
 - **Récompenses** : 40 or, Relevé de l’Ancre
-- **Secours** : Version en solitaire toujours ouverte. Après trois chutes, Toisefond descend avec toi et ouvre la porte.
+- **Secours** : Version en solitaire toujours ouverte. Après deux chutes, Toisefond descend avec toi et ouvre la porte.
 - **En cas d’échec** : Une chute ramène au quai. La progression de l’étape est gardée, le matériel porté suit la règle des zones de frontière.
 
 **1. Préparer la descente avec Toisefond** (risque annoncé)

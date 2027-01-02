@@ -58,7 +58,7 @@ Les noms d’Oréa descendent dans la Galerie des Murmures. Trois portes en gard
 - **Donnée par** : Sanlaisse, Galerie des Murmures, dès la semaine 6
 - **Conditions** : niveau 5, quête précédente : Les Noms Oubliés
 - **Récompenses** : 45 or, Éclat d’Écho
-- **Secours** : La Galerie s’ouvre en solitaire à la mesure d’une seule personne. Sanlaisse tient la lanterne si tu perds la tienne.
+- **Secours** : Après deux chutes, Sanlaisse entre avec toi et tient la lanterne. La Galerie se fait alors à la mesure d’une seule personne.
 - **En cas d’échec** : Une chute ramène à la dernière porte franchie. Les portes ouvertes le restent.
 
 **1. Retrouver Sanlaisse devant la Galerie** (risque annoncé)
@@ -257,7 +257,7 @@ Seuillan porte un manteau trop grand depuis la nuit de la fête. Il a un binôme
 
 **3. Comparer les soldes avec Perluise**
 
-- **Perluise** : Poste du seuil : deux soldes versées chaque mois, une seule signature. Je paie un fantôme depuis l’automne, et il ne réclame rien.
+- **Perluise** : Livre du Comptoir des Marées, poste du seuil : deux soldes chaque mois, une seule signature. Je paie un fantôme depuis l’automne, et il ne réclame rien.
 - **Perluise** : Avant, il signait. Regarde en biais. L’encre est partie, mais la plume a laissé son creux.
 
 **4. Passer un fusain sur la signature**

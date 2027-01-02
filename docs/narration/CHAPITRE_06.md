@@ -137,7 +137,7 @@ Cindre a les meilleures forges des huit cités, et n’achète plus un sac de ch
 - **Donnée par** : Enclumine Trempelame, Haut-Fourneau muet, dès la semaine 31
 - **Conditions** : niveau 16, quête précédente : Trois doses
 - **Récompenses** : 72 or, Fragment de Strate × 2
-- **Secours** : Enclumine garde l’entrée du Haut-Fourneau. On y revient quand on veut.
+- **Secours** : Enclumine garde l’entrée du Haut-Fourneau, et descend avec toi après deux chutes. On y revient quand on veut.
 - **En cas d’échec** : Une chute ramène à la grille. Les tuyaux fermés le restent.
 - **Le journal se réécrit ensuite** : Cindre se chauffait à la fièvre de son Titan. Le Haut-Fourneau muet est éteint.
 

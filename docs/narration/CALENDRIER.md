@@ -54,9 +54,9 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | 46 | Huit dans le ciel, neuf dans l’eau ★; Deux heures d’écart |  |
 | 47 | La Trace sans Nom; Le deuxième clou |  |
 | 48 | Que garde-t-on ? ★ | La dernière chronique |
-| 49 | La dernière treizième marée; Ce que l’année a laissé; Le sac derrière la porte | La dernière chronique; vote du serveur : Ce dont AELYRA se souviendra |
+| 49 | Ce que l’année a laissé; Le sac derrière la porte | La dernière chronique; vote du serveur : Ce dont AELYRA se souviendra |
 | 50 | Le premier coup ★ |  |
 | 51 | L’habit de l’an un; Douze mots et une place; une au choix : La main, pas la clé / Racontée d’en bas / La moustache |  |
-| 52 | La deuxième voile ★ | La seconde fête des marées |
+| 52 | La dernière treizième marée; La deuxième voile ★ | La seconde fête des marées |
 
 ★ quête principale

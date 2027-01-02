@@ -110,7 +110,7 @@ Derrière la porte, quelqu’un recopie les serments chaque nuit depuis six cent
 - **Donnée par** : Matinille Aubepile, Greffe des Serments, dès la semaine 21
 - **Conditions** : niveau 13, quête précédente : La porte qui veut tout
 - **Récompenses** : 66 or, Copie intacte du serment
-- **Secours** : Le Greffe se parcourt seul, avec l’aide de Matinille. Les copies lues restent ouvertes.
+- **Secours** : Après deux chutes, Matinille entre avec toi. Les copies lues restent ouvertes.
 - **En cas d’échec** : Une chute ramène à la porte. Le Greffier attend. Il a l’habitude.
 
 **1. Entrer dans le Greffe** (risque annoncé)
@@ -520,18 +520,18 @@ Une fois par lune, la mer descend plus bas que d’habitude. C’est la treiziè
 - **Toisefond** *(après « Prévenir les pêcheurs, et fixer des règles »)* : Trois nacres par barque, on frappe avant de plonger. J’ai peint la règle. Tout le port la respecte. Même moi, une fois sur deux.
 - **Toisefond** *(après « Garder le secret, le temps de comprendre »)* : On avait dit qu’on ne dirait rien. Je n’ai rien dit. J’ai seulement beaucoup regardé la mer en soupirant.
 
-**2. Observer les toits découverts par la marée** (risque annoncé)
+**2. Observer les toits découverts par la marée**
 
 - *Récit* : Des tuiles, des cheminées, une girouette en forme de Titan. Sous chaque nacre, treize coups, une pause. Elles battent toutes ensemble.
 - **Contrelise** : On prend celles qui se décrochent sans tirer. Si elle résiste, c’est qu’elle tient quelque chose. On la laisse.
 
 **3. Choisir où récolter**
 
-- **Bastingale** : Sur les toits, d’autres équipes viennent aussi, et certaines ont posé leur gant. Depuis le bateau, c’est plus long, mais personne ne te fera d’ennuis.
+- **Bastingale** : Sur les toits, on ne monte qu’en posant son gant, et les autres équipes ont posé le leur. Depuis le bateau, c’est plus long, mais personne ne te fera d’ennuis.
 - ➤ **Depuis le bateau, à la perche**
   - **Contrelise** : La patience. J’aime beaucoup. Prends la grande perche, et raconte-moi ta vie, on en a pour deux heures.
 - ➤ **Sur les toits, au milieu des autres équipes**
-  - **Bastingale** : Garde ton gant à la ceinture, et personne n’a le droit de te toucher. Si tu le poses, c’est toi qui l’as voulu.
+  - **Bastingale** : Alors pose ton gant sur le plat-bord. Là-haut, ce que tu portes est à qui te le prend. Ne monte qu’avec ce que tu peux perdre.
 
 **4. Récolter trois nacres à la perche** (× 3, après « Depuis le bateau, à la perche »)
 

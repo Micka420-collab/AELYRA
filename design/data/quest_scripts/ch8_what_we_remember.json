@@ -269,7 +269,7 @@
           "text": "Il y a huit cents ans, Oréa a menti : « Relève faite. Tout va bien. » Les six autres cités ont éteint leurs lampes. Elles n’avaient pas oublié Halmyre. On leur avait dit que c’était réglé."
         }
       ],
-      "group_target": 2,
+      "group_target": 3,
       "fallback": "Désastride monte avec toi après deux chutes. La rencontre s’adapte à une seule personne.",
       "failure": "Une chute ramène au pied de la tour. Les étages parcourus restent ouverts.",
       "steps": [
@@ -1711,8 +1711,8 @@
       "id": "q_pearl_last",
       "journal": "side",
       "chapter": "ch8_what_we_remember",
-      "opens_week": 49,
-      "summary": "Depuis la relève, la porte n’hésite plus. Sur les toits de Halmyre, les nacres se décrochent et ne repoussent pas. Bastingale arme le Passe-Houle une dernière fois. Après cette marée, il n’y en aura plus jamais.",
+      "opens_week": 52,
+      "summary": "Depuis la relève, la porte n’hésite plus. Sur les toits de Halmyre, les nacres battent plus lentement à chaque marée. Bastingale arme le Passe-Houle une dernière fois : après celle-ci, il n’y en aura plus jamais.",
       "fallback": "Le Passe-Houle reste à quai jusqu’à la fin de l’année. La marée se rejoue en chronique.",
       "failure": "Une nacre qui tombe à l’eau rentre chez elle.",
       "steps": [
@@ -1967,8 +1967,8 @@
           "text": "La belle voix était un coup frappé à une porte, il y a huit cents ans, et resté sans réponse. On lui a répondu. Au bout du couloir, il y a une deuxième porte, et des gens derrière, qui la tiennent fermée."
         }
       ],
-      "group_target": 2,
-      "fallback": "La rencontre s’adapte à une seule personne. Les huit cités tiennent le couloir.",
+      "group_target": 3,
+      "fallback": "Marésonée t’accompagne après deux chutes. Les huit cités tiennent le couloir.",
       "failure": "Une chute ramène au couloir des veilles. Quelqu’un a gardé ta place, et te la rend.",
       "steps": [
         {

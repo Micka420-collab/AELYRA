@@ -126,7 +126,7 @@
           "npc_id": "neria",
           "objective": "Comparer les soldes avec Perluise",
           "dialogue": [
-            {"id": "l01", "speaker": "neria", "text": "Poste du seuil : deux soldes versées chaque mois, une seule signature. Je paie un fantôme depuis l’automne, et il ne réclame rien."},
+            {"id": "l01", "speaker": "neria", "text": "Livre du Comptoir des Marées, poste du seuil : deux soldes chaque mois, une seule signature. Je paie un fantôme depuis l’automne, et il ne réclame rien."},
             {"id": "l02", "speaker": "neria", "text": "Avant, il signait. Regarde en biais. L’encre est partie, mais la plume a laissé son creux."}
           ]
         },
@@ -179,8 +179,8 @@
       "chapter": "ch2_forgotten_names",
       "opens_week": 6,
       "summary": "Les noms d’Oréa descendent dans la Galerie des Murmures. Trois portes en gardent l’entrée. La dernière n’a pas de serrure, seulement une question.",
-      "group_target": 2,
-      "fallback": "La Galerie s’ouvre en solitaire à la mesure d’une seule personne. Sanlaisse tient la lanterne si tu perds la tienne.",
+      "group_target": 3,
+      "fallback": "Après deux chutes, Sanlaisse entre avec toi et tient la lanterne. La Galerie se fait alors à la mesure d’une seule personne.",
       "failure": "Une chute ramène à la dernière porte franchie. Les portes ouvertes le restent.",
       "world": {"chain_evidence": 1},
       "steps": [

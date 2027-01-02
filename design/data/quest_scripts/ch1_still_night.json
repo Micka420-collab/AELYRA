@@ -548,9 +548,9 @@
       "chapter": "ch1_still_night",
       "opens_week": 4,
       "summary": "Sous les trappes du quai, il y a la carapace. Et dans la carapace, quelque chose qu’on a planté.",
-      "group_target": 2,
+      "group_target": 3,
       "spawn_budget": 4,
-      "fallback": "Version en solitaire toujours ouverte. Après trois chutes, Toisefond descend avec toi et ouvre la porte.",
+      "fallback": "Version en solitaire toujours ouverte. Après deux chutes, Toisefond descend avec toi et ouvre la porte.",
       "failure": "Une chute ramène au quai. La progression de l’étape est gardée, le matériel porté suit la règle des zones de frontière.",
       "world": {"chain_evidence": 1},
       "steps": [

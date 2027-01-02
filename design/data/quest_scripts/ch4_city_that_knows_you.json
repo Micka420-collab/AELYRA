@@ -170,7 +170,7 @@
       "summary": "Les Vannes-Basses ont tenu. Depuis, chaque lundi, quelqu’un trouve une croix de craie sur sa porte, et ne sait plus qui habitait là.",
       "when": {"outcome": ["district_saved"]},
       "requires_choice": ["storm_of_oaths"],
-      "fallback": "Digueval refait la tournée des portes chaque matin.",
+      "fallback": "Digueval refait la tournée des portes chaque matin. Après deux chutes sous les vannes, il descend avec toi.",
       "failure": "Une chute ramène à la place. Les portes déjà lues le restent.",
       "steps": [
         {
@@ -256,7 +256,7 @@
       "summary": "Le quartier a grimpé en une nuit. Des rues finissent dans le vide, les voisins ont changé de voisins, et le marché est tombé à la mer.",
       "when": {"outcome": ["district_moved"]},
       "requires_choice": ["storm_of_oaths"],
-      "fallback": "Gîtelain fournit planches et cordes sans compter.",
+      "fallback": "Gîtelain fournit planches et cordes sans compter. Après deux chutes sous les vannes, Digueval descend avec toi.",
       "failure": "Une chute ramène à la terrasse la plus basse. Les passerelles posées restent en place.",
       "steps": [
         {
@@ -344,7 +344,7 @@
       "when": {"outcome": ["district_deep_port"]},
       "requires_choice": ["storm_of_oaths"],
       "spawn_budget": 4,
-      "fallback": "Perluise traduit les formulaires avec le lexique d’Ysonée.",
+      "fallback": "Perluise traduit les formulaires avec le lexique d’Ysonée. Après deux chutes sous les vannes, Digueval descend avec toi.",
       "failure": "Une chute ramène au sas. Les formulaires traduits le restent.",
       "steps": [
         {
@@ -433,7 +433,7 @@
       "when": {"outcome": ["district_flooded"]},
       "requires_choice": ["storm_of_oaths"],
       "spawn_budget": 3,
-      "fallback": "Renversine garde les objets repêchés sous une bâche.",
+      "fallback": "Renversine garde les objets repêchés sous une bâche. Après deux chutes sous les vannes, Digueval descend avec toi.",
       "failure": "Une chute ramène au toit du lavoir. L’eau est froide, rien de plus.",
       "steps": [
         {
@@ -722,9 +722,9 @@
       "journal": "side",
       "chapter": "ch4_city_that_knows_you",
       "opens_week": 15,
-      "summary": "À la Frontière des Sutures, on ne se bat entre voyageurs que si les deux l’ont voulu. Estocandre y envoie ses élèves apprendre à ne pas poser leur gant.",
+      "summary": "Passé la Frontière des Sutures, les voyageurs se battent entre eux, et l’on y perd ce qu’on porte. Nul n’y entre par surprise : on pose son gant au pied du pont. Estocandre apprend à ses élèves quand ne pas le poser.",
       "fallback": "Estocandre refait la leçon dans la cour du refuge, sans passer la Frontière.",
-      "failure": "Tant que le gant n’est pas posé, personne ne peut t’attaquer.",
+      "failure": "De ce côté du pont, personne ne peut t’attaquer. De l’autre, une défaite coûte ce qu’on porte.",
       "steps": [
         {
           "id": "ondree",
@@ -734,7 +734,8 @@
           "objective": "Recevoir la règle d’Estocandre",
           "dialogue": [
             {"id": "l01", "speaker": "ondree", "text": "Passé la Frontière, des gens se battent entre eux. Pour un filon, pour l’honneur, pour tuer le temps. On y perd ce qu’on porte."},
-            {"id": "l02", "speaker": "ondree", "text": "Une seule règle, et le terrain la fait respecter : tant que tu n’as pas posé ton gant, personne ne peut te toucher."}
+            {"id": "l02", "speaker": "ondree", "text": "Une seule règle, et le pont la fait respecter : on n’entre qu’en posant son gant. Tant qu’il pend à ta ceinture, personne ne peut te toucher."},
+            {"id": "l03", "speaker": "ondree", "text": "Une fois le gant posé, tu as le temps de reprendre ton souffle. Pas davantage. Ce que tu veux garder, laisse-le au coffre avant de venir."}
           ]
         },
         {
@@ -745,8 +746,8 @@
           "count": 2,
           "risk_notice": true,
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Premier duel. Deux gants par terre, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain."},
-            {"id": "l02", "speaker": "narrator", "text": "Deuxième duel. Un seul gant. L’autre secoue la tête, salue et s’en va. Personne ne se moque."},
+            {"id": "l01", "speaker": "narrator", "text": "Premier duel. Deux gants au pied du pont, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain."},
+            {"id": "l02", "speaker": "narrator", "text": "Deuxième duel. Un seul gant au pied du pont. L’autre regarde en face, secoue la tête, salue et s’en va. Personne ne se moque."},
             {"id": "l03", "speaker": "ondree", "text": "Tu viens de voir un combat gagné. Le deuxième."}
           ]
         },
@@ -795,7 +796,7 @@
           "npc_id": "ondree",
           "objective": "Rendre le gant",
           "dialogue": [
-            {"id": "l01", "speaker": "ondree", "text": "Propre. Tu ne l’as pas posé de la journée. C’est la seule note que je donne, et tu viens de l’avoir."}
+            {"id": "l01", "speaker": "ondree", "text": "Propre. Tu l’as posé une fois, en sachant pourquoi, et tu l’as repris. C’est la seule note que je donne, et tu viens de l’avoir."}
           ]
         }
       ]
@@ -865,7 +866,7 @@
             {"id": "l02", "speaker": "alva", "text": "Voilà le nom que tu avais perdu. Et à côté, un autre, énorme, effacé. Ce soir-là, tu en as perdu un deuxième.", "when": {"flag": ["sail_lost"]}},
             {"id": "l03", "speaker": "alva", "text": "Tu avais laissé un blanc. Regarde qui écrivait à côté : des lettres énormes. Elles débordent dans ton blanc.", "when": {"flag": ["sail_blank"]}},
             {"id": "l04", "speaker": "alva", "text": "Parle moins fort. Luciolin dort à l’étage. Il ronfle au pas cadencé.", "when": {"flag": ["evrard_lighthouse"]}},
-            {"id": "l05", "speaker": "alva", "text": "Luciolin monte toujours sa marche par jour. Il m’a fait passer un mot : « La vue s’améliore. »", "when": {"flag": ["evrard_halfway"]}}
+            {"id": "l05", "speaker": "alva", "text": "Luciolin monte toujours sa marche par jour. Hier, il m’a dit : « La vue s’améliore. »", "when": {"flag": ["evrard_halfway"]}}
           ]
         },
         {
@@ -1020,8 +1021,8 @@
       "chapter": "ch4_city_that_knows_you",
       "opens_week": 17,
       "summary": "Pour que chacun puisse choisir de partir, il faut parler à l’hôte. Sa maison a mille chambres d’amis. Tu en traverses trois. La troisième est la tienne.",
-      "group_target": 2,
-      "fallback": "La maison s’adapte à une seule personne. Vadrille tient la porte à chaque essai.",
+      "group_target": 3,
+      "fallback": "Après deux chutes, Vadrille entre avec toi, et la maison se fait à la mesure d’une seule personne.",
       "failure": "Une chute ramène sur le seuil. Les chambres traversées restent ouvertes.",
       "steps": [
         {
