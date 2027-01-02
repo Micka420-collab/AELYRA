@@ -1,42 +1,85 @@
 """Oréa | Maison Sauge 07. Les matières dans Unreal 5.9 : même recette que l'aperçu (atelier.py), plus la pluie, le vent, le feu et la fumée.
 
-Chaque matière maîtresse est écrite nœud par nœud ; un lien refusé arrête tout. Les instances `MI_Sauge07_<matière>[_Bati|_Dehors|_Vent]`
+Chaque matière maîtresse est écrite nœud par nœud ; un lien refusé arrête tout. Les instances `MI_Sauge07_<matière>[_Bati|_Dehors|_Pendu|_Vent]`
 ne diffèrent que par leurs nombres et leurs textures. La pluie vient du paramètre `Averse` (0 à 1) ou, pour toute la maison d'un coup,
 de la collection `MPC_Sauge07` (`Averse`, `Vent`, `Nuit`)."""
+import re
+
 import unreal as u
 
 DOSSIER = "/Game/Orea/Maisons/Sauge07"
 MATIERES = DOSSIER + "/Matieres"
 TEXTURES = DOSSIER + "/Textures"
+PATINE = .8                                                                  # mètres par image de patine, comme dans matieres.json
+POUSSIERE, MOUSSE, LICHEN = (168, 158, 142), ((40, 50, 20), (116, 124, 54)), (176, 180, 158)
 COLLECTION = (("Averse", 0.), ("Vent", 1.), ("Nuit", 0.))
 
-# Usure : V.r ombre de contact, V.g arêtes ou vent, V.b saleté, H hasard de la pièce.
+def lineaire(c):
+    return [x / 255 / 12.92 if x / 255 <= .04045 else ((x / 255 + .055) / 1.055) ** 2.4 for x in c]
+
+
+# Usure : V.r ombre de contact, V.g arêtes ou vent, V.b saleté (les deux ensemble : le poli sombre de la main), H hasard de la pièce. U : la patine (pente des rayures, éclats, taches) ;
+# G : le menu, ce que l'on voit à cinquante centimètres (relief, clarté). Mêmes formules dans atelier.py : changer l'une, c'est changer l'autre.
+# Mobile à 1 : taches et coulures tiennent à l'objet (porte, lanterne, arme), pas au monde. Logis : demi-largeur, milieu et demi-profondeur d'un abri, en cm ; zéro, aucun abri.
 COMMUN = """
 float ao = V.r, arete = V.g * Arete, sale = V.b;
 float grain = dot(T, float3(.2126, .7152, .0722));
-float k = saturate(arete * 1.35 - .28) * saturate(grain * 2.2 + .35);
-float crasse = max(sale, (1 - ao) * Fond);
-float abri = Abri * step(abs(L.x), 482) * step(abs(abs(L.y) - 385), 380);
-float eau = saturate(max(Av, AvC)) * Pluie * (1 - abri) * lerp(.35, 1, smoothstep(.05, .6, N.z)) * lerp(.55, 1, ao);
+float3 W = lerp(P, L, Mobile);
+float3 q = lerp(P / 170, L / 45 + H * 7, Mobile);
+float tache = .5 + .5 * sin(q.x * 2.1 + 1.7 * sin(q.y * 1.3 + q.z)) * sin(q.y * 1.9 + 1.3 * sin(q.z * 1.7 + q.x));
+float abri = step(abs(L.x), Logis.x) * step(abs(abs(L.y) - Logis.y), Logis.z);
+float dehors = Pluie * (1 - abri);
+float eau = saturate(max(Av, AvC)) * dehors * lerp(.35, 1, smoothstep(.05, .6, N.z)) * lerp(.55, 1, ao);
+float2 pu = U.xy * 2 - 1;
+float eclat = U.z, trace = Ut, ray = smoothstep(.08, .42, length(pu)) * lerp(.2, 1, smoothstep(.3, .75, tache));
+float s = lerp(W.x, W.y, step(abs(N.y), abs(N.x)));
+float filet = saturate(.5 + .5 * sin(s * .31 + 3 * sin(s * .083) + 1.2 * sin(W.z * .011 + s * .05)) * sin(s * .137 + 1.7 * sin(s * .41)) + (eclat - .5) * .35);
+float k = smoothstep(eclat - .2, eclat + .2, arete * 1.3 - .3) * saturate(grain * 1.4 + .55);
+float doux = smoothstep(.35, .8, min(arete, sale));
+k *= 1 - doux;
+float crasse = max(sale * (1 - .8 * doux), (1 - ao) * Fond) * (eclat * .5 + .75);
+float file = dehors * (1 - smoothstep(.2, .7, abs(N.z))) * smoothstep(.45, .95, filet * .75 + sale * .6 + (1 - ao) * .2) * Temps.x;
+float vert = saturate(dehors * smoothstep(.62, .96, eclat * .36 + trace * .2 + tache * .18 + (1 - ao) * .6 + saturate(N.z) * .12 + sale * .34) * Temps.y);
+float plaque = dehors * smoothstep(.84, .88, eclat * .75 + trace * .25) * smoothstep(.35, .7, tache) * Temps.z;
+float poudre = (1 - dehors) * smoothstep(.55, .95, N.z) * smoothstep(.35, .9, trace * .7 + (1 - ao) * .9) * (1 - .8 * k) * Patine.y;
+float flaque = Flaque * dehors * smoothstep(.9, .985, N.z) * smoothstep(.18, .30, .5 * sin(W.x * .019 + sin(W.y * -.023)) * sin(W.y * -.029 + 2 * sin(W.x * .013)) + eclat * .22);
 """
 COULEUR = COMMUN + """
 float3 c = Teinte * lerp(float3(1, 1, 1), T * Inverse, Force);
-float3 q = P / 170.0;
-float tache = .5 + .5 * sin(q.x * 2.1 + 1.7 * sin(q.y * 1.3 + q.z)) * sin(q.y * 1.9 + 1.3 * sin(q.z * 1.7 + q.x));
-c *= ((1 - Variation) + 2 * Variation * H) * lerp(float3(1, .985, .96), float3(1, 1, 1), 0) * lerp(1 - Macro, 1 + Macro, tache);
+c *= ((1 - Variation) + 2 * Variation * H) * float3(1, .985, .96) * lerp(1 - Macro, 1 + Macro, tache);
+float3 nu = Use;
 PEINTURE
-c = lerp(c, Use, k * .8 * (1 - Peint));
-c = lerp(c, Sale, crasse * .9);
+c = lerp(c, nu, k * .8 * (1 - Peint));
+c = lerp(c, nu, saturate(ray * Patine.x * .7));
+c *= 1 - smoothstep(.60, .92, trace) * Patine.z * .35;
+c *= 1 - doux * float3(.34, .40, .46);
+c *= 1 + (G.z - .5) * 2 * Grain.y;
+c = lerp(c, Use, smoothstep(.72, 1, ao) * smoothstep(.25, .8, trace * .6 + eclat * .4) * Delave * .6);
+c = lerp(c, Sale, saturate(crasse * .9));
+c = lerp(c, Sale, file * .6);
+c = lerp(c, LICHEN, plaque * .7);
+c = lerp(c, lerp(MOUSSE0, MOUSSE1, eclat * ao), vert);
+c = lerp(c, POUSSIERE, saturate(poudre * .5));
+c *= 1 - .5 * flaque;
 c *= lerp(1, lerp(.52, .9, Metal), eau);
 return saturate(c);"""
+for _nom, _teinte in (("LICHEN", LICHEN), ("MOUSSE0", MOUSSE[0]), ("MOUSSE1", MOUSSE[1]), ("POUSSIERE", POUSSIERE)):
+    COULEUR = COULEUR.replace(_nom, "float3(%.4f, %.4f, %.4f)" % tuple(lineaire(_teinte)))
 SURFACE = COMMUN + """
-float rug = lerp(Rug0, Rug1, O.g) - k * .14 * (1 - Peint) + crasse * .25;
-rug = lerp(saturate(rug), .10 + .28 * O.g, eau * .85);
-return float3(max(rug, .04), Metal * (1 - crasse), lerp(1, O.r, .8) * lerp(1, ao, .6));"""
-ECAILLES = """float part = saturate(V.g * 1.15 + .06 - M.r - .3) * 3;
-c = lerp(c, Nu, saturate(part));"""
-RELIEF = """float e = saturate(max(Av, AvC)) * Pluie * saturate(N.z);
-return normalize(float3(Nt.xy * Relief * (1 - .45 * e), max(Nt.z, .05)));"""
+float rug = lerp(Rug0, Rug1, O.g) - k * Poli * (1 - Peint) + (.5 - G.z) * .25 * Grain.y - doux * .34;
+rug += ray * Patine.x * lerp(.15, -.2, step(.5, Metal)) + (trace - .5) * Patine.z * .22 + crasse * .25 + plaque * .2 + vert * .4 + poudre * .5;
+rug = lerp(saturate(rug), .045, flaque);
+rug = lerp(rug, .10 + .28 * O.g, eau * .85);
+return float3(max(rug, .04), Metal * saturate(1 - crasse), lerp(1, O.r, .8) * lerp(1, ao, .6));"""
+ECAILLES = """nu = Nu;
+c = lerp(c, Nu, saturate(saturate(V.g * 1.15 + .06 - M.r - eclat * .12 - .24) * 3));"""
+RELIEF = COMMUN + """
+float e = saturate(max(Av, AvC)) * Pluie * saturate(N.z), plat = 1 - .9 * flaque;
+float2 g = G.xy * 2 - 1;
+pu = lerp(pu, float2(pu.y, -pu.x), Couche), g = lerp(g, float2(g.y, -g.x), Couche);
+float2 n = (Nt.xy * Relief * (1 - .45 * e) * (1 - .6 * vert) + g * (Grain.x + 1.2 * vert)) * (1 - .6 * doux) + pu * (Patine.x + .5 * vert);
+return normalize(float3(n * plat, max(Nt.z, .05)));"""
+MAILLE = "float2 m = UV * Maille.xy; m = lerp(m, float2(-m.y, m.x), Couche); return float3(m, 0) / Pas;"          # en mètres, le fil du bois de haut en bas
 # Le vent court sur la rue : une même rafale passe d'une plante à l'autre, et chaque feuille garde son propre tremblement.
 SOUFFLE = """float2 d = normalize(float2(.82, .57));
 float x = dot(P.xy, d) * .004;
@@ -164,7 +207,8 @@ class Graphe:
         return self.une_fois("temps", lambda: (self.noeud(u.MaterialExpressionTime, -1300), ""))
 
     def place(self):
-        return self.une_fois("place", lambda: (self.noeud(u.MaterialExpressionWorldPosition, -1300), ""))
+        """Sans le vent : une tache ne glisse pas sur le rideau qui bouge."""
+        return self.une_fois("place", lambda: (self.noeud(u.MaterialExpressionWorldPosition, -1300, world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS), ""))
 
     def local(self):
         def fait():
@@ -192,8 +236,8 @@ class Graphe:
             self.lie(de, n, nom)
         return n, ""
 
-    def canal(self, de, lettre):
-        n = self.noeud(u.MaterialExpressionComponentMask, -250, **{x: x == lettre for x in "rgba"})
+    def canal(self, de, lettres):
+        n = self.noeud(u.MaterialExpressionComponentMask, -250, **{x: x in lettres for x in "rgba"})
         self.lie(de, n, "")
         return n, ""
 
@@ -212,8 +256,15 @@ def _entrees(g, tx, peint=False):
     """Ce que lisent toutes les matières pleines. `tx` : textures par défaut du graphe."""
     S = u.MaterialSamplerType
     c, o = g.image("Couleur", tx["Couleur"], S.SAMPLERTYPE_COLOR), g.image("ORM", tx["ORM"], S.SAMPLERTYPE_MASKS)
-    e = dict(V=g.usure("RGB"), T=(c, "RGB"), O=(o, "RGB"), N=g.normale_sommet(), L=g.local(), H=g.usure("A"), P=g.place(),
-             Av=g.scalaire("Averse"), AvC=g.commune("Averse"), Pluie=g.scalaire("Pluie"), Abri=g.scalaire("Abri"), Arete=g.scalaire("Arete", 1.), Fond=g.scalaire("Fond", .5),
+    uv = (g.noeud(u.MaterialExpressionTextureCoordinate, -1700), "")
+    lis = lambda quoi, pas: g.canal(g.code(MAILLE, quoi, UV=uv, Maille=g.teinte("Maille"), Couche=g.scalaire("Couche"), Pas=pas), "rg")
+    brut = S.SAMPLERTYPE_LINEAR_COLOR
+    patine = g.image("Patine", tx["Patine"], brut, lis("Échelle de la patine", g.scalaire("PasPatine", PATINE)))
+    menu = g.image("Menu", tx["Menu"], brut, lis("Échelle du menu", g.scalaire("PasMenu", .2)))
+    e = dict(U=(patine, "RGB"), Ut=(patine, "A"), G=(menu, "RGB"), Patine=g.teinte("Vieux", (0, 0, 0)), Temps=g.teinte("Temps", (0, 0, 0)), Grain=g.teinte("Grain", (0, 0, 0)),
+             Couche=g.scalaire("Couche"), Poli=g.scalaire("Poli"), Delave=g.scalaire("Delave"),
+             Flaque=g.scalaire("Flaque"), Relief=g.scalaire("Relief", 1.), V=g.usure("RGB"), T=(c, "RGB"), O=(o, "RGB"), N=g.normale_sommet(), L=g.local(), H=g.usure("A"), P=g.place(),
+             Av=g.scalaire("Averse"), AvC=g.commune("Averse"), Pluie=g.scalaire("Pluie"), Mobile=g.scalaire("Mobile", 1.), Logis=g.teinte("Logis", (0, 0, 0)), Arete=g.scalaire("Arete", 1.), Fond=g.scalaire("Fond", .5),
              Teinte=g.teinte("Teinte"), Use=g.teinte("Use"), Sale=g.teinte("Sale"), Inverse=g.teinte("Inverse"), Force=g.scalaire("Force", 1.), Variation=g.scalaire("Variation"),
              Macro=g.scalaire("Macro", .06), Rug0=g.scalaire("Rug0", .5), Rug1=g.scalaire("Rug1", .9), Metal=g.scalaire("Metal"), Peint=g.scalaire("Peint"))
     if peint:
@@ -222,11 +273,18 @@ def _entrees(g, tx, peint=False):
     return e
 
 
+def _lus(code, e):
+    """Les entrées que ce texte nomme vraiment : un nœud n'en garde aucune de trop."""
+    mots = set(re.findall(r"\w+", code))
+    return {k: v for k, v in e.items() if k in mots}
+
+
 def _habille(g, e, tx, peint=False):
-    couleur = g.code(COULEUR.replace("PEINTURE", ECAILLES if peint else ""), "Couleur", **e)
-    surface = g.code(SURFACE, "Rugosité, métal, ombre", **{k: v for k, v in e.items() if k not in ("M", "Nu", "P", "Teinte", "Use", "Sale", "Inverse", "Force", "Variation", "Macro", "H")})
-    nt = g.image("Normale", tx["Normale"], u.MaterialSamplerType.SAMPLERTYPE_NORMAL)
-    relief = g.code(RELIEF, "Relief", Nt=(nt, "RGB"), Relief=g.scalaire("Relief", 1.), N=e["N"], Av=e["Av"], AvC=e["AvC"], Pluie=e["Pluie"])
+    texte = COULEUR.replace("PEINTURE", ECAILLES if peint else "")
+    e = {**e, "Nt": (g.image("Normale", tx["Normale"], u.MaterialSamplerType.SAMPLERTYPE_NORMAL), "RGB")}
+    couleur = g.code(texte, "Couleur", **_lus(texte, e))
+    surface = g.code(SURFACE, "Rugosité, métal, ombre", **_lus(SURFACE, e))
+    relief = g.code(RELIEF, "Relief", **_lus(RELIEF, e))
     g.sort(couleur, P.MP_BASE_COLOR), g.sort(relief, P.MP_NORMAL)
     for lettre, sortie in (("r", P.MP_ROUGHNESS), ("g", P.MP_METALLIC), ("b", P.MP_AMBIENT_OCCLUSION)):
         g.sort(g.canal(surface, lettre), sortie)
@@ -246,7 +304,8 @@ def _fois(g, a, b):
 def maitresses(tx):
     """`tx[jeu, carte]` : textures importées. Rend {genre: matière}."""
     M, B = u.MaterialShadingModel, u.BlendMode
-    bois, peinte, feuille, lin = ({c: tx[j, c] for c in ("Couleur", "Normale", "ORM", "Masque") if (j, c) in tx} for j in ("rough_wood", "wood_peeling_paint_weathered", "feuille", "rough_linen"))
+    vieux = {"Patine": tx["patine", "Usure"], "Menu": tx["fibre", "Menu"]}
+    bois, peinte, feuille, lin = ({c: tx[j, c] for c in ("Couleur", "Normale", "ORM", "Masque") if (j, c) in tx} | vieux for j in ("rough_wood", "wood_peeling_paint_weathered", "feuille", "rough_linen"))
     r = {}
     g = Graphe("M_Sauge07_Plein", shading_model=M.MSM_DEFAULT_LIT)
     _habille(g, _entrees(g, bois), bois)
@@ -277,7 +336,7 @@ def maitresses(tx):
     g.sort(onde, P.MP_NORMAL)
     g.sort(g.code("return float3(lerp(Rug0, Rug1, saturate(V.b + .3 * H)), 0, 0);", "Poli", V=g.usure("RGB"), H=g.usure("A"), Rug0=g.scalaire("Rug0", .05), Rug1=g.scalaire("Rug1", .2)), P.MP_ROUGHNESS)
     g.sort(g.scalaire("Opacite", .12), P.MP_OPACITY)
-    lueur = g.code("return Teinte * lerp(float3(1, 1, 1), float3(1, .62, .3), .5) * (Lueur * NuitC + Lampe * V.g);", "Lueur de la pièce", V=g.usure("RGB"), Teinte=g.teinte("Teinte"), Lueur=g.scalaire("Lueur"), Lampe=g.scalaire("Lampe"), NuitC=g.commune("Nuit"))
+    lueur = g.code("return Teinte * float3(1, .81, .65) * Lueur * NuitC + Use * Lampe * V.g;", "Lueur de la pièce", V=g.usure("RGB"), Use=g.teinte("Use"), Teinte=g.teinte("Teinte"), Lueur=g.scalaire("Lueur"), Lampe=g.scalaire("Lampe"), NuitC=g.commune("Nuit"))
     g.sort(lueur, P.MP_EMISSIVE_COLOR)
     r["verre"] = g.fini()
     g = Graphe("M_Sauge07_Flamme", shading_model=M.MSM_UNLIT)
@@ -307,13 +366,10 @@ def maitresses(tx):
     return r
 
 
-def lineaire(c):
-    return [x / 255 / 12.92 if x / 255 <= .04045 else ((x / 255 + .055) / 1.055) ** 2.4 for x in c]
-
-
-# Ce que change le lieu : à l'abri, sur le bâti (sec dedans, mouillé dehors), au jardin, ou étoffe pendue au vent.
-LIEUX = {"": {}, "_Bati": {"Pluie": 1, "Abri": 1}, "_Dehors": {"Pluie": 1, "Abri": 0}, "_Vent": {"Arete": 0}}
-VENT = {"_Dehors": 3.2, "": .5, "_Bati": 1.5, "_Vent": 1.6}
+# Ce que change le lieu : meuble ou battant qui bouge, à l'abri ; bâti (sec dedans, mouillé dehors) ; jardin ; objet pendu sous la pluie ; étoffe au vent.
+LIEUX = {"": {"Mobile": 1}, "_Bati": {"Pluie": 1, "Mobile": 0}, "_Dehors": {"Pluie": 1, "Mobile": 0}, "_Pendu": {"Pluie": 1, "Mobile": 1}, "_Vent": {"Arete": 0, "Mobile": 0}}
+LOGIS = (482, 385, 380)                                                      # la maison vue de dessus, dans son propre repère : le bâti y est au sec
+VENT = {"_Dehors": 3.2, "": .5, "_Bati": 1.5, "_Pendu": 0, "_Vent": 1.6}
 
 
 def instance(table, nom, lieu, maitres, tx, finition=""):
@@ -335,15 +391,20 @@ def instance(table, nom, lieu, maitres, tx, finition=""):
         teintes.update(Use=lineaire(fiche["use"]), Sale=lineaire(fiche["sale"]), Inverse=[1, 1, 1] if fiche.get("propre") else [1 / m for m in source["moyenne"]])
         nombres.update(Force=1 if fiche.get("propre") else fiche["force"], Rug0=fiche["rugosite"][0], Rug1=fiche["rugosite"][1], Metal=fiche["metal"], Relief=fiche["relief"],
                        Arete=0 if genre == "feuille" else 1, Fond=.2 if genre == "feuille" else .5, Macro=0 if fiche.get("propre") else fiche.get("macro", .06), Peint=1 if genre == "peint" else 0)
-        nombres.update(LIEUX[lieu])
+        nombres.update(LIEUX[lieu], Flaque=fiche.get("flaque", 0))
+        age = table["vieux"][fiche["vieux"]]
+        teintes.update(Logis=LOGIS if lieu == "_Bati" else (0, 0, 0), Vieux=age["patine"], Temps=age["temps"], Grain=[*age["grain"], 0], Maille=[*(fiche.get("etendue") or source["taille"]), 0])
+        nombres.update(Couche=1 if source.get("tourne") else 0, Poli=age["poli"], Delave=age.get("delave", 0), PasPatine=table["patine"]["taille"], PasMenu=table["menus"][age["menu"]]["taille"])
+        lib.set_material_instance_texture_parameter_value(mi, "Menu", tx[age["menu"], "Menu"])
         if genre == "peint":
             teintes["Nu"] = lineaire(fiche["peinture"])
     if genre == "feuille":
         nombres["Vent"] = VENT[lieu]
     if genre == "etoffe":
-        nombres.update(Vent=VENT["_Vent"] if lieu == "_Vent" else 0, Lueur=.45 if lieu == "_Vent" else .08)
+        nombres.update(Vent=VENT["_Vent"] if lieu == "_Vent" else 0, Lueur=fiche.get("lueur", .45 if lieu == "_Vent" else .08))
     if genre == "verre":
-        nombres.update(Rug0=fiche["rugosite"][0], Rug1=fiche["rugosite"][1], Opacite=.10 if nom == "Verre" else .22, Corps=.03 if nom == "Verre" else .12, Lueur=.35, Lampe=fiche.get("lumiere", 0))
+        teintes["Use"] = lineaire(fiche["use"])                              # la couleur de la lampe derrière la vitre
+        nombres.update(Rug0=fiche["rugosite"][0], Rug1=fiche["rugosite"][1], Opacite=fiche.get("opacite", .22), Corps=fiche.get("corps", .12), Lueur=.35, Lampe=fiche.get("lumiere", 0))
     if genre in ("flamme", "braise"):
         nombres["Lumiere"] = fiche["lumiere"]
     for k, v in nombres.items():

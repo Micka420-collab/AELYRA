@@ -1,7 +1,9 @@
 """Maison Sauge 07 : chaque pièce tient debout, et la maison meublée se visite. Sans Blender ni Unreal."""
 import hashlib
 import json
+import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -12,10 +14,14 @@ sys.path.insert(0, str(ICI))
 import controle
 import corps
 import maison
+import peint
 import plan
+import traces
+from formes import bloc, planche, tube
 from toile import Toile
 
-TABLE = json.loads((ICI / "matieres.json").read_text("utf-8"))["matieres"]
+FICHES = json.loads((ICI / "matieres.json").read_text("utf-8"))
+TABLE = FICHES["matieres"]
 NOMS = list(dict.fromkeys([n for l in (*maison.FIXES.values(), *maison.ETAGE.values()) for n in l] + [p[0] for p in maison.POSES] + maison.EN_PLUS))
 
 
@@ -42,10 +48,23 @@ class Pieces(unittest.TestCase):
                 self.assertTrue((C >= 0).all() and (C <= 1).all())
                 self.assertEqual(controle.retournes(t), [])
                 self.assertLess(t.triangles, 200_000 if nom == "Ardoises" else 180_000)        # un toit posé ardoise par ardoise
-                self.assertIn(maison.climat(nom), ("", "_Bati", "_Dehors", "_Vent"))
+                self.assertIn(maison.climat(nom), ("", "_Bati", "_Dehors", "_Pendu", "_Vent"))
                 for c, s, *angles in t.creux:
                     self.assertGreater(min(s), 0)
                     self.assertTrue(np.isfinite([*c, *s, *angles]).all())
+
+    def test_un_volume_retourne_se_voit(self):
+        """Le contrôle lui-même : il laisse passer un volume et un pan de mur, et attrape les mêmes volumes cousus à l'envers."""
+        for nom, geste in {"bloc": lambda t: bloc(t, (0, 0, 0), (.4, .3, .2), "Pierre"), "tube": lambda t: tube(t, [(0, 0, 0), (0, 0, 1)], .02, "Acier"),
+                           "planche": lambda t: planche(t, (0, 0, 0), (1, 0, 0), .2, .03, "Chene", (0, 0, 1))}.items():
+            with self.subTest(nom):
+                t = Toile("Essai", 1)
+                geste(t)
+                self.assertEqual(controle.retournes(t), [])
+                for f in t.F:
+                    f[:] = np.where(f[:, 3:] < 0, f[:, [0, 2, 1, 3]], f[:, [0, 3, 2, 1]])
+                self.assertIn(0, controle.retournes(t))
+        self.assertEqual(controle.retournes(corps.Murs()), [])
 
     def test_memes_graines_meme_piece(self):
         """Refaite de zéro, une pièce est la même au point près : le PC et la relecture parlent de la même maison."""
@@ -92,6 +111,90 @@ class Pieces(unittest.TestCase):
             self.assertEqual(controle.retournes(t), aire)
 
 
+class TracesDeVie(unittest.TestCase):
+    """Une trace ne change que l'usure : ni la matière, ni la lecture, ni la forme de ce qu'elle marque."""
+
+    def setUp(self):
+        self.t = Toile("Essai", 3)
+        for i in range(3):
+            planche(self.t, (-.6, i * .2, 0), (.6, i * .2, 0), .196, .04, "Chene", (0, 0, 1))
+        self.neuf = self.t.triangles
+
+    def surface(self):
+        P, F, *_ = self.t.tout()
+        q = np.where(F < 0, F[:, :1], F)
+        return sum(np.linalg.norm(np.cross(P[q[:, a]] - P[q[:, 0]], P[q[:, b]] - P[q[:, 0]]), axis=1).sum() / 2 for a, b in ((1, 2), (2, 3)))
+
+    def test_peindre_garde_la_forme(self):
+        avant = self.surface()
+        traces.peint(self.t, traces.boule((.1, .2, .02), .2), .05, use=.9, sale=.8, fond=.08, vers=(0, 0, 1))
+        P, F, T, M, C, _ = self.t.tout()
+        self.assertAlmostEqual(avant, self.surface(), places=6)
+        self.assertEqual((len(F), len(F)), (len(M), len(T)))
+        self.assertLess(F.max(), len(P))
+        dedans = np.linalg.norm(P - (.1, .2, .02), axis=1) < .1
+        self.assertGreater(C[dedans & (P[:, 2] > .015), 0].min(), .7)
+        loin = np.linalg.norm(P - (.1, .2, .02), axis=1) > .25
+        self.assertLess(C[loin, 1].max(), .2)
+        self.assertEqual(controle.verifie(self.t), [])
+
+    def test_un_trait_reprend_la_planche_dessous(self):
+        traces.Peau(self.t).rond((.1, .1, .02), (0, 0, 1), .05)                     # à cheval sur un joint
+        P, F, T, M, C, _ = self.t.tout()
+        neufs = F[-(len(F) - sum(len(f) for f in self.t.F[:-1])):]
+        self.assertGreater(len(neufs), 40)
+        haut = P[neufs[neufs >= 0]][:, 2]
+        self.assertTrue(((haut > .0194) & (haut < .0210)).all())                    # au ras de la peau : ni creux, ni en l'air
+        self.assertEqual(set(M[-len(neufs):]), {"Chene"})
+        # La lecture avance d'autant de mètres que la surface : le fil du bois n'est ni étiré ni tourné.
+        q, l = P[neufs], T[-len(neufs):]
+        bon = np.linalg.norm(q[:, 1] - q[:, 0], axis=1) > 1e-3
+        self.assertTrue(np.allclose(np.linalg.norm(l[:, 1] - l[:, 0], axis=1)[bon], np.linalg.norm(q[:, 1] - q[:, 0], axis=1)[bon], rtol=.12))
+
+    def test_hors_de_la_piece_rien(self):
+        traces.Peau(self.t).entaille((3, 3, .02), (3.1, 3, .02), (0, 0, 1))
+        self.assertEqual(self.t.triangles, self.neuf)
+
+
+class UsureCommune(unittest.TestCase):
+    def test_chaque_famille_a_son_grain(self):
+        for nom, f in FICHES["vieux"].items():
+            self.assertIn(f["menu"], FICHES["menus"], nom)
+        for nom, f in TABLE.items():
+            if f["genre"] in ("opaque", "etoffe", "feuille"):
+                self.assertIn(f["vieux"], FICHES["vieux"], nom)
+                self.assertTrue(f["jeu"] in FICHES["jeux"] or f["jeu"] in FICHES["peints"], nom)
+
+    def test_le_grain_se_raccorde(self):
+        """Une image qui se répète ne doit montrer aucune couture : le saut du bord vaut un pas ordinaire."""
+        for nom in FICHES["menus"]:
+            with self.subTest(nom):
+                im = getattr(peint, nom)(256)
+                self.assertEqual(im.shape, (256, 256, 3))
+                self.assertTrue(np.isfinite(im).all() and im.min() >= 0 and im.max() <= 1)
+                for axe in (0, 1):
+                    pas = np.abs(np.diff(im, axis=axe)).mean((0, 1))
+                    saut = np.abs(im.take(0, axe) - im.take(-1, axe)).mean(0)
+                    self.assertTrue((saut < pas * 1.9 + .01).all(), (saut, pas))
+
+    def test_une_recette_changee_refait_les_images(self):
+        """Un dossier d'images gardé d'une ancienne version ne passe plus pour neuf."""
+        with tempfile.TemporaryDirectory() as d:
+            self.assertFalse(peint.a_jour(d))
+            (Path(d) / "recette.txt").write_text(peint.recette(), "utf-8")
+            self.assertTrue(peint.a_jour(d))
+            (Path(d) / "recette.txt").write_text("0" * 64, "utf-8")
+            self.assertFalse(peint.a_jour(d))
+
+    def test_une_tache_suit_son_objet(self):
+        """Après le choix du repère, aucune formule commune ne relit la position du monde : sinon la porte glisse sous ses taches."""
+        texte = (ICI / "unreal_matieres.py").read_text("utf-8")
+        commun = texte[texte.index('COMMUN = """'):texte.index("COULEUR = COMMUN")]
+        self.assertIn("float3 W = lerp(P, L, Mobile);", commun)
+        suite = commun[commun.index("float abri"):]
+        self.assertEqual(re.findall(r"\bP\b", suite), [])
+
+
 class Plan(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -101,6 +204,12 @@ class Plan(unittest.TestCase):
         """Du ponton, un héros de 36 cm de rayon atteint le feu, la table, le lit, les livres, les trophées et l'étage."""
         va = plan.acces(self.liste)
         self.assertEqual([k for k, v in va.items() if not v], [])
+
+    def test_une_visite_a_pied(self):
+        """Le trajet que le héros refait dans Unreal existe de bout en bout : chaque but s'atteint depuis le précédent, l'étage compris."""
+        visite = plan.parcours(self.liste)
+        self.assertEqual([n for n, points in visite if not points], [])
+        self.assertEqual(tuple(n for n, _ in visite), plan.VISITE)
 
     def test_aucun_meuble_dans_un_autre(self):
         self.assertEqual(plan.chocs(self.liste), [])

@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 8
     strategy:
       matrix:
-        essais: [Pieces, Plan]
+        essais: [Pieces, Plan, TracesDeVie UsureCommune]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -10,6 +10,7 @@ import numpy as np
 
 from formes import ardoise, assise, bloc, cheville, clou, console, courbe, planche, poutre, spirale, tour, tube
 from toile import TAU, Toile, nuage, repere, tourne, unit, vec
+from traces import boule, peint, ride
 
 L, P = 9.648, 7.628                       # intérieur
 M = L / 2
@@ -149,7 +150,7 @@ PORTE = (1.44, 2.34)
 def mousse(P_, pied=SOL, haut=.95, graine=5):
     """Mousse et éclaboussures, plus fortes au pied du mur."""
     P_ = np.asarray(P_)
-    return np.clip(.62 - (P_[..., 2] - pied) / haut * .62 + .55 * nuage(P_, 2.6, graine, 3), 0, .95)
+    return np.clip(.40 - (P_[..., 2] - pied) / haut * .44 + .62 * nuage(P_, 2.6, graine, 3), 0, .95)
 
 
 # -- enduits --------------------------------------------------------------------------
@@ -268,6 +269,9 @@ def Murs():
             haut = lambda u: dessus(M + E / 2, u) - .05
             for dehors, d, mat in ((True, .125, "Enduit"), (False, dos_, "EnduitChaud")):
                 pignon_perce(t, mur, -.2, P + .2, cote - .06, haut, d, VIGIE, dehors=dehors, matiere=mat, graine=71, sale=coulures(mur, ()) if dehors else None)
+    # La suie : au-dessus de la chandelle du lit, et des deux lanternes du porche.
+    for c, rayon, pas, n in (((M, 5.26, 1.25), (.3, .15, .48), .06, (-1, 0, 0)), ((-1.5, -E, 2.66), (.17, .2, .30), .05, (0, -1, 0)), ((1.5, -E, 2.66), (.17, .2, .30), .05, (0, -1, 0))):
+        peint(t, ride(boule(c, rayon), .05, 6, 12), pas, None, .62, .22, lambda m: m.startswith("Enduit"), n)
     # Collisions : murs pleins autour du passage de la porte, pignons en gradins sous la pente.
     h = 2.88
     for x in (-1, 1):
@@ -318,9 +322,9 @@ def Fondation():
     """Moellons de calcaire à joints creux, chaînes d'angle, appui en larmier, et le seuil."""
     t = Toile("Fondation", 22)
     k = dict(eclat=.016, arrondi=.016, relief=.007, maille=.085, use=.55, sale=mousse)
-    dehors = .36
+    dehors, pied = .36, SOL - .15                     # la pierre entre dans le sol : aucun jour entre elle et les planches, même sur un quai inégal
     for r in range(len(RANGS) - 1):
-        z0, z1 = RANGS[r], RANGS[r + 1]
+        z0, z1 = RANGS[r] if r else pied, RANGS[r + 1]
         angle = .62 if r % 2 else .40                 # boutisse et panneresse alternées aux angles
         autre = .40 if r % 2 else .62
         X, Y0, Y1 = M + dehors, -dehors, P + dehors
@@ -336,13 +340,13 @@ def Fondation():
     # Lit de mortier derrière les joints.
     X, q, haut = M + dehors - .020, dict(arrondi=.004, eclat=0, relief=.003, maille=.3, use=0, sale=mousse), RANGS[-1]
     for s in (-1, 1):
-        bloc(t, (s * (.98 + X) / 2, -.215, (SOL + haut) / 2), (X - .98, .25, haut - SOL), "Mortier", **q)
-        bloc(t, (s * (X - .125), P / 2, (SOL + haut) / 2), (.25, P + .6, haut - SOL), "Mortier", **q)
-    bloc(t, (0, P + .215, (SOL + haut) / 2), (2 * X, .25, haut - SOL), "Mortier", **q)
+        bloc(t, (s * (.98 + X) / 2, -.215, (pied + haut) / 2), (X - .98, .25, haut - pied), "Mortier", **q)
+        bloc(t, (s * (X - .125), P / 2, (pied + haut) / 2), (.25, P + .6, haut - pied), "Mortier", **q)
+    bloc(t, (0, P + .215, (pied + haut) / 2), (2 * X, .25, haut - pied), "Mortier", **q)
     # Massifs d'angle : le gros poteau de la façade pose sur une pierre qui déborde.
     for s in (-1, 1):
         c = (s * (M + .165), -.165)
-        for a, b, l in ((SOL, -.20, .68), (-.20, .09, .62), (.09, .245, .66)):
+        for a, b, l in ((pied, -.20, .68), (-.20, .09, .62), (.09, .245, .66)):
             bloc(t, (*c, (a + b) / 2), (l, l, b - a - .010), "Calcaire", tourne((0, 0, 1), t.h(-.012, .012)), **{**k, "eclat": .020, "arrondi": .020})
     # Larmier : pierre d'appui inclinée, posée sous la sablière.
     def coule(p):
@@ -394,7 +398,7 @@ def Marches():
                 return p
             h = z1 - SOL + .05
             bloc(t, (c, y1 - prof / 2 + .02 + t.h(-.008, .008), z1 - h / 2), (b - a - .009, prof, h), "CalcaireUse", tourne((0, 0, 1), t.h(-.006, .006)), .02, .02, .003, .07, .85,
-                 lambda q: np.clip(mousse(q, SOL, .8) * .7 * np.clip(np.abs(q[:, 0]) / 1.0, .15, 1), 0, 1), deforme=creuse)
+                 lambda q: np.clip(mousse(q, SOL, .8) * .5 * np.clip(np.abs(q[:, 0]) / 1.0, .15, 1), 0, 1), deforme=creuse)
     a = atan2(-SOL, 1.08)
     t.volume((0, -.37 - .54 + .05, SOL / 2 - .06), (2.74, 1.20, .12), 0, 0, a)
     return t
@@ -507,6 +511,30 @@ CHEVETRES = [tuple(LONGUE.descente(-c[0] + k * (c[2] / 2 + .06)) for k in (-1, 1
 PANNES = {id(LONGUE): (LONGUE.descente(POTEAU), LONGUE.descente(3.25)), id(TRAVERSE): (TRAVERSE.descente(1.56),)}
 
 
+def sous_toiture(t, pan):
+    """Le feutre sombre tendu entre les voliges et les ardoises : sans lui, le jour passait au croisement des joints et autour des conduits.
+    Il entre dans la pierre des souches ; chaque lé recouvre le suivant."""
+    large = .172
+    for sens in (-1, 1):
+        for i in range(int(pan.long / large) + 1):
+            haut_, bas_ = i * large, min((i + 1) * large + .02, pan.long - .03)
+            if bas_ - haut_ < .03:
+                continue
+            (x, z), _, n = pan.pente(np.array([max(haut_, .004), bas_]), sens, .0035)
+            for a, b in pan.plages(min(i * large, pan.long), sens, .03, .03):
+                coupes = [a, b]
+                for cx, cy, lx, ly in CONDUITS:
+                    if pan is LONGUE and abs(x.mean() - cx) < lx / 2:                                 # le lé s'arrête dans l'épaisseur de la souche
+                        coupes[1:1] = [cy - ly / 2 + .05, cy + ly / 2 - .05]
+                coupes.sort()
+                for y0, y1 in zip(coupes[::2], coupes[1::2]):
+                    dessus_ = np.array([(x[0], y0, z[0]), (x[1], y0, z[1]), (x[1], y1, z[1]), (x[0], y1, z[0])])
+                    pts = np.concatenate([dessus_, dessus_ - np.stack([n[0], 0 * n[0], n[1]], 1)[[0, 1, 1, 0]] * .003])
+                    f = np.array([(0, 1, 2, 3), (7, 6, 5, 4), (4, 5, 1, 0), (5, 6, 2, 1), (6, 7, 3, 2), (7, 4, 0, 3)])
+                    f = f if sens > 0 else f[:, ::-1]
+                    t.pose(pts, f, pts[f][..., (1, 0)], "Suie", use=0., sale=.3, lisse=False)
+
+
 def Charpente():
     """Deux faîtières qui se croisent, pannes, chevrons courbes, noues, voligeage, une ferme et un grand entrait, tels qu'on les voit d'en dessous."""
     t = Toile("Charpente", 25)
@@ -563,6 +591,7 @@ def Charpente():
                             planche(t, (x, y0, z), (x, y1 - .003, z), large - .004, .025, "Solive", (nn[0], 0, nn[1]), .4, 1.3, .003, .15, .06)
     deux_toits(t, versants)
     glisse_dessous(t, 0, .40)
+    deux_toits(t, sous_toiture)
     for (_, cy, _, ly), c in zip(CONDUITS, CHEVETRES):
         for s in (c[0] - .03, c[1] + .03):                                                     # chevêtre autour du conduit
             (x, z), _, nn = pente(s, -1, -.083)

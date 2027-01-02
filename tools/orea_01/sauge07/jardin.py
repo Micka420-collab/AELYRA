@@ -8,8 +8,10 @@ from math import cos, pi, sin
 
 import numpy as np
 
+import corps
 from formes import bloc, cheville, clou, corde, courbe, planche, poutre, spirale, tube
 from toile import TAU, Toile, bruit, nuage, repere, tourne, unit, vec
+from traces import Peau
 
 SOMBRE = "Suie"
 
@@ -531,11 +533,10 @@ def Herbes():
     return t
 
 
-def coussin_mousse(t, c, rx, ry, haut, touffes, capsules=5):
+def coussin_mousse(t, c, rx, ry, haut, touffes, capsules=5, na=28, nr=9, feuilles=4):
     """Coussin : dôme bosselé, hérissé de petites étoiles de feuilles, quelques capsules sur leur soie."""
     h = t.h
     g = int(h(0, 1e5))
-    na, nr = 28, 9
     a, r = np.meshgrid(np.arange(na) * TAU / na, np.linspace(0, 1, nr + 1)[1:])
 
     def surface(x, y):
@@ -554,19 +555,19 @@ def coussin_mousse(t, c, rx, ry, haut, touffes, capsules=5):
     f = np.array(f)
     uv = P[:, :2] * 4 + .3
     t.pose(P + vec(c), f, uv[np.where(f < 0, f[:, :1], f)], "Mousse", 0., .35 + .2 * nuage(P, 30, g, 2), .5)
-    for i in range(touffes):
-        q = ((i + .5) / touffes) ** .5
-        x, y = cos(i * 2.399) * q * rx * .98, sin(i * 2.399) * q * ry * .98
-        z, d2 = surface(np.array([x]), np.array([y]))
-        if d2[0] > 1:
+    rang = np.arange(touffes)
+    q = ((rang + .5) / touffes) ** .5
+    ou = np.stack([np.cos(rang * 2.399) * q * rx * .98, np.sin(rang * 2.399) * q * ry * .98], 1)
+    for (x, y), z, d2 in zip(ou, *surface(ou[:, 0], ou[:, 1])):
+        if d2 > 1:
             continue
         n = unit(vec(x / rx ** 2, y / ry ** 2, .9 / haut))
-        p = vec(c) + vec(x, y, z[0] - .0015)
+        p = vec(c) + vec(x, y, z - .0015)
         pousse = h(.006, .011)
         b = h(0, TAU)
         neuf = h()
-        for k in range(4):
-            o = _horiz(b + k * TAU / 4)
+        for k in range(feuilles):
+            o = _horiz(b + k * TAU / feuilles)
             lame(t, p, n * h(.9, 1.5) + o * .8, n, pousse, pousse * .42, "Mousse" if neuf < .82 else "LierreJeune", (.6, 1., .1), 2, 2, 0., h(-.2, .5), use=(0, .12), alea=.5 + .5 * neuf * h(.8, 1), sale=h(0, .10))
     for i in range(capsules):
         a_, q = h(0, TAU), h(.1, .7)
@@ -590,6 +591,43 @@ def MousseB():
     coussin_mousse(t, (-.062, .004, 0), .052, .034, .022, 170, 3)
     coussin_mousse(t, (.012, -.004, 0), .058, .040, .030, 210, 4)
     coussin_mousse(t, (.084, .003, 0), .038, .027, .017, 110, 2)
+    return t
+
+
+def MoussesToit():
+    """Les coussins qui ourlent la couverture : serrés là où l'eau s'attarde (rives, égouts, noues), rares en plein pan, plus nombreux sur les versants de gauche, qui voient moins le soleil."""
+    t = Toile("MoussesToit", 861)
+    h = t.h
+    peau = Peau(corps.Ardoises())
+    for pan, R, o, graine in ((corps.LONGUE, np.eye(3), vec(0, 0, 0), 3), (corps.TRAVERSE, corps.QUART, vec(0, corps.CROISEE, 0), 8)):
+        longue = pan is corps.LONGUE
+        y0, y1 = pan.y0 - (.125 if longue else 0), pan.y1 + .125
+        lieux = []
+        for sens in (-1, 1):
+            plein = 1.35 if sens < 0 else 1.
+            for y, n in ([(y0, 1)] if longue else []) + [(y1, -1)]:                                # les rives
+                s = h(.15, .5)
+                while s < pan.long - .05:
+                    lieux.append((sens, s, y + n * h(.030, .085), h(.030, .062), h(.022, .038), h(.012, .024)))
+                    if h() < .45:
+                        lieux.append((sens, s + h(.04, .09), y + n * h(.06, .17), h(.016, .030), h(.014, .024), h(.007, .013)))
+                    s += h(.10, .62) / plein * (1.25 - .5 * s / pan.long)
+            y = y0 + .1
+            while y < y1 - .05:                                                                # les égouts
+                lieux.append((sens, pan.long - h(.015, .075), y, h(.020, .036), h(.034, .078), h(.010, .020)))
+                y += h(.12, .85) / plein
+            for _ in range(int(16 * plein)):                                                      # en plein pan, dans un joint
+                lieux.append((sens, h(.35, .95) * pan.long, h(y0 + .2, y1 - .2), h(.012, .028), h(.012, .022), h(.006, .011)))
+        for sens, s, y, rx, ry, haut in lieux:
+            (x, z), d, n = pan.pente(s, sens)
+            p, N, D = R @ vec(x, y, z) + o, R @ vec(n[0], 0, n[1]), R @ vec(d[0], 0, d[1])
+            p = p + vec(0, 0, float(corps.bourrelet(p[0], p[1])))
+            qui, loin = peau.touche((p + N * .16)[None], N, .26)
+            if qui[0] < 0 or .16 - loin[0] < .02:                                             # pas d'ardoise dessous : rien ne pousse
+                continue
+            s_ = Toile("s", int(h(0, 1e6)))
+            coussin_mousse(s_, (0, 0, 0), rx, ry, haut, int(14 + 9000 * rx * ry), 0, 14, 4, 3)
+            t.coud(s_, np.stack([D, np.cross(N, D), N], 1), p + N * (.16 - float(loin[0]) - .004))
     return t
 
 
@@ -1320,7 +1358,7 @@ def JardinierePlantee():
             q[:, 1] = np.minimum(q[:, 1] * .80, .147 - .035)
         t.coud(s, None, (x, .035, .236))
     for x, n in ((-.56, 9), (-.42, 12), (-.22, 11), (-.02, 11), (.18, 11), (.40, 15), (.56, 12)):
-        paquerettes(t, (x, -.055, .228), (.15, .13), .20 + .05 * (x > .3), n)
+        paquerettes(t, (x, -.055, .228), (.15, .13), .22 + .07 * (x > .1), n + 6 * (x > .1), r=(.019, .027))
     devant = lambda M: np.where((M[:, 2:3] < .285) & (M[:, 1:2] > -.1555), np.c_[M[:, 0], np.full(len(M), -.1555), M[:, 2]], M) if M[:, 1].mean() < -.150 else M
     for x, l, dx in ((-.64, .36, -.02), (-.58, .52, .02), (-.50, .28, .03), (-.34, .12, -.03), (-.02, .13, .03), (.16, .24, .03), (.24, .52, .02), (.30, .82, .02), (.36, 1.0, -.02), (.43, .74, .02), (.50, .40, -.03), (.63, .18, -.02)):
         k = np.linspace(.0, 1, max(3, int(l / .16)))[1:]
@@ -1345,7 +1383,7 @@ def JarreLavande():
     t = Toile("JarreLavande", 991)
     _jarre(t)
     touffe_lavande(t, (0, 0, .410), .31, .46, 124, 96)
-    paquerettes(t, (0, -.03, .405), (.17, .17), .17, 9, False)
+    paquerettes(t, (0, -.03, .405), (.20, .20), .20, 22, False, (.019, .026))
     return t
 
 
@@ -1353,7 +1391,7 @@ def JarreFleurs():
     """La même jarre, débordante de marguerites, avec trois brins de lavande et du lierre au bord."""
     t = Toile("JarreFleurs", 993)
     _jarre(t)
-    paquerettes(t, (0, 0, .405), (.25, .25), .31, 46, False, (.020, .029))
+    paquerettes(t, (0, 0, .405), (.30, .30), .36, 84, False, (.021, .032))
     touffe_lavande(t, (.02, .07, .410), .20, .50, 46, 36)
     for a, l in ((4.15, .26), (5.5, .18), (2.75, .15)):
         o, b = _horiz(a), _horiz(a + .12)
@@ -1372,12 +1410,12 @@ def LierrePoteau():
         mats = source.M[k:k + len(f)]
         k, depart, debut = k + len(f), depart + len(p), depart
         if set(mats) & {"Lierre", "LierreJeune", "FeuilleMorte"}:
-            if h() < .60:
+            if h() < .79:                                                # peu de feuilles : on suit le bois des tiges jusqu'au toit
                 continue
-            if h() < .5:
+            if h() < .2:
                 mats = ["LierreJeune" if q == "Lierre" else q for q in mats]
             m = p.mean(0)
-            p = m + (p - m) * h(1.45, 2.05)                              # la feuille grandit et glisse, sans se déformer
+            p = m + (p - m) * h(1.25, 1.75)                              # la feuille grandit et glisse, sans se déformer
             p[:, 0] += serre(m[0]) - m[0]
             p[:, 1] = np.minimum(p[:, 1] - h(0, .035), -.004)
         else:
@@ -1397,24 +1435,24 @@ def Grimpante():
     t = Toile("Grimpante", 997)
     h = t.h
     mur = lambda M: np.minimum(M, vec(9, -.004, 9))
-    maitre = [(0, -.03, .02), (.35, -.05, .22), (.70, -.04, .36), (1.05, -.06, .62), (1.45, -.05, .90), (1.80, -.07, 1.24), (2.06, -.05, 1.50)]
-    bas = [(.50, -.04, .28), (.95, -.06, .26), (1.40, -.05, .20), (1.85, -.07, .16), (2.30, -.08, .10)]
+    maitre = [(0, -.03, .02), (.35, -.05, .22), (.70, -.04, .36), (1.05, -.06, .62), (1.45, -.05, .90), (1.80, -.07, 1.24), (2.15, -.05, 1.52), (2.50, -.07, 1.80), (2.80, -.06, 2.02)]
+    bas = [(.50, -.04, .28), (.95, -.06, .26), (1.40, -.05, .20), (1.85, -.07, .16), (2.35, -.08, .14), (2.85, -.10, .22)]
     for L0, r in ((maitre, .010), (bas, .007)):
         L = courbe(L0, 8)
         tige(t, L, np.linspace(r, .003, len(L)), "TigeBois", 7, (0, .05), .2)
         for i in range(3, len(L) - 1, 2):
-            for _ in range(3):
-                a = h(-2.6, -.4) if h() < .58 else h(.3, 2.8)
-                l = h(.16, .42)
+            for _ in range(4 if r > .008 else 3):
+                a = h(-2.6, -.4) if h() < .66 else h(.3, 2.8)
+                l = h(.16, .40) * (.55 + .45 * min(1, i / 9))
                 d = vec(cos(a), 0, sin(a))
                 q = L[i]
-                guirlande(t, [q, q + d * l * .4 + vec(0, -h(.03, .09), .03), q + d * l * .8 + vec(0, -h(.04, .12), .0), q + d * l + vec(0, -h(.03, .10), -.05)], h(.088, .118), .050, mur, (.05, .7), .3)
-                if h() < .46:
+                guirlande(t, [q, q + d * l * .4 + vec(0, -h(.03, .09), .03), q + d * l * .8 + vec(0, -h(.04, .12), .0), q + d * l + vec(0, -h(.03, .10), -.05)], h(.072, .100), .044, mur, (.05, .7), .34)
+                if h() < .42:
                     c = q + d * l * h(.45, .95) + vec(0, -h(.10, .15), h(-.02, .03))
                     for k in range(int(h(2, 5.99))):                            # bouquets serrés, devant les feuilles
                         p = c + vec(h(-.065, .065), h(-.05, -.01), h(-.055, .055))
                         tige(t, [q + d * l * .5, c * .6 + p * .4 + vec(0, .03, 0), p], .0014, "Tige", 4, (.1, .7))
-                        rose_simple(t, p, vec(h(-.5, .5), -1, h(-.1, .6)), h(.032, .044), (.6, .8))
+                        rose_simple(t, p, vec(h(-.5, .5), -1, h(-.1, .6)), h(.022, .035), (.6, .8))
     return t
 
 
@@ -1560,7 +1598,7 @@ def _latte_fendue(t, x0, x1, y, z0, z1, e, normale):
     for b, a in ((bas, fil - ouvre), (fil + ouvre, haut)):
         c = .002
         o = y + normale * .003 * np.clip(1 - k / .6, 0, 1) * (1 if b is bas else -.3)
-        A = np.stack([np.stack([x, o + dy, z], 1) for dy, z in ((-e / 2, b + c), (-e / 2, a - c), (-e / 2 + c, a), (e / 2 - c, a), (e / 2, a - c), (e / 2, b + c), (e / 2 - c, b), (-e / 2 + c, b))], 1)
+        A = np.stack([np.stack([x, o + dy, z], 1) for dy, z in ((-e / 2, b + c), (-e / 2, a - c), (-e / 2 + c, a), (e / 2 - c, a), (e / 2, a - c), (e / 2, b + c), (e / 2 - c, b), (-e / 2 + c, b))], 1)[:, ::-1]
         t.peau(A, "Solive", bout="BoisBout", use=np.tile([.6, .6, .7, .7, .6, .6, .5, .5], 15), sale=.1)
 
 
@@ -1905,7 +1943,7 @@ def Lierre4():
 
 
 PIECES = {f.__name__: f for f in (
-    SaugeA, SaugeB, SaugeC, Fougere, Lavande, Eglantine, Herbes, MousseA, MousseB, FeuillesMortes, Jardiniere, JardinierePlantee,
+    SaugeA, SaugeB, SaugeC, Fougere, Lavande, Eglantine, Herbes, MousseA, MousseB, MoussesToit, FeuillesMortes, Jardiniere, JardinierePlantee,
     PotA, PotB, PotC, PotPlanteA, PotPlanteB, JarreLavande, JarreFleurs, LierrePoteau, Grimpante, Lierre0, Lierre1, Lierre2, Lierre3, Lierre4,
     Tonneau, Seau, Arrosoir, Caisse, Corbeille, HerbesSechees, Buches, Balai)}
 

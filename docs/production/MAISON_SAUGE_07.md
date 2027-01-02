@@ -11,11 +11,21 @@ La maison à colombages du quai, refaite d'après l'image donnée par Micka le 2
 | Bâti | murs, soubassement, marches, colombages, charpente, rives, ardoises, cheminée, poêle de pierre, fenêtres, rosace, porche, gouttières, foyer, planchers, lambris | la maison nue, celle qu'on achète |
 | Vie | feux, rideaux et bougies des fenêtres, lanterne du poêle, banc, pupitre et journal | ce qui reste à l'achat : une maison vide n'est jamais éteinte |
 | Mezzanine | plancher haut, escalier, garde-corps, deux lanternes | l'agrandissement « Mezzanine » déjà vendu par les règles du logement |
-| Jardin | jardinières, jarres, pots, tonneaux, caisses, mousses, feuilles mortes | le décor du seuil |
+| Jardin | jardinières, jarres, pots, tonneaux, caisses, mousses, feuilles mortes | le décor du seuil ; les coussins de mousse du toit, eux, tiennent au bâti |
 | Lierre | lierre du poteau, rosier blanc de la rive | la plante qui grandit avec l'âge de la maison |
 | Exemple | une décoration complète du rez-de-chaussée et de l'étage | montre ce qu'un joueur peut composer ; chaque meuble est une pièce séparée |
 
 Les deux toits se croisent et chaque ardoise est posée une à une, en rangs réguliers, sur les deux rangs du dessous. La couverture s'enroule sur les rives : c'est la bande d'ardoises qu'on voit de la rue. Deux conduits de pierre la traversent, celui de la cheminée au fond et celui du poêle à gauche du pignon ; chevrons, voliges et pannes s'ouvrent autour d'eux. Les fenêtres et la rosace sont en verre teinté serti de plomb. La porte s'ouvre vers la pièce, autour de ses propres gonds.
+
+## L'usure
+
+Une maison neuve ne raconte rien. Chaque surface porte donc trois couches, de la plus large à la plus fine :
+
+1. **La patine** : rayures, éclats, taches, coulures. Une seule image de 80 cm pour toute la maison, lue en mètres. Elle suit l'objet quand il bouge, et la pluie ne l'atteint pas dedans.
+2. **Le grain** : fil du bois, trame de 9 fils au centimètre, pierre, cuir, acier affûté, mie de pain. C'est ce que l'on voit à cinquante centimètres. Une petite image par famille.
+3. **Les traces** (`traces.py`) : ce que quelqu'un a fait là. Le rond d'une tasse sur la table, les griffures de la clé autour de la serrure, le poli de la main sous l'anneau de la porte, la suie au-dessus du feu, le chemin usé du seuil à l'âtre, le rideau déchiré puis recousu. Le code dit qui a laissé chacune ; sans réponse, pas de trace.
+
+Le coût est de deux lectures de texture par pixel. Les réglages par famille sont dans `matieres.json`, sous `vieux` et `menus`.
 
 ## La refaire
 
@@ -32,7 +42,9 @@ blender -b --factory-startup -P tools/orea_01/sauge07/fabrique.py -- DOSSIER
 | `corps.py`, `ouvrages.py` | le bâti et les ouvrages |
 | `mobilier.py`, `etoffes.py`, `jardin.py`, `souvenirs.py` | les pièces mobiles |
 | `maison.py` | le plan de pose et les groupes |
-| `matieres.json`, `textures.py`, `peint.py` | matières, sources vérifiées, motifs peints par le code |
+| `matieres.json`, `textures.py`, `peint.py` | matières, sources vérifiées, motifs et grains peints par le code |
+| `traces.py` | les traces de vie posées sur une pièce déjà bâtie |
+| `unreal_matieres.py`, `unreal_maison.py`, `seance.py` | les matières, l'import et la séance dans l'éditeur |
 | `atelier.py` | le seul à appeler Blender, sous GPL 3.0 ou ultérieure |
 | `essai.py`, `fabrique.py` | voir une pièce seule, fabriquer le lot : ils passent par `atelier.py` |
 | `controle.py`, `plan.py` | les contrôles |
@@ -41,10 +53,11 @@ blender -b --factory-startup -P tools/orea_01/sauge07/fabrique.py -- DOSSIER
 
 `python tools/orea_01/sauge07/tests/test_maison.py` construit chaque pièce puis parcourt la maison :
 
-- aucune face à l'envers dans un morceau fermé, aucune matière inconnue, aucune pièce au-dessus de 180 000 triangles, sauf le toit (200 000) ;
+- aucune face à l'envers dans un volume, même ouvert aux deux bouts comme un tuyau ou une planche (Blender la montre, Unreal la rend invisible) ; aucune matière inconnue, aucune pièce au-dessus de 180 000 triangles, sauf le toit (200 000) ;
 - porte ouverte, un héros de 36 cm de rayon (la capsule du jeu en fait 35) et 1,80 m va du ponton au feu, à la table, au lit, aux livres, aux trophées et à l'étage, sans marche de plus de 30 cm ;
 - porte fermée, il n'entre pas ;
 - aucun meuble n'est enfoncé dans un autre de plus de 3 cm ;
+- une trace garde la matière, le fil et la hauteur de ce qu'elle marque ; un grain se répète sans couture ; les images se refont quand leur recette change ;
 - aucun bois ne passe devant une ouverture, et aucune face n'est pincée au point de n'avoir plus de surface.
 
 `controle.py MODULE:PIECE` cherche aussi les morceaux qui flottent. Il ne voit pas une feuille isolée retournée, ni deux étoffes qui se croisent : cela se regarde en image.

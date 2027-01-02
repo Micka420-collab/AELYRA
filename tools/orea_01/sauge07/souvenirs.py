@@ -1741,6 +1741,12 @@ def Tasse():
     return t
 
 
+def a_plat(t, u, v):
+    """Relit la dernière peau à plat, selon deux axes : une tranche coupée n'a pas de centre."""
+    F = np.where(t.F[-1] < 0, t.F[-1][:, :1], t.F[-1])
+    t.T[-1] = np.concatenate(t.P)[F][..., [u, v]].astype(t.T[-1].dtype)
+
+
 def Pain():
     """Miche entamée sur sa planche : grignes ouvertes, mie alvéolée, deux tranches, couteau, miettes."""
     t = Toile("Pain", 727)
@@ -1774,7 +1780,7 @@ def Pain():
     bosse = nuage(A, 26, 5, 4)
     A += .0022 * bosse[..., None] * np.stack([0 * bosse, np.broadcast_to(py, bosse.shape), np.broadcast_to(np.maximum(sa, 0), bosse.shape)], -1)
     farine = np.clip(.25 + .9 * nuage(A, 30, 9, 3) + .4 * sa - 1.2 * gr, 0, 1)
-    t.peau(A + vec(-.012, .012, z0), "TerreCuite", bouts=(True, False), use=(.50 * farine ** 2).ravel(), sale=(np.clip(.30 + .30 * gr + .45 * np.clip(1 - sa, 0, 1) * (sa < .2) + .18 * (bosse > .15), 0, 1)).ravel())
+    t.peau(A + vec(-.012, .012, z0), "Croute", bouts=(True, False), use=(.50 * farine ** 2).ravel(), sale=(np.clip(.30 + .30 * gr + .45 * np.clip(1 - sa, 0, 1) * (sa < .2) + .18 * (bosse > .15), 0, 1)).ravel())
 
     def mie(contour, x, dx, g):
         """Tranche vue de face : croûte mince, mie à trous."""
@@ -1788,7 +1794,8 @@ def Pain():
         return np.array(R), trou
     M, _ = mie(A[-1], A[-1][0, 0], 1, 1)
     trous = np.clip((A[-1][0, 0] - M[..., 0]) * 130, 0, 1)
-    t.peau(M + vec(-.012, .012, z0), "EnduitChaud", bouts=(False, False), use=.1, sale=(.1 + .6 * trous + .35 * (np.arange(15) < 1)[:, None]).clip(0, 1).ravel())
+    t.peau(M + vec(-.012, .012, z0), "Mie", bouts=(False, False), use=.1, sale=(.1 + .6 * trous + .35 * (np.arange(15) < 1)[:, None]).clip(0, 1).ravel())
+    a_plat(t, 1, 2)
     # Deux tranches couchées l'une sur l'autre.
     for k, (o, lac, inc, e) in enumerate(((vec(.060, -.028, z0), .35, 0., .0135), (vec(.082, -.038, z0 + .0122), -.25, .10, .0120))):
         c = A[-6 + k] * vec(0, 1, 1) * (1, .93, .90)
@@ -1798,20 +1805,22 @@ def Pain():
         K = np.array([[0, 0, 1.], [0, 1, 0], [-1, 0, 0]]) @ tourne((0, 0, 1), lac).T @ tourne((1, .3, 0), inc).T
         p = o + vec(0, 0, e / 2)
         m = vec(0, 0, c[:, 2].max() / 2)
-        t.peau((np.array([c + (-e / 2, 0, 0), (c - m) * 1.012 + m + (-e / 6, 0, 0), (c - m) * 1.012 + m + (e / 6, 0, 0), c + (e / 2, 0, 0)]) - m) @ K + p, "TerreCuite", bouts=(False, False), use=.1, sale=.45)
-        t.peau((D - m) @ K + p, "EnduitChaud", bouts=(False, False), use=.1, sale=.12)
-        t.peau((E - m)[:, ::-1] @ K + p, "EnduitChaud", bouts=(False, False), use=.1, sale=.12)
+        t.peau((np.array([c + (-e / 2, 0, 0), (c - m) * 1.012 + m + (-e / 6, 0, 0), (c - m) * 1.012 + m + (e / 6, 0, 0), c + (e / 2, 0, 0)]) - m) @ K + p, "Croute", bouts=(False, False), use=.1, sale=.45)
+        t.peau((D - m) @ K + p, "Mie", bouts=(False, False), use=.1, sale=.12)
+        a_plat(t, 0, 1)
+        t.peau((E - m)[:, ::-1] @ K + p, "Mie", bouts=(False, False), use=.1, sale=.12)
+        a_plat(t, 0, 1)
     # Couteau de boulanger.
     o, K = vec(.020, -.078, .0200), incline(SOL, (0, 0, 1), .10)
     C = np.concatenate([[(0, -.0095)], np.stack([np.linspace(.004, .118, 20), -.0110 + .0012 * (np.arange(20) % 2)], 1), [(.140, -.0060), (.150, .0030), (.146, .0075), (.120, .0098), (0, .0098)]])
-    plaque(t, C, .0018, "Plomb", o + (0, 0, .0055), K, .0007, use=.8)
+    plaque(t, C, .0018, "Acier", o + (0, 0, .0055), K, .0007, use=.5)
     membre(t, place(courbe([(.004, 0, .0064), (-.020, 0, .0066), (-.060, .001, .0078), (-.098, -.002, .0066)], 6), o, K), np.interp(np.linspace(0, 1, 19), [0, .2, .55, .9, 1], [.0098, .0088, .0106, .0118, .0080]), np.interp(np.linspace(0, 1, 19), [0, .2, .55, .9, 1], [.0068, .0064, .0076, .0070, .0050]), "Chene", 16, (0, 0, 1), bout="BoisBout", use=.5)
     galbe(t, [(.0066, -.003), (.0074, -.0025), (.0074, .0025), (.0066, .003)], place((.002, 0, .0064), o, K), "Laiton", 18, np.array([K[1], K[2], K[0]]), forme=lambda A: A * vec(1.42, 1, 1), use=.6)
     for x in (-.028, -.060):
         vis(t, place((x, .0005, .0145 if x < -.05 else .0132), o, K), (0, 0, 1), .0028)
     for _ in range(34):                                                                        # miettes
         r = t.h(.0012, .0036)
-        bloc(t, (t.h(.012, .150), t.h(-.060, .070), .0200 + r * .35), (r * 1.6, r * 1.2, r), t.h.parmi(("EnduitChaud", "EnduitChaud", "TerreCuite")), tourne((0, 0, 1), t.h(0, 3)), arrondi=r * .4, eclat=r * .3, relief=r * .2, maille=.02, use=.2)
+        bloc(t, (t.h(.012, .150), t.h(-.060, .070), .0200 + r * .35), (r * 1.6, r * 1.2, r), t.h.parmi(("Mie", "Mie", "Croute")), tourne((0, 0, 1), t.h(0, 3)), arrondi=r * .4, eclat=r * .3, relief=r * .2, maille=.02, use=.2)
     return t
 
 

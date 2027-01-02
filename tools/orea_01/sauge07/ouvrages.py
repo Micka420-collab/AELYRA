@@ -8,6 +8,7 @@ import corps
 from corps import ARRIERE, AVANT, BAIE, BAIES, BORD, COMBLE, DOS, DROITE, E, ETAGE, FACADE, FENESTRON, FENESTRONS, FOYER, GAUCHE, L, LONG, M, P, PORTE, CROISEE, POELE, RIVE, ROSACE, SABLIERE, SOL, TRAVERSE, VIGIE, Mur, pente, toit
 from formes import ardoise, assise, bloc, cheville, clou, console, courbe, feuille, planche, poutre, spirale, tour, tube
 from toile import TAU, Toile, nuage, repere, tourne, unit, vec
+from traces import Peau, boule, chemin as sentier, peint, ride, sous
 
 
 # -- verre et plomb ----------------------------------------------------------------------
@@ -31,7 +32,7 @@ def coupe(poly, x0, x1, z0, z1):
 
 def carreau(t, mur, poly, d, matiere="Verre", ep=.004, lueur=0.):
     """Un verre soufflé : un peu bombé, un peu de travers dans son plomb. C'est ce qui casse les reflets.
-    `lueur` : ce qu'il garde de la lampe de la pièce, de 0 à 1."""
+    `lueur` : ce qu'il garde de la lampe de la pièce, de 0 à 1, ou une fonction (u, z) qui le dit point par point, pour la seule face du dehors."""
     p = np.array(poly, float)
     if len(p) < 3:
         return
@@ -50,6 +51,9 @@ def carreau(t, mur, poly, d, matiere="Verre", ep=.004, lueur=0.):
     pts = np.concatenate([dessus, dessous])
     F = np.concatenate([np.stack([i, j, np.full(n, n)], 1), np.stack([j, i, np.full(n, n)], 1) + n + 1])
     uv = np.concatenate([p, [c], p, [c]])
+    if callable(lueur):
+        q = np.concatenate([p, [c]])
+        lueur = np.concatenate([lueur(q[:, 0], q[:, 1]), np.zeros(n + 1)])
     t.pose(pts, F, uv[F], matiere, lueur, np.concatenate([np.full(n, .35), [0], np.full(n, .35), [0]]))
 
 
@@ -101,13 +105,26 @@ def _traverse(t, mur, a, b, l, e, d, matiere="Croisee", **k):
     return poutre(t, mur(*a, d), mur(*b, d), l, e, matiere, mur.n, .006, .5, fente=False, pas=.35, **{"use": .5, "sale": .1, **k})
 
 
+# Où l'on devine une lampe derrière les croisées de la rue : u, z, rayon, force. Une bougie sur la tablette, une lanterne plus loin dans la pièce.
+VEILLEUSES = ((-3.48, 1.10, .26, 1.), (-2.92, 1.52, .17, .8), (-3.66, 1.72, .13, .55), (3.47, 1.10, .26, 1.), (2.86, 1.58, .18, .8), (3.72, 1.66, .13, .55))
+
+
+def habite(t, mur):
+    """La lumière d'une maison habitée, carreau par carreau : un fond ambré, et deux ou trois foyers plus vifs. Aucun verre n'a tout à fait celle de son voisin."""
+    k = t.h(.15, 1.5)
+    def lueur(u, z):
+        fond = .03 + .06 * np.clip((2.2 - z) / 1.4, 0, 1)
+        return np.clip(k * (fond + (sum(f * np.exp(-((u - a) ** 2 + (z - b) ** 2) / r ** 2) for a, b, r, f in VEILLEUSES) if mur is FACADE else 0)), 0, 1)
+    return lueur
+
+
 def _ogives(t, mur, x0, x1, z0, z1, d, colonnes=3, rangs=4):
     """Croisée à petits bois : des verres clairs en bas, et des plombs qui montent, se croisent et finissent en ogives entrelacées."""
     X, Z = np.linspace(x0, x1, colonnes + 1), np.linspace(z0, z1, rangs + 1)
     w = X[1] - X[0]
     for a, b in zip(X[:-1], X[1:]):
         for p, q in zip(Z[:-1], Z[1:]):
-            carreau(t, mur, [(a, p), (b, p), (b, q), (a, q)], d, "VerreNacre" if t.h() < .05 else "Verre")
+            carreau(t, mur, [(a, p), (b, p), (b, q), (a, q)], d, "VerreNacre" if t.h() < .05 else "VerreCroisee", lueur=habite(t, mur))
     pied = Z[-3] + .42 * (Z[-2] - Z[-3])                                                          # les ogives naissent dans l'avant-dernier rang
     for k, x in enumerate(X):
         if 0 < k < colonnes:
@@ -321,17 +338,31 @@ def Porte():
     n = 6
     bords = np.linspace(.01, larg, n + 1) + np.array([0] + [t.h(-.02, .02) for _ in range(n - 1)] + [0])
     for a, b in zip(bords[:-1], bords[1:]):                                                       # planches bouvetées, chants abattus
-        planche(t, ((a + b) / 2, -.018, .012), ((a + b) / 2, -.018, haut), b - a - .004, ep, "Porte", (0, -1, 0), .9, .18, .006, .45, .12)
+        planche(t, ((a + b) / 2, -.018, .012), ((a + b) / 2, -.018, haut), b - a - .004, ep, "Porte", (0, -1, 0), .9, .18, .006, .36, .12)
     planche(t, (larg / 2, .0035, .02), (larg / 2, .0035, haut - .008), larg - .016, .007, "Porte", (0, 1, 0), .2, .7, .001, .1, .6)     # voliges serrées derrière : le jour ne passe pas
     for z, h in ((.20, .20), (1.14, .17), (2.10, .18)):                                           # traverses et écharpes du côté de la pièce
         planche(t, (.06, .018, z), (larg - .05, .018, z), h, .038, "Porte", (0, 1, 0), .7, .2, .010, .5, .08)
     for a, b in (((.16, .018, .30), (larg - .16, .018, 1.05)), ((.16, .018, 1.23), (larg - .16, .018, 2.01))):
         planche(t, a, b, .13, .036, "Porte", (0, 1, 0), .7, .2, .010, .4, .08)
+    cloues = []
     for z, r in ((.285, .019), (1.14, .017), (2.06, .017)):                                       # gros clous forgés, à pointe rabattue dans la pièce
         for a, b in zip(bords[:-1], bords[1:]):
             x = (a + b) / 2
             if z != 1.14 or abs(x - larg / 2) > .22:
-                clou(t, (x + t.h(-.01, .01), -.0365, z + t.h(-.006, .006)), (0, -1, 0), r), clou(t, (x, .0375, z), (0, 1, 0), .007)
+                cloues.append((x + t.h(-.01, .01), z + t.h(-.006, .006)))
+                clou(t, (cloues[-1][0], -.0365, cloues[-1][1]), (0, -1, 0), r), clou(t, (x, .0375, z), (0, 1, 0), .007)
+    bois = lambda m: m == "Porte"
+    x = larg - .12
+    for s, y in ((-1, -.036), (1, .004)):                                                         # la main qui cherche l'anneau, l'épaule qui pousse
+        peint(t, ride(boule((x - .01, y, .99), (.13, .06, .21)), .03, 8, 5 + s), .05, .95, .92, .10, bois, (0, s, 0))
+    peint(t, ride(boule((.30, -.036, .33), (.17, .06, .10)), .03, 9, 8), .05, .95, .0, .08, bois, (0, -1, 0))                       # le pied qui la pousse quand les mains sont prises
+    peint(t, ride(sous(.38), .10, 5, 9), .06, None, .62, .30, bois, (0, -1, 0))                                                     # la pluie qui rejaillit du perron
+    peau = Peau(t, bois, ((-.1, -.06, 0), (larg + .1, 0, haut)))
+    for k, (x, z) in enumerate(cloues):                                                           # le fer a noirci le chêne, et pleuré dessous
+        peau.tache((x, -.036, z), (0, -1, 0), .044 + t.h(0, .018), .95, 0, 1, k, .45, 3, 14), peau.coulure((x, -.036, z - .012), (0, -1, 0), t.h(.08, .26), .026, graine=40 + k, force=.9)
+    for k in range(7):                                                                            # griffes : la bête de la maison veut rentrer
+        x0 = .22 + .017 * (k % 4) + .11 * (k // 4)
+        peau.entaille((x0, -.036, .62 - .012 * k), (x0 + .022, -.036, .43 + .02 * (k % 3)), (0, -1, 0), .0022)
     planche(t, (.012, -.040, .085), (larg - .002, -.040, .085), .165, .022, "Porte", (0, -1, 0), .9, .18, .006, .7, .35)   # plinthe rapportée, mangée par la pluie
     for z in (.20, 2.10):
         penture(t, (.0, .0405, z), 1, 1.02, (0, 1, 0))
@@ -355,7 +386,8 @@ def Porte():
             clou(t, (x, y + s * .006, z + dz), (0, s, 0), .009)
         tour(t, [(.026, 0), (.024, .012), (.012, .016), (.012, .030), (.016, .036), (0, .040)], (x, y + s * .005, z), "Fer", 18, R=repere((0, s, 0)).T)
         a = np.linspace(0, TAU, 29)[:-1]
-        tube(t, np.stack([x + np.sin(a) * .072, np.full(28, y + s * .034), z - .072 + np.cos(a) * .072], 1), .0085 * (1 + .25 * np.cos(a + pi) ** 2), "Fer", 10, ferme=True, use=.8)
+        tenu = np.append(a, a[0])                                                            # poli en bas, où la main le prend ; crasseux en haut, où il pivote
+        tube(t, np.stack([x + np.sin(a) * .072, np.full(28, y + s * .034), z - .072 + np.cos(a) * .072], 1), .0085 * (1 + .25 * np.cos(a + pi) ** 2), "Acier", 10, ferme=True, use=np.repeat(.3 + .5 * np.clip(-np.cos(tenu), 0, 1), 10), sale=np.repeat(.45 * np.clip(np.cos(tenu), 0, 1), 10))
         tube(t, [(x, y + s * .006, z - .125), (x, y + s * .0075, z - .125)], .008, "Suie", 10)
     t.volume((PORTE[0] / 2, 0, PORTE[1] / 2), (PORTE[0] - .03, .09, PORTE[1] - .03))
     t.ancre("heurtoir", (larg / 2, -.042, 1.06)), t.ancre("poignee", (larg - .12, -.05, .95))
@@ -421,14 +453,14 @@ def Marquise():
     """Petit toit de porche sur deux grandes consoles taillées, avec ses ardoises moussues, sa rive courbe et son tympan d'acanthe."""
     t = Toile("Marquise", 36)
     h = lambda x: 3.08 - .52 * np.abs(x) + .070 * x * x + .20 * np.maximum(0, np.abs(x) - 1.0) ** 2
-    y0, y1, X = -1.40, -.27, 1.66
+    y0, y1, X = -1.14, -.27, 1.66
     for s in (-1, 1):
         x = s * 1.12
         poutre(t, (x, -.36, .30), (x, -.36, 2.340), .20, .13, "Charpente", (0, -1, 0), .018, 1.1, use=.5, sale=.12)     # pilastre
         bloc(t, (x, -.365, .150), (.285, .215, .315), "CalcaireUse", None, .016, .010, .012, .10, .5, .35)                  # dé de pierre, pour garder le bois au sec
         for z, l, hh in ((2.24, .26, .07), (2.32, .30, .07)):
             bloc(t, (x, -.37, z), (l, .19, hh), "Charpente", None, .016, .008, .002, .06, .7, .2, fil=0)
-        console(t, (x, -.41, 2.320), (0, -1, 0), .88, .88, .19)
+        console(t, (x, -.41, 2.320), (0, -1, 0), .64, .84, .17)
         poutre(t, (x, -.26, 2.405), (x, y0 + .03, 2.405), .18, .15, "Charpente", (0, 0, 1), .016, 1., use=.5)
         bloc(t, (x, y0 + .02, 2.405), (.22, .06, .20), "Charpente", None, .020, .006, .002, .05, .7, fil=2)
         for z in (1.50, 2.08):
@@ -437,23 +469,32 @@ def Marquise():
     k = np.linspace(-1, 1, 15)
     for s in (-1, 1):                                                                            # feuillures : elles couvrent le jeu du vantail
         poutre(t, (s * (PORTE[0] / 2 + .012), -.120, .0), (s * (PORTE[0] / 2 + .012), -.120, PORTE[1] + .02), .085, .034, "Charpente", (0, -1, 0), .006, .7, fente=False, use=.45, sale=.2)
+    poutre(t, (-w, -.115, PORTE[1] + .012), (w, -.115, PORTE[1] + .012), .090, .050, "Charpente", (0, -1, 0), .006, .7, fente=False, use=.35, sale=.35)     # battée du haut : la lampe ne file plus par-dessus le vantail
     for dy, bas, e in ((-.335, .150, .07), (-.295, .125, .05)):
         arc = np.stack([k * w, np.full(15, dy), zb - bas * np.abs(k) ** 2.1 - .012], 1)
         haut_ = np.stack([k * w, np.full(15, dy), np.full(15, zb + .14)], 1)
-        A = np.stack([arc + vec(0, -e / 2, 0), haut_ + vec(0, -e / 2, 0), haut_ + vec(0, e / 2, 0), arc + vec(0, e / 2, 0)], 1)
+        A = np.stack([arc + vec(0, -e / 2, 0), haut_ + vec(0, -e / 2, 0), haut_ + vec(0, e / 2, 0), arc + vec(0, e / 2, 0)], 1)[:, ::-1]
         t.peau(A, "Charpente", use=.55, sale=.2, lisse=False)
-    poutre(t, (-1.22, y0 + .12, 2.405), (1.22, y0 + .12, 2.405), .15, .17, "Charpente", (0, 0, 1), .016, 1., fleche=.05, use=.5)
-    for s in (-1, 1):                                                                            # tympan taillé : deux acanthes et une palmette
-        _acanthe(t, (s * .36, y0 + .075, 2.605), s, .105)
-        _acanthe(t, (s * .70, y0 + .075, 2.555), s, .062)
-        tube(t, courbe([(s * .10, y0 + .08, 2.515), (s * .30, y0 + .08, 2.495), (s * .62, y0 + .08, 2.500), (s * 1.0, y0 + .08, 2.488)], 7), 1, "Charpente", plat=(.030, .035), haut=(0, -1, 0), use=.9, sale=.25)
-    for k in range(-3, 4):
-        a = k * .36
-        l = .27 - .022 * abs(k) ** 1.2
+    poutre(t, (-1.22, y0 + .11, 2.400), (1.22, y0 + .11, 2.400), .15, .16, "Charpente", (0, 0, 1), .016, 1., fleche=.05, use=.5)
+    # Fronton taillé à jour dans un chêne plus clair : une palmette, deux rinceaux d'acanthe de chaque côté, un cordon de perles au pied.
+    yt, taille = y0 + .030, "Sculpture"
+    for s in (-1, 1):
+        _acanthe(t, (s * .395, yt, 2.622), s, .122, matiere=taille)
+        _acanthe(t, (s * .745, yt + .004, 2.578), -s, .080, matiere=taille)
+        _acanthe(t, (s * 1.010, yt + .006, 2.545), s, .052, matiere=taille)
+        tube(t, courbe([(s * .07, yt, 2.520), (s * .24, yt - .006, 2.498), (s * .50, yt, 2.512), (s * .64, yt - .004, 2.500), (s * .90, yt, 2.508), (s * 1.16, yt + .004, 2.492)], 8), np.linspace(1.1, .6, 41), taille, plat=(.030, .034), haut=(0, -1, 0), use=.9, sale=.3)
+        tube(t, courbe([(s * .515, yt + .002, 2.600), (s * .575, yt - .012, 2.650), (s * .640, yt, 2.640)], 8), np.linspace(.8, .35, 17), taille, plat=(.034, .030), haut=(0, -1, 0), use=.9, sale=.3)
+    for k in range(-4, 5):
+        a = k * .33
+        l = .305 - .018 * abs(k) ** 1.25
         d = vec(sin(a), 0, cos(a))
-        p = vec(0, y0 + .055, 2.530)
-        tube(t, [p + d * .03, p + d * l * .45 + vec(0, -.016, 0), p + d * l * .86 + vec(0, -.010, 0), p + d * l + vec(0, .006, 0)], [.45, .95, .85, .35], "Charpente", plat=(.056, .045), haut=(0, -1, 0), use=.95, sale=.2)
-    tour(t, [(.0, 0), (.050, .004), (.054, .022), (.030, .042), (.0, .050)], (0, y0 + .050, 2.540), "Charpente", 18, R=repere((0, -1, 0)).T, use=.9)
+        p = vec(0, yt - .012, 2.520)
+        bout_ = p + d * l + vec(.016 * np.sign(k), .008, -.010 * abs(k))                                                  # la pointe se recourbe
+        tube(t, [p + d * .03, p + d * l * .42 + vec(0, -.022, 0), p + d * l * .80 + vec(0, -.014, 0), p + d * l * .95 + vec(0, -.002, 0), bout_], [.42, .92, .95, .62, .25], taille, plat=(.060, .044), haut=(0, -1, 0), use=.95, sale=.25)
+        tube(t, [p + d * .06 + vec(0, -.018, 0), p + d * l * .72 + vec(0, -.030, 0)], [.0045, .0022], taille, 6, use=1.)                # sa nervure
+    tour(t, [(.0, 0), (.056, .004), (.060, .024), (.046, .030), (.040, .044), (.022, .058), (.0, .062)], (0, yt - .010, 2.535), taille, 18, R=repere((0, -1, 0)).T, use=.9)
+    for x in np.arange(-1.14, 1.15, .060):
+        tour(t, [(0, -.011), (.0105, -.004), (.0105, .004), (0, .011)], (x, y0 + .030, 2.4805 - .0035 * abs(x)), taille, 9, use=.95)
     xs = np.linspace(0, X, 200)
     zs = h(xs)
     S = np.concatenate([[0], np.cumsum(np.hypot(np.diff(xs), np.diff(zs)))])
@@ -505,12 +546,12 @@ def Marquise():
     for q in couverture + t.P[depuis:]:                                                             # le même rouleau que le grand toit, en petit
         u = np.clip((X + .04 - np.abs(q[:, 0])) / .7, 0, 1)
         q[:, 2] += .15 * (1 - (1 - np.clip((q[:, 1] - y0 - .03) / .26, 0, 1)) ** 2) * u * u * (3 - 2 * u)
-    poutre(t, (0, y0 - .07, 2.720), (0, y0 - .07, 3.180), .17, .17, "Charpente", (0, -1, 0), .018, 1., use=.55)              # poinçon et pomme de pierre
+    poutre(t, (0, y0 - .06, 2.835), (0, y0 - .06, 3.180), .14, .15, "Charpente", (0, -1, 0), .018, 1., use=.55)              # poinçon et pomme de pierre
     bloc(t, (0, y0 - .06, 3.200), (.21, .21, .05), "Charpente", None, .012, .006, .002, .06, .7, fil=0)
     tour(t, [(.055, 0), (.060, .02), (.040, .04), (.062, .075), (.078, .115), (.066, .16), (.034, .20), (.0, .235)], (0, y0 - .05, 3.220), "CalcaireUse", 20, use=.5, sale=.45, ondule=.03)
-    t.volume((0, (y0 + y1) / 2, 2.84), (3.1, 1.10, .34))
+    t.volume((0, (y0 + y1) / 2, 2.84), (3.1, y1 - y0, .34))
     for s in (-1, 1):
-        t.volume((s * 1.12, -.37, 1.17), (.22, .16, 2.34)), t.volume((s * 1.12, -.85, 2.360), (.20, .95, .24))
+        t.volume((s * 1.12, -.37, 1.17), (.22, .16, 2.34)), t.volume((s * 1.12, (y0 - .41) / 2, 2.360), (.20, -.41 - y0, .24))
         t.ancre("lanterne_gauche" if s < 0 else "lanterne_droite", (s * 1.50, -.285, 1.98))
     t.ancre("enseigne", (2.02, -.325, 2.60))
     return t
@@ -586,8 +627,7 @@ def Foyer():
             a = x - 1.16 if i == 0 else a
             bloc(t, ((a + b) / 2, (y0 + y1) / 2, .012), (b - a - .007, y1 - y0 - .007, .075), "PierreFoyer", None, .010, .010, .003, .08, .6, lambda q: np.clip(suie(q) * 1.1 - .25 + .5 * np.clip((q[:, 1] - 6.7) / .4, 0, 1), 0, 1))
     planche(t, (x - 1.18, 6.00, .016), (x + 1.18, 6.00, .016), .05, .07, "ChenePatine", (0, 0, 1), .7, .3, .008, .7)
-    poutre(t, (x - 1.20, avant + .14, 1.275), (x + 1.20, avant + .14, 1.275), .30, .27, "Charpente", (0, 0, 1), .022, 1.3, True, .14, sale=.25, use=.55) if False else \
-        poutre(t, (x - 1.20, avant + .14, 1.275), (x + 1.20, avant + .14, 1.275), .30, .27, "Charpente", (0, 0, 1), .022, 1.3, sale=.22, use=.55)
+    poutre(t, (x - 1.20, avant + .14, 1.275), (x + 1.20, avant + .14, 1.275), .30, .27, "Charpente", (0, 0, 1), .022, 1.3, sale=.22, use=.55)
     compas(t, (x, avant - .018, 1.275), .085, ((1, 0, 0), (0, 0, 1)), (0, -1, 0), ("Laiton", "Cuivre"), .006)
     for s in (-1, 1):                                                                            # corbeaux sous le linteau
         q = [vec(x + s * .84, avant + .05, 1.00), vec(x + s * .84, avant - .03, 1.07), vec(x + s * .84, avant - .07, 1.135)]
@@ -735,6 +775,19 @@ def Plancher():
     t = Toile("Plancher", 39)
     chemin = lambda x, y: .30 + .65 * np.exp(-(x / .8) ** 2) * (y < 4.5) + .4 * np.exp(-((y - 5.2) / .7) ** 2)
     lames(t, -M, M, 0, P, 0, .032, 1, [(FOYER - 1.19, FOYER + 1.19, 5.98, P)], passage=chemin)
+    bois, haut = lambda m: m == "Plancher", (0, 0, 1)
+    peint(t, ride(sentier([(0, .2, 0), (-.06, 2.0, 0), (-.9, 4.1, 0), (FOYER + .1, 5.9, 0)], .34), .10, 2.3, 4), .11, .86, .12, .26, bois, haut)     # de la porte au feu, mille fois par an
+    peint(t, ride(sentier([(-.1, 1.5, 0), (-2.6, 1.0, 0), (-4.2, .8, 0)], .24), .09, 2.3, 7), .12, .78, .12, .22, bois, haut)                          # et jusqu'à l'escalier
+    peint(t, ride(boule((.05, .22, 0), (.62, .34, .2)), .08, 5, 2), .07, .55, .70, .22, bois, haut)                                                  # la boue des bottes, derrière le seuil
+    peau = Peau(t, bois, ((-M, 0, -.01), (M, P, .02)))
+    for k in range(30):                                                                                                                              # braises sautées du foyer, hors du tapis
+        x = FOYER + t.h(1.24, 1.62) * (1 if k % 3 else -1) + (t.h(-.1, .35) if k % 3 else t.h(-.3, .05))
+        peau.tache((x, 5.96 - t.h(0, 1) ** 1.6 * .8, 0), haut, t.h(.0035, .012), 1., 0., 1., k, .55, 2, 9)
+    for cx, cy, a0 in ((1.72, 2.62, 1.4), (3.02, 2.95, -1.7), (2.10, 2.02, .1), (2.62, 3.52, 3.2)):                                                  # les chaises que l'on tire en se levant
+        for d in (-.2, .2):
+            for k in range(4):
+                a, o = a0 + t.h(-.16, .16), vec(cx, cy, 0) + vec(-sin(a0), cos(a0), 0) * (d + t.h(-.02, .02))
+                peau.griffe(o, o - vec(cos(a), sin(a), 0) * t.h(.08, .30), haut, t.h(.0012, .0028))
     bloc(t, (0, P / 2, -.10), (L + .1, P + .1, .12), "Suie", None, .003, 0, 0, 1., 0, .8)
     t.volume((0, P / 2, -.12), (L + .6, P + .6, .24))
     return t
@@ -815,7 +868,7 @@ def marche(t, a, b, z, prof, avance, matiere="Plancher"):
     long = np.linalg.norm(b - a)
     def creuse(p):
         p = p.copy()
-        p[:, 2] -= np.where(p[:, 2] > 0, .006 * np.exp(-(p[:, 0] / .2) ** 2), 0)
+        p[:, 2] -= np.where(p[:, 2] > 0, .011 * np.exp(-(p[:, 0] / .17) ** 2) * np.clip(.35 - p[:, 1] / prof, .1, 1), 0)      # le pied mord le nez, au milieu
         return p
     bloc(t, c - vec(0, 0, .022), (long, prof, .044), matiere, R, .010, .003, .0015, .10, .85, .06, fil=0, deforme=creuse)
 
@@ -924,7 +977,7 @@ def GardeCorps():
         long = hypot(d[0], d[1])
         cote = unit(np.cross(d, (0, 0, 1)))
         for dz, w, h_ in ((H, .062, .030), (H - .028, .040, .030)):
-            poutre(t, p + vec(0, 0, dz), q + vec(0, 0, dz), w, h_, "ChenePatine", np.cross(cote, unit(d)), .011, .35, fente=False, use=.85 if dz == H else .4)
+            poutre(t, p + vec(0, 0, dz), q + vec(0, 0, dz), w, h_, "ChenePatine", np.cross(cote, unit(d)), .011, .35, fente=False, use=.95 if dz == H else .4, sale=.82 if dz == H else 0.)     # la main l'a noirci et lustré
         poutre(t, p + vec(0, 0, .075), q + vec(0, 0, .075), .050, .040, "ChenePatine", np.cross(cote, unit(d)), .008, .4, fente=False, use=.4)
         n = max(1, int(round(long / pas)))
         for i in range(n):
@@ -978,7 +1031,7 @@ def Fumee():
 def Ponton():
     """Terrasse de bois devant la maison : lames usées, cloutées, un peu soulevées, avec leurs cernes d'eau. Dessus à la hauteur du quai."""
     t = Toile("Ponton", 45)
-    y, larg = -.60, .215
+    y, larg = -.60 + .215, .215                                               # la première lame passe sous la pierre du soubassement
     while y > -9.2:
         x = -8.4 + t.h(-1.6, 0)
         while x < 8.4:
