@@ -16,7 +16,6 @@ import json
 import sys
 import time
 from dataclasses import dataclass
-from importlib import import_module, util
 from pathlib import Path
 
 import numpy as np
@@ -57,11 +56,6 @@ def verifie_recettes(b: B.Bete, age: str) -> dict:
     return peintres
 
 
-def _cuit():
-    """La cuisson des bêtes rend aussi le masque des livrées ; tant qu'elle n'existe pas, celle des personnages sert."""
-    return import_module("creatures.cuisson" if util.find_spec("creatures.cuisson") else "personnages.cuisson").cuit
-
-
 def modele(b: B.Bete, age: str, processus: int, dire) -> Modele:
     from personnages import matieres
     peintres = verifie_recettes(b, age)
@@ -97,12 +91,15 @@ def tampon_squelette(sq) -> str:
 
 
 # ---- les trois étapes -------------------------------------------------------------------------------------------------------
-def peint(b, age, m: Modele, d: Path, taille, sur, rayons, dire) -> dict:
+def peint(b, age, m: Modele, d: Path, taille, sur, rayons, processus, dire) -> dict:
     from personnages.produire import ecrit_image
-    im = _cuit()(m.jeu, m.montage.scenes, taille, sur, pas_occlusion=4 if taille * sur > 1500 else 2, rayons=rayons, journal=dire)
-    inconnus, manque = set(im) - set(GENRES), {"BC", "N", "ORM"} - set(im)
-    if inconnus or manque:
-        raise ValueError(f"la cuisson rend {sorted(im)}, il faut BC, N, ORM et au besoin M")
+
+    from .cuisson import cuit
+    fin = taille * sur
+    im = cuit(m.jeu, m.montage.scenes, taille, sur, pas_occlusion=8 if fin > 3000 else 4 if fin > 1500 else 2, rayons=rayons, journal=dire, processus=processus,
+              teintes=b.teintes(age), portee=b.ombre_cm)
+    if set(im) != set(GENRES):
+        raise ValueError(f"la cuisson rend {sorted(im)}, il faut {sorted(GENRES)}")
     r = {}
     for k, x in im.items():
         if x.shape[:2] != (taille, taille) or x.dtype != np.uint8:
@@ -250,7 +247,7 @@ def produit(b: B.Bete, age: str, sortie: Path, etapes=ETAPES, taille=2048, sur=2
             continue
         t = time.time()
         if n == "peindre":
-            r["textures"] = peint(b, age, m, d, taille, sur, rayons, dire)
+            r["textures"] = peint(b, age, m, d, taille, sur, rayons, processus, dire)
             e = dict(modele=tampon_modele(m.a), taille=taille, sur=sur, rayons=rayons)
         elif n == "exporter":
             r["maillages"], r["ecrans"] = exporte(b, age, m, d, dire)
@@ -286,7 +283,7 @@ def main(argv=None):
     p.add_argument("--taille", type=int, default=2048, help="côté des images, en pixels")
     p.add_argument("--sur", type=int, default=2, help="suréchantillonnage de la cuisson")
     p.add_argument("--rayons", type=int, default=48, help="rayons d'occlusion par point")
-    p.add_argument("--processus", type=int, default=4, help="pièces sculptées de front")
+    p.add_argument("--processus", type=int, default=4, help="pièces sculptées et peintes de front")
     p.add_argument("--etapes", default=",".join(ETAPES), help=f"à séparer par des virgules : {', '.join(ETAPES)}")
     args = p.parse_args(argv)
     b = B.bete(args.bete)

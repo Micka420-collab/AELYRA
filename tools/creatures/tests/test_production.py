@@ -1,7 +1,6 @@
 """La chaîne entière, sur une petite bête faite en quelques secondes : textures, maillages, gestes et rapport.
 
-La cuisson, la réduction, l'écriture et la relecture sont les vraies. Seul le masque des livrées est ajouté par l'essai
-tant que la cuisson des bêtes n'est pas là. Demande le module bpy.
+La cuisson, la réduction, l'écriture et la relecture sont les vraies. Demande le module bpy.
 """
 import json
 import sys
@@ -30,14 +29,6 @@ from personnages.empreintes import empreinte  # noqa: E402
 from personnages.maillage import Maillage  # noqa: E402
 
 MUET = lambda *_: None
-VRAIE_CUISSON = U._cuit()
-
-
-def cuit_avec_masque(jeu, scenes, taille, sur, **k):
-    """La vraie cuisson, et un masque uni si elle n'en rend pas encore."""
-    r = VRAIE_CUISSON(jeu, scenes, taille, sur, **k)
-    r.setdefault("M", np.dstack([np.full((taille, taille), x, np.uint8) for x in (255, 0, 0, 128)]))
-    return r
 
 
 class Chaine(unittest.TestCase):
@@ -46,9 +37,9 @@ class Chaine(unittest.TestCase):
         t = tempfile.TemporaryDirectory()
         cls.addClassCleanup(t.cleanup)
         cls.d = Path(t.name)
-        for p in (mock.patch.object(reserve, "DOSSIER", cls.d / "reserve"), mock.patch.object(U, "_cuit", lambda: cuit_avec_masque)):
-            p.start()
-            cls.addClassCleanup(p.stop)
+        p = mock.patch.object(reserve, "DOSSIER", cls.d / "reserve")
+        p.start()
+        cls.addClassCleanup(p.stop)
         (cls.d / "reserve").mkdir()
         cls.b = goutte.bete()
         fait = lambda *e: json.loads(json.dumps(U.produit(cls.b, "adult", cls.d / "sortie", e, taille=256, sur=1, rayons=8, processus=1, dire=MUET)))
@@ -87,9 +78,10 @@ class Chaine(unittest.TestCase):
             im = cv2.imread(str(self.dossier / x["fichier"]), cv2.IMREAD_UNCHANGED)
             self.assertEqual(im.shape, (256, 256, 4 if k in ("BC", "M") else 3), k)
             self.assertTrue(im.shape[2] == 3 or im[..., 3].min() >= 1, f"{k} : l'éditeur d'Unreal efface la couleur d'un pixel tout à fait transparent")
-        # la peau verte et la corne brune sont bien au rendez-vous : la goutte occupe plus de place que ses pieds
+        # le flanc vert, le dessous beige et la corne brune sont bien au rendez-vous
         bc = cv2.imread(str(self.dossier / "T_Goutte_Adult_BC.png"))
-        self.assertGreater((bc[..., 1] > bc[..., 2]).mean(), 0.5)
+        vert = (bc[..., 1] > bc[..., 2]).mean()
+        self.assertTrue(0.25 < vert < 0.75, vert)
 
     def test_niveaux_de_detail(self):
         m, e = self.r["maillages"], self.r["ecrans"]

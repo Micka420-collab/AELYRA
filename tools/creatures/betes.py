@@ -56,9 +56,11 @@ class Bete:
     sans: tuple = ((), (), ())                           # pièces qu'on ne voit plus à chaque niveau, débuts de noms
     soin: dict = field(default_factory=dict)             # début de nom de pièce : part de l'erreur permise, pour ce que l'oeil cherche d'abord
     livrees: Callable = lambda age: {}                   # (âge) -> identifiant : teinte.Livree ; « base » est celle de la peinture
+    teintes: Callable = lambda age: {}                   # (âge) -> zone : [(module, nom)], les couleurs que les livrées remplacent
     surcouches: dict = field(default_factory=dict)       # variante dans creature_combat.json : Surcouche
     lueur: float = 5.0                                   # éclat d'une texture dont l'alpha vaut 1
     grain: float = 0.6                                   # force du relief fin répété sur toute la peau
+    ombre_cm: float = 16.0                               # distance au-delà de laquelle une pièce n'en assombrit plus une autre
 
     def __post_init__(self):
         if not self.ages or any(k != a.id for k, a in self.ages.items()):

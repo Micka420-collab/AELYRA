@@ -19,7 +19,9 @@ from creatures.teinte import Livree
 ID = "keel_crab"
 CORNE = (18.0, 0.0, 6.0)                                 # dans le repère du corps
 PIED = np.array([0.0, 0.0, -6.0])                        # bout du pied dans le repère de sa patte
-LIVREE = Livree("Peinture", ((0.05, 0.20, 0.18), (0.20, 0.45, 0.40)), ((0.30, 0.25, 0.15), (0.70, 0.62, 0.45)), ((0.08, 0.05, 0.03), (0.35, 0.25, 0.15)))
+FLANC, DESSOUS, CORNU = ((0.05, 0.20, 0.18), (0.20, 0.45, 0.40)), ((0.30, 0.25, 0.15), (0.70, 0.62, 0.45)), ((0.08, 0.05, 0.03), (0.35, 0.25, 0.15))
+LIVREE = Livree("Peinture", FLANC, DESSOUS, CORNU)
+GARANCE = Livree("Garance", ((0.16, 0.02, 0.02), (0.55, 0.10, 0.07)), ((0.20, 0.22, 0.25), (0.55, 0.60, 0.66)), ((0.02, 0.02, 0.03), (0.20, 0.20, 0.24)))
 
 
 def corps(p):
@@ -53,15 +55,28 @@ def monte(age="adult", processus=1, dossier=None):
     return m.verifie()
 
 
-def _peint(couleur, rugosite):
-    def f(c, rivets=None):
-        from personnages.matieres import Couche
-        return Couche(c, couleur, rugosite, 0.0).multiplie(0.8 + 0.2 * c.haut)
-    return f
+def _peau(c, rivets=None):
+    """Un flanc, un dessous plus clair, des arêtes usées et de la crasse : assez pour qu'un masque ait à suivre quelque chose."""
+    from personnages.matieres import Couche, melange, salit
+    k = Couche(c, melange(*FLANC, 0.5 + 0.8 * c.bruit(6.0, 3, 1)), 0.5, 0.0)
+    k.pose(0.9 * (c.haut < -0.2), melange(*DESSOUS, 0.5 + 0.8 * c.bruit(5.0, 3, 2)), 0.6)
+    k.pose(0.7 * c.vif, (0.42, 0.38, 0.33), 0.4)
+    return salit(k, 0.6).multiplie(0.9 + 0.1 * c.haut)
+
+
+def _corne(c, rivets=None):
+    from personnages.matieres import Couche, melange
+    return Couche(c, melange(*CORNU, 0.5 + 0.8 * c.bruit(2.0, 3, 3)), 0.7, 0.0)
 
 
 def peintres(age="adult"):
-    return {"goutte_peau": _peint((0.10, 0.35, 0.30), 0.5), "goutte_corne": _peint((0.30, 0.20, 0.12), 0.7)}
+    return {"goutte_peau": _peau, "goutte_corne": _corne}
+
+
+def teintes(age="adult"):
+    import sys
+    ici = sys.modules[__name__]
+    return {"flanc": [(ici, "FLANC")], "dessous": [(ici, "DESSOUS")], "corne": [(ici, "CORNU")]}
 
 
 def _poses(n, bas=None, nez=None, pieds=None):
@@ -106,4 +121,4 @@ def bete(**kw):
     return B.Bete(**{**dict(
         id=ID, fichier="Goutte", prefixe="goutte", ages={"adult": B.Age("adult", "Goutte", 1.0, 1000)}, ossature=ossature, recettes=recettes, monte=monte, peintres=peintres,
         gestes=gestes, prises=prises, bouts=lambda age: {"patte_g": PIED, "patte_d": PIED}, libres=("racine", "corps", "patte_g", "patte_d"), parts=(0.45, 0.25, 0.12),
-        livrees=lambda age: {"base": LIVREE}, surcouches={"pearl": B.Surcouche("nacré", "Nacre", 0.45, irise=0.35)}), **kw})
+        livrees=lambda age: {"base": LIVREE, "garance": GARANCE}, teintes=teintes, surcouches={"pearl": B.Surcouche("nacré", "Nacre", 0.45, irise=0.35)}), **kw})

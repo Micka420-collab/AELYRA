@@ -506,13 +506,7 @@ class VraieLivraison(unittest.TestCase):
         cls.addClassCleanup(t.cleanup)
         d = Path(t.name)
         (d / "reserve").mkdir()
-        vraie = produire._cuit()
-
-        def cuit(jeu, scenes, taille, sur, **k):
-            r = vraie(jeu, scenes, taille, sur, **k)
-            r.setdefault("M", np.dstack([np.full((taille, taille), x, np.uint8) for x in (255, 0, 0, 128)]))
-            return r
-        with mock.patch.object(reserve, "DOSSIER", d / "reserve"), mock.patch.object(produire, "_cuit", lambda: cuit):
+        with mock.patch.object(reserve, "DOSSIER", d / "reserve"):
             trames.ecrit(d / "livraison" / produire.COMMUNS, 128)
             cls.r = produire.produit(goutte.bete(), "adult", d / "livraison", taille=256, sur=1, rayons=8, processus=1, dire=lambda *_: None)
         cls.d = d
@@ -540,7 +534,7 @@ class VraieLivraison(unittest.TestCase):
         x = b["betes"]["SK_Goutte_Adult"]
         self.assertLess(x["ecart_prises_cm"], 0.02)
         self.assertEqual(set(x["durees_s"]), {a["geste"] for a in self.r["animations"]})
-        self.assertEqual(set(x["peaux"]), {"base", "pearl"})
+        self.assertEqual(set(x["peaux"]), {"base", "garance", "pearl"})
 
     def test_les_formules_sont_celles_de_l_atelier(self):
         from creatures import teinte as T
