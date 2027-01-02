@@ -10,11 +10,11 @@ from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import plaque as P
 from ..atelier import sculpte as Q
-from ..atelier.bruits import cretes, fbm, lisse
+from ..atelier.bruits import cellules, cretes, fbm, lisse
 from .batons import NOIR, OR
 from .communs import TAU
 from .epees import PENCHE
-from .forge import ACIER, AMBRE, BLEU, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, IV, VERT, fusee, lum, reperes, virole
+from .forge import ACIER, AMBRE, BLEU, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, IV, NACRE_FIL, VERT, cordon_croise, fusee, lum, ovale, reperes, surliure, virole
 
 VUE = dict(az=-72, el=8, pose=[("y", -43), PENCHE], trapu=0.60, force=1.05)
 XC = -22.0                      # la corde au repos
@@ -45,7 +45,8 @@ def corde(o, haut=(XC, 79.0), bas=(XC, -79.0), matiere=LIN, r=0.17, noeuds=True,
     """Corde au repos, livrée à part : les gestes la tirent par son milieu."""
     r = r * G(2.0)
     a, b = np.array([haut[0], 0, B(haut[1])]), np.array([bas[0], 0, B(bas[1])])
-    o.ajoute("corde", F.tube(np.linspace(a, b, 40), r, n=None if F.fin() else 4), lueur or matiere, vif=70, flotte=True)
+    m = np.array([XC, 0, 0.0])                                  # un anneau de points au milieu : c'est là que la corde plie
+    o.ajoute("corde", F.reunit([F.tube(np.linspace(p, q, 20), r, n=None if F.fin() else 4, bouts=False) for p, q in ((a, m), (m, b))]), lueur or matiere, vif=70, flotte=True)
     if noeuds:
         l = []
         for p, s in ((a, -1), (b, 1)):
@@ -68,39 +69,254 @@ def bout(o, s, matiere, x=XC, z=80.0, r=0.95, nom="bout"):
 
 
 # ---- commun ---------------------------------------------------------------------------------------------------------
-@recette("rib_bow", 162.0, **VUE)
+NERVURE = [(0.2, 4.4), (1.5, 10.0), (3.4, 19.0), (4.1, 29.0), (2.2, 43.0), (-4.6, 57.0), (-13.0, 67.6), (-18.9, 73.6), (-21.0, 77.6), (-21.0, 79.8), (-19.7, 81.9)]
+MOUSSE = ("fil_mousse", M.soie, dict(graine=16, clair=(0.185, 0.290, 0.066), sombre=(0.040, 0.068, 0.016), reflet=0.2))
+
+
+class Branche:
+    """Une branche de l'arc : une lame large comme une feuille de saule. `s` : 1 en haut, -1 en bas."""
+
+    def __init__(b, s):
+        from scipy.interpolate import PchipInterpolator
+        b.s, b.c = s, ligne(NERVURE, s, 400)
+        b.long = F.longueur(b.c)
+        b.L = b.long[-1]
+        k = G(1.25)
+        b.demi = PchipInterpolator([0, 0.045, 0.10, 0.28, 0.55, 0.85, 1], [0.90 * k, 0.95 * k, 0.90 * k, 0.66 * k, 0.58 * k, 0.47 * k, 0.34 * k])       # demi-épaisseur
+        b.large = PchipInterpolator([0, 0.045, 0.10, 0.28, 0.50, 0.78, 0.92, 1], [0.95 * k, 1.12 * k, 1.58 * k, 2.35 * k, 2.05 * k, 1.25 * k, 0.78 * k, 0.40 * k])
+
+    def centre(b, x):
+        return np.stack([np.interp(x, b.long, b.c[:, k]) for k in range(3)], -1)
+
+    def dos(b, x):
+        """Direction du dos de l'arc, celui que voit la cible."""
+        t = b.centre(np.asarray(x) + 0.2) - b.centre(np.asarray(x) - 0.2)
+        t /= np.linalg.norm(t, axis=-1, keepdims=True)
+        return np.stack([t[..., 2] * b.s, 0 * t[..., 0], -t[..., 0] * b.s], -1)
+
+    def anneau(b, x, a, plus=0.0):
+        """Point sur la section à l'abscisse x et à l'angle a (0 : le côté, 90 : le dos)."""
+        k = F.carre(3.2)(a)
+        u = x / b.L
+        return b.centre(x) + b.dos(x) * ((b.demi(u) + plus) * k * np.sin(a))[:, None] + np.array([0, 1, 0]) * ((b.large(u) + plus) * k * np.cos(a))[:, None]
+
+
+def _veines(s, y, W, L, graine):
+    """Dessin d'une feuille : une côte, des nervures qui partent en biais vers la pointe, et un fin réseau entre elles."""
+    u, ay = np.clip(s / L, 0, 1), np.abs(y)
+    pas = 3.5 * (1 - 0.42 * u)
+    rang = -np.log(1 - 0.42 * u) * L / (0.42 * 3.5) - (ay * 0.95 + 0.17 * ay ** 2) / pas + 0.5 * (y > 0) + 0.07 * fbm(np.stack([s * 0.2, y * 0.5, 0 * s], -1), 1.0, 3, graine)
+    e = np.abs(rang - np.round(rang)) * pas * 0.72
+    bord = np.clip(1 - 0.62 * ay / np.maximum(W, 0.1), 0, 1)
+    cote = np.exp(-(y / (0.25 * (1 - 0.65 * u) + 0.06)) ** 2) * (1 - 0.55 * u)
+    second = np.exp(-(e / (0.085 * bord + 0.025)) ** 2) * bord
+    d1, d2, _ = cellules(np.stack([s, y, 0 * s], -1), 0.72, graine + 3)
+    return cote, second, lisse(d2 - d1, 0.15, 0.02) * (1 - second) * (1 - cote)
+
+
+def _lame_nervure(b, graine):
+    """La branche : bombée de veines sur le dos, et sur ses flancs les lames collées l'une sur l'autre."""
+    n = 260 if F.fin() else 10
+    rayon = lambda u: b.demi(u)
+    m = F.tube(b.centre(np.linspace(0, b.L, 1500 if F.fin() else 260)), rayon, n=n, haut=(0, 1, 0), section=F.carre(3.2), tol=0.05)
+    s = m.att["long"]
+    u = s / b.L
+    m.v[:, 1] *= b.large(u) / b.demi(u)
+    co = ((m.v - b.centre(s)) * b.dos(s)).sum(1) / b.demi(u)
+    m.att.update(couche=co, s=s + (0 if b.s > 0 else 200), vy=m.v[:, 1] / b.large(u))
+    if F.fin():
+        W = b.large(u)
+        cote, second, tiers = _veines(s, m.v[:, 1], W, b.L, graine)
+        dos, plat = lisse(co, 0.55, 0.92), lisse(np.abs(m.v[:, 1]) / W, 0.985, 0.90)
+        nerf = np.maximum(np.maximum(cote, 0.75 * second), 0.22 * tiers) * dos * plat
+        h = (0.20 * cote + 0.105 * second + 0.030 * tiers) * dos * plat - 0.05 * dos * plat * (1 - nerf)
+        h = h + 0.030 * fbm(m.v * (1, 1, 0.25), 0.7, 4, graine) - 0.05 * lisse(cretes(m.v * (1, 1, 0.10), 0.6, 3, graine + 1), 0.72, 0.92) * (1 - dos)
+        flanc = lisse(np.abs(m.v[:, 1]) / W, 0.80, 0.95)
+        onde = co + 0.05 * np.sin(s * 0.21 + graine) + 0.03 * np.sin(s * 0.57)
+        h = h - 0.035 * flanc * sum(np.exp(-((onde - a) / 0.035) ** 2) for a in (-0.50, -0.06, 0.10, 0.54))
+        ouvre = (np.exp(-((u - 0.60) / 0.05) ** 2) if b.s < 0 else 0 * u) * np.exp(-((onde - 0.10) / 0.05) ** 2) * flanc         # la colle a lâché, en bas
+        m.att.update(nerf=nerf, ouvre=ouvre)
+        m.gonfle(h - 0.16 * ouvre)
+    return m
+
+
+def nervure_mat(g, graine=0):
+    """Nervure de titan refendue en lames. Le dos garde la peau de la feuille, ses veines blondies par la main ; les flancs montrent
+    les lames : une blonde, un fil vert, une couleur de miel, et la corne du ventre."""
+    p, s = g.pos(), g.att("s")
+    co, ne, vy = g.att("couche"), g.att("nerf"), g.att("vy")
+    fibre = g.bruit(g.xyz(s * 0.045, vy * 2.0, co * 0.9), 0.055, 3, 0.68, 0, graine)
+    grand = g.bruit(g.xyz(s * 0.45, vy * 1.8, co), 1.7, 4, 0.58, 0.5, graine + 1)
+    x = co + (g.bruit(g.xyz(s * 0.16, 0.0, 0.0), 1.0, 2, 0.5, 0, graine + 2) - 0.5) * 0.10
+    ton = lambda a, b: g.mel(a, b, (fibre * 0.75 + grand * 0.60 - 0.18).borne(0.02, 0.98))
+    c = ton((0.030, 0.022, 0.012), (0.150, 0.098, 0.044))                                              # le ventre, en corne
+    c = g.mel(c, ton((0.165, 0.110, 0.054), (0.430, 0.315, 0.170)), x.lisse(-0.515, -0.485))
+    c = g.mel(c, ton((0.022, 0.040, 0.010), (0.085, 0.140, 0.036)), x.lisse(-0.070, -0.050))
+    c = g.mel(c, ton((0.105, 0.058, 0.022), (0.320, 0.200, 0.088)), x.lisse(0.090, 0.110))
+    peau = g.mel((0.019, 0.025, 0.004), (0.110, 0.114, 0.016), (grand * 1.25 - 0.20 + (fibre - 0.5) * 0.35).borne(0.02, 0.98))
+    peau = g.mel(peau, (0.135, 0.072, 0.024), g.bruit(p, 2.3, 4, 0.6, 0.5, graine + 5).lisse(0.47, 0.62) * 0.70)            # des taches d'automne
+    peau = g.mel(peau, g.mel((0.180, 0.135, 0.058), (0.450, 0.355, 0.180), fibre), ne.lisse(0.12, 0.60) * 0.90)
+    c = g.mel(c, peau, x.lisse(0.525, 0.560))
+    colle = 0.0
+    for a in (-0.50, -0.06, 0.10, 0.54):
+        colle = (x - a).abs().lisse(0.030, 0.012) + colle
+    cote = vy.abs().lisse(0.80, 0.95)
+    c = g.mel(c, (0.020, 0.014, 0.008), (colle * cote * 0.65).borne(0, 0.65))
+    c = g.mel(c, (0.006, 0.005, 0.004), g.att("ouvre").borne(0, 1) * 0.95)
+    us, sa = M.usure(g, p, graine, 0.60, 0.16), M.crasse(g, p, graine + 7, 0.37, 0.55)
+    c = g.mel(c, c * 1.5 + (0.03, 0.024, 0.014), us * 0.45)
+    c = g.mel(c, c * (0.34, 0.30, 0.24), sa * 0.75)
+    dos = x.lisse(0.525, 0.560)
+    return dict(couleur=c, rug=(0.52 + fibre * 0.16 - us * 0.12 + sa * 0.15 + dos * (0.26 - ne * 0.24)).borne(0.2, 1), relief=fibre * 0.012, vernis=(1 - dos) * 0.16, vernis_rug=0.35)
+
+
+def corne_mat(g, graine=0):
+    """Corne polie par la corde : fibres brunes et blondes, presque translucide à la pointe."""
+    p = g.pos()
+    f = g.bruit(p * (1.6, 1.6, 0.30), 0.55, 4, 0.62, 0.6, graine)
+    fin_ = g.bruit(p * (1, 1, 0.07), 0.07, 3, 0.66, 0, graine + 1)
+    c = g.mel((0.020, 0.013, 0.008), (0.330, 0.215, 0.098), (f * 1.9 - 0.62 + (fin_ - 0.5) * 0.45).borne(0.02, 0.95))
+    c = g.mel(c, c * (0.35, 0.30, 0.26), M.crasse(g, p, graine, 0.45, 0.5) * 0.7)
+    return dict(couleur=c, rug=0.30 + fin_ * 0.14, relief=fin_ * 0.008, sss=0.12, sss_rayon=0.15, sss_teinte=(0.9, 0.55, 0.25), vernis=0.35, vernis_rug=0.15)
+
+
+def _lien(o, b, x0, x1, nom, matiere=MOUSSE, fil=0.105, graine=0):
+    """Ligature autour d'une branche plate. Au jeu, un manchon."""
+    fil = fil * G(1.35)
+    if not F.fin():
+        q = np.array([0, 1 / 3, 2 / 3, 1])
+        x, e = np.array([x0, x0 + fil, x1 - fil, x1]), np.array([-0.06, fil * 1.15, fil * 1.15, -0.06])
+        m = F.nappe(lambda U, V: b.anneau(np.interp(V, q, x).ravel(), U.ravel() * TAU, np.interp(V, q, e).ravel()).reshape(*U.shape, 3), 10, 4, ferme_u=True)
+        if (m.normales() * (m.v - b.centre(np.array([(x0 + x1) / 2])))).sum() < 0:
+            m.retourne()
+        o.ajoute(nom, m, matiere, vif=60)
+        return
+    tours = max(2, round((x1 - x0) / (fil * 1.9)))
+    t = np.linspace(0, TAU * tours, tours * 90)
+    o.ajoute(nom, F.corde(b.anneau(x0 + fil + (x1 - x0 - 2 * fil) * t / t[-1], t, fil * 0.85), fil, 2, poils=0.03, graine=graine), matiere, vif=60)
+
+
+def _samare(graine=0):
+    """Graine ailée : elle tourne au bout du fil et dit d'où vient le vent. La graine est à l'origine, l'aile part vers -z."""
+    def aile(U, V):
+        v = V ** 0.9
+        larg = 0.62 * np.sin(np.pi * np.clip(0.10 + 0.84 * v, 0, 1)) ** 0.7
+        return np.stack([0.50 * v ** 2 + (U - 0.35) * larg * 1.5, 0.16 * np.sin(v * 2.6 + U), -0.15 - 3.1 * v + 0.22 * (U - 0.5)], -1)
+    nu, nv = (70, 190) if F.fin() else (3, 5)
+    m = F.nappe(aile, nu, nv)
+    if F.fin():
+        U, V = (q.ravel() for q in np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing="ij"))
+        d = np.abs(((U * 2.6 + V * 3.4) * 3.2) % 1.0 - 0.5)
+        m.att["nerf"] = np.maximum(lisse(d, 0.13, 0.03) * (1 - U) ** 0.4, lisse(U, 0.10, 0.02))
+        m.gonfle(0.028 * m.att["nerf"])
+    return F.reunit([F.epaissit(m, 0.05 if F.fin() else 0.07), F.boule((0.34, 0.24, 0.46)).bouge(0.05, 0, 0.10)])
+
+
+def samare_mat(g, graine=0):
+    p, ne = g.pos(), g.att("nerf")
+    n = g.bruit(p, 0.6, 4, 0.6, 0.3, graine)
+    c = g.mel((0.155, 0.110, 0.044), (0.430, 0.330, 0.165), (n * 1.3 - 0.2).borne(0, 1))
+    c = g.mel(c, (0.125, 0.150, 0.040), g.bruit(p, 1.3, 3, 0.5, 0.3, graine + 2).lisse(0.46, 0.62) * 0.7)
+    return dict(couleur=g.mel(c, (0.090, 0.056, 0.024), ne * 0.7), rug=0.55, relief=ne * 0.01, sss=0.10, sss_rayon=0.05)
+
+
+@recette("rib_bow", 162.0, budget=8000, **dict(VUE, az=-50, el=10))
 def rib_bow(o):
-    """Arc des Nervures : commun. Deux nervures d'Oréa liées dos à dos. On voit encore où la feuille s'attachait."""
-    bois = ("bois_nervure", M.bois, dict(graine=9, clair=(0.36, 0.240, 0.132), sombre=(0.125, 0.070, 0.036)))
+    """Arc des Nervures : commun. Une nervure de titan refendue en lames et recollée. Le dos garde le dessin de la feuille ; la flèche se
+    pose sur un coussin de mousse, et une graine ailée, au bout d'un fil, dit d'où vient le vent."""
+    nerv = ("nervure", nervure_mat, dict(graine=9))
+    corne = ("corne", corne_mat, dict(graine=11))
+    br = {s: Branche(s) for s in (1, -1)}
+    for s, b in br.items():
+        o.ajoute(f"branche{s}", _lame_nervure(b, 5 + s), nerv, vif=50)
+        _lien(o, b, b.L * 0.045, b.L * 0.085, f"ligature{s}0", graine=s + 1)
+        _lien(o, b, b.L * 0.845, b.L * 0.872, f"ligature{s}1", graine=s + 3)
+        # la poupée de corne : elle coiffe la pointe, et la corde se loge dans sa rainure
+        x = np.linspace(b.L * 0.930, b.L * 1.0, 60)
+        c = np.concatenate([b.centre(x), b.centre(np.array([b.L])) + np.linspace(0.05, 1, 12)[:, None] * (b.centre(np.array([b.L])) - b.centre(np.array([b.L - 1.2]))) * 0.9])
+        lg = F.longueur(c)
+        k = G(1.25)
+        m = F.tube(c, lambda t: k * np.interp(t, [0, 0.05, 0.28, 0.44, 0.50, 0.56, 0.75, 1.0], [0.40, 0.58, 0.64, 0.60, 0.46, 0.60, 0.44, 0.07]), n=None if F.fin() else 8, haut=(0, 1, 0), tol=0.05)
+        m.v[:, 1] *= 1.22
+        o.ajoute(f"bout{s}", m, corne, vif=50)
+    _lien(o, br[-1], br[-1].L * 0.585, br[-1].L * 0.615, "ligature_reprise", graine=9)
+    # la poignée : bois plein sous le cuir, cordon de nacre
     for s in (1, -1):
-        c = ligne(FORME, s)
-        e = lambda t: G() * (1.72 - 1.05 * t ** 1.3)
-        m = F.tube(c, e, haut=(0, 1, 0), aplati=1.18, section=F.carre(2.8))
-        if F.fin():
-            t = m.att["long"] / m.att["long"].max()
-            m.gonfle(0.11 * np.cos(m.att["tour"] * 7) * (1 - t) + 0.05 * fbm(m.v * (1, 1, 0.4), 1.0, 4, 3) - 0.07 * lisse(cretes(m.v * (1, 1, 0.3), 1.0, 3, 4), 0.68, 0.92))
-        o.ajoute(f"branche{s}", m, bois, vif=50)
-        # moignons de nervures secondaires, sur le dos
-        for k, u in enumerate((0.24, 0.38, 0.52, 0.66)):
-            i = int(u * (len(c) - 1))
-            t = c[min(len(c) - 1, i + 2)] - c[i - 2]
-            t /= np.linalg.norm(t)
-            n = np.array([t[2] * s, 0, -t[0] * s])
-            p = c[i] + n * e(u) * 0.6
-            o.ajoute(f"nervure{s}{k}", F.tube(F.courbe([p, p + n * (1.5 - 1.0 * u) * G() + t * 1.4 * G(), p + n * (2.0 - 1.3 * u) * G() + t * (3.4 - 1.6 * u) * G()], 30), lambda v, u=u: G() * (0.72 - 0.42 * u) * (1 - 0.62 * v)), bois, vif=50)
-        # deux ligatures de corde
-        for k, u in enumerate((0.30, 0.60)):
-            i = int(u * (len(c) - 1))
-            j = np.clip(np.linspace(i - 5, i + 5, 200 if F.fin() else 40).astype(int), 0, len(c) - 1)
-            T_, N_, B_ = F.reperes(c, haut=(0, 1, 0))
-            a = np.linspace(0, TAU * 5, len(j))
-            q = np.array([np.interp(np.linspace(i - 5, i + 5, len(j)), np.arange(len(c)), c[:, d]) for d in range(3)]).T
-            r = e(u) * 1.10
-            o.ajoute(f"ligature{s}{k}", F.corde(q + r * (np.cos(a)[:, None] * N_[j] + 1.15 * np.sin(a)[:, None] * B_[j]), 0.22 * G(1.3), poils=0.06, graine=k), CORDE, vif=70) if F.fin() else o.ajoute(f"ligature{s}{k}", F.tube(c[[i - 2, i + 2]], r * 1.22, n=5), CORDE, vif=70)
-        bout(o, s, bois, r=0.80)
-    poignee(o, "corde", CORDE, r=1.62, graine=4)
-    corde(o)
-    fin_arc(o)
+        m = F.tour([(0, 0), (1.15 * G(1.25), 0, "v"), (1.25 * G(1.25), B(5.0)), (1.02 * G(1.25), B(7.4), "v"), (0, B(7.4))], section=ovale(0.92))
+        o.ajoute(f"talon{s}", m if s > 0 else m.tourne("x", 180), nerv, vif=50)
+    cordon_croise(o, B(-6.2), B(6.2), 1.46 * G(1.30), k=0.90, graine=6, paires=False, fil=0.165 * G(1.2))
+    for s in (1, -1):
+        z = sorted((s * B(5.9), s * B(6.9)))
+        surliure(o, z[0], z[1], 1.63 * G(1.27), 0.90, MOUSSE, f"surliure{s}", fil=0.11 * G(1.3), graine=s + 1)
+    # le repose-flèche : un coussin de mousse vivante, du côté de la main
+    g = np.random.default_rng(4)
+    cm, rm = np.array([0.55, -1.45 * G(1.15), B(7.7)]), np.array([1.25, 0.62, 0.66]) * G(1.15)
+    co = F.boule(tuple(rm))
+    co.gonfle((0.10 if F.fin() else 0.16) * fbm(co.v, 0.5, 4, 5))
+    if F.fin():
+        brins = [co]
+        for _ in range(900):
+            d = g.normal(size=3)
+            d /= np.linalg.norm(d)
+            p = d * rm
+            n = d / rm
+            n = n / np.linalg.norm(n) + g.normal(0, 0.35, 3)
+            l = g.uniform(0.14, 0.34)
+            t = F.tube(np.array([p - n * 0.05, p + n * l * 0.6, p + n * l + g.normal(0, 0.05, 3)]), lambda x: 0.034 * (1 - 0.7 * x), n=4)
+            t.att["bout"] = t.att["long"] / 0.3
+            brins.append(t)
+        co = F.reunit(brins)
+    else:
+        brins = [co]                                                        # une trentaine de brins suffisent à casser le contour
+        for _ in range(34):
+            d = g.normal(size=3)
+            d /= np.linalg.norm(d)
+            n = d / rm / np.linalg.norm(d / rm)
+            brins.append(F.tube(np.array([d * rm * 0.95, d * rm * 0.95 + n * g.uniform(0.22, 0.42) + g.normal(0, 0.07, 3)]), lambda x: 0.075 * (1 - 0.9 * x), n=3, bouts=False))
+        co = F.reunit(brins)
+    o.ajoute("mousse", co.bouge(*cm), ("mousse", M.mousse, dict(graine=3)), vif=70)
+    # la corde de nacre, droite et tendue, avec sa gaine de fil au milieu et une boucle à chaque poupée
+    r = 0.155 * G(1.9)
+    h = {s: np.array([XC, 0, s * B(77.6)]) for s in (1, -1)}
+    mi = np.array([XC, 0, 0.0])
+    if F.fin():
+        o.ajoute("corde", F.corde(np.linspace(h[-1], h[1], 900), r, 3, pas=1.15), NACRE_FIL, vif=70, flotte=True)
+    else:
+        o.ajoute("corde", F.reunit([F.tube(np.linspace(p, q, 8), r, n=5, bouts=False) for p, q in ((h[-1], mi), (mi, h[1]))]), NACRE_FIL, vif=70, flotte=True)
+    fo = []
+    for s in (1, -1):                                                       # la boucle passe derrière la pointe, et se loge dans la rainure
+        b = br[s]
+        xa = b.L * 0.930 + 0.5 * (b.L * 0.07 + 1.1)
+        ce, do = b.centre(np.array([xa]))[0], b.dos(np.array([xa]))[0]
+        k = G(1.25)
+        q = np.concatenate([[h[s]], [ce - do * 0.62 * k + (0, 0.50 * k, -0.25 * s)], [ce + (0, 0.66 * k, 0)], [ce + do * 0.56 * k], [ce + (0, -0.66 * k, 0)], [ce - do * 0.62 * k + (0, -0.50 * k, -0.25 * s)], [h[s]]])
+        fo.append(F.corde(F.courbe(q, 90), r * 0.72, 3) if F.fin() else F.tube(F.courbe(q, 40), r * 0.80, n=4, tol=0.07))
+        z = np.array([h[s][2] - s * 4.2 * G(0.9), h[s][2] + s * 0.1])
+        fo.append(_gaine(z.min(), z.max(), r))
+    fo.append(_gaine(-4.6 * G(0.8), 4.6 * G(0.8), r, milieu=True))
+    o.ajoute("fourreau", F.reunit(fo), MOUSSE, vif=60, flotte=True)
+    reperes(o, corde_haut=(XC, 0, 77.6), corde_bas=(XC, 0, -77.6), corde_milieu=(XC, 0, 0))
+    # le fil de vent
+    b = br[1]
+    xn = b.L * 0.585
+    _lien(o, b, xn - 0.32, xn + 0.32, "noeud_vent", graine=4)
+    p0 = b.centre(np.array([xn]))[0] + b.dos(np.array([xn]))[0] * (b.demi(0.585) + 0.10)
+    c = F.courbe([p0, p0 + (1.5, 0.1, -0.5), p0 + (2.5, 0.3, -3.0), p0 + (2.9, 0.0, -7.0), p0 + (3.0, 0.2, -10.5)], 80)
+    o.ajoute("fil_vent", F.corde(c, 0.055 * G(1.9), 2) if F.fin() else F.tube(c, 0.065 * G(1.9), n=3, tol=0.08), MOUSSE, vif=70, flotte=True)
+    o.ajoute("samare", _samare().taille(G(1.35)).tourne("z", -35).tourne("y", 14).bouge(*(c[-1] + (0, 0, -0.35))), ("samare", samare_mat, dict(graine=2)), vif=60, flotte=True)
+    fin_arc(o, axe_flottant=dict(pieces=[dict(piece="fil_vent", avec=["samare"], centre=[float(x) for x in p0], axe=[0, 1, 0], genre="balance")]))
+
+
+def _gaine(z0, z1, r, milieu=False, fil=0.075):
+    """Fil enroulé qui protège la corde. Au milieu, là où la flèche s'encoche, un point de repère plus gros."""
+    fil = fil * G(1.6)
+    if F.fin():
+        tours = int((z1 - z0) / (fil * 1.9))
+        t = np.linspace(0, TAU * tours, tours * 26)
+        k = r + fil * 0.85 + (0.06 * np.exp(-((t / t[-1] - 0.56) / 0.035) ** 2) if milieu else 0)
+        return F.corde(np.stack([XC + k * np.cos(t), k * np.sin(t), z0 + (z1 - z0) * t / t[-1]], 1), fil, 2)
+    z = np.array([z0, 0.0, z1]) if milieu else np.array([z0, z1])
+    return F.tube(np.stack([np.full(len(z), XC), 0 * z, z], 1), r + fil * 1.1, n=5, tol=1e-6)
 
 
 # ---- peu commun ------------------------------------------------------------------------------------------------------

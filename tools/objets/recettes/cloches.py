@@ -12,7 +12,7 @@ from ..atelier import sculpte as Q
 from ..atelier.bruits import cellules, cretes, fbm, lisse
 from ..atelier.motifs import lit
 from .communs import TAU
-from .forge import AMBRE, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, FER, IV, NACRE, acier, fusee, lum, nacre_mat, ovale, queue, reperes
+from .forge import AMBRE, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, FER, IV, NACRE, acier, cordon_croise, fusee, lum, nacre_mat, ovale, queue, reperes, surliure
 
 VERS = (0.940, 0.342, 0.0)
 VUE = dict(az=-70, el=6, pose=[("y", 203), (VERS, -31)], force=1.05)
@@ -79,35 +79,237 @@ def ecritures(t, r, z, z0, pas, n, graine=0, larg=0.30, prof=0.16, vides=0.30):
 
 
 # ---- commun ---------------------------------------------------------------------------------------------------------
-@recette("name_bell", 41.0, **VUE)
-def name_bell(o):
-    """Cloche des Noms : commune. Bronze coulé au quai, manche de bois. Trois rangs de noms, et un quatrième sur un papier.
+NOMS = [(0, 8.3), (2.4, 8.35), (4.3, 9.1), (5.5, 10.9), (5.98, 13.6), (6.12, 17.0), (6.5, 20.6), (7.25, 24.0), (8.55, 27.0), (10.0, 29.2), (10.55, 30.0, "v")]
+DEVANT = math.radians(-112)                                   # le côté que l'on regarde, et où reste le seul nom entier
+LIEN_VIOLET = ("lien_violet", M.corde, dict(graine=8, clair=(0.215, 0.140, 0.390), sombre=(0.046, 0.026, 0.095)))
 
-    De loin, c'est le grand papier clair au bout d'un fil rouge qui la distingue des autres cloches."""
-    g = grain(3)
-    rel = lambda t, s, r, z: g(t, s, r, z) + dehors(r, z) * (ecritures(t, r, z, 15.4, 1.9, 3, 2) + 0.20 * np.exp(-((z - 12.6) / 0.24) ** 2) + 0.24 * np.exp(-((z - 24.4) / 0.28) ** 2) + 0.16 * np.exp(-((z - 25.5) / 0.20) ** 2))
-    o.ajoute("robe", robe(relief=rel), BRONZE, vif=40)
-    anse(o, "bois", ("manche_bois", M.bois, dict(graine=7, clair=(0.27, 0.150, 0.072), sombre=(0.085, 0.042, 0.020))), pommeau=FER, garde=FER, graine=3)
-    battant(o, FER, 1.7, 1.3, -0.9, 27.4)
-    # le papier noué à la garde
-    def papier(u, v):
-        x = 8.6 + 1.7 * v + 0.45 * np.sin(v * 4.0) - (u - 0.5) * 7.2
-        return np.stack([x, -5.9 - 1.5 * v + 0.70 * np.sin(u * 3.2 + v * 2.4), 9.6 + 13.2 * v + 0.9 * (u - 0.5)], -1)
-    m = F.nappe(papier, 40 if F.fin() else 2, 90 if F.fin() else 5)
-    o.ajoute("papier", F.epaissit(m, 0.07), ("papier_nom", M.papier, dict(graine=4, clair=(0.80, 0.71, 0.53), sombre=(0.50, 0.38, 0.22))), vif=70)
-    li = []
-    for k in range(3):
-        v = 0.42 + 0.15 * k
-        u = np.linspace(0.16, 0.84 - 0.16 * k, 60)
-        q = papier(u, np.full(60, v) + 0.022 * np.sin(u * 46 + k) + 0.014 * np.sin(u * 91))
-        li.append(F.tube(q + np.array([0, -0.08, 0]), 0.17, aplati=0.6))
-    if F.fin():                                       # au jeu, l'encre est dans la texture du papier
-        o.ajoute("encre", F.reunit(li), ("encre_nom", M.uni, dict(couleur=(0.030, 0.018, 0.016), rug=0.7)), vif=80)
-    t = np.linspace(0, TAU * 2, 160)
-    o.ajoute("ficelle", F.corde(np.stack([2.45 * np.cos(t), 2.3 * np.sin(t), 7.55 + 0.9 * t / t[-1]], 1), 0.36, poils=0.05), FIL_ROUGE, vif=70)
-    o.ajoute("ficelle_pend", F.corde(F.courbe([(1.3, -2.1, 8.0), (5.0, -4.9, 7.6), (8.6, -5.9, 10.3)], 50), 0.30, poils=0.05), FIL_ROUGE, vif=70)
-    o.ajoute("ficelle_bouts", F.reunit([F.corde(F.courbe(c, 40), 0.27, poils=0.05) for c in ([(-0.6, -2.5, 8.1), (-2.6, -4.0, 10.6), (-3.2, -5.3, 14.2)], [(-0.4, -2.5, 8.2), (-1.0, -4.4, 9.9), (-1.1, -5.6, 12.0)])]), FIL_ROUGE, vif=70)
-    fin_cloche(o, foyer=(1.3, -0.9, 27.4))
+
+def manuscrit(L, lignes, corps, graine=0, px=0.03, H=None, mots=((4, 7), (5, 9))):
+    """Page de L cm de large : épaisseur du trait à chaque point, en centimètres du bord au milieu, sans une lettre lisible.
+
+    `lignes` : hauteur de chaque rang. `corps` : hauteur d'une lettre montante. La plume appuie en descendant."""
+    import cv2
+
+    from .premieres import cursive
+    g, k = np.random.default_rng(graine), 3
+    H = H or max(lignes) + corps * 2
+    im = np.zeros((int(H / px) * k, int(L / px) * k), np.uint8)
+    for j, z in enumerate(lignes):
+        x = g.uniform(0.0, 0.8)
+        while x < L - 1.2:
+            X, Y = cursive([int(g.integers(*m)) for m in mots], int(g.integers(1 << 30)))
+            X, Y = x + (X * 0.60 + Y * 0.30) * corps, z + Y * corps + 0.03 * np.sin(X * 1.7 + j)
+            bon = X < L - 0.5
+            X, Y = X[bon], Y[bon]
+            pts = np.round(np.stack([X, Y], 1) / px * k * 16).astype(int)
+            larg = corps * (0.085 + 0.095 * np.clip(-np.gradient(Y) / np.maximum(np.hypot(np.gradient(X), np.gradient(Y)), 1e-9), 0, 1))
+            for p, q, e in zip(pts[:-1], pts[1:], larg):
+                cv2.line(im, tuple(map(int, p)), tuple(map(int, q)), 255, max(1, int(round(e / px * k))), cv2.LINE_AA, 4)
+            x = (X[-1] if len(X) else L) + g.uniform(0.55, 1.0)
+    d = cv2.distanceTransform((im > 127).astype(np.uint8), cv2.DIST_L2, 5) * px / k
+    return d.reshape(im.shape[0] // k, k, im.shape[1] // k, k).mean((1, 3))
+
+
+def lu(page, x, z, px=0.03):
+    """Valeur de la page en (x, z), en centimètres ; la page fait le tour."""
+    from scipy.ndimage import map_coordinates
+    L, (x, z) = page.shape[1] * px, np.broadcast_arrays(x, z)
+    return map_coordinates(page, [np.clip(np.asarray(z) / px - 0.5, 0, page.shape[0] - 1), (np.asarray(x) % L) / px - 0.5], order=1, mode="grid-wrap")
+
+
+def _racle(s, z, n=34, graine=0):
+    """Coups de racloir : des copeaux longs et creux qui emportent le métal. Renvoie la profondeur, et la place dans le coup."""
+    g = np.random.default_rng(graine)
+    fond, lon, tra, num = (np.zeros(np.shape(s)) for _ in range(4))
+    L = 41.0
+    for k in range(n):
+        s0, z0 = g.uniform(0, L), g.uniform(12.9, 24.6)
+        a, lo, la, p = math.radians(g.normal(8, 14)), g.uniform(2.0, 4.4), g.uniform(0.70, 1.45), g.uniform(0.050, 0.120)
+        ds, dz = (s - s0 + L / 2) % L - L / 2, z - z0
+        u, v = (ds * math.cos(a) + dz * math.sin(a)) / lo, (dz * math.cos(a) - ds * math.sin(a)) / la
+        h = p * np.clip(1 - u ** 4, 0, 1) * np.clip(1 - v ** 2, 0, 1)
+        h[(np.abs(u) >= 1) | (np.abs(v) >= 1)] = 0
+        plus = h > fond
+        fond, lon, tra, num = np.where(plus, h, fond), np.where(plus, u * lo, lon), np.where(plus, v * la, tra), np.where(plus, k * 7.0, num)
+    return fond, lon, tra, num
+
+
+def _robe_noms():
+    """La robe sculptée : gravée de dix rangs de noms, raclée presque partout, fendue depuis la lèvre jusqu'à un trou d'arrêt."""
+    section = lambda a: 1 + 0.010 * np.cos(2 * a + 0.6) + 0.005 * np.cos(3 * a + 2.0)
+    x, z = NOMS[-1][:2]
+    dedans_ = [(x, z), (x - 0.94, z, "v")] + [(max(0.0, p[0] - 0.75), p[1] + 0.75 * (0.5 if p[1] > 12 else 1.0)) for p in NOMS[-2:1:-1]] + [(0, NOMS[0][1] + 1.05)]
+    if not F.fin():
+        return F.tour(NOMS + dedans_[1:], section=section, n=44)
+    p, _ = F.profil(NOMS[1:], 0.045)                                       # le dehors, assez fin pour le burin
+    na = 1150
+    t = np.linspace(0, TAU, na, endpoint=False)
+    n = np.gradient(p, axis=0)
+    n = np.stack([n[:, 1], -n[:, 0]], 1) / np.linalg.norm(n, axis=1, keepdims=True)
+    T, r, h_ = t[None], p[:, :1] * section(t)[None], p[:, 1:] + 0 * t[None]
+    s = (T - DEVANT) * 6.5 + 0 * h_                                                 # longueur le long d'un rang, comptée au rayon moyen
+    L = TAU * 6.5
+    Z0, Z1, rang = 12.9, 24.9, 0.94                                        # la page se lit quand la cloche pend, bouche en bas
+    page = manuscrit(L, [0.45 + rang * k for k in range(12)], 0.68, 5, H=Z1 - Z0)
+    q = np.stack([r * np.cos(T), r * np.sin(T), h_], -1)
+    grave = np.clip(lu(page, L / 2 - s, Z1 - h_) / 0.038, 0, 1) * 0.085 * lisse(h_, Z0 - 0.1, Z0 + 0.1) * lisse(h_, Z1, Z1 - 0.2)
+    fond, lon, tra, num = _racle(s % L, h_, n=64, graine=11)
+    ds = (s + L / 2) % L - L / 2
+    seul = Z1 - (0.45 + rang * 6) - 0.22
+    garde = lisse(np.abs(ds - 1.2), 3.7, 3.0) * lisse(np.abs(h_ - seul), 0.70, 0.50)                # le racloir s'est arrêté avant ce nom
+    fond = fond * (1 - garde)
+    perle = lambda z0, e, l: e * np.exp(-((h_ - z0) / l) ** 4)
+    h = -np.maximum(grave, fond) + 0.030 * fbm(q, 1.7, 4, 3) - 0.022 * (1 - np.clip(cellules(q, 1.5, 4)[0] / 0.95, 0, 1) ** 2)
+    h = h + perle(11.9, 0.17, 0.20) + perle(12.45, 0.10, 0.12) + perle(25.3, 0.15, 0.22) + perle(25.95, 0.10, 0.13) - 0.05 * np.exp(-((h_ - 28.6) / 0.10) ** 2)
+    pi = cellules(q, 0.9, 8)[0]                                            # soufflures de fonte
+    h = h - 0.09 * lisse(pi, 0.16, 0.05) * (fbm(q, 2.4, 2, 9) > 0.12)
+    # la fente : elle monte de la lèvre, et s'arrête au trou percé pour l'arrêter
+    bord = lambda z: -3.2 + 0.42 * np.sin(z * 1.9) + 0.20 * np.sin(z * 4.3 + 1) + 0.10 * np.sin(z * 9.1)
+    f = (ds - 9.2 - bord(h_)) * r / 6.5
+    fente = np.exp(-(f / 0.055) ** 2) * lisse(h_, 23.15, 23.5)
+    trou = lisse(np.hypot((ds - 9.2 - bord(23.1)) * r / 6.5, h_ - 23.1), 0.27, 0.21)
+    h = h - 0.30 * fente - 0.55 * trou
+    use = lisse(h_, 28.9, 30.0) * (0.10 * np.clip(fbm(np.stack([np.cos(T), np.sin(T), 0 * T], -1), 0.22, 3, 12), 0, 1) + 0.02)
+    q = q + np.stack([n[:, :1] * np.cos(T), n[:, :1] * np.sin(T), n[:, 1:] + 0 * T], -1) * (h - use)[..., None]
+    m = F.nappe(lambda U, V: q, len(p), na, ferme_v=True)
+    if (m.normales() * m.v * (1, 1, 0)).sum() < 0:
+        m.retourne()
+    m.att.update(racle=lisse(fond, 0.012, 0.030).ravel(), rl=lon.ravel(), rw=tra.ravel(), ri=num.ravel(), creux=(np.clip(grave - fond, 0, None) / 0.085).ravel(),
+                 encre=(np.clip(grave - fond, 0, None) / 0.085 * garde).ravel(), fente=np.maximum(fente, trou).ravel())
+    g0 = grain(6, 1.0)
+    i = F.tour(dedans_, section=section, relief=lambda t, s, r, z: g0(t, s, r, z) - 0.07 * sum(np.exp(-((((t - a + math.pi) % TAU - math.pi) * r / 1.1) ** 2 + ((z - 27.3) / 0.9) ** 2)) for a in (0.1, math.pi - 0.2)))
+    a = np.arctan2(i.v[:, 1], i.v[:, 0])
+    i.att["racle"] = sum(np.exp(-((((a - b + math.pi) % TAU - math.pi) * 9 / 1.0) ** 2 + ((i.v[:, 2] - 27.3) / 0.8) ** 2)) for b in (0.1, math.pi - 0.2))      # là où le battant frappe
+    i.att["rl"], i.att["rw"] = i.v[:, 2].copy(), a * 9
+    return m + i
+
+
+def bronze_noms_mat(g, graine=0):
+    """Bronze coulé il y a longtemps. Les coups de racloir ont remis le métal à nu ; il a déjà rebruni, rayé dans le sens de l'outil."""
+    r = M.bronze(g, graine, 0.75)
+    p = g.pos()
+    ra, cr, en, fe = g.att("racle"), g.att("creux"), g.att("encre"), g.att("fente")
+    place = g.xyz(g.att("rl") * 0.05, g.att("rw"), g.att("ri"))
+    raie = g.bruit(place, 0.055, 3, 0.7, 0, graine + 3)
+    brout = (g.att("rl") * 15.0 + g.bruit(p, 0.5, 2, 0.5, 0, graine + 4) * 9.0).sin() * 0.5 + 0.5                      # l'outil a brouté
+    sale = g.bruit(p, 1.3, 5, 0.62, 0.5, graine + 5)
+    nu = g.mel((0.165, 0.088, 0.030), (0.640, 0.405, 0.165), (raie * 1.50 - 0.25 + (sale - 0.5) * 0.5).borne(0, 1))
+    nu = g.mel(nu, (0.120, 0.070, 0.030), sale.lisse(0.52, 0.68) * 0.45)
+    nu = g.mel(nu, (0.085, 0.165, 0.130), sale.lisse(0.66, 0.76) * 0.45)
+    c, ru, me, h = r["couleur"], r["rug"], r["metal"], r["relief"]
+    c, ru, me = g.mel(c, nu, ra * 0.92), g.mel(ru, 0.20 + raie * 0.26 + sale * 0.12, ra * 0.92), g.mel(me, 0.95, ra * 0.85)
+    h = h * (1 - ra * 0.8) + ra * ((raie - 0.5) * 0.034 + brout * 0.0030)
+    c = g.mel(c, (0.030, 0.026, 0.020), cr.lisse(0.10, 0.55) * 0.85)
+    c = g.mel(c, (0.052, 0.022, 0.120), en.lisse(0.05, 0.45) * 0.95)                                                  # une encre violette est restée au fond
+    c = g.mel(c, (0.010, 0.009, 0.008), fe.borne(0, 1) * 0.96)
+    sombre = cr.max(fe).lisse(0.1, 0.5)
+    return dict(r, couleur=c, rug=g.mel(ru, 0.80, sombre), metal=g.mel(me, 0.15, sombre), relief=h)
+
+
+def bronze_sourd(g, graine=0):
+    """Le même bronze, là où personne n'a jamais frotté."""
+    r = M.bronze(g, graine, 0.95)
+    return dict(r, couleur=r["couleur"] * (0.60, 0.57, 0.54), rug=(r["rug"] + 0.12).borne(0, 1))
+
+
+def lin_raye_mat(g, graine=0):
+    """Lin passé à l'encre violette, lavé, resali. L'écriture y est barrée d'un trait."""
+    r = M.toile(g, (0.410, 0.355, 0.270), (0.150, 0.118, 0.080), maille=0.095, graine=graine, sale=0.9)
+    p = g.pos()
+    n = g.bruit(p, 1.5, 5, 0.6, 0.4, graine + 2)
+    teint = (g.att("teint") + (n - 0.5) * 0.9).lisse(0.30, 0.72)
+    r["couleur"] = g.mel(r["couleur"], r["couleur"] * (0.50, 0.34, 0.92) + (0.012, 0.004, 0.040), teint * 0.90)
+    r["couleur"] = g.mel(r["couleur"], (0.026, 0.012, 0.050), g.att("encre").lisse(0.08, 0.35) * (0.80 + (n - 0.5) * 0.5))
+    return r
+
+
+def _ruban(a0, z1, larg, phase, graine):
+    """Un pan de lin qui descend du nœud, passe l'épaule et suit la robe sans la toucher. Il finit effrangé."""
+    zs = np.array([7.15, 7.6, 8.5, 9.9, 11.6, 14.0, 17.0, 20.0, 24.0])
+    rs = np.array([2.95, 3.9, 5.15, 6.25, 6.85, 7.02, 7.15, 7.45, 8.3])
+    v_ = np.concatenate([[0], np.cumsum(np.hypot(np.diff(zs), np.diff(rs)))])
+    lo = float(np.interp(z1, zs, v_))
+
+    def f(U, V):
+        z, r = np.interp(V * lo, v_, zs), np.interp(V * lo, v_, rs)
+        plis = 0.5 + 0.5 * np.sin(U * 5.2 + V * 4.0 + phase)
+        r = r + (0.30 * plis + 0.34 * np.sin(V * 7.5 + phase) ** 2) * V ** 0.7
+        a = a0 + 0.11 * np.sin(V * 4.6 + phase) + (U - 0.5) * larg * (1 - 0.55 * np.exp(-V * 9)) / r
+        return np.stack([r * np.cos(a), r * np.sin(a), z + 0.25 * (U - 0.5) * np.sin(V * 3 + phase)], -1)
+    nu, nv = (int(larg / 0.045), int(lo / 0.045)) if F.fin() else (4, 10)
+    m = F.nappe(f, nu, nv)
+    U, V = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing="ij")
+    if F.fin():
+        rang, nl = 0.72, int((larg - 0.25) / 0.72)
+        page = manuscrit(lo, [0.34 + rang * k for k in range(nl)], 0.50, graine, H=larg + 0.4, mots=((3, 6), (4, 7)))
+        x, y = (V * lo).ravel(), ((1 - U) * larg).ravel()
+        barre = sum(np.exp(-((y - 0.48 - rang * k - 0.05 * np.sin(x * 1.3 + k)) / 0.032) ** 2) * lisse(x, 1.5, 1.9) for k in range(nl))
+        m.att.update(encre=np.maximum(np.clip(page[np.clip((y / 0.03).astype(int), 0, page.shape[0] - 1), np.clip((x / 0.03).astype(int), 0, page.shape[1] - 1)] / 0.035, 0, 1), np.clip(barre, 0, 1) * 0.9), teint=U.ravel() * 0.9 + 0.10 * np.sin(V.ravel() * 9))
+        m.gonfle(0.035 * fbm(m.v, 0.9, 3, graine))
+    franges, g = [], np.random.default_rng(graine)
+    for k in range(7):                                                     # quelques fils de chaîne dépassent du bord
+        u = (k + 0.5 + g.uniform(-0.3, 0.3)) / 7
+        b, c = f(np.array(u), np.array(1.0)), f(np.array(u), np.array(0.97))
+        d = (b - c) / np.linalg.norm(b - c)
+        franges.append(F.tube(F.courbe([b - d * 0.15, b + d * 0.5 + g.normal(0, 0.06, 3), b + d * g.uniform(0.7, 1.5) + g.normal(0, 0.14, 3)], 14), 0.045, n=6 if F.fin() else 3, bouts=False))
+    return F.reunit([F.epaissit(m, 0.075 if F.fin() else 0.10), *franges])
+
+
+@recette("name_bell", 41.0, budget=8000, **VUE)
+def name_bell(o):
+    """Cloche des Noms : commune. Un bronze ancien, gravé de noms puis raclé. Un seul a échappé au racloir, et il reste de l'encre au
+    fond. Le battant est d'ivoire, et rien n'est rivé : la couronne tient au bois par du fil, le battant par une lanière."""
+    o.ajoute("robe", _robe_noms(), ("bronze_noms", bronze_noms_mat, dict(graine=3)), vif=40)
+    noyer = ("noyer", M.bois, dict(graine=7, clair=(0.205, 0.116, 0.060), sombre=(0.054, 0.027, 0.014), cerne=0.20, huile=0.3, noeuds=0.3))
+    veine = lambda t, s, r, z: 0.03 * fbm(np.stack([r * np.cos(t), r * np.sin(t), z * 0.3], -1), 0.8, 4, 5)
+    # la poignée : bois gainé, cordon de nacre, et un pied évasé qui porte sur la couronne
+    cordon_croise(o, -6.6, 5.9, 1.50, k=0.88, graine=4, fil=0.165, paires=False)
+    surliure(o, 5.60, 6.35, 1.62, 0.88, LIEN_VIOLET, "surliure_haut", graine=1)
+    surliure(o, -6.95, -6.35, 1.60, 0.88, LIEN_VIOLET, "surliure_bas", graine=2)
+    o.ajoute("pied", F.tour([(0, 5.7), (1.42, 5.7, "v"), (1.52, 6.2), (1.42, 6.7), (1.55, 7.2), (2.15, 8.0), (2.35, 8.5, "v"), (0, 8.6)], relief=veine), noyer, vif=50)
+    o.ajoute("pommeau", F.tour([(0, -10.0), (0.9, -9.9), (1.75, -9.2), (2.02, -8.2), (1.72, -7.3), (1.30, -6.95), (1.45, -6.6), (1.50, -6.3, "v"), (0, -6.3)], relief=lambda t, s, r, z: veine(t, s, r, z) - 0.10 * np.exp(-((z + 8.2) / 0.10) ** 2)), noyer, vif=50)
+    # quatre anses de bronze sur la couronne, et le fil qui y passe
+    anses = []
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        q = np.linspace(-0.45, math.pi + 0.45, 30 if F.fin() else 8)
+        rr, zz = 3.05 + 0.86 * np.cos(q), 8.62 - 1.02 * np.sin(q)
+        anses.append(F.tube(np.stack([rr * math.cos(a), rr * math.sin(a), zz], 1), 0.33, n=None if F.fin() else 6))
+    o.ajoute("anses", F.reunit(anses), ("bronze_anses", bronze_sourd, dict(graine=5)), vif=50)
+    tours = 3 if F.fin() else 1
+    t = np.linspace(0, TAU * tours, 260 * tours if F.fin() else 33)
+    c4 = 0.5 + 0.5 * np.cos(4 * (t - math.pi / 4))
+    e = 0.0 if not F.fin() else 1.0
+    ro, ze = 1.66 + 1.35 * c4 ** 1.5 + e * 0.06 * np.sin(t * 1.3), 6.72 + 1.28 * c4 ** 1.2 + e * (t / TAU - 1) * 0.27 * (1 - 0.7 * c4)
+    o.ajoute("lacage", F.corde(np.stack([ro * np.cos(t), ro * np.sin(t), ze], 1), 0.17 if F.fin() else 0.30, 3, ferme=False, poils=0.05), LIEN_VIOLET, vif=70)
+    # le battant d'ivoire, pendu à sa lanière
+    ba, bb = np.array([0, 0, 10.2]), np.array([1.2, -1.4, 28.9])
+    d = (bb - ba) / np.linalg.norm(bb - ba)
+    o.ajoute("tige", F.corde(ba + d * np.linspace(0, np.linalg.norm(bb - ba) - 1.7, 90)[:, None], 0.27, 2), LIEN_VIOLET, vif=60, flotte=True)
+    iv = F.tour([(0, -2.75), (0.52, -2.65), (0.66, -2.2), (0.50, -1.75), (0.74, -1.25), (1.30, -0.35), (1.72, 0.65), (1.60, 1.55), (1.00, 2.10), (0, 2.28)],
+                relief=lambda t, s, r, z: -0.13 * lisse(np.abs(np.cos(t)), 0.86, 0.98) * np.exp(-((z - 0.8) / 0.8) ** 2) - 0.05 * sum(np.exp(-((z - a) / 0.055) ** 2) for a in (-0.55, -0.30)) + 0.015 * fbm(np.stack([r * np.cos(t), r * np.sin(t), z], -1), 0.7, 3, 4))
+    o.ajoute("battant", iv.matrice(F.vers(d), bb), ("ivoire_battant", M.ivoire, dict(graine=5)), vif=50, flotte=True)
+    q = np.linspace(0, TAU * 4, 120)
+    col = F.corde(np.stack([0.66 * np.cos(q), 0.66 * np.sin(q), -1.98 + 0.46 * q / q[-1]], 1), 0.10, 2) if F.fin() else F.tour([(0.55, -2.1, "v"), (0.76, -2.0), (0.76, -1.5), (0.55, -1.4, "v")])
+    o.ajoute("collet", col.matrice(F.vers(d), bb), LIEN_VIOLET, vif=60, flotte=True)
+    # deux pans de lin noués au pied de la poignée
+    lin = ("lin_raye", lin_raye_mat, dict(graine=6))
+    n_ = np.array([2.72 * math.cos(DEVANT - 1.05), 2.72 * math.sin(DEVANT - 1.05), 6.95])
+
+    def noeud(p):
+        q = p - n_
+        k = Q.ellipse(p, n_, (0.95, 0.70, 0.62))
+        k = Q.union(k, Q.ellipse(p, n_ + (0.55, 0.25, 0.25), (0.62, 0.50, 0.55)), 0.10)
+        return Q.union(k, Q.ellipse(p, n_ + (-0.62, 0.12, 0.10), (0.58, 0.46, 0.60)), 0.10) + 0.05 * np.sin(q[..., 0] * 9 + q[..., 2] * 5)
+    o.ajoute("noeud", Q.volume(noeud, n_ - 1.9, n_ + 1.9, pas=0.07), lin, vif=50)
+    t = np.linspace(0, TAU, 90 if F.fin() else 13)
+    o.ajoute("bandeau", F.tube(np.stack([1.72 * np.cos(t), 1.72 * np.sin(t), 6.55 + 0.25 * np.cos(t - DEVANT + 1.05)], 1)[:-1], 0.42, ferme=True, aplati=0.42, haut=(0, 0, 1)), lin, vif=50)
+    o.ajoute("ruban_long", _ruban(DEVANT - 0.80, 21.5, 2.5, 0.4, 21), lin, vif=60, flotte=True)
+    o.ajoute("ruban_court", _ruban(DEVANT - 1.60, 14.8, 2.2, 2.3, 22), lin, vif=60, flotte=True)
+    fin_cloche(o, foyer=tuple(bb), axe_flottant=dict(pieces=[
+        dict(piece="battant", avec=["tige", "collet"], centre=[0, 0, 10.2], axe=[0, 1, 0], genre="balance"),
+        dict(piece="ruban_long", avec=[], centre=[float(x) for x in n_], axe=[0, 1, 0], genre="balance", angle_max=14.0),
+        dict(piece="ruban_court", avec=[], centre=[float(x) for x in n_], axe=[0, 1, 0], genre="balance", angle_max=14.0)]))
 
 
 # ---- peu commun ------------------------------------------------------------------------------------------------------

@@ -62,6 +62,7 @@ class Modeles(unittest.TestCase):
                 s.assertTrue(np.isfinite(p.m.v).all(), p.nom)
                 s.assertTrue(len(t) and t.min() >= 0 and t.max() < len(p.m.v), p.nom)
                 s.assertTrue(p.matiere, p.nom)
+                s.assertTrue(0.25 < K.deplie(p.m) < 6, f"{p.nom} : patron à plat {K.deplie(p.m):.2f} fois l'aire du modèle, sa texture serait illisible")
         s.chaque(essai)
 
     def test_budget_tenu_sans_changer_d_allure(s):

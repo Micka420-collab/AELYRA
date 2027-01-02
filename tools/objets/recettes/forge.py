@@ -369,9 +369,22 @@ NACRE_FIL = ("cordon_nacre", M.soie, dict(graine=6))
 CUIR_ENCRE = cuir("cuir_encre", (0.058, 0.060, 0.062), (0.016, 0.018, 0.021), 7)
 
 
-def cordon_croise(o, z0, z1, r, k=0.80, croix=12, matiere=NACRE_FIL, fond=CUIR_ENCRE, nom="prise", graine=0, galbe=0.06, fil=0.155, vide="haut", noeuds=0):
+def surliure(o, z0, z1, r, k, matiere, nom, fil=0.11, graine=0):
+    """Fil serré qui arrête le bout d'une gaine. Au jeu, un manchon ; ses tours passent dans la normale."""
+    if not F.fin():
+        o.ajoute(nom, F.tour([(r - 0.05, z0, "v"), (r + fil * 1.1, z0 + fil * 0.6), (r + fil * 1.1, z1 - fil * 0.6), (r - 0.05, z1, "v")], section=ovale(k)), matiere, vif=60)
+        return
+    tours = max(2, round((z1 - z0) / (fil * 1.9)))
+    t = np.linspace(0, TAU * tours, tours * 44)
+    q = (r + fil * 0.85 + 0.015 * np.sin(t * 0.31 + graine)) * ovale(k)(t)
+    o.ajoute(nom, F.corde(np.stack([q * np.cos(t), q * np.sin(t), z0 + fil + (z1 - z0 - 2 * fil) * t / t[-1]], 1), fil, 2, poils=0.03, graine=graine), matiere, vif=60)
+
+
+def cordon_croise(o, z0, z1, r, k=0.80, croix=12, matiere=NACRE_FIL, fond=CUIR_ENCRE, nom="prise", graine=0, galbe=0.06, fil=0.155, vide="haut", noeuds=0, paires=True):
     """Prise des cinq héros : deux paires de cordons de nacre se croisent sur un cuir sombre, douze fois. À la place du
     treizième croisement, le cuir reste nu. `vide` : le bout où il se trouve.
+
+    `paires` : faux pour une prise courte, où un seul cordon par hélice laisse voir le cuir.
 
     Aucun nœud sur une arme de départ : au cordon d'un héros, un nœud compte une marée passée en jeu. `noeuds` en ajoute."""
     H = z1 - z0
@@ -393,7 +406,7 @@ def cordon_croise(o, z0, z1, r, k=0.80, croix=12, matiere=NACRE_FIL, fond=CUIR_E
     for s in (1, -1):
         th = s * (t - math.pi / 2 - math.pi) - math.pi / 2 * (1 - s)          # au milieu de chaque pas, les deux passent devant
         dessus = 0.5 + 0.5 * s * np.sin(t * 0.5 + math.pi / 4)                # une fois dessus, une fois dessous
-        for e in (-1, 1):
+        for e in ((-1, 1) if paires else (0,)):
             zz = z + e * fil * 1.06
             rr = (ray(zz) + fil * (0.72 + 0.75 * dessus)) * se(th)
             brins.append(F.corde(np.stack([rr * np.cos(th), rr * np.sin(th), zz], 1), fil, 3, poils=0.015, graine=graine + e))

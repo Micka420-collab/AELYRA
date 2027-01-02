@@ -56,6 +56,17 @@ def pieces_infideles(haut, bas, tolerance=0.012, n=1500):
     return r
 
 
+def deplie(m):
+    """Aire du patron à plat rapportée à l'aire du maillage. Vers 1 quand tout va bien, 0 pour une pièce oubliée au dépliage."""
+    def aire(p):
+        d = p - p[:, :1]
+        x, y = d[:, 1:-1], d[:, 2:]
+        return np.abs((x[..., 0] * y[..., 1] - x[..., 1] * y[..., 0]).sum(1)).sum() / 2
+    t = m.v[m.tri()]
+    a3 = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1).sum() / 2
+    return float((aire(m.uq) if len(m.q) else 0.0) + (aire(m.ut) if len(m.t) else 0.0)) / max(float(a3), 1e-9)
+
+
 def morceaux(o):
     """Chaque morceau d'un seul tenant : [(pièce, ses triangles)]. Une pièce peut en compter plusieurs, comme une poignée de graines."""
     from scipy.sparse import coo_matrix

@@ -14,7 +14,7 @@ from ..atelier import sculpte as Q
 from ..atelier.bruits import cellules, cretes, fbm, lisse
 from .communs import TAU
 from .epees import PENCHE
-from .forge import ACIER, AMBRE, BLEU, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, FER, IV, VIOLET, collier, corail, lum, nacre_mat, queue, raccourci, reperes, virole
+from .forge import ACIER, AMBRE, BLEU, CORDE, CU, CU_V, CUIR_BLEU, CUIR_ENCRE, CUIR_NOIR, FER, IV, VIOLET, collier, cordon_croise, corail, fusee, lum, nacre_mat, ovale, queue, raccourci, reperes, virole
 from .forge import manche as manche_
 
 TETE = 57.0
@@ -30,6 +30,21 @@ def fin_baton(o, foyer=(0, 0, 90), **k):
     reperes(o, pied_bas=(0, 0, -76), main_gauche=(0, 0, 36), foyer=foyer, **k)
 
 
+def _ligature_courbe(o, nom, c, gros, long, x0, x1, tours, graine=0, fil=0.115, plat=0.84):
+    """Fil serré autour d'un bois courbe, entre deux longueurs. Au jeu, un manchon simple ; les tours passent dans la normale."""
+    t, a, b = F.reperes(c, False, (0, 1, 0))
+    u = np.linspace(0, 1, len(c)) * long
+    lit = lambda x, q: np.stack([np.interp(x, u, q[:, k]) for k in range(3)], 1)
+    e = np.linspace(0, 1, tours * 40) if F.fin() else np.array([0, 0.03, 0.2, 0.35, 0.5, 0.65, 0.8, 0.97, 1])
+    x, f = x0 + (x1 - x0) * e, TAU * tours * e
+    r = np.interp(x, u, gros)
+    if not F.fin():
+        o.ajoute(nom, F.tube(lit(x, c), lambda y: np.interp(y, e, r) + np.interp(y, [0, 0.03, 0.97, 1], [-0.06, 1, 1, -0.06]) * fil * 1.1, n=9, haut=(0, 1, 0), aplati=plat + 0.02, tol=0.05, bouts=False), TURQUOISE, vif=60)
+        return
+    r = r + fil * 0.85 + 0.02 * np.sin(f * 0.23 + graine)
+    o.ajoute(nom, F.corde(lit(x, c) + lit(x, a) * (r * np.cos(f))[:, None] + lit(x, b) * (r * plat * np.sin(f))[:, None], fil, 2, poils=0.03, graine=graine), TURQUOISE, vif=60)
+
+
 def branche(pts, r0, r1, n=160, noeuds=0.10, graine=0, bout=0.6):
     """Bois rond et noueux qui suit une courbe et s'amincit."""
     c = F.courbe(np.asarray(pts, float), n if F.fin() else 26)
@@ -43,26 +58,246 @@ def branche(pts, r0, r1, n=160, noeuds=0.10, graine=0, bout=0.6):
 
 
 # ---- commun ---------------------------------------------------------------------------------------------------------
-@recette("echo_staff", 176.0, **VUE)
+# Le limaçon : une spirale d'oreille de deux tours un tiers, dont les tours serrés avancent vers l'avant (-Y).
+COEUR, R0, SERRE, TOURS, DEPART, CONE = np.array([0.0, 0.0, 76.5]), 14.2, 0.0905, 2.32, math.radians(222), 4.0
+COL = 55.5                                                   # hauteur où le bois cintré est enté sur la hampe
+TURQUOISE = ("fil_turquoise", M.soie, dict(graine=15, clair=(0.050, 0.285, 0.265), sombre=(0.009, 0.066, 0.068), reflet=0.25))
+CHAINE = ("fil_chaine", M.soie, dict(graine=14, clair=(0.66, 0.63, 0.555), sombre=(0.29, 0.255, 0.20), sale=0.6))
+
+
+def _spire(d):
+    """Milieu du bois après un angle `d` parcouru dans le limaçon, en radians."""
+    d = np.asarray(d, float)
+    r, a = R0 * np.exp(-SERRE * d), DEPART - d
+    return np.stack([COEUR[0] + r * np.cos(a), -CONE * (1 - r / R0), COEUR[2] + r * np.sin(a)], -1)
+
+
+def _gros(d):
+    """Demi-épaisseur du bois : il s'affine, puis le bout se referme en bourgeon."""
+    u = np.clip(np.asarray(d, float) / (TAU * TOURS), 0, 1)
+    return 1.56 - 0.98 * u ** 0.85 + 0.30 * np.exp(-((u - 0.985) / 0.022) ** 2)
+
+
+def _dehors(d):
+    a = DEPART - np.asarray(d, float)
+    return np.stack([np.cos(a), 0 * a, np.sin(a)], -1)
+
+
+PLAT = 0.84                                                  # le bois cintré est un peu plus mince dans le plan de la spirale
+
+
+def _ecart(d, v):
+    """Un point de la nappe de fils : `v` = 0 contre le tour du dehors, 1 contre le tour suivant."""
+    v = np.asarray(v, float)[..., None]
+    a = _spire(d) - _dehors(d) * (_gros(d) * PLAT)[..., None]
+    b = _spire(d + TAU) + _dehors(d + TAU) * (_gros(d + TAU) * PLAT)[..., None]
+    return a + (b - a) * v
+
+
+def _droit(m, x=None, y=None, z=None):
+    """Retient pour chaque point sa place dans le bois avant qu'on le cintre : le fil suit alors la courbe."""
+    m.att.update(fx=m.v[:, 0] if x is None else x, fy=m.v[:, 1] if y is None else y, fz=m.v[:, 2] if z is None else z)
+    return m
+
+
+def _plane(p, graine):
+    """Bois dégrossi à la plane : longs méplats, puis la main qui l'a poli."""
+    d1, _, _ = cellules(p * (1, 1, 0.13), 1.15, graine)
+    return -0.050 * np.clip(d1 / 1.15, 0, 1) ** 2 + 0.022 * fbm(p * (1, 1, 0.3), 0.8, 4, graine) - 0.05 * lisse(cretes(p * (1, 1, 0.10), 0.7, 3, graine + 1), 0.74, 0.92)
+
+
+def _tissu(d, part):
+    """Le début de tissage, entre les deux premiers tours : toile serrée, dont le bord inachevé a la forme d'une vague."""
+    d0, d1, rangs = math.radians(112), math.radians(264), 22
+    fin = lambda d: part(d)
+    if not F.fin():
+        m = F.nappe(lambda U, W: _ecart(d0 + (d1 - d0) * U, W * fin(d0 + (d1 - d0) * U)), 17, 3)
+        for nom, f in dict(ru=lambda U, W: U, rv=lambda U, W: W).items():
+            m.att[nom] = np.zeros(len(m.v))
+        return F.epaissit(m, 0.20)
+    nc = int(round(math.degrees(d1 - d0) / 2.5))                            # un fil de chaîne tous les 2,5 degrés
+    U, W = np.meshgrid(np.linspace(0, 1, nc * 12 + 1), np.linspace(0, 1, rangs * 7 + 1), indexing="ij")
+    dd = d0 + (d1 - d0) * U
+    haut = np.maximum(np.round(fin(d0 + (d1 - d0) * (np.floor(U * nc * 0.5 + 0.25) / (nc * 0.5))) * rangs), 1)       # des rangs entiers
+    ru, rv = U * nc, W * haut
+    j, i = np.minimum(np.floor(rv), haut - 1), np.round(ru)
+    p = _ecart(dd, rv / rangs)
+    n = np.cross(np.gradient(p, axis=0), np.gradient(p, axis=1))
+    n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
+    if n[..., 1].mean() > 0:
+        n = -n
+    faces = []
+    for s in (1, -1):                                                       # devant, puis derrière : les fils s'y échangent
+        trame = s * 0.055 * np.cos(np.pi * (ru + j)) + 0.105 * np.sqrt(np.clip(1 - ((rv - j - 0.5) / 0.56) ** 2, 0, 1))
+        chaine = -s * 0.050 * np.cos(np.pi * (rv - 0.5 + i)) + 0.085 * np.sqrt(np.clip(1 - ((ru - i) / 0.20) ** 2, 0, 1)) - 0.09 * (np.abs(ru - i) > 0.2)
+        h = np.maximum(trame, chaine) + 0.012 * fbm(p, 0.35, 3, 5)
+        q = p + n * (s * h)[..., None]
+        m = F.nappe(lambda a, b, q=q: q, *q.shape[:2])
+        m.att.update(ru=ru.ravel(), rv=rv.ravel(), trame=(trame > chaine).astype(float).ravel(), bord=((haut - rv) / rangs).ravel())
+        if (m.normales()[:, 1].mean() > 0) == (s > 0):
+            m.retourne()
+        faces.append(m)
+    return F.reunit(faces)
+
+
+def tissage_mat(g, graine=0):
+    """Trame turquoise teinte par petits bains, donc jamais deux rangs pareils ; la vague du bord se répète, plus pâle à chaque fois."""
+    p = g.pos()
+    rang, bord, trame = g.att("rv"), g.att("bord"), g.att("trame")
+    bain = g.bruit(g.xyz(0.0, 0.0, rang * 0.9), 1.0, 2, 0.6, 0, graine)
+    c = g.mel((0.006, 0.050, 0.055), (0.042, 0.245, 0.228), (bain * 1.5 - 0.25).borne(0.05, 0.95))
+    for a, b, k in ((0.10, 0.20, 0.95), (0.34, 0.41, 0.70), (0.53, 0.575, 0.45)):
+        c = g.mel(c, (0.62, 0.585, 0.50), bord.lisse(a - 0.012, a + 0.012) * bord.lisse(b + 0.012, b - 0.012) * k)
+    c = g.mel((0.50, 0.465, 0.39), c, trame.lisse(0.3, 0.7))
+    fil = g.bruit(p, 0.09, 3, 0.65, 0, graine + 2)
+    c = c * (0.62 + fil * 0.72)
+    c = g.mel(c, c * (0.50, 0.46, 0.40), M.crasse(g, p, graine + 3, 0.45, 0.5) * 0.8)
+    return dict(couleur=c, rug=0.80 + fil * 0.1, relief=fil * 0.014, voile=0.35, voile_teinte=(0.5, 0.75, 0.72))
+
+
+def frene_mat(g, graine=0, mains=(), pied=-66.0):
+    """Frêne clair cintré. Il fonce et se lustre là où les mains le tiennent, il a bu la boue au pied."""
+    r = M.bois(g, (0.335, 0.232, 0.128), (0.082, 0.046, 0.023), cerne=0.25, graine=graine, droit=True, noeuds=0.85, use=0.55, fentes=1.0, veine=1.25, grise=0.30)
+    p, z = g.pos(), g.att("fz")
+    n = g.bruit(p, 1.7, 4, 0.6, 0.3, graine + 21)
+    main = 0.0
+    for a, e in mains:
+        main = (z - a).abs().lisse(e + 9.0, e - 1.0) + main
+    main = (main * (0.35 + n * 1.1)).borne(0, 1)
+    boue = (z + (n - 0.5) * 9.0).lisse(pied + 5.0, pied - 4.0)
+    r["couleur"] = g.mel(r["couleur"], r["couleur"] * (0.46, 0.38, 0.30), main * 0.75)
+    r["couleur"] = g.mel(r["couleur"], (0.040, 0.031, 0.024), boue * 0.78)
+    sale = M.crasse(g, p, graine + 31, 0.30, 0.65)                                # la poussière reste dans la gorge et sous les fils
+    r["couleur"] = g.mel(r["couleur"], r["couleur"] * (0.36, 0.30, 0.25), sale * 0.75)
+    r["rug"] = (r["rug"] - main * 0.20 + boue * 0.10).borne(0.2, 1.0)
+    return r
+
+
+def perle_mat(g, graine=0):
+    """Perle de mer, jamais polie : crème au milieu, vert d'eau au bord, des cernes de croissance et un côté plus gris."""
+    p = g.pos()
+    v, ang = g.bruit(p, 2.1, 4, 0.55, 0.9, graine), g.rasant()
+    c = g.mel((0.66, 0.47, 0.41), (0.67, 0.62, 0.52), v.lisse(0.36, 0.64))
+    c = g.mel(c, (0.115, 0.330, 0.330), (ang.lisse(0.12, 0.70) * 0.80 + (v - 0.5) * 0.45).borne(0, 0.9))
+    cerne = ((p.z * 0.9 + p.x * 0.4 + (v - 0.5) * 1.6) * 9.0).sin() * 0.5 + 0.5
+    c = g.mel(c, c * (0.72, 0.78, 0.82), cerne * 0.30)
+    c = g.mel(c, (0.10, 0.115, 0.11), M.crasse(g, p, graine, 0.50, 0.5) * 0.65)
+    return dict(couleur=c, rug=0.20 + v * 0.10, film=v * 200.0 + 320.0, metal=0.06, sss=0.15, sss_rayon=0.15, vernis=0.7, vernis_rug=0.10, relief=cerne * 0.006 + v * 0.03)
+
+
+@recette("echo_staff", 176.0, budget=8000, **VUE)
 def echo_staff(o):
-    """Bâton d'Écho : commun. Une nervure d'Oréa qui se dédouble ; entre ses deux doigts, un éclat qui répète tout bas."""
-    bois = ("bois_nervure", M.bois, dict(graine=9, clair=(0.33, 0.215, 0.118), sombre=(0.115, 0.062, 0.032)))
-    hampe(o, haut=60.0, r=1.55, graine=21, matiere=bois, pied=FER, rel=None)
-    o.ajoute("doigt_a", branche([(0.0, 0, 55.0), (-2.2, 0.3, 61.5), (-6.4, 0.2, 69.0), (-7.8, -0.4, 78.5), (-5.6, -0.3, 87.5), (-1.6, 0.2, 93.5), (1.6, 0.4, 94.6)], 1.60, 0.55, graine=3), bois, vif=50)
-    o.ajoute("doigt_b", branche([(0.2, 0, 55.0), (2.6, -0.3, 62.0), (6.2, -0.2, 68.2), (7.2, 0.3, 76.0), (5.8, 0.6, 82.6), (6.8, 0.8, 87.0)], 1.45, 0.50, graine=5), bois, vif=50)
-    o.ajoute("rejet", branche([(-7.4, -0.3, 73.5), (-9.8, 0.4, 77.5), (-10.8, 0.6, 81.8)], 0.66, 0.26, 60, graine=6), bois, vif=50)
-    # l'éclat, mat, retenu par trois tours de corde
-    from .ressources import cristal, echo_mat
-    e = cristal(3.7, 17.5, 6, 4, 0.30)
-    o.ajoute("eclat", e.tourne("y", 5).bouge(-0.6, 0, 65.0), ("echo_eteint", echo_mat, dict(graine=3, force=0.10)), vif=12)
-    for k, (z, x0, x1) in enumerate(((68.6, -6.6, 6.4), (71.4, -7.3, 6.9), (77.6, -7.9, 7.1))):
-        t = np.linspace(0, TAU, 160)
-        # la corde passe derrière un doigt, devant l'éclat, derrière l'autre
-        c = np.stack([(x0 + x1) / 2 + (x1 - x0) / 2 * 1.14 * np.cos(t), 3.0 * np.sin(t) * (0.55 + 0.45 * np.cos(t) ** 2) * (1.15 if k != 2 else 1.0), z + 0.9 * np.sin(t + k) * (1 if k % 2 else -1)], 1)
-        o.ajoute(f"corde{k}", F.corde(c, 0.36, poils=0.10, graine=k), CORDE, vif=70)
-    for k, dy in enumerate((-0.6, 0.7)):
-        o.ajoute(f"bout{k}", F.corde(F.courbe([(7.4, -1.4, 71.6), (9.2, -1.9 + dy, 70.2), (9.7, -1.8 + dy, 66.0), (9.3 + dy, -1.6, 62.0 + k)], 60), 0.30, poils=0.14, graine=k + 7), CORDE, vif=70)
-    fin_baton(o, foyer=(0, 0, 76))
+    """Bâton d'Écho : commun. Un frêne clair cintré à la vapeur en limaçon d'oreille. Entre ses tours, des fils tendus comme sur un
+    métier, et un tissage commencé, la navette encore en place ; au milieu, une perle que personne n'a percée."""
+    bois = ("frene_clair", frene_mat, dict(graine=9, mains=((Z(0.0), 8.0), (Z(36.0), 6.0)), pied=Z(-66.0)))
+    # la hampe, et sept anneaux gravés sous le col : chacun plus loin et moins creux que le précédent, comme un écho
+    b, h, r = Z(-73.0), COL + 0.6, 1.46
+    anneaux = [(COL - 3.2 - 0.95 * (1.28 ** k - 1) / 0.28, 0.17 * 0.82 ** k) for k in range(7)]
+
+    def taille(t, s, rr, z):
+        p = np.stack([rr * np.cos(t), rr * np.sin(t), z], -1)
+        return _plane(p, 21) - sum(e * np.exp(-((z - a + 0.03 * np.sin(t * 2 + k)) / 0.085) ** 2) for k, (a, e) in enumerate(anneaux))
+    pr = [(0, b), (r * 1.10, b, "v")] + [(r * (1 + 0.10 * (np.exp(-(t / 0.10) ** 2) + 0.7 * np.exp(-((t - 0.72) / 0.16) ** 2)) + 0.02 * math.sin(t * 40)), b + (h - b) * t) for t in (0.06, 0.18, 0.35, 0.55, 0.75, 0.92)] + [(r * 1.02, h, "v"), (0, h)]
+    o.ajoute("manche", _droit(F.tour(pr, section=ovale(0.84), relief=taille)), bois, vif=50)
+    queue(o, b - 3.4, b + 1.2, r * 1.42, 0.86, FER, "pied", profil=[(0, 0), (0.62, 0.02), (0.98, 0.24), (1.0, 0.62), (0.90, 0.80, "v"), (0.90, 1.0, "v"), (0, 1.0)])
+    cordon_croise(o, Z(-8.5), Z(8.5), 1.50, graine=3)
+    fusee(o, Z(29.0), Z(43.0), 1.56, "cuir", CUIR_ENCRE, graine=5, nom="prise_haute", pas=1.5)
+    # le bois cintré : un col en S, puis la spirale, d'un seul tenant
+    t = np.linspace(0, 1, 90)[:, None]
+    p0, p1 = np.array([0, 0, COL]), _spire(0.0)
+    m0, m1 = np.array([0, 0, 17.0]), 17.0 * (_spire(0.01) - p1) / np.linalg.norm(_spire(0.01) - p1)
+    col = (2 * t ** 3 - 3 * t ** 2 + 1) * p0 + (t ** 3 - 2 * t ** 2 + t) * m0 + (3 * t ** 2 - 2 * t ** 3) * p1 + (t ** 3 - t ** 2) * m1
+    d = np.linspace(0, TAU * TOURS, 1500)
+    c = np.concatenate([[(0, 0, COL - 2.0)], col[:-1], _spire(d)])
+    gros = np.concatenate([[1.38], np.interp(t[:-1, 0], [0, 0.35, 1], [1.44, 1.64, 1.56]), _gros(d)])
+    s = F.longueur(c)
+    u = np.linspace(0, 1, 2000 if F.fin() else 900)
+    c, gros = np.stack([np.interp(u * s[-1], s, c[:, k]) for k in range(3)], 1), np.interp(u * s[-1], s, gros)
+    gros = gros * np.sqrt(np.clip((1 - u) * s[-1] / 0.55, 0.01, 1))                     # le bout est rond, et la gorge s'arrête avant
+    noeud = lambda x: 1 + 0.07 * sum(np.exp(-((x * s[-1] - a) / 1.1) ** 2) for a in (33.0, 68.0, 99.0))
+    m = F.tube(c, lambda x: np.interp(x, u, gros) * noeud(x), n=None if F.fin() else 11, haut=(0, 1, 0), aplati=PLAT, tol=0.045)
+    lg, a = m.att["long"], m.att["tour"]
+    ro = np.interp(lg / s[-1], u, gros)
+    _droit(m, ro * np.cos(a), ro * np.sin(a) * PLAT, COL - 2.0 + lg)
+    if F.fin():
+        q = np.stack([m.att["fx"], m.att["fy"], m.att["fz"]], 1)
+        x = np.sin(a) / 0.60                                                          # une gorge creusée à la gouge sur chaque face
+        gorge = np.sqrt(np.clip(1 - x ** 2, 0, 1)) * (0.36 + 0.05 * fbm(q * (1, 1, 0.5), 1.4, 3, 7)) * ro / 1.5 * lisse(lg, 12, 24) * lisse(lg, s[-1] - 1.2, s[-1] - 4.5)
+        filet = np.exp(-((np.abs(np.sin(a)) - 0.74) / 0.045) ** 2) * lisse(lg, 12, 24) * lisse(lg, s[-1] - 1.2, s[-1] - 4.5) * 0.07
+        lien = np.exp(-((lg - 28.0) / 9.0) ** 2)                                      # là où le cintre a forcé, le bois s'est fendu
+        fente = np.exp(-((np.sin(a - 0.9 - 0.05 * np.sin(lg * 0.8))) / 0.035) ** 2) * (np.cos(a - 0.9) > 0) * lien
+        m.gonfle(_plane(q, 33) - gorge - filet - 0.20 * fente)
+    o.ajoute("crosse", m, bois, vif=50)
+    # deux ligatures de fil turquoise : l'enture du col, et la fente
+    for k, (x0, x1, tours) in enumerate(((0.7, 6.4, 24), (25.4, 29.2, 16))):
+        _ligature_courbe(o, f"lien{k}", c, np.where(u * s[-1] < 2.9, np.maximum(gros, 1.52), gros), s[-1], x0, x1, tours, k)
+    # la chaîne
+    part = lambda d: np.clip(1.16 * np.exp(-((np.degrees(d) - 186) / 46) ** 2 / 2) + 0.16 * np.sin(np.degrees(d) / 9.0) * (np.degrees(d) > 186), 0.06, 1.0)
+    o.ajoute("tissage", _tissu(d, part), ("tissage", tissage_mat, dict(graine=4)), vif=40)
+    g = np.random.default_rng(12)
+    fils, boucles = [], []
+    for k, dk in enumerate(np.radians(np.arange(22, 476, 5.0))):
+        deg = math.degrees(dk)
+        if deg > 360 and k % 2:
+            continue
+        v0 = float(part(dk)) - 0.05 if 112 < deg < 264 else -0.04
+        if abs(deg - 77) < 2.6:                                             # un fil a lâché
+            z = _ecart(dk, 0.0)
+            fils.append(F.tube(F.courbe([z, z + (0.2, -0.3, -1.0), z + (0.9, -0.5, -1.9), z + (0.7, -0.2, -2.6), z + (0.1, -0.5, -2.5)], 40), 0.085, n=None if F.fin() else 3))
+            continue
+        if v0 < 0.93:
+            e = 0.05 * g.normal()
+            x = np.linspace(v0, 1.03, 12 if F.fin() else 2)
+            fils.append(F.tube(_ecart(np.full(len(x), dk), x) + np.array([0, 1, 0]) * (e * np.sin(np.pi * x))[:, None], 0.088 if F.fin() else 0.10, n=8 if F.fin() else 3, bouts=False))
+        if F.fin():                                                         # il traverse le tour du dehors, et s'enroule sur le suivant
+            f = np.linspace(0, TAU, 40)
+            w = _gros(dk + TAU) + 0.06
+            boucles.append(F.tube(_spire(dk + TAU) + _dehors(dk + TAU) * (w * PLAT * np.cos(f))[:, None] + np.array([0, 1, 0]) * (w * np.sin(f))[:, None] + np.gradient(_spire(dk + TAU + f * 0.004), axis=0) * 2, 0.088, n=8))
+            if deg < 360 and k % 2:                                         # dehors, le même fil ressort par le trou d'à côté : un point de couture
+                x = dk + np.radians(np.linspace(0, 5.0, 9))
+                boucles.append(F.tube(_spire(x) + _dehors(x) * (_gros(x) * PLAT + 0.07 - 0.30 * np.abs(np.linspace(-1, 1, 9)) ** 6)[:, None] + (0, 0.06 * g.normal(), 0), 0.095, n=8))
+    o.ajoute("chaine", F.reunit(fils), CHAINE, vif=60)
+    if F.fin():
+        o.ajoute("boucles", F.reunit(boucles), CHAINE, vif=60)
+    # la navette d'os, glissée dans la chaîne là où le travail s'est arrêté
+    dn = math.radians(299)
+    axe = _spire(dn + 0.05) - _spire(dn - 0.05)
+    Rn, on = F.vers(axe / np.linalg.norm(axe), haut=(0, 1, 0)), _ecart(dn, 0.46) + (0, -0.16, 0)
+    L = 3.5
+    nav = F.tour([(0, -L), (0.14, -L * 0.94), (0.44, -L * 0.72), (0.66, -L * 0.36), (0.72, 0), (0.66, L * 0.36), (0.44, L * 0.72), (0.14, L * 0.94), (0, L)], section=ovale(0.62))
+    o.ajoute("navette", nav.matrice(Rn, on), IV, vif=40)
+    if F.fin():
+        q = np.linspace(0, TAU * 17, 17 * 30)
+        z = -1.75 + 3.5 * q / q[-1] + 0.10 * np.sin(q * 0.31)
+        rr = 0.70 - 0.05 * (z / 1.75) ** 2 + 0.085
+        fn = F.corde(np.stack([rr * np.cos(q), rr * 0.64 * np.sin(q), z], 1), 0.115, 2)
+    else:
+        fn = F.tour([(0.50, -1.95, "v"), (0.80, -1.80), (0.86, 0), (0.80, 1.80), (0.50, 1.95, "v")], section=ovale(0.66))
+    o.ajoute("navette_fil", fn.matrice(Rn, on), TURQUOISE, vif=60)
+    bout = [_ecart(math.radians(x), v) + (0, y, 0) for x, v, y in ((262, 0.16, -0.10), (268, 0.30, 0.12), (274, 0.22, -0.14), (281, 0.42, 0.10), (287, 0.40, -0.2))]
+    o.ajoute("fil_navette", F.corde(F.courbe(bout, 60), 0.10, 2), TURQUOISE, vif=60)
+    # la perle, tenue entre trois fils devant et trois derrière
+    cp, rp = np.array([0.0, -CONE * 0.735, COEUR[2]]), 2.75
+    perle = F.boule(rp)
+    if F.fin():
+        perle.gonfle(0.045 * fbm(perle.v, 1.8, 3, 8) + 0.012 * fbm(perle.v, 0.5, 3, 9))
+    o.ajoute("perle", perle.bouge(*cp), ("perle_pale", perle_mat, dict(graine=8)), vif=80)
+    tenue = []
+    for k in range(6):
+        face, an = (-1 if k < 3 else 1), math.radians(18 + 60 * (k % 3) + (30 if k > 2 else 0))
+        u_, w_ = np.array([math.cos(an), 0, math.sin(an)]), np.array([-math.sin(an), 0, math.cos(an)])
+        e = 0.95 * (1 if k % 2 else -1)                                     # aucun ne passe au milieu : ils dessinent un triangle
+        rc = math.sqrt(rp ** 2 - e ** 2) + 0.07
+        pts = []
+        for s_ in (-1, 1):                                                  # il part du bois, de chaque côté
+            x = np.linspace(0, TAU, 721) + TAU * (TOURS - 1)
+            i = np.argmax((_dehors(x) * u_ * s_).sum(1) - 0.02 * np.abs((_spire(x) - cp) @ w_ - e))
+            pts.append(_spire(x[i]) - _dehors(x[i]) * _gros(x[i]) * PLAT * 0.9)
+        ang = np.linspace(-1.12, 1.12, 24 if F.fin() else 5)
+        arc = cp + w_ * e + u_ * (rc * np.sin(ang))[:, None] + np.array([0, face, 0]) * (rc * np.cos(ang))[:, None]
+        tenue.append(F.tube(np.concatenate([pts[0][None], arc, pts[1][None]]), 0.088 if F.fin() else 0.10, n=8 if F.fin() else 3, bouts=False, tol=0.04))
+    o.ajoute("tenue", F.reunit(tenue), CHAINE, vif=60)
+    fin_baton(o, foyer=tuple(cp))
 
 
 # ---- peu commun ------------------------------------------------------------------------------------------------------

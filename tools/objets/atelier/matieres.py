@@ -246,11 +246,12 @@ def liege(g, graine=0):
     return dict(couleur=c, rug=0.86, relief=h, sss=0.06, sss_rayon=0.08)
 
 
-def bois(g, clair=BOIS[1], sombre=BOIS[0], sens="z", cerne=0.32, graine=0, use=0.7, huile=0.0, veine=1.0, noeuds=0.6, fentes=0.8, grise=0.0):
+def bois(g, clair=BOIS[1], sombre=BOIS[0], sens="z", cerne=0.32, graine=0, use=0.7, huile=0.0, veine=1.0, noeuds=0.6, fentes=0.8, grise=0.0, droit=False):
     """Bois débité : cernes étirés dans le fil, nœuds que le fil contourne, fentes de séchage, pores, coups et taches d'eau.
 
-    `grise` : bois flotté. Le soleil et le sel l'ont argenté, le tendre est creusé, seuls les cernes durs restent en relief."""
-    p = g.pos()
+    `grise` : bois flotté. Le soleil et le sel l'ont argenté, le tendre est creusé, seuls les cernes durs restent en relief.
+    `droit` : bois cintré. La place dans la planche d'avant se lit dans les attributs fx, fy et fz du maillage."""
+    p = g.xyz(g.att("fx"), g.att("fy"), g.att("fz")) if droit else g.pos()
     e = {"x": (0.09, 1, 1), "y": (1, 0.09, 1), "z": (1, 1, 0.09)}[sens]
     fil = lambda k: tuple(k if x < 1 else 1.0 for x in e)
     k = oeil = 0.0
@@ -293,6 +294,15 @@ def bois(g, clair=BOIS[1], sombre=BOIS[0], sens="z", cerne=0.32, graine=0, use=0
     c = g.mel(c, c * (0.60, 0.56, 0.53), mouille * 0.55 + lisere * 0.35)
     h = fibre * 0.016 - pores * 0.022 - creux
     return dict(couleur=c, rug=(fibre * 0.20 + 0.52 + grise * 0.18 - huile * 0.22 + sa * 0.12 - u * 0.12 - mouille * 0.17), relief=h)
+
+
+def mousse(g, graine=0, clair=(0.165, 0.225, 0.045), sombre=(0.018, 0.033, 0.008)):
+    """Mousse vivante : sombre au cœur, jaune-vert au bout des brins, sèche par endroits."""
+    p = g.pos()
+    n, f = g.bruit(p, 0.9, 4, 0.6, 0.3, graine), g.bruit(p, 0.10, 3, 0.7, 0, graine + 2)
+    c = g.mel(sombre, clair, (f * 0.9 + n * 0.5 - 0.22 + g.att("bout") * 0.45).borne(0.03, 0.97))
+    c = g.mel(c, (0.210, 0.150, 0.060), g.bruit(p, 1.6, 3, 0.6, 0.4, graine + 4).lisse(0.56, 0.70) * 0.6)
+    return dict(couleur=c, rug=0.94, relief=f * 0.05, voile=0.6, voile_teinte=(0.55, 0.65, 0.25))
 
 
 def bois_flotte(g, graine=0, clair=(0.27, 0.175, 0.100), sombre=(0.070, 0.038, 0.020), **k):
