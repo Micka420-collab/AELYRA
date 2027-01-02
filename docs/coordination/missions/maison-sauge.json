@@ -2,23 +2,34 @@
   "mission": "La Maison Sauge et le logement",
   "priorite": 1,
   "responsable": "Perfectionner la Maison Sauge et le logement",
-  "etat": "En développement",
+  "etat": "Implémenté mais non testé",
   "visible": true,
-  "limites": [
-    "Jamais vue dans Unreal : les images existantes sont des rendus Blender.",
-    "Environ 2,7 millions de triangles, prévus pour Nanite ; aucune version allégée."
+  "preuves": [
+    {
+      "controle": "Maison Sauge"
+    },
+    {
+      "page": "docs/production/MAISON_SAUGE_07.md",
+      "dit": "Elle n'est pas encore posée sur le quai ni essayée dans un jeu compilé"
+    }
   ],
-  "branche": "claude/project-thread-2n31o7",
+  "limites": [
+    "La rampe arrêtait le héros au palier : l'escalier est refait, pas encore rejoué dans Unreal.",
+    "Vu dans Unreal et pas encore corrigé : du jour passe par le toit, les ombres sont trop noires et les lanternes trop jaunes.",
+    "Environ 3 millions de triangles, prévus pour Nanite ; aucune version allégée.",
+    "Aucun écran n'est branché sur les souvenirs de la maison."
+  ],
   "annonce": [
-    "Version 07 : deux toits croisés en ardoises, un intérieur meublé où l'on circule, et 112 pièces mobiles."
+    "Importée, mesurée et parcourue dans l'éditeur Unreal le 2 janvier 2027, sur sa propre carte : réussi, sauf l'escalier."
   ],
   "suite": [
-    "Faire relire la PR 57.",
-    "L'essayer dans Unreal sur une carte à part.",
-    "Dire ce que devient la PR 43, version 05 de la même maison."
+    "Corriger le toit, les ombres et l'usure, puis rejouer la maison entière dans Unreal et déposer le journal.",
+    "La poser sur le quai, dans la même fusion que la carte."
   ],
   "dossiers": [
-    "tools/orea_01/sauge07",
-    "tools/orea_01/sauge"
+    "docs/production/MAISON_SAUGE_07.md",
+    "docs/production/MAISON_VIVANTE.md",
+    "logs/orea/MaisonSauge07.json",
+    "tools/orea_01/sauge07"
   ]
 }

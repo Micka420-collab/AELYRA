@@ -46,7 +46,9 @@ static void replay(const Reference& ref, const Json& trace, double tolerance) {
     for (auto& row : trace["spawn"].items) {
         for (int k = 0; k < int(row.items[1].num()); ++k) {
             Stats s;
-            if (!ref.creature(row.items[0].str(), "base", 0, 1, 1, s, error)) return expect(false, id + " " + error);
+            const std::string& who = row.items[0].str();       // « keel_crab/doyen » : un âge précis
+            const size_t cut = who.find('/');
+            if (!ref.creature(who.substr(0, cut), "base", 0, 1, 1, s, error, cut == std::string::npos ? "adult" : who.substr(cut + 1))) return expect(false, id + " " + error);
             fight.add_creature(s, 3, 2 * i++);
         }
     }

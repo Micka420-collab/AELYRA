@@ -188,7 +188,8 @@ public:
     const Vigor& vigor(int level) const { return levels[std::max(0, std::min(level, kMost))].vigor; }
     double loot(double rare, int level) const { return std::max(rare, std::min(loot_max, rare * vigor(level).loot)); }
     // Elle flaire de plus loin, mais jamais si loin que sa laisse la ferait renoncer aussitôt partie.
-    double sight(double aggro, double leash, int level) const { return std::max(aggro, std::min(aggro * vigor(level).senses, leash - leash_keep)); }
+    double sight(double aggro, double leash, const Vigor& v) const { return std::max(aggro, std::min(aggro * v.senses, leash - leash_keep)); }
+    double sight(double aggro, double leash, int level) const { return sight(aggro, leash, vigor(level)); }
 
 private:
     Ms since(Ms t, int i) const { return life::floor_mod(life::clock_of(t) - hours[i].from * life::kHour, life::kDay); }

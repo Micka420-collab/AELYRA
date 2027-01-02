@@ -1,0 +1,133 @@
+{
+ "verre": {
+  "n": 6,
+  "duree": [
+   1.5,
+   2.3
+  ],
+  "attendu": [
+   "musique",
+   "bip"
+  ],
+  "depart_ms": 120,
+  "proches": 0.93
+ },
+ "verre_bref": {
+  "n": 6,
+  "duree": [
+   0.25,
+   0.6
+  ],
+  "attendu": [
+   "musique",
+   "bip"
+  ],
+  "depart_ms": 120
+ },
+ "siffle": {
+  "n": 5,
+  "duree": [
+   3.4,
+   6.7
+  ],
+  "attendu": [
+   "musique",
+   "bip",
+   "oiseau"
+  ],
+  "depart_ms": 400
+ },
+ "rire": {
+  "n": 3,
+  "duree": [
+   0.65,
+   1.6
+  ],
+  "attendu": [
+   "parole",
+   "foule",
+   "animal"
+  ],
+  "depart_ms": 250
+ },
+ "cailloux": {
+  "n": 7,
+  "duree": [
+   0.45,
+   1.15
+  ],
+  "attendu": [],
+  "depart_ms": 250
+ },
+ "puits": {
+  "n": 3,
+  "duree": [
+   1.1,
+   2.4
+  ],
+  "attendu": [
+   "musique"
+  ],
+  "depart_ms": 250,
+  "canaux": 1
+ },
+ "feuilles": {
+  "n": 5,
+  "duree": [
+   1.0,
+   1.75
+  ],
+  "attendu": [],
+  "depart_ms": 500
+ },
+ "volette": {
+  "n": 4,
+  "duree": [
+   0.7,
+   1.65
+  ],
+  "attendu": [
+   "bip"
+  ],
+  "depart_ms": 250
+ },
+ "goutte_citerne": {
+  "n": 4,
+  "duree": [
+   6.5,
+   6.5
+  ],
+  "attendu": [
+   "musique",
+   "bip",
+   "animal",
+   "oiseau"
+  ],
+  "depart_ms": 60
+ },
+ "rire_puits": {
+  "n": 3,
+  "duree": [
+   5.0,
+   5.0
+  ],
+  "attendu": [
+   "parole",
+   "foule",
+   "animal",
+   "musique"
+  ],
+  "depart_ms": 250
+ },
+ "reponse_citerne": {
+  "n": 1,
+  "duree": [
+   9.0,
+   9.0
+  ],
+  "attendu": [
+   "musique"
+  ],
+  "depart_ms": 60
+ }
+}

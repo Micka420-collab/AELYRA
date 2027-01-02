@@ -45,5 +45,5 @@ famille('tiroir_ouvre', (.7, .95), dc(T, 'un vieux tiroir de bois s’ouvre', (7
 famille('tiroir_ferme', (.4, 1.35), dc(T, 'un vieux tiroir de bois se ferme', (5.64, 6.60), (72.64, 73.86)), depart_ms=600, coupe_bas=70, souffle=6)
 for f in F:
     if f['fin'] is None: f['fin'] = round(sf.info(str(ATELIER / f['source'])).duration, 3)
-json.dump(F, open(RECETTES / 'interface.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1); json.dump(R, open(RECETTES / 'regles_interface.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+(RECETTES / 'interface.json').write_text(json.dumps(F, ensure_ascii=False, indent=1), encoding='utf-8'); (RECETTES / 'regles_interface.json').write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding='utf-8')
 print(len(F), 'sons,', len(R), 'familles')

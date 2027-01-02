@@ -382,7 +382,9 @@ static void bodies(const Library& lib) {
         check(!t.realm.add(c, t.error) && t.error.find("déjà posé") != std::string::npos, "camp");
         t.join("lune");
         t.turn();
-        check(t.realm.unit(only(t))->stats.level == 15, "niveau écrit pour le camp : " + std::to_string(t.realm.unit(only(t))->stats.level));
+        Stats fifteen;  // le niveau du camp, et ce que l'âge tiré y ajoute ou en retire
+        check(lib.reference.creature(c.creature, "base", 15, 1, 1, fifteen, t.error, t.realm.beast(only(t))->age) && std::abs(fifteen.level - 15) <= 2, t.error);
+        check(t.realm.unit(only(t))->stats.level == fifteen.level, "niveau écrit pour le camp : " + std::to_string(t.realm.unit(only(t))->stats.level));
         put(t, thing("porte", "door", "orea_refuge", {}));
         check(!t.realm.add(thing("porte", "door", "orea_refuge", {9, 0, 0}), t.error) && t.realm.fixtures().at("porte").x == 0, "objet");
     }
