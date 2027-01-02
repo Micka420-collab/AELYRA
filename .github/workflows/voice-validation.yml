@@ -37,6 +37,8 @@ jobs:
         run: '"$RUNNER_TEMP/voix/voice_test" tests/voice/paquets.txt'
       - name: Écoute, sur des réseaux de plus en plus mauvais
         run: '"$RUNNER_TEMP/voix/ears_test" ${ESSAIS:+"$ESSAIS"}'
+      - name: Le micro, le réseau et le casque ensemble
+        run: '"$RUNNER_TEMP/voix/headset_test" ${ESSAIS:+"quatre fils"}'
   relais:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

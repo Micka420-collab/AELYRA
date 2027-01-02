@@ -1,6 +1,6 @@
 // Un joueur sans Unreal, pour le banc d'essai de la voix.   voice_client
 //
-// Il tient une vraie place chez un vrai relais, avec le même code que le jeu. Son micro est une voyelle de synthèse, à la hauteur
+// Il tient une vraie place chez un vrai relais, avec le même code que le jeu : `Headset`, et tout ce qu'il réunit. Son micro est une voyelle de synthèse, à la hauteur
 // qu'on lui donne, ou un fichier WAV. Son casque est un calcul : il dit quelles hauteurs on y entend, à quelle force, et depuis
 // quand. Le réseau peut tarder et perdre, dans les deux sens.
 //
@@ -25,7 +25,7 @@
 #include <sstream>
 
 #include "../combat/json.h"
-#include "rate.h"
+#include "headset.h"
 #include "table_test.h"
 
 namespace {
@@ -107,29 +107,49 @@ struct Way {
         if (dice.part() < loss) return;
         flying.emplace(now + uint64_t(1000 * (delay - jitter * std::log(1 - dice.part()))), std::move(packet));
     }
-    template <class F> void land(uint64_t now, F&& take) {
-        while (!flying.empty() && flying.begin()->first <= now) { take(flying.begin()->second); flying.erase(flying.begin()); }
+    bool land(uint64_t now, std::string& packet) {
+        if (flying.empty() || flying.begin()->first > now) return false;
+        packet = std::move(flying.begin()->second);
+        flying.erase(flying.begin());
+        return true;
     }
 };
 
-struct Client {
-    Voice voice{opus_encoder(), opus_decoder};
+struct Client : Host {
+    Headset set{*this, opus_encoder(), opus_decoder};
     Vowel vowel;
     std::vector<float> file, heard, seek_in;       // le micro s'il est un fichier ; tout ce que le casque a joué ; ses 400 dernières millisecondes
     size_t file_at = 0;
     std::string record;
+    std::map<std::string, float> pans;             // d'où vient chaque voix : le jeu le redit sans cesse
+    net::VoiceChannel channel = {};                // de la dernière touche
     std::vector<double> seek;
     Way up, down;
     Dice dice{1};
     int udp = -1;
-    uint64_t loud_at = 0, quiet = 0, steps = 0;
-    bool loud = false, talking = false, quit = false;
+    uint64_t clock = 0, loud_at = 0, quiet = 0, steps = 0;
+    bool loud = false, mic = false, quit = false;
 
-    ~Client() { hang_up(); }
-    void hang_up() { if (udp >= 0) ::close(udp); udp = -1; }
+    ~Client() override { Client::hang_up(); }
 
-    bool dial(const std::string& address, uint16_t port) {
-        hang_up();
+    // -- ce que le jeu prête au casque
+    void hang_up() override {
+        if (udp >= 0) ::close(udp);
+        udp = -1;
+        up.flying.clear();
+        down.flying.clear();
+    }
+    void microphone(bool open) override {
+        mic = open;
+        std::printf("{\"kind\":\"sound\",\"at\":%" PRIu64 ",\"mine\":true,\"on\":%s}\n", clock / 1000, open ? "true" : "false");
+    }
+    void send(std::string_view packet) override { up.send(clock, std::string(packet), dice); }
+    bool receive(std::string& packet) override {
+        char buf[2048];
+        for (ssize_t n; udp >= 0 && (n = ::recv(udp, buf, sizeof buf, 0)) >= 0;) down.send(clock, {buf, size_t(n)}, dice);
+        return down.land(clock, packet);
+    }
+    bool dial(const std::string& address, uint16_t port) override {
         addrinfo want = {}, *list = nullptr;
         want.ai_socktype = SOCK_DGRAM;
         if (::getaddrinfo(address.c_str(), std::to_string(port).c_str(), &want, &list)) return false;
@@ -146,26 +166,20 @@ struct Client {
         Json m;
         if (!JsonReader::parse(line, m)) return false;
         const std::string& what = m["do"].str();
-        const uint64_t now = steady() / 1000;
         if (what == "open") {
             Key key;
-            if (!unhex(m["key"].str(), key) || !dial(m["address"].str(), uint16_t(m["port"].num()))) return false;
-            up.flying.clear();
-            down.flying.clear();
-            voice.open(now, uint32_t(m["seat"].num()), key);
-        } else if (what == "close") {
-            voice.close();
-            hang_up();
-        } else if (what == "press") {
-            net::VoiceChannel channel = {};
+            if (!unhex(m["key"].str(), key)) return false;
+            set.open(uint32_t(m["seat"].num()), key, m["address"].str(), uint16_t(m["port"].num()));
+        } else if (what == "close") set.close();
+        else if (what == "press" || what == "release") {
             net::VoiceMode mode = net::VoiceMode::Speech;
-            if (!pick(kChannels, m["channel"].str(), channel) || (m.find("mode") && !pick(kModes, m["mode"].str(), mode))) return false;
-            voice.press(now, channel, mode, !m.find("held") || m["held"].truthy());
-        } else if (what == "release") voice.release();
-        else if (what == "cut") voice.cut(now);
-        else if (what == "listen") voice.listen(now, uint8_t(m["channels"].num(7)));
-        else if (what == "adjust") voice.ears.adjust(m["who"].str(), float(m["volume"].num(1)));
-        else if (what == "aim") voice.ears.aim(m["who"].str(), float(m["pan"].num()));
+            if ((m.find("channel") && !pick(kChannels, m["channel"].str(), channel)) || (m.find("mode") && !pick(kModes, m["mode"].str(), mode))) return false;
+            if (what == "press") set.press(channel, mode, !m.find("held") || m["held"].truthy());
+            else set.release(channel);
+        } else if (what == "cut") set.cut();
+        else if (what == "listen") set.listen(uint8_t(m["channels"].num(7)));
+        else if (what == "adjust") set.adjust(m["who"].str(), float(m["volume"].num(1)));
+        else if (what == "aim") pans[m["who"].str()] = float(m["pan"].num());
         else if (what == "voice") vowel.hertz = m["hertz"].num(120), vowel.size = m["size"].num(.15), file.clear();
         else if (what == "wav") { file_at = 0; return read_wav(m["path"].str(), file); }
         else if (what == "record") record = m["path"].str();
@@ -180,33 +194,24 @@ struct Client {
         return true;
     }
 
-    void read(uint64_t now) {
-        char buf[2048];
-        for (ssize_t n; udp >= 0 && (n = ::recv(udp, buf, sizeof buf, 0)) >= 0;) down.send(now, {buf, size_t(n)}, dice);
-        down.land(now, [&](const std::string& p) { voice.receive(now / 1000, p); });
-    }
-    void write(uint64_t now) {
-        for (auto& p : voice.out) up.send(now, std::move(p), dice);
-        voice.out.clear();
-        up.land(now, [&](const std::string& p) { if (udp >= 0 && ::send(udp, p.data(), p.size(), 0) < 0) ++quiet; });
+    void turn(uint64_t now) {
+        clock = now;
+        for (auto& [who, pan] : pans) set.aim(who, pan);
+        while (!set.turn(clock / 1000)) clock = steady();
+        for (std::string p; up.land(clock, p);) if (udp >= 0 && ::send(udp, p.data(), p.size(), 0) < 0) ++quiet;
     }
 
     // Dix millisecondes de micro et de casque.
     void step(uint64_t now) {
         const uint64_t ms = now / 1000;
-        if (voice.mouth.open()) {
+        if (mic) {
             std::vector<float> pcm(kStep, 0.f);
             if (file.empty()) pcm = vowel.take(kStep);
             else for (float& x : pcm) if (file_at < file.size()) x = file[file_at++];
-            voice.capture(ms, pcm.data(), pcm.size());
-        }
-        voice.tick(ms);
-        if (voice.mouth.open() != talking) {
-            talking = !talking;
-            std::printf("{\"kind\":\"sound\",\"at\":%" PRIu64 ",\"mine\":true,\"on\":%s}\n", ms, talking ? "true" : "false");
+            set.sound(pcm.data(), kStep, 1, kRate);
         }
         float pcm[kStep * 2];
-        voice.ears.play(pcm, kStep, 2);
+        set.play(pcm, kStep, 2);
         if (!record.empty()) heard.insert(heard.end(), pcm, pcm + kStep * 2);
         float sum = 0;
         for (size_t i = 0; i < kStep; ++i) {
@@ -236,15 +241,16 @@ struct Client {
     }
 
     void tell(uint64_t ms) {
-        const auto h = voice.ears.health();
+        const auto v = set.view();
+        const auto& h = v->health;
         std::ostringstream s;
-        s << "{\"kind\":\"state\",\"at\":" << ms << ",\"link\":" << quote(kLinks[voice.link()]) << ",\"held\":" << quote(kHeld[size_t(voice.held())]) << ",\"open\":" << (voice.mouth.open() ? "true" : "false")
-          << ",\"trip\":" << voice.trip() << ",\"lost_up\":" << voice.lost_up() << ",\"lost_down\":" << voice.lost_down() << ",\"sent\":" << up.count << ",\"got\":" << down.count << ",\"unsent\":" << quiet
+        s << "{\"kind\":\"state\",\"at\":" << ms << ",\"link\":" << quote(kLinks[v->link]) << ",\"held\":" << quote(kHeld[size_t(v->held)]) << ",\"open\":" << (v->open ? "true" : "false")
+          << ",\"trip\":" << v->trip << ",\"lost_up\":" << v->lost_up << ",\"lost_down\":" << v->lost_down << ",\"sent\":" << up.count << ",\"got\":" << down.count << ",\"unsent\":" << quiet
           << ",\"power\":" << power({seek_in.end() - std::ptrdiff_t(std::min(seek_in.size(), kWindow)), seek_in.end()}) << ",\"heard\":{";
         for (size_t i = 0; i < seek.size(); ++i) s << (i ? "," : "") << '"' << seek[i] << "\":" << force(seek[i]);
         s << "},\"speakers\":[";
         bool more = false;
-        for (auto& p : voice.ears.speakers(ms)) {
+        for (auto& p : v->speakers) {
             s << (more ? "," : "") << "{\"who\":" << quote(p.who) << ",\"channel\":" << quote(kChannels[size_t(p.channel)]) << ",\"mode\":" << quote(kModes[size_t(p.mode)]) << ",\"talking\":" << (p.talking ? "true" : "false")
               << ",\"force\":" << p.force << ",\"level\":" << p.level << ",\"at_ms\":" << p.at_ms << ",\"proof\":\"" << hex(p.proof) << "\"}";
             more = true;
@@ -280,10 +286,9 @@ int main() {
             }
         }
         now = steady();
-        c.read(now);
         for (int i = 0; now >= next && i < 20; ++i, next += 10000) c.step(now);
         if (now > next + 200000) next = now;                         // après un long arrêt de la machine, on ne rattrape pas
-        c.write(now);
+        c.turn(now);
     }
     if (!c.record.empty()) write_wav(c.record, c.heard, 2);
     return 0;

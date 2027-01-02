@@ -94,7 +94,7 @@ void Voice::on(uint64_t now, const net::talk_down::Mix& m) {
 }
 
 void Voice::press(uint64_t now, net::VoiceChannel channel, net::VoiceMode mode, bool held) {
-    if (!seal_) return;
+    if (!seal_ || !ready_) return;                       // le micro ne s'ouvre pas pour un relais qui ne répond pas
     if (channel != net::VoiceChannel::Near) mode = net::VoiceMode::Speech;  // un canal se parle toujours pareil
     held_ = net::VoiceHeld::Free;
     press_at_ = now;
@@ -160,6 +160,7 @@ void Voice::tick(uint64_t now) {
         last_.clear();
     }
     if (ready_ && now > answer_at_ + kSilent) {
+        cut(now);                                        // personne n'écoute plus : le micro se ferme aussi
         ready_ = false;
         wait_ = kFirstCall;
     }

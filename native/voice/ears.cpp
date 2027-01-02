@@ -266,7 +266,7 @@ void Ears::hear(uint64_t now, const net::talk_down::Mix& mix) {
         if (track && !track->who.empty() && track->who != n.who) track.reset();   // ce numéro désigne maintenant quelqu'un d'autre
         if (!track) track = std::make_unique<Track>();
         track->who = n.who;
-        if (auto it = tastes_.find(n.who); it != tastes_.end()) track->taste = it->second;
+        if (auto it = volumes_.find(n.who); it != volumes_.end()) track->taste.volume = it->second;   // son nom est redit : sa place, elle, n'a pas changé
         Speaker& p = people_[n.who];
         p.who = n.who;
         p.channel = n.channel;
@@ -304,9 +304,9 @@ void Ears::volume(float all) {
 }
 void Ears::adjust(const std::string& who, float volume) {
     std::lock_guard<std::mutex> lock(mutex_);
-    tastes_[who].volume = fit(volume, 0, 2);
+    const float fresh = volumes_[who] = fit(volume, 0, 2);
     for (auto& row : tracks_) if (row.second->who == who) {
-        row.second->taste.volume = tastes_[who].volume;
+        row.second->taste.volume = fresh;
         if (row.second->taste.volume <= 0) row.second->gain = 0, row.second->head = row.second->held = 0;   // muette : pas même la fin de ce mot
     }
 }

@@ -42,7 +42,7 @@ public:
     void tick(uint64_t now);       // toutes les dix millisecondes environ
 
     // -- la personne
-    void press(uint64_t now, net::VoiceChannel channel, net::VoiceMode mode, bool held = true);
+    void press(uint64_t now, net::VoiceChannel channel, net::VoiceMode mode, bool held = true);   // sans effet tant que `link` n'est pas Ready
     void release() { mouth.release(); }
     void cut(uint64_t now);        // tout de suite : fenêtre quittée, micro débranché
     void listen(uint64_t now, uint8_t channels);              // 1 autour, 2 groupe, 4 guilde. Zéro : n'entendre personne

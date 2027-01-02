@@ -48,7 +48,7 @@ public:
     void clear();                                        // plus de place chez le relais : tout se tait
     void volume(float all);                              // de 0 à 2
     void adjust(const std::string& who, float volume);   // pour une personne, de 0 à 2. Zéro : muette ici, tout de suite
-    void aim(const std::string& who, float pan);         // d'où vient sa voix : -1 à gauche, 1 à droite
+    void aim(const std::string& who, float pan);         // d'où vient sa voix, à redire tant qu'elle parle : -1 à gauche, 1 à droite
 
     std::vector<Speaker> speakers(uint64_t now) const;
     bool receipt(uint64_t now, const std::string& who, Speaker& found) const;
@@ -67,7 +67,7 @@ private:
     Decoders make_;
     std::map<uint8_t, std::unique_ptr<Track>> tracks_;
     std::map<std::string, Speaker> people_;
-    std::map<std::string, Taste> tastes_;
+    std::map<std::string, float> volumes_;               // réglés pour une personne, même avant qu'elle parle
     Health health_;
     float volume_ = 1, limit_ = 1;
 };

@@ -380,6 +380,10 @@ static void same_seat() {
     expect(!t.v.mouth.open() && t.v.link() == Voice::Calling, "une autre place : tout recommence");
     Facing other(key_of(2), 8);
     t.v.press(t.now, VoiceChannel::Near, VoiceMode::Speech);
+    expect(!t.v.mouth.open(), "le micro ne s'ouvre pas pour un relais qui n'a pas répondu");
+    other.take(t.v.out);
+    t.v.receive(t.now, other.held(VoiceHeld::Free));
+    t.v.press(t.now, VoiceChannel::Near, VoiceMode::Speech);
     const auto pcm = t.note.take(kFrame);
     t.v.capture(t.now, pcm.data(), pcm.size());
     other.take(t.v.out);
