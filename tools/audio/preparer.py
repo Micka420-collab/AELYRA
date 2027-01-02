@@ -10,6 +10,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 
 import numpy as np
 from scipy.ndimage import map_coordinates, spline_filter1d
@@ -87,13 +88,13 @@ def corde_iowa(famille: str, dossier: str, qui: str, *, motif: str = '', bornes:
     return tenues
 
 
-def vent(famille: str, dossier: str, qui: str, *, couleur: str = 'droit', coeur: tuple[float, float] = (0.45, 0.35)) -> list[dict]:
-    """Un vent enregistré note par note (banque « mini ») : tenu, sans vibrato, c'est la partition qui le fera vibrer."""
+def vent(famille: str, dossier: str, qui: str, *, base: Path | None = None, motif: str = '*.mp3', octaves: int = 0, couleur: str = 'droit', coeur: tuple[float, float] = (0.45, 0.35)) -> list[dict]:
+    """Un vent enregistré note par note : tenu, sans vibrato, c'est la partition qui le fera vibrer. `octaves` : ce que le nom du fichier oublie."""
     import soundfile as sf
     tenues = []
-    for p in sorted((banques() / dossier).glob('*.mp3')):
+    for p in sorted(((base or banques()) / dossier).glob(motif)):
         x, sr = sf.read(str(p), always_2d=True)
-        son, h, sur = _propre(x, sr, _note_de_nom(p.stem, 0))
+        son, h, sur = _propre(x, sr, _note_de_nom(re.sub(r'([A-G])d(\d)_rr1_Main$', r'\1#\2', p.stem).replace('_rr1_Main', ''), 12 * octaves))
         if sur < 0.94:
             continue
         nom = f'{qui}_{p.stem}.wav'
@@ -112,11 +113,12 @@ def _liste(famille: str, tenues: list[dict]) -> None:
 FAMILLES = {
     'viele': lambda: corde_iowa('viele', 'alto', 'alto_iowa', motif='sulG', frequence=96000),
     'flute': lambda: vent('flute', 'mini/samples/flute', 'flute'),
+    'bec': lambda: vent('bec', 'originaux/instruments-de-rue/flute_alto', 'bec_alto', base=dossier_sons(), motif='*.wav', octaves=1),
 }
 
 
 def main() -> int:
-    lecteur = argparse.ArgumentParser(description='Prépare les notes tenues des lignes (viele, flute).')
+    lecteur = argparse.ArgumentParser(description='Prépare les notes tenues des lignes (viele, flute, bec).')
     lecteur.add_argument('familles', nargs='*', metavar='famille', help='toutes si rien n\'est nommé : ' + ', '.join(FAMILLES))
     demandees = lecteur.parse_args().familles or list(FAMILLES)
     if inconnues := sorted(set(demandees) - set(FAMILLES)):

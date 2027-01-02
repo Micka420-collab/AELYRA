@@ -47,6 +47,12 @@ def _fiche_musicien(x: np.ndarray) -> dict:
     return {'sonie_lufs': round(sonie(x), 1), 'crete_dbtp': round(crete_vraie(x), 1), 'raccord_saut': round(r['saut'], 2)}
 
 
+def credits(dossier: Path) -> str:
+    """La notice des crédits d'un dossier livré, tirée de ses fiches : elle ne peut pas oublier un son."""
+    lignes = {c['titre'] + c.get('page', ''): c for f in sorted(dossier.glob('fiche_*.json')) for c in json.loads(f.read_text(encoding='utf-8')).get('credits', ())}
+    return '# Crédits\n\n' + droits.texte(sorted(lignes.values(), key=lambda c: (not c['obligatoire'], c['auteur'], c['titre']))) + '\n\nMusique et mise en son : AELYRA, tous droits réservés.\n'
+
+
 def arrivee(dossier: Path, processus: int = 4, *, quoi: str = 'tout') -> dict:
     """La voile, les douze coups, le treizième, et la fête d'avant. `quoi` : scene, fete ou tout."""
     from .oeuvres import arrivee as a
@@ -79,10 +85,11 @@ def arrivee(dossier: Path, processus: int = 4, *, quoi: str = 'tout') -> dict:
             ecrire(dossier / 'musiciens' / f'arrivee_musicien_{k}.wav', v, 16)
         fiches['fete'] = {**b.mesures, 'credits': b.credits}
         fiches['musiciens'] = {k: _fiche_musicien(v) for k, v in seuls.items()}
-    reperes = json.dumps(a.reperes(), ensure_ascii=False)
-    (dossier / 'reperes.json').write_text(reperes + '\n', encoding='utf-8')
     for k, f in fiches.items():
         (dossier / f'fiche_{k}.json').write_text(json.dumps(f, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    (dossier / 'CREDITS.md').write_text(credits(dossier), encoding='utf-8')
+    reperes = json.dumps(a.reperes(), ensure_ascii=False)
+    (dossier / 'reperes.json').write_text(reperes + '\n', encoding='utf-8')
     return fiches
 
 

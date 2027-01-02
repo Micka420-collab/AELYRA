@@ -321,4 +321,4 @@ def fin(processus: int = 2) -> Scene:
 
 
 DONJON = Donjon('maillons', "Les Maillons d'Oréa", 'dg_underways', entree, 2.0,
-                (Gardien('heaume_rouge', 'Le Casque rouge', 'red_helm', casque_rouge, leve, mue, ELAN, fin),))
+                (Gardien('heaume_rouge', 'Le Casque rouge', 'red_helm', casque_rouge, leve, mue, ELAN, fin, (_leve, _mue, _fin)),), (_entree,))

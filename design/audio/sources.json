@@ -31,23 +31,17 @@
   }
  },
  "banques": {
-  "vsco": {
-   "titre": "VSCO 2 Community Edition et VCSL",
-   "auteur": "Versilian Studios, Samuel Gossner et contributeurs",
-   "licence": "CC0-1.0",
-   "page": "https://github.com/sgossner/VSCO-2-CE",
-   "archives": [
-    {
-     "paquet": "npm @minicut/music-samples-1 1.0.0",
-     "octets": 147608782,
-     "sha256": "1cbd12e01267bde0057499d23e5824f755049ac85402bcfa25502d93bd1d9ea6"
-    },
-    {
-     "paquet": "npm @minicut/music-samples-2 1.0.0",
-     "octets": 145327784,
-     "sha256": "b9d780fa8885726fb5b1d642d89bc48c94c2763b092a438bb368ec3bf13c0486"
-    }
-   ]
+  "chapelle": {
+   "titre": "Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral",
+   "auteur": "Martin Zerwas et Selin Kayku",
+   "licence": "CC-BY-4.0",
+   "page": "https://doi.org/10.5281/zenodo.20428705"
+  },
+  "iowa": {
+   "titre": "Musical Instrument Samples",
+   "auteur": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+   "licence": "Permission-Iowa-MIS",
+   "page": "https://theremin.music.uiowa.edu/MIS.html"
   },
   "mini": {
    "titre": "VSCO 2 Community Edition, extraits préparés",
@@ -76,23 +70,35 @@
     }
    ]
   },
+  "vcsl": {
+   "titre": "Versilian Community Sample Library : tambour sur cadre, darbouka, mains, flûtes à bec",
+   "auteur": "Versilian Studios, Samuel Gossner et contributeurs",
+   "licence": "CC0-1.0",
+   "page": "https://github.com/sgossner/VCSL"
+  },
   "vocalset": {
    "titre": "VocalSet : A Singing Voice Dataset",
    "auteur": "Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo",
    "licence": "CC-BY-4.0",
    "page": "https://zenodo.org/records/1193957"
   },
-  "iowa": {
-   "titre": "Musical Instrument Samples",
-   "auteur": "University of Iowa Electronic Music Studios, Lawrence Fritts",
-   "licence": "Permission-Iowa-MIS",
-   "page": "https://theremin.music.uiowa.edu/MIS.html"
-  },
-  "chapelle": {
-   "titre": "Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral",
-   "auteur": "Martin Zerwas et Selin Kayku",
-   "licence": "CC-BY-4.0",
-   "page": "https://doi.org/10.5281/zenodo.20428705"
+  "vsco": {
+   "titre": "VSCO 2 Community Edition et VCSL",
+   "auteur": "Versilian Studios, Samuel Gossner et contributeurs",
+   "licence": "CC0-1.0",
+   "page": "https://github.com/sgossner/VSCO-2-CE",
+   "archives": [
+    {
+     "paquet": "npm @minicut/music-samples-1 1.0.0",
+     "octets": 147608782,
+     "sha256": "1cbd12e01267bde0057499d23e5824f755049ac85402bcfa25502d93bd1d9ea6"
+    },
+    {
+     "paquet": "npm @minicut/music-samples-2 1.0.0",
+     "octets": 145327784,
+     "sha256": "b9d780fa8885726fb5b1d642d89bc48c94c2763b092a438bb368ec3bf13c0486"
+    }
+   ]
   }
  },
  "enregistrements": {

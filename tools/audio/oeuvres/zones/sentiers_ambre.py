@@ -312,7 +312,7 @@ def pied() -> float:
     return le_geant().seconde((11.5 - 1) * 4)
 
 
-ZONE = Zone('sentiers_ambre', "Sentiers d'Ambre", ('amber_paths',), calme, passage, pied,
+ZONE = Zone('sentiers_ambre', "Sentiers d'Ambre", ('amber_paths',), calme, passage, pied, (le_geant,),
             couches={'soir': ('musique.soir', 'musique.fin'), 'orchestre': ('musique.melodie', 'musique.marche', 'musique.pas'), 'choeur': ('musique.choeur',),
                      'monde': ('appel', 'orage', 'bois', 'vent', 'pluie', 'adieu'), 'geant': ('pieds', 'geant')},
             fin=dict(naissance=0.02, extinction=2.2, force=0.30),

@@ -19,6 +19,7 @@ class Zone:
     calme: Callable                             # rend un Cadre en boucle, couches fond, vie, chant, ombre, tierce
     passage: Callable                           # rend une Scene : le grand moment, en bus
     pied: Callable[[], float]                   # seconde du passage que le jeu cale sur l'événement (le pied qui tombe)
+    partitions: tuple[Callable, ...]            # celles du passage, pour les relire sans le rendre
     couches: dict[str, tuple[str, ...]]         # les couches du passage : nom, bus réunis. « geant » se place dans le monde, les autres non
     fin: dict = field(default_factory=dict)     # réglages de Scene.finir propres à la pièce
     bete: str = ''

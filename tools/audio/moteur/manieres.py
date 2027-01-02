@@ -65,6 +65,9 @@ MANIERES: dict[str, Maniere] = {
     # Les deux qui se répondent à la fête d'Oréa. Une flûte : la langue, puis l'air ; les doigts changent de note d'un coup.
     'flute_vive': Articulee('flute', ('droit',), ('flute',), attaque=0.055, relache=0.10, vibrato=(13.0, 5.2, 0.26), prise=-14.0, dynamique=15.0, brillance=(2600.0, 13000.0),
                             taille=(0.0, 0.0), grave=0.72, detache=0.026, fond=-24.0, coup=0.016, doigt=(0.010, 0.0004), justesse=3.0, souffle=1.0, grain=(-25.0, 0.020, 3.0)),
+    # Une flûte à bec : le souffle entre tout de suite, la langue est douce, l'air siffle un peu au bord du biseau.
+    'bec_vif': Articulee('bec', ('droit',), ('bec_alto',), attaque=0.045, relache=0.08, vibrato=(10.0, 4.9, 0.34), prise=-20.0, dynamique=10.0, brillance=(3200.0, 12000.0),
+                         taille=(0.0, 0.0), grave=0.72, detache=0.030, fond=-26.0, coup=0.014, doigt=(0.009, 0.0004), justesse=3.5, souffle=0.8, grain=(-24.0, 0.022, 3.0)),
     # Une vièle : l'archet change de sens, la corde ne se tait jamais tout à fait.
     'viele': Articulee('viele', ('mf_lisse',), ('alto_iowa',), attaque=0.070, relache=0.14, vibrato=(17.0, 5.6, 0.20), prise=-16.0, dynamique=15.0, brillance=(2600.0, 16000.0),
                        taille=(0.0, 0.0), grave=0.72, detache=0.024, fond=-10.0, coup=0.020, doigt=(0.020, 0.0015), justesse=4.0, souffle=0.6, grain=(-27.0, 0.024, 5.0)),

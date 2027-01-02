@@ -21,7 +21,7 @@ PERMISES = {'CC0-1.0': False, 'PDM-1.0': False, 'Domaine-public-NPS': False, 'Pe
 VARIANTES = {'PDM 1.0': 'PDM-1.0', 'Domaine public (PDM 1.0)': 'PDM-1.0', 'CC0 1.0': 'CC0-1.0', 'CC BY 3.0': 'CC-BY-3.0', 'CC BY 4.0': 'CC-BY-4.0', 'Domaine public': 'Domaine-public-NPS',
              'domaine public (États-Unis, National Park Service)': 'Domaine-public-NPS', 'Permission écrite : usage libre dans tout projet, sans restriction': 'Permission-Iowa-MIS'}
 # La banque d'où vient chaque famille de notes, pour les instruments que le catalogue ne nomme pas lui-même.
-FAMILLES = {'choeur': 'vocalset', 'violoncelle': 'iowa', 'viele': 'iowa', 'flute': 'mini'}
+FAMILLES = {'choeur': 'vocalset', 'violoncelle': 'iowa', 'viele': 'iowa', 'flute': 'mini', 'bec': 'vcsl'}
 
 _journal: list[str] = []
 _verrou = threading.Lock()
@@ -71,11 +71,11 @@ def banque(instrument: str) -> tuple[str, ...]:
         return (FAMILLES[MANIERES[instrument].famille],)
     if instrument in CATALOGUE:
         return (CATALOGUE[instrument][1]['source'],)
-    if instrument == 'mains':
-        return ('musescore',)
+    if instrument in ('cadre_grave', 'cadre_clair', 'mains'):
+        return ('vcsl',)
     if instrument == 'planches':
         return tuple(sorted(k for k in sources()['enregistrements'] if k.startswith(('sons/port/S_Astra_Pas_Bois_', 'sons/port/S_Astra_Reception_Bois_'))))
-    if instrument in CALCULES or instrument in rue.DE_LA_RUE:
+    if instrument in CALCULES and instrument not in rue.DE_LA_RUE:
         return ()
     raise SansDroits(f'{instrument} : instrument sans origine connue')
 

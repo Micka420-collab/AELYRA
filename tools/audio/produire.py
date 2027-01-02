@@ -14,7 +14,7 @@ import numpy as np
 from . import droits
 from .moteur.base import SR, db, filtre, filtrer, fondu
 from .moteur.mesure import clics, correlation, crete_vraie, etendue, perte_mono, raccord, resonances, sonie, sonie_courte, spectre_octaves
-from .moteur.mixage import cellules_spectre, filtrer_boucle, limiter
+from .moteur.mixage import cellules_spectre, filtrer_boucle, finir, limiter
 from .partition import Morceau
 from .rendu import AVANT, additionner, ecrire, melanger, pistes, regler
 
@@ -121,6 +121,34 @@ def signaler(s, processus: int | None = None) -> tuple[np.ndarray, dict]:
                'correlation': round(correlation(x), 3), 'clics': len(clics(x)), 'masques': sorted(k for k, v in audible.items() if v < -16)}
 
 
+def _fiche(dossier: Path, fiche: dict) -> dict:
+    (dossier / f"{fiche['id']}.json").write_text(json.dumps(fiche, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    return fiche
+
+
+def _credits(m: Morceau, marque: int) -> list:
+    """Ceux à qui l'on doit les instruments de la partition, et les prises ouvertes depuis `marque`."""
+    return droits.credits(droits.des_instruments(p.jeu.instrument for p in m.pupitres) | set(droits.ouverts(marque)))
+
+
+def poser_signal(s, nom: str, dossier: Path, processus: int | None = None) -> dict:
+    """Écrit un signal court (quête, niveau, victoire) et sa fiche."""
+    marque = droits.marque()
+    x, mesures = signaler(s, processus)
+    ecrire(dossier / f'{nom}.flac', x, 24)
+    return _fiche(dossier, {'id': nom, 'titre': s.morceau.titre, 'genre': 'signal', 'usage': s.usage, 'fichier': f'{nom}.flac', **mesures, 'credits': _credits(s.morceau, marque)})
+
+
+def poser_theme(m: Morceau, dossier: Path, processus: int | None = None) -> dict:
+    """Le thème de l'écran titre, d'une seule pièce. Le réglage est celui du maître que Micka a validé : ne rien y changer."""
+    marque = droits.marque()
+    rendues = pistes(m, processus)
+    x = finir(melanger(additionner(m, rendues, regler(m, rendues)[0])), m.sonie, CRETE)
+    ecrire(dossier / f'{m.nom}.flac', x, 24)
+    return _fiche(dossier, {'id': m.nom, 'titre': m.titre, 'genre': 'theme', 'fichier': f'{m.nom}.flac', 'duree_s': round(len(x) / SR, 3), 'sonie_lufs': round(sonie(x), 2), 'etendue_lu': round(etendue(x), 2),
+                            'crete_dbtp': round(crete_vraie(x), 2), 'correlation': round(correlation(x), 3), 'credits': _credits(m, marque)})
+
+
 def sceller(s, dossier: Path, fort: float = -13.0, *, force: float = 0.30, extinction: float = 1.6, **fiche_en_plus) -> dict:
     """Écrit une scène courte (annonce, réveil d'un gardien, fin) en un seul fichier. `fort` : sonie de ses 400 ms les plus fortes."""
     x = s.finir(-16.0, CRETE, naissance=0.004, extinction=extinction, force=force)
@@ -134,8 +162,7 @@ def sceller(s, dossier: Path, fort: float = -13.0, *, force: float = 0.30, extin
              'octaves_db': {str(int(k)): round(v, 1) for k, v in spectre_octaves(x).items()}, 'resonances': [(round(f), round(e, 1)) for f, e in resonances(x)],
              'bus_lufs': {k: round(sonie(v), 1) for k, v in s.bus.items()}, 'courbe_lufs': [round(float(v), 1) for v in sonie_courte(x, SR, 0.4, 0.5)],
              'credits': s.credits(), 'sources': s.sources, **fiche_en_plus}
-    (dossier / f'{s.nom}.json').write_text(json.dumps(fiche, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    return fiche
+    return _fiche(dossier, fiche)
 
 
 def decouper(s, groupes: dict[str, tuple[str, ...]], dossier: Path, prefixe: str, cible: float, *, bits: int = 24, forme: str = 'flac', **fin) -> dict:
@@ -162,8 +189,7 @@ def poser(b: Boucle, dossier: Path) -> dict:
         ecrire(chemin, v, 24)
         fichiers[k] = f'{b.nom}/{chemin.name}'
     fiche = {'id': b.nom, 'titre': b.titre, 'genre': b.genre, 'fichiers': fichiers, 'gains_db': b.gains, **b.mesures, 'credits': b.credits}
-    (dossier / b.nom / f'{b.nom}.json').write_text(json.dumps(fiche, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    return fiche
+    return _fiche(dossier / b.nom, fiche)
 
 
 def passer(zone, dossier: Path, processus: int | None = None) -> dict:
@@ -185,5 +211,4 @@ def passer(zone, dossier: Path, processus: int | None = None) -> dict:
              'correlation': round(correlation(x), 3), 'couches_lufs': {k: round(sonie(v), 1) for k, v in couches.items()}, 'clics': clics(x)[:12],
              'octaves_db': {str(int(k)): round(v, 1) for k, v in spectre_octaves(x).items()}, 'resonances': [(round(f), round(e, 1)) for f, e in resonances(x)],
              'credits': s.credits(), 'sources': s.sources}
-    (d / f'{zone.nom}_passage.json').write_text(json.dumps(fiche, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    return fiche
+    return _fiche(d, fiche)
