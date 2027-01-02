@@ -113,7 +113,7 @@ Ton arme fait ta classe, et voici ce qu’on dit de toi.
 <tr><td width="100" align="center"><img src="docs/readme/objet-iron-suture.webp" width="72" alt="Épée"></td><td><b>Bretteur des Plis</b><br>Lit les coups, garde, riposte, puis achève.</td></tr>
 <tr><td width="100" align="center"><img src="docs/readme/objet-strata-axe.webp" width="72" alt="Hache"></td><td><b>Brise-Strate</b><br>Lent et massif, casse les armures et la posture.</td></tr>
 <tr><td width="100" align="center"><img src="docs/readme/objet-echo-staff.webp" width="72" alt="Bâton de magie"></td><td><b>Tisse-Écho</b><br>Soigne, protège et couvre le sol d’échos.</td></tr>
-<tr><td width="100" align="center"><img src="docs/readme/objet-name-bell.webp" width="72" alt="Cloche"></td><td><b>Nécromancien des Noms</b><br>Raye les noms des vivants et rappelle l’écho des oubliés.</td></tr>
+<tr><td width="100" align="center"><img src="docs/readme/objet-name-bell.webp" width="72" alt="Cloche"></td><td><b>Nécromancien des Noms</b><br>Rappelle l’écho des oubliés et reprend les noms qu’on leur a volés.</td></tr>
 <tr><td width="100" align="center"><img src="docs/readme/objet-rib-bow.webp" width="72" alt="Arc"></td><td><b>Archer des Courants</b><br>Garde la distance, marque la proie, perce la mêlée.</td></tr>
 </table>
 

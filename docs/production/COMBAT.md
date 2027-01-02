@@ -41,7 +41,7 @@ La table `group_scaling` renforce les ennemis avec la taille du groupe, sans rie
 
 Ces joueurs ne sont pas des personnes. Les chiffres comparent des réglages ; ils ne prédisent pas une réussite réelle.
 
-**Mode récit.** Après deux défaites dans un donjon, une personne seule peut le finir avec un personnage de l'histoire et des ennemis à 30 %. Elle reçoit l'histoire et la récompense de quête, jamais le butin rare.
+**Mode récit.** Après deux défaites dans un donjon, sauf le raid, une personne seule peut le finir avec un personnage de l'histoire. Les ennemis gardent leurs gestes, avec 20 % de leur vie et 10 % de leur force, et l'on recommence autant de fois qu'il le faut. Chaque classe y arrive, même mal équipée : à 30 %, l'archer restait bloqué devant la plupart des boss. Elle reçoit l'histoire et la récompense de quête, jamais le butin rare.
 
 **Butin limité.** Un donjon paie une fois toutes les 20 heures, le raid une fois par semaine. Rejouer reste possible.
 

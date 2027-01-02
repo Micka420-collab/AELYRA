@@ -12,7 +12,7 @@ from tools.combat.check import check
 from tools.combat.engine import MAX_INTENTS_PER_TICK, Combat, Rng
 from tools.combat.loot import LootLedger, pick_variant
 from tools.combat.reference import Reference, RuleError, apply_mods
-from tools.combat.simulate import dungeon_run
+from tools.combat.simulate import dungeon_run, fight
 
 REF = Reference.load()
 ROOT = Path(__file__).resolve().parents[2]
@@ -57,6 +57,24 @@ def armed(fight, creature, ab):
 class DataTest(unittest.TestCase):
     def test_data_is_consistent(self):
         self.assertEqual(check(REF), [])
+
+    def test_every_dungeon_of_the_story_can_be_told(self):
+        people = {n["id"] for n in json.loads((Path(__file__).resolve().parents[2] / "design/data/npcs.json").read_text("utf-8"))["records"]}
+        for d in REF.dungeons.values():
+            if d["group_min"] == 1:                             # le raid seul demande toujours du monde
+                self.assertIsNotNone(d["story_mode"], d["id"])
+                self.assertIn(d["story_mode"]["companion_npc_id"], people, d["id"])
+        self.assertEqual([REF.dungeons[d]["story_mode"]["companion_npc_id"] for d in ("dg_underways", "dg_halmyre_gate")], ["brisequille", "ilevane"])
+
+    def test_the_lightest_class_badly_equipped_ends_the_told_version(self):
+        for dungeon, level in (("dg_underways", 3), ("dg_mute_furnace", 16), ("dg_halmyre_gate", 18)):
+            d = REF.dungeons[dungeon]
+            lost = 0
+            for n, room in enumerate(d["encounters"]):
+                while not fight([("bow", level, "common", .4)], [(s["creature_id"], s["count"]) for s in room["spawn"]], 11 + n + 100 * lost, d["arena_radius_m"],
+                                d["story_mode"]["hp_mult"], d["story_mode"]["power_mult"], human=1.0)["win"]:
+                    lost += 1
+                    self.assertLess(lost, 8, room["id"])      # on recommence autant de fois qu’il le faut
 
     def test_check_catches_faults(self):
         def broken(change):
