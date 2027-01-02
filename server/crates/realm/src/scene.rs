@@ -227,7 +227,6 @@ impl Realm {
 
     /// Groupe, trêves, voix ou fiche ont pu changer pendant que le fil était coupé : la zone applique les nôtres.
     fn agree(&mut self, zone: &str, who: &str, ties: &Bonds, hero: &Hero) {
-        self.retune(who);
         let mine = self.bonds(who);
         if mine != *ties {
             self.tell_ties(who, mine);

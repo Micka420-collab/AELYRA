@@ -215,6 +215,8 @@ static void versions() {
     check(dated(b.seen.keeps.back().dossier, 8, 1, "4"), "sous une place nouvelle, le rang repart de un");
     b.zone.link.keep(b.now, "c:x", std::string(16385, 'x')), b.pump();
     check(b.seen.keeps.size() == 3 && b.seen.signals == 1, "un dossier trop gros ne part pas, et se signale");
+    b.zone.link.keep(b.now, "c:x", ""), b.pump();
+    check(b.seen.keeps.size() == 3 && dated(b.body("c:x")->dossier, 8, 1, "4"), "un dossier vide n'efface pas celui d'avant");
 }
 
 static void unused_ticket() {

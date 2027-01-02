@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "../net/dossier.h"
 #include "../net/zone_link.h"
 #include "../voice/post.h"
 #include "play.h"
@@ -97,7 +98,6 @@ private:
     uint64_t boot_, tick_ = 0;
     int64_t ledger_ = 0;  // naissance du grand livre à qui tout le monde a été présenté
     std::function<uint64_t()> dice_;
-    std::map<std::string, std::string> voies_;  // identifiant de la fiche (« kwang ») -> nom de l'histoire (« Kwang »)
     std::map<std::string, Player> players_;
     std::map<uint64_t, std::string> tokens_;
     std::map<uint64_t, Field> fields_;
@@ -112,11 +112,11 @@ private:
     void inside(const Player& p);
     void order(uint64_t now, const net::Order& o);
     bool open(uint64_t now, uint64_t scene, const net::Order& o);
-    void remove(const std::string& who, const char* why);
-    std::string dossier(const Player& p) const;
+    std::string remove(const std::string& who, const char* why);
+    net::Trip trip(const Player& p) const;
+    std::string dossier(const std::string& who, const Player& p) const;
     std::string zone_at(const Field& f, double x) const;
     static Spot place(const Field& f, const std::string& zone);
-    Id join(Field& f, std::string key, Player& p, const std::string& name, const Spot& at);
     void put(Player& p, const Spot& at);
     uint64_t fact(uint64_t now, const std::string& who, const char* kind, std::vector<net::Value> args);
     void notes(uint64_t now, uint64_t scene, Field& f);

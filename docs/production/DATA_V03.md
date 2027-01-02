@@ -9,7 +9,7 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 | items.json | 263 | économie/inventaire |
 | zones.json | 30 | world/level design |
 | creatures.json | 79 | faune/IA |
-| npcs.json | 62 | narration |
+| npcs.json | 65 | narration |
 | quests.json | 160 | narration/quest engine |
 | recipes.json | 118 | économie/artisanat |
 | events.json | 16 | world engine |
@@ -30,6 +30,7 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 | story_requests.json | 34 | narration vers combat, montures et apparences |
 | lexicon.json | 1 | narration/localisation |
 | classes.json | 5 (et 3 voies) | combat |
+| founders.json | 5 héros (et 3 guides) | narration (textes du choix du personnage) |
 | combat.json | 1 | combat |
 | equipment.json | 58 | combat/économie |
 | creature_combat.json | 61 | combat/IA |

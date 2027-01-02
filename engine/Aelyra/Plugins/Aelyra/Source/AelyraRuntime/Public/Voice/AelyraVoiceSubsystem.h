@@ -116,8 +116,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Aelyra|Voix") void SetMode(EAelyraVoiceMode Mode);               // autour de soi seulement
 	UFUNCTION(BlueprintCallable, Category = "Aelyra|Voix") void SetHold(bool bHold);                          // faux : une pression ouvre, une autre ferme
 	UFUNCTION(BlueprintCallable, Category = "Aelyra|Voix") void SetListening(bool bNear, bool bParty, bool bGuild);
-	UFUNCTION(BlueprintCallable, Category = "Aelyra|Voix") void SetVolume(float Volume);                      // de 0 à 2
-	UFUNCTION(BlueprintCallable, Category = "Aelyra|Voix") void SetVolumeOf(const FString& Who, float Volume);
+	UFUNCTION(BlueprintCallable, Category = "Aelyra|Voix") void SetVolume(float Value);                       // de 0 à 2
+	UFUNCTION(BlueprintCallable, Category = "Aelyra|Voix") void SetVolumeOf(const FString& Who, float Value);
 	UFUNCTION(BlueprintCallable, Category = "Aelyra|Voix") void SetMicrophone(const FString& Id, float Gain); // vide : celui du système ; gain de 0 à 4
 	UFUNCTION(BlueprintCallable, Category = "Aelyra|Voix") void FindMicrophones();
 	UFUNCTION(BlueprintCallable, Category = "Aelyra|Voix") void Measure(bool bOn);                            // jauge : rien n'est envoyé

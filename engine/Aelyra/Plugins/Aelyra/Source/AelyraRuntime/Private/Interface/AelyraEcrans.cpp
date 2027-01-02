@@ -179,12 +179,7 @@ bool UAelyraEcrans::Bind()
 	}
 	Now->PushInputComponent(Input);
 	Mapper->AddMappingContext(Keys, 1);
-	if (Reglages)
-	{
-		// Le contexte du contrôleur s'appelle Keys : voir AAelyraPlayerController::SetupInputComponent.
-		if (UInputMappingContext* Game = FindObject<UInputMappingContext>(Now, TEXT("Keys"))) Reglages->Adopt(*Now, *Game);
-		Reglages->Adopt(*Now, *Keys);
-	}
+	if (Reglages) Reglages->Adopt(*Now, *Keys);                  // le contrôleur leur a déjà confié les siennes
 	return Found != nullptr;
 }
 

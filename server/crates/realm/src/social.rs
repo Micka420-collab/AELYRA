@@ -319,7 +319,6 @@ impl Realm {
         if old == guild {
             return;
         }
-        self.retune(who);
         if let Some(g) = self.guilds.get_mut(&old) {
             g.remove(who);
             if g.is_empty() {

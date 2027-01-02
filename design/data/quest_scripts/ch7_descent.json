@@ -517,9 +517,12 @@
           "objective": "Saluer la huitième",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Au bout de la grand-rue, un mur qui respire. C’est elle, le huitième {titan}, couchée de tout son long en travers de la porte."},
-            {"id": "l02", "speaker": "narrator", "text": "Ton ordre protège les {titans}. Il ne t’a jamais dit qu’il y en avait huit. Elle entrouvre un œil, te regarde, et ne t’en veut pas.", "when": {"voie": ["Kwang"]}},
-            {"id": "l03", "speaker": "narrator", "text": "Elle ne chante pas. Elle écoute. Elle compte les pas des sept autres, tout là-haut, et les reconnaît à leur façon de poser le pied.", "when": {"voie": ["Yin"]}},
-            {"id": "l04", "speaker": "narrator", "text": "Sur sa hanche, une vieille marque de craie : le signe des Voyageurs pour « bon chemin ». Quelqu’un de chez toi est déjà passé ici.", "when": {"voie": ["Voyageur"]}}
+            {"id": "l02", "speaker": "toumandre", "text": "Mon Ordre garde les {titans}. Il ne m’a jamais dit qu’il y en avait huit. … Bonjour. Pardon.", "when": {"voie": ["Kwang"]}},
+            {"id": "l05", "speaker": "narrator", "text": "Toumandre pose la main à plat sur elle, comme il fait toujours. Elle entrouvre un œil, le regarde, et ne lui en veut pas.", "when": {"voie": ["Kwang"]}},
+            {"id": "l03", "speaker": "voltebrise", "text": "Elle compte les pas des sept autres. … Non. Je me suis trompée. Il en manque. Elle compte ceux qu’elle n’entend plus.", "when": {"voie": ["Yin"]}},
+            {"id": "l06", "speaker": "narrator", "text": "Voltebrise vient de se tromper tout haut, devant tout le monde. Il ne s’est rien passé. Elle en rit toute seule.", "when": {"voie": ["Yin"]}},
+            {"id": "l04", "speaker": "arpemonde", "text": "On devait aller voir ce « rien » ensemble. On y est. … Il respire.", "when": {"voie": ["Voyageur"]}},
+            {"id": "l07", "speaker": "narrator", "text": "Sur la hanche du {titan}, une vieille marque de craie : « bon chemin ». Quelqu’un de la famille d’Arpemonde savait. Il repasse le trait, sans un mot.", "when": {"voie": ["Voyageur"]}}
           ]
         },
         {
@@ -1003,8 +1006,10 @@
           "objective": "Écouter celui qui n’a plus de voix",
           "dialogue": [
             {"id": "l01", "speaker": "bridge_keeper", "text": "Rappeloin. J’avais du coffre. On devait le couper à l’aube. Elle a dit : « Toi, tu cries, moi, je m’occupe de la farine. » Qu’est-ce qu’on a ri."},
-            {"id": "l02", "speaker": "bridge_keeper", "text": "Ensuite elle est partie prévenir l’autre rive. « Crie si quelqu’un vient, jusqu’à ce que je revienne. » Alors j’ai crié. Quel jour on est ?"},
-            {"id": "l03", "speaker": "narrator", "text": "Il te regarde de tout près. « Vous avez son nez. Elle détestait son nez. »", "when": {"voie": ["Voyageur"]}}
+            {"id": "l02", "speaker": "bridge_keeper", "text": "Ensuite Enjamonde est partie prévenir l’autre rive. « Crie si quelqu’un vient, jusqu’à ce que je revienne. » Alors j’ai crié. Quel jour on est ?"},
+            {"id": "l04", "speaker": "toumandre", "text": "Trois cents ans de garde ? Sans relève ? … Assieds-toi. C’est un ordre. De l’Ordre.", "when": {"voie": ["Kwang"]}},
+            {"id": "l05", "speaker": "voltebrise", "text": "Il criait faux. Je le savais depuis le brouillard. Quand c’est vrai, ça ne crie pas si bien.", "when": {"voie": ["Yin"]}},
+            {"id": "l03", "speaker": "narrator", "text": "Il regarde Arpemonde de tout près. « Vous avez son nez. Elle détestait son nez. » Arpemonde se redresse un peu.", "when": {"voie": ["Voyageur"]}}
           ]
         },
         {

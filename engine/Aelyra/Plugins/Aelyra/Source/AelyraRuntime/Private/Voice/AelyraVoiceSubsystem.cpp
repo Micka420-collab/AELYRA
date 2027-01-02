@@ -119,8 +119,8 @@ void UAelyraVoiceSubsystem::Talk(EAelyraVoiceChannel Channel, bool bDown)
 	if (bDown) AskedAt = Seen;
 	FAelyraVoiceLine* To = Mine();
 	if (!To) return;
-	const EAelyraVoiceMode Mode = Channel == EAelyraVoiceChannel::Near ? Prefs.Mode : EAelyraVoiceMode::Speech;
-	if (bDown) To->Headset.press(net::VoiceChannel(Channel), net::VoiceMode(Mode), Prefs.bHold);
+	const EAelyraVoiceMode How = Channel == EAelyraVoiceChannel::Near ? Prefs.Mode : EAelyraVoiceMode::Speech;
+	if (bDown) To->Headset.press(net::VoiceChannel(Channel), net::VoiceMode(How), Prefs.bHold);
 	else To->Headset.release(net::VoiceChannel(Channel));
 }
 
@@ -140,17 +140,17 @@ void UAelyraVoiceSubsystem::SetListening(bool bNear, bool bParty, bool bGuild)
 	if (Line) Line->Headset.listen(Prefs.Ears);
 }
 
-void UAelyraVoiceSubsystem::SetVolume(float Volume)
+void UAelyraVoiceSubsystem::SetVolume(float Value)
 {
-	Prefs.Volume = Volume;
-	for (const TSharedPtr<FAelyraVoiceLine, ESPMode::ThreadSafe>& One : {Line, Alone}) if (One) One->Headset.volume(Volume);
+	Prefs.Volume = Value;
+	for (const TSharedPtr<FAelyraVoiceLine, ESPMode::ThreadSafe>& One : {Line, Alone}) if (One) One->Headset.volume(Value);
 }
 
-void UAelyraVoiceSubsystem::SetVolumeOf(const FString& Who, float Volume)
+void UAelyraVoiceSubsystem::SetVolumeOf(const FString& Who, float Value)
 {
 	const std::string Key = AelyraNative::ToStd(Who);
-	Prefs.People[Key] = Volume;
-	if (Line) Line->Headset.adjust(Key, Volume);
+	Prefs.People[Key] = Value;
+	if (Line) Line->Headset.adjust(Key, Value);
 }
 
 void UAelyraVoiceSubsystem::SetMicrophone(const FString& Id, float Gain)

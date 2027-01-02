@@ -62,7 +62,7 @@ public:
 	virtual bool CanCombineWith(const FSavedMovePtr& NewMove, ACharacter* InCharacter, float MaxDelta) const override
 	{
 		const FAelyraSavedMove& Next = static_cast<const FAelyraSavedMove&>(*NewMove);
-		if (Gait.bDodge || Next.Gait.bDodge || Gait.LungeTime > 0 || Next.Gait.LungeTime > 0) return false;
+		if (Gait.bDodge || Next.Gait.bDodge || Gait.LungeTime > 0 || Next.Gait.LungeTime > 0 || Gait.Ledge > 0 || Next.Gait.Ledge > 0) return false;
 		return Gait.Order == Next.Gait.Order && bSprint == Next.bSprint && Super::CanCombineWith(NewMove, InCharacter, MaxDelta);
 	}
 
@@ -126,6 +126,10 @@ UAelyraMovementComponent::UAelyraMovementComponent() : bSprint(false)
 	RotationRate = FRotator(0, 720, 0);
 	MaxAcceleration = 2400;
 	BrakingDecelerationWalking = 2400;
+	// Le frein est à part de l'adhérence : on s'arrête en un pas, sans s'immobiliser net.
+	bUseSeparateBrakingFriction = true;
+	BrakingFriction = 3;
+	BrakingFrictionFactor = 1;
 	AirControl = .3f;
 	NavAgentProps.bCanCrouch = false;
 }
@@ -153,6 +157,24 @@ float UAelyraMovementComponent::GetMaxSpeed() const
 }
 
 bool UAelyraMovementComponent::CanAttemptJump() const { return Super::CanAttemptJump() && Gait.LungeTime <= 0 && Gait.Walk > 0; }
+
+void UAelyraMovementComponent::WantJump() { JumpUntil = GetWorld()->GetTimeSeconds() + JumpEarly; }
+
+bool UAelyraMovementComponent::DoJump(bool bReplayingMoves, float DeltaTime)
+{
+	const bool bDone = Super::DoJump(bReplayingMoves, DeltaTime);
+	if (bDone && !bReplayingMoves) JumpUntil = 0;
+	return bDone;
+}
+
+// Un pas de trop au bord d'un quai ne prend pas le saut : il reste permis un instant. Le serveur laisse un peu plus, pour ne jamais
+// refuser un joueur honnête dont les pas lui arrivent groupés.
+void UAelyraMovementComponent::OnMovementModeChanged(EMovementMode PreviousMovementMode, uint8 PreviousCustomMode)
+{
+	Super::OnMovementModeChanged(PreviousMovementMode, PreviousCustomMode);
+	const bool bWalked = PreviousMovementMode == MOVE_Walking || PreviousMovementMode == MOVE_NavWalking;
+	Gait.Ledge = bWalked && MovementMode == MOVE_Falling && Velocity.Z <= 0 ? LedgeTime + (IsRemote() ? .05f : 0.f) : 0.f;
+}
 
 void UAelyraMovementComponent::WantDodge(const FVector& Direction)
 {
@@ -286,6 +308,14 @@ void UAelyraMovementComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 		const FNetworkPredictionData_Client_Character* Client = GetPredictionData_Client_Character();
 		Clock += FMath::Min(DeltaTime, Client ? Client->MaxMoveDeltaTime : DeltaTime);
 	}
+	// Un saut pressé un rien avant de toucher le sol, ou à la fin d'une esquive, part dès qu'il le peut. Comme une touche : il voyage
+	// dans les pas.
+	if (JumpUntil > 0 && CharacterOwner && IsMovingOnGround() && CharacterOwner->IsLocallyControlled())
+	{
+		const bool bLate = GetWorld()->GetTimeSeconds() > JumpUntil;
+		if (bLate) JumpUntil = 0;
+		else if (!CharacterOwner->bPressedJump && CharacterOwner->CanJump()) CharacterOwner->bPressedJump = true;
+	}
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 }
 
@@ -297,9 +327,41 @@ void UAelyraMovementComponent::Face(const FVector& Point, float Duration)
 	FaceUntil = GetWorld()->GetTimeSeconds() + Duration;
 }
 
+bool UAelyraMovementComponent::Gaze(double& Yaw) const
+{
+	const FVector Here = UpdatedComponent->GetComponentLocation();
+	const FAelyraGesture* Act = Combat ? &Combat->Gesture : nullptr;
+	const float Now = Combat ? Combat->ServerTime() : 0.f;
+	if (Act && (Act->Beat == EAelyraBeat::Ready || (Act->Beat == EAelyraBeat::Strike && Now < FMath::Min(Act->End, Act->Strike + GestureHold))))
+	{
+		// Un coup qui suit sa cible la regarde ; les autres gardent la direction annoncée, et l'on peut s'en écarter.
+		const AActor* Goal = Act->Shape == EAelyraShape::Target || Act->Shape == EAelyraShape::Ally ? Act->Goal.Get() : nullptr;
+		FVector To = Goal && Goal != CharacterOwner ? Goal->GetActorLocation() - Here : Act->bPlaced ? FVector(Act->At) - Here : FVector::ZeroVector;
+		if (To.SizeSquared2D() < 400 && Act->bTurned) To = FVector(Act->Way);  // dessus : sa direction ne veut plus rien dire
+		if (To.SizeSquared2D() > .01)
+		{
+			Yaw = To.Rotation().Yaw;
+			return true;
+		}
+	}
+	if (GetWorld()->GetTimeSeconds() < FaceUntil)
+	{
+		Yaw = FaceYaw;
+		return true;
+	}
+	// Une garde ne couvre que devant soi : elle suit le regard.
+	if (!Combat || !CharacterOwner->IsPlayerControlled() || !Combat->HasStatus(EAelyraStatus::Guard)) return false;
+	Yaw = CharacterOwner->GetControlRotation().Yaw;
+	return true;
+}
+
 FRotator UAelyraMovementComponent::ComputeOrientToMovementRotation(const FRotator& CurrentRotation, float DeltaTime, FRotator& DeltaRotation) const
 {
-	if (GetWorld()->GetTimeSeconds() < FaceUntil) return FRotator(CurrentRotation.Pitch, FaceYaw, CurrentRotation.Roll);
+	if (double Yaw = 0; Gaze(Yaw))
+	{
+		DeltaRotation.Yaw = GestureTurn * DeltaTime;  // le moteur tourne d'autant, au plus court
+		return FRotator(CurrentRotation.Pitch, Yaw, CurrentRotation.Roll);
+	}
 	// À terre, étourdi ou déséquilibré, on ne se tourne pas non plus. Une entrave, elle, ne tient que les pieds.
 	if (Gait.Walk <= 0 && Combat && !Combat->HasStatus(EAelyraStatus::Root)) return CurrentRotation;
 	return Super::ComputeOrientToMovementRotation(CurrentRotation, DeltaTime, DeltaRotation);
@@ -342,6 +404,8 @@ void UAelyraMovementComponent::UpdateCharacterStateBeforeMovement(float DeltaSec
 	}
 	Gait.bDodge = false;
 	LungeShare = Gait.LungeTime > 0 && DeltaSeconds > 0 ? FMath::Min(1 - LeadShare, Gait.LungeTime / DeltaSeconds) : 0.f;
+	// Une pente se monte et se descend à la même allure, mesurée le long du sol. Un élan, lui, couvre à plat la distance des règles.
+	bMaintainHorizontalGroundVelocity = LungeShare > 0 || LeadShare > 0;
 }
 
 // Un élan rend la main à l'allure du joueur s'il tient une direction, à l'arrêt sinon.
@@ -351,13 +415,24 @@ void UAelyraMovementComponent::CalcVelocity(float DeltaTime, float Friction, boo
 {
 	// Un élan qui finit au milieu d'un pas n'en couvre que sa part, le reste se fait déjà à la vitesse de sortie : le chemin ne
 	// dépend ni du nombre d'images par seconde, ni d'un temps restant de quelques microsecondes d'un côté et pas de l'autre.
-	if (LeadShare > 0 || LungeShare > 0) Velocity = LeadVelocity * LeadShare + Gait.LungeVelocity * LungeShare + Exit() * (1 - LeadShare - LungeShare);
-	else Super::CalcVelocity(DeltaTime, Friction, bFluid, BrakingDeceleration);
+	if (LeadShare > 0 || LungeShare > 0)
+	{
+		Velocity = LeadVelocity * LeadShare + Gait.LungeVelocity * LungeShare + Exit() * (1 - LeadShare - LungeShare);
+		return;
+	}
+	// Courir a du poids : plus le corps est lancé au-delà du pas, moins il accélère et moins il tourne court. Les premiers mètres et
+	// l'arrêt répondent comme à la marche.
+	const double Top = Gait.Walk * (bSprint ? Gait.Sprint : 1.f), Over = Velocity.Size2D() - Gait.Walk;
+	const float Rush = IsMovingOnGround() && Top > Gait.Walk + 1 ? float(FMath::Clamp(Over / (Top - Gait.Walk), 0., 1.)) : 0.f;
+	const TGuardValue<FVector> Pushed(Acceleration, Acceleration * FMath::Lerp(1.f, SprintPush, Rush));
+	const TGuardValue<float> Grip(BrakingFriction, IsMovingOnGround() ? BrakingFriction : Friction);  // en l'air, lâcher la touche garde l'élan
+	Super::CalcVelocity(DeltaTime, Friction * FMath::Lerp(1.f, SprintGrip, Rush), bFluid, BrakingDeceleration);
 }
 
 void UAelyraMovementComponent::OnMovementUpdated(float DeltaSeconds, const FVector& OldLocation, const FVector& OldVelocity)
 {
 	Super::OnMovementUpdated(DeltaSeconds, OldLocation, OldVelocity);
+	Gait.Ledge = FMath::Max(0.f, Gait.Ledge - DeltaSeconds);
 	if (Gait.LungeTime <= 0) return;
 	Gait.LungeTime -= DeltaSeconds * (1 - LeadShare);
 	if (Gait.LungeTime > 1.e-4f) return;

@@ -7,10 +7,10 @@ THIRD_PARTY_INCLUDES_START
 #include "voice/opus_codec.h"
 THIRD_PARTY_INCLUDES_END
 
-TSharedPtr<FAelyraVoiceLine, ESPMode::ThreadSafe> FAelyraVoiceLine::Make(bool bAlone, TFunction<void(aelyra::voice::Headset&, bool)> Fake)
+TSharedPtr<FAelyraVoiceLine, ESPMode::ThreadSafe> FAelyraVoiceLine::Make(bool bInAlone, TFunction<void(aelyra::voice::Headset&, bool)> Fake)
 {
 	std::unique_ptr<aelyra::voice::Encoder> Made = aelyra::voice::opus_encoder();
-	if (Made) return MakeShareable(new FAelyraVoiceLine(std::move(Made), bAlone, MoveTemp(Fake)));
+	if (Made) return MakeShareable(new FAelyraVoiceLine(std::move(Made), bInAlone, MoveTemp(Fake)));
 	UE_LOG(LogAelyra, Error, TEXT("Voix fermée : la libOpus de ce système est plus ancienne que la 1.1.4, ou ne dit pas son numéro"));
 	return nullptr;
 }

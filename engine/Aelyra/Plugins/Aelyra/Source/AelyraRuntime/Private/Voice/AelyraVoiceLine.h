@@ -20,8 +20,8 @@ class FAelyraVoiceLine final : private aelyra::voice::Host
 public:
 	static constexpr uint64 Frozen = 1500;
 
-	// `bAlone` : s'écouter, sans réseau. `Fake` : pour les essais, appelé à la place du vrai micro. Nul si le codec ne convient pas.
-	static TSharedPtr<FAelyraVoiceLine, ESPMode::ThreadSafe> Make(bool bAlone, TFunction<void(aelyra::voice::Headset&, bool)> Fake = nullptr);
+	// `bInAlone` : s'écouter, sans réseau. `Fake` : pour les essais, appelé à la place du vrai micro. Nul si le codec ne convient pas.
+	static TSharedPtr<FAelyraVoiceLine, ESPMode::ThreadSafe> Make(bool bInAlone, TFunction<void(aelyra::voice::Headset&, bool)> Fake = nullptr);
 	virtual ~FAelyraVoiceLine() override;
 
 	aelyra::voice::Headset Headset;

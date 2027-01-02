@@ -803,6 +803,25 @@ fn un_serveur_de_zone_coupe_garde_sa_place_et_un_mort_la_perd() {
     assert!(w.post().is_none());
 }
 
+/// Son jeu a perdu son serveur de zone et redemande sa place. Son corps y est resté, mais tant que la zone ne l'a pas rendu à
+/// quelqu'un, personne ne parle ni n'écoute depuis là.
+#[test]
+fn qui_attend_de_retrouver_son_corps_n_est_nulle_part() {
+    let mut w = World::open();
+    w.voiced(&[1, 2]);
+    w.party(1, PartyAct::Invite, "c:p2");
+    w.party(2, PartyAct::Accept, "c:p1");
+    assert_eq!((w.say(1, Near), w.say(2, Near)), (vec![2], vec![1]));
+    w.deaf = vec![("z1", "expect")];
+    w.up(1, ClientUp::Enter { who: who(1) });
+    assert_eq!((w.say(1, Near), w.say(2, Near)), (vec![], vec![]));
+    assert_eq!((w.say(1, Party), w.say(2, Party)), (vec![2], vec![1]), "son groupe l'entend partout");
+    let host = w.cut("z1");
+    w.deaf.clear();
+    w.back(host);
+    assert_eq!((w.say(1, Near), w.say(2, Near)), (vec![2], vec![1]), "la zone l'a rattaché");
+}
+
 #[test]
 fn un_groupe_change_pendant_la_coupure_d_une_zone_lui_est_redit() {
     let mut w = World::open();

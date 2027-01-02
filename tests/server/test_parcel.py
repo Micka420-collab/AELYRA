@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from server.licences import accepted
 from server.parcel import ROOT, needs
 
 TRIAL = "tests/server/chaos.py"
@@ -45,6 +46,12 @@ class Parcel(unittest.TestCase):
         text = (ROOT / ".github/workflows/server-validation.yml").read_text("utf-8")
         for folder in {"/".join(f.split("/")[:2]) if f.startswith("tools/") else "server" for f in needs()}:
             self.assertEqual(text.count("      - %s/**\n" % folder), 2, folder)
+
+    def test_une_licence_se_lit_ou_se_refuse(self):
+        for text in ("MIT OR Apache-2.0", "MIT/Apache-2.0", "(MIT OR GPL-3.0) AND ISC", "GPL-3.0 OR (ISC AND MIT)", "Apache-2.0 WITH LLVM-exception"):
+            self.assertTrue(accepted(text), text)
+        for text in ("GPL-3.0", "MIT AND GPL-3.0", "", None, "MIT OR", "(MIT", "MIT)", "GPL-2.0 WITH Classpath-exception-2.0"):
+            self.assertFalse(accepted(text), text)
 
 
 if __name__ == "__main__":

@@ -865,6 +865,51 @@ static void storm(const Library& lib, uint32_t seed, int length, std::map<std::s
     }
 }
 
+// Changer de zone avec un ouvrage sur l'établi : il attend de l'autre côté avec ses matières, et se finit là-bas.
+static void crossing(const Library& lib) {
+    chapter = "ouvrage en voyage";
+    std::string error;
+    for (const bool finished : {false, true}) {  // finir là-bas, ou revenir finir ici
+        Quay here(lib), there(lib, 24, 5, 2);
+        there.realm.leave(there.me);
+        Passage gone;
+        check(there.realm.depart("lune", gone, error), "place libre de l'autre côté : " + error);
+        here.start("r_heal", 10);
+        accepted(here.ask("work.play", {"shape"}), "un premier geste");
+        const Work kept = here.work();
+        const Bag parts = here.holds("m"), bag = here.holds("c");
+        const Craft craft = here.record().craft;
+        check(!parts.empty() && kept.form > 0, "des matières attendent sur la table");
+        here.realm.leave(here.me);
+        Passage trip;
+        check(here.realm.depart("lune", trip, error), "départ : " + error);
+        check(here.holds("m").empty() && here.realm.ledger.audit().empty(), "rien ne reste sur l'établi d'avant, livre juste");
+        Passage thief = trip;
+        thief.items["m:voisin"]["heal_draught"] = 1;
+        check(!there.realm.settle(thief, error) && error == "Passage invalide", "ni une matière posée chez un autre");
+        const auto arrive = [&](Quay& q) {
+            check(q.realm.settle(trip, error), "arrivée : " + error);
+            q.me = q.join("lune", "axe", "Kwang", {}, true, 1);
+            const Work& w = q.work();
+            check(w.recipe == kept.recipe && w.count == kept.count && w.mood == kept.mood && w.next == kept.next && w.last == kept.last && w.hold == kept.hold && w.form == kept.form && w.care == kept.care, "l'ouvrage tel qu'il était");
+            check(q.holds("m") == parts && q.holds("c") == bag, "ses matières aussi, et le sac");
+            check(q.record().craft.made == craft.made && q.record().craft.begun == craft.begun && q.record().craft.day == craft.day, "le métier, et les ouvrages du jour déjà comptés");
+        };
+        arrive(there);
+        if (!finished) {
+            there.realm.leave(there.me);
+            check(there.realm.depart("lune", trip, error) && there.holds("m").empty(), "repart : " + error);
+            arrive(here);
+        }
+        Quay& last = finished ? there : here;
+        accepted(last.at("etabli_ostrelle", "work.play", {"shape"}), "un geste de plus");
+        accepted(last.ask("work.finish"), "poser");
+        const auto made = bag.find("heal_draught");
+        check(last.bag("lune", "heal_draught") >= (made == bag.end() ? 0 : made->second) + 10 && last.holds("m").empty() && last.work().recipe.empty(), "les fioles sont là, la table est vide");
+        check(here.realm.ledger.audit().empty() && there.realm.ledger.audit().empty(), "livre juste des deux côtés");
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     const Tables tables = read_tables(argv[1]);
@@ -879,6 +924,7 @@ int main(int argc, char** argv) {
     wearing(lib);
     opening(lib);
     gestures(lib);
+    crossing(lib);
     grades(lib);
     broken(tables);
     book(lib, tables);

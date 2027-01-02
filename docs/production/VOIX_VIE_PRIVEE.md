@@ -11,11 +11,14 @@ Faire passer la voix de quelqu'un par un serveur est un traitement de données p
 | Le son | Mémoire du relais | Le temps d'une tournée : 10 millisecondes, puis rien. Jamais enregistré, jamais transcrit |
 | Adresse réseau, position, qui entend qui | Mémoire du relais | Le temps de la connexion. Aucun journal ne les écrit |
 | Reçu d'une voix entendue | Le jeu de la personne qui l'a entendue, et lui seul | Deux minutes |
-| Réglages, personnages coupés et bloqués | Le grand livre | Tant que la personne les garde |
-| Signalements | Mémoire du grand livre, sans aucun son | Comptés sur 24 heures, effacés au ménage du jour suivant. La durée de garde d'un dossier relu par l'équipe se décide avant l'ouverture |
+| Réglages, personnages coupés et bloqués | Mémoire du grand livre | Tant que la personne les garde. Un redémarrage du grand livre les efface, et ferme toutes les voix |
+| Signalements, pour la règle des cinq | Mémoire du grand livre, sans aucun son | Comptés sur 24 heures, effacés au ménage du jour suivant |
+| Signalements, pour l'équipe : qui signale, qui est signalé, l'heure et le canal | Un fichier par jour sur la machine du Royaume, `signalements-<jour>.jsonl`, lisible par son seul compte | 30 jours, puis effacé. La durée de garde d'un dossier relu se décide avant l'ouverture |
+| Voix coupée, par la règle ou par l'équipe : le compte sous pseudonyme et l'heure de fin | Un fichier du grand livre, `books.silences`, pour qu'un redémarrage ne rende pas la voix | Jusqu'à la fin de la coupure, 30 jours au plus, puis effacé au ménage suivant |
+| Permis montrés : le compte sous un numéro et l'heure de signature | Mémoire du Royaume | 48 heures, pour qu'un accord retiré ne revienne pas |
 | Âge | Nulle part dans le jeu | Le service des comptes n'en tire qu'un permis, qui nomme des canaux |
 
-Le relais n'écrit aucun fichier. En cas de panne, sa mémoire n'est pas copiée sur le disque. Ses mesures ne nomment personne. Une personne signalée n'apprend jamais par qui.
+Le relais n'écrit aucun fichier. En cas de panne, sa mémoire n'est pas copiée sur le disque. Ses mesures ne nomment personne. Une personne signalée n'apprend jamais par qui, et le relais ne connaît personne par son compte : le Royaume ne lui donne que des numéros, qui changent à chaque redémarrage.
 
 ## Ce que la loi demande, et la réponse du jeu
 
@@ -51,7 +54,7 @@ Rien de tout cela n'existe encore, et rien n'est ouvert au public.
 - [ ] Contrat avec l'hébergeur, dans l'Union européenne (article 28).
 - [ ] Mise en balance écrite de l'intérêt légitime, pour les signalements.
 - [ ] Conditions d'utilisation, règles de modération, et deux points de contact : autorités et joueurs (règlement européen sur les services numériques, articles 11, 12 et 14).
-- [ ] Durées de garde des signalements et des journaux de sécurité.
+- [ ] Durées de garde des signalements (30 jours aujourd'hui) et des journaux de sécurité.
 - [ ] Procédure en cas de fuite : prévenir la CNIL si possible sous 72 heures (article 33).
 - [ ] Procédure pour voir, corriger et effacer ses données.
 - [ ] Manière de prouver l'accord d'un parent, si les moins de 15 ans sont admis.

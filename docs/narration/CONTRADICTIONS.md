@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|
 | 1 | Nom des créatures | GDD, données et prototype : Titans | Récit de Micka : Primordiaux | « Titan » dans la bouche des habitants, « Primordial » dans les vieux textes | Deux valeurs dans `lexicon.json` pour les dialogues |
 | 2 | Récompense des Murmures du quai | Image du journal : 500 or | Départ à 35 ou 40 or, quêtes de 10 à 80 or, maisons de 135 à 300 or | 50 or, avec les deux éclats et le plan de l'image. À 500 or, une seule quête paie n'importe quelle maison | `reward_gold` dans `quests.json` |
-| 3 | Noms des trois héros | Le prototype reprend les noms et les modèles des packs Paragon | `ORIGINALITE.md` demande des personnages propres à AELYRA | Toumandre, Voltebrise et Arpemonde, et un nom inventé pour chaque habitant : voir [NOMS.md](NOMS.md) | Tranché par Micka le 30 décembre 2026. Les identifiants `Kwang`, `Yin` et `Voyageur` ne changent pas |
+| 3 | Noms des trois héros | Le prototype reprend les noms et les modèles des packs Paragon | `ORIGINALITE.md` demande des personnages propres à AELYRA | Toumandre, Voltebrise et Arpemonde, et un nom inventé pour chaque habitant : voir [NOMS.md](NOMS.md) | Tranché par Micka le 30 décembre 2026, en deux temps : des noms inventés, puis « c'est des PNJ, pas des persos de joueurs ». On joue l'un des cinq héros de l'Arène, et l'on suit l'un des trois. Les identifiants `Kwang`, `Yin` et `Voyageur` ne changent pas |
 | 4 | Première année | GDD : quatre livres (Dernier Pas, Cité sans Mémoire, Fièvre, Étoiles Mortes) | Récit : une année sur Oréa et la mémoire | Les quatre livres restent, avec Halmyre et la mémoire comme fil commun. Les livres III et IV, que le GDD laissait à écrire, le sont | `ARC_ANNEE_1.md`, puis les chapitres |
 
 ## Récit
@@ -32,8 +32,8 @@
 
 | # | Sujet | D'un côté | De l'autre | Choix provisoire |
 |---|---|---|---|---|
-| 13 | Origine et voie | GDD et `q_first` : explorateur, artisan ou garde | Prototype et images : trois héros | Deux choix distincts. L'origine colore un dialogue, la voie change des étapes |
-| 14 | Le mot « voie » | L'objectif de `q_first` dit « choisir une voie » pour l'origine | Le prototype l'emploie pour le personnage | Ligne existante laissée telle quelle. À reformuler |
+| 13 | Héros, voie et origine | GDD et `q_first` : explorateur, artisan ou garde | Prototype et images : trois héros. Arène : cinq classes | Trois choix distincts. Le héros donne l'arme et le passé (`founders.json`), la voie dit qui tient la corde et change des étapes, l'origine colore un dialogue |
+| 14 | Le mot « voie » | L'objectif de `q_first` disait « choisir une voie » pour l'origine | Le prototype l'employait pour le personnage | Réglé le 2 janvier 2027. « Voie » ne désigne plus que l'élément, foudre, vent ou marées. L'écran demande « Qui tiendra ta corde ? », et l'objectif de `q_first` est réécrit |
 | 15 | Choix de tout le serveur | GDD : rien d'essentiel ne dépend du nombre de joueurs | Récit : tout le serveur doit participer | Objectif proportionnel aux présents et issue prévue pour un serveur vide |
 | 16 | Date du Treizième Coup | `e_03` le place aux jours 63 à 69 | Il ouvre l'histoire au chapitre un | `q_bell` est jouable dès le début, `e_03` devient sa rediffusion |
 | 17 | Lanternes | `e_06` : nuit des lanternes, jour 153 | Récit : lanternes à la fête des marées, jour 1 | Deux fêtes différentes |

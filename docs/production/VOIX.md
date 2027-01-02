@@ -11,22 +11,24 @@ Le son passe par notre propre relais, choisi par Micka le 30 décembre 2026. Les
 | Règles : qui entend qui, couper, bloquer, signaler | `tools/estate/voice.py`, `design/data/voice.json` | Testé avec limitations |
 | Relais vocal | `server/crates/voice`, `server/crates/voiced` | Testé avec limitations |
 | Places de voix, permis, liens entre personnes | `server/crates/realm/src/voice.rs` | Testé avec limitations |
-| Réglages, sourdines, signalements | `server/ledger` | Testé avec limitations |
+| Réglages, sourdines, signalements, décisions de l'équipe | `server/ledger/voices.py` | Testé avec limitations |
+| Permis et place de voix, dans le lien du jeu | `native/net/client_link` | Testé avec limitations |
 | Micro, codec, chiffrement, écoute, sans Unreal | `native/voice` | Testé avec limitations |
-| Branchement dans Unreal | [`Private/Voice`, `Public/Voice`](#dans-unreal) | Implémenté mais non testé |
-| Lien entre Unreal et le Royaume | [les appels à faire](#ce-quil-reste-à-relier) | Non commencé |
-| Écrans : activation, micro, touches, indicateur | [ce qu'ils doivent montrer](#ce-que-les-écrans-doivent-montrer) | Non commencé |
-| Machine du relais | préparée par la mission Proxmox | Non commencé |
+| Branchement dans Unreal | [`Private/Voice`, `Public/Voice`](#dans-unreal) | Testé avec limitations |
+| Prise réseau d'Unreal vers le Royaume | [les appels à faire](#ce-quil-reste-à-relier) | Non commencé |
+| Touches T, B et Y, volume des voix, signe du micro | `design/interface/tables/reglages.json`, l'affichage en jeu | Implémenté mais non testé |
+| Écrans : activation, choix du micro, qui parle | [ce qu'ils doivent montrer](#ce-que-les-écrans-doivent-montrer) | Non commencé |
+| Machine du relais | [préparée par la mission Proxmox](../../deploy/proxmox/README.md) | Implémenté mais non testé |
 
-« Avec limitations » : tout a tourné sur une seule machine, avec des voix de synthèse et des pannes de réseau simulées. Personne n'a encore parlé à personne. Le code d'Unreal, lui, n'a pas encore été compilé dans Unreal : ses essais n'ont tourné qu'avec un moteur imité, qui a de vrais fils et de vraies prises réseau. Voir [Limites](#limites).
+« Avec limitations » : tout a tourné sur une seule machine, avec des voix de synthèse et des pannes de réseau simulées. Personne n'a encore parlé à personne. Dans Unreal 5.9, la voix se compile et ses cinq essais réussissent sur le poste de développement, avec un micro imité ; les corrections écrites depuis attendent la prochaine compilation. Voir [Limites](#limites).
 
 ## Ce que vit un joueur
 
 - **Rien ne s'ouvre tout seul.** La voix s'active une fois, au niveau 5, dans un écran où rien n'est coché d'avance. Le micro ne s'ouvre ensuite que pendant l'appui sur une touche.
 - **Trois touches, trois cercles** : autour de soi, son groupe, sa guilde. Une seule phrase à la fois.
-- **Autour de soi**, trois portées : murmure à 4 mètres, parole à 16, cri à 34. Un mur laisse passer environ un tiers du son. En lieu sûr, la voix porte un quart de moins et l'on ne crie pas : un cri s'arrête en y entrant.
+- **Autour de soi**, la voix faiblit avec la distance, puis s'éteint : un murmure à 3,6 mètres, une parole à 14, un cri à 30. Un mur laisse passer environ un tiers du son. En lieu sûr, la voix porte un quart de moins et l'on ne crie pas : un cri s'arrête en y entrant.
 - **Douze voix au plus** à la fois : le groupe, puis la guilde, puis les plus fortes autour. Quatre places restent toujours aux voix proches, et un groupe de huit s'entend en entier.
-- **Couper** quelqu'un : je ne l'entends plus, il n'en sait rien. **Bloquer** : plus aucun des deux n'entend l'autre, sur tous les canaux. Les deux sont immédiats, et valent pour tous les personnages de cette personne. Le jeu ne montre que le personnage choisi et ne dit jamais lesquels vont ensemble.
+- **Couper** quelqu'un : je ne l'entends plus, il n'en sait rien. **Bloquer** : plus aucun des deux n'entend l'autre, sur tous les canaux. Les deux sont immédiats, et valent pour tous les personnages de cette personne, même si elle supprime celui qu'on a désigné. Le jeu ne montre que le personnage choisi et ne dit jamais lesquels vont ensemble.
 - **Signaler** une voix entendue il y a moins de deux minutes, sans rien enregistrer : le relais joint à chaque voix un reçu signé, et ce reçu prouve qu'elle a bien été entendue.
 - **Des adversaires** ne s'entendent que si les deux l'ont accepté.
 - Le jeu entier reste jouable sans la voix.
@@ -48,9 +50,9 @@ L'âge se règle à un seul endroit, `minors` dans `design/data/voice.json` : ou
 
 ## Le chemin d'une voix
 
-1. **La touche.** Le jeu ouvre le micro. Le son est découpé en tranches de 20 millisecondes, compressées avec Opus à 24 kb/s. Chaque tranche emporte une copie allégée de la précédente, au cas où celle-ci se perdrait.
-2. **Le départ.** Chaque paquet est chiffré et signé avec une clé propre à cette personne, donnée par le Royaume pour cette connexion. Il part en UDP vers le relais.
-3. **Le relais.** Il vérifie le sceau, le droit de parler, le débit et la forme du son. Toutes les 10 millisecondes, il fait sa tournée : pour chaque personne, les voix auxquelles elle a droit, leur volume, un reçu. La tranche disparaît ensuite. Elle n'a jamais touché un disque.
+1. **La touche.** Le jeu ouvre le micro et prévient aussitôt le relais, qui fait compter les murs : le premier mot n'a pas à attendre. Le son est découpé en tranches de 20 millisecondes, compressées avec Opus à 24 kb/s. Chaque tranche emporte une copie allégée de la précédente, au cas où celle-ci se perdrait.
+2. **Le départ.** Chaque paquet est chiffré et signé avec une clé propre à cette personne, donnée par le Royaume pour cette connexion. Il part en UDP vers le relais. Toutes les cinq secondes, le relais fait prouver au jeu que son adresse est toujours la sienne ; après quinze secondes sans preuve, il n'y envoie plus rien.
+3. **Le relais.** Il vérifie le sceau, le droit de parler, le débit et la forme du son. Toutes les 10 millisecondes, il fait sa tournée : pour chaque personne, les voix auxquelles elle a droit, leur volume, un reçu. Ce qu'il ne sait pas encore, comme un mur pas encore compté, vaut un silence. La tranche disparaît ensuite. Elle n'a jamais touché un disque.
 4. **L'arrivée.** Le jeu remet chaque voix dans l'ordre et au bon rythme, malgré les retards et les pertes, puis mêle toutes les voix. Il choisit le côté d'où vient le son, d'après la place du personnage.
 
 Le son n'est pas chiffré de bout en bout : le relais peut lire ce qu'il transporte. C'est le prix d'un serveur qui décide à qui va chaque voix. Il faut donc écrire « chiffré pendant le transport », jamais « de bout en bout ».
@@ -89,6 +91,9 @@ La règle : sans personne pour dire qui bloque qui, on se tait.
 |---|---|---|
 | Le Royaume ne répond plus | Le relais ferme toutes les places, au plus tard après 8 secondes | Chaque jeu se reconnecte, montre son permis, reçoit une place neuve |
 | Le relais s'arrête | Le jeu affiche la voix comme indisponible. Le reste du jeu continue | Le Royaume donne une place et une clé neuves à chacun, sans rien demander au joueur |
+| La connexion du jeu tombe | Le lien ferme le micro lui-même, sans attendre qu'un écran y pense | Le jeu remontre son permis, reçoit une place neuve |
+| Le grand livre ne répond plus | On s'entend comme avant, avec les sourdines et les blocages déjà connus. Couper, bloquer et signaler repartent tout seuls à son retour | Immédiat |
+| Le grand livre redémarre | Réglages, sourdines et blocages ne vivent qu'en mémoire : chaque voix se ferme. Une voix coupée par l'équipe le reste | Quand la personne rouvre sa voix |
 | Un serveur de zone tombe | Plus de position après 2 secondes : les voix proches se taisent. Groupe et guilde continuent | À l'arrivée dans la nouvelle zone |
 | Le joueur change de réseau | Un aller-retour pour prouver sa nouvelle adresse. L'ancienne ne reçoit plus rien | Immédiat |
 | Des paquets se perdent | La tranche perdue se refait d'après la copie que porte la suivante, sinon elle est devinée | Continu |
@@ -96,6 +101,8 @@ La règle : sans personne pour dire qui bloque qui, on se tait.
 | Le jeu se fige | Plus rien à l'écran ne dit que le micro est ouvert : il se ferme après une seconde et demie | Au prochain appui |
 
 Le micro ne se rouvre jamais tout seul après une panne. Une clé ne sert que pendant une vie du relais.
+
+Un permis vaut 48 heures au plus. Renouvelé, il prolonge la place sans couper une phrase ; un permis remplacé ne revient pas. Un accord retiré, par un parent par exemple, prend effet dès que le jeu montre le permis suivant, et au plus tard à la fin de l'ancien.
 
 Un reçu de signalement ne survit pas à un redémarrage du Royaume, qui tient la clé. Il survit à celui du relais.
 
@@ -117,12 +124,13 @@ Le micro, le réseau et le son ont chacun leur fil : ouvrir une carte son ou che
 
 ### Ce qu'il reste à relier
 
-Sans ces appels, la voix reste fermée et se dit indisponible.
+Sans ces appels, la voix reste fermée et se dit indisponible. Le lien du jeu, `native/net/client_link`, fait déjà le reste : il montre le permis dès qu'un personnage joue, le remontre après une coupure, et ferme la voix quand la liaison tombe.
 
 | Quand | Appeler |
 |---|---|
-| Le Royaume donne sa place au joueur (`voice`) | `UAelyraVoiceSubsystem::Open(place, clé, adresse, port)`. La même place, redite, ne change rien |
-| Il la retire (`voiceless`), ou le joueur revient à l'accueil | `UAelyraVoiceSubsystem::Close(motif)` |
+| Le service des comptes donne le passeport, puis à chaque renouvellement | `ClientLink::voice(maintenant, permis)`, avec le permis donné en même temps |
+| Le lien annonce `Event::Voice` | `UAelyraVoiceSubsystem::Open(e.n, e.key, e.address, e.port)`. La même place, redite, ne change rien |
+| Il annonce `Event::Voiceless` | `UAelyraVoiceSubsystem::Close(motif)`, avec le motif du lien, `e.off` |
 | Le joueur signale une voix | `UAelyraVoiceSubsystem::Receipt(c:…)` rend l'heure, le canal et le reçu à joindre à `voice.report` |
 | La zone reçoit ou perd sa place | `UAelyraVoicePost::Open`, `Close` |
 | Une personne arrive, change d'époque, ouvre ou ferme sa voix | `UAelyraVoicePost::Follow(corps, c:…, époque, voix ouverte)` |
@@ -209,15 +217,18 @@ Le compte sans permis ne lit qu'une phrase, sans motif : « La voix n'est pas di
 
 ## Modération
 
-Cinq personnes sans lien entre elles signalent la même voix en un jour : une heure de silence autour d'elle, puis une personne de l'équipe relit. Son groupe et sa guilde l'entendent toujours : des inconnus n'y décident rien. Plusieurs signalements venus d'un même groupe ou d'une même guilde n'en font qu'un.
+Cinq personnes sans lien entre elles signalent la même voix en un jour : une heure de silence autour d'elle, puis une personne de l'équipe relit. Son groupe et sa guilde l'entendent toujours : des inconnus n'y décident rien. Plusieurs signalements venus d'un même groupe ou d'une même guilde n'en font qu'un, et des signalements déjà relus ne comptent plus.
+
+Chaque signalement accepté s'écrit sur la machine du Royaume, dans `signalements-<jour>.jsonl` : qui signale, qui est signalé, l'heure et le canal. Jamais un son. Le grand livre le redit après chaque panne, tant que personne n'a tranché et pendant un jour au plus ; si le Royaume a redémarré entre-temps, la même ligne peut y être deux fois. La personne qui signale n'apprend jamais qu'elle était la cinquième.
 
 L'équipe décide par la porte d'administration du Royaume, joignable depuis la machine seulement :
 
 ```
-curl -X POST http://127.0.0.1:<admin>/voix -d '{"who": "c:…", "hours": 24}'
+curl -X POST -H "Authorization: Bearer $(cat cles/admin.key)" http://127.0.0.1:<admin>/ordre \
+  -d '{"command": "voice.decide", "args": ["c:…", 24]}'
 ```
 
-De 0 heure, qui rend la voix, à 720. Le relais n'a pas de copie du son : l'équipe juge sur les signalements, pas sur un enregistrement.
+De 0 heure, qui rend la voix, à 720. La réponse est « fait » une fois la décision prise, sinon la raison. Elle vaut pour tous les personnages de cette personne, même si celui qu'on désigne est supprimé, et un redémarrage ne l'efface pas : `books.silences`, dans le dossier de clés du grand livre, garde les comptes sous pseudonyme et l'heure de fin, rien d'autre. L'équipe n'a pas de copie du son : elle juge sur les signalements, pas sur un enregistrement.
 
 ## Faire tourner le relais
 
@@ -266,7 +277,12 @@ De la bouche à l'oreille, avec tous les vrais programmes : 65 ms sur une seule 
 - Couper ou bloquer fait taire tous les personnages d'une personne. Qui bloque l'un d'eux peut donc deviner, en croisant un autre, qu'ils vont ensemble. L'inverse laisserait revenir quelqu'un de bloqué en changeant de personnage.
 - Ni réduction de bruit ni annulation d'écho : au casque, aucun écho ; sur haut-parleurs, la touche maintenue limite les dégâts.
 - Pas de transcription. Elle aiderait les joueurs sourds ou malentendants ; `voice.json` ne la prévoit que sur leur propre machine.
-- Rien n'est compilé dans Unreal, et les touches T, B et Y n'y ont pas encore d'essai automatique.
+- Personne n'a encore entendu la voix dans un vrai casque, et les touches T, B et Y n'ont pas d'essai automatique dans Unreal.
+- Les réglages, sourdines et blocages s'oublient quand le grand livre redémarre, comme le reste des joueurs tant que la sauvegarde n'est pas en place. Toutes les voix se ferment alors, pour que personne n'entende quelqu'un qu'il avait bloqué.
+- Un Royaume redémarré ne sait plus quels permis ont été remplacés : un ancien permis encore valable pourrait resservir jusqu'à sa fin. Plus le service des comptes les signera courts, moins cela durera.
+- Le relais choisit qui reçoit une voix et à quel volume. Mais c'est le jeu du joueur qui règle le son : le volume n'est garanti que dans un jeu non modifié.
+- On signale une voix avec le personnage qui l'a entendue, pas avec un autre du même compte.
+- Quitter le jeu attend la fin d'une recherche d'adresse en cours, et cesser de « s'écouter » attend la carte son.
 - Le temps d'ouverture d'un vrai micro n'est pas mesuré. Un casque sans fil change souvent de mode à ce moment-là, et le premier mot peut se perdre : l'écran dit quand parler.
 - Un objet du décor fait d'un seul morceau compte pour un seul mur, même s'il a plusieurs parois.
 - `native/voice` demande libopus 1.1.4 au moins et refuse de démarrer avec une version plus ancienne, à cause d'[une lecture hors limites corrigée dans celle-ci](https://opus-codec.org/release/stable/2017/01/20/libopus-1_1_4.html). Unreal 5.9 fournit la 1.3.1 pour Windows 64 bits ; elle ne dit pas son numéro, et le plugin la reconnaît à son dossier. Pour Linux, Mac, Android et Windows ARM, il en est resté à la 1.1 : la voix y reste fermée tant qu'une version plus récente n'y est pas ajoutée.
@@ -274,14 +290,18 @@ De la bouche à l'oreille, avec tous les vrais programmes : 65 ms sur une seule 
 ## Vérifier
 
 ```
-# Le client : 18, 10 et 11 essais
+# Le côté jeu : micro, chiffrement, codec, écoute, casque
 make -C native/voice -j4 essais
 
-# Le relais, ses attaques, les places au Royaume
-cd server && cargo test --locked -p aelyra-voice -p aelyra-voiced && cargo test --locked -p aelyra-realm --test voix
+# Le lien du jeu avec le Royaume, permis et place de voix compris
+make -C native/net -j4 check
+
+# Le relais, ses attaques, les places au Royaume, puis le grand livre
+(cd server && cargo test --locked -p aelyra-voice -p aelyra-voiced -p aelyra-realm)
+python3 -m unittest tests.server.test_voices
 
 # La chaîne entière, de la touche au casque
-cargo build --release --locked -p aelyra-realmd -p aelyra-voiced -p aelyra-voice -p aelyra-storm --bins --examples && cd ..
+(cd server && cargo build --release --locked -p aelyra-realmd -p aelyra-voiced -p aelyra-voice -p aelyra-storm --bins --examples)
 make -C native/host -j4 && make -C native/voice -j4
 python3 -m unittest tests.voice.test_native tests.voice.test_parity
 python3 -m unittest -v tests.voice.test_whole
@@ -291,4 +311,4 @@ server/target/release/aelyra-storm 1 30 120
 python3 -m tests.voice.load place
 ```
 
-Il faut Rust, un compilateur C++17, `libopus-dev` et Python 3.12. Tout cela tourne à chaque changement dans `.github/workflows/voice-validation.yml`.
+Il faut Rust, un compilateur C++17, `libopus-dev` et Python 3.12. GitHub le refait à chaque changement : le côté jeu et la chaîne entière dans `voice-validation.yml`, le relais, le Royaume et le grand livre dans `server-validation.yml`.

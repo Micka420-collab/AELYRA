@@ -1,6 +1,7 @@
 """Le grand livre en service : chaque chose une seule fois, rien de travers, rien qui grossit sans fin."""
 import random
 import unittest
+from unittest import mock
 
 from server.ledger.books import COMMANDS, FACTS
 from server.ledger.views import VIEWS
@@ -129,9 +130,25 @@ class Pay(unittest.TestCase):
         self.assertEqual(d.good(d.fact(A, "slain", "ash_maw", "0:z1:abc:77", id="0:f:z9:zzz:1"))["gold"], 0, "même créature, dite par un autre serveur")
         self.assertEqual((d.w.gold[A], d.w.gold[B]), tuple(got))
 
+    def test_une_vieille_bete_paie_son_age(self):
+        """L'apparence et l'âge que la zone a tirés changent l'or et le butin, comme dans le moteur de zone ; un âge inventé ne paie rien."""
+        d, ref = self.d, self.d.b.x.ledger.ref
+        kinds = {c: f["variants"] for c, f in ref.creature_combat.items() if f["variants"] and not f["boss"] and c in RULES.creatures}
+        creature = sorted(kinds)[0]
+        paid = {}
+        for n, (variant, age) in enumerate([("base", "adult"), ("base", "young"), ("base", "elder"), (kinds[creature][0]["id"], "adult")]):
+            want = d.b.x.ledger.bonus(creature, variant, age)
+            with mock.patch.object(d.b.x.ledger, "claim", wraps=d.b.x.ledger.claim) as claim:
+                paid[age] = d.good(d.fact(A, "slain", creature, "0:z1:abc:%d" % (100 + n), variant, age))
+            self.assertEqual(claim.call_args.args[-2:], want, (variant, age))
+        for wrong in (("base", "éternelle"), ("dorée", "adult")):
+            self.assertEqual(d.fact(A, "slain", creature, "0:z1:abc:200", *wrong)[2], "Créature inconnue")
+        d.wait(hours=49)
+        self.assertEqual(d.fact(A, "slain", creature, "0:z1:abc:300")[2], "Créature sans date valable", "une créature d'avant-hier ne se paie plus")
+
     def test_un_combat_use_et_occupe(self):
         d, hunt = self.d, self.d.game.hunt
-        d.good(d.fact(A, "slain", "ash_maw", "0:z1:abc:1", 36.0))
+        d.good(d.fact(A, "slain", "ash_maw", "0:z1:abc:1", "base", "adult", 36.0))
         self.assertAlmostEqual(hunt.worn[A], .01, msg="la durée dite par la zone")
         d.good(d.fact(B, "slain", "ash_maw", "0:z1:abc:1"))
         self.assertAlmostEqual(hunt.worn[B], hunt.fix["kill_s"] / 3600, msg="sinon la durée habituelle")
@@ -623,6 +640,9 @@ class Guard(unittest.TestCase):
 
     def test_memoire_bornee(self):
         """Soixante jours d'activité : ce qui ne sert plus s'oublie."""
+        small = mock.patch("server.ledger.books.MAX_ROWS", 400)
+        small.start()
+        self.addCleanup(small.stop)
         d = Desk()
         d.join(A, B, level=40, zone="memory_gallery")
         sizes = []
@@ -639,6 +659,31 @@ class Guard(unittest.TestCase):
             sizes.append((len(d.b.x.ledger.claims), sum(map(len, d.b.noted.values())), len(d.b.x.runs), sum(len(k) for a in d.w.done.values() for k in a.values()), len(d.w.log)))
         self.assertTrue(all(late <= early * 1.2 + 5 for early, late in zip(sizes[34], sizes[59])), (sizes[34], sizes[59]))
         self.assertEqual((d.b.stopped, d.b.count["errors"]), ("", 0))
+
+    def test_journal_borne(self):
+        """Une journée chargée, sans attendre la nuit : les vieilles lignes partent par morceaux scellés, et rien d'autre ne change."""
+        d = Desk()
+        d.join(A, gold=10 ** 6)
+        with mock.patch("server.ledger.books.SEAL_ROWS", 20), mock.patch("server.ledger.books.MAX_ROWS", 200):
+            longest, first = 0, d.w.log[0]
+            for n in range(900):
+                self.assertTrue(d.act(A, "bank.deposit" if n % 3 else "bank.withdraw", 1)[0] or n == 0)
+                if n % 10 == 0:
+                    d.wait(seconds=1)
+                longest = max(longest, len(d.w.log))
+        self.assertLessEqual(longest, 200 + 20 + 10)
+        self.assertLessEqual(max(b - a for (a, _), (b, _) in zip(d.w.seals, d.w.seals[1:])), 30, "un sceau couvre peu de lignes : le relire prend un instant")
+        self.assertNotIn(first, d.w.log)
+        self.assertEqual(len(d.ask(A, "bank")[1]["moves"]), 50, "le relevé reste entier")
+        kept = [row for kind, row in d.logs if kind == "archive"]
+        self.assertGreater(len(kept), 3)
+        for _ in range(40):
+            d.wait(seconds=2)
+        self.assertEqual((d.b.stopped, d.b.count["errors"]), ("", 0), "le journal raccourci se prouve encore")
+        d.w.log[3] = (*d.w.log[3][:-1], "autre")
+        for _ in range(40):
+            d.wait(seconds=2)
+        self.assertIn("journal modifié", d.b.stopped)
 
     def test_demandes_absurdes(self):
         """Des milliers de demandes au hasard : refusées avec une phrase, ou faites. Aucune panne, aucun objet doublé."""

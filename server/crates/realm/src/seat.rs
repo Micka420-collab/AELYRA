@@ -150,7 +150,6 @@ impl Realm {
         if let Some(s) = self.scenes.get_mut(&scene) {
             s.people.insert(who.to_owned());
         }
-        self.retune(who);
         self.send_expect(who);
     }
     /// Un nouveau ticket pour le même séjour. Son numéro ne change pas : tout ce que la zone dira encore de ce corps, ses faits,
