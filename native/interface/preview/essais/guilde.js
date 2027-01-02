@@ -71,7 +71,7 @@ export default {
       if (voix === qui || !v.active[voix] || !v.parle[voix] || !v.place[voix] || !v.place[qui] || h < (v.silence[voix] || 0)) return rien;
       if (v.coupes[qui]?.includes(voix) || v.bloques[qui]?.includes(voix) || v.bloques[voix]?.includes(qui)) return rien;
       const [ia, xa, ya] = v.place[voix], [ib, xb, yb] = v.place[qui], [mode, depuis] = v.parle[voix], m = r.modes.find(x => x.id === mode), k = r.zone_mult[this.risque(voix)];
-      if (ia !== ib || (this.adverses(jeu, voix, qui) && !(v.adversaires[voix] && v.adversaires[qui])) || (m.max_s && h - depuis > m.max_s)) return rien;
+      if (ia !== ib || (this.adverses(jeu, voix, qui) && !(v.adversaires[voix] && v.adversaires[qui])) || (m.max_s && (h - depuis > m.max_s || !r.shout_zones.includes(this.risque(voix))))) return rien;   // un cri s'arrête en entrant dans un lieu sûr
       const loin = ((xa - xb) ** 2 + (ya - yb) ** 2) ** .5, portee = m.range_m * k, plein = m.full_m * k;
       return loin >= portee ? rien : [Math.round(Math.min(1, (portee - loin) / (portee - plein)) ** 2 * 1e4) / 1e4, loin];
     };
