@@ -666,7 +666,10 @@ class Atelier:
         R, E = self.drape.pend(R, b, _jambes, boucle_, v, g.get("assis"))
         A, B, r, _, _ = _jambes(self.rep, GABARITS[self.rep.car.nom]["pantalon"], R, self.rep.place(R, b))
         R = self.rep.torsions(self.contacts.bras(R, b, boucle_, self.drape.surface(R, E, b), (A, B, r)))
-        marques = {"siege": g["assis"], "bord": round(self.drape.bord(self.rep.place(R, b), b, g["assis"]), 1)} if g.get("assis") else {}
+        marques = {}
+        if g.get("assis"):                                     # de quoi poser la personne sur un vrai banc, et l'y asseoir sans que ses pieds bougent
+            P = self.rep.place(R, b)
+            marques = {"siege": g["assis"], "bord": round(self.drape.bord(P, b, g["assis"]), 1), "pieds": round(-float(P[:, [RANG["foot_l"], RANG["foot_r"]], 1].mean()), 1)}
         return Clip(g["nom"], R, b, boucle_, v, g["prise"], marques, E)
 
     def _ecart(self, g):
