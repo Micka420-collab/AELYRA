@@ -694,6 +694,7 @@ bool FAelyraPadTest::RunTest(const FString&)
 	Hands.Tap(Board, TEXT("vue"));
 	TestTrue(*FString::Printf(TEXT("la vue passe aux yeux du personnage (de %.0f à %.0f cm)"), Behind, Lens()), Hero->SeesFromEyes() && Lens() < 100 && Behind > 150);
 	Hands.Tap(Board, TEXT("vue"));
+	Hands.Pass(.5f);                                 // elle recule sans sauter
 	TestTrue(*FString::Printf(TEXT("et revient à l'épaule (%.0f cm)"), Lens()), !Hero->SeesFromEyes() && Lens() > 150);
 
 	// Parler, suivre, répondre, puis se servir du coffre.

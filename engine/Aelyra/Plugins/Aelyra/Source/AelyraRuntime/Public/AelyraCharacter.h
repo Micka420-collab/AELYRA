@@ -4,7 +4,7 @@
 #include "AelyraCharacter.generated.h"
 
 class UCameraComponent;
-class USpringArmComponent;
+class UAelyraCameraArm;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAelyraLookSignature);
 
@@ -24,6 +24,8 @@ public:
 	// De l'épaule aux yeux du personnage, et retour. Chez ce joueur seulement : les autres et le serveur n'en savent rien.
 	void SwitchView();
 	bool SeesFromEyes() const { return bEyes; }
+	void Veil(bool bOn);                  // son propre corps ne lui cache pas la vue ; les autres le voient toujours
+	UFUNCTION(BlueprintPure, Category = "Aelyra") UAelyraCameraArm* GetArm() const { return Arm; }
 
 	// Héros, école et apparence, chez tous ceux qui voient ce personnage. Ils arrivent ensemble, et `OnLook` ne sonne qu'une fois.
 	UPROPERTY(ReplicatedUsing = OnRep_Guise, BlueprintReadOnly, Category = "Aelyra") FAelyraGuise Guise;
@@ -32,7 +34,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Aelyra") TObjectPtr<USpringArmComponent> Arm;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Aelyra") TObjectPtr<UAelyraCameraArm> Arm;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Aelyra") TObjectPtr<UCameraComponent> Camera;
 
 	virtual void BeginPlay() override;
@@ -41,5 +43,5 @@ private:
 	UFUNCTION() void OnRep_Guise();
 	UFUNCTION() void Recognize();         // serveur : relit la fiche de la zone après une entrée ou un changement d'école
 	void Quit();
-	bool bEyes = false;
+	bool bEyes = false, bVeiled = false;
 };

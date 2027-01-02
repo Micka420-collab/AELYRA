@@ -1,5 +1,6 @@
 #include "AelyraCharacter.h"
 
+#include "AelyraCameraArm.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraNative.h"
 #include "AelyraProfileComponent.h"
@@ -9,7 +10,6 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/PlayerState.h"
-#include "GameFramework/SpringArmComponent.h"
 #include "Net/Core/PushModel/PushModel.h"
 #include "Net/UnrealNetwork.h"
 
@@ -23,7 +23,7 @@ AAelyraCharacter::AAelyraCharacter(const FObjectInitializer& Init) : Super(Init)
 {
 	GetCapsuleComponent()->InitCapsuleSize(35, 90);
 	GetMesh()->SetRelativeLocation(FVector(0, 0, -90));
-	Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Arm"));
+	Arm = CreateDefaultSubobject<UAelyraCameraArm>(TEXT("Arm"));
 	Arm->SetupAttachment(RootComponent);
 	Arm->TargetArmLength = Shoulder;
 	Arm->SocketOffset = Aside;
@@ -71,11 +71,15 @@ void AAelyraCharacter::OnRep_Guise()
 void AAelyraCharacter::SwitchView()
 {
 	bEyes = !bEyes;
-	Arm->TargetArmLength = bEyes ? 0 : Shoulder;
-	Arm->SocketOffset = bEyes ? FVector::ZeroVector : Aside;
-	Arm->SetRelativeLocation(FVector(0, 0, bEyes ? BaseEyeHeight : 0));
-	// Vu de l'intérieur, son propre corps boucherait la vue. Son ombre et ce que voient les autres ne changent pas.
-	for (UPrimitiveComponent* Part : TInlineComponentArray<UPrimitiveComponent*>(this)) Part->SetOwnerNoSee(bEyes);
+	Arm->SetEyes(bEyes);
+}
+
+// Vu de l'intérieur, son propre corps boucherait la vue. Son ombre et ce que voient les autres ne changent pas.
+void AAelyraCharacter::Veil(bool bOn)
+{
+	if (bVeiled == bOn) return;
+	bVeiled = bOn;
+	for (UPrimitiveComponent* Part : TInlineComponentArray<UPrimitiveComponent*>(this)) Part->SetOwnerNoSee(bOn);
 }
 
 void AAelyraCharacter::PossessedBy(AController* NewController)
