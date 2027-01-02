@@ -23,6 +23,7 @@ struct FAelyraEcranPicture
 	FLinearColor Tint = FLinearColor::White;
 	float Part = 1;                                              // une jauge ne montre que sa part gauche
 	FVector2D Wanted = FVector2D::ZeroVector;                    // taille souhaitée : un fond étiré ne doit rien élargir
+	float Ring = 0;                                              // contraste renforcé : trait blanc à cette distance du bord
 };
 
 UCLASS(NotBlueprintable)
@@ -61,6 +62,7 @@ public:
 
 	void Write(const FString& Text);                             // écrit par l'écran : n'est pas une saisie
 	void SetColor(const FLinearColor& Fresh);
+	void SetFont(const FSlateFontInfo& Fresh);
 	void Edit();                                                 // donne le clavier au champ, texte choisi
 	bool IsEditing() const;
 

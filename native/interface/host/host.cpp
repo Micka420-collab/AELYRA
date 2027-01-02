@@ -18,6 +18,12 @@ const Fixture* goal(const Library& rules, const std::string& step, const std::st
     return found;
 }
 
+// Zones où mourir coûte le sac et l'équipement porté : « full_loot » dans design/world_rules.json.
+bool full_loot(const Library& rules, const std::string& zone) {
+    const auto it = rules.zones.find(zone);
+    return it != rules.zones.end() && (it->second.risk == "frontier_pve" || it->second.risk == "opt_in_pvp");
+}
+
 void add(std::vector<QuestReward>& to, const std::vector<std::string>& items) {
     for (auto& id : items) {
         auto same = std::find_if(to.begin(), to.end(), [&](const QuestReward& r) { return r.item == id; });
@@ -56,7 +62,8 @@ std::vector<QuestRow> quest_rows(const Library& rules, const StoryState& state, 
             else if (q.state == QuestState::Done)
                 for (auto& s : quest->steps) if (StoryBook::matches(s.when, state, world)) { q.zone = s.zone; q.npc = quest->npc; }
             if (!r.objective.empty()) q.steps.push_back({r.objective, r.count, std::max(1, total), false});
-            q.risk = r.risk_notice;
+            q.risk = q.state != QuestState::Done && (r.risk_notice || full_loot(rules, q.zone));
+            q.unsure = q.state == QuestState::Done && std::any_of(quest->reward_variants.begin(), quest->reward_variants.end(), [](const StoryVariant& v) { return v.when.keys.count("voie"); });
             add(q.rewards, r.reward_items);
             add(q.rewards, r.bonus_items);
             q.gold = r.reward_gold;

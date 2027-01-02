@@ -33,6 +33,7 @@ function montrer() {
   for (let tour = 0; tour < 8; tour++) {                    // une réponse peut entraîner un nouvel affichage
     const r = moteur.poll();
     ecran.apply(r.changes);
+    if (r.scene !== undefined) essai.scene?.(jeu, r.scene);   // ce que l'écran montre du monde, quand cela change
     for (const c of r.cues) signal(c);
     if (r.edit) { const c = ecran.named.get(r.edit); c?.focus(); c?.select(); }
     if (r.closing) { ecran.root.classList.add("absent"); ouvert = false; $("etat").textContent = `Écran fermé. Touche l’image ou appuie sur ${essai.touche.slice(3)} pour le rouvrir.`; return; }

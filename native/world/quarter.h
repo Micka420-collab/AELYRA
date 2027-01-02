@@ -47,7 +47,7 @@ struct Quarter {
 struct UpperCity {
     std::vector<HouseStyle> styles;
     std::vector<Quarter> quarters;
-    bool load(const Json& table, const Recipe& recipe, std::string& error);
+    bool load(const Json& table, const Json& flora, const Recipe& recipe, std::string& error);
 };
 
 }  // namespace aelyra::world

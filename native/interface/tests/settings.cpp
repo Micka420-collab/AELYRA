@@ -264,6 +264,7 @@ void keys(const Case& c) {
     check(h.s.capturing() && h.listening == "clavier" && on(h.s, "Capture"), "Entrée écoute la prochaine touche");
     h.hear("Gamepad_FaceButton_Bottom");
     check(h.s.capturing() && style(h.s, "Capture_Avis") == "Refus", "un bouton de manette ne va pas au clavier");
+    check(on(h.s, "Aide_00") && text(h.s, "Aide_00_Texte") == "Annuler", "au clavier, B et Échap annulent, et l'aide du bas le dit");
     h.hear("Inconnue");
     check(h.s.capturing(), "une touche sans nom est refusée, l'écoute continue");
     h.act(Act::Down);
@@ -311,6 +312,7 @@ void keys(const Case& c) {
     h.show("bouton.sauter");
     h.act(Act::Accept);
     check(h.listening == "manette", "la colonne de droite écoute la manette");
+    check(!on(h.s, "Aide_00"), "B peut être le nouveau bouton : l'aide du bas ne promet pas qu'il annule");
     h.hear("K");
     check(h.s.capturing(), "une touche du clavier ne va pas à la manette");
     h.hear("Gamepad_LeftTrigger");
@@ -346,6 +348,45 @@ void keys(const Case& c) {
     d.s.values(d.live);
     d.show("touche.carte");
     check(text(d.s, "Fiche_Alerte").find("Journal") != std::string::npos && d.since().empty(), "deux actions sur une touche : signalé, rien de changé");
+}
+
+// Ce que le jeu ne sait pas encore faire se voit, avec sa raison, et rien ne part.
+void closed(const Case& c) {
+    Host h(c, "reference");
+    const std::string later = "Pas encore possible dans cette version du jeu";
+    Machine m;
+    m.native = "2560x1440"; m.screens = {"1920x1080", "2560x1440"}; m.pad = true;
+    for (const char* k : {"son_musique", "ombres", "touche.carte", "bouton.sauter"}) m.impossible[k][""] = later;
+    h.s.machine(m);
+    h.s.refresh();
+    auto stays = [&](const std::string& key, const std::string& when) {
+        check(h.since().empty() && !h.s.capturing() && !h.s.dialog().open && text(h.s, "Fiche_Alerte") == later, "fermé, " + when + " : " + key);
+    };
+    h.show("son_musique");
+    for (Act a : {Act::Left, Act::Right, Act::Alt1}) { h.act(a); stays("son_musique", "touche"); }
+    check(!h.s.slide("OptionGBarre_01", 2) && h.s.slide("OptionGBarre_01", 0.5), "la réglette répond");
+    h.pump();
+    stays("son_musique", "réglette");
+    h.act(Act::Up);
+    h.s.cues();
+    for (double part : {0.2, 0.3, 0.4, 0.5}) h.s.slide("OptionGBarre_01", part);
+    check(h.s.cues() == std::vector<std::string>{"Refuser"}, "une réglette fermée ne refuse qu'une fois pendant que la souris glisse");
+    stays("son_musique", "souris qui glisse");
+    check(on(h.s, "Avis") && text(h.s, "OptionG_01_Mesure") == text(h.s, "OptionG_00_Mesure"), "la raison se lit et la valeur ne bouge pas");
+    for (const char* k : {"touche.carte", "bouton.sauter"}) {
+        h.show(k);
+        for (Act a : {Act::Accept, Act::Alt3, Act::Alt1}) { h.act(a); stays(k, "touche"); }
+    }
+    h.show("touche.potion");
+    h.act(Act::Accept);
+    h.hear("N");
+    check(h.kept["touche.potion"] == "N" && !h.s.dialog().open, "une action fermée ne garde pas sa touche pour elle");
+    h.show("touche.carte");
+    check(text(h.s, "Fiche_Alerte") == later, "ni ne se dit en conflit");
+    h.show("profil");
+    h.click("Profil_04");
+    check(h.kept["profil"] == "4" && h.kept["ombres"] == "2" && h.kept["effets"] == "4" && text(h.s, "Profil_04_Etat") == "Choisi", "un profil laisse un détail fermé où il est");
+    check(h.s.feed("machine", json(R"({"native":"1920x1080","impossible":{"touche.carte":{"":"Non."}}})")) && !h.s.feed("machine", json(R"({"native":"1920x1080","impossible":{"touche.rien":{"":"Non."}}})")), "une touche peut être fermée, une action inconnue non");
 }
 
 void restore(const Case& c) {
@@ -425,6 +466,7 @@ void settings(const Case& c) {
     trials(c);
     values(c);
     keys(c);
+    closed(c);
     restore(c);
     refusals(c);
 
