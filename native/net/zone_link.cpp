@@ -582,8 +582,7 @@ void ZoneLink::left(uint64_t now, const std::string& who, std::string state) {
     auto it = people_.find(who);
     if (it == people_.end() || it->second.life != Body::Playing || !it->second.ordered) return;
     Body& b = it->second;
-    if (state.size() <= kState) write(b, std::move(state));
-    else signal(who, "state", 1, "dossier trop gros, dernière copie gardée");
+    write(who, b, std::move(state));
     tear(b);  // un ticket resté en poche n'ouvre plus rien : le corps n'est plus ici
     b.life = Body::Frozen;
     b.ordered = false;
@@ -610,10 +609,15 @@ void ZoneLink::stays(uint64_t now, const std::string& who, const std::string& wh
 }
 
 // Une copie est datée par la place où elle est écrite : aucune autre main ne peut en écrire de plus récente sous cette place.
-void ZoneLink::write(Body& b, std::string state) {
+bool ZoneLink::write(const std::string& who, Body& b, std::string state) {
+    if (state.size() > kState || (state.empty() && !b.dossier.state.empty())) {
+        signal(who, "state", 1, state.empty() ? "dossier vide, dernière copie gardée" : "dossier trop gros, dernière copie gardée");
+        return false;
+    }
     b.dossier.rev = b.dossier.epoch == b.epoch ? b.dossier.rev + 1 : 1;
     b.dossier.epoch = b.epoch;
     b.dossier.state = std::move(state);
+    return true;
 }
 
 // ---------------------------------------------------------------- faits
@@ -699,8 +703,7 @@ void ZoneLink::on(uint64_t now, const zone_down::Later& m) {
 void ZoneLink::keep(uint64_t, const std::string& who, std::string state) {
     auto it = people_.find(who);
     if (it == people_.end() || it->second.life != Body::Playing) return;
-    if (state.size() > kState) { signal(who, "state", 1, "dossier trop gros, copie ignorée"); return; }
-    write(it->second, std::move(state));
+    if (!write(who, it->second, std::move(state))) return;
     zone_up::Keep m;
     m.who = who;
     m.dossier = it->second.dossier;

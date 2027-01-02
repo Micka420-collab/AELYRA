@@ -115,7 +115,9 @@ public:
     void stays(uint64_t now, const std::string& who, const std::string& why);
 
     // -- pendant le jeu
-    void keep(uint64_t now, const std::string& who, std::string state);  // copie du dossier, toutes les 30 s environ
+    // Copie du dossier, toutes les 30 s environ, et dès que quelque chose compte. Ici comme dans `left`, un dossier vide ou trop gros ne
+    // remplace rien : la dernière copie reste, et le Royaume le note.
+    void keep(uint64_t now, const std::string& who, std::string state);
     // Fait constaté par le serveur. Rend son numéro, ou 0 s'il ne peut pas compter : la personne n'est pas là, le bail est fini,
     // ou le contrat ne sait pas l'écrire. Ce qui n'arrive qu'une fois dans une vie, comme la récompense d'une quête, est reconnu
     // par le grand livre : un dossier revenu en arrière ne le touche pas deux fois.
@@ -173,7 +175,7 @@ private:
     void answer(const std::string& who, const Body& body);
     const Body* ticketed(uint64_t now, const std::array<uint8_t, 16>& ticket) const;
     static void tear(Body& body);
-    static void write(Body& body, std::string state);
+    bool write(const std::string& who, Body& body, std::string state);
     Body* held(uint64_t now, const std::string& who, uint64_t epoch);
     bool must(uint64_t now, const Body& body) const;
     void evict(uint64_t now, const std::string& who, Body& body, Exit exit);

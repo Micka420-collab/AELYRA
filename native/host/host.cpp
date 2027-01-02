@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <sstream>
 
 #include "../net/sha256.h"
 
@@ -35,9 +34,7 @@ Value texts(const std::vector<std::string>& list) {
 }  // namespace
 
 Host::Host(const Library& library, const std::map<std::string, Land>& lands, const Settings& s, uint64_t boot, std::function<uint64_t()> dice)
-    : link(s.zone, boot, "127.0.0.1", s.port, s.slots, s.regions, s.past), library_(library), lands_(lands), settings_(s), boot_(boot), dice_(std::move(dice)) {
-    for (auto& voie : library.voies) voies_[voie.second] = voie.first;
-}
+    : link(s.zone, boot, "127.0.0.1", s.port, s.slots, s.regions, s.past), library_(library), lands_(lands), settings_(s), boot_(boot), dice_(std::move(dice)) {}
 
 size_t Host::bodies() const {
     size_t n = 0;
@@ -94,9 +91,7 @@ void Host::order(uint64_t now, const net::Order& o) {
                 return;
             }
             if (p.fell && !p.fall) fall(now, o.who, p);  // partir à terre ne sauve pas ses affaires
-            std::string state = dossier(p);
-            remove(o.who, o.exit == net::Exit::Asked ? "passage" : "départ");
-            link.left(now, o.who, std::move(state));
+            link.left(now, o.who, remove(o.who, o.exit == net::Exit::Asked ? "passage" : "départ"));
             return;
         }
         case Kind::Refused:
@@ -191,12 +186,24 @@ bool Host::open(uint64_t now, uint64_t scene, const net::Order& o) {
 
 // ---------------------------------------------------------------- arriver, partir
 
-std::string Host::dossier(const Player& p) const {
+// Où elle est, et ce que le moteur ne sait pas : les réponses données dans ses quêtes en cours, que le grand livre demandera à la fin,
+// et ses créatures vaincues, que les essais comptent.
+net::Trip Host::trip(const Player& p) const {
+    net::Trip t;
     const Field& f = fields_.at(p.scene);
-    const Body* b = f.realm->body(p.id);
-    std::ostringstream s;
-    s << "2 " << p.class_id << ' ' << p.voie << ' ' << p.kills << ' ' << (f.run.empty() && !p.fell ? f.region : "-") << ' ' << (b ? b->at.x : 0) << ' ' << (b ? b->at.y : 0);
-    return s.str();
+    if (const Body* b = f.realm->body(p.id); b && f.run.empty() && !p.fell) { t.region = f.region; t.at = b->at; }
+    std::vector<std::pair<std::string, Value>> picks;
+    for (auto& quest : p.picks) picks.emplace_back(quest.first, texts(quest.second));
+    net::Writer w;
+    w.put(Value::list({Value::of(int64_t(p.kills)), Value::map(std::move(picks))}));
+    t.extra = std::move(w.out);
+    return t;
+}
+
+// Vide si l'on n'a pas su l'écrire : le lien garde alors la copie d'avant.
+std::string Host::dossier(const std::string& who, const Player& p) const {
+    net::Trip t = trip(p);
+    return net::copy(*fields_.at(p.scene).realm, who.substr(2), t.passage) ? net::write(t) : std::string();
 }
 
 void Host::enter(uint64_t now, Address from, const net::play_up::Enter& m) {
@@ -215,36 +222,49 @@ void Host::enter(uint64_t now, Address from, const net::play_up::Enter& m) {
     tokens_.erase(p.token);
     if (a.fresh) {
         Field& f = fields_.at(a.body->scene);
-        const net::Hero& card = a.body->hero;
-        std::string version, region;
-        double x = 0, y = 0;
+        const std::string name = a.who.substr(2), &state = a.body->dossier.state;
+        net::Trip trip;
         p = Player();
         p.scene = a.body->scene;
-        // Son dossier dit ce qu'elle tenait en main au dernier moment. Sans dossier, elle commence : sa fiche dit avec quoi. Le niveau
-        // ne vient que de la fiche : aucune zone ne se le passe à une autre.
-        std::istringstream s(a.body->dossier.state);
-        if (!(s >> version >> p.class_id >> p.voie >> p.kills >> region >> x >> y) || version != "2") {
-            p.class_id = card.school;
-            p.voie = voies_[card.voie];
-            p.kills = 0;
-            region.clear();
+        // Sans dossier, elle commence : sa fiche dit avec quoi. Un dossier que l'on ne sait pas lire repart tel quel avec elle : la
+        // laisser entrer sans lui le lui ferait perdre.
+        if (!state.empty() && !net::read(state, name, trip)) {
+            errors.push_back(a.who + " : dossier illisible");
+            players_.erase(a.who);
+            return link.quit(now, a.who);
         }
-        p.level = std::max<int>(1, card.level);
+        Value memo;
+        if (net::Reader r(trip.extra); !trip.extra.empty()) r.get(memo);
+        if (memo.items.size() == 2) {
+            p.kills = uint64_t(memo.items[0].integer);
+            for (auto& quest : memo.items[1].fields) for (auto& pick : quest.second.items) p.picks[quest.first].push_back(pick.text);
+        }
         // Par une porte, on arrive devant elle ; par une règle, dans la zone qu'elle dit ; sinon là où l'on était, dans la même région.
         Spot at;
         const std::string& door = a.body->door;
         const auto way = std::find_if(f.doors.begin(), f.doors.end(), [&](const net::Door& d) { return d.id == door; });
         if (way != f.doors.end()) at = {way->x + 2.0, way->y, 0};
         else if (door.compare(0, 7, "refuge:") == 0) at = place(f, door.substr(7));
-        else if (region == f.region && f.run.empty()) at = {x, y, 0};
+        else if (trip.region == f.region && f.run.empty()) at = trip.at;
         else at = {double(dice_() % 1600) / 100 - 8, double(dice_() % 1600) / 100 - 8, 0};
-        p.id = join(f, a.who.substr(2), p, card.name, at);
+        std::vector<std::string> lost;
+        std::string error;
+        p.id = net::arrive(*f.realm, name, a.body->hero, state.empty() ? nullptr : &trip.passage, at, false, lost, error);
+        for (auto& what : lost) errors.push_back(a.who + " a perdu " + what);
         if (!p.id) {
+            errors.push_back(a.who + " : " + error);
             players_.erase(a.who);
             return link.quit(now, a.who);
         }
+        const Record& r = *f.realm->hero(p.id)->record;
+        p.class_id = r.class_id;
+        p.voie = r.story.voie;
+        p.level = r.level;
+        for (auto& kit : library_.starters)
+            if (auto arm = kit.second.find("weapon"); settings_.arsenal && arm != kit.second.end() && !f.realm->ledger.count(r.bag(), arm->second) && !f.realm->ledger.count(r.worn(), arm->second))
+                f.realm->ledger.apply({{"", r.bag(), arm->second, 1, "arsenal"}}, error);
         introduce(now, a.who, p);
-        link.keep(now, a.who, dossier(p));  // une première copie tout de suite : une panne dans la minute ne rend pas à zéro
+        link.keep(now, a.who, dossier(a.who, p));  // une première copie tout de suite : une panne dans la minute ne rend pas à zéro
         ++count.entered;
     }
     p.at = from;
@@ -260,34 +280,16 @@ void Host::enter(uint64_t now, Address from, const net::play_up::Enter& m) {
     obey(now);
 }
 
-// Le moteur garde la fiche de qui est déjà passé dans cette scène. Si la personne a changé d'arme ou de voie ailleurs entre-temps,
-// cette fiche-là est fausse : son dossier fait foi, et on en ouvre une autre.
-Id Host::join(Field& f, std::string key, Player& p, const std::string& name, const Spot& at) {
-    Realm& realm = *f.realm;
-    const Record* old = realm.record(key);
-    while (old && (old->class_id != p.class_id || old->story.voie != p.voie || old->level > p.level)) old = realm.record(key += '\'');
-    realm.shrine = at;  // partie à terre, elle se relève ici
-    std::string error;
-    const Id id = realm.join({key, name, p.class_id, p.voie, p.level}, at, false, error);
-    if (id && old && old->level < p.level) realm.raise(key, p.level, error);
-    if (id && settings_.arsenal) {
-        const Record& r = *realm.hero(id)->record;
-        for (auto& kit : library_.starters)
-            if (auto arm = kit.second.find("weapon"); arm != kit.second.end() && !realm.ledger.count(r.bag(), arm->second) && !realm.ledger.count(r.worn(), arm->second))
-                realm.ledger.apply({{"", r.bag(), arm->second, 1, "arsenal"}}, error);
-    }
-    realm.shrine = {};
-    if (!error.empty()) errors.push_back(key + " : " + error);
-    return id;
-}
-
 // Pose quelqu'un ailleurs dans sa scène, debout. Le moteur ne déplace personne d'un coup : on l'en retire, puis on l'y remet.
 void Host::put(Player& p, const Spot& at) {
-    Field& f = fields_.at(p.scene);
-    const Record& r = *f.realm->hero(p.id)->record;
-    const std::string key = r.key, name = r.name;
-    f.realm->leave(p.id);
-    p.id = join(f, key, p, name, at);
+    Realm& realm = *fields_.at(p.scene).realm;
+    const Record& r = *realm.hero(p.id)->record;
+    realm.leave(p.id);
+    realm.shrine = at;  // partie à terre, elle se relève ici
+    std::string error;
+    p.id = realm.join({r.key, r.name, r.class_id, r.story.voie, r.level}, at, false, error);
+    realm.shrine = {};
+    if (!error.empty()) errors.push_back(r.key + " : " + error);
     p.fell = p.fall = 0;
     p.dx = p.dy = 0;
     inside(p);
@@ -308,12 +310,20 @@ void Host::inside(const Player& p) {
     say(p.at, net::play_down::Inside{p.token, p.id, f.region, f.run, f.doors});
 }
 
-void Host::remove(const std::string& who, const char* why) {
+// Retire quelqu'un d'ici et rend son dossier, pris après son départ : le moteur y range ce qui l'attendait encore, comme sa part d'un
+// butin. Vide si le moteur ne l'a pas rendu : le lien garde alors la copie d'avant.
+std::string Host::remove(const std::string& who, const char* why) {
     auto it = players_.find(who);
+    Realm& realm = *fields_.at(it->second.scene).realm;
+    net::Trip t = trip(it->second);
+    std::string error;
     say(it->second.at, net::play_down::Out{why});
-    fields_.at(it->second.scene).realm->leave(it->second.id);
+    realm.leave(it->second.id);
+    const bool whole = realm.depart(who.substr(2), t.passage, error);
+    if (!whole) errors.push_back(who + " : " + error);
     tokens_.erase(it->second.token);
     players_.erase(it);
+    return whole ? net::write(t) : std::string();
 }
 
 // ---------------------------------------------------------------- ce que demande un joueur
@@ -451,7 +461,7 @@ void Host::step(uint64_t now, uint32_t tick_p95_us) {
     if (tick_ % 10 == 0) for (auto& p : players_) watch(now, p.first, p.second);
     if (tick_ % 20 == 0) {  // chacun son tour : un trentième des dossiers chaque seconde
         size_t i = 0;
-        for (auto& p : players_) if (i++ % 30 == tick_ / 20 % 30) link.keep(now, p.first, dossier(p.second));
+        for (auto& p : players_) if (i++ % 30 == tick_ / 20 % 30) link.keep(now, p.first, dossier(p.first, p.second));
     }
     for (auto& f : fields_) show(f.first, f.second);
     obey(now);
@@ -488,7 +498,7 @@ void Host::watch(uint64_t now, const std::string& who, Player& p) {
         p.class_id = r.class_id;
         p.voie = r.story.voie;
         sheet(now, who, p);
-        link.keep(now, who, dossier(p));
+        link.keep(now, who, dossier(who, p));
     }
     if (p.still && apart(b->at.x, b->at.y, p.spot.x, p.spot.y) > kStir) {
         p.still = false;
@@ -539,6 +549,7 @@ void Host::notes(uint64_t now, uint64_t scene, Field& f) {
     std::vector<Note> notes;
     notes.swap(f.realm->notes);
     std::map<Id, std::pair<const std::string, Player>*> here;
+    std::set<std::string> moved;  // qui vient d'avancer dans son histoire : une panne ne doit pas lui rendre l'étape d'avant
     if (!notes.empty()) for (auto& p : players_) if (p.second.scene == scene) here[p.second.id] = &p;
     for (auto& n : notes) {
         if (n.kind == "damage" || n.kind == "guard" || n.kind == "evade") {
@@ -556,7 +567,7 @@ void Host::notes(uint64_t now, uint64_t scene, Field& f) {
                     if (p == players_.end() || p->second.scene != scene) continue;
                     Player& me = p->second;
                     ++me.kills;
-                    std::vector<Value> args = {Value::of(beast->creature), Value::of(instance)};
+                    std::vector<Value> args = {Value::of(beast->creature), Value::of(instance), Value::of(beast->variant.empty() ? "base" : beast->variant), Value::of(beast->age)};
                     if (now - me.blow <= kLull) args.push_back(Value::of(double(now - me.busy) / 1000));  // qui a soigné sans frapper : la durée habituelle
                     me.busy = now;
                     fact(now, p->first, "slain", std::move(args));
@@ -572,14 +583,17 @@ void Host::notes(uint64_t now, uint64_t scene, Field& f) {
             }
         } else if (n.kind == "rise" || n.kind == "revive") {
             if (auto p = here.find(n.who); p != here.end()) p->second->second.fell = p->second->second.fall = 0;
-        } else if (n.kind == "quest_done") {
+        } else if (n.kind == "quest_done" || n.kind == "quest_step") {
             auto p = here.find(n.who);
             if (p == here.end()) continue;
-            std::vector<std::string> picks;
-            p->second->second.picks[n.what].swap(picks);
-            fact(now, p->second->first, "quest", {Value::of(n.what), Value::of(-1), texts(picks)});
+            if (n.kind == "quest_done") {
+                fact(now, p->second->first, "quest", {Value::of(n.what), Value::of(-1), texts(p->second->second.picks[n.what])});
+                p->second->second.picks.erase(n.what);
+            }
+            moved.insert(p->second->first);
         }
     }
+    for (auto& who : moved) link.keep(now, who, dossier(who, players_.at(who)));
 }
 
 // ---------------------------------------------------------------- donjons

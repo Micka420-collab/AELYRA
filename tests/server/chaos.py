@@ -187,6 +187,7 @@ class Chaos:
                 args[0] = "ore_fragment"
         elif kind == "slain":
             args = [r.choice([c for c, x in RULES.creatures.items() if x["disposition"] in ("hostile", "neutral", "boss")]), "%d:z1:a:%d" % (self.d.day(), r.randrange(10 ** 6))]
+            args += ["base", r.choice(list(self.d.b.x.ledger.ref.ages)), r.uniform(1, 90)][:r.randrange(4)]
         elif kind in ("vote", "prepare"):
             choice = r.choice(list(self.d.b.town.choices))
             args = [choice, *([r.choice(list(self.d.b.town.choices[choice]["ballot"]["options"]))] if kind == "vote" else [])]

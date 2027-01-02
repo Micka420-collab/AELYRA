@@ -32,7 +32,8 @@ COMMANDS = {**game.COMMANDS, **desk.COMMANDS}      # tout ce qu'un personnage pe
 
 HOUR = 3_600_000                                   # une heure du monde, en millisecondes
 SEAL_H, SUMS_H = 1 / 12, 1 / 60                    # un sceau toutes les cinq minutes, un compte des soldes et un rangement chaque minute
-KEEP_DAYS = 3                                      # au-delà, une demande ou un fait renvoyé est refusé, jamais rejoué
+KEEP_DAYS = 1                                      # au-delà, une demande ou un fait renvoyé est refusé, jamais rejoué. Un jeu n'insiste que quelques minutes
+SEAL_ROWS, MAX_ROWS = 2000, 200_000                # lignes du journal sous un sceau, et gardées en mémoire : environ 60 Mo
 REFUSALS = 64                                      # derniers refus gardés par personne : bien plus qu'un jeu n'en a en route à la fois
 ORIGINS = 64                                       # serveurs de zone dont on retient le dernier fait, par personne
 STROLL = 60                                        # battements pour revoir tout le monde présent, une personne après l'autre
@@ -724,12 +725,14 @@ class Books:
         """Un coup donné, ou reçu, met cette personne en combat. La zone le redit toutes les quelques secondes, pas à chaque coup."""
         self.game.truces.struck(*((who, None) if gave else (None, who)))
 
-    @fact("ss/f")
-    def on_slain(self, who, creature_id, instance, seconds=None):
-        """Une créature vaincue paie une fois chaque personne qui l'a combattue. `instance` est daté, comme un fait. `seconds` :
-        temps de combat de cette personne depuis sa dernière prise, pour l'usure."""
-        need(World.day_of(instance) is not None, "Créature sans date")
-        gold, items = self.game.hunt.slain(who, self.x.sheet(who)["class_id"], creature_id, instance, seconds)
+    @fact("ss/ssf")
+    def on_slain(self, who, creature_id, instance, variant="base", age="adult", seconds=None):
+        """Une créature vaincue paie une fois chaque personne qui l'a combattue. `instance` est daté, comme un fait : un jour oublié ne
+        se paie plus. `variant`, `age` : ceux qu'avait cette créature, qui changent son butin. `seconds` : temps de combat de cette
+        personne depuis sa dernière prise, pour l'usure."""
+        day, today = World.day_of(instance), int(self.w.now // 24)
+        need(day is not None and today - KEEP_DAYS <= day <= today + 1, "Créature sans date valable")
+        gold, items = self.game.hunt.slain(who, self.x.sheet(who)["class_id"], creature_id, instance, seconds, variant, age)
         return {"gold": gold, "items": items}
 
     @fact("si")
@@ -910,9 +913,9 @@ class Books:
         if today != self.day:
             self.day = today
             jobs.append(("ménage", self._tidy))
-        if w.now - self.sealed_h >= SEAL_H:
+        if w.now - self.sealed_h >= SEAL_H or len(w.log) - w.seals[-1][0] >= SEAL_ROWS:
             self.sealed_h = w.now
-            jobs.append(("sceau", w.seal))
+            jobs.append(("sceau", self._seal))
         if w.now - self.swept_h >= SUMS_H:
             self.swept_h = w.now
             jobs += [("rangement", g.hourly), ("paroles", self.desk.hourly)]
@@ -989,10 +992,6 @@ class Books:
         """Une fois par jour : ce qui ne peut plus resservir s'oublie, pour tourner des mois sans grossir."""
         w, old = self.w, int(self.w.now // 24) - KEEP_DAYS
         w.forget(KEEP_DAYS)
-        self.follower.catch_up()
-        gone = w.archive(30)                       # à ranger ailleurs le jour où l'on gardera quelque chose
-        self.follower.shorter(len(gone["rows"]))
-        self.log("archive", rows=len(gone["rows"]), seal=gone["seals"][-1][1])
         self.kept.clear()
         self.turned = {who: rows for who, rows in self.turned.items() if rows and who in self.present}
         for who, rows in list(self.noted.items()):
@@ -1013,6 +1012,19 @@ class Books:
         for what, rows in (("comptes", self.game.bank.signals()), ("paroles", self.desk.vows.watch())):
             if rows:
                 self.log("à regarder", what=what, rows=rows)        # reste ici : ni les zones ni les joueurs ne doivent le savoir
+
+    def _seal(self):
+        """Scelle les lignes nouvelles du journal, et laisse partir les plus vieilles quand il y en a trop : les soldes, eux, restent
+        entiers. Le jour où l'on gardera quelque chose, c'est ici qu'elles iront sur le disque, avec leur sceau."""
+        w = self.w
+        w.seal()
+        self.follower.catch_up()                   # à chaque sceau : peu de lignes à la fois
+        if len(w.log) <= MAX_ROWS:
+            return
+        at, mark = next(seal for seal in w.seals if len(w.log) - seal[0] <= MAX_ROWS * 3 // 4)
+        w.seals, w.log = [(end - at, x) for end, x in w.seals if end >= at], w.log[at:]
+        self.follower.shorter(at)
+        self.log("archive", rows=at, seal=mark)
 
     def _prove(self):
         """Relit le journal scellé, un morceau par battement, et compte tout l'or chaque minute. Au moindre écart, plus rien ne s'écrit."""

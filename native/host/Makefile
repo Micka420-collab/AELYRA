@@ -8,7 +8,7 @@ override FLAGS += -Wall -Wextra -Wshadow -Werror -ffp-contract=off -MMD -MP -I$(
 
 # Tout le moteur, sauf ses essais et ses mesures : un fichier de plus chez lui ne casse pas cet hôte.
 RULES := $(patsubst $(ENGINE)/%.cpp,%,$(filter-out %_test.cpp %/bench.cpp,$(wildcard $(ENGINE)/combat/*.cpp $(ENGINE)/story/*.cpp $(ENGINE)/zone/*.cpp)))
-OBJECTS := $(RULES:%=$(OUT)/%.o) $(OUT)/my/net/zone_link.o $(OUT)/my/host.o $(OUT)/my/main.o
+OBJECTS := $(RULES:%=$(OUT)/%.o) $(OUT)/my/net/zone_link.o $(OUT)/my/net/dossier.o $(OUT)/my/host.o $(OUT)/my/main.o
 
 $(OUT)/zone_host: $(OBJECTS)
 	$(CXX) $(FLAGS) $(LDFLAGS) $^ -o $@

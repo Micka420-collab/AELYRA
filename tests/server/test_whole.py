@@ -57,8 +57,8 @@ class Whole(unittest.TestCase):
         """Personnes dans le monde, selon le Royaume."""
         return sum(v for name, v in self.rig.measures().items() if name.startswith("aelyra_people"))
 
-    def first_quest(self, g):
-        for x, y, *asks in ((3, 1.5, ("use", "npc_tovan"), ("accept", "q_first")), (5.2, -1.6, ("use", "chest_refuge")), (3.2, 1.2, ("use", "npc_tovan"), ("answer", "q_first", "origin", "guard"))):
+    def first_quest(self, g, part=slice(None)):
+        for x, y, *asks in ((3, 1.5, ("use", "npc_tovan"), ("accept", "q_first")), (5.2, -1.6, ("use", "chest_refuge")), (3.2, 1.2, ("use", "npc_tovan"), ("answer", "q_first", "origin", "guard")))[part]:
             g.walk_to(x, y, .4)
             time.sleep(1.2)                          # le coffre se referme quand on s'en éloigne
             for ask in asks:
@@ -168,6 +168,21 @@ class Day(Whole):
         self.assertFalse(g.ask("answer", "q_first", "origin", "guard")[0])
         self.assertIsNone(p.travel("jetty"))
         self.assertEqual(p.ask("me")[1]["items"][item], 1)
+
+    def test_une_quete_commencee_ailleurs(self):
+        """L'étape en cours suit d'un serveur à l'autre, même si celui où tout a commencé meurt. Les blessures et les recharges, que
+        le repos efface en chemin, se mesurent dans tests/net/dossier_test.cpp."""
+        p = self.join(1)
+        first = self.host(p)
+        self.first_quest(p.game, slice(2))            # acceptée, et le coffre ouvert
+        self.assertIsNone(p.travel("road_halmyre"))
+        self.assertNotEqual(self.host(p), first)
+        self.kill(first)
+        self.rig.until(lambda: p.travel("road_halmyre") is None)  # une autre Oréa s'ouvre quand le bail du mort est fini
+        self.assertEqual(p.game.at["region"], "orea")
+        self.first_quest(p.game, slice(2, None))      # elle la rend à un Tovan qui ne l'a jamais vue
+        self.page(p, lambda page: "molt_canteen" in page["items"])
+        self.assertFalse(p.game.ask("accept", "q_first")[0], "finie une fois pour toutes")
 
     def test_ce_qu_un_client_malhonnete_peut_tenter(self):
         r, honest, thief = self.rig, self.join(1), self.join(2)
