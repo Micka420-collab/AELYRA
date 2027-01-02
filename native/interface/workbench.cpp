@@ -59,7 +59,7 @@ bool Workbench::rules(const Json& data, std::string& error) {
     follow_ = {}; seeking_.clear();
     settled_ = opened_ = starting_ = ending_ = over_ = stale_ = false;
     tab_ = kMake;
-    list(true);
+    focus_.resize("Ligne", 0);                                    // sans l'état de la personne, rien à montrer encore
     return true;
 }
 
@@ -137,7 +137,7 @@ bool Workbench::fits(const Recipe& r) const {
 }
 
 void Workbench::list(bool asked) {
-    if (!desk_.ready()) return;
+    if (!opened_) return;
     asked = asked || !settled_;
     settled_ = true;
     const Row mine = chosen();
@@ -357,7 +357,7 @@ bool Workbench::begin(const Recipe& r) {
 
 bool Workbench::play(int index) {
     if (busy()) return refuse(kWait);
-    return go({"work.play", {act(index)}});
+    return go({"work.play", {gesture(index)}});
 }
 
 bool Workbench::finish() {
@@ -431,8 +431,9 @@ bool Workbench::learn() {
 void Workbench::confirmed(const std::string& tag, long long value) {
     if (tag != pending_.verb) return;
     if (tag == "craft.make" || tag == "work.start" || tag == "forge.undo") pending_.args[1] = std::to_string(std::max(1LL, value));
-    if (tag == "work.finish" && !desk_.work()) return;
-    send(pending_);
+    // Le monde a pu changer pendant la question : on le dit, sans rien envoyer.
+    if (const std::string reason = desk_.why(tag, pending_.args); !reason.empty()) refuse(reason);
+    else send(pending_);
 }
 
 std::string Workbench::dialog_note(const std::string& tag, long long value) {
@@ -458,7 +459,7 @@ std::string Workbench::dialog_note(const std::string& tag, long long value) {
 
 // ---------------------------------------------------------------- Gestes
 
-std::string Workbench::act(int index) const {
+std::string Workbench::gesture(int index) const {
     static constexpr const char* ids[kActs] = {"shape", "polish", "rest", "sign"};
     return ids[size_t(index)];
 }
@@ -636,16 +637,16 @@ void Workbench::settle() {
         focus_.resize(id, count);
         if (back || (count && focus_.zone(id).at != at && std::string(id) == "Etape")) { focus_.zone(id).at = std::min(at, count - 1); focus_.reveal(id); }
     };
-    const Recipe* r = recipe();
+    const Recipe* r = opened_ ? recipe() : nullptr;
     const Work* w = tab_ == kWork ? desk_.work() : nullptr;
     const bool piece = tab_ == kTemper && !chosen().id.empty();
     const Process* p = process();
     const auto quest = p ? desk_.bench().quests.find(p->id) : desk_.bench().quests.end();
     const bool open = p && !(quest != desk_.bench().quests.end() && quest->second.known);
     Tempering t;
-    size("Metier", tab_ == kMake && desk_.ready() ? kTrades : 0, trade_); size("Faisable", tab_ == kMake && desk_.ready());
+    size("Metier", tab_ == kMake && opened_ ? kTrades : 0, trade_); size("Faisable", tab_ == kMake && opened_);
     size("Retour", tab_ == kMake && !trail_.empty()); size("Matiere", r ? int(r->inputs.size()) : 0); size("Faire", r ? 2 : 0);
-    size("Choisir", tab_ == kWork && !w); size("Geste", w ? kActs : 0); size("Finir", w != nullptr);
+    size("Choisir", tab_ == kWork && opened_ && !w); size("Geste", w ? kActs : 0); size("Finir", w != nullptr);
     size("Etape", piece ? int(desk_.steps().size()) : 0, step_); size("Demande", ahead(t) ? std::min(kAsks, int(t.asks.size())) : 0); size("Forger", piece ? 2 : 0, 1);
     size("Parmi", open ? int(p->among.size()) : 0); size("Place", open ? desk_.slots() : 0); size("Chercher", open ? 2 : 0);
     size("Suite", over_ ? 2 : 0); size("Onglet", pages());

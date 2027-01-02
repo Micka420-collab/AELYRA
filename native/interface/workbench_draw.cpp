@@ -18,7 +18,7 @@ constexpr Label kTabRows[Workbench::kTabs] = {{"", "Fabriquer", "UI/ICO_Enclume"
 constexpr Label kTradeRows[Workbench::kTrades] = {{"", "Tous les métiers", ""}, {"forge", "Forge", "UI/ICO_Enclume"}, {"woodwork", "Menuiserie", "UI/ICO_Fauteuil"}, {"alchemy", "Alchimie", "UI/ICO_Fiole"}, {"cooking", "Cuisine", "UI/ICO_Foyer"}};
 constexpr Label kMoodRows[Workbench::kMoods] = {{"calm", "", "UI/Humeur_calm"}, {"supple", "", "UI/Humeur_supple"}, {"bright", "", "UI/Humeur_bright"}, {"sulky", "", "UI/Humeur_sulky"}};
 constexpr const char* kActIcons[Workbench::kActs] = {"UI/ICO_Main", "UI/ICO_Plume", "UI/ICO_Pause", ""};      // le quatrième est le geste du métier : son icône
-constexpr double kRail = 409, kPip = 27, kPips = 584, kPipsY = 66, kGauge = 450, kGaugeWide = 450, kMarkY = 186, kLabelY = 212, kLabelWide = 130;   // mesures de la fiche
+constexpr double kRail = 409, kGauge = 450, kGaugeWide = 450, kMarkY = 186, kLabelY = 212, kLabelWide = 130;   // mesures de la fiche
 
 const Label& trade(const std::string& id) {
     for (auto& t : kTradeRows) if (id == t.id) return t;
@@ -139,7 +139,7 @@ void Workbench::draw_rows() {
     draw_rail(view_, z, "Rail", kRail);
     const bool none = tab_ != kWork && rows_.empty();
     view_.shown("Liste_Vide", none);
-    if (none) view_.text("Liste_Vide", !desk_.ready() ? "L’atelier ouvre dans un instant." : tab_ == kTemper ? "Aucune pièce à tremper. Une arme ou une armure suffit pour commencer." : !search_.empty() ? "Aucune recette ne porte ce nom, ni n’emploie cette matière."
+    if (none) view_.text("Liste_Vide", !opened_ ? "L’atelier ouvre dans un instant." : tab_ == kTemper ? "Aucune pièce à tremper. Une arme ou une armure suffit pour commencer." : !search_.empty() ? "Aucune recette ne porte ce nom, ni n’emploie cette matière."
                                       : doable_ ? "Rien à ta portée pour l’instant. Montre toutes les recettes pour voir ce qui manque." : "Aucune recette connue.");
 }
 
@@ -272,7 +272,7 @@ void Workbench::draw_work() {
     CraftBook::Turn turn;
     std::string error;
     turn.work = *w;
-    const bool preview = aimed >= 0 && desk_.book().gesture(*w, act(aimed), turn, error);
+    const bool preview = aimed >= 0 && desk_.book().gesture(*w, gesture(aimed), turn, error);
     if (!preview) turn.work = *w;
 
     for (auto& m : kMoodRows) view_.shown(std::string("Aura_") + m.id, w->mood == m.id);
@@ -319,7 +319,7 @@ void Workbench::draw_work() {
 void Workbench::draw_acts(const Work& work) {
     const std::string job = desk_.book().recipe(work.recipe)->trade;
     for (int i = 0; i < kActs; ++i) {
-        const std::string w = Focus::name("Geste", i), id = act(i);
+        const std::string w = Focus::name("Geste", i), id = gesture(i);
         const craft::Words& words = desk_.act(id, job);
         CraftBook::Turn turn;
         std::string error;
@@ -557,10 +557,10 @@ void Workbench::draw() {
     }
     draw_head();
     draw_rows();
-    const bool some = desk_.ready() && (tab_ == kWork || !chosen().id.empty());
+    const bool some = opened_ && (tab_ == kWork || !chosen().id.empty());
     for (int i = 0; i < kTabs; ++i) view_.shown(names[i], some && i == tab_);
     view_.shown("Page_Vide", !some);
-    if (!some) view_.text("Page_Vide", !desk_.ready() ? "" : tab_ == kTemper ? "Reviens avec une arme ou une armure." : "Rien à montrer ici pour l’instant.");
+    if (!some) view_.text("Page_Vide", !opened_ ? "" : tab_ == kTemper ? "Reviens avec une arme ou une armure." : "Rien à montrer ici pour l’instant.");
     else if (tab_ == kMake) draw_make();
     else if (tab_ == kWork) { draw_book(); draw_work(); }
     else if (tab_ == kTemper) draw_temper();

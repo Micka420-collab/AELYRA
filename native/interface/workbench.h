@@ -65,7 +65,7 @@ private:
     std::string asked(const std::string& zone, int index) const;     // la matière d'une ligne de « Matiere » ou de « Demande »
     bool ahead(::aelyra::Tempering& out) const;                  // la couture regardée, si elle reste à poser
     int aim() const;                                             // geste regardé, à la souris ou au clavier ; −1 sinon
-    std::string act(int index) const;                            // identifiant du geste d'une carte
+    std::string gesture(int index) const;                        // identifiant du geste d'une carte
     Request tempering() const;                                   // la demande de trempe de la pièce choisie, au prix montré
     Request trying(const craft::Process& p) const;
 
