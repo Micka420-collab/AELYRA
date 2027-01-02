@@ -10,10 +10,9 @@ from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import plaque as P
 from ..atelier import sculpte as Q
-from ..atelier.bruits import cretes, fbm, lisse
-from ..atelier.motifs import lit
+from ..atelier.bruits import fbm, lisse
 from .communs import TAU
-from .forge import ACIER, AMBRE, BRAISE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, FER, IV, VIOLET, agrafe, ambre_clair, brise, cabochon, cordon_croise, coulee, finit, frappe, fusee, lum, nacre_mat, ovale, queue, reperes, virole
+from .forge import ACIER, AMBRE, BRAISE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, FER, IV, VIOLET, agrafe, ambre_clair, cabochon, cordon_croise, finit, frappe, fusee, lum, nacre_mat, ovale, queue, reperes, virole
 
 PENCHE = ((0.940, 0.342, 0.0), -20)      # la lame se couche un peu, pour que son plat prenne la lumière
 VUE = dict(az=-70, el=10, pose=[("y", 45), PENCHE], trapu=0.37, force=1.25)
@@ -303,7 +302,6 @@ def seam_cleaver(o):
     zb = H(88)
     o.ajoute("boule", F.boule(1.45, centre=(4.9, 0, zb + 0.6)), ("seve_boule", M.sceau, dict(graine=6, lueur=0.35)), vif=80)
     # le dernier fil coupé, pris dans la fourche
-    t = np.linspace(0, 1, 60)
     fi = [F.courbe([(-2.0, -0.8, H(88)), (-0.4, -1.0, H(82) + 0.2), (1.2, -0.7, H(80.5)), (3.0, 0.5, H(84)), (6.0, 1.0, H(80)), (9.0, 0.6, H(83))], 160)]
     o.ajoute("fil", F.tube(fi[0], 0.17), lum("fil_ambre", AMBRE, 5.0), vif=80)
     for k, z in enumerate((16.2, 18.4, 26.0)):

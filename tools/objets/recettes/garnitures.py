@@ -9,7 +9,7 @@ from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import sculpte as Q
 from ..atelier import vivres as C
-from ..atelier.bruits import bosses, cretes, fbm, lisse
+from ..atelier.bruits import cretes, fbm, lisse
 from .communs import TAU
 
 
@@ -85,7 +85,6 @@ def sardine(long=13.0, courbe=0.0, graine=0, grille=0.0, gueule=0.0):
 
 def champignon(r=2.6, h=4.6, graine=0, trous=True, penche=8, clair=(0.54, 0.205, 0.058), sombre=(0.225, 0.066, 0.018)):
     """Champignon siffleur : trois trous ronds dans le chapeau, comme une flûte."""
-    g = np.random.default_rng(graine)
     pied = F.tour([(0, 0), (0.42 * r, 0.05, "v"), (0.50 * r, 0.25), (0.34 * r, 0.45 * h), (0.30 * r, 0.80 * h), (0.40 * r, h), (0, h)], section=lambda a: 1 + 0.05 * np.sin(2 * a + graine), relief=lambda t, s, q, z: 0.05 * fbm(np.stack([np.cos(t) * 2, np.sin(t) * 2, z * 0.2], -1), 0.5, 3, graine) + 0.03 * fbm(np.stack([q * np.cos(t), q * np.sin(t), z], -1), 0.4, 3, graine + 1))
     te = [(0, 0.72 * r), (0.45 * r, 0.64 * r), (0.82 * r, 0.40 * r), (1.0 * r, 0.05 * r), (0.96 * r, -0.10 * r), (0.80 * r, -0.05 * r), (0.40 * r, 0.05 * r), (0, 0.10 * r)][::-1]
     lam = lambda t, s, q, z: np.where(z < 0.06 * r, 0.035 * r * np.sign(np.sin(t * 52)) * np.abs(np.sin(t * 52)) ** 0.5 * lisse(q, 0.36 * r, 0.5 * r) * lisse(q, 0.95 * r, 0.85 * r), 0.035 * r * fbm(np.stack([q * np.cos(t), q * np.sin(t), z], -1), 0.5 * r, 4, graine + 2))
@@ -132,7 +131,6 @@ def navet(r=2.8, graine=0, fanes=3, clair=(0.90, 0.84, 0.70), violet=(0.33, 0.07
         d = np.array([math.cos(a), math.sin(a), 0])
         tige = F.courbe([d * 0.10 * r + [0, 0, 0.60 * r], d * 0.28 * r + [0, 0, 0.60 * r + 0.45 * l], d * 0.62 * r + [0, 0, 0.60 * r + 0.85 * l]], 40)
         r_.append((f"_tige{k}", F.tube(tige, lambda t: 0.075 * r * (1 - 0.45 * t), n=None if F.fin() else 4), ("tige_navet", C.legume, dict(clair=(0.52, 0.50, 0.24), sombre=(0.34, 0.11, 0.17), graine=2)), dict(vif=70)))
-        e = tige[-1]
         t = tige[-1] - tige[-4]
         t = t / np.linalg.norm(t)
         def f(u, v, k=k):

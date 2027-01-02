@@ -56,6 +56,71 @@ def pieces_infideles(haut, bas, tolerance=0.012, n=1500):
     return r
 
 
+def morceaux(o):
+    """Chaque morceau d'un seul tenant : [(pièce, ses triangles)]. Une pièce peut en compter plusieurs, comme une poignée de graines."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    r = []
+    for p in o.pieces:
+        t = p.m.tri()
+        _, w = np.unique(np.round(p.m.v * 1000).astype(np.int64), axis=0, return_inverse=True)
+        s = w.reshape(-1)[t]
+        lie = coo_matrix((np.ones(2 * len(s)), (np.r_[s[:, 0], s[:, 1]], np.r_[s[:, 1], s[:, 2]])), shape=(s.max() + 1,) * 2)
+        e = connected_components(lie, directed=False)[1][s[:, 0]]
+        r += [(p, t[e == k]) for k in np.unique(e)]
+    return r
+
+
+def _dedans(x, v, t):
+    """Le point `x` est-il dans ce volume ? Un rayon en sort après un nombre impair de faces."""
+    d = np.array([0.5217, 0.3061, 0.7964])
+    a, e1, e2 = v[t[:, 0]], v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]
+    h = np.cross(d, e2)
+    k = np.einsum("ij,ij->i", e1, h)
+    k[np.abs(k) < 1e-12] = np.inf
+    u = np.einsum("ij,ij->i", x - a, h) / k
+    q = np.cross(x - a, e1)
+    w, z = q @ d / k, np.einsum("ij,ij->i", e2, q) / k
+    return int(((u >= 0) & (w >= 0) & (u + w <= 1) & (z > 0)).sum()) % 2 == 1
+
+
+def flottants(o, sol=True):
+    """Morceaux que rien ne tient : ni contact avec le reste, ni sol, ni volume qui les enferme. [(pièce, taille, écart)], en centimètres.
+
+    Les pièces faites pour flotter le disent (`flotte`) et sont ignorées. Un écart plus petit que cinq millièmes de l'objet ne se
+    voit pas et passe."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+    l = [(p, t) for p, t in morceaux(o) if not p.flotte]
+    if len(l) < 2:
+        return []
+    tout = np.concatenate([p.m.v[np.unique(t)] for p, t in l])
+    pas = float(np.clip(np.ptp(tout, axis=0).max() / 200, 0.04, 0.5))
+    aire = [float(np.linalg.norm(np.cross(p.m.v[t[:, 1]] - p.m.v[t[:, 0]], p.m.v[t[:, 2]] - p.m.v[t[:, 0]]), axis=1).sum() / 2) for p, t in l]
+    x = [np.concatenate([p.m.v[np.unique(t)], points(F.Maillage(p.m.v, t=t), int(a / pas ** 2) + 12, k)]) for k, ((p, t), a) in enumerate(zip(l, aire))]
+    n, q, qui = len(l), np.concatenate(x), np.repeat(np.arange(len(l)), [len(y) for y in x])
+    j = qui[cKDTree(q).query_pairs(1.15 * pas, output_type="ndarray")]
+    if sol:                                                   # ce qui touche la table est tenu : le sol est le morceau n
+        bas = np.unique(qui[q[:, 2] < q[:, 2].min() + pas])
+        j = np.concatenate([j, np.stack([bas, np.full(len(bas), n)], 1)])
+    groupe = lambda j: connected_components(coo_matrix((np.ones(len(j)), (j[:, 0], j[:, 1])), shape=(n + 1,) * 2), directed=False)[1]
+    e = groupe(j)
+    chef = e[n] if sol else e[int(np.argmax(aire))]
+    plus = [(k, m) for k in range(n) if e[k] != chef for m in np.argsort(aire)[::-1][:12] if m != k and aire[m] > aire[k] and _dedans(l[k][0].m.v[l[k][1][0, 0]], l[m][0].m.v, l[m][1])]
+    if plus:
+        e = groupe(np.concatenate([j, np.array(plus)]))
+        chef = e[n] if sol else e[int(np.argmax(aire))]
+    seuls = np.unique(e[:n][e[:n] != chef])
+    tenu = cKDTree(q[e[qui] == chef])
+    r = []
+    for g in seuls:
+        noms = sorted({l[k][0].nom for k in range(n) if e[k] == g})
+        y = q[e[qui] == g]
+        r.append((" + ".join(noms), round(float(np.ptp(y, axis=0).max()), 2), round(float(tenu.query(y)[0].min()), 2)))
+    return sorted(r, key=lambda x: -x[1])
+
+
 def bilan(id):
     """Tout ce qu'on sait dire d'un objet sans l'image : triangles par niveau, pièces infidèles, pièces oubliées."""
     from ..recettes import fabrique

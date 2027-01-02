@@ -11,8 +11,7 @@ import numpy as np
 
 from ..atelier import formes as F
 from ..atelier import matieres as M
-from ..atelier import plaque as P
-from ..atelier.bruits import bosses, cellules, cretes, fbm, lisse
+from ..atelier.bruits import cellules, cretes, fbm, lisse
 from .communs import TAU
 
 AMBRE = dict(couleur=(1.0, 0.17, 0.004), coeur=(1.0, 0.42, 0.03))
@@ -420,7 +419,6 @@ def manche(o, bas=-52.0, haut=92.0, r=1.55, matiere=None, graine=0, galbe=0.12, 
 
     `Z` place une hauteur réelle ; l'icône s'en sert pour raccourcir la partie nue."""
     b, h = Z(bas), Z(haut)
-    zz = np.linspace(0, 1, 60)
     pr = [(0, b), (r * 1.10, b, "v")] + [(r * (1 + galbe * (np.exp(-(t / 0.10) ** 2) + 0.7 * np.exp(-((t - 0.72) / 0.16) ** 2)) + 0.02 * math.sin(t * 40)), b + (h - b) * t) for t in (0.06, 0.18, 0.35, 0.55, 0.75, 0.92)] + [(r * 0.98, h, "v"), (0, h)]
     m = F.tour(pr, section=ovale(0.80), relief=lambda t, s, rr, z: 0.030 * fbm(np.stack([rr * np.cos(t), rr * np.sin(t), z * 0.25], -1), 0.8, 4, graine) - 0.05 * lisse(cretes(np.stack([rr * np.cos(t), rr * np.sin(t), z * 0.12], -1), 0.7, 3, graine + 1), 0.72, 0.92))
     if courbe_:

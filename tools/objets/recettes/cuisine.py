@@ -11,8 +11,8 @@ from ..atelier import matieres as M
 from ..atelier import sculpte as Q
 from ..atelier import vivres as C
 from ..atelier.bruits import bosses, cellules, cretes, fbm, lisse
-from .communs import Paroi, TAU, anneau, bouchon, cerclage, cordelette, montant, pastille, verre_et_liquide
-from .garnitures import bougie, champignon, monte, navet, oignon, place, sardine, tranche
+from .communs import Paroi, TAU, anneau, cerclage, verre_et_liquide
+from .garnitures import bougie, champignon, monte, navet, place, sardine, tranche
 from .plats import BOIS_CLAIR, BOIS_SOMBRE, C_gres, CAROTTE, CHAIR, CUIVRE_1, CUIVRE_VERT, NAVET, bruit_doux, de, rondelle, tas, verre_et_liquide_
 from .table import cuillere, herbes, linge, miche, planche, recipient, surface, tourne_main
 
@@ -122,7 +122,6 @@ def tide_crepes(o):
     o.ajoute("coulure", coulure([(3.0, 3.4, z - 0.12), (4.3, 4.1, z - 0.18), (5.1, 4.6, z - 0.7), (5.4, 4.8, 1.3)], 0.30, 2), SIROP, vif=80)
     for k, y in enumerate((0, 1)):
         cuillere(o, (7.7 + 1.5 * k, -5.6 + 4.2 * k, 1.75 + 0.1 * k), (6.4 + 3.4 * k, 8.4 + 1.9 * k, 2.3), ("cuivre_cuillere", M.cuivre, dict(graine=5 + k, oxy=0.15, use=1.0, rug=0.28)), nom=f"cuillere{k}", larg=2.9, creux=0.55, epais=0.15, courbe=0.35, bout=0.4)
-    cer = Paroi([(8.55, 1.42), (8.80, 1.72)])
     t = np.linspace(0.1, TAU - 0.12, 260)
     o.ajoute("filet", F.tube(np.stack([8.75 * np.cos(t + 1), 8.75 * np.sin(t + 1), np.full_like(t, 1.70)], 1), 0.17), CUIVRE_1, vif=60)
 
@@ -197,7 +196,6 @@ def six_twelve_box(o):
     cerclage(o, p, 1.35, 0.9, 0.34, graine=5, matiere=CUIVRE_1, angle=2.6)
     o.ajoute("poignee", F.tour([(0.62, -2.6), (0.78, -1.2), (0.74, 1.2), (0.62, 2.6)], relief=lambda t, s, r, zz: 0.03 * fbm(np.stack([r * np.cos(t), r * np.sin(t), zz * 0.2], -1), 0.4, 3, 2)).tourne("x", 90).bouge(0, 0, 16.25), ("bois_poignee", M.bois, dict(sens="y", graine=3, cerne=0.2)), vif=50)
     # le cadran : douze encoches, une seule cochée de cuivre
-    f = 5.95
     q = Paroi([(R + 0.03, 4.0), (R + 0.03, 8.0)])
     a = np.linspace(0, TAU, 200, endpoint=False)
     c = q.point(np.cos(a) * 1.72 / R, 1.95 + np.sin(a) * 1.72, 0.05)
@@ -222,7 +220,6 @@ def queue_soup(o):
     cerclage(o, p, 5.4, 0.8, 0.18, graine=7, matiere=CUIVRE_1, angle=2.8)
     a = np.linspace(math.radians(8), math.radians(172), 160)
     o.ajoute("anse", F.tube(np.stack([-6.9 * np.cos(a) * 0.35 - 2.6 * np.sin(a), 6.75 * np.cos(a), 8.3 + 3.4 * np.sin(a)], 1), 0.33), noir, vif=60)
-    g = np.random.default_rng(3)
     tas(o, "oignons", 5, lambda q: F.tour([(0.62, -0.16), (0.88, -0.16, "v"), (0.92, 0), (0.88, 0.16, "v"), (0.62, 0.16, "v"), (0.60, 0), (0.62, -0.16)]), ("oignon_cuit", C.beurre, dict(clair=(0.92, 0.80, 0.52), sombre=(0.70, 0.46, 0.20))), 4.4, 7.4, 5, 2.0)
     tas(o, "navets", 5, de((1.3, 1.2, 1.1), 4), NAVET, 4.6, 7.35, 15, 1.9)
     for k, (x, y) in enumerate(((2.6, 1.0), (-0.6, -2.4), (1.2, 3.4))):
@@ -239,7 +236,6 @@ def queue_soup(o):
 @recette("ash_loaf", 17.0, az=26, el=32)
 def ash_loaf(o):
     """Pain sous la cendre : commun. Une boule noire fendue en croix, la mie dorée fume encore."""
-    R = 6.4
     seg = [((-5.0, 0.2), (5.2, -0.1), 1.15), ((0.1, -4.8), (-0.1, 4.9), 1.0)]
     miche(o, (13.4, 13.0, 9.6), seg, 1.0, z=0.4, graine=12, levee=0.85, fosse=1.0, relief=0.16, matiere=("croute_cendre", croute_cendre, dict(graine=5)))
     g = np.random.default_rng(5)
@@ -341,7 +337,6 @@ def one_hand_pasty(o):
         if F.fin():
             b.gonfle(lambda p: 0.05 * fbm(p, 0.9, 4, k))
         o.ajoute(f"tresse{k}", b, dor, vif=70)
-    pile = lambda p: np.minimum(f(p), 9)
     linge(o, "one_hand_pasty", (15.0, 18.5), lambda p: Q.pave(p, (0.6, 0, 1.3), (10.5, 14.5, 2.3), 1.0), centre=(0.4, 0), angle=4, z=0.06, serre=0.8, froisse=0.6, graine=8, matiere=("papier_marche", M.papier, dict(clair=(0.62, 0.48, 0.30), sombre=(0.34, 0.23, 0.115), graine=5, vieux=0.4)))
 
 
@@ -447,7 +442,6 @@ def two_handle_cake(o):
     if m.normales()[:200, 2].sum() < 0:
         m.retourne()
     o.ajoute("glacage", m, MIEL, vif=80)
-    g = np.random.default_rng(3)
     for k in range(8):
         a = ang[k] + TAU / 16
         o.ajoute(f"baie{k}", F.boule(0.78, relief=bruit_doux(0.03, 0.5, k)).bouge(4.9 * math.cos(a), 4.9 * math.sin(a), zt + 0.75), ("baie_ambre", baie_mat, dict(graine=k)), vif=80)
@@ -514,7 +508,6 @@ def algue_gateau(g, graine=0):
 
 
 def papier_ombrelle(g):
-    p = g.pos()
     u, v = g.att("u"), g.att("v")
     c = g.mel((0.72, 0.20, 0.085), (0.90, 0.78, 0.55), ((v * 6.0).frac() - 0.5).abs().lisse(0.24, 0.26))
     c = g.mel(c, (0.13, 0.045, 0.028), (u - 0.90).abs().lisse(0.035, 0.02))
@@ -548,7 +541,6 @@ def lamp_broth(o):
     rr = lambda a: np.linalg.norm(coquille(np.full_like(a, 0.80), a / TAU)[..., :2], axis=-1) / 5.6
     s = F.tour([(5.55, 4.32), (5.3, 4.22), (3.0, 4.20), (0, 4.20)], section=rr)
     o.ajoute("bouillon", s, ("bouillon_lampes", C.bouillon, dict(clair=(0.16, 0.46, 0.34), sombre=(0.018, 0.105, 0.085), graine=5, yeux=0.7)), vif=80)
-    g = np.random.default_rng(12)
     lum = ("lampe_petale", petale_lampe, {})
     for k, (x, y, s_) in enumerate(((1.6, -2.4, 1.15), (-1.2, 1.2, 1.3), (2.6, 2.1, 1.0), (-2.2, -2.2, 0.9))):
         for i in range(5):
@@ -570,7 +562,6 @@ def petale(long, larg, creux=0.35):
 
 def petale_lampe(g, couleur=(0.95, 0.52, 0.10), bord=(1.0, 0.80, 0.42), force=0.85):
     """Pétale de fleur-lampe : la lumière vient de la base et suit les veines."""
-    p = g.pos()
     u, v = g.att("u"), g.att("v")
     ve = ((v - 0.5) * (1.4 - u) * 26.0).sin().abs().lisse(0.25, 0.0)
     c = g.mel(couleur, bord, u)
@@ -628,8 +619,6 @@ def lauze_roast(o):
     g = np.random.default_rng(5)
     for k, (x, y, r, rx, rz) in enumerate(((2.3, -5.4, 2.15, 62, 20), (-2.4, -4.6, 2.3, 84, 200), (2.5, 0.2, 2.35, 70, 300), (-2.3, 1.2, 2.2, 100, 110), (2.2, 5.6, 2.2, 75, 60), (-2.0, 6.0, 2.0, 60, 160))):
         n = navet(r, k, 1 if k in (1, 4) else 0, roti=0.85)
-        if k == 2:  # croqué : on enlève la bouchée au maillage dense, la chair est posée dessous
-            m = n[0][1]
         monte(o, f"n{k}", n, place(x, y, 0.75 + r * 0.82, rx=rx, rz=rz))
     herbes(o, [(g.uniform(-4, 4), g.uniform(-7, 7), 3.2 + g.uniform(-0.6, 0.6)) for _ in range(30 if F.fin() else 8)], taille=0.8, graine=7, couleur=((0.15, 0.22, 0.05), (0.05, 0.085, 0.018)))
 
@@ -676,14 +665,11 @@ def amber_cider(o):
     o.ajoute("anse", an, bo, vif=50)
     # mousse
     def mousse(p):
-        r = np.hypot(p[..., 0], p[..., 1])
         d = Q.ellipse(p, (0, 0, 10.0), (3.75, 3.75, 1.9))
         d = np.minimum(d, Q.ellipse(p, (2.9, 2.2, 9.6), (1.7, 1.6, 1.15)))
         return d
     m = Q.volume(mousse, (-4.6, -4.6, 7.9), (4.9, 4.6, 12.4), pas=0.09, relief=lambda p: 0.30 * bosses(p, 1.1, 3, 3))
     o.ajoute("mousse", m, ("mousse", ecume_mat, {}), vif=80)
-    b = []
-    g = np.random.default_rng(5)
     o.ajoute("goutte", coulure([(4.05, -1.6, 10.9), (4.55, -1.8, 10.6), (4.72, -1.85, 9.2), (4.80, -1.85, 7.6)], 0.30, 1), ("mousse", ecume_mat, {}), vif=80)
 
 

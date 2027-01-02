@@ -10,13 +10,13 @@ from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import sculpte as Q
 from ..atelier import vivres as C
-from ..atelier.bruits import bosses, cellules, cretes, fbm, lisse
+from ..atelier.bruits import bosses, cretes, fbm, lisse
 from ..atelier.motifs import lit
-from .communs import Paroi, TAU, anneau, bouchon, cerclage, cordelette, pastille, verre_et_liquide
-from .cuisine import MIEL, baie_mat, coulure, noeud, petale, petale_lampe
+from .communs import Paroi, TAU, cerclage, cordelette, pastille, verre_et_liquide
+from .cuisine import MIEL, baie_mat, coulure, noeud, petale_lampe
 from .garnitures import champignon, monte, navet, oignon, place, sac, sardine
-from .plats import BOIS_CLAIR, BOIS_SOMBRE, C_gres, CUIVRE_1, CUIVRE_VERT, bruit_doux, tas, verre_et_liquide_
-from .table import cuillere, douves, herbes, linge, planche, recipient, surface, tourne_main
+from .plats import BOIS_CLAIR, C_gres, CUIVRE_1, CUIVRE_VERT, bruit_doux, verre_et_liquide_
+from .table import cuillere, douves, recipient, surface, tourne_main
 
 FICELLE = ("ficelle", M.corde, {})
 LIN = dict(clair=(0.46, 0.40, 0.30), sombre=(0.20, 0.165, 0.115))
@@ -33,7 +33,6 @@ def feuille_simple(long, larg, creux=0.25, chute=0.25, ondule=0.0, graine=0, epa
 @recette("amber_berry", 9.0, az=24, el=26)
 def amber_berry(o):
     """Baie d'ambre : une grappe translucide, un pépin lumineux dans chaque baie."""
-    g = np.random.default_rng(7)
     tige = F.courbe([(-3.9, 1.2, 4.6), (-2.4, 0.5, 4.5), (-0.4, 0, 3.6), (1.8, -0.4, 2.4), (3.2, -0.6, 1.5)], 80)
     bo = ("rameau", M.bois, dict(clair=(0.24, 0.13, 0.060), sombre=(0.085, 0.040, 0.020), sens="x", cerne=0.12))
     o.ajoute("rameau", F.tube(tige, lambda t: 0.20 * (1 - 0.55 * t)), bo, vif=60)
@@ -200,7 +199,6 @@ def rib_flour(o):
     fm = ("farine", C.poudre, dict(clair=(0.92, 0.85, 0.72), sombre=(0.70, 0.58, 0.42), graine=2))
     o.ajoute("farine", fa, fm, vif=60)
     cuillere(o, (0.6, -0.4, 8.7), (-3.4, 4.8, 13.6), BOIS_CLAIR, larg=3.0, creux=1.1, haut=(0.8, 0.1, 0.5), courbe=0.2, nom="pelle")
-    g = np.random.default_rng(8)
     ch = F.tour([(0, -0.1), (2.3, -0.1, "v"), (2.1, 0.12), (1.0, 0.45), (0, 0.55)], section=lambda a: 1 + 0.16 * np.sin(2 * a) + 0.08 * np.sin(5 * a), relief=lambda t, s, r, z: 0.12 * fbm(np.stack([r * np.cos(t), r * np.sin(t), z], -1), 0.8, 5, 4) * (z > 0))
     o.ajoute("tas", ch.bouge(4.6, -2.4, 0), fm, vif=60)
 
@@ -256,7 +254,6 @@ def caravan_milk(o):
     v, _, dg = verre_et_liquide_(gb, 0.26)
     x, y = 5.0, -4.2
     o.ajoute("gobelet", F.tour(v, section=tourne_main(0.012, 7)).bouge(x, y, 0), gr, vif=60)
-    lait = ("lait", M.uni, dict(couleur=(0.93, 0.89, 0.80), rug=0.12))
     o.ajoute("lait", surface(dg, 2.75, tourne_main(0.012, 7)).bouge(x, y, 0), ("lait", lait_mat, {}), vif=80)
     o.ajoute("goutte", coulure([(x + 2.18, y + 0.5, 3.18), (x + 2.38, y + 0.55, 2.9), (x + 2.30, y + 0.55, 2.0), (x + 2.18, y + 0.55, 1.35)], 0.17, 1), ("lait", lait_mat, {}), vif=80)
 
@@ -447,7 +444,6 @@ def lichen_bale(o):
     for k, y in enumerate((-3.7, 3.7)):
         t = np.linspace(0, TAU, 240, endpoint=False)
         c_, s_ = np.cos(t), np.sin(t)
-        e = 0.86
         x = 5.25 * 0.98 * np.sign(c_) * np.abs(c_) ** (1 - 0.62)
         z = 4.5 * 1.0 * np.sign(s_) * np.abs(s_) ** (1 - 0.62)
         ch = F.reechantillonne(np.vstack([np.stack([x, y + 0.10 * np.sin(3 * t), 4.6 + z], 1)]), 240)
@@ -483,7 +479,7 @@ def grain_mat(g, graine=0):
     return dict(couleur=c, rug=0.34, sss=0.2, sss_rayon=0.08, vernis=0.5, vernis_rug=0.2)
 
 
-@recette("hearth_feast", 34.0, az=24, el=30)
+@recette("hearth_feast", 34.0, az=24, el=30, budget=3000)
 def hearth_feast(o):
     """Festin d'étable : rare. Une auge ronde de cuivre verdi, remplie comme un jour de fête."""
     ext = [(0, 1.5), (5.4, 1.4, "v"), (5.8, 0.3, "v"), (7.4, 0.0, "v"), (8.0, 0.9), (11.8, 3.4), (13.8, 6.4), (14.4, 7.6)]

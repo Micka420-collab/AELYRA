@@ -9,10 +9,9 @@ from . import recette
 from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import sculpte as Q
-from ..atelier.bruits import cellules, cretes, fbm, lisse
-from ..atelier.motifs import lit
-from .communs import Paroi, TAU, anneau, bouchon, cordelette
-from .forge import CORDE, CU_V, CUIR_NOIR, CUIR_ROUX, FER, IV, acier, ambre_clair, cuir, lum
+from ..atelier.bruits import cretes, fbm, lisse
+from .communs import Paroi, TAU, cordelette
+from .forge import CORDE, CU_V, CUIR_NOIR, CUIR_ROUX, IV, acier, ambre_clair, cuir, lum
 from .potions import corne
 
 FIL_LIN = ("fil_lin", M.corde, dict(graine=4, clair=(0.60, 0.50, 0.34), sombre=(0.26, 0.19, 0.11)))
@@ -55,8 +54,7 @@ def molt_canteen(o):
     if F.fin():
         q = m.v - C
         ray = np.sin(a * 46 + 1.5 * fbm(m.v, 1.6, 3, 6)) * lisse(k, 0.25, 0.7)
-        ecl = lisse(cellules(m.v, 1.9, 7)[0], 0.10, 0.0) * 0
-        m.gonfle(-0.110 * c + 0.016 * ray + 0.05 * fbm(m.v, 1.1, 4, 8) + 0.10 * lisse(k, 0.17, 0.12) - 0.06 * lisse(cretes(m.v, 2.8, 4, 9), 0.78, 0.92) + ecl)
+        m.gonfle(-0.110 * c + 0.016 * ray + 0.05 * fbm(m.v, 1.1, 4, 8) + 0.10 * lisse(k, 0.17, 0.12) - 0.06 * lisse(cretes(m.v, 2.8, 4, 9), 0.78, 0.92))
     o.ajoute("ecailles", m, ("ecaille_mue", ecaille_mat, dict(graine=5)), vif=45)
     # le jonc de cuir pris entre les deux plaques, et la couture qui le traverse
     t = np.linspace(0, TAU, 240, endpoint=False)
@@ -101,7 +99,7 @@ def molt_canteen(o):
 def repair_kit(o):
     """Trousse de Suture : commune. Un cuir roulé, tout ce qu'il faut pour recoudre une lame ou une botte qui dépasse."""
     H, tours, r0, pas = 12.6, 3.15, 1.05, 0.88
-    fin_, L = TAU * tours, 0
+    fin_ = TAU * tours
 
     def spirale(a):
         return r0 + pas * a / TAU
@@ -114,7 +112,6 @@ def repair_kit(o):
         z = v * (H + 0.45 * np.sin(a * 1.3) + 0.25 * np.sin(a * 2.7 + 1)) + 0.05
         return np.stack([r * np.cos(a - fin_ + 0.45), r * np.sin(a - fin_ + 0.45), z], -1)
     m = F.nappe(roule, 1100 if F.fin() else (34 if F.ecart() < 0.2 else 20), 150 if F.fin() else 2)
-    u, v = m.att["u"], m.att["v"]
     m = F.epaissit(m, 0.26)
     if F.fin():
         m.gonfle(0.05 * fbm(m.v, 1.3, 4, 3) - 0.05 * lisse(cretes(m.v, 2.0, 4, 5), 0.72, 0.9))
@@ -167,7 +164,7 @@ def repair_kit(o):
 def voile_mat(g, graine=0):
     """Membrane de fibre vivante : mince, plus claire où la lumière la traverse, veinée depuis chaque nervure."""
     p = g.pos()
-    u, v = g.att("u"), g.att("v")
+    v = g.att("v")
     n = g.bruit(p, 3.2, 5, 0.6, 0.6, graine)
     c = g.mel((0.115, 0.052, 0.030), (0.40, 0.215, 0.105), (n * 0.9 + v * 0.25 - 0.10).borne(0, 1))
     ve = g.att("veine").lisse(0.35, 1.0)

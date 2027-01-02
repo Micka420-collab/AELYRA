@@ -10,9 +10,9 @@ from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import sculpte as Q
 from ..atelier import vivres as C
-from ..atelier.bruits import bosses, cretes, fbm, lisse
-from .communs import Paroi, TAU, cerclage, cordelette
-from .table import cuillere, entailles, herbes, linge, miche, planche, recipient, surface, tourne_main
+from ..atelier.bruits import cretes, fbm, lisse
+from .communs import Paroi, TAU, cerclage
+from .table import cuillere, herbes, linge, miche, planche, recipient, tourne_main
 
 LIN_ECRU = ("lin_ecru", M.toile, dict(graine=2, rayures=((0.105, 0.030, 0.024), 4.2, 0.10)))
 BOIS_CLAIR = ("bois_clair", M.bois, dict(clair=(0.30, 0.175, 0.080), sombre=(0.105, 0.054, 0.024), graine=6, sens="x", cerne=0.30, huile=0.4))
@@ -219,7 +219,6 @@ def storm_tea(o):
     m = F.tube(c, lambda t: 0.46 + 0.16 * np.abs(2 * t - 1) ** 3, section=lambda a: 1 + 0.12 * np.exp(-(((a + math.pi) % TAU - math.pi) / 0.35) ** 2), aplati=1.35, haut=(1, 0, 0))
     o.ajoute("anse", m, bleu, vif=60)
     cerclage(o, p, 2.75, 0.55, 0.14, graine=6, matiere=CUIVRE_1, angle=2.9)
-    from .potions import feuille_nervurier
     o.ajoute("biscuit", F.tour([(0, 0), (1.45, 0, "v"), (1.55, 0.2), (1.45, 0.42, "v"), (0, 0.46)], relief=lambda t, s, r, z: 0.03 * fbm(np.stack([r * np.cos(t), r * np.sin(t), z], -1), 0.4, 3, 2) - 0.05 * np.exp(-((r - 1.05) / 0.07) ** 2) * (z > 0.3)).tourne("x", -16).tourne("z", 30).bouge(4.35, -2.55, 1.72), ("biscuit", C.croute, dict(graine=3, z=(1.2, 2.6), farine=0.25, cuit=0.30)), vif=60)
 
 
@@ -357,7 +356,6 @@ def vigil_feast(o):
     o.ajoute("flamme", fl.bouge(bz[0] + 0.15, bz[1] + 0.03, 6.95), ("flamme", M.lumiere, dict(couleur=(1.0, 0.36, 0.03), coeur=(1.0, 0.74, 0.30), force=5.0)), vif=80, flotte=True)
     s = [((-2.3, 0.0), (2.3, 0.0), 1.0)]
     for x, y, a in ((7.2, -9.2, 25),):
-        from .table import entailles as _e
         pain = miche(o, (6.6, 4.9, 3.9), s, 0.42, z=1.6, nom="petit_pain", graine=8, levee=0.28, fosse=0.24, pas=0.10, matiere=("croute_petite", C.croute, dict(graine=5, z=(1.6, 5.6), cuit=0.46, farine=0.35)))
         pain.m.tourne("z", a).bouge(x, y, 0)
 

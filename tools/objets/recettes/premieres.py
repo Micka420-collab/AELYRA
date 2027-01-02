@@ -16,7 +16,7 @@ from ..atelier import plaque as P
 from ..atelier import sculpte as Q
 from ..atelier.bruits import cellules, cretes, fbm, lisse
 from .communs import TAU
-from .forge import AMBRE, BLEU, BRAISE, CORDE, CU_V, CUIR_NOIR, FER, IV, NACRE, VERT, VIOLET, lum, reperes
+from .forge import AMBRE, BLEU, BRAISE, CORDE, CU_V, NACRE, VIOLET, lum, reperes
 
 OR = ("or_premier", M.orfevre, dict(graine=11))
 VUE = dict(az=24, el=10, force=1.05, budget=5000)
@@ -234,7 +234,6 @@ def first_absent_house(o):
     """Couvert de l'invité. Une fourchette d'argent qui fume, comme si l'on venait de servir. Le manche attend encore une main."""
     A = ("argent_vieux", argent, dict(graine=4))
     # fourchette : un contour découpé puis cintré
-    demi = lambda z: np.interp(z, [-1.0, 0.4, 2.2, 3.6, 4.4, 9.2], [0.42, 0.55, 1.35, 1.72, 1.78, 1.62])
     b = [(-0.42, -1.0, 1), (0.42, -1.0, 1), (0.55, 0.4), (1.35, 2.2), (1.72, 3.6), (1.78, 4.6), (1.66, 9.3), (1.45, 9.75, 1), (1.22, 9.3), (1.06, 5.1), (0.86, 4.55, 1), (0.66, 5.1), (0.60, 9.8), (0.42, 10.25, 1), (0.22, 9.8), (0.17, 5.1), (0.0, 4.6, 1),
          (-0.17, 5.1), (-0.22, 9.8), (-0.42, 10.25, 1), (-0.60, 9.8), (-0.66, 5.1), (-0.86, 4.55, 1), (-1.06, 5.1), (-1.22, 9.3), (-1.45, 9.75, 1), (-1.66, 9.3), (-1.78, 4.6), (-1.72, 3.6), (-1.35, 2.2), (-0.55, 0.4)]
     m = P.plaque(P.trace(b, 0.08), lambda d, x, z: 0.05 + 0.125 * np.clip(d / 0.30, 0, 1) ** 0.55 + 0.10 * lisse(z, 1.5, -0.8), tranche=0.10, relief=lambda x, z, d, c: 0.012 * fbm(np.stack([x, 0 * x + c, z], -1), 0.9, 3, 3))

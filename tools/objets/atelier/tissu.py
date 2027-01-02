@@ -71,7 +71,6 @@ def tombe(cle, depart, dim, obstacle, maille=0.35, pas=420, plis=0.10, poids=1.0
     u = np.arange(nu) / (nu if ferme_u else nu - 1)
     U, V = np.meshgrid(u, np.linspace(0, 1, nv), indexing="ij")
     p = np.asarray(depart(U, V), float).reshape(-1, 3).copy()
-    g = np.random.default_rng(graine)
     if froisse:
         from .bruits import fbm
         p[:, 2] += froisse * fbm(np.stack([U.ravel() * dim[0], V.ravel() * dim[1], np.full(U.size, graine + 0.5)], 1), 2.2, 3, graine)
@@ -143,7 +142,7 @@ def etoffe(grille, dim, epais=0.06, ferme_u=False, n=None, double=True, ourlet=0
     if double and epais > 0:
         if ourlet and F.fin():
             b = np.minimum(np.minimum(m.att["u"], 1 - m.att["u"]) * dim[0] if not ferme_u else 1e9, np.minimum(m.att["v"], 1 - m.att["v"]) * dim[1])
-            n_ = m.normales()
+            m.normales()
             h = ourlet * np.exp(-((b - ourlet * 1.6) / (ourlet * 1.1)) ** 2)
             k = F.epaissit(m, epais)
             hh = np.concatenate([h, h])

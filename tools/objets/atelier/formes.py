@@ -241,10 +241,7 @@ def courbe(points, n=400, ferme=False):
         k = 3
         q = np.concatenate([p[-k:], p, p[:k + 1]])
         c = _catmull(q, n * 4)
-        d = lambda x: int(np.argmin(np.linalg.norm(c - x, axis=1)))
-        a = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))])
         # la boucle va du premier point au même point, un tour plus loin
-        t0 = d(p[0]) if d(p[0]) < len(c) / 2 else len(c) - 1 - d(p[0])
         i0 = int(np.argmin(np.linalg.norm(c[: len(c) // 2] - p[0], axis=1)))
         i1 = len(c) // 2 + int(np.argmin(np.linalg.norm(c[len(c) // 2:] - p[0], axis=1)))
         return reechantillonne(c[i0:i1 + 1], n + 1)[:-1]
@@ -693,7 +690,6 @@ def projette(m, axe=2):
 
 def eclat(rayon=1.0, graine=0, faces=14, etire=(1, 1, 1), chanfrein=0.04):
     """Éclat de roche ou de cristal : enveloppe convexe de points tirés au hasard, une face par plan."""
-    from scipy.spatial import ConvexHull
     g = np.random.default_rng(graine)
     p = g.normal(size=(faces, 3))
     p = p / np.linalg.norm(p, axis=1, keepdims=True) * g.uniform(0.72, 1.0, (faces, 1)) * rayon * np.asarray(etire)
@@ -703,7 +699,6 @@ def eclat(rayon=1.0, graine=0, faces=14, etire=(1, 1, 1), chanfrein=0.04):
 def depuis_enveloppe(p, chanfrein=0.0):
     from scipy.spatial import ConvexHull
     h = ConvexHull(p)
-    c = p[h.vertices].mean(0)
     r = []
     for s, e in zip(h.simplices, h.equations):
         a, b, d = p[s]

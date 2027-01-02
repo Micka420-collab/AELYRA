@@ -10,9 +10,9 @@ from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import plaque as P
 from ..atelier import sculpte as Q
-from ..atelier.bruits import cellules, cretes, fbm, lisse, mel
+from ..atelier.bruits import cretes, fbm, lisse
 from .communs import TAU
-from .tailleur import Gaine, Patron, bras, clous, cordon, cote, feutre, ligne, pan, plis_bras, points
+from .tailleur import Patron, bras, clous, cordon, cote, feutre, ligne, pan, plis_bras, points
 
 G = M.agrandi
 FEUTRE = ("feutre_indigo", feutre, dict(graine=4, bas=78.0))
@@ -26,10 +26,6 @@ FIL = ("fil_lin", G, dict(recette=M.corde, echelle=1.6, graine=5, clair=(0.52, 0
 BUSTE = [(153.0, -1.4, 7.8, 7.8, 8.4), (150.2, -1.3, 9.4, 9.2, 11.4), (147.2, -1.1, 11.2, 10.4, 15.6), (143.0, -0.6, 12.9, 11.8, 19.2), (137.0, 0.0, 14.4, 12.8, 20.8), (129.0, 0.8, 15.2, 13.4, 20.2), (119.0, 1.4, 14.4, 13.0, 18.2),
          (109.0, 1.8, 13.2, 12.6, 17.0), (101.0, 1.8, 14.0, 14.0, 18.8), (93.0, 1.6, 15.2, 15.8, 21.0)]
 VUE = dict(az=28, el=9, expo=0.15)
-
-
-def moule(o, corps_, *rien):
-    return o
 
 
 def balanes(o, places, graine=0, nom="balanes"):
@@ -119,7 +115,6 @@ def keel_coat(o):
     e = dehors[-1]
     t = np.linspace(0, 1, 40)
     cr = np.stack([e[0] + 0.4 + 2.9 * np.sin(4.9 * t) * (1 - 0.62 * t) + 1.2 * t, e[1] + 0.3 + 3.3 * (1 - np.cos(4.9 * t)) * (1 - 0.50 * t)], 1)
-    cr2 = np.stack([e[0] - 3.4 + 5.6 * np.sin(1.2 + 3.2 * t) * (1 - 0.5 * t) - 3.2 * (1 - t), e[1] + 0.2 + 6.0 * t ** 0.8], 1)
     dedans = np.stack([x - 0.8, z], 1)
     con = np.concatenate([dehors, cr[2:34], [[e[0] + 1.4, e[1] + 5.2], [e[0] - 1.8, e[1] + 6.4], [e[0] - 4.4, e[1] + 3.2]], dedans[::-1]])
     c = P.Contour(P.trace(con, 0.35 if F.fin() else 0.9))

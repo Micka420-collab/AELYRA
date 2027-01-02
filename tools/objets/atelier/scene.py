@@ -10,7 +10,6 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import formes as F
-from .bruits import fbm
 
 
 @dataclass
@@ -72,7 +71,6 @@ def occlusion(pieces, portee, rayons=20, graine=1):
     sc = EmbreeScene()
     g = np.random.default_rng(graine)
     masque = [p for p in pieces if not p.clair]
-    gros = [TriangleMesh(sc, p.m.v.astype(np.float32), p.m.tri().astype(np.int32)) for p in masque if len(p.m.t) + len(p.m.q)]
     k = np.arange(rayons) + 0.5
     ph, r = k * 2.399963, np.sqrt(k / rayons)
     hemi = np.stack([r * np.cos(ph), r * np.sin(ph), np.sqrt(1 - r * r)], 1)

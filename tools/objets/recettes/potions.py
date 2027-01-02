@@ -14,8 +14,8 @@ from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import sculpte as Q
 from ..atelier import vivres as C
-from ..atelier.bruits import bosses, cretes, fbm, lisse
-from .communs import (Paroi, TAU, anneau, bouchon, cachet_cire, cerclage, coiffe_toile, cordelette, etiquette, fiole, fiole_libre, main_levee, montant, pastille, verre_et_liquide)
+from ..atelier.bruits import cretes, fbm, lisse
+from .communs import Paroi, TAU, anneau, bouchon, cerclage, coiffe_toile, cordelette, fiole, fiole_libre, main_levee, montant, pastille, verre_et_liquide
 
 AMBRE = dict(teinte=(1.0, 0.50, 0.035), absorbe=0.30, diffuse=0.030, trouble=0.7, lueur=0.085, vif=(1.0, 0.40, 0.02), fond=0.4)
 SCEAU = ("sceau_seve", M.sceau, dict(graine=6))
@@ -74,7 +74,6 @@ def twin_draught(o):
         r = Q.ellipse(p, (0, 0, 3.75), (4.3, 5.1, 3.75))
         for b, d in cols:
             c = Q.cone(p, b, b + d * 5.6, 1.5, 1.12)
-            h = (p - b) @ d
             lev = Q.tore((p - (b + d * 4.75)) @ F.vers(d), (0, 0, 0), 1.12, 0.36)
             r = Q.union(r, Q.union(c, lev, 0.25), 0.9)
         return Q.inter(r, 0.25 - p[..., 2], 0.5)
@@ -107,7 +106,6 @@ def ash_antidote(o):
     """Antidote des Cendres : peu commun. Cône de verre, la cendre repose au fond et l'eau s'éclaircit au-dessus."""
     ext = [(0, 0.35), (2.6, 0.12), (3.9, 0.0), (4.75, 0.35), (4.85, 0.95), (4.35, 2.2), (3.3, 4.6), (2.2, 7.0), (1.55, 8.4), (1.28, 9.2), (1.26, 9.9), (1.62, 10.1), (1.74, 10.4), (1.6, 10.7), (1.24, 10.74)]
     p = fiole(o, ext, 0.24, 6.4, dict(teinte=(0.56, 0.80, 0.40), absorbe=0.22, diffuse=0.10, trouble=0.9, vif=(0.55, 0.85, 0.35), lueur=0.02, fond=0.8), graine=31)
-    r = lambda z: 4.55 - 0.44 * z
     cendre = F.tour([(0, 0.42), (3.9, 0.32), (4.42, 0.6), (4.30, 1.25), (3.6, 1.62), (1.6, 1.95), (0, 1.80)], relief=lambda t, s, q, z: 0.10 * fbm(np.stack([q * np.cos(t), q * np.sin(t), z], -1), 0.6, 4, 3) * (z > 1.0))
     o.ajoute("cendre", cendre, ("cendre", C.poudre, dict(clair=(0.66, 0.63, 0.62), sombre=(0.24, 0.22, 0.225), graine=3, grain=0.09)), flotte=True)
     bouchon(o, 9.45, 1.0, 1.32, 2.0, graine=7)
@@ -339,7 +337,7 @@ def clean_water(o):
             a = TAU * k / n + s * t * TAU / n * 1.5 + 0.2
             o.ajoute(f"maille{s}{k}", F.corde(p.point(a, l0 + t * (l1 - l0), 0.09 + (0.05 if s > 0 else 0.0)), 0.095, poils=0.05, graine=k + 10 * s + 20), ("ficelle", M.corde, {}))
     cordelette(o, p, 7.75, 0.17, tours=2, graine=9, noeud=0.4)
-    cordelette(o, p, 0.62, 0.15, tours=1, graine=10, noeud=2.6, bouts=(0, 0))
+    cordelette(o, p, 0.62, 0.15, tours=1, graine=10, nom="cordelette_bas", noeud=2.6, bouts=(0, 0))
 
 
 # ---- les fioles rares ---------------------------------------------------------------------------------------------
@@ -506,7 +504,6 @@ def titan_tear(o):
     rel = lambda a, s, q, h: 0.10 * fbm(np.stack([q * np.cos(a), q * np.sin(a), h * 0.6], -1), 2.4, 3, 8)
     o.ajoute("larme", F.tour([(float(a), float(b)) for a, b in pro[::3]], section=pan, relief=rel), ("larme", larme_mat, dict(graine=4)), clair=True, vif=70)
     # la nervure : un tronc de lumière et ses rameaux, qui s'arrêtent avant le bord
-    g = np.random.default_rng(6)
     tr = F.courbe([(0.0, 0.1, 1.5), (0.15, -0.25, 3.2), (-0.05, 0.2, 5.2), (0.1, -0.05, 7.4), (0.0, 0.05, 8.9)], 80)
     ram = [F.tube(tr, lambda x: 0.105 * (1 - 0.75 * x), n=8 if F.fin() else 3)]
     for i, (k, s, l) in enumerate(((12, 1, 1.7), (22, -1, 2.2), (33, 1, 2.1), (43, -1, 1.7), (54, 1, 1.0))):
@@ -574,7 +571,6 @@ def sela_dose(o):
         if k != 2:
             o.ajoute(f"liquide{k}", F.tour(l, section=sec).bouge(x, y, 0), ("dose", M.liquide, dict(teinte=(1.0, 0.44, 0.16), absorbe=0.42, diffuse=0.09, trouble=0.8, graine=81, zmin=1, zmax=3.7, fond=0.3, vif=(1.0, 0.40, 0.09), lueur=0.38, taille=0.9)), clair=True, flotte=True, vif=60)
         col_libre(o, (x, y, 6.02), np.array([0, 0, 1.0]), 0.62, nom=str(k), graine=k, haut=0.95, enfonce=0.28)
-        pr = Paroi([(a + 0.0, b) for a, b in ext], sec)
         t = np.linspace(0, TAU * 2, 90)
         q = np.stack([np.cos(t) * 0.72 + x, np.sin(t) * 0.72 + y, 4.98 + t * 0.028], 1)
         ruban = ("fil_ivoire", M.corde, dict(clair=(0.72, 0.64, 0.50), sombre=(0.40, 0.32, 0.22)))
@@ -604,7 +600,6 @@ def mute_water(o):
     m = F.epaissit(F.nappe(f, 60 if F.fin() else 4, 260 if F.fin() else 14, ferme_v=True).retourne(), 0.26)
     o.ajoute("feutre", m, ("feutre_gris", M.toile, dict(clair=(0.27, 0.25, 0.30), sombre=(0.105, 0.095, 0.125), maille=0.045, voile=0.9, graine=6)), vif=80)
     if F.fin():  # surfil cousu au bord
-        pts = []
         for i in range(46):
             a = TAU * i / 46
             e = [np.squeeze(f(np.array(u_), np.array(((a + da) % TAU) / TAU))) for u_, da in ((0.95, 0.0), (1.0, 0.03), (0.95, 0.06))]
@@ -618,7 +613,6 @@ def mute_water(o):
     q = p.point(0.62, p.a_hauteur(6.6), 0.75)
     cl.tourne("y", -16).bouge(*(q - [0, 0, 0.75]))
     o.ajoute("clochette", cl, ("bronze", M.bronze, dict(graine=3, oxy=0.5)), vif=50)
-    nu = p.point(-0.55, p.a_hauteur(8.9), 0.35)
     o.ajoute("fil_cloche", F.corde(F.courbe([p.point(0.1, p.a_hauteur(8.75), 0.30), p.point(0.45, p.a_hauteur(8.2), 0.35), q + [0, 0, 0.72]], 60), 0.10, poils=0.05, graine=4), ("ficelle", M.corde, {}))
     pastille(o, p, 3.3, 0.0, 1.15, "purge", _sceau((0.80, 0.78, 0.86), (0.15, 0.13, 0.20), 91))
 
@@ -687,7 +681,7 @@ def finder_ink(o):
     """Encre de piste : rare. Un encrier trapu, taillé à pans, une aiguille de cuivre flotte au-dessus."""
     ext = [(0, 0.35), (2.6, 0.12), (3.9, 0.0), (4.65, 0.45), (4.75, 1.4), (4.4, 2.9), (3.2, 3.9), (1.9, 4.35), (1.55, 4.75), (1.55, 5.2), (1.95, 5.4), (2.0, 5.7), (1.85, 5.9), (1.45, 5.92)]
     sec, mel = F.poly(6, 0.05, 0.0), lambda z: lisse(z, 4.3, 3.3)
-    p = fiole(o, ext, 0.30, 3.75, dict(teinte=(0.20, 0.32, 0.62), absorbe=0.62, diffuse=0.02, trouble=0.8, vif=(0.25, 0.60, 1.0), lueur=0.10, fond=0.5, taille=0.8), graine=120, section=sec, melange=mel, verre=dict(teinte=(0.93, 0.965, 0.985), onde=0.3, sale=0.4))
+    fiole(o, ext, 0.30, 3.75, dict(teinte=(0.20, 0.32, 0.62), absorbe=0.62, diffuse=0.02, trouble=0.8, vif=(0.25, 0.60, 1.0), lueur=0.10, fond=0.5, taille=0.8), graine=120, section=sec, melange=mel, verre=dict(teinte=(0.93, 0.965, 0.985), onde=0.3, sale=0.4))
     cu = CU_VERT
     t = np.linspace(0, TAU, 90, endpoint=False)
     anneau(o, np.stack([1.72 * np.cos(t), 1.72 * np.sin(t), np.full_like(t, 4.9)], 1), 0.5, 0.18, cu, "collier", graine=2)
@@ -697,7 +691,6 @@ def finder_ink(o):
     o.ajoute("arceau", F.tube(c, lambda x: 0.19 * (0.75 + 0.25 * np.sin(np.pi * x)), section=lambda q: 1 + 0.15 * np.exp(-(((q + math.pi) % TAU - math.pi) / 0.3) ** 2), haut=(1, 0, 0), aplati=1.5), cu, vif=50)
     o.ajoute("pivot", F.tour([(0, 7.0), (0.05, 7.05), (0.13, 7.35), (0.18, 7.85), (0.30, 8.0), (0.30, 8.2), (0, 8.25)]), cu, vif=60)
     # l'aiguille : une pointe pleine, une queue fendue
-    s = np.linspace(-1, 1, 60)
     def ai(u, v):
         x = (u - 0.5) * 2
         w = np.where(x > 0, 0.46 * (1 - x) ** 0.8 + 0.01, 0.46 * (1 + 0.15 * x) * (1 - np.clip(-x - 0.55, 0, 1) * 0.6)) * np.minimum(1, (np.abs(x) + 0.35))

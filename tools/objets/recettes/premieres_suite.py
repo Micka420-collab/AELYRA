@@ -302,7 +302,6 @@ def first_dead_beacon(o):
         for s in np.split(np.arange(len(l)), np.flatnonzero(np.diff(i.astype(int))) + 1):
             if i[s[0]] and len(s) > 8:
                 cercles.append(l[s])
-    cote = lambda x, z, c: np.where(c < 0, prof(x, z), 0.30)
     m = P.plaque(b, lambda d, x, z: prof(x, z) * np.clip(d / 0.12, 0.35, 1), aretes=cercles, tranche=0.30, pas=0.055 if F.fin() else None)
     x, z = m.v[:, 0].copy(), m.v[:, 2].copy()
     dos = m.v[:, 1] > 0

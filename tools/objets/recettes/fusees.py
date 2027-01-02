@@ -9,8 +9,8 @@ from . import recette
 from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier.bruits import cellules, cretes, fbm, lisse
-from .communs import Paroi, TAU, anneau, cerclage
-from .forge import CORDE, CU, CU_V, CUIR_ROUX, lum
+from .communs import Paroi, TAU, cerclage
+from .forge import CORDE, CU, CU_V, CUIR_ROUX
 
 SOLEIL = dict(couleur=(1.0, 0.20, 0.004), coeur=(1.0, 0.46, 0.035))
 VUE = dict(az=24, el=12, pose=[("x", -24), ("y", 8)], force=1.05)
@@ -158,7 +158,6 @@ def sun_flare(o):
         q = np.stack([r * np.cos(t), r * np.sin(t), z], -1)
         return 0.16 * fbm(q, 1.3, 3, 8) + 0.10 * np.sin(t * 5 + 1.0) * (z > 16.3)
     o.ajoute("cire", F.tour([(2.45, 16.0), (2.95, 16.15), (3.42, 16.42), (3.36, 16.95), (2.90, 17.30), (2.50, 17.10)], relief=bourrelet, ferme=True), ("cire_coulee", cire_chaude, dict(graine=5)), vif=60)
-    g = np.random.default_rng(11)
     l = []
     for k, a in enumerate((-0.52, 0.35, 1.25, 2.4, 3.6, 4.7)):
         h = (2.9, 1.5, 3.4, 1.9, 2.6, 1.4)[k]

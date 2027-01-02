@@ -8,11 +8,11 @@ import numpy as np
 from . import recette
 from ..atelier import formes as F
 from ..atelier import matieres as M
-from ..atelier.bruits import cretes, fbm, lisse
+from ..atelier.bruits import fbm, lisse
 from ..atelier.dessin import Dessin
 from ..atelier.motifs import lit
-from .communs import Paroi, TAU, cordelette
-from .forge import CORDE, CU, CU_V, cuir, lum
+from .communs import TAU
+from .forge import CORDE, CU, cuir, lum
 
 MEMOIRE = dict(couleur=(0.30, 0.07, 1.0), coeur=(0.62, 0.40, 1.0))
 VERT_DE_GRIS = ("cuivre_oublie", M.cuivre, dict(graine=6, oxy=1.9, use=0.45))
@@ -96,7 +96,6 @@ def memory_lantern(o):
     fl.deforme(lambda q: q + np.stack([0.18 * np.sin(q[:, 2] * 0.8), 0.22 * np.sin(q[:, 2] * 0.65 + 1), 0 * q[:, 2]], 1))
     o.ajoute("flamme", fl, lum("flamme_memoire", MEMOIRE, 2.6), vif=80, flotte=True)
     # les noms : des bandes de papier en orbite dans le verre, et trois qui sont déjà sorties
-    g = np.random.default_rng(5)
     for k, (r, a, z, L, inc, dehors) in enumerate(((3.7, 0.95, 7.6, 4.8, 16, 0), (3.6, 2.4, 9.6, 4.4, -16, 0), (3.6, 4.2, 6.6, 4.4, 10, 0), (2.8, 5.7, 12.4, 4.0, -22, 0), (8.6, 0.95, 12.6, 4.2, 26, 1), (8.4, -0.72, 6.0, 3.8, -30, 1), (6.6, 0.35, 19.6, 3.3, 38, 1))):
         l = 1.02 if dehors else 0.92
         i = math.radians(inc)
@@ -211,7 +210,6 @@ def quay_map(o):
             plan_du_quai() if F.fin() else None, ronge=0.42, plis=(("x", -4.6, -0.05), ("x", 4.4, 0.05), ("y", 0.0, -0.05)), graine=3, nj=(22, 4))
     # la ficelle qui le tenait roulé, encore passée autour d'un bout
     r = float(np.max(h)) / 2
-    y0 = float(x[np.argmax(h)]) if True else 0
     t = np.linspace(0, TAU * 2.1, 220)
     yc = float(np.interp(8.2 + 1.85 * math.pi / 2, s, x)) - 0.35
     c = np.stack([-3.2 + 0.42 * t / TAU, -yc + (r + 0.28) * np.cos(t + 0.6), 0.15 + r + (r + 0.24) * np.sin(t + 0.6)], 1)
@@ -332,7 +330,7 @@ def anchor_rubbing(o):
         t = lisse(-b, 7.0, 10.0)
         c = 0.018 * a ** 2 + 0.10 * np.sin(b * 0.5 + 1) + 1.9 * t ** 2 + 0.8 * lisse(a - b * 0.25, 7.2, 10.2)
         return np.stack([c, a, b + H / 2 + 0.3 + 0.7 * t ** 2], -1)
-    m = feuille(o, "feuille", L, H, forme, ("papier_craie", craie_mat, dict(graine=12)), None, ronge=0.26, plis=(("y", 3.4, -0.05), ("y", -3.2, 0.05)), graine=9, nj=(6, 9), finesse=0.050)
+    feuille(o, "feuille", L, H, forme, ("papier_craie", craie_mat, dict(graine=12)), None, ronge=0.26, plis=(("y", 3.4, -0.05), ("y", -3.2, 0.05)), graine=9, nj=(6, 9), finesse=0.050)
     p = o.pieces[-1].m
     if F.fin():
         x, y = (p.att["u"] - 0.5) * L, (p.att["v"] - 0.5) * H

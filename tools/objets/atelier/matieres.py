@@ -7,7 +7,7 @@ usure sur les arêtes, poussière sur ce qui regarde le ciel, une seule lueur et
 """
 from __future__ import annotations
 
-from .noeuds import Graphe, V
+from .noeuds import Graphe
 
 REG: dict[str, dict] = {}
 _CACHE: dict = {}
@@ -31,7 +31,6 @@ def matiere(nom, f, **p):
     m = _CACHE.get(cle)
     if m is not None:
         try:
-            m.name
             return m
         except ReferenceError:
             pass
@@ -266,7 +265,7 @@ def bois(g, clair=BOIS[1], sombre=BOIS[0], sens="z", cerne=0.32, graine=0, use=0
     dur = cer.lisse(0.42, 0.90) * cer.lisse(1.0, 0.955)                                       # bois d'été : mince, sombre et dur
     fibre = g.bruit(p * fil(0.045), 0.060, 3, 0.68, 0, graine + 3)
     tache = g.bruit(p * fil(0.5), 2.6, 4, 0.55, 0.3, graine + 5)
-    t = (0.92 - dur * 0.62 * veine - (fibre - 0.5).abs() * 0.0 + (fibre - 0.5) * 0.85 + (tache - 0.5) * 0.95)
+    t = (0.92 - dur * 0.62 * veine + (fibre - 0.5) * 0.85 + (tache - 0.5) * 0.95)
     c = g.mel(sombre, clair, t.borne(0.05, 0.98))
     c = g.mel(c, c * (1.16, 0.90, 0.70), g.bruit(p * fil(0.3), 1.5, 3, 0.5, 0.2, graine + 6).lisse(0.48, 0.66) * 0.75)     # un fil plus roux
     pores = g.bruit(p * fil(0.06), 0.040, 2, 0.6, 0, graine + 8).lisse(0.61, 0.70)

@@ -58,7 +58,7 @@ def pastille(o, paroi, z, angle, rayon, motif, matiere, nom="pastille", epais=No
     """Pastille de verre ou de cire pressée sur la paroi, avec la marque de l'usage en relief."""
     e = epais or rayon * 0.22
     l = paroi.a_hauteur(z)
-    c, n = paroi.point(angle, l), paroi.normale(angle, l)
+    n = paroi.normale(angle, l)
     up = paroi.point(angle, l + 0.05) - paroi.point(angle, l - 0.05)
     up = up if up[2] > 0 else -up
     up /= np.linalg.norm(up)
@@ -159,7 +159,6 @@ def cachet_cire(o, paroi, z_haut, r_bouchon, z_bouchon, couleur, graine=0, nom="
     # chemin : centre du dessus, bord du bouchon, puis paroi du col vers le bas
     zt = z_bouchon
     haut = [(0, zt + epais * 0.8), (r_bouchon * 0.7, zt + epais * 0.85), (r_bouchon * 1.0, zt + epais * 0.3), (r_bouchon + epais * 0.75, zt - epais * 1.2)]
-    l0 = paroi.a_hauteur(z_haut)
     zs = np.linspace(z_haut, z_haut - longueur * 1.15, 24)
     bas = [(paroi.rayon(h), h) for h in zs]
     p = F.courbe(np.array(haut + bas), 260)
@@ -228,7 +227,6 @@ def etiquette(o, paroi, z, angle, larg, haut, dessin, graine=0, nom="etiquette",
     def f(u, v):
         x, y = (u - 0.5) * larg, (v - 0.5) * haut
         if F.fin():
-            q = np.stack([x, y, np.full_like(x, graine)], -1)
             b = 0.045 * larg
             x = x + b * fbm(np.stack([y, x * 0 + graine, np.sign(u - 0.5)], -1), 0.5, 4, graine) * lisse(np.abs(u - 0.5), 0.40, 0.5)
             y = y + b * fbm(np.stack([x, y * 0 + graine, np.sign(v - 0.5) * 3], -1), 0.5, 4, graine + 1) * lisse(np.abs(v - 0.5), 0.40, 0.5)
@@ -250,7 +248,6 @@ def verre_et_liquide(points, epais, niveau_liquide, fond=1.6, col=0.7):
     """Profil fermé d'un récipient en verre épais, et profil du liquide qui le remplit jusqu'à `niveau_liquide`."""
     with F.niveau("sculpture", F._etat["taille"]):
         p, coin = F.profil(points)
-    l = F.longueur(p)
     dr, dz = np.gradient(p[:, 0]), np.gradient(p[:, 1])
     n = np.hypot(dr, dz) + 1e-12
     nr, nz = dz / n, -dr / n
@@ -362,7 +359,6 @@ def anneau(o, chemin, larg, epais, matiere, nom, graine=0, haut=(0, 0, 1), ferme
 
 def coiffe_toile(o, cle, paroi, z_col, r_col, z_haut, dim, matiere, graine=0, nom="coiffe", serre=0.12, maille=0.24, epais=0.06, pas=360):
     """Carré de toile posé sur un col et serré par une ficelle : il fronce tout seul."""
-    from ..atelier import sculpte as Q
     from ..atelier import tissu as T
     prof = paroi.p
 

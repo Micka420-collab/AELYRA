@@ -14,7 +14,6 @@ from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import sculpte as Q
 from ..atelier.bruits import fbm, lisse
-from .communs import TAU
 
 OS = dict(bassin=(2.3, 0, 95.9), poitrine=(3.7, 0, 121.9), haut=(0.5, 0, 141.1), cou=(-1.6, 0, 152.8), tete=(0.7, 0, 162.6), epaule=(-2.6, 19.0, 143.6), coude=(-1.9, 35.0, 120.9),
           poignet=(15.7, 47.8, 104.5), hanche=(2.6, 10.0, 93.5), genou=(2.6, 12.3, 50.3), cheville=(-1.0, 14.1, 8.2), pointe=(13.9, 15.8, 0.8))

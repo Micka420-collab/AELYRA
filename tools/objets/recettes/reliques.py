@@ -9,10 +9,9 @@ from . import recette
 from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import sculpte as Q
-from ..atelier.bruits import cellules, cretes, fbm, lisse
-from ..atelier.motifs import lit
+from ..atelier.bruits import cellules, fbm, lisse
 from .communs import TAU
-from .forge import AMBRE, CORDE, CU, CU_V, IV, ambre_clair, lum, nacre_mat
+from .forge import AMBRE, CORDE, CU, CU_V, ambre_clair, lum, nacre_mat
 from .outils import VENT
 
 OR = ("or_relique", M.orfevre, dict(graine=7))
@@ -140,7 +139,6 @@ def wind_charm(o):
     for s in (-1, 1):
         o.ajoute(f"pivot{s}", F.boule((0.30, 0.30, 0.36), centre=tuple(C + [0, 0, s * (H + 0.15)])), CU_V, vif=60)
     # trois tubes de longueurs différentes, tous penchés par le même courant
-    g = np.random.default_rng(3)
     for k, (y, L, r) in enumerate(((-3.0, 3.9, 0.46), (-0.7, 5.0, 0.52), (1.7, 3.2, 0.42))):
         d = np.array([0.10 * (k - 1), 0.30 + 0.05 * k, -1.0])
         d /= np.linalg.norm(d)
@@ -171,7 +169,7 @@ def wind_charm(o):
 
 def fanion_mat(g, graine=0):
     r = M.toile(g, clair=(0.052, 0.115, 0.190), sombre=(0.014, 0.030, 0.062), graine=graine, sale=0.5)
-    v, u, p = g.att("v"), g.att("u"), g.pos()
+    v, u = g.att("v"), g.att("u")
     b = (v - 0.5).abs().lisse(0.385, 0.41)
     r["couleur"] = g.mel(r["couleur"], (0.62, 0.55, 0.40), b * 0.92)
     s = ((u * 26.0).sin() * 0.16 + 0.0)
@@ -226,7 +224,6 @@ def heart_orea(o):
         m.gonfle(-0.10 * f)
     o.ajoute("coeur", m, ("coeur_ambre", coeur_mat, dict(graine=5)), vif=60)
     # couture d'or : trois coronaires qui descendent en se divisant
-    g = np.random.default_rng(12)
     br = [([(2.6, 0.3, 12.0), (3.2, -0.2, 10.0), (3.1, 0.4, 7.8), (2.2, 1.1, 5.4), (1.0, 1.5, 3.9)], 0.185), ([(3.1, -0.3, 9.6), (3.2, -1.6, 8.0), (2.4, -2.4, 6.4)], 0.125), ([(3.1, 0.4, 7.9), (2.8, 1.9, 6.9), (1.6, 2.9, 5.9)], 0.120),
           ([(2.0, 2.4, 11.6), (1.9, 3.3, 10.0), (1.3, 3.7, 8.4)], 0.110), ([(2.2, -3.0, 11.2), (1.7, -4.0, 9.8), (1.1, -4.0, 8.0)], 0.110), ([(2.4, 1.0, 5.9), (1.8, 0.0, 4.9), (1.0, -0.2, 4.2)], 0.090),
           ([(-2.6, 0.2, 11.6), (-3.2, 0.6, 9.4), (-2.6, 0.9, 6.6), (-1.0, 1.4, 4.4)], 0.17), ([(-3.1, 0.5, 9.0), (-2.4, -2.0, 7.8), (-1.2, -3.2, 7.0)], 0.115)]

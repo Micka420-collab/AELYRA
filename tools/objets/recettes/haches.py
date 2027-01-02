@@ -10,7 +10,6 @@ from . import recette
 from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import plaque as P
-from ..atelier import sculpte as Q
 from ..atelier.bruits import cellules, cretes, fbm, lisse
 from ..atelier.motifs import lit
 from .communs import TAU
@@ -415,7 +414,6 @@ def unpaid_watch(o):
         xx, zz = -2.4 - 3.9 * v, 60.6 - 7.6 * u - 0.6 * v
         return np.stack([xx + 0.3 * np.sin(u * 5), -0.9 - 0.85 * np.sin(u * 3.0 + v * 1.4) * u, zz], -1)
     m = F.nappe(recu, 90 if F.fin() else 5, 60 if F.fin() else 3)
-    dess = np.stack([m.att["v"], 1 - m.att["u"]], 1)
     e = F.epaissit(m, 0.06)
     o.ajoute("recu", e, ("papier_recu", M.papier, dict(graine=5, clair=(0.72, 0.62, 0.44), sombre=(0.42, 0.31, 0.17))), vif=80)
     li = []

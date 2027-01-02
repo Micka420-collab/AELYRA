@@ -10,11 +10,11 @@ from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import plaque as P
 from ..atelier import sculpte as Q
-from ..atelier.bruits import cellules, cretes, fbm, lisse
-from .batons import NOIR, OR, barbes
+from ..atelier.bruits import cretes, fbm, lisse
+from .batons import NOIR, OR
 from .communs import TAU
 from .epees import PENCHE
-from .forge import ACIER, AMBRE, BLEU, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, FER, IV, VERT, braise, fusee, lum, nacre_mat, reperes, virole
+from .forge import ACIER, AMBRE, BLEU, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, IV, VERT, fusee, lum, reperes, virole
 
 VUE = dict(az=-72, el=8, pose=[("y", -43), PENCHE], trapu=0.60, force=1.05)
 XC = -22.0                      # la corde au repos
@@ -260,7 +260,6 @@ def flue_bow(o):
             o.ajoute(f"tuyau{s}{k}", m, tole, vif=40)
             if k < 4:
                 for w in u0:
-                    n = int(w * (len(nq) - 1)) if F.fin() else None
                     p = q[int(w * (len(q) - 1))]
                     t = T1[i + int(w * (len(q) - 1))]
                     r = r0 + (r1 - r0) * w

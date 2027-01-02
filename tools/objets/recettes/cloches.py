@@ -12,7 +12,7 @@ from ..atelier import sculpte as Q
 from ..atelier.bruits import cellules, cretes, fbm, lisse
 from ..atelier.motifs import lit
 from .communs import TAU
-from .forge import AMBRE, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, FER, IV, NACRE, acier, fusee, lum, nacre_mat, ovale, queue, reperes, virole
+from .forge import AMBRE, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, FER, IV, NACRE, acier, fusee, lum, nacre_mat, ovale, queue, reperes
 
 VERS = (0.940, 0.342, 0.0)
 VUE = dict(az=-70, el=6, pose=[("y", 203), (VERS, -31)], force=1.05)

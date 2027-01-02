@@ -11,7 +11,7 @@ from ..atelier import sculpte as Q
 from ..atelier import tissu as T
 from ..atelier import vivres as C
 from ..atelier.bruits import bosses, cretes, fbm, lisse
-from .communs import Paroi, TAU, verre_et_liquide
+from .communs import Paroi, verre_et_liquide
 
 
 def tourne_main(k=0.012, graine=0):

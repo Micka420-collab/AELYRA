@@ -16,12 +16,12 @@ from ..atelier import sculpte as Q
 from ..atelier import vivres as C
 from ..atelier.bruits import bosses, cellules, cretes, fbm, lisse
 from ..atelier.motifs import lit
-from .communs import Paroi, TAU, anneau, cerclage, cordelette, montant, verre_et_liquide
-from .cuisine import baie_mat, coulure, nacre, petale
+from .communs import Paroi, TAU, cerclage, montant
+from .cuisine import baie_mat, nacre
 from .garnitures import place
-from .ingredients import feuille_simple, grains
+from .ingredients import feuille_simple
 from .plats import BOIS_SOMBRE, C_gres, CUIVRE_1, CUIVRE_VERT, bruit_doux, verre_et_liquide_
-from .potions import AMBRE, braise_mat, corne
+from .potions import braise_mat, corne
 from .table import tourne_main
 
 FICELLE = ("ficelle", M.corde, {})
@@ -95,7 +95,7 @@ def ore_fragment(o):
     o.ajoute("miettes", F.reunit([F.eclat(float(g.uniform(0.12, 0.42)), int(k), 9).bouge(g.uniform(1.6, 5.2), g.uniform(-5.0, 3.6), 0.15) for k in range(16 if F.fin() else 4)]), ("strate2", strate_mat, dict(zs=tuple(z2), graine=8)), vif=30)
 
 
-@recette("living_fiber", 12.0, az=38, el=40)
+@recette("living_fiber", 12.0, az=38, el=40, budget=2500)
 def living_fiber(o):
     """Fibre de Nervure : commune. Un écheveau torsadé qui repousse encore à un bout."""
     g = np.random.default_rng(3)
@@ -374,7 +374,6 @@ def keel_plate(o):
     li = F.pave((0.30, 9.2, 0.85), 0.08, relief=bruit_doux(0.04, 0.7, 4))
     li.v[:, 0] += -0.35 * (li.v[:, 1] / 5.0) ** 2
     o.ajoute("lisse", pl(li.bouge(X(0, 1.25) + 0.06, 0, 1.15)), ("tole2", M.fer, dict(graine=9, rouille=0.5)), vif=35)
-    g = np.random.default_rng(3)
     for k, (y, z, r) in enumerate(((2.6, -1.4, 0.85), (3.6, -0.5, 0.62), (1.7, -2.3, 0.55), (3.3, -2.3, 0.70), (-3.4, -2.2, 0.50))):
         b = F.tour([(r * 1.05, -0.1), (r * 0.95, 0.15 * r), (r * 0.66, 0.85 * r), (r * 0.52, 0.98 * r), (r * 0.40, 0.85 * r), (r * 0.30, 0.45 * r), (0, 0.35 * r)], section=lambda a, k=k: 1 + 0.07 * np.sin(6 * a + k), relief=lambda t, s, q, h, r=r: 0.10 * r * np.abs(np.sin(t * 6)) ** 0.7 * (h > 0.1 * r))
         o.ajoute(f"balane{k}", pl(b.tourne("y", 90).bouge(X(y, z) - 0.02, y, z)), ("balane", M.ivoire, dict(clair=(0.62, 0.58, 0.48), sombre=(0.26, 0.22, 0.17), graine=k)), vif=60)
@@ -413,7 +412,6 @@ def bell_bronze(o):
     def lame(cote):
         def f(u, v):
             t = 2 * v - 1
-            z0 = u * 8.4
             ha = 8.4 - 1.5 * np.abs(np.sin(t * 2.4 + 0.7)) - 0.8 * np.abs(((t * 3.1) % 1) - 0.5) - 1.0 * (t > 0.35) * (t - 0.35) * 3
             z = u * ha
             a = t * (0.62 - 0.012 * z + 0.05 * np.sin(z * 1.9) + 0.035 * np.sign(np.sin(z * 4.3 + 1)) * np.abs(t) ** 4)
@@ -457,7 +455,6 @@ def bell_bronze(o):
 def mask_fragment(o):
     """Éclat de masque : rare. Une moitié de visage de plâtre, l'œil fermé, agrafée de cuivre verdi."""
     def face(p):
-        x, y, z = p[..., 0], p[..., 1], p[..., 2]
         d = Q.ellipse(p, (0, 0, 0), (3.1, 3.9, 5.4))
         d = Q.union(d, Q.ellipse(p, (1.6, 0, -3.3), (1.6, 2.2, 1.9)), 1.2)
         d = Q.union(d, Q.chaine(p, np.array([(2.75, 0, 1.5), (3.45, 0, 0.2), (3.95, 0, -0.75)]), (0.42, 0.50, 0.66), 0.5), 0.55)
@@ -522,8 +519,6 @@ def jade_shard(o):
     """Éclat de jade : peu commun. Une aiguille verte gravée d'un anneau rompu, prise dans un fil de cuivre."""
     pr = [(1.35, 0.0), (2.35, 1.2), (2.55, 3.4), (1.95, 6.6), (1.05, 9.2), (0.25, 10.6)]
     z_, r_ = np.array([p[1] for p in pr]), np.array([p[0] for p in pr])
-    ar = lambda p: p
-    g_ = np.random.default_rng(8)
     a = np.array([0.05, 1.15, 2.05, 3.05, 4.1, 5.2])
     n = np.stack([np.cos(a), np.sin(a)], 1)
     k_ = np.array([0.72, 1.0, 0.95, 0.74, 1.0, 0.96])
@@ -795,7 +790,6 @@ def beacon_wick(o):
         m = F.tube(c, 0.42 if F.fin() else 0.80, n=10 if F.fin() else 6)
         m.att["bout"] = lisse(m.v[:, 2], 7.0, 8.9) * lisse(np.hypot(m.v[:, 0] - 0.5, m.v[:, 1] + 0.8), 1.8, 1.0)
         o.ajoute(f"brin{k}", m, me, vif=60)
-    q = Paroi([(1.1, 0), (1.12, 1.3)])
     c = ax[int(len(ax) * 0.905)]
     d = T_[int(len(ax) * 0.905)]
     v = F.tour([(1.02, -0.62), (1.22, -0.60, "v"), (1.30, -0.35), (1.18, 0.0), (1.30, 0.35), (1.22, 0.60, "v"), (1.02, 0.62)], relief=lambda t, s, r, z: 0.04 * np.cos(t * 12))
@@ -850,7 +844,6 @@ def empty_plate(o):
 
 def gres_recolle(g, graine=0):
     s = M.gres(g, email=(0.185, 0.175, 0.150), clair=(0.46, 0.435, 0.375), graine=graine, limite=None, craquele=0.4, moucheté=1.0)
-    p = g.pos()
     j = g.att("joint")
     a = baie_mat(g, 3)
     s["couleur"] = g.mel(s["couleur"], a["couleur"], j)
@@ -870,7 +863,6 @@ def meches(n, racine, bout, r, graine=0, frise=0.25, cotes=5, points=18, ecart=0
         m1 = a + (b - a) * 0.35 + np.array([0, 0, 0.25]) * np.linalg.norm(b - a) * 0.3
         m2 = a + (b - a) * 0.75 + g.normal(0, 0.10, 3) * np.linalg.norm(b - a)
         c = F.courbe([a, m1, m2, b], points)
-        d = np.linalg.norm(b - a)
         s = np.linspace(0, 1, points)
         e = np.cross(b - a, g.normal(0, 1, 3))
         e /= max(1e-6, np.linalg.norm(e))

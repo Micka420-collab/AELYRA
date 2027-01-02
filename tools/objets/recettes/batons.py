@@ -13,8 +13,8 @@ from ..atelier import plaque as P
 from ..atelier import sculpte as Q
 from ..atelier.bruits import cellules, cretes, fbm, lisse
 from .communs import TAU
-from .epees import PENCHE, _loin
-from .forge import ACIER, AMBRE, BLEU, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, FER, IV, NACRE, VIOLET, collier, corail, fusee, ligature, lum, nacre_mat, queue, raccourci, reperes, virole
+from .epees import PENCHE
+from .forge import ACIER, AMBRE, BLEU, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, FER, IV, VIOLET, collier, corail, lum, nacre_mat, queue, raccourci, reperes, virole
 from .forge import manche as manche_
 
 TETE = 57.0
