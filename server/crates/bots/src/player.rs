@@ -683,7 +683,7 @@ impl Player {
         }
         let want = match self.role {
             Role::Traveler => Some(String::new()),
-            Role::Crossing if region == self.city => Some("hand:".into()),
+            Role::Crossing if region == self.city => Some(if region == "cindre" { "hand:ostrelle" } else { "hand:cindre" }.into()),
             _ if self.trading => (region != self.city).then(|| if region == "orea" { format!("boat_{}", self.city) } else { "jetty".into() }),
             Role::Adventurer if region != "orea" && region != "furrow" => Some(format!("boat_{region}")),
             _ => None,

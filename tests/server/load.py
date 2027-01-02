@@ -47,7 +47,8 @@ def machine():
 
 def run(scene, players, zones, seconds, slots=8, beasts=300, ramp=40.0, cuts=0.1, seed=1, lag=0, jitter=0, loss=0, change=(), first=1, spread=True):
     # Tout le monde vient ici de la même adresse : la limite par adresse se mesure à part.
-    with Rig(change=(*change, ('"per_address": 64, "new_per_s": 4, "new_burst": 80', '"per_address": 20000, "new_per_s": 1000, "new_burst": 5000')) if spread else change) as rig:
+    with Rig(change=(*change, ('"per_address": 64, "new_per_s": 4, "new_burst": 80', '"per_address": 20000, "new_per_s": 1000, "new_burst": 5000')) if spread else change,
+             hands_in=12 + players / ramp if scene == "croisement" else None) as rig:
         rig.add_ledger()
         names = ["z%d" % (i + 1) for i in range(zones)]
         for name in names:
@@ -63,11 +64,21 @@ def run(scene, players, zones, seconds, slots=8, beasts=300, ramp=40.0, cuts=0.1
                                        "seed": seed, "first": first, "crowd": crowd, "weather": {"lag_ms": lag, "jitter_ms": jitter, "loss": loss}})
         spent = sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
         before, start = {n: used(p.pid)[0] for n, p in rig.running.items()}, time.monotonic()
-        bots = subprocess.run([BIN / "aelyra-bots", path], capture_output=True, text=True, timeout=seconds + 120)
+        bots, memory = subprocess.Popen([BIN / "aelyra-bots", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True), []
+        while True:
+            try:
+                said, wrong = bots.communicate(timeout=max(10, seconds / 40))
+                break
+            except subprocess.TimeoutExpired:
+                # Une longue durée se juge à la pente : un programme qui grossit sans fin finit par tomber.
+                memory.append([round(time.monotonic() - start), {n: round(used(p.pid)[1], 1) for n, p in rig.running.items()}])
+                if time.monotonic() > start + seconds + 120:
+                    bots.kill()
+                    raise
         span = time.monotonic() - start
         if bots.returncode:
-            raise RuntimeError(bots.stderr[-2000:])
-        out = {"scene": scene, "machine": machine(), "set": {"zones": zones, "slots": slots, "beasts": beasts, "cuts_per_min": cuts, "lag_ms": lag, "jitter_ms": jitter, "loss": loss}, **json.loads(bots.stdout)}
+            raise RuntimeError(wrong[-2000:])
+        out = {"scene": scene, "machine": machine(), "set": {"zones": zones, "slots": slots, "beasts": beasts, "cuts_per_min": cuts, "lag_ms": lag, "jitter_ms": jitter, "loss": loss}, **json.loads(said), "memory_mb": memory}
         out["programs"] = {n: {"cpu": round((used(p.pid)[0] - before[n]) / span, 3), "mb": round(used(p.pid)[1])} for n, p in rig.running.items()}
         out["programs"]["joueurs simulés"] = {"cpu": round((sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2]) - spent) / span, 3), "mb": round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1e3)}
         m = rig.measures()
@@ -101,6 +112,9 @@ def brief(r):
             z = max(seen, key=lambda z: z["players"])
             rows.append("%s : %d joueurs, %d corps, un pas %s/%s ms, au pire %s, en retard %d, %.0f kbit/s par joueur" % (
                 n, z["players"], z["bodies"], z["p50_ms"], z["p95_ms"], z["worst_ms"], sum(s["late"] for s in seen), z["out_kbit_s"] / max(z["players"], 1)))
+    if r["seconds"] > 600:
+        half = r["memory_mb"][len(r["memory_mb"]) // 2:]
+        rows.append("mémoire, de la moitié à la fin : " + "  ".join("%s %.1f puis %.1f Mo" % (n, half[0][1][n], half[-1][1][n]) for n in half[0][1]))
     rows.append("Royaume : %s µs par message, attente %s ms ; grand livre occupé %.1f %%, au pire %s ms" % (r["realm"]["handle_us"], r["realm"]["queue_ms"]["0.99"], 100 * r["ledger"].get("busy", 0), r["ledger"].get("worst_ms")))
     rows.append("  ".join("%s %d" % (k.replace("_total", ""), v) for k, v in r["realm"].items() if k.endswith("_total") and v))
     rows.append("promesses rompues %d, comptes faux %d, défauts %d %s" % (len(r["broken"]), len(r["audit"]), len(r["faults"]), (r["broken"] + r["audit"] + r["faults"])[:3]))
