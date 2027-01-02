@@ -153,6 +153,14 @@ class Matieres:
         for i, k in enumerate((1., .985, .96)):
             lien(calc("MULTIPLY", clair, k), gris.inputs[i])
         base = mele(base, gris.outputs[0], 1, "MULTIPLY")
+        if r.get("macro"):                             # de grandes taches pâles, que la pluie et le soleil laissent sur un mur
+            tache, ou = nt_new("ShaderNodeTexNoise"), nt_new("ShaderNodeNewGeometry")
+            lien(ou.outputs[0], tache.inputs[0])
+            tache.inputs["Scale"].default_value, tache.inputs["Detail"].default_value = 1.1, 5
+            k = nt_new("ShaderNodeCombineColor")
+            for i in range(3):
+                lien(calc("MULTIPLY_ADD", tache.outputs[0], r["macro"] * 4, 1 - r["macro"] * 2.1), k.inputs[i])
+            base = mele(base, k.outputs[0], 1, "MULTIPLY")
         if "peinture" in r:                            # la peinture part d'abord aux arêtes, selon le masque du relevé
             p = nt_new("ShaderNodeTexImage")
             p.image = self.image(r["jeu"], "Masque")
@@ -177,9 +185,9 @@ class Matieres:
             bsdf.inputs["Transmission Weight"].default_value = .92
             bsdf.inputs["IOR"].default_value = 1.2
             bsdf.inputs["Alpha"].default_value = .55
-            if r.get("lumiere"):                       # le verre teinté garde la lampe de la pièce : il luit même de jour
+            if r.get("lumiere"):                       # le verre teinté garde la lampe de la pièce, là où le dessin l'a voulu
                 lien(base, bsdf.inputs["Emission Color"])
-                bsdf.inputs["Emission Strength"].default_value = r["lumiere"]
+                lien(calc("MULTIPLY", arete, r["lumiere"]), bsdf.inputs["Emission Strength"])
         if genre in ("feuille", "etoffe", "cire"):
             mix, tr = nt_new("ShaderNodeMixShader"), nt_new("ShaderNodeBsdfTranslucent")
             mix.inputs[0].default_value = {"feuille": .34, "etoffe": .14, "cire": .3}[genre]

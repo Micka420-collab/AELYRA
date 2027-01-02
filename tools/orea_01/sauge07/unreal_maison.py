@@ -29,7 +29,7 @@ ETAPES = ("textures", "matieres", "modeles", "maison", "carte", "vues", "jeu")
 ACTEURS = {                                                       # blueprint -> groupes de pose
     "BP_MaisonSauge07": ("Bati", "Mezzanine"),
     "BP_Sauge07_Jardin": ("Jardin", "Lierre"),
-    "BP_Sauge07_Interieur": ("Exemple",),
+    "BP_Sauge07_Interieur": ("Exemple", "ExempleEtage"),
 }
 # Vues : œil et cible en mètres dans le repère de la maison, focale en millimètres, décalage d'exposition.
 VUES = {
@@ -212,7 +212,7 @@ def modeles(src, kit, mat):
         if abs(tri - m["triangles"]) > max(4, m["triangles"] * .002):
             raise RuntimeError(f"{nom} : {tri} triangles au lieu de {m['triangles']}")
         total += tri
-        fentes = [str(s.material_slot_name) for s in maille.static_materials]
+        fentes = [str(x.material_slot_name).removeprefix("M_Sauge07_") for x in maille.static_materials]
         if sorted(fentes) != sorted(m["matieres"]):
             raise RuntimeError(f"{nom} : matières {fentes}")
         for i, f in enumerate(fentes):

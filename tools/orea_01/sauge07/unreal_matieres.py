@@ -270,7 +270,7 @@ def maitresses(tx):
     g.sort(onde, P.MP_NORMAL)
     g.sort(g.code("return float3(lerp(Rug0, Rug1, saturate(V.b + .3 * H)), 0, 0);", "Poli", V=g.usure("RGB"), H=g.usure("A"), Rug0=g.scalaire("Rug0", .05), Rug1=g.scalaire("Rug1", .2)), P.MP_ROUGHNESS)
     g.sort(g.scalaire("Opacite", .12), P.MP_OPACITY)
-    lueur = g.code("return Teinte * lerp(float3(1, 1, 1), float3(1, .62, .3), .5) * (Lueur * NuitC + Lampe);", "Lueur de la pièce", Teinte=g.teinte("Teinte"), Lueur=g.scalaire("Lueur"), Lampe=g.scalaire("Lampe"), NuitC=g.commune("Nuit"))
+    lueur = g.code("return Teinte * lerp(float3(1, 1, 1), float3(1, .62, .3), .5) * (Lueur * NuitC + Lampe * V.g);", "Lueur de la pièce", V=g.usure("RGB"), Teinte=g.teinte("Teinte"), Lueur=g.scalaire("Lueur"), Lampe=g.scalaire("Lampe"), NuitC=g.commune("Nuit"))
     g.sort(lueur, P.MP_EMISSIVE_COLOR)
     r["verre"] = g.fini()
     g = Graphe("M_Sauge07_Flamme", shading_model=M.MSM_UNLIT)
@@ -327,7 +327,7 @@ def instance(table, nom, lieu, maitres, tx):
         source = table["jeux"].get(jeu) or table["peints"][jeu]
         teintes.update(Use=lineaire(fiche["use"]), Sale=lineaire(fiche["sale"]), Inverse=[1, 1, 1] if fiche.get("propre") else [1 / m for m in source["moyenne"]])
         nombres.update(Force=1 if fiche.get("propre") else fiche["force"], Rug0=fiche["rugosite"][0], Rug1=fiche["rugosite"][1], Metal=fiche["metal"], Relief=fiche["relief"],
-                       Arete=0 if genre == "feuille" else 1, Fond=.2 if genre == "feuille" else .5, Macro=0 if fiche.get("propre") else .06, Peint=1 if genre == "peint" else 0)
+                       Arete=0 if genre == "feuille" else 1, Fond=.2 if genre == "feuille" else .5, Macro=0 if fiche.get("propre") else fiche.get("macro", .06), Peint=1 if genre == "peint" else 0)
         nombres.update(LIEUX[lieu])
         if genre == "peint":
             teintes["Nu"] = lineaire(fiche["peinture"])

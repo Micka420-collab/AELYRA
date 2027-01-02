@@ -91,7 +91,7 @@ def main(sortie, choix=()):
             m.nom = nom + suffixe
             m.creux = t.creux if (suffixe == "" or plein is None) else []
             ob = atelier.objet(m, M, ombre=om)
-            slots = [x.name for x in ob.data.materials]
+            slots = [x.name.removeprefix("M_Sauge07_") for x in ob.data.materials]
             f = atelier.exporte(ob, m, fbx)
             P = m.tout()[0]
             kit["modeles"][m.nom] = {"fbx": "FBX/" + f.name, "sha256": empreinte(f), "triangles": m.triangles, "matieres": slots, "collisions": len(m.creux), "nanite": suffixe == "", "lieu": maison.climat(nom),

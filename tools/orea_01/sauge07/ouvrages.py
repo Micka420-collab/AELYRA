@@ -29,8 +29,9 @@ def coupe(poly, x0, x1, z0, z1):
     return poly
 
 
-def carreau(t, mur, poly, d, matiere="Verre", ep=.004):
-    """Un verre soufflé : un peu bombé, un peu de travers dans son plomb. C'est ce qui casse les reflets."""
+def carreau(t, mur, poly, d, matiere="Verre", ep=.004, lueur=0.):
+    """Un verre soufflé : un peu bombé, un peu de travers dans son plomb. C'est ce qui casse les reflets.
+    `lueur` : ce qu'il garde de la lampe de la pièce, de 0 à 1."""
     p = np.array(poly, float)
     if len(p) < 3:
         return
@@ -49,7 +50,7 @@ def carreau(t, mur, poly, d, matiere="Verre", ep=.004):
     pts = np.concatenate([dessus, dessous])
     F = np.concatenate([np.stack([i, j, np.full(n, n)], 1), np.stack([j, i, np.full(n, n)], 1) + n + 1])
     uv = np.concatenate([p, [c], p, [c]])
-    t.pose(pts, F, uv[F], matiere, 0, np.concatenate([np.full(n, .35), [0], np.full(n, .35), [0]]))
+    t.pose(pts, F, uv[F], matiere, lueur, np.concatenate([np.full(n, .35), [0], np.full(n, .35), [0]]))
 
 
 def plomb(t, mur, a, b, d, l=.009, ep=.011, matiere="Plomb"):
@@ -210,17 +211,19 @@ def Rosace():
         decale = 0
         for k in range(n):
             a0, a1 = pi / 2 + (k + decale) * TAU / n, pi / 2 + (k + 1 + decale) * TAU / n
-            m = "VerreMiel" if t.h() < .16 else "VerreAmbre"
+            m = "VerreMiel" if t.h() < .22 else "VerreAmbre"
+            x, q = (a0 + a1) / 2, (r0 + r1) / 2                                                       # la lampe pend sous la rosace : le bas brûle, le haut s'éteint
+            lueur = np.clip(.52 - .46 * sin(x) * q / r + .20 * cos(2 * x + .6) * q / r + t.h(-.24, .24), .06, 1)
             arc = max(1, 32 // n)
-            carreau(t, FACADE, [pt(x, r0) for x in np.linspace(a1, a0, arc + 1)] + [pt(x, r1) for x in np.linspace(a0, a1, arc + 1)], d, m)
-            plomb(t, FACADE, pt(a0, r0), pt(a0, r1), d, .008)
-    for q, l in zip(R, (.014, .010, .012, .010, .012, .016)):
-        tube(t, [FACADE(*pt(x, q), d) for x in np.linspace(0, TAU, 65)[:-1]], 1, "Plomb", plat=(l, .013), haut=FACADE.n, ferme=True, use=.3, sale=.2)
-    carreau(t, FACADE, [pt(x, R[0]) for x in np.linspace(0, TAU, 21)[:-1]], d, "VerreAmbre")
+            carreau(t, FACADE, [pt(x, r0) for x in np.linspace(a1, a0, arc + 1)] + [pt(x, r1) for x in np.linspace(a0, a1, arc + 1)], d, m, lueur=lueur)
+            plomb(t, FACADE, pt(a0, r0), pt(a0, r1), d, .011, .016, "Laiton")
+    for q, l in zip(R, (.018, .014, .018, .014, .018, .022)):
+        tube(t, [FACADE(*pt(x, q), d) for x in np.linspace(0, TAU, 65)[:-1]], 1, "Laiton", plat=(l, .019), haut=FACADE.n, ferme=True, use=.34, sale=.34)
+    carreau(t, FACADE, [pt(x, R[0]) for x in np.linspace(0, TAU, 21)[:-1]], d, "VerreAmbre", lueur=.5)
     for cote in (1, -1):                                                                          # rose des vents, devant et derrière le vitrage
         for k in range(8):
             o = pi / 2 + k * TAU / 8
-            long, l = ((r + .03, .030) if k % 2 == 0 else (.66, .018))
+            long, l = ((r + .03, .040) if k % 2 == 0 else (.66, .024))
             u, v = vec(cos(o), 0, sin(o)), vec(-sin(o), 0, cos(o))
             c, n = FACADE(0, z, d), FACADE.n * cote
             for s in (-1, 1):                                                                     # aiguille à deux pans
