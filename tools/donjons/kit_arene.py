@@ -508,9 +508,9 @@ def gouffre(cases, d=0):
     lar = R1 * 4.3                                       # la paroi se referme derrière les joues de la baie
     polys = [p + (0, H0) for p in pavage(lar, H1 - H0, 210 if d < 2 else 84, 5, relax=2)]
     for p in polys:
-        ecaille(m, p, carte, 0.30, r, d=max(1, d), bombe=0.42, joint=0.07, creux=0.1)
+        ecaille(m, p, carte, 0.30 + float(np.clip(r.normal(0, 0.17), -0.28, 0.42)), r, d=max(1, d), bombe=r.uniform(0.30, 0.62), joint=0.045, creux=r.uniform(0.0, 0.35), ton=r.uniform(0.25, 0.85))      # les unes devant les autres, comme de vraies plaques
     x, y = np.linspace(-lar / 2, lar / 2, n), np.linspace(H0, H1, n)
-    grille(m, carte, x, y, "Strate", h=-0.05, c=(0.2, 0.9, 0, 0))
+    grille(m, carte, x, y, "Strate", h=-0.05, c=(0.45, 0.55, 0, 0))
     return m
 
 

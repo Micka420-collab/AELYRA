@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import kit as K, kit_arene as A, kit_chaine as H, kit_equipe as E, kit_etendards as Q, kit_portes as P, kit_recit as R, kit_seuil as Z, kit_vie as V
+from . import kit as K, kit_arene as A, kit_chaine as H, kit_equipe as E, kit_etendards as Q, kit_garnison as W, kit_portes as P, kit_recit as R, kit_seuil as Z, kit_traces as X, kit_vie as V
 from .enveloppe import Roche
 from .formes import pose
 
@@ -338,6 +338,30 @@ def ancre_murale():
     return [q @ g[:3, :3].T + g[:3, 3] for q in r]
 
 
+def reglement():
+    return [pave(-1.02, 1.02, -0.20, 0.0, 1.10, 2.18), pave(0.20, 0.84, -0.47, -0.12, 0.0, 0.23)]
+
+
+def lit_de_veille():
+    return [pave(-1.00, 1.00, -0.95, 0.0, 0.0, 0.62), pave(-1.02, -0.90, -0.95, 0.0, 0.0, 0.90), pave(0.16, 0.44, -1.17, -0.90, 0.0, 0.38), pave(-0.52, 0.18, -0.30, 0.0, 1.33, 1.50)]
+
+
+def atelier_chaine():
+    return [fut(0.35, 0.0, 0.66, x=0.12, y=-0.60), fut(0.20, 0.0, 0.34, x=0.74, y=-0.44), pave(-1.05, -0.28, -1.03, -0.20, 0.0, 0.20), pave(0.86, 1.13, -0.48, 0.0, 0.0, 1.50), pave(-0.98, 0.62, -0.26, 0.0, 1.0, 1.66)]
+
+
+def ratelier():
+    return [pave(-1.05, 1.05, -0.56, 0.0, 0.0, 2.30)]
+
+
+def pied_de_mur(v=0):
+    return [pave(-0.95, 0.95, -0.76, 0.0, -0.1, 0.24)]
+
+
+def table_seule():
+    return [pave(-0.53, 0.53, -0.33, 0.33, 0.0, 0.77), pave(-0.23, 0.36, -0.87, -0.38, 0.0, 0.48)]
+
+
 # ---- l'entrée ------------------------------------------------------------------------------------------------------------------------------------
 def socle_seuil(secteurs=12):
     """Une rampe par secteur, au milieu des marches, et le plateau autour du puits. Le puits est fermé par un volume du jeu."""
@@ -386,6 +410,7 @@ def maillon_echoue():
 TABLE = {K.sol: sol, K.volee: volee, K.tournant: tournant, K.mur: mur, K.cote: cote, K.voute: voute, K.arc_couloir: arc_couloir, K.rebord: rebord, K.gravats: gravats,
          P.chambranle: chambranle, P.battant: battant, P.herse: herse, P.rideau: rideau, P.pilier: pilier, P.tympan: tympan,
          A.sol_arene: sol_arene, A.mur_arene: mur_arene, A.cote_arene: cote_arene, A.embrasure: embrasure, A.baie: baie,
+         W.reglement: reglement, W.lit_de_veille: lit_de_veille, W.atelier_chaine: atelier_chaine, W.ratelier: ratelier, W.pied_de_mur: pied_de_mur, W.table_seule: table_seule,
          H.mur_perce: mur_perce, H.ecubier: ecubier, H.chaumard: chaumard, Q.mur_blanchi: mur_blanchi, Q.banniere_pliee: banniere_pliee,
          R.voute_percee: voute_percee, R.puits_echelle: puits_echelle, R.table: table, R.mur_craie: mur_craie, R.margelle: margelle, R.paroi_puits: paroi_puits, R.colonne: colonne,
          R.grande_chaine: grande_chaine, R.foyer: foyer, R.socle: socle, R.levier_socle: levier_socle, R.cabine: cabine, R.plaque_secrete: plaque_secrete, R.coffre: coffre,
@@ -398,6 +423,7 @@ SANS = {K.clef: "au-dessus des têtes", K.nervure: "au-dessus des têtes", K.app
         A.banniere: "toile", R.tenture: "toile", R.capes: "toile", R.lampe_table: "petit objet mobile", A.chaine_gouffre: "décor lointain, derrière une barrière", R.eau_puits: "eau, sous une barrière", R.levier_bras: "pièce mobile fine", R.mot_si: "papier", R.chaines_pendantes: "au-dessus des têtes",
         H.caniveau: "à fleur de sol, porté par le sol de l'arène", H.chaine_garde: "au repos sous le plan de marche ; quand elle fauche, la règle du combat repousse le joueur",
         E.cadran: "à fleur de sol, porté par le sol de l'arène", E.poste: "à fleur de sol, porté par le sol de l'arène", E.poste_lueur: "à fleur de sol, porté par le sol de l'arène",
+        X.traces: "marques sur la pierre", X.dalle_de_faction: "huit millimètres, hors du disque de combat : on marche dessus",
         E.lanterne_geante: "au-dessus des têtes", E.enseigne_casque: "au-dessus des têtes", Z.gardien_enseigne: "au-dessus des têtes", Z.veilleuse_lampe: "au-dessus des têtes",
         Z.releve: "gravure", Z.stele_fond: "porté par la stèle", Z.stele_lieu: "gravure", Z.stele_noms: "gravure, pour les images seulement",
         V.cascade: "eau, derrière une barrière", V.jour: "ciel, hors d'atteinte", V.mousse_pend: "mousse", V.mousse_touffe: "mousse"}
@@ -406,8 +432,8 @@ SANS = {K.clef: "au-dessus des têtes", K.nervure: "au-dessus des têtes", K.app
 def coques(module):
     """Volumes convexes d'un module, dans son repère. La roche est derrière les murs : personne ne la touche."""
     f, args, options = module.fabrique, module.args, module.options
-    if f is H.ouvre:                                        # fendu par la rigole : on marche dessus comme si de rien n'était
-        f, args, options = args[0], args[1:], {k: v for k, v in options.items() if k != "angle"}
+    while f in (H.ouvre, X.polit):                          # fendu par la rigole, poli par les pas : on marche dessus comme si de rien n'était
+        f, args, options = args[0], args[1:], {k: v for k, v in options.items() if k not in ("angle", "couronnes")}
     if isinstance(f, Roche) or f in SANS:
         return []
     return TABLE[f](*args, **options)

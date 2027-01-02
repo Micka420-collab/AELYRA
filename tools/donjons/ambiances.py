@@ -17,7 +17,7 @@ class Ambiance:
     applique_w: float = 130.0
     clef_w: float = 210.0
     couloir_w: float = 170.0
-    arene_w: float = 1100.0
+    arene_w: float = 260.0
     appoint: tuple = (0.26, 0.70, 0.92)    # lumière froide qui débouche les ombres, sans reflet ni ombre
     ciel: tuple = (0.55, 0.78, 1.0)        # ce qu'on voit au bout des puits
     appoint_w: float = 520.0
@@ -26,7 +26,7 @@ class Ambiance:
     brume: tuple = (0.55, 0.80, 0.82)
     densite: float = 0.006
     jour_arene: dict = field(default_factory=lambda: dict(watts=70000, couleur=(1.0, 0.93, 0.80)))
-    jour_gardien: dict = field(default_factory=lambda: dict(watts=78000, couleur=(0.80, 0.93, 1.0), angle=24, fondu=0.35))      # une seule colonne de jour, au milieu : le gardien s'y tient
+    jour_gardien: dict = field(default_factory=lambda: dict(watts=92000, couleur=(0.80, 0.93, 1.0), angle=24, fondu=0.35))      # une seule colonne de jour, au milieu : le gardien s'y tient
     lieux: dict = field(default_factory=dict)
 
     def vie(self, z):
@@ -50,11 +50,11 @@ MAILLONS = Ambiance(
         "round": dict(vie=dict(cendre=0.42), clef_w=170.0, applique_w=110.0),
         "shaft": dict(vie=dict(patine=0.62, humide=0.80, cendre=0.0), appoint_piece_w=44.0, appoint=(0.14, 0.74, 0.80)),
         # la salle du gardien : le jour tombe au milieu, le gouffre éclaire à froid d'un côté, les lampes ne font que des halos
-        "gardien": dict(vie=dict(patine=0.36, humide=0.50, cendre=0.20), arene_w=210.0, appoint_w=105.0, lampe=(1.0, 0.70, 0.42)),
+        "gardien": dict(vie=dict(patine=0.36, humide=0.50, cendre=0.20), arene_w=170.0, appoint_w=55.0, lampe=(1.0, 0.70, 0.42)),
         # quatre combats, quatre lumières : le jour du quai, la lampe, la mer, puis la relève
         "arene_0": dict(vie=dict(cendre=0.36), jour_arene=dict(watts=52000, couleur=(1.0, 0.88, 0.70))),
-        "arene_1": dict(vie=dict(humide=0.40, patine=0.34), jour_arene=dict(watts=30000, couleur=(1.0, 0.78, 0.50)), arene_w=1500.0, appoint_w=340.0),
-        "arene_2": dict(vie=dict(humide=0.85, patine=0.70), jour_arene=dict(watts=80000, couleur=(0.42, 0.95, 0.92)), arene_w=620.0, appoint_w=1100.0),
+        "arene_1": dict(vie=dict(humide=0.40, patine=0.34), jour_arene=dict(watts=30000, couleur=(1.0, 0.78, 0.50)), arene_w=340.0, appoint_w=340.0),
+        "arene_2": dict(vie=dict(humide=0.85, patine=0.70), jour_arene=dict(watts=80000, couleur=(0.42, 0.95, 0.92)), arene_w=170.0, appoint_w=1100.0),
     },
 )
 

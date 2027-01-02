@@ -170,7 +170,7 @@ def pentes(D, V):
 
 
 # ---- 3. les combats ------------------------------------------------------------------------------------------------------------------
-A_FLEUR = ("cadran_", "poste_", "caniveau_")            # incrustés dans le sol : `equipe` vérifie qu'ils ne dépassent pas
+A_FLEUR = ("cadran_", "poste_", "caniveau_", "traces_")  # incrustés dans le sol : `equipe` vérifie qu'ils ne dépassent pas
 
 
 def combats(D, T, vu, hauteur_libre=4.0):

@@ -235,7 +235,11 @@ def lampe_de_seve(dossier):
     b.inputs["Roughness"].default_value = K_["rugosite"]
     N.met(b.inputs["Emission Color"], c)
     N.met(b.inputs["Emission Strength"], N.fois(N.fois(N.fois(force, va.outputs[3]), N.objet("seve")), K_["force"]))
-    return N.fin(b.outputs[0])
+    # la source est dans le verre : il ne doit pas l'enfermer. Seule la cage de cuivre porte ombre (dans Unreal, le verre est une pièce à part, sans ombre portée)
+    passe, clair, choix = N.g.nodes.new("ShaderNodeLightPath"), N.g.nodes.new("ShaderNodeBsdfTransparent"), N.g.nodes.new("ShaderNodeMixShader")
+    for i, x in enumerate((passe.outputs["Is Shadow Ray"], b.outputs[0], clair.outputs[0])):
+        N.g.links.new(x, choix.inputs[i])
+    return N.fin(choix.outputs[0])
 
 
 def cascade(dossier):
@@ -249,8 +253,9 @@ def cascade(dossier):
         t = N.g.nodes.new("ShaderNodeTexImage"); t.image = image(Path(dossier) / "T_Donjon_Masques.png")
         N.met(t.inputs[0], N.n("VectorMath", uv, (ex, ey, 1.0), operation="MULTIPLY"))
         return t.outputs[1], N.separe(t.outputs[0])[0]
-    (g1, l1), (g2, l2) = lit(0.42, 0.030), lit(0.95, 0.075)
-    fil = N.lisse(N.plus(N.plus(N.fois(g1, 0.50), N.fois(g2, 0.34)), N.fois(vc[0], 0.34)), *CASCADE["fil"])
+    (g1, l1), (g2, l2), (g3, l3) = lit(0.42, 0.030), lit(0.95, 0.075), lit(0.13, 0.052)
+    paquet = N.fois(N.lisse(g3, 0.40, 0.66), N.lisse(va.outputs[3], 0.25, 0.9))                       # l'eau ne tombe pas d'un trait : elle arrive par paquets, surtout dans la lame la plus vive
+    fil = N.lisse(N.plus(N.plus(N.plus(N.fois(g1, 0.50), N.fois(g2, 0.34)), N.fois(vc[0], 0.34)), N.fois(paquet, 0.20)), *CASCADE["fil"])
     ec = N.mix(fil, CASCADE["profond"], CASCADE["ecume"])
     b = N.g.nodes.new("ShaderNodeBsdfPrincipled")
     N.met(b.inputs["Base Color"], ec)
@@ -258,7 +263,10 @@ def cascade(dossier):
     N.met(b.inputs["Emission Color"], ec)
     N.met(b.inputs["Emission Strength"], N.fois(N.objet("seve"), CASCADE["lueur"]))
     dechire = N.lisse(N.plus(N.moins(1.0, vc[1]), N.fois(N.moins(g2, 0.5), 0.9)), 0.12, 0.62)       # le bord s'effiloche
-    op = N.fois(N.mixf(fil, *CASCADE["opacite"]), dechire)
+    op = N.fois(N.fois(N.mixf(fil, *CASCADE["opacite"]), dechire), N.plus(0.55, N.fois(va.outputs[3], 0.45)))
+    lw = N.g.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.5
+    flou = N.fois(N.fois(N.lisse(N.moins(1.0, lw.outputs[1]), 0.15, 1.0), 0.17), va.outputs[3])       # une bouffée d'embruns : pleine au milieu, rien au bord
+    op = N.mixf(vc[2], op, flou)
     x = N.g.nodes.new("ShaderNodeMixShader")
     N.met(x.inputs[0], op)
     N.g.links.new(N.g.nodes.new("ShaderNodeBsdfTransparent").outputs[0], x.inputs[1])
