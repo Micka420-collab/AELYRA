@@ -69,17 +69,30 @@ class Paquet(unittest.TestCase):
         marques = {m[0]: m[1:] for m in s["marques"]}
         self.assertIn("héros à 0 s", marques)
         self.assertGreater(sum(m.startswith("héros") for m in marques), 10, "le trajet du héros est mesuré, pas seulement ses arrêts")
+        b = self.construire(s, self.d / "paquet", "tout")
+        self.assertEqual((b["erreurs"], b["avertissements"], b["termine"]), ([], [], True), b.get("trace"))
+        self.assertLess(b["mesures"]["os_cm"], .01)
+
+    def construire(self, s, paquet, mode):
         fbx = {Path(f["fichier"]).name: {"os": m.get("os"), "matieres": f["matieres"]} for m in s["maillages"].values() for f in m["fichiers"]}
         u = faux_unreal.monter(fbx)
         u.saved = str(self.d)
         for n in ("Musique", "Ambiance", "Effets"):
             u.ranger(u.SoundSubmix(), "/Game/Aelyra/Musique/Reglages/SMX_" + n)
-        sp = importlib.util.spec_from_file_location("construire_scene", self.d / "paquet" / "construire_scene.py")
+        sp = importlib.util.spec_from_file_location("construire_scene", paquet / "construire_scene.py")
         m = importlib.util.module_from_spec(sp)
         sp.loader.exec_module(m)
-        b = m.construire(str(self.d / "paquet"), "tout")
+        return m.construire(str(paquet), mode)
+
+    def test_la_sonde_tient_dans_une_archive(self):
+        s = self.emballer()
+        s["sonde"] = [s["gestes"][0]["id"]]
+        (self.d / "paquet" / "scene.json").write_text(json.dumps(s), "utf-8")
+        with zipfile.ZipFile(emballer.sonder(self.d / "paquet")) as z:
+            self.assertFalse([n for n in z.namelist() if n.startswith("sons/")], "la sonde n'emporte aucun son")
+            z.extractall(self.d / "seule")
+        b = self.construire(s, self.d / "seule", "sonde")
         self.assertEqual((b["erreurs"], b["avertissements"], b["termine"]), ([], [], True), b.get("trace"))
-        self.assertLess(b["mesures"]["os_cm"], .01)
 
     def test_ce_qui_arrete_l_emballage(self):
         (self.cuit / "gestes" / "hote.gst").write_bytes(b"x")
@@ -91,6 +104,18 @@ class Paquet(unittest.TestCase):
         self.cuisson["maillages"]["corps_b"] = {"genre": "corps", "os": OS}
         self.ecrire()
         self.assertRaises((FileNotFoundError, ValueError), self.emballer)
+
+    def test_les_credits_partent_en_entier(self):
+        t = "- « MuseScore General et Fluid (R3) GM SoundFont », MIT ; joindre l'avis de licence entier.\n"
+        (self.son / "CREDITS-MUSIQUE.md").write_text("# Crédits de la musique\n\n" + t, "utf-8")
+        self.emballer()
+        c = (self.d / "paquet" / "CREDITS.md").read_text("utf-8")
+        for m in ("# Crédits des bruits", "# Crédits de la musique", "Permission is hereby granted", "S. Christian Collins"):
+            self.assertIn(m, c)
+        (self.son / "CREDITS-MUSIQUE.md").write_text(t.replace("MuseScore", "Inconnue"), "utf-8")
+        self.assertRaisesRegex(ValueError, "avis de licence", self.emballer)
+        (self.son / "CREDITS-MUSIQUE.md").unlink()
+        self.assertRaises(FileNotFoundError, self.emballer)
 
     def test_les_archives_rendent_tout(self):
         self.emballer()

@@ -4,7 +4,8 @@ Ce paquet contient une scène entière, prête à devenir une séquence d'Unreal
 
 ## Avant
 
-- Ouvrir toutes les archives au même endroit, dans un dossier dont le chemin n'a ni espace ni accent.
+- Pour la sonde seule (étapes 1 et 2), une archive suffit : `<scène>-sonde.zip`. Pour la scène entière, ouvrir toutes les archives numérotées au même endroit.
+- Le chemin du dossier n'a ni espace ni accent.
 - Un seul éditeur ouvert, hors partie, la carte du quai chargée.
 
 ## Dans l'ordre

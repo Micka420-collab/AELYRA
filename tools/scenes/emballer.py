@@ -3,7 +3,8 @@
     python tools/scenes/emballer.py <fiche.json> <matieres.json> <dossier cuit> <dossier des sons> <paquet> [--zip 24]
 
 Écrit <paquet>/scene.json, copie les fichiers, et refuse tout fichier absent, vide ou changé depuis sa fabrication.
---zip : range le paquet en archives d'au plus ce nombre de mégaoctets, pour l'envoi au PC.
+--zip : range le paquet en archives d'au plus ce nombre de mégaoctets, pour l'envoi au PC, et fait une petite archive
+        pour la sonde seule.
 """
 import argparse
 import hashlib
@@ -144,7 +145,7 @@ def emballer(fiche, matieres, cuit, son, paquet):
 def ranger(paquet, mo):
     """Des archives que l'on ouvre toutes au même endroit."""
     p = Path(paquet)
-    for a in p.parent.glob(p.name + "-*.zip"):
+    for a in p.parent.glob(p.name + "-[0-9][0-9].zip"):
         a.unlink()
     lots, poids = [[]], 0
     for f in sorted((f for f in p.rglob("*") if f.is_file()), key=lambda f: -f.stat().st_size):
@@ -158,7 +159,21 @@ def ranger(paquet, mo):
         with zipfile.ZipFile(p.parent / f"{p.name}-{i + 1:02d}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
             for f in l:
                 z.write(f, f.relative_to(p).as_posix())
-    return sorted(p.parent.glob(p.name + "-*.zip"))
+    return sorted(p.parent.glob(p.name + "-[0-9][0-9].zip"))
+
+
+def sonder(paquet):
+    """Une seule petite archive, avec ce que lit le mode « sonde » et rien d'autre : trois minutes d'éditeur, un seul fichier à copier."""
+    p = Path(paquet)
+    s = json.loads((p / "scene.json").read_text("utf-8"))
+    g = [x for x in s["gestes"] if x["id"] in s["sonde"]]
+    l = {"scene.json", "construire_scene.py", "capturer_scene.py", "LISEZMOI.md", "CREDITS.md", "etat.json"} | {x["fichier"] for x in s["images_source"]} | {x["fichier"] for x in g}
+    l |= {f["fichier"] for x in g for f in s["maillages"][x["maillage"]]["fichiers"]}
+    z = p.parent / f"{p.name}-sonde.zip"
+    with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as a:
+        for f in sorted(l):
+            a.write(p / f, f)
+    return z
 
 
 def main():
@@ -171,7 +186,7 @@ def main():
     t = sum(f.stat().st_size for f in Path(a.paquet).rglob("*") if f.is_file())
     print(f"{len(r['maillages'])} maillages, {len(r['gestes'])} gestes, {len(r['cameras'])} caméras, {len(r['lumieres'])} lampes, {len(r['marques'])} marques au sol, {t / 1e6:.0f} Mo")
     if a.zip:
-        for z in ranger(a.paquet, a.zip):
+        for z in [*ranger(a.paquet, a.zip), sonder(a.paquet)]:
             print(z.name, round(z.stat().st_size / 1e6, 1), "Mo")
 
 
