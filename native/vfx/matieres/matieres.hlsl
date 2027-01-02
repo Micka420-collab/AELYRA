@@ -25,28 +25,49 @@ float4 matiere_lame(float2 uv, float4 B, float4 C, float3 coeur, float3 teinte, 
     return float4(c * (.35 + e * e * 1.9 + braise * .8) * a, a * C.w);
 }
 
+// Distance d'un point à un segment.
+float vfx_trait(float2 p, float2 a, float2 b) { float2 q = p - a; float2 d = b - a; return length(q - d * saturate(dot(q, d) / max(dot(d, d), 1e-4))); }
+
+// Un faisceau de brins torsadés, comme le fil d'un brodeur : bombé, rayé en biais. x : écart à son axe, le : place le long, en mètres ;
+// demie : demi-largeur ; brins : combien. Les rayures s'effacent quand elles deviennent plus fines qu'un pixel.
+float vfx_faisceau(float x, float le, float demie, float brins) {
+    float v = x / demie;
+    float phase = v * brins * 1.35 + le * 62.;
+    float net = saturate(1.5 - fwidth(phase) * .8);
+    float raie = lerp(.60, .30 + .85 * vfx_carre(.5 + .5 * sin(phase)), net);
+    return sqrt(saturate(1. - v * v)) * raie;
+}
+
 // L'envers du monde, vu par une déchirure : le dos d'une broderie. p : place sur la couche, en mètres ; fuite : pente du
-// regard. Deux nappes de fils et des noeuds brillants glissent les uns devant les autres : la fente a une profondeur.
+// regard. Deux nappes de faisceaux, des nœuds et leurs bouts qui pendent glissent les uns devant les autres : la fente a une profondeur.
 float3 vfx_envers(float2 p, float2 fuite, float3 coeur, float3 teinte, float3 encre, float age, float graine, VFX_TEX(bruits)) {
-    float2 q = p - fuite * .14;
     float2 dir = float2(cos(.5 + graine * 5.), sin(.5 + graine * 5.));
+    float2 q = p - fuite * .14;
     float le = dot(q, dir);
-    float x = (dir.x * q.y - dir.y * q.x) * 6.5 + (VFX_LIRE(bruits, q * .16 + graine).r - .5) * 2.6;
+    float x = (dir.x * q.y - dir.y * q.x) * 5.4 + (VFX_LIRE(bruits, q * .16 + graine).r - .5) * 2.2;
     float3 h = vfx_h3(floor(x) * 1.9 + graine * 53.);
-    float d = abs(frac(x) - .5 - (h.x - .5) * .5) / 6.5;
-    float proche = exp(-d * d * 26000.) * step(.35, h.y) * (.35 + 1.5 * pow(VFX_LIRE(bruits, float2(le * .35 - age * .8 + h.z, h.x)).b, 3.));
-    float2 r = p - fuite * .46;
+    float proche = vfx_faisceau((frac(x) - .5 - (h.x - .5) * .5) / 5.4, le, .0125 + .003 * h.z, 5. + 3. * h.x) * step(.30, h.y);
+    float court = pow(VFX_LIRE(bruits, float2(le * .35 - age * .8 + h.z, h.x)).b, 3.);       // une lueur court dans le fil
+    float2 r = p - fuite * .40;
     float2 dir2 = float2(-dir.y, dir.x) * .94 + dir * .34;
-    float y = (dir2.x * r.y - dir2.y * r.x) * 5. + (VFX_LIRE(bruits, r * .11 + graine * 2.).g - .3) * 3.2;
+    float y = (dir2.x * r.y - dir2.y * r.x) * 4.4 + (VFX_LIRE(bruits, r * .11 + graine * 2.).g - .3) * 2.6;
     float3 k = vfx_h3(floor(y) * 2.3 + graine * 19.);
-    float e = abs(frac(y) - .5 - (k.x - .5) * .5) / 5.;
-    float loin = exp(-e * e * 16000.) * step(.45, k.y) * (.3 + .7 * k.z);
-    float2 s = (p - fuite * .95) * 5.;
+    float loin = vfx_faisceau((frac(y) - .5 - (k.x - .5) * .5) / 4.4, dot(r, dir2), .0135, 5. + 3. * k.z) * step(.35, k.y) * (.4 + .6 * k.z);
+    float2 s = (p - fuite * .26) * 3.6;
     float2 i = floor(s);
     float3 g = vfx_h3(i.x * 7.1 + i.y * 131.7 + graine * 17.);
-    float2 o = frac(s) - .5 - (g.xy - .5) * .7;
-    float noeud = exp(-dot(o, o) * 420.) * step(.55, g.z) * (.55 + .45 * sin(age * 13. + g.x * 40.));
-    return encre * .05 + lerp(encre, teinte, .35) * loin * .55 + teinte * proche * 1.25 + lerp(teinte, coeur, .75) * noeud * 2.2;
+    float2 o = (frac(s) - .5 - (g.xy - .5) * .5) / 3.6;                                       // écart au nœud, en mètres
+    float pose = step(.52, g.z);
+    float2 pend = float2(cos(g.x * 40.), sin(g.x * 40.));
+    float px = length(fwidth(p)) * .7;                                                        // un pixel, en mètres
+    float bouts = max(vfx_brin(vfx_trait(o, pend * .01, pend * .085 + pend.yx * float2(-.022, .022)), .0032, px),
+                      vfx_brin(vfx_trait(o, pend.yx * .01, pend.yx * float2(-.07, .06)), .0032, px));
+    float ro = length(o);
+    float tours = .55 + .45 * sin(atan2(o.y, o.x) * 3. + ro * 260.) * saturate(1.6 - px * 190.);
+    float noeud = vfx_lisse(.026 + px * .5, .015, ro) * tours * (.75 + .25 * sin(age * 13. + g.x * 40.));
+    float3 c = encre * .05 + lerp(encre, teinte, .30) * loin * .50;
+    c = lerp(c, encre * .02, exp(-ro * ro * 900.) * pose * .8);                               // l'ombre du nœud détache le relief
+    return c + teinte * proche * (.42 + 1.5 * court) + (teinte * bouts * .55 + lerp(teinte, coeur, .55) * noeud * 1.15) * pose;
 }
 
 // Déchirure : la lame fend l'étoffe du monde. Une lèvre blanche et nette, l'autre effilochée ; entre les deux, l'envers,
@@ -61,12 +82,10 @@ float4 matiere_dechirure(float2 uv, float4 A, float4 B, float4 C, float4 D, floa
     float v = uv.y;
     float ferme = vfx_lisse(C.y * 1.35 - .35, C.y * 1.35, uv.x);
     float gueule = C.x * ferme;
-    float dent = VFX_LIRE(bruits, float2(m * .21 + graine, graine * 3.1)).r - .5;
-    float n = m * 24.;                                         // fibres tirées, une tous les quatre centimètres
-    float3 hf = vfx_h3(floor(n) * 1.7 + graine * 41.);
-    float pique = pow(hf.x, 3.) * saturate(1. - abs(frac(n) - .5) * 2.2);
+    float dent = VFX_LIRE_NIVEAU(bruits, float2(m * .21 + graine, graine * 3.1), 5.).r - .5;   // lu flou : la lèvre ondule, elle ne se hérisse pas
+    float menu = VFX_LIRE_NIVEAU(bruits, float2(m * .60 + graine * 2., graine * 1.3), 5.).r - .5;
     float ext = .86;
-    float inn = ext - gueule * (.60 + .42 * dent) - gueule * D.x * .34 * pique;
+    float inn = ext - gueule * (.58 + .55 * dent + .16 * D.x * menu);
     float dE = (ext - v) * large;                              // distances aux deux lèvres, en mètres, positives dedans
     float dI = (v - inn) * large;
     float dedans = vfx_lisse(-.007, .009, dI) * vfx_lisse(-.006, .006, dE) * step(.004, gueule);
@@ -92,12 +111,76 @@ float4 matiere_dechirure(float2 uv, float4 A, float4 B, float4 C, float4 D, floa
     float vif = lerp(.30, 1., uv.x) * lerp(D.z, 1., ferme) + front * 1.4;
     float ep = .005 + .014 * ventre;
     float levre = (exp(-dE * dE / (ep * ep)) * 1.6 + exp(-abs(dE) * 24.) * .50) * vif;
-    float autre = (exp(-dI * dI / (.0045 * .0045)) * .75 + exp(-abs(dI) * 40.) * .22) * vif * step(.004, gueule) * (.5 + pique);
+    float autre = (exp(-dI * dI / (.0045 * .0045)) * .75 + exp(-abs(dI) * 40.) * .22) * vif * step(.004, gueule) * (.7 + menu);
+    // Au-delà de la lèvre, l'étoffe s'effiloche : des fils inégaux sortent en retard, le vent de la lame les couche, un sur six s'en va.
+    float hors = max(-dI, 0.);
+    float couche = hors * (1.1 + 1.7 * dent) + hors * hors * (menu * 26. + 3.);
+    float fm = fwidth(m);
+    float fils = 0.;
+    for (int j = 0; j < 2; j++) {
+        float g = float(j);
+        float n = (m - couche * (1. - 1.5 * g)) * lerp(27., 15., g) + (menu + dent) * 5. + g * 31.;
+        float3 hf = vfx_h3(floor(n) * 1.7 + graine * 41. + g * 7.);
+        float sorti = vfx_lisse(.02 + .13 * hf.y, .11 + .15 * hf.y, age);
+        float parti = step(.84, hf.z) * vfx_lisse(.16, .55, age) * .26;
+        float bout_f = (.016 + .27 * pow(hf.x, 3.)) * D.x * sorti * saturate(gueule * 3.);
+        float ici = hors - parti;
+        fils += vfx_brin((frac(n) - .5 - (hf.y - .5) * .5) / lerp(27., 15., g), .0021, fm) * step(-.0005, ici) * vfx_lisse(bout_f, bout_f * .45, ici) * step(.004, bout_f) * (1. - parti * 3.2);
+    }
+    fils *= step(dI, 0.) * step(.004, gueule) * (.45 + .75 * vif);
     float halo = exp(-max(-dE, 0.) * 13.) * step(dE, 0.) * .22 * vif;
     float marge = vfx_lisse(0., .05, uv.x) * vfx_lisse(1., .985, uv.x) * vfx_lisse(1., .95, v) * vfx_lisse(0., .05, v);
-    float e = (levre + autre + halo + fil * (.45 + .8 * tendu + front)) * marge;
+    float e = (levre + autre + fils + halo + fil * (.45 + .8 * tendu + front)) * marge;
     float3 c = vfx_teinte(e, encre, teinte, coeur) * e * C.z + fond * dedans * marge;
     return float4(c, saturate(max(dedans * D.w, saturate(levre + fil * .5) * .55)) * marge);
+}
+
+// Coupe de hache : la terre vue en tranche. Des couches de roche suivent le tranchant, à épaisseur constante : les plus basses
+// s'arrêtent d'elles-mêmes quand la bande se resserre. Un filet de braise dort dans leurs joints ; puis la roche se rompt en
+// blocs, de la queue vers la tête. A et B : ceux de l'arc.
+// C : écart entre les couches 0..1, usure 0..1, éclat du tranchant, braise des joints. D : épaisseur d'une couche en mètres,
+// cassure, part cachée, clarté.
+float4 matiere_strate(float2 uv, float4 A, float4 B, float4 C, float4 D, float3 coeur, float3 teinte, float3 encre, float graine, VFX_TEX(strates), VFX_TEX(bruits)) {
+    float s = lerp(B.x, B.y, uv.x);
+    float m = s * abs(A.w) * A.y;                             // place le long de l'arc, en mètres
+    float large = max((A.y - A.x) * vfx_ventre(uv.x), .004);
+    float w = (1. - uv.y) * large;                            // distance au tranchant, en mètres
+    float pas = max(D.x, .02);
+    float pli = VFX_LIRE(bruits, float2(m * .16 + graine, graine * 1.9)).r - .5;
+    float y = w / pas + pli * .9 * vfx_lisse(0., 1.2, w / pas);
+    float i = floor(y + .5);                                  // joint le plus proche, puis la couche où l'on est
+    float joint = i + (vfx_h1(i * 3.7 + graine * 29.) - .5) * .62 * step(.5, i);
+    float dedans = step(joint, y);
+    i = i - 1. + dedans;
+    float haut = i + (vfx_h1(i * 3.7 + graine * 29.) - .5) * .62 * step(.5, i);
+    float bas_ = i + 1. + (vfx_h1((i + 1.) * 3.7 + graine * 29.) - .5) * .62;
+    float3 h = vfx_h3(i * 2.31 + graine * 17.);
+    float grain = VFX_LIRE(bruits, float2(m * 1.3 + h.x, w * 1.3)).g - .3;
+    float dh = max((y - haut) * pas + grain * .012, 0.);      // distances aux deux joints, en mètres
+    float db = max((bas_ - y) * pas + grain * .012, 0.);
+    // Blocs : chaque couche se rompt en travers, à son propre pas ; chaque bloc s'en va à son tour.
+    float k = m * lerp(1.6, 4.2, h.y) + h.z * 7. + (y - haut) * (h.x - .5) * .5;
+    float3 q = vfx_h3(floor(k) * 1.37 + i * 9.1 + graine * 31.);
+    float cote = (.5 - abs(frac(k) - .5)) / lerp(1.6, 4.2, h.y);
+    float ici = saturate(uv.x * .72 + (1. - uv.y) * .10 + q.x * .20);
+    float use = saturate((C.y * 1.30 - ici) * 3.2);
+    float jeu = C.x * lerp(.10, .34, h.z) * pas + use * .12;  // les blocs rétrécissent, donc s'écartent
+    float net = max(fwidth(w), .0016);
+    float plein = vfx_lisse(jeu * .5 - net, jeu * .5 + net, min(dh, db)) * vfx_lisse(jeu * D.y * .5 - net, jeu * D.y * .5 + net, cote);
+    plein = plein * step(use, .999);
+    // Roche : une tranche vraie par couche, plus claire vers le dessus du bloc.
+    float4 roc = VFX_LIRE(strates, float2(m * 1.25 + h.x * 7., w * 1.25 + h.y));
+    float jour = saturate(.60 - (roc.b - .5) * 2.2 + (roc.g - .5) * 1.2) * lerp(.55, 1.25, exp(-dh * 26.));
+    float3 roche = vfx_roche(.14 + .56 * lerp(roc.r, h.x, .36), float3(.27, .245, .222), float3(.026, .023, .022)) * jour * D.w;
+    // Braise : au fond des joints, vive près de la tête, mourante à la queue.
+    float vif = pow(saturate(uv.x), 2.4);
+    float fort = lerp(.12, 1.25, step(.62, vfx_h1(i * 5.1 + step(db, dh) + graine * 13.)));
+    float dj = min(dh, db);
+    float e = (exp(-dj * dj / .000040) * .85 + exp(-dj * 42.) * .34) * fort * C.w * lerp(.20, 1.1, vif) * (1. - use);
+    float fil = (exp(-w * w / .00070) * 1.5 + exp(-w * 15.) * .40) * C.z * lerp(.12, 1., pow(saturate(uv.x), 1.5));
+    float bouts = vfx_lisse(0., .04, uv.x) * vfx_lisse(1., .988, uv.x) * vfx_lisse(0., .010, w) * vfx_lisse(large, large - .02, w);
+    float3 c = roche * plein + vfx_braise(e, teinte, coeur) * e * 1.5 + vfx_braise(fil * .8, teinte, coeur) * fil * 1.6;
+    return float4(c, saturate(max(plein * D.z, saturate(e + fil) * .45))) * bouts;
 }
 
 // Balafre : la même entaille, droite et tournée vers l'œil, pour marquer un corps ou l'air. uv.x la suit, uv.y la traverse.
@@ -108,7 +191,8 @@ float4 matiere_balafre(float2 uv, float4 C, float3 coeur, float3 teinte, float3 
     float fuseau = saturate(pow(saturate(x), .85) * pow(saturate(1. - x), .60) * 2.62);
     float4 b = VFX_LIRE(bruits, float2(x * .8 + graine, graine * 2.3));
     float4 g = VFX_LIRE(bruits, float2(x * 3.1 + graine, v * .10 + graine));
-    float pique = pow(vfx_h1(floor(x * 34.) * 1.7 + graine * 41. + step(0., v) * 13.), 4.) * saturate(1. - abs(frac(x * 34.) - .5) * 2.3);
+    float n = x * 30. + (g.r - .5) * 11.;                      // effilochage : inégal, jamais un peigne
+    float pique = pow(vfx_h1(floor(n) * 1.7 + graine * 41. + step(0., v) * 13.), 4.) * saturate(1. - abs(frac(n) - .5) * 2.3);
     float demi = .46 * fuseau * C.x * (.80 + .40 * b.r) + C.w * .20 * pique * fuseau * C.x;
     float d = abs(v) - demi;
     float dedans = vfx_lisse(.03, -.03, d) * step(.004, C.x);
@@ -137,7 +221,7 @@ float4 matiere_plaie(float2 uv, float2 demi, float4 C, float4 D, float3 vue, flo
     float fuseau = pow(saturate(1. - pow(abs(x) / court, 2.2)), .72);
     float zip = vfx_lisse(C.y * 1.16 - .16, C.y * 1.16, uv.x);  // 0 : recousu, 1 : encore ouvert
     float cote = step(0., y);
-    float n = p.x * 11.;
+    float n = p.x * 9. + (g.r - .5) * 7. * (cote - .5);
     float3 h = vfx_h3(floor(n) * 1.7 + graine * 41. + cote * 97.);
     float pique = pow(h.x, 3.5) * saturate(1. - abs(frac(n) - .5) * 2.2);
     float creux = VFX_LIRE(bruits, float2(p.x * .10 + graine * 3., .61)).r;
@@ -146,10 +230,13 @@ float4 matiere_plaie(float2 uv, float2 demi, float4 C, float4 D, float3 vue, flo
     float dedans = vfx_lisse(.010, -.010, d) * step(.002, large);
     float2 fuite = vue.xy / max(abs(vue.z), .30);
     float3 fond = vfx_envers(p, fuite, coeur, teinte, encre, age, graine, VFX_PASSE(bruits));
-    // Épaisseur de la dalle : la paroi du fond, éclairée par la lèvre.
-    float paroi = abs(y - fuite.y * .10) - large;
+    // Épaisseur de la dalle : la paroi du fond montre la pierre en tranche, éclairée d'en bas par l'envers.
+    float paroi = abs(y - fuite.y * .11) - large;
     float bord = dedans * vfx_lisse(-.006, .012, paroi);
-    fond = lerp(fond, lerp(encre, teinte, .55) * (.25 + .5 * g.b) * (.4 + .8 * C.w), bord);
+    float bas = saturate(-d / max(paroi - d, .001));            // 0 : arête du haut, 1 : pied de la paroi
+    float lit = VFX_LIRE(bruits, float2(p.x * .55 + graine, bas * .16 + graine * 5.)).b;
+    float3 pierre = lerp(float3(.030, .026, .027), float3(.215, .190, .172), .20 + .75 * lit) * (.55 + .6 * exp(-bas * 5.));
+    fond = lerp(fond, pierre + teinte * bas * bas * (.10 + .42 * min(C.w, 1.8)), bord);
     fond += teinte * exp(-max(-d, 0.) * 13.) * .45 * min(C.w, 1.6) + lerp(teinte, coeur, .7) * saturate(C.w - .7) * exp(-abs(y) * 5.5) * (.15 + 2.6 * pow(VFX_LIRE(bruits, float2(p.x * .10 - sign(p.x) * age * 1.3 + graine, p.y * .8)).b, 1.6));
     float vit = step(.002, fuseau);
     float levre = (exp(-d * d * 5200.) * 1.5 + exp(-abs(d) * 26.) * .34) * vit * lerp(D.z, 1., zip) * (.55 + .9 * g.b);
@@ -207,7 +294,7 @@ float4 matiere_lambeau(float2 coin, float reste, float grain, float4 D, float3 c
 // Fil de suture : un cœur fin, un halo, des éclairs qui courent. C : halo, éclairs, vitesse, usure.
 float4 matiere_fil(float2 uv, float4 C, float long_m, float3 coeur, float3 teinte, float3 encre, float age, float graine, VFX_TEX(bruits)) {
     float v = abs(uv.y * 2. - 1.);
-    float brin = exp(-v * v * 90.);
+    float brin = vfx_brin(v, .105, fwidth(uv.y) * 2.);
     float halo = exp(-v * 5.5) * C.x * (1. - v);
     float tour = uv.x * max(long_m, .2) * 118. + (uv.y - .5) * 9.;
     float torsade = .84 + .16 * sin(tour) * saturate(1.6 - fwidth(tour));
@@ -291,6 +378,88 @@ float4 matiere_faille(float2 uv, float4 C, float3 vue, float3 coeur, float3 tein
     return float4(c * e * e * 2.2 + c * e * .55, saturate(max(dedans * .96, suie * .55 * lerp(.6, 1., feu))) * marge * step(.001, gagne));
 }
 
+// Sol (ou air) fendu depuis un point, le long des joints de dalles.png : les mêmes dalles que « effondrement » fera tomber.
+// Les fentes naissent au centre, s'amincissent vers le bord, et s'interrompent. A.xy : demi-côtés en mètres.
+// C : rayon atteint 0..1, chaleur, demi-largeur d'une fente en mètres, suie. D : part des joints ouverts, dalles déboîtées 0..1.
+float4 matiere_brisure(float2 uv, float2 demi, float4 C, float4 D, float3 vue, float3 coeur, float3 teinte, float3 encre, float graine, VFX_TEX(dalles), VFX_TEX(bruits)) {
+    float2 p = uv * 2. - 1.;
+    float r = length(p);
+    float4 t = VFX_LIRE(dalles, uv);
+    float metre = .08 * demi.x;
+    float4 b = VFX_LIRE(bruits, uv * 1.35 + graine);
+    float ouvre = vfx_lisse(D.x + .07, D.x - .07, b.r) * saturate((C.x * 1.25 - r) * 3.6);
+    float large = C.z * ouvre * lerp(1.25, .22, saturate(r * 1.05)) * lerp(.6, 1.4, b.b);
+    float d = t.r * metre;
+    float net = max(fwidth(d), .0015);
+    float dedans = vfx_lisse(large + net, large - net, d) * step(.0004, large);
+    float2 fuite = vue.xy / max(vue.z, .25) * large * 1.6 / (2. * demi); // la paroi, puis le fond, vus de biais
+    float fond = vfx_lisse(large * 1.05, large * .55, VFX_LIRE(dalles, uv - fuite).r * metre);
+    float braise = VFX_LIRE(bruits, uv * 3.1 + float2(graine, -C.y * .03)).r;
+    float e = dedans * lerp(.10, .95, fond) * lerp(.45, 1.35, braise) * C.y;
+    e += exp(-abs(d - large) / (net + .005)) * ouvre * C.y * .22 + exp(-d * 15.) * ouvre * C.y * .050 * (1. - dedans);
+    float marge = vfx_lisse(1., .90, max(abs(p.x), abs(p.y)));
+    float3 k = vfx_h3(t.g * 311. + graine * 5. + 3.);
+    float2 centre = (t.ba - .5) * 2.;                         // du point au milieu de sa dalle
+    float penche = dot(centre, (k.xy - .5) * 6.) * ouvre * D.y; // une dalle déboîtée est claire d'un côté, sombre de l'autre
+    float suie = exp(-d * 10.) * ouvre * C.w * lerp(.5, 1., braise);
+    float3 c = vfx_braise(e, teinte, coeur);
+    float a = saturate(max(dedans * .97, max(suie * .6, saturate(-penche) * .45)));
+    return float4(c * e * e * 1.5 + c * e * .5 + (teinte * .25 + .12) * saturate(penche) * .30 * (1. - dedans), a) * marge;
+}
+
+// Choc de pierre : l'air se fend comme un bloc. Une fente maîtresse le long de X, et des éclats en coin chassés autour d'elle,
+// plus longs du côté où part le coup (+X). C : avance 0..1, demi-ouverture de la fente, éclat, usure 0..1.
+// D : nombre d'éclats, élan 0..1, demi-longueur de la fente, roche 0..1 (0 : lumière seule).
+float4 matiere_choc(float2 uv, float4 C, float4 D, float3 coeur, float3 teinte, float3 encre, float graine, VFX_TEX(bruits)) {
+    float2 p = uv * 2. - 1.;
+    float r = length(p);
+    float n = max(D.x, 3.);
+    float tour = atan2(p.y, p.x) / 6.2831853 + .5;            // 0,5 du côté de +X
+    float k = tour * n + .28 * sin(tour * 18.849556 + graine * 40.);
+    float i = floor(k);
+    float f = frac(k) - .5;
+    float3 h = vfx_h3(i * 1.71 + graine * 51.);
+    float3 g = vfx_h3(i * 3.13 + graine * 23. + 7.);
+    float vers = saturate(1. - abs((i + .5) / n - .5) * 2.);  // 1 dans le sens du coup
+    float portee = lerp(.40, .92, h.x) * lerp(1., .42 + .62 * vers * vers, D.y);
+    float tete = portee * (1. - pow(1. - saturate(C.x), 3.));
+    float pied = tete * lerp(.18, .74, saturate(C.x * 1.25 + h.y * .25 - .12));
+    float x = saturate((r - pied) / max(tete - pied, .001));
+    float demi = lerp(.34, .10, h.z) * (1. - x) * vfx_lisse(0., .16, x) * 6.2831853 / n * r; // coin : large au pied, pointu en tête
+    float d = abs(f - (g.x - .5) * .3 * (1. - x)) * 6.2831853 / n * r - demi;
+    float net = max(fwidth(r), .0025);
+    float mort = step(g.y * .8 + .1, C.w);
+    float eclat = vfx_lisse(net, -net, d) * step(pied, r) * step(r, tete) * (1. - mort);
+    float face = step(0., f);                                 // deux facettes : une au jour, une à l'ombre
+    float bord = exp(-max(-d, 0.) * lerp(95., 46., D.w)) * eclat;
+    // La fente : une ligne brisée, jamais courbe, et trois rameaux qui s'en écartent comme dans un bloc qui cède.
+    float u = p.x * 6.5 + graine * 9.;
+    float u2 = p.x * 21. + graine * 31.;
+    float brise = (lerp(vfx_h1(floor(u)), vfx_h1(floor(u) + 1.), frac(u)) - .5) * .20 + (lerp(vfx_h1(floor(u2)), vfx_h1(floor(u2) + 1.), frac(u2)) - .5) * .045;
+    float fuseau = saturate(1. - abs(p.x - .10 * D.y) / max(D.z, .01));
+    float demie = C.y * pow(fuseau, .65) * (.40 + .8 * lerp(vfx_h1(floor(u) + 3.), vfx_h1(floor(u) + 4.), frac(u)));
+    float df = abs(p.y - brise * lerp(.35, 1., fuseau)) - demie;
+    for (int j = 0; j < 3; j++) {
+        float3 w = vfx_h3(float(j) * 5.7 + graine * 77.);
+        float2 dir = float2(lerp(.35, .80, w.y), j == 1 ? -.75 : .75);
+        float2 b = p - float2((w.x - .5) * 1.1 * D.z, 0.);
+        float v = dot(b, dir) / dot(dir, dir);
+        float bout = lerp(.22, .52, w.z) * saturate(C.x * 1.6);
+        float zig = (lerp(vfx_h1(floor(v * 11.) + w.x * 40.), vfx_h1(floor(v * 11.) + 1. + w.x * 40.), frac(v * 11.)) - .5) * .07;
+        float large = C.y * .42 * saturate(1. - v / bout);
+        df = min(df, v > 0. && v < bout ? abs(dot(b, float2(-dir.y, dir.x)) + zig * saturate(v * 9.)) - large : 1.);
+    }
+    fuseau = max(fuseau, .5 * step(df, .06));
+    float fente = vfx_lisse(net, -net, df) * step(.0005, C.y);
+    float levre = exp(-abs(df) * 34.) * vfx_lisse(0., .1, fuseau) * step(.0005, C.y);
+    float vif = C.z * (1. - C.w);
+    float creux = .03 + .30 * (1. - x) * (1. - x) * (1. - x);   // de la lumière prise dans un éclat : vive à la cassure, vide à la pointe
+    float e = (fente * 1.25 + levre * .42 + bord * lerp(.55, .40, D.w)) * vif + eclat * (1. - D.w) * vif * creux;
+    float3 roche = lerp(encre, float3(.42, .37, .31), lerp(.18, .95, face) * (.55 + .45 * h.y)) * eclat * D.w;
+    float lointain = vfx_lisse(1., .90, r);
+    return float4(roche + vfx_braise(e * .55, teinte, coeur) * e, saturate(max(eclat * D.w * .96, max(fente, levre * .4) * (1. - C.w)))) * lointain;
+}
+
 // Lueur ronde avec un trait fin. C : dureté, longueur du trait, épaisseur du trait, nombre de branches (0, 1 ou 2).
 float4 matiere_lueur(float2 uv, float4 C, float3 coeur, float3 teinte, float3 encre) {
     float2 p = uv * 2. - 1.;
@@ -365,7 +534,6 @@ float4 matiere_danger(float2 uv, float2 demi, float4 C, float4 D, float3 coeur, 
 
 // Écriture inconnue, tracée signe après signe puis rayée d'un trait ; l'encre s'envole ensuite. uv.x suit la ligne.
 // C : signes, tracé 0..1, rature 0..1, usure. D : alphabet, épaisseur, penché, lignes.
-float vfx_trait(float2 p, float2 a, float2 b) { float2 q = p - a; float2 d = b - a; return length(q - d * saturate(dot(q, d) / max(dot(d, d), 1e-4))); }
 float4 matiere_nom(float2 uv, float4 C, float4 D, float3 coeur, float3 teinte, float3 encre, float age, float graine, VFX_TEX(bruits)) {
     float lignes = max(D.w, 1.);
     float l = floor(uv.y * lignes);

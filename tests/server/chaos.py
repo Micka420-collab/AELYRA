@@ -25,6 +25,9 @@ SLOTS = {                                          # commande -> de quoi remplir
     "market.buyback": "item few", "market.shop": "item few", "craft.make": "recipe few", "dungeon.ready": "dungeon", "dungeon.enter": "dungeon flag", "dungeon.leave": "", "tide.reach": "nest", "tide.gather": "", "tide.row": "",
     "tide.haul": "", "works.give": "work gold", "gear.repair": "", "feast.fit": "part_boat", "feast.light": "few", "trail.claim": "unique", "voice.set": "flag flag", "voice.mute": "person flag",
     "voice.block": "person flag", "voice.talk": "mode canal", "voice.hush": "", "voice.report": "person lately", "belt.pick": "belt_slot belt_item", "belt.use": "belt_use", "belt.arrive": "",
+    "barter.invite": "person", "barter.accept": "person", "barter.offer": "goods few", "barter.agree": "version", "barter.leave": "", "barter.refuse": "person", "barter.withdraw": "",
+    "barter.post": "item few item few", "barter.take": "swap courier", "barter.cancel": "posted", "dungeon.unready": "", "fall.reach": "bundle", "fall.untie": "bundle",
+    "flare.fire": "flare dungeon", "flare.welcome": "person", "flare.douse": "", "flare.answer": "call", "flare.hush": "", "flare.come": "",
 }
 assert set(COMMANDS) <= set(SLOTS), set(COMMANDS) - set(SLOTS)
 
@@ -68,6 +71,8 @@ class Chaos:
             "nest": lambda: r.choice(last(g.tides.nests)), "work": lambda: (g.works.current() or {"id": "rien"})["id"], "part_boat": lambda: r.choice(g.feast.steps), "unique": lambda: r.choice(list(RULES.uniques)),
             "lately": lambda: self.d.now - r.choice([0, 5_000, 90_000, 500_000]),
             "mode": lambda: r.choice(list(g.voice.modes)), "canal": lambda: r.choice(g.voice.r["channels"]), "belt_slot": lambda: r.choice(["flask", "remedy"]), "belt_item": lambda: r.choice([None, *g.belt.rows]),
+            "goods": lambda: [[r.choice(list(RULES.items)), r.choice([1, 2, 5])] for _ in range(r.randrange(3))], "version": lambda: g.barter.tables.get(g.barter.at.get(self.who), {"version": 1})["version"],
+            "swap": lambda: r.choice(last(g.barter.board)), "posted": lambda: mine(g.barter.board), "bundle": lambda: r.choice(last(g.falls.bundles)), "flare": lambda: r.choice(["distress_flare", "sun_flare"]), "call": lambda: r.choice(last(g.flares.calls)),
             "belt_use": lambda: r.choice([*g.belt.r["wards"]["items"], *g.belt.r["travel"], *["way_back"] * 6]),
         }
         words = [*self.people, "ore_fragment", "ash_maw", "plate_breaker", "0:z1:a:1", *list(self.d.b.town.quests)[:20], *self.d.b.town.choices, *RULES.events, *RULES.uniques, *[m["id"] for m in RULES.raw["missions"]["records"][:9]]]

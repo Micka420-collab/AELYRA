@@ -127,6 +127,15 @@ def problems(rules):
         price = lambda i, mult: int(rules.items[i]["npc_reference_gold"] * mult + .5)
         ok(all(price(i, shop["specialty_mult"]) < price(i, shop["price_mult"]) for i in c["specialties"]), c["id"] + " : une spécialité doit être vraiment moins chère")
     ok(rules.economy["shop"]["specialty_mult"] > rules.economy["supply"]["npc_buyback_max_fraction"], "acheter une spécialité pour la revendre ne doit rien rapporter")
+    # Troc, cours et prix du port : rien qui rapporte en tournant en rond, rien qu'une petite bande décide seule.
+    b, c, swing, eco = rules.economy["barter"], rules.economy["course"], rules.economy["port_swing"], rules.economy
+    ok(b["fee_bps"] >= eco["market_fee_bps"], "le troc ne doit pas coûter moins que le marché")
+    ok(1 <= b["lines_max"] <= 20 and 0 < b["invite_min"] <= b["idle_min"] <= 60 and 1 <= b["board_max"] <= 20 and 1 <= b["board_days"] <= 30, "troc : bornes")
+    ok(b["gift_days"] >= eco["market_hold"]["pair_days"] and 0 < b["gift_signal"] <= eco["market_hold"]["pair_free_gold"], "troc : un cadeau en objets se voit au moins comme un cadeau en or")
+    ok(c["min_pairs"] >= 5 and c["min_sellers"] >= 3 and c["trend_pairs"] >= 3 and c["days"] > c["recent_days"] > 0 and c["keep"] >= 4 * c["min_pairs"], "cours : trop peu de personnes le décident")
+    ok(0 < swing["rise_max"] <= .5 and 0 < swing["fall_max"] <= .5 and swing["recover_h"] >= 24 and swing["active_min"] >= 10, "prix du port : bornes")
+    one = eco["supply"]["npc_buyback_daily_base_gold"] + 24 * eco["supply"]["npc_buyback_daily_per_level_gold"]
+    ok(one / eco["supply"]["npc_buyback_max_fraction"] / (swing["person_worth"] * swing["active_min"]) <= .1, "prix du port : une seule personne le fait bouger")
     ok(e["extra_house_mult"][0] == 1 and e["extra_house_mult"] == sorted(e["extra_house_mult"]) and len(e["extra_house_mult"]) >= e["own_max"]["house"] == len(cities), "prix des maisons suivantes")
     sold = {p["offer"] for p in rules.plots.values()}
     for o in rules.offers.values():
@@ -207,6 +216,21 @@ def rare_problems(rules, ok):
     ok(t["long_above_gold"] <= hold["pair_free_gold"] <= 2000 and hold["pair_days"] >= 7 and 1 <= hold["pair_first_sales"] <= 3, "réglages des ventes répétées entre deux personnes")
     ok(b["guild_two_keys"]["rank_age_h"] >= 24 and keep["guild_small_accounts"] >= 2, "protections du trésor de guilde")
     ok(b["guard"]["release_h"] >= 24 and b["guild_two_keys"]["above_gold_per_day"] > 0, "délais de protection de la banque")
+    # Tomber et appeler à l'aide
+    f, sky, risks = rules.falls["fall"], rules.falls["flare"], {z["risk"] for z in rules.zones.values()}
+    ok(set(f["zones"]) == risks and f["zones"]["safe"] is None and f["zones"]["arena"] is None, "chute : chaque sorte de zone a sa règle, et l’on ne perd rien en ville ni dans l’arène")
+    rows = {k: r for k, r in f["zones"].items() if r}
+    ok(all(r["keep_h"] >= 24 and r["from_level"] >= 1 and type(r["others"]) is bool for r in rows.values()) and rows.get("frontier_pve", {}).get("others") is False, "chute : un baluchon attend au moins un jour, et en frontière lui seul le reprend")
+    ok(f["untie_s"] >= 3 and f["calm_s"] >= 5 and f["linger_s"] >= 10 and 1 <= f["near_m"] <= 10 and 1 <= f["open_max"] <= 10 and 2 <= f["dungeon_breaths"] <= 10, "chute : durées ou limites invalides")
+    ok(f["seal_item"] in rules.items and f["default_refuge"] in rules.zones and rules.zones[f["default_refuge"]]["risk"] == "safe", "chute : sceau ou refuge inconnu")
+    ok("mythic" in f["returns_when_lost"], "une chose unique ne peut pas disparaître du monde")
+    ok(all(r["risk_policy"] in ("protected", "carried_at_risk", "reissuable_quest_token") for r in rules.items.values()), "objet sans règle de chute connue")
+    found = {x["item_id"] for t in rules.raw["loot_tables"]["records"] for r in t["rolls"] for x in r["entries"]}
+    for i, row in sky["tubes"].items():
+        ok(i in rules.items and i in found and row["seen"] in ("towns", "all") and type(row["carries"]) is bool, i + " : une fusée doit se trouver en jeu")
+    ok(0 < sky["minutes"] <= sky["every_min"] and sky["come_every_min"] >= 10 and sky["answers_max"] >= 3 and sky["calm_s"] >= 5, "fusée : durées invalides")
+    steps = [t["rescues"] for t in sky["thanks"]]
+    ok(steps == sorted(set(steps)) and all(set(t) == {"rescues", "title"} for t in sky["thanks"]), "aider donne un titre, jamais un avantage")
 
 
 def main():

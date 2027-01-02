@@ -148,6 +148,7 @@ class DungeonBeltTest(BeltBase):
     def test_one_tear_a_day(self):
         self.give(A, ("titan_tear", 5))
         self.do(A, "belt.pick", "flask", "titan_tear")
+        self.x.falls.r = {**self.x.falls.r, "dungeon_breaths": 9}       # cet essai ne parle que de la larme
         rid = self.enter(A)
         f, units = self.fight(rid)
         self.end(rid, f, False)                            # pas bue : elle resservira tout de suite

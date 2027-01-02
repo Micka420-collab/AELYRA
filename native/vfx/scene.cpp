@@ -386,7 +386,13 @@ void Scene::collect(const Frame3& frame, const Settings& settings, Output& out) 
             const float decay = std::max(book.eval(d.decay, v), 1.f);
             latest = std::max(latest, t - age + 4 / decay);
             if (age < 0 || settings.shake <= 0 || (ally && settings.allies)) continue;
-            const float e = book.eval(d.force, v) * std::exp(-age * decay) * near * clamp(settings.shake, 0, 1) * (mine(r) ? 1.f : .45f), o = age * 60;
+            const float felt = std::exp(-age * decay) * near * clamp(settings.shake, 0, 1), e = book.eval(d.force, v) * felt * (mine(r) ? 1.f : .45f), o = age * 60;
+            if (mine(r)) {  // le resserrement et l'élan accompagnent ses propres coups et ceux qu'on reçoit, jamais ceux des autres
+                out.shake.narrow += clamp(book.eval(d.narrow, v), 0, .15f) * felt * ramp(0, .035f, age);
+                const float swing = felt * std::cos(age * 21), x = clamp(book.eval(d.push[0], v), -.3f, .3f) * swing, y = clamp(book.eval(d.push[1], v), -.3f, .3f) * swing;
+                const float kick[3] = {r.anchors.way[0] * x - r.anchors.way[1] * y, r.anchors.way[1] * x + r.anchors.way[0] * y, clamp(book.eval(d.push[2], v), -.3f, .3f) * swing};
+                for (int i = 0; i < 3; ++i) { out.shake.move[i] += kick[i]; out.shake.aim[i] += kick[i]; }
+            }
             out.shake.move[0] += e * std::sin(o * 1.1f + .4f) * .5f;
             out.shake.move[1] += e * std::sin(o * .83f + 2) * .5f;
             out.shake.move[2] += e * std::sin(o * 1.27f);
@@ -408,14 +414,15 @@ void Scene::collect(const Frame3& frame, const Settings& settings, Output& out) 
             const float night = clamp(book.eval(def.night, v), 0, .8f) * leaving;
             out.screen.night = std::max(out.screen.night, settings.fewer_flashes ? night * .5f : night);
             if (!settings.fewer_flashes) {
-                const float s = play.shock_off ? 0.f : clamp(book.eval(def.shock, v), 0, 1), blur = clamp(book.eval(def.radial, v), 0, .5f);
-                out.screen.aberration = std::max(out.screen.aberration, clamp(book.eval(def.aberration, v), 0, .03f));
+                const float s = play.shock_off ? 0.f : clamp(book.eval(def.shock, v), 0, 1), blur = clamp(book.eval(def.radial, v), 0, .12f);
+                out.screen.aberration = std::max(out.screen.aberration, clamp(book.eval(def.aberration, v), 0, .004f));  // deux à trois pixels au bord
                 out.screen.shock = std::max(out.screen.shock, s);
                 if (blur + s > shock) {
                     shock = blur + s;
                     out.screen.radial = blur;
                     ColorRef ref;
                     ref.kind = ColorRef::CLASS; ref.part = 2; out.screen.ink = library_.color(ref, r.effect->palette, r.element);
+                    ref.part = 1; out.screen.tint = library_.color(ref, r.effect->palette, r.element);
                     ref.part = 0; out.screen.core = library_.color(ref, r.effect->palette, r.element);
                 }
             }
@@ -427,6 +434,9 @@ void Scene::collect(const Frame3& frame, const Settings& settings, Output& out) 
         if (!lasting && t > latest + .02f) { plays_.erase(plays_.begin() + index); continue; }
         ++index;
     }
+
+    out.shake.narrow = std::min(out.shake.narrow, .15f);  // dix coups d'un seul instant ne collent pas le nez au sol
+    for (float* v : {out.shake.move, out.shake.aim}) for (int i = 0; i < 3; ++i) v[i] = clamp(v[i], -.6f, .6f);
 
     // 2. Budget : d'abord les dangers, puis ses propres coups, puis ce qui est proche. À égalité, la plus ancienne garde sa place :
     // deux couches n'échangent jamais leur rang d'une image à l'autre.
