@@ -175,7 +175,7 @@ def _dedans(p):
     p.pose(e, "Vitrine", -1.74, .26, 0, 180, objet1="TropheeMasque", objet2="TropheeEclat", objet4="Cloche")
     p.pose(e, "SocleTrophee", -4.50, .36, 0, 120, objet="TropheePince")
     p.pose(e, "Banc", -3.20, .20, 0, 180, place_0="CoussinB")
-    p.pose(e, "Lutrin", -2.35, 2.72, 0, 12, journal="Journal")
+    p.pose("Bati", "Lutrin", -2.35, 2.72, 0, 12, journal="Journal")                               # le pupitre du propriétaire reste, même maison vide
     p.pose(e, "PoteauDesJours", 1.30, .03, 0, 180).pose(e, "TapisRond", 0, 1.35, .002, 40).pose(e, "Balai", -4.62, 5.05, 0, 90).pose(e, "Sac", 2.02, 7.30, 0, 15)
     # Aux fenêtres, des rideaux de lin ; aux solives, des herbes et des lanternes ; sous la croisée, le lustre.
     for c, y, a in ((-3.216, .15, 180), (3.216, .15, 180), (3.216, P - .15, 0)):              # au fond à gauche, la cheminée prend la place

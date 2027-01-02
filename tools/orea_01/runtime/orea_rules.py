@@ -88,11 +88,15 @@ def check(d):
     require(isinstance(taken, list) and all(type(k)==str and k in DROPS for k in taken) and len(set(taken))==len(taken))
     require(available(taken,d['arme']))
     require(type(d['plans']) is dict and set(d['plans'])<=set(homes))
-    for key,plans in d['plans'].items():
+    from orea_mobilier import reprise
+    for key,plans in list(d['plans'].items()):
         require(type(plans) is dict and set(plans)=={'actif','configs'})
         require(type(plans['actif']) is int and plans['actif'] in range(SLOTS))
         require(type(plans['configs']) is list and len(plans['configs'])==SLOTS)
-        for config in plans['configs']:
+        configs=[reprise(config,key) for config in plans['configs']]         # en mémoire : le fichier reste intact
+        if any(a is not b for a,b in zip(configs,plans['configs'])):
+            d={**d,'plans':{**d['plans'],key:{**plans,'configs':configs}}}
+        for config in configs:
             validate_layout(config,key)
     expected = initial()['sac']
     for k in taken:

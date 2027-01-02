@@ -196,7 +196,7 @@ class Session:
             tags=[str(t) for t in a.get_editor_property('tags')]
             for tag in tags:
                 if tag.startswith(('Porte_','Butin_','Reserve_','Etincelle_','Vol_','Blason_',
-                                   'Meuble_','Ambiance_','Maison_','Ciel_','Collection_','Averse_','Veille_','Indice_','Avatar_')):
+                                   'Meuble_','Ambiance_','Maison_','Exemple_','Ciel_','Collection_','Averse_','Veille_','Indice_','Avatar_')):
                     self.objects[tag]=a
                     self.origins[tag]=a.get_actor_location()
                     if tag.startswith('Porte_'):self.hinges[tag]=hinge(tags,a.get_actor_rotation().yaw)

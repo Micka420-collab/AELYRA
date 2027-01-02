@@ -49,6 +49,8 @@ blender -b --factory-startup -P tools/orea_01/sauge07/fabrique.py -- DOSSIER
 ## Ce que le jeu lit
 
 - **Porte** : l'acteur porte `Porte_<maison>` et `Battant=96,0`, soit l'angle d'ouverture et la distance de la charnière au pivot, en centimètres. Sans l'étiquette `Battant`, `orea_play.py` garde la porte des trois premières maisons.
+- **Maison vendue** : l'acteur `BP_MaisonSauge07` porte `Maison_MaisonSauge`, et `BP_Sauge07_Interieur` porte `Exemple_MaisonSauge`. À l'achat, le décor d'exemple s'efface ; les meubles du joueur prennent sa place.
+- **Atelier** : `orea_mobilier.py` connaît les deux bâtis. Le jour où la nouvelle maison entre sur le quai, `BATI['MaisonSauge']` passe à `'sauge07'`, dans la même fusion que la carte. Un plan dessiné avant garde tout ce que les nouveaux murs laissent en place ; le reste retourne à l'atelier. Si la carte et ce réglage ne disent pas la même chose, le journal d'Unreal le signale.
 - **Groupes** : chaque composant porte le nom de son groupe en étiquette. Un groupe s'allume ou s'éteint d'un bloc.
 - **Pluie** : le paramètre `Averse`, de 0 à 1, mouille ce qui est dehors et laisse l'intérieur sec.
 - **Ancres** : flammes, trophées, rayons, lanternes et fumée sont dans `kit.json`, en mètres, dans le repère de leur pièce.

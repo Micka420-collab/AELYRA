@@ -9,7 +9,7 @@ import string
 import traceback
 import unreal as u
 from orea_rules import HOUSES
-from orea_mobilier import (CATALOG,ROOM,MAX_ITEMS,FAMILLES,LIGHTS,STYLES,
+from orea_mobilier import (CATALOG,ROOM,BATI,MAX_ITEMS,FAMILLES,LIGHTS,STYLES,
                            candidate,validate,revised,lift,search,Box,box,overlaps,child_of)
 
 KEYS=(*string.ascii_uppercase,'Up','Down','Left','Right','Tab','Enter','BackSpace',
@@ -44,13 +44,21 @@ class Atelier:
         self._hide(self.ghost)
         hearth=u.load_asset('/Game/Orea/Mat/M_BraiseNanite')
         for key in ROOM:
-            house=self.pool.get('Maison_'+key)
+            house=self._house(key)
             if house and hearth:
                 c=house.static_mesh_component
                 for i,slot in enumerate(c.static_mesh.get_editor_property('static_materials')):
                     if str(slot.get_editor_property('material_slot_name')).removeprefix('M_') in ('flame','ember'):
                         c.set_material(i,hearth)
             self.refresh(key)
+
+    def _house(self,key):
+        """Le corps sculpté d'une maison d'origine, le seul qu'on reteinte. La Sauge 07 est un assemblage : rien à reteindre."""
+        house=self.pool.get('Maison_'+key)
+        sculpted=getattr(house,'static_mesh_component',None) is not None
+        if house and sculpted!=(BATI[key]=='origine'):
+            u.log_warning('Atelier • les murs de '+key+' ne sont pas ceux de orea_mobilier.BATI')
+        return house if sculpted else None
 
     def mesh(self,kind):
         if kind not in self.cache:
@@ -112,7 +120,7 @@ class Atelier:
                 c.set_collision_enabled(u.CollisionEnabled.QUERY_ONLY)
                 c.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
                 c.set_collision_response_to_channel(u.CollisionChannel.ECC_PAWN,u.CollisionResponseType.ECR_BLOCK)
-        p=point(key,item['x'],item['y'],item['z']+lift(item,items))
+        p=point(key,item['x'],item['y'],item['z']+lift(item,items,key))
         r=u.Rotator(yaw=item['yaw'],pitch=0,roll=0)
         a.set_actor_location_and_rotation(p,r,False,True)
         a.set_actor_hidden_in_game(False)
@@ -142,8 +150,13 @@ class Atelier:
                 self._place(a,key,items[n],items,style)
             else:
                 self._hide(a)
-        house=self.pool.get('Maison_'+key)
+        house=self._house(key)
         if house:self._color(house.static_mesh_component,style,house=key)
+        show=self.pool.get('Exemple_'+key)            # le décor de démonstration s'efface devant les meubles du propriétaire
+        if show:
+            owned=key in self.game.data['maisons']
+            show.set_actor_hidden_in_game(owned)
+            show.set_actor_enable_collision(not owned)
         self._lighting(key,config['light'])
         if self.enabled and key==self.key:self.config=config
 
