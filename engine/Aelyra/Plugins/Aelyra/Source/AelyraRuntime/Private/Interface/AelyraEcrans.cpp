@@ -36,6 +36,7 @@
 THIRD_PARTY_INCLUDES_START
 #include "interface/host/host.h"
 #include "interface/layout.h"
+#include "interface/loom.h"
 #include "interface/screens.h"
 #include "interface/settings.h"
 THIRD_PARTY_INCLUDES_END
@@ -47,6 +48,7 @@ using AelyraNative::ToString;
 namespace
 {
 	const FName JournalId(TEXT("Journal")), InventoryId(TEXT("Inventaire")), SettingsId(TEXT("Reglages"));
+	const FName LoomId(TEXT("Competences"));
 
 	// Dans l'éditeur, le dossier du dépôt ; ailleurs, la copie faite à la construction.
 	FString Folder()
@@ -88,7 +90,7 @@ UAelyraEcranSettings::UAelyraEcranSettings()
 	// Touches de départ de la table des réglages ; « Vue » y ouvre la carte, qui n'a pas encore d'écran branché ici.
 	// Échap arrête l'essai dans l'éditeur : P y ouvre les réglages, comme dans la page d'essai.
 	Keys = {{EKeys::J, JournalId}, {EKeys::Gamepad_DPad_Left, JournalId}, {EKeys::I, InventoryId}, {EKeys::Gamepad_DPad_Right, InventoryId},
-		{EKeys::Escape, SettingsId}, {EKeys::P, SettingsId}, {EKeys::Gamepad_Special_Right, SettingsId}};
+		{EKeys::Escape, SettingsId}, {EKeys::P, SettingsId}, {EKeys::Gamepad_Special_Right, SettingsId}, {EKeys::C, LoomId}};   // à la manette, LT + croix droite : la table s'en charge
 }
 
 // ---------------------------------------------------------------- Vie du sous-système
@@ -213,7 +215,7 @@ bool UAelyraEcrans::Open(FName Screen)
 	if (!Now) return false;
 	if (Screen == Current) return true;
 	const bool bOwn = Screen == SettingsId;                      // des préférences de l'appareil : le serveur n'y est pour rien
-	if (!bOwn && Screen != JournalId && Screen != InventoryId)
+	if (!bOwn && Screen != JournalId && Screen != InventoryId && Screen != LoomId)
 	{
 		UE_LOG(LogAelyra, Warning, TEXT("Écran %s : le jeu ne lui fournit pas encore de données"), *Screen.ToString());
 		return false;
@@ -336,6 +338,14 @@ bool UAelyraEcrans::Fill()
 		Trail();
 		return true;
 	}
+	if (Current == LoomId)
+	{
+		ui::Weave Kept{ToStd(Mine->Class), Mine->Level, {}};
+		for (const FAelyraTree& Tree : Mine->Trees) Kept.codes[ToStd(Tree.School)] = ToStd(Tree.Pattern);
+		if (static_cast<ui::Loom&>(Widget->GetScreen()).woven(Kept)) return true;
+		UE_LOG(LogAelyra, Error, TEXT("Compétences : école « %s » inconnue de l'écran, ou arbre trop grand pour le niveau %d"), *Mine->Class.ToString(), Mine->Level);
+		return false;
+	}
 	ui::Inventory& Bag = static_cast<ui::Inventory&>(Widget->GetScreen());
 	const aelyra::Build Build = Mine->Built();                   // la pièce essayée se compare à la vraie fiche, arbre compris
 	std::map<std::string, long long> Items;
@@ -424,7 +434,7 @@ void UAelyraEcrans::Changed()
 	Forget();
 	const TObjectPtr<UAelyraEcran> Widget = Made.FindRef(Current);
 	if (!Widget || Current == SettingsId || !Fill()) return;
-	if (Current == InventoryId) Widget->GetScreen().refresh();   // le journal se redessine déjà en recevant ses quêtes
+	if (Current == InventoryId || Current == LoomId) Widget->GetScreen().refresh();      // le journal se redessine déjà en recevant ses quêtes
 	Widget->Flush();
 }
 
@@ -453,7 +463,7 @@ void UAelyraEcrans::Ask(UAelyraEcran& From, const FString& Verb, const TArray<FS
 	{
 		// Après l'affichage en cours : l'écran qui demande se ferme.
 		const FName Next = Args.IsEmpty() ? NAME_None : FName(*Args[0]);
-		if (Next == JournalId || Next == InventoryId || Next == SettingsId)
+		if (Next == JournalId || Next == InventoryId || Next == SettingsId || Next == LoomId)
 			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, Next](float) { Open(Next); return false; }));
 		else From.GetScreen().answer(ToStd(Verb), false, "Cet écran n’est pas encore relié au jeu");
 		return;
