@@ -24,7 +24,7 @@ LEFT, RIGHT = ("orea", "furrow", "lauze", "silence", "ostrelle", "vesperine"), (
 
 @unittest.skipIf(MISSING, "à construire d'abord, voir server/README.md : " + ", ".join(MISSING))
 class Whole(unittest.TestCase):
-    change, hands_in, zones = SHORT, None, {"z1": {}, "z2": {}}
+    change, hands_in, zones, faulty = SHORT, None, {"z1": {}, "z2": {}}, False
 
     def setUp(self):
         self.people, self.dead = [], set()
@@ -78,6 +78,7 @@ class Whole(unittest.TestCase):
             p.close()
         time.sleep(1.2)                              # les mesures du Royaume se refont chaque seconde
         r.until(lambda: self.around() == 0)
+        resets = r.measures()["aelyra_resets_total"]
         ledgers = [name for name in r.running if name != "realm" and name not in self.zones]
         codes = {name: r.stop(name) for name in (*(z for z in self.zones if z in r.running), *ledgers, "realm")}
         self.assertEqual(codes, dict.fromkeys(codes, 0))
@@ -85,6 +86,8 @@ class Whole(unittest.TestCase):
         self.assertEqual([row["text"] for z in self.zones for row in r.rows(z, "défaut")], [])
         self.assertEqual([(e["owed"], e["players"]) for e in ends], [(0, 0)] * len(ends))
         self.assertEqual(([r.rows(name, "fin")[-1]["audit"] for name in ledgers], books["errors"]), ([[]] * len(ledgers), 0))
+        if not self.faulty:
+            self.assertEqual(resets, 0, "un serveur s'est tu assez longtemps pour que son lien soit repris")
         if not self.dead - {"realm"}:                # un programme tué n'a pas rendu ses comptes
             self.assertEqual(sum(e["facts"] for e in ends), books["facts"], "chaque fait compte une fois")
 
@@ -389,7 +392,7 @@ class Titans(Whole):
 
 class Crash(Whole):
     """Un programme meurt, se fige ou perd son fil. Personne n'est en double, et ce qui est payé l'est une fois."""
-    zones = {"z1": {"cable": True}, "z2": {"cable": True}}
+    zones, faulty = {"z1": {"cable": True}, "z2": {"cable": True}}, True
 
     def test_le_royaume_meurt(self):
         r, people = self.rig, [self.join(n) for n in (1, 2, 3)]

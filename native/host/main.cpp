@@ -216,7 +216,7 @@ int main(int argc, char** argv) {
 
         if (line.fd() >= 0) {
             heard.clear();
-            bool alive = line.pump(heard);
+            bool alive = line.push() && line.pull(heard);
             for (auto& m : heard) {
                 if (proven) { host.receive(now(), m); continue; }
                 const std::string reply = greeting->hear(m);
@@ -264,7 +264,7 @@ int main(int argc, char** argv) {
             if (n < 0) ++dropped; else { out_bytes += uint64_t(n); ++out_count; }
         }
         host.out.clear();
-        if (line.fd() >= 0 && line.writing()) { heard.clear(); line.pump(heard); for (auto& m : heard) if (proven) host.receive(now(), m); }
+        line.push();  // ce qui arrive se lit au tour suivant : ici, la présentation n'est peut-être pas finie
         for (auto& e : host.errors) std::printf("{\"kind\":\"défaut\",\"text\":\"%s\"}\n", e.c_str());
         host.errors.clear();
         if (now() >= told_at + 10000 && !minute.empty()) {

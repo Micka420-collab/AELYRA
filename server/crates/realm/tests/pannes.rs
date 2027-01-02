@@ -243,7 +243,7 @@ fn une_panne_ne_fait_pas_sortir_du_donjon() {
     w.zone("z2", 6);
     let ledger = w.ledger();
     let me = w.enter(1);
-    let z1 = w.zone("z1", 1);
+    let z1 = w.plug(Host::new("z1", w.now, 1).only("dungeon"));
     w.from_ledger(ledger, run("r1", &["c:p1"], true));
     assert_eq!((w.region("c:p1"), w.home("c:p1")), ("dungeon".into(), "z1".into()));
     // Son serveur meurt, et l'autre n'a pas de place pour une salle : elle joue en attendant.
@@ -438,7 +438,7 @@ fn elle_ne_prend_ni_les_gens_ni_les_salles_d_une_autre() {
         (vec![room], vec![row]),
         (vec![], vec![false_row(&w, "c:p1", FAR, 0, Stage::Parked), false_row(&w, "c:p9", FAR, 0, Stage::Owing)]),
     ] {
-        let mut host = Host::new("z2", 5, 12);
+        let mut host = Host::new("z2", 5, 12).only("dungeon");
         host.scenes = rooms.into_iter().map(|r| (r.scene, r)).collect();
         host.people = people.into_iter().map(|p| (p.who.clone(), p)).collect();
         let z2 = w.plug(host);

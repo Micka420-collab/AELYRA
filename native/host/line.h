@@ -53,8 +53,8 @@ public:
     }
     void send(std::string_view message) { frame(message, 0x82); }
 
-    // Lit et écrit ce qui peut l'être sans attendre. Rend faux quand le fil est coupé.
-    bool pump(std::vector<std::string>& heard) {
+    // Écrit ce qui peut partir sans attendre. Rend faux quand le fil est coupé.
+    bool push() {
         if (fd_ < 0) return false;
         while (!out_.empty()) {
             const ssize_t n = ::send(fd_, out_.data(), out_.size(), MSG_NOSIGNAL);
@@ -62,6 +62,11 @@ public:
             out_.erase(0, size_t(n));
             if (stage_ == Connecting) stage_ = Asking;
         }
+        return true;
+    }
+    // Lit ce qui est arrivé, sans attendre. Rend faux quand le fil est coupé ; ce qui a été lu avant compte quand même.
+    bool pull(std::vector<std::string>& heard) {
+        if (fd_ < 0) return false;
         char buf[65536];
         for (;;) {
             const ssize_t n = ::recv(fd_, buf, sizeof buf, 0);

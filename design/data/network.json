@@ -30,7 +30,7 @@
   {"id": "road_halmyre", "name": "La descente de Halmyre", "a": "orea", "b": "halmyre", "draft": true}
  ],
  "doors_notes": "La main tendue (porte « hand:ville ») n’est pas écrite ici : elle ouvre aux heures de design/data/world/ronde.json. « draft » : chemin pas encore dessiné par la carte.",
- "scaling": {"every_ms": 5000, "spare_share": 0.2, "merge_share": 0.6, "merge_hold_ms": 120000, "empty_ms": 300000, "empty_instance_ms": 60000, "crossing_lead_ms": 180000, "crossing_share": 0.35},
+ "scaling": {"every_ms": 5000, "spare_share": 0.2, "merge_share": 0.6, "merge_hold_ms": 120000, "empty_ms": 300000, "empty_instance_ms": 60000, "crossing_lead_ms": 180000, "crossing_share": 0.35, "scene_weight": 10},
  "party": {"max": 8, "invite_ms": 60000, "absent_ms": 600000},
  "chat": {"max_chars": 240, "remember": 100, "remember_ms": 600000},
  "limits_notes": "Seau à jetons : débit par seconde et réserve. Vide, la demande est refusée ; « strikes » refus en une minute ferment la connexion.",

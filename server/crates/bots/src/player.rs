@@ -1,6 +1,10 @@
 //! Un joueur simulé : le vrai lien du jeu avec le Royaume (`native/net/client_link`), une connexion de jeu à son serveur de zone,
 //! et quelqu'un qui s'en sert.
-use crate::{World, play::*};
+use crate::{
+    World,
+    play::*,
+    road::{Load, Road, Weather},
+};
 use aelyra_link::{Event, Link};
 use aelyra_realmd::{clock, dial::Dial, keys};
 use aelyra_wire::*;
@@ -13,7 +17,7 @@ use std::{
 use tokio::{
     net::UdpSocket,
     task::JoinHandle,
-    time::{Instant, MissedTickBehavior, interval, sleep_until},
+    time::{Instant, MissedTickBehavior, interval, sleep, sleep_until},
 };
 
 const PLAY: &[u8] = b"aelyra/1 partie.";
@@ -61,6 +65,8 @@ fn secs(s: f64) -> Duration {
 /// La place tenue sur un serveur de zone.
 struct Place {
     sock: UdpSocket,
+    /// Ce qui part au prochain tour de boucle.
+    out: Vec<Vec<u8>>,
     hello: Vec<u8>,
     born: Instant,
     again: Instant,
@@ -93,13 +99,22 @@ impl Place {
         mac.copy_from_slice(tag.as_ref());
         let hello = PlayUp::Enter { ticket, nonce, mac }.encode().map_err(|e| e.to_string())?;
         let now = Instant::now();
-        let _ = sock.try_send(&hello);
-        Ok(Self { sock, hello, born: now, again: now + Duration::from_millis(250), inside: None, state: None, seen_at: None, moves: VecDeque::new(), seq: 0, n: 0 })
+        Ok(Self {
+            sock,
+            out: vec![hello.clone()],
+            hello,
+            born: now,
+            again: now + Duration::from_millis(250),
+            inside: None,
+            state: None,
+            seen_at: None,
+            moves: VecDeque::new(),
+            seq: 0,
+            n: 0,
+        })
     }
-    fn up(&self, m: &PlayUp) {
-        if let Ok(bytes) = m.encode() {
-            let _ = self.sock.try_send(&bytes); // un datagramme perdu est perdu, comme en vrai
-        }
+    fn up(&mut self, m: &PlayUp) {
+        self.out.extend(m.encode());
     }
     fn step(&mut self, dx: f32, dy: f32) {
         let Some(token) = self.inside.as_ref().map(|i| i.token) else { return };
@@ -132,6 +147,7 @@ pub struct Player {
     dial: Option<Dial>,
     dialing: Option<JoinHandle<Result<Dial, String>>>,
     dialed: Instant,
+    road: Road,
     /// Le client malveillant n'attend pas ce que son lien lui dit d'attendre : il le jette et en prend un autre.
     reborn: Option<Instant>,
     /// Ce que le client malveillant envoie sans passer par son lien.
@@ -171,13 +187,14 @@ enum Got<B> {
     Said(Option<B>),
     Dialed(Result<Box<Dial>, String>),
     Game(usize),
+    Late,
     Beat,
     Cut,
     Over,
 }
 
 impl Player {
-    pub fn new(n: usize, seed: u64, role: Role, city: &str) -> Self {
+    pub fn new(n: usize, seed: u64, role: Role, city: &str, weather: Weather) -> Self {
         let mut rng = Rng(seed.wrapping_mul(0x1_0000_0001).wrapping_add(n as u64));
         let now = Instant::now();
         let cities = ["ostrelle", "cindre", "vesperine", "aumelin"];
@@ -190,6 +207,7 @@ impl Player {
             dial: None,
             dialing: None,
             dialed: now,
+            road: Road::new(weather, now),
             reborn: None,
             raw: vec![],
             who: None,
@@ -228,6 +246,7 @@ impl Player {
         self.link.open(ms(w));
         loop {
             self.serve(w).await;
+            let late = self.road.due().unwrap_or(w.end);
             let got = {
                 let (dial, dialing, place) = (&mut self.dial, &mut self.dialing, &self.place);
                 let said = async {
@@ -252,17 +271,23 @@ impl Player {
                     m = said => Got::Said(m),
                     d = opened => Got::Dialed(d.map(Box::new)),
                     n = game => Got::Game(n),
+                    _ = sleep_until(late) => Got::Late,
                     _ = beat.tick() => Got::Beat,
                     _ = sleep_until(cut) => Got::Cut,
                     _ = sleep_until(w.end) => Got::Over,
                 }
             };
             match got {
-                Got::Said(Some(bytes)) => {
-                    self.witness(w, &bytes);
-                    self.link.receive(ms(w), &bytes);
+                Got::Said(Some(bytes)) if w.set.weather.fair() => self.said(w, &bytes),
+                Got::Said(Some(bytes)) => self.post(Load::Said(bytes.into())),
+                Got::Said(None) => {
+                    for load in self.road.clear(true, Instant::now()) {
+                        if let Load::Said(bytes) = load {
+                            self.said(w, &bytes); // dit avant de raccrocher
+                        }
+                    }
+                    self.hung_up(w);
                 }
-                Got::Said(None) => self.hung_up(w),
                 Got::Dialed(Ok(d)) => {
                     (self.dial, self.dialing) = (Some(*d), None);
                     self.link.connected(ms(w));
@@ -272,7 +297,13 @@ impl Player {
                     self.hung_up(w);
                 }
                 Got::Game(0) => {}
-                Got::Game(n) => self.zone(w, &buf[..n]),
+                Got::Game(n) if w.set.weather.fair() => self.zone(w, &buf[..n]),
+                Got::Game(n) => self.post(Load::Game(buf[..n].to_vec())),
+                Got::Late => {
+                    while let Some(load) = self.road.arrived(Instant::now()) {
+                        self.arrive(w, load).await;
+                    }
+                }
                 Got::Beat => {
                     self.link.tick(ms(w));
                     self.beat(w);
@@ -291,6 +322,31 @@ impl Player {
             }
         }
     }
+    fn said(&mut self, w: &World, bytes: &[u8]) {
+        self.witness(w, bytes);
+        self.link.receive(ms(w), bytes);
+    }
+    fn post(&mut self, load: Load) {
+        let luck = [self.rng.unit(), self.rng.unit()];
+        self.road.send(Instant::now(), load, luck);
+    }
+    /// Ce qui arrive au bout d'un chemin long.
+    async fn arrive(&mut self, w: &World, load: Load) {
+        match load {
+            Load::Said(bytes) => self.said(w, &bytes),
+            Load::Game(bytes) => self.zone(w, &bytes),
+            Load::Say(bytes) => {
+                if let Some(d) = &mut self.dial {
+                    _ = d.send_bytes(bytes).await; // une connexion morte se voit à la lecture
+                }
+            }
+            Load::Play(bytes) => {
+                if let Some(p) = &self.place {
+                    let _ = p.sock.try_send(&bytes); // un datagramme perdu est perdu, comme en vrai
+                }
+            }
+        }
+    }
     fn next_cut(&mut self, w: &World) -> Instant {
         match w.set.cut_per_min {
             r if r > 0.0 => Instant::now() + secs(-self.rng.unit().max(1e-9).ln() * 60.0 / r),
@@ -299,10 +355,12 @@ impl Player {
     }
     fn hung_up(&mut self, w: &World) {
         (self.dial, self.dialing) = (None, None);
+        self.road.clear(true, Instant::now());
         self.link.disconnected(ms(w));
     }
     fn lose_place(&mut self, w: &World) {
         if self.place.take().is_some() {
+            self.road.clear(false, Instant::now());
             self.link.game_down(ms(w), self.seat);
         }
     }
@@ -311,15 +369,10 @@ impl Player {
     async fn serve(&mut self, w: &World) {
         loop {
             let mut quiet = true;
-            while let Some(bytes) = self.link.out() {
-                if let Some(d) = &mut self.dial {
-                    _ = d.send_bytes(bytes).await; // une connexion morte se voit à la lecture
-                }
-            }
-            for msg in std::mem::take(&mut self.raw) {
-                if let Some(d) = &mut self.dial {
-                    _ = d.send(&msg).await;
-                }
+            let mut out: Vec<Vec<u8>> = std::iter::from_fn(|| self.link.out()).collect();
+            out.extend(std::mem::take(&mut self.raw).iter().filter_map(|m| m.encode().ok()));
+            for bytes in out {
+                self.leave(w, Load::Say(bytes)).await;
             }
             while let Some(e) = self.link.event() {
                 quiet = false;
@@ -327,7 +380,13 @@ impl Player {
             }
             if self.link.cut() {
                 quiet = false;
+                let rest = self.road.clear(true, Instant::now());
                 if let Some(mut d) = self.dial.take() {
+                    for load in rest {
+                        if let Load::Say(bytes) = load {
+                            _ = d.send_bytes(bytes).await; // dit avant de raccrocher
+                        }
+                    }
                     _ = d.ws.close(None).await;
                 }
                 self.hung_up(w);
@@ -335,13 +394,23 @@ impl Player {
             if self.link.dial(ms(w)) {
                 quiet = false;
                 self.dialed = Instant::now();
-                let (to, trust) = (w.set.players, w.trust.clone());
-                self.dialing = Some(tokio::spawn(async move { Dial::open(to, trust.as_ref()).await }));
+                let (to, trust, far) = (w.set.players, w.trust.clone(), w.set.weather.round_trip() * 2);
+                self.dialing = Some(tokio::spawn(async move {
+                    sleep(far).await; // ouvrir la connexion, puis demander la WebSocket
+                    Dial::open(to, trust.as_ref()).await
+                }));
             }
             if quiet {
-                return;
+                break;
             }
         }
+        for bytes in self.place.as_mut().map(|p| std::mem::take(&mut p.out)).unwrap_or_default() {
+            self.leave(w, Load::Play(bytes)).await;
+        }
+    }
+    /// Part tout de suite, ou prend la route.
+    async fn leave(&mut self, w: &World, load: Load) {
+        if w.set.weather.fair() { self.arrive(w, load).await } else { self.post(load) }
     }
 
     /// Ce que le Royaume dit vraiment, avant que le lien ne le range.
@@ -396,6 +465,7 @@ impl Player {
                     w.tally.wait("place", t.elapsed());
                 }
                 self.seat = n;
+                self.road.clear(false, now);
                 match Place::open(&address, port, ticket, &key).await {
                     Ok(p) => self.place = Some(p),
                     Err(why) => {
@@ -574,7 +644,7 @@ impl Player {
         let Some(inside) = &p.inside else {
             if now >= p.again {
                 p.again = now + Duration::from_millis(250);
-                let _ = p.sock.try_send(&p.hello);
+                p.out.push(p.hello.clone());
             }
             if now > p.born + secs(10.0) {
                 w.tally.count("place jamais ouverte");

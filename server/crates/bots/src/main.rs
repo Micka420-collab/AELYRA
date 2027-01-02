@@ -12,6 +12,7 @@
 #[allow(dead_code)] // écrit par le contrat, noms compris
 mod play;
 mod player;
+mod road;
 mod tally;
 
 use aelyra_realmd::{dial::Trust, keys};
@@ -41,6 +42,9 @@ pub struct Settings {
     /// Coupures nettes par joueur et par minute : le jeu disparaît sans un mot, puis revient.
     #[serde(default)]
     pub cut_per_min: f64,
+    /// Un réseau long ou mauvais, dans les deux sens : `{"lag_ms": 100, "jitter_ms": 20, "loss": 0.02}`.
+    #[serde(default)]
+    pub weather: road::Weather,
     #[serde(default)]
     seed: u64,
     #[serde(default)]
@@ -95,7 +99,7 @@ async fn main() -> Result<(), String> {
     let mut order: Vec<(f64, &Crowd)> = world.set.crowd.iter().flat_map(|c| (0..c.count).map(move |i| ((i as f64 + 0.5) / c.count as f64, c))).collect();
     order.sort_by(|a, b| a.0.total_cmp(&b.0));
     for (i, (_, crowd)) in order.into_iter().enumerate() {
-        let mut p = Player::new(world.set.first + i, world.set.seed, crowd.role, &crowd.city);
+        let mut p = Player::new(world.set.first + i, world.set.seed, crowd.role, &crowd.city, world.set.weather);
         let world = world.clone();
         lives.push(tokio::spawn(async move { p.live(&world).await }));
         sleep(Duration::from_secs_f64(1.0 / ramp)).await;

@@ -29,12 +29,18 @@ pub struct Host {
     pub boot: u64,
     pub past: Vec<u64>,
     pub slots: u8,
+    pub regions: Vec<String>,
     pub scenes: BTreeMap<u64, SceneRow>,
     pub people: BTreeMap<String, PersonRow>,
 }
 impl Host {
     pub fn new(id: &str, boot: u64, slots: u8) -> Self {
-        Self { id: id.into(), boot, past: vec![], slots, scenes: BTreeMap::new(), people: BTreeMap::new() }
+        Self { id: id.into(), boot, past: vec![], slots, regions: vec![], scenes: BTreeMap::new(), people: BTreeMap::new() }
+    }
+    /// Ne sert que cette région-là ; sans cela, toutes.
+    pub fn only(mut self, region: &str) -> Self {
+        self.regions = vec![region.into()];
+        self
     }
     pub fn after(mut self, boot: u64) -> Self {
         self.past.push(boot);
@@ -49,7 +55,7 @@ impl Host {
             address: "127.0.0.1".into(),
             port: 7001,
             slots: self.slots,
-            regions: vec![],
+            regions: self.regions.clone(),
             scenes,
             people: rows.len() as u32,
         };

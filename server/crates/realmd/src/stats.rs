@@ -1,6 +1,7 @@
 //! Mesures au format Prometheus. Des compteurs seuls : aucun nom de personne n'y figure.
 use aelyra_realm::Realm;
 use std::{
+    collections::BTreeMap,
     fmt::Write,
     sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::Relaxed},
     time::Duration,
@@ -139,10 +140,16 @@ impl World {
             &zones.iter().map(|(l, z)| (l.clone(), z.tick_us as f64 / 1e6)).collect::<Vec<_>>(),
         );
         let (mut layers, mut people) = (vec![(0usize, 0usize); r.rules.regions.len()], vec![]);
+        let mut held: BTreeMap<&str, (usize, usize)> = r.zones().map(|z| (z.id.as_str(), (0, 0))).collect();
         for s in r.scenes().filter(|s| s.open) {
+            let here = held.entry(&s.zone).or_default();
+            (here.0, here.1) = (here.0 + 1, here.1 + s.people.len());
             layers[s.region].0 += 1;
             layers[s.region].1 += s.people.len();
         }
+        let held = |f: fn(&(usize, usize)) -> usize| held.iter().map(|(z, h)| (format!("{{zone=\"{z}\"}}"), f(h) as f64)).collect::<Vec<_>>();
+        gauge("zone_layers", "Couches ouvertes sur ce serveur", "gauge", &held(|h| h.0));
+        gauge("zone_people", "Joueurs sur ce serveur", "gauge", &held(|h| h.1));
         let named = |i: usize| format!("{{region=\"{}\"}}", r.rules.regions[i].id);
         gauge("layers", "Couches ouvertes", "gauge", &layers.iter().enumerate().map(|(i, l)| (named(i), l.0 as f64)).collect::<Vec<_>>());
         people.extend(layers.iter().enumerate().map(|(i, l)| (named(i), l.1 as f64)));

@@ -134,6 +134,8 @@ pub struct Scaling {
     pub empty_instance: Ms,
     pub crossing_lead: Ms,
     pub crossing_share: f64,
+    /// Ce que coûte à son serveur une région ouverte, même vide, compté en personnes.
+    pub scene_weight: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -358,6 +360,7 @@ impl Rules {
                 empty_instance: whole(s, "empty_instance_ms", "scaling")?,
                 crossing_lead: whole(s, "crossing_lead_ms", "scaling")?,
                 crossing_share: real(s, "crossing_share", "scaling")?,
+                scene_weight: whole(s, "scene_weight", "scaling")? as usize,
             },
         };
         need(rules.lap >= 4 && rules.crossing > 2 * rules.gangway && rules.crossing <= rules.lap / 4, "ronde.json : horaires impossibles")?;

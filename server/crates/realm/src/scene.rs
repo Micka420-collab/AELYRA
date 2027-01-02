@@ -404,15 +404,22 @@ impl Realm {
         (1..u16::MAX).find(|n| !taken.contains(n)).unwrap_or(u16::MAX)
     }
 
+    /// Ce que porte un serveur : ses joueurs, et ce que coûte chacune de ses scènes même vide.
+    fn weight(&self, zone: &str) -> usize {
+        self.scenes.values().filter(|s| s.zone == zone).map(|s| self.rules.scaling.scene_weight + s.count()).sum()
+    }
+    /// Le serveur le moins chargé qui peut ouvrir cette région.
+    fn freest(&self, region: RegionId) -> Option<&Zone> {
+        let slots = |z: &Zone| self.scenes.values().filter(|s| s.zone == z.id).count();
+        self.zones
+            .values()
+            .filter(|z| z.ready && !z.draining && z.sulk_until <= self.now && z.regions.contains(&region) && slots(z) < z.slots)
+            .min_by_key(|z| (self.weight(&z.id), z.tick_us, z.id.clone()))
+    }
+
     /// Demande à un serveur de zone libre d'ouvrir une scène. Rend son numéro, ou rien si aucun n'a de place.
     fn open_scene(&mut self, region: RegionId, map: &str, run: &str) -> Option<SceneId> {
-        let load = |z: &Zone| self.scenes.values().filter(|s| s.zone == z.id).count();
-        let free = self
-            .zones
-            .values()
-            .filter(|z| z.ready && !z.draining && z.sulk_until <= self.now && z.regions.contains(&region) && load(z) < z.slots)
-            .min_by_key(|z| (load(z), z.tick_us, z.id.clone()));
-        let Some(zone) = free.map(|z| z.id.clone()) else {
+        let Some(zone) = self.freest(region).map(|z| z.id.clone()) else {
             self.tally.full += 1;
             self.make_room(region);
             return None;
@@ -665,6 +672,27 @@ impl Realm {
             .collect();
         for id in empty {
             self.close_scene(id);
+        }
+        self.spread();
+    }
+
+    /// Une région où il n'y a personne quitte un serveur chargé pour un autre qui l'est moins : ainsi, un serveur qui arrive prend sa
+    /// part, et personne n'est déplacé. Une seule à la fois : la suivante attend que celle-ci soit rouverte.
+    fn spread(&mut self) {
+        if self.scenes.values().any(|s| s.closing || !s.open) {
+            return;
+        }
+        let step = self.rules.scaling.scene_weight;
+        let idle = |s: &&Scene| !s.draining && s.run.is_empty() && s.count() == 0 && self.queues[s.region].is_empty();
+        let gain = |s: &Scene| (self.weight(&s.zone) + 1).checked_sub(self.weight(&self.freest(s.region)?.id) + 2 * step).filter(|g| *g > 0);
+        let best = self.scenes.values().filter(idle).filter_map(|s| Some((gain(s)?, s.id, s.region))).max();
+        // Hors de son minimum, une couche vide se ferme d'elle-même. Et l'on ne ferme pas une ville où la foule va passer.
+        if let Some((_, id, region)) = best
+            && let Need { live, crowd: false, .. } = self.need(region)
+            && live <= self.rules.regions[region].min
+        {
+            self.close_scene(id);
+            self.want_layer(region);
         }
     }
 

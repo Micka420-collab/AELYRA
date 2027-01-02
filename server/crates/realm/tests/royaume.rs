@@ -452,6 +452,30 @@ fn un_donjon_passe_avant_les_places_de_reserve() {
 }
 
 #[test]
+fn un_serveur_qui_arrive_prend_sa_part() {
+    let mut w = World::new(rules(), birth());
+    let (_, _) = (w.zone("z1", 8), w.ledger());
+    let first = w.enter(1);
+    w.wait(6_000);
+    let held = |w: &World, zone: &str| w.realm.scenes().filter(|s| s.zone == zone && s.open && !s.closing).count();
+    assert_eq!(held(&w, "z1"), 6, "le premier arrivé ouvre tout");
+    w.hear::<ClientDown>(first);
+    w.zone("z2", 8);
+    for _ in 0..60 {
+        w.wait(500);
+        assert!(w.realm.scenes().filter(|s| !s.open || s.closing).count() <= 2, "une région vide à la fois : l'une se ferme pendant que l'autre s'ouvre");
+    }
+    assert_eq!((held(&w, "z1"), held(&w, "z2")), (3, 3));
+    let moved: Vec<ClientDown> = w.hear::<ClientDown>(first).into_iter().filter(|m| !matches!(m, ClientDown::Pong { .. })).collect();
+    assert!(moved.is_empty(), "personne n'est déplacé : {moved:?}");
+    assert_eq!(w.region("c:p1"), "orea");
+    // Puis plus rien ne bouge : l'écart qui reste ne vaut pas un détour.
+    let before: Vec<_> = w.realm.scenes().map(|s| (s.id, s.zone.clone())).collect();
+    w.wait(300_000);
+    assert_eq!(w.realm.scenes().map(|s| (s.id, s.zone.clone())).collect::<Vec<_>>(), before);
+}
+
+#[test]
 fn une_salle_n_accueille_que_son_groupe() {
     let (mut w, _, ledger) = World::open();
     let (a, b) = (w.enter(1), w.enter(2));
