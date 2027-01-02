@@ -20,6 +20,7 @@ AAelyraCreature::AAelyraCreature(const FObjectInitializer& Init) : Super(Init)
 	AIControllerClass = AAelyraCreatureController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 	SetNetUpdateFrequency(20);
+	GetMovement()->GestureTurn = 900;
 	SetNetCullDistanceSquared(FMath::Square(9000.f));
 	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 }
@@ -41,7 +42,11 @@ void AAelyraCreature::SetBuild(float Radius, bool bFriend)
 void AAelyraCreature::OnRep_Build()
 {
 	const float Radius = FMath::Clamp(Build, 20.f, 400.f);
-	GetCapsuleComponent()->SetCapsuleSize(Radius, FMath::Max(Radius, 60.f));
+	const float Before = GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight(), Half = FMath::Max(Radius, 60.f);
+	GetCapsuleComponent()->SetCapsuleSize(Radius, Half);
+	// La capsule change de taille, pas le modèle : ses pieds restent au sol.
+	GetMesh()->AddRelativeLocation(FVector(0, 0, Before - Half));
+	CacheInitialMeshOffset(GetMesh()->GetRelativeLocation(), GetMesh()->GetRelativeRotation());
 	if (HasActorBegunPlay()) Settle();
 }
 
@@ -66,9 +71,8 @@ void AAelyraCreature::Drive(const UAelyraRealmSubsystem& Zone)
 	{
 		Mind->Halt();
 		if (!Unit || !Unit->alive) return;
-		// Pendant un geste, le corps garde la direction annoncée : on peut sortir du coup en se décalant.
-		if (Unit->acting) GetMovement()->Face(GetActorLocation() + FVector(Unit->action.dx, Unit->action.dy, 0) * Meter, .15f);
-		else if (Prey) GetMovement()->Face(Prey->GetActorLocation(), .15f);
+		// Pendant un geste, le déplacement tourne déjà le corps vers le coup annoncé.
+		if (Prey) GetMovement()->Face(Prey->GetActorLocation(), .15f);
 		return;
 	}
 	Mind->Go(const_cast<AActor*>(Prey), GetActorLocation(), FVector(Unit->wx, Unit->wy, 0));

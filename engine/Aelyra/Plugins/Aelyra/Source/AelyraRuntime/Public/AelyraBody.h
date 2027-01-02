@@ -6,6 +6,9 @@
 
 class UAelyraCombatComponent;
 class UAelyraMovementComponent;
+class USkeletalMesh;
+class UStaticMesh;
+class UStaticMeshComponent;
 
 UCLASS(Abstract)
 class AELYRARUNTIME_API AAelyraBody : public ACharacter
@@ -18,10 +21,16 @@ public:
 	UAelyraMovementComponent* GetMovement() const;
 	UFUNCTION(BlueprintPure, Category = "Aelyra") virtual FText Title() const;
 	FVector Feet() const;
+	virtual void Jump() override;
 
 	// Fait à montrer, chez tous ceux qui voient ce corps. Le réglage « Présentation » s'en charge ; un Blueprint peut y ajouter.
 	virtual void Show(const FAelyraCue& Cue);
 	UFUNCTION(BlueprintImplementableEvent, Category = "Aelyra") void OnShown(const FAelyraCue& Cue);
+
+	// Le corps vient de recevoir son modèle : il prend ses gestes, et le volume d'attente disparaît. Fait tout seul au départ.
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Dressed();
+	// Secondes pendant lesquelles un corps vaincu s'affaisse avant de tomber selon son poids. Sans volumes physiques, il s'étend simplement.
+	UPROPERTY(EditDefaultsOnly, Category = "Aelyra", meta = (Units = "s")) float FallAfter = .4f;
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Aelyra") TObjectPtr<UAelyraCombatComponent> Combat;
@@ -29,5 +38,25 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Aelyra") TObjectPtr<UStaticMeshComponent> Stand;
 
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual bool CanJumpWhileFalling() const override;
 	UFUNCTION() void Settle();
+	// Demande le modèle de son corps et l'arme de son école, sans arrêter l'image.
+	UFUNCTION() void Outfit();
+	// Corps à montrer : l'espèce d'une créature, le héros d'un joueur.
+	virtual FName Shape() const;
+
+private:
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Held;  // l'arme de son école, si les réglages en donnent une
+	FName Worn, Shown;                    // école dont il porte l'arme, corps dont il porte le modèle, ou qu'il attend
+	bool bLent = false;                   // modèle pris dans les réglages, pas dans un Blueprint
+	FTimerHandle Fall;
+	FName Solid;                          // collisions du modèle avant la chute
+	bool bFallen = false;
+	float Falling = 0;                    // secondes depuis que son poids l'emporte
+	double Carried = 0;                   // élan qu'il avait alors, en cm/s
+	void Equip(USkeletalMesh* Model, UStaticMesh* Weapon);
+	void Grip(bool bHand);                // l'arme suit sa fiche ou, quand le corps tombe, la main qui la tenait
+	void Collapse();                      // le corps vaincu suit son poids, chez ceux qui le voient seulement
+	void Stir(const FAelyraCue& Cue);     // le corps accuse le coup
 };

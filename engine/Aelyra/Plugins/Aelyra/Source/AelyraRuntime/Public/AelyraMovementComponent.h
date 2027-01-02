@@ -54,6 +54,7 @@ struct FAelyraGait
 	bool bDodging = false;     // l'élan en cours est une esquive
 	bool bDodge = false;       // une esquive commence à ce pas
 	uint8 Dodge = 0, DodgeYaw = 0;
+	float Ledge = 0;           // le pied vient de quitter un bord : temps pendant lequel un saut reste permis
 };
 
 UCLASS()
@@ -68,9 +69,22 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Aelyra") bool IsLunging() const;
 	// Allure permise en ce moment, en cm/s, sans la course.
 	UFUNCTION(BlueprintPure, Category = "Aelyra") float GetWalk() const { return Gait.Walk; }
+	float GetLungeLeft() const { return FMath::Max(0.f, Gait.LungeTime); }
+	bool IsOnLedge() const { return Gait.Ledge > 0; }
+
+	// -- poids et confort. Le joueur et le serveur refont le même pas : à changer dans la classe du corps, jamais en jeu.
+	// Au-delà du pas, le corps lancé prend sa vitesse et change de direction moins vite. Parts gardées à pleine course.
+	UPROPERTY(EditDefaultsOnly, Category = "Aelyra", meta = (ClampMin = "0.1", ClampMax = "1")) float SprintPush = .5f;
+	UPROPERTY(EditDefaultsOnly, Category = "Aelyra", meta = (ClampMin = "0.1", ClampMax = "1")) float SprintGrip = .55f;
+	UPROPERTY(EditDefaultsOnly, Category = "Aelyra") float LedgeTime = .12f;     // saut permis juste après un bord
+	UPROPERTY(EditDefaultsOnly, Category = "Aelyra") float JumpEarly = .13f;     // saut pressé juste avant de toucher le sol
+	UPROPERTY(EditDefaultsOnly, Category = "Aelyra") float GestureTurn = 1800;   // vers une cible, degrés par seconde
+	UPROPERTY(EditDefaultsOnly, Category = "Aelyra") float GestureHold = .35f;   // après un coup, le corps reste tourné vers lui
 
 	// Joueur local : demande une esquive au prochain pas. `Direction` nulle : reculer.
 	void WantDodge(const FVector& Direction);
+	// Joueur local : la touche de saut vient d'être pressée.
+	void WantJump();
 	// Serveur : allure permise par les règles. À appeler à chaque pas de zone.
 	void Allow(float Walk, float SprintRate);
 	// Serveur : élan décidé par les règles (projection, charge, bond). `Push` en cm/s.
@@ -94,6 +108,7 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual float GetMaxSpeed() const override;
 	virtual bool CanAttemptJump() const override;
+	virtual bool DoJump(bool bReplayingMoves, float DeltaTime) override;
 	virtual void CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration) override;
 	virtual void UpdateCharacterStateBeforeMovement(float DeltaSeconds) override;
 	virtual FRotator ComputeOrientToMovementRotation(const FRotator& CurrentRotation, float DeltaTime, FRotator& DeltaRotation) const override;
@@ -101,6 +116,7 @@ public:
 
 protected:
 	virtual void OnMovementUpdated(float DeltaSeconds, const FVector& OldLocation, const FVector& OldVelocity) override;
+	virtual void OnMovementModeChanged(EMovementMode PreviousMovementMode, uint8 PreviousCustomMode) override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
 	virtual bool ClientUpdatePositionAfterServerUpdate() override;
 	virtual bool CanDelaySendingMove(const FSavedMovePtr& NewMove) override;
@@ -126,6 +142,7 @@ private:
 	uint8 SentOrder = 0;                 // client : dernier ordre annoncé au serveur
 	double FaceUntil = 0;
 	float FaceYaw = 0;
+	double JumpUntil = 0;                // joueur local : saut pressé un peu tôt, gardé jusque-là
 	int32 Corrections = 0;
 	UPROPERTY(Transient) TObjectPtr<UAelyraCombatComponent> Combat;
 	FAelyraMoveDataContainer MoveData;
@@ -138,5 +155,6 @@ private:
 	bool IsDue(double Slack) const;      // le premier ordre en attente a laissé au précédent le temps qui lui revient
 	void BeginLunge(const FVector& Push, float Duration, bool bIsDodge);
 	FVector Exit() const;                // vitesse au sortir d'un élan
+	bool Gaze(double& Yaw) const;        // vers où se tourne un corps qui agit ; faux : comme il marche
 	UFUNCTION(Client, Reliable) void ClientDodgeRefused(uint8 Number);
 };

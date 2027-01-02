@@ -226,12 +226,14 @@ class Journal(unittest.TestCase):
         self.assertEqual(sorted(row["reward_items"]), ["jade_shard", "jade_shard", "quay_map"])
 
     def test_le_journal_oublie_mahe_puis_se_souvient(self):
-        avant = State(voie="Yin")
-        self.assertIn("Vadrille", STORY.journal(avant, "q_first"))
-        fini = play(avant, "q_first")
-        self.assertNotIn("Vadrille", STORY.journal(fini, "q_first"))
-        rendu = State(voie="Yin", done=fini.done, flags=frozenset({"name_mahe"}))
-        self.assertIn("Vadrille", STORY.journal(rendu, "q_first"))
+        """C'est le treizième coup qui efface Vadrille, pas la fin d'une quête : jusque-là, vous êtes deux."""
+        arrivee = play(State(voie="Yin"), "q_first")
+        self.assertIn("Vadrille", STORY.journal(arrivee, "q_first"))
+        arret = play(arrivee, "q_veil_orea")
+        rendu = replace(arret, flags=arret.flags | {"name_mahe"})
+        for quest in ("q_first", "q_veil_orea"):
+            self.assertNotIn("Vadrille", STORY.journal(arret, quest))
+            self.assertIn("Vadrille", STORY.journal(rendu, quest))
 
 
 class Parcours(unittest.TestCase):

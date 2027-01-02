@@ -5,7 +5,7 @@
     "class_change": "out_of_combat_only",
     "voie_locks_class": false,
     "class_locks_faction": false,
-    "notes": "La classe est une école d’arme. Elle se change hors combat, comme le GDD §04 l’autorise pour un build. La voie (Toumandre, Voltebrise, Arpemonde) reste un choix séparé et garde ses deux techniques du quai."
+    "notes": "La classe est une école d’arme. Elle se change hors combat, comme le GDD §04 l’autorise pour un build. La voie reste un choix séparé, libre avec chaque classe : elle dit lequel des trois personnages de l’histoire (Toumandre, Voltebrise, Arpemonde) tient la corde du joueur et lui apprend son élément. On les suit, on ne les joue pas. Elle garde ses deux techniques du quai."
   },
   "records": [
     {
@@ -164,8 +164,9 @@
     {
       "id": "kwang",
       "quai_key": "Kwang",
+      "npc_id": "toumandre",
       "hero_name": "Toumandre",
-      "name": "Gardien de la foudre",
+      "name": "Voie de la foudre",
       "speed_mult": 1.0,
       "x": {
         "id": "ab_voie_kwang_x",
@@ -214,8 +215,9 @@
     {
       "id": "yin",
       "quai_key": "Yin",
+      "npc_id": "voltebrise",
       "hero_name": "Voltebrise",
-      "name": "Danseuse du vent",
+      "name": "Voie du vent",
       "speed_mult": 1.15,
       "x": {
         "id": "ab_voie_yin_x",
@@ -264,8 +266,9 @@
     {
       "id": "voyageur",
       "quai_key": "Voyageur",
+      "npc_id": "arpemonde",
       "hero_name": "Arpemonde",
-      "name": "Éclaireur des marées",
+      "name": "Voie des marées",
       "speed_mult": 1.05,
       "x": {
         "id": "ab_voie_voyageur_x",

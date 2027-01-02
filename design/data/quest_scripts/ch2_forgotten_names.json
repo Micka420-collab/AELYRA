@@ -42,11 +42,12 @@
           "id": "own_name",
           "kind": "observe",
           "zone_id": "seed_fold",
-          "objective": "Vérifier ton propre nom",
+          "objective": "Relire tout ce qui porte un nom, à commencer par le tien",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Ton nom est gravé près de la garde de ta lame. Les lettres penchent, toutes ensemble, comme des gens qui écoutent.", "when": {"voie": ["Kwang"]}},
-            {"id": "l02", "speaker": "narrator", "text": "Le vent vient du large. L’encre, elle, va vers le large. Pour une fois, ce n’est pas lui qui pousse.", "when": {"voie": ["Yin"]}},
-            {"id": "l03", "speaker": "narrator", "text": "Tes plans tiennent bon. Ta famille dessinait à la pointe sèche, sans encre. Quelqu’un, chez toi, savait.", "when": {"voie": ["Voyageur"]}}
+            {"id": "l04", "speaker": "narrator", "text": "Ton nom, tu l’as écrit toi-même sur la borne, au fusain. Il est encore là. Il penche, comme quelqu’un qui écoute."},
+            {"id": "l01", "speaker": "toumandre", "text": "C’est la lettre qui m’a demandé de t’attendre. « Nous serons deux. » … Il y avait une signature. Énorme, je crois.", "when": {"voie": ["Kwang"]}},
+            {"id": "l02", "speaker": "voltebrise", "text": "On m’a écrit, pour toi. « Nous serons deux. » En dessous, l’encre s’en va vers le large. Et ce n’est pas le vent qui pousse.", "when": {"voie": ["Yin"]}},
+            {"id": "l03", "speaker": "arpemonde", "text": "La lettre qui m’envoyait te chercher. « Nous serons deux. » J’ai recompté, le soir de la fête. Un. J’ai cru que je comptais mal.", "when": {"voie": ["Voyageur"]}}
           ]
         },
         {
@@ -213,9 +214,9 @@
           "objective": "Traverser la salle des prénoms",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Il neige. Ce sont des prénoms, minuscules. Ils tombent du plafond et fondent sur ta manche."},
-            {"id": "l02", "speaker": "narrator", "text": "Un flocon se pose sur ta garde. « Veillandin, présent. » Il fond avant que tu répondes.", "when": {"voie": ["Kwang"]}},
-            {"id": "l03", "speaker": "narrator", "text": "Ils tombent en mesure. Quelqu’un, là-haut, les chantait avant de les lâcher.", "when": {"voie": ["Yin"]}},
-            {"id": "l04", "speaker": "narrator", "text": "Plusieurs portent ton nom de famille. Tu tends la main. Ils font un détour.", "when": {"voie": ["Voyageur"]}}
+            {"id": "l02", "speaker": "toumandre", "text": "« Veillandin, présent. » C’est un garde qui répond à l’appel. … Présent, Veillandin.", "when": {"voie": ["Kwang"]}},
+            {"id": "l03", "speaker": "voltebrise", "text": "Ils tombent en mesure. Quelqu’un, là-haut, les chante avant de les lâcher. … On dirait une berceuse.", "when": {"voie": ["Yin"]}},
+            {"id": "l04", "speaker": "arpemonde", "text": "Trois sont de ma famille. J’ai tendu la main, ils ont fait un détour. Nous avons toujours fait des détours.", "when": {"voie": ["Voyageur"]}}
           ]
         },
         {
@@ -382,7 +383,8 @@
           "objective": "S’accouder au comptoir de la Treizième Chope",
           "dialogue": [
             {"id": "l01", "speaker": "perrine", "text": "Assieds-toi, c’est payé. Ne me demande pas par qui. Ici, c’est toujours déjà payé."},
-            {"id": "l02", "speaker": "perrine", "text": "Je sers dans cette salle depuis six ans. Et ce matin, au réveil, une question toute bête : qui m’a embauchée ?"}
+            {"id": "l02", "speaker": "perrine", "text": "Je sers dans cette salle depuis six ans. Et ce matin, au réveil, une question toute bête : qui m’a embauchée ?"},
+            {"id": "l03", "speaker": "perrine", "text": "Le soir de la fête, j’étais sur le quai avec un plateau plein. Trois personnes m’ont tendu une pièce. Aucune ne savait plus à qui."}
           ]
         },
         {

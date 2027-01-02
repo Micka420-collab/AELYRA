@@ -13,17 +13,18 @@
     }
   ],
   "limites": [
-    "Des corrections demandées par la relecture du code restent à faire.",
+    "L'année est jouée par des joueurs artificiels et par la page de lecture, pas encore par de vraies personnes.",
+    "Des corrections demandées par la relecture du code sont écrites et essayées, mais pas encore dans main.",
     "Le quai d'Unreal joue encore ses propres dialogues de prototype, pas ces quêtes."
   ],
   "branche": "claude/project-thread-wtxjiy",
   "annonce": [
-    "Évolution visible du personnage : neuf plaques, 26 tenues, 43 titres et l'expérience de la première année."
+    "Trente-cinq grandes scènes de l'année, de la première voile à la deuxième : ce que l'on voit et ce que l'on entend, réplique par réplique."
   ],
   "suite": [
-    "Réunir la PR 52 avec main une fois les PR 37 et 42 dedans, puis la faire relire.",
-    "Réécrire les scènes où le joueur est l'un des trois anciens héros.",
-    "Corriger les points de la relecture, avec un essai pour chacun."
+    "Envoyer les corrections de la relecture, avec un essai pour chacune.",
+    "Envoyer la mise en scène des trente-cinq grandes scènes, puis la faire jouer dans Unreal par les scènes animées.",
+    "Faire jouer l'année un par de vraies personnes, et reprendre ce qui ne porte pas."
   ],
   "dossiers": [
     "native/story",

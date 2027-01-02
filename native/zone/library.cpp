@@ -313,6 +313,9 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     rules.return_mult = need(move, "return_mult");
     rules.return_timeout = need(move, "return_timeout_s");
     rules.flasks = int(need(r["belt"], "flasks_per_fight"));
+    rules.buffer = need(r["input"], "buffer_s");
+    rules.turn = need(r["input"], "turn_s");
+    rules.spare = need(r["input"], "spare_s");
     rules.rest_after = need(r["rest"], "after_s");
     rules.rest_ratio = need(r["rest"], "hp_ratio_per_s");
     rules.rise_wait = need(r["rise"], "wait_s");
@@ -342,7 +345,7 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     hunt.stranger = need(near_by, "stranger_mult");
     if (!sound) { error = "realm ou economy : réglage absent ou invalide :" + missing; return false; }
     for (const char* kind : {"loot", "remains", "door", "chest", "npc", "clue", "area", "bench"}) if (!rules.kinds.count(kind)) { error = std::string("realm : genre absent, ") + kind; return false; }
-    if (rules.sleep <= rules.wake || rules.scan <= 0 || rules.requests_per_s <= 0 || rules.requests_burst < 1 || rules.args_max < 3 || rules.arg_bytes_max < 16 || rules.chest_stacks < 1 || rules.flasks < 1 || rules.stuck <= 0 || rules.rise_ratio <= 0 || rules.rise_ratio > 1) { error = "realm : réglage incohérent"; return false; }
+    if (rules.sleep <= rules.wake || rules.scan <= 0 || rules.requests_per_s <= 0 || rules.requests_burst < 1 || rules.args_max < 3 || rules.arg_bytes_max < 16 || rules.chest_stacks < 1 || rules.flasks < 1 || rules.stuck <= 0 || rules.buffer > 1 || rules.turn > 1 || rules.rise_ratio <= 0 || rules.rise_ratio > 1) { error = "realm : réglage incohérent"; return false; }
 
     if (!nights.read(data["night"], error)) return false;
     // Chaque zone dangereuse dit si la nuit y entre, et aucune zone sûre ne peut la laisser entrer.

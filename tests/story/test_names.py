@@ -22,7 +22,7 @@ class Noms(Erreurs):
         self.each([
             (lambda d: d["npcs"].update(inconnu={**d["npcs"]["maelys"], "id": "inconnu", "name": "Quelquun"}), "sans origine"),
             (lambda d: d["npcs"]["maelys"].update(name="Relisane"), "différent d'une table à l'autre"),
-            (lambda d: d["heroes"].update(Yin="Volte"), "différent d'une table à l'autre"),
+            (lambda d: d["voies"]["Yin"].update(hero_name="Volte"), "n'a pas le même nom que sa fiche"),
             (lambda d: origin(d, "mount_cliff_mounter_first").update(name="Trotte"), "différent d'une table à l'autre"),
             (lambda d: self.rename(d, "maelys", "Tombejour"), "existe déjà ailleurs"),
             (lambda d: self.rename(d, "maelys", "Pépielle"), "portent le même"),
