@@ -83,7 +83,9 @@ class Makers:
                 if lack > 0:
                     self.y.shop(p, need, lack, min(self.y.price(need) * 1.3, self.most(need)))
                     lack = qty - self.w.count(p.id, need)
-                if lack > 0 and need in self.recipe and not self.waits(p, need):
+                if lack > 0 and need not in self.recipe:       # fil ou battement : personne n'en vend, le prix monte
+                    self.y.ask[need] = min(self.most(need), self.y.price(need) * 1.03)
+                elif lack > 0 and not self.waits(p, need):
                     price = round(min(self.y.price(need) * 1.15, self.most(need)))
                     if self.w.gold[p.id] > price * lack + 100 and self.y.do(p, "order.seek", need, lack, price):
                         self.did["commandes"] += 1
