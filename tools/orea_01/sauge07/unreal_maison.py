@@ -25,7 +25,7 @@ PROJET = "AelyraOrea-Claude"
 DOSSIER = "/Game/Orea/Maisons/Sauge07"
 MODELES, CARTE = DOSSIER + "/Modeles", DOSSIER + "/L_EssaiSauge07"
 INTERCHANGE = "Interchange.FeatureFlags.Import.FBX"
-ETAPES = ("textures", "matieres", "modeles", "maison", "carte", "vues", "finitions", "jeu")
+ETAPES = ("textures", "matieres", "modeles", "suite", "maison", "carte", "vues", "finitions", "jeu")
 ACTEURS = {                                                       # blueprint -> groupes de pose
     "BP_MaisonSauge07": ("Bati", "Mezzanine", "Vie"),
     "BP_Sauge07_Jardin": ("Jardin", "Lierre"),
@@ -201,21 +201,32 @@ def signes(kit):
     raise RuntimeError("Les boîtes importées ne correspondent pas au kit")
 
 
-def modeles(src, kit, mat):
+def modeles(src, kit, mat, suite=False):
+    """Importe puis règle chaque modèle. « suite » reprend un import interrompu dans le même éditeur : seuls les modèles pas encore enregistrés sont réglés."""
     table = json.loads((ICI / "matieres.json").read_text("utf-8"))
     avant = u.SystemLibrary.get_console_variable_bool_value(INTERCHANGE)
     u.SystemLibrary.execute_console_command(None, INTERCHANGE + " 0")
+    sales = {str(p.get_name()) for p in u.EditorLoadingAndSavingUtils.get_dirty_content_packages()}
     try:
-        importe([(src / m["fbx"], MODELES, "SM_Sauge07_" + nom, options_fbx()) for nom, m in kit["modeles"].items()])
+        if not suite:
+            importe([(src / m["fbx"], MODELES, "SM_Sauge07_" + nom, options_fbx()) for nom, m in kit["modeles"].items()])
     finally:
         u.SystemLibrary.execute_console_command(None, f"{INTERCHANGE} {int(avant)}")
     sms = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
     total = 0
     for nom, m in kit["modeles"].items():
         maille = u.load_asset(f"{MODELES}/SM_Sauge07_{nom}")
-        tri = maille.get_num_triangles(0)
-        if abs(tri - m["triangles"]) > max(4, m["triangles"] * .002):
+        if maille is None:
+            raise RuntimeError(f"{nom} : modèle absent")
+        if suite and f"{MODELES}/SM_Sauge07_{nom}" not in sales:
+            total += m["triangles"]
+            continue
+        tri = maille.get_num_triangles(0) if not maille.get_editor_property("nanite_settings").get_editor_property("enabled") else maille.get_num_nanite_triangles()
+        perdus = m["triangles"] - tri                                 # Unreal jette les triangles sans surface : on le dit, et au-delà de 2 % on s'arrête
+        if perdus < -4 or perdus > max(4, m["triangles"] * .02):
             raise RuntimeError(f"{nom} : {tri} triangles au lieu de {m['triangles']}")
+        if perdus > max(4, m["triangles"] * .002):
+            averti(f"{nom} : {perdus} triangles sans surface écartés")
         total += tri
         fentes = [str(x.material_slot_name).removeprefix("M_Sauge07_") for x in maille.static_materials]
         if sorted(fentes) != sorted(m["matieres"]):
@@ -227,14 +238,14 @@ def modeles(src, kit, mat):
             maille.set_material(i, mi)
         if sms.get_convex_collision_count(maille) != m["collisions"]:
             raise RuntimeError(f"{nom} : {sms.get_convex_collision_count(maille)} collisions au lieu de {m['collisions']}")
+        if m["nanite"]:                                                # Nanite d'abord, sans rebâtir : le réglage suivant rebâtit une seule fois pour les deux
+            n = maille.get_editor_property("nanite_settings")
+            n.set_editor_property("enabled", True)
+            sms.set_nanite_settings(maille, n, False)
         reglages = sms.get_lod_build_settings(maille, 0)
         for k, v in dict(recompute_normals=False, recompute_tangents=True, use_mikk_t_space=True, generate_lightmap_u_vs=False, use_full_precision_u_vs=True, remove_degenerates=False).items():
             reglages.set_editor_property(k, v)
         sms.set_lod_build_settings(maille, 0, reglages)
-        if m["nanite"]:
-            n = maille.get_editor_property("nanite_settings")
-            n.set_editor_property("enabled", True)
-            sms.set_nanite_settings(maille, n, True)
         lib.save_loaded_asset(maille, False)
     sx, sy = signes(kit)
     bilan["signes"], bilan["triangles_source"] = [sx, sy], total
@@ -559,7 +570,7 @@ def joue():
 def main(chemin, choix=()):
     garde_fou()
     mat = importlib.reload(importlib.import_module("unreal_matieres"))
-    choix = choix or ETAPES[:5]
+    choix = choix or ("textures", "matieres", "modeles", "maison", "carte")
     inconnus = [e for e in choix if e not in ETAPES]
     if inconnus:
         raise ValueError("Étape inconnue : " + ", ".join(inconnus))
@@ -572,9 +583,9 @@ def main(chemin, choix=()):
             textures(src, kit, mat)
         if "matieres" in choix:
             matieres(kit, mat)
-        if "modeles" in choix:
-            modeles(src, kit, mat)
-        s = signes(kit)
+        if "modeles" in choix or "suite" in choix:
+            modeles(src, kit, mat, "suite" in choix)
+        s = signes(kit) if {"modeles", "maison", "carte"} & set(choix) else None
         if "maison" in choix:
             maison(kit, s)
         if "carte" in choix:
