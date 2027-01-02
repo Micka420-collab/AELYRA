@@ -18,6 +18,10 @@
       "controle": "Interface validation"
     },
     {
+      "moteur": "logs/orea/Plugin-Aelyra.json",
+      "le": "2027-01-02"
+    },
+    {
       "page": "docs/production/ARTISANAT.md",
       "dit": "compare chaque réponse, chaque refus et l'état complet après chaque pas"
     },
@@ -27,15 +31,12 @@
     }
   ],
   "limites": [
-    "L'écran « Atelier » se joue dans la page d'essai des écrans, qui n'est pas le jeu : il n'a encore été ni compilé ni ouvert dans Unreal.",
-    "Dans ce moteur, le ramassage n'existe pas encore : les matières n'y viennent que du butin, et les commandes, les comptoirs et les procédés perdus n'y sont pas.",
+    "L'écran « Atelier » se joue dans la page d'essai des écrans, qui n'est pas le jeu : il n'a encore été ni compilé ni ouvert dans Unreal. Les règles, elles, y passent leur essai, « Aelyra.Atelier ».",
+    "Dans Unreal, le ramassage n'existe pas encore : les matières n'y viennent que du butin, et les commandes, les comptoirs et les procédés perdus n'y sont pas.",
     "À deux, un équipement trempé à fond fait passer la réussite des donjons de 75 à 93 %.",
     "La trempe et l'arbre de compétences n'ont pas encore été mesurés ensemble.",
     "Équilibre et économie mesurés avec des joueurs artificiels, jamais avec de vraies personnes.",
     "Un objet fabriqué ne porte pas le nom de son auteur."
-  ],
-  "annonce": [
-    "Dans Unreal 5.9, l'essai « Aelyra.Atelier » du plugin réussit : fabriquer, démonter, tremper, soigner un ouvrage. Son journal arrive avec la pull request 81."
   ],
   "suite": [
     "Donner à l'écran « Atelier » l'état du joueur dans Unreal, et l'ouvrir devant un établi.",
