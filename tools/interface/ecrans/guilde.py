@@ -81,7 +81,7 @@ def card():
 
 def switch(name, label, x, y, h=44, note=False):
     """Bascule avec son nom : toute la ligne répond."""
-    return canvas(f"{name}_Rang", back(name, W, h), text("Ligne", label).at(8, 2 if note else 9, 270, 26),
+    return canvas(f"{name}_Rang", back(name, W, h), text("Ligne", label).at(8, 0 if note else 7, W - 96, 30),
                   *([text("Petit", name=f"{name}_Note", overflow="ellipsis").at(8, 27, 276, 26)] if note else []),
                   toggle(name).at(W - 84, (h - 36) // 2, 76, 36)).at(x, y, W, h).hit()
 

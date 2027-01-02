@@ -78,7 +78,7 @@ def rarity(i, name):
 def sale(i):
     n, w = f"Vente_{i:02}", 712
     return canvas(n, back(n, w, ROW - 4), thing(n, 4, 2, 43), *named(n, 56, -2, 190, 250),
-                  figure(f"{n}_Unite", 238, -2, 90), figure(f"{n}_Prix", 334, -2, 86), figure(f"{n}_Coursier", 306, 23, 114, "Petit"),
+                  figure(f"{n}_Unite", 238, -4, 90), figure(f"{n}_Prix", 334, -4, 86), figure(f"{n}_Coursier", 306, 25, 114, "Petit"),
                   figure(f"{n}_Ecart", 424, -2, 70, **SENSE),
                   line("Corps", f"{n}_Vendeur", 510, -1, 136, overflow="ellipsis"), line("Petit", f"{n}_Ville", 510, 23, 136, overflow="ellipsis"),
                   figure(f"{n}_Depuis", 640, 0, 68, "Petit")).at(LIST, HEAD + i * ROW, w, ROW - 4).hit()

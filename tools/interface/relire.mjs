@@ -28,6 +28,8 @@ p.on("pageerror", e => erreurs.push(`erreur : ${e.message}`));
 p.on("console", m => m.type() === "error" && !/404/.test(m.text()) && erreurs.push(`console : ${m.text()}`));
 await p.goto(`http://localhost:${serveur.address().port}/#${option.ecran || ""}`);
 await p.waitForFunction(() => document.documentElement.dataset.pret, null, { timeout: 15000 }).catch(() => erreurs.push("la page ne s'ouvre pas"));
+const montre = await p.evaluate(() => window.essai?.module.ecran);
+if (option.ecran && montre !== option.ecran) { console.log(`aucun écran « ${option.ecran} » dans cette page : elle montre « ${montre} »`); process.exit(2); }
 
 // Un texte déborde s'il sort de sa case, de son parent à taille fixe ou de l'écran. Deux textes se chevauchent si leurs lignes se touchent.
 const relire = () => p.evaluate(() => {

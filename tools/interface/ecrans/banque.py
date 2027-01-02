@@ -27,7 +27,7 @@ def rows(prefix, count, x, y, h, inside, rail_name):
 
 
 def title(label, x, y, w=W):
-    return text("Section", label, shadow=True).at(x, y, w, 32)
+    return text("Section", label, shadow=True).at(x, y - 3, w, 38)
 
 
 def gauge(name, x, y, w):
@@ -50,7 +50,7 @@ def choice(cell, x, y, w, h=42):
 def account():
     half, gap = 202, 8
     def side(x, icon, label, name):
-        return [panel(x, TOP + 2, half, 278), image(icon).at(x + 46, TOP + 26, 110, 110), text("Ligne", label, justify="center").at(x, TOP + 148, half, 26),
+        return [panel(x, TOP + 2, half, 278), image(icon).at(x + 46, TOP + 26, 110, 110), text("Ligne", label, justify="center").at(x, TOP + 146, half, 30),
                 text("Banniere", name=name, justify="center", shadow=True).at(x, TOP + 176, half, 48), text("Petit", "or", justify="center").at(x, TOP + 224, half, 22)]
     right = A + half + gap
     money = [*side(A, "UI/ICO_SacOrne", "Ta bourse", "Argent_Bourse"), *side(right, "UI/ICO_Coffre", "Ton compte", "Argent_Compte"),
@@ -60,19 +60,19 @@ def account():
 
     def movement(n):
         return [image("UI/ICO_Pieces", name=f"{n}_Icone").at(4, 10, 28, 28), text("Ligne", name=f"{n}_Nom", overflow="ellipsis").at(42, 0, 216, 30),
-                text("Petit", name=f"{n}_Quand", overflow="ellipsis").at(42, 24, 216, 26), text("Ligne", name=f"{n}_Or", justify="right").at(262, 11, 130, 26).states(**SIGNS)]
+                text("Petit", name=f"{n}_Quand", overflow="ellipsis").at(42, 24, 216, 26), text("Ligne", name=f"{n}_Or", justify="right").at(262, 9, 130, 30).states(**SIGNS)]
     book = [title("Relevé", B, TOP), *rows("Releve", STATEMENT, B, 250, 50, movement, "RailReleve"),
             text("Corps", "Aucun mouvement pour l’instant. Ton premier dépôt s’écrira ici.", name="Releve_Vide", wrap=320, justify="center").at(B + 40, 420, 320, 60).hidden()]
 
     x = C + PAD
     def step(i):
         n, y = f"Palier_{i:02}", 390 + i * 32
-        return canvas(n, image("UI/ICO_Losange", name=f"{n}_Marque").at(0, 4, 20, 20), text("Corps", name=f"{n}_Nom").at(28, 2, 250, 24).states(Ici=dict(color="#F5DCAE"), Autre=dict(color=IVOIRE)),
-                      text("Corps", name=f"{n}_Taux", justify="right").at(INNER - 90, 2, 90, 24)).at(x, y, INNER, 30)
+        return canvas(n, image("UI/ICO_Losange", name=f"{n}_Marque").at(0, 4, 20, 20), text("Corps", name=f"{n}_Nom").at(28, 0, 250, 28).states(Ici=dict(color="#F5DCAE"), Autre=dict(color=IVOIRE)),
+                      text("Corps", name=f"{n}_Taux", justify="right").at(INNER - 90, 0, 90, 28)).at(x, y, INNER, 30)
     keep = [panel(C - 4, TOP + 2, W + 8, 546), title("Frais de garde", x, TOP + 24, w=INNER),
             text("Banniere", name="Garde_Du", shadow=True).at(x, 262, INNER, 48), text("Petit", name="Garde_Quand", wrap=INNER).at(x, 312, INNER, 54),
             image("UI/Filet").at(x, 370, INNER, 11), *[step(i) for i in range(STEPS)],
-            text("Petit", name="Garde_Quoi").at(x, 531, 236, 22), text("Ligne", name="Garde_Total", justify="right").at(x + INNER - 130, 528, 130, 26),
+            text("Petit", name="Garde_Quoi").at(x, 531, 236, 22), text("Ligne", name="Garde_Total", justify="right").at(x + INNER - 130, 526, 130, 30),
             *gauge("Garde_Barre", x, 558, INNER), text("Petit", name="Garde_Suite").at(x, 577, INNER, 22), image("UI/Filet").at(x, 608, INNER, 11),
             text("Corps", name="Garde_Regle", wrap=INNER).at(x, 628, INNER, 100)]
     return [*money, *book, *keep]

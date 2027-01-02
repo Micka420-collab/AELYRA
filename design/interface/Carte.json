@@ -142,242 +142,386 @@
        {"type": "Overlay", "name": "Repere_00", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_00_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_00_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_00_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_00_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_00_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_01", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_01_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_01_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_01_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_01_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_01_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_02", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_02_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_02_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_02_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_02_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_02_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_03", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_03_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_03_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_03_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_03_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_03_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_04", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_04_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_04_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_04_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_04_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_04_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_05", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_05_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_05_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_05_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_05_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_05_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_06", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_06_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_06_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_06_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_06_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_06_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_07", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_07_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_07_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_07_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_07_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_07_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_08", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_08_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_08_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_08_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_08_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_08_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_09", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_09_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_09_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_09_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_09_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_09_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_10", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_10_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_10_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_10_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_10_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_10_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_11", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_11_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_11_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_11_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_11_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_11_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_12", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_12_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_12_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_12_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_12_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_12_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_13", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_13_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_13_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_13_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_13_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_13_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_14", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_14_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_14_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_14_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_14_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_14_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_15", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_15_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_15_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_15_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_15_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_15_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_16", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_16_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_16_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_16_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_16_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_16_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_17", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_17_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_17_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_17_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_17_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_17_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_18", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_18_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_18_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_18_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_18_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_18_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_19", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_19_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_19_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_19_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_19_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_19_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_20", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_20_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_20_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_20_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_20_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_20_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_21", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_21_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_21_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_21_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_21_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_21_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_22", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_22_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_22_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_22_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_22_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_22_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_23", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_23_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_23_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_23_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_23_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_23_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_24", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_24_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_24_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_24_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_24_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_24_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_25", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_25_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_25_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_25_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_25_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_25_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_26", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_26_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_26_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_26_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_26_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_26_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_27", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_27_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_27_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_27_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_27_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_27_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_28", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_28_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_28_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_28_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_28_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_28_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_29", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_29_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_29_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_29_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_29_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_29_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_30", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_30_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_30_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_30_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_30_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_30_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_31", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_31_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_31_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_31_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_31_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_31_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_32", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_32_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_32_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_32_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_32_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_32_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_33", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_33_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_33_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_33_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_33_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_33_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_34", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_34_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_34_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_34_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_34_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_34_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_35", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_35_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_35_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_35_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_35_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_35_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_36", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_36_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_36_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_36_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_36_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_36_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_37", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_37_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_37_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_37_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_37_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_37_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_38", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_38_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_38_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_38_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_38_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_38_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_39", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_39_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_39_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_39_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_39_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_39_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_40", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_40_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_40_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_40_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_40_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_40_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_41", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_41_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_41_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_41_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_41_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_41_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_42", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_42_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_42_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_42_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_42_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_42_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_43", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_43_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_43_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_43_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_43_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_43_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_44", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_44_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_44_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_44_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_44_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_44_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_45", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_45_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_45_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_45_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_45_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_45_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_46", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_46_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_46_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_46_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_46_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_46_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Repere_47", "slot": {"x": 0, "y": 0, "w": 44, "h": 44, "z": 2}, "shown": false, "hit": true, "children": [
         {"type": "Image", "name": "Repere_47_Fond", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill", "pad": [5, 5, 5, 5]}, "styles": {"Normale": {"image": "UI/Touche", "opacity": 1, "scale": 1}, "Petite": {"image": "UI/Touche", "opacity": 0.92, "scale": 0.72}, "Vive": {"image": "UI/Touche", "opacity": 1, "scale": 1.18}, "Choisie": {"image": "UI/AlveoleChoisie", "opacity": 1, "scale": 1.42}, "Nu": {"image": "UI/Touche", "opacity": 0, "scale": 1}}},
         {"type": "Image", "name": "Repere_47_Icone", "image": "UI/ICO_Etoile", "slot": {"halign": "fill", "valign": "fill", "pad": [11, 11, 11, 11]}, "styles": {"Normale": {"scale": 1}, "Petite": {"scale": 0.76}, "Grande": {"scale": 2.1}}},
-        {"type": "TextBlock", "name": "Repere_47_Nombre", "text": "", "font": "Touche", "shadow": true, "color": "#F5DCAE", "slot": {"halign": "right", "valign": "top", "pad": [0, -4, 0, 0]}, "shown": false}
+        {"type": "Overlay", "name": "Repere_47_Plus", "slot": {"halign": "right", "valign": "top", "pad": [0, -1, -3, 0]}, "shown": false, "children": [
+         {"type": "Image", "image": "UI/Touche", "slot": {"halign": "fill", "valign": "fill"}},
+         {"type": "TextBlock", "name": "Repere_47_Nombre", "text": "", "font": "Touche", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "center", "pad": [7, 2, 7, 3]}}
+        ]}
        ]},
        {"type": "Overlay", "name": "Nom_00", "slot": {"x": 0, "y": 0, "pivot": [0.5, 0], "z": 3}, "shown": false, "children": [
         {"type": "Image", "image": "UI/Halo", "tint": "#04121B", "opacity": 0.9, "slot": {"halign": "fill", "valign": "fill", "pad": [-20, -9, -20, -9]}},
