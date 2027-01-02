@@ -335,8 +335,9 @@ def reperes() -> dict:
         'instants': {
             'Regard': {'ouvre': 'la couche du héros regardé', 'en_s': 0.4, 'ferme': 'celle du précédent', 'fermee_en_s': 1.2},
             'Choisi': {'joue': 'choix_<heros>_salut', 'quand': "tout de suite : ses notes tombent justes sur toute la boucle"},
-            'Serment': {'joue': 'choix_<heros>_depart_appel', 'quand': 'tout de suite', 'ferme': 'la boucle', 'fermee_en_s': 1.0,
-                        'puis': 'choix_<heros>_depart_suite', 'lancee_sur': "le prochain pas du Titan, s'il vient au moins une seconde après l'appel, sinon le suivant"},
+            'Serment': {'joue': 'choix_<heros>_depart_appel', 'quand': 'tout de suite', 'ferme': 'la couche du héros', 'fermee_en_s': 1.0,
+                        'puis': 'choix_<heros>_depart_suite', 'lancee_sur': "le prochain pas du Titan, s'il vient au moins une seconde après l'appel, sinon le suivant",
+                        'coupe': 'le fond, en 0,1 s, juste avant ce pas'},
             'Quitte': {'ferme': 'la couche du héros', 'fermee_en_s': 1.2}},
         'depart_suite': {'pied_s': 0.0, 'notes_s': {'G4': 1.0, 'E4': 2.0, 'A4': 3.0, 'C5': 4.0, 'B4': 5.0, 'D5': 6.0}, 'tous_ensemble_s': 6.0, 'pas_suivant_s': 8.0,
                          'enchainer': "à 8,0 s le Titan repose le pied : c'est l'instant zéro de la fête ou de la scène de l'arrivée"}}

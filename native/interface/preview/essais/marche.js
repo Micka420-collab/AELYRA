@@ -91,9 +91,9 @@ export default {
       const ici = jeu.monde.ville, [autre, heures] = args, fin = jeu.heure() + heures * 3600;
       this.rencontres = [...(this.rencontres || []).filter(([a, b]) => !(a === ici && b === autre) && !(a === autre && b === ici)), [ici, autre, fin]]; this.croisements[autre] = fin;
     } else if (quoi === "acheteur") {                       // quelqu'un achète une de mes ventes
-      const v = this.ventes.get(args[0]), part = Math.ceil(v.prix * this.part(jeu) / 10000), retenu = this.conclure(jeu, v, "Vadim");
-      if (retenu) jeu.monde.ventes = [...jeu.monde.ventes, { id: `t${this.s.serie}`, de: "Vadim", or: v.prix - part, arrivee: jeu.heure() + this.r.habituel.delai }];
-      this.s.conclues = [Math.floor(jeu.heure() / SEMAINE), this.conclues(jeu) + 1]; if (!retenu) jeu.monde.or += v.prix - part; this.ventes.delete(v.id); jeu.feed("finie", { id: v.id });
+      const v = this.ventes.get(args[0]), or = v.prix - Math.ceil(v.prix * this.part(jeu) / 10000), arrivee = this.conclure(jeu, v, "Vadim") ? jeu.heure() + this.r.habituel.delai : 0;
+      if (arrivee) jeu.monde.ventes = [...jeu.monde.ventes, { id: `t${this.s.serie}`, de: "Vadim", or, arrivee }]; else jeu.monde.or += or;
+      this.s.conclues = [Math.floor(jeu.heure() / SEMAINE), this.conclues(jeu) + 1]; this.ventes.delete(v.id); jeu.feed("finie", { id: v.id, or, arrivee });
     } else if (quoi === "service") this.s.service = jeu.heure();
     else return undefined;
     this.revenir(jeu);
@@ -130,7 +130,8 @@ export default {
       prendre(i.id, n(1)); this.ouvrir(jeu, { objet: i.id, nombre: n(1), prix: n(2) });
     } else if (verbe === "market.sell_animal") {
       const a = this.animaux.find(x => x.id === args[0]), vendu = [...this.ventes.values()].find(v => v.animal?.id === args[0]);
-      if (!a) return !vendu ? "Animal inconnu" : vendu.a_moi ? "Cet animal est en vente" : "Cet animal n’est pas à toi";
+      if (!a) return !vendu && !this.s.ailleurs.includes(args[0]) ? "Animal inconnu" : vendu?.a_moi ? "Cet animal est en vente" : "Cet animal n’est pas à toi";
+      if (a.relais) return "Il t’attend au relais : fais-lui d’abord une place à l’écurie ou dans un enclos";
       if (a.attend) return "Attends d’abord la naissance";
       if (a.porte) return "Retire d’abord son équipement et son apparence";
       if (a.lie) return "Il t’a suivi dans l’histoire : il ne se vend pas";
@@ -206,8 +207,9 @@ export default {
       if (jeu.monde.ville && autre) { fait("croisement", autre.id, 3); jeu.dire(`${autre.nom} touche la ville : plus de coursier depuis là-bas.`); } else jeu.dire("Aucun titan ne passe par ici.");
     };
     boite.querySelector("#acheteur").onclick = () => {
-      const v = [...this.ventes.values()].find(x => x.a_moi);
-      if (v) { fait("acheteur", v.id); jeu.dire("Une de tes ventes a trouvé preneur."); } else jeu.dire("Tu n’as rien en vente.");
+      const miennes = [...this.ventes.values()].filter(x => x.a_moi), { par_niveau, niveau_max } = this.r.envoi;
+      const v = miennes.filter(x => x.retenu <= par_niveau * niveau_max).at(-1);                  // la dernière posée, si quelqu'un peut la payer
+      if (v) fait("acheteur", v.id); else jeu.dire(miennes.length ? "Personne ne peut payer ces prix." : "Tu n’as rien en vente.");
     };
     boite.querySelector("#jour").onclick = () => jeu.avancer(JOUR);
     boite.querySelector("#quete").onclick = () => { fait("service"); jeu.dire("Le port ouvre sa bourse en entier."); };

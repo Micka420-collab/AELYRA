@@ -20,6 +20,7 @@ from .moteur.ligne import chanter
 from .moteur.manieres import MANIERES, Articulee
 from .moteur.mixage import compresser
 from .moteur import rue
+from .justesse import soigner
 from .partition import Morceau, Pupitre
 
 AVANT = 0.30   # marge avant le premier temps, pour les attaques qui anticipent
@@ -126,7 +127,7 @@ def pistes(m: Morceau, processus: int | None = None, seulement: set[str] | None 
             with ProcessPoolExecutor(processus, mp_context=multiprocessing.get_context(facon)) as bassin:
                 chemins = list(bassin.map(_tache, taches))
         for (p, _, _), chemin in zip(taches, chemins):
-            sortie[p.nom] = _voix(m, np.load(chemin)).astype(np.float32)
+            sortie[p.nom] = soigner(m, p, _voix(m, np.load(chemin)).astype(np.float32), 0.0 if m.boucle else AVANT)
     return {p.nom: sortie[p.nom] for p in pupitres}
 
 

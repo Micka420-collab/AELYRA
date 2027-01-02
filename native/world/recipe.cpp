@@ -397,6 +397,32 @@ bool Recipe::load_content(const Json& bundle, std::string& error) {
     if (!crowd.number(life_table, "walk_mps", 0.5, 40, walk_speed, false) || !crowd.number(life_table, "safe_margin_m", 0, 500, safe_margin, false) || !crowd.number(life_table, "road_margin_m", 0, 200, road_margin, false)
         || !crowd.number(life_table, "arch_margin_m", 0, 500, arch_margin, false) || !crowd.number(life_table, "ruin_guard_share", 0, 1, guard_share, false)) return false;
 
+    // La nuit : les règles du serveur, et ce que la carte en fait. Les distances à tenir viennent des bêtes de chaque meute.
+    const Json &dark = bundle["night"], &way = dark["map"];
+    if (!nights.read(dark, error)) return false;
+    const Fields moon{"night.json : map", error};
+    if (nights.seed != seed) return moon.refuse("world_seed n'est pas la graine de la carte : le serveur et la carte n'auraient pas les mêmes nuits");
+    if (!moon.only(way, {"packs_km2", "least", "loop_m", "camp_gap_m", "rift_gap_m", "wall_gap_m", "text"}) || !moon.number(way, "packs_km2", 0, 100, trails.per_km2) || !moon.whole(way, "least", 0, 20, trails.least)
+        || !moon.range(way, "loop_m", 120, 4000, trails.loop_lo, trails.loop_hi) || !moon.number(way, "camp_gap_m", 0, 100, trails.camp_gap) || !moon.number(way, "rift_gap_m", 0, 200, trails.rift_gap) || !moon.number(way, "wall_gap_m", 0, 20, trails.wall_gap)) return false;
+    prowls.assign(zones.size(), {});
+    for (auto& z : nights.zones) {
+        const int zi = zone_index(z.id);
+        if (zi < 0 || z.pack.empty()) continue;          // la zone d'un autre Titan, ou une zone où rien ne rôde
+        const Fields f{"night.json : " + z.id, error};
+        if (zones[size_t(zi)].risk == Risk::Safe) return f.refuse("aucune meute n'entre dans une zone sûre");
+        Prowl& p = prowls[size_t(zi)];
+        p.packs = true;
+        for (auto& s : z.pack) {
+            const Json* k = row_by_id(bundle["combat"], s);
+            if (!k) return f.refuse("espèce inconnue : " + s);
+            const Fields fight{"creature_combat.json : " + s, error};
+            double aggro = 0, leash = 0;
+            if (!fight.number(*k, "aggro_m", 0, 400, aggro) || !fight.number(*k, "leash_m", 0, 400, leash)) return false;
+            p.sight = dmax(p.sight, nights.sight(aggro, leash, z.most));
+            p.leash = dmax(p.leash, leash);
+        }
+    }
+
     // Trouvailles et ressources : chaque objet doit exister dans items.json.
     auto item = [&](const std::string& s) {
         if (row_by_id(bundle["items"], s)) return true;
