@@ -1,0 +1,14 @@
+{
+  "stockage": "local-lvm",
+  "stockage_sauvegarde": "local",
+  "stockage_extraits": "local",
+  "pont": "vmbr0",
+  "passerelle": "",
+  "image": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2",
+  "ram_libre_min_mo": 2048,
+  "machines": {
+    "ressources": {"vmid": 210, "coeurs": 2, "ram_mo": 2048, "systeme_go": 16, "donnees_go": 100, "ip": "dhcp"},
+    "jeu":        {"vmid": 211, "coeurs": 4, "ram_mo": 4096, "systeme_go": 24, "donnees_go": 0,   "ip": "dhcp"},
+    "voix":       {"vmid": 212, "coeurs": 2, "ram_mo": 1024, "systeme_go": 12, "donnees_go": 0,   "ip": "dhcp"}
+  }
+}
