@@ -297,7 +297,9 @@ class Gens:
 
     # -- le linge
     def haut(self, couleur, mat=TOILE, manches=1., ample=.016, lisse=34, col=.35, plis=.004, bas=None, graine=0, niveaux=1):
-        """Chemise ou tunique. manches : 0 sans, 1 au coude, 2 au poignet."""
+        """Chemise ou tunique. manches : 0 sans, 1 au coude, 2 au poignet. bas : hauteur où elle s'arrête, « taille » sous une ceinture."""
+        if bas == "taille":
+            bas = self.j["spine_01"][2] + .03 * self.h / 1.7
         tronc = self.zone("spine", "clavicle", "pelvis", "thigh") + self.zone("neck_01")
         g = (tronc > .5) & (self.zone("neck_01") < col) & (self.fc[:, 2] > (bas if bas else self.j["pelvis"][2] - .09 * self.h / 1.7)) & (self.zone("thigh") < .6)
         for c in "rl":
@@ -317,8 +319,29 @@ class Gens:
         for c in "rl":
             a, b, m = (self.j[f"{n}_{c}"] for n in ("upperarm", "lowerarm", "hand"))
             droit.append((b + (m - b) * (manches - 1), m - b, .025) if manches > 1 else (a + (b - a) * manches, b - a, .025))
+        u = self.h / 1.75
+        torse = (v[:, 2] > self.j["spine_01"][2] + .06 * u) & (v[:, 2] < self.j["neck_01"][2] - .07 * u) & (np.abs(v[:, 1]) < .21 * u)
+        v = self._unir(v, torse & (v[:, 0] > self.j["spine_03"][0] + .02), .045 * u)
+        v = lisser(v, f, 20, .6, ~torse)
         self.ajouter(v, w, f, mat, couleur, gonfle, lisse, niveaux, plis, fixe=True, grain=graine, droit=droit)
         return taille
+
+    @staticmethod
+    def _unir(v, devant, sigma):
+        """Sous une chemise, l'avant du buste est une surface simple : on y garde la courbe, pas le détail."""
+        i = np.where(devant)[0]
+        pas = .012
+        case = np.round(v[i][:, 1:] / pas).astype(int)
+        u, inv = np.unique(case, axis=0, return_inverse=True)
+        inv = inv.ravel()
+        x = np.bincount(inv, v[i, 0]) / np.bincount(inv)
+        d2 = ((u[:, None] - u[None]) ** 2).sum(-1) * pas * pas
+        w = np.exp(-d2 / (2 * sigma * sigma))
+        x = (w @ x) / w.sum(1)
+        v = v.copy()
+        bord = np.clip((4.6 * sigma - np.abs(v[i, 1])) / sigma, 0, 1)
+        v[i, 0] = v[i, 0] * (1 - bord) + x[inv] * bord
+        return v
 
     def jupe(self, couleur, long_, mat=TOILE, ample=1., plis=.012, fente=None, graine=0, haut=.0):
         """Bas de tunique, robe ou pan de manteau, taillé dans la jupe d'aide. long_ : hauteur du bord, en part de la taille."""
@@ -345,22 +368,61 @@ class Gens:
 
     def pantalon(self, couleur, mat=TOILE, ample=.022, bas=.11, plis=.005, graine=3, sous=None):
         """sous : hauteur, en part de la taille, du bord de la tunique qui le couvre ; au-dessus, il n'est pas dessiné."""
-        g = self.corps & (self.zone("thigh", "calf", "pelvis", "foot") > .45) & (self.fc[:, 2] > bas * self.h) & (self.fc[:, 2] < ((sous + .05) * self.h if sous else self.j["spine_01"][2] + .03)) & (self.zone("hand", *DOIGTS, "lowerarm") < .1)
+        g = self.corps & (self.zone("thigh", "calf", "pelvis", "foot") > .45) & (self.fc[:, 2] > bas * self.h) & (self.fc[:, 2] < ((sous + .01) * self.h if sous else self.j["spine_01"][2] + .03)) & (self.zone("hand", *DOIGTS, "lowerarm") < .1)
         v, w, f, _ = extraire(self.p, self.a.w, self.f, g)
         genou = self.j["calf_r"][2]
         self.ajouter(v, w, f, mat, couleur, lambda x: ample * (.75 + .6 * np.exp(-((x[:, 2] - genou * .75) / (.35 * genou)) ** 2)), 8, 1, plis, grain=graine, droit=[(np.array([0, 0, bas * self.h]), np.array([0, 0, 1.]), .03)])
 
     def bottes(self, couleur, haut=.2):
-        g = self.corps & (self.zone("foot", "ball", "calf") > .45) & (self.fc[:, 2] < haut * self.h)
-        v, w, f, _ = extraire(self.p, self.a.w, self.f, g)
-        tige = haut * self.h
+        """Deux formes de bottier : la tige suit le mollet, le pied est une forme lisse à semelle plate."""
+        u = self.h / 1.75
+        for c, s in (("r", 1), ("l", -1)):
+            che, mol, ori, bout = self.j[f"foot_{c}"], self.j[f"calf_{c}"], self.j[f"ball_{c}"], self.bouts[f"ball_{c}"]
+            ang = math.atan2(ori[1] - che[1], ori[0] - che[0])
+            d, t = np.array([math.cos(ang), math.sin(ang), 0]), np.array([-math.sin(ang), math.cos(ang), 0])
+            talon, pointe = che - d * .062 * u, bout + d * .018 * u
+            talon[2] = pointe[2] = 0
+            lon = np.linalg.norm(pointe - talon)
+            n, rangs, os_ = 20, [], []
+            az = np.arange(n) / n * 2 * np.pi
+            # la tige, du haut jusqu'à la cheville
+            for k in np.linspace(0, 1, 9):
+                z = haut * self.h * (1 - k) + .05 * u * k
+                e = np.clip((z - che[2]) / (mol[2] - che[2]), 0, 1)
+                o = che + (mol - che) * e
+                r = np.interp(z, [.05 * u, .11 * u, .20 * u, .34 * u], [.050 * u, .050 * u, .062 * u, .070 * u]) + .004 * math.sin(k * 26)
+                rangs.append(np.stack([o[0] + d[0] * np.cos(az) * r * 1.06 + t[0] * np.sin(az) * r, o[1] + d[1] * np.cos(az) * r * 1.06 + t[1] * np.sin(az) * r, np.full(n, z)], 1))
+                os_.append({f"calf_{c}": min(1, max(0, (z - .07 * u) / (.07 * u))), f"foot_{c}": 1 - min(1, max(0, (z - .07 * u) / (.07 * u)))})
+            self._tube(rangs, os_, couleur)
+            rangs, os_ = [], []
+            # le pied, du talon à la pointe : section plate dessous, ronde dessus
+            for k in np.r_[0, .03, .09, .18, .30, .42, .55, .68, .80, .90, .96, 1]:
+                o = talon + (pointe - talon) * k
+                la = np.interp(k, [0, .05, .2, .42, .68, .85, .96, 1], [.012, .030, .037, .036, .049, .044, .026, .008]) * u
+                hh = np.interp(k, [0, .05, .2, .34, .5, .68, .85, .96, 1], [.030, .075, .095, .100, .078, .058, .046, .034, .016]) * u
+                dev = np.interp(k, [0, .4, .7, 1], [0, .002, .006, .004]) * u * s
+                co, si = np.cos(az), np.sin(az)
+                z = np.where(si > 0, .018 * u + np.abs(si) ** .8 * (hh - .018 * u), .018 * u * (1 + np.maximum(si * 3, -1)))
+                x = np.sign(co) * np.abs(co) ** .8 * la + dev
+                rangs.append(np.stack([o[0] + t[0] * x, o[1] + t[1] * x, z], 1))
+                q = np.clip((k - .62) / .12, 0, 1)
+                os_.append({f"foot_{c}": 1 - q, f"ball_{c}": q})
+            self._tube(rangs, os_, couleur, bouts=True)
 
-        def forme(x):
-            y = x.copy()
-            y[:, 2] = np.where(x[:, 2] < .016, 0, x[:, 2])
-            return y
-        v = lisser(v, f, 70, .6, np.unique(f[(v[f][:, :, 2] > tige - .05).any(1)]))
-        self.ajouter(v, w, f, CUIR, couleur, lambda x: .016 + .012 * np.clip((x[:, 2] - .07) / tige, 0, 1), 0, 1, .002, creux=forme, droit=[(np.array([0, 0, tige]), np.array([0, 0, 1.]), .03)])
+    def _tube(self, rangs, os_, couleur, mat=CUIR, bouts=False):
+        n = len(rangs[0])
+        v = np.concatenate(rangs)
+        w = np.zeros((len(v), len(OS)))
+        for k, q in enumerate(os_):
+            for o, x in q.items():
+                w[k * n:(k + 1) * n, OS.index(o)] = x
+        f = np.array([[k * n + i, (k + 1) * n + i, (k + 1) * n + (i + 1) % n, k * n + (i + 1) % n] for k in range(len(rangs) - 1) for i in range(n)])
+        t = triangles(f)
+        c = v.reshape(-1, n, 3).mean((0, 1))
+        no = normales(v, t)
+        if ((v - c) * no).sum() < 0:
+            t, no = t[:, ::-1], -no
+        self.morceaux.append((v, no, w, t, np.tile(np.array(couleur, float), (len(v), 1)), np.full(len(v), mat)))
 
     def ceinture(self, couleur, z, large=.045, ample=.03, mat=CUIR):
         g = self.corps & (np.abs(self.fc[:, 2] - z) < large) & (self.zone("spine", "pelvis", "thigh") > .6) & (self.zone("lowerarm", "hand", *DOIGTS, "upperarm") < .1)
@@ -368,15 +430,36 @@ class Gens:
         Z = np.array([0, 0, 1.])
         self.ajouter(v, w, f, mat, couleur, ample, 6, 1, 0, droit=[(np.array([0, 0, z - large]), Z, .03), (np.array([0, 0, z + large]), Z, .03)])
 
-    def cheveux(self, couleur, genre="courts", ample=.012, graine=0):
+    def tablier(self, couleur, long_, z):
+        """Un pan devant, noué à la taille."""
+        az = np.degrees(np.arctan2(self.fc[:, 1], self.fc[:, 0]))
+        g = np.isin(np.arange(len(self.f)), self.a.b.groupes["helper-skirt"]) & (self.fc[:, 2] > long_ * self.h) & (np.abs(az) < 52)
+        v, w, f, _ = extraire(self.p, self.a.w, self.f, g)
+        axe = self.j["pelvis"]
+        v = axe + (v - axe) * [1.10, 1.04, 1] + [.018, 0, 0]
+        self.ajouter(v, w, f, TOILE, couleur, 0, 3, 2, .003, grain=11)
+
+    def echarpe(self, couleur):
+        """Deux tours de laine autour du cou."""
+        u = self.h / 1.7
+        cou, t = self.j["neck_01"], self.j["head"]
+        for k in range(2):
+            c = cou + (t - cou) * (.34 + .34 * k) + [.012 * u, 0, -.004]
+            az = np.arange(28) / 28 * 2 * np.pi
+            R, e = (.082 - .010 * k) * u, (.030 - .003 * k) * u
+            rangs = [np.stack([c[0] + np.cos(az) * (R + e * math.cos(b)) * 1.05, c[1] + np.sin(az) * (R + e * math.cos(b)), c[2] + e * math.sin(b) * 1.2 - .022 * u * np.cos(az) * (1 - .4 * k) + .005 * np.sin(az * 5 + k + b)], 1) for b in np.linspace(0, 2 * np.pi, 11)]
+            self._tube(rangs, [{"spine_03": .45 - .3 * k, "neck_01": .55, "head": .3 * k}] * 11, couleur, LAINE)
+
+    def cheveux(self, couleur, genre="courts", ample=.019, graine=0):
         """courts : calotte ; longs : la chevelure d'aide ; foulard et bonnet : la même calotte, lissée."""
         t = self.j["head"]
         haut = self.p[:NB_CORPS, 2].max()
         u = self.h / 1.7 * (1 if self.h > 1.3 else 1.25)
         c = self.fc - [t[0] + .0 * u, 0, haut - .105 * u]
         if genre == "longs":
-            self.cheveux(couleur, "courts", .008, graine)
+            self.cheveux(couleur, "courts", .016, graine)
             g = np.isin(np.arange(len(self.f)), self.a.b.groupes["helper-hair"])
+            g &= ~((self.fc[:, 0] > t[0] + .035 * u) & (np.abs(self.fc[:, 1]) < .068 * u) & (c[:, 2] < .05 * u))
             v, w, f, _ = extraire(self.p, self.a.w, self.f, g)
             self.ajouter(v, w, f, CHEVEU, couleur, .002, 0, 3, .006, grain=graine)
             return
