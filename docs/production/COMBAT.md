@@ -82,9 +82,9 @@ Un duel dure environ une minute, et presque tous finissent. Trois changements : 
 
 **Les échos du nécromancien ne frappent jamais un autre joueur.** C'est un choix : l'équilibre ci-dessus est mesuré ainsi. S'il change, les duels se remesurent, et les coups d'un écho devront compter comme ceux de son maître.
 
-**Ce qui reste.** Les moyennes sont égales, pas les paires : la hache bat l'épée neuf fois sur dix, et l'épée bat le bâton neuf fois sur dix. Avec des débutants, l'épée gagne encore 71 à 76 % de ses duels. À revoir avec de vraies personnes.
+**Ce qui reste.** Les moyennes sont égales, pas les paires : au niveau 10, la hache bat l'épée neuf fois sur dix, et l'épée bat le bâton et l'arc trois fois sur quatre. Avec des débutants, l'épée gagne encore 67 à 71 % de ses duels. À revoir avec de vraies personnes.
 
-**À régler de nouveau.** Ces taux datent d'un moteur où chaque élan demandé par un joueur perdait son premier pas. Avec des élans entiers, 200 duels par paire donnent 53 / 46 % à l'épée, 48 / 43 % à la hache, 41 / 50 % au bâton, 54 / 55 % à la cloche et 54 / 56 % à l'arc : qui recule s'échappe mieux. Les nombres de `versus.classes` ne changent pas ici.
+**Réglé de nouveau.** Les taux du tableau datent d'un moteur où chaque élan demandé par un joueur perdait son premier pas. Avec des élans entiers, qui recule s'échappe mieux : l'arc et la cloche montaient à 55 %, le bâton et la hache tombaient à 41 et 43 %. Les nombres de `versus.classes` ont été refaits ensuite, avec les arbres de compétences.
 
 ## Butin
 

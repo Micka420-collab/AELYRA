@@ -56,8 +56,8 @@ Les points ne sont ni des objets ni de l'or. Ils se recomptent à partir du nive
 | Ce qui arrive | Ce qui reste | Essai |
 |---|---|---|
 | Tomber, même en perdant tout ce qu'on porte | Niveau, arbre de chaque école, place de chaque point | `native/zone/trame_test.cpp`, sur les quinze départs possibles (classe et voie) ; `tests/estate/test_falls.py`, dix chutes en zone sauvage et entre joueurs |
-| Quitter le jeu en plein combat, revenir, tomber encore | Tout, plus les recharges en cours : partir n'efface pas un délai | `trame_test.cpp`, parties au hasard : sur 64, 957 chutes et 3 869 départs, aucun point perdu |
-| Boire une fiole, prendre une garde, tremper son arme | Chaque règle garde son compte : l'arbre ne rend pas une recharge, la garde s'éteint sans toucher à l'arbre, l'arme trempée garde son gain | `trame_test.cpp`, chapitres « arbre et ceinture » et « arbre, garde et coup reçu », puis les mêmes parties : 2 083 fioles, 913 gardes, 2 144 armes trempées, 148 meutes de nuit |
+| Quitter le jeu en plein combat, revenir, tomber encore | Tout, plus les recharges en cours : partir n'efface pas un délai | `trame_test.cpp`, parties au hasard : sur 64, 933 chutes et 3 892 départs, aucun point perdu |
+| Boire une fiole, prendre une garde, tremper son arme | Chaque règle garde son compte : l'arbre ne rend pas une recharge, la garde s'éteint sans toucher à l'arbre, l'arme trempée garde son gain | `trame_test.cpp`, chapitres « arbre et ceinture » et « arbre, garde et coup reçu », puis les mêmes parties : 2 090 fioles, 923 gardes, 2 092 armes trempées, 161 meutes de nuit |
 | Changer d'école d'arme | L'arbre de l'ancienne école attend | `trame_test.cpp` |
 | Un arbre dessiné autrement par une mise à jour | Les points reviennent au joueur, libres, au lieu de changer de sens | `Trame.restore`, `tests/combat/test_talents.py` : règle écrite en Python, à porter avec les sauvegardes |
 
@@ -86,43 +86,44 @@ Aucun point ne s'achète, ni en or ni en euros, et aucun point ne dépend de la 
 
 **Le monde répond.** Après le niveau 5, chaque niveau d'une créature lui donne 1,5 % de vie et 0,9 % de puissance en plus (`answer` dans `combat.json`), pour que le jeu garde sa difficulté quand les arbres se remplissent.
 
-**Duels**, 432 par paire, 75 % d'adresse, arbres conseillés. Victoires moyennes contre les quatre autres classes, à 2 points près, sur des duels qui n'ont pas servi au réglage :
+**Duels**, 432 par paire, 75 % d'adresse, arbres conseillés. Victoires moyennes contre les quatre autres classes, à 2 ou 3 points près, sur des duels qui n'ont pas servi au réglage :
 
 | Classe | Niveau 10 | Niveau 20 | Niveau 10, tout trempé à fond | Niveau 20, tout trempé à fond |
 |---|---:|---:|---:|---:|
-| Épée | 52 % | 50 % | 52 % | 50 % |
-| Hache | 54 % | 47 % | 54 % | 46 % |
-| Bâton | 46 % | 50 % | 47 % | 51 % |
-| Cloche | 50 % | 50 % | 51 % | 49 % |
-| Arc | 47 % | 55 % | 47 % | 54 % |
+| Épée | 51 % | 49 % | 51 % | 49 % |
+| Hache | 55 % | 47 % | 55 % | 47 % |
+| Bâton | 47 % | 51 % | 48 % | 53 % |
+| Cloche | 51 % | 49 % | 51 % | 48 % |
+| Arc | 46 % | 54 % | 45 % | 53 % |
 
-Les moyennes se tiennent, pas les paires : la hache bat l'épée plus de huit fois sur dix, l'épée bat le bâton aussi souvent. Un premier réglage, jugé sur 48 duels par paire, annonçait un écart plus petit que le vrai : l'outil en tire maintenant de nouveaux à chaque essai, échange l'adresse des deux joueurs et écrit sa marge d'erreur.
+Les moyennes se tiennent, pas les paires : la hache bat l'épée plus de huit fois sur dix, et l'épée bat le bâton et l'arc sept fois sur dix. Un premier réglage, jugé sur 48 duels par paire, annonçait un écart plus petit que le vrai : l'outil en tire maintenant de nouveaux à chaque essai, échange l'adresse des deux joueurs et écrit sa marge d'erreur.
 
 Ce que vaut chaque chose, à classe et adresse égales, pièces épiques, niveau 20 :
 
 | L'un | L'autre | Le premier gagne |
 |---|---|---:|
-| A posé ses points | N'en a posé aucun | 82 % |
-| A tout trempé à fond, avec son arbre | N'a rien trempé, avec son arbre | 65 % |
+| A posé ses points | N'en a posé aucun | 80 % |
+| A tout trempé à fond, avec son arbre | N'a rien trempé, avec son arbre | 63 % |
 | A posé ses points, sans rien tremper | A tout trempé à fond, sans aucun point | 70 % |
+| A posé ses points et tout trempé | Ni point, ni trempe | 88 % |
 
-**Donjons**, moyenne des onze donjons, chaque version des Vannes-Basses comptée à part, trois essais. 24 parties par donjon et 120 pour le raid, donc à 5 points près pour une moyenne et à 9 pour le raid :
+**Donjons**, moyenne des onze donjons, chaque version des Vannes-Basses comptée à part, trois essais. 24 parties par donjon et 120 pour le raid, donc à 5 points près pour une moyenne et à 9 pour le raid. La colonne « Avant la Trame » vient du moteur d'avant les règles corrigées du combat : elle donne un ordre de grandeur.
 
 | Groupe | Avant la Trame | Avec les points | Sans poser aucun point | Avec les points, tout trempé à fond |
 |---|---:|---:|---:|---:|
-| Seul, au niveau conseillé | 6 % | 6 % | 1 % | 11 % |
-| Seul, très fort | 53 % | 60 % | 30 % | 72 % |
-| Duo | 75 % | 76 % | 49 % | 88 % |
-| Trio débutant | 43 % | 56 % | 25 % | 77 % |
-| Trio | 91 % | 96 % | 72 % | 99 % |
-| Trio expert | 100 % | 100 % | 95 % | 100 % |
-| Trio sans soigneur | 8 % | 7 % | 7 % | 12 % |
-| Quatuor débutant | 35 % | 46 % | 13 % | 62 % |
-| Quatuor | 91 % | 90 % | 62 % | 96 % |
-| Raid à quatre | 0 % | 0 % | 0 % | 2 % |
-| Raid à six débutants | 6 % | 31 % | 0 % | 48 % |
-| Raid à six | 73 % | 88 % | 8 % | 98 % |
-| Raid à huit | 74 % | 83 % | 9 % | 92 % |
+| Seul, au niveau conseillé | 6 % | 7 % | 3 % | 12 % |
+| Seul, très fort | 53 % | 60 % | 33 % | 72 % |
+| Duo | 75 % | 77 % | 48 % | 86 % |
+| Trio débutant | 43 % | 58 % | 20 % | 78 % |
+| Trio | 91 % | 94 % | 70 % | 99 % |
+| Trio expert | 100 % | 100 % | 96 % | 100 % |
+| Trio sans soigneur | 8 % | 8 % | 7 % | 10 % |
+| Quatuor débutant | 35 % | 41 % | 17 % | 64 % |
+| Quatuor | 91 % | 89 % | 62 % | 96 % |
+| Raid à quatre | 0 % | 0 % | 0 % | 1 % |
+| Raid à six débutants | 6 % | 17 % | 0 % | 47 % |
+| Raid à six | 73 % | 92 % | 12 % | 98 % |
+| Raid à huit | 74 % | 78 % | 8 % | 95 % |
 
 Le tableau par donjon est dans [Donjons et troc](DONJONS_ET_TROC.md#le-donjon-entier).
 
@@ -132,10 +133,10 @@ Le tableau par donjon est dans [Donjons et troc](DONJONS_ET_TROC.md#le-donjon-en
 
 | Contre une meute | Avant la Trame | Avec les points | Sans poser aucun point |
 |---|---:|---:|---:|
-| Seul, une lune | 95 % | 97 % | 87 % |
-| Seul, deux lunes | 54 % | 51 % | 39 % |
-| Seul, trois lunes | 13 % | 19 % | 8 % |
-| À deux, trois lunes | 92 % | 93 % | 88 % |
+| Seul, une lune | 95 % | 98 % | 92 % |
+| Seul, deux lunes | 54 % | 66 % | 44 % |
+| Seul, trois lunes | 13 % | 19 % | 10 % |
+| À deux, trois lunes | 92 % | 95 % | 92 % |
 | À trois, trois lunes | 100 % | 100 % | 100 % |
 
 Aucun coup d'une bête ne prend plus de la moitié d'une vie, avec ou sans arbre.
