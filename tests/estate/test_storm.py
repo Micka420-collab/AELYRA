@@ -81,7 +81,7 @@ class StormTest(Rare):
                 g.truces.enter(who, rng.choice(("orea_refuge", "orea_refuge", "orea_quay", "orea_heights", ROAD, "silent_city", "silent_city", *sea)), confirmed=True)
             if rng.random() < .1:
                 w.apply(g.hunt.wear, who, rng.random())
-            if rng.random() < .01 and who not in g.expeditions.inside:
+            if rng.random() < .01 and who in g.truces.entered and who not in g.expeditions.inside:
                 self.deaths += 1
                 if g.falls.fallen("mort %d" % self.deaths, who, (0, 0))["bundle"]:
                     self.give(who, *((i, 5) for i in self.stock if i != "rebirth_seal"))        # de quoi continuer l'essai
@@ -191,7 +191,7 @@ class StormTest(Rare):
             "trail.claim": lambda: (next(iter(RULES.uniques)),), "voice.set": lambda: (rng.random() < .8, rng.random() < .7), "voice.mute": lambda: (mate, rng.random() < .2), "voice.block": lambda: (mate, rng.random() < .1),
             "forge.temper": lambda: any_(fit, ("rien", 1)), "forge.undo": lambda: (rng.choice(ready), 1), "work.start": lambda: (rng.choice(list(RULES.recipes)), 1), "work.play": lambda: (rng.choice(("shape", "polish", "rest", "sign")),),
             "stall.swap": lambda: (rng.choice(list(g.stalls.today(at))), 1), "stall.gift": lambda: (at,), "lost.try": lambda: ("lost_tide", rng.sample(g.lost.rows["lost_tide"]["among"], 4)), "lost.learn": lambda: ("lost_tide", g.lost.rows["lost_tide"]["fee_gold"]),
-            "order.seek": lambda: (item, rng.choice((1, 3)), rng.choice((2, 30, 5000))), "order.make": lambda: (rng.choice(list(RULES.recipes)), rng.choice((1, 2)), rng.choice((0, 3, 900))),
+            "order.seek": lambda: (item, rng.choice((1, 3)), rng.choice((2, 30, 5000)), rng.choice((None, None, mate, who))), "order.make": lambda: (rng.choice(list(RULES.recipes)), rng.choice((1, 2)), rng.choice((0, 3, 900)), rng.choice((None, None, mate))),
             "order.fill": lambda: (ordered, 1, g.orders.open.get(ordered, {"price": 1})["price"], 4), "order.take": lambda: (ordered, 4), "order.cancel": lambda: (ordered, 4),
             "voice.talk": lambda: (rng.choice(("speech", "whisper", "shout")),), "voice.report": lambda: (any_(g.voice.heard.get(who, ()), mate),),
         }.get(command)

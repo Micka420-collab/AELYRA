@@ -836,7 +836,33 @@
     "open_max": 5,
     "days": 7,
     "qty_max": 200,
-    "text": "Demander un objet, ou confier ses matières à quelqu’un du métier. L’or est mis de côté dès la commande, et l’ouvrage t’attend au comptoir. On ne paie jamais une façon plus cher que l’objet."
+    "text": "Demander un objet, ou confier ses matières à quelqu’un du métier. L’or est mis de côté dès la commande, et l’ouvrage t’attend au comptoir. On ne paie jamais une façon plus cher que l’objet. Une commande peut porter un nom : cette personne a deux jours d’avance sur les autres.",
+    "first_look_h": 48
+  },
+  "signs": {
+    "min_skill": 2,
+    "customer_level": 8,
+    "board_max": 30,
+    "ranks": [
+      {
+        "people": 5,
+        "name": "Une enseigne",
+        "text": "Ton nom pend au comptoir de la ville où tu as livré en dernier. Il grince un peu."
+      },
+      {
+        "people": 25,
+        "name": "Une adresse",
+        "works": 1,
+        "text": "On se la donne à voix basse. Tes mains tiennent un ouvrage soigné de plus par jour."
+      },
+      {
+        "people": 70,
+        "name": "On vient de loin",
+        "carried": true,
+        "text": "Les coursiers se disputent tes paquets. Ils ne comptent plus le chemin."
+      }
+    ],
+    "text": "La réputation d’un artisan se compte en personnes différentes, une seule fois chacune. Livrer cent fois la même n’apprend rien à personne."
   },
   "lost": {
     "slots": 4,

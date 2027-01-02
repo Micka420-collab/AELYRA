@@ -581,7 +581,7 @@ def main():
             json.dump(out, h, ensure_ascii=False, indent=2)
     for key in ("gold_created", "gold_removed", "minted", "burned", "sink_ratio", "median_basket_price", "trade_volume", "falls", "gear_lost", "wealth_concentration", "median_gold_by_kind",
                 "wild_and_merchant_gold_per_day", "robot_against_richest", "boats", "lanterns", "time_to_first_house", "houses", "homes_owned", "guild_gold", "signals", "rare_item_ownership", "pearls_found", "pearls_planned", "courses", "works_finished", "guild_halls",
-                "craft_deeds", "careful_grades", "tempers_worn_median", "median_gold_by_trade", "craft_prices", "lost_found_day", "esteem_ranks", "engraved", "audit"):
+                "craft_deeds", "careful_grades", "tempers_worn_median", "median_gold_by_trade", "craft_prices", "lost_found_day", "esteem_ranks", "signs", "best_known", "engraved", "audit"):
         print("%-32s %s" % (key, out[key]))
     for m in out["months"]:
         print(m)

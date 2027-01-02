@@ -87,13 +87,19 @@ class Makers:
                     self.y.ask[need] = min(self.most(need), self.y.price(need) * 1.03)
                 elif lack > 0 and not self.waits(p, need):
                     price = round(min(self.y.price(need) * 1.15, self.most(need)))
-                    if self.w.gold[p.id] > price * lack + 100 and self.y.do(p, "order.seek", need, lack, price):
-                        self.did["commandes"] += 1
+                    to = self.known(p, need, here)
+                    if self.w.gold[p.id] > price * lack + 100 and self.y.do(p, "order.seek", need, lack, price, to):
+                        self.did["commandes à une enseigne" if to else "commandes à tous"] += 1
             if self.g.cities.touching(here, step["city"]):
                 new = self.y.do(p, "forge.temper", item, step["fee"])
                 if new:
                     self.worn[p.id][slot] = new
                     self.did["trempe %d" % step["tier"]] += 1
+
+    def known(self, p, item_id, city):
+        """Une fois sur deux, on s'adresse à l'enseigne la plus connue de la ville, si elle est du bon métier."""
+        r = self.recipe[item_id]
+        return next((c["who"] for c in self.g.signs.board(city) if c["who"] != p.id and c["trades"][r["profession"]] >= r["min_skill"]), None) if self.rng.random() < .5 else None
 
     def most(self, item_id):
         """Au-delà de trois fois la valeur, chacun préfère attendre."""
@@ -156,9 +162,9 @@ class Makers:
     def answer(self, p):
         """Une personne de métier livre d'abord ce qui rapporte le plus, parmi ce qu'elle sait faire."""
         wanted = {}
-        for oid, row in self.g.orders.open.items():
-            if "item" in row and row["qty"] and row["owner"] != p.id and self.w.now < row["until"]:
-                wanted.setdefault(row["item"], []).append((-row["price"], oid))
+        for row in self.g.orders.board(p.id):
+            if "item" in row and not row["why"]:
+                wanted.setdefault(row["item"], []).append((-row["price"], row["id"]))
         gain = {i: -min(rows)[0] - self.cost(p, self.recipe[i]) for i, rows in wanted.items() if self.knows(p, self.recipe[i])}
         for item in sorted((i for i in gain if gain[i] > 0), key=lambda i: (-gain[i], i)):
             recipe, rows = self.recipe[item], sorted(wanted[item])
@@ -244,4 +250,5 @@ class Makers:
                 by_trade.setdefault(p.trade, []).append(self.y.money(p))
         prices = {i: round(self.y.price(i), 1) for i in ("loose_thread", *(t["component"] for t in self.rules.crafts["temper"]["tiers"]), *(b["item"] for b in self.rules.crafts["temper"]["beats"]))}
         return {"craft_deeds": dict(self.did.most_common()), "careful_grades": dict(self.grades.most_common()), "tempers_worn_median": {k: median(v) for k, v in by_kind.items()}, "median_gold_by_trade": {k: median(v) for k, v in by_trade.items()}, "craft_prices": prices,
-                "lost_found_day": self.first_found, "esteem_ranks": dict(Counter(self.g.stalls.rank(who, city) for who, city in self.g.stalls.esteem)), "engraved": len(self.g.workshop.firsts)}
+                "lost_found_day": self.first_found, "esteem_ranks": dict(Counter(self.g.stalls.rank(who, city) for who, city in self.g.stalls.esteem)),
+                "signs": dict(Counter(self.g.signs.card(who)["rank"] or "aucune" for who in self.g.signs.hung)), "best_known": max(self.g.signs.people.values(), default=0), "engraved": len(self.g.workshop.firsts)}

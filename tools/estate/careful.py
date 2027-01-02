@@ -38,13 +38,14 @@ class Careful:
         self.open = {}                             # personnage -> ouvrage en cours
         self.days = {}                             # compte -> (jour, ouvrages commencés)
         self.fame = {}                             # (personnage, métier) -> chefs-d'œuvre
-        self.account = lambda who: who             # posé par Game
+        self.account = lambda who: who             # posés par Game
+        self.more = lambda who: 0                  # ouvrages de plus par jour, pour qui s'est fait un nom : voir signs.py
 
     # -- préparer -------------------------------------------------------------
     def left(self, who):
         """Ouvrages que ce compte peut encore commencer aujourd'hui."""
         day, n = self.days.get(self.account(who), (None, 0))
-        return self.r["per_day"] - (n if day == int(self.w.now // 24) else 0)
+        return self.r["per_day"] + self.more(who) - (n if day == int(self.w.now // 24) else 0)
 
     def hold(self, who, recipe):
         """Nombre de gestes : le métier, la bonne ville et son propre établi en donnent davantage."""
@@ -73,7 +74,8 @@ class Careful:
         for row in recipe["inputs"]:
             self.w.move(actor, "o:" + wid, row["item_id"], row["qty"] * count, "work")
         self.w.pay(actor, None, recipe["fee_gold"] * count, "craft_fee")
-        self.w.assign(self.days, self.account(actor), (int(self.w.now // 24), self.r["per_day"] - self.left(actor) + 1))
+        day, n = self.days.get(self.account(actor), (None, 0))
+        self.w.assign(self.days, self.account(actor), (today := int(self.w.now // 24), (n if day == today else 0) + 1))
         self.w.assign(self.open, actor, {"id": wid, "recipe": recipe_id, "count": count, "need": self.r["form_by_skill"][recipe["min_skill"] - 1], "hold": self.hold(actor, recipe),
                                          "form": 0, "care": 0, "mood": self._mood(), "next": self._mood(), "last": "", "signed": False})
         return self.view(actor)

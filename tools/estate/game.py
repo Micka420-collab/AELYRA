@@ -30,6 +30,7 @@ from .market import Market
 from .missions import Missions
 from .orders import Orders
 from .rarity import Tides, Trails, Wardrobe
+from .signs import Signs
 from .stalls import Stalls
 from .truce import Truces
 from .voice import Voice
@@ -74,7 +75,7 @@ COMMANDS = {
     "forge.temper": ("forge", "temper", "si"), "forge.undo": ("forge", "undo", "si"),
     "work.start": ("careful", "start", "si"), "work.play": ("careful", "play", "s"), "work.finish": ("careful", "finish", ""),
     "stall.swap": ("stalls", "swap", "si"), "stall.gift": ("stalls", "gift", "s"), "lost.try": ("lost", "attempt", "sl"), "lost.learn": ("lost", "learn", "si"),
-    "order.seek": ("orders", "seek", "sii"), "order.make": ("orders", "make", "sii"), "order.fill": ("orders", "fill", "sii/i"),
+    "order.seek": ("orders", "seek", "sii/o"), "order.make": ("orders", "make", "sii/o"), "order.fill": ("orders", "fill", "sii/i"),
     "order.take": ("orders", "take", "s/i"), "order.cancel": ("orders", "cancel", "s/i"),
     "tide.reach": ("tides", "reach", "s"), "tide.gather": ("tides", "gather", ""), "tide.row": ("tides", "row", ""), "tide.haul": ("tides", "haul", ""),
     "works.give": ("works", "give", "si"), "gear.repair": ("hunt", "repair", ""),
@@ -119,7 +120,9 @@ class Game:
         self.careful = Careful(self.world, self.workshop, self.cities, self.estates, self.forge)
         self.stalls = Stalls(self.world, self.cities, secret)
         self.lost = Lost(self.world, self.cities, self.workshop, secret)
-        self.orders = Orders(self.world, self.cities, self.market, self.workshop)
+        self.signs = Signs(self.world, self.workshop, self.careful)
+        self.orders = Orders(self.world, self.cities, self.market, self.workshop, self.signs)
+        self.careful.more = self.signs.works
         self.forge.fee_pct = self.stalls.fee_pct
         self.expeditions = Expeditions(self.world, self.truces, ref)
         self.belt = self.expeditions.belt = Belt(self.world, self.truces, ref.combat)
@@ -144,13 +147,13 @@ class Game:
         self.falls.gift = lambda a, b, worth: self.barter._gift(a, b, worth, 0)
         # Un seul branchement donne le compte d'un personnage : celui des pistes. Tout ce qui se limite par personne passe par lui.
         account = lambda who: self.trails.account(who)
-        for part in (self.tides, self.works, self.voice, self.flares, self.forge, self.careful, self.stalls, self.lost, self.orders):
+        for part in (self.tides, self.works, self.voice, self.flares, self.forge, self.careful, self.stalls, self.lost, self.signs, self.orders):
             part.account = account
         self.bank.account_of = self.expeditions.firsts.account = account
         self.expeditions.firsts.guild_of = self.guilds.of.get
         self.bank.elsewhere = self.orders.gold_of
         self.tides.busy = self.cities.busy = lambda who: who in self.expeditions.inside
-        self.bank.blocked = self.barter.blocked = self.flares.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
+        self.bank.blocked = self.barter.blocked = self.flares.blocked = self.orders.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
 
     def _crossed(self, who, zone_id):
         self.expeditions.moved(who, zone_id)

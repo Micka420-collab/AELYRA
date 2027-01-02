@@ -171,8 +171,13 @@ def problems(rules):
         ok(len(v["offers"]) >= 2 * s["offers_per_day"] and len(v["requests"]) >= 2 * s["requests_per_day"], city + " : le lendemain ressemblerait à la veille")
     ok([r["esteem"] for r in s["ranks"]] == sorted({r["esteem"] for r in s["ranks"]}) and all(0 < r.get("fee_pct", 100) <= 100 for r in s["ranks"]), "estime : des rangs dans l’ordre")
 
-    # Les commandes et les procédés perdus
-    ok(1 <= c["orders"]["open_max"] <= 20 and 1 <= c["orders"]["days"] <= 30, "commandes : peu, et pas pour toujours")
+    # Les commandes, les enseignes et les procédés perdus
+    o, signs = c["orders"], c["signs"]
+    ok(1 <= o["open_max"] <= 20 and 1 <= o["days"] <= 30, "commandes : peu, et pas pour toujours")
+    ok(0 < o["first_look_h"] <= 12 * o["days"], "commandes : la personne choisie a de l’avance, et les autres gardent au moins la moitié du temps")
+    ok([r["people"] for r in signs["ranks"]] == sorted({r["people"] for r in signs["ranks"]}) and signs["ranks"][0]["people"] >= 3, "enseignes : des rangs dans l’ordre, et jamais pour deux complices")
+    ok(len({r["name"] for r in signs["ranks"]}) == len(signs["ranks"]) and w["per_day"] + sum(r.get("works", 0) for r in signs["ranks"]) <= 12, "enseignes : des noms différents, et des journées qui restent courtes")
+    ok(signs["customer_level"] > 1 and signs["min_skill"] > 1 and signs["board_max"] >= 1, "enseignes : un personnage créé à l’instant ne prouve rien, ni comme client ni comme artisan")
     lost = c["lost"]
     ok(sorted(p["tier"] for p in lost["records"]) == [x["tier"] for x in tiers], "un procédé perdu par trempe")
     for p in lost["records"]:

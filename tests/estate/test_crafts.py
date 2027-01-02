@@ -538,6 +538,46 @@ class OrderTest(Crafts):
         self.assertEqual(self.g.market.sales(B), 1)
         self.assertEqual(len(self.g.market.traded[(A, B)]), 1)
 
+    def test_an_order_can_carry_a_name(self):
+        """La personne choisie a de l'avance. Ensuite la commande s'ouvre à tout le monde : elle ne reste jamais coincée."""
+        oid = self.do(A, "order.seek", self.ITEM, 2, 14, B)
+        for who in (B, C):
+            self.give(who, (self.ITEM, 2))
+        self.no(C, "order.fill", oid, 1, 14, text="attend quelqu’un d’autre")
+        self.assertEqual([(r["id"], r["yours"], r["why"]) for r in self.orders.board(B)], [(oid, True, "")])
+        seen = self.orders.board(C)[0]
+        self.assertEqual((seen["yours"], seen["why"]), (False, "Cette commande attend quelqu’un d’autre"))
+        self.assertNotIn("to", seen, "le nom choisi ne regarde que les deux personnes")
+        self.do(B, "order.fill", oid, 1, 14)
+        self.assertEqual([(r["to"], r["qty"], r["arrived"]) for r in self.orders.ours(A)], [(B, 1, 1)])
+        self.w.advance(RULES.crafts["orders"]["first_look_h"])
+        self.assertEqual([(r["yours"], r["why"]) for r in self.orders.board(B) + self.orders.board(C)], [(False, "")] * 2)
+        self.do(C, "order.fill", oid, 1, 14)
+        self.assertEqual((self.orders.board(B), self.orders.board(A)), ([], []))
+
+    def test_the_same_words_for_every_impossible_name(self):
+        """Inconnu, soi-même, son second personnage ou quelqu'un qui bloque : une seule réponse, pour qu'un blocage ne se devine pas."""
+        self.orders.account = self.g.signs.account = lambda who: "p:un" if who in (A, "c:ada2") else who
+        self.w.levels["c:ada2"] = 9
+        self.do(B, "voice.block", A, True)
+        for to in ("c:personne", A, "c:ada2", B):
+            self.no(A, "order.seek", self.ITEM, 1, 5, to, text="ne prend pas de commande")
+            self.no(A, "order.make", "r_tide_bath", 1, 5, to, text="ne prend pas de commande")
+        self.no(A, "order.seek", self.ITEM, 1, 5, 12)
+        self.do(A, "order.seek", self.ITEM, 1, 5, C)
+
+    def test_the_board_says_why(self):
+        r = RULES.recipes["r_twin_knot"]
+        self.give(A, *((i["item_id"], i["qty"]) for i in r["inputs"]))
+        craft = self.do(A, "order.make", "r_twin_knot", 1, 40)
+        self.w.advance(1)
+        item = self.do(A, "order.seek", self.ITEM, 1, 14)
+        self.assertEqual([(x["id"], x["why"]) for x in self.orders.board(B)], [(craft, "Ton métier n’est pas assez avancé"), (item, "")], "la plus pressée d'abord")
+        self.master(B, "woodwork", 5)
+        self.assertEqual([x["why"] for x in self.orders.board(B)], ["", ""])
+        self.w.advance(24 * RULES.crafts["orders"]["days"] - 1)
+        self.assertEqual([x["id"] for x in self.orders.board(B)], [item], "une commande passée ne s'affiche plus")
+        self.assertEqual(len(self.orders.ours(A)), 2, "mais elle attend toujours qu'on vienne la refermer")
 
     def test_a_delivered_order_feeds_the_going_price(self):
         """Ce que les gens paient vraiment se lit aussi dans les commandes, et se commander à soi-même ne dit rien."""
@@ -569,6 +609,113 @@ class OrderTest(Crafts):
                 self.assertEqual(self.g.market.traded[(A, B)][-1][2], 0 if n < hold["pair_first_sales"] else over)
             else:
                 self.no(B, "order.fill", oid, 1, price, text="beaucoup échangé")
+
+
+class SignTest(Crafts):
+    ITEM = "tide_bath"
+
+    def setUp(self):
+        super().setUp()
+        self.signs = self.g.signs
+        self.master(B, "alchemy", 3)
+
+    def deliver(self, customer, maker=B, item=ITEM, price=14):
+        self.give(maker, item)
+        self.do(maker, "order.fill", self.do(customer, "order.seek", item, 1, price), 1, price)
+
+    def crowd(self, n, level=20):
+        """Des clients qui ne se connaissent pas."""
+        new = ["c:client%d" % i for i in range(len(self.signs.met), len(self.signs.met) + n)]
+        for who in new:
+            self.at(who, "city_orea")
+            self.w.levels[who] = level
+            self.w.grant(who, 100)
+        return new
+
+    def test_a_customer_counts_once(self):
+        self.deliver(A)
+        self.deliver(A)
+        self.assertEqual(self.signs.people, {B: 1})
+        self.signs.account = lambda who: "p:un" if who in (A, C) else who
+        self.signs.met = {(maker, self.signs.account(who)): at for (maker, who), at in self.signs.met.items()}
+        self.deliver(C)
+        self.assertEqual(self.signs.people, {B: 1}, "un second personnage n'est pas une seconde personne")
+
+    def test_what_proves_nothing_does_not_count(self):
+        young = self.crowd(1, RULES.crafts["signs"]["customer_level"] - 1)[0]
+        self.deliver(young)
+        self.deliver(A, item="ore_fragment", price=1)
+        self.deliver(A, maker=C)
+        self.deliver(A, item="noon_wax", price=20)
+        self.assertEqual(self.signs.people, {}, "débutant, matière brute, revendeur, autre métier")
+        self.master(B, "cooking", 2)
+        self.deliver(A, item="noon_wax", price=20)
+        self.assertEqual(self.signs.people, {B: 1})
+
+    def test_ranks_give_what_they_say(self):
+        ranks, per_day = RULES.crafts["signs"]["ranks"], W["per_day"]
+        way, before = RULES.economy["courier"]["item_gold"], 0
+        for r in ranks:
+            for who in self.crowd(r["people"] - before - 1):
+                self.deliver(who)
+            self.assertNotEqual(self.signs.card(B)["rank"], r["name"])
+            self.assertEqual(self.signs.card(B)["next"], r["people"])
+            self.deliver(self.crowd(1)[0])
+            before = r["people"]
+            card = self.signs.card(B)
+            self.assertEqual((card["people"], card["rank"], card["trades"]["alchemy"]), (before, r["name"], 3))
+        self.assertIsNone(card["next"])
+        self.assertEqual(self.work.left(B), per_day + 1)
+        self.assertEqual(self.work.left(C), per_day)
+        oid = self.do(A, "order.seek", self.ITEM, 2, 14)
+        for who in (B, C):
+            self.give(who, self.ITEM)
+            self.at(who, "city_cindre")
+        self.no(C, "order.fill", oid, 1, 14, text="Un coursier demande %d" % way)
+        gold, fee = self.w.gold[B], (14 * self.g.market.fee_bps(B) + 9999) // 10000
+        self.do(B, "order.fill", oid, 1, 14)
+        self.assertEqual(self.w.gold[B], gold + 14 - fee, "les coursiers ne comptent plus le chemin")
+        self.g.truces.enter(B, "silent_city")
+        self.give(B, self.ITEM)
+        self.no(B, "order.fill", oid, 1, 14, text="dans une ville")
+
+    def test_one_more_work_a_day_and_no_more(self):
+        self.signs.people[B] = RULES.crafts["signs"]["ranks"][1]["people"]
+        r = RULES.recipes["r_tide_bath"]
+        self.give(B, *((i["item_id"], i["qty"] * 20) for i in r["inputs"]))
+        for n in range(W["per_day"] + 1, 0, -1):
+            self.assertEqual(self.work.left(B), n)
+            self.do(B, "work.start", "r_tide_bath", 1)
+            self.do(B, "work.finish")
+        self.no(B, "work.start", "r_tide_bath", 1, text="assez travaillé")
+        self.w.advance(24)
+        self.assertEqual(self.work.left(B), W["per_day"] + 1)
+
+    def test_a_sign_hangs_where_one_delivered_last(self):
+        first = RULES.crafts["signs"]["ranks"][0]["people"]
+        self.master(C, "alchemy", 3)
+        for who in self.crowd(first):
+            self.deliver(who)
+        for who in self.crowd(first - 1):
+            self.deliver(who, maker=C)
+        self.assertEqual([x["who"] for x in self.signs.board("city_orea")], [B], "pas encore d'enseigne pour qui a servi trop peu de gens")
+        for who in self.crowd(2):
+            self.deliver(who, maker=C)
+        self.assertEqual([x["who"] for x in self.signs.board("city_orea")], [C, B], "les plus connues d'abord")
+        for who in (A, B):
+            self.at(who, "city_cindre")
+        self.deliver(A)
+        self.assertEqual([[x["who"] for x in self.signs.board(city)] for city in ("city_orea", "city_cindre")], [[C], [B]])
+        self.assertEqual(self.signs.board("rien"), [])
+
+    def test_a_card_never_links_two_characters(self):
+        """Ni le compte de ses clients ni ses premières ne trahissent un autre personnage de la même personne."""
+        self.signs.account = self.work.account = lambda who: "p:un" if who in (B, C) else who
+        self.deliver(A)
+        self.w.apply(self.shop.engrave, "master:r_tide_bath", B)
+        self.work.fame[(B, "alchemy")] = 2
+        self.assertEqual((self.signs.card(B)["firsts"], self.signs.card(B)["masters"]["alchemy"]), (["master:r_tide_bath"], 2))
+        self.assertEqual((self.signs.card(C)["people"], self.signs.card(C)["firsts"], self.signs.card(C)["masters"]["alchemy"]), (0, [], 0))
 
 
 class LostTest(Crafts):
@@ -692,6 +839,11 @@ class CheckTest(unittest.TestCase):
             "trop d’estime": lambda raw: raw["crafts"]["stalls"]["cities"]["city_orea"]["requests"][0].update(esteem=40),
             "s’achèterait au marchand": lambda raw: raw["crafts"]["stalls"]["cities"]["city_orea"]["requests"][0].update(ask={"heal_draught": 9}),
             "qui tient ce comptoir": lambda raw: raw["crafts"]["stalls"]["cities"]["city_orea"].update(npc="basile"),
+            "gardent au moins la moitié du temps": lambda raw: raw["crafts"]["orders"].update(first_look_h=120),
+            "jamais pour deux complices": lambda raw: raw["crafts"]["signs"]["ranks"][0].update(people=2),
+            "des journées qui restent courtes": lambda raw: raw["crafts"]["signs"]["ranks"][1].update(works=5),
+            "créé à l’instant ne prouve rien": lambda raw: raw["crafts"]["signs"].update(customer_level=1),
+            "ni comme client ni comme artisan": lambda raw: raw["crafts"]["signs"].update(min_skill=1),
             "ne doit pas coûter moins que le chercher": lambda raw: raw["crafts"]["lost"]["records"][0].update(fee_gold=5),
             "des matières différentes": lambda raw: raw["crafts"]["lost"]["records"][0]["among"].__setitem__(0, "echo_shard"),
         }
