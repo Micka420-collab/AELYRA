@@ -140,10 +140,21 @@ def matiere_diamant(gagne, brut=False):
     return m
 
 
-def matiere_lueur(nom, couleur, force):
+def matiere_lueur(nom, couleur, force, doux=False):
+    """De la lumière. `doux` : plus vive au centre qu'aux bords, comme un vrai écran tendu devant une lampe ; une facette qui la reflète n'est alors jamais un aplat."""
     m, n, l = arbre(nom)
     e = n.new("ShaderNodeEmission")
     e.inputs["Color"].default_value, e.inputs["Strength"].default_value = (*couleur, 1), force
+    if doux:
+        ou, centre, loin, tombe = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeVectorMath"), n.new("ShaderNodeVectorMath"), n.new("ShaderNodeMapRange")
+        centre.operation, centre.inputs[1].default_value, loin.operation = "SUBTRACT", (.5, .5, 0), "LENGTH"
+        tombe.interpolation_type = "SMOOTHSTEP"
+        tombe.inputs["From Min"].default_value, tombe.inputs["From Max"].default_value = 0, .62
+        tombe.inputs["To Min"].default_value, tombe.inputs["To Max"].default_value = 1.7 * force, .12 * force
+        l.new(ou.outputs["Generated"], centre.inputs[0])
+        l.new(centre.outputs[0], loin.inputs[0])
+        l.new(loin.outputs["Value"], tombe.inputs["Value"])
+        l.new(tombe.outputs["Result"], e.inputs["Strength"])
     l.new(e.outputs[0], n.new("ShaderNodeOutputMaterial").inputs["Surface"])
     return m
 
@@ -158,12 +169,12 @@ def matiere_ambre(force):
     return m
 
 
-def parole(parent, force=.55, goutte=2.4):
+def parole(parent, force=.45, goutte=1.15):
     """La parole figée : deux anneaux d'ambre qui ne se referment pas, et dont le fil tremble comme une voix.
 
     Ils sont près de la pointe : là, une seule goutte de couleur se reflète dans toutes les facettes et teinte la pierre entière."""
     c = bpy.data.curves.new("parole", "CURVE")
-    c.dimensions, c.bevel_depth, c.bevel_resolution, c.resolution_u = "3D", .036, 4, 8
+    c.dimensions, c.bevel_depth, c.bevel_resolution, c.resolution_u = "3D", .024, 4, 8
     for rayon, debut, fin, z in ((.31, 20, 300, -.40), (.17, 200, 455, -.66)):
         s = c.splines.new("NURBS")
         pas = int((fin - debut) / 9)
@@ -182,7 +193,7 @@ def parole(parent, force=.55, goutte=2.4):
     bmesh.ops.create_icosphere(bm, subdivisions=4, radius=.085)
     bm.to_mesh(me)
     bm.free()
-    me.materials.append(matiere_lueur("sève", (1.0, .33, .03), goutte))
+    me.materials.append(matiere_lueur("sève", (1.0, .30, .02), goutte))
     g = bpy.data.objects.new("goutte", me)
     g.location, g.scale, g.parent = (POINTE.x * .95, POINTE.y * .95, -.93), (1, 1, 1.5), parent
     bpy.context.collection.objects.link(g)
@@ -206,7 +217,7 @@ def ecran(place, vers, taille, couleur, force):
     me = bpy.data.meshes.new("écran")
     w, h = taille[0] / 2, taille[1] / 2
     me.from_pydata([(-w, -h, 0), (w, -h, 0), (w, h, 0), (-w, h, 0)], [], [(0, 1, 2, 3)])
-    me.materials.append(matiere_lueur("écran", couleur, force))
+    me.materials.append(matiere_lueur("écran", couleur, force, doux=True))
     o = bpy.data.objects.new("écran", me)
     o.location = place
     o.rotation_euler = (Vector(vers) - Vector(place)).to_track_quat("-Z", "Y").to_euler()
@@ -224,8 +235,10 @@ def studio(force=1.0):
     monde()
 
 
-def monde(force=1.0):
-    """Ce que la pierre voit tout autour d'elle : une mosaïque de panneaux clairs et noirs, pour que deux facettes voisines ne montrent jamais la même chose."""
+def monde(force=1.0, nuit=None):
+    """Ce que la pierre voit tout autour d'elle : une mosaïque de panneaux clairs et noirs, pour que deux facettes voisines ne montrent jamais la même chose.
+
+    `nuit` : la couleur que voit l'œil à la place, quand le fond n'est pas transparent. La mosaïque n'existe que dans les reflets."""
     m = bpy.data.worlds.new("atelier")
     bpy.context.scene.world = m
     m.use_nodes = True
@@ -253,6 +266,13 @@ def monde(force=1.0):
     doux.inputs["To Min"].default_value, doux.inputs["To Max"].default_value = 1.35 * force, .35 * force
     l.new(cases.outputs["Distance"], doux.inputs["Value"])
     l.new(doux.outputs["Result"], fond.inputs["Strength"])
+    if nuit:
+        oeil, noir, choix = n.new("ShaderNodeLightPath"), n.new("ShaderNodeBackground"), n.new("ShaderNodeMixShader")
+        noir.inputs["Color"].default_value = (*nuit, 1)
+        l.new(oeil.outputs["Is Camera Ray"], choix.inputs[0])
+        l.new(fond.outputs[0], choix.inputs[1])
+        l.new(noir.outputs[0], choix.inputs[2])
+        l.new(choix.outputs[0], n["World Output"].inputs["Surface"])
 
 
 def camera(place, vers, focale=85, net=None, ouverture=4):
@@ -267,40 +287,56 @@ def camera(place, vers, focale=85, net=None, ouverture=4):
     bpy.context.scene.camera = o
 
 
+def degrade(n, arrets):
+    """Un dégradé : (position, couleur) à chaque arrêt."""
+    noeud = n.new("ShaderNodeValToRGB")
+    r = noeud.color_ramp
+    while len(r.elements) < len(arrets):
+        r.elements.new(.5)
+    for e, (at, v) in zip(r.elements, arrets):
+        e.position, e.color = at, (*v, 1)
+    return noeud
+
+
 def matiere_pierre():
-    """La table du lapidaire : une pierre en strates, polie par les années, que traversent de minces veines d'ambre."""
+    """La table du lapidaire : une ardoise en strates, polie par les années, que traversent quelques fils d'ambre."""
     m, n, l = arbre("strates")
-    ou, tord, place, ondes, grain, teinte, veine, p, relief = (n.new("ShaderNode" + x) for x in ("TexCoord", "TexNoise", "VectorMath", "TexWave", "TexNoise", "ValToRGB", "ValToRGB", "BsdfPrincipled", "Bump"))
-    tord.inputs["Scale"].default_value, tord.inputs["Detail"].default_value = .55, 5
-    place.operation = "MULTIPLY_ADD"
-    place.inputs[1].default_value = (1.5, 1.5, 1.5)
-    ondes.bands_direction, ondes.inputs["Scale"].default_value, ondes.inputs["Distortion"].default_value, ondes.inputs["Detail"].default_value = "DIAGONAL", .62, 2.2, 6
-    ondes.inputs["Detail Scale"].default_value = 1.4
-    grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value = 34, 8
-    for rampe, stops in ((teinte, ((0, (.020, .026, .048)), (.34, (.055, .066, .098)), (.52, (.028, .036, .062)), (.74, (.115, .128, .145)), (1, (.040, .050, .080)))), (veine, ((.470, (0, 0, 0)), (.492, (1, 1, 1)), (.508, (1, 1, 1)), (.530, (0, 0, 0))))):
-        r = rampe.color_ramp
-        while len(r.elements) < len(stops):
-            r.elements.new(.5)
-        for e, (at, v) in zip(r.elements, stops):
-            e.position, e.color = at, (*v, 1)
-    mixe = n.new("ShaderNodeMix")
-    mixe.data_type = "RGBA"
-    mixe.inputs["B"].default_value = (.62, .27, .055, 1)
+    ou, tord, place, ondes, fines, grain, fil, ecart, p, relief = (n.new("ShaderNode" + x) for x in ("TexCoord", "TexNoise", "VectorMath", "TexWave", "TexWave", "TexNoise", "TexNoise", "Math", "BsdfPrincipled", "Bump"))
+    tord.inputs["Scale"].default_value, tord.inputs["Detail"].default_value = .42, 6
+    place.operation, place.inputs[1].default_value = "MULTIPLY_ADD", (1.9, 1.9, 1.9)
+    for o, echelle, torsion in ((ondes, .34, 3.0), (fines, 1.9, 1.6)):
+        o.bands_direction, o.inputs["Scale"].default_value, o.inputs["Distortion"].default_value, o.inputs["Detail"].default_value = "DIAGONAL", echelle, torsion, 8
+    grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value = 42, 9
+    fil.inputs["Scale"].default_value, fil.inputs["Detail"].default_value, fil.inputs["Roughness"].default_value = .30, 7, .46
+    teinte = degrade(n, ((0, (.018, .026, .046)), (.30, (.052, .070, .112)), (.46, (.025, .035, .064)), (.63, (.092, .112, .152)), (.80, (.032, .044, .080)), (1, (.064, .082, .124))))
+    lits = degrade(n, ((0, (.55, .55, .55)), (.42, (1, 1, 1)), (.58, (.72, .72, .72)), (1, (1.25, 1.25, 1.25))))
+    veine = degrade(n, ((0, (1, 1, 1)), (.0035, (.75, .75, .75)), (.0085, (0, 0, 0))))
+    couches, mixe = n.new("ShaderNodeMix"), n.new("ShaderNodeMix")
+    couches.data_type, couches.blend_type, couches.inputs["Factor"].default_value, mixe.data_type = "RGBA", "MULTIPLY", 1, "RGBA"
+    mixe.inputs["B"].default_value = (.50, .20, .035, 1)
     l.new(ou.outputs["Object"], tord.inputs["Vector"])
     l.new(tord.outputs["Color"], place.inputs[0])
     l.new(ou.outputs["Object"], place.inputs[2])
-    l.new(place.outputs[0], ondes.inputs["Vector"])
+    for o in (ondes, fines, fil):
+        l.new(place.outputs[0], o.inputs["Vector"])
     l.new(ou.outputs["Object"], grain.inputs["Vector"])
+    ecart.operation, ecart.inputs[1].default_value, loin = "SUBTRACT", .5, n.new("ShaderNodeMath")
+    loin.operation = "ABSOLUTE"
+    l.new(fil.outputs["Fac"], ecart.inputs[0])     # un fil d'ambre passe là où le bruit vaut exactement la moitié
+    l.new(ecart.outputs[0], loin.inputs[0])
+    l.new(loin.outputs[0], veine.inputs["Fac"])
     l.new(ondes.outputs["Fac"], teinte.inputs["Fac"])
-    l.new(tord.outputs["Fac"], veine.inputs["Fac"])
-    l.new(teinte.outputs["Color"], mixe.inputs["A"])
+    l.new(fines.outputs["Fac"], lits.inputs["Fac"])
+    l.new(teinte.outputs["Color"], couches.inputs["A"])
+    l.new(lits.outputs["Color"], couches.inputs["B"])
+    l.new(couches.outputs["Result"], mixe.inputs["A"])
     l.new(veine.outputs["Color"], mixe.inputs["Factor"])
     l.new(mixe.outputs["Result"], p.inputs["Base Color"])
     rugueux = n.new("ShaderNodeMapRange")
-    rugueux.inputs["To Min"].default_value, rugueux.inputs["To Max"].default_value = .16, .42
+    rugueux.inputs["To Min"].default_value, rugueux.inputs["To Max"].default_value = .10, .38
     l.new(grain.outputs["Fac"], rugueux.inputs["Value"])
     l.new(rugueux.outputs["Result"], p.inputs["Roughness"])
-    relief.inputs["Strength"].default_value, relief.inputs["Distance"].default_value = .12, .02
+    relief.inputs["Strength"].default_value, relief.inputs["Distance"].default_value = .16, .02
     l.new(grain.outputs["Fac"], relief.inputs["Height"])
     l.new(relief.outputs["Normal"], p.inputs["Normal"])
     l.new(p.outputs[0], n.new("ShaderNodeOutputMaterial").inputs["Surface"])
@@ -336,68 +372,114 @@ def courbe(nom, lignes, epaisseur, matiere, fermes=False):
 
 def griffe(centre, rayon, hauteur, debut, fin):
     """Le support : un anneau de laiton qui ne se referme pas, sur trois pieds inégaux. Le même signe que la parole."""
-    laiton, lignes = matiere_laiton(), []
-    tour = [(centre[0] + rayon * cos(radians(a)), centre[1] + rayon * sin(radians(a)), hauteur) for a in range(debut, fin + 1, 8)]
-    lignes.append(tour)
+    lignes = [[(centre[0] + rayon * cos(radians(a)), centre[1] + rayon * sin(radians(a)), hauteur) for a in range(debut, fin + 1, 8)]]
     for a in (debut + 14, (debut + fin) // 2 + 9, fin - 20):
         x, y = cos(radians(a)), sin(radians(a))
         lignes.append([(centre[0] + r * x, centre[1] + r * y, z) for r, z in ((rayon, hauteur), (rayon * 1.05, hauteur * .8), (rayon * 1.16, hauteur * .4), (rayon * 1.34, .03))])
-    return courbe("support", lignes, .034, laiton)
+    return courbe("support", lignes, .034, matiere_laiton())
+
+
+def piece(nom, remplir, matiere, place=(0, 0, 0), tourne=(0, 0, 0)):
+    """Un maillage de plus dans la scène ; `remplir` reçoit le bmesh vide."""
+    bm, me = bmesh.new(), bpy.data.meshes.new(nom)
+    remplir(bm)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(matiere)
+    o = bpy.data.objects.new(nom, me)
+    o.location, o.rotation_euler = place, tourne
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def matiere_meule():
+    """Une meule qui a servi : du grès rayé en cercles, plus sombre là où l'eau coule."""
+    m, n, l = arbre("meule")
+    ou, rond, grain, p, relief = (n.new("ShaderNode" + x) for x in ("TexCoord", "TexWave", "TexNoise", "BsdfPrincipled", "Bump"))
+    rond.wave_type, rond.rings_direction = "RINGS", "Z"
+    rond.inputs["Scale"].default_value, rond.inputs["Distortion"].default_value, rond.inputs["Detail"].default_value = 5, .7, 6
+    grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value = 11, 9
+    teinte = degrade(n, ((.25, (.055, .048, .042)), (.55, (.150, .128, .104)), (.80, (.235, .205, .168))))
+    for noeud in (rond, grain):
+        l.new(ou.outputs["Object"], noeud.inputs["Vector"])
+    l.new(grain.outputs["Fac"], teinte.inputs["Fac"])
+    l.new(teinte.outputs["Color"], p.inputs["Base Color"])
+    p.inputs["Roughness"].default_value = .72
+    relief.inputs["Strength"].default_value, relief.inputs["Distance"].default_value = .5, .03
+    l.new(rond.outputs["Fac"], relief.inputs["Height"])
+    l.new(relief.outputs["Normal"], p.inputs["Normal"])
+    l.new(p.outputs[0], n.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    return m
 
 
 def scene(chemin, largeur, rayons):
     """Les deux pierres sur la table du lapidaire : debout, celle qu'une parole a fait naître ; couchée, celle qui s'achète."""
     vide()
-    me = bpy.data.meshes.new("table")
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1)
-    bmesh.ops.scale(bm, vec=(26, 18, 1), verts=bm.verts[:])
-    bmesh.ops.translate(bm, vec=(0, 4, -.5), verts=bm.verts[:])
-    bm.to_mesh(me)
-    bm.free()
-    me.materials.append(matiere_pierre())
-    bpy.context.collection.objects.link(bpy.data.objects.new("table", me))
-    diamant(True, (-.95, .15, 1.20), (3, -5, 8))
-    griffe((-.87, .10), .58, .72, 205, 505)
-    diamant(False, (1.62, .55, .70), (0, 46, -28), .80)
     hasard = random.Random(11)
-    for k in range(70):                            # poussière et éclats de taille, autour des pierres
-        r, a = hasard.uniform(.9, 4.2), hasard.uniform(0, 6.283)
-        bm, me = bmesh.new(), bpy.data.meshes.new("éclat")
-        bmesh.ops.create_cube(bm, size=hasard.choice((.02, .03, .045, .07)))
-        for v in bm.verts:
-            v.co *= hasard.uniform(.35, 1.3)
-        bm.to_mesh(me)
-        bm.free()
-        me.materials.append(bpy.data.materials["poli"])
-        o = bpy.data.objects.new("éclat", me)
-        o.location, o.rotation_euler = (r * cos(a) + .2, r * sin(a) * .8, .012), (hasard.uniform(0, 3), hasard.uniform(0, 3), hasard.uniform(0, 3))
-        bpy.context.collection.objects.link(o)
-    for k in range(34):                            # au loin, les lanternes de Vesperine
-        bm, me = bmesh.new(), bpy.data.meshes.new("lanterne")
-        bmesh.ops.create_icosphere(bm, subdivisions=3, radius=hasard.uniform(.05, .13))
-        bm.to_mesh(me)
-        bm.free()
-        me.materials.append(matiere_lueur("lanterne", hasard.choice(((1, .50, .16), (1, .62, .28), (.36, .50, 1), (.55, .85, .66))), hasard.uniform(5, 22)))
-        o = bpy.data.objects.new("lanterne", me)
-        o.location = hasard.uniform(-11, 11), hasard.uniform(13, 24), hasard.uniform(.6, 6.5)
-        bpy.context.collection.objects.link(o)
-    studio(.55)
-    monde(.16)
-    camera((.35, -8.6, 2.75), (.22, 0, .86), 62, net=(-.95, -.55, 1.1), ouverture=2.0)
-    rendre(chemin, largeur, largeur * 10 // 16, rayons, False)
+
+    def boite(*taille):
+        def remplir(bm):
+            bmesh.ops.create_cube(bm, size=1)
+            bmesh.ops.scale(bm, vec=taille, verts=bm.verts[:])
+        return remplir
+
+    def rouleau(rayon, epais, biseau):
+        def remplir(bm):
+            bmesh.ops.create_cone(bm, cap_ends=True, segments=128, radius1=rayon, radius2=rayon, depth=epais)
+            bords = [e for e in bm.edges if len(e.link_faces) == 2 and any(len(f.verts) > 4 for f in e.link_faces)]
+            bmesh.ops.bevel(bm, geom=bords, offset=biseau, segments=4, profile=.6, affect="EDGES")
+            for f in bm.faces:
+                f.smooth = len(f.verts) == 4
+        return remplir
+
+    piece("table", boite(40, 26, 1), matiere_pierre(), (0, 7, -.5))
+    diamant(True, (-.95, .15, 1.215), (3, -5, 8))
+    griffe((-.87, .10), .70, .745, 205, 505)
+    diamant(False, (1.62, .55, .70), (0, 46, -28), .80)
+    # Derrière, la meule du lapidaire et son axe de laiton ; elle est posée, personne ne travaille.
+    laiton = matiere_laiton()
+    piece("meule", rouleau(1.55, .5, .05), matiere_meule(), (4.9, 7.4, 1.54), (radians(90), 0, radians(-30)))
+    piece("axe", rouleau(.16, 1.4, .03), laiton, (4.9, 7.4, 1.54), (radians(90), 0, radians(-30)))
+    # Sa lanterne : un verre ambré dans une cage de laiton. C'est elle qui éclaire la meule et le dos des pierres.
+    for rayon, epais, z, m in ((.27, .78, .62, matiere_lueur("flamme", (1, .34, .06), 2.2)), (.37, .09, .14, laiton), (.37, .09, 1.10, laiton), (.20, .16, 1.22, laiton)):
+        piece("lanterne posée", rouleau(rayon, epais, .02), m, (2.95, 6.6, z))
+    for k in range(5):
+        a = radians(72 * k + 20)
+        piece("montant", rouleau(.022, 1, .004), laiton, (2.95 + .34 * cos(a), 6.6 + .34 * sin(a), .62))
+    for k in range(90):                            # poussière et éclats de taille, autour des pierres
+        r, a = hasard.uniform(.9, 4.6), hasard.uniform(0, 6.283)
+
+        def eclat(bm):
+            bmesh.ops.create_cube(bm, size=hasard.choice((.015, .02, .03, .05, .07)))
+            for v in bm.verts:
+                v.co *= hasard.uniform(.35, 1.3)
+        piece("éclat", eclat, bpy.data.materials["poli"], (r * cos(a) + .2, r * sin(a) * .8, .012), [hasard.uniform(0, 3) for _ in range(3)])
+    for y, x0, z0, x1, z1, combien in ((26, -.36, .020, .04, .010, 11), (34, -.16, .012, .36, .019, 13), (47, -.34, -.016, -.02, -.006, 9), (60, -.06, -.020, .30, -.010, 11)):
+        for k in range(combien):                   # au loin, les guirlandes de lanternes de Vesperine
+            t = (k + hasard.uniform(-.16, .16)) / (combien - 1)
+            couleur, force = hasard.choice((((1, .36, .08), 11), ((1, .44, .14), 8), ((1, .40, .10), 5), ((1, .36, .08), 9), ((.30, .45, 1), 3.5), ((.42, .80, .55), 3)))
+            piece("lanterne", lambda bm: bmesh.ops.create_icosphere(bm, subdivisions=2, radius=.0042 * y * hasard.uniform(.7, 1.3)), matiere_lueur("lanterne", couleur, force * hasard.uniform(.45, 1.3)),
+                  ((x0 + (x1 - x0) * t) * y, y, (z0 + (z1 - z0) * t - .07 * t * (1 - t)) * (y + 8.6) + 2.35))
+    for place, taille, couleur, f in (((-6.5, 4.5, 4.2), (1.6, 3.2), (1, .58, .24), 24), ((6.5, 6.0, 5.0), (1.6, 4.2), (.48, .62, 1), 17), ((-1.5, 2.0, 8.0), (2.4, 1.6), (1, .93, .84), 10),
+                                      ((-4.5, -6.5, 3.4), (1.0, 2.6), (.60, .70, 1), 7), ((3.2, -6.0, 2.2), (.8, 2.0), (1, .66, .34), 6),
+                                      ((-3.4, 5.4, 4.6), (.55, .55), (1, .90, .76), 260), ((2.9, 6.2, 4.4), (.5, .5), (.86, .92, 1), 200)):      # les deux derniers, petits et vifs : ce sont eux qui font courir des couleurs sur la table
+        ecran(place, (.2, .2, .8), taille, couleur, f)
+    ecran((2.5, 4.9, 1.9), (4.9, 7.2, 1.5), (.5, .9), (1, .50, .18), 30)      # la lueur de la lanterne sur la meule
+    monde(.17, nuit=(.0035, .0045, .010))
+    camera((.35, -8.6, 2.35), (.30, 0, 1.02), 62, net=(-.95, -.62, 1.1), ouverture=.42)
+    rendre(chemin, largeur, largeur * 10 // 16, rayons, False, .45)
 
 
-def rendre(chemin, largeur, hauteur, rayons, transparent):
+def rendre(chemin, largeur, hauteur, rayons, transparent, pose=0.0):
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     s.cycles.device, s.cycles.samples, s.cycles.use_denoising, s.cycles.seed = "CPU", rayons, True, 1
     s.cycles.use_adaptive_sampling, s.cycles.adaptive_threshold = True, .01
     s.cycles.max_bounces = s.cycles.transmission_bounces = s.cycles.glossy_bounces = 28
     s.cycles.caustics_reflective = s.cycles.caustics_refractive = True
-    s.cycles.blur_glossy, s.cycles.sample_clamp_indirect = .2, 12
+    s.cycles.blur_glossy, s.cycles.sample_clamp_indirect = .2, 12 if transparent else 60
     s.render.film_transparent = transparent
-    s.view_settings.view_transform, s.view_settings.look = "AgX", "AgX - Medium High Contrast"
+    s.view_settings.view_transform, s.view_settings.look, s.view_settings.exposure = "AgX", "AgX - Medium High Contrast", pose
     s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = largeur, hauteur, 100
     s.render.image_settings.file_format, s.render.image_settings.color_mode, s.render.image_settings.color_depth = "PNG", "RGBA" if transparent else "RGB", "16"
     s.render.filepath = str(chemin)

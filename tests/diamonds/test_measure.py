@@ -51,6 +51,7 @@ class ArithmeticTest(unittest.TestCase):
         self.assertEqual(measure.limits(self.rows(full=facts, less=facts)), {"full": 140, "less": 140})
         slow = [row(False)] * 7 + facts[:3]                       # trop peu de victoires : une heure, donc jamais une parole facile
         self.assertEqual(measure.limits(self.rows(full=slow, less=slow))["full"], 3600)
+        self.assertEqual(measure.limits(self.rows(full=facts, less=slow)), {"full": 140, "less": 280})      # impossible à moins nombreux : le double, pas une heure
 
     def test_a_dungeon_with_several_versions_pays_like_the_easiest(self):
         hard, easy = ([row()] * n + [row(False, 3)] * (10 - n) for n in (2, 7))

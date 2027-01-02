@@ -126,12 +126,12 @@ def rate(rows, skill, parts, limit=None):
 
 
 def limits(rows, share=.4):
-    """Temps de combat que tient cette part des expéditions de très bons joueurs, arrondi à dix secondes."""
-    out = {}
+    """Temps de combat que tient cette part des expéditions de très bons joueurs, arrondi à dix secondes. À moins nombreux, jamais plus du double."""
+    out, most = {}, 3600
     for size in ("full", "less"):
         times = sorted(x["seconds"] if x["clear"] else float("inf") for x in rows[size]["expert"]["free"])
-        t = times[int(share * len(times))]
-        out[size] = round(min(t, 3600) / 10) * 10
+        out[size] = round(min(times[int(share * len(times))], most) / 10) * 10
+        most = min(most, 2 * out[size])
     return out
 
 
