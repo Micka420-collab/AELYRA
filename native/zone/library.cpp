@@ -81,7 +81,7 @@ double RealmRules::sprint_of(const std::string& class_id) const {
 const std::vector<const char*>& Library::files() {
     static const std::vector<const char*> names = {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "combat", "loot_tables",
                                                    "quests", "lexicon", "npcs", "zones", "economy", "realm", "places", "night",
-                                                   "recipes", "crafts", "estate"};
+                                                   "recipes", "crafts", "estate", "experience"};
     return names;
 }
 
@@ -347,6 +347,7 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     for (const char* kind : {"loot", "remains", "door", "chest", "npc", "clue", "area", "bench"}) if (!rules.kinds.count(kind)) { error = std::string("realm : genre absent, ") + kind; return false; }
     if (rules.sleep <= rules.wake || rules.scan <= 0 || rules.requests_per_s <= 0 || rules.requests_burst < 1 || rules.args_max < 3 || rules.arg_bytes_max < 16 || rules.chest_stacks < 1 || rules.flasks < 1 || rules.stuck <= 0 || rules.buffer > 1 || rules.turn > 1 || rules.rise_ratio <= 0 || rules.rise_ratio > 1) { error = "realm : réglage incohérent"; return false; }
 
+    if (!growth.load(data["experience"], reference.rules.level_max, error)) return false;
     if (!nights.read(data["night"], error)) return false;
     // Chaque zone dangereuse dit si la nuit y entre, et aucune zone sûre ne peut la laisser entrer.
     for (auto& z : zones) {

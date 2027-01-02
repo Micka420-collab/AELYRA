@@ -619,6 +619,28 @@ bool Realm::raise(const std::string& key, int level, std::string& error) {
     return true;
 }
 
+bool Realm::learn(const std::string& key, const std::string& kind, const std::string& what, int against, std::string& error) {
+    auto it = records_.find(key);
+    if (it == records_.end()) { error = "Personnage inconnu"; return false; }
+    if (!library.growth.knows(kind) || what.empty()) { error = "Fait inconnu"; return false; }
+    grow(it->second, kind, what, against);
+    return true;
+}
+
+// Le niveau suit les points. Un corps en plein geste garde ses forces d'avant jusqu'à la fin du geste.
+void Realm::grow(Record& r, const std::string& kind, const std::string& what, int against) {
+    const int64_t before = r.growth.points;
+    const int reached = library.growth.earn(r.growth, r.level, kind, what, against, epoch + now());
+    if (r.growth.points != before) ++r.revision;
+    std::string error;
+    if (reached <= r.level || !raise(r.key, reached, error)) return;
+    const Body* b = body(r.online);
+    if (!b) return;
+    Note& n = note("level", *b);
+    n.what = r.class_id;
+    n.amount = reached;
+}
+
 const Body* Realm::body(Id id) const { auto it = bodies_.find(id); return it == bodies_.end() ? nullptr : &it->second; }
 const Hero* Realm::hero(Id id) const { auto it = heroes_.find(id); return it == heroes_.end() ? nullptr : &it->second; }
 const Beast* Realm::beast(Id id) const { auto it = beasts_.find(id); return it == beasts_.end() ? nullptr : &it->second; }
@@ -1065,7 +1087,10 @@ void Realm::fallen(int uid) {
         Loot loot;
         std::string error;
         const bool won = loot_.claim("w:" + std::to_string(id), record.bag(), beast.creature, record.class_id, beast.loot_mult, loot, error, beast.gold_mult);
-        if (won) hunted(record, loot);
+        if (won) {
+            hunted(record, loot);
+            grow(record, "creature", beast.creature, lair.camp.level ? lair.camp.level : library.creatures.at(beast.creature).level);
+        }
         if (won && (loot.gold > 0 || !loot.items.empty())) {
             left.shares[key] = loot;
             ++record.revision;
@@ -1532,7 +1557,7 @@ void Realm::lives() {
             r.ward.clear();
             row.second.stale = true;
         }
-        if (row.second.stale && !u->acting) {
+        if (row.second.stale && !u->acting && !u->landing) {  // en plein bond aussi, le geste attend encore son coup
             Stats stats;
             std::string error;
             row.second.stale = false;
@@ -1664,7 +1689,7 @@ bool Realm::progress(Record& record, const std::string quest, const std::string 
     gain.gold = next.gold - record.story.gold;
     for (size_t i = record.story.items.size(); i < next.items.size(); ++i) gain.items.emplace_back(next.items[i], 1);
     if (!deliver(record, gain, "quest", error)) return false;
-    const bool moved = !next.active.count(quest) || next.active[quest].step != step;
+    const bool moved = !next.active.count(quest) || next.active[quest].step != step, finished = next.done.count(quest) && !record.story.done.count(quest);
     record.story = next;
     if (moved) record.touched.erase(quest + "." + step);
     if (next.done.count(quest)) record.served = epoch + now();
@@ -1673,6 +1698,7 @@ bool Realm::progress(Record& record, const std::string quest, const std::string 
         n.what = quest;
         n.flag = moved;
     }
+    if (finished) grow(record, library.story.quest(quest)->mandatory ? "main" : "side", quest);
     return true;
 }
 
