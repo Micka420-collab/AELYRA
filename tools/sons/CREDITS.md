@@ -21,27 +21,69 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « f8_long_pp_u », Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo, https://zenodo.org/records/1193957, licence https://creativecommons.org/licenses/by/4.0/. Sert à : voix/voix1_ou_do4_vibree.wav, voix/voix1_ou_do5_vibree.wav, voix/voix1_ou_fa5_vibree.wav
 - « f8_long_straight_a », Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo, https://zenodo.org/records/1193957, licence https://creativecommons.org/licenses/by/4.0/. Sert à : voix/voix1_a_do4_droite.wav, voix/voix1_a_do5_droite.wav, voix/voix1_a_fa5_droite.wav
 - « f8_long_straight_u », Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo, https://zenodo.org/records/1193957, licence https://creativecommons.org/licenses/by/4.0/. Sert à : voix/voix1_ou_do4_droite.wav, voix/voix1_ou_do5_droite.wav, voix/voix1_ou_fa5_droite.wav
+- « Fire intensified with bellows / Fuego avivado con fuelle », lebosqui, https://freesound.org/s/157735/, licence https://creativecommons.org/licenses/by/4.0/. Sert à : forge/soufflet_souffle_01.wav, forge/soufflet_souffle_02.wav, forge/soufflet_souffle_03.wav, forge/soufflet_souffle_04.wav, forge/soufflet_souffle_05.wav, forge/soufflet_souffle_06.wav, forge/soufflet_aspire_01.wav, forge/soufflet_aspire_02.wav, forge/soufflet_aspire_03.wav, forge/soufflet_aspire_04.wav, forge/soufflet_aspire_05.wav
 
 ## Crédit de courtoisie, CC0 1.0
 
-- « Fabric Flap.wav », akennedybrewer, https://freesound.org/s/389170/. Sert à : effets/cape_06.wav
+- « Fabric Flap.wav », akennedybrewer, https://freesound.org/s/389170/. Sert à : effets/cape_06.wav, interface/etoffe_claque_03.wav
+- « wooden door creak10 », Alpaca_Audio, https://freesound.org/s/806581/. Sert à : craquements/porte_grince_05.wav
+- « wooden door creak2 », Alpaca_Audio, https://freesound.org/s/806582/. Sert à : craquements/porte_grince_01.wav
+- « wooden door creak7 », Alpaca_Audio, https://freesound.org/s/806586/. Sert à : craquements/porte_grince_03.wav
+- « wooden door creak8 », Alpaca_Audio, https://freesound.org/s/806587/. Sert à : craquements/porte_grince_04.wav
+- « wooden door creak9 », Alpaca_Audio, https://freesound.org/s/806584/. Sert à : craquements/porte_grince_02.wav
+- « coins - in cloth 01.wav », Anthousai, https://freesound.org/s/336575/. Sert à : interface/pieces_etouffees_01.wav
+- « coins - in cloth 02.wav », Anthousai, https://freesound.org/s/336574/. Sert à : interface/pieces_etouffees_02.wav
+- « coins - in cloth 03.wav », Anthousai, https://freesound.org/s/336573/. Sert à : interface/pieces_etouffees_03.wav
+- « coins - in cloth 04.wav », Anthousai, https://freesound.org/s/336572/. Sert à : interface/pieces_etouffees_04.wav
+- « coins - in cloth 05.wav », Anthousai, https://freesound.org/s/336579/. Sert à : interface/pieces_etouffees_05.wav
+- « coins - in cloth 06.wav », Anthousai, https://freesound.org/s/336578/. Sert à : interface/pieces_etouffees_06.wav
+- « coins - in cloth 07.wav », Anthousai, https://freesound.org/s/336577/. Sert à : interface/pieces_etouffees_07.wav
+- « coins - in cloth 08.wav », Anthousai, https://freesound.org/s/336576/. Sert à : interface/pieces_etouffees_08.wav
+- « coins - in cloth 09.wav », Anthousai, https://freesound.org/s/336580/. Sert à : interface/pieces_etouffees_09.wav
 - « footsteps - gravel 01.wav », Anthousai, https://freesound.org/s/398778/. Sert à : port/S_Astra_Pas_Terre_07.wav, port/S_Astra_Pas_Terre_08.wav, port/S_Astra_Pas_Terre_09.wav, port/S_Astra_Pas_Terre_10.wav, scenes/pas_gravier_01.wav, scenes/pas_gravier_02.wav, scenes/pas_gravier_03.wav, scenes/pas_gravier_04.wav
+- « hit - wooden 01.wav », Anthousai, https://freesound.org/s/406273/. Sert à : interface/bois_pose_01.wav
+- « hit - wooden 02.wav », Anthousai, https://freesound.org/s/406272/. Sert à : interface/bois_pose_02.wav
+- « hit - wooden 03.wav », Anthousai, https://freesound.org/s/406271/. Sert à : interface/bois_pose_03.wav
+- « hit - wooden 04.wav », Anthousai, https://freesound.org/s/406270/. Sert à : interface/bois_pose_04.wav
+- « hit - wooden 05.wav », Anthousai, https://freesound.org/s/406277/. Sert à : interface/bois_pose_05.wav
+- « hit - wooden 06.wav », Anthousai, https://freesound.org/s/406276/. Sert à : interface/bois_pose_06.wav
+- « hit - wooden 07.wav », Anthousai, https://freesound.org/s/406275/. Sert à : interface/bois_pose_07.wav
+- « hit - wooden 08.wav », Anthousai, https://freesound.org/s/406274/. Sert à : interface/bois_pose_08.wav
+- « hit - wooden 09.wav », Anthousai, https://freesound.org/s/406278/. Sert à : interface/bois_pose_09.wav
+- « keys 01.wav », Anthousai, https://freesound.org/s/336198/. Sert à : interface/cles_01.wav
+- « keys 02.wav », Anthousai, https://freesound.org/s/336197/. Sert à : interface/cles_02.wav
+- « keys 03.wav », Anthousai, https://freesound.org/s/336196/. Sert à : interface/cles_03.wav
+- « keys 04.wav », Anthousai, https://freesound.org/s/336195/. Sert à : interface/cles_04.wav
+- « keys 05.wav », Anthousai, https://freesound.org/s/336202/. Sert à : interface/cles_05.wav
+- « keys 06.wav », Anthousai, https://freesound.org/s/336201/. Sert à : interface/cles_06.wav
+- « keys 07.wav », Anthousai, https://freesound.org/s/336200/. Sert à : interface/cles_07.wav
+- « keys 08.wav », Anthousai, https://freesound.org/s/336199/. Sert à : interface/cles_08.wav
+- « keys 09.wav », Anthousai, https://freesound.org/s/336204/. Sert à : interface/cles_09.wav
+- « keys 10.wav », Anthousai, https://freesound.org/s/336203/. Sert à : interface/cles_10.wav
 - « water drop 1.aif », beskhu, https://freesound.org/s/273870/. Sert à : port/S_Astra_Goutte_09.wav
 - « water drop 2.aif », beskhu, https://freesound.org/s/273869/. Sert à : port/S_Astra_Goutte_10.wav
 - « Small Gong_Soft Hit_RAW », cabled_mess, https://freesound.org/s/369428/. Sert à : effets/bronze_03.wav
 - « creaky hinge on the USS North Carolina », ChrisReierson, https://freesound.org/s/433749/. Sert à : port/S_Astra_Lanterne_01.wav
 - « Wood Crack 4 », corkscr3w, https://freesound.org/s/183451/. Sert à : effets/bois_tord_01.wav
 - « Wood Crack 5 », corkscr3w, https://freesound.org/s/183450/. Sert à : effets/bois_tord_02.wav
+- « tree_creak_06.wav », Department64, https://freesound.org/s/95264/. Sert à : craquements/arbre_01.wav
 - « Human jumping down to gravel w/ impact », DeqstersLab, https://freesound.org/s/819656/. Sert à : port/S_Astra_Reception_Terre_01.wav
 - « EQUIPRec-Blue Snowball Microphone, CU_Luminar Outdoor Lantern, Lift Open, Close_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/813358/. Sert à : port/S_Astra_Lanterne_01.wav, port/S_Astra_Lanterne_02.wav, port/S_Astra_Lanterne_03.wav, port/S_Astra_Lanterne_04.wav, port/S_Astra_Lanterne_05.wav, port/S_Astra_Lanterne_06.wav, port/S_Astra_Lanterne_07.wav, port/S_Astra_Lanterne_08.wav
+- « FOLYProp_Money Bag, Drop, Pick Up, Shaking_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/807645/. Sert à : interface/bourse_prise_01.wav, interface/bourse_prise_02.wav, interface/bourse_prise_03.wav, interface/bourse_prise_04.wav, interface/bourse_prise_05.wav, interface/bourse_prise_06.wav, interface/bourse_posee_01.wav, interface/bourse_posee_02.wav, interface/bourse_posee_03.wav, interface/bourse_posee_04.wav, interface/bourse_posee_05.wav, interface/bourse_posee_06.wav, interface/bourse_secouee_01.wav, interface/bourse_secouee_02.wav, interface/bourse_secouee_03.wav
+- « GAMEMisc-Blue Snowball Microphone, CU_Dice Rolls On Wooden Surface_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/808134/. Sert à : interface/des_06.wav
+- « SWSH-Samsung Galaxy Smartphone, MCU_Cloth, Swoosh_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/817062/. Sert à : interface/etoffe_claque_01.wav, interface/etoffe_claque_02.wav
 - « Arrows Fly By.mp3 », DigPro120, https://freesound.org/s/394004/. Sert à : effets/fleche_passe_01.wav, effets/fleche_passe_02.wav
 - « arrow hitting target.wav », dleigh, https://freesound.org/s/321129/. Sert à : effets/fleche_touche_03.wav
+- « Old Heavy Parchment.wav », Dredile, https://freesound.org/s/112579/. Sert à : interface/parchemin_01.wav, interface/parchemin_02.wav, interface/parchemin_03.wav, interface/parchemin_04.wav, interface/parchemin_05.wav, interface/parchemin_06.wav, interface/parchemin_07.wav
+- « Anvil - Lokomo 125 kg - Hammer on 16mm steel 1 time », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/enclume_nue_02.wav
+- « Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/enclume_nue_03.wav
 - « Anvil - Lokomo 125 kg - Hammer on 6mm steel 1 time », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : effets/enclume_03.wav
 - « Anvil - Lokomo A 100 kg - Hammer on back 1 time and bright », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : effets/enclume_01.wav
 - « Anvil - Lokomo A 100 kg - Hammer on horn 1 time », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : effets/enclume_02.wav
 - « Steel - Angle iron drop big », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : effets/armure_chute_04.wav
 - « Steel - Angle iron drop small », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : effets/armure_chute_03.wav
 - « Steel - Combination drop short », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : effets/armure_chute_02.wav
+- « Steel - Drop to forge », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/fer_au_feu_01.wav
 - « Wood - Chopping 4 », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : effets/bois_fend_01.wav, effets/bois_fend_02.wav, effets/bois_fend_03.wav, effets/bois_fend_04.wav
 - « RippingCloth1.wav », FrogPrince79 (aujourd'hui klangkonserve), https://freesound.org/s/172625/. Sert à : effets/etoffe_dechire_05.wav, effets/etoffe_dechire_06.wav
 - « RippingCloth3.wav », FrogPrince79 (aujourd'hui klangkonserve), https://freesound.org/s/172623/. Sert à : effets/etoffe_dechire_03.wav
@@ -49,28 +91,67 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « RippingCloth5.wav », FrogPrince79 (aujourd'hui klangkonserve), https://freesound.org/s/172629/. Sert à : effets/etoffe_dechire_02.wav
 - « RippingCloth7.wav », FrogPrince79 (aujourd'hui klangkonserve), https://freesound.org/s/172627/. Sert à : effets/etoffe_dechire_04.wav
 - « Knife throw.mp3 », Gingie, https://freesound.org/s/181679/. Sert à : effets/fleche_touche_06.wav
+- « UIMvmt_Equip Item, Weapon or Armor, Metallic Selection x4 », harrisonlace, https://freesound.org/s/829499/. Sert à : interface/equiper_metal_01.wav, interface/equiper_metal_02.wav, interface/equiper_metal_03.wav, interface/equiper_metal_04.wav
+- « Creaking Stool », izzylikesnoise, https://freesound.org/s/824667/. Sert à : craquements/tension_01.wav, craquements/tension_02.wav, craquements/tension_03.wav, craquements/tension_04.wav, craquements/tension_05.wav
+- « leather_belt », j1987, https://freesound.org/s/829198/. Sert à : interface/cuir_pose_01.wav, interface/cuir_pose_02.wav, interface/cuir_pose_03.wav, interface/cuir_pose_04.wav, interface/cuir_pose_05.wav, interface/cuir_pose_06.wav, interface/cuir_pose_07.wav, interface/cuir_pose_08.wav, interface/cuir_pris_01.wav, interface/cuir_pris_02.wav
 - « gate_1.wav », jaava73, https://freesound.org/s/54269/. Sert à : port/S_Astra_Lanterne_06.wav
+- « book pages », joliestarr, https://freesound.org/s/827488/. Sert à : interface/page_07.wav
+- « Paper Crinkle », josepharaoh99, https://freesound.org/s/371897/. Sert à : interface/papier_01.wav
+- « Coin Dropped », kermite607, https://freesound.org/s/368203/. Sert à : interface/piece_gagnee_07.wav
 - « Landing_Forest_1.wav », KieranKeegan, https://freesound.org/s/422751/. Sert à : port/S_Astra_Reception_Terre_02.wav
 - « Whoosh #1 », Kinoton, https://freesound.org/s/427823/. Sert à : effets/souffle_05.wav
+- « Rolling 4 dice wooden floor », Kollim, https://freesound.org/s/832754/. Sert à : interface/des_05.wav
+- « Rolling die », Kollim, https://freesound.org/s/829639/. Sert à : interface/des_01.wav, interface/des_02.wav, interface/des_03.wav, interface/des_04.wav
 - « Knife throw 1.aif », kylepyke, https://freesound.org/s/196562/. Sert à : effets/fleche_touche_04.wav
+- « Money Pickup 2 », LeMudCrab, https://freesound.org/s/163452/. Sert à : interface/piece_gagnee_06.wav
 - « Two thumps », Mafon2, https://freesound.org/s/203086/. Sert à : port/S_Astra_Reception_Pierre_01.wav, port/S_Astra_Reception_Pierre_02.wav, port/S_Astra_Reception_Pierre_03.wav, port/S_Astra_Reception_Bois_01.wav, port/S_Astra_Reception_Bois_02.wav, port/S_Astra_Reception_Bois_03.wav, port/S_Astra_Reception_Terre_03.wav
 - « CompoundBow_CloseTarget.wav », MHockett, https://freesound.org/s/249160/. Sert à : effets/arc_lache_04.wav, effets/fleche_touche_01.wav
+- « creeks.wav », Mihacappy, https://freesound.org/s/826144/. Sert à : craquements/craquement_charpente_01.wav, craquements/craquement_charpente_02.wav, craquements/craquement_charpente_03.wav, craquements/craquement_charpente_04.wav, craquements/craquement_charpente_05.wav
 - « Footsteps_6_Dirt_shoe.wav », monte32, https://freesound.org/s/353799/. Sert à : port/S_Astra_Pas_Terre_01.wav, port/S_Astra_Pas_Terre_02.wav, port/S_Astra_Pas_Terre_03.wav, port/S_Astra_Pas_Terre_04.wav, port/S_Astra_Pas_Terre_05.wav, port/S_Astra_Pas_Terre_06.wav, scenes/pas_terre_01.wav, scenes/pas_terre_02.wav, scenes/pas_terre_03.wav, scenes/pas_terre_04.wav
 - « CLOTHFlp-Blue Snowball Microphone, CU_Flag, Large, Flapping_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Cloth. Sert à : effets/cape_01.wav, effets/cape_02.wav, effets/cape_03.wav, effets/cape_04.wav, effets/cape_05.wav
+- « DRWRWood-Samsung Galaxy Smartphone_Drawer, Antique, Open, Close_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Drawers. Sert à : interface/tiroir_ouvre_01.wav, interface/tiroir_ouvre_02.wav, interface/tiroir_ferme_01.wav, interface/tiroir_ferme_02.wav
 - « HMNBrth-Blue Snowball Microphone, CU_Sigh_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Human. Sert à : scenes/souffle_soupir_01.wav
 - « HMNBrth-Blue Snowball Microphone_Breathing, Deep, Inhale, Exhale_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Human. Sert à : scenes/souffle_inspire_01.wav, scenes/souffle_expire_01.wav
+- « OBJBook-Blue Snowball Microphone_Book, Page, Turn 01_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Objects. Sert à : interface/page_01.wav
+- « OBJBook-Blue Snowball Microphone_Book, Page, Turn 02_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Objects. Sert à : interface/page_02.wav
+- « OBJBook-Blue Snowball Microphone_Book, Page, Turn 05_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Objects. Sert à : interface/page_03.wav
+- « OBJBook-Blue Snowball Microphone_Book, Page, Turn 06_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Objects. Sert à : interface/page_04.wav
+- « OBJWrite-Blue Snowball Microphone, MCU_Quill, Pen, Writing_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Objects. Sert à : interface/plume_01.wav, interface/plume_02.wav, interface/plume_03.wav
 - « SWSH-Blue Snowball Microphone, CU_Stick, Small, Swishes, X4_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Swooshes. Sert à : effets/fleche_passe_04.wav
 - « SWSH-Blue Snowball Microphone, CU_Swishes, Big, Low_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Swooshes. Sert à : effets/souffle_01.wav, effets/souffle_02.wav, effets/souffle_03.wav
 - « SWSH-Blue Snowball Microphone, MCU_Swishes, Medium Low_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Swooshes. Sert à : effets/souffle_06.wav, effets/souffle_07.wav, effets/souffle_08.wav
+- « WOODImpt-Blue Snowball Microphone, CU_Small Pile of Twigs, Drop to Floor_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Wood. Sert à : interface/petit_bois_tombe_01.wav
+- « WOODImpt-CU_Sticks, Small, Dropping_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Wood. Sert à : interface/petit_bois_tombe_02.wav
 - « knife stabs.wav », nicktermer, https://freesound.org/s/259559/. Sert à : effets/fleche_touche_05.wav
+- « PageTurn », NicolasLikesThisWebsite496, https://freesound.org/s/811255/. Sert à : interface/page_06.wav
 - « Stone dropping to ground_northern87 », northern87, https://freesound.org/s/369981/. Sert à : effets/pierre_chute_01.wav, effets/pierre_chute_02.wav, effets/pierre_chute_03.wav, effets/pierre_chute_04.wav, effets/pierre_chute_05.wav, effets/pierre_chute_06.wav, effets/pierre_chute_07.wav, effets/pierre_chute_08.wav, effets/roche_casse_01.wav, effets/roche_casse_02.wav, effets/roche_casse_03.wav, effets/grave_04.wav
+- « Foley_Creak_Wood_Floor_Sequence_Stereo », Nox_Sound, https://freesound.org/s/822745/. Sert à : craquements/craquement_bois_01.wav, craquements/craquement_bois_02.wav, craquements/craquement_bois_03.wav, craquements/craquement_bois_04.wav, craquements/craquement_bois_05.wav, craquements/craquement_bois_06.wav, craquements/craquement_bois_07.wav
+- « Paper Page Flip », OnlyOz, https://freesound.org/s/828802/. Sert à : interface/page_05.wav
 - « swing.mp3 », orangesheepdog, https://freesound.org/s/367182/. Sert à : effets/souffle_04.wav
 - « WATR_DRIPPING FAUCET », Patricio_San, https://freesound.org/s/807590/. Sert à : port/S_Astra_Goutte_01.wav, port/S_Astra_Goutte_02.wav, port/S_Astra_Goutte_03.wav, port/S_Astra_Goutte_04.wav, port/S_Astra_Goutte_05.wav, port/S_Astra_Goutte_06.wav, port/S_Astra_Goutte_07.wav, port/S_Astra_Goutte_08.wav
 - « Gong1.wav », pfeifferc, https://freesound.org/s/71507/. Sert à : effets/bronze_02.wav
+- « Money Collect 1 », Pogmog, https://freesound.org/s/393777/. Sert à : interface/piece_gagnee_01.wav
+- « Money Collect 2 », Pogmog, https://freesound.org/s/393911/. Sert à : interface/piece_gagnee_05.wav
+- « Money Collect 3 », Pogmog, https://freesound.org/s/393910/. Sert à : interface/piece_gagnee_04.wav
+- « Money Collect 4 », Pogmog, https://freesound.org/s/393909/. Sert à : interface/piece_gagnee_03.wav
+- « Money Collect 5 », Pogmog, https://freesound.org/s/393908/. Sert à : interface/piece_gagnee_02.wav
+- « Creaking Floorboards », qubodup, https://freesound.org/s/802573/. Sert à : craquements/craquement_plancher_01.wav
+- « Creaking Floorboards 02 », qubodup, https://freesound.org/s/802574/. Sert à : craquements/craquement_plancher_02.wav
+- « Creaking Floorboards 03 », qubodup, https://freesound.org/s/802575/. Sert à : craquements/craquement_plancher_03.wav
+- « Creaking Floorboards 05 », qubodup, https://freesound.org/s/802577/. Sert à : craquements/craquement_plancher_04.wav
+- « Creaking Floorboards 08 », qubodup, https://freesound.org/s/802580/. Sert à : craquements/craquement_plancher_05.wav
+- « Creaking Floorboards 10 », qubodup, https://freesound.org/s/802582/. Sert à : craquements/craquement_plancher_06.wav
+- « Creaking Floorboards 12 », qubodup, https://freesound.org/s/802594/. Sert à : craquements/craquement_plancher_07.wav
 - « Creaking Floorboards 13 Long Slow », qubodup, https://freesound.org/s/802595/. Sert à : port/S_Astra_Bois_Corde_01.wav
+- « Creaking Floorboards 14 », qubodup, https://freesound.org/s/802596/. Sert à : craquements/craquement_plancher_08.wav
+- « Creaking Floorboards 15 », qubodup, https://freesound.org/s/802597/. Sert à : craquements/craquement_plancher_09.wav
+- « Creaking Floorboards 16 », qubodup, https://freesound.org/s/802598/. Sert à : craquements/craquement_plancher_10.wav
+- « Creaking Floorboards 17 Quick Fast Swift », qubodup, https://freesound.org/s/802599/. Sert à : craquements/craquement_plancher_11.wav
+- « newspaper_open_point.wav », rambler52, https://freesound.org/s/332112/. Sert à : interface/papier_02.wav
 - « Rusty Gate », RICHERlandTV, https://freesound.org/s/824572/. Sert à : port/S_Astra_Lanterne_04.wav, port/S_Astra_Lanterne_05.wav
-- « CHAIR,_WOODEN_SQUEAKS2.wav », rightpurdy, https://freesound.org/s/159645/. Sert à : effets/bois_tord_03.wav
-- « Leather.wav », romulofs, https://freesound.org/s/127555/. Sert à : effets/cuir_tord_04.wav
+- « CHAIR,_WOODEN_SQUEAKS2.wav », rightpurdy, https://freesound.org/s/159645/. Sert à : craquements/chaise_grince_01.wav, craquements/chaise_grince_02.wav, craquements/chaise_grince_03.wav, effets/bois_tord_03.wav
+- « Leather.wav », romulofs, https://freesound.org/s/127555/. Sert à : effets/cuir_tord_04.wav, interface/cuir_craque_01.wav, interface/cuir_craque_02.wav, interface/cuir_craque_03.wav, interface/cuir_craque_04.wav, interface/cuir_craque_05.wav
+- « Ruffling Clothing Foley », rosshutton, https://freesound.org/s/806646/. Sert à : interface/tissu_01.wav, interface/tissu_02.wav, interface/tissu_03.wav, interface/tissu_04.wav, interface/tissu_05.wav, interface/tissu_06.wav, interface/tissu_07.wav, interface/tissu_08.wav
 - « chain drop », satanicupsman, https://freesound.org/s/147589/. Sert à : effets/maille_01.wav, effets/maille_02.wav, effets/maille_03.wav, effets/maille_04.wav, effets/maille_05.wav, effets/maille_06.wav
 - « Arrow  Loose.wav », saturdaysoundguy, https://freesound.org/s/394185/. Sert à : effets/arc_lache_02.wav, effets/fleche_touche_02.wav
 - « Arrow Loose and Flyby », saturdaysoundguy, https://freesound.org/s/394180/. Sert à : effets/arc_lache_03.wav
@@ -88,8 +169,18 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « Large creaky door », Throndronis, https://freesound.org/s/799523/. Sert à : port/S_Astra_Bois_Corde_08.wav
 - « TubeSqueak03_NTG3.wav », uwesoundboiz, https://freesound.org/s/109825/. Sert à : port/S_Astra_Lanterne_07.wav
 - « TubeSqueak04_NTG3.wav », uwesoundboiz, https://freesound.org/s/109826/. Sert à : port/S_Astra_Lanterne_08.wav
+- « Anvil : Anvil_Hit1_v1_rr1_Mid », Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409. Sert à : forge/enclume_doux_01.wav
+- « Anvil : Anvil_Hit1_v2_rr1_Mid », Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409. Sert à : forge/enclume_moyen_01.wav
+- « Anvil : Anvil_Hit1_v3_rr1_Mid », Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409. Sert à : forge/enclume_fort_01.wav
+- « Anvil : Anvil_Hit2_v1_rr1_Mid », Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409. Sert à : forge/enclume_doux_02.wav
+- « Anvil : Anvil_Hit2_v2_rr1_Mid », Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409. Sert à : forge/enclume_moyen_02.wav
+- « Anvil : Anvil_Hit2_v3_rr1_Mid », Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409. Sert à : forge/enclume_fort_02.wav
+- « Anvil : Anvil_Hit3_v1_rr1_Mid », Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409. Sert à : forge/enclume_doux_03.wav
+- « Anvil : Anvil_Hit3_v2_rr1_Mid », Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409. Sert à : forge/enclume_moyen_03.wav
+- « Anvil : Anvil_Hit3_v3_rr1_Mid », Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409. Sert à : forge/enclume_fort_03.wav
 - « Instrument_gong_soft.aif », vrodge, https://freesound.org/s/119545/. Sert à : effets/bronze_01.wav
 - « Harness Armour straps - Baldric or military equipment », Vrymaa, https://freesound.org/s/805470/. Sert à : port/S_Astra_Pas_Armure_01.wav, port/S_Astra_Pas_Armure_02.wav, port/S_Astra_Pas_Armure_03.wav, port/S_Astra_Pas_Armure_04.wav, port/S_Astra_Pas_Armure_05.wav, port/S_Astra_Pas_Armure_06.wav, port/S_Astra_Pas_Armure_07.wav, port/S_Astra_Pas_Armure_08.wav, port/S_Astra_Pas_Armure_09.wav, port/S_Astra_Pas_Armure_10.wav
+- « The creaking of pine trees in the wind », Walking.With.Microphones, https://freesound.org/s/798280/. Sert à : craquements/arbre_02.wav, craquements/arbre_03.wav
 - « Running », WarcakeStudios, https://freesound.org/s/173596/. Sert à : port/S_Astra_Pas_Mouille_01.wav, port/S_Astra_Pas_Mouille_02.wav, port/S_Astra_Pas_Mouille_03.wav, port/S_Astra_Pas_Mouille_04.wav, port/S_Astra_Pas_Mouille_05.wav, port/S_Astra_Pas_Mouille_06.wav, port/S_Astra_Pas_Mouille_07.wav, port/S_Astra_Pas_Mouille_08.wav, port/S_Astra_Pas_Mouille_09.wav, port/S_Astra_Pas_Mouille_10.wav
 
 ## Crédit de courtoisie, domaine public (Public Domain Mark 1.0)
@@ -109,8 +200,18 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « Burning Laurel Leaves, Bredenbury, Herefordshire, UK - Bonfire », david.j.pitt, https://archive.org/details/aporee_52843_60375. Sert à : ambiances/feu_grand.wav
 - « Troon, Camborne, Cornwall TR14, UK - Howling Wind », djake, https://archive.org/details/aporee_30717_35328. Sert à : ambiances/vent_hurlant.wav
 - « CWR7+C2 Lone Pine, CA, USA - Aspen and Cottonwood Trees Blowing in Wind », dlee, https://archive.org/details/aporee_58287_66859. Sert à : ambiances/feuillages_01.wav
+- « Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time v2 », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/enclume_nue_04.wav
+- « Anvil - Lokomo A 100 kg - Forging extremely hot steel 4 times », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/marteau_blanc_01.wav, forge/marteau_blanc_02.wav, forge/marteau_blanc_03.wav, forge/marteau_blanc_04.wav
+- « Anvil - Lokomo A 100 kg - Forging hot steel 4 times », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/marteau_rouge_01.wav, forge/marteau_rouge_02.wav, forge/marteau_rouge_03.wav, forge/marteau_rouge_04.wav
+- « Anvil - Lokomo A 100 kg - Forging very hot steel 4 times », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/marteau_jaune_01.wav, forge/marteau_jaune_02.wav, forge/marteau_jaune_03.wav, forge/marteau_jaune_04.wav
+- « Anvil - Lokomo A 100 kg - Hammer on back 1 time », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/enclume_nue_01.wav
+- « Chain pulley 750kg - Pulled up and down 4 », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/palan_01.wav, forge/palan_02.wav, forge/palan_03.wav, forge/palan_04.wav, forge/palan_05.wav, forge/palan_06.wav
+- « Forge - Adding coal », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/charbon_01.wav
+- « Forge - Coal burning », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/foyer_forge_01.wav
+- « Leg vise - Turn fast », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/etau_01.wav
+- « Leg vise - Turn slow », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/etau_02.wav
 - « Steel - Combination drop », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : effets/armure_chute_01.wav
-- « Steel - Hot steel into water », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : effets/trempe_01.wav, effets/trempe_02.wav
+- « Steel - Hot steel into water », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : effets/trempe_01.wav, effets/trempe_02.wav, forge/trempe_entiere_01.wav
 - « Molo Eugenio Guidotti, Viareggio, Versilia, Lucca, Toscana, 55049, Italia - Sartiame e drizze », florian.dangelo11, https://archive.org/details/aporee_67739_78414. Sert à : ambiances/vent_cordages.wav, port/S_Astra_Greement.wav
 - « Sveio, Norwegen - Norway, Sveio, stone quarry », Frank Schulte, https://archive.org/details/aporee_14776_17234. Sert à : effets/roche_casse_07.wav, effets/roche_casse_08.wav
 - « Muhlenberg College Hillel, 2400 West Chew Street, Allentown, PA 18104, USA - Inside the Liberty Street Tavern », Humberto Garcia, https://archive.org/details/aporee_26430_30520. Sert à : ambiances/foule_taverne.wav
@@ -195,6 +296,10 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 
 - Crédit obligatoire. Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo, https://zenodo.org/records/1193957, CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/ (411 prises)
 
+### Instruments de rue pour la fête du quai (originaux/instruments-de-rue/)
+
+- Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409, CC0-1.0 (118 prises)
+
 ### Forêts, pins, arbres et câbles qui chantent, glace, cerf d'Europe, plongeons (originaux/nature/)
 
 - Crédit obligatoire. « Forest, Labastide-Rouairoux, France - Creaking Trees », Owen Pratt, radio aporee ::: maps, https://archive.org/details/aporee_59012_67726, CC BY 3.0 (extrait, son modifié). Crédit obligatoire. : « Deux arbres appuyés l'un contre l'autre, Labastide-Rouairoux »
@@ -249,6 +354,22 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « Pont des Demoiselles, Toulouse, France - Hearth », c.ruetsch, radio aporee ::: maps, https://archive.org/details/aporee_22213_25786, http://creativecommons.org/publicdomain/mark/1.0/ : « Cœur humain au stéthoscope »
 - « 1 Parking Poste de Secours, 19380 Albussac, France - Albussac grande cascade_ », kaoss012, radio aporee ::: maps, https://archive.org/details/aporee_61406_70626, https://creativecommons.org/publicdomain/mark/1.0/ : « Grande cascade d'Albussac, Corrèze »
 - « Opava, Czech Republic - Walking Stick Piece for John Cage in Opava », milos, radio aporee ::: maps, https://archive.org/details/aporee_14739_17195, http://creativecommons.org/publicdomain/mark/1.0/ : « Promenade avec un bâton de marche autour de la cathédrale d'Opava »
+
+### Alto d'élève et cornemuse, pour la fête du quai (originaux/viele-et-cornemuse/)
+
+- neix, https://freesound.org/s/805512/, CC0-1.0 : « A3 Viola »
+- neix, https://freesound.org/s/805516/, CC0-1.0 : « Ab3 Viola »
+- neix, https://freesound.org/s/805521/, CC0-1.0 : « B4 Viola »
+- neix, https://freesound.org/s/805524/, CC0-1.0 : « Bb3 Viola »
+- neix, https://freesound.org/s/805525/, CC0-1.0 : « Bb4 Viola »
+- neix, https://freesound.org/s/805528/, CC0-1.0 : « C3 Viola »
+- neix, https://freesound.org/s/805534/, CC0-1.0 : « D4 Viola »
+- neix, https://freesound.org/s/805542/, CC0-1.0 : « E4 Viola »
+- neix, https://freesound.org/s/805545/, CC0-1.0 : « Eb3 Viola »
+- neix, https://freesound.org/s/805549/, CC0-1.0 : « F3 Viola »
+- neix, https://freesound.org/s/805550/, CC0-1.0 : « F4 Viola »
+- neix, https://freesound.org/s/805554/, CC0-1.0 : « G4 Viola »
+- maximelucas.leblanc, https://archive.org/details/aporee_48303_54944, PDM-1.0 (12 prises)
 
 ### Bêtes, glace et orage du parc de Yellowstone (originaux/yellowstone/)
 

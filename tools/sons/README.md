@@ -2,7 +2,7 @@
 
 De vrais enregistrements, libres de droits pour un jeu vendu, coupés et contrôlés pour AELYRA. Ce dossier contient les outils, les recettes et la provenance. **Aucun son n'est dans le dépôt** : ils vivent dans le dossier partagé du projet, `sons/`.
 
-État : travail en cours. Les sons sont mesurés et contrôlés par des outils, mais personne ne les a encore écoutés. Aucun ne doit être publié ni déclaré final avant une écoute.
+État : la première livraison est complète, 1 225 sons. Les sons sont mesurés et contrôlés par des outils, mais personne ne les a encore écoutés. Aucun ne doit être publié ni déclaré final avant une écoute.
 
 ## Ce qui est déjà rangé
 
@@ -10,10 +10,13 @@ De vrais enregistrements, libres de droits pour un jeu vendu, coupés et contrô
 |---|---|---|
 | `port` | Pas des héros, harnais, réceptions, eau, brasero, gréement, bois, amarres, lanternes, gouttes, cloche | 106 |
 | `effets` | Matière des effets d'attaque | 99 |
+| `interface` | Pages, parchemin, plume, pièces, bourse, cuir, étoffe, bois posé, dés, clés, armes, tiroirs | 111 |
+| `forge` | Marteau sur fer rouge, jaune et blanc, enclumes, soufflet, trempe, charbon, étau, palan, foyer | 48 |
 | `scenes` | Première scène animée | 41 |
+| `craquements` | Plancher, vieux bois, charpente, porte, chaise, arbre | 39 |
 | `voix` | Notes chantées tenues | 24 |
 | `ambiances` | Boucles d'ambiance | 16 |
-| `originaux` | Prises entières pour la musique : chœur, orchestre, bêtes, orages, chapelle gothique | 599 |
+| `originaux` | Prises entières pour la musique : chœur, orchestre, bêtes, orages, chapelle gothique, instruments de rue, alto, cornemuse | 741 |
 
 `provenance.json` donne pour chaque son ses prises d'origine, leur auteur, leur licence, leur page et le passage utilisé. `CREDITS.md` réunit les crédits, ceux qui sont obligatoires en tête.
 
@@ -41,5 +44,7 @@ python -m unittest discover -s tools/sons/tests -t .
 ```
 
 Les essais fabriquent des sons dont la réponse est connue : niveau de référence de la recommandation UIT-R BS.1770, attaque, raccord des boucles, crédit de chaque prise, refus d'un original modifié. Ils vérifient aussi qu'aucun son n'entre dans le dépôt public et que chaque crédit obligatoire est écrit.
+
+Les fichiers `recettes/ecrire_*.py` écrivent les recettes et les règles de contrôle d'un lot ; les `recettes/lot-*.json`, qui portent des chemins de la machine, restent hors du dépôt.
 
 L'atelier travaille dans `~/.cache/aelyra/atelier-sons`, ou dans le dossier donné par `AELYRA_ATELIER_SONS`.

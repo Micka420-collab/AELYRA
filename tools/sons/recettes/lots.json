@@ -125,5 +125,64 @@
    "S_Astra_Cloche_01 et 02 : une cloche de navire frappée une fois ; 03 : la même, deux coups rapprochés.",
    "Mesurés et contrôlés, pas encore écoutés par une personne."
   ]
+ },
+ {
+  "lot": "forge",
+  "titre": "La forge : marteau, enclume, soufflet, trempe",
+  "pour": "Créer la musique et les ambiances",
+  "catalogues": [
+   "prets/forge.json",
+   "prets/forge-boucle.json"
+  ],
+  "sons": [
+   "prets/forge",
+   "prets/forge-boucle"
+  ],
+  "notes": [
+   "Un geste par fichier, attaque à 3 ms du début. Même niveau perçu dans une famille, crête vraie à -1 dBTP au plus.",
+   "marteau_rouge, marteau_jaune, marteau_blanc : la même barre de fer, de plus en plus chaude, donc de plus en plus molle sous le marteau. Une enclume de 100 kg.",
+   "enclume_nue : fer froid ; le marteau rebondit en 02, 03 et 04. enclume_doux, enclume_moyen, enclume_fort : une autre enclume, qui chante, trois places de frappe par force.",
+   "soufflet : un vrai soufflet à main devant une cheminée. soufflet_aspire puis, une demi-seconde après, soufflet_souffle font un cycle entier. La prise d'air râle un peu. Crédit obligatoire : lebosqui, CC BY 4.0.",
+   "foyer_forge_01 : boucle mono de 20 s, charbon qui brûle, -28 LUFS.",
+   "trempe_entiere_01 : huit secondes, de l'entrée dans l'eau aux dernières bulles ; les versions courtes sont effets/trempe_01 et 02.",
+   "Mesurés et contrôlés, pas encore écoutés par une personne."
+  ]
+ },
+ {
+  "lot": "craquements",
+  "titre": "Craquements de bois, de porte et d’arbre",
+  "pour": "Créer la musique et les ambiances",
+  "catalogues": [
+   "prets/craquements.json"
+  ],
+  "sons": [
+   "prets/craquements"
+  ],
+  "notes": [
+   "Un craquement par fichier, mono, même niveau perçu dans une famille, crête vraie à -1 dBTP au plus. Aucun crédit exigé : tout est CC0.",
+   "craquement_plancher : lames de plancher, une même prise de son. craquement_bois : un vieux plancher, plus grave. chaise_grince : une chaise.",
+   "craquement_charpente : bois lent et sourd, rien au-dessus de 5 kHz dans l'original ; bon pour un mur, une cale ou une pièce voisine.",
+   "tension : un tabouret de bois qui se plaint. Le juge automatique y entend d'abord une corde qui se tend. De vraies cordes d'amarrage : port/S_Astra_Amarre_01 à 08.",
+   "arbre : de vrais troncs pliés par le vent ; le vent a été réduit, il en reste un peu.",
+   "Mesurés et contrôlés, pas encore écoutés par une personne."
+  ]
+ },
+ {
+  "lot": "interface",
+  "titre": "Gestes de l’interface : papier, or, cuir, étoffe, bois, clés",
+  "pour": "Créer la musique et les ambiances",
+  "catalogues": [
+   "prets/interface.json"
+  ],
+  "sons": [
+   "prets/interface"
+  ],
+  "notes": [
+   "Que de vrais objets, pris de près : aucun bip, aucun son de synthèse. Un geste par fichier, même niveau perçu dans une famille, crête vraie à -1 dBTP au plus. Aucun crédit exigé : tout est CC0.",
+   "Carnet, carte et quêtes : page, parchemin, papier, plume. Or : piece_gagnee pour un gain, pieces_etouffees pour la poche, bourse_prise, bourse_secouee, bourse_posee pour une dépense.",
+   "Inventaire : cuir_pris, cuir_pose, cuir_craque, tissu, etoffe_claque, equiper_metal, tiroir_ouvre, tiroir_ferme, cles. Choix dans une liste : bois_pose, neuf prises. Jeux et hasard : des, petit_bois_tombe.",
+   "Le cuir est une ceinture et une chaussure ; le tissu, un gros coton. Les vestes modernes essayées d'abord sonnaient comme du plastique et sont écartées.",
+   "Mesurés et contrôlés, pas encore écoutés par une personne."
+  ]
  }
 ]

@@ -9,8 +9,10 @@ mesure, pas une écoute : elle sert à trier et à trouver les passages propres.
 import json, pathlib, subprocess, sys, zipfile
 import numpy as np
 from ai_edge_litert.interpreter import Interpreter
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from chemins import MODELES
 
-MODELE = pathlib.Path(__file__).resolve().parent.parent / 'modeles/yamnet/yamnet.tflite'
+MODELE = MODELES / 'yamnet/yamnet.tflite'
 CADENCE, FENETRE, PAS = 16000, 15600, 7680
 
 FAMILLES = {

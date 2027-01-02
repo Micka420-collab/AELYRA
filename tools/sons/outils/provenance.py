@@ -1,5 +1,5 @@
 """Rattache chaque fichier brut à sa source : titre, auteur, licence, page, empreinte."""
-import csv, hashlib, json, pathlib, re, sys
+import csv, hashlib, json, pathlib, re, sys, urllib.parse
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from chemins import ATELIER, RECETTES, RESEAU
 
@@ -74,6 +74,9 @@ def provenance(chemin):
         d = json.load(open(RACINE / 'rapports/iowa_perc.json'))[p.name]; page = next((v for k, v in PAGES_IOWA.items() if k in p.name), 'MISfoundobjects1.html')
         r.update(source='iowa', titre=TITRES_IOWA.get(p.stem, f'Objets trouvés 1 : {p.stem}'), auteur='University of Iowa Electronic Music Studios', licence='Permission-Iowa-MIS', licence_url=IOWA + 'MIS.html', page=IOWA + page, fichier_source=d['url_relative'], url=d['url'])
         assert d['sha256'] == sha, 'fichier modifié depuis son téléchargement'
+    elif rel[0] == 'vcsl':   # dossiers rangés comme dans le dépôt d'origine, à la version lue
+        v = '7f9e4b50cf48d03092cbcb8091c77bc67cd81409'; q = '/'.join(rel[1:])
+        r.update(source='vcsl', titre=f'{rel[-2]} : {p.stem}', auteur='Versilian Studios et contributeurs', licence='CC0-1.0', licence_url=CC0, page=f'https://github.com/sgossner/VCSL/tree/{v}', fichier_source=q, url=f'https://github.com/sgossner/VCSL/blob/{v}/{urllib.parse.quote(q)}')
     else:
         raise KeyError(f'source inconnue : {rel[0]}')
     return r

@@ -44,6 +44,7 @@ IOWA = (TEXTES / 'permission-iowa.txt').read_text(encoding='utf-8')
 NPS = (TEXTES / 'domaine-public-nps.txt').read_text(encoding='utf-8')
 def texte(l): return PDM if l == 'PDM-1.0' else NPS if l == 'Domaine-public-NPS' else IOWA if l == 'Permission-Iowa-MIS' else f"{l}\n\n" + (LIC / CODES[l]).read_text(encoding='utf-8')
 NOMS = {'bsd': 'Broad Sound Dataset, BSD35k-CS et BSD10k (sons de Freesound réunis par l\'université Pompeu Fabra), Zenodo 19187100 et 19868804', 'fsd50k': 'FSD50K (sons de Freesound réunis par l\'université Pompeu Fabra), Zenodo 4060432', 'sound-of-work-blacksmith': 'Sound of Work: Blacksmith edition 1, Internet Archive',
+        'vcsl': 'VCSL, Versilian Community Sample Library, github.com/sgossner/VCSL',
         'designers-choice': "Designer's Choice, Nicholas A. Judy, Internet Archive", 'radio-aporee': 'Radio Aporee ::: Maps, Internet Archive', 'vocalset': 'VocalSet, Zenodo 1193957', 'iowa': 'University of Iowa Electronic Music Studios, Musical Instrument Samples', 'nps-yellowstone': 'Sonothèque du parc de Yellowstone, National Park Service'}
 
 CORR = json.loads((RECETTES / 'credits_corriges.json').read_text(encoding='utf-8'))
@@ -86,7 +87,8 @@ def sources(R):
                 f = S[p['source']].setdefault(p['original'], {k: p.get(k) for k in ('titre', 'auteur', 'licence', 'licence_url', 'preuve_cc0', 'page', 'archive', 'url', 'fichier_source', 'date', 'sha256_original') if p.get(k)} | {'sert_a': []})
                 f['sert_a'].append({'fichier': f"{c.parent.name}/{e['fichier']}", 'extrait_s': p.get('extrait_s')})
     for s, F in S.items():
-        d = R / 'sources' / s; H = 0; n = 0
+        d = R / 'sources' / s; H = 0; n = 0; noms = [pathlib.PurePosixPath(o).name for o in F]
+        if len(set(noms)) != len(noms): raise SystemExit(f'{s} : deux originaux portent le même nom, {sorted({x for x in noms if noms.count(x) > 1})}')
         for o, f in sorted(F.items()):
             p = BRUT / o; f['octets'] = p.stat().st_size
             if f['octets'] <= MAX: q = pathlib.PurePosixPath(o).name; n += poser(p, d / 'originaux' / q); H += 1; f['copie'] = f'originaux/{q}'; f['sha256_son'] = sha_son(p)
@@ -95,7 +97,8 @@ def sources(R):
         if s == 'sound-of-work-blacksmith': t += SOW + '\n' + '-' * 60 + '\n\n'
         t += ('\n' + '-' * 60 + '\n\n').join(texte(l) for l in T)
         ecrire(d / 'LICENCE.txt', t); ecrire(d / 'fiches.json', json.dumps(F, ensure_ascii=False, indent=1, sort_keys=True) + '\n')
-        print(f"sources/{s:26} {len(F):3} originaux dont {H} copiés ({n} nouveaux), {T}")
+        seuls = sorted({q.name for q in (d / 'originaux').glob('*')} - set(noms)) if (d / 'originaux').is_dir() else []
+        print(f"sources/{s:26} {len(F):3} originaux dont {H} copiés ({n} nouveaux), {T}" + (f', PLUS UTILISÉS {seuls}' if seuls else ''))
 
 def credits(R):
     """CREDITS.md : une phrase par source, d'abord les crédits obligatoires, puis les crédits de courtoisie."""

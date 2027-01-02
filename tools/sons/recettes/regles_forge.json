@@ -1,0 +1,168 @@
+{
+ "marteau_rouge": {
+  "n": 4,
+  "duree": [
+   0.8,
+   1.8
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 6,
+  "proches": 0.95
+ },
+ "marteau_jaune": {
+  "n": 4,
+  "duree": [
+   0.8,
+   1.8
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 6,
+  "proches": 0.95
+ },
+ "marteau_blanc": {
+  "n": 4,
+  "duree": [
+   0.8,
+   1.8
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 6,
+  "proches": 0.95
+ },
+ "enclume_nue": {
+  "n": 4,
+  "duree": [
+   1.0,
+   2.3
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 6
+ },
+ "enclume_doux": {
+  "n": 3,
+  "duree": [
+   0.5,
+   1.9
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 6
+ },
+ "enclume_moyen": {
+  "n": 3,
+  "duree": [
+   0.5,
+   1.9
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 6
+ },
+ "enclume_fort": {
+  "n": 3,
+  "duree": [
+   0.5,
+   1.9
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 6
+ },
+ "soufflet_souffle": {
+  "n": 6,
+  "duree": [
+   0.5,
+   0.95
+  ],
+  "attendu": [
+   "animal",
+   "moteur"
+  ],
+  "depart_ms": 500
+ },
+ "soufflet_aspire": {
+  "n": 5,
+  "duree": [
+   0.5,
+   0.85
+  ],
+  "attendu": [
+   "animal",
+   "moteur"
+  ],
+  "depart_ms": 500
+ },
+ "trempe_entiere": {
+  "n": 1,
+  "duree": [
+   7.5,
+   9.0
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 6
+ },
+ "charbon": {
+  "n": 1,
+  "duree": [
+   2.0,
+   2.6
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 60
+ },
+ "etau": {
+  "n": 2,
+  "duree": [
+   1.8,
+   2.3
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 60
+ },
+ "palan": {
+  "n": 6,
+  "duree": [
+   0.7,
+   1.1
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 300
+ },
+ "fer_au_feu": {
+  "n": 1,
+  "duree": [
+   0.3,
+   0.45
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 20
+ }
+}

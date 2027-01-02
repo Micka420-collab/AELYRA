@@ -2,6 +2,7 @@
 
 Usage : python -I controler.py <dossier> <regles.json> [rapport.json]
 regles.json : {"famille": {"n": 6, "duree": [min, max], "attendu": ["bois", ...], "depart_ms": 6}}
+proches : ressemblance tolérée entre deux prises (0,8 sans elle) ; plus haute quand le même objet sonne à chaque coup.
 depart_ms : silence toléré avant le geste ; plus long pour un son qui enfle doucement (archet, souffle).
 """
 import collections, itertools, json, pathlib, re, subprocess, sys
@@ -40,7 +41,7 @@ def main():
         if len(F[f]) != r['n']: fautes.append(f"{f} : {len(F[f])} variantes au lieu de {r['n']}")
         for (a, x), (b, y) in itertools.combinations(F[f], 2):
             q = ressemblance(x, y)
-            if q > .8: fautes.append(f'{a} et {b} sont presque le même son ({q:.2f})')
+            if q > r.get('proches', .8): fautes.append(f'{a} et {b} sont presque le même son ({q:.2f})')
     for r in rapport: print(f"{r['nom']:<24} {r['duree']:5.2f} s  crête {r['crete_dbtp']:6.2f}  pic à {r['pic_ms']:4.0f} ms  " + ', '.join(f'{k} {v}' for k, v in r['entendu']) + (f"   << {r['a_verifier']}" if r['a_verifier'] else ''))
     print(len(rapport), 'sons contrôlés,', len(fautes), 'fautes'); [print('  FAUTE', x) for x in fautes]
     if len(sys.argv) > 3: json.dump({'sons': rapport, 'fautes': fautes}, open(sys.argv[3], 'w'), ensure_ascii=False, indent=1)

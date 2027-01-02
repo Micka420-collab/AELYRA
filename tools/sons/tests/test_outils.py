@@ -2,7 +2,7 @@
 
 Dépendances : numpy, scipy, soundfile, soxr. Rien n'est téléchargé.
 """
-import hashlib, json, os, pathlib, struct, subprocess, sys, tempfile, unittest
+import contextlib, hashlib, io, json, os, pathlib, re, struct, subprocess, sys, tempfile, unittest
 
 import numpy as np
 import soundfile as sf
@@ -172,6 +172,18 @@ class Rangement(unittest.TestCase):
     def test_un_dossier_oublie_arrete_le_rangement(self):
         with self.assertRaises(ValueError): ranger.ranger(self.lot(catalogues=['porte-catalogue.json'] * 2), self.R)
 
+    def test_une_source_qui_ne_sert_plus_est_nommee(self):
+        ranger.ranger(self.lot(), self.R); ranger.sources(self.R)
+        (self.R / 'sources/bsd/originaux/999.wav').write_bytes(b'reste')
+        with contextlib.redirect_stdout(io.StringIO()) as dit: ranger.sources(self.R)
+        self.assertIn("PLUS UTILISÉS ['999.wav']", dit.getvalue())
+
+    def test_deux_sources_du_meme_nom_arretent_tout(self):
+        ranger.ranger(self.lot(), self.R); c = self.R / 'port' / 'catalogue.json'
+        d = json.loads(c.read_text(encoding='utf-8')); d['sons'][0]['couches'][1]['original'] = 'bsd/ailleurs/301.wav'
+        c.write_text(json.dumps(d), encoding='utf-8')
+        with self.assertRaises(SystemExit): ranger.sources(self.R)
+
     def test_le_sceau_voit_un_son_change(self):
         ranger.ranger(self.lot(), self.R)
         self.assertEqual(lancer('sceller.py', self.R).returncode, 0)
@@ -200,6 +212,16 @@ class Licences(unittest.TestCase):
             with self.subTest(adresse=u):
                 self.assertIsNone(prendre.licence(u))
                 with self.assertRaises(ValueError): provenance.identifiant(u)
+
+    def test_chaque_source_connue_a_son_nom_et_son_texte(self):
+        """Une source ajoutée à provenance.py sans son nom dans ranger.py arrêtait le rangement au milieu."""
+        connues = set(re.findall(r"source='([a-z0-9-]+)'", (OUTILS / 'provenance.py').read_text(encoding='utf-8')))
+        self.assertGreaterEqual(len(connues), 7); self.assertEqual(set(), connues - set(ranger.NOMS))
+
+    def test_l_ecoute_automatique_lit_ses_modeles_dans_l_atelier(self):
+        """Rien de lourd à côté du code : les modèles et les originaux vivent dans l'atelier, hors du dépôt."""
+        for p in sorted(OUTILS.glob('*.py')):
+            if p.name != 'chemins.py': self.assertNotRegex(p.read_text(encoding='utf-8'), r"__file__\).*'(modeles|brut|rapports|reseau)", p.name)
 
     def test_un_nom_distant_ne_sort_pas_de_son_dossier(self):
         for n in ('../../etc/passwd', '/etc/passwd', '..', 'a/../../b.wav', 'é è.wav'):
