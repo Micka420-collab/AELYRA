@@ -213,6 +213,15 @@
    "traitement": "extrait 75,6-84,2 s, coupe-bas 28 Hz, coupe-haut 1 kHz, fondus, vitesse 0.794 (−4 demi-tons)",
    "lue_le": "2026-12-30"
   },
+  "sons/effets/arc_lache_01.wav": {
+   "titre": "Longbow Release 1.wav",
+   "auteur": "saturdaysoundguy",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/394178/",
+   "sha256_original": "03a2b8e2e2482bdca08f787b854b22b4ce3826b0dee3870f33b55c121da0e835",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 60 Hz, souffle réduit de 8 dB au plus, fondus 1 et 90 ms"
+  },
   "sons/effets/armure_chute_01.wav": {
    "titre": "Steel - Combination drop",
    "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
@@ -249,6 +258,24 @@
    "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms",
    "lue_le": "2026-12-30"
   },
+  "sons/effets/bois_fend_01.wav": {
+   "titre": "Wood - Chopping 4",
+   "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
+   "licence": "CC0-1.0",
+   "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "sha256_original": "261146948e90f287b0732fae1199db6b7fb59d297a68be61ae46ad9d41558fa2",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 35 Hz, fondus 1 et 70 ms"
+  },
+  "sons/effets/bois_tord_02.wav": {
+   "titre": "Wood Crack 5",
+   "auteur": "corkscr3w",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/183450/",
+   "sha256_original": "83d7490810dbfd84af74812050bf1678b44c664ea219f9c4b5a91ea70e3092f7",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 60 Hz, fondus 5 et 80 ms"
+  },
   "sons/effets/enclume_01.wav": {
    "titre": "Anvil - Lokomo A 100 kg - Hammer on back 1 time and bright",
    "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
@@ -276,6 +303,15 @@
    "traitement": "coupe-bas 30 Hz, fondus 0.2 et 300 ms",
    "lue_le": "2026-12-30"
   },
+  "sons/effets/fleche_touche_01.wav": {
+   "titre": "CompoundBow_CloseTarget.wav",
+   "auteur": "MHockett",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/249160/",
+   "sha256_original": "623a33cdf71ea7e067768cec324eb02a491e5d8903d05ae0af9e98718a310c6e",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 150 ms"
+  },
   "sons/effets/grave_03.wav": {
    "titre": "Langel, Köln, Deutschland - Fällung einer Pappel / Cut down of a poplar",
    "auteur": "Matthes",
@@ -293,6 +329,15 @@
    "sha256_original": "e766b4f6e3e656b6ed5d383be0645f9c8e1c01ba31cc04b02f8b39949427d5f7",
    "traitement": "coupe-bas 26 Hz, aigus retirés après 0.03 s au-dessus de 200 Hz, fondus 1 et 500 ms",
    "lue_le": "2026-12-30"
+  },
+  "sons/effets/gravier_01.wav": {
+   "titre": "Orzechowo, at the beach - rocks and pebbles",
+   "auteur": "maciej janasik",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_29474_33918",
+   "sha256_original": "db6f86d7b6857daef156c9d1a8d206a51fff851dcb4f772f69b09c6ff8987f8f",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 250 Hz, souffle réduit de 12 dB au plus, fondus 5 et 120 ms"
   },
   "sons/effets/maille_01.wav": {
    "titre": "chain drop",
@@ -408,8 +453,44 @@
    "licence": "CC0-1.0",
    "page": "https://freesound.org/s/369981/",
    "sha256_original": "e766b4f6e3e656b6ed5d383be0645f9c8e1c01ba31cc04b02f8b39949427d5f7",
-   "traitement": "coupe-bas 32 Hz, fondus 1 et 250 ms",
-   "lue_le": "2026-12-30"
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 32 Hz, fondus 1 et 250 ms"
+  },
+  "sons/effets/roche_casse_07.wav": {
+   "titre": "Sveio, Norwegen - Norway, Sveio, stone quarry",
+   "auteur": "Frank Schulte",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_14776_17234",
+   "sha256_original": "2fcf17107a5aa12e70f4a951a08806365a7adcd0dcadf34f2b83e6149bd7a42d",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 35 Hz, souffle réduit de 16 dB au plus, fondus 1 et 650 ms"
+  },
+  "sons/interface/equiper_metal_01.wav": {
+   "titre": "UIMvmt_Equip Item, Weapon or Armor, Metallic Selection x4",
+   "auteur": "harrisonlace",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/829499/",
+   "sha256_original": "c698b74e14ec9e1110b04ee3cb7e272ab512a6dbb9b9ca6714bbf77180f4cf6b",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/etoffe_claque_01.wav": {
+   "titre": "SWSH-Samsung Galaxy Smartphone, MCU_Cloth, Swoosh_Nicholas Judy_TDC",
+   "auteur": "designerschoice",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/817062/",
+   "sha256_original": "c17f945dbff656a6e91445e79649d04b0b6e015d359c53a979eb2cecc328b45e",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 70 Hz, souffle réduit de 6 dB au plus, fondus 1 et 80 ms"
+  },
+  "sons/interface/parchemin_02.wav": {
+   "titre": "Old Heavy Parchment.wav",
+   "auteur": "Dredile",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/112579/",
+   "sha256_original": "f37f6a4c8069baa157b3935eaf4f3f2c41cf54bf7537437c66c0cf64830a5de4",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, fondus 1 et 45 ms"
   },
   "sons/port/S_Astra_Pas_Bois_01.wav": {
    "titre": "wood_17c_boots_run.wav",
@@ -546,6 +627,15 @@
    "traitement": "3 vraies prises superposées, premier pied : wood_17c_boots_run.wav, sturmankin, CC0-1.0, 15.009 à 15.32 s, 0 dB, second pied : wood_17c_boots_run.wav, sturmankin, CC0-1.0, 18.215 à 18.538 s, -1.5 dB, poids du corps : Two thumps, Mafon2, CC0-1.0, 0.355 à 0.52 s, 0 dB",
    "lue_le": "2027-01-02"
   },
+  "sons/scenes/baton_pierre_01.wav": {
+   "titre": "Opava, Czech Republic - Walking Stick Piece for John Cage in Opava",
+   "auteur": "milos",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_14739_17195",
+   "sha256_original": "7bbbed5ac875ebd25507f7921672177ea4b00b25e1c9ce9d9fe1835545fa5c9a",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 330 Hz, souffle réduit de 16 dB au plus, fondus 1 et 160 ms"
+  },
   "sons/scenes/bourdon_01.wav": {
    "titre": "16 Rue Sainte-Catherine, 42000 Saint-Étienne, France - Grand'église Le bourdon - volée",
    "auteur": "Jean-François CAVRO",
@@ -635,6 +725,15 @@
    "sha256_original": "efc1a95090f3b9c923e9a8fde8dcc4830bc51d70a9026ea0da7958306a64fa92",
    "traitement": "coupe-bas 26 Hz, fondus 1 et 1200 ms",
    "lue_le": "2026-12-30"
+  },
+  "sons/scenes/souffle_expire_01.wav": {
+   "titre": "HMNBrth-Blue Snowball Microphone_Breathing, Deep, Inhale, Exhale_Nicholas Judy_TDC",
+   "auteur": "Nicholas A. Judy",
+   "licence": "CC0-1.0",
+   "page": "https://archive.org/details/Designers-Choice-Collection-Human",
+   "sha256_original": "48de1968f9e7feef7067087ba18ab4674e41053aaceea5066b74d38a06f0220c",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 130 Hz, souffle réduit de 10 dB au plus, fondus 30 et 300 ms"
   },
   "sons/scenes/souffle_inspire_01.wav": {
    "titre": "HMNBrth-Blue Snowball Microphone_Breathing, Deep, Inhale, Exhale_Nicholas Judy_TDC",

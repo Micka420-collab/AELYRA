@@ -8,14 +8,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, partial
 from typing import Callable
 
-from .oeuvres import arrivee, boss, combats, donjons, regions, serment, signaux, villes, zones
+from .oeuvres import arrivee, boss, choix, combats, donjons, regions, serment, signaux, villes, zones
 from .oeuvres.zones import _dessous_orea
 
 ETATS = ('validee', 'a_ecouter', 'a_refaire')
-GENRES = ('theme', 'exploration', 'ville', 'combat', 'boss', 'fete', 'passage', 'signal', 'scene')
+GENRES = ('theme', 'exploration', 'ville', 'combat', 'boss', 'fete', 'choix', 'passage', 'signal', 'scene')
 
 
 @dataclass(frozen=True)
@@ -49,6 +49,10 @@ def pieces() -> dict[str, Piece]:
     liste.append(_boucle(_dessous_orea.calme, 'exploration', "Sous le port, avant d'entrer dans le premier donjon."))
     liste.append(_boucle(arrivee.fete, 'fete', "Le quai d'Oréa, la première fois qu'on y met le pied."))
     liste.append(Piece('arrivee_scene', 'La voile, les douze coups, et le treizième', 'scene', "La première arrivée à Oréa, sur la mise en scène.", arrivee.scene, 'a_ecouter', (arrivee.la_voile, arrivee.la_flute_seule, arrivee.le_titre)))
+    liste.append(_boucle(choix.ecoles, 'choix', 'La sélection du personnage : la couche du héros regardé s\'ouvre sur le fond.'))
+    for h, nom in choix.NOMS.items():
+        liste.append(Piece(f'choix_{h}_salut', nom, 'scene', 'Le joueur s\'arrête sur ce héros.', partial(choix.salut, h), 'a_ecouter', (partial(choix._geste, h),)))
+        liste.append(Piece(f'choix_{h}_depart', nom, 'scene', 'Le joueur choisit ce héros et part pour Oréa.', partial(choix.depart, h), 'a_ecouter', (partial(choix._depart, h),)))
     for d in donjons.tous().values():
         for nom, f, parts, quoi in d.scenes():
             liste.append(Piece(nom, d.titre, 'scene', quoi, f, 'a_ecouter', parts))

@@ -18,12 +18,15 @@ from .moteur.mixage import cellules_spectre, filtrer_boucle, finir, limiter
 from .partition import Morceau
 from .rendu import AVANT, additionner, ecrire, melanger, pistes, regler
 
-NIVEAUX = {'exploration': -28.0, 'ville': -28.0, 'combat': -22.0, 'boss': -21.0, 'passage': -19.0, 'fete': -23.0}   # sonie du fichier, toutes couches ouvertes
+NIVEAUX = {'exploration': -28.0, 'ville': -28.0, 'combat': -22.0, 'boss': -21.0, 'passage': -19.0, 'fete': -23.0, 'choix': -18.0}   # sonie du fichier, toutes couches ouvertes
 CRETE = -1.0
+FORT = {'entree': -12.0, 'leve': -14.0, 'mue': -13.0, 'fin': -14.0, 'salut': -19.0, 'depart': -14.0}      # sonie des 400 ms les plus fortes, par moment
+MAITRE = {'salut': -24.0}                                  # un coup bref passe le limiteur de plus bas : il garde son attaque
 # Du plus calme au plus fort : l'ordre dans lequel le jeu ouvre les couches.
 ORDRE = {'boss': ('phase1', 'phase2', 'phase3', 'chant'), 'combat': ('pouls', 'combat', 'chant', 'peril'),
          'exploration': ('fond', 'vie', 'chant', 'ombre'), 'ville': ('fond', 'vie', 'chant', 'ombre'),
-         'fete': ('luth', 'cadre', 'caisse', 'flute', 'violon', 'foule', 'orchestre', 'choeur')}
+         'fete': ('luth', 'cadre', 'caisse', 'flute', 'violon', 'foule', 'orchestre', 'choeur'),
+         'choix': ('fond', 'blade', 'axe', 'staff', 'necromancer', 'bow')}
 
 
 @dataclass
@@ -149,10 +152,17 @@ def poser_theme(m: Morceau, dossier: Path, processus: int | None = None) -> dict
                             'crete_dbtp': round(crete_vraie(x), 2), 'correlation': round(correlation(x), 3), 'credits': _credits(m, marque)})
 
 
-def sceller(s, dossier: Path, fort: float = -13.0, *, force: float = 0.30, extinction: float = 1.6, **fiche_en_plus) -> dict:
-    """Écrit une scène courte (annonce, réveil d'un gardien, fin) en un seul fichier. `fort` : sonie de ses 400 ms les plus fortes."""
-    x = s.finir(-16.0, CRETE, naissance=0.004, extinction=extinction, force=force)
-    x = x * float(db(fort - float(sonie_courte(x, SR, 0.4, 0.05).max())))
+def gain_au_plus_fort(x: np.ndarray, fort: float) -> float:
+    """Le gain qui amène les 400 ms les plus fortes à cette sonie."""
+    return float(db(fort - float(sonie_courte(x, SR, 0.4, 0.05).max())))
+
+
+def sceller(s, dossier: Path, fort: float = -13.0, *, force: float = 0.30, extinction: float = 1.6, maitre: float = -16.0, **fiche_en_plus) -> dict:
+    """Écrit une scène courte (annonce, réveil d'un gardien, fin) en un seul fichier. `fort` : sonie de ses 400 ms les plus fortes.
+
+    `maitre` : sonie à laquelle la scène passe par le limiteur ; plus bas, un coup bref garde toute son attaque."""
+    x = s.finir(maitre, CRETE, naissance=0.004, extinction=extinction, force=force)
+    x = x * gain_au_plus_fort(x, fort)
     if crete_vraie(x) > CRETE:
         x = limiter(x, CRETE)
     ecrire(dossier / f'{s.nom}.flac', x, 24)

@@ -1,6 +1,6 @@
 # Musique et ambiances
 
-État : **30 musiques écrites, dont deux écoutées et choisies par Micka** (« Le Serment » et le grand moment des Sentiers d'Ambre). Les 28 autres sont mesurées et comparées, pas encore écoutées par quelqu'un. 45 pièces de la première manière restent dans le dépôt pour leurs notes et seront réécrites. **Rien ne joue encore dans Unreal** : les bus et les réglages y sont, pas le chef d'orchestre qui ouvre les couches.
+État : **41 pièces écrites, dont deux écoutées et choisies par Micka** (« Le Serment » et le grand moment des Sentiers d'Ambre). Les 39 autres sont mesurées et comparées, pas encore écoutées par quelqu'un. 45 pièces de la première manière restent dans le dépôt pour leurs notes et seront réécrites. **Rien ne joue encore dans Unreal** : les bus et les réglages y sont, pas le chef d'orchestre qui ouvre les couches.
 
 `python tools/audio/aelyra_son.py liste` donne l'état de chaque pièce.
 
@@ -35,11 +35,14 @@ Chaque pièce est coupée en couches, rendues ensemble, de la même longueur à 
 | `combat` | `pouls`, `combat`, `chant`, `peril` | l'engagement, la mêlée, l'élan, la vie basse |
 | `boss` | `phase1`, `phase2`, `phase3`, `chant` | les phases ; `chant` s'ouvre quand l'équipe se coordonne |
 | `fete` | `luth`, `cadre`, `caisse`, `flute`, `violon`, `foule`, `orchestre`, `choeur` | un musicien de plus à chaque étape |
+| `choix` | `fond`, puis `blade`, `axe`, `staff`, `necromancer`, `bow` | la sélection du personnage : la couche du héros qu'on regarde |
 | `passage` | propres à la pièce, avec `geant` placé dans le monde | un Titan passe : la seconde `pied` se cale sur son vrai pas |
 
 Le calme ne joue pas sans cesse : il laisse la place à la nature, puis revient. Un passage ne se répète pas dans l'heure.
 
-Niveaux des fichiers, toutes couches ouvertes : exploration et ville −28 LUFS, fête −23, combat −22, boss −21, passage −19 ; crête à −1 dBTP au plus. Le reste se règle dans le jeu, sur les bus de [reglages.py](../../tools/audio/unreal/reglages.py).
+**Le choix du héros** ([choix.py](../../tools/audio/oeuvres/choix.py)) est une seule musique de douze pas du Titan, jouée de cinq façons. Regarder un héros ouvre sa couche, le choisir joue son salut, et quand il prête serment sa première note répond tout de suite ; les quatre autres la reprennent au pas suivant du Titan. `livrer choix` écrit aussi `reperes.json`, avec les noms d'instants de la scène.
+
+Niveaux des fichiers, toutes couches ouvertes : exploration et ville −28 LUFS, fête −23, combat −22, boss −21, passage −19, choix −18 ; crête à −1 dBTP au plus. Le reste se règle dans le jeu, sur les bus de [reglages.py](../../tools/audio/unreal/reglages.py).
 
 ## Se servir de l'outil
 
@@ -49,7 +52,7 @@ python tools/audio/aelyra_son.py verifier                           # relit les 
 python tools/audio/aelyra_son.py midi le_serment --vers DOSSIER     # pour ouvrir une partition dans un logiciel de musique
 python tools/audio/aelyra_son.py banques --archives DOSSIER         # quelles banques prendre, et si elles sont intactes
 python tools/audio/aelyra_son.py rendre heaume_rouge --vers DOSSIER
-python tools/audio/aelyra_son.py livrer arrivee --vers DOSSIER
+python tools/audio/aelyra_son.py livrer arrivee choix --vers DOSSIER    # un dossier par livraison : pistes, repères, crédits
 python -m unittest discover -s tests/audio
 ```
 
@@ -84,7 +87,7 @@ m.voix('cordes', 'violoncelles', 'fond', 'nappe').tient(1, 4, ['D3', 'A3'], 0.4)
 
 [sources.json](../../design/audio/sources.json) est la liste fermée des enregistrements permis : auteur, licence, page. Le moteur note chaque fichier qu'il ouvre et écrit les crédits dans la fiche du morceau. Un son absent de la liste, ou sous une licence qui interdit la vente, arrête la fabrication.
 
-**Deux crédits sont obligatoires dans le générique**, pour les voix (VocalSet, CC BY 4.0) et la salle (chapelle d'Aix, CC BY 4.0), ainsi que l'avis MIT de MuseScore General. Les 25 œuvres d'origine et les 30 musiques ont leur fiche dans la [bibliothèque](../../assets/library/CREDITS.md) ; `python -m audio.fiches`, depuis `tools/`, les remet à jour.
+**Deux crédits sont obligatoires dans le générique**, pour les voix (VocalSet, CC BY 4.0) et la salle (chapelle d'Aix, CC BY 4.0), ainsi que l'avis MIT de MuseScore General. Les 34 œuvres d'origine et les 41 pièces ont leur fiche dans la [bibliothèque](../../assets/library/CREDITS.md) ; `python -m audio.fiches`, depuis `tools/`, les remet à jour.
 
 À ajouter : `python -m audio.droits sons/effets/nouveau.wav`, depuis `tools/`, avec les catalogues du projet.
 
@@ -96,6 +99,6 @@ Personne dans l'équipe d'agents n'entend. Les instants, les niveaux, les raccor
 
 ## Ensuite
 
-1. Une page d'écoute où l'on change soi-même la situation.
+1. Oréa et le Pont coupé, puis les autres zones et les onze autres donjons.
 2. Le chef d'orchestre en C++ : il lit la zone, la marche des Titans, l'ennemi visible et la phase du boss, et ouvre les couches en mesure.
-3. Le choix du héros, Oréa, le Pont coupé, puis les autres zones et les onze autres donjons.
+3. Les sons d'interface.

@@ -118,11 +118,11 @@ def _fiche(e: dict, **plus) -> dict:
 def relever(sons: Path, prises: Path) -> dict[str, dict]:
     """Toutes les fiches connues, lues dans les catalogues des sons et dans celui des prises nettoyées."""
     sortie = {}
-    for lot in ('effets', 'scenes', 'ambiances', 'voix', 'port'):
+    for lot in ('effets', 'scenes', 'ambiances', 'voix', 'port', 'interface', 'forge', 'craquements'):
         d = json.loads((sons / lot / 'catalogue.json').read_text(encoding='utf-8'))
         for e in d['sons']:
             sortie[f'sons/{lot}/{e["fichier"]}'] = _fiche(e, lue_le=e.get('credit_lu_le') or d['prepare_le'], traitement=', '.join(e['traitement']) if isinstance(e.get('traitement'), list) else e.get('traitement', ''))
-    for lot in ('betes', 'nature', 'scenes', 'parcs-americains', 'yellowstone'):
+    for lot in ('betes', 'nature', 'scenes', 'parcs-americains', 'yellowstone', 'viele-et-cornemuse'):
         fiches = sons / 'originaux' / lot / 'fiches.json'
         for e in json.loads(fiches.read_text(encoding='utf-8'))['fiches']:
             sortie[f'sons/originaux/{lot}/{e["fichier"]}'] = _fiche(e, lue_le=date.fromtimestamp(fiches.stat().st_mtime).isoformat())

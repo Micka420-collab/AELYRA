@@ -13,7 +13,7 @@ from . import droits
 from .moteur.base import SR, db, fondu
 from .moteur.mesure import crete_vraie, raccord, sonie, sonie_courte
 from .partition import Morceau
-from .produire import Boucle, boucler, decouper
+from .produire import CRETE, FORT, MAITRE, Boucle, boucler, decouper, gain_au_plus_fort
 from .rendu import SEC, additionner, ecrire, melanger, pistes
 from .scene import Scene
 
@@ -53,6 +53,48 @@ def credits(dossier: Path) -> str:
     return '# Crédits\n\n' + droits.texte(sorted(lignes.values(), key=lambda c: (not c['obligatoire'], c['auteur'], c['titre']))) + '\n\nMusique et mise en son : AELYRA, tous droits réservés.\n'
 
 
+def choix(dossier: Path, processus: int = 4) -> dict:
+    """Le choix du héros : une couche par héros, un salut, et un départ en deux temps pour que le jeu réponde tout de suite au joueur."""
+    from .oeuvres import choix as c
+    b = boucler(c.ecoles(), 'choix', processus)
+    for k, v in b.couches.items():
+        ecrire(dossier / 'boucle' / f'choix_du_heros_{k}.wav', v, 16)
+    ecrire(dossier / 'ecoute' / 'choix_du_heros.flac', b.tout(), 24)
+    fiches = {'boucle': {**b.mesures, 'credits': b.credits}, 'saluts': {}, 'departs': {}}
+    for h in c.HEROS:
+        s = c.salut(h, processus)
+        x = s.finir(MAITRE['salut'], CRETE, naissance=0.004, extinction=1.6, force=0.30)
+        x = x * gain_au_plus_fort(x, FORT['salut'])
+        ecrire(dossier / 'saluts' / f'choix_{h}_salut.wav', rogner(x), 16)
+        fiches['saluts'][h] = _fiche_geste(x, s)
+        s = c.depart(h, processus)
+        deux = s.couches(c.DEUX_TEMPS, -16.0, CRETE, naissance=0.004, extinction=1.6, force=0.30)
+        x = melanger(deux)
+        g = gain_au_plus_fort(x, FORT['depart'])
+        pied = int(c.PIED * SR)
+        ecrire(dossier / 'departs' / f'choix_{h}_depart_appel.wav', rogner(deux['appel'] * g), 16)
+        ecrire(dossier / 'departs' / f'choix_{h}_depart_suite.wav', rogner(deux['suite'][pied:] * g), 16)
+        ecrire(dossier / 'ecoute' / f'choix_{h}_depart.flac', x * g, 24)
+        fiches['departs'][h] = _fiche_geste(x * g, s) | {'avant_le_pied': round(float(np.abs(deux['suite'][:pied]).max() * g), 6)}
+    credits_ = {c['titre'] + c.get('page', ''): c for f in (*fiches['saluts'].values(), *fiches['departs'].values()) for c in f.pop('credits')}
+    fiches['gestes'] = {'saluts': fiches.pop('saluts'), 'departs': fiches.pop('departs'), 'credits': list(credits_.values())}
+    _notices(dossier, fiches, c.reperes())
+    return fiches
+
+
+def _fiche_geste(x: np.ndarray, s: Scene) -> dict:
+    c = sonie_courte(x, SR, 0.4, 0.05)
+    return {'duree_s': round(len(x) / SR, 3), 'fort_lufs': round(float(c.max()), 1), 'crete_dbtp': round(crete_vraie(x), 1), 'credits': s.credits()}
+
+
+def _notices(dossier: Path, fiches: dict, reperes: dict) -> None:
+    """Les fiches, les crédits qui en sortent, et les repères que le jeu lit."""
+    for k, f in fiches.items():
+        (dossier / f'fiche_{k}.json').write_text(json.dumps(f, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    (dossier / 'CREDITS.md').write_text(credits(dossier), encoding='utf-8')
+    (dossier / 'reperes.json').write_text(json.dumps(reperes, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+
+
 def arrivee(dossier: Path, processus: int = 4, *, quoi: str = 'tout') -> dict:
     """La voile, les douze coups, le treizième, et la fête d'avant. `quoi` : scene, fete ou tout."""
     from .oeuvres import arrivee as a
@@ -85,12 +127,8 @@ def arrivee(dossier: Path, processus: int = 4, *, quoi: str = 'tout') -> dict:
             ecrire(dossier / 'musiciens' / f'arrivee_musicien_{k}.wav', v, 16)
         fiches['fete'] = {**b.mesures, 'credits': b.credits}
         fiches['musiciens'] = {k: _fiche_musicien(v) for k, v in seuls.items()}
-    for k, f in fiches.items():
-        (dossier / f'fiche_{k}.json').write_text(json.dumps(f, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    (dossier / 'CREDITS.md').write_text(credits(dossier), encoding='utf-8')
-    reperes = json.dumps(a.reperes(), ensure_ascii=False)
-    (dossier / 'reperes.json').write_text(reperes + '\n', encoding='utf-8')
+    _notices(dossier, fiches, a.reperes())
     return fiches
 
 
-__all__ = ['arrivee', 'musiciens', 'rogner', 'decouper', 'droits']
+__all__ = ['arrivee', 'choix', 'musiciens', 'rogner', 'decouper', 'droits']

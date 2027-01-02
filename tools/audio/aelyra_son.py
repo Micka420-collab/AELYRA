@@ -3,7 +3,7 @@
     python tools/audio/aelyra_son.py liste
     python tools/audio/aelyra_son.py verifier
     python tools/audio/aelyra_son.py rendre heaume_rouge maillons_entree --vers DOSSIER
-    python tools/audio/aelyra_son.py livrer arrivee --vers DOSSIER
+    python tools/audio/aelyra_son.py livrer arrivee choix --vers DOSSIER
     python tools/audio/aelyra_son.py midi le_serment --vers DOSSIER
     python tools/audio/aelyra_son.py banques --archives DOSSIER
 
@@ -26,7 +26,6 @@ from audio.repertoire import Piece, pieces  # noqa: E402
 
 # Ce qui frotte et qu'on a voulu, ou qui attend d'être réécrit : une demi-ton ou une neuvième mineure tenue presque un temps.
 FROTTEMENTS = {'le_serment': 1, 'vannes_basses': 4}
-FORT = {'entree': -12.0, 'leve': -14.0, 'mue': -13.0, 'fin': -14.0}      # sonie des 400 ms les plus fortes, par moment d'un donjon
 
 
 def relire(p: Piece) -> list[str]:
@@ -51,7 +50,7 @@ def choisir(ids: list[str]) -> list[Piece]:
 def rendre(p: Piece, dossier: Path, processus: int) -> dict:
     """Le maître d'une pièce, en FLAC 24 bits, avec sa fiche : mesures, couches, crédits."""
     from audio import produire
-    if p.genre in ('exploration', 'ville', 'combat', 'boss', 'fete'):
+    if p.genre in ('exploration', 'ville', 'combat', 'boss', 'fete', 'choix'):
         return produire.poser(produire.boucler(p.ecrire(), p.genre, processus), dossier)
     if p.genre == 'passage':
         from audio.oeuvres import zones
@@ -62,7 +61,8 @@ def rendre(p: Piece, dossier: Path, processus: int) -> dict:
         return produire.poser_theme(p.ecrire(), dossier, processus)
     if p.id == 'arrivee_scene':
         raise SystemExit("l'arrivée se livre en pistes : aelyra_son.py livrer arrivee")
-    return produire.sceller(p.ecrire(processus), dossier, FORT[p.id.rsplit('_', 1)[1]])
+    moment = p.id.rsplit('_', 1)[1]
+    return produire.sceller(p.ecrire(processus), dossier, produire.FORT[moment], maitre=produire.MAITRE.get(moment, -16.0))
 
 
 def banques(archives: Path | None) -> int:
@@ -96,9 +96,9 @@ def main(arguments: list[str] | None = None) -> int:
     if a.ordre == 'livrer':
         from audio import livrer
         for i in a.ids:
-            if i != 'arrivee':
+            if i not in ('arrivee', 'choix'):
                 raise SystemExit(f'{i} : pas encore livrable, utiliser « rendre »')
-            livrer.arrivee(a.vers, a.processus)
+            getattr(livrer, i)(a.vers / i, a.processus)
         return 0
     fautes = []
     for p in choisir(a.ids):
