@@ -109,14 +109,19 @@ def bilan():
 
 
 def fermer():
-    """Ferme sans rien enregistrer d'autre : refuse s'il reste un paquet à nous, oublie les autres cartes."""
+    """Ferme sans rien enregistrer. Refuse si l'éditeur n'est pas celui de cette séance, ou si un seul paquet hors de notre dossier attend d'être enregistré.
+
+    Le contrôle passe avant le changement de carte : changer de carte jette sans question ce qui n'est pas enregistré."""
+    pid = etat().get('pid')
+    if not any(f'"{pid}"' in l for l in en_cours()): raise SystemExit("cet éditeur n'a pas été ouvert par cette séance")
     ok = faire('''
 if "AelyraOrea-Claude" not in u.Paths.convert_relative_path_to_full(u.Paths.project_dir()): raise RuntimeError("Mauvais projet")
 if u.get_editor_subsystem(u.LevelEditorSubsystem).is_in_play_in_editor(): raise RuntimeError("Partie en cours")
-u.EditorLoadingAndSavingUtils.load_map("/Game/Orea/L_Quai")
 L = u.EditorLoadingAndSavingUtils
 sales = [p.get_name() for p in (*L.get_dirty_map_packages(), *L.get_dirty_content_packages())]
-if [s for s in sales if "Sauge07" not in s]: raise RuntimeError("Non enregistré : " + ", ".join(sales))
+if [s for s in sales if not s.startswith("/Game/Orea/Maisons/Sauge07/")]: raise RuntimeError("Non enregistré : " + ", ".join(sales))
+if u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world().get_path_name().startswith("/Game/Orea/Maisons/Sauge07/"): L.load_map("/Game/Orea/L_Quai")
+u.get_default_object(u.load_class(None, "/Script/UnrealEd.EditorPerformanceSettings")).set_editor_property("bThrottleCPUWhenNotForeground", True)
 "prêt à fermer, paquets d'essai non enregistrés : " + ", ".join(sales)
 ''')
     if not ok: raise SystemExit(1)

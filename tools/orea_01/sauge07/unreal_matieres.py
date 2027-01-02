@@ -75,9 +75,16 @@ def existant_ou(nom, classe, fabrique, dossier=MATIERES):
     return a
 
 
-def collection():
+def enregistre(a):
+    """Un enregistrement refusé (disque plein, fichier tenu) arrête l'import, au lieu de passer pour réussi."""
+    if not u.EditorAssetLibrary.save_loaded_asset(a, False):
+        raise RuntimeError("Non enregistré : " + a.get_path_name())
+
+
+def collection(remise=False):
+    """Le vent et la pluie de la maison. `remise` rétablit les valeurs d'origine, qu'un essai de pluie interrompu aurait laissées."""
     c = existant_ou("MPC_Sauge07", u.MaterialParameterCollection, u.MaterialParameterCollectionFactoryNew())
-    if [str(x.get_editor_property("parameter_name")) for x in c.get_editor_property("scalar_parameters")] != [n for n, _ in COLLECTION]:
+    if remise or [str(x.get_editor_property("parameter_name")) for x in c.get_editor_property("scalar_parameters")] != [n for n, _ in COLLECTION]:
         liste = []
         for nom, v in COLLECTION:
             p = u.CollectionScalarParameter()
@@ -194,7 +201,7 @@ class Graphe:
         rendu = self.lib.recompile_material(self.m)
         if rendu:
             raise RuntimeError(f"{self.nom} ne compile pas : {'; '.join(str(x) for x in rendu)}")
-        u.EditorAssetLibrary.save_loaded_asset(self.m, False)
+        enregistre(self.m)
         return self.m
 
 
@@ -347,5 +354,5 @@ def instance(table, nom, lieu, maitres, tx, finition=""):
         for carte in ("Couleur",) if genre == "braise" else ("Couleur", "Normale", "ORM") + (("Masque",) if genre == "peint" else ()):
             lib.set_material_instance_texture_parameter_value(mi, carte, tx[jeu, carte])
     lib.update_material_instance(mi)
-    u.EditorAssetLibrary.save_loaded_asset(mi, False)
+    enregistre(mi)
     return mi

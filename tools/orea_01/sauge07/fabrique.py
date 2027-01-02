@@ -88,6 +88,7 @@ def main(sortie, choix=()):
                 continue
             m, om = moitie
             m.nom = nom + suffixe
+            m.epure()
             m.creux = t.creux if (suffixe == "" or plein is None) else []
             ob = atelier.objet(m, M, ombre=om)
             slots = [x.name.removeprefix("M_Sauge07_") for x in ob.data.materials]

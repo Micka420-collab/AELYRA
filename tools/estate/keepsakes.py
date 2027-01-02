@@ -261,11 +261,14 @@ class Keepsakes:
         return {"zones": sorted(zones), "regions": [{"id": r["id"], "name": r["name"], "found": n, "total": len(r["zone_ids"])} for r in self.r["regions"] if (n := len(zones & set(r["zone_ids"])))]}
 
     def showcase(self, viewer, eid):
-        """Ce que voit une personne qui a le droit d'entrer. Ni or, ni sac, ni souvenir resté rangé."""
+        """Ce que voit une personne qui a le droit d'entrer. Ni or, ni sac, ni souvenir resté rangé.
+
+        Dans une maison de guilde, chacun prête ses souvenirs : qui a bloqué un visiteur ne lui montre plus rien qui porte son nom, sa carte d'abord."""
         e = self._visit(viewer, eid)
+        hidden = lambda who: who is not None and not self.at_home(viewer, e) and self.estates.blocked(viewer, who)
         guild = self.guilds.guilds[e.owner[2:]] if e.owner.startswith("g:") else None
-        rooms = {room: [{**dict(zip(("place", "rank", "proof", "by", "at"), row)), **self.label(row[2])} for row in e.shown.get(room, ())] for room in e.rooms}
-        hung = next((row for rows in e.shown.values() for row in rows if row[2] == self.r["map_proof"]), None)
+        rooms = {room: [{**dict(zip(("place", "rank", "proof", "by", "at"), row)), **self.label(row[2])} for row in e.shown.get(room, ()) if not hidden(row[3])] for room in e.rooms}
+        hung = next((row for rows in e.shown.values() for row in rows if row[2] == self.r["map_proof"] and not hidden(row[3])), None)
         return {"id": e.id, "offer": e.offer, "name": e.name, "owner": e.owner, "guild": guild and guild.name, "growth": self.growth(eid), "rooms": rooms,
-                "map": hung and self._chart(hung[3] or e.owner), "book": [dict(zip(("who", "sign", "at"), row)) for row in e.book],
-                "notches": [dict(zip(("who", "level", "at"), row)) for row in e.notches], "journal": self.journal(eid) if self.at_home(viewer, e) else None}
+                "map": hung and self._chart(hung[3] or e.owner), "book": [dict(zip(("who", "sign", "at"), row)) for row in e.book if not hidden(row[0])],
+                "notches": [dict(zip(("who", "level", "at"), row)) for row in e.notches if not hidden(row[0])], "journal": self.journal(eid) if self.at_home(viewer, e) else None}

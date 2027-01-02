@@ -535,6 +535,23 @@ class GuildHomeTest(Home):
         self.do(A, "home.notch", self.e)
         self.assertIsNotNone(self.k.showcase(A, self.e)["journal"])
 
+    def test_who_blocks_a_visitor_stops_showing_their_own_map(self):
+        """La carte prêtée suit son prêteur en direct : elle ne doit pas servir à le pister."""
+        visitor = "c:dan"
+        self.do(A, "estate.access", self.e, "public")
+        self.do(C, "home.show", self.e, "main", [["wall", 0, "zone:seed_fold"], ["map", 0, MAP]])
+        self.do(C, "home.notch", self.e)
+        seen = self.k.showcase(visitor, self.e)
+        self.assertIn("seed_fold", seen["map"]["zones"])
+        self.assertEqual(([r["by"] for r in seen["rooms"]["main"]], [n["who"] for n in seen["notches"]]), ([C, C], [C]))
+        for who, other in ((C, visitor), (visitor, C)):
+            self.do(who, "voice.block", other, True)
+            seen = self.k.showcase(visitor, self.e)
+            self.assertEqual((seen["map"], seen["rooms"]["main"], seen["notches"]), (None, [], []))
+            self.assertIsNotNone(self.k.showcase(B, self.e)["map"], "les gens de la maison voient toujours tout")
+            self.do(who, "voice.block", other, False)
+        self.assertIsNotNone(self.k.showcase(visitor, self.e)["map"])
+
     def test_the_guild_book_is_not_signed_by_a_members_other_self(self):
         self.do(A, "estate.access", self.e, "public")
         self.g.trails.account = lambda who: {"c:dan": C}.get(who, who)

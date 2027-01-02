@@ -11,7 +11,7 @@ import unreal as u
 from orea_rules import HOUSES
 import orea_finitions
 from orea_mobilier import (CATALOG,ROOM,BATI,MAX_ITEMS,FAMILLES,LIGHTS,STYLES,
-                           candidate,validate,revised,lift,search,Box,box,overlaps,child_of)
+                           candidate,plafond,validate,revised,lift,search,Box,box,overlaps,child_of)
 
 KEYS=(*string.ascii_uppercase,'Up','Down','Left','Right','Tab','Enter','BackSpace',
       'LeftShift','RightShift','MouseScrollUp','MouseScrollDown')
@@ -168,6 +168,14 @@ class Atelier:
         self._lighting(key,config['light'])
         if self.enabled and key==self.key:self.config=config
 
+    def deshabille(self,key):
+        """Rend la maison comme la carte l'a posée : la partie suivante relit ses lampes et la croit dans son habit d'origine."""
+        house=self.pool.get('Maison_'+key)
+        if house and BATI[key]!='origine' and self.dressed.get(key,(0,1))!=(0,1):
+            orea_finitions.habille(house,0)
+            orea_finitions.eclaire(house,1,self.light_defaults)
+        self.dressed.pop(key,None)
+
     def _start_view(self):
         if not self.camera:return
         self._position_camera()
@@ -184,11 +192,11 @@ class Atelier:
         x=clamp(item['x']+self.panx,-w*.5+.5,w*.5-.5)
         y=clamp(item['y']+self.pany,.56,d-.56)
         z=item['z']+min(.88,info.hauteur*.45)+.11
-        # Le mode haut reste sous les solives. La caméra ne franchit pas le mur.
+        # Le mode haut reste sous les solives et sous la mezzanine. La caméra ne franchit pas le mur.
         angle=math.radians(self.angle)
         cx=clamp(x-self.distance*math.sin(angle),-w*.5+.44,w*.5-.44)
         cy=clamp(y-self.distance*math.cos(angle),.47,d-.47)
-        cz=clamp(z+self.height,.35,3.41)
+        cz=clamp(z+self.height,.35,min(plafond(self.key,cy),plafond(self.key,y)))
         if self.cam and dt is not None:
             t=1.-math.exp(-dt*12.)
             cx,cy,cz=[a+(b-a)*t for a,b in zip(self.cam,(cx,cy,cz))]

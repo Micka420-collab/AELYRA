@@ -2,14 +2,14 @@
 
 La maison à colombages du quai, refaite d'après l'image donnée par Micka le 2 janvier 2027. Tout le modèle sort de `tools/orea_01/sauge07/` : aucune maille n'est dans le dépôt, le poste de développement la fabrique.
 
-**État : bâtie, meublée et vérifiée par le calcul, vue dans des rendus Blender. Les essais dans Unreal sont notés plus bas ; tant que cette partie est vide, rien n'a été essayé dans le jeu.**
+**État : bâtie, meublée, vérifiée par le calcul et essayée une première fois dans l'éditeur Unreal, sur sa propre carte. Elle n'est pas encore posée sur le quai ni essayée dans un jeu compilé. Ce que l'essai a montré est noté dans « Essais dans Unreal ».**
 
 ## Ce qu'elle contient
 
 | Groupe | Pièces | Rôle |
 |---|---|---|
 | Bâti | murs, soubassement, marches, colombages, charpente, rives, ardoises, cheminée, poêle de pierre, fenêtres, rosace, porche, gouttières, foyer, planchers, lambris | la maison nue, celle qu'on achète |
-| Vie | feux, rideaux et bougies des fenêtres, lanterne du poêle, coffre, pupitre et journal | ce qui reste à l'achat : une maison vide n'est jamais éteinte |
+| Vie | feux, rideaux et bougies des fenêtres, lanterne du poêle, banc, pupitre et journal | ce qui reste à l'achat : une maison vide n'est jamais éteinte |
 | Mezzanine | plancher haut, escalier, garde-corps, deux lanternes | l'agrandissement « Mezzanine » déjà vendu par les règles du logement |
 | Jardin | jardinières, jarres, pots, tonneaux, caisses, mousses, feuilles mortes | le décor du seuil |
 | Lierre | lierre du poteau, rosier blanc de la rive | la plante qui grandit avec l'âge de la maison |
@@ -33,7 +33,8 @@ blender -b --factory-startup -P tools/orea_01/sauge07/fabrique.py -- DOSSIER
 | `mobilier.py`, `etoffes.py`, `jardin.py`, `souvenirs.py` | les pièces mobiles |
 | `maison.py` | le plan de pose et les groupes |
 | `matieres.json`, `textures.py`, `peint.py` | matières, sources vérifiées, motifs peints par le code |
-| `atelier.py`, `essai.py`, `fabrique.py` | tout ce qui parle à Blender, sous GPL 3.0 ou ultérieure |
+| `atelier.py` | le seul à appeler Blender, sous GPL 3.0 ou ultérieure |
+| `essai.py`, `fabrique.py` | voir une pièce seule, fabriquer le lot : ils passent par `atelier.py` |
 | `controle.py`, `plan.py` | les contrôles |
 
 ## Ce qui est vérifié sans moteur
@@ -41,11 +42,36 @@ blender -b --factory-startup -P tools/orea_01/sauge07/fabrique.py -- DOSSIER
 `python tools/orea_01/sauge07/tests/test_maison.py` construit chaque pièce puis parcourt la maison :
 
 - aucune face à l'envers dans un morceau fermé, aucune matière inconnue, aucune pièce au-dessus de 180 000 triangles, sauf le toit (200 000) ;
-- porte ouverte, un héros de 34 cm de rayon et 1,80 m va du ponton au feu, à la table, au lit, aux livres, aux trophées et à l'étage, sans marche de plus de 30 cm ;
+- porte ouverte, un héros de 36 cm de rayon (la capsule du jeu en fait 35) et 1,80 m va du ponton au feu, à la table, au lit, aux livres, aux trophées et à l'étage, sans marche de plus de 30 cm ;
 - porte fermée, il n'entre pas ;
-- aucun meuble n'est enfoncé dans un autre de plus de 3 cm.
+- aucun meuble n'est enfoncé dans un autre de plus de 3 cm ;
+- aucun bois ne passe devant une ouverture, et aucune face n'est pincée au point de n'avoir plus de surface.
 
 `controle.py MODULE:PIECE` cherche aussi les morceaux qui flottent. Il ne voit pas une feuille isolée retournée, ni deux étoffes qui se croisent : cela se regarde en image.
+
+## Essais dans Unreal
+
+`seance.py`, lancé sur le poste, ouvre l'éditeur, importe le kit, prend les vues, mesure et referme. Il refuse de commencer si un éditeur est déjà ouvert, et il ne ferme que le sien.
+
+```
+python -X utf8 seance.py libre                                   # personne d'autre n'a l'éditeur
+python -X utf8 seance.py ouvrir                                  # puis : attendre ; api
+python -X utf8 seance.py etape textures matieres modeles maison carte
+python -X utf8 seance.py etape vues                              # puis : etape jeu ; bilan ; fermer
+```
+
+Un import interrompu reprend où il s'était arrêté avec `etape suite`.
+
+Premier essai, le 2 janvier 2027, sur une RTX 3070 Ti ([journal](../../logs/orea/MaisonSauge07.json)) :
+
+- les 142 modèles entrent sans erreur ;
+- dehors, 82 images par seconde avec la maison et 94 sans elle ; dedans, 76. Mesures prises dans l'éditeur, en 1518 × 699 : elles ne valent pas pour un jeu compilé en 1440p ;
+- la porte fermée arrête le héros, la porte ouverte le laisse entrer ;
+- **la rampe l'arrêtait au palier de l'escalier.** Son volume penché ne laissait que 66 cm à une capsule de 70. Le calcul du plan ne l'avait pas vu, car il comptait 34 cm de rayon au lieu de 35. Les deux sont corrigés ; l'escalier reste à rejouer dans Unreal.
+
+Ce que ces vues montrent et qu'il reste à corriger : le jour passe autour du conduit du poêle et par quelques joints d'ardoises, un vide se voit entre le soubassement et le ponton, les ombres sont trop noires, la lumière des lanternes trop jaune, les vitres trop sombres et le lierre trop clair.
+
+Trois pièges de l'éditeur : il ne rend aucune capture en arrière-plan tant que `bThrottleCPUWhenNotForeground` est actif (`seance.py` s'en occupe) ; la première image après un saut de caméra montre des modèles Nanite incomplets ; il jette les triangles sans surface, que la fabrique retire donc elle-même.
 
 ## Ce que le jeu lit
 

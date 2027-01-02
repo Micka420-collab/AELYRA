@@ -10,8 +10,10 @@ import numpy as np
 ICI = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ICI))
 import controle
+import corps
 import maison
 import plan
+from toile import Toile
 
 TABLE = json.loads((ICI / "matieres.json").read_text("utf-8"))["matieres"]
 NOMS = list(dict.fromkeys([n for l in (*maison.FIXES.values(), *maison.ETAGE.values()) for n in l] + [p[0] for p in maison.POSES] + maison.EN_PLUS))
@@ -59,13 +61,44 @@ class Pieces(unittest.TestCase):
         np.testing.assert_allclose(b.miroir().tout()[0], P)
 
 
+    def test_aucun_bois_devant_une_ouverture(self):
+        """Rives, consoles et aisseliers passent à côté des fenêtres : aucun bois du toit ne mord dans une baie, à trois centimètres près, ceux du dormant."""
+        P, F, *_ = maison.toile("Rives").tout()
+        centres = np.array([P[f[f >= 0]].mean(0) for f in F])
+        larg, bas, haut = corps.FENESTRON
+        for mur, c in corps.FENESTRONS:
+            n, axe = np.array(mur.n), np.array(mur.u)
+            dehors = centres @ n - np.array(mur.o) @ n
+            long = centres @ axe - np.array(mur.o) @ axe
+            devant = (abs(long - c) < larg / 2 - .03) & (centres[:, 2] > bas) & (centres[:, 2] < haut) & (dehors > 0) & (dehors < 1)
+            self.assertEqual(int(devant.sum()), 0, (mur.n, c))
+
+    def test_aucune_face_pincee(self):
+        """Les pointes et les pôles perdent leurs faces sans surface avant l'export : le compte du kit est celui d'Unreal."""
+        t = Toile("essai").pose([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (0, 0, 0)], [(0, 1, 2, 3), (0, 1, 2, 4), (0, 4, 1, 2), (0, 4, 1, 1)], np.zeros((4, 4, 2)) + np.arange(4)[None, :, None], "Lin")
+        self.assertEqual(t.triangles, 8)
+        t.epure()
+        self.assertEqual(t.triangles, 4)
+        self.assertEqual([sorted(f[f >= 0] % 4) for f in t.tout()[1]], [[0, 1, 2, 3], [0, 1, 2], [0, 1, 2]])
+        self.assertEqual(len(t.M), 3)
+        for nom in ("GirouetteAxe", "Bocaux", "Rosace"):
+            t = maison._module(nom)[1]()
+            avant, aire = t.triangles, controle.retournes(t)
+            t.epure()
+            P, F, *_ = t.tout()
+            q = np.where(F >= 0, F, F[:, [2]])
+            self.assertEqual(t.triangles, Toile("x").pose(P, F, np.zeros((len(F), 4, 2)), "Lin").epure().triangles)      # une seule passe suffit
+            self.assertLessEqual(t.triangles, avant)
+            self.assertEqual(controle.retournes(t), aire)
+
+
 class Plan(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.liste = plan.boites()
 
     def test_on_va_partout(self):
-        """Du ponton, un héros de 34 cm de rayon atteint le feu, la table, le lit, les livres, les trophées et l'étage."""
+        """Du ponton, un héros de 36 cm de rayon atteint le feu, la table, le lit, les livres, les trophées et l'étage."""
         va = plan.acces(self.liste)
         self.assertEqual([k for k, v in va.items() if not v], [])
 

@@ -25,8 +25,10 @@ class Estate:
 
 
 def angle(yaw):
-    """Entre 0 et 360, au millième. Un angle déjà normalisé revient identique : l'écran renvoie ceux qu'il a lus."""
-    return round(yaw % 360, 3) % 360
+    """Entre 0 et 360, au millième. Un angle déjà normalisé revient identique : l'écran renvoie ceux qu'il a lus.
+
+    L'arrondi passe avant le tour, comme dans l'écran (furnish.cpp) et dans la page d'essai : sinon un angle négatif au demi-millième donne deux plans."""
+    return round(round(yaw, 3) % 360, 3) % 360
 
 
 def corners(x, z, w, d, yaw):

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Oréa | Maison Sauge 07. Le passage vers Blender : maillages, matières, lumière d'essai, rendus et export FBX.
 
-Seul fichier, avec `fabrique.py` et `apercu.py`, qui appelle Blender. Tout le dessin est dans les autres."""
+Seul fichier à appeler Blender ; `fabrique.py` et `essai.py` passent par lui. Tout le dessin est dans les autres."""
 import json
 from math import radians
 from pathlib import Path

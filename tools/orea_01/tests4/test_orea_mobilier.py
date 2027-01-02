@@ -133,6 +133,20 @@ class Volumes(unittest.TestCase):
                             validate(layout(cur(k,px,py,key=sauge)),sauge);break
                         except ValueError:pass
                     else:self.fail('Aucune position valide')
+    def test_sauge_07_contre_le_mur(self):
+        """Dans la Sauge 07, l'étoffe touche les poutres au lieu de flotter à trente centimètres, et un meuble s'adosse au mur."""
+        sauge='MaisonSauge'
+        w=orea_mobilier.ROOM[sauge][0]
+        with patch.dict(orea_mobilier.BATI,{sauge:'sauge07'}):
+            for x,y in ((w/2-.3,3.25),(-w/2+.3,.9),(1.9,.2)):
+                b=candidate(sauge,'banniere',x,y,0.)
+                plan={**default_layout(),'items':[b]}
+                validate(plan,sauge)
+                dos=min(w/2-abs(b['x']),b['y'])-orea_mobilier.CATALOG['banniere'].profondeur/2
+                self.assertTrue(.05<=dos<=.07,(b,dos))                                 # les poutres sortent du mur de six centimètres
+            validate({**default_layout(),'items':[cur('table',w/2-.55,3.6,90.,key=sauge)]},sauge)
+            for x,y,kind in ((1.45,4.5,'bibliotheque'),(-3.5,.9,'bibliotheque')):
+                with self.assertRaises(ValueError):validate({**default_layout(),'items':[cur(kind,x,y,key=sauge)]},sauge)
     def test_reprise(self):
         """Un plan d'avant les travaux garde tout ce que les nouveaux murs laissent en place."""
         sauge='MaisonSauge'
@@ -339,6 +353,32 @@ class Commandes(unittest.TestCase):
             self.assertTrue(show.solid)
             self.assertEqual(volet.noms()[0],'MI_Sauge07_Volet_Dehors')
             self.assertEqual(([l.force for l in (rue,lampe,feu)],lampe.teinte),([10.]*3,'ambre'))
+    def test_fin_de_partie(self):
+        """Une partie finie rend la maison comme la carte l'a posée : la suivante relit ses lampes et la croit dans son habit d'origine."""
+        volet,lampe=Piece('Volet_Dehors',tags=['Finitions=Volet']),Lampe('lampe','Lumiere','Vie')
+        mesh=object()
+        deco=self.a.__class__.__init__.__globals__
+        moteur=SimpleNamespace(StaticMeshComponent=mesh,PointLightComponent=object(),LinearColor=lambda *k:k,load_asset=Mesh,log_warning=self.fail)
+        remplace=patch.object(deco['orea_finitions'],'u',moteur)
+        remplace.start();self.addCleanup(remplace.stop)
+        self.pool['Maison_'+BRAISE]=SimpleNamespace(get_components_by_class=lambda k:[volet] if k is mesh else [lampe])
+        with patch.dict(orea_mobilier.BATI,{BRAISE:'sauge07'}):
+            self.key('K','K','L','L')                                            # crépuscule, lumière éteinte
+            self.assertEqual((volet.noms(),lampe.force),(['MI_Sauge07_Volet_Dehors_Crepuscule'],0.))
+            self.key('M')
+            self.a.deshabille(BRAISE)
+            self.assertEqual((volet.noms(),lampe.force,lampe.teinte),(['MI_Sauge07_Volet_Dehors'],10.,'ambre'))
+            self.assertEqual(self.a.dressed,{})
+            self.a.deshabille(BRAISE)                                            # deux fois ne change rien
+            self.assertEqual(lampe.force,10.)
+    def test_sous_la_mezzanine(self):
+        """La caméra ne monte pas dans le plancher haut de la Sauge 07 quand le meuble est dessous."""
+        sauge='MaisonSauge'
+        self.assertEqual(orea_mobilier.plafond(sauge,6.),3.41)
+        with patch.dict(orea_mobilier.BATI,{sauge:'sauge07'}):
+            plancher=min(b.z for n,b in orea_mobilier.fixed(sauge) if n=='mezzanine')
+            self.assertEqual(orea_mobilier.plafond(sauge,2.),3.41)
+            self.assertLess(orea_mobilier.plafond(sauge,5.),plancher-.1)
     def test_refus_et_reprise(self):
         old=copy.deepcopy(self.last())
         with patch.object(self.game,'furnish',side_effect=OSError('panne')):

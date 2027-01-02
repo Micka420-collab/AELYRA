@@ -930,8 +930,12 @@ def GardeCorps():
         for i in range(n):
             s = (i + .5) / n
             balustre(t, p + d * s + vec(0, 0, .088), H - .13)
-        c, l = (p + q) / 2 + vec(0, 0, H / 2 + .03), np.linalg.norm(d)
-        t.volume(c, (l, .07, H + .06), atan2(d[1], d[0]), -atan2(d[2], long), 0)
+        # Des boîtes debout, une par tronçon : une seule boîte penchée avançait son coin de 29 cm au-dessus du palier, et le héros n'y passait plus.
+        k = max(1, int(np.ceil(abs(d[2]) / .25)))
+        for i in range(k):
+            b0, b1 = p + d * i / k, p + d * (i + 1) / k
+            bas, haut = min(b0[2], b1[2]), max(b0[2], b1[2]) + H + .06
+            t.volume(((b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, (bas + haut) / 2), (long / k, .07, haut - bas), atan2(d[1], d[0]))
     y0 = y - 4 * GIRON1
     poteau(t, xd - .045, y0 - .05, 0, 1.06), poteau(t, xd - .045, y + .05, zp - .2, zp + 1.06), poteau(t, a - .0, y + .05, ETAGE - .30, ETAGE + 1.02)
     travee((xd - .045, y0 - .0, PAS * .9), (xd - .045, y + .0, zp - PAS * .1))

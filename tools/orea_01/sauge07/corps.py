@@ -679,8 +679,8 @@ def Rives():
             bloc(t, (sx * X, y + n * .315, zs), (E + .12, .09, hs + .03), "Charpente", None, .026, .010, .004, .06, .7, .2, fil=1)
             a, b = vec(sx * (X + .16), y + n * .02, 1.86), vec(sx * (RIVE - .10), y + n * .50, float(toit(RIVE - .10)) - .20)
             poutre(t, a, b, .15, .17, "Charpente", (sx * .7, n * .7, 0), .020, 1.2, axe=courbe([a, a * .62 + b * .38 + vec(0, 0, .16), b], 12), use=.55, sale=.12)
-    # Aisseliers sous les égouts : tout le long pan de gauche, et le bout du long pan de droite.
-    for sens, rang, y0 in ((-1, (1.27, 3.81, 6.36), AVANT + .06), (1, (6.95,), CROISEE + TRAVERSE.rive + .06)):
+    # Aisseliers sous les égouts : tout le long pan de gauche, et le bout du long pan de droite. Le premier s'appuie au poteau du fenestron, jamais devant.
+    for sens, rang, y0 in ((-1, (.87, 3.81, 6.36), AVANT + .06), (1, (6.95,), CROISEE + TRAVERSE.rive + .06)):
         x1 = RIVE - .17
         z1 = float(toit(x1)) - .205
         for y in rang:

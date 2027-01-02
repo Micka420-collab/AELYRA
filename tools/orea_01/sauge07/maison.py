@@ -170,7 +170,7 @@ def _dedans(p):
         i += 1
     p.pose(e, "TableauDecouvertes", M - .005, 4.42, 1.72, -90)
     p.pose(e, "EtagereSouvenirs", M - .005, .98, 1.50, -90, objet1="TropheePlume", objet2="TropheeCloche", objet3="TropheeBrume")
-    p.pose(v, "Coffre", 3.22, .58, 0, 180, charniere="Couvercle")
+    p.pose(e, "Banc", 3.216, .24, 0, 180, place_1="CoussinB")                                # devant : le coffre du joueur, un acteur du jeu (Reserve_MaisonSauge)
     # L'entrée : vitrine, socle dans l'angle, banc face au poêle, journal, poteau des jours.
     p.pose(e, "Vitrine", -1.74, .26, 0, 180, objet1="TropheeMasque", objet2="TropheeEclat", objet4="Cloche")
     p.pose(e, "SocleTrophee", -4.50, .36, 0, 120, objet="TropheePince")

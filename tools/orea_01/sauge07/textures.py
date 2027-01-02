@@ -31,7 +31,7 @@ def prend(url, limite):
     permis(url)
     for essai in range(4):
         try:
-            with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as flux:
+            with urlopen(Request(url, headers={"User-Agent": "AELYRA-Maison-Sauge/1.0 (outil de fabrication, telechargement ponctuel)"}), timeout=60) as flux:
                 permis(flux.url)
                 octets = flux.read(limite + 1)
             if len(octets) > limite:

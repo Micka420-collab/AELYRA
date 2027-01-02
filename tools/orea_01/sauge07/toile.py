@@ -158,6 +158,29 @@ class Toile:
         self.ancres = {k: ((-p[0], p[1], p[2]), -a) for k, (p, a) in self.ancres.items()}
         return self
 
+    def epure(self, pres=1e-6):
+        """Retire les faces sans surface (pointes, pôles des pièces tournées) : Unreal les jetterait sans le dire, et le compte ne serait plus vrai."""
+        P, i, F, T, M, G = np.concatenate(self.P), 0, [], [], [], []
+        for f, l, g in zip(self.F, self.T, self.G):
+            m, i = np.array(self.M[i:i + len(f)], object), i + len(f)
+            tri = f[:, 3] < 0
+            q = np.where(tri[:, None], f[:, [0, 1, 2, 2]], f)
+            double = np.linalg.norm(P[q] - P[np.roll(q, -1, 1)], axis=2) < pres                # le coin k touche le suivant
+            reste = 4 - double.sum(1)
+            f, l = np.where(tri[:, None], f, q), l.copy()
+            mue = ~tri & (reste == 3)                                                          # un quad pincé devient le triangle qu'il est
+            if mue.any():
+                k = double[mue].argmax(1)
+                ordre = (k[:, None] + np.arange(1, 4)) % 4
+                f[mue] = np.concatenate([np.take_along_axis(q[mue], ordre, 1), -np.ones((int(mue.sum()), 1), np.int64)], 1)
+                coins = np.take_along_axis(l[mue], ordre[..., None], 1)
+                l[mue] = np.concatenate([coins, coins[:, :1]], 1)
+            garde = reste >= 3
+            F.append(f[garde]), T.append(l[garde]), G.append(g[garde])
+            M += m[garde].tolist()
+        self.F, self.T, self.G, self.M = F, T, G, M
+        return self
+
     @property
     def triangles(self):
         f = np.concatenate(self.F)

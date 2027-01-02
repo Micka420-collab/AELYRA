@@ -10,9 +10,13 @@ from .world import Refused, Rules
 ELEMENTS = ("sap", "stone", "frost", "fire", "storm", "echo")
 
 
+FIXED_MAX = 16                                                                       # kFixed, dans native/interface/home.cpp
+
+
 def _fixed(ok, door, where, room):
     """Ce que les murs tiennent reste dans la pièce, loin de la porte, et laisse de quoi entrer."""
     w, d, boxes = room["width_m"] / 2, room["depth_m"] / 2, []
+    ok(len(room.get("fixed", ())) <= FIXED_MAX, where + " : trop de volumes fixes, l’écran refuserait toute la demeure")
     for row in room.get("fixed", ()):
         good = len(row) == 5 and type(row[0]) is str and re.match("(le|la|les) |l’", row[0]) and row[3] > 0 and row[4] > 0      # l'écran dit « Table touche la cheminée »
         ok(good, where + " : volume fixe illisible")
@@ -117,6 +121,8 @@ def problems(rules):
             for r in before.get("rooms", ()):
                 n = after.get(r["id"])
                 ok(n is not None and all(n[k] >= r[k] for k in ("width_m", "depth_m", "furniture_max")), o["id"] + " : agrandir casserait " + r["id"])
+                # Un volume fixe de plus tomberait sur des meubles déjà posés.
+                ok(n is not None and all(row in r.get("fixed", ()) for row in n.get("fixed", ())), o["id"] + " : agrandir poserait un volume fixe dans " + r["id"])
         for r in o.get("rooms", ()):
             _fixed(ok, e["door"], o["id"] + "/" + r["id"], r)
     for f in rules.furniture.values():

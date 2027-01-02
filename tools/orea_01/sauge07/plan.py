@@ -1,6 +1,6 @@
 """Oréa | Maison Sauge 07. Peut-on vivre dedans ? Le plan au sol lu sur les collisions, sans Blender ni Unreal.
 
-Les boîtes de toutes les pièces posées sont coupées en tranches ; un personnage (34 cm de rayon, 1,80 m) doit pouvoir aller
+Les boîtes de toutes les pièces posées sont coupées en tranches ; un personnage (36 cm de rayon, 1,80 m) doit pouvoir aller
 du ponton à chaque chose utile, porte ouverte, et deux meubles ne doivent pas s'enfoncer l'un dans l'autre."""
 import sys
 from collections import deque
@@ -12,7 +12,7 @@ import maison
 from corps import M, P, PORTE, SOL
 from toile import tourne
 
-RAYON, TAILLE, MARCHE = .34, 1.80, .30            # le héros joué : rayon de capsule, hauteur, plus haute marche qu'il monte
+RAYON, TAILLE, MARCHE = .36, 1.80, .30            # le héros joué, mesuré dans Unreal : capsule de 35 cm de rayon (un de plus ici), 1,80 m ; une marche de 45 cm y passe, 30 suffisent
 PAS = .04
 X0, Y0, X1, Y1 = -6.2, -3.2, 6.2, 9.2
 # Ce que le joueur vient faire, et où il se tient pour le faire.

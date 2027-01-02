@@ -122,7 +122,7 @@ def textures(src, kit, mat):
         l, h = t.blueprint_get_size_x(), t.blueprint_get_size_y()
         if l & (l - 1) or h & (h - 1):                                # sans puissance de deux, pas de niveaux de détail
             t.set_editor_property("power_of_two_mode", u.TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO)
-        lib.save_loaded_asset(t, False)
+        mat.enregistre(t)
     note(f"{len(noms)} textures")
 
 
@@ -140,7 +140,7 @@ def charge_textures(kit, mat):
 def matieres(kit, mat):
     table = json.loads((ICI / "matieres.json").read_text("utf-8"))
     tx = charge_textures(kit, mat)
-    mat.collection()
+    mat.enregistre(mat.collection(True))
     lib.save_asset(mat.MATIERES + "/MPC_Sauge07", False)
     maitres = mat.maitresses(tx)
     besoins = sorted({(m, lieu_de(table, m, fiche["lieu"])) for fiche in kit["modeles"].values() for m in fiche["matieres"]})
@@ -190,7 +190,10 @@ def signes(kit):
         for nom, m in kit["modeles"].items():
             (ax, ay, az), (bx, by, bz) = m["bas_cm"], m["haut_cm"]
             voulu = [sorted((sx * ax, sx * bx)), sorted((sy * ay, sy * by)), [az, bz]]
-            lu = list(zip(*boite(u.load_asset(f"{MODELES}/SM_Sauge07_{nom}"))))
+            maille = u.load_asset(f"{MODELES}/SM_Sauge07_{nom}")
+            if maille is None:
+                raise RuntimeError("Modèle absent, l'étape modeles d'abord : " + nom)
+            lu = list(zip(*boite(maille)))
             ecart = max(ecart, max(abs(a - b) for v, l in zip(voulu, lu) for a, b in zip(v, l)))
             if ecart > .6:
                 break
@@ -222,11 +225,8 @@ def modeles(src, kit, mat, suite=False):
             total += m["triangles"]
             continue
         tri = maille.get_num_triangles(0) if not maille.get_editor_property("nanite_settings").get_editor_property("enabled") else maille.get_num_nanite_triangles()
-        perdus = m["triangles"] - tri                                 # Unreal jette les triangles sans surface : on le dit, et au-delà de 2 % on s'arrête
-        if perdus < -4 or perdus > max(4, m["triangles"] * .02):
+        if abs(tri - m["triangles"]) > max(4, m["triangles"] * .002):    # le kit est déjà sans face pincée (Toile.epure)
             raise RuntimeError(f"{nom} : {tri} triangles au lieu de {m['triangles']}")
-        if perdus > max(4, m["triangles"] * .002):
-            averti(f"{nom} : {perdus} triangles sans surface écartés")
         total += tri
         fentes = [str(x.material_slot_name).removeprefix("M_Sauge07_") for x in maille.static_materials]
         if sorted(fentes) != sorted(m["matieres"]):
@@ -241,12 +241,14 @@ def modeles(src, kit, mat, suite=False):
         if m["nanite"]:                                                # Nanite d'abord, sans rebâtir : le réglage suivant rebâtit une seule fois pour les deux
             n = maille.get_editor_property("nanite_settings")
             n.set_editor_property("enabled", True)
+            if any(table["matieres"][x]["genre"] == "feuille" for x in m["matieres"]):       # de loin, une plante simplifiée garde sa surface au lieu de maigrir
+                n.set_editor_property("shape_preservation", u.NaniteShapePreservation.PRESERVE_AREA)
             sms.set_nanite_settings(maille, n, False)
         reglages = sms.get_lod_build_settings(maille, 0)
         for k, v in dict(recompute_normals=False, recompute_tangents=True, use_mikk_t_space=True, generate_lightmap_u_vs=False, use_full_precision_u_vs=True, remove_degenerates=False).items():
             reglages.set_editor_property(k, v)
         sms.set_lod_build_settings(maille, 0, reglages)
-        lib.save_loaded_asset(maille, False)
+        mat.enregistre(maille)
     sx, sy = signes(kit)
     bilan["signes"], bilan["triangles_source"] = [sx, sy], total
     note(f"{len(kit['modeles'])} modèles, {total} triangles de départ, axes {sx} {sy}")
@@ -305,6 +307,17 @@ class Assemblage:
         if not lib.save_loaded_asset(self.bp, False):
             raise RuntimeError("Blueprint non enregistré : " + self.bp.get_name())
         return self.bp
+
+
+def entier(kit):
+    """Un kit refait pour quelques pièces garde tout le plan de pose : sans ce contrôle, la maison perdrait ses murs sans une erreur."""
+    manque = sorted({p[0] for p in kit["poses"] if p[0] not in kit["modeles"] and p[0] + "_Verre" not in kit["modeles"]})
+    if manque:
+        raise RuntimeError(f"Kit partiel, {len(manque)} pièces sans modèle : " + ", ".join(manque[:8]))
+    sales = [str(p.get_name()) for p in u.EditorLoadingAndSavingUtils.get_dirty_content_packages()]
+    sales = [n for n in sales if n.startswith((MODELES, DOSSIER + "/Matieres", DOSSIER + "/Textures"))]
+    if sales:
+        raise RuntimeError(f"Import inachevé, {len(sales)} ressources pas enregistrées (étape « suite ») : " + ", ".join(sales[:6]))
 
 
 def maison(kit, s):
@@ -488,18 +501,37 @@ class Serie:
             else:
                 geste(*k)
         except Exception as e:
-            bilan["erreurs"].append(f"pas {self.i} : {e}")
-            u.log_error(f"[sauge07] {e}")
+            bilan["erreurs"].append(f"pas {self.i} : {e!r}")
+            u.log_error(f"[sauge07] {e!r}")
             self.arrete()
 
     def arrete(self):
         u.unregister_slate_post_tick_callback(self.prise)
         ecrit()
+        niveaux = u.get_editor_subsystem(u.LevelEditorSubsystem)
+        if niveaux.is_in_play_in_editor():                             # un pas a échoué pendant la partie : elle ne reste pas ouverte
+            niveaux.editor_request_end_play()
         if self.fin:
             self.fin()
         note("Série terminée")
         bilan["termine"] = not bilan["erreurs"]
         ecrit()
+
+
+def ouverte():
+    """Les captures et la partie ne valent que dans la carte d'essai. Elle s'ouvre seule, sauf si une autre carte attend d'être enregistrée."""
+    if u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world().get_path_name().split(".")[0] == CARTE:
+        return
+    sales = [str(p.get_name()) for p in u.EditorLoadingAndSavingUtils.get_dirty_map_packages()]
+    if sales:
+        raise RuntimeError("Une autre carte n'est pas enregistrée : " + ", ".join(sales))
+    if not u.get_editor_subsystem(u.LevelEditorSubsystem).load_level(CARTE):
+        raise RuntimeError("Carte d'essai introuvable : l'étape carte d'abord")
+
+
+def eveille():
+    """Par défaut, l'éditeur en arrière-plan ne dessine plus : aucune capture ne sort, et la cadence mesurée est fausse."""
+    u.get_default_object(u.load_class(None, "/Script/UnrealEd.EditorPerformanceSettings")).set_editor_property("bThrottleCPUWhenNotForeground", False)
 
 
 def camera(nom):
@@ -587,10 +619,14 @@ def main(chemin, choix=()):
             modeles(src, kit, mat, "suite" in choix)
         s = signes(kit) if {"modeles", "maison", "carte"} & set(choix) else None
         if "maison" in choix:
+            entier(kit)
             maison(kit, s)
         if "carte" in choix:
             carte(kit, s, mat)
         suite = []
+        if {"vues", "finitions", "jeu"} & set(choix):
+            ouverte()
+            eveille()
         if "vues" in choix:
             suite += [(averse, mat, 1.)] + vues() + [(averse, mat, 0.)]
         if "finitions" in choix:
@@ -598,7 +634,7 @@ def main(chemin, choix=()):
         if "jeu" in choix:
             suite += [(averse, mat, 1.)] + joue() + [(averse, mat, 0.)]
         if suite:
-            return Serie(suite)
+            return Serie(suite, lambda: averse(mat, 0.))               # la pluie d'essai cesse, même après une erreur
         bilan["termine"] = True
     except Exception as e:
         bilan["erreurs"].append(str(e))

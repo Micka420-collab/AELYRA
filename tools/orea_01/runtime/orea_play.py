@@ -308,6 +308,7 @@ class Session:
         etapes+=[('garde',lambda a=a:a.set_actor_hidden_in_game(False)) for a in (g.gardes if g else ())]
         if c and c.en_main is not None:etapes.append(('arme en main',c.ranger))
         etapes+=[('maison',lambda k=k:self.fermer_maison(k)) for k in self.game.data['maisons']]
+        if self.atelier:etapes+=[('habit de la maison',lambda k=k:self.atelier.deshabille(k)) for k in list(self.atelier.dressed)]
         etapes+=[('objet animé',lambda a=self.objects[t],t=t:a.set_actor_location(self.origins[t],False,True))
                  for t in self.objects if t.startswith(('Butin_','Vol_'))]
         return etapes
