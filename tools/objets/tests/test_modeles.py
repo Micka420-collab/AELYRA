@@ -13,6 +13,7 @@ import numpy as np
 
 from tools.objets import images
 from tools.objets.atelier import controle as K
+from tools.objets.atelier import formes as F
 from tools.objets.atelier.export import axe_unreal, parties
 from tools.objets.recettes import RECETTES, fabrique
 
@@ -213,6 +214,21 @@ class Fidelite(unittest.TestCase):
             s.assertEqual(images.main(["modeles", "--ids", "sap_balm", "--sortie", d]), 0)
         lignes = dit.getvalue().splitlines()
         s.assertEqual(lignes[1:4], ["sap_balm", "1 modèle(s) refusé(s), rien n'est écrit pour eux :", "heal_draught : le modèle du jeu s'écarte de la sculpture"])
+
+
+class Mesures(unittest.TestCase):
+    def test_le_fond_d_un_creux_est_sombre(s):
+        """Crasse, rouille et usure suivent cette mesure dans toutes les matières : elle baisse au fond d'un pot et reste claire dehors."""
+        from tools.objets.atelier.scene import Piece, occlusion
+        pot = F.tour([(0, 0), (1.9, 0, "v"), (2.0, 6, "v"), (1.6, 6, "v"), (1.5, 0.5, "v"), (0, 0.5)])
+        verre = F.boule(0.5, centre=(9, 0, 3))
+        occlusion([Piece("pot", pot, ("terre", None, {})), Piece("verre", verre, ("verre", None, {}), clair=True)], 6.0)
+        r, z, x = np.hypot(pot.v[:, 0], pot.v[:, 1]), pot.v[:, 2], pot.att["occ"]
+        fond, dehors = x[(r < 1.45) & (np.abs(z - 0.5) < 1e-6)], x[(r > 1.9) & (z > 1) & (z < 5)]
+        s.assertTrue(len(fond) and len(dehors))
+        s.assertLess(fond.max(), 0.60)
+        s.assertGreater(dehors.min(), 0.90)
+        s.assertGreater(verre.att["occ"].min(), 0.90, "rien ne fait d'ombre au verre, pas même lui")
 
 
 class Fiche(unittest.TestCase):

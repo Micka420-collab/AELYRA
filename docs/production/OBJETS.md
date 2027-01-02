@@ -107,6 +107,7 @@ Les autres familles n'ont pas encore leur fiche. Elles sont à écrire avant la 
 | Aucun morceau en l'air | `test_modeles.py`, avec la liste de ceux qui restent à recoller |
 | Ce qui pend ou tourne ne traverse pas l'objet : chaque point suit son arc, et la fiche du modèle dit où s'arrêter | `test_modeles.py`, avec la liste des anneaux à reprendre |
 | Le modèle léger garde la forme de la sculpture, pièce par pièce | `controle.py`, à chaque fabrication : sinon rien n'est écrit. `test_modeles.py` refait la mesure sur les 161 objets, avec la liste de ceux à reprendre |
+| Le fond d'un creux est mesuré plus sombre que son bord : crasse, rouille et usure suivent cette mesure | `test_modeles.py` |
 | Les nombres de défauts écrits sur cette page | `test_modeles.py` les compare aux listes |
 | Le fichier FBX relu rend les mêmes points, normales et matières | `export.py`, à chaque fabrication |
 | La couture du moteur et celle de l'atelier | `test_couture.py` |
@@ -124,6 +125,7 @@ Certains objets sont dans plusieurs lignes : cela fait 95 objets différents. À
 
 ## Limites connues
 
+- Les textures livrées de la hache, du bâton, de la cloche et de l'arc datent d'une panne de la mesure des creux : leurs creux y sont trop propres. Elles seront recuites dans la PR suivante ; l'épée est juste.
 - Aucun modèle n'est importé ni mesuré dans Unreal. Le script d'import reste à écrire.
 - Les icônes des armes des héros ont leur nouveau dessin ; les autres icônes ont encore les anciennes matières de bois et d'acier.
 - La vapeur des plats chauds se voit sur les icônes et n'a pas encore d'équivalent en jeu.

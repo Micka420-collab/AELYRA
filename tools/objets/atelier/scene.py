@@ -66,10 +66,13 @@ def courbure(m, rayon):
 
 def occlusion(pieces, portee, rayons=20, graine=1):
     """Part du ciel visible depuis chaque sommet, à courte portée. Les pièces transparentes n'assombrissent pas les autres."""
+    from embreex.mesh_construction import TriangleMesh
     from embreex.rtcore_scene import EmbreeScene
     sc = EmbreeScene()
     g = np.random.default_rng(graine)
     masque = [p for p in pieces if not p.clair]
+    for p in masque:
+        TriangleMesh(sc, p.m.v.astype(np.float32), p.m.tri().astype(np.int32))
     k = np.arange(rayons) + 0.5
     ph, r = k * 2.399963, np.sqrt(k / rayons)
     hemi = np.stack([r * np.cos(ph), r * np.sin(ph), np.sqrt(1 - r * r)], 1)
