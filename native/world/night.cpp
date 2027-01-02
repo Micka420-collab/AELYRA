@@ -363,6 +363,8 @@ struct World::Tracks {
             }
             i = best;
         }
+        // Au centimètre, comme la carte l'écrit : les preuves mesurent le chemin que le serveur recevra, à rien près.
+        for (auto& q : out) for (double* v : {&q.x, &q.y, &q.z}) *v = std::floor(*v * 100 + 0.5) / 100;
         return out;
     }
 
@@ -583,6 +585,33 @@ void World::prove_night() {
         if (calm > 0) ratio = dmin(ratio, harsh / calm);
     }
     add("night_pvp", "À toute heure de la nuit, les zones entre joueurs restent les plus dangereuses de la carte", ratio > 1, ratio);
+}
+
+// La même question que le serveur d'une zone (native/zone/realm.cpp, « vigil »), posée à la même formule : mêmes meutes, mêmes places.
+std::vector<Prowler> World::prowlers(night::Ms t) const {
+    std::vector<Prowler> out;
+    const night::Night& law = recipe.nights;
+    const int64_t tonight = night::Night::night_of(t);
+    const double seconds = double(t - law.nightfall(tonight)) / 1000;
+    for (size_t z = 0; z < recipe.zones.size(); ++z) {
+        const night::Wild* wild = law.wild(recipe.zones[z].id);
+        const int moons = law.prowling(seed, recipe.zones[z].id, t);
+        if (!wild || !moons) continue;
+        std::vector<std::string> keys;
+        std::vector<size_t> which;
+        for (size_t i = 0; i < packs.size(); ++i) if (packs[i].zone == int(z)) { keys.push_back(packs[i].id); which.push_back(i); }
+        const std::vector<int> ranks = night::Night::ranks(seed, tonight, keys);
+        const size_t beasts = std::min(wild->pack.size(), size_t(law.levels[moons].beasts));
+        for (size_t k = 0; k < which.size(); ++k) {
+            if (!law.out(moons, ranks[k], int(keys.size()))) continue;
+            std::vector<night::Point> points;
+            for (auto& q : packs[which[k]].loop) points.push_back({q.x, q.y, q.z});
+            const night::Loop loop(points);
+            const night::Way way = night::Night::way(seed, tonight, keys[k], loop.length());
+            for (size_t den = 0; den < beasts; ++den) out.push_back({int(which[k]), int(den), moons, law.station(loop, way, seconds, den)});
+        }
+    }
+    return out;
 }
 
 // Le jour a la sienne, et elle ne bouge pas quand une meute change de chemin.

@@ -16,6 +16,7 @@ import tempfile
 import unittest
 
 from tests.world.engine import CASES, LIMIT, TABLES, Raw, changed, follow, numbers, run
+from tests.world.test_night import FINGERPRINT as NIGHT
 from tools.world import build
 
 FULL = 6 * LIMIT          # une île entière, pas seulement ses tables
@@ -203,7 +204,7 @@ class SceneTest(unittest.TestCase):
 
     def test_fingerprint_is_written_down(self):
         """La carte de la graine 813 ne change jamais sans qu'on le veuille, et le guide dit laquelle c'est."""
-        self.assertEqual(self.done.stdout.split(), ["graine", "813", "empreinte", FINGERPRINT[0], "terres", "empreinte", FINGERPRINT[1]])
+        self.assertEqual(self.done.stdout.split(), ["graine", "813", "empreinte", FINGERPRINT[0], "nuit", "empreinte", NIGHT, "terres", "empreinte", FINGERPRINT[1]])
         guide = (build.ROOT / "docs/production/CARTE.md").read_text("utf-8")
         for mark in FINGERPRINT:
             self.assertIn(mark, guide)

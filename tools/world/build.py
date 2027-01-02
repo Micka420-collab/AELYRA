@@ -38,7 +38,7 @@ EXPORTS = (
     "aw_chunk_geometry aw_chunk_matter aw_chunk_edge aw_chunk_walk aw_grid aw_forest aw_litter aw_plants aw_plants_data aw_leaf aw_floats aw_mesh_plant aw_mesh_ruin aw_mesh_town "
     "aw_mesh_crossing aw_mesh_fence aw_mesh_arch aw_mesh_gate aw_mesh_door aw_mesh_find aw_mesh_node aw_mesh_beast aw_dungeon "
     "aw_mesh_dungeon aw_mesh_pos aw_mesh_nrm aw_mesh_uv aw_mesh_sway aw_mesh_rgba aw_mesh_mat aw_mesh_idx aw_mesh_idx_count aw_mesh_bark "
-    "aw_closed aw_finds aw_ints aw_solids aw_floors aw_hull aw_hull_geometry aw_hull_matter aw_hull_idx aw_hull_idx_count aw_beards aw_eyes").split()
+    "aw_closed aw_finds aw_ints aw_watch aw_prowling aw_prowlers aw_solids aw_floors aw_hull aw_hull_geometry aw_hull_matter aw_hull_idx aw_hull_idx_count aw_beards aw_eyes").split()
 
 # three.js (licence MIT) n'est pas copié dans le dépôt : il vient du registre npm, et son empreinte est vérifiée.
 THREE = {

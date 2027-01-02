@@ -101,6 +101,8 @@ struct Herd { std::string id; int zone = 0, species = 0; V2 graze, drink, rest; 
 struct Camp { std::string id, kind, ruin; int zone = 0; V2 p; double r = 12; std::vector<Beast> beasts; std::vector<V2> loop; };
 // Une meute de nuit, et le chemin fermé qu'elle suit au sol, en file. `level` : celui du lieu. `beside` : le lieu-dit le plus proche.
 struct Pack { std::string id, beside; int zone = 0, level = 1; double length = 0; std::vector<V3> loop; };
+// Une bête de meute dehors à un instant : sa meute, sa place dans la file, et la dureté de la nuit, d'une à trois lunes.
+struct Prowler { int pack = 0, den = 0, moons = 0; night::Step step; };
 // Un lieu habité : maisons, étals, lampes, pontons. `variant` distingue les quatre visages des Vannes-Basses.
 struct Town { std::string id, variant; int zone = 0; V2 p; double r = 0; std::vector<Piece> pieces; };
 // Entrée d'un donjon : `p` est le seuil, le corps du portail s'enfonce dans la direction `yaw`.
@@ -297,6 +299,7 @@ public:
     std::vector<std::string> hidden(const Vista& v) const;
     uint64_t fingerprint() const;            // le jour, sans les meutes
     uint64_t night_fingerprint() const;      // les meutes seules
+    std::vector<Prowler> prowlers(night::Ms t) const;   // qui marche à cette heure du serveur, et où, avant tout combat
     bool all_checks_pass() const;
 
 private:
