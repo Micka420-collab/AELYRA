@@ -50,7 +50,8 @@ class Paquet(unittest.TestCase):
         silence = np.zeros((4800, 2))
         for nom in ("musique", *(f"bruits_{k}" for k in ("eau", "foule", "amarre", "lanternes", "cordages", "mains"))):
             sons.ecrire(self.son / f"arrivee_voile_{nom}.wav", silence + (.9 if nom in ("bruits_cordages", "bruits_mains") else .01))
-        (self.son / "CREDITS.md").write_text("# Crédits\n", "utf-8")
+        (self.son / "CREDITS.md").write_text("# Crédits des bruits\n", "utf-8")
+        (self.son / "CREDITS-MUSIQUE.md").write_text("# Crédits de la musique\n", "utf-8")
 
     def ecrire(self):
         (self.cuit / "cuisson.json").write_text(json.dumps(self.cuisson), "utf-8")

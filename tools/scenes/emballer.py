@@ -21,6 +21,7 @@ import gst  # noqa: E402
 LIEU = ("eau", "foule", "amarre", "lanternes")
 MARGES = {"voile": 900, "lanternes": 900, "cordages": 3500, "objets": 700}
 REGLAGES = "/Game/Aelyra/Musique/Reglages/"
+AUDIO = Path(__file__).resolve().parents[2] / "design" / "audio" / "sources.json"
 
 
 def empreinte(f):
@@ -79,6 +80,16 @@ def bandes(d, scene, sortie):
     return r
 
 
+def credits(son, sources=AUDIO):
+    """Les crédits des bruits et de la musique, et l'avis entier des licences qui l'exigent."""
+    t = "\n".join((Path(son) / f).read_text("utf-8") for f in ("CREDITS.md", "CREDITS-MUSIQUE.md"))
+    l = json.loads(Path(sources).read_text("utf-8"))["banques"]
+    avis = [(x["titre"], x["avis"]) for x in l.values() if x.get("avis") and x["titre"] in t]
+    if t.count("joindre l'avis de licence entier") > len(avis):
+        raise ValueError(f"un avis de licence manque : {sources} ne l'a pas")
+    return t + "".join(f"\n## Avis de licence : {n}\n\n{a}\n" for n, a in avis)
+
+
 def emballer(fiche, matieres, cuit, son, paquet):
     fiche, cuit, p = json.loads(Path(fiche).read_text("utf-8")), Path(cuit), Path(paquet)
     c = json.loads((cuit / "cuisson.json").read_text("utf-8"))
@@ -125,7 +136,7 @@ def emballer(fiche, matieres, cuit, son, paquet):
     (p / "scene.json").write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
     for f in ("construire_scene.py", "capturer_scene.py", "LISEZMOI.md"):
         shutil.copyfile(Path(__file__).parent / "unreal" / f, p / f)
-    shutil.copyfile(Path(son) / "CREDITS.md", p / "CREDITS.md")
+    (p / "CREDITS.md").write_text(credits(son), "utf-8")
     (p / "etat.json").write_text(json.dumps({"scene": c["scene"], "empreinte": r["empreinte"], "faux_editeur": "onze essais réussis", "vrai_editeur": "jamais lancé"}, ensure_ascii=False, indent=1) + "\n", "utf-8")
     return r
 

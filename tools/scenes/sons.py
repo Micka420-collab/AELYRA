@@ -354,6 +354,11 @@ def main():
         return 1 if fautes else 0
     n = int(fiche["duree"] * FE)
     bruits = sum(pistes.values())
+    # la musique a ses propres crédits, à côté d'elle ou dans le dossier du dessus : sans eux, elle ne part pas
+    c = next((d / "CREDITS.md" for d in (Path(a.musique), Path(a.musique).parent) if (d / "CREDITS.md").exists()), None)
+    if c is None:
+        raise FileNotFoundError(f"{a.musique} : pas de CREDITS.md pour la musique")
+    (s / "CREDITS-MUSIQUE.md").write_text(c.read_text("utf-8").replace("# Crédits\n", "# Crédits de la musique\n", 1), "utf-8")
     musique = np.zeros((n, 2))
     for f in sorted(Path(a.musique).glob("*.wav")):
         x = lire(f)
