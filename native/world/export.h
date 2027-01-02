@@ -23,5 +23,9 @@ Budget measure_budget(const World& w, const Flora& f);
 std::string describe(const Budget& b);
 
 std::string gltf_binary(const Mesh& m, const std::string& name);  // GLB autonome, couleurs aux sommets
+// La peau du Titan en GLB. COLOR_0 : corne, minéral, mousse, pli. TEXCOORD_0 : écaille, carapace. TEXCOORD_1 : ombre propre, et 1
+// là où l'on marche dessus.
+std::string gltf_skin(const World::Peel& peel, const std::string& name);
+std::string gltf_crust(const World::Crust& crust, const std::string& name);
 
 }  // namespace aelyra::world

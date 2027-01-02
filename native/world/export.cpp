@@ -127,13 +127,30 @@ std::string describe(const World& w) {
     for (auto& c : w.crossings) { j.open('['); for (double v : {c.a.x, c.a.y, c.a.z, c.b.x, c.b.y, c.b.z, c.width}) j.num(v); j.close(']'); }
     j.close(']');
     // Les passerelles de pierre, par leur rang dans `crossings` : le pied de chaque pile.
+    j.key("titan"); j.open('{'); j.key("eyes"); j.open('[');
+    for (auto& e : r.hull.eyes()) { j.open('{'); j.point("p", e.p); j.list("gaze", {e.gaze.x, e.gaze.y, e.gaze.z}, 4); j.list("up", {e.up.x, e.up.y, e.up.z}, 4); j.kn("r", e.r); j.close('}'); }
+    j.close(']'); j.close('}');
+    j.key("vistas"); j.open('[');
+    for (auto& v : r.vistas) {
+        j.open('{'); j.kv("id", v.id); j.kv("name", v.name); j.point("eye", v.eye); j.point("look_at", v.look); j.kn("hfov", v.hfov, 4);
+        j.key("sees"); j.open('['); for (auto& t : v.sees) j.text(t.id); j.close(']');
+        j.key("keep_fine"); j.open('['); for (auto& b : v.fine) { j.open('['); for (double x : {b.first.x, b.first.y, b.second.x, b.second.y}) j.num(x); j.close(']'); } j.close(']');
+        j.close('}');
+    }
+    j.close(']');
     j.key("viaducts"); j.open('[');
     for (size_t i = 0; i < w.crossings.size(); ++i) if (w.crossings[i].stone) {
         j.open('{'); j.kn("crossing", double(i), 0); j.key("piers"); j.open('['); for (auto& p : w.crossings[i].piers) { j.num(p.x); j.num(p.y); j.num(p.z); } j.close(']'); j.close('}');
     }
     j.close(']');
     j.key("falls"); j.open('[');
-    for (auto& f : w.falls) { j.open('{'); j.kv("id", f.id); j.kv("name", f.name); j.point("top", f.top); j.list("dir", {f.dir.x, f.dir.y}, 3); j.kn("width", f.width); j.kn("foot", f.foot); j.kb("sea", f.sea); j.close('}'); }
+    for (auto& f : w.falls) {
+        j.open('{'); j.kv("id", f.id); j.kv("name", f.name); j.point("top", f.top); j.list("dir", {f.dir.x, f.dir.y}, 3);
+        j.kn("width", f.width); j.kn("foot", f.foot); j.kb("sea", f.sea);
+        j.key("path"); j.open('[');
+        for (auto& q : f.path) { j.open('['); j.num(q.x); j.num(q.y); j.num(q.z); j.close(']'); }
+        j.close(']'); j.close('}');
+    }
     j.close(']');
     // Les arbres posés à la main, que toute scène doit garder quel que soit son profil graphique.
     j.key("planted"); j.open('[');
@@ -324,7 +341,7 @@ Budget measure_budget(const World& w, const Flora& f) {
 std::string describe(const Budget& b) {
     Json1 j;
     j.open('{');
-    j.kv("format", "aelyra.budget/1"); j.kv("note", "Compte de triangles et d'instances sur les données, pas une mesure d'images par seconde. Le sol n'est pas compté.");
+    j.kv("format", "aelyra.budget/1"); j.kv("note", "Compte de triangles et d'instances sur les données, pas une mesure d'images par seconde. Bâtiments, plantes et bêtes autour du joueur : ni le sol, ni la peau du Titan, ni le lointain, ni les ombres.");
     j.kn("cell_m", 128);
     j.key("worst_views"); j.open('[');
     for (auto& v : b.views) { j.open('{'); j.kv("profile", v.profile); j.kn("plant_share", v.share); j.kn("instances", v.instances, 0); j.kn("triangles", v.triangles, 0); j.kn("beasts_near", v.beasts, 0); j.list("at", {v.at.x, v.at.y}, 0); j.close('}'); }
@@ -339,23 +356,113 @@ std::string describe(const Budget& b) {
 // ---------------------------------------------------------------------------------------------- GLB
 
 // glTF 2.0 : y vers le haut, repère direct. On échange y et z, et l'on retourne les triangles.
+namespace {
+
+// Au 1/1024 de mètre : la valeur écrite en binaire et celle des bornes en JSON sont exactement les mêmes.
+double snap_mm(double v) { return std::floor(v * 1024 + 0.5) / 1024; }
+void f32(std::string& bin, double v) { const float f = float(v); char q[4]; std::memcpy(q, &f, 4); bin.append(q, 4); }
+std::string glb(std::string json, std::string bin) {
+    while (json.size() % 4) json += ' ';
+    while (bin.size() % 4) bin += '\0';
+    std::string out;
+    auto u32 = [&](uint32_t v) { for (int i = 0; i < 4; ++i) out += char((v >> (8 * i)) & 255); };
+    u32(0x46546C67); u32(2); u32(uint32_t(12 + 8 + json.size() + 8 + bin.size()));
+    u32(uint32_t(json.size())); u32(0x4E4F534A); out += json;
+    u32(uint32_t(bin.size())); u32(0x004E4942); out += bin;
+    return out;
+}
+
+
+// Une maille et ses attributs, un tableau d'octets chacun. Le glTF a son axe vertical en y : `lay` échange y et z, et `turn` retourne les facettes.
+struct Stream { const char* name; const char* shape; int component; std::string bytes; };
+std::string gltf_streams(const std::string& name, const std::string& material, uint32_t n, std::vector<Stream> parts, const std::vector<uint32_t>& idx, V3 lo, V3 hi) {
+    Stream turned{"", "SCALAR", 5125, {}};
+    turned.bytes.reserve(idx.size() * 4);
+    for (size_t i = 0; i + 2 < idx.size(); i += 3) for (uint32_t v : {idx[i], idx[i + 2], idx[i + 1]}) { char q[4]; std::memcpy(q, &v, 4); turned.bytes.append(q, 4); }
+    parts.push_back(std::move(turned));
+    const size_t last = parts.size() - 1;
+    std::string bin;
+    Json1 j;
+    j.open('{');
+    j.key("asset"); j.open('{'); j.kv("version", "2.0"); j.kv("generator", "AELYRA native/world"); j.close('}');
+    j.kn("scene", 0, 0);
+    j.key("scenes"); j.open('['); j.open('{'); j.list("nodes", {0}, 0); j.close('}'); j.close(']');
+    j.key("nodes"); j.open('['); j.open('{'); j.kv("name", name); j.kn("mesh", 0, 0); j.close('}'); j.close(']');
+    j.key("meshes"); j.open('['); j.open('{'); j.kv("name", name); j.key("primitives"); j.open('['); j.open('{'); j.key("attributes"); j.open('{');
+    for (size_t i = 0; i < last; ++i) j.kn(parts[i].name, double(i), 0);
+    j.close('}'); j.kn("indices", double(last), 0); j.kn("material", 0, 0); j.close('}'); j.close(']'); j.close('}'); j.close(']');
+    j.key("materials"); j.open('['); j.open('{'); j.kv("name", material); j.key("pbrMetallicRoughness"); j.open('{'); j.kn("metallicFactor", 0); j.kn("roughnessFactor", 0.85); j.close('}'); j.close('}'); j.close(']');
+    j.key("bufferViews"); j.open('[');
+    for (size_t i = 0; i <= last; ++i) {
+        j.open('{'); j.kn("buffer", 0, 0); j.kn("byteOffset", double(bin.size()), 0); j.kn("byteLength", double(parts[i].bytes.size()), 0); j.kn("target", i == last ? 34963 : 34962, 0); j.close('}');
+        bin += parts[i].bytes;
+    }
+    j.close(']');
+    j.key("accessors"); j.open('[');
+    for (size_t i = 0; i <= last; ++i) {
+        j.open('{'); j.kn("bufferView", double(i), 0); j.kn("byteOffset", 0, 0); j.kn("componentType", parts[i].component, 0); j.kn("count", i == last ? double(idx.size()) : n, 0); j.kv("type", parts[i].shape);
+        if (parts[i].component == 5121) j.kb("normalized", true);
+        if (i == 0) { j.list("min", {lo.x, lo.y, lo.z}, 10); j.list("max", {hi.x, hi.y, hi.z}, 10); }
+        j.close('}');
+    }
+    j.close(']');
+    j.key("buffers"); j.open('['); j.open('{'); j.kn("byteLength", double(bin.size()), 0); j.close('}'); j.close(']');
+    j.close('}');
+    return glb(std::move(j.s), std::move(bin));
+}
+// Positions et normales d'une maille, y et z échangés. Rend aussi sa boîte.
+struct Shape { Stream p{"POSITION", "VEC3", 5126, {}}, n{"NORMAL", "VEC3", 5126, {}}; V3 lo{1e9, 1e9, 1e9}, hi{-1e9, -1e9, -1e9};
+    void add(V3 at, V3 normal) {
+        const V3 q{snap_mm(at.x), snap_mm(at.z), snap_mm(at.y)}, m = norm3({normal.x, normal.z, normal.y});
+        lo = {dmin(lo.x, q.x), dmin(lo.y, q.y), dmin(lo.z, q.z)}; hi = {dmax(hi.x, q.x), dmax(hi.y, q.y), dmax(hi.z, q.z)};
+        for (double v : {q.x, q.y, q.z}) f32(p.bytes, v);
+        for (double v : {m.x, m.y, m.z}) f32(n.bytes, v);
+    }
+};
+char unit_byte(double v) { return char(uint8_t(std::floor(255 * sat(v) + 0.5))); }
+
+}  // namespace
+
+std::string gltf_skin(const World::Peel& peel, const std::string& name) {
+    Shape s;
+    Stream scale{"TEXCOORD_0", "VEC2", 5126, {}}, shade{"TEXCOORD_1", "VEC2", 5126, {}}, look{"COLOR_0", "VEC4", 5121, {}};
+    for (size_t i = 0; i < peel.net.v.size(); ++i) {
+        const NetVertex& q = peel.net.v[i];
+        s.add(q.p, q.n);
+        f32(scale.bytes, q.skin.scale); f32(scale.bytes, q.skin.shell);
+        f32(shade.bytes, q.ao); f32(shade.bytes, peel.walk[i] / 255.0);
+        for (double c : {q.skin.horn, q.skin.mineral, dmax(q.skin.moss, peel.foot[i] / 255.0), q.skin.crease}) look.bytes += unit_byte(c);
+    }
+    return gltf_streams(name, "peau_du_titan", uint32_t(peel.net.v.size()), {std::move(s.p), std::move(s.n), std::move(scale), std::move(shade), std::move(look)}, peel.net.idx, s.lo, s.hi);
+}
+
+// Herbe, terre, roche et carapace dans la couleur ; sable, vase, cendre et pavage dans les deux jeux de coordonnées : Unreal ne lit qu'une couleur par sommet.
+std::string gltf_crust(const World::Crust& crust, const std::string& name) {
+    Shape s;
+    Stream shore{"TEXCOORD_0", "VEC2", 5126, {}}, road{"TEXCOORD_1", "VEC2", 5126, {}}, land{"COLOR_0", "VEC4", 5121, {}};
+    for (size_t i = 0; i < crust.p.size(); ++i) {
+        const uint8_t* m = &crust.matter[i * World::kLayers];
+        s.add(crust.p[i], crust.n[i]);
+        for (int k = 0; k < 4; ++k) land.bytes += char(m[k]);
+        for (int k = 0; k < 2; ++k) { f32(shore.bytes, m[4 + k] / 255.0); f32(road.bytes, m[6 + k] / 255.0); }
+    }
+    return gltf_streams(name, "sol_sur_le_titan", uint32_t(crust.p.size()), {std::move(s.p), std::move(s.n), std::move(shore), std::move(road), std::move(land)}, crust.idx, s.lo, s.hi);
+}
+
 std::string gltf_binary(const Mesh& m, const std::string& name) {
     const uint32_t n = uint32_t(m.vertices()), k = uint32_t(m.idx.size());
     std::string bin;
-    auto f32 = [&](float v) { char q[4]; std::memcpy(q, &v, 4); bin.append(q, 4); };
     V3 lo{1e9, 1e9, 1e9}, hi{-1e9, -1e9, -1e9};
     for (uint32_t i = 0; i < n; ++i) {
-        // Au 1/1024 de mètre : la valeur écrite en binaire et celle des bornes en JSON sont exactement les mêmes.
-        auto snap = [](float v) { return std::floor(double(v) * 1024 + 0.5) / 1024; };
-        const V3 p{snap(m.pos[i * 3]), snap(m.pos[i * 3 + 2]), snap(m.pos[i * 3 + 1])};
+        const V3 p{snap_mm(m.pos[i * 3]), snap_mm(m.pos[i * 3 + 2]), snap_mm(m.pos[i * 3 + 1])};
         lo = {dmin(lo.x, p.x), dmin(lo.y, p.y), dmin(lo.z, p.z)}; hi = {dmax(hi.x, p.x), dmax(hi.y, p.y), dmax(hi.z, p.z)};
-        f32(float(p.x)); f32(float(p.y)); f32(float(p.z));
+        f32(bin, p.x); f32(bin, p.y); f32(bin, p.z);
     }
     for (uint32_t i = 0; i < n; ++i) {
         const V3 v = norm3({m.nrm[i * 3], m.nrm[i * 3 + 2], m.nrm[i * 3 + 1]});
-        f32(float(v.x)); f32(float(v.y)); f32(float(v.z));
+        f32(bin, v.x); f32(bin, v.y); f32(bin, v.z);
     }
-    for (uint32_t i = 0; i < n; ++i) { f32(m.uv[i * 2]); f32(1 - m.uv[i * 2 + 1]); }
+    for (uint32_t i = 0; i < n; ++i) { f32(bin, m.uv[i * 2]); f32(bin, 1 - m.uv[i * 2 + 1]); }
     for (uint32_t i = 0; i < n; ++i) for (int c = 0; c < 4; ++c) bin += char(c == 3 ? 255 : m.rgba[i * 4 + size_t(c)]);
     for (uint32_t i = 0; i + 2 < k; i += 3) for (uint32_t v : {m.idx[i], m.idx[i + 2], m.idx[i + 1]}) { char q[4]; std::memcpy(q, &v, 4); bin.append(q, 4); }
     const uint32_t bark = m.bark_indices && m.bark_indices < k ? m.bark_indices : k;
@@ -389,14 +496,7 @@ std::string gltf_binary(const Mesh& m, const std::string& name) {
     j.close(']');
     j.key("buffers"); j.open('['); j.open('{'); j.kn("byteLength", double(bin.size()), 0); j.close('}'); j.close(']');
     j.close('}');
-    while (j.s.size() % 4) j.s += ' ';
-    while (bin.size() % 4) bin += '\0';
-    std::string out;
-    auto u32 = [&](uint32_t v) { for (int i = 0; i < 4; ++i) out += char((v >> (8 * i)) & 255); };
-    u32(0x46546C67); u32(2); u32(uint32_t(12 + 8 + j.s.size() + 8 + bin.size()));
-    u32(uint32_t(j.s.size())); u32(0x4E4F534A); out += j.s;
-    u32(uint32_t(bin.size())); u32(0x004E4942); out += bin;
-    return out;
+    return glb(std::move(j.s), std::move(bin));
 }
 
 }  // namespace aelyra::world

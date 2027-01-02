@@ -1,6 +1,8 @@
 // Lecture de la recette. Tout défaut de donnée est refusé ici, avant de générer quoi que ce soit.
 #include "world.h"
 
+#include "fields.h"
+
 #include <algorithm>
 
 namespace aelyra::world {
@@ -40,6 +42,12 @@ bool Recipe::load(const Json& bundle, std::string& error) {
     if (!anatomy.load(r["anatomy"], error) || !hull.load(r, error)) return false;
     const double half = size / 2;
     if (!hull.empty() && (dmax(dabs(hull.lo.x), dabs(hull.hi.x)) > half - 60 || dmax(dabs(hull.lo.y), dabs(hull.hi.y)) > half - 60)) { error = "bust : la tête sort de la carte"; return false; }
+    if (!hull.empty()) {
+        V3 a, z;
+        hull.box(a, z);
+        const double nodes = ((z.x - a.x) / World::kCell + 8) * ((z.y - a.y) / World::kCell + 8) * ((z.z - dmax(a.z, -16)) / World::kCell + 8);
+        if (!(nodes < 24e6)) { error = "bust et rim : la tête et son rebord sont trop loin l'un de l'autre, ou trop grands"; return false; }
+    }
     auto inside = [&](V2 p) { return dabs(p.x) < half - 40 && dabs(p.y) < half - 40; };
 
     for (auto& z : r["zones"].items) {
@@ -136,7 +144,48 @@ bool Recipe::load(const Json& bundle, std::string& error) {
         }
         links.push_back(k);
     }
-    return load_content(bundle, error) && upper.load(bundle["upper_city"], *this, error);
+    return load_content(bundle, error) && upper.load(bundle["upper_city"], bundle["flora"], *this, error) && load_vistas(r["vistas"], error);
+}
+
+// Un belvédère dit d'où l'on regarde et ce qu'on doit y voir. Retirer la tête ou un quartier rompt sa promesse : c'est refusé ici.
+bool Recipe::load_vistas(const Json& rows, std::string& error) {
+    const double half = size / 2;
+    for (auto& row : rows.items) {
+        Vista v;
+        v.id = row["id"].str(); v.name = row["name"].str();
+        Fields f{"vistas : " + (v.id.empty() ? std::string("belvédère sans nom") : v.id), error};
+        if (!f.only(row, {"id", "name", "note", "eye", "look_at", "hfov_deg", "sees", "keep_fine"})) return false;
+        if (v.id.empty() || v.name.empty()) return f.refuse("id ou name manque");
+        for (auto& o : vistas) if (o.id == v.id) return f.refuse("ce belvédère existe déjà");
+        auto spot = [&](const char* key, V3& out) {
+            const Json& j = row[key];
+            if (j.items.size() != 3) return f.refuse(std::string(key) + " : [x, y, altitude] attendu");
+            return f.value(j.items[0], key, -half, half, out.x) && f.value(j.items[1], key, -half, half, out.y) && f.value(j.items[2], key, -20, 700, out.z);
+        };
+        double hfov = 0;
+        if (!spot("eye", v.eye) || !spot("look_at", v.look) || !f.number(row, "hfov_deg", 20, 120, hfov)) return false;
+        if (dist({v.eye.x, v.eye.y}, {v.look.x, v.look.y}) < 1) return f.refuse("eye et look_at se confondent");
+        v.hfov = hfov * kPi / 180;
+        for (auto& q : row["sees"].items) {
+            const std::string s = q.str();
+            Vista::Target t;
+            t.id = s;
+            if (s == "titan_eye") { if (hull.eyes().empty()) return f.refuse("la tête du Titan manque"); t.kind = Vista::Eye; }
+            for (size_t i = 0; i < upper.quarters.size(); ++i) if (upper.quarters[i].id == s) { t.kind = Vista::Quarter; t.index = int(i); }
+            for (size_t i = 0; i < hull.rim.streams.size(); ++i) if (hull.rim.streams[i].id == s) { t.kind = Vista::Fall; t.index = int(i); }
+            for (size_t i = 0; i < places.size(); ++i) if (places[i].id == s) { t.kind = Vista::Place; t.index = int(i); }
+            if (t.kind == Vista::None) return f.refuse("rien ne s'appelle " + s);
+            v.sees.push_back(t);
+        }
+        if (v.sees.empty()) return f.refuse("sees : que voit-on d'ici ?");
+        for (auto& b : row["keep_fine"].items) {
+            V2 lo, hi;
+            if (b.items.size() != 4 || !f.value(b.items[0], "keep_fine", -half, half, lo.x) || !f.value(b.items[1], "keep_fine", -half, half, lo.y) || !f.value(b.items[2], "keep_fine", -half, half, hi.x) || !f.value(b.items[3], "keep_fine", -half, half, hi.y) || !(lo.x < hi.x && lo.y < hi.y)) return f.refuse("keep_fine : [x0, y0, x1, y1] attendu");
+            v.fine.push_back({lo, hi});
+        }
+        vistas.push_back(v);
+    }
+    return vistas.size() <= 32 || (error = "vistas : 32 belvédères au plus", false);
 }
 
 int Recipe::species_index(const std::string& sid) const {
@@ -160,13 +209,22 @@ bool Recipe::load_content(const Json& bundle, std::string& error) {
         ArchWish w;
         w.id = a["id"].str(); w.quest = a["quest"].str();
         if (!fresh(w.id)) { error = "arche en double ou sans nom : " + w.id; return false; }
+        const Fields f{"orea.json : " + w.id, error};
+        if (!f.only(a, {"id", "quest", "a", "b"})) return false;
         for (int s = 0; s < 2; ++s) {
-            const Json& side = a[s ? "b" : "a"];
-            w.zone[s] = zone_index(side["zone"].str());
-            w.near[s] = place_at(side["near"].str());
-            if (w.zone[s] < 0 || w.near[s] < 0) { error = "arche vers un lieu inconnu : " + w.id; return false; }
-            const Risk risk = zones[size_t(w.zone[s])].risk;
+            const Json& from = a[s ? "b" : "a"];
+            ArchSide& side = w.side[s];
+            if (!f.only(from, {"zone", "near", "at", "yaw_deg", "z"})) return false;
+            side.zone = zone_index(from["zone"].str());
+            side.near = place_at(from["near"].str());
+            if (side.zone < 0 || side.near < 0) { error = "arche vers un lieu inconnu : " + w.id; return false; }
+            const Risk risk = zones[size_t(side.zone)].risk;
             if (risk == Risk::Pvp || risk == Risk::Arena) { error = "arche dans une zone de combat entre joueurs : " + w.id; return false; }
+            side.set = from.find("at") != nullptr;
+            // Posée à la main : la place, le cap et l'altitude vont ensemble.
+            if (!side.set && (from.find("yaw_deg") || from.find("z"))) return f.refuse("un cap ou une altitude sans « at »");
+            if (side.set && !(f.point(from["at"], "at", 2000, 2000, side.at) && f.number(from, "yaw_deg", -360, 360, side.yaw) && f.number(from, "z", -10, 900, side.z))) return false;
+            side.yaw *= kPi / 180;
         }
         arches.push_back(w);
     }
@@ -218,7 +276,7 @@ bool Recipe::load_content(const Json& bundle, std::string& error) {
             }
             if (g.scenes.empty()) { error = "donjon sans récit : " + g.id + " " + g.variant; return false; }
         }
-        if (g.encounters < 1 || g.encounters > 8 || !fresh(g.id + "/" + g.variant)) { error = "donjon refusé : " + g.id; return false; }
+        if (g.encounters < 1 || g.encounters > 8 || g.extras < 0 || g.extras > 40 || !(g.arena_radius >= 6 && g.arena_radius <= 30) || !fresh(g.id + "/" + g.variant)) { error = "donjon refusé : " + g.id; return false; }
         dungeons.push_back(g);
     }
     for (auto& p : places) {

@@ -5,94 +5,12 @@
 """
 from concurrent.futures import ThreadPoolExecutor
 import copy
-import json
 import os
-from pathlib import Path
 import random
-import subprocess
-import tempfile
 import unittest
 
-from tools.world import build
+from tests.world.engine import CASES, TABLES, Raw, changed, numbers, run
 from tools.world.ronde import Ronde, compare
-
-LIMIT = float(os.environ.get("AELYRA_WORLD_LIMIT", "20"))   # secondes : au-delà, c'est une boucle sans fin
-TABLES = build.tables()
-scratch = engine = None
-
-
-def setUpModule():
-    global scratch, engine
-    scratch = tempfile.TemporaryDirectory()
-    engine = Path(os.environ["AELYRA_WORLD"]) if os.environ.get("AELYRA_WORLD") else Path(scratch.name) / "aelyra-world"
-    if not engine.exists():
-        build.native(engine)
-
-
-def tearDownModule():
-    scratch.cleanup()
-
-
-class Raw(str):
-    """Un nombre écrit tel quel dans le fichier : « 1e999 » est du JSON valide, que Python refuse d'écrire."""
-
-
-def dump(tables) -> str:
-    """Le texte JSON des tables, avec les nombres bruts à leur place."""
-    raw = []
-
-    def mark(value):
-        if isinstance(value, Raw):
-            raw.append(str(value))
-            return f"@brut{len(raw) - 1}@"
-        if isinstance(value, dict):
-            return {k: mark(v) for k, v in value.items()}
-        if isinstance(value, list):
-            return [mark(v) for v in value]
-        return value
-    text = json.dumps(mark(tables), ensure_ascii=False)
-    for i, value in enumerate(raw):
-        text = text.replace(f'"@brut{i}@"', value)
-    return text
-
-
-def run(tables, *options, name="tables.json"):
-    path = Path(scratch.name) / name
-    path.write_text(dump(tables), "utf-8")
-    try:
-        return subprocess.run([engine, path, *options], capture_output=True, text=True, timeout=LIMIT)
-    except subprocess.TimeoutExpired:
-        raise AssertionError(f"le générateur tourne encore après {LIMIT:g} s") from None
-    finally:
-        path.unlink()
-
-
-def changed(path, value):
-    """Une copie des tables où un seul champ change. `path` : « cities.cities.0.homes.gap_m »."""
-    first, *rest = path.split(".")
-    tables = {**TABLES, first: copy.deepcopy(TABLES[first])}
-    node, keys = tables, [first, *rest]
-    for key in keys[:-1]:
-        node = node[int(key)] if isinstance(node, list) else node[key]
-    key = int(keys[-1]) if isinstance(node, list) else keys[-1]
-    if value is KeyError:
-        del node[key]
-    else:
-        assert isinstance(node, list) or key in node, path
-        node[key] = value
-    return tables
-
-
-def numbers(value, path):
-    """Le chemin de chaque nombre d'une table."""
-    if isinstance(value, dict):
-        for key, child in value.items():
-            yield from numbers(child, f"{path}.{key}")
-    elif isinstance(value, list):
-        for i, child in enumerate(value):
-            yield from numbers(child, f"{path}.{i}")
-    elif isinstance(value, (int, float)) and not isinstance(value, bool):
-        yield path
 
 
 class ShippedTest(unittest.TestCase):
@@ -158,17 +76,17 @@ class RefusalTest(unittest.TestCase):
         """Tirés au sort, toujours les mêmes : des nombres remplacés un par un. Accepté ou refusé, mais jamais bloqué ni planté."""
         dice = random.Random(813)
         spots = [p for table in ("ronde", "cities", "land") for p in numbers(TABLES[table], table)]
-        cases = [(dice.choice(spots), dice.choice((0, -1, -1e6, 1e6, 1e-9, 0.5, Raw("1e999"), Raw("-0"), 1e300))) for _ in range(int(os.environ.get("AELYRA_WORLD_CASES", "160")))]
+        cases = [(dice.choice(spots), dice.choice((0, -1, -1e6, 1e6, 1e-9, 0.5, Raw("1e999"), Raw("-0"), 1e300))) for _ in range(CASES)]
 
         def attempt(job):
-            i, (path, value) = job
+            path, value = job
             try:
-                done = run(changed(path, value), "--titans", "--quiet", name=f"case{i}.json")
+                done = run(changed(path, value), "--titans", "--quiet")
             except AssertionError as slow:
                 return f"{path} = {value} : {slow}"
             return "" if done.returncode in (0, 1, 2) and (done.returncode == 0) == (not done.stderr) else f"{path} = {value} : code {done.returncode}, {done.stderr[-200:]}"
         with ThreadPoolExecutor(os.cpu_count()) as pool:
-            self.assertEqual([line for line in pool.map(attempt, enumerate(cases)) if line], [])
+            self.assertEqual([line for line in pool.map(attempt, cases) if line], [])
 
 
 if __name__ == "__main__":

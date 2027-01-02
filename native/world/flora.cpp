@@ -383,7 +383,7 @@ void Flora::cell(const World& w, int cx, int cy, Layer layer, std::vector<Plant>
         const PlantSpec& p = species[size_t(s)];
         const double z = w.height(x, y);
         const double steep = w.slope(x, y);
-        if (z < p.alt_lo || z > p.alt_hi || steep > p.slope_max) continue;
+        if (z < p.alt_lo || z > p.alt_hi || steep > p.slope_max || w.on_skin(x, y)) continue;
         bool clash = false;
         for (auto& q : keep) if (dist(q.p, {x, y}) < q.r) { clash = true; break; }
         if (clash) continue;

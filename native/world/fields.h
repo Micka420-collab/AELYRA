@@ -2,6 +2,7 @@
 // ce soit, et le refus nomme le fichier, le lieu et le champ. Un pas nul ou négatif ferait tourner une boucle sans fin.
 #pragma once
 #include <cstdio>
+#include <initializer_list>
 #include <string>
 
 #include "../combat/json.h"
@@ -14,6 +15,15 @@ struct Fields {
     std::string& error;
 
     bool refuse(const std::string& what) const { if (error.empty()) error = where + ", " + what; return false; }
+    // Une clé mal écrite serait ignorée sans un mot, et ce qu'elle réglait avec elle.
+    bool only(const Json& from, std::initializer_list<const char*> keys) const {
+        for (auto& f : from.fields) {
+            bool known = false;
+            for (const char* k : keys) known = known || f.first == k;
+            if (!known) return refuse("clé inconnue : " + f.first);
+        }
+        return true;
+    }
     // `needed` faux : le champ peut manquer, et `out` garde sa valeur. Mais s'il est là, il doit être juste.
     bool number(const Json& from, const char* key, double lo, double hi, double& out, bool needed = true) const {
         const Json* f = from.find(key);

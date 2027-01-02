@@ -44,8 +44,22 @@ jobs:
         run: |
           "$RUNNER_TEMP/world-clang" "$RUNNER_TEMP/tables.json" --seed 813 > "$RUNNER_TEMP/clang.txt"
           diff "$RUNNER_TEMP/gcc.txt" "$RUNNER_TEMP/clang.txt"
+  memory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Moteur et porte du navigateur, sous surveillance
+        run: |
+          python -m tools.world.build tables "$RUNNER_TEMP/tables.json"
+          python -m tools.world.build native "$RUNNER_TEMP/world-san" --sanitize --bounds "$RUNNER_TEMP/api-bounds"
       - name: Mémoire et comportements indéfinis
         run: |
-          python -m tools.world.build native "$RUNNER_TEMP/world-san" --sanitize
-          "$RUNNER_TEMP/world-san" "$RUNNER_TEMP/tables.json" --seed 813 --quiet
+          "$RUNNER_TEMP/api-bounds" "$RUNNER_TEMP/tables.json" & door=$!
           AELYRA_WORLD="$RUNNER_TEMP/world-san" AELYRA_WORLD_LIMIT=60 AELYRA_WORLD_CASES=40 python -m unittest discover -s tests/world -t .
+          wait "$door"

@@ -36,7 +36,7 @@ int usage() {
         "  --seed N          graine (par défaut celle de la recette)\n"
         "  --face LIEU=NOM   visage d'un lieu, par exemple sluice_square=drowned\n"
         "  --search N        essaie jusqu'à N graines à partir de --seed et garde la première dont toutes les preuves passent\n"
-        "  --out DOSSIER     écrit world.json, budgets.json, relief, calques et points\n"
+        "  --out DOSSIER     écrit world.json, budgets.json, relief, calques, points, peau du Titan et sol posé dessus\n"
         "  --step M          pas des grilles exportées en mètres (1 par défaut)\n"
         "  --kit DOSSIER     écrit les modules, arbres et mannequins en GLB\n"
         "  --dungeons N      prouve N donjons supplémentaires\n"
@@ -68,10 +68,34 @@ bool layers(const World& w, const std::string& out, double step) {
         w.surface(-2016 + i * step, -2016 + j * step, hypot2(dx, dy), &mat[k * World::kLayers]);
     }
     bool ok = spill(out + "/height.r16", height.data(), height.size() * 2) && spill(out + "/surface.rgba8x2", mat.data(), mat.size());
+    // La nappe du dessous : le relief à importer dans un moteur, car la peau de la tête et le rebord se posent par-dessus.
+    for (int j = 0; j < n; ++j) for (int i = 0; i < n; ++i) {
+        const size_t k = size_t(j) * size_t(n) + size_t(i);
+        const double x = -2016 + i * step, y = -2016 + j * step, z = w.under(x, y);
+        height[k] = uint16_t(clamp(std::floor(32768 + z * 128 * 100 / scale + 0.5), 0, 65535));
+        if (w.hangs(x, y) && double(h[k]) - z > 0.5) w.shaded(z, &mat[k * World::kLayers]);   // une terrasse taillée jusqu'au sol garde son dallage
+    }
+    std::vector<uint8_t> hung(w.base.v.size(), 0);
+    if (!w.low.v.empty()) for (size_t k = 0; k < hung.size(); ++k) hung[k] = w.base.v[k] - w.low.v[k] > 2 ? 255 : 0;
+    ok = ok && spill(out + "/height_low.r16", height.data(), height.size() * 2) && spill(out + "/surface_low.rgba8x2", mat.data(), mat.size()) && spill(out + "/hung.r8", hung.data(), hung.size());
     ok = ok && spill(out + "/zones.r8", w.zone.v.data(), w.zone.v.size()) && spill(out + "/walk.r8", w.walk.v.data(), w.walk.v.size());
     char meta[512];
-    std::snprintf(meta, sizeof meta, "{\"size\":%d,\"step_m\":%g,\"z_scale\":%g,\"min_m\":%.2f,\"max_m\":%.2f,\"layers\":[\"grass\",\"earth\",\"rock\",\"shell\",\"sand\",\"mud\",\"ash\",\"paving\"],\"zone_grid\":{\"size\":%d,\"cell_m\":8},\"walk_grid\":{\"size\":%d,\"cell_m\":4}}\n", n, step, scale, lo, hi, World::kZ, World::kN);
+    std::snprintf(meta, sizeof meta, "{\"size\":%d,\"step_m\":%g,\"z_scale\":%g,\"min_m\":%.2f,\"max_m\":%.2f,\"layers\":[\"grass\",\"earth\",\"rock\",\"shell\",\"sand\",\"mud\",\"ash\",\"paving\"],\"zone_grid\":{\"size\":%d,\"cell_m\":8},\"walk_grid\":{\"size\":%d,\"cell_m\":4},\"low\":\"height_low.r16\",\"low_surface\":\"surface_low.rgba8x2\",\"hung_grid\":{\"size\":%d,\"cell_m\":4}}\n", n, step, scale, lo, hi, World::kZ, World::kN, World::kN);
     return ok && spill(out + "/layers.json", meta);
+}
+
+// Ce qu'une nappe ne sait pas porter : la peau de la tête, du cou et du rebord, le sol fin posé dessus, et les mousses qui y pendent.
+bool skin(const World& w, const std::string& out, double step) {
+    const World::Peel peel = w.peel(World::kCell);
+    if (peel.net.idx.empty()) return true;
+    std::string csv = "---,X,Y,Z,Yaw,Length,Width\n";
+    char line[160];
+    int row = 0;
+    for (auto& b : beards(peel.net, w.recipe.hull.seed)) {
+        std::snprintf(line, sizeof line, "%d,%.0f,%.0f,%.0f,%.1f,%.0f,%.0f\n", ++row, b.p.x * 100, b.p.y * 100, b.p.z * 100, datan2(b.out.y, b.out.x) * 180 / kPi, b.length * 100, b.width * 100);
+        csv += line;
+    }
+    return spill(out + "/SM_titan_skin.glb", gltf_skin(peel, "SM_titan_skin")) && spill(out + "/SM_titan_ground.glb", gltf_crust(w.crust(dmin(step, 2)), "SM_titan_ground")) && spill(out + "/beards.csv", csv);
 }
 
 bool points(const World& w, const Flora& f, const std::string& out) {
@@ -225,7 +249,7 @@ int main(int argc, char** argv) {
         std::vector<Mannequin> beasts;
         if (!flora.load(tables["flora"], w->recipe, error) || !load_mannequins(tables["mannequins"], beasts, error)) { std::fprintf(stderr, "%s\n", error.c_str()); return 2; }
         if (!out.empty() && !(spill(out + "/ronde.json", describe(ronde)) && spill(out + "/cities.json", describe(cities)) && spill(out + "/land.json", describe(*land)))) return 1;
-        if (!out.empty() && !(spill(out + "/world.json", describe(*w)) && spill(out + "/budgets.json", describe(measure_budget(*w, flora))) && layers(*w, out, step) && points(*w, flora, out))) return 1;
+        if (!out.empty() && !(spill(out + "/world.json", describe(*w)) && spill(out + "/budgets.json", describe(measure_budget(*w, flora))) && layers(*w, out, step) && points(*w, flora, out) && skin(*w, out, step))) return 1;
         if (!kit_dir.empty() && !kit(*w, flora, beasts, kit_dir)) return 1;
         return 0;
     }
