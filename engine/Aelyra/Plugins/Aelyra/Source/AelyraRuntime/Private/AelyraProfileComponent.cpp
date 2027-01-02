@@ -39,7 +39,7 @@ void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Vault, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Worn, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Ranks, Mine);
-	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Talents, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Trees, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Class, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Voie, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Lean, Mine);
@@ -165,8 +165,10 @@ void UAelyraProfileComponent::Mirror(const UAelyraRealmSubsystem& Zone)
 				if (Rank) Rank->Mutation = ToName(Mutation.second);
 			}
 		AELYRA_SET(Ranks, MoveTemp(Known));
-		const auto Tree = Record.talents.find(Record.class_id);
-		AELYRA_SET(Talents, Tree == Record.talents.end() ? FString() : ToString(Tree->second));
+		TArray<FAelyraTree> Sewn;
+		for (const auto& Row : Record.talents)
+			if (!Row.second.empty()) Sewn.Add({ToName(Row.first), ToString(Row.second)});
+		AELYRA_SET(Trees, MoveTemp(Sewn));
 		AELYRA_SET(Class, ToName(Record.class_id));
 		AELYRA_SET(Voie, ToName(Record.story.voie));
 		AELYRA_SET(Lean, ToName(Record.story.lean));
@@ -452,8 +454,15 @@ aelyra::Build UAelyraProfileComponent::Built() const
 		Mine.ranks[ToStd(Rank.Ability)] = Rank.Rank;
 		if (!Rank.Mutation.IsNone()) Mine.mutations[ToStd(Rank.Ability)] = ToStd(Rank.Mutation);
 	}
-	Mine.talents = ToStd(Talents);
+	Mine.talents = ToStd(Talents());
 	return Mine;
+}
+
+FString UAelyraProfileComponent::Talents(FName School) const
+{
+	const FName Wanted = School.IsNone() ? Class : School;
+	const FAelyraTree* Tree = Trees.FindByPredicate([Wanted](const FAelyraTree& Row) { return Row.School == Wanted; });
+	return Tree ? Tree->Pattern : FString();
 }
 
 int32 UAelyraProfileComponent::FreeTalents() const
@@ -461,7 +470,7 @@ int32 UAelyraProfileComponent::FreeTalents() const
 	const aelyra::Library* Data = FAelyraData::Get();
 	if (!Data || Revision == 0) return 0;
 	int32 Spent = 0;
-	for (const TCHAR Letter : Talents) Spent += Letter - TEXT('0');
+	for (const TCHAR Letter : Talents()) Spent += Letter - TEXT('0');
 	return Data->reference.trame->points(Level) - Spent;
 }
 

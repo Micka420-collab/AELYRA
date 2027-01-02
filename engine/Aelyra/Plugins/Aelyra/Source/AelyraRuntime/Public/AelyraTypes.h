@@ -191,6 +191,17 @@ struct FAelyraRank
 	bool operator==(const FAelyraRank& O) const { return Ability == O.Ability && Rank == O.Rank && Mutation == O.Mutation; }
 };
 
+// L'arbre de compétences cousu pour une école : un chiffre par point, dans l'ordre de `nodes` dans talents.json, sans les zéros de la fin.
+USTRUCT(BlueprintType)
+struct FAelyraTree
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName School;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FString Pattern;
+
+	bool operator==(const FAelyraTree& O) const { return School == O.School && Pattern == O.Pattern; }
+};
+
 USTRUCT(BlueprintType)
 struct FAelyraActiveQuest
 {

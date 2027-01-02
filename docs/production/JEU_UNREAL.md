@@ -124,7 +124,7 @@ Un personnage porte une fiole et un remède, et boit chacun une fois par combat 
 
 ## L'arbre de compétences
 
-Les règles sont celles de [COMPETENCES.md](COMPETENCES.md) ; le plugin n'en recopie aucune. L'écran lit `UAelyraProfileComponent` : `Talents`, l'arbre de l'école en main, un chiffre par point ; `FreeTalents()`, les points gagnés et pas encore posés ; `RefuseTalents(arbre)`, la phrase que dirait le serveur, vide s'il accepterait. La demande est `Request("weave", {école, arbre entier})`. L'inventaire, la barre des techniques et l'endurance affichée comptent l'arbre comme le serveur, par `Built()`, la fiche complète du personnage. L'écran de l'arbre reste à faire ; l'écran d'essai rappelle seulement les points à coudre.
+Les règles sont celles de [COMPETENCES.md](COMPETENCES.md) ; le plugin n'en recopie aucune. L'écran lit `UAelyraProfileComponent` : `Trees`, l'arbre de chaque école, un chiffre par point, et `Talents(école)`, celui d'une école, de celle en main si l'on n'en dit aucune ; `FreeTalents()`, les points gagnés et pas encore posés ; `RefuseTalents(arbre)`, la phrase que dirait le serveur, vide s'il accepterait. La demande est `Request("weave", {école, arbre entier})`. L'inventaire, la barre des techniques et l'endurance affichée comptent l'arbre comme le serveur, par `Built()`, la fiche complète du personnage. L'écran de l'arbre reste à faire ; l'écran d'essai rappelle seulement les points à coudre.
 
 ## Tomber, et partir
 

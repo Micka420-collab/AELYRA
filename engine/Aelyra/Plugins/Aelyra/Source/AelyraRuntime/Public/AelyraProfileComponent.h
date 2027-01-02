@@ -27,8 +27,8 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraStack> Vault;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraWorn> Worn;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraRank> Ranks;
-	// L'arbre de l'école en main : un chiffre par point, dans l'ordre de `nodes` dans talents.json, sans les zéros de la fin.
-	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FString Talents;
+	// Chaque école garde son arbre, même posée. Une école absente n'a rien de cousu.
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraTree> Trees;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Class;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Voie;               // Kwang, Yin ou Voyageur
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Lean;               // conviction
@@ -76,7 +76,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraQuestView> Journal() const;
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraTopic> Talk() const;
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraAbilityView> AbilityViews() const;
-	// Points gagnés et pas encore posés dans l'arbre. Qui les oublie reste nettement plus faible : à rappeler sur les écrans.
+	// L'arbre d'une école, de celle en main si l'on n'en dit aucune. Vide : rien de cousu.
+	UFUNCTION(BlueprintPure, Category = "Aelyra") FString Talents(FName School = NAME_None) const;
+	// Points gagnés et pas encore posés dans l'arbre de l'école en main. Qui les oublie reste nettement plus faible : à rappeler sur les écrans.
 	UFUNCTION(BlueprintPure, Category = "Aelyra") int32 FreeTalents() const;
 	// Ce que dirait le serveur de cet arbre, à ce niveau. Vide : il l'accepterait.
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") FString RefuseTalents(const FString& Pattern) const;
