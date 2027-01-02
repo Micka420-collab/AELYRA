@@ -812,7 +812,7 @@ def Tabouret():
         zz = .155 + .02 * i
         p, q = vec(cos(a) * r, sin(a) * r, zz), vec(cos(b) * r, sin(b) * r, zz)
         entre(t, p, q, .0105, BARREAU, "Chene", 9)
-    etoile(t, (0, 0, z - .0092), X, Y, .038, .0016, jonc=False)
+    etoile(t, (0, 0, z - .0057), X, Y, .038, .0003, jonc=False)          # incrustée au creux de l'assise, elle affleure
     t.volume((0, 0, z / 2), (.30, .30, z))
     return t.ancre("dessus", (0, 0, z))
 
@@ -1300,7 +1300,7 @@ def _livre(t, L, p, e, plat="Cuir", dos="Cuir", ton=(.1, 0.), nerfs=4, coins=Non
         if cuir:
             _dorure(b, O, Y, Z, N, [(-hy * .58, -hz * .62, hy * .58, hz * .62)], *or_, .2 if dore else 0, .0009)
         if motif:
-            etoile(b, O + N * .0004, Y, Z, p * .15, .0011, or_[0], or_[0], jonc=False, use=or_[1])
+            etoile(b, O + N * .0004, Y * c, Z, p * .15, .0011, or_[0], or_[0], jonc=False, use=or_[1])
     # Pages
     px, y0, y1, z0, z1 = hx - ep - .0002, yd - .001, p / 2 - .0038, .0035, L - .0035
     n = int(np.clip(px * 2 / .0013, 12, 34))

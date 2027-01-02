@@ -114,10 +114,11 @@ def deux_toits(t, geste):
 
 
 def glisse_dessous(t, depuis, marge):
-    """Ce qui dépasse dans l'autre versant remonte juste sous lui : rien ne pend dans la pièce le long des noues."""
+    """Ce qui dépasse dans l'autre versant remonte juste sous lui : rien ne pend dans la pièce le long des noues. Dehors, sous les débords, on ne touche à rien."""
     for p in t.P[depuis:]:
         z = dessus(p[:, 0], p[:, 1]) - marge
-        p[:, 2] = np.where((p[:, 0] > .02) & (p[:, 2] < z), z, p[:, 2])
+        chez = (p[:, 0] > .02) & (p[:, 0] < M + E) & (p[:, 1] > -E) & (p[:, 1] < P + E)
+        p[:, 2] = np.where(chez & (p[:, 2] < z), z, p[:, 2])
 
 
 class Mur:
@@ -788,7 +789,7 @@ def Ardoises():
     return t
 
 
-def _pose_ardoise(t, x, c, z, R, l, long, bas, noue, ep, leve, rive=0.):
+def _pose_ardoise(t, x, c, z, R, l, long, bas, noue, ep, leve, rive=0., egout=None):
     """Une ardoise posée à plat sur les deux d'en dessous. `bas` : 0 au faîte, 1 à l'égout ; `noue`, `rive` : 1 là où l'eau et la mousse s'arrêtent."""
     h = t.h
     q = vec(x, c, z)
@@ -798,7 +799,7 @@ def _pose_ardoise(t, x, c, z, R, l, long, bas, noue, ep, leve, rive=0.):
     Rz = np.stack([R[0] * cos(ar) + R[1] * sin(ar), R[1] * cos(ar) - R[0] * sin(ar), R[2]])
     leve = leve * h(1., 1.10)
     releve = np.stack([Rz[0], unit(Rz[1] + Rz[2] * leve), unit(Rz[2] - Rz[1] * leve)])
-    ardoise(t, q + R[1] * h(-.006, .008), releve, l, long, ep, casse=.03 + .06 * (bas > .93), sale=vert)
+    ardoise(t, q + R[1] * h(-.006, .008), releve, l, long, ep, casse=.03 + .06 * (bas > .93), sale=vert, dessous=bool(rive > .25 or (bas > .96 if egout is None else egout)))
 
 
 def Cheminee():

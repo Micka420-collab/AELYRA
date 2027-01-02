@@ -17,7 +17,7 @@ import maison
 import peint
 import plan
 import traces
-from formes import bloc, planche, tube
+from formes import bloc, console, planche, tube
 from toile import Toile
 
 FICHES = json.loads((ICI / "matieres.json").read_text("utf-8"))
@@ -56,7 +56,8 @@ class Pieces(unittest.TestCase):
     def test_un_volume_retourne_se_voit(self):
         """Le contrôle lui-même : il laisse passer un volume et un pan de mur, et attrape les mêmes volumes cousus à l'envers."""
         for nom, geste in {"bloc": lambda t: bloc(t, (0, 0, 0), (.4, .3, .2), "Pierre"), "tube": lambda t: tube(t, [(0, 0, 0), (0, 0, 1)], .02, "Acier"),
-                           "planche": lambda t: planche(t, (0, 0, 0), (1, 0, 0), .2, .03, "Chene", (0, 0, 1))}.items():
+                           "planche": lambda t: planche(t, (0, 0, 0), (1, 0, 0), .2, .03, "Chene", (0, 0, 1)),
+                           "console": lambda t: console(t, (0, 0, 1), (0, -1, 0), .46, .62, .26)}.items():
             with self.subTest(nom):
                 t = Toile("Essai", 1)
                 geste(t)

@@ -273,6 +273,7 @@ def Rosace():
                 f = np.array([(0, 3, 1, -1), (0, 2, 3, -1)])
                 if np.dot(np.cross(q[3] - q[0], q[1] - q[0]), n) < 0:
                     f = f[:, [0, 2, 1, 3]]
+                f = np.concatenate([f, f[:, [0, 2, 1, 3]]])                                       # et son dos : à travers le verre, on voit celles d'en face par derrière
                 t.pose(q, f, (np.stack([(q - c) @ u, (q - c) @ v], 1))[np.where(f < 0, f[:, :1], f)], "Laiton", .5, .15, .5 if s > 0 else .3, False)
             if k % 2 == 0:
                 tour(t, [(.0, -.02), (.020, -.014), (.026, 0), (.020, .014), (.0, .02)], c + u * .48 + n * .020, "Laiton", 14, R=repere(n).T, use=.6)
@@ -535,7 +536,7 @@ def Marquise():
                 l = min(t.h(.13, .19), y1 + .01 - y)
                 if l > .06:
                     a, b = max(y, bord), y + l
-                    corps._pose_ardoise(t, x, (a + b) / 2, z, R, b - a - .005, s - haut, .5 + .4 * s / S[-1], .5 * np.exp(-(y1 - b) / .12), t.h(.011, .015), .013 / p, np.exp(-(a - bord) / .15))
+                    corps._pose_ardoise(t, x, (a + b) / 2, z, R, b - a - .005, s - haut, .5 + .4 * s / S[-1], .5 * np.exp(-(y1 - b) / .12), t.h(.011, .015), .013 / p, np.exp(-(a - bord) / .15), rang < 2)
                 y += l
             s, rang = s - p, rang + 1
         couverture += t.P[depuis:]

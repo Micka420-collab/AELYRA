@@ -45,7 +45,7 @@ blender -b --factory-startup -P tools/orea_01/sauge07/fabrique.py -- DOSSIER
 | `matieres.json`, `textures.py`, `peint.py` | matières, sources vérifiées, motifs et grains peints par le code |
 | `traces.py` | les traces de vie posées sur une pièce déjà bâtie |
 | `unreal_matieres.py`, `unreal_maison.py`, `seance.py` | les matières, l'import et la séance dans l'éditeur |
-| `atelier.py` | le seul à appeler Blender, sous GPL 3.0 ou ultérieure |
+| `atelier.py`, `regard.py` | les seuls à appeler Blender, sous GPL 3.0 ou ultérieure : voir une pièce, chercher ses trous |
 | `essai.py`, `fabrique.py` | voir une pièce seule, fabriquer le lot : ils passent par `atelier.py` |
 | `controle.py`, `plan.py` | les contrôles |
 
@@ -60,7 +60,9 @@ blender -b --factory-startup -P tools/orea_01/sauge07/fabrique.py -- DOSSIER
 - une trace garde la matière, le fil et la hauteur de ce qu'elle marque ; un grain se répète sans couture ; les images se refont quand leur recette change ;
 - aucun bois ne passe devant une ouverture, et aucune face n'est pincée au point de n'avoir plus de surface.
 
-`controle.py MODULE:PIECE` cherche aussi les morceaux qui flottent. Il ne voit pas une feuille isolée retournée, ni deux étoffes qui se croisent : cela se regarde en image.
+`python tools/orea_01/sauge07/tests/test_regard.py`, avec Blender ou son module `bpy`, regarde ensuite chaque pièce de partout, 24 000 regards par pièce, comme Unreal la montre : une face vue de dos n'y existe pas. Aucune pièce ne doit perdre plus de deux regards sur mille, sauf ce qui repose sur le sol, s'appuie au mur ou se cache dans la maison (la liste et ses raisons sont dans l'essai). Il a trouvé ce que le premier contrôle laissait passer : douze consoles sculptées, des étoiles de laiton et le dessous des ardoises qui débordent. La CI n'a pas Blender et saute cet essai.
+
+`controle.py MODULE:PIECE` cherche aussi les morceaux qui flottent. Il ne voit pas deux étoffes qui se croisent : cela se regarde en image.
 
 ## Essais dans Unreal
 
