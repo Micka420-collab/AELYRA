@@ -5,6 +5,7 @@ from .world import Refused, need, whole
 
 
 EAST = {"CJK", "HIRAGANA", "KATAKANA", "KATAKANA-HIRAGANA", "HANGUL", "BOPOMOFO", "IDEOGRAPHIC"}      # se mélangent dans un même mot
+BLANK = "\u115f\u1160"             # remplissages hangul : des lettres pour Unicode, rien à l'écran
 ALIKE = str.maketrans("авекмнорстухіїѕјһԁԛԝѵьг" "αβεζηικμνορτυχγω" "l1ı0", "abekmhopctyxiisjhdqwvbr" "abezhikmnoptyxyw" "iiio")
 
 
@@ -21,7 +22,7 @@ def clean_name(name, low=3, high=24):
     need(type(name) is str, "Nom invalide")
     name = unicodedata.normalize("NFC", name)
     need(low <= len(name) <= high and name == " ".join(name.split()) and
-         all(c.isalpha() or c in "0123456789 -’'" for c in name) and unicodedata.normalize("NFKC", name) == name, "Nom invalide")
+         all(c.isalpha() and c not in BLANK or c in "0123456789 -’'" for c in name) and unicodedata.normalize("NFKC", name) == name, "Nom invalide")
     letters = {alphabet(c) for c in name if c.isalpha()}
     need(len(letters) == 1 and letters.isdisjoint({"RARE", "?"}), "Nom invalide : un seul alphabet par nom")
     return name
