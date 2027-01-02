@@ -836,6 +836,7 @@
     "open_max": 5,
     "days": 7,
     "qty_max": 200,
+    "board_rows": 40,
     "text": "Demander un objet, ou confier ses matières à quelqu’un du métier. L’or est mis de côté dès la commande, et l’ouvrage t’attend au comptoir. On ne paie jamais une façon plus cher que l’objet. Une commande peut porter un nom : cette personne a deux jours d’avance sur les autres.",
     "first_look_h": 48
   },

@@ -228,6 +228,14 @@ class StormTest(Rare):
         self.assertGreater(sum(done.values()), 3000)
         self.assertGreater(sum(done[c] >= 10 for c in COMMANDS), 60)
 
+    def orphans(self):
+        """Ce qui attend sous une lettre que plus rien ne connaît : de l'or ou des objets que personne ne reverra."""
+        g, w = self.g, self.w
+        waiting = {"m": {*g.orders.open, *(o["id"] for o in g.careful.open.values())}, "s": {*g.market.open}, "x": {*g.barter.tables, *g.barter.board}, "t": {*g.bank.pending},
+                   "v": {*g.bank.coffers}, "k": {*g.falls.bundles}, "q": {*g.flares.calls}, "d": {*g.expeditions.runs}, "g": {*g.guilds.guilds}}
+        held = {holder for holder, n in w.gold.items() if n} | {holder for (holder, _), n in w.items.items() if n}
+        return sorted(h for h in held if h[2:] not in waiting.get(h[0], {h[2:]}))
+
     def year(self, rng, done, tried):
         self.peopled(rng)
         for tide in (10, 11, 12, 13):                      # jours de marée, pendant la fête : une journée lente, puis des semaines rapides
@@ -250,7 +258,8 @@ class StormTest(Rare):
                 except Refused:
                     if before is not None:
                         self.assertEqual(before, self.photo(), command)
-            self.assertEqual(self.w.audit(), [])
+                        self.assertEqual(self.orphans(), [], command)
+            self.assertEqual((self.w.audit(), self.orphans()), ([], []))
 
 
 if __name__ == "__main__":

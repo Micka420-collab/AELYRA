@@ -129,6 +129,8 @@ Il y en a deux sortes. On **demande un objet**, à un prix. Ou l'on **confie ses
 
 **Une commande ne sert pas à passer de l'or à quelqu'un.** Le prix ne dépasse pas la valeur habituelle, une façon ne coûte jamais plus que l'objet, et ce qui est payé au-dessus de la valeur (pour une façon, tout le salaire) compte dans la même limite que le marché : 1 500 or par semaine entre deux personnes.
 
+**L'or de style ne paie rien de tout cela.** Ce que rapporte la revente d'une apparence achetée dans la [boutique](BOUTIQUE.md) reste dans son propre coffre : ni fabrication, ni trempe, ni commande, ni coursier, ni procédé.
+
 ## L'enseigne
 
 La réputation d'un artisan se compte en **personnes différentes servies, une seule fois chacune**. Livrer cent fois un complice n'apprend rien à personne. Revendre non plus : il faut savoir faire ce que l'on livre, et le livrer à quelqu'un qui a au moins le niveau 8.
@@ -185,7 +187,7 @@ Une commande d'un client passe par `Game.do(clé, personnage, commande, …)` :
 | Montrer la trempe suivante avant de payer | `forge.step(personnage, objet)` |
 | Montrer l'ouvrage en cours | `careful.view(personnage)` |
 | Comptoir du jour | `stalls.today(ville)` |
-| Tableau des commandes, et les siennes | `orders.board(personnage)`, `orders.ours(personnage)` |
+| Tableau des commandes, et les siennes | `orders.board(personnage, métier, page)`, `orders.ours(personnage)` |
 | Enseignes d'une ville, enseigne d'une personne | `signs.board(ville)`, `signs.card(personnage)` |
 | Carnet d'essais | `lost.notes`, sans jamais montrer `lost._answer` |
 | Statistiques d'une pièce trempée, Python et C++ | `temper.split`, puis la pièce de base et sa trempe (`tools/combat/temper.py`, `native/combat/temper.h`) |
@@ -214,6 +216,7 @@ Rien n'est sauvegardé d'un lancement du serveur à l'autre, comme décidé pour
 python -m tools.estate.check                        # aucun tour d'achat, de recette, de troc ou de démontage ne crée d'or
 python -m tools.estate.craft_odds 1                 # chances exactes de l'ouvrage soigné, pour les recettes de niveau 1
 python -m unittest tests.estate.test_crafts tests.estate.test_etabli
+python -m unittest tests.shop.test_craft            # l'établi et la boutique dans la même partie : aucun or ne passe de l'un à l'autre
 python -m tools.combat.balance duels --trempes 5    # ou donjons : tout le monde a trempé ses pièces
 python -m tools.estate.economy 100 365              # une année de cent personnes, artisans compris
 python -m tools.estate.etabli.build DOSSIER         # construit la version jouable (fonttools et brotli en plus)

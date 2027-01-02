@@ -1,6 +1,6 @@
 """Commandes entre joueurs : demander un objet, ou confier ses matières à quelqu'un du métier.
 
-L'or, les matières et l'ouvrage fini attendent chez « o:id ». Celui qui livre est
+L'or, les matières et l'ouvrage fini attendent chez « m:id ». Celui qui livre est
 donc payé à coup sûr, et celui qui commande ne perd rien si personne ne vient.
 Ce qui est livré reste au comptoir de la ville : rien ne tombe tout seul dans un
 sac qui peut se perdre.
@@ -13,6 +13,9 @@ personnes.
 Une commande peut porter un nom : cette personne seule peut la livrer, le temps de
 `first_look_h`. Après quoi elle s'ouvre à tout le monde, pour ne jamais rester coincée.
 """
+from heapq import nsmallest
+
+from ..combat import temper
 from .world import Refused, need, whole
 
 
@@ -21,6 +24,7 @@ class Orders:
         self.w, self.cities, self.market, self.workshop, self.signs, self.r = world, cities, market, workshop, signs, world.rules.crafts["orders"]
         self.open = {}                             # commande -> ligne
         self.mine = {}                             # compte -> ses commandes ouvertes
+        self.makes = {r["output_item"]: r["profession"] for r in world.rules.recipes.values()}       # objet -> métier qui le fait
         self.account = lambda who: who             # posé par Game
         self.blocked = lambda a, b: False
 
@@ -41,9 +45,9 @@ class Orders:
             row = {**row, "to": to, "alone": self.w.now + self.r["first_look_h"]}
         self.w.pay(actor, None, self.market.r["market_listing_fee_gold"], "listing_fee")
         oid = self.w.serial("o")
-        self.w.pay(actor, "o:" + oid, gold, "order")
+        self.w.pay(actor, "m:" + oid, gold, "order")
         for item_id, qty in goods:
-            self.w.move(actor, "o:" + oid, item_id, qty, "order")
+            self.w.move(actor, "m:" + oid, item_id, qty, "order")
         self.w.assign(self.open, oid, {**row, "owner": actor, "account": who, "city": city, "until": self.w.now + 24 * self.r["days"]})
         self.w.assign(self.mine, who, (*self.mine.get(who, ()), oid))
         return oid
@@ -76,17 +80,21 @@ class Orders:
         need(way <= courier or way == 0, "Un coursier demande %d pièces d’or depuis cette ville" % way)
         self.w.pay(actor, None, way, "courier")
 
+    def awaits(self, who, row):
+        """Cette commande attend-elle cette personne, quel que soit celui de ses personnages qui regarde ?"""
+        return self.w.now < row.get("alone", 0) and self.account(row["to"]) == self.account(who)
+
     def _allowed(self, actor, row):
         """Cette personne peut-elle livrer cette commande ? Une façon demande le métier."""
         need(row["qty"] > 0 and self.w.now < row["until"], "Cette commande est terminée")
         need(row["account"] != self.account(actor), "C’est ta propre commande")
-        need(self.w.now >= row.get("alone", 0) or self.account(row["to"]) == self.account(actor), "Cette commande attend quelqu’un d’autre")
+        need(self.w.now >= row.get("alone", 0) or self.awaits(actor, row), "Cette commande attend quelqu’un d’autre")
         if "recipe" in row:
             self.workshop.ready(actor, row["recipe"], 1)
 
     def fill(self, actor, oid, qty, price, courier=0):
         """Livre tout ou partie d'une commande, au prix que le joueur a vu."""
-        row, holder = self._row(oid), "o:%s" % oid
+        row, holder = self._row(oid), "m:%s" % oid
         self._allowed(actor, row)
         need(row["price"] == price, "Le prix a changé")
         need(whole(qty) <= row["qty"], "On n’en demande pas autant")
@@ -126,7 +134,7 @@ class Orders:
         return row
 
     def _empty(self, actor, oid, items):
-        holder, got = "o:" + oid, {i: n for i in items if (n := self.w.count("o:" + oid, i))}
+        holder, got = "m:" + oid, {i: n for i in items if (n := self.w.count("m:" + oid, i))}
         for item_id, qty in got.items():
             self.w.move(holder, actor, item_id, qty, "order_taken")
         return got
@@ -135,7 +143,7 @@ class Orders:
         """Rend tout ce qui reste, matières et or compris, et referme la commande."""
         recipe = self.w.rules.recipes.get(row.get("recipe"))
         got = self._empty(actor, oid, [row["item"]] if recipe is None else [recipe["output_item"], *(i["item_id"] for i in recipe["inputs"])])
-        self.w.pay("o:" + oid, actor, self.w.gold.get("o:" + oid, 0), "order_back")
+        self.w.pay("m:" + oid, actor, self.w.gold.get("m:" + oid, 0), "order_back")
         self.w.assign(self.open, oid, None)
         self.w.assign(self.mine, row["account"], tuple(x for x in self.mine[row["account"]] if x != oid) or None)
         return got
@@ -155,26 +163,33 @@ class Orders:
 
     def gold_of(self, who):
         """Or mis de côté par ce personnage : il compte dans sa fortune, comme celui de la banque."""
-        return sum(self.w.gold.get("o:" + oid, 0) for oid in self.mine.get(self.account(who), ()) if self.open[oid]["owner"] == who)
+        return sum(self.w.gold.get("m:" + oid, 0) for oid in self.mine.get(self.account(who), ()) if self.open[oid]["owner"] == who)
 
     # -- lectures, pour les écrans --------------------------------------------------
     def _seen(self, oid, row):
         return {"id": oid, **{k: row[k] for k in ("item", "recipe", "qty", "price", "city", "until") if k in row}}
 
-    def board(self, who):
-        """Les commandes des autres, avec la raison si cette personne ne peut pas livrer. Celles qui l'attendent d'abord, puis les plus pressées."""
-        rows = []
-        for oid, row in self.open.items():
-            if row["account"] == self.account(who) or not row["qty"] or self.w.now >= row["until"]:
-                continue
-            try:
-                why = self._allowed(who, row) or ""
-            except Refused as no:
-                why = str(no)
-            rows.append({**self._seen(oid, row), "yours": row.get("to") == who and self.w.now < row["alone"], "why": why})
-        return sorted(rows, key=lambda r: (not r["yours"], r["until"], r["id"]))
+    def trade(self, row):
+        """Métier qui peut servir cette commande, ou « goods » si ce qu'elle demande ne se fabrique pas."""
+        return self.w.rules.recipes[row["recipe"]]["profession"] if "recipe" in row else self.makes.get(temper.split(row["item"])[0], "goods")
+
+    def board(self, who, trade=None, page=0):
+        """Une page des commandes des autres, toutes ou celles d'un métier : celles qui attendent cette personne d'abord, puis les plus pressées.
+
+        Une page incomplète est la dernière. Savoir pourquoi on ne peut pas livrer demande de tout vérifier : on ne le fait que pour les lignes montrées."""
+        mine, first = self.account(who), whole(page, 0) * self.r["board_rows"]
+        rows = ((not self.awaits(who, row), row["until"], oid) for oid, row in self.open.items()
+                if row["account"] != mine and row["qty"] and self.w.now < row["until"] and trade in (None, self.trade(row)))
+        return [self._shown(who, oid, self.open[oid], not later) for later, _, oid in nsmallest(first + self.r["board_rows"], rows)[first:]]
+
+    def _shown(self, who, oid, row, yours):
+        try:
+            why = self._allowed(who, row) or ""
+        except Refused as no:
+            why = str(no)
+        return {**self._seen(oid, row), "yours": yours, "why": why}
 
     def ours(self, who):
         """Ses propres commandes, à qui elles sont adressées, et ce qui attend déjà au comptoir."""
         rows = [(oid, self.open[oid]) for oid in self.mine.get(self.account(who), ()) if self.open[oid]["owner"] == who]
-        return [{**self._seen(oid, row), "to": row.get("to"), "alone": row.get("alone"), "arrived": self.w.count("o:" + oid, row["item"] if "item" in row else self.w.rules.recipes[row["recipe"]]["output_item"])} for oid, row in rows]
+        return [{**self._seen(oid, row), "to": row.get("to"), "alone": row.get("alone"), "arrived": self.w.count("m:" + oid, row["item"] if "item" in row else self.w.rules.recipes[row["recipe"]]["output_item"])} for oid, row in rows]
