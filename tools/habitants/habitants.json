@@ -32,7 +32,7 @@
     {"id": "bastingale", "nom": "Bastingale", "role": "capitaine du Passe-Houle", "canon": true, "carrure": "femme", "taille": 1.04,
      "corps": {"sexe": 0, "age": 0.62, "muscle": 0.62, "poids": 0.5, "taille": 0.64, "origines": [0.9, 0.0, 0.1]},
      "peau": {"image": "middleage_african_female", "hale": 0.0}, "yeux": "noir", "rougeur": 0.1, "cheveux": {"style": "tresses", "teinte": "noir"},
-     "tenue": [{"piece": "bottes", "tige": 26, "revers": 6, "teinte": "suie"}, {"piece": "braies", "teinte": "brou", "serre_bas": 42, "bas": 20}, {"piece": "chemise", "teinte": "ecru"}, {"piece": "manteau", "etoffe": "toile", "teinte": "mer", "teinte2": "miel", "motif": "bord"}, {"piece": "ceinturon"}, {"piece": "echarpe", "teinte": "miel"}]},
+     "tenue": [{"piece": "bottes", "tige": 26, "revers": 6, "teinte": "suie"}, {"piece": "braies", "teinte": "brou", "serre_bas": 42, "bas": 20, "aisance": 9}, {"piece": "chemise", "teinte": "ecru"}, {"piece": "manteau", "etoffe": "toile", "teinte": "mer", "teinte2": "miel", "motif": "bord"}, {"piece": "ceinturon"}, {"piece": "echarpe", "teinte": "miel"}]},
     {"id": "contrelise", "nom": "Contrelise", "role": "seconde du Passe-Houle", "canon": true, "carrure": "femme", "taille": 0.98,
      "corps": {"sexe": 0, "age": 0.56, "muscle": 0.56, "poids": 0.44, "taille": 0.52, "origines": [0.05, 0.8, 0.15]},
      "peau": {"image": "middleage_asian_female", "hale": 0.1}, "yeux": "brun", "rougeur": 0.3, "cheveux": {"style": "queue", "teinte": "noir", "longueur": 20, "noeud": 1},

@@ -13,6 +13,7 @@ dans Content/Orea/Habitants/Habitants.json.
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 import time
@@ -424,15 +425,22 @@ def habille(m, mi):
 
 
 def regle_ecran(m, ecrans):
+    """Taille à l'écran sous laquelle chaque niveau prend le relais. La 5.9 ne publie plus `lod_info` : elle rend les
+    réglages d'un niveau en texte, du genre « (Default=0.450000) »."""
+    sous = u.get_editor_subsystem(u.SkeletalMeshEditorSubsystem)
+    lus = []
     try:
-        infos = list(m.get_editor_property("lod_info"))
-        for x, taille in zip(infos, ecrans):
-            e = x.get_editor_property("screen_size")
-            e.set_editor_property("default", taille)
-            x.set_editor_property("screen_size", e)
-        m.set_editor_property("lod_info", infos)
-    except Exception as e:                                           # propriété fermée selon la version
-        averti(f"{m.get_name()} : tailles d'écran à régler à la main, {ecrans} ({e})")
+        for k, taille in enumerate(ecrans):
+            p = {str(a): str(b) for a, b in sous.get_lod_properties(m, k).items()}
+            cle = next(a for a in p if a.replace("_", "").lower() == "screensize")
+            texte, n = re.subn(r"(?i)(\bdefault\s*=\s*)[-+.\de]+", lambda x: f"{x[1]}{taille:.6f}", p[cle])
+            sous.set_lod_properties(m, k, {cle: texte if n else f"{taille:.6f}"})
+            lus.append(float(re.search(r"\d+(?:\.\d+)?", str(sous.get_lod_properties(m, k)[cle]))[0]))
+    except Exception as e:                                           # réglage fermé ou renommé selon la version
+        averti(f"{m.get_name()} : tailles d'écran à régler à la main, {ecrans} ({type(e).__name__} : {e})")
+        return
+    if any(abs(a - b) > 1e-3 for a, b in zip(lus, ecrans)):
+        averti(f"{m.get_name()} : tailles d'écran relues {lus} au lieu de {ecrans}")
 
 
 def verifie(m, fiche, rapport):
