@@ -1,6 +1,7 @@
 """Inventaire d'essai : le sac de la partie commune et les chiffres de tools/combat/reference.py."""
 from functools import lru_cache
 
+from tools.combat import temper
 from tools.combat.reference import Reference
 from tools.interface import partie
 
@@ -23,12 +24,15 @@ def body(ref, class_id, voie, level, talents=None):
     if talents:  # l'arbre multiplie la puissance entière : sa part sur le corps seul se lit sur n'importe quelle arme
         power *= bare["power"] / ref.character(class_id, voie, level, {"weapon": weapon})["power"]
     for row in ref.equipment.values():
-        if row["class_id"] not in (None, class_id) or ref.items[row["id"]]["min_level"] > level:
+        item = ref.items[row["id"]]
+        if row["class_id"] not in (None, class_id) or item["min_level"] > level:
             continue
-        if row["slot"] == "weapon":
-            out[row["id"]] = {"hp": 0, "power": round(ref.character(class_id, voie, level, {"weapon": row["id"]}, talents=talents)["power"] - power, 6)}
-        else:
-            out[row["id"]] = {"hp": round(ref.character(class_id, voie, level, {"weapon": weapon, row["slot"]: row["id"]}, talents=talents)["hp"] - bare["hp"], 6), "power": 0}
+        for tier in range(temper.most(ref.raw["equipment"]["temper"], item) + 1):
+            piece = temper.name(row["id"], tier)
+            if row["slot"] == "weapon":
+                out[piece] = {"hp": 0, "power": round(ref.character(class_id, voie, level, {"weapon": piece}, talents=talents)["power"] - power, 6)}
+            else:
+                out[piece] = {"hp": round(ref.character(class_id, voie, level, {"weapon": weapon, row["slot"]: piece}, talents=talents)["hp"] - bare["hp"], 6), "power": 0}
     return {"nu": {"hp": round(bare["hp"], 6), "power": round(power, 6), "armor": bare["armor"], "speed": bare["speed"]}, "apports": out}
 
 

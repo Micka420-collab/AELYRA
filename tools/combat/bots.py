@@ -15,6 +15,7 @@ ci-dessous sont des hypothèses, à recaler sur de vraies parties.
 encaisser à la place des autres, soigner une plaie, briser un rempart. À faux, chacun
 joue pour soi : même adresse, même équipement, aucune entraide.
 """
+from . import temper
 from .engine import SURE_SHAPES, Rng, gap, unit_vector
 
 INTERRUPT = {"blade": "ab_sword_5", "axe": "ab_axe_5", "staff": "ab_staff_5", "necromancer": "ab_bell_5", "bow": "ab_bow_5"}
@@ -342,10 +343,20 @@ def gear_for(ref, class_id, rarity, level=None):
     return gear
 
 
+def tempered(ref, gear, tiers):
+    """La même tenue, chaque pièce trempée `tiers` fois, ou autant qu'elle le supporte."""
+    rules = ref.raw["equipment"]["temper"]
+    return {slot: temper.name(i, min(tiers, temper.most(rules, ref.items[i]))) for slot, i in gear.items()}
+
+
 def build(ref, class_id, level, rarity, pattern=None):
-    """`pattern` : patron conseillé de la Trame, suivi jusqu'à ce niveau. Sans lui, aucun point n'est posé."""
+    """`rarity` : « rare », ou « rare+3 » pour la même tenue trempée trois fois.
+
+    `pattern` : patron conseillé de la Trame, suivi jusqu'à ce niveau. Sans lui, aucun point n'est posé.
+    """
     ranks, mutations = spend_points(ref, class_id, level)
-    out = {"class_id": class_id, "voie": VOIE[class_id], "level": level, "gear": gear_for(ref, class_id, rarity, level),
+    rarity, _, tiers = rarity.partition("+")
+    out = {"class_id": class_id, "voie": VOIE[class_id], "level": level, "gear": tempered(ref, gear_for(ref, class_id, rarity, level), int(tiers or 0)),
            "ranks": ranks, "mutations": mutations}
     return {**out, "talents": ref.trame.follow(class_id, pattern, level)} if pattern else out
 

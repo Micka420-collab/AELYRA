@@ -1,5 +1,7 @@
 #include "catalog.h"
 
+#include "../combat/temper.h"
+
 namespace aelyra::ui {
 
 const ItemInfo& Catalog::item(const std::string& id) const {
@@ -36,6 +38,6 @@ bool Catalog::load(const Json& data, std::string& error) {
     return true;
 }
 
-std::string icon(const std::string& item) { return item.empty() ? "" : "Icones/" + item; }
+std::string icon(const std::string& item) { return item.empty() ? "" : "Icones/" + untemper(item).first; }      // trempée ou non, la pièce a la même image
 
 }  // namespace aelyra::ui

@@ -2,18 +2,49 @@
   "mission": "L'artisanat et l'amélioration des armes",
   "priorite": 5,
   "responsable": "Créer l'artisanat et l'amélioration d'armes",
-  "etat": "En développement",
+  "etat": "Testé avec limitations",
   "visible": false,
-  "limites": [
-    "À deux, un équipement trempé à fond rend les donjons nettement plus faciles.",
-    "Aucun écran n'est encore branché."
+  "preuves": [
+    {
+      "controle": "Estate validation"
+    },
+    {
+      "controle": "Combat validation"
+    },
+    {
+      "page": "docs/production/ARTISANAT.md",
+      "dit": "compare chaque réponse, chaque refus et l'état complet après chaque pas"
+    }
   ],
-  "branche": "claude/project-thread-goaarm",
-  "annonce": [
-    "Cinq trempes par arme ou armure, ouvrage soigné et comptoirs des villes, mêmes résultats en Python, en C++ et en JavaScript."
+  "limites": [
+    "Aucun écran du jeu n'est encore branché : la version jouable est une page web.",
+    "À deux, un équipement trempé à fond fait passer la réussite des donjons de 75 à 93 %.",
+    "La trempe et l'arbre de compétences n'ont pas encore été mesurés ensemble.",
+    "Équilibre et économie mesurés avec des joueurs artificiels, jamais avec de vraies personnes.",
+    "Un objet fabriqué ne porte pas le nom de son auteur."
   ],
   "suite": [
-    "Réunir la PR 53 avec main une fois les PR 37 et 42 dedans, puis la faire relire.",
-    "Brancher les écrans et la version jouable."
+    "Brancher les écrans dans Unreal, avec la mission des écrans.",
+    "Mesurer la trempe avec l'arbre de compétences, une fois la PR 62 dans main.",
+    "Une fois la PR 33 dans main, refuser dans les trempes, les procédés et les commandes l'or venu d'une apparence achetée en euros."
+  ],
+  "dossiers": [
+    "design/data/crafts.json",
+    "docs/production/ARTISANAT.md",
+    "native/combat/temper.h",
+    "tests/combat/test_temper.py",
+    "tests/estate/test_crafts.py",
+    "tests/estate/test_etabli.py",
+    "tools/combat/temper.py",
+    "tools/estate/careful.py",
+    "tools/estate/craft_check.py",
+    "tools/estate/craft_odds.py",
+    "tools/estate/economy_craft.py",
+    "tools/estate/etabli",
+    "tools/estate/forge.py",
+    "tools/estate/lost.py",
+    "tools/estate/orders.py",
+    "tools/estate/signs.py",
+    "tools/estate/stalls.py"
   ]
 }

@@ -33,6 +33,8 @@ L'arbre de compétences de chaque classe a sa page : [La Trame](COMPETENCES.md).
 
 Deux points par niveau, cinq rangs par technique, 6 % de puissance par rang. Au rang 3, on choisit une mutation parmi deux, qui change la façon de jouer la technique. Il y a 80 mutations. Les pièces légendaires modifient aussi une technique.
 
+**Ses pièces aussi.** Une arme ou une armure se trempe jusqu'à cinq fois, une ville de titan après l'autre, pour 2 % chaque fois : voir [l'artisanat](ARTISANAT.md#la-trempe).
+
 ## Donjon : entrer seul, finir seul si l'on est très fort
 
 Onze donjons s'ouvrent d'un à quatre joueurs et ne sont jamais adoucis pour un joueur seul. Le douzième est un raid de quatre à huit, refusé en dessous de quatre.
@@ -114,6 +116,7 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 | Difficulté selon la taille du groupe | `combat.json` | `group_scaling` |
 | Force des créatures après le niveau 5 | `combat.json` | `answer` : voir [La Trame](COMPETENCES.md#léquilibre) |
 | Fioles, remèdes et gardes | `combat.json` | `potion` : voir [fioles et plats](FIOLES_ET_PLATS.md) |
+| Trempe des armes et des armures | `equipment.json` | `temper` |
 | Un boss précis | `creature_combat.json` | `hp`, `power`, `enrage`, `trait` |
 | Une technique | `abilities.json` | `power_pct`, `cooldown_s`, `mutations` |
 

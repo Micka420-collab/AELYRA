@@ -7,24 +7,31 @@ from functools import lru_cache
 from hashlib import sha256
 from secrets import token_bytes
 
+from ..combat import temper
 from ..combat.dice import Dice
 from ..combat.reference import Reference
 from .bank import Bank
 from .barter import Barter
 from .belt import Belt
+from .careful import Careful
 from .cities import Cities
 from .expedition import Expeditions
 from .falls import Falls
 from .feast import Feast
 from .flares import Flares
+from .forge import Forge
 from .guild import Guilds
 from .herd import Herd
 from .housing import Estates
 from .hunt import Hunt
 from .kitchen import Kitchen
+from .lost import Lost
 from .market import Market
 from .missions import Missions
+from .orders import Orders
 from .rarity import Tides, Trails, Wardrobe
+from .signs import Signs
+from .stalls import Stalls
 from .truce import Truces
 from .voice import Voice
 from .works import Works
@@ -65,6 +72,11 @@ COMMANDS = {
     "fall.reach": ("falls", "reach", "s"), "fall.untie": ("falls", "untie", "s"),
     "flare.fire": ("flares", "fire", "ss"), "flare.welcome": ("flares", "welcome", "s"), "flare.douse": ("flares", "douse", ""),
     "flare.answer": ("flares", "answer", "s"), "flare.hush": ("flares", "hush", ""), "flare.come": ("flares", "come", ""),
+    "forge.temper": ("forge", "temper", "si"), "forge.undo": ("forge", "undo", "si"),
+    "work.start": ("careful", "start", "si"), "work.play": ("careful", "play", "s"), "work.finish": ("careful", "finish", ""),
+    "stall.swap": ("stalls", "swap", "si"), "stall.gift": ("stalls", "gift", "s"), "lost.try": ("lost", "attempt", "sl"), "lost.learn": ("lost", "learn", "si"),
+    "order.seek": ("orders", "seek", "sii/o"), "order.make": ("orders", "make", "sii/o"), "order.fill": ("orders", "fill", "sii/i"),
+    "order.take": ("orders", "take", "s/i"), "order.cancel": ("orders", "cancel", "s/i"),
     "tide.reach": ("tides", "reach", "s"), "tide.gather": ("tides", "gather", ""), "tide.row": ("tides", "row", ""), "tide.haul": ("tides", "haul", ""),
     "works.give": ("works", "give", "si"), "gear.repair": ("hunt", "repair", ""),
     "feast.fit": ("feast", "fit", "s"), "feast.light": ("feast", "light", "i"),
@@ -103,6 +115,15 @@ class Game:
         self.works = Works(self.world)
         self.feast = Feast(self.world)
         ref = ref or shared_reference()
+        starters = {i for c in ref.classes for i in ref.starter_gear(c).values()}
+        self.forge = Forge(self.world, self.cities, self.truces, self.workshop, starters)
+        self.careful = Careful(self.world, self.workshop, self.cities, self.estates, self.forge)
+        self.stalls = Stalls(self.world, self.cities, secret)
+        self.lost = Lost(self.world, self.cities, self.workshop, secret)
+        self.signs = Signs(self.world, self.workshop, self.careful)
+        self.orders = Orders(self.world, self.cities, self.market, self.workshop, self.signs)
+        self.careful.more = self.signs.works
+        self.forge.fee_pct = self.stalls.fee_pct
         self.expeditions = Expeditions(self.world, self.truces, ref)
         self.belt = self.expeditions.belt = Belt(self.world, self.truces, ref.combat)
         self.belt.busy = lambda who: who in self.expeditions.inside
@@ -110,7 +131,7 @@ class Game:
         self.hunt = self.expeditions.hunt = Hunt(self.world, self.expeditions.ledger)
         self.missions = Missions(self.world, self.hunt)
         self.falls = self.expeditions.falls = Falls(self.world, self.truces, self.belt)
-        self.falls.kept = {i for c in ref.classes for i in ref.starter_gear(c).values()}
+        self.falls.kept = {i for i in self.world.rules.items if temper.split(i)[0] in starters}      # trempée ou non, elle reste
         self.falls.wear, self.falls.room = self.hunt.fell, self.expeditions.room
         self.flares = self.expeditions.flares = Flares(self.world, self.truces, self.expeditions, self.belt)
         self.market.welcome = self.hunt.welcome
@@ -126,12 +147,13 @@ class Game:
         self.falls.gift = lambda a, b, worth: self.barter._gift(a, b, worth, 0)
         # Un seul branchement donne le compte d'un personnage : celui des pistes. Tout ce qui se limite par personne passe par lui.
         account = lambda who: self.trails.account(who)
-        for part in (self.tides, self.works, self.voice, self.flares):
+        for part in (self.tides, self.works, self.voice, self.flares, self.forge, self.careful, self.stalls, self.lost, self.signs, self.orders):
             part.account = account
         self.bank.account_of = self.expeditions.firsts.account = account
         self.expeditions.firsts.guild_of = self.guilds.of.get
+        self.bank.elsewhere = self.orders.gold_of
         self.tides.busy = self.cities.busy = lambda who: who in self.expeditions.inside
-        self.bank.blocked = self.barter.blocked = self.flares.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
+        self.bank.blocked = self.barter.blocked = self.flares.blocked = self.orders.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
 
     def _crossed(self, who, zone_id):
         self.expeditions.moved(who, zone_id)

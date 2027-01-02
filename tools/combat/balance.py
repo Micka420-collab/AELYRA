@@ -6,6 +6,7 @@
     python -m tools.combat.balance ajuster --runs 40     # propose un réglage par classe
     python -m tools.combat.balance duels --parfaits      # anciens robots, sans hésitation
     python -m tools.combat.balance donjons --sans-arbre  # personnages qui n'ont placé aucun point
+    python -m tools.combat.balance donjons --trempes 5   # tout le monde a trempé ses pièces à fond
 
 Les réglages mesurés ici se changent dans les données, sans toucher au code :
 `combat.json` (versus) pour les duels, `dungeons.json` (scaling) pour les groupes.
@@ -156,7 +157,7 @@ def show_duels(out):
         print("durée médiane %.0f s, sans vainqueur après trois minutes %.0f %%" % (median(v[1] for v in table.values()), 100 * mean(v[2] for v in table.values())))
 
 
-def dungeons(pool, runs, human, only=None, groups=None, tries=1):
+def dungeons(pool, runs, human, only=None, groups=None, tries=1, tempers=0):
     out = {}
     for d in only or LEVELS:
         level, rarity, strong, best = LEVELS[d]
@@ -164,6 +165,7 @@ def dungeons(pool, runs, human, only=None, groups=None, tries=1):
             if groups and name not in groups:
                 continue
             lv, gear = (strong, best) if "fort" in name else (level, rarity)
+            gear += "+%d" % tempers
             sides = [classes or (CLASSES[s % 5],) for s in range(runs)]
             jobs = [([(c, lv, gear, skill, tree) for c, tree in zip(side, sewn(side))], d, s + 1, human, tries) for s, side in enumerate(sides)]
             rows = list(pool.map(dungeon_run, jobs, chunksize=1))
@@ -189,6 +191,7 @@ def main():
     p.add_argument("--adresse", type=float, default=.75, help="adresse des robots en duel, de 0 à 1")
     p.add_argument("--graine", type=int, default=0, help="première graine des duels")
     p.add_argument("--sans-arbre", action="store_true", help="personnages sans aucun point de Trame")
+    p.add_argument("--trempes", type=int, default=0, help="trempes par pièce, dans la limite de sa rareté")
     p.add_argument("--json")
     a = p.parse_args()
     human = 0.0 if a.parfaits else 1.0
@@ -197,13 +200,14 @@ def main():
         if a.what == "ajuster":
             return fit(pool, a.runs, human)
         if a.what == "duels":
-            out = duels(pool, a.runs, human, skill=a.adresse, seed=a.graine)
+            levels = tuple((lv, "%s+%d" % (rarity, a.trempes)) for lv, rarity in ((10, "rare"), (20, "epic")))
+            out = duels(pool, a.runs, human, levels, skill=a.adresse, seed=a.graine)
             show_duels(out)
             flat = {"%d %s/%s" % (lv, *pair): v for lv, t in out.items() for pair, v in t.items()}
         elif a.what == "equipe":
             flat = {"%s %s" % k: v for k, v in teams(pool, a.runs, human, a.only, a.groupes, a.adresse).items()}
         else:
-            flat = {"%s %s" % k: v for k, v in dungeons(pool, a.runs, human, a.only, a.groupes, a.essais).items()}
+            flat = {"%s %s" % k: v for k, v in dungeons(pool, a.runs, human, a.only, a.groupes, a.essais, a.trempes).items()}
     if a.json:
         with open(a.json, "w", encoding="utf-8") as h:
             json.dump(flat, h, ensure_ascii=False, indent=1)
