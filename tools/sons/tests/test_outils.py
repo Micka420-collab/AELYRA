@@ -128,6 +128,33 @@ class Coupes(unittest.TestCase):
         self.assertEqual([(p['auteur'], p['licence']) for p in f['couches']], [('Une personne', 'CC0-1.0'), ('Une autre', 'CC-BY-4.0')])
 
 
+class Couches(unittest.TestCase):
+    def melange(self, *couches_):
+        return couches.melanger(dict(nom='essai_01', geste='essai', duree_s=.8, entree_ms=0, sortie_ms=0, couches=list(couches_)))
+
+    def test_sans_place_le_son_reste_mono(self):
+        a = original(601, coup(hz=600))
+        self.assertEqual(self.melange(dict(source=a, debut=.3, fin=.9)).shape, (int(.8 * SR), 1))
+
+    def test_une_place_ecarte_les_voix_sans_changer_leur_puissance(self):
+        a = original(602, coup(hz=600)); seul = (self.melange(dict(source=a, debut=.3, fin=.9)) ** 2).sum()
+        for place, gauche in ((-1, 1.), (0, .5), (.5, .146), (1, 0.)):
+            with self.subTest(place=place):
+                y = self.melange(dict(source=a, debut=.3, fin=.9, place=place)); g, d = (y ** 2).sum(axis=0)
+                self.assertAlmostEqual((g + d) / seul, 1, places=6); self.assertAlmostEqual(g / (g + d), gauche, places=2)
+
+    def test_une_place_hors_de_l_image_est_refusee(self):
+        a = original(603, coup(hz=600))
+        with self.assertRaisesRegex(ValueError, 'hors de l’image'): self.melange(dict(source=a, debut=.3, fin=.9, place=1.2))
+
+    def test_la_vitesse_monte_le_son_et_le_raccourcit(self):
+        a = original(604, coup(hz=600)); pic = {}; fin = {}
+        for v in (1, 1.25):
+            y = self.melange(dict(source=a, debut=.3, fin=.9, vitesse=v))[:, 0]; n = 1 << 17
+            pic[v] = np.abs(np.fft.rfft(y, n)).argmax() * SR / n; fin[v] = np.flatnonzero(np.abs(y) > 1e-9)[-1] / SR
+        self.assertAlmostEqual(pic[1.25] / pic[1], 1.25, places=2); self.assertAlmostEqual(fin[1] / fin[1.25], 1.25, places=1)
+
+
 class Boucles(unittest.TestCase):
     def test_la_fin_enchaine_sur_le_debut_sans_creux(self):
         x = np.random.default_rng(3).normal(0, .1, (12 * SR, 2))
@@ -258,7 +285,7 @@ class Recettes(unittest.TestCase):
 
     def test_chaque_recette_est_celle_que_son_script_ecrit(self):
         """Une recette corrigée à la main serait perdue à la prochaine écriture : le script et son résultat vont ensemble."""
-        for nom in ('craquements', 'forge', 'haltes', 'port_armure'):      # les autres lisent les originaux, qui ne sont pas dans le dépôt
+        for nom in ('arrivee', 'craquements', 'forge', 'haltes', 'port_armure'):      # les autres lisent les originaux, qui ne sont pas dans le dépôt
             d = pathlib.Path(tempfile.mkdtemp(dir=ATELIER))
             with self.subTest(script=nom), mock.patch.object(chemins, 'RECETTES', d), mock.patch.object(recette, 'RECETTES', d), contextlib.redirect_stdout(io.StringIO()):
                 runpy.run_path(str(OUTILS.parent / 'recettes' / f'ecrire_{nom}.py'), run_name='__main__')

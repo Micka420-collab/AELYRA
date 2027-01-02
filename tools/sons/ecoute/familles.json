@@ -34,6 +34,17 @@
     {"id": "feuilles", "nom": "Les feuilles frôlées", "ou": "De petites feuilles sèches, au col."},
     {"id": "volette", "nom": "La graine qui vole", "ou": "Elle tourne en montant le long de la falaise."},
     {"id": "mouettes_ressac_01", "nom": "Les mouettes au loin", "ou": "Une plage du nord de la France, sous les falaises."}]},
+  {"id": "arrivee", "nom": "Arrivée à Oréa", "invite": "La scène où tu débarques : la fête sur le quai, les cordes que l'on tire, les enfants qui comptent les pas d'Oréa.", "dossier": "arrivee", "fond": "arrivee-foule_fete_01", "rythme": [4, 0.2], "familles": [
+   {"id": "foule_fete_01", "nom": "La fête sur le quai", "ou": "Une place pleine, dehors, un samedi soir à Pise. Deux minutes sans musique."},
+   {"id": "foule_fete_02", "nom": "La veille de la fête", "ou": "Une rue suisse en pleine nuit, des groupes proches et lointains."},
+   {"id": "acclamation", "nom": "La foule exulte", "ou": "Au douzième pas d'Oréa. De vraies foules réunies."},
+   {"id": "hisser", "nom": "On tire la corde ensemble", "ou": "Douze vraies personnes, un seul effort. Cela sonne-t-il comme une équipe ?", "rythme": [1.9, 0.1]},
+   {"id": "enfants_jeu_01", "nom": "Les enfants jouent", "ou": "Une dizaine, dans une grande construction de bois, au Japon."},
+   {"id": "enfants_rires", "nom": "Les enfants rient", "ou": "Toujours plusieurs à la fois."},
+   {"id": "enfants_cris", "nom": "Les enfants crient de joie", "ou": "De vrais groupes, dont une cour d'école à Rennes."},
+   {"id": "enfants_cri_bref", "nom": "Le cri du huitième pas", "ou": "Très court, tous ensemble, sans mot."},
+   {"id": "enfants_courent", "nom": "Les enfants courent sur les planches", "ou": "Un vrai groupe qui court, avec le bois sous les pieds."}
+  ]},
   {"id": "combat", "nom": "Combat", "invite": "La matière des attaques : elle sera posée sous les gestes des héros.", "dossier": "effets", "fond": "ambiances-vent_cimes", "rythme": [1.5, 0.35], "familles": [
    {"id": "cape", "nom": "La cape claque", "ou": "Le héros tourne ou esquive."},
    {"id": "souffle", "nom": "L'arme fend l'air", "ou": "Un coup qui part, touché ou non."},

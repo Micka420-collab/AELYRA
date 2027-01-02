@@ -38,7 +38,7 @@ def _forge():
 def _archive():
     if 'ia' not in _memo:
         _memo['ia'] = {}
-        for r in ('dc', 'dc2', 'ambiances', 'complement', 'port_feu', 'nature_originaux', 'effets2', 'effets2_b', 'craquements', 'scenes_originaux', 'scenes_originaux2', 'nature_fin', 'haltes_originaux'):
+        for r in ('dc', 'dc2', 'ambiances', 'complement', 'port_feu', 'nature_originaux', 'effets2', 'effets2_b', 'craquements', 'scenes_originaux', 'scenes_originaux2', 'nature_fin', 'haltes_originaux', 'arrivee_foule', 'arrivee_foule3', 'arrivee_voix'):
             f = RACINE / 'rapports' / f'{r}.json'
             if f.exists(): _memo['ia'].update({str(pathlib.Path(m['local']) if pathlib.Path(m['local']).is_absolute() else RACINE / m['local']): m for m in json.load(open(f))})
     return _memo['ia']

@@ -1,4 +1,5 @@
 """Cherche des mots reconnaissables avec Whisper (OpenAI, small). Moins il en trouve, mieux c'est.
+Un son plus court que le pas est lu en entier.
 
 Usage : python -I mots.py <pas_s> <fils d.exécution> <fichier[@debut:duree]>...
 """
@@ -16,7 +17,7 @@ if __name__ == '__main__':
     ns = [p.tokenizer.convert_tokens_to_ids(t) for t in ('<|nocaptions|>', '<|nospeech|>')]; ns = [i for i in ns if i is not None and i != p.tokenizer.unk_token_id]
     for e in sys.argv[3:]:
         f, _, q = e.partition('@'); d, _, u = q.partition(':'); x = lire(f, float(d or 0), float(u) if u else None, 16000, 1)[:, 0]; n = int(pas * 16000); R = []
-        S = [x[k:k + n] for k in range(0, len(x) - n + 1, n)]; S = [np.clip(s / (np.sqrt((s ** 2).mean()) + 1e-9) * .08, -1, 1) for s in S]
+        S = [x[k:k + n] for k in range(0, len(x) - n + 1, n)] or [x]; S = [np.clip(s / (np.sqrt((s ** 2).mean()) + 1e-9) * .08, -1, 1) for s in S]
         for k in range(0, len(S), 4):
             h = p(S[k:k + 4], sampling_rate=16000, return_tensors='pt').input_features
             with torch.no_grad():

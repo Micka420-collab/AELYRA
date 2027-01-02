@@ -2,7 +2,7 @@
 
 De vrais enregistrements, libres de droits pour un jeu vendu, coupés et contrôlés pour AELYRA. Ce dossier contient les outils, les recettes et la provenance. **Aucun son n'est dans le dépôt** : ils vivent dans le dossier partagé du projet, `sons/`.
 
-État : 1 275 sons rangés. Ils sont mesurés et contrôlés par des outils, mais personne ne les a encore écoutés. Aucun ne doit être publié ni déclaré final avant une écoute : c'est le rôle de la page décrite plus bas.
+État : 1 303 sons rangés. Ils sont mesurés et contrôlés par des outils, mais personne ne les a encore écoutés. Aucun ne doit être publié ni déclaré final avant une écoute : c'est le rôle de la page décrite plus bas.
 
 ## Ce qui est déjà rangé
 
@@ -14,6 +14,7 @@ De vrais enregistrements, libres de droits pour un jeu vendu, coupés et contrô
 | `forge` | Marteau sur fer rouge, jaune et blanc, enclumes, soufflet, trempe, charbon, étau, palan, foyer | 48 |
 | `haltes` | Écran de choix des héros : verres, sifflement, rires, cailloux, puits, feuilles, gouttes dans une citerne, mouettes | 48 |
 | `scenes` | Première scène animée | 41 |
+| `arrivee` | Arrivée à Oréa : foule de fête, acclamations, enfants sur le ponton, voix qui tirent la corde | 28 |
 | `craquements` | Plancher, vieux bois, charpente, porte, chaise, arbre | 39 |
 | `voix` | Notes chantées tenues | 24 |
 | `ambiances` | Boucles d'ambiance | 16 |

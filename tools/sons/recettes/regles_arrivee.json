@@ -1,0 +1,87 @@
+{
+ "enfants_rires": {
+  "n": 6,
+  "duree": [
+   1.2,
+   2.4
+  ],
+  "attendu": [
+   "parole",
+   "foule",
+   "animal",
+   "oiseau",
+   "musique"
+  ],
+  "depart_ms": 400
+ },
+ "enfants_cris": {
+  "n": 4,
+  "duree": [
+   0.8,
+   2.1
+  ],
+  "attendu": [
+   "parole",
+   "foule",
+   "animal",
+   "oiseau",
+   "musique"
+  ],
+  "depart_ms": 500
+ },
+ "hisser": {
+  "n": 6,
+  "duree": [
+   0.6,
+   0.96
+  ],
+  "attendu": [
+   "parole",
+   "foule",
+   "animal"
+  ],
+  "depart_ms": 120
+ },
+ "acclamation": {
+  "n": 3,
+  "duree": [
+   3.0,
+   4.0
+  ],
+  "attendu": [
+   "parole",
+   "foule",
+   "musique",
+   "animal"
+  ],
+  "depart_ms": 200,
+  "canaux": 2
+ },
+ "enfants_courent": {
+  "n": 3,
+  "duree": [
+   3.4,
+   3.6
+  ],
+  "attendu": [
+   "parole",
+   "foule",
+   "animal"
+  ],
+  "depart_ms": 300
+ },
+ "enfants_cri_bref": {
+  "n": 3,
+  "duree": [
+   0.7,
+   0.74
+  ],
+  "attendu": [
+   "parole",
+   "foule",
+   "animal",
+   "oiseau"
+  ],
+  "depart_ms": 60
+ }
+}
