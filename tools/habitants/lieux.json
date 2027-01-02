@@ -3,6 +3,10 @@
   "repere": "Mètres : x à l'est, y au nord, comme Positions-quai.json. Cap en degrés : 0 regarde l'est, 90 le nord, -90 la mer. Une place est [x, y, cap].",
   "sens_de_l_ancre": "Chaque lieu est écrit tel qu'il était le 30 décembre. Son ancre est un acteur de la carte : si Unreal la déplace ou la tourne, le lieu suit.",
   "sol": 78.0,
+  "ancres": {
+    "JardinRive_Margelle": [-157.02, 8.62, 4.0], "Vigie_MaisonDuPhare0": [-175.15, 2.70, -9.0], "BanqueDesMarees": [-139.05, 9.53, 0.0], "MaisonSauge": [-125.72, 10.60, 0.0], "Boutique_Boulanger": [-154.86, -12.89, 180.0],
+    "Vigie_Salines0": [-147.62, -2.671, -4.0], "Vigie_Salines1": [-157.875, -3.93, 8.0], "Vigie_Salines2": [-166.66, -3.02, 0.0], "Vigie_Salines3": [-175.0, -4.556, 6.0]
+  },
   "bande_du_heros": {"y": [1.0, 3.5], "x": [-172.0, -120.0], "poids": 1.2},
   "depart_du_heros": {"pos": [-146.6, 0.35], "rayon": 3.2},
   "sorties": {
@@ -17,13 +21,13 @@
     "lanternes": {"ancre": "Vigie_Salines3", "tient": [-175.0, -5.0, 90], "clients": [[-176.0, -2.75, -90], [-174.2, -2.75, -90]], "ouvre": [9.0, 18.0]}
   },
   "cercles": {
-    "parvis_ouest": {"ancre": "BanqueDesMarees", "centre": [-144.0, 6.3], "rayon": 0.80, "places": 4},
+    "parvis_ouest": {"ancre": "BanqueDesMarees", "centre": [-142.9, 5.3], "rayon": 0.80, "places": 4},
     "parvis_est": {"ancre": "BanqueDesMarees", "centre": [-134.9, 5.6], "rayon": 0.78, "places": 3},
     "puits": {"ancre": "JardinRive_Margelle", "centre": [-154.0, 7.4], "rayon": 0.78, "places": 3},
     "sauge": {"ancre": "MaisonSauge", "centre": [-127.2, 6.6], "rayon": 0.80, "places": 4},
     "pont_milieu": {"centre": [-139.6, -6.4], "rayon": 0.82, "places": 4},
     "pont_ouest": {"centre": [-161.4, -9.4], "rayon": 0.80, "places": 4},
-    "pont_est": {"centre": [-131.0, -5.0], "rayon": 0.80, "places": 4},
+    "pont_est": {"centre": [-138.4, -1.1], "rayon": 0.80, "places": 4},
     "boulanger": {"ancre": "Boutique_Boulanger", "centre": [-151.2, -9.7], "rayon": 0.76, "places": 3}
   },
   "lisses": {
@@ -56,12 +60,23 @@
     "musique_luth": {"places": [[-128.5, -3.7, 180]]},
     "musique_cadre": {"places": [[-128.5, -6.1, 180]]},
     "musique_caisse": {"places": [[-128.5, -7.25, 180]]},
-    "piste": {"places": [[-133.6, -7.2, 0], [-132.4, -7.2, 180]]},
     "vitrine": {"places": [[-150.2, 8.9, 90], [-161.0, 8.7, 90], [-131.2, 8.9, 90], [-124.2, 8.9, 90], [-154.9, -10.5, -90], [-140.0, -10.0, -90]]},
     "flanerie": {"places": [[-143.0, -3.4, 120], [-153.2, -8.2, 20], [-171.0, -7.8, -30], [-160.4, -7.7, -60], [-137.0, -3.6, 30], [-146.0, 4.9, -70], [-128.6, 3.9, 200], [-123.9, 4.4, 180], [-133.0, 0.1, 150], [-138.2, -12.9, -60]]}
   },
+  "pistes": {"places": [[[-132.6, -6.9, 10], [-131.45, -6.7, 190]], [[-132.5, -4.0, -35], [-131.55, -4.65, 145]], [[-132.9, -9.3, 30], [-131.9, -8.7, 210]]]},
+  "arcs": {
+    "musique": {"centre": [-128.5, -6.0], "rangs": [[5.9, 133, 226], [6.9, 138, 222], [3.0, 100, 122]], "pas": 0.95}
+  },
+  "piles": {
+    "treuil": {"places": [[-131.4, -11.6, -40], [-130.9, -10.5, -20]], "reserve": [[-129.9, -12.3], [-129.0, -11.6]], "hauteur": 3},
+    "maree": {"ancre": "Vigie_Salines0", "places": [[-151.2, -6.2, 75]], "reserve": [[-151.1, -5.2]], "hauteur": 2},
+    "etoffes": {"ancre": "Vigie_Salines1", "places": [[-155.1, -7.0, 110]], "reserve": [[-155.4, -6.1]], "hauteur": 2},
+    "beignets": {"ancre": "Vigie_Salines2", "places": [[-164.2, -6.4, 100]], "reserve": [[-164.35, -5.5]], "hauteur": 2},
+    "boulanger": {"ancre": "Boutique_Boulanger", "places": [[-152.3, -9.7, -110]], "reserve": [[-152.6, -10.6]], "hauteur": 2},
+    "chope": {"places": [[-124.5, -12.2, -20]], "reserve": [[-123.6, -12.5]], "hauteur": 2}
+  },
   "files": {
-    "soupe": {"tete": [-146.5, -9.35, -90], "pas": 0.85, "places": 6, "sert": 11.0}
+    "soupe": {"places": [[-146.5, -9.35, -90], [-145.95, -8.68, -128], [-145.28, -8.14, -140], [-144.58, -7.66, -146], [-143.84, -7.24, -150], [-143.08, -6.86, -153]], "sert": 11.0}
   },
   "rondes": {
     "quai": [[-170.5, -8.6], [-161.5, -11.8], [-150.0, -7.0], [-137.0, -9.0], [-127.0, -12.4], [-133.6, 4.2]],

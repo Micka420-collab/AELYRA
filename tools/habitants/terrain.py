@@ -93,26 +93,28 @@ def _cherche(cout, depart, arrivee, pas):
 
 
 @njit(cache=True)
-def _assouplit(P, libre, zone_x, zone_y, pas, tours):
-    """Tend le chemin comme un élastique ; `libre` est la distance au plus proche obstacle, qui le repousse."""
+def _assouplit(P, libre, gens, zone_x, zone_y, pas, tours):
+    """Tend le chemin comme un élastique. Les murs (`libre`, distance au plus proche) et les gens arrêtés (x, y, rayon) le repoussent."""
     h, w = libre.shape
     for _ in range(tours):
         for k in range(1, len(P) - 1):
             x = P[k, 0] + 0.45 * (0.5 * (P[k - 1, 0] + P[k + 1, 0]) - P[k, 0])
             y = P[k, 1] + 0.45 * (0.5 * (P[k - 1, 1] + P[k + 1, 1]) - P[k, 1])
             i, j = int(round((x - zone_x) / pas)), int(round((y - zone_y) / pas))
-            if 1 <= i < w - 1 and 1 <= j < h - 1:
-                d = libre[j, i]
-                if d < 0.30:                             # trop près : on remonte la pente des distances
-                    gx, gy = libre[j, i + 1] - libre[j, i - 1], libre[j + 1, i] - libre[j - 1, i]
-                    n = math.hypot(gx, gy)
-                    if n > 1e-6:
-                        x += 0.5 * (0.30 - d) * gx / n
-                        y += 0.5 * (0.30 - d) * gy / n
-                    ii, jj = int(round((x - zone_x) / pas)), int(round((y - zone_y) / pas))
-                    if not (0 <= ii < w and 0 <= jj < h) or libre[jj, ii] <= 0.0:
-                        continue                         # jamais dans un mur : le point reste où il était
-                P[k, 0], P[k, 1] = x, y
+            if 1 <= i < w - 1 and 1 <= j < h - 1 and libre[j, i] < 0.30:
+                gx, gy = libre[j, i + 1] - libre[j, i - 1], libre[j + 1, i] - libre[j - 1, i]
+                n = math.hypot(gx, gy)
+                if n > 1e-6:                             # trop près : on remonte la pente des distances
+                    x += 0.5 * (0.30 - libre[j, i]) * gx / n
+                    y += 0.5 * (0.30 - libre[j, i]) * gy / n
+            for q in range(len(gens)):
+                dx, dy = x - gens[q, 0], y - gens[q, 1]
+                d = math.hypot(dx, dy)
+                if 1e-6 < d < gens[q, 2]:
+                    x, y = gens[q, 0] + dx / d * gens[q, 2], gens[q, 1] + dy / d * gens[q, 2]
+            i, j = int(round((x - zone_x) / pas)), int(round((y - zone_y) / pas))
+            if 0 <= i < w and 0 <= j < h and libre[j, i] > 0.0:
+                P[k, 0], P[k, 1] = x, y                  # jamais dans un mur : sinon le point reste où il était
     return P
 
 
@@ -129,6 +131,7 @@ class Terrain:
         self.libre[~self.ouvert] = 0.0
         self.gene = np.where(self.ouvert, 1.0 + 1.6 * np.exp(-((self.libre - self.pas) / GENE) ** 2), np.inf)
         self.composantes, _ = label(self.ouvert, np.ones((3, 3)))
+        self._fonds: dict = {}
 
     # ---- d'où vient la grille
     @classmethod
@@ -205,39 +208,50 @@ class Terrain:
         return self.dedans(*A) and self.dedans(*B) and self.composantes[A] == self.composantes[B] != 0
 
     # ---- chemins
-    def champ(self, *taches):
-        """Coûts de passage : (x, y, rayon, poids) pour une gêne ronde ; un poids infini interdit."""
-        c = self.gene.copy()
-        for x, y, r, poids in taches:
+    def _fond(self, bande, droite, sens):
+        """Le coût de chaque case quand personne n'est là ; gardé, car il ne dépend que du sens de la marche."""
+        cle = (bande, droite, sens)
+        if cle not in self._fonds:
+            c = self.gene.copy()
+            y = self.y0 + np.arange(self.h) * self.pas
+            if bande is not None:
+                c += (bande[2] * ((y > bande[0]) & (y < bande[1])))[:, None]
+                if sens:
+                    milieu = 0.5 * (bande[0] + bande[1])
+                    c += (droite / (1.0 + np.exp(-sens * (y - milieu) / 0.6)) * (np.abs(y - milieu) < 4.5))[:, None]
+            self._fonds[cle] = c
+        return self._fonds[cle]
+
+    def chemin(self, a, b, gens=(), gene=(), bande=None, droite=0.5):
+        """De a à b, lissé, un point tous les 20 cm environ. Rien si b est hors d'atteinte ou si quelqu'un l'occupe.
+
+        `gens` : ceux qui sont arrêtés, (x, y, distance à garder) ; `gene` : ce qu'il vaut mieux éviter, (x, y, rayon, poids).
+        `bande` : (y bas, y haut, poids), le milieu de la rue laissé au héros ; `droite` : ce que coûte le mauvais côté de la rue."""
+        ja, jb = self.case(*a), self.case(*b)
+        if not self.dedans(*ja) or not self.dedans(*jb):
+            return None
+        G = []
+        for x, y, r in gens:
+            if math.hypot(b[0] - x, b[1] - y) < r - 0.05:
+                return None
+            r = min(r, math.hypot(a[0] - x, a[1] - y) - 0.02)    # on peut toujours s'éloigner de qui nous serre
+            if r > 0.1:
+                G.append((x, y, r))
+        c = self._fond(bande, droite, 0 if abs(b[0] - a[0]) < 6.0 else 1 if b[0] > a[0] else -1).copy()
+        for x, y, r, poids in [(*g, math.inf) for g in G] + list(gene):
             j, i = self.case(x, y)
             k = int(math.ceil(r / self.pas)) + 1
             j0, j1, i0, i1 = max(j - k, 0), min(j + k + 1, self.h), max(i - k, 0), min(i + k + 1, self.w)
             if j0 >= j1 or i0 >= i1:
                 continue
-            Y, X = np.ogrid[j0:j1, i0:i1]
-            d = np.hypot(self.x0 + X * self.pas - x, self.y0 + Y * self.pas - y)
+            d = np.hypot(self.x0 + np.arange(i0, i1)[None] * self.pas - x, self.y0 + np.arange(j0, j1)[:, None] * self.pas - y)
             if math.isinf(poids):
                 c[j0:j1, i0:i1][d < r] = np.inf
             else:
                 c[j0:j1, i0:i1] += poids * np.exp(-((d / r) ** 2) * 2)
-        return c
-
-    def chemin(self, a, b, cout=None, droite=0.5, bande=None):
-        """De a à b, lissé, un point tous les 20 cm environ. Rien si b est hors d'atteinte.
-
-        `droite` : combien il coûte de marcher du mauvais côté de la rue. `bande` : (y bas, y haut, poids), le milieu réservé au héros."""
-        c = self.gene.copy() if cout is None else cout.copy()
-        ja, jb = self.case(*a), self.case(*b)
-        if not self.dedans(*ja) or not self.dedans(*jb):
-            return None
         for j, i in (ja, jb):                            # on peut toujours quitter ou rejoindre sa place
-            c[max(j - 1, 0):j + 2, max(i - 1, 0):i + 2] = np.where(np.isfinite(c[max(j - 1, 0):j + 2, max(i - 1, 0):i + 2]), c[max(j - 1, 0):j + 2, max(i - 1, 0):i + 2], 4.0)
-        y = self.y0 + np.arange(self.h) * self.pas
-        if bande is not None:
-            c += (bande[2] * ((y > bande[0]) & (y < bande[1])))[:, None]
-            if droite and abs(b[0] - a[0]) > 6.0:
-                milieu, sens = 0.5 * (bande[0] + bande[1]), 1.0 if b[0] > a[0] else -1.0
-                c += (droite / (1.0 + np.exp(-sens * (y - milieu) / 0.6)) * (np.abs(y - milieu) < 4.5))[:, None]
+            z = c[max(j - 1, 0):j + 2, max(i - 1, 0):i + 2]
+            z[~np.isfinite(z)] = 4.0
         k = _cherche(c, ja[0] * self.w + ja[1], jb[0] * self.w + jb[1], self.pas)
         if not len(k):
             return None
@@ -245,7 +259,4 @@ class Terrain:
         P[0], P[-1] = a, b
         if len(P) < 3:
             return np.array([a, b], float)
-        mur = np.where(np.isfinite(c), self.libre, 0.0)
-        if not np.isfinite(c).all():                     # une personne arrêtée est un obstacle comme un autre
-            mur = np.minimum(mur, distance_transform_edt(np.isfinite(c)) * self.pas)
-        return _assouplit(P, mur, self.x0, self.y0, self.pas, 60)
+        return _assouplit(P, self.libre, np.array(G, float).reshape(-1, 3), self.x0, self.y0, self.pas, 60)
