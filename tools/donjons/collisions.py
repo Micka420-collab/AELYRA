@@ -465,7 +465,7 @@ TABLE = {K.sol: sol, K.volee: volee, K.tournant: tournant, K.mur: mur, K.cote: c
          Z.gonds: gonds_seuil, Z.retenues: retenues_seuil, Z.veilleuse: veilleuse_seuil, Z.veilleuse_lampe: lampe_seuil, Z.pieu: pieu_seuil, Z.pieu_nu: pieu_nu_seuil, Z.banc_maillon: banc_seuil}
 # dit en toutes lettres : rien n'est oublié, ces modules-là ne retiennent personne
 SANS = {K.clef: "au-dessus des têtes", K.nervure: "au-dessus des têtes", K.applique: "au-dessus des têtes", K.lampe_seve: "au-dessus des têtes",
-        A.medaillon: "à fleur de sol, porté par le sol de l'arène", A.fuseau: "dôme, hors d'atteinte", A.oculus: "dôme, hors d'atteinte", A.gouffre: "décor lointain, derrière une barrière",
+        A.medaillon: "à fleur de sol, porté par le sol de l'arène", A.fuseau: "dôme, hors d'atteinte", A.oculus: "dôme, hors d'atteinte", A.corniche_gouffre: "décor lointain, derrière une barrière", A.gouffre: "décor lointain, derrière une barrière",
         Q.etendards: "toile, au-dessus des têtes", Q.place_vide: "au-dessus des têtes", Q.garcettes: "toile, au-dessus des têtes", Q.etendard_treize: "toile, au-dessus des têtes", Q.banniere_guet: "toile, au-dessus des têtes",
         R.tenture: "toile", R.capes: "toile", R.lampe_table: "petit objet mobile", W.jeton_treize: "un jeton pendu au tableau", A.chaine_gouffre: "décor lointain, derrière une barrière", R.eau_puits: "eau, sous une barrière", R.levier_bras: "pièce mobile fine", R.mot_si: "papier", R.chaines_pendantes: "au-dessus des têtes",
         H.caniveau: "à fleur de sol, porté par le sol de l'arène", H.chaine_garde: "au repos sous le plan de marche ; quand elle fauche, la règle du combat repousse le joueur",

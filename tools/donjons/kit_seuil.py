@@ -602,7 +602,7 @@ def vergue(s, d=0):
 
 
 DRAPS = (dict(perte=0.28, dents=0.26, fentes=((-0.34, 1.05, 0.05), (0.21, 0.42, 0.03)), trous=((0.30, 2.9, 0.055),), passe=0.38, reprises=((-0.34, 2.9, 3.2),), maree=0.0),
-         dict(perte=0.62, dents=0.44, fentes=((0.12, 1.55, 0.07), (-0.46, 0.70, 0.04)), trous=((-0.28, 3.1, 0.05), (0.42, 2.2, 0.035)), pattes_rompues=(4,), passe=0.55, pieces=((-0.33, 1.25, 0.34, 0.27, 4, "Toile"),), maree=0.0))
+         dict(perte=0.62, dents=0.44, fentes=((0.12, 1.55, 0.07), (-0.46, 0.70, 0.04)), trous=((-0.28, 3.1, 0.05), (0.42, 2.2, 0.035)), pattes_rompues=(4,), passe=0.55, pieces=((-0.37, 2.55, 0.30, 0.24, 4, "Garance"),), maree=0.0))
 
 
 @cache

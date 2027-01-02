@@ -148,7 +148,7 @@ def tete_d_orea(chemin, portee=900.0, soleil=SOLEIL):
         o.data.materials.clear(); o.data.materials.append(oeil if "Oeil" in o.name else m)
 
 
-def titan_au_large(chemin, images, ou, cap, portee=3600.0, soleil=SOLEIL, fenetres=3.0, echelle=1.0):
+def titan_au_large(chemin, images, ou, cap, portee=5200.0, soleil=SOLEIL, fenetres=0.22, echelle=1.0):
     """Ostrelle et sa ville, avec leurs vraies images. `ou` : sous le milieu du corps, au ras de l'eau ; `cap` : où va la tête, en degrés."""
     d = Path(images)
     faits = {}
@@ -167,7 +167,7 @@ def titan_au_large(chemin, images, ou, cap, portee=3600.0, soleil=SOLEIL, fenetr
         b = N.g.nodes.new("ShaderNodeBsdfPrincipled")
         N.met(b.inputs["Base Color"], c); N.met(b.inputs["Roughness"], N.separe(tex("ORM"))[1])
         if genre == "Fenetres":
-            N.met(b.inputs["Emission Color"], tex("BC", True)); N.met(b.inputs["Emission Strength"], N.fois(N.fois(a.outputs[3], N.separe(tex("eclat"))[0]), fenetres))
+            b.inputs["Emission Color"].default_value = (1.0, 0.50, 0.15, 1); N.met(b.inputs["Emission Strength"], N.fois(N.fois(a.outputs[3], N.separe(tex("eclat"))[0]), fenetres))
         faits[genre] = N.fin(au_loin(N, b.outputs[0], portee, soleil))
         return faits[genre]
     from .formes import pose

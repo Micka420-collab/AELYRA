@@ -35,10 +35,17 @@ PATINES = {
     "Bois": dict(sombre=(0.018, 0.026, 0.013), claire=(0.105, 0.125, 0.062), rugosite=0.90),
     "Laque": dict(sombre=(0.030, 0.016, 0.010), claire=(0.210, 0.095, 0.050), rugosite=0.80, creux=0.62),
     "Cuir": dict(sombre=(0.050, 0.046, 0.036), claire=(0.200, 0.190, 0.160), rugosite=0.92),
-    "Toile": dict(sombre=(0.030, 0.036, 0.034), claire=(0.150, 0.165, 0.150), rugosite=0.96),
-    "Garance": dict(sombre=(0.038, 0.022, 0.018), claire=(0.190, 0.135, 0.105), rugosite=0.96),
+    "Toile": dict(sombre=(0.034, 0.029, 0.025), claire=(0.170, 0.150, 0.128), rugosite=0.96),      # toutes les laines ont la même : un emblème ou un galon cousu dessus vieillit avec elle
+    "Garance": dict(sombre=(0.034, 0.029, 0.025), claire=(0.170, 0.150, 0.128), rugosite=0.96),
     "Chanvre": dict(sombre=(0.016, 0.024, 0.012), claire=(0.095, 0.118, 0.058), rugosite=0.95),
 }
+
+
+def patine_de(nom):
+    """La patine d'une matière ; rien pour la pierre et l'os, qui verdissent. Broderies et galons prennent celle de la laine qui les porte."""
+    return PATINES.get("Garance" if nom.startswith(("Broderie", "Passementerie")) else nom)
+
+
 # Le grain de très près : une seule lecture de plus, commune à toute une famille, qui s'efface entre deux distances. `ton` : part du clair-obscur ; `relief` : force ajoutée à la normale.
 MICRO = {
     "Calcaire": dict(famille="mineral", metres=0.300, ton=1.25, relief=1.50, rugosite=0.18), "Dalle": dict(famille="mineral", metres=0.300, ton=1.15, relief=1.35, rugosite=0.18),

@@ -201,12 +201,12 @@ def broderie(n, g, fond="garance", graine=20, cote_m=1.22, rayon=0.90, fil=IVOIR
     fils = lisse(fils, 0.22, 0.80)
     gonfle = 1 - np.exp(-np.clip(d, 0, None) / (10 * mm))
     dedans = lisse(d, -0.7, 0.7)
-    # l'usure : le fil a lâché par touffes ; il reste la toile, plus vive là où elle était couverte, et les trous de l'aiguille
-    trou = lisse(0.75 * nuage(n, 7, 5, graine + 2, 0.6) + 0.35 * nuage(n, 34, 3, graine + 3), 0.46 - 0.34 * usee, 0.50 - 0.34 * usee) if usee > 0 else np.zeros((n, n))
-    trou = trou * lisse(d, 3 * mm, 8 * mm)
-    fr = np.clip(trou * 1.25 - 0.9 * fils * (trou < 0.98), 0, 1)
-    brode = dedans * (1 - lisse(fr, 0.35, 0.65))
-    ton = np.clip(0.30 + 0.48 * fils + 0.16 * gonfle + 0.10 * nuage(n, 9, 4, graine + 4) - 0.20 * lisse(nuage(n, 3, 5, graine + 5), 0.05, 0.6), 0, 1)
+    # l'usure : des fils ont lâché un à un, dans leur sens, plus serrés là où la bannière frotte ; on voit la toile entre les autres. Jamais de trou : de loin, il ferait une tache
+    brins = _peigne(np.cos(ang), np.sin(ang), graine + 2, int(26 * mm))
+    brins = np.interp(brins, np.quantile(brins[::7, ::7], np.linspace(0, 1, 65)), np.linspace(0, 1, 65))
+    frotte = usee * (0.10 + 0.50 * lisse(nuage(n, 3, 3, graine + 3), -0.15, 0.55)) * lisse(d, 1.5 * mm, 7 * mm)
+    brode = dedans * lisse(brins, frotte - 0.05, frotte + 0.02)
+    ton = np.clip(0.30 + 0.48 * fils + 0.16 * gonfle + 0.10 * nuage(n, 9, 4, graine + 4) - 0.20 * lisse(nuage(n, 3, 5, graine + 5), 0.05, 0.6) - 0.25 * frotte, 0, 1)
     c = melange(co * np.where(dedans > 0.5, 1.12, 1.0)[..., None], teinte(*fil)(ton), brode[..., None])
     rel = 0.0060 / cote_m * 1.22
     part = t.relief * t.taille_m / (rel * cote_m)            # la trame garde la même épaisseur que sur le reste de la bannière

@@ -953,17 +953,22 @@ def _scene_arene(D, p, lieu, portes, baies, cotes, rm):
     plan, z, C = D.plan, p.z, p.l
     cx, cy, _ = plan.centre_piece(p.id)
     if plan.theme and p.genre == "boss" and baies is not None:
-        D.met(D.module("gouffre", A.gouffre, C), pose(cx, cy, z, np.degrees(baies) - 90), lieu, patine=0.62, humide=1.0, cendre=0.0, seve=0.8)      # la paroi ruisselle : sombre, elle laisse la lumière aux cascades
+        D.met(D.module("gouffre", A.gouffre, C), pose(cx, cy, z, np.degrees(baies) - 90), lieu, patine=0.40, humide=1.0, cendre=0.0, seve=0.8)      # la paroi ruisselle : sombre, elle laisse la lumière aux cascades
         u = np.array([np.cos(baies), np.sin(baies)])
         gb = pose(cx, cy, z, np.degrees(baies) - 90)
-        for v, (al, haut, l) in enumerate(((-0.66, 19.0, 2.6), (0.30, 23.0, 1.7), (0.92, 15.0, 3.4))):    # les mêmes eaux que sur l'image d'Oréa
+        D.met(D.module("corniche_gouffre", A.corniche_gouffre, C), gb, lieu, patine=0.35, humide=0.6)
+        for i, q in enumerate(A.lampes_corniche(C)):
+            D.lampe("POINT", (gb @ [*q, 1])[:3], 420, (1.0, 0.50, 0.16), 0.14, lieu, priorite=1 if i in (1, 3) else 2, portee=9)
+        for v, (al, haut, l) in enumerate(((-0.60, 19.0, 2.6), (0.24, 23.0, 1.7), (0.80, 15.0, 3.4))):    # les mêmes eaux que sur l'image d'Oréa
             x, y, n = A.sur_gouffre(C, al)
             D.met(D.module(f"cascade_gouffre_{v}", V.cascade, l, haut + 25.0, 0.8, 4 + v), gb @ pose(x, y, haut, lacet_de(n)), lieu, seve=1.0)
         D.met(D.module("chaine_gouffre", A.chaine_gouffre), gb @ pose(-1.3, A.devant_gouffre(C), 0, lacet=24, roulis=6), lieu, role="chaine_gouffre", patine=0.42, humide=0.5)
         D.mobiles.append(Mobile("chaine_gouffre", "chaine", lieu, None, "treize_mesures", dict(balancement_deg=1.6, tension_s=1.4)))
-        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 12)), z + 13.0), 11000, (0.30, 0.80, 0.90), 13.0, lieu, vers=(cx - u[0] * 2, cy - u[1] * 2, z + 1.5), priorite=0, portee=40)
-        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 7)), z - 15.0), 2100, (0.10, 0.60, 0.62), 12.0, lieu, vers=(*(np.array([cx, cy]) + u * (rm + 9)), z + 6), priorite=1, portee=34)
-        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 6.5)), z + 25.0), 2600, (0.56, 0.88, 0.95), 7.0, lieu, vers=(*(np.array([cx, cy]) + u * (rm + 16)), z + 1.0), priorite=0, portee=40)      # le jour entre par le haut du gouffre et se perd en descendant
+        ou = lambda r_, h_: (*(np.array([cx, cy]) + u * (rm + r_)), z + h_)
+        D.lampe("AREA", ou(12, 13.0), 11000, (0.30, 0.80, 0.90), 13.0, lieu, vers=(cx - u[0] * 2, cy - u[1] * 2, z + 1.5), priorite=0, portee=40)
+        D.lampe("AREA", ou(13, -17.0), 1500, (0.10, 0.60, 0.62), 14.0, lieu, vers=ou(17, 6), priorite=1, portee=38)
+        D.lampe("AREA", ou(15, 25.0), 4200, (0.56, 0.88, 0.95), 9.0, lieu, vers=ou(18, 0.0), priorite=0, portee=44)      # le jour entre par le haut du gouffre et se perd en descendant
+        D.repere("brume", "gouffre", ou(17.5, -26.0), np.degrees(baies), lieu, couleur=[0.34, 0.62, 0.66], taille_m=[11.0, 54.0, 52.0], densite=0.020, appui=8.0)      # l'air du vide, derrière la chaîne : elle s'y découpe en noir
     if p.genre == "arena" and "link" in str(p.combat):
         D.met(D.module("chaines_pendantes", R.chaines_pendantes), pose(cx, cy, z + A.gabarit(C)[1] - 0.6), lieu)
 

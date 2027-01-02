@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .matiere_maitresse import BRAISE, CASCADE, CRUE, EAU, JOUR, LAMPE, MICRO, MICRO_LOIN, NU, PATINES, SEVE, SUIE, VELOURS, VIEILLIR as K
+from .matiere_maitresse import BRAISE, CASCADE, CRUE, EAU, JOUR, LAMPE, MICRO, MICRO_LOIN, NU, SEVE, SUIE, VELOURS, VIEILLIR as K, patine_de
 from .matieres import ETOFFES, TUILE_M
 
 LIGNE_EAU = None                            # hauteur de la crue dans le monde, en mètres ; à régler avant de créer les matières
@@ -154,15 +154,16 @@ def pierre(nom, dossier):
         N.met(c.node.inputs["Scale"], f)
         rug = N.calc("MINIMUM", N.maxi(N.plus(rug, N.fois(N.fois(N.moins(mi_n.outputs[1], 0.5), u["rugosite"]), pres)), 0.06), 1.0)
     # 2. patine : elle part des creux et des coulures, et gagne avec la valeur de l'instance
-    s = N.plus(N.plus(N.fois(grand, 0.46), N.fois(coule, 0.26)), N.plus(N.fois(creux, PATINES.get(nom, {}).get("creux", 0.30)), N.fois(N.moins(1.0, h), 0.22)))
-    seuil = N.moins(1.05 - PATINES.get(nom, {}).get("avance", 0.0), N.fois(patine, 0.92))
+    pa = patine_de(nom)
+    s = N.plus(N.plus(N.fois(grand, 0.46), N.fois(coule, 0.26)), N.plus(N.fois(creux, (pa or {}).get("creux", 0.30)), N.fois(N.moins(1.0, h), 0.22)))
+    seuil = N.moins(1.05 - (pa or {}).get("avance", 0.0), N.fois(patine, 0.92))
     mp = N.fois(N.lisse(s, N.moins(seuil, 0.10), N.plus(seuil, 0.12)), 0.88)
     mo = N.lisse(N.plus(nz, N.fois(N.moins(grain, 0.5), 0.7)), 0.30, 0.80)            # debout : turquoise ; couché : mousse
     mp = N.fois(mp, N.mixf(mo, 1.0, K["mousse_part"].get(nom, 1.0)))
-    pa = PATINES.get(nom) or dict(sombre=K["patine_sombre"], claire=K["patine_claire"], rugosite=K["patine_rugosite"])
-    debout = N.mix(grain, pa["sombre"], pa["claire"])
-    c = N.mix(mp, c, N.mix(mo, debout, N.mix(grain, K["mousse_sombre"], K["mousse_claire"])) if nom not in PATINES else debout)
-    rug, met = N.mixf(mp, rug, pa["rugosite"]), N.mixf(mp, met, 0.0)
+    p_ = pa or dict(sombre=K["patine_sombre"], claire=K["patine_claire"], rugosite=K["patine_rugosite"])
+    debout = N.mix(grain, p_["sombre"], p_["claire"])
+    c = N.mix(mp, c, N.mix(mo, debout, N.mix(grain, K["mousse_sombre"], K["mousse_claire"])) if pa is None else debout)
+    rug, met = N.mixf(mp, rug, p_["rugosite"]), N.mixf(mp, met, 0.0)
     # 3. cendre : elle tombe sur ce qui regarde le ciel
     mc = N.fois(N.lisse(N.plus(nz, N.fois(N.moins(grain, 0.5), 0.5)), 0.45, 0.95), N.lisse(N.plus(N.fois(cendre, 1.3), N.fois(N.moins(grand, 0.5), 0.8)), 0.25, 0.85))
     c = N.mix(mc, c, K["cendre"])

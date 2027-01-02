@@ -524,37 +524,99 @@ def baie(cases, d=0, v=0, passage=None):
     return m
 
 
-R_GOUFFRE = 15.0
+R_GOUFFRE = 26.0                           # de l'axe du vide à la paroi d'en face : assez loin pour que l'air la bleuisse
+PLAFOND = 26.0                             # où la roche se referme au-dessus du gouffre
+
+
+def _paroi(cases):
+    """La paroi du Titan, de l'autre côté du vide : (abscisse déroulée, hauteur, avancée vers la salle) devient un lieu. L'arène est à l'origine, le vide vers +Y."""
+    y0 = rayon_mur(cases) + 2.5
+
+    def carte(q):
+        a = q[:, 0] / R_GOUFFRE
+        rr = R_GOUFFRE + 1.4 * np.sin(q[:, 1] * 0.21 + 2.2 * np.sin(a * 1.7)) + 1.2 * volume(np.column_stack([q[:, 0], q[:, 1], 0 * a]), 9.0, 2, 3) - q[:, 2]
+        return np.column_stack([rr * np.sin(a), y0 + rr * np.cos(a) * 0.72, q[:, 1]])
+    return carte
 
 
 def sur_gouffre(cases, a):
-    """Un point juste devant la paroi du gouffre, à l'angle `a` de l'axe de la baie, et la direction de la paroi."""
-    rr, c0 = R_GOUFFRE - 1.9, rayon_mur(cases) + 8.5
+    """Un point devant la paroi du gouffre, à l'angle `a` de l'axe de la baie, et la direction de la paroi."""
+    rr = R_GOUFFRE - 2.3
     n = np.array([np.sin(a), np.cos(a) / 0.72])
-    return rr * np.sin(a), c0 - 6 + rr * np.cos(a) * 0.72, n / np.linalg.norm(n)
-
-
-PLAFOND = 26.0                                              # où la roche se referme au-dessus du gouffre
+    return rr * np.sin(a), rayon_mur(cases) + 2.5 + rr * np.cos(a) * 0.72, n / np.linalg.norm(n)
 
 
 def gouffre(cases, d=0):
-    """Ce qu'on voit par la baie : la paroi du Titan, courbe et strée. Origine au centre de l'arène, ouvert vers +Y. La chaîne est à part : le jeu la tend."""
+    """Ce qu'on voit par la baie : la paroi du Titan, courbe et striée, la sève dans ses joints. Origine au centre de l'arène, ouvert vers +Y.
+    Seules les écailles qu'on voit de l'arène sont sculptées. La chaîne est à part : le jeu la tend."""
     m, r = Maille(), alea("gouffre", cases)
-    rm = rayon_mur(cases)
-    R1, H0, H1 = R_GOUFFRE, -26.0, PLAFOND
-    c0 = rm + 8.5
-    n = 92 if d < 1 else 64 if d < 2 else 18
-
-    def carte(q):
-        a = q[:, 0] / R1
-        rr = R1 + 1.4 * np.sin(q[:, 1] * 0.21 + 2.2 * np.sin(a * 1.7)) + 1.2 * volume(np.column_stack([q[:, 0], q[:, 1], 0 * a]), 9.0, 2, 3) - q[:, 2]
-        return np.column_stack([rr * np.sin(a), c0 - 6 + rr * np.cos(a) * 0.72, q[:, 1]])
-    lar = R1 * 4.3                                       # la paroi se referme derrière les joues de la baie
-    polys = [p + (0, H0) for p in pavage(lar, H1 - H0, 460 if d < 2 else 120, 5, relax=2)]
-    for p in polys:
-        ecaille(m, p, carte, 0.26 + float(np.clip(r.normal(0, 0.20), -0.28, 0.55)), r, d=max(1, d), bombe=r.uniform(0.30, 0.62), joint=0.045, creux=r.uniform(0.0, 0.35), ton=r.uniform(0.25, 0.85))      # les unes devant les autres, comme de vraies plaques
+    H0, H1, n = -26.0, PLAFOND, (120, 64, 64, 18)[d]
+    carte = _paroi(cases)
+    lar = R_GOUFFRE * 4.3                                   # la paroi se referme derrière les joues de la baie
+    for p in pavage(lar, H1 - H0, 560 if d < 2 else 150, 5, relax=2):
+        p = p + (0, H0)
+        x, z = p.mean(0)
+        vue = abs(x) < 1.15 * R_GOUFFRE and -9.0 < z < 23.0
+        ecaille(m, p, carte, 0.26 + float(np.clip(r.normal(0, 0.20), -0.28, 0.55)), r, d=d if vue else max(1, d), bombe=r.uniform(0.30, 0.62), joint=0.045, creux=r.uniform(0.0, 0.35), ton=r.uniform(0.25, 0.85))
     x, y = np.linspace(-lar / 2, lar / 2, n), np.linspace(H0, H1, n)
-    grille(m, carte, x, y, "Strate", h=0.07 if d < 1 else 0.16, c=(0.45, 0.55, 0, 0))      # la chair entre les écailles : elle remonte au ras de leur pied
+
+    def veine(q):                                           # la sève couve par plages ; ailleurs le joint est noir
+        v = volume(np.column_stack([q[:, 0], q[:, 1], 0 * q[:, 0]]), 8.0, 2, 21)
+        return np.column_stack([np.full(len(q), 0.4), np.full(len(q), 0.5), np.zeros(len(q)), 0.85 * lisse(v, 0.10, 0.24)])
+    grille(m, carte, x, y, "Seve", h=0.07 if d < 1 else 0.16, c=veine)
+    return m
+
+
+def _corniche(u):
+    """Le chemin de ronde de la paroi d'en face : où il passe, `u` de 0 (en haut à gauche) à 1."""
+    a = -0.92 + 1.58 * u
+    return a * R_GOUFFRE, 10.2 - 8.6 * u - 0.5 * np.sin(u * 9.0)
+
+
+LAMPES_CORNICHE = (0.10, 0.31, 0.52, 0.73, 0.94)
+
+
+def lampes_corniche(cases):
+    """Où brûlent les cinq lampes de ce chemin : elles donnent la taille du vide."""
+    x, z = _corniche(np.array(LAMPES_CORNICHE))
+    return _paroi(cases)(np.column_stack([x, z + 1.75, np.full(len(x), 1.55)]))
+
+
+def corniche_gouffre(cases, d=0):
+    """Un chemin de ronde cloué à la paroi d'en face, avec sa main courante et ses cinq lampes. Personne n'y marche plus. Origine au centre de l'arène."""
+    m, r = Maille(), alea("corniche_gouffre", cases)
+    carte = _paroi(cases)
+    n = (64, 32, 16, 8)[d]
+    u = np.linspace(0, 1, n + 1)
+    x, z = _corniche(u)
+    lieu = lambda i, dz, av: carte(np.array([[x[i], z[i] + dz, av]]))[0]
+    for i in range(n):
+        if d < 2 and r.random() < 0.05:                     # une planche manque
+            continue
+        a0, a1, b0, b1 = lieu(i, 0, 0.15), lieu(i + 1, 0, 0.15), lieu(i, 0, 1.45), lieu(i + 1, 0, 1.45)
+        o, ux = (a0 + a1 + b0 + b1) / 4, (a1 + b1) - (a0 + b0)
+        ux = ux / np.linalg.norm(ux)
+        uy = np.cross((0, 0, 1.0), ux)
+        uy /= np.linalg.norm(uy)
+        g = np.eye(4)
+        g[:3, 0], g[:3, 1], g[:3, 2], g[:3, 3] = ux, uy, np.cross(ux, uy), o - (0, 0, r.uniform(0, 0.03))
+        boite(m, (np.linalg.norm(a1 - a0) - 0.02, 1.34 + r.uniform(-0.10, 0.10), 0.075), "Bois", biseau=0.008, d=max(1, d), r=r, ton=r.uniform(0.25, 0.6), mat4=g)
+    pas = (4, 2, 1, 1)[d]
+    tetes = []
+    for i in range(0, n + 1, pas):                          # une jambe de force et un poteau toutes les quatre planches
+        bas, nez, tete = lieu(i, -1.35, 0.05), lieu(i, -0.06, 1.36), lieu(i, 1.08, 1.40)
+        balayage(m, [bas, (bas + nez) / 2 + (0, 0, -0.10), nez], (0.085, 0.075, 0.070), "Os", cotes=(8, 6, 4, 3)[d], c=(0.5, 0.3, 0.2, 0))
+        balayage(m, [nez - (0, 0, 0.10), tete], 0.050, "Os", cotes=(8, 6, 4, 3)[d], c=(0.55, 0.25, 0.2, 0))
+        tetes.append(tete - (0, 0, 0.07))
+    for a, b in zip(tetes, tetes[1:]):                      # la main courante, qui a pris du mou
+        t = np.linspace(0, 1, (9, 6, 3, 2)[d])[:, None]
+        balayage(m, a + (b - a) * t - np.array([0, 0, 0.44]) * t * (1 - t), 0.026, "Chanvre", cotes=(6, 4, 3, 3)[d], c=(0.5, 0.3, 0.1, 0))
+    from .ferrures import lampe_seve
+    for v in LAMPES_CORNICHE:
+        x_, z_ = _corniche(v)
+        pied, haut, bout = carte(np.array([[x_, z_ - 0.05, 0.30], [x_, z_ + 2.45, 0.42], [x_, z_ + 2.55, 1.50]]))
+        balayage(m, [pied, (pied + haut) / 2, haut, (haut + bout) / 2 + (0, 0, 0.14), bout], np.linspace(0.085, 0.045, 5), "Os", cotes=(9, 6, 4, 3)[d], c=(0.6, 0.2, 0.3, 0))
+        m.joint(lampe_seve(max(1, d), 1.75), pose(*bout))
     return m
 
 
@@ -566,4 +628,4 @@ def chaine_gouffre(d=0):
 
 def devant_gouffre(cases):
     """Distance du centre de l'arène à la grande chaîne."""
-    return rayon_mur(cases) + 5.6
+    return rayon_mur(cases) + 10.5
