@@ -266,6 +266,18 @@ void contract() {
 // Le jeu avance par images irrégulières, la carte son par blocs et à son propre pas. La musique entendue reste à l'heure du jeu.
 void clocks() {
     g_about = "l'horloge des platines";
+    {   // Le son a commencé avant le jeu : la première heure reçue est crue aussitôt, et la première musique s'entend.
+        const std::vector<Piece> pieces = Bench::three();
+        FakeShelf shelf(pieces, Kind::Flat);
+        Mixer mixer(pieces, shelf);
+        float some[2 * 480];
+        for (int i = 0; i < 100; ++i) mixer.render(some, 480);
+        Score score;
+        score.decks[kPlace] = {0, 1, kStart - 60, kStart - 60, kNever, {1, 1}};
+        mixer.follow(score, kStart);
+        mixer.render(some, 480);
+        check(dabs(mixer.epoch() - (kStart - 1)) < 1e-6 && shelf.last->heard > 0, "la première heure reçue se perd", mixer.epoch());
+    }
     for (double drift : {0.0, 3e-4, -3e-4}) {
         constexpr int kBurst = 1024;
         constexpr double kWay = 0.05;                        // du calcul d'un bloc à son début dans l'oreille
@@ -463,7 +475,7 @@ void handed() {
     int silent = 0;
     for (unsigned serial = 1; serial <= 20000; ++serial) {
         const auto now = [&] { return kStart + double(mixer.rendered()) / kRate; };
-        score.decks[serial % kDecks] = {0, serial, now() - 1, now() - 1, kNever, {1, 1}};
+        score.decks[serial % kDecks] = {0, serial, now() - 60, now() - 60, kNever, {1, 1}};
         // Bien plus vite qu'aucun jeu : les bobines manquent parfois, le temps que les anciennes s'éteignent.
         const auto patience = std::chrono::steady_clock::now() + std::chrono::seconds(5);
         for (shelf.last = nullptr; !shelf.last && std::chrono::steady_clock::now() < patience; std::this_thread::yield()) mixer.follow(score, now());

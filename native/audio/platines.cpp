@@ -50,7 +50,8 @@ void Mixer::watch(double now) {
     const int64_t played = rendered();
     const double seen = now - double(played) / kRate + latency_, since = now - watched_;
     watched_ = now;
-    if (played == 0) {                       // le son n'a pas commencé
+    if (played == 0 || !known_) {            // le son n'a pas commencé, ou le jeu donne l'heure pour la première fois
+        known_ = true;
         epoch_ = mean_ = seen;
         views_ = 0;
         astray_ = false;

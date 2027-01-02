@@ -113,7 +113,7 @@ private:
     unsigned given_[kDecks] = {}, fired_[kShots] = {};
     double epoch_ = 0, mean_ = 0, watched_ = 0, lost_ = 0;
     int views_ = 0;
-    bool astray_ = false;
+    bool known_ = false, astray_ = false;
 
     // Le fil du son
     int front_ = 2;
