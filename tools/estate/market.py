@@ -132,11 +132,11 @@ class Market:
         """La même chose pour des objets échangés de la main à la main."""
         return self._late([{"item": i, "qty": q} for i, q in goods], price, self.pair(payer, payee))
 
-    def settle(self, payer, payee, goods, price, fee, why):
-        """L'or d'un troc : mêmes règles que celui d'une vente."""
-        self._pay(payer, payee, [{"item": i, "qty": q} for i, q in goods], price, fee, why, why + "_fee")
+    def settle(self, payer, payee, goods, price, fee, why, alone=True):
+        """L'or d'un troc : mêmes règles que celui d'une vente. `alone` : rien d'autre que cet or n'a payé ces objets."""
+        self._pay(payer, payee, [{"item": i, "qty": q} for i, q in goods], price, fee, why, why + "_fee", alone)
 
-    def _pay(self, payer, payee, rows, price, fee, why, fee_why):
+    def _pay(self, payer, payee, rows, price, fee, why, fee_why, alone=True):
         pair = self.pair(payer, payee)
         extra, before = self._late(rows, price, pair), self.between(pair)
         over = self.over(rows, price, before)
@@ -149,7 +149,7 @@ class Market:
             self.w.pay(payer, payee, price - fee, why)
         self.bank.sold(payer, payee, price)
         self.w.pay(payer, None, fee, fee_why)
-        if len(rows) == 1 and "item" in rows[0] and pair[0] != pair[1]:
+        if alone and len(rows) == 1 and "item" in rows[0] and pair[0] != pair[1]:
             since = self.w.now - 24 * self.r["course"]["days"]
             item_id = rows[0]["item"]
             self.w.assign(self.prices, item_id, (*(x for x in self.prices.get(item_id, ()) if x[0] > since), (self.w.now, price / rows[0]["qty"], *pair))[-self.r["course"]["keep"]:])

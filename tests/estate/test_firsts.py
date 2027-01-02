@@ -203,6 +203,13 @@ class FirstTest(Rare):
         self.dry()
         self.assertEqual([self.w.count(p, RELIC) for p in (A, B)], [0, 1])
         self.assertEqual(self.f.honors(A), [HOUSE])
+        self.assertEqual(self.f.won, {A: 3, B: 1})             # chaque récompense compte, sinon la limite n'en serait pas une
+
+    def test_the_hour_dries_the_stone(self):
+        self.clear(A, B)
+        self.w.advance(73)
+        self.g.hourly()
+        self.assertIn(HOUSE, self.f.stones)
 
     def test_the_story_version_never_engraves(self):
         for _ in range(REF.dungeons[HOUSE]["story_mode"]["after_failures"]):

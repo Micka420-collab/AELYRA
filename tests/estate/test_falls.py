@@ -138,6 +138,41 @@ class FallTest(FallBase):
         self.assertEqual((self.w.made[SWORD], self.w.audit()), (3, []))
         self.no(A, "fall.reach", ids[0])
 
+    def test_the_number_of_bundles_is_a_setting(self):
+        self.go(WILD)
+        for most in (1, 4, 5):
+            with self.subTest(most=most):
+                for k in list(self.f.bundles):
+                    self.w.apply(self.f._gone, k)
+                seen = []
+                with mock.patch.dict(self.f.r, open_max=most):
+                    for _ in range(7):
+                        self.give(A, SWORD)
+                        self.die()
+                        seen.append(len(self.f.of(A)))
+                self.assertEqual(seen, [min(n, most) for n in range(1, 8)])
+
+    def test_malformed_numbers_zones_and_calls(self):
+        self.go(WILD)
+        for bad in (None, 3, "", "m" * 81, ["a"]):
+            with self.assertRaises(Refused):
+                self.f.fallen(bad, A, (0, 0))
+        with self.assertRaises(Refused):
+            self.f.risk(A, "nulle part")
+        self.assertEqual(self.f.seen, {})
+
+    def test_the_hour_and_a_departure_tidy_the_bundles(self):
+        self.give(A, SWORD)
+        self.go(WILD)
+        bid = self.die()["bundle"]
+        self.do(A, "fall.reach", bid)
+        self.g.absent(A)
+        self.w.advance(9 * S)
+        self.no(A, "fall.untie", bid)                      # partir du jeu lâche le nœud
+        self.w.advance(73)
+        self.g.hourly()
+        self.assertEqual(self.f.bundles, {})
+
     def test_time_runs_out(self):
         self.give(A, SWORD, "heart_orea")
         self.go(WILD)
@@ -404,6 +439,35 @@ class TallyTest(FallBase):
             self.w.apply(self.x.settle, self.rid, got["fight"], True, 60, {A: ["thaw_drops"]}, {A: [0, 0]})
         self.w.apply(self.x.settle, self.rid, got["fight"], True, 60, {A: ["thaw_drops"]}, {A: [0, 1]})
 
+    def test_who_leaves_during_the_fight_does_not_hold_the_others(self):
+        self.do(A, "dungeon.leave")
+        self.go(WILD, B)
+        for who in (A, B):
+            self.g.truces.set_party(who, "g")
+        for tally, fallen in (({A: [0, 1], B: [2, 1]}, {A: 0, B: 2}), ({A: [0, 1]}, {A: 0}), (None, None)):
+            with self.subTest(tally=tally):
+                self.go(WILD, A, B)
+                for who in (A, B):
+                    self.give(who, "thaw_drops")
+                    self.do(who, "belt.pick", "remedy", "thaw_drops")
+                self.do(B, "dungeon.ready", HOUSE)
+                rid = self.do(A, "dungeon.enter", HOUSE, False)
+                got = self.w.apply(self.x.begin, rid, True)
+                self.assertEqual(set(got["belts"]), {A, B})
+                self.go(TOWN, B)
+                end = lambda drunk, tally: self.w.apply(self.x.settle, rid, got["fight"], True, 60, drunk, tally)
+                for bad in ({C: []}, {A: ["rien"]}, {B: 3}):
+                    with self.assertRaises(Refused):
+                        end(bad, tally)
+                with self.assertRaises(Refused):
+                    end({}, {A: [0, 1], C: [0, 0]})
+                with self.assertRaises(Refused):
+                    end({}, {B: [0, 1]})
+                end({B: ["thaw_drops"]}, tally)
+                run = self.x.runs[rid]
+                self.assertEqual((run.fight, run.index, run.fallen, self.w.audit()), (None, 1, fallen, []))
+                self.do(A, "dungeon.leave")
+
     def test_the_run_can_change_how_strong_we_are(self):
         self.x.temper = lambda run, stats: {**stats, "hp": 7} if run is self.run_ else stats
         f = self.w.apply(self.x.begin, self.rid)
@@ -518,6 +582,16 @@ class DungeonFallTest(FallBase):
             self.w.apply(self.x.begin, rid)
         self.assertEqual(self.w.audit(), [])
 
+    def test_a_defeat_goes_back_to_the_last_checkpoint(self):
+        rid = self.enter(A)
+        run = self.x.runs[rid]
+        run.rooms = [{**r, "checkpoint": n == 1} for n, r in enumerate(run.rooms)]
+        for _ in range(2):
+            self.fight(rid, True)
+        self.assertEqual(run.index, 2)
+        self.fight(rid, False)
+        self.assertEqual(run.index, 1)
+
     def lost(self, room=1):
         self.give(A, SWORD)
         rid = self.enter(A)
@@ -616,6 +690,12 @@ class FlareTest(FallBase):
 
     def fire(self, item="sun_flare", who=A):
         return self.do(who, "flare.fire", item, HOUSE)
+
+    def test_a_call_needs_a_real_flare_and_a_real_dungeon(self):
+        self.no(A, "flare.fire", SWORD, HOUSE, text="mal formée")
+        self.no(A, "flare.fire", "sun_flare", "dg_nowhere", text="mal formée")
+        self.go(WILD, B)
+        self.no(B, "flare.fire", "sun_flare", HOUSE, text="Tu n’en as pas")
 
     def test_a_call_answered_makes_a_group(self):
         qid = self.fire()
