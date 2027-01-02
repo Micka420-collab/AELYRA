@@ -3,6 +3,7 @@
     python -m tools.night.lab                  # le tableau de docs/production/NUIT.md, en une minute environ
     python -m tools.night.lab --zones          # zone par zone
     python -m tools.night.lab --skill 0.5      # des débutants
+    python -m tools.night.lab --sans-arbre     # des personnages qui n'ont placé aucun point de Trame
     python -m tools.night.lab --elder 1.8:1.15 # une bête de la meute porte en plus cette vie et cette puissance
     python -m tools.night.lab --coups          # le plus gros coup possible dans chaque zone, calculé et non joué
 
@@ -15,6 +16,7 @@ from functools import lru_cache
 import json
 from statistics import mean, median
 
+from tools.combat import balance
 from tools.combat.bots import Bot, make
 from tools.combat.engine import Combat
 from tools.combat.simulate import ref
@@ -56,9 +58,10 @@ def gear(level):
 
 
 def beast(creature, level, moons, elder=(1, 1)):
-    """La bête telle que le serveur la met dehors : Realm::mold dans native/zone/realm.cpp."""
+    """La bête telle que le serveur la met dehors : Realm::vigor et Realm::mold dans native/zone/realm.cpp."""
     v = night().vigor(moons)
-    stats = dict(ref().creature(creature, level=level, hp_mult=v["hp"] * elder[0], power_mult=v["power"] * elder[1]))
+    power = max(1, min(v["power"], night().fair["power_max"] / ref().answer(level)[1]))
+    stats = dict(ref().creature(creature, level=level, hp_mult=v["hp"] * elder[0], power_mult=power * elder[1]))
     stats["abilities"] = {k: {**a, "cooldown_s": a["cooldown_s"] * v["pause"]} for k, a in stats["abilities"].items()}
     return stats
 
@@ -66,7 +69,8 @@ def beast(creature, level, moons, elder=(1, 1)):
 def heaviest(zone, moons):
     """Le pire coup d'une bête de cette zone contre quelqu'un debout, du niveau du lieu : sa part d'une vie entière, puis d'où il vient.
 
-    C'est le calcul du moteur au tirage le plus haut, à chaque niveau de la zone et pour chaque classe. Aucune partie n'est jouée."""
+    C'est le calcul du moteur au tirage le plus haut, à chaque niveau de la zone et pour chaque classe. Aucune partie n'est jouée.
+    Ces personnes n'ont posé aucun point : un arbre ne fait que les rendre plus solides."""
     worst = (0.0,)
     for level in range(zones()[zone]["min_level"], zones()[zone]["max_level"] + 1):
         people = [(cls, make(ref(), cls, level, gear(level))) for cls in CLASSES]
@@ -82,8 +86,8 @@ def fight(classes, level, skill, pack, moons, seed, elder=None, human=1.0):
     """(victoire, durée, plus gros coup reçu en part d'une vie entière)"""
     f = Combat(ref(), seed, arena=22)
     bots = []
-    for i, cls in enumerate(classes):
-        who = f.add_player(make(ref(), cls, level, gear(level)), -9, (i - (len(classes) - 1) / 2) * 2)
+    for i, (cls, tree) in enumerate(zip(classes, balance.sewn(classes))):  # les créatures grandissent avec les arbres : sans le sien, un robot vaut moins qu'une personne
+        who = f.add_player(make(ref(), cls, level, gear(level), tree), -9, (i - (len(classes) - 1) / 2) * 2)
         bots.append(Bot(f, who, skill, seed + i, human=human))
     for n, creature in enumerate(pack, 1):
         f.add_creature(beast(creature, level, moons, elder if elder and n == 1 else (1, 1)), 3 + n % 2, (n // 2) * (3 if n % 2 else -3))
@@ -118,7 +122,7 @@ def jobs(moons, runs, skill, elder=None):
 def measure(runs, skill, elder=None, moons=range(MOST + 1)):
     rows = defaultdict(list)
     todo = [job for m in moons for job in jobs(m, runs, skill, elder)]
-    with ProcessPoolExecutor() as pool:
+    with ProcessPoolExecutor(initializer=balance.start, initargs=(balance.SEWN,)) as pool:
         for (m, foes, party, zone, _), result in pool.map(play, todo, chunksize=8):
             rows[m, foes, party, zone].append(result)
             rows[m, foes, party, "*"].append(result)
@@ -137,7 +141,9 @@ def main():
     p.add_argument("--elder", help="vie:puissance en plus pour la première bête de la meute")
     p.add_argument("--zones", action="store_true")
     p.add_argument("--coups", action="store_true")
+    p.add_argument("--sans-arbre", action="store_true", help="personnages sans aucun point de Trame")
     a = p.parse_args()
+    balance.start(not a.sans_arbre)
     if a.coups:
         for moons in range(1, MOST + 1):
             for zone in (z for z in grounds() if moons <= night().zones[z].get("most", MOST)):

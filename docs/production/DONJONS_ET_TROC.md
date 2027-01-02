@@ -59,43 +59,43 @@ Même équipe, même adresse (75 %), même équipement : épée, bâton, arc. Bo
 
 | Boss | Ensemble | Chacun pour soi | Sans protection | Sans soin |
 |---|---:|---:|---:|---:|
-| Le Casque rouge | 67 % | 80 % | 35 % | 73 % |
-| Le Veilleur d'Oubli | 65 % | 25 % | 7 % | 2 % |
-| L'hôte sans visage | 55 % | 22 % | 20 % | 0 % |
-| Le Gardien de la chaîne | 67 % | 40 % | 3 % | 0 % |
-| La Mère de la Pente | 70 % | 13 % | 0 % | 0 % |
-| Le Portier du sas | 73 % | 13 % | 0 % | 0 % |
-| Le Chœur noyé | 70 % | 38 % | 0 % | 0 % |
-| Le Greffier | 50 % | 30 % | 0 % | 5 % |
-| Le Nœud de rouille | 80 % | 23 % | 40 % | 0 % |
-| Contremaître Coulefonte | 68 % | 20 % | 0 % | 0 % |
-| La Dernière Veilleuse | 45 % | 15 % | 0 % | 0 % |
-| Le Gardien du pont | 58 % | 18 % | 2 % | 0 % |
-| L'Écho de la balise | 65 % | 23 % | 8 % | 5 % |
-| Le Premier Coup | 60 % | 10 % | 30 % | 0 % |
-| Gardien des Mille Visages (raid) | 38 % | 23 % | 0 % | 0 % |
+| Le Casque rouge | 83 % | 90 % | 53 % | 95 % |
+| Le Veilleur d'Oubli | 55 % | 10 % | 5 % | 0 % |
+| L'hôte sans visage | 55 % | 22 % | 12 % | 0 % |
+| Le Gardien de la chaîne | 77 % | 23 % | 0 % | 0 % |
+| La Mère de la Pente | 63 % | 13 % | 0 % | 0 % |
+| Le Portier du sas | 80 % | 10 % | 2 % | 0 % |
+| Le Chœur noyé | 80 % | 42 % | 0 % | 0 % |
+| Le Greffier | 52 % | 38 % | 0 % | 7 % |
+| Le Nœud de rouille | 80 % | 37 % | 67 % | 0 % |
+| Contremaître Coulefonte | 72 % | 10 % | 0 % | 0 % |
+| La Dernière Veilleuse | 48 % | 23 % | 0 % | 0 % |
+| Le Gardien du pont | 68 % | 10 % | 10 % | 0 % |
+| L'Écho de la balise | 45 % | 3 % | 20 % | 2 % |
+| Le Premier Coup | 72 % | 7 % | 43 % | 0 % |
+| Gardien des Mille Visages (raid) | 62 % | 13 % | 0 % | 0 % |
 
 **Le Casque rouge fait exception, et c'est voulu.** Premier donjon, niveau 4 : son seul coup d'équipe est faible, il apprend le geste sans punir. Jouer chacun pour soi y passe encore.
 
 ### Le donjon entier
 
-Premier essai, 30 parties par case. Un groupe qui tombe reprend au dernier point de passage.
+Premier essai, 30 parties par case, chacun avec ses [points de compétence](COMPETENCES.md) posés. Un groupe qui tombe reprend au dernier point de passage.
 
 | Donjon | Seul, au niveau | Seul, très fort | Duo | Trio débutant | Trio | Trio expert |
 |---|---:|---:|---:|---:|---:|---:|
-| Les Maillons d'Oréa | 3 % | 100 % | 23 % | 30 % | 77 % | 97 % |
-| Galerie des Murmures | 0 % | 93 % | 37 % | 10 % | 57 % | 93 % |
-| La Maison de l'hôte | 0 % | 73 % | 27 % | 10 % | 57 % | 93 % |
-| Sous les Vannes-Basses (quatre versions) | 0 % | 23 à 53 % | 40 à 47 % | 3 à 37 % | 57 à 80 % | 87 à 100 % |
-| Le Greffe des Serments | 0 % | 10 % | 57 % | 7 % | 47 % | 83 % |
-| L'Ancre rouillée | 13 % | 27 % | 50 % | 73 % | 77 % | 100 % |
-| Le Haut-Fourneau muet | 0 % | 10 % | 57 % | 20 % | 73 % | 97 % |
-| Le Couloir des veilles | 0 % | 10 % | 23 % | 7 % | 40 % | 80 % |
-| Le Pont qui crie | 0 % | 17 % | 37 % | 17 % | 47 % | 90 % |
-| Le Phare mort | 7 % | 20 % | 7 % | 3 % | 57 % | 100 % |
-| Le Couloir d'en face | 30 % | 57 % | 43 % | 7 % | 53 % | 77 % |
+| Les Maillons d'Oréa | 17 % | 100 % | 53 % | 43 % | 80 % | 100 % |
+| Galerie des Murmures | 0 % | 87 % | 40 % | 7 % | 47 % | 93 % |
+| La Maison de l'hôte | 3 % | 73 % | 27 % | 27 % | 67 % | 93 % |
+| Sous les Vannes-Basses (quatre versions) | 0 % | 37 à 77 % | 33 à 50 % | 20 à 43 % | 60 à 83 % | 93 à 100 % |
+| Le Greffe des Serments | 0 % | 13 % | 67 % | 20 % | 53 % | 93 % |
+| L'Ancre rouillée | 13 % | 23 % | 50 % | 67 % | 87 % | 97 % |
+| Le Haut-Fourneau muet | 0 % | 13 % | 57 % | 53 % | 70 % | 100 % |
+| Le Couloir des veilles | 0 % | 17 % | 40 % | 3 % | 47 % | 70 % |
+| Le Pont qui crie | 0 % | 17 % | 43 % | 20 % | 37 % | 90 % |
+| Le Phare mort | 0 % | 33 % | 0 % | 3 % | 57 % | 97 % |
+| Le Couloir d'en face | 30 % | 60 % | 50 % | 17 % | 63 % | 73 % |
 
-Raid : 17 % à six, 40 % à huit, 90 % à six experts, 0 % à quatre ou avec des débutants. Avant ce lot, un trio ordinaire gagnait 80 à 100 % du temps, coordonné ou non.
+Raid, 120 parties par case : 55 % à six, 41 % à huit, 97 % à six experts, 6 % à six débutants, 0 % à quatre. Avant les boss d'équipe, un trio ordinaire gagnait 80 à 100 % du temps, coordonné ou non. Avec trois essais, et sans aucun point posé : voir [l'équilibre de la Trame](COMPETENCES.md#léquilibre).
 
 ## La première victoire
 
@@ -174,6 +174,6 @@ python -m tools.estate.economy 100 365
 
 ## Ce qui reste à voir avec de vraies personnes
 
-- Le raid est peut-être trop dur à six.
-- Le Phare mort et Le Couloir des veilles ne se passent presque jamais à deux.
+- Avec les points de compétence, le raid est peut-être devenu trop facile : 92 % à six en trois essais, contre 73 % avant eux.
+- Le Phare mort ne se passe jamais à deux.
 - Les joueurs artificiels se rejoignent sans se parler : de vrais groupes feront mieux avec la voix, ou moins bien sans.

@@ -89,13 +89,15 @@ bool gear_figures(const Library& rules, const Build& build, Figures& now, std::m
     Stats naked;
     if (!rules.reference.character(bare, naked, error)) return false;
     // Puissance propre au personnage : la même arme à deux niveaux ne diffère que par elle, qui croît en ligne droite.
-    Build other = bare;
+    // Mesurée sans rien de ce qui s'apprend, qu'un autre niveau refuserait ; ce que l'arbre y ajoute se retrouve à la fin.
+    Build plain = bare;
+    plain.ranks.clear(); plain.mutations.clear(); plain.talents.clear();
+    Build other = plain;
     other.level = build.level > 1 ? 1 : 2;
-    other.ranks.clear(); other.mutations.clear();
-    Stats young;
-    if (!rules.reference.character(other, young, error)) return false;
+    Stats grown, young;
+    if (!rules.reference.character(plain, grown, error) || !rules.reference.character(other, young, error)) return false;
     const double growth = rules.reference.rules.growth;
-    const double power = (naked.power - young.power) / (growth * (build.level - other.level)) * (1 + growth * (build.level - 1));
+    const double power = (grown.power - young.power) / (growth * (build.level - other.level)) * (1 + growth * (build.level - 1)) * naked.power / grown.power;
     for (auto& [id, slot] : rules.slots) {
         const std::string& owner = rules.wearer.at(id);
         if (!owner.empty() && owner != build.class_id) continue;

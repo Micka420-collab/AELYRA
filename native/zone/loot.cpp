@@ -24,7 +24,7 @@ bool LootBook::load(const std::map<std::string, Json>& source, std::string& erro
     }
     for (auto& r : source.at("creature_combat")["records"].items) if (r["boss"].truthy()) kin[r["id"].str()].boss = true;
     for (auto& r : source.at("creature_combat")["ages"]["records"].items)
-        ages.push_back({r["id"].str(), r["weight"].num(), r["power_mult"].num(1), r["loot_mult"].num(1), r["gold_mult"].num(1), int(r["hostile_from_level"].num(1))});
+        ages.push_back({r["id"].str(), r["weight"].num(), r["power_mult"].num(1), r["loot_mult"].num(1), r["gold_mult"].num(1), int(r["hostile_from_level"].num(1)), int(r["level"].num())});
     if (!age("adult")) return fail("âge adulte absent");
     const Json& loot = source.at("loot_tables");
     smart = loot["rules"]["smart_loot_own_class"].num();

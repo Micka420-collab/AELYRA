@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 
+from tools.combat import balance
 from tools.combat.bots import build
 from tools.combat.simulate import ref
 from tools.world.build import CORE, FLAGS, ROOT, SOURCE, compile_all, write_tables
@@ -30,7 +31,7 @@ def rules() -> list[Path]:
 
 def heroes() -> dict:
     """Ce que portent et savent faire les joueurs artificiels : ceux du banc de combat, à chaque niveau."""
-    return {name: {level: build(ref(), name, level, gear(level)) for level in LEVELS} for name in CLASSES}
+    return {name: {level: build(ref(), name, level, gear(level), balance.sewn((name,))[0]) for level in LEVELS} for name in CLASSES}
 
 
 def prepare(folder: Path, compiler: str = "c++", sanitize: bool = False) -> list[str]:
