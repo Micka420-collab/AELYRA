@@ -1,4 +1,4 @@
-"""Cuit une scène pour Unreal : chaque rôle, la voile, ses lanternes, les cordes, les objets et les caméras, image par image.
+"""Cuit une scène pour Unreal : chaque rôle, la voile, ses lanternes, les cordes, les objets, la vapeur et les caméras, image par image.
 
     python tools/scenes/cuire.py <fiche.json> <corps> <voile.npz> <sortie> [--parts 4] [--seulement héros,Vadrille]
 
@@ -25,6 +25,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arrivee  # noqa: E402
 import cameras  # noqa: E402
+import menus  # noqa: E402
 import tenues  # noqa: E402
 from acteur import Acteur, rz  # noqa: E402
 from gst import CM, IPS, ecrire, quaternions, relire, rotations  # noqa: E402,F401
@@ -195,6 +196,74 @@ def cuire_cordes(args):
     return s
 
 
+# ---- les petites choses : rubans, gouttes, vapeur, haleine, fumée, poussière
+BOUFFEE, PLEIN = .25, .6          # un carré de vapeur à l'échelle 1 : son demi-côté en mètres ; la densité que code sa plus petite hauteur
+
+
+def cuire_rubans():
+    ru = menus.Rubans(_etat["sc"], acteur)
+    return ru.long, ru.p, ru.R, ru.bande
+
+
+def petites(sc, n, rubans, dossier):
+    """Un os par point de ruban, par bracelet et par goutte."""
+    long_, p, r, bande = rubans
+    os_, R, X, repos, E = [], [], [], [], {}
+    for i, l in enumerate(long_):
+        os_ += [f"ruban_{i}_{k}" for k in range(menus.NOEUDS)]
+        R.append(r[:, i])
+        X.append(p[:, i])
+        repos.append(p[:, i, 0].mean(0) + np.linspace(0, l, menus.NOEUDS)[:, None] * [1, 0, 0])
+    for i in range(bande.shape[1]):
+        os_.append(f"bande_{i}")
+        R.append(bande[:, i:i + 1, :, :3])
+        X.append(bande[:, i:i + 1, :, 3])
+        repos.append(X[-1].mean(0))
+    gouttes = menus.gouttes(sc)
+    for i, q in enumerate(gouttes):
+        x, e = zip(*(menus.goutte(q, k / IPS) for k in range(n)))
+        os_.append(f"goutte_{i}")
+        R.append(np.tile(np.eye(3), (n, 1, 1, 1)))
+        X.append(np.array(x)[:, None])
+        repos.append(X[-1].mean(0))
+        E[os_[-1]] = np.maximum(e, .0001)
+    g, m = rigide("menus", dossier / "menus.gst", os_, np.concatenate(R, 1), np.concatenate(X, 1), np.concatenate(repos), E)
+    return {**g, "maillage": "menus"}, {"genre": "menus", "rubans": [round(float(l), 4) for l in long_], "gouttes": [q[4] for q in gouttes], **m}
+
+
+def yeux(cams, n):
+    """La place de l'objectif à chaque image, en mètres ; à une coupe, c'est déjà celle du plan qui arrive."""
+    o = np.zeros((n, 3))
+    for p in cams:
+        o[p["de"]:p["a"] + 1] = np.array(p["cles"])[:, :3] / CM
+    return o
+
+
+def vapeurs(sc, n, cams, dossier):
+    """Un carré par bouffée, toujours tourné vers l'objectif. Sa largeur est son diamètre ; sa hauteur, de une à deux fois la largeur,
+    dit sa densité : la matière relit les deux à l'écran et redessine une boule. Un seul os porte donc tout, sans courbe à animer."""
+    b = menus.Bouffees(sc, acteur)
+    N, oeil = b.nombre(), yeux(cams, n)
+    R, X, S, vu = np.tile(np.eye(3), (n, N, 1, 1)), np.zeros((n, N, 3)), np.full((n, N, 3), .0001), np.zeros((n, N), bool)
+    for k in range(n):
+        q = b.a(k / IPS)
+        i, p, r = q[:, 0].astype(int), q[:, 1:4], q[:, 4:5] / BOUFFEE
+        f = oeil[k] - p
+        f /= np.linalg.norm(f, axis=1, keepdims=True) + 1e-9
+        y = np.cross([0, 0, 1.], f)
+        y /= np.linalg.norm(y, axis=1, keepdims=True) + 1e-9
+        R[k, i], X[k, i], vu[k, i] = np.stack([f, y, np.cross(f, y)], -1), p, True
+        S[k, i] = np.concatenate([r, r, r * (2 - np.clip(q[:, 5:6] / PLEIN, 0, 1))], 1)
+    genres = [g for nom, m in menus.Bouffees.PLACES.items() for g in [b.l[nom][0][6] if b.l[nom] else 0] * m]
+    os_, repos = [f"b_{i:03d}" for i in range(N)], np.zeros((N, 3))
+    for i in np.flatnonzero(vu.any(0)):
+        k = np.flatnonzero(vu[:, i])
+        avant = k[np.clip(np.searchsorted(k, np.arange(n), "right") - 1, 0, len(k) - 1)]          # éteinte, elle attend où elle a fini
+        R[:, i], X[:, i], repos[i] = R[avant, i], X[avant, i], X[k, i].mean(0)
+    g, m = rigide("vapeurs", dossier / "vapeurs.gst", os_, R, X, repos, {o: S[:, i] for i, o in enumerate(os_)})
+    return {**g, "maillage": "vapeurs", "ombre": False}, {"genre": "vapeurs", "genres": genres, **m}
+
+
 # ---- les caméras
 def cuire_cameras(sc):
     cad = cameras.Cadreur(sc, acteur)
@@ -345,6 +414,7 @@ def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None):
     noms = [r for r in sc.roles if not seulement or r in seulement]
     images = np.arange(n)
     with get_context("spawn").Pool(parts, _ouvrir, (fiche, corps, suivi)) as pool:
+        rubans = None if seulement else pool.apply_async(cuire_rubans)
         roles = {r["nom"]: r for r in pool.imap(cuire_role, noms)}
         # qui tient quelle corde, image par image
         prises = {v: [[] for _ in range(n)] for v in sc.cordes}
@@ -354,6 +424,7 @@ def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None):
                     prises[v][k].extend(roles[nom]["tient"][k])
         bouts = np.array_split(images, parts * 2)
         drisses = pool.map(cuire_cordes, [({v: [prises[v][k] for k in b] for v in prises}, b) for b in bouts])
+        rubans = rubans and rubans.get()
     gestes, maillages, fautes = [], {}, []
     for nom, r in roles.items():
         parti = None if r["fin"] is None else {"root": np.where(images < r["fin"] * IPS, 1., .0001)}        # qui s'en va est réduit à rien, dans le geste même
@@ -406,7 +477,7 @@ def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None):
     repos.append(pics[0][:1])
     g, m = rigide("cordages", sortie / "gestes" / "cordages.gst", os_, np.concatenate(R, 1), np.concatenate(X, 1), np.concatenate(repos))
     gestes.append({**g, "maillage": "cordages"})
-    maillages["cordages"] = {"genre": "cordages", "vergue": round(float(np.linalg.norm(d, axis=1).mean()), 3), **m}
+    maillages["cordages"] = {"genre": "cordages", "suivi": suivi, "vergue": round(float(np.linalg.norm(d, axis=1).mean()), 3), **m}
     # les objets tenus, puis lâchés
     o = {}
     for nom, r in roles.items():
@@ -436,6 +507,9 @@ def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None):
     cams = cuire_cameras(sc)
     if not seulement:
         fautes += presents(sc, cams, [q for q in sc.roles if q in roles])
+        for g, m in (petites(sc, n, rubans, sortie / "gestes"), vapeurs(sc, n, cams, sortie / "gestes")):
+            gestes.append(g)
+            maillages[g["id"]] = m
     r = {"schema_version": 1, "scene": sc.f["id"], "ips": IPS, "images": n - 1, "origine": [0, 0, sc.f["sol"] * CM], "capteur": [CAPTEUR, round(CAPTEUR / FORMAT, 3)], "suivi": suivi, "maillages": maillages, "gestes": gestes, "cameras": cams, "lumieres": lumieres(sc, vo, roles, n), "fautes": fautes,
          "mains": {nom: round(float(r["manque"]), 3) for nom, r in roles.items() if r["manque"] > .05}}
     (sortie / "cuisson.json").write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")

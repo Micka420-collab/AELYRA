@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scene": "arrivee_voile",
   "etat": "matières d'essai pour les corps et les objets de remplacement ; jamais vues dans Unreal",
-  "sens": "Teinte : couleur d'écran posée sur les points. Image : texture. Le code est celui d'un nœud Custom ; chaque réglage devient un paramètre.",
+  "sens": "Teinte : couleur d'écran posée sur les points. Image : texture. Le code est celui d'un nœud Custom ; chaque réglage devient un paramètre. « marque » est la fougère sur le bras de Toumandre.",
   "matieres": {
     "peau": {"modele": "MSM_SUBSURFACE_PROFILE", "sorties": {"MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2);", "MP_ROUGHNESS": "return 0.47;", "MP_SPECULAR": "return 0.42;"}},
     "toile": {"deux_faces": true, "sorties": {"MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2);", "MP_ROUGHNESS": "return 0.86;", "MP_SPECULAR": "return 0.28;"}},
@@ -19,6 +19,39 @@
     "papier": {"deux_faces": true, "reglages": {"Lueur": 5.0}, "sorties": {"MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * 0.4;", "MP_EMISSIVE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * Lueur;", "MP_ROUGHNESS": "return 0.8;"}},
     "verre": {"reglages": {"Lueur": 2.2}, "sorties": {"MP_BASE_COLOR": "return float3(0.02, 0.02, 0.02);", "MP_EMISSIVE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * Lueur;", "MP_ROUGHNESS": "return 0.1;"}},
     "flamme": {"reglages": {"Lueur": 9.0}, "sorties": {"MP_BASE_COLOR": "return float3(0.0, 0.0, 0.0);", "MP_EMISSIVE_COLOR": "return float3(1.0, 0.48, 0.11) * Lueur;", "MP_ROUGHNESS": "return 1.0;"}},
-    "voile": {"deux_faces": true, "image": "T_Scene_Voile", "image_couleur": false, "reglages": {"Lueur": 2.4}, "sorties": {"MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * (1.0 - 0.92 * Image.r);", "MP_EMISSIVE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * (1.0 - 0.92 * Image.r) * Image.g * float3(1.9, 1.0, 0.36) * Lueur;", "MP_ROUGHNESS": "return 0.9;", "MP_SPECULAR": "return 0.25;"}}
+    "voile": {"deux_faces": true, "image": "T_Scene_Voile", "image_couleur": false, "reglages": {"Lueur": 2.4}, "sorties": {"MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * (1.0 - 0.92 * Image.r);", "MP_EMISSIVE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * (1.0 - 0.92 * Image.r) * Image.g * float3(1.9, 1.0, 0.36) * Lueur;", "MP_ROUGHNESS": "return 0.9;", "MP_SPECULAR": "return 0.25;"}},
+    "marque": {"modele": "MSM_SUBSURFACE_PROFILE", "sorties": {"MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2);", "MP_ROUGHNESS": "return 0.36;", "MP_SPECULAR": "return 0.45;"}},
+    "fibre": {"deux_faces": true, "sorties": {"MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2);", "MP_ROUGHNESS": "return 0.95;", "MP_SPECULAR": "return 0.15;"}},
+    "goutte": {"sorties": {"MP_BASE_COLOR": "return float3(0.05, 0.045, 0.035);", "MP_ROUGHNESS": "return 0.03;", "MP_SPECULAR": "return 0.5;"}},
+    "vapeur": {
+      "melange": "BLEND_TRANSLUCENT", "eclairage": "TLM_VOLUMETRIC_NON_DIRECTIONAL", "deux_faces": true, "fondu": 8.0,
+      "reglages": {"Densite": 0.55, "Voile": 0.8},
+      "sens": "Un carré par bouffée, face à l'objectif. À l'écran, sa hauteur vaut une à deux fois sa largeur : ce rapport porte la densité. Le code le relit, puis redessine une boule ronde, trouée de voiles pour l'eau, de plaques pour la poussière.",
+      "sorties": {
+        "MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2);",
+        "MP_OPACITY": [
+          "float2 ux = ddx(Coin), uy = ddy(Coin);",
+          "float3 px = ddx(Place), py = ddy(Place);",
+          "float aire = ux.x * uy.y - ux.y * uy.x;",
+          "aire = abs(aire) < 1e-9 ? 1e-9 : aire;",
+          "float3 large = (px * uy.y - py * ux.y) / aire, haut = (py * ux.x - px * uy.x) / aire;",
+          "float e = clamp(length(haut) / max(length(large), 0.0001), 1.0, 2.0);",
+          "float2 g = floor(Coin), q = ((Coin - g) * 2.0 - 1.0) * float2(1.0, e);",
+          "float r = saturate(1.0 - dot(q, q)), n = 0.0, k = 0.62;",
+          "float2 s = q * 1.3 + g * 7.31 + float2(0.0, -0.22 * Temps);",
+          "for (int i = 0; i < 2; i++)",
+          "{",
+          "  float2 c = floor(s), f = frac(s);",
+          "  f = f * f * (3.0 - 2.0 * f);",
+          "  float4 h = frac(sin(float4(dot(c, float2(127.1, 311.7)), dot(c + float2(1.0, 0.0), float2(127.1, 311.7)), dot(c + float2(0.0, 1.0), float2(127.1, 311.7)), dot(c + 1.0, float2(127.1, 311.7)))) * 43758.5453);",
+          "  n += k * lerp(lerp(h.x, h.y, f.x), lerp(h.z, h.w, f.x), f.y);",
+          "  s = s * 2.1 + 5.7; k = 0.38;",
+          "}",
+          "float poudre = step(0.05, Teinte.r - Teinte.b);",
+          "float trous = lerp(1.0 - Voile + 1.6 * Voile * n, smoothstep(0.34, 0.74, n) * 1.3, poudre);",
+          "return saturate(r * r * (2.0 - e) * trous * Densite);"
+        ]
+      }
+    }
   }
 }

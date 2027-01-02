@@ -23,7 +23,7 @@ ICI = Path(__file__).resolve().parent
 sys.path[:0] = [str(ICI), str(ICI / "apercu")]
 
 MIROIR = np.array([1., -1, 1])
-MATIERES = {0: "peau", 1: "toile", 2: "laine", 3: "cuir", 4: "cheveu", 5: "oeil", 6: "marque", 10: "bois", 11: "pierre", 12: "bois", 13: "pierre", 14: "bois", 15: "voile", 16: "papier", 17: "flamme", 18: "verre", 19: "metal", 20: "verre", 22: "toile", 23: "corde", 24: "liquide", 25: "pierre", 26: "faience", 27: "bois"}
+MATIERES = {0: "peau", 1: "toile", 2: "laine", 3: "cuir", 4: "cheveu", 5: "oeil", 6: "marque", 10: "bois", 11: "pierre", 12: "bois", 13: "pierre", 14: "bois", 15: "voile", 16: "papier", 17: "flamme", 18: "verre", 19: "metal", 20: "verre", 22: "toile", 23: "corde", 24: "liquide", 25: "pierre", 26: "faience", 27: "bois", 40: "fibre", 41: "goutte", 42: "vapeur"}
 IRIS = [(.085, .045, .02), (.05, .028, .014), (.10, .085, .035), (.055, .075, .085), (.05, .07, .04)]
 
 
@@ -76,7 +76,7 @@ def maillage(nom, m, os_=None, corps=None, mimiques=None):
     me.loops.foreach_set("vertex_index", t.ravel().astype(np.int32))
     me.polygons.add(len(t))
     me.polygons.foreach_set("loop_start", np.arange(0, 3 * len(t), 3, dtype=np.int32))
-    noms = np.array([MATIERES[int(k)] for k in range(0, 28) if k in MATIERES])
+    noms = [MATIERES[k] for k in sorted(MATIERES)]
     par_point = np.array([MATIERES[int(k)] for k in m["m"]])
     utiles = [k for k in dict.fromkeys(noms) if (par_point[t[:, 0]] == k).any()]
     for k in utiles:
@@ -228,6 +228,7 @@ def lanternes(d, _):
 
 def cordages(d, _):
     import decor as D
+    import menus
     import rendu as R
     os_, ms, k = d["os"], [], 1
     while k < len(os_):
@@ -250,6 +251,13 @@ def cordages(d, _):
             m, sv = torons(s[-1])
             i, w = lier(sv, s, k)
             ms.append({**m, "v": m["v"] + p0, "i": i, "w": w})
+            # les brins qui dépassent, là où les mains et la caméra passent : les sept derniers mètres
+            b = menus.duvet(min(7., s[-1] / 100), par_metre=620 if f == d["suivi"] else 260, graine=7 + k)
+            x = s[-1] / 100 - b[:, 0]
+            v, nr, t = menus.brins(b, x[:, None] * [1., 0, 0], np.tile(np.eye(3), (len(b), 1, 1)))
+            sv = np.repeat(x * 100, 3)
+            i, w = lier(sv, s, k)
+            ms.append(dict(v=v * 100 + p0, n=nr, t=t, c=np.tile(ecran([.52, .41, .26]), (len(v), 1)) * (.8 + .35 * np.repeat(b[:, 2:3] / .011, 3, 0)), m=np.full(len(v), 40), i=i, w=w))
             k += n
     return coller(ms), None
 
@@ -275,7 +283,42 @@ def objets(d, _):
     return coller(ms), {"graine_fermee": np.concatenate(ferme)}
 
 
-GENRES = {"voile": voile, "lanternes": lanternes, "cordages": cordages, "objets": objets}
+def petites(d, _):
+    """Les rubans de Voltebrise, leurs nœuds, et les gouttes."""
+    import menus
+    ms, k = [], 1
+    ou = lambda q: np.array(d["os"][q][2])
+    for l in d["rubans"]:
+        v, n, c, t, s = menus.ruban(l)
+        i, w = lier(s * 100, np.linspace(0, l * 100, menus.NOEUDS), k)
+        ms.append(dict(v=v * 100 + ou(k), n=n, t=t, c=ecran(c), m=np.full(len(v), 1), i=i, w=w))
+        k += menus.NOEUDS
+    while d["os"][k][0].startswith("bande_"):
+        v, n, c, t = menus.noue(.0345 if int(d["os"][k][0][6:]) % 4 < 2 else .0445)
+        ms.append(rigide(dict(v=v * 100 + ou(k), n=n, t=t, c=ecran(c), m=np.full(len(v), 1)), k))
+        k += 1
+    for r in d["gouttes"]:
+        v, n, t = menus.larme(r)
+        ms.append(rigide(dict(v=v * 100 + ou(k), n=n, t=t, c=np.full((len(v), 3), .5), m=np.full(len(v), 41)), k))
+        k += 1
+    return coller(ms), None
+
+
+SOUFFLES = {0: (.90, .93, .96), 1: (.52, .52, .54), 2: (.44, .35, .25), 3: (.88, .92, .97)}          # vapeur, fumée, poussière, haleine
+
+
+def vapeurs(d, _):
+    """Un carré par bouffée. Le coin dit où l'on est dans la boule ; sa partie entière, de quelle bouffée il s'agit."""
+    from cuire import BOUFFEE
+    c = np.array([[0, 0], [1, 0], [1, 1], [0, 1.]])
+    ms = []
+    for k, (genre, (_, _, p)) in enumerate(zip(d["genres"], d["os"][1:]), 1):
+        v = np.column_stack([np.zeros(4), (c * 2 - 1) * BOUFFEE * 100]) + np.array(p)
+        ms.append({**rigide(dict(v=v, n=np.tile([1., 0, 0], (4, 1)), t=np.array([[0, 1, 2], [0, 2, 3]]), c=np.tile(SOUFFLES[int(genre)], (4, 1)), m=np.full(4, 42)), k), "uv": c + [k % 16, k // 16]})
+    return {**coller(ms), "uv": np.concatenate([m["uv"] for m in ms])}, None
+
+
+GENRES = {"voile": voile, "lanternes": lanternes, "cordages": cordages, "objets": objets, "menus": petites, "vapeurs": vapeurs}
 
 
 def tout(cuisson, corps, voile_, mpfb2, sortie, part=0, parts=1, seulement=None):

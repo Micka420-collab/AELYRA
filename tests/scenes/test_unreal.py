@@ -41,7 +41,7 @@ def paquet(d):
     def deposer(nom, contenu):
         (d / nom).write_bytes(contenu)
         return {"fichier": nom, "sha256": hashlib.sha256(contenu).hexdigest()}
-    mat = json.loads((RACINE / "design" / "scenes" / "arrivee_matieres.json").read_text("utf-8"))["matieres"]
+    mat = emballer.matieres(RACINE / "design" / "scenes" / "arrivee_matieres.json")
     maillages, gestes = {}, []
     for nom, os_, matieres in (("corps_a", OS, ["S_peau", "S_laine", "S_oeil"]), ("objets", ROIDE, ["S_faience", "S_flamme"]), ("decor_mat", None, ["S_bois"])):
         f = [deposer(f"maillages/{nom}_{i}.fbx", f"{nom} {i}".encode()) for i in range(2 if nom == "corps_a" else 1)]
@@ -55,7 +55,7 @@ def paquet(d):
         f = gst.ecrire(d / "gestes" / f"{nom}.gst", [o[0] for o in os_], q, places, ech, {"sourire": np.clip(t * 3 - 1, 0, 1)} if maillage == "corps_a" else {})
         gestes.append({"id": nom, "maillage": maillage, **f, "temoins": emballer.temoins(d / f["fichier"], os_, (0., 1., 2.5), ("hand_r", "head", "louche"))})
     cle = [[100. * i, 50., 160., -5., 90. + i, 35. + i * .1, 300.] for i in range(45)]
-    s = {"schema_version": 1, "scene": "essai", "nom_asset": "Essai", "empreinte": "e" * 64, "ips": IPS, "images": N - 1, "origine": [0, 0, 7800.], "capteur": [24.89, 10.42], "sonde": ["hote"], "matieres": {k: mat[k] for k in ("peau", "laine", "oeil", "faience", "flamme", "bois", "voile")},
+    s = {"schema_version": 1, "scene": "essai", "nom_asset": "Essai", "empreinte": "e" * 64, "ips": IPS, "images": N - 1, "origine": [0, 0, 7800.], "capteur": [24.89, 10.42], "sonde": ["hote"], "matieres": {k: mat[k] for k in ("peau", "laine", "oeil", "faience", "flamme", "bois", "voile", "vapeur")},
          "images_source": [{**deposer(f"images/{n}.png", n.encode()), "couleur": c} for n, c in (("T_Scene_Yeux", True), ("T_Scene_Voile", False))], "maillages": maillages, "gestes": gestes,
          "cameras": [{"id": "a", "de": 0, "a": 45, "ouverture": 4., "cles": cle}, {"id": "b", "de": 45, "a": 90, "ouverture": 2.8, "cles": [[*k[:5], 50., 400.] for k in cle]}],
          "lumieres": [{"id": "voile_0", "couleur": [1., .6, .27], "candelas": 100., "portee": 2600, "source": 150, "ombres": True, "cles": [[0, 0., 0., 300.], [90, 0., 0., 900.]]}, {"id": "graine", "couleur": [1., .6, .27], "candelas": 3.5, "portee": 350, "source": 4, "ombres": False, "cles": [[0, 0., 0., 100.], [90, 0., 0., 100.]], "force": [[0, 1.], [60, 0.], [90, 0.]]}],
@@ -121,6 +121,49 @@ class Montage(unittest.TestCase):
         self.assertEqual([m.p["material_interface"].get_name() for m in mats], ["M_Scene_peau", "M_Scene_laine", "M_Scene_oeil"])
         self.assertFalse(u.assets[BASE + "/Matieres/T_Scene_Voile"].p["srgb"])
 
+    def sales(self, u):
+        return [c for c, a in u.assets.items() if c.startswith(BASE) and a.sali]
+
+    def test_rien_ne_reste_modifie_sans_etre_enregistre(self):
+        """Dans le vrai éditeur, la sonde a laissé deux squelettes modifiés, et l'éditeur refusait de se fermer."""
+        for mode in ("sonde", "tout"):
+            u = self.editeur()
+            self.lancer(mode)
+            self.assertEqual(self.sales(u), [])
+        for a in [a for c, a in u.assets.items() if "/Gestes/" in c]:
+            u.assets.pop(a.chemin)
+        m = self.script("construire_scene")
+        m.Chantier.temoins = lambda *_: 1 / 0
+        self.assertTrue(m.construire(str(self.d), "tout")["erreurs"])
+        self.assertEqual([c for c in self.sales(u) if c.endswith("_Skeleton")], [], "même après un échec")
+
+    def test_la_vapeur_se_traverse(self):
+        u = self.editeur()
+        self.lancer()
+        m = u.assets[BASE + "/Matieres/M_Scene_vapeur"]
+        self.assertEqual((m.p["blend_mode"], m.p["translucency_lighting_mode"], m.p["two_sided"]), ("BlendMode.BLEND_TRANSLUCENT", "TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL", True))
+        f = m.sorties["MaterialProperty.MP_OPACITY"]
+        self.assertIsInstance(f, u.MaterialExpressionDepthFade)
+        k = f.liens["Opacity"]
+        self.assertEqual(set(k.liens), {"Teinte", "Coin", "Place", "Temps", "Densite", "Voile"})
+        self.assertEqual(k.liens["Place"].p["world_position_shader_offset"], "WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE")
+        self.assertEqual(u.assets[BASE + "/Matieres/M_Scene_peau"].p["blend_mode"], "BlendMode.BLEND_OPAQUE")
+
+    def test_une_echelle_par_axe(self):
+        """La vapeur porte sa densité dans sa hauteur : les trois axes doivent revenir, dans les deux lecteurs."""
+        k = np.linspace(0, 1, N)
+        ech = {"louche": 1 + k, "bol": np.stack([1 + k, 1 - .5 * k, .0001 + 2 * k], 1)}
+        os_ = [o[0] for o in ROIDE]
+        f = gst.ecrire(self.d / "gestes" / "axes.gst", os_, np.tile([0., 0, 0, 1], (N, len(os_), 1)), {o: np.zeros((N, 3)) for o in os_}, {o: v for o, v in ech.items() if o in os_} | {os_[-1]: ech["bol"]}, {"sourire": k})
+        h, _, _, e, c = gst.relire(self.d / f["fichier"])
+        self.assertEqual(h["echelles_xyz"], [os_[-1]])
+        np.testing.assert_allclose(e[os_[-1]], ech["bol"], atol=1e-4)
+        np.testing.assert_allclose(c["sourire"], k, atol=1e-4)
+        self.editeur()
+        n, pistes, courbes = self.script("construire_scene").decoder(str(self.d / f["fichier"]), {o: [0., 0., 0.] for o in os_})
+        np.testing.assert_allclose([[v.x, v.y, v.z] for v in pistes[os_[-1]][2]], ech["bol"], atol=1e-4)
+        np.testing.assert_allclose(courbes["sourire"], k, atol=1e-4)
+
     def test_relance_sans_rien_refaire(self):
         u = self.editeur()
         self.lancer()
@@ -141,7 +184,7 @@ class Montage(unittest.TestCase):
         (self.d / "scene.json").write_text(json.dumps(self.s), "utf-8")
         u.touches.clear()
         self.assertEqual(self.lancer()["erreurs"], [])
-        self.assertEqual(u.touches, [BASE + "/Gestes/A_Scene_hote", BASE + "/LS_Essai"])
+        self.assertEqual(u.touches, [BASE + "/Gestes/A_Scene_hote", BASE + "/LS_Essai", BASE + "/Maillages/corps_a/SK_Scene_corps_a_Skeleton"])
 
     def test_la_sonde_ne_monte_que_peu(self):
         u = self.editeur()

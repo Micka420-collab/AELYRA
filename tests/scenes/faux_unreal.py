@@ -100,7 +100,7 @@ def monter(fbx, sans=()):
 
     class Asset(Objet):
         PROPRIETES = {}
-        chemin = None
+        chemin, sali = None, True
 
         def get_name(self):
             return self.chemin.rsplit("/", 1)[1]
@@ -111,7 +111,7 @@ def monter(fbx, sans=()):
     emplacement = lambda nom: classe("SkeletalMaterial", material_slot_name=nom, material_interface=None)()
     u.Skeleton = classe("Skeleton", Asset)
     u.SkeletalMesh = classe("SkeletalMesh", Asset, materials=list, skeleton=None, positive_bounds_extension=None, negative_bounds_extension=None)
-    u.Material = classe("Material", Asset, two_sided=False, shading_model="MSM_DEFAULT_LIT")
+    u.Material = classe("Material", Asset, two_sided=False, shading_model="MSM_DEFAULT_LIT", blend_mode="BlendMode.BLEND_OPAQUE", translucency_lighting_mode="TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL")
     u.Texture2D = classe("Texture2D", Asset, srgb=True)
     u.SoundWave = classe("SoundWave", Asset, sound_submix_object=None)
     u.SoundSubmix = classe("SoundSubmix", Asset)
@@ -137,8 +137,9 @@ def monter(fbx, sans=()):
         def save_loaded_asset(a, only_if_is_dirty=True):
             if not isinstance(a, Asset):
                 raise Erreur("ce n'est pas un asset")
-            u.touches.append(a.chemin)
-            a.enregistre = True
+            if a.sali or not only_if_is_dirty:
+                u.touches.append(a.chemin)
+            a.sali = False
             return True
 
         @staticmethod
@@ -196,6 +197,7 @@ def monter(fbx, sans=()):
                     if sq != bool(d.get("os")) or (o.p["mesh_type_to_import"] == "FBXImportType.FBXIT_SKELETAL_MESH") != sq:
                         continue
                     a = u.assets.get(c) or ranger((u.SkeletalMesh if sq else u.StaticMesh)(), c)
+                    a.sali = True
                     if sq:
                         a.p["skeleton"] = u.assets.get(c + "_Skeleton") or ranger(u.Skeleton(), c + "_Skeleton")
                         a.p["skeleton"].os = d["os"]
@@ -215,7 +217,13 @@ def monter(fbx, sans=()):
     u.CustomMaterialOutputType = enumeration("CustomMaterialOutputType", "CMOT_FLOAT1", "CMOT_FLOAT2", "CMOT_FLOAT3", "CMOT_FLOAT4")
     u.CustomInput = classe("CustomInput", input_name="")
     u.MaterialExpressionVertexColor = classe("MaterialExpressionVertexColor")
-    u.MaterialExpressionConstant = classe("MaterialExpressionConstant", r=0.)
+    u.BlendMode = enumeration("BlendMode", "BLEND_OPAQUE", "BLEND_MASKED", "BLEND_TRANSLUCENT", "BLEND_ADDITIVE")
+    u.TranslucencyLightingMode = enumeration("TranslucencyLightingMode", "TLM_SURFACE", "TLM_SURFACE_PER_PIXEL_LIGHTING", "TLM_VOLUMETRIC_DIRECTIONAL", "TLM_VOLUMETRIC_NON_DIRECTIONAL", "TLM_VOLUMETRIC_PER_VERTEX_DIRECTIONAL", "TLM_VOLUMETRIC_PER_VERTEX_NON_DIRECTIONAL")
+    u.WorldPositionIncludedOffsets = enumeration("WorldPositionIncludedOffsets", "WPT_DEFAULT", "WPT_EXCLUDE_ALL_SHADER_OFFSETS", "WPT_CAMERA_RELATIVE", "WPT_CAMERA_RELATIVE_NO_OFFSETS")
+    u.MaterialExpressionTextureCoordinate = classe("MaterialExpressionTextureCoordinate", coordinate_index=0, u_tiling=1., v_tiling=1.)
+    u.MaterialExpressionWorldPosition = classe("MaterialExpressionWorldPosition", world_position_shader_offset="WorldPositionIncludedOffsets.WPT_DEFAULT")
+    u.MaterialExpressionTime = classe("MaterialExpressionTime", ignore_pause=False, override_period=False, period=0.)
+    u.MaterialExpressionDepthFade = classe("MaterialExpressionDepthFade", fade_distance_default=100., opacity_default=1.)
     u.MaterialExpressionScalarParameter = classe("MaterialExpressionScalarParameter", parameter_name="", default_value=0.)
     u.MaterialExpressionTextureSample = classe("MaterialExpressionTextureSample", texture=None, sampler_type="MaterialSamplerType.SAMPLERTYPE_COLOR")
     u.MaterialExpressionCustom = classe("MaterialExpressionCustom", code="", inputs=list, output_type="", description="")
@@ -237,7 +245,7 @@ def monter(fbx, sans=()):
 
         @staticmethod
         def connect_material_expressions(a, sortie, b, entree):
-            if entree not in [i.p["input_name"] for i in b.p["inputs"]]:
+            if entree not in ([i.p["input_name"] for i in b.p["inputs"]] if isinstance(b, u.MaterialExpressionCustom) else ["Opacity", "FadeDistance"] if isinstance(b, u.MaterialExpressionDepthFade) else []):
                 return False
             b.__dict__.setdefault("liens", {})[entree] = a
             return True
@@ -246,6 +254,8 @@ def monter(fbx, sans=()):
         def connect_material_property(a, sortie, p):
             for m in u.assets.values():
                 if isinstance(m, u.Material) and a in getattr(m, "noeuds", []):
+                    if p == "MaterialProperty.MP_OPACITY" and m.p["blend_mode"] != "BlendMode.BLEND_TRANSLUCENT":
+                        raise Erreur("une matière opaque n'a pas d'opacité")
                     m.sorties[p] = a
                     return True
             return False
@@ -266,6 +276,7 @@ def monter(fbx, sans=()):
 
         def open_bracket(self, titre, annulable=True):
             self.ouvert += 1
+            self.a.sali = self.a.squelette.sali = True      # comme le vrai : écrire un geste touche aussi son squelette
 
         def close_bracket(self, annulable=True):
             self.ouvert -= 1
@@ -549,13 +560,13 @@ def monter(fbx, sans=()):
             return "5.9.0-faux"
 
         @staticmethod
-        def line_trace_single(w, a, b, canal, complexe, ignores, dessin, soi):
+        def sphere_trace_single(w, a, b, rayon, canal, complexe, ignores, dessin, soi):
             z = u.sol(a.x, a.y)
             if z is None:
                 return None
             d = u.Actor()
             d.nom = "Passage_Pierres"
-            return types.SimpleNamespace(to_tuple=lambda: (True, False, 0., 1., Vector(a.x, a.y, z), None, d))
+            return types.SimpleNamespace(to_tuple=lambda: (True, False, 0., 1., Vector(a.x, a.y, z + rayon), None, d))
     u.SystemLibrary = Systeme
     u.Paths = type("Paths", (), {"project_saved_dir": staticmethod(lambda: u.saved), "convert_relative_path_to_full": staticmethod(lambda p: p)})
     u.get_editor_subsystem = lambda c: c()

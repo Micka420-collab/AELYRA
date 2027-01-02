@@ -105,6 +105,20 @@ class Paquet(unittest.TestCase):
         self.ecrire()
         self.assertRaises((FileNotFoundError, ValueError), self.emballer)
 
+    def test_un_son_compose_credite_chaque_couche(self):
+        """Une acclamation faite de trois enregistrements a trois auteurs, et les trois ont droit à leur ligne."""
+        d = self.d / "banque" / "foule"
+        d.mkdir(parents=True)
+        couche = lambda n, l="CC BY 4.0": {"titre": f"prise {n}", "auteur": f"personne {n}", "licence": l, "page": f"https://exemple.org/{n}"}
+        licences = [next(iter(sons.LICENCES)), *list(sons.LICENCES)[1:2]]
+        ecrire = lambda *c: (d / "catalogue.json").write_text(json.dumps({"sons": [{"fichier": "cri_01.wav", **couche(1, licences[0]), "couches": list(c)}]}), "utf-8")
+        ecrire(couche(2, licences[0]), couche(3, licences[-1]), couche(2, licences[0]))
+        r = sons.Banque(self.d / "banque").origines(d / "cri_01.wav")
+        self.assertEqual([q[1] for q in r], ["personne 1", "personne 2", "personne 3"])
+        ecrire(couche(2, licences[0]), {**couche(3), "licence": ""})
+        self.assertRaisesRegex(ValueError, "licence inconnue", sons.Banque(self.d / "banque").origines, d / "cri_01.wav")
+        self.assertRaisesRegex(ValueError, "licence inconnue", sons.Banque(self.d / "banque").origines, d / "jamais_vu.wav")
+
     def test_les_credits_partent_en_entier(self):
         t = "- « MuseScore General et Fluid (R3) GM SoundFont », MIT ; joindre l'avis de licence entier.\n"
         (self.son / "CREDITS-MUSIQUE.md").write_text("# Crédits de la musique\n\n" + t, "utf-8")

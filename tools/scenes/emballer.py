@@ -20,9 +20,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gst  # noqa: E402
 
 LIEU = ("eau", "foule", "amarre", "lanternes")
-MARGES = {"voile": 900, "lanternes": 900, "cordages": 3500, "objets": 700}
+MARGES = {"voile": 900, "lanternes": 900, "cordages": 3500, "objets": 700, "menus": 300, "vapeurs": 900}
 REGLAGES = "/Game/Aelyra/Musique/Reglages/"
 AUDIO = Path(__file__).resolve().parents[2] / "design" / "audio" / "sources.json"
+
+
+def matieres(chemin):
+    """La fiche des matières ; un code long y est écrit ligne par ligne."""
+    l = json.loads(Path(chemin).read_text("utf-8"))["matieres"]
+    for m in l.values():
+        m["sorties"] = {k: v if isinstance(v, str) else "\n".join(v) for k, v in m["sorties"].items()}
+    return l
 
 
 def empreinte(f):
@@ -91,7 +99,7 @@ def credits(son, sources=AUDIO):
     return t + "".join(f"\n## Avis de licence : {n}\n\n{a}\n" for n, a in avis)
 
 
-def emballer(fiche, matieres, cuit, son, paquet):
+def emballer(fiche, fiche_matieres, cuit, son, paquet):
     fiche, cuit, p = json.loads(Path(fiche).read_text("utf-8")), Path(cuit), Path(paquet)
     c = json.loads((cuit / "cuisson.json").read_text("utf-8"))
     if c["fautes"]:
@@ -127,7 +135,7 @@ def emballer(fiche, matieres, cuit, son, paquet):
     for f in sorted((cuit / "images").glob("*.png")):
         shutil.copyfile(f, p / "images" / f.name)
         images.append({"fichier": "images/" + f.name, "sha256": empreinte(p / "images" / f.name), "couleur": "Voile" not in f.name})
-    mat = json.loads(Path(matieres).read_text("utf-8"))["matieres"]
+    mat = matieres(fiche_matieres)
     vues = {q.removeprefix("S_") for x in m.values() for f in x["fichiers"] for q in f["matieres"]}
     if vues - set(mat):
         raise ValueError("matières sans définition : " + ", ".join(sorted(vues - set(mat))))

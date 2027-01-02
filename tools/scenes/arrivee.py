@@ -279,6 +279,8 @@ def tireur(sc, t, g, voie, s, rang, cote, oreen=True, taille=1., libre=None, dou
     p["bassin"] = p["bassin"] + (np.array([-.05, -cote * .01, -.030]) + effort * np.array([.10 - .17 * tir, 0, -.050 - .035 * tir])) * (1 - .5 * tient) * (1 - mou)
     p["buste"] = p["buste"] + (np.array([0, -3., 0]) + effort * np.array([cote * 7 * tir, 15 - 27 * tir, 0])) * (1 - .6 * tient) * (1 - mou)
     p["effort"] = .5 + 1.2 * effort
+    if not doux_ and tir > 0:        # ils crient sur chaque coup, tous ensemble ; Toumandre, lui, respire
+        p["bouche"] = max(p.get("bouche", 0.), (.50 + .14 * math.sin(g * 5.3)) * tir ** .5 * effort)
     sc.trebuche(p, t, g, .8, mains=False)
     sc.pieds(p, .05, (.20 if cote < 0 else -.20), 12)
     for c, nom in ((1, "d"), (-1, "g")):

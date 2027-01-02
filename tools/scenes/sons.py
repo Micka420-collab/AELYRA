@@ -93,12 +93,15 @@ class Banque:
     def catalogue(self, dossier):
         return {x["fichier"]: x for x in json.loads((self.racine / dossier / "catalogue.json").read_text("utf-8"))["sons"]}
 
-    def origine(self, chemin):
-        """Auteur, titre, licence et page de l'enregistrement dont vient une prise."""
-        x = self.catalogue(str(chemin.parent.relative_to(self.racine))).get(chemin.name)
-        if not x or x.get("licence") not in LICENCES or not x.get("auteur") or not x.get("page"):
-            raise ValueError(f"{chemin.name} : origine ou licence inconnue, ce son ne peut pas servir")
-        return x["titre"], x["auteur"], x["licence"], x["page"]
+    def origines(self, chemin):
+        """(titre, auteur, licence, page) de chaque enregistrement dont vient une prise : un son composé en a plusieurs, chacun a son auteur."""
+        x = self.catalogue(str(chemin.parent.relative_to(self.racine))).get(chemin.name) or {}
+        r = []
+        for c in [x, *(x.get("couches") or [])]:
+            if c.get("licence") not in LICENCES or not all(c.get(k) for k in ("titre", "auteur", "page")):
+                raise ValueError(f"{chemin.name} : origine ou licence inconnue, ce son ne peut pas servir")
+            r.append((c["titre"], c["auteur"], c["licence"], c["page"]))
+        return list(dict.fromkeys(r))
 
     @lru_cache(256)
     def son(self, chemin, vitesse, grave, aigu, debut, garde, monte, tombe):
@@ -285,7 +288,8 @@ def credits(fiche, ev, banque):
     d = {}
     for famille, prise in {(e["son"], e["prise"]) for e in ev} | {(b["son"], b.get("prise", 1)) for b in fiche["fonds"]}:
         c = banque.prises(famille)[prise - 1]
-        d.setdefault(banque.origine(c), set()).add(c.stem)
+        for q in banque.origines(c):
+            d.setdefault(q, set()).add(c.stem)
     return [dict(titre=t, auteur=a, licence=LICENCES[l], page=p, obligatoire=l.startswith("CC-BY"), sons=sorted(s)) for (t, a, l, p), s in sorted(d.items(), key=lambda x: (not x[0][2].startswith("CC-BY"), x[0][1].lower(), x[0][3]))]
 
 

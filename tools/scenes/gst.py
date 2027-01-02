@@ -1,7 +1,8 @@
 """Le format des gestes cuits (.gst), entre l'atelier et l'éditeur Unreal.
 
 « AELGST1\\n », longueur de l'en-tête (u32), en-tête JSON, puis des différences d'une image à la suivante, compressées :
-  rotations (x, y, z, w en i16, unité 1/16384), places (x, y, z en i32, unité 1/1000 cm), échelles puis courbes (i16, unité 1/10000).
+  rotations (x, y, z, w en i16, unité 1/16384), places (x, y, z en i32, unité 1/1000 cm), échelles, échelles par axe (trois suites),
+  puis courbes (i16, unité 1/10000).
 
 Une rotation ou une place est celle de l'os depuis son parent, dans le repère d'Unreal. Le lecteur d'Unreal, sans numpy, est
 dans unreal/construire_scene.py ; un essai compare les deux.
@@ -39,7 +40,7 @@ def rotations(q):
 
 
 def ecrire(chemin, os_, q, places=None, echelles=None, courbes=None):
-    """q : [images, os, 4]. places : {os: [images, 3]} en mètres. echelles, courbes : {nom: [images]}."""
+    """q : [images, os, 4]. places : {os: [images, 3]} en mètres. echelles : {os: [images] ou [images, 3]}. courbes : {nom: [images]}."""
     places, echelles, courbes = places or {}, echelles or {}, courbes or {}
     n = len(q)
     signe = np.cumprod(np.where((q[1:] * q[:-1]).sum(-1) < 0, -1., 1.), axis=0)
@@ -51,8 +52,10 @@ def ecrire(chemin, os_, q, places=None, echelles=None, courbes=None):
             raise OverflowError(f"{chemin} : un saut trop grand")
         return d.astype(genre).T.tobytes()          # une suite par composante
     blocs = [deltas(q[:, k], 16384, "<i2") for k in range(len(os_))] + [deltas(places[o], CM * 1000, "<i4") for o in places]
-    blocs += [deltas(echelles[o], 10000, "<i2") for o in echelles] + [deltas(courbes[c], 10000, "<i2") for c in courbes]
-    tete = json.dumps({"images": n, "ips": IPS, "os": list(os_), "places": list(places), "echelles": list(echelles), "courbes": list(courbes)}, separators=(",", ":")).encode()
+    une, trois = ([o for o in echelles if (np.ndim(echelles[o]) == 2) == b] for b in (False, True))
+    blocs += [deltas(echelles[o], 10000, "<i2") for o in une + trois] + [deltas(courbes[c], 10000, "<i2") for c in courbes]
+    tete = {"images": n, "ips": IPS, "os": list(os_), "places": list(places), "echelles": une, **({"echelles_xyz": trois} if trois else {}), "courbes": list(courbes)}
+    tete = json.dumps(tete, separators=(",", ":")).encode()
     brut = MAGIE + struct.pack("<I", len(tete)) + tete + zlib.compress(b"".join(blocs), 9)
     Path(chemin).write_bytes(brut)
     return {"fichier": "gestes/" + Path(chemin).name, "octets": len(brut), "sha256": hashlib.sha256(brut).hexdigest()}
@@ -74,7 +77,7 @@ def relire(chemin):
         return v
     q = np.stack([prendre("<i2", 4, 16384.) for _ in h["os"]], 1)
     pl = {o: prendre("<i4", 3, 1000.) for o in h["places"]}
-    ec = {o: prendre("<i2", 1, 10000.)[:, 0] for o in h["echelles"]}
+    ec = {o: prendre("<i2", 1, 10000.)[:, 0] for o in h["echelles"]} | {o: prendre("<i2", 3, 10000.) for o in h.get("echelles_xyz", [])}
     co = {o: prendre("<i2", 1, 10000.)[:, 0] for o in h["courbes"]}
     if i != len(d):
         raise ValueError(f"{chemin} : longueur inattendue")

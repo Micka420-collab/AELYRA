@@ -26,8 +26,9 @@ import unreal as u
 RACINE = "/Game/Aelyra/Scenes"
 MARQUE = "AelyraEmpreinte"
 MAGIE = b"AELGST1\n"
-VERSION = "1"
+VERSION = "2"
 INTERCHANGE = "Interchange.FeatureFlags.Import.FBX"
+BILLE = 3.                         # cm, le rayon de ce que l'on laisse tomber pour trouver le sol
 TOLERANCE = .5                     # cm, entre un os relu dans Unreal et la place que la cuisson lui donne
 
 # Tout ce que ce script demande à l'éditeur. Vérifié avant de créer quoi que ce soit.
@@ -35,11 +36,12 @@ BESOINS = """AssetToolsHelpers.get_asset_tools EditorAssetLibrary.does_asset_exi
 EditorAssetLibrary.set_metadata_tag EditorAssetLibrary.get_metadata_tag EditorAssetLibrary.make_directory AssetImportTask FbxImportUI FbxFactory FBXImportType.FBXIT_SKELETAL_MESH
 FBXImportType.FBXIT_STATIC_MESH FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS VertexColorImportOption.REPLACE MaterialEditingLibrary.create_material_expression MaterialEditingLibrary.connect_material_property
 MaterialEditingLibrary.connect_material_expressions MaterialEditingLibrary.recompile_material MaterialFactoryNew MaterialExpressionCustom MaterialExpressionVertexColor MaterialExpressionTextureSample
-MaterialExpressionConstant MaterialExpressionScalarParameter CustomInput CustomMaterialOutputType.CMOT_FLOAT1 CustomMaterialOutputType.CMOT_FLOAT3 AnimSequenceFactory AnimSequence SkeletalMesh StaticMesh SkeletalMeshActor StaticMeshActor
+MaterialExpressionScalarParameter MaterialExpressionTextureCoordinate MaterialExpressionWorldPosition WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE MaterialExpressionTime MaterialExpressionDepthFade
+BlendMode.BLEND_TRANSLUCENT TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL CustomInput CustomMaterialOutputType.CMOT_FLOAT1 CustomMaterialOutputType.CMOT_FLOAT3 AnimSequenceFactory AnimSequence SkeletalMesh StaticMesh SkeletalMeshActor StaticMeshActor
 PointLight CineCameraActor LightUnits.CANDELAS CameraFocusMethod.MANUAL AnimPoseExtensions.get_bone_pose AnimPoseEvaluationOptions AnimPoseSpaces.WORLD AnimationLibrary.add_curve AnimationLibrary.add_float_curve_keys
 RawCurveTrackTypes.RCT_FLOAT LevelSequence LevelSequenceFactoryNew LevelSequenceEditorSubsystem LevelSequenceEditorBlueprintLibrary.open_level_sequence LevelSequenceEditorBlueprintLibrary.close_level_sequence
 MovieSceneSkeletalAnimationTrack MovieScene3DTransformTrack MovieSceneFloatTrack MovieSceneAudioTrack MovieSceneCameraCutTrack MovieSceneKeyInterpolation.LINEAR MovieSceneKeyInterpolation.CONSTANT
-EditorActorSubsystem UnrealEditorSubsystem LevelEditorSubsystem SystemLibrary.line_trace_single SystemLibrary.execute_console_command SystemLibrary.get_console_variable_int_value SoundWave FrameNumber FrameRate Quat""".split()
+EditorActorSubsystem UnrealEditorSubsystem LevelEditorSubsystem SystemLibrary.sphere_trace_single SystemLibrary.execute_console_command SystemLibrary.get_console_variable_int_value SoundWave FrameNumber FrameRate Quat""".split()
 
 lib = u.EditorAssetLibrary
 bilan = {"termine": False, "etapes": [], "erreurs": [], "avertissements": [], "mesures": {}}
@@ -84,7 +86,7 @@ def lire_geste(chemin):
     l, = struct.unpack("<I", b[8:12])
     h = json.loads(b[12:12 + l].decode("utf-8"))
     d, n = zlib.decompress(b[12 + l:]), h["images"]
-    attendu = n * (8 * len(h["os"]) + 12 * len(h["places"]) + 2 * len(h["echelles"]) + 2 * len(h["courbes"]))
+    attendu = n * (8 * len(h["os"]) + 12 * len(h["places"]) + 2 * len(h["echelles"]) + 6 * len(h.get("echelles_xyz", [])) + 2 * len(h["courbes"]))
     if len(d) != attendu:
         raise ValueError(os.path.basename(chemin) + " est incomplet")
     i = [0]
@@ -120,6 +122,7 @@ def decoder(chemin, repos):
     rot = {o: _rythme([suite("h") for _ in range(4)], _quat) for o in h["os"]}
     pla = {o: _rythme([suite("i") for _ in range(3)], lambda v: u.Vector(v[0] * .001, v[1] * .001, v[2] * .001)) for o in h["places"]}
     ech = {o: _rythme([suite("h")], lambda v: u.Vector(*[max(v[0] * .0001, .0001)] * 3)) for o in h["echelles"]}
+    ech |= {o: _rythme([suite("h") for _ in range(3)], lambda v: u.Vector(*[max(c * .0001, .0001) for c in v])) for o in h.get("echelles_xyz", [])}
     un = u.Vector(1, 1, 1)
     courbes = {c: [v * .0001 for v in suite("h")] for c in h["courbes"]}
     return n, {o: (pla.get(o) or [u.Vector(*repos[o])] * n, rot[o], ech.get(o) or [un] * n) for o in h["os"]}, courbes
@@ -170,6 +173,12 @@ class Chantier:
         lib.set_metadata_tag(a, MARQUE, empreinte)
         if not lib.save_loaded_asset(a, False):
             raise RuntimeError("enregistrement refusé : " + a.get_path_name())
+
+    def squelettes(self):
+        """Écrire un geste marque aussi son squelette comme modifié : laissé tel quel, il empêche l'éditeur de se fermer."""
+        for a in self.corps.values():
+            if isinstance(a, u.SkeletalMesh) and not lib.save_loaded_asset(a.get_editor_property("skeleton"), True):
+                averti(a.get_name() + " : squelette non enregistré")
 
     def nouveau(self, nom, dossier, classe, usine):
         """L'asset de ce nom : celui d'avant, ou un neuf. Un asset d'une autre classe n'est jamais remplacé."""
@@ -222,6 +231,8 @@ class Chantier:
             a = self.nouveau("M_Scene_" + nom, d, u.Material, u.MaterialFactoryNew())
             ed.delete_all_material_expressions(a)
             regler(a, two_sided=bool(m.get("deux_faces")))
+            if m.get("melange"):                         # vapeur, fumée : on voit au travers, et la lumière du lieu les traverse
+                regler(a, blend_mode=getattr(u.BlendMode, m["melange"]), translucency_lighting_mode=getattr(u.TranslucencyLightingMode, m["eclairage"]))
             for usage in ("MATUSAGE_SKELETAL_MESH", "MATUSAGE_MORPH_TARGETS"):
                 if hasattr(u.MaterialUsage, usage):
                     ed.set_material_usage(a, getattr(u.MaterialUsage, usage))
@@ -234,6 +245,13 @@ class Chantier:
                 if not m.get("image_couleur", True):
                     regler(t, sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
                 entrees["Image"] = t
+            codes = " ".join(m["sorties"].values())
+            if "Coin" in codes:
+                entrees["Coin"] = noeud(u.MaterialExpressionTextureCoordinate, -900, 200)
+            if "Place" in codes:                         # depuis la caméra : de petits nombres, que le nœud Custom accepte tels quels
+                entrees["Place"] = regler(noeud(u.MaterialExpressionWorldPosition, -900, 250), world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE)
+            if "Temps" in codes:
+                entrees["Temps"] = noeud(u.MaterialExpressionTime, -900, 290)
             for i, (p, v) in enumerate(m.get("reglages", {}).items()):
                 entrees[p] = regler(noeud(u.MaterialExpressionScalarParameter, -900, 320 + 90 * i), parameter_name=p, default_value=float(v))
             for i, (sortie, code) in enumerate(m["sorties"].items()):
@@ -245,6 +263,11 @@ class Chantier:
                 for n in utiles:
                     if not ed.connect_material_expressions(entrees[n], "", k, n):
                         raise RuntimeError(f"{nom} : {n} ne se branche pas")
+                if sortie == "MP_OPACITY" and m.get("fondu"):        # elle s'efface avant de toucher une planche ou un visage
+                    f = regler(noeud(u.MaterialExpressionDepthFade, -160, -200 + 190 * i), fade_distance_default=float(m["fondu"]))
+                    if not ed.connect_material_expressions(k, "", f, "Opacity"):
+                        raise RuntimeError(f"{nom} : le fondu ne se branche pas")
+                    k = f
                 if not ed.connect_material_property(k, "", getattr(mp, sortie)):
                     raise RuntimeError(f"{nom} : {sortie} ne se branche pas")
             ed.recompile_material(a)
@@ -575,19 +598,20 @@ class Monteur:
 
 # ---- ce que l'on peut demander
 def sol(s):
-    """Ce qu'il y a sous chaque rôle, dans la carte ouverte : hauteur du sol, et ce qui occupe déjà la place."""
+    """Ce qu'il y a sous chaque rôle, dans la carte ouverte : hauteur du sol, et ce qui occupe déjà la place. Une bille de 3 cm passe
+    sur les joints des pavés, où un rayon tomberait."""
     w = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
     r, o = [], s["origine"]
     for nom, x, y in s["marques"]:
         a, b = u.Vector(x + o[0], y + o[1], o[2] + 190), u.Vector(x + o[0], y + o[1], o[2] - 300)
-        h = u.SystemLibrary.line_trace_single(w, a, b, u.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [], u.DrawDebugTrace.NONE, True)
+        h = u.SystemLibrary.sphere_trace_single(w, a, b, BILLE, u.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [], u.DrawDebugTrace.NONE, True)
         if not h:
             r.append([nom, None, None])
             continue
         t = h.to_tuple()
         p = next((v for v in t if isinstance(v, u.Vector)), None)
         q = next((v.get_actor_label() for v in t if isinstance(v, u.Actor)), None)
-        r.append([nom, round(p.z - o[2], 1) if p else None, q])
+        r.append([nom, round(p.z - BILLE - o[2], 1) if p else None, q])
     bilan["mesures"]["sol"] = r
     hors = [q for q in r if q[1] is None or abs(q[1]) > 3]
     note(f"sol : {len(r) - len(hors)} marques au niveau des planches, {len(hors)} à revoir")
@@ -646,6 +670,7 @@ def construire(dossier, mode="tout"):
         bilan["trace"] = traceback.format_exc()
         u.log_error("[scene] " + bilan["trace"])
     finally:
+        c.squelettes()
         if avant:                                           # l'éditeur retrouve le réglage d'import qu'il avait
             u.SystemLibrary.execute_console_command(None, f"{INTERCHANGE} {avant}")
     ecrire()
