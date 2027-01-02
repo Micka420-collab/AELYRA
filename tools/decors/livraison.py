@@ -217,6 +217,8 @@ def manifeste(dossier: Path, liste: list, taille: int) -> dict:
     fichiers = [t["fichier"] for t in tx.values()] + ["essai/SM_Decor_Mire.glb"] + [n["fichier"] for m in liste for n in m["niveaux"]]
     lue = sortie.lit((dossier / "essai/SM_Decor_Mire.glb").read_bytes())["SM_Decor_Mire"][0]
     marches = [[round(float(x), 5) for x in lue["TEXCOORD_1"][4 * i]] for i in range(9)]
+    if np.abs(lue["TEXCOORD_1"].reshape(9, 4, 2) - np.array(marches)[:, None]).max() > 1e-4:
+        raise ValueError("mire : les quatre coins d'une marche ne disent pas la même chose, l'import la refuserait")
     return {
         "schema": SCHEMA, "lot": LOT, "sources": sources(),
         "repere": "Unreal : X vers la droite, Y vers l'avant de l'objet, Z vers le haut, en centimètres ; pivot au sol, ou à l'attache si « pendu »",
@@ -260,13 +262,15 @@ def livre(dossier: Path, taille=2048, cles=None, coeurs=None, rayons=72, dit=pri
     for d in ("modeles", "fbx"):
         if (not cles or lot != LOT) and (dossier / d).exists():
             shutil.rmtree(dossier / d)                         # un objet retiré du catalogue ne doit pas rester dans le lot
-    liste = modeles(dossier, cles, coeurs, rayons, dit)
     sortie.ecrit(dossier / "essai" / "SM_Decor_Mire.glb", sortie.mire())
+    liste = modeles(dossier, cles, coeurs, rayons, dit)
     for m in liste:                                            # relus sur le disque : c'est ce fichier-là que le jeu recevra
         for n in m["niveaux"]:
             lu = sortie.lit((dossier / n["fichier"]).read_bytes())
             if sum(len(q["indices"]) for q in lu[m["id"]]) != n["triangles"]:
                 raise ValueError(f"{n['fichier']} : triangles perdus à l'écriture")
+            if any(np.ptp(np.floor(q["TEXCOORD_1"][:, 0][q["indices"]]), axis=1).any() for q in lu[m["id"]]):
+                raise ValueError(f"{n['fichier']} : un triangle mêle deux classes d'usure, la matière en lirait une troisième")
     r = manifeste(dossier, liste, taille) | {"lot": lot}
     sortie.ecrit(dossier / "manifeste.json", (json.dumps(r, ensure_ascii=False, indent=1) + "\n").encode())
     s = [sum(m["niveaux"][i]["triangles"] for m in liste) for i in range(3)]

@@ -34,8 +34,8 @@ def fibre(t: Toile):
     fil = 0.55 * t.fbm((0.125, 0.00100), 3, 2, y=y) + 0.45 * t.fbm((0.050, 0.00055), 2, 3, y=y)
     veine = t.cretes((0.25, 0.0062), 2, 4, y=y)
     r = (0.000045 * _centre(fil) + 0.000035 * _centre(veine)).astype(np.float32)
-    pore = fentes(r, t, 1500, 11, longueur=(0.0025, 0.016), demi=(0.00009, 0.00019), prof=(0.00006, 0.00022), derive=0.0003, haut=t.h)
-    fente = fentes(r, t, 15, 12, longueur=(0.03, 0.17), demi=(0.00014, 0.00042), prof=(0.0002, 0.0007), derive=0.0022, haut=t.h)
+    pore = fentes(r, t, 1500, 11, longueur=(0.0025, 0.016), demi=(0.00009, 0.00019), prof=(0.00006, 0.00022), derive=0.0003, haut=t.h, onde=(0.00001, 0.00006))
+    fente = fentes(r, t, 15, 12, longueur=(0.03, 0.17), demi=(0.00014, 0.00042), prof=(0.0002, 0.0007), derive=0.0022, haut=t.h, onde=(0.00004, 0.00022))
     duvet = t.fbm((0.0045, 0.00045), 2, 5)
     clair = 0.5 + 0.085 * _centre(fil) + 0.040 * _centre(veine) + 0.025 * _centre(duvet) - 0.17 * pore - 0.34 * fente
     rug = 0.5 + 0.050 * _centre(fil) + 0.16 * np.maximum(pore, fente) - 0.05 * _centre(veine)
@@ -110,7 +110,7 @@ def chanvre(t: Toile):
     brin = 0.6 * t.cretes((0.045, 0.00085), 2, 2, y=y) + 0.4 * t.cretes((0.022, 0.00050), 2, 3, y=y)
     gaine = t.fbm((0.030, 0.0030), 2, 4, y=y)
     r = (0.000055 * _centre(brin) + 0.000030 * _centre(gaine)).astype(np.float32)
-    fuite = fentes(np.zeros_like(r), t, 120, 21, longueur=(0.006, 0.040), demi=(0.00008, 0.00015), prof=(0.0001, 0.0001), derive=0.0060, haut=t.h)
+    fuite = fentes(np.zeros_like(r), t, 120, 21, longueur=(0.006, 0.040), demi=(0.00008, 0.00015), prof=(0.0001, 0.0001), derive=0.0060, haut=t.h, onde=(0.00005, 0.0003))
     r = r + 0.00009 * fuite
     return r, 0.5 + 0.100 * _centre(brin) + 0.045 * _centre(gaine) + 0.20 * fuite, 0.5 + 0.05 * _centre(gaine) - 0.04 * _centre(brin)
 

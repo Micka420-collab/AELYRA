@@ -38,7 +38,7 @@ def planches() -> dict:
     for n, h in (("frise_c1", 0.055), ("frise_c2", 0.030), ("tole_n1", 0.120)):
         m.bande(n, h)
     e = Planche("Etoffe", 1.5)
-    for n, h in (("corde1", 0.122), ("corde2", 0.122), ("corde3", 0.122), ("filin1", 0.042), ("indigo1", 0.250), ("ivoire1", 0.250), ("garance1", 0.170), ("jute1", 0.120), ("filet1", 0.100), ("cuir1", 0.050)):
+    for n, h in (("corde1", 0.122), ("corde2", 0.080), ("corde3", 0.080), ("toron1", 0.080), ("filin1", 0.042), ("indigo1", 0.250), ("ivoire1", 0.250), ("garance1", 0.170), ("jute1", 0.120), ("filet1", 0.100), ("cuir1", 0.050)):
         e.bande(n, h)
     for n, l, h in (("bout_corde1", 0.05, 0.05), ("bout_corde2", 0.05, 0.05), ("broderie1", 1.30, 0.030)):
         e.piece(n, l, h)
@@ -62,7 +62,7 @@ def planches() -> dict:
     return {p.nom: p for p in (b, m, e, t, w)}
 
 
-FERMES = {"bloc1", "bloc2", "fut1", "jonc_c1", "jonc_f1", "corde1", "corde2", "corde3", "filin1", "jute1", "filet1"}   # zones qui font un tour complet
+FERMES = {"bloc1", "bloc2", "fut1", "jonc_c1", "jonc_f1", "corde1", "corde2", "corde3", "toron1", "filin1", "jute1", "filet1"}   # zones qui font un tour complet
 
 
 def peintre(nom):
@@ -90,7 +90,8 @@ def peintre(nom):
         "frise_c1": (M.frise, 57, {}), "frise_c2": (M.frise, 58, dict(dessin="godrons")), "medaillon_c1": (M.medaillon, 59, {}),
         "plaque_c1": (M.plaque, 60, dict(lignes=(("Rendez au quai", 0.026, 0.046, 0.022), ("ce que la marée", 0.026, 0.080, 0.022), ("vous a prêté.", 0.026, 0.114, 0.022)))),
         "frise_b1": (B.face, 157, dict(coeur=0.7, gris=0.45, noeuds=2, peinture=(0.022, 0.034, 0.070), ecaille=0.16, taille_main=0.15, motif=B.frise_marees)), "sel1": (P.sel, 158, {}), "frise_p1": (P.calcaire, 159, dict(ton=0.96, taille=0.25, use=0.35, trous=0.3, fissure=0.0, sculpte=P.frise_vagues)),
-        "corde1": (E.corde, 61, dict(tours=11, gris=0.15)), "corde2": (E.corde, 62, dict(tours=11, gris=0.62, vert=0.30, ton=0.88)), "corde3": (E.corde, 63, dict(tours=11, gris=0.2, goudron=0.80)),
+        "corde1": (E.corde, 61, dict(tours=11, gris=0.15)), "corde2": (E.corde, 62, dict(tours=17, gris=0.62, vert=0.30, ton=0.88)), "corde3": (E.corde, 63, dict(tours=17, gris=0.2, goudron=0.80)),
+        "toron1": (E.toron, 161, {}),
         "bout_corde1": (E.bout, 143, {}), "bout_corde2": (E.bout, 155, dict(ton=0.30)), "broderie1": (E.broderie, 156, {}), "filin1": (E.corde, 64, dict(tours=30, torons=3, brins=4, gris=0.35)),
         "indigo1": (E.toile, 65, dict(couleur=E.INDIGO, couture=True)), "ivoire1": (E.toile, 66, dict(couleur=E.IVOIRE, couture=True, sel=0.1, sale=0.42)),
         "garance1": (E.toile, 67, dict(couleur=E.GARANCE, couture=True)), "jute1": (E.toile, 68, dict(couleur=E.JUTE, fil=0.0030, sel=0.15, sale=0.45, plis=0.6)),
@@ -146,6 +147,12 @@ def peint(planche: str, zone: str, taille: int):
     return x, y, bc, no, orm, rel
 
 
+def _un_fil():
+    """Chaque ouvrier peint sur un seul fil : ils sont déjà un par cœur."""
+    import numba
+    numba.set_num_threads(1)
+
+
 def produit(sortie: Path, taille: int, noms=None, coeurs=None, zones=None):
     """Peint les planches demandées en parallèle et écrit Couleur, Normale (DirectX) et ORM en PNG.
 
@@ -166,8 +173,7 @@ def produit(sortie: Path, taille: int, noms=None, coeurs=None, zones=None):
             toiles[p] = [cv2.cvtColor(a, cv2.COLOR_BGRA2RGBA), b[..., ::-1].copy(), c[..., ::-1].copy(), np.load(r) if r.exists() else np.zeros((taille, taille), np.float16)]
         else:
             toiles[p] = [np.zeros((taille, taille, 4), np.uint8), np.full((taille, taille, 3), (128, 128, 255), np.uint8), np.full((taille, taille, 3), (255, 200, 0), np.uint8), np.zeros((taille, taille), np.float16)]
-    os.environ.setdefault("NUMBA_NUM_THREADS", "1")
-    with ProcessPoolExecutor(coeurs or os.cpu_count()) as ex:
+    with ProcessPoolExecutor(coeurs or os.cpu_count(), initializer=_un_fil) as ex:
         for (p, z), (x, y, *im) in zip(taches, ex.map(peint, *zip(*[(a, b, taille) for a, b in taches]))):
             for cible, a in zip(toiles[p], im):
                 h, l = min(a.shape[0], taille - y), min(a.shape[1], taille - x)

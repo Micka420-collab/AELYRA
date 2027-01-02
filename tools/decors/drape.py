@@ -157,6 +157,21 @@ def tombe(P, tenus=None, longueurs=None, volumes=(), pas=500, dt=0.008, vent=(0,
     return r.reshape(nl, nc, 3)
 
 
+def maille(P, aretes, longueurs, tenus=None, volumes=(), pas=600, dt=0.008, vent=(0, 0, 0), amorti=0.985, epais=0.003, frott=0.5, g=-9.81, raideur=0.0):
+    """Laisse tomber un réseau de fils quelconque, comme un filet de pêche : `P` (n, 3), `aretes` (k, 2)."""
+    a = np.asarray(aretes, np.int64)
+    w = np.ones(len(P))
+    if tenus is not None:
+        w[np.asarray(tenus).reshape(-1)] = 0.0
+    L = np.broadcast_to(np.asarray(longueurs, float), len(a)).copy()
+    col = np.array(list(volumes) or [plan(-1e6)], float)
+    r = _boucle(np.asarray(P, float).copy(), w, a[:, 0], a[:, 1], L, np.zeros(len(a), np.int64), col, pas, dt, g, np.asarray(vent, float), amorti, epais, frott,
+                np.array([raideur, 0.0, 0.0]), 0.0, 1, len(P), False)
+    if not np.isfinite(r).all():
+        raise ArithmeticError("le filet a divergé")
+    return r
+
+
 # ------------------------------------------------------------------------------------------------ sacs pleins
 
 @njit(cache=True)

@@ -7,7 +7,7 @@ from .bruits import Toile, lisse, mele
 from .peinture import coul, creux, flou, saillie
 from .planche import Champs, bord_de
 
-CORDE_S, CORDE_C, SILLON = coul(0.115, 0.074, 0.036), coul(0.330, 0.235, 0.128), coul(0.040, 0.025, 0.013)
+CORDE_S, CORDE_C, SILLON = coul(0.150, 0.091, 0.049), coul(0.430, 0.292, 0.176), coul(0.052, 0.031, 0.018)      # accordées à la corde de l'image du ponton
 INDIGO, IVOIRE, GARANCE = coul(0.034, 0.053, 0.086), coul(0.420, 0.342, 0.232), coul(0.205, 0.026, 0.020)
 JUTE, CRASSE = coul(0.215, 0.146, 0.076), coul(0.016, 0.013, 0.010)
 CUIR_S, CUIR_C = coul(0.040, 0.018, 0.009), coul(0.125, 0.058, 0.028)
@@ -62,6 +62,36 @@ def corde(t: Toile, graine: int, tours: int, torons=4, brins=6, ton=1.0, gris=0.
         c = mele(c, CORDE_C * 1.35 * (1 - 0.8 * goudron), 0.40 * poil * dome)
         relief += 0.00014 * poil * dome
     return Champs(relief, c * ton, np.clip(rug, 0.3, 0.98), 0.0, 1.0, np.minimum(o, 1 - 0.55 * ombre))
+
+
+def toron(t: Toile, graine: int, tours=7, brins=13, ton=1.0) -> Champs:
+    """Peau d'un seul toron, pour les gros cordages dont les torons sont modelés : des fils de chanvre presque en long.
+
+    Chaque fil a son teint et sa grosseur, quelques-uns sont cassés et se relèvent, et la peau est lustrée par plaques.
+    """
+    u, v = t.x / t.l, t.y / t.h
+    p = brins * (v - u * tours) + 0.34 * t.fbm((0.16, 0.05), 3, 1) + 0.10 * t.fbm((0.030, 0.012), 2, 2)
+    num = np.floor(p) % brins
+    s = (p - np.floor(p)) * 2 - 1
+    ident = np.sin(12.9898 * num + 4.1) * 43758.5453
+    ident = (ident - np.floor(ident)).astype(np.float32)
+    fil = np.sqrt(np.clip(1 - (s / (0.90 + 0.10 * ident)) ** 2, 0, 1))
+    brin = t.fbm((0.016, 0.0007), 3, 3, 0.6, y=t.y - t.x * tours * t.h / t.l)        # la fibre, dans le sens du fil
+    fin = t.fbm((0.0060, 0.0005), 2, 4, 0.6, y=t.y - t.x * (tours * t.h / t.l + 0.35))  # torsion du fil sur lui-même
+    use = lisse(t.fbm((0.11, 0.05), 4, 5), 0.10, 0.55)
+    relief = 0.00095 * fil * (0.75 + 0.5 * ident) * (1 - 0.35 * use) + 0.00016 * brin + 0.00010 * fin
+    o = creux(relief, t.densite, (0.0008, 0.0022, 0.0050), True)
+    c = mele(CORDE_S, CORDE_C, np.clip(0.36 + 0.26 * fil + 0.34 * brin + 0.16 * fin + 0.44 * (ident - 0.5), 0, 1))
+    c = c * (1 + 0.22 * t.fbm((0.30, 0.10), 3, 6))[..., None]
+    c = mele(c, coul(0.300, 0.262, 0.208) * (0.76 + 0.34 * fil)[..., None], 0.55 * lisse(t.fbm((0.26, 0.08), 4, 7), 0.35, 0.95))     # grisé par le sel
+    c = mele(c, coul(0.085, 0.052, 0.030), 0.45 * lisse(t.fbm((0.20, 0.07), 4, 8), 0.45, 1.0))                                       # mains, goudron, vase
+    c = mele(c, coul(0.500, 0.375, 0.240), 0.38 * use * fil)
+    c = c * (1 - 0.62 * np.clip(0.9 * (1 - o) + 0.45 * (1 - fil), 0, 1))[..., None]
+    for k, (a, b) in enumerate((((0.016, 0.010), 0.55), ((0.020, 0.008), -0.35), ((0.012, 0.014), 1.3))):
+        poil = lisse(np.abs(t.fbm(a, 2, 9 + 20 * k, y=t.y + b * 0.3 * t.x)), 0.018, 0.004) * lisse(t.fbm(0.022, 2, 10 + 20 * k), 0.10, 0.28)
+        c = mele(c, CORDE_C * 1.35, 0.45 * poil)
+        relief += 0.00022 * poil
+    return Champs(relief, c * ton, np.clip(0.92 - 0.10 * use * fil, 0.3, 0.98), 0.0, 1.0, o)
 
 
 def bout(t: Toile, graine: int, torons=4, ton=1.0) -> Champs:

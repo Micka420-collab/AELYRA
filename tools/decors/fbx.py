@@ -116,6 +116,7 @@ def relit(chemin) -> dict:
 
     Lit le FBX binaire avec le lecteur de Blender, applique les matrices des noeuds, les axes et les unités, puis passe au
     repère gaucher de l'éditeur : Y change de signe. L'UV rendue a déjà son V retourné, comme à l'import."""
+    import bpy  # noqa: F401  (rend le lecteur FBX de Blender visible)
     from io_scene_fbx import parse_fbx
     racine, version = parse_fbx.parse(str(chemin))
     reglages = {}

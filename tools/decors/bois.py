@@ -11,15 +11,21 @@ from .bruits import Toile, lisse, mele
 from .peinture import coul, creux, fentes, flou, saillie
 from .planche import Champs, bord_de, bord_piece
 
-CLAIR, SOMBRE = coul(0.158, 0.086, 0.043), coul(0.044, 0.021, 0.011)
-GRIS, NOEUD = coul(0.178, 0.150, 0.122), coul(0.026, 0.012, 0.007)
-VIF, CRASSE = coul(0.290, 0.182, 0.102), coul(0.011, 0.009, 0.007)
+CLAIR, SOMBRE = coul(0.116, 0.061, 0.031), coul(0.034, 0.016, 0.009)
+GRIS, NOEUD = coul(0.100, 0.071, 0.050), coul(0.021, 0.010, 0.006)
+VIF, CRASSE = coul(0.225, 0.134, 0.073), coul(0.010, 0.008, 0.006)
 
 
 def _cernes(phase):
     """Profil d'un cerne : le bois tendre du printemps monte vers le bois dur de l'été, puis retombe d'un coup."""
     f = phase - np.floor(phase)
     return lisse(f, 0.25, 0.88) * (1.0 - lisse(f, 0.93, 1.0))
+
+
+def _pores(t: Toile, y=None):
+    """Les petits vaisseaux du chêne : des traits noirs de quelques millimètres, couchés dans le fil, par nappes."""
+    n = t.fbm((0.022, 0.0012), 2, 24, 0.6, y=y)
+    return lisse(n + 0.30 * t.fbm((0.30, 0.020), 3, 25, y=y), 0.24, 0.62)
 
 
 def face(t: Toile, graine: int, ton=1.0, gris=0.5, use=0.6, noeuds=3, coeur=0.4, n_fentes=26, teinte=None, peinture=None, ecaille=0.45, taille_main=0.5, motif=()) -> Champs:
@@ -56,6 +62,8 @@ def face(t: Toile, graine: int, ton=1.0, gris=0.5, use=0.6, noeuds=3, coeur=0.4,
         f1, f2, ident = t.cellules((0.13, 0.060), 31, 0.85, x=x + 0.004 * fibre)
         relief += flou(taille_main * 0.0030 * np.minimum(f1, 0.75) ** 2, 0.0022 * t.densite)
     relief += 0.0008 * t.fbm((0.5, 0.09), 2, 23)
+    pores = _pores(t)
+    relief -= 0.00016 * pores
     m_f = fentes(relief, t, n_fentes, graine + 5)
     bord = bord_de(t)
     ebreche = lisse(0.0042 + 0.0050 * t.fbm((0.05, 0.02), 4, 41) - bord, 0.0, 0.0035) * use
@@ -68,13 +76,14 @@ def face(t: Toile, graine: int, ton=1.0, gris=0.5, use=0.6, noeuds=3, coeur=0.4,
     c = mele(c, NOEUD * (0.7 + 0.9 * _cernes(phase_n))[..., None], 0.80 * masque_n)
     c = mele(c, NOEUD * 0.6, 0.75 * bord_n)
     chaud = t.fbm((0.7, 0.13), 3, 51)
-    c = c * mele(coul(1.10, 1.0, 0.88), coul(0.90, 0.99, 1.16), lisse(chaud, -0.45, 0.45)) * (1 + 0.24 * t.fbm((0.42, 0.07), 3, 52))[..., None]
+    c = c * mele(coul(1.05, 1.0, 0.94), coul(0.95, 1.0, 1.06), lisse(chaud, -0.45, 0.45)) * (1 + 0.24 * t.fbm((0.42, 0.07), 3, 52))[..., None]
+    c = c * (1 - 0.42 * pores * (1 - 0.6 * dur))[..., None]
     if teinte is not None:
         c = c * np.asarray(teinte, np.float32)
     rug = 0.74 - 0.10 * dur + 0.07 * fil
     lave = lisse(t.fbm((0.65, 0.085), 4, 61) + 0.42 * fibre + 0.22 * dur, 0.42 - 0.95 * gris, 0.95 - 0.75 * gris) * min(1.0, 0.35 + gris)
-    c = mele(c, GRIS * (0.80 + 0.26 * fil + 0.20 * (1 - dur))[..., None], 0.86 * lave)
-    rug = mele(rug, 0.90, lave)
+    c = mele(c, GRIS * (0.80 + 0.26 * fil + 0.20 * (1 - dur))[..., None], 0.80 * lave)
+    rug = mele(rug, 0.88, lave)
     if peinture is not None:
         p = np.asarray(peinture, np.float32)
         tient = lisse(t.fbm((0.21, 0.040), 5, 71) - 0.34 * fibre - 0.9 * m_f - 1.1 * ebreche + 0.55 - 1.15 * ecaille + 0.10 * (1 - dur), -0.03, 0.05)
@@ -119,11 +128,13 @@ def fut(t: Toile, graine: int, ton=1.0, gris=0.6, algue=0.0, n_fentes=60) -> Cha
     m_f = fentes(relief, t, n_fentes, graine + 5, (0.12, 1.5), (0.0005, 0.0024), (0.002, 0.010), 0.012, h)
     o = creux(relief, t.densite, (0.0015, 0.006, 0.018), True)
     haut = saillie(relief, t.densite, 0.004, True)
-    c = mele(CLAIR * 0.92, SOMBRE * 1.15, np.clip(0.45 - 0.55 * veine + 0.22 * fil, 0, 1))
+    c = mele(CLAIR * 0.92, SOMBRE * 1.15, np.clip(0.50 - 0.36 * veine + 0.34 * fil, 0, 1))
     c = mele(c, NOEUD, 0.75 * masque_n)
-    c = c * (1 + 0.22 * t.fbm((0.5, 0.12), 3, 21))[..., None]
+    pores = _pores(t, yy)
+    relief = relief - 0.00018 * pores
+    c = c * (1 + 0.22 * t.fbm((0.5, 0.12), 3, 21))[..., None] * (1 - 0.40 * pores)[..., None]
     lave = lisse(t.fbm((0.7, 0.14), 4, 22) + 0.5 * veine, 0.40 - 0.95 * gris, 0.95 - 0.75 * gris) * min(1.0, 0.35 + gris)
-    c = mele(c, GRIS * (0.84 + 0.30 * fil)[..., None], 0.88 * lave)
+    c = mele(c, GRIS * (0.84 + 0.42 * fil)[..., None] * (1 - 0.30 * pores)[..., None], 0.80 * lave)
     c = mele(c, VIF, 0.24 * haut)
     rug = mele(0.78 + 0.05 * fil, 0.92, lave)
     if algue:

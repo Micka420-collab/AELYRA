@@ -28,6 +28,7 @@ SEUIL = 0.33                             # opacité au-dessus de laquelle une to
 # emplacement de matière : (planche peinte, matière maîtresse). Une corde n'a ni trou ni vent : opaque, elle coûte bien moins.
 EMPLACEMENTS = {"Bois": ("Bois", "Plein"), "Metal": ("Metal", "Plein"), "Terre": ("Terre", "Plein"), "Cordage": ("Etoffe", "Cordage"),
                 "Etoffe": ("Etoffe", "Souple"), "Filet": ("Etoffe", "Ajoure"), "Vivant": ("Vivant", "Ajoure")}
+TOILES = ("indigo1", "ivoire1", "garance1", "jute1", "broderie1")      # ce que la lumière traverse ; une corde, même au vent, reste opaque
 OPAQUES = ("Bois", "Metal", "Terre", "Cordage")
 AMPLITUDE_VENT = 0.20                    # mètres parcourus par un point tout à fait souple, par vent plein
 
@@ -40,12 +41,12 @@ def emplacements(m: Maille) -> np.ndarray:
     e = m.m == MATIERES.index("Etoffe")
     if e.any():
         pl = planches()["Etoffe"]
-        z = pl.zones["filet1"]
         y = ((1 - m.uv[m.t].mean(1)[:, 1]) * pl.cote) % pl.cote
+        dans = lambda n: (y > pl.zones[n].y - 0.004) & (y < pl.zones[n].y + pl.zones[n].h + 0.004)
         bouge = np.zeros(int(m.p.max()) + 1, bool)
         bouge[m.p[(m.c[m.t][:, :, VENT] > 0).any(1)]] = True            # toute la pièce suit le vent, ou aucun triangle
-        r[e & bouge[m.p]] = noms.index("Etoffe")
-        r[e & (y > z.y) & (y < z.y + z.h)] = noms.index("Filet")
+        r[e & bouge[m.p] & np.any([dans(n) for n in TOILES], axis=0)] = noms.index("Etoffe")
+        r[e & dans("filet1")] = noms.index("Filet")
     return r
 
 
@@ -170,6 +171,7 @@ def mire() -> bytes:
     """Neuf marches dont tout est connu : l'import la relit avant tout le reste, et refuse d'aller plus loin si l'échelle,
     les axes, la seconde texture ou la collision ne sont pas ceux attendus. Marche k : x = 0,1 k, y = -0,03 k, teinte = k / 8,
     arête à 2 k centimètres."""
+    from .matieres import planches
     v, c, t = [], [], []
     for i, x in enumerate(np.linspace(0, 1, 9)):
         k = 4 * i
@@ -179,7 +181,8 @@ def mire() -> bytes:
         c += [ligne] * 4
         t += [(k, k + 1, k + 2), (k, k + 2, k + 3)]
     v = np.array(v)
-    m = Maille(v, np.tile([0.0, -1, 0], (len(v), 1)), v[:, [0, 2]], np.array(c), np.array(t), np.zeros(len(t), int), np.zeros(len(t), int))
+    uv = planches()["Bois"].uv("large1", v[:, 0], 0.05 + v[:, 2])      # au milieu d'une seule bande : une seule classe d'usure
+    m = Maille(v, np.tile([0.0, -1, 0], (len(v), 1)), uv, np.array(c), np.array(t), np.zeros(len(t), int), np.zeros(len(t), int))
     coins = np.array([(x, y, z) for x in (0, 0.89) for y in (-0.24, 0) for z in (0, 0.09)])
     return glb("SM_Decor_Mire", m, [coins])
 

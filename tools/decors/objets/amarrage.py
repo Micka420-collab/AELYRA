@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 from ..catalogue import Produit, c_barre, c_boite, c_cylindre, objet
-from ..formes import courbe, joint, unit
+from ..formes import AO, courbe, joint, unit
 from ..pieces import galbe, nervure_section, rond
 
 
@@ -76,15 +76,18 @@ def pieu(A, v):
 
 @objet("glene", "Glène de cordage", "cordages", "Cordage rangé : dit qu'un équipage travaille ici.",
        ("trois torons d'agave de mer, blonds, grisés par le sel", "le bout libre part toujours vers la mer", "lovée dans le sens où marche la bête"),
-       ("spirale à plat, couronne jetée et écheveau pendu, gardées", "rouleau de cordage neuf sur touret, écartée pour ce lot"), ("plate", "tas", "goudronnee", "pendue"), 3400, 0.0)
+       ("spirale à plat, couronne jetée et écheveau pendu, gardées", "rouleau de cordage neuf sur touret, écartée pour ce lot"), ("plate", "tas", "goudronnee", "pendue"), 24000, 0.0)
 def glene(A, v):
     if v == "plate":
-        m = A.glene_plate(0.045, 7.4, 0.0165, "Etoffe:corde1", 7, 0.55, 22)
-        return Produit(m, [c_cylindre(0, 0, 0, 0.27, 0.035)])
+        m = A.glene_plate(0.050, 5.4, 0.0205, cotes=5, queue=0.55, segments=26)
+        return Produit(m, [c_cylindre(0, 0, 0, 0.27, 0.042)])
     if v in ("tas", "goudronnee"):
-        z = "Etoffe:corde1" if v == "tas" else "Etoffe:corde3"
-        m = A.glene_tas(0.27 if v == "tas" else 0.23, 10, 0.017, z, 7, 18)
-        return Produit(m, [c_cylindre(0, 0, 0, 0.30, float(m.v[:, 2].max()))])
+        r = 0.0215 if v == "tas" else 0.0185
+        p = A.couronne(0.29 if v == "tas" else 0.25, 7.3 if v == "tas" else 8.2, r)
+        m = A.cable(p, r, cotes=5, pas=0.85, bouts=("net", "effiloche"), teinte=0.6 if v == "tas" else 0.0)
+        if v == "goudronnee":                                       # chanvre passé au goudron : brun noir, il ne boit plus l'eau
+            m = m.masque(AO, 0.30)
+        return Produit(m, [c_cylindre(0, 0, 0, 0.32, float(np.quantile(m.v[:, 2], 0.98)))])
     r = [A.crochet(0.13, 0.0065).deplace(0, -0.012, 0.055), A.echeveau(0.52, 0.22, 6, 0.0125, "Etoffe:corde1", 6, 3)]
     return Produit(joint(r), [c_boite(0, -0.03, -0.52, 0.24, 0.09, 0.55)], pendu=True)
 

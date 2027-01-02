@@ -74,7 +74,7 @@ def fer(t: Toile, relief, graine: int, rouille=0.45, poli=0.4, bord=None) -> Cha
     relief = relief - rel_r - 0.00022 * piq + 0.00006 * grain
     o, haut = creux(relief, t.densite, ferme_v=t.ferme_v), saillie(relief, t.densite, 0.0035, t.ferme_v)
     n = t.fbm((0.11, 0.05), 4, 62)
-    c = mele(FER_S, FER_C, np.clip(0.45 + 0.6 * n + 0.15 * grain, 0, 1))
+    c = mele(FER_S, FER_C, np.clip(0.38 + 0.5 * n + 0.15 * grain, 0, 1))
     rug, metal = 0.50 + 0.05 * grain, np.full_like(o, 0.88)
     base = 0.26 * t.fbm((0.15, 0.07), 5, 63, 0.6) + 0.30 * t.fbm(0.016, 4, 68) + 1.15 * (1 - o) - 0.5 * haut + 0.25 * piq
     if bord is not None:
@@ -111,8 +111,9 @@ def jonc(t: Toile, graine: int, sorte="cuivre", usure=0.6) -> Champs:
 
 def tole(t: Toile, graine: int, sorte="cuivre", usure=0.45) -> Champs:
     """Plaque battue, pour les capuchons, les vasques et les plaques de fixation."""
-    relief = martele(t, 0.030, 0.0014, graine) + 0.0008 * t.fbm(0.16, 3, 5)
-    return (cuivre if sorte == "cuivre" else fer)(t, relief, graine, 0.55 if sorte == "cuivre" else 0.42, usure)
+    if sorte != "cuivre":                                            # plaque de forge, presque plane, huilée : la rouille vient des années (`usure`), pas de la planche
+        return fer(t, martele(t, 0.034, 0.0006, graine) + 0.0006 * t.fbm(0.16, 3, 5), graine, 0.12, usure)
+    return cuivre(t, martele(t, 0.030, 0.0014, graine) + 0.0008 * t.fbm(0.16, 3, 5), graine, 0.55, usure)
 
 
 def noirci(t: Toile, graine: int, usure=0.55) -> Champs:

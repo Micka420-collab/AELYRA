@@ -288,7 +288,7 @@ class Artisan(Atelier):
             a, b = (xy - bas).T if not sens else (xy - bas)[:, ::-1].T
             la, lb = w if not sens else w[::-1]
             if z.file:
-                f = min(max(z.h / lb, 0.6), 1.6)
+                f = min(z.h / lb, 1.6)                    # jamais plus large que la bande : sinon le fil se tasse au bord
                 dv = max(0.0, z.h - lb * f)
                 return pl.uv(z.nom, u0[s] + a * f, np.clip(z.h - (b * f + v0[s] * dv), 0, z.h))
             return pl.uv(z.nom, a / la * z.l, (1 - b / lb) * z.h)
@@ -431,6 +431,75 @@ class Artisan(Atelier):
             return self.tube(p, r, zone, max(cotes, 12), ferme=ferme, bouts=bouts, bosse=0.075, torsion=11, teinte=teinte)
         return self.tube(p, r, zone, cotes, ferme=ferme, bouts=bouts, teinte=teinte)
 
+    def cable(self, pts, r=0.026, zone="Etoffe:toron1", torons=3, cotes=7, pas=0.56, bouts=("net", "effiloche"), tour=4.5, teinte=None) -> Maille:
+        """Gros cordage à torons modelés : chaque toron a sa propre forme, et le creux entre eux est un vrai creux.
+
+        `tour` : longueur d'un tour de toron, en rayons ; `bouts` : « net », « effiloche » ou None pour chaque extrémité.
+        """
+        p = np.asarray(pts, float)
+        d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+        x = np.linspace(0, d[-1], max(6, round(d[-1] / (pas * r)) + 1))
+        p = np.stack([np.interp(x, d, p[:, k]) for k in range(3)], 1)
+        D, H, T, s = reperes(p)
+        pl, z, mat = self.zone(zone)
+        teinte = self.u(0.25, 0.8) if teinte is None else teinte
+        phase = self.u(0, 6.28)
+        rs, ec = 0.525 * r, 0.485 * r
+        tours = max(1, round(2 * math.pi * rs / z.h))                                    # bandes de texture autour d'un toron
+        k = max(3, round(cotes / tours))
+        r_ = []
+        for i in range(torons):
+            b = phase + 2 * math.pi * (i / torons + s / (tour * r))
+            e = np.cos(b)[:, None] * D + np.sin(b)[:, None] * H
+            q = p + ec * e
+            t = unit(np.gradient(q, axis=0))
+            n = unit(e - np.einsum("ij,ij->i", e, t)[:, None] * t)
+            m = np.cross(t, n)
+            long = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]) * z.h / (2 * math.pi * rs / tours)
+            u0 = self.u(0, z.l)
+            for j in range(tours):
+                a = 2 * math.pi * (j + np.linspace(0, 1, k + 1)) / tours + math.pi / k
+                N = np.cos(a)[None, :, None] * n[:, None] + np.sin(a)[None, :, None] * m[:, None]
+                P = q[:, None] + rs * N
+                uv = pl.uv(z.nom, np.broadcast_to((u0 + long)[:, None], P.shape[:2]), np.broadcast_to(np.linspace(0, 1, k + 1)[None] * z.h, P.shape[:2]))
+                tr = grille(len(p), k + 1)
+                g = np.cross(P.reshape(-1, 3)[tr[:, 1]] - P.reshape(-1, 3)[tr[:, 0]], P.reshape(-1, 3)[tr[:, 2]] - P.reshape(-1, 3)[tr[:, 0]])
+                if (g * N.reshape(-1, 3)[tr].sum(1)).sum() < 0:
+                    tr = tr[:, ::-1]
+                r_.append(Maille(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), masques(P.shape[0] * P.shape[1], teinte), tr, np.full(len(tr), mat), np.zeros(len(tr), int)))
+        corps = joint(r_, False)
+        r_ = [nettoie(corps)]
+        for fin, o, sg, j in ((bouts[0], p[0], -1, 0), (bouts[1], p[-1], 1, -1)):
+            if fin:
+                r_.append(self._fin_cable(o, sg * T[j], D[j], H[j], r, rs, ec, [phase + 2 * math.pi * (i / torons + s[j] / (tour * r)) for i in range(torons)], fin == "effiloche", teinte))
+        return joint(r_, False)
+
+    def _fin_cable(self, o, t, d, h, r, rs, ec, angles, effiloche, teinte) -> Maille:
+        """Bout d'un gros cordage : une surliure de ficelle, puis les torons coupés net, ou leurs fils qui s'ouvrent."""
+        r_ = [self.surliure(o - 0.9 * r * t, t, 1.035 * r, 1.5 * r, segments=14, teinte=teinte)]
+        for b in angles:
+            e = math.cos(b) * d + math.sin(b) * h
+            q = o + ec * e
+            if not effiloche:
+                r_.append(self.disque(rs * 1.02, "Etoffe:bout_corde1", 9, bombe=0.30 * rs, rangs=[0.0, 0.7, 1.0], teinte=teinte).pose(np.column_stack([*self._plan(t), t, q])))
+                continue
+            for k in range(6):                                                           # les fils se séparent, sèchent et se tordent
+                a = self.u(0, 6.28)
+                w = math.cos(a) * d + math.sin(a) * h
+                x = q + rs * self.u(0.1, 0.75) * w
+                l = r * self.u(2.2, 4.6)
+                v = unit(t + 0.38 * e + 0.45 * w * self.u(0.2, 1.0))
+                c = np.array([x - 0.4 * r * t, x + 0.25 * l * t, x + 0.25 * l * t + 0.40 * l * v, x + 0.25 * l * t + 0.72 * l * v + 0.10 * l * np.array([self.u(-1, 1), self.u(-1, 1), self.u(-1.2, 0.3)])])
+                c = courbe(c, 0.22 * l)
+                r_.append(self.tube(c, 0.20 * rs * np.linspace(1.15, 0.30, len(c)), "Etoffe:toron1", 4, tour=0.35, teinte=min(1.0, teinte + 0.15)))
+        return joint(r_, False)
+
+    @staticmethod
+    def _plan(t):
+        """Deux directions perpendiculaires à `t`, dans le bon sens."""
+        a = unit(np.cross(t, [0.1, 0.2, 1.0] if abs(t[2]) < 0.9 else [1.0, 0.1, 0.0]))
+        return a, np.cross(t, a)
+
     def tours(self, z, R, r=0.012, n=4, ry=None, zone="Etoffe:corde1", cotes=6, segments=14, serre=1.03, pente=0.0, bout=0.18, sens=1) -> Maille:
         """Tours de corde serrés autour d'un montant, le bout glissé dessous puis pendant."""
         k = int(n * segments)
@@ -538,7 +607,22 @@ class Artisan(Atelier):
         t = unit(p[-1] - p[-2])
         o = unit(p[-1] * [1, 1, 0])
         fin = courbe([p[-1], p[-1] + 0.35 * queue * t + 0.03 * queue * o, p[-1] + 0.70 * queue * t + 0.30 * queue * o, p[-1] + 0.85 * queue * t + 0.62 * queue * o], 0.035)
-        return self.tube(np.concatenate([p, fin[1:]]), r, zone, cotes, bouts=True, haut=(0, 0, 1))
+        return self.cable(np.concatenate([p, fin[1:]]), r, cotes=cotes, pas=0.85, bouts=("net", "effiloche"))
+
+    def couronne(self, R, n, r, queue=0.42) -> np.ndarray:
+        """Cordage jeté en couronne sur le pont : des lits qui vont vers le centre puis en reviennent, chacun un peu de travers."""
+        a = np.linspace(0, 2 * math.pi * n, int(46 * n))
+        w, ph = a / (2 * math.pi), self.r.uniform(0, 6.28, 6)
+        m = max(1, int(0.40 * R / (2.06 * r)))
+        lit = w / m
+        rr = R - (1 - np.abs(lit % 2 - 1)) * m * 2.06 * r
+        rr = rr * (1 + 0.020 * np.sin(2.37 * a + ph[0]) + 0.012 * np.sin(3.9 * a + ph[1]))
+        d = 0.11 * R * np.clip(lit - 0.9, 0, 1.6)
+        p = np.column_stack([d * np.cos(1.9 * lit + ph[2]) + rr * np.cos(a + ph[3]), d * np.sin(1.9 * lit + ph[2]) + 0.97 * rr * np.sin(a + ph[3]), np.full(len(a), r)])
+        f, t = p[-1], unit(p[-1] - p[-3])
+        o = unit(f * [1, 1, 0])
+        p = courbe(np.vstack([p[::4], [f, f + 0.22 * queue * t + 0.10 * queue * o, f + 0.50 * queue * t + 0.45 * queue * o, f + 0.62 * queue * t + 0.85 * queue * o]]), 1.0 * r)
+        return empile(p, r, int(0.3 * R / r), max(10, int(0.5 * R / r)))
 
     def glene_tas(self, R=0.26, n=11, r=0.016, zone="Etoffe:corde1", cotes=7, segments=18, hauteur=None) -> Maille:
         """Cordage jeté en couronne : des boucles inégales qui se chevauchent."""
@@ -627,7 +711,7 @@ class Artisan(Atelier):
 
     # ---------------------------------------------------------------------------------------- lanterne
 
-    def lanterne(self, h=0.36, R=0.105, cotes=6, anneau=True, allumee=True) -> Maille:
+    def lanterne(self, h=0.36, R=0.105, cotes=6, anneau=True, allumee=True, pied=False) -> Maille:
         """Lanterne de sève : cage de fer noirci, toit à pans creusés comme une vague, une vraie flamme derrière la corne.
 
         Les vitres ne montrent que leur face du dedans : celle qui est devant l'œil disparaît, et l'on voit la flamme, sa
@@ -686,11 +770,17 @@ class Artisan(Atelier):
         for z0, q, s in ((zb, prof(0.0), -1), (zh, prof(1.0), 1)):
             r.append(anneaux([(0.80 * q, z0 - 0.004 * h), (1.045 * q, z0 - 0.004 * h * s - 0.004 * h), (1.075 * q, z0 + 0.008 * h * s), (1.045 * q, z0 + 0.022 * h * s)][::s], fer) if s > 0 else anneaux([(1.045 * q, z0 - 0.026 * h), (1.085 * q, z0 - 0.014 * h), (1.050 * q, z0 + 0.002 * h), (0.80 * q, z0 + 0.004 * h)], fer))
             r.append(anneaux([(1.062 * q, z0 + 0.024 * h * s - (0.030 * h if s < 0 else 0)), (1.062 * q, z0 + 0.024 * h * s + (0.030 * h if s > 0 else 0))], "Metal:frise_c2", 0.0))
-        # cul-de-lampe en trois degrés, une goutte de cuivre qui pend
+        # cul-de-lampe en trois degrés et sa goutte de cuivre, ou pied en doucine quand elle se pose sur un pilier
         q, z0 = prof(0.0), zb - 0.054 * h
-        r.append(anneaux([(0.12 * R, z0 - 0.072 * h), (0.34 * R, z0 - 0.058 * h), (0.52 * R, z0 - 0.036 * h), (0.88 * q, z0 - 0.018 * h), (1.10 * q, z0 - 0.008 * h), (1.10 * q, z0 + 0.002 * h)], fer))
+        if pied:
+            c = courbe([(0.66 * q, 0, z0 - 0.088 * h), (0.68 * q, 0, z0 - 0.066 * h), (0.88 * q, 0, z0 - 0.044 * h), (1.06 * q, 0, z0 - 0.022 * h), (1.13 * q, 0, z0 - 0.006 * h), (1.10 * q, 0, z0 + 0.002 * h)], 0.012 * h)
+            r.append(anneaux([(x, z) for x, _, z in c] + [(0.94 * q, z0 + 0.005 * h)], fer))
+            r.append(anneaux([(0.98 * q, z0 - 0.124 * h), (1.00 * q, z0 - 0.120 * h), (1.00 * q, z0 - 0.100 * h), (0.97 * q, z0 - 0.095 * h), (0.60 * q, z0 - 0.088 * h)], fer))
+        else:
+            r.append(anneaux([(0.12 * R, z0 - 0.072 * h), (0.34 * R, z0 - 0.058 * h), (0.52 * R, z0 - 0.036 * h), (0.88 * q, z0 - 0.018 * h), (1.10 * q, z0 - 0.008 * h), (1.10 * q, z0 + 0.002 * h), (0.94 * q, z0 + 0.005 * h)], fer))
         zg = z0 - 0.070 * h
-        r.append(self.tour([(0.0, zg - 0.040 * h), (0.050 * R, zg - 0.034 * h), (0.105 * R, zg - 0.020 * h), (0.075 * R, zg - 0.006 * h), (0.055 * R, zg + 0.002 * h), (0.150 * R, zg + 0.010 * h)], "Metal:tole_c1", 10, v=(0.1, 0.5)))
+        if not pied:
+            r.append(self.tour([(0.0, zg - 0.040 * h), (0.050 * R, zg - 0.034 * h), (0.105 * R, zg - 0.020 * h), (0.075 * R, zg - 0.006 * h), (0.055 * R, zg + 0.002 * h), (0.150 * R, zg + 0.010 * h)], "Metal:tole_c1", 10, v=(0.1, 0.5)))
         # toit : six pans creusés, une arête de cuivre sur chacun, relevée en bec de vague
         z1 = zh + 0.052 * h
         toit = [(1.02 * R, z1 - 0.004 * h), (1.250 * R, z1 - 0.012 * h), (1.268 * R, z1 + 0.004 * h), (0.990 * R, z1 + 0.044 * h), (0.700 * R, z1 + 0.098 * h), (0.460 * R, z1 + 0.160 * h), (0.330 * R, z1 + 0.212 * h)]
@@ -708,7 +798,11 @@ class Artisan(Atelier):
         for k in range(cotes):
             m = unit(np.array([*(coin[k] + coin[(k + 1) % cotes]), 0.0]))
             r.append(self.trou(m * 0.350 * R * math.cos(math.pi / cotes) * 1.004 + [0, 0, z2 + 0.014 * h], m, 0.052 * R))
-        r.append(self.tour([(0.090 * R, z2 + 0.080 * h), (0.120 * R, z2 + 0.090 * h), (0.075 * R, z2 + 0.102 * h), (0.0, z2 + 0.106 * h)], "Metal:tole_c1", 9, v=(0.1, 0.4)))
+        if pied:                                                     # un bouton de bronze, poli par la main de l'allumeur
+            b = np.linspace(-0.9, math.pi / 2, 9)
+            r.append(self.tour([(0.090 * R, z2 + 0.080 * h), *[(0.165 * R * math.cos(x), z2 + 0.128 * h + 0.165 * R * math.sin(x)) for x in b]], fer, 16, v=(0.1, 0.7)))
+        else:
+            r.append(self.tour([(0.090 * R, z2 + 0.080 * h), (0.120 * R, z2 + 0.090 * h), (0.075 * R, z2 + 0.102 * h), (0.0, z2 + 0.106 * h)], "Metal:tole_c1", 9, v=(0.1, 0.4)))
         # la porte de l'allumeur : deux gonds et un loquet
         k = int(self.r.integers(cotes))
         for j, xs in ((k, (0.22, 0.60)), ((k + 1) % cotes, (0.44,))):
@@ -720,11 +814,13 @@ class Artisan(Atelier):
                     r.append(self.tube([o - [0, 0, 0.026 * h], o + [0, 0, 0.026 * h]], 0.0010 + 0.030 * R, "Metal:jonc_c1", 6, bouts=0.6, haut=e, tour=0.3))
                 else:
                     r.append(self.tube(courbe([o - 0.20 * R * t, o + 0.02 * R * e, o + 0.13 * R * t + [0, 0, 0.004 * h], o + 0.16 * R * t - [0, 0, 0.022 * h]], 0.05 * R), 0.0008 + 0.013 * R, "Metal:jonc_c1", 5, bouts=True, haut=(0, 0, 1), tour=0.3))
+        r.append(self.tour([(0.84 * prof(0.0), zb + 0.0035 * h), (0.0, zb + 0.0035 * h)], fer, 12, v=(0.1, 0.6)))                 # le fond de la cage
         # dedans : une coupelle, la chandelle d'ambre qui a coulé, la flamme
-        r.append(self.tour([(0.0, zb + 0.010 * h), (0.46 * R, zb + 0.010 * h), (0.52 * R, zb + 0.026 * h), (0.47 * R, zb + 0.024 * h), (0.40 * R, zb + 0.015 * h)], "Metal:tole_c1", 12, v=(0.1, 0.5)))
+        r.append(self.tour([(0.0, zb + 0.005 * h), (0.40 * R, zb + 0.005 * h), (0.46 * R, zb + 0.010 * h), (0.52 * R, zb + 0.026 * h), (0.47 * R, zb + 0.024 * h), (0.40 * R, zb + 0.015 * h)], "Metal:tole_c1", 26, v=(0.1, 0.5)))
         hc = 0.125 * h
         ph = self.r.uniform(0, 6.28, 2)
-        c = self.tour([(0.33 * R, zb + 0.012 * h), (0.295 * R, zb + 0.030 * h), (0.270 * R, zb + 0.6 * hc), (0.275 * R, zb + hc), (0.225 * R, zb + hc + 0.006 * h), (0.12 * R, zb + hc - 0.006 * h), (0.0, zb + hc - 0.008 * h)], "Terre:cire1", 14, v=(0.0, 0.95))
+        c = [(0.33 * R, zb + 0.012 * h), (0.295 * R, zb + 0.030 * h), (0.270 * R, zb + 0.6 * hc), (0.275 * R, zb + hc), (0.225 * R, zb + hc + 0.006 * h), (0.12 * R, zb + hc - 0.006 * h), (0.0, zb + hc - 0.008 * h)]
+        c = self.tour(c, "Terre:lueur1" if allumee else "Terre:cire1", 22, v=(0.06, 0.50) if allumee else (0.0, 0.95))       # allumée, la cire luit : rousse au pied, claire près de la mèche
         r.append(c.deforme(lambda p: np.column_stack([p[:, :2] * (1 + 0.075 * np.sin(5 * np.arctan2(p[:, 1], p[:, 0]) + ph[0]) + 0.05 * np.sin(9 * np.arctan2(p[:, 1], p[:, 0]) + ph[1]))[:, None], p[:, 2]])))
         r.append(self.tube([(0, 0, zb + hc - 0.010 * h), (0.010 * R, 0, zb + hc + 0.022 * h)], 0.020 * R, fer, 5, bouts=True))
         if allumee:
@@ -737,13 +833,33 @@ class Artisan(Atelier):
         """Une flamme qui penche : cœur pâle en bas, pointe rousse, et elle suit le vent."""
         ph = self.u(0, 6.28)
         p = [(0.0, 0.0), (0.20, 0.030), (0.38, 0.110), (0.50, 0.235), (0.47, 0.375), (0.36, 0.530), (0.235, 0.690), (0.12, 0.850), (0.045, 0.955), (0.0, 1.0)]
-        m = self.tour([(q * l, z * h) for q, z in p], "Terre:flamme1", 10, v=(1.0, 0.0), angle=60)
+        c = courbe([(q * l, 0.0, z * h) for q, z in p], 0.045 * h)
+        m = self.tour([(max(q, 0.0), z) for q, _, z in c], "Terre:flamme1", 18, v=(1.0, 0.0), angle=60)
         def penche(q):
             z = np.maximum(q[:, 2] / h, 0)
             t = 0.9 * z + ph
             d = 0.16 * l * z ** 1.6
             return np.column_stack([q[:, 0] * (1 + 0.10 * np.sin(2 * np.arctan2(q[:, 1], q[:, 0]) + ph)) + d * np.sin(2.4 * z + ph), q[:, 1] + d * np.cos(2.0 * z + ph), q[:, 2]])
         return m.deforme(penche).masque(VENT, 0.0)
+
+
+def empile(p, r, depuis, portee=14) -> np.ndarray:
+    """Un cordage jeté au sol : chaque point se pose sur ce qui est déjà là, sans jamais le traverser."""
+    p = p.copy()
+    k = len(p)
+    for i in range(depuis, k):
+        j = np.arange(0, max(0, i - portee))
+        d = np.hypot(*(p[j, :2] - p[i, :2]).T)
+        pres = d < 1.94 * r
+        z = r
+        if pres.any():
+            z = max(z, float((p[j[pres], 2] + np.sqrt(np.clip((1.94 * r) ** 2 - d[pres] ** 2, 0, None))).max()))
+        p[i, 2] = z
+    n = np.array([0.07, 0.24, 0.38, 0.24, 0.07])
+    for _ in range(3):                                                                                  # une grosse corde ne fait pas de marche
+        x = np.convolve(np.pad(p[:, 2], 2, mode="edge"), n, mode="valid")
+        p[depuis + 2:, 2] = np.maximum(x[depuis + 2:], r)
+    return p
 
 
 def section_elliptique(rx, ry=None, n=16):

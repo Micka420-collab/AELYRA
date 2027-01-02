@@ -157,6 +157,7 @@ def module(dossier_saved=".", carte="/Game/Orea/L_Quai.L_Quai"):
     """Un faux éditeur neuf : ses assets, ses acteurs, son journal et ses pannes provoquées (`m.pannes`)."""
     m = types.ModuleType("unreal")
     m.assets, m.acteurs, m.journal, m.pannes, m.liens, m.cvars = {}, [], [], {}, [], {"Interchange.FeatureFlags.Import.FBX": 1}
+    m.lecteur = lambda f: json.loads(Path(f).read_text(encoding="utf-8"))           # essai_envoi.py le remplace par la lecture du vrai FBX
     for c in (*NOEUDS.values(), MeshNaniteSettings, MeshBuildSettings, StaticMesh, StaticMeshSocket, StaticMeshActor, KBoxElem, VertexInstanceID, Rotator, LinearColor, Material,
               MaterialParameterCollection, CollectionScalarParameter, CollectionVectorParameter, FbxImportUI, base.Texture2D, base.MaterialInstanceConstant, base.AssetImportTask, base.CustomInput):
         setattr(m, c.__name__, c)
@@ -173,7 +174,7 @@ def module(dossier_saved=".", carte="/Game/Orea/L_Quai.L_Quai"):
     def lit(f):
         assert os.path.isfile(f), f
         assert m.cvars["Interchange.FeatureFlags.Import.FBX"] == 0, "Interchange recalculerait les normales"
-        return json.loads(Path(f).read_text(encoding="utf-8"))
+        return m.lecteur(f)
 
     def importe(taches):
         for t in taches:

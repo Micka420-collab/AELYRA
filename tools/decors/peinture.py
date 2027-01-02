@@ -81,7 +81,7 @@ def _fentes(relief, masque, x0, y0, longueur, demi, prof, derive, phase, l, h0, 
                         masque[j, i] = m
 
 
-def fentes(relief, t, n, graine, longueur=(0.08, 0.7), demi=(0.0003, 0.0013), prof=(0.001, 0.006), derive=0.006, haut=None):
+def fentes(relief, t, n, graine, longueur=(0.08, 0.7), demi=(0.0003, 0.0013), prof=(0.001, 0.006), derive=0.006, haut=None, onde=(0.0004, 0.0022)):
     """Fentes de séchage : longues, fines, qui suivent le fil. Modifie le relief et rend leur masque."""
     r = np.random.default_rng(graine)
     masque = np.zeros_like(relief)
@@ -91,7 +91,7 @@ def fentes(relief, t, n, graine, longueur=(0.08, 0.7), demi=(0.0003, 0.0013), pr
     lo = longueur[0] + (longueur[1] - longueur[0]) * f
     haut = t.largeur if haut is None else haut
     _fentes(relief, masque, r.random(n) * t.l, r.random(n) * haut, lo, demi[0] + (demi[1] - demi[0]) * f * r.uniform(0.5, 1, n),
-            prof[0] + (prof[1] - prof[0]) * f, r.uniform(-derive, derive, n), r.random(n), t.l, float(t.y[0, 0]) - 0.5 / t.densite, t.densite, r.uniform(0.0004, 0.0022, n))
+            prof[0] + (prof[1] - prof[0]) * f, r.uniform(-derive, derive, n), r.random(n), t.l, float(t.y[0, 0]) - 0.5 / t.densite, t.densite, r.uniform(*onde, n))
     return masque
 
 
