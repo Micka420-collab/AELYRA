@@ -4,11 +4,15 @@
   "responsable": "Créer les scènes animées du jeu",
   "etat": "En développement",
   "visible": true,
-  "ailleurs": "pas encore sur GitHub",
+  "branche": "claude/project-thread-q4ghck",
   "annonce": [
-    "Arrivée à Oréa : plans de deux minutes accordés avec la musique et la foule."
+    "Arrivée à Oréa : 61 rôles, des caméras accrochées aux acteurs, des plans de deux minutes accordés avec la musique et la foule."
   ],
   "suite": [
     "Finir les plans de l'arrivée, puis la jouer dans Unreal."
+  ],
+  "dossiers": [
+    "tools/scenes",
+    "design/scenes"
   ]
 }

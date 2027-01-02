@@ -5,17 +5,20 @@
   "etat": "En développement",
   "visible": true,
   "limites": [
-    "La PR 43 porte la version 05 ; la version 06, plus récente, n'est que sur le poste de développement, sans collision ni niveaux de détail."
+    "Jamais vue dans Unreal : les images existantes sont des rendus Blender.",
+    "Environ 2,7 millions de triangles, prévus pour Nanite ; aucune version allégée."
   ],
-  "branche": "astra/maison-sauge",
+  "branche": "claude/project-thread-2n31o7",
   "annonce": [
-    "Version 07 en construction, pierre par pierre, avec des meubles que l'on déplace."
+    "Version 07 : deux toits croisés en ardoises, un intérieur meublé où l'on circule, et 112 pièces mobiles."
   ],
   "suite": [
-    "Finir la version 07 : collisions, niveaux de détail, passages de 90 cm.",
-    "L'essayer dans Unreal sur une carte à part, puis publier la pull request."
+    "Faire relire la PR 57.",
+    "L'essayer dans Unreal sur une carte à part.",
+    "Dire ce que devient la PR 43, version 05 de la même maison."
   ],
   "dossiers": [
+    "tools/orea_01/sauge07",
     "tools/orea_01/sauge"
   ]
 }

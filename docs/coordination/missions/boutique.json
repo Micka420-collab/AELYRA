@@ -5,15 +5,14 @@
   "etat": "En développement",
   "visible": false,
   "limites": [
-    "La PR 33 est en conflit avec main sur une ligne d'index.",
-    "Deux défauts relevés par la relecture restent à corriger."
+    "Rien n'est branché au jeu, ni à un vrai paiement."
   ],
   "branche": "claude/project-thread-3x9qk8",
   "annonce": [
-    "Gamme, règles et modèle du serveur ; la boutique reste fermée."
+    "Gamme, règles et modèle du serveur. L'or des reventes n'achète que de l'apparence et du décor, comme Micka l'a choisi le 2 janvier 2027. La boutique reste fermée."
   ],
   "suite": [
-    "Réunir la PR 33 avec main, corriger les deux défauts, la faire relire."
+    "Faire relire la PR 33, une fois réunie avec main."
   ],
   "dossiers": [
     "tools/shop",

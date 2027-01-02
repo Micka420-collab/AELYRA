@@ -1,38 +1,38 @@
 {
- "date": "2027-01-02T01:01:53Z",
- "main": "5e22857bc707",
+ "date": "2027-01-02T01:28:29Z",
+ "main": "632c211de259",
  "controles": {
   "Asset Library": {
    "resultat": "success",
-   "essais": 131,
+   "essais": 139,
    "sautes": 3,
-   "commit": "5e22857bc707",
-   "date": "2027-01-02T00:52:58Z",
-   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53225725624"
+   "commit": "089d3c6a154d",
+   "date": "2027-01-02T01:16:03Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53228228139"
   },
   "Combat validation": {
    "resultat": "success",
    "essais": 95,
    "sautes": 0,
-   "commit": "5e22857bc707",
-   "date": "2027-01-02T00:52:58Z",
-   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53225725625"
+   "commit": "089d3c6a154d",
+   "date": "2027-01-02T01:16:03Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53228228100"
   },
   "Data validation v0.3": {
    "resultat": "success",
    "essais": 0,
    "sautes": 0,
-   "commit": "5e22857bc707",
-   "date": "2027-01-02T00:52:58Z",
-   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53225725581"
+   "commit": "089d3c6a154d",
+   "date": "2027-01-02T01:16:03Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53228228138"
   },
   "Design validation": {
    "resultat": "success",
    "essais": 0,
    "sautes": 0,
-   "commit": "5e22857bc707",
-   "date": "2027-01-02T00:52:58Z",
-   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53225725661"
+   "commit": "089d3c6a154d",
+   "date": "2027-01-02T01:16:03Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53228228072"
   },
   "Effets d'attaque": {
    "resultat": "success",
@@ -46,17 +46,17 @@
    "resultat": "success",
    "essais": 307,
    "sautes": 0,
-   "commit": "5e22857bc707",
-   "date": "2027-01-02T00:52:58Z",
-   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53225725640"
+   "commit": "089d3c6a154d",
+   "date": "2027-01-02T01:16:03Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53228228157"
   },
   "Interface validation": {
    "resultat": "success",
    "essais": 52,
    "sautes": 0,
-   "commit": "5e22857bc707",
-   "date": "2027-01-02T00:52:58Z",
-   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53225725636"
+   "commit": "089d3c6a154d",
+   "date": "2027-01-02T01:16:03Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53228228114"
   },
   "Oréa tests": {
    "resultat": "success",
@@ -74,89 +74,112 @@
    "date": "2027-01-01T23:39:42Z",
    "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53217614319"
   },
+  "Proxmox": {
+   "resultat": "success",
+   "essais": 42,
+   "sautes": 0,
+   "commit": "089d3c6a154d",
+   "date": "2027-01-02T01:16:03Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53228228102"
+  },
   "Readme validation": {
    "resultat": "success",
    "essais": 36,
    "sautes": 0,
-   "commit": "5e22857bc707",
-   "date": "2027-01-02T00:52:58Z",
-   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53225725662"
+   "commit": "089d3c6a154d",
+   "date": "2027-01-02T01:16:03Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53228228192"
   },
   "Story validation": {
    "resultat": "success",
    "essais": 85,
    "sautes": 0,
-   "commit": "5e22857bc707",
-   "date": "2027-01-02T00:52:58Z",
-   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53225725721"
+   "commit": "089d3c6a154d",
+   "date": "2027-01-02T01:16:03Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53228228224"
   },
   "World validation": {
    "resultat": "success",
    "essais": 29,
    "sautes": 0,
-   "commit": "5e22857bc707",
-   "date": "2027-01-02T00:52:58Z",
-   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53225725848"
+   "commit": "089d3c6a154d",
+   "date": "2027-01-02T01:16:03Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53228228117"
   },
   "Zone validation": {
    "resultat": "success",
    "essais": 23,
    "sautes": 0,
-   "commit": "5e22857bc707",
-   "date": "2027-01-02T00:52:58Z",
-   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53225725602"
+   "commit": "089d3c6a154d",
+   "date": "2027-01-02T01:16:03Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53228228066"
   }
  },
  "branches": {
-  "astra/maison-sauge": {
-   "commit": "22ed17bb3b45",
-   "avance": 19,
-   "retard": 10,
-   "pr": 43,
-   "fichiers": 13,
-   "controles": "38 sur 38",
-   "conflit": false
+  "claude/project-thread-0qk4m7": {
+   "commit": "7fb7815e2964",
+   "avance": 10,
+   "retard": 52
   },
   "claude/project-thread-1hddvp": {
-   "commit": "56f0ece30bd1",
-   "avance": 2,
-   "retard": 3,
+   "commit": "791bb4e734b0",
+   "avance": 3,
+   "retard": 52,
    "pr": 51,
    "fichiers": 17,
-   "controles": "36 sur 36",
+   "controles": "37 sur 37",
+   "conflit": false
+  },
+  "claude/project-thread-2n31o7": {
+   "commit": "b4e5e4af6ff0",
+   "avance": 10,
+   "retard": 42,
+   "pr": 57,
+   "fichiers": 45,
+   "controles": "3 sur 46",
    "conflit": false
   },
   "claude/project-thread-3x9qk8": {
-   "commit": "d8becde07adc",
-   "avance": 12,
-   "retard": 17,
+   "commit": "485fe283d9c1",
+   "avance": 16,
+   "retard": 49,
    "pr": 33,
-   "fichiers": 27,
-   "controles": "38 sur 38",
+   "fichiers": 29,
+   "controles": "40 sur 42",
    "conflit": false
   },
   "claude/project-thread-apgghx": {
-   "commit": "778e44170fa0",
-   "avance": 44,
-   "retard": 3,
+   "commit": "72a86858365d",
+   "avance": 46,
+   "retard": 52,
    "pr": 48,
    "fichiers": 153,
-   "controles": "53 sur 54",
+   "controles": "49 sur 49",
    "conflit": false
+  },
+  "claude/project-thread-awm1ke": {
+   "commit": "ba2638dc6d9b",
+   "avance": 1,
+   "retard": 49
   },
   "claude/project-thread-b6iare": {
    "commit": "80f520b4f208",
    "avance": 7,
-   "retard": 3,
+   "retard": 52,
    "pr": 44,
    "fichiers": 19,
    "controles": "38 sur 38",
    "conflit": false
   },
+  "claude/project-thread-gi132r": {
+   "commit": "f5b72b59093b",
+   "avance": 5,
+   "retard": 52
+  },
   "claude/project-thread-goaarm": {
    "commit": "b3b1d7f3c6b5",
    "avance": 24,
-   "retard": 3,
+   "retard": 52,
    "pr": 53,
    "fichiers": 82,
    "controles": "42 sur 42",
@@ -165,7 +188,7 @@
   "claude/project-thread-igtw1k": {
    "commit": "6d80841f2662",
    "avance": 1,
-   "retard": 3,
+   "retard": 52,
    "pr": 45,
    "fichiers": 34,
    "controles": "45 sur 45",
@@ -174,30 +197,35 @@
   "claude/project-thread-jv8hfz": {
    "commit": "f729ba29e6b3",
    "avance": 10,
-   "retard": 3,
+   "retard": 52,
    "pr": 49,
    "fichiers": 35,
    "controles": "40 sur 40",
    "conflit": false
   },
-  "claude/project-thread-n0m73q": {
-   "commit": "e9144bd8f369",
-   "avance": 3,
-   "retard": 3
-  },
-  "claude/project-thread-o29y2j": {
-   "commit": "59b02306c1b0",
-   "avance": 41,
-   "retard": 3,
-   "pr": 37,
-   "fichiers": 123,
-   "controles": "42 sur 42",
+  "claude/project-thread-kehcsz": {
+   "commit": "ac192d0972e7",
+   "avance": 6,
+   "retard": 42,
+   "pr": 56,
+   "fichiers": 57,
+   "controles": "27 sur 42",
    "conflit": false
+  },
+  "claude/project-thread-n0m73q": {
+   "commit": "adda64f8b4cf",
+   "avance": 5,
+   "retard": 52
+  },
+  "claude/project-thread-ovqntp": {
+   "commit": "231a74069c06",
+   "avance": 2,
+   "retard": 52
   },
   "claude/project-thread-pb0ml1": {
    "commit": "0f43245a3e58",
    "avance": 33,
-   "retard": 3,
+   "retard": 52,
    "pr": 31,
    "fichiers": 32,
    "controles": "38 sur 38",
@@ -206,39 +234,67 @@
   "claude/project-thread-pkxqmx": {
    "commit": "1a8552bbeb29",
    "avance": 8,
-   "retard": 10,
+   "retard": 59,
    "pr": 42,
    "fichiers": 48,
    "controles": "36 sur 36",
    "conflit": false
   },
+  "claude/project-thread-q4ghck": {
+   "commit": "784c7ab70086",
+   "avance": 4,
+   "retard": 52
+  },
+  "claude/project-thread-qz1jjy": {
+   "commit": "fffe38ea60eb",
+   "avance": 14,
+   "retard": 52
+  },
   "claude/project-thread-rq1nfz": {
-   "commit": "b7bb22270634",
-   "avance": 6,
-   "retard": 3,
-   "pr": 41,
-   "fichiers": 40,
-   "controles": "38 sur 39",
+   "commit": "bd45b27eb6c6",
+   "avance": 1,
+   "retard": 42,
+   "pr": 55,
+   "fichiers": 1,
+   "controles": "40 sur 40",
+   "conflit": false
+  },
+  "claude/project-thread-s09ixt": {
+   "commit": "9d38b396362c",
+   "avance": 10,
+   "retard": 49,
+   "pr": 54,
+   "fichiers": 62,
+   "controles": "19 sur 41",
+   "conflit": false
+  },
+  "claude/project-thread-st1nqj": {
+   "commit": "430d4bf572cb",
+   "avance": 13,
+   "retard": 49,
+   "pr": 58,
+   "fichiers": 76,
+   "controles": "0 sur 41",
    "conflit": false
   },
   "claude/project-thread-wdyibi": {
-   "commit": "54bc2829b90b",
-   "avance": 22,
-   "retard": 3
+   "commit": "c2a66d75fc53",
+   "avance": 24,
+   "retard": 52
   },
   "claude/project-thread-whth43": {
-   "commit": "ea25fc983946",
-   "avance": 6,
-   "retard": 3,
+   "commit": "520539e04e2a",
+   "avance": 7,
+   "retard": 52,
    "pr": 46,
-   "fichiers": 25,
-   "controles": "40 sur 40",
+   "fichiers": 39,
+   "controles": "41 sur 42",
    "conflit": false
   },
   "claude/project-thread-wtxjiy": {
    "commit": "374d17b0ad42",
    "avance": 6,
-   "retard": 3,
+   "retard": 52,
    "pr": 52,
    "fichiers": 42,
    "controles": "38 sur 38",
@@ -246,6 +302,7 @@
   }
  },
  "sans_fiche": [
+  43,
   50
  ]
 }

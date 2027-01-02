@@ -4,7 +4,7 @@
   "responsable": "Bâtir les intérieurs des donjons",
   "etat": "En développement",
   "visible": true,
-  "ailleurs": "pas encore sur GitHub",
+  "branche": "claude/project-thread-0qk4m7",
   "annonce": [
     "27 pièces, 4 combats, entrée et salle du boss bâties ; parcours prouvé à pied."
   ],
@@ -12,5 +12,8 @@
     "Finir l'entrée et la salle du boss, et passer le contrôle des pièces qui se traversent.",
     "Programmer portes, leviers, ascenseurs et points de reprise en C++.",
     "Livrer la carte au fil Unreal, puis ouvrir la pull request."
+  ],
+  "dossiers": [
+    "tools/donjons"
   ]
 }

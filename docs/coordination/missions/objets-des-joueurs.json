@@ -4,12 +4,21 @@
   "responsable": "Dessiner potions, nourriture et objets",
   "etat": "En développement",
   "visible": true,
-  "ailleurs": "pas encore sur GitHub",
+  "limites": [
+    "Jamais vus dans Unreal : les images existantes sont des rendus Blender.",
+    "44 objets ont un morceau qui ne touche rien."
+  ],
+  "branche": "claude/project-thread-s09ixt",
   "annonce": [
-    "150 icônes, 29 armes sur 42, 3 outils, 4 objets de quête et 3 reliques."
+    "161 objets dessinés, 160 icônes, et la Lame de Suture finie."
   ],
   "suite": [
-    "Finir les armes, puis les onze armures et bottes.",
-    "Écrire l'import Unreal et ses essais, puis ouvrir la pull request."
+    "Faire relire la PR 54.",
+    "Refaire les 41 autres armes avec les nouvelles matières, puis les armures et les bottes."
+  ],
+  "dossiers": [
+    "tools/objets",
+    "design/objets",
+    "docs/production/OBJETS.md"
   ]
 }

@@ -4,11 +4,19 @@
   "responsable": "Créer les diamants pour objets rares",
   "etat": "En développement",
   "visible": false,
-  "ailleurs": "pas encore sur GitHub",
+  "limites": [
+    "Rien n'est dans Unreal ni dans le serveur multijoueur.",
+    "Aucun des quatorze objets n'est modélisé, et rien n'est en vente."
+  ],
+  "branche": "claude/project-thread-st1nqj",
   "annonce": [
-    "Plus de 8 000 donjons simulés pour régler ce qui se gagne en jouant."
+    "Quinze paroles à tenir devant un donjon et quatorze objets rares, purement esthétiques ; 166 essais, et une année simulée."
   ],
   "suite": [
-    "Coder la bourse et la vitrine par-dessus la PR 42, puis ouvrir la pull request."
+    "Faire relire la PR 58, une fois la PR 42 dans main."
+  ],
+  "dossiers": [
+    "tools/diamonds",
+    "tests/diamonds"
   ]
 }

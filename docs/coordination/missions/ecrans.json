@@ -18,12 +18,10 @@
     "Seuls le journal et l'inventaire reçoivent les données du jeu.",
     "Aucune vraie manette ni aucun téléphone n'ont servi aux essais."
   ],
-  "branche": "claude/project-thread-o29y2j",
   "annonce": [
-    "Ma demeure, réglages et 63 icônes ; les écrans ont compilé dans Unreal 5.9, sans y être affichés."
+    "Les écrans ont compilé dans Unreal 5.9, sans y être affichés."
   ],
   "suite": [
-    "Faire relire la PR 37.",
     "Afficher les écrans dans Unreal, et déposer le journal de l'essai dans le dépôt.",
     "Finir les icônes des ingrédients."
   ],

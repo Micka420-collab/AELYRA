@@ -4,11 +4,14 @@
   "responsable": "Créer le système de compétences",
   "etat": "En développement",
   "visible": false,
-  "ailleurs": "pas encore sur GitHub",
+  "branche": "claude/project-thread-qz1jjy",
   "annonce": [
-    "165 compétences et 30 arbres conseillés ; sans arbre, les 13 combats de référence ne changent pas."
+    "La Trame : 165 compétences et 30 arbres conseillés, branchée dans l'arène, l'inventaire, le serveur de zone et le plugin."
   ],
   "suite": [
-    "Finir les essais, porter les règles en C++, puis ouvrir la pull request."
+    "Ouvrir la pull request une fois la PR 42 dans main, puis la faire relire."
+  ],
+  "dossiers": [
+    "design/data/talents.json"
   ]
 }

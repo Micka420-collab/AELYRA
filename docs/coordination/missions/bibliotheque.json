@@ -14,12 +14,17 @@
     }
   ],
   "limites": [
-    "Rien n'est publié : aucun serveur n'a été contacté.",
+    "Rien n'est publié : le serveur est prêt, la bibliothèque y est encore vide.",
     "Les lots du quai, de feuillages et de façades n'ont pas encore été essayés dans Unreal.",
     "Les essais qui demandent Blender sont sautés sur GitHub."
   ],
+  "branche": "claude/project-thread-rq1nfz",
+  "annonce": [
+    "La sauvegarde de la machine des ressources a été restaurée et redémarrée dans une copie isolée."
+  ],
   "suite": [
-    "Publier sur le serveur une fois la PR 41 corrigée et relue."
+    "Faire relire la PR 55.",
+    "Ouvrir la liaison privée de l'équipe, puis publier les premiers lots."
   ],
   "dossiers": [
     "tools/asset_library",

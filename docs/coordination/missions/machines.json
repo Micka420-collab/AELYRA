@@ -2,14 +2,24 @@
   "mission": "Les machines du serveur",
   "priorite": 6,
   "responsable": "Constituer l'Asset Library AELYRA",
-  "etat": "En développement",
+  "etat": "Testé avec limitations",
   "visible": false,
-  "limites": [
-    "Rien n'est installé : les scripts n'ont été essayés que contre des doublures."
+  "preuves": [
+    {
+      "controle": "Proxmox"
+    }
   ],
-  "branche": "claude/project-thread-rq1nfz",
+  "limites": [
+    "Les essais automatiques se jouent contre un faux serveur.",
+    "La troisième machine, celle de la voix, attend son programme.",
+    "Aucun joueur n'y est encore venu."
+  ],
+  "annonce": [
+    "Deux machines sur trois sont créées sur le vrai serveur : les ressources et le jeu."
+  ],
   "suite": [
-    "Corriger les points de la relecture avant tout essai sur le vrai serveur."
+    "Mettre le serveur du jeu sur sa machine, puis mesurer la charge.",
+    "Installer la machine de la voix quand son programme sera dans main."
   ],
   "dossiers": [
     "deploy/proxmox",

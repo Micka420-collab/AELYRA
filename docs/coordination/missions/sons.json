@@ -4,11 +4,15 @@
   "responsable": "Télécharger les sons d'AELYRA",
   "etat": "En développement",
   "visible": true,
-  "ailleurs": "pas encore sur GitHub",
+  "branche": "claude/project-thread-awm1ke",
   "annonce": [
-    "99 effets d'attaque, 16 ambiances en boucle et 63 sons du port, avec la licence de chacun."
+    "885 vrais enregistrements, avec leur recette, leurs essais et leur provenance."
   ],
   "suite": [
+    "Ouvrir la pull request.",
     "Finir le ressac, le foyer et le gréement, puis l'interface et la forge."
+  ],
+  "dossiers": [
+    "tools/sons"
   ]
 }

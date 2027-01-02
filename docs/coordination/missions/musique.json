@@ -4,12 +4,21 @@
   "responsable": "Créer la musique et les ambiances",
   "etat": "En développement",
   "visible": true,
-  "ailleurs": "pas encore sur GitHub",
+  "limites": [
+    "Personne n'a écouté 28 des 30 musiques.",
+    "Rien ne joue encore dans Unreal : il manque le chef d'orchestre qui ouvre les couches selon la situation."
+  ],
+  "branche": "claude/project-thread-kehcsz",
   "annonce": [
-    "Thème principal, Sentiers d'Ambre en couches, musiques des Maillons d'Oréa, combat en forêt."
+    "30 musiques, dont l'arrivée à Oréa et le premier donjon, avec leur moteur, 57 essais et une fiche de licence par son."
   ],
   "suite": [
-    "Ouvrir une première pull request : code, essais et fiches de licence.",
-    "Composer l'arrivée sur le quai."
+    "Faire relire la PR 56.",
+    "Faire écouter l'arrivée à Oréa, puis jouer les couches dans Unreal."
+  ],
+  "dossiers": [
+    "tools/audio",
+    "tests/audio",
+    "design/audio"
   ]
 }

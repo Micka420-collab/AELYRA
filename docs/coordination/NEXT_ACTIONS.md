@@ -7,7 +7,8 @@ Dans chaque mission, la première action passe avant la suivante.
 ## Carte, environnement et photoréalisme
 
 **La bibliothèque des ressources et de leurs licences** (Constituer l'Asset Library AELYRA)
-- Publier sur le serveur une fois la PR 41 corrigée et relue.
+- Faire relire la PR 55.
+- Ouvrir la liaison privée de l'équipe, puis publier les premiers lots.
 
 **La carte d'Oréa, des terres et des Titans** (Agrandir la carte d'AELYRA)
 - Importer dans Unreal la peau du Titan, son sol et ses chutes, et déposer le journal de l'essai dans le dépôt.
@@ -15,15 +16,16 @@ Dans chaque mission, la première action passe avant la suivante.
 - Tracer sur la carte les boucles des meutes de nuit.
 
 **La Maison Sauge et le logement** (Perfectionner la Maison Sauge et le logement)
-- Finir la version 07 : collisions, niveaux de détail, passages de 90 cm.
-- L'essayer dans Unreal sur une carte à part, puis publier la pull request.
+- Faire relire la PR 57.
+- L'essayer dans Unreal sur une carte à part.
+- Dire ce que devient la PR 43, version 05 de la même maison.
 
 **Les objets, les plantes et les détails de la carte** (Dessiner les objets et détails de la carte)
 - Livrer un premier envoi au fil Unreal, l'érable et la lanterne d'abord.
-- Animer les plantes par le vent, puis ouvrir la pull request.
+- Ouvrir la pull request.
 
 **Le port vivant : mouvement, sons, météo et habitants** (Reprendre et finir le travail d'Astra)
-- Faire relire la PR 31.
+- Faire entrer la PR 31, relue, dans main.
 - Corriger la pluie et la brume, puis refaire les captures.
 - Déposer dans le dépôt le journal des essais joués dans Unreal.
 
@@ -61,7 +63,7 @@ Dans chaque mission, la première action passe avant la suivante.
 - Faire relire la PR 42 : donjons, première victoire, troc, mort et fusées de détresse.
 
 **Les compétences : la Trame** (Créer le système de compétences)
-- Finir les essais, porter les règles en C++, puis ouvrir la pull request.
+- Ouvrir la pull request une fois la PR 42 dans main, puis la faire relire.
 
 **Les effets, les gestes et les sons d'attaque** (Créer les effets et animations d'attaque)
 - Faire relire la PR 45.
@@ -76,7 +78,7 @@ Dans chaque mission, la première action passe avant la suivante.
 ## Histoire, scènes animées et monde vivant
 
 **Les habitants et la vie du quai** (Donner vie aux PNJ et au monde)
-- Écrire la foule et ses places hors du poste de développement, puis l'essayer et la mesurer dans Unreal.
+- Ouvrir la pull request, puis mesurer la foule dans Unreal.
 
 **L'histoire, les quêtes et les noms** (Écrire l'histoire et les quêtes d'AELYRA)
 - Réunir la PR 52 avec main une fois les PR 37 et 42 dedans, puis la faire relire.
@@ -84,8 +86,8 @@ Dans chaque mission, la première action passe avant la suivante.
 - Corriger les points de la relecture, avec un essai pour chacun.
 
 **La musique et les ambiances** (Créer la musique et les ambiances)
-- Ouvrir une première pull request : code, essais et fiches de licence.
-- Composer l'arrivée sur le quai.
+- Faire relire la PR 56.
+- Faire écouter l'arrivée à Oréa, puis jouer les couches dans Unreal.
 
 **La relecture de l'histoire et ses détails cachés** (Relire et sublimer l'histoire d'AELYRA)
 - Envoyer au fil de l'histoire les scènes à réécrire.
@@ -94,6 +96,7 @@ Dans chaque mission, la première action passe avant la suivante.
 - Finir les plans de l'arrivée, puis la jouer dans Unreal.
 
 **Les sons du jeu** (Télécharger les sons d'AELYRA)
+- Ouvrir la pull request.
 - Finir le ressac, le foyer et le gréement, puis l'interface et la forge.
 
 ## Donjons, monstres, objets et économie
@@ -107,17 +110,17 @@ Dans chaque mission, la première action passe avant la suivante.
 - Brancher les écrans et la version jouable.
 
 **La boutique d'apparences** (Créer la boutique de skins payants)
-- Réunir la PR 33 avec main, corriger les deux défauts, la faire relire.
+- Faire relire la PR 33, une fois réunie avec main.
 
 **Les diamants** (Créer les diamants pour objets rares)
-- Coder la bourse et la vitrine par-dessus la PR 42, puis ouvrir la pull request.
+- Faire relire la PR 58, une fois la PR 42 dans main.
 
 **L'élevage, les domaines, les guildes, la banque et le marché** (Concevoir combat, élevage et guildes)
 - Faire relire la PR 42.
 - Écrire les règles des quatre salles des Maillons d'Oréa.
 
 **Les monstres et les boss** (Modeler les monstres et les boss)
-- Faire relire la PR 49 : le crabe corrigé et la chaîne commune à tous les monstres.
+- Faire entrer la PR 49, relue, dans main.
 - Finir le Casque rouge, boss du premier donjon, et le livrer au fil Unreal.
 
 **Les monstres de la nuit** (Faire apparaître des monstres plus durs la nuit)
@@ -125,23 +128,23 @@ Dans chaque mission, la première action passe avant la suivante.
 - Donner aux meutes leurs boucles sur la carte d'Oréa, puis jouer une nuit entière.
 
 **Les potions, les plats, les armes et les armures** (Dessiner potions, nourriture et objets)
-- Finir les armes, puis les onze armures et bottes.
-- Écrire l'import Unreal et ses essais, puis ouvrir la pull request.
+- Faire relire la PR 54.
+- Refaire les 41 autres armes avec les nouvelles matières, puis les armures et les bottes.
 
 **Le premier donjon : Les Maillons d'Oréa** (Bâtir les intérieurs des donjons)
 - Finir l'entrée et la salle du boss, et passer le contrôle des pièces qui se traversent.
 - Programmer portes, leviers, ascenseurs et points de reprise en C++.
 - Livrer la carte au fil Unreal, puis ouvrir la pull request.
 
-## Multijoueur, écrans et infrastructure
+## Multijoueur, infrastructure et optimisation
 
 **Les écrans du jeu** (Créer les interfaces d'AELYRA)
-- Faire relire la PR 37.
 - Afficher les écrans dans Unreal, et déposer le journal de l'essai dans le dépôt.
 - Finir les icônes des ingrédients.
 
 **Les machines du serveur** (Constituer l'Asset Library AELYRA)
-- Corriger les points de la relecture avant tout essai sur le vrai serveur.
+- Mettre le serveur du jeu sur sa machine, puis mesurer la charge.
+- Installer la machine de la voix quand son programme sera dans main.
 
 **La page d'accueil du dépôt** (Refaire un README incroyable)
 - Montrer de vraies captures du quai photoréaliste dès qu'elles existent, et remettre les nombres à jour.

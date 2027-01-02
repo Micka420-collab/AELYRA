@@ -4,11 +4,16 @@
   "responsable": "Donner vie aux PNJ et au monde",
   "etat": "En développement",
   "visible": true,
-  "ailleurs": "pas encore sur GitHub",
+  "branche": "claude/project-thread-gi132r",
   "annonce": [
-    "25 à 35 habitants prévus sur le quai, et sept phases de foule accordées avec la première scène animée."
+    "Premier habitant complet et 39 gestes tirés de vrais mouvements ; 36 fiches d'habitants ; sept phases de foule accordées avec la première scène animée."
   ],
   "suite": [
-    "Écrire la foule et ses places hors du poste de développement, puis l'essayer et la mesurer dans Unreal."
+    "Ouvrir la pull request, puis mesurer la foule dans Unreal."
+  ],
+  "dossiers": [
+    "tools/habitants",
+    "tools/life",
+    "native/life"
   ]
 }

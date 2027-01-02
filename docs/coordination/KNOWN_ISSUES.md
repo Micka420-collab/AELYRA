@@ -7,7 +7,7 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 ## Carte, environnement et photoréalisme
 
 **La bibliothèque des ressources et de leurs licences** (Constituer l'Asset Library AELYRA)
-- Rien n'est publié : aucun serveur n'a été contacté.
+- Rien n'est publié : le serveur est prêt, la bibliothèque y est encore vide.
 - Les lots du quai, de feuillages et de façades n'ont pas encore été essayés dans Unreal.
 - Les essais qui demandent Blender sont sautés sur GitHub.
 
@@ -17,7 +17,8 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Il reste des creux dans le relief, jusqu'à 40 m.
 
 **La Maison Sauge et le logement** (Perfectionner la Maison Sauge et le logement)
-- La PR 43 porte la version 05 ; la version 06, plus récente, n'est que sur le poste de développement, sans collision ni niveaux de détail.
+- Jamais vue dans Unreal : les images existantes sont des rendus Blender.
+- Environ 2,7 millions de triangles, prévus pour Nanite ; aucune version allégée.
 
 **Le port vivant : mouvement, sons, météo et habitants** (Reprendre et finir le travail d'Astra)
 - Un pied glisse encore de 4,9 cm au pire appui ; marches, pentes, esquives et attaques en déplacement ne sont pas mesurées.
@@ -65,6 +66,10 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Des corrections demandées par la relecture du code restent à faire.
 - Le quai d'Unreal joue encore ses propres dialogues de prototype, pas ces quêtes.
 
+**La musique et les ambiances** (Créer la musique et les ambiances)
+- Personne n'a écouté 28 des 30 musiques.
+- Rien ne joue encore dans Unreal : il manque le chef d'orchestre qui ouvre les couches selon la situation.
+
 ## Donjons, monstres, objets et économie
 
 **L'artisanat et l'amélioration des armes** (Créer l'artisanat et l'amélioration d'armes)
@@ -72,8 +77,11 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Aucun écran n'est encore branché.
 
 **La boutique d'apparences** (Créer la boutique de skins payants)
-- La PR 33 est en conflit avec main sur une ligne d'index.
-- Deux défauts relevés par la relecture restent à corriger.
+- Rien n'est branché au jeu, ni à un vrai paiement.
+
+**Les diamants** (Créer les diamants pour objets rares)
+- Rien n'est dans Unreal ni dans le serveur multijoueur.
+- Aucun des quatorze objets n'est modélisé, et rien n'est en vente.
 
 **L'élevage, les domaines, les guildes, la banque et le marché** (Concevoir combat, élevage et guildes)
 - Modèle en mémoire, en Python : rien n'est branché dans Unreal ni sauvegardé.
@@ -87,7 +95,11 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Dureté réglée avec des joueurs artificiels, jamais avec de vraies personnes.
 - Aucune meute ne sort encore en jeu : la carte ne leur donne pas de chemin.
 
-## Multijoueur, écrans et infrastructure
+**Les potions, les plats, les armes et les armures** (Dessiner potions, nourriture et objets)
+- Jamais vus dans Unreal : les images existantes sont des rendus Blender.
+- 44 objets ont un morceau qui ne touche rien.
+
+## Multijoueur, infrastructure et optimisation
 
 **Les écrans du jeu** (Créer les interfaces d'AELYRA)
 - Aucun écran n'a encore été affiché dans Unreal.
@@ -95,7 +107,9 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Aucune vraie manette ni aucun téléphone n'ont servi aux essais.
 
 **Les machines du serveur** (Constituer l'Asset Library AELYRA)
-- Rien n'est installé : les scripts n'ont été essayés que contre des doublures.
+- Les essais automatiques se jouent contre un faux serveur.
+- La troisième machine, celle de la voix, attend son programme.
+- Aucun joueur n'y est encore venu.
 
 **La page d'accueil du dépôt** (Refaire un README incroyable)
 - L'outil d'origine du tableau de la cité reste à préciser.
