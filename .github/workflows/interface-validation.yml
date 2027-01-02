@@ -80,8 +80,8 @@ jobs:
       - name: Les compétences face au vrai serveur de zone
         run: |
           mkdir -p "$RUNNER_TEMP/trame"
-          ls native/combat/{combat,reference,talents}.cpp native/story/story.cpp native/zone/{craft,ledger,library,loot,realm,workshop}.cpp \
-             native/interface/{catalog,pieces,ui,loom}.cpp native/interface/host/loom_test.cpp \
+          { ls native/combat/{combat,reference,talents}.cpp native/story/story.cpp native/interface/{catalog,pieces,ui,loom}.cpp native/interface/host/loom_test.cpp
+            ls native/zone/*.cpp | grep -v -e _test -e bench; } \
             | xargs -P 4 -I{} sh -c 'g++ $FLAGS -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -c {} -o "$RUNNER_TEMP/trame/$(echo {} | tr / _).o"'
           g++ -fsanitize=address,undefined "$RUNNER_TEMP"/trame/*.o -o "$RUNNER_TEMP/loom_test"
           "$RUNNER_TEMP/loom_test" design/data design/interface/catalogue.json
