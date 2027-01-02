@@ -3,6 +3,7 @@
 #include "AelyraCharacter.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraData.h"
+#include "AelyraGameState.h"
 #include "AelyraHUD.h"
 #include "AelyraNative.h"
 #include "AelyraPlayerController.h"
@@ -76,6 +77,7 @@ AAelyraGameMode::AAelyraGameMode()
 	DefaultPawnClass = AAelyraCharacter::StaticClass();
 	PlayerControllerClass = AAelyraPlayerController::StaticClass();
 	HUDClass = AAelyraHUD::StaticClass();
+	GameStateClass = AAelyraGameState::StaticClass();
 	bPauseable = false;  // sinon n'importe quel joueur arrêterait le monde de tous
 }
 

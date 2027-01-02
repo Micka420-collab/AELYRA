@@ -5,6 +5,7 @@
 #include "AelyraCreature.h"
 #include "AelyraData.h"
 #include "AelyraFixture.h"
+#include "AelyraGameState.h"
 #include "AelyraInteractableComponent.h"
 #include "AelyraMovementComponent.h"
 #include "AelyraNative.h"
@@ -355,6 +356,8 @@ void UAelyraRealmSubsystem::Tick(float DeltaTime)
 	Push();
 	for (; Accumulator >= Step; Accumulator -= Step) Realm->step();
 	Offset = GetWorldRef().GetTimeSeconds() - Accumulator - Realm->now();
+	// La nuit du serveur et le ciel des joueurs lisent la même heure, même après un long chargement qui a fait perdre des pas à la zone.
+	if (const AAelyraGameState* State = AAelyraGameState::Get(this)) if (const double Utc = State->ServerUtc(); Utc > 0) Realm->epoch = Utc - Accumulator - Realm->now();
 	Play();
 	Mirror();
 	LastStepMs = (FPlatformTime::Seconds() - Start) * 1000;
