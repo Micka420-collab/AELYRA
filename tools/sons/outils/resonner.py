@@ -2,8 +2,9 @@
 
 Usage : python -I resonner.py <recette.json> <dossier_sortie> <catalogue.json>
 
-Ligne : nom, geste, duree_s, sortie_ms, echo_db, lieu {source, impact, nom, au besoin coupe_bas et raccourci}, et la prise sèche : source, debut, fin et les réglages de decouper.py.
+Ligne : nom, geste, duree_s, sortie_ms, echo_db, lieu {source, impact, nom, au besoin coupe_bas, raccourci, fond et droite}, et la prise sèche : source, debut, fin et les réglages de decouper.py.
 Une ligne sans prise sèche (« source » absente) écrit la réponse du lieu seule, pour un effet de convolution dans le moteur.
+fond « fin » : la prise commence sur le coup, le bruit de fond se mesure donc dans sa dernière demi-seconde. droite : une seconde prise du même lieu, pour la voie de droite.
 
 Principe : un coup bref enregistré dans une citerne contient tout son écho. On en tire la réponse du lieu :
 1. le timbre du coup est retiré (les 100 ms qui suivent deviennent plates, tiers d'octave par tiers d'octave) ;
@@ -34,16 +35,16 @@ def decroissance(E, fond, pas_s, debut=2):
     t = np.arange(debut, n) * pas_s; p, a = np.polyfit(t, L[debut:n], 1)
     return (a, min(p, -1e-3), n - debut)
 
-def reponse(x, k, duree_s, coupe_bas=90., raccourci=1., sr=SR):
-    """x : enregistrement (n, voies), k : échantillon du coup, avec au moins 0,6 s de calme avant lui.
+def reponse(x, k, duree_s, coupe_bas=90., raccourci=1., sr=SR, fond='avant'):
+    """x : enregistrement (n, voies), k : échantillon du coup, avec au moins 0,6 s de calme avant lui, ou après l'écho si fond vaut « fin ».
     raccourci : 0,5 divise par deux la durée de l'écho dans chaque bande, pour un lieu plus petit de même matière.
     Rend la réponse du lieu (n, voies), écho seul, d'énergie 1 par voie en moyenne, et la durée d'écho de chaque bande (s, pour 60 dB)."""
-    x = sosfiltfilt(butter(4, coupe_bas, 'highpass', fs=sr, output='sos'), x, axis=0); n = int(duree_s * sr); calme = x[max(0, k - sr):k - int(.05 * sr)]
-    assert len(calme) >= sr // 2, 'pas assez de calme avant le coup'
-    h = x[k:k + n]; h = np.pad(h, ((0, n - len(h)), (0, 0))); f, _, B = stft(calme, sr, nperseg=TAILLE, noverlap=TAILLE - PAS, axis=0, boundary=None, padded=False); fond = par_bandes((np.abs(B) ** 2).mean(axis=1), f).mean(axis=1)
+    x = sosfiltfilt(butter(4, coupe_bas, 'highpass', fs=sr, output='sos'), x, axis=0); n = int(duree_s * sr); calme = x[-int(.5 * sr):] if fond == 'fin' else x[max(0, k - sr):max(0, k - int(.05 * sr))]
+    assert len(calme) >= sr // 2 and (fond != 'fin' or len(x) - k >= sr), 'pas assez de calme avant le coup'
+    h = x[k:k + n]; h = np.pad(h, ((0, n - len(h)), (0, 0))); f, _, B = stft(calme, sr, nperseg=TAILLE, noverlap=TAILLE - PAS, axis=0, boundary=None, padded=False); bruit = par_bandes((np.abs(B) ** 2).mean(axis=1), f).mean(axis=1)
     _, _, H = stft(h, sr, nperseg=TAILLE, noverlap=TAILLE - PAS, axis=0); E = par_bandes((np.abs(H) ** 2).mean(axis=1), f); G = np.zeros_like(E); rt = {}; t = np.arange(E.shape[1]) * PAS / sr
     for i, b in enumerate(BANDES):
-        d = decroissance(E[i], fond[i], PAS / sr)
+        d = decroissance(E[i], bruit[i], PAS / sr)
         if d is None: continue                       # bande noyée dans le bruit : elle ne donne rien
         a, p, _ = d; rt[round(float(b))] = round(float(-60 / p * raccourci), 2); cible = 10 ** ((a + p * t) / 10)
         G[i] = np.sqrt(np.minimum(1., cible / (E[i] + 1e-20)) * 10 ** (p * t * (1 / raccourci - 1) / 10) / 10 ** ((a + p * .05) / 10))
@@ -57,11 +58,16 @@ def coup(x, sr=SR, autour=None):
     a, b = (0, len(x)) if autour is None else (max(0, autour - int(.06 * sr)), autour + int(.06 * sr)); m = np.abs(x[a:b]).max(axis=1); return a + int(np.flatnonzero(m > .2 * m.max())[0])
 
 _lieux = {}
+def mesurer(source, impact, l):
+    from boucler import passage
+    duree = l.get('duree_s', 9.); x, d, _ = passage(RACINE / source, impact, duree, marge=1.3); return reponse(x, coup(x, autour=d), duree, l.get('coupe_bas', 90.), l.get('raccourci', 1.), fond=l.get('fond', 'avant'))
+
 def lieu(l):
     c = json.dumps(l, sort_keys=True)
     if c not in _lieux:
-        from boucler import passage
-        x, d, _ = passage(RACINE / l['source'], l['impact'], l.get('duree_s', 9.), marge=1.3); _lieux[c] = reponse(x, coup(x, autour=d), l.get('duree_s', 9.), l.get('coupe_bas', 90.), l.get('raccourci', 1.))
+        h, rt = mesurer(l['source'], l['impact'], l)
+        if l.get('droite'): h = np.stack([h[:, 0], mesurer(*l['droite'], l)[0][:, 0]], axis=1)      # deux prises du même lieu : un vrai espace, pas un mono doublé
+        _lieux[c] = h, rt
     return _lieux[c]
 
 def resonner(sec, h, echo_db, n):

@@ -1,0 +1,675 @@
+[
+ {
+  "nom": "recit_premier_pas",
+  "geste": "Le premier pas : la vaisselle, les vitres, les cloches ; un coup sourd, des oiseaux, et la mer qui retombe",
+  "duree_s": 34.0,
+  "pistes": [
+   {
+    "son": "sons/port/S_Astra_Ressac_Ponton.wav",
+    "a": 0,
+    "fort": -44,
+    "place": 0.0,
+    "tenir": 34,
+    "monte": 1.5,
+    "baisse": 4
+   },
+   {
+    "son": "sons/histoire/ville_tinte_01.wav",
+    "a": 0.8,
+    "fort": -27,
+    "place": 0.0
+   },
+   {
+    "son": "musique/arrivee/pas/arrivee_pas_dorea_01.wav",
+    "a": 13.9,
+    "fort": -10,
+    "place": 0.0,
+    "d_apres": [
+     "sons/effets/grave_03.wav",
+     "sons/effets/grave_04.wav",
+     "sons/scenes/masse_gemit_01.wav",
+     "sons/scenes/masse_gemit_02.wav",
+     "sons/scenes/masse_gemit_06.wav"
+    ]
+   },
+   {
+    "son": "sons/histoire/vaisselle_tremble_02.wav",
+    "a": 14.3,
+    "fort": -31,
+    "place": -0.3
+   },
+   {
+    "son": "sons/histoire/nuee_envol_01.wav",
+    "a": 15.0,
+    "fort": -23,
+    "place": 0.0,
+    "monte": 0.5
+   },
+   {
+    "son": "sons/histoire/mer_retombe_01.wav",
+    "a": 17.4,
+    "fort": -23,
+    "place": 0.0
+   },
+   {
+    "son": "musique/arrivee/pas/arrivee_pas_dorea_02.wav",
+    "a": 21.9,
+    "fort": -13,
+    "place": 0.0,
+    "d_apres": [
+     "sons/effets/grave_03.wav",
+     "sons/effets/grave_04.wav",
+     "sons/scenes/masse_gemit_01.wav",
+     "sons/scenes/masse_gemit_02.wav",
+     "sons/scenes/masse_gemit_06.wav"
+    ]
+   }
+  ]
+ },
+ {
+  "nom": "recit_deux_titans",
+  "geste": "Deux Titans se cherchent : Oréa à gauche, Cindre à droite, une toux de la taille d’une ville, puis un seul souffle",
+  "duree_s": 54.0,
+  "pistes": [
+   {
+    "son": "sons/ambiances/vent_cimes.wav",
+    "a": 0,
+    "fort": -46,
+    "place": 0.0,
+    "tenir": 54,
+    "monte": 3,
+    "baisse": 4,
+    "loin_hz": 900
+   },
+   {
+    "son": "sons/histoire/cindre_inspire_01.wav",
+    "a": 1.0,
+    "fort": -22,
+    "place": 0.7
+   },
+   {
+    "son": "sons/histoire/orea_inspire_01.wav",
+    "a": 2.8,
+    "fort": -20,
+    "place": -0.6
+   },
+   {
+    "son": "sons/histoire/cindre_expire_01.wav",
+    "a": 5.2,
+    "fort": -21,
+    "place": 0.7
+   },
+   {
+    "son": "sons/histoire/orea_expire_01.wav",
+    "a": 6.6,
+    "fort": -19,
+    "place": -0.6
+   },
+   {
+    "son": "sons/histoire/cindre_toux_01.wav",
+    "a": 12.0,
+    "fort": -14,
+    "place": 0.6
+   },
+   {
+    "son": "sons/histoire/orea_inspire_02.wav",
+    "a": 18.8,
+    "fort": -20,
+    "place": -0.6
+   },
+   {
+    "son": "sons/histoire/cindre_inspire_02.wav",
+    "a": 20.6,
+    "fort": -22,
+    "place": 0.7
+   },
+   {
+    "son": "sons/histoire/orea_expire_02.wav",
+    "a": 22.7,
+    "fort": -19,
+    "place": -0.6
+   },
+   {
+    "son": "sons/histoire/cindre_expire_02.wav",
+    "a": 25.1,
+    "fort": -21,
+    "place": 0.7
+   },
+   {
+    "son": "sons/histoire/tasses_ensemble_01.wav",
+    "a": 29.6,
+    "fort": -27,
+    "place": 0.0
+   },
+   {
+    "son": "sons/histoire/orea_inspire_03.wav",
+    "a": 31.6,
+    "fort": -19,
+    "place": -0.5
+   },
+   {
+    "son": "sons/histoire/cindre_inspire_03.wav",
+    "a": 31.9,
+    "fort": -21,
+    "place": 0.5
+   },
+   {
+    "son": "sons/histoire/orea_expire_03.wav",
+    "a": 35.9,
+    "fort": -18,
+    "place": -0.5
+   },
+   {
+    "son": "sons/histoire/cindre_expire_03.wav",
+    "a": 36.1,
+    "fort": -20,
+    "place": 0.5
+   },
+   {
+    "son": "sons/histoire/orea_inspire_01.wav",
+    "a": 42.6,
+    "fort": -18,
+    "place": -0.35
+   },
+   {
+    "son": "sons/histoire/cindre_inspire_01.wav",
+    "a": 42.6,
+    "fort": -19,
+    "place": 0.35
+   },
+   {
+    "son": "sons/histoire/orea_expire_01.wav",
+    "a": 46.7,
+    "fort": -17,
+    "place": -0.35
+   },
+   {
+    "son": "sons/histoire/cindre_expire_01.wav",
+    "a": 46.7,
+    "fort": -18,
+    "place": 0.35
+   }
+  ]
+ },
+ {
+  "nom": "recit_halmyre",
+  "geste": "Le seuil de Halmyre : tes pas, puis plus rien ; un souffle si lent qu’on le croit arrêté ; quelqu’un reprend le sien",
+  "duree_s": 36.0,
+  "pistes": [
+   {
+    "son": "sons/port/S_Astra_Pas_Pierre_01.wav",
+    "a": 0.6,
+    "fort": -22,
+    "place": 0.0
+   },
+   {
+    "son": "sons/port/S_Astra_Pas_Pierre_02.wav",
+    "a": 1.22,
+    "fort": -23,
+    "place": 0.0
+   },
+   {
+    "son": "sons/port/S_Astra_Pas_Pierre_03.wav",
+    "a": 1.86,
+    "fort": -22,
+    "place": 0.0
+   },
+   {
+    "son": "sons/port/S_Astra_Pas_Pierre_04.wav",
+    "a": 2.55,
+    "fort": -23,
+    "place": 0.0
+   },
+   {
+    "son": "sons/port/S_Astra_Pas_Pierre_05.wav",
+    "a": 3.28,
+    "fort": -24,
+    "place": 0.0
+   },
+   {
+    "son": "sons/port/S_Astra_Pas_Pierre_06.wav",
+    "a": 4.15,
+    "fort": -26,
+    "place": 0.0
+   },
+   {
+    "son": "sons/histoire/halmyre_inspire_01.wav",
+    "a": 9.6,
+    "fort": -20,
+    "place": 0.0
+   },
+   {
+    "son": "sons/histoire/halmyre_expire_01.wav",
+    "a": 18.3,
+    "fort": -19,
+    "place": 0.0
+   },
+   {
+    "son": "sons/histoire/souffle_repris_01.wav",
+    "a": 30.2,
+    "fort": -18,
+    "place": 0.1
+   }
+  ]
+ },
+ {
+  "nom": "recit_sept_sieges",
+  "geste": "Sept sièges, et un blanc : la pierre qui sonne creux, le siège que l’on tire, les sept dalles dans l’ordre du Serment, et le tonnerre d’abord",
+  "duree_s": 33.0,
+  "pistes": [
+   {
+    "son": "sons/ambiances/vent_cimes.wav",
+    "a": 0,
+    "fort": -45,
+    "place": 0.0,
+    "tenir": 33,
+    "monte": 2,
+    "baisse": 3,
+    "loin_hz": 700
+   },
+   {
+    "son": "sons/histoire/dalle_creuse_01.wav",
+    "a": 0.9,
+    "fort": -21,
+    "place": 0.0
+   },
+   {
+    "son": "sons/histoire/siege_pierre_racle_01.wav",
+    "a": 2.0,
+    "fort": -25,
+    "place": 0.0
+   },
+   {
+    "son": "sons/histoire/dalle_pleine_orea_01.wav",
+    "a": 7.4,
+    "fort": -17,
+    "place": -0.7
+   },
+   {
+    "son": "sons/histoire/dalle_pleine_ostrelle_01.wav",
+    "a": 10.9,
+    "fort": -17,
+    "place": -0.35
+   },
+   {
+    "son": "sons/histoire/dalle_pleine_tessane_01.wav",
+    "a": 12.65,
+    "fort": -17,
+    "place": -0.1
+   },
+   {
+    "son": "sons/histoire/dalle_pleine_cindre_01.wav",
+    "a": 14.4,
+    "fort": -17,
+    "place": 0.15
+   },
+   {
+    "son": "sons/histoire/dalle_pleine_vesperine_01.wav",
+    "a": 16.15,
+    "fort": -17,
+    "place": 0.35
+   },
+   {
+    "son": "sons/histoire/dalle_pleine_ileane_01.wav",
+    "a": 17.9,
+    "fort": -17,
+    "place": 0.55
+   },
+   {
+    "son": "sons/histoire/dalle_pleine_aumelin_01.wav",
+    "a": 19.65,
+    "fort": -17,
+    "place": 0.75
+   },
+   {
+    "son": "sons/histoire/tonnerre_devant_01.wav",
+    "a": 22.8,
+    "fort": -14,
+    "place": 0.0
+   }
+  ]
+ },
+ {
+  "nom": "recit_derriere_la_porte",
+  "geste": "Derrière la porte : on s’assoit, un petit coup attend, le coup grandit ; une main plus douce, des gens qui respirent, une bougie",
+  "duree_s": 41.5,
+  "pistes": [
+   {
+    "son": "sons/ambiances/vent_cimes.wav",
+    "a": 0,
+    "fort": -48,
+    "place": 0.0,
+    "tenir": 39.6,
+    "monte": 2,
+    "baisse": 0.2,
+    "loin_hz": 350
+   },
+   {
+    "son": "sons/histoire/assise_veilleuse_01.wav",
+    "a": 0.6,
+    "fort": -28,
+    "place": 0.0
+   },
+   {
+    "son": "sons/histoire/petit_coup_porte_01.wav",
+    "a": 9.5,
+    "fort": -26,
+    "place": 0.2
+   },
+   {
+    "son": "sons/histoire/petit_coup_porte_02.wav",
+    "a": 15.5,
+    "fort": -25,
+    "place": 0.2
+   },
+   {
+    "son": "sons/histoire/coup_qui_grandit_01.wav",
+    "a": 19.0,
+    "fort": -15,
+    "place": 0.0
+   },
+   {
+    "son": "sons/histoire/petit_coup_douce_main_01.wav",
+    "a": 28.6,
+    "fort": -29,
+    "place": 0.2
+   },
+   {
+    "son": "sons/histoire/souffles_derriere_porte_01.wav",
+    "a": 29.9,
+    "fort": -29,
+    "place": 0.0,
+    "tenir": 9.6,
+    "monte": 1.4,
+    "baisse": 0.3
+   },
+   {
+    "son": "sons/histoire/bougie_soufflee_01.wav",
+    "a": 39.6,
+    "fort": -26,
+    "place": 0.0
+   }
+  ]
+ },
+ {
+  "nom": "recit_quai_compte",
+  "geste": "Tout le quai compte : trois voix, puis sept, puis tout le monde tire la toile ; personne ne respire ; un coup, les verres, la réponse ; quelqu’un court, pieds nus",
+  "duree_s": 46.0,
+  "pistes": [
+   {
+    "son": "sons/port/S_Astra_Ressac_Ponton.wav",
+    "a": 0,
+    "fort": -45,
+    "place": 0.0,
+    "tenir": 21,
+    "monte": 1.5,
+    "baisse": 1.5
+   },
+   {
+    "son": "sons/histoire/quai_compte_monte_01.wav",
+    "a": 0.6,
+    "fort": -20,
+    "place": 0.0
+   },
+   {
+    "son": "sons/arrivee/hisser_02.wav",
+    "a": 4.15,
+    "fort": -37,
+    "place": -0.3,
+    "loin_hz": 2600
+   },
+   {
+    "son": "sons/port/S_Astra_Bois_Corde_01.wav",
+    "a": 4.35,
+    "fort": -36,
+    "place": 0.5
+   },
+   {
+    "son": "sons/arrivee/hisser_04.wav",
+    "a": 8.85,
+    "fort": -35,
+    "place": 0.3,
+    "loin_hz": 2600
+   },
+   {
+    "son": "sons/arrivee/hisser_01.wav",
+    "a": 8.91,
+    "fort": -37,
+    "place": -0.4,
+    "loin_hz": 2600
+   },
+   {
+    "son": "sons/port/S_Astra_Bois_Corde_03.wav",
+    "a": 9.05,
+    "fort": -34,
+    "place": 0.5
+   },
+   {
+    "son": "sons/arrivee/hisser_03.wav",
+    "a": 13.55,
+    "fort": -32,
+    "place": 0.2,
+    "loin_hz": 2600
+   },
+   {
+    "son": "sons/arrivee/hisser_05.wav",
+    "a": 13.6,
+    "fort": -33,
+    "place": -0.5,
+    "loin_hz": 2600
+   },
+   {
+    "son": "sons/port/S_Astra_Bois_Corde_05.wav",
+    "a": 13.75,
+    "fort": -32,
+    "place": 0.4
+   },
+   {
+    "son": "sons/arrivee/hisser_06.wav",
+    "a": 18.25,
+    "fort": -29,
+    "place": -0.2,
+    "loin_hz": 2600
+   },
+   {
+    "son": "sons/arrivee/hisser_02.wav",
+    "a": 18.32,
+    "fort": -30,
+    "place": 0.4,
+    "loin_hz": 2600
+   },
+   {
+    "son": "sons/port/S_Astra_Bois_Corde_07.wav",
+    "a": 18.45,
+    "fort": -30,
+    "place": 0.4
+   },
+   {
+    "son": "sons/histoire/meches_brulent_01.wav",
+    "a": 20.8,
+    "fort": -36,
+    "place": 0.0,
+    "tenir": 6.6,
+    "monte": 0.6,
+    "baisse": 0.3
+   },
+   {
+    "son": "musique/arrivee/pas/arrivee_pas_dorea_03.wav",
+    "a": 27.8,
+    "fort": -14,
+    "place": 0.0,
+    "d_apres": [
+     "sons/effets/grave_03.wav",
+     "sons/effets/grave_04.wav",
+     "sons/scenes/masse_gemit_01.wav",
+     "sons/scenes/masse_gemit_02.wav",
+     "sons/scenes/masse_gemit_06.wav"
+    ]
+   },
+   {
+    "son": "sons/histoire/verres_entre_deux_coups_01.wav",
+    "a": 27.9,
+    "fort": -22,
+    "place": 0.0
+   },
+   {
+    "son": "musique/arrivee/pas/arrivee_pas_dorea_04.wav",
+    "a": 35.9,
+    "fort": -18,
+    "place": 0.0,
+    "d_apres": [
+     "sons/effets/grave_03.wav",
+     "sons/effets/grave_04.wav",
+     "sons/scenes/masse_gemit_01.wav",
+     "sons/scenes/masse_gemit_02.wav",
+     "sons/scenes/masse_gemit_06.wav"
+    ]
+   },
+   {
+    "son": "sons/port/S_Astra_Ressac_Ponton.wav",
+    "a": 36.5,
+    "fort": -44,
+    "place": 0.0,
+    "tenir": 9.5,
+    "de": 22,
+    "monte": 3,
+    "baisse": 1.5
+   },
+   {
+    "son": "sons/histoire/pieds_nus_courent_01.wav",
+    "a": 40.6,
+    "fort": -27,
+    "place": 0.0
+   }
+  ]
+ },
+ {
+  "nom": "recit_ville_tousse",
+  "geste": "La ville tousse : un grondement qui monte par les semelles, des braises qui rebondissent, une toux, puis toutes",
+  "duree_s": 30.0,
+  "pistes": [
+   {
+    "son": "sons/ambiances/foule_marche_01.wav",
+    "a": 0,
+    "fort": -41,
+    "place": 0.0,
+    "tenir": 9,
+    "monte": 1.5,
+    "baisse": 4,
+    "loin_hz": 1500
+   },
+   {
+    "son": "sons/histoire/cindre_quinte_rue_01.wav",
+    "a": 1.3,
+    "fort": -15,
+    "place": 0.0
+   },
+   {
+    "son": "sons/histoire/braises_tole_01.wav",
+    "a": 6.2,
+    "fort": -27,
+    "place": 0.0,
+    "monte": 0.3,
+    "baisse": 3
+   },
+   {
+    "son": "sons/histoire/braise_rebond_01.wav",
+    "a": 6.3,
+    "fort": -23,
+    "place": -0.6
+   },
+   {
+    "son": "sons/histoire/braise_rebond_03.wav",
+    "a": 7.9,
+    "fort": -25,
+    "place": 0.5
+   },
+   {
+    "son": "sons/histoire/braise_rebond_02.wav",
+    "a": 9.4,
+    "fort": -24,
+    "place": 0.8
+   },
+   {
+    "son": "sons/histoire/braise_rebond_05.wav",
+    "a": 11.2,
+    "fort": -26,
+    "place": -0.3
+   },
+   {
+    "son": "sons/histoire/braise_rebond_04.wav",
+    "a": 13.1,
+    "fort": -28,
+    "place": 0.2
+   },
+   {
+    "son": "sons/histoire/foule_se_tait_01.wav",
+    "a": 15.0,
+    "fort": -43,
+    "place": 0.0,
+    "tenir": 15,
+    "monte": 1.5,
+    "baisse": 1.5
+   },
+   {
+    "son": "sons/histoire/toux_seule_01.wav",
+    "a": 16.4,
+    "fort": -23,
+    "place": -0.2
+   },
+   {
+    "son": "sons/histoire/salle_tousse_01.wav",
+    "a": 18.0,
+    "fort": -21,
+    "place": 0.0
+   }
+  ]
+ },
+ {
+  "nom": "recit_cour_ecole",
+  "geste": "Une phrase à cloche-pied : l’école au loin, une enfant saute de pierre en pierre, une pomme, la cour se tait, et le ballon roule encore",
+  "duree_s": 28.0,
+  "pistes": [
+   {
+    "son": "sons/ambiances/feuillages_01.wav",
+    "a": 0,
+    "fort": -46,
+    "place": 0.0,
+    "tenir": 28,
+    "monte": 2,
+    "baisse": 2,
+    "loin_hz": 2500
+   },
+   {
+    "son": "sons/histoire/ecole_loin_01.wav",
+    "a": 0.6,
+    "fort": -24,
+    "place": 0.0
+   },
+   {
+    "son": "sons/histoire/enfant_saute_pierres_01.wav",
+    "a": 6.8,
+    "fort": -28,
+    "place": 0.1
+   },
+   {
+    "son": "sons/histoire/pomme_croque_01.wav",
+    "a": 13.8,
+    "fort": -25,
+    "place": 0.0
+   },
+   {
+    "son": "sons/histoire/cour_se_tait_01.wav",
+    "a": 15.8,
+    "fort": -27,
+    "place": 0.0
+   },
+   {
+    "son": "sons/histoire/ballon_roule_mur_01.wav",
+    "a": 23.9,
+    "fort": -26,
+    "place": 0.4
+   }
+  ]
+ }
+]

@@ -2,50 +2,16 @@
 
 Dépendances : numpy, scipy, soundfile, soxr. Rien n'est téléchargé.
 """
-import contextlib, io, json, os, pathlib, re, runpy, struct, subprocess, sys, tempfile, unittest
+import contextlib, io, json, os, pathlib, re, runpy, struct, tempfile, unittest
 from unittest import mock
 
 import numpy as np
 import soundfile as sf
 from scipy.signal import butter, sosfiltfilt
 
-OUTILS = pathlib.Path(__file__).resolve().parents[1] / 'outils'
-DOSSIER = tempfile.TemporaryDirectory(prefix='atelier-sons-')
-ATELIER = pathlib.Path(DOSSIER.name).resolve()
-os.environ['AELYRA_ATELIER_SONS'] = str(ATELIER)          # avant tout import des outils : ils lisent ce dossier
-sys.path.insert(0, str(OUTILS))
+from .atelier import ATELIER, BY4, CC0, OUTILS, SR, coup, dossier, force, lancer, original      # avant les outils : il choisit le dossier où ils travaillent
 
-import bsd_cherche, boucler, chemins, couches, deposer, empreinte, gammes, prendre, provenance, ranger, recette, resonner, resumer, sonie  # noqa: E402
-
-SR = 48000
-CC0 = 'https://creativecommons.org/publicdomain/zero/1.0/'
-BY4 = 'https://creativecommons.org/licenses/by/4.0/'
-
-
-def tearDownModule():
-    DOSSIER.cleanup()
-
-
-def coup(duree=1.0, a=.5, hz=900, niveau=.5, graine=1):
-    """Un fond très faible, puis un coup qui s'éteint, à l'instant a."""
-    t = np.arange(int(duree * SR)) / SR
-    x = np.random.default_rng(graine).normal(0, 1e-4, len(t))
-    u = t - a
-    return x + np.where(u >= 0, niveau * np.sin(2 * np.pi * hz * u) * np.exp(-np.clip(u, 0, None) * 30), 0)
-
-
-def original(nom, x, auteur='Une personne', licence=CC0):
-    """Dépose un faux original et son reçu, comme le fait prendre_bsd.py."""
-    p = ATELIER / 'brut' / 'bsd' / f'{nom}.wav'
-    p.parent.mkdir(parents=True, exist_ok=True)
-    sf.write(str(p), x, SR, subtype='PCM_24')
-    recu = dict(titre=f'Prise {nom}', auteur=auteur, licence_url=licence, page=f'https://freesound.org/s/{nom}/', archive='essai', fichier_source=f'audio/{nom}.wav', sha256=empreinte.sha(p))
-    p.with_suffix('.json').write_text(json.dumps(recu), encoding='utf-8')
-    return f'brut/bsd/{nom}.wav'
-
-
-def lancer(outil, *arguments):
-    return subprocess.run([sys.executable, '-I', str(OUTILS / outil), *map(str, arguments)], capture_output=True, text=True, env={**os.environ})
+import bsd_cherche, boucler, chemins, couches, deposer, empreinte, gammes, prendre, provenance, ranger, recette, resonner, resumer, sonie
 
 
 class Empreintes(unittest.TestCase):
@@ -108,6 +74,11 @@ class Coupes(unittest.TestCase):
         niveaux = [f['sonie_100ms'] for f in F]
         self.assertLess(max(niveaux) - min(niveaux), .05)
 
+    def test_une_raie_retiree_est_ecrite_dans_le_catalogue(self):
+        t = np.arange(2 * SR) / SR; L = [dict(nom=f'fil_0{k}', source=original(160 + k, .1 * np.sin(2 * np.pi * 440 * t) + .1 * np.sin(2 * np.pi * 100 * t)), debut=0., fin=2., geste='un fil', seuil_db=30, **r) for k, r in ((1, {}), (2, dict(sans_raies=[100])))]
+        d = dossier(); r, c = d / 'r.json', d / 'c.json'; r.write_text(json.dumps(L), encoding='utf-8'); z = lancer('decouper.py', r, d / 'sons', c); self.assertEqual(z.returncode, 0, z.stderr)
+        self.assertEqual([['raies retirées : 100 Hz' in f['traitement']] for f in json.loads(c.read_text(encoding='utf-8'))], [[False], [True]])
+
     def test_un_original_modifie_depuis_son_recu_arrete_tout(self):
         s = original(150, coup())
         with open(ATELIER / s, 'ab') as f: f.write(b'x')
@@ -142,6 +113,14 @@ class Couches(unittest.TestCase):
             with self.subTest(place=place):
                 y = self.melange(dict(source=a, debut=.3, fin=.9, place=place)); g, d = (y ** 2).sum(axis=0)
                 self.assertAlmostEqual((g + d) / seul, 1, places=6); self.assertAlmostEqual(g / (g + d), gauche, places=2)
+
+    def test_chaque_couche_a_le_niveau_qu_on_lui_ecrit(self):
+        """La force de la prise d'origine ne compte pas : seul « niveau_db » décide."""
+        fort, faible = original(605, coup(hz=600, niveau=.6)), original(606, coup(hz=600, niveau=.03))
+        for source, n in ((fort, 0), (fort, -12), (faible, 0), (faible, 6)):
+            with self.subTest(source=source, niveau_db=n): self.assertAlmostEqual(sonie.courte(self.melange(dict(source=source, debut=.3, fin=.9, niveau_db=n))), -23 + n, delta=.05)
+        corps, eclat = dict(source=fort, debut=.3, fin=.9), dict(source=original(607, coup(hz=3000, niveau=.9, graine=2)), debut=.3, fin=.9, niveau_db=-9)
+        self.assertAlmostEqual(sonie.courte(self.melange(corps, eclat) - self.melange(corps)), -32, delta=.05)
 
     def test_une_place_hors_de_l_image_est_refusee(self):
         a = original(603, coup(hz=600))
@@ -232,6 +211,31 @@ class Echo(unittest.TestCase):
     def test_sans_calme_avant_le_coup_on_s_arrete(self):
         with self.assertRaises(AssertionError): resonner.reponse(self.x[self.k - SR // 4:], SR // 4, 2.)
 
+    def test_une_bande_noyee_dans_le_souffle_ne_donne_rien(self):
+        """Une salle qui ne rend pas d'aigus : au-dessus, il ne reste que le souffle du micro. Y lire un écho serait l'inventer."""
+        sourde = sosfiltfilt(butter(8, 1500, 'lowpass', fs=SR, output='sos'), self.x, axis=0) + np.random.default_rng(13).normal(0, 1e-3, self.x.shape)
+        h, rt = resonner.reponse(sourde, self.k, 3.)
+        self.assertAlmostEqual(rt[500], 2.4, delta=.24); self.assertFalse({4000, 8000, 12699, 16000} & set(rt), rt)
+        aigu = sosfiltfilt(butter(4, 6000, 'highpass', fs=SR, output='sos'), h, axis=0)
+        self.assertLess(force(aigu) - force(h), -60)
+
+    def test_une_bande_trop_courte_ne_se_mesure_pas(self):
+        t = np.arange(40) * .01
+        self.assertIsNone(resonner.decroissance(10 ** (-60 * t / .2 / 10), 1e-3, .01), 'sept instants au-dessus du fond : pas assez pour une pente')
+        a, pente, n = resonner.decroissance(10 ** (-60 * t / .8 / 10), 1e-4, .01); self.assertAlmostEqual(-60 / pente, .8, delta=.02); self.assertGreaterEqual(n, 8)
+
+    def test_une_prise_qui_commence_sur_le_coup_mesure_son_fond_a_la_fin(self):
+        x, k = salle(.6, .3, avant=0, duree=3.); self.assertEqual(k, 0)
+        with self.assertRaises(AssertionError): resonner.reponse(x, k, 1.5)
+        rt = resonner.reponse(x, k, 1.5, fond='fin')[1]
+        for hz, attendu in ((500, .6), (4000, .3)):
+            with self.subTest(hz=hz): self.assertAlmostEqual(rt[hz], attendu, delta=.15 * attendu)
+
+    def test_deux_prises_du_meme_lieu_font_les_deux_oreilles(self):
+        g, d = (original(410 + i, salle(1.2, .5, graine=20 + i, duree=2.5)[0]) for i in (1, 2)); l = dict(impact=1.5, duree_s=1.5, nom='la même pièce')
+        (deux, _), (a, _), (b, _) = resonner.lieu({**l, 'source': g, 'droite': [d, 1.5]}), resonner.lieu({**l, 'source': g}), resonner.lieu({**l, 'source': d})
+        np.testing.assert_array_equal(deux, np.stack([a[:, 0], b[:, 0]], axis=1)); self.assertLess(abs(np.corrcoef(deux.T)[0, 1]), .2)
+
     def test_la_prise_et_le_lieu_sont_cites_tous_les_deux(self):
         lieu = dict(source=original(401, self.x, auteur='Qui a tapé', licence=BY4), impact=1.5, duree_s=2.5, nom='une salle d\'essai')
         L = [dict(nom='goutte_01', geste='une goutte dans la salle', source=original(402, coup(hz=1500)), debut=.3, fin=.9, lieu=lieu, duree_s=2., sortie_ms=500),
@@ -267,6 +271,16 @@ class Gammes(unittest.TestCase):
         for c in (44100, 96000):
             with self.subTest(cadence=c): self.assertEqual(gammes.voir(self.gamme(c, c))[:2], (c, c))
 
+    def test_ce_qui_ne_se_repete_pas_n_a_pas_de_hauteur(self):
+        n = SR // 4; h = lambda x: gammes.hauteur(x, SR)
+        self.assertAlmostEqual(h(np.sin(2 * np.pi * 220 * np.arange(n) / SR)), 220, delta=1)
+        self.assertTrue(np.isnan(h(np.ones(n))), 'une pression constante'); self.assertTrue(np.isnan(h(np.random.default_rng(6).normal(size=n))), 'du souffle')
+
+    def test_un_fichier_sans_note_dans_son_nom_est_dit_puis_passe(self):
+        """Il n'est même pas ouvert, et la gamme qui le suit est quand même jugée."""
+        z = lancer('gammes.py', ATELIER / 'porte_01.wav', self.gamme(44100, 44100)); self.assertEqual(z.returncode, 0, z.stderr)
+        self.assertEqual([l.split(' : ')[1].split(',')[0] for l in z.stdout.splitlines()], ['pas de gamme lisible', 'annonce 44100'])
+
     def test_ce_qui_n_est_pas_une_gamme_n_est_pas_juge(self):
         self.assertEqual(gammes.bornes('Bass.arco.sulD.pp.D2Bb2.stereo.aif'), (38, 46)); self.assertIsNone(gammes.bornes('porte_01.wav'))
         p = self.gamme(44100, 44100); sf.write(str(p), np.random.default_rng(5).normal(0, .05, 3 * 44100), 44100)
@@ -285,7 +299,7 @@ class Recettes(unittest.TestCase):
 
     def test_chaque_recette_est_celle_que_son_script_ecrit(self):
         """Une recette corrigée à la main serait perdue à la prochaine écriture : le script et son résultat vont ensemble."""
-        for nom in ('arrivee', 'craquements', 'forge', 'haltes', 'port_armure'):      # les autres lisent les originaux, qui ne sont pas dans le dépôt
+        for nom in ('arrivee', 'craquements', 'forge', 'haltes', 'port_armure', 'recit', 'table_histoire'):      # les autres lisent les originaux, qui ne sont pas dans le dépôt
             d = pathlib.Path(tempfile.mkdtemp(dir=ATELIER))
             with self.subTest(script=nom), mock.patch.object(chemins, 'RECETTES', d), mock.patch.object(recette, 'RECETTES', d), contextlib.redirect_stdout(io.StringIO()):
                 runpy.run_path(str(OUTILS.parent / 'recettes' / f'ecrire_{nom}.py'), run_name='__main__')
@@ -327,6 +341,23 @@ class Rangement(unittest.TestCase):
         self.assertEqual([q[6:] for q in s['prises']], [[preuve], []])
         self.assertEqual(sum(preuve in x and 'port/porte_01.wav' in x for x in (self.R / 'CREDITS.md').read_text(encoding='utf-8').splitlines()), 1)
 
+    def test_la_commande_range_le_lot_demande_et_lui_seul(self):
+        lots = self.R / 'lots.json'; lots.write_text(json.dumps([self.lot(), self.lot(lot='autre')]), encoding='utf-8'); R = self.R / 'rangé'
+        z = lancer('ranger.py', lots, R, 'port'); self.assertEqual(z.returncode, 0, z.stderr)
+        self.assertEqual(sorted(p.relative_to(R).as_posix() for p in R.glob('*')), ['CREDITS.md', 'port', 'sources'])
+        self.assertEqual(json.loads((R / 'port/catalogue.json').read_text(encoding='utf-8'))['sons'][0]['fichier'], 'porte_01.wav')
+        self.assertIn('Crédit Dû', (R / 'CREDITS.md').read_text(encoding='utf-8')); self.assertTrue((R / 'sources/bsd/LICENCE.txt').is_file())
+
+    def test_les_prises_entieres_sont_creditees_et_les_dues_passent_devant(self):
+        f = lambda n, licence, auteur, **k: dict(local=str(ATELIER / original(n, coup(hz=n))), fichier=f'{n}.wav', titre=f'Prise {n}', auteur=auteur, licence='lue', licence_url=licence, page=f'https://archive.org/details/{n}', **k)
+        L = [f(321, CC0, 'Aude'), f(322, CC0, 'Aude'), f(323, BY4, 'Zoé'), f(324, BY4, 'Yann', credit='« Le lac », Yann, CC BY 4.0.')]; L[1]['page'] = L[0]['page']
+        deposer.deposer(dict(lot='essai', titre='Un essai', pour='essai', licence_texte='lue', fiches=L), self.R); ranger.credits(self.R)
+        t = (self.R / 'CREDITS.md').read_text(encoding='utf-8').split("## Enregistrements d'origine")[1]; self.assertIn('### Un essai (originaux/essai/)', t)
+        dus, libre = [x for x in t.splitlines() if x.startswith('- Crédit obligatoire. ')], [x for x in t.splitlines() if x.startswith('- ')][-1]
+        self.assertEqual(len(dus), 2); self.assertTrue(any('Zoé' in x and BY4 in x and '« Prise 323 »' in x for x in dus))
+        self.assertTrue(any('« Le lac », Yann, CC BY 4.0. Page lue : https://archive.org/details/324.' in x for x in dus), 'le crédit que l’auteur demande est recopié mot pour mot')
+        self.assertIn('Aude', libre); self.assertIn('(2 prises)', libre)
+
     def test_un_dossier_oublie_arrete_le_rangement(self):
         with self.assertRaises(ValueError): ranger.ranger(self.lot(catalogues=['porte-catalogue.json'] * 2), self.R)
 
@@ -362,6 +393,31 @@ class Rangement(unittest.TestCase):
 
 
 class Licences(unittest.TestCase):
+    def test_un_mot_parle_ne_dit_jamais_qui_parle(self):
+        """Le corpus interdit de chercher qui parle : même si un reçu portait un identifiant de personne, il ne passerait pas."""
+        d = ATELIER / 'brut' / 'mswc' / 'essai'; d.mkdir(parents=True, exist_ok=True); p = d / 'deux__common_voice_fr_1.wav'; sf.write(str(p), coup(.3, .1), SR)
+        recu = {'sha256': empreinte.sha(p), 'mot': 'deux', 'fichier_source': 'deux/common_voice_fr_1.opus', 'client_id': 'QUELQU-UN', 'locuteur': 'QUELQU-UN'}
+        (d / 'recus.json').write_text(json.dumps({p.name: recu}), encoding='utf-8'); r = provenance.provenance(f'brut/mswc/essai/{p.name}')
+        self.assertEqual((r['source'], r['licence'], r['titre']), ('mswc', 'CC-BY-4.0', 'Multilingual Spoken Words Corpus : « deux »')); self.assertIn('Mozilla Common Voice', r['auteur'])
+        self.assertNotIn('QUELQU-UN', json.dumps(r)); self.assertEqual(provenance.identifiant(r['licence_url']), r['licence'])
+
+    def test_une_prise_d_un_parc_porte_la_fiche_du_parc(self):
+        d = dossier(); p = ATELIER / 'brut' / 'parcs' / 'grue.mp3'; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(b'une grue')
+        f = dict(local='brut/parcs/grue.mp3', fichier='grue.mp3', titre='Deux grues', auteur='Un garde du parc', licence_url='https://www.nps.gov/aboutus/disclaimer.htm', page='https://www.nps.gov/grue.htm', url='https://www.nps.gov/grue.mp3')
+        (d / 'lot-parcs.json').write_text(json.dumps({'fiches': [{**f, 'local': 'brut/parcs/autre.mp3', 'titre': 'Autre'}, f]}), encoding='utf-8')
+        with mock.patch.object(provenance, 'RECETTES', d): r = provenance.provenance('brut/parcs/grue.mp3')
+        self.assertEqual((r['source'], r['titre'], r['licence'], r['page']), ('nps-parcs', 'Deux grues', 'Domaine-public-NPS', f['page'])); self.assertIn('nps-parcs', ranger.NOMS)
+
+    def test_un_original_change_apres_une_premiere_lecture_est_encore_vu(self):
+        """L'empreinte est gardée en mémoire, car une scène relit la même prise des dizaines de fois : elle ne doit pas cacher un changement."""
+        s = original(151, coup()); provenance.provenance(s); p = ATELIER / s; b = bytearray(p.read_bytes()); b[-30] ^= 1; date = p.stat().st_mtime_ns
+        p.write_bytes(bytes(b)); os.utime(p, ns=(date + 10 ** 9, date + 10 ** 9))
+        with self.assertRaises(AssertionError): provenance.provenance(s)
+
+    def test_une_source_inconnue_arrete_tout(self):
+        p = ATELIER / 'brut' / 'ailleurs' / 'x.wav'; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(b'x')
+        with self.assertRaises(KeyError): provenance.provenance('brut/ailleurs/x.wav')
+
     def test_seules_les_licences_qui_permettent_la_vente_passent(self):
         for u, n in {'http://creativecommons.org/publicdomain/zero/1.0/': 'CC0-1.0', 'https://www.creativecommons.org/licenses/by/4.0': 'CC-BY-4.0', 'https://creativecommons.org/publicdomain/mark/1.0/': 'PDM-1.0', 'http://creativecommons.org/licenses/by/3.0/': 'CC-BY-3.0'}.items():
             self.assertEqual(prendre.licence(u), n)

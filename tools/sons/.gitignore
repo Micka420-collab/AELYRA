@@ -2,3 +2,6 @@
 recettes/lot-*.json
 # Essais
 recettes/essai-*.json
+# Recette des 35 grandes scènes : un mégaoctet que recettes/ecrire_histoire.py refait à l'identique en une seconde
+recettes/histoire.json
+recettes/regles_histoire.json
