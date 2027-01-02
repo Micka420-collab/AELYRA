@@ -23,6 +23,7 @@ struct RimSpot {
     double groove = 0;  // 0 à 1 : sillon entre deux côtes, où l'eau descend
     double belly = 0;   // 0 à 1 : bombé de la côte
     double reach = 1;   // longueur de la côte, du bord à la crête : courte, elle est raide
+    int rib = -1;       // côte : numéro du sillon qui la borde à gauche
 };
 
 // L'avant de la carapace : un dôme de grandes côtes lisses, bordé d'écailles qui débordent sur le vide.
@@ -53,6 +54,7 @@ private:
     size_t find(double s) const;
     std::vector<Point> line_;
     std::vector<double> notch_;
+    std::vector<double> swell_;  // par côte : ce que l'écaille gagne en hauteur à mi-pente
     std::vector<V2> crest_;  // x : distance le long de l'axe, y : altitude
     double groove_ = 0, skirt_ = 0;
     V2 join_a_, join_b_, axis_o_, axis_;

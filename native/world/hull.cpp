@@ -56,7 +56,7 @@ const V3 kEyeAt{193, 99, 80};          // et sa place : l'arcade et le cerne sui
 static bool inside(V3 p) { return dabs(p.x) <= 2016 && dabs(p.y) <= 2016 && p.z >= -200 && p.z <= 700; }
 
 bool Rim::load(const Json& j, std::string& error) {
-    if (!Fields{"rim", error}.only(j, {"line", "notches", "crest", "join", "streams", "rise_m", "groove_m", "skirt_m"})) return false;
+    if (!Fields{"rim", error}.only(j, {"line", "notches", "crest", "join", "streams", "swell", "rise_m", "groove_m", "skirt_m"})) return false;
     std::vector<std::vector<double>> c;
     for (auto& row : j["line"].items) {
         if (row.items.size() != 5) { error = "rim.line : [x, y, altitude, avancée, longueur de la côte] attendu"; return false; }
@@ -92,6 +92,12 @@ bool Rim::load(const Json& j, std::string& error) {
         notch_.push_back(last * length());
     }
     if (notch_.size() < 2) { error = "rim.notches : deux sillons au moins"; return false; }
+    swell_.assign(notch_.size(), 0);
+    for (auto& row : j["swell"].items) {
+        const double rib = num_at(row, 0), up = num_at(row, 1);
+        if (row.items.size() != 2 || !(rib >= 0 && rib + 1 < double(notch_.size())) || rib != std::floor(rib) || !(up >= 0 && up <= 40)) { error = "rim.swell : [côte, mètres] attendu, une côte entre deux sillons, de 0 à 40 m"; return false; }
+        swell_[size_t(rib)] = up;
+    }
     rise = j["rise_m"].num(); groove_ = j["groove_m"].num();
     skirt_ = j["skirt_m"].num();
     if (!(rise > 0 && rise < 500 && groove_ >= 0 && groove_ < 60 && skirt_ > 20 && skirt_ < 400)) { error = "rim : rise_m, groove_m ou skirt_m hors bornes"; return false; }
@@ -142,7 +148,7 @@ RimSpot Rim::spot(V2 q, uint32_t seed) const {
     for (size_t i = 0; i < notch_.size(); ++i) {
         const double x = r.s - notch_[i] - sway * noise(r.d / 105, double(i) * 3.7, seed + 603);
         r.groove = dmax(r.groove, bump(x, mix(15, 9, smooth(20, 200, r.d))));
-        if (x >= 0) left = dmax(left, -x); else right = dmin(right, -x);
+        if (x >= 0) { if (-x > left) { left = -x; r.rib = int(i); } } else right = dmin(right, -x);
     }
     if (left > -1e8 && right < 1e8) { const double k = 2 * (-left) / (right - left) - 1; r.belly = std::sqrt(dmax(0, 1 - k * k)); }
     r.edge = mix(a.lip, b.lip, t);
@@ -177,6 +183,8 @@ double Rim::shell(V2 p, const RimSpot& r, double body, uint32_t seed) const {
     const double top = crown(p), foot = mix(r.z, top - rise + 34, smooth(40, r.reach, r.d));
     double h = smin(foot + 0.10 * clamp(r.d, 0, 24) + rise * up, top, 60);
     h += 15 * (r.belly - 0.62) * flank;
+    // Les grandes écailles nues derrière la tête sont plus bombées que les autres côtes.
+    if (r.rib >= 0) h += swell_[size_t(r.rib)] * r.belly * smooth(4, 42, r.d) * (1 - smooth(0.58, 0.98, t));
     h -= groove_ * r.groove * smooth(-4, 34, r.d) * (1 - smooth(0.86, 1, t));
     // Cernes de croissance, et la couture qui sépare les côtes des plaques du sommet.
     h += 1.2 * dsin(r.d * 0.17 + 2.4 * noise(p.x / 120, p.y / 120, seed + 604)) * flank;
