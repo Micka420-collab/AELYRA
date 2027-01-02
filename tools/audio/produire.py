@@ -15,10 +15,11 @@ from . import droits
 from .moteur.base import SR, db, filtre, filtrer, fondu
 from .moteur.mesure import clics, correlation, crete_vraie, etendue, perte_mono, raccord, resonances, sonie, sonie_courte, spectre_octaves
 from .moteur.mixage import cellules_spectre, filtrer_boucle, finir, limiter
+from .justesse import faussees
 from .partition import Morceau
 from .rendu import AVANT, additionner, ecrire, melanger, pistes, regler
 
-NIVEAUX = {'exploration': -28.0, 'ville': -28.0, 'combat': -22.0, 'boss': -21.0, 'passage': -19.0, 'fete': -23.0, 'choix': -18.0}   # sonie du fichier, toutes couches ouvertes
+NIVEAUX = {'exploration': -28.0, 'ville': -28.0, 'combat': -23.0, 'boss': -20.0, 'passage': -19.0, 'fete': -23.0, 'choix': -18.0}   # sonie du fichier, toutes couches ouvertes
 CRETE = -1.0
 FORT = {'entree': -12.0, 'leve': -14.0, 'mue': -13.0, 'fin': -14.0, 'salut': -19.0, 'depart': -14.0}      # sonie des 400 ms les plus fortes, par moment
 MAITRE = {'salut': -24.0}                                  # un coup bref passe le limiteur de plus bas : il garde son attaque
@@ -73,7 +74,7 @@ def boucler(m: Morceau, genre: str, processus: int | None = None) -> Boucle:
     if crete + g > CRETE:
         raise ValueError(f'{m.nom} : crête à {crete + g:.1f} dBTP pour {NIVEAUX[genre]} LUFS, à calmer dans la partition')
     b.couches = {k: (v * float(db(g))).astype(np.float32) for k, v in couches.items()}
-    b.mesures = mesurer_boucle(b, m)
+    b.mesures = mesurer_boucle(b, m) | {'notes_faussees': faussees(m, rendues, gains)}
     return b
 
 

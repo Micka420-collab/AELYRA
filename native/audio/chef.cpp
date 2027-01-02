@@ -305,6 +305,7 @@ void Director::worldly(const Situation& s, double dt) {
     if (s.dead && tables_[gesture_].on) halt_gestures(1);
     boss(s, dt);
     fight(s, dt);
+    arrive(s);
     passage(s);
     calm(s, dt);
     score_.foot = steps_.empty() ? Step() : steps_[0].under(s.x, s.y, s.now, 12, 400);
@@ -367,17 +368,21 @@ bool Director::skips(int64_t pass, double now) const {
     return true;
 }
 
+// Un lieu compte après trois secondes : longer une frontière ne fait pas bégayer la musique.
+void Director::arrive(const Situation& s) {
+    const double now = s.now;
+    if (s.place != coming_) { coming_ = s.place; since_ = now; }
+    if (coming_ == here_ || now - since_ < r_.steady) return;
+    here_ = coming_;
+    arrived_ = now;
+    look_ = look_far_ = now;
+    pass_ = -1;
+    hushed_ = true;
+    welcome_ = here_ >= 0 && now - heard_[size_t(here_)] > r_.back;
+}
+
 void Director::calm(const Situation& s, double dt) {
     const double now = s.now;
-    // Un lieu compte après trois secondes : longer une frontière ne fait pas bégayer la musique.
-    if (s.place != coming_) { coming_ = s.place; since_ = now; }
-    if (coming_ != here_ && now - since_ >= r_.steady) {
-        here_ = coming_;
-        arrived_ = now;
-        pass_ = -1;
-        hushed_ = true;
-        welcome_ = here_ >= 0 && now - heard_[size_t(here_)] > r_.back;
-    }
     inside_.go(s.indoors ? 1 : 0, 2, 2, dt);
     const int piece = here_ >= 0 ? places_[size_t(here_)].calm : -1;
     if (!clear(kPlace, piece, mode_ == Mode::Calm ? r_.move : r_.drop) || piece < 0) return;
@@ -419,7 +424,8 @@ void Director::calm(const Situation& s, double dt) {
     bool needed = false;
     for (double o : open) needed = needed || o > 0;
     const bool next = at > cycle - kAhead && !skips(pass + 1, now);
-    if (t.want > 0 && v.piece < 0 && (needed || next)) {
+    // Un Titan vient : la nature garde la parole jusqu'à lui, plutôt qu'un air coupé au bout de dix secondes.
+    if (t.want > 0 && v.piece < 0 && (needed || next) && !plan_.step.ever) {
         const bool early = next && !needed;
         launch(kPlace, piece, early ? base + cycle : base, early ? base + cycle : now + kSoon);
         t.want = 1;
@@ -456,8 +462,7 @@ void Director::calm(const Situation& s, double dt) {
 void Director::passage(const Situation& s) {
     const double now = s.now;
     const Place* p = here_ >= 0 && here_ == s.place ? &places_[size_t(here_)] : nullptr;
-    const bool ready = p && p->passage >= 0 && !steps_.empty() && s.dungeon < 0 && !s.indoors && !s.dead && mode_ == Mode::Calm && now >= quiet_ && now - ended_ >= r_.calm_since;
-    if (!ready) { plan_ = Plan(); return; }
+    if (!p || p->passage < 0 || steps_.empty() || s.dungeon >= 0 || s.indoors || s.dead || mode_ != Mode::Calm) { plan_ = Plan(); return; }
     const double hit = pieces_[size_t(p->passage)].hit, close = r_.hush_before + r_.fade;
     if (plan_.step.ever) {
         if (now >= plan_.origin - kAhead) {
@@ -475,18 +480,19 @@ void Director::passage(const Situation& s) {
     }
     if (now < look_) return;
     look_ = now + 2;
-    const double from = now + hit + close + 1, to = from + 80;
-    plan_ = Plan();
-    const double since = now - crossed_[size_t(here_)];
-    if (now - met_[size_t(here_)] >= r_.passage_rest && since >= r_.passage_gap) {
-        const Step near = p->halt ? steps_[0].halt(s.x, s.y, from, to, p->near) : steps_[0].closest(s.x, s.y, from, to, p->near);
+    // Le plus tôt que la musique puisse partir : après ce qui se joue, après le silence qui suit, après le dernier passage.
+    const double soon = now + close + 1, free = dmax(soon, dmax(quiet_, ended_ + r_.calm_since)), crossed = crossed_[size_t(here_)];
+    const double near_from = dmax(free, dmax(met_[size_t(here_)] + r_.passage_rest, crossed + r_.passage_gap)) + hit, near_to = soon + hit + 80;
+    if (near_from < near_to) {
+        const Step near = p->halt ? steps_[0].halt(s.x, s.y, near_from, near_to, p->near) : steps_[0].closest(s.x, s.y, near_from, near_to, p->near);
         if (near.ever) { plan_ = {near, near.at - hit, false}; return; }
     }
-    if (p->far <= 0 || now - arrived_ < r_.far_after || since < r_.passage_rest) return;
     // Un passage au loin vaut mieux que rien, mais pas s'il en vient un tout proche avant une demi-heure.
-    if (now >= look_far_) { look_far_ = now + 60; better_ = steps_[0].closest(s.x, s.y, from, from + r_.better, p->near).ever; }
+    const double far_from = dmax(free + 4, dmax(arrived_ + r_.far_after, crossed + r_.passage_rest)) + hit, far_to = soon + hit + 40;
+    if (p->far <= 0 || far_from >= far_to) return;
+    if (now >= look_far_) { look_far_ = now + 60; better_ = steps_[0].closest(s.x, s.y, soon + hit, soon + hit + r_.better, p->near).ever; }
     if (better_) return;
-    const Step far = steps_[0].first(s.x, s.y, from + 4, from + 40, p->far);
+    const Step far = steps_[0].first(s.x, s.y, far_from, far_to, p->far);
     if (far.ever) plan_ = {far, far.at - hit, true};
 }
 

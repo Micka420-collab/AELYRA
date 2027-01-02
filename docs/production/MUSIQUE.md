@@ -1,6 +1,6 @@
 # Musique et ambiances
 
-État : **44 pièces écrites, dont deux écoutées et choisies par Micka** (« Le Serment » et le grand moment des Sentiers d'Ambre), et cinq ambiances. Les 42 autres pièces et les ambiances sont mesurées et comparées, pas encore écoutées par quelqu'un. 45 pièces de la première manière restent dans le dépôt pour leurs notes et seront réécrites. **Rien ne joue encore dans Unreal** : les bus et les réglages y sont, pas le chef d'orchestre qui ouvre les couches.
+État : **44 pièces et cinq ambiances sont prêtes.** Micka a choisi « Le Serment » et « Le géant passe », puis en a gardé 29 autres sur sa table d'écoute, le 2 janvier 2027. Restent à écouter les 16 signaux courts, et deux pièces gardées ce jour-là qui ont changé d'instruments depuis : le combat en forêt et le Casque rouge. 45 pièces de la première manière restent dans le dépôt pour leurs notes et seront réécrites. Le chef d'orchestre du jeu est écrit et essayé hors du jeu. **Rien ne joue encore dans Unreal.**
 
 `python tools/audio/aelyra_son.py liste` donne l'état de chaque pièce.
 
@@ -46,7 +46,35 @@ Le calme ne joue pas sans cesse : il laisse la place à la nature, puis revient.
 
 **Les cinq haltes** ([haltes.py](../../tools/audio/oeuvres/haltes.py)) sont les lieux autour des héros. Chacune est un fond clairsemé et une chose qui répond au pas : les flotteurs des filets, les cailloux, la goutte du puits, les verres de la noce, les graines dans le vent. Elles durent un tour de la musique du choix et partent avec elle. Ce qui sonne est accordé sur ré, mi, sol ou la, donc juste avec l'orchestre à tout moment. Le deuxième verre se tait toujours : la règle est écrite dans `reperes.json`, avec l'instant du rire et celui où le pied passe au-dessus. L'écran s'ouvre sur quinze secondes de route : quelqu'un siffle, l'orchestre finit la phrase, et la musique du choix part juste avant le troisième pas. Dans la musique comme dans les haltes, le pied se pose une seconde après le début du fichier.
 
-Niveaux des fichiers, toutes couches ouvertes : exploration et ville −28 LUFS, fête −23, combat −22, boss −21, passage −19, choix −18 ; crête à −1 dBTP au plus. Le reste se règle dans le jeu, sur les bus de [reglages.py](../../tools/audio/unreal/reglages.py).
+Niveaux des fichiers, toutes couches ouvertes : exploration et ville −28 LUFS, fête et combat −23, boss −20, passage −19, choix −18 ; crête à −1 dBTP au plus. Le reste se règle dans le jeu, sur les bus de [reglages.py](../../tools/audio/unreal/reglages.py).
+
+## Le chef d'orchestre du jeu
+
+[chef.h](../../native/audio/chef.h) décide quelle musique joue, quelles couches, à quel instant. À chaque battement, le jeu lui décrit la situation (le lieu, l'heure, les ennemis visibles, la vie, le gardien, l'équipe) ; il rend la feuille complète de ce qui doit sonner, avec des instants en heure du serveur. Il ne sait rien d'Unreal : le plugin, la page d'écoute et le mélangeur d'essai lui obéissent de la même façon.
+
+- **Le calme** joue deux tours et se tait un tour. Sa place ne dépend que de l'heure : deux joueurs côte à côte entendent la même mesure. Trois formes, tirées au sort sans répétition, évitent que la même promenade revienne.
+- **La nuit**, la couche `nuit` prend la place de la vie et du chant. **Le danger** ouvre `ombre` pour un ennemi visible, entre quarante et douze mètres.
+- **Un passage** n'arrive que si un vrai Titan passe : [pas.h](../../native/audio/pas.h) lit La Ronde une minute à l'avance, et le pied écrit dans la musique tombe avec le sien, à la milliseconde. Dès qu'il est décidé, aucun calme ne commence : la nature garde la parole.
+- **Le combat** entre sur le temps, au plus 1,2 seconde après le premier coup. Ses couches s'ouvrent à la mesure, selon le nombre et le rang des ennemis, moins ceux que des compagnons retiennent.
+- **Un gardien** a son lever, sa boucle par phases, sa mue sur la mesure et sa chute. Son chant ne s'ouvre que si l'équipe joue ensemble : accords, attaques coupées, compagnons relevés.
+- **Les signaux** ont un rang, attendent le prochain demi-temps, ne se recouvrent jamais, et la musique s'efface un instant sous eux.
+
+Les règles sont dans [chef.json](../../design/audio/chef.json), écrites à la main. [musiques.json](../../design/audio/musiques.json) vient des partitions : `aelyra_son.py tables` le réécrit, et un essai refuse un fichier en retard. Une règle fausse est refusée avec le fichier, l'endroit et le champ. Un lieu sans musique prête n'est pas dans la liste : il garde ses bruits.
+
+`essai verifier` ([essai.cpp](../../native/audio/essai.cpp)) joue des journées entières, des combats, des boss et des parties au hasard, et contrôle chaque battement. La même partie donne la même feuille avec g++ et clang++. Un battement coûte environ deux microsecondes.
+
+**Écouter une partie.** Une partie dit ce qui arrive au joueur, seconde par seconde, et jamais quoi jouer. Il y en a trois dans [parties/](../../tools/audio/parties) : une traque aux Sentiers d'Ambre, le Casque rouge à trois, le soir au quai.
+
+```
+python tools/audio/aelyra_son.py rendre sentiers_ambre_calme sentiers_ambre_passage combat_terre --vers SONS
+python tools/audio/rejouer.py tools/audio/parties/une_traque.json --sons SONS --vers une_traque.flac
+```
+
+Ces parties ont montré ce qu'aucun contrôle ne voyait : un calme qui commençait onze secondes avant un Titan, un claquement quand une boucle est prise au milieu, un boss moins fort que les gardes de sa porte.
+
+## Une note s'entend comme elle est écrite
+
+Un chanteur qui tient un si, bouche ouverte, peut donner plus de force à sa troisième harmonique qu'à tout le reste. L'oreille entend alors un fa dièse aigu, comme un sifflement : la note même que le monde a oubliée. [justesse.py](../../tools/audio/justesse.py) écoute chaque note rendue, cherche les harmoniques étrangères à la gamme qui prennent le dessus, et les baisse le temps de la note. Il en a trouvé 27 dans les pièces prêtes, chez le Nécromancien, au violon du quai et au tuba. « Le Serment » et « Le géant passe » restent tels quels : il n'y a rien trouvé.
 
 ## Se servir de l'outil
 
@@ -91,7 +119,7 @@ m.voix('cordes', 'violoncelles', 'fond', 'nappe').tient(1, 4, ['D3', 'A3'], 0.4)
 
 [sources.json](../../design/audio/sources.json) est la liste fermée des enregistrements permis : auteur, licence, page. Le moteur note chaque fichier qu'il ouvre et écrit les crédits dans la fiche du morceau. Un son absent de la liste, ou sous une licence qui interdit la vente, arrête la fabrication.
 
-**Quatre crédits sont obligatoires dans le générique** : les voix (VocalSet, CC BY 4.0), la salle (chapelle d'Aix, CC BY 4.0), la corne de la ville qui accoste (david m, CC BY 3.0) et les cailloux des éboulis (dhi67540, CC BY 4.0). S'y ajoute l'avis MIT entier de MuseScore General. Les 71 œuvres d'origine, les 44 pièces et les cinq ambiances ont leur fiche dans la [bibliothèque](../../assets/library/CREDITS.md) ; `python -m audio.fiches`, depuis `tools/`, les remet à jour.
+**Quatre crédits sont obligatoires dans le générique** : les voix (VocalSet, CC BY 4.0), la salle (chapelle d'Aix, CC BY 4.0), la corne de la ville qui accoste (david m, CC BY 3.0) et les cailloux des éboulis (dhi67540, CC BY 4.0). S'y ajoute l'avis MIT entier de MuseScore General. Les œuvres d'origine, les 44 pièces et les cinq ambiances ont leur fiche dans la [bibliothèque](../../assets/library/CREDITS.md) ; `python -m audio.fiches`, depuis `tools/`, les remet à jour.
 
 À ajouter : `python -m audio.droits sons/effets/nouveau.wav`, depuis `tools/`, avec les catalogues du projet.
 
@@ -103,6 +131,6 @@ Personne dans l'équipe d'agents n'entend. Les instants, les niveaux, les raccor
 
 ## Ensuite
 
-1. Le chef d'orchestre en C++ : il lit la zone, la marche des Titans, l'ennemi visible et la phase du boss, et ouvre les couches en mesure.
+1. Brancher le chef d'orchestre dans Unreal : il manque les platines, l'import des musiques et le lien avec le plugin.
 2. Le Pont coupé, puis les autres zones et les onze autres donjons.
 3. Les sons d'interface.

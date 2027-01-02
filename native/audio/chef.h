@@ -47,7 +47,8 @@ struct Situation {
 // ---- Ce que le chef rend ----
 
 // Une platine : une pièce, toutes ses couches ensemble. Si `serial` change, relancer : attendre `from`, puis entrer à la place
-// qu'occuperait à cet instant une boucle partie à `origin`. Couper net à `until`.
+// qu'occuperait à cet instant une boucle partie à `origin`. Une boucle part trois centièmes avant `from` et s'ouvre en deux
+// centièmes : ses attaques restent entières, et rien ne claque. Tout s'éteint dans les deux centièmes qui précèdent `until`.
 struct Voice {
     int piece = -1;
     unsigned serial = 0;
@@ -192,6 +193,7 @@ private:
     void weigh(const Situation& s, double dt);
     double gate(const Span& s, double at, double eighth) const;
     bool skips(int64_t pass, double now) const;
+    void arrive(const Situation& s);
     void calm(const Situation& s, double dt);
     void passage(const Situation& s);
     void fight(const Situation& s, double dt);

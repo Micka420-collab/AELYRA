@@ -7,7 +7,7 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache, partial
 from typing import Callable
 
@@ -15,6 +15,13 @@ from .oeuvres import arrivee, boss, choix, combats, donjons, haltes, regions, se
 from .oeuvres.zones import _dessous_orea
 
 ETATS = ('validee', 'a_ecouter', 'a_refaire')
+# Gardées par Micka sur la table d'écoute, le 2 janvier 2027. Qui change l'une d'elles à l'oreille la retire d'ici : elle est à réécouter.
+# Le combat en forêt et le Casque rouge, gardés eux aussi, ont changé d'instruments depuis.
+GARDEES = {
+    'sentiers_ambre_calme', 'orea_quai_calme', 'orea_quai_passage', 'dessous_orea_calme', 'arrivee_fete', 'arrivee_scene', 'choix_du_heros', 'haltes_entree',
+    *(quoi for h in choix.HEROS for quoi in (f'choix_{h}_salut', f'choix_{h}_depart', f'halte_{h}')),
+    'maillons_entree', 'maillons_leve', 'maillons_mue', 'maillons_fin', 'victoire_boss', 'premiere_victoire',
+}
 GENRES = ('theme', 'exploration', 'ville', 'combat', 'boss', 'fete', 'choix', 'passage', 'signal', 'scene', 'ambiance')
 
 
@@ -73,4 +80,7 @@ def pieces() -> dict[str, Piece]:
     doubles = {p.id for p in liste if sum(q.id == p.id for q in liste) > 1}
     if doubles:
         raise ValueError(f'deux pièces du même nom : {sorted(doubles)}')
-    return {p.id: p for p in liste}
+    inconnues = GARDEES - {p.id for p in liste}
+    if inconnues:
+        raise ValueError(f'gardées, mais introuvables : {sorted(inconnues)}')
+    return {p.id: replace(p, etat='validee') if p.id in GARDEES else p for p in liste}

@@ -253,11 +253,13 @@ void titans(const Data& d) {
         p.s.y = d.ronde.orea.y + spot.y;
         p.beat = 0.1;
         int near_ones = 0, far_ones = 0;
-        double last = -1e9, met = -1e9, reach = 1e18;
-        unsigned serial = 0;
+        double last = -1e9, met = -1e9, reach = 1e18, born = -1e9;
+        unsigned serial = 0, air = 0;
         for (double end = p.s.now + 24 * 3600; p.s.now < end;) {
             const Director::Plan plan = p.chef.plan();
             p.step();
+            const Voice& calm = p.chef.score().decks[kPlace];
+            if (calm.piece >= 0 && calm.serial != air) { air = calm.serial; born = calm.from; }
             for (int deck : {kGestureA, kGestureB}) {
                 const Voice& v = p.chef.score().decks[deck];
                 if (v.piece < 0 || v.serial <= serial) continue;
@@ -266,6 +268,7 @@ void titans(const Data& d) {
                 check(plan.step.ever && dabs(p.chef.score().mark - plan.step.at) < 1e-6, "le pied écrit n'est pas le pied prévu", p.chef.score().mark - plan.step.at);
                 check(landing_error(d.ronde, plan.step.walker, p.chef.score().mark) < 1e-3, "aucun pied de Titan ne tombe là", landing_error(d.ronde, plan.step.walker, p.chef.score().mark));
                 check(v.from > p.s.now, "le passage part en retard", v.from - p.s.now);
+                check(v.from - born > 45, "un calme à peine commencé se tait pour le Titan", v.from - born);
                 check(v.from - last > (plan.far ? 3550 : 850) || last < 0, "deux passages trop rapprochés", v.from - last);
                 last = v.from;
                 if (plan.far) { ++far_ones; continue; }

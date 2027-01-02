@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .moteur.base import SR
 from .oeuvres import arrivee, choix, donjons, haltes, zones
+from .produire import A_PART, ORDRE
 from .repertoire import Piece, pieces
 
 FICHIER = Path(__file__).resolve().parents[2] / 'design/audio/musiques.json'
@@ -25,7 +26,7 @@ def _boucle(p: Piece) -> dict:
     m = p.ecrire()
     temps = 60 / m.tempo[0][1]
     # La durée exacte du fichier : un tour mal compté d'un échantillon s'entendrait au bout d'une heure.
-    return _ligne(p, m.duree, {c: f'{m.nom}_{c}' for c in m.couches()}, echantillons=round(m.duree * SR), temps=m.mesures * m.mesure, temps_par_mesure=m.mesure)
+    return _ligne(p, m.duree, {c: f'{m.nom}_{c}' for c in sorted(m.couches(), key=(ORDRE[p.genre] + A_PART).index)}, echantillons=round(m.duree * SR), temps=m.mesures * m.mesure, temps_par_mesure=m.mesure)
 
 
 def _scenes() -> dict[str, tuple[float, float]]:

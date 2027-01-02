@@ -1,0 +1,11 @@
+{
+ "titre": "Le soir tombe au quai",
+ "depart": 1798850588.5, "duree": 176,
+ "faits": [
+  {"t": 0, "zone": "orea_quay", "x": 1035, "y": 330, "dit": ["Le Quai des Marées", "Le violon joue encore un peu."]},
+  {"t": 34, "fait": "quest_done", "dit": ["Une quête rendue", "Le signal part sur le temps du violon, et la musique s'efface un instant."]},
+  {"t": 81.5, "dit": ["Le jour baisse", "Le violon range son archet."]},
+  {"t": 111.5, "dit": ["La nuit", "Quelqu'un chante à sa fenêtre."]},
+  {"t": 140, "fait": "level_up", "dit": ["Tu montes d'un niveau", "Même la nuit."]}
+ ]
+}

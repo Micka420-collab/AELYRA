@@ -9,13 +9,13 @@
   "lasse_apres": 3, "lasse_sur_s": 3600, "retour_s": 900, "interieur": 0.6, "arrivee": ["fond", "vie"],
   "formes": [
    {"nom": "la promenade", "poids": 3, "couches": {"fond": [0, 8], "vie": [1, 8], "chant": [4, 8], "nuit": [1, 8]}},
-   {"nom": "l'air d'abord", "poids": 2, "couches": {"fond": [0, 8], "chant": [0, 4], "vie": [4, 7], "nuit": [0, 4]}},
+   {"nom": "l'air d'abord", "poids": 2, "couches": {"fond": [0, 8], "chant": [0, 4], "vie": [4, 7], "nuit": [0, 7]}},
    {"nom": "presque rien", "poids": 1, "couches": {"fond": [0, 8], "chant": [4, 7], "nuit": [4, 8]}}
   ]
  },
  "nuit": {"note": "Heures du ciel. La couche de nuit remplace la vie et le chant.", "commence_h": 20.5, "pleine_h": 21, "finit_h": 5, "partie_h": 5.5},
  "danger": {"note": "La musique ne dit jamais ce que le joueur ne peut pas voir : le jeu ne donne que les ennemis visibles.", "pres_m": 12, "loin_m": 40, "monte_s": 1.5, "descend_s": 6, "sans_peur_niveaux": 5, "vie": 0.5, "chant": 0.8},
- "passage": {"note": "Le pied écrit dans la musique est un vrai pied de Titan. Le silence se fait juste avant.", "repos_s": 3600, "repos_apres_un_lointain_s": 900, "silence_avant_s": 2, "silence_apres_s": 45, "au_calme_depuis_s": 20, "au_loin_apres_s": 180, "attendre_mieux_s": 1800},
+ "passage": {"note": "Le pied écrit dans la musique est un vrai pied de Titan. Dès qu'un passage est décidé, aucun calme ne commence : la nature garde la parole.", "repos_s": 3600, "repos_apres_un_lointain_s": 900, "silence_avant_s": 2, "silence_apres_s": 45, "au_calme_depuis_s": 20, "au_loin_apres_s": 180, "attendre_mieux_s": 1800},
  "combat": {
   "note": "La chaleur va de 0 à 1 : un ennemi ordinaire de son niveau donne 0,38, trois donnent 0,65. Les couches changent à la mesure.",
   "poids": [1, 2.5, 6], "par_niveau": 0.15, "moitie": 1.65, "par_compagnon": 0.35,
