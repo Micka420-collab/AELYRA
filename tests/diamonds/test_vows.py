@@ -423,12 +423,25 @@ class StrengthTest(Diamonds):
         self.assertLess(len(low["abilities"]), len(sheet["abilities"]))
 
     def test_only_legendary_effects_are_lifted(self):
-        row = next(r for r in REF.equipment.values() if "legendary_effect" in r)
-        a, mods = row["legendary_effect"]["ability_id"], row["legendary_effect"]["mods"]
-        for rank in (1, 3, 5):
-            for mutation in (None, *(m["id"] for m in REF.abilities[a]["mutations"] if rank >= REF.combat["ranks"]["mutation_ranks"][0])):
-                self.assertEqual(bare(REF, a, REF.ability(a, rank, mutation, mods)), REF.ability(a, rank, mutation))
-                self.assertEqual(bare(REF, a, REF.ability(a, rank, mutation)), REF.ability(a, rank, mutation))
+        """Chaque arme légendaire, à chaque rang, avec chaque mutation : on garde ce que l'on a appris, on perd ce que l'arme ajoute."""
+        rows = [r["legendary_effect"] for r in REF.equipment.values() if "legendary_effect" in r]
+        self.assertGreater(len(rows), 4)
+        for a, mods in ((e["ability_id"], e["mods"]) for e in rows):
+            for rank in range(1, REF.combat["ranks"]["max"] + 1):
+                for mutation in (None, *(m["id"] for m in REF.abilities[a]["mutations"] if rank >= REF.combat["ranks"]["mutation_ranks"][0])):
+                    self.assertEqual(bare(REF, a, REF.ability(a, rank, mutation, mods)), REF.ability(a, rank, mutation))
+                    self.assertEqual(bare(REF, a, REF.ability(a, rank, mutation)), REF.ability(a, rank, mutation))
+
+    def test_what_nobody_knows_yet_does_not_pass(self):
+        """Un effet inventé demain, sur la personne ou sur une technique : il ne compte pas, et rien ne manque au combat."""
+        for class_id in REF.classes:
+            sheet = make(REF, class_id, 24, "legendary")
+            a = next(iter(REF.classes[class_id]["abilities"]))
+            odd = {**sheet, "talents": {"stats": {"power": 9}}, "abilities": {**sheet["abilities"], a: {**sheet["abilities"][a], "poise": 999}, "ab_invented": {}}}
+            out = tempered(REF, odd, 18)
+            self.assertEqual(out["abilities"][a], REF.ability(a))
+            self.assertEqual({k: v for k, v in out.items() if k != "abilities"}, {k: v for k, v in tempered(REF, sheet, 18).items() if k != "abilities"})
+            self.assertEqual((set(out), set(out["abilities"])), (set(REF.character(class_id, sheet["voie"], 18)), set(REF.character(class_id, sheet["voie"], 18)["abilities"])))
 
     def test_the_fight_is_really_played_with_that_strength(self):
         rid = self.swear("one_breath", A, B, C)

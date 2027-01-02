@@ -27,28 +27,28 @@ def tempered(ref, stats, level, weight=1.0):
 
     Ni une arme rare et son effet, ni un plat, ni une garde n'y changent rien : ce qui s'achète avec de l'or n'aide pas. Restent
     les techniques que l'on connaît à ce niveau, avec leurs rangs et leurs mutations : ce que l'on a appris compte encore.
-    `weight` : part de cette force que la parole laisse. Liste fermée : une statistique inventée demain ne passera pas en douce."""
+    `weight` : part de cette force que la parole laisse.
+
+    La fiche part d'une personne ordinaire de ce niveau, telle que le moteur l'attend, et ne prend de la vraie que ce qui est écrit
+    ici, jamais au-dessus. Une statistique inventée demain ne manquera donc pas au combat, et ne passera pas en douce non plus."""
     base, cls, grown = ref.combat["base"], ref.classes[stats["class_id"]], ref.curve(level) * weight
-    speed = cls["speed_mps"] * (ref.voies[stats["voie"]]["speed_mult"] if stats["voie"] else 1)
-    return {
-        "class_id": stats["class_id"], "voie": stats["voie"], "level": min(stats["level"], level),
-        "hp": min(stats["hp"], base["hp"] * cls["hp_mult"] * grown), "power": min(stats["power"], base["power"] * cls["power_mult"] * grown),
-        "armor": min(stats["armor"], cls["armor"]), "speed": min(stats["speed"], speed), "gauge_max": min(stats["gauge_max"], cls["gauge"]["max"]),
-        "protection": cls["roles"][0] == "protection", "sturdy": "protection" in cls["roles"],
-        "abilities": {a: bare(ref, a, x) for a, x in stats["abilities"].items() if a not in ref.abilities or ref.abilities[a]["min_level"] <= level},
-    }
+    plain = ref.character(stats["class_id"], stats["voie"], min(stats["level"], level))
+    most = {**plain, "hp": base["hp"] * cls["hp_mult"] * grown, "power": base["power"] * cls["power_mult"] * grown}
+    return {**plain, **{k: min(stats[k], most[k]) for k in ("hp", "power", "armor", "speed", "gauge_max")},
+            "abilities": {a: bare(ref, a, stats["abilities"][a]) if a in ref.abilities and a in stats["abilities"] else x for a, x in plain["abilities"].items()}}
 
 
 def bare(ref, ability_id, ability):
-    """La même technique, au même rang et avec la même mutation, sans l'effet d'une arme légendaire."""
-    for row in ref.equipment.values():
-        effect = row.get("legendary_effect")
-        if effect and effect["ability_id"] == ability_id:
-            for rank in range(1, ref.combat["ranks"]["max"] + 1):
-                for mutation in (None, *(m["id"] for m in ref.abilities[ability_id]["mutations"] if rank >= ref.combat["ranks"]["mutation_ranks"][0])):
-                    if ref.ability(ability_id, rank, mutation, effect["mods"]) == ability:
-                        return ref.ability(ability_id, rank, mutation)
-    return ability
+    """La même technique, au même rang et avec la même mutation, sans rien de ce qu'une arme y ajoute.
+
+    Ce que les rangs et les mutations n'expliquent pas n'est pas admis : la technique redevient celle du premier jour."""
+    rules, effects = ref.combat["ranks"], [e["mods"] for e in (row.get("legendary_effect") for row in ref.equipment.values()) if e and e["ability_id"] == ability_id]
+    for mods in ((), *effects):
+        for rank in range(1, rules["max"] + 1):
+            for mutation in (None, *(m["id"] for m in ref.abilities[ability_id]["mutations"] if rank >= rules["mutation_ranks"][0])):
+                if ref.ability(ability_id, rank, mutation, mods) == ability:
+                    return ref.ability(ability_id, rank, mutation)
+    return ref.ability(ability_id)
 
 
 class Vows:
