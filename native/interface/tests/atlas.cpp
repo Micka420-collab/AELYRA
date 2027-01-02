@@ -18,7 +18,7 @@ std::string slot_of(Atlas& v, const std::string& id) {                // repère
     for (int i = 0; i < Atlas::kPins; ++i) {
         const std::string w = Focus::name("Repere", i);
         if (!on(v, w)) continue;
-        const int more = on(v, w + "_Nombre") ? std::atoi(text(v, w + "_Nombre").c_str()) : 0;
+        const int more = on(v, w + "_Plus") ? std::atoi(text(v, w + "_Nombre").c_str()) : 0;
         const std::string open = v.sheet();
         for (int k = 0; k <= more && v.sheet() == open; ++k) { v.mouse(Mouse::Click, w); if (v.chosen() == id) return w; }
     }

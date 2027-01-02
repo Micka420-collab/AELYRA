@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "../net/sha256.h"
+#include "../net/greeting.h"
 
 namespace aelyra::host {
 
@@ -16,7 +16,6 @@ constexpr uint64_t kSilence = 5000, kLull = 5000, kRecall = 4000;
 // Qui se débranche après un coup reste vingt secondes dans le monde. À terre, on attend cinq secondes avant de renoncer, et l'on
 // renonce de soi-même à quarante-cinq. La route vers un refuge reste ouverte une minute au Royaume : un peu moins, vue d'ici.
 constexpr uint64_t kLinger = 20000, kRise = 5000, kGiveUp = 45000, kRoad = 55000, kAgain = 3000;
-constexpr const char* kPlay = "aelyra/1 partie.";
 
 std::string base36(uint64_t n) {
     std::string s;
@@ -213,7 +212,7 @@ void Host::enter(uint64_t now, Address from, const net::play_up::Enter& m) {
         if (p.second.at == from && p.second.nonce == m.nonce) return inside(p.second);  // la première réponse s'est perdue
     net::Digest key;
     const bool known = link.key_of(now, m.ticket, key);
-    if (!known || !net::same(m.mac, net::hmac(key, {{kPlay, 16}, net::view(m.ticket), net::view(m.nonce)}))) {
+    if (!known || !net::same(m.mac, net::entry(key, m.ticket, m.nonce))) {
         ++count.forged;
         return say(from, net::play_down::Refused{"Ticket inconnu, périmé ou déjà servi."});
     }

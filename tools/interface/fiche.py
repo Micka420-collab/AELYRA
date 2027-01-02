@@ -90,6 +90,16 @@ class Widget(dict):
         self["hit"] = True
         return self
 
+    def enter(self, after=0, ms=420, x=0, y=0, scale=1):
+        """Entrée en scène, chaque fois que le widget paraît : après `after` millisecondes, il vient de (x, y) points et de cette échelle jusqu'à sa place."""
+        self["enter"] = {"after": after, "ms": ms, "x": x, "y": y, "scale": scale}
+        return self
+
+    def pulse(self, ms=2400, low=0.6):
+        """Bat doucement tant qu'il est visible : son opacité descend jusqu'à `low` et remonte, en `ms` millisecondes."""
+        self["pulse"] = {"ms": ms, "low": low}
+        return self
+
     def states(self, **styles):
         self["styles"] = styles
         return self
@@ -166,6 +176,11 @@ def check(screen):
             raise FicheError(f"{where} : une réglette doit recevoir la souris")
         if w.get("explore") and not (w.get("hit") and w.get("clip")):
             raise FicheError(f"{where} : une carte à explorer reçoit la souris et coupe ce qui dépasse")
+        if w.get("enter") or w.get("pulse"):
+            if "opacity" in w or w.get("turns") or any({"opacity", "scale"} & set(s) for s in w.get("styles", {}).values()):
+                raise FicheError(f"{where} : un widget animé garde pour lui son opacité et son échelle ; mets-le dans un Overlay animé")
+            if w.get("enter", {}).get("ms", 1) <= 0 or w.get("pulse", {}).get("ms", 1000) < 1000:
+                raise FicheError(f"{where} : une entrée dure plus de zéro, un battement au moins une seconde")   # plus vite, il gêne
         if w["type"] in ("TextBlock", "EditableText") and w["font"] not in TEXTS:
             raise FicheError(f"{where} : style de texte inconnu {w['font']}")
         slot, parent = w.get("slot", {}), path[-1]["type"] if path else None
@@ -189,6 +204,16 @@ def screen(name, model, backdrop, pools):
                    node("ScaleBox", "Cadrage", [size(WIDTH, HEIGHT, model)]).align("fill", "fill"))
     return {"schema_version": 1, "screen": name, "size": [WIDTH, HEIGHT], "pools": pools,
             "texts": {k: v for k, v in TEXTS.items() if any(w.get("font") == k for w, _ in walk(root))}, "root": root}
+
+
+def overlay_screen(name, model, pools):
+    """Ce qui se pose sur le jeu sans prendre la main : ni décor, ni choix, ni souris. `floats` le dit à l'hôte."""
+    out = screen(name, model, {"Vide": {}}, pools)
+    out["root"]["children"].pop(0)
+    out["floats"] = True
+    if any(w.get("hit") for w, _ in walk(out["root"])):
+        raise FicheError(f"{name} : un écran posé sur le jeu ne reçoit pas la souris")
+    return out
 
 
 def load(stem):

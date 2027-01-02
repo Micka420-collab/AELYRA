@@ -199,7 +199,7 @@ impl World {
                         self.keys.insert(key);
                         self.posts.insert(id.clone(), Place { address, port, seat, key });
                     }
-                    ZoneDown::Voiceless {} => drop(self.posts.remove(&id)),
+                    ZoneDown::Voiceless => drop(self.posts.remove(&id)),
                     _ => {}
                 }
             }

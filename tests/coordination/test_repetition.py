@@ -84,7 +84,7 @@ class Lecture(Chez):
 
     def test_conditions(self):
         (self.ici / "a.txt").touch()
-        for condition, attendu in (("", True), ("matrix.mode == 'normal'", True), ("matrix.mode != 'normal'", False), ("${{ always() && matrix.mode == 'autre' }}", False),
+        for condition, attendu in (("", True), ("runner.environment == 'github-hosted'", False), ("matrix.mode == 'normal'", True), ("matrix.mode != 'normal'", False), ("${{ always() && matrix.mode == 'autre' }}", False),
                                    ("hashFiles('*.txt') != ''", True), ("hashFiles('*.py') != ''", False), ("failure()", False)):
             self.assertEqual(repetition.vrai(condition, {"mode": "normal"}, self.ici), attendu, condition)
 

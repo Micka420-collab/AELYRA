@@ -51,7 +51,7 @@ def control(prefix, i, x, y, w):
 def line(prefix, i, x, y):
     n = f"{prefix}_{i:02}"
     return canvas(n, glow(n, -22, -5, W + 44, 46).states(
-                      Normal=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1), ChoisiLoin=dict(image="UI/Choix", opacity=0.5)),
+                      Normal=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1), ChoisiLoin=dict(image="UI/Choix", opacity=0.6)),
                   image("UI/ICO_Losange", name=f"{n}_Marque").at(0, 11, 14, 14).hidden(),
                   text("Corps", name=f"{n}_Nom", shadow=True).at(18, 5, 154, 26).states(Normal=dict(color=IVOIRE), Eteint=DIM),
                   *control(prefix, i, 172, 1, 232)).at(x, y, W, 36).hit()
@@ -61,7 +61,7 @@ def card(prefix, i, x, y):
     n, h = f"{prefix}_{i:02}", CARD - 10
     return canvas(n, image("UI/PanneauFin").at(0, 0, W, h),
                   glow(n, -9, -7, W + 18, h + 14).states(
-                      Normal=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=0.7), Choisi=dict(image="UI/ChoixSurvol", opacity=1), ChoisiLoin=dict(image="UI/ChoixSurvol", opacity=0.5)),
+                      Normal=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=0.7), Choisi=dict(image="UI/ChoixSurvol", opacity=1), ChoisiLoin=dict(image="UI/ChoixSurvol", opacity=0.6)),
                   title("", 24, 14, W - 80, f"{n}_Nom", Normal=dict(color=OR), Eteint=DIM),
                   image("UI/ICO_Losange", name=f"{n}_Marque").at(W - 40, 22, 18, 18).hidden(),
                   text("Petit", name=f"{n}_Aide", wrap=W - 48, lines=3).at(24, 48, W - 48, 62),

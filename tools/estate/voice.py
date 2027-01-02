@@ -106,6 +106,7 @@ class Voice:
 
     # -- réglages du joueur -----------------------------------------------------
     def set_voice(self, actor, on, foes):
+        """Ouvre ma voix ou la ferme ; avec `foes`, mes adversaires m'entendent aussi, et moi eux, s'ils l'ont choisi également."""
         need(not on or self.w.levels.get(actor, 1) >= self.r["new_character_level"], "La voix s’ouvre au niveau %d" % self.r["new_character_level"])
         self.w.assign(self.on, actor, on or None)
         self.w.assign(self.foes, actor, (on and foes) or None)
@@ -162,6 +163,7 @@ class Voice:
         self.w.assign(self.channel, actor, channel if channel != "near" else None)
 
     def hush(self, actor):
+        """Je me tais : la touche est relâchée."""
         self.w.assign(self.talking, actor, None)
         self.w.assign(self.channel, actor, None)
 

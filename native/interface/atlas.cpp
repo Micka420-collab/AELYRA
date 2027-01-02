@@ -1031,7 +1031,7 @@ void Atlas::draw_pins() {
         view_.image(w + "_Icone", icon_of(*p));
         view_.style(w + "_Icone", quest ? "Grande" : small && !hovered(w) ? "Petite" : "Normale");
         const size_t more = pin->under.size();
-        view_.shown(w + "_Nombre", more > 0 && !pin->quiet);
+        view_.shown(w + "_Plus", more > 0 && !pin->quiet);
         if (more && !pin->quiet) view_.text(w + "_Nombre", "+" + number((long long)(more)));
         if (!pin->named) continue;
         view_.place(n, pin->nx, pin->ny);

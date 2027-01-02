@@ -1,0 +1,20 @@
+{
+ "titre": "Une traque aux Sentiers d'Ambre",
+ "depart": 1798898015.112, "duree": 218,
+ "faits": [
+  {"t": 0, "zone": "amber_paths", "x": 110, "y": 330, "dit": ["Les Sentiers d'Ambre", "Tu marches. Rien ne presse."]},
+  {"t": 42, "ennemis": [[34, false, 0]], "dit": ["Quelque chose te suit", "Une bête, à trente mètres. Tu viens de la voir."]},
+  {"t": 47, "ennemis": [[22, false, 0]]},
+  {"t": 51, "ennemis": [[14, false, 0]], "dit": ["Elle approche", "Quatorze mètres."]},
+  {"t": 57, "ennemis": [[5, true, 0]], "dit": ["Elle attaque", "Une seule bête : un pouls, rien de plus."]},
+  {"t": 68, "ennemis": [[5, true, 0], [7, true, 0], [8, true, 0]], "dit": ["Elles sont trois", "L'orchestre s'ouvre à la mesure suivante."]},
+  {"t": 80, "ennemis": [[5, true, 0], [7, true, 0], [8, true, 0], [6, true, 1]], "dit": ["Et voici la meneuse", "Le chant par-dessus."]},
+  {"t": 92, "vie": 0.3, "dit": ["Tu es blessé", "Un tiers de ta vie. Le péril entre sur le temps."]},
+  {"t": 101, "vie": 0.7, "ennemis": [[5, true, 1]], "dit": ["Tu te relèves", "Plus que la meneuse."]},
+  {"t": 107, "ennemis": [], "dit": ["C'est fini", "Le pouls une mesure encore, puis le silence."]},
+  {"t": 119, "dit": ["Le silence", "Il compte autant que le reste."]},
+  {"t": 138, "dit": ["La forêt se tait", "Un Titan arrive. Le jeu le sait depuis une minute."]},
+  {"t": 152.5, "dit": ["Le géant passe", "Dans une demi-minute, son vrai pied tombera exactement sur la musique."]},
+  {"t": 181.5, "dit": ["Son pied", ""]}
+ ]
+}

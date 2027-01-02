@@ -370,14 +370,14 @@ async fn du_permis_aux_oreilles_puis_jusqu_au_blocage() {
     let n = soon(async {
         loop {
             if let Some(LedgerDown::Act { n, command, args, recall, .. }) = w.ledger.hear().await {
-                assert_eq!((command.as_str(), args.len(), recall), ("voice.report", 2, false), "le grand livre ne reçoit que qui et quand");
+                assert_eq!((command.as_str(), args.len(), recall), ("voice.report", 3, false), "le grand livre ne reçoit que qui, quand et sur quel canal");
                 return n;
             }
         }
     })
     .await;
-    w.ledger.send(&LedgerUp::Did { n, ok: true, result: Value::Bool(false), why: String::new() }).await.unwrap();
-    bob.until(|m| matches!(m, ClientDown::Done { ok: true, result: Value::Null, .. })).await;
+    w.ledger.send(&LedgerUp::Did { n, ok: true, result: Value::Null, why: String::new() }).await.unwrap();
+    bob.until(|m| matches!(m, ClientDown::Done { ok: true, .. })).await;
 
     // Bob bloque ana. Le temps qu'il faut au monde entier pour obéir, sur la même machine.
     let start = Instant::now();

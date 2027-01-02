@@ -77,4 +77,6 @@ private:
 	void Leave();                                                // rend la main au jeu, touche relâchée
 	void Turn();                                                 // page tournée : texte ramené en haut, entrée douce
 	void FadeIn();
+	void Stir();                                                 // entrées en scène et battements : lance ceux qui paraissent, arrête les autres
+	bool Sway();                                                 // une image de mouvement ; faux quand plus rien ne bouge
 };

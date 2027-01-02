@@ -468,7 +468,7 @@ impl Storm {
         match ZoneDown::decode(bytes) {
             Ok(ZoneDown::Noted { ok: true, .. }) => self.fail("un fait inventé est annoncé comme noté".into()),
             Ok(ZoneDown::Voice { seat, key, port, .. }) => self.forger.voice = air::inner_place(seat, key, port),
-            Ok(ZoneDown::Voiceless {}) => self.forger.voice = None,
+            Ok(ZoneDown::Voiceless) => self.forger.voice = None,
             Ok(
                 m @ (ZoneDown::Open { .. }
                 | ZoneDown::Expect { .. }

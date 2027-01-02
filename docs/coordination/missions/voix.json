@@ -6,23 +6,26 @@
   "visible": true,
   "limites": [
     "La PR 48 contient aussi le serveur multijoueur, qui doit entrer avant elle.",
-    "Le code d'Unreal n'a pas encore été compilé dans Unreal."
+    "Personne n'a encore entendu la voix dans Unreal : le jeu n'y est pas encore relié au Royaume.",
+    "Les écrans d'activation, de choix du micro et de qui parle ne sont pas dessinés."
   ],
   "branche": "claude/project-thread-apgghx",
   "annonce": [
-    "Relais, chiffrement et écoute essayés de la touche au casque, hors d'Unreal.",
-    "Partie Unreal écrite : micro, casque, touches, positions et murs, essayés avec un moteur imité."
+    "Onze essais de bout en bout hors d'Unreal, de la touche au casque, avec les vrais programmes.",
+    "Une première version compile dans Unreal 5.9, et ses cinq essais y réussissent."
   ],
   "suite": [
-    "Compiler la voix dans Unreal et y jouer ses cinq essais.",
-    "Relier la place de voix du Royaume au jeu et à la zone.",
-    "Demander une relecture indépendante de la PR 48."
+    "Relier le jeu au Royaume dans Unreal, puis s'écouter avec un casque.",
+    "Dessiner l'activation, le choix du micro et la liste de qui parle.",
+    "Faire relire la PR 48 par une autre mission."
   ],
   "dossiers": [
     "native/voice",
     "tests/voice",
     "server/crates/voice",
     "server/crates/voiced",
+    "server/ledger/voices.py",
+    "tests/server/test_voices.py",
     "engine/Aelyra/Plugins/Aelyra/Source/AelyraRuntime/Private/Voice",
     "engine/Aelyra/Plugins/Aelyra/Source/AelyraRuntime/Public/Voice",
     "docs/production/VOIX.md",

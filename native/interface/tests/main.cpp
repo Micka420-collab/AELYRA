@@ -24,6 +24,7 @@ void home(const Case& c);
 void inventory(const Case& c);
 void journal(const Case& c);
 void market(const Case& c);
+void mounts(const Case& c);
 void settings(const Case& c);
 void pieces(const Catalog& catalog);
 
@@ -41,6 +42,7 @@ constexpr Entry kCases[] = {
     {"Inventaire", inventory},
     {"Journal", journal},
     {"Marche", market},
+    {"Montures", mounts},
     {"Reglages", settings},
 };
 
@@ -121,6 +123,19 @@ void layouts() {
                             R"({"type":"Image","children":[{"type":"Image"}]})", R"({"type":"Overlay","children":[{"type":"Image","name":"A"},{"type":"Image","name":"A"}]})", R"({"type":"Image","slot":{"pad":[1,2]}})"})
         check(!load(bad, error, t) && !error.empty(), std::string("fiche refusée : ") + bad);
     check(t.nodes.size() == 4, "une fiche refusée laisse la précédente en place");
+    for (const char* bad : {R"({"type":"Image","enter":{"ms":0}})", R"({"type":"Image","enter":{"ms":300,"after":-1}})", R"({"type":"Image","pulse":{"ms":200,"low":0.5}})", R"({"type":"Image","pulse":{"ms":2000,"low":2}})",
+                            R"({"type":"Image","opacity":0.5,"pulse":{"ms":2000,"low":0.5}})", R"({"type":"Image","turns":true,"enter":{"ms":300}})", R"({"type":"Image","name":"A","styles":{"Vif":{"scale":2}},"enter":{"ms":300}})"})
+        check(!load(bad, error, t) && error.find("mouvement") != std::string::npos, std::string("mouvement refusé : ") + bad);
+    check(load(R"({"type":"Overlay","children":[{"type":"Image","enter":{"after":200,"ms":400,"y":20,"scale":1.5},"pulse":{"ms":2000,"low":0.4}},{"type":"Image","enter":{"ms":100,"x":-8}}]})", error, t), error);
+    const Motion &both = t.nodes[1].motion, &slide = t.nodes[2].motion;
+    const Pose hidden = pose(both, 0), landed = pose(both, 600), dim = pose(both, 1600), again = pose(both, 2600), still = pose(Motion(), 0);
+    check(!t.nodes[0].motion.moves() && both.moves() && still.done && still.opacity == 1 && still.scale == 1, "sans mouvement, rien ne bouge");
+    check(hidden.opacity == 0 && hidden.y == 20 && hidden.scale == 1.5f && !hidden.done, "attend son tour hors de vue");
+    check(landed.opacity == 1 && landed.y == 0 && landed.scale == 1 && !landed.done, "arrivé à sa place, il se met à battre");
+    check(std::abs(dim.opacity - .4f) < 1e-4f && std::abs(again.opacity - 1) < 1e-4f, "le battement descend puis remonte");
+    float last = -9;
+    for (double at = 0; at <= 100; at += 5) { const Pose p = pose(slide, at); check(p.x >= last && p.x <= 0 && p.opacity >= 0 && p.opacity <= 1, "l'entrée ne revient jamais en arrière"); last = p.x; }
+    check(pose(slide, 100).done && pose(slide, 1e9).x == 0 && !pose(slide, 99).done, "une entrée finie ne demande plus rien");
     std::map<std::string, Picture> pictures;
     Json data;
     check(JsonReader::parse(R"({"images":{"UI/Cadre":{"size":[64,32],"slices":[0.25,0.1,0.25,0.1],"uv":[0.25,0,0.5,1],"bleed":[8,4,8,4]},"UI/Fond":{"size":[8,8]}}})", data) && load_pictures(data, pictures, error), error);
@@ -169,6 +184,7 @@ void verify(Screen& screen, const Sheet& sheet, const std::string& when) {
                              check(c.text.find('{') == std::string::npos, at + " garde un jeton : " + c.text); break;
             case Prop::Image: check(n.type == "Image" && !c.text.empty(), at + " n'est pas une image"); break;
             case Prop::Style: check(n.styles.count(c.text) == 1, at + " n'a pas le style " + c.text); break;
+            case Prop::Tint: check(n.type == "Image" && c.text.size() == 7 && c.text.find_first_not_of("0123456789abcdefABCDEF", 1) == std::string::npos && c.text[0] == '#', at + " n'est pas un aplat ou n'a pas de couleur : " + c.text); break;
             case Prop::Value: check(n.type == "ProgressBar" || n.turns, at + " n'a pas de valeur"); check(c.a >= 0 && c.a <= 1, at + " hors de 0 à 1"); break;
             default: checks++; break;
         }
