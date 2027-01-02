@@ -167,6 +167,27 @@ static void quests(const Library& lib) {
         accepted(g.realm.request(lune, "answer", {"q_storm", "rung"}), "entendre la décision");
         check(story(g, "lune").active.at("q_storm").step == "dawn" && !story(g, "lune").flags.count("voted_hold"), "la nuit finit sans bulletin");
     }
+    {   // Entre deux zones quand le vote se clôt : aucune des deux ne l'a remis à jour. L'arrivée s'en charge, mais jamais avec de vieilles nouvelles.
+        Table here(lib, 1, {}, nullptr), there(lib, 2, {}, nullptr);
+        const StoryWorld before{12, {}}, after{13, {{"storm_of_oaths", "district_moved"}}};
+        here.realm.world = there.realm.world = before;
+        here.realm.leave(here.join("lune"));
+        story(here, "lune").active["q_storm"] = {"vote", 0};
+        RealmProbe::record(here.realm, "lune").touched["q_storm.vote"].insert("soren");
+        Passage trip;
+        check(here.realm.depart("lune", trip, error), "départ : " + error);
+        here.realm.turn(after);
+        there.realm.turn(after);
+        check(there.realm.settle(trip, error), "arrivée : " + error);
+        check(story(there, "lune").active.at("q_storm").step == "rung", "le bulletin s'est fermé pendant le trajet");
+        check(!there.realm.record("lune")->touched.count("q_storm.vote"), "lieu oublié avec lui");
+        Table slow(lib, 3, {}, nullptr);
+        slow.realm.world = before;
+        check(there.realm.depart("lune", trip, error) && slow.realm.settle(trip, error), "vers une zone en retard : " + error);
+        check(story(slow, "lune").active.at("q_storm").step == "rung", "une zone en retard ne change rien");
+        slow.realm.turn(after);
+        check(story(slow, "lune").active.at("q_storm").step == "rung", "ni quand elle l'apprend");
+    }
 
     // Niveau : décidé par le serveur, jamais en baisse, appliqué hors d'un geste.
     Table r(lib, 1);
@@ -831,6 +852,9 @@ static void broken(const std::map<std::string, std::string>& tables) {
     const Case cases[] = {
         {"realm", "\"hp_ratio_per_s\": 0.04", "\"hp_ratio_per_s\": -0.04", "hp_ratio_per_s"},
         {"realm", "\"args_max\": 4", "\"args_max\": 0", "incohérent"},
+        {"realm", "\"scan_s\": 1,", "\"scan_s\": 0,", "incohérent"},
+        {"realm", "{\"per_s\": 10,", "{\"per_s\": 0,", "incohérent"},
+        {"realm", "\"burst\": 20", "\"burst\": 0.5", "incohérent"},
         {"realm", "\"axe\": 1.62", "\"axe\": \"vite\"", "axe"},
         {"realm", "\"default\": 1.55, ", "", "default"},
         {"realm", "\"stuck_s\": 10", "\"stuck_s\": 0", "incohérent"},

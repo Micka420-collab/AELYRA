@@ -37,7 +37,8 @@ void AAelyraHUD::DrawHUD()
 	const float Bottom = Canvas->ClipY, Middle = Canvas->ClipX / 2;
 	const FLinearColor Dim(.75f, .75f, .75f), Gilt(1, .82f, .45f);
 	const UAelyraReglages* Reglages = ULocalPlayer::GetSubsystem<UAelyraReglages>(Player->GetLocalPlayer());
-	auto Key = [Reglages](const FString& Action) { return Reglages ? Reglages->GetKeyLabel(Action) : FString(); };      // celle que la personne a choisie
+	// Celle que la personne a choisie, sur l'appareil qu'elle a en main.
+	auto Key = [Reglages, Player](const FString& Action) { return Reglages ? Reglages->GetKeyLabel(Action, Player->UsesPad()) : FString(); };
 
 	Bar(24, Bottom - 74, 280, 20, Combat->Health / FMath::Max(1.f, Combat->HealthMax), FLinearColor(.62f, .1f, .1f), FString::Printf(TEXT("Vie %.0f / %.0f"), Combat->Health, Combat->HealthMax));
 	Bar(24, Bottom - 50, 280, 16, Combat->Endurance / FMath::Max(1.f, Combat->EnduranceMax), FLinearColor(.1f, .45f, .25f), FString::Printf(TEXT("Endurance %.0f"), Combat->Endurance));
@@ -97,10 +98,13 @@ void AAelyraHUD::DrawHUD()
 		const UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
 		const UAelyraInteractableComponent* Thing = Zone ? Zone->FindThing(Profile->With) : nullptr;
 		DrawRect(FLinearColor(0, 0, 0, .6f), Middle - 330, Y - 10, 660, 210);
+		int32 Row = 0;                                           // une réponse se choisit avec la touche de la technique du même rang
+		auto Answers = [&] { for (const FAelyraEntry& Entry : Player->Entries()) Line(FString::Printf(TEXT("%s : %s"), *(Row < 8 ? Key(Slots[Row++]) : FString()), *Entry.Label.ToString()), Middle - 300, Y, Gilt); };
 		if (Thing && Thing->Kind == EAelyraKind::Chest)
 		{
 			Line(TEXT("Ton coffre"), Middle - 310, Y, Gilt, 1.2f);
 			Line(FString::Printf(TEXT("%lld or déposé, %d objets"), Profile->Account, Profile->Vault.Num()), Middle - 310, Y);
+			Answers();
 			for (const FAelyraStack& Stack : Profile->Vault) Line(FString::Printf(TEXT("%s x%lld"), *FAelyraData::ItemName(Stack.Item).ToString(), Stack.Count), Middle - 300, Y, Dim);
 		}
 		else
@@ -108,8 +112,7 @@ void AAelyraHUD::DrawHUD()
 			if (Thing) Line(Thing->Title().ToString(), Middle - 310, Y, Gilt, 1.2f);
 			for (const FAelyraTopic& Topic : Profile->Talk())
 				for (const FAelyraLine& Said : Topic.Lines) Line(Said.Text.ToString(), Middle - 310, Y);
-			int32 Row = 0;                                       // une réponse se choisit avec la touche de la technique du même rang
-			for (const FAelyraEntry& Entry : Player->Entries()) Line(FString::Printf(TEXT("%s : %s"), *(Row < 8 ? Key(Slots[Row++]) : FString()), *Entry.Label.ToString()), Middle - 300, Y, Gilt);
+			Answers();
 		}
 		Line(FString::Printf(TEXT("%s : fermer"), *Key(TEXT("interagir"))), Middle - 310, Y, Dim);
 	}

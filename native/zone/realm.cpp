@@ -14,12 +14,21 @@ namespace {
 constexpr double kFar = 1e6;
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kMasked = .25;  // une créature dont la cible se cache revérifie quatre fois par seconde
+constexpr int kLooks = 4;       // coups jugés vains ou non, par personnage et par pas
 constexpr double kNever = 1e18;  // une bête de meute vaincue ne revient pas de la nuit
 
 bool sane(double v) { return std::isfinite(v) && std::fabs(v) < kFar; }
 bool sane(const Spot& s) { return sane(s.x) && sane(s.y) && sane(s.z); }
 double flat(const Spot& a, const Spot& b) { return std::hypot(a.x - b.x, a.y - b.y); }
 Spot spot(const night::Point& p) { return {p.x, p.y, p.z}; }
+
+// Seul un cercle se pose quelque part ; pour les autres formes, un point visé ne donne qu'une direction.
+bool falls(const Ability& ab) { return ab.shape == Shape::Circle || (ab.combo && ab.combo->shape == Shape::Circle); }
+
+// Les zones n'apprennent pas toutes au même instant qu'un vote est clos. La semaine, elle, ne referme aucune étape.
+bool unaware(const StoryWorld& here, const StoryWorld& there) {
+    return std::any_of(there.outcomes.begin(), there.outcomes.end(), [&](auto& choice) { return !here.outcomes.count(choice.first); });
+}
 
 // Un nom de personnage finit dans des clés du grand livre : ni séparateur, ni caractère de contrôle.
 bool sound_key(const std::string& key) {
@@ -117,7 +126,11 @@ Realm::Realm(const Library& lib, uint32_t seed, Host host)
     fight_.line_of_sight = [this](const Unit& from, const Unit& to) {
         const Body *a = body(id_of(from.uid)), *b = body(id_of(to.uid));
         if (!a || !b) return true;
-        if (from.role == Role::Player) return level(a->at, b->at) && across(a->at, b->at);
+        // La règle de dénivelé arrête les coups de zone. Un tir ou un soin à portée monte sur un rempart : seul un obstacle l'arrête.
+        if (from.role == Role::Player) {
+            const bool near = shot_ > 0 && std::hypot(flat(a->at, b->at), a->at.z - b->at.z) - to.stats.radius <= shot_;
+            return (near || level(a->at, b->at)) && across(a->at, b->at);
+        }
         // Une créature retente sa technique à chaque pas : un refus vaut un court instant, sans relancer de rayon.
         auto known = masked_.find({from.uid, to.uid});
         if (known != masked_.end() && now() < known->second) return false;
@@ -205,7 +218,13 @@ double Realm::claim(int uid, double x, double y, double z) {
 // Un sol qui vient de naître garde la hauteur où il est né, même si son auteur s'en va dans le même pas.
 void Realm::plant(int uid) {
     const Unit* u = fight_.find(uid);
-    if (u) for (auto& z : fight_.zones) if (z.source == uid && !z.follow && !grounds_.count({uid, {z.x, z.y}})) mark(uid, z.x, z.y, guess(z.x, z.y, *u));
+    if (u) for (auto& z : fight_.zones) if (z.source == uid && !z.follow && !grounds_.count({uid, {z.x, z.y}})) mark(uid, z.x, z.y, under({z.x, z.y, guess(z.x, z.y, *u)}));
+}
+
+// Un sol lancé en plein saut se pose par terre, pas à la hauteur des pieds.
+double Realm::under(const Spot& at) const {
+    const double z = host_.floor ? host_.floor(at) : at.z;
+    return sane(z) ? z : at.z;
 }
 
 bool Realm::add(const Fixture& f, std::string& error) {
@@ -319,8 +338,12 @@ void Realm::push(Body& b) {
     if (!u || !b.driven) return;
     u->x = b.at.x;
     u->y = b.at.y;
-    u->fx = b.fx;
-    u->fy = b.fy;
+    // Le coup, lui, a déjà sa direction : le corps met un instant à se tourner, et ne se retourne pas pendant qu'il prépare.
+    const Gesture& g = b.gesture;
+    if (g.beat == Beat::None || now() - g.strike >= rules_.turn) {
+        u->fx = b.fx;
+        u->fy = b.fy;
+    }
     if (b.kin != Kin::Hero) return;  // wx et wy d'une créature sont la réponse de think(), pas une demande
     const double v = std::hypot(b.vx, b.vy);
     u->wx = v > .1 ? b.vx / v : 0;
@@ -446,10 +469,14 @@ Id Realm::join(const Sheet& s, const Spot& at, bool driven, std::string& error) 
         auto kit = library.starters.find(s.class_id);
         if (kit == library.starters.end()) { error = "Classe inconnue"; return 0; }
         if (!library.voies.count(s.voie)) { error = "Voie inconnue"; return 0; }
+        if (!s.hero.empty() && !library.starters.count(s.hero)) { error = "Héros inconnu"; return 0; }
+        if (s.look.size() > kLookBytes) { error = "Apparence invalide"; return 0; }
         Record r;
         r.key = s.key;
         r.name = s.name.empty() ? s.key : s.name;
         r.class_id = s.class_id;
+        r.hero = s.hero.empty() ? s.class_id : s.hero;
+        r.look = s.look;
         r.level = r.story.level = s.level;
         r.story.voie = s.voie;
         Build first = build(r);
@@ -520,6 +547,70 @@ void Realm::leave(Id id) {
     drop(id);
 }
 
+bool Realm::depart(const std::string& key, Passage& out, std::string& error) {
+    auto it = records_.find(key);
+    if (it == records_.end()) { error = "Personnage inconnu"; return false; }
+    if (it->second.online) { error = "Personnage encore en jeu"; return false; }
+    // Rien ne reste derrière : les parts qui l'attendent sur les bêtes tombées partent dans son sac, et celles encore debout l'oublient.
+    for (auto row = remains_.begin(); row != remains_.end();) {
+        auto& shares = row->second.shares;
+        const auto share = shares.find(key);
+        const bool mine = share != shares.end();
+        if (mine) {
+            if (!deliver(it->second, share->second, "wild", error)) return false;
+            shares.erase(share);
+        }
+        row = mine && shares.empty() ? remains_.erase(row) : std::next(row);
+    }
+    for (auto& beast : beasts_) beast.second.helpers.erase(key);
+    Passage going;
+    going.world = world;
+    Record& r = going.record = it->second;
+    std::vector<Transfer> moves;
+    for (const std::string& holder : r.holders()) {
+        for (auto& i : ledger.content(holder)) {
+            going.items[holder][i.first] = i.second;
+            moves.push_back({holder, "", i.first, i.second, "depart"});
+        }
+        if (const int64_t gold = ledger.gold(holder)) {
+            going.gold[holder] = gold;
+            moves.push_back({holder, "", "", gold, "depart"});
+        }
+    }
+    if (!moves.empty() && !ledger.apply(moves, error)) return false;
+    shift(r, -now());
+    records_.erase(it);
+    out = std::move(going);
+    return true;
+}
+
+bool Realm::settle(Passage& in, std::string& error) {
+    Record r = in.record;
+    if (!sound_key(r.key) || r.online) { error = "Passage invalide"; return false; }
+    if (records_.count(r.key)) { error = "Personnage déjà dans cette zone"; return false; }
+    const std::vector<std::string> mine = r.holders();
+    const std::set<std::string> own(mine.begin(), mine.end());
+    std::vector<Transfer> moves;
+    for (auto& holder : in.items) if (!own.count(holder.first)) { error = "Passage invalide"; return false; }
+    for (auto& purse : in.gold) if (!own.count(purse.first)) { error = "Passage invalide"; return false; }
+    for (auto& holder : in.items) for (auto& i : holder.second) moves.push_back({"", holder.first, i.first, i.second, "settle"});
+    for (auto& purse : in.gold) moves.push_back({"", purse.first, "", purse.second, "settle"});
+    if (!moves.empty() && !ledger.apply(moves, error)) return false;
+    shift(r, now());
+    ++r.revision;
+    Record& here = records_.emplace(r.key, std::move(r)).first->second;
+    // La ville a pu trancher pendant le trajet. Une zone qui ne le sait pas encore ne touche à rien : turn() viendra le lui dire.
+    if (!unaware(world, in.world)) reopen(here);
+    in = {};
+    return true;
+}
+
+// Les heures de la zone avancent ou reculent d'autant. Celles du calendrier sont les mêmes partout.
+void Realm::shift(Record& r, double by) {
+    for (double* at : {&r.potion_ready, &r.remedy_ready, &r.fought, &r.refilled}) *at += by;
+    for (auto& c : r.cooldowns) c.second += by;
+}
+
 bool Realm::raise(const std::string& key, int level, std::string& error) {
     auto it = records_.find(key);
     if (it == records_.end()) { error = "Personnage inconnu"; return false; }
@@ -546,42 +637,76 @@ bool Realm::fighting(Id id) const { const Hero* h = hero(id); return h && now() 
 
 // ---------------------------------------------------------------- combat
 
+double spread(const Ability& ab) {
+    double out = ab.radius;
+    for (auto& e : ab.effects) if (e.type == Fx::Zone) out = std::max(out, e.radius);
+    return out;
+}
+
+double windup(const Ability& ab) {
+    for (auto& e : ab.effects) if (e.lands) return ab.cast + kLeap;
+    return ab.cast;
+}
+
+// Un cône, une ligne ou un tourbillon part même sans toucher : c'est voulu sans cible, et sans gravité pour un coup de base.
+// Avec une cible choisie, perdre sa jauge et trente secondes dans le vide ne l'est pas.
+const char* Realm::vain(Unit& u, const Ability& ab, const Unit& goal) {
+    if (ab.cooldown < rules_.spare || (ab.shape != Shape::Cone && ab.shape != Shape::Line && ab.shape != Shape::Around)) return nullptr;
+    for (auto& e : ab.effects) if (e.type == Fx::Dash || e.type == Fx::Leap || e.type == Fx::Shield) return nullptr;  // sert aussi à s'approcher ou à se couvrir
+    const double far = (ab.shape == Shape::Around ? ab.radius : ab.range) + 1;  // un mètre de marge, comme pour un cercle : elle peut approcher
+    if (fight_.would_touch(u, ab, goal.x - u.x, goal.y - u.y, 1)) return nullptr;
+    return std::hypot(goal.x - u.x, goal.y - u.y) - goal.stats.radius > far ? "hors de portée" : "cible masquée";
+}
+
 Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* point) {
     auto it = bodies_.find(id);
     if (it == bodies_.end() || !heroes_.count(id)) return no("Personnage absent");
-    int uid = 0;
-    if (target) {
-        const Body* goal = body(target);
-        if (!goal || !goal->uid) return no("cible invalide");
-        uid = goal->uid;
-    }
+    if (target > last_) return no("cible invalide");  // jamais venue ici : une vraie cible, elle, peut être partie dans l'instant
     push(it->second);
     if (point && !sane(*point)) return no("refusé");
-    const Unit* u = fighter(it->second);
+    Unit* u = fighter(it->second);
     if (!u || !u->alive) return no("Tu es à terre");
     const Ability* ab = u->stats.ability(ability);
-    // Seul un cercle se pose quelque part ; pour les autres formes, le point ne donne qu'une direction.
-    const bool placed = ab && (ab->shape == Shape::Circle || (ab->combo && ab->combo->shape == Shape::Circle));
+    const bool placed = ab && falls(*ab);
+    // Une cible partie ou tombée n'empêche que ce qui a besoin d'elle : garde, soin sur soi et coup devant soi partent quand même.
+    const Unit* goal = target ? unit(target) : nullptr;
+    if (target && (!goal || !goal->alive)) {
+        if (!ab || ab->shape == Shape::Target || ab->shape == Shape::Ally || (placed && !point)) { if (!goal) return no("cible invalide"); }
+        else target = 0, goal = nullptr;
+    }
+    const bool free = ab && !fight_.ready(*u, ability);
+    // Savoir si un coup porterait demande un rayon par créature devant soi. Refusé, rien n'empêche de redemander aussitôt : on répond
+    // quelques fois par pas, bien plus qu'une main n'en demande, puis on ne cherche plus.
+    if (free && goal) {
+        Hero& hero = heroes_.at(id);
+        if (hero.looked != now()) hero.looks = 0;
+        hero.looked = now();
+        if (++hero.looks > kLooks) return no("refusé");
+        if (const char* why = vain(*u, *ab, *goal)) return no(why);
+    }
     // Un rayon coûte cher : tout ce qui se refuse sans lui passe d'abord, et un personnage n'en obtient qu'un par pas.
     Spot fall = point ? *point : target ? bodies_[target].at : it->second.at;
     std::pair<double, double> aim{fall.x, fall.y};
     bool fresh = false;
-    if (placed && !fight_.ready(*u, ability) && (point || target)) {
+    if (placed && free && (point || target)) {
         if (point) {
             Hero& hero = heroes_.at(id);
             if (flat(it->second.at, fall) > std::max(ab->range, ab->combo ? ab->combo->range : 0) + 1) return no("hors de portée");
             if (hero.aimed == now()) return no("refusé");
             hero.aimed = now();
-            // Le client choisit un point, jamais sa hauteur : en visant en l'air, il verrait par-dessus un mur.
-            if (host_.floor) if (const double z = host_.floor(fall); sane(z)) fall.z = z;
-            if (!level(it->second.at, fall) || !across(it->second.at, fall)) return no("cible masquée");
         }
+        // Le client choisit un point, jamais sa hauteur : en visant en l'air, il verrait par-dessus un mur.
+        fall.z = under(fall);
+        if (point && (!level(it->second.at, fall) || !across(it->second.at, fall))) return no("cible masquée");
         const size_t before = grounds_.size();
         aim.first = claim(it->second.uid, aim.first, aim.second, fall.z);
         fresh = grounds_.size() > before;
     }
     const bool aimed = point || (placed && target);
-    Result r = fight_.cast(it->second.uid, ability, uid, aimed ? &aim : nullptr);
+    const size_t said = fight_.events.size();
+    shot_ = ab ? ab->range : 0;
+    Result r = fight_.cast(it->second.uid, ability, goal ? goal->uid : 0, aimed ? &aim : nullptr);
+    shot_ = 0;
     if (!r.ok && fresh) grounds_.erase({it->second.uid, aim});
     if (!r.ok) return no(r.why);
     // Le geste sera raconté au prochain pas ; d'ici là, l'hôte peut avoir tourné le corps.
@@ -593,8 +718,141 @@ Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* poin
         n.what = ability;
         n.at = fall;
     }
+    // Un geste sans préparation a déjà frappé ; un autre ne fait que commencer.
+    const Event* struck = nullptr;
+    for (size_t i = said; i < fight_.events.size(); ++i) if (const Event& e = fight_.events[i]; e.uid == u->uid && e.kind == "ability") struck = &e;
+    const bool chained = struck ? struck->flag : u->action.chained;
+    const Ability& done = chained && ab->combo ? *ab->combo : *ab;
+    Gesture& g = begin(it->second, done, u->fx, u->fy, target);
+    g.chained = chained;
+    g.turned = point || (target && target != id);
+    if ((g.placed = done.shape == Shape::Circle)) g.at = fall;
+    if (struck && !u->landing) blow(it->second, int(struck->amount));
+    if (u->landing) soar(g, *u, dt_);  // demandé entre deux pas : le corps retombe un pas plus tard
     lunge(it->second, "ability");
     return yes(ability);
+}
+
+// Le temps qu'il reste à ce qui l'occupe : geste, élan, retour en garde, recharge. Zéro ou moins : plus rien.
+double Realm::wait(const Unit& u, const std::string& ability) const {
+    auto ready = u.cooldowns.find(ability);
+    double free = std::max(u.busy_until, ready == u.cooldowns.end() ? 0 : ready->second);
+    if (u.dashing) free = std::max(free, u.dash_until + (u.landing ? dt_ : 0));
+    if (u.acting) {
+        const Ability& now_doing = *u.action.ability;
+        const double speed = now_doing.cast > 0 ? (u.action.end - u.action.start) / now_doing.cast : 1;
+        free = std::max(free, u.action.end + (now_doing.id == ability ? std::max(now_doing.cooldown, now_doing.recover * speed) : now_doing.recover * speed));
+    }
+    return free - now();
+}
+
+Reply Realm::ask(Id id, const std::string& ability, Id target, const Spot* point) {
+    auto it = heroes_.find(id);
+    if (it == heroes_.end()) return no("Personnage absent");
+    Wish& wish = it->second.wish;
+    wish.until = -1;
+    const Body& b = bodies_.at(id);
+    const Unit* u = fighter(b);
+    const bool able = u && u->alive && !u->has(St::Stun) && now() >= u->staggered_until && u->stats.ability(ability) && (!point || sane(*point));
+    const double left = able ? wait(*u, ability) : 0;
+    if (!able || !(left > 0) || left > rules_.buffer) return cast(id, ability, target, point);
+    wish.ability = ability;
+    wish.target = target;
+    wish.aimed = point != nullptr;
+    if (point) wish.point = *point;
+    wish.from = b.at;
+    wish.until = now() + rules_.buffer;
+    return yes("kept");
+}
+
+// Les techniques en attente partent ici, avant que les créatures n'agissent : au premier pas où leur joueur aurait pu les lancer.
+void Realm::grant() {
+    for (auto& row : heroes_) {
+        Wish& wish = row.second.wish;
+        if (wish.until < 0) continue;
+        const Body& b = bodies_.at(row.first);
+        const Unit* u = fighter(b);
+        const Ability* ab = u ? u->stats.ability(wish.ability) : nullptr;
+        const Unit* goal = wish.target ? unit(wish.target) : nullptr;
+        // Tombé, étourdi, ou cible morte entre-temps : plus personne ne l'attend. Une aide peut viser quelqu'un à terre.
+        const bool lost = wish.target && (!goal || (!goal->alive && ab && ab->shape != Shape::Ally));
+        if (!ab || !u->alive || u->has(St::Stun) || now() < u->staggered_until || lost) { wish.until = -1; continue; }
+        if (wait(*u, wish.ability) > 0) {
+            if (now() >= wish.until) wish.until = -1;
+            continue;
+        }
+        const Wish kept = wish;
+        wish.until = -1;
+        Spot point = kept.point;
+        if (!falls(*ab)) {
+            point.x += b.at.x - kept.from.x;
+            point.y += b.at.y - kept.from.y;
+            point.z += b.at.z - kept.from.z;
+        }
+        if (Reply r = cast(row.first, kept.ability, kept.target, kept.aimed ? &point : nullptr); !r.ok) {
+            Note& n = note("denied", b);
+            n.what = kept.ability;
+            n.why = r.why;
+        }
+    }
+}
+
+// ---------------------------------------------------------------- gestes
+
+Gesture& Realm::begin(Body& b, const Ability& ab, double dx, double dy, Id target) {
+    const Unit& u = *fighter(b);
+    Gesture g;
+    g.serial = b.gesture.serial + 1;
+    g.after = b.gesture.beat == Beat::Strike || b.gesture.beat == Beat::Done;
+    g.beat = Beat::Ready;
+    g.ability = ab.id;
+    g.dx = dx;
+    g.dy = dy;
+    g.target = target;
+    g.shape = ab.shape;
+    g.range = ab.range;
+    g.cos_half = ab.cos_half;
+    g.width = ab.width;
+    g.radius = spread(ab);
+    g.start = now();
+    // La hâte raccourcit la préparation et le retour dans la même proportion.
+    const bool slow = u.acting && ab.cast > 0;
+    g.strike = slow ? u.action.end : now();
+    g.end = slow ? g.strike + ab.recover * (u.action.end - u.action.start) / ab.cast : u.busy_until;
+    if (auto hero = heroes_.find(b.id); hero != heroes_.end()) {
+        const Record& r = *hero->second.record;
+        if (auto ranks = r.ranks.find(r.class_id); ranks != r.ranks.end()) if (auto one = ranks->second.find(ab.id); one != ranks->second.end()) g.rank = one->second;
+        if (auto forms = r.mutations.find(r.class_id); forms != r.mutations.end()) if (auto one = forms->second.find(ab.id); one != forms->second.end()) g.mutation = one->second;
+    }
+    return b.gesture = g;
+}
+
+// Un bond qui frappe à l'arrivée se prépare en l'air : son coup est attendu quand le corps retombe.
+void Realm::soar(Gesture& g, const Unit& u, double late) {
+    g.strike = u.dash_until + late;
+    g.end = std::max(g.strike, u.busy_until);
+}
+
+void Realm::blow(Body& b, int touched) {
+    Gesture& g = b.gesture;
+    g.beat = Beat::Strike;
+    g.strike = now();
+    g.end = std::max(now(), fighter(b)->busy_until);
+    g.touched = touched;
+}
+
+// Un geste finit quand le corps est de nouveau libre. S'il s'arrête avant le coup, c'est qu'on l'a interrompu ou esquivé.
+void Realm::settle(Body& b) {
+    Gesture& g = b.gesture;
+    const Unit* u = fighter(b);
+    const bool gone = !u || !u->alive;
+    if (g.beat == Beat::Ready && (gone || !(u->acting || u->landing))) {
+        g.beat = Beat::Broken;
+        g.strike = g.end = now();
+    } else if (g.beat == Beat::Strike && (gone || now() >= g.end || u->has(St::Stun) || now() < u->staggered_until)) {
+        g.beat = Beat::Done;
+        g.end = std::min(g.end, now());
+    }
 }
 
 Reply Realm::dodge(Id id, double dx, double dy) {
@@ -603,6 +861,12 @@ Reply Realm::dodge(Id id, double dx, double dy) {
     if (const Unit* u = fighter(it->second); !u || !u->alive) return no("Tu es à terre");
     push(it->second);
     Result r = fight_.dodge(it->second.uid, dx, dy);
+    if (r.ok) {
+        heroes_.at(id).wish.until = -1;
+        Gesture& g = it->second.gesture;
+        settle(it->second);  // ce qui se préparait est abandonné ; un coup déjà parti n'a plus de retour à montrer
+        if (g.beat == Beat::Strike) { g.beat = Beat::Done; g.end = now(); }
+    }
     lunge(it->second, "dodge");
     return {r.ok, r.ok ? "" : r.why, "dodge"};
 }
@@ -799,15 +1063,16 @@ void Realm::fallen(int uid) {
     Remains left;
     left.at = b.at;
     left.until = now() + rules_.remains_hold;
-    auto present = [&](const std::string& key) {
-        const Body* who = body(records_[key].online);
+    auto present = [&](const std::string& key) -> const Body* {
+        const auto known = records_.find(key);  // passée dans une autre zone : il n'y a personne à qui remettre une part
+        const Body* who = known == records_.end() ? nullptr : body(known->second.online);
         return who && heroes_.count(who->id) && flat(who->at, b.at) <= rules_.share ? who : nullptr;
     };
     const int party = int(std::count_if(beast.helpers.begin(), beast.helpers.end(), present));  // une quête de raid demande d'avoir été assez nombreux
     for (auto& key : beast.helpers) {
         const Body* who = present(key);
         if (!who) continue;
-        Record& record = records_[key];
+        Record& record = records_.at(key);
         Loot loot;
         std::string error;
         const bool won = loot_.claim("w:" + std::to_string(id), record.bag(), beast.creature, record.class_id, beast.loot_mult, loot, error, beast.gold_mult);
@@ -924,10 +1189,32 @@ void Realm::translate() {
                     for (auto& o : bodies_) if (o.second.uid && (!under || flat(o.second.at, {m.first, m.second, 0}) < flat(under->at, {m.first, m.second, 0}))) under = &o.second;
                     if (under) mark(e.uid, m.first, m.second, under->at.z);
                 }
+                Gesture& g = begin(b, *u->action.ability, u->action.dx, u->action.dy, id_of(u->action.target));
+                const std::vector<Spot> falling = marks(who);
+                if ((g.placed = g.shape == Shape::Circle && !falling.empty())) g.at = falling.front();
             }
         } else if (e.kind == "ability") {
             if (auto beast = beasts_.find(who); beast != beasts_.end()) beast->second.stirred = now();
             plant(e.uid);
+            Gesture& g = b.gesture;
+            const Unit* u = fight_.find(e.uid);
+            const Ability* ab = u ? u->stats.ability(e.id) : nullptr;
+            bool told = g.beat == Beat::Ready && g.ability == e.id;
+            if (!told && b.kin != Kin::Hero && ab) {  // une créature frappe parfois sans se préparer ; un personnage l'a déjà dit dans cast()
+                begin(b, *ab, n.dx, n.dy, id_of(u->focus));
+                told = true;
+            }
+            if (told && !u->landing) blow(b, int(e.amount));
+            else if (told && b.kin != Kin::Hero) soar(g, *u, 0);
+        } else if (e.kind == "land") {
+            Gesture& g = b.gesture;
+            const Unit* u = fight_.find(e.uid);
+            plant(e.uid);
+            if (u && g.beat == Beat::Ready && g.ability == e.id) {
+                g.placed = true;
+                g.at = n.at = {u->x, u->y, b.at.z};  // là où il retombe vraiment, pas là où il visait
+                blow(b, int(e.amount));
+            }
         } else if (e.kind == "death") {
             fallen(e.uid);
         } else if (e.kind == "revive") {
@@ -1192,7 +1479,9 @@ void Realm::lives() {
                 // Rien ne se perd : ce que personne n'a ramassé rejoint le sac de son propriétaire, même absent.
                 auto& shares = left->second.shares;
                 for (auto share = shares.begin(); share != shares.end();) {
-                    Record& record = records_[share->first];
+                    const auto known = records_.find(share->first);
+                    if (known == records_.end()) { share = shares.erase(share); continue; }
+                    Record& record = known->second;
                     std::string error;
                     if (!deliver(record, share->second, "wild", error)) { ++share; continue; }
                     if (const Body* owner = body(record.online)) note("taken", *owner).what = "r:" + std::to_string(row.first);
@@ -1288,10 +1577,12 @@ void Realm::step() {
         scan();
         next_scan_ = now() + rules_.scan;
     }
+    grant();
     fight_.step();
     translate();
     for (auto& row : bodies_) {
         Body& b = row.second;
+        settle(b);
         const Unit* u = fighter(b);
         if (!u) continue;
         lunge(b, "ability");
@@ -1315,7 +1606,7 @@ void Realm::rise(Hero& hero) {
     u->hp = u->hp_max * rules_.rise_ratio;
     u->endurance = library.reference.rules.endurance_max;
     u->statuses.clear();
-    u->acting = u->dashing = false;
+    u->acting = u->dashing = u->landing = false;
     u->busy_until = u->staggered_until = now();
     u->poise = u->shield = 0;
     u->gauge = 0;
@@ -1411,13 +1702,18 @@ bool Realm::retell(Record& record, const StoryState& next, std::string& error) {
 void Realm::turn(const StoryWorld& next) {
     world = next;
     for (auto& row : records_) {
-        Record& record = row.second;
-        StoryState story = record.story;
-        library.story.refresh(story, world);
-        std::string error;
-        if (!(story.active == record.story.active)) retell(record, story, error);  // un refus du livre laisse la quête où elle est : elle reste fermée, rien ne se perd
-        ++record.revision;  // le journal de chacun raconte ce que la ville a décidé
+        reopen(row.second);
+        ++row.second.revision;  // le journal de chacun raconte ce que la ville a décidé
     }
+}
+
+// Chaque quête arrêtée sur une étape refermée repart de la première étape ouverte. Un refus du livre la laisse où elle est : elle reste
+// fermée, rien ne se perd.
+void Realm::reopen(Record& record) {
+    StoryState story = record.story;
+    library.story.refresh(story, world);
+    std::string error;
+    if (!(story.active == record.story.active)) retell(record, story, error);
 }
 
 // Fait avancer les étapes attachées à un lieu. Un même lieu ne compte qu'une fois par étape.
