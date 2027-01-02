@@ -335,6 +335,27 @@ void fights(const Data& d) {
         if (p.chef.score().decks[kFight].serial != serial) { ++launches; serial = p.chef.score().decks[kFight].serial; }
     }
     check(launches <= 3, "la musique de combat bégaie", launches);
+    // Le même combat reprend à l'instant où sa platine, muette depuis dix secondes, allait être rendue : la musique est toujours là.
+    Player quiet(d, kStart, "amber_paths");
+    quiet.s.indoors = true;
+    quiet.run(10);
+    quiet.foe(3, true);
+    quiet.run(6);
+    quiet.s.foes_seen = 0;
+    while (quiet.loud(kFight) > 1e-4) quiet.step();
+    const double silent = quiet.s.now;
+    for (double late = 9.9; late < 10.1; late += 0.0007)
+        for (double last : {1e-5, 1e-4, 1e-3, 0.015, 1.0 / 30, 0.1}) {
+            Player q = quiet;
+            const double target = silent + late - last;
+            while (q.s.now + kBeat < target) q.step();
+            q.step(dmax(target - q.s.now, 1e-6));
+            q.foe(3, true);
+            q.step(last);
+            check(q.chef.score().decks[kFight].piece >= 0, "le combat reprend sans sa musique", late);
+            q.run(1.6);
+            check(q.gain(kFight, "pouls") > 0.95, "le pouls n'est pas revenu", q.gain(kFight, "pouls"));
+        }
     std::printf("    soixante combats : entrée au plus tard %.2f s après le premier coup\n", slowest);
 }
 
@@ -573,9 +594,54 @@ void spoil(Json& j, std::vector<Json*>& leaves) {
     if (j.kind == Json::Object) for (auto& f : j.fields) spoil(f.second, leaves);
     leaves.push_back(&j);
 }
+// Une table refusée dit pourquoi. Acceptée, elle se joue partout sans se figer : chaque lieu et chaque donjon, en paix, au combat, face au gardien.
+bool tour(const Data& d, const Json& pieces, const Json& rules) {
+    Director chef;
+    if (!chef.load(pieces, rules, &d.ronde)) { check(!chef.error.empty(), "un refus sans raison"); return false; }
+    Situation s;
+    s.now = kStart;
+    for (int spot = 0; spot < int(d.rules["lieux"].items.size()); ++spot) {
+        s.place = spot;
+        s.dungeon = spot - 1;
+        s.guard.ward = spot;
+        for (int k = 0; k < 90; ++k) {
+            s.now += 0.5;
+            s.stage = k < 80 ? Stage::World : Stage::Feast;
+            s.foes_seen = k > 15 && k < 40;
+            s.foes[0].fighting = true;
+            s.guard.fighting = k > 50 && k < 70;
+            for (const Voice& v : chef.tick(s).decks) for (float g : v.gain) check(g >= 0 && g <= 1, "un gain fou", double(g));
+        }
+    }
+    return true;
+}
+void strip(Json& j, std::vector<Json*>& objects) {
+    for (Json& i : j.items) strip(i, objects);
+    for (auto& f : j.fields) strip(f.second, objects);
+    if (j.kind == Json::Object) objects.push_back(&j);
+}
 void hostile(const Data& d) {
     g_about = "les tables abîmées";
     int refused = 0, kept = 0;
+    for (int table = 0; table < 2; ++table) {
+        Json copy = table ? d.rules : d.pieces;
+        std::vector<Json*> objects;
+        strip(copy, objects);
+        for (Json* o : objects) {
+            const Json was = *o;
+            for (size_t i = 0; i <= was.fields.size(); ++i) {
+                // Un champ manque ; puis, au dernier tour, les trois qui font d'une pièce une boucle.
+                if (i < was.fields.size()) o->fields.erase(o->fields.begin() + long(i));
+                else for (const char* k : {"echantillons", "temps", "temps_par_mesure"}) for (size_t f = o->fields.size(); f-- > 0;) if (o->fields[f].first == k) o->fields.erase(o->fields.begin() + long(f));
+                if (o->fields.size() == was.fields.size()) continue;
+                ++(tour(d, table ? d.pieces : copy, table ? copy : d.rules) ? kept : refused);
+                *o = was;
+            }
+        }
+    }
+    check(refused > 400 && kept > 50, "trop peu de champs manquants essayés", refused);
+    std::printf("    un champ manque : %d tables refusées avec leur raison, %d jouées sans se figer\n", refused, kept);
+    refused = kept = 0;
     for (int table = 0; table < 2; ++table) {
         Json copy = table ? d.rules : d.pieces;
         std::vector<Json*> leaves;

@@ -513,6 +513,7 @@ void Director::fight(const Situation& s, double dt) {
         if (v.piece == piece && now - ended_ < r_.resume) {      // le même combat reprend : la musique aussi, où elle en serait
             bar_ = line_after(now, v.origin, pieces_[size_t(piece)].bar);
             beat_ = line_after(now, v.origin, pieces_[size_t(piece)].beat);
+            t.heard = now;                                       // muette depuis dix secondes, elle allait être rendue
         } else {
             const Piece& p = pieces_[size_t(piece)];
             double at = next_beat(now + 2 * kSoon, 1);
@@ -524,6 +525,7 @@ void Director::fight(const Situation& s, double dt) {
             for (bool& w : wants_) w = false;
         }
     }
+    if (v.piece < 0) { mode_ = Mode::Calm; return; }             // sa platine n'est plus là : elle est relancée au battement suivant
     const Piece& p = pieces_[size_t(v.piece)];
     if (s.dead) { mode_ = Mode::Calm; ended_ = now; quiet_ = now + r_.after_fight; t.want = 0; t.rest = t.down = r_.drop; return; }
     if (mode_ == Mode::Fight && now - engaged_ > r_.hold) { mode_ = Mode::Exit; out_ = bar_ + p.bar; }

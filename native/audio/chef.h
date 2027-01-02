@@ -169,7 +169,8 @@ private:
     bool load_rules(const Json& j);
     bool load_forms(const Json& j);
     bool load_places(const Json& j);
-    // Une pièce nommée dans une table. `parts` : combien de couches connues elle doit avoir, dans l'ordre de son genre.
+    // Une pièce nommée dans une table. `parts` : combien de couches connues elle doit avoir, dans l'ordre de son genre. Une telle
+    // pièce suit les mesures : elle doit donc tourner.
     bool name(const Json& from, const char* key, const std::string& where, int& out, bool needed = true, int parts = 0);
     static int part_of(const std::string& layer);
 

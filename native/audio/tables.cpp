@@ -39,11 +39,8 @@ bool Director::name(const Json& from, const char* key, const std::string& where,
     if (!j) return !needed || f.refuse(std::string(key) + " manque");
     out = piece(j->str());
     if (out < 0) return f.refuse(std::string(key) + " : pièce inconnue ou à refaire : " + j->str());
-    for (int role = 0; role < parts; ++role) {
-        bool has = false;
-        for (int l = 0; l < kLayers; ++l) has = has || pieces_[size_t(out)].roles[l] == role;
-        if (!has) return f.refuse(std::string(key) + " : il manque une couche à " + j->str());
-    }
+    if (parts > 0 && pieces_[size_t(out)].bar <= 0) return f.refuse(std::string(key) + " : " + j->str() + " doit tourner, avec ses temps et ses mesures");
+    for (int role = 0; role < parts; ++role) if (!pieces_[size_t(out)].has(role)) return f.refuse(std::string(key) + " : il manque une couche à " + j->str());
     return true;
 }
 
@@ -202,6 +199,7 @@ bool Director::load_rules(const Json& j) {
         const std::string where = "chef.json : fete";
         const Fields f{where, error};
         if (!f.only(t, {"note", "piece", "ordre"}) || !name(t, "piece", where, r_.feast) || !f.list(t, "ordre", 1, size_t(kLayers))) return false;
+        if (pieces_[size_t(r_.feast)].bar <= 0) return f.refuse("la musique de la fête doit tourner");
         for (const Json& l : t["ordre"].items) {
             r_.feast_order.push_back(pieces_[size_t(r_.feast)].layer(l.str()));
             if (r_.feast_order.back() < 0) return f.refuse("couche inconnue : " + l.str());
