@@ -10,16 +10,19 @@ import numpy as np
 from .bruits import lisse, volume
 from .ferrures import boulon, clou
 from .formes import SOL, Maille, accorde, alea, balayage, bloc, boite, courbe, grille, plan, pose, rectangle, tournage
+from .kit_arene import mur_arene
 from .kit_portes import maillon
 
+AXE = -31.04                                                # cap de la chaîne dans le repère de combat : zéro droit devant qui entre, positif à droite
 VIDE, MARGELLE = 0.190, 0.155                               # demi-largeur de la rigole, largeur de sa bordure de pierre
 DEMI = VIDE + MARGELLE                                      # ce qu'on ôte au dallage, de part et d'autre de l'axe
 FOND = -0.335
+BOUCHE_Z = 0.30                                             # hauteur du milieu de la bouche de fer
 LIEN, FER = 0.56, 0.043                                     # un maillon : sa longueur, le rayon de son fer
 PAS = LIEN - 2 * FER * 1.06
 REPOS = -0.165                                              # axe de la chaîne au repos
 TENDUE = 0.55                                               # et quand elle se tend
-BOUT = 17.05                                                # la rigole s'arrête au pied du mur
+MUR, VIDE_X = 17.30, 17.60                                  # du centre à la bouche de fer, du centre à la barre du chaumard (salle de 9 cases)
 
 
 def tranche(m, n, c):
@@ -68,7 +71,7 @@ def ouvre(fabrique, *args, angle=0.0, d=0, **options):
 
 
 def caniveau(v=0, d=0, l=1.0):
-    """Un mètre de rigole : deux bordures de dalle polies par la chaîne, des flancs de pierre, un fond de fer creusé en gouttière."""
+    """Un mètre de rigole : deux bordures de dalle polies par la chaîne, des flancs de pierre, un fond de cuivre creusé en gouttière."""
     m, r = Maille(), alea("caniveau", v)
     for g in (-1, 1):
         coupe = r.uniform(0.38, 0.62) * l
@@ -77,6 +80,8 @@ def caniveau(v=0, d=0, l=1.0):
             bloc(m, rectangle(x0 - l / 2, y0, x1 - l / 2, y1), SOL, r.uniform(-0.007, 0.002), "Dalle", r, joint=0.006, biseau=0.014, fond=-0.12, d=d, penche=0.0008, ton=r.uniform(0.10, 0.45), tourne=0.0)
     if d < 3:
         x = np.linspace(-l / 2, l / 2, (11, 5, 2)[d])
+        for g in (-1, 1):                                   # le mortier, entre la bordure et les dalles qu'on a coupées pour elle
+            grille(m, SOL, x, np.linspace(g * DEMI - 0.022, g * DEMI + 0.022, 3), "Calcaire", h=lambda q: -0.009 + 0.003 * volume(np.column_stack([q, np.full(len(q), 7.0 + g)]), 0.05, 2, 5), c=(0.25, 0.80, 0, 0))
         for g in (-1, 1):                                   # le flanc : la chaîne y a mordu
             c = plan((0, g * VIDE, 0), (1, 0, 0), (0, 0, 1), (0, -g, 0))
             z = np.linspace(FOND, -0.02, (7, 4, 2)[d])
@@ -84,7 +89,8 @@ def caniveau(v=0, d=0, l=1.0):
             grille(m, c, x, z, "Calcaire", h=creuse, c=lambda q: np.column_stack([np.full(len(q), 0.25), np.clip(0.55 - 1.6 * (q[:, 1] + 0.02), 0.5, 1.0), 0.5 * np.exp(-((q[:, 1] + 0.17) / 0.05) ** 2), 0 * q[:, 0]]))
         y = np.linspace(-VIDE - 0.02, VIDE + 0.02, (9, 5, 3)[d])
         fond = lambda q: FOND + 0.05 * (q[:, 1] / VIDE) ** 2 + 0.006 * np.sin(q[:, 0] * 2 * np.pi / l * 2 + q[:, 1] * 9)
-        grille(m, SOL, x, y, "Fer", h=fond, c=lambda q: np.column_stack([np.full(len(q), 0.3), 0.35 + 0.5 * (q[:, 1] / VIDE) ** 2, 0.75 * np.exp(-(q[:, 1] / 0.07) ** 2), 0 * q[:, 0]]))
+        # la gouttière est en cuivre : verte sur les bords, polie au milieu ; de loin, c'est une ligne chaude qui dit où la chaîne passe
+        grille(m, SOL, x, y, "Cuivre", h=fond, c=lambda q: np.column_stack([np.full(len(q), 0.6), 0.10 + 0.75 * np.abs(q[:, 1] / VIDE) ** 3, np.clip(1.25 * np.exp(-(q[:, 1] / 0.12) ** 2), 0, 1), 0 * q[:, 0]]))
         if d < 2:
             for x0 in (-l / 4, l / 4):
                 for g in (-1, 1):
@@ -92,27 +98,51 @@ def caniveau(v=0, d=0, l=1.0):
     return m
 
 
+def perce(m, x, z, rayon, n=14):
+    """Ôte d'un mur ce qui bouche un trou rond d'axe Y : le dehors du disque, pris par quartiers."""
+    r, reste = Maille(), m
+    for a in np.arange(n) * 2 * np.pi / n:
+        k = np.array([np.cos(a), 0.0, np.sin(a)])
+        c = rayon * np.cos(np.pi / n) + k @ (x, 0, z)
+        r.joint(tranche(reste, -k, -c))
+        reste = tranche(reste, k, c)
+    return r
+
+
 def _repos(x):
-    """Hauteur de l'axe de la chaîne au repos : elle ne remonte qu'aux deux bouts, pour entrer dans ses écubiers."""
-    return REPOS + 0.30 * lisse(np.abs(x), BOUT - 2.2, BOUT + 0.5)
+    """Hauteur de l'axe de la chaîne au repos : elle remonte dans la bouche du mur d'un côté, sur la barre du chaumard de l'autre."""
+    return REPOS + 0.30 * lisse(-x, MUR - 0.85, MUR - 0.02) + 0.09 * lisse(x, VIDE_X - 2.0, VIDE_X - 0.1)
+
+
+def _trace():
+    """L'axe de la chaîne d'un bout à l'autre : du fond de la bouche jusqu'à ce qui pend dans le gouffre."""
+    x = np.linspace(-MUR - 1.05, VIDE_X, 700)
+    h = _repos(VIDE_X)
+    chute = courbe([(VIDE_X, 0, h), (VIDE_X + 0.42, 0, h - 0.03), (VIDE_X + 0.72, 0, h - 0.34), (VIDE_X + 0.80, 0, h - 1.1), (VIDE_X + 0.81, 0, h - 3.0), (VIDE_X + 0.81, 0, h - 11.0)], 400)
+    return np.concatenate([np.column_stack([x, 0 * x, _repos(x)]), chute[1:]])
 
 
 def chaine_garde(d=0):
-    """Toute la chaîne d'un seul tenant, longue de 35 m : le jeu la tend et la fouette en déplaçant ses sommets selon X. Un maillon sur deux est couché de l'autre côté."""
+    """Toute la chaîne d'un seul tenant : le jeu la tend et la fouette en déplaçant ses sommets selon X ; ses deux bouts ne bougent pas."""
     m, r = Maille(), alea("chaine_garde")
     modele = [maillon(LIEN, FER, d, etai=False, large=0.58, ton=t) for t in (0.34, 0.50, 0.66)]
-    n = int((2 * BOUT + 1.6) / PAS)
-    for i in range(n):
-        x = (i - (n - 1) / 2) * PAS
-        z, e = _repos(x), 0.01
-        pente = np.degrees(np.arctan2(_repos(x + e) - _repos(x - e), 2 * e))
-        m.joint(modele[int(r.integers(3))], pose(x, 0, z) @ pose(0, 0, 0, tangage=90 - pente) @ pose(0, 0, 0, lacet=45 + 90 * (i % 2) + r.uniform(-4, 4)))
-    for j, (p, no, uv, c, t, mat) in enumerate(m.lots):    # la chaîne a fauché le sol huit siècles durant : son dessous brille, son dessus rouille
-        bas = np.clip(-(p[:, 2] - _repos(p[:, 0])) / 0.13, -1, 1)
-        c = np.array(c)
-        c[:, 2] = np.clip(0.30 + 0.55 * bas + 0.25 * volume(p, 0.15, 2, 3), 0, 1)
-        c[:, 1] = np.clip(0.34 - 0.30 * bas + 0.25 * volume(p, 0.22, 2, 4), 0, 1)
-        m.lots[j] = (p, no, uv, c, t, mat)
+    q = _trace()
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+    ou = lambda t: np.array([np.interp(t, s, q[:, k]) for k in range(3)])
+    for i in range(int(s[-1] / PAS)):
+        a, b = ou(i * PAS), ou((i + 1) * PAS)
+        u = (b - a) / np.linalg.norm(b - a)
+        v = np.array([0.0, 1.0, 0.0])
+        g = np.eye(4)
+        g[:3, 0], g[:3, 1], g[:3, 2], g[:3, 3] = np.cross(v, u), v, u, (a + b) / 2
+        t = Maille().joint(modele[int(r.integers(3))], g @ pose(0, 0, 0, lacet=45 + 90 * (i % 2) + r.uniform(-4, 4)))
+        bas = np.cross(v, u) * (1 if np.cross(v, u)[2] <= 0 else -1)              # le côté qui touche le fer de la rigole, puis la barre
+        for p, no, uv, c, tri, mat in t.lots:               # elle fauche le sol depuis huit siècles : ce qui frotte brille, le creux des maillons rouille
+            e = np.clip((p - g[:3, 3]) @ bas / 0.13, -1, 1)
+            c = np.array(c)
+            c[:, 2] = np.clip(0.10 + 0.95 * np.abs(e) ** 1.5 + 0.30 * volume(p, 0.15, 2, 3), 0, 1)
+            c[:, 1] = np.clip(0.40 - 0.38 * np.abs(e) + 0.25 * volume(p, 0.22, 2, 4), 0, 1)
+            m.lots.append((p, no, uv, c, tri, mat))
     return m
 
 
@@ -136,7 +166,6 @@ def _gueule(m, rayon, tube, d, y=0.0, matiere="Fer", aplat=0.72):
 def ecubier(d=0):
     """Le trou du mur par où rentre la chaîne : une bouche de fer boulonnée sur la pierre, la rouille coule dessous. Origine au pied du mur, au droit de l'axe."""
     m, r = Maille(), alea("ecubier")
-    z = 0.30
     q = Maille()
     a = np.linspace(0, 2 * np.pi, (37, 25, 13, 9)[d])
     plaque = 0.70 * (1 + 0.030 * np.cos(8 * a))             # la platine, à huit pans adoucis
@@ -153,40 +182,39 @@ def ecubier(d=0):
     _gueule(m, 0.415, 0.105, d, y=-0.245)
     tournage_ = Maille()                                    # le conduit, noir
     tournage(tournage_, [(0.415, 0.0), (0.395, 0.35), (0.36, 1.30), (0.0, 1.32)], "Fer", cotes=(30, 18, 12, 8)[d], c=(0.15, 0.95, 0.05, 0))
-    conduit = tournage_.deplacee(pose(0, -0.25, 0, roulis=-90))
+    conduit = tournage_.deplacee(pose(0, -0.25, 0, tangage=-90))
     for j, (p, no, uv, c, t, mat) in enumerate(conduit.lots):
         conduit.lots[j] = (p, -no, uv, c, t[:, ::-1], mat)
     m.joint(conduit)
     if d < 2:
         for t in np.radians(np.arange(8) * 45 + 22.5):
             boulon(m, (0.60 * np.cos(t), 0.02, 0.60 * np.sin(t)), (0.60 * np.cos(t), -0.212, 0.60 * np.sin(t)), 0.026, d)
-    return m.deplacee(pose(0, 0, z))
+    return m.deplacee(pose(0, 0, BOUCHE_Z))
 
 
 def chaumard(d=0):
-    """Au bord du gouffre, la chaîne passe entre deux rouleaux avant de tomber. Origine au pied du garde-corps, l'axe de la chaîne en Y."""
-    m = Maille()
+    """Au bord du gouffre, la chaîne passe entre deux rouleaux avant de tomber. Origine sous l'axe de la chaîne, au nu du garde-corps, Y vers le vide."""
+    m, r = Maille(), alea("chaumard")
+    h = _repos(VIDE_X) - 0.127                              # le dessous de la chaîne
     for g in (-1, 1):
-        boite(m, (0.16, 0.42, 1.16), "Fer", o=(g * 0.70, 0.05, 0.40), biseau=0.022, d=d, ton=0.35)
-        tournage(m, [(0.085, -0.16), (0.120, -0.10), (0.104, 0.02), (0.088, 0.22), (0.090, 0.40), (0.106, 0.58), (0.120, 0.70), (0.088, 0.76)], "Cuivre", cotes=(28, 18, 10, 6)[d], o=(g * 0.455, 0.05, 0), c=(0.5, 0.15, 0.75, 0))
-        balayage(m, [(g * 0.455, 0.05, -0.24), (g * 0.455, 0.05, 0.92)], 0.040, "Fer", cotes=(10, 8, 6, 4)[d], c=(0.4, 0.3, 0.5, 0))
+        boite(m, (0.15, 0.86, 1.22), "Fer", o=(g * 0.71, 0.21, 0.36), biseau=0.024, d=d, ton=0.35)
+        tournage(m, [(0.085, -0.10), (0.120, -0.05), (0.104, 0.05), (0.088, 0.24), (0.090, 0.42), (0.106, 0.60), (0.120, 0.71), (0.088, 0.77)], "Cuivre", cotes=(28, 18, 10, 6)[d], o=(g * 0.455, 0.06, 0), c=(0.5, 0.15, 0.75, 0))
+        balayage(m, [(g * 0.455, 0.06, -0.20), (g * 0.455, 0.06, 0.92)], 0.040, "Fer", cotes=(10, 8, 6, 4)[d], c=(0.4, 0.3, 0.5, 0))
+        for k, y in enumerate((-0.02, 0.44)) if d < 3 else ():       # le seuil de pierre, de part et d'autre de la rigole
+            bloc(m, rectangle(*((DEMI, -0.25) if g > 0 else (-0.79, -0.25)), *((0.79, 0.62) if g > 0 else (-DEMI, 0.62))), SOL, -0.003, "Dalle", r, joint=0.008, biseau=0.02, fond=-0.50, d=d, ton=0.35) if k == 0 else None
         if d < 2:
             for z in (-0.02, 0.42, 0.80):
-                boulon(m, (g * 0.70, 0.20, z), (g * 0.70, -0.165, z), 0.024, d)
-    x = np.linspace(-0.82, 0.82, (15, 9, 5, 3)[d])
-    balayage(m, np.column_stack([x, 0 * x + 0.05, 0.93 + 0.07 * np.cos(x / 0.82 * np.pi / 2)]), np.column_stack([np.full(len(x), 0.060), np.full(len(x), 0.155)]), "Fer", cotes=(10, 8, 6, 4)[d], haut=(0, 0, 1), c=(0.35, 0.25, 0.55, 0))
-    x = np.linspace(-0.74, 0.74, (15, 9, 5, 3)[d])          # la barre du bas, creusée par le frottement
-    balayage(m, np.column_stack([x, 0 * x + 0.05, -0.205 - 0.020 * np.exp(-(x / 0.16) ** 2)]), 0.095, "Fer", cotes=(14, 9, 6, 4)[d], haut=(0, 0, 1), c=lambda l, a: np.stack([np.full((len(l), len(a)), 0.4), np.broadcast_to(0.45 - 0.4 * np.exp(-((l[:, None] - 0.74) / 0.2) ** 2), (len(l), len(a))), np.broadcast_to(0.2 + 0.8 * np.exp(-((l[:, None] - 0.74) / 0.2) ** 2), (len(l), len(a))), np.zeros((len(l), len(a)))], -1))
+                for y in (0.02, 0.44):
+                    boulon(m, (g * 0.60, y, z), (g * 0.80, y, z), 0.022, d)
+    x = np.linspace(-0.80, 0.80, (15, 9, 5, 3)[d])
+    balayage(m, np.column_stack([x, 0 * x + 0.06, 0.94 + 0.06 * np.cos(x / 0.80 * np.pi / 2)]), np.column_stack([np.full(len(x), 0.055), np.full(len(x), 0.150)]), "Fer", cotes=(10, 8, 6, 4)[d], haut=(0, 0, 1), c=(0.35, 0.25, 0.55, 0))
+    x = np.linspace(-0.70, 0.70, (25, 13, 7, 3)[d])         # la barre du bas, creusée par le frottement
+    R = 0.095
+    poli = lambda l, a: np.exp(-((l[:, None] - 0.70) / 0.20) ** 2) * np.ones(len(a))
+    balayage(m, np.column_stack([x, 0 * x + 0.06, h - R - 0.004 - 0.016 * np.exp(-(x / 0.16) ** 2)]), R, "Fer", cotes=(18, 11, 7, 4)[d], haut=(0, 0, 1), c=lambda l, a: np.stack([np.full((len(l), len(a)), 0.4), 0.45 - 0.4 * poli(l, a), 0.2 + 0.8 * poli(l, a), np.zeros((len(l), len(a)))], -1))
     return m
 
 
-def chaine_chute(d=0, n=26):
-    """Ce qui pend dehors, du chaumard vers le fond du gouffre. Origine : où la chaîne quitte le chaumard, Y vers le vide."""
-    m, r = Maille(), alea("chaine_chute")
-    q = courbe([(0, -0.10, 0.0), (0, 0.30, 0.02), (0, 0.62, -0.28), (0, 0.72, -0.95), (0, 0.74, -3.0), (0, 0.74, -n * PAS)], 400)
-    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
-    for i in range(n):
-        a, b = (np.array([np.interp(t, s, q[:, k]) for k in range(3)]) for t in (i * PAS, (i + 1) * PAS))
-        u = (b - a) / np.linalg.norm(b - a)
-        m.joint(maillon(LIEN, FER, max(d, 1), large=0.58, ton=r.uniform(0.3, 0.7)), pose(*((a + b) / 2)) @ pose(0, 0, 0, roulis=-np.degrees(np.arctan2(u[1], u[2]))) @ pose(0, 0, 0, lacet=45 + 90 * (i % 2)))
-    return m
+def mur_perce(cases, boss=True, v=0, d=0, tirage=0, x=0.0):
+    """La travée du mur d'où sort la chaîne : ses pierres s'ouvrent derrière la bouche de fer."""
+    return perce(mur_arene(cases, boss, v, d, tirage), x, BOUCHE_Z, 0.44)

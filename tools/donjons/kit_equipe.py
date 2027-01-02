@@ -22,7 +22,8 @@ OUVERTURE = 12.0                           # degrés laissés ouverts, comme l'e
 
 def bande(m, r0, r1, a0, a1, d, matiere="Cuivre", c=(0.6, 0.10, 0.75, 0.0), z=HAUT_CUIVRE, flanc=True):
     """Arc plat incrusté dans le sol, de l'angle a0 à a1 (radians)."""
-    n = max(2, int((a1 - a0) * r1 / (0.55, 0.9, 1.6, 3.0)[d]) + 1, int((a1 - a0) / (0.17, 0.30, 0.55, 0.80)[d]) + 1)
+    fleche = (0.0015, 0.004, 0.020, 0.080)[d]               # écart entre l'arc et ses segments : le cercle dit une portée, il doit être juste
+    n = max(2, int(np.ceil((a1 - a0) / (2 * np.sqrt(2 * fleche / r1)))) + 1)
     a = np.linspace(a0, a1, n)
     u = np.column_stack([np.cos(a), np.sin(a)])
     j = np.arange(n - 1)

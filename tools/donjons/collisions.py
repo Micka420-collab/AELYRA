@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import kit as K, kit_arene as A, kit_equipe as E, kit_portes as P, kit_recit as R, kit_seuil as Z, kit_vie as V
+from . import kit as K, kit_arene as A, kit_chaine as H, kit_equipe as E, kit_etendards as Q, kit_portes as P, kit_recit as R, kit_seuil as Z, kit_vie as V
 from .enveloppe import Roche
 from .formes import pose
 
@@ -173,7 +173,27 @@ def sol_arene(cases, v=0, portees=()):
     return [prisme(np.concatenate([[(0.0, 0.0)], np.column_stack([rm * np.cos(a), rm * np.sin(a)])]), -0.5, 0.0)]
 
 
-def mur_arene(cases, boss=False, v=0):
+def mur_perce(cases, boss=True, v=0, tirage=0, x=0.0):
+    return mur_arene(cases, boss, v)
+
+
+def mur_blanchi(cases=9):
+    return mur_arene(cases, True, 0)
+
+
+def banniere_pliee():
+    return [pave(-0.24, 0.24, -0.19, 0.19, 0.0, 0.62)]
+
+
+def ecubier():
+    return [pave(-0.66, 0.66, -0.30, 0.05, -0.05, 0.96)]
+
+
+def chaumard():
+    return [pave(-0.80, 0.80, -0.22, 0.64, -0.25, 1.06)]
+
+
+def mur_arene(cases, boss=False, v=0, tirage=0):
     zn, l = A.gabarit(cases, boss)[0], A.TRAVEE / 2
     base = (3.4 if boss else 2.9) + (0.5, 0.9, -1.4, 0.3)[v] + (0.3 if v == 2 else -0.3)
     r = [pave(-l, l, -0.08, 0.5, -0.6, base), pave(-l, l, 0.10, 0.5, base, zn + 0.3)]
@@ -204,9 +224,10 @@ def embrasure(cases, boss=False, decalage=0):
     return r
 
 
-def baie(cases, v=0):
+def baie(cases, v=0, passage=None):
     l, zn = A.TRAVEE / 2, A.gabarit(cases, True)[0]
-    return [pave(-l, l, -0.10, 0.55, -0.6, 0.95), pave(-l, l, 0.10, 0.5, zn - 0.45, zn + 0.3)] + [fut(0.15, 0.9, zn - 0.4, x=g * A.TRAVEE * 0.18, y=0.24, n=6) for g in (-1, 1)]
+    os_ = [fut(0.15, 0.9, zn - 0.4, x=g * A.TRAVEE * 0.18, y=0.24, n=6) for g in (-1, 1)] if v == 0 else []
+    return [pave(-l, l, -0.10, 0.55, -0.6, 0.95), pave(-l, l, 0.10, 0.5, zn - 0.45, zn + 0.3)] + os_
 
 
 # ---- pièces du récit ------------------------------------------------------------------------------------------------------------------------
@@ -362,6 +383,7 @@ def maillon_echoue():
 TABLE = {K.sol: sol, K.volee: volee, K.tournant: tournant, K.mur: mur, K.cote: cote, K.voute: voute, K.arc_couloir: arc_couloir, K.rebord: rebord, K.gravats: gravats,
          P.chambranle: chambranle, P.battant: battant, P.herse: herse, P.rideau: rideau, P.pilier: pilier, P.tympan: tympan,
          A.sol_arene: sol_arene, A.mur_arene: mur_arene, A.cote_arene: cote_arene, A.embrasure: embrasure, A.baie: baie,
+         H.mur_perce: mur_perce, H.ecubier: ecubier, H.chaumard: chaumard, Q.mur_blanchi: mur_blanchi, Q.banniere_pliee: banniere_pliee,
          R.voute_percee: voute_percee, R.puits_echelle: puits_echelle, R.table: table, R.mur_craie: mur_craie, R.margelle: margelle, R.paroi_puits: paroi_puits, R.colonne: colonne,
          R.grande_chaine: grande_chaine, R.foyer: foyer, R.socle: socle, R.levier_socle: levier_socle, R.cabine: cabine, R.plaque_secrete: plaque_secrete, R.coffre: coffre,
          R.pieu_casque: pieu_casque, R.tableau_releve: tableau_releve, R.gong: gong, R.atre: atre, E.ancre_murale: ancre_murale,
@@ -369,7 +391,9 @@ TABLE = {K.sol: sol, K.volee: volee, K.tournant: tournant, K.mur: mur, K.cote: c
 # dit en toutes lettres : rien n'est oublié, ces modules-là ne retiennent personne
 SANS = {K.clef: "au-dessus des têtes", K.nervure: "au-dessus des têtes", K.applique: "au-dessus des têtes", K.lampe_seve: "au-dessus des têtes",
         A.medaillon: "à fleur de sol, porté par le sol de l'arène", A.fuseau: "dôme, hors d'atteinte", A.oculus: "dôme, hors d'atteinte", A.gouffre: "décor lointain, derrière une barrière",
+        Q.etendards: "toile, au-dessus des têtes", Q.place_vide: "au-dessus des têtes", Q.etendard_treize: "toile, au-dessus des têtes", Q.banniere_guet: "toile, au-dessus des têtes",
         A.banniere: "toile", R.tenture: "toile", R.capes: "toile", R.lampe_table: "petit objet mobile", A.chaine_gouffre: "décor lointain, derrière une barrière", R.eau_puits: "eau, sous une barrière", R.levier_bras: "pièce mobile fine", R.mot_si: "papier", R.chaines_pendantes: "au-dessus des têtes",
+        H.caniveau: "à fleur de sol, porté par le sol de l'arène", H.chaine_garde: "au repos sous le plan de marche ; quand elle fauche, la règle du combat repousse le joueur",
         E.cadran: "à fleur de sol, porté par le sol de l'arène", E.poste: "à fleur de sol, porté par le sol de l'arène", E.poste_lueur: "à fleur de sol, porté par le sol de l'arène",
         E.lanterne_geante: "au-dessus des têtes", E.enseigne_casque: "au-dessus des têtes", Z.gardien_enseigne: "au-dessus des têtes", Z.veilleuse_lampe: "au-dessus des têtes",
         Z.releve: "gravure", Z.stele_fond: "porté par la stèle", Z.stele_lieu: "gravure", Z.stele_noms: "gravure, pour les images seulement",
@@ -378,9 +402,12 @@ SANS = {K.clef: "au-dessus des têtes", K.nervure: "au-dessus des têtes", K.app
 
 def coques(module):
     """Volumes convexes d'un module, dans son repère. La roche est derrière les murs : personne ne la touche."""
-    if isinstance(module.fabrique, Roche) or module.fabrique in SANS:
+    f, args, options = module.fabrique, module.args, module.options
+    if f is H.ouvre:                                        # fendu par la rigole : on marche dessus comme si de rien n'était
+        f, args, options = args[0], args[1:], {k: v for k, v in options.items() if k != "angle"}
+    if isinstance(f, Roche) or f in SANS:
         return []
-    return TABLE[module.fabrique](*module.args, **module.options)
+    return TABLE[f](*args, **options)
 
 
 def faces(points):

@@ -74,10 +74,10 @@ def pierres(m, liste, r, d, garde=lambda p: True, saillie=lambda p: 0.0, carte=N
     return gardees
 
 
-def carapace(m, polys, carte, r, d, h=0.045, sombre=0.0, lueur=0.6, fond=-0.035, bombe=0.035, seuil=None):
-    """Plaques de carapace sur une surface, et la résine de sève au fond des joints."""
+def carapace(m, polys, carte, r, d, h=0.045, sombre=0.0, lueur=0.6, fond=-0.035, bombe=0.035, joint=None):
+    """Plaques de carapace sur une surface, et la résine de sève au fond des joints. `joint` : retrait d'une plaque d'après son centre."""
     for p in polys:
-        ecaille(m, p, carte, h + r.uniform(-0.012, 0.022), r, d=d, bombe=bombe, creux=sombre)
+        ecaille(m, p, carte, h + r.uniform(-0.012, 0.022), r, d=d, bombe=bombe, creux=sombre, **({} if joint is None else dict(joint=joint(centre(p)))))
     if d >= 3:
         return
     for p in polys:                                        # la résine : un ruban sous le bord de chaque plaque

@@ -109,17 +109,27 @@ def medaillon(cases, d=0):
         for i in range(k):
             t = np.linspace(2 * np.pi * i / k, 2 * np.pi * (i + 1) / k, max(3, int(n / k) + 1)) + 0.3
             p = np.vstack([np.column_stack([r1 * np.cos(t), r1 * np.sin(t)]), np.column_stack([r0 * np.cos(t), r0 * np.sin(t)])[::-1]]) if r0 > 0 else np.column_stack([r1 * np.cos(t), r1 * np.sin(t)])[:-1]
-            _dalle_plate(m, p, r, "Dalle", r.uniform(-0.006, 0.002), d)
-    t = np.radians(np.linspace(118, 118 + 305, n))          # l'anneau de cuivre, ouvert
+            if d == 0:                                      # de près, ce sont de vraies pierres, taillées comme le reste du sol
+                t = np.linspace(2 * np.pi * i / k, 2 * np.pi * (i + 1) / k, 28 if r0 == 0 else 9) + 0.3
+                p = np.column_stack([r1 * np.cos(t), r1 * np.sin(t)])
+                p = np.vstack([p, np.column_stack([r0 * np.cos(t), r0 * np.sin(t)])[::-1]]) if r0 > 0 else p[:-1]
+                bloc(m, p, SOL, r.uniform(-0.006, 0.002), "Dalle", r, joint=0.007, biseau=0.012, fond=-0.035, d=0, penche=0.0008, ton=r.uniform(0.3, 0.7))
+            else:
+                _dalle_plate(m, p, r, "Dalle", r.uniform(-0.006, 0.002), d)
     r0, r1 = ray * 0.675, ray * 0.765
+    if d == 0:
+        from .kit_equipe import bande
+        bande(m, r0, r1, np.radians(118), np.radians(118 + 305), 0, c=(0.6, 0.1, 0.55, 0))
+    t = np.radians(np.linspace(118, 118 + 305, n))          # l'anneau de cuivre, ouvert
     q = np.vstack([np.column_stack([r0 * np.cos(t), r0 * np.sin(t)]), np.column_stack([r1 * np.cos(t), r1 * np.sin(t)])])
     i = np.arange(n - 1)
     f = np.concatenate([np.stack([i, i + n, i + n + 1], 1), np.stack([i, i + n + 1, i + 1], 1)])
     from .formes import oriente
     z = np.column_stack([q, np.full(len(q), 0.001)])
-    m.ajoute(SOL(z), oriente(SOL, z, f), q, "Cuivre", c=np.tile((0.6, 0.1, 0.4, 0), (len(q), 1)))
+    if d:
+        m.ajoute(SOL(z), oriente(SOL, z, f), q, "Cuivre", c=np.tile((0.6, 0.1, 0.4, 0), (len(q), 1)))
     if d < 3:
-        x = np.column_stack([ray * np.cos(a), ray * np.sin(a)])[:-1]
+        x = (ray + 0.06) * np.column_stack([np.cos(a), np.sin(a)])[:-1]
         z = np.column_stack([x, np.full(n, -0.03)])
         m.ajoute(z, [(0, i, i + 1) for i in range(1, n - 1)], x / 2, "Dalle", c=np.tile((0.12, 1.0, 0, 0), (n, 1)))
     return m
@@ -223,8 +233,8 @@ def lampe_cote(cases, boss):
     return np.array([0, -g - 0.55, gabarit(cases, boss)[0] * 0.44 + 0.24 - 0.50])
 
 
-def fuseau(cases, boss=False, v=0, d=0):
-    """Quartier de dôme entre deux côtes. Même origine que le mur de la travée."""
+def fuseau(cases, boss=False, v=0, d=0, miroir=False):
+    """Quartier de dôme entre deux côtes. Même origine que le mur de la travée. `miroir` est cuit dans le maillage : une instance à l'échelle négative se trie mal."""
     m, r = Maille(), alea("fuseau", cases, boss, v)
     rm = rayon_mur(cases)
     al = np.arcsin(TRAVEE / 2 / rm) * 1.015
@@ -245,7 +255,10 @@ def fuseau(cases, boss=False, v=0, d=0):
         n *= np.sign((n * (np.array([0, -rm, z[0]]) - p)).sum(1, keepdims=True))
         return p + n * (q[:, 2:3] - 0.12)
     polys = [p for p in pavage(2 * al * rm, l, max(10, int(l * 1.25)), r.integers(1 << 30), relax=3)]
-    carapace(m, polys, carte, r, d, h=0.07, lueur=0.95, bombe=0.08)
+    carapace(m, polys, carte, r, d, h=0.07, lueur=0.95, bombe=0.08, joint=lambda c: 0.012 + 0.040 * float(lisse(volume(np.array([[*c, 3.0 * v]]), 2.2, 2, 11), -0.25, 0.45)[0]))      # la sève ne coule pas partout pareil
+    if miroir:
+        for i, (p, n, uv, c, t, mat) in enumerate(m.lots):
+            m.lots[i] = (p * (-1, 1, 1), n * (-1, 1, 1), uv, c, t[:, ::-1], mat)
     return m
 
 
@@ -432,16 +445,24 @@ def demi_angle(cases, decalage):
 
 
 # ---- la baie du gardien -----------------------------------------------------------------------------------------------------------------
-def baie(cases, d=0, v=0):
-    """Travée ouverte sur le gouffre : deux os minces, un garde-corps de cuivre et de cordage. Étirée comme un mur."""
+def baie(cases, d=0, v=0, passage=None):
+    """Travée ouverte sur le gouffre : deux os minces, un garde-corps de cuivre et de cordage. Étirée comme un mur.
+    `passage` : abscisse où le parapet s'interrompt, pour laisser sortir la chaîne de garde."""
     m, r = Maille(), alea("baie", cases, v)
     zn = gabarit(cases, True)[0]
     l = TRAVEE
-    liste = appareil(l, 1.55, 91 + v, assises=(0.42, 0.60), longueurs=(0.6, 1.5), z0=-0.6)
+    def ouvre(liste, s=1):
+        """Retire du parapet la largeur du passage."""
+        if passage is None:
+            return liste
+        from .formes import coupe_convexe
+        x = s * passage
+        return [q for p in liste for q in (coupe_convexe(p, 1, 0, x - 0.71), coupe_convexe(p, -1, 0, -x - 0.71)) if len(q) >= 3 and np.ptp(q[:, 0]) > 0.05]
+    liste = ouvre(appareil(l, 1.55, 91 + v, assises=(0.42, 0.60), longueurs=(0.6, 1.5), z0=-0.6))
     pierres(m, liste, r, d, saillie=lambda p: 0.12 if p[:, 1].max() < 0.75 else 0.0, dessus=0.55, biseau=0.04)
     if d < 3:                                               # l'appui, épais, vu de dessus et de dehors
         c = plan((0, 0.55, 0), (-1, 0, 0), (0, 0, 1), (0, 1, 0))
-        pierres(m, appareil(l, 1.55, 93 + v, assises=(0.42, 0.60), z0=-0.6), r, max(d, 1), carte=c)
+        pierres(m, ouvre(appareil(l, 1.55, 93 + v, assises=(0.42, 0.60), z0=-0.6), -1), r, max(d, 1), carte=c)
     for z in (1.18, 1.42):
         x = np.linspace(-l / 2, l / 2, 9 if d < 2 else 4)
         corde(m, np.column_stack([x, 0 * x + 0.22, z - 0.07 * np.cos(x / l * np.pi)]), 0.026, d)

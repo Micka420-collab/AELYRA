@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import kit as K, kit_arene as A, kit_equipe as E, kit_portes as P, kit_recit as R, kit_vie as V, regles as G
+from . import kit as K, kit_arene as A, kit_chaine as H, kit_equipe as E, kit_etendards as Q, kit_portes as P, kit_recit as R, kit_vie as V, regles as G
 from .ambiances import ambiance
 from .enveloppe import coule
 from .formes import alea, pose
@@ -69,7 +69,7 @@ class Mobile:
     genre: str                             # battants, herse, rideau, plaque, bras, couvercle, chaine
     lieu: str
     lien: int | None
-    condition: str                         # cle:0, levier:1, combat:2, secret, usage, treize_mesures, personne_presente, poste_tenu, lampe_posee, danger, toujours
+    condition: str                         # cle:0, levier:1, combat:2, secret, usage, victoire, treize_mesures, personne_presente, poste_tenu, lampe_posee, danger, toujours
     course: dict = field(default_factory=dict)
 
 
@@ -604,9 +604,16 @@ def _ronde(D, p, lieu, portes):
     r = alea(plan.graine, p.id, 7)
     combat = G.combat(p.combat) if boss else None
     portees = G.portees(combat.creatures[0], combat.rayon) if boss else []
+    garde = _axe_chaine(plan, p) if boss else None          # la chaîne de garde coupe le sol en deux : les dalles s'arrêtent à sa rigole
     for k in range(360 // A.SECTEUR):
-        v = k % 2
-        D.met(D.module(f"{tete}_sol_{v}", A.sol_arene, C, v, **(dict(portees=tuple(q.rayon for q in portees)) if portees else {})), pose(cx, cy, z, A.SECTEUR * k), lieu, **(dict(patine=0.14, humide=0.60, cendre=0.10) if boss else {}))
+        v, tour = k % 2, A.SECTEUR * k + (garde % A.SECTEUR if garde is not None else 0)
+        options = dict(portees=tuple(q.rayon for q in portees)) if portees else {}
+        bord = None if garde is None else next((x for x in (0, A.SECTEUR) if abs((tour + x - garde + 90) % 180 - 90) < 1e-6), None)
+        if bord is None:
+            n = D.module(f"{tete}_sol_{v}", A.sol_arene, C, v, **options)
+        else:
+            n = D.module(f"{tete}_sol_{v}_rigole_{bord}", H.ouvre, A.sol_arene, C, v, angle=float(bord), **options)
+        D.met(n, pose(cx, cy, z, tour), lieu, **(dict(patine=0.14, humide=0.60, cendre=0.10) if boss else {}))
     occ = []
     miennes = [(o, l) for (c, d), (o, l) in portes.items() if o.piece == p.id]
     entree = None
@@ -628,35 +635,60 @@ def _ronde(D, p, lieu, portes):
         occ.append((a0 - v, a0 - u))
         if o.bout == 1 and entree is None:
             entree = q
-    D.met(D.module(f"{tete}_medaillon", A.medaillon, C), pose(cx, cy, z, np.degrees(np.arctan2(*(np.array([cx, cy]) - entree)[::-1])) if entree is not None else 0), lieu)
+    vers = float(np.degrees(np.arctan2(*(np.array([cx, cy]) - entree)[::-1]))) if entree is not None else 0.0
+    if garde is None:
+        D.met(D.module(f"{tete}_medaillon", A.medaillon, C), pose(cx, cy, z, vers), lieu)
+    else:                                                   # l'anneau rompu l'est une fois de plus : la chaîne passe au milieu
+        D.met(D.module(f"{tete}_medaillon", H.ouvre, A.medaillon, C, angle=round(garde - vers, 3)), pose(cx, cy, z, vers), lieu)
     occ = sorted((u % (2 * np.pi), u % (2 * np.pi) + (v - u)) for u, v in occ)
     baies = _cote_du_vide(plan, p) if boss else None
     quartiers = _quartiers(plan, p, miennes, baies) if boss else {}
     nus = [quartiers[q.cote] for q in E.REPERES.get(plan.gardien, ()) if q.cote == "reste" and q.cote in quartiers]    # travée laissée nue pour un repère
-    cotes = []
+    cotes, travees, portails = [], [], []
     for i, (u, v) in enumerate(occ):
         w = occ[(i + 1) % len(occ)][0] + (2 * np.pi if i == len(occ) - 1 else 0)
         n = max(1, round((w - v) * rm / A.TRAVEE))
         pas = (w - v) / n
         cotes += [(v + pas * k, True) for k in range(n + 1)]
-        for k in range(n):
-            t = v + pas * (k + 0.5)
-            ap, e, yaw = rm * np.cos(pas / 2), 2 * rm * np.sin(pas / 2) / A.TRAVEE, np.degrees(t) - 90
-            g = pose(cx + ap * np.cos(t), cy + ap * np.sin(t), z, yaw, e=(e, 1, 1))
-            if baies is not None and abs(np.angle(np.exp(1j * (t - baies)))) < np.radians(38):
+        travees += [(v + pas * (k + 0.5), pas, k) for k in range(n)]
+        portails.append(((u + v) / 2, v - u))
+    vide = lambda t: baies is not None and _ecart(t, baies) < np.radians(38)
+    par_ou = lambda t, pas: next((s for s in (0, 180) if garde is not None and _ecart(t, np.radians(garde + s)) < pas / 2), None)      # la chaîne de garde sort par cette travée
+    usages = _usages(plan, p, miennes, [t for t, *_ in travees], [vide(t) or par_ou(t, pas) is not None or any(_ecart(t, x) < 0.6 * pas for x in nus) for t, pas, _ in travees])
+    voisins, rang = _suite(r, 32, 4), {}
+    for i, (t, pas, k) in enumerate(travees):
+        ap, e, yaw = rm * np.cos(pas / 2), 2 * rm * np.sin(pas / 2) / A.TRAVEE, np.degrees(t) - 90
+        g, h = pose(cx + ap * np.cos(t), cy + ap * np.sin(t), z, yaw, e=(e, 1, 1)), pose(cx + ap * np.cos(t), cy + ap * np.sin(t), z, yaw)
+        sort = par_ou(t, pas)
+        x = 0.0 if sort is None else ap * np.tan(t - np.radians(garde + sort))
+        usage, j = usages.get(i, ("", 0))
+        if vide(t):
+            if sort is None:
                 D.met(D.module(f"{tete}_baie_{k % 2}", A.baie, C, v=k % 2), g, lieu)
-                D.volumes.append(dict(genre="barriere", nom="Garde-corps", lieu=lieu, p=[*(g @ [0, 0.2, 1.5, 1])[:3]], lacet=yaw, taille_m=[A.TRAVEE * e, 0.3, 3.0]))
             else:
-                genre = (0, 1, 3, 0, 2, 1)[int(r.integers(6))] if not boss else (0, 3, 0, 1)[int(r.integers(4))]
-                if any(_ecart(t, x) < 0.6 * pas for x in nus):
-                    genre = 0
-                D.met(D.module(f"{tete}_mur_{genre}", A.mur_arene, C, boss, genre), g, lieu)
-                if genre == 1:
-                    D.lampe("POINT", (g @ [0, -0.25, 2.15, 1])[:3], 60, lieu=lieu, priorite=3, portee=6)
-            f = int(r.integers(2))
-            D.met(D.module(f"{tete}_fuseau_{f}", A.fuseau, C, boss, f), pose(cx + rm * np.cos(t), cy + rm * np.sin(t), z, yaw, e=(e, 1, 1)), lieu)
-        t = (u + v) / 2
-        D.met(D.module(f"{tete}_fuseau_0", A.fuseau, C, boss, 0), pose(cx + rm * np.cos(t), cy + rm * np.sin(t), z, np.degrees(t) - 90, e=((v - u) * rm / A.TRAVEE, 1, 1)), lieu)
+                D.met(D.module(f"{tete}_baie_chaine", A.baie, C, v=1, passage=round(x / e, 3)), g, lieu)
+                D.met(D.module("chaumard", H.chaumard), h @ pose(x, 0, 0), lieu, patine=0.2, humide=0.5)
+            D.volumes.append(dict(genre="barriere", nom="Garde-corps", lieu=lieu, p=[*(g @ [0, 0.2, 1.5, 1])[:3]], lacet=yaw, taille_m=[A.TRAVEE * e, 0.3, 3.0]))
+        elif sort is not None:
+            D.met(D.module(f"{tete}_mur_chaine", H.mur_perce, C, boss, 0, tirage=7, x=round(x / e, 3)), g, lieu)
+            D.met(D.module("ecubier", H.ecubier), h @ pose(x, 0, 0), lieu, patine=0.25, humide=0.45)
+        elif usage == "treizieme":
+            D.met(D.module(f"{tete}_mur_blanchi", Q.mur_blanchi, C), g, lieu)
+        else:                                               # deux travées voisines n'ont jamais les mêmes pierres
+            genre = (0, 1, 3, 0, 2, 1)[int(r.integers(6))] if not boss else (0, 3, 0, 1)[int(r.integers(4))]
+            if usage or any(_ecart(t, x) < 0.6 * pas for x in nus):
+                genre = 0
+            rang[genre] = rang.get(genre, -1) + 1
+            tirage = rang[genre] % (4 if genre == 0 else 2)
+            D.met(D.module(f"{tete}_mur_{genre}" + (f"_{tirage}" if tirage else ""), A.mur_arene, C, boss, genre, **(dict(tirage=tirage) if tirage else {})), g, lieu)
+            if genre == 1:
+                D.lampe("POINT", (g @ [0, -0.25, 2.15, 1])[:3], 60, lieu=lieu, priorite=3, portee=6)
+        if usage:
+            _habille(D, p, lieu, usage, j, g, h)
+    for i, (t, large) in enumerate(sorted([(t % (2 * np.pi), pas) for t, pas, _ in travees] + [(t % (2 * np.pi), l) for t, l in portails])):
+        v, m = voisins[i % len(voisins)], bool(r.integers(2))
+        n = D.module(f"{tete}_fuseau_{v}" + ("m" if m else ""), A.fuseau, C, boss, v, **(dict(miroir=True) if m else {}))
+        D.met(n, pose(cx + rm * np.cos(t), cy + rm * np.sin(t), z, np.degrees(t) - 90, e=(2 * np.sin(large / 2) * rm / A.TRAVEE, 1, 1)), lieu)
     lampe = A.lampe_cote(C, boss)
     for i, (t, _) in enumerate(cotes):
         g = pose(cx + rm * np.cos(t), cy + rm * np.sin(t), z, np.degrees(t) - 90)
@@ -669,8 +701,85 @@ def _ronde(D, p, lieu, portes):
     _ciel(D, (cx, cy, z + zh + 8.92), A.gabarit(C, boss)[2] + 0.32, lieu, j["couleur"], 1.0)
     D.lampe("AREA", (cx, cy, z + zh - 2.0), a.regle(ici, "appoint_w"), a.appoint, 10.0, lieu, vers=(cx, cy, z), priorite=0, portee=zh + 6)
     _scene_arene(D, p, lieu, miennes, baies, cotes, rm)
+    if garde is not None:
+        _chaine_de_garde(D, lieu, (cx, cy, z), garde)
     if boss:
         _salle_equipe(D, p, lieu, quartiers, cotes, rm, combat, portees)
+
+
+def _suite(r, n, m):
+    """`n` numéros parmi `m`, en rond, sans deux voisins pareils."""
+    x = [int(r.integers(m))]
+    while len(x) < n:
+        v = int(r.integers(m))
+        if v != x[-1] and (len(x) < n - 1 or v != x[0]):
+            x.append(v)
+    return x
+
+
+def _usages(plan, p, portes, caps, pris):
+    """Ce que raconte chaque travée de l'anneau : {numéro: (usage, rang)}. `pris` : travées déjà occupées."""
+    c = np.array(plan.centre_piece(p.id)[:2])
+    libres = [i for i, x in enumerate(pris) if not x]
+    if p.genre == "boss" and "Casque rouge" in plan.gardien:      # de part et d'autre de la porte qu'il garde : la relève à sa droite, puis les douze rangs, et la place du treizième
+        o = next((o for o, _ in portes if o.bout == 0), None)
+        if o is None:
+            return {}
+        a0 = float(np.arctan2(*(np.array(plan.centre(o.case)[:2]) + RIVE * np.array(nord(o.vers)) - c)[::-1]))
+        tour = lambda s: sorted(libres, key=lambda i: (s * (caps[i] - a0)) % (2 * np.pi))
+        d, g = tour(1)[:5], tour(-1)[:3]
+        return {d[0]: ("releve", 0), d[4]: ("treizieme", 0), **{i: ("etendards", k) for k, i in enumerate(d[1:4] + g)}}
+    if p.genre == "arena":
+        f = plan_faction(p)
+        if f == "guard":
+            return {i: ("guet", k % 3) for k, i in enumerate(libres[::3])}
+        if f == "ringer":
+            return {i: ("gong", 0) for i in libres[1::5]}
+    return {}
+
+
+def _habille(D, p, lieu, usage, k, g, h):
+    """Pose ce que porte une travée. `g` suit l'étirement du mur, `h` garde l'échelle un."""
+    C = p.l
+    if usage == "etendards":
+        D.met(D.module(f"etendards_{k}", Q.etendards, C, k), g, lieu, patine=0.05, humide=0.10, cendre=0.08)
+    elif usage == "guet":
+        D.met(D.module(f"banniere_guet_{k}", Q.banniere_guet, C, k), g, lieu, patine=0.05, cendre=0.10)
+    elif usage == "gong":
+        D.met(D.module("gong", R.gong), h @ pose(0, -0.30, 3.7), lieu)
+    elif usage == "releve":
+        D.met(D.module("tableau_releve", R.tableau_releve), h @ pose(0, -0.06, 0), lieu)
+        D.repere("texte", "Relève ?", (h @ [0, -1.8, 1.5, 1])[:3], np.degrees(np.arctan2(h[1, 0], h[0, 0])) + 90, lieu, scene="boss")
+        D.lampe("SPOT", (h @ [0.8, -2.6, 4.2, 1])[:3], 900, lieu=lieu, vers=tuple((h @ [0, 0, 1.7, 1])[:3]), angle=48, priorite=1, portee=8)
+    elif usage == "treizieme":                              # la place est prête depuis toujours ; le rang est hissé quand la relève est prise
+        D.met(D.module("place_vide", Q.place_vide, C), g, lieu, patine=0.05, cendre=0.10)
+        D.met(D.module("banniere_pliee", Q.banniere_pliee), h @ pose(0.05, -0.85, 0, 8), lieu, role="treizieme_pliee", patine=0.03, cendre=0.0)
+        D.met(D.module("etendard_treize", Q.etendard_treize, C), g, lieu, role="treizieme_hissee", patine=0.0, humide=0.05, cendre=0.0)
+        D.mobiles.append(Mobile("treizieme_pliee", "apparition", lieu, None, "victoire", dict(avant=True, apres=False)))
+        D.mobiles.append(Mobile("treizieme_hissee", "hisse", lieu, None, "victoire", dict(avant=False, apres=True, course_m=Q.LONG, secondes=6.0)))
+
+
+def _axe_chaine(plan, p):
+    """Direction de la chaîne de garde, du mur vers le vide, en degrés de l'atelier. Elle est fixée avec les règles du combat : 31 degrés à gauche de qui entre."""
+    if "Casque rouge" not in plan.gardien:
+        return None
+    o = next(o for o in plan.portes_de(p.id) if o.bout == 1)
+    q = np.array(plan.centre(o.case)[:2]) + RIVE * np.array(nord(o.vers))
+    c = np.array(plan.centre_piece(p.id)[:2])
+    return round(float(np.degrees(np.arctan2(*(c - q)[::-1]))) - H.AXE, 3) % 360
+
+
+def _chaine_de_garde(D, lieu, centre, axe):
+    """La rigole, la chaîne, et ce que le jeu doit savoir pour la tendre."""
+    cx, cy, z = centre
+    g = pose(cx, cy, z, axe)
+    l, x0 = H.MUR + H.VIDE_X + 0.05, -H.MUR
+    n = round(l)
+    for i in range(n):
+        D.met(D.module(f"caniveau_{i % 3}", H.caniveau, i % 3), g @ pose(x0 + l * (i + 0.5) / n, 0, 0, e=(l / n, 1, 1)), lieu, patine=0.16, humide=0.75, cendre=0.10)
+    D.met(D.module("chaine_garde", H.chaine_garde), g, lieu, role="chaine_garde", patine=0.20, humide=0.5)
+    D.mobiles.append(Mobile("chaine_garde", "chaine", lieu, None, "treize_mesures", dict(tendue_m=H.TENDUE, repos_m=H.REPOS, fouet_m=1.5, annonce_s=2.5, retour_s=0.8, longueur_m=round(l, 3), bande_m=3.0)))
+    D.repere("chaine_garde", "La chaîne se tend", (cx, cy, z + H.TENDUE), axe, lieu, bande_m=3.0, annonce_s=2.5, longueur_m=round(l, 3))
 
 
 def _ecart(a, b):
@@ -698,9 +807,11 @@ def _salle_equipe(D, p, lieu, quartiers, cotes, rm, combat, portees):
     """Ce qui sert à jouer ensemble : les distances au sol, un poste par personne, un repère géant par quartier."""
     plan, z, C = D.plan, p.z, p.l
     cx, cy, _ = plan.centre_piece(p.id)
-    a0 = quartiers["entree"]
+    a0, garde = quartiers["entree"], _axe_chaine(plan, p)
     for q in portees:
-        D.met(D.module(f"cadran_{q.rayon:g}_{q.rang}".replace(".", "p"), E.cadran, q.rayon, q.rang), pose(cx, cy, z, np.degrees(a0)), lieu, patine=0.06, cendre=0.06)
+        n = f"cadran_{q.rayon:g}_{q.rang}".replace(".", "p")
+        n = D.module(n, E.cadran, q.rayon, q.rang) if garde is None else D.module(n, H.ouvre, E.cadran, q.rayon, q.rang, angle=round(garde - float(np.degrees(a0)), 3))
+        D.met(n, pose(cx, cy, z, np.degrees(a0)), lieu, patine=0.06, cendre=0.06)
         D.repere("portee", q.nom, (cx, cy, z), np.degrees(a0), lieu, rayon_m=q.rayon, sur_m=round(q.rayon + G.CORPS, 3), rang=q.rang, forme=q.forme)
     reperes = E.REPERES.get(plan.gardien, ())
     rp = G.rayon_postes(combat.creatures[0], combat.rayon)
@@ -736,10 +847,6 @@ def _repere_casque(D, g, lieu, q, cotes, salle):
     D.lampe("SPOT", (g @ [2.4, -8.6, 3.6, 1])[:3], 3400, (1.0, 0.80, 0.62), 0.35, lieu, vers=tuple((g @ [0, c[1], c[2], 1])[:3]), angle=40, priorite=0, portee=14, reflet=0.0)
     D.lampe("POINT", (g @ [*E.FENTE, 1])[:3], 700, (1.0, 0.16, 0.05), 0.12, lieu, priorite=1, portee=9, reflet=0.3)
     D.lampe("AREA", (g @ [0, -5.0, 9.5, 1])[:3], 1300, (1.0, 0.13, 0.05), 5.0, lieu, vers=tuple((g @ [0, 0, 3.0, 1])[:3]), priorite=1, portee=14, reflet=0.0)
-    for k, (t, _) in enumerate(cotes):                      # le rouge ne sert qu'ici : tout le quartier est à lui
-        if 0.10 < _ecart(t, a) < np.radians(58):
-            h = pose(cx + (rm - 0.30) * np.cos(t), cy + (rm - 0.30) * np.sin(t), z, np.degrees(t) - 90)
-            D.met(D.module(f"garance_{k % 2}", A.banniere, 5 + k % 2, l=2.0, h=6.2, matiere="Garance", signe="casque"), h @ pose(0, -0.16, 8.75), lieu, patine=0.05, cendre=0.10)
     return E.CASQUE
 
 
@@ -784,26 +891,8 @@ def _scene_arene(D, p, lieu, portes, baies, cotes, rm):
         D.mobiles.append(Mobile("chaine_gouffre", "chaine", lieu, None, "treize_mesures", dict(balancement_deg=1.6, tension_s=1.4)))
         D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 12)), z + 13.0), 9000, (0.16, 0.82, 0.86), 13.0, lieu, vers=(cx - u[0] * 2, cy - u[1] * 2, z + 1.5), priorite=0, portee=40)
         D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 7)), z - 15.0), 5200, (0.10, 0.78, 0.72), 12.0, lieu, vers=(*(np.array([cx, cy]) + u * (rm + 9)), z + 6), priorite=1, portee=34)
-    if p.genre == "boss" and "Casque rouge" in plan.gardien:
-        sortie = next((np.array(plan.centre(o.case)[:2]) + RIVE * np.array(nord(o.vers)) for o, l in portes if o.bout == 0), None)
-        if sortie is not None:                              # il défend cette porte : la relève s'inscrit à côté
-            a0 = np.arctan2(sortie[1] - cy, sortie[0] - cx)
-            travees = sorted((t for t, _ in _milieux(cotes, rm)), key=lambda t: abs(np.angle(np.exp(1j * (t - a0)))))
-            for t in travees[:1]:
-                g = pose(cx + rm * np.cos(t), cy + rm * np.sin(t), z, np.degrees(t) - 90)
-                D.met(D.module("tableau_releve", R.tableau_releve), g @ pose(0, -0.06, 0), lieu)
-                D.repere("texte", "Relève ?", (g @ [0, -1.8, 1.5, 1])[:3], np.degrees(t), lieu, scene="boss")
-                D.lampe("SPOT", (g @ [0.8, -2.6, 4.2, 1])[:3], 900, lieu=lieu, vers=tuple((g @ [0, 0, 1.7, 1])[:3]), angle=48, priorite=1, portee=8)
-    if p.genre == "arena" and "guard" in str(plan_faction(p)):   # les bannières du guet, entre les côtes
-        for k, (t, _) in enumerate(list(_milieux(cotes, rm))[::3]):
-            g = pose(cx + rm * np.cos(t), cy + rm * np.sin(t), z, np.degrees(t) - 90)
-            D.met(D.module(f"banniere_{k % 2}", A.banniere, k % 2), g @ pose(0, -0.34, A.gabarit(C)[0] + 0.75), lieu)
     if p.genre == "arena" and "link" in str(p.combat):
         D.met(D.module("chaines_pendantes", R.chaines_pendantes), pose(cx, cy, z + A.gabarit(C)[1] - 0.6), lieu)
-    if p.genre == "arena" and "ringer" in str(p.combat):
-        for t, _ in list(_milieux(cotes, rm))[1::5]:
-            g = pose(cx + rm * np.cos(t), cy + rm * np.sin(t), z, np.degrees(t) - 90)
-            D.met(D.module("gong", R.gong), g @ pose(0, -0.30, 3.7), lieu)
 
 
 def plan_faction(p):

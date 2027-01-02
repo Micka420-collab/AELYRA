@@ -170,7 +170,7 @@ def pentes(D, V):
 
 
 # ---- 3. les combats ------------------------------------------------------------------------------------------------------------------
-A_FLEUR = ("cadran_", "poste_")            # incrustés dans le sol : `equipe` vérifie qu'ils ne dépassent pas
+A_FLEUR = ("cadran_", "poste_", "caniveau_")            # incrustés dans le sol : `equipe` vérifie qu'ils ne dépassent pas
 
 
 def combats(D, T, vu, hauteur_libre=4.0):
@@ -202,8 +202,8 @@ def combats(D, T, vu, hauteur_libre=4.0):
         for p in D.poses:
             if p.lieu != q.lieu or "_sol_" in p.module or "medaillon" in p.module or p.module.startswith(A_FLEUR):
                 continue
-            v = D.modules[p.module].maille(0).sommets() @ p.m[:3, :3].T + p.m[:3, 3]
-            k = (np.hypot(v[:, 0] - cx, v[:, 1] - cy) < R + RAYON) & (v[:, 2] < cz + hauteur_libre)
+            v = D.modules[p.module].maille(1).sommets() @ p.m[:3, :3].T + p.m[:3, 3]      # le détail 0 s'en écarte de deux centimètres au plus, loin de la marge de 80
+            k = (np.hypot(v[:, 0] - cx, v[:, 1] - cy) < R + RAYON) & (v[:, 2] < cz + hauteur_libre) & (v[:, 2] > cz + 0.006)      # la chaîne de garde dort dans sa rigole
             if k.any():
                 intrus[p.module] += int(k.sum())
         exige(not intrus, f"{q.nom} : dans le disque de combat, {dict(intrus)}")
