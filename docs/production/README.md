@@ -6,6 +6,7 @@ Le GDD v0.1 reste intact. Ce lot propose des règles de création originales, un
 - [Personnages et créatures](PERSONNAGES.md)
 - [Monstres et boss](CREATURES.md)
 - [La carte : Oréa, les terres et les Titans](CARTE.md)
+- [La nuit : des meutes dehors, et des monstres plus durs](NUIT.md)
 - [Premier sprint](SPRINT_01.md)
 - [Catalogue](../../assets/catalogue-v02.json)
 - [Modèles proxy OBJ](../../assets/prototypes/README.md)

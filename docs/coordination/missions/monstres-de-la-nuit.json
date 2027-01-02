@@ -2,24 +2,44 @@
   "mission": "Les monstres de la nuit",
   "priorite": 5,
   "responsable": "Faire apparaître des monstres plus durs la nuit",
-  "etat": "En développement",
-  "visible": false,
-  "limites": [
-    "Dureté réglée avec des joueurs artificiels, jamais avec de vraies personnes.",
-    "Aucune meute ne sort encore en jeu : la carte ne leur donne pas de chemin."
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Zone validation"
+    },
+    {
+      "controle": "World validation"
+    },
+    {
+      "page": "docs/production/NUIT.md",
+      "dit": "232 km en deux nuits, aucune bête à plus de 2,2 m de sa place"
+    },
+    {
+      "relecture": 51,
+      "par": "Relire tout le code d'AELYRA"
+    }
   ],
-  "branche": "claude/project-thread-1hddvp",
-  "annonce": [
-    "Trois veilles de 21 h à 5 h du jeu et des meutes de quatre à six bêtes, réglées avec des joueurs artificiels."
+  "limites": [
+    "Rien ne se voit encore dans Unreal : ni meute en marche, ni cri, ni annonce de la nuit.",
+    "Dureté réglée avec des joueurs artificiels, jamais avec de vraies personnes.",
+    "Mesures à refaire quand l'arbre de compétences sera dans main.",
+    "Aucun serveur ne joue la marée : les meutes des Toits de Halmyre ne la fuient pas."
   ],
   "suite": [
-    "Faire relire la PR 51 : les règles de la nuit dans le serveur.",
-    "Donner aux meutes leurs boucles sur la carte d'Oréa, puis jouer une nuit entière."
+    "Montrer la nuit dans l'aperçu de la carte : meutes en marche, yeux, lunes du danger.",
+    "Montrer dans Unreal les meutes, leur cri et l'annonce de la nuit, et déposer le journal de l'essai dans logs.",
+    "Refaire les mesures avec l'arbre de compétences."
   ],
   "dossiers": [
     "native/night",
     "tools/night",
     "tests/night",
-    "design/data/night.json"
+    "design/data/night.json",
+    "native/world/night.cpp",
+    "native/zone/wilds.h",
+    "tests/world/test_night.py",
+    ".github/workflows/night-validation.yml",
+    "docs/production/NUIT.md"
   ]
 }
