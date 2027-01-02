@@ -1,0 +1,8 @@
+{
+  "nom": "Garde à mains nues",
+  "sens": "Adversaire d'essai : poings hauts, poids sur l'arrière.",
+  "cles": [
+    {"t": 0, "bassin": [-0.05, 0, 0.90], "tour": [-24, 5, 0], "buste": [-10, 8, 0], "tete": [0, 8, 0], "main": [22, -18, 0.40], "arme": [40, 74], "gauche": [-22, -8, 0.47], "pied_d": [0.24, 0.13, 0, 4, 0], "pied_g": [-0.28, -0.16, 0, -46, 8], "coude_d": [120, -70], "coude_g": [-120, -70], "racine": [0, 0, 0, 0], "tenir": true},
+    {"t": 0.85, "bassin": [-0.05, 0.01, 0.885], "buste": [-10, 10, 0], "main": [22, -20, 0.40], "gauche": [-22, -10, 0.46], "racine": [0, 0, 0, 0], "tenir": true}
+  ]
+}

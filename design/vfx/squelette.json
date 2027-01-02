@@ -1,0 +1,36 @@
+{
+  "sens": "Corps d'essai : place des articulations au repos, en mètres (X devant, Y à droite, Z en haut). Les noms suivent le squelette de Manny, les proportions viennent d'ici : rien n'est copié d'Epic.",
+  "armes_sens": "Repère d'une arme : Z le long du manche ou de la lame, X vers le tranchant ou vers la cible. porte : main qui tient. talon et pointe : bouts de la traînée. longueur : rayon ajouté à la main pour mesurer une coupe. ecart : distance entre les deux mains.",
+  "repos": {
+    "pelvis": [0.0, 0.0, 0.985],
+    "spine_01": [0.0, 0.0, 1.06],
+    "spine_02": [0.005, 0.0, 1.18],
+    "spine_03": [0.0, 0.0, 1.31],
+    "neck_01": [-0.012, 0.0, 1.545],
+    "head": [0.0, 0.0, 1.63],
+    "clavicle_r": [0.0, 0.035, 1.485],
+    "upperarm_r": [-0.01, 0.185, 1.475],
+    "lowerarm_r": [-0.01, 0.39006, 1.26994],
+    "hand_r": [0.0, 0.57391, 1.08609],
+    "thigh_r": [0.0, 0.098, 0.945],
+    "calf_r": [0.012, 0.105, 0.505],
+    "foot_r": [-0.022, 0.108, 0.085],
+    "ball_r": [0.115, 0.112, 0.03],
+    "clavicle_l": [0.0, -0.035, 1.485],
+    "upperarm_l": [-0.01, -0.185, 1.475],
+    "lowerarm_l": [-0.01, -0.39006, 1.26994],
+    "hand_l": [0.0, -0.57391, 1.08609],
+    "thigh_l": [0.0, -0.098, 0.945],
+    "calf_l": [0.012, -0.105, 0.505],
+    "foot_l": [-0.022, -0.108, 0.085],
+    "ball_l": [0.115, -0.112, 0.03]
+  },
+  "armes": {
+    "aucune": {"porte": "r", "talon": [0, 0, 0], "pointe": [0, 0, 0.12], "longueur": 0.12, "ecart": 0.112},
+    "epee": {"nom": "Lame de Suture", "porte": "r", "talon": [0, 0, 0.12], "pointe": [0, 0, 1.12], "longueur": 1.16, "ecart": 0.112},
+    "hache": {"nom": "Hache de Strate", "porte": "r", "talon": [0.24, 0, 0.56], "pointe": [0.24, 0, 0.98], "longueur": 0.98, "ecart": 0.40},
+    "baton": {"nom": "Bâton d'Écho", "porte": "r", "talon": [0, 0, -0.76], "pointe": [0, 0, 0.90], "longueur": 0.98, "ecart": 0.36},
+    "cloche": {"nom": "Cloche des Noms", "porte": "r", "talon": [0, 0, 0.08], "pointe": [0, 0, 0.30], "longueur": 0.32, "ecart": 0.10},
+    "arc": {"nom": "Arc des Nervures", "porte": "l", "talon": [-0.22, 0, -0.80], "pointe": [-0.22, 0, 0.80], "longueur": 0.80, "ecart": 0.10}
+  }
+}

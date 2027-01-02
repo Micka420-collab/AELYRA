@@ -47,7 +47,7 @@
     {
       "id": "furnace_foreman",
       "kind": "creature",
-      "name": "Contremaître Grièche",
+      "name": "Contremaître Coulefonte",
       "need": "Refait ses gestes de travail dans le même ordre, à gauche d’abord."
     },
     {
@@ -108,13 +108,13 @@
     {
       "id": "mount_cliff_mounter_first",
       "kind": "mount",
-      "name": "Caillou",
-      "need": "Le Grimpe-Roche d’Honorine. Monture ordinaire de son espèce, liée au personnage, non échangeable."
+      "name": "Galoposte",
+      "need": "Le Grimpe-Roche de Missivelle. Monture ordinaire de son espèce, liée au personnage, non échangeable."
     },
     {
       "id": "mount_cinder_ram_first",
       "kind": "mount",
-      "name": "Braisille",
+      "name": "Bêletison",
       "need": "L’agneau des cendres né dans la fonte. Monture ordinaire de son espèce, liée au personnage, non échangeable."
     },
     {

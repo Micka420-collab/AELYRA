@@ -104,29 +104,88 @@ void World::stage_relief(int level) {
     shell = Grid<float>(n, cells[level]);
     coast = Grid<float>(n, cells[level]);
     keep_.assign(target.v.size(), 0);
+    polish = Grid<float>(n, cells[level]);
+    std::vector<uint8_t> still(target.v.size(), 0);  // l'érosion n'y touche pas
     const uint32_t s = s32(1);
+    const Rim& rim = recipe.hull.rim;
     for (size_t k = 0; k < target.v.size(); ++k) {
         const V2 p = target.node(k);
         const BodySample b = sample_body(recipe.anatomy, s, p);
         double h = b.h;
         if (h > 0) h = dmax(h * 0.5, h + 5 * fbm(p.x / 90, p.y / 90, s + 99, 4) * smooth(0, 60, -b.coast));
-        target.v[k] = float(h);
         hard.v[k] = float(b.hard);
         shell.v[k] = float(b.shell);
         coast.v[k] = float(b.coast);
-        for (auto& c : recipe.anatomy.basins) if (dist(p, c.p) < c.r * 1.5) keep_[k] = 1;
+        const double front = rim.empty() || p.x < rim.lo.x - 300 || p.y < rim.lo.y - 300 || p.x > rim.hi.x + 300 || p.y > rim.hi.y + 300 ? 0 : rim.weight(p);
+        if (front > 0) {
+            const RimSpot r = rim.spot(p, s);
+            h = rim.shell(p, r, h, s);
+            const double on = front * smooth(-9, -2, r.d);
+            polish.v[k] = float(on);
+            shell.v[k] = float(mix(double(shell.v[k]), 1 - 0.75 * r.groove, on));
+            hard.v[k] = float(mix(double(hard.v[k]), 1, on));
+            if (h > 0) coast.v[k] = float(dmin(coast.v[k], -h));
+            still[k] = on > 0.5;
+        }
+        target.v[k] = float(h);
+        if (b.kept > 0.5) still[k] = 1;  // un promontoire posé à la main garde ses falaises
+        for (auto& c : recipe.anatomy.basins) if (dist(p, c.p) < c.r * 1.5) still[k] = keep_[k] = 1;
     }
     base = level ? refine(prev_, prev_target_, target) : target;
     ErodeParams e;
     e.iterations = rounds[level];
     e.seed = s32(100 + uint32_t(level));
-    erode(base, target, hard, keep_, e);
+    erode(base, target, hard, still, e);
     if (level < 2) { prev_ = base; prev_target_ = target; return; }
     prev_ = Grid<float>(); prev_target_ = Grid<float>();
     std::vector<uint8_t> sink(base.v.size());
     for (size_t k = 0; k < sink.size(); ++k) sink[k] = base.v[k] <= 0;
     route_flow(base, sink, 0, flow);
-    widen_valleys(base, flow, keep_, 40000);
+    widen_valleys(base, flow, still, 40000);
+    raise_hull();
+}
+
+// Les volumes se posent sur le relief : le monde marche sur leur nappe du haut, et garde en dessous ce qu'ils surplombent.
+void World::raise_hull() {
+    low = Grid<float>();
+    torn = Grid<uint8_t>();
+    field = Field();
+    if (recipe.hull.empty()) return;
+    recipe.hull.seed = s32(1);
+    field.sample(recipe.hull, kCell, -16);
+    low = base;
+    const int i0 = base.snap(field.lo.x), j0 = base.snap(field.lo.y);
+    for (int j = 0; j < field.n[1] && j0 + j < kN; ++j) for (int i = 0; i < field.n[0] && i0 + i < kN; ++i) {
+        const float top = field.top(i, j);
+        const size_t k = size_t(j0 + j) * kN + size_t(i0 + i);
+        if (top <= base.v[k]) continue;
+        const double over = smooth(0, 3, double(top) - base.v[k]);
+        base.v[k] = top;
+        polish.v[k] = float(dmax(polish.v[k], over));
+        hard.v[k] = float(mix(double(hard.v[k]), 1, over));
+        shell.v[k] = float(mix(double(shell.v[k]), 0.35, over * (1 - polish.v[k])));
+        coast.v[k] = float(dmin(coast.v[k], -dmax(1, double(top) * 0.5)));
+    }
+    // Là où la nappe se rompt au bord d'un surplomb, une courbe lisse déborderait : on relira le volume lui-même.
+    std::vector<uint32_t> cliff;
+    for (int j = dmax(1, j0) > 1 ? j0 : 1; j < kN - 1 && j <= j0 + field.n[1]; ++j) for (int i = i0 > 1 ? i0 : 1; i < kN - 1 && i <= i0 + field.n[0]; ++i) {
+        const size_t k = size_t(j) * kN + size_t(i);
+        double drop = 0;
+        for (int q : {1, -1, kN, -kN}) drop = dmax(drop, dabs(double(base.v[k]) - double(base.v[size_t(int64_t(k) + q)])));
+        if (drop > 6.5 && (base.v[k] - low.v[k] > 1 || base.v[k + 1] - low.v[k + 1] > 1 || base.v[k - 1] - low.v[k - 1] > 1 || base.v[k + kN] - low.v[k + kN] > 1 || base.v[k - kN] - low.v[k - kN] > 1)) cliff.push_back(uint32_t(k));
+    }
+    if (!cliff.empty()) torn = Grid<uint8_t>(kN, kCell, 0);
+    for (uint32_t k : cliff) for (int v = -2; v <= 2; ++v) for (int u = -2; u <= 2; ++u) {
+        const int i = int(k % kN) + u, j = int(k / kN) + v;
+        if (i >= 0 && j >= 0 && i < kN && j < kN) torn.at(i, j) = 1;
+    }
+}
+
+bool World::hangs(double x, double y) const { return !low.v.empty() && base.linear(x, y) - low.linear(x, y) > 2; }
+double World::under(double x, double y) const {
+    if (low.v.empty()) return height(x, y);
+    const double gap = base.cubic(x, y) - low.cubic(x, y);
+    return gap < 0.05 ? height(x, y) : low.cubic(x, y);
 }
 
 // ---------------------------------------------------------------------------------------------- zones
@@ -419,7 +478,7 @@ void World::stage_pads() {
         }
         if (p.z < -1e8) p.z = dmax(2.2, sum / 17);
         // Plus il faut terrasser, plus le raccord s'étire : la pente du talus reste praticable.
-        p.blend = clamp(1.7 * dmax(hi - p.z, p.z - lo), 12, 70);
+        if (!(p.blend > 0)) p.blend = clamp(1.7 * dmax(hi - p.z, p.z - lo), 12, 70);
         places[i].z = p.z;
         pads.push_back(p);
     }
@@ -430,10 +489,14 @@ void World::stage_pads() {
 
 double World::shaped(double x, double y, bool with_roads) const {
     double z = base.cubic(x, y);
+    if (!torn.v.empty()) {
+        const double k = smooth(0.15, 0.85, torn.linear(x, y));
+        if (k > 0) z = mix(z, dmax(field.lift(x, y), low.cubic(x, y)), k);
+    }
     const double rock = hard.linear(x, y), bare = shell.linear(x, y);
     if (z > -6) {
         // Détail à l'échelle du mètre : roche feuilletée sur la carapace, bosses douces ailleurs.
-        const double strong = sat(0.25 + 0.55 * rock + 0.6 * bare) * smooth(0.5, 8, z);
+        const double strong = sat(0.25 + 0.55 * rock + 0.6 * bare) * smooth(0.5, 8, z) * (1 - 0.88 * (polish.v.empty() ? 0 : polish.linear(x, y)));
         z += strong * (2.6 * (ridged(x / 31, y / 31, s32(401), 3) - 0.55) + 0.55 * noise(x / 5.3, y / 5.3, s32(402)));
         z += 0.45 * noise(x / 13, y / 13, s32(403)) * smooth(-2, 3, z);
         // Strates : par endroits, la roche dure avance en bancs irréguliers.
@@ -487,6 +550,13 @@ double World::shaped(double x, double y, bool with_roads) const {
         if (level > z) k *= smooth(0.6 * wet_w + 0.6, 0.6 * wet_w + 4, wet_d);
         z = mix(z, level, k);
     }
+    if (with_roads && street_strips_.nearest(x, y, d, level, width)) {
+        // Une rue de pierre s'accroche au versant par un mur de soutènement ; au-dessus d'un vide plus grand, elle passe en viaduc.
+        const double fill = level - z;
+        double k = 1 - smooth(0.5 * width + 0.6, 0.5 * width + (fill > 0 ? 3.2 : 6), d);
+        if (fill > 0) k *= (1 - smooth(5, 8, fill)) * smooth(0.6 * wet_w + 0.6, 0.6 * wet_w + 4, wet_d);
+        z = mix(z, level, k);
+    }
     return z;
 }
 
@@ -517,11 +587,55 @@ void World::stage_water() {
     }
     // Rivières : on descend depuis chaque source jusqu'à la mer, un lac, un gouffre ou une autre rivière.
     constexpr float kSpring = 52000;
-    std::vector<uint8_t> seen(ground.v.size(), 0), fed(ground.v.size(), 0);
-    for (size_t k = 0; k < ground.v.size(); ++k) if (flow.area[k] >= kSpring && flow.down[k] >= 0) fed[size_t(flow.down[k])] = 1;
     river_d = Grid<float>(kN, kCell, float(kFar));
     river_z = Grid<float>(kN, kCell);
     river_w = Grid<float>(kN, kCell);
+    std::vector<uint8_t> seen(ground.v.size(), 0), fed(ground.v.size(), 0);
+    // Les cascades voulues d'abord : elles suivent un sillon de la carapace, sautent du rebord, puis descendent où l'eau descend.
+    for (auto& s : recipe.hull.rim.streams) {
+        const Rim& rim = recipe.hull.rim;
+        const uint32_t rs = recipe.hull.seed;
+        const double lip = rim.spot(rim.gully(s.notch, 0, rs), rs).lip, edge = lip > 6 ? 1 - lip : 1.5;  // un mètre avant le vide
+        River r;
+        double z = 1e9;
+        for (double d = s.from; ; d = dmax(edge, d - 4)) {
+            const V2 p = rim.gully(s.notch, d, rs);
+            z = dmin(z - 0.03, shaped(p.x, p.y, false) - 0.1);
+            r.pts.push_back({p.x, p.y, z});
+            r.width.push_back(float(s.width * mix(0.5, 1, smooth(0, 0.6, (s.from - d) / (s.from - edge)))));
+            seen[ground.near(p)] = 1;
+            if (d <= edge) break;
+        }
+        Fall f;
+        f.id = s.id; f.name = s.name; f.width = s.fall; f.top = r.pts.back();
+        f.dir = unit_of(rim.gully(s.notch, edge - 3, rs) - rim.gully(s.notch, edge + 5, rs));
+        const V2 hit = V2{f.top.x, f.top.y} + f.dir * 7;
+        f.foot = dmax(0, shaped(hit.x, hit.y, false));
+        f.sea = f.foot < 0.6;
+        rivers.push_back(r);
+        if (!f.sea) {
+            River out;
+            std::vector<V2> line;
+            for (int32_t k = int32_t(ground.near(hit)); k >= 0; k = flow.down[size_t(k)]) {
+                line.push_back(ground.node(size_t(k)));
+                if (seen[size_t(k)] || sink[size_t(k)]) break;
+                seen[size_t(k)] = 1;
+            }
+            double low = f.foot;
+            for (auto& p : resample(chaikin(line, 2), 5)) {
+                low = dmin(low, dmax(shaped(p.x, p.y, false) - 0.15, -0.2));
+                out.pts.push_back({p.x, p.y, low});
+                out.width.push_back(float(0.8 * s.width));
+            }
+            if (out.pts.size() > 3) rivers.push_back(out);
+        }
+        falls.push_back(f);
+    }
+    for (auto& r : rivers) for (size_t i = 0; i + 1 < r.pts.size(); ++i) {
+        const V3 a = r.pts[i], b = r.pts[i + 1];
+        stamp_segment(river_d, {a.x, a.y}, {b.x, b.y}, 26, [&](size_t m, double t) { river_z.v[m] = float(mix(a.z, b.z, t)); river_w.v[m] = float(mix(r.width[i], r.width[i + 1], t)); });
+    }
+    for (size_t k = 0; k < ground.v.size(); ++k) if (flow.area[k] >= kSpring && flow.down[k] >= 0) fed[size_t(flow.down[k])] = 1;
     for (int32_t start : flow.order) {
         if (flow.area[size_t(start)] < kSpring || fed[size_t(start)] || ground.v[size_t(start)] <= 0) continue;
         std::vector<V2> line;
@@ -610,7 +724,7 @@ void World::stage_roads() {
     // Seize directions, dans l'ordre des angles : les huit voisins et les sauts de cavalier.
     static const int ox[16] = {1, 2, 1, 1, 0, -1, -1, -2, -1, -2, -1, -1, 0, 1, 1, 2}, oy[16] = {0, 1, 1, 2, 1, 2, 1, 1, 0, -1, -1, -2, -1, -2, -1, -1};
     // Coût d'un pas, ou négatif s'il est interdit.
-    int inner = -1;
+    int inner = -1, ring = -1;
     auto step_cost = [&](uint32_t k, int d, bool main, uint32_t& m) {
         const int i = int(k) % kZ, j = int(k) / kZ, x = i + ox[d], y = j + oy[d];
         if (!zone.in(x, y)) return -1.0;
@@ -622,6 +736,7 @@ void World::stage_roads() {
         if (grade > (main ? kMainGrade : kTrailGrade)) return -1.0;
         const uint8_t zi = zone.v[m];
         if (inner >= 0 ? zi != inner : zi != kNoZone && recipe.zones[zi].risk == Risk::Pvp) return -1.0;  // une zone entre joueurs ne se traverse pas
+        if (zi != kNoZone && zi != ring && recipe.zones[zi].risk == Risk::Arena) return -1.0;    // une arène non plus, sauf pour s'y rendre
         double step = run * (1 + 0.75 * sq(grade / 0.13) + 60 * sq(dmax(0, grade - 0.4)));
         // Un versant raide se longe mal.
         const V2 p = zone.node(size_t(m));
@@ -636,6 +751,20 @@ void World::stage_roads() {
         V2 a, b;
         inner = shared_zone(link);
         if (!locate(link.from, inner >= 0, a) || !locate(link.to, inner >= 0, b)) continue;
+        const double limit = link.main ? 0.54 : 0.80;
+        std::vector<V2> soft;
+        ring = -1;
+        for (auto& q : places) if ((q.id == link.from || q.id == link.to) && recipe.zones[size_t(recipe.zone_index(q.zone))].risk == Risk::Arena) ring = recipe.zone_index(q.zone);
+        if (!link.via.empty()) {
+            // Tracé voulu, point par point. Il ne cherche pas sa route, mais il ne traverse jamais une zone de combat.
+            std::vector<V2> line{a};
+            for (auto& q : link.via) line.push_back({q.x, q.y});
+            line.push_back(b);
+            soft = resample(chaikin(line, 3), 4);
+            bool fight = false;
+            for (auto& q : soft) { const uint8_t zi = zone.nearest(q); fight = fight || (zi != kNoZone && zi != ring && (recipe.zones[zi].risk == Risk::Pvp || recipe.zones[zi].risk == Risk::Arena)); }
+            if (fight) { error += "le tracé de " + link.from + " à " + link.to + " traverse une zone de combat\n"; continue; }
+        } else {
         const uint32_t start = uint32_t(zone.near(a)), goal = uint32_t(zone.near(b));
         const V2 gp = zone.node(size_t(goal));
         std::fill(cost.begin(), cost.end(), 1e18);
@@ -698,9 +827,8 @@ void World::stage_roads() {
         else for (int32_t k = int32_t(goal); k >= 0; k = from[size_t(k)]) { line.push_back(zone.node(size_t(k))); paved[size_t(k)] = 1; }
         std::reverse(line.begin(), line.end());
         line.front() = a; line.back() = b;
-        std::vector<V2> soft = resample(chaikin(line, 2), 4);
+        soft = resample(chaikin(line, 2), 4);
         // Adoucir le tracé sans raboter les lacets : un point ne bouge pas si la pente y dépasserait la limite.
-        const double limit = link.main ? 0.54 : 0.80;
         for (int round = 0; round < 24; ++round) for (size_t i = 1; i + 1 < soft.size(); ++i) {
             const V2 want = soft[i] * 0.4 + (soft[i - 1] + soft[i + 1]) * 0.3;
             if (blocked[zone.near(want)]) continue;
@@ -710,11 +838,21 @@ void World::stage_roads() {
             if (!steep || dist(want, soft[i]) < 0.02) soft[i] = want;
         }
         soft = resample(soft, 4);
+        }
         // Là où un chemin rejoint un tracé existant, il l'épouse exactement : une seule chaussée, une seule altitude.
         std::vector<uint8_t> fixed(soft.size(), 0);
         std::vector<double> z(soft.size());
         for (size_t i = 0; i < soft.size(); ++i) {
             z[i] = shaped(soft[i].x, soft[i].y, false);
+        }
+        // Entre deux points dont l'altitude est voulue, le tracé la suit : c'est ce qui fait passer une rue en viaduc.
+        for (size_t v = 0, at = 0, last = 0; v < link.via.size(); ++v) {
+            size_t near = at;
+            for (size_t i = at; i < soft.size(); ++i) if (dist(soft[i], {link.via[v].x, link.via[v].y}) < dist(soft[near], {link.via[v].x, link.via[v].y})) near = i;
+            if (v && link.via[v].z > -1e8 && link.via[v - 1].z > -1e8) for (size_t i = last; i <= near; ++i) z[i] = near > last ? mix(link.via[v - 1].z, link.via[v].z, double(i - last) / double(near - last)) : link.via[v].z;
+            last = at = near;
+        }
+        for (size_t i = 0; i < soft.size(); ++i) {
             if (road_d.linear(soft[i].x, soft[i].y) > 7) continue;
             double best = 6.5;
             V2 foot = soft[i];
@@ -737,8 +875,8 @@ void World::stage_roads() {
         }
         soft.resize(kept); z.resize(kept); fixed.resize(kept);
         Path r;
-        r.id = "path_" + link.from + "_" + link.to;
-        r.from = link.from; r.to = link.to; r.main = link.main; r.migrates = link.migrates; r.inside = inner >= 0; r.width = link.width;
+        r.id = link.id;
+        r.from = link.from; r.to = link.to; r.main = link.main; r.migrates = link.migrates; r.inside = inner >= 0; r.width = link.width; r.stone = link.stone;
         // Profil en long. Un tronçon déjà tracé garde son altitude ; le reste est adouci, puis ramené sous la pente permise.
         fixed.front() = fixed.back() = 1;
         for (int round = 0; round < 12; ++round) {
@@ -763,6 +901,8 @@ void World::stage_roads() {
             r.pts.push_back({soft[i].x, soft[i].y, z[i]});
             if (i) { r.length += dist(soft[i], soft[i - 1]); r.climb += dabs(z[i] - z[i - 1]); }
         }
+        // Un tracé voulu change le sol : les chemins suivants le voient tel qu'il sera.
+        if (!link.via.empty()) for (auto& q : r.pts) { const size_t k = zone.near({q.x, q.y}); h[k] = float(q.z); blocked[k] = 0; paved[k] = 1; }
         for (size_t i = 0; i + 1 < r.pts.size(); ++i) {
             const V3 p0 = r.pts[i], p1 = r.pts[i + 1];
             if (fixed[i] && fixed[i + 1] && i > 0 && i + 2 < r.pts.size()) continue;
@@ -771,8 +911,10 @@ void World::stage_roads() {
         paths.push_back(r);
     }
     std::vector<Strip> strips;
-    for (auto& r : paths) for (size_t i = 0; i + 1 < r.pts.size(); ++i) strips.push_back({r.pts[i], r.pts[i + 1], float(r.width), float(r.width)});
+    std::vector<Strip> streets;
+    for (auto& r : paths) for (size_t i = 0; i + 1 < r.pts.size(); ++i) (r.stone ? streets : strips).push_back({r.pts[i], r.pts[i + 1], float(r.width), float(r.width)});
     road_strips_.build(strips, 11);
+    street_strips_.build(streets, 15);
     // Les grandes routes sont sûres (GDD, section 6) : leur bas-côté rejoint les Sentiers d'Ambre.
     const int amber = recipe.zone_index("amber_paths");
     if (amber >= 0) for (auto& r : paths) if (r.main) for (auto& pt : r.pts) {
@@ -818,6 +960,7 @@ void World::stage_ground() {
 static bool share_deck(Crossing& o, const Crossing& c) {
     const V2 a{o.a.x, o.a.y}, b{o.b.x, o.b.y}, dir = unit_of(b - a), side{-dir.y, dir.x};
     const V2 p{c.a.x, c.a.y}, q{c.b.x, c.b.y};
+    if (o.stone != c.stone) return false;
     if (dabs(dot(p - a, side)) > 1.5 || dabs(dot(q - a, side)) > 1.5) return false;
     const double l = dist(a, b), s = dot(p - a, dir), t = dot(q - a, dir);
     if (dmax(s, t) < 1.5 || dmin(s, t) > l - 1.5 || dabs(s - t) < 0.7 * dist(p, q)) return false;
@@ -857,7 +1000,7 @@ void World::span_crossings() {
             }
             if (elbow) { spans.push_back({elbow, b}); spans.push_back({a, elbow}); continue; }
             Crossing c;
-            c.a = path.pts[a]; c.b = path.pts[b]; c.width = path.width;
+            c.a = path.pts[a]; c.b = path.pts[b]; c.width = path.width; c.stone = path.stone;
             bool known = false;  // deux chemins confondus partagent leur passerelle, au besoin prolongée
             for (auto& o : crossings) known = known || share_deck(o, c);
             if (!known) crossings.push_back(c);
@@ -865,6 +1008,23 @@ void World::span_crossings() {
         i = j;
     }
     hang_rails();
+    for (auto& c : crossings) if (c.stone) sink_piers(c);
+}
+
+// Un viaduc descend ses piles jusqu'au sol, ou au fond de l'eau. Plus il est haut, plus ses arches sont larges.
+void World::sink_piers(Crossing& c) const {
+    const V2 a{c.a.x, c.a.y}, b{c.b.x, c.b.y}, dir = unit_of(b - a), side{-dir.y, dir.x};
+    const double l = dist(a, b);
+    double tall = 0;
+    for (double t = 0; t <= 1; t += 0.05) { const V2 p = a + (b - a) * t; tall = dmax(tall, mix(c.a.z, c.b.z, t) - height(p.x, p.y)); }
+    const int bays = std::max(1, int(l / clamp(0.62 * tall, 7, 21) + 0.5));
+    c.piers.clear();
+    for (int i = 0; i <= bays; ++i) {
+        const V2 p = a + (b - a) * (double(i) / bays);
+        double foot = 1e9;
+        for (double u : {-1.0, 0.0, 1.0}) for (double v : {-0.45, 0.45}) { const V2 q = p + dir * (1.6 * u) + side * (c.width * v); foot = dmin(foot, height(q.x, q.y)); }
+        c.piers.push_back({p.x, p.y, dmax(foot, -12) - 1.2});
+    }
 }
 
 // Un garde-corps s'interrompt là où une autre passerelle débouche.

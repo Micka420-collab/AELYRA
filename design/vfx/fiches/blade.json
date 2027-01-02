@@ -1,0 +1,199 @@
+{
+  "sens": "Bretteur des Plis : la lame ouvre l'étoffe du monde. On voit l'envers, sombre et profond, puis des points de suture referment la plaie et le fil casse.",
+  "palette": "blade",
+  "effets": {
+    "ab_sword_1": {
+      "nom": "Entaille de Suture",
+      "contact": 0.07,
+      "geste": {
+        "formules": {"front": "rampe(.16,.42,t)", "blanc": "exp(-26*max(t-.06,0))", "ang": "ca+co*sat(front*1.35-.17)", "tend": "lisse(.36,.46,t)", "casse_c": "lisse(.44,.58,t)"},
+        "couches": [
+          {"note": "la plaie : blanche en s'ouvrant, puis noire, recousue de la queue vers la tête", "forme": "arc", "matiere": "dechirure", "ou": "coupe", "de": 0.034, "vie": 0.52, "creux": 1.28, "tranchant": 2.5, "depart": "ca", "ouverture": "co", "queue": 0, "tete": "ct", "bombe": 0.2, "vrille": 0.16, "ouvre": "rampe(.034,.080,t)", "referme": "front", "eclat": "3.4+9*blanc", "chaleur": ".22+2.7*blanc", "effiloche": 1, "fils": 5.5, "cicatrice": ".34*(1-lisse(.44,.55,t))", "masque": 0.96, "graine": 0.31, "ordre": 6},
+          {"note": "vitesse : quelques stries qui prolongent la lame", "forme": "arc", "matiere": "lame", "role": "detail", "ou": "coupe", "decale": [0, 0, 0.03], "de": 0.034, "vie": 0.2, "creux": 1.75, "tranchant": 2.66, "depart": "ca", "ouverture": "co*.98", "queue": ".85*lisse(.05,.20,t)", "tete": "ct", "bombe": 0.24, "vrille": 0.24, "usure": "rampe(.05,.22,t)", "filet": 0.5, "corps": 0.55, "masque": 0.15, "gain": "3.0*(1-rampe(.09,.21,t))", "graine": 0.77, "ordre": 5},
+          {"forme": "arc", "matiere": "sillage", "role": "detail", "ou": "coupe", "de": 0.034, "vie": 0.3, "creux": 1.55, "tranchant": 2.8, "depart": "ca", "ouverture": "co", "queue": "ct*lisse(.08,.33,t)", "tete": "ct", "bombe": 0.2, "vrille": 0.16, "usure": "rampe(.08,.33,t)", "gain": 0.035, "graine": 0.1, "ordre": 1},
+          {"note": "les points tirent les deux bords l'un vers l'autre", "forme": "arc", "matiere": "couture", "ou": "coupe", "de": 0.16, "vie": 0.43, "creux": "1.84+.10*tend", "tranchant": "2.62-.10*tend", "depart": "ca+co*.03", "ouverture": "co*.94", "bombe": 0.12, "vrille": 0.16, "points": 21, "cousu": "rampe(.16,.42,t)", "tension": "tend", "usure": ".8*casse_c", "long_point": 0.8, "gros_point": 0.034, "casse": "casse_c", "gain": "(1.9+2.2*exp(-abs(t-.44)*40))*(1-casse_c)", "graine": 0.4, "ordre": 7},
+          {"note": "l'aiguille de lumière court au bord de la plaie", "forme": "panneau", "matiere": "lueur", "role": "detail", "ou": "coupe", "decale": ["(2.5-.17*min(1,8*front))*cos(ang)", "(2.5-.17*min(1,8*front))*sin(ang)", ".16*(front-.5)"], "de": 0.195, "vie": 0.21, "large": 0.26, "haut": 0.26, "avancee": 0.08, "durete": 6.5, "traits": 3, "finesse": 0.014, "branches": 1, "gain": 7, "ordre": 12},
+          {"note": "acier : gerbe arrachée au tranchant", "forme": "gerbe_arc", "matiere": "etincelle", "couleurs": "feu", "role": "detail", "ou": "coupe", "de": 0.045, "vie": 0.62, "creux": 2.0, "tranchant": 2.48, "depart": "ca+co*.25", "ouverture": "co*.75", "vitesse": 9.5, "poids": 7, "taille": 0.0085, "etire": 0.026, "vie_grain": 0.5, "etale": 0.06, "nombre": 90, "gain": 12, "graine": 0.21, "ordre": 9},
+          {"note": "poussière de fil au front de couture", "forme": "gerbe_arc", "matiere": "etincelle", "role": "detail", "ou": "coupe", "de": 0.17, "vie": 0.8, "creux": 2.1, "tranchant": 2.4, "depart": "ca", "ouverture": "co", "vitesse": 2.4, "poids": 4, "taille": 0.0062, "etire": 0.02, "vie_grain": 0.5, "etale": 0.26, "nombre": 110, "gain": 8, "graine": 0.63, "ordre": 9},
+          {"note": "lambeaux qui tombent de la plaie", "forme": "flottants", "matiere": "lambeau", "role": "detail", "ou": "coupe", "copies": 6, "decale": ["2.0*cos(ca+co*(i+.7)/6.4)", "2.0*sin(ca+co*(i+.7)/6.4)", 0], "tour": ["(ca+co*(i+.7)/6.4)*57.2958-55", 0, 0], "de": ".045+.010*i", "vie": 1.35, "vitesse_min": 0.8, "vitesse_max": 5.5, "cone": 0.7, "rayon_depart": 0.18, "chute": 0.95, "frein": 3.2, "taille": 0.042, "balance": 0.12, "vie_grain": 1.3, "etale": 0.03, "sol_z": -1.15, "nombre": 7, "braise": "1.2+4*exp(-a*9)", "tissu": 1, "dechiquete": 0.7, "graine": ".13*i+.07", "ordre": 8}
+        ],
+        "lampes": [
+          {"ou": "coupe", "decale": ["1.9*cos(ca+co*max(ct-.06,0))", "1.9*sin(ca+co*max(ct-.06,0))", 0], "de": 0.034, "vie": 0.38, "rayon": 4.6, "force": "13*exp(-9*max(t-.09,0))", "couleur": "#ffb3c8"}
+        ],
+        "sons": [
+          {"son": "ab_sword_1_geste", "ou": "pointe", "force": 0.32},
+          {"son": "ab_sword_1_couture", "ou": "coupe", "decale": ["2*cos(ca+co*.5)", "2*sin(ca+co*.5)", 0], "de": 0.16, "force": 0.33}
+        ],
+        "corps": [
+          {"effet": "lame", "de": 0.02, "vie": 0.98, "force": "9*exp(-9*max(t-.08,0))"},
+          {"effet": "remanence", "de": 0.03, "vie": 0.16, "force": ".30*rampe(.03,.07,t)*(1-rampe(.09,.19,t))"}
+        ],
+        "arrets": [
+          {"de": 0.072, "duree": 0.035, "rattrapage": 0.16}
+        ]
+      },
+      "impact": {
+        "couches": [
+          {"modele": "impact_acier", "avec": {"force": 1, "grain": 0.2, "dx": 0.5529, "dy": -0.5529, "dz": 0.6233, "cx": 0.1498, "cy": -0.6991, "cz": 0.6991}}
+        ],
+        "corps": [
+          {"effet": "eclair", "qui": "cible", "vie": 0.2, "force": ".55*exp(-26*t)"}
+        ],
+        "secousses": [
+          {"force": 0.03, "usure": 16}
+        ],
+        "sons": [
+          {"son": "ab_sword_1_impact", "ou": "cible", "force": 0.37},
+          {"son": "corps_recule_leger", "ou": "pieds", "force": 0.16}
+        ]
+      }
+    },
+    "ab_sword_6": {
+      "nom": "Ourlet tournant",
+      "incantation": 0.2,
+      "geste": {
+        "formules": {"queue_c": "max(ct-.56,0)", "blanc": "exp(-12*max(t-.24,0))", "front": "lisse(.36,.62,t)", "ang": "ca+co*(queue_c+(ct-queue_c)*sat(front*1.35-.17))", "tend": "lisse(.50,.64,t)", "casse_c": "lisse(.70,.90,t)"},
+        "couches": [
+          {"note": "la plaie fait le tour du corps ; sa queue se ferme sous la lame qui repasse", "forme": "arc", "matiere": "dechirure", "ou": "coupe", "de": 0.146, "vie": 0.54, "creux": 1.86, "tranchant": 3.02, "depart": "ca", "ouverture": "co", "queue": "queue_c", "tete": "ct", "bombe": 0.26, "vrille": 0.62, "ouvre": "rampe(.146,.20,t)", "referme": "front", "eclat": "3.6+8*blanc", "chaleur": ".22+2.2*blanc", "effiloche": 1, "fils": 4.5, "cicatrice": ".30*(1-lisse(.60,.68,t))", "masque": 0.96, "graine": 0.13, "ordre": 6},
+          {"forme": "arc", "matiere": "lame", "role": "detail", "ou": "coupe", "decale": [0, 0, -0.08], "de": 0.146, "vie": 0.36, "creux": 2.1, "tranchant": 3.16, "depart": "ca", "ouverture": "co*.985", "queue": "max(ct-.24,0)+.2*lisse(.36,.5,t)", "tete": "ct", "bombe": -0.18, "vrille": 0.4, "usure": "rampe(.30,.50,t)", "filet": 0.5, "corps": 0.6, "masque": 0.15, "gain": "3.0*(1-rampe(.34,.50,t))", "graine": 0.52, "ordre": 5},
+          {"forme": "arc", "matiere": "sillage", "role": "detail", "ou": "coupe", "de": 0.146, "vie": 0.45, "creux": 1.6, "tranchant": 3.2, "depart": "ca", "ouverture": "co", "queue": "max(ct-.40,0)", "tete": "ct", "bombe": 0.3, "vrille": 0.62, "usure": "rampe(.34,.60,t)", "gain": 0.035, "graine": 0.4, "ordre": 1},
+          {"forme": "panneau", "matiere": "lueur", "role": "detail", "ou": "coupe", "decale": ["2.86*cos(ang)", "2.86*sin(ang)", ".62*(queue_c+(ct-queue_c)*front-.5)"], "de": 0.41, "vie": 0.19, "large": 0.3, "haut": 0.3, "avancee": 0.08, "durete": 6.5, "traits": 3, "finesse": 0.014, "branches": 1, "gain": 8, "ordre": 12},
+          {"forme": "gerbe_arc", "matiere": "etincelle", "couleurs": "feu", "role": "detail", "ou": "coupe", "de": 0.17, "vie": 0.83, "creux": 2.5, "tranchant": 3.0, "depart": "ca+co*.22", "ouverture": "co*.78", "vitesse": 11, "poids": 7, "taille": 0.0085, "etire": 0.026, "vie_grain": 0.55, "etale": 0.2, "nombre": 170, "gain": 12, "graine": 0.87, "ordre": 9},
+          {"forme": "gerbe_arc", "matiere": "etincelle", "role": "detail", "ou": "coupe", "de": 0.36, "vie": 0.95, "creux": 2.5, "tranchant": 2.9, "depart": "ca+co*.56", "ouverture": "co*.44", "vitesse": 2.4, "poids": 4, "taille": 0.0062, "etire": 0.02, "vie_grain": 0.55, "etale": 0.28, "nombre": 130, "gain": 8, "graine": 0.63, "ordre": 9},
+          {"note": "lambeaux semés sur tout le tour", "forme": "flottants", "matiere": "lambeau", "role": "detail", "ou": "coupe", "copies": 9, "decale": ["2.5*cos(ca+co*(i+.4)/9)", "2.5*sin(ca+co*(i+.4)/9)", 0], "tour": ["(ca+co*(i+.4)/9)*57.2958+50", -14, 0], "de": ".155+.024*i", "vie": 1.6, "vitesse_min": 1.0, "vitesse_max": 5.5, "cone": 0.6, "rayon_depart": 0.2, "chute": 0.9, "frein": 2.8, "taille": 0.045, "balance": 0.14, "vie_grain": 1.55, "etale": 0.03, "sol_z": -0.98, "nombre": 7, "braise": "1.1+4*exp(-a*9)", "tissu": 1, "dechiquete": 0.7, "graine": ".11*i+.03", "ordre": 8},
+          {"note": "poussière chassée au ras du sol, en couronne", "forme": "bouffee", "matiere": "fumee", "role": "ambiance", "ou": "sol", "decale": [0.25, 0, 0], "de": 0.17, "vie": 1.05, "ecarte": 3.3, "monte": 0.1, "taille_debut": 0.22, "taille_fin": 0.62, "vie_grain": 0.9, "etale": 0.16, "aplati": 0.5, "densite": 0.4, "coeur": [0, 0, 0], "teinte": [0.42, 0.37, 0.33], "nombre": 30, "graine": 0.37, "doux": 0.45, "ordre": 3},
+          {"forme": "eclats", "matiere": "pierre", "couleurs": "pierre", "role": "ambiance", "ou": "sol", "decale": [0.25, 0, 0], "de": 0.18, "vie": 1.4, "gain": 0, "vitesse_min": 1.2, "vitesse_max": 3.6, "cone": 1.3, "rayon_depart": 2.2, "poids": 9.8, "taille": 0.055, "vie_grain": 1.4, "etale": 0.14, "nombre": 30, "graine": 0.21},
+          {"note": "l'ourlet : une couture posée au sol, à la portée réelle, qui se resserre", "forme": "arc", "matiere": "couture", "ou": "sol", "decale": [0.25, 0, 0.035], "de": 0.2, "vie": 0.72, "creux": "2.44-.30*tend", "tranchant": "3.06-.42*tend", "depart": -2.4, "ouverture": 6.05, "bombe": 0, "points": 41, "cousu": "rampe(.20,.44,t)", "tension": "tend", "usure": ".8*casse_c", "long_point": 0.8, "gros_point": 0.034, "casse": "casse_c", "gain": "(1.3+2.4*exp(-abs(t-.62)*26))*(1-casse_c)", "graine": 0.9, "doux": 0.004, "ordre": 2}
+        ],
+        "lampes": [
+          {"ou": "coupe", "decale": ["2.1*cos(ca+co*max(ct-.03,0))", "2.1*sin(ca+co*max(ct-.03,0))", 0], "de": 0.146, "vie": 0.4, "rayon": 5, "force": "14*(1-lisse(.30,.54,t))", "couleur": "#ffb3c8"}
+        ],
+        "sons": [
+          {"son": "ab_sword_6_geste", "ou": "pointe", "force": 0.38},
+          {"son": "ab_sword_6_couture", "ou": "sol", "de": 0.2, "force": 0.37}
+        ],
+        "corps": [
+          {"effet": "lame", "de": 0.13, "vie": 1.17, "force": "9*exp(-8*max(t-.3,0))"},
+          {"effet": "remanence", "de": 0.14, "vie": 0.36, "force": ".30*rampe(.14,.19,t)*(1-rampe(.34,.50,t))"}
+        ],
+        "arrets": [
+          {"de": 0.205, "duree": 0.04, "rattrapage": 0.2}
+        ]
+      },
+      "impact": {
+        "couches": [
+          {"modele": "impact_acier", "avec": {"force": 1.2, "grain": 0.55, "dx": 0.7518, "dy": 0.6215, "dz": 0.2205, "cx": 0.1008, "cy": 0.9875, "cz": 0.1209}}
+        ],
+        "corps": [
+          {"effet": "eclair", "qui": "cible", "vie": 0.2, "force": ".55*exp(-24*t)"}
+        ],
+        "secousses": [
+          {"force": 0.045, "usure": 14}
+        ],
+        "sons": [
+          {"son": "ab_sword_6_impact", "ou": "cible", "force": 0.44},
+          {"son": "corps_recule_lourd", "ou": "pieds", "force": 0.21}
+        ]
+      }
+    },
+    "ab_sword_8": {
+      "nom": "Treizième Point",
+      "incantation": 0.6,
+      "note": "Douze aiguilles se plantent dans l'air, une par pas du serveur : l'adversaire peut compter le temps qu'il lui reste. La treizième est la lame.",
+      "formules": {"cc": "cos((i*150+20)*pi/180)", "ss": "sin((i*150+20)*pi/180)", "rp": "1.62+.24*sin(i*1.7)"},
+      "geste": {
+        "formules": {"s": "rampe(.525,.598,t)^2.2", "l": "1-rampe(.525,.598,t)^2.2", "serre": "rampe(.525,.598,t)^2.2", "tendu_c": "lisse(.40,.54,t)", "recul_c": ".26*lisse(.42,.53,t)", "vibre": "(.006+.014*tendu_c)*sin(t*150+i*2.1)", "ca0": "cos((i*60+205)*pi/180)", "sa0": "sin((i*60+205)*pi/180)", "rh": "1.10-.012*i+recul_c", "zh": ".34+.178*i", "ca1": "cos((i*60+265)*pi/180)", "sa1": "sin((i*60+265)*pi/180)", "cc1": "cos((i*150+170)*pi/180)", "ss1": "sin((i*150+170)*pi/180)", "rp1": "1.62+.24*sin(i*1.7+1.7)", "ex": "(.55+rh*ca0)*l+(rp+.20)*cc*s", "ey": "(-.10+rh*sa0)*l+(rp+.20)*ss*s", "ez": "(zh+vibre)*l+.52*s", "ex1": "(.55+(rh-.012)*ca1)*l+(rp1+.20)*cc1*s", "ey1": "(-.10+(rh-.012)*sa1)*l+(rp1+.20)*ss1*s", "ez1": "(zh+.178)*l+.52*s"},
+        "couches": [
+          {"note": "les douze aiguilles, chas vers le dehors", "forme": "fil", "matiere": "aiguille", "role": "forme", "ou": ["pieds", "pointe", "serre"], "au_sol": true, "copies": 12, "decale": ["ex+.55*ca0*exp(-a*34)", "ey+.55*sa0*exp(-a*34)", "ez+.25*exp(-a*34)"], "jusqua": ["-.66*ca0*l-.24*cc*s", "-.66*sa0*l-.24*ss*s", "-.17*l-.66*s"], "de": ".05*i", "vie": ".60-.05*i", "largeur": ".060+.03*exp(-a*30)", "chaleur": "min(1,1.2*exp(-a*22)+.6*s)", "usure": 0, "reflet": "frac(a*1.7)", "halo": ".40+1.0*exp(-a*14)+.5*tendu_c", "gain": "1.7+.6*tendu_c", "graine": ".083*i", "ordre": 10},
+          {"note": "chaque aiguille pique : un point blanc, deux images", "forme": "panneau", "matiere": "lueur", "role": "detail", "ou": "pieds", "decale": [".55+(rh-.64)*ca0", "-.10+(rh-.64)*sa0", "zh-.16"], "copies": 12, "de": ".05*i", "vie": 0.12, "large": ".24*exp(-a*13)", "haut": ".24*exp(-a*13)", "angle": "i", "avancee": 0.05, "durete": 7, "traits": 3.2, "finesse": 0.012, "branches": 0, "gain": "12*exp(-a*24)", "ordre": 11},
+          {"forme": "gerbe", "matiere": "etincelle", "role": "detail", "ou": "pieds", "decale": [".55+(rh-.64)*ca0", "-.10+(rh-.64)*sa0", "zh-.16"], "tour": ["i*60+205", -20, 0], "copies": 12, "de": ".05*i", "vie": 0.45, "vitesse_min": 0.8, "vitesse_max": 5.5, "cone": 0.9, "rayon_depart": 0.02, "poids": 6, "frein": 3, "taille": 0.0058, "etire": 0.022, "vie_grain": 0.4, "etale": 0.02, "sol_z": "-(zh-.16)", "nombre": 12, "gain": 9, "graine": "i*.07+.03", "ordre": 9},
+          {"note": "le fil passe de chas en chas et se tend", "forme": "fil", "matiere": "fil", "ou": ["pieds", "pointe", "serre"], "au_sol": true, "decale": ["ex", "ey", "ez"], "jusqua": ["ex1-ex", "ey1-ey", "ez1-ez"], "copies": 11, "de": ".05*(i+1)", "vie": ".55-.05*i", "largeur": ".055+.02*tendu_c", "fleche_x": ".12*(1-tendu_c)*ca0", "fleche_y": ".12*(1-tendu_c)*sa0", "fleche_z": "-.16*(1-tendu_c)", "frisson": ".002+.004*tendu_c", "bout": "sat(a/.045+.02)", "halo": 0.3, "eclairs": 1.2, "courant": 1.6, "gain": "2.0+3*tendu_c", "graine": "i*.13", "ordre": 8},
+          {"note": "la craie du tailleur : le trajet de la plaie s'annonce au sol, point par point", "forme": "plaque", "matiere": "couture", "ou": "sol", "decale": [1.37, 0, 0.015], "de": 0.05, "vie": 0.55, "demi_x": 3.9, "demi_y": 0.13, "points": 25, "cousu": "rampe(.05,.55,t)", "tension": "tendu_c", "long_point": 0.85, "gros_point": 0.04, "gain": ".55+1.0*tendu_c", "graine": 0.15, "doux": 0.004, "ordre": 2},
+          {"note": "la treizième : une aiguille immense dont l'épée est la pointe", "forme": "fil", "matiere": "aiguille", "role": "forme", "ou": "sol", "decale": ["1.37-.22-.10*l", 0, "2.62+3.1*l"], "jusqua": [0.22, 0, "-2.62"], "de": 0.47, "vie": 0.13, "largeur": 0.25, "chaleur": ".10+.75*s", "usure": "1-rampe(.47,.53,t)", "reflet": "rampe(.50,.60,t)", "halo": 0.9, "gain": 1.4, "graine": 0.44, "ordre": 7},
+          {"note": "douze fils descendent de son chas", "forme": "fil", "matiere": "fil", "role": "detail", "ou": ["sol", "pointe", "serre"], "au_sol": true, "repere": "sens", "decale": ["(1.37-.22-.10*l)*l+(-.22)*s", 0, "2.40+3.1*l"], "jusqua": ["ex+2*l-((1.37-.22-.10*l)*l+(-.22)*s)", "ey", "ez-(2.40+3.1*l)"], "copies": 12, "de": 0.5, "vie": 0.1, "largeur": 0.035, "fleche_z": "-.25*l", "frisson": 0.006, "halo": 0.35, "eclairs": 1, "courant": 3, "gain": "4*rampe(.50,.56,t)", "graine": "i*.17", "ordre": 7},
+          {"forme": "panneau", "matiere": "lueur", "role": "detail", "ou": "pointe", "vie": 0.6, "large": ".12+.16*tendu_c", "haut": ".12+.16*tendu_c", "angle": "t*2", "avancee": 0.1, "durete": 7, "traits": 3, "finesse": 0.012, "branches": 2, "gain": "2+5*tendu_c", "ordre": 12}
+        ],
+        "lampes": [
+          {"ou": "pointe", "decale": [0, 0.15, 0], "vie": 0.6, "rayon": 4.5, "force": "1.5+9*lisse(.2,.58,t)", "couleur": "#ffb3c8"},
+          {"ou": "pieds", "decale": [0.55, 0.9, 1.3], "vie": 0.6, "rayon": 4, "force": "3.5*lisse(0,.5,t)", "couleur": "#ff8fb4"}
+        ],
+        "sons": [
+          {"son": "ab_sword_8_appel", "ou": "pointe", "force": 0.32},
+          {"son": "ab_sword_8_point_01", "ou": "cible", "de": 0.0, "force": 0.25},
+          {"son": "ab_sword_8_point_02", "ou": "cible", "de": 0.05, "force": 0.26},
+          {"son": "ab_sword_8_point_03", "ou": "cible", "de": 0.1, "force": 0.27},
+          {"son": "ab_sword_8_point_04", "ou": "cible", "de": 0.15, "force": 0.28},
+          {"son": "ab_sword_8_point_05", "ou": "cible", "de": 0.2, "force": 0.29},
+          {"son": "ab_sword_8_point_06", "ou": "cible", "de": 0.25, "force": 0.3},
+          {"son": "ab_sword_8_point_07", "ou": "cible", "de": 0.3, "force": 0.31},
+          {"son": "ab_sword_8_point_08", "ou": "cible", "de": 0.35, "force": 0.32},
+          {"son": "ab_sword_8_point_09", "ou": "cible", "de": 0.4, "force": 0.33},
+          {"son": "ab_sword_8_point_10", "ou": "cible", "de": 0.45, "force": 0.34},
+          {"son": "ab_sword_8_point_11", "ou": "cible", "de": 0.5, "force": 0.35},
+          {"son": "ab_sword_8_point_12", "ou": "cible", "de": 0.55, "force": 0.22}
+        ],
+        "corps": [
+          {"effet": "lame", "vie": 3.2, "force": "si(.74-t,10*lisse(.2,.6,t),0)+si(t-.6,12*exp(-1.6*(t-.6)),0)"},
+          {"effet": "remanence", "de": 0.26, "vie": 0.4, "force": ".34*rampe(.26,.32,t)*(1-rampe(.56,.66,t))"}
+        ],
+        "arrets": [
+          {"de": 0.604, "duree": 0.085, "rattrapage": 0.34}
+        ],
+        "ecran": {"note": "silence avant le coup : la lumière du monde baisse", "ou": "pointe", "nuit": ".66*lisse(.08,.5,t)*(1-lisse(.66,1.3,t))"}
+      },
+      "coup": {
+        "note": "La lame, treizième aiguille, cloue l'adversaire : le sol se déchire de part et d'autre, douze fils tendus la relient aux douze autres, puis le héros recoud la plaie en se relevant.",
+        "formules": {"zip": "rampe(.62,1.22,t)", "px": "-5.34+10.67*rampe(.62,1.22,t)", "casse_c": "lisse(1.75,2.2,t)", "parti": "rampe(.40+.018*i,.56+.018*i,t)", "vibre": ".05*exp(-t*7)*sin(t*85+i*1.9)", "ex": "(rp+.20+vibre)*cc", "ey": "(rp+.20+vibre)*ss", "xi": "-3.9+.65*i", "wi": "(.13+.42*(1-min(abs(-3.9+.65*i)/4.6,1)^2.2)^.72)*(1-.34*lisse(.02,.22,a))"},
+        "couches": [
+          {"note": "la grande aiguille blanchit, puis se défait du chas vers la pointe", "forme": "fil", "matiere": "aiguille", "role": "eclat", "ou": "pointe", "au_sol": true, "repere": "sens", "decale": [-0.22, 0, 2.62], "vie": 0.36, "jusqua": [0.22, 0, -2.62], "largeur": ".25+.10*exp(-t*30)", "chaleur": 1, "usure": "rampe(.09,.36,t)", "reflet": 0.8, "halo": "1.2+2*exp(-t*20)", "gain": "1.5+4*exp(-t*26)", "graine": 0.44, "ordre": 14},
+          {"note": "douze fils tendus de la garde de l'épée aux douze aiguilles", "forme": "fil", "matiere": "fil", "ou": "pointe", "au_sol": true, "repere": "sens", "decale": ["ex", "ey", 0.52], "jusqua": ["-.12-ex", "-ey", ".50"], "copies": 12, "vie": "min(.60+.018*i,.80)", "largeur": ".055+.05*exp(-t*18)", "fleche_z": "-.10+.10*exp(-t*5)*cos(t*60+i)-.5*parti", "fleche_x": ".25*parti*sin(i*3)", "fleche_y": ".25*parti*cos(i*2)", "frisson": ".008+.03*exp(-t*8)", "bout": "1-.85*parti", "halo": 0.35, "eclairs": 1.2, "courant": -2.2, "usure": ".9*rampe(.6,1,parti)", "gain": "(2.0+8*exp(-t*11))*(1-parti^3)", "graine": "i*.17", "ordre": 9},
+          {"note": "les douze aiguilles, plantées ; chacune se défait quand la couture l'atteint", "forme": "fil", "matiere": "aiguille", "role": "forme", "ou": "pointe", "au_sol": true, "repere": "sens", "decale": ["ex", "ey", 0.52], "jusqua": ["-(.24+vibre)*cc", "-(.24+vibre)*ss", -0.7], "copies": 12, "vie": "1.05+.045*i", "largeur": ".062+.04*exp(-t*16)", "chaleur": "exp(-t*8)", "usure": "rampe(.74+.045*i,1.04+.045*i,t)", "reflet": "frac(t*.8+i*.2)", "halo": ".35+1.4*exp(-t*7)", "gain": "1.25+1.2*exp(-t*5)", "graine": ".083*i", "ordre": 8},
+          {"forme": "panneau", "matiere": "lueur", "role": "eclat", "ou": "pointe", "au_sol": true, "decale": [0, 0, 0.18], "vie": 0.14, "large": 2.6, "haut": 2.6, "avancee": 0.3, "durete": 7, "traits": 2.2, "finesse": 0.006, "branches": 0, "gain": "16*exp(-32*t)", "ordre": 15},
+          {"note": "anneau de choc : blanc, mince, vite parti", "forme": "plaque", "matiere": "onde", "ou": "pointe", "au_sol": true, "decale": [0, 0, 0.025], "vie": 0.34, "demi_x": 5, "demi_y": 5, "front": ".08+.86*sortir(u)", "epaisseur": ".12-.07*u", "usure": ".20+.8*u", "lambeaux": 4, "gain": "4.5*(1-u)^1.4", "graine": 0.2, "doux": 0.004, "ordre": 4},
+          {"forme": "panneau", "matiere": "tordre", "role": "detail", "ou": "pointe", "au_sol": true, "decale": [0, 0, 0.5], "vie": 0.45, "large": 4.8, "haut": 4.8, "avancee": 0, "front": ".06+.86*sortir(u)", "epaisseur": 0.12, "gain": ".10*(1-u)", "ordre": 1},
+          {"note": "la plaie du sol : lèvres vives, envers profond, suie autour", "forme": "plaque", "matiere": "plaie", "ou": "pointe", "au_sol": true, "decale": [0, 0, 0.012], "vie": 2.7, "demi_x": 4.6, "demi_y": 1.15, "ouvre": "sortir(t/.16)", "recousu": "zip", "eclat": "(2.6+15*exp(-t*11))*(1-.8*lisse(1.6,2.5,t))", "chaleur": ".25+2.6*exp(-t*9)", "effiloche": 1, "demi_largeur": 0.52, "cicatrice": ".55*(1-lisse(1.7,2.5,t))", "suie": ".95*(1-lisse(1.9,2.7,t))", "graine": 0.2, "doux": 0.004, "ordre": 1},
+          {"note": "fils arrachés à la plaie : ils jaillissent, se détachent et s'effacent", "forme": "fil", "matiere": "fil", "role": "detail", "ou": "pointe", "au_sol": true, "repere": "sens", "copies": 28, "decale": ["(i-13.5)*.31+.12*sin(i*5.3)", ".16*sin(i*3.7)", "(1.7+2.3*abs(sin(i*1.9)))*(1-exp(-7*max(a-.05,0)))"], "jusqua": [".16*sin(i*2.9)", ".16*cos(i*4.1)", "(1.7+2.3*abs(sin(i*1.9)))*(exp(-7*max(a-.05,0))-exp(-11*a))+.02"], "de": ".009*abs(i-13.5)", "vie": ".34+.16*abs(sin(i*7.7))", "largeur": "(.012+.05*rampe(.02,.12,a))*(1-u)+.004", "frisson": 0.003, "halo": 0.4, "eclairs": 0.8, "courant": 3, "gain": "7*(1-u)^1.6", "graine": "i*.17", "ordre": 6},
+          {"note": "pierres de la dalle", "forme": "eclats", "matiere": "pierre", "couleurs": "pierre", "ou": "pointe", "au_sol": true, "vie": 3.2, "gain": 0, "vitesse_min": 2.5, "vitesse_max": 9.5, "cone": 0.95, "rayon_depart": 1.1, "poids": 12, "taille": 0.17, "vie_grain": 3.2, "etale": 0.05, "nombre": 40, "graine": 0.6, "decale": [0.35, -0.1, 0]},
+          {"forme": "eclats", "matiere": "pierre", "couleurs": "pierre", "ou": "pointe", "au_sol": true, "vie": 3.4, "gain": 0, "vitesse_min": 2, "vitesse_max": 5.4, "cone": 0.75, "rayon_depart": 1.9, "poids": 11, "taille": 0.4, "vie_grain": 3.4, "etale": 0.06, "nombre": 13, "graine": 0.15, "decale": [0.35, -0.1, 0]},
+          {"forme": "eclats", "matiere": "pierre", "couleurs": "pierre", "role": "detail", "ou": "pointe", "au_sol": true, "vie": 2.6, "gain": 0, "vitesse_min": 3, "vitesse_max": 12, "cone": 1.2, "rayon_depart": 0.4, "poids": 12, "taille": 0.06, "vie_grain": 2.6, "etale": 0.05, "nombre": 40, "graine": 0.93, "decale": [0.35, -0.1, 0]},
+          {"forme": "gerbe", "matiere": "etincelle", "couleurs": "feu", "ou": "pointe", "au_sol": true, "repere": "haut", "decale": [0.08, 0, 0], "vie": 1.05, "vitesse_min": 3, "vitesse_max": 19, "cone": 1.05, "rayon_depart": 0.25, "poids": 11, "frein": 1.9, "taille": 0.011, "etire": 0.026, "vie_grain": 1.0, "etale": 0.05, "sol_z": -0.08, "nombre": 210, "gain": 14, "graine": 0.5, "ordre": 11},
+          {"forme": "gerbe", "matiere": "etincelle", "role": "detail", "ou": "pointe", "au_sol": true, "repere": "haut", "decale": [0.12, 0, 0], "vie": 0.63, "vitesse_min": 8, "vitesse_max": 18, "cone": 1.5, "rayon_depart": 0.3, "poids": 3, "frein": 3.4, "taille": 0.01, "etire": 0.026, "vie_grain": 0.6, "etale": 0.03, "sol_z": -0.12, "nombre": 150, "gain": 12, "graine": 0.81, "ordre": 11},
+          {"note": "lambeaux de l'étoffe du monde : ils montent d'un coup, puis pleuvent lentement", "forme": "flottants", "matiere": "lambeau", "role": "forme", "ou": "pointe", "au_sol": true, "repere": "haut", "decale": [0.2, 0, 0], "vie": 3.0, "vitesse_min": 4, "vitesse_max": 15, "cone": 0.95, "rayon_depart": 0.7, "chute": 1.15, "frein": 2.6, "taille": 0.075, "balance": 0.3, "vie_grain": 3.0, "etale": 0.05, "sol_z": -0.2, "nombre": 110, "braise": ".9+6*exp(-t*5)", "tissu": 1, "dechiquete": 0.7, "graine": 0.33, "ordre": 8},
+          {"note": "braises qui montent lentement", "forme": "gerbe", "matiere": "etincelle", "couleurs": "feu", "role": "ambiance", "ou": "pointe", "au_sol": true, "repere": "haut", "decale": [0.05, 0, 0], "de": 0.15, "vie": 2.9, "vitesse_min": 0.2, "vitesse_max": 1.6, "cone": 0.9, "rayon_depart": 1.6, "poids": -0.35, "frein": 0.9, "taille": 0.0048, "etire": 0.03, "vie_grain": 2.2, "etale": 0.7, "sol_z": -5, "nombre": 110, "gain": 7, "graine": 0.33, "ordre": 9},
+          {"note": "couronne de poussière, basse : elle ouvre la scène au lieu de la cacher", "forme": "bouffee", "matiere": "fumee", "ou": "pointe", "au_sol": true, "de": 0.03, "vie": 1.6, "ecarte": 4.6, "monte": 0.08, "taille_debut": 0.35, "taille_fin": 0.95, "vie_grain": 1.5, "etale": 0.05, "aplati": 0.52, "densite": 0.36, "braise": 0, "coeur": [0, 0, 0], "teinte": [0.4, 0.35, 0.31], "nombre": 34, "graine": 0.4, "doux": 0.6, "ordre": 3},
+          {"note": "treize points : chaque fil saute par-dessus la plaie, retombe et rapproche les lèvres", "forme": "fil", "matiere": "fil", "role": "forme", "ou": "pointe", "suit": false, "au_sol": true, "copies": 13, "decale": ["xi-.13", "-wi", 0.03], "jusqua": [0.26, "2*wi", 0], "de": ".701+.0365*i", "vie": "1.62-.0365*i+.03*sin(i*2.1)", "largeur": ".11+.06*exp(-a*14)", "fleche_z": ".70*exp(-a*8)+.06", "bout": "sat(a/.05+.05)", "frisson": ".001+.012*exp(-a*8)", "halo": 0.3, "eclairs": 1.0, "courant": 1.5, "usure": ".9*lisse(1.75+.012*i,2.1+.012*i,t)", "gain": "2.2+7*exp(-a*13)+5*exp(-abs(t-1.32)*16)", "graine": "i*.21", "ordre": 4},
+          {"forme": "panneau", "matiere": "lueur", "role": "detail", "ou": "pointe", "au_sol": true, "decale": ["px", 0.02, 0.05], "de": 0.64, "vie": 0.55, "large": 0.45, "haut": 0.45, "angle": "t*6", "avancee": 0.1, "durete": 6, "traits": 3, "finesse": 0.012, "branches": 2, "gain": 9, "ordre": 12},
+          {"note": "le héros tire le fil avec sa lame", "forme": "fil", "matiere": "fil", "role": "forme", "ou": "pointe", "au_sol": true, "decale": ["px", 0.02, 0.05], "vers": "pointe", "vers_suit": true, "repere": "sens", "de": 0.64, "vie": 0.55, "largeur": 0.07, "fleche_z": 0.1, "frisson": 0.015, "halo": 0.35, "eclairs": 1.3, "courant": 2.4, "gain": 3.2, "graine": 0.3, "ordre": 9},
+          {"forme": "gerbe", "matiere": "etincelle", "role": "detail", "ou": "pointe", "au_sol": true, "repere": "haut", "copies": 13, "decale": [0.05, 0, "-xi"], "de": ".701+.0365*i", "vie": 0.5, "vitesse_min": 0.8, "vitesse_max": 4.5, "cone": 0.8, "rayon_depart": 0.05, "poids": 9, "frein": 2, "taille": 0.0062, "etire": 0.022, "vie_grain": 0.45, "etale": 0.03, "sol_z": -0.05, "nombre": 12, "gain": 9, "graine": "i*.09", "ordre": 9}
+        ],
+        "lampes": [
+          {"note": "éclair blanc", "ou": "pointe", "au_sol": true, "decale": [0.1, 0.1, 0.8], "vie": 0.4, "rayon": 10, "force": "85*exp(-15*t)", "couleur": "feu.coeur"},
+          {"note": "lueur de la plaie, des deux côtés", "ou": "pointe", "au_sol": true, "decale": [1.6, 0.1, 0.35], "de": 0.02, "vie": 2.4, "rayon": 4.5, "force": "8*exp(-2.4*t)*(1-zip)", "couleur": "classe.teinte"},
+          {"ou": "pointe", "au_sol": true, "decale": [-1.7, 0.1, 0.35], "de": 0.02, "vie": 1.2, "rayon": 4.5, "force": "7*exp(-2.4*t)*(1-lisse(.6,.85,t))", "couleur": "classe.teinte"},
+          {"ou": "pointe", "au_sol": true, "decale": ["px", 0.02, 0.4], "de": 0.64, "vie": 0.55, "rayon": 3, "force": 2.2, "couleur": "#ffb3c8"}
+        ],
+        "secousses": [
+          {"force": 0.17, "usure": 7.5}
+        ],
+        "sons": [
+          {"son": "ab_sword_8_impact", "ou": "pointe", "au_sol": true, "force": 1.0},
+          {"son": "ab_sword_8_gravats", "ou": "pointe", "au_sol": true, "force": 0.46},
+          {"son": "ab_sword_8_fils", "ou": "pointe", "au_sol": true, "force": 0.3},
+          {"son": "ab_sword_8_recoudre", "ou": "pointe", "au_sol": true, "de": 0.62, "force": 0.38}
+        ],
+        "ecran": {"ou": "pointe", "decale": [0, 0, 0.4], "flou": ".30*(1-rampe(0,.17,t))^1.5", "aberration": ".012*(1-rampe(0,.24,t))", "choc": "si(.034-t,1,1-rampe(.034,.060,t))"}
+      },
+      "impact": {
+        "couches": [
+          {"note": "la balafre verticale : la treizième aiguille a traversé la cible", "forme": "fil", "matiere": "balafre", "ou": "cible", "vie": 0.4, "decale": [-0.25, 0, "1.0*sortir(t/.05)"], "jusqua": [0.35, 0, "-2.1*sortir(t/.05)"], "largeur": 0.3, "ouvre": "sortir(t/.05)*(1-lisse(.14,.38,t))", "eclat": "2.4+16*exp(-t*18)", "usure": "lisse(.32,.40,t)", "effiloche": 1, "graine": 0.62, "ordre": 13}
+        ],
+        "corps": [
+          {"effet": "eclair", "qui": "cible", "vie": 0.25, "force": "exp(-18*t)"}
+        ],
+        "sons": [
+          {"note": "là où le corps retombe vraiment", "son": "corps_chute", "ou": "cible", "suit": true, "au_sol": true, "force": 0.52}
+        ]
+      }
+    }
+  }
+}

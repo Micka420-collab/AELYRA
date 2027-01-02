@@ -11,7 +11,7 @@
       "story_quests": ["q_under_orea"],
       "npc_id": "brisequille",
       "hook": "Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour de la chaîne. Personne ne leur a dit qu’ils pouvaient rentrer.",
-      "replay": "À la Treizième Chope, Brisequille raconte votre descente. Dans sa version, les gardes sont douze, la chaîne mord, et le casque rouge touche le plafond. On y retourne pour vérifier. Il a un peu raison.",
+      "replay": "À la Treizième Chope, Toisefond raconte votre descente. Dans sa version, les gardes sont douze, la chaîne mord, et le casque rouge touche le plafond. On y retourne pour vérifier. Il a un peu raison.",
       "solo": "En solitaire ? J’ai connu quelqu’un qui l’a fait. Je le raconte encore. Il aimerait bien que j’arrête.",
       "group": "Vous êtes plusieurs, c’est mieux. En bas, on ne se perd pas tant que quelqu’un râle derrière.",
       "honor": "La Treizième Ronde",
@@ -34,7 +34,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Ils vont par quatre, au même pas. Si tu marches dans leur rythme, le dernier se pousse pour te faire une place."},
             {"id": "l02", "speaker": "narrator", "text": "À leur ceinture, des clés qui n’ouvrent plus rien, et des gamelles encore pleines. Personne ne leur a sonné la pause."},
-            {"id": "l03", "speaker": "narrator", "text": "L’un d’eux porte un tablier. Tu penses à Odrel, qui dîne chez Maro. Tu frappes un peu moins fort.", "when": {"flag": ["name_odrel"]}}
+            {"id": "l03", "speaker": "narrator", "text": "L’un d’eux porte un tablier. Tu penses à Finijour, qui dîne chez Mailleroc. Tu frappes un peu moins fort.", "when": {"flag": ["name_odrel"]}}
           ]
         },
         {
@@ -69,7 +69,7 @@
           "tell": "Il défend la porte, jamais lui-même. Qui se met à côté de lui, comme pour la relève, voit presque tous ses coups passer devant.",
           "enter": [
             {"id": "l01", "speaker": "narrator", "text": "Il ne dit pas « halte ». Il dit : « Relève ? » Et il attend la réponse, l’arme levée, avec un peu d’espoir."},
-            {"id": "l02", "speaker": "narrator", "text": "Ce n’est pas Evrard. Evrard dîne au phare. C’est la consigne d’Evrard, qui n’a pas trouvé la sortie.", "when": {"flag": ["name_evrard"]}}
+            {"id": "l02", "speaker": "narrator", "text": "Ce n’est pas Luciolin. Luciolin dîne au phare. C’est la consigne de Luciolin, qui n’a pas trouvé la sortie.", "when": {"flag": ["name_evrard"]}}
           ],
           "half": [
             {"id": "l01", "speaker": "narrator", "text": "Il frappe à droite, à gauche, puis droit devant, dans l’ordre du règlement. À la troisième fois, tu connais le règlement."}
@@ -83,7 +83,7 @@
       "echoes": [
         "Cette semaine, la ronde passe dans l’autre sens. Personne ne sait qui a donné l’ordre. On soupçonne un crabe.",
         "Quelqu’un a laissé trente parts de tarte dans le réfectoire. Il en reste vingt-neuf. Un garde a des miettes sur son plastron.",
-        "Un garde chante sous son casque. Trois notes, toujours les mêmes. En haut, Plume jure que c’est sa chanson.",
+        "Un garde chante sous son casque. Trois notes, toujours les mêmes. En haut, Pépielle jure que c’est sa chanson.",
         "La craie du mur est neuve. À la place d’une croix, on a dessiné une petite maison."
       ],
       "secrets": [
@@ -135,7 +135,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Il pousse un chariot et classe les souvenirs par taille. Il te mesure du regard, enfin, d’une absence de regard."},
             {"id": "l02", "speaker": "narrator", "text": "Son chariot est vide. Tessane a envoyé sa liste partout, et des gens sont venus se chercher. Il ne sait plus quoi pousser.", "when": {"flag": ["archive_restored"]}},
-            {"id": "l03", "speaker": "narrator", "text": "Il a entendu parler de Veyra, qui lit la liste à voix haute. Il essaie. Il n’a pas de bouche. Ça lui coûte beaucoup.", "when": {"flag": ["archive_kept"]}}
+            {"id": "l03", "speaker": "narrator", "text": "Il a entendu parler de Dorméline, qui lit la liste à voix haute. Il essaie. Il n’a pas de bouche. Ça lui coûte beaucoup.", "when": {"flag": ["archive_kept"]}}
           ]
         },
         {
@@ -324,13 +324,13 @@
           "tell": "Il frappe avec la chaîne. Chaque prénom reconnu et crié lui retire un maillon.",
           "when": {"outcome": ["district_saved"]},
           "enter": [
-            {"id": "l01", "speaker": "narrator", "text": "Il a quatre cents voix et pas une seule phrase. Il dit : « Jeanne. Pol. La petite d’en face. Jeanne. Pol. »"}
+            {"id": "l01", "speaker": "narrator", "text": "Il a quatre cents voix et pas une seule phrase. Il dit : « Doucinde. Rirelin. La petite d’en face. Doucinde. Rirelin. »"}
           ],
           "half": [
             {"id": "l01", "speaker": "narrator", "text": "Il tire sur la chaîne, et la ville penche. Tu cries un prénom. Il lâche tout, comme un enfant à qui l’on sourit."}
           ],
           "end": [
-            {"id": "l01", "speaker": "narrator", "text": "Les prénoms remontent un par un. Sur la place, Soren les note à la craie, puis efface une croix. Puis une autre."}
+            {"id": "l01", "speaker": "narrator", "text": "Les prénoms remontent un par un. Sur la place, Digueval les note à la craie, puis efface une croix. Puis une autre."}
           ]
         },
         {
@@ -364,7 +364,7 @@
             {"id": "l01", "speaker": "neria", "text": "J’arrive ! Ne le touchez pas ! C’est un collègue !"}
           ],
           "end": [
-            {"id": "l01", "speaker": "narrator", "text": "Néria lui lit un nouveau règlement. Article un : « On ouvre. » Il le tamponne, se met au garde-à-vous et se vide de toute son eau."}
+            {"id": "l01", "speaker": "narrator", "text": "Perluise lui lit un nouveau règlement. Article un : « On ouvre. » Il le tamponne, se met au garde-à-vous et se vide de toute son eau."}
           ]
         },
         {
@@ -381,7 +381,7 @@
             {"id": "l01", "speaker": "narrator", "text": "La chanson approche de la fin, hésite et recommence au début. Elle n’ose pas finir."}
           ],
           "end": [
-            {"id": "l01", "speaker": "narrator", "text": "Dernière note. Personne ne bouge. Puis Perrine, sur son toit, applaudit. Toute l’eau du clocher se met à briller, et se tait, ravie."}
+            {"id": "l01", "speaker": "narrator", "text": "Dernière note. Personne ne bouge. Puis Renversine, sur son toit, applaudit. Toute l’eau du clocher se met à briller, et se tait, ravie."}
           ]
         }
       ],
@@ -389,7 +389,7 @@
         "Quelqu’un a peint un poisson sur la trappe, avec une flèche. La flèche ne pointe pas vers le poisson.",
         "Les enfants jouent à « la nuit de la tempête ». Tout le monde veut faire l’orage. On manque de voisins.",
         "Une dame dépose un gâteau au bord du trou, tous les mardis. L’assiette remonte propre.",
-        "Soren a installé une pancarte : « Dernier jour sans accident : hier. » Il la met à jour avec beaucoup de sérieux."
+        "Digueval a installé une pancarte : « Dernier jour sans accident : hier. » Il la met à jour avec beaucoup de sérieux."
       ],
       "secrets": [
         {
@@ -427,7 +427,7 @@
       "story_quests": ["q_raid"],
       "npc_id": "idran",
       "hook": "Au fond de la Galerie, un registre garde les visages de tous les oubliés. Il attendait une vérification. On la lui doit chaque semaine, et il faut y aller à plusieurs.",
-      "replay": "Un registre se vérifie. S’il manque un seul nom, le Gardien remet tous ses visages et recommence l’appel. Il manque toujours un nom. Idran dit que c’est pour cela qu’il y a une semaine prochaine.",
+      "replay": "Un registre se vérifie. S’il manque un seul nom, le Gardien remet tous ses visages et recommence l’appel. Il manque toujours un nom. Sermendois dit que c’est pour cela qu’il y a une semaine prochaine.",
       "solo": "En solitaire ? La salle vous montrera quelqu’un qui vous manque, et personne ne sera là pour vous dire que ce n’est pas lui. Je le déconseille. Je l’ai fait.",
       "group": "Regardez votre voisin. Encore. Si vous le croisez en bas avec le visage d’un autre, il faudra le reconnaître à sa façon de marcher.",
       "honor": "Mille et un visages",
@@ -438,7 +438,7 @@
           "play": "Chacun répond pour son voisin, jamais pour soi.",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Une voix lit des noms. À chaque silence, une lampe s’éteint. Quelqu’un répond : « Présent », pour un inconnu. La lampe se rallume."},
-            {"id": "l02", "speaker": "narrator", "text": "« Bastien ? » Personne. « Bastien ? » Alors toute l’équipe, sans se concerter : « Il arrive. » La voix a l’air soulagée."}
+            {"id": "l02", "speaker": "narrator", "text": "« Varlopin ? » Personne. « Varlopin ? » Alors toute l’équipe, sans se concerter : « Il arrive. » La voix a l’air soulagée."}
           ]
         },
         {
@@ -456,7 +456,7 @@
           "play": "Les absents reviennent s’asseoir. Il faut leur laisser une chaise, et tenir sans elle.",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Une table pour cent. Des visages connus mangent de la soupe. On te garde une place. Il ne faut pas s’asseoir. C’est la chose la plus difficile de la nuit."},
-            {"id": "l02", "speaker": "narrator", "text": "Un visage te sourit, avec une dent en moins. Ce n’est pas Mahé. Mahé t’attend dehors, avec un beignet froid. Tu te le répètes.", "when": {"flag": ["name_mahe"]}},
+            {"id": "l02", "speaker": "narrator", "text": "Un visage te sourit, avec une dent en moins. Ce n’est pas Vadrille. Vadrille t’attend dehors, avec un beignet froid. Tu te le répètes.", "when": {"flag": ["name_mahe"]}},
             {"id": "l03", "speaker": "narrator", "text": "Un visage te sourit, avec une dent en moins. Tu ne le connais pas. Tu as du mal à continuer d’avancer, et tu ne sais pas pourquoi.", "when": {"not_flag": ["name_mahe"]}}
           ]
         },
@@ -489,10 +489,10 @@
         }
       ],
       "echoes": [
-        "On a trouvé un visage sur un banc du quai. Il dormait. Idran l’a rapporté sous son manteau.",
+        "On a trouvé un visage sur un banc du quai. Il dormait. Sermendois l’a rapporté sous son manteau.",
         "Le registre a ajouté une colonne : « Aimait ». Elle se remplit très vite. Les fautes sont nombreuses.",
         "Deux visages se sont échangé leurs crochets. L’archiviste a crié au scandale. Eux, non.",
-        "Cette semaine, l’appel s’arrête sur un nom que tout le monde connaît. C’est celui du chien d’Alva."
+        "Cette semaine, l’appel s’arrête sur un nom que tout le monde connaît. C’est celui du chien de Lampyrelle."
       ],
       "secrets": [
         {
@@ -658,7 +658,7 @@
         "Un mot s’est échappé cette semaine. C’est « chouette ». On l’a vu sur trois enseignes et dans un discours officiel.",
         "Le Greffier a rendu « ma chérie » à une lettre de l’an quatre cent. Il a mis des gants. Il a pleuré dedans.",
         "Les virgules font grève. Les gens d’Ostrelle s’essoufflent en lisant les horaires.",
-        "On a retrouvé « à son tour » dans la doublure d’un manteau. Le mot avait froid. Zélie l’a pris dans sa poche."
+        "On a retrouvé « à son tour » dans la doublure d’un manteau. Le mot avait froid. Matinille l’a pris dans sa poche."
       ],
       "secrets": [
         {
@@ -710,7 +710,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Douze limes, posées en rond. Les gardes ne sont plus là. Les limes ont gardé la forme de leurs mains."},
             {"id": "l02", "speaker": "narrator", "text": "Quelqu’un avait retiré ces limes des mains, une par une, doucement. C’était toi. Elles sont encore tièdes.", "when": {"flag": ["wound_stop"]}},
-            {"id": "l03", "speaker": "narrator", "text": "À la craie, sur la pierre : « Brune, un quart d’heure. Toi, un quart d’heure. » Et dessous, une longue liste de gens qui ont fait pareil.", "when": {"flag": ["wound_turn"]}}
+            {"id": "l03", "speaker": "narrator", "text": "À la craie, sur la pierre : « Enclumine, un quart d’heure. Toi, un quart d’heure. » Et dessous, une longue liste de gens qui ont fait pareil.", "when": {"flag": ["wound_turn"]}}
           ]
         }
       ],
@@ -733,7 +733,7 @@
         }
       ],
       "echoes": [
-        "Quelqu’un a signé « idem ». Brune a fait le tour des maisons avec le registre. C’était un enfant qui imitait son grand-père.",
+        "Quelqu’un a signé « idem ». Enclumine a fait le tour des maisons avec le registre. C’était un enfant qui imitait son grand-père.",
         "La rouille a poussé en forme de fleur. On l’a retirée quand même. Quelqu’un en a fait un dessin d’abord.",
         "La liste d’attente du mur est de neuf jours. On s’y dispute le dimanche.",
         "Une chanson est née dans le puits. Elle a deux couplets et une très longue respiration au milieu."
@@ -755,7 +755,7 @@
       "story_quests": ["q_furnace"],
       "npc_id": "foreman",
       "hook": "La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un {titan}, et elle a gardé la faim. La nuit, elle rallume un tuyau, juste un, pour voir si quelqu’un écoute.",
-      "replay": "Toutes les semaines, un tuyau se rallume. Grièche descend l’éteindre. Il demande du monde : « Je la connais par cœur. C’est bien le problème. Elle aussi. »",
+      "replay": "Toutes les semaines, un tuyau se rallume. Coulefonte descend l’éteindre. Il demande du monde : « Je la connais par cœur. C’est bien le problème. Elle aussi. »",
       "solo": "Seulement toi ? Prends mon casque. Non, prends mon casque. J’ai arrêté de descendre avec une seule personne le jour où j’ai remonté deux bottes.",
       "group": "Deux aux vannes, deux au tuyau, et on ressort ensemble. Le premier qui joue les héros, je lui fais balayer la fosse.",
       "honor": "Couvre-feu",
@@ -766,8 +766,8 @@
           "play": "La chaleur monte à chaque salle. L’eau et l’ombre se partagent.",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Sur la grille, les anciens tarifs : tant de fièvre, tant de chaleur. Quelqu’un a barré « gratuit ». Quelqu’un d’autre a écrit : « Pas pour tout le monde. »"},
-            {"id": "l02", "speaker": "narrator", "text": "Grièche a tout lu lui-même sur la place. Depuis, on lui dit bonjour en regardant ailleurs. Il répond. Il répond à tout le monde.", "when": {"flag": ["foreman_exposed"]}},
-            {"id": "l03", "speaker": "narrator", "text": "Grièche éteint la ville cheminée par cheminée. Il connaît les prénoms des chats. Il ne lui reste que les maisons difficiles.", "when": {"flag": ["foreman_bargain"]}}
+            {"id": "l02", "speaker": "narrator", "text": "Coulefonte a tout lu lui-même sur la place. Depuis, on lui dit bonjour en regardant ailleurs. Il répond. Il répond à tout le monde.", "when": {"flag": ["foreman_exposed"]}},
+            {"id": "l03", "speaker": "narrator", "text": "Coulefonte éteint la ville cheminée par cheminée. Il connaît les prénoms des chats. Il ne lui reste que les maisons difficiles.", "when": {"flag": ["foreman_bargain"]}}
           ]
         },
         {
@@ -776,7 +776,7 @@
           "play": "Chaque tuyau fermé en ouvre un autre. Il faut les fermer en même temps.",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Des tuyaux gros comme des rues. On pose l’oreille. Ça ronronne. On retire l’oreille."},
-            {"id": "l02", "speaker": "narrator", "text": "Un tuyau rouge, un tuyau noir. « Le rouge est froid, crie Grièche. C’est moi qui les ai peints. J’étais fâché. »"}
+            {"id": "l02", "speaker": "narrator", "text": "Un tuyau rouge, un tuyau noir. « Le rouge est froid, crie Coulefonte. C’est moi qui les ai peints. J’étais fâché. »"}
           ]
         },
         {
@@ -792,7 +792,7 @@
           "name": "Le vestiaire",
           "play": "On peut y laisser une pièce d’équipement pour revenir avec un tablier. Il protège mieux, et il gratte.",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Des tabliers pendus par taille. Le plus petit est pour un enfant de neuf ans. Grièche le décroche, le plie et le met dans sa poche, sans rien dire."}
+            {"id": "l01", "speaker": "narrator", "text": "Des tabliers pendus par taille. Le plus petit est pour un enfant de neuf ans. Coulefonte le décroche, le plie et le met dans sa poche, sans rien dire."}
           ]
         }
       ],
@@ -800,25 +800,25 @@
         {
           "id": "furnace_foreman",
           "name": "L’Armure de coulée",
-          "quest_name": "Contremaître Grièche",
-          "who": "L’armure de Grièche, qui a pris l’habitude de descendre et n’attend plus qu’il soit dedans.",
+          "quest_name": "Contremaître Coulefonte",
+          "who": "L’armure de Coulefonte, qui a pris l’habitude de descendre et n’attend plus qu’il soit dedans.",
           "wants": "Que le feu ne s’arrête pas, même sans bonne raison.",
           "tell": "Elle refait tous ses gestes de travail, dans l’ordre. Un vrai contremaître connaît le geste suivant, et le crie.",
           "enter": [
             {"id": "l01", "speaker": "foreman", "text": "Regardez-moi ça. Elle se tient mieux que moi. … Attention, elle commence toujours par la gauche."}
           ],
           "half": [
-            {"id": "l01", "speaker": "narrator", "text": "L’armure ouvre une vanne, referme l’autre, tape deux fois sur le tuyau. Grièche tape deux fois aussi, sans s’en rendre compte."}
+            {"id": "l01", "speaker": "narrator", "text": "L’armure ouvre une vanne, referme l’autre, tape deux fois sur le tuyau. Coulefonte tape deux fois aussi, sans s’en rendre compte."}
           ],
           "end": [
-            {"id": "l01", "speaker": "narrator", "text": "L’armure s’agenouille devant le dernier feu, et souffle dessus. Il s’éteint. Grièche lui pose la main sur l’épaule : « La journée est finie. »"}
+            {"id": "l01", "speaker": "narrator", "text": "L’armure s’agenouille devant le dernier feu, et souffle dessus. Il s’éteint. Coulefonte lui pose la main sur l’épaule : « La journée est finie. »"}
           ]
         }
       ],
       "echoes": [
         "Un tuyau s’est rallumé pour réchauffer une portée de chats. On les a déménagés avant d’éteindre. Le tuyau a eu l’air de comprendre.",
         "Quelqu’un a peint un sourire sur la grande louche. C’est pire.",
-        "Les enfants de Grièche ne toussent plus. Il l’a dit onze fois cette semaine. On l’a laissé dire.",
+        "Les enfants de Coulefonte ne toussent plus. Il l’a dit onze fois cette semaine. On l’a laissé dire.",
         "La machine a rallumé un feu en forme de lettre. Personne ne sait lire cette lettre. Tout le monde a eu chaud."
       ],
       "secrets": [
@@ -920,8 +920,8 @@
       "opens_week": 38,
       "story_quests": ["q_cut_bridge"],
       "npc_id": "bridge_keeper",
-      "hook": "Le dernier pont entre deux {titans} n’est jamais tombé. Josué a crié trois cents ans pour qu’on le croie. Il n’a plus besoin de le faire. Il a encore envie.",
-      "replay": "Josué a du coffre, un public, et trois cents ans de métier. Il refait le grand cri chaque semaine, avec des améliorations. « Cette fois, dit-il, j’ai ajouté une chute. » On ne sait pas s’il parle du texte.",
+      "hook": "Le dernier pont entre deux {titans} n’est jamais tombé. Rappeloin a crié trois cents ans pour qu’on le croie. Il n’a plus besoin de le faire. Il a encore envie.",
+      "replay": "Rappeloin a du coffre, un public, et trois cents ans de métier. Il refait le grand cri chaque semaine, avec des améliorations. « Cette fois, dit-il, j’ai ajouté une chute. » On ne sait pas s’il parle du texte.",
       "solo": "Une représentation privée ? … Mais je n’ai jamais fait ça ! Asseyez-vous ! Enfin, courez ! Oh là là, je suis ému !",
       "group": "Du public ! Combien ? Tant que ça ? Attendez, je refais mon brouillard. Il était un peu mince, sur les bords.",
       "honor": "Pas tombé, le pont",
@@ -933,7 +933,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Un écriteau : « Pont tombé. Représentation à midi et au crépuscule. »"},
             {"id": "l02", "speaker": "narrator", "text": "Des voyageurs traversent dans l’autre sens, un panier sous le bras. « Il est très en forme, aujourd’hui », te glisse une dame.", "when": {"flag": ["bridge_open"]}},
-            {"id": "l03", "speaker": "narrator", "text": "Personne ne sait que le pont tient. Josué crie avec des pauses, et du thé. Un héron vient l’écouter tous les jours.", "when": {"flag": ["bridge_hidden"]}}
+            {"id": "l03", "speaker": "narrator", "text": "Personne ne sait que le pont tient. Rappeloin crie avec des pauses, et du thé. Un héron vient l’écouter tous les jours.", "when": {"flag": ["bridge_hidden"]}}
           ]
         },
         {
@@ -957,7 +957,7 @@
           "name": "La dernière pierre",
           "play": "Le nom crié en entier ouvre le passage. Il faut encore l’entendre par-dessus le vent.",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "« Josué, c’est moi. » On a fini la phrase, cette année. Une autre main a ajouté dessous : « Qui, moi ? » Une troisième : « Chut. »"}
+            {"id": "l01", "speaker": "narrator", "text": "« Rappeloin, c’est moi. » On a fini la phrase, cette année. Une autre main a ajouté dessous : « Qui, moi ? » Une troisième : « Chut. »"}
           ]
         }
       ],
@@ -965,7 +965,7 @@
         {
           "id": "bridge_keeper",
           "name": "Le Gardien du pont",
-          "who": "Josué, voyageur, trois cents ans de cri tenu, et plus personne à qui le cacher.",
+          "who": "Rappeloin, voyageur, trois cents ans de cri tenu, et plus personne à qui le cacher.",
           "wants": "Qu’on y croie. Rien qu’une minute.",
           "tell": "Il retire la planche où l’on va poser le pied. Il ne vise jamais les gens. Quand son souffle manque, il ne triche pas.",
           "enter": [
@@ -980,16 +980,16 @@
         }
       ],
       "echoes": [
-        "Josué a ajouté un orage. C’est un bidon et un caillou. On y croit complètement.",
-        "Un enfant a crié plus fort que lui. Josué lui a donné rendez-vous mardi, avec une écharpe et du miel.",
-        "Le brouillard a gelé en forme de vague. Pendant une heure, on a marché sur la mer. Josué a pris l’air modeste.",
-        "Quelqu’un a laissé des fleurs sur la dernière pierre. Au nom d’Ysoline. Josué fait semblant d’avoir du brouillard dans l’œil."
+        "Rappeloin a ajouté un orage. C’est un bidon et un caillou. On y croit complètement.",
+        "Un enfant a crié plus fort que lui. Rappeloin lui a donné rendez-vous mardi, avec une écharpe et du miel.",
+        "Le brouillard a gelé en forme de vague. Pendant une heure, on a marché sur la mer. Rappeloin a pris l’air modeste.",
+        "Quelqu’un a laissé des fleurs sur la dernière pierre. Au nom d’Enjamonde. Rappeloin fait semblant d’avoir du brouillard dans l’œil."
       ],
       "secrets": [
         {
           "room_id": "painted_beams",
           "word": "la",
-          "text": "Sur une poutre peinte, à la place de la fissure, un tout petit mot. Josué ne l’a pas mis. Il est vexé : c’est mieux fait que le reste."
+          "text": "Sur une poutre peinte, à la place de la fissure, un tout petit mot. Rappeloin ne l’a pas mis. Il est vexé : c’est mieux fait que le reste."
         }
       ]
     },
@@ -1002,7 +1002,7 @@
       "story_quests": ["q_dead_beacon"],
       "npc_id": "nacre",
       "hook": "Dans la balise d’Oréa, une lueur a répété le même mensonge pendant huit cents ans. On l’a fait taire. Mais un écho, ça revient, dès que quelqu’un lui fournit la phrase.",
-      "replay": "L’Écho renaît quand on dit « tout va bien » sans le penser. Donc tous les soirs. Nacre a proposé d’interdire la phrase. On a essayé une journée. Les gens se sont mis à répondre pour de vrai. C’était très long.",
+      "replay": "L’Écho renaît quand on dit « tout va bien » sans le penser. Donc tous les soirs. Désastride a proposé d’interdire la phrase. On a essayé une journée. Les gens se sont mis à répondre pour de vrai. C’était très long.",
       "solo": "Sans renfort ? Il te renverra tout. Tes coups, tes soupirs, tes tics. On en apprend beaucoup. On n’est pas toujours ravi.",
       "group": "À plusieurs, il s’embrouille. Il ne sait plus qui répéter. L’an dernier, j’aurais donné tous mes livres pour l’embrouiller.",
       "honor": "Dernier mot",
@@ -1064,7 +1064,7 @@
         "L’Écho répète une recette de crêpes. Personne ne sait d’où il la tient. Elle est excellente.",
         "Deux guetteurs se sont disputés dans la tour. L’Écho a rejoué la dispute toute la nuit. Ils l’ont trouvée ridicule. Ils se sont excusés.",
         "Aumelin a envoyé deux bonsoirs. On a cru à une erreur. C’étaient les deux personnes. Chacune voulait le dire.",
-        "La balise a hésité, hier, au moment du bonsoir. Nacre dit que c’était un nuage. Elle a noté l’heure."
+        "La balise a hésité, hier, au moment du bonsoir. Désastride dit que c’était un nuage. Elle a noté l’heure."
       ],
       "secrets": [
         {

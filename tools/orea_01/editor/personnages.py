@@ -3,7 +3,7 @@
 Dans Unreal, L_Quai ouverte et hors jeu :
     import personnages
     personnages.portraits('personnages')   # une capture en pied de chacun, en jeu
-    personnages.distribuer()               # réserve, retrait, voix d'Alva, arme en main, apparences
+    personnages.distribuer()               # réserve, retrait, voix de Lampyrelle, arme en main, apparences
     personnages.remettre()                 # repose dans la carte les acteurs mis en réserve
 
 Les captures arrivent dans Saved/Screenshots/<série>/. Elles montrent des personnages Epic :
@@ -106,11 +106,11 @@ def essayage(serie='modeles',cles=tuple(MODELES)):
 # ---------------------------------------------------------------------------------------------
 RESERVE=Path(__file__).resolve().parent/'reserve'/'Quai-personnages.t3d'
 RETIRES={
-    'Veille_Phare':'Alva, gardienne du feu',
-    'Veille_Sylve':'Sylve des Hauts-Fonds',
-    'Veille_Guet':'Soren, veilleur des écluses',
-    'Veille_Sondeur':'Brisequille, sondeur de la rade',
-    'Vie_Maelys':'Maëlys',
+    'Veille_Phare':'Lampyrelle, gardienne du feu',
+    'Veille_Sylve':'Racinore des Hauts-Fonds',
+    'Veille_Guet':'Digueval, veilleur des écluses',
+    'Veille_Sondeur':'Toisefond, sondeur de la rade',
+    'Vie_Maelys':'Relisène',
     'Vie_Sentinelle':'Sentinelle',
     'Vie_Veilleur':'Veilleur',
     'Intendante':'Intendante de la banque',
@@ -127,7 +127,7 @@ ANNEXES=('Emprise_Guet','Emprise_Sylve','Emprise_Sondeur','Emprise_Phare',
 VOIX='Veille_Phare'
 ARME='Avatar_Arme'
 TEINTES='/Game/Orea/Mat/Distribution'
-# Kaël partage le modèle du Voyageur. Soies grenat, acier bruni et cheveux gris : un garde plus âgé.
+# Seuillan partage le modèle du Voyageur. Soies grenat, acier bruni et cheveux gris : un garde plus âgé.
 _ACIER=(.255,.158,.092)
 _ACIER_SOMBRE=(.205,.126,.074)
 _SOIES={'SilkA':(.335,.024,.016),'SilkB':(.165,.030,.021)}
@@ -202,7 +202,7 @@ def retirer(chemin=RESERVE):
 
 
 def remettre(chemin=RESERVE):
-    """Repose les acteurs de la réserve. La voix sans corps d'Alva s'efface devant son personnage."""
+    """Repose les acteurs de la réserve. La voix sans corps de Lampyrelle s'efface devant son personnage."""
     u,q,monde,par_nom=_carte()
     presents=[n for n in (*RETIRES,*ANNEXES) if (a:=_seul(par_nom,n)) and not isinstance(a,u.TargetPoint)]
     if presents:raise RuntimeError('Déjà sur la carte • '+', '.join(presents))
@@ -218,7 +218,7 @@ def remettre(chemin=RESERVE):
 
 
 def voix():
-    """Alva répond depuis la fenêtre du phare : un repère invisible garde son poste et sa quête."""
+    """Lampyrelle répond depuis la fenêtre du phare : un repère invisible garde son poste et sa quête."""
     u,q,monde,par_nom=_carte()
     a=_seul(par_nom,VOIX)
     if a and not isinstance(a,u.TargetPoint):raise RuntimeError('Le personnage est encore sur la carte')
@@ -255,7 +255,7 @@ def arme():
 
 
 def teindre():
-    """Instances de matière de Kaël : seules des couleurs changent, sans texture ni shader de plus."""
+    """Instances de matière de Seuillan : seules des couleurs changent, sans texture ni shader de plus."""
     import unreal as u
     from rive import q
     q.ensure()
@@ -280,7 +280,7 @@ def teindre():
 
 
 def habiller():
-    """Les trois voies prennent l'apparence de l'image de référence, Kaël et Néria une tenue à eux."""
+    """Les trois voies prennent l'apparence de l'image de référence, Seuillan et Perluise une tenue à eux."""
     import avatars
     import rive
     voies=avatars.setup()
@@ -296,7 +296,7 @@ def habiller():
         if mi:
             kael.set_material(i,mi)
             poses+=1
-    if poses<len(KAEL):raise RuntimeError('Teintes de Kaël posées • '+str(poses))
+    if poses<len(KAEL):raise RuntimeError('Teintes de Seuillan posées • '+str(poses))
     return [v[0] for v in voies],poses
 
 
