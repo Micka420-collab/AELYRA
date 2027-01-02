@@ -258,7 +258,7 @@ class Marche(unittest.TestCase):
         self.assertEqual([row["etat"]["ventes"][-1][-1] for row in rows], held)
 
     def test_buyer_level_announced_to_the_seller(self):
-        """`temoins.niveaux`, que l'essai du code C++ compare à l'écran : à ce niveau l'achat passe, juste en dessous il est refusé, et 0 veut dire que personne ne peut payer."""
+        """`temoins.niveaux`, que l'essai du code C++ compare à l'écran : à ce niveau l'achat passe, juste en dessous il est refusé, et 0 veut dire que personne ne peut payer : le port refuse alors la vente."""
         p, seen = partie.build(), set()
         g, w = p.game, p.game.world
         top = marche.rules(g)["envoi"]["niveau_max"]
@@ -270,7 +270,11 @@ class Marche(unittest.TestCase):
             for book in (g.bank.sent, g.market.traded):
                 book.clear()                                   # chaque achat est le premier de la semaine
             price = g.market.usual({"item": "ore_fragment", "qty": 1}) + over
-            lid = p.do("Vadim", "market.sell_item", "ore_fragment", 1, price)
+            try:
+                lid = p.do("Vadim", "market.sell_item", "ore_fragment", 1, price)
+            except Refused as e:                               # hors de portée de tout le monde : la vente ne s'ouvre même pas
+                self.assertEqual((str(e), dict(levels)[over]), ("Personne ne peut payer ce prix", 0))
+                return False
             try:
                 p.do("Nérissane", "market.buy", lid, price, 100)
             except Refused as e:
