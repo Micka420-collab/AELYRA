@@ -1,0 +1,15 @@
+{
+  "mission": "La comparaison du vrai jeu aux images de référence",
+  "priorite": 1,
+  "responsable": "Traquer chaque détail visuel à améliorer",
+  "etat": "En développement",
+  "visible": false,
+  "ailleurs": "ses relevés restent hors du dépôt ; ses conclusions sont dans le rapport de qualité",
+  "suite": [
+    "Finir la comparaison du quai, puis le Pont coupé et le premier héros.",
+    "Relire les nouvelles captures avant qu'elles soient montrées."
+  ],
+  "dossiers": [
+    "docs/coordination/QUALITY_REPORT.md"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "mission": "Les monstres de la nuit",
+  "priorite": 5,
+  "responsable": "Faire apparaître des monstres plus durs la nuit",
+  "etat": "En développement",
+  "visible": false,
+  "limites": [
+    "Dureté réglée avec des joueurs artificiels, jamais avec de vraies personnes.",
+    "Aucune meute ne sort encore en jeu : la carte ne leur donne pas de chemin."
+  ],
+  "branche": "claude/project-thread-1hddvp",
+  "annonce": [
+    "Trois veilles de 21 h à 5 h du jeu et des meutes de quatre à six bêtes, réglées avec des joueurs artificiels."
+  ],
+  "suite": [
+    "Faire relire la PR 51 : les règles de la nuit dans le serveur.",
+    "Donner aux meutes leurs boucles sur la carte d'Oréa, puis jouer une nuit entière."
+  ],
+  "dossiers": [
+    "native/night",
+    "tools/night",
+    "tests/night",
+    "design/data/night.json"
+  ]
+}

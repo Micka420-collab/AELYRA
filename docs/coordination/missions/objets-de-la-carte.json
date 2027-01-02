@@ -1,0 +1,18 @@
+{
+  "mission": "Les objets, les plantes et les détails de la carte",
+  "priorite": 1,
+  "responsable": "Dessiner les objets et détails de la carte",
+  "etat": "En développement",
+  "visible": true,
+  "branche": "claude/project-thread-ovqntp",
+  "annonce": [
+    "63 objets du quai en 105 versions, avec leur export, leurs matières et un script d'import essayé contre un faux éditeur."
+  ],
+  "suite": [
+    "Livrer un premier envoi au fil Unreal, l'érable et la lanterne d'abord.",
+    "Ouvrir la pull request."
+  ],
+  "dossiers": [
+    "tools/decors"
+  ]
+}

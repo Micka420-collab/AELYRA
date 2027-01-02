@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "text": "Tomber ne coûte jamais un niveau ni une technique. Ce que l’on porte reste là-bas, noué dans son manteau. Ce qui dort au coffre, à la guilde ou en vente ne risque rien.",
+  "fall": {
+    "risk_policy": "carried_at_risk",
+    "zones": {
+      "safe": null,
+      "arena": null,
+      "frontier_pve": {
+        "from_level": 8,
+        "keep_h": 72,
+        "others": false,
+        "text": "Ton baluchon t’attend trois jours. Personne d’autre ne peut le dénouer."
+      },
+      "opt_in_pvp": {
+        "from_level": 1,
+        "keep_h": 24,
+        "others": true,
+        "text": "Ton baluchon est à qui le dénoue le premier."
+      }
+    },
+    "young_text": "Avant le niveau 8, hors des zones de combat entre joueurs, tomber ne te prend rien.",
+    "open_max": 3,
+    "untie_s": 8,
+    "calm_s": 10,
+    "near_m": 3,
+    "linger_s": 20,
+    "linger_text": "Se déconnecter ne sauve pas d’un combat : le personnage reste là tant qu’il n’a pas eu vingt secondes de calme.",
+    "returns_when_lost": [
+      "mythic"
+    ],
+    "seal_item": "rebirth_seal",
+    "seal_text": "Le Sceau de Renaissance se brise à ta place : tout reste sur toi, une seule fois.",
+    "default_refuge": "orea_refuge",
+    "dungeon_breaths": 3,
+    "dungeon_text": "Trois défaites, et le donjon vous rejette. Ce que vous portiez reste devant la salle où vous êtes tombés. Repartir avant, c’est repartir avec tout.",
+    "fx": {
+      "bundle": "fx_fall_bundle",
+      "bundle_others": "fx_fall_bundle_pvp",
+      "untie": "fx_bundle_untie",
+      "seal": "fx_rebirth_seal"
+    }
+  },
+  "flare": {
+    "minutes": 20,
+    "every_min": 30,
+    "come_every_min": 30,
+    "calm_s": 10,
+    "answers_max": 12,
+    "text": "Une fusée monte devant la porte et reste accrochée au ciel. Si personne ne répond, elle retombe, et elle peut resservir.",
+    "tubes": {
+      "distress_flare": {
+        "seen": "towns",
+        "carries": false,
+        "text": "On la voit depuis toutes les villes et depuis la zone du donjon. Les renforts viennent à pied.",
+        "fx": "fx_distress_flare"
+      },
+      "sun_flare": {
+        "seen": "all",
+        "carries": true,
+        "text": "Tout le serveur la voit. Sa lumière dépose les renforts devant la porte.",
+        "fx": "fx_sun_flare"
+      }
+    },
+    "thanks": [
+      {
+        "rescues": 1,
+        "title": "La main tendue"
+      },
+      {
+        "rescues": 10,
+        "title": "Veille-portes"
+      },
+      {
+        "rescues": 50,
+        "title": "L’étoile des autres"
+      }
+    ],
+    "thanks_text": "Compte les personnes différentes que l’on a aidées à finir un donjon. Un titre, jamais de l’or ni de la force.",
+    "fx_return": "fx_flare_return"
+  }
+}
