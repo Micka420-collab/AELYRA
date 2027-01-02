@@ -8,6 +8,7 @@ import unittest
 
 from tests.combat.test_combat import REF, armed, kinds, run, stage, striker
 from tools.combat import traces, trame
+from tools.combat.bots import build
 from tools.combat.check import Report, check_ability
 from tools.combat.engine import Combat
 from tools.combat.reference import Reference, RuleError
@@ -166,6 +167,16 @@ class SheetTest(unittest.TestCase):
             self.assertEqual(REF.character(cls, level=24, talents="0" * 33), bare)
             self.assertNotIn("talents", bare)
             self.assertIsNone(LOOM.weave(cls, [0] * 33))
+
+    def test_a_sheet_says_how_it_was_built(self):
+        """Qui refait une fiche, par exemple pour retirer l'effet d'une arme, retrouve les rangs, les mutations et l'arbre sans deviner."""
+        for cls in CLASSES:
+            for p in LOOM.tree(cls)["patterns"]:
+                for level, rarity in ((4, "common"), (24, "legendary")):
+                    made = build(REF, cls, level, rarity, p["id"])
+                    sheet = REF.character(**made)
+                    self.assertEqual((sheet["learned"], sheet["talents"]["code"]), ({"ranks": made["ranks"], "mutations": made["mutations"]}, made["talents"]))
+                    self.assertEqual(REF.character(**{**made, **sheet["learned"], "talents": sheet["talents"]["code"]}), sheet)
 
     def test_sheet_gains(self):
         bare = REF.character("blade", level=10)

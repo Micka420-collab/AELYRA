@@ -133,7 +133,7 @@ class Trame:
         """Réunit les effets des points posés. Rend None quand rien n'est posé : le combat est alors celui d'avant la Trame."""
         if not any(ranks):
             return None
-        out = {"stats": {}, "dealt": [], "taken": [], "mended": [], "on": {}, "mods": {}}
+        out = {"code": self.encode(class_id, ranks), "stats": {}, "dealt": [], "taken": [], "mended": [], "on": {}, "mods": {}}
         for node, rank in zip(self.tree(class_id)["nodes"], ranks):
             for e in node["effects"] if rank else ():
                 kind = e["type"]
@@ -184,7 +184,7 @@ def dress(sheet, woven):
     for name in SHEET:
         gain = stats.get(name, 0.0)
         sheet[name] = sheet[name] + gain if name in ("armor", "endurance_max") else sheet[name] * (1 + gain)
-    sheet["talents"] = {k: woven[k] for k in ("stats", "dealt", "taken", "mended", "on")}
+    sheet["talents"] = {k: woven[k] for k in ("code", "stats", "dealt", "taken", "mended", "on")}
     return sheet
 
 

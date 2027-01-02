@@ -209,7 +209,7 @@ class Reference:
             abilities[v["x"]["id"]], abilities[v["l"]["id"]] = copy.deepcopy(v["x"]), copy.deepcopy(v["l"])
         share_p, share_h = base["own_share_power"], base["own_share_hp"]
         sheet = {
-            "class_id": class_id, "voie": voie, "level": level,
+            "class_id": class_id, "voie": voie, "level": level, "learned": {"ranks": ranks, "mutations": mutations},
             "hp": base["hp"] * cls["hp_mult"] * (share_h * own + (1 - share_h) * armor_part),
             "power": base["power"] * cls["power_mult"] * (share_p * own + (1 - share_p) * weapon_part),
             "armor": cls["armor"], "speed": speed, "endurance_max": self.combat["endurance"]["max"], "gauge_max": cls["gauge"]["max"],
