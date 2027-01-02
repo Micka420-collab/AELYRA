@@ -131,6 +131,7 @@ def problems(rules):
     for o in rules.offers.values():
         ok(o["id"] in sold or "upgrade_from" in o, o["id"] + " : vendu nulle part")
     rare_problems(rules, ok)
+    keepsake_problems(rules, ok)
     t = e["truce"]
     ok({z["risk"] for z in rules.zones.values()} <= set(t["zone_rules"]), "zone sans règle de combat entre joueurs")
     ok(t["zone_rules"]["safe"] == t["zone_rules"]["frontier_pve"] == "never" and t["default"] is False, "la protection doit être le choix par défaut")
@@ -201,6 +202,40 @@ def rare_problems(rules, ok):
     ok(t["long_above_gold"] <= hold["pair_free_gold"] <= 2000 and hold["pair_days"] >= 7 and 1 <= hold["pair_first_sales"] <= 3, "réglages des ventes répétées entre deux personnes")
     ok(b["guild_two_keys"]["rank_age_h"] >= 24 and keep["guild_small_accounts"] >= 2, "protections du trésor de guilde")
     ok(b["guard"]["release_h"] >= 24 and b["guild_two_keys"]["above_gold_per_day"] > 0, "délais de protection de la banque")
+
+
+def keepsake_problems(rules, ok):
+    """Souvenirs exposés, livre d'or, encoches et façade : toute place cite un meuble ou une maison qui existe."""
+    k, offers = rules.raw["keepsakes"], rules.offers
+    fixed, count = {f["id"]: f["holds"] for f in k["fixture_kinds"]}, lambda n, low=1, high=50: type(n) is int and low <= n <= high
+    unique = lambda rows, *keys: all(len({r[key] for r in rows}) == len(rows) for key in keys)
+    ok({r["id"] for r in k["kinds"]} == {"dungeon", "boss", "unique", "trail", "family", "zone"} and unique(k["kinds"], "id", "name"), "souvenirs : une sorte sans source, ou une source sans sorte")
+    for r in k["kinds"]:
+        ok(set(r) == {"id", "name", "size", "group"}, r["id"] + " : un souvenir ne porte ni prix ni statistique")
+        ok(r["size"] in ("small", "large") and r["group"] in ("trophy", "discovery"), r["id"] + " : taille ou famille inconnue")
+    ok(unique(k["fixture_kinds"], "id", "name") and sorted(fixed.values()) == ["large", "map", "notches", "small"] and fixed.get("map") == "map", "souvenirs : places fixes")
+    ok(k["map_proof"].partition(":")[0] not in {r["id"] for r in k["kinds"]}, "souvenirs : la carte n’est pas une preuve ordinaire")
+    for item_id, row in k["supports"].items():
+        ok(item_id in rules.furniture and not rules.furniture[item_id]["rug"], item_id + " : ce support n’est pas un meuble")
+        ok(row["holds"] in ("small", "large") and count(row["places"], high=8), item_id + " : places invalides")
+    homes = {o["id"]: o for o in offers.values() if o.get("rooms")}
+    ok(set(k["fixtures"]) == set(homes), "souvenirs : chaque maison, et rien d’autre, a ses places fixes")
+    for offer_id, rooms in k["fixtures"].items():
+        ok(set(rooms) <= {r["id"] for r in homes.get(offer_id, {"rooms": ()})["rooms"]}, offer_id + " : places dans une pièce inconnue")
+        ok(all(f in fixed and count(n) and (n == 1 or fixed[f] not in ("map", "notches")) for row in rooms.values() for f, n in row.items()), offer_id + " : place fixe invalide")
+        here = [f for f in rooms.get("main", {}) if fixed.get(f) != "notches"]
+        ok(here and "doorframe" in rooms["main"], offer_id + " : il faut de quoi exposer et graver dès la première pièce")
+        ok(sum("map" in row for row in rooms.values()) <= 1, offer_id + " : une seule carte par maison")
+        before = k["fixtures"].get(offers.get(offer_id, {}).get("upgrade_from"), {})
+        ok(all(rooms.get(room, {}).get(f, 0) >= n for room, row in before.items() for f, n in row.items()), offer_id + " : agrandir ferait tomber un souvenir")
+    zones = [z for r in k["regions"] for z in r["zone_ids"]]
+    ok(sorted(zones) == sorted(rules.zones) and unique(k["regions"], "id", "name"), "souvenirs : chaque zone appartient à une région et une seule")
+    book, cuts, grow, page = k["guestbook"], k["notches"], k["growth"], k["journal"]
+    ok(len(book["signs"]) == 8 and unique(book["signs"], "id", "name", "text") and all(0 < len(s["name"]) <= 24 for s in book["signs"]), "livre d’or : huit signes distincts au nom court")
+    ok(count(book["max"]) and count(cuts["per_home"]) and count(cuts["per_person"], high=cuts["per_home"]) and count(cuts["round_every"]), "livre d’or et encoches : tout doit rester borné")
+    ok(len(grow["days"]) == 5 and grow["days"][0] == 0 and all(a < b for a, b in zip(grow["days"], grow["days"][1:])) and count(grow["lively_from"], high=min(book["max"], cuts["per_home"])), "façade : cinq étages, du premier soir au plus tard")
+    ok({j["id"] for j in page["kinds"]} == {"settled", "room", "shown", "signed", "notch"}, "journal : sortes de souvenirs")
+    ok(count(page["max"]) and page["max"] > 3 + max((sum(r["price_gold"] > 0 for r in o["rooms"]) for o in homes.values()), default=0), "journal : le premier soir et les pièces doivent toujours y tenir")
 
 
 def main():
