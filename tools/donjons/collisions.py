@@ -167,7 +167,7 @@ def plaque_secrete():
 
 
 # ---- arènes ----------------------------------------------------------------------------------------------------------------------------
-def sol_arene(cases, v=0, portees=()):
+def sol_arene(cases, v=0, portees=(), matiere=None):
     a = np.radians(np.linspace(0, A.SECTEUR, 4))
     rm = (A.rayon_mur(cases) + 0.12) / np.cos(np.radians(A.SECTEUR / 6))
     return [prisme(np.concatenate([[(0.0, 0.0)], np.column_stack([rm * np.cos(a), rm * np.sin(a)])]), -0.5, 0.0)]

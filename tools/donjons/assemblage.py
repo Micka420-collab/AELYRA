@@ -608,7 +608,7 @@ def _ronde(D, p, lieu, portes):
     garde = _axe_chaine(plan, p) if boss else None          # la chaîne de garde coupe le sol en deux : les dalles s'arrêtent à sa rigole
     for k in range(360 // A.SECTEUR):
         v, tour = k % 2, A.SECTEUR * k + (garde % A.SECTEUR if garde is not None else 0)
-        options = dict(portees=tuple(q.rayon for q in portees)) if portees else {}
+        options = dict(portees=tuple(q.rayon for q in portees), matiere="Ardoise") if portees else {}      # chez un gardien, de l'ardoise : les cercles d'ivoire et de cuivre s'y lisent de partout
         bord = None if garde is None else next((x for x in (0, A.SECTEUR) if abs((tour + x - garde + 90) % 180 - 90) < 1e-6), None)
         if bord is None:
             n = D.module(f"{tete}_sol_{v}", A.sol_arene, C, v, **options)
@@ -640,9 +640,9 @@ def _ronde(D, p, lieu, portes):
             entree = q
     vers = float(np.degrees(np.arctan2(*(np.array([cx, cy]) - entree)[::-1]))) if entree is not None else 0.0
     if garde is None:
-        D.met(D.module(f"{tete}_medaillon", A.medaillon, C), pose(cx, cy, z, vers), lieu)
+        D.met(D.module(f"{tete}_medaillon", A.medaillon, C, **(dict(matiere="Ardoise") if portees else {})), pose(cx, cy, z, vers), lieu)
     else:                                                   # l'anneau rompu l'est une fois de plus : la chaîne passe au milieu
-        D.met(D.module(f"{tete}_medaillon", H.ouvre, A.medaillon, C, angle=round(garde - vers, 3)), pose(cx, cy, z, vers), lieu)
+        D.met(D.module(f"{tete}_medaillon", H.ouvre, A.medaillon, C, matiere="Ardoise", angle=round(garde - vers, 3)), pose(cx, cy, z, vers), lieu)
     occ = sorted((u % (2 * np.pi), u % (2 * np.pi) + (v - u)) for u, v in occ)
     baies = bord_vide
     quartiers = _quartiers(plan, p, miennes, baies) if boss else {}

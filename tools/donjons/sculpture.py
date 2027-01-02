@@ -37,6 +37,7 @@ class Taille:
 TAILLES = {
     "Calcaire": Taille(coulures=True),
     "Dalle": Taille(pas=0.028, coeur=0.095, arrondi=0.0095, houle=0.0030, bombe=0.0, eclats=0.75, gros=(0.014, 0.048), coins=0.13, trous=1.5, fissures=0.16, plein=True),
+    "Ardoise": Taille(pas=0.028, coeur=0.100, arrondi=0.0080, houle=0.0022, bombe=0.0, eclats=1.15, gros=(0.016, 0.075), coins=0.24, trous=0.4, fissures=0.20, plein=True),      # elle s'écaille en minces feuillets
 }
 
 

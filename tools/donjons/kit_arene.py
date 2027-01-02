@@ -71,7 +71,7 @@ def anneaux(cases, portees=()):
     return tuple(r)
 
 
-def sol_arene(cases, v=0, d=0, portees=()):
+def sol_arene(cases, v=0, d=0, portees=(), matiere="Dalle"):
     """Secteur de 30 degrés. Les dalles suivent des anneaux, comme les stries d'une écaille ; aucune ne dépasse de 6 mm."""
     m, r = Maille(), alea("sol_arene", cases, v)
     bords = anneaux(cases, portees)
@@ -92,14 +92,14 @@ def sol_arene(cases, v=0, d=0, portees=()):
                 haut = [(x1 - (x1 - x0) * i / k, y1) for i in range(k)]
                 p = np.array(bas + [(x1, y0)] + haut + [(x0, y1)])
                 p = p[np.linalg.norm(p - np.roll(p, 1, 0), axis=1) > 1e-6]
-                bloc(m, p, carte, -0.004 if cercle else r.uniform(-0.010, 0.004), "Dalle", r, joint=0.009, biseau=0.012, fond=-0.035, d=d, penche=0.0 if cercle else 0.0012, creux=0.05, **(dict(ton=0.10) if cercle else {}))
+                bloc(m, p, carte, -0.004 if cercle else r.uniform(-0.010, 0.004), matiere, r, joint=0.009, biseau=0.012, fond=-0.035, d=d, penche=0.0 if cercle else 0.0012, creux=0.05, **(dict(ton=0.10) if cercle else {}))
         if d < 3:
             an = np.linspace(0, al * rm, 5)
-            grille(m, carte, an, [a, b], "Dalle", h=-0.035, c=(0.12, 1.0, 0, 0))
+            grille(m, carte, an, [a, b], matiere, h=-0.035, c=(0.12, 1.0, 0, 0))
     return m
 
 
-def medaillon(cases, d=0):
+def medaillon(cases, d=0, matiere="Dalle"):
     """Centre de l'arène : l'anneau rompu, incrusté de cuivre à fleur de sol."""
     m, r = Maille(), alea("medaillon", cases)
     ray = ANNEAUX[0] * cases / 9
@@ -113,9 +113,9 @@ def medaillon(cases, d=0):
                 t = np.linspace(2 * np.pi * i / k, 2 * np.pi * (i + 1) / k, 28 if r0 == 0 else 9) + 0.3
                 p = np.column_stack([r1 * np.cos(t), r1 * np.sin(t)])
                 p = np.vstack([p, np.column_stack([r0 * np.cos(t), r0 * np.sin(t)])[::-1]]) if r0 > 0 else p[:-1]
-                bloc(m, p, SOL, r.uniform(-0.006, 0.002), "Dalle", r, joint=0.007, biseau=0.012, fond=-0.035, d=0, penche=0.0008, ton=r.uniform(0.3, 0.7))
+                bloc(m, p, SOL, r.uniform(-0.006, 0.002), matiere, r, joint=0.007, biseau=0.012, fond=-0.035, d=0, penche=0.0008, ton=r.uniform(0.3, 0.7))
             else:
-                _dalle_plate(m, p, r, "Dalle", r.uniform(-0.006, 0.002), d)
+                _dalle_plate(m, p, r, matiere, r.uniform(-0.006, 0.002), d)
     r0, r1 = ray * 0.675, ray * 0.765
     if d == 0:
         from .kit_equipe import bande
@@ -131,7 +131,7 @@ def medaillon(cases, d=0):
     if d < 3:
         x = (ray + 0.06) * np.column_stack([np.cos(a), np.sin(a)])[:-1]
         z = np.column_stack([x, np.full(n, -0.03)])
-        m.ajoute(z, [(0, i, i + 1) for i in range(1, n - 1)], x / 2, "Dalle", c=np.tile((0.12, 1.0, 0, 0), (n, 1)))
+        m.ajoute(z, [(0, i, i + 1) for i in range(1, n - 1)], x / 2, matiere, c=np.tile((0.12, 1.0, 0, 0), (n, 1)))
     return m
 
 
