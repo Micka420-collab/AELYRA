@@ -20,7 +20,7 @@ from .cuisson import Atlas, Peinture, Traits, cuit_etoffes, cuit_peau, hexa
 from .etoffe import CUIR, LAINE, LIN, TOILE_CIREE, TRICOT
 from .maille import Couche, Morceau, de_coque, de_vetement, eclaire, proche, simplifie
 from .mesures import Mesures
-from .squelette import ETOFFE_RANGS, ETOFFE_TOURS, NOMS, RANG, Carrure, unitaire
+from .squelette import ETOFFE, NOMS, RANG, Carrure, poids_pans, unitaire
 
 MATIERES = {"lin": LIN, "toile": LIN, "sergé": LIN, "laine": LAINE, "tricot": TRICOT, "cuir": CUIR, "ciré": TOILE_CIREE}
 
@@ -182,23 +182,10 @@ class Peseur:
 
     def pans(self, x, w, haut=None):
         """Sous les hanches, l'étoffe quitte les jambes pour ses propres os."""
-        r = self.repos
-        z = [r[RANG[f"etoffe_0_{j}"]][2] for j in range(ETOFFE_RANGS)]
-        yc = r[RANG["pelvis"]][1]
-        a = np.mod(np.arctan2(x[:, 0], -(x[:, 1] - yc)), 2 * np.pi) / (2 * np.pi / ETOFFE_TOURS)
-        i0 = np.floor(a).astype(int) % ETOFFE_TOURS
-        fr = a - np.floor(a)
-        fr = fr * fr * (3 - 2 * fr)
-        s = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
-        prise = s((z[0] + 1.0 - x[:, 2]) / 11.0)
-        b1, b2 = s((z[1] + 6.0 - x[:, 2]) / 12.0), s((z[2] + 5.0 - x[:, 2]) / 10.0)
-        rangs = np.column_stack([1 - b1, b1 * (1 - b2), b1 * b2])
-        e = np.zeros_like(w)
-        q = np.arange(len(x))
-        for j in range(ETOFFE_RANGS):
-            np.add.at(e, (q, np.array([RANG[f"etoffe_{k}_{j}"] for k in i0])), (1 - fr) * rangs[:, j])
-            np.add.at(e, (q, np.array([RANG[f"etoffe_{(k + 1) % ETOFFE_TOURS}_{j}"] for k in i0])), fr * rangs[:, j])
-        return w * (1 - prise[:, None]) + e * prise[:, None]
+        e, prise = poids_pans(self.repos, x)
+        w = w * (1 - prise[:, None])
+        w[:, ETOFFE] += e
+        return w
 
 
 def _un_os(n, os):

@@ -99,8 +99,9 @@ class Ossature:
         self.repos = np.asarray(repos, float)
         self.parents = PARENTS
 
-    def place(self, rot: np.ndarray, bassin: np.ndarray | None = None) -> np.ndarray:
-        """Positions des articulations pour des rotations globales `rot` (n, 3, 3) ; `bassin` : position du pelvis."""
+    def place(self, rot: np.ndarray, bassin: np.ndarray | None = None, etoffe: np.ndarray | None = None) -> np.ndarray:
+        """Positions des articulations pour des rotations globales `rot` (n, 3, 3) ; `bassin` : position du pelvis ;
+        `etoffe` (24, 3) : place des os d'étoffe quand ils suivent une simulation."""
         p = np.empty_like(self.repos)
         for i, q in enumerate(self.parents):
             if q < 0:
@@ -109,6 +110,8 @@ class Ossature:
                 p[i] = p[q] + rot[q] @ (self.repos[i] - self.repos[q])
             if i == 1 and bassin is not None:
                 p[i] = bassin
+        if etoffe is not None:
+            p[ETOFFE] = etoffe
         return p
 
     def peau(self, v, indices, poids, rot, pos) -> np.ndarray:
@@ -147,6 +150,26 @@ def poids_corps(base: Base, repos: np.ndarray, v: np.ndarray) -> np.ndarray:
             w[:, j] = w[:, i] * part
             w[:, i] *= 1 - part
     return w
+
+
+ETOFFE = [RANG[f"etoffe_{k}_{r}"] for k in range(ETOFFE_TOURS) for r in range(ETOFFE_RANGS)]
+
+
+def poids_pans(repos, x):
+    """Poids (n, 24) d'un vêtement long sur les os d'étoffe, et leur somme (n,) : 0 à la taille, 1 sous les hanches."""
+    z = [repos[RANG[f"etoffe_0_{j}"]][2] for j in range(ETOFFE_RANGS)]
+    a = np.mod(np.arctan2(x[:, 0], repos[RANG["pelvis"]][1] - x[:, 1]), 2 * np.pi) / (2 * np.pi / ETOFFE_TOURS)
+    i0 = np.floor(a).astype(int) % ETOFFE_TOURS
+    s = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+    fr = s(a - np.floor(a))
+    prise = s((z[0] + 1.0 - x[:, 2]) / 11.0)
+    b1, b2 = s((z[1] + 6.0 - x[:, 2]) / 12.0), s((z[2] + 5.0 - x[:, 2]) / 10.0)
+    rangs = np.column_stack([1 - b1, b1 * (1 - b2), b1 * b2]) * prise[:, None]
+    w, q = np.zeros((len(x), ETOFFE_TOURS * ETOFFE_RANGS)), np.arange(len(x))
+    for j in range(ETOFFE_RANGS):
+        w[q, i0 * ETOFFE_RANGS + j] += (1 - fr) * rangs[:, j]
+        w[q, (i0 + 1) % ETOFFE_TOURS * ETOFFE_RANGS + j] += fr * rangs[:, j]
+    return w, prise
 
 
 def quatre(w: np.ndarray, n: int = 4):

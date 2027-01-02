@@ -120,12 +120,12 @@ class Controle:
             r[a, b] = coupes(B, A) if b == "pan" else coupes(A, B)
         return r
 
-    def pose(self, rot, bassin):
-        return self.os.peau(self.v, self.i, self.w, rot, self.os.place(rot, bassin))
+    def pose(self, rot, bassin, etoffe=None):
+        return self.os.peau(self.v, self.i, self.w, rot, self.os.place(rot, bassin, etoffe))
 
-    def image(self, rot, bassin):
+    def image(self, rot, bassin, etoffe=None):
         """Aire traversée (cm²) par paire de parties, coutures du repos déduites."""
-        v = self.pose(rot, bassin)
+        v = self.pose(rot, bassin, etoffe)
         r = {}
         for (a, b), m in self._coupe(v).items():
             m = m & ~self.repos[a, b]
@@ -136,7 +136,7 @@ class Controle:
     def clip(self, c, images=8):
         """(aire moyenne, pire aire, image la pire) par paire sur quelques images du geste."""
         f = np.unique(np.linspace(0, len(c.rot) - 1, images).astype(int))
-        L = [self.image(c.rot[k], c.bassin[k]) for k in f]
+        L = [self.image(c.rot[k], c.bassin[k], None if c.etoffe is None else c.etoffe[k]) for k in f]
         return {p: (float(np.mean([x[p] for x in L])), *max(((x[p], int(k)) for x, k in zip(L, f)), key=lambda y: y[0])) for p in PAIRES}
 
 

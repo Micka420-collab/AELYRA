@@ -1,10 +1,14 @@
 """Gabarits de la simulation des étoffes, mesurés sur les habitants habillés : forme vraie des jambes, tombé des vêtements longs.
 
-Les jambes d'une capsule posée sur l'os laissent ressortir le mollet, qui est tout entier derrière lui ; et les chaînes d'os
-s'évasent en cône alors que les jupes tombent droit. `gabarits.json` garde donc, pour chaque carrure :
+Une capsule posée sur l'os laisse ressortir le mollet, qui est tout entier derrière lui ; une jupe moyenne laisse ressortir
+la jambe de celles qui portent plus étroit. `gabarits.json` garde donc, pour chaque carrure :
 
 - `jambe` : par os (cuisse, mollet, pied), des stations [part de l'os, x, y, z, rayon] du côté gauche, en centimètres ;
-- `retrait` : de combien le tissu est en dedans de sa chaîne, aux angles 0 (devant), 45, 90, 135 et 180°, une ligne par rang.
+- `pantalon` : la même chose chez les personnes aux jambes les plus fortes, pour qu'une jambe n'entre pas dans l'autre ;
+- `tronc` : buste habillé, tranches [hauteur, y, demi-largeur, devant, derrière] ; `tete` : centre depuis l'os, demi-axes ;
+  `bras` : rayon de l'avant-bras et de sa manche, du coude au poignet ;
+- `nappe` : rayon des jupes et des manteaux plutôt étroits, de la taille à l'ourlet (une ligne par rang) et du devant au dos ;
+- `ampleur` : ce que les plus larges y ajoutent.
 
     python -m tools.habitants.gabarits --corps <mpfb2> --makehuman <paquets CC0>
 """
@@ -15,21 +19,31 @@ import json
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 
-from .squelette import ETOFFE_RANGS, ETOFFE_TOURS, NOMS, RANG
+from .squelette import ETOFFE_TOURS, NOMS, RANG
 
 FICHIER = Path(__file__).with_name("gabarits.json")
-BOUT = 1.55                                             # la dernière chaîne est prolongée jusqu'à l'ourlet d'une jupe longue
-ETROIT = 85                                             # une jupe étroite suivie de trop près traverse, une jupe large suivie d'un peu loin ne se voit pas
+COLONNES, RANGS = 32, 15                                # la nappe simulée
+ANGLES = np.linspace(0, np.pi, 9)                       # du devant au dos
+ETROIT, LARGE = 15, 80                                  # une jupe étroite suivie de trop loin traverse, une jupe large suivie d'un peu loin ne se voit pas
 STATIONS = (0.10, 0.30, 0.50, 0.70, 0.95)
 SUITE = {"thigh": "calf", "calf": "foot"}
 ETOFFES = np.array([n.startswith("etoffe") for n in NOMS])
 
 
-def chaines(p):
-    """Attaches et bouts des chaînes au repos : (K, 4, 3)."""
-    b = np.array([[p[RANG[f"etoffe_{k}_{r}"]] for r in range(ETOFFE_RANGS)] for k in range(ETOFFE_TOURS)])
-    return np.concatenate([b, (b[:, 2] + (b[:, 2] - b[:, 1]) * BOUT)[:, None]], 1)
+def niveaux(p):
+    """Hauteurs des rangs de la nappe au repos, de l'attache à l'ourlet d'une jupe longue."""
+    return np.linspace(p[RANG["etoffe_0_0"]][2], 8.5, RANGS)
+
+
+def bassin_capsules(gab, p):
+    """Les hanches habillées : deux fuseaux verticaux portés par le bassin, [[bas], [haut], [rayon, 0, 0]]."""
+    t = np.array(gab["tronc"][:4])
+    l, av, ar = t[:, 2].max(), t[:, 3].mean(), t[:, 4].max()
+    r = 0.5 * (min(av, 0.85 * l) + ar)
+    bas = p[RANG["thigh_l"]][2] - 0.045 * p[RANG["head"]][2] + r            # rien sous le pli des fesses : assis, il toucherait le banc
+    return np.array([[[s * (l - r), t[0, 1] + ar - r, bas], [s * (l - r), t[0, 1] + ar - r, max(bas, t[3, 0]) + 1.0], [r, 0, 0]] for s in (1, -1)])
 
 
 def porte_long(h) -> bool:
@@ -37,19 +51,17 @@ def porte_long(h) -> bool:
 
 
 def tombe(h):
-    """Retrait du tissu (K, 3) sous chaque bout de chaîne ; nan là où le vêtement est ouvert ou trop court."""
+    """Rayon du vêtement long (rangs, angles) autour de l'axe des chaînes ; nan là où il est ouvert ou trop court."""
     p, m = h.carrure.repos, h.morceaux["etoffe"]
-    v = m.v[m.w[:, ETOFFES].sum(1) > 0.5]
-    q = chaines(p)
-    c = q[:, 0, :2].mean(0)
-    az, ra = np.arctan2(v[:, 0] - c[0], c[1] - v[:, 1]), np.linalg.norm(v[:, :2] - c, axis=1)
-    e = np.full((ETOFFE_TOURS, 3), np.nan)
-    for k in range(ETOFFE_TOURS):
-        for r in range(1, 4):
-            a = np.arctan2(q[k, r, 0] - c[0], c[1] - q[k, r, 1])
-            s = (np.abs((az - a + np.pi) % (2 * np.pi) - np.pi) < 0.2) & (np.abs(v[:, 2] - q[k, r, 2]) < 5)
-            if s.sum() > 2:
-                e[k, r - 1] = np.linalg.norm(q[k, r, :2] - c) - np.median(ra[s])
+    v = m.v[m.w[:, ETOFFES].sum(1) > 0.02]
+    c = np.mean([p[RANG[f"etoffe_{k}_0"]][:2] for k in range(ETOFFE_TOURS)], 0)
+    az, ra = np.abs(np.arctan2(v[:, 0] - c[0], c[1] - v[:, 1])), np.linalg.norm(v[:, :2] - c, axis=1)
+    e = np.full((RANGS, len(ANGLES)), np.nan)
+    for i, z in enumerate(niveaux(p)):
+        for j, a in enumerate(ANGLES):
+            s = (np.abs(az - a) < 0.2) & (np.abs(v[:, 2] - z) < 3.5)
+            if s.sum() > 3:
+                e[i, j] = np.median(ra[s])
     return e
 
 
@@ -82,46 +94,102 @@ def pied(h):
     return np.array([[0, milieu, arriere - r, bas + r, r], [0, milieu, avant + r, bas + r, r]])
 
 
+def _hors_bras(m):
+    bras = [i for i, n in enumerate(NOMS) if n.split("_")[0] in ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky", "prise")]
+    return m.w[:, bras].sum(1) < 0.05
+
+
+def tronc(h, n=11):
+    """Tranches du buste habillé, du haut des cuisses aux épaules, autour de l'axe du bassin ; les pans y comptent, pas les jambes."""
+    p = h.carrure.repos
+    zs = np.linspace(0.5 * (p[RANG["thigh_l"]][2] + p[RANG["etoffe_0_1"]][2]), p[RANG["neck_01"]][2] - 2, n)
+    y = p[RANG["pelvis"]][1]
+    cuisse = [RANG["thigh_l"], RANG["thigh_r"]]
+    v = np.concatenate([m.v[_hors_bras(m) & (m.w[:, RANG["head"]] < 0.3) & (m.w[:, cuisse].sum(1) < 0.7)] for m in (h.morceaux["peau"], h.morceaux["etoffe"])])
+    r = np.full((n, 5), np.nan)
+    for i, z in enumerate(zs):
+        s = v[np.abs(v[:, 2] - z) < 2.5]
+        if len(s) > 12:
+            r[i] = [z, y, np.percentile(np.abs(s[:, 0]), 98), y - np.percentile(s[:, 1], 2), np.percentile(s[:, 1], 98) - y]
+    return r
+
+
+def tete(h):
+    m = h.morceaux["peau"]
+    i = RANG["head"]
+    v = m.v[m.w[:, i] > 0.9]
+    a, b = np.percentile(v, 1, axis=0), np.percentile(v, 99, axis=0)
+    return np.concatenate([0.5 * (a + b) - h.carrure.repos[i], 0.5 * (b - a) * 1.06])
+
+
+def bras(h, n=6):
+    """Rayon de l'avant-bras et de sa manche à `n` parts du coude au poignet."""
+    p = h.carrure.repos
+    a, b = p[RANG["lowerarm_l"]], p[RANG["hand_l"]]
+    i = [RANG["lowerarm_l"], RANG["lowerarm_twist_01_l"]]
+    v = np.concatenate([m.v[m.w[:, i].sum(1) > 0.6] for m in (h.morceaux["peau"], h.morceaux["etoffe"])])
+    u = b - a
+    t = ((v - a) @ u) / (u @ u)
+    d = np.linalg.norm(v - a - t[:, None] * u, axis=1)
+    return np.array([np.percentile(d[np.abs(t - c) < 0.1], 80) if (np.abs(t - c) < 0.1).sum() > 8 else np.nan for c in np.linspace(0, 1, n)])
+
+
 def _part(x, q):
     x = np.array(x, float)
     return np.percentile(x[np.isfinite(x)], q) if np.isfinite(x).any() else np.nan
+
+
+def _stations(boites, q):
+    """Fuseaux centrés sur la jambe : [part, x, y, 0, rayon], au percentile `q` des personnes."""
+    j = {}
+    for o in SUITE:
+        b = np.stack([x[o] for x in boites])
+        bas, haut = np.nanpercentile(b, 100 - q, axis=0), np.nanpercentile(b, q, axis=0)
+        g, dr, av, ar = bas[:, 0], haut[:, 1], bas[:, 2], haut[:, 3]
+        r = 0.25 * (dr - g + ar - av)
+        j[o] = [[c, 0.5 * (g[n] + dr[n]), 0.5 * (av[n] + ar[n]), 0.0, r[n]] for n, c in enumerate(STATIONS) if np.isfinite(r[n])]
+    return j
 
 
 def mesure(habitants) -> dict:
     """Ce que partagent les personnes qui portent un vêtement long, rendu symétrique : plutôt les jupes étroites et les jambes fortes."""
     T: dict[str, list] = {}
     taille: dict[str, float] = {}
+    B: dict[str, list] = {}
     for h in habitants:
+        B.setdefault(h.carrure.nom, []).append((tronc(h), tete(h), bras(h), {o: jambe(h, o) for o in SUITE}))
         if porte_long(h):
             T.setdefault(h.carrure.nom, []).append((tombe(h), {o: jambe(h, o) for o in SUITE}, pied(h)))
             taille[h.carrure.nom] = abs(h.carrure.repos[RANG["thigh_l"]][0])
     d = {}
     for car, L in sorted(T.items(), key=lambda x: -len(x[1])):
-        e = np.stack([_part([x[0][k, r] for x in L for k in (a, -a)], ETROIT) for r in range(3) for a in range(5)]).reshape(3, 5)
-        j = {}
-        for o in SUITE:
-            b = np.stack([x[1][o] for x in L])
-            bas, haut = np.nanpercentile(b, 25, axis=0), np.nanpercentile(b, 75, axis=0)
-            g, dr, av, ar = bas[:, 0], haut[:, 1], bas[:, 2], haut[:, 3]
-            r = 0.25 * (dr - g + ar - av)
-            j[o] = [[c, 0.5 * (g[n] + dr[n]), 0.5 * (av[n] + ar[n]), 0.0, r[n]] for n, c in enumerate(STATIONS) if np.isfinite(r[n])]
-        j["foot"] = np.median(np.stack([x[2] for x in L]), 0).tolist()
+        e, large = (np.array([[_part([x[0][i, k] for x in L], q) for k in range(len(ANGLES))] for i in range(RANGS)]) for q in (ETROIT, LARGE))
+        j, larges = _stations([x[1] for x in L], 75), _stations([x[3] for x in B[car]], 85)
+        j["foot"] = larges["foot"] = np.median(np.stack([x[2] for x in L]), 0).tolist()
         ref = next(iter(d), None)                       # une carrure sans vêtement aussi long reprend la mieux mesurée, à sa taille
-        for r in range(3):
-            vu = np.isfinite(e[r])
-            if vu.any():
-                e[r] = np.interp(np.arange(5), np.flatnonzero(vu), e[r, vu])
+        for i in range(RANGS):
+            vu = np.isfinite(e[i])
+            if vu.sum() > 3:
+                e[i], large[i] = (np.interp(ANGLES, ANGLES[vu], x[i, vu]) for x in (e, large))
             else:
-                e[r] = np.array(d[ref]["retrait"][r]) * taille[car] / taille[ref]
-        d[car] = {"personnes": len(L), "retrait": np.round(e, 1).tolist(), "jambe": {o: np.round(v, 2).tolist() for o, v in j.items()}}
+                k = taille[car] / taille[ref]
+                e[i] = np.array(d[ref]["nappe"][i]) * k
+                large[i] = e[i] + np.array(d[ref]["ampleur"][i]) * k
+        e, large = (gaussian_filter1d(gaussian_filter1d(x, 0.8, axis=0, mode="nearest"), 0.6, axis=1, mode="mirror") for x in (e, large))
+        d[car] = {"personnes": len(L), "nappe": np.round(e, 1).tolist(), "ampleur": np.round(np.maximum(large - e, 0), 1).tolist(),
+                  "tronc": np.round([[_part([x[0][i, c] for x in B[car]], 50 if c < 2 else 80) for c in range(5)] for i in range(len(B[car][0][0]))], 1).tolist(),
+                  "tete": np.round(np.median([x[1] for x in B[car]], 0), 1).tolist(), "bras": np.round([_part([x[2][i] for x in B[car]], 65) for i in range(6)], 1).tolist(),
+                  "jambe": {o: np.round(v, 2).tolist() for o, v in j.items()}, "pantalon": {o: np.round(v, 2).tolist() for o, v in larges.items()}}
     return d
 
 
 def ecrit(d, chemin=FICHIER):
     l = ["{"]
     for i, (car, x) in enumerate(d.items()):
-        l.append(f' "{car}": {{"personnes": {x["personnes"]}, "retrait": {json.dumps(x["retrait"])},')
-        l.append('  "jambe": {' + ",\n   ".join(f'"{o}": {json.dumps(v)}' for o, v in x["jambe"].items()) + "}}" + ("," if i < len(d) - 1 else ""))
+        l.append(f' "{car}": {{"personnes": {x["personnes"]}, \n  "nappe": {json.dumps(x["nappe"])},\n  "ampleur": {json.dumps(x["ampleur"])},')
+        l.append(f'  "tronc": {json.dumps(x["tronc"])},\n  "tete": {json.dumps(x["tete"])}, "bras": {json.dumps(x["bras"])},')
+        for k in ("jambe", "pantalon"):
+            l.append(f'  "{k}": {{' + ",\n   ".join(f'"{o}": {json.dumps(v)}' for o, v in x[k].items()) + "}" + ("," if k == "jambe" else "}," if i < len(d) - 1 else "}"))
     Path(chemin).write_text("\n".join(l + ["}"]) + "\n", encoding="utf-8")
 
 
