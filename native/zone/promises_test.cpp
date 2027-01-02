@@ -342,7 +342,7 @@ static void bodies(const Library& lib) {
         t.realm.steer(beast, {30, 0, 0}, 1, 0, 0, 0);
         RealmProbe::send_home(t.realm, beast);
         fresh(t, me);
-        refused(t.realm.cast(me, "ab_sword_1", beast), "cible invalide", "viser une créature qui rentre");
+        refused(t.realm.cast(me, "ab_sword_5", beast), "cible invalide", "viser une créature qui rentre");
         t.wait(lib.rules.return_timeout + .1);
         check(t.last("home") && t.last("home")->flag, "coincée : l'hôte doit la replacer");
         RealmProbe::send_home(t.realm, beast);

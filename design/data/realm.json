@@ -29,7 +29,7 @@
     "text": "La course du quai garde ses rapports par arme. En combat elle retombe, sinon on sème toutes les créatures sans esquiver."
   },
   "reach": {"height_m": 1.6, "text": "Dénivelé au-delà duquel un coup de zone passe au-dessus ou au-dessous, comme dans orea_voies.py."},
-  "input": {"buffer_s": 0.4, "text": "Une technique demandée un peu tôt attend la fin du geste, de l’esquive ou de la recharge en cours. Une seule attend, la plus récente ; une esquive, un étourdissement ou la chute l’efface. Une fiole n’attend jamais."},
+  "input": {"buffer_s": 0.4, "turn_s": 0.15, "spare_s": 2, "text": "Une technique demandée un peu tôt attend la fin du geste, de l’esquive ou de la recharge en cours. Une seule attend, la plus récente ; une esquive, un étourdissement ou la chute l’efface. Une fiole n’attend jamais. Un coup garde sa direction pendant sa préparation puis turn_s, le temps que le corps se tourne. Une technique dont la recharge atteint spare_s ne part pas si elle ne peut pas toucher la cible choisie : elle ne coûte alors rien."},
   "belt": {"flasks_per_fight": 1, "text": "Une fiole par combat, comme en donjon. Un combat finit après combat_s de calme."},
   "rest": {"after_s": 6, "hp_ratio_per_s": 0.04},
   "rise": {"wait_s": 5, "auto_s": 60, "hp_ratio": 0.5, "text": "Une défaite en zone sûre ou de frontière ne coûte rien ici : les pertes du GDD §06 attendent le Sceau et la sauvegarde."},

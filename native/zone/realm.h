@@ -43,8 +43,11 @@ struct Gesture {
     int touched = 0;                // combien le coup en a touché
     // Ce qu'il couvre, mutation et enchaînement compris.
     Shape shape = Shape::Target;
-    double range = 0, cos_half = 0, width = 0, radius = 0;
+    double range = 0, cos_half = 0, width = 0, radius = 0;  // `radius` : voir `spread`
 };
+
+// Rayon de ce qu'une technique couvre au sol : sa forme, ou le sol qu'elle pose s'il est plus large.
+double spread(const Ability& ability);
 
 // Fait à montrer : coups, morts, élans, portes, butin. Les genres de Combat::events passent tels quels, avec des Id.
 struct Note {
@@ -264,6 +267,7 @@ private:
     std::map<std::pair<int, std::pair<double, double>>, Ground> grounds_;  // hauteur des points visés et des sols posés
 
     struct Struck { int source = 0, target = 0; double t = -1; } struck_;  // dernier touché par une attaque « un cercle par personne »
+    double shot_ = 0;                                          // portée de la technique qu'un personnage lance en ce moment
     std::map<std::pair<int, int>, double> masked_;             // créature et cible qui se cachent, jusqu'à quand
 
     Note& note(const char* kind, const Body& body);
@@ -285,6 +289,8 @@ private:
     double guess(double x, double y, const Unit& source) const;
     double claim(int uid, double x, double y, double z);
     void plant(int uid);
+    double under(const Spot& at) const;                        // hauteur du sol sous ce point, ou la sienne si l'hôte n'en sait rien
+    const char* vain(Unit& unit, const Ability& ability, const Unit& goal);  // pourquoi ce coup ne toucherait personne ; nul : il part
     bool mends(int uid, double x, double y) const;             // un sol de cette personne, à cet endroit, soigne
     void mark(int uid, double x, double y, double z) { grounds_[{uid, {x, y}}] = {z, now()}; }
     bool level(const Spot& a, const Spot& b) const;            // une pente se franchit, un étage non

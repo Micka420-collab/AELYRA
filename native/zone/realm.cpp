@@ -111,7 +111,11 @@ Realm::Realm(const Library& lib, uint32_t seed, Host host)
     fight_.line_of_sight = [this](const Unit& from, const Unit& to) {
         const Body *a = body(id_of(from.uid)), *b = body(id_of(to.uid));
         if (!a || !b) return true;
-        if (from.role == Role::Player) return level(a->at, b->at) && across(a->at, b->at);
+        // La règle de dénivelé arrête les coups de zone. Un tir ou un soin à portée monte sur un rempart : seul un obstacle l'arrête.
+        if (from.role == Role::Player) {
+            const bool near = shot_ > 0 && std::hypot(flat(a->at, b->at), a->at.z - b->at.z) - to.stats.radius <= shot_;
+            return (near || level(a->at, b->at)) && across(a->at, b->at);
+        }
         // Une créature retente sa technique à chaque pas : un refus vaut un court instant, sans relancer de rayon.
         auto known = masked_.find({from.uid, to.uid});
         if (known != masked_.end() && now() < known->second) return false;
@@ -199,7 +203,13 @@ double Realm::claim(int uid, double x, double y, double z) {
 // Un sol qui vient de naître garde la hauteur où il est né, même si son auteur s'en va dans le même pas.
 void Realm::plant(int uid) {
     const Unit* u = fight_.find(uid);
-    if (u) for (auto& z : fight_.zones) if (z.source == uid && !z.follow && !grounds_.count({uid, {z.x, z.y}})) mark(uid, z.x, z.y, guess(z.x, z.y, *u));
+    if (u) for (auto& z : fight_.zones) if (z.source == uid && !z.follow && !grounds_.count({uid, {z.x, z.y}})) mark(uid, z.x, z.y, under({z.x, z.y, guess(z.x, z.y, *u)}));
+}
+
+// Un sol lancé en plein saut se pose par terre, pas à la hauteur des pieds.
+double Realm::under(const Spot& at) const {
+    const double z = host_.floor ? host_.floor(at) : at.z;
+    return sane(z) ? z : at.z;
 }
 
 bool Realm::add(const Fixture& f, std::string& error) {
@@ -303,8 +313,12 @@ void Realm::push(Body& b) {
     if (!u || !b.driven) return;
     u->x = b.at.x;
     u->y = b.at.y;
-    u->fx = b.fx;
-    u->fy = b.fy;
+    // Le coup, lui, a déjà sa direction : le corps met un instant à se tourner, et ne se retourne pas pendant qu'il prépare.
+    const Gesture& g = b.gesture;
+    if (g.beat == Beat::None || now() - g.strike >= rules_.turn) {
+        u->fx = b.fx;
+        u->fy = b.fy;
+    }
     if (b.kin != Kin::Hero) return;  // wx et wy d'une créature sont la réponse de think(), pas une demande
     const double v = std::hypot(b.vx, b.vy);
     u->wx = v > .1 ? b.vx / v : 0;
@@ -528,42 +542,63 @@ bool Realm::fighting(Id id) const { const Hero* h = hero(id); return h && now() 
 
 // ---------------------------------------------------------------- combat
 
+double spread(const Ability& ab) {
+    double out = ab.radius;
+    for (auto& e : ab.effects) if (e.type == Fx::Zone) out = std::max(out, e.radius);
+    return out;
+}
+
+// Un cône, une ligne ou un tourbillon part même sans toucher : c'est voulu sans cible, et sans gravité pour un coup de base.
+// Avec une cible choisie, perdre sa jauge et trente secondes dans le vide ne l'est pas.
+const char* Realm::vain(Unit& u, const Ability& ab, const Unit& goal) {
+    if (ab.cooldown < rules_.spare || (ab.shape != Shape::Cone && ab.shape != Shape::Line && ab.shape != Shape::Around)) return nullptr;
+    for (auto& e : ab.effects) if (e.type == Fx::Dash || e.type == Fx::Leap || e.type == Fx::Shield) return nullptr;  // sert aussi à s'approcher ou à se couvrir
+    const double far = (ab.shape == Shape::Around ? ab.radius : ab.range) + 1;  // un mètre de marge, comme pour un cercle : elle peut approcher
+    if (fight_.would_touch(u, ab, goal.x - u.x, goal.y - u.y, 1)) return nullptr;
+    return std::hypot(goal.x - u.x, goal.y - u.y) - goal.stats.radius > far ? "hors de portée" : "cible masquée";
+}
+
 Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* point) {
     auto it = bodies_.find(id);
     if (it == bodies_.end() || !heroes_.count(id)) return no("Personnage absent");
-    int uid = 0;
-    if (target) {
-        const Body* goal = body(target);
-        if (!goal || !goal->uid) return no("cible invalide");
-        uid = goal->uid;
-    }
+    if (target > last_) return no("cible invalide");  // jamais venue ici : une vraie cible, elle, peut être partie dans l'instant
     push(it->second);
     if (point && !sane(*point)) return no("refusé");
-    const Unit* u = fighter(it->second);
+    Unit* u = fighter(it->second);
     if (!u || !u->alive) return no("Tu es à terre");
     const Ability* ab = u->stats.ability(ability);
     const bool placed = ab && falls(*ab);
+    // Une cible partie ou tombée n'empêche que ce qui a besoin d'elle : garde, soin sur soi et coup devant soi partent quand même.
+    const Unit* goal = target ? unit(target) : nullptr;
+    if (target && (!goal || !goal->alive)) {
+        if (!ab || ab->shape == Shape::Target || ab->shape == Shape::Ally || (placed && !point)) { if (!goal) return no("cible invalide"); }
+        else target = 0, goal = nullptr;
+    }
+    const bool free = ab && !fight_.ready(*u, ability);
+    if (const char* why = free && goal ? vain(*u, *ab, *goal) : nullptr) return no(why);
     // Un rayon coûte cher : tout ce qui se refuse sans lui passe d'abord, et un personnage n'en obtient qu'un par pas.
     Spot fall = point ? *point : target ? bodies_[target].at : it->second.at;
     std::pair<double, double> aim{fall.x, fall.y};
     bool fresh = false;
-    if (placed && !fight_.ready(*u, ability) && (point || target)) {
+    if (placed && free && (point || target)) {
         if (point) {
             Hero& hero = heroes_.at(id);
             if (flat(it->second.at, fall) > std::max(ab->range, ab->combo ? ab->combo->range : 0) + 1) return no("hors de portée");
             if (hero.aimed == now()) return no("refusé");
             hero.aimed = now();
-            // Le client choisit un point, jamais sa hauteur : en visant en l'air, il verrait par-dessus un mur.
-            if (host_.floor) if (const double z = host_.floor(fall); sane(z)) fall.z = z;
-            if (!level(it->second.at, fall) || !across(it->second.at, fall)) return no("cible masquée");
         }
+        // Le client choisit un point, jamais sa hauteur : en visant en l'air, il verrait par-dessus un mur.
+        fall.z = under(fall);
+        if (point && (!level(it->second.at, fall) || !across(it->second.at, fall))) return no("cible masquée");
         const size_t before = grounds_.size();
         aim.first = claim(it->second.uid, aim.first, aim.second, fall.z);
         fresh = grounds_.size() > before;
     }
     const bool aimed = point || (placed && target);
     const size_t said = fight_.events.size();
-    Result r = fight_.cast(it->second.uid, ability, uid, aimed ? &aim : nullptr);
+    shot_ = ab ? ab->range : 0;
+    Result r = fight_.cast(it->second.uid, ability, goal ? goal->uid : 0, aimed ? &aim : nullptr);
+    shot_ = 0;
     if (!r.ok && fresh) grounds_.erase({it->second.uid, aim});
     if (!r.ok) return no(r.why);
     // Le geste sera raconté au prochain pas ; d'ici là, l'hôte peut avoir tourné le corps.
@@ -667,7 +702,7 @@ Gesture& Realm::begin(Body& b, const Ability& ab, double dx, double dy, Id targe
     g.range = ab.range;
     g.cos_half = ab.cos_half;
     g.width = ab.width;
-    g.radius = ab.radius;
+    g.radius = spread(ab);
     g.start = now();
     // La hâte raccourcit la préparation et le retour dans la même proportion.
     const bool slow = u.acting && ab.cast > 0;

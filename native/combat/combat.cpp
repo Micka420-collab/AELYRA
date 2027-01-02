@@ -428,6 +428,18 @@ std::vector<Unit*> Combat::reach(Unit& u, const Action& a) {
     return hit;
 }
 
+bool Combat::would_touch(Unit& u, const Ability& ab, double dx, double dy, double slack) {
+    Ability wide = ab;
+    wide.range += slack;
+    wide.radius += slack;
+    Action a;
+    a.ability = std::shared_ptr<const Ability>(std::shared_ptr<const Ability>(), &wide);
+    const Vec way = unit_vector(dx, dy);
+    a.dx = way.first;
+    a.dy = way.second;
+    return !reach(u, a).empty();
+}
+
 void Combat::resolve(Unit& u, const Action& a) {
     const Ability& ab = *a.ability;
     std::vector<Unit*> targets = reach(u, a);

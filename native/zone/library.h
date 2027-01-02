@@ -30,6 +30,8 @@ struct RealmRules {
     double requests_per_s = 0, requests_burst = 0;
     int args_max = 0, arg_bytes_max = 0;
     double buffer = 0;                      // avance permise à une technique, en secondes ; 0 : aucune
+    double turn = 0;                        // après un coup, temps pendant lequel il garde sa direction quoi que fasse le corps
+    double spare = 0;                       // recharge à partir de laquelle un coup qui ne toucherait pas sa cible est refusé
     int64_t chest_stacks = 0;
     int flasks = 0;                         // fioles permises par combat
 

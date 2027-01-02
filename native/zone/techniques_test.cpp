@@ -123,7 +123,7 @@ static int forms(const Library& lib, const std::map<std::string, std::string>& t
             same(g.strike, start + w.cast, 1e-9, "coup prévu");
             same(g.end, start + w.cast + w.recover, 1e-9, "retour prévu");
             check(g.beat == (w.cast > 0 ? Beat::Ready : Beat::Strike), "une technique sans préparation frappe aussitôt");
-            check(g.shape == ab->shape && g.range == ab->range && g.radius == ab->radius && g.width == ab->width && g.cos_half == ab->cos_half, "zone du coup");
+            check(g.shape == ab->shape && g.range == ab->range && g.radius == spread(*ab) && g.width == ab->width && g.cos_half == ab->cos_half, "zone du coup");
             if (target == foe) check(g.target == foe && g.dx > .999, "tourné vers sa cible");
             check(g.placed == (ab->shape == Shape::Circle) && (!g.placed || std::fabs(g.at.x - far) < 1e-6), "point frappé");
             for (int n = 0; n < 60 && gesture(t, me).beat == Beat::Ready; ++n) t.turn();
@@ -548,7 +548,7 @@ static void gestures(const Library& lib) {
                     const Unit* u = t.realm.unit(b->id);
                     const Ability* ab = u ? u->stats.ability(g.ability) : nullptr;
                     check(ab != nullptr, kind.first + " : geste d'une technique à elle");
-                    if (ab) check(g.shape == ab->shape && g.radius == ab->radius && g.range == ab->range, kind.first + " : " + g.ability + " annonce sa zone");
+                    if (ab) check(g.shape == ab->shape && g.radius == spread(*ab) && g.range == ab->range, kind.first + " : " + g.ability + " annonce sa zone");
                     if (g.beat == Beat::Ready) { ++warned; check(g.strike > g.start && g.end >= g.strike, kind.first + " : " + g.ability + " annonce son heure"); }
                 } else if (was == Beat::Ready && g.beat != Beat::Ready) check(g.beat == Beat::Strike || g.beat == Beat::Broken || g.beat == Beat::Done, kind.first + " : préparer, puis frapper ou s'arrêter");
                 last = g.serial;
@@ -591,10 +591,180 @@ static void beasts(const Library& lib) {
     }
 }
 
+// ---------------------------------------------------------------- viser
+
+static void aims(const Library& lib) {
+    struct Scene {
+        Table t;
+        Id me, foe;
+        explicit Scene(const Library& l, const char* school, double x = 2, Host host = puppets()) : t(l, 5, std::move(host), nullptr), me(t.join("lune", school, "Kwang", {}, true, l.reference.rules.level_max)), foe(dummy(t, 2)) { tame(t, foe, x); }
+        Unit& ready() { Unit& u = fresh(t, me); u.hp = u.hp_max * .5; u.guarded_at = t.realm.now(); return u; }
+    };
+    chapter = "cible perdue";
+    for (const bool dead : {false, true}) for (const char* school : kClasses) {  // elle rentre chez elle, ou vient de tomber
+        Scene s(lib, school);
+        auto lose = [&] {
+            s.t.turn();
+            if (!s.t.realm.unit(s.foe)) return;
+            if (dead) raw(s.t, s.foe).alive = false;
+            else RealmProbe::send_home(s.t.realm, s.foe);
+        };
+        for (const Ability& ab : std::vector<Ability>(raw(s.t, s.me).stats.abilities)) {
+            lose();
+            Unit& u = s.ready();
+            u.dashing = false;
+            const Reply r = s.t.realm.cast(s.me, ab.id, s.foe);
+            const bool needs = ab.shape == Shape::Target || ab.shape == Shape::Ally || ab.shape == Shape::Circle;
+            check(r.ok != needs && (r.ok || r.why == "cible invalide"), ab.id + " sur une cible perdue : " + (r.ok ? "partie" : r.why));
+            if (needs) check(u.endurance == lib.reference.rules.endurance_max, ab.id + " : refusée sans rien coûter");
+            u.acting = false;
+        }
+        const Spot there{1, 0, 0};
+        for (const Ability& ab : std::vector<Ability>(raw(s.t, s.me).stats.abilities)) if (ab.shape == Shape::Circle) {
+            lose();
+            s.ready().dashing = false;
+            accepted(s.t.realm.cast(s.me, ab.id, s.foe, &there), ab.id + " au sol, malgré la cible perdue");
+            break;
+        }
+    }
+    chapter = "hors d'atteinte";
+    for (const char* school : kClasses) {
+        bool wall = false;
+        Host h = puppets();
+        h.clear = [&wall](const Spot&, const Spot&) { return !wall; };
+        const Scene known(lib, school);
+        for (const Ability& ab : known.t.realm.unit(known.me)->stats.abilities) {
+            if (ab.shape != Shape::Cone && ab.shape != Shape::Line && ab.shape != Shape::Around) continue;
+            bool serves = ab.cooldown < lib.rules.spare;
+            for (auto& e : ab.effects) serves |= e.type == Fx::Dash || e.type == Fx::Shield;
+            const double reach = (ab.shape == Shape::Around ? ab.radius : ab.range) + known.t.realm.unit(known.foe)->stats.radius;
+            auto cast = [&](double x, bool chosen) {
+                Scene s(lib, school, x, h);
+                const Unit& u = s.ready();
+                const Reply r = s.t.realm.cast(s.me, ab.id, chosen ? s.foe : 0);
+                check(r.ok || (u.endurance == lib.reference.rules.endurance_max && u.cooldowns.empty()), ab.id + " : refusée sans rien coûter");
+                return r.ok ? std::string("partie") : r.why;
+            };
+            check(cast(reach + .95, true) == "partie", ab.id + " à portée");
+            check(cast(reach + 1.05, true) == (serves ? "partie" : "hors de portée"), ab.id + " trop loin");
+            check(cast(reach + 20, false) == "partie", ab.id + " sans cible : libre");
+            wall = true;
+            check(cast(reach - .5, true) == (serves ? "partie" : "cible masquée"), ab.id + " derrière un mur");
+            wall = false;
+        }
+    }
+    {   // La mutation élargit le cercle : la raison du refus suit.
+        bool wall = false;
+        Host h = puppets();
+        h.clear = [&wall](const Spot&, const Spot&) { return !wall; };
+        Scene s(lib, "axe", 2, h);
+        Record& r = RealmProbe::record(s.t.realm, "lune");
+        r.ranks["axe"]["ab_axe_8"] = lib.reference.rules.rank_max;
+        r.mutations["axe"]["ab_axe_8"] = "ab_axe_8_b";
+        hero(s.t, s.me).stale = true;
+        s.t.turn();
+        const double reach = 7 + raw(s.t, s.foe).stats.radius;
+        for (const double x : {reach + .9, reach + 1.1}) {
+            tame(s.t, s.foe, x);
+            wall = x < reach + 1;
+            s.ready();
+            refused(s.t.realm.cast(s.me, "ab_axe_8", s.foe), wall ? "cible masquée" : "hors de portée", "cercle élargi");
+        }
+    }
+    {   // La cible est loin, mais d'autres sont là : un tourbillon part.
+        Scene s(lib, "blade");
+        put(s.t, Camp{"autre", "ash_guard", "orea_underways", 1.5, 0, 0, 0, 500, 1, 0});
+        for (int n = 0; n < 40; ++n) s.t.turn();
+        Id near = 0;
+        for (auto& b : s.t.realm.bodies()) if (b.second.kin == Kin::Beast && b.first != s.foe) near = b.first;
+        check(near != 0, "un second adversaire");
+        if (near) {
+            tame(s.t, near, 1.5);
+            tame(s.t, s.foe, 20);
+            s.ready();
+            accepted(s.t.realm.cast(s.me, "ab_sword_6", s.foe), "assez de monde autour");
+        }
+    }
+    chapter = "hauteur";
+    {
+        bool wall = false;
+        Host h = puppets();
+        h.clear = [&wall](const Spot&, const Spot&) { return !wall; };
+        Scene s(lib, "bow", 5, h);
+        auto shoot = [&](double x, double z) {
+            tame(s.t, s.foe, x);
+            s.t.realm.steer(s.foe, {x, 0, z}, -1, 0, 0, 0);
+            s.ready().acting = false;
+            const Reply r = s.t.realm.cast(s.me, "ab_bow_1", s.foe);
+            return r.ok ? std::string("partie") : r.why;
+        };
+        check(shoot(5, 8) == "partie" && shoot(5, -8) == "partie", "du pied au sommet d'un rempart, et l'inverse");
+        check(!RealmProbe::fight(s.t.realm).line_of_sight(raw(s.t, s.me), raw(s.t, s.foe)), "hors d'un tir, la règle des étages reste");
+        check(shoot(5, 17) == "partie" && shoot(5, 18.3) == "cible masquée", "la portée compte aussi la hauteur");
+        wall = true;
+        check(shoot(5, 8) == "cible masquée", "un plancher arrête le tir");
+    }
+    chapter = "orientation";
+    for (const bool after : {false, true}) {  // pendant la préparation, puis juste après le coup
+        Scene s(lib, "axe", -2);
+        s.ready();
+        const char* id = after ? "ab_axe_3" : "ab_axe_2";
+        const Spot back{-1, 0, 0};
+        accepted(after ? s.t.realm.cast(s.me, id, 0, &back) : s.t.realm.cast(s.me, id, s.foe), id);
+        const Unit& u = raw(s.t, s.me);
+        const double held = after ? lib.rules.turn : .5;
+        while (s.t.realm.now() < held - 1e-6 + gesture(s.t, s.me).start) {
+            check(u.fx < -.99, std::string(id) + " : face à " + std::to_string(u.fx));
+            s.t.realm.steer(s.me, {}, 1, 0, 3, 0);
+            s.t.turn();
+        }
+        s.t.wait(lib.rules.turn + .1);
+        check(u.fx > .99, "puis le corps décide de nouveau");
+    }
+    chapter = "sol en plein saut";
+    {
+        Host h = puppets();
+        bool lost = false;
+        h.floor = [&lost](const Spot&) { return lost ? std::nan("") : 0.; };
+        Scene s(lib, "staff", 3, h);
+        s.ready();
+        s.t.realm.steer(s.me, {0, 0, .9}, 1, 0, 0, 0);
+        accepted(s.t.realm.cast(s.me, "ab_staff_4"), "en l'air");
+        check(s.t.realm.pools().size() == 1 && s.t.realm.pools()[0].at.z == 0, "posé par terre");
+        s.t.wait(.4);
+        s.ready().busy_until = 0;
+        s.t.realm.steer(s.foe, {3, 0, 1.2}, -1, 0, 0, 0);
+        accepted(s.t.realm.cast(s.me, "ab_staff_6", s.foe), "sous une cible qui saute");
+        check(gesture(s.t, s.me).at.z == 0, "annoncé par terre");
+        s.t.wait(1);
+        lost = true;
+        s.ready().busy_until = 0;
+        s.t.realm.steer(s.foe, {3, 0, 1.2}, -1, 0, 0, 0);
+        accepted(s.t.realm.cast(s.me, "ab_staff_6", s.foe), "sans sol connu");
+        check(gesture(s.t, s.me).at.z == 1.2, "à la hauteur de la cible");
+    }
+    chapter = "largeur annoncée";
+    {
+        Table t(lib, 5, puppets(), nullptr);
+        const Id me = t.join("lune", "bow", "Kwang", {}, false, lib.reference.rules.level_max), foe = dummy(t, 4);
+        tame(t, foe, 4);
+        Record& r = RealmProbe::record(t.realm, "lune");
+        r.ranks["bow"]["ab_bow_7"] = lib.reference.rules.rank_max;
+        r.mutations["bow"]["ab_bow_7"] = "ab_bow_7_a";
+        hero(t, me).stale = true;
+        t.turn();
+        fresh(t, me);
+        accepted(t.realm.cast(me, "ab_bow_7", foe), "nuée élargie");
+        const double told = gesture(t, me).radius;
+        t.wait(1);
+        check(t.realm.pools().size() == 1 && t.realm.pools()[0].radius == told && told == 4, "le cercle annoncé est celui du sol : " + std::to_string(told));
+    }
+}
+
 static void tables(const std::map<std::string, std::string>& texts) {
     chapter = "donnees";
     struct Row { const char *from, *to; };
-    for (const Row& r : {Row{"\"buffer_s\": 0.4", "\"buffer_s\": 1.5"}, Row{"\"buffer_s\": 0.4", "\"buffer_s\": -0.1"}, Row{"\"buffer_s\": 0.4", "\"autre\": 0.4"}}) {
+    for (const Row& r : {Row{"\"buffer_s\": 0.4", "\"buffer_s\": 1.5"}, Row{"\"buffer_s\": 0.4", "\"buffer_s\": -0.1"}, Row{"\"buffer_s\": 0.4", "\"autre\": 0.4"}, Row{"\"turn_s\": 0.15", "\"turn_s\": 2"}, Row{"\"spare_s\": 2", "\"autre\": 2"}}) {
         auto copy = texts;
         const size_t at = copy["realm"].find(r.from);
         check(at != std::string::npos, "texte à abîmer absent");
@@ -617,8 +787,9 @@ int main(int argc, char** argv) {
     early(lib);
     gestures(lib);
     beasts(lib);
+    aims(lib);
     tables(texts);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK techniques : %d formes des 40 techniques, 15 departs, 5 ecoles, touche en avance, gestes, creatures, donnees\n", played);
+    std::printf("OK techniques : %d formes des 40 techniques, 15 departs, 5 ecoles, touche en avance, gestes, creatures, visee, donnees\n", played);
     return 0;
 }
