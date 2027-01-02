@@ -36,6 +36,8 @@ Cindre travaille, Cindre tousse, Cindre dit que tout va bien. Quand le Titan a u
 
 - *Récit* : Une cheminée penche. Dix personnes la retiennent, une main chacune, et finissent leurs courses de l’autre.
 - *Récit* : Une averse de braises. On sort les parapluies de tôle. Il y en a un de trop. On te le tend, sans rien dire.
+- **Vadrille** : Le pain est noir, il pleut des braises, et tout le monde me jure que ça va. On dirait toi quand tu as de la fièvre.
+- **Vadrille** *(après « Alors choisis la prochaine épingle. »)* : Oui, c’est moi qui ai choisi Cindre. Non, je ne tousse pas. C’est la ville qui tousse. Moi, je l’accompagne.
 
 **4. Retrouver Soignerude au dispensaire**
 
@@ -66,6 +68,7 @@ Au milieu de la ville, il y a un puits de cendre que l’on contourne sans en pa
 **1. Descendre dans le puits avec Enclumine** (risque annoncé)
 
 - **Enclumine** : Chez vous, l’Ancre était un secret. Chez nous, on l’a votée. Tout le monde a levé la main. Il y a même eu un banquet.
+- **Vadrille** : Je reste en haut, avec la corde et le pain noir. Remonte vite. Sinon je te renie, et je mange ta part.
 
 **2. Lire le mur des tours de garde**
 
@@ -127,6 +130,7 @@ Soignerude a un remède. Un vrai. Elle a de quoi préparer trois doses, et une v
 
 **4. Veiller jusqu’au matin** (Nuit)
 
+- *Récit* : Vadrille veille avec toi, sur la chaise d’à côté. À minuit, sa tête tombe sur ton épaule. « Je ne dors pas. Je réfléchis très fort. »
 - *Récit* : Vers quatre heures, la fièvre revient. Moins haute. Mais elle revient, chez tout le monde à la fois.
 - **Soignerude** : Évidemment. Je soigne la brûlure, et la main est toujours sur le poêle. Il faut trouver qui tient le poêle.
 
@@ -149,6 +153,7 @@ Cindre a les meilleures forges des huit cités, et n’achète plus un sac de ch
 **2. Entrer dans le Haut-Fourneau muet** (risque annoncé)
 
 - *Récit* : Pas un bruit. C’est pour cela qu’on l’appelle muet. De grands tuyaux s’enfoncent dans la peau du Titan, là où elle est la plus chaude.
+- **Vadrille** : Je n’aime pas quand c’est calme. Chez nous, quand tu es calme comme ça, c’est que tu as cassé quelque chose.
 
 **3. Écouter le contremaître Coulefonte**
 

@@ -286,7 +286,7 @@
       "journal": "main",
       "chapter": "ch5_rewritten_oath",
       "opens_week": 21,
-      "summary": "Derrière la porte, quelqu’un recopie les serments chaque nuit depuis six cents ans. Chaque nuit, il y manque un mot de plus.",
+      "summary": "Derrière la porte, quelqu’un recopie tous les serments du Greffe, chaque nuit, depuis six cents ans. Chaque nuit, quelque part dans ses pages, il manque un mot de plus.",
       "group_target": 3,
       "fallback": "Après deux chutes, Matinille entre avec toi. Les copies lues restent ouvertes.",
       "failure": "Une chute ramène à la porte. Le Greffier attend. Il a l’habitude.",
@@ -311,7 +311,7 @@
           "count": 3,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "L’an sept cent : « Attends. Tenir la porte. » Quatre mots. Cela ressemble à un ordre."},
-            {"id": "l02", "speaker": "narrator", "text": "L’an trois cent : « Attends. Nous descendrons tenir la porte. » Il manque « sœur ». Il manque « à son tour ». Le papier a été gratté avec douceur."},
+            {"id": "l02", "speaker": "narrator", "text": "L’an trois cent : « Attends. Nous descendrons tenir la porte. » Plus de « sœur ». Plus de « chacune à son tour ». Plus de « avec toi ». Le papier a été gratté avec douceur."},
             {"id": "l03", "speaker": "narrator", "text": "L’an un. Huit écritures différentes. Et, tout en bas, une neuvième, d’enfant : « Dépêchez-vous. »"}
           ]
         },
@@ -1333,7 +1333,8 @@
           "npc_id": "brune",
           "objective": "Passer sur Cindre",
           "dialogue": [
-            {"id": "l01", "speaker": "brune", "text": "Attention à la marche, il a un hoquet. … Voilà. Bienvenue. Ne touchez à rien de rouge. Tout est rouge."}
+            {"id": "l01", "speaker": "brune", "text": "Attention à la marche, il a un hoquet. … Voilà. Bienvenue. Ne touchez à rien de rouge. Tout est rouge."},
+            {"id": "l02", "speaker": "mahe", "text": "Deux secondes. … Voilà. J’ai touché. C’est chaud."}
           ]
         }
       ]

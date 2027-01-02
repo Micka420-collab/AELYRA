@@ -967,6 +967,7 @@
           "zone_id": "lauze_valley",
           "objective": "Descendre dans la vallée",
           "dialogue": [
+            {"id": "l03", "speaker": "narrator", "text": "Tu marches vite. À mi-pente, tu t’arrêtes pour attendre quelqu’un. Il n’y a personne derrière toi. Tu repars plus lentement, sans savoir pourquoi."},
             {"id": "l01", "speaker": "narrator", "text": "Une pancarte : « Lauze, 412 habitants ». Quelqu’un a barré 411 la semaine dernière."},
             {"id": "l02", "speaker": "narrator", "text": "Au pied du {titan}, des enfants ont pendu une balançoire à une écaille. Elle est juste à la bonne hauteur."}
           ]
@@ -1082,7 +1083,7 @@
           "objective": "Retourner le cadre posé contre le mur",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Une petite fille au front buté. Au dos, de la main de Scellérac : « Rémanelle, sept ans, refuse de sourire. »"},
-            {"id": "l02", "speaker": "narrator", "text": "Le premier cran de la chaîne date du lendemain du dernier trait. Treize crans plus tard, l’Ancre a pris son prix. Elle a commencé par le plus cher."}
+            {"id": "l02", "speaker": "narrator", "text": "Le premier cran de la chaîne date du lendemain du dernier trait. Au treizième, en une seule nuit, l’Ancre a pris son prix : treize noms. Elle a commencé par le plus cher."}
           ]
         },
         {
@@ -1146,7 +1147,7 @@
             {"id": "l01", "speaker": "kael", "text": "On garde cette ville à deux depuis dix ans. Je voudrais savoir lequel de vos treize crans était mon ami."},
             {"id": "l02", "speaker": "remonde", "text": "Je viens de Lauze. On a su, on a dansé, on a fait les malles. On aurait aimé choisir plus tôt.", "when": {"flag": ["lauze_told"]}},
             {"id": "l03", "speaker": "remonde", "text": "Je viens de Lauze. On nous a fait faire un bel exercice de départ. J’aimerais bien connaître le reste.", "when": {"flag": ["lauze_prepared"]}},
-            {"id": "l04", "speaker": "remonde", "text": "Je viens de Lauze. Vous parlez de nous depuis ce matin. Quelqu’un va-t-il me dire pourquoi ?", "when": {"flag": ["lauze_spared"]}},
+            {"id": "l04", "speaker": "remonde", "text": "Je viens de Lauze. Vous parlez de nous depuis ce matin, et personne ne me regarde en face. Quelqu’un va-t-il me le dire, à moi ?", "when": {"flag": ["lauze_spared"]}},
             {"id": "l05", "speaker": "narrator", "text": "Une femme lève la main, puis la baisse. Elle venait réclamer quelqu’un. Elle ne sait plus qui. Personne ne rit."}
           ]
         },

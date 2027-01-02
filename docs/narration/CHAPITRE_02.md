@@ -158,6 +158,7 @@ Lauze prépare un mariage. Quatre cent douze personnes, une fanfare, et, au-dess
 
 **1. Descendre dans la vallée**
 
+- *Récit* : Tu marches vite. À mi-pente, tu t’arrêtes pour attendre quelqu’un. Il n’y a personne derrière toi. Tu repars plus lentement, sans savoir pourquoi.
 - *Récit* : Une pancarte : « Lauze, 412 habitants ». Quelqu’un a barré 411 la semaine dernière.
 - *Récit* : Au pied du Titan, des enfants ont pendu une balançoire à une écaille. Elle est juste à la bonne hauteur.
 
@@ -208,7 +209,7 @@ La ville juge Scellérac sur le quai. Il n’a demandé qu’une chose : qu’un
 - **Seuillan** : On garde cette ville à deux depuis dix ans. Je voudrais savoir lequel de vos treize crans était mon ami.
 - **Dimancelle** *(après « Lui dire toute la vérité »)* : Je viens de Lauze. On a su, on a dansé, on a fait les malles. On aurait aimé choisir plus tôt.
 - **Dimancelle** *(après « Organiser un départ, sans dire pourquoi »)* : Je viens de Lauze. On nous a fait faire un bel exercice de départ. J’aimerais bien connaître le reste.
-- **Dimancelle** *(après « Les laisser danser, et chercher une autre solution »)* : Je viens de Lauze. Vous parlez de nous depuis ce matin. Quelqu’un va-t-il me dire pourquoi ?
+- **Dimancelle** *(après « Les laisser danser, et chercher une autre solution »)* : Je viens de Lauze. Vous parlez de nous depuis ce matin, et personne ne me regarde en face. Quelqu’un va-t-il me le dire, à moi ?
 - *Récit* : Une femme lève la main, puis la baisse. Elle venait réclamer quelqu’un. Elle ne sait plus qui. Personne ne rit.
 
 **3. Écouter Scellérac**
@@ -570,7 +571,7 @@ Perluise a trouvé une anomalie dans les comptes de la chancellerie : Scellérac
 **3. Retourner le cadre posé contre le mur**
 
 - *Récit* : Une petite fille au front buté. Au dos, de la main de Scellérac : « Rémanelle, sept ans, refuse de sourire. »
-- *Récit* : Le premier cran de la chaîne date du lendemain du dernier trait. Treize crans plus tard, l’Ancre a pris son prix. Elle a commencé par le plus cher.
+- *Récit* : Le premier cran de la chaîne date du lendemain du dernier trait. Au treizième, en une seule nuit, l’Ancre a pris son prix : treize noms. Elle a commencé par le plus cher.
 
 **4. Décider quoi faire du portrait**
 

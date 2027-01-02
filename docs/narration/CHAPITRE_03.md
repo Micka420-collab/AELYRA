@@ -40,6 +40,7 @@ Sermendois a invité une voix de chaque cité devant les sept sièges. Il conna�
 
 - *Récit* : Oréa, Ostrelle, Tessane, Cindre, Vesperine, Iléane, Aumelin. Cela fait un cercle. Et un trou, juste après Oréa.
 - *Récit* : Sous la table, sous la poussière, une dalle ronde. Les cités tournent autour de quelque chose, et ce quelque chose est en dessous.
+- **Sermendois** : C’est la Fracture. On m’a appris que notre ronde la contient. On ne m’a jamais dit ce qu’elle contient, elle.
 
 **5. Entendre ce que Sermendois a compris**
 
@@ -73,6 +74,7 @@ La tempête sera là dans une semaine. La ville ne votera pas les mains vides : 
 - *Récit* : Les pêcheurs rentrent les barques par les rues, sur l’épaule. On dirait une procession.
 - *Récit* : Seuillan cloue les volets du poste. Il en fait deux fois plus du côté droit, sans s’en rendre compte.
 - *Récit* : Ardoiselle fait réciter aux petits le chemin du refuge. En chanson, pour qu’ils le sachent même en pleurant.
+- *Récit* : Gîtelain monte deux couvertures dans ta chambre. Il en redescend une, s’arrête au milieu de l’escalier, et la remonte.
 
 **3. Choisir où tu seras utile**
 

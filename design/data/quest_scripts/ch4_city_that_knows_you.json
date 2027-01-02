@@ -850,7 +850,7 @@
           "npc_id": "tovan",
           "objective": "Comparer les deux clés de Gîtelain",
           "dialogue": [
-            {"id": "l03", "speaker": "narrator", "text": "Tu rentres à Oréa par le premier bateau. Vadrille reste au bord du canal, et dit seulement : « Va vérifier. Je ne bouge pas. »"},
+            {"id": "l03", "speaker": "narrator", "text": "Pas de dessert : les rues te laissent sortir. Tu rentres à Oréa par le premier bateau. Vadrille reste au bord du canal : « Va vérifier. Je ne bouge pas. »"},
             {"id": "l01", "speaker": "tovan", "text": "J’avais préparé deux clés. J’ai cru à une erreur. Je n’en fais jamais, ça aurait dû me mettre la puce à l’oreille."},
             {"id": "l02", "speaker": "narrator", "text": "Les deux clés viennent du même morceau de métal, coupé d’un trait. Elles ont le même défaut, au même endroit."}
           ]
@@ -1347,7 +1347,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "La toise, sur le mur. Huit années de traits, aucun nom. Le dernier arrive à ton coude."},
             {"id": "l02", "speaker": "narrator", "text": "Une boîte de dessins, rangée trop haut. Des villes sous la mer, datées d’avant son départ. On l’appelait déjà."},
-            {"id": "l03", "speaker": "narrator", "text": "Une étiquette à coudre, jamais posée. Huit lettres. Le fil est encore dans l’aiguille."}
+            {"id": "l03", "speaker": "narrator", "text": "Une autre étiquette à coudre, jamais posée. Huit lettres. Le fil est encore dans l’aiguille."}
           ]
         },
         {

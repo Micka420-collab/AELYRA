@@ -123,7 +123,7 @@ Vadrille dit que vous vous connaissez depuis toujours. Tu n’as que sa parole, 
 
 **3. Comparer les deux clés de Gîtelain**
 
-- *Récit* : Tu rentres à Oréa par le premier bateau. Vadrille reste au bord du canal, et dit seulement : « Va vérifier. Je ne bouge pas. »
+- *Récit* : Pas de dessert : les rues te laissent sortir. Tu rentres à Oréa par le premier bateau. Vadrille reste au bord du canal : « Va vérifier. Je ne bouge pas. »
 - **Gîtelain** : J’avais préparé deux clés. J’ai cru à une erreur. Je n’en fais jamais, ça aurait dû me mettre la puce à l’oreille.
 - *Récit* : Les deux clés viennent du même morceau de métal, coupé d’un trait. Elles ont le même défaut, au même endroit.
 
@@ -622,7 +622,7 @@ Ardoiselle compte sa classe chaque matin. Elle trouve toujours un enfant de trop
 
 - *Récit* : La toise, sur le mur. Huit années de traits, aucun nom. Le dernier arrive à ton coude.
 - *Récit* : Une boîte de dessins, rangée trop haut. Des villes sous la mer, datées d’avant son départ. On l’appelait déjà.
-- *Récit* : Une étiquette à coudre, jamais posée. Huit lettres. Le fil est encore dans l’aiguille.
+- *Récit* : Une autre étiquette à coudre, jamais posée. Huit lettres. Le fil est encore dans l’aiguille.
 
 **3. L’aider à franchir le dernier pas**
 

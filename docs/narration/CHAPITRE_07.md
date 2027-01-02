@@ -115,6 +115,7 @@ Halmyre attend sous ses lampes depuis huit cents ans. Les rues sont lavées, les
 - *Récit* *(après « Un bocal de pluie »)* : Tu ouvres ton bocal de pluie. On fait la queue pour en recevoir une goutte sur la main. Un vieil homme la garde jusqu’au soir.
 - *Récit* *(après « La liste des volontaires »)* : Tu tends la liste des volontaires. On la lit sous chaque lampe, à voix haute. Après chaque nom, toute la rue répète, pour le retenir.
 - *Récit* *(après « Une chaise »)* : Tu portes toujours ta chaise. Personne ne rit. Un vieil homme te montre le couloir de la porte : « C’est pour elle ? Il était temps. »
+- *Récit* *(après « Les rapporter à leurs destinataires »)* : Renversine t’avait confié la dernière lettre, « à la dame du fond ». Une voisine reconnaît l’écriture : « C’est le petit. Pour Bercelaine. Donne, je la lui monte. »
 
 **3. Saluer la huitième**
 
@@ -218,7 +219,7 @@ Cette nuit, pour la première fois, toute une ville tiendra la porte pour qu’u
 
 - **Seuillan** : Consigne une : on reste debout. Consigne deux : on reste à deux. Consigne trois… quelqu’un a mangé la trois.
 - **Seuillan** *(si « Tout le monde sait »)* : Mille onze volontaires, et pas un de moins ce matin. La trompette demande si elle peut jouer. J’ai dit : une note. Une seule.
-- **Seuillan** *(si « Le tiroir fermé »)* : On n’a rien affiché. La phrase est toujours sous clé. Et trois cents personnes sont sur le quai, par hasard, avec une lampe et un casse-croûte.
+- **Seuillan** *(si « Le tiroir fermé »)* : On n’a rien affiché. Officiellement, la phrase est toujours sous clé. Et trois cents personnes sont sur le quai, par hasard, avec une lampe et un casse-croûte.
 - **Seuillan** *(si « La réponse envoyée »)* : En bas, ils ont réservé nos places avec des petits cartons. Ils ont écrit « Seuillan » avec trois fautes. Je le garde.
 - **Seuillan** *(si « La phrase volée »)* : Les douze dockers du marché sont là. Ils veulent toujours « suer » avec nous. Je leur ai réexpliqué. Ils m’ont dit : « Et alors ? »
 - **Seuillan** *(après « Les plus âgés. Ils savent attendre. »)* : Les anciens d’abord, c’était ton idée. La dame au piolet a déjà fait le trajet deux fois. Elle dit qu’elle repérait.
@@ -232,7 +233,8 @@ Cette nuit, pour la première fois, toute une ville tiendra la porte pour qu’u
 
 **2. Retrouver Vadrille en haut de l’échelle**
 
-- **Vadrille** : La huitième épingle. Tu te rappelles, plantée au milieu de la mer, au hasard ? On avait visé juste. On ne savait même pas ce qu’on visait.
+- **Vadrille** *(après « Pardon d’avoir commencé sans toi. » ou après « Alors choisis la prochaine épingle. »)* : La huitième épingle. Tu te rappelles, plantée au milieu de la mer, au hasard ? On avait visé juste. On ne savait même pas ce qu’on visait.
+- **Vadrille** *(sauf après « Pardon d’avoir commencé sans toi. » ou après « Alors choisis la prochaine épingle. »)* : On avait une carte, toi et moi. Huit épingles pour sept villes. La huitième, plantée en pleine mer, au hasard. C’est là qu’on descend ce soir. On avait visé juste.
 - **Vadrille** *(après « Pardon d’avoir commencé sans toi. »)* : Tu m’avais demandé pardon d’avoir commencé sans moi. Celle-là, on y va ensemble. Donne ta main. L’autre, tu l’as pleine de tartines.
 - **Vadrille** *(après « Alors choisis la prochaine épingle. »)* : Tu m’avais laissé choisir la prochaine épingle. J’ai dit Cindre. J’aurais pu dire une plage. La prochaine, c’est toi qui la choisis. Moi, je tousse encore.
 
@@ -415,7 +417,7 @@ Cindre s’est couchée. La ville est presque vide, et elle penche. Enclumine es
 
 ### Deux toises
 
-Avant de revenir par la mer, Ricochel a passé le début de l’hiver à Halmyre, chez une dame qui lui donnait la plus grosse part. Il veut la présenter à sa mère. Ardoiselle a mis son manteau à l’envers.
+Avant de revenir par la mer, Ricochel a passé deux semaines à Halmyre, au début de l’hiver, chez une dame qui lui donnait la plus grosse part. Il veut la présenter à sa mère. Ardoiselle a mis son manteau à l’envers.
 
 - **Donnée par** : Ardoiselle, Halmyre, dès la semaine 36
 - **Conditions** : niveau 17, quête précédente : Vous êtes la relève ?, Un enfant de trop
@@ -434,6 +436,7 @@ Avant de revenir par la mer, Ricochel a passé le début de l’hiver à Halmyre
 - *Récit* : Au mur, une toise. Un seul trait, une date d’hiver. Au-dessus, on a laissé de la place pour les suivants.
 - *Récit* : Deux bols, deux crochets. Sur le deuxième, un bonnet d’enfant, lavé, repassé, raccommodé. Personne ne l’a rangé.
 - *Récit* : Ardoiselle regarde tout. Elle repasse du doigt le bord du petit bol. Il n’est pas ébréché. On en a pris soin.
+- *Récit* *(après « Les rapporter à leurs destinataires »)* : Sur la table, une lettre repêchée aux Vannes-Basses, dépliée : « à la dame du fond ». Dedans : « Je reviens. J’amène maman. Garde ma part. » Ricochel regarde ses pieds.
 
 **3. Rester à la porte pendant qu’elles se parlent**
 

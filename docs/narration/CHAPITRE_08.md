@@ -17,11 +17,12 @@ Dans le ciel d’Oréa, huit étoiles ne se lèvent pas, ne se couchent pas et n
 - **Récompenses** : 86 or, Éclat d’Écho, Fil de Mémoire
 - **Secours** : Désastride observe toutes les nuits. Le ciel se rallume une deuxième fois pour qui arrive après.
 - **En cas d’échec** : Une chute ramène à l’Observatoire. Les balises rallumées le restent.
-- **Le journal se réécrit ensuite** : Les étoiles mortes sont huit balises, une par cité. Elles servaient à se retrouver dans le noir, et à se dire bonsoir. Sept se sont rallumées. Celle d’Oréa résiste.
+- **Le journal se réécrit ensuite** : Les étoiles mortes sont huit balises, une par cité. Elles servaient à se retrouver dans le noir, et à se dire bonsoir. Ce soir-là, sept se sont rallumées. Celle d’Oréa a résisté.
 
 **1. Retrouver Désastride à sa lunette**
 
 - **Désastride** : Huit étoiles immobiles et éteintes. J’ai écrit onze livres dessus. Onze. Et depuis ce matin, je sais qu’ils sont tous faux.
+- **Désastride** : Immobiles, tant qu’on marchait du même pas. Depuis l’arrêt, quatre d’entre elles tournent. J’ai noté : « dérive de la lunette ». C’était nous, la dérive.
 - **Désastride** *(après « À Désastride, pour sa lunette »)* : J’avais monté ta vitre de Cindre sur ma lunette. La bulle fait voir un peu à côté. Et à côté, c’est évident : ce sont des lampes.
 - **Désastride** *(après « Devant la porte »)* : Tu as tenu la première garde, devant la porte. Alors tu sais ce que vaut une petite lumière, vers trois heures du matin.
 - **Désastride** *(après « Sur le quai, à ne laisser aucune place vide »)* : Tu as tenu la liste toute une nuit, pour qu’il n’y ait pas de trou. J’ai une liste, moi aussi. Huit lignes. Que des trous.
@@ -101,7 +102,7 @@ Chaque fois qu’on allume la balise d’Oréa, quelque chose la souffle. Dans l
 
 **6. Attendre la première réponse** (Nuit)
 
-- *Récit* : Une heure de noir. Puis Vesperine, la dernière du cercle, répond la première. Un éclat long, deux brefs. Désastride cherche dans le vieux cahier.
+- *Récit* : Une heure de noir. Puis Vesperine, qui ferme la marche, répond la première. Un éclat long, deux brefs. Désastride cherche dans le vieux cahier.
 - **Désastride** : C’est « bonsoir ». … C’est tout. C’est juste « bonsoir ».
 
 ### Huit chaises
@@ -304,6 +305,7 @@ Depuis qu’on parle à la neuvième lumière, la belle voix ne dort plus. Elle 
 - *Récit* : La fente se resserre, jusqu’à n’être plus qu’un trait. Au bout du couloir, il y a une deuxième porte. Fermée. De la lumière passe dessous.
 - *Récit* : Un coup, tout petit, à hauteur d’enfant. Et des souffles, derrière, beaucoup de souffles. Des gens poussent sur cette porte, pour qu’elle ne s’ouvre pas.
 - **Marésonée** : Ils la tiennent. Comme nous. Depuis aussi longtemps que nous. … Contre nous.
+- **La Dernière Veilleuse** : Les grands poussent. Et tout en bas, on frappe quand même, un petit coup. Soixante et un ans que j’entends quelqu’un désobéir, et j’écrivais : « Rien à signaler. »
 - *Récit* : On ne force pas une porte derrière laquelle des gens ont peur. Mais le bois est vieux. On y perce un trou, tout juste assez large pour une lettre.
 
 ### La deuxième voile

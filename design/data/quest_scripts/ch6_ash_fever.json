@@ -45,7 +45,9 @@
           "count": 2,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Une cheminée penche. Dix personnes la retiennent, une main chacune, et finissent leurs courses de l’autre."},
-            {"id": "l02", "speaker": "narrator", "text": "Une averse de braises. On sort les parapluies de tôle. Il y en a un de trop. On te le tend, sans rien dire."}
+            {"id": "l02", "speaker": "narrator", "text": "Une averse de braises. On sort les parapluies de tôle. Il y en a un de trop. On te le tend, sans rien dire."},
+            {"id": "l03", "speaker": "mahe", "text": "Le pain est noir, il pleut des braises, et tout le monde me jure que ça va. On dirait toi quand tu as de la fièvre."},
+            {"id": "l04", "speaker": "mahe", "text": "Oui, c’est moi qui ai choisi Cindre. Non, je ne tousse pas. C’est la ville qui tousse. Moi, je l’accompagne.", "when": {"flag": ["trip_next"]}}
           ]
         },
         {
@@ -174,7 +176,8 @@
           "objective": "Descendre dans le puits avec Enclumine",
           "risk_notice": true,
           "dialogue": [
-            {"id": "l01", "speaker": "brune", "text": "Chez vous, l’Ancre était un secret. Chez nous, on l’a votée. Tout le monde a levé la main. Il y a même eu un banquet."}
+            {"id": "l01", "speaker": "brune", "text": "Chez vous, l’Ancre était un secret. Chez nous, on l’a votée. Tout le monde a levé la main. Il y a même eu un banquet."},
+            {"id": "l02", "speaker": "mahe", "text": "Je reste en haut, avec la corde et le pain noir. Remonte vite. Sinon je te renie, et je mange ta part."}
           ]
         },
         {
@@ -784,6 +787,7 @@
           "objective": "Veiller jusqu’au matin",
           "scene_moment": "Nuit",
           "dialogue": [
+            {"id": "l03", "speaker": "narrator", "text": "Vadrille veille avec toi, sur la chaise d’à côté. À minuit, sa tête tombe sur ton épaule. « Je ne dors pas. Je réfléchis très fort. »"},
             {"id": "l01", "speaker": "narrator", "text": "Vers quatre heures, la fièvre revient. Moins haute. Mais elle revient, chez tout le monde à la fois."},
             {"id": "l02", "speaker": "sela", "text": "Évidemment. Je soigne la brûlure, et la main est toujours sur le poêle. Il faut trouver qui tient le poêle."}
           ]
@@ -1113,7 +1117,8 @@
           "objective": "Entrer dans le Haut-Fourneau muet",
           "risk_notice": true,
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Pas un bruit. C’est pour cela qu’on l’appelle muet. De grands tuyaux s’enfoncent dans la peau du {titan}, là où elle est la plus chaude."}
+            {"id": "l01", "speaker": "narrator", "text": "Pas un bruit. C’est pour cela qu’on l’appelle muet. De grands tuyaux s’enfoncent dans la peau du {titan}, là où elle est la plus chaude."},
+            {"id": "l02", "speaker": "mahe", "text": "Je n’aime pas quand c’est calme. Chez nous, quand tu es calme comme ça, c’est que tu as cassé quelque chose."}
           ]
         },
         {

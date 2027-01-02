@@ -105,7 +105,7 @@ Ricochel a crié un mot à une petite qui allait traverser devant une charrette.
 
 ### Un mot par nuit
 
-Derrière la porte, quelqu’un recopie les serments chaque nuit depuis six cents ans. Chaque nuit, il y manque un mot de plus.
+Derrière la porte, quelqu’un recopie tous les serments du Greffe, chaque nuit, depuis six cents ans. Chaque nuit, quelque part dans ses pages, il manque un mot de plus.
 
 - **Donnée par** : Matinille Aubepile, Greffe des Serments, dès la semaine 21
 - **Conditions** : niveau 13, quête précédente : La porte qui veut tout
@@ -121,7 +121,7 @@ Derrière la porte, quelqu’un recopie les serments chaque nuit depuis six cent
 **2. Comparer trois copies du serment** (× 3)
 
 - *Récit* : L’an sept cent : « Attends. Tenir la porte. » Quatre mots. Cela ressemble à un ordre.
-- *Récit* : L’an trois cent : « Attends. Nous descendrons tenir la porte. » Il manque « sœur ». Il manque « à son tour ». Le papier a été gratté avec douceur.
+- *Récit* : L’an trois cent : « Attends. Nous descendrons tenir la porte. » Plus de « sœur ». Plus de « chacune à son tour ». Plus de « avec toi ». Le papier a été gratté avec douceur.
 - *Récit* : L’an un. Huit écritures différentes. Et, tout en bas, une neuvième, d’enfant : « Dépêchez-vous. »
 
 **3. Affronter le Greffier au milieu des ratures** (donjon `dg_oath_registry`)
@@ -275,6 +275,7 @@ Cindre s’arrête au Môle depuis toujours, sans rien demander. Cette nuit, ell
 **5. Passer sur Cindre**
 
 - **Enclumine** : Attention à la marche, il a un hoquet. … Voilà. Bienvenue. Ne touchez à rien de rouge. Tout est rouge.
+- **Vadrille** : Deux secondes. … Voilà. J’ai touché. C’est chaud.
 
 ## Quêtes secondaires
 

@@ -58,7 +58,8 @@
           "objective": "Remettre les sièges dans l’ordre de la marche",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Oréa, Ostrelle, Tessane, Cindre, Vesperine, Iléane, Aumelin. Cela fait un cercle. Et un trou, juste après Oréa."},
-            {"id": "l02", "speaker": "narrator", "text": "Sous la table, sous la poussière, une dalle ronde. Les cités tournent autour de quelque chose, et ce quelque chose est en dessous."}
+            {"id": "l02", "speaker": "narrator", "text": "Sous la table, sous la poussière, une dalle ronde. Les cités tournent autour de quelque chose, et ce quelque chose est en dessous."},
+            {"id": "l03", "speaker": "idran", "text": "C’est la Fracture. On m’a appris que notre ronde la contient. On ne m’a jamais dit ce qu’elle contient, elle."}
           ]
         },
         {
@@ -297,7 +298,8 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Les pêcheurs rentrent les barques par les rues, sur l’épaule. On dirait une procession."},
             {"id": "l02", "speaker": "narrator", "text": "Seuillan cloue les volets du poste. Il en fait deux fois plus du côté droit, sans s’en rendre compte."},
-            {"id": "l03", "speaker": "narrator", "text": "Ardoiselle fait réciter aux petits le chemin du refuge. En chanson, pour qu’ils le sachent même en pleurant."}
+            {"id": "l03", "speaker": "narrator", "text": "Ardoiselle fait réciter aux petits le chemin du refuge. En chanson, pour qu’ils le sachent même en pleurant."},
+            {"id": "l04", "speaker": "narrator", "text": "Gîtelain monte deux couvertures dans ta chambre. Il en redescend une, s’arrête au milieu de l’escalier, et la remonte."}
           ]
         },
         {
