@@ -21,7 +21,7 @@ Sans `--appliquer`, une commande montre ce qu'elle ferait et ne change rien. Rel
 ./aelyra_proxmox.py adopter ressources VMID --appliquer # à la place de creer, pour une Debian déjà là
 ./aelyra_proxmox.py preparer ressources --appliquer
 ./aelyra_proxmox.py connecter ressources --appliquer    # donne un lien Tailscale à ouvrir ; relancer après l'avoir accepté
-./aelyra_proxmox.py mot-de-passe --appliquer
+./aelyra_proxmox.py mot-de-passe --appliquer            # choisi et tapé par Micka, dans la console de Proxmox
 ./aelyra_proxmox.py parefeu --appliquer                 # puis, avant trois minutes : parefeu --confirmer --appliquer
 ./aelyra_proxmox.py sauvegardes --appliquer
 ./aelyra_proxmox.py essai-restauration ressources --appliquer
@@ -40,12 +40,21 @@ Une version qui ne répond pas est remplacée d'elle-même par la précédente. 
 
 `relier-voix ADRESSE_PUBLIQUE` donne sa clé au relais et ouvre le passage entre les deux machines. Leurs adresses internes doivent rester fixes : les réserver dans la box, ou les écrire dans `machines.json`. Sinon, relancer cette commande.
 
+## Sans Tailscale, depuis la maison
+
+Avec `"reseau_local": "192.0.2.0/24"` (le réseau de la maison) dans `machines.json`, rien ne passe par Tailscale et `connecter` ne sert plus. Relancer `preparer` sur chaque machine, puis `parefeu`.
+
+- La bibliothèque s'ouvre à ce seul réseau, sur `\\ADRESSE\aelyra-assets`, avec le compte `aelyra-publication` et son mot de passe. SMB3 chiffré reste obligatoire, et quatre barrages vérifient l'origine : Proxmox, la machine, systemd et Samba.
+- La page de surveillance se lit sur `\\ADRESSE\aelyra-etat\\index.html`.
+- La machine des ressources lit les mesures des autres sur le port 9100. Les autres ne peuvent rien lui demander.
+- Hors de la maison, rien ne répond : c'est voulu. Ne pas rediriger ces ports sur la box.
+
 ## Ce qui protège
 
 - L'outil ne touche qu'aux machines qui portent son étiquette. Une création interrompue garde l'étiquette `aelyra-en-cours`.
 - Aucune machine n'est supprimée sans une option qui le dit : `creer --effacer-ebauche`, `essai-restauration --effacer-copie`.
 - L'image Debian et la clé des paquets Tailscale sont comparées à leurs empreintes publiées.
-- Aucun port d'administration n'est ouvert : l'hyperviseur parle aux machines par l'agent QEMU. SSH ne répond que par Tailscale, et la politique fournie le ferme.
+- Aucun port d'administration n'est ouvert : l'hyperviseur parle aux machines par l'agent QEMU. SSH ne répond que par Tailscale, et la politique fournie le ferme. Sans Tailscale, SSH ne répond pas du tout.
 - Deux pare-feu, un dans chaque machine et un devant elle. Une machine compromise n'atteint ni la maison, ni l'hyperviseur, sauf pour les noms et l'heure. Elles vivent en IPv4 : aucune trame IPv6 n'en sort, car Proxmox 9.2 ne sait pas nommer l'IPv6 dans la liste des trames permises.
 - Le pare-feu général laisse les accès de l'hyperviseur ouverts et s'éteint seul après trois minutes sans confirmation. S'il devait réveiller les règles d'une autre machine, l'outil la nomme et refuse, sauf avec `--reveiller-les-autres`.
 - Les clés naissent dans la machine qui s'en sert. Aucune n'est affichée, écrite sur l'hyperviseur ou présente ici.
@@ -54,7 +63,7 @@ Une version qui ne répond pas est remplacée d'elle-même par la précédente. 
 
 ## Surveillance
 
-Chaque machine contrôle ses services, son disque et son pare-feu toutes les minutes. Prometheus, dans la machine des ressources, relit ces points par Tailscale et `surveillance/alertes.yml` les traduit en phrases. La page `https://aelyra-ressources.<réseau>.ts.net/etat/` les affiche. Personne n'est prévenu par message : il faut l'ouvrir, ou lancer `etat`.
+Chaque machine contrôle ses services, son disque et son pare-feu toutes les minutes. Prometheus, dans la machine des ressources, relit ces points, par Tailscale ou par le réseau de la maison, et `surveillance/alertes.yml` les traduit en phrases. La page `https://aelyra-ressources.<réseau>.ts.net/etat/` les affiche. Personne n'est prévenu par message : il faut l'ouvrir, ou lancer `etat`.
 
 ## Ce qui a été essayé, et ce qui ne l'a pas été
 

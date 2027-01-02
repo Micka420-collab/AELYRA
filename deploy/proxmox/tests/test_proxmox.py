@@ -267,7 +267,8 @@ class Outil(Base):
         for chemin, valeur in ((('stockage',), 'a;reboot'), (('pont',), '-x'), (('image',), 'http://cloud.debian.org/images/cloud/x.qcow2'),
                                (('image',), 'https://exemple.fr/x.qcow2'), (('machines', 'jeu', 'vmid'), 210), (('machines', 'jeu', 'vmid'), 12),
                                (('machines', 'jeu', 'ram_mo'), '4096'), (('machines', 'jeu', 'ip'), '192.0.2.4'), (('machines', 'jeu', 'ip'), '192.0.2.4/24'),
-                               (('ram_libre_min_mo',), 0), (('inconnu',), 1), (('machines', 'autre'), {})):
+                               (('ram_libre_min_mo',), 0), (('reseau_local',), '0.0.0.0/0'), (('reseau_local',), '192.0.2.7/24'), (('reseau_local',), '8.8.8.0/24'),
+                               (('reseau_local',), '10.0.0.0/8'), (('reseau_local',), 'fd00::/64'), (('reseau_local',), '192.0.2.0/24; reboot'), (('reseau_local',), 7), (('inconnu',), 1), (('machines', 'autre'), {})):
             r = json.loads(json.dumps(bon))
             cible = r
             for c in chemin[:-1]:
@@ -307,6 +308,34 @@ class Outil(Base):
         (self.racine / 'etc/pve/firewall/212.fw').write_text('[RULES]\nà moi\n')
         self.lance('parefeu', '--appliquer', code=2)
         self.assertIn('à moi', (self.racine / 'etc/pve/firewall/212.fw').read_text())
+
+    def test_reseau_local(self):
+        """Sans Tailscale : la bibliothèque s'ouvre à la maison, la surveillance passe entre nos machines, et rien d'autre."""
+        self.monte()
+        f = self.p.REGLAGES
+        r = json.loads(f.read_text())
+        del r['reseau_local']  # un fichier écrit avant cette clé reste lisible
+        f.write_text(json.dumps(r))
+        self.assertEqual(self.p.lire_reglages(f)['reseau_local'], '')
+        f.write_text(json.dumps({**r, 'reseau_local': '192.0.2.0/24'}))
+        self.lance('parefeu', '--appliquer')
+        res, jeu, voix = ((self.racine / f'etc/pve/firewall/{v}.fw').read_text().splitlines() for v in ('210', '211', '212'))
+        def entrees(t):
+            return [l.removesuffix(' -log nolog') for l in t if l.startswith('IN ')]
+        def voisines(t):
+            return [l.removesuffix(' -log nolog') for l in t if l.startswith('OUT ACCEPT -dest 192.0.2.')]
+        self.assertEqual(entrees(res), ['IN ACCEPT -source 192.0.2.0/24 -p tcp -dport 445'])
+        self.assertEqual(voisines(res), [f'OUT ACCEPT -dest 192.0.2.{v} -p tcp -dport 9100' for v in (211, 212)])
+        self.assertEqual(entrees(jeu), ['IN ACCEPT -source 192.0.2.212 -p tcp -dport 7102', 'IN ACCEPT -source 192.0.2.210 -p tcp -dport 9100'])
+        self.assertEqual(entrees(voix), ['IN ACCEPT -p udp -dport 7100', 'IN ACCEPT -source 192.0.2.210 -p tcp -dport 9100'])
+        for t in (jeu, voix):
+            self.assertFalse([l for l in voisines(t) if '.210' in l])  # une machine exposée ne remonte pas vers la bibliothèque
+        (self.d / 'invites.txt').unlink(missing_ok=True)
+        self.lance('preparer', 'ressources', '--appliquer')
+        lu = (self.d / 'invites.txt').read_text()
+        for option in ('--reseau-local=192.0.2.0/24', '--voisin=jeu:192.0.2.211', '--voisin=voix:192.0.2.212'):
+            self.assertIn(option, lu)
+        self.assertIn('sans Tailscale', self.lance('connecter', 'ressources', code=2))
 
     def test_parefeu_a_l_essai(self):
         self.monte()
@@ -552,7 +581,7 @@ class Outil(Base):
 class Fichiers(unittest.TestCase):
     def test_rien_de_prive(self):
         """Ni clé, ni adresse de la maison, ni jeton dans ce dossier public."""
-        permises = {'10.0.0.0', '172.16.0.0', '192.168.0.0', '169.254.0.0', '100.64.0.0', '127.0.0.1', '0.0.0.0', '10.0.0.12'}
+        permises = {'10.0.0.0', '172.16.0.0', '192.168.0.0', '169.254.0.0', '100.64.0.0', '127.0.0.1', '0.0.0.0', '10.0.0.12', '8.8.8.0'}
         for f in PROXMOX.rglob('*'):
             if f.is_file() and '__pycache__' not in f.parts and f != Path(__file__):
                 t = f.read_text('utf-8')
@@ -567,6 +596,33 @@ class Fichiers(unittest.TestCase):
         for f in PROXMOX.rglob('*'):
             if f.is_file() and f.read_bytes().startswith(b'#!') and f.suffix != '.nft':
                 self.assertTrue(f.stat().st_mode & stat.S_IXUSR, f.name)
+
+    def simule(self, role, *options, code=0):
+        r = subprocess.run(['bash', '-x', PROXMOX / 'invites/preparer.sh', role, *options], capture_output=True, text=True, env={**os.environ, 'AELYRA_SIMULATION': '1'})
+        self.assertEqual(r.returncode, code, r.stderr[-800:])
+        return r.stdout, r.stderr
+
+    def test_invite_reseau_local(self):
+        """Ce que la machine écrirait : on relit le vrai texte des fichiers dans la trace du script."""
+        maison = '--reseau-local=192.0.2.0/24'
+        dit, res = self.simule('ressources', maison, '--voisin=jeu:192.0.2.11')
+        regles = re.search(r'table inet aelyra.*?\n  \}\n\}', res, re.S)[0]
+        self.assertIn('ip saddr 192.0.2.0/24 tcp dport 445 accept', regles)
+        self.assertNotIn('tailscale0', regles)
+        self.assertNotIn('41641', regles)
+        self.assertNotIn('install -yq --no-install-recommends tailscale', dit)
+        cibles = res[res.index('scrape_configs'):]
+        self.assertIn("'192.0.2.11:9100'", cibles)
+        self.assertNotIn("['aelyra-voix:9100']", cibles)
+        _, jeu = self.simule('jeu', maison, '--voisin=ressources:192.0.2.10')
+        self.assertIn('ip saddr 192.0.2.10 tcp dport 9100 accept', jeu)
+        self.assertNotIn('dport 445 accept', jeu)
+        dit, avant = self.simule('ressources')
+        self.assertIn('iifname "tailscale0" tcp dport { 443, 445 } accept', avant)
+        self.assertIn('no-install-recommends tailscale', dit)
+        for faux in ('--reseau-local=0.0.0.0/0', '--reseau-local=10.0.0.0/8', '--reseau-local=', '--voisin=jeu:x;y', '--voisin=box:192.0.2.1'):
+            with self.subTest(faux):
+                self.simule('ressources', faux, code=2)
 
     def test_ports_accordes(self):
         """Le même port des deux côtés : pare-feu de Proxmox, pare-feu de la machine, réglages, contrôles."""
