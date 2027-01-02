@@ -4,7 +4,8 @@ Les boîtes de toutes les pièces posées sont coupées en tranches ; un personn
 du ponton à chaque chose utile, porte ouverte, et deux meubles ne doivent pas s'enfoncer l'un dans l'autre."""
 import sys
 from collections import deque
-from math import radians
+from heapq import heappop, heappush
+from math import hypot, radians
 
 import numpy as np
 
@@ -19,6 +20,10 @@ X0, Y0, X1, Y1 = -6.2, -3.2, 6.2, 9.2
 PORTES = {("Chaudron", "Foyer"), ("Lutrin", "Journal")}                     # posés l'un dans l'autre exprès
 BUTS = {"foyer": (-1.86, 6.05), "table": (2.35, 1.62), "lit": (2.45, 6.45), "bibliotheque": (3.95, 2.66), "tableau": (4.1, 4.42), "etagere": (4.1, 1.25),
         "buffet": (.86, 6.55), "lutrin": (-2.3, 2.0), "vitrine": (-1.74, 1.05), "poele": (-2.20, 1.78), "trophee": (-4.20, 1.05), "escalier": None, "coffre": (3.22, 1.35)}
+
+# Ce que le héros va voir à pied dans Unreal (`seance.py etape marche`), dans cet ordre.
+NID = (1.2, 5.4)                                                            # le coin à soi, à l'étage
+VISITE = ("table", "bibliotheque", "lit", "buffet", "foyer", "lutrin", "etage")
 
 
 def boites(poses=None, groupes=("Bati", "Mezzanine", "Vie", "Jardin", "Exemple", "ExempleEtage", "Lierre"), ouverture=-96):
@@ -116,6 +121,72 @@ def atteint(liste, depart=(0., -2.6)):
             vu.add((p, q, s // 20))
             file.append((p, q, s))
     return x, y, hauteur
+
+
+def parcours(liste, depart=(0., -2.2)):
+    """Le chemin à pied d'un but de VISITE au suivant : [(nom, [[x, y], …])], en lignes droites où l'on tient debout tout du long.
+
+    Raser un meuble coûte quatre fois un pas au large : le héros ne serre les murs que là où il n'a pas le choix, dans l'escalier."""
+    x, y, H = atteint(liste)
+    lieu = lambda p: (int(np.argmin(abs(x - p[0]))), int(np.argmin(abs(y - p[1]))))
+    cout = np.stack([np.where(recule(np.isfinite(H[..., n])), 1, 4) for n in (0, 1)], -1)
+    libre = np.where(np.isfinite(H), H, 99.)
+    passe = lambda de, a: abs(libre[a] - libre[de]) < MARCHE + .06
+
+    def droit(chemin):
+        """Peut-on aller du premier au dernier point du chemin sans tourner, sans raser plus de meubles que lui ?"""
+        p, q = chemin[0], chemin[-1]
+        ici, serre, pas = p, 0, max(abs(q[0] - p[0]), abs(q[1] - p[1]))
+        for k in np.linspace(0, 1, 2 * pas + 1)[1:]:
+            i, j = (int(round(a + (b - a) * k)) for a, b in zip(p[:2], q[:2]))
+            la = min(((i, j, 0), (i, j, 1)), key=lambda c: abs(libre[c] - libre[ici]))
+            if not passe(ici, la):
+                return False
+            serre += (cout[la] > 1) * .5
+            ici = la
+        return ici == q and serre <= sum(cout[c] > 1 for c in chemin)
+    ici, out = (*lieu(depart), 0), []
+    for nom in VISITE:
+        bx, by = NID if nom == "etage" else BUTS[nom]
+        fini = lambda c: c[2] == int(nom == "etage") and hypot(x[c[0]] - bx, y[c[1]] - by) < .30
+        file, pere, prix, but = [(0, ici)], {ici: None}, {ici: 0}, None
+        while file:
+            d, c = heappop(file)
+            if d > prix[c]:
+                continue
+            if fini(c):
+                but = c
+                break
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                for n in (0, 1):
+                    v = c[0] + a, c[1] + b, n
+                    if passe(c, v) and d + cout[v] < prix.get(v, 1e9):
+                        prix[v], pere[v] = d + int(cout[v]), c
+                        heappush(file, (prix[v], v))
+        if but is None:
+            out.append((nom, []))
+            continue
+        chemin = [but]
+        while pere[chemin[-1]] is not None:
+            chemin.append(pere[chemin[-1]])
+        chemin = chemin[::-1]
+        points, k = [], 0
+        while k < len(chemin) - 1:                                              # on tend la corde : le plus loin qu'on voie en ligne droite
+            k = next(q for q in range(len(chemin) - 1, k, -1) if q == k + 1 or droit(chemin[k:q + 1]))
+            points.append([round(float(x[chemin[k][0]]), 2), round(float(y[chemin[k][1]]), 2)])
+        out.append((nom, points))
+        ici = but
+    return out
+
+
+def recule(libre):
+    """Les cases dont les quatre voisines sont libres aussi."""
+    o = libre.copy()
+    o[1:] &= libre[:-1]
+    o[:-1] &= libre[1:]
+    o[:, 1:] &= libre[:, :-1]
+    o[:, :-1] &= libre[:, 1:]
+    return o
 
 
 def chocs(liste, jeu=.03):
