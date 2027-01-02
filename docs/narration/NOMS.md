@@ -6,13 +6,15 @@ Chaque nom est inventé pour AELYRA. Un nom trouvé ailleurs est écarté, même
 
 Ce livret sert à la traduction, qui doit refaire chaque jeu de mots dans sa langue. Il dévoile tout.
 
-## Les trois héros
+## Les trois que l’on suit
+
+On ne les joue pas. La voie du joueur dit lequel des trois tient sa corde ; les clés `Kwang`, `Yin` et `Voyageur` restent dans le code.
 
 | Nom | Remplace | Qui | Ce qu’on y entend |
 |---|---|---|---|
-| **Toumandre** | Kwang | Gardien de la foudre | « Toum » veut dire « frapper » dans la langue ancienne, et l’on y entend « entendre ». Il frappe à l’épée, et l’on frappe sous sa ville. |
-| **Voltebrise** | Yin | Danseuse du vent | Une volte et la brise : le vent se retourne et rapporte la voix qu’on faisait taire. |
-| **Arpemonde** | Voyageur | Éclaireur des marées | Arpenter et le monde : ce monde se mesure encore à pied. |
+| **Toumandre** | Kwang | garde de l’Ordre de la Foudre, tient la corde de qui suit la foudre | « Toum » veut dire « frapper » dans la langue ancienne, et l’on y entend « entendre ». Il frappe à l’épée, et l’on frappe sous sa ville. |
+| **Voltebrise** | Yin | danseuse du vent, tient la corde de qui suit le vent | Une volte et la brise : le vent se retourne et rapporte la voix qu’on faisait taire. |
+| **Arpemonde** | Voyageur | éclaireur des marées, tient la corde de qui suit la mer | Arpenter et le monde : ce monde se mesure encore à pied. |
 
 ## Les habitants
 

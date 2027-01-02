@@ -11,7 +11,7 @@
       "min_level": 1,
       "group_min": 1,
       "kind": "interact",
-      "objective": "Activer le coffre puis choisir une voie.",
+      "objective": "Ouvrir ton coffre, puis dire à Gîtelain d’où tu viens.",
       "reward_items": [
         "molt_canteen"
       ],
@@ -40,7 +40,7 @@
       "min_level": 1,
       "group_min": 1,
       "kind": "survey",
-      "objective": "Observer deux repères de migration.",
+      "objective": "Suivre des bornes qui ont bougé dans la nuit, et corriger la carte de Nordévie.",
       "reward_items": [
         "field_ration"
       ],
@@ -65,7 +65,7 @@
       "min_level": 1,
       "group_min": 1,
       "kind": "craft",
-      "objective": "Fabriquer une trousse de suture.",
+      "objective": "Tenir l’autre bout du fil, et coudre trois points dans un mur.",
       "reward_items": [
         "living_fiber"
       ],
@@ -90,7 +90,7 @@
       "min_level": 1,
       "group_min": 1,
       "kind": "defend",
-      "objective": "Réussir un exercice de défense sans PvP.",
+      "objective": "Rester devant une porte pendant trois assauts.",
       "reward_items": [
         "clean_water"
       ],
@@ -143,7 +143,7 @@
       "min_level": 2,
       "group_min": 1,
       "kind": "investigate",
-      "objective": "Suivre des traces de noms et revenir au refuge.",
+      "objective": "Suivre les noms qui s’enfuient, et voir vers où ils descendent.",
       "reward_items": [
         "memory_thread"
       ],
@@ -168,7 +168,7 @@
       "min_level": 2,
       "group_min": 1,
       "kind": "care",
-      "objective": "Observer la créature puis apporter des ressources sans l'attaquer.",
+      "objective": "Comprendre pourquoi un Sylvarque s’est couché, et l’aider sans le brusquer.",
       "reward_items": [
         "amber_sap"
       ],
@@ -196,7 +196,7 @@
       "min_level": 1,
       "group_min": 1,
       "kind": "craft",
-      "objective": "Tester réparation et dépôt en coffre.",
+      "objective": "Casser une lame exprès, puis réparer une pièce de ton équipement.",
       "reward_items": [
         "repair_kit"
       ],
@@ -221,7 +221,7 @@
       "min_level": 1,
       "group_min": 1,
       "kind": "housing",
-      "objective": "Visiter une maison de démonstration et définir ses permissions.",
+      "objective": "Visiter un logement vide, et y allumer la première lampe.",
       "reward_items": [
         "seed_lamp"
       ],
@@ -246,7 +246,7 @@
       "min_level": 4,
       "group_min": 1,
       "kind": "collect",
-      "objective": "Rassembler des sels fictifs et revenir en zone sûre.",
+      "objective": "Remonter la cendre jusqu’à sa source, et en tirer un antidote.",
       "reward_items": [
         "ash_antidote"
       ],
@@ -271,7 +271,7 @@
       "min_level": 5,
       "group_min": 1,
       "kind": "dungeon",
-      "objective": "Résoudre les trois indices, puis affronter une version solo ou duo.",
+      "objective": "Passer trois portes, dont une sans serrure, et écouter ce qu’une table a retenu.",
       "reward_items": [
         "echo_shard"
       ],
@@ -296,7 +296,7 @@
       "min_level": 5,
       "group_min": 1,
       "kind": "dialogue",
-      "objective": "Décider de révéler le secret ou chercher un compromis.",
+      "objective": "Entendre le chancelier jusqu’au bout, puis lui répondre.",
       "reward_items": [],
       "reward_gold": 35,
       "choices": [
@@ -322,7 +322,7 @@
       "min_level": 6,
       "group_min": 1,
       "kind": "ritual",
-      "objective": "Réunir les témoignages; repli narratif disponible.",
+      "objective": "Faire parler les envoyés des autres cités devant les sept sièges.",
       "reward_items": [
         "memory_thread"
       ],
@@ -347,7 +347,7 @@
       "min_level": 20,
       "group_min": 4,
       "kind": "raid",
-      "objective": "Coordonner quatre joueurs minimum, avec six visés; prestige optionnel.",
+      "objective": "Approcher à plusieurs ce qui garde tous les visages perdus, et lui rendre des noms.",
       "reward_items": [
         "rebirth_seal"
       ],
@@ -372,7 +372,7 @@
       "min_level": 6,
       "group_min": 1,
       "kind": "story",
-      "objective": "Assister à la migration via une chronique ou un événement actif.",
+      "objective": "Sortir le matin d’après, et sentir le premier pas.",
       "reward_items": [],
       "reward_gold": 50,
       "choices": [],
@@ -395,7 +395,7 @@
       "min_level": 10,
       "group_min": 1,
       "kind": "investigate",
-      "objective": "Restituer les archives de trois foyers.",
+      "objective": "Retrouver trois pages d’arrivées, et décider du sort de leur registre.",
       "reward_items": [
         "memory_thread"
       ],
@@ -423,7 +423,7 @@
       "min_level": 10,
       "group_min": 1,
       "kind": "community",
-      "objective": "Distribuer des remèdes fictifs dans un événement borné.",
+      "objective": "Préparer trois marmites de remède, et les porter de porte en porte.",
       "reward_items": [
         "ash_antidote"
       ],
@@ -477,7 +477,7 @@
       "min_level": 20,
       "group_min": 4,
       "kind": "legendary",
-      "objective": "Résoudre une chaîne de secrets et faire valider l'attribution unique du Cœur.",
+      "objective": "Suivre une trace sans nom jusqu’à une chose dont il n’existe qu’un seul exemplaire.",
       "reward_items": [],
       "reward_gold": 0,
       "choices": [],
@@ -587,7 +587,7 @@
       "min_level": 2,
       "group_min": 1,
       "kind": "story",
-      "objective": "Découvrir ce que ta voie t’a caché et le confronter aux deux autres.",
+      "objective": "Découvrir ce que l’on cache à qui tient ta corde, et le confronter aux deux autres versions.",
       "reward_items": [
         "memory_thread"
       ],
@@ -2241,7 +2241,7 @@
       "min_level": 12,
       "group_min": 1,
       "kind": "side",
-      "objective": "Lire le journal de ton ancêtre et choisir quoi écrire sur la page arrachée.",
+      "objective": "Lire le journal d’Enjamonde et choisir quoi écrire sur la page arrachée.",
       "reward_items": [
         "memory_thread"
       ],
@@ -3482,7 +3482,7 @@
       "min_level": 17,
       "group_min": 1,
       "kind": "side",
-      "objective": "Accompagner Ricochel et Ardoiselle chez la dame qui l’a gardé tout un hiver.",
+      "objective": "Accompagner Ricochel et Ardoiselle chez la dame qui l’a gardé au fond de l’eau.",
       "reward_items": [
         "living_fiber",
         "amber_sap"

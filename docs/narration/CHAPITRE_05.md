@@ -292,6 +292,7 @@ Faufiline coud ses voiles au bord de l’eau, à côté d’une place vide. Elle
 **1. S’asseoir à côté de Faufiline**
 
 - **Faufiline** : Pas là, s’il vous plaît. … Pardon. C’est idiot. Il n’y a personne. Il n’y a jamais eu personne. Mais pas là.
+- **Faufiline** : Le soir de la fête, un violon s’est arrêté au milieu d’une note. Depuis, j’attends la suite. C’est idiot, ça aussi.
 
 **2. Chercher à qui appartient la place** (× 3)
 
@@ -317,6 +318,7 @@ Faufiline coud ses voiles au bord de l’eau, à côté d’une place vide. Elle
 - *Récit* *(après « Avancer toutes les horloges de la ville d’une heure »)* : Il arrive à midi moins cinq. Faufiline lève les yeux vers la cloche, puis vers lui. « Vous êtes à l’heure. Ce n’est pas normal. »
 - *Récit* *(après « Faire la route à pied, à son allure »)* : Il arrive à midi et demi, la chemise de travers. Faufiline a déjà le bras levé pour donner le pain aux mouettes.
 - *Récit* : « C’est libre ? » demande-t-il. « Non », dit-elle. Puis elle regarde ses mains, pleines de copeaux. « … Si. Je crois que c’est la tienne. »
+- *Récit* : Le soir, à la Treizième Chope, il décroche le violon que tout le port empruntait. Il reprend au milieu de la note.
 
 ### Une lampe tous les vingt pas
 

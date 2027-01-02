@@ -24,6 +24,8 @@ enum class St { Slow, Root, Stun, Bleed, Rot, Burn, Weaken, Vulnerable, Fracture
 enum class On { Hit, Self, Ally, Target, Follow };
 enum class Role { Player, Creature, Summon };
 
+constexpr double kLeap = .25;  // durée d'un bond, en secondes
+
 struct Effect {
     Fx type = Fx::Status;
     St status = St::None;
@@ -264,6 +266,8 @@ public:
     std::function<bool(int, int)> friends;
     bool hurts(const Unit& a, const Unit& b);
     bool friendly(const Unit& a, const Unit& b);
+    // Ce coup, parti maintenant dans cette direction, toucherait-il quelqu'un ? `slack` élargit sa zone : la cible peut encore approcher.
+    bool would_touch(Unit& u, const Ability& ab, double dx, double dy, double slack = 0);
 
 private:
     bool clear(double x, double y, const Unit& a, const Unit& b) const { return !reaches || reaches(x, y, a, b); }

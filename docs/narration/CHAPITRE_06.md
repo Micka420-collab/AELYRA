@@ -611,10 +611,10 @@ Dans le Haut-Fourneau éteint, quelque chose remue encore. C’est un agneau des
 
 ### À qui me remplacera
 
-Le Greffe a rendu à l’Ordre de la Foudre une lettre de huit cents ans, jamais ouverte. Sur l’enveloppe, de la main de la fondatrice : « À qui me remplacera. »
+Le Greffe a rendu à l’Ordre de la Foudre une lettre de huit cents ans, jamais ouverte. Sur l’enveloppe, de la main de la fondatrice : « À qui me remplacera. » Ils sont quarante, à l’Ordre, et Toumandre te cherche partout.
 
 - **Donnée par** : Estocandre, Refuge des Nervures, dès la semaine 32
-- **Réservée** : Toumandre
+- **Réservée** : avec Toumandre
 - **Conditions** : niveau 16, quête précédente : Idem
 - **Récompenses** : 44 or, Fil de Mémoire
 - **Secours** : Changer de voie met la quête en pause sans la perdre.
@@ -622,33 +622,38 @@ Le Greffe a rendu à l’Ordre de la Foudre une lettre de huit cents ans, jamais
 
 **1. Retrouver Estocandre et la lettre**
 
-- **Estocandre** : Elle est de celle qui a planté l’Ancre. J’ai son portrait au-dessus de mon lit. Je n’ai pas osé l’ouvrir. Toi, ouvre.
+- **Estocandre** : Elle est de celle qui a planté l’Ancre. J’ai son portrait au-dessus de mon lit. Je n’ai pas osé l’ouvrir. Toumandre non plus. Toi, ouvre.
 - **Estocandre** *(après « Lui prendre sa plume »)* : Depuis qu’on lui a pris sa plume, le Greffier range. Il a trouvé ça derrière une étagère. Il s’excuse pour le retard.
 - **Estocandre** *(après « Lui donner autre chose à recopier : les noms des oubliés »)* : En recopiant les noms, le Greffier est tombé sur le sien, à elle. Et sur ça, glissé dessous.
 - **Estocandre** *(après « Protéger. » Et que ce soit enfin vrai. »)* : Au mur, on lit toujours « protéger ». On a commencé à le faire. Depuis, le mur a l’air moins haut.
 - **Estocandre** *(après « Les deux mots, l’un sous l’autre »)* : Au mur, il y a les deux mots. Les élèves demandent pourquoi, tous les jours. Je n’ai plus de voix, et je n’ai jamais si bien enseigné.
 - **Estocandre** *(après « Rien. Un mur nu, où chacun écrira le sien. »)* : Le mur est couvert. Quarante serments. L’un dit : « Je ferai de mon mieux, sauf le mardi. » C’est le plus honnête.
+- **Toumandre** : « À qui me remplacera. » Quand l’enveloppe est arrivée, nous étions quarante dans la cour. Nous nous sommes tous trouvé une course urgente.
 
 **2. Lire la lettre** (× 3)
 
 - *Récit* : « Elle s’est arrêtée au-dessus de sa sœur. J’ai attendu quarante jours avec elle. J’avais deux mille personnes sur son dos, et plus de pain. »
 - *Récit* : « J’ai planté la chaîne de mes mains. Elle m’a regardée faire. Elle ne s’est pas défendue. Elle aurait pu. »
 - *Récit* : « Je n’ai pas su faire autrement. Toi qui me lis, si tu sais, retire-la. Si tu ne sais pas encore, ne mens pas. »
+- **Toumandre** : « Si tu ne sais pas encore, ne mens pas. » … Elle aurait pu l’écrire plus gros.
 
 **3. Répondre à la fondatrice**
 
 - **Estocandre** : Huit cents ans que l’Ordre défend ce qu’elle a fait. Et elle nous demandait de le défaire. Il reste de la place, en bas de la page.
+- **Toumandre** : J’ai juré sur son nom. On ne répond pas à quelqu’un sur qui on a juré. On bafouille. Tiens la plume.
 - ➤ **« Relève prise. »**
   - **Estocandre** : C’est la formule, à la fin d’une garde. … Repos, madame. Je décroche votre portrait. Je le mets à la cuisine, avec nous.
+  - **Toumandre** : Huit cents ans de garde. … Elle doit avoir mal aux pieds.
 - ➤ **« Nous aussi, nous aurions attendu quarante jours. »**
   - **Estocandre** : Pas de reproche, pas d’excuse. Quelqu’un qui a eu faim avec elle. Je crois que c’est tout ce qu’elle voulait.
+  - **Toumandre** : Je vais faire à manger. Ça ne répare rien. Je vais quand même faire à manger.
 
 ### Deux voix dans le vent
 
-À chaque tour, Cindre s’arrête devant Oréa, et les deux Titans se parlent. Taisebrise n’entend qu’une rumeur. Toi, tu entends deux voix. L’une souffre. L’autre cherche ses mots.
+À chaque tour, Cindre s’arrête devant Oréa, et les deux Titans se parlent. Taisebrise n’entend qu’une rumeur. Voltebrise entend deux voix, et elle a pâli. Elle ne veut pas dire pourquoi.
 
 - **Donnée par** : Taisebrise, Cindre, dès la semaine 32
-- **Réservée** : Voltebrise
+- **Réservée** : avec Voltebrise
 - **Conditions** : niveau 16, quête précédente : Idem
 - **Récompenses** : 44 or, Fil de Mémoire
 - **Secours** : Changer de voie met la quête en pause sans la perdre.
@@ -660,31 +665,35 @@ Le Greffe a rendu à l’Ordre de la Foudre une lettre de huit cents ans, jamais
 - **Taisebrise** *(après « Il rêve d’une colline où il s’est assis une fois. »)* : Tu leur avais parlé d’une colline. Elles la dansent encore. Hier soir, Cindre a regardé. Elle a arrêté de tousser, une minute.
 - **Taisebrise** *(après « Il est fatigué, et content qu’on lui demande. »)* : « Fatigué, et content qu’on lui demande. » Celle-ci est fatiguée aussi. Mais personne ne lui demande rien.
 - **Taisebrise** *(après « Ne rien dire, et leur apprendre à écouter »)* : Tu leur as appris à se taire pour entendre. Ce soir, elles sont vingt sur les toits, et pas une ne parle. Écoute.
+- **Voltebrise** : J’ai entendu quelque chose, la nuit dernière. Je n’ai rien dit. … Ce n’était pas joli.
 
-**2. Écouter les deux Titans** (× 3, Nuit)
+**2. Écouter les deux Titans avec Voltebrise** (× 3, Nuit)
 
-- *Récit* : Cindre ne crie pas. Elle compte. Un tour, encore un tour, encore un tour. Comme on monte un escalier avec un sac sur chaque épaule.
-- *Récit* : Oréa répond sans mots. Avec une odeur : du pain, de la pluie, un quai le matin. Elle lui raconte sa ville.
-- *Récit* : Puis un blanc, très long. Toutes les deux écoutent dans la même direction. Vers le bas. Vers la troisième.
+- **Voltebrise** : Hier, j’ai entendu un cri. Je me suis trompée. Elle ne crie pas. Elle compte. Un tour, encore un tour. Comme on monte un escalier, un sac sur chaque épaule.
+- **Voltebrise** : Oréa répond avec une odeur. Du pain, de la pluie, un quai le matin. Elle lui raconte sa ville.
+- **Voltebrise** : Et là, un blanc. Elles écoutent toutes les deux dans la même direction. Vers le bas. … Il y en a une troisième.
 
-**3. Danser entre les deux** (Nuit)
+**3. Danser entre les deux avec Voltebrise** (Nuit)
 
-- *Récit* : Un pied sur Cindre, l’autre dans le vide, du côté d’Oréa. Tu ne traduis pas. Tu passes de l’une à l’autre ce qu’on te donne.
+- *Récit* : Voltebrise met un pied dans le vide, du côté d’Oréa. Tu la tiens par la main, un pied sur Cindre. Vous ne traduisez pas. Vous faites passer.
 
-**4. Dire à la ville ce que tu as entendu**
+**4. Dire à la ville ce que vous avez entendu**
 
-- **Enclumine** : Toute la ville est aux fenêtres. On t’a vue danser. Alors ? Elle nous en veut ?
+- **Enclumine** : Toute la ville est aux fenêtres. On a tout vu, et rien compris. Alors ? Elle nous en veut ?
+- **Voltebrise** : Hier, j’aurais dit oui, et j’aurais eu tort. … Dis-le, toi. Si c’est moi, ils chercheront ce que je cache.
 - ➤ **« Non. Elle est fatiguée de compter. »**
   - **Enclumine** : Fatiguée de compter. … Moi aussi. Je ne savais pas que c’était de famille.
+  - **Voltebrise** : Fatiguée. Pas en colère. … J’ai failli le dire à l’envers. Tu vois pourquoi je voulais que ce soit toi.
 - ➤ **« Non. On lui raconte une histoire pour qu’elle dorme. »**
   - **Enclumine** : Alors racontez-lui qu’ici on retient les cheminées à dix. Elle ne le sait peut-être pas.
+  - **Voltebrise** : C’est exactement ce que j’ai entendu. Sauf la fin. La fin, tu l’as ajoutée. Garde-la.
 
 ### Le rideau d’Enjamonde
 
-Dans une maison de Cindre, un vieux plan sert de rideau. Cartemond l’a reconnu à l’odeur. C’est l’ordre de démolir le dernier pont entre deux Titans. Il porte la signature de ta famille.
+Dans une maison de Cindre, un vieux plan sert de rideau. Cartemond l’a reconnu à l’odeur. C’est l’ordre de démolir le dernier pont entre deux Titans. Il porte la signature de la famille d’Arpemonde.
 
 - **Donnée par** : Cartemond Jamaipli, Cindre, dès la semaine 32
-- **Réservée** : Arpemonde
+- **Réservée** : avec Arpemonde
 - **Conditions** : niveau 16, quête précédente : Idem
 - **Récompenses** : 44 or, Fil de Mémoire
 - **Secours** : Changer de voie met la quête en pause sans la perdre.
@@ -696,24 +705,30 @@ Dans une maison de Cindre, un vieux plan sert de rideau. Cartemond l’a reconnu
 - **Cartemond** *(après « Elle ne l’a pas coupé. »)* : Vous aviez écrit : « Elle ne l’a pas coupé. » C’était de l’audace. Voici peut-être une preuve.
 - **Cartemond** *(après « Où es-tu allée, ensuite ? »)* : Vous lui aviez demandé où elle était allée. Je crois qu’elle vous répond. Avec un rideau. J’aime beaucoup cette femme.
 - **Cartemond** *(après « Rien. Aller d’abord voir le pont. »)* : Vous aviez laissé la page blanche, pour aller voir d’abord. Réjouissez-vous : nous avons une adresse.
+- **Arpemonde** : D’un ordre de démolir, ils ont fait un rideau. Nous, de nos cartes, un manteau. Je me sens déjà chez moi, ici.
 
 **2. Lire le plan à la lumière de la fenêtre** (× 3)
 
 - *Récit* : De face, l’ordre de démolir. À contre-jour, un autre dessin apparaît : comment faire croire qu’un pont est tombé.
 - *Récit* : Des poutres peintes couleur brouillard. Deux sacs de farine, pour la poussière. Et une note : « Faire crier Rappeloin, il a du coffre. »
 - *Récit* : Dans l’ourlet, une adresse : « Entre Oréa et Ostrelle, là où le brouillard ne se lève pas. J’y serai. » Datée du lendemain.
+- **Arpemonde** : Elle a désobéi au dos de l’ordre. Par économie de papier. … C’est vraiment de la famille.
 
 **3. Interroger la maîtresse de maison**
 
 - *Récit* : « Une voyageuse l’a donné à mon aïeule. Elle a dit : si quelqu’un de ma famille passe, qu’on lui montre la fenêtre. On attendait. »
+- **Arpemonde** : C’est moi, madame. La famille. On s’est un peu perdus en route.
 
 **4. Décider quoi faire du plan**
 
 - **Cartemond** : Il vaut une fortune, une réputation, et la moitié de mon mur. Je dis cela sans insister. J’insiste un peu.
+- **Arpemonde** : Ma famille signe en bas. Si je choisis, on dira que je la protège, ou que je la punis. Choisis, toi.
 - ➤ **En faire huit copies, une par cité**
-  - **Cartemond** : Huit cités sauront qu’il reste un pont. Vos ancêtres se retournent. Enjamonde, elle, doit enfin s’asseoir.
+  - **Cartemond** : Huit cités sauront qu’il reste un pont. Les ancêtres d’Arpemonde se retournent. Enjamonde, elle, doit enfin s’asseoir.
+  - **Arpemonde** : Huit copies, toutes exactes. Chez nous, c’est une première.
 - ➤ **Le garder, jusqu’à ce qu’on ait vu le pont**
   - **Cartemond** : Encore un secret. … Mais avec une date de fin. C’est ce qui manquait à tous les autres, une date de fin.
+  - **Arpemonde** : Tant qu’on ne l’a pas vu, ce n’est qu’un beau rideau. On ira voir. Ensemble.
 
 ### Quatre cent douze et une
 

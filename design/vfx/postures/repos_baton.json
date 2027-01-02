@@ -1,0 +1,9 @@
+{
+  "nom": "Au repos, au bâton",
+  "arme": "baton",
+  "sens": "Le bâton planté sert d'appui à droite ; le bras gauche pend.",
+  "cles": [
+    {"t": 0, "bassin": [0, 0, 0.955], "tour": [4, 1, 0], "buste": [-3, 2, 0], "tete": [0, 2, 0], "main": [62, -42, 0.56], "coude_d": [140, -50], "gauche": [-84, -66, 0.66], "coude_g": [-165, -35], "arme": [24, 86], "prise": 0, "pied_d": [-0.03, 0.105, 0, 12, 0], "pied_g": [0.05, -0.1, 0, -9, 0], "tenir": true},
+    {"t": 1.7, "bassin": [0, 0.004, 0.95], "buste": [-3, 3.2, 0], "tete": [0, 1.4, 0], "main": [62, -41, 0.56], "tenir": true}
+  ]
+}

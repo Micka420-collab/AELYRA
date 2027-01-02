@@ -212,7 +212,8 @@
           "npc_id": "celeste",
           "objective": "S’asseoir à côté de Faufiline",
           "dialogue": [
-            {"id": "l01", "speaker": "celeste", "text": "Pas là, s’il vous plaît. … Pardon. C’est idiot. Il n’y a personne. Il n’y a jamais eu personne. Mais pas là."}
+            {"id": "l01", "speaker": "celeste", "text": "Pas là, s’il vous plaît. … Pardon. C’est idiot. Il n’y a personne. Il n’y a jamais eu personne. Mais pas là."},
+            {"id": "l02", "speaker": "celeste", "text": "Le soir de la fête, un violon s’est arrêté au milieu d’une note. Depuis, j’attends la suite. C’est idiot, ça aussi."}
           ]
         },
         {
@@ -276,7 +277,8 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Il arrive à midi moins cinq. Faufiline lève les yeux vers la cloche, puis vers lui. « Vous êtes à l’heure. Ce n’est pas normal. »", "when": {"flag": ["cassien_early"]}},
             {"id": "l02", "speaker": "narrator", "text": "Il arrive à midi et demi, la chemise de travers. Faufiline a déjà le bras levé pour donner le pain aux mouettes.", "when": {"flag": ["cassien_late"]}},
-            {"id": "l03", "speaker": "narrator", "text": "« C’est libre ? » demande-t-il. « Non », dit-elle. Puis elle regarde ses mains, pleines de copeaux. « … Si. Je crois que c’est la tienne. »"}
+            {"id": "l03", "speaker": "narrator", "text": "« C’est libre ? » demande-t-il. « Non », dit-elle. Puis elle regarde ses mains, pleines de copeaux. « … Si. Je crois que c’est la tienne. »"},
+            {"id": "l04", "speaker": "narrator", "text": "Le soir, à la Treizième Chope, il décroche le violon que tout le port empruntait. Il reprend au milieu de la note."}
           ]
         }
       ]

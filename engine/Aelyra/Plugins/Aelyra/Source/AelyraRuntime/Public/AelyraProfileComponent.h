@@ -8,7 +8,7 @@
 #include "AelyraProfileComponent.generated.h"
 
 class AAelyraBody;
-namespace aelyra { class Realm; struct Stats; struct StoryState; struct StoryWorld; }
+namespace aelyra { class Realm; struct Ability; struct Stats; struct StoryState; struct StoryWorld; }
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAelyraProfileSignature);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FAelyraReplySignature, const FString&, Verb, bool, bOk, const FString&, Why, FName, What);
@@ -55,16 +55,28 @@ public:
 	// La réponse arrive par OnReply, le nouvel état par OnChanged.
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Request(const FString& Verb, const TArray<FString>& Args);
 
+	// Entrer avec le héros, la voie et le nom choisis. Réponse par OnReply, verbe « enter » ; en cas de refus, `What` en dit le code :
+	// « class », « voie », « look », « short », « long », « letters », « reserved », « taken », « slow », « busy », « closed ».
+	// Un personnage que la zone connaît déjà revient tel qu'il était, quoi qu'on demande.
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Enter(FName Founder, FName ChosenVoie, const FString& Name, const TArray<uint8>& Look);
+	// Vrai tant que le serveur attend ce choix : pas encore de corps. OnChanged prévient quand il change.
+	UPROPERTY(ReplicatedUsing = OnRep_Revision, BlueprintReadOnly, Category = "Aelyra") bool bChoosing = false;
+
 	// -- écrans, calculés chez le client
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraQuestView> Journal() const;
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraTopic> Talk() const;
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraAbilityView> AbilityViews() const;
+	// La technique telle que ce personnage la lance. Nul s'il ne la connaît pas. Ne pas garder : elle change avec l'équipement.
+	const aelyra::Ability* Known(FName Ability) const;
 	UFUNCTION(BlueprintPure, Category = "Aelyra") AAelyraBody* GetBody() const;
 	aelyra::StoryState State() const;
 	aelyra::StoryWorld World() const;
 
 	// Serveur seul : la fiche avec laquelle ce joueur entre en jeu. Le GameMode la remplit.
 	UPROPERTY(BlueprintReadWrite, Category = "Aelyra") FAelyraSheet Sheet;
+
+	double NextTry = 0;                                       // pas d'autre essai d'entrée avant cette heure du monde
+	void SetChoosing(bool bNow);
 
 	// -- appelé par le moteur de zone, sur le serveur
 	void Attach(AAelyraBody* Body);
@@ -80,8 +92,10 @@ private:
 	mutable TSharedPtr<aelyra::Stats> Skills;                 // techniques chiffrées avec rangs et équipement
 	mutable int32 SkillsRevision = -1;
 
+	bool Figure() const;                                      // recalcule `Skills` si le personnage a changé
 	bool IsLocal() const;
 	UFUNCTION(Server, Reliable, WithValidation) void ServerRequest(const FString& Verb, const TArray<FString>& Args);
+	UFUNCTION(Server, Reliable, WithValidation) void ServerEnter(const FString& Founder, const FString& ChosenVoie, const FString& Name, const TArray<uint8>& Look);
 	UFUNCTION(Client, Reliable) void ClientReply(const FString& Verb, bool bOk, const FString& Why, FName What);
 	UFUNCTION(Client, Reliable) void ClientCues(const TArray<FAelyraCue>& Batch);
 	UFUNCTION() void OnRep_Revision();

@@ -87,9 +87,27 @@ function readAll(page, label, twice) {
   for (let i = 0; i < page.buttons(label).length; i++) { page.click(page.buttons(label)[i]); if (twice) page.click(page.buttons(twice)[0]); page.next(); }
 }
 
+/* L'un des cinq héros, puis l'un des trois guides : chacun garde son nom jusqu'à la page de l'année. */
+function start(hero) {
+  const page = new Page(), [me, mine] = [hero, voie].map(n => {
+    const name = page.main.all('button')[n].all('b')[0].text;
+    page.click(page.main.all('button')[n]);
+    return name;
+  });
+  return { page, me, mine };
+}
+function starts() {
+  return [0, 1, 2, 3, 4].map(hero => {
+    const { page, me, mine } = start(hero);
+    page.tab('Ton année');
+    need(page.main.text.includes(`${me}.`), `${me} n'est plus nommé`);
+    need(page.main.all('select').find(x => x.attrs.id === 'voie').all('option').find(x => 'selected' in x.attrs).text === mine, `${mine} ne tient plus la corde`);
+    return `${me}, ${mine}`;
+  });
+}
+
 function year() {
-  const page = new Page();
-  page.click(page.main.all('button')[voie]);
+  const { page } = start(voie);
   for (let week = 1; week <= 52; week++) {
     quests(page);
     page.tab('Titans'); crossings(page); if (week % 6 === 0) readAll(page, 'Sa fiche');
@@ -120,8 +138,7 @@ function year() {
 
 /* Avancer d'un coup, chapitre par chapitre, jusqu'à la dernière semaine. */
 function jumps() {
-  const page = new Page(), weeks = [];
-  page.click(page.main.all('button')[voie]);
+  const { page } = start(4), weeks = [];
   for (let list; (list = page.bar.all('select')[0]);) {
     const target = list.all('option')[1].attrs.value;
     page.change('avancer', target);
@@ -131,4 +148,4 @@ function jumps() {
   return weeks;
 }
 
-process.stdout.write(JSON.stringify({ ...year(), jumps: jumps() }));
+process.stdout.write(JSON.stringify({ ...year(), jumps: jumps(), starts: starts() }));

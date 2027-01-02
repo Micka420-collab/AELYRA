@@ -45,9 +45,10 @@
             {"id": "l01", "speaker": "narrator", "text": "Quelqu’un attend là, deux beignets dans un papier. Il manque une bouchée à chacun."},
             {"id": "l02", "speaker": "mahe", "text": "Tu as mis le temps."},
             {"id": "l03", "speaker": "narrator", "text": "Tu ne connais pas ce visage. Tes mains, elles, ont déjà pris le beignet de gauche."},
-            {"id": "l04", "speaker": "mahe", "text": "Tu te tiens toujours comme si on allait te demander de tomber à la place de quelqu’un.", "when": {"voie": ["Kwang"]}},
-            {"id": "l05", "speaker": "mahe", "text": "Je t’ai entendue arriver. Tu marches toujours dans le bruit des autres, pour qu’on ne t’entende pas.", "when": {"voie": ["Yin"]}},
-            {"id": "l06", "speaker": "mahe", "text": "Ta boussole est encore cassée ? Elle l’était déjà quand on l’a achetée. Tu avais dit : « Ça ira. »", "when": {"voie": ["Voyageur"]}}
+            {"id": "l07", "speaker": "mahe", "text": "J’avais dit deux secondes. C’est toi qui as traîné."},
+            {"id": "l04", "speaker": "mahe", "text": "Et Toumandre ? Il tient bien ta corde ? C’est moi qui lui avais écrit. J’avais demandé quelqu’un de large, au cas où tu tomberais.", "when": {"voie": ["Kwang"]}},
+            {"id": "l05", "speaker": "mahe", "text": "Et Voltebrise ? Elle tient bien ta corde ? C’est moi qui lui avais écrit. J’avais demandé quelqu’un qui te ferait courir un peu.", "when": {"voie": ["Yin"]}},
+            {"id": "l06", "speaker": "mahe", "text": "Et Arpemonde ? Il retrouve son chemin, maintenant ? C’est moi qui lui avais écrit. J’avais demandé un guide. On ne m’avait pas tout dit.", "when": {"voie": ["Voyageur"]}}
           ]
         },
         {
@@ -1404,7 +1405,7 @@
       "journal": "side",
       "chapter": "ch4_city_that_knows_you",
       "opens_week": 18,
-      "summary": "Dans la salle d’armes de l’Ordre de la Foudre, la devise dit « protéger ». La chaux s’écaille. Estocandre a vu qu’il y a un autre mot en dessous.",
+      "summary": "Dans la salle d’armes de l’Ordre de la Foudre, la devise dit « protéger ». La chaux s’écaille. Estocandre et Toumandre ont juré tous les deux sur le mot du dessus. Il leur faut quelqu’un qui n’a rien juré.",
       "when": {"voie": ["Kwang"]},
       "fallback": "Changer de voie met la quête en pause sans la perdre.",
       "failure": "Un assaut perdu recommence. Estocandre ne compte pas les points.",
@@ -1416,7 +1417,8 @@
           "npc_id": "ondree",
           "objective": "Rejoindre Estocandre dans la salle d’armes",
           "dialogue": [
-            {"id": "l01", "speaker": "ondree", "text": "Trente ans que j’enseigne sous ce mur. « Protéger les {titans}. » Ce matin, un éclat de chaux est tombé dans mon thé."}
+            {"id": "l01", "speaker": "ondree", "text": "Trente ans que j’enseigne sous ce mur. « Protéger les {titans}. » Ce matin, un éclat de chaux est tombé dans mon thé."},
+            {"id": "l02", "speaker": "toumandre", "text": "J’ai demandé ce qu’il y avait dessous. Elle ne m’a pas envoyé laver l’escalier. C’est là que j’ai eu peur."}
           ]
         },
         {
@@ -1428,7 +1430,8 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Un R. La peinture du dessous est plus ancienne, et bien mieux faite."},
             {"id": "l02", "speaker": "narrator", "text": "Un T. La main qui a tout recouvert tremblait. On voit les coulures."},
-            {"id": "l03", "speaker": "narrator", "text": "Le mot entier. « Retenir. » L’Ordre n’a pas été fondé pour protéger les {titans}. Il a été fondé pour les retenir."}
+            {"id": "l03", "speaker": "narrator", "text": "Le mot entier. « Retenir. » Ce n’était donc pas une faute, un jour, il y a longtemps. C’était le métier."},
+            {"id": "l04", "speaker": "toumandre", "text": "J’ai juré sur le mot du dessus. Est-ce que ça compte aussi pour celui du dessous ?"}
           ]
         },
         {
@@ -1438,7 +1441,7 @@
           "npc_id": "ondree",
           "objective": "Soutenir l’assaut d’Estocandre",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Elle attaque sans prévenir, comme au premier jour. Elle ne cherche pas à gagner. Elle veut savoir si tu tiens debout sans la devise."}
+            {"id": "l01", "speaker": "narrator", "text": "Elle attaque sans prévenir, toi d’abord, puis lui. Elle ne cherche pas à gagner. Elle veut savoir qui tient encore debout sans la devise."}
           ]
         },
         {
@@ -1448,7 +1451,8 @@
           "npc_id": "ondree",
           "objective": "Décider ce que liront les élèves",
           "dialogue": [
-            {"id": "l01", "speaker": "ondree", "text": "Demain matin, quarante élèves lèveront la tête vers ce mur. Qu’est-ce qu’ils lisent ?"}
+            {"id": "l01", "speaker": "ondree", "text": "Demain matin, quarante élèves lèveront la tête vers ce mur. Qu’est-ce qu’ils lisent ?"},
+            {"id": "l02", "speaker": "toumandre", "text": "Elle a juré. J’ai juré. Nous ne savons plus lire ce mur. Toi, tu n’as rien juré du tout. Alors ?"}
           ],
           "options": [
             {
@@ -1456,7 +1460,8 @@
               "label": "« Protéger. » Et que ce soit enfin vrai.",
               "sets": ["vow_kept"],
               "reply": [
-                {"id": "r01", "speaker": "ondree", "text": "Un mensonge qu’on décide de rendre vrai. C’est une drôle de définition d’un serment. C’est peut-être la bonne."}
+                {"id": "r01", "speaker": "ondree", "text": "Un mensonge qu’on décide de rendre vrai. C’est une drôle de définition d’un serment. C’est peut-être la bonne."},
+                {"id": "r02", "speaker": "toumandre", "text": "Alors je rejure. Même mot. Cette fois, je sais ce que je dis."}
               ]
             },
             {
@@ -1464,7 +1469,8 @@
               "label": "Les deux mots, l’un sous l’autre",
               "sets": ["vow_scraped"],
               "reply": [
-                {"id": "r01", "speaker": "ondree", "text": "Ils demanderont pourquoi, et je serai obligée de répondre. Tu me condamnes à la conversation."}
+                {"id": "r01", "speaker": "ondree", "text": "Ils demanderont pourquoi, et je serai obligée de répondre. Tu me condamnes à la conversation."},
+                {"id": "r02", "speaker": "toumandre", "text": "Ils demanderont « de quoi ? ». Tous. Il va falloir un deuxième escalier."}
               ]
             },
             {
@@ -1472,7 +1478,8 @@
               "label": "Rien. Un mur nu, où chacun écrira le sien.",
               "sets": ["vow_refused"],
               "reply": [
-                {"id": "r01", "speaker": "ondree", "text": "Quarante serments différents. Le secrétariat va en mourir. Bon débarras."}
+                {"id": "r01", "speaker": "ondree", "text": "Quarante serments différents. Le secrétariat va en mourir. Bon débarras."},
+                {"id": "r02", "speaker": "toumandre", "text": "Je peux écrire le mien en petit, tout en haut ? Je suis grand. Personne ne regardera là."}
               ]
             }
           ]
@@ -1484,7 +1491,7 @@
       "journal": "side",
       "chapter": "ch4_city_that_knows_you",
       "opens_week": 18,
-      "summary": "Depuis le premier pas, les danseuses entendent le vent répondre. Taisebrise leur a appris cinquante ans à se taire. Elle te demande de danser la réponse.",
+      "summary": "Depuis le premier pas, les danseuses entendent le vent répondre. Taisebrise leur a appris cinquante ans à se taire. Elle demande à Voltebrise de danser la réponse, et Voltebrise demande ta main.",
       "when": {"voie": ["Yin"]},
       "fallback": "Changer de voie met la quête en pause sans la perdre.",
       "failure": "Une chute des mâts ramène au dernier palier, sans perte.",
@@ -1496,19 +1503,21 @@
           "npc_id": "alizee",
           "objective": "Rejoindre Taisebrise au sommet des mâts",
           "dialogue": [
-            {"id": "l01", "speaker": "alizee", "text": "J’avais ton âge quand je l’ai entendu. On m’a giflée, puis on m’a nommée professeure. J’ai transmis le silence. Pas la gifle, au moins."}
+            {"id": "l01", "speaker": "alizee", "text": "J’avais l’âge de Voltebrise quand je l’ai entendu. On m’a giflée, puis on m’a nommée professeure. J’ai transmis le silence. Pas la gifle, au moins."},
+            {"id": "l02", "speaker": "voltebrise", "text": "J’ai eu la meilleure note en silence. Et elle me demande de répondre, devant toute la ville. … Je t’avais demandé de me pousser. C’est maintenant."}
           ]
         },
         {
           "id": "winds",
           "kind": "listen",
           "zone_id": "orea_heights",
-          "objective": "Écouter trois vents",
+          "npc_id": "voltebrise",
+          "objective": "Écouter trois vents avec Voltebrise",
           "count": 3,
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Le vent du large. Il sent la cendre. Là-bas, quelqu’un tousse sans faire de bruit."},
-            {"id": "l02", "speaker": "narrator", "text": "Le vent de terre. Des cloches de vaches, une dispute, du pain chaud. Le {titan} l’écoute aussi. Tu le sens ralentir."},
-            {"id": "l03", "speaker": "narrator", "text": "Le vent d’en dessous. Il n’a pas le droit d’exister. Il sort d’entre les plaques, tiède, et il dit presque ton prénom."}
+            {"id": "l01", "speaker": "voltebrise", "text": "Le vent du large. Il sent la cendre. Là-bas, quelqu’un tousse, et se cache pour tousser."},
+            {"id": "l02", "speaker": "voltebrise", "text": "Le vent de terre. On appelle au secours ! … Non. C’est une vache. Une vache, une dispute, et du pain chaud. Le {titan} écoute aussi."},
+            {"id": "l03", "speaker": "voltebrise", "text": "Celui-là vient d’en dessous. Il n’a pas le droit d’exister. Il est tiède. … Il s’arrête quand tu respires. Il t’écoute."}
           ]
         },
         {
@@ -1518,7 +1527,7 @@
           "objective": "Danser la réponse",
           "scene_moment": "Crépuscule",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Tu ne montres rien. Tu poses le pied là où le vent pose le sien. En bas, la ville lève la tête."},
+            {"id": "l01", "speaker": "narrator", "text": "Voltebrise te prend la main. Elle pose le pied là où le vent pose le sien. Toi, tu poses le tien là où elle l’a posé. En bas, la ville lève la tête."},
             {"id": "l02", "speaker": "narrator", "text": "Au dernier tour, le {titan} penche, d’un rien. Comme quelqu’un qui vous prend la main."}
           ]
         },
@@ -1527,9 +1536,10 @@
           "kind": "choice",
           "zone_id": "orea_heights",
           "npc_id": "alizee",
-          "objective": "Dire aux élèves ce que tu as entendu",
+          "objective": "Dire aux élèves ce que vous avez entendu",
           "dialogue": [
-            {"id": "l01", "speaker": "alizee", "text": "Elles attendent. Elles ont dix ans, elles ont tout vu. Qu’est-ce que tu leur dis ?"}
+            {"id": "l01", "speaker": "alizee", "text": "Elles attendent. Elles ont dix ans, elles ont tout vu. Il faut leur dire quelque chose."},
+            {"id": "l02", "speaker": "voltebrise", "text": "Elle et moi, on nous a appris à nous taire. Nous sommes excellentes. Toi, personne ne t’a rien appris. Vas-y."}
           ],
           "options": [
             {
@@ -1537,7 +1547,8 @@
               "label": "« Il rêve d’une colline où il s’est assis une fois. »",
               "sets": ["wind_image"],
               "reply": [
-                {"id": "r01", "speaker": "alizee", "text": "Une image. Elles la danseront toutes, et pas deux ne la danseront pareil."}
+                {"id": "r01", "speaker": "alizee", "text": "Une image. Elles la danseront toutes, et pas deux ne la danseront pareil."},
+                {"id": "r02", "speaker": "voltebrise", "text": "Une colline ? J’avais entendu un escalier. … On garde la colline."}
               ]
             },
             {
@@ -1545,7 +1556,8 @@
               "label": "« Il est fatigué, et content qu’on lui demande. »",
               "sets": ["wind_feeling"],
               "reply": [
-                {"id": "r01", "speaker": "alizee", "text": "Fatigué et content. J’aurais aimé qu’on dise cela de moi, une fois."}
+                {"id": "r01", "speaker": "alizee", "text": "Fatigué et content. J’aurais aimé qu’on dise cela de moi, une fois."},
+                {"id": "r02", "speaker": "voltebrise", "text": "… Fatiguée et contente, Taisebrise. Ça se voit d’ici."}
               ]
             },
             {
@@ -1553,7 +1565,8 @@
               "label": "Ne rien dire, et leur apprendre à écouter",
               "sets": ["wind_silence"],
               "reply": [
-                {"id": "r01", "speaker": "alizee", "text": "Se taire pour entendre, et pas pour cacher. Cinquante ans que je confonds les deux."}
+                {"id": "r01", "speaker": "alizee", "text": "Se taire pour entendre, et pas pour cacher. Cinquante ans que je confonds les deux."},
+                {"id": "r02", "speaker": "voltebrise", "text": "Alors j’ai eu la meilleure note dans la mauvaise matière."}
               ]
             }
           ]
@@ -1565,7 +1578,7 @@
       "journal": "side",
       "chapter": "ch4_city_that_knows_you",
       "opens_week": 18,
-      "summary": "Au fond d’une malle de famille, un journal sans dernière page. Ton ancêtre Enjamonde avait reçu l’ordre de couper un pont. Elle a noté l’ordre. Pas la suite.",
+      "summary": "Au fond d’une malle, Arpemonde a trouvé le journal de son ancêtre Enjamonde. Elle avait reçu l’ordre de couper un pont. Elle a noté l’ordre. La page d’après manque.",
       "when": {"voie": ["Voyageur"]},
       "fallback": "Changer de voie met la quête en pause sans la perdre.",
       "failure": "Aucun échec possible.",
@@ -1575,21 +1588,24 @@
           "kind": "talk",
           "zone_id": "orea_quay",
           "npc_id": "tiberon",
-          "objective": "Ouvrir la malle avec Cartemond",
+          "objective": "Ouvrir la malle d’Arpemonde avec Cartemond",
           "dialogue": [
-            {"id": "l01", "speaker": "tiberon", "text": "Mains dans le dos. Non, pas vous. Moi. Je ne réponds plus de moi devant une reliure pareille."}
+            {"id": "l01", "speaker": "tiberon", "text": "Mains dans le dos. Non, pas vous. Moi. Je ne réponds plus de moi devant une reliure pareille."},
+            {"id": "l02", "speaker": "arpemonde", "text": "Ma grand-mère s’asseyait dessus pour la fermer. Je la croyais trop pleine. Elle ne voulait pas que je l’ouvre."}
           ]
         },
         {
           "id": "journal",
           "kind": "decipher",
           "zone_id": "orea_quay",
+          "npc_id": "arpemonde",
           "objective": "Lire le journal d’Enjamonde",
           "count": 3,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "« Premier jour. On nous paie double pour démolir ce que nos mères ont bâti. Les autres chantent. Moi, je compte les clous. »"},
             {"id": "l02", "speaker": "narrator", "text": "« Neuvième jour. Un enfant a traversé pendant qu’on sciait. Il m’a dit bonjour. J’ai dit à l’équipe que la scie était cassée. »"},
-            {"id": "l03", "speaker": "narrator", "text": "« Douzième jour. Demain, je dois signer que le pont est tombé. » La page suivante est arrachée. Très proprement."}
+            {"id": "l03", "speaker": "narrator", "text": "« Douzième jour. Demain, je dois signer que le pont est tombé. » La page suivante est arrachée. Très proprement."},
+            {"id": "l04", "speaker": "arpemonde", "text": "Chez nous, « faire une Enjamonde », c’est ne pas finir son travail. On me l’a dit toute mon enfance. … Je suis assez fier, tout à coup."}
           ]
         },
         {
@@ -1599,7 +1615,7 @@
           "npc_id": "nyra",
           "objective": "Comparer avec les relevés de Nordévie",
           "dialogue": [
-            {"id": "l01", "speaker": "nyra", "text": "Ton pont « tombé » fait de l’ombre sur l’eau, à midi. J’ai toujours cru à une faute de ma part. C’était une faute dans leur rapport."}
+            {"id": "l01", "speaker": "nyra", "text": "Votre pont « tombé » fait de l’ombre sur l’eau, à midi. J’ai toujours cru à une faute de ma part. C’était une faute dans leur rapport."}
           ]
         },
         {
@@ -1609,7 +1625,8 @@
           "npc_id": "tiberon",
           "objective": "Décider quoi écrire sur la page manquante",
           "dialogue": [
-            {"id": "l01", "speaker": "tiberon", "text": "Il reste une page blanche, juste après la déchirure. C’est tentant. C’est terriblement tentant."}
+            {"id": "l01", "speaker": "tiberon", "text": "Il reste une page blanche, juste après la déchirure. C’est tentant. C’est terriblement tentant."},
+            {"id": "l02", "speaker": "arpemonde", "text": "Pas moi. J’ai envie de la défendre, et je ne sais pas encore de quoi. Toi, tu n’as personne à défendre. Prends le fusain."}
           ],
           "options": [
             {
@@ -1617,7 +1634,8 @@
               "label": "« Elle ne l’a pas coupé. »",
               "sets": ["log_truth"],
               "reply": [
-                {"id": "r01", "speaker": "tiberon", "text": "Une phrase, et huit siècles d’honneur de famille par terre. Elle a très belle allure, cette phrase."}
+                {"id": "r01", "speaker": "tiberon", "text": "Une phrase, et huit siècles d’honneur de famille par terre. Elle a très belle allure, cette phrase."},
+                {"id": "r02", "speaker": "arpemonde", "text": "On ne dira plus « faire une Enjamonde ». Ou alors, on le dira bien."}
               ]
             },
             {
@@ -1625,7 +1643,8 @@
               "label": "« Où es-tu allée, ensuite ? »",
               "sets": ["log_question"],
               "reply": [
-                {"id": "r01", "speaker": "tiberon", "text": "On n’écrit pas aux morts. … Enfin, vous, si, apparemment. Laissez une marge pour la réponse."}
+                {"id": "r01", "speaker": "tiberon", "text": "On n’écrit pas aux morts. … Enfin, vous, si, apparemment. Laissez une marge pour la réponse."},
+                {"id": "r02", "speaker": "arpemonde", "text": "Tu la tutoies. Bien. On n’a pas dû la tutoyer souvent."}
               ]
             },
             {
@@ -1633,7 +1652,8 @@
               "label": "Rien. Aller d’abord voir le pont.",
               "sets": ["log_blank"],
               "reply": [
-                {"id": "r01", "speaker": "tiberon", "text": "Un voyageur qui vérifie. Vos ancêtres auraient eu horreur de ça. Enjamonde, non."}
+                {"id": "r01", "speaker": "tiberon", "text": "Des gens qui vérifient. Les ancêtres d’Arpemonde auraient eu horreur de ça. Enjamonde, non."},
+                {"id": "r02", "speaker": "arpemonde", "text": "Un blanc avec une raison, ça me change."}
               ]
             }
           ]

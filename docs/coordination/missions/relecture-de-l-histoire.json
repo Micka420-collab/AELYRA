@@ -15,7 +15,7 @@
   ],
   "suite": [
     "Faire relire la pull request par une autre mission.",
-    "Rejouer les corrections sur main après chaque pull request de l'histoire, puis refaire livrets et traces.",
-    "Suivre avec le fil de l'histoire les six points qui lui reviennent."
+    "Rejouer les corrections sur main après chaque pull request de l'histoire (ses corrections, puis ses grandes scènes), puis refaire livrets, traces et catalogue des écrans.",
+    "Vérifier dans main, à leur entrée, les six points repris par la mission de l'histoire."
   ]
 }
