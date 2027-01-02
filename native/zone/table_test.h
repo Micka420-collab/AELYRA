@@ -24,6 +24,7 @@ struct RealmProbe {
     static void send_home(Realm& r, Id id) { r.go_home(r.beasts_.at(id), r.bodies_.at(id)); }
     static Beast& beast(Realm& r, Id id) { return r.beasts_.at(id); }
     static Remains& remains(Realm& r, Id id) { return r.remains_.at(id); }
+    static std::vector<Spot> posts(const Realm& r, size_t lair = 0) { std::vector<Spot> out; for (size_t d = 0; d < r.lairs_[lair].dens.size(); ++d) out.push_back(r.berth(r.lairs_[lair], d)); return out; }
     static size_t claims(const Realm& r) { return r.loot_.size(); }
     static size_t grounds(const Realm& r) { return r.grounds_.size(); }
     static int64_t& gold(Ledger& l, const std::string& holder) { return l.gold_[holder]; }

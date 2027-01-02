@@ -246,6 +246,12 @@ bool Realm::add(const Camp& c, std::string& error) {
     lair.loop = night::Loop(c.loop);
     lair.way = night::Night::way(world_seed, night_, c.key, lair.loop.length());
     lair.dens.resize(size_t(lair.camp.count));
+    // Une meute n'a qu'une laisse, la plus longue des siennes : c'est celle que la carte tient à l'écart des zones sûres.
+    for (size_t d = 0; lair.camp.prowls() && d < lair.dens.size(); ++d) {
+        Stats stats;
+        if (!library.reference.creature(lair.camp.member(d), "base", 0, 1, 1, stats, error)) return false;
+        lair.leash = std::max(lair.leash, stats.leash);
+    }
     lairs_.push_back(lair);
     ranked_ = false;
     return true;
@@ -911,10 +917,11 @@ night::Vigor Realm::vigor(const Beast& beast) const {
 bool Realm::mold(Beast& beast, Stats& stats) const {
     std::string error;
     const night::Vigor v = vigor(beast);
-    const int level = beast.camp >= 0 ? lairs_[size_t(beast.camp)].camp.level : 0;
-    if (!library.reference.creature(beast.creature, beast.variant, level, v.hp, v.power, stats, error, beast.age)) return false;
+    const Lair* lair = beast.camp >= 0 ? &lairs_[size_t(beast.camp)] : nullptr;
+    if (!library.reference.creature(beast.creature, beast.variant, lair ? lair->camp.level : 0, v.hp, v.power, stats, error, beast.age)) return false;
     // Elle flaire de plus loin, mais jamais si loin qu'elle renoncerait aussitôt. Elle attaque plus souvent, mais annonce autant ses coups.
     stats.aggro = library.nights.sight(stats.aggro, stats.leash, v);
+    if (lair && lair->camp.prowls()) stats.leash = lair->leash;
     for (auto& a : stats.abilities) a.cooldown *= v.pause;
     beast.loot_mult = v.loot;
     if (const Age* old = library.loot.age(beast.age)) beast.gold_mult = old->gold_mult;
@@ -986,7 +993,6 @@ void Realm::go_home(Beast& beast, Body& b) {
     b.uid = 0;
     b.vx = b.vy = 0;
     beast.life = Life::Returning;
-    beast.gave_up = true;
     beast.until = now() + rules_.return_timeout;
     beast.helpers.clear();
     note("return", b).at = beast.home;
@@ -1314,9 +1320,11 @@ void Realm::vigil() {
 }
 
 // Chaque bête au repos tient sa place autour du point qui suit la boucle. Un combat arrête la marche : ce qu'elle y perd s'ajoute
-// à `lag`, et la meute repart d'où elle était.
+// à `lag`, et la meute repart d'où elle était. Elle n'a qu'un territoire, ce qui est assez près d'une de ses places : ses bêtes y
+// chassent ensemble et y renoncent ensemble.
 void Realm::prowl() {
     const night::Night& law = library.nights;
+    std::vector<Spot> posts;
     for (auto& lair : lairs_) {
         if (!lair.awake || !lair.camp.prowls()) continue;
         Id first = 0;
@@ -1329,31 +1337,49 @@ void Realm::prowl() {
             if (fights && !first && u->focus) first = den.beast;
             held |= !u || fights || flat(bodies_[den.beast].at, it->second.home) > law.wait;
         }
+        if (held) lair.lag += dt_;
+        posts.clear();
+        for (size_t d = 0; d < lair.dens.size(); ++d) posts.push_back(berth(lair, d));
+        const auto post = [&](const Spot& at) { return *std::min_element(posts.begin(), posts.end(), [&](const Spot& a, const Spot& b) { return flat(a, at) < flat(b, at); }); };
+        int prey = 0;
+        if (first) for (auto& den : lair.dens) if (const Unit* u = unit(den.beast)) for (auto& t : u->threat) {
+            const Unit* who = fight_.find(t.first);
+            if (!who || (prey && (den.beast != first || t.first != u->focus))) continue;
+            const Spot at{who->x, who->y, 0};
+            if (flat(at, post(at)) <= lair.leash - law.leash_keep) prey = t.first;
+        }
         // Un cri, puis les autres arrivent : on a le temps de comprendre qu'on ne se battra pas contre une seule bête.
-        const int prey = first ? unit(first)->focus : 0;
-        const Unit* quarry = prey ? fight_.find(prey) : nullptr;
         if (!first) lair.called = -1;
         else if (lair.called < 0) {
             lair.called = now();
-            for (auto& den : lair.dens) if (auto it = beasts_.find(den.beast); it != beasts_.end()) it->second.gave_up = false;
             Note& n = note("call", bodies_[first]);
-            n.by = id_of(prey);
+            n.by = id_of(unit(first)->focus);
             n.what = lair.camp.key;
         }
-        const bool rally = first && now() - lair.called >= law.call_after;
-        if (held) lair.lag += dt_;
+        // Plus personne à sa portée, et elles ont eu le temps d'un cri pour le voir : un autre cri les rappelle toutes à la fois.
+        if (!first || prey) lair.lost = -1;
+        else if (lair.lost < 0) lair.lost = now();
+        else if (now() - lair.lost >= law.call_after) {
+            note("recall", bodies_[first]).what = lair.camp.key;
+            for (auto& den : lair.dens) if (const Unit* u = unit(den.beast); u && !u->threat.empty()) go_home(beasts_[den.beast], bodies_[den.beast]);
+        }
+        const bool rally = prey && now() - lair.called >= law.call_after;
         for (size_t d = 0; d < lair.dens.size(); ++d) {
             auto it = beasts_.find(lair.dens[d].beast);
             if (it == beasts_.end()) continue;
             Beast& beast = it->second;
             Body& b = bodies_[it->first];
             Unit* u = fight_.find(b.uid);
-            if (!u || !u->threat.empty() || u->acting) continue;
-            // Celle qui a renoncé ne revient au cri des autres que si la proie est à sa portée. Sinon elles se relaieraient sans fin devant
-            // quelqu'un qu'aucune ne peut atteindre.
-            const bool worth = !beast.gave_up || (quarry && flat({quarry->x, quarry->y, 0}, beast.home) <= u->stats.leash);
-            if (rally && worth && flat(b.at, bodies_[first].at) <= law.call) { u->threat[prey] = 1; continue; }
-            beast.home = berth(lair, d);
+            if (!u) continue;
+            if (!u->threat.empty()) {  // sa laisse part de la place la plus proche, pas de la sienne
+                const Spot near_post = post(b.at);
+                u->hx = near_post.x;
+                u->hy = near_post.y;
+                continue;
+            }
+            if (u->acting) continue;
+            if (rally && flat(b.at, bodies_[first].at) <= law.call) { u->threat[prey] = 1; continue; }
+            beast.home = posts[d];
             u->hx = beast.home.x;
             u->hy = beast.home.y;
             const double gap = flat(b.at, beast.home);
