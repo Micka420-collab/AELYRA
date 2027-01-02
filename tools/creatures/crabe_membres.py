@@ -14,7 +14,7 @@ from .arthropode import emboiture
 from .crabe_coque import table
 
 GRAINE = 22000
-L1, L2, L3, LA = 27.5, 22.5, 14.0, 17.5                     # cuisse, jambe, ongle, aviron
+L1, L2, L3, LA = 27.5, 22.5, 14.0, 21.5                     # cuisse, jambe, ongle, aviron
 # rayons des rotules : le début de chaque segment tourne dans le bout du précédent
 R1, R2, R3 = 2.55, 2.25, 1.65
 
@@ -100,7 +100,7 @@ def griffe(p):
 # ---- pattes arrière : les avirons -------------------------------------------------------------------------------
 AXE_A = S.Axe([(0, 0, 0), (0.25 * LA, 0, 0.5), (0.6 * LA, 0, 0.7), (LA, 0, 0.0)])
 _ha = table([(0, 1.5), (0.12, 1.45), (0.25, 1.35), (0.45, 0.95), (0.75, 0.60), (0.92, 0.45), (1, 0.36)])
-_ea = table([(0, 1.5), (0.12, 1.45), (0.25, 1.95), (0.45, 3.8), (0.68, 4.7), (0.86, 4.4), (1, 3.3)])
+_ea = table([(0, 1.5), (0.10, 1.45), (0.22, 1.85), (0.40, 4.1), (0.62, 5.7), (0.84, 5.5), (1, 4.2)])
 
 
 def aviron(p):
@@ -111,13 +111,13 @@ def aviron(p):
     m = lisse(a, 0.16, 0.34) * lisse(a, 0.92, 0.70)
     d = d - m * (0.42 * np.exp(-(c / 0.75) ** 2) + 0.10 * np.exp(-((np.abs(c) - 0.55 * _ea(a)) / 0.35) ** 2))
     d = S.coupe(d, (a - 1) * LA + np.maximum(bout, 0) + 0.13 * np.abs(c) ** 1.7 + 0.25 * cretes(np.column_stack([c, 0 * c, 0 * c]), 1.9, 2, GRAINE + 41), 0.3)
-    d = S.retire(d, S.capsule(p, AXE_A.point(0.66, 5.4, -2), AXE_A.point(0.66, 5.4, 2), 1.15), 0.3)
+    d = S.retire(d, S.capsule(p, AXE_A.point(0.70, 6.5, -2), AXE_A.point(0.70, 6.5, 2), 1.35), 0.3)
     return S.fond(d, S.boule(p, (0, 0, 0), R3), 0.5)
 
 
 # ---- grande pince : l'herminette ---------------------------------------------------------------------------------
 GRAND = 1.28                                              # agrandissement de la paume et de la lame droites
-LB, LP = 24.5, 35.5
+LB = 24.5
 RB, RP = 3.3, 3.75                                       # rotules de l'épaule et du poignet
 AXE_B = S.Axe([(0, 0, 0), (6.5, 0, -0.5), (14, 0, 0.6), (20, 0, 0.9), (LB, 0, 0)])
 _hb = table([(0, 2.8), (0.07, 2.9), (0.12, 3.5), (0.16, 3.3), (0.42, 5.0), (0.56, 4.6), (0.63, 4.0), (0.80, 6.2), (0.92, 6.1), (1, 5.6)])
@@ -140,9 +140,9 @@ def bras_droit(p):
     return emboiture(d, creux, 0.30, 0.45)
 
 
-AXE_P = S.Axe([(0, 0, 0), (7, 0, 0.6), (14, 0, 0.2), (20, 0, -2.4), (27, 0, -4.4), (33, 0, -3.8), (LP, 0, -3.0)])
-_hp = table([(0, 2.8), (0.05, 3.0), (0.16, 6.6), (0.30, 8.9), (0.42, 8.7), (0.52, 6.6), (0.60, 4.3), (0.74, 3.0), (0.90, 2.05), (1, 1.0)])
-_ep = table([(0, 2.6), (0.05, 2.8), (0.16, 4.6), (0.30, 5.7), (0.42, 5.5), (0.52, 4.9), (0.60, 4.1), (0.74, 3.3), (0.90, 2.3), (1, 1.1)])
+AXE_P = S.Axe([(0, 0, 0), (7, 0, 0.6), (14, 0, 0.2), (20, 0, -2.4), (27, 0, -4.4), (32.5, 0, -3.9), (35.6, 0, -2.3), (37.2, 0, -0.5)])
+_hp = table([(0, 2.8), (0.05, 3.0), (0.16, 6.6), (0.30, 8.9), (0.42, 8.7), (0.52, 6.6), (0.60, 4.3), (0.74, 3.0), (0.87, 2.15), (0.95, 1.25), (1, 0.42)])
+_ep = table([(0, 2.6), (0.05, 2.8), (0.16, 4.6), (0.30, 5.7), (0.42, 5.5), (0.52, 4.9), (0.60, 4.1), (0.74, 3.3), (0.87, 2.35), (0.95, 1.35), (1, 0.45)])
 CHARNIERE = np.array([17.6, 0.0, 5.4]) * GRAND            # du doigt mobile, dans le repère de la paume
 
 
@@ -174,7 +174,7 @@ def _paume(p):
     return S.fond(d, S.boule(p, (0, 0, 0), RP / GRAND), 0.6)
 
 
-AXE_H = S.Axe([(0, 0, 0), (4.2, 0, 2.7), (9.5, 0, 3.4), (14.4, 0, 1.4), (17.4, 0, -2.4), (18.6, 0, -7.0)])
+AXE_H = S.Axe([(0, 0, 0), (4.2, 0, 2.7), (9.5, 0, 3.4), (14.4, 0, 1.4), (17.4, 0, -2.4), (18.6, 0, -7.0)], pas=0.1)
 _hh = table([(0, 2.9), (0.10, 2.9), (0.26, 2.75), (0.45, 2.1), (0.65, 1.5), (0.85, 0.90), (0.96, 0.42), (1, 0.22)])
 _eh = table([(0, 2.7), (0.10, 2.6), (0.26, 2.7), (0.45, 3.2), (0.65, 4.7), (0.85, 6.3), (0.96, 6.8), (1, 6.7)])
 
@@ -191,6 +191,8 @@ def _lame(p):
     # une nervure sur le dos raidit la lame, deux gorges l'allègent
     phi = np.arctan2(h, c)
     d = d - 0.75 * _bosse(phi, 90, 16) * lisse(a, 0.12, 0.25) * lisse(a, 0.86, 0.55)
+    # biseau affûté sur le dessous, comme l'outil : une arête nette, puis un plan qui file au tranchant
+    d = np.maximum(d, (-h - 0.16 - 3.2 * np.maximum(1 - a, 0) * AXE_H.long / 25.4 * 1.9) * 0.85)
     # le bord est à peine courbe, et ébréché
     breche = 0.30 * lisse(cretes(np.column_stack([c, 0 * c, 0 * c]), 2.4, 3, GRAINE + 31), 0.3, 0.9)
     d = S.coupe(d, (a - 1) * AXE_H.long + np.maximum(bout, 0) + breche + 0.012 * c * c, 0.15)
@@ -269,17 +271,22 @@ def tete(p):
     return S.retire(d, S.pave(q, (28.5, 0, 23.0), (3.0, 5.4, 5.6), 1.2), 0.8)
 
 
+PALPE = S.Axe([(1.5, -0.4, -0.5), (2.5, -1.5, -1.3), (2.7, -1.75, -3.6), (2.3, -1.55, -5.8), (1.6, -1.35, -7.4)], (1, 0, 0), 0.35)
+
+
 def mandibule(p):
-    """Porte de la bouche, côté gauche : charnière en haut. Deux lames qui se recouvrent, et un palpe replié."""
+    """Porte de la bouche, côté gauche, charnière en haut : deux plaques qui se recouvrent, une baguette dehors, un palpe qui pend."""
     x, y, z = p.T
-    b = 0.10 * (z + 5) ** 2 * 0.12
-    d = S.pave(p - np.column_stack([b, 0 * x, 0 * x]), (0, -0.6, -4.2), (0.95, 2.35, 4.6), 0.8)
-    d = S.fond(d, S.pave(p, (0.75, -0.2, -2.6), (0.7, 1.75, 2.9), 0.6), 0.35)
-    d = S.fond(d, S.capsule(p, (0.3, 0.9, 0.0), (0.5, 0.6, -1.5), 1.35, 1.2), 0.6)
-    palpe = S.Axe([(1.3, 1.1, -1.2), (2.2, 0.9, -4.6), (2.1, -0.4, -7.6), (1.4, -1.6, -6.2)], (1, 0, 0), 0.4)
-    a, _, _, _, r = palpe.situe(p)
-    d = S.fond(d, r - (0.78 - 0.42 * a - 0.10 * np.cos(a * 3 * 2 * np.pi)), 0.25)
-    dents = 0.25 * np.abs(np.sin(z * 2.1)) * lisse(-y, 1.9, 2.7)
+    q = p - np.column_stack([0.012 * (z + 5) ** 2 - 0.035 * (y + 0.4) ** 2, 0 * x, 0 * x])               # portes bombées
+    bas = S.pave(q, (0.0, -0.35, -6.9), (0.85, 1.95, 3.4), 0.7)
+    bas = bas + 0.35 * np.exp(-((y - 0.35) / 0.35) ** 2) * lisse(q[:, 0], 0.2, 0.7)                       # gorge de la plaque basse
+    haut = S.pave(q, (0.45, -0.25, -2.1), (0.85, 2.15, 2.3), 0.75)
+    d = S.fond(bas, haut, 0.12)
+    d = S.fond(d, S.capsule(p, (0.0, 2.05, -9.4), (0.35, 2.25, -1.0), 0.46, 0.60), 0.25)                   # exopodite
+    d = S.fond(d, S.capsule(p, (-0.4, 0.4, 0.2), (0.1, 0.4, -1.0), 1.2, 1.2), 0.5)
+    a, _, _, _, r = PALPE.situe(p)
+    d = S.fond(d, r - (0.74 - 0.34 * a - 0.11 * np.cos(a * 3 * 2 * np.pi)), 0.12)
+    dents = 0.22 * np.abs(np.sin(z * 2.4)) * lisse(-y, 1.5, 2.2) * lisse(z, -3.6, -4.6)
     return d + dents
 
 
@@ -308,14 +315,12 @@ def queue(p):
     return S.coupe(d, np.maximum((a - 1) * AXE_Q.long, -a * AXE_Q.long) + np.abs(bout) + 0.16 * c * c * lisse(a, 0.75, 0.95), 0.5) * 0.85
 
 
-def antenne_axe():
-    return S.Axe([(0, 0, 0), (2.5, 0.8, 1.4), (6.0, 2.6, 2.2), (10.0, 5.6, 1.2), (13.5, 9.0, -1.2)], pas=0.4)
-
-
-ANTENNE = antenne_axe()
+ANTENNE = S.Axe([(0, 0, 0), (3.0, 0.6, 1.0), (7.5, 2.6, 3.6), (13.5, 6.4, 5.4), (19.5, 11.4, 4.6), (24.0, 16.4, 1.4)], pas=0.4)
 
 
 def antenne(p):
+    """Antenne : deux articles trapus, puis un fouet annelé."""
     a, _, _, _, r = ANTENNE.situe(p)
-    n = a * 26
-    return r - (0.62 * (1 - a) ** 1.3 + 0.13 + 0.05 * np.abs(np.sin(np.pi * n)) + 0.35 * np.exp(-(a / 0.07) ** 2))
+    base = 0.62 * lisse(a, 0.135, 0.12) + 0.16 * lisse(a, 0.072, 0.062) + 0.16
+    fouet = 0.42 * (1 - a) ** 1.15 + 0.10
+    return r - np.maximum(base, fouet) - 0.03 * np.abs(np.sin(np.pi * a * 40)) * lisse(a, 0.14, 0.2)

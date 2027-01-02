@@ -120,7 +120,8 @@ def _proche_ligne(p, c, s0):
 class Axe:
     """Ligne moyenne d'un membre. Situe tout point par son abscisse, son écart vers le côté et vers le dos."""
 
-    def __init__(self, points, dos=(0, 0, 1), pas=0.5, tendu=False):
+    def __init__(self, points, dos=(0, 0, 1), pas=0.2, tendu=False):
+        # un pas large dessine des facettes sur un membre courbe : à 0,2 cm, l'angle entre deux segments ne se voit plus
         p = np.asarray(points, float)
         self.c = np.concatenate([np.linspace(a, b, max(2, int(np.linalg.norm(b - a) / pas) + 1))[:-1] for a, b in zip(p, p[1:])] + [p[-1:]]) \
             if tendu else courbe(p, pas, ferme=False)
@@ -282,10 +283,26 @@ def pente(f, p, e=0.02):
     return releve(f, p, e)[1]
 
 
+class SurfaceOuverte(RuntimeError):
+    """La surface est sortie des blocs évalués : la pente de la forme dépasse la majoration annoncée."""
+
+
 def extrait(f, bas, haut, pas=0.3, pente_max=1.8, recale=2, detend=1) -> Maillage:
     """Surface f = 0 dans la boîte [bas, haut], à `pas` centimètres, puis ramenée exactement sur la forme.
 
-    Seuls les blocs que la surface peut traverser sont évalués en entier ; `pente_max` majore la pente de f.
+    Seuls les blocs que la surface peut traverser sont évalués en entier ; `pente_max` majore la pente de f. Si elle
+    est trop basse, la surface sort des blocs : on recommence avec une majoration plus large, jamais avec un trou.
+    """
+    for k in range(4):
+        try:
+            return _extrait(f, bas, haut, pas, pente_max * 1.7 ** k, recale, detend)
+        except SurfaceOuverte:
+            if k == 3:
+                raise
+
+
+def _extrait(f, bas, haut, pas, pente_max, recale, detend) -> Maillage:
+    """Une passe de `extrait`.
     """
     bas, haut = np.asarray(bas, float), np.asarray(haut, float)
     nb = np.ceil((haut - bas) / (pas * BLOC)).astype(int)
@@ -328,7 +345,7 @@ def extrait(f, bas, haut, pas=0.3, pente_max=1.8, recale=2, detend=1) -> Maillag
         v, k = _sommets(g, blocs, idx, lim)
     q, m = _faces(g, blocs, idx, 4 * len(v) + 16)
     if m < 0:
-        raise RuntimeError("surface ouverte : `pente_max` est trop faible pour cette forme")
+        raise SurfaceOuverte("surface ouverte : `pente_max` est trop faible pour cette forme")
     v = bas + v * pas
     v = ramene(f, v, recale, pas)
     for _ in range(detend):
