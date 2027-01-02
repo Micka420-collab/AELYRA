@@ -153,6 +153,11 @@ class Flammes(unittest.TestCase):
             self.assertLess(recu(.08), cd / .08 ** 2 / 8)
             self.assertGreater(recu(.3), recu(.9))
 
+    def test_le_reflet_des_lanternes_n_eclaire_rien(self):
+        """Il ne fait que briller sur le bois mouillé : sinon le ponton recevrait deux fois la même lanterne."""
+        e = m.eclat({"nom": "Reflet_4", "candelas": 5, "portee_cm": 1800, "ombre": False})
+        self.assertEqual((e["diffuse_scale"], e["specular_scale"]), (0., 1.))
+
     def test_le_jour_garde_ses_candelas(self):
         self.assertEqual(m.eclat({"nom": "Jour_3", "candelas": 2.4, "portee_cm": 430, "ombre": False})["intensity"], 2.4)
 
