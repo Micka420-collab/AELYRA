@@ -1,4 +1,4 @@
-"""Écrit la recette des bruits des 35 grandes scènes de l'année : Titans qui respirent, deux clés, chaises, dalles, vaisselle, oiseaux…
+"""Écrit la recette des bruits des 46 grandes scènes de l'année : Titans qui respirent, deux clés, chaises, dalles, vaisselle, oiseaux…
 
 Usage : python -I ecrire_histoire.py
 Écrit histoire.json (monter.py) et regles_histoire.json (controler.py).
@@ -20,9 +20,9 @@ def semis(role, prises, n, graine, de, jusqu, niveau=0., **k):
     """n passages tirés au sort parmi les prises, avec une graine fixe."""
     s = {c: k.pop(c) for c in ('vitesse', 'place', 'coupe_haut', 'densite', 'ecart_s') if c in k}
     return dict(role=role, prises=[list(q) for q in prises], semis=dict(n=n, graine=graine, de=de, jusqu=jusqu, niveau_db=niveau, **s), **{**dict(caler=False, entree_ms=4, sortie_ms=60), **k})
-def famille(nom, geste, montages, attendu=(), depart_ms=120, **commun):
-    """montages : (durée, pistes[, réglages]). attendu : mots que les juges peuvent confondre avec ce geste."""
-    R[nom] = {**dict(n=len(montages), duree=[round(.9 * min(m[0] for m in montages), 2), round(1.1 * max(m[0] for m in montages), 2)], attendu=list(attendu), depart_ms=depart_ms)}
+def famille(nom, geste, montages, attendu=(), depart_ms=120, proches=None, **commun):
+    """montages : (durée, pistes[, réglages]). attendu : mots que les juges peuvent confondre avec ce geste. proches : ressemblance tolérée, quand c'est le même objet qui sonne."""
+    R[nom] = {**dict(n=len(montages), duree=[round(.9 * min(m[0] for m in montages), 2), round(1.1 * max(m[0] for m in montages), 2)], attendu=list(attendu), depart_ms=depart_ms, **({'proches': proches} if proches else {}))}
     for k, (duree, pistes, *reste) in enumerate(montages, 1): L.append(dict(nom=f'{nom}_{k:02d}', geste=geste, duree_s=duree, pistes=pistes, **{**commun, **(reste[0] if reste else {})}))
 
 # --- Les Titans : une poitrine humaine très ralentie, et sous elle un lieu réel qui respire (rocher de Royan, trou souffleur d'Islay, mer de Crète).
@@ -402,6 +402,141 @@ famille('mer_retombe', 'la mer retombe le long de la ville, et n’en finit pas'
     p(GOUTTIERES[0], 2.0, 15.0, 'des gouttières', -15, 2.2, coupe_bas=250, coupe_haut=6000, entree_ms=1800, sortie_ms=3000, place=-.8, courbe=[[0, -12], [5, 0], [9, -3], [13, -20]]), p(GOUTTIERES[1], 3.0, 15.5, 'des gouttières', -16, 3.1, coupe_bas=250, coupe_haut=6000, entree_ms=1800, sortie_ms=3000, place=.85, courbe=[[0, -12], [5, 0], [8, -3], [12.5, -18]])], dict(canaux=2, sonie=-22., sortie_ms=1200))], ('water', 'waterfall', 'ocean', 'waves', 'rain', 'stream', 'splash'), depart_ms=1500)
 ECOLE, CLOCHE_V = f'{APOREE}/cloche/aporee_58797_67462/BruayJulesFerry.wav', round(1318.51 / 1713, 4)      # la cloche, ramenée sur un mi
 famille('ecole_loin', 'très loin, tout en bas, la cloche d’une école et des enfants qui sortent', [(12.5, [p(ECOLE, .36, 5.35, 'la cloche d’une vraie école', 0, .25, vitesse=CLOCHE_V, coupe_bas=250, coupe_haut=1500, pente_haut=2, loin_m=500, entree_ms=10, sortie_ms=1200, **dans(PLACE, -3, -2)), p(ECOLE, 5.6, 13.6, 'la sortie de la même école', -6, 4.2, coupe_bas=250, coupe_haut=1500, pente_haut=1, loin_m=500, entree_ms=1200, sortie_ms=2500, courbe=[[0, 0], [4.9, 0], [5.2, -10], [5.9, -10], [6.3, -2], [8, -4]], **dans(PLACE, -2, -3))], dict(sonie=-33., sortie_ms=1500))], ('bell', 'children', 'playing', 'speech', 'outside', 'bird'), depart_ms=1500)
+# --- Neuf scènes de plus. Un anneau de fer que l'on touche : ses modes sont ceux d'un anneau (1 : 2,7 : 5,3), posés sur ré, sol et sol ; chacun est double, car un anneau forgé n'est jamais bien rond, et il bat.
+PAILLE = [('brut/bsd/836390.wav', 1.64, 2.73), ('brut/bsd/836390.wav', 11.98, 13.336), ('brut/bsd/836390.wav', 16.734, 17.966)]
+def anneau(k, paille, *modes, encore=None):
+    semelle = (fsd('suite', 370314), *SEMELLES[k])
+    return [p(*semelle, 'une semelle sur le fer', -3, .06, vitesse=.78, coupe_bas=70, coupe_haut=1600, pente_haut=2, entree_ms=1, sortie_ms=60, **dans(EGLISE, -22)),
+            p(*semelle, 'un anneau de fer haut comme un homme', 0, .062, vitesse=.78, coupe_bas=60, entree_ms=1, sortie_ms=60, resonne=dict(partiels=[list(m) for m in modes], db=0, sec_db=-70), courbe=[[0, -10], [.06, -3], [.3, 0], [16, 0]], **dans(EGLISE, -17)),
+            p(*PAILLE[paille], 'un peu de paille dessous', -15, 0, coupe_bas=250, coupe_haut=5200, souffle=8, entree_ms=40, sortie_ms=300),
+            *([p(fsd('suite', 370314), *SEMELLES[encore], 'une semelle sur le fer', -12, .41, vitesse=.95, coupe_bas=90, coupe_haut=1900, pente_haut=2, entree_ms=1, sortie_ms=60, **dans(EGLISE, -22))] if encore else [])]
+famille('anneau_repond', 'un anneau de fer haut comme un homme, touché de la semelle : il répond tout bas, et très longtemps', [
+    (15.0, anneau(1, 0, [146.83, 0, 17], [147.29, -4, 15], [392.0, -12, 9], [392.9, -16, 8], [783.99, -22, 4], [1318.5, -30, 1.6])),
+    (15.0, anneau(6, 1, [146.83, 0, 18], [147.33, -6, 15], [392.0, -16, 9], [392.8, -18, 8], [783.99, -27, 4])),
+    (15.0, anneau(9, 2, [146.83, 0, 16], [147.25, -3, 15], [392.0, -9, 9], [393.0, -14, 8], [783.99, -19, 4], [1318.5, -27, 1.6], encore=4))], ('bell', 'gong', 'singing bowl', 'hum', 'chime', 'metal', 'tuning fork'), proches=.93, sortie_ms=2500)
+
+# La cloche emmitouflée : un vrai poing dans un vrai sac lourd, plus lent ; le bronze voudrait sonner, les chiffons le retiennent.
+SAC = bsd('neuf', 813405)
+TUE = dict(partiels=[[146.83, 0, .20], [293.66, -5, .14], [440., -13, .09]], db=-8, sec_db=0)
+def etouffe(d, f, v, revient, lent, chiffon):
+    return [p(SAC, d, f, 'un poing dans un sac', 0, .10, vitesse=v, coupe_bas=42, coupe_haut=1000, entree_ms=3, sortie_ms=150, resonne=TUE), p(SAC, 2.415, 2.84, 'un poing dans un sac', -20, revient, vitesse=lent, coupe_bas=42, coupe_haut=330, pente_haut=2, entree_ms=30, sortie_ms=200),
+            p(MANCHE, 16.70, 17.36, 'des chiffons serrés', -19, .02, vitesse=chiffon, coupe_bas=220, coupe_haut=2600, souffle=10, entree_ms=40, sortie_ms=round(300 / chiffon))]
+famille('cloche_etouffee', 'une cloche emmitouflée que l’on pousse : un poing dans un oreiller', [(1.7, etouffe(2.415, 2.84, .76, .93, .50, .80)), (1.7, etouffe(1.115, 1.375, .66, .84, .56, .95)), (1.7, etouffe(1.868, 2.035, .58, 1.02, .45, .68))], ('thump', 'punch', 'knock', 'drum', 'heart', 'thud'), proches=.88, sortie_ms=300)
+
+# La note du vent. Ce sont de vrais fils tendus sur une lande, et ils chantent un ré : c'est la note d'Oréa. Une octave plus bas, elle passe d'abord dans le bois. Le ronflement du secteur, 100 Hz, est retiré.
+FILS = 'brut/radio-aporee/nature/cables/aporee_57003_65200/windinwiresshapmosshydroedit.WAV'
+def houle(T, monte=.42, tient=.7): return [[0, -46], [.12 * T, -24], [monte * T, -3], [(monte + tient) / 2 * T, 0], [tient * T, -3], [.9 * T, -26], [T, -50]]
+def fil(a, T, debut, n=0., octave=1, courbe=None, **r):
+    v = .5011 * octave; return p(FILS, debut, round(debut + T * v, 3), 'de vrais fils tendus dans le vent', n, a, vitesse=v, sans_raies=[100, 200, 300], coupe_bas=60, coupe_haut=360 if octave == 1 else 420, pente_haut=3, entree_ms=250, sortie_ms=250, courbe=courbe or houle(T), **r)
+ECHELLE = dict(partiels=[[73.42, -2, .5], [146.83, 0, .4], [220.25, -6, .3], [293.66, -12, .25]], db=0, sec_db=-12)      # un barreau qui bat dans son trou, et rien au-dessus : la cinquième harmonique d'un ré est un fa dièse
+def barreau(a, T, debut, n, courbe=None): return p(FILS, debut, round(debut + T * .5011, 3), 'un barreau qui tremble dans son logement', n, a, vitesse=.5011, sans_raies=[100, 200, 300], coupe_bas=60, fele=.35, resonne=ECHELLE, coupe_haut=300, pente_haut=4, entree_ms=250, sortie_ms=250, courbe=courbe or houle(T, .36, .62))
+CRAQUE = [('brut/bsd/822745.wav', *z) for z in ((0., .66), (1.08, 1.78), (3.33, 4.17), (7.12, 7.89))]
+famille('note_du_vent', 'une seule voix, immense, qui répète la même note depuis des siècles : on la sent dans le bois avant de l’entendre', [(20.0, [
+    barreau(.0, 9.2, 176.0, -7), fil(.7, 9.0, 180.0), fil(1.5, 8.0, 231.0, -9, 2), barreau(9.9, 9.4, 205.0, -8), fil(10.7, 9.2, 212.0, -1), fil(11.6, 8.1, 246.0, -10, 2),
+    *[p(*CRAQUE[k], 'l’échelle', n, a, vitesse=.8, coupe_bas=150, coupe_haut=2200, souffle=10, entree_ms=20, sortie_ms=120) for k, a, n in ((0, 4.6, -30), (3, 14.3, -29))]], dict(enroule=True, sonie=-27.))], ('hum', 'sine wave', 'drone', 'wind', 'bass', 'mains hum', 'throbbing', 'music'))
+TIENT = [[0, 0], [1.9, 0], [2.15, -5], [2.6, -24], [3.0, -52]]
+famille('note_s_arrete', 'la note s’arrête ; l’échelle vibre encore un peu', [(6.0, [
+    fil(0, 3.0, 190.0, 0, courbe=TIENT), fil(0, 3.0, 238.0, -9, 2, courbe=TIENT), barreau(0, 5.6, 200.0, -12, [[0, 0], [2.4, 0], [3.0, -5], [3.8, -13], [4.7, -26], [5.6, -48]]),
+    *[p(s, d, round(d + .12, 3), 'le bois qui se repose', n, a, vitesse=.85, coupe_bas=170, coupe_haut=1900, pente_haut=2, souffle=10, entree_ms=2, sortie_ms=90) for (s, d), a, n in (((CRAQUE[1][0], 1.30), 2.70, -24), ((CRAQUE[1][0], 1.45), 3.62, -28))]], dict(entree_ms=400, sortie_ms=400, sonie=-25.))], ('hum', 'sine wave', 'drone', 'bass', 'wood', 'mains hum', 'creak', 'throbbing'))
+
+# Une place pleine la nuit, et devant elle une vraie salle de théâtre qui prend place, entendues à travers la roche : on sait que l'on parle, jamais ce qui se dit.
+SALLE = bsd('neuf', 807726)
+famille('murmures_derriere_roche', 'une foule qui parle bas derrière la roche, comme au théâtre avant le noir', [(13.0, [p(s, d, d + 15, role, n, 0, coupe_bas=130, coupe_haut=950, entree_ms=5, sortie_ms=5, place=x, **dans(TUNNEL, -18))
+    for s, d, role, x, n in ((FETE, 300., 'une vraie place pleine, la nuit', -.75, 0), (FETE, 340., 'une vraie place pleine, la nuit', .75, 0), (SALLE, .1, 'un vrai public qui prend place au théâtre', -.25, -5), (SALLE, 14.6, 'un vrai public qui prend place au théâtre', .3, -6))], dict(canaux=2, fondu=2., sonie=-34.))], ('crowd', 'speech', 'chatter', 'hubbub', 'babble', 'rumble', 'noise', 'conversation'))
+
+# Une ville qui cloue : onze charpentiers, chacun avec son marteau, son bois et son allure. Leurs coups gardent le rythme de la vraie main ; une mesure décale chaque série pour que deux coups ne tombent jamais ensemble.
+def coups(s, *H): return s, list(H)
+NAIL, BOIS, LOIN, LENTS = bsd('neuf', 378684), bsd('neuf', 420054), bsd('neuf', 810969), fsd('neuf', 419927)
+SERIES = {'clou': [coups(NAIL, 1.64, 2.24, 2.83, 3.43, 4.04), coups(NAIL, 4.62, 5.20, 5.77, 6.36, 6.93, 7.50, 8.04), coups(NAIL, 11.40, 11.78, 12.29, 12.76, 13.32, 13.68)],
+          'madrier': [coups(BOIS, 2.32, 3.14, 3.56, 3.98, 4.41, 4.82, 5.24, 5.71), coups(BOIS, 6.90, 7.43, 7.96), coups(BOIS, 9.50, 10.28, 10.79, 11.36, 11.84), coups(BOIS, 12.69, 13.16, 13.63, 14.10, 14.55, 15.02)],
+          'autre_rue': [coups(LOIN, .44, .83, 1.25, 1.68, 2.06, 2.48, 2.87, 3.18), coups(LOIN, 6.46, 6.92, 7.34, 7.74, 8.10, 8.49, 8.94), coups(LOIN, 14.59, 15.02, 15.38)],
+          'planche': [coups(fsd('neuf', 154465), .13, .81, 1.47, 2.12), coups(fsd('neuf', 154465), 2.77, 3.39, 4.03, 4.67)], 'cheville': [coups(fsd('neuf', 207782), .18, .62, 1.10, 1.60, 2.10), coups(fsd('neuf', 207782), 2.60, 3.10, 3.61, 4.10)],
+          'poutre': [coups(fsd('neuf', 328762), .20, .93, 1.66, 2.40), coups(fsd('neuf', 328762), 3.12, 3.83, 4.52)], 'caisse': [coups(fsd('neuf', 337813), .74, 1.50, 2.30, 3.09), coups(fsd('neuf', 337815), .85, 1.62, 2.39, 3.11, 3.84), coups(fsd('neuf', 337816), .71, 1.35, 2.02)],
+          'vite': [coups(fsd('neuf', 394891), .76, 1.05, 1.30, 1.57, 1.86, 2.12), coups(fsd('neuf', 394891), 2.92, 3.19, 3.46, 3.72, 3.96, 4.22, 4.49, 4.74)], 'volet': [coups(bsd('neuf', 811941), .54, .77, 1.00, 1.22, 1.45, 1.68), coups(bsd('neuf', 811941), 2.55, 2.97, 3.40, 3.83, 4.26), coups(bsd('neuf', 811941), 7.96, 8.35, 8.74, 9.14, 9.54, 9.93)]}
+def serie(s, H, a, n, v, x, haut, ech, sec): return p(s, round(H[0] - .03, 3), round(H[-1] + .30, 3), 'un vrai marteau sur du vrai bois', n, round(a - .03 / v, 3), vitesse=v, place=x, coupe_bas=90, coupe_haut=haut, souffle=12, entree_ms=2, sortie_ms=90, **dans(PLACE, ech, sec))
+CHARPENTIERS = [('planche', .97, -.45, 0, 9000, -18, 0), ('vite', .98, .55, -4, 7000, -15, 0), ('clou', .93, .15, -6, 7000, -14, 0), ('cheville', 1.05, -.85, -8, 5000, -12, 0), ('poutre', .90, .88, -9, 4500, -11, 0), ('madrier', 1.00, -.2, -12, 3600, -10, -1),
+                ('volet', .87, -.95, -14, 3200, -9, -2), ('caisse', .91, .35, -15, 2800, -8, -2), ('autre_rue', 1.00, .7, -17, 2600, -12, 0), ('planche', 1.16, -.6, -20, 2000, -6, -3), ('autre_rue', 1.13, 0., -21, 1800, -9, -2)]      # qui, allure, place, niveau, aigus, écho, part directe : du plus proche au plus lointain
+def ville_qui_cloue(T, graine, ecart=.075, repos=(4.5, 10.)):
+    """Place les séries de chacun sur un tour de T secondes ; rend les pistes et l'instant de chaque coup."""
+    h, pris, L = random.Random(graine), [], []
+    libre = lambda t: all(min((t - u) % T, (u - t) % T) >= ecart for u in pris)
+    for qui, v, x, n, haut, ech, sec in CHARPENTIERS:
+        t = premier = h.uniform(0, 9); S = h.sample(SERIES[qui], len(SERIES[qui])); k = 0
+        while True:
+            s, H = S[k % len(S)]; dure = (H[-1] - H[0]) / v; k += 1
+            while t + dure < premier + T - 1.2 and (t % T < .05 or not all(libre((t + (c - H[0]) / v) % T) for c in H)): t += .011
+            if t + dure >= premier + T - 1.2: break
+            pris += [(t + (c - H[0]) / v) % T for c in H]; L.append(serie(s, H, t % T, round(n + h.uniform(-1.2, 1.2), 1), v, x, haut, ech, sec)); t += dure + h.uniform(*repos)
+    return L, sorted(pris)
+VILLE, COUPS = ville_qui_cloue(38., 1204)
+famille('marteaux_partout', 'des marteaux dans toutes les rues, et jamais deux ensemble', [(38.0, VILLE, dict(canaux=2, enroule=True, sonie=-27.))], ('hammer', 'knock', 'tap', 'wood', 'thump', 'chop', 'tick'))
+P_, E_, D_ = fsd('neuf', 328762), fsd('neuf', 207782), fsd('neuf', 154465)
+DERNIERS = [serie(fsd('neuf', 337816), [1.35, 2.02], .22, -11, .91, -.15, 2800, -6, -3), serie(D_, [.13, .81, 1.47], .05, -7, .97, -.75, 5000, -11, 0), serie(E_, [.18, .62, 1.10, 1.60], .41, -10, 1.05, .2, 3600, -8, -2), serie(LOIN, [.44, .83, 1.25, 1.68, 2.06], .62, -14, 1., .4, 2400, -7, 0),
+            serie(P_, [.20, .93], 1.07, 0, .9, .55, 5200, -7, 0), *[serie(P_, [c], a, n, .9, .55, 5200, -5, 0) for c, a, n in ((2.40, 4.05, 0), (3.12, 4.86, -.5), (3.83, 5.74, -2))]]
+famille('dernier_marteau', 'les marteaux se taisent, l’un après l’autre ; le dernier donne encore trois coups', [(8.6, DERNIERS, dict(canaux=2, sortie_ms=900))], ('hammer', 'knock', 'tap', 'wood', 'thump', 'chop'))
+
+# La table de huit heures : des couverts et des verres, et personne qui parle. Le rire, lui, est une seule prise, jouée deux fois : même place, même force.
+COUVERTS, RACLES, BOLS, CRISTAL, VIN = bsd('neuf', 798366), bsd('neuf', 813448), bsd('neuf', 804990), 'brut/bsd/797577.wav', 'brut/bsd/799584.wav'
+FOURCHETTES = [(COUVERTS, *z) for z in ((.55, 1.24), (2.28, 2.52), (3.73, 4.61), (6.46, 7.40), (9.46, 9.75), (11.90, 12.66), (14.02, 14.18), (15.67, 15.81), (17.61, 18.59), (19.50, 19.71), (20.53, 20.71))] + [(RACLES, *z) for z in ((7.66, 8.25), (8.66, 8.80), (9.08, 9.56), (10.66, 10.85))] + [(BOLS, *z) for z in ((.37, .62), (.90, 1.2), (4.92, 5.2))]
+TABLE = dans(PLACE, -24)      # une table dehors, sous une treille, dans une rue propre
+CANTINE = bsd('neuf', 807593)
+def trinque(s, d, f, a, n, x): return p(s, d, f, 'deux verres qui se touchent', n, a, place=x, coupe_bas=300, souffle=6, entree_ms=1, sortie_ms=250, **TABLE)
+famille('repas_de_huit_heures', 'des fourchettes, des verres, et personne qui parle', [(26.0, [
+    semis('des couverts sur des assiettes', FOURCHETTES, 36, 8001, .1, 25.9, [-17, -6], vitesse=[.92, 1.08], place=[-.95, .95], coupe_haut=[4200, 11000], ecart_s=.24, coupe_bas=220, sortie_ms=70, **TABLE),
+    *[p(CANTINE, d, d + 15, 'd’autres couverts, plus loin à la table', -11, a, place=x, coupe_bas=520, coupe_haut=5200, souffle=14, entree_ms=1800, sortie_ms=1800, **dans(PLACE, -16)) for d, a, x in ((.3, 0., -.6), (4.2, 12.9, .65))],
+    semis('des couverts sur des assiettes', FOURCHETTES[:11], 7, 8011, 1.0, 25.0, [-4, 0], vitesse=[.96, 1.03], place=[-.4, .4], ecart_s=2.2, coupe_bas=200, sortie_ms=70, **TABLE),
+    trinque(CRISTAL, .484, 2.3, 3.4, -9, -.5), trinque(VIN, 4.22, 4.53, 9.1, -12, .7), trinque(VIN, 10.88, 11.4, 9.75, -13, .55), trinque(CRISTAL, 9.16, 11.0, 15.8, -10, .35), trinque(VIN, 15.79, 16.25, 21.9, -12, -.75)],
+    dict(canaux=2, enroule=True, sonie=-32.))], ('dishes', 'cutlery', 'silverware', 'glass', 'chink', 'clink', 'coin', 'jingle', 'tick'))
+RIRE = bsd('neuf', 838056)
+famille('meme_rire', 'un rire ; puis le même rire, exactement', [(5.6, [p(RIRE, .06, 1.86, 'un rire, une seule prise jouée deux fois', 0, a, coupe_bas=140, souffle=6, entree_ms=12, sortie_ms=60, **dans(PLACE, -20)) for a in (.05, 3.05)], dict(sortie_ms=250))], ('laughter', 'giggle', 'chuckle', 'chortle', 'snicker', 'speech', 'belly laugh'))
+def fige(lot, a, n, x, v=1., fin=1.90):
+    """Un couvert arrêté net à la seconde « fin », comme tous les autres."""
+    s, d, f = lot; return p(s, d, round(min(f, d + (fin - a) * v), 3), 'des couverts qui s’arrêtent', n, a, vitesse=v, place=x, coupe_bas=220, entree_ms=2, sortie_ms=28, **TABLE)
+famille('fourchettes_arretent', 'toutes les fourchettes s’arrêtent à la fois', [(5.0, [
+    *[fige(FOURCHETTES[k], a, n, x, v) for k, a, n, x, v in ((0, .05, -2, -.3, 1.), (11, .12, -8, .8, .97), (4, .46, -6, -.85, 1.03), (2, .62, -1, .25, 1.), (13, .86, -9, .6, 1.05), (9, .98, -7, -.6, .96), (8, 1.10, 0, -.1, 1.02), (3, 1.22, -4, .5, .98), (11, 1.36, -7, -.9, 1.06), (5, 1.45, -3, .9, 1.), (13, 1.55, -8, -.4, .94), (0, 1.58, -2, .1, 1.04))],
+    p(CANTINE, 9.0, 10.9, 'd’autres couverts, plus loin à la table', -10, 0, place=-.5, coupe_bas=520, coupe_haut=5200, souffle=14, entree_ms=5, sortie_ms=28, **dans(PLACE, -16)), trinque(CRISTAL, 12.234, 14.44, 1.34, -11, .45)], dict(canaux=2, sortie_ms=900, sonie=-26.))], ('dishes', 'cutlery', 'silverware', 'glass', 'chink', 'clink', 'coin', 'jingle'))
+
+# Le Greffe : une plume tout au fond d'une salle longue comme une rue, qui ne s'arrête pour personne ; puis la lampe ; puis la même plume, plus lente, tout près.
+TRAITS, t_ = [(10.33, 13.67), (14.03, 15.91), (16.23, 18.70), (1.52, 4.60), (4.62, 7.81), (22.16, 25.32), (26.93, 29.25)], .1
+FOND = []
+for k, (d, f) in enumerate(TRAITS): FOND.append(grattement(d, f, round(t_, 3), (0, -2, -1, -1, 0, -1, -3)[k], coupe_haut=6000, **dans(EGLISE, -12))); t_ += f - d + (.16, .34, .18, .05, .42, .22, .30)[k]
+famille('plume_au_loin', 'tout au fond, une plume qui gratte et ne s’arrête pour personne', [(round(t_, 2), FOND, dict(canaux=2, enroule=True, sonie=-40.))], ('writing', 'scratch', 'rub', 'scrape', 'pencil', 'brush', 'noise', 'rustle'))
+famille('plume_posee', 'la plume finit son trait, et se pose', [(2.6, [grattement(8.37, 9.82, .03, 0, **dans(EGLISE, -20)), *[p(*TAPS[1], 'une plume que l’on pose sur du bois', n, a, vitesse=1.9, coupe_bas=500, coupe_haut=5200, souffle=8, entree_ms=1, sortie_ms=60, **dans(EGLISE, -20)) for n, a in ((-12, 1.74), (-19, 1.83))]], dict(sortie_ms=500))], ('writing', 'scratch', 'rub', 'scrape', 'pencil', 'tap', 'tick'), depart_ms=300)
+MECHE = dict(vitesse=.8, coupe_bas=90, coupe_haut=3500, souffle=6, entree_ms=900, sortie_ms=900)      # la flamme de la bougie à mèche de bois, ralentie : une flamme de lampe est plus lente
+famille('lampe_seule', 'plus rien ne gratte : on entend une lampe', [(18.4, [p(BOUGIE, .05, 8.35, 'une vraie flamme de bougie', 0, .0, **MECHE), p(BOUGIE, .05, 8.35, 'une vraie flamme de bougie', -1.5, 9.35, **{**MECHE, 'vitesse': .83})], dict(enroule=True, sonie=-44.))], ('fire', 'crackle', 'noise', 'hiss', 'tick', 'crackling'))
+famille('plume_repart', 'la plume repart, plus lentement, et s’arrête pour réfléchir', [(12.0, [*[p('brut/fsd50k/112579.wav', d, f, 'une feuille que l’on retourne, une autre que l’on prend', n, a, coupe_bas=160, coupe_haut=6000, souffle=8, entree_ms=15, sortie_ms=200, **dans(EGLISE, -21)) for d, f, a, n in ((9.50, 10.78, .05, -6), (3.45, 4.02, 1.55, -9))],
+    *[grattement(d, f, a, n, vitesse=v, **dans(EGLISE, -20)) for d, f, a, n, v in ((10.33, 11.95, 2.90, 0, .80), (22.16, 23.55, 5.55, -1, .76), (16.23, 17.05, 7.75, -2, .78), (1.52, 3.10, 9.35, 0, .74))]], dict(sortie_ms=500))], ('writing', 'scratch', 'rub', 'scrape', 'pencil', 'tap', 'brush'), depart_ms=400)
+
+# Une fonderie dans un corps. D'abord une respiration trop rapide, derrière les murs : la matière de Cindre, mais courte, et une fois sur cinq elle accroche.
+def halete(a, T, sens, seg, isl, n=0.):
+    d, f = seg; c = sens(T)
+    return [p(HOMME_C, d, f, 'une poitrine humaine, ralentie', n, a, vitesse=round((f - d) / T, 4), coupe_bas=55, coupe_haut=640, pente_haut=2, entree_ms=40, sortie_ms=80, courbe=c, **dans(EGLISE, -13)),
+            p(ISLAY, isl, round(isl + T, 3), 'un trou de rocher qui souffle', n - 2, a, coupe_bas=35, coupe_haut=320, pente_haut=3, entree_ms=20, sortie_ms=60, courbe=c, **dans(EGLISE, -13)),
+            p(ROYAN, isl % 40 + 12, round(isl % 40 + 12 + T * .6, 3), 'un rocher qui siffle', n - 13, a, vitesse=.6, coupe_bas=450, coupe_haut=1100, pente_haut=2, entree_ms=40, sortie_ms=80, courbe=c, **dans(EGLISE, -12))]
+HATE, t_ = [], .05
+for k, (i, e, n) in enumerate(((.98, 1.24, 0), (.92, 1.18, -1), (1.06, 1.30, 0), (.90, 1.16, -2), (1.00, 1.34, -.5))):
+    HATE += halete(round(t_, 3), i, accroche if k == 2 else inspire, [(2.80, 3.40), (5.45, 6.05), (8.30, 8.92), (2.95, 3.50), (5.60, 6.22)][k], (65., 73.6, 92.4, 74.9, 66.2)[k], n - 2); t_ += i + .03
+    HATE += halete(round(t_, 3), e, expire, [(3.66, 4.40), (6.36, 7.10), (1.10, 1.85), (3.70, 4.42), (6.40, 7.20)][k], (30.4, 103.4, 203.4, 31.0, 104.)[k], n); t_ += e + .07
+famille('respiration_trop_rapide', 'aucune machine : une respiration trop rapide, derrière les murs', [(round(t_, 2), HATE, dict(canaux=2, enroule=True, sonie=-28.))], ('breath', 'wind', 'ocean', 'gasp', 'pant', 'waves', 'noise', 'rumble'))
+
+# La pluie arrive jusqu'en bas pour la première fois depuis vingt ans : une goutte, une autre, puis l'averse. C'est de la vraie neige fondue qui tombe sur de la vraie tôle rouillée.
+AVERSE = fsd('neuf', 121359)
+GOUTTES = [(AVERSE, *z) for z in ((.80, .95), (1.01, 1.17), (1.55, 1.75), (2.28, 2.50), (4.06, 4.30), (5.28, 5.48), (6.03, 6.28), (8.35, 8.52), (9.08, 9.34), (10.10, 10.40), (11.27, 11.55), (11.97, 12.25), (13.42, 13.68), (14.16, 14.40), (16.37, 16.60))]
+def goutte(k, a, n, x, v): return p(*GOUTTES[k], 'une goutte sur de la tôle', n, a, place=x, vitesse=v, coupe_bas=170, souffle=12, entree_ms=2, sortie_ms=130, **dans(EGLISE, -20))
+famille('pluie_sur_fonte', 'une goutte sur de la fonte tiède, une autre, puis l’averse', [(11.5, [*[goutte(*g) for g in ((4, .01, 0, -.1, .86), (2, 1.32, -2, .45, .95), (11, 2.10, -1, -.5, .9), (0, 2.22, -7, -.3, 1.05), (7, 2.78, -3, .15, 1.), (9, 3.25, -1, .7, .92), (5, 3.41, -6, .2, 1.1), (12, 3.95, -2, .05, .9))],
+    p(AVERSE, .1, 9.3, 'la pluie sur de la tôle', -2, 2.4, coupe_bas=170, place=-.35, entree_ms=2600, sortie_ms=1200, **dans(EGLISE, -16)), p(AVERSE, 7.5, 13.4, 'la pluie sur de la tôle', -4, 3.1, vitesse=.92, coupe_bas=170, place=.5, entree_ms=3200, sortie_ms=1200, **dans(EGLISE, -14))], dict(canaux=2, sortie_ms=1600, sonie=-30.))], ('rain', 'drip', 'water', 'tick', 'tap', 'raindrop', 'metal', 'wood'))
+famille('pluie_sur_fonte_boucle', 'la pluie, sur la fonte tiède', [(15.0, [p(AVERSE, .1, 16.5, 'la pluie sur de la tôle', 0, 0, coupe_bas=170, place=-.35, entree_ms=5, sortie_ms=5, **dans(EGLISE, -15)), p(AVERSE, .6, 16.7, 'la pluie sur de la tôle', -3, 0, vitesse=.976, coupe_bas=170, place=.5, entree_ms=5, sortie_ms=5, **dans(EGLISE, -13))], dict(canaux=2, fondu=1.4, sonie=-32.))], ('rain', 'drip', 'water', 'tick', 'tap', 'raindrop', 'metal'))
+
+# Les foyers s'éteignent : à chaque volet qui retombe, le feu baisse d'une marche ; après le dernier, il ne reste que la fosse.
+POELE, AUTRE_POELE, BOITE, TOLE = bsd('neuf', 801840), bsd('neuf', 801779), bsd('neuf', 811339), bsd('tole', 806647)
+VOLETS = [(.60, -.8, 0), (1.05, .5, -2), (1.62, -.3, -1), (2.35, .85, -3), (3.25, .1, 0), (4.40, -.6, -2), (5.90, .6, -3), (7.95, -.15, -1), (10.90, .35, -2)]      # l'instant où le volet touche, sa place sur le mur, sa force
+PORTES = [(POELE, 8.58, 9.1, .30), (POELE, .20, .72, .24), (AUTRE_POELE, 7.66, 8.0, .14), (POELE, 8.58, 9.1, .30), (AUTRE_POELE, 13.15, 13.62, .18), (POELE, .20, .72, .24), (AUTRE_POELE, 7.66, 8.0, .14), (POELE, 8.58, 9.1, .30), (POELE, .20, .72, .24)]      # la charnière parle, puis le fer touche, tant de secondes après
+def volet(k, a, x, n):
+    v = (1., .9, 1.08, .92, .96, 1.04, .9, 1.06, .86)[k]; s, d, f, avant = PORTES[k]; r = dict(place=x, coupe_bas=90, **dans(EGLISE, -14))
+    return [p(s, d, f, 'la porte d’un vrai poêle', n, round(a - avant / v, 3), vitesse=v, coupe_haut=9000, entree_ms=5, sortie_ms=160, **r), p(BOITE, 4.785, 5.25, 'le battant d’une vraie boîte aux lettres', n - 7, a, vitesse=round(.9 * v, 3), coupe_haut=7000, entree_ms=1, sortie_ms=200, **r), p(TOLE, 7.92, 8.68, 'de la tôle', n - 10, a, vitesse=round(1.5 * v, 3), coupe_haut=3000, entree_ms=1, sortie_ms=200, **r)]
+MARCHES = [[0, 0]] + [q for k, (a, _, _) in enumerate(VOLETS) for q in ([a, -2.6 * k], [a + .14, -2.6 * (k + 1)])] + [[11.3, -60]]
+famille('volets_retombent', 'les petits volets des foyers retombent, un par un, de plus en plus espacés, et le feu baisse à chaque fois', [(14.0, [*[q for k, (a, x, n) in enumerate(VOLETS) for q in volet(k, a, x, n)],
+    *[p('brut/forge/58_forge_1-coal-burning_8bar.wav', d, d + 11.4, 'un vrai feu de forge', -13, 0, place=x, coupe_bas=45, coupe_haut=1400, pente_haut=2, entree_ms=400, sortie_ms=300, courbe=MARCHES, **dans(EGLISE, -14)) for d, x in ((.5, -.6), (12.2, .6))]], dict(canaux=2, sortie_ms=1800))], ('door', 'slam', 'metal', 'clang', 'thump', 'bang', 'knock', 'fire', 'clatter'))
 
 noms = [l['nom'] for l in L]; assert len(set(noms)) == len(noms), 'nom en double'
 for nom, contenu in (('histoire', L), ('regles_histoire', R)): (RECETTES / f'{nom}.json').write_text(json.dumps(contenu, ensure_ascii=False, indent=1), encoding='utf-8')

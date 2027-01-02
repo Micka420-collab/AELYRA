@@ -4,13 +4,14 @@ Usage : python -I decouper.py <recette.json> <dossier_sortie> <catalogue.json>
 
 Chaque ligne : nom, source, debut, fin (secondes dans l'original), et au besoin
 entree_ms, sortie_ms, coupe_bas (Hz), gain_db_max, souffle (réduction légère du
-bruit de fond, en dB), loin_m (absorption de l'air sur cette distance), geste (ce qu'on doit entendre), canaux (1 ou 2).
+bruit de fond, en dB), sans_raies (Hz : notes étrangères à retirer, comme le ronflement
+du secteur), loin_m (absorption de l'air sur cette distance), geste (ce qu'on doit entendre), canaux (1 ou 2).
 Tous les sons d'une même famille (nom sans le numéro) reçoivent la même sonie.
 """
 import collections, json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import numpy as np, soundfile as sf, soxr
-from scipy.signal import butter, sosfiltfilt, stft, istft
+from scipy.signal import butter, filtfilt, iirnotch, sosfiltfilt, stft, istft
 from scipy.ndimage import uniform_filter
 import sonie
 from provenance import provenance, RACINE
@@ -47,6 +48,7 @@ def traiter(l):
         if ecart < 10 ** (-40 / 20) or l.get('canaux') == 1: x = x.mean(axis=1, keepdims=True)   # deux voies identiques : un vrai mono, placé en 3D sans piège
     if l.get('souffle'): x = reduire_souffle(x, s, l['souffle'])
     x = sosfiltfilt(butter(2, l.get('coupe_bas', 30), 'highpass', fs=SR, output='sos'), x, axis=0, padlen=min(3000, len(x) - 1))
+    for hz in l.get('sans_raies', ()): x = filtfilt(*iirnotch(hz, hz / 3, fs=SR), x, axis=0)   # une fente de 3 Hz : les notes voisines restent
     if l.get('queue_grave'):   # après l'instant donné, la résonance n'a plus d'aigus : on retire les bruits de main
         t0, hz, bascule = [*l['queue_grave'], .08][:3]; g = sosfiltfilt(butter(4, hz, 'lowpass', fs=SR, output='sos'), x, axis=0); k = a + int(t0 * SR); n = int(bascule * SR)
         m = np.zeros(len(x)); m[k:k + n] = np.linspace(0, 1, len(m[k:k + n])); m[k + n:] = 1; x = x * (1 - m[:, None]) + g * m[:, None]
@@ -74,7 +76,7 @@ def main():
             g = cible - s; y = x * 10 ** (g / 20); p = sortie / (l['nom'] + '.wav'); assert np.abs(y).max() < 1
             sf.write(str(p), y, SR, subtype='PCM_24')
             fiches.append({'nom': p.name, 'famille': f, 'geste': l['geste'], 'duree_s': round(len(y) / SR, 3), 'canaux': y.shape[1], 'extrait_s': [l['debut'], l['fin']], 'gain_db': round(g, 2),
-                           'sonie_100ms': round(sonie.courte(y), 2), **({'niveau_sous_120hz_100ms': round(cible, 2)} if l.get('norme') == 'grave' else {}), 'crete_dbtp': round(c + g, 2), 'traitement': [f"coupe-bas {l.get('coupe_bas', 30)} Hz"] + ([f"souffle réduit de {l['souffle']} dB au plus"] if l.get('souffle') else []) + ([f"aigus retirés après {l['queue_grave'][0]} s au-dessus de {l['queue_grave'][1]} Hz"] if l.get('queue_grave') else []) + ([f"éloigné : absorption de l'air sur {l['loin_m']} m (ISO 9613-1)"] if l.get('loin_m') else []) + [f"fondus {l.get('entree_ms', 1)} et {l.get('sortie_ms', 40)} ms"], **provenance(l['source'])})
+                           'sonie_100ms': round(sonie.courte(y), 2), **({'niveau_sous_120hz_100ms': round(cible, 2)} if l.get('norme') == 'grave' else {}), 'crete_dbtp': round(c + g, 2), 'traitement': [f"coupe-bas {l.get('coupe_bas', 30)} Hz"] + ([f"souffle réduit de {l['souffle']} dB au plus"] if l.get('souffle') else []) + ([f"raies retirées : {', '.join(str(h) for h in l['sans_raies'])} Hz"] if l.get('sans_raies') else []) + ([f"aigus retirés après {l['queue_grave'][0]} s au-dessus de {l['queue_grave'][1]} Hz"] if l.get('queue_grave') else []) + ([f"éloigné : absorption de l'air sur {l['loin_m']} m (ISO 9613-1)"] if l.get('loin_m') else []) + [f"fondus {l.get('entree_ms', 1)} et {l.get('sortie_ms', 40)} ms"], **provenance(l['source'])})
     catalogue.write_text(json.dumps(fiches, ensure_ascii=False, indent=1), encoding='utf-8'); print(len(fiches), 'sons écrits')
 
 if __name__ == '__main__':

@@ -72,6 +72,34 @@
  },
  {
   "n": 6,
+  "scene": "sc_careful_hands",
+  "repere": "q_quay_murmurs.warehouses",
+  "legende": "[le fer répond, longtemps]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/anneau_repond_*.wav",
+    "mode": "au hasard",
+    "note": "dès que la semelle touche l’anneau ; quinze secondes, à laisser mourir"
+   }
+  ]
+ },
+ {
+  "n": 7,
+  "scene": "sc_two_tracks",
+  "repere": "q_bell.bell",
+  "legende": "[un coup étouffé]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/cloche_etouffee_*.wav",
+    "mode": "au hasard",
+    "note": "à chaque poussée"
+   }
+  ]
+ },
+ {
+  "n": 8,
   "scene": "sc_child",
   "repere": "q_tide_child.footprints",
   "legende": "[des gouttes, plus loin]",
@@ -85,7 +113,36 @@
   ]
  },
  {
-  "n": 7,
+  "n": 9,
+  "scene": "sc_three_hands",
+  "repere": "q_three_lies.wind_post",
+  "legende": "[une note très basse, dans le bois]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/note_du_vent_01.wav",
+    "mode": "en boucle",
+    "note": "le barreau tremble d’abord, la note vient après"
+   }
+  ],
+  "note": "De vrais fils dans le vent, sur un ré, la note d’Oréa : 73,4 et 146,8 Hz."
+ },
+ {
+  "n": 10,
+  "scene": "sc_three_hands",
+  "repere": "q_three_lies.wind_answer",
+  "legende": "[la note s’arrête]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/note_s_arrete_01.wav",
+    "mode": "une fois",
+    "note": "couper note_du_vent au même instant ; l’échelle vibre encore, puis rien"
+   }
+  ]
+ },
+ {
+  "n": 11,
   "scene": "sc_anchor",
   "repere": "q_under_orea.ash_guards",
   "legende": "[des clés, des pas]",
@@ -109,7 +166,7 @@
   ]
  },
  {
-  "n": 8,
+  "n": 12,
   "scene": "sc_anchor",
   "repere": "q_under_orea.anchor",
   "legende": "[un grincement, au rythme d’un souffle]",
@@ -133,7 +190,7 @@
   ]
  },
  {
-  "n": 9,
+  "n": 13,
   "scene": "sc_still_night",
   "repere": "q_still_night.crowd",
   "legende": "[une foule qui se tait]",
@@ -157,7 +214,7 @@
   ]
  },
  {
-  "n": 10,
+  "n": 14,
   "scene": "sc_still_night",
   "repere": "q_still_night.sail",
   "legende": "[treize coups, sous tes pieds]",
@@ -165,7 +222,21 @@
   "jouer": []
  },
  {
-  "n": 11,
+  "n": 15,
+  "scene": "sc_letter_for_two",
+  "repere": "q_tracks.notebook",
+  "legende": "[des murmures, derrière la roche]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/murmures_derriere_roche_01.wav",
+    "mode": "en boucle",
+    "note": "on sait que l’on parle, jamais ce qui se dit"
+   }
+  ]
+ },
+ {
+  "n": 16,
   "scene": "sc_eighth_seat",
   "repere": "q_doors.mask_door",
   "legende": "[ta respiration, de trop près]",
@@ -189,7 +260,7 @@
   ]
  },
  {
-  "n": 12,
+  "n": 17,
   "scene": "sc_eighth_seat",
   "repere": "q_doors.lockless",
   "legende": "[la porte s’ouvre, tout bas]",
@@ -203,7 +274,7 @@
   ]
  },
  {
-  "n": 13,
+  "n": 18,
   "scene": "sc_eighth_seat",
   "repere": "q_doors.table",
   "legende": "[la pierre racle]",
@@ -232,7 +303,7 @@
   ]
  },
  {
-  "n": 14,
+  "n": 19,
   "scene": "sc_eighth_seat",
   "repere": "q_doors.echo",
   "legende": "[des voix dans les verres]",
@@ -252,7 +323,7 @@
   "note": "Les sept voix reviennent aux comédiens. Le huitième verre n’existe pas."
  },
  {
-  "n": 15,
+  "n": 20,
   "scene": "sc_other_window",
   "repere": "q_price.orven",
   "legende": "[un volet qui crie]",
@@ -266,7 +337,7 @@
   ]
  },
  {
-  "n": 16,
+  "n": 21,
   "scene": "sc_other_window",
   "repere": "q_price.valley",
   "legende": "[une cloche d’école, très loin]",
@@ -280,7 +351,7 @@
   ]
  },
  {
-  "n": 17,
+  "n": 22,
   "scene": "sc_lauze",
   "repere": "q_lauze.tables",
   "legende": "[une fanfare qui se trompe]",
@@ -288,7 +359,7 @@
   "jouer": []
  },
  {
-  "n": 18,
+  "n": 23,
   "scene": "sc_audience",
   "repere": "q_audience.witnesses",
   "legende": "[une chaise, puis le silence]",
@@ -302,7 +373,7 @@
   ]
  },
  {
-  "n": 19,
+  "n": 24,
   "scene": "sc_audience",
   "repere": "q_audience.tide",
   "legende": "[treize coups, pressés]",
@@ -310,7 +381,7 @@
   "jouer": []
  },
  {
-  "n": 20,
+  "n": 25,
   "scene": "sc_ring",
   "repere": "q_oaths.circle",
   "legende": "[la pierre sonne plein]",
@@ -329,7 +400,7 @@
   ]
  },
  {
-  "n": 21,
+  "n": 26,
   "scene": "sc_ring",
   "repere": "q_oaths.sky",
   "legende": "[le tonnerre, d’abord]",
@@ -343,7 +414,44 @@
   ]
  },
  {
-  "n": 22,
+  "n": 27,
+  "scene": "sc_before_wind",
+  "repere": "q_storm_ready.rounds",
+  "legende": "[des marteaux, partout]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/marteaux_partout_01.wav",
+    "mode": "en boucle",
+    "note": "onze charpentiers de la ville, jamais deux coups ensemble"
+   }
+  ]
+ },
+ {
+  "n": 28,
+  "scene": "sc_before_wind",
+  "repere": "q_storm_ready.rounds",
+  "legende": "[une chanson pour trouver le refuge]",
+  "qui": "comédiens",
+  "jouer": [],
+  "note": "Vingt enfants sur une marche : la mélodie vient du fil de la musique, les voix de vrais enfants, avec l’accord écrit de leurs parents. Rien d’imité en attendant."
+ },
+ {
+  "n": 29,
+  "scene": "sc_before_wind",
+  "repere": "q_storm_ready.evening",
+  "legende": "[le dernier marteau]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/dernier_marteau_01.wav",
+    "mode": "une fois",
+    "note": "couper marteaux_partout au même instant ; ils se taisent l’un après l’autre, le dernier donne trois coups"
+   }
+  ]
+ },
+ {
+  "n": 30,
   "scene": "sc_three_ropes",
   "repere": "q_storm.ramp",
   "legende": "[un cri, que l’on se passe]",
@@ -363,7 +471,7 @@
   "note": "La première voix est celle de Voltebrise : elle revient à une comédienne ou à un comédien."
  },
  {
-  "n": 23,
+  "n": 31,
   "scene": "sc_three_ropes",
   "repere": "q_storm.ringers",
   "legende": "[des cloches fêlées]",
@@ -387,7 +495,7 @@
   ]
  },
  {
-  "n": 24,
+  "n": 32,
   "scene": "sc_three_ropes",
   "repere": "q_storm.dawn",
   "legende": "[treize coups, sous la mer]",
@@ -395,7 +503,7 @@
   "jouer": []
  },
  {
-  "n": 25,
+  "n": 33,
   "scene": "sc_doors",
   "repere": "q_first_step.beds",
   "legende": "[des gouttes, des voix basses]",
@@ -409,7 +517,7 @@
   ]
  },
  {
-  "n": 26,
+  "n": 34,
   "scene": "sc_first_step",
   "repere": "q_first_step.step",
   "legende": "[toute la ville tinte]",
@@ -438,7 +546,7 @@
   ]
  },
  {
-  "n": 27,
+  "n": 35,
   "scene": "sc_first_step",
   "repere": "q_first_step.step",
   "legende": "[un pas, puis des oiseaux]",
@@ -453,7 +561,7 @@
   "note": "Le pas vient du fil de la musique."
  },
  {
-  "n": 28,
+  "n": 36,
   "scene": "sc_first_step",
   "repere": "q_first_step.eighth",
   "legende": "[la mer retombe, longtemps]",
@@ -467,7 +575,40 @@
   ]
  },
  {
-  "n": 29,
+  "n": 37,
+  "scene": "sc_eight_oclock",
+  "repere": "q_absent_table.guests",
+  "legende": "[un repas, et deux fois le même rire]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/repas_de_huit_heures_01.wav",
+    "mode": "en boucle",
+    "note": ""
+   },
+   {
+    "sons": "sons/histoire/meme_rire_01.wav",
+    "mode": "une fois",
+    "note": "par-dessus : deux fois la même prise, exprès, à trois secondes d’écart"
+   }
+  ]
+ },
+ {
+  "n": 38,
+  "scene": "sc_eight_oclock",
+  "repere": "q_absent_table.answer",
+  "legende": "[plus une seule fourchette]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/fourchettes_arretent_01.wav",
+    "mode": "une fois",
+    "note": "couper repas_de_huit_heures au même instant ; tout s’arrête d’un coup à 1,9 s, puis rien"
+   }
+  ]
+ },
+ {
+  "n": 39,
   "scene": "sc_second_key",
   "repere": "q_mahe.keys",
   "legende": "[deux clés qui tintent]",
@@ -481,7 +622,7 @@
   ]
  },
  {
-  "n": 30,
+  "n": 40,
   "scene": "sc_second_key",
   "repere": "q_mahe.lantern",
   "legende": "[un rire, et une fête, tout au fond]",
@@ -495,7 +636,7 @@
   ]
  },
  {
-  "n": 31,
+  "n": 41,
   "scene": "sc_host_table",
   "repere": "q_absent_house.true_name",
   "legende": "[des rires, de rue en rue]",
@@ -509,7 +650,7 @@
   ]
  },
  {
-  "n": 32,
+  "n": 42,
   "scene": "sc_coat_hook",
   "repere": "q_hedra_counts.last_step",
   "legende": "[un enfant joue, dehors]",
@@ -523,7 +664,7 @@
   ]
  },
  {
-  "n": 33,
+  "n": 43,
   "scene": "sc_hopscotch",
   "repere": "q_rhyme.mirel",
   "legende": "[une pomme que l’on croque]",
@@ -537,7 +678,7 @@
   ]
  },
  {
-  "n": 34,
+  "n": 44,
   "scene": "sc_hopscotch",
   "repere": "q_rhyme.sentence",
   "legende": "[la cour se tait]",
@@ -556,7 +697,7 @@
   ]
  },
  {
-  "n": 35,
+  "n": 45,
   "scene": "sc_eight_voices",
   "repere": "q_registry_door.chorus",
   "legende": "[sept voix, aucune ensemble]",
@@ -565,7 +706,7 @@
   "note": "Sept mots dits ensemble : aucune prise libre ne les contient."
  },
  {
-  "n": 36,
+  "n": 46,
   "scene": "sc_eight_voices",
   "repere": "q_registry_door.eighth",
   "legende": "[une plume s’arrête d’écrire]",
@@ -579,7 +720,63 @@
   ]
  },
  {
-  "n": 37,
+  "n": 47,
+  "scene": "sc_clerk",
+  "repere": "q_oath_clerk.zelie",
+  "legende": "[une plume qui gratte]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/plume_au_loin_01.wav",
+    "mode": "en boucle",
+    "note": "tout au fond de la salle"
+   }
+  ]
+ },
+ {
+  "n": 48,
+  "scene": "sc_clerk",
+  "repere": "q_oath_clerk.task",
+  "legende": "[plus rien ne gratte]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/plume_posee_01.wav",
+    "mode": "une fois",
+    "note": "couper plume_au_loin au même instant"
+   },
+   {
+    "sons": "sons/histoire/lampe_seule_01.wav",
+    "mode": "en boucle",
+    "note": "dès que la plume est posée"
+   }
+  ]
+ },
+ {
+  "n": 49,
+  "scene": "sc_clerk",
+  "repere": "q_oath_clerk.task",
+  "legende": "[la plume repart, plus lente]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/plume_repart_01.wav",
+    "mode": "une fois",
+    "note": "une feuille tournée, puis douze secondes d’écriture lente"
+   }
+  ]
+ },
+ {
+  "n": 50,
+  "scene": "sc_bread_below",
+  "repere": "q_morning_oath.knock",
+  "legende": "[des coups, sous les semelles]",
+  "qui": "musique",
+  "jouer": [],
+  "note": "Treize coups. Si « Tout le monde sait », le quai répond au treizième : sons/histoire/foule_frappe_pied_*.wav. Si « La réponse envoyée » : onze, un silence, puis deux, tout légers."
+ },
+ {
+  "n": 51,
   "scene": "sc_two_titans",
   "repere": "q_two_titans.two",
   "legende": "[un souffle qui siffle]",
@@ -598,7 +795,7 @@
   ]
  },
  {
-  "n": 38,
+  "n": 52,
   "scene": "sc_two_titans",
   "repere": "q_two_titans.two",
   "legende": "[une toux, de la taille d’une ville]",
@@ -612,7 +809,7 @@
   ]
  },
  {
-  "n": 39,
+  "n": 53,
   "scene": "sc_two_titans",
   "repere": "q_two_titans.two",
   "legende": "[deux souffles, puis un seul]",
@@ -637,7 +834,7 @@
   "note": "Le fil de la musique les cale : ensemble à la troisième respiration."
  },
  {
-  "n": 40,
+  "n": 54,
   "scene": "sc_cough",
   "repere": "q_ash_fall.streets",
   "legende": "[une quinte, sous la rue]",
@@ -651,7 +848,7 @@
   ]
  },
  {
-  "n": 41,
+  "n": 55,
   "scene": "sc_cough",
   "repere": "q_ash_fall.cough",
   "legende": "[des braises, sur la tôle]",
@@ -670,7 +867,7 @@
   ]
  },
  {
-  "n": 42,
+  "n": 56,
   "scene": "sc_idem",
   "repere": "q_wound.shift",
   "legende": "[des limes, dans le vide]",
@@ -684,7 +881,7 @@
   ]
  },
  {
-  "n": 43,
+  "n": 57,
   "scene": "sc_first_dose",
   "repere": "q_cure_test.relapse",
   "legende": "[une toux, puis toutes]",
@@ -703,7 +900,54 @@
   ]
  },
  {
-  "n": 44,
+  "n": 58,
+  "scene": "sc_mute_furnace",
+  "repere": "q_furnace.descent",
+  "legende": "[une respiration trop rapide]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/respiration_trop_rapide_01.wav",
+    "mode": "en boucle",
+    "note": "derrière les murs, des deux côtés ; aucune machine"
+   }
+  ]
+ },
+ {
+  "n": 59,
+  "scene": "sc_mute_furnace",
+  "repere": "q_furnace.heart",
+  "legende": "[la pluie, sur la fonte]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/pluie_sur_fonte_01.wav",
+    "mode": "une fois",
+    "note": "une goutte, une autre, puis l’averse"
+   },
+   {
+    "sons": "sons/histoire/pluie_sur_fonte_boucle_01.wav",
+    "mode": "en boucle",
+    "note": "à la suite, tant que la scène dure"
+   }
+  ]
+ },
+ {
+  "n": 60,
+  "scene": "sc_mute_furnace",
+  "repere": "q_furnace.foreman_fate",
+  "legende": "[les foyers s’éteignent, un par un]",
+  "qui": "bruits",
+  "jouer": [
+   {
+    "sons": "sons/histoire/volets_retombent_01.wav",
+    "mode": "une fois",
+    "note": "neuf volets de tôle, de plus en plus espacés"
+   }
+  ]
+ },
+ {
+  "n": 61,
   "scene": "sc_three_cables",
   "repere": "q_cindre_vote.breath",
   "legende": "[une très longue inspiration]",
@@ -717,7 +961,7 @@
   ]
  },
  {
-  "n": 45,
+  "n": 62,
   "scene": "sc_landings",
   "repere": "q_four_ways.landings",
   "legende": "[tout un escalier qui dort]",
@@ -731,7 +975,7 @@
   ]
  },
  {
-  "n": 46,
+  "n": 63,
   "scene": "sc_landings",
   "repere": "q_four_ways.landings",
   "legende": "[quelqu’un s’est assis]",
@@ -746,7 +990,7 @@
   "note": "Éteindre escalier_dort deux secondes avant, et ne rien remettre avant la fin des quatorze secondes : les deux voix parlent dans un vrai silence."
  },
  {
-  "n": 47,
+  "n": 64,
   "scene": "sc_halmyre",
   "repere": "q_halmyre.threshold",
   "legende": "[tes pas, et plus rien]",
@@ -761,7 +1005,7 @@
   "note": "Toutes les boucles coupées, ambiance et fond de pièce compris. À l’arrêt du joueur, zéro son."
  },
  {
-  "n": 48,
+  "n": 65,
   "scene": "sc_halmyre",
   "repere": "q_halmyre.titan",
   "legende": "[un souffle, très lent]",
@@ -780,7 +1024,7 @@
   ]
  },
  {
-  "n": 49,
+  "n": 66,
   "scene": "sc_halmyre",
   "repere": "q_halmyre.sisters",
   "legende": "[quelqu’un reprend son souffle]",
@@ -794,7 +1038,7 @@
   ]
  },
  {
-  "n": 50,
+  "n": 67,
   "scene": "sc_vigil",
   "repere": "q_last_vigil.vigil",
   "legende": "[ton prénom, derrière la porte]",
@@ -802,7 +1046,7 @@
   "jouer": []
  },
  {
-  "n": 51,
+  "n": 68,
   "scene": "sc_vigil",
   "repere": "q_last_vigil.sit",
   "legende": "[quelqu’un s’assoit]",
@@ -816,7 +1060,7 @@
   ]
  },
  {
-  "n": 52,
+  "n": 69,
   "scene": "sc_vigil",
   "repere": "q_last_vigil.sit",
   "legende": "[un petit coup, derrière la porte]",
@@ -830,7 +1074,7 @@
   ]
  },
  {
-  "n": 53,
+  "n": 70,
   "scene": "sc_first_watch",
   "repere": "q_relay.midnight",
   "legende": "[rien]",
@@ -839,7 +1083,7 @@
   "note": "Aucun fichier, exprès : treize secondes où toutes les voies sont à zéro, vent et fond de pièce compris."
  },
  {
-  "n": 54,
+  "n": 71,
   "scene": "sc_goodnight",
   "repere": "q_beacons.relight",
   "legende": "[quelqu’un souffle]",
@@ -853,7 +1097,7 @@
   ]
  },
  {
-  "n": 55,
+  "n": 72,
   "scene": "sc_council",
   "repere": "q_council.seat",
   "legende": "[toute la salle se lève]",
@@ -867,7 +1111,7 @@
   ]
  },
  {
-  "n": 56,
+  "n": 73,
   "scene": "sc_council",
   "repere": "q_council.seat",
   "legende": "[deux {titans} s’appuient]",
@@ -881,7 +1125,7 @@
   ]
  },
  {
-  "n": 57,
+  "n": 74,
   "scene": "sc_first_guard",
   "repere": "q_heart.casket",
   "legende": "[un battement, peut-être]",
@@ -895,7 +1139,7 @@
   ]
  },
  {
-  "n": 58,
+  "n": 75,
   "scene": "sc_last_vote",
   "repere": "q_memory_vote.lights",
   "legende": "[des souvenirs qui respirent]",
@@ -909,7 +1153,7 @@
   ]
  },
  {
-  "n": 59,
+  "n": 76,
   "scene": "sc_first_knock",
   "repere": "q_breach.knock",
   "legende": "[un coup, qui grandit]",
@@ -923,7 +1167,7 @@
   ]
  },
  {
-  "n": 60,
+  "n": 77,
   "scene": "sc_first_knock",
   "repere": "q_breach.far_door",
   "legende": "[un petit coup, des souffles]",
@@ -942,7 +1186,7 @@
   ]
  },
  {
-  "n": 61,
+  "n": 78,
   "scene": "sc_second_sail",
   "repere": "q_second_veil.veil",
   "legende": "[tout le quai compte]",
@@ -961,7 +1205,7 @@
   ]
  },
  {
-  "n": 62,
+  "n": 79,
   "scene": "sc_second_sail",
   "repere": "q_second_veil.veil",
   "legende": "[personne ne respire]",
@@ -975,7 +1219,7 @@
   ]
  },
  {
-  "n": 63,
+  "n": 80,
   "scene": "sc_second_sail",
   "repere": "q_second_veil.veil",
   "legende": "[un coup, et la réponse]",
@@ -990,7 +1234,7 @@
   "note": "Les deux coups viennent du fil de la musique."
  },
  {
-  "n": 64,
+  "n": 81,
   "scene": "sc_second_sail",
   "repere": "q_second_veil.letter",
   "legende": "[quelqu’un court, pieds nus]",
@@ -1009,7 +1253,7 @@
   ]
  },
  {
-  "n": 65,
+  "n": 82,
   "scene": "sc_second_sail",
   "repere": "q_second_veil.doughnuts",
   "legende": "[un air sifflé, et une note très grave]",
@@ -1017,7 +1261,7 @@
   "jouer": []
  },
  {
-  "n": 66,
+  "n": 83,
   "scene": "sc_second_sail",
   "repere": "q_second_veil.doughnuts",
   "legende": "[un pas. Et, huit secondes après, un autre]",

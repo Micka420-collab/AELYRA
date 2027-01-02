@@ -238,7 +238,7 @@
  },
  {
   "lot": "histoire",
-  "titre": "Histoire : les bruits des 35 grandes scènes de l’année, du premier soir au second voile",
+  "titre": "Histoire : les bruits des 46 grandes scènes de l’année, du premier soir au second voile",
   "pour": "Écrire l'histoire et les quêtes d'AELYRA",
   "catalogues": [
    "prets/histoire.json"
@@ -247,17 +247,20 @@
    "prets/histoire"
   ],
   "notes": [
-   "La table « quel son, dans quelle scène » est dans liste/TABLE-SCENES.md, et liste/TABLE-SCENES.json pour le moteur : les 66 légendes du livret, chacune avec son fichier, sa façon d’être jouée, ou le fil qui la fournit.",
-   "Crédit obligatoire : CGEffex (toutes les dalles, siege_pierre_racle, siege_pierre_fin, coup_qui_grandit, titans_s_appuient), luiiiiiiii (vaisselle_tremble, ville_tinte), johnaudiotech (vitres_tremblent, ville_tinte), RICHERlandTV (cindre_toux, cindre_quinte_rue), AmeAngelofSin (cri_passe, cri_releve), MLCommons d’après Mozilla Common Voice (quai_compte, quai_compte_monte, pardon_tout_bas). Le reste est CC0 ou domaine public.",
+   "La table « quel son, dans quelle scène » est dans liste/TABLE-SCENES.md, et liste/TABLE-SCENES.json pour le moteur : les 83 légendes du livret, chacune avec son fichier, sa façon d’être jouée, ou le fil qui la fournit.",
+   "Crédit obligatoire : CGEffex (toutes les dalles, siege_pierre_racle, siege_pierre_fin, coup_qui_grandit, titans_s_appuient), luiiiiiiii (vaisselle_tremble, ville_tinte), johnaudiotech (vitres_tremblent, ville_tinte), RICHERlandTV (cindre_toux, cindre_quinte_rue), AmeAngelofSin (cri_passe, cri_releve), MLCommons d’après Mozilla Common Voice (quai_compte, quai_compte_monte, pardon_tout_bas), Valerie-Vivegnis (meme_rire), mugwood (pluie_sur_fonte, pluie_sur_fonte_boucle). Le reste est CC0 ou domaine public.",
    "Trois sons reviennent d’une scène à l’autre, et c’est toujours le même fichier : deux_cles_01 (semaines 1 et 27), chaise_recule_01 (la chaise de l’année : elle est aussi la première de salle_se_leve), et le rire de Vadrille, qui est haltes/rire_02 et que l’on retrouve dans rire_fond_coque.",
    "petit_coup_porte n’a rien de commun avec les treize coups de la mer : léger, tout près du sol, et il attend. petit_coup_douce_main est une autre main, plus douce encore.",
    "Les Titans : chaque souffle est un vrai rocher qui respire (le trou souffleur d’Islay, en Écosse, ou les falaises de Royan), et une vraie poitrine humaine ralentie. Inspiration et expiration sont séparées pour que l’animation les commande.",
-   "dalle_pleine donne la note de la cité : Oréa ré, Ostrelle sol, Tessane mi, Cindre la, Vesperine do, Iléane si, Aumelin ré. verre_vibre_01 à 07 suit l’ordre des voix : ré, sol, mi, la, do, si, ré. ecole_loin sonne un mi. cloche_felee est un sol un peu bas, 384 Hz au lieu de 392, exprès. Aucun son ne donne de fa dièse, la note de Halmyre.",
+   "dalle_pleine donne la note de la cité : Oréa ré, Ostrelle sol, Tessane mi, Cindre la, Vesperine do, Iléane si, Aumelin ré. verre_vibre_01 à 07 suit l’ordre des voix : ré, sol, mi, la, do, si, ré. ecole_loin sonne un mi. cloche_felee est un sol un peu bas, 384 Hz au lieu de 392, exprès. anneau_repond et note_du_vent sont sur le ré d’Oréa. Aucun son ne donne de fa dièse, la note de Halmyre.",
    "Les lieux sont vrais aussi : les rires de la rue, la salle qui se lève, la salle qui tousse, la foule qui se tait et le coup qui grandit passent par l’écho d’une place, d’une église, d’un salon, d’un tunnel et d’un passage souterrain, mesurés sur place et offerts en CC0 (Sadiquecat, modusmogulus).",
    "Les voix du quai sont celles de dix-sept adultes, douze hommes et cinq femmes, qui ont donné leur voix à Mozilla Common Voice. Chacun dit lui-même « deux » et « trois » ; le « un » vient d’« ainsi » ou d’« aucun », dit par la même personne ou par une voix de même hauteur, car ce recueil n’a pas de mot si court. La règle du recueil vaut pour tout le monde : ne jamais chercher à savoir qui parle.",
    "cri_releve laisse la place de la première voix, celle de Voltebrise, que l’on enregistrera ; cri_passe est le même moment avec un premier cri d’homme, pour essayer la scène d’ici là. salle_au_matin : les voix basses parlent une langue inventée, aucun mot reconnu.",
+   "note_du_vent : de vrais fils tendus sur une lande, enregistrés par Justin Bennett, qui chantent d’eux-mêmes un ré. Le fichier les joue une octave plus bas ; seul le ronflement du secteur a été retiré. La note gonfle, retombe et revient toutes les dix secondes : quand note_s_arrete la coupe, c’est ce retour qui manque.",
+   "meme_rire joue deux fois la même prise, exprès, à trois secondes d’écart : c’est la scène qui le veut. murmures_derriere_roche et repas_de_huit_heures : de vraies foules et de vraies tables, aucun mot reconnu par l’outil de transcription.",
+   "Les boucles repas_de_huit_heures, plume_au_loin, marteaux_partout et note_du_vent vont par deux avec le son qui les arrête (fourchettes_arretent, plume_posee, dernier_marteau, note_s_arrete) : couper l’une au départ de l’autre.",
    "foule_se_tait : le vrai silence d’une cathédrale pleine, à Clermont-Ferrand, après l’orgue, et les souffles de vingt-trois autres personnes. Aucun mot reconnu par l’outil de transcription.",
-   "Ces sons ont été contrôlés par des mesures, par des images et par trois modèles qui reconnaissent les sons ; personne ne les a encore écoutés. Les moins sûrs pour ces modèles : chaise_recule, vaisselle_tremble, bougie_soufflee, braise_rebond, ballon_roule_mur."
+   "Ces sons ont été contrôlés par des mesures, par des images et par trois modèles qui reconnaissent les sons ; personne ne les a encore écoutés. Les moins sûrs pour ces modèles : chaise_recule, vaisselle_tremble, bougie_soufflee, braise_rebond, ballon_roule_mur, marteaux_partout et dernier_marteau (pris pour des blocs de bois), plume_au_loin et lampe_seule (très bas, exprès)."
   ]
  },
  {

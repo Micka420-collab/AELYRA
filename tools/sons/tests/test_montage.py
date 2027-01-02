@@ -139,6 +139,23 @@ class Scene(unittest.TestCase):
         souffle = original(703, np.random.default_rng(9).normal(0, .05, 6 * SR)); y = monter.monter(self.scene(dict(source=souffle, debut=.5, fin=5.5, a=0., caler=False, entree_ms=0, sortie_ms=0), duree=3., fondu=1.5))
         self.assertEqual(len(y), 3 * SR); d = np.abs(np.diff(y[:, 0])); self.assertLess(abs(y[0, 0] - y[-1, 0]), d.max()); self.assertLess(abs(force(y[:SR]) - force(y[2 * SR:])), .6)
 
+    def test_une_scene_enroulee_rend_au_debut_ce_qui_depasse_la_fin(self):
+        """Un coup donné à la fin s'éteint au début, et une nappe plus longue que la boucle en fait plusieurs fois le tour."""
+        nappe = original(705, np.random.default_rng(4).normal(0, .05, 4 * SR)); L = [self.piste(a=.1), self.piste(self.b, a=.8, place=.6), dict(source=nappe, debut=.2, fin=3.6, a=.45, caler=False, entree_ms=0, sortie_ms=0, niveau_db=-20, place=-.3)]
+        droite, ronde = monter.monter(self.scene(*L, duree=5.)), monter.monter(self.scene(*L, duree=1., enroule=True)); self.assertEqual(ronde.shape, (SR, 2))
+        np.testing.assert_allclose(ronde, sum(droite[k * SR:(k + 1) * SR] for k in range(5)), atol=1e-12); self.assertGreater(force(droite[3 * SR:int(3.5 * SR)]), -60, 'la nappe fait bien quatre tours')
+        with self.assertRaisesRegex(ValueError, 'fondue ou enroulée'): monter.monter(self.scene(*L, enroule=True, fondu=.5))
+        d = dossier(); r, c = d / 'r.json', d / 'c.json'; r.write_text(json.dumps([self.scene(self.piste(a=.8), duree=1., **k) | dict(nom=n) for n, k in (('ronde_01', dict(enroule=True)), ('droite_01', {}))]), encoding='utf-8'); z = lancer('monter.py', r, d / 'sons', c); self.assertEqual(z.returncode, 0, z.stderr)
+        ronde, droite = json.loads(c.read_text(encoding='utf-8')); self.assertEqual((ronde.get('boucle'), droite.get('boucle')), (True, None)); self.assertEqual([x['traitement'][-1] == 'ce qui dépasse la fin revient au début' for x in (ronde, droite)], [True, False])
+
+    def test_un_ronflement_retire_laisse_les_notes_voisines(self):
+        """Le secteur ronfle à 100 Hz sous de vrais fils qui chantent un ré : l'un s'en va, les deux autres ne bougent pas."""
+        t = np.arange(4 * SR) / SR; fils = original(706, .1 * np.sin(2 * np.pi * 146.83 * t) + .05 * np.sin(2 * np.pi * 293.66 * t) + .2 * np.sin(2 * np.pi * 100 * t)); p = dict(source=fils, debut=0., fin=4., a=0., role='le fil', caler=False, entree_ms=0, sortie_ms=0)
+        def raie(x, hz): m = slice(SR, 3 * SR); return 20 * np.log10(np.abs((x[m] * np.hanning(2 * SR) * np.exp(-2j * np.pi * hz * t[m])).mean()) + 1e-12)
+        avant, apres = monter.sec(p), monter.sec({**p, 'sans_raies': [100]}); self.assertAlmostEqual(raie(avant, 100) - raie(avant, 146.83), 6.02, delta=.1)
+        self.assertLess(raie(apres, 100) - raie(apres, 146.83), -50); self.assertAlmostEqual(raie(apres, 146.83) - raie(apres, 293.66), 6.02, delta=.1)
+        l = self.scene({**p, 'sans_raies': [100, 200]}, duree=4.); self.assertIn('raies retirées : 100, 200 Hz', monter.raconter(l, monter.citer(l)))
+
     def test_l_echo_d_un_lieu_entoure_la_piste_sans_la_deplacer(self):
         from .test_outils import salle
         lieu = dict(source=original(704, salle(1.2, .5)[0]), impact=1.5, duree_s=1.5, nom='une salle d’essai'); sec, mouille = (monter.monter(self.scene(self.piste(a=.1, **k))) for k in ({}, dict(echo=dict(lieu=lieu, db=-6))))

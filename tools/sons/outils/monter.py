@@ -2,7 +2,7 @@
 
 Usage : python -I monter.py <recette.json> <dossier_sortie> <catalogue.json> [nom…]
 
-Ligne : nom, geste, duree_s, pistes ; au besoin canaux (1 ou 2), entree_ms, sortie_ms, sonie (LUFS visés, pour une nappe longue), fondu (secondes : la fin rejoint le début, le son tourne en boucle).
+Ligne : nom, geste, duree_s, pistes ; au besoin canaux (1 ou 2), entree_ms, sortie_ms, sonie (LUFS visés, pour une nappe longue), fondu (secondes : la fin rejoint le début, le son tourne en boucle), enroule (true : ce qui dépasse la fin revient au début ; un coup commencé à la fin s'éteint au début, et la boucle n'a aucun raccord).
 Piste : source, debut, fin et les réglages de decouper.py, puis au besoin
   a          seconde où elle commence dans la scène ; role : ce qu'elle apporte
   niveau_db  sonie de ses 100 ms les plus fortes, face aux autres pistes
@@ -26,7 +26,7 @@ from couches import poser
 from decouper import traiter, fondus, SR, PLAFOND
 from provenance import provenance
 
-REGLAGES = ('coupe_bas', 'souffle', 'loin_m', 'queue_grave', 'entree_ms', 'sortie_ms', 'seuil_db', 'caler')
+REGLAGES = ('coupe_bas', 'souffle', 'sans_raies', 'loin_m', 'queue_grave', 'entree_ms', 'sortie_ms', 'seuil_db', 'caler')
 
 def entre(h, v):
     """Une valeur fixe, ou un tirage entre deux bornes."""
@@ -105,7 +105,8 @@ def placer(x, place):
     a = (np.linspace(*place, len(x)) + 1) * np.pi / 4; return x[:, None] * np.stack([np.cos(a), np.sin(a)], axis=1)
 
 def monter(l):
-    L = pistes(l); voies = l.get('canaux', 2 if any('place' in p for p in L) else 1); f = l.get('fondu', 0); N = int(round((l['duree_s'] + f) * SR)); y = np.zeros((N, voies))
+    L = pistes(l); voies = l.get('canaux', 2 if any('place' in p for p in L) else 1); f = l.get('fondu', 0); N = int(round((l['duree_s'] + f) * SR)); tour = bool(l.get('enroule')); y = np.zeros((N, voies))
+    if tour and f: raise ValueError(f"{l['nom']} : une boucle est fondue ou enroulée, pas les deux")
     for p in L:
         x = sec(p); a = int(round(p.get('a', 0) * SR))
         if a < 0 or a >= N: raise ValueError(f"{l['nom']} : une piste commence hors de la scène ({p.get('a')} s)")
@@ -115,7 +116,10 @@ def monter(l):
             w = np.stack([fftconvolve(x, h[:, v]) for v in range(voies)], axis=1) * 10 ** (e['db'] / 20); d = (placer(x, p.get('place', 0)) if voies == 2 else x[:, None]) * 10 ** (e.get('sec_db', 0) / 20); w[:len(d)] += d; x = w
         elif voies == 2: x = placer(x, p.get('place', 0))
         else: x = x[:, None]
-        n = min(len(x), N - a); y[a:a + n] += x[:n]
+        if tour:
+            for k in range(0, a + len(x), N): d = max(0, k - a); m = x[d:k + N - a]; y[a + d - k:a + d - k + len(m)] += m
+        else: n = min(len(x), N - a); y[a:a + n] += x[:n]
+    if tour: return y
     if f:
         from boucler import boucle
         return boucle(y, N - int(round(f * SR)), int(round(f * SR)))
@@ -138,7 +142,8 @@ def raconter(l, P):
     for r, G in R.items():
         qui = sorted({f"{q['titre']}, {q['auteur']}, {q['licence']}" for q in G}); v = sorted({q['vitesse'] for q in G if q.get('vitesse', 1) != 1})
         L.append(f"{r} : {' ; '.join(qui)}" + (f", lu {v[0]} fois la vitesse" if len(v) == 1 else f", lus de {v[0]} à {v[-1]} fois la vitesse" if v else ''))
-    lieux = sorted({p['echo']['lieu']['nom'] for p in pistes(l) if p.get('echo')}); return L + [f'écho mesuré : {n}' for n in lieux] + ([f"raccord fondu sur {l['fondu']} s"] if l.get('fondu') else [])
+    raies = sorted({hz for p in pistes(l) for hz in p.get('sans_raies', ())}); L += [f"raies retirées : {', '.join(map(str, raies))} Hz"] if raies else []
+    lieux = sorted({p['echo']['lieu']['nom'] for p in pistes(l) if p.get('echo')}); return L + [f'écho mesuré : {n}' for n in lieux] + ([f"raccord fondu sur {l['fondu']} s"] if l.get('fondu') else []) + (['ce qui dépasse la fin revient au début'] if l.get('enroule') else [])
 
 def main():
     recette, sortie, catalogue = [pathlib.Path(p) for p in sys.argv[1:4]]; L = json.loads(recette.read_text(encoding='utf-8')); noms = [l['nom'] for l in L]; seuls = set(sys.argv[4:]); sortie.mkdir(parents=True, exist_ok=True)
@@ -151,7 +156,7 @@ def main():
         cible = min(s + (PLAFOND - c) for _, _, s, c in G)       # la variante la plus pointue fixe la sonie commune
         for l, x, s, c in G:
             g = min(l['sonie'] - sonie.integree(x), PLAFOND - c) if 'sonie' in l else cible - s; y = x * 10 ** (g / 20); p = sortie / (l['nom'] + '.wav'); assert np.abs(y).max() < 1; sf.write(str(p), y, SR, subtype='PCM_24'); P = citer(l); A = P[0]
-            fiches.append({'nom': p.name, 'famille': f, 'geste': l['geste'], **({'boucle': True} if l.get('fondu') else {}), 'duree_s': round(len(y) / SR, 3), 'canaux': y.shape[1], 'extrait_s': A['extrait_s'], 'gain_db': round(g, 2), 'sonie_100ms': round(sonie.courte(y), 2),
+            fiches.append({'nom': p.name, 'famille': f, 'geste': l['geste'], **({'boucle': True} if l.get('fondu') or l.get('enroule') else {}), 'duree_s': round(len(y) / SR, 3), 'canaux': y.shape[1], 'extrait_s': A['extrait_s'], 'gain_db': round(g, 2), 'sonie_100ms': round(sonie.courte(y), 2),
                            'crete_dbtp': round(c + g, 2), **({'sonie_lufs': round(sonie.integree(y), 2)} if 'sonie' in l else {}), 'traitement': raconter(l, P), **{k: v for k, v in A.items() if k not in ('role', 'niveau_db', 'extrait_s', 'vitesse', 'nombre')}, **({'couches': P} if len(P) > 1 else {})})
     if seuls and catalogue.exists():      # une famille refaite remplace l'ancienne, les autres fiches restent
         ordre = {n + '.wav': k for k, n in enumerate(noms)}; neufs = {x['nom'] for x in fiches}; fiches = sorted([x for x in json.loads(catalogue.read_text(encoding='utf-8')) if x['nom'] in ordre and x['nom'] not in neufs] + fiches, key=lambda x: ordre[x['nom']])

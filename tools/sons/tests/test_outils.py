@@ -74,6 +74,11 @@ class Coupes(unittest.TestCase):
         niveaux = [f['sonie_100ms'] for f in F]
         self.assertLess(max(niveaux) - min(niveaux), .05)
 
+    def test_une_raie_retiree_est_ecrite_dans_le_catalogue(self):
+        t = np.arange(2 * SR) / SR; L = [dict(nom=f'fil_0{k}', source=original(160 + k, .1 * np.sin(2 * np.pi * 440 * t) + .1 * np.sin(2 * np.pi * 100 * t)), debut=0., fin=2., geste='un fil', seuil_db=30, **r) for k, r in ((1, {}), (2, dict(sans_raies=[100])))]
+        d = dossier(); r, c = d / 'r.json', d / 'c.json'; r.write_text(json.dumps(L), encoding='utf-8'); z = lancer('decouper.py', r, d / 'sons', c); self.assertEqual(z.returncode, 0, z.stderr)
+        self.assertEqual([['raies retirées : 100 Hz' in f['traitement']] for f in json.loads(c.read_text(encoding='utf-8'))], [[False], [True]])
+
     def test_un_original_modifie_depuis_son_recu_arrete_tout(self):
         s = original(150, coup())
         with open(ATELIER / s, 'ab') as f: f.write(b'x')
