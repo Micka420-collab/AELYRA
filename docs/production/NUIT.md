@@ -79,10 +79,10 @@ Sur la vraie carte, avec le vrai serveur et le vrai terrain, en attaquant la bê
 
 | Bêtes attaquées chez elles | Seul | À deux | À trois |
 |---|---|---|---|
-| De jour, un camp | 97 %, 36 s | 100 %, 23 s | 100 %, 18 s |
+| De jour, un camp | 97 %, 35 s | 100 %, 22 s | 100 %, 17 s |
 | Une lune, 4 bêtes | 99 %, 31 s | 100 %, 19 s | 100 %, 14 s |
-| Deux lunes, 5 bêtes | 63 %, 40 s | 100 %, 25 s | 100 %, 17 s |
-| Trois lunes, 6 bêtes | 24 %, 65 s | 96 %, 39 s | 100 %, 24 s |
+| Deux lunes, 5 bêtes | 64 %, 41 s | 100 %, 24 s | 100 %, 17 s |
+| Trois lunes, 6 bêtes | 24 %, 64 s | 97 %, 38 s | 100 %, 24 s |
 
 Qui marche sur un sentier sans chercher le combat peut l'éviter en regardant devant soi. Le joueur prudent laisse passer la meute qu'il voit, et repart au plus tard une minute après (douze parties par case) :
 
@@ -90,27 +90,27 @@ Qui marche sur un sentier sans chercher le combat peut l'éviter en regardant de
 |---|---|---|---|---|
 | De jour | 0 % | 100 % | 100 % | |
 | Nuit calme, sans regarder | 17 % | 99 % | 100 % | |
-| Nuit calme, en regardant | 8 % | 99 % | 100 % | 18 s |
+| Nuit calme, en regardant | 8 % | 100 % | 100 % | 18 s |
 | Nuit ordinaire, sans regarder | 18 % | 97 % | 100 % | |
-| Nuit ordinaire, en regardant | 5 % | 99 % | 100 % | 19 s |
-| Nuit de chasse, sans regarder | 20 % | 95 % | 100 % | |
-| Nuit de chasse, en regardant | 7 % | 98 % | 100 % | 20 s |
-| Zone entre joueurs, de jour | 0 % | 67 % | 74 % | |
-| Zone entre joueurs, la nuit, sans regarder | 31 % | 49 % | 68 % | |
-| Zone entre joueurs, la nuit, en regardant | 15 % | 57 % | 69 % | 16 s |
+| Nuit ordinaire, en regardant | 5 % | 98 % | 100 % | 19 s |
+| Nuit de chasse, sans regarder | 20 % | 93 % | 100 % | |
+| Nuit de chasse, en regardant | 7 % | 97 % | 100 % | 20 s |
+| Zone entre joueurs, de jour | 0 % | 67 % | 82 % | |
+| Zone entre joueurs, la nuit, sans regarder | 31 % | 49 % | 82 % | |
+| Zone entre joueurs, la nuit, en regardant | 15 % | 57 % | 82 % | 16 s |
 
 On peut aussi s'enfuir. Le groupe se bat, puis court tout droit sans plus frapper. Voici combien de fois il s'en sort au complet, selon ce qu'il reste de vie au plus blessé quand il part (quatre parties par case) :
 
 | Départ en courant | Deux lunes, seul | Deux lunes, à deux | Trois lunes, seul | Trois lunes, à deux |
 |---|---|---|---|---|
 | Au premier cri | 100 % | 100 % | 99 % | 99 % |
-| À 70 % de vie | 95 % | 90 % | 94 % | 89 % |
-| À 50 % de vie | 94 % | 87 % | 92 % | 86 % |
-| À 30 % de vie | 89 % | 81 %, sur 16 départs | 76 % | 74 % |
+| À 70 % de vie | 95 % | 90 % | 95 % | 89 % |
+| À 50 % de vie | 94 % | 87 % | 93 % | 85 % |
+| À 30 % de vie | 85 % | 92 %, sur 13 départs | 74 % | 75 % |
 
 Dans les zones de combat entre joueurs, ce sont les camps qui arrêtent les marcheurs, de jour comme de nuit : un marcheur sur trois en réveille un. Elles étaient déjà dures avant cette page.
 
-Le serveur, avec 100 personnes et 145 bêtes dans la Grève des Mues sous trois lunes, jusqu'à 19 groupes au combat en même temps : 0,23 ms par pas en général, 0,72 ms au pire centième, 1,08 ms au plus. Mesuré sur une machine de calcul, pas sur le serveur du jeu.
+Le serveur, avec 100 personnes et 145 bêtes dans la Grève des Mues sous trois lunes, jusqu'à 19 groupes au combat en même temps : 0,22 ms par pas en général, 0,73 ms au pire centième, 1,17 ms au plus. Mesuré sur une machine de calcul, pas sur le serveur du jeu.
 
 ## Le butin
 
