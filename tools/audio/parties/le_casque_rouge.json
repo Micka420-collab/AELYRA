@@ -1,0 +1,19 @@
+{
+ "titre": "Le Casque rouge, à trois",
+ "depart": 1798852000, "duree": 190,
+ "faits": [
+  {"t": 0, "zone": "orea_underways", "donjon": "dg_underways", "allies": 2, "dit": ["Les Maillons d'Oréa", "Vous êtes trois. L'annonce du donjon."]},
+  {"t": 18, "ennemis": [[5, true, 0], [6, true, 0], [7, true, 0]], "dit": ["Les gardes de cendre", "À trois, le danger se partage : la musique le sait."]},
+  {"t": 29, "ennemis": [[5, true, 0], [6, true, 0], [7, true, 0], [5, true, 0], [6, true, 0], [9, true, 0]], "dit": ["Une deuxième vague", "Le chant s'ouvre."]},
+  {"t": 42, "ennemis": [], "dit": ["Ils tombent", "Une mesure de pouls, puis rien."]},
+  {"t": 55, "gardien": {"creature": "red_helm", "phases": 2, "combat": true}, "dit": ["Le Casque rouge se lève", "Sa musique entre à la dernière seconde du lever."]},
+  {"t": 63, "dit": ["Première phase", "Il attend la relève depuis huit cents ans."]},
+  {"t": 85, "fait": "accord", "dit": ["Vos attaques se répondent", "Un accord, puis une attaque coupée."]},
+  {"t": 88, "fait": "interrupt", "dit": ["L'équipe joue ensemble", "Le chœur s'ouvre. Seul, tu ne l'aurais pas entendu."]},
+  {"t": 106, "gardien": {"creature": "red_helm", "phase": 2, "phases": 2, "vie": 0.5, "combat": true}, "dit": ["Il change de garde", "Un creux, et le coup tombe sur la mesure."]},
+  {"t": 130, "gardien": {"creature": "red_helm", "phase": 2, "phases": 2, "vie": 0.18, "combat": true}, "dit": ["Son dernier souffle", "Un cinquième de sa vie : tout l'orchestre."]},
+  {"t": 133, "fait": "revive", "dit": ["Un des vôtres est relevé", "Le chœur revient."]},
+  {"t": 147, "gardien": {"creature": "red_helm", "phase": 2, "phases": 2, "vie": 0, "abattu": true}, "fait": "first_victory", "dit": ["Il tombe", "Tout s'arrête au même instant."]},
+  {"t": 162, "dit": ["Premiers du serveur", "La fanfare attend que le gardien ait fini de partir."]}
+ ]
+}

@@ -6,6 +6,7 @@ from ..fiche import BRUME, IVOIRE, OR, bar, canvas, column, field, image, overla
 from ..pieces import RARITIES, button, detail, fact, frame, grid, panel, purse, rail, search, tabs, toggle
 
 TRADES = 72, 70, 102, 84, 72                     # largeur de chaque métier : les noms n'ont pas la même longueur
+ADVICE = 104, 94, 96, 104                        # largeur de chaque prix conseillé
 TABS, SALES, AISLES, SHELF, BEASTS, PEERS, RECIPES, CITIES = 5, 10, 8, 10, 7, 7, 9, 5
 LEFT, LIST, MIDDLE, RIGHT, TOP = 124, 320, 604, 1072, 206
 ROW, HEAD = 51, 236
@@ -17,7 +18,7 @@ SENSE = dict(Egal=dict(color=IVOIRE), Plus=dict(color=PLUS), Moins=dict(color=MO
 def back(n, w, h, dx=8, up=4, down=5, part="Fond"):
     """Cadre écrit par Market::draw_mark : plein là où est la sélection, pâle sur une ligne choisie quand la sélection est ailleurs."""
     return image("UI/Choix", name=f"{n}_{part}").at(-dx, -up, w + 2 * dx, h + up + down).states(
-        Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1), ChoisiLoin=dict(image="UI/Choix", opacity=0.4))
+        Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1), ChoisiLoin=dict(image="UI/Choix", opacity=0.6))
 
 
 def chip(n, w, h, *content):
@@ -77,7 +78,7 @@ def rarity(i, name):
 def sale(i):
     n, w = f"Vente_{i:02}", 712
     return canvas(n, back(n, w, ROW - 4), thing(n, 4, 2, 43), *named(n, 56, -2, 190, 250),
-                  figure(f"{n}_Unite", 238, -2, 90), figure(f"{n}_Prix", 334, -2, 86), figure(f"{n}_Coursier", 306, 23, 114, "Petit"),
+                  figure(f"{n}_Unite", 238, -4, 90), figure(f"{n}_Prix", 334, -4, 86), figure(f"{n}_Coursier", 306, 25, 114, "Petit"),
                   figure(f"{n}_Ecart", 424, -2, 70, **SENSE),
                   line("Corps", f"{n}_Vendeur", 510, -1, 136, overflow="ellipsis"), line("Petit", f"{n}_Ville", 510, 23, 136, overflow="ellipsis"),
                   figure(f"{n}_Depuis", 640, 0, 68, "Petit")).at(LIST, HEAD + i * ROW, w, ROW - 4).hit()
@@ -134,9 +135,9 @@ def animal(i):
 
 
 def advice(i):
-    n = f"Conseil_{i:02}"
-    return chip(n, 134, 66, column(None, text("Vignette", name=f"{n}_Nom", justify="center").align("center", "top"),
-                                   text("Ligne", name=f"{n}_Prix", justify="center").align("center", "top")).align("center", "center").pad(0, 0, 0, 2)).at(MIDDLE + i * 141, 472, 134, 66).hit()
+    n, w = f"Conseil_{i:02}", ADVICE[i]
+    return chip(n, w, 66, column(None, text("Vignette", name=f"{n}_Nom", justify="center").align("center", "top"),
+                                 text("Ligne", name=f"{n}_Prix", justify="center").align("center", "top")).align("center", "center").pad(0, 0, 0, 2)).at(MIDDLE + sum(ADVICE[:i]) + 6 * i, 472, w, 66).hit()
 
 
 def selling():
@@ -154,10 +155,10 @@ def selling():
                image("UI/Filet").at(x, 286, w, 9),
                canvas("Offre_Quantite", text("Corps", "Quantité").at(x, 306, 120, 29), line("Petit", "Quantite_Sur", x, 332, 120), *stepper("Quantite", "Vente_Nombre", x + 126, 312, 210),
                       button("Tout", "Tout", style="Corps").at(x + 346, 312, 70, 40)).at(0, 0, 1536, 864),
-               text("Petit", name="Offre_Certificat", wrap=w, lines=2).at(x, 312, w, 44).hidden(),
+               text("Petit", name="Offre_Certificat", wrap=w, lines=2).at(x, 304, w, 56).hidden(),
                overlay(None, column(None, text("Corps", name="Offre_Prix"), text("Petit", name="Prix_Unite").hidden()).align("left", "center")).at(x, 366, 126, 60), *stepper("Montant", "Vente_Prix", x + 126, 376, 210),
                overlay(None, text("Petit", "or").align("left", "center")).at(x + 346, 376, 60, 40),
-               line("Petit", "Conseil_Titre", x, 440, w), *[advice(i) for i in range(3)],
+               line("Petit", "Conseil_Titre", x, 440, w), *[advice(i) for i in range(len(ADVICE))],
                image("UI/Filet").at(x, 552, w, 9),
                text("Petit", "Tes ventes conclues cette semaine").at(x, 570, 300, 26), figure("Fatigue_Compte", x + w - 110, 566, 110),
                image("UI/Jauge").at(x, 598, w, 14), bar("Fatigue_Barre", "UI/JaugePleine", w - 8, 8).at(x + 4, 601, w - 8, 8),
@@ -255,7 +256,7 @@ def choice():
                overlay(None, detail("Fiche", w).align("fill", "fill"), peers(), text("Corps", name="Fiche_Vide", wrap=260, justify="center").align("center", "center").hidden()).grow(),
                column("Compte", image("UI/Filet", h=9).align("fill", "top").pad(0, 8, 0, 4), *[fact("Compte", i) for i in range(3)],
                       row(None, text("Section", name="Total_Nom").align("left", "center"), text("Section", name="Total_Valeur", overflow="ellipsis", justify="right").grow().align("fill", "center").pad(12, 0, 0, 0))).hidden(),
-               text("Petit", name="Raison", wrap=w).hidden().states(Calme=dict(color=BRUME), Alerte=dict(color="#FFB39E"))).at(x + 8, 207, w, 470),
+               text("Petit", name="Raison", wrap=w).hidden().states(Calme=dict(color=BRUME), Attention=dict(color=OR), Alerte=dict(color="#FFB39E"))).at(x + 8, 207, w, 470),
         button("Action_00").at(x + 10, 711, w - 4, 52)).at(0, 0, 1536, 864)
 
 
@@ -267,5 +268,5 @@ def build():
         line("Petit", "Pied", LEFT + 36, 753, 200),
     ]
     return frame("Marche", "Marché", "UI/ICO_Balance", body, {
-        "Onglet": TABS, "Rayon": AISLES, "Rarete": len(RARITIES), "Colonne": 5, "Vente": SALES, "Etal": SHELF, "Rachat": 36, "Genre": 2, "Mien": 42, "Bete": BEASTS, "Conseil": 3,
+        "Onglet": TABS, "Rayon": AISLES, "Rarete": len(RARITIES), "Colonne": 5, "Vente": SALES, "Etal": SHELF, "Rachat": 36, "Genre": 2, "Mien": 42, "Bete": BEASTS, "Conseil": len(ADVICE),
         "Pair": PEERS, "Mienne": SALES, "Metier": 5, "Recette": RECIPES, "Matiere": 4, "Ville": CITIES, "CompteLigne": 3, "PlanLigne": 3})

@@ -1,6 +1,7 @@
 #include "layout.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace aelyra::ui {
 
@@ -58,6 +59,16 @@ public:
         return side(s["halign"].str(), out.across) && side(s["valign"].str(), out.down);
     }
 
+    // Un widget animé garde pour lui son opacité, son échelle et sa rotation : deux écritures se contrediraient.
+    bool motion(const Json& w, const Node& n, Motion& out) {
+        const Json &in = w["enter"], &beat = w["pulse"];
+        if (in.kind != Json::Null) { out.after = num(in, "after"); out.ms = num(in, "ms"); out.x = num(in, "x"); out.y = num(in, "y"); out.scale = num(in, "scale", 1); }
+        if (beat.kind != Json::Null) { out.beat = num(beat, "ms"); out.low = num(beat, "low", 1); }
+        if ((in.kind != Json::Null && !(out.ms > 0 && out.after >= 0 && out.scale > 0)) || (beat.kind != Json::Null && !(out.beat >= 1000 && out.low >= 0 && out.low <= 1))) return false;
+        if (!out.moves()) return true;
+        return n.opacity >= 1 && !n.turns && std::none_of(n.looks.begin(), n.looks.end(), [](auto& l) { return l.second.has_opacity || l.second.has_scale; });
+    }
+
     bool read(const Json& w, int parent, int deep) {
         const std::string where = w["name"].str().empty() ? w["type"].str() : w["name"].str();
         if (deep > kDeepest || layout.nodes.size() >= kMostNodes) return fail(where, "arbre trop grand");
@@ -79,6 +90,7 @@ public:
             if (n.start.empty()) n.start = name;                    // comme dans la page d'essai : le premier état de la fiche
             if (!look(row, n.looks[name])) return fail(where, "état illisible : " + name);
         }
+        if (!motion(w, n, n.motion)) return fail(where, "mouvement impossible");
         if (n.name.empty() && (n.hit || !n.shown || !n.looks.empty())) return fail(where, "un widget qui change doit porter un nom");
         const auto& kids = w["children"].items;
         if (!kids.empty() && n.kind >= Kind::Image) return fail(where, "ne contient rien");
@@ -133,6 +145,7 @@ bool Layout::load(const Json& data, std::string& error) {
     if (next.screen.empty() || data["size"].items.size() != 2) return r.fail("fiche", "nom ou taille absents");
     next.width = float(data["size"].items[0].num()); next.height = float(data["size"].items[1].num());
     if (next.width < 1 || next.height < 1) return r.fail("fiche", "taille impossible");
+    next.floats = data["floats"].truthy();
     for (auto& [name, row] : data["texts"].fields) {
         Font f;
         f.size = float(row["size"].num()); f.bold = row["weight"].str() == "Bold"; f.italic = row["italic"].truthy();
@@ -163,6 +176,23 @@ bool load_pictures(const Json& data, std::map<std::string, Picture>& out, std::s
     }
     out.swap(next);
     return true;
+}
+
+Pose pose(const Motion& m, double since) {
+    Pose p;
+    double t = since - m.after;
+    if (m.ms > 0) {
+        const double left = 1 - std::min(1.0, std::max(0.0, t / m.ms));
+        const float rest = float(left * left * left);               // part vite, se pose doucement
+        p.x = m.x * rest; p.y = m.y * rest; p.scale = 1 + (m.scale - 1) * rest; p.opacity = 1 - rest;
+        p.done = left <= 0;
+        t -= m.ms;
+    }
+    if (m.beat > 0) {
+        p.done = false;
+        if (t > 0) p.opacity = float(m.low + (1 - m.low) * (0.5 + 0.5 * std::cos(6.283185307179586 * std::fmod(t, double(m.beat)) / m.beat)));
+    }
+    return p;
 }
 
 Frame frame(const Picture& p, float w, float h) {

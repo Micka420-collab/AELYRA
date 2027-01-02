@@ -133,7 +133,7 @@ def dialog():
 
 
 def notice(y=770):
-    return overlay("Avis_Bloc", text("Corps", name="Avis", wrap=700, justify="center", shadow=True, color="#FFD9A8").hidden())._slot({"x": 768, "y": y, "pivot": [0.5, 0.5]})
+    return overlay("Avis_Bloc", text("Corps", name="Avis", wrap=1180, justify="center", shadow=True, color="#FFD9A8").hidden())._slot({"x": 768, "y": y, "pivot": [0.5, 0.5]})
 
 
 def panel(x, y, w, h, opacity=0.92):
