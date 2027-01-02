@@ -219,6 +219,10 @@ Le premier lieu du jeu a un établi au refuge, et Faufiline sur le quai, de l'au
 
 ## L'écran
 
+![Les quatre onglets de l'écran « Atelier » : la fiche d'une recette et ses matières, l'humeur d'un ouvrage en cours, une lame trempée chez Tiendebout, et un procédé perdu avec son carnet d'essais.](images/atelier.jpg)
+
+_Captures de la page d'essai de l'interface, dans un navigateur : ce n'est pas le jeu._
+
 L'écran « Atelier » a quatre onglets : fabriquer, ouvrage soigné, tremper, procédés. Il annonce tout avant le clic : le prix, ce qui manque et où le trouver, ce que le prochain geste peut encore donner, ce qu'une trempe changera. Un refus porte les mêmes mots qu'au serveur, parce que l'écran lit le même livre de règles (`native/zone/craft.cpp`).
 
 - On y arrive depuis le sac et depuis le marché, sur la bonne recette ou sur ce que l'on fabrique avec une matière. De là, une matière brute ouvre le marché, recherche déjà faite.
