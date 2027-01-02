@@ -28,7 +28,7 @@
 | Les classes et les règles du combat | Concevoir combat, élevage et guildes |  |
 | Les compétences : la Trame | Créer le système de compétences | [PR 62](https://github.com/Micka420-collab/AELYRA/pull/62) à `355f86615421`, 79 fichiers, contrôles 25 sur 25, 51 commits de retard sur main, **en conflit avec main** |
 | Les effets, les gestes et les sons d'attaque | Créer les effets et animations d'attaque |  |
-| Les déplacements et les combats en C++ dans Unreal | Programmer mouvements et combats en C++ |  |
+| Les déplacements et les combats en C++ dans Unreal | Programmer mouvements et combats en C++ | `claude/project-thread-b6iare`, absente de GitHub |
 | Les habitants et la vie du quai | Donner vie aux PNJ et au monde | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-gi132r) à `81386a3dd5ff`, 14 commits d'avance, sans pull request |
 | L'histoire, les quêtes et les noms | Écrire l'histoire et les quêtes d'AELYRA | [PR 52](https://github.com/Micka420-collab/AELYRA/pull/52) à `ffcc48b4edca`, 42 fichiers, contrôles 42 sur 42, 114 commits de retard sur main |
 | La musique et les ambiances | Créer la musique et les ambiances |  |

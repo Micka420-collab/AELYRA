@@ -70,8 +70,7 @@ Dans chaque mission, la première action passe avant la suivante.
 
 **Les déplacements et les combats en C++ dans Unreal** (Programmer mouvements et combats en C++)
 - Déposer dans le dépôt le journal des essais joués dans Unreal.
-- Porter les 40 techniques, puis la manette.
-- Finir la ceinture : touche du remède, objets de route, repas.
+- Compiler et essayer dans Unreal les 40 techniques, leurs gestes et la manette, puis ouvrir leurs PR.
 - Donner du poids aux corps : élan, chutes, appuis, réactions aux coups.
 
 ## Histoire, scènes animées et monde vivant

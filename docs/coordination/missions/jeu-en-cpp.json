@@ -19,13 +19,13 @@
     "Ses essais dans Unreal tournent sur un sol d'essai, et leur journal n'est pas dans le dépôt.",
     "Rien n'est enregistré sur disque, comme décidé."
   ],
+  "branche": "claude/project-thread-b6iare",
   "annonce": [
     "14 essais sur 14 dans Unreal le 30 décembre 2026, avec la manette et les écrans de la PR 37."
   ],
   "suite": [
     "Déposer dans le dépôt le journal des essais joués dans Unreal.",
-    "Porter les 40 techniques, puis la manette.",
-    "Finir la ceinture : touche du remède, objets de route, repas.",
+    "Compiler et essayer dans Unreal les 40 techniques, leurs gestes et la manette, puis ouvrir leurs PR.",
     "Donner du poids aux corps : élan, chutes, appuis, réactions aux coups."
   ],
   "dossiers": [
