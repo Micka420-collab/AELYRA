@@ -58,8 +58,9 @@ Dans chaque mission, la première action passe avant la suivante.
 ## Animations, déplacements et combats
 
 **Les classes et les règles du combat** (Concevoir combat, élevage et guildes)
-- Écrire les règles des salles de donjon.
-- Rapprocher la hache et l'épée en duel.
+- Ouvrir la PR des âges des créatures.
+- Ouvrir la PR des règles de salle des douze donjons, avec les rangs des techniques sans dégâts.
+- Régler une seule fois l'équilibre des classes et du raid, quand les compétences, l'élan et les règles de salle seront réunis.
 
 **Les compétences : la Trame** (Créer le système de compétences)
 - Ouvrir la pull request une fois la PR 42 dans main, puis la faire relire.
@@ -114,15 +115,15 @@ Dans chaque mission, la première action passe avant la suivante.
 - Faire relire la PR 58, une fois la PR 42 dans main.
 
 **L'élevage, les domaines, les guildes, la banque et le marché** (Concevoir combat, élevage et guildes)
-- Ouvrir une par une les pull requests suivantes : les âges des créatures, six corrections de banque, de guilde et de marché, puis les règles des salles de donjon.
+- Brancher les tenues gagnées, les diamants et la boutique quand leurs PR arrivent.
 
 **Les monstres et les boss** (Modeler les monstres et les boss)
 - Finir le Casque rouge, boss du premier donjon, et le livrer au fil Unreal.
 - Passer les autres bêtes dans la chaîne commune.
 
 **Les monstres de la nuit** (Faire apparaître des monstres plus durs la nuit)
+- Faire relire la PR 51 : les règles de la nuit dans le serveur.
 - Donner aux meutes leurs boucles sur la carte d'Oréa, puis jouer une nuit entière.
-- Montrer l'heure, les lunes et le cri, dans la page d'essai puis dans Unreal.
 
 **Les potions, les plats, les armes et les armures** (Dessiner potions, nourriture et objets)
 - Faire relire la PR 54.

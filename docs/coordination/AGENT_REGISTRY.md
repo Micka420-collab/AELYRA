@@ -25,7 +25,7 @@
 | Choisir, créer et nommer son personnage | Créer les interfaces d'AELYRA | pas encore de code ; le contrat entre écrans, serveur et modèles est convenu |
 | L'atelier des personnages et le garde de cendre | Modeler les personnages et créatures | [PR 46](https://github.com/Micka420-collab/AELYRA/pull/46) à `146b35e2c435`, 113 fichiers, contrôles 30 sur 30, 28 commits de retard sur main |
 | Les cinq héros de l'Arène | Modeler les personnages et créatures | [PR 46](https://github.com/Micka420-collab/AELYRA/pull/46) à `146b35e2c435`, 113 fichiers, contrôles 30 sur 30, 28 commits de retard sur main |
-| Les classes et les règles du combat | Concevoir combat, élevage et guildes |  |
+| Les classes et les règles du combat | Concevoir combat, élevage et guildes | `claude/project-thread-pkxqmx`, absente de GitHub |
 | Les compétences : la Trame | Créer le système de compétences | [PR 62](https://github.com/Micka420-collab/AELYRA/pull/62) à `355f86615421`, 79 fichiers, contrôles 25 sur 25, 51 commits de retard sur main, **en conflit avec main** |
 | Les effets, les gestes et les sons d'attaque | Créer les effets et animations d'attaque |  |
 | Les déplacements et les combats en C++ dans Unreal | Programmer mouvements et combats en C++ | `claude/project-thread-b6iare`, absente de GitHub |
@@ -39,9 +39,9 @@
 | L'artisanat et l'amélioration des armes | Créer l'artisanat et l'amélioration d'armes | [PR 53](https://github.com/Micka420-collab/AELYRA/pull/53) à `4b732354f486`, 94 fichiers, contrôles 0 sur 0, 51 commits de retard sur main |
 | La boutique d'apparences | Créer la boutique de skins payants |  |
 | Les diamants | Créer les diamants pour objets rares | [PR 58](https://github.com/Micka420-collab/AELYRA/pull/58) à `7796a251e571`, 30 fichiers, contrôles 25 sur 25, 36 commits de retard sur main |
-| L'élevage, les domaines, les guildes, la banque et le marché | Concevoir combat, élevage et guildes |  |
+| L'élevage, les domaines, les guildes, la banque et le marché | Concevoir combat, élevage et guildes | `claude/project-thread-pkxqmx`, absente de GitHub |
 | Les monstres et les boss | Modeler les monstres et les boss |  |
-| Les monstres de la nuit | Faire apparaître des monstres plus durs la nuit |  |
+| Les monstres de la nuit | Faire apparaître des monstres plus durs la nuit | `claude/project-thread-1hddvp`, absente de GitHub |
 | Les potions, les plats, les armes et les armures | Dessiner potions, nourriture et objets | [PR 54](https://github.com/Micka420-collab/AELYRA/pull/54) à `e971796d06f4`, 63 fichiers, contrôles 39 sur 41, 163 commits de retard sur main |
 | Le premier donjon : Les Maillons d'Oréa | Bâtir les intérieurs des donjons | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-0qk4m7) à `1632d20a4a35`, 15 commits d'avance, sans pull request, 69 commits de retard sur main |
 | Les écrans du jeu | Créer les interfaces d'AELYRA |  |
@@ -209,6 +209,9 @@ Ce que les responsables disent avoir fait, hors de `main`. Rien ici ne compte co
 
 **Les monstres et les boss** (Modeler les monstres et les boss)
 - Une commande produit une bête entière, avec ses gestes, ses deux apparences rares et son import Unreal.
+
+**Les monstres de la nuit** (Faire apparaître des monstres plus durs la nuit)
+- Trois veilles de 21 h à 5 h du jeu et des meutes de quatre à six bêtes, réglées avec des joueurs artificiels.
 
 **Les potions, les plats, les armes et les armures** (Dessiner potions, nourriture et objets)
 - 161 objets dessinés, 160 icônes, et la Lame de Suture finie.

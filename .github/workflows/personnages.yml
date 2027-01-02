@@ -1,7 +1,6 @@
 name: Personnages
 on:
   push:
-    branches: [main]
     paths: ['tools/personnages/**', 'tools/creatures/**', '.github/workflows/personnages.yml']
   pull_request:
     paths: ['tools/personnages/**', 'tools/creatures/**', '.github/workflows/personnages.yml']

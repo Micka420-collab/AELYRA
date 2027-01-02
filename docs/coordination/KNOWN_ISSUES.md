@@ -94,15 +94,13 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 **L'élevage, les domaines, les guildes, la banque et le marché** (Concevoir combat, élevage et guildes)
 - Modèle en mémoire, en Python : rien n'est branché dans Unreal ni sauvegardé.
 - Économie simulée avec des personnes artificielles.
-- Aucun écran pour la stèle, le troc, le baluchon ni la fusée de détresse.
 
 **Les monstres et les boss** (Modeler les monstres et les boss)
 - Jamais vus dans Unreal : les images existantes sont des rendus Blender.
 
 **Les monstres de la nuit** (Faire apparaître des monstres plus durs la nuit)
-- Aucune meute ne sort encore en jeu : la carte ne leur donne pas de chemin.
 - Dureté réglée avec des joueurs artificiels, jamais avec de vraies personnes.
-- Rien ne s'affiche encore, et le plugin Unreal n'a pas été recompilé avec ces règles.
+- Aucune meute ne sort encore en jeu : la carte ne leur donne pas de chemin.
 
 **Les potions, les plats, les armes et les armures** (Dessiner potions, nourriture et objets)
 - Jamais vus dans Unreal : les images existantes sont des rendus Blender.

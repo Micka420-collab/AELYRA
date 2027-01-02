@@ -15,11 +15,11 @@
   ],
   "limites": [
     "Modèle en mémoire, en Python : rien n'est branché dans Unreal ni sauvegardé.",
-    "Économie simulée avec des personnes artificielles.",
-    "Aucun écran pour la stèle, le troc, le baluchon ni la fusée de détresse."
+    "Économie simulée avec des personnes artificielles."
   ],
+  "branche": "claude/project-thread-pkxqmx",
   "suite": [
-    "Ouvrir une par une les pull requests suivantes : les âges des créatures, six corrections de banque, de guilde et de marché, puis les règles des salles de donjon."
+    "Brancher les tenues gagnées, les diamants et la boutique quand leurs PR arrivent."
   ],
   "dossiers": [
     "tools/estate",
