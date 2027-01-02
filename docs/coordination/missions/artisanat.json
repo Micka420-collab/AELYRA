@@ -1,0 +1,14 @@
+{
+  "mission": "L'artisanat et l'amélioration des armes",
+  "priorite": 5,
+  "responsable": "Créer l'artisanat et l'amélioration d'armes",
+  "etat": "En développement",
+  "visible": false,
+  "ailleurs": "pas encore sur GitHub",
+  "annonce": [
+    "Cinq trempes par arme ou armure, mêmes résultats en Python et en C++."
+  ],
+  "suite": [
+    "Réunir avec la PR 42, finir l'année simulée, puis ouvrir la pull request."
+  ]
+}

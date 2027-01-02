@@ -1,0 +1,14 @@
+{
+  "mission": "Les habitants et la vie du quai",
+  "priorite": 4,
+  "responsable": "Donner vie aux PNJ et au monde",
+  "etat": "En développement",
+  "visible": true,
+  "ailleurs": "pas encore sur GitHub",
+  "annonce": [
+    "25 à 35 habitants prévus sur le quai, et sept phases de foule accordées avec la première scène animée."
+  ],
+  "suite": [
+    "Écrire la foule et ses places hors du poste de développement, puis l'essayer et la mesurer dans Unreal."
+  ]
+}

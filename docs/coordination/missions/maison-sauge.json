@@ -1,0 +1,21 @@
+{
+  "mission": "La Maison Sauge et le logement",
+  "priorite": 1,
+  "responsable": "Perfectionner la Maison Sauge et le logement",
+  "etat": "En développement",
+  "visible": true,
+  "limites": [
+    "La PR 43 porte la version 05 ; la version 06, plus récente, n'est que sur le poste de développement, sans collision ni niveaux de détail."
+  ],
+  "branche": "astra/maison-sauge",
+  "annonce": [
+    "Version 07 en construction, pierre par pierre, avec des meubles que l'on déplace."
+  ],
+  "suite": [
+    "Finir la version 07 : collisions, niveaux de détail, passages de 90 cm.",
+    "L'essayer dans Unreal sur une carte à part, puis publier la pull request."
+  ],
+  "dossiers": [
+    "tools/orea_01/sauge"
+  ]
+}

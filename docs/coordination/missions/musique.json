@@ -1,0 +1,15 @@
+{
+  "mission": "La musique et les ambiances",
+  "priorite": 4,
+  "responsable": "Créer la musique et les ambiances",
+  "etat": "En développement",
+  "visible": true,
+  "ailleurs": "pas encore sur GitHub",
+  "annonce": [
+    "Thème principal, Sentiers d'Ambre en couches, musiques des Maillons d'Oréa, combat en forêt."
+  ],
+  "suite": [
+    "Ouvrir une première pull request : code, essais et fiches de licence.",
+    "Composer l'arrivée sur le quai."
+  ]
+}

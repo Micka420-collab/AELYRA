@@ -1,0 +1,35 @@
+{
+  "mission": "L'histoire, les quêtes et les noms",
+  "priorite": 4,
+  "responsable": "Écrire l'histoire et les quêtes d'AELYRA",
+  "etat": "Testé avec limitations",
+  "visible": false,
+  "preuves": [
+    {
+      "controle": "Story validation"
+    },
+    {
+      "controle": "Data validation v0.3"
+    }
+  ],
+  "limites": [
+    "Des corrections demandées par la relecture du code restent à faire.",
+    "Le quai d'Unreal joue encore ses propres dialogues de prototype, pas ces quêtes."
+  ],
+  "branche": "claude/project-thread-wtxjiy",
+  "annonce": [
+    "Évolution visible du personnage : plaques, 43 titres, 26 tenues."
+  ],
+  "suite": [
+    "Ouvrir la pull request de l'évolution visible.",
+    "Réécrire les scènes où le joueur est l'un des trois anciens héros.",
+    "Corriger les points de la relecture, avec un essai pour chacun."
+  ],
+  "dossiers": [
+    "native/story",
+    "tools/story",
+    "tests/story",
+    "design/data/quest_scripts",
+    "docs/narration"
+  ]
+}

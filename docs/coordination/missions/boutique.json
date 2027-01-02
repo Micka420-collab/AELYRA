@@ -1,0 +1,22 @@
+{
+  "mission": "La boutique d'apparences",
+  "priorite": 5,
+  "responsable": "Créer la boutique de skins payants",
+  "etat": "En développement",
+  "visible": false,
+  "limites": [
+    "La PR 33 est en conflit avec main sur une ligne d'index.",
+    "Deux défauts relevés par la relecture restent à corriger."
+  ],
+  "branche": "claude/project-thread-3x9qk8",
+  "annonce": [
+    "Gamme, règles et modèle du serveur ; la boutique reste fermée."
+  ],
+  "suite": [
+    "Réunir la PR 33 avec main, corriger les deux défauts, la faire relire."
+  ],
+  "dossiers": [
+    "tools/shop",
+    "tests/shop"
+  ]
+}

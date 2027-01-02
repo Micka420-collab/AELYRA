@@ -1,0 +1,6 @@
+{
+  "Relit le code et les pull requests, sans jamais relire son propre travail": "Relire tout le code d'AELYRA",
+  "Fusionne ce qui est relu et au vert, et tient cet état de production": "Fusionner les PR validées",
+  "Enregistre seul les cartes Unreal, et partage le temps du poste de développement": "Faire évoluer Oréa dans Unreal",
+  "Compare les captures du jeu aux images de référence avant qu'on les montre": "Traquer chaque détail visuel à améliorer"
+}

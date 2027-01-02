@@ -1,0 +1,14 @@
+{
+  "mission": "Les scènes animées",
+  "priorite": 4,
+  "responsable": "Créer les scènes animées du jeu",
+  "etat": "En développement",
+  "visible": true,
+  "ailleurs": "pas encore sur GitHub",
+  "annonce": [
+    "Arrivée à Oréa : plans de deux minutes accordés avec la musique et la foule."
+  ],
+  "suite": [
+    "Finir les plans de l'arrivée, puis la jouer dans Unreal."
+  ]
+}

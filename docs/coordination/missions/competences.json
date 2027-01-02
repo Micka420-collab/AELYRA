@@ -1,0 +1,14 @@
+{
+  "mission": "Les compétences : la Trame",
+  "priorite": 3,
+  "responsable": "Créer le système de compétences",
+  "etat": "En développement",
+  "visible": false,
+  "ailleurs": "pas encore sur GitHub",
+  "annonce": [
+    "165 compétences et 30 arbres conseillés ; sans arbre, les 13 combats de référence ne changent pas."
+  ],
+  "suite": [
+    "Finir les essais, porter les règles en C++, puis ouvrir la pull request."
+  ]
+}

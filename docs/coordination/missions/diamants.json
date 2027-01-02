@@ -1,0 +1,14 @@
+{
+  "mission": "Les diamants",
+  "priorite": 5,
+  "responsable": "Créer les diamants pour objets rares",
+  "etat": "En développement",
+  "visible": false,
+  "ailleurs": "pas encore sur GitHub",
+  "annonce": [
+    "Plus de 8 000 donjons simulés pour régler ce qui se gagne en jouant."
+  ],
+  "suite": [
+    "Coder la bourse et la vitrine par-dessus la PR 42, puis ouvrir la pull request."
+  ]
+}

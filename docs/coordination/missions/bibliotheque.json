@@ -1,0 +1,29 @@
+{
+  "mission": "La bibliothèque des ressources et de leurs licences",
+  "priorite": 1,
+  "responsable": "Constituer l'Asset Library AELYRA",
+  "etat": "Testé avec limitations",
+  "visible": false,
+  "preuves": [
+    {
+      "controle": "Asset Library"
+    },
+    {
+      "page": "docs/production/LOT-QUAI-01.md",
+      "dit": "11 textures conformes, 122 maillages conformes"
+    }
+  ],
+  "limites": [
+    "Rien n'est publié : aucun serveur n'a été contacté.",
+    "Les lots du quai, de feuillages et de façades n'ont pas encore été essayés dans Unreal.",
+    "Les essais qui demandent Blender sont sautés sur GitHub."
+  ],
+  "suite": [
+    "Publier sur le serveur une fois la PR 41 corrigée et relue."
+  ],
+  "dossiers": [
+    "tools/asset_library",
+    "assets/library",
+    "docs/production/ASSET_LIBRARY.md"
+  ]
+}

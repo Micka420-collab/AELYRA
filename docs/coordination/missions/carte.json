@@ -1,0 +1,36 @@
+{
+  "mission": "La carte d'Oréa, des terres et des Titans",
+  "priorite": 1,
+  "responsable": "Agrandir la carte d'AELYRA",
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "World validation"
+    },
+    {
+      "page": "docs/production/CARTE.md",
+      "dit": "g++, clang++ et WebAssembly rendent la même empreinte"
+    }
+  ],
+  "limites": [
+    "Pas encore dans Unreal, et aucune image par seconde n'y est mesurée.",
+    "Seule la graine 813 passe toutes les preuves : les autres sont refusées.",
+    "La peau de la tête d'Oréa et ses cascades ne sont pas encore livrées au moteur de jeu."
+  ],
+  "branche": "claude/project-thread-c3fkcv",
+  "annonce": [
+    "Tête du Titan en volume fermé, ruisseaux qui descendent, vue du Pont coupé prouvée, 36 tables fausses refusées."
+  ],
+  "suite": [
+    "Faire relire la PR 47.",
+    "Livrer au fil Unreal les pièces visibles depuis le Pont coupé."
+  ],
+  "dossiers": [
+    "native/world",
+    "tools/world",
+    "tests/world",
+    "design/data/world",
+    "docs/production/CARTE.md"
+  ]
+}

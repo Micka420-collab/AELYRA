@@ -1,0 +1,27 @@
+{
+  "mission": "Les monstres et les boss",
+  "priorite": 5,
+  "responsable": "Modeler les monstres et les boss",
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Personnages"
+    }
+  ],
+  "limites": [
+    "Jamais vus dans Unreal : les images existantes sont des rendus Blender.",
+    "La version corrigée du crabe n'est pas encore dans main."
+  ],
+  "branche": "claude/project-thread-jv8hfz",
+  "annonce": [
+    "Une commande produit une bête entière, avec ses gestes, ses deux apparences rares et son import Unreal."
+  ],
+  "suite": [
+    "Ouvrir la pull request du crabe corrigé, et la faire relire.",
+    "Finir le Casque rouge, boss du premier donjon, et le livrer au fil Unreal."
+  ],
+  "dossiers": [
+    "tools/creatures"
+  ]
+}

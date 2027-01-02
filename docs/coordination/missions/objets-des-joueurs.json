@@ -1,0 +1,15 @@
+{
+  "mission": "Les potions, les plats, les armes et les armures",
+  "priorite": 5,
+  "responsable": "Dessiner potions, nourriture et objets",
+  "etat": "En développement",
+  "visible": true,
+  "ailleurs": "pas encore sur GitHub",
+  "annonce": [
+    "150 icônes, 29 armes sur 42, 3 outils, 4 objets de quête et 3 reliques."
+  ],
+  "suite": [
+    "Finir les armes, puis les onze armures et bottes.",
+    "Écrire l'import Unreal et ses essais, puis ouvrir la pull request."
+  ]
+}

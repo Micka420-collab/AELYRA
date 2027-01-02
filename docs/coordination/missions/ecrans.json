@@ -1,0 +1,35 @@
+{
+  "mission": "Les écrans du jeu",
+  "priorite": 6,
+  "responsable": "Créer les interfaces d'AELYRA",
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Interface validation"
+    },
+    {
+      "page": "docs/production/INTERFACES.md",
+      "dit": "Le jeu fournit aujourd'hui les données du journal et de l'inventaire"
+    }
+  ],
+  "limites": [
+    "Aucun journal d'essai dans Unreal n'est dans le dépôt, et INTERFACES.md dit encore que rien n'y a été compilé.",
+    "Seuls le journal et l'inventaire reçoivent les données du jeu."
+  ],
+  "branche": "claude/project-thread-o29y2j",
+  "annonce": [
+    "Demeure, réglages et 63 icônes ; écrans compilés et essayés dans Unreal le 30 décembre 2026."
+  ],
+  "suite": [
+    "Déposer le journal des essais dans Unreal, mettre à jour INTERFACES.md et la description de la PR 37, puis la faire relire.",
+    "Finir les icônes des ingrédients."
+  ],
+  "dossiers": [
+    "native/interface",
+    "tools/interface",
+    "tests/interface",
+    "design/interface",
+    "docs/production/INTERFACES.md"
+  ]
+}

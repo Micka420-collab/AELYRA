@@ -1,0 +1,14 @@
+{
+  "mission": "Les monstres de la nuit",
+  "priorite": 5,
+  "responsable": "Faire apparaître des monstres plus durs la nuit",
+  "etat": "En développement",
+  "visible": false,
+  "ailleurs": "pas encore sur GitHub",
+  "annonce": [
+    "Trois veilles, de 21 h à 5 h du jeu, dont la dureté est réglée avec des joueurs artificiels."
+  ],
+  "suite": [
+    "Écrire les règles en C++ et en Python, puis l'apparition sur la carte d'Oréa."
+  ]
+}

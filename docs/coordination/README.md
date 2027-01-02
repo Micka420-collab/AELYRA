@@ -1,0 +1,46 @@
+# État de production
+
+Ce dossier dit où en est le jeu, qui fait quoi, et ce qui le prouve. Commencer par [PROJECT_STATE.md](PROJECT_STATE.md).
+
+| Question | Page |
+|---|---|
+| Où en est-on, et que manque-t-il au prochain lancement ? | [PROJECT_STATE.md](PROJECT_STATE.md) |
+| Qui tient quoi, sur quelle branche, à quel commit ? | [AGENT_REGISTRY.md](AGENT_REGISTRY.md) |
+| Que faire ensuite ? | [NEXT_ACTIONS.md](NEXT_ACTIONS.md) |
+| Qu'est-ce qui ne va pas ? | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) |
+| Quels essais ont été joués, avec quel résultat ? | [TEST_RESULTS.md](TEST_RESULTS.md) |
+| Le jeu ressemble-t-il aux références ? | [QUALITY_REPORT.md](QUALITY_REPORT.md) |
+| Dans quel ordre avance-t-on ? | [La feuille de route](../BACKLOG.md) |
+| À quoi doit-il ressembler ? | [La bible d'identité](../production/ORIGINALITE.md) |
+| Quelles ressources existent, sous quelle licence ? | [Le catalogue](../../assets/README.md), [les crédits](../../assets/library/CREDITS.md) |
+
+## Les six états
+
+Un état s'appuie sur des preuves que `python -m tools.coordination` rouvre à chaque pull request. Une déclaration n'en est pas une.
+
+| État | Ce qu'il veut dire ici |
+|---|---|
+| Non commencé | Ni branche, ni preuve |
+| En développement | Le travail avance, hors de `main` |
+| Implémenté mais non testé | Dans `main`, mais jamais essayé là où il doit servir. Pour ce qui se voit ou s'entend en jeu, seul le moteur compte |
+| Testé avec limitations | Un contrôle de GitHub au vert, ou un journal d'Unreal qui dit « Réussi », et les limites écrites |
+| Validé | La même chose, sans limite ouverte, et relu par une autre mission |
+| Bloqué | Rien ne peut avancer avant autre chose, et la fiche dit quoi |
+
+Un lieu qui fonctionne mais reste médiocre à l'œil n'est pas validé : c'est [le rapport de qualité](QUALITY_REPORT.md) qui le dit.
+
+## Tenir sa fiche
+
+Chaque mission a un fichier dans [`missions`](missions). **Une pull request qui change l'état d'une mission change sa fiche, et rien d'autre dans ce dossier.** Les pages sont refaites après coup, à partir des fiches : deux pull requests ne se les disputent donc jamais.
+
+- `etat`, `visible` : l'un des six états ; `true` si le résultat se voit ou s'entend en jeu.
+- `preuves` : `{"controle": "World validation"}`, `{"moteur": "logs/….json", "le": "2026-12-30"}`, `{"page": "docs/….md", "dit": "phrase exacte"}`, `{"relecture": 40, "par": "mission qui a relu"}`.
+- `limites`, `suite` : ce qui ne va pas, et la suite dans l'ordre. `annonce` : ce qui est fait mais pas encore prouvé dans `main`.
+- `branche`, ou `ailleurs` quand le travail n'est pas encore sur GitHub. `dossiers` : ce que la mission tient.
+
+## Reprendre après une interruption
+
+1. `git fetch`, puis `python -m tools.coordination --releve` : GitHub dit où en sont `main`, les contrôles et chaque branche. Il faut `gh`, connecté.
+2. Lire [PROJECT_STATE.md](PROJECT_STATE.md), puis sa mission dans [NEXT_ACTIONS.md](NEXT_ACTIONS.md).
+3. Avant de toucher à un fichier : `python -m tools.coordination --qui chemin`.
+4. À chaque étape stable, pousser sa branche. Ce qui n'est pas sur GitHub se perd avec la machine.

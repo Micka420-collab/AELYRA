@@ -1,0 +1,15 @@
+{
+  "mission": "Les objets, les plantes et les détails de la carte",
+  "priorite": 1,
+  "responsable": "Dessiner les objets et détails de la carte",
+  "etat": "En développement",
+  "visible": true,
+  "ailleurs": "pas encore sur GitHub",
+  "annonce": [
+    "63 objets du quai en 105 versions, 14 traces au sol, cinq matières communes."
+  ],
+  "suite": [
+    "Livrer un premier envoi au fil Unreal, l'érable et la lanterne d'abord.",
+    "Animer les plantes par le vent, puis ouvrir la pull request."
+  ]
+}

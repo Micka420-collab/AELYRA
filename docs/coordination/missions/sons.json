@@ -1,0 +1,14 @@
+{
+  "mission": "Les sons du jeu",
+  "priorite": 4,
+  "responsable": "Télécharger les sons d'AELYRA",
+  "etat": "En développement",
+  "visible": true,
+  "ailleurs": "pas encore sur GitHub",
+  "annonce": [
+    "99 effets d'attaque, 16 ambiances en boucle et 63 sons du port, avec la licence de chacun."
+  ],
+  "suite": [
+    "Finir le ressac, le foyer et le gréement, puis l'interface et la forge."
+  ]
+}

@@ -1,0 +1,236 @@
+{
+ "date": "2027-01-02T00:37:30Z",
+ "main": "a2a557fb796d",
+ "controles": {
+  "Asset Library": {
+   "resultat": "success",
+   "essais": 131,
+   "sautes": 3,
+   "commit": "a2a557fb796d",
+   "date": "2027-01-01T23:39:57Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53217642816"
+  },
+  "Combat validation": {
+   "resultat": "success",
+   "essais": 95,
+   "sautes": 0,
+   "commit": "a2a557fb796d",
+   "date": "2027-01-01T23:39:57Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53217642902"
+  },
+  "Data validation v0.3": {
+   "resultat": "success",
+   "essais": 0,
+   "sautes": 0,
+   "commit": "a2a557fb796d",
+   "date": "2027-01-01T23:39:57Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53217642745"
+  },
+  "Design validation": {
+   "resultat": "success",
+   "essais": 0,
+   "sautes": 0,
+   "commit": "a2a557fb796d",
+   "date": "2027-01-01T23:39:57Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53217642687"
+  },
+  "Effets d'attaque": {
+   "resultat": "success",
+   "essais": 13,
+   "sautes": 0,
+   "commit": "92c1d2fa7619",
+   "date": "2026-12-30T19:21:48Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/52822452518"
+  },
+  "Estate validation": {
+   "resultat": "success",
+   "essais": 307,
+   "sautes": 0,
+   "commit": "a2a557fb796d",
+   "date": "2027-01-01T23:39:57Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53217642754"
+  },
+  "Interface validation": {
+   "resultat": "success",
+   "essais": 52,
+   "sautes": 0,
+   "commit": "a2a557fb796d",
+   "date": "2027-01-01T23:39:57Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53217642731"
+  },
+  "Oréa tests": {
+   "resultat": "success",
+   "essais": 204,
+   "sautes": 0,
+   "commit": "effb00234ac5",
+   "date": "2026-12-30T19:19:07Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/52821988342"
+  },
+  "Personnages": {
+   "resultat": "success",
+   "essais": 71,
+   "sautes": 0,
+   "commit": "241224719954",
+   "date": "2027-01-01T23:39:42Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53217614319"
+  },
+  "Readme validation": {
+   "resultat": "success",
+   "essais": 36,
+   "sautes": 0,
+   "commit": "a2a557fb796d",
+   "date": "2027-01-01T23:39:57Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53217642773"
+  },
+  "Story validation": {
+   "resultat": "success",
+   "essais": 85,
+   "sautes": 0,
+   "commit": "a2a557fb796d",
+   "date": "2027-01-01T23:39:57Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53217642793"
+  },
+  "World validation": {
+   "resultat": "success",
+   "essais": 9,
+   "sautes": 0,
+   "commit": "a2a557fb796d",
+   "date": "2027-01-01T23:39:57Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53217642843"
+  },
+  "Zone validation": {
+   "resultat": "success",
+   "essais": 23,
+   "sautes": 0,
+   "commit": "a2a557fb796d",
+   "date": "2027-01-01T23:39:57Z",
+   "lien": "https://github.com/Micka420-collab/AELYRA/actions/runs/53217642811"
+  }
+ },
+ "branches": {
+  "astra/maison-sauge": {
+   "commit": "22ed17bb3b45",
+   "avance": 19,
+   "retard": 7,
+   "pr": 43,
+   "fichiers": 13,
+   "controles": "38 sur 38",
+   "conflit": false
+  },
+  "claude/project-thread-3x9qk8": {
+   "commit": "d8becde07adc",
+   "avance": 12,
+   "retard": 14,
+   "pr": 33,
+   "fichiers": 27,
+   "controles": "38 sur 38",
+   "conflit": true
+  },
+  "claude/project-thread-apgghx": {
+   "commit": "778e44170fa0",
+   "avance": 44,
+   "retard": 0,
+   "pr": 48,
+   "fichiers": 153,
+   "controles": "53 sur 54",
+   "conflit": false
+  },
+  "claude/project-thread-b6iare": {
+   "commit": "80f520b4f208",
+   "avance": 7,
+   "retard": 0,
+   "pr": 44,
+   "fichiers": 19,
+   "controles": "38 sur 38",
+   "conflit": false
+  },
+  "claude/project-thread-c3fkcv": {
+   "commit": "ed090ba02181",
+   "avance": 2,
+   "retard": 0,
+   "pr": 47,
+   "fichiers": 45,
+   "controles": "38 sur 38",
+   "conflit": false
+  },
+  "claude/project-thread-igtw1k": {
+   "commit": "6d80841f2662",
+   "avance": 1,
+   "retard": 0,
+   "pr": 45,
+   "fichiers": 34,
+   "controles": "45 sur 45",
+   "conflit": false
+  },
+  "claude/project-thread-jv8hfz": {
+   "commit": "72ee65f4af72",
+   "avance": 9,
+   "retard": 0,
+   "pr": 49,
+   "fichiers": 35,
+   "controles": "40 sur 40",
+   "conflit": false
+  },
+  "claude/project-thread-n0m73q": {
+   "commit": "de345c3c9705",
+   "avance": 2,
+   "retard": 0
+  },
+  "claude/project-thread-o29y2j": {
+   "commit": "59b02306c1b0",
+   "avance": 41,
+   "retard": 0,
+   "pr": 37,
+   "fichiers": 123,
+   "controles": "42 sur 42",
+   "conflit": false
+  },
+  "claude/project-thread-pb0ml1": {
+   "commit": "0f43245a3e58",
+   "avance": 33,
+   "retard": 0,
+   "pr": 31,
+   "fichiers": 32,
+   "controles": "31 sur 38",
+   "conflit": false
+  },
+  "claude/project-thread-pkxqmx": {
+   "commit": "1a8552bbeb29",
+   "avance": 8,
+   "retard": 7,
+   "pr": 42,
+   "fichiers": 48,
+   "controles": "36 sur 36",
+   "conflit": false
+  },
+  "claude/project-thread-rq1nfz": {
+   "commit": "c8c3632c319e",
+   "avance": 5,
+   "retard": 0,
+   "pr": 41,
+   "fichiers": 40,
+   "controles": "38 sur 38",
+   "conflit": false
+  },
+  "claude/project-thread-wdyibi": {
+   "commit": "54bc2829b90b",
+   "avance": 22,
+   "retard": 0
+  },
+  "claude/project-thread-whth43": {
+   "commit": "ea25fc983946",
+   "avance": 6,
+   "retard": 0,
+   "pr": 46,
+   "fichiers": 25,
+   "controles": "40 sur 40",
+   "conflit": false
+  },
+  "claude/project-thread-wtxjiy": {
+   "commit": "4a3107843bfb",
+   "avance": 5,
+   "retard": 0
+  }
+ },
+ "sans_fiche": []
+}
