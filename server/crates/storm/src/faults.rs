@@ -98,7 +98,13 @@ impl Storm {
                     self.realm_event(Event::Drain { zone, on });
                 }
             }
-            95.. if self.realm.is_some() && self.asleep.is_none() => {
+            95..97 if self.realm.is_some() && self.asleep.is_none() => {
+                self.decided += 1;
+                let ask = self.decided;
+                self.orders.insert(ask);
+                self.realm_event(Event::Order { ask, command: "essai".into(), args: vec![Value::Text(format!("décision {ask}"))] });
+            }
+            97.. if self.realm.is_some() && self.asleep.is_none() => {
                 let c = self.rng.below(self.clients.len() as u64) as usize;
                 let until = self.now + if self.rng.chance(0.2) { 0 } else { self.rng.within(1, 60_000) };
                 let who = if self.rng.chance(0.4) { format!("@{}", self.clients[c].account) } else { self.clients[c].who().clone() };
@@ -120,6 +126,7 @@ impl Storm {
         let made = self.rng.below(self.disk.todo.len() as u64 + 1) as usize;
         self.disk.flush(made);
         self.disk.todo.clear();
+        self.orders.clear(); // l'équipe voit sa commande échouer, sans savoir si elle a eu le temps d'être faite
         self.shut = self.disk.barred.iter().map(|(w, until)| (w.clone(), (*until, true))).collect();
         self.excuse();
         for link in self.pipes.iter().filter(|(_, p)| !p.dead).map(|(l, _)| *l).collect::<BTreeSet<_>>() {

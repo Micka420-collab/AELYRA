@@ -28,7 +28,7 @@ fn quelques_tempetes_sans_promesse_rompue() {
 fn une_graine_se_rejoue_a_l_identique() {
     let rules = rules().unwrap();
     let play = || {
-        let mut s = Storm::new(5, Config { people: 6, storm: 120_000, calm: 60_000, ..Config::default() }, &rules);
+        let mut s = Storm::new(5, Config { people: 6, storm: 120_000, calm: 120_000, ..Config::default() }, &rules); // plus long que le bail d'un grand livre disparu
         s.trace = Some(vec![]);
         assert_eq!(s.run(), Vec::<String>::new());
         s.trace

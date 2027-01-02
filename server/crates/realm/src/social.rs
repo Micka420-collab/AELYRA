@@ -141,6 +141,38 @@ impl Realm {
         self.party_changed(id);
         Ok(())
     }
+    /// La règle vient de réunir deux personnes : une fusée a trouvé son renfort. Les groupes se tiennent ici ; si ce n'est plus
+    /// possible, le grand livre apprend ce qui est vrai.
+    pub(crate) fn unite(&mut self, who: &str, with: &str) {
+        let here = [who, with].iter().all(|w| self.people.get(*w).is_some_and(|p| p.client.is_some()));
+        let id = self.people.get(with).and_then(|p| p.party);
+        let party = id.and_then(|id| self.parties.get(&id));
+        let full = party.is_some_and(|p| p.members.len() >= self.rules.party_max);
+        if who == with || !here || full || self.bonds(who).party != 0 {
+            self.tell_bonds(who);
+            self.tell_bonds(with);
+            return;
+        }
+        // Qui arrive prend la place de l'invitation la plus récente, si elles l'occupaient toutes.
+        if let Some((id, p)) = id.zip(party).filter(|(_, p)| p.members.len() + p.invited.len() >= self.rules.party_max && !p.invited.contains_key(who))
+            && let Some(last) = p.invited.iter().max_by_key(|(_, until)| **until).map(|(w, _)| w.clone())
+        {
+            self.uninvite(id, &last, "n’a plus de place dans ton groupe.");
+        }
+        self.leave_party(who); // ses propres invitations, restées sans réponse
+        let id = self.people.get(with).and_then(|p| p.party).unwrap_or_else(|| self.next());
+        let fresh = || Party { leader: with.to_owned(), members: vec![with.to_owned()], invited: BTreeMap::new(), formed: false };
+        let party = self.parties.entry(id).or_insert_with(fresh);
+        party.invited.remove(who);
+        party.members.push(who.to_owned());
+        party.formed = true;
+        for w in [who, with] {
+            if let Some(p) = self.people.get_mut(w) {
+                p.party = Some(id);
+            }
+        }
+        self.party_changed(id);
+    }
     fn decline(&mut self, who: &str, from: &str) -> Result<(), String> {
         let id = self.invitation(who, from)?;
         self.uninvite(id, who, "ne vient pas pour l’instant.");

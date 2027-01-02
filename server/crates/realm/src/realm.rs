@@ -68,6 +68,12 @@ pub enum Event {
         who: String,
         until: Ms,
     },
+    /// Décision de l'équipe que seul le grand livre peut prendre. Sa réponse vient par `Action::Ordered`, avec le même `ask`.
+    Order {
+        ask: u64,
+        command: String,
+        args: Vec<Value>,
+    },
     Tick,
 }
 
@@ -109,6 +115,11 @@ pub enum Action {
     /// Personnages à qui l'équipe ferme la porte, et jusqu'à quand. La liste entière, à noter : un redémarrage n'annule rien.
     Barred {
         rows: Vec<(String, Ms)>,
+    },
+    Ordered {
+        ask: u64,
+        ok: bool,
+        why: String,
     },
 }
 
@@ -194,7 +205,7 @@ pub struct Person {
     pub run: Option<String>,
     pub zone: String,
     pub pvp_at: Option<Ms>,
-    /// Retour au refuge accordé par le grand livre : sa zone, et jusqu'à quand.
+    /// Voyage accordé par le grand livre : sa zone, et jusqu'à quand.
     pub refuge: Option<(String, Ms)>,
     /// Couche quittée récemment : on y retourne de préférence.
     pub last: Option<(SceneId, Ms)>,
@@ -296,6 +307,7 @@ pub(crate) enum Asker {
     View { account: String, n: u32 },
     Pick { account: String, who: String },
     Fact { link: Link, n: u64, who: String, then: Then },
+    Team { ask: u64 },
 }
 /// Ce qu'un fait enregistré change aussi ici.
 #[derive(Clone, Debug, PartialEq)]
@@ -303,7 +315,7 @@ pub(crate) enum Then {
     Nothing,
     /// La personne a changé de zone.
     Moved(String),
-    /// Elle a droit à son retour au refuge ; la réponse dit lequel.
+    /// La règle l'emmène ailleurs, à son refuge ou devant une fusée ; la réponse dit dans quelle zone.
     Refuge,
 }
 
@@ -565,11 +577,9 @@ impl Realm {
             Event::Down { link } => self.down(link),
             Event::Written { n } => self.written(n),
             Event::Drain { zone, on } => self.drain(&zone, on),
-            Event::Announce { text } => {
-                let to = self.links.iter().filter(|(_, p)| matches!(p, Peer::Client(_))).map(|(l, _)| *l).collect();
-                self.fan(to, &ClientDown::Notice { kind: Tone::Info, text: clip(&text, 400) }, false);
-            }
+            Event::Announce { text } => self.cry(&ClientDown::Notice { kind: Tone::Info, text: clip(&text, 400) }, false),
             Event::Expel { who, until } => self.expel(&who, until),
+            Event::Order { ask, command, args } => self.order(ask, command, args),
             Event::Tick => {}
         }
         out.append(&mut self.out);
@@ -653,6 +663,11 @@ impl Realm {
                 self.out.push(Action::Signal { who: String::new(), kind: "message", detail: why.to_string() });
             }
         }
+    }
+    /// À tous les jeux connectés.
+    pub(crate) fn cry(&mut self, msg: &ClientDown, soft: bool) {
+        let to = self.links.iter().filter(|(_, p)| matches!(p, Peer::Client(_))).map(|(l, _)| *l).collect();
+        self.fan(to, msg, soft);
     }
     pub(crate) fn send(&mut self, link: Link, msg: &impl Wire, soft: bool) {
         self.fan(vec![link], msg, soft);

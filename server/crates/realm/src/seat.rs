@@ -524,7 +524,7 @@ impl Realm {
 
     /// Où mène cette porte, pour cette personne, à cette heure. Rend aussi le nom de la porte tel que l'arrivée doit le lire.
     fn through(&mut self, who: &str, door: &str) -> Result<(RegionId, Option<SceneId>, String), String> {
-        let (rules, mut name) = (self.rules.clone(), door.to_owned());
+        let (rules, name) = (self.rules.clone(), door.to_owned());
         let p = self.people.get(who).ok_or("Inconnu")?;
         let from = p.seat.here().and_then(|s| self.scenes.get(&s)).ok_or("Tu n’es nulle part.")?.region;
         if door == "exit" {
@@ -539,11 +539,13 @@ impl Realm {
                 None => Err(NO_ROOM.into()),
             };
         }
-        let to = if door == "refuge" {
-            let (zone, _) = p.refuge.as_ref().filter(|(_, until)| *until > self.now).ok_or("Ton sablier n’est pas retourné.")?;
-            name = format!("refuge:{zone}");
-            rules.zone_region.get(zone).copied().filter(|to| *to != from).ok_or("Ton refuge est dans cette région.")?
-        } else if let Some(city) = door.strip_prefix("hand:") {
+        if door == "refuge" {
+            // La règle a déjà tout pesé, zones de combat comprises : on se réveille chez soi même d'une ville qui marche.
+            let (zone, _) = p.refuge.as_ref().filter(|(_, until)| *until > self.now).ok_or("Rien ne t’emmène ailleurs pour l’instant.")?;
+            let to = rules.zone_region.get(zone).copied().filter(|to| *to != from).ok_or("C’est dans cette région.")?;
+            return Ok((to, None, format!("refuge:{zone}")));
+        }
+        let to = if let Some(city) = door.strip_prefix("hand:") {
             let to = rules.region(city).ok_or("Cette ville n’existe pas.")?;
             let (Some(a), Some(b)) = (rules.regions[from].walker, rules.regions[to].walker) else { return Err("Cette ville ne marche pas.".into()) };
             // Les horaires ne regardent que l'heure du Royaume : un client ou une zone en avance n'ouvre rien.

@@ -11,7 +11,8 @@ use crate::{
 use aelyra_wire::*;
 
 const NO_LEDGER: &str = "Le grand livre ne répond pas. Réessaie.";
-/// Le temps de prendre la porte du refuge une fois le sable écoulé.
+const NO_WORD: &str = "Le grand livre n’a pas répondu : c’est peut-être fait. Relis avant de le redire.";
+/// Le temps de prendre la route qu'une règle vient d'ouvrir : sablier écoulé, réveil au refuge, lumière d'une fusée.
 const REFUGE: Ms = 60_000;
 
 /// Clé d'une demande : « jour:suite ». Le jour permet au grand livre d'oublier les vieilles clés sans risque de rejeu.
@@ -93,7 +94,7 @@ impl Realm {
     fn asking(&mut self, from: &Asker) -> Option<&mut u32> {
         match from {
             Asker::Act { account, .. } | Asker::View { account, .. } | Asker::Pick { account, .. } => self.accounts.get_mut(account).map(|a| &mut a.in_flight),
-            Asker::Fact { .. } => None,
+            Asker::Fact { .. } | Asker::Team { .. } => None,
         }
     }
     pub(crate) fn ask(&mut self, from: Asker) -> u64 {
@@ -124,8 +125,19 @@ impl Realm {
             Some(Asker::Pick { account, .. }) if self.ledger.is_none() => self.pick(&account),
             Some(Asker::Pick { account, who }) => self.picked(&account, &who, false, NO_LEDGER),
             Some(Asker::Fact { link, n, .. }) if self.links.contains_key(&link) => self.send(link, &ZoneDown::Later { n }, false),
-            _ => {}
+            Some(Asker::Team { ask }) => self.out.push(Action::Ordered { ask, ok: false, why: NO_WORD.into() }),
+            Some(Asker::Fact { .. }) | None => {}
         }
+    }
+
+    /// Une décision de l'équipe : le grand livre seul sait si elle a un sens, et répond.
+    pub(crate) fn order(&mut self, ask: u64, command: String, args: Vec<Value>) {
+        let Some(ledger) = self.ledger else {
+            self.out.push(Action::Ordered { ask, ok: false, why: NO_LEDGER.into() });
+            return;
+        };
+        let n = self.ask(Asker::Team { ask });
+        self.send(ledger, &LedgerDown::Order { n, command, args }, false);
     }
 
     // -- faits constatés par une zone ---------------------------------------------------------
@@ -160,7 +172,7 @@ impl Realm {
                 return;
             }
             then = Then::Moved(to.to_owned());
-        } else if kind == "do" && current && args.first().and_then(Value::text) == Some("belt.arrive") {
+        } else if current && (kind == "fell" || kind == "do" && matches!(args.first().and_then(Value::text), Some("belt.arrive" | "flare.come"))) {
             then = Then::Refuge;
         }
         self.tally.facts += 1;
@@ -232,12 +244,14 @@ impl Realm {
                 Some(Asker::Act { account, key }) => self.tell_account(&account, &ClientDown::Done { key, ok, result, why }),
                 Some(Asker::View { account, n }) => self.tell_account(&account, &ClientDown::Answer { n, ok, result, why }),
                 Some(Asker::Pick { account, who }) => self.picked(&account, &who, ok, &why),
+                Some(Asker::Team { ask }) => self.out.push(Action::Ordered { ask, ok, why }),
                 Some(Asker::Fact { link, n, who, then }) => {
                     match then {
                         Then::Moved(zone) if ok => self.moved_to(&who, &zone, self.now),
                         Then::Refuge if ok => {
                             let until = self.now + REFUGE;
-                            if let (Some(zone), Some(p)) = (result.text(), self.people.get_mut(&who)) {
+                            let zone = result.text().or_else(|| result.field("wake").and_then(Value::text));
+                            if let (Some(zone), Some(p)) = (zone, self.people.get_mut(&who)) {
                                 p.refuge = Some((zone.to_owned(), until));
                             }
                         }
@@ -276,6 +290,9 @@ impl Realm {
             }
             LedgerUp::Over { run } => self.run_over(&run),
             LedgerUp::World { topic, value } => self.publish(topic, value),
+            LedgerUp::Join { who, with } => self.unite(&who, &with),
+            LedgerUp::Tell { who, kind, value } => self.tell(&who, &ClientDown::News { kind, value }),
+            LedgerUp::Cry { kind, value } => self.cry(&ClientDown::News { kind, value }, true),
             LedgerUp::Alarm { text } => self.signal("", "grand livre", text),
         }
     }

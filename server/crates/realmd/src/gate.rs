@@ -559,7 +559,7 @@ impl Gate {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::type_complexity)]
 mod tests {
     use super::*;
     use std::net::Ipv6Addr;
@@ -634,6 +634,12 @@ mod tests {
         assert!(!asked(&known).await && asked(&one.unwrap()).await && !asked(&three).await);
         two.unwrap().known();
         assert!(!asked(&three).await);
+        // Qui s'est fait connaître avant que la salle se remplisse n'y est plus : il ne cède rien à personne.
+        let p = Porter::new(Doors { max: 10, unknown: 2, ..doors() });
+        let first = p.admit(a, t).unwrap();
+        first.known();
+        let (one, _two, _three) = (p.admit(a, t).unwrap(), p.admit(a, t), p.admit(a, t));
+        assert!(!asked(&first).await && asked(&one).await);
     }
 
     #[tokio::test]

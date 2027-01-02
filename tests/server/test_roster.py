@@ -208,8 +208,44 @@ class Heroes(unittest.TestCase):
         mount.unique = "unique_old_tide"
         self.assertIn("monture", gone())
         mount.unique = None
+        d.place(who, "orea")
+        d.good(d.fact(who, "zone", "orea_quay", True))
+        other = next(i for i, row in RULES.items.items() if row["tradable"] and i != "ore_fragment")
+        lid = d.good(d.act(who, "barter.post", "ore_fragment", 1, other, 1))
+        d.place(who)
+        self.assertIn("tableau de troc", gone())
+        d.place(who, "orea")
+        d.good(d.fact(who, "zone", "orea_quay", True))
+        d.good(d.act(who, "barter.cancel", lid))
+        # Un objet unique au monde, sur lui puis dans un coffre, puis dans un baluchon.
+        d.w.grant(who, 0, [("heart_orea", 1)])
+        vid = d.good(d.act(who, "coffer.open", "me", "Le mien"))
+        d.good(d.act(who, "coffer.put", vid, "heart_orea", 1))
+        d.place(who)
+        self.assertIn("le monde ne reverra pas", gone())
+        d.place(who, "orea")
+        d.good(d.fact(who, "zone", "seed_fold", True))
+        d.w.apply(d.w.move, "v:" + vid, who, "heart_orea", 1, "essai")
+        bundle = d.good(d.fact(who, "fell", [1, 0, 1]))["bundle"]
+        self.assertEqual(d.w.count("k:" + bundle, "heart_orea"), 1)
+        d.place(who)
+        self.assertIn("le monde ne reverra pas", gone())
+        d.w.apply(d.w.move, "k:" + bundle, friend, "heart_orea", 1, "essai")
+        d.game.falls.bundles[bundle] = {**d.game.falls.bundles[bundle], "goods": tuple(x for x in d.game.falls.bundles[bundle]["goods"] if x[0] != "heart_orea")}
+        # Une première victoire qui sèche encore lui doit une relique.
+        row = {"at": d.w.now, "run": "r1", "names": (who, friend), "minutes": 9.0, "guild": None, "heirs": ((friend, "blade"),)}
+        d.b.x.firsts.teams["dg_memory_gallery"] = ({**row, "heirs": ((who, "blade"),)},)
+        self.assertIn("sèche encore", gone())
+        d.b.x.firsts.teams["dg_memory_gallery"] = (row,)
         self.assertIs(gone(), True)
-        self.assertEqual((d.w.audit(), d.b.sums()), ([], []))
+        self.assertEqual((d.w.audit(), d.b.sums(), g.falls.bundles), ([], [], {}), "son baluchon part avec lui")
+        self.assertEqual([t["names"] for t in d.good(d.ask(friend, "door", "dg_memory_gallery"))["stone"]["teams"]], [["Nérissane", "Paulin"]], "la stèle garde son nom")
+        self.assertEqual(d.b.roster.name(who), "")
+        # Première personne à l'avoir fini seule : même chose, même si aucune équipe ne la cite.
+        alone = self.born("c", "Ysoline")["id"]
+        d.b.x.firsts.alone["dg_memory_gallery"] = (d.w.now, alone)
+        d.good(d.deed("c", "hero.delete", alone, "Ysoline"))
+        self.assertEqual(d.good(d.ask(friend, "door", "dg_memory_gallery"))["stone"]["alone"]["name"], "Ysoline")
 
     def test_tout_ce_qui_etait_a_lui_disparait_avec_lui(self):
         """L'or, le sac, la banque, les coffres, les animaux et l'alcôve. Les comptes tombent juste, et plus personne ne peut lui écrire."""

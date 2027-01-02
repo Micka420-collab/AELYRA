@@ -12,7 +12,7 @@
 namespace aelyra::net {
 
 constexpr uint32_t kVersion = 1;
-constexpr uint64_t kContract = 0xadac6df3171062ceull;
+constexpr uint64_t kContract = 0x0f2cc9997689d9f5ull;
 constexpr size_t kServiceMessage = 8388608;
 
 enum class Role : uint8_t { Zone, Ledger };
@@ -179,7 +179,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace client_up
 
-// Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse. `playing` : ce personnage est choisi, sa place arrive.
+// Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse. `playing` : ce personnage est choisi, sa place arrive. `news` : quelque chose vient de changer pour cette personne ou pour tout le monde, d'après le grand livre ; `value` est la page à jour, ou de quoi la redemander. Il peut se perdre avec la connexion : au retour, le jeu relit ses pages.
 namespace client_down {
 
 struct Welcome { static constexpr uint8_t kTag = 0; uint64_t server_ms = 0; uint64_t opened_ms = 0; };
@@ -230,15 +230,19 @@ struct Notice { static constexpr uint8_t kTag = 11; Tone kind = {}; std::string 
 inline void put(Writer& w, const Notice& m) { put(w, m.kind); w.text(m.text, 400); }
 inline void get(Reader& r, Notice& m) { get(r, m.kind); r.text(m.text, 400); }
 
-struct Refused { static constexpr uint8_t kTag = 12; std::string what; std::string why; };
+struct News { static constexpr uint8_t kTag = 12; std::string kind; Value value; };
+inline void put(Writer& w, const News& m) { w.text(m.kind, 24); w.put(m.value); }
+inline void get(Reader& r, News& m) { r.text(m.kind, 24); r.get(m.value); }
+
+struct Refused { static constexpr uint8_t kTag = 13; std::string what; std::string why; };
 inline void put(Writer& w, const Refused& m) { w.text(m.what, 24); w.text(m.why, 240); }
 inline void get(Reader& r, Refused& m) { r.text(m.what, 24); r.text(m.why, 240); }
 
-struct Pong { static constexpr uint8_t kTag = 13; uint32_t t = 0; uint64_t server_ms = 0; };
+struct Pong { static constexpr uint8_t kTag = 14; uint32_t t = 0; uint64_t server_ms = 0; };
 inline void put(Writer& w, const Pong& m) { w.put(m.t); w.put(m.server_ms); }
 inline void get(Reader& r, Pong& m) { r.get(m.t); r.get(m.server_ms); }
 
-struct Closed { static constexpr uint8_t kTag = 14; End why = {}; std::string text; };
+struct Closed { static constexpr uint8_t kTag = 15; End why = {}; std::string text; };
 inline void put(Writer& w, const Closed& m) { put(w, m.why); w.text(m.text, 240); }
 inline void get(Reader& r, Closed& m) { get(r, m.why); r.text(m.text, 240); }
 
@@ -261,6 +265,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
         case Party::kTag: { Party m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Invited::kTag: { Invited m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Notice::kTag: { Notice m; get(r, m); if (!r.done()) return false; h(m); return true; }
+        case News::kTag: { News m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Refused::kTag: { Refused m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Pong::kTag: { Pong m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Closed::kTag: { Closed m; get(r, m); if (!r.done()) return false; h(m); return true; }
@@ -454,7 +459,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace zone_down
 
-// Du grand livre vers le Royaume. `past` : naissances des livres qui ont tenu le même verrou que celui-ci, morts à coup sûr. `beat` : réponse à chaque `clock`. `hero` : l'identité d'un personnage, à sa demande ou quand elle change ; `erased` : ce personnage n'existe plus.
+// Du grand livre vers le Royaume. `past` : naissances des livres qui ont tenu le même verrou que celui-ci, morts à coup sûr. `beat` : réponse à chaque `clock`. `hero` : l'identité d'un personnage, à sa demande ou quand elle change ; `erased` : ce personnage n'existe plus. `join` : la règle vient de mettre ces deux personnes dans le même groupe ; le Royaume, qui tient les groupes, le fait ou redit le vrai. `tell` et `cry` : une nouvelle, pour une personne ou pour tout le monde.
 namespace ledger_up {
 
 struct Here { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t boot = 0; std::vector<uint64_t> past; };
@@ -497,7 +502,19 @@ struct World { static constexpr uint8_t kTag = 9; std::string topic; Value value
 inline void put(Writer& w, const World& m) { w.text(m.topic, 24); w.put(m.value); }
 inline void get(Reader& r, World& m) { r.text(m.topic, 24); r.get(m.value); }
 
-struct Alarm { static constexpr uint8_t kTag = 10; std::string text; };
+struct Join { static constexpr uint8_t kTag = 10; std::string who; std::string with; };
+inline void put(Writer& w, const Join& m) { w.text(m.who, 24); w.text(m.with, 24); }
+inline void get(Reader& r, Join& m) { r.text(m.who, 24); r.text(m.with, 24); }
+
+struct Tell { static constexpr uint8_t kTag = 11; std::string who; std::string kind; Value value; };
+inline void put(Writer& w, const Tell& m) { w.text(m.who, 24); w.text(m.kind, 24); w.put(m.value); }
+inline void get(Reader& r, Tell& m) { r.text(m.who, 24); r.text(m.kind, 24); r.get(m.value); }
+
+struct Cry { static constexpr uint8_t kTag = 12; std::string kind; Value value; };
+inline void put(Writer& w, const Cry& m) { w.text(m.kind, 24); w.put(m.value); }
+inline void get(Reader& r, Cry& m) { r.text(m.kind, 24); r.get(m.value); }
+
+struct Alarm { static constexpr uint8_t kTag = 13; std::string text; };
 inline void put(Writer& w, const Alarm& m) { w.text(m.text, 400); }
 inline void get(Reader& r, Alarm& m) { r.text(m.text, 400); }
 
@@ -518,13 +535,16 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
         case Run::kTag: { Run m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Over::kTag: { Over m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case World::kTag: { World m; get(r, m); if (!r.done()) return false; h(m); return true; }
+        case Join::kTag: { Join m; get(r, m); if (!r.done()) return false; h(m); return true; }
+        case Tell::kTag: { Tell m; get(r, m); if (!r.done()) return false; h(m); return true; }
+        case Cry::kTag: { Cry m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Alarm::kTag: { Alarm m; get(r, m); if (!r.done()) return false; h(m); return true; }
         default: return false;
     }
 }
 }  // namespace ledger_up
 
-// Du Royaume vers le grand livre. `birth` : numéro de naissance offert à un livre qui n'en a pas encore ; celui qui en a un garde le sien. `away` : un autre livre tient la banque ; rappeler plus tard. `who`, dans `act` et `ask` : un personnage, ou « @compte » pour les demandes `hero.*`. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. `pick` : ce personnage est-il à ce compte ? Répondre `hero`, puis `did`. `known` : un personnage que le Royaume connaît, à reprendre s'il manque. `out` : cette personne vient de sortir du donjon par la porte ; une panne, elle, ne fait sortir personne.
+// Du Royaume vers le grand livre. `birth` : numéro de naissance offert à un livre qui n'en a pas encore ; celui qui en a un garde le sien. `away` : un autre livre tient la banque ; rappeler plus tard. `who`, dans `act` et `ask` : un personnage, ou « @compte » pour les demandes `hero.*`. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. `pick` : ce personnage est-il à ce compte ? Répondre `hero`, puis `did`. `known` : un personnage que le Royaume connaît, à reprendre s'il manque. `out` : cette personne vient de sortir du donjon par la porte ; une panne, elle, ne fait sortir personne. `order` : une décision de l'équipe, prise par la porte d'administration ; répondre `did`.
 namespace ledger_down {
 
 struct Hello { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t server_ms = 0; uint64_t opened_ms = 0; uint64_t birth = 0; };
@@ -567,7 +587,11 @@ struct Place { static constexpr uint8_t kTag = 9; std::string who; std::string r
 inline void put(Writer& w, const Place& m) { w.text(m.who, 24); w.text(m.region, 24); w.text(m.run, 24); w.put(m.out); }
 inline void get(Reader& r, Place& m) { r.text(m.who, 24); r.text(m.region, 24); r.text(m.run, 24); r.get(m.out); }
 
-struct Clock { static constexpr uint8_t kTag = 10; uint64_t server_ms = 0; };
+struct Order { static constexpr uint8_t kTag = 10; uint64_t n = 0; std::string command; std::vector<Value> args; };
+inline void put(Writer& w, const Order& m) { w.put(m.n); w.text(m.command, 32); w.count(m.args.size(), 8); for (auto& x : m.args) { w.put(x); } }
+inline void get(Reader& r, Order& m) { r.get(m.n); r.text(m.command, 32); for (size_t n = r.count(8); n && r.ok; --n) { m.args.emplace_back(); r.get(m.args.back()); } }
+
+struct Clock { static constexpr uint8_t kTag = 11; uint64_t server_ms = 0; };
 inline void put(Writer& w, const Clock& m) { w.put(m.server_ms); }
 inline void get(Reader& r, Clock& m) { r.get(m.server_ms); }
 
@@ -588,6 +612,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
         case Known::kTag: { Known m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Online::kTag: { Online m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Place::kTag: { Place m; get(r, m); if (!r.done()) return false; h(m); return true; }
+        case Order::kTag: { Order m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Clock::kTag: { Clock m; get(r, m); if (!r.done()) return false; h(m); return true; }
         default: return false;
     }

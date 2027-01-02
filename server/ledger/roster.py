@@ -10,6 +10,7 @@ from base64 import b32encode
 from hashlib import sha256
 import hmac
 import json
+import math
 
 from tools.estate.world import Refused
 from tools.look.codec import Looks, from_hex
@@ -138,6 +139,19 @@ class Roster:
         w.assign(self.gone, who, w.now)
         w.assign(self.cards, who, None)
         w.assign(self.owner, who, None)
+
+    def rename(self, who, text):
+        """Décision de l'équipe. Le nouveau nom passe les mêmes règles ; l'ancien ne sera plus à personne."""
+        need(who in self.cards, "gone", "Ce personnage n’existe plus.")
+        card = self.cards[who]
+        old, mine = skeleton(card["name"]), self.names.get(skeleton(card["name"])) == who
+        if mine:
+            self.w.assign(self.names, old, None)
+        name = self.judge(self.owner.get(who, ""), text)
+        if mine:
+            self.w.assign(self.names, old, ("", math.inf))
+        self.w.assign(self.names, skeleton(name), who)
+        self.w.assign(self.cards, who, {**card, "name": name})
 
     def learn(self, who, account, card):
         """Un personnage que le Royaume connaît et pas nous : ce livre vient de naître. Rend vrai si son nom est déjà porté ici."""

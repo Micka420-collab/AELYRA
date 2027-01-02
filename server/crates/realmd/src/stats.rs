@@ -97,7 +97,7 @@ impl Stats {
         self.waited.write("aelyra_queue_seconds", "Attente d’un message avant que le Royaume le lise", &mut out);
         self.worked.write("aelyra_handle_seconds", "Temps de traitement d’un message par le Royaume", &mut out);
         for (name, help, v) in [
-            ("disk_refuses", "1 quand le disque refuse nos écritures", self.disk_refuses.load(Relaxed) as usize),
+            ("disk_refuses", "vaut 1 quand le disque refuse nos écritures", self.disk_refuses.load(Relaxed) as usize),
             ("places", "Connexions de joueurs possibles", self.places.load(Relaxed)),
         ] {
             let _ = writeln!(out, "# HELP aelyra_{name} {help}\n# TYPE aelyra_{name} gauge\naelyra_{name} {v}");
@@ -128,10 +128,10 @@ impl World {
         gauge("clients", "Joueurs reliés au Royaume", "gauge", &one(r.clients()));
         gauge("waiting", "Joueurs en file", "gauge", &one(r.waiting()));
         gauge("clock_late_seconds", "Retard de l’heure du jeu sur celle de la machine, rattrapé doucement", "gauge", &[(String::new(), late / 1000.0)]);
-        gauge("awake", "1 quand tous les serveurs attendus ont parlé", "gauge", &one(r.awake() as usize));
-        gauge("ledger_up", "1 quand le grand livre répond", "gauge", &one(r.has_ledger() as usize));
+        gauge("awake", "vaut 1 quand tous les serveurs attendus ont parlé", "gauge", &one(r.awake() as usize));
+        gauge("ledger_up", "vaut 1 quand le grand livre répond", "gauge", &one(r.has_ledger() as usize));
         let zones: Vec<_> = r.zones().map(|z| (format!("{{zone=\"{}\"}}", z.id), z)).collect();
-        gauge("zone_up", "1 quand ce serveur de zone est prêt", "gauge", &zones.iter().map(|(l, z)| (l.clone(), z.ready as u8 as f64)).collect::<Vec<_>>());
+        gauge("zone_up", "vaut 1 quand ce serveur de zone est prêt", "gauge", &zones.iter().map(|(l, z)| (l.clone(), z.ready as u8 as f64)).collect::<Vec<_>>());
         gauge(
             "zone_tick_p95_seconds",
             "Battement du serveur de zone, 95e centile",

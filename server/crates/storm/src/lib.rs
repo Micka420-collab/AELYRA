@@ -241,6 +241,9 @@ pub struct Storm {
     teams: BTreeMap<String, BTreeSet<String>>,
     /// Portes que l'équipe a fermées, jusqu'à quand, et si le disque le sait.
     shut: HashMap<String, (Ms, bool)>,
+    /// Décisions de l'équipe qui attendent leur réponse, et combien ont été prises.
+    orders: BTreeSet<u64>,
+    decided: u64,
     /// Serveurs mis en vidage, et la vie qu'avait alors leur processus.
     drained: BTreeMap<String, u64>,
     pub score: Score,
@@ -299,6 +302,8 @@ impl Storm {
             recorded: BTreeSet::new(),
             teams: BTreeMap::new(),
             shut: HashMap::new(),
+            orders: BTreeSet::new(),
+            decided: 0,
             drained: BTreeMap::new(),
             score: Score::default(),
             faults: vec![],
@@ -521,6 +526,14 @@ impl Storm {
                 Action::Barred { rows } => self.disk_asked(0, Write::Barred(rows)),
                 Action::Signal { who, kind, detail } => self.note(|| format!("signal {kind} {who} {detail}")),
                 Action::Report { .. } => {}
+                Action::Ordered { ask, ok, .. } => {
+                    if !self.orders.remove(&ask) {
+                        self.fail(format!("la décision {ask} a deux réponses"));
+                    }
+                    if ok && !self.recorded.contains(&format!("décision {ask}")) {
+                        self.fail(format!("la décision {ask} est dite faite sans l’être"));
+                    }
+                }
             }
         }
         if let Some(at) = next.map(|at| at.max(self.now))

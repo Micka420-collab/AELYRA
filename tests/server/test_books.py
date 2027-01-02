@@ -135,7 +135,7 @@ class Pay(unittest.TestCase):
         self.assertAlmostEqual(hunt.worn[A], .01, msg="la durée dite par la zone")
         d.good(d.fact(B, "slain", "ash_maw", "0:z1:abc:1"))
         self.assertAlmostEqual(hunt.worn[B], hunt.fix["kill_s"] / 3600, msg="sinon la durée habituelle")
-        d.good(d.fact(B, "fell"))
+        d.good(d.fact(B, "fell", [0, 0, 0]))
         self.assertAlmostEqual(hunt.worn[B], hunt.fix["kill_s"] / 3600 + hunt.fix["defeat_hours"])
         d.join(C, zone="memory_gallery")
         for gave in (True, False):
@@ -520,7 +520,7 @@ class Read(unittest.TestCase):
         room = next(iter(d.game.estates.owned[eid].rooms))
         vid = d.good(d.act(A, "coffer.open", "me", "Le mien"))
         d.game.trails.published[(uid := next(iter(RULES.uniques)))] = {"commitment": "00"}
-        args = {"coffer": [vid], "market": ["ore_fragment"], "hall": [d.game.guilds.of[A]], "house": [eid, room], "trail": [uid]}
+        args = {"coffer": [vid], "market": ["ore_fragment"], "hall": [d.game.guilds.of[A]], "house": [eid, room], "trail": [uid], "price": ["ore_fragment", 3], "falls": ["orea_quay"], "door": ["dg_memory_gallery"]}
         for name in VIEWS:
             ok, result, why = d.ask(A, name, *args.get(name, ()))
             self.assertTrue(ok and result is not None, (name, why))
@@ -675,7 +675,8 @@ class Guard(unittest.TestCase):
         words = [*people, "", "ore_fragment", "ash_maw", "plate_breaker", "0:z1:a:1", "x" * 80, *list(RULES.zones)[:6], *list(d.b.town.quests)[:6], *d.b.town.choices]
         values = {"s": lambda: rng.choice(words), "w": lambda: rng.choice(people), "i": lambda: rng.choice([0, 1, 3, -2, 10 ** 9]), "b": lambda: rng.random() < .5,
                   "f": lambda: rng.choice([0.0, 0.5, 3, 1e5]), "p": lambda: rng.sample(people, rng.randrange(5)), "t": lambda: rng.sample(words, 2), "v": lambda: [rng.choice(words)] * rng.randrange(3),
-                  "m": lambda: {rng.choice([*people, "c:a b", "x"]): rng.choice([[], rng.sample(words, 2)])}}
+                  "m": lambda: {rng.choice([*people, "c:a b", "x"]): rng.choice([[], rng.sample(words, 2)])},
+                  "P": lambda: [rng.choice([0, -3.5, 1e6, 1e9]) for _ in range(rng.choice([3, 3, 3, 2]))], "T": lambda: {rng.choice([*people, "x"]): rng.choice([[0, 1], [3, -1], [1], ["a", 2]])}}
         for n in range(5000):
             kind = rng.choice(list(FACTS))
             args = [values[c]() if rng.random() < .95 else rng.choice([None, [], {}, -1.5, "x"]) for c in FACTS[kind][0].replace("/", "")]
@@ -693,6 +694,7 @@ class Guard(unittest.TestCase):
             c.step(n)
         self.assertEqual((c.broken, c.d.w.audit(), c.d.game.tides.audit(), c.d.b.stopped), ({}, [], [], ""))
         self.assertGreater(sum(c.ok.values()), 600)
+        self.assertEqual([k for k in COMMANDS if k.split(".")[0] in ("barter", "dungeon", "fall", "flare") and not c.ok[k]], [], "chacun de ces gestes a réussi au moins une fois")
 
     def test_dates_des_cles(self):
         self.assertIsNone(World.day_of("x:1"))

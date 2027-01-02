@@ -56,7 +56,7 @@
   "soft_bytes": 65536, "hard_bytes": 524288, "write_ms": 15000
  },
  "attested_notes": "Commandes qui dépendent d’un lieu : seul le serveur de zone peut les transmettre, après avoir vérifié la distance.",
- "attested": ["tide.reach", "tide.gather", "tide.row", "tide.haul", "trail.claim", "dungeon.enter", "meal.eat", "belt.use", "belt.arrive"],
+ "attested": ["tide.reach", "tide.gather", "tide.row", "tide.haul", "trail.claim", "dungeon.enter", "meal.eat", "belt.use", "belt.arrive", "fall.reach", "fall.untie", "flare.come"],
  "timings_ms": {
   "silence": 45000,
   "zone_silence": 15000,

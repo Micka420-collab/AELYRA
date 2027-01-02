@@ -69,6 +69,9 @@ impl Storm {
                 bad.push(format!("le grand livre a un autre groupe pour {who}"));
             }
         }
+        if let Some(ask) = self.orders.first() {
+            bad.push(format!("la décision {ask} de l’équipe attend encore sa réponse"));
+        }
         if realm.expecting() > 0 && self.wasteful(realm) {
             bad.push(format!("{} groupes attendent encore que leur donjon s’ouvre", realm.expecting()));
         }

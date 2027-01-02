@@ -556,6 +556,134 @@ fn un_groupe_se_forme_se_transmet_et_se_defait() {
     assert_eq!(refusals(w.hear(links[3])).len(), 1);
 }
 
+/// Une fusée trouve un renfort : la règle les réunit, et les numéros de groupe restent ceux du Royaume.
+#[test]
+fn le_grand_livre_reunit_mais_le_royaume_tient_les_groupes() {
+    let (mut w, _, ledger) = World::open();
+    let links: Vec<Link> = (1..=11).map(|n| w.enter(n)).collect();
+    let bond = |w: &World, n: usize| w.realm.bonds(&format!("c:p{n}")).party;
+    let told = |w: &mut World| -> Vec<(String, u64)> {
+        w.hear::<LedgerDown>(ledger).into_iter().filter_map(|m| if let LedgerDown::Party { who, party } = m { Some((who, party)) } else { None }).collect()
+    };
+    let join = |w: &mut World, who: &str, with: &str| {
+        w.hear::<LedgerDown>(ledger);
+        w.from_ledger(ledger, LedgerUp::Join { who: who.into(), with: with.into() });
+    };
+    // Une invitation restée sans réponse ne retient pas qui arrive.
+    w.up(links[1], party(PartyAct::Invite, "c:p3"));
+    join(&mut w, "c:p2", "c:p1");
+    let id = bond(&w, 1);
+    assert!(id != 0 && id == bond(&w, 2) && w.realm.bonds("c:p1").leads);
+    let truth = told(&mut w);
+    assert!(truth.contains(&("c:p1".into(), id)) && truth.last() == Some(&("c:p2".into(), id)), "{truth:?}");
+    assert!(w.hear::<ClientDown>(links[1]).iter().any(|m| matches!(m, ClientDown::Party { members, .. } if members.len() == 2)));
+    w.up(links[2], party(PartyAct::Accept, ""));
+    assert_eq!(bond(&w, 3), 0, "l'invitation est partie avec le groupe d'avant");
+    // Ce qui n'est plus possible ne se fait pas, et le grand livre apprend ce qui est vrai.
+    join(&mut w, "c:p4", "c:p3");
+    for (who, with) in [("c:p2", "c:p3"), ("c:p1", "c:p2"), ("c:inconnu", "c:p2"), ("c:p2", "c:p2")] {
+        join(&mut w, who, with);
+        let truth = told(&mut w);
+        assert!(truth.contains(&(with.into(), w.realm.bonds(with).party)) && truth.contains(&(who.into(), w.realm.bonds(who).party)), "{who} {truth:?}");
+    }
+    assert!(bond(&w, 2) == id && bond(&w, 3) == bond(&w, 4) && bond(&w, 3) != id);
+    for n in 5..=9 {
+        join(&mut w, &format!("c:p{n}"), "c:p1");
+    }
+    // Sept, et la dernière place est promise à une invitation : qui arrive par la règle la prend, et l'invitation s'éteint.
+    w.up(links[0], party(PartyAct::Invite, "c:p11"));
+    w.leave(links[9]);
+    join(&mut w, "c:p10", "c:p1");
+    assert_eq!(bond(&w, 10), 0, "qui vient de partir n'entre dans aucun groupe");
+    w.enter(10);
+    join(&mut w, "c:p10", "c:p1");
+    assert_eq!(w.realm.party_of("c:p1").unwrap().members.len(), 8);
+    w.hear::<ClientDown>(links[10]);
+    w.up(links[10], party(PartyAct::Accept, "c:p1"));
+    assert_eq!(refusals(w.hear(links[10])), ["Cette invitation n’est plus valable."]);
+    join(&mut w, "c:p4", "c:p1");
+    assert!(bond(&w, 4) == bond(&w, 3), "un groupe plein le reste");
+}
+
+#[test]
+fn une_nouvelle_va_a_une_personne_ou_a_tous() {
+    let (mut w, _, ledger) = World::open();
+    let links = [w.enter(1), w.enter(2), w.client(3)];
+    links.iter().for_each(|l| drop(w.hear::<ClientDown>(*l)));
+    let heard = |w: &mut World, msg: LedgerUp| {
+        w.from_ledger(ledger, msg);
+        links.map(|l| w.hear::<ClientDown>(l).into_iter().filter(|m| matches!(m, ClientDown::News { kind, value: Value::Int(7) } if kind == "barter")).count())
+    };
+    let kind = || "barter".to_owned();
+    assert_eq!(heard(&mut w, LedgerUp::Tell { who: "c:p2".into(), kind: kind(), value: Value::Int(7) }), [0, 1, 0]);
+    assert_eq!(heard(&mut w, LedgerUp::Tell { who: "c:inconnu".into(), kind: kind(), value: Value::Int(7) }), [0, 0, 0]);
+    assert_eq!(heard(&mut w, LedgerUp::Cry { kind: kind(), value: Value::Int(7) }), [1, 1, 1], "même à qui n'a pas encore choisi son personnage");
+}
+
+/// Sablier, réveil au refuge, lumière d'une fusée : la règle dit où, et la porte n'y mène qu'une minute.
+#[test]
+fn la_regle_ouvre_une_route_et_la_referme() {
+    let (mut w, zone, ledger) = World::open();
+    w.enter(1);
+    let wake = |zone: &str| Value::Map(vec![("bundle".into(), Value::Null), ("wake".into(), Value::Text(zone.into()))]);
+    let mut n = 0;
+    let mut ask = |w: &mut World, kind: &str, args: &[&str], ok: bool, result: Value| {
+        n += 1;
+        let (_, epoch, _) = w.held("c:p1");
+        let asked = w.fact(zone, ledger, n, ("c:p1", epoch), kind, args).unwrap();
+        w.from_ledger(ledger, LedgerUp::Did { n: asked, ok, result, why: String::new() });
+    };
+    assert_eq!(w.door("c:p1", "refuge").unwrap(), "Rien ne t’emmène ailleurs pour l’instant.");
+    ask(&mut w, "fell", &[], false, wake("cindre"));
+    ask(&mut w, "do", &["market.buy"], true, Value::Text("cindre".into()));
+    assert!(w.door("c:p1", "refuge").is_some(), "un refus, ou une autre demande, n'ouvre aucune route");
+    ask(&mut w, "fell", &[], true, wake("orea_refuge"));
+    assert_eq!(w.door("c:p1", "refuge").unwrap(), "C’est dans cette région.", "le serveur de zone l'y mène lui-même");
+    ask(&mut w, "fell", &[], true, wake("cindre"));
+    w.wait(60_000);
+    assert!(w.door("c:p1", "refuge").is_some(), "la route s'est refermée");
+    for (kind, args, result, region) in [
+        ("fell", &[][..], wake("cindre"), "cindre"),
+        ("do", &["flare.come"], Value::Text("titan_furrow".into()), "furrow"),
+        ("do", &["belt.arrive"], Value::Text("orea_refuge".into()), "orea"),
+    ] {
+        ask(&mut w, kind, args, true, result);
+        assert_eq!(w.door("c:p1", "refuge"), None, "{kind} {args:?}");
+        assert_eq!(w.region("c:p1"), region);
+        assert!(w.door("c:p1", "refuge").is_some(), "une route ne sert qu'une fois");
+    }
+}
+
+#[test]
+fn une_decision_de_l_equipe_a_toujours_une_reponse_et_une_seule() {
+    let (mut w, _, ledger) = World::open();
+    let answers = |w: &mut World| -> Vec<(u64, bool, String)> {
+        std::mem::take(&mut w.side).into_iter().filter_map(|a| if let Action::Ordered { ask, ok, why } = a { Some((ask, ok, why)) } else { None }).collect()
+    };
+    let order = |w: &mut World, ask: u64| {
+        w.hear::<LedgerDown>(ledger);
+        w.event(Event::Order { ask, command: "first.annul".into(), args: vec![Value::Text("dg_underways".into())] });
+        let heard = w.hear::<LedgerDown>(ledger);
+        heard.into_iter().find_map(|m| if let LedgerDown::Order { n, command, args } = m { Some((n, command, args)) } else { None })
+    };
+    let (n, command, args) = order(&mut w, 1).unwrap();
+    assert_eq!((command.as_str(), args), ("first.annul", vec![Value::Text("dg_underways".into())]));
+    assert!(answers(&mut w).is_empty(), "rien n'est dit fait avant que ce le soit");
+    w.did(ledger, n);
+    w.did(ledger, n);
+    let (n, ..) = order(&mut w, 2).unwrap();
+    w.from_ledger(ledger, LedgerUp::Did { n, ok: false, result: Value::Null, why: "Trop tard.".into() });
+    assert_eq!(answers(&mut w), [(1, true, String::new()), (2, false, "Trop tard.".into())]);
+    // Il se tait, puis sa connexion tombe : l'équipe sait que c'est peut-être fait.
+    order(&mut w, 3).unwrap();
+    w.hush(w.realm.rules.times.answer + 1000);
+    let said = answers(&mut w);
+    assert!(matches!(&said[..], [(3, false, why)] if why.contains("peut-être")), "{said:?}");
+    w.leave(ledger);
+    assert!(order(&mut w, 4).is_none());
+    assert!(matches!(&answers(&mut w)[..], [(4, false, why)] if !why.contains("peut-être")), "sans grand livre, rien n'est parti");
+}
+
 #[test]
 fn un_signalement_porte_ce_que_le_royaume_a_entendu() {
     let (mut w, _, _) = World::open();

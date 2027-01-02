@@ -147,6 +147,8 @@ impl Storm {
         }
         let Ok(msg) = LedgerDown::decode(bytes) else { return };
         let poor = self.rng.within(0, 9) == 0; // comme une bourse vide : la même demande passerait peut-être un instant plus tard
+        // Comme une fusée qui trouve son renfort : la règle réunit deux personnes, même si l'une vient de partir.
+        let friend = self.rng.chance(0.03).then(|| self.rng.below(self.clients.len() as u64) as usize).map(|c| self.clients[c].who().clone());
         let mut out = vec![];
         let mut bad = None;
         let bank = &mut self.banks[b];
@@ -181,6 +183,9 @@ impl Storm {
                 let one = (who, key);
                 let ok = k.done.contains_key(&one) || !(recall || poor || k.turned.contains(&one));
                 if ok {
+                    if let Some(friend) = friend {
+                        out.push(LedgerUp::Join { who: friend, with: one.0.clone() });
+                    }
                     self.recorded.insert(deed.clone());
                     k.record(one.0, one.1, &deed);
                 } else {
@@ -265,6 +270,12 @@ impl Storm {
                 let guild = format!("g:{}", who.bytes().map(u32::from).sum::<u32>() % 3);
                 out.push(LedgerUp::Ties { who: who.clone(), guild, party_open_ms: 0, guild_open_ms: 0 });
                 out.push(LedgerUp::Shut { who, muted: vec![], blocked: vec![] });
+            }
+            LedgerDown::Order { n, args, .. } => {
+                let deed = args.first().and_then(Value::text).unwrap_or_default().to_owned();
+                *k.deeds.entry(deed.clone()).or_default() += 1; // sans clé : le Royaume ne la dit qu'une fois
+                self.recorded.insert(deed);
+                out.push(LedgerUp::Did { n, ok: !poor, result: Value::Null, why: String::new() });
             }
             LedgerDown::Clock { .. } => out.push(LedgerUp::Beat),
         }

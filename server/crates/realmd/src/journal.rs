@@ -3,7 +3,11 @@
 //!
 //! Un seul fil écrit. Le Royaume lui confie ses états et n'attend jamais : un disque lent ou plein ne fige pas le monde. Ce qui
 //! doit survivre à une panne est annoncé en retour, une fois vraiment écrit ; le Royaume ne compte dessus qu'à ce moment-là.
-use crate::{core::Line, keys, say, stats::Stats};
+use crate::{
+    core::{Line, Told},
+    keys, say,
+    stats::Stats,
+};
 use aelyra_realm::{Event, Ms, rules::Promise};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value as Json, json};
@@ -60,7 +64,7 @@ struct Todo {
     states: [Option<Json>; 4],
     /// La plus récente écriture dont le Royaume attend la fin, et les commandes qui n'ont de réponse qu'à ce moment-là.
     n: u64,
-    told: Vec<oneshot::Sender<bool>>,
+    told: Vec<oneshot::Sender<Told>>,
     lines: VecDeque<Row>,
     stop: bool,
 }
@@ -214,7 +218,7 @@ impl Journal {
         Ok((Self { desk, hand: Some(hand), opened, lease, beat: now, stats }, past))
     }
 
-    fn state(&self, state: State, row: Json, n: u64, told: Option<oneshot::Sender<bool>>) {
+    fn state(&self, state: State, row: Json, n: u64, told: Option<oneshot::Sender<Told>>) {
         self.desk.ask(|t| {
             t.states[state as usize] = Some(row);
             t.n = t.n.max(n);
@@ -231,7 +235,7 @@ impl Journal {
         self.state(State::Ledger, json!(boot), n, None);
     }
     /// Et des portes que l'équipe a fermées : un redémarrage ne les rouvre pas. `told` n'a sa réponse qu'une fois la liste écrite.
-    pub fn barred(&self, rows: &[(String, Ms)], told: Option<oneshot::Sender<bool>>) {
+    pub fn barred(&self, rows: &[(String, Ms)], told: Option<oneshot::Sender<Told>>) {
         self.state(State::Barred, json!(rows.iter().cloned().collect::<BTreeMap<_, _>>()), 0, told);
     }
     fn world(&self, now: Ms) {
@@ -321,7 +325,7 @@ impl Hand {
                 if job.n > 0 {
                     self.line.blocking(Event::Written { n: job.n });
                 }
-                job.told.drain(..).for_each(|told| _ = told.send(true));
+                job.told.drain(..).for_each(|told| _ = told.send(Ok(())));
             }
             Some(why) => {
                 if !before {
@@ -350,12 +354,12 @@ impl Book {
             let mut file = private().append(true).read(true).open(self.folder.join(format!("{book}-{}.jsonl", self.day)))?;
             let mut bytes = file.metadata()?.len();
             // Une coupure de courant a pu laisser une ligne à moitié écrite : la suivante ne s'y colle pas.
-            let mut last = [b'\n'];
+            let mut last = *b"\n";
             if bytes > 0 {
                 file.seek(SeekFrom::End(-1))?;
                 file.read_exact(&mut last)?;
             }
-            if last != [b'\n'] {
+            if last != *b"\n" {
                 file.write_all(b"\n")?;
                 bytes += 1;
             }
@@ -401,7 +405,7 @@ impl Book {
         let oldest = day(now.saturating_sub(KEEP_DAYS * DAY));
         for entry in std::fs::read_dir(&self.folder).into_iter().flatten().flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
-            let date = ["signaux-", "signalements-"].iter().find_map(|p| name.strip_prefix(p)?.strip_suffix(".jsonl"));
+            let date = ["signaux-", "signalements-", "equipe-"].iter().find_map(|p| name.strip_prefix(p)?.strip_suffix(".jsonl"));
             if date.is_some_and(|d| d.len() == 10 && d < oldest.as_str()) {
                 let _ = std::fs::remove_file(entry.path());
             }
@@ -410,7 +414,7 @@ impl Book {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::type_complexity)]
 mod tests {
     use super::*;
     use crate::core::{Msg, Post};
@@ -552,11 +556,26 @@ mod tests {
         assert!(heard.try_recv().is_err() && answer.try_recv().is_err(), "rien n'est encore sûr");
         assert!(dir.read(&format!("signaux-{}.jsonl", day(wall))).contains("pendant la panne"), "les journaux continuent");
         std::fs::remove_dir(&wall_of).unwrap();
-        soon("la réponse doit venir", || answer.try_recv() == Ok(true));
+        soon("la réponse doit venir", || answer.try_recv() == Ok(Ok(())));
         let Some(Post { msg: Msg::Event(Event::Written { n: 3 }), .. }) = heard.blocking_recv() else { panic!("la dernière écriture doit être annoncée") };
         assert!(!stats.disk_refuses.load(Relaxed));
         assert_eq!((dir.read("zones.json"), dir.read("ledger.json")), (r#"[["z1",1],["z2",1]]"#.into(), "9".into()));
         j.close(wall);
+    }
+
+    /// Un état plus neuf demandé pendant que le disque refusait l'ancien : c'est le neuf qui s'écrit.
+    #[test]
+    fn ce_que_le_disque_rend_n_efface_rien_de_plus_neuf() {
+        let desk = Desk::default();
+        let want = |v: u64| desk.ask(|t| (t.states[State::Zones as usize], t.n) = (Some(json!(v)), v));
+        want(1);
+        let refused = desk.next(false);
+        want(2);
+        desk.give_back(refused);
+        let job = desk.next(false);
+        assert_eq!((&job.states[State::Zones as usize], job.n), (&Some(json!(2)), 2));
+        desk.give_back(job);
+        assert_eq!(desk.next(false).states[State::Zones as usize], Some(json!(2)), "et rien ne se perd s’il refuse encore");
     }
 
     #[test]

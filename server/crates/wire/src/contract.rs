@@ -3,7 +3,7 @@ use crate::*;
 
 pub const VERSION: u32 = 1;
 /// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.
-pub const CONTRACT: u64 = 0xadac6df3171062ce;
+pub const CONTRACT: u64 = 0x0f2cc9997689d9f5;
 pub const SERVICE_MESSAGE: usize = 8388608;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -426,7 +426,7 @@ impl Wire for ClientUp {
     }
 }
 
-/// Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse. `playing` : ce personnage est choisi, sa place arrive.
+/// Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse. `playing` : ce personnage est choisi, sa place arrive. `news` : quelque chose vient de changer pour cette personne ou pour tout le monde, d'après le grand livre ; `value` est la page à jour, ou de quoi la redemander. Il peut se perdre avec la connexion : au retour, le jeu relit ses pages.
 #[allow(clippy::large_enum_variant)] // un message vit le temps d'être lu : une boîte de plus coûterait davantage
 #[derive(Clone, Debug, PartialEq)]
 pub enum ClientDown {
@@ -442,6 +442,7 @@ pub enum ClientDown {
     Party { leader: String, members: Vec<Member> },
     Invited { who: String, name: String },
     Notice { kind: Tone, text: String },
+    News { kind: String, value: Value },
     Refused { what: String, why: String },
     Pong { t: u32, server_ms: u64 },
     Closed { why: End, text: String },
@@ -461,6 +462,7 @@ impl ClientDown {
             Self::Party { .. } => "party",
             Self::Invited { .. } => "invited",
             Self::Notice { .. } => "notice",
+            Self::News { .. } => "news",
             Self::Refused { .. } => "refused",
             Self::Pong { .. } => "pong",
             Self::Closed { .. } => "closed",
@@ -543,18 +545,23 @@ impl Wire for ClientDown {
                 kind.put(o)?;
                 put_str(o, text, 400)?;
             }
-            Self::Refused { what, why } => {
+            Self::News { kind, value } => {
                 o.push(12);
+                put_str(o, kind, 24)?;
+                value.put(o)?;
+            }
+            Self::Refused { what, why } => {
+                o.push(13);
                 put_str(o, what, 24)?;
                 put_str(o, why, 240)?;
             }
             Self::Pong { t, server_ms } => {
-                o.push(13);
+                o.push(14);
                 t.put(o)?;
                 server_ms.put(o)?;
             }
             Self::Closed { why, text } => {
-                o.push(14);
+                o.push(15);
                 why.put(o)?;
                 put_str(o, text, 240)?;
             }
@@ -575,9 +582,10 @@ impl Wire for ClientDown {
             9 => Self::Party { leader: r.str(24)?, members: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Member::get(r)?); } v } },
             10 => Self::Invited { who: r.str(24)?, name: r.str(40)? },
             11 => Self::Notice { kind: Tone::get(r)?, text: r.str(400)? },
-            12 => Self::Refused { what: r.str(24)?, why: r.str(240)? },
-            13 => Self::Pong { t: u32::get(r)?, server_ms: u64::get(r)? },
-            14 => Self::Closed { why: End::get(r)?, text: r.str(240)? },
+            12 => Self::News { kind: r.str(24)?, value: Value::get(r)? },
+            13 => Self::Refused { what: r.str(24)?, why: r.str(240)? },
+            14 => Self::Pong { t: u32::get(r)?, server_ms: u64::get(r)? },
+            15 => Self::Closed { why: End::get(r)?, text: r.str(240)? },
             _ => return Err(Bad::Choice),
         })
     }
@@ -909,7 +917,7 @@ impl Wire for ZoneDown {
     }
 }
 
-/// Du grand livre vers le Royaume. `past` : naissances des livres qui ont tenu le même verrou que celui-ci, morts à coup sûr. `beat` : réponse à chaque `clock`. `hero` : l'identité d'un personnage, à sa demande ou quand elle change ; `erased` : ce personnage n'existe plus.
+/// Du grand livre vers le Royaume. `past` : naissances des livres qui ont tenu le même verrou que celui-ci, morts à coup sûr. `beat` : réponse à chaque `clock`. `hero` : l'identité d'un personnage, à sa demande ou quand elle change ; `erased` : ce personnage n'existe plus. `join` : la règle vient de mettre ces deux personnes dans le même groupe ; le Royaume, qui tient les groupes, le fait ou redit le vrai. `tell` et `cry` : une nouvelle, pour une personne ou pour tout le monde.
 #[allow(clippy::large_enum_variant)] // un message vit le temps d'être lu : une boîte de plus coûterait davantage
 #[derive(Clone, Debug, PartialEq)]
 pub enum LedgerUp {
@@ -923,6 +931,9 @@ pub enum LedgerUp {
     Run { run: String, dungeon: String, members: Vec<String>, fresh: bool },
     Over { run: String },
     World { topic: String, value: Value },
+    Join { who: String, with: String },
+    Tell { who: String, kind: String, value: Value },
+    Cry { kind: String, value: Value },
     Alarm { text: String },
 }
 impl LedgerUp {
@@ -938,6 +949,9 @@ impl LedgerUp {
             Self::Run { .. } => "run",
             Self::Over { .. } => "over",
             Self::World { .. } => "world",
+            Self::Join { .. } => "join",
+            Self::Tell { .. } => "tell",
+            Self::Cry { .. } => "cry",
             Self::Alarm { .. } => "alarm",
         }
     }
@@ -998,8 +1012,24 @@ impl Wire for LedgerUp {
                 put_str(o, topic, 24)?;
                 value.put(o)?;
             }
-            Self::Alarm { text } => {
+            Self::Join { who, with } => {
                 o.push(10);
+                put_str(o, who, 24)?;
+                put_str(o, with, 24)?;
+            }
+            Self::Tell { who, kind, value } => {
+                o.push(11);
+                put_str(o, who, 24)?;
+                put_str(o, kind, 24)?;
+                value.put(o)?;
+            }
+            Self::Cry { kind, value } => {
+                o.push(12);
+                put_str(o, kind, 24)?;
+                value.put(o)?;
+            }
+            Self::Alarm { text } => {
+                o.push(13);
                 put_str(o, text, 400)?;
             }
         }
@@ -1017,13 +1047,16 @@ impl Wire for LedgerUp {
             7 => Self::Run { run: r.str(24)?, dungeon: r.str(32)?, members: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, fresh: bool::get(r)? },
             8 => Self::Over { run: r.str(24)? },
             9 => Self::World { topic: r.str(24)?, value: Value::get(r)? },
-            10 => Self::Alarm { text: r.str(400)? },
+            10 => Self::Join { who: r.str(24)?, with: r.str(24)? },
+            11 => Self::Tell { who: r.str(24)?, kind: r.str(24)?, value: Value::get(r)? },
+            12 => Self::Cry { kind: r.str(24)?, value: Value::get(r)? },
+            13 => Self::Alarm { text: r.str(400)? },
             _ => return Err(Bad::Choice),
         })
     }
 }
 
-/// Du Royaume vers le grand livre. `birth` : numéro de naissance offert à un livre qui n'en a pas encore ; celui qui en a un garde le sien. `away` : un autre livre tient la banque ; rappeler plus tard. `who`, dans `act` et `ask` : un personnage, ou « @compte » pour les demandes `hero.*`. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. `pick` : ce personnage est-il à ce compte ? Répondre `hero`, puis `did`. `known` : un personnage que le Royaume connaît, à reprendre s'il manque. `out` : cette personne vient de sortir du donjon par la porte ; une panne, elle, ne fait sortir personne.
+/// Du Royaume vers le grand livre. `birth` : numéro de naissance offert à un livre qui n'en a pas encore ; celui qui en a un garde le sien. `away` : un autre livre tient la banque ; rappeler plus tard. `who`, dans `act` et `ask` : un personnage, ou « @compte » pour les demandes `hero.*`. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. `pick` : ce personnage est-il à ce compte ? Répondre `hero`, puis `did`. `known` : un personnage que le Royaume connaît, à reprendre s'il manque. `out` : cette personne vient de sortir du donjon par la porte ; une panne, elle, ne fait sortir personne. `order` : une décision de l'équipe, prise par la porte d'administration ; répondre `did`.
 #[allow(clippy::large_enum_variant)] // un message vit le temps d'être lu : une boîte de plus coûterait davantage
 #[derive(Clone, Debug, PartialEq)]
 pub enum LedgerDown {
@@ -1037,6 +1070,7 @@ pub enum LedgerDown {
     Known { who: String, account: String, hero: Hero },
     Online { who: String },
     Place { who: String, region: String, run: String, out: bool },
+    Order { n: u64, command: String, args: Vec<Value> },
     Clock { server_ms: u64 },
 }
 impl LedgerDown {
@@ -1052,6 +1086,7 @@ impl LedgerDown {
             Self::Known { .. } => "known",
             Self::Online { .. } => "online",
             Self::Place { .. } => "place",
+            Self::Order { .. } => "order",
             Self::Clock { .. } => "clock",
         }
     }
@@ -1122,8 +1157,14 @@ impl Wire for LedgerDown {
                 put_str(o, run, 24)?;
                 out.put(o)?;
             }
-            Self::Clock { server_ms } => {
+            Self::Order { n, command, args } => {
                 o.push(10);
+                n.put(o)?;
+                put_str(o, command, 32)?;
+                put_len(o, args.len(), 8)?; for x in args { x.put(o)?; }
+            }
+            Self::Clock { server_ms } => {
+                o.push(11);
                 server_ms.put(o)?;
             }
         }
@@ -1141,7 +1182,8 @@ impl Wire for LedgerDown {
             7 => Self::Known { who: r.str(24)?, account: r.str(64)?, hero: Hero::get(r)? },
             8 => Self::Online { who: r.str(24)? },
             9 => Self::Place { who: r.str(24)?, region: r.str(24)?, run: r.str(24)?, out: bool::get(r)? },
-            10 => Self::Clock { server_ms: u64::get(r)? },
+            10 => Self::Order { n: u64::get(r)?, command: r.str(32)?, args: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
+            11 => Self::Clock { server_ms: u64::get(r)? },
             _ => return Err(Bad::Choice),
         })
     }

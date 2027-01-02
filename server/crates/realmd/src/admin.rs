@@ -6,6 +6,7 @@
 //! POST /annonce    {"text": …}
 //! POST /vidage     {"zone": …, "on": true}   404 si ce serveur de zone n'est pas connu
 //! POST /expulsion  {"who": "c:…" ou "@compte", "hours": …}   200 une fois la décision sur le disque
+//! POST /ordre      {"command": "first.annul", "args": […]}    409 avec la raison si le grand livre refuse
 //! ```
 //!
 //! Les commandes demandent l'en-tête « Authorization: Bearer <jeton> » ; le jeton est dans `admin.key`.
@@ -15,6 +16,7 @@ use crate::{
     stats::{Stats, World},
 };
 use aelyra_realm::Event;
+use aelyra_wire::Value;
 use serde_json::Value as Json;
 use std::{
     net::IpAddr,
@@ -35,6 +37,8 @@ const ASKING: Duration = Duration::from_secs(1);
 const ALIVE: Duration = Duration::from_secs(2);
 /// Le disque aussi a une limite, plus large : il a pu refuser un premier essai.
 const DURABLE: Duration = Duration::from_secs(5);
+/// Le Royaume dit de lui-même, en huit secondes au plus, que le grand livre s'est tu.
+const DECIDED: Duration = Duration::from_secs(15);
 
 pub async fn listen(listener: TcpListener, line: Line, stats: Arc<Stats>, token: Vec<u8>) {
     let shared = Arc::new((line, stats, token));
@@ -123,7 +127,7 @@ async fn answer(r: Request, line: &Line, stats: &Stats, token: &[u8]) -> (u16, S
     match (r.verb.as_str(), r.path.as_str()) {
         ("GET", "/mesures" | "/metrics") => {
             let world = world(line).await;
-            let answers = format!("# HELP aelyra_answers 1 quand le fil du Royaume répond\n# TYPE aelyra_answers gauge\naelyra_answers {}\n", world.is_some() as u8);
+            let answers = format!("# HELP aelyra_answers vaut 1 quand le fil du Royaume répond\n# TYPE aelyra_answers gauge\naelyra_answers {}\n", world.is_some() as u8);
             (200, stats.render() + &answers + &world.map(|w| w.text).unwrap_or_default())
         }
         ("GET", "/sante") => {
@@ -146,15 +150,18 @@ async fn answer(r: Request, line: &Line, stats: &Stats, token: &[u8]) -> (u16, S
                 Ok(event) => event,
                 Err(why) => return (400, format!("{why}\n")),
             };
+            let (no, wait) = match event {
+                Event::Order { .. } => (409, DECIDED),
+                _ => (404, DURABLE),
+            };
             let (done, told) = oneshot::channel();
             let order = async {
-                line.send(Msg::Order { event, done }).await;
+                line.send(Msg::Order { event, done, note: format!("{path} {}", String::from_utf8_lossy(&r.body)) }).await;
                 told.await
             };
-            match timeout(DURABLE, order).await {
-                Ok(Ok(true)) => (200, "fait\n".into()),
-                // Une faute de frappe dirait « fait », et quelqu'un arrêterait un serveur encore plein.
-                Ok(Ok(false)) => (404, "serveur de zone inconnu\n".into()),
+            match timeout(wait, order).await {
+                Ok(Ok(Ok(()))) => (200, "fait\n".into()),
+                Ok(Ok(Err(why))) => (no, format!("{why}\n")),
                 Ok(Err(_)) => (503, "le Royaume s’arrête : rien n’est sûr, redis-le au prochain\n".into()),
                 Err(_) => (503, "pas encore sur le disque : un redémarrage l’oublierait. Redis-le quand /sante va mieux\n".into()),
             }
@@ -184,12 +191,26 @@ fn command(path: &str, body: &[u8], now: u64) -> Result<Event, &'static str> {
             let hours = j["hours"].as_f64().filter(|h| (0.0..=24.0 * 365.0).contains(h)).ok_or("« hours » manque : de 0 à 8760")?;
             Ok(Event::Expel { who, until: now + (hours * 3_600_000.0) as u64 })
         }
+        "/ordre" => {
+            let word = |c: &String| c.len() <= 32 && c.bytes().all(|b| b.is_ascii_lowercase() || b == b'.');
+            let command = text("command").filter(word).ok_or("« command » manque")?;
+            let args = j["args"].as_array().and_then(|all| all.iter().map(plain).collect());
+            Ok(Event::Order { ask: 0, command, args: args.filter(|a: &Vec<_>| a.len() <= 8).ok_or("« args » manque : huit textes ou nombres au plus")? })
+        }
         _ => Err("commande inconnue"),
+    }
+}
+fn plain(j: &Json) -> Option<Value> {
+    match j {
+        Json::String(t) => Some(Value::Text(t.clone())),
+        Json::Number(n) => n.as_i64().map(Value::Int),
+        Json::Bool(b) => Some(Value::Bool(*b)),
+        _ => None,
     }
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::type_complexity)]
 mod tests {
     use super::*;
     use crate::core::Post;
@@ -208,6 +229,10 @@ mod tests {
             ("/expulsion", r#"{"who":"@","hours":1}"#, WHO),
             ("/expulsion", r#"{"who":"@a b","hours":1}"#, WHO),
             ("/expulsion", r#"{"who":"c:lisane","hours":-1}"#, "« hours » manque : de 0 à 8760"),
+            ("/ordre", r#"{"args":[]}"#, "« command » manque"),
+            ("/ordre", r#"{"command":"first.annul"}"#, "« args » manque : huit textes ou nombres au plus"),
+            ("/ordre", r#"{"command":"first.annul","args":[{}]}"#, "« args » manque : huit textes ou nombres au plus"),
+            ("/ordre", r#"{"command":"Tout\nEffacer","args":[]}"#, "« command » manque"),
             ("/tout-effacer", "{}", "commande inconnue"),
         ] {
             assert_eq!(command(path, body.as_bytes(), 0).err(), Some(why), "{path} {body}");
@@ -215,6 +240,8 @@ mod tests {
         assert!(matches!(command("/expulsion", br#"{"who":"c:lisane","hours":0.5}"#, 1000), Ok(Event::Expel { who, until: 1_801_000 }) if who == "c:lisane"));
         assert!(matches!(command("/expulsion", br#"{"who":"@compte-7","hours":1}"#, 0), Ok(Event::Expel { who, .. }) if who == "@compte-7"));
         assert!(matches!(command("/vidage", br#"{"zone":"z1","on":false}"#, 0), Ok(Event::Drain { on: false, .. })));
+        let Ok(Event::Order { command: word, args, .. }) = command("/ordre", br#"{"command":"first.annul","args":["d",3,true]}"#, 0) else { panic!() };
+        assert_eq!((word.as_str(), args), ("first.annul", vec![Value::Text("d".into()), Value::Int(3), Value::Bool(true)]));
         assert!(same(b"abc", b"abc") && !same(b"abc", b"abd") && !same(b"", b"abc"));
     }
 

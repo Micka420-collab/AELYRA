@@ -112,9 +112,11 @@ async fn books(s: &Server, key: &keys::Key, past: Vec<u64>) -> u64 {
                     (n, ok)
                 }
                 LedgerDown::Act { n, .. } | LedgerDown::Fact { n, .. } | LedgerDown::Ask { n, .. } => (n, true),
+                LedgerDown::Order { n, args, .. } => (n, args == [Value::Int(1)]),
                 _ => continue,
             };
-            if l.send(&LedgerUp::Did { n, ok, result: Value::Null, why: String::new() }).await.is_err() {
+            let why = if ok { "" } else { "Non." };
+            if l.send(&LedgerUp::Did { n, ok, result: Value::Null, why: why.into() }).await.is_err() {
                 return;
             }
         }
@@ -573,6 +575,30 @@ async fn les_commandes_de_l_equipe_demandent_un_jeton() {
         assert!(m.lines().any(|l| l == line || line.starts_with("aelyra_places") && l.starts_with("aelyra_places ")), "{line} manque dans {m}");
     }
     assert!(m.contains("aelyra_handle_seconds_count") && !m.contains("compte"), "{m}");
+
+    // Une décision du grand livre : lui seul dit si elle est faite, et chacune laisse une trace.
+    let order = |n: u8| post("/ordre", &token, &format!(r#"{{"command":"essai","args":[{n}]}}"#));
+    let alone = http(s.admin, &order(1)).await;
+    assert!(alone.starts_with("HTTP/1.1 409") && alone.contains("grand livre"), "{alone}");
+    books(&s, &home.key(Role::Ledger, "books"), vec![]).await;
+    while !http(s.admin, "GET /mesures HTTP/1.1\r\n\r\n").await.lines().any(|l| l == "aelyra_ledger_up 1") {
+        sleep(Duration::from_millis(10)).await;
+    }
+    let yes = http(s.admin, &order(1)).await;
+    assert!(yes.starts_with("HTTP/1.1 200"), "{yes}");
+    let no = http(s.admin, &order(2)).await;
+    assert!(no.starts_with("HTTP/1.1 409") && no.ends_with("Non.\n"), "{no}");
+    let trace = || {
+        let days = std::fs::read_dir(home.dir.join("data")).unwrap().flatten().filter(|f| f.file_name().to_string_lossy().starts_with("equipe-"));
+        days.map(|f| std::fs::read_to_string(f.path()).unwrap()).collect::<String>()
+    };
+    soon(async {
+        while trace().matches("/ordre").count() < 3 {
+            sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await;
+    assert!(trace().contains("/vidage") && !trace().contains(token.as_str()));
 
     // Une expulsion agit tout de suite, mais l'équipe n'entend « fait » qu'une fois la décision sur le disque.
     let out = post("/expulsion", &token, r#"{"who":"@compte-1","hours":1}"#);

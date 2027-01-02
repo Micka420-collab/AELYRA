@@ -15,6 +15,9 @@ use tokio::{
     time::sleep_until,
 };
 
+/// Réponse à une commande de l'équipe : faite pour de bon, et sur le disque quand elle doit survivre ; ou la raison du refus.
+pub type Told = Result<(), String>;
+
 pub enum Msg {
     /// Une identité vient d'être prouvée : voici où lui répondre.
     Open {
@@ -23,11 +26,11 @@ pub enum Msg {
         event: Event,
     },
     Event(Event),
-    /// Une commande de l'équipe. « Vrai » une fois faite pour de bon, et sur le disque quand elle doit survivre ; « faux » si elle
-    /// vise un serveur inconnu.
+    /// Une commande de l'équipe, et ce qui a été tapé, pour le journal.
     Order {
         event: Event,
-        done: oneshot::Sender<bool>,
+        done: oneshot::Sender<Told>,
+        note: String,
     },
     /// L'état du monde. Qui n'a pas de réponse sait que ce fil ne tourne plus.
     World {
@@ -72,6 +75,7 @@ pub struct Core {
 pub async fn run(mut core: Core) {
     let mut boxes: HashMap<Link, Arc<Outbox>> = HashMap::new();
     let (mut batch, mut out) = (Vec::with_capacity(BATCH), vec![]);
+    let (mut orders, mut last) = (HashMap::new(), 0);
     loop {
         let deadline = core.realm.deadline().map(|at| core.clock.instant(at));
         tokio::select! {
@@ -92,12 +96,21 @@ pub async fn run(mut core: Core) {
                     event
                 }
                 Msg::Event(event) => event,
-                Msg::Order { event: Event::Drain { zone, .. }, done } if !core.realm.zones().any(|z| z.id == zone) => {
-                    let _ = done.send(false);
-                    continue;
-                }
-                Msg::Order { event, done: to } => {
-                    done = Some(to);
+                Msg::Order { mut event, done: to, note } => {
+                    core.journal.line("equipe", "équipe".into(), json!({ "order": note }));
+                    match &mut event {
+                        // Une faute de frappe dirait « fait », et quelqu'un arrêterait un serveur encore plein.
+                        Event::Drain { zone, .. } if !core.realm.zones().any(|z| z.id == *zone) => {
+                            let _ = to.send(Err("serveur de zone inconnu".into()));
+                            continue;
+                        }
+                        Event::Order { ask, .. } => {
+                            last += 1;
+                            *ask = last;
+                            orders.insert(last, to);
+                        }
+                        _ => done = Some(to),
+                    }
                     event
                 }
                 Msg::World { to } => {
@@ -116,10 +129,13 @@ pub async fn run(mut core: Core) {
             }
             core.realm.handle(core.clock.now(), event, &mut out);
             for action in out.drain(..) {
-                dispatch(&core.journal, &core.stats, &mut boxes, action, &mut done);
+                match action {
+                    Action::Ordered { ask, ok, why } => _ = orders.remove(&ask).map(|to| to.send(if ok { Ok(()) } else { Err(why) })),
+                    _ => dispatch(&core.journal, &core.stats, &mut boxes, action, &mut done),
+                }
             }
             if let Some(done) = done {
-                let _ = done.send(true);
+                let _ = done.send(Ok(()));
             }
             core.stats.worked.add(start.elapsed());
         }
@@ -127,7 +143,7 @@ pub async fn run(mut core: Core) {
     }
 }
 
-fn dispatch(journal: &Journal, stats: &Stats, boxes: &mut HashMap<Link, Arc<Outbox>>, action: Action, done: &mut Option<oneshot::Sender<bool>>) {
+fn dispatch(journal: &Journal, stats: &Stats, boxes: &mut HashMap<Link, Arc<Outbox>>, action: Action, done: &mut Option<oneshot::Sender<Told>>) {
     match action {
         Action::Send { to, bytes, soft } => {
             let bytes = Bytes::from_owner(bytes);
@@ -152,5 +168,40 @@ fn dispatch(journal: &Journal, stats: &Stats, boxes: &mut HashMap<Link, Arc<Outb
         Action::Report { by, who, blame, text, heard } => {
             journal.line("signalements", by.clone(), json!({ "by": by, "who": who, "blame": blame.name(), "text": text, "heard": heard }));
         }
+        Action::Ordered { .. } => {}
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+    use aelyra_realm::{Birth, rules::Rules};
+    use std::{path::Path, time::Duration};
+
+    /// À l'arrêt, le fil du disque a un dernier mot à nous dire, derrière une foule qui écrit encore. L'attendre sans l'écouter
+    /// prendrait tout le délai d'adieu, et le système tuerait peut-être le programme avant la fin.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn un_arret_n_attend_pas_derriere_une_file_pleine() {
+        let dir = std::env::temp_dir().join(format!("aelyra-arret-{}", crate::keys::hex(&crate::keys::random::<8>().unwrap())));
+        let rules = Rules::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../design/data")).unwrap();
+        let (to, inbox) = mpsc::channel(4);
+        let (line, stats) = (Line(to), Arc::new(Stats::default()));
+        let (journal, past) = Journal::open(&dir, crate::clock::wall() as u64, 1000, stats.clone(), line.clone()).unwrap();
+        let mut clock = Clock::new(past.last);
+        let birth = Birth { now: clock.now(), opened: past.opened, seed: [1; 32], secret: past.secret, awaited: vec![], lease: 0, ledger_boot: 0, barred: vec![] };
+        line.send(Msg::Stop).await;
+        for _ in 0..1000 {
+            let line = line.clone();
+            tokio::spawn(async move { line.event(Event::Tick, None).await });
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        journal.zones(1, &[("z1".into(), 1)]);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let start = Instant::now();
+        run(Core { realm: Realm::new(Arc::new(rules), birth), clock, journal, stats, inbox }).await;
+        assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());
+        assert_eq!(std::fs::read_to_string(dir.join("zones.json")).unwrap(), r#"[["z1",1]]"#);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
