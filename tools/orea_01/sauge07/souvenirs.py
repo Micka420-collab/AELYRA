@@ -2379,7 +2379,7 @@ def Girouette():
 
 
 # -- vues et catalogue --------------------------------------------------------------------------------
-def _assiette(nom, graine, fond, decor):
+def _dressee(nom, graine, fond, decor):
     """Assiette dressée contre le fond d'un vaisselier : elle pose sur son bord, penchée de 13 degrés."""
     u = Toile(nom, graine)
     galbe(u, [(0, .0045), (.058, .0045), (.062, .0), (.067, .0), (.069, .004), (.098, .0155), (.1125, .0190), (.1140, .0212), (.1120, .0228), (.096, .0195), (.068, .0092), (.058, .0078), (0, .0076)], (0, 0, 0), fond, 48, use=.25, sale=.12)
@@ -2399,11 +2399,11 @@ def _assiette(nom, graine, fond, decor):
 
 
 def Assiette():
-    return _assiette("Assiette", 751, "Faience", "Gres")
+    return _dressee("Assiette", 751, "Faience", "Gres")
 
 
 def AssietteB():
-    return _assiette("AssietteB", 752, "Gres", "Faience")
+    return _dressee("AssietteB", 752, "Gres", "Faience")
 
 
 PIECES = {f.__name__: f for f in (Assiette, AssietteB,

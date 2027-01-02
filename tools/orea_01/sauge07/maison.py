@@ -132,7 +132,7 @@ def _dedans(p):
     p.pose(e, "Vaisselle", 1.34, 7.22, .965, 190).pose(e, "Tasse", 1.02, 7.20, .965, 40).pose(e, "Tasse", .90, 7.25, .965, 250).pose(e, "Bocaux", .82, 7.24, .965, 4)
     p.pose(e, "Mortier", .40, 7.28, .965, 20).pose(e, "Casseroles", -.24, 7.60, 2.00)
     # La chambre, sous la mezzanine.
-    p.pose(e, "Lit", 3.72, 6.50, 0, -90, matelas="Matelas", oreiller_0="Oreiller", oreiller_1="OreillerB")
+    p.pose(e, "Lit", 3.72, 6.50, 0, -90, matelas="Matelas").pose(e, "Oreiller", 4.46, 6.86, .61, -90).pose(e, "OreillerB", 4.46, 6.14, .61, -90)
     m = toile("Lit").ancres["matelas"][0][2] + .2
     p.pose(e, "Couette", 3.66, 6.50, m, -90)
     p.pose(e, "Chevet", 4.56, 5.38, 0, -90, chandelle="Chandelle", livre=("LivreF", 90))

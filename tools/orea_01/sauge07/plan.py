@@ -21,7 +21,7 @@ BUTS = {"foyer": (-1.86, 6.05), "table": (2.35, 1.62), "lit": (2.45, 6.45), "bib
         "buffet": (.86, 6.55), "lutrin": (-2.3, 2.0), "vitrine": (-3.75, .9), "escalier": None, "coffre": (3.22, 1.35)}
 
 
-def boites(poses=None, groupes=("Bati", "Mezzanine", "Jardin", "Exemple", "ExempleEtage", "Lierre")):
+def boites(poses=None, groupes=("Bati", "Mezzanine", "Jardin", "Exemple", "ExempleEtage", "Lierre"), ouverture=-96):
     """Les huit coins de chaque boîte de collision, dans la maison : [(pièce, rang de pose, coins 8×3)]."""
     fixes = [(n, 0, 0, 0, 0, "Bati") for l in maison.FIXES.values() for n in l] + [(n, 0, 0, 0, 0, "Mezzanine") for l in maison.ETAGE.values() for n in l]
     out = []
@@ -29,8 +29,8 @@ def boites(poses=None, groupes=("Bati", "Mezzanine", "Jardin", "Exemple", "Exemp
     for rang, (nom, x, y, z, a, g) in enumerate(fixes + list(poses or maison.POSES)):
         if g not in groupes:
             continue
-        if nom == "Porte":                                                      # ouverte, comme dès qu'on a acheté la maison
-            a += -96
+        if nom == "Porte":                                                      # ouverte vers la pièce, comme dès qu'on a acheté la maison
+            a += ouverture
         R = tourne((0, 0, 1), radians(a))
         for c, s, lacet, tangage, roulis in maison.toile(nom).creux:
             r = tourne((0, 0, 1), lacet) @ tourne((0, 1, 0), tangage) @ tourne((1, 0, 0), roulis)
@@ -137,8 +137,8 @@ def chocs(liste, jeu=.03):
     return sorted(out)
 
 
-def rapport(image=None):
-    liste = boites()
+def acces(liste, image=None):
+    """Chaque but du joueur, et s'il peut s'en approcher à moins de 35 cm de l'endroit prévu."""
     x, y, H = atteint(liste)
     lieu = lambda p: (int(np.searchsorted(x, p[0])), int(np.searchsorted(y, p[1])))
     va = {}
@@ -161,11 +161,12 @@ def rapport(image=None):
                 i, j = np.searchsorted(x, (b[0], h[0])), np.searchsorted(y, (b[1], h[1]))
                 px[len(y) - j[1]:len(y) - j[0], i[0]:i[1]] = px[len(y) - j[1]:len(y) - j[0], i[0]:i[1]] // 2 + np.array([90, 50, 20], np.uint8)
         Image.fromarray(px).resize((px.shape[1] * 3, px.shape[0] * 3), 0).save(image)
-    return va, chocs(liste)
+    return va
 
 
 if __name__ == "__main__":
-    va, heurts = rapport(sys.argv[1] if len(sys.argv) > 1 else None)
+    tout = boites()
+    va, heurts = acces(tout, sys.argv[1] if len(sys.argv) > 1 else None), chocs(tout)
     print("Accessible :", ", ".join(k for k, v in va.items() if v))
     print("Hors d'atteinte :", ", ".join(k for k, v in va.items() if not v) or "rien")
     for h in heurts:

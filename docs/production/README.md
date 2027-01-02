@@ -9,4 +9,5 @@ Le GDD v0.1 reste intact. Ce lot propose des règles de création originales, un
 - [Catalogue](../../assets/catalogue-v02.json)
 - [Modèles proxy OBJ](../../assets/prototypes/README.md)
 - [Jeu en C++ dans Unreal](JEU_UNREAL.md)
+- [La Maison Sauge 07](MAISON_SAUGE_07.md)
 - [Effets, gestes et sons d'attaque](EFFETS.md)

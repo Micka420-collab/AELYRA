@@ -358,7 +358,7 @@ def brin_lavande(t, o, az, port, haut, epi_long, use=(0., 1.), sale=0.):
     for e in range(nb):
         k = 0 if e == 0 else .34 + .66 * (e - 1) / (nb - 2)
         c = fin + d * epi_long * k
-        g = .0094 * (1.1 - .45 * k) * (.7 if e == 0 else 1)
+        g = .0128 * (1.1 - .45 * k) * (.7 if e == 0 else 1)
         a0 = e * .5 + h(0, 1)
         for i in range(5 if k < .95 else 3):
             o2 = cos(a0 + i * TAU / 5) * T[0] + sin(a0 + i * TAU / 5) * T[1]
@@ -398,7 +398,7 @@ def touffe_lavande(t, o=(0, 0, 0), rayon=.2, haut=.24, brins=78, feuillage=70, b
         q = L[-1] if i % 3 else L[-3]
         vise = o + _horiz(a) * port
         d = vise - vec(q[0], q[1], 0) + 0
-        brin_lavande(t, q, math.atan2(d[1], d[0]), float(np.hypot(d[0], d[1])), haut * (1.36 - .58 * k ** 1.6) * h(.84, 1.05) - q[2] + o[2], h(.042, .066), (.06, 1.))
+        brin_lavande(t, q, math.atan2(d[1], d[0]), float(np.hypot(d[0], d[1])), haut * (1.36 - .58 * k ** 1.6) * h(.84, 1.05) - q[2] + o[2], h(.054, .084), (.06, 1.))
 
 
 def Lavande():
@@ -1313,7 +1313,7 @@ def JardinierePlantee():
     """Le bac en fleurs : lavande au fond, marguerites devant, lierre qui retombe, un brin presque jusqu'au sol."""
     t = Toile("JardinierePlantee", 977)
     _bac(t)
-    for x, r, z in ((-.50, .19, .27), (-.26, .18, .31), (-.01, .19, .28), (.25, .18, .32), (.49, .19, .27)):
+    for x, r, z in ((-.50, .20, .32), (-.26, .19, .37), (-.01, .20, .33), (.25, .19, .38), (.49, .20, .32)):
         s = Toile("s", 980 + int(x * 100))                                   # les touffes s'aplatissent entre le mur et la rue
         touffe_lavande(s, (0, 0, 0), r, z, 46, 44)
         for q in s.P:
@@ -1344,7 +1344,7 @@ def JarreLavande():
     """La grande jarre du seuil : lavande haute et quelques marguerites."""
     t = Toile("JarreLavande", 991)
     _jarre(t)
-    touffe_lavande(t, (0, 0, .410), .27, .36, 92, 84)
+    touffe_lavande(t, (0, 0, .410), .31, .46, 124, 96)
     paquerettes(t, (0, -.03, .405), (.17, .17), .17, 9, False)
     return t
 
@@ -1354,7 +1354,7 @@ def JarreFleurs():
     t = Toile("JarreFleurs", 993)
     _jarre(t)
     paquerettes(t, (0, 0, .405), (.25, .25), .31, 46, False, (.020, .029))
-    touffe_lavande(t, (.02, .07, .410), .15, .38, 26, 30)
+    touffe_lavande(t, (.02, .07, .410), .20, .50, 46, 36)
     for a, l in ((4.15, .26), (5.5, .18), (2.75, .15)):
         o, b = _horiz(a), _horiz(a + .12)
         guirlande(t, [o * .11 + vec(0, 0, .41), o * .165 + vec(0, 0, .470), o * .200 + vec(0, 0, .450), b * .222 + vec(0, 0, .36), b * .224 + vec(0, 0, .41 - l)], .036, .023, None, (0, .9))

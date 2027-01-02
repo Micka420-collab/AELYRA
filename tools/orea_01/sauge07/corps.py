@@ -383,10 +383,10 @@ def Colombages():
             for s in (-1, 1):
                 cheville(t, mur(u + s * t.h(.025, .045), z + t.h(-.02, .02), E / 2 + .008), mur.n, .012, .012)
 
-    def courbe_forte(mur, a, m, b, large=.24, d=.012):
+    def courbe_forte(mur, a, m, b, large=.24, d=.001):
         """Pièce tirée d'un bois courbe : a, b aux bouts, m où passe la courbe."""
         pa, pm, pb = mur(*a, d), mur(*m, d), mur(*b, d)
-        return poutre(t, pa, pb, large, E + .01, "Charpente", mur.n, .020, 1.2, axe=courbe([pa, pm, pb], 12), use=.42, sale=sale)
+        return poutre(t, pa, pb, large, E + .034, "Charpente", mur.n, .020, 1.2, axe=courbe([pa, pm, pb], 12), use=.42, sale=sale)
     larg, a, b = BAIE
     zs, hs = SABLIERE
     sous, sur = zs - hs / 2, zs + hs / 2
@@ -449,7 +449,7 @@ def Colombages():
         for i in (0, len(rang) - 2):                                                       # une grande décharge courbe à chaque bout, rien entre les poteaux
             x0, x1 = rang[i] + .1, rang[i + 1] - .1
             h = ((x0, 1.10), (x0 + .20, 1.95), (x1, 2.45)) if i == 0 else ((x1, 1.10), (x1 - .20, 1.95), (x0, 2.45))
-            courbe_forte(mur, *((g * u, z) for u, z in h), .22, .006)
+            courbe_forte(mur, *((g * u, z) for u, z in h), .22, -.002)
     # Pignon de droite, sous la traverse : sa fenêtre entre deux poteaux, deux grandes écharpes.
     c, l, z0, z1 = VIGIE
     bois(DROITE, (c - l / 2, z0 - .07), (c + l / 2, z0 - .07), .15, E + .05), bois(DROITE, (c - l / 2, z1 + .07), (c + l / 2, z1 + .07), .15, E + .05)
