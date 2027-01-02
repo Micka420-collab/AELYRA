@@ -369,9 +369,9 @@ def carte(kit, s, mat):
         return a
 
     for nom in ACTEURS:
-        pose(u.load_asset(f"{DOSSIER}/{nom}"), nom, tags_de(nom))
+        pose(u.load_asset(f"{DOSSIER}/{nom}"), nom)
     porte = next(p for p in kit["poses"] if p[0] == "Porte")
-    a = pose(u.load_asset(f"{MODELES}/SM_Sauge07_Porte"), "Porte", lieu_ue(porte[1:4], s), u.Rotator(yaw=porte[4] * s[0] * s[1]), "Porte_EssaiSauge07", "Battant=-96,0")
+    a = pose(u.load_asset(f"{MODELES}/SM_Sauge07_Porte"), "Porte", lieu_ue(porte[1:4], s), u.Rotator(yaw=porte[4] * s[0] * s[1]), "Porte_EssaiSauge07", "Battant=96,0")
     a.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
     pose(u.load_asset(f"{MODELES}/SM_Sauge07_Ponton"), "Ponton")
     # Le soleil passe par-dessus l'épaule gauche du visiteur, bas et doré.
@@ -406,15 +406,11 @@ def carte(kit, s, mat):
             q = cam.camera_component.get_editor_property("post_process_settings")
             regle(q, override_auto_exposure_bias=True, auto_exposure_bias=ev)
             cam.camera_component.set_editor_property("post_process_settings", q)
-    depart = pose(u.PlayerStart, "Depart", lieu_ue((0, -5.5, .5), s), u.MathLibrary.make_rot_from_x(u.Vector(0, -s[1] * -1, 0)))
+    depart = pose(u.PlayerStart, "Depart", lieu_ue((0, -5.5, .5), s), u.MathLibrary.make_rot_from_x(u.Vector(0, s[1], 0)))
     if not niveaux.save_current_level():
         raise RuntimeError("Carte d'essai non enregistrée")
     note("Carte d'essai enregistrée")
     return depart
-
-
-def tags_de(nom):
-    return u.Vector()                                                            # les trois blueprints ont la même origine : le seuil
 
 
 def matiere_mer(mat):

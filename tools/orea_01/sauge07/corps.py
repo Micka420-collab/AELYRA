@@ -411,7 +411,7 @@ def Colombages():
                 chevilles(mur, (s * .90, zs), (s * .90, .74), (s * .90, 2.40))
             else:
                 bois(mur, (s * .84, .69), (s * .84, sous + .03), .19)
-                courbe_forte(mur, (s * 1.0, 1.55), (s * 1.34, 2.12), (s * 2.10, 2.46), .20)
+                courbe_forte(mur, (s * .90, 1.42), (s * 1.30, 2.10), (s * 2.14, 2.47), .20)
                 chevilles(mur, (s * .84, zs), (s * .84, .74))
         if avant:
             bois(mur, (-.94, 2.42), (.94, 2.42), .16, E + .08)                              # linteau de porte
@@ -581,7 +581,7 @@ def rives(t, pan, y, n, ep=.085):
     """Planche de rive cintrée d'un seul bois, doublée d'une moulure et d'un chant en feuilles."""
     for sens in (-1, 1):
         s = np.linspace(.0, pan.long + .03, 30)
-        for creux, w, h, d in ((-.165, ep, .36, 0), (.026, ep + .05, .062, .012), (-.348, ep + .035, .046, .012), (-.088, ep + .016, .022, .004)):
+        for creux, w, h, d in ((-.165, ep, .36, 0), (-.020, ep + .05, .062, .012), (-.348, ep + .035, .046, .012), (-.088, ep + .016, .022, .004)):
             (x, z), _, _ = pan.pente(s, sens, creux)
             axe = np.stack([x, np.full_like(x, y + n * d), z], 1)
             poutre(t, axe[0], axe[-1], w, h, "Charpente", (0, 0, 1), .012, 1.3, fente=h > .3, axe=axe, use=.55, sale=.12)
@@ -647,7 +647,7 @@ def Ardoises():
 
     def couvre(t, pan):
         h = t.h
-        y0, y1 = pan.y0 - (.035 if pan is LONGUE else .0), pan.y1 + .035
+        y0, y1 = pan.y0 - (.125 if pan is LONGUE else .0), pan.y1 + .125                   # les ardoises débordent la rive : on voit leur tranche
         for sens in (-1, 1):
             s, rang = pan.long + .040, 0
             while s > .10:
@@ -659,7 +659,9 @@ def Ardoises():
                 (x, z), _, _ = pan.pente(max(haut, 0), sens, .012)
                 for a, b in pan.plages(min((s + haut) / 2, pan.long), sens, .11):
                     noue_a, noue_b = a > pan.y0 + .01 if pan is LONGUE else True, b < pan.y1 - .01
-                    a, b = a if noue_a else y0, b if noue_b else y1
+                    a, b = a if noue_a else y0 + h(-.022, .022), b if noue_b else y1 + h(-.022, .022)
+                    for c, n_ in ([] if noue_a else [(a, 1)]) + ([] if noue_b else [(b, -1)]):    # doublis de rive : une ardoise plus forte sous chaque rang
+                        _pose_ardoise(t, x - R[2, 0] * .020, c + n_ * (.10 + h(0, .014)), z - R[2, 2] * .020, R, .20, s - haut - h(.01, .05), s / pan.long, 0., h(.017, .024))
                     y = a + (h(.02, .14) if rang % 2 else 0)
                     if rang % 2:
                         _pose_ardoise(t, x, a + .06, z, R, .115, s - haut, s / pan.long)
@@ -670,7 +672,8 @@ def Ardoises():
                         dans = pan is LONGUE and sens < 0 and abs(c - CONDUIT[1]) < CONDUIT[3] / 2 + .04 and abs(x + d[0] * (s - haut) * .7 - CONDUIT[0]) < CONDUIT[2] / 2
                         if not dans:
                             creux = max(np.exp(-abs(c - a) / .22) if noue_a else 0, np.exp(-abs(c - b) / .22) if noue_b else 0)
-                            _pose_ardoise(t, x, c, z, R, l - .004, s - haut, s / pan.long, creux)
+                            bord = not noue_a and y - a < .02 or not noue_b and b - y - l < .02
+                            _pose_ardoise(t, x, c, z, R, l - .004, s - haut, s / pan.long, creux, h(.014, .020) if bord else None)
                         y += l
                 s -= pureau
                 rang += 1
@@ -697,7 +700,7 @@ def Ardoises():
     return t
 
 
-def _pose_ardoise(t, x, c, z, R, l, long, bas, noue=0.):
+def _pose_ardoise(t, x, c, z, R, l, long, bas, noue=0., ep=None):
     """Une ardoise : ses bords cassés, son glissement, sa mousse. `bas` : 0 au faîte, 1 à l'égout ; `noue` : 1 au creux de la noue."""
     h = t.h
     q = vec(x, c, z)
@@ -707,7 +710,7 @@ def _pose_ardoise(t, x, c, z, R, l, long, bas, noue=0.):
     Rz = np.stack([R[0] * cos(ar) + R[1] * sin(ar), R[1] * cos(ar) - R[0] * sin(ar), R[2]])
     leve = h(.028, .046)
     releve = np.stack([Rz[0], unit(Rz[1] + Rz[2] * leve), unit(Rz[2] - Rz[1] * leve)])
-    ardoise(t, q + R[1] * glisse, releve, l, long, h(.008, .015), casse=.07 + .10 * (bas > .93), sale=vert)
+    ardoise(t, q + R[1] * glisse, releve, l, long, ep or h(.008, .015), casse=.07 + .10 * (bas > .93), sale=vert)
 
 
 def Cheminee():

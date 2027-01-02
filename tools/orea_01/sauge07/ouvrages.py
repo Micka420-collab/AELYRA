@@ -204,14 +204,13 @@ def Rosace():
                 clou(t, FACADE(cos(o) * r_, z + sin(o) * r_, dd + p / 2 + .002), FACADE.n, .017)
     R = [.135, .27, .41, .55, .68, r - .005]
     parts = [16, 16, 32, 32, 32]
-    miel = ("VerreAmbre", "VerreMiel", "VerreMiel", "VerreNacre")
     def pt(a, q, e=0.):
         return (cos(a) * q, z + sin(a) * q)
     for (r0, r1), n in zip(zip(R[:-1], R[1:]), parts):                                            # verres : chacun sa teinte et son biais
         decale = 0
         for k in range(n):
             a0, a1 = pi / 2 + (k + decale) * TAU / n, pi / 2 + (k + 1 + decale) * TAU / n
-            m = miel[int(t.h(0, 3.999))] if t.h() < .8 else "VerreAmbre"
+            m = "VerreMiel" if t.h() < .16 else "VerreAmbre"
             arc = max(1, 32 // n)
             carreau(t, FACADE, [pt(x, r0) for x in np.linspace(a1, a0, arc + 1)] + [pt(x, r1) for x in np.linspace(a0, a1, arc + 1)], d, m)
             plomb(t, FACADE, pt(a0, r0), pt(a0, r1), d, .008)
@@ -232,10 +231,10 @@ def Rosace():
                 t.pose(q, f, (np.stack([(q - c) @ u, (q - c) @ v], 1))[np.where(f < 0, f[:, :1], f)], "Laiton", .5, .15, .5 if s > 0 else .3, False)
             if k % 2 == 0:
                 tour(t, [(.0, -.02), (.020, -.014), (.026, 0), (.020, .014), (.0, .02)], c + u * .48 + n * .020, "Laiton", 14, R=repere(n).T, use=.6)
-        profil = [(.155, 0), (.160, .012), (.146, .022), (.128, .024), (.122, .034)] + [(.118 * cos(x), .034 + .100 * sin(x)) for x in np.linspace(.0, pi / 2, 9)]
-        profil[-1] = (.0, .134)
+        profil = [(.185, 0), (.190, .012), (.174, .022), (.156, .024), (.150, .034)] + [(.146 * cos(x), .034 + .124 * sin(x)) for x in np.linspace(.0, pi / 2, 11)]
+        profil[-1] = (.0, .158)
         tour(t, profil, FACADE(0, z, d + cote * .008), "Laiton", 40, R=repere(FACADE.n * cote).T, use=.55, sale=.10)
-        tour(t, [(.122, 0), (.126, .005), (.122, .010)], FACADE(0, z, d + cote * .066), "Laiton", 40, R=repere(FACADE.n * cote).T, use=.8)
+        tour(t, [(.146, 0), (.151, .005), (.146, .010)], FACADE(0, z, d + cote * .072), "Laiton", 40, R=repere(FACADE.n * cote).T, use=.8)
     for k in range(4):                                                                            # barlotières de fer, scellées dans le bois
         o = pi / 4 + k * pi / 2
         tube(t, [FACADE(*pt(o, .1), d - .016), FACADE(*pt(o, r + .03), d - .016)], .007, "Fer", 8)
@@ -288,7 +287,7 @@ def compas(t, centre, r, plan, n, matieres=("Laiton", "Cuivre"), relief=.010):
 
 
 def Porte():
-    """Vantail de chêne sur deux épaisseurs. Origine : axe des gonds, au sol ; il s'étend vers +X, ferme en y = 0."""
+    """Vantail de chêne sur deux épaisseurs. Origine : axe des gonds, au sol ; il s'étend vers -X, ferme en y = 0 et s'ouvre vers la pièce."""
     t = Toile("Porte", 33)
     larg, haut, ep = PORTE[0] - .02, PORTE[1] - .025, .036
     n = 6
@@ -299,39 +298,39 @@ def Porte():
         planche(t, (.06, .018, z), (larg - .05, .018, z), h, .038, "Porte", (0, 1, 0), .7, .2, .010, .5, .08)
     for a, b in (((.16, .018, .30), (larg - .16, .018, 1.05)), ((.16, .018, 1.23), (larg - .16, .018, 2.01))):
         planche(t, a, b, .13, .036, "Porte", (0, 1, 0), .7, .2, .010, .4, .08)
-    for z in (.20, 1.14, 2.10):                                                                   # clous traversants, rabattus
+    for z, r in ((.285, .019), (1.14, .017), (2.06, .017)):                                       # gros clous forgés, à pointe rabattue dans la pièce
         for a, b in zip(bords[:-1], bords[1:]):
             x = (a + b) / 2
-            for dz in (-.045, .045):
-                if .1 < x < larg - .1:
-                    clou(t, (x + t.h(-.01, .01), -.0365, z + dz), (0, -1, 0), .0125), clou(t, (x, .0375, z + dz), (0, 1, 0), .007)
-    penture(t, (.0, -.040, .32), 1, 1.02), penture(t, (.0, -.040, 2.06), 1, 1.02)
-    for z in (.32, 2.06):
-        tour(t, [(.017, -.045), (.019, -.04), (.019, .04), (.017, .045), (.010, .052), (.0, .06)], (-.004, -.040, z), "Fer", 14)
+            if z != 1.14 or abs(x - larg / 2) > .22:
+                clou(t, (x + t.h(-.01, .01), -.0365, z + t.h(-.006, .006)), (0, -1, 0), r), clou(t, (x, .0375, z), (0, 1, 0), .007)
+    planche(t, (.012, -.040, .085), (larg - .002, -.040, .085), .165, .022, "Porte", (0, -1, 0), .9, .18, .006, .7, .35)   # plinthe rapportée, mangée par la pluie
+    for z in (.20, 2.10):
+        penture(t, (.0, .0405, z), 1, 1.02, (0, 1, 0))
+        tour(t, [(.017, -.045), (.019, -.04), (.019, .04), (.017, .045), (.010, .052), (.0, .06)], (-.004, .040, z), "Fer", 14)
     # Losange de la maison : champ sauge, cadre de laiton, étoile.
-    c, r = vec(larg / 2, -.040, 1.50), .235
-    q = [c + vec(0, 0, r), c + vec(r * .86, 0, 0), c - vec(0, 0, r), c - vec(r * .86, 0, 0)]
+    c, r = vec(larg / 2, -.040, 1.46), .345
+    q = [c + vec(0, 0, r), c + vec(r * .94, 0, 0), c - vec(0, 0, r), c - vec(r * .94, 0, 0)]
     fond = np.array([x + vec(0, -.002, 0) for x in q] + [x + vec(0, .003, 0) for x in q])
     F = np.array([(0, 3, 2, 1)] + [(i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4) for i in range(4)])
     t.pose(fond, F, fond[F][..., (0, 2)], "Gres", .2, .15, .4, False)
     for a, b in zip(q, q[1:] + q[:1]):
-        tube(t, [a + vec(0, -.006, 0), b + vec(0, -.006, 0)], 1, "Laiton", plat=(.020, .012), haut=(0, -1, 0), use=.6, sale=.2)
+        tube(t, [a + vec(0, -.006, 0), b + vec(0, -.006, 0)], 1, "Cuivre", plat=(.024, .016), haut=(0, -1, 0), use=.35, sale=.4)
     for a in q:
-        clou(t, a + vec(0, -.010, 0), (0, -1, 0), .015, "Laiton")
-    compas(t, c + vec(0, -.005, 0), .185, ((1, 0, 0), (0, 0, 1)), (0, -1, 0))
+        clou(t, a + vec(0, -.010, 0), (0, -1, 0), .019, "Cuivre")
+    compas(t, c + vec(0, -.005, 0), .285, ((1, 0, 0), (0, 0, 1)), (0, -1, 0), ("Cuivre", "Laiton"), .024)
     # Anneau de tirage, platine et serrure, des deux côtés.
     for s, y in ((-1, -.038), (1, .040)):
-        x, z = larg - .13, 1.06
+        x, z = larg - .12, 1.02
         bloc(t, (x, y + s * .002, z - .03), (.085, .008, .25), "Fer", None, .004, .001, .001, .03, .7, .2)
         for dz in (-.13, .07):
             clou(t, (x, y + s * .006, z + dz), (0, s, 0), .009)
-        tour(t, [(.026, 0), (.024, .012), (.012, .016), (.012, .030), (.016, .036), (0, .040)], (x, y + s * .005, z), "Laiton", 18, R=repere((0, s, 0)).T)
+        tour(t, [(.026, 0), (.024, .012), (.012, .016), (.012, .030), (.016, .036), (0, .040)], (x, y + s * .005, z), "Fer", 18, R=repere((0, s, 0)).T)
         a = np.linspace(0, TAU, 29)[:-1]
-        tube(t, np.stack([x + np.sin(a) * .052, np.full(28, y + s * .034) - s * .010 * (1 + np.cos(a)) * 0, z - .052 + np.cos(a) * .052], 1), .0075 * (1 + .25 * np.cos(a + pi) ** 2), "Laiton", 10, ferme=True, use=.8)
+        tube(t, np.stack([x + np.sin(a) * .072, np.full(28, y + s * .034), z - .072 + np.cos(a) * .072], 1), .0085 * (1 + .25 * np.cos(a + pi) ** 2), "Fer", 10, ferme=True, use=.8)
         tube(t, [(x, y + s * .006, z - .125), (x, y + s * .0075, z - .125)], .008, "Suie", 10)
     t.volume((PORTE[0] / 2, 0, PORTE[1] / 2), (PORTE[0] - .03, .09, PORTE[1] - .03))
-    t.ancre("heurtoir", (larg / 2, -.042, 1.17)), t.ancre("poignee", (larg - .13, -.05, 1.0))
-    return t
+    t.ancre("heurtoir", (larg / 2, -.042, 1.06)), t.ancre("poignee", (larg - .12, -.05, .95))
+    return t.miroir()
 
 
 def Volet(miroir=1):
@@ -396,14 +395,22 @@ def Marquise():
     y0, y1, X = -1.40, -.27, 1.66
     for s in (-1, 1):
         x = s * 1.12
-        poutre(t, (x, -.36, .05), (x, -.36, 2.340), .20, .13, "Charpente", (0, -1, 0), .018, 1.1, use=.5, sale=.12)     # pilastre
-        for z, l, hh in ((.10, .27, .17), (2.24, .26, .07), (2.32, .30, .07)):
+        poutre(t, (x, -.36, .30), (x, -.36, 2.340), .20, .13, "Charpente", (0, -1, 0), .018, 1.1, use=.5, sale=.12)     # pilastre
+        bloc(t, (x, -.365, .150), (.285, .215, .315), "CalcaireUse", None, .016, .010, .012, .10, .5, .35)                  # dé de pierre, pour garder le bois au sec
+        for z, l, hh in ((2.24, .26, .07), (2.32, .30, .07)):
             bloc(t, (x, -.37, z), (l, .19, hh), "Charpente", None, .016, .008, .002, .06, .7, .2, fil=0)
         console(t, (x, -.41, 2.320), (0, -1, 0), .88, .88, .19)
         poutre(t, (x, -.26, 2.405), (x, y0 + .03, 2.405), .18, .15, "Charpente", (0, 0, 1), .016, 1., use=.5)
         bloc(t, (x, y0 + .02, 2.405), (.22, .06, .20), "Charpente", None, .020, .006, .002, .05, .7, fil=2)
         for z in (1.50, 2.08):
             cheville(t, (x, -.428, z), (0, -1, 0), .015, .014)
+    w, zb = PORTE[0] / 2 + .05, PORTE[1]                                                         # linteau cintré : il cache les coins hauts du vantail
+    k = np.linspace(-1, 1, 15)
+    for dy, bas, e in ((-.335, .150, .07), (-.295, .125, .05)):
+        arc = np.stack([k * w, np.full(15, dy), zb - bas * np.abs(k) ** 2.1 - .012], 1)
+        haut_ = np.stack([k * w, np.full(15, dy), np.full(15, zb + .14)], 1)
+        A = np.stack([arc + vec(0, -e / 2, 0), haut_ + vec(0, -e / 2, 0), haut_ + vec(0, e / 2, 0), arc + vec(0, e / 2, 0)], 1)
+        t.peau(A, "Charpente", use=.55, sale=.2, lisse=False)
     poutre(t, (-1.22, y0 + .12, 2.405), (1.22, y0 + .12, 2.405), .15, .17, "Charpente", (0, 0, 1), .016, 1., fleche=.05, use=.5)
     for s in (-1, 1):                                                                            # tympan taillé : deux acanthes et une palmette
         _acanthe(t, (s * .36, y0 + .075, 2.605), s, .105)
@@ -436,7 +443,7 @@ def Marquise():
             (x, z), _, nn = sur((i + .5) * S[-1] / 10, sens, -.010)
             planche(t, (x, y0 + .02, z), (x, y1, z), S[-1] / 10 - .004, .020, "Solive", (nn[0], 0, nn[1]), .4, .6, .003, .15, .06)
         s = np.linspace(0, S[-1], 14)
-        for e, w, hh, d in ((-.095, .065, .21, 0), (.018, .10, .045, -.010), (-.205, .085, .032, -.006)):
+        for e, w, hh, d in ((-.100, .065, .20, 0), (-.022, .10, .045, -.010), (-.205, .085, .032, -.006)):
             (x, z), _, _ = sur(s, sens, e)
             axe = np.stack([x, np.full_like(x, y0 + d), z], 1)
             poutre(t, axe[0], axe[-1], w, hh, "Charpente", (0, 0, 1), .008, .7, fente=False, axe=axe, use=.5)
@@ -447,24 +454,26 @@ def Marquise():
             (_, _), d, n = sur((s + haut) / 2, sens, 0)
             (x, z), _, _ = sur(haut, sens, .010)
             R = np.array([np.cross((d[0], 0, d[1]), (n[0], 0, n[1])), (d[0], 0, d[1]), (n[0], 0, n[1])])
-            y = y0 - .03 - (.07 if rang % 2 else 0)
+            bord = y0 - .11 + t.h(-.015, .015)
+            corps._pose_ardoise(t, x - n[0] * .016, bord + .09, z - n[1] * .016, R, .17, s - haut - t.h(.01, .04), .5 + .5 * s / S[-1], 0., t.h(.013, .018))
+            y = bord - (.07 if rang % 2 else 0)
             while y < y1 - .02:
                 l = min(t.h(.13, .19), y1 + .01 - y)
                 if l > .06:
-                    a, b = max(y, y0 - .03), y + l
-                    corps._pose_ardoise(t, x, (a + b) / 2, z, R, b - a - .004, s - haut, .5 + .5 * s / S[-1])
+                    a, b = max(y, bord), y + l
+                    corps._pose_ardoise(t, x, (a + b) / 2, z, R, b - a - .004, s - haut, .5 + .5 * s / S[-1], 0., t.h(.012, .017) if y <= bord else None)
                 y += l
             s, rang = s - p, rang + 1
-    planche(t, (0, y0 - .03, 3.120), (0, y1, 3.120), .15, .016, "Plomb", (0, 0, 1), .8, .1, .004, .4, .3, bout="Plomb")
+    planche(t, (0, y0 - .10, 3.120), (0, y1, 3.120), .15, .016, "Plomb", (0, 0, 1), .8, .1, .004, .4, .3, bout="Plomb")
     for s in (-1, 1):
-        planche(t, (s * .075, y0 - .028, 3.095), (s * .075, y1, 3.095), .10, .010, "Plomb", (s * .5, 0, 1), .8, .1, .003, .4, .3, bout="Plomb")
-    poutre(t, (0, y0 - .05, 2.720), (0, y0 - .05, 3.180), .17, .13, "Charpente", (0, -1, 0), .018, 1., use=.55)              # poinçon et pomme de pierre
-    bloc(t, (0, y0 - .05, 3.200), (.21, .17, .05), "Charpente", None, .012, .006, .002, .06, .7, fil=0)
+        planche(t, (s * .075, y0 - .098, 3.095), (s * .075, y1, 3.095), .10, .010, "Plomb", (s * .5, 0, 1), .8, .1, .003, .4, .3, bout="Plomb")
+    poutre(t, (0, y0 - .07, 2.720), (0, y0 - .07, 3.180), .17, .17, "Charpente", (0, -1, 0), .018, 1., use=.55)              # poinçon et pomme de pierre
+    bloc(t, (0, y0 - .06, 3.200), (.21, .21, .05), "Charpente", None, .012, .006, .002, .06, .7, fil=0)
     tour(t, [(.055, 0), (.060, .02), (.040, .04), (.062, .075), (.078, .115), (.066, .16), (.034, .20), (.0, .235)], (0, y0 - .05, 3.220), "CalcaireUse", 20, use=.5, sale=.45, ondule=.03)
     t.volume((0, (y0 + y1) / 2, 2.84), (3.1, 1.10, .34))
     for s in (-1, 1):
         t.volume((s * 1.12, -.37, 1.17), (.22, .16, 2.34)), t.volume((s * 1.12, -.85, 2.360), (.20, .95, .24))
-        t.ancre("lanterne_gauche" if s < 0 else "lanterne_droite", (s * 1.50, -.285, 2.14))
+        t.ancre("lanterne_gauche" if s < 0 else "lanterne_droite", (s * 1.50, -.285, 1.98))
     t.ancre("enseigne", (2.02, -.325, 2.60))
     return t
 

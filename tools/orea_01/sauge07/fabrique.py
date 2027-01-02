@@ -94,7 +94,7 @@ def main(sortie, choix=()):
             slots = [x.name for x in ob.data.materials]
             f = atelier.exporte(ob, m, fbx)
             P = m.tout()[0]
-            kit["modeles"][m.nom] = {"fbx": "FBX/" + f.name, "sha256": empreinte(f), "triangles": m.triangles, "matieres": slots, "collisions": len(m.creux), "nanite": suffixe == "",
+            kit["modeles"][m.nom] = {"fbx": "FBX/" + f.name, "sha256": empreinte(f), "triangles": m.triangles, "matieres": slots, "collisions": len(m.creux), "nanite": suffixe == "", "lieu": maison.climat(nom),
                                      "bas_cm": (P.min(0) * 100).round(2).tolist(), "haut_cm": (P.max(0) * 100).round(2).tolist()}
             me = ob.data
             atelier.bpy.data.objects.remove(ob, do_unlink=True)

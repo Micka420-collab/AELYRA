@@ -1,13 +1,17 @@
 """Oréa | Maison Sauge 07. Le plan de pose : quelles pièces, où, et dans quel état. Sans Blender.
 
 `FIXES` : le bâti, posé à l'origine. `POSES` : [pièce, x, y, z, lacet en degrés, groupe]. Un groupe s'allume ou s'éteint d'un bloc :
-« Mezzanine » est un achat du joueur, « Lierre » suit l'âge de la maison, « Exemple » montre une décoration possible."""
+« Mezzanine » est un achat du joueur, « Lierre » suit l'âge de la maison, « Exemple » et « ExempleEtage » montrent une décoration possible.
+Un meuble regarde vers -Y ; ce qui s'accroche a son dos en y = 0."""
 import importlib
 from functools import lru_cache
-from math import degrees
+from math import radians
+
+import numpy as np
 
 import corps
-from corps import BAIE, BAIES, FACADE, PORTE
+from corps import BAIE, BAIES, CROISEE, FACADE, LONGUE, M, P, PORTE, SABLIERE, SOL
+from toile import tourne
 
 FIXES = {
     "corps": ["Murs", "Fondation", "Marches", "Colombages", "Charpente", "Rives", "Ardoises", "Cheminee"],
@@ -15,11 +19,42 @@ FIXES = {
 }
 ETAGE = {"ouvrages": ["Mezzanine", "Escalier", "GardeCorps"]}
 MODULES = ("corps", "ouvrages", "mobilier", "etoffes", "jardin", "souvenirs")
+EN_PLUS = ["Fumee", "Ponton", "EnseignePotence", "EnseignePanneau", "Heurtoir", "Lierre0", "Lierre2", "Lierre4"]  # livrées, posées par le jeu
+
+
+@lru_cache(maxsize=None)
+def _module(nom):
+    for m in MODULES:
+        try:
+            module = importlib.import_module(m)
+        except ModuleNotFoundError as e:
+            if e.name != m:
+                raise
+            continue
+        f = getattr(module, "PIECES", {}).get(nom) or (getattr(module, nom, None) if m in ("corps", "ouvrages") else None)
+        if f:
+            return m, f
+    raise KeyError("Pièce inconnue : " + nom)
+
+
+@lru_cache(maxsize=None)
+def toile(nom):
+    return _module(nom)[1]()
+
+
+def climat(nom):
+    """Ce que la pluie et le vent font à une pièce : suffixe de ses matières dans Unreal."""
+    m = _module(nom)[0]
+    if nom in ("Volet", "VoletMiroir", "Ponton", "EnseignePanneau", "EnseignePotence", "Girouette", "GirouetteAxe") or m == "jardin" and nom not in ("HerbesSechees", "Buches", "Balai"):
+        return "_Dehors"
+    if nom in ("Rideau", "RideauMiroir"):
+        return "_Vent"
+    return "_Bati" if m in ("corps", "ouvrages") and nom != "Porte" else ""
 
 
 def _volets():
     out = []
-    larg, bas, haut = BAIE
+    larg, bas, _ = BAIE
     for mur, c in BAIES:
         for s in (-1, 1):
             # Gonds sur le montant de la baie ; volet ouvert, à plat contre le mur, légèrement en biais.
@@ -30,21 +65,127 @@ def _volets():
     return out
 
 
-POSES = [["Porte", -PORTE[0] / 2 + .01, -.05, 0, 0, "Bati"]] + _volets()
+class Plan:
+    def __init__(self):
+        self.poses = [["Porte", PORTE[0] / 2 - .01, -.05, 0, 0, "Bati"]] + _volets()
 
-EN_PLUS = ["Fumee", "Ponton"]                        # pièces livrées mais posées par le jeu
+    def pose(self, groupe, nom, x, y, z=0., lacet=0., **dessus):
+        """Pose une pièce. `dessus` : ancre=pièce ou ancre=(pièce, lacet), posée sur cette ancre."""
+        self.poses.append([nom, round(x, 4), round(y, 4), round(z, 4), lacet, groupe])
+        if dessus:
+            R = tourne((0, 0, 1), radians(lacet))
+            for ancre, quoi in dessus.items():
+                fils, tour = quoi if isinstance(quoi, tuple) else (quoi, 0)
+                p = R @ np.array(toile(nom).ancres[ancre][0]) + np.array([x, y, z])
+                self.pose(groupe, fils, *p, lacet + tour)
+        return self
+
+    def ancre(self, groupe, piece, ancre, nom, lacet=0., decale=(0, 0, 0), **dessus):
+        """Pose une pièce sur une ancre du bâti."""
+        p = np.array(toile(piece).ancres[ancre][0]) + np.array(decale)
+        return self.pose(groupe, nom, *p, lacet, **dessus)
 
 
-@lru_cache(maxsize=None)
-def toile(nom):
-    for m in MODULES:
-        try:
-            module = importlib.import_module(m)
-        except ModuleNotFoundError as e:
-            if e.name != m:
-                raise
+def _dehors(p):
+    """La façade vit : jardinières, pots, lanternes, panier et caisse, feuilles d'érable poussées par le vent."""
+    j = "Jardin"
+    for s in (-1, 1):
+        p.pose(j, "JardinierePlantee", s * 3.216, -.47, .52)
+    sur, dans = -.163, SOL
+    for x, y, z, pot, plante, a in ((-1.16, -.56, sur, "PotC", "Lavande", 20), (1.17, -.55, sur, "PotB", "Lavande", 140), (-1.80, -.66, dans, "PotA", "Eglantine", 200),
+                                    (1.86, -.72, dans, "PotC", "Eglantine", 75), (2.32, -.62, dans, "PotB", "SaugeA", 260), (-2.30, -.60, dans, "PotC", "SaugeC", 10)):
+        p.pose(j, pot, x, y, z, a, terre=(plante, a))
+    for x, y, a in ((-5.35, 1.0, 30), (-5.45, 2.3, 130), (-5.35, 5.1, 220)):
+        p.pose(j, "PotC", x, y, dans, a, terre=(("SaugeB", "Fougere", "SaugeA")[int(a) % 3], a))
+    p.pose(j, "Caisse", -4.78, -1.02, dans, 8).pose(j, "Corbeille", -4.02, -.92, dans, 40).pose(j, "Caisse", -4.72, -1.00, dans + .42, -14)
+    p.pose(j, "Tonneau", 5.42, 7.47, dans, 30).pose(j, "Tonneau", 5.52, .95, dans, 100).pose(j, "Caisse", 5.48, 1.75, dans, 84).pose(j, "Seau", 5.50, 1.72, dans + .42, 20)
+    p.pose(j, "Arrosoir", -2.75, -.78, dans, 205)
+    for x, y, a in ((-2.4, -2.1, 10), (.7, -2.6, 80), (2.9, -1.7, 150), (4.2, -2.9, 220), (-.9, -3.6, 300), (3.5, -4.2, 20), (1.9, -3.4, 260)):
+        p.pose(j, "FeuillesMortes", x, y, dans + .002, a)
+    for x, y, a, n in ((-1.50, -.80, 0, "MousseB"), (1.62, -1.08, 90, "MousseA"), (-1.72, -1.10, 30, "MousseA"), (3.0, -.40, 0, "MousseB"), (-3.3, -.40, 10, "MousseA"), (4.35, -.42, 0, "MousseB"), (-4.3, -.41, 5, "MousseB")):
+        p.pose(j, n, x, y, dans, a)
+    p.pose("Lierre", "Lierre3", 4.72, -.375, .285).pose("Lierre", "Lierre1", -2.52, -.365, SABLIERE[0] + .10)
+    for cote in ("gauche", "droite"):
+        p.ancre("Bati", "Marquise", "lanterne_" + cote, "Applique", 0, (0, 0, .02), lanterne="Lanterne")
+    p.pose("Bati", "GirouetteAxe", 0, corps.ARRIERE + .07, LONGUE.faite + .66, 0, girouette=("Girouette", 35))
+
+
+def _dedans(p):
+    """Une décoration possible du rez-de-chaussée : chaque pièce peut être déplacée par le joueur."""
+    e = "Exemple"
+    # Le coin du feu.
+    p.ancre(e, "Foyer", "foyer", "Chenets").ancre(e, "Foyer", "foyer", "BuchesFoyer", 0, (0, 0, .04))
+    p.pose(e, "Cremaillere", corps.FOYER, 7.16, 2.06)
+    c = toile("Cremaillere").ancres["crochet"][0]
+    p.pose(e, "Chaudron", corps.FOYER + c[0], 7.16, 2.06 + c[2] - toile("Chaudron").ancres["anse"][0][2], 15)
+    p.pose(e, "Tisonniers", -.58, 6.92).pose(e, "Soufflet", -3.05, 6.62, .03, 70).pose(e, "Buches", -3.62, 7.34)
+    for k, n, a in ((0, "Bocaux", 0), (1, "TropheeBoussole", 12), (2, "LanternePosee", 0), (3, "Theiere", 30)):
+        p.ancre(e, "Foyer", f"manteau_{k}", n, a)
+    p.ancre(e, "Foyer", "au_dessus", "CarteMurale", 0, (0, 0, -.12))
+    p.pose(e, "Tapis", -1.72, 4.78, .002)
+    p.pose(e, "Fauteuil", -2.86, 5.30, 0, 150, accoudoir="Plaid").pose(e, "Fauteuil", -.78, 5.26, 0, -149, assise="Coussin")
+    p.pose(e, "Tabouret", -1.84, 5.15, .05, 10, dessus="Tasse")
+    # La table, le pain, les chaises tirées comme si l'on venait de se lever.
+    p.pose(e, "Table", 2.35, 2.78, 0, 0, centre="Bougeoir", place_0=("Vaisselle", 180), place_1="Pain")
+    p.pose(e, "Chaise", 1.98, 2.10, 0, 184).pose(e, "ChaiseB", 2.74, 3.46, 0, -3).pose(e, "ChaiseC", 2.86, 1.98, 0, 158)
+    # Le mur du fond : buffet, vaisselier, casseroles.
+    p.pose(e, "Buffet", .86, 7.35).pose(e, "Vaisselier", .86, 7.60, .965)
+    p.pose(e, "Mortier", .40, 7.28, .965, 20).pose(e, "Casseroles", -.24, 7.60, 2.00)
+    # La chambre, sous la mezzanine.
+    p.pose(e, "Lit", 3.72, 6.50, 0, -90, matelas="Matelas", oreiller_0="Oreiller", oreiller_1="OreillerB")
+    m = toile("Lit").ancres["matelas"][0][2] + .2
+    p.pose(e, "Couette", 3.66, 6.50, m, -90)
+    p.pose(e, "Chevet", 4.56, 5.38, 0, -90, chandelle="Chandelle", livre=("LivreF", 90))
+    p.pose(e, "TapisRond", 2.10, 5.62, .002)
+    # Le mur de droite : livres sous la fenêtre, tableau des découvertes, souvenirs.
+    b = toile("Bibliotheque").ancres
+    p.pose(e, "Bibliotheque", 4.59, 2.66, 0, -90)
+    R, livres, i = tourne((0, 0, 1), radians(-90)), "ABCDEF", 0
+    for nom, (q, _) in sorted(b.items()):
+        if not nom.startswith("rayon_"):
             continue
-        f = getattr(module, "PIECES", {}).get(nom) or (getattr(module, nom, None) if m in ("corps", "ouvrages") else None)
-        if f:
-            return f()
-    raise KeyError("Pièce inconnue : " + nom)
+        x = -.30
+        for k in range(7):
+            if (i * 5 + k * 3) % 11 == 0:                                       # un vide : quelqu'un lit
+                x += .09
+                continue
+            n = "Livre" + livres[(i * 2 + k * 5 + k // 3) % 6]
+            larg = float(np.ptp(toile(n).tout()[0][:, 0]))
+            w = R @ (np.array(q) + np.array([x + larg / 2, .06, .002])) + np.array([4.59, 2.66, 0])
+            p.pose(e, n, *w, -90)
+            x += larg + .004
+        i += 1
+    p.pose(e, "TableauDecouvertes", M - .005, 4.42, 1.72, -90)
+    p.pose(e, "EtagereSouvenirs", M - .005, .98, 1.50, -90, objet1="TropheePlume", objet2="TropheeCloche", objet3="TropheeBrume")
+    p.pose(e, "Coffre", 3.22, .58, 0, 180, charniere="Couvercle")
+    # Le mur de gauche et l'entrée : vitrine, socle, journal, poteau des jours.
+    p.pose(e, "Vitrine", -4.56, .47, 0, 90, objet1="TropheeMasque", objet2="TropheeEclat", objet4="Cloche")
+    p.pose(e, "SocleTrophee", -4.52, 1.36, 0, 90, objet="TropheePince")
+    p.pose(e, "Banc", -3.20, .36, 0, 180, place_0="CoussinB")
+    p.pose(e, "Lutrin", -2.35, 2.72, 0, 12, journal="Journal")
+    p.pose(e, "PoteauDesJours", 1.30, .03, 0, 180).pose(e, "TapisRond", 0, 1.35, .002, 40).pose(e, "Balai", -4.62, 5.05, 0, 90).pose(e, "Sac", 2.02, 7.30, 0, 15)
+    # Aux fenêtres, des rideaux de lin ; aux solives, des herbes et des lanternes ; sous la croisée, le lustre.
+    for c, y, a in ((-3.216, .15, 180), (3.216, .15, 180), (-3.216, P - .15, 0), (3.216, P - .15, 0)):
+        R = tourne((0, 0, 1), radians(a))
+        p.pose(e, "Tringle", c, y, 2.42, a)
+        for s, n in ((-1, "Rideau"), (1, "RideauMiroir")):
+            d = R @ np.array([s * .62, 0, 0])
+            p.pose(e, n, c + d[0], y + d[1], 2.42, a)
+    for k, a in ((0, 10), (1, 70), (2, 120)):
+        p.ancre("ExempleEtage", "Mezzanine", f"solive_{k}", "HerbesSechees", a)
+    p.ancre("ExempleEtage", "Mezzanine", "lanterne_0", "Lanterne").ancre("ExempleEtage", "Mezzanine", "lanterne_1", "Lanterne", 30)
+    p.pose(e, "Lustre", 0, CROISEE, LONGUE.faite - 1.22)
+    # Le nid sous le toit.
+    h, g = corps.ETAGE, "ExempleEtage"
+    p.pose(g, "Matelas", -2.75, 6.30, h, 90).pose(g, "Couette", -2.80, 6.30, h + .20, 90).pose(g, "Oreiller", -3.50, 6.20, h + .20, 90)
+    p.pose(g, "PileLivres", -1.62, 7.20, h, 25, dessus="LanternePosee").pose(g, "TapisRond", .9, 6.1, h + .002, 0).pose(g, "Fauteuil", 1.15, 6.62, h, -28, assise="CoussinB")
+    p.pose(g, "Coffre", 2.55, 7.15, h, 0, charniere="Couvercle")
+
+
+def _plan():
+    p = Plan()
+    _dehors(p), _dedans(p)
+    return p.poses
+
+
+POSES = _plan()

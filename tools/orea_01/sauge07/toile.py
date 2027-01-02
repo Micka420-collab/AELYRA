@@ -140,6 +140,17 @@ class Toile:
         self.n += autre.n
         return self
 
+    def miroir(self):
+        """La pièce vue dans un miroir, de gauche à droite : points, faces, collisions et ancres."""
+        self.P = [p * vec(-1, 1, 1) for p in self.P]
+        for i, (f, l) in enumerate(zip(self.F, self.T)):
+            tri = f[:, 3] < 0
+            self.F[i] = np.where(tri[:, None], f[:, [0, 2, 1, 3]], f[:, [0, 3, 2, 1]])
+            self.T[i] = np.where(tri[:, None, None], l[:, [0, 2, 1, 0]], l[:, [0, 3, 2, 1]])
+        self.creux = [((-c[0], c[1], c[2]), d, -a, b, -r) for c, d, a, b, r in self.creux]
+        self.ancres = {k: ((-p[0], p[1], p[2]), -a) for k, (p, a) in self.ancres.items()}
+        return self
+
     @property
     def triangles(self):
         f = np.concatenate(self.F)

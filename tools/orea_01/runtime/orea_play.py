@@ -3,7 +3,7 @@ from pathlib import Path
 import math
 import traceback
 import unreal as u
-from orea_rules import Partie, HOUSES, DROPS, CRESTS, DESKS, ARMES, summary
+from orea_rules import Partie, HOUSES, DROPS, CRESTS, DESKS, ARMES, summary, hinge, swing_door
 from orea_service import Autorite
 from orea_mobilier import ROOM
 from orea_deco import Atelier, KEYS
@@ -191,13 +191,15 @@ class Session:
             raise
     def monter(self):
         world=self.world
+        self.hinges={}
         for a in u.GameplayStatics.get_all_actors_of_class(world,u.Actor):
-            for tag in a.get_editor_property('tags'):
-                tag=str(tag)
+            tags=[str(t) for t in a.get_editor_property('tags')]
+            for tag in tags:
                 if tag.startswith(('Porte_','Butin_','Reserve_','Etincelle_','Vol_','Blason_',
                                    'Meuble_','Ambiance_','Maison_','Ciel_','Collection_','Averse_','Veille_','Indice_','Avatar_')):
                     self.objects[tag]=a
                     self.origins[tag]=a.get_actor_location()
+                    if tag.startswith('Porte_'):self.hinges[tag]=hinge(tags,a.get_actor_rotation().yaw)
         self.emblems={}
         for emblem in CRESTS:
             front=self.objects.get('Blason_Maison'+emblem+'_Pignon')
@@ -325,12 +327,9 @@ class Session:
                 self.swing[k]=self.now
     def door_pose(self,k,q):
         tag='Porte_'+k
-        # La charnière est sur la face intérieure du mur, à 37 cm du pivot du modèle.
         v=self.origins[tag]
-        angle=-176.*q*q*(3.-2.*q)
-        theta=math.radians(angle)
-        p=u.Vector(v.x-37.*math.sin(theta),v.y-37.*(1.-math.cos(theta)),v.z)
-        self.objects[tag].set_actor_location_and_rotation(p,rot(angle),False,True)
+        dx,dy,yaw=swing_door(self.hinges[tag],q)
+        self.objects[tag].set_actor_location_and_rotation(u.Vector(v.x+dx,v.y+dy,v.z),rot(yaw),False,True)
     def fermer_maison(self,k):
         """Porte close et blason d'origine, comme avant l'achat."""
         self.swing.pop(k,None)

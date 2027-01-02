@@ -259,6 +259,7 @@ def lampe(p, watts=20, rayon=.03, teinte=(1, .58, .26), nom="Lampe"):
     l.energy, l.shadow_soft_size, l.color = watts, rayon, teinte
     o = bpy.data.objects.new(nom, l)
     o.location = p
+    o.visible_camera = o.visible_transmission = False                             # la lampe éclaire sans montrer son ampoule
     bpy.context.scene.collection.objects.link(o)
     return o
 
