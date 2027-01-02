@@ -53,6 +53,8 @@ node tools/sons/ecoute/essai.js <sortie>
 
 ## Essais
 
+Il faut Python 3.12 ou plus récent. Les contrôles des sons et la page d'écoute demandent aussi ffmpeg.
+
 ```sh
 python -m pip install -r tools/sons/exigences.txt
 python -m unittest discover -s tools/sons/tests -t .

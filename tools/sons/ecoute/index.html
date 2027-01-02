@@ -340,6 +340,7 @@ function compter() {
   }
 }
 const familles = () => page === 'refaire' ? [...SONS.values()].filter(f => avis[f.id]?.choix === 'refais') : LIEUX.find(l => l.id === page).familles;
+const adresser = id => { try { history.replaceState(null, '', '#' + id); } catch { /* le cadre peut le refuser */ } };      // pour rouvrir la page où on l'a laissée
 function feuilleter(nom, montre = true) {
   page = nom; garder_local('page', nom);
   for (const b of $('lieux').children) { const o = b.dataset.lieu === nom; b.setAttribute('aria-selected', o); if (o) { const z = $('lieux'); z.scrollTo({left:b.offsetLeft - (z.clientWidth - b.offsetWidth) / 2}); } }
@@ -365,7 +366,7 @@ function suite(f) {                                // tous les autres sons, dans
 const voisin = (f, pas) => suite(f).at(pas > 0 ? 0 : -1);
 const apres = f => suite(f).find(libre) || voisin(f, 1);
 const restant = f => { const l = ouvert(f).familles, i = l.indexOf(f); return [...l.slice(i + 1), ...l.slice(0, i), ...suite(f)].find(libre); };       // on finit une liste avant la suivante
-function aller(f, son = true) { if (!f) return; if (page === 'refaire' || !familles().includes(f)) feuilleter(f.lieu.id, false); montrer(f); if (son) jouer(); }
+function aller(f, son = true) { if (!f) return; if (page === 'refaire' || !familles().includes(f)) { adresser(f.lieu.id); feuilleter(f.lieu.id, false); } montrer(f); if (son) jouer(); }
 
 // -- Les choix -------------------------------------------------------------------------------------------------------
 let db = null, pret = false, relance = 0, refus = 0;
@@ -403,6 +404,7 @@ function enregistrer(id) {
 let frappe = 0;
 $('mot').addEventListener('input', () => {
   const id = ici.id; avis[id] = {...avis[id], mot:$('mot').value.slice(0, 1500)};
+  attend.add(id); retenir();                       // gardé ici dès la frappe : ni un écho du carnet ni une page fermée ne l'efface
   clearTimeout(frappe); frappe = setTimeout(() => { enregistrer(id); if (db) dire('Remarque enregistrée.'); }, 900);
 });
 $('mot').addEventListener('blur', () => { if (frappe) { clearTimeout(frappe); frappe = 0; enregistrer(ici.id); } });
@@ -426,7 +428,7 @@ async function brancher() {
 for (const l of [...LIEUX, {id:'refaire', nom:'À refaire'}]) {
   const b = document.createElement('button'), s = document.createElement('small');
   b.setAttribute('role', 'tab'); b.id = 'onglet-' + l.id; b.dataset.lieu = l.id; b.append(fr(l.nom), s);
-  b.addEventListener('click', () => { if (l.id === page) return; try { history.replaceState(null, '', '#' + l.id); } catch { /* le cadre peut le refuser */ } feuilleter(l.id); });
+  b.addEventListener('click', () => { if (l.id === page) return; adresser(l.id); feuilleter(l.id); });
   $('lieux').append(b);
 }
 $('jouer').addEventListener('click', () => cours ? taire() : jouer());

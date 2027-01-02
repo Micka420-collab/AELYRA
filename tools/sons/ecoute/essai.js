@@ -19,6 +19,7 @@ const serveur = http.createServer((q, r) => {
 const CARNET = `(() => {
   const docs = new Map(JSON.parse(localStorage.getItem('faux-carnet') || '[]')), abonnes = [];
   window.__ecrits = []; window.__refus = 0;
+  window.__echo = () => abonnes.forEach(f => f(vue()));
   const vue = () => ({docs:[...docs].map(([id, x]) => ({id, exists:true, data:() => x, metadata:{fromCache:false, hasPendingWrites:false}})), metadata:{fromCache:false, hasPendingWrites:false}});
   const db = {
     doc:p => ({set:async x => {
@@ -69,6 +70,11 @@ const CARNET = `(() => {
   await p.fill('#mot', 'trop <b>aigu</b>'); await p.waitForTimeout(1200);
   const e = await p.evaluate(() => window.__ecrits); dit('le carnet reçoit les deux choix et la remarque telle quelle', e.length === 3 && e[2][1].mot === 'trop <b>aigu</b>');
   dit('le compte est juste : ' + await lu('#compte'), (await lu('#compte')).startsWith(`${n + 2} triés sur ${total}`));
+  // Le carnet renvoie l'ancien texte pendant la frappe, puis la page est fermée avant l'enregistrement : rien ne doit se perdre.
+  await p.fill('#mot', 'trop aigu, trop court'); await p.evaluate(() => window.__echo()); await p.waitForTimeout(1200);
+  dit('un écho du carnet n\'efface pas la remarque en cours', await p.evaluate(() => window.__ecrits.at(-1)[1].mot) === 'trop aigu, trop court');
+  await p.fill('#mot', 'trop aigu'); await p.reload(); await p.waitForTimeout(900);
+  dit('une remarque tapée juste avant de fermer la page est retrouvée, et envoyée', await p.inputValue('#mot') === 'trop aigu' && await p.evaluate(() => window.__ecrits.some(([, x]) => x.mot === 'trop aigu')));
 
   // Une famille à plusieurs prises : une prise seule s'arrête, « comme dans le jeu » les tire au hasard sans répéter.
   const k = Math.max(...familles.filter(f => f.rythme).map(f => f.prises.length)), serie = familles.find(f => f.rythme && f.prises.length === k), sien = D.lieux.find(l => (l.familles || []).includes(serie));
@@ -81,7 +87,7 @@ const CARNET = `(() => {
   const tirees = suite.filter((x, i) => x >= 0 && x !== suite[i - 1]); dit('comme dans le jeu, au hasard : ' + tirees.join(' '), new Set(tirees).size >= 4); await p.tap('#jouer');
 
   await p.evaluate(() => { window.__refus = 1; }); await p.tap('#refais'); await p.waitForTimeout(300); dit('un refus du carnet se dit', /^Pas encore/.test(await lu('#note')));
-  const repris = await p.waitForFunction(id => window.__ecrits.at(-1)[0] === 'avis/' + id, serie.id, {timeout:6000}).then(() => true, () => false);
+  const repris = await p.waitForFunction(id => window.__ecrits.at(-1)?.[0] === 'avis/' + id, serie.id, {timeout:6000}).then(() => true, () => false);
   await p.waitForTimeout(100); dit('il est repris tout seul', repris && /^Tes choix/.test(await lu('#note')));
   await p.tap('#refais'); await p.waitForTimeout(300); dit('un second appui efface le choix', await p.evaluate(() => window.__ecrits.at(-1)[1].choix === ''));
   const boucle = familles.find(f => f.boucle), elle = D.lieux.find(l => (l.familles || []).includes(boucle));
