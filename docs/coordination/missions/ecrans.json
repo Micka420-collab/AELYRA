@@ -1,0 +1,35 @@
+{
+  "mission": "Les écrans du jeu",
+  "priorite": 6,
+  "responsable": "Créer les interfaces d'AELYRA",
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Interface validation"
+    },
+    {
+      "page": "docs/production/INTERFACES.md",
+      "dit": "Le jeu fournit aujourd'hui les données du journal et de l'inventaire"
+    }
+  ],
+  "limites": [
+    "Aucun écran n'a encore été affiché dans Unreal.",
+    "Seuls le journal et l'inventaire reçoivent les données du jeu.",
+    "Aucune vraie manette ni aucun téléphone n'ont servi aux essais."
+  ],
+  "annonce": [
+    "Les écrans ont compilé dans Unreal 5.9, sans y être affichés."
+  ],
+  "suite": [
+    "Afficher les écrans dans Unreal, et déposer le journal de l'essai dans le dépôt.",
+    "Finir les icônes des ingrédients."
+  ],
+  "dossiers": [
+    "native/interface",
+    "tools/interface",
+    "tests/interface",
+    "design/interface",
+    "docs/production/INTERFACES.md"
+  ]
+}

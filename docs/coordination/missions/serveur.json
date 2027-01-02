@@ -1,0 +1,26 @@
+{
+  "mission": "Le serveur multijoueur",
+  "priorite": 6,
+  "responsable": "Construire le serveur multijoueur",
+  "etat": "En développement",
+  "visible": false,
+  "limites": [
+    "Des défauts trouvés par une première relecture sont en cours de correction.",
+    "Aucun serveur dédié Unreal n'existe : le moteur installé par le lanceur ne sait pas en construire."
+  ],
+  "branche": "claude/project-thread-wdyibi",
+  "annonce": [
+    "12 essais de bout en bout, dont 7 pannes brutales, sans personnage ni objet doublé ou perdu."
+  ],
+  "suite": [
+    "Corriger les défauts, chacun avec un essai qui échoue avant et passe après.",
+    "Ouvrir la pull request, puis mesurer la charge."
+  ],
+  "dossiers": [
+    "server",
+    "native/net",
+    "native/host",
+    "tests/server",
+    "tests/net"
+  ]
+}
